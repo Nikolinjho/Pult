@@ -1,0 +1,304 @@
+import {
+  operationResponseSchema,
+  type OperationResponse,
+} from "@bb/server-contract";
+import { createPluginsArea } from "./plugins.js";
+import { createRetiredEnvironmentMembers } from "./retired-environment-members.js";
+import {
+  environmentSchema,
+  type Environment,
+  type EnvironmentHolder,
+  type EnvironmentStatus,
+  type JsonValue,
+} from "@bb/domain";
+import {
+  commitActionResponseSchema,
+  updateEnvironmentRequestSchema,
+  type CommitActionResponse,
+  type EnvironmentArchiveThreadsResponse,
+  type EnvironmentPathsQuery,
+  type UpdateEnvironmentRequest,
+  type WorkspacePathListResponse,
+  type SystemEnvironmentProvider,
+} from "@bb/server-contract";
+import { signalRequestArgs, type CreateSdkAreaArgs } from "./common.js";
+
+export interface EnvironmentActionArgs {
+  environmentId: string;
+}
+
+export interface EnvironmentGetArgs extends EnvironmentActionArgs {
+  signal?: AbortSignal;
+}
+
+type EnvironmentMergeBaseBranchUpdateValue = Exclude<
+  UpdateEnvironmentRequest["mergeBaseBranch"],
+  undefined
+>;
+
+type EnvironmentNameUpdateValue = Exclude<
+  UpdateEnvironmentRequest["name"],
+  undefined
+>;
+
+interface EnvironmentMergeBaseBranchUpdate {
+  mergeBaseBranch: EnvironmentMergeBaseBranchUpdateValue;
+  name?: EnvironmentNameUpdateValue;
+}
+
+interface EnvironmentNameUpdate {
+  mergeBaseBranch?: EnvironmentMergeBaseBranchUpdateValue;
+  name: EnvironmentNameUpdateValue;
+}
+
+type EnvironmentUpdateFields =
+  | EnvironmentMergeBaseBranchUpdate
+  | EnvironmentNameUpdate;
+
+export type EnvironmentUpdateArgs = EnvironmentUpdateFields & {
+  environmentId: string;
+};
+
+export interface EnvironmentCommitArgs {
+  environmentId: string;
+}
+
+export interface EnvironmentPathsArgs extends EnvironmentPathsQuery {
+  environmentId: string;
+  signal?: AbortSignal;
+}
+
+export type EnvironmentArchiveThreadsResult = EnvironmentArchiveThreadsResponse;
+export type EnvironmentCommitResult = CommitActionResponse;
+export type EnvironmentGetResult = Environment;
+export type EnvironmentPathsResult = WorkspacePathListResponse;
+export type EnvironmentUpdateResult = Environment;
+export interface EnvironmentListArgs {
+  environmentProviderId?: string;
+  /** Only environments with this holder: `"user"` or `"plugin:<pluginId>"`. */
+  heldBy?: EnvironmentHolder;
+  hostId?: string;
+  instanceKey?: string;
+  /**
+   * Page size. A caller that needs every row pages with `offset` until a
+   * page comes back shorter than its `limit`.
+   */
+  limit: number;
+  /** Rows to skip, in the list's own order; defaults to 0. */
+  offset?: number;
+  path?: string;
+  projectId?: string;
+  signal?: AbortSignal;
+  status?: EnvironmentStatus;
+}
+export type EnvironmentListResult = Environment[];
+interface EnvironmentCreateBaseArgs {
+  projectId: string;
+  /** Defaults to the project's default checkout machine. */
+  hostId?: string;
+  /** Defaults to the Worktree provider (Personal workspace for the personal project). */
+  provider?: { id: string; inputs?: JsonValue };
+  name?: string;
+}
+/**
+ * `hold: "user"` keeps the environment until the user deletes it and lets
+ * threads join it.
+ */
+export type EnvironmentCreateArgs = EnvironmentCreateBaseArgs & {
+  hold: "user";
+};
+export type EnvironmentCreateResult = Environment;
+export interface EnvironmentDeleteArgs {
+  environmentId: string;
+}
+export type EnvironmentDeleteResult = OperationResponse;
+export interface EnvironmentListProvidersArgs {
+  projectId?: string;
+  hostId?: string;
+  signal?: AbortSignal;
+}
+export type EnvironmentListProvidersResult = SystemEnvironmentProvider[];
+
+export interface EnvironmentsArea {
+  /** Create an environment before any thread exists; setup runs as for a thread. Experimental: see docs/api_to_audit.md. */
+  experimental_create(
+    args: EnvironmentCreateArgs,
+  ): Promise<EnvironmentCreateResult>;
+  experimental_cleanup(
+    args: EnvironmentActionArgs & { recover?: boolean },
+  ): Promise<OperationResponse>;
+  archiveThreads(
+    args: EnvironmentActionArgs,
+  ): Promise<EnvironmentArchiveThreadsResult>;
+  commit(args: EnvironmentCommitArgs): Promise<EnvironmentCommitResult>;
+  get(args: EnvironmentGetArgs): Promise<EnvironmentGetResult>;
+  list(args: EnvironmentListArgs): Promise<EnvironmentListResult>;
+  listProviders(
+    args?: EnvironmentListProvidersArgs,
+  ): Promise<EnvironmentListProvidersResult>;
+  delete(args: EnvironmentDeleteArgs): Promise<EnvironmentDeleteResult>;
+  paths(args: EnvironmentPathsArgs): Promise<EnvironmentPathsResult>;
+  update(args: EnvironmentUpdateArgs): Promise<EnvironmentUpdateResult>;
+}
+
+function environmentUpdateJson(
+  args: EnvironmentUpdateArgs,
+): UpdateEnvironmentRequest {
+  const request: UpdateEnvironmentRequest = {};
+  if (args.mergeBaseBranch !== undefined) {
+    request.mergeBaseBranch = args.mergeBaseBranch;
+  }
+  if (args.name !== undefined) {
+    request.name = args.name;
+  }
+  return updateEnvironmentRequestSchema.parse(request);
+}
+
+function environmentPathsQuery(
+  args: EnvironmentPathsArgs,
+): EnvironmentPathsQuery {
+  return {
+    includeDirectories: args.includeDirectories,
+    includeFiles: args.includeFiles,
+    limit: args.limit,
+    query: args.query,
+  };
+}
+
+export function createEnvironmentsArea(
+  args: CreateSdkAreaArgs,
+): EnvironmentsArea {
+  const { transport } = args;
+  const area: EnvironmentsArea = {
+    async archiveThreads(input) {
+      return transport.readJson(
+        transport.api.v1.environments[":id"]["archive-threads"].$post({
+          param: { id: input.environmentId },
+        }),
+      );
+    },
+    async commit(input) {
+      const body = await transport.readJson(
+        transport.api.v1.environments[":id"].actions.$post({
+          param: { id: input.environmentId },
+          json: {
+            action: "commit",
+          },
+        }),
+      );
+      return commitActionResponseSchema.parse(body);
+    },
+    async list(input) {
+      return transport.readJson(
+        transport.api.v1.environments.$get(
+          {
+            query: {
+              ...(input?.projectId === undefined
+                ? {}
+                : { projectId: input.projectId }),
+              ...(input?.hostId === undefined ? {} : { hostId: input.hostId }),
+              ...(input?.environmentProviderId === undefined
+                ? {}
+                : { environmentProviderId: input.environmentProviderId }),
+              ...(input?.heldBy === undefined ? {} : { heldBy: input.heldBy }),
+              ...(input?.instanceKey === undefined
+                ? {}
+                : { instanceKey: input.instanceKey }),
+              ...(input?.status === undefined ? {} : { status: input.status }),
+              ...(input?.path === undefined ? {} : { path: input.path }),
+              ...(input?.limit === undefined
+                ? {}
+                : { limit: String(input.limit) }),
+              ...(input?.offset === undefined
+                ? {}
+                : { offset: String(input.offset) }),
+            },
+          },
+          ...signalRequestArgs(input?.signal),
+        ),
+      );
+    },
+    async listProviders(input) {
+      const response = await transport.readJson(
+        transport.api.v1.system["environment-providers"].$get(
+          {
+            query: {
+              ...(input?.projectId === undefined
+                ? {}
+                : { projectId: input.projectId }),
+              ...(input?.hostId === undefined ? {} : { hostId: input.hostId }),
+            },
+          },
+          ...signalRequestArgs(input?.signal),
+        ),
+      );
+      return response.providers;
+    },
+    async experimental_create(input) {
+      const body = await transport.readJson(
+        transport.api.v1.environments.$post({
+          json: {
+            projectId: input.projectId,
+            ...(input.hostId === undefined ? {} : { hostId: input.hostId }),
+            ...(input.provider === undefined
+              ? {}
+              : { provider: input.provider }),
+            ...(input.name === undefined ? {} : { name: input.name }),
+            heldBy: input.hold,
+          },
+        }),
+      );
+      return environmentSchema.parse(body);
+    },
+    async experimental_cleanup(input) {
+      return transport.readJson(
+        transport.api.v1.environments[":id"]["cleanup"].$post({
+          param: { id: input.environmentId },
+          query: { recover: input.recover === true ? "true" : "false" },
+        }),
+      );
+    },
+    async delete(input) {
+      const body = await transport.readJson(
+        transport.api.v1.environments[":id"].$delete({
+          param: { id: input.environmentId },
+        }),
+      );
+      return operationResponseSchema.parse(body);
+    },
+    async get(input) {
+      const body = await transport.readJson(
+        transport.api.v1.environments[":id"].$get(
+          {
+            param: { id: input.environmentId },
+          },
+          ...signalRequestArgs(input.signal),
+        ),
+      );
+      return environmentSchema.parse(body);
+    },
+    async paths(input) {
+      return transport.readJson(
+        transport.api.v1.environments[":id"].paths.$get(
+          {
+            param: { id: input.environmentId },
+            query: environmentPathsQuery(input),
+          },
+          ...signalRequestArgs(input.signal),
+        ),
+      );
+    },
+    async update(input) {
+      return transport.readJson(
+        transport.api.v1.environments[":id"].$patch({
+          param: { id: input.environmentId },
+          json: environmentUpdateJson(input),
+        }),
+      );
+    },
+  };
+  return Object.assign(
+    area,
+    createRetiredEnvironmentMembers(createPluginsArea(args).callRpc),
+  );
+}
