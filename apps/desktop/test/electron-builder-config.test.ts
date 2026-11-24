@@ -449,7 +449,7 @@ describe("electron-builder signing config", () => {
     expect(config.productName).toBe("Pult");
     expect(config.dmg.title).toBe(config.productName);
     expect(config.dmg.icon).toBe("pult-icon.icns");
-    expect(config.mac.icon).toBe("assets/pult-icon.icns");
+    expect(config.mac.icon).toBe("assets/AppIcon.icon");
     expect(config.mac.identity).toBeNull();
     expect(config.mac.notarize).toBe(false);
     expect(config.publish).toBeUndefined();

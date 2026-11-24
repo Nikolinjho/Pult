@@ -6,7 +6,7 @@
 
 ## Сборка и запуск
 
-Нужны Node.js 22 и pnpm 9. На Mac с Apple Silicon:
+Нужны Node.js 22, pnpm 9 и Xcode 26 или новее для компиляции иконки. На Mac с Apple Silicon:
 
 ```sh
 corepack pnpm install --frozen-lockfile

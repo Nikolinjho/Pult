@@ -44,7 +44,7 @@
     "entitlementsInherit": "build/entitlements.mac.inherit.plist",
     "gatekeeperAssess": false,
     "hardenedRuntime": true,
-    "icon": "assets/pult-icon.icns",
+    "icon": "assets/AppIcon.icon",
     "identity": null,
     "notarize": false,
     "target": [

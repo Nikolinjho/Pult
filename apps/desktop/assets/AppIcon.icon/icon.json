@@ -1,0 +1,19 @@
+{
+  "fill": {
+    "solid": "srgb:0.97255,0.91765,0.83137,1.00000"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "glass": false,
+          "image-name": "remote.png",
+          "name": "Remote"
+        }
+      ]
+    }
+  ],
+  "supported-platforms": {
+    "squares": ["macOS"]
+  }
+}
