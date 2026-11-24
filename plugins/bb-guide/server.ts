@@ -5,33 +5,33 @@ export default async function plugin(bb: BbPluginApi) {
   const settings = bb.settings.define({
     introduction: {
       type: "boolean",
-      label: "Send BB introduction",
+      label: "Send Pult introduction",
       description:
-        "Tell agents about the BB CLI, threads, and clickable links. Applies to new agent sessions.",
+        "Tell agents about the CLI, threads, and clickable links. Applies to new agent sessions.",
       default: true,
     },
     skills: {
       type: "boolean",
       label: "Enable bundled skills",
-      description: "Make the selected BB guide skills available to agents.",
+      description: "Make the selected Pult guide skills available to agents.",
       default: true,
     },
     bbCli: {
       type: "boolean",
-      label: "BB CLI skill",
-      description: "Inspect and manage BB through the CLI.",
+      label: "CLI skill",
+      description: "Inspect and manage Pult through the CLI.",
       default: true,
     },
     pluginAuthoring: {
       type: "boolean",
       label: "Plugin authoring skill",
-      description: "Create and change BB plugins and SDK extensions.",
+      description: "Create and change Pult plugins and SDK extensions.",
       default: true,
     },
     skillCreator: {
       type: "boolean",
       label: "Skill creator skill",
-      description: "Create and improve BB skills.",
+      description: "Create and improve agent skills.",
       default: true,
     },
     submitPlugin: {

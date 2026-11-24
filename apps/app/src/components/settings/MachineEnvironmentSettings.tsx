@@ -269,7 +269,7 @@ export function MachineEnvironmentSettingsContent({
   return (
     <SettingsSection
       title="Environment variables"
-      description="Global variables are available to BB-managed processes on every connected machine. Project variables override them for work in that project."
+      description="Pult passes these variables to its processes. Variables set for a project take precedence within that project."
       bodyClassName="space-y-8"
     >
       <div className="space-y-5">

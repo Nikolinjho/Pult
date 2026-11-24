@@ -98,11 +98,7 @@ describe("AgentStep failures and sign-in", () => {
       screen.getByRole("button", { name: "Cancel signing in to claude-code" }),
     );
     expect(onCancelSignIn).toHaveBeenCalledExactlyOnceWith("claude-code");
-    expect(
-      screen.getByText(
-        "Don't see your agent? bb picks up other ACP agents once you have them installed.",
-      ),
-    ).toBeTruthy();
+    expect(screen.queryByText(/ACP agents/)).toBeNull();
   });
 });
 
@@ -111,9 +107,9 @@ describe("OnboardingLayout stepper", () => {
     const onSelectStep = vi.fn();
     render(
       <OnboardingLayout
-        step="plugins"
+        step="projects"
         skippedSteps={skipped}
-        title="Make bb yours"
+        title="Add your projects"
         description=""
         primaryLabel="Continue"
         onPrimary={vi.fn()}
@@ -125,13 +121,19 @@ describe("OnboardingLayout stepper", () => {
     return onSelectStep;
   }
 
+  it("показывает иконку Пульта в первом запуске", () => {
+    renderAt(new Set());
+    const logo = screen.getByRole("img", { name: "Pult" });
+    expect(logo.getAttribute("src")).toBe("/icon-192.png");
+  });
+
   it("marks a step passed without finishing as skipped and still lets people go back to it", () => {
-    const onSelectStep = renderAt(new Set(["projects"]));
+    const onSelectStep = renderAt(new Set(["agent"]));
 
-    fireEvent.click(screen.getByRole("button", { name: "Projects (skipped)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Agent (skipped)" }));
 
-    expect(onSelectStep).toHaveBeenCalledExactlyOnceWith("projects");
-    expect(screen.getByRole("button", { name: "Agent" })).toBeTruthy();
+    expect(onSelectStep).toHaveBeenCalledExactlyOnceWith("agent");
+    expect(screen.getByRole("button", { name: "Projects" })).toBeTruthy();
     expect(screen.queryByText("Skip setup")).toBeNull();
   });
 });
@@ -657,7 +659,9 @@ describe("DevicesStep", () => {
     );
     expect(screen.queryByText("Where agents run")).toBeNull();
     expect(screen.queryByText("Add another machine")).toBeNull();
-    expect(screen.getByText("Where you use bb").className).toContain("sr-only");
+    expect(screen.getByText("Where you use Pult").className).toContain(
+      "sr-only",
+    );
 
     rerender(
       <TooltipProvider>
@@ -665,7 +669,7 @@ describe("DevicesStep", () => {
       </TooltipProvider>,
     );
     screen.getByText("Where agents run");
-    expect(screen.getByText("Where you use bb").className).not.toContain(
+    expect(screen.getByText("Where you use Pult").className).not.toContain(
       "sr-only",
     );
     expect(
@@ -693,7 +697,7 @@ describe("DevicesStep", () => {
       </TooltipProvider>,
     );
 
-    expect(screen.queryByText("Where you use bb")).toBeNull();
+    expect(screen.queryByText("Where you use Pult")).toBeNull();
     expect(screen.queryByText(/turned off on this server/u)).toBeNull();
     expect(screen.queryByText("Add another machine")).toBeNull();
     expect(screen.queryByText("Get the mobile app")).toBeNull();

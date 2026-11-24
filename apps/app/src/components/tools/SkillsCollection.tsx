@@ -18,7 +18,7 @@ import {
   ResourceSortMenu,
   ResourceToolbar,
 } from "@bb/shared-ui/resource-list";
-import { BbLogo } from "@/components/ui/bb-logo";
+import { PultLogo } from "@/components/ui/pult-logo";
 import { Icon } from "@bb/shared-ui/icon";
 import {
   ConfirmDeleteDialog,
@@ -132,7 +132,7 @@ function skillSourceFilterId(skill: SkillSummary): ResourceSkillSourceFilter {
 function skillSourceFilterLabel(source: ResourceSkillSourceFilter): string {
   switch (source) {
     case "bb-official":
-      return "BB Official";
+      return "Bundled with Pult";
     case "included":
       return "Included in plugin";
     case "user":
@@ -206,7 +206,7 @@ export function SkillProvenanceTooltip({
         {shared ? (
           <Icon name="Layers" className="size-3.5" />
         ) : providerId === null ? (
-          <BbLogo className="size-3.5 brightness-0 invert" />
+          <PultLogo className="size-3.5" />
         ) : (
           <ProviderLogo
             providerId={providerId}
@@ -240,7 +240,7 @@ function SkillLeading({
       />
     );
   }
-  return <BbLogo className="size-6" />;
+  return <PultLogo className="size-6" />;
 }
 
 function skillDescription(
@@ -328,11 +328,11 @@ const SKILLS_BROWSE_DESCRIPTION = (
     >
       skills.sh
     </a>
-    . Install one and every agent you use in bb can run it.
+    . Install one and every agent you use in Pult can run it.
   </>
 );
 const SKILLS_LIBRARY_DESCRIPTION =
-  "The skills on this bb host — yours, your providers', and those bundled with plugins. They work with every agent you use in bb.";
+  "The skills on this Pult server — yours, your providers', and those bundled with plugins. They work with every agent you use in Pult.";
 
 const PREFETCH_HOVER_INTENT_MS = 150;
 
@@ -374,7 +374,7 @@ function SkillRow({
         title={skill.name}
         titleMeta={
           skill.scope === "bb-builtin" ? (
-            <ProvenancePill label="BB Official" />
+            <ProvenancePill label="Bundled with Pult" />
           ) : skill.scope === "plugin" ? (
             <ProvenancePill
               label="Included"
@@ -491,7 +491,7 @@ export function SkillsOverview({
           ) : filter === "owner:shared" ? (
             <Icon name="Layers" className="size-4" />
           ) : (
-            <BbLogo className="size-4" />
+            <PultLogo className="size-4" />
           ),
         disabled:
           !providerCounts.has(filter) && !providerFilters.includes(filter),
@@ -637,7 +637,7 @@ export function SkillsOverview({
               action={
                 <CreateWithTemplatesButton
                   kind="skill"
-                  label="New bb skill"
+                  label="New skill"
                   onCreate={onCreateSkill}
                 />
               }
@@ -795,9 +795,9 @@ export function SkillDetailDialogView({
       titleBadge={
         skill.scope === "bb-builtin"
           ? {
-              label: "BB Official",
-              tooltip: "Ships with bb",
-              accessibleLabel: `${skill.name} is BB Official`,
+              label: "Bundled with Pult",
+              tooltip: "Ships with Pult",
+              accessibleLabel: `${skill.name} is bundled with Pult`,
             }
           : bundledPluginName !== null
             ? {

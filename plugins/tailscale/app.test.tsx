@@ -14,7 +14,7 @@ function status(overrides: Partial<TailscaleStatus> = {}): TailscaleStatus {
   return {
     state: "not-served",
     message:
-      "Set up Tailscale Serve for bb in Settings → Tailscale, or run bb tailscale setup",
+      "Set up Tailscale Serve for Pult in Settings → Tailscale, or run bb tailscale setup",
     adminUrl: null,
     cliPath: "/Applications/Tailscale.app/Contents/MacOS/Tailscale",
     version: "1.104.7",
@@ -86,13 +86,13 @@ describe("tailscale settings section", () => {
     expect(slot.getByRole("button", { name: "Remove" })).toBeTruthy();
   });
 
-  it("never offers to remove a mapping made outside bb", async () => {
+  it("never offers to remove a mapping made outside Pult", async () => {
     const slot = renderSlot(
       app.settingsSections[0]!,
       {},
       { openUrl: () => true, rpc: { status: () => served("adopted") } },
     );
-    await slot.findByText(/Set up outside bb/u);
+    await slot.findByText(/Set up outside Pult/u);
     expect(slot.queryByRole("button", { name: "Remove" })).toBeNull();
     expect(slot.queryByRole("button", { name: "Set up" })).toBeNull();
   });
@@ -187,14 +187,14 @@ describe("tailscale settings section", () => {
             https: {
               result: "other-server",
               error:
-                "https://mini.tail1234.ts.net answers, but it is a different bb server",
+                "https://mini.tail1234.ts.net answers, but it is a different Pult server",
               checkedAt: 1_700_000_000_000,
             },
           }),
         },
       },
     );
-    await other.findByText("Reaches a different bb server");
+    await other.findByText("Reaches a different Pult server");
     expect(other.queryByText("Reachable on your tailnet")).toBeNull();
   });
 });

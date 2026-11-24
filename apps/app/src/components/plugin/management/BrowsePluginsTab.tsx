@@ -5,7 +5,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
 import { Icon } from "@bb/shared-ui/icon";
 import { appToast } from "@/components/ui/app-toast";
-import bbLogoUrl from "../../../../../../assets/bb-logo.svg";
+import { PultLogo } from "@/components/ui/pult-logo";
 import { OpenPluginGuideButton } from "./OpenPluginGuideButton";
 import { cn } from "@bb/shared-ui/lib/utils";
 import {
@@ -355,11 +355,7 @@ function BrowseShelf({
       hideDescriptionWhenNarrow
       leading={
         shelf.key === "collection:bb-official" ? (
-          <span
-            className="size-4 shrink-0 bg-current text-foreground"
-            style={{ mask: `url(${bbLogoUrl}) center / contain no-repeat` }}
-            aria-hidden
-          />
+          <PultLogo className="size-4 shrink-0" />
         ) : shelf.key === "collection:new-and-notable" ? (
           <Icon name="News01" className="size-4 text-foreground" aria-hidden />
         ) : (

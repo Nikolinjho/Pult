@@ -242,7 +242,7 @@ describe("tailscale serve setup and teardown", () => {
     ).toBe(true);
   });
 
-  it("never overwrites another service on 443: it uses bb's own port and teardown removes only that", async () => {
+  it("never overwrites another service on 443: it uses Pult's own port and teardown removes only that", async () => {
     const cli = new FakeTailscale();
     cli.map(443, "http://127.0.0.1:3000");
     const { host } = await load(cli);
@@ -417,7 +417,7 @@ describe("tailscale serve setup and teardown", () => {
       serve: { funnel: true },
       https: {
         result: "other-server",
-        error: `${URL_443} answers, but it is a different bb server`,
+        error: `${URL_443} answers, but it is a different Pult server`,
       },
     });
     await expect(host.harness.callRpc("setup", null)).rejects.toThrow(
@@ -439,7 +439,7 @@ describe("bb tailscale", () => {
     const setup = await host.harness.runCli(["setup"]);
     expect(setup).toMatchObject({
       exitCode: 0,
-      stdout: `This bb now answers at ${URL_443} on your tailnet.\n`,
+      stdout: `Pult is available at ${URL_443} on your tailnet.\n`,
     });
 
     const json = await host.harness.runCli(["status", "--json"]);

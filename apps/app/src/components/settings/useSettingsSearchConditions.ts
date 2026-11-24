@@ -1,8 +1,5 @@
 import { useMemo, useState } from "react";
-import {
-  useCliCommandStatus,
-  useSystemConfig,
-} from "@/hooks/queries/system-queries";
+import { useSystemConfig } from "@/hooks/queries/system-queries";
 import { useLocalHostDaemonAccess } from "@/hooks/useHostDaemon";
 import { isDesktopBrowserAvailable } from "@/lib/bb-desktop";
 import { localhostLinkRewriteDescription } from "@/lib/localhost-link-rewrite-description";
@@ -19,7 +16,6 @@ export function useSettingsSearchConditions(): ReadonlySet<SettingsSearchConditi
   const sourceCodeRenderers = usePluginSlotKind("sourceCodeRenderers");
   const threadLists = usePluginSlotKind("threadLists");
   const { accessState } = useLocalHostDaemonAccess();
-  const cliCommandSupported = useCliCommandStatus().data?.supported ?? false;
   const systemConfig = useSystemConfig().data;
   const performanceDiagnosticsAvailable =
     systemConfig?.performanceDiagnosticsAvailable ?? false;
@@ -43,7 +39,6 @@ export function useSettingsSearchConditions(): ReadonlySet<SettingsSearchConditi
 
   return useMemo(() => {
     const conditions: [SettingsSearchCondition, boolean][] = [
-      ["cliCommand", cliCommandSupported],
       ["composers", hasComposers],
       ["desktopBrowser", desktopBrowserAvailable],
       ["diffRenderers", hasDiffRenderers],
@@ -60,7 +55,6 @@ export function useSettingsSearchConditions(): ReadonlySet<SettingsSearchConditi
       conditions.flatMap(([condition, met]) => (met ? [condition] : [])),
     );
   }, [
-    cliCommandSupported,
     desktopBrowserAvailable,
     hasComposers,
     hasDiffRenderers,

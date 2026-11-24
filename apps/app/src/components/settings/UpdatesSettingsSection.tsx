@@ -65,7 +65,7 @@ import {
 } from "@/components/app-update/app-update-presentation";
 import { SplitButton } from "@/components/ui/split-button";
 import { appToast } from "@/components/ui/app-toast";
-import { BbLogo } from "@/components/ui/bb-logo";
+import { PultLogo } from "@/components/ui/pult-logo";
 import {
   SettingsSection,
   SettingsWithControl,
@@ -545,7 +545,7 @@ export function BbAppUpdateRows({
     <UpdatesRow
       leading={
         <span data-bb-update-role="app" aria-hidden>
-          <BbLogo className="size-4 -translate-y-px" />
+          <PultLogo className="size-4 -translate-y-px" />
         </span>
       }
       actions={<RowActions>{indicator}</RowActions>}
@@ -593,7 +593,7 @@ export function BbAppUpdateRows({
         name,
         <RowStateControl
           state="restart-required"
-          buttonLeading={<BbLogo className="size-3" />}
+          buttonLeading={<PultLogo className="size-3" />}
           buttonLabel="Relaunch"
           actionLabel="Relaunch bb to finish updating"
           onClick={() => onRelaunchDesktop?.()}

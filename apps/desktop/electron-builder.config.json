@@ -57,6 +57,8 @@
     ]
   },
   "dmg": {
+    "title": "Pult",
+    "icon": "pult-icon.icns",
     "sign": false
   },
   "npmRebuild": false,

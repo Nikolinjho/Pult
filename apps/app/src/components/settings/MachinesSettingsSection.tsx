@@ -395,7 +395,7 @@ export function MachinesSettingsSection() {
         ) : null}
         <div
           role="note"
-          aria-label="About the bb server"
+          aria-label="About the Pult server"
           className="flex items-start gap-3 rounded-lg border border-border bg-muted/40 px-4 py-3"
         >
           <Icon

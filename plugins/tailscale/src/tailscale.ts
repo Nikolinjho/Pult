@@ -211,7 +211,7 @@ export class Tailscale {
       if (after.status.state !== "served") {
         throw new Error(
           after.status.message ??
-            "Tailscale accepted the Serve command but bb's mapping is not listed",
+            "Tailscale accepted the Serve command but Pult's mapping is not listed",
         );
       }
       return after.status;
@@ -226,7 +226,7 @@ export class Tailscale {
         const serve = snapshot.status.serve;
         if (serve?.owner === "adopted") {
           throw new Error(
-            `bb didn't create the Tailscale Serve mapping at ${serve.url}, so it leaves it alone. Remove it yourself with \`tailscale serve --https=${serve.port} off\`.`,
+            `Pult didn't create the Tailscale Serve mapping at ${serve.url}, so it leaves it alone. Remove it yourself with \`tailscale serve --https=${serve.port} off\`.`,
           );
         }
         return snapshot.status;
@@ -320,7 +320,7 @@ export class Tailscale {
           ...base,
           state: "not-installed",
           message:
-            "Install Tailscale on this server's machine to reach bb over your tailnet",
+            "Install Tailscale on this server's machine to reach Pult over your tailnet",
           adminUrl: "https://tailscale.com/download",
           checkedAt: this.now(),
         },
@@ -406,7 +406,7 @@ export class Tailscale {
       default:
         return failed(
           "not-running",
-          `Tailscale is ${node.backendState === "Stopped" ? "disconnected" : node.backendState.toLowerCase()} on this server's machine; connect it to reach bb over your tailnet`,
+          `Tailscale is ${node.backendState === "Stopped" ? "disconnected" : node.backendState.toLowerCase()} on this server's machine; connect it to reach Pult over your tailnet`,
           node,
           nodeFields,
         );
@@ -465,7 +465,7 @@ export class Tailscale {
           message:
             free.length === 0
               ? conflictMessage(base.target)
-              : "Set up Tailscale Serve for bb in Settings → Tailscale, or run bb tailscale setup",
+              : "Set up Tailscale Serve for Pult in Settings → Tailscale, or run bb tailscale setup",
           checkedAt: this.now(),
         },
       };
@@ -532,7 +532,7 @@ export class Tailscale {
         remote !== null && local !== null && remote !== local
           ? {
               result: "other-server",
-              error: `${url} answers, but it is a different bb server`,
+              error: `${url} answers, but it is a different Pult server`,
               checkedAt,
             }
           : { result: "ok", error: null, checkedAt };

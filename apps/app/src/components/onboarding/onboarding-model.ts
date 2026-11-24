@@ -78,16 +78,16 @@ export const STEP_COPY: Readonly<Record<OnboardingStepId, StepCopy>> = {
     primaryLabel: "Start using Pult",
   },
   plugins: {
-    title: "Make bb yours",
+    title: "Make Pult yours",
     description:
-      "Customize almost everything in bb with plugins. Turn on a few, change them anytime.",
+      "Customize almost everything in Pult with plugins. Turn on a few, change them anytime.",
     primaryLabel: "Continue",
   },
   devices: {
-    title: "Use bb away from this computer",
+    title: "Use Pult away from this computer",
     description:
       "Start a task at your desk, then check on it from anywhere. Change these later in Settings.",
-    primaryLabel: "Start using bb",
+    primaryLabel: "Start using Pult",
   },
 };
 
@@ -283,7 +283,7 @@ export function agentListFailedMessage({
   machineName: string | null;
 }): string {
   return failure === "host_unavailable"
-    ? `Can't reach ${machineName ?? "this computer"}. Make sure bb is running there, then retry.`
+    ? `Can't reach ${machineName ?? "this computer"}. Make sure Pult is running there, then retry.`
     : "Couldn't load agents";
 }
 

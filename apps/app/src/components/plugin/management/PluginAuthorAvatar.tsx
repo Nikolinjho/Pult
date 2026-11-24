@@ -1,6 +1,6 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@bb/shared-ui/avatar";
 import { cn } from "@bb/shared-ui/lib/utils";
-import { BbLogo } from "@/components/ui/bb-logo";
+import { PultLogo } from "@/components/ui/pult-logo";
 
 function authorInitials(name: string): string {
   const initials = name
@@ -50,7 +50,7 @@ export function PluginAuthorAvatar({
           size === "detail" ? "text-2xs" : "text-xs",
         )}
       >
-        {official ? <BbLogo className="size-4/5" /> : authorInitials(name)}
+        {official ? <PultLogo className="size-4/5" /> : authorInitials(name)}
       </AvatarFallback>
     </Avatar>
   );

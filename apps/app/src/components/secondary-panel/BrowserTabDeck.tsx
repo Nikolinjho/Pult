@@ -285,7 +285,7 @@ const BROWSER_TAB_ELSEWHERE_COPY = {
     body: "This tab is open in the bb desktop app.",
   },
   "other-window": {
-    title: "This tab is open in another bb window",
+    title: "This tab is open in another Pult window",
     body: "Switch to that window to keep browsing.",
   },
   "other-computer": {

@@ -8,7 +8,6 @@ import {
 } from "./settings-sections";
 
 export type SettingsSearchCondition =
-  | "cliCommand"
   | "composers"
   | "desktopBrowser"
   | "diffRenderers"
@@ -88,12 +87,6 @@ export const SETTINGS_SEARCH_INDEX: Record<
         title: "New branch prefix",
         keywords: ["git", "worktree", "branch name"],
       },
-      {
-        title: "bb CLI",
-        keywords: ["command line", "terminal", "path", "install"],
-        when: "cliCommand",
-      },
-      { title: "bb CLI skills", keywords: ["agents", "install"] },
       {
         title: "Microphone",
         keywords: ["voice input", "audio", "dictation", "speech"],

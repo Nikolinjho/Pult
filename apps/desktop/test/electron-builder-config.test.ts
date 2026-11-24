@@ -72,6 +72,8 @@ const electronBuilderConfigSchema = z
     asarUnpack: z.array(z.string().min(1)),
     dmg: z
       .object({
+        title: z.string().min(1),
+        icon: z.string().min(1),
         sign: z.boolean(),
       })
       .passthrough(),
@@ -445,6 +447,8 @@ describe("electron-builder signing config", () => {
     const config = await readStaticConfig();
     expect(config.appId).toBe("dev.pult.desktop");
     expect(config.productName).toBe("Pult");
+    expect(config.dmg.title).toBe(config.productName);
+    expect(config.dmg.icon).toBe("pult-icon.icns");
     expect(config.mac.icon).toBe("assets/pult-icon.icns");
     expect(config.mac.identity).toBeNull();
     expect(config.mac.notarize).toBe(false);

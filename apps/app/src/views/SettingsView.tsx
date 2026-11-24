@@ -73,8 +73,6 @@ import { BrowserSettingsSection } from "@/components/settings/BrowserSettingsSec
 import { MachinesSettingsSection } from "@/components/settings/MachinesSettingsSection";
 import { ProjectsSettingsSection } from "@/components/settings/ProjectsSettingsSection";
 import { ArchivedThreadsSettingsSection } from "@/components/settings/ArchivedThreadsSettingsSection";
-import { CliCommandSettingsSection } from "@/components/settings/CliCommandSettingsSection";
-import { CliSkillsSettingsSection } from "@/components/settings/CliSkillsSettingsSection";
 import {
   useUpdateGeneralSettings,
   useUpdateAppearance,
@@ -1495,8 +1493,6 @@ export function SettingsView() {
             })
           }
         />
-        <CliCommandSettingsSection />
-        <CliSkillsSettingsSection />
         <VoiceInputSettingsSection />
         <PrivacySettingsSection
           streamerMode={generalSettings.streamerMode}

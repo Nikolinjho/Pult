@@ -10,7 +10,6 @@ import {
   type AppThemeSelection,
   type ExperimentUpdates,
 } from "@bb/domain";
-import type { SystemInstallCliSkillsRequest } from "@bb/server-contract";
 import { sdk } from "@/lib/sdk";
 import {
   invalidateGeneralSettingsDependencies,
@@ -156,28 +155,6 @@ export function keyboardSettingsMutationOptions(queryClient: QueryClient) {
 export function useUpdateKeyboardSettings() {
   const queryClient = useQueryClient();
   return useMutation(keyboardSettingsMutationOptions(queryClient));
-}
-
-export function useInstallCliSkills() {
-  return useMutation({
-    meta: {
-      errorMessage: "Failed to install the bb CLI skills.",
-    },
-    mutationFn: (args: SystemInstallCliSkillsRequest) =>
-      sdk.system.installCliSkills(args),
-  });
-}
-
-export function useChangeCliCommand() {
-  return useMutation({
-    meta: {
-      errorMessage: "Failed to change the bb CLI install.",
-    },
-    mutationFn: (change: "install" | "remove") =>
-      change === "install"
-        ? sdk.system.experimental_installCliCommand()
-        : sdk.system.experimental_removeCliCommand(),
-  });
 }
 
 export function useUpdateAppearance() {

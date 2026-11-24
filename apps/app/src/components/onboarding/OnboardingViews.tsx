@@ -41,7 +41,7 @@ import {
   type AgentSignInView,
   type OnboardingStepId,
 } from "./onboarding-model";
-import bbLogoUrl from "../../../../../assets/bb-logo.svg";
+import { PultLogo } from "@/components/ui/pult-logo";
 
 const ONBOARDING_LIST_CLASS =
   "divide-y divide-border-hairline rounded-lg border border-border";
@@ -102,12 +102,7 @@ export function OnboardingLayout({
             : "pl-4",
         )}
       >
-        <img
-          src={bbLogoUrl}
-          alt="bb"
-          draggable={false}
-          className="h-5 w-6 shrink-0 select-none object-contain dark:invert"
-        />
+        <PultLogo alt="Pult" className="size-7 shrink-0 select-none" />
         <nav
           aria-label="Setup steps"
           className="col-start-2 row-start-1 flex min-w-0 items-center justify-center gap-1"
@@ -541,10 +536,6 @@ export function AgentStep({
           )}
         </ul>
       )}
-      <p className="text-xs text-muted-foreground">
-        Don't see your agent? bb picks up other ACP agents once you have them
-        installed.
-      </p>
     </div>
   );
 }
@@ -990,7 +981,10 @@ export function DevicesStep({
   return (
     <div className="flex flex-col gap-3">
       {connectSection === null ? null : (
-        <SetupOptionGroup label="Where you use bb" labelHidden={!showMachines}>
+        <SetupOptionGroup
+          label="Where you use Pult"
+          labelHidden={!showMachines}
+        >
           {connectSection}
         </SetupOptionGroup>
       )}
@@ -999,7 +993,7 @@ export function DevicesStep({
           <SetupOptionRow
             icon="Laptop"
             title="Add another machine"
-            description={`${hostName === null ? "This computer" : `This computer, ${hostName},`} is your bb server. Add laptops or cloud machines that connect to it and run agents. Manage machines anytime in Settings > Machines.`}
+            description={`${hostName === null ? "This computer" : `This computer, ${hostName},`} is your Pult server. Add laptops or cloud machines that connect to it and run agents. Manage machines anytime in Settings > Machines.`}
             actionStaysInline={open}
             action={
               open ? (

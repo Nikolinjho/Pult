@@ -26,10 +26,10 @@ corepack pnpm pult:phone setup
 corepack pnpm pult:phone status
 ```
 
-Для userspace Tailscale запусти приложение с `BB_TAILSCALE_SOCKET`, указывающим на сокет этого daemon:
+На macOS Пульт автоматически находит отдельную службу userspace Tailscale, если её сокет лежит в `tailscale/tailscaled.sock` внутри каталога данных Пульта. Для службы с другим путём укажи сокет явно:
 
 ```sh
-BB_TAILSCALE_SOCKET="$HOME/.local/share/tailscale-us/tailscaled.sock" "$HOME/Applications/Pult.app/Contents/MacOS/Pult"
+BB_TAILSCALE_SOCKET="/path/to/tailscaled.sock" "$HOME/Applications/Pult.app/Contents/MacOS/Pult"
 ```
 
 Открывай тот же разговор на iPhone и Mac. Сервер хранит историю и очередь, а CLI провайдера выполняется на Mac. Закрытие окна на Mac оставляет приложение запущенным. Выход из приложения останавливает принадлежащий ему сервер. `corepack pnpm pult:phone teardown` отключает маршрут, который создал Пульт.

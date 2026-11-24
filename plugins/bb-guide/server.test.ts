@@ -12,7 +12,7 @@ const bundledSkills = readdirSync(new URL("./skills", import.meta.url), {
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
 
-it("introduces bb without user-question guidance", async () => {
+it("представляет Пульт и сохраняет команды для ссылок на чаты", async () => {
   const { bb, harness } = createFakePluginHost({
     pluginId: "bb-guide",
     agentSkillIds: bundledSkills,
@@ -23,10 +23,10 @@ it("introduces bb without user-question guidance", async () => {
       threadId: "thr_test",
       projectId: "proj_test",
     });
-    expect(introduction).toContain("You are working inside bb");
+    expect(introduction).toContain("You are working inside Pult");
     expect(introduction).toContain("agentic IDE");
     expect(introduction).toContain(
-      "Reference a BB thread as `@thread:thr_abc123`",
+      "Reference a Pult thread as `@thread:thr_abc123`",
     );
     expect(introduction).toContain("Do not construct thread URLs manually");
     expect(introduction).toContain("`bb voice transcribe <path>`");
@@ -57,7 +57,7 @@ it("keeps the introduction and skill switches independent across reloads", async
           makePluginAgentConfigurationContext(),
         )
       ).skills;
-    expect(instructions()).toContain("You are working inside bb");
+    expect(instructions()).toContain("You are working inside Pult");
     expect((await skills()).sort()).toEqual([...bundledSkills].sort());
     await harness.behavior.setSettings({
       introduction: false,

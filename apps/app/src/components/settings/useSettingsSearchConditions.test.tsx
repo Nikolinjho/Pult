@@ -3,10 +3,7 @@
 
 import { cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  systemCliCommandQueryKey,
-  systemConfigQueryKey,
-} from "@/hooks/queries/query-keys";
+import { systemConfigQueryKey } from "@/hooks/queries/query-keys";
 import {
   resetPluginSlotStoreForTest,
   setPluginSlotRegistrations,
@@ -19,7 +16,6 @@ import { useSettingsSearchConditions } from "./useSettingsSearchConditions";
 const LOCAL_URL = "http://localhost:3000/";
 
 function renderConditions(args: {
-  cliCommandSupported: boolean;
   performanceDiagnosticsAvailable: boolean;
 }): string[] {
   const { queryClient, wrapper } = createQueryClientTestHarness({
@@ -31,12 +27,6 @@ function renderConditions(args: {
       performanceDiagnosticsAvailable: args.performanceDiagnosticsAvailable,
     }),
   );
-  queryClient.setQueryData(systemCliCommandQueryKey(), {
-    installedPath: null,
-    onPath: false,
-    shadowedBy: null,
-    supported: args.cliCommandSupported,
-  });
   const { result } = renderHook(() => useSettingsSearchConditions(), {
     wrapper,
   });
@@ -55,7 +45,6 @@ describe("useSettingsSearchConditions", () => {
 
     expect(
       renderConditions({
-        cliCommandSupported: false,
         performanceDiagnosticsAvailable: false,
       }),
     ).toEqual([]);
@@ -86,11 +75,9 @@ describe("useSettingsSearchConditions", () => {
 
     expect(
       renderConditions({
-        cliCommandSupported: true,
         performanceDiagnosticsAvailable: true,
       }),
     ).toEqual([
-      "cliCommand",
       "diffRenderers",
       "fileOpeners",
       "localhostLinkRewrite",

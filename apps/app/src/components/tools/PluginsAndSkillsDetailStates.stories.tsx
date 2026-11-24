@@ -29,7 +29,7 @@ import {
   ProviderLogo,
   SkillProvenanceTooltip,
 } from "@/components/tools/SkillsCollection";
-import { BbLogo } from "@/components/ui/bb-logo";
+import { PultLogo } from "@/components/ui/pult-logo";
 import { ProvenancePill } from "@/components/tools/ProvenancePill";
 import { SkillDetailView } from "@/components/tools/SkillDetailView";
 import {
@@ -158,7 +158,7 @@ const SKILL_PATH = "/Users/you/.bb/skills/writing-voice/SKILL.md";
 
 function SkillLeading({ provider }: { provider: SkillProvider | null }) {
   if (provider === null) {
-    return <BbLogo />;
+    return <PultLogo />;
   }
   return <ProviderLogo providerId={provider} className="size-4" />;
 }
@@ -300,7 +300,7 @@ export function SkillDetailStates() {
         <Skill
           headerActions={
             <ResourceInstallControl
-              accessibleLabel="Fork writing-voice into a new bb skill"
+              accessibleLabel="Fork writing-voice into a new skill"
               label="Fork"
               icon="Fork"
               onAction={noop}
@@ -1143,7 +1143,7 @@ export function ResourceControlStates() {
             state="Skill · Fork"
             control={
               <ResourceInstallControl
-                accessibleLabel="Fork example skill into a new bb skill"
+                accessibleLabel="Fork example skill into a new skill"
                 label="Fork"
                 icon="Fork"
                 onAction={noop}
@@ -1155,7 +1155,7 @@ export function ResourceControlStates() {
             state="Skill · forking"
             control={
               <ResourceInstallControl
-                accessibleLabel="Fork example skill into a new bb skill"
+                accessibleLabel="Fork example skill into a new skill"
                 label="Fork"
                 icon="Fork"
                 pending
@@ -1315,7 +1315,7 @@ export function ResourceControlStates() {
             state="Fork · browse card"
             control={
               <ResourceInstallControl
-                accessibleLabel="Fork example skill into a new bb skill"
+                accessibleLabel="Fork example skill into a new skill"
                 label="Fork"
                 icon="Fork"
                 presentation="icon"

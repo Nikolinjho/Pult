@@ -1,9 +1,9 @@
-# BB guide
+# Pult guide
 
-Control the BB introduction and bundled agent skills in Settings → Installed
-plugins → BB guide. The plugin and all six settings default to enabled.
+Control the Pult introduction and bundled agent skills in Settings → Installed
+plugins → Pult guide. The plugin and all six settings default to enabled.
 
-- `introduction`: send the BB CLI, thread, and link instructions.
+- `introduction`: send the CLI, thread, and link instructions.
 - `skills`: make the selected bundled skills available.
 - `bbCli`: include `bb-cli`.
 - `pluginAuthoring`: include `bb-plugin-authoring`.
