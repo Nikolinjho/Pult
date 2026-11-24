@@ -23,15 +23,6 @@ export const BUILTIN_PLUGINS_DIRECTORY_NAME = "builtin-plugins";
 
 export const BUILTIN_PLUGIN_ID_PREFIX = "bb--";
 
-const ACCOUNT_POOL_PARENT_URL_ENV = "BB_ACCOUNT_POOL_PARENT_URL";
-
-export function accountPoolDefaultEnabled(
-  env: NodeJS.ProcessEnv = process.env,
-): boolean {
-  const value = env[ACCOUNT_POOL_PARENT_URL_ENV];
-  return typeof value === "string" && value.length > 0;
-}
-
 const REPO_PLUGINS_DIRECTORY_NAME = "plugins";
 
 export const BUILTIN_PLUGINS = [
@@ -49,11 +40,6 @@ export const BUILTIN_PLUGINS = [
     name: "bb-guide",
     pluginId: "bb-guide",
     defaultEnabled: true,
-  },
-  {
-    name: "account-pool",
-    pluginId: "account-pool",
-    defaultEnabled: accountPoolDefaultEnabled(),
   },
   {
     name: "ask-user-question",
@@ -116,18 +102,8 @@ export const BUILTIN_PLUGINS = [
     defaultEnabled: true,
   },
   {
-    name: "provider-pi",
-    pluginId: "provider-pi",
-    defaultEnabled: true,
-  },
-  {
     name: "provider-usage",
     pluginId: "bb--provider-usage",
-    defaultEnabled: true,
-  },
-  {
-    name: "provider-acp",
-    pluginId: "provider-acp",
     defaultEnabled: true,
   },
   {
@@ -221,11 +197,6 @@ export const BUILTIN_PLUGINS = [
 }));
 
 export const OFFICIAL_PLUGINS = [
-  {
-    name: "environment-modal-sandbox",
-    pluginId: "environment-modal-sandbox",
-    defaultEnabled: true,
-  },
   {
     name: "browser-automation",
     pluginId: "browser-automation",

@@ -2,12 +2,7 @@ import { join } from "node:path";
 import { providerNativeSkillRootsSchema } from "@bb/domain";
 import { z } from "zod";
 
-const BUNDLED_PROVIDER_IDS = [
-  "codex",
-  "claude-code",
-  "pi",
-  "acp-cursor",
-] as const;
+const BUNDLED_PROVIDER_IDS = ["codex", "claude-code"] as const;
 
 const BB_APP_CONFIG_FILE_NAME = "config.json";
 const BB_APP_ENV_FILE_NAME = "env.json";
@@ -31,7 +26,7 @@ export const REMOVED_AI_SERVICE_CONFIG_MESSAGE =
 export const PORTABLE_ENV_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/u;
 const REMOVED_CUSTOM_ACP_AGENTS_CONFIG_KEY = "customAcpAgents";
 const REMOVED_CUSTOM_ACP_AGENTS_MESSAGE =
-  "customAcpAgents in config.json is no longer read. Declare the agents with `bb plugin config provider-acp set customAgents '<json>'`.";
+  "customAcpAgents in config.json is no longer read. Pult bundles Claude Code and Codex.";
 
 interface BbAppManagedConfigWarningLogger {
   warn(fields: Record<string, unknown>, message: string): void;
@@ -48,16 +43,9 @@ const bbAppManagedConfigValuesSchema = z
   })
   .strict();
 
-const ACP_PROVIDER_ID_PATTERN = /^acp-[a-z0-9][a-z0-9-]*$/u;
-
-const customModelProviderIdSchema = z.union([
-  z.enum(BUNDLED_PROVIDER_IDS),
-  z.string().regex(ACP_PROVIDER_ID_PATTERN),
-]);
-
 export const customProviderModelSchema = z
   .object({
-    providerId: customModelProviderIdSchema,
+    providerId: z.enum(BUNDLED_PROVIDER_IDS),
     model: z.string().min(1),
     displayName: z.string().min(1).optional(),
   })

@@ -693,9 +693,7 @@ describe("PluginDetail official catalog lifecycle", () => {
     );
   });
 
-  it("copies the public marketplace link for a BB Community catalog entry", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.assign(navigator, { clipboard: { writeText } });
+  it("не показывает публичную ссылку в карточке плагина BB Community", () => {
     const entry = {
       ...GITHUB_CATALOG_ENTRY,
       entryId: "acme github",
@@ -713,17 +711,10 @@ describe("PluginDetail official catalog lifecycle", () => {
       />,
     );
 
-    fireEvent.pointerDown(
-      screen.getByRole("button", { name: "GitHub actions" }),
-    );
-    fireEvent.click(
-      await screen.findByRole("menuitem", { name: "Copy marketplace link" }),
-    );
-    await waitFor(() =>
-      expect(writeText).toHaveBeenCalledWith(
-        "https://getbb.app/marketplace/acme%20github",
-      ),
-    );
+    expect(
+      screen.getByRole("button", { name: "Install GitHub" }),
+    ).toBeInstanceOf(HTMLButtonElement);
+    expect(screen.queryByRole("button", { name: "GitHub actions" })).toBeNull();
   });
 
   it("offers no marketplace link for plugins outside BB Community", async () => {

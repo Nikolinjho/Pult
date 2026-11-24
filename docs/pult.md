@@ -2,13 +2,15 @@
 
 «Пульт» — локальный форк BB для работы с одними и теми же разговорами с Mac и iPhone. Интерфейс, встроенный браузер, терминалы, сервер и запуск Claude Code и Codex основаны на BB (`796cdcc0f`).
 
+В поставку входят два провайдера — Claude Code и Codex.
+
 ## Сборка и запуск
 
 Нужны Node.js 22 и pnpm 9. На Mac с Apple Silicon:
 
 ```sh
 corepack pnpm install --frozen-lockfile
-corepack pnpm exec turbo run package --filter=@bb/desktop
+corepack pnpm exec turbo run desktop:build --filter=@bb/desktop
 ```
 
 Открой `apps/desktop/release/mac-arm64/Pult.app`. Данные по умолчанию лежат в `~/.local/share/pult`. Сервер слушает `127.0.0.1:38986`, daemon — `127.0.0.1:38987`. Для отдельного экземпляра можно задать `PULT_DATA_DIR`, `PULT_SERVER_PORT`, `PULT_HOST_DAEMON_PORT` и `PULT_DESKTOP_USER_DATA_DIR` при запуске.

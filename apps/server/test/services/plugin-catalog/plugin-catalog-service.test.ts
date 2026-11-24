@@ -316,7 +316,7 @@ describe("plugin catalog service", () => {
   it("serves a bundled entry's own compact icon from the catalog route", async () => {
     const registrations = listBundledPluginRegistrations();
     const withSvg = registrations.find(
-      (plugin) => plugin.name === "provider-acp",
+      (plugin) => plugin.name === "provider-codex",
     );
     const withGlyph = registrations.find(
       (plugin) => plugin.name === "workflows",

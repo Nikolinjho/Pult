@@ -49,7 +49,7 @@ describe("parseBbAppManagedConfig", () => {
           model: "claude-example-preview[1m]",
           displayName: "Example Preview (1M)",
         },
-        { providerId: "pi", model: "anthropic/claude-example-preview" },
+        { providerId: "codex", model: "gpt-5.4" },
       ],
     });
 
@@ -58,25 +58,13 @@ describe("parseBbAppManagedConfig", () => {
     expect(parsed.customModels?.[1]?.displayName).toBeUndefined();
   });
 
-  it("parses custom models with dynamic ACP provider ids", () => {
-    const parsed = parseBbAppManagedConfig({
-      customModels: [
-        {
-          providerId: "acp-opencode",
-          model: "my-proxy/custom-model",
-          displayName: "My Proxy Custom Model",
-        },
-        { providerId: "acp-my-agent", model: "provider/model" },
-      ],
-    });
-
-    expect(parsed.customModels).toHaveLength(2);
-    expect(parsed.customModels?.[0]?.providerId).toBe("acp-opencode");
-    expect(parsed.customModels?.[1]?.providerId).toBe("acp-my-agent");
-  });
-
-  it("drops malformed acp-* custom model provider ids with a warning", () => {
-    for (const providerId of ["acp-", "acp-Bad-Agent", "acp--x"]) {
+  it("игнорирует модели удалённых провайдеров и пишет предупреждение", () => {
+    for (const providerId of [
+      "pi",
+      "acp-cursor",
+      "acp-opencode",
+      "acp-my-agent",
+    ]) {
       const { parsed, warnings } = parseWithWarnings({
         customModels: [{ providerId, model: "provider/model" }],
       });
@@ -88,14 +76,14 @@ describe("parseBbAppManagedConfig", () => {
   it("drops invalid custom model entries with warnings at the config boundary", () => {
     const { parsed, warnings } = parseWithWarnings({
       customModels: [
-        { providerId: "acp-opencode", model: "my-proxy/custom-model" },
+        { providerId: "codex", model: "my-proxy/custom-model" },
         { providerId: "not-a-provider", model: "other-model" },
         { providerId: "claude-code", model: "" },
       ],
     });
 
     expect(parsed.customModels).toEqual([
-      { providerId: "acp-opencode", model: "my-proxy/custom-model" },
+      { providerId: "codex", model: "my-proxy/custom-model" },
     ]);
     expect(warnings).toHaveLength(2);
     expect(warnings.map((warning) => warning.index)).toEqual([1, 2]);

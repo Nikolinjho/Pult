@@ -13,10 +13,8 @@ const cliEntry = join(packageRoot, "dist", "bb.js");
 
 const EXPECTED_RUNNING_BUILTIN_PLUGINS = [
   "automations",
-  "connect",
   "environment-git-worktree",
   "environment-project-checkout",
-  "provider-acp",
   "provider-claude-code",
   "provider-codex",
   "secrets",

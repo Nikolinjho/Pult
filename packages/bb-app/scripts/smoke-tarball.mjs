@@ -41,11 +41,8 @@ const EXPECTED_RUNNING_BUILTIN_PLUGINS = [
   "concurrency-limit",
   // Providers whose bridge ships as a plugin artifact: if the plugin does not
   // load, its provider disappears from the install entirely.
-  "provider-acp",
   "provider-claude-code",
   "provider-codex",
-  "push-notifications",
-  "connect",
   "custom-instructions",
   "inline-vis",
   "keep-awake",
@@ -779,42 +776,6 @@ async function smokeProviderBridgeBundles(packageDir) {
     packageDir,
     pluginId: "provider-claude-code",
     label: "Claude Code host-artifact bridge model/list",
-  });
-  await smokeBridgeModelList({
-    // Pi ships its bridge as a plugin artifact too (WS4 L6); the `pi` CLI is
-    // user-installed, so its explicit unavailable-provider response is a
-    // valid smoke outcome on a runner without it.
-    allowUnavailableProvider: true,
-    bridgePath: join(
-      packageDir,
-      "server",
-      "dist",
-      "builtin-plugins",
-      "provider-pi",
-      "dist",
-      "host.js",
-    ),
-    packageDir,
-    pluginId: "provider-pi",
-    label: "Pi host-artifact bridge model/list",
-  });
-  await smokeBridgeModelList({
-    // ACP ships its bridge as a plugin artifact (graduation wave 5). With no
-    // launch spec in the provider options it serves its synthetic "Agent
-    // default" model rather than spawning an agent, which is the whole point
-    // of the smoke: the packed artifact runs standalone.
-    bridgePath: join(
-      packageDir,
-      "server",
-      "dist",
-      "builtin-plugins",
-      "provider-acp",
-      "dist",
-      "host.js",
-    ),
-    packageDir,
-    pluginId: "provider-acp",
-    label: "ACP host-artifact bridge model/list",
   });
   await smokeBridgeModelList({
     // Codex ships its bridge as a plugin artifact (graduation wave 5), so the

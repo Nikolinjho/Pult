@@ -32,84 +32,6 @@ const FIRST_PARTY_PROVIDER_DECLARATIONS = [
     visibility: "always",
     hasLogo: true,
   },
-  {
-    builtinName: "provider-pi",
-    pluginId: "provider-pi",
-    providerId: "pi",
-    displayName: "Pi",
-    supportsThreadArchive: false,
-    supportsThreadRename: false,
-    fork: "checkpoint",
-    supportsManualCompaction: true,
-    supportsUsage: false,
-    visibility: "always",
-    hasLogo: true,
-  },
-  {
-    builtinName: "provider-acp",
-    pluginId: "provider-acp",
-    providerId: "acp-cursor",
-    displayName: "Cursor",
-    supportsThreadArchive: false,
-    supportsThreadRename: false,
-    fork: "none",
-    supportsManualCompaction: false,
-    supportsUsage: true,
-    visibility: "always",
-    hasLogo: true,
-  },
-  {
-    builtinName: "provider-acp",
-    pluginId: "provider-acp",
-    providerId: "acp-opencode",
-    displayName: "opencode",
-    supportsThreadArchive: false,
-    supportsThreadRename: false,
-    fork: "tip",
-    supportsManualCompaction: true,
-    supportsUsage: true,
-    visibility: "installed",
-    hasLogo: true,
-  },
-  {
-    builtinName: "provider-acp",
-    pluginId: "provider-acp",
-    providerId: "acp-omp",
-    displayName: "omp",
-    supportsThreadArchive: false,
-    supportsThreadRename: false,
-    fork: "tip",
-    supportsManualCompaction: true,
-    supportsUsage: false,
-    visibility: "installed",
-    hasLogo: true,
-  },
-  {
-    builtinName: "provider-acp",
-    pluginId: "provider-acp",
-    providerId: "acp-grok",
-    displayName: "Grok Build",
-    supportsThreadArchive: false,
-    supportsThreadRename: false,
-    fork: "none",
-    supportsManualCompaction: true,
-    supportsUsage: false,
-    visibility: "installed",
-    hasLogo: true,
-  },
-  {
-    builtinName: "provider-acp",
-    pluginId: "provider-acp",
-    providerId: "acp-hermes-agent",
-    displayName: "Hermes Agent",
-    supportsThreadArchive: false,
-    supportsThreadRename: false,
-    fork: "tip",
-    supportsManualCompaction: false,
-    supportsUsage: false,
-    visibility: "installed",
-    hasLogo: true,
-  },
 ] as const;
 
 const PROVIDER_IDS = FIRST_PARTY_PROVIDER_DECLARATIONS.map(
@@ -284,43 +206,6 @@ describe("first-party provider plugins", () => {
           },
           composerActions: [skills, explicitSkills, plan],
         });
-        expect(clientFields("pi")).toStrictEqual({
-          id: "pi",
-          displayName: "Pi",
-          logoUrl: expectedLogoUrl(harness.deps.providerRegistry, "pi"),
-          available: true,
-          maintenance: { health: true, usage: false, installation: true },
-          capabilities: {
-            supportsThreadArchive: false,
-            supportsThreadRename: false,
-            supportsServiceTier: false,
-            supportsNativeUserQuestion: false,
-            permissionModes: ["full"],
-            supportsFork: true,
-            supportsSessionRewind: true,
-            modelCatalogScope: "workspace",
-          },
-          composerActions: [skills, explicitSkills],
-        });
-        expect(clientFields("acp-cursor")).toStrictEqual({
-          id: "acp-cursor",
-          displayName: "Cursor",
-          logoUrl: expectedLogoUrl(harness.deps.providerRegistry, "acp-cursor"),
-          available: true,
-          maintenance: { health: true, usage: true, installation: true },
-          capabilities: {
-            supportsThreadArchive: false,
-            supportsThreadRename: false,
-            supportsServiceTier: true,
-            supportsNativeUserQuestion: false,
-            permissionModes: ["accept-edits", "full"],
-            supportsFork: false,
-            supportsSessionRewind: false,
-            modelCatalogScope: "host",
-          },
-          composerActions: [skills, explicitSkills],
-        });
-
         const claude = harness.deps.providerRegistry.get("claude-code");
         expect(claude?.info.strings?.signInHint).toMatch(/claude/);
         expect(claude?.info.reasoningLevels?.map((level) => level.id)).toEqual([
@@ -346,29 +231,18 @@ describe("first-party provider plugins", () => {
             ?.info.serviceTiers?.map((tier) => tier.id),
         ).toEqual(["default", "fast", "ultrafast"]);
 
-        expect(registry.get("pi")?.pluginId).toBe("provider-pi");
+        for (const name of ["provider-pi", "provider-acp"]) {
+          await expect(
+            harness.pluginService.install(`builtin:${name}`, { kind: "root" }),
+          ).rejects.toThrow();
+        }
 
-        await harness.pluginService.setEnabled("provider-pi", false);
-
-        expect(registry.get("pi")).toBeNull();
-        expect(registry.getServerCapabilities("pi")).toBeNull();
-        expect(registry.getSupportedPermissionModes("pi")).toBeNull();
-        expect(registry.supportsFork("pi")).toBe(false);
-        expect(registry.supportsManualCompaction("pi")).toBe(false);
-        expect(registry.list().map((entry) => entry.info.id)).toEqual([
-          "codex",
-          "claude-code",
-          "acp-cursor",
-          "acp-opencode",
-          "acp-omp",
-          "acp-grok",
-          "acp-hermes-agent",
-        ]);
+        await harness.pluginService.setEnabled("provider-codex", false);
+        expect(registry.get("codex")).toBeNull();
         const remainingInfos = await listSystemProviderInfos(harness.deps, {});
-        expect(remainingInfos.find((info) => info.id === "pi")).toBeUndefined();
+        expect(remainingInfos.map((info) => info.id)).toEqual(["claude-code"]);
 
-        await harness.pluginService.setEnabled("provider-pi", true);
-        expect(registry.get("pi")?.pluginId).toBe("provider-pi");
+        await harness.pluginService.setEnabled("provider-codex", true);
         expect(registry.list().map((entry) => entry.info.id)).toEqual(
           PROVIDER_IDS,
         );

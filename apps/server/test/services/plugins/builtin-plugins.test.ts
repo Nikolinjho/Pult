@@ -32,7 +32,6 @@ import {
   type PluginService,
 } from "../../../src/services/plugins/plugin-service.js";
 import {
-  accountPoolDefaultEnabled,
   BUILTIN_PLUGINS,
   resolveBuiltinPluginRootPath,
 } from "../../../src/services/plugins/builtin-registry.js";
@@ -75,7 +74,7 @@ async function writePackagedBuiltinSource(
   for (const name of names) {
     const sourceRoot = join(sourceModuleDir, "builtin-plugins", name);
     const usesPluginOwnedIcon = name === "automations";
-    const usesDeclaredIcons = name === "provider-acp";
+    const usesDeclaredIcons = name === "provider-codex";
     await mkdir(join(sourceRoot, "dist"), { recursive: true });
     await mkdir(join(sourceRoot, "skills", name), { recursive: true });
     await mkdir(join(sourceRoot, "src"), { recursive: true });
@@ -94,7 +93,7 @@ async function writePackagedBuiltinSource(
                 ? { icon: "./assets/icon.svg" }
                 : { icon: "Zap" }),
               ...(usesDeclaredIcons
-                ? { experimental_icons: { cursor: "./icons/cursor.svg" } }
+                ? { experimental_icons: { ultrafast: "./icons/ultrafast.svg" } }
                 : {}),
             },
             server: "./src/server.ts",
@@ -120,7 +119,7 @@ async function writePackagedBuiltinSource(
     }
     if (usesDeclaredIcons) {
       await mkdir(join(sourceRoot, "icons"), { recursive: true });
-      await writeFile(join(sourceRoot, "icons", "cursor.svg"), "<svg/>\n");
+      await writeFile(join(sourceRoot, "icons", "ultrafast.svg"), "<svg/>\n");
     }
     await writeFile(
       join(sourceRoot, "dist", "server.js"),
@@ -260,19 +259,6 @@ describe("builtin plugin reconciliation", () => {
     delete globals.__hotBuiltinServerVersion;
     db = createMigratedConnection();
     workDir = await mkdtemp(join(tmpdir(), "bb-builtin-plugins-"));
-  });
-
-  it("enables the account pooler only when a parent bb server pool is present", () => {
-    expect(accountPoolDefaultEnabled({})).toBe(false);
-    expect(accountPoolDefaultEnabled({ BB_ACCOUNT_POOL_PARENT_URL: "" })).toBe(
-      false,
-    );
-    expect(
-      accountPoolDefaultEnabled({
-        BB_ACCOUNT_POOL_PARENT_URL:
-          "http://127.0.0.1:38886/api/v1/plugins/account-pool/http",
-      }),
-    ).toBe(true);
   });
 
   afterEach(async () => {
@@ -596,7 +582,6 @@ describe("builtin plugin reconciliation", () => {
       "scheduled-send": true,
       drafts: true,
       "provider-retry": true,
-      "push-notifications": true,
     });
   });
 
@@ -1039,7 +1024,7 @@ describe("builtin plugin packaging", () => {
   it("copies only the runtime layout for packaged builtins", async () => {
     const { targetRoot } = await copyPackagedBuiltinRuntime(workDir, [
       "automations",
-      "provider-acp",
+      "provider-codex",
       "connect",
     ]);
 
@@ -1073,7 +1058,10 @@ describe("builtin plugin packaging", () => {
     await expect(stat(join(copiedRoot, "node_modules"))).rejects.toThrow();
 
     await expect(
-      readFile(join(targetRoot, "provider-acp", "icons", "cursor.svg"), "utf8"),
+      readFile(
+        join(targetRoot, "provider-codex", "icons", "ultrafast.svg"),
+        "utf8",
+      ),
     ).resolves.toBe("<svg/>\n");
 
     const connectRoot = join(targetRoot, "connect");

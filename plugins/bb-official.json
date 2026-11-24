@@ -1,8 +1,4 @@
 {
-  "account-pool": {
-    "category": "agents-and-providers",
-    "screenshots": []
-  },
   "agent-annotations": {
     "category": "code-and-reviews",
     "screenshots": []
@@ -44,14 +40,6 @@
     "screenshots": []
   },
   "provider-claude-code": {
-    "category": "agents-and-providers",
-    "screenshots": []
-  },
-  "provider-pi": {
-    "category": "agents-and-providers",
-    "screenshots": []
-  },
-  "provider-acp": {
     "category": "agents-and-providers",
     "screenshots": []
   },
@@ -153,10 +141,6 @@
   },
   "bb-guide": {
     "category": "memory-and-context",
-    "screenshots": []
-  },
-  "environment-modal-sandbox": {
-    "category": "cloud-and-remote",
     "screenshots": []
   },
   "prompt-library": {

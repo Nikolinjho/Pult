@@ -1698,9 +1698,6 @@ importers:
 
   packages/bundled-plugins:
     dependencies:
-      bb-plugin-account-pool:
-        specifier: workspace:*
-        version: link:../../plugins/account-pool
       bb-plugin-agent-annotations:
         specifier: workspace:*
         version: link:../../plugins/agent-annotations
@@ -1752,9 +1749,6 @@ importers:
       bb-plugin-environment-git-worktree:
         specifier: workspace:*
         version: link:../../plugins/environment-git-worktree
-      bb-plugin-environment-modal-sandbox:
-        specifier: workspace:*
-        version: link:../../plugins/environment-modal-sandbox
       bb-plugin-environment-personal-workspace:
         specifier: workspace:*
         version: link:../../plugins/environment-personal-workspace
@@ -1788,18 +1782,12 @@ importers:
       bb-plugin-plugin-api-tester:
         specifier: workspace:*
         version: link:../../plugins/plugin-api-tester
-      bb-plugin-provider-acp:
-        specifier: workspace:*
-        version: link:../../plugins/provider-acp
       bb-plugin-provider-claude-code:
         specifier: workspace:*
         version: link:../../plugins/provider-claude-code
       bb-plugin-provider-codex:
         specifier: workspace:*
         version: link:../../plugins/provider-codex
-      bb-plugin-provider-pi:
-        specifier: workspace:*
-        version: link:../../plugins/provider-pi
       bb-plugin-provider-retry:
         specifier: workspace:*
         version: link:../../plugins/provider-retry
