@@ -26,7 +26,6 @@ import {
 import { BbHttpError } from "@bb/sdk";
 import type {
   SystemAiServicesResponse,
-  SystemCliCommandStatus,
   SystemProviderInfo,
 } from "@bb/server-contract";
 import { action } from "../action.js";
@@ -45,27 +44,6 @@ interface JsonOptions {
 
 interface AiServiceSetOptions extends JsonOptions {
   plugin?: string;
-}
-
-function describeCliCommandStatus(status: SystemCliCommandStatus): string {
-  if (!status.supported) {
-    return "The bb CLI can be installed for use outside bb only by an installed bb. Start bb with npx bb-app or the desktop app.";
-  }
-  if (status.installedPath !== null) {
-    return status.onPath
-      ? `The bb CLI is installed at ${status.installedPath} for use outside bb.`
-      : `The bb CLI is installed at ${status.installedPath}, but its folder is not on your PATH. Add the folder to your PATH to use bb outside bb.`;
-  }
-  if (status.shadowedBy === null) {
-    return "The bb CLI is not installed for use outside bb. Run bb settings cli-command install to add it.";
-  }
-  if (status.shadowedBy.source === "npm") {
-    return `bb is already on your PATH at ${status.shadowedBy.path}, installed by npm.`;
-  }
-  if (status.shadowedBy.source === "machine") {
-    return `The bb machine on this computer added a bb at ${status.shadowedBy.path} that can run an older bb. Run bb settings cli-command install to replace it with this one.`;
-  }
-  return `The bb CLI is not installed for use outside bb. Another bb at ${status.shadowedBy.path} comes first on your PATH.`;
 }
 
 function requireAiTask(input: string): AiTask {
@@ -668,30 +646,27 @@ export function registerSettingsCommands(
 
   settings
     .command("mobile-app")
-    .description("Show iOS TestFlight and Android APK download links")
-    .option("--details", "Include available public release metadata")
+    .description("Connect to Pult on iPhone through Tailscale and Safari")
     .option("--json", "Print machine-readable JSON output")
     .action(
-      action(async (opts: JsonOptions & { details?: boolean }) => {
-        const system = createCliBbSdk(getUrl()).system;
-        const links = system.mobileAppDownloads();
-        if (opts.details) {
-          const releases = await system.mobileAppReleases();
-          if (outputJson(opts, { downloads: links, releases })) return;
-          console.log(
-            `iOS TestFlight: ${links.ios}\nAndroid APK: ${links.android}`,
-          );
-          console.log(
-            releases.android
-              ? `Android ${releases.android.version} (build ${releases.android.versionCode}) · Updated ${releases.android.updatedAt} · ${Math.ceil(releases.android.size / 1024 / 1024)} MB`
-              : "Android release details are unavailable.",
-          );
-          console.log("iOS version and release date are shown in TestFlight.");
-          return;
-        }
-        if (outputJson(opts, links)) return;
+      action(async (opts: JsonOptions) => {
+        const guide = {
+          access: "tailscale-safari",
+          command: "pult tailscale status",
+          steps: [
+            "In Pult on your Mac, choose Settings → Tailscale → Set up.",
+            "Connect the Mac and iPhone to the same private tailnet.",
+            "Open the private HTTPS address in Safari on the iPhone.",
+            "Use Share → Add to Home Screen for quick access.",
+          ],
+        };
+        if (outputJson(opts, guide)) return;
         console.log(
-          `iOS TestFlight: ${links.ios}\nAndroid APK: ${links.android}`,
+          [
+            "Pult on iPhone",
+            ...guide.steps,
+            `Show your current address: ${guide.command}`,
+          ].join("\n"),
         );
       }),
     );
@@ -848,7 +823,7 @@ export function registerSettingsCommands(
 
   settings
     .command("version")
-    .description("Check the running and latest BB versions")
+    .description("Show the running Pult version")
     .option("--force", "Bypass the latest-version cache")
     .option("--json", "Print machine-readable JSON output")
     .action(
@@ -860,57 +835,9 @@ export function registerSettingsCommands(
       }),
     );
 
-  const cliCommand = settings
-    .command("cli-command")
-    .description(
-      "Install the bb CLI for use outside bb, on the computer that runs the bb server",
-    );
-  cliCommand
-    .command("show", { isDefault: true })
-    .description("Show whether the bb CLI is installed for use outside bb")
-    .option("--json", "Print machine-readable JSON output")
-    .action(
-      action(async (opts: JsonOptions) => {
-        const status =
-          await createCliBbSdk(getUrl()).system.experimental_cliCommand();
-        if (outputJson(opts, status)) return;
-        console.log(describeCliCommandStatus(status));
-      }),
-    );
-  cliCommand
-    .command("install")
-    .description("Link the bb CLI into a folder on PATH")
-    .option("--json", "Print machine-readable JSON output")
-    .action(
-      action(async (opts: JsonOptions) => {
-        const status =
-          await createCliBbSdk(
-            getUrl(),
-          ).system.experimental_installCliCommand();
-        if (outputJson(opts, status)) return;
-        console.log(describeCliCommandStatus(status));
-      }),
-    );
-  cliCommand
-    .command("remove")
-    .description("Take the bb CLI that bb installed off PATH")
-    .option("--json", "Print machine-readable JSON output")
-    .action(
-      action(async (opts: JsonOptions) => {
-        const status =
-          await createCliBbSdk(getUrl()).system.experimental_removeCliCommand();
-        if (outputJson(opts, status)) return;
-        console.log(
-          status.installedPath === null
-            ? "Removed the bb CLI from your PATH."
-            : describeCliCommandStatus(status),
-        );
-      }),
-    );
-
   settings
     .command("reload")
-    .description("Reload BB's managed configuration")
+    .description("Reload Pult's managed configuration")
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: JsonOptions) => {

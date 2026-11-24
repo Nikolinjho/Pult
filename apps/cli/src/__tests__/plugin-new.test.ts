@@ -198,7 +198,7 @@ describe.sequential("bb plugin new dependency install", () => {
     expect(warnings).not.toContain("progress line");
   });
 
-  it("records plugin_creation_started with the bb server", async () => {
+  it("records plugin_creation_started with the Pult server", async () => {
     const requests: Request[] = [];
     vi.stubGlobal(
       "fetch",
@@ -222,7 +222,7 @@ describe.sequential("bb plugin new dependency install", () => {
     });
   });
 
-  it("stays silent and succeeds when the bb server is unreachable", async () => {
+  it("stays silent and succeeds when the Pult server is unreachable", async () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.stubGlobal(
       "fetch",
@@ -245,7 +245,7 @@ describe.sequential("bb plugin new dependency install", () => {
 
     await runPluginNew(["agentmade"]);
 
-    expect(logged).toContain("  bb plugin install .");
+    expect(logged).toContain("  pult plugin install .");
     expect(telemetryFetch).not.toHaveBeenCalled();
   });
 
@@ -267,7 +267,7 @@ describe.sequential("bb plugin new dependency install", () => {
     await runPluginNew(["stalled"]);
 
     expect(aborted).toBe(true);
-    expect(logged).toContain("  bb plugin install .");
+    expect(logged).toContain("  pult plugin install .");
     expect(warned).toEqual([]);
   }, 10_000);
 

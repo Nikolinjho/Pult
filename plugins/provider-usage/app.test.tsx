@@ -647,3 +647,37 @@ it("keeps a measured refresh when an older snapshot response arrives late", asyn
   expect(slot.getByText("37%")).toBeTruthy();
   await mounted.lifecycle.dispose();
 });
+
+it("показывает уведомление из фонового треда и обновляет время автоповтора", async () => {
+  const app = await loadPluginApp(() => import("./app"));
+  const overlay = app.appOverlays.find(
+    ({ id }) => id === "limit-notifications",
+  );
+  const disclosure = app.experimentalSidebarFooterItems[0];
+  if (!overlay || disclosure?.kind !== "disclosure")
+    throw new Error("missing limit notification slots");
+  const context = { pluginId: "bb--provider-usage" };
+  const listener = renderSlot(overlay, {}, context);
+  const dismissed = vi.fn();
+  const panel = renderSlot(disclosure, { dismiss: dismissed }, context);
+  await listener.behavior.emitRealtime("limit-reached", {
+    id: 7,
+    providerId: "codex",
+    windowLabel: "Weekly limit",
+    usedPercent: 100,
+    resetsAt: Date.now() + 3_600_000,
+    retryAt: null,
+    blocked: true,
+  });
+  expect(panel.getByText("Weekly limit reached")).toBeTruthy();
+  expect(panel.getByRole("meter").getAttribute("value")).toBe("100");
+  await listener.behavior.emitRealtime("limit-retry", {
+    id: 7,
+    retryAt: Date.now() + 3_660_000,
+  });
+  expect(panel.getByText(/Automatic retry/)).toBeTruthy();
+  fireEvent.click(
+    panel.getByRole("button", { name: "Dismiss limit notification" }),
+  );
+  expect(dismissed).toHaveBeenCalledOnce();
+});

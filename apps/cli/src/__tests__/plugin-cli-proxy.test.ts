@@ -34,8 +34,8 @@ describe("pluginCommandLabel", () => {
     name: "pool",
     summary: "Pool",
     commands: [
-      { name: "account-add", summary: "Add", usage: "bb pool account add" },
-      { name: "status", summary: "Status", usage: "bb pool status" },
+      { name: "account-add", summary: "Add", usage: "pult pool account add" },
+      { name: "status", summary: "Status", usage: "pult pool status" },
     ],
   };
 
@@ -316,7 +316,7 @@ describe("describeUnreachableServer", () => {
 
   it("says bb is not running only on ECONNREFUSED", () => {
     expect(describeUnreachableServer(url, fetchFailed("ECONNREFUSED"))).toBe(
-      `bb is not running at ${url} — open the bb app, then re-run this command.`,
+      `Pult is not running at ${url}. Open Pult, then re-run this command.`,
     );
   });
 
@@ -327,7 +327,7 @@ describe("describeUnreachableServer", () => {
         aggregateFetchFailed(["ECONNREFUSED", "ECONNREFUSED"]),
       ),
     ).toBe(
-      `bb is not running at ${url} — open the bb app, then re-run this command.`,
+      `Pult is not running at ${url}. Open Pult, then re-run this command.`,
     );
 
     const mixedMessage = describeUnreachableServer(

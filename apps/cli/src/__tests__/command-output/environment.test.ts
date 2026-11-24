@@ -211,7 +211,7 @@ describe("bb environment command output", () => {
   });
 
   it.each(["--limit", "--offset"])(
-    "bb environment list names invalid %s as a non-negative integer",
+    "pult environment list names invalid %s as a non-negative integer",
     async (flag) => {
       const list = vi.fn(async () => []);
       stubServerApi({ "v1.environments.$get": list });
@@ -568,10 +568,13 @@ describe("bb environment command output", () => {
     vi.mocked(fetch).mockImplementation(async (input, init) => {
       urls.push(String(input));
       bodies.push(JSON.parse(String(init?.body)));
-      return new Response(JSON.stringify({ exitCode: 0, stdout: "State: clean" }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({ exitCode: 0, stdout: "State: clean" }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
     });
     const completeWrite = (...args: unknown[]) => {
       const callback = args.find((arg) => typeof arg === "function");
@@ -587,7 +590,14 @@ describe("bb environment command output", () => {
 
     await expect(
       runCommand(
-        ["environment", "diff-files", "env-1", "--target", "uncommitted", "--json"],
+        [
+          "environment",
+          "diff-files",
+          "env-1",
+          "--target",
+          "uncommitted",
+          "--json",
+        ],
         register,
       ),
     ).rejects.toThrow("process.exit:0");
@@ -597,7 +607,7 @@ describe("bb environment command output", () => {
       argv: ["diff-files", "env-1", "--target", "uncommitted", "--json"],
     });
     expect(stderr).toHaveBeenCalledWith(
-      "bb environment diff-files moved to bb git files.\n",
+      "pult environment diff-files moved to pult git files.\n",
     );
     expect(stdout.mock.calls[0]?.[0]).toBe("State: clean\n");
     stderr.mockRestore();

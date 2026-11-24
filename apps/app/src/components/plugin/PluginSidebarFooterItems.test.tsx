@@ -23,7 +23,11 @@ import type {
 import { MemoryRouter } from "react-router-dom";
 import { TooltipProvider } from "@bb/shared-ui/tooltip";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SidebarMenu, SidebarProvider } from "@/components/ui/sidebar.js";
+import {
+  SidebarMenu,
+  SidebarProvider,
+  useSidebar,
+} from "@/components/ui/sidebar.js";
 import {
   resetPluginSlotStoreForTest,
   removePluginSlotRegistrations,
@@ -345,6 +349,41 @@ describe("PluginSidebarFooterItems", () => {
     expect(screen.getByTestId("location").textContent).toBe(
       "/settings/plugins/connect",
     );
+  });
+
+  it("открывает сайдбар по команде плагина даже без смонтированного футера", () => {
+    let controller: ExperimentalSidebarFooterDisclosureController | undefined;
+    const definition = definePluginApp((app) => {
+      controller = app.experimental_sidebarFooter.register({
+        kind: "disclosure",
+        id: "usage",
+        label: "Provider usage",
+        icon: "ChartColumn",
+        component: UsageDisclosure,
+      });
+    });
+    setPluginSlotRegistrations(
+      "usage-plugin",
+      collectPluginAppRegistrations(definition),
+    );
+    function ClosedSidebarHarness() {
+      const { open } = useSidebar();
+      const disclosure = usePluginSidebarFooterDisclosure();
+      return open ? (
+        <PluginSidebarFooterDisclosure
+          item={disclosure.activeItem}
+          onDismiss={disclosure.dismiss}
+        />
+      ) : null;
+    }
+    render(
+      <SidebarProvider defaultOpen={false}>
+        <ClosedSidebarHarness />
+      </SidebarProvider>,
+    );
+    expect(screen.queryByText("Provider usage content")).toBeNull();
+    act(() => controller?.open());
+    expect(screen.getByText("Provider usage content")).toBeDefined();
   });
 
   it("toggles and dismisses a disclosure accessibly", () => {

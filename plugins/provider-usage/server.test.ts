@@ -2,6 +2,8 @@ import { expect, it, vi } from "vitest";
 import {
   createFakePluginHost,
   makeHostResponse,
+  makeQueueEntry,
+  makeTurnFailedEvent,
 } from "@get-bb/plugin-sdk/testing";
 import plugin from "./server.js";
 import { usageListMethod, usageFetchMethod } from "./usage-source-contract.js";
@@ -369,5 +371,182 @@ it("collapses known account observations per machine, preserves unknown identiti
     expect(JSON.stringify(snapshot)).not.toContain("81");
   } finally {
     await harness.lifecycle.dispose();
+  }
+});
+
+it("показывает исчерпанный недельный лимит один раз для нескольких тредов", async () => {
+  const host = createFakePluginHost({ pluginId: "provider-usage" });
+  plugin(host.bb);
+  const failure = {
+    requestId: "request-one",
+    turnId: null,
+    errorInfo: null,
+    inputAccepted: false,
+    attemptNumber: 1,
+    originPluginId: null,
+    rateLimits: {
+      providerId: "codex",
+      status: "blocked",
+      kind: "subscription-window",
+      windows: [
+        {
+          providerKey: "weekly",
+          label: "Weekly limit",
+          status: "blocked",
+          resetsAtMs: Date.now() + 10_000,
+        },
+      ],
+      reachedReason: "weekly",
+      overageStatus: null,
+      overageReason: null,
+    },
+  } as const;
+  try {
+    for (const threadId of ["thread-one", "thread-two"]) {
+      await host.harness.behavior.emitThreadEvent("turn.failed", {
+        ...failure,
+        threadId,
+        rateLimits: {
+          ...failure.rateLimits,
+          windows: [...failure.rateLimits.windows],
+        },
+      });
+    }
+    expect(host.harness.realtimeSignals).toHaveLength(1);
+    expect(host.harness.realtimeSignals[0]).toMatchObject({
+      channel: "limit-reached",
+      payload: {
+        providerId: "codex",
+        windowLabel: "Weekly limit",
+        blocked: true,
+      },
+    });
+  } finally {
+    await host.harness.lifecycle.dispose();
+  }
+});
+
+it("показывает наибольшую пройденную ступень один раз за окно и учитывает сброс", async () => {
+  let usedPercent = 10;
+  let resetsAt = new Date(Date.now() + 3_600_000).toISOString();
+  const source = {
+    pluginId: "pool",
+    displayName: "Pool",
+    method: usageListMethod,
+  };
+  const host = createFakePluginHost({
+    pluginId: "provider-usage",
+    settings: { notificationFrequency: "Every 20%" },
+    sdk: {
+      hosts: { list: async () => [] },
+      providers: { list: async () => [] },
+      system: { config: async () => ({ primaryHostId: null }) },
+      plugins: {
+        experimental_discoverRpc: async () => [source],
+        callRpc: async ({ method }) =>
+          method === usageListMethod
+            ? {
+                resources: [
+                  {
+                    id: "codex-account",
+                    providerId: "codex",
+                    label: "Account",
+                    scope: { kind: "shared" },
+                  },
+                ],
+              }
+            : {
+                observedAt: Date.now(),
+                usage: {
+                  status: "ok",
+                  accountEmail: null,
+                  planLabel: null,
+                  windows: [
+                    {
+                      id: "weekly",
+                      kind: "weekly",
+                      label: "Weekly",
+                      usedPercent,
+                      resetsAt,
+                      model: null,
+                      cost: null,
+                    },
+                  ],
+                },
+              },
+      },
+    },
+  });
+  plugin(host.bb);
+  const refresh = () =>
+    host.harness.behavior.callRpc("getUsage", {
+      force: true,
+      machineIds: null,
+      providerIds: ["codex"],
+      maxAgeMs: 0,
+    });
+  try {
+    for (const percent of [10, 39, 65, 74, 41, 84, 100, 100]) {
+      usedPercent = percent;
+      await refresh();
+    }
+    const retryAt = Date.parse(resetsAt) + 30_000;
+    await host.harness.behavior.emitThreadEvent(
+      "turn.failed",
+      makeTurnFailedEvent({
+        threadId: "blocked-thread",
+        rateLimits: {
+          providerId: "codex",
+          status: "blocked",
+          kind: "subscription-window",
+          windows: [
+            {
+              providerKey: "secondary",
+              label: "Weekly limit",
+              status: "blocked",
+              resetsAtMs: Date.parse(resetsAt),
+            },
+          ],
+          reachedReason: null,
+          overageStatus: null,
+          overageReason: null,
+        },
+      }),
+    );
+    await host.harness.behavior.emitThreadEvent("message.queued", {
+      entry: makeQueueEntry({
+        threadId: "blocked-thread",
+        sendAt: retryAt,
+        payload: {
+          kind: "retry",
+          retryOfTurnRequestId: "request-original",
+          attempt: 2,
+          reason: "Rate limited",
+        },
+      }),
+    });
+
+    resetsAt = new Date(Date.now() + 7 * 24 * 3_600_000).toISOString();
+    usedPercent = 21;
+    await refresh();
+    const alerts = host.harness.realtimeSignals.filter(
+      ({ channel }) => channel === "limit-reached",
+    );
+    expect(host.harness.realtimeSignals).toContainEqual(
+      expect.objectContaining({
+        channel: "limit-retry",
+        payload: { id: 4, retryAt },
+      }),
+    );
+    expect(alerts.map(({ payload }) => payload)).toEqual(
+      [39, 65, 84, 100, 21].map((percent) =>
+        expect.objectContaining({
+          usedPercent: percent,
+          blocked: percent === 100,
+        }),
+      ),
+    );
+  } finally {
+    await host.harness.lifecycle.dispose();
   }
 });

@@ -148,7 +148,7 @@ export function describeUnreachableServer(
     );
   }
   if (refused) {
-    return `bb is not running at ${baseUrl} — open the bb app, then re-run this command.`;
+    return `Pult is not running at ${baseUrl}. Open Pult, then re-run this command.`;
   }
   if (timedOut || retryable) {
     const tried =

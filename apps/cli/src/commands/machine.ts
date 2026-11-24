@@ -249,9 +249,9 @@ export function registerMachineCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async () => {
-        throw new CliExitError("bb machine join-code has been removed.", 1, {
+        throw new CliExitError("pult machine join-code has been removed.", 1, {
           code: "removed_command",
-          hint: "Use `bb machine create --provider manual` and run the printed enrollment command.",
+          hint: "Use `pult machine create --provider manual` and run the printed enrollment command.",
         });
       }),
     );
@@ -339,7 +339,7 @@ export function registerMachineCommands(
         } catch (error) {
           if (controller.signal.aborted) {
             throw new CliExitError(
-              "Stopped following; creation continues. Use bb machine remove <host-id> to cancel.",
+              "Stopped following; creation continues. Use pult machine remove <host-id> to cancel.",
               130,
             );
           }
@@ -505,7 +505,7 @@ export function registerMachineCommands(
         });
         reportOperation(opts, result, {
           complete: `Machine ${hostId} removed`,
-          inProgress: `Machine ${hostId} is still being removed; check progress with bb machine show ${hostId}`,
+          inProgress: `Machine ${hostId} is still being removed; check progress with pult machine show ${hostId}`,
         });
       }),
     );
@@ -612,7 +612,7 @@ export function registerMachineCommands(
         const result = await sdk.hosts.experimental_retryCleanup({ hostId });
         reportOperation(opts, result, {
           complete: `Machine ${hostId} removed`,
-          inProgress: `Machine ${hostId} is still being removed; check progress with bb machine show ${hostId}`,
+          inProgress: `Machine ${hostId} is still being removed; check progress with pult machine show ${hostId}`,
         });
       }),
     );
@@ -708,8 +708,8 @@ function printMachineRecoveryHints(hosts: readonly Host[]): void {
     const blocker = teardown.blockedByEnvironmentId;
     console.log(
       blocker === null
-        ? `\n${host.name} (${host.id}): ${host.lifecycle.message ?? "Needs recovery."} Inspect the machine, then run bb machine retry-cleanup ${host.id}.`
-        : `\n${host.name} (${host.id}): waiting on environment ${blocker}, whose cleanup needs recovery. Inspect the workspace, then run bb environment cleanup ${blocker} --recover.`,
+        ? `\n${host.name} (${host.id}): ${host.lifecycle.message ?? "Needs recovery."} Inspect the machine, then run pult machine retry-cleanup ${host.id}.`
+        : `\n${host.name} (${host.id}): waiting on environment ${blocker}, whose cleanup needs recovery. Inspect the workspace, then run pult environment cleanup ${blocker} --recover.`,
     );
   }
 }

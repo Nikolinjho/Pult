@@ -141,7 +141,7 @@ describe("bb plugin update commands", () => {
     const output = collectLogPayloads(vi.mocked(console.log)).join("\n");
     expect(output).toContain("current · 0.3.0 outside range");
     expect(output).toContain(
-      "theme-toggle: 0.3.0 is outside your saved range ^0.2.0; its marketplace now lists >=0.2.0 <0.4.0. It may include breaking changes. Review it with `bb plugin update theme-toggle --range '>=0.2.0 <0.4.0'`.",
+      "theme-toggle: 0.3.0 is outside your saved range ^0.2.0; its marketplace now lists >=0.2.0 <0.4.0. It may include breaking changes. Review it with `pult plugin update theme-toggle --range '>=0.2.0 <0.4.0'`.",
     );
     expect(output).toContain(
       "genui: 0.3.1 is outside your saved range ^0.1.0, but it does not run on this bb: requires bb >=9.0.0, running bb is 1.0.0.",
@@ -262,9 +262,9 @@ describe("bb plugin update commands", () => {
 
     const output = collectLogPayloads(vi.mocked(console.log)).join("\n");
     expect(output).toContain(
-      'command: bb plugin run shadower — Shadow threads (core command "bb thread" takes precedence)',
+      'command: pult plugin run shadower — Shadow threads (core command "pult thread" takes precedence)',
     );
-    expect(output).toContain("command: bb notes — Take notes");
+    expect(output).toContain("command: pult notes — Take notes");
     expect(output).not.toContain('core command "bb notes"');
   });
 
@@ -319,7 +319,7 @@ describe("bb plugin update commands", () => {
     );
     expect(fetch).toHaveBeenCalledTimes(3);
     expect(collectLogPayloads(vi.mocked(console.log)).join("\n")).toContain(
-      "bb plugin update-jobs update-1",
+      "pult plugin update-jobs update-1",
     );
     vi.mocked(console.log).mockClear();
     vi.mocked(fetch).mockResolvedValueOnce(Response.json({ job }));
@@ -397,7 +397,7 @@ describe("bb plugin update commands", () => {
     await runCommand(["plugin", "update", "--all", "--yes"], register);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(collectLogPayloads(vi.mocked(console.log)).join("\n")).toContain(
-      "Review it with `bb plugin update notes --range '^2.0.0'`",
+      "Review it with `pult plugin update notes --range '^2.0.0'`",
     );
 
     vi.clearAllMocks();

@@ -160,7 +160,7 @@ describe("bb thread spawn command output", () => {
     ["file", "localFile", "report.pdf", "application/pdf", false],
     ["file", "localFile", "report with spaces.pdf", "application/pdf", true],
   ] as const)(
-    "bb thread spawn uploads client %s paths before creating the thread",
+    "pult thread spawn uploads client %s paths before creating the thread",
     async (flag, type, filename, mimeType, fileUrl) => {
       const clientDir = await mkdtemp(join(tmpdir(), "bb-cli-thread-image-"));
       try {
@@ -1405,7 +1405,7 @@ describe("bb thread spawn command output", () => {
       [
         "a provider with inputs and none given",
         ["--environment-provider", "git-worktree"],
-        "Error: The 'git-worktree' environment provider needs --environment-inputs <json>; `bb environment providers --json` shows its schema.",
+        "Error: The 'git-worktree' environment provider needs --environment-inputs <json>; `pult environment providers --json` shows its schema.",
       ],
       [
         "inputs given to a provider without any",

@@ -1,6 +1,6 @@
 ---
 kind: instruction
-title: bb Guide — Environments
+title: Pult Guide — Environments
 summary: Command reference for environment setup, inspection, commits, and merges.
 intent: Provide complete environment command documentation for agents.
 editingNotes: Keep flags accurate against the CLI implementation.
@@ -86,9 +86,9 @@ Making your repo work with bb:
   dependencies in .bb-env-setup.sh instead of listing them here.
 
   For files that customize agent instructions and skills (AGENTS.md,
-  .bb/AGENTS.md, .bb/skills/), run `bb guide agent-configuration`.
+  .bb/AGENTS.md, .bb/skills/), run `pult guide agent-configuration`.
 
-  bb environment providers                List registered environment providers in picker order:
+  pult environment providers                List registered environment providers in picker order:
                                           Project checkout, Worktree, then other installed providers
                                           by display name; includes id, name, the `requires` facts (host,
                                           projectCheckout, gitCheckout, gitRemote, projectless), and whether
@@ -105,11 +105,11 @@ Making your repo work with bb:
   reason, or `unknown` while the background check has not answered. Listing
   never waits on a machine; results can be up to ten minutes old, and thread
   creation checks the selected provider and machine afresh.
-  bb environment create                   Create an environment before any thread. You hold it:
+  pult environment create                   Create an environment before any thread. You hold it:
                                           it is never retired for having no threads, threads can
-                                          join it with `bb thread spawn --environment <id>`, and it
-                                          stays until `bb environment delete`. Setup runs as for a
-                                          thread; follow it with `bb environment show <id>`
+                                          join it with `pult thread spawn --environment <id>`, and it
+                                          stays until `pult environment delete`. Setup runs as for a
+                                          thread; follow it with `pult environment show <id>`
     --project <id>                        Project to create it in (required)
     --machine <id-or-name>               Machine; defaults to the project's default checkout machine
     --host <id-or-name>                  Alias for --machine
@@ -119,7 +119,7 @@ Making your repo work with bb:
     --inputs <json>                       Provider inputs (requires --provider); omitted means {},
                                           so the provider's defaults apply
     --name <name>                         Display name; a worktree branch is <prefix><name-slug>-<id>
-  bb environment list                     List environments that are not destroyed; a held
+  pult environment list                     List environments that are not destroyed; a held
                                           environment shows "held by user"
     --project <id>                        Only environments in this project
     --provider <id>                       Only environments this environment provider produced
@@ -133,31 +133,31 @@ Making your repo work with bb:
                                           destroyed rows)
     --limit <n> / --offset <n>            Page through the rows, oldest first (default 200;
                                           a full page notes the next --offset on stderr)
-  bb environment delete <id>              Request provider cleanup; refused while threads are
+  pult environment delete <id>              Request provider cleanup; refused while threads are
                                           live or stopping. The command returns with cleanup
                                           requested; lifecycle becomes destroyed only after
                                           provider removal completes. Unarchiving one of its
                                           threads before removal starts cancels the request
-  bb environment cleanup <id>             Remove an unused provider-managed environment now
+  pult environment cleanup <id>             Remove an unused provider-managed environment now
     --recover                             After inspection, acknowledge interrupted hooks and
                                           retry failed cleanup (Linux and macOS same-user process guard)
-  bb environment show <id>                Show environment details (path, branch, status, lifecycle, retirement deadline and teardown attempts)
+  pult environment show <id>                Show environment details (path, branch, status, lifecycle, retirement deadline and teardown attempts)
 
-  bb environment paths <id>               Search workspace paths
+  pult environment paths <id>               Search workspace paths
     --query <query>                       Fuzzy path query
     --limit <count>                       Maximum results
     --files                               Include only files unless combined with --directories
     --directories                         Include only directories unless combined with --files
 
-  bb environment update <id>              Update environment metadata
+  pult environment update <id>              Update environment metadata
     --merge-base-branch <branch>          Set merge-base branch override
     --clear-merge-base-branch             Clear merge-base override
     --name <name>                         Set display name
     --clear-name                          Clear display name
 
-  bb environment commit <id>              Create a commit in the environment
+  pult environment commit <id>              Create a commit in the environment
 
-  bb environment archive-threads <id>     Archive all threads in an environment
+  pult environment archive-threads <id>     Archive all threads in an environment
 
   After the last live thread is archived, the environment provider's policy
   sets a retirement deadline; checkout environments never retire. A worktree
@@ -175,17 +175,17 @@ Making your repo work with bb:
   never-retire policy). Failed teardown retries after 1, 2, 4, and 8 minutes, then stops after
   five failed attempts with a "Needs recovery" message and
   `lifecycle.teardown.needsRecovery` set to true;
-  `bb environment show <id>` reports the lifecycle phase, deadline, teardown
+  `pult environment show <id>` reports the lifecycle phase, deadline, teardown
   attempt, and failure message.
 
-  `bb environment cleanup <id> [--json]` overrides retention and retry backoff
+  `pult environment cleanup <id> [--json]` overrides retention and retry backoff
   to remove an unused provider-managed environment early. It is not a routine
   end-of-task step. It rejects live threads and unmanaged environments,
   succeeds if already removed, and completes asynchronously. It cannot bypass
   "Needs recovery": it fails with `environment_needs_recovery` (HTTP 409), and
-  `bb environment list` includes the failure message.
+  `pult environment list` includes the failure message.
 
-  `bb environment cleanup <id> --recover [--json]` is an explicit acknowledgement
+  `pult environment cleanup <id> --recover [--json]` is an explicit acknowledgement
   after inspecting a failed environment. It marks interrupted hooks finished,
   resets the retry budget, and retries removal; it exits non-zero
   (`environment_teardown_failed`) when that removal fails again. It also handles interrupted
@@ -205,15 +205,15 @@ Making your repo work with bb:
   unavailable daemons refuse recovery.
   Existing cleanup callers can use the additive `recover` option on
   `sdk.environments.experimental_cleanup({ environmentId, recover: true })`.
-  Inspect `bb environment show <id>` after recovery to confirm removal.
+  Inspect `pult environment show <id>` after recovery to confirm removal.
 
   Pull requests moved to the bundled GitHub PR Status plugin:
-  `bb pull-request show|ready|draft|merge <environment-id>`. See its
+  `pult pull-request show|ready|draft|merge <environment-id>`. See its
   github-pr-status skill.
 
   Git status, branches, diffs and Viewed marks moved to the bundled Git
-  plugin: `bb git status|branches|diff|files|file|patch|viewed
-  <environment-id>`. See its git skill. The old `bb environment status`,
+  plugin: `pult git status|branches|diff|files|file|patch|viewed
+  <environment-id>`. See its git skill. The old `pult environment status`,
   `branches`, `diff`, `diff-files`, `diff-file`, `diff-patch` and
   `diff-viewed` commands still run and print the command that replaced them.
 

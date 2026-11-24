@@ -359,7 +359,7 @@ export function registerEnvironmentCommands(
     )
     .option(
       "--inputs <json>",
-      "Provider inputs as JSON; `bb environment providers --json` shows each schema",
+      "Provider inputs as JSON; `pult environment providers --json` shows each schema",
     )
     .option("--name <name>", "Environment display name")
     .option("--json", "Print machine-readable JSON output")
@@ -390,7 +390,7 @@ export function registerEnvironmentCommands(
         });
         if (outputJson(opts, env)) return;
         console.log(
-          `Creating environment ${env.id} (${env.environmentProviderId ?? "-"}). Follow it with: bb environment show ${env.id}`,
+          `Creating environment ${env.id} (${env.environmentProviderId ?? "-"}). Follow it with: pult environment show ${env.id}`,
         );
       }),
     );
@@ -509,14 +509,14 @@ export function registerEnvironmentCommands(
   for (const name of RETIRED_GIT_COMMANDS) {
     environment
       .command(name, { hidden: true })
-      .description(`Moved to bb git ${GIT_COMMAND_REPLACEMENTS[name]}`)
+      .description(`Moved to pult git ${GIT_COMMAND_REPLACEMENTS[name]}`)
       .helpOption(false)
       .allowUnknownOption()
       .allowExcessArguments()
       .argument("[args...]")
       .action(async (args: string[]) => {
         process.stderr.write(
-          `bb environment ${name} moved to bb git ${GIT_COMMAND_REPLACEMENTS[name]}.\n`,
+          `pult environment ${name} moved to pult git ${GIT_COMMAND_REPLACEMENTS[name]}.\n`,
         );
         process.exit(
           await runPluginCliCommand(getUrl(), GIT_PLUGIN_ID, [name, ...args]),

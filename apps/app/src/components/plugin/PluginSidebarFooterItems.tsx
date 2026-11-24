@@ -5,7 +5,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { ExperimentalSidebarFooterCommandKind } from "@get-bb/plugin-sdk/internal/plugin-app-collector";
@@ -17,6 +16,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar.js";
 import { PluginItemIcon, pluginIconName } from "@/components/plugin/PluginIcon";
 import { PluginSlotMount } from "@/components/plugin/PluginSlotMount";
@@ -67,6 +67,8 @@ function footerTriggerId(item: PluginSidebarFooterItemSlot): string {
 }
 
 export function usePluginSidebarFooterDisclosure() {
+  const { isCompactViewport, open, openMobile, setOpen, openMobileSidebar } =
+    useSidebar();
   const sidebarFooterItems = usePluginSlotKind("sidebarFooterItems");
   const disclosures = useMemo(
     () => sidebarFooterItems.filter((item) => item.kind === "disclosure"),
@@ -108,6 +110,40 @@ export function usePluginSidebarFooterDisclosure() {
     },
     [activeKey],
   );
+
+  useEffect(() => {
+    const subscriptions = disclosures.map((item) => {
+      const consume = () => {
+        const command = item.runtime.getSnapshot().command;
+        if (command === null) return;
+        item.runtime.acknowledgeCommand(command.sequence);
+        if (
+          command.kind === "open" ||
+          (command.kind === "toggle" && activeKey !== footerItemKey(item))
+        ) {
+          if (isCompactViewport) {
+            if (!openMobile) openMobileSidebar();
+          } else if (!open) {
+            setOpen(true);
+          }
+        }
+        handleCommand(footerItemKey(item), command.kind, command.sequence);
+      };
+      const unsubscribe = item.runtime.subscribe(consume);
+      consume();
+      return unsubscribe;
+    });
+    return () => subscriptions.forEach((unsubscribe) => unsubscribe());
+  }, [
+    activeKey,
+    disclosures,
+    handleCommand,
+    isCompactViewport,
+    open,
+    openMobile,
+    openMobileSidebar,
+    setOpen,
+  ]);
 
   const dismiss = useCallback(() => {
     if (activeItem !== null) {
@@ -298,15 +334,6 @@ export function PluginSidebarFooterItems({
   }
   return (
     <>
-      {items.map((item) =>
-        item.kind === "plugin" ? (
-          <FooterCommandObserver
-            key={footerItemKey(item.slot)}
-            item={item.slot}
-            onDisclosureCommand={onDisclosureCommand}
-          />
-        ) : null,
-      )}
       <SidebarMenuItem className="min-w-8 flex-1 max-md:pointer-coarse:min-w-9">
         <SidebarMenu ref={menuRef} className="flex-row items-center gap-1">
           {visible.map((item) => {
@@ -440,31 +467,6 @@ export function PluginSidebarFooterItems({
       </SidebarMenuItem>
     </>
   );
-}
-
-function FooterCommandObserver({
-  item,
-  onDisclosureCommand,
-}: {
-  item: PluginSidebarFooterItemSlot;
-  onDisclosureCommand: (
-    key: string,
-    command: ExperimentalSidebarFooterCommandKind,
-    sequence?: number,
-  ) => void;
-}) {
-  const snapshot = useSyncExternalStore(
-    item.runtime.subscribe,
-    item.runtime.getSnapshot,
-    item.runtime.getSnapshot,
-  );
-  const command = snapshot.command;
-  useEffect(() => {
-    if (command === null || item.kind !== "disclosure") return;
-    onDisclosureCommand(footerItemKey(item), command.kind, command.sequence);
-    item.runtime.acknowledgeCommand(command.sequence);
-  }, [command, item, onDisclosureCommand]);
-  return null;
 }
 
 export function FooterItemIcon({ item }: { item: FooterItem }) {

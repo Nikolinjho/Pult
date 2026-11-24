@@ -222,7 +222,7 @@ export function resolveLocalDataDir(
 async function assertNoServerDatabase(dataDir: string): Promise<void> {
   if (await pathExists(join(dataDir, SERVER_DATABASE_FILE_NAME))) {
     throw new Error(
-      `${dataDir} already has a bb server database (${SERVER_DATABASE_FILE_NAME}). Import into a data directory without a server, such as --data-dir ~/.bb-imported.`,
+      `${dataDir} already has a Pult server database (${SERVER_DATABASE_FILE_NAME}). Import into a data directory without a server, such as --data-dir ~/.bb-imported.`,
     );
   }
 }
@@ -282,8 +282,8 @@ export async function importServerArchive(
   if (
     !(await args.confirm(
       interruptedImport
-        ? `Roll back the interrupted import in ${dataDir}, then import the bb server from ${archivePath}?`
-        : `Import the bb server from ${archivePath} into ${dataDir}?`,
+        ? `Roll back the interrupted import in ${dataDir}, then import the Pult server from ${archivePath}?`
+        : `Import the Pult server from ${archivePath} into ${dataDir}?`,
     ))
   ) {
     return null;
@@ -306,7 +306,7 @@ export async function importServerArchive(
     });
     if (args.requireServerMoveExperiment && !manifest.serverMoveExperiment) {
       throw new Error(
-        'This export came from a server with the "Server move" experiment off. Turn on the "Server move" experiment in Settings → Experiments, or run bb settings experiment serverMove true, on that server, then export again.',
+        'This export came from a server with the "Server move" experiment off. Turn on the "Server move" experiment in Settings → Experiments, or run pult settings experiment serverMove true, on that server, then export again.',
       );
     }
     if (isNewerBbVersion(manifest.bbVersion, args.cliVersion)) {

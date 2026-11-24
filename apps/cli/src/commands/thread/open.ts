@@ -37,11 +37,11 @@ export function registerOpenCommand(
 ): void {
   parent
     .command("open")
-    .description("Open a BB thread, optionally with a file in its panel")
+    .description("Open a Pult thread, optionally with a file in its panel")
     .usage("[id] [path] [options]")
     .argument(
       "[id]",
-      "Thread ID. Inside a BB thread, omit it to target the current thread; a lone argument that is not a thread ID opens that file in the current thread",
+      "Thread ID. Inside a Pult thread, omit it to target the current thread; a lone argument that is not a thread ID opens that file in the current thread",
     )
     .argument("[path]", "Thread-relative or absolute file path to open")
     .option("--line <number>", "Line number to focus")
@@ -132,7 +132,7 @@ function resolveThreadOpenTarget(
 
   if (!contextThreadId) {
     throw new Error(
-      "Missing thread ID. Pass <threadId> [path], or run inside a BB thread.",
+      "Missing thread ID. Pass <threadId> [path], or run inside a Pult thread.",
     );
   }
   return {

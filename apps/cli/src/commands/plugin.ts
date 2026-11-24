@@ -192,7 +192,7 @@ async function readPluginManifest(
 
 const LEGACY_PLUGIN_SDK_LAYOUT_MESSAGE =
   "This plugin uses the legacy vendored SDK layout. Its SDK types will not be updated.\n" +
-  "Please run `bb plugin migrate` to update to the latest SDK types.";
+  "Please run `pult plugin migrate` to update to the latest SDK types.";
 
 async function checkPluginSdkLayout(rootDir: string): Promise<void> {
   const layout = await resolvePluginSdkLayout(rootDir);
@@ -209,7 +209,7 @@ function warnIfSdkPinIsStale(pin: string | null): void {
   if (pin === null || !EXACT_VERSION_PATTERN.test(pin)) return;
   if (pin === PLUGIN_SDK_VERSION) return;
   console.warn(
-    `This plugin pins @get-bb/plugin-sdk ${pin}; this bb's SDK is ${PLUGIN_SDK_VERSION} — \`bb plugin types\` updates the pin.`,
+    `This plugin pins @get-bb/plugin-sdk ${pin}; this bb's SDK is ${PLUGIN_SDK_VERSION} — \`pult plugin types\` updates the pin.`,
   );
 }
 
@@ -268,7 +268,7 @@ function describePendingSdkPin(
     installImport === undefined
       ? "bb provides its runtime"
       : `${installImport.file} imports "${installImport.specifier}", which the build bundles from the plugin's own SDK install, and Git installs omit devDependencies`;
-  const fix = "(`bb plugin types` does it for you)";
+  const fix = "(`pult plugin types` does it for you)";
   switch (pending.sdkRelocation) {
     case "moved":
       return pending.pin === null
@@ -305,7 +305,7 @@ async function requirePluginManifest(
   }
   if (typeof manifest.bb?.server !== "string") {
     throw new CliExitError(
-      `${rootDir} is not a bb plugin — package.json has no "bb.server" entry.`,
+      `${rootDir} is not a Pult plugin — package.json has no "bb.server" entry.`,
       1,
     );
   }
@@ -468,14 +468,14 @@ async function installScaffoldDependencies(
     });
   } catch (cause) {
     console.warn(
-      `Could not run npm install — run it in the plugin directory before \`bb plugin build\`.${npmFailureDetail(cause)}`,
+      `Could not run npm install — run it in the plugin directory before \`pult plugin build\`.${npmFailureDetail(cause)}`,
     );
     return false;
   }
   const problem = await unresolvedScaffoldPackages(targetDir);
   if (problem !== null) {
     console.warn(
-      `npm install reported success but ${problem} — run \`npm install --include=dev\` in the plugin directory before \`bb plugin build\`.`,
+      `npm install reported success but ${problem} — run \`npm install --include=dev\` in the plugin directory before \`pult plugin build\`.`,
     );
     return false;
   }
@@ -525,7 +525,7 @@ const UPDATE_STATUS_LABELS: Record<PluginUpdateResult["outcome"], string> = {
 };
 
 function rangeUpgradeCommand(id: string, range: string): string {
-  return `bb plugin update ${id} --range '${range}'`;
+  return `pult plugin update ${id} --range '${range}'`;
 }
 
 function rangeUpgradeNote(result: PluginUpdateResult): string | null {
@@ -614,7 +614,7 @@ async function changePluginRange(args: {
     console.log(
       `Updating ${job.displayName} in the background (job ${job.id}).`,
     );
-    console.log(`Follow it with \`bb plugin update-jobs ${job.id}\`.`);
+    console.log(`Follow it with \`pult plugin update-jobs ${job.id}\`.`);
     return;
   }
   let mutation: PluginApplyUpdateResult;
@@ -875,7 +875,7 @@ function printPlugin(plugin: PluginEntry): void {
     const collisionNote = RESERVED_BB_CLI_COMMANDS.includes(
       plugin.cliCommand.name,
     )
-      ? ` (core command "bb ${plugin.cliCommand.name}" takes precedence)`
+      ? ` (core command "pult ${plugin.cliCommand.name}" takes precedence)`
       : "";
     console.log(
       `  command: ${pluginCliCall(plugin.id, plugin.cliCommand.name)} — ${plugin.cliCommand.summary}${collisionNote}`,
@@ -1118,7 +1118,7 @@ function registerPluginUpdateCommands(
             if (!shouldAttempt) {
               if (result.outcome === "pinned") {
                 console.log(
-                  `${result.id}: skipped — pinned${detail ? ` (${detail})` : ""}; remove and reinstall with a tracking npm range, git branch, or git semver range to receive updates (remove deletes the plugin's settings, secrets, stored files, and schedules). A local path plugin updates with \`bb plugin reload\`; move it with \`bb plugin install path:<new directory>\`.`,
+                  `${result.id}: skipped — pinned${detail ? ` (${detail})` : ""}; remove and reinstall with a tracking npm range, git branch, or git semver range to receive updates (remove deletes the plugin's settings, secrets, stored files, and schedules). A local path plugin updates with \`pult plugin reload\`; move it with \`pult plugin install path:<new directory>\`.`,
                 );
               } else if (result.outcome === "incompatible") {
                 console.log(
@@ -1156,7 +1156,7 @@ function registerPluginUpdateCommands(
                 `Updating ${job.displayName} in the background (job ${job.id}).`,
               );
               console.log(
-                `Follow it with \`bb plugin update-jobs ${job.id}\`.`,
+                `Follow it with \`pult plugin update-jobs ${job.id}\`.`,
               );
               continue;
             }
@@ -1309,7 +1309,7 @@ export function registerPluginCommands(
   plugin
     .command("search <query>")
     .description(
-      "Search every plugin the store lists: the plugins bundled with the app, the reserved bb-community marketplace catalog BB reviews, and any third-party marketplace added on this host. The Marketplace column names the source; only bb-community is reviewed by BB",
+      "Search the plugins bundled with Pult. The Marketplace column shows each entry’s source",
     )
     .option("--json", "Output JSON")
     .action(
@@ -1452,7 +1452,7 @@ export function registerPluginCommands(
   plugin
     .command("install <source>")
     .description(
-      "Install a catalog entry by name or <entry>@<marketplace>, a Git repository URL, a local path, builtin:<name>, git:<url>[@<ref|semver-range>], or npm:<name>@<version>. A catalog entry from a third-party marketplace is not reviewed by BB, so its confirmation names the marketplace, the author, and the exact resolved source (managed sources validate engines ranges and build artifacts; bundled plugin ids are reserved)",
+      "Install a bundled plugin, a local path, a Git repository URL, git:<url>[@<ref|semver-range>], or npm:<name>@<version>. Managed sources validate engine ranges and build artifacts. Bundled plugin IDs are reserved",
     )
     .option(
       "--subdirectory <path>",
@@ -1469,7 +1469,7 @@ export function registerPluginCommands(
     .option("--yes", "Skip the confirmation prompt")
     .option(
       "--no-wait",
-      "Start the install in the background and print its job; follow it with `bb plugin install-jobs`",
+      "Start the install in the background and print its job; follow it with `pult plugin install-jobs`",
     )
     .option("--json", "Output JSON")
     .action(
@@ -1543,7 +1543,7 @@ export function registerPluginCommands(
           if (!opts.json) {
             console.log(summary);
             console.log(
-              "Plugins are full-trust code running inside the BB server. " +
+              "Plugins are full-trust code running inside the Pult server. " +
                 "They can read all local BB data, including other plugins' secrets.",
             );
           }
@@ -1593,7 +1593,7 @@ export function registerPluginCommands(
               `Installing ${job.displayName} in the background (job ${job.id}).`,
             );
             console.log(
-              `Follow it with \`bb plugin install-jobs\`; cancel it with \`bb plugin cancel-install ${job.id}\`.`,
+              `Follow it with \`pult plugin install-jobs\`; cancel it with \`pult plugin cancel-install ${job.id}\`.`,
             );
             return;
           }
@@ -1723,7 +1723,7 @@ export function registerPluginCommands(
         if (!installed) {
           console.log("  npm install --include=dev");
         }
-        console.log("  bb plugin install .");
+        console.log("  pult plugin install .");
         await creationTelemetry;
       }),
     );
@@ -1771,8 +1771,8 @@ export function registerPluginCommands(
                 ...(sdkPinFix === null ? [] : [sdkPinFix]),
                 ...pending.shimmedTypePins.map((shim) =>
                   shim.movedFromDependencies
-                    ? `Move "${shim.name}" from dependencies to devDependencies at ${shim.to} — bb shims it at runtime and never bundles it (\`bb plugin types\` does it for you).`
-                    : `Set "${shim.name}" to ${shim.to} in devDependencies — the version this bb shims at runtime (\`bb plugin types\` does it for you).`,
+                    ? `Move "${shim.name}" from dependencies to devDependencies at ${shim.to} — bb shims it at runtime and never bundles it (\`pult plugin types\` does it for you).`
+                    : `Set "${shim.name}" to ${shim.to} in devDependencies — the version this bb shims at runtime (\`pult plugin types\` does it for you).`,
                 ),
               ].join("\n"),
               1,
@@ -1823,7 +1823,7 @@ export function registerPluginCommands(
   plugin
     .command("migrate [path]")
     .description(
-      "Switch a plugin that vendors types/ to the @get-bb/plugin-sdk npm package (default: cwd): pin the SDK where `bb plugin types` would, drop the tsconfig path map, delete the vendored declarations, and rewrite pre-rename @bb/plugin-sdk imports in the plugin's sources; prints the plan and asks first",
+      "Switch a plugin that vendors types/ to the @get-bb/plugin-sdk npm package (default: cwd): pin the SDK where `pult plugin types` would, drop the tsconfig path map, delete the vendored declarations, and rewrite pre-rename @bb/plugin-sdk imports in the plugin's sources; prints the plan and asks first",
     )
     .option("--yes", "Skip the confirmation prompt")
     .action(
@@ -1866,7 +1866,7 @@ export function registerPluginCommands(
         });
         if (!samePlan(plan, confirmedPlan)) {
           throw new CliExitError(
-            "The plugin changed while awaiting confirmation — nothing was written. Re-run `bb plugin migrate` to see the current plan.",
+            "The plugin changed while awaiting confirmation — nothing was written. Re-run `pult plugin migrate` to see the current plan.",
             1,
           );
         }
@@ -1942,7 +1942,7 @@ export function registerPluginCommands(
         );
         if (!entry) {
           throw new CliExitError(
-            `This directory is not installed as a plugin — run \`bb plugin install ${path ?? "."}\` first, then re-run \`bb plugin dev\`.`,
+            `This directory is not installed as a plugin — run \`pult plugin install ${path ?? "."}\` first, then re-run \`pult plugin dev\`.`,
             1,
           );
         }
@@ -2188,8 +2188,8 @@ export function registerPluginCommands(
           ) {
             throw new CliExitError(
               actionName === "set"
-                ? "Usage: bb plugin config <id> set <key> <value>"
-                : "Usage: bb plugin config <id> unset <key>",
+                ? "Usage: pult plugin config <id> set <key> <value>"
+                : "Usage: pult plugin config <id> unset <key>",
               1,
             );
           }
@@ -2197,7 +2197,7 @@ export function registerPluginCommands(
           if (actionName === "set") {
             if (value === undefined) {
               throw new CliExitError(
-                "Usage: bb plugin config <id> set <key> <value>",
+                "Usage: pult plugin config <id> set <key> <value>",
                 1,
               );
             }

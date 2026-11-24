@@ -99,7 +99,7 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
       command(
         "window.reload",
         "Reload window",
-        "Reload the current bb desktop window.",
+        "Reload the current Pult desktop window.",
       ),
       paletteHiddenCommand(
         "window.forceReload",
@@ -117,11 +117,11 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
         "Back to app",
         "Return from Settings, Plugins, Skills, or a plugin page with its own sidebar to the app.",
       ),
-      command("settings.open", "Open settings", "Open bb settings."),
+      command("settings.open", "Open settings", "Open Pult settings."),
       command(
         "settings.openServers",
         "Open server settings",
-        "Open settings to add or manage bb servers.",
+        "Open settings to add or manage Pult servers.",
       ),
       command(
         "sidebar.toggle",
@@ -228,7 +228,7 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
       command(
         "dataDirectory.open",
         "Open data directory",
-        "Reveal the bb data directory in the system file manager.",
+        "Reveal the Pult data directory in the system file manager.",
       ),
       command(
         "notifications.open",

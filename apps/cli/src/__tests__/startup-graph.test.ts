@@ -144,7 +144,7 @@ describe("bb startup module graph", () => {
   it("loads only the named command group for `bb thread`", async () => {
     const run = await runCli("source", ["thread", "--help"]);
 
-    expect(run.stdout).toContain("Usage: bb thread");
+    expect(run.stdout).toContain("Usage: pult thread");
     expect(loaded(run, "/apps/cli/src/commands/thread/index.ts")).toHaveLength(
       1,
     );
@@ -234,14 +234,14 @@ describe("bb startup module graph", () => {
 
       expect(stdout).toContain("Project: (not set)");
       expect(stderr).toBe(
-        "Error: The bb server at http://127.0.0.1:1 did not answer: fetch failed: bad port\n",
+        "Error: The Pult server at http://127.0.0.1:1 did not answer: fetch failed: bad port\n",
       );
     }, 30_000);
 
     it("loads only the thread chunk for `bb thread`", async () => {
       const run = await runCli("dist", ["thread", "--help"]);
 
-      expect(run.stdout).toContain("Usage: bb thread");
+      expect(run.stdout).toContain("Usage: pult thread");
       expect(loaded(run, `${chunkDirUrl}thread-`)).toHaveLength(1);
 
       const otherGroups = CORE_COMMAND_GROUPS.map((group) => group.name).filter(

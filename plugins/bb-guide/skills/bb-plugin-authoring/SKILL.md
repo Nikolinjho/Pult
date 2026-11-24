@@ -18,10 +18,9 @@ Inspect the affected package and current SDK declarations to select backend,
 frontend, or both. Build the plugin and verify the affected contracts and user
 workflow. Install or reload when a live check is needed for the requested work.
 
-To find where a plugin can extend the app, open the Plugin Guide in bb or
-at https://getbb.app/plugin-guide.
+Find extension points in the Plugin Guide or the SDK declarations shipped with Pult.
 
-Use bb plugin new <name> for a new plugin. The scaffold includes frontend files.
+Use pult plugin new <name> for a new plugin. The scaffold includes frontend files.
 Remove `bb.app` and those files when the plugin is headless.
 
 Every new public Plugin SDK surface starts with an experimental\_ prefix and an
@@ -123,8 +122,8 @@ the same change.
 - Keep experimental names until the public API audit stabilizes them.
 - Use current names. Compatibility aliases can warn and can expire after one
   release. Removed APIs can throw.
-- Run bb plugin types when SDK declaration versions can drift.
-- Run bb plugin build before install, release, or marketplace submission.
+- Run pult plugin types when SDK declaration versions can drift.
+- Run pult plugin build before install, release, or marketplace submission.
 
 ## Verification
 

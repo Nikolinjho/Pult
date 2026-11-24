@@ -12,11 +12,11 @@ const DESCRIPTION = [
   "Reach Pult privately at https://<machine>.<tailnet>.ts.net through Tailscale Serve.",
   "The tailnet is the access boundary: only devices on your tailnet that its ACLs allow can reach the address.",
   "",
-  "`bb tailscale setup` runs `tailscale serve --bg --https=443 <Pult's loopback URL>` on the server's machine,",
+  "`pult tailscale setup` runs `tailscale serve --bg --https=443 <Pult's loopback URL>` on the server's machine,",
   "or uses Pult's own port (https://<machine>.<tailnet>.ts.net:<Pult port>) when another service already has 443.",
   "It never replaces someone else's Serve mapping or shadows a service already listening on the tailnet address.",
   "A Serve mapping you made yourself that points at Pult is adopted as it is.",
-  "`bb tailscale teardown` removes only the mapping Pult created.",
+  "`pult tailscale teardown` removes only the mapping Pult created.",
   "Tailscale must be installed, signed in, with MagicDNS and HTTPS certificates on in the tailnet.",
 ].join("\n");
 

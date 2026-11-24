@@ -65,10 +65,16 @@ async function main() {
   const outputTitleCommandPath = resolve(packageRoot, "dist", "title");
   await copyFile(titleCommandPath, outputTitleCommandPath);
   await chmod(outputTitleCommandPath, 0o755);
-  await writeFile(
-    resolve(packageRoot, "dist", "bb.cmd"),
-    '@echo off\r\nnode "%~dp0bb" %*\r\n',
-  );
+  const builtCli = resolve(packageRoot, "dist", "bb");
+  const pultCli = resolve(packageRoot, "dist", "pult");
+  await copyFile(builtCli, pultCli);
+  await chmod(pultCli, 0o755);
+  for (const command of ["pult", "bb"]) {
+    await writeFile(
+      resolve(packageRoot, "dist", `${command}.cmd`),
+      '@echo off\r\nnode "%~dp0bb" %*\r\n',
+    );
+  }
 }
 
 void main().catch((error) => {

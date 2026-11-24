@@ -629,7 +629,7 @@
       "dependsOn": ["//#ensure-native-modules", "topo"],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/plugins/bb-guide/skills/bb-cli/**",
+        "$TURBO_ROOT$/plugins/bb-guide/skills/pult-cli/**",
         "$TURBO_ROOT$/vitest*.ts"
       ]
     },

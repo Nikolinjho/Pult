@@ -6,10 +6,10 @@ import {
 } from "../helpers/command-output-harness.js";
 import { registerGuideCommand } from "../../commands/guide.js";
 
-describe("bb guide command output", () => {
+describe("pult guide command output", () => {
   setupCommandOutputTestEnvironment();
 
-  it("bb guide unknown chapter lists available chapters", async () => {
+  it("pult guide unknown chapter lists available chapters", async () => {
     await expect(
       runCommand(["guide", "missing"], registerGuideCommand),
     ).rejects.toThrow("process.exit:1");
@@ -21,7 +21,7 @@ describe("bb guide command output", () => {
     );
   });
 
-  it("bb guide accepts the singular and synonym names agents guess", async () => {
+  it("pult guide accepts the singular and synonym names agents guess", async () => {
     await runCommand(["guide", "thread", "--json"], registerGuideCommand);
     await runCommand(["guide", "host", "--json"], registerGuideCommand);
 
@@ -31,38 +31,38 @@ describe("bb guide command output", () => {
     expect(chapters).toEqual(["threads", "machines"]);
   });
 
-  it("bb guide commands <group> lists each command once with its options and aliases", async () => {
+  it("pult guide commands <group> lists each command once with its options and aliases", async () => {
     await runCommand(["guide", "commands", "terminal"], registerGuideCommand);
 
     const output = collectLogLines(vi.mocked(console.log)).join("\n");
     expect(output).toContain(
-      "bb terminal output|read <terminalId>  [--since-seq <n>] [--tail-bytes <n>] [--limit-chunks <n>] [--plain] [--json]\n    Print terminal output",
+      "pult terminal output|read <terminalId>  [--since-seq <n>] [--tail-bytes <n>] [--limit-chunks <n>] [--plain] [--json]\n    Print terminal output",
     );
-    expect(output).not.toContain("bb thread ");
+    expect(output).not.toContain("pult thread ");
   }, 30_000);
 
-  it("bb guide commands without a group leaves options out and says how to get them", async () => {
+  it("pult guide commands without a group leaves options out and says how to get them", async () => {
     await runCommand(["guide", "commands"], registerGuideCommand);
 
     const output = collectLogLines(vi.mocked(console.log)).join("\n");
-    expect(output).toContain("bb thread tell|message|send <id> [message]\n");
-    expect(output).toContain("bb guide commands <group>");
+    expect(output).toContain("pult thread tell|message|send <id> [message]\n");
+    expect(output).toContain("pult guide commands <group>");
   }, 30_000);
 
   it("перечисляет только доступные в Пульте команды", async () => {
     await runCommand(["guide", "commands"], registerGuideCommand);
 
     const output = collectLogLines(vi.mocked(console.log)).join("\n");
-    expect(output).toContain("bb server export");
-    expect(output).toContain("bb server import");
-    expect(output).toContain("bb plugin install");
-    expect(output).toContain("bb updates apply");
+    expect(output).toContain("pult server export");
+    expect(output).toContain("pult server import");
+    expect(output).toContain("pult plugin install");
+    expect(output).toContain("pult updates apply");
     expect(output).not.toMatch(
-      /^bb (server move|plugin (?:outdated|update)|skill (?:install-cli-skills|cli-skills-status)|updates app)\b/m,
+      /^pult (settings cli-command|marketplace (?:add|remove|enable|disable)|server move|plugin (?:outdated|update)|skill (?:install-cli-skills|cli-skills-status)|updates app)\b/m,
     );
   });
 
-  it("bb guide commands rejects a group that does not exist", async () => {
+  it("pult guide commands rejects a group that does not exist", async () => {
     await expect(
       runCommand(["guide", "commands", "nope"], registerGuideCommand),
     ).rejects.toThrow("process.exit:1");
@@ -72,11 +72,11 @@ describe("bb guide command output", () => {
     expect(errorOutput).toContain("Command groups: browser, status");
   }, 30_000);
 
-  it("bb guide terminals renders the terminals chapter", async () => {
+  it("pult guide terminals renders the terminals chapter", async () => {
     await runCommand(["guide", "terminals"], registerGuideCommand);
 
     expect(collectLogLines(vi.mocked(console.log)).join("\n")).toContain(
-      "bb terminal list --thread <thread-id>",
+      "pult terminal list --thread <thread-id>",
     );
   });
 });

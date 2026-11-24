@@ -34,14 +34,35 @@ BB_TAILSCALE_SOCKET="/path/to/tailscaled.sock" "$HOME/Applications/Pult.app/Cont
 
 Открывай тот же разговор на iPhone и Mac. Сервер хранит историю и очередь, а CLI провайдера выполняется на Mac. Закрытие окна на Mac оставляет приложение запущенным. Выход из приложения останавливает принадлежащий ему сервер. `corepack pnpm pult:phone teardown` отключает маршрут, который создал Пульт.
 
+## CLI
+
+В тредах Pult используй `pult`. Для работы из обычного терминала запусти
+исполняемый файл из установленного приложения:
+
+```sh
+pult_cli="$HOME/Applications/Pult.app/Contents/Resources/app.asar.unpacked/node_modules/bb-app/host-daemon/dist/pult"
+"$pult_cli" status
+```
+
+Если нужен короткий вызов вне тредов, добавь ссылку в каталог из PATH:
+
+```sh
+mkdir -p "$HOME/.local/bin"
+ln -s "$pult_cli" "$HOME/.local/bin/pult"
+pult guide
+```
+
+`bb` из Pult.app поддерживает прежние вызовы. `pult settings mobile-app`
+показывает шаги доступа с iPhone, а `pult tailscale status` выводит состояние
+и адрес приватного доступа.
+
 ## Резервная копия
 
 В установленном Пульте можно экспортировать резервную копию работающего сервера и восстановить её в отдельный каталог:
 
 ```sh
-pult_cli="$HOME/Applications/Pult.app/Contents/Resources/app.asar.unpacked/node_modules/bb-app/host-daemon/dist/bb"
-BB_SERVER_URL=http://127.0.0.1:38986 "$pult_cli" server export --out "$HOME/pult-backup.tar.gz"
-"$pult_cli" server import "$HOME/pult-backup.tar.gz" --data-dir "$HOME/pult-restored"
+pult server export --out "$HOME/pult-backup.tar.gz"
+pult server import "$HOME/pult-backup.tar.gz" --data-dir "$HOME/pult-restored"
 ```
 
 Архив хранит данные в открытом виде. Чтобы открыть восстановленный профиль, закрой Пульт и запусти его с `PULT_DATA_DIR="$HOME/pult-restored"`.

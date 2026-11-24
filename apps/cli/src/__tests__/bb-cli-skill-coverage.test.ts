@@ -10,16 +10,13 @@ import {
 
 const COMMAND_INDEX_PATH = fileURLToPath(
   new URL(
-    "../../../../plugins/bb-guide/skills/bb-cli/references/command-index.md",
+    "../../../../plugins/bb-guide/skills/pult-cli/references/command-index.md",
     import.meta.url,
   ),
 );
 
 const BB_CLI_SKILL_ROOT = fileURLToPath(
-  new URL(
-    "../../../../plugins/bb-guide/skills/bb-cli/",
-    import.meta.url,
-  ),
+  new URL("../../../../plugins/bb-guide/skills/pult-cli/", import.meta.url),
 );
 
 function commandPaths(command: Command, prefix: string[] = []): string[] {
@@ -45,7 +42,7 @@ function readMarkdownTree(directory: string): string {
     .join("\n");
 }
 
-describe("bb-cli skill command index", () => {
+describe("pult-cli skill command index", () => {
   it("lists every core command path", async () => {
     const program = new Command();
     const deps: CommandGroupDeps = {
@@ -59,7 +56,7 @@ describe("bb-cli skill command index", () => {
 
     const index = readFileSync(COMMAND_INDEX_PATH, "utf8");
     const documented = new Set(
-      [...index.matchAll(/^- `bb ([^`]+)`$/gm)].map((match) => match[1]),
+      [...index.matchAll(/^- `pult ([^`]+)`$/gm)].map((match) => match[1]),
     );
     expect(documented).toEqual(new Set(commandPaths(program)));
   }, 30_000);
@@ -67,7 +64,7 @@ describe("bb-cli skill command index", () => {
   it("leaves shipped plugin commands to their plugin skills", () => {
     const skill = readMarkdownTree(BB_CLI_SKILL_ROOT);
     expect(skill).not.toMatch(
-      /\bbb (?:automation|connect|instructions|git|github|keep-awake|provider-retry|memory|secret|docs|tasks|workflows)\b/,
+      /\bpult (?:automation|connect|instructions|git|github|keep-awake|provider-retry|memory|secret|docs|tasks|workflows)\b/,
     );
     expect(skill).not.toMatch(/\b(?:built-in|builtin|official) plugins?\b/i);
   });

@@ -14,6 +14,7 @@ import {
   experimental_usePluginId,
   type ExperimentalSidebarFooterDisclosureProps,
   useBbContext,
+  useRealtime,
 } from "@get-bb/plugin-sdk/app";
 import { Icon } from "@/components/ui/icon";
 import { Button } from "@/components/ui/button";
@@ -52,6 +53,14 @@ import {
 } from "./usage-feedback.js";
 
 import { UsageSettings } from "./settings.js";
+import { LimitNotificationCard } from "./LimitNotificationCard.js";
+import {
+  limitNotificationSchema,
+  limitReachedChannel,
+  limitRetryChannel,
+  limitRetrySchema,
+  type LimitNotification,
+} from "./limit-notification.js";
 
 export interface UsageStoreSnapshot {
   data: UsageSnapshot | null;
@@ -73,6 +82,40 @@ let activeRefreshCount = 0;
 let queuedRefresh: Promise<void> = Promise.resolve();
 let lastMachineId: string | null = null;
 let lastProviderIdByMachine = new Map<string, string>();
+let limitNotice: LimitNotification | null = null;
+const limitListeners = new Set<() => void>();
+
+function setLimitNotice(next: LimitNotification | null) {
+  limitNotice = next;
+  for (const listener of limitListeners) listener();
+}
+
+function subscribeLimit(listener: () => void) {
+  limitListeners.add(listener);
+  return () => {
+    limitListeners.delete(listener);
+  };
+}
+
+function getLimitNotice() {
+  return limitNotice;
+}
+
+function LimitNotificationListener({ open }: { open: () => void }) {
+  useRealtime(limitReachedChannel, (payload) => {
+    const parsed = limitNotificationSchema.safeParse(payload);
+    if (!parsed.success) return;
+    setLimitNotice(parsed.data);
+    open();
+  });
+  useRealtime(limitRetryChannel, (payload) => {
+    const parsed = limitRetrySchema.safeParse(payload);
+    if (!parsed.success || limitNotice?.id !== parsed.data.id) return;
+    setLimitNotice({ ...limitNotice, retryAt: parsed.data.retryAt });
+  });
+  useEffect(() => () => setLimitNotice(null), []);
+  return null;
+}
 
 function readSelectedMachine(storageKey: string | null): string | null {
   if (lastMachineId !== null) return lastMachineId;
@@ -926,6 +969,11 @@ function ProviderUsageStatus(props: ExperimentalSidebarFooterDisclosureProps) {
     getStoreSnapshot,
     getStoreSnapshot,
   );
+  const limit = useSyncExternalStore(
+    subscribeLimit,
+    getLimitNotice,
+    getLimitNotice,
+  );
   const { threadId } = useBbContext();
   const sidebarThreads = experimental_useSidebarThreads();
   const threadMachineId = useMemo(
@@ -934,6 +982,46 @@ function ProviderUsageStatus(props: ExperimentalSidebarFooterDisclosureProps) {
         ?.id ?? null,
     [sidebarThreads.threads, threadId],
   );
+  if (limit !== null) {
+    const machines = snapshot.data?.machines ?? [];
+    const machine = selectUsageMachine(
+      machines,
+      lastMachineId,
+      threadMachineId,
+    );
+    const providesLimit = (candidate: UsageMachine) =>
+      candidate.providers.some(
+        (provider) => provider.providerId === limit.providerId,
+      );
+    const limitMachine =
+      machine && providesLimit(machine)
+        ? machine
+        : machines.find(providesLimit);
+    const displayName = limitMachine?.providers.find(
+      (provider) => provider.providerId === limit.providerId,
+    )?.displayName;
+    return (
+      <LimitNotificationCard
+        key={limit.id}
+        limit={limit}
+        providerName={displayName}
+        onDismiss={() => {
+          setLimitNotice(null);
+          props.dismiss();
+        }}
+        onViewUsage={() => {
+          if (limitMachine) {
+            lastMachineId = limitMachine.id;
+            lastProviderIdByMachine = new Map(lastProviderIdByMachine).set(
+              limitMachine.id,
+              limit.providerId,
+            );
+          }
+          setLimitNotice(null);
+        }}
+      />
+    );
+  }
   return (
     <ProviderUsageStatusContent
       {...props}
@@ -947,12 +1035,16 @@ function ProviderUsageStatus(props: ExperimentalSidebarFooterDisclosureProps) {
 
 export default definePluginApp((app) => {
   app.slots.settingsSection({ id: "usage", component: UsageSettings });
-  app.experimental_sidebarFooter.register({
+  const disclosure = app.experimental_sidebarFooter.register({
     kind: "disclosure",
     id: "usage",
     label: "Provider usage",
     icon: "ChartColumn",
     component: ProviderUsageStatus,
+  });
+  app.slots.experimental_appOverlay({
+    id: "limit-notifications",
+    component: () => <LimitNotificationListener open={disclosure.open} />,
   });
   app.contentScripts.register({
     id: "refresh-usage",

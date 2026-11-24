@@ -454,7 +454,7 @@ describe("bb thread action command output", () => {
     ["cancel-plan", "plan.cancel", "exited Plan mode"],
     ["clear-goal", "goal.clear", "cleared its Goal"],
   ])(
-    "bb thread %s posts its action without reading the thread first",
+    "pult thread %s posts its action without reading the thread first",
     async (command, route, output) => {
       const post = vi.fn(async () => ({
         ok: true,
@@ -485,7 +485,7 @@ describe("bb thread action command output", () => {
     await runCommand(["thread", "stop", "thread-action"], register);
 
     expect(collectLogLines(vi.mocked(console.log))).toEqual([
-      "Thread thread-action is still stopping; check it with bb thread show thread-action",
+      "Thread thread-action is still stopping; check it with pult thread show thread-action",
     ]);
   });
 
@@ -566,7 +566,7 @@ describe("bb thread action command output", () => {
     expect(call?.param).toEqual({ id: "thread-retry-2" });
     expect(call?.json.turnRequestId).toBe("creq_3333333333");
     expect(call?.json.reason).toBe("Rate limited");
-    // `--send-at` is the same grammar `bb thread tell` uses: a duration from
+    // `--send-at` is the same grammar `pult thread tell` uses: a duration from
     // now becomes an absolute instant at the boundary.
     expect(call?.json.sendAt).toBeGreaterThan(Date.now());
     expect(collectLogLines(vi.mocked(console.log)).join("\n")).toContain(

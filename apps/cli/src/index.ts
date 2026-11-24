@@ -16,8 +16,8 @@ if (process.env.FORCE_COLOR !== undefined) {
 const program = new Command();
 
 program
-  .name("bb")
-  .description("BB CLI - manage your AI coding agents")
+  .name("pult")
+  .description("Pult CLI - manage your AI coding agents")
   .enablePositionalOptions()
   .exitOverride()
   .showSuggestionAfterError(false)
@@ -75,8 +75,8 @@ async function tryPluginCommandProxy(
     );
     if (disabledId !== null) {
       console.error(
-        `bb ${candidate} is provided by the "${disabledId}" plugin, which is disabled — ` +
-          `run \`bb plugin enable ${disabledId}\` or enable it in Plugins.`,
+        `pult ${candidate} is provided by the "${disabledId}" plugin, which is disabled — ` +
+          `run \`pult plugin enable ${disabledId}\` or enable it in Plugins.`,
       );
       process.exit(1);
     }
@@ -228,10 +228,10 @@ Current context:
   BB_SERVER_URL: ${context.serverUrl}
 
 Quick start:
-  bb status
-  bb project list
-  bb thread show <id>
-  bb thread spawn --project <id> --provider codex --prompt "..."
+  pult status
+  pult project list
+  pult thread show <id>
+  pult thread spawn --project <id> --provider codex --prompt "..."
 `;
   });
 

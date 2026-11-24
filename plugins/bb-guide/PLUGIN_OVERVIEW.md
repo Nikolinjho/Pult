@@ -5,7 +5,7 @@ plugins → Pult guide. The plugin and all five settings default to enabled.
 
 - `introduction`: send the CLI, thread, and link instructions.
 - `skills`: make the selected bundled skills available.
-- `bbCli`: include `bb-cli`.
+- `bbCli`: include `pult-cli`.
 - `pluginAuthoring`: include `bb-plugin-authoring`.
 - `skillCreator`: include `skill-creator`.
 

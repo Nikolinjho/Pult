@@ -130,18 +130,8 @@ const COMMANDS_THAT_NEED_NO_SERVER = new Map([
   ["plugin dev", "watches a local plugin directory before it calls the server"],
   ["plugin migrate", "rewrites a local plugin directory"],
   ["plugin types", "rewrites a local plugin directory's package.json"],
-  [
-    "server allow-connect",
-    "edits a local data directory and says it does not call a server",
-  ],
-  ["server delete-old-copy", "deletes a local old server copy"],
   ["server import", "reads a local archive before it calls the server"],
-  [
-    "server install-machine-service",
-    "installs a local service for a moved server's data directory",
-  ],
-  ["server unlock", "edits a local data directory"],
-  ["settings mobile-app", "prints fixed app store links"],
+  ["settings mobile-app", "prints the Pult setup steps"],
   [
     "terminal attach term_aaaaaaaaaa",
     "without --json it needs an interactive terminal before it calls the server",

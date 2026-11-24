@@ -55,7 +55,7 @@ export function tallyCliErrors(
 export function registerDiagnosticsCommands(program: Command): void {
   const diagnostics = program
     .command("diagnostics")
-    .description("Inspect local bb CLI diagnostics");
+    .description("Inspect local Pult CLI diagnostics");
 
   diagnostics
     .command("cli-errors")

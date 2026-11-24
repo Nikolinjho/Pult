@@ -38,7 +38,7 @@ const DEFAULT_COLS = 200;
 const DEFAULT_ROWS = 50;
 const WAIT_POLL_DELAYS_MS = [100, 200, 400, 800, 1000] as const;
 const RUN_USAGE_EXAMPLE =
-  "For example: bb terminal run --machine <id-or-name> --cwd /path/to/repo -- pnpm test";
+  "For example: pult terminal run --machine <id-or-name> --cwd /path/to/repo -- pnpm test";
 
 interface TerminalJsonOptions {
   json?: boolean;
@@ -493,7 +493,7 @@ export function registerTerminalCommands(
                     : `Terminal ${terminalId} is still ${session.status}`,
                   code: "terminal_not_closed",
                   hint: opts.ifClean
-                    ? `Close it anyway with bb terminal close ${terminalId}.`
+                    ? `Close it anyway with pult terminal close ${terminalId}.`
                     : null,
                 },
               },
@@ -883,7 +883,7 @@ async function createRunTerminal(args: {
         1,
         {
           code: "terminal_id_conflict",
-          hint: `Observe the earlier run with \`bb terminal wait ${args.id}\`.`,
+          hint: `Observe the earlier run with \`pult terminal wait ${args.id}\`.`,
         },
       );
     }
@@ -901,7 +901,7 @@ async function resolveTerminalWaitPlan(args: {
   if (opts.exit === true && condition !== null) {
     throw new CliUsageError({
       code: "invalid_value",
-      hint: `For example: bb terminal wait ${args.terminalId}, or --contains "ready".`,
+      hint: `For example: pult terminal wait ${args.terminalId}, or --contains "ready".`,
       message: "Provide only one of --contains, --regex, or --exit",
     });
   }
@@ -949,7 +949,7 @@ async function resolveTerminalWaitPlan(args: {
       1,
       {
         code: "terminal_exited",
-        hint: `Match its existing output with --from-start, or read it with \`bb terminal output ${args.terminalId}\`.`,
+        hint: `Match its existing output with --from-start, or read it with \`pult terminal output ${args.terminalId}\`.`,
       },
     );
   }

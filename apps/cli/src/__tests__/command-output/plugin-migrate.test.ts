@@ -296,10 +296,10 @@ describe("bb plugin dev stale-pin warning", () => {
 describe("legacy vendored SDK layout", () => {
   const message =
     "This plugin uses the legacy vendored SDK layout. Its SDK types will not be updated.\n" +
-    "Please run `bb plugin migrate` to update to the latest SDK types.";
+    "Please run `pult plugin migrate` to update to the latest SDK types.";
 
   it.each([false, true])(
-    "requires migration for bb plugin types with check=%s",
+    "requires migration for pult plugin types with check=%s",
     async (check) => {
       await writeVendoredPlugin();
       const declarationsPath = join(rootDir, "types", "bb-plugin-sdk.d.ts");
@@ -385,7 +385,7 @@ describe("bb plugin types on a package-layout plugin", () => {
     ).rejects.toThrow("process.exit:1");
 
     expect(vi.mocked(console.error).mock.calls.flat().join("\n")).toContain(
-      'Move "@get-bb/plugin-sdk" from devDependencies to dependencies — host.ts imports "@get-bb/plugin-sdk/provider-bridge", which the build bundles from the plugin\'s own SDK install, and Git installs omit devDependencies (`bb plugin types` does it for you).',
+      'Move "@get-bb/plugin-sdk" from devDependencies to dependencies — host.ts imports "@get-bb/plugin-sdk/provider-bridge", which the build bundles from the plugin\'s own SDK install, and Git installs omit devDependencies (`pult plugin types` does it for you).',
     );
 
     await runCommand(["plugin", "types", rootDir], register);
@@ -401,7 +401,7 @@ describe("bb plugin types on a package-layout plugin", () => {
   });
 
   const providerBridgeReason =
-    'host.ts imports "@get-bb/plugin-sdk/provider-bridge", which the build bundles from the plugin\'s own SDK install, and Git installs omit devDependencies (`bb plugin types` does it for you).';
+    'host.ts imports "@get-bb/plugin-sdk/provider-bridge", which the build bundles from the plugin\'s own SDK install, and Git installs omit devDependencies (`pult plugin types` does it for you).';
 
   it.each([
     {

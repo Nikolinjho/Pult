@@ -46,7 +46,7 @@ export default async function plugin(bb: BbPluginApi) {
     tools: [],
     skills: current.skills
       ? [
-          ...(current.bbCli ? ["bb-cli"] : []),
+          ...(current.bbCli ? ["pult-cli"] : []),
           ...(current.pluginAuthoring ? ["bb-plugin-authoring"] : []),
           ...(current.skillCreator ? ["skill-creator"] : []),
         ]

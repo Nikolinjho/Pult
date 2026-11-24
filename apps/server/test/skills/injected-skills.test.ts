@@ -436,7 +436,7 @@ describe("injected skill source discovery", () => {
       .map((entry) => entry.runtimeSource);
 
     const builtinNames = sources.map((source) => source.name);
-    expect(builtinNames).toContain("bb-cli");
+    expect(builtinNames).toContain("pult-cli");
     expect(builtinNames).not.toContain("submit-a-plugin");
     for (const source of sources) {
       expect(source.sourceType).toBe("builtin");

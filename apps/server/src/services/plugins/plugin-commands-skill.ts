@@ -26,21 +26,26 @@ function renderPluginCommandsSkill(
   contributions: readonly PluginCliContribution[],
 ): string {
   const sections = contributions.map((contribution) => {
-    const direct = `bb ${contribution.name}`;
+    const direct = `pult ${contribution.name}`;
+    const legacy = `bb ${contribution.name}`;
     const invocation = pluginCliCall(contribution.pluginId, contribution.name);
     const lines = [
       `## ${invocation} — ${contribution.summary}`,
       "",
       `Contributed by plugin \`${contribution.pluginId}\`. Run \`${invocation} --help\` for details.`,
-      `\`bb plugin run ${contribution.pluginId} <args...>\` is always available.`,
+      `\`pult plugin run ${contribution.pluginId} <args...>\` is always available.`,
     ];
     if (contribution.commands.length > 0) {
       lines.push("");
       for (const command of contribution.commands) {
+        const prefix = [direct, legacy].find(
+          (label) =>
+            command.usage === label || command.usage.startsWith(`${label} `),
+        );
         const usage =
-          command.usage === direct || command.usage.startsWith(`${direct} `)
-            ? `${invocation}${command.usage.slice(direct.length)}`
-            : command.usage;
+          prefix === undefined
+            ? command.usage
+            : `${invocation}${command.usage.slice(prefix.length)}`;
         lines.push(`- \`${usage}\` — ${command.summary}`);
       }
     }
@@ -49,12 +54,12 @@ function renderPluginCommandsSkill(
   return [
     "---",
     `name: ${SKILL_NAME}`,
-    "description: Discover CLI commands contributed by installed BB plugins and their invocation paths.",
+    "description: Discover CLI commands contributed by installed Pult plugins and their invocation paths.",
     "---",
     "",
     "# Plugin Commands",
     "",
-    "Installed BB plugins contribute commands; core-name collisions use the explicit plugin-id form while others use a top-level `bb` subcommand.",
+    "Installed Pult plugins contribute top-level commands. When the name matches a core command, use `pult plugin run` with the plugin ID.",
     `Combined stdout and stderr is capped at ${PLUGIN_CLI_OUTPUT_MAX_BYTES} UTF-8 bytes. Above-limit`,
     "results fail atomically as `plugin_cli_output_too_large` and are never clipped;",
     "use pagination or file/streaming commands for large results.",

@@ -1,6 +1,6 @@
 ---
 kind: instruction
-title: bb Guide — Thread inspection
+title: Pult Guide — Thread inspection
 summary: Command reference for listing, inspecting, waiting on, and opening threads.
 intent: Document how agents find threads and read their state.
 editingNotes: Keep flags accurate against the CLI implementation. Run the json-flag-enforcement and command-output tests after changes.
@@ -11,7 +11,7 @@ Read-only commands take a thread ID or --self where supported.
 
 Listing:
 
-  bb thread list                           List threads
+  pult thread list                           List threads
     --project <id>                         Filter by project
     --environment <id>                     Filter by environment
     --machine <id-or-name>                 Filter by the machine the environment is on (alias --host)
@@ -24,7 +24,7 @@ Listing:
     --include-hidden                       Include hidden threads
     --limit <n> / --offset <n>             Page through the threads (default 200)
 
-  Like `bb thread count`, the list leaves out archived threads unless you
+  Like `pult thread count`, the list leaves out archived threads unless you
   pass --archived, --include-archived, or --thread IDs. The table prints ID,
   Title, Project, and Status. Title uses the thread title, then the fallback
   title from the first prompt, then "-". Long titles are cut at 60
@@ -36,11 +36,11 @@ Listing:
   naming the --offset of the next page; --json prints only the page
   (SDK: `threads.list({ limit, offset })`, where `limit` is required).
 
-  bb thread search <query> [--limit <1-50>]
+  pult thread search <query> [--limit <1-50>]
                                              Search threads and messages
-  bb thread history <id>                   List prompt history
+  pult thread history <id>                   List prompt history
 
-  bb thread count                          Count threads without listing them
+  pult thread count                          Count threads without listing them
     --status <status>                      Count threads in this status: pending, idle, starting, active, stopping, error
     --host <id>                            Count threads whose environment is on this machine
     --provider <id>                        Count threads running on this provider
@@ -49,7 +49,7 @@ Listing:
     --by <dimension>                       Group the count by host, provider, or project
 
   Counting happens in the database, so use it instead of listing threads and
-  counting rows: `bb thread list` pages a bounded window and would miscount
+  counting rows: `pult thread list` pages a bounded window and would miscount
   (SDK: `threads.count({ status, hostId, providerId, projectId, parentThreadId, groupBy })`).
   Archived, deleted, and hidden threads are excluded. Without --by the command
   prints one number; with --by it prints a count per group (threads with no
@@ -57,29 +57,29 @@ Listing:
 
 Sections:
 
-  bb thread section list
-  bb thread section create <name>
-  bb thread section rename <id> <name>
-  bb thread section delete <id> [--yes]
+  pult thread section list
+  pult thread section create <name>
+  pult thread section rename <id> <name>
+  pult thread section delete <id> [--yes]
 
 Inspecting:
 
-  bb thread context [id]                   Show recorded context usage and available breakdown (--self, --json)
-  bb thread commands [id]                  List the slash commands the thread's agent has advertised (--self, --json)
-  bb thread options [id]                   List the session options the agent reports, with current values (--self, --json)
+  pult thread context [id]                   Show recorded context usage and available breakdown (--self, --json)
+  pult thread commands [id]                  List the slash commands the thread's agent has advertised (--self, --json)
+  pult thread options [id]                   List the session options the agent reports, with current values (--self, --json)
     --set <option=value>                   Choose a value, applied on the thread's next turn (repeatable)
     --clear <option>                       Drop a choice that has not been applied yet (repeatable)
-  bb thread show [id]                      Show thread details and pull request status
+  pult thread show [id]                      Show thread details and pull request status
     --self                                 Target current thread
 
   Shows pull request status for the attached environment branch when available.
   An archived thread's status line names the archive time, as in `Status: idle
   (archived 11/6/2026, 4:18:02 PM)`; status alone is the run state, so check
   `thread.archivedAt` in `--json`.
-  Read the thread's git status and diff with `bb git status|diff
+  Read the thread's git status and diff with `pult git status|diff
   <environment-id>`; `--json` prints the environment ID as `environment.id`.
   The deprecated `--work-status`, `--git-diff`, `--diff-target`, `--diff-sha`
-  and `--diff-merge-base` flags still run and print the `bb git` command that
+  and `--diff-merge-base` flags still run and print the `pult git` command that
   replaces them.
 
   `thread context` reads the latest stored context measurement without starting
@@ -89,15 +89,15 @@ Inspecting:
   `usage.cost` is `{ amount, currency }`. With the `compactExpiredCache`
   experiment on, `usage.compactionOfferAt` is when the provider's prompt cache
   for this context expires (Claude Code and Pi report cache lifetimes); after
-  it, `bb thread tell --compact-first` avoids re-reading the context uncached.
+  it, `pult thread tell --compact-first` avoids re-reading the context uncached.
 
   `thread commands` lists the slash commands advertised for the current
   session; ACP agents and Claude Code report these live, so the list is empty
-  until the agent sends one. `bb project commands` also lists Claude Code's
+  until the agent sends one. `pult project commands` also lists Claude Code's
   commands before a thread starts. `thread options --set` takes `true` or `false` for an on/off
-  option; `bb provider models <provider>` lists the options a model declares.
+  option; `pult provider models <provider>` lists the options a model declares.
 
-  bb thread log [id]                       Show thread event log
+  pult thread log [id]                       Show thread event log
     --self                                 Target current thread
     --format <format>                      Output format: json, minimal, verbose
     --limit <count>                        Max entries: events for json (oldest first, default 100);
@@ -112,10 +112,10 @@ Inspecting:
   walks a consistent history snapshot and joins paginated group contents.
   Appends stay outside that walk; rerun the command if a history edit invalidates it.
 
-  bb thread output [id]                    Get the final output of a thread
+  pult thread output [id]                    Get the final output of a thread
     --self                                 Target current thread
 
-  bb thread wait <id>                      Wait for a thread status or event (defaults to --status idle)
+  pult thread wait <id>                      Wait for a thread status or event (defaults to --status idle)
     --status <status>                      Wait for this status
     --event <type>                         Wait for this event type
     --timeout <duration>                   Seconds, or a duration with a unit: 90s, 20m, 4h (default: 1200s / 20 min)
@@ -125,39 +125,39 @@ Inspecting:
   a thread in error with nothing queued to recover it. A failed thread whose
   retry is queued to send by itself is still waited on.
 
-  To follow a child thread, block on `bb thread wait <id>` rather than polling.
-  `bb thread show`, `bb thread list --json`, `thread commands` and `thread
+  To follow a child thread, block on `pult thread wait <id>` rather than polling.
+  `pult thread show`, `pult thread list --json`, `thread commands` and `thread
   options` read stored state and do not build the thread's timeline, so they
-  stay cheap on long threads; `bb thread log` builds timeline pages.
+  stay cheap on long threads; `pult thread log` builds timeline pages.
 
 Opening threads and files in the app:
 
   In chat, reference a thread as @thread:thr_abc123, substituting its actual ID.
   BB renders the correct project-aware link; do not construct thread URLs manually.
-  (Pasting a bb thread URL into the app composer converts it to the same mention;
+  (Pasting a pult thread URL into the app composer converts it to the same mention;
   CLI prompts are not converted, so use @thread:<id>.)
   Reference one message as @thread:thr_abc123#msg=42, taking the number from
-  sourceSeq in `bb thread search --json`. Read it, or a copied message link
-  (…/threads/thr_abc123#msg=42), with `bb thread log thr_abc123 --message 42`.
+  sourceSeq in `pult thread search --json`. Read it, or a copied message link
+  (…/threads/thr_abc123#msg=42), with `pult thread log thr_abc123 --message 42`.
 
-  bb thread open <path>                    Open a file in the current BB thread panel
-  bb thread open <thread-id> [path]        Open a thread, optionally with a panel file
+  pult thread open <path>                    Open a file in the current Pult thread panel
+  pult thread open <thread-id> [path]        Open a thread, optionally with a panel file
     --line <number>                        Line number to focus
     --split <placement>                    right, down, left, top, or replace (default)
-  bb thread pane <action> [thread-id]      Maximize, restore, toggle, spotlight, or clear spotlight
+  pult thread pane <action> [thread-id]      Maximize, restore, toggle, spotlight, or clear spotlight
 
-  Inside a BB thread, BB_THREAD_ID selects the current thread automatically and
-  the thread ID argument is omitted for file-only opens. Outside a BB thread,
+  Inside a Pult thread, BB_THREAD_ID selects the current thread automatically and
+  the thread ID argument is omitted for file-only opens. Outside a Pult thread,
   pass the thread ID as the first argument. A thread already open in a pane is focused instead of
   duplicated. Edge placement creates panes through the eighth pane; at eight
   panes, it replaces the focused pane.
-  Pane actions broadcast to connected BB app windows and affect the matching
+  Pane actions broadcast to connected Pult windows and affect the matching
   already-open pane without changing its split tree, and report how many
   clients received the action (SDK: `threads.paneAction({ threadId, action })`).
   Spotlight focuses that
   pane and dims the others; clear-spotlight focuses it and removes split dimming.
   The app command `pane.maximize.toggle` (default `Mod+Shift+E`) maximizes or
-  restores the focused split pane and can be rebound with `bb settings keyboard set`.
+  restores the focused split pane and can be rebound with `pult settings keyboard set`.
   Paths can be thread-relative workspace paths, or absolute paths inside the
   target thread workspace. Absolute paths under BB_THREAD_STORAGE open as
   thread-storage files for the current thread. Use this for Markdown or HTML
@@ -165,8 +165,8 @@ Opening threads and files in the app:
 
 Persisted panel tabs:
 
-  bb thread tabs show <thread-id>
-  bb thread tabs set <thread-id> --expected-revision <n> --tabs-json '<json>'
+  pult thread tabs show <thread-id>
+  pult thread tabs set <thread-id> --expected-revision <n> --tabs-json '<json>'
 
 Core Info uses plugin id `bb--core` and tab id `info`; Diff belongs to the Git plugin, plugin id `bb--git` and tab id `diff`. Legacy `thread-info`, `git-diff`, `core` `info` and `core` `diff` entries convert automatically without changing their order.
 

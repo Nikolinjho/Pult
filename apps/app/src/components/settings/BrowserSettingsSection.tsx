@@ -312,8 +312,8 @@ export function BrowserSettingsSectionContent({
       </SettingsSection>
       {supported ? (
         <p className="mt-4 text-xs text-subtle-foreground/75">
-          Also from the CLI: <code>bb browser import-sources</code> and{" "}
-          <code>bb browser import-cookies</code>.
+          Also from the CLI: <code>pult browser import-sources</code> and{" "}
+          <code>pult browser import-cookies</code>.
         </p>
       ) : null}
       {dialogSource && desktopBrowser ? (

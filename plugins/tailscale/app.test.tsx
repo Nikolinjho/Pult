@@ -14,13 +14,13 @@ function status(overrides: Partial<TailscaleStatus> = {}): TailscaleStatus {
   return {
     state: "not-served",
     message:
-      "Set up Tailscale Serve for Pult in Settings → Tailscale, or run bb tailscale setup",
+      "Set up Tailscale Serve for Pult in Settings → Tailscale, or run pult tailscale setup",
     adminUrl: null,
     cliPath: "/Applications/Tailscale.app/Contents/MacOS/Tailscale",
     version: "1.104.7",
     tailnet: "tail1234.ts.net",
     dnsName: "mini.tail1234.ts.net",
-    target: "http://127.0.0.1:38886",
+    target: "http://127.0.0.1:38986",
     serve: null,
     https: null,
     checkedAt: 1_700_000_000_000,

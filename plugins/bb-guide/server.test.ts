@@ -29,7 +29,7 @@ it("представляет Пульт и сохраняет команды д�
       "Reference a Pult thread as `@thread:thr_abc123`",
     );
     expect(introduction).toContain("Do not construct thread URLs manually");
-    expect(introduction).toContain("`bb voice transcribe <path>`");
+    expect(introduction).toContain("`pult voice transcribe <path>`");
     expect(introduction).not.toContain(
       "Ask the user a blocking question only when",
     );
@@ -64,15 +64,15 @@ it("keeps the introduction and skill switches independent across reloads", async
       pluginAuthoring: false,
     });
     expect(instructions()).toBeNull();
-    expect(await skills()).toEqual(["bb-cli", "skill-creator"]);
+    expect(await skills()).toEqual(["pult-cli", "skill-creator"]);
     await harness.behavior.setSettings({ skills: false });
     expect(await skills()).toEqual([]);
     await harness.lifecycle.reload(plugin);
     expect(instructions()).toBeNull();
     expect(await skills()).toEqual([]);
     await harness.behavior.setSettings({ introduction: true, skills: true });
-    expect(instructions()).toContain("bb status");
-    expect(await skills()).toEqual(["bb-cli", "skill-creator"]);
+    expect(instructions()).toContain("pult status");
+    expect(await skills()).toEqual(["pult-cli", "skill-creator"]);
   } finally {
     await harness.lifecycle.dispose();
   }
@@ -81,8 +81,8 @@ it("keeps the introduction and skill switches independent across reloads", async
 describe("individual skill selection", () => {
   it.each([
     ["bbCli", ["bb-plugin-authoring", "skill-creator"]],
-    ["pluginAuthoring", ["bb-cli", "skill-creator"]],
-    ["skillCreator", ["bb-cli", "bb-plugin-authoring"]],
+    ["pluginAuthoring", ["pult-cli", "skill-creator"]],
+    ["skillCreator", ["pult-cli", "bb-plugin-authoring"]],
   ])("disables %s", async (key, expected) => {
     const { bb, harness } = createFakePluginHost({
       pluginId: "bb-guide",

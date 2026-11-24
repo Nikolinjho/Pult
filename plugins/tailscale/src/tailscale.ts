@@ -465,7 +465,7 @@ export class Tailscale {
           message:
             free.length === 0
               ? conflictMessage(base.target)
-              : "Set up Tailscale Serve for Pult in Settings → Tailscale, or run bb tailscale setup",
+              : "Set up Tailscale Serve for Pult in Settings → Tailscale, or run pult tailscale setup",
           checkedAt: this.now(),
         },
       };

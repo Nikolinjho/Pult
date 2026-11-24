@@ -172,7 +172,7 @@ describe("bb status plugin attention", () => {
     await runCommand(["status"], register);
 
     expect(collectLogPayloads(vi.mocked(console.log)).join("\n")).toContain(
-      "1 plugin not running (notify: incompatible). Run bb plugin list.",
+      "1 plugin not running (notify: incompatible). Run pult plugin list.",
     );
   });
 

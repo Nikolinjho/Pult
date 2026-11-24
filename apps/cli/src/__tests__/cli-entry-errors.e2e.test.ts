@@ -164,7 +164,7 @@ describe.skipIf(process.platform === "win32")("bb entrypoint errors", () => {
       [
         "error: required option '--project <id>' not specified",
         "This thread's project is proj_fixture; add --project proj_fixture.",
-        "Usage: bb thread spawn [options]",
+        "Usage: pult thread spawn [options]",
         "",
       ].join("\n"),
     );
@@ -248,7 +248,7 @@ describe.skipIf(process.platform === "win32")("bb entrypoint errors", () => {
     });
 
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain("Usage: bb machine");
+    expect(result.stdout).toContain("Usage: pult machine");
   }, 30_000);
 
   it("prints the JSON envelope when the server is down", async () => {

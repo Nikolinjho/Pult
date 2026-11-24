@@ -671,7 +671,7 @@ export function registerActionsCommands(
           { ...result, threadId },
           {
             complete: `Thread ${threadId} stopped`,
-            inProgress: `Thread ${threadId} is still stopping; check it with bb thread show ${threadId}`,
+            inProgress: `Thread ${threadId} is still stopping; check it with pult thread show ${threadId}`,
           },
         );
       }),
@@ -786,7 +786,7 @@ async function withRestoreEnvironmentHint(
   return new CliExitError(error.message, 1, {
     code: parsed.data.code,
     hint: thread.canRestoreEnvironment
-      ? `Its workspace was removed. Restore it with \`bb thread restore-environment ${threadId}\`, then send again.`
+      ? `Its workspace was removed. Restore it with \`pult thread restore-environment ${threadId}\`, then send again.`
       : "Its workspace was removed and its environment provider cannot restore it. Start a new thread to continue.",
   });
 }
@@ -797,7 +797,7 @@ function describeThreadTellOutcome(
 ): string {
   if (response.delivery === "queued") {
     // The server says WHY it is waiting, so the CLI does not have to guess
-    // from the flags it happened to send. `bb thread queue list` shows the
+    // from the flags it happened to send. `pult thread queue list` shows the
     // same reason for the row afterwards.
     return `Thread ${threadId} message queued (${describeQueueWait(response.queuedMessage)}); it dispatches when that clears`;
   }

@@ -81,6 +81,15 @@ await copyFile(
 );
 await chmod(resolve(hostDaemonTarget, "bb"), 0o755);
 await copyFile(
+  resolve(hostDaemonSource, "pult"),
+  resolve(hostDaemonTarget, "pult"),
+);
+await chmod(resolve(hostDaemonTarget, "pult"), 0o755);
+await copyFile(
+  resolve(hostDaemonSource, "pult.cmd"),
+  resolve(hostDaemonTarget, "pult.cmd"),
+);
+await copyFile(
   resolve(hostDaemonSource, "bb.cmd"),
   resolve(hostDaemonTarget, "bb.cmd"),
 );
@@ -113,6 +122,7 @@ await writeFile(
       type: "module",
       os: [...new Set([...sourcePackageJson.os, "win32"])],
       bin: {
+        pult: "dist/bb.js",
         bb: "dist/bb.js",
         "bb-app": "dist/bb-app.js",
         "bb-host-daemon": "dist/bb-host-daemon.js",

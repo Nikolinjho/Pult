@@ -229,7 +229,7 @@ function deprecatedGitFlagsNotice(args: {
   const commands: string[] = [];
   if (opts.workStatus) {
     commands.push(
-      `bb git status ${environmentId} --merge-base-branch ${args.environmentMergeBaseBranch ?? "<branch>"}${json}`,
+      `pult git status ${environmentId} --merge-base-branch ${args.environmentMergeBaseBranch ?? "<branch>"}${json}`,
     );
   }
   if (usedFlags.some((flag) => flag !== "--work-status")) {
@@ -241,11 +241,11 @@ function deprecatedGitFlagsNotice(args: {
           ? ""
           : ` --merge-base-branch ${opts.diffMergeBase ?? args.environmentMergeBaseBranch ?? "<branch>"}`;
     commands.push(
-      `bb git diff ${environmentId} --target ${target}${targetArgs}${json}`,
+      `pult git diff ${environmentId} --target ${target}${targetArgs}${json}`,
     );
   }
   return [
-    `bb thread show ${usedFlags.join(", ")} ${usedFlags.length === 1 ? "is" : "are"} deprecated and will be removed. Use:`,
+    `pult thread show ${usedFlags.join(", ")} ${usedFlags.length === 1 ? "is" : "are"} deprecated and will be removed. Use:`,
     ...commands.map((command) => `  ${command}`),
   ].join("\n");
 }

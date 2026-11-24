@@ -220,7 +220,7 @@ describe("bb thread show command output", () => {
       "Work status: Workspace is not a Git repository.",
     );
     expect(collectLogLines(vi.mocked(console.error))).toEqual([
-      "bb thread show --work-status is deprecated and will be removed. Use:\n  bb git status env-work-status --merge-base-branch main",
+      "pult thread show --work-status is deprecated and will be removed. Use:\n  pult git status env-work-status --merge-base-branch main",
     ]);
   });
 
@@ -301,7 +301,7 @@ describe("bb thread show command output", () => {
       },
     ]);
     expect(collectLogLines(vi.mocked(console.error))).toEqual([
-      "bb thread show --git-diff is deprecated and will be removed. Use:\n  bb git diff env-diff-base --target all --merge-base-branch release",
+      "pult thread show --git-diff is deprecated and will be removed. Use:\n  pult git diff env-diff-base --target all --merge-base-branch release",
     ]);
   });
 
@@ -352,9 +352,9 @@ describe("bb thread show command output", () => {
 
     expect(collectLogLines(vi.mocked(console.error))).toEqual([
       [
-        "bb thread show --work-status, --git-diff, --diff-target, --diff-sha are deprecated and will be removed. Use:",
-        "  bb git status env-deprecated --merge-base-branch develop --json",
-        "  bb git diff env-deprecated --target commit --sha abc1234 --json",
+        "pult thread show --work-status, --git-diff, --diff-target, --diff-sha are deprecated and will be removed. Use:",
+        "  pult git status env-deprecated --merge-base-branch develop --json",
+        "  pult git diff env-deprecated --target commit --sha abc1234 --json",
       ].join("\n"),
     ]);
     const payload: unknown = JSON.parse(

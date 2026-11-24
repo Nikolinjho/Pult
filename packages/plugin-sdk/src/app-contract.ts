@@ -1341,7 +1341,7 @@ export type ExperimentalSidebarFooterItemRegistration =
 
 /** Live controls for an experimental sidebar-footer disclosure. */
 export interface ExperimentalSidebarFooterDisclosureController {
-  /** Request that the host open this disclosure, replacing any open sibling. */
+  /** Open the sidebar and this disclosure, replacing any open sibling. */
   open(): void;
   /** Close this disclosure if it is currently open. */
   close(): void;

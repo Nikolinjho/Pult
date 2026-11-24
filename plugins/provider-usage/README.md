@@ -47,3 +47,12 @@ explicit enable/disable choices are preserved. Right-click the footer shortcut a
 choose **Hide** to move it into **More**. Settings → Appearance → Sidebar footer
 controls order and visibility for every footer action. The usage settings page
 remains available. These preferences belong to BB, not the plugin.
+
+## Limit notifications
+
+Provider usage opens the sidebar and shows an alert above its footer shortcut
+at 80% and when a subscription limit is reached. The plugin's **Limit
+notifications** setting can instead report every 20% or turn alerts off. Usage
+measurements for active providers are refreshed after work settles. A provider
+that reports only a rate-limit failure can still trigger an alert. Reset and
+automatic retry times are shown when available.

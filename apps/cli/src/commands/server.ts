@@ -88,12 +88,12 @@ function startServerHint(dataDir: string): string {
 
 function allowConnectCommand(dataDir: string): string {
   return isDefaultDataDir(dataDir)
-    ? "bb server allow-connect"
-    : `bb server allow-connect --data-dir ${dataDir}`;
+    ? "pult server allow-connect"
+    : `pult server allow-connect --data-dir ${dataDir}`;
 }
 
 const STOPPED_FOLLOWING_MESSAGE =
-  "Stopped following; the move continues. Run bb server move status to check on it or bb server move cancel to cancel it.";
+  "Stopped following; the move continues. Run pult server move status to check on it or pult server move cancel to cancel it.";
 
 function parseAddress(address: string | undefined): string | null {
   if (address === undefined) return null;
@@ -191,7 +191,7 @@ async function runServerMove(
 ): Promise<void> {
   if (opts.to === undefined || opts.to.trim().length === 0) {
     throw new Error(
-      "Pass --to <machine> with the ID or name of the machine that should run the server. Run bb server move status to check on a move in progress.",
+      "Pass --to <machine> with the ID or name of the machine that should run the server. Run pult server move status to check on a move in progress.",
     );
   }
   const serverUrl = parseAddress(opts.address);
@@ -231,7 +231,7 @@ async function runServerMove(
   if (
     !opts.yes &&
     !(await confirmDestructiveAction(
-      `Stop all running work and move the bb server to ${check.targetHostName}?`,
+      `Stop all running work and move the Pult server to ${check.targetHostName}?`,
     ))
   ) {
     return;
@@ -296,14 +296,14 @@ export function registerServerCommands(
     .description(
       localOnly
         ? "Back up and restore Pult server data"
-        : "Move, export, and import the bb server",
+        : "Move, export, and import the Pult server",
     );
 
   if (!localOnly) registerServerMoveCommands(server, getUrl);
 
   server
     .command("export")
-    .description("Export the bb server's data to an archive")
+    .description("Export the Pult server's data to an archive")
     .requiredOption("--out <file>", "Write the archive to this file")
     .option("--json", "Print machine-readable JSON output")
     .action(
@@ -329,7 +329,7 @@ export function registerServerCommands(
         };
         if (outputJson(opts, result)) return;
         console.log(
-          `Exported the bb server to ${outPath} (${formatServerDataSize(exported.sizeBytes)})`,
+          `Exported the Pult server to ${outPath} (${formatServerDataSize(exported.sizeBytes)})`,
         );
         console.error(SERVER_EXPORT_UNENCRYPTED_WARNING);
       }),
@@ -368,7 +368,7 @@ export function registerServerCommands(
           console.log(`Rolled back an interrupted import in ${dataDir}.`);
         }
         console.log(
-          `Imported the bb server into ${dataDir} (${String(result.importedEntries.length)} files from ${result.sourceDataDir}, exported by bb ${result.bbVersion}).`,
+          `Imported the Pult server into ${dataDir} (${String(result.importedEntries.length)} files from ${result.sourceDataDir}, exported by bb ${result.bbVersion}).`,
         );
         console.log("");
         if (localOnly) {
@@ -376,7 +376,7 @@ export function registerServerCommands(
           return;
         }
         console.log(
-          "Stop the original bb server before you start this one. Two servers holding the same bb connect credential take each other's tunnel.",
+          "Stop the original Pult server before you start this one. Two servers holding the same bb connect credential take each other's tunnel.",
         );
         console.log(
           `bb connect stays off in this copy until you run ${allowConnectCommand(dataDir)}.`,
@@ -411,7 +411,7 @@ export function registerServerCommands(
         }
         if (response.failures.some((failure) => failure.needsRecovery)) {
           console.log(
-            "Fix the cause, then run bb server sweeps retry to run the items that need recovery on the next sweep with a fresh retry budget.",
+            "Fix the cause, then run pult server sweeps retry to run the items that need recovery on the next sweep with a fresh retry budget.",
           );
         }
       }),
@@ -445,7 +445,7 @@ function registerServerMoveCommands(
 ): void {
   const move = server
     .command("move")
-    .description("Move the bb server to another machine (experimental)")
+    .description("Move the Pult server to another machine (experimental)")
     .option("--to <machine>", "Machine ID or name that should run the server")
     .option(
       "--address <url>",
@@ -454,7 +454,7 @@ function registerServerMoveCommands(
     .option("--check", "Print the checklist without moving")
     .option(
       "--archive-existing-data",
-      "Move existing bb server data on the target aside before the move",
+      "Move existing Pult server data on the target aside before the move",
     )
     .option("--yes", "Skip the confirmation prompt")
     .option("--json", "Print machine-readable JSON output")
@@ -557,7 +557,7 @@ function registerServerMoveCommands(
         }
         if (lock.oldCopyEntries.length === 0) {
           throw new Error(
-            `The old server copy in ${dataDir} was deleted, so there is nothing to unlock. Unlocking would start an empty bb server.`,
+            `The old server copy in ${dataDir} was deleted, so there is nothing to unlock. Unlocking would start an empty Pult server.`,
           );
         }
         const serviceFile = await findLocalMachineServiceFile(dataDir);
@@ -580,18 +580,18 @@ function registerServerMoveCommands(
           }
         }
         console.error(
-          `This bb server moved to ${lock.toHostName} (${lock.serverUrl}) on ${new Date(lock.movedAt).toLocaleString()}.`,
+          `This Pult server moved to ${lock.toHostName} (${lock.serverUrl}) on ${new Date(lock.movedAt).toLocaleString()}.`,
         );
         console.error(
           `Unlocking starts this old copy again. Everything since the move is lost here: threads, settings, and plugin data changed on ${lock.toHostName} stay there.`,
         );
         console.error(
-          `Stop the bb server on ${lock.toHostName} first. Two servers holding the same bb connect credential take each other's tunnel.`,
+          `Stop the Pult server on ${lock.toHostName} first. Two servers holding the same bb connect credential take each other's tunnel.`,
         );
         if (
           !opts.yes &&
           !(await confirmDestructiveAction(
-            `Unlock the old bb server copy in ${dataDir}?`,
+            `Unlock the old Pult server copy in ${dataDir}?`,
           ))
         ) {
           return;
@@ -661,12 +661,12 @@ function registerServerMoveCommands(
           return;
         }
         console.error(
-          "Stop the original bb server first. Two servers holding the same bb account credential take each other's tunnel and spend the same hosted quota.",
+          "Stop the original Pult server first. Two servers holding the same bb account credential take each other's tunnel and spend the same hosted quota.",
         );
         if (
           !opts.yes &&
           !(await confirmDestructiveAction(
-            `Let bb account and bb connect start from the imported bb server in ${dataDir}?`,
+            `Let bb account and bb connect start from the imported Pult server in ${dataDir}?`,
           ))
         ) {
           return;
@@ -708,7 +708,7 @@ function registerServerMoveCommands(
         if (
           !opts.yes &&
           !(await confirmDestructiveAction(
-            `Delete the old bb server copy in ${dataDir} (${String(lock.oldCopyEntries.length)} entries)? The server now runs on ${lock.toHostName}; this cannot be undone.`,
+            `Delete the old Pult server copy in ${dataDir} (${String(lock.oldCopyEntries.length)} entries)? The server now runs on ${lock.toHostName}; this cannot be undone.`,
           ))
         ) {
           return;
@@ -716,7 +716,7 @@ function registerServerMoveCommands(
         const result = await deleteOldServerCopy(dataDir, lock);
         if (outputJson(opts, result)) return;
         console.log(
-          `Deleted the old bb server copy from ${dataDir} (${String(result.deletedEntries.length)} entries). This computer keeps running as a regular machine.`,
+          `Deleted the old Pult server copy from ${dataDir} (${String(result.deletedEntries.length)} entries). This computer keeps running as a regular machine.`,
         );
       }),
     );

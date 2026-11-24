@@ -286,11 +286,11 @@ describe("bb server import", () => {
     expect(await readdir(parent)).toEqual(["bb-data"]);
     const output = collectLogPayloads(vi.mocked(console.log));
     expect(output[0]).toBe(
-      `Imported the bb server into ${dataDir} (5 files from /home/old/.bb, exported by bb 0.50.0).`,
+      `Imported the Pult server into ${dataDir} (5 files from /home/old/.bb, exported by bb 0.50.0).`,
     );
     expect(output.slice(2)).toEqual([
-      "Stop the original bb server before you start this one. Two servers holding the same bb connect credential take each other's tunnel.",
-      `bb connect stays off in this copy until you run bb server allow-connect --data-dir ${dataDir}.`,
+      "Stop the original Pult server before you start this one. Two servers holding the same bb connect credential take each other's tunnel.",
+      `bb connect stays off in this copy until you run pult server allow-connect --data-dir ${dataDir}.`,
       `Then start it with npx bb-app --data-dir ${dataDir}.`,
     ]);
   });
@@ -333,7 +333,7 @@ describe("bb server import", () => {
     ).rejects.toThrow("process.exit:1");
 
     expect(collectLogPayloads(vi.mocked(console.error))[0]).toBe(
-      `Error: ${dataDir} already has a bb server database (bb.db). Import into a data directory without a server, such as --data-dir ~/.bb-imported.`,
+      `Error: ${dataDir} already has a Pult server database (bb.db). Import into a data directory without a server, such as --data-dir ~/.bb-imported.`,
     );
     expect(await readFile(join(dataDir, "bb.db"), "utf8")).toBe(
       "existing server",
@@ -403,7 +403,7 @@ describe("bb server import", () => {
     );
 
     expect(readlineMocks.question).toHaveBeenCalledWith(
-      `Import the bb server from ${plainArchive} into ${dataDir}? [y/N] `,
+      `Import the Pult server from ${plainArchive} into ${dataDir}? [y/N] `,
     );
     expect(await readdir(parent)).toEqual([]);
   });
@@ -439,7 +439,7 @@ describe("bb server import", () => {
     ).rejects.toThrow("process.exit:1");
 
     expect(collectLogPayloads(vi.mocked(console.error))).toEqual([
-      'Error: This export came from a server with the "Server move" experiment off. Turn on the "Server move" experiment in Settings → Experiments, or run bb settings experiment serverMove true, on that server, then export again.',
+      'Error: This export came from a server with the "Server move" experiment off. Turn on the "Server move" experiment in Settings → Experiments, or run pult settings experiment serverMove true, on that server, then export again.',
     ]);
     expect(await readdir(parent)).toEqual([]);
   });
@@ -577,7 +577,7 @@ describe("bb server import", () => {
     ).rejects.toThrow("process.exit:1");
 
     expect(collectLogPayloads(vi.mocked(console.error))[0]).toBe(
-      `Error: ${dataDir} already has a bb server database (bb.db). Import into a data directory without a server, such as --data-dir ~/.bb-imported.`,
+      `Error: ${dataDir} already has a Pult server database (bb.db). Import into a data directory without a server, such as --data-dir ~/.bb-imported.`,
     );
     expect(await readFile(join(dataDir, "bb.db"), "utf8")).toBe(
       "imported database",
@@ -747,7 +747,7 @@ describe("bb server unlock", () => {
         Promise.resolve(
           healthResponse(410, {
             code: "server_moved",
-            message: "This bb server moved",
+            message: "This Pult server moved",
             details: {
               serverUrl: "https://me.getbb.app",
               toHostName: "desktop",
@@ -960,11 +960,11 @@ describe("bb server unlock", () => {
     expect(await readFile(join(dataDir, "bb.db"), "utf8")).toBe("old server");
     const warnings = collectLogPayloads(vi.mocked(console.error));
     expect(warnings[0]).toMatch(
-      /^This bb server moved to desktop \(https:\/\/me\.getbb\.app\) on /u,
+      /^This Pult server moved to desktop \(https:\/\/me\.getbb\.app\) on /u,
     );
     expect(warnings.slice(1)).toEqual([
       "Unlocking starts this old copy again. Everything since the move is lost here: threads, settings, and plugin data changed on desktop stay there.",
-      "Stop the bb server on desktop first. Two servers holding the same bb connect credential take each other's tunnel.",
+      "Stop the Pult server on desktop first. Two servers holding the same bb connect credential take each other's tunnel.",
     ]);
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
       `Unlocked ${dataDir}. bb on this computer starts the old server again within a few seconds; if bb isn't running, start it with npx bb-app --data-dir ${dataDir}.`,
@@ -1008,7 +1008,7 @@ describe("bb server unlock", () => {
     ).rejects.toThrow("process.exit:1");
 
     expect(collectLogPayloads(vi.mocked(console.error))).toEqual([
-      `Error: The old server copy in ${dataDir} was deleted, so there is nothing to unlock. Unlocking would start an empty bb server.`,
+      `Error: The old server copy in ${dataDir} was deleted, so there is nothing to unlock. Unlocking would start an empty Pult server.`,
     ]);
     expect(await readServerMovedFile(dataDir)).not.toBeNull();
   });
@@ -1152,7 +1152,7 @@ describe("bb server allow-connect", () => {
       "imported server",
     );
     expect(collectLogPayloads(vi.mocked(console.error))).toEqual([
-      "Stop the original bb server first. Two servers holding the same bb account credential take each other's tunnel and spend the same hosted quota.",
+      "Stop the original Pult server first. Two servers holding the same bb account credential take each other's tunnel and spend the same hosted quota.",
     ]);
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
       `Removed the bb connect hold from ${dataDir}. bb account and bb connect start the next time this server starts; restart bb if it's already running.`,
@@ -1248,7 +1248,7 @@ describe("bb server delete-old-copy", () => {
     );
 
     expect(readlineMocks.question).toHaveBeenCalledWith(
-      `Delete the old bb server copy in ${dataDir} (5 entries)? The server now runs on desktop; this cannot be undone. [y/N] `,
+      `Delete the old Pult server copy in ${dataDir} (5 entries)? The server now runs on desktop; this cannot be undone. [y/N] `,
     );
     expect((await readdir(dataDir)).sort()).toEqual([
       "auth.json",
@@ -1266,7 +1266,7 @@ describe("bb server delete-old-copy", () => {
       movedLock({ oldCopyEntries: [] }),
     );
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
-      `Deleted the old bb server copy from ${dataDir} (3 entries). This computer keeps running as a regular machine.`,
+      `Deleted the old Pult server copy from ${dataDir} (3 entries). This computer keeps running as a regular machine.`,
     ]);
   });
 

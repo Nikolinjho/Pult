@@ -1,45 +1,45 @@
 ---
 kind: instruction
-title: bb Guide — Customization
-summary: Command reference for the bb app theme, server-backed settings, keyboard shortcuts, sidebar preferences, host files, and voice transcription.
+title: Pult Guide — Customization
+summary: Command reference for the Pult theme, server-backed settings, keyboard shortcuts, sidebar preferences, host files, and voice transcription.
 intent: Explain the CLI theme surface, server-backed app settings, and the remaining app-wide customization commands.
-editingNotes: Keep flags accurate against the CLI implementation. Theme details live in the bb-cli skill's references/theming.md. Bundled plugins document their settings in the plugins chapter and their skills, not here.
+editingNotes: Keep flags accurate against the CLI implementation. Theme details live in the pult-cli skill's references/theming.md. Bundled plugins document their settings in the plugins chapter and their skills, not here.
 ---
 
 Customization commands
 
 Bundled plugins such as Keep Awake, Concurrency limit, Thread list, and Push
-notifications own their settings and commands; run `bb guide plugins`.
+notifications own their settings and commands; run `pult guide plugins`.
 
 Theming — the app-wide palette and typography
 
-`bb theme` controls a set of CSS-variable overrides for the app palette and
+`pult theme` controls a set of CSS-variable overrides for the app palette and
 typography, persisted server-side and applied live to every open window.
 Light/dark mode is a separate per-client setting the theme layers on top of.
 Custom themes live on
 disk, one folder per theme, at <bb-data-dir>/theme/<name>/theme.css (the packaged
-app uses ~/.bb/theme/…). The folder name is the theme id.
+app uses ~/.local/share/pult/theme/…). The folder name is the theme id.
 
-bb theme list Built-in and custom themes; shows the active one
-bb theme dir Print the custom-theme directory (where to author)
-bb theme set <id> [--favicon-color <color>]
+pult theme list Built-in and custom themes; shows the active one
+pult theme dir Print the custom-theme directory (where to author)
+pult theme set <id> [--favicon-color <color>]
 Activate a theme (built-ins: default, nord,
 dracula, solarized, gruvbox, catppuccin),
 preserving the favicon color unless the flag
 supplies the complete selection
-bb theme show [id] [--css] Print the active palette, or resolve <id> without
+pult theme show [id] [--css] Print the active palette, or resolve <id> without
 activating it; --css dumps the CSS
-bb theme reset Back to the default theme; preserve favicon color
-bb theme favicon set <color> Set favicon color; preserve the active theme
-bb theme favicon reset Reset favicon color; preserve the active theme
+pult theme reset Back to the default theme; preserve favicon color
+pult theme favicon set <color> Set favicon color; preserve the active theme
+pult theme favicon reset Reset favicon color; preserve the active theme
 
-To author a custom theme, run `bb theme dir`, write <that-dir>/<name>/theme.css,
-then `bb theme set <name>`. A name has at most 64 characters, starts with a
+To author a custom theme, run `pult theme dir`, write <that-dir>/<name>/theme.css,
+then `pult theme set <name>`. A name has at most 64 characters, starts with a
 letter or digit, then uses letters, digits, `.`, `_`, or `-`; avoid built-in
 ids. Optional `pierre-dark.json` / `pierre-light.json`
 (or a `theme.json` `codeTheme` field) ship the matching code colors. Built-in
 palettes use the matching Shiki pair. The full design-token reference is in
-the bb-cli skill (references/theming.md).
+the pult-cli skill (references/theming.md).
 
 Theme CSS can override typography as well as colors. `--font-terminal` controls
 the integrated terminal's font family independently of `--font-mono`; set it in
@@ -50,7 +50,7 @@ Favicon colors are `default`, `red`, `orange`, `yellow`, `green`, `teal`,
 appearance value forward explicitly.
 
 Hovering a palette in Settings → Appearance previews it live in that window
-without saving; `bb theme show <id>` is the CLI counterpart.
+without saving; `pult theme show <id>` is the CLI counterpart.
 
 Add --json to any theme command for machine-readable output.
 
@@ -58,24 +58,23 @@ Server-backed settings
 
 Settings stored server-side apply to every window and survive restarts.
 
-bb settings show
-bb settings ai-services
-bb settings ai-services set <thread-title|commit-message|voice> <automatic|off|service-id> [--plugin <plugin-id>]
-bb settings ai-services test <thread-title|commit-message>
-bb settings general <key> <value>
-bb settings replay-onboarding
-bb settings completed-turns [provider-id] [collapse|flat|default]
-bb settings experiment <key> <value>
-bb settings usage [--machine <id-or-name>] [--refresh]
-bb settings cli-command [install|remove]
-bb settings version [--force]
-bb settings reload Reload bb-managed configuration
+pult settings show
+pult settings ai-services
+pult settings ai-services set <thread-title|commit-message|voice> <automatic|off|service-id> [--plugin <plugin-id>]
+pult settings ai-services test <thread-title|commit-message>
+pult settings general <key> <value>
+pult settings replay-onboarding
+pult settings completed-turns [provider-id] [collapse|flat|default]
+pult settings experiment <key> <value>
+pult settings usage [--machine <id-or-name>] [--refresh]
+pult settings mobile-app [--json]
+pult settings version [--force]
+pult settings reload Reload bb-managed configuration
 
-AI services: `bb settings ai-services` shows which AI service writes thread
+AI services: `pult settings ai-services` shows which AI service writes thread
 titles (and so branch names), commit messages, and voice transcripts, plus
 every service a plugin registers and whether it is ready. `set` picks
-`automatic` (bb cloud first, then all other compatible services by plugin id
-and service id in lexicographic order, including third-party plugins), `off`,
+`automatic` (select a compatible installed service), `off`,
 or one service id; a picked service is never swapped for another. A service is
 identified by its plugin and its id, so two plugins may use the same id; pass
 `--plugin <plugin-id>` when they do. `test` runs a sample title or commit
@@ -84,12 +83,12 @@ controls. Each plugin chooses its own model. The removed `BB_INFERENCE`,
 `BB_INFERENCE_FALLBACK`, and `BB_TRANSCRIPTION` variables are ignored with a
 warning in `~/.bb/config.json`, and `bb-app config set` refuses them.
 
-General keys: `bb settings general` accepts any key from `generalSettings` in
-`bb settings show`; an unknown key or wrongly shaped value is rejected with the
+General keys: `pult settings general` accepts any key from `generalSettings` in
+`pult settings show`; an unknown key or wrongly shaped value is rejected with the
 list of known keys. Boolean preferences take `true`, `false`, `on`, or `off`,
 and `null` clears a preference that can be unset. Most appear in Settings →
 General. Machine-related keys (`machineServerUrl`, `defaultMachineAccess`,
-`machineGitCredentialsEnabled`) are covered in `bb guide machines`.
+`machineGitCredentialsEnabled`) are covered in `pult guide machines`.
 
 - `showDiagnosticEvents` (default false) shows provider environment resolution
   and unhandled provider events in the timeline. Warnings, errors, and model
@@ -100,9 +99,9 @@ General. Machine-related keys (`machineServerUrl`, `defaultMachineAccess`,
   reversed. Shift+Enter inserts a newline.
 - Git changes above the composer, the Commit button (off by default) and the
   pull request above the composer are plugin settings:
-  `bb plugin config bb--git set showGitChanges false`,
-  `bb plugin config bb--git set showCommitButton true` and
-  `bb plugin config bb--github-pr-status set showPullRequest false`.
+  `pult plugin config bb--git set showGitChanges false`,
+  `pult plugin config bb--git set showCommitButton true` and
+  `pult plugin config bb--github-pr-status set showPullRequest false`.
 - `keepHistoryAfterContextClear` (default false; Settings → General → Show
   messages from before a context clear): true keeps a cleared thread's earlier
   messages above the `Context cleared` boundary in the timeline, outline, and
@@ -118,12 +117,12 @@ General. Machine-related keys (`machineServerUrl`, `defaultMachineAccess`,
 - `terminalCopyOnSelect` (default true; Settings → General → Terminals → Copy
   on select) copies completed terminal selections exactly and shows "Selection
   copied". Text elsewhere in the app is unchanged. Set it with
-  `bb settings general terminalCopyOnSelect <true|false|on|off>` or SDK
+  `pult settings general terminalCopyOnSelect <true|false|on|off>` or SDK
   `system.updateGeneralSettings`. Explicit Copy/Paste work when off. Supported
   Linux browsers use native primary selection for middle-click paste,
   independently of this preference, never the regular clipboard as a fallback.
 - `streamerMode` (default false) hides every `customModels` entry from
-  `~/.bb/config.json` in all model lists (pickers, `bb provider models`, and
+  `~/.bb/config.json` in all model lists (pickers, `pult provider models`, and
   the SDK) during a screen share. The entries stay in the config file; a
   request that names a hidden model still runs with it, and default model
   resolution still sees the full list.
@@ -141,45 +140,38 @@ General. Machine-related keys (`machineServerUrl`, `defaultMachineAccess`,
 - `threadTitleInstructions` (default empty, at most 2000 characters; Settings →
   AI services → Thread title rules) adds your naming rules to the prompt the
   thread title service receives, such as
-  `bb settings general threadTitleInstructions '<project> · <task in 2–5 words>'`.
+  `pult settings general threadTitleInstructions '<project> · <task in 2–5 words>'`.
   The rules override the default style, length, and language guidance; titles
   are still clamped to 48 columns. Generated and regenerated titles use them,
-  as does `bb settings ai-services test thread-title`. An empty value keeps the
+  as does `pult settings ai-services test thread-title`. An empty value keeps the
   default style.
 - `providerOrder` (default `[]`) is a JSON array of provider ids, and
   `defaultProviderId` (default `null`) names the default provider; `null`
   clears it.
-- `idleProviderSessionTimeoutMinutes` (default `30`; Settings → Providers → Configuration → Release idle agent sessions) sets how long an agent can sit idle after its last turn before every machine stops its provider process. Allowed values are `0` (ASAP), `5`, `10`, `30`, and `60`, for example `bb settings general idleProviderSessionTimeoutMinutes 5`. Machines check every five minutes, so release can take up to five minutes beyond the timeout. Changes apply live and on reconnect. Only restorable sessions without active or pending work are eligible; threads keep their history and resume on the next message. `bb thread stop` still releases a runtime manually. This is not a limit on loaded processes or memory. Read the value with `bb settings show`; SDK callers use `system.config()` and `system.updateGeneralSettings({ ...config.generalSettings, idleProviderSessionTimeoutMinutes: 5 })`.
-- `telemetryEnabled`: see Telemetry below.
+- `idleProviderSessionTimeoutMinutes` (default `30`; Settings → Providers → Configuration → Release idle agent sessions) sets how long an agent can sit idle after its last turn before every machine stops its provider process. Allowed values are `0` (ASAP), `5`, `10`, `30`, and `60`, for example `pult settings general idleProviderSessionTimeoutMinutes 5`. Machines check every five minutes, so release can take up to five minutes beyond the timeout. Changes apply live and on reconnect. Only restorable sessions without active or pending work are eligible; threads keep their history and resume on the next message. `pult thread stop` still releases a runtime manually. This is not a limit on loaded processes or memory. Read the value with `pult settings show`; SDK callers use `system.config()` and `system.updateGeneralSettings({ ...config.generalSettings, idleProviderSessionTimeoutMinutes: 5 })`.
+- Usage telemetry is disabled in the local Pult build.
 
-`bb settings replay-onboarding` clears `onboardingCompletedAt`, so the
+`pult settings replay-onboarding` clears `onboardingCompletedAt`, so the
 first-run setup guide (connect an agent, add projects, pick plugins, set up
 devices) shows again in every open client. Settings → General → Setup guide has
 the same button.
 
-`bb settings usage --refresh` fetches fresh provider usage; ordinary reads may
+`pult settings usage --refresh` fetches fresh provider usage; ordinary reads may
 reuse results for 10 seconds. The SDK equivalent is
 `bb.sdk.system.usageLimits({ refresh: true })`.
 
-Command line: Settings → General → Command line puts the `bb` command on PATH
-on the computer that runs the bb server, so the user, a script, or an agent
-running outside bb (such as Claude Code or Codex) can control bb; threads in bb
-already have `bb`. `bb settings cli-command` shows the state, and `install` or
-`remove` changes it. Install links the launcher at `~/.bb/bin/bb` into a PATH
-folder such as `~/.local/bin` (on Windows it adds `~/.bb/bin` to the user
-PATH). bb never replaces another `bb`: install is refused while one runs first
-in a new terminal. The exception is the `~/.local/bin/bb` a bb machine install
-added, which install replaces with the launcher. Only an installed bb
-(`npx bb-app` or the desktop app) offers this; a source checkout does not.
+Command line: Pult threads include `pult` on PATH. For a terminal outside
+Pult, use the packaged executable or link it into a directory on PATH.
+See the Pult guide in the source checkout at `docs/pult.md`.
 
-Completed turns: `bb settings completed-turns` lists how each provider shows a
+Completed turns: `pult settings completed-turns` lists how each provider shows a
 finished turn: `collapse` folds the turn's work into one "Worked for" row and
 keeps the final answer visible, and `flat` keeps every step visible. Each
 provider has a default (Claude Code is `flat`, the other first-party providers
 `collapse`); `--json` shows whether each value comes from your setting or that
-default. `bb settings completed-turns <provider-id> <collapse|flat>` overrides
+default. `pult settings completed-turns <provider-id> <collapse|flat>` overrides
 it for that provider, and `default` removes the override. It applies to
-existing threads too, including `bb thread log`. Settings → Providers has the
+existing threads too, including `pult thread log`. Settings → Providers has the
 same per-provider switch.
 
 App links: explicit Markdown links to apps such as Linear and Reflect open on
@@ -198,16 +190,16 @@ Thread row metadata adds Organize → Rows → Metadata to the built-in thread l
 a line under each thread title where plugins show details such as the pull
 request number.
 
-Experiments: `bb settings experiment <key> <true|false>` toggles a default-off
+Experiments: `pult settings experiment <key> <true|false>` toggles a default-off
 experiment (Settings → Experiments). See Server performance diagnostics
 below for `performanceDiagnostics`.
 `agentCpuPriority` runs agent processes and setup and teardown scripts at a
-lower CPU priority (and, on macOS, the bb server and daemon with application
+lower CPU priority (and, on macOS, the Pult server and daemon with application
 scheduling) so bb stays responsive under heavy agent load; it takes full effect
 after restarting bb, and terminals keep normal priority. It defaults on for early adopters.
 `compactExpiredCache` offers a Compact chip in the composer when an idle
 thread's prompt cache has expired and its context holds at least 100k tokens;
-see `bb guide thread-messaging` for `--compact-first`.
+see `pult guide thread-messaging` for `--compact-first`.
 `resumeDaemonSessions` keeps a machine connected through a network drop of
 under 30 seconds: its daemon resumes the same server session, so terminals and
 running requests carry on, instead of opening a new one. It defaults on for
@@ -225,7 +217,7 @@ the header. It defaults on for early adopters.
 `walCheckpointWorker` copies recent writes into bb's SQLite database files on a
 background thread instead of during a commit, so heavy writing does not stall
 the server. It applies live and defaults on for early adopters.
-`bb settings general earlyAdopter on` (Settings → Experiments → Become an early
+`pult settings general earlyAdopter on` (Settings → Experiments → Become an early
 adopter) turns on the experiments marked Early adopter, currently
 `agentCpuPriority`, `compactExpiredCache`, `keyedPluginCss`,
 `resumeDaemonSessions`, `skipFocusedThreadNotifications`, `threadContextCard`,
@@ -260,10 +252,10 @@ accelerators. Reset removes an override and returns to bb's current default;
 `disabled` explicitly unbinds a command. `Mod` means Command on macOS and
 Control on Windows/Linux. The complete default table is in docs/configuration.md.
 
-bb settings keyboard list
-bb settings keyboard hints <true|false>
-bb settings keyboard set <command> <shortcut|disabled> [--platform mac|windows|linux]
-bb settings keyboard reset [command] [--platform mac|windows|linux]
+pult settings keyboard list
+pult settings keyboard hints <true|false>
+pult settings keyboard set <command> <shortcut|disabled> [--platform mac|windows|linux]
+pult settings keyboard reset [command] [--platform mac|windows|linux]
 
 `keyboard list` prints core command ids with their effective bindings, plus
 every saved override; examples include `panel.previousTab` / `panel.nextTab`,
@@ -299,7 +291,7 @@ clears every scope for the command (or every command if omitted). The SDK uses
 `system.updateKeyboardSettings` to write and `system.config` to read bindings.
 
 Plugin commands use `plugin:<plugin-id>/<command-id>` as their binding ID, for
-example `bb settings keyboard set plugin:example/open-issue Mod+Shift+I`;
+example `pult settings keyboard set plugin:example/open-issue Mod+Shift+I`;
 `reset` restores the plugin's default. Overrides survive plugin disable,
 re-enable, and reload. Commands without defaults start unbound, and
 conflicting plugin defaults stay unbound. Plugin defaults resolve in each app
@@ -308,7 +300,7 @@ explicit bindings in the same update.
 
 Sidebar preferences
 
-`bb settings ui` reads and writes server-side sidebar preferences shared by
+`pult settings ui` reads and writes server-side sidebar preferences shared by
 every window, device, and the CLI. The same registry stores which thread Info
 panel sections are collapsed (`infoPanel.collapsedSections`), whether a
 thread pane's thread context card stays pinned open (`threadContextCard.pinned`),
@@ -316,13 +308,13 @@ which of its sections are folded (`threadContextCard.collapsedSections`), whethe
 the sidebar update button includes provider CLI updates
 (`sidebar.updates.providerCli`), and which updates its card's Skip button hid
 (`sidebar.updates.skipped`). The button stays hidden until an update outside
-that list arrives; `bb settings ui reset sidebar.updates.skipped` shows it
+that list arrives; `pult settings ui reset sidebar.updates.skipped` shows it
 again.
 
-bb settings ui list [--json]
-bb settings ui get <key> [--json]
-bb settings ui set <key> <value> [--json]
-bb settings ui reset <key> [--json]
+pult settings ui list [--json]
+pult settings ui get <key> [--json]
+pult settings ui set <key> <value> [--json]
+pult settings ui reset <key> [--json]
 
 `list` prints every key with its value, revision, and a short description.
 `set` takes plain strings for enum and provider keys and JSON for lists and
@@ -334,17 +326,17 @@ The thread list is drawn by `sidebar.threadListProvider`, which defaults to
 `__automatic__`: the first installed thread list plugin other than the bundled
 Thread list plugin (`thread-list/thread-list`), or the bundled plugin when
 there is none, so installing a thread list plugin switches to it. Select one
-with `bb settings ui set sidebar.threadListProvider <plugin-id>/<slot-id>`, or
+with `pult settings ui set sidebar.threadListProvider <plugin-id>/<slot-id>`, or
 reset to restore Automatic. A selected list whose plugin is disabled or
 uninstalled behaves as Automatic until it returns. The bundled Thread list
 plugin keeps its own layout (organization mode, sort, grouping, hidden and
 collapsed groups) and copies the legacy `sidebar.*` layout keys from here only
-once; change its layout with `bb thread-list prefs` (see `bb guide plugins`).
+once; change its layout with `pult thread-list prefs` (see `pult guide plugins`).
 
 The composer's input box is drawn by `composer.provider`, which defaults to
 `__automatic__`: the first composer plugin you installed, or the bundled
 Composer plugin (`bb--composer/composer`) when there is none. Pick one with
-`bb settings ui set composer.provider <plugin-id>/<slot-id>`, or reset to
+`pult settings ui set composer.provider <plugin-id>/<slot-id>`, or reset to
 restore Automatic. A selected composer whose plugin is disabled or
 uninstalled behaves as Automatic until it returns. With no composer plugin
 enabled, no composer is shown.
@@ -371,8 +363,8 @@ the thread list), another navigation plugin as `<plugin-id>/<slot-id>`, or
 `__automatic__` (the default: the first navigation from another plugin, else
 `navigation/rail`). Pick one in Settings → Appearance → Navigation, or:
 
-bb settings ui set sidebar.navigationProvider navigation/top-list
-bb settings ui reset sidebar.navigationProvider
+pult settings ui set sidebar.navigationProvider navigation/top-list
+pult settings ui reset sidebar.navigationProvider
 
 The top list puts the visible destinations, New thread among them, and More
 above the thread list, moves Settings into the footer, and adds a Back to app
@@ -389,8 +381,8 @@ string lists of `builtin:settings` (top list only), `builtin:mobile`,
 `plugin:<encoded pluginId>/<encoded registrationId>`. They survive plugin
 reloads and temporarily unavailable plugins; new items are visible by default.
 
-bb settings ui set sidebar.hiddenFooterItems '["plugin:bb--provider-usage/usage"]'
-bb settings ui reset sidebar.hiddenFooterItems
+pult settings ui set sidebar.hiddenFooterItems '["plugin:bb--provider-usage/usage"]'
+pult settings ui reset sidebar.hiddenFooterItems
 
 In the app, the sidebar footer's More menu holds hidden actions and actions
 that don't fit; Settings → Appearance → Sidebar footer, or right-clicking an
@@ -405,31 +397,31 @@ Sidebar width and open state are per window and stay local to the browser.
 
 Host files and voice transcription
 
-bb file read|write|list|paths|mkdir|move|remove ...
-bb voice transcribe <audio-file> [--type <mime>] [--prompt <context>]
+pult file read|write|list|paths|mkdir|move|remove ...
+pult voice transcribe <audio-file> [--type <mime>] [--prompt <context>]
 --type defaults to audio/webm
 
-`bb file` supports `--host` for remote machines and `--root` on mutating
-commands to confine access beneath an absolute directory. `bb file write`
-takes exactly one of `--content` or `--stdin`; `bb file paths` lists files and
-directories unless `--files` or `--directories` narrows it. `bb file list` and
-`bb file paths` include dot-prefixed entries; pass `--no-hidden` to skip them.
+`pult file` supports `--host` for remote machines and `--root` on mutating
+commands to confine access beneath an absolute directory. `pult file write`
+takes exactly one of `--content` or `--stdin`; `pult file paths` lists files and
+directories unless `--files` or `--directories` narrows it. `pult file list` and
+`pult file paths` include dot-prefixed entries; pass `--no-hidden` to skip them.
 Both skip a default set of dependency and cache directories such as
 `node_modules`, `.venv`, `.pnpm-store`, and root-relative `.claude/worktrees`;
 `--exclude <names...>` replaces that set. Entries match basenames at any depth
 or exact root-relative paths using `/` separators. Use
 `--json` for metadata and machine-readable results.
 
-`bb file remove` needs `--yes` without a terminal. `bb file remove --recursive`
+`pult file remove` needs `--yes` without a terminal. `pult file remove --recursive`
 and `sdk.files.remove({ recursive: true, ... })` first stop processes whose
 working directory is inside the directory, including dev servers in nested
 checkouts (macOS and Linux only).
 
 Voice transcription uses the Voice input service chosen with
-`bb settings ai-services set voice <automatic|off|service-id>`. bb accepts
+`pult settings ai-services set voice <automatic|off|service-id>`. bb accepts
 recordings up to 25 MB, and each service may set a lower limit; Codex takes up
 to 20 MB. These limits apply to the app, SDK, and CLI. The app's microphone
-choice is per browser and has no `bb` command. Right-click the composer
+choice is per browser and has no Pult CLI command. Right-click the composer
 microphone, press Shift+F10, or click the Microphone control in Settings →
 Voice Input to open preferences in a desktop popover or mobile drawer.
 Opening starts a local waveform preview; closing releases it. Recording
@@ -443,32 +435,19 @@ shows no warning. Capture failures warn on the idle microphone; five seconds
 of near-silent audio warns in the preview or recording row without switching
 inputs or stopping capture. Preview audio is never saved or transcribed.
 
-Telemetry
+Pult on iPhone
 
-Anonymous usage telemetry is controlled by Settings → General → Privacy &
-diagnostics, `bb settings general telemetryEnabled false`, or SDK
-`system.updateGeneralSettings` with `telemetryEnabled`. The saved preference
-takes effect immediately. `BB_TELEMETRY=false` always disables telemetry, even
-when the saved preference is enabled.
+Set up private Tailscale access from Settings → Tailscale on the Mac. Open
+the HTTPS address in Safari on an iPhone on the same tailnet. In Safari,
+use Share → Add to Home Screen. `pult tailscale status` shows the address.
+`pult settings mobile-app --json` returns the same setup steps as the text
+command.
 
-Mobile app downloads
-
-Settings → Mobile links the iOS TestFlight
-(https://testflight.apple.com/join/T9MayTMb) and the Android APK from the
-public `get-bb/bb` GitHub `android-testing` release (`bb-android.apk`), and
-pairs either app through Add mobile device. `bb settings mobile-app --json` or
-SDK `system.mobileAppDownloads()` returns both links. Add `--details --json`
-or call `system.mobileAppReleases()` for the Android version, build, size, and
-upload date; `android` is `null` when that metadata is unavailable, and the
-links still work. Inside the Android app, this page compares the installed
-native build number with the published APK. Older apps without build reporting
-cannot determine update status. Installed version and build are device-local;
-CLI and SDK metadata report the published APK.
 
 Server performance diagnostics
 
 Start with `bb-app --perf-diagnostics` or `BB_PERF_DIAGNOSTICS=1` (restart to
-change), then run `bb settings experiment performanceDiagnostics true|false`.
+change), then run `pult settings experiment performanceDiagnostics true|false`.
 Collection needs both; it adds overhead and writes CPU profiles every 30 seconds
 to `$BB_DATA_DIR/logs/performance/` (kept 12 hours), which contain local paths.
 It also logs `Slow SQLite query plan` warnings to the server log for queries
@@ -501,4 +480,4 @@ Restart bb after changes. Proxy support requires Node 22.21+, 24.5+, or 26;
 daemon WebSockets follow it, but other custom socket/agent libraries can still
 bypass it.
 
-Resume interrupted threads after a restart is available in Settings → General (default off). Toggle it with `bb settings general resumeThreadsAfterRestart true` or `false`, or through the SDK’s `system.updateGeneralSettings`. Existing experiment opt-ins are preserved.
+Resume interrupted threads after a restart is available in Settings → General (default off). Toggle it with `pult settings general resumeThreadsAfterRestart true` or `false`, or through the SDK’s `system.updateGeneralSettings`. Existing experiment opt-ins are preserved.

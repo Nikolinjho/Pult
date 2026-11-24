@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import type { Host, PermissionMode } from "@bb/domain";
 import type { SystemMachineProvider } from "@bb/server-contract";
 import type { HostPlatform } from "@bb/host-daemon-contract";
-import { Button } from "@bb/shared-ui/button";
 import { Icon } from "@bb/shared-ui/icon";
 import { cn } from "@bb/shared-ui/lib/utils";
 import {
@@ -11,7 +10,6 @@ import {
   ResourceRowDetailChevron,
   targetsResourceAction,
 } from "@bb/shared-ui/resource-list";
-import { AddMachineDialog } from "@/components/dialogs/AddMachineDialog";
 import { AttentionBanner } from "@/components/ui/attention-banner";
 import { appToast } from "@/components/ui/app-toast";
 import { machineActions } from "@/components/machines/machine-actions";
@@ -193,7 +191,6 @@ export function MachinesSettingsSection() {
   const suspendHost = useSuspendHost();
   const resumeHost = useResumeHost();
   const retryHostCleanup = useRetryHostCleanup();
-  const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [showAllMachines, setShowAllMachines] = useState(false);
   const [renameTarget, setRenameTarget] = useState<Host | null>(null);
   const [removeTarget, setRemoveTarget] = useState<Host | null>(null);
@@ -318,16 +315,6 @@ export function MachinesSettingsSection() {
       <SettingsSection
         title="Machines"
         bodyClassName="space-y-3 border-0 bg-transparent p-0"
-        action={
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setAddDialogOpen(true)}
-          >
-            <Icon name="Plus" className="size-3.5" />
-            Add a machine
-          </Button>
-        }
       >
         {attentionHosts.length > 0 ? (
           <AttentionBanner
@@ -420,8 +407,6 @@ export function MachinesSettingsSection() {
           ) : null}
         </div>
       </SettingsSection>
-
-      <AddMachineDialog open={addDialogOpen} onOpenChange={setAddDialogOpen} />
 
       <MachineRenameDialog
         target={renameTarget}

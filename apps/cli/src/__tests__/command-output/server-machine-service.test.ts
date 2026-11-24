@@ -193,7 +193,7 @@ describe("bb server install-machine-service", () => {
     ).rejects.toThrow("process.exit:1");
 
     expect(collectLogPayloads(vi.mocked(console.error))).toEqual([
-      `Error: ${fixture.dataDir} is not locked by a server move. This command keeps a computer connected as a machine after its bb server moved to another machine.`,
+      `Error: ${fixture.dataDir} is not locked by a server move. This command keeps a computer connected as a machine after its Pult server moved to another machine.`,
     ]);
     await expect(readFile(fixture.installerLog, "utf8")).rejects.toThrow();
   });

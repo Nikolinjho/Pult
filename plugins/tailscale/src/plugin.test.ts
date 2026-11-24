@@ -136,7 +136,7 @@ describe("tailscale server access provider", () => {
       cli: () => new FakeTailscale(),
       expected: {
         status: "setup-required",
-        message: expect.stringContaining("bb tailscale setup"),
+        message: expect.stringContaining("pult tailscale setup"),
       },
     },
     {
@@ -434,7 +434,7 @@ describe("bb tailscale", () => {
 
     const before = await host.harness.runCli(["status"]);
     expect(before.stdout).toContain("Tailscale: not set up");
-    expect(before.stdout).toContain("bb tailscale setup");
+    expect(before.stdout).toContain("pult tailscale setup");
 
     const setup = await host.harness.runCli(["setup"]);
     expect(setup).toMatchObject({

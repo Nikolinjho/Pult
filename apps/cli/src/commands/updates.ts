@@ -218,7 +218,7 @@ function isWaitingForThreads(status: SystemAppUpdateStatus): boolean {
 function printScheduledUpdate(status: SystemAppUpdateStatus): void {
   console.log(describeScheduledUpdate(status));
   console.log(
-    "Run bb updates app apply --yes to update now, or bb updates app cancel to skip this version.",
+    "Run pult updates app apply --yes to update now, or pult updates app cancel to skip this version.",
   );
 }
 
@@ -294,7 +294,7 @@ function appRowFromStatus(args: {
                   : UPDATE_STATE_PRESENTATION["up-to-date"].label
             : appUpdate.blocked !== null
               ? `${UPDATE_STATE_PRESENTATION["update-available"].label} (blocked: ${appUpdate.blocked.message})`
-              : `${UPDATE_STATE_PRESENTATION["update-available"].label} (run: bb updates app apply)`;
+              : `${UPDATE_STATE_PRESENTATION["update-available"].label} (run: pult updates app apply)`;
     return [
       "bb-app",
       target === null ? current : `${current} -> ${target}`,
@@ -367,7 +367,7 @@ function printAppUpdateStatus(status: SystemAppUpdateStatus): void {
   }
   if (status.autoUpdate && status.availableSkipped) {
     console.log(
-      "Skipped: automatic updates wait for a newer version. bb updates app apply still installs this one.",
+      "Skipped: automatic updates wait for a newer version. pult updates app apply still installs this one.",
     );
   }
   if (status.blocked !== null) {
@@ -375,7 +375,7 @@ function printAppUpdateStatus(status: SystemAppUpdateStatus): void {
   } else if (isWaitingForThreads(status)) {
     printScheduledUpdate(status);
   } else if (target !== null && status.activity.phase === "idle") {
-    console.log("Run bb updates app apply to update and restart bb.");
+    console.log("Run pult updates app apply to update and restart bb.");
   }
   if (status.lastResult !== null && !status.lastResult.acknowledged) {
     console.log(describeAppUpdateResult(status.lastResult));
@@ -417,7 +417,7 @@ async function waitForAppUpdate(args: {
     }
   }
   throw new CliExitError(
-    "Timed out waiting for the update to finish. Run bb updates app to check on it; if bb did not come back, check the terminal running it.",
+    "Timed out waiting for the update to finish. Run pult updates app to check on it; if bb did not come back, check the terminal running it.",
     1,
   );
 }
@@ -513,7 +513,7 @@ function registerAppUpdateCommands(
             );
             if (!confirmInterruptingThreads) {
               console.log(
-                "Update cancelled. Run bb updates app apply --when-idle to update once they finish.",
+                "Update cancelled. Run pult updates app apply --when-idle to update once they finish.",
               );
               return;
             }
@@ -525,7 +525,7 @@ function registerAppUpdateCommands(
         if (!opts.wait) {
           if (outputJson(opts, started)) return;
           console.log(
-            `Updating bb to ${status.available.version}. Run bb updates app to follow it.`,
+            `Updating bb to ${status.available.version}. Run pult updates app to follow it.`,
           );
           return;
         }
@@ -545,7 +545,7 @@ function registerAppUpdateCommands(
         const result = finished.lastResult;
         const summary =
           result === null
-            ? "bb did not report an update result. Run bb updates app to check on it."
+            ? "bb did not report an update result. Run pult updates app to check on it."
             : describeAppUpdateResult(result);
         reportCommandResult(
           opts,
@@ -581,7 +581,7 @@ function registerAppUpdateCommands(
   app
     .command("auto [state]")
     .description(
-      "Show whether bb updates itself automatically, or turn it on or off. `on` checks every hour and restarts bb into a new version once no thread has run for 15 minutes; `off` stops checking and drops a waiting update",
+      "Show whether pult updates itself automatically, or turn it on or off. `on` checks every hour and restarts bb into a new version once no thread has run for 15 minutes; `off` stops checking and drops a waiting update",
     )
     .option("--json", "Print machine-readable JSON output")
     .action(
@@ -590,7 +590,7 @@ function registerAppUpdateCommands(
           if (state !== undefined && state !== "on" && state !== "off") {
             throw new CliUsageError({
               code: "invalid_value",
-              hint: "Use bb updates app auto on or bb updates app auto off.",
+              hint: "Use pult updates app auto on or pult updates app auto off.",
               message: `Expected "on" or "off", got "${state}".`,
             });
           }
@@ -728,7 +728,7 @@ export function registerUpdatesCommands(
             {
               text: [
                 hasManualUpdates
-                  ? "No updates bb can apply. Run bb updates status for manual updates."
+                  ? "No updates bb can apply. Run pult updates status for manual updates."
                   : uncheckedFailure === null
                     ? "Everything is up to date."
                     : "No updates bb can apply on the machines it could check.",

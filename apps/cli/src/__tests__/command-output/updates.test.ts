@@ -340,7 +340,7 @@ describe("bb updates command output", () => {
     vi.mocked(console.log).mockClear();
     await runCommand(["updates", "apply"], register);
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
-      "No updates bb can apply. Run bb updates status for manual updates.",
+      "No updates bb can apply. Run pult updates status for manual updates.",
     ]);
   });
 
@@ -355,7 +355,7 @@ describe("bb updates command output", () => {
 
     const output = collectLogPayloads(vi.mocked(console.log)).join("\n");
     expect(output).toContain("0.0.32 -> 0.0.33");
-    expect(output).toContain("Update available (run: bb updates app apply)");
+    expect(output).toContain("Update available (run: pult updates app apply)");
   });
 });
 
@@ -399,7 +399,7 @@ describe("bb updates app command output", () => {
     registerUpdatesCommands(program, () => "http://server");
 
   it.each([false, true])(
-    "bb updates app shows the available version and how to apply it (desktop: %s)",
+    "pult updates app shows the available version and how to apply it (desktop: %s)",
     async (desktop) => {
       const getStatus = vi.fn(async () =>
         appUpdateStatus(
@@ -417,7 +417,7 @@ describe("bb updates app command output", () => {
 
       expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
         "bb-app 0.0.32 -> 0.0.33",
-        "Run bb updates app apply to update and restart bb.",
+        "Run pult updates app apply to update and restart bb.",
       ]);
       expect(getStatus).toHaveBeenCalledWith({ query: { force: "true" } });
     },
@@ -645,7 +645,7 @@ describe("bb updates app command output", () => {
     expect(apply).not.toHaveBeenCalled();
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
       "bb will update to 0.0.33 when all threads are idle (2 running).",
-      "Run bb updates app apply --yes to update now, or bb updates app cancel to skip this version.",
+      "Run pult updates app apply --yes to update now, or pult updates app cancel to skip this version.",
     ]);
   });
 
@@ -667,7 +667,7 @@ describe("bb updates app command output", () => {
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
       "bb-app 0.0.32 -> 0.0.33",
       "bb will update to 0.0.33 once no thread has run for 15 minutes (1 running).",
-      "Run bb updates app apply --yes to update now, or bb updates app cancel to skip this version.",
+      "Run pult updates app apply --yes to update now, or pult updates app cancel to skip this version.",
     ]);
   });
 
@@ -777,7 +777,7 @@ describe("bb updates app command output", () => {
       "Updating bb to 0.0.33",
       "Downloading bb-app 0.0.33…",
       "bb will update to 0.0.33 when all threads are idle (1 running).",
-      "Run bb updates app apply --yes to update now, or bb updates app cancel to skip this version.",
+      "Run pult updates app apply --yes to update now, or pult updates app cancel to skip this version.",
     ]);
   });
 
@@ -799,7 +799,7 @@ describe("bb updates app command output", () => {
       json: { confirmInterruptingThreads: true },
     });
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
-      "Updating bb to 0.0.33. Run bb updates app to follow it.",
+      "Updating bb to 0.0.33. Run pult updates app to follow it.",
     ]);
   });
 

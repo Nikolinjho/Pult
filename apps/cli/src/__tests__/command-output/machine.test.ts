@@ -223,7 +223,7 @@ describe("bb machine command output", () => {
       runCommand(["machine", "create", "--provider", "ssh"], register),
     ).rejects.toThrow("process.exit:130");
     expect(collectLogPayloads(vi.mocked(console.error))).toEqual([
-      "Error: Stopped following; creation continues. Use bb machine remove <host-id> to cancel.",
+      "Error: Stopped following; creation continues. Use pult machine remove <host-id> to cancel.",
     ]);
   });
 
@@ -341,7 +341,7 @@ describe("bb machine command output", () => {
     ["resume", "v1.hosts.:id.resume.$post", "resumed"],
     ["retry-cleanup", "v1.hosts.:id.retry-cleanup.$post", "removed"],
   ] as const)(
-    "bb machine %s resolves the machine and invokes the lifecycle action",
+    "pult machine %s resolves the machine and invokes the lifecycle action",
     async (command, route, message) => {
       const lifecycleAction = vi.fn(async () =>
         command === "retry-cleanup"
@@ -483,7 +483,7 @@ describe("bb machine command output", () => {
     await runCommand(["machine", "remove", "laptop", "--yes"], register);
 
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
-      "Machine host-remote is still being removed; check progress with bb machine show host-remote",
+      "Machine host-remote is still being removed; check progress with pult machine show host-remote",
     ]);
   });
 

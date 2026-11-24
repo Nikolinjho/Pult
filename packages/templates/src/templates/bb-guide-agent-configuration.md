@@ -1,6 +1,6 @@
 ---
 kind: instruction
-title: bb Guide — Agent Configuration
+title: Pult Guide — Agent Configuration
 summary: User and workspace files that customize agent instructions and skills.
 intent: Document the user and workspace files that shape agent behavior for threads.
 editingNotes: Keep accurate against the server's agent-instructions reader and skill loader.
@@ -59,19 +59,19 @@ Skills (.bb/skills/):
   registration. Linked registrations are read-only. Codex receives a selected
   skill as a structured name/path input, including when steering an active turn.
 
-  Use `bb skill list` to inspect installed and discovered skills and copy the
-  opaque skill ID. `bb skill show|files <skill-id>` reads that exact skill;
-  `bb skill show <skill-id> --json` returns the revision required by `bb skill
-  update <skill-id> --revision <sha256>`. `bb skill delete <skill-id>` and
+  Use `pult skill list` to inspect installed and discovered skills and copy the
+  opaque skill ID. `pult skill show|files <skill-id>` reads that exact skill;
+  `pult skill show <skill-id> --json` returns the revision required by `pult skill
+  update <skill-id> --revision <sha256>`. `pult skill delete <skill-id>` and
   update are restricted to editable, user-owned skills. These workspace-scoped
   commands default to `BB_PROJECT_ID`, then the personal project; pass
   `--project` or `--environment` when a different workspace is required.
 
-  Use `bb skill search [query]` to browse skills.sh (no query lists what is
+  Use `pult skill search [query]` to browse skills.sh (no query lists what is
   trending; `--page` starts at 0 and `--per-page` defaults to 24). JSON
-  `installs` counts the `ranking` window; `lifetimeInstalls` may be null. Use `bb skill registry detail
+  `installs` counts the `ranking` window; `lifetimeInstalls` may be null. Use `pult skill registry detail
   <registry-skill-id>` to inspect metadata and the bounded file preview, and
-  `bb skill install <registry-skill-id>` to install that canonical registry
+  `pult skill install <registry-skill-id>` to install that canonical registry
   identity into bb user skills. Registry commands are server-wide and do not
   accept workspace selectors.
 
@@ -80,16 +80,16 @@ Skills (.bb/skills/):
 BB guide plugin:
 
   The enabled-by-default BB guide plugin owns the BB introduction and the
-  bb-cli, bb-plugin-authoring, and skill-creator skills. Settings → Installed
+  pult-cli, bb-plugin-authoring, and skill-creator skills. Settings → Installed
   plugins → BB guide exposes introduction, a master skills switch, and one
   switch per skill. All default to true. Use:
 
-    bb plugin config bb-guide set introduction false
-    bb plugin config bb-guide set skills false
-    bb plugin config bb-guide set bbCli false
-    bb plugin config bb-guide set pluginAuthoring false
-    bb plugin config bb-guide set skillCreator false
-    bb plugin config bb-guide set submitPlugin false
+    pult plugin config bb-guide set introduction false
+    pult plugin config bb-guide set skills false
+    pult plugin config bb-guide set bbCli false
+    pult plugin config bb-guide set pluginAuthoring false
+    pult plugin config bb-guide set skillCreator false
+    pult plugin config bb-guide set submitPlugin false
 
   Changes apply when agent configuration is next assembled. They do not erase
   existing conversation text or disable independently installed copies.

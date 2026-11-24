@@ -113,11 +113,11 @@ describe("bb thread tell command output", () => {
   });
 
   it.each([
-    ["destroyed", true, "bb thread restore-environment thread-gone"],
+    ["destroyed", true, "pult thread restore-environment thread-gone"],
     ["destroyed", false, "Start a new thread"],
     ["never_attached", true, null],
   ] as const)(
-    "bb thread tell explains a %s environment (restorable: %s)",
+    "pult thread tell explains a %s environment (restorable: %s)",
     async (reason, canRestoreEnvironment, hint) => {
       stubServerApi({
         "v1.threads.:id.$get": async () => ({
@@ -340,7 +340,7 @@ describe("bb thread tell command output", () => {
     ["file", "localFile", "report.pdf", "application/pdf", false],
     ["file", "localFile", "report with spaces.pdf", "application/pdf", true],
   ] as const)(
-    "bb thread tell uploads client %s paths to the target project",
+    "pult thread tell uploads client %s paths to the target project",
     async (flag, type, filename, mimeType, fileUrl) => {
       const clientDir = await mkdtemp(join(tmpdir(), "bb-cli-thread-image-"));
       try {
