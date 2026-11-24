@@ -174,6 +174,7 @@ export function collectVisibleThreadIds(origin: Element): string[] {
   const overflow = origin.closest("[data-sidebar-overflow='true']");
   const root =
     overflow ??
+    origin.closest("[data-sidebar-thread-list-layout]") ??
     origin.closest(SIDEBAR_CONTENT_SELECTOR) ??
     origin.ownerDocument;
   const elements = root.querySelectorAll<HTMLElement>(

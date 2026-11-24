@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 
 import type { ReactNode } from "react";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { createStore, Provider } from "jotai";
 import { afterEach, describe, expect, it } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -14,6 +20,7 @@ import {
   makeSidebarThread,
   sdkResult,
 } from "../model/fixtures.js";
+import { collectVisibleThreadIds } from "../selection/threadSelection.js";
 import { preferencesReadyAtom } from "../preferences/preferences-sync.js";
 import {
   collapsedSidebarSectionIdsAtom,
@@ -173,7 +180,7 @@ describe("creating a sidebar section", () => {
 });
 
 it.each(["chronological", "project", "machine"] as const)(
-  "показывает и сворачивает архивные треды в конце списка в режиме %s",
+  "показывает архивные и активные треды в отдельных областях в режиме %s",
   (mode) => {
     const store = createStore();
     store.set(preferencesReadyAtom(), true);
@@ -212,12 +219,25 @@ it.each(["chronological", "project", "machine"] as const)(
         link.getAttribute("data-sidebar-thread-id"),
       ),
     ).toEqual(["thr_active", "thr_archived"]);
-    expect(screen.getByTitle("Archived chat").classList).toContain("opacity-51");
-    fireEvent.click(screen.getByRole("button", { name: "Collapse Archived section" }));
+    const threads = screen.getByRole("region", { name: "Threads" });
+    const archived = screen.getByRole("region", { name: "Archived" });
+    expect(archived.previousElementSibling).toBe(threads);
+    const activeThread = within(threads).getByTitle("Active chat");
+    const archivedThread = within(archived).getByTitle("Archived chat");
+    expect(archivedThread.classList).toContain("opacity-51");
+    expect(collectVisibleThreadIds(activeThread)).toEqual([
+      "thr_active",
+      "thr_archived",
+    ]);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Collapse Archived section" }),
+    );
     expect(screen.queryByTitle("Archived chat")).toBeNull();
     expect(screen.getByTitle("Active chat")).toBeTruthy();
     expect(store.get(collapsedSidebarSectionIdsAtom)).toContain("archived");
-    fireEvent.click(screen.getByRole("button", { name: "Expand Archived section" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Expand Archived section" }),
+    );
     expect(screen.getByTitle("Archived chat")).toBeTruthy();
     expect(screen.getByTitle("Active chat").classList).not.toContain(
       "text-muted-foreground",

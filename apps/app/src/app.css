@@ -2,6 +2,11 @@
 @import "@/components/ui/theme.css";
 @import "@bb/plugin-build/host-tailwind.css";
 
+[data-sidebar="content"]:has([data-sidebar-thread-list-layout]) {
+  overflow: clip;
+  scrollbar-gutter: auto;
+}
+
 @layer base {
   /*
    * Keep the real app shell from becoming a second scroll container. These
