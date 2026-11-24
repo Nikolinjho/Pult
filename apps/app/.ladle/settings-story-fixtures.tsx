@@ -13,17 +13,12 @@ import {
   machineEnvironmentQueryKey,
   pluginListQueryKey,
   pluginMarketplacesQueryKey,
-  serverMoveStatusQueryKey,
   sidebarNavigationQueryKey,
   systemAiServicesQueryKey,
   systemConfigQueryKey,
   systemProvidersQueryKey,
   systemVersionQueryKey,
 } from "../src/hooks/queries/query-keys";
-import {
-  buildUpdateInventoryProviderIssues,
-  type UpdateInventoryMachine,
-} from "../src/hooks/useUpdateInventory";
 import { createAppQueryClient } from "../src/lib/query-client";
 import { makeSystemConfig } from "../src/test/fixtures/system-config";
 import { systemMachineProvidersQueryKey } from "../src/hooks/queries/query-keys";
@@ -32,12 +27,6 @@ import {
   MODAL_MACHINE_PROVIDER,
 } from "./machine-story-fixtures";
 import { makeProviderInfo } from "@bb/test-helpers/domain-fixtures";
-import {
-  BbAppUpdateRows,
-  BbUpdatesCard,
-  PluginUpdatesSection,
-  ProviderCliUpdatesSection,
-} from "../src/components/settings/UpdatesSettingsSection";
 import {
   HOST_IDS,
   HOST_NAMES,
@@ -260,57 +249,6 @@ const systemProviders = [
   }),
 ] satisfies ProviderInfo[];
 
-const settingsUpdateMachine = {
-  host: SETTINGS_STORY_PRIMARY_HOST,
-  isPrimary: true,
-  providerStatus: localProviderStatus,
-  statusPending: false,
-  statusError: false,
-  statusFetching: false,
-  issues: buildUpdateInventoryProviderIssues(localProviderStatus),
-  canRetryDaemonUpdate: false,
-} satisfies UpdateInventoryMachine;
-
-const noJobs: ReadonlySet<string> = new Set();
-const noFailures = new Map<string, never>();
-const noop = () => {};
-
-export function SettingsUpdatesStory() {
-  return (
-    <div className="space-y-6">
-      <BbUpdatesCard>
-        <BbAppUpdateRows
-          systemVersion={systemVersion}
-          desktopInfo={null}
-          isDesktop={false}
-          onRelaunchDesktop={null}
-          onRetryDesktop={null}
-        />
-      </BbUpdatesCard>
-      <ProviderCliUpdatesSection
-        machines={[settingsUpdateMachine]}
-        now={0}
-        localDaemonHostId={null}
-        serverHostId={null}
-        retryPendingHostId={null}
-        runningJobKey={null}
-        queuedJobKeys={noJobs}
-        failuresByJobKey={noFailures}
-        onStartInstall={noop}
-        onRetryDaemonUpdate={noop}
-        onRetryAllDaemonUpdates={noop}
-        onRecheckClis={noop}
-      />
-      <PluginUpdatesSection
-        plugins={{ trackedCount: 0, items: [] }}
-        updatingPluginIds={noJobs}
-        checking={false}
-        onStartUpdates={noop}
-      />
-    </div>
-  );
-}
-
 function createSettingsStoryQueryClient(hosts: Host[] = SETTINGS_STORY_HOSTS) {
   const queryClient = createAppQueryClient({
     showMutationErrorToasts: false,
@@ -357,10 +295,6 @@ function createSettingsStoryQueryClient(hosts: Host[] = SETTINGS_STORY_HOSTS) {
     remoteProviderStatus,
   );
   queryClient.setQueryData(pluginListQueryKey(true), []);
-  queryClient.setQueryData(serverMoveStatusQueryKey(), {
-    move: null,
-    lastMove: null,
-  });
   queryClient.setQueryData(systemMachineProvidersQueryKey(), [
     MANUAL_MACHINE_PROVIDER,
     MODAL_MACHINE_PROVIDER,

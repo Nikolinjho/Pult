@@ -84,6 +84,22 @@ describe("context-env", () => {
     );
   });
 
+  it("по умолчанию подключается к Пульту и учитывает его порт", () => {
+    vi.stubEnv("BB_SERVER_URL", undefined);
+    vi.stubEnv("PULT_SERVER_PORT", undefined);
+    expect(resolveServerUrl(createCliRuntimeContext())).toBe(
+      "http://127.0.0.1:38986",
+    );
+    vi.stubEnv("PULT_SERVER_PORT", "4567");
+    expect(resolveServerUrl(createCliRuntimeContext())).toBe(
+      "http://127.0.0.1:4567",
+    );
+    vi.stubEnv("BB_SERVER_URL", "https://server.test");
+    expect(resolveServerUrl(createCliRuntimeContext())).toBe(
+      "https://server.test",
+    );
+  });
+
   it("resolves --self from BB_THREAD_ID for thread commands", () => {
     vi.stubEnv("BB_THREAD_ID", "thread-self");
 

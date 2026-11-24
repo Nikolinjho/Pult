@@ -6,7 +6,7 @@ import type { PluginListItem } from "@/hooks/queries/plugin-settings-queries";
 import { pluginNeedsAttention } from "@/hooks/usePluginAttention";
 import { cn } from "@bb/shared-ui/lib/utils";
 import {
-  pluginRowSignals,
+  pluginRowStatusSignal,
   pluginRuntimeStatusPresentation,
 } from "./plugin-status";
 import { PluginSignalLogo } from "./PluginRowSignal";
@@ -48,8 +48,8 @@ export function InstalledPluginRow({
 }) {
   const { toggle, enabled } = usePluginEnabledMutation(plugin);
   const isLocal = plugin.source.startsWith("path:");
-  const { status: statusSignal } = pluginRowSignals(plugin);
   const runtimeStatus = pluginRuntimeStatusPresentation(plugin);
+  const statusSignal = pluginRowStatusSignal(plugin, runtimeStatus);
   const notRunning = pluginNeedsAttention({
     enabled: enabled === true,
     status: plugin.status,

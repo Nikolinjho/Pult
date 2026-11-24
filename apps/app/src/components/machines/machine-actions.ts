@@ -2,7 +2,7 @@ import type { Host } from "@bb/domain";
 import type { SystemMachineProvider } from "@bb/server-contract";
 import { RETRY_ACTION_ICON } from "@bb/domain/update-state";
 import type { ResourceOverflowMenuItem } from "@bb/shared-ui/resource-list";
-import { serverMachineRemoveDisabledReason } from "@/components/machines/MachineRemoveDialog";
+import { SERVER_MACHINE_REMOVE_DISABLED_REASON } from "@/components/machines/MachineRemoveDialog";
 import { machineLifecycleAction } from "@/components/machines/MachineLifecycleActions";
 import { canReconnectMachine } from "@/components/machines/machine-status";
 import { hostCanRetryUpdate } from "@/lib/host-update-status";
@@ -12,7 +12,6 @@ export type MachineActionId =
   | "reconnect"
   | "retry-update"
   | "lifecycle"
-  | "move-server"
   | "remove";
 
 export type MachineAction = Extract<
@@ -24,8 +23,6 @@ export interface MachineActionsArgs {
   host: Host;
   machineProvider: SystemMachineProvider | null;
   isPrimary: boolean;
-  canMoveServerHere: boolean;
-  serverMoveEnabled?: boolean;
   lifecycleActionPending?: boolean;
   retryUpdatePending?: boolean;
   onRename: () => void;
@@ -34,7 +31,6 @@ export interface MachineActionsArgs {
   onSuspend?: () => void;
   onResume?: () => void;
   onRetryCleanup?: () => void;
-  onMoveServerHere: () => void;
   onRemove?: () => void;
 }
 
@@ -82,14 +78,6 @@ export function machineActions(args: MachineActionsArgs): MachineAction[] {
       onSelect: onLifecycle,
     });
 
-  if (args.canMoveServerHere)
-    actions.push({
-      id: "move-server",
-      label: "Move server here",
-      icon: "MoveTo",
-      onSelect: args.onMoveServerHere,
-    });
-
   const onRemove = args.onRemove;
   if (onRemove !== undefined)
     actions.push({
@@ -100,9 +88,7 @@ export function machineActions(args: MachineActionsArgs): MachineAction[] {
       ...(args.isPrimary
         ? {
             disabled: true,
-            disabledReason: serverMachineRemoveDisabledReason(
-              args.serverMoveEnabled ?? false,
-            ),
+            disabledReason: SERVER_MACHINE_REMOVE_DISABLED_REASON,
           }
         : {}),
       onSelect: onRemove,

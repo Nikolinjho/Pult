@@ -5,7 +5,7 @@ import {
   type PluginUpdateState,
 } from "@/hooks/queries/plugin-settings-queries";
 import {
-  pluginRowSignals,
+  pluginRowStatusSignal,
   pluginRuntimeStatusPresentation,
 } from "./plugin-status";
 import { makePluginListItem } from "@/test/fixtures/plugins";
@@ -29,145 +29,36 @@ function plugin(
   });
 }
 
-describe("pluginRowSignals", () => {
-  it("badges an available compatible update", () => {
+describe("pluginRowStatusSignal", () => {
+  it("игнорирует сведения об обновлениях для работающего плагина", () => {
+    const installed = plugin({ availableLabel: "1.7.0" });
+
     expect(
-      pluginRowSignals(
-        plugin({ availableVersion: "1.7.0", availableLabel: "1.7.0" }),
+      pluginRowStatusSignal(
+        installed,
+        pluginRuntimeStatusPresentation(installed),
       ),
-    ).toEqual({ status: null, update: { kind: "update", version: "1.7.0" } });
+    ).toBeNull();
   });
 
-  it("never badges a newer-but-incompatible release", () => {
+  it("показывает реальный сбой плагина при наличии записи о старом обновлении", () => {
+    const installed = plugin(
+      {
+        lastFailure: { version: "1.7.0", label: "1.7.0", at: 1, detail: "old" },
+      },
+      { status: "error", statusDetail: "Plugin failed to start" },
+    );
+
     expect(
-      pluginRowSignals(
-        plugin({
-          blockedVersion: "1.9.0",
-          blockedLabel: "1.9.0",
-          blockedReasons: ["requires bb >= 0.15"],
-        }),
-      ),
-    ).toEqual({ status: null, update: null });
-  });
-
-  it("never badges a pinned/quiet plugin", () => {
-    expect(pluginRowSignals(plugin())).toEqual({ status: null, update: null });
-  });
-
-  it("surfaces an update-source security refusal", () => {
-    expect(
-      pluginRowSignals(
-        plugin({
-          outcome: "unavailable",
-          detail:
-            "The cached checkout does not prove that this ref was a branch.",
-        }),
+      pluginRowStatusSignal(
+        installed,
+        pluginRuntimeStatusPresentation(installed),
       ),
     ).toEqual({
-      status: {
-        kind: "status",
-        icon: "AlertTriangle",
-        label: "Needs attention",
-        tone: "warning",
-        detail:
-          "The cached checkout does not prove that this ref was a branch.",
-      },
-      update: null,
-    });
-  });
-
-  it("names a rolled-back update and lets it outrank an available update", () => {
-    expect(
-      pluginRowSignals(
-        plugin({
-          availableVersion: "1.7.0",
-          availableLabel: "1.7.0",
-          lastFailure: {
-            version: "1.7.0",
-            label: "1.7.0",
-            at: 1,
-            detail: "boom",
-          },
-        }),
-      ),
-    ).toEqual({
-      status: {
-        kind: "status",
-        icon: "RotateCcw",
-        label: "Update failed",
-        tone: "error",
-        detail: "boom",
-      },
-      update: null,
-    });
-  });
-
-  it.each([
-    ["error", "CircleX", "Failed", "error"],
-    ["incompatible", "AlertCircle", "Incompatible", "error"],
-    ["missing", "FileQuestion", "Missing", "error"],
-    ["needs-configuration", "Settings", "Needs configuration", "warning"],
-    ["degraded", "AlertTriangle", "Degraded", "warning"],
-  ] as const)(
-    "names the %s runtime status instead of collapsing it into attention",
-    (status, icon, label, tone) => {
-      expect(
-        pluginRowSignals(
-          plugin(
-            {},
-            { status, statusDetail: `${status} detail from the server` },
-          ),
-        ),
-      ).toEqual({
-        status: {
-          kind: "status",
-          icon,
-          label,
-          tone,
-          detail: `${status} detail from the server`,
-        },
-        update: null,
-      });
-    },
-  );
-
-  it("badges a reviewable release outside the range next to an earlier failure", () => {
-    expect(
-      pluginRowSignals(
-        plugin({
-          lastFailure: { version: "2.0.0", label: "2.0.0", at: 1, detail: "" },
-          rangeUpgrade: {
-            currentRange: "^1.6.0",
-            range: "^2.0.0",
-            basis: "catalog",
-            candidate: { version: "2.1.0", label: "2.1.0", display: "2.1.0" },
-            breaking: true,
-            reasons: [],
-          },
-        }),
-      ),
-    ).toMatchObject({
-      status: { kind: "status", label: "Update failed" },
-      update: { kind: "update", version: "2.1.0" },
-    });
-  });
-
-  it("provides a useful rollback explanation when the server has no detail", () => {
-    expect(
-      pluginRowSignals(
-        plugin({
-          lastFailure: { version: "1.7.0", label: "1.7.0", at: 1, detail: "" },
-        }),
-      ),
-    ).toEqual({
-      status: {
-        kind: "status",
-        icon: "RotateCcw",
-        label: "Update failed",
-        tone: "error",
-        detail: "Update to 1.7.0 failed and was rolled back.",
-      },
-      update: null,
+      icon: "CircleX",
+      label: "Failed",
+      tone: "error",
+      detail: "Plugin failed to start",
     });
   });
 });
@@ -214,7 +105,7 @@ describe("pluginRuntimeStatusPresentation", () => {
         ),
       ),
     ).toMatchObject({
-      recovery: "Update or reinstall bb.",
+      recovery: "Reinstall Pult.",
     });
     expect(
       pluginRuntimeStatusPresentation(plugin({}, { status: "missing" })),

@@ -25,11 +25,8 @@ const UNPREFIXED_BUNDLED_PLUGIN_IDS = [
   "inline-vis",
   "keep-awake",
   "memory",
-  "monaco-editor",
   "navigation",
   "pdf-preview",
-  "plugin-api-docs",
-  "plugin-api-tester",
   "provider-claude-code",
   "provider-codex",
   "provider-retry",
@@ -40,7 +37,6 @@ const UNPREFIXED_BUNDLED_PLUGIN_IDS = [
   "tasks",
   "theme-preview",
   "thread-list",
-  "workflows",
 ];
 
 describe("bundled plugin ids", () => {

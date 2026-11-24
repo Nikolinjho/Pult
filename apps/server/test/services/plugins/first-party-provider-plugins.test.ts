@@ -108,9 +108,7 @@ describe("first-party provider plugins", () => {
             plugin.supportsManualCompaction,
           );
           expect(registration.serverCapabilities.fork, label).toBe(plugin.fork);
-          expect(registry.supportsFork(plugin.providerId), label).toBe(
-            plugin.fork !== "none",
-          );
+          expect(registry.supportsFork(plugin.providerId), label).toBe(true);
           expect(registration.info.maintenance.usage, label).toBe(
             plugin.supportsUsage,
           );
@@ -131,7 +129,7 @@ describe("first-party provider plugins", () => {
         ).toEqual(
           FIRST_PARTY_PROVIDER_DECLARATIONS.filter(
             (plugin) => plugin.visibility === "always",
-          ).map((plugin) => [plugin.providerId, plugin.fork !== "none"]),
+          ).map((plugin) => [plugin.providerId, true]),
         );
 
         const clientFields = (providerId: string) => {

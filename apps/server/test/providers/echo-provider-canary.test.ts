@@ -612,7 +612,6 @@ describe("echo-provider canary: plugin install → server command → runtime �
       "bb-cli",
       "bb-plugin-authoring",
       "skill-creator",
-      "submit-a-plugin",
     ]);
     expect(command.instructions).toContain("bb status");
 

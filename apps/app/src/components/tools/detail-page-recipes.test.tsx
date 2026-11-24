@@ -54,7 +54,7 @@ const PLUGIN: PluginListItem = makePluginListItem({
   provenance: "catalog",
   catalogEntryId: "github",
   publisherLabel: "BB Community",
-  sourceDisplay: "BB Official · GitHub",
+  sourceDisplay: "Bundled with Pult · GitHub",
 });
 
 function renderPlugin(

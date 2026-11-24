@@ -49,6 +49,19 @@ describe("bb guide command output", () => {
     expect(output).toContain("bb guide commands <group>");
   }, 30_000);
 
+  it("перечисляет только доступные в Пульте команды", async () => {
+    await runCommand(["guide", "commands"], registerGuideCommand);
+
+    const output = collectLogLines(vi.mocked(console.log)).join("\n");
+    expect(output).toContain("bb server export");
+    expect(output).toContain("bb server import");
+    expect(output).toContain("bb plugin install");
+    expect(output).toContain("bb updates apply");
+    expect(output).not.toMatch(
+      /^bb (server move|plugin (?:outdated|update)|skill (?:install-cli-skills|cli-skills-status)|updates app)\b/m,
+    );
+  });
+
   it("bb guide commands rejects a group that does not exist", async () => {
     await expect(
       runCommand(["guide", "commands", "nope"], registerGuideCommand),

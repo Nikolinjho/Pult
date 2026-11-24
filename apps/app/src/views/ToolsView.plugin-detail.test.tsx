@@ -120,8 +120,8 @@ const GITHUB_PLUGIN = makePluginListItem({
   app: { hasApp: true, bundle: null },
   provenance: "catalog",
   catalogEntryId: "github",
-  publisherLabel: "BB Official",
-  sourceDisplay: "BB Official · GitHub",
+  publisherLabel: "Bundled with Pult",
+  sourceDisplay: "Bundled with Pult · GitHub",
 });
 
 const GITHUB_CATALOG_ENTRY = {
@@ -138,9 +138,9 @@ const GITHUB_CATALOG_ENTRY = {
   collections: [],
   source: "builtin:github",
   repositoryUrl: null,
-  marketplaceDisplayName: "BB Official",
+  marketplaceDisplayName: "Bundled with Pult",
   publisherKey: "bb-official",
-  publisherLabel: "BB Official",
+  publisherLabel: "Bundled with Pult",
   official: true,
   listings: [],
   author: null,
@@ -355,7 +355,7 @@ describe("Installed plugin close arbitration", () => {
 });
 
 describe("PluginDetail official catalog lifecycle", () => {
-  it("offers Install from an unowned BB Official plugin detail page", () => {
+  it("offers Install from an unowned Bundled with Pult plugin detail page", () => {
     const onInstall = vi.fn();
     const { container } = renderWithQueryClient(
       <CatalogPluginDetail
@@ -367,7 +367,7 @@ describe("PluginDetail official catalog lifecycle", () => {
     );
 
     expect(screen.getByRole("heading", { name: "GitHub" })).toBeTruthy();
-    expect(screen.getAllByText("BB Official").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Bundled with Pult").length).toBeGreaterThan(0);
     expect(screen.queryByText("Developer tools")).toBeNull();
     expect(
       screen.getByText("Browse GitHub issues and pull requests in BB."),
@@ -474,12 +474,12 @@ describe("PluginDetail official catalog lifecycle", () => {
 
     expect(screen.queryByRole("alert")).toBeNull();
     const compatibilityStatus = screen
-      .getByText("Update bb to install this plugin")
+      .getByText("This plugin needs a newer version of Pult")
       .closest("div[class*='bg-surface-recessed']");
     expect(compatibilityStatus).not.toBeNull();
     if (compatibilityStatus === null) return;
     expect(compatibilityStatus.textContent).toContain(
-      "Update bb to install this plugin",
+      "This plugin needs a newer version of Pult",
     );
     expect(compatibilityStatus.textContent).toContain(
       "Requires bb 0.20 or newer.",
@@ -499,7 +499,7 @@ describe("PluginDetail official catalog lifecycle", () => {
       catalogEntries: [GITHUB_CATALOG_ENTRY],
     });
 
-    expect(screen.getAllByText("BB Official").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Bundled with Pult").length).toBeGreaterThan(0);
     expect(screen.queryByText("Developer tools")).toBeNull();
     expect(
       screen.queryByRole("button", { name: "Uninstall GitHub" }),
@@ -519,7 +519,9 @@ describe("PluginDetail official catalog lifecycle", () => {
     expect(
       screen.queryByRole("button", { name: /Copy plugin path/u }),
     ).toBeNull();
-    expect(screen.getByText("Bundled with Pult")).toBeTruthy();
+    expect(
+      screen.getByText("Bundled with Pult", { selector: "dd" }),
+    ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Check now" })).toBeNull();
 
     expect(container.querySelector('[data-icon="Github"]')).not.toBeNull();
@@ -615,11 +617,11 @@ describe("PluginDetail official catalog lifecycle", () => {
       provenance: "builtin" as const,
       catalogEntryId: null,
       publisherKey: "bb-official",
-      publisherLabel: "BB Official",
+      publisherLabel: "Bundled with Pult",
     };
     renderPluginDetail(builtinPlugin, { onDelete });
 
-    expect(screen.getAllByText("BB Official").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Bundled with Pult").length).toBeGreaterThan(0);
     expect(
       screen.getByRole("switch", { name: "Disable Automations" }),
     ).toBeTruthy();
@@ -1161,13 +1163,13 @@ describe("plugin removal confirmation", () => {
       screen.getByRole("button", { name: "GitHub actions" }),
     );
     fireEvent.click(
-      await screen.findByRole("menuitem", { name: "Remove from bb" }),
+      await screen.findByRole("menuitem", { name: "Remove from Pult" }),
     );
 
     expect(
-      await screen.findByRole("heading", { name: "Remove plugin from bb?" }),
+      await screen.findByRole("heading", { name: "Remove plugin from Pult?" }),
     ).toBeTruthy();
-    const description = screen.getByText(/Remove "github" from bb/);
+    const description = screen.getByText(/Remove "github" from Pult/);
     expect(description.textContent).toContain(
       "delete its settings, secrets, stored files, and schedules",
     );
@@ -1345,7 +1347,7 @@ describe("PluginDetail runtime health", () => {
         source: "builtin:github",
         provenance: "builtin",
         catalogEntryId: null,
-        publisherLabel: "BB Official",
+        publisherLabel: "Bundled with Pult",
         status,
         statusDetail: "The runtime reported a problem.",
         ...overrides,
@@ -1384,8 +1386,12 @@ describe("PluginDetail runtime health", () => {
   });
 
   it.each([
-    ["incompatible", "This version is incompatible with bb.", "Update bb."],
-    ["missing", "Plugin files are missing.", "Update or reinstall bb."],
+    [
+      "incompatible",
+      "This version is incompatible with Pult.",
+      "Use a compatible Pult build.",
+    ],
+    ["missing", "Plugin files are missing.", "Reinstall Pult."],
   ] as const)(
     "explains the %s condition and a supported recovery without offering Reload",
     (status, condition, recovery) => {

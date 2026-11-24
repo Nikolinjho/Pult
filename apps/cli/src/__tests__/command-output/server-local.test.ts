@@ -9,7 +9,7 @@ import {
   stat,
   writeFile,
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
 import {
@@ -42,7 +42,10 @@ import {
 } from "../helpers/command-output-harness.js";
 import type { CommandRegistrar } from "../helpers/command-output-harness.js";
 import { registerServerCommands } from "../../commands/server.js";
-import { isNewerBbVersion } from "../../commands/server-local.js";
+import {
+  isNewerBbVersion,
+  resolveLocalDataDir,
+} from "../../commands/server-local.js";
 
 const tempDirs: string[] = [];
 
@@ -439,6 +442,34 @@ describe("bb server import", () => {
       'Error: This export came from a server with the "Server move" experiment off. Turn on the "Server move" experiment in Settings → Experiments, or run bb settings experiment serverMove true, on that server, then export again.',
     ]);
     expect(await readdir(parent)).toEqual([]);
+  });
+
+  it("восстанавливает архив Пульта без эксперимента переноса сервера", async () => {
+    const archive = await buildArchive("0.50.0", false);
+    const dataDir = join(await makeDataDirParent(), "pult-data");
+
+    await runCommand(
+      ["server", "import", archive, "--data-dir", dataDir, "--yes"],
+      (program) => registerServerCommands(program, () => "http://server", true),
+    );
+
+    expect(await readFile(join(dataDir, "bb.db"))).toBeInstanceOf(Buffer);
+    expect(collectLogPayloads(vi.mocked(console.log)).join("\n")).toContain(
+      "Pult.app",
+    );
+  });
+
+  it("выбирает данные Пульта при унаследованном каталоге BB", async () => {
+    const parent = await makeDataDirParent();
+    vi.stubEnv("BB_DATA_DIR", join(parent, "bb-data"));
+    vi.stubEnv("PULT_DATA_DIR", undefined);
+    expect(resolveLocalDataDir(undefined, true)).toBe(
+      join(homedir(), ".local", "share", "pult"),
+    );
+    vi.stubEnv("PULT_DATA_DIR", join(parent, "pult-data"));
+    expect(resolveLocalDataDir(undefined, true)).toBe(
+      join(parent, "pult-data"),
+    );
   });
 
   it("rolls back an interrupted import before importing again", async () => {

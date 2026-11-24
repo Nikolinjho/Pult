@@ -8,6 +8,7 @@ import { ApiError } from "../errors.js";
 import type { NotificationHub } from "./hub.js";
 
 interface HostSharedPortCoordinatorDeps {
+  connectTransportEnabled?: boolean;
   db: DbConnection;
   hub: Pick<NotificationHub, "getDaemonSessionIdForHost" | "sendDaemonMessage">;
 }
@@ -70,6 +71,7 @@ export class HostSharedPortCoordinator {
     sessionId: string;
     hasMachineCredential: boolean;
   }): void {
+    if (this.deps.connectTransportEnabled === false) return;
     this.requireShareCapableHost(args.hostId);
     this.connectCapabilityByHost.set(args.hostId, {
       hasMachineCredential: args.hasMachineCredential,
@@ -243,6 +245,14 @@ export class HostSharedPortCoordinator {
   }
 
   private requireDurablyEnrolledHost(hostId: string) {
+    if (this.deps.connectTransportEnabled === false) {
+      throw new ApiError(
+        409,
+        "connect_transport_unavailable",
+        "BB Connect port sharing is unavailable in Pult",
+        false,
+      );
+    }
     const host = this.requireShareCapableHost(hostId);
     if (host.connectMachineId === null) {
       throw new ApiError(

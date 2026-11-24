@@ -22,9 +22,7 @@ off, nothing can reach bb and running threads may stop. The server machine
 cannot be removed.
 
 The server listens on loopback by default. Remote execution machines need
-a server access provider: paired bb Connect, or a configured direct URL reachable
-from the target, such as a private Tailscale Serve URL. A configured URL alone
-does not prove reachability.
+a reachable server URL, such as a private Tailscale Serve address.
 
   bb machine list                         List persistent machines with role, ID, type,
                                           connection status, and relative last-seen time
@@ -147,85 +145,19 @@ SDK: `experimental_server.sweepFailures()` and
 
 Updates commands
 
-One consolidated view of bb and provider CLI updates across machines — the
-CLI counterpart of Settings → Updates.
+Inspect and apply provider CLI updates across connected machines.
 
-  bb updates [status]                     Show bb-app and provider CLI update status for
-                                          every persistent machine
+  bb updates [status]                     Show provider CLI update status
     --machine <id-or-name>                Limit to one machine (including a sandbox)
-    --json                                Print the aggregate as JSON
-  bb updates apply                        Run every available provider CLI install/update,
-                                          one at a time
+    --json                                Print the status as JSON
+  bb updates apply                        Run available provider CLI installs and updates
     --machine <id-or-name>                Limit to one machine
     --json                                Print per-target results as JSON
-  bb updates app [status]                 Show whether bb can update itself, the available
-                                          version, how long a source checkout has been
-                                          behind origin/main, and the last result
-    --json                                Print the status as JSON
-  bb updates app apply                    Download the update and restart bb into it
-    --yes                                 Update without asking about running threads
-    --when-idle                           Wait for running threads to finish instead
-                                          of interrupting them
-    --no-wait                             Return once the update starts
-    --json                                Print the final status as JSON
-  bb updates app cancel                   Skip a waiting update until a newer version
-                                          appears
-  bb updates app auto [on|off]            Show or set automatic updates: check every
-                                          hour and install once no thread has run
-                                          for 15 minutes
-  bb updates app dismiss                  Mark the last update result as seen
 
-The sidebar update button counts provider CLI updates alongside bb and plugin
-updates. To leave them out, for example when an organization manages agent
-CLIs, turn off "Show provider CLI updates in the sidebar" on Settings → Updates
-or run `bb settings ui set sidebar.updates.providerCli false`. Settings →
-Updates and `bb updates` still list them.
-
-`bb updates app apply --when-idle` updates at
-once when no thread is running.
-Otherwise the server schedules the update and the command returns, so an agent
-can run it from its own thread; the server starts the update after every thread
-has stayed finished for a few seconds, and waits again if one starts during the
-download. The schedule lasts until bb restarts. `bb updates app auto on` (the
-"Restart and update bb automatically" switch on Settings → Updates) makes bb
-check for an update right away, 30 seconds after it starts, and every hour,
-and schedule what it finds, so it restarts into the update once no thread has
-run for 15 minutes (a requested update waits only a few seconds, and
-`apply --when-idle` while an automatic update waits shortens its wait to
-that); `off` stops the checks and drops a waiting update. It does not start a
-version whose last update attempt failed, or one you skipped with `cancel`,
-until a newer one appears; you can still update to it by hand. Without
-`--when-idle` or `--yes`,
-apply asks before interrupting running threads and fails without a terminal.
-Updating restarts bb, which interrupts running threads; with the
-`resumeThreadsAfterRestart` general setting on they resume after the update, and
-the prompt and the `threads_running` error say so.
-
-Once bb decides to restart into an update, new sends
-wait in the thread's queue (`sending after bb restarts to update` in
-`bb thread queue`) and go out after the restart, behind any resume; if the
-update is deferred, cancelled, or fails they go out at once.
-
-`bb updates app apply` also updates a server hosted by the desktop app, restarting
-that hosting app through its native updater. It never updates the desktop you
-are viewing from unless that desktop hosts this server.
-
-`bb updates apply` covers provider CLIs only. It exits non-zero, with or
-without `--json`, when an install fails or a connected machine's provider
-status cannot be read; `bb machine provider-cli install` exits non-zero when
-its install fails. `bb updates app apply` updates
-bb itself when it was started from `npx bb-app` (or a global `bb-app`) without
-`--no-in-app-updates`: it installs the new version next to the running one and
-restarts into it. It does not roll back if the new version fails to start.
-Desktop users update through the desktop app's relaunch, and `bb-server` cannot
-update itself. Connected daemons follow the server version automatically.
+`bb updates apply` exits nonzero if an install fails or the status of a
+connected machine's provider CLI cannot be read.
 
 Targeting machines
-
-For source installs, `bb updates` shows the checkout commit and explains manual
-Git updates when no update shim is running. It does not compare that checkout
-with npm releases. Failed or unavailable release checks show “Latest unknown”;
-“Up to date” requires a successful check.
 
 Machine selectors accept either an exact machine ID or an unambiguous machine
 name. `--host` is an alias for `--machine`.
@@ -278,101 +210,30 @@ instead of `--path` to clone the project's Git remote there; `--remote-url` and
 Set Machines → Server URL reachable by machines, or run `bb settings general
 machineServerUrl https://bb.example.com`. An unset value uses BB_EXTERNAL_URL.
 Set Default machine access with
-`bb settings general defaultMachineAccess direct`, `connect`, or `tailscale`
-(with the Tailscale plugin installed); `null` uses the provider of the
-earliest-installed plugin, or direct when none is registered. An
-unpaired provider reports setup required. `bb settings show --json` includes
-fresh provider availability and the effective selection; failed or timed-out
-checks report unavailable. Machines use this access for ongoing runtime
-requests, including account-pool endpoints. A machine on bb connect access holds
-a getbb.app machine credential that `bb machine remove` revokes; if that
-revocation fails, the machine is still removed and the response carries a
-warning (printed to stderr) to revoke the machine in the getbb.app dashboard.
+`bb settings general defaultMachineAccess direct` or `tailscale` (with the
+Tailscale plugin enabled). `null` uses the provider of the earliest-installed
+plugin, or direct when none is registered. `bb settings show --json` includes
+provider availability and the effective selection.
 
-Remote access through getbb.app comes from the bundled bb account and Connect
-plugins: `bb account login|status|logout` signs this server in (bb-account
-skill), and `bb connect status|on|off|expose|unexpose|unexpose-all|shares`
-serves it at `<handle>.getbb.app` and shares HTTP ports from any enrolled host
-(share-server-links skill). `bb connect servers` lists every bb on the account.
-`bb connect machine-code` mints a one-time, 10-minute code that pairs the bb
-mobile app (also shown under Settings → Mobile → Add mobile device); `--json`
-prints `{code, serverUrl, apex, expiresAt}`. Without an installed bb, pair a
-dashboard code with `npx -p bb-app@latest bb connect --code <code>`.
+For iPhone access, use **Settings → Tailscale → Set up** and open the HTTPS
+address in Safari from a device on the same private tailnet.
 
-## Move the server
+## Back up and restore Pult data
 
-Moving the server is experimental and off by default. Turn on the `serverMove`
-experiment in Settings → Experiments or with
-`bb settings experiment serverMove true`; until then Settings → Machines hides
-Move server here, and `bb server move`, `bb server export`, and deleting an old
-server copy from the server are refused with `server_move_experiment_disabled`.
+  bb server export --out <file>      Export the running Pult server
+  bb server import <file>            Restore an archive into a local data directory
+    --data-dir <dir>                 Target data directory
+    --json                           Print the result as JSON
 
-Agents must not move a server, abandon a move, or unlock an old copy without
-the user's explicit confirmation in the conversation. Run `--check`, show the
-user the checklist, and wait for their confirmation; don't pass `--yes` to skip
-the confirmation on their behalf.
+The gzip archive contains server data, including the database, settings,
+attachments, credentials, and plugin secrets. Keep the file private. It is
+unencrypted and saved with mode 0600. Export is also available through
+`sdk.experimental_server.export`.
 
-A move copies the server's data (database, settings, plugin data, attachments)
-to another persistent machine, points every machine and app at it, and keeps the
-old computer running as a regular machine. Worktrees, thread storage, and
-checkouts stay on the machines that own them.
-
-  bb server move --to <id-or-name>        Stop all work and move the server
-    --check                               Print the checklist and stop
-    --address <url>                       New server address (direct setups)
-    --archive-existing-data               Move bb server data on the target aside
-    --yes                                 Skip the confirmation
-    --json                                Print the final move status
-  bb server move status                   Show the steps, or the last move
-  bb server move cancel                   Cancel before the switch starts
-    --yes                                 Abandon a move that needs recovery without asking
-  bb server export --out <file>           Export a running server
-  bb server import <file>                 Install an export on this computer
-    --data-dir <dir>                      Target data directory
-  bb server unlock                        Let this computer's old copy start again
-    --force                               Skip the new-server health check
-  bb server allow-connect                 Turn bb connect and bb account on for an imported copy
-  bb server delete-old-copy               Delete the old copy a move left here
-  bb server install-machine-service       Keep this computer connected after a move
-
-`--check` exits nonzero while a blocker remains. With bb connect, machines and
-apps keep the same URL. A direct-address server needs `--address`: the URL every
-machine and app will use to reach the new server. Existing bb server data on the
-target is archived to `<dir>.before-move-<date>` only with
-`--archive-existing-data`; it is never merged. SIGINT stops following while the
-move continues. Failure or cancellation before the switch leaves the server
-where it was. The SDK equivalents are `sdk.experimental_server.checkMove`,
-`startMove`, `moveStatus`, `cancelMove`, and `export`.
-
-`bb server move` exits 0 once moved and 1 when the move fails or is cancelled.
-When the target never confirms that it took over, the move waits in
-`recovery_required`: the old server stays up and read-only, and bb finishes the
-move on its own once the target answers. `bb server move` and
-`bb server move status` exit 2 in that state and name the exits:
-`bb server move cancel` abandons the move and keeps the server here (it asks
-first, since abandoning while the target took over leaves two servers; `--yes`
-skips the question), and `bb server unlock` recovers an old copy that stopped.
-
-`bb server export` writes a gzip archive to a 0600 file. The archive is not
-encrypted and holds the server's credentials and plugin secrets, so keep it
-private. `bb server import` works offline: it refuses a data directory that has
-`bb.db` or a running bb and an export made by a newer bb or with the
-`serverMove` experiment off. Rerunning an interrupted import rolls it back
-first (`--json` reports `rolledBackInterruptedImport: true`). An imported
-server starts with bb connect and bb account off so it can't take the original
-server's tunnel or account; stop the original server, then run
-`bb server allow-connect` to turn them on at the next start.
-
-After a move, bb on the old computer refuses to start the old server and runs as
-a regular machine. `bb server delete-old-copy` deletes the server files left
-behind and keeps that lock. The desktop app installs the persistent machine
-service itself; after a move from `bb-app`, or to retry, run
-`bb server install-machine-service` (macOS and Linux; needs Node.js 22.19 or
-newer on the PATH). `bb server unlock` is a last resort: everything since the
-move is lost on that copy, it refuses while the new server still answers unless
-`--force` is passed, and it refuses while the machine service is installed.
-`unlock`, `delete-old-copy`, `allow-connect`, and `install-machine-service`
-act on `BB_DATA_DIR` or `~/.bb` unless `--data-dir <dir>` is passed.
+Import runs offline. Use a data directory without `bb.db` or a running server.
+The default is `PULT_DATA_DIR` or `~/.local/share/pult`. Start Pult.app with `PULT_DATA_DIR` set to the restored
+directory. An archive made by a newer server requires that version or newer.
+Retrying an interrupted import rolls back the partial copy first.
 
 ## Local daemon lifecycle
 

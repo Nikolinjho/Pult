@@ -1,4 +1,4 @@
-import { registerPluginUpdateJobRoutes } from "../../../src/routes/plugin-update-jobs.js";
+import { registerPluginUpdateRoutes } from "../../../src/routes/plugin-update-jobs.js";
 import { pluginUpdateJobResponseSchema } from "@bb/server-contract";
 import { createPluginUpdateJobs } from "../../../src/services/plugins/plugin-update-jobs.js";
 import { execFile } from "node:child_process";
@@ -179,13 +179,12 @@ async function createPluginUpdateFixture(
   });
   const app = new Hono();
   const updateJobs = createPluginUpdateJobs({ notifyChanged: () => {} });
-  registerPluginUpdateJobRoutes(app, updateJobs);
+  registerPluginUpdateRoutes(app, service, updateJobs);
   registerPluginRoutes(
     app,
     { config: { serverPort: 3334 }, db },
     service,
     createPluginInstallJobs({ notifyChanged: () => {} }),
-    updateJobs,
   );
   return {
     db,

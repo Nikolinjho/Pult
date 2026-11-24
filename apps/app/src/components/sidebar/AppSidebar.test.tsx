@@ -61,10 +61,6 @@ vi.mock("./SidebarPluginAttentionGlyph", () => ({
   SidebarPluginAttentionGlyph: () => null,
 }));
 
-vi.mock("./SidebarUpdatesBadge", () => ({
-  SidebarUpdatesBadge: () => null,
-}));
-
 function Harness() {
   const navigation = useResolvedSidebarNavigation();
   return (

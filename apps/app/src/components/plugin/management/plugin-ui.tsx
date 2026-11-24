@@ -8,14 +8,6 @@ import { PluginIcon } from "@/components/plugin/PluginIcon";
 import { usePreferredTheme } from "@/hooks/useTheme";
 import type { PluginListItem } from "@/hooks/queries/plugin-settings-queries";
 
-export const UPDATE_ICON_STYLE = {
-  color: "color-mix(in oklab, var(--success) 72%, var(--ink))",
-} as const;
-
-export function isReadablePluginVersion(version: string): boolean {
-  return /^v?\d+\.\d+/u.test(version);
-}
-
 export const SUCCESS_TEXT_STYLE = {
   color: "color-mix(in oklab, var(--success) 80%, var(--ink))",
 } as const;
@@ -332,26 +324,5 @@ export function FullTrustWarning() {
         install from sources you trust.
       </span>
     </p>
-  );
-}
-
-export function RollbackNote({
-  fromVersion,
-  toVersion,
-}: {
-  fromVersion: string;
-  toVersion: string;
-}) {
-  return (
-    <div
-      className="flex gap-2.5 rounded-lg border border-border bg-muted/30 px-3 py-2.5 text-xs text-muted-foreground"
-      data-testid="rollback-note"
-    >
-      <Icon name="RotateCcw" className="mt-0.5 size-3.5 shrink-0" />
-      <span>
-        Your plugin data is snapshotted first — if {toVersion} fails to start,
-        bb restores {fromVersion} and its data automatically.
-      </span>
-    </div>
   );
 }

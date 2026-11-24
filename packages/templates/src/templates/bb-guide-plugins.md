@@ -46,19 +46,6 @@ under `<bb-data-dir>/plugins/<id>/` (SQLite database, secrets, logs).
                                  a running job stops its download or build
                                  and installs nothing, unless it already
                                  started registering, which then finishes
-  bb plugin outdated             Check installed plugins for compatible
-                                 updates (--json for raw results), including
-                                 newer releases blocked by engine ranges and
-                                 releases outside the saved version range
-  bb plugin update <id> | --all  Apply compatible updates for one plugin or
-                                 every tracking plugin. Same confirmation as
-                                 install (--yes skips; non-TTY refuses
-                                 without --yes)
-  bb plugin update <id> --range <range>
-                                 Change one plugin's saved version range and
-                                 install the newest compatible release it
-                                 admits; settings, secrets, schedules, and
-                                 data are kept
   bb plugin list                 Status, services, schedules, handler timings,
                                  and contributed CLI commands. `bb status`
                                  also names enabled plugins that are
@@ -305,31 +292,14 @@ resolution, and the install is refused if the listing or resolved commit
 changes after confirmation. Settings → Plugin marketplaces manages the same
 list. To publish a marketplace, see the bb-plugin-authoring skill.
 
-Updates and pinning
+Local path plugins
 
-bb checks tracking sources every six hours. With the `pluginUpdates`
-experiment on (`bb settings experiment pluginUpdates true`, on for early
-adopters), Settings → Updates checks again when it opens, lists each compatible
-update with an Update button and Update all, shows candidates blocked by
-engines.bb or engines.bbPluginSdk with the reason, and the sidebar updates
-badge counts plugin updates. Updates are never applied automatically: `bb plugin outdated` checks on
-demand and `bb plugin update` applies compatible candidates. Reinstalling an
-installed managed plugin is refused; use `bb plugin update`. A failed
-activation restores the previous version and leaves the failure visible.
-
-Exact npm versions, Git tags and commits, path sources, and bundled official
-plugins are pinned. npm ranges, dist-tags, and omitted specs, omitted Git refs
-(the default branch), Git branches, and Git semver ranges track compatible
-updates. Change a pinned git:/npm: source with `bb plugin remove` (which
-deletes settings, secrets, stored files, and schedules) and a fresh install. Edit a local
-path plugin in place and `bb plugin reload <id>`, or move it with
-`bb plugin install path:<new dir>`; both keep its configuration. Before bb
-deletes a thread's storage folder or removes a bb-managed workspace (such as
-a worktree), it copies any path plugin installed from inside it to
-<dataDir>/plugins/<id>/preserved-source and moves the plugin there, keeping
-its configuration. Such a plugin carries a `sourceNotice` that says so;
-`bb plugin install` and `bb plugin list` print it as `note:`, and the app shows
-it in the install toast and on Plugin details.
+Edit a local path plugin in place and run `bb plugin reload <id>`, or move it
+with `bb plugin install path:<new dir>`. Both keep its configuration. Before
+bb deletes a thread's storage folder or removes a managed workspace such as
+a worktree, it copies any path plugin installed from inside it to
+<dataDir>/plugins/<id>/preserved-source. The plugin's `sourceNotice` reports the
+new path in `bb plugin install`, `bb plugin list`, and Plugin details.
 
 Managed git:/npm: installs refuse engines.bb and engines.bbPluginSdk
 mismatches, manifest and artifact identity mismatches, and ids reserved by
@@ -353,29 +323,6 @@ plugin (notes/v1.2.3).
 bb records the selected tag and its commit. If that tag later points at
 another commit, bb refuses it and names both commits; remove and reinstall
 the plugin to accept the new commit.
-
-Releases outside the saved range
-
-bb saves a plugin's range at install and updates only within it; on 0.x a
-caret range admits patches only (`^0.2.0` stops before 0.3.0). Each update
-check also reports one newer release outside that range, for git semver and
-npm range sources. A plugin installed from a marketplace is offered only a
-release its entry's current range admits, and that range is proposed; if the
-marketplace no longer lists the plugin, none is offered. A plugin from a removed
-or disabled marketplace is offered its newest stable release instead. Other plugins are
-offered their newest stable release with `^<version>`. Pinned sources are never
-offered one, and --range still takes any release you choose. `bb plugin outdated` prints the release, the
-proposed range, whether it may break (a new major, or a new minor on 0.x),
-and the command to take it:
-
-  bb plugin update theme-toggle --range '^0.3.0'
-
-bb never applies these on its own: `bb plugin update --all` and Update all
-skip them. With --range bb confirms the release it checked and refuses one
-that changed since, a range with nothing newer, or a downgrade. It keeps the
-engines checks and the same snapshot and rollback as any update; a failed
-activation restores the previous release and range. Plugin details and the
-installed list show it with a Review action that names both ranges.
 
 A bare spec that reads as a range (`^1.2.0`, `1.x`, `>=1 <2`) resolves over
 tags only when no branch or tag has that literal name; when one does, the
@@ -411,9 +358,3 @@ plugins.
 `bb plugin rpc list [plugin-id] [--method <exact-name>] [--json]` lists discoverable methods from running plugins, optionally restricted to one plugin. `bb plugin rpc inspect <plugin-id> [method] [--json]` dumps registration and method descriptions plus input/output JSON Schemas. Copy the relevant schema into your consumer and call the existing plugin RPC endpoint. Discovery is opt-in advertising, not access control; method names may carry versions such as `provider-usage.v1.listResources`.
 
 `bb plugin rpc call <plugin-id> <method> [--input-file <json-path>] [--json]` invokes a method using server-side schema validation. Omitting the input file sends JSON null. Input files avoid putting sensitive values in command arguments. Handler refusals print their code and message and exit non-zero: `forbidden` (403), `not_found` (404), `conflict` (409), or `invalid` (422).
-
-### Background updates
-
-`bb plugin update <id> --yes` starts a server job and waits by polling, so the activation stability check does not hold one HTTP request open. Add `--no-wait` to return immediately. Use `bb plugin update-jobs [job-id] --json` for progress and results, including automatic rollback. Queued/running updates continue after the CLI or app disconnects. Finished jobs remain for ten minutes; jobs do not survive server restarts. Running updates cannot be cancelled midway through activation.
-
-SDK: `plugins.applyUpdate({ pluginId })` waits; `plugins.experimental_startUpdate({ pluginId })` returns the job. Inspect with `plugins.experimental_updateJobs.list()` or `.get({ jobId })`. Raw HTTP callers opt in with `Prefer: respond-async`; legacy callers still receive the completed result.

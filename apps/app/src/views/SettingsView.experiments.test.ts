@@ -6,9 +6,12 @@ describe("visibleExperimentKeys", () => {
     expect(visibleExperimentKeys(false)).not.toContain(
       "performanceDiagnostics",
     );
-    expect(visibleExperimentKeys(false)).toEqual(
-      expect.arrayContaining(["serverMove", "pluginUpdates"]),
-    );
+  });
+
+  it("скрывает удалённые эксперименты и сохраняет доступ к остальным", () => {
+    expect(visibleExperimentKeys(true)).not.toContain("serverMove");
+    expect(visibleExperimentKeys(true)).not.toContain("pluginUpdates");
+    expect(visibleExperimentKeys(true)).toContain("compactExpiredCache");
   });
 
   it("shows performance diagnostics when the server was launched with permission", () => {

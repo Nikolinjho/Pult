@@ -214,6 +214,78 @@ function createAvailableExecFile(
 }
 
 describe("workspace open targets", () => {
+  it.each([
+    {
+      appName: "Cursor",
+      bundleId: "com.todesktop.230313mzl4w4u92",
+      legacyId: "cursor",
+    },
+    {
+      appName: "Antigravity",
+      bundleId: "com.google.antigravity",
+      legacyId: "antigravity",
+    },
+    {
+      appName: "Devin",
+      bundleId: "com.exafunction.windsurf",
+      legacyId: "devin-desktop",
+    },
+    { appName: "BBEdit", bundleId: "com.barebones.bbedit", legacyId: "bbedit" },
+  ])(
+    "lists $appName only as a registered application for the file",
+    async ({ appName, bundleId, legacyId }) => {
+      const workspacePath = await mkdtemp(path.join(tmpdir(), "bb-workspace-"));
+      const filePath = path.join(workspacePath, "notes.md");
+      const application = {
+        appPath: `/Applications/${appName}.app`,
+        bundleId,
+      };
+      const calls: ExecFileCall[] = [];
+      const runtime = createRuntime({
+        execFile: createAvailableExecFile({
+          availableMacApplications: [application],
+          fileAssociatedMacApplications: [application],
+          calls,
+        }),
+      });
+
+      try {
+        await writeFile(filePath, "# Notes\n");
+
+        const baseTargets = await listWorkspaceOpenTargetsWithRuntime(runtime);
+        const targets = await listWorkspaceOpenTargetsWithRuntime(runtime, {
+          baseTargets,
+          path: filePath,
+        });
+        const targetId = `mac-app:${bundleId}`;
+
+        expect(baseTargets.map((target) => target.id)).not.toContain(legacyId);
+        expect(targets.find((target) => target.id === targetId)).toMatchObject({
+          capabilities: { openFile: true, openFileAtLine: false },
+          kind: "native-app",
+          label: appName,
+        });
+
+        await openPathInTargetWithRuntime(
+          {
+            context: { kind: "local" },
+            columnNumber: null,
+            lineNumber: null,
+            path: filePath,
+            targetId,
+          },
+          runtime,
+        );
+        expect(calls.find((call) => call.file === "open")).toEqual({
+          file: "open",
+          args: ["-b", bundleId, "--", filePath],
+        });
+      } finally {
+        await rm(workspacePath, { force: true, recursive: true });
+      }
+    },
+  );
+
   it("returns no targets on unsupported platforms without probing apps", async () => {
     const execFile = vi.fn(async () => ({ stdout: "" }));
 
@@ -743,7 +815,7 @@ describe("workspace open targets", () => {
     }
   });
 
-  it("opens BBEdit and Emacs through macOS application open instead of editor CLIs", async () => {
+  it("opens Emacs through macOS application open instead of the editor CLI", async () => {
     const root = await mkdtemp(path.join(tmpdir(), "bb-workspace-"));
     const applicationsDirectory = path.join(root, "Applications");
     const workspacePath = path.join(root, "workspace");
@@ -752,43 +824,31 @@ describe("workspace open targets", () => {
     const execFile = createAvailableExecFile({ calls });
 
     try {
-      await mkdir(path.join(applicationsDirectory, "BBEdit.app"), {
-        recursive: true,
-      });
       await mkdir(path.join(applicationsDirectory, "Emacs.app"), {
         recursive: true,
       });
       await mkdir(workspacePath, { recursive: true });
       await writeFile(filePath, "# Notes\n");
 
-      for (const target of [
-        { appName: "BBEdit", cli: "bbedit", targetId: "bbedit" },
-        { appName: "Emacs", cli: "emacsclient", targetId: "emacs" },
-      ]) {
-        await openPathInTargetWithRuntime(
-          {
-            context: { kind: "local" },
-            columnNumber: 6,
-            lineNumber: 15,
-            path: filePath,
-            targetId: target.targetId,
-          },
-          createRuntime({
-            applicationDirectories: [applicationsDirectory],
-            execFile,
-          }),
-        );
+      await openPathInTargetWithRuntime(
+        {
+          context: { kind: "local" },
+          columnNumber: 6,
+          lineNumber: 15,
+          path: filePath,
+          targetId: "emacs",
+        },
+        createRuntime({
+          applicationDirectories: [applicationsDirectory],
+          execFile,
+        }),
+      );
 
-        expect(calls.some((call) => call.file === target.cli)).toBe(false);
-        expect(
-          calls.find(
-            (call) => call.file === "open" && call.args[1] === target.appName,
-          ),
-        ).toEqual({
-          file: "open",
-          args: ["-a", target.appName, "--", filePath],
-        });
-      }
+      expect(calls.some((call) => call.file === "emacsclient")).toBe(false);
+      expect(calls.find((call) => call.file === "open")).toEqual({
+        file: "open",
+        args: ["-a", "Emacs", "--", filePath],
+      });
     } finally {
       await rm(root, { force: true, recursive: true });
     }
@@ -914,7 +974,7 @@ describe("workspace open targets", () => {
       path.join(tmpdir(), "bb-workspace-open-targets-"),
     );
     const applicationsDirectory = path.join(root, "Applications");
-    await mkdir(path.join(applicationsDirectory, "Cursor.app"), {
+    await mkdir(path.join(applicationsDirectory, "Visual Studio Code.app"), {
       recursive: true,
     });
 
@@ -925,75 +985,7 @@ describe("workspace open targets", () => {
         }),
       );
 
-      expect(targets.map((target) => target.id)).toContain("cursor");
-    } finally {
-      await rm(root, { force: true, recursive: true });
-    }
-  });
-
-  it("uses Cursor's bundled macOS CLI when the shell command is unavailable", async () => {
-    const root = await mkdtemp(
-      path.join(tmpdir(), "bb-workspace-open-targets-"),
-    );
-    const applicationsDirectory = path.join(root, "Applications");
-    const cursorAppPath = path.join(applicationsDirectory, "Cursor.app");
-    const cursorExecutable = path.join(
-      cursorAppPath,
-      "Contents",
-      "MacOS",
-      "Cursor",
-    );
-    const cursorCli = path.join(
-      cursorAppPath,
-      "Contents",
-      "Resources",
-      "app",
-      "out",
-      "cli.js",
-    );
-    const workspacePath = path.join(root, "workspace");
-    const filePath = path.join(workspacePath, "src", "file.ts");
-    const calls: ExecFileCall[] = [];
-    const execFile = createAvailableExecFile({ calls });
-
-    try {
-      await mkdir(path.dirname(cursorExecutable), { recursive: true });
-      await mkdir(path.dirname(cursorCli), { recursive: true });
-      await writeFile(cursorExecutable, "");
-      await writeFile(cursorCli, "");
-      await mkdir(path.dirname(filePath), { recursive: true });
-      await writeFile(filePath, "export const value = 1;\n");
-
-      await openPathInTargetWithRuntime(
-        {
-          context: { kind: "local" },
-          columnNumber: 6,
-          lineNumber: 15,
-          path: filePath,
-          targetId: "cursor",
-        },
-        createRuntime({
-          applicationDirectories: [applicationsDirectory],
-          env: {
-            NODE_OPTIONS: "--inspect",
-            NODE_REPL_EXTERNAL_MODULE: "repl-module",
-          },
-          execFile,
-        }),
-      );
-
-      expect(calls.find((call) => call.file === cursorExecutable)).toEqual({
-        file: cursorExecutable,
-        args: [cursorCli, "-g", `${filePath}:15:6`],
-        env: expect.objectContaining({
-          ELECTRON_RUN_AS_NODE: "1",
-          VSCODE_NODE_OPTIONS: "--inspect",
-          VSCODE_NODE_REPL_EXTERNAL_MODULE: "repl-module",
-        }),
-      });
-      expect(
-        calls.find((call) => call.file === cursorExecutable)?.env,
-      ).not.toHaveProperty("NODE_OPTIONS");
+      expect(targets.map((target) => target.id)).toContain("vscode");
     } finally {
       await rm(root, { force: true, recursive: true });
     }
@@ -1020,42 +1012,6 @@ describe("workspace open targets", () => {
         args: ["-g", `${filePath}:15:6`],
         relativeExecutablePath: ["Contents", "Resources", "app", "bin", "code"],
         targetId: "vscode-insiders",
-      },
-      {
-        appName: "Windsurf",
-        args: ["-g", `${filePath}:15:6`],
-        relativeExecutablePath: [
-          "Contents",
-          "Resources",
-          "app",
-          "bin",
-          "windsurf",
-        ],
-        targetId: "devin-desktop",
-      },
-      {
-        appName: "Devin",
-        args: ["-g", `${filePath}:15:6`],
-        relativeExecutablePath: [
-          "Contents",
-          "Resources",
-          "app",
-          "bin",
-          "devin-desktop",
-        ],
-        targetId: "devin-desktop",
-      },
-      {
-        appName: "Antigravity",
-        args: ["-g", `${filePath}:15:6`],
-        relativeExecutablePath: [
-          "Contents",
-          "Resources",
-          "app",
-          "bin",
-          "antigravity",
-        ],
-        targetId: "antigravity",
       },
       {
         appName: "Zed Nightly",
@@ -1207,46 +1163,6 @@ describe("workspace open targets", () => {
     } finally {
       await rm(root, { force: true, recursive: true });
     }
-  });
-
-  it("discovers Antigravity with the current bundle id", async () => {
-    const execFile = createAvailableExecFile({
-      availableBundleIdSubstrings: ["com.google.antigravity"],
-    });
-
-    const targets = await listWorkspaceOpenTargetsWithRuntime(
-      createRuntime({
-        execFile,
-      }),
-    );
-
-    expect(targets.map((target) => target.id)).toContain("antigravity");
-  });
-
-  it("discovers Devin Desktop with its current bundle id", async () => {
-    const execFile = createAvailableExecFile({
-      availableBundleIdSubstrings: ["com.exafunction.windsurf"],
-    });
-
-    const targets = await listWorkspaceOpenTargetsWithRuntime(
-      createRuntime({
-        execFile,
-      }),
-    );
-
-    expect(
-      targets.find((target) => target.id === "devin-desktop"),
-    ).toMatchObject({
-      capabilities: {
-        openDirectory: true,
-        openFile: true,
-        openFileAtColumn: true,
-        openFileAtLine: true,
-      },
-      icon: { kind: "builtin", name: "devin-desktop" },
-      kind: "editor",
-      label: "Devin Desktop",
-    });
   });
 
   it.each([false, true])(
@@ -2282,8 +2198,8 @@ describe("workspace open targets", () => {
     const filePath = path.join(workspacePath, "src", "file.ts");
     const calls: ExecFileCall[] = [];
     const execFile = createAvailableExecFile({
-      availableBundleIdSubstrings: ["com.todesktop.230313mzl4w4u92"],
-      availableExecutables: ["cursor"],
+      availableBundleIdSubstrings: ["com.microsoft.VSCode"],
+      availableExecutables: ["code"],
       calls,
     });
 
@@ -2297,48 +2213,13 @@ describe("workspace open targets", () => {
           columnNumber: 6,
           lineNumber: 15,
           path: filePath,
-          targetId: "cursor",
+          targetId: "vscode",
         },
         createRuntime({ execFile }),
       );
 
-      expect(calls.find((call) => call.file === "cursor")).toEqual({
-        file: "cursor",
-        args: ["-g", `${filePath}:15:6`],
-      });
-      expect(calls.some((call) => call.file === "open")).toBe(false);
-    } finally {
-      await rm(workspacePath, { force: true, recursive: true });
-    }
-  });
-
-  it("uses Devin Desktop line and column direct-editor commands when available", async () => {
-    const workspacePath = await mkdtemp(path.join(tmpdir(), "bb-workspace-"));
-    const filePath = path.join(workspacePath, "src", "file.ts");
-    const calls: ExecFileCall[] = [];
-    const execFile = createAvailableExecFile({
-      availableBundleIdSubstrings: ["com.exafunction.windsurf"],
-      availableExecutables: ["devin-desktop"],
-      calls,
-    });
-
-    try {
-      await mkdir(path.dirname(filePath), { recursive: true });
-      await writeFile(filePath, "export const value = 1;\n");
-
-      await openPathInTargetWithRuntime(
-        {
-          context: { kind: "local" },
-          columnNumber: 6,
-          lineNumber: 15,
-          path: filePath,
-          targetId: "devin-desktop",
-        },
-        createRuntime({ execFile }),
-      );
-
-      expect(calls.find((call) => call.file === "devin-desktop")).toEqual({
-        file: "devin-desktop",
+      expect(calls.find((call) => call.file === "code")).toEqual({
+        file: "code",
         args: ["-g", `${filePath}:15:6`],
       });
       expect(calls.some((call) => call.file === "open")).toBe(false);
@@ -2352,7 +2233,7 @@ describe("workspace open targets", () => {
     const filePath = path.join(workspacePath, "src", "file.ts");
     const calls: ExecFileCall[] = [];
     const execFile = createAvailableExecFile({
-      availableBundleIdSubstrings: ["com.todesktop.230313mzl4w4u92"],
+      availableBundleIdSubstrings: ["com.microsoft.VSCode"],
       calls,
     });
 
@@ -2366,14 +2247,14 @@ describe("workspace open targets", () => {
           columnNumber: 6,
           lineNumber: 15,
           path: filePath,
-          targetId: "cursor",
+          targetId: "vscode",
         },
         createRuntime({ execFile }),
       );
 
       expect(calls.find((call) => call.file === "open")).toEqual({
         file: "open",
-        args: ["-a", "Cursor", "--", filePath],
+        args: ["-a", "Visual Studio Code", "--", filePath],
       });
     } finally {
       await rm(workspacePath, { force: true, recursive: true });

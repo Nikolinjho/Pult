@@ -1,4 +1,3 @@
-import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import {
@@ -20,16 +19,7 @@ import type {
   BuildMacLineOpenArgs,
   BuildMacRemoteSshOpenArgs,
   LaunchAdapter,
-  MacCommandExecutableAdapter,
 } from "./types.js";
-
-const CURSOR_CLI_JS_RELATIVE_PATH = [
-  "Contents",
-  "Resources",
-  "app",
-  "out",
-  "cli.js",
-];
 
 function formatPathWithLineNumber(args: BuildMacLineOpenArgs): string {
   return args.columnNumber === null
@@ -70,28 +60,6 @@ function formatTextMateOpenUri(args: BuildMacLineOpenArgs): string {
   return uri.toString();
 }
 
-function buildCursorCliEnv(
-  env: NodeJS.ProcessEnv | undefined,
-): NodeJS.ProcessEnv {
-  const cursorEnv: NodeJS.ProcessEnv = { ...(env ?? process.env) };
-  cursorEnv.VSCODE_NODE_OPTIONS = cursorEnv.NODE_OPTIONS;
-  cursorEnv.VSCODE_NODE_REPL_EXTERNAL_MODULE =
-    cursorEnv.NODE_REPL_EXTERNAL_MODULE;
-  delete cursorEnv.NODE_OPTIONS;
-  delete cursorEnv.NODE_REPL_EXTERNAL_MODULE;
-  cursorEnv.ELECTRON_RUN_AS_NODE = "1";
-  return cursorEnv;
-}
-
-const CURSOR_BUNDLED_EXECUTABLE: MacBundledExecutableAdapter = {
-  relativeExecutablePath: ["Contents", "MacOS", "Cursor"],
-  requiredRelativePaths: [CURSOR_CLI_JS_RELATIVE_PATH],
-  toArgsPrefix: (appPath) => [
-    path.join(appPath, ...CURSOR_CLI_JS_RELATIVE_PATH),
-  ],
-  toEnv: buildCursorCliEnv,
-};
-
 function bundledExecutable(
   ...relativeExecutablePath: string[]
 ): MacBundledExecutableAdapter {
@@ -106,11 +74,6 @@ function resourcesAppBinExecutable(
   return bundledExecutable("Contents", "Resources", "app", "bin", executable);
 }
 
-const LEGACY_WINDSURF_EXECUTABLE: MacCommandExecutableAdapter = {
-  bundledExecutable: resourcesAppBinExecutable("windsurf"),
-  executable: "windsurf",
-};
-
 type MacApplicationLaunchAdapter = Extract<
   LaunchAdapter["macos"],
   { openMode: "application" }
@@ -119,7 +82,6 @@ type MacApplicationLaunchAdapter = Extract<
 interface VsCodeFamilyCommandsArgs {
   bundledExecutable: MacBundledExecutableAdapter;
   executable: string;
-  fallbackExecutables?: MacCommandExecutableAdapter[];
 }
 
 function formatVsCodeRemoteSshArgs(args: BuildMacRemoteSshOpenArgs): string[] {
@@ -148,9 +110,6 @@ function vsCodeFamilyCommands(
   const command = {
     bundledExecutable: args.bundledExecutable,
     executable: args.executable,
-    ...(args.fallbackExecutables !== undefined
-      ? { fallbackExecutables: args.fallbackExecutables }
-      : {}),
   };
   return {
     lineOpenCommand: {
@@ -293,24 +252,6 @@ export const LAUNCH_ADAPTERS: LaunchAdapter[] = [
   },
   {
     capabilities: FULL_FILE_OPEN_CAPABILITIES,
-    icon: { kind: "builtin", name: "cursor" },
-    id: "cursor",
-    kind: "editor",
-    label: "Cursor",
-    fileOpenBehavior: "direct",
-    macos: {
-      openMode: "application",
-      appName: "Cursor",
-      bundleIds: ["com.todesktop.230313mzl4w4u92"],
-      builtIn: false,
-      ...vsCodeFamilyCommands({
-        bundledExecutable: CURSOR_BUNDLED_EXECUTABLE,
-        executable: "cursor",
-      }),
-    },
-  },
-  {
-    capabilities: FULL_FILE_OPEN_CAPABILITIES,
     icon: { kind: "builtin", name: "sublime-text" },
     id: "sublime-text",
     kind: "editor",
@@ -374,40 +315,6 @@ export const LAUNCH_ADAPTERS: LaunchAdapter[] = [
         executable: "zed",
         toArgs: (args) => [formatZedRemoteSshUri(args)],
       },
-    },
-  },
-  {
-    capabilities: FULL_FILE_OPEN_CAPABILITIES,
-    icon: { kind: "builtin", name: "devin-desktop" },
-    id: "devin-desktop",
-    kind: "editor",
-    label: "Devin Desktop",
-    fileOpenBehavior: "direct",
-    macos: {
-      openMode: "application",
-      additionalAppNames: ["Windsurf"],
-      appName: "Devin",
-      bundleIds: ["com.exafunction.windsurf"],
-      builtIn: false,
-      ...vsCodeFamilyCommands({
-        bundledExecutable: resourcesAppBinExecutable("devin-desktop"),
-        executable: "devin-desktop",
-        fallbackExecutables: [LEGACY_WINDSURF_EXECUTABLE],
-      }),
-    },
-  },
-  {
-    capabilities: BASIC_FILE_OPEN_CAPABILITIES,
-    icon: { kind: "builtin", name: "bbedit" },
-    id: "bbedit",
-    kind: "editor",
-    label: "BBEdit",
-    fileOpenBehavior: "direct",
-    macos: {
-      openMode: "application",
-      appName: "BBEdit",
-      bundleIds: ["com.barebones.bbedit"],
-      builtIn: false,
     },
   },
   {
@@ -515,24 +422,6 @@ export const LAUNCH_ADAPTERS: LaunchAdapter[] = [
     executable: "studio",
     toolboxPrefix: "android studio",
   }),
-  {
-    capabilities: FULL_FILE_OPEN_CAPABILITIES,
-    icon: { kind: "builtin", name: "antigravity" },
-    id: "antigravity",
-    kind: "editor",
-    label: "Antigravity",
-    fileOpenBehavior: "direct",
-    macos: {
-      openMode: "application",
-      appName: "Antigravity",
-      bundleIds: ["com.google.antigravity", "com.googlelabs.antigravity"],
-      builtIn: false,
-      ...vsCodeFamilyCommands({
-        bundledExecutable: resourcesAppBinExecutable("antigravity"),
-        executable: "antigravity",
-      }),
-    },
-  },
   {
     capabilities: LINE_ONLY_FILE_OPEN_CAPABILITIES,
     icon: { kind: "builtin", name: "xcode" },

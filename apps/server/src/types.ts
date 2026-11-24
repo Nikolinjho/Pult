@@ -66,7 +66,7 @@ export interface ServerAppDeps extends AppDeps {
   appUpdate: ScheduledAppUpdateService;
   appVersion: AppVersionService;
   bbAppManagedConfig: BbAppManagedConfigReloader;
-  cliCommand: CliCommandService;
+  cliCommand: CliCommandService | null;
 }
 
 export type WorkSessionDeps = Pick<

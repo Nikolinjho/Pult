@@ -46,9 +46,9 @@ const MEMORY_ENTRY: PluginCatalogSearchEntry = {
   source: "builtin:memory",
   repositoryUrl: null,
   marketplace: "bb-official",
-  marketplaceDisplayName: "BB Official",
+  marketplaceDisplayName: "Bundled with Pult",
   publisherKey: "bb-official",
-  publisherLabel: "BB Official",
+  publisherLabel: "Bundled with Pult",
   official: true,
   listings: [],
   author: {
@@ -219,7 +219,7 @@ describe("BrowsePluginsTab", () => {
       "Tasks & Workflows",
     ]);
     expect(screen.getAllByText("Memory")).toHaveLength(2);
-    expect(screen.queryByText("BB Official plugins")).toBeNull();
+    expect(screen.queryByText("Bundled with Pult plugins")).toBeNull();
   });
 
   it("keeps the shelves mounted while a search is active", async () => {
@@ -283,7 +283,9 @@ describe("BrowsePluginsTab", () => {
       onOpenPlugin,
     );
 
-    fireEvent.click(await screen.findByRole("link", { name: "BB Official" }));
+    fireEvent.click(
+      await screen.findByRole("link", { name: "Bundled with Pult" }),
+    );
     expect(screen.getByTestId("location").textContent).toBe(
       "/plugins?category=memory-and-context&sort=recently-added&author=11%3Abb-official%3Agithub%3Aget-bb",
     );
@@ -710,7 +712,7 @@ describe("BrowsePluginsTab", () => {
         entryId: "memory",
         pluginId: "memory",
         marketplace: "bb-official",
-        publisherLabel: "BB Official",
+        publisherLabel: "Bundled with Pult",
         displayName: "Memory",
         icon: "Brain",
         iconUrl: null,

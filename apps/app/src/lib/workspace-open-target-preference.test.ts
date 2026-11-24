@@ -50,6 +50,8 @@ const defaultAppTarget: WorkspaceOpenTarget = {
   label: "Default App",
 };
 
+const removedTargetIds = ["antigravity", "bbedit", "cursor", "devin-desktop"];
+
 describe("resolvePreferredWorkspaceOpenTarget", () => {
   it("chooses the stored target when it supports the requested capability", () => {
     expect(
@@ -91,15 +93,18 @@ describe("resolvePreferredWorkspaceOpenTarget", () => {
     ).toBeNull();
   });
 
-  it("uses Default App when a stored target is no longer available", () => {
-    expect(
-      resolvePreferredWorkspaceOpenTarget({
-        capability: "openDirectory",
-        preferredTargetId: "removed-editor",
-        targets: [finderTarget, defaultAppTarget],
-      }),
-    ).toBe(defaultAppTarget);
-  });
+  it.each(removedTargetIds)(
+    "uses Default App when the stored directory target %s is no longer available",
+    (preferredTargetId) => {
+      expect(
+        resolvePreferredWorkspaceOpenTarget({
+          capability: "openDirectory",
+          preferredTargetId,
+          targets: [finderTarget, defaultAppTarget],
+        }),
+      ).toBe(defaultAppTarget);
+    },
+  );
 
   it("uses remote SSH capabilities when resolving remote targets", () => {
     const remoteVscodeTarget: WorkspaceOpenTarget = {
@@ -153,15 +158,18 @@ describe("resolvePreferredWorkspaceOpenFileTarget", () => {
     ).toBe(vscodeTarget);
   });
 
-  it("uses Default App for source files when a stored target is unavailable", () => {
-    expect(
-      resolvePreferredWorkspaceOpenFileTarget({
-        path: "/tmp/src/file.ts",
-        preferredTargetId: "removed-editor",
-        targets: [vscodeTarget, defaultAppTarget],
-      }),
-    ).toBe(defaultAppTarget);
-  });
+  it.each(removedTargetIds)(
+    "uses Default App for source files when the stored target %s is no longer available",
+    (preferredTargetId) => {
+      expect(
+        resolvePreferredWorkspaceOpenFileTarget({
+          path: "/tmp/src/file.ts",
+          preferredTargetId,
+          targets: [vscodeTarget, defaultAppTarget],
+        }),
+      ).toBe(defaultAppTarget);
+    },
+  );
 
   it("prefers editors for line-targeted opens even when the extension is viewable", () => {
     expect(
@@ -196,14 +204,17 @@ describe("resolvePreferredWorkspaceOpenFileTarget", () => {
 });
 
 describe("shouldOverrideUnknownOpenTargetPreference", () => {
-  it("overrides an unknown stored target id when Default App is offered", () => {
-    expect(
-      shouldOverrideUnknownOpenTargetPreference("removed-editor", [
-        vscodeTarget,
-        defaultAppTarget,
-      ]),
-    ).toBe(true);
-  });
+  it.each(removedTargetIds)(
+    "replaces the stored target %s when Default App is offered",
+    (preferredTargetId) => {
+      expect(
+        shouldOverrideUnknownOpenTargetPreference(preferredTargetId, [
+          vscodeTarget,
+          defaultAppTarget,
+        ]),
+      ).toBe(true);
+    },
+  );
 
   it("does not override preferences before available targets load", () => {
     expect(

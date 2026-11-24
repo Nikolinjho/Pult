@@ -371,7 +371,7 @@ describe("SkillsOverview", () => {
     expect(await screen.findByText("automations")).toBeTruthy();
     expect(
       screen.getByLabelText(
-        "automations is included with Automations (bb plugin)",
+        "automations is included with Automations (Pult plugin)",
       ).textContent,
     ).toBe("Included");
     expect(screen.queryByText("official-skill")).toBeNull();
@@ -641,7 +641,7 @@ describe("SkillsOverview", () => {
     ).not.toBeNull();
     expect(
       screen
-        .getByRole("menuitemcheckbox", { name: "bb" })
+        .getByRole("menuitemcheckbox", { name: "Pult" })
         .getAttribute("aria-disabled"),
     ).toBe("true");
   });
@@ -712,7 +712,7 @@ describe("SkillsOverview", () => {
     fireEvent.pointerDown(screen.getByRole("button", { name: /^Filters/ }));
     expect(
       screen
-        .getByRole("menuitemcheckbox", { name: "bb" })
+        .getByRole("menuitemcheckbox", { name: "Pult" })
         .getAttribute("aria-checked"),
     ).toBe("false");
   });
@@ -1500,7 +1500,7 @@ describe("SkillDetailDialogView", () => {
         manageable: false,
       }),
       accessibleLabel:
-        "plugin-notes is included with Skill catalog fixture (bb plugin)",
+        "plugin-notes is included with Skill catalog fixture (Pult plugin)",
       tooltipName: "Skill catalog fixture plugin.",
       providerIcon: "bb",
     },

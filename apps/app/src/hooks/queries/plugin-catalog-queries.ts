@@ -1,6 +1,5 @@
 import type { PluginMarketplaceCategory } from "@bb/domain";
 import type {
-  PluginApplyUpdateResult as SdkPluginApplyUpdateResult,
   PluginCatalogAuthor,
   PluginCatalogCollection,
   PluginCatalogCollectionMembership,
@@ -9,10 +8,8 @@ import type {
   PluginMarketplace,
   PluginMarketplaceRefreshResult,
   PluginSourceDetail as SdkPluginSourceDetail,
-  PluginUpdateCheckEntry,
 } from "@bb/server-contract";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { invalidatePluginList } from "../cache-owners/plugin-cache-owner";
+import { useQuery } from "@tanstack/react-query";
 import { createPluginsClient } from "./plugin-client";
 import { toEpochMs } from "./plugin-settings-queries";
 import {
@@ -20,7 +17,6 @@ import {
   pluginCatalogSearchQueryKey,
   pluginMarketplacesQueryKey,
   pluginSourceQueryKey,
-  pluginUpdateCheckQueryKey,
 } from "./query-keys";
 
 type FetchLike = typeof fetch;
@@ -140,91 +136,6 @@ export function usePluginMarketplaces(options: { enabled: boolean }) {
     enabled: options.enabled,
     staleTime: 30_000,
   });
-}
-
-interface PluginResolvedVersion {
-  version: string;
-  display: string;
-}
-
-type PluginUpdatesOutcome = PluginUpdateCheckEntry["outcome"];
-
-export interface PluginUpdatesEntry {
-  id: string;
-  outcome: PluginUpdatesOutcome;
-  devMode: boolean;
-  installed: PluginResolvedVersion;
-  candidate: PluginResolvedVersion | null;
-  blocked: { version: string; reasons: string[] } | null;
-  detail: string | null;
-}
-
-function toUpdatesEntry(data: PluginUpdateCheckEntry): PluginUpdatesEntry {
-  return {
-    id: data.id,
-    outcome: data.outcome,
-    devMode: data.devMode === true,
-    installed: data.installed,
-    candidate: data.candidate ?? null,
-    blocked: data.blocked ?? null,
-    detail: data.detail ?? null,
-  };
-}
-
-export async function checkPluginUpdates(
-  fetchImpl: FetchLike,
-  args: { id?: string } = {},
-): Promise<PluginUpdatesEntry[]> {
-  const results = await createPluginsClient(fetchImpl).checkUpdates(
-    args.id === undefined ? {} : { pluginId: args.id },
-  );
-  return results.map(toUpdatesEntry);
-}
-
-export function usePluginUpdateCheck(
-  pluginId: string | null,
-  options: { enabled: boolean },
-) {
-  const queryClient = useQueryClient();
-  return useQuery({
-    queryKey: pluginUpdateCheckQueryKey(pluginId),
-    queryFn: async () => {
-      const results = await checkPluginUpdates(
-        fetch,
-        pluginId === null ? {} : { id: pluginId },
-      );
-      await invalidatePluginList({ queryClient });
-      return results;
-    },
-    enabled: options.enabled,
-    staleTime: 0,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-    retry: false,
-  });
-}
-
-export interface PluginUpdateResult {
-  applied: boolean;
-  outcome: SdkPluginApplyUpdateResult["outcome"];
-  from: PluginResolvedVersion;
-  to: PluginResolvedVersion | null;
-  detail: string | null;
-}
-
-export async function applyPluginUpdate(
-  fetchImpl: FetchLike,
-  pluginId: string,
-): Promise<PluginUpdateResult> {
-  const result = await createPluginsClient(fetchImpl).applyUpdate({ pluginId });
-  return {
-    applied: result.applied,
-    outcome: result.outcome,
-    from: result.from,
-    to: result.to ?? null,
-    detail: result.detail ?? null,
-  };
 }
 
 export interface PluginCatalogSearchEntry {

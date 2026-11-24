@@ -1767,21 +1767,12 @@ importers:
       bb-plugin-memory:
         specifier: workspace:*
         version: link:../../plugins/memory
-      bb-plugin-monaco-editor:
-        specifier: workspace:*
-        version: link:../../plugins/monaco-editor
       bb-plugin-navigation:
         specifier: workspace:*
         version: link:../../plugins/navigation
       bb-plugin-pdf-preview:
         specifier: workspace:*
         version: link:../../plugins/pdf-preview
-      bb-plugin-plugin-api-docs:
-        specifier: workspace:*
-        version: link:../../plugins/plugin-api-docs
-      bb-plugin-plugin-api-tester:
-        specifier: workspace:*
-        version: link:../../plugins/plugin-api-tester
       bb-plugin-provider-claude-code:
         specifier: workspace:*
         version: link:../../plugins/provider-claude-code
@@ -1812,9 +1803,6 @@ importers:
       bb-plugin-thread-list:
         specifier: workspace:*
         version: link:../../plugins/thread-list
-      bb-plugin-workflows:
-        specifier: workspace:*
-        version: link:../../plugins/workflows
 
   packages/client-core:
     dependencies:

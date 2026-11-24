@@ -233,7 +233,7 @@ function ToolbarHarness({
             ? {
                 options: [
                   { id: "user", label: "Local" },
-                  { id: "official", label: "BB Official" },
+                  { id: "official", label: "Bundled with Pult" },
                 ],
                 selectedValues: params.getAll("source"),
                 onChange: (values) =>

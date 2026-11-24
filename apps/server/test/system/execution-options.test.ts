@@ -99,7 +99,7 @@ describe("appendCustomModels", () => {
           model: "claude-example-preview[1m]",
           displayName: "Example Preview (1M)",
         },
-        { providerId: "pi", model: "anthropic/claude-example-preview" },
+        { providerId: "codex", model: "gpt-5.4" },
       ],
       models: [catalogModel],
       providerId: "claude-code",
@@ -136,7 +136,7 @@ describe("appendCustomModels", () => {
     ).toEqual(["low", "medium", "high", "xhigh", "ultracode", "max"]);
   });
 
-  it("uses the provider reasoning ladder for codex and pi custom models", () => {
+  it("использует уровни рассуждения Codex для пользовательской модели", () => {
     const { models: codexModels } = appendCustomModels(registry, {
       customModels: [{ providerId: "codex", model: "custom-model" }],
       models: [],
@@ -149,47 +149,6 @@ describe("appendCustomModels", () => {
       ),
     ).toEqual(["none", "low", "medium", "high", "xhigh", "max", "ultra"]);
     expect(codexModels[0].defaultReasoningEffort).toBe("medium");
-
-    const { models: piModels } = appendCustomModels(registry, {
-      customModels: [{ providerId: "pi", model: "custom-model" }],
-      models: [],
-      providerId: "pi",
-      selectedOnlyModels: [],
-    });
-    expect(
-      piModels[0].supportedReasoningEfforts.map(
-        (effort) => effort.reasoningEffort,
-      ),
-    ).toEqual(["none", "low", "medium", "high", "xhigh", "max"]);
-    expect(piModels[0].defaultReasoningEffort).toBe("medium");
-  });
-
-  it("appends dynamic ACP custom models with the agent-managed effort", () => {
-    const { models } = appendCustomModels(registry, {
-      customModels: [
-        {
-          providerId: "acp-opencode",
-          model: "my-proxy/custom-model",
-          displayName: "My Proxy Custom Model",
-        },
-      ],
-      models: [],
-      providerId: "acp-opencode",
-      selectedOnlyModels: [],
-    });
-
-    expect(models).toHaveLength(1);
-    expect(models[0]).toMatchObject({
-      id: "my-proxy/custom-model",
-      displayName: "My Proxy Custom Model",
-      defaultReasoningEffort: "medium",
-      isDefault: false,
-    });
-    expect(
-      models[0].supportedReasoningEfforts.map(
-        (effort) => effort.reasoningEffort,
-      ),
-    ).toEqual(["low", "medium", "high", "xhigh", "max"]);
   });
 
   it("falls back to the model id when displayName is omitted", () => {
@@ -276,9 +235,7 @@ describe("appendCustomModels", () => {
     const retiredModel = availableModelFixture({ model: "claude-opus-4-6" });
 
     const { models, selectedOnlyModels } = appendCustomModels(registry, {
-      customModels: [
-        { providerId: "pi", model: "anthropic/claude-example-preview" },
-      ],
+      customModels: [{ providerId: "codex", model: "gpt-5.4" }],
       models: [catalogModel],
       providerId: "claude-code",
       selectedOnlyModels: [retiredModel],

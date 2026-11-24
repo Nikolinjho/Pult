@@ -14,6 +14,7 @@ import {
 } from "@bb/domain";
 import { z } from "zod";
 import {
+  BUNDLED_MARKETPLACE_DISPLAY_NAME,
   BUNDLED_MARKETPLACE_FILENAME,
   BUNDLED_MARKETPLACE_GENERATED_DIRECTORY,
   BUNDLED_MARKETPLACE_NAME,
@@ -309,13 +310,13 @@ export async function generateBbOfficialMarketplace(args: {
   const document = {
     schemaVersion: 2,
     name: BUNDLED_MARKETPLACE_NAME,
-    displayName: "BB Official",
-    description: "Plugins that ship with bb.",
+    displayName: BUNDLED_MARKETPLACE_DISPLAY_NAME,
+    description: "Plugins that ship with Pult.",
     categories: PLUGIN_CATALOG_CATEGORIES,
     collections: [
       {
         id: "bb-official",
-        displayName: "BB Official",
+        displayName: BUNDLED_MARKETPLACE_DISPLAY_NAME,
         pluginIds: bbOfficialShelfOrder(
           entries.map((entry) => ({
             id: entry.id,

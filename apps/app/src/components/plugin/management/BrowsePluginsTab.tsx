@@ -6,7 +6,6 @@ import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
 import { Icon } from "@bb/shared-ui/icon";
 import { appToast } from "@/components/ui/app-toast";
 import { PultLogo } from "@/components/ui/pult-logo";
-import { OpenPluginGuideButton } from "./OpenPluginGuideButton";
 import { cn } from "@bb/shared-ui/lib/utils";
 import {
   ResourceCollectionViewport,
@@ -240,10 +239,7 @@ export function BrowsePluginsTab({
                 {PLUGINS_BROWSE_DESCRIPTION}
               </ResourceTabDescription>
             ) : (
-              <div className="flex items-center justify-between gap-3">
-                <OpenPluginGuideButton />
-                {createAction}
-              </div>
+              <div className="flex justify-end">{createAction}</div>
             )}
 
             <div className={cn(!composing && isCompact && "hidden")}>

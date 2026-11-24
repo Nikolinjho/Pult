@@ -64,9 +64,6 @@ function Row({
           onSuspend={noop}
           onResume={noop}
           onRetryCleanup={noop}
-          canMoveServerHere={false}
-          serverMoveEnabled={false}
-          onMoveServerHere={noop}
           lifecycleActionPending={false}
           retryUpdatePending={false}
           machineProvider={machineProvider}

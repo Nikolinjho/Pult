@@ -50,10 +50,7 @@ import {
   allTerminalsQueryKeyPrefix,
   environmentFilePreviewQueryKeyPrefix,
   hostsQueryKey,
-  serverMoveStatusQueryKey,
-  systemAppUpdateQueryKey,
   pluginInstallJobsQueryKey,
-  pluginUpdateJobsQueryKey,
   sidebarNavigationQueryKey,
   systemAiServicesQueryKey,
   systemConfigQueryKey,
@@ -568,9 +565,9 @@ export const REALTIME_SYSTEM_CHANGE_REGISTRY = {
       reconcilePluginFrontendBundles,
     ],
   },
-  "plugin-update-jobs-changed": {
-    dirty: [() => [pluginUpdateJobsQueryKey()]],
-  },
+  "plugin-update-jobs-changed": { dirty: [] },
+  "server-move-changed": { dirty: [] },
+  "app-update-changed": { dirty: [] },
   "plugin-install-jobs-changed": {
     dirty: [dirtyPluginInstallJobQueries],
   },
@@ -582,12 +579,6 @@ export const REALTIME_SYSTEM_CHANGE_REGISTRY = {
   },
   "ui-preferences-changed": {
     dirty: [() => [uiPreferencesQueryKey()]],
-  },
-  "server-move-changed": {
-    dirty: [dirtyServerMoveStatusQueries],
-  },
-  "app-update-changed": {
-    dirty: [dirtyAppUpdateStatusQueries],
   },
 } satisfies SystemChangeRegistry;
 
@@ -1134,14 +1125,6 @@ function dirtyMachineEnvironmentQueries({
     queryClient,
     queryKeys: [allMachineEnvironmentQueryKeyPrefix()],
   });
-}
-
-function dirtyServerMoveStatusQueries(): QueryKey[] {
-  return [serverMoveStatusQueryKey()];
-}
-
-function dirtyAppUpdateStatusQueries(): QueryKey[] {
-  return [systemAppUpdateQueryKey()];
 }
 
 function dirtyPluginInstallJobQueries(): QueryKey[] {

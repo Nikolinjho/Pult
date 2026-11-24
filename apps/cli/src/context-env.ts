@@ -22,7 +22,20 @@ export function createCliRuntimeContext(
   args: CreateCliRuntimeContextArgs = {},
 ): CliRuntimeContext {
   return {
-    cliConfig: args.cliConfig ?? loadCliConfig(),
+    cliConfig:
+      args.cliConfig ??
+      loadCliConfig({
+        env: {
+          ...process.env,
+          BB_SERVER_URL:
+            toOptionalString(process.env.BB_SERVER_URL) ??
+            `http://127.0.0.1:${toOptionalString(process.env.PULT_SERVER_PORT) ?? "38986"}`,
+          BB_HOST_DAEMON_PORT:
+            toOptionalString(process.env.BB_HOST_DAEMON_PORT) ??
+            toOptionalString(process.env.PULT_HOST_DAEMON_PORT) ??
+            "38987",
+        },
+      }),
   };
 }
 

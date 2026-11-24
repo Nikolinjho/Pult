@@ -19,7 +19,6 @@ export function useSettingsSearchConditions(): ReadonlySet<SettingsSearchConditi
   const systemConfig = useSystemConfig().data;
   const performanceDiagnosticsAvailable =
     systemConfig?.performanceDiagnosticsAvailable ?? false;
-  const pluginUpdatesEnabled = systemConfig?.experiments.pluginUpdates ?? false;
   const [desktopBrowserAvailable] = useState(isDesktopBrowserAvailable);
   const [rewritesLocalhostLinks] = useState(
     () =>
@@ -46,7 +45,6 @@ export function useSettingsSearchConditions(): ReadonlySet<SettingsSearchConditi
       ["filePreferences", hasFilePreferences],
       ["localhostLinkRewrite", rewritesLocalhostLinks],
       ["performanceDiagnostics", performanceDiagnosticsAvailable],
-      ["pluginUpdates", pluginUpdatesEnabled],
       ["sidebarNavigations", hasSidebarNavigations],
       ["sourceCodeRenderers", hasSourceCodeRenderers],
       ["threadLists", hasThreadLists],
@@ -64,7 +62,6 @@ export function useSettingsSearchConditions(): ReadonlySet<SettingsSearchConditi
     hasSourceCodeRenderers,
     hasThreadLists,
     performanceDiagnosticsAvailable,
-    pluginUpdatesEnabled,
     rewritesLocalhostLinks,
   ]);
 }

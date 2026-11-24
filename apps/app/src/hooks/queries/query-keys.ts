@@ -61,8 +61,6 @@ const UI_PREFERENCES_QUERY_KEY = "uiPreferences";
 const SYSTEM_THEME_QUERY_KEY = "systemTheme";
 export const SYSTEM_EXECUTION_OPTIONS_QUERY_KEY = "systemExecutionOptions";
 const SYSTEM_VERSION_QUERY_KEY = "systemVersion";
-const SYSTEM_APP_UPDATE_QUERY_KEY = "systemAppUpdate";
-const SERVER_MOVE_STATUS_QUERY_KEY = "serverMoveStatus";
 const HOST_PROVIDER_CLI_STATUS_QUERY_KEY = "hostProviderCliStatus";
 const HOST_PROVIDER_CLI_INSTALL_JOBS_QUERY_KEY = "hostProviderCliInstallJobs";
 const SYSTEM_PROVIDER_STATES_QUERY_KEY = "systemProviderStates";
@@ -415,8 +413,6 @@ type UiPreferencesQueryKey = readonly [typeof UI_PREFERENCES_QUERY_KEY];
 type SystemThemeQueryKey = readonly [typeof SYSTEM_THEME_QUERY_KEY, string];
 type AllSystemThemesQueryKeyPrefix = readonly [typeof SYSTEM_THEME_QUERY_KEY];
 type SystemVersionQueryKey = readonly [typeof SYSTEM_VERSION_QUERY_KEY];
-type SystemAppUpdateQueryKey = readonly [typeof SYSTEM_APP_UPDATE_QUERY_KEY];
-type ServerMoveStatusQueryKey = readonly [typeof SERVER_MOVE_STATUS_QUERY_KEY];
 type HostProviderCliStatusQueryKey = readonly [
   typeof HOST_PROVIDER_CLI_STATUS_QUERY_KEY,
   string | null,
@@ -1008,14 +1004,6 @@ export function systemVersionQueryKey(): SystemVersionQueryKey {
   return [SYSTEM_VERSION_QUERY_KEY];
 }
 
-export function systemAppUpdateQueryKey(): SystemAppUpdateQueryKey {
-  return [SYSTEM_APP_UPDATE_QUERY_KEY];
-}
-
-export function serverMoveStatusQueryKey(): ServerMoveStatusQueryKey {
-  return [SERVER_MOVE_STATUS_QUERY_KEY];
-}
-
 export function hostProviderCliStatusQueryKey(
   hostId: string | null,
 ): HostProviderCliStatusQueryKey {
@@ -1156,10 +1144,6 @@ export function allPluginSettingsQueryKeyPrefix() {
   return [PLUGIN_SDK_SETTINGS_QUERY_KEY] as const;
 }
 
-export function pluginUpdateCheckQueryKey(pluginId: string | null) {
-  return ["plugins", "update-check", pluginId] as const;
-}
-
 export function pluginSourceQueryKey(pluginId: string) {
   return [PLUGIN_SOURCE_QUERY_KEY, pluginId] as const;
 }
@@ -1197,8 +1181,4 @@ export function pluginInstallJobsQueryKey() {
 
 export function systemProviderCatalogQueryKey() {
   return [SYSTEM_PROVIDERS_QUERY_KEY, "catalog"] as const;
-}
-
-export function pluginUpdateJobsQueryKey() {
-  return ["plugin-update-jobs"] as const;
 }

@@ -127,13 +127,11 @@ export interface MacCommandExecutableAdapter {
 }
 
 interface MacLineOpenCommandAdapter extends MacCommandExecutableAdapter {
-  fallbackExecutables?: MacCommandExecutableAdapter[];
   supportsColumn: boolean;
   toArgs: (args: BuildMacLineOpenArgs) => string[];
 }
 
 interface MacPathOpenCommandAdapter extends MacCommandExecutableAdapter {
-  fallbackExecutables?: MacCommandExecutableAdapter[];
   toArgs: (path: string) => string[];
 }
 
@@ -149,16 +147,12 @@ interface MacLocalTerminalOpenCommandAdapter {
 
 export interface MacRemoteSshOpenCommandAdapter extends MacCommandExecutableAdapter {
   capabilities: WorkspaceOpenTargetCapabilities;
-  fallbackExecutables?: MacCommandExecutableAdapter[];
   requiredExecutables?: string[];
   toArgs: (args: BuildMacRemoteSshOpenArgs) => string[];
 }
 
 export interface MacBundledExecutableAdapter {
   relativeExecutablePath: string[];
-  requiredRelativePaths?: string[][];
-  toArgsPrefix?: (appPath: string) => string[];
-  toEnv?: (env: NodeJS.ProcessEnv | undefined) => NodeJS.ProcessEnv;
 }
 
 interface MacJetBrainsToolboxAdapter {

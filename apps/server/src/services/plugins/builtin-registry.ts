@@ -72,19 +72,9 @@ export const BUILTIN_PLUGINS = [
     defaultEnabled: true,
   },
   {
-    name: "plugin-api-tester",
-    pluginId: "plugin-api-tester",
-    defaultEnabled: false,
-  },
-  {
     name: "inline-vis",
     pluginId: "inline-vis",
     defaultEnabled: true,
-  },
-  {
-    name: "monaco-editor",
-    pluginId: "monaco-editor",
-    defaultEnabled: false,
   },
   {
     name: "pdf-preview",
@@ -110,11 +100,6 @@ export const BUILTIN_PLUGINS = [
     name: "keep-awake",
     pluginId: "keep-awake",
     defaultEnabled: true,
-  },
-  {
-    name: "plugin-api-docs",
-    pluginId: "plugin-api-docs",
-    defaultEnabled: false,
   },
   {
     name: "provider-retry",
@@ -180,11 +165,6 @@ export const BUILTIN_PLUGINS = [
     name: "side-chat",
     pluginId: "side-chat",
     defaultEnabled: true,
-  },
-  {
-    name: "workflows",
-    pluginId: "workflows",
-    defaultEnabled: false,
   },
   {
     name: "composer",

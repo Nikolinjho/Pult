@@ -12,21 +12,15 @@ import { machineActions } from "@/components/machines/machine-actions";
 import { MachineLifecycleActions } from "@/components/machines/MachineLifecycleActions";
 import {
   MachineRemoveDialog,
-  serverMachineRemoveDisabledReason,
+  SERVER_MACHINE_REMOVE_DISABLED_REASON,
   machineRemovalConsequences,
 } from "@/components/machines/MachineRemoveDialog";
 import { MachineStatusDot } from "@/components/machines/MachineStatusDot";
 import { MachineReconnectDialog } from "@/components/machines/MachineReconnectDialog";
-import { MoveServerDialog } from "@/components/machines/MoveServerDialog";
-import {
-  OldServerCopySection,
-  hasOldServerCopy,
-} from "@/components/machines/OldServerCopySection";
 import {
   machineStatusLabel,
   machineStatusTone,
 } from "@/components/machines/machine-status";
-import { canMoveServerHere } from "@/components/machines/server-move";
 import { MachineLabel } from "@/components/machines/MachineLabel";
 import { PageShell } from "@/components/ui/page-shell.js";
 import {
@@ -48,7 +42,6 @@ import {
 } from "@/hooks/mutations/host-mutations";
 import { useHosts } from "@/hooks/queries/host-queries";
 import { useSystemMachineProviders } from "@/hooks/queries/machine-provider-queries";
-import { useServerMoveStatus } from "@/hooks/queries/server-move-queries";
 import { useSidebarNavigation } from "@/hooks/queries/sidebar-navigation-query";
 import {
   useHostProviderCliStatus,
@@ -181,8 +174,6 @@ export function MachineSettingsHeader({
   onRetryCleanup,
   onRename,
   onReconnect,
-  canMoveServerHere,
-  onMoveServerHere,
 }: {
   host: Host;
   machineProvider: SystemMachineProvider | null;
@@ -200,8 +191,6 @@ export function MachineSettingsHeader({
   onRetryCleanup: () => void;
   onRename: () => void;
   onReconnect: () => void;
-  canMoveServerHere: boolean;
-  onMoveServerHere: () => void;
 }) {
   return (
     <div className="space-y-3">
@@ -244,11 +233,9 @@ export function MachineSettingsHeader({
               host,
               machineProvider,
               isPrimary,
-              canMoveServerHere,
               lifecycleActionPending,
               onRename,
               onReconnect,
-              onMoveServerHere,
             })}
           />
         </div>
@@ -276,10 +263,8 @@ export function MachineSettingsView() {
   const resumeHost = useResumeHost();
   const retryHostCleanup = useRetryHostCleanup();
   const updatePermissionCeiling = useUpdateHostPermissionCeiling();
-  const serverMoveStatus = useServerMoveStatus();
   const [renameOpen, setRenameOpen] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
-  const [moveServerOpen, setMoveServerOpen] = useState(false);
   const [reconnectOpen, setReconnectOpen] = useState(false);
 
   const hosts = hostsQuery.data;
@@ -290,7 +275,6 @@ export function MachineSettingsView() {
       ? null
       : { phase: host.lifecycle.phase, message: lifecycleMessage };
   const primaryHostId = systemConfig.data?.primaryHostId ?? null;
-  const serverMoveEnabled = systemConfig.data?.experiments.serverMove ?? false;
   const isPrimary = host !== null && host.id === primaryHostId;
   const showThisMachineBadge =
     (hosts?.filter((candidate) => candidate.type === "persistent").length ??
@@ -377,7 +361,6 @@ export function MachineSettingsView() {
   }
 
   const updateStatus = formatHostUpdateStatus(host);
-  const lastServerMove = serverMoveStatus.data?.lastMove ?? null;
 
   return (
     <PageShell contentClassName="pt-4 md:pt-5">
@@ -403,17 +386,7 @@ export function MachineSettingsView() {
             renameHost.reset();
             setRenameOpen(true);
           }}
-          canMoveServerHere={
-            systemConfig.data !== undefined &&
-            canMoveServerHere({
-              host,
-              primaryHostId,
-              move: serverMoveStatus.data?.move ?? null,
-              serverMoveEnabled,
-            })
-          }
           onReconnect={() => setReconnectOpen(true)}
-          onMoveServerHere={() => setMoveServerOpen(true)}
         />
 
         <SettingsSection
@@ -537,15 +510,11 @@ export function MachineSettingsView() {
           </SettingsRowList>
         </SettingsSection>
 
-        {serverMoveEnabled && hasOldServerCopy(host, lastServerMove) ? (
-          <OldServerCopySection host={host} lastMove={lastServerMove} />
-        ) : null}
-
         <SettingsSection
           title="Danger zone"
           description={
             isPrimary
-              ? serverMachineRemoveDisabledReason(serverMoveEnabled)
+              ? SERVER_MACHINE_REMOVE_DISABLED_REASON
               : `Revokes ${host.name}'s access to this server. ${machineRemovalConsequences(host)}`
           }
         >
@@ -596,11 +565,6 @@ export function MachineSettingsView() {
       <MachineReconnectDialog
         target={reconnectOpen ? host : null}
         onOpenChange={setReconnectOpen}
-      />
-
-      <MoveServerDialog
-        target={moveServerOpen ? host : null}
-        onOpenChange={setMoveServerOpen}
       />
     </PageShell>
   );

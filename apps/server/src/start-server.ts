@@ -1,7 +1,6 @@
 import { ApiError } from "./errors.js";
 import { serve } from "@hono/node-server";
 import { existsSync } from "node:fs";
-import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ServerConfig } from "@bb/config/server";
@@ -24,10 +23,6 @@ import { PluginHostArtifactRegistry } from "./services/plugins/plugin-host-artif
 import { createProviderNativeRootsCache } from "./services/providers/native-roots.js";
 import { createProviderLiveCommandsCache } from "./services/providers/provider-live-commands.js";
 import { createAiServiceRegistry } from "./services/ai/ai-service-registry.js";
-import {
-  createCliCommandService,
-  createWindowsUserPath,
-} from "./services/system/cli-command.js";
 import { createNoopTelemetryService } from "./services/system/telemetry.js";
 import type { ScheduledAppUpdateService } from "./services/system/app-update-schedule.js";
 import type { AppVersionService } from "./services/system/app-version.js";
@@ -171,7 +166,11 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
   const walCheckpointer = startGatedWalCheckpointer({ db, hub, logger });
   walCheckpointer.attach(db.$client);
   const watchInterests = new WatchInterestCoordinator({ db, hub });
-  const sharedPorts = new HostSharedPortCoordinator({ db, hub });
+  const sharedPorts = new HostSharedPortCoordinator({
+    db,
+    hub,
+    connectTransportEnabled: false,
+  });
   const lifecycleDedupers = createLifecycleDedupers();
   const appUrl = toOptionalString(serverConfig.BB_APP_URL);
 
@@ -307,20 +306,13 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
     setAutoUpdate: noAppUpdate,
     dispose() {},
   };
-  const cliCommand = createCliCommandService({
-    env: process.env,
-    homeDir: homedir(),
-    launcherPath: serverConfig.BB_CLI_LAUNCHER ?? null,
-    platform: process.platform,
-    windowsUserPath: createWindowsUserPath(process.env),
-  });
   const { app, closeWebSockets, injectWebSocket, pluginService, serverMove } =
     createApp(
       {
         appUpdate,
         appVersion,
         bbAppManagedConfig,
-        cliCommand,
+        cliCommand: null,
         config: runtimeConfig,
         db,
         hub,

@@ -6,26 +6,20 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import type {
   PluginInstallJob,
-  PluginUpdateJob,
   SystemAiServicesResponse,
-  SystemAppUpdateStatus,
   SystemVersionResponse,
 } from "@bb/server-contract";
 import type { PluginSettingsView } from "../queries/plugin-settings-queries";
 import {
   pluginInstallJobsQueryKey,
   pluginSettingsViewQueryKey,
-  pluginUpdateJobsQueryKey,
   systemAiServicesQueryKey,
-  systemAppUpdateQueryKey,
   systemVersionQueryKey,
 } from "../queries/query-keys";
-import { hydrateAppUpdateStatus } from "./app-update-cache-owner";
 import { setQueryDataOverInFlightFetch } from "./cache-effect-utils";
 import {
   applyPluginInstallJob,
   applyPluginSettingsView,
-  applyPluginUpdateJob,
 } from "./plugin-cache-owner";
 import { writeCachedAiServices } from "./system-config-cache-owner";
 import { hydrateSystemVersionCache } from "./system-version-cache-owner";
@@ -78,30 +72,6 @@ const cancellingInstall: PluginInstallJob = {
   ...runningInstall,
   state: "cancelling",
 };
-const startedUpdate: PluginUpdateJob = {
-  id: "update-1",
-  pluginId: "notes",
-  displayName: "Notes",
-  state: "queued",
-};
-
-function appUpdateStatus(
-  activity: SystemAppUpdateStatus["activity"],
-): SystemAppUpdateStatus {
-  return {
-    activity,
-    available: null,
-    blocked: null,
-    current: { commit: null, version: "1.0.0" },
-    lastResult: null,
-    autoUpdate: false,
-    availableSkipped: false,
-    runningThreadCount: 0,
-    scheduled: null,
-    support: { kind: "supported", mode: "npm" },
-  };
-}
-
 function systemVersion(latestVersion: string): SystemVersionResponse {
   return {
     currentCommit: null,
@@ -128,13 +98,6 @@ function aiServices(
   };
 }
 
-const applyingUpdate = appUpdateStatus({
-  output: [],
-  phase: "preparing",
-  startedAt: "2026-10-29T00:00:00.000Z",
-  step: "Downloading",
-  targetVersion: "1.1.0",
-});
 const forcedVersion = systemVersion("1.2.0");
 const selectedService = aiServices({
   mode: "service",
@@ -170,22 +133,6 @@ const cases: WriteCase[] = [
     written: [runningInstall],
     write: (queryClient) =>
       applyPluginInstallJob({ queryClient, job: runningInstall }),
-  }),
-  writeCase({
-    label: "plugin update start reply",
-    queryKey: pluginUpdateJobsQueryKey(),
-    stale: [],
-    written: [startedUpdate],
-    write: (queryClient) =>
-      applyPluginUpdateJob({ queryClient, job: startedUpdate }),
-  }),
-  writeCase({
-    label: "app update apply reply",
-    queryKey: systemAppUpdateQueryKey(),
-    stale: appUpdateStatus({ phase: "idle" }),
-    written: applyingUpdate,
-    write: (queryClient) =>
-      hydrateAppUpdateStatus({ queryClient, status: applyingUpdate }),
   }),
   writeCase({
     label: "forced version check",

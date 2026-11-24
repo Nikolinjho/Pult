@@ -197,10 +197,8 @@ installing from a marketplace that does not ship with bb, bb resolves and
 shows the true source — including the exact release tag and commit a range
 lands on — so keep your listed URL, subdirectory, and range honest.
 
-Two marketplaces ship with bb. `bb-official` lists the plugins bundled inside
-the app, which install from that local copy with no network fetch; inclusion
-there is a BB release decision. `bb-community` lists public third-party
-plugins; to list one there, use the `submit-a-plugin` skill.
+`bb-official` lists the plugins bundled with Pult. These install from the local
+application bundle without a network fetch.
 
 ### Store listing text
 
@@ -210,10 +208,9 @@ the lead paragraph on the detail page. Keep it under about 140 characters.
 State the outcome the user gets.
 
 `PLUGIN_OVERVIEW.md` beside package.json holds the long-form description. The
-detail page shows it in an Overview section under the lead paragraph, in the
-app and on the public getbb.app marketplace. `bb plugin new` scaffolds one, the
-BB Community marketplace requires one, and a plugin that is only installed from
-a local path or a private source still reads better with one.
+detail page shows it in an Overview section under the lead paragraph.
+`bb plugin new` scaffolds this file for plugins installed from a local path or
+private source.
 
 The file is the same claim as `bb.description` at length: the same outcome, the
 same surfaces, no capability the short text does not imply. Treat the two as
@@ -221,12 +218,10 @@ one text in two lengths. Whenever you change `bb.description`, or add or remove
 a surface, update this file in the same change so the lead paragraph and the
 Overview section never disagree.
 
-The `submit-a-plugin` skill copies the file into the marketplace repository as
-`overview/<plugin-id>.md` and references it from the entry with
-`"overview": "./overview/<plugin-id>.md"`. A bundled BB plugin uses the same
-file, and the bb-official generator folds it into the built catalog.
+A catalog can reference the overview with `"overview": "./overview/<plugin-id>.md"`.
+The bundled catalog generator reads each plugin's `PLUGIN_OVERVIEW.md` directly.
 
-Follow these rules. Marketplace CI rejects a file that breaks one.
+The overview format supports the following:
 
 - UTF-8 text with a maximum of 4000 characters. Aim for 700 to 1800.
 - Headings, paragraphs, emphasis, strong text, strikethrough, inline code,

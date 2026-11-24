@@ -573,10 +573,6 @@ describe("builtin plugin reconciliation", () => {
     ).toMatchObject({
       "prompt-library": false,
       mcp: false,
-      "plugin-api-tester": false,
-      "monaco-editor": false,
-      "plugin-api-docs": false,
-      workflows: false,
       "provider-usage": true,
       "concurrency-limit": true,
       "scheduled-send": true,

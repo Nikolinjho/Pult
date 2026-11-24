@@ -16,7 +16,7 @@ const ARCHETYPE_SOURCE: readonly Omit<ShowcaseArchetype, "id">[] = [
   {
     noun: "a live dashboard",
     title: "Live dashboard",
-    hook: "Put the numbers your team actually checks on the bb homepage.",
+    hook: "Put the numbers your team actually checks on the Pult homepage.",
     capability: "homepageSection",
     icon: "ChartColumn",
     accentToken: "--success",
@@ -56,7 +56,7 @@ const ARCHETYPE_SOURCE: readonly Omit<ShowcaseArchetype, "id">[] = [
   {
     noun: "a support inbox",
     title: "Support inbox",
-    hook: "Triage user reports into fixes without leaving bb.",
+    hook: "Triage user reports into fixes without leaving Pult.",
     capability: "navPanel + service + messageAction",
     icon: "Mail",
     accentToken: "--destructive-text",

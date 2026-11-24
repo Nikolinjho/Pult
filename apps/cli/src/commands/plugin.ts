@@ -962,9 +962,237 @@ function parseSettingValue(
   return raw;
 }
 
+function registerPluginUpdateCommands(
+  plugin: Command,
+  getUrl: () => string,
+): void {
+  plugin
+    .command("outdated")
+    .description("Check installed plugins for compatible updates")
+    .option("--json", "Output the raw update results as JSON")
+    .action(
+      action(async (opts: JsonOutputOptions) => {
+        const results = await createCliBbSdk(getUrl()).plugins.checkUpdates();
+        if (opts.json) {
+          outputJson(opts, results);
+          return;
+        }
+        const rows = results.map((result) => [
+          result.id,
+          result.installed.display,
+          result.candidate?.display ?? "—",
+          blockedSummary(result),
+          `${UPDATE_STATUS_LABELS[result.outcome]}${result.rangeUpgrade === undefined ? "" : ` · ${result.rangeUpgrade.candidate.label} outside range`}${result.devMode ? " [dev build: engines.bb not enforced]" : ""}`,
+        ]);
+        console.log(
+          renderBorderlessTable(
+            {
+              head: [
+                "Plugin",
+                "Installed",
+                "Latest compatible",
+                "Blocked newer",
+                "Status",
+              ],
+              colWidths: [22, 20, 22, 42, 54],
+              trimTrailingWhitespace: true,
+            },
+            rows,
+          ),
+        );
+        const notes = results
+          .map(rangeUpgradeNote)
+          .filter((note) => note !== null);
+        if (notes.length > 0) console.log(`\n${notes.join("\n")}`);
+      }),
+    );
+
+  plugin
+    .command("update-jobs [job-id]")
+    .description(
+      "Show background plugin updates and results retained for ten minutes; running jobs survive client disconnections, but not a server restart",
+    )
+    .option("--json", "Output JSON")
+    .action(
+      action(async (jobId: string | undefined, opts: JsonOutputOptions) => {
+        const updates =
+          createCliBbSdk(getUrl()).plugins.experimental_updateJobs;
+        const jobs =
+          jobId === undefined
+            ? await updates.list()
+            : [await updates.get({ jobId })];
+        if (opts.json) {
+          outputJson(opts, { jobs });
+          return;
+        }
+        if (jobs.length === 0) {
+          console.log("No recent plugin updates.");
+          return;
+        }
+        console.log(
+          renderBorderlessTable(
+            {
+              head: ["Job", "Plugin", "State", "Detail"],
+              colWidths: [38, 28, 12, 60],
+              trimTrailingWhitespace: true,
+            },
+            jobs.map((job) => [
+              job.id,
+              job.displayName,
+              job.state,
+              job.state === "running"
+                ? job.phase
+                : job.state === "failed"
+                  ? job.error
+                  : job.state === "completed"
+                    ? (job.result.detail ?? job.result.outcome)
+                    : "",
+            ]),
+          ),
+        );
+      }),
+    );
+
+  plugin
+    .command("update [id]")
+    .description(
+      "Update one plugin, or all plugins with --all; waits for the server job by default",
+    )
+    .option("--no-wait", "Start background updates and return their job IDs")
+    .option("--all", "Update every plugin with a compatible update")
+    .option(
+      "--range <range>",
+      "Change one plugin's saved version range and install the newest compatible release it admits; bb refuses ranges that would downgrade",
+    )
+    .option("--yes", "Skip confirmation prompts")
+    .action(
+      action(
+        async (
+          id: string | undefined,
+          opts: {
+            all?: boolean;
+            range?: string;
+            yes?: boolean;
+            wait?: boolean;
+          },
+        ) => {
+          if ((id === undefined) === !opts.all) {
+            throw new CliExitError(
+              "Specify exactly one plugin id or --all.",
+              1,
+            );
+          }
+          const sdk = createCliBbSdk(getUrl());
+          if (opts.range !== undefined) {
+            if (id === undefined) {
+              throw new CliExitError(
+                "--range changes one plugin; pass its id.",
+                1,
+              );
+            }
+            await changePluginRange({
+              sdk,
+              id,
+              range: opts.range,
+              yes: opts.yes === true,
+              wait: opts.wait !== false,
+            });
+            return;
+          }
+          const results = await sdk.plugins.checkUpdates(
+            id === undefined ? {} : { pluginId: id },
+          );
+          const sources = new Map<string, string>();
+          if (results.some((result) => result.outcome === "update-available")) {
+            const list = await sdk.plugins.list();
+            for (const entry of list.plugins)
+              sources.set(entry.id, entry.sourceDisplay);
+          }
+
+          const rolledBack: string[] = [];
+          for (const result of results) {
+            const source = sources.get(result.id) ?? "unknown source";
+            const detail = updateDetail(result);
+            const shouldAttempt = result.outcome === "update-available";
+
+            if (!shouldAttempt) {
+              if (result.outcome === "pinned") {
+                console.log(
+                  `${result.id}: skipped — pinned${detail ? ` (${detail})` : ""}; remove and reinstall with a tracking npm range, git branch, or git semver range to receive updates (remove deletes the plugin's settings, secrets, stored files, and schedules). A local path plugin updates with \`bb plugin reload\`; move it with \`bb plugin install path:<new directory>\`.`,
+                );
+              } else if (result.outcome === "incompatible") {
+                console.log(
+                  `${result.id}: skipped — incompatible${detail ? `: ${detail}` : "."}`,
+                );
+              } else if (result.outcome === "unavailable") {
+                console.log(
+                  `${result.id}: skipped — unavailable${detail ? `: ${detail}` : "."}`,
+                );
+              } else {
+                console.log(
+                  `${result.id}: current (${result.installed.display}).`,
+                );
+              }
+              const note = rangeUpgradeNote(result);
+              if (note !== null) console.log(note);
+              continue;
+            }
+
+            const target = result.candidate?.display ?? "latest compatible";
+            console.log(
+              `${result.id}: ${result.installed.display} → ${target} from ${source}. Plugins are full-trust code.`,
+            );
+            await confirmPluginAction(
+              "Update and activate?",
+              "Refusing to update without confirmation — re-run with --yes.",
+              opts.yes === true,
+            );
+
+            if (opts.wait === false) {
+              const job = await sdk.plugins.experimental_startUpdate({
+                pluginId: result.id,
+              });
+              console.log(
+                `Updating ${job.displayName} in the background (job ${job.id}).`,
+              );
+              console.log(
+                `Follow it with \`bb plugin update-jobs ${job.id}\`.`,
+              );
+              continue;
+            }
+
+            let mutation: PluginApplyUpdateResult;
+            try {
+              mutation = await sdk.plugins.applyUpdate({
+                pluginId: result.id,
+              });
+            } catch (error) {
+              exitWithError({ error: sdkErrorMessage(error) });
+            }
+            if (mutation.applied) {
+              console.log(
+                `${result.id}: updated and activated ${mutation.from.display} → ${mutation.to?.display ?? target}.`,
+              );
+            } else {
+              console.log(
+                `${result.id}: ${mutation.outcome}${mutation.detail ? ` — ${mutation.detail}` : ""}`,
+              );
+            }
+            if (mutation.outcome === "rolled-back") rolledBack.push(result.id);
+          }
+          reportCommandResult({}, results, {
+            text: [],
+            failure: pluginUpdateRollbackFailure(rolledBack),
+          });
+        },
+      ),
+    );
+}
+
 export function registerPluginCommands(
   program: Command,
   getUrl: () => string,
+  localOnly = false,
 ): void {
   const plugin = program
     .command("plugin")
@@ -1463,227 +1691,7 @@ export function registerPluginCommands(
       }),
     );
 
-  plugin
-    .command("outdated")
-    .description("Check installed plugins for compatible updates")
-    .option("--json", "Output the raw update results as JSON")
-    .action(
-      action(async (opts: JsonOutputOptions) => {
-        const results = await createCliBbSdk(getUrl()).plugins.checkUpdates();
-        if (opts.json) {
-          outputJson(opts, results);
-          return;
-        }
-        const rows = results.map((result) => [
-          result.id,
-          result.installed.display,
-          result.candidate?.display ?? "—",
-          blockedSummary(result),
-          `${UPDATE_STATUS_LABELS[result.outcome]}${result.rangeUpgrade === undefined ? "" : ` · ${result.rangeUpgrade.candidate.label} outside range`}${result.devMode ? " [dev build: engines.bb not enforced]" : ""}`,
-        ]);
-        console.log(
-          renderBorderlessTable(
-            {
-              head: [
-                "Plugin",
-                "Installed",
-                "Latest compatible",
-                "Blocked newer",
-                "Status",
-              ],
-              colWidths: [22, 20, 22, 42, 54],
-              trimTrailingWhitespace: true,
-            },
-            rows,
-          ),
-        );
-        const notes = results
-          .map(rangeUpgradeNote)
-          .filter((note) => note !== null);
-        if (notes.length > 0) console.log(`\n${notes.join("\n")}`);
-      }),
-    );
-
-  plugin
-    .command("update-jobs [job-id]")
-    .description(
-      "Show background plugin updates and results retained for ten minutes; running jobs survive client disconnections, but not a server restart",
-    )
-    .option("--json", "Output JSON")
-    .action(
-      action(async (jobId: string | undefined, opts: JsonOutputOptions) => {
-        const updates =
-          createCliBbSdk(getUrl()).plugins.experimental_updateJobs;
-        const jobs =
-          jobId === undefined
-            ? await updates.list()
-            : [await updates.get({ jobId })];
-        if (opts.json) {
-          outputJson(opts, { jobs });
-          return;
-        }
-        if (jobs.length === 0) {
-          console.log("No recent plugin updates.");
-          return;
-        }
-        console.log(
-          renderBorderlessTable(
-            {
-              head: ["Job", "Plugin", "State", "Detail"],
-              colWidths: [38, 28, 12, 60],
-              trimTrailingWhitespace: true,
-            },
-            jobs.map((job) => [
-              job.id,
-              job.displayName,
-              job.state,
-              job.state === "running"
-                ? job.phase
-                : job.state === "failed"
-                  ? job.error
-                  : job.state === "completed"
-                    ? (job.result.detail ?? job.result.outcome)
-                    : "",
-            ]),
-          ),
-        );
-      }),
-    );
-
-  plugin
-    .command("update [id]")
-    .description(
-      "Update one plugin, or all plugins with --all; waits for the server job by default",
-    )
-    .option("--no-wait", "Start background updates and return their job IDs")
-    .option("--all", "Update every plugin with a compatible update")
-    .option(
-      "--range <range>",
-      "Change one plugin's saved version range and install the newest compatible release it admits; bb refuses ranges that would downgrade",
-    )
-    .option("--yes", "Skip confirmation prompts")
-    .action(
-      action(
-        async (
-          id: string | undefined,
-          opts: {
-            all?: boolean;
-            range?: string;
-            yes?: boolean;
-            wait?: boolean;
-          },
-        ) => {
-          if ((id === undefined) === !opts.all) {
-            throw new CliExitError(
-              "Specify exactly one plugin id or --all.",
-              1,
-            );
-          }
-          const sdk = createCliBbSdk(getUrl());
-          if (opts.range !== undefined) {
-            if (id === undefined) {
-              throw new CliExitError(
-                "--range changes one plugin; pass its id.",
-                1,
-              );
-            }
-            await changePluginRange({
-              sdk,
-              id,
-              range: opts.range,
-              yes: opts.yes === true,
-              wait: opts.wait !== false,
-            });
-            return;
-          }
-          const results = await sdk.plugins.checkUpdates(
-            id === undefined ? {} : { pluginId: id },
-          );
-          const sources = new Map<string, string>();
-          if (results.some((result) => result.outcome === "update-available")) {
-            const list = await sdk.plugins.list();
-            for (const entry of list.plugins)
-              sources.set(entry.id, entry.sourceDisplay);
-          }
-
-          const rolledBack: string[] = [];
-          for (const result of results) {
-            const source = sources.get(result.id) ?? "unknown source";
-            const detail = updateDetail(result);
-            const shouldAttempt = result.outcome === "update-available";
-
-            if (!shouldAttempt) {
-              if (result.outcome === "pinned") {
-                console.log(
-                  `${result.id}: skipped — pinned${detail ? ` (${detail})` : ""}; remove and reinstall with a tracking npm range, git branch, or git semver range to receive updates (remove deletes the plugin's settings, secrets, stored files, and schedules). A local path plugin updates with \`bb plugin reload\`; move it with \`bb plugin install path:<new directory>\`.`,
-                );
-              } else if (result.outcome === "incompatible") {
-                console.log(
-                  `${result.id}: skipped — incompatible${detail ? `: ${detail}` : "."}`,
-                );
-              } else if (result.outcome === "unavailable") {
-                console.log(
-                  `${result.id}: skipped — unavailable${detail ? `: ${detail}` : "."}`,
-                );
-              } else {
-                console.log(
-                  `${result.id}: current (${result.installed.display}).`,
-                );
-              }
-              const note = rangeUpgradeNote(result);
-              if (note !== null) console.log(note);
-              continue;
-            }
-
-            const target = result.candidate?.display ?? "latest compatible";
-            console.log(
-              `${result.id}: ${result.installed.display} → ${target} from ${source}. Plugins are full-trust code.`,
-            );
-            await confirmPluginAction(
-              "Update and activate?",
-              "Refusing to update without confirmation — re-run with --yes.",
-              opts.yes === true,
-            );
-
-            if (opts.wait === false) {
-              const job = await sdk.plugins.experimental_startUpdate({
-                pluginId: result.id,
-              });
-              console.log(
-                `Updating ${job.displayName} in the background (job ${job.id}).`,
-              );
-              console.log(
-                `Follow it with \`bb plugin update-jobs ${job.id}\`.`,
-              );
-              continue;
-            }
-
-            let mutation: PluginApplyUpdateResult;
-            try {
-              mutation = await sdk.plugins.applyUpdate({
-                pluginId: result.id,
-              });
-            } catch (error) {
-              exitWithError({ error: sdkErrorMessage(error) });
-            }
-            if (mutation.applied) {
-              console.log(
-                `${result.id}: updated and activated ${mutation.from.display} → ${mutation.to?.display ?? target}.`,
-              );
-            } else {
-              console.log(
-                `${result.id}: ${mutation.outcome}${mutation.detail ? ` — ${mutation.detail}` : ""}`,
-              );
-            }
-            if (mutation.outcome === "rolled-back") rolledBack.push(result.id);
-          }
-          reportCommandResult({}, results, {
-            text: [],
-            failure: pluginUpdateRollbackFailure(rolledBack),
-          });
-        },
-      ),
-    );
+  if (!localOnly) registerPluginUpdateCommands(plugin, getUrl);
 
   plugin
     .command("new <name>")

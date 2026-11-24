@@ -34,6 +34,18 @@ BB_TAILSCALE_SOCKET="/path/to/tailscaled.sock" "$HOME/Applications/Pult.app/Cont
 
 Открывай тот же разговор на iPhone и Mac. Сервер хранит историю и очередь, а CLI провайдера выполняется на Mac. Закрытие окна на Mac оставляет приложение запущенным. Выход из приложения останавливает принадлежащий ему сервер. `corepack pnpm pult:phone teardown` отключает маршрут, который создал Пульт.
 
+## Резервная копия
+
+В установленном Пульте можно экспортировать резервную копию работающего сервера и восстановить её в отдельный каталог:
+
+```sh
+pult_cli="$HOME/Applications/Pult.app/Contents/Resources/app.asar.unpacked/node_modules/bb-app/host-daemon/dist/bb"
+BB_SERVER_URL=http://127.0.0.1:38986 "$pult_cli" server export --out "$HOME/pult-backup.tar.gz"
+"$pult_cli" server import "$HOME/pult-backup.tar.gz" --data-dir "$HOME/pult-restored"
+```
+
+Архив хранит данные в открытом виде. Чтобы открыть восстановленный профиль, закрой Пульт и запусти его с `PULT_DATA_DIR="$HOME/pult-restored"`.
+
 CloudCLI и установленный BB используют собственные профили данных. История CloudCLI требует отдельного переноса.
 
 Исходники BB распространяются по MIT. См. [LICENSE](../LICENSE).

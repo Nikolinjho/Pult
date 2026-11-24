@@ -111,64 +111,6 @@ export function registerServerMoveRoutes(
     return context.json(serverMove.cancel());
   });
 
-  post(routes.export, async (context) => {
-    assertServerManagementAllowed(context);
-    assertServerMoveExperimentEnabled(deps);
-    if (isServerMoveInFlight(serverMove.getStatus())) {
-      throw new ApiError(
-        409,
-        "server_move_in_progress",
-        "The server can't be exported while it is moving",
-      );
-    }
-    const now = new Date();
-    const fileName = serverExportFileName(now);
-    const workDir = join(
-      deps.config.dataDir,
-      SERVER_EXPORT_WORK_DIR_NAME,
-      randomUUID(),
-    );
-    const removeWorkDir = () =>
-      rm(workDir, { force: true, recursive: true }).catch((error: unknown) => {
-        deps.logger.warn(
-          { err: error, workDir },
-          "Server export could not remove its work directory",
-        );
-      });
-    let archive: Awaited<ReturnType<typeof exportServerArchive>>;
-    try {
-      archive = await exportServerArchive({
-        appVersion: deps.config.appVersion,
-        dataDir: deps.config.dataDir,
-        db: deps.db,
-        fileName,
-        logger: deps.logger,
-        now: now.getTime(),
-        sourceServerHostId: readPrimaryHostIdFromDataDir({
-          dataDir: deps.config.dataDir,
-        }),
-        workDir,
-      });
-    } catch (error) {
-      await removeWorkDir();
-      throw error;
-    }
-    const stream = createReadStream(archive.path);
-    stream.once("close", () => {
-      void removeWorkDir();
-    });
-    return new Response(Readable.toWeb(stream) as ReadableStream<Uint8Array>, {
-      status: 200,
-      headers: {
-        "cache-control": "no-store",
-        "content-disposition": `attachment; filename="${fileName}"`,
-        "content-length": String(archive.sizeBytes),
-        "content-type": "application/gzip",
-        "x-bb-archive-sha256": archive.sha256,
-      },
-    });
-  });
-
   const deleteJobs = createJobRegistry<OldServerCopyDeleteJob>({
     isActive: (job) => job.state === "running",
     fail: ({ id, hostId }, error) => ({
@@ -239,5 +181,73 @@ export function registerServerMoveRoutes(
       );
     }
     return context.json({ job });
+  });
+}
+
+export function registerServerExportRoute(
+  app: Hono,
+  deps: AppDeps,
+  serverMove: ServerMoveCoordinator | null,
+): void {
+  const { post } = typedRoutes<PublicApiSchema>(app, {
+    onValidationError: (message) =>
+      new ApiError(400, "invalid_request", message),
+  });
+  post(publicApiRoutes.server.export, async (context) => {
+    assertServerManagementAllowed(context);
+    if (serverMove !== null) assertServerMoveExperimentEnabled(deps);
+    if (serverMove !== null && isServerMoveInFlight(serverMove.getStatus())) {
+      throw new ApiError(
+        409,
+        "server_move_in_progress",
+        "The server can't be exported while it is moving",
+      );
+    }
+    const now = new Date();
+    const fileName = serverExportFileName(now);
+    const workDir = join(
+      deps.config.dataDir,
+      SERVER_EXPORT_WORK_DIR_NAME,
+      randomUUID(),
+    );
+    const removeWorkDir = () =>
+      rm(workDir, { force: true, recursive: true }).catch((error: unknown) => {
+        deps.logger.warn(
+          { err: error, workDir },
+          "Server export could not remove its work directory",
+        );
+      });
+    let archive: Awaited<ReturnType<typeof exportServerArchive>>;
+    try {
+      archive = await exportServerArchive({
+        appVersion: deps.config.appVersion,
+        dataDir: deps.config.dataDir,
+        db: deps.db,
+        fileName,
+        logger: deps.logger,
+        now: now.getTime(),
+        sourceServerHostId: readPrimaryHostIdFromDataDir({
+          dataDir: deps.config.dataDir,
+        }),
+        workDir,
+      });
+    } catch (error) {
+      await removeWorkDir();
+      throw error;
+    }
+    const stream = createReadStream(archive.path);
+    stream.once("close", () => {
+      void removeWorkDir();
+    });
+    return new Response(Readable.toWeb(stream) as ReadableStream<Uint8Array>, {
+      status: 200,
+      headers: {
+        "cache-control": "no-store",
+        "content-disposition": `attachment; filename="${fileName}"`,
+        "content-length": String(archive.sizeBytes),
+        "content-type": "application/gzip",
+        "x-bb-archive-sha256": archive.sha256,
+      },
+    });
   });
 }

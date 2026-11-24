@@ -88,44 +88,6 @@ const TOAST_EXAMPLES: readonly ToastExample[] = [
     },
   },
   {
-    id: "plugin-update-failed",
-    group: "Plugin management",
-    label: "update failed",
-    source: "UpdatePluginDialog / PluginUpdatesCard",
-    usage: [
-      "Plugin update fails",
-      "Plugin name opens its installed detail page",
-    ],
-    current: {
-      tone: "error",
-      title: "Plugin update failed",
-      description: pluginNotificationDescription(
-        { id: "usage", name: "Usage" },
-        "installed",
-        "bb connect: timed out waiting for the tunnel client.",
-      ),
-    },
-  },
-  {
-    id: "plugin-updated",
-    group: "Plugin management",
-    label: "update success",
-    source: "UpdatePluginDialog / PluginUpdatesCard",
-    usage: [
-      "Plugin update succeeds",
-      "Plugin name opens its installed detail page",
-    ],
-    current: {
-      tone: "success",
-      title: "Plugin updated",
-      description: pluginNotificationDescription(
-        { id: "usage", name: "Usage" },
-        "installed",
-        "Now running 1.4.0.",
-      ),
-    },
-  },
-  {
     id: "plugin-installed",
     group: "Plugin management",
     label: "install success",

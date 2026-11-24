@@ -45,7 +45,6 @@ export function useSettingsStoryRoute(): SettingsStoryRoute {
 }
 
 const STORY_SEARCH_CONDITIONS: ReadonlySet<SettingsSearchCondition> = new Set([
-  "cliCommand",
   "desktopBrowser",
   "filePreferences",
   "performanceDiagnostics",

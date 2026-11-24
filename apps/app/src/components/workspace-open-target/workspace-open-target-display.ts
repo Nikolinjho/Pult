@@ -8,11 +8,7 @@ const WORKSPACE_OPEN_TARGET_FALLBACK_LABELS: Record<
   string | undefined
 > = {
   "android-studio": "Android Studio",
-  antigravity: "Antigravity",
-  bbedit: "BBEdit",
-  cursor: "Cursor",
   "default-app": "Default App",
-  "devin-desktop": "Devin Desktop",
   emacs: "Emacs",
   "file-manager": "File Manager",
   finder: "Finder",

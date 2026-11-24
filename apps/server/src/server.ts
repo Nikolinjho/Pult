@@ -1,5 +1,5 @@
 import { createPluginUpdateJobs } from "./services/plugins/plugin-update-jobs.js";
-import { registerPluginUpdateJobRoutes } from "./routes/plugin-update-jobs.js";
+import { registerPluginUpdateRoutes } from "./routes/plugin-update-jobs.js";
 import {
   recheckEnvironmentProvisioning,
   recheckEnvironmentProviderCreations,
@@ -141,7 +141,10 @@ import { rankAcceptedAssetEncodings } from "./asset-content-encoding.js";
 import { apiJsonCompression } from "./api-response-compression.js";
 import { APP_SURFACE_WEB, type AppSurface } from "@bb/config/app-surface";
 import type { ServerBindHost } from "@bb/config/server";
-import { registerServerMoveRoutes } from "./routes/server-move.js";
+import {
+  registerServerExportRoute,
+  registerServerMoveRoutes,
+} from "./routes/server-move.js";
 import { registerServerSweepRoutes } from "./routes/server-sweeps.js";
 import {
   INTERNAL_SERVER_MOVE_PENDING_PATH,
@@ -919,10 +922,14 @@ export function createApp(
   const pluginInstallJobs = createPluginInstallJobs({
     notifyChanged: () => deps.hub.notifySystem(["plugin-install-jobs-changed"]),
   });
-  const pluginUpdateJobs = createPluginUpdateJobs({
-    notifyChanged: () => deps.hub.notifySystem(["plugin-update-jobs-changed"]),
-  });
-  registerPluginUpdateJobRoutes(publicApi, pluginUpdateJobs);
+  if (options?.localOnly !== true) {
+    const pluginUpdateJobs = createPluginUpdateJobs({
+      notifyChanged: () =>
+        deps.hub.notifySystem(["plugin-update-jobs-changed"]),
+    });
+    registerPluginUpdateRoutes(publicApi, pluginService, pluginUpdateJobs);
+    registerServerMoveRoutes(publicApi, deps, serverMove);
+  }
   registerPluginInstallJobRoutes(publicApi, pluginInstallJobs);
   registerPluginCatalogRoutes(
     publicApi,
@@ -934,11 +941,14 @@ export function createApp(
     deps,
     pluginService,
     pluginInstallJobs,
-    pluginUpdateJobs,
     upgradeWebSocket,
   );
   registerSkillsRegistryRoutes(publicApi, deps);
-  registerServerMoveRoutes(publicApi, deps, serverMove);
+  registerServerExportRoute(
+    publicApi,
+    deps,
+    options?.localOnly === true ? null : serverMove,
+  );
   registerServerSweepRoutes(publicApi, deps);
   app.route("/api/v1", publicApi);
   app.use("/api/v1/*", () => {
@@ -955,10 +965,16 @@ export function createApp(
       pending: serverMoveOptions.manualImportPending,
     }),
   });
-  registerInternalServerMoveRoutes(internalApi, deps, {
-    pending: pendingServerMove,
-    serverMove,
-  });
+  if (
+    options?.localOnly !== true ||
+    pendingServerMove !== null ||
+    serverMoveOptions.restoredRun !== null
+  ) {
+    registerInternalServerMoveRoutes(internalApi, deps, {
+      pending: pendingServerMove,
+      serverMove,
+    });
+  }
   registerInternalSkillRoutes(internalApi, deps);
   registerInternalPluginHostArtifactRoutes(internalApi, deps);
   registerInternalEventRoutes(internalApi, deps);

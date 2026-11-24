@@ -68,7 +68,7 @@ describe("marketplace publisher labels", () => {
     ).toBe("BB Community");
   });
 
-  it("keeps a store-installed bundled plugin on BB Official", () => {
+  it("указывает Пульт для встроенного плагина, установленного из каталога", () => {
     const labels = publisherLabels([
       { marketplaceName: "bb-community", displayName: "BB Community" },
     ]);
@@ -80,10 +80,10 @@ describe("marketplace publisher labels", () => {
         catalogMarketplaceName: "bb-community",
         labels,
       }),
-    ).toBe("BB Official");
+    ).toBe("Bundled with Pult");
   });
 
-  it("badges bundled plugins BB Official and user installs not at all", () => {
+  it("показывает подпись только у встроенных плагинов", () => {
     const labels = publisherLabels([]);
 
     expect(
@@ -93,7 +93,7 @@ describe("marketplace publisher labels", () => {
         catalogMarketplaceName: null,
         labels,
       }),
-    ).toBe("BB Official");
+    ).toBe("Bundled with Pult");
     expect(
       pluginPublisherLabel({
         sourceKind: "git",

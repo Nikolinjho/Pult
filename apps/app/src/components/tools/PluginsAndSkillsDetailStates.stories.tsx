@@ -8,13 +8,9 @@ import {
 } from "@bb/shared-ui/resource-list";
 import { Switch } from "@bb/shared-ui/switch";
 import { AddPluginDialog } from "@/components/plugin/management/AddPluginDialog";
-import { PluginDetailReleaseControl } from "@/components/plugin/management/PluginUpdatesCard";
 import type { PluginCatalogSearchEntry } from "@/hooks/queries/plugin-catalog-queries";
 import { pluginSourceQueryKey } from "@/hooks/queries/query-keys";
-import {
-  EMPTY_PLUGIN_UPDATE_STATE,
-  type PluginListItem,
-} from "@/hooks/queries/plugin-settings-queries";
+import type { PluginListItem } from "@/hooks/queries/plugin-settings-queries";
 import {
   removePluginSlotRegistrations,
   setPluginSlotRegistrations,
@@ -59,9 +55,6 @@ function PluginStoryQueryBoundary({ children }: { children: ReactNode }) {
       "github",
       "github-official",
       "github-app-surfaces",
-      "github-update-available",
-      "github-update-failed",
-      "github-compatibility-blocked",
       "enterprise-issue-tracker-synchronization",
     ]) {
       client.setQueryData(pluginSourceQueryKey(pluginId), {
@@ -451,33 +444,6 @@ const AWKWARD_PLUGIN: PluginListItem = {
   ],
 };
 
-const UPDATE_AVAILABLE_PLUGIN: PluginListItem = {
-  ...PLUGIN,
-  id: "github-update-available",
-  updateState: {
-    ...EMPTY_PLUGIN_UPDATE_STATE,
-    availableVersion: "1.5.0",
-    availableLabel: "1.5.0",
-    lastCheckAt: new Date(2026, 6, 20).getTime(),
-  },
-};
-
-const UPDATE_FAILED_PLUGIN: PluginListItem = {
-  ...PLUGIN,
-  id: "github-update-failed",
-  updateState: {
-    ...EMPTY_PLUGIN_UPDATE_STATE,
-    availableVersion: "1.5.0",
-    availableLabel: "1.5.0",
-    lastFailure: {
-      version: "1.5.0",
-      label: "1.5.0",
-      at: new Date(2026, 6, 22).getTime(),
-      detail: "The plugin failed to load after the update.",
-    },
-  },
-};
-
 const BUNDLED_PLUGIN: PluginListItem = {
   ...PLUGIN,
   id: "github-bundled",
@@ -527,65 +493,6 @@ Sign in once with \`gh auth login\`. The plugin reuses your GitHub CLI session a
   compatible: true,
   incompatibleReason: null,
 } satisfies PluginCatalogSearchEntry;
-
-const COMPATIBILITY_BLOCKED_PLUGIN: PluginListItem = {
-  ...PLUGIN,
-  id: "github-compatibility-blocked",
-  updateState: {
-    ...EMPTY_PLUGIN_UPDATE_STATE,
-    blockedVersion: "2.0.0",
-    blockedLabel: "2.0.0",
-    blockedReasons: ["Requires bb 0.20 or newer, and this bb is 0.18."],
-  },
-};
-
-function FailedReleaseLifecycle() {
-  const [plugin, setPlugin] = useState(UPDATE_FAILED_PLUGIN);
-
-  useEffect(() => {
-    const originalFetch = globalThis.fetch;
-    const lifecycle = new AbortController();
-    globalThis.fetch = async (input, init) => {
-      const url =
-        typeof input === "string"
-          ? input
-          : input instanceof URL
-            ? input.href
-            : input.url;
-      if (!url.endsWith(`/plugins/${UPDATE_FAILED_PLUGIN.id}/update`)) {
-        return originalFetch.call(globalThis, input, init);
-      }
-
-      await new Promise((resolve) => window.setTimeout(resolve, 8_000));
-      if (!lifecycle.signal.aborted) {
-        setPlugin((current) => ({
-          ...current,
-          version: "1.5.0",
-          updateState: {
-            ...EMPTY_PLUGIN_UPDATE_STATE,
-            outcome: "current",
-            lastCheckAt: Date.now(),
-          },
-        }));
-      }
-      return new Response(
-        JSON.stringify({
-          applied: true,
-          from: { version: "1.4.0", display: "1.4.0" },
-          to: { version: "1.5.0", display: "1.5.0" },
-          outcome: "updated",
-        }),
-        { status: 200, headers: { "content-type": "application/json" } },
-      );
-    };
-    return () => {
-      lifecycle.abort();
-      globalThis.fetch = originalFetch;
-    };
-  }, []);
-
-  return <Plugin plugin={plugin} />;
-}
 
 function Plugin({
   plugin,
@@ -795,27 +702,6 @@ export function PluginDetailStates() {
           <Plugin plugin={BUNDLED_PLUGIN} />
         </State>
 
-        <State
-          name="Update available"
-          note="Identity and path use the standard detail header. Installed date and current version remain passive table facts; the compact Update action sits in the Release section header, separate from activation and ownership."
-        >
-          <Plugin plugin={UPDATE_AVAILABLE_PLUGIN} />
-        </State>
-
-        <State
-          name="Update failed"
-          note="The current version is still running after rollback. A dedicated Update row explains what was restored; Retry remains the primary Release action above the table."
-        >
-          <Plugin plugin={UPDATE_FAILED_PLUGIN} />
-        </State>
-
-        <State
-          name="Compatibility blocked"
-          note="A newer release requires a newer bb. A dedicated Update row explains the requirement and preserved version; there is no unavailable action or modal."
-        >
-          <Plugin plugin={COMPATIBILITY_BLOCKED_PLUGIN} />
-        </State>
-
         <State name="Route loading" note="Before the plugin list resolves.">
           <Plugin plugin={null} isLoading />
         </State>
@@ -940,47 +826,6 @@ export function PluginBannerStates() {
               hasSettings: false,
             }}
           />
-        </State>
-      </Story>
-    </PluginStoryQueryBoundary>
-  );
-}
-
-export function PluginReleaseStates() {
-  return (
-    <PluginStoryQueryBoundary>
-      <Story
-        title="Plugin release states"
-        description="Release actions stay beside the section label. A dedicated Update row appears only when a release is available, failed, or blocked; successful updates return to the normal release state after a transient confirmation."
-        renderedLabel="Rendered detail page"
-        renderedNote="The real Release section below plugin identity"
-      >
-        <State
-          name="Release · normal"
-          note="No update action or outcome is present. Release contains only the installed date and current version."
-        >
-          <Plugin plugin={PLUGIN} />
-        </State>
-
-        <State
-          name="Release · update available"
-          note="The Update row names the available version while the optional action stays in the Release section header and opens confirmation before changing anything."
-        >
-          <Plugin plugin={UPDATE_AVAILABLE_PLUGIN} />
-        </State>
-
-        <State
-          name="Release · failed / retry / updating / completed"
-          note="The Update row explains the rollback while Retry stays beside Release. Click Retry to inspect the real pending action for 8 seconds; success advances Version to 1.5.0, removes the stale Update row, and shows the production completion toast."
-        >
-          <FailedReleaseLifecycle />
-        </State>
-
-        <State
-          name="Release · update blocked"
-          note="Not a banner and not a failed attempt. The Update row names the bb-version requirement and preserved installed version; there is no unavailable action or dialog to dismiss."
-        >
-          <Plugin plugin={COMPATIBILITY_BLOCKED_PLUGIN} />
         </State>
       </Story>
     </PluginStoryQueryBoundary>
@@ -1284,26 +1129,6 @@ export function ResourceControlStates() {
             state="BB Official built-in actions"
             control={<NoControl>No ownership menu</NoControl>}
             meaning="Built-in plugins cannot be uninstalled or source-edited here."
-          />
-        </ControlTable>
-
-        <ControlTable
-          title="Plugin release actions"
-          description="Update and Retry are primary Release actions. Their context stays with Version; a blocked update has no unavailable action. The complete flow is demonstrated in Plugin release states."
-        >
-          <ControlRow
-            state="Update available"
-            control={
-              <PluginDetailReleaseControl plugin={UPDATE_AVAILABLE_PLUGIN} />
-            }
-            meaning="A compatible release is available; no warning or failure has occurred."
-          />
-          <ControlRow
-            state="Retry update"
-            control={
-              <PluginDetailReleaseControl plugin={UPDATE_FAILED_PLUGIN} />
-            }
-            meaning="The last attempt rolled back; the compatible update remains available to retry."
           />
         </ControlTable>
 

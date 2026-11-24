@@ -110,7 +110,7 @@ interface PluginCardAuthorProps {
 
 function pluginCardAuthorName(entry: PluginCardAuthorProps["entry"]): string {
   return entry.marketplace === "bb-official"
-    ? "BB Official"
+    ? "Bundled with Pult"
     : (entry.author?.name ?? entry.publisherLabel);
 }
 

@@ -1,35 +1,9 @@
-import { useState, type ReactNode } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { EMPTY_PLUGIN_UPDATE_STATE } from "@/hooks/queries/plugin-settings-queries";
+import type { ReactNode } from "react";
 import { PluginRowSignalView } from "./PluginRowSignal";
-import { UpdatePluginDialog } from "./UpdatePluginDialog";
-import { makePluginListItem } from "@/test/fixtures/plugins";
 
 export default {
   title: "plugin/Row Signal",
 };
-
-const FULL_HASH = "a985e1d5523398e9c7459d35679142cc4339771e";
-
-const GIT_PLUGIN = makePluginListItem({
-  id: "prompt-shaper",
-  source:
-    "git:https://github.com/brsbl/bb-plugins.git@1c6bb2e8ad3551466981e7eb027cc4b1f3428cac",
-  rootDir: "/home/user/.bb/plugins/prompt-shaper",
-  description: "Enhance a rough composer draft before sending it.",
-  name: "Prompt Improver",
-  icon: "AiContentGenerator01",
-  app: { hasApp: true, bundle: null },
-  provenance: "catalog",
-  catalogEntryId: "prompt-shaper",
-  publisherLabel: "BB Community",
-  sourceDisplay: "git · github.com/brsbl/bb-plugins",
-  updateState: {
-    ...EMPTY_PLUGIN_UPDATE_STATE,
-    availableVersion: FULL_HASH,
-    availableLabel: FULL_HASH.slice(0, 7),
-  },
-});
 
 function StateRow({
   label,
@@ -46,58 +20,18 @@ function StateRow({
   );
 }
 
-export const UpdateStates = () => (
+export const RuntimeStatus = () => (
   <div className="flex max-w-xl flex-col gap-3 p-4">
-    <StateRow label="Semver update — button names the version">
-      <PluginRowSignalView
-        signal={{ kind: "update", version: "1.2.0" }}
-        onUpdateClick={() => {}}
-        onStatusClick={() => {}}
-      />
-    </StateRow>
-    <StateRow label="Git update — hash never shows in the row">
-      <PluginRowSignalView
-        signal={{ kind: "update", version: FULL_HASH }}
-        onUpdateClick={() => {}}
-        onStatusClick={() => {}}
-      />
-    </StateRow>
-    <StateRow label="No update available — the slot stays empty">{}</StateRow>
-    <StateRow label="Status signal (unrelated failure) keeps its tone">
+    <StateRow label="Degraded plugin">
       <PluginRowSignalView
         signal={{
-          kind: "status",
           icon: "AlertTriangle",
-          label: "Update failed",
-          tone: "error",
-          detail: "Rolled back to 0.1.0",
+          label: "Degraded",
+          tone: "warning",
+          detail: "One background service failed.",
         }}
-        onUpdateClick={() => {}}
         onStatusClick={() => {}}
       />
     </StateRow>
   </div>
 );
-
-export const UpdateDialogShortHash = () => {
-  const [queryClient] = useState(() => new QueryClient());
-  const [open, setOpen] = useState(true);
-  return (
-    <QueryClientProvider client={queryClient}>
-      <div className="p-4">
-        <button
-          type="button"
-          className="rounded-md border border-border px-3 py-1.5 text-sm"
-          onClick={() => setOpen(true)}
-        >
-          Reopen dialog
-        </button>
-        <UpdatePluginDialog
-          plugin={GIT_PLUGIN}
-          open={open}
-          onOpenChange={setOpen}
-        />
-      </div>
-    </QueryClientProvider>
-  );
-};

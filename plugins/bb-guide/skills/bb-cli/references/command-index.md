@@ -105,29 +105,16 @@ Use `--selected-model <model-id>` to discover its reasoning choices and include 
 ## server
 
 - `bb server`
-- `bb server move`
-- `bb server move status`
-- `bb server move cancel`
 - `bb server export`
 - `bb server import`
-- `bb server unlock`
-- `bb server allow-connect`
-- `bb server delete-old-copy`
 - `bb server sweeps`
 - `bb server sweeps retry`
-- `bb server install-machine-service`
 
 ## updates
 
 - `bb updates`
 - `bb updates status`
 - `bb updates apply`
-- `bb updates app`
-- `bb updates app status`
-- `bb updates app apply`
-- `bb updates app cancel`
-- `bb updates app auto`
-- `bb updates app dismiss`
 
 ## terminal
 
@@ -266,9 +253,6 @@ Use `--selected-model <model-id>` to discover its reasoning choices and include 
 - `bb plugin install`
 - `bb plugin install-jobs`
 - `bb plugin cancel-install`
-- `bb plugin outdated`
-- `bb plugin update`
-- `bb plugin update-jobs`
 - `bb plugin new`
 - `bb plugin types`
 - `bb plugin migrate`
@@ -312,8 +296,6 @@ Use `--selected-model <model-id>` to discover its reasoning choices and include 
 - `bb skill registry`
 - `bb skill registry detail`
 - `bb skill install`
-- `bb skill cli-skills-status`
-- `bb skill install-cli-skills`
 
 ## guide
 

@@ -146,10 +146,10 @@ function actionableTargets(
 }
 
 function printUpdatesTable(args: {
-  appRow: readonly [string, string, string];
+  appRow: readonly [string, string, string] | null;
   entries: readonly MachineUpdatesEntry[];
 }): void {
-  const rows: string[][] = [[...args.appRow]];
+  const rows: string[][] = args.appRow === null ? [] : [[...args.appRow]];
   for (const entry of args.entries) {
     if (entry.host.status !== "connected") {
       rows.push([entry.host.name, "-", "offline"]);
@@ -635,15 +635,24 @@ function registerAppUpdateCommands(
 export function registerUpdatesCommands(
   program: Command,
   getUrl: () => string,
+  localOnly = false,
 ): void {
   const updates = program
     .command("updates")
-    .description("Inspect and apply bb and provider CLI updates");
-  registerAppUpdateCommands(updates, getUrl);
+    .description(
+      localOnly
+        ? "Inspect and apply provider CLI updates"
+        : "Inspect and apply bb and provider CLI updates",
+    );
+  if (!localOnly) registerAppUpdateCommands(updates, getUrl);
 
   updates
     .command("status", { isDefault: true })
-    .description("Show bb and provider CLI update status across machines")
+    .description(
+      localOnly
+        ? "Show provider CLI update status across machines"
+        : "Show bb and provider CLI update status across machines",
+    )
     .option("--machine <id-or-name>", "Limit to one machine")
     .option("--json", "Print machine-readable JSON output")
     .action(
@@ -651,7 +660,7 @@ export function registerUpdatesCommands(
         const sdk = createCliBbSdk(getUrl());
         const [version, appUpdate, hosts] = await Promise.all([
           sdk.system.version(),
-          readAppUpdateStatus(sdk, false),
+          localOnly ? null : readAppUpdateStatus(sdk, false),
           sdk.hosts.list(),
         ]);
         const entries = await collectMachineUpdates(
@@ -673,7 +682,7 @@ export function registerUpdatesCommands(
         }
 
         printUpdatesTable({
-          appRow: appRowFromStatus({ appUpdate, version }),
+          appRow: localOnly ? null : appRowFromStatus({ appUpdate, version }),
           entries,
         });
       }),

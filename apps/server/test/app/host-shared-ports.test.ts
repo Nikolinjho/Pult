@@ -1,4 +1,5 @@
 import {
+  getHost,
   heartbeatSession,
   noopNotifier,
   openSession,
@@ -28,10 +29,20 @@ import {
   type TestAppHarness,
 } from "../helpers/test-app.js";
 
-function setup(args: { enrolled?: boolean; online?: boolean } = {}) {
+function setup(
+  args: {
+    connectTransportEnabled?: boolean;
+    enrolled?: boolean;
+    online?: boolean;
+  } = {},
+) {
   const db = createMigratedConnection();
   const hub = new NotificationHub();
-  const sharedPorts = new HostSharedPortCoordinator({ db, hub });
+  const sharedPorts = new HostSharedPortCoordinator({
+    db,
+    hub,
+    connectTransportEnabled: args.connectTransportEnabled,
+  });
   const host = upsertHost(db, noopNotifier, {
     id: "host-1",
     name: "test-host",
@@ -58,6 +69,29 @@ function setup(args: { enrolled?: boolean; online?: boolean } = {}) {
 }
 
 describe("HostSharedPortCoordinator", () => {
+  it("отключает туннели без изменения существующей регистрации daemon", () => {
+    const { db, host, hub, session, sharedPorts } = setup({
+      connectTransportEnabled: false,
+    });
+    if (session === null) throw new Error("expected an enrolled host session");
+    const daemonSocket = createMockHubSocket();
+    hub.registerDaemon(session.id, host.id, daemonSocket);
+
+    expect(() =>
+      sharedPorts.declareSharedPorts({
+        ownerId: "connect",
+        hostId: host.id,
+        ports: [3000],
+      }),
+    ).toThrow("BB Connect port sharing is unavailable in Pult");
+    expect(sharedPorts.pushCurrentSharedPortsForHost(host.id)).toEqual({
+      generation: 0,
+      ports: [],
+    });
+    expect(hub.getDaemonSessionIdForHost(host.id)).toBe(session.id);
+    expect(getHost(db, host.id)?.connectMachineId).toBe("machine-1");
+  });
+
   it("aggregates owner replacements and pushes only changed desired sets", () => {
     const { host, hub, session, sharedPorts } = setup();
     const daemonSocket = createMockHubSocket();

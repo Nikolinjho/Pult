@@ -799,8 +799,8 @@ export function OnboardingPluginCard({
       density="compact"
       disabled={disabled}
       byline={
-        <PluginAuthorByline name="BB Official" github={null} official>
-          BB Official
+        <PluginAuthorByline name="Bundled with Pult" github={null} official>
+          Bundled with Pult
         </PluginAuthorByline>
       }
       footerAction={

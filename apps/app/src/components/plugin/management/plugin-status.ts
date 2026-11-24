@@ -1,7 +1,4 @@
-import type {
-  PluginRangeUpgrade,
-  PluginRuntimeStatus,
-} from "@bb/server-contract";
+import type { PluginRuntimeStatus } from "@bb/server-contract";
 import type { IconName } from "@bb/shared-ui/icon";
 import type { PluginListItem } from "@/hooks/queries/plugin-settings-queries";
 
@@ -56,13 +53,13 @@ function pluginRuntimeRecovery(plugin: PluginListItem): string {
         : "Try reloading it.";
     case "incompatible":
       return plugin.provenance === "builtin"
-        ? "Update bb."
+        ? "Use a compatible Pult build."
         : "Install a compatible version.";
     case "missing":
       if (plugin.source.startsWith("path:"))
         return "Restore the folder, then reload.";
       return plugin.provenance === "builtin"
-        ? "Update or reinstall bb."
+        ? "Reinstall Pult."
         : "Reinstall from its source.";
     case "needs-configuration":
       return plugin.hasSettings ? "" : "Then reload.";
@@ -82,7 +79,7 @@ function pluginRuntimeCondition(plugin: PluginListItem): string {
         ? "Configured folder unavailable."
         : "The plugin couldn't start.";
     case "incompatible":
-      return "This version is incompatible with bb.";
+      return "This version is incompatible with Pult.";
     case "missing":
       return "Plugin files are missing.";
     case "needs-configuration": {
@@ -110,95 +107,22 @@ export function pluginRuntimeStatusPresentation(
   };
 }
 
-export type PluginRowSignal =
-  | { kind: "update"; version: string }
-  | {
-      kind: "status";
-      icon: IconName;
-      label: string;
-      tone: PluginRuntimeStatusPresentation["tone"];
-      detail: string | null;
-    };
-
-export function reviewableRangeUpgrade(
-  plugin: PluginListItem,
-): PluginRangeUpgrade | null {
-  const state = plugin.updateState;
-  return state.availableLabel === null &&
-    state.rangeUpgrade !== null &&
-    state.rangeUpgrade.reasons.length === 0
-    ? state.rangeUpgrade
-    : null;
+export interface PluginRowStatusSignal {
+  icon: IconName;
+  label: string;
+  tone: PluginRuntimeStatusPresentation["tone"];
+  detail: string | null;
 }
 
-type PluginRowStatusSignal = Extract<PluginRowSignal, { kind: "status" }>;
-type PluginRowUpdateSignal = Extract<PluginRowSignal, { kind: "update" }>;
-
-function pluginRowStatusSignal(
+export function pluginRowStatusSignal(
   plugin: PluginListItem,
+  status: PluginRuntimeStatusPresentation | null,
 ): PluginRowStatusSignal | null {
-  const state = plugin.updateState;
-  if (state.lastFailure !== null) {
-    return {
-      kind: "status",
-      icon: "RotateCcw",
-      label: "Update failed",
-      tone: "error",
-      detail:
-        state.lastFailure.detail.length > 0
-          ? state.lastFailure.detail
-          : `Update to ${state.lastFailure.label} failed and was rolled back.`,
-    };
-  }
-  const runtimeStatus = pluginRuntimeStatusPresentation(plugin);
-  if (runtimeStatus !== null) {
-    return {
-      kind: "status",
-      icon: runtimeStatus.icon,
-      label: runtimeStatus.label,
-      tone: runtimeStatus.tone,
-      detail: plugin.statusDetail,
-    };
-  }
-  if (state.outcome === "unavailable") {
-    return {
-      kind: "status",
-      icon: "AlertTriangle",
-      label: "Needs attention",
-      tone: "warning",
-      detail: state.detail,
-    };
-  }
-  return null;
-}
-
-export function pluginRowSignals(plugin: PluginListItem): {
-  status: PluginRowStatusSignal | null;
-  update: PluginRowUpdateSignal | null;
-} {
-  const status = pluginRowStatusSignal(plugin);
-  const state = plugin.updateState;
-  if (status === null && state.availableLabel !== null) {
-    return {
-      status,
-      update: { kind: "update", version: state.availableLabel },
-    };
-  }
-  const rangeUpgrade = reviewableRangeUpgrade(plugin);
-  if (
-    rangeUpgrade !== null &&
-    (status === null || state.lastFailure !== null)
-  ) {
-    return {
-      status,
-      update: { kind: "update", version: rangeUpgrade.candidate.label },
-    };
-  }
-  return { status, update: null };
-}
-
-export function pluginHasUpdateSurfaces(plugin: PluginListItem): boolean {
-  if (plugin.source.startsWith("builtin:") || plugin.source.startsWith("path:"))
-    return false;
-  return plugin.provenance === "direct" || plugin.provenance === "catalog";
+  if (status === null) return null;
+  return {
+    icon: status.icon,
+    label: status.label,
+    tone: status.tone,
+    detail: plugin.statusDetail,
+  };
 }

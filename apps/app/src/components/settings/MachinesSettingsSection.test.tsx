@@ -12,7 +12,6 @@ import { makeHost } from "@bb/test-helpers/domain-fixtures";
 import { RETRY_ACTION_ICON } from "@bb/domain/update-state";
 import { HOST_DAEMON_PROTOCOL_VERSION } from "@bb/host-daemon-contract";
 import type {
-  ServerMoveStatus,
   SystemConfigResponse,
   SystemMachineProvider,
 } from "@bb/server-contract";
@@ -20,7 +19,6 @@ import { MemoryRouter } from "react-router-dom";
 import { defaultExperiments, type Host } from "@bb/domain";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sdk } from "@/lib/sdk";
-import { serverMoveStatusQueryKey } from "@/hooks/queries/query-keys";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
 import { makeSystemConfig } from "@/test/fixtures/system-config";
 import { MachinesSettingsSection } from "./MachinesSettingsSection";
@@ -29,11 +27,6 @@ import { LocationProbe } from "@/test/location-probe";
 
 vi.mock("@/lib/sdk", () => ({
   sdk: {
-    experimental_server: {
-      checkMove: vi.fn(),
-      moveStatus: vi.fn(),
-      startMove: vi.fn(),
-    },
     hosts: {
       delete: vi.fn(),
       list: vi.fn(),
@@ -107,7 +100,7 @@ function systemConfig(): SystemConfigResponse {
   return makeSystemConfig({
     primaryHostId: "host_primary",
     primaryHostPlatform: "darwin",
-    experiments: { ...defaultExperiments, serverMove: true },
+    experiments: defaultExperiments,
   });
 }
 
@@ -163,33 +156,12 @@ async function openHostMenu(hostName: string): Promise<void> {
   );
 }
 
-function preparingMove(): ServerMoveStatus {
-  return {
-    moveId: "move_1",
-    state: "preparing",
-    mode: "connect",
-    targetHostId: "host_desk",
-    targetHostName: "desk",
-    serverUrl: "https://sawyer.getbb.app",
-    destinationStatusUrl: null,
-    startedAt: NOW,
-    finishedAt: null,
-    error: null,
-    steps: [{ id: "stop-work", status: "running", message: null }],
-    cancellable: true,
-  };
-}
-
 const deskHost = host({ id: "host_desk", name: "desk" });
 
 beforeEach(() => {
   hostDaemon.localDaemonHostId = "host_primary";
   hostDaemon.platform = "darwin";
   vi.mocked(sdk.hosts.experimental_listProviders).mockResolvedValue([]);
-  vi.mocked(sdk.experimental_server.moveStatus).mockResolvedValue({
-    move: null,
-    lastMove: null,
-  });
 });
 
 afterEach(() => {
@@ -749,7 +721,7 @@ describe("MachinesSettingsSection", () => {
     focusWithKeyboard(removeItem);
     expect(
       await screen.findByRole("tooltip", {
-        name: "The server machine can't be removed. Move the server to another machine first.",
+        name: "The server machine can't be removed.",
       }),
     ).toBeDefined();
     fireEvent.click(removeItem);
@@ -759,53 +731,26 @@ describe("MachinesSettingsSection", () => {
     expect(vi.mocked(sdk.hosts.delete)).not.toHaveBeenCalled();
   });
 
-  it("points the explainer at Move server here", async () => {
-    vi.mocked(sdk.system.config).mockResolvedValue(systemConfig());
-    vi.mocked(sdk.hosts.list).mockResolvedValue([primaryHost]);
-    stubSidebarBootstrapFetch();
-
-    renderSection();
-
-    expect(
-      await screen.findByText(/To change which machine runs the server/u),
-    ).toBeDefined();
-  });
-
-  it("keeps Move server here and its explainer hidden while the serverMove experiment is off", async () => {
+  it("показывает пояснение о сервере Pult и оставляет действия с машиной", async () => {
     vi.mocked(sdk.system.config).mockResolvedValue({
       ...systemConfig(),
-      experiments: defaultExperiments,
+      experiments: { ...defaultExperiments, serverMove: true },
     });
     vi.mocked(sdk.hosts.list).mockResolvedValue([primaryHost, deskHost]);
     stubSidebarBootstrapFetch();
 
     renderSection();
 
-    await screen.findByText("desk");
     expect(
-      screen.getByText(/awake and online to run the server\.$/u),
+      await screen.findByText(/connect to one Pult server/u),
     ).toBeDefined();
-    expect(
-      screen.queryByText(/To change which machine runs the server/u),
-    ).toBeNull();
     await openHostMenu("desk");
-    await screen.findByRole("menuitem", { name: "Rename" });
+    expect(
+      await screen.findByRole("menuitem", { name: "Rename" }),
+    ).toBeDefined();
     expect(
       screen.queryByRole("menuitem", { name: "Move server here" }),
     ).toBeNull();
-    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
-    await waitFor(() => {
-      expect(screen.queryByRole("menu")).toBeNull();
-    });
-    await openHostMenu("MacBook Pro");
-    focusWithKeyboard(
-      await screen.findByRole("menuitem", { name: "Remove machine" }),
-    );
-    expect(
-      await screen.findByRole("tooltip", {
-        name: "The server machine can't be removed.",
-      }),
-    ).toBeDefined();
   });
 
   it("keeps a dialog chosen from the row menu with the keyboard open", async () => {
@@ -869,65 +814,5 @@ describe("MachinesSettingsSection", () => {
     expect(
       await screen.findByText("Waiting for the machine to reconnect…"),
     ).toBeDefined();
-  });
-
-  it("hides Move server here while a move is underway", async () => {
-    vi.mocked(sdk.system.config).mockResolvedValue(systemConfig());
-    vi.mocked(sdk.hosts.list).mockResolvedValue([primaryHost, deskHost]);
-    vi.mocked(sdk.experimental_server.moveStatus).mockResolvedValue({
-      move: preparingMove(),
-      lastMove: null,
-    });
-    stubSidebarBootstrapFetch();
-
-    const { queryClient } = renderSectionWithClient();
-
-    await screen.findByText("desk");
-    await waitFor(() => {
-      expect(queryClient.getQueryData(serverMoveStatusQueryKey())).toEqual({
-        move: preparingMove(),
-        lastMove: null,
-      });
-    });
-    await openHostMenu("desk");
-    await screen.findByRole("menuitem", { name: "Rename" });
-    expect(
-      screen.queryByRole("menuitem", { name: "Move server here" }),
-    ).toBeNull();
-  });
-
-  it("opens the move dialog and checks the machine without an address", async () => {
-    vi.mocked(sdk.system.config).mockResolvedValue(systemConfig());
-    vi.mocked(sdk.hosts.list).mockResolvedValue([primaryHost, deskHost]);
-    vi.mocked(sdk.experimental_server.checkMove).mockResolvedValue({
-      targetHostId: "host_desk",
-      targetHostName: "desk",
-      mode: "connect",
-      serverUrl: null,
-      requiresServerUrl: false,
-      targetDataDir: "/home/sawyer/.bb-machines/macbook-pro",
-      existingTargetServerData: null,
-      items: [],
-      canMove: true,
-    });
-    stubSidebarBootstrapFetch();
-
-    renderSection();
-
-    await screen.findByText("desk");
-    await openHostMenu("desk");
-    fireEvent.click(
-      await screen.findByRole("menuitem", { name: "Move server here" }),
-    );
-
-    expect(
-      await screen.findByRole("heading", { name: "Move the server to desk" }),
-    ).toBeDefined();
-    expect(screen.getByTestId("location").textContent).toBe("/");
-    await waitFor(() => {
-      expect(vi.mocked(sdk.experimental_server.checkMove)).toHaveBeenCalledWith(
-        { targetHostId: "host_desk", serverUrl: null },
-      );
-    });
   });
 });

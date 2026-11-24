@@ -18,12 +18,10 @@ import { machineActions } from "@/components/machines/machine-actions";
 import { MachineReconnectDialog } from "@/components/machines/MachineReconnectDialog";
 import { MachineRemoveDialog } from "@/components/machines/MachineRemoveDialog";
 import { MachineStatusDot } from "@/components/machines/MachineStatusDot";
-import { MoveServerDialog } from "@/components/machines/MoveServerDialog";
 import {
   machineStatusLabel,
   machineStatusTone,
 } from "@/components/machines/machine-status";
-import { canMoveServerHere } from "@/components/machines/server-move";
 import { MachineRenameDialog } from "@/components/settings/MachineRenameDialog";
 import { MachineLabel } from "@/components/machines/MachineLabel";
 import {
@@ -41,7 +39,6 @@ import {
 } from "@/hooks/mutations/host-mutations";
 import { useHosts } from "@/hooks/queries/host-queries";
 import { useSystemMachineProviders } from "@/hooks/queries/machine-provider-queries";
-import { useServerMoveStatus } from "@/hooks/queries/server-move-queries";
 import { useSidebarNavigation } from "@/hooks/queries/sidebar-navigation-query";
 import { useSystemConfig } from "@/hooks/queries/system-queries";
 import { machineAttentionIssue } from "@/hooks/useMachineAttention";
@@ -80,9 +77,6 @@ interface MachineRowProps {
   onSuspend: () => void;
   onResume: () => void;
   onRetryCleanup: () => void;
-  canMoveServerHere: boolean;
-  onMoveServerHere: () => void;
-  serverMoveEnabled: boolean;
   lifecycleActionPending: boolean;
   retryUpdatePending: boolean;
   machineProvider: SystemMachineProvider | null;
@@ -103,9 +97,6 @@ export function MachineRowContent({
   onSuspend,
   onResume,
   onRetryCleanup,
-  canMoveServerHere,
-  onMoveServerHere,
-  serverMoveEnabled,
   lifecycleActionPending,
   retryUpdatePending,
   machineProvider,
@@ -171,8 +162,6 @@ export function MachineRowContent({
                 host,
                 machineProvider,
                 isPrimary,
-                canMoveServerHere,
-                serverMoveEnabled,
                 lifecycleActionPending,
                 retryUpdatePending,
                 onRename,
@@ -181,7 +170,6 @@ export function MachineRowContent({
                 onSuspend,
                 onResume,
                 onRetryCleanup,
-                onMoveServerHere,
                 onRemove,
               })}
             />
@@ -205,7 +193,6 @@ export function MachinesSettingsSection() {
   const suspendHost = useSuspendHost();
   const resumeHost = useResumeHost();
   const retryHostCleanup = useRetryHostCleanup();
-  const serverMoveStatus = useServerMoveStatus();
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [showAllMachines, setShowAllMachines] = useState(false);
   const [renameTarget, setRenameTarget] = useState<Host | null>(null);
@@ -213,12 +200,9 @@ export function MachinesSettingsSection() {
   const [reconnectTargetId, setReconnectTargetId] = useState<string | null>(
     null,
   );
-  const [moveServerTarget, setMoveServerTarget] = useState<Host | null>(null);
 
   const hosts = hostsQuery.data;
   const serverPrimaryHostId = systemConfig.data?.primaryHostId ?? null;
-  const serverMoveEnabled = systemConfig.data?.experiments.serverMove ?? false;
-  const serverMove = serverMoveStatus.data?.move ?? null;
   const projects = sidebarNavigationQuery.data?.projects;
   const projectCountByHostId = useMemo(() => {
     const counts = new Map<string, number>();
@@ -313,17 +297,6 @@ export function MachinesSettingsSection() {
                 appToast.success(`Cleanup retried for ${host.name}`),
             })
           }
-          canMoveServerHere={
-            systemConfig.data !== undefined &&
-            canMoveServerHere({
-              host,
-              primaryHostId: serverPrimaryHostId,
-              move: serverMove,
-              serverMoveEnabled,
-            })
-          }
-          onMoveServerHere={() => setMoveServerTarget(host)}
-          serverMoveEnabled={serverMoveEnabled}
           lifecycleActionPending={
             (suspendHost.isPending && suspendHost.variables === host.id) ||
             (resumeHost.isPending && resumeHost.variables === host.id) ||
@@ -406,20 +379,10 @@ export function MachinesSettingsSection() {
           <div className="min-w-0 space-y-1 text-xs leading-relaxed text-subtle-foreground">
             <p className="font-medium text-foreground">How machines connect</p>
             <p>
-              All your machines connect to one central bb server, where your
-              threads and settings are stored. Choose a machine that can stay
-              awake and online to run the server.
+              All your machines connect to one Pult server, where your threads
+              and settings are stored. Choose a machine that can stay awake and
+              online to run the server.
             </p>
-            {serverMoveEnabled ? (
-              <p>
-                To change which machine runs the server, open the ⋯ menu on
-                another machine below and choose{" "}
-                <span className="font-medium text-foreground">
-                  Move server here
-                </span>
-                .
-              </p>
-            ) : null}
           </div>
         </div>
         <div
@@ -493,13 +456,6 @@ export function MachinesSettingsSection() {
         target={removeTarget}
         onOpenChange={(open) => {
           if (!open) setRemoveTarget(null);
-        }}
-      />
-
-      <MoveServerDialog
-        target={moveServerTarget}
-        onOpenChange={(open) => {
-          if (!open) setMoveServerTarget(null);
         }}
       />
     </>

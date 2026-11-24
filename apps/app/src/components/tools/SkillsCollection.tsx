@@ -58,7 +58,7 @@ function providerLabel(
   provider: SkillProvider | null,
   providerRoster: ProviderRoster,
 ): string {
-  if (provider === null) return "bb";
+  if (provider === null) return "Pult";
   return providerRoster.get(provider)?.displayName ?? provider;
 }
 
@@ -118,7 +118,7 @@ function providerFilterLabel(
   filter: ResourceProviderFilter,
   providerRoster: ProviderRoster,
 ): string {
-  if (filter === "owner:bb") return "bb";
+  if (filter === "owner:bb") return "Pult";
   if (filter === "owner:shared") return "Shared";
   return providerLabel(filterProviderId(filter), providerRoster);
 }

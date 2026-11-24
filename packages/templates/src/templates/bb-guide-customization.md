@@ -190,15 +190,9 @@ Thread row metadata adds Organize → Rows → Metadata to the built-in thread l
 a line under each thread title where plugins show details such as the pull
 request number.
 
-Updating when idle adds a "Restart and update bb automatically" switch to
-Settings → Updates (`bb updates app auto on|off`) that has bb check for updates
-every hour and restart into a new version once no thread is running, and
-enables `bb updates app apply --when-idle`; see `bb guide machines`.
-
 Experiments: `bb settings experiment <key> <true|false>` toggles a default-off
-experiment (Settings → Experiments). Experiments that
-gate a feature are documented with it: `serverMove` in `bb guide machines`,
-`performanceDiagnostics` under Server performance diagnostics below.
+experiment (Settings → Experiments). See Server performance diagnostics
+below for `performanceDiagnostics`.
 `agentCpuPriority` runs agent processes and setup and teardown scripts at a
 lower CPU priority (and, on macOS, the bb server and daemon with application
 scheduling) so bb stays responsive under heavy agent load; it takes full effect
@@ -213,8 +207,6 @@ early adopters and applies from the next disconnect.
 `keyedPluginCss` loads plugin stylesheets so that style updates inside other
 plugins' UI, such as the sidebar and composer, skip them; it applies after a
 reload and defaults on for early adopters.
-`pluginUpdates` lists plugin updates on Settings → Updates with Update and
-Update all, and counts them in the sidebar updates badge; see `bb guide plugins`.
 `skipFocusedThreadNotifications` skips the web and desktop system notification
 for a thread open in a visible, focused bb window or tab. It defaults on for
 early adopters.
@@ -227,7 +219,7 @@ background thread instead of during a commit, so heavy writing does not stall
 the server. It applies live and defaults on for early adopters.
 `bb settings general earlyAdopter on` (Settings → Experiments → Become an early
 adopter) turns on the experiments marked Early adopter, currently
-`agentCpuPriority`, `compactExpiredCache`, `keyedPluginCss`, `pluginUpdates`,
+`agentCpuPriority`, `compactExpiredCache`, `keyedPluginCss`,
 `resumeDaemonSessions`, `skipFocusedThreadNotifications`, `threadContextCard`,
 and `walCheckpointWorker`; an
 experiment you set yourself keeps your value.

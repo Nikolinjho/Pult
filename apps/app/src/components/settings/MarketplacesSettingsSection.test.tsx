@@ -279,14 +279,14 @@ describe("MarketplacesSettingsSection", () => {
       {
         ...OFFICIAL,
         name: "bb-official",
-        displayName: "BB Official",
+        displayName: "Bundled with Pult",
         canDisable: false,
       },
     ]);
     const { wrapper } = createQueryClientTestHarness();
     render(<MarketplacesSettingsSection />, { wrapper });
 
-    await screen.findByText("BB Official");
+    await screen.findByText("Bundled with Pult");
     expect(screen.queryByRole("switch")).toBe(null);
   });
 });

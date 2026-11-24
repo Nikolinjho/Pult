@@ -58,6 +58,7 @@ export interface ServerImportArgs {
   confirm: (message: string) => Promise<boolean>;
   now: () => number;
   cliVersion: string;
+  requireServerMoveExperiment: boolean;
 }
 
 interface ParsedVersion {
@@ -193,7 +194,10 @@ export function isDefaultDataDir(dataDir: string): boolean {
   return dataDir === resolve(resolveProdDataDir({ homeDir: homedir() }));
 }
 
-export function resolveLocalDataDir(dataDirOption: string | undefined): string {
+export function resolveLocalDataDir(
+  dataDirOption: string | undefined,
+  localOnly = false,
+): string {
   const homeDir = homedir();
   if (dataDirOption !== undefined) {
     if (dataDirOption.trim().length === 0) {
@@ -203,11 +207,15 @@ export function resolveLocalDataDir(dataDirOption: string | undefined): string {
       parseDataDirEnvValue({ homeDir, rawDataDir: dataDirOption }),
     );
   }
-  const configured = process.env.BB_DATA_DIR;
+  const configured = (
+    localOnly ? process.env.PULT_DATA_DIR : process.env.BB_DATA_DIR
+  )?.trim();
   return resolve(
-    configured === undefined || configured.trim().length === 0
-      ? resolveProdDataDir({ homeDir })
-      : parseDataDirEnvValue({ homeDir, rawDataDir: configured }),
+    configured
+      ? parseDataDirEnvValue({ homeDir, rawDataDir: configured })
+      : localOnly
+        ? join(homeDir, ".local", "share", "pult")
+        : resolveProdDataDir({ homeDir }),
   );
 }
 
@@ -296,7 +304,7 @@ export async function importServerArchive(
     }).catch((error: unknown) => {
       throw describeUnsafeImport(archivePath, error);
     });
-    if (!manifest.serverMoveExperiment) {
+    if (args.requireServerMoveExperiment && !manifest.serverMoveExperiment) {
       throw new Error(
         'This export came from a server with the "Server move" experiment off. Turn on the "Server move" experiment in Settings → Experiments, or run bb settings experiment serverMove true, on that server, then export again.',
       );

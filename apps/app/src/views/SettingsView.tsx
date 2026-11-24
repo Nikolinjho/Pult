@@ -15,7 +15,6 @@ import {
   defaultAppSettings,
   defaultAppTheme,
   defaultExperiments,
-  earlyAdopterExperiments,
   experimentKeys,
   managedBranchPrefixSchema,
   type AppTheme,
@@ -105,11 +104,7 @@ import {
 } from "@/lib/workspace-open-target-preference";
 import { getWorkspaceOpenTargetFallbackLabel } from "@/components/workspace-open-target/workspace-open-target-display";
 import type { LocalHostDaemonAccessState } from "@/lib/local-host-daemon-access";
-import { openUrlInExternalBrowser } from "@/lib/url-open-routing";
 import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
-
-const LOCAL_EDITOR_INTEGRATION_DOCS_URL =
-  "https://github.com/get-bb/bb/blob/main/docs/multiple-devices.md#open-bb-from-another-browser";
 
 interface ThemePreferenceOption {
   label: string;
@@ -215,8 +210,6 @@ function appPaletteLabel(
 interface ExperimentsSettingsSectionProps {
   performanceDiagnosticsAvailable: boolean;
   disabled: boolean;
-  earlyAdopter: boolean;
-  onEarlyAdopterChange: (enabled: boolean) => void;
   experiments: Experiments;
   onExperimentChange: (key: ExperimentKey, enabled: boolean) => void;
 }
@@ -263,9 +256,9 @@ const SETTINGS_DROPDOWN_CONTENT_CLASS =
   "min-w-[var(--radix-dropdown-menu-trigger-width)]";
 
 const CREATE_CUSTOM_PALETTE_PROMPT =
-  "Create a custom bb palette. First run `bb theme dir` to find the custom theme directory. Ask me for the palette name and visual direction, then create `<theme-dir>/<name>/theme.css` with light and dark theme variables compatible with bb's theme tokens.";
+  "Create a custom Pult palette. First run `bb theme dir` to find the custom theme directory. Ask me for the palette name and visual direction, then create `<theme-dir>/<name>/theme.css` with light and dark theme variables compatible with Pult's theme tokens.";
 const PALETTE_SETTING_DESCRIPTION =
-  "Palettes change bb's colors, including syntax colors in diffs and file previews. Choose a built-in palette or create one from a prompt.";
+  "Palettes change Pult's colors, including syntax colors in diffs and file previews. Choose a built-in palette or create one from a prompt.";
 
 interface PaletteMenuItemProps {
   active: boolean;
@@ -493,7 +486,7 @@ async function requestLocalOpenTargetAccess(
   } catch (error) {
     showMutationErrorToast({
       error,
-      fallbackMessage: "Failed to connect to bb on this device",
+      fallbackMessage: "Failed to connect to Pult on this device",
     });
   } finally {
     setPending(false);
@@ -523,10 +516,10 @@ export function LocalOpenTargetSettingsSection({
     const accessDenied = accessState === "denied";
     const accessAvailable = accessState === "available";
     const descriptionText = accessDenied
-      ? "Your browser blocked access to bb on this device. Allow local network access for this site in browser settings, then reload bb."
+      ? "Your browser blocked access to Pult on this device. Allow local network access for this site in browser settings, then reload Pult."
       : accessAvailable
-        ? "bb couldn’t connect to its local editor helper. Make sure the bb desktop app or CLI is running on this device, then retry. If it is already running, a remote browser origin may need to be configured."
-        : "Connect this browser to bb on this device so it can discover installed editors. bb only contacts the local helper after you choose Enable; your browser may ask for local network access.";
+        ? "Pult couldn’t connect to its local editor helper. Make sure the Pult desktop app or CLI is running on this device, then retry. If it is already running, a remote browser origin may need to be configured."
+        : "Enable access so Pult can discover editors on this device. Your browser may ask for permission to access the local network.";
     const buttonLabel = accessRequestPending
       ? accessAvailable
         ? "Retrying…"
@@ -541,28 +534,7 @@ export function LocalOpenTargetSettingsSection({
       <SettingsSection title="File preferences">
         <SettingsWithControl
           label="Local editor integration"
-          description={
-            <>
-              {descriptionText}{" "}
-              <a
-                href={LOCAL_EDITOR_INTEGRATION_DOCS_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-0.5 rounded-sm underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                onClick={(event) => {
-                  event.preventDefault();
-                  openUrlInExternalBrowser(LOCAL_EDITOR_INTEGRATION_DOCS_URL);
-                }}
-              >
-                Setup guide
-                <Icon
-                  name="ExternalLink"
-                  className="size-3 shrink-0"
-                  aria-hidden
-                />
-              </a>
-            </>
-          }
+          description={descriptionText}
         >
           <Button
             type="button"
@@ -656,7 +628,7 @@ function ManagedBranchPrefixSetting({
       label={MANAGED_BRANCH_PREFIX_SETTING_LABEL}
       description={
         valid ? (
-          `bb puts this in front of every branch it creates for a worktree, such as ${draft}${MANAGED_BRANCH_PREFIX_EXAMPLE_SLUG}. Leave it empty for no prefix.`
+          `Pult puts this in front of every branch it creates for a worktree, such as ${draft}${MANAGED_BRANCH_PREFIX_EXAMPLE_SLUG}. Leave it empty for no prefix.`
         ) : (
           <span className="text-destructive" role="alert">
             This prefix cannot start a valid git branch name.
@@ -1124,49 +1096,38 @@ export function PrivacySettingsSection({
 }
 
 const EXPERIMENT_DEFINITIONS: Record<
-  ExperimentKey,
+  VisibleExperimentKey,
   { label: string; description: string }
 > = {
   agentCpuPriority: {
     label: "Lower agent CPU priority",
     description:
-      "Keep bb responsive when agents saturate the CPU. Agent processes, setup and teardown scripts, and the builds and tests they launch run at a lower CPU priority; on macOS the bb server and machine daemon also get app-level scheduling. Terminals keep normal priority. Turning it on or off takes effect after restarting bb, including restarts for updates.",
+      "Keep Pult responsive when agents saturate the CPU. Agent processes, setup and teardown scripts, and the builds and tests they launch run at a lower CPU priority; on macOS the Pult server and machine daemon also get app-level scheduling. Terminals keep normal priority. Turning it on or off takes effect after restarting Pult.",
   },
   compactExpiredCache: {
     label: "Compact before resuming expired sessions",
     description:
-      "When an idle thread holds at least 100k tokens and its prompt cache has expired, the composer offers to compact before your next send. Works with supported providers (e.g. Claude Code, Pi).",
+      "When an idle thread holds at least 100k tokens and its prompt cache has expired, the composer offers to compact before your next send. Available for providers that support compaction.",
   },
   keyedPluginCss: {
     label: "Faster styles inside plugins",
     description:
-      "Load each plugin's stylesheet so the browser can skip it inside other plugins' UI, such as the sidebar and composer, which makes style updates there cheaper. bb marks plugin UI that a plugin labeled the old way so its styles still apply. Applies after a reload.",
+      "Load each plugin's stylesheet so the browser can skip it inside other plugins' UI, such as the sidebar and composer, which makes style updates there cheaper. Pult marks plugin UI that a plugin labeled the old way so its styles still apply. Applies after a reload.",
   },
   performanceDiagnostics: {
     label: "Server performance diagnostics",
     description:
       "Collect CPU profiles and detailed performance logs while the server was launched with --perf-diagnostics. Turning this off stops collection; saved profiles remain.",
   },
-  pluginUpdates: {
-    label: "Plugin updates",
-    description:
-      "List plugins with updates on the Updates page, update them one by one or all at once, and count them in the sidebar updates badge.",
-  },
   resumeDaemonSessions: {
     label: "Keep machines connected through network drops",
     description:
       "When a machine's connection to the server drops for under 30 seconds, it picks up where it left off instead of reconnecting from scratch, so its terminals and running requests carry on. Applies from the next drop.",
   },
-
-  serverMove: {
-    label: "Server move",
-    description:
-      "Move the bb server to another machine from Settings → Machines, and export or import server data with bb server.",
-  },
   skipFocusedThreadNotifications: {
     label: "Skip notifications for the thread you're viewing",
     description:
-      "Don't show a system notification for a thread that is open in a visible, focused bb window or tab. Other threads, and the same thread in a window you're not using, still notify.",
+      "Don't show a system notification for a thread that is open in a visible, focused Pult window or tab. Other threads, and the same thread in a window you're not using, still notify.",
   },
   threadContextCard: {
     label: "Thread context card",
@@ -1176,96 +1137,60 @@ const EXPERIMENT_DEFINITIONS: Record<
   walCheckpointWorker: {
     label: "Background database checkpoints",
     description:
-      "Copy recent writes into bb's database files on a background thread instead of during a save, so heavy writing doesn't pause the server. Applies immediately.",
+      "Copy recent writes into Pult's database files on a background thread instead of during a save, so heavy writing doesn't pause the server. Applies immediately.",
   },
 };
+type VisibleExperimentKey = Exclude<
+  ExperimentKey,
+  "pluginUpdates" | "serverMove"
+>;
+
 export function visibleExperimentKeys(
   performanceDiagnosticsAvailable: boolean,
-): ExperimentKey[] {
+): VisibleExperimentKey[] {
   return experimentKeys.filter(
-    (experimentKey) =>
-      experimentKey !== "performanceDiagnostics" ||
-      performanceDiagnosticsAvailable,
+    (key): key is VisibleExperimentKey =>
+      key !== "pluginUpdates" &&
+      key !== "serverMove" &&
+      (key !== "performanceDiagnostics" || performanceDiagnosticsAvailable),
   );
 }
-
-const EARLY_ADOPTER_LABEL = "Early adopter";
 
 export function ExperimentsSettingsSection({
   performanceDiagnosticsAvailable,
   disabled,
-  earlyAdopter,
-  onEarlyAdopterChange,
   experiments,
   onExperimentChange,
 }: ExperimentsSettingsSectionProps) {
   return (
-    <>
-      <SettingsSection
-        title="Experiments"
-        description="Early features that are off by default. Opt in to try them."
-        banner={
-          <section
-            data-settings-anchor={EARLY_ADOPTER_LABEL}
-            aria-label={EARLY_ADOPTER_LABEL}
-            className="flex scroll-mt-4 items-start gap-3 rounded-lg border border-border bg-accent px-4 py-3.5"
-          >
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-background">
-              <Icon
-                name="Beaker"
-                className="size-4 text-foreground"
-                aria-hidden
-              />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h3 className="text-sm font-semibold text-foreground">
-                Become an early adopter
-              </h3>
-              <p className="mt-0.5 text-xs leading-snug text-subtle-foreground">
-                Get new experiments turned on by default sooner and help us try
-                out features before they reach everyone. Turn this off anytime;
-                experiments you switch yourself keep your choice.
-              </p>
-            </div>
-            <Switch
-              checked={earlyAdopter}
-              disabled={disabled}
-              onCheckedChange={onEarlyAdopterChange}
-              aria-label={EARLY_ADOPTER_LABEL}
-            />
-          </section>
-        }
-      >
-        <div className="space-y-5">
-          {visibleExperimentKeys(performanceDiagnosticsAvailable).map(
-            (experimentKey) => {
-              const definition = EXPERIMENT_DEFINITIONS[experimentKey];
-              return (
-                <SettingsWithControl
-                  key={experimentKey}
-                  label={definition.label}
-                  labelBadge={
-                    earlyAdopterExperiments[experimentKey]
-                      ? EARLY_ADOPTER_LABEL
-                      : undefined
+    <SettingsSection
+      title="Experiments"
+      description="Early features that are off by default. Opt in to try them."
+    >
+      <div className="space-y-5">
+        {visibleExperimentKeys(performanceDiagnosticsAvailable).map(
+          (experimentKey) => {
+            const definition = EXPERIMENT_DEFINITIONS[experimentKey];
+            return (
+              <SettingsWithControl
+                key={experimentKey}
+                label={definition.label}
+                description={definition.description}
+              >
+                <Switch
+                  checked={experiments[experimentKey]}
+                  disabled={disabled}
+                  onCheckedChange={(enabled) =>
+                    onExperimentChange(experimentKey, enabled)
                   }
-                  description={definition.description}
-                >
-                  <Switch
-                    checked={experiments[experimentKey]}
-                    disabled={disabled}
-                    onCheckedChange={(enabled) =>
-                      onExperimentChange(experimentKey, enabled)
-                    }
-                    aria-label={definition.label}
-                  />
-                </SettingsWithControl>
-              );
-            },
-          )}
-        </div>
-      </SettingsSection>
-    </>
+                  aria-label={definition.label}
+                />
+              </SettingsWithControl>
+            );
+          },
+        )}
+      </div>
+    </SettingsSection>
   );
 }
 
@@ -1413,10 +1338,6 @@ export function SettingsView() {
     content = (
       <ExperimentsSettingsSection
         disabled={systemConfigQuery.data === undefined}
-        earlyAdopter={generalSettings.earlyAdopter}
-        onEarlyAdopterChange={(enabled) =>
-          updateGeneralSettingsMutation.mutate({ earlyAdopter: enabled })
-        }
         experiments={experiments}
         performanceDiagnosticsAvailable={
           systemConfigQuery.data?.performanceDiagnosticsAvailable ?? false

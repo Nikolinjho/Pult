@@ -25,7 +25,7 @@ const linearSettings = [
 ];
 
 const allItems = buildSettingsSearchItems({
-  conditions: new Set(["fileOpeners"]),
+  conditions: new Set(["fileOpeners", "performanceDiagnostics"]),
   pluginEntries: [linearPlugin],
   pluginSettings: linearSettings,
   sections: SETTINGS_NAV_SECTIONS,
@@ -76,7 +76,13 @@ describe("searchSettings", () => {
   it("lists a section first, then the settings inside it", () => {
     const titles = searchTitles("experiments");
     expect(titles[0]).toBe("Experiments");
-    expect(titles).toContain("Experiments › Server move");
+    expect(titles).toContain("Experiments › Server performance diagnostics");
+  });
+
+  it("исключает удалённые настройки из поиска", () => {
+    expect(searchTitles("Early adopter")).toEqual([]);
+    expect(searchTitles("Plugin updates")).toEqual([]);
+    expect(searchTitles("Server move")).toEqual([]);
   });
 
   it("points a setting at its section route and carries its anchor", () => {

@@ -69,7 +69,7 @@ const AUTOMATIONS_PLUGIN = {
   hasSettings: false,
   provenance: "builtin",
   publisherKey: "bb-official",
-  publisherLabel: "BB Official",
+  publisherLabel: "Bundled with Pult",
   isOrphanedBuiltin: false,
   sourceDisplay: "builtin · automations",
   updateState: {},
@@ -91,9 +91,9 @@ const GITHUB_CATALOG_ENTRY = {
   category: "Developer tools",
   source: "builtin:github",
   marketplace: "bb-official",
-  marketplaceDisplayName: "BB Official",
+  marketplaceDisplayName: "Bundled with Pult",
   publisherKey: "bb-official",
-  publisherLabel: "BB Official",
+  publisherLabel: "Bundled with Pult",
   official: true,
   author: null,
   installed: false,
@@ -234,7 +234,7 @@ describe("PluginsOverview", () => {
       name: "1 plugin isn’t running",
     });
     expect(
-      within(banner).getByText("This version is incompatible with bb."),
+      within(banner).getByText("This version is incompatible with Pult."),
     ).toBeTruthy();
 
     expect(banner.textContent).not.toContain(
@@ -782,7 +782,7 @@ describe("PluginsOverview", () => {
         publisherLabel: "BB Community",
         catalogEntryId: GITHUB_CATALOG_ENTRY.entryId,
         catalogMarketplaceName: "bb-community",
-        sourceDisplay: "BB Official · GitHub",
+        sourceDisplay: "Bundled with Pult · GitHub",
       },
     ]);
     const { wrapper: QueryClientWrapper } = createQueryClientTestHarness();

@@ -56,12 +56,7 @@ import type {
   WorkspaceOpenTargetRuntime,
 } from "./types.js";
 
-interface MacCommandAdapter extends MacCommandExecutableAdapter {
-  fallbackExecutables?: MacCommandExecutableAdapter[];
-}
-
 interface ResolvedMacCommandExecutable {
-  argsPrefix: string[];
   env?: NodeJS.ProcessEnv;
   file: string;
 }
@@ -1128,48 +1123,34 @@ async function resolveMacBundledExecutable(
     return null;
   }
 
-  for (const relativePath of bundledExecutable.requiredRelativePaths ?? []) {
-    if (!(await pathExists(path.join(appPath, ...relativePath)))) {
-      return null;
-    }
-  }
-
   return {
     file: executablePath,
-    argsPrefix: bundledExecutable.toArgsPrefix?.(appPath) ?? [],
-    env: bundledExecutable.toEnv?.(runtime.env) ?? runtime.env,
+    env: runtime.env,
   };
 }
 
 async function resolveMacCommandExecutable(
   definition: LaunchAdapter,
-  command: MacCommandAdapter,
+  command: MacCommandExecutableAdapter,
   runtime: WorkspaceOpenTargetRuntime,
 ): Promise<ResolvedMacCommandExecutable | null> {
-  for (const candidate of [command, ...(command.fallbackExecutables ?? [])]) {
-    const serviceExecutable = isMacServiceExecutable(candidate.executable);
-    const available = serviceExecutable
-      ? await runtime.hasExecutable(candidate.executable)
-      : await runtime.hasExecutable(candidate.executable, runtime.env);
-    if (available) {
-      return {
-        file: candidate.executable,
-        argsPrefix: [],
-        ...(serviceExecutable ? {} : { env: runtime.env }),
-      };
-    }
-    if (candidate.bundledExecutable !== undefined) {
-      const resolved = await resolveMacBundledExecutable(
+  const serviceExecutable = isMacServiceExecutable(command.executable);
+  const available = serviceExecutable
+    ? await runtime.hasExecutable(command.executable)
+    : await runtime.hasExecutable(command.executable, runtime.env);
+  if (available) {
+    return {
+      file: command.executable,
+      ...(serviceExecutable ? {} : { env: runtime.env }),
+    };
+  }
+  return command.bundledExecutable === undefined
+    ? null
+    : resolveMacBundledExecutable(
         definition,
-        candidate.bundledExecutable,
+        command.bundledExecutable,
         runtime,
       );
-      if (resolved !== null) {
-        return resolved;
-      }
-    }
-  }
-  return null;
 }
 
 async function resolveTerminalEditorCommand(
@@ -1239,14 +1220,11 @@ async function maybeResolveMacLineOpenInvocation(
 
   return {
     file: commandExecutable.file,
-    args: [
-      ...commandExecutable.argsPrefix,
-      ...lineOpenCommand.toArgs({
-        columnNumber: lineOpenCommand.supportsColumn ? args.columnNumber : null,
-        lineNumber: args.lineNumber,
-        path: args.existingPath.path,
-      }),
-    ],
+    args: lineOpenCommand.toArgs({
+      columnNumber: lineOpenCommand.supportsColumn ? args.columnNumber : null,
+      lineNumber: args.lineNumber,
+      path: args.existingPath.path,
+    }),
     env: commandExecutable.env,
   };
 }
@@ -1279,10 +1257,7 @@ async function maybeResolveMacPathOpenInvocation(
   });
   return {
     file: commandExecutable.file,
-    args: [
-      ...commandExecutable.argsPrefix,
-      ...pathOpenCommand.toArgs(openPath),
-    ],
+    args: pathOpenCommand.toArgs(openPath),
     env: commandExecutable.env,
   };
 }
@@ -1550,19 +1525,16 @@ async function resolveMacRemoteSshOpenInvocation(
 
   return {
     file: commandExecutable.file,
-    args: [
-      ...commandExecutable.argsPrefix,
-      ...remoteSshOpenCommand.toArgs({
-        columnNumber: remoteSshOpenCommand.capabilities.openFileAtColumn
-          ? args.columnNumber
-          : null,
-        lineNumber: remoteSshOpenCommand.capabilities.openFileAtLine
-          ? args.lineNumber
-          : null,
-        path: args.path,
-        sshAuthority: args.sshAuthority,
-      }),
-    ],
+    args: remoteSshOpenCommand.toArgs({
+      columnNumber: remoteSshOpenCommand.capabilities.openFileAtColumn
+        ? args.columnNumber
+        : null,
+      lineNumber: remoteSshOpenCommand.capabilities.openFileAtLine
+        ? args.lineNumber
+        : null,
+      path: args.path,
+      sshAuthority: args.sshAuthority,
+    }),
     env: commandExecutable.env,
   };
 }

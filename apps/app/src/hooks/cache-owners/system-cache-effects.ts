@@ -31,7 +31,6 @@ import {
   hostPathExistenceQueryKeyPrefix,
   hostsQueryKey,
   projectsQueryKey,
-  serverMoveStatusQueryKey,
   uiPreferencesQueryKey,
   sidebarNavigationQueryKey,
   systemConfigQueryKey,
@@ -44,7 +43,6 @@ import {
 import { allThreadDefaultExecutionOptionsQueryKeyPrefix } from "../queries/thread-default-execution-options-query";
 import type { QueryClientArg } from "../cache-effect-types";
 import { clearCachedModelCatalogs } from "@/lib/model-catalog-cache";
-import { invalidateAppUpdateStatus } from "./app-update-cache-owner";
 import { invalidatePluginList } from "./plugin-cache-owner";
 import { invalidateSystemVersion } from "./system-version-cache-owner";
 import {
@@ -74,7 +72,6 @@ export function invalidateRealtimeQueriesAfterServerReconnect({
     );
   }
   invalidateSystemVersion({ queryClient });
-  invalidateAppUpdateStatus({ queryClient });
 }
 
 export function refetchErroredRealtimeQueriesOnInitialConnect({
@@ -254,7 +251,6 @@ function getServerReconnectInvalidationQueryKeys(): QueryKey[] {
     hostPathExistenceQueryKeyPrefix(),
     allSystemProvidersQueryKeyPrefix(),
     allSystemExecutionOptionsQueryKeyPrefix(),
-    serverMoveStatusQueryKey(),
   ];
 }
 

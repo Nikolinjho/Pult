@@ -6,7 +6,7 @@ import { registerPluginCommands } from "../commands/plugin.js";
 
 function buildGroupCommand(name: "plugin" | "marketplace"): Command {
   const program = new Command();
-  registerPluginCommands(program, () => "http://localhost");
+  registerPluginCommands(program, () => "http://localhost", true);
   registerMarketplaceCommands(program, () => "http://localhost");
   const group = program.commands.find((command) => command.name() === name);
   expect(group).toBeDefined();

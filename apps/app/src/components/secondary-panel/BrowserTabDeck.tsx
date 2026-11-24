@@ -282,7 +282,7 @@ export function BrowserTabDeck({
 const BROWSER_TAB_ELSEWHERE_COPY = {
   "desktop-required": {
     title: "Browser tabs need the desktop app",
-    body: "This tab is open in the bb desktop app.",
+    body: "This tab is open in the Pult desktop app.",
   },
   "other-window": {
     title: "This tab is open in another Pult window",
@@ -290,15 +290,15 @@ const BROWSER_TAB_ELSEWHERE_COPY = {
   },
   "other-computer": {
     title: "This tab is open on another computer",
-    body: "It was opened in bb on a different computer.",
+    body: "It was opened in Pult on a different computer.",
   },
   reconnecting: {
     title: "Reconnecting to this tab",
-    body: "The tab opens again as soon as bb reconnects.",
+    body: "The tab opens again as soon as Pult reconnects.",
   },
   unreachable: {
     title: "Can't reach this tab",
-    body: "bb couldn't reconnect. Try again in a moment.",
+    body: "Pult couldn't reconnect. Try again in a moment.",
   },
 } as const;
 

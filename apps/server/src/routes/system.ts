@@ -442,20 +442,24 @@ export function registerSystemRoutes(
     return context.json(operationComplete());
   });
 
-  get(routes.cliSkillsStatus, async (context, query) =>
-    context.json(
-      await readGlobalCliSkillStatus(deps, {
-        hostIds:
-          query.hostIds === undefined
-            ? listInstallableMachineIds(deps)
-            : query.hostIds.split(",").filter((hostId) => hostId.length > 0),
-      }),
-    ),
-  );
+  if (!localOnly) {
+    get(routes.cliSkillsStatus, async (context, query) =>
+      context.json(
+        await readGlobalCliSkillStatus(deps, {
+          hostIds:
+            query.hostIds === undefined
+              ? listInstallableMachineIds(deps)
+              : query.hostIds.split(",").filter((hostId) => hostId.length > 0),
+        }),
+      ),
+    );
 
-  post(routes.installCliSkills, async (context, body) =>
-    context.json(await installGlobalCliSkills(deps, { hostIds: body.hostIds })),
-  );
+    post(routes.installCliSkills, async (context, body) =>
+      context.json(
+        await installGlobalCliSkills(deps, { hostIds: body.hostIds }),
+      ),
+    );
+  }
 
   get(routes.environmentProviders, async (context, query) => {
     const project =
@@ -767,19 +771,22 @@ export function registerSystemRoutes(
     );
   });
 
-  get(routes.cliCommand, async (context) =>
-    context.json(await deps.cliCommand.getStatus()),
-  );
+  const cliCommand = deps.cliCommand;
+  if (!localOnly && cliCommand !== null) {
+    get(routes.cliCommand, async (context) =>
+      context.json(await cliCommand.getStatus()),
+    );
 
-  post(routes.installCliCommand, async (context) => {
-    assertCliCommandChangeAllowed(context);
-    return context.json(await deps.cliCommand.install());
-  });
+    post(routes.installCliCommand, async (context) => {
+      assertCliCommandChangeAllowed(context);
+      return context.json(await cliCommand.install());
+    });
 
-  post(routes.removeCliCommand, async (context) => {
-    assertCliCommandChangeAllowed(context);
-    return context.json(await deps.cliCommand.remove());
-  });
+    post(routes.removeCliCommand, async (context) => {
+      assertCliCommandChangeAllowed(context);
+      return context.json(await cliCommand.remove());
+    });
+  }
 }
 
 function assertCliCommandChangeAllowed(

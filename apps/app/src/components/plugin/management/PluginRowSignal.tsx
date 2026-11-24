@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { UPDATE_ACTION_ICON } from "@bb/domain/update-state";
 import { Button } from "@bb/shared-ui/button";
 import { Icon } from "@bb/shared-ui/icon";
 import { cn } from "@bb/shared-ui/lib/utils";
@@ -9,8 +8,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@bb/shared-ui/tooltip";
-import type { PluginRowSignal } from "./plugin-status";
-import { isReadablePluginVersion, UPDATE_ICON_STYLE } from "./plugin-ui";
+import type { PluginRowStatusSignal } from "./plugin-status";
 
 export function PluginSignalLogo({
   children,
@@ -18,7 +16,7 @@ export function PluginSignalLogo({
   onStatusClick,
 }: {
   children: ReactNode;
-  signal: Extract<PluginRowSignal, { kind: "status" }> | null;
+  signal: PluginRowStatusSignal | null;
   onStatusClick: (trigger: HTMLButtonElement) => void;
 }) {
   return (
@@ -29,7 +27,6 @@ export function PluginSignalLogo({
           <PluginRowSignalView
             signal={signal}
             statusPresentation="badge"
-            onUpdateClick={() => {}}
             onStatusClick={onStatusClick}
           />
         </span>
@@ -40,45 +37,13 @@ export function PluginSignalLogo({
 
 export function PluginRowSignalView({
   signal,
-  onUpdateClick,
   onStatusClick,
   statusPresentation = "standalone",
 }: {
-  signal: PluginRowSignal;
-  onUpdateClick: () => void;
+  signal: PluginRowStatusSignal;
   onStatusClick: (trigger: HTMLButtonElement) => void;
   statusPresentation?: "standalone" | "badge";
 }) {
-  if (signal.kind === "update") {
-    const readableVersion = isReadablePluginVersion(signal.version)
-      ? signal.version
-      : null;
-    const updateDescription =
-      readableVersion === null
-        ? "Update available"
-        : `Update to ${readableVersion}`;
-    return (
-      <TooltipProvider delayDuration={250}>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-7 shrink-0 rounded-full"
-              style={UPDATE_ICON_STYLE}
-              aria-label={updateDescription}
-              onClick={onUpdateClick}
-            >
-              <Icon name={UPDATE_ACTION_ICON} className="size-4" aria-hidden />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{updateDescription}</TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-    );
-  }
-
   const statusDescription =
     signal.detail === null ? signal.label : `${signal.label}: ${signal.detail}`;
 

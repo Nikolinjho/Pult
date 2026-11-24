@@ -65,12 +65,14 @@ export const CORE_COMMAND_GROUPS: readonly CommandGroup[] = [
   group(
     "server",
     () => import("./commands/server.js"),
-    (m) => (program, deps) => m.registerServerCommands(program, deps.getUrl),
+    (m) => (program, deps) =>
+      m.registerServerCommands(program, deps.getUrl, true),
   ),
   group(
     "updates",
     () => import("./commands/updates.js"),
-    (m) => (program, deps) => m.registerUpdatesCommands(program, deps.getUrl),
+    (m) => (program, deps) =>
+      m.registerUpdatesCommands(program, deps.getUrl, true),
   ),
   group(
     "terminal",
@@ -101,7 +103,8 @@ export const CORE_COMMAND_GROUPS: readonly CommandGroup[] = [
   group(
     "plugin",
     () => import("./commands/plugin.js"),
-    (m) => (program, deps) => m.registerPluginCommands(program, deps.getUrl),
+    (m) => (program, deps) =>
+      m.registerPluginCommands(program, deps.getUrl, true),
   ),
   group(
     "marketplace",
@@ -113,7 +116,7 @@ export const CORE_COMMAND_GROUPS: readonly CommandGroup[] = [
     "skill",
     () => import("./commands/skill.js"),
     (m) => (program, deps) =>
-      m.registerSkillCommands(program, deps.getUrl, deps.getContext),
+      m.registerSkillCommands(program, deps.getUrl, deps.getContext, true),
   ),
   group(
     "guide",

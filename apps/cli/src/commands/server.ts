@@ -289,11 +289,160 @@ async function runServerMove(
 export function registerServerCommands(
   program: Command,
   getUrl: () => string,
+  localOnly = false,
 ): void {
   const server = program
     .command("server")
-    .description("Move, export, and import the bb server");
+    .description(
+      localOnly
+        ? "Back up and restore Pult server data"
+        : "Move, export, and import the bb server",
+    );
 
+  if (!localOnly) registerServerMoveCommands(server, getUrl);
+
+  server
+    .command("export")
+    .description("Export the bb server's data to an archive")
+    .requiredOption("--out <file>", "Write the archive to this file")
+    .option("--json", "Print machine-readable JSON output")
+    .action(
+      action(async (opts: ServerExportCommandOptions) => {
+        const outPath = resolve(opts.out);
+        await assertWritableOutPath(outPath);
+        const exported = await withSigint(async (signal) => {
+          const response = await callServerMoveRoute(() =>
+            createCliBbSdk(getUrl()).experimental_server.export({ signal }),
+          );
+          const sizeBytes = await writeExportFile({
+            body: response.body,
+            outPath,
+            expectedSha256: response.sha256,
+          });
+          return { sizeBytes, sha256: response.sha256 };
+        }, "Stopped the export.");
+        const result = {
+          path: outPath,
+          sizeBytes: exported.sizeBytes,
+          sha256: exported.sha256,
+          warning: SERVER_EXPORT_UNENCRYPTED_WARNING,
+        };
+        if (outputJson(opts, result)) return;
+        console.log(
+          `Exported the bb server to ${outPath} (${formatServerDataSize(exported.sizeBytes)})`,
+        );
+        console.error(SERVER_EXPORT_UNENCRYPTED_WARNING);
+      }),
+    );
+
+  server
+    .command("import <file>")
+    .description(
+      "Install an export into a local data directory (does not call a server)",
+    )
+    .option(
+      "--data-dir <dir>",
+      localOnly
+        ? "Data directory to import into (default: PULT_DATA_DIR or ~/.local/share/pult)"
+        : "Data directory to import into (default: BB_DATA_DIR or ~/.bb)",
+    )
+    .option("--yes", "Skip the confirmation prompt")
+    .option("--json", "Print machine-readable JSON output")
+    .action(
+      action(async (file: string, opts: LocalServerCommandOptions) => {
+        const dataDir = resolveLocalDataDir(opts.dataDir, localOnly);
+        const result = await importServerArchive({
+          archivePath: resolve(file),
+          dataDir,
+          confirm: (message) =>
+            opts.yes
+              ? Promise.resolve(true)
+              : confirmDestructiveAction(message),
+          now: () => Date.now(),
+          cliVersion: resolveBbCliVersion(),
+          requireServerMoveExperiment: !localOnly,
+        });
+        if (result === null) return;
+        if (outputJson(opts, result)) return;
+        if (result.rolledBackInterruptedImport) {
+          console.log(`Rolled back an interrupted import in ${dataDir}.`);
+        }
+        console.log(
+          `Imported the bb server into ${dataDir} (${String(result.importedEntries.length)} files from ${result.sourceDataDir}, exported by bb ${result.bbVersion}).`,
+        );
+        console.log("");
+        if (localOnly) {
+          console.log(`Open Pult.app with PULT_DATA_DIR set to ${dataDir}.`);
+          return;
+        }
+        console.log(
+          "Stop the original bb server before you start this one. Two servers holding the same bb connect credential take each other's tunnel.",
+        );
+        console.log(
+          `bb connect stays off in this copy until you run ${allowConnectCommand(dataDir)}.`,
+        );
+        console.log(`Then start it with ${startServerHint(dataDir)}.`);
+      }),
+    );
+
+  const sweeps = server
+    .command("sweeps")
+    .description(
+      "List background sweep items that keep failing, including those that need recovery",
+    )
+    .option("--json", "Print machine-readable JSON output")
+    .action(
+      action(async (opts: JsonCommandOptions) => {
+        const response =
+          await createCliBbSdk(getUrl()).experimental_server.sweepFailures();
+        if (outputJson(opts, response)) return;
+        if (response.failures.length === 0) {
+          console.log("No sweep items are failing.");
+          return;
+        }
+        for (const failure of response.failures) {
+          const next = new Date(failure.retryAt).toISOString();
+          const state = failure.needsRecovery
+            ? `needs recovery, retrying hourly (next at ${next})`
+            : `retrying at ${next}`;
+          console.log(
+            `${failure.sweep} ${failure.itemKey}: ${state} after ${String(failure.attempts)} attempts - ${failure.lastError}`,
+          );
+        }
+        if (response.failures.some((failure) => failure.needsRecovery)) {
+          console.log(
+            "Fix the cause, then run bb server sweeps retry to run the items that need recovery on the next sweep with a fresh retry budget.",
+          );
+        }
+      }),
+    );
+
+  sweeps
+    .command("retry")
+    .description(
+      "Give every sweep item that needs recovery a fresh retry budget; they run on the next sweep",
+    )
+    .option("--json", "Print machine-readable JSON output")
+    .action(
+      action(async (opts: JsonCommandOptions) => {
+        const response =
+          await createCliBbSdk(
+            getUrl(),
+          ).experimental_server.retrySweepFailures();
+        if (outputJson(opts, response)) return;
+        console.log(
+          response.retried === 0
+            ? "No sweep items need recovery."
+            : `${String(response.retried)} sweep item(s) will run on the next sweep.`,
+        );
+      }),
+    );
+}
+
+function registerServerMoveCommands(
+  server: Command,
+  getUrl: () => string,
+): void {
   const move = server
     .command("move")
     .description("Move the bb server to another machine (experimental)")
@@ -377,83 +526,6 @@ export function registerServerCommands(
           },
           failure: null,
         });
-      }),
-    );
-
-  server
-    .command("export")
-    .description("Export the bb server's data to an archive")
-    .requiredOption("--out <file>", "Write the archive to this file")
-    .option("--json", "Print machine-readable JSON output")
-    .action(
-      action(async (opts: ServerExportCommandOptions) => {
-        const outPath = resolve(opts.out);
-        await assertWritableOutPath(outPath);
-        const exported = await withSigint(async (signal) => {
-          const response = await callServerMoveRoute(() =>
-            createCliBbSdk(getUrl()).experimental_server.export({ signal }),
-          );
-          const sizeBytes = await writeExportFile({
-            body: response.body,
-            outPath,
-            expectedSha256: response.sha256,
-          });
-          return { sizeBytes, sha256: response.sha256 };
-        }, "Stopped the export.");
-        const result = {
-          path: outPath,
-          sizeBytes: exported.sizeBytes,
-          sha256: exported.sha256,
-          warning: SERVER_EXPORT_UNENCRYPTED_WARNING,
-        };
-        if (outputJson(opts, result)) return;
-        console.log(
-          `Exported the bb server to ${outPath} (${formatServerDataSize(exported.sizeBytes)})`,
-        );
-        console.error(SERVER_EXPORT_UNENCRYPTED_WARNING);
-      }),
-    );
-
-  server
-    .command("import <file>")
-    .description(
-      "Install an export into a local data directory (does not call a server)",
-    )
-    .option(
-      "--data-dir <dir>",
-      "Data directory to import into (default: BB_DATA_DIR or ~/.bb)",
-    )
-    .option("--yes", "Skip the confirmation prompt")
-    .option("--json", "Print machine-readable JSON output")
-    .action(
-      action(async (file: string, opts: LocalServerCommandOptions) => {
-        const dataDir = resolveLocalDataDir(opts.dataDir);
-        const result = await importServerArchive({
-          archivePath: resolve(file),
-          dataDir,
-          confirm: (message) =>
-            opts.yes
-              ? Promise.resolve(true)
-              : confirmDestructiveAction(message),
-          now: () => Date.now(),
-          cliVersion: resolveBbCliVersion(),
-        });
-        if (result === null) return;
-        if (outputJson(opts, result)) return;
-        if (result.rolledBackInterruptedImport) {
-          console.log(`Rolled back an interrupted import in ${dataDir}.`);
-        }
-        console.log(
-          `Imported the bb server into ${dataDir} (${String(result.importedEntries.length)} files from ${result.sourceDataDir}, exported by bb ${result.bbVersion}).`,
-        );
-        console.log("");
-        console.log(
-          "Stop the original bb server before you start this one. Two servers holding the same bb connect credential take each other's tunnel.",
-        );
-        console.log(
-          `bb connect stays off in this copy until you run ${allowConnectCommand(dataDir)}.`,
-        );
-        console.log(`Then start it with ${startServerHint(dataDir)}.`);
       }),
     );
 
@@ -603,59 +675,6 @@ export function registerServerCommands(
         if (outputJson(opts, { dataDir, connectHoldRemoved })) return;
         console.log(
           `Removed the bb connect hold from ${dataDir}. bb account and bb connect start the next time this server starts; restart bb if it's already running.`,
-        );
-      }),
-    );
-
-  const sweeps = server
-    .command("sweeps")
-    .description(
-      "List background sweep items that keep failing, including those that need recovery",
-    )
-    .option("--json", "Print machine-readable JSON output")
-    .action(
-      action(async (opts: JsonCommandOptions) => {
-        const response =
-          await createCliBbSdk(getUrl()).experimental_server.sweepFailures();
-        if (outputJson(opts, response)) return;
-        if (response.failures.length === 0) {
-          console.log("No sweep items are failing.");
-          return;
-        }
-        for (const failure of response.failures) {
-          const next = new Date(failure.retryAt).toISOString();
-          const state = failure.needsRecovery
-            ? `needs recovery, retrying hourly (next at ${next})`
-            : `retrying at ${next}`;
-          console.log(
-            `${failure.sweep} ${failure.itemKey}: ${state} after ${String(failure.attempts)} attempts - ${failure.lastError}`,
-          );
-        }
-        if (response.failures.some((failure) => failure.needsRecovery)) {
-          console.log(
-            "Fix the cause, then run bb server sweeps retry to run the items that need recovery on the next sweep with a fresh retry budget.",
-          );
-        }
-      }),
-    );
-
-  sweeps
-    .command("retry")
-    .description(
-      "Give every sweep item that needs recovery a fresh retry budget; they run on the next sweep",
-    )
-    .option("--json", "Print machine-readable JSON output")
-    .action(
-      action(async (opts: JsonCommandOptions) => {
-        const response =
-          await createCliBbSdk(
-            getUrl(),
-          ).experimental_server.retrySweepFailures();
-        if (outputJson(opts, response)) return;
-        console.log(
-          response.retried === 0
-            ? "No sweep items need recovery."
-            : `${String(response.retried)} sweep item(s) will run on the next sweep.`,
         );
       }),
     );

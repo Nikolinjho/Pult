@@ -27,7 +27,10 @@ import {
   normalizePluginSubdirectory,
   parsePluginSource,
 } from "../plugins/install-sources.js";
-import { BUNDLED_MARKETPLACE_NAME } from "./bundled-marketplace-paths.js";
+import {
+  BUNDLED_MARKETPLACE_DISPLAY_NAME,
+  BUNDLED_MARKETPLACE_NAME,
+} from "./bundled-marketplace-paths.js";
 export { BUNDLED_MARKETPLACE_NAME } from "./bundled-marketplace-paths.js";
 
 export const MARKETPLACE_V1_SCHEMA_URL =
@@ -40,7 +43,7 @@ export const CURATED_MARKETPLACE_V1_URL =
 export const CURATED_MARKETPLACE_V2_URL =
   "https://getbb.app/marketplace/v2/marketplace.json";
 
-export const BUILTIN_PUBLISHER_LABEL = "BB Official";
+export const BUILTIN_PUBLISHER_LABEL = BUNDLED_MARKETPLACE_DISPLAY_NAME;
 
 const NAME_PATTERN = /^[a-z0-9][a-z0-9-]*$/u;
 const TAG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;

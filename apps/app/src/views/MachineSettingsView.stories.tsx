@@ -63,8 +63,6 @@ function Row({
         onRetryCleanup={noop}
         onRename={noop}
         onReconnect={noop}
-        canMoveServerHere={false}
-        onMoveServerHere={noop}
         {...overrides}
       />
     </div>

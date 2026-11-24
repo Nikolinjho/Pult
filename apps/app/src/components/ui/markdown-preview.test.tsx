@@ -876,14 +876,14 @@ describe("MarkdownPreview", () => {
               openFile: true,
               openFileAtLine: true,
             },
-            icon: { kind: "builtin", name: "devin-desktop" },
-            id: "devin-desktop",
-            label: "Devin Desktop",
+            icon: { kind: "builtin", name: "vscode" },
+            id: "vscode",
+            label: "VS Code",
           },
         ]}
       >
         <MarkdownPreview
-          content="[review](devin://file/tmp/review.diff:3) [app](vscode://file/tmp/app.ts) [plain](/tmp/notes.md)"
+          content="[review](vscode://file/tmp/review.diff:3) [legacy](devin://file/tmp/app.ts) [plain](/tmp/notes.md)"
           linkRouting={{
             localFile: {
               hostId: null,
@@ -896,9 +896,9 @@ describe("MarkdownPreview", () => {
     );
 
     const review = screen.getByRole("link", { name: "review" });
-    expect(review.getAttribute("title")).toBe("Open in Devin Desktop");
+    expect(review.getAttribute("title")).toBe("Open in VS Code");
     expect(review.querySelector("img")).not.toBeNull();
-    for (const name of ["app", "plain"]) {
+    for (const name of ["legacy", "plain"]) {
       const link = screen.getByRole("link", { name });
       expect(link.getAttribute("title")).toBeNull();
       expect(link.querySelector("img")).toBeNull();

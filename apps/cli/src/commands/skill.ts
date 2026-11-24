@@ -172,6 +172,7 @@ export function registerSkillCommands(
   program: Command,
   getUrl: () => string,
   getContext: () => ContextSnapshot,
+  localOnly = false,
 ): void {
   const skill = program
     .command("skill")
@@ -400,6 +401,8 @@ export function registerSkillCommands(
         console.log(`Installed ${result.filePath}`);
       }),
     );
+
+  if (localOnly) return;
 
   skill
     .command("cli-skills-status")

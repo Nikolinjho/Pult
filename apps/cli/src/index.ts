@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 import { Command, CommanderError } from "commander";
-import { maybeReexecViaBbCli } from "./bb-cli-reexec.js";
 import {
   CORE_COMMAND_GROUPS,
   type CommandGroupDeps,
@@ -13,8 +12,6 @@ import type { CliRuntimeContext } from "./context-env.js";
 if (process.env.FORCE_COLOR !== undefined) {
   delete process.env.NO_COLOR;
 }
-
-maybeReexecViaBbCli();
 
 const program = new Command();
 

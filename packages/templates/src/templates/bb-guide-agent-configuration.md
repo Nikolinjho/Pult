@@ -75,23 +75,12 @@ Skills (.bb/skills/):
   identity into bb user skills. Registry commands are server-wide and do not
   accept workspace selectors.
 
-  Use `bb skill install-cli-skills` to copy bb's built-in CLI skills into a
-  machine's global agent skill roots (`~/.agents/skills` and
-  `~/.claude/skills`) so agents running outside bb can drive it. It installs on
-  every connected persistent machine unless you pass `--machine <id-or-name>`
-  (repeatable; required for a sandbox) (Settings → Skills has the same action). Machines install
-  independently, so the command reports each machine's outcome and exits
-  non-zero if any failed. The install replaces a previously installed copy of
-  the same skill and leaves other skills alone. `bb skill cli-skills-status`
-  reports whether each machine is installed, out of date, missing, or unknown
-  (disconnected or unreachable).
-
   Use the skill-creator skill to author and iterate on skills.
 
 BB guide plugin:
 
   The enabled-by-default BB guide plugin owns the BB introduction and the
-  bb-cli, bb-plugin-authoring, skill-creator, and submit-a-plugin skills. Settings → Installed
+  bb-cli, bb-plugin-authoring, and skill-creator skills. Settings → Installed
   plugins → BB guide exposes introduction, a master skills switch, and one
   switch per skill. All default to true. Use:
 

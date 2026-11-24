@@ -4,10 +4,6 @@ import type {
   WorkspaceOpenTargetId,
 } from "@bb/host-daemon-contract";
 import androidStudioIcon from "@/assets/workspace-open-target-icons/android-studio.png";
-import antigravityIcon from "@/assets/workspace-open-target-icons/antigravity.png";
-import bbeditIcon from "@/assets/workspace-open-target-icons/bbedit.png";
-import cursorIcon from "@/assets/workspace-open-target-icons/cursor.png";
-import devinDesktopIcon from "@/assets/workspace-open-target-icons/devin-desktop.png";
 import emacsIcon from "@/assets/workspace-open-target-icons/emacs.png";
 import finderIcon from "@/assets/workspace-open-target-icons/finder.png";
 import ghosttyIcon from "@/assets/workspace-open-target-icons/ghostty.png";
@@ -33,10 +29,6 @@ import { getWorkspaceOpenTargetFallbackIcon } from "./workspace-open-target-disp
 
 const WORKSPACE_OPEN_TARGET_ICONS: Record<string, string | undefined> = {
   "android-studio": androidStudioIcon,
-  antigravity: antigravityIcon,
-  bbedit: bbeditIcon,
-  cursor: cursorIcon,
-  "devin-desktop": devinDesktopIcon,
   emacs: emacsIcon,
   finder: finderIcon,
   ghostty: ghosttyIcon,

@@ -4,7 +4,6 @@ import { Route, Routes, useNavigate } from "react-router-dom";
 import {
   defaultAppTheme,
   defaultExperiments,
-  earlyAdopterExperiments,
   type AppTheme,
   type ExperimentUpdates,
   defaultAppSettings,
@@ -286,16 +285,13 @@ function FilePreferencesStory() {
 }
 
 function ExperimentsStory() {
-  const [earlyAdopter, setEarlyAdopter] = useState(false);
   const [overrides, setOverrides] = useState<ExperimentUpdates>({});
 
   return (
     <ExperimentsSettingsSection
       disabled={false}
-      earlyAdopter={earlyAdopter}
-      onEarlyAdopterChange={setEarlyAdopter}
       experiments={{
-        ...(earlyAdopter ? earlyAdopterExperiments : defaultExperiments),
+        ...defaultExperiments,
         ...overrides,
       }}
       performanceDiagnosticsAvailable={true}

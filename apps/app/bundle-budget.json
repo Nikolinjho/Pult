@@ -226,8 +226,6 @@
     "sonner"
   ],
   "splitBoundaries": {
-    "src/components/plugin/management/PluginUpdatesCard.tsx": ["boot"],
-    "src/components/plugin/management/UpdatePluginDialog.tsx": ["boot"],
     "src/hooks/useLocalOpenTargets.ts": ["boot"],
     "src/components/dialogs/ProjectPathDialog.tsx": ["boot"],
     "src/components/dialogs/ProjectRenameDialog.tsx": ["boot"],

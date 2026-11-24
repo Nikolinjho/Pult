@@ -1,5 +1,4 @@
 import { HOST_TAILWIND_VERSION } from "@bb/plugin-build/host-tailwind-version";
-import type { PluginUpdateJobs } from "../services/plugins/plugin-update-jobs.js";
 import { timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { brotliCompress, constants as zlibConstants, gzip } from "node:zlib";
@@ -30,10 +29,7 @@ import type {
 import { PluginSettingsValidationError } from "../services/plugins/plugin-settings.js";
 import { PLUGIN_RPC_CALLER_HEADER } from "../services/plugins/plugin-rpc-caller.js";
 import type { PluginInstallJobs } from "../services/plugins/plugin-install-jobs.js";
-import {
-  prefersRespondAsync,
-  respondWithInstallJob,
-} from "./plugin-install-jobs.js";
+import { respondWithInstallJob } from "./plugin-install-jobs.js";
 import {
   createAppAssetCompressionCache,
   type AppAssetCompressionCache,
@@ -45,14 +41,12 @@ import {
   pluginImageResponse,
 } from "./plugin-image-response.js";
 import {
-  pluginApplyUpdateRequestSchema,
   pluginCachePruneRequestSchema,
   pluginRpcDiscoveryQuerySchema,
   pluginInstallRequestSchema,
   pluginSafeModeRequestSchema,
   pluginSettingsUpdateRequestSchema,
   pluginTokenRequestSchema,
-  pluginUpdateCheckRequestSchema,
 } from "@bb/server-contract";
 
 interface PluginRoutesDeps {
@@ -390,7 +384,6 @@ export function registerPluginRoutes(
   deps: PluginRoutesDeps,
   plugins: PluginService,
   installJobs: PluginInstallJobs,
-  updateJobs: PluginUpdateJobs,
   upgradeWebSocket?: UpgradeWebSocket,
 ): void {
   const appAssetCompressionCache = createAppAssetCompressionCache(
@@ -682,34 +675,6 @@ export function registerPluginRoutes(
     return context.json({ ok: true, lines });
   });
 
-  app.post("/plugins/updates/check", async (context) => {
-    const json: unknown = await context.req.json().catch(() => null);
-    const body = pluginUpdateCheckRequestSchema.safeParse(json);
-    if (!body.success) {
-      return context.json({ error: 'expected { "id"?: string }' }, 400);
-    }
-    try {
-      const results = await plugins.checkForUpdates(body.data.id);
-      return context.json({ results });
-    } catch (error) {
-      return context.json(
-        { error: error instanceof Error ? error.message : String(error) },
-        422,
-      );
-    }
-  });
-
-  app.get("/plugins/updates", (context) => {
-    try {
-      return context.json({ results: plugins.listUpdateResults() });
-    } catch (error) {
-      return context.json(
-        { error: error instanceof Error ? error.message : String(error) },
-        422,
-      );
-    }
-  });
-
   app.post("/plugins/cache/prune", async (context) => {
     const json: unknown = await context.req.json().catch(() => null);
     const body = pluginCachePruneRequestSchema.safeParse(json);
@@ -717,40 +682,6 @@ export function registerPluginRoutes(
       return context.json({ error: 'expected { "dryRun"?: boolean }' }, 400);
     }
     return context.json(await plugins.pruneCache({ dryRun: body.data.dryRun }));
-  });
-
-  app.post("/plugins/:id/update", async (context) => {
-    const json: unknown = await context.req.json().catch(() => null);
-    const body = pluginApplyUpdateRequestSchema.safeParse(json);
-    if (!body.success) {
-      return context.json(
-        { error: 'expected { "range"?: string, "expectedVersion"?: string }' },
-        400,
-      );
-    }
-    const pluginId = context.req.param("id");
-    const job = updateJobs.start({
-      pluginId,
-      displayName: plugins.getDisplayName(pluginId),
-      run: async () => {
-        const outcome = await plugins.applyUpdate(pluginId, body.data);
-        if (!outcome.ok) throw new Error(outcome.error);
-        return outcome.result;
-      },
-    });
-    if (prefersRespondAsync(context)) return context.json({ job }, 202);
-    const settled = (await updateJobs.settled(job.id)) ?? job;
-    return settled.state === "completed"
-      ? context.json(settled.result)
-      : context.json(
-          {
-            error:
-              settled.state === "failed"
-                ? settled.error
-                : "update did not complete",
-          },
-          422,
-        );
   });
 
   app.post("/plugins/install", async (context) => {

@@ -17,8 +17,6 @@ import {
   projectPromptHistoryQueryKey,
   projectSourceBranchesQueryKey,
   projectsQueryKey,
-  serverMoveStatusQueryKey,
-  systemAppUpdateQueryKey,
   sidebarNavigationQueryKey,
   systemConfigQueryKey,
   systemExecutionOptionsQueryKey,
@@ -387,42 +385,6 @@ describe("createRealtimeCacheEffects", () => {
     for (const changeKind of SYSTEM_CHANGE_KINDS) {
       expect(REALTIME_SYSTEM_CHANGE_REGISTRY[changeKind]).toBeDefined();
     }
-  });
-
-  it("refreshes only the server move status when a move changes", () => {
-    const { effects, queryClient } = createRealtimeEffectsTestContext();
-    const statusKey = serverMoveStatusQueryKey();
-    const configKey = systemConfigQueryKey();
-    queryClient.setQueryData(statusKey, { move: null, lastMove: null });
-    queryClient.setQueryData(configKey, makeSystemConfig());
-
-    effects.handleChanged({
-      type: "changed",
-      entity: "system",
-      changes: ["server-move-changed"],
-    });
-
-    expect(queryClient.getQueryState(statusKey)?.isInvalidated).toBe(true);
-    expect(queryClient.getQueryState(configKey)?.isInvalidated).toBe(false);
-    effects.dispose();
-  });
-
-  it("refreshes only the app update status when the launcher reports progress", () => {
-    const { effects, queryClient } = createRealtimeEffectsTestContext();
-    const statusKey = systemAppUpdateQueryKey();
-    const configKey = systemConfigQueryKey();
-    queryClient.setQueryData(statusKey, {});
-    queryClient.setQueryData(configKey, makeSystemConfig());
-
-    effects.handleChanged({
-      type: "changed",
-      entity: "system",
-      changes: ["app-update-changed"],
-    });
-
-    expect(queryClient.getQueryState(statusKey)?.isInvalidated).toBe(true);
-    expect(queryClient.getQueryState(configKey)?.isInvalidated).toBe(false);
-    effects.dispose();
   });
 
   it("invalidates the affected thread tabs when another client changes them", () => {

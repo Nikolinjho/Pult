@@ -80,12 +80,12 @@ export function pluginIsLocalSource(plugin: PluginListItem): boolean {
 }
 
 export function pluginRemovalLabel(plugin: PluginListItem): string {
-  return pluginIsLocalSource(plugin) ? "Remove from bb" : "Uninstall";
+  return pluginIsLocalSource(plugin) ? "Remove from Pult" : "Uninstall";
 }
 
 export function pluginRemovalDescription(plugin: PluginListItem): string {
   return pluginIsLocalSource(plugin)
-    ? `Remove "${plugin.id}" from bb and delete its settings, secrets, stored files, and schedules? Its source files stay on disk. To move it to another directory, install the new path instead; that keeps its settings.`
+    ? `Remove "${plugin.id}" from Pult and delete its settings, secrets, stored files, and schedules? Its source files stay on disk. To move it to another directory, install the new path instead; that keeps its settings.`
     : `Uninstall "${plugin.id}" and delete its managed files, settings, secrets, stored files, and schedules?`;
 }
 
@@ -228,7 +228,7 @@ function selectedListingEntry(
 const OFFICIAL_BYLINE_ENTRY = {
   author: null,
   marketplace: "bb-official",
-  publisherLabel: "BB Official",
+  publisherLabel: "Bundled with Pult",
 } as const;
 
 export function CatalogPluginDetail({
@@ -309,7 +309,7 @@ export function CatalogPluginDetailBanner({
       <PluginBannerBar
         tone="warning"
         icon="AlertTriangle"
-        title="Update bb to install this plugin"
+        title="This plugin needs a newer version of Pult"
         detail={entry.incompatibleReason}
       />
     );

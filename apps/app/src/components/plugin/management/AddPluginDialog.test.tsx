@@ -26,13 +26,13 @@ function installPlanFor(url: string): unknown {
     marketplace,
     marketplaceDisplayName:
       marketplace === "bb-official"
-        ? "BB Official"
+        ? "Bundled with Pult"
         : marketplace === "bb-community"
           ? "BB Community"
           : "Acme Plugins",
     publisherLabel:
       marketplace === "bb-official"
-        ? "BB Official"
+        ? "Bundled with Pult"
         : marketplace === "bb-community"
           ? "BB Community"
           : "Acme Plugins",
@@ -228,7 +228,7 @@ describe("AddPluginDialog", () => {
       entryId: "linear",
       pluginId: "linear",
       marketplace: "bb-official",
-      publisherLabel: "BB Official",
+      publisherLabel: "Bundled with Pult",
       displayName: "Linear",
       icon: "Github",
       iconUrl: null,
@@ -236,7 +236,7 @@ describe("AddPluginDialog", () => {
       source: "builtin:linear",
     });
     expect(
-      screen.getByText("Install this plugin, bundled with BB."),
+      screen.getByText("Install this plugin, bundled with Pult."),
     ).not.toBeNull();
     unmount();
 
@@ -256,7 +256,7 @@ describe("AddPluginDialog", () => {
         "Install this BB Community plugin from its listed source repository.",
       ),
     ).not.toBeNull();
-    expect(screen.queryByText(/bundled with BB/)).toBeNull();
+    expect(screen.queryByText(/bundled with Pult/)).toBeNull();
     git.unmount();
 
     renderDialog({
@@ -304,7 +304,7 @@ describe("AddPluginDialog", () => {
       entryId: "linear",
       pluginId: "linear",
       marketplace: "bb-official",
-      publisherLabel: "BB Official",
+      publisherLabel: "Bundled with Pult",
       displayName: "Linear",
       icon: "Github",
       iconUrl: null,
@@ -360,7 +360,7 @@ describe("AddPluginDialog", () => {
           entryId: "linear",
           pluginId: "linear",
           marketplace: "bb-official",
-          publisherLabel: "BB Official",
+          publisherLabel: "Bundled with Pult",
           displayName: "Linear",
           icon: null,
           iconUrl: null,
@@ -439,7 +439,7 @@ describe("AddPluginDialog", () => {
       entryId: "linear",
       pluginId: "linear",
       marketplace: "bb-official",
-      publisherLabel: "BB Official",
+      publisherLabel: "Bundled with Pult",
       displayName: "Linear",
       icon: "Github",
       iconUrl: null,

@@ -15,7 +15,6 @@ export type SettingsSearchCondition =
   | "filePreferences"
   | "localhostLinkRewrite"
   | "performanceDiagnostics"
-  | "pluginUpdates"
   | "sidebarNavigations"
   | "sourceCodeRenderers"
   | "threadLists";
@@ -115,7 +114,7 @@ export const SETTINGS_SEARCH_INDEX: Record<
     ],
   },
   "ai-services": {
-    keywords: ["bb cloud", "llm"],
+    keywords: ["llm"],
     settings: [
       {
         title: "Thread titles",
@@ -229,15 +228,10 @@ export const SETTINGS_SEARCH_INDEX: Record<
   experiments: {
     keywords: ["beta", "preview", "labs", "feature flags"],
     settings: [
-      { title: "Early adopter", keywords: ["beta", "opt in", "preview"] },
       {
         title: "Server performance diagnostics",
         keywords: ["cpu profile", "logs"],
         when: "performanceDiagnostics",
-      },
-      {
-        title: "Server move",
-        keywords: ["migrate", "export", "import", "machine"],
       },
     ],
   },

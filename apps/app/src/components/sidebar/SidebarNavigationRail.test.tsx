@@ -16,11 +16,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CompactViewportOverrideProvider } from "@bb/shared-ui/hooks/use-compact-viewport";
 import { TooltipProvider } from "@bb/shared-ui/tooltip";
-import {
-  SidebarProvider,
-  SidebarTrigger,
-  useCloseMobileSidebar,
-} from "@/components/ui/sidebar";
+import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppLayoutSidebar } from "@/components/layout/AppLayoutSidebar";
 import { resolveRouteSidebar } from "@/components/layout/routeSidebar";
 import {
@@ -56,7 +52,6 @@ import {
 } from "./SidebarNavigationHost";
 import type { ResolvedSidebarNavigation } from "./sidebarNavigationProvider";
 import { resetAllCrashedPluginSlotsForTest } from "@/components/plugin/PluginSlotMount";
-import { SidebarUpdatesBadge } from "./SidebarUpdatesBadge";
 import { NavRailSettingsButton } from "./NavRailSettingsButton";
 import { SidebarVisibilityCustomize } from "./SidebarVisibilityControls";
 import { SidebarNavigationModelProvider } from "./SidebarNavigationModel";
@@ -115,31 +110,9 @@ vi.mock("@/components/tools/ResourceSidebar", () => ({
   ResourceSidebar: () => null,
 }));
 
-vi.mock("@/hooks/useUpdateInventory", () => ({
-  useUpdateInventory: () => ({
-    appUpdateAvailable: true,
-    desktopUpdateReady: false,
-    machines: [],
-    plugins: { trackedCount: 0, items: [] },
-    isLoading: false,
-  }),
-}));
 vi.mock("@/hooks/queries/system-queries", () => ({
   useSystemProviders: () => ({ data: [] }),
   useSystemConfig: () => ({ data: undefined }),
-}));
-vi.mock("@/hooks/useStartPluginUpdates", () => ({
-  useStartPluginUpdates: () => vi.fn(),
-}));
-vi.mock("@/hooks/queries/app-update-queries", () => ({
-  useAppUpdateStatus: () => ({ data: undefined }),
-}));
-vi.mock("@/hooks/mutations/app-update-mutations", () => ({
-  useApplyAppUpdate: () => ({ mutate: vi.fn(), isPending: false }),
-}));
-vi.mock("@/hooks/queries/plugin-update-job-queries", () => ({
-  usePluginUpdateJobs: () => ({ data: [] }),
-  startPluginUpdate: vi.fn(),
 }));
 vi.mock("@/hooks/useMachineAttention", () => ({
   useMachineAttention: () => ({ label: null }),
@@ -184,7 +157,6 @@ function RailHarness({
   useLayout?: boolean;
   slot?: ExperimentalSidebarNavigationSlot;
 }) {
-  const closeMobileSidebar = useCloseMobileSidebar();
   const location = useLocation();
   const isSettings = location.pathname.startsWith(SETTINGS_ROUTE_PATH);
   const customize = useSidebarNavigationCustomize();
@@ -206,7 +178,6 @@ function RailHarness({
             backToAppRoutePath={isSettings ? "/" : null}
           />
           <SidebarTrigger />
-          <SidebarUpdatesBadge onNavigate={closeMobileSidebar} />
         </>
       ) : (
         <>
@@ -535,6 +506,17 @@ describe("Rail", () => {
     expect(currentRailLabels()).toEqual(["Home"]);
   });
 
+  it("returns Home to the last thread, skipping plugin panels and Settings visited since", () => {
+    renderRail(THREAD_PATH);
+
+    fireEvent.click(railButton("Docs"));
+    fireEvent.click(railButton("Settings"));
+    fireEvent.click(railButton("Home"));
+
+    expect(pathname()).toBe(THREAD_PATH);
+    expect(currentRailLabels()).toEqual(["Home"]);
+  });
+
   it("sends Home to a new thread after a cold load onto a plugin panel that registers late", () => {
     resetPluginFrontendBootStateForTest();
     const automationsPath = getPluginPanelRoutePath({
@@ -608,28 +590,11 @@ describe("Rail", () => {
     expect(pathname()).toBe(getRootComposeRoutePath());
   });
 
-  it("returns Home to the last thread after settings navigation closes the compact sidebar", () => {
-    vi.useFakeTimers();
-    renderRail(THREAD_PATH, { isCompactViewport: true, useLayout: true });
-    fireEvent.click(screen.getByRole("button", { name: "Toggle Sidebar" }));
-    act(() => {
-      vi.advanceTimersByTime(250);
-    });
+  it("returns Home to the last thread, skipping plugin panels and Settings visited since", () => {
+    renderRail(THREAD_PATH);
 
-    fireEvent.click(screen.getByRole("button", { name: "1 update available" }));
-    act(() => {
-      vi.advanceTimersByTime(250);
-    });
-    fireEvent.click(screen.getByRole("link", { name: "Details" }));
-    expect(pathname()).toBe(`${SETTINGS_ROUTE_PATH}/updates`);
-    act(() => {
-      vi.advanceTimersByTime(250);
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: "Toggle Sidebar" }));
-    act(() => {
-      vi.advanceTimersByTime(250);
-    });
+    fireEvent.click(railButton("Docs"));
+    fireEvent.click(railButton("Settings"));
     fireEvent.click(railButton("Home"));
 
     expect(pathname()).toBe(THREAD_PATH);
