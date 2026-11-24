@@ -254,15 +254,15 @@ describe("OnboardingFlow", () => {
     ).toBeUndefined();
   });
 
-  it("offers Retry and Continue when the agent check never answers", () => {
+  it("offers Retry and Continue when the agent check never answers", async () => {
     vi.useFakeTimers();
     renderFlow({ initialStep: "agent" });
 
     expect(button(/Continue/u).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
 
-    act(() => {
-      vi.advanceTimersByTime(10_000);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
     });
 
     expect(screen.getByText("Couldn't load agents")).toBeTruthy();
@@ -275,18 +275,18 @@ describe("OnboardingFlow", () => {
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
     expect(button(/Continue/u).disabled).toBe(true);
 
-    act(() => {
-      vi.advanceTimersByTime(10_000);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
     });
     expect(button(/^Retry$/u)).toBeTruthy();
     expect(button(/Continue/u).disabled).toBe(false);
     expect(agentLoadFailures()).toEqual(["timed_out"]);
   });
 
-  it("keeps showing agents whose checks answered while slower checks are still running", () => {
+  it("keeps showing agents whose checks answered while slower checks are still running", async () => {
     vi.useFakeTimers();
     const { queryClient } = renderFlow({ initialStep: "agent" });
-    act(() => {
+    await act(async () => {
       queryClient.setQueryData(
         hostProviderStateQueryKey({
           hostId: "host_1",
@@ -300,8 +300,8 @@ describe("OnboardingFlow", () => {
       ]);
     });
 
-    act(() => {
-      vi.advanceTimersByTime(10_000);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
     });
 
     expect(screen.getByText("Claude Code")).toBeTruthy();
