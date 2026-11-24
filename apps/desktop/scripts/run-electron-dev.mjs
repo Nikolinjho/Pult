@@ -14,7 +14,7 @@ const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(scriptDirectory, "..", "..", "..");
 
 function resolveDesktopUserDataDir(env, dataDir) {
-  const rawUserDataDir = env.BB_DESKTOP_USER_DATA_DIR?.trim();
+  const rawUserDataDir = env.PULT_DESKTOP_USER_DATA_DIR?.trim();
   if (rawUserDataDir === undefined || rawUserDataDir.length === 0) {
     return join(dataDir, "desktop");
   }

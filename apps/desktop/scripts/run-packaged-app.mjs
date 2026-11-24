@@ -16,7 +16,7 @@ function createElectronAppEnv(env) {
 }
 
 function createLaunchArguments(env) {
-  const userDataDir = env.BB_DESKTOP_USER_DATA_DIR?.trim();
+  const userDataDir = env.PULT_DESKTOP_USER_DATA_DIR?.trim();
   if (userDataDir === undefined || userDataDir.length === 0) {
     return [];
   }

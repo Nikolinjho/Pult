@@ -8,6 +8,7 @@ describe("локальный профиль Pult", () => {
     ).toEqual({
       env: {
         BB_DATA_DIR: "/home/user/.local/share/pult",
+        BB_DESKTOP_USER_DATA_DIR: "/home/user/.local/share/pult/desktop",
         BB_HOST_DAEMON_AUTO_UPDATE: "0",
         BB_HOST_DAEMON_PORT: "38987",
         BB_SERVER_BIND_HOST: "127.0.0.1",
@@ -18,14 +19,32 @@ describe("локальный профиль Pult", () => {
     });
   });
 
+  it("игнорирует порты и профиль обычного BB, унаследованные из launchctl", () => {
+    const result = createPultDesktopEnvironment({
+      env: {
+        BB_DATA_DIR: "/tmp/bb",
+        BB_DESKTOP_USER_DATA_DIR: "/tmp/bb/profile",
+        BB_SERVER_PORT: "38886",
+        BB_HOST_DAEMON_PORT: "38887",
+      },
+      homeDir: "/home/user",
+    });
+    expect(result.env).toMatchObject({
+      BB_DATA_DIR: "/home/user/.local/share/pult",
+      BB_SERVER_PORT: "38986",
+      BB_HOST_DAEMON_PORT: "38987",
+    });
+    expect(result.userDataPath).toBe("/home/user/.local/share/pult/desktop");
+  });
+
   it("сохраняет профиль тестового запуска и принудительно отключает сетевой listener и телеметрию", () => {
     const result = createPultDesktopEnvironment({
       env: {
-        BB_DATA_DIR: "~/pult-qa",
-        BB_DESKTOP_USER_DATA_DIR: "/tmp/desktop-qa",
-        BB_SERVER_PORT: "40986",
+        PULT_DATA_DIR: "~/pult-qa",
+        PULT_DESKTOP_USER_DATA_DIR: "/tmp/desktop-qa",
+        PULT_SERVER_PORT: "40986",
         BB_HOST_DAEMON_AUTO_UPDATE: "1",
-        BB_HOST_DAEMON_PORT: "40987",
+        PULT_HOST_DAEMON_PORT: "40987",
         BB_SERVER_BIND_HOST: "0.0.0.0",
         BB_TELEMETRY: "true",
       },

@@ -74,7 +74,7 @@ export function resolveDesktopUserDataDir(
   baseEnv: NodeJS.ProcessEnv,
   config: DevInstanceConfig,
 ): string {
-  const rawUserDataDir = baseEnv.BB_DESKTOP_USER_DATA_DIR?.trim();
+  const rawUserDataDir = baseEnv.PULT_DESKTOP_USER_DATA_DIR?.trim();
   if (rawUserDataDir === undefined || rawUserDataDir.length === 0) {
     return join(config.dataDir, "desktop");
   }
@@ -101,7 +101,10 @@ export function toDesktopLaunchProcessEnv(args: {
   delete env.BB_DEV_APP_PORT;
   env.BB_DESKTOP_DEV_ICON = "1";
   env.BB_DESKTOP_OPEN_DEVTOOLS = args.baseEnv.BB_DESKTOP_OPEN_DEVTOOLS ?? "0";
-  env.BB_DESKTOP_USER_DATA_DIR = resolveDesktopUserDataDir(
+  env.PULT_DATA_DIR = args.config.dataDir;
+  env.PULT_SERVER_PORT = String(args.config.ports.serverPort);
+  env.PULT_HOST_DAEMON_PORT = String(args.config.ports.hostDaemonPort);
+  env.PULT_DESKTOP_USER_DATA_DIR = resolveDesktopUserDataDir(
     args.baseEnv,
     args.config,
   );
@@ -189,7 +192,7 @@ async function main(): Promise<void> {
     mode,
   });
   process.stdout.write(
-    `${formatConfig(config, mode, env.BB_DESKTOP_USER_DATA_DIR)}\n`,
+    `${formatConfig(config, mode, env.PULT_DESKTOP_USER_DATA_DIR)}\n`,
   );
   const packageCommand = createDesktopPackageCommand(process.platform);
   const packageExitCode = await runScriptProcess({

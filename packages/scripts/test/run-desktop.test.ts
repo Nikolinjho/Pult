@@ -74,9 +74,11 @@ describe("desktop launch environment", () => {
       BB_DATA_DIR: config.dataDir,
       BB_DESKTOP_DEV_ICON: "1",
       BB_DESKTOP_OPEN_DEVTOOLS: "0",
-      BB_DESKTOP_USER_DATA_DIR: join(config.dataDir, "desktop"),
+      PULT_DESKTOP_USER_DATA_DIR: join(config.dataDir, "desktop"),
       BB_HOST_DAEMON_PORT: String(config.ports.hostDaemonPort),
+      PULT_HOST_DAEMON_PORT: String(config.ports.hostDaemonPort),
       BB_SERVER_PORT: String(config.ports.serverPort),
+      PULT_SERVER_PORT: String(config.ports.serverPort),
       BB_QUERY_PLAN_AUDIT: "1",
       BB_SKIP_ONBOARDING: "1",
       BB_TELEMETRY: "false",
@@ -91,15 +93,15 @@ describe("desktop launch environment", () => {
   it("preserves an explicit Electron user data directory", () => {
     const userDataDir = "/tmp/bb-desktop-profile";
     const env = toDesktopLaunchProcessEnv({
-      baseEnv: { BB_DESKTOP_USER_DATA_DIR: ` ${userDataDir} ` },
+      baseEnv: { PULT_DESKTOP_USER_DATA_DIR: ` ${userDataDir} ` },
       config,
       mode: "worktree",
     });
 
-    expect(env.BB_DESKTOP_USER_DATA_DIR).toBe(resolve(userDataDir));
+    expect(env.PULT_DESKTOP_USER_DATA_DIR).toBe(resolve(userDataDir));
     expect(
       resolveDesktopUserDataDir(
-        { BB_DESKTOP_USER_DATA_DIR: "relative-profile" },
+        { PULT_DESKTOP_USER_DATA_DIR: "relative-profile" },
         config,
       ),
     ).toBe(join(process.cwd(), "relative-profile"));
@@ -135,7 +137,7 @@ describe("desktop launch environment", () => {
     expect(env.BB_DATA_DIR).toBeUndefined();
     expect(env.BB_SERVER_PORT).toBeUndefined();
     expect(env.BB_HOST_DAEMON_PORT).toBeUndefined();
-    expect(env.BB_DESKTOP_USER_DATA_DIR).toBeUndefined();
+    expect(env.PULT_DESKTOP_USER_DATA_DIR).toBeUndefined();
     expect(env.BB_SKIP_ONBOARDING).toBeUndefined();
     expect(env).toMatchObject({
       BB_DESKTOP_OPEN_DEVTOOLS: "0",

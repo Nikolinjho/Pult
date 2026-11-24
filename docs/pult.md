@@ -11,7 +11,7 @@ corepack pnpm install --frozen-lockfile
 corepack pnpm exec turbo run package --filter=@bb/desktop
 ```
 
-Открой `apps/desktop/release/mac-arm64/Pult.app`. Данные по умолчанию лежат в `~/.local/share/pult`. Сервер слушает `127.0.0.1:38986`, daemon — `127.0.0.1:38987`. Для отдельного экземпляра можно задать `BB_DATA_DIR`, `BB_SERVER_PORT`, `BB_HOST_DAEMON_PORT` и `BB_DESKTOP_USER_DATA_DIR` при запуске.
+Открой `apps/desktop/release/mac-arm64/Pult.app`. Данные по умолчанию лежат в `~/.local/share/pult`. Сервер слушает `127.0.0.1:38986`, daemon — `127.0.0.1:38987`. Для отдельного экземпляра можно задать `PULT_DATA_DIR`, `PULT_SERVER_PORT`, `PULT_HOST_DAEMON_PORT` и `PULT_DESKTOP_USER_DATA_DIR` при запуске.
 
 ## iPhone
 

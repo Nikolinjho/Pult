@@ -285,10 +285,10 @@ async function smokePackagedApp() {
   const stderr = [];
   const childEnv = {
     ...process.env,
-    BB_DATA_DIR: dataDir,
-    BB_DESKTOP_USER_DATA_DIR: userDataDir,
+    PULT_DATA_DIR: dataDir,
+    PULT_DESKTOP_USER_DATA_DIR: userDataDir,
     BB_DESKTOP_OPEN_DEVTOOLS: "0",
-    BB_SERVER_PORT: String(smokeServer.port),
+    PULT_SERVER_PORT: String(smokeServer.port),
   };
   delete childEnv.BB_DESKTOP_APP_URL;
   delete childEnv.BB_DESKTOP_NODE_EXEC_PATH;

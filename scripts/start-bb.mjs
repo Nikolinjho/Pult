@@ -143,9 +143,12 @@ export async function main(args = process.argv.slice(2)) {
       "Source startup: --dryrun prepares artifacts and prints resolved paths/ports without starting services. It writes build outputs and may repair native modules.\n\n",
     );
   }
-  process.env.BB_DATA_DIR ||= join(homedir(), ".local", "share", "pult");
-  process.env.BB_SERVER_PORT ||= "38986";
-  process.env.BB_HOST_DAEMON_PORT ||= "38987";
+  process.env.BB_DATA_DIR =
+    process.env.PULT_DATA_DIR?.trim() ||
+    join(homedir(), ".local", "share", "pult");
+  process.env.BB_SERVER_PORT = process.env.PULT_SERVER_PORT?.trim() || "38986";
+  process.env.BB_HOST_DAEMON_PORT =
+    process.env.PULT_HOST_DAEMON_PORT?.trim() || "38987";
   process.env.BB_SERVER_BIND_HOST = "127.0.0.1";
   process.env.BB_TELEMETRY = "false";
   const { resolveWorktreeRuntimePolicy, runBbApp } =
