@@ -1260,7 +1260,17 @@ export function SettingsView() {
       />
     );
   } else if (activeSection === "ai-services") {
-    content = <AiServicesSettingsSection />;
+    content = (
+      <AiServicesSettingsSection
+        threadTitleInstructions={generalSettings.threadTitleInstructions}
+        threadTitleInstructionsDisabled={systemConfigQuery.data === undefined}
+        onThreadTitleInstructionsChange={async (instructions) => {
+          await updateGeneralSettingsMutation.mutateAsync({
+            threadTitleInstructions: instructions,
+          });
+        }}
+      />
+    );
   } else if (activeSection === "appearance") {
     content = (
       <AppearanceSettingsSection

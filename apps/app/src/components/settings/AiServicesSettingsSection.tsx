@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { AiServiceSelection, AiTask, AiTextTask } from "@bb/domain";
+import {
+  threadTitleInstructionsSchema,
+  type AiServiceSelection,
+  type AiTask,
+  type AiTextTask,
+} from "@bb/domain";
 import type {
   SetAiServiceSelectionRequest,
   SystemAiService,
@@ -8,7 +13,12 @@ import type {
   TestAiServiceResponse,
 } from "@bb/server-contract";
 import { Button } from "@bb/shared-ui/button";
-import { SettingsSection } from "@/components/ui/settings-section";
+import { Textarea } from "@bb/shared-ui/textarea";
+import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import {
+  SettingsSection,
+  SettingsWithControl,
+} from "@/components/ui/settings-section";
 import { appToast } from "@/components/ui/app-toast";
 import { useSystemAiServices } from "@/hooks/queries/system-queries";
 import { writeCachedAiServices } from "@/hooks/cache-owners/system-config-cache-owner";
@@ -162,7 +172,84 @@ function rowDescription(
   return `${row.hint}${current}${test}`;
 }
 
-export function AiServicesSettingsSection() {
+const THREAD_TITLE_INSTRUCTIONS_LABEL = "Thread title rules";
+const THREAD_TITLE_INSTRUCTIONS_PLACEHOLDER =
+  "<project> · <task in 2–5 words>, in Russian. Use the topic instead of the project outside a repository.";
+
+interface ThreadTitleInstructionsSettingProps {
+  disabled: boolean;
+  onChange: (instructions: string) => Promise<void> | void;
+  value: string;
+}
+
+function ThreadTitleInstructionsSetting({
+  disabled,
+  onChange,
+  value,
+}: ThreadTitleInstructionsSettingProps) {
+  const [draft, setDraft] = useState(value);
+  const [committedValue, setCommittedValue] = useState(value);
+  if (value !== committedValue) {
+    setCommittedValue(value);
+    setDraft(value);
+  }
+
+  const valid = threadTitleInstructionsSchema.safeParse(draft).success;
+  const commit = () => {
+    if (!valid) return;
+    if (draft !== value) {
+      void Promise.resolve(onChange(draft)).catch(() => setDraft(value));
+    }
+  };
+
+  return (
+    <SettingsWithControl
+      label={THREAD_TITLE_INSTRUCTIONS_LABEL}
+      description={
+        valid ? (
+          "How the title service should name threads: format, length, language. Leave empty for the default style."
+        ) : (
+          <span className="text-destructive" role="alert">
+            Keep the rules under 2000 characters.
+          </span>
+        )
+      }
+      controlPlacement="below"
+    >
+      <Textarea
+        value={draft}
+        aria-label={THREAD_TITLE_INSTRUCTIONS_LABEL}
+        aria-invalid={!valid}
+        disabled={disabled}
+        placeholder={THREAD_TITLE_INSTRUCTIONS_PLACEHOLDER}
+        rows={3}
+        className="text-xs"
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (isNonImeKey(event, "Escape")) {
+            event.preventDefault();
+            setDraft(value);
+          }
+        }}
+      />
+    </SettingsWithControl>
+  );
+}
+
+interface AiServicesSettingsSectionProps {
+  threadTitleInstructions: string;
+  threadTitleInstructionsDisabled: boolean;
+  onThreadTitleInstructionsChange: (
+    instructions: string,
+  ) => Promise<void> | void;
+}
+
+export function AiServicesSettingsSection({
+  threadTitleInstructions,
+  threadTitleInstructionsDisabled,
+  onThreadTitleInstructionsChange,
+}: AiServicesSettingsSectionProps) {
   const queryClient = useQueryClient();
   const aiServicesQuery = useSystemAiServices();
   const [testResults, setTestResults] = useState<
@@ -269,6 +356,11 @@ export function AiServicesSettingsSection() {
             </ChoiceDropdownSetting>
           );
         })}
+        <ThreadTitleInstructionsSetting
+          value={threadTitleInstructions}
+          disabled={threadTitleInstructionsDisabled}
+          onChange={onThreadTitleInstructionsChange}
+        />
       </div>
     </SettingsSection>
   );

@@ -138,6 +138,14 @@ General. Machine-related keys (`machineServerUrl`, `defaultMachineAccess`,
   `sawyer/wt-fix-login-flow-thr_ab12cd34ef`, and an empty value gives no
   prefix. bb rejects a prefix that cannot start a valid git branch name.
   Existing branches keep their names.
+- `threadTitleInstructions` (default empty, at most 2000 characters; Settings →
+  AI services → Thread title rules) adds your naming rules to the prompt the
+  thread title service receives, such as
+  `bb settings general threadTitleInstructions '<project> · <task in 2–5 words>'`.
+  The rules override the default style, length, and language guidance; titles
+  are still clamped to 48 columns. Generated and regenerated titles use them,
+  as does `bb settings ai-services test thread-title`. An empty value keeps the
+  default style.
 - `providerOrder` (default `[]`) is a JSON array of provider ids, and
   `defaultProviderId` (default `null`) names the default provider; `null`
   clears it.

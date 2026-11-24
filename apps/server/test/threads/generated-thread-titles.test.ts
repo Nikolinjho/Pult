@@ -1,4 +1,10 @@
-import { createThread, getThread, setAiServiceSelection } from "@bb/db";
+import {
+  createThread,
+  getAppSettings,
+  getThread,
+  setAiServiceSelection,
+  setAppSettings,
+} from "@bb/db";
 import {
   type ResolvedThreadExecutionOptions,
   systemThreadProvisioningEventDataSchema,
@@ -817,6 +823,33 @@ describe("generated thread titles", () => {
         threadId: "thr_full_task_metadata",
       });
       expect(sentPrompt()).toContain(`Task:\n${task}`);
+    });
+  });
+
+  it("adds the user's title rules to the prompt only when they are set", async () => {
+    mockThreadMetadata({ title: "storefront · бейдж ЧП" });
+    await withTestHarness(async (harness) => {
+      const task = "в storefront поправь бейдж ЧП на миникарточке";
+      await generateThreadMetadataWithOutcome(harness.deps, {
+        input: textInput(task),
+        threadId: "thr_default_title_rules",
+      });
+      expect(sentPrompt(0)).not.toContain("The user set these naming rules");
+
+      setAppSettings(harness.deps.db, {
+        ...getAppSettings(harness.deps.db),
+        threadTitleInstructions: "  <project> · <task in 2–5 words>  ",
+      });
+      await generateThreadMetadataWithOutcome(harness.deps, {
+        input: textInput(task),
+        threadId: "thr_custom_title_rules",
+      });
+      expect(sentPrompt(1)).toContain(
+        "the rules win:\n<project> · <task in 2–5 words>\n",
+      );
+      expect(sentPrompt(1)).toContain(
+        "If the user's naming rules set a format or language, follow them instead.",
+      );
     });
   });
 

@@ -1,8 +1,10 @@
 import { renderTemplate } from "@bb/templates";
 import {
+  getAppSettings,
   getThread,
   listStoredTaskTurnRequestEvents,
   updateThread,
+  type DbConnection,
 } from "@bb/db";
 import {
   removeCommandMentionsFromPromptInput,
@@ -208,6 +210,12 @@ interface ThreadTitlePromptContext {
   agentReplies: string | null;
   currentTitle: string | null;
   followUps: string | null;
+  titleInstructions: string | null;
+}
+
+export function threadTitleInstructions(db: DbConnection): string | null {
+  const instructions = getAppSettings(db).threadTitleInstructions.trim();
+  return instructions.length > 0 ? instructions : null;
 }
 
 function renderThreadTitlePrompt(
@@ -235,14 +243,21 @@ function renderThreadTitlePrompt(
     ...(context.currentTitle === null
       ? {}
       : { currentTitle: context.currentTitle }),
+    ...(context.titleInstructions === null
+      ? {}
+      : { titleInstructions: context.titleInstructions }),
   });
 }
 
-export function buildThreadTitlePrompt(input: PromptInput[]): string | null {
+export function buildThreadTitlePrompt(
+  input: PromptInput[],
+  titleInstructions: string | null,
+): string | null {
   return renderThreadTitlePrompt(input, {
     agentReplies: null,
     currentTitle: null,
     followUps: null,
+    titleInstructions,
   });
 }
 
@@ -255,6 +270,7 @@ interface ThreadTitleRegenerationContext {
 
 function buildThreadTitleRegenerationPrompt(
   context: ThreadTitleRegenerationContext,
+  titleInstructions: string | null,
 ): string | null {
   return renderThreadTitlePrompt(context.task, {
     agentReplies: formatListItems(
@@ -266,6 +282,7 @@ function buildThreadTitleRegenerationPrompt(
       context.followUps.map(cleanPromptText),
       MAX_TITLE_FOLLOW_UP_WIDTH,
     ),
+    titleInstructions,
   });
 }
 
@@ -283,7 +300,10 @@ export async function generateThreadMetadataWithOutcome(
     ...(reason ? { reason } : {}),
   });
 
-  const prompt = buildThreadTitlePrompt(args.input);
+  const prompt = buildThreadTitlePrompt(
+    args.input,
+    threadTitleInstructions(deps.db),
+  );
   if (prompt === null) {
     return complete(null, "empty-input");
   }
@@ -396,7 +416,12 @@ export async function regenerateThreadTitle(
 ): Promise<Thread> {
   const context = loadThreadTitleRegenerationContext(deps, args.thread);
   const prompt =
-    context === null ? null : buildThreadTitleRegenerationPrompt(context);
+    context === null
+      ? null
+      : buildThreadTitleRegenerationPrompt(
+          context,
+          threadTitleInstructions(deps.db),
+        );
   if (prompt === null) {
     throw new ApiError(
       409,

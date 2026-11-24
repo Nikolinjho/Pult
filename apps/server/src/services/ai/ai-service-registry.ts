@@ -7,7 +7,7 @@ import type { NormalizedPluginAiService } from "@get-bb/plugin-sdk/internal/host
 import { aiServiceAlreadyRegisteredMessage } from "@get-bb/plugin-sdk/internal/host-policy";
 
 const STATUS_TTL_MS = 10_000;
-const STATUS_TIMEOUT_MS = 2_000;
+const STATUS_TIMEOUT_MS = 5_000;
 const NOT_RESPONDING: AiServiceStatus = {
   ready: false,
   message: "Not responding",

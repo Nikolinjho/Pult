@@ -28,6 +28,9 @@ const VALUE_SETTING_CHANGES: {
     providerCompletedTurnDisplay: { [PROVIDER_ID]: "flat" },
   }),
   managedBranchPrefix: () => ({ managedBranchPrefix: "work/" }),
+  threadTitleInstructions: () => ({
+    threadTitleInstructions: "<project> · <task>",
+  }),
   idleProviderSessionTimeoutMinutes: (s) => ({
     idleProviderSessionTimeoutMinutes:
       s.idleProviderSessionTimeoutMinutes === 60 ? 5 : 60,

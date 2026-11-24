@@ -342,7 +342,13 @@ function SettingsStoryContent({ route }: { route: SettingsStoryRoute }) {
     case "providers":
       return <ProvidersSettingsStory />;
     case "ai-services":
-      return <AiServicesSettingsSection />;
+      return (
+        <AiServicesSettingsSection
+          threadTitleInstructions=""
+          threadTitleInstructionsDisabled={false}
+          onThreadTitleInstructionsChange={() => undefined}
+        />
+      );
     case "appearance":
       return <AppearanceSettingsStory />;
     case "keyboard":

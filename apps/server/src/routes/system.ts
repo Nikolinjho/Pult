@@ -330,6 +330,8 @@ export function registerSystemRoutes(
         current.keepHistoryAfterContextClear,
       summarizeShellCommands:
         settings.summarizeShellCommands ?? current.summarizeShellCommands,
+      threadTitleInstructions:
+        settings.threadTitleInstructions ?? current.threadTitleInstructions,
       confirmThreadArchive:
         settings.confirmThreadArchive ?? current.confirmThreadArchive,
       earlyAdopter: settings.earlyAdopter ?? current.earlyAdopter,

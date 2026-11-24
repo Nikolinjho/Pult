@@ -6,6 +6,12 @@ export const MANAGED_BRANCH_PREFIX_MAX_LENGTH = 64;
 
 export const DEFAULT_MANAGED_BRANCH_PREFIX = "bb/";
 
+export const THREAD_TITLE_INSTRUCTIONS_MAX_LENGTH = 2000;
+
+export const threadTitleInstructionsSchema = z
+  .string()
+  .max(THREAD_TITLE_INSTRUCTIONS_MAX_LENGTH);
+
 export const IDLE_PROVIDER_SESSION_TIMEOUT_MINUTES = [
   0, 5, 10, 30, 60,
 ] as const;
@@ -41,6 +47,7 @@ export const appSettingsSchema = z
     allowFastServiceTier: z.boolean(),
     telemetryEnabled: z.boolean(),
     managedBranchPrefix: managedBranchPrefixSchema,
+    threadTitleInstructions: threadTitleInstructionsSchema,
     idleProviderSessionTimeoutMinutes: idleProviderSessionTimeoutMinutesSchema,
     machineServerUrl: z
       .string()
@@ -78,6 +85,7 @@ export const defaultAppSettings: AppSettings = {
   allowFastServiceTier: true,
   telemetryEnabled: true,
   managedBranchPrefix: DEFAULT_MANAGED_BRANCH_PREFIX,
+  threadTitleInstructions: "",
   idleProviderSessionTimeoutMinutes: 30,
   machineServerUrl: null,
   defaultMachineAccess: null,
@@ -112,6 +120,7 @@ export const appSettingsUpdateSchema = z.union([
     confirmThreadArchive: z.boolean().optional(),
     keepHistoryAfterContextClear: z.boolean().optional(),
     summarizeShellCommands: z.boolean().optional(),
+    threadTitleInstructions: threadTitleInstructionsSchema.optional(),
     resumeThreadsAfterRestart: z.boolean().optional(),
     showUnhandledProviderEvents: z.boolean().optional(),
     onboardingCompletedAt: z.string().min(1).nullable().optional(),
@@ -126,6 +135,7 @@ export const appSettingsUpdateSchema = z.union([
     confirmThreadArchive: z.boolean().optional(),
     keepHistoryAfterContextClear: z.boolean().optional(),
     summarizeShellCommands: z.boolean().optional(),
+    threadTitleInstructions: threadTitleInstructionsSchema.optional(),
     resumeThreadsAfterRestart: z.boolean().optional(),
     showUnhandledProviderEvents: z.boolean(),
     onboardingCompletedAt: z.string().min(1).nullable().optional(),

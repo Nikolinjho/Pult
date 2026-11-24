@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Thread title rules:** Settings → AI services → Thread title rules, or `bb settings general threadTitleInstructions '<rules>'`, adds your naming rules to the thread title prompt, for example `<project> · <task in 2–5 words>`.
+- An AI service whose status check takes up to 5 seconds is no longer skipped as "Not responding". Codex on a busy machine regularly needed 2–3 seconds, so thread titles fell back to the start of the prompt.
+
 ## 0.50.0
 
 A speed and steadiness release. bb can now update itself once no thread is running, opens and reloads faster, long answers stream without slowing the app down, and the thread view, sidebar and composer redraw only what changed. Messages sent just as a turn ends are no longer lost or answered one message late, and a server restart or a dropped machine connection no longer fails a running turn. Deleting threads, forking long threads, and pruning no longer stall the server.

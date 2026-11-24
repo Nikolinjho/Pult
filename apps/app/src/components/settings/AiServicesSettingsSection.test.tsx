@@ -93,6 +93,12 @@ function stubFetch(
   return requests;
 }
 
+const SECTION_PROPS = {
+  threadTitleInstructions: "",
+  threadTitleInstructionsDisabled: false,
+  onThreadTitleInstructionsChange: () => undefined,
+};
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -108,7 +114,7 @@ describe("AiServicesSettingsSection", () => {
   it("shows each task's choice, including a selection whose plugin is gone", async () => {
     stubFetch();
     const { wrapper } = createQueryClientTestHarness();
-    render(<AiServicesSettingsSection />, { wrapper });
+    render(<AiServicesSettingsSection {...SECTION_PROPS} />, { wrapper });
 
     const titles = await screen.findByRole("button", { name: "Thread titles" });
     await vi.waitFor(() => expect(titles.textContent).toContain("Automatic"));
@@ -124,7 +130,7 @@ describe("AiServicesSettingsSection", () => {
   it("offers only services that handle the task and saves the choice", async () => {
     const requests = stubFetch();
     const { wrapper } = createQueryClientTestHarness();
-    render(<AiServicesSettingsSection />, { wrapper });
+    render(<AiServicesSettingsSection {...SECTION_PROPS} />, { wrapper });
 
     const trigger = await screen.findByRole("button", { name: "Voice input" });
     await vi.waitFor(() =>
@@ -153,7 +159,7 @@ describe("AiServicesSettingsSection", () => {
   it("runs a test and shows the reply", async () => {
     stubFetch();
     const { wrapper } = createQueryClientTestHarness();
-    render(<AiServicesSettingsSection />, { wrapper });
+    render(<AiServicesSettingsSection {...SECTION_PROPS} />, { wrapper });
 
     fireEvent.click(
       await screen.findByRole("button", { name: "Test thread titles" }),
@@ -174,7 +180,7 @@ describe("AiServicesSettingsSection", () => {
       }),
     );
     const { wrapper } = createQueryClientTestHarness();
-    render(<AiServicesSettingsSection />, { wrapper });
+    render(<AiServicesSettingsSection {...SECTION_PROPS} />, { wrapper });
 
     fireEvent.click(
       await screen.findByRole("button", { name: "Test commit messages" }),
@@ -194,7 +200,7 @@ describe("AiServicesSettingsSection", () => {
       ),
     );
     const { wrapper } = createQueryClientTestHarness();
-    render(<AiServicesSettingsSection />, { wrapper });
+    render(<AiServicesSettingsSection {...SECTION_PROPS} />, { wrapper });
 
     fireEvent.click(
       await screen.findByRole("button", { name: "Test thread titles" }),
@@ -205,5 +211,35 @@ describe("AiServicesSettingsSection", () => {
     expect(
       screen.getByRole("button", { name: "Test thread titles" }).textContent,
     ).toBe("Test");
+  });
+
+  it("saves thread title rules on blur and resets them on Escape", async () => {
+    stubFetch();
+    const onThreadTitleInstructionsChange = vi.fn();
+    const { wrapper } = createQueryClientTestHarness();
+    render(
+      <AiServicesSettingsSection
+        {...SECTION_PROPS}
+        threadTitleInstructions="old rules"
+        onThreadTitleInstructionsChange={onThreadTitleInstructionsChange}
+      />,
+      { wrapper },
+    );
+
+    const rules = screen.getByRole("textbox", { name: "Thread title rules" });
+    fireEvent.change(rules, { target: { value: "draft" } });
+    fireEvent.keyDown(rules, { key: "Escape" });
+    expect((rules as HTMLTextAreaElement).value).toBe("old rules");
+
+    fireEvent.change(rules, { target: { value: "<project> · <task>" } });
+    fireEvent.blur(rules);
+    expect(onThreadTitleInstructionsChange).toHaveBeenCalledWith(
+      "<project> · <task>",
+    );
+
+    fireEvent.change(rules, { target: { value: "x".repeat(2001) } });
+    fireEvent.blur(rules);
+    expect(onThreadTitleInstructionsChange).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("alert").textContent).toContain("2000");
   });
 });

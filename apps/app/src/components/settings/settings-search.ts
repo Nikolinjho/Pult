@@ -122,6 +122,10 @@ export const SETTINGS_SEARCH_INDEX: Record<
       },
       { title: "Commit messages", keywords: ["git", "generate"] },
       {
+        title: "Thread title rules",
+        keywords: ["naming", "format", "prompt", "title style"],
+      },
+      {
         title: "Voice input",
         keywords: ["transcription", "dictation", "microphone", "speech"],
       },
