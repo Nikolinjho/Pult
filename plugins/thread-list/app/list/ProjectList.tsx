@@ -1818,54 +1818,60 @@ function ProjectListComponent({
         {(archivedItems.length > 0 ||
           (archived !== null &&
             (archived.status !== "ready" || archived.hasNextPage))) && (
-          <TopLevelSidebarSection
-            label="Archived"
-            sectionId="archived"
-            collapseControl={{
-              isCollapsed: collapsedSidebarSectionIds.has("archived"),
-              onToggleCollapsed: () => toggleSidebarSectionCollapsed("archived"),
-            }}
-          >
-            {archivedItems.length > 0 && (
-              <ProjectThreadTree
-                rootItems={archivedItems}
-                threadListState={{ status: "ready", threads: archivedThreads }}
-                compareThreads={compareArchivedThreads}
-                selectedThreadId={selectedThreadId}
-                collapsedThreadIds={collapsedThreadIds}
-                collapsedEnvironmentIds={collapsedEnvironmentIds}
-                onProjectSelect={onProjectSelect}
-                onToggleThreadCollapsed={toggleThreadCollapsed}
-                onToggleEnvironmentCollapsed={toggleEnvironmentCollapsed}
-              />
-            )}
-            {archived !== null && (
-              <>
-                {status === "ready" && archived.status !== "ready" && (
-                  <div role="status">
-                    {archived.status === "error"
-                      ? "Archived threads unavailable"
-                      : "Loading archived threads…"}
-                  </div>
-                )}
-                {archived.hasNextPage && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={archived.isFetchingNextPage}
-                    onClick={() => void archived.fetchNextPage()}
-                    aria-label="Load more archived threads"
-                  >
-                    {archived.isFetchingNextPage
-                      ? "Loading…"
-                      : archived.isFetchNextPageError
-                        ? "Retry loading"
-                        : "Show more"}
-                  </Button>
-                )}
-              </>
-            )}
-          </TopLevelSidebarSection>
+          <div className="mt-4 max-md:pointer-coarse:mt-8">
+            <TopLevelSidebarSection
+              label="Archived"
+              sectionId="archived"
+              collapseControl={{
+                isCollapsed: collapsedSidebarSectionIds.has("archived"),
+                onToggleCollapsed: () =>
+                  toggleSidebarSectionCollapsed("archived"),
+              }}
+            >
+              {archivedItems.length > 0 && (
+                <ProjectThreadTree
+                  rootItems={archivedItems}
+                  threadListState={{
+                    status: "ready",
+                    threads: archivedThreads,
+                  }}
+                  compareThreads={compareArchivedThreads}
+                  selectedThreadId={selectedThreadId}
+                  collapsedThreadIds={collapsedThreadIds}
+                  collapsedEnvironmentIds={collapsedEnvironmentIds}
+                  onProjectSelect={onProjectSelect}
+                  onToggleThreadCollapsed={toggleThreadCollapsed}
+                  onToggleEnvironmentCollapsed={toggleEnvironmentCollapsed}
+                />
+              )}
+              {archived !== null && (
+                <>
+                  {status === "ready" && archived.status !== "ready" && (
+                    <div role="status">
+                      {archived.status === "error"
+                        ? "Archived threads unavailable"
+                        : "Loading archived threads…"}
+                    </div>
+                  )}
+                  {archived.hasNextPage && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={archived.isFetchingNextPage}
+                      onClick={() => void archived.fetchNextPage()}
+                      aria-label="Load more archived threads"
+                    >
+                      {archived.isFetchingNextPage
+                        ? "Loading…"
+                        : archived.isFetchNextPageError
+                          ? "Retry loading"
+                          : "Show more"}
+                    </Button>
+                  )}
+                </>
+              )}
+            </TopLevelSidebarSection>
+          </div>
         )}
       </ProjectListShell>
       {sectionCreateDialog}
