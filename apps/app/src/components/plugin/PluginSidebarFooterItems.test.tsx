@@ -151,18 +151,14 @@ describe("PluginSidebarFooterItems", () => {
       "plugin:example/four",
     ]);
     expect(document.activeElement).toBe(
-      screen.getByRole("button", { name: "Remove Mobile apps from footer" }),
+      screen.getByRole("button", { name: "Remove iPhone from footer" }),
     );
-    expect(
-      screen.getByRole("button", { name: "Add Report a bug to footer" }),
-    ).toHaveProperty("disabled", true);
 
     fireEvent.click(
       screen.getByRole("button", { name: "Remove Action two from footer" }),
     );
     expect(store.get(sidebarFooterHiddenAtom)).toEqual([
       "plugin:unloaded/action",
-      "builtin:report-bug",
       "plugin:example/two",
     ]);
     expect(footerIcons()).toEqual([
@@ -182,23 +178,7 @@ describe("PluginSidebarFooterItems", () => {
       "plugin:example/four",
       "plugin:example/two",
     ]);
-    expect(
-      screen.getByRole("button", { name: "Add Report a bug to footer" }),
-    ).toHaveProperty("disabled", true);
 
-    act(() => store.set(sidebarFooterCapacityAtom, 6));
-    expect(footerIcons()).toHaveLength(5);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Add Report a bug to footer" }),
-    );
-    expect(footerIcons()).toEqual([
-      "builtin:mobile",
-      "plugin:example/one",
-      "plugin:example/three",
-      "plugin:example/four",
-      "plugin:example/two",
-      "builtin:report-bug",
-    ]);
     expect(store.get(sidebarFooterHiddenAtom)).toEqual([
       "plugin:unloaded/action",
     ]);
@@ -238,7 +218,6 @@ describe("PluginSidebarFooterItems", () => {
       "plugin:unloaded/action",
       "builtin:mobile",
       "plugin:example/action",
-      "builtin:report-bug",
     ]);
     openMore();
     expect(
@@ -673,7 +652,6 @@ describe("PluginSidebarFooterItems", () => {
     );
     const store = createStore();
     store.set(sidebarFooterOrderAtom, [
-      "builtin:report-bug",
       "plugin:example/action",
       "builtin:settings",
       "builtin:mobile",
@@ -686,7 +664,6 @@ describe("PluginSidebarFooterItems", () => {
           onDisclosureCommand={vi.fn()}
           builtInActions={[
             { id: "mobile", href: "/settings/mobile", onActivate: run },
-            { id: "report-bug", onActivate: run },
           ]}
         />
       </SidebarMenu>,
@@ -696,19 +673,14 @@ describe("PluginSidebarFooterItems", () => {
       [...view.container.querySelectorAll("[data-footer-item]")].map((item) =>
         item.getAttribute("data-footer-item"),
       ),
-    ).toEqual([
-      "builtin:report-bug",
-      "plugin:example/action",
-      "builtin:mobile",
-    ]);
+    ).toEqual(["plugin:example/action", "builtin:mobile"]);
     expect(
-      screen.getByRole("link", { name: "Mobile apps" }).getAttribute("href"),
+      screen.getByRole("link", { name: "iPhone" }).getAttribute("href"),
     ).toBe("/settings/mobile");
     act(() =>
       store.set(sidebarFooterHiddenAtom, [
         "builtin:settings",
         "builtin:mobile",
-        "builtin:report-bug",
         "plugin:example/action",
       ]),
     );
@@ -720,7 +692,7 @@ describe("PluginSidebarFooterItems", () => {
       { button: 0, ctrlKey: false, pointerType: "mouse" },
     );
     fireEvent.click(
-      await screen.findByRole("menuitem", { name: "Report a bug" }),
+      await screen.findByRole("menuitem", { name: "Run action" }),
     );
     expect(run).toHaveBeenCalledTimes(1);
   });

@@ -7,7 +7,6 @@ import {
   writeServerConnectHoldFile,
 } from "@bb/server-archive";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { PluginStartOptions } from "../../src/services/plugins/plugin-service.js";
 import {
   CONNECT_HOLD_DETAIL,
   createConnectHold,
@@ -59,25 +58,16 @@ describe("bb connect hold", () => {
     expect(await hold.isActive()).toBe(false);
   });
 
-  it("starts the server's plugins with the data directory's connect hold, then settles registrations and update checks", async () => {
-    const dataDir = await makeDataDir();
-    await writeHold(dataDir);
-    const logger = { error: vi.fn(), warn: vi.fn() };
+  it("запускает плагины без облачного подключения и проверок обновлений", async () => {
+    const logger = { error: vi.fn() };
     const events: string[] = [];
-    const starts: Array<PluginStartOptions | undefined> = [];
+    const start = vi.fn(async () => {
+      events.push("start");
+    });
 
     await startServerPlugins({
-      dataDir,
       logger,
-      pluginService: {
-        start: async (options) => {
-          starts.push(options);
-          events.push("start");
-        },
-        startPeriodicUpdateChecks: () => {
-          events.push("update-checks");
-        },
-      },
+      pluginService: { start },
       providerRegistry: {
         markRegistrationsSettled: () => {
           events.push("registrations-settled");
@@ -85,15 +75,8 @@ describe("bb connect hold", () => {
       },
     });
 
-    expect(events).toEqual(["start", "registrations-settled", "update-checks"]);
-    const hold = starts[0]?.hold;
-    expect(hold).toMatchObject({
-      sources: ["builtin:connect", "builtin:bb-account"],
-      detail: CONNECT_HOLD_DETAIL,
-    });
-    expect(await hold?.isActive()).toBe(true);
-    await removeServerConnectHoldFile(dataDir);
-    expect(await hold?.isActive()).toBe(false);
+    expect(events).toEqual(["start", "registrations-settled"]);
+    expect(start).toHaveBeenCalledWith();
     expect(logger.error).not.toHaveBeenCalled();
   });
 });

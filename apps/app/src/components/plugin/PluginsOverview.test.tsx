@@ -20,7 +20,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { focusManager } from "@tanstack/react-query";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
 import { makeSystemConfig } from "@/test/fixtures/system-config";
-import { SidebarHistoryNavigationControls } from "@/components/sidebar/SidebarHistoryNavigationControls";
 import { resetAppRouteHistoryForTest } from "@/lib/app-route-history";
 import { PluginsOverview } from "./PluginsOverview";
 
@@ -258,46 +257,31 @@ describe("PluginsOverview", () => {
     );
   });
 
-  it("checks updates on entering Installed, without rechecking on filters or focus", async () => {
+  it("показывает установленные плагины без запроса каталога и обновлений", async () => {
     installFetch();
-    const requestCount = (path: string) =>
-      vi
-        .mocked(fetch)
-        .mock.calls.filter(([input]) => String(input).endsWith(path)).length;
     const { wrapper: QueryClientWrapper } = createQueryClientTestHarness();
     render(
       <MemoryRouter initialEntries={["/plugins"]}>
         <QueryClientWrapper>
           <PluginsOverview />
-          <SwitchViewButton view="browse" />
-          <SwitchViewButton view="installed" />
         </QueryClientWrapper>
       </MemoryRouter>,
     );
-    await screen.findByRole("textbox", { name: "Search plugins" });
-    expect(requestCount("/plugins/updates/check")).toBe(0);
-    fireEvent.click(
-      screen.getByRole("button", { name: "switch-to-installed" }),
-    );
-    await screen.findByTestId("plugin-row-automations");
-    await waitFor(() => {
-      expect(requestCount("/plugins/updates/check")).toBe(1);
-      expect(requestCount("/api/v1/plugins")).toBeGreaterThan(1);
-    });
-    fireEvent.change(
+
+    expect(await screen.findByTestId("plugin-row-automations")).toBeTruthy();
+    expect(
       screen.getByRole("textbox", { name: "Search installed plugins" }),
-      { target: { value: "Automations" } },
-    );
-    await act(async () => {
-      focusManager.setFocused(false);
-      focusManager.setFocused(true);
-    });
-    expect(requestCount("/plugins/updates/check")).toBe(1);
-    fireEvent.click(screen.getByRole("button", { name: "switch-to-browse" }));
-    fireEvent.click(
-      screen.getByRole("button", { name: "switch-to-installed" }),
-    );
-    await waitFor(() => expect(requestCount("/plugins/updates/check")).toBe(2));
+    ).toBeTruthy();
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.map(([input]) => String(input))
+        .filter(
+          (url) =>
+            url.includes("/plugin-catalog/") ||
+            url.includes("/plugins/updates/"),
+        ),
+    ).toEqual([]);
   });
 
   it("clears only Source while retaining search, category, and sort", async () => {
@@ -339,130 +323,6 @@ describe("PluginsOverview", () => {
     ).toBe("true");
   });
 
-  it("opens on Browse and renders it before Installed", async () => {
-    installFetch();
-    const { wrapper: QueryClientWrapper } = createQueryClientTestHarness();
-    render(
-      <MemoryRouter initialEntries={["/plugins"]}>
-        <QueryClientWrapper>
-          <PluginsOverview />
-        </QueryClientWrapper>
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByText("GitHub")).toBeTruthy();
-    expect(screen.queryByRole("tab", { name: "Browse" })).toBeNull();
-    expect(screen.queryByRole("tab", { name: /Installed/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "New plugin" })).toBeTruthy();
-    const comboTrigger = screen.getByRole("button", {
-      name: "New plugin options",
-    });
-    fireEvent.pointerDown(comboTrigger);
-    expect(
-      screen.getByRole("menuitem", { name: "Install from source" }),
-    ).toBeTruthy();
-    fireEvent.click(
-      screen.getByRole("menuitem", { name: "Install from source" }),
-    );
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(recordedTelemetryEvents()).toEqual([]);
-
-    const catalogRequests = () =>
-      vi.mocked(fetch).mock.calls.filter(([input]) => {
-        const rawUrl =
-          typeof input === "string"
-            ? input
-            : input instanceof URL
-              ? input.href
-              : input.url;
-        return (
-          new URL(rawUrl, "http://localhost").pathname ===
-          "/api/v1/plugin-catalog/search"
-        );
-      });
-    expect(catalogRequests()).toHaveLength(1);
-
-    act(() => focusManager.setFocused(false));
-    act(() => focusManager.setFocused(true));
-    await waitFor(() => expect(catalogRequests()).toHaveLength(1));
-  });
-
-  it("uses the existing sidebar history control to return from creation", async () => {
-    installFetch();
-    const { wrapper: QueryClientWrapper } = createQueryClientTestHarness();
-    render(
-      <MemoryRouter initialEntries={["/plugins"]}>
-        <QueryClientWrapper>
-          <SidebarHistoryNavigationControls />
-          <PluginsOverview />
-        </QueryClientWrapper>
-      </MemoryRouter>,
-    );
-
-    await screen.findByText("GitHub");
-    const createPlugin = screen.getByRole("button", {
-      name: "New plugin",
-    });
-
-    fireEvent.click(createPlugin);
-    expect(await screen.findByTestId("inline-composer")).toBeTruthy();
-    expect(screen.queryByText("Back to browse plugins")).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: "Close the composer" }),
-    ).toBeNull();
-
-    fireEvent.click(createPlugin);
-    expect(screen.getByTestId("inline-composer")).toBeTruthy();
-
-    const goBack = screen.getByRole("button", { name: "Go back" });
-    await waitFor(() =>
-      expect(goBack.getAttribute("aria-disabled")).toBeNull(),
-    );
-    fireEvent.click(goBack);
-    await waitFor(() =>
-      expect(screen.queryByTestId("inline-composer")).toBeNull(),
-    );
-  });
-
-  it("filters Browse by category", async () => {
-    installFetch([
-      AUTOMATIONS_PLUGIN,
-      {
-        ...AUTOMATIONS_PLUGIN,
-        id: "simple-notes",
-        source: "builtin:docs",
-        name: "Docs",
-        description: DOCS_CATALOG_ENTRY.description,
-        icon: DOCS_CATALOG_ENTRY.icon,
-        provenance: "catalog",
-        publisherKey: "bb-official",
-        publisherLabel: "BB Official",
-        catalogEntryId: "docs",
-      },
-    ]);
-    const { wrapper: QueryClientWrapper } = createQueryClientTestHarness();
-    render(
-      <MemoryRouter initialEntries={["/plugins"]}>
-        <QueryClientWrapper>
-          <PluginsOverview />
-        </QueryClientWrapper>
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByText("GitHub")).toBeTruthy();
-    const categoryTrigger = screen.getByRole("button", {
-      name: "Filter plugins by category: All categories",
-    });
-    expect(screen.queryByRole("button", { name: "Type" })).toBeNull();
-    fireEvent.click(categoryTrigger);
-    fireEvent.click(
-      screen.getByRole("option", { name: /Context & knowledge/u }),
-    );
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.getByText("Docs")).toBeTruthy();
-    expect(screen.queryByText("GitHub")).toBeNull();
-  });
-
   it("sends Installed's New plugin to the new-thread page with the seed", async () => {
     installFetch([AUTOMATIONS_PLUGIN]);
     const { wrapper: QueryClientWrapper } = createQueryClientTestHarness();
@@ -488,7 +348,11 @@ describe("PluginsOverview", () => {
 
   it("retains Direct install source filtering when sorting Installed", async () => {
     installFetch([
-      AUTOMATIONS_PLUGIN,
+      {
+        ...AUTOMATIONS_PLUGIN,
+        categoryId: "tasks-and-workflows",
+        category: "Workflow management",
+      },
       {
         ...AUTOMATIONS_PLUGIN,
         id: "local-notes",
@@ -525,47 +389,6 @@ describe("PluginsOverview", () => {
     expect(await screen.findByText("Automations")).toBeTruthy();
   });
 
-  it("keeps Browse filters in the toolbar rather than a separate pill band", async () => {
-    installFetch();
-    const { wrapper: QueryClientWrapper } = createQueryClientTestHarness();
-    const { container } = render(
-      <MemoryRouter initialEntries={["/plugins?view=browse"]}>
-        <QueryClientWrapper>
-          <PluginsOverview />
-        </QueryClientWrapper>
-      </MemoryRouter>,
-    );
-
-    await screen.findByText("GitHub");
-    expect(
-      screen.queryByRole("radiogroup", {
-        name: "Filter plugins by category",
-      }),
-    ).toBeNull();
-    expect(
-      container.querySelector(
-        "[data-resource-collection-viewport] > .shrink-0",
-      ),
-    ).toBeNull();
-    const search = screen.getByRole("textbox", { name: "Search plugins" });
-    const toolbar = search.closest("[data-resource-toolbar]");
-    if (!toolbar) throw new Error("Missing collection toolbar");
-    const category = screen.getByRole("button", {
-      name: "Filter plugins by category: All categories",
-    });
-    const sort = screen.getByRole("button", { name: /^Sort:/ });
-    expect(toolbar.contains(category)).toBe(true);
-    expect(toolbar.contains(sort)).toBe(true);
-    const heroHeading = screen.getByRole("heading", {
-      level: 2,
-      name: /^Turn bb into/,
-    });
-    expect(
-      heroHeading.compareDocumentPosition(toolbar) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-  });
-
   it("opens installed resources on the canonical Settings detail route", async () => {
     installFetch();
     const { wrapper: QueryClientWrapper } = createQueryClientTestHarness();
@@ -573,10 +396,7 @@ describe("PluginsOverview", () => {
       <MemoryRouter initialEntries={["/settings/plugins"]}>
         <QueryClientWrapper>
           <Routes>
-            <Route
-              path="/settings/plugins"
-              element={<PluginsOverview mode="installed" />}
-            />
+            <Route path="/settings/plugins" element={<PluginsOverview />} />
             <Route path="*" element={<LocationPath />} />
           </Routes>
         </QueryClientWrapper>
@@ -591,42 +411,6 @@ describe("PluginsOverview", () => {
     expect(screen.getByTestId("location-path").textContent).toBe(
       "/settings/plugins/automations",
     );
-  });
-
-  it("keeps Browse and its filters open after installation", async () => {
-    installFetch();
-    const { wrapper: QueryClientWrapper } = createQueryClientTestHarness();
-    render(
-      <MemoryRouter
-        initialEntries={["/plugins?view=browse&query=GitHub&sort=name"]}
-      >
-        <QueryClientWrapper>
-          <LocationPath />
-          <Routes>
-            <Route path="/plugins" element={<PluginsOverview />} />
-            <Route path="*" element={<LocationPath />} />
-          </Routes>
-        </QueryClientWrapper>
-      </MemoryRouter>,
-    );
-
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Install GitHub" }),
-    );
-    expect(
-      await screen.findByRole("heading", { name: "Install GitHub?" }),
-    ).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Install GitHub" }));
-
-    await waitFor(() => {
-      expect(
-        screen.queryByRole("heading", { name: "Install GitHub?" }),
-      ).toBeNull();
-    });
-    expect(screen.getByTestId("location-path").textContent).toBe("/plugins");
-    expect(
-      screen.getByRole("textbox", { name: "Search plugins" }),
-    ).toHaveProperty("value", "GitHub");
   });
 
   it("loads more installed plugins as the scroll sentinel is reached", async () => {
@@ -737,7 +521,7 @@ describe("PluginsOverview", () => {
     render(
       <MemoryRouter initialEntries={["/settings/plugins"]}>
         <QueryClientWrapper>
-          <PluginsOverview mode="installed" />
+          <PluginsOverview />
         </QueryClientWrapper>
       </MemoryRouter>,
     );
@@ -816,7 +600,7 @@ describe("PluginsOverview", () => {
       "plugin-row-enabled-local-alpha",
       "plugin-row-inactive-local",
     ]);
-    const officialPills = screen.getAllByText("BB Official");
+    const officialPills = screen.getAllByText("Bundled with Pult");
     expect(officialPills).toHaveLength(2);
     expect(screen.getAllByText("BB Community")).toHaveLength(1);
 
@@ -865,9 +649,13 @@ describe("PluginsOverview", () => {
     ).toBe("true");
   });
 
-  it("groups path installs as Local while preserving marketplace categories", async () => {
+  it("groups path installs as Local while preserving stored categories", async () => {
     installFetch([
-      AUTOMATIONS_PLUGIN,
+      {
+        ...AUTOMATIONS_PLUGIN,
+        categoryId: "tasks-and-workflows",
+        category: "Workflow management",
+      },
       {
         ...AUTOMATIONS_PLUGIN,
         id: "local-notes",
@@ -1008,7 +796,7 @@ describe("PluginsOverview", () => {
       </MemoryRouter>,
     );
 
-    const official = await screen.findAllByText("BB Official");
+    const official = await screen.findAllByText("Bundled with Pult");
     expect(official).toHaveLength(1);
     const community = screen.getAllByText("BB Community");
     expect(community).toHaveLength(1);

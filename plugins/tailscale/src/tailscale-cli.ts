@@ -3,6 +3,7 @@ import { access, constants } from "node:fs/promises";
 import path from "node:path";
 
 export const TAILSCALE_CLI_ENV = "BB_TAILSCALE_CLI";
+const TAILSCALE_SOCKET_ENV = "BB_TAILSCALE_SOCKET";
 
 export interface TailscaleRunResult {
   exitCode: number;
@@ -26,6 +27,9 @@ export function tailscaleCandidates(
 ): string[] {
   const override = env[TAILSCALE_CLI_ENV]?.trim();
   if (override) return [override];
+  if (platform === "darwin" && env[TAILSCALE_SOCKET_ENV]?.trim()) {
+    return ["/opt/homebrew/bin/tailscale", "/usr/local/bin/tailscale"];
+  }
   switch (platform) {
     case "darwin":
       return [
@@ -62,14 +66,14 @@ async function isExecutable(file: string): Promise<boolean> {
   }
 }
 
-export function execTailscale(file: string): TailscaleCli {
+export function execTailscale(file: string, socket?: string): TailscaleCli {
   return {
     path: file,
     run(args, { timeoutMs }) {
       return new Promise((resolve, reject) => {
         execHostFile(
           file,
-          args,
+          socket ? ["--socket", socket, ...args] : args,
           {
             timeout: timeoutMs,
             maxBuffer: 8 * 1024 * 1024,
@@ -109,8 +113,10 @@ export function systemTailscale(
   const platform = options.platform ?? process.platform;
   const env = options.env ?? process.env;
   return async () => {
+    const socket = env[TAILSCALE_SOCKET_ENV]?.trim();
     for (const candidate of tailscaleCandidates(platform, env)) {
-      if (await isExecutable(candidate)) return execTailscale(candidate);
+      if (await isExecutable(candidate))
+        return execTailscale(candidate, socket);
     }
     return null;
   };

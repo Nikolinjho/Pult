@@ -27,14 +27,6 @@ import { Icon } from "@bb/shared-ui/icon";
 import { useNavigate } from "react-router-dom";
 import { getPluginConfigurationRoutePath } from "@/lib/route-paths";
 import {
-  pluginHasUpdateSurfaces,
-  reviewableRangeUpgrade,
-} from "@/components/plugin/management/plugin-status";
-import {
-  PluginDetailReleaseControl,
-  PluginDetailReleaseStatus,
-} from "@/components/plugin/management/PluginUpdatesCard";
-import {
   CatalogEntryIconChip,
   formatAbsoluteDate,
   PluginLogo,
@@ -73,7 +65,6 @@ import {
 } from "@/components/tools/plugin-detail-banner";
 import {
   usePluginSource,
-  usePluginUpdateCheck,
   type PluginCatalogSearchEntry,
 } from "@/hooks/queries/plugin-catalog-queries";
 import type { PluginListItem } from "@/hooks/queries/plugin-settings-queries";
@@ -506,9 +497,6 @@ export function PluginDetail({
   const sourceQuery = usePluginSource(plugin?.id ?? "", {
     enabled: plugin !== null && !plugin.source.startsWith("builtin:"),
   });
-  usePluginUpdateCheck(plugin?.id ?? null, {
-    enabled: plugin !== null && pluginHasUpdateSurfaces(plugin),
-  });
   if (isLoading) {
     return (
       <ResourceListState
@@ -531,41 +519,23 @@ export function PluginDetail({
     );
   }
 
-  const hasUpdateManagement = pluginHasUpdateSurfaces(plugin);
   const canEditSource = pluginIsLocalSource(plugin);
-  const updatesWithBb = plugin.source.startsWith("builtin:");
+  const isBundled = plugin.source.startsWith("builtin:");
   const installedAt = sourceQuery.data?.installedAt ?? null;
-  const installedValue = updatesWithBb
-    ? "Updates with bb"
+  const installedValue = isBundled
+    ? "Bundled with Pult"
     : installedAt !== null
       ? formatAbsoluteDate(installedAt)
       : sourceQuery.isPending
         ? "Loading…"
         : "Install date unavailable";
-  const hasReleaseControl =
-    hasUpdateManagement &&
-    (plugin.updateState.availableVersion !== null ||
-      reviewableRangeUpgrade(plugin) !== null);
-  const hasReleaseUpdate =
-    hasUpdateManagement &&
-    (plugin.updateState.availableVersion !== null ||
-      plugin.updateState.blockedVersion !== null ||
-      plugin.updateState.rangeUpgrade !== null ||
-      plugin.updateState.lastFailure !== null);
   const hasConfiguration =
     plugin.hasSettings ||
     settingsSections.some((section) => section.pluginId === plugin.id);
 
   const pluginName = plugin.name ?? plugin.id;
   const pluginTitle = splitPluginDisplayName(pluginName);
-  const marketplaceUrl = pluginMarketplaceUrl(
-    catalogEntry ?? {
-      marketplace: plugin.catalogMarketplaceName,
-      entryId: plugin.catalogEntryId,
-    },
-  );
   const overflowItems: ResourceOverflowMenuItem[] = [
-    ...copyMarketplaceLinkItems(marketplaceUrl),
     ...(canEditSource
       ? [
           {
@@ -583,7 +553,7 @@ export function PluginDetail({
       disabled: pending || plugin.provenance === "builtin",
       disabledReason:
         plugin.provenance === "builtin"
-          ? "Included with BB; disable this plugin instead."
+          ? "Included with Pult; disable this plugin instead."
           : undefined,
       onSelect: () => onDelete(plugin),
     },
@@ -670,20 +640,13 @@ export function PluginDetail({
         ) : catalogEntry !== undefined ? (
           <PluginMarketplaceSource entry={catalogEntry} />
         ) : null}
-        <ResourceDetailReleaseSection
-          label="Details"
-          actions={
-            hasReleaseControl ? (
-              <PluginDetailReleaseControl plugin={plugin} />
-            ) : undefined
-          }
-        >
+        <ResourceDetailReleaseSection label="Details">
           <PluginDetailMetadata>
             {catalogEntry === undefined ? null : (
               <PluginMarketplaceDetailMetadata entry={catalogEntry} />
             )}
             <PluginDetailMetadataItem
-              label={updatesWithBb ? "Delivery" : "Installed"}
+              label={isBundled ? "Delivery" : "Installed"}
             >
               {installedValue}
             </PluginDetailMetadataItem>
@@ -691,14 +654,6 @@ export function PluginDetail({
               <span className="font-mono">{plugin.version}</span>
             </PluginDetailMetadataItem>
           </PluginDetailMetadata>
-          {hasReleaseUpdate ? (
-            <div className="space-y-1">
-              <p className="text-2xs font-medium text-subtle-foreground">
-                Update
-              </p>
-              <PluginDetailReleaseStatus plugin={plugin} />
-            </div>
-          ) : null}
         </ResourceDetailReleaseSection>
         <PluginIncludes plugin={plugin} configurationPath={configurationPath} />
         {plugin.services.length > 0 ? (

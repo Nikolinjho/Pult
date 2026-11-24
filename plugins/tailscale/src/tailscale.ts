@@ -82,7 +82,11 @@ export type TailscaleAvailability =
   | { status: "unavailable"; message: string };
 
 export function availabilityOf(status: TailscaleStatus): TailscaleAvailability {
-  if (status.state === "served" && status.serve !== null) {
+  if (
+    status.state === "served" &&
+    status.serve !== null &&
+    !status.serve.funnel
+  ) {
     return { status: "available", serverUrl: status.serve.url };
   }
   const message = status.message ?? "Tailscale is not ready";
@@ -185,7 +189,11 @@ export class Tailscale {
     return this.serialized(async () => {
       const snapshot = await this.fresh();
       const { status, cli, node, config } = snapshot;
-      if (status.state === "served") return status;
+      if (status.state === "served") {
+        if (status.serve?.funnel)
+          throw new Error("Pult requires a private Tailscale Serve address.");
+        return status;
+      }
       if (
         status.state !== "not-served" ||
         cli === null ||

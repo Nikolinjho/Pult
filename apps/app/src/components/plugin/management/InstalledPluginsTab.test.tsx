@@ -26,11 +26,7 @@ function renderRow(item: PluginListItem) {
   return render(
     <MemoryRouter>
       <QueryClientWrapper>
-        <InstalledPluginRow
-          plugin={item}
-          onUpdateClick={vi.fn()}
-          onOpenPlugin={vi.fn()}
-        />
+        <InstalledPluginRow plugin={item} onOpenPlugin={vi.fn()} />
       </QueryClientWrapper>
     </MemoryRouter>,
   );

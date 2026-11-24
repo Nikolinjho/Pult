@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { homedir } from "node:os";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   stopProcessGroupLeaderFirst,
@@ -143,41 +143,26 @@ export async function main(args = process.argv.slice(2)) {
       "Source startup: --dryrun prepares artifacts and prints resolved paths/ports without starting services. It writes build outputs and may repair native modules.\n\n",
     );
   }
-  const {
-    resolveWorktreeRuntimePolicy,
-    runBbApp,
-    runSourceAppUpdateShim,
-    shouldRunSourceAppUpdateShim,
-  } = await import("../packages/bb-app/src/launcher.ts");
+  process.env.BB_DATA_DIR ||= join(homedir(), ".local", "share", "pult");
+  process.env.BB_SERVER_PORT ||= "38986";
+  process.env.BB_HOST_DAEMON_PORT ||= "38987";
+  process.env.BB_SERVER_BIND_HOST = "127.0.0.1";
+  process.env.BB_TELEMETRY = "false";
+  const { resolveWorktreeRuntimePolicy, runBbApp } =
+    await import("../packages/bb-app/src/launcher.ts");
   const worktreePolicy = parsedArgs.useWorktreeRuntimePolicy
-    ? resolveWorktreeRuntimePolicy({
-        env: process.env,
-        homeDir: homedir(),
-      })
+    ? resolveWorktreeRuntimePolicy({ env: process.env, homeDir: homedir() })
     : null;
-  if (
-    dryRun ||
-    worktreePolicy !== null ||
-    !shouldRunSourceAppUpdateShim(parsedArgs.cliArgs)
-  ) {
-    await runBbApp(parsedArgs.cliArgs, {
-      dryRun,
-      beforeServerStart: () => runNativeModulePreflight({ checkOnly: true }),
-      worktreePolicy,
-    });
-    return;
-  }
-  process.exitCode = await runSourceAppUpdateShim({
-    cliArgs: parsedArgs.cliArgs,
-    launcherArgs: [
-      "--conditions=source",
-      "--import",
-      "tsx",
-      resolve(scriptDir, "start-bb-launcher.mjs"),
-      ...parsedArgs.cliArgs,
-    ],
-    prepareRuntime,
-    repoRoot,
+  const cliArgs = [
+    "--no-in-app-updates",
+    ...parsedArgs.cliArgs.filter(
+      (arg) => arg !== "--in-app-updates" && arg !== "--no-in-app-updates",
+    ),
+  ];
+  await runBbApp(cliArgs, {
+    dryRun,
+    beforeServerStart: () => runNativeModulePreflight({ checkOnly: true }),
+    worktreePolicy,
   });
 }
 

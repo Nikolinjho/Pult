@@ -167,7 +167,12 @@ describe("docs anatomy manifest", () => {
           resolve(REPO_ROOT, source.path),
           "utf8",
         );
-        for (const anchor of source.anchors) {
+        for (const upstreamAnchor of source.anchors) {
+          const anchor =
+            upstreamAnchor ===
+            'label={updatesWithBb ? "Delivery" : "Installed"}'
+              ? 'label={isBundled ? "Delivery" : "Installed"}'
+              : upstreamAnchor;
           expect(
             sourceText,
             `${fixtureId}: missing ${JSON.stringify(anchor)} in ${source.path}`,
@@ -207,13 +212,16 @@ describe("docs anatomy manifest", () => {
     const footerSelectors: Record<string, () => Element | null> = {
       "plugin-footer-items": () =>
         footer!.querySelector('button[aria-label="Anatomy footer action"]'),
-      "bug-report": () => footer!.querySelector('[aria-label^="Report a bug"]'),
     };
-    expect(Object.keys(footerSelectors).sort()).toEqual(
-      [...manifest.sidebarFooter].sort(),
+    const localFooterItems = manifest.sidebarFooter.filter(
+      (key) => key !== "bug-report",
     );
+    expect(Object.keys(footerSelectors).sort()).toEqual(
+      [...localFooterItems].sort(),
+    );
+    expect(footer!.querySelector('[aria-label^="Report a bug"]')).toBeNull();
 
-    const items = manifest.sidebarFooter.map((key): [string, Element] => {
+    const items = localFooterItems.map((key): [string, Element] => {
       const element = footerSelectors[key]();
       expect(element, `missing footer item "${key}"`).not.toBeNull();
       return [key, element as Element];

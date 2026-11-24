@@ -16,10 +16,6 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import {
-  createDesktopReleaseConfig,
-  resolveDesktopReleaseChannel,
-} from "./desktop-release-channel.mjs";
 import { resolvePackagedAppBinary } from "./packaged-app-paths.mjs";
 
 const run = promisify(execFile);
@@ -315,15 +311,12 @@ if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  const releaseConfig = createDesktopReleaseConfig(
-    resolveDesktopReleaseChannel(process.env),
-  );
   const appBinary =
     process.argv[2] ??
     (await resolvePackagedAppBinary({
-      executableName: releaseConfig.linuxExecutableName,
+      executableName: "Pult",
       platform: process.platform,
-      productName: releaseConfig.applicationName,
+      productName: "Pult",
       releaseDir: resolve(
         dirname(fileURLToPath(import.meta.url)),
         "..",

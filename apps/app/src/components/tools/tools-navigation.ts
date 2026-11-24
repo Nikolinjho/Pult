@@ -198,7 +198,7 @@ interface ResourcePageDefinition {
 export const PLUGIN_PAGES: readonly ResourcePageDefinition[] = [
   {
     id: "plugins-browse",
-    label: "Browse plugins",
+    label: "Plugins",
     to: TOOLS_SECTIONS.plugins.to,
   },
   {

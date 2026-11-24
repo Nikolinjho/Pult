@@ -3,7 +3,7 @@ import {
   pluginSourceFilterOptions,
 } from "./plugin-provenance";
 import { usePluginCollectionParams } from "./management/usePluginCollectionParams";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ResourceInfiniteScrollSentinel,
@@ -19,24 +19,9 @@ import { cn } from "@bb/shared-ui/lib/utils";
 import { PluginCreateButton } from "./PluginCreateButton";
 import { CREATE_PLUGIN_PROMPT } from "@bb/client-core";
 import { TOOLS_PAGE_BAND_CLASSES } from "@/components/tools/tools-navigation";
-import {
-  AddPluginDialog,
-  type AddPluginInitial,
-} from "@/components/plugin/management/AddPluginDialog";
-import { BrowsePluginsTab } from "@/components/plugin/management/BrowsePluginsTab";
+import { AddPluginDialog } from "@/components/plugin/management/AddPluginDialog";
 import { PluginAttentionBanner } from "@/components/plugin/management/PluginAttentionBanner";
 import { InstalledPluginsTab } from "@/components/plugin/management/InstalledPluginsTab";
-import { PluginAuthorPage } from "@/components/plugin/management/PluginAuthorPage";
-import {
-  usePluginCatalogSearch,
-  usePluginUpdateCheck,
-  type PluginCatalogSearchEntry,
-} from "@/hooks/queries/plugin-catalog-queries";
-import {
-  usePluginRemoval,
-  PluginRemovalDialog,
-} from "./management/usePluginRemoval";
-import { installedPluginCatalogEntry } from "./management/installed-plugin-catalog";
 import { PluginCollectionToolbar } from "./management/PluginBrowseControls";
 import {
   pluginCategoryFilterId,
@@ -45,7 +30,6 @@ import {
 } from "./management/plugin-browse-discovery";
 import { PLUGINS_INSTALLED_DESCRIPTION } from "@/components/plugin/plugins-collection-copy";
 import { usePluginList } from "@/hooks/queries/plugin-settings-queries";
-import { pluginDetailLocation } from "@/components/plugin/plugin-detail-key";
 import {
   getPluginDetailRoutePath,
   getRootComposeRoutePath,
@@ -53,13 +37,10 @@ import {
 
 export function PluginsOverview({
   onOpenPlugin,
-  mode,
 }: {
-  mode?: "installed" | "browse";
   onOpenPlugin?: (pluginId: string, trigger: HTMLButtonElement) => void;
 } = {}) {
   const navigate = useNavigate();
-  const removal = usePluginRemoval();
   const {
     searchParams,
     query: installedQuery,
@@ -73,34 +54,21 @@ export function PluginsOverview({
     () => listQuery.data?.plugins ?? [],
     [listQuery.data?.plugins],
   );
-  const activeMode =
-    mode ?? (searchParams.get("view") === "installed" ? "installed" : "browse");
-  usePluginUpdateCheck(null, { enabled: activeMode === "installed" });
-  const authorKey = searchParams.get("author");
-  const catalogQuery = usePluginCatalogSearch("", {
-    enabled: activeMode === "installed",
-  });
   const installedEntries = useMemo(
     () =>
       plugins.map((plugin) => {
-        const entry = installedPluginCatalogEntry(
-          plugin,
-          catalogQuery.data?.entries ?? [],
-        );
         const isLocal = plugin.source.startsWith("path:");
         return {
           plugin,
           entryId: plugin.id,
           displayName: plugin.name ?? plugin.id,
-          categoryId: isLocal
-            ? "local"
-            : (entry?.categoryId ?? plugin.categoryId),
-          category: isLocal ? "Local" : (entry?.category ?? plugin.category),
-          publishedAt: entry?.publishedAt,
-          installs: entry?.installs ?? null,
+          categoryId: isLocal ? "local" : plugin.categoryId,
+          category: isLocal ? "Local" : plugin.category,
+          publishedAt: undefined,
+          installs: null,
         };
       }),
-    [plugins, catalogQuery.data?.entries],
+    [plugins],
   );
   const sourceFilterOptions = useMemo(
     () => pluginSourceFilterOptions(plugins),
@@ -114,11 +82,8 @@ export function PluginsOverview({
     () => pluginCategoryFilterOptions(installedEntries, selectedCategories),
     [installedEntries, selectedCategories],
   );
-  const installsKnown = installedEntries.some(
-    (entry) => entry.installs !== null,
-  );
   const installedSort =
-    requestedSort === "most-installed" && !installsKnown ? null : requestedSort;
+    requestedSort === "most-installed" ? null : requestedSort;
   const normalizedInstalledQuery = installedQuery.trim().toLowerCase();
   const installedResetKey = [
     normalizedInstalledQuery,
@@ -127,10 +92,7 @@ export function PluginsOverview({
     installedSortDirection,
     [...selectedCategories].sort().join(","),
   ].join("\u0000");
-  const [addDialog, setAddDialog] = useState<{
-    open: boolean;
-    initial: AddPluginInitial | null;
-  }>({ open: false, initial: null });
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
 
   const visiblePlugins = useMemo(() => {
     const filtered = installedEntries.filter((entry) => {
@@ -199,18 +161,10 @@ export function PluginsOverview({
     });
   };
 
-  const uninstallCatalogEntry = (entry: PluginCatalogSearchEntry) => {
-    const plugin = plugins.find(
-      (candidate) =>
-        installedPluginCatalogEntry(candidate, [entry]) !== undefined,
-    );
-    if (plugin !== undefined) removal.open(plugin);
-  };
-
   const installedActions = (
     <PluginCreateButton
       onCreate={startCreatePlugin}
-      onInstallFromSource={() => setAddDialog({ open: true, initial: null })}
+      onInstallFromSource={() => setIsAddDialogOpen(true)}
     />
   );
 
@@ -218,118 +172,87 @@ export function PluginsOverview({
     onOpenPlugin ??
     ((detailKey: string) =>
       navigate(
-        activeMode === "installed"
-          ? getPluginDetailRoutePath({ pluginId: detailKey, view: "installed" })
-          : pluginDetailLocation(detailKey, ""),
+        getPluginDetailRoutePath({ pluginId: detailKey, view: "installed" }),
       ));
-  let content: ReactNode;
-  if (activeMode === "browse") {
-    content =
-      authorKey === null ? (
-        <BrowsePluginsTab
-          onInstall={(initial) => setAddDialog({ open: true, initial })}
-          onUninstall={uninstallCatalogEntry}
-          onOpenPlugin={openPlugin}
-          onInstallFromSource={() =>
-            setAddDialog({ open: true, initial: null })
-          }
+  const content = (
+    <ResourceCollectionViewport
+      scrollId="plugins-installed-results"
+      bandClassName={TOOLS_PAGE_BAND_CLASSES}
+      toolbar={
+        <PluginCollectionToolbar
+          query={installedQuery}
+          searchPlaceholder="Search installed plugins"
+          selectedCategories={selectedCategories}
+          categoryOptions={categoryOptions}
+          sort={installedSort}
+          sortDirection={installedSortDirection}
+          installsKnown={false}
+          changeSearchParams={changeSearchParams}
+          action={installedActions}
+          sourceFilter={{
+            options: sourceFilterOptions,
+            selectedValues: activeSourceFilters,
+            onChange: (values) =>
+              changeSearchParams((next) => {
+                next.delete("source");
+                for (const value of values) next.append("source", value);
+              }),
+          }}
         />
-      ) : (
-        <PluginAuthorPage
-          authorKey={authorKey}
-          onInstall={(initial) => setAddDialog({ open: true, initial })}
-          onUninstall={uninstallCatalogEntry}
-          onOpenPlugin={openPlugin}
-        />
-      );
-  } else {
-    content = (
-      <ResourceCollectionViewport
-        scrollId="plugins-installed-results"
-        bandClassName={TOOLS_PAGE_BAND_CLASSES}
-        toolbar={
-          <PluginCollectionToolbar
-            query={installedQuery}
-            searchPlaceholder="Search installed plugins"
-            selectedCategories={selectedCategories}
-            categoryOptions={categoryOptions}
-            sort={installedSort}
-            sortDirection={installedSortDirection}
-            installsKnown={installsKnown}
-            changeSearchParams={changeSearchParams}
-            action={installedActions}
-            sourceFilter={{
-              options: sourceFilterOptions,
-              selectedValues: activeSourceFilters,
-              onChange: (values) =>
-                changeSearchParams((next) => {
-                  next.delete("source");
-                  for (const value of values) next.append("source", value);
-                }),
-            }}
+      }
+    >
+      <div className={cn("space-y-3", TOOLS_PAGE_BAND_CLASSES)}>
+        <PluginAttentionBanner plugins={plugins} onOpenPlugin={openPlugin} />
+        {listQuery.isError ? (
+          <ResourceListState
+            state="error"
+            message="Couldn't load plugins."
+            onRetry={() => void listQuery.refetch()}
           />
-        }
-      >
-        <div className={cn("space-y-3", TOOLS_PAGE_BAND_CLASSES)}>
-          <PluginAttentionBanner plugins={plugins} onOpenPlugin={openPlugin} />
-          {listQuery.isError ? (
-            <ResourceListState
-              state="error"
-              message="Couldn't load plugins."
-              onRetry={() => void listQuery.refetch()}
+        ) : listQuery.isFetching && listQuery.data === undefined ? (
+          <ResourceListState state="loading" message="Loading plugins" />
+        ) : plugins.length > 0 && visiblePlugins.length === 0 ? (
+          <ResourceListState
+            state="empty"
+            message={
+              normalizedInstalledQuery === ""
+                ? "No plugins match these filters."
+                : selectedCategories.length > 0 ||
+                    activeSourceFilters.length > 0
+                  ? `No plugins match "${installedQuery}" with these filters.`
+                  : `No plugins match "${installedQuery}"`
+            }
+          />
+        ) : (
+          <>
+            <InstalledPluginsTab
+              plugins={installedList.items}
+              onOpenPlugin={openPlugin}
             />
-          ) : listQuery.isFetching && listQuery.data === undefined ? (
-            <ResourceListState state="loading" message="Loading plugins" />
-          ) : plugins.length > 0 && visiblePlugins.length === 0 ? (
-            <ResourceListState
-              state="empty"
-              message={
-                normalizedInstalledQuery === ""
-                  ? "No plugins match these filters."
-                  : selectedCategories.length > 0 ||
-                      activeSourceFilters.length > 0
-                    ? `No plugins match "${installedQuery}" with these filters.`
-                    : `No plugins match "${installedQuery}"`
-              }
+            <ResourceInfiniteScrollSentinel
+              itemCount={installedList.items.length}
+              hasMore={installedList.hasMore}
+              onLoadMore={installedList.loadMore}
             />
-          ) : (
-            <>
-              <InstalledPluginsTab
-                plugins={installedList.items}
-                onOpenPlugin={openPlugin}
-              />
-              <ResourceInfiniteScrollSentinel
-                itemCount={installedList.items.length}
-                hasMore={installedList.hasMore}
-                onLoadMore={installedList.loadMore}
-              />
-            </>
-          )}
-        </div>
-      </ResourceCollectionViewport>
-    );
-  }
+          </>
+        )}
+      </div>
+    </ResourceCollectionViewport>
+  );
 
   return (
     <>
-      {activeMode === "browse" ? (
-        <div className="flex h-full min-h-0 flex-col">{content}</div>
-      ) : (
-        <ResourceCollectionPage
-          id="plugins-collection"
-          description={PLUGINS_INSTALLED_DESCRIPTION}
-          bandClassName={TOOLS_PAGE_BAND_CLASSES}
-        >
-          {content}
-        </ResourceCollectionPage>
-      )}
-      <PluginRemovalDialog removal={removal} />
+      <ResourceCollectionPage
+        id="plugins-collection"
+        description={PLUGINS_INSTALLED_DESCRIPTION}
+        bandClassName={TOOLS_PAGE_BAND_CLASSES}
+      >
+        {content}
+      </ResourceCollectionPage>
       <AddPluginDialog
-        open={addDialog.open}
-        initial={addDialog.initial}
-        onOpenChange={(open) =>
-          setAddDialog((current) => ({ ...current, open }))
-        }
+        open={isAddDialogOpen}
+        initial={null}
+        onOpenChange={setIsAddDialogOpen}
       />
     </>
   );

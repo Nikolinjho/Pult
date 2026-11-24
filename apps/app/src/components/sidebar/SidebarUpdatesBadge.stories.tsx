@@ -418,7 +418,7 @@ function ScenarioStage({ scenario }: { scenario: Scenario }) {
     >
       <SeededScenario scenario={scenario}>
         {pathname === "/settings/updates" ? (
-          <SettingsStoryChrome activeSection="updates">
+          <SettingsStoryChrome>
             <UpdatesSettingsSection />
           </SettingsStoryChrome>
         ) : (

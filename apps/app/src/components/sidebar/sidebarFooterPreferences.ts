@@ -42,7 +42,7 @@ export function useMeasureSidebarFooterCapacity(
   }, [rowRef, moreRef, setCapacity]);
 }
 
-export type BuiltinFooterId = "settings" | "mobile" | "report-bug";
+export type BuiltinFooterId = "settings" | "mobile";
 export type FooterItem = { key: string; label: string; icon: string } & (
   | { kind: "builtin"; id: BuiltinFooterId }
   | { kind: "plugin"; slot: PluginSidebarFooterItemSlot }
@@ -74,7 +74,7 @@ export function useSidebarFooterPreferences() {
       kind: "builtin",
       id: "mobile",
       key: "builtin:mobile",
-      label: "Mobile apps",
+      label: "iPhone",
       icon: "Smartphone",
     },
     ...sidebarFooterItems.map((slot): FooterItem => ({
@@ -84,13 +84,6 @@ export function useSidebarFooterPreferences() {
       icon: slot.icon,
       slot,
     })),
-    {
-      kind: "builtin",
-      id: "report-bug",
-      key: "builtin:report-bug",
-      label: "Report a bug",
-      icon: "Bug",
-    },
   ];
   const { ordered, normalizedOrder } = arrangeByStoredOrder({
     items,

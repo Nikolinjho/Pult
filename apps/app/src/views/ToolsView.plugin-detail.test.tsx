@@ -170,7 +170,7 @@ function RoutedPluginsView() {
           pluginId ? (
             <PluginDetailPaneView pluginId={pluginId} />
           ) : (
-            <PluginsOverview mode="installed" />
+            <PluginsOverview />
           )
         ) : (
           <PluginsView detailKey={detailKey} />

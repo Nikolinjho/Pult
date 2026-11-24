@@ -197,7 +197,7 @@ afterEach(() => {
 });
 
 describe("MachineSettingsView", () => {
-  it("links update issues to Updates in a warning pill", async () => {
+  it("показывает установленный CLI без ссылки на обновления", async () => {
     vi.mocked(sdk.system.config).mockResolvedValue(systemConfig());
     vi.mocked(sdk.hosts.list).mockResolvedValue([host()]);
     stubSupportingFetches();
@@ -218,11 +218,8 @@ describe("MachineSettingsView", () => {
 
     renderView();
 
-    const issueLink = await screen.findByRole("link", { name: "1 to fix" });
-    expect(issueLink.getAttribute("href")).toBe("/settings/updates");
-    const pill = issueLink.firstElementChild;
-    expect(pill?.className).toContain("bg-surface-attention");
-    expect(pill?.className).toContain("text-warning-text");
+    expect(await screen.findByText("0.148.0")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "1 to fix" })).toBeNull();
   });
 
   it("writes the selected limit to the owner-only route", async () => {

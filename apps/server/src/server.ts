@@ -210,6 +210,7 @@ export interface ServerMoveAppOptions {
 }
 
 interface CreateAppOptions {
+  localOnly?: boolean;
   bbAppArtifactService?: BbAppArtifactService;
   serverMove?: ServerMoveAppOptions;
   slowApiRequestLogThresholdMs?: number;
@@ -895,6 +896,7 @@ export function createApp(
     db: deps.db,
     appVersion: deps.config.appVersion,
     marketplaceUrl: deps.config.marketplaceUrl,
+    bundledOnly: options?.localOnly === true,
     dataDir: deps.config.dataDir,
     plugins: pluginService,
     notifyCatalogChanged: () => deps.hub.notifySystem(["plugins-changed"]),
@@ -910,7 +912,9 @@ export function createApp(
   registerEnvironmentRoutes(publicApi, deps, pluginService);
   registerThreadRoutes(publicApi, deps, pluginService);
   registerQueueRoutes(publicApi, deps);
-  registerSystemRoutes(publicApi, deps, pluginService);
+  registerSystemRoutes(publicApi, deps, pluginService, {
+    localOnly: options?.localOnly === true,
+  });
   registerUiPreferenceRoutes(publicApi, deps);
   const pluginInstallJobs = createPluginInstallJobs({
     notifyChanged: () => deps.hub.notifySystem(["plugin-install-jobs-changed"]),

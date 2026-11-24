@@ -1,9 +1,6 @@
 import {
-  bbDesktopServerListSchema,
   MACOS_TRAFFIC_LIGHT_INSET_PX,
   MACOS_TRAFFIC_LIGHT_TOP_INSET_PX,
-  type BbDesktopServerChoice,
-  type BbDesktopServerList,
 } from "@bb/desktop-contract";
 import { contextBridge, ipcRenderer, webFrame } from "electron";
 import { appCommandIdSchema, type AppCommandId } from "@bb/domain";
@@ -54,10 +51,8 @@ import {
   type BbDesktopZoomChangeHandler,
 } from "@bb/desktop-contract";
 import {
-  BB_DESKTOP_CHECK_FOR_UPDATES_CHANNEL,
   BB_DESKTOP_GET_INFO_CHANNEL,
   BB_DESKTOP_INFO_CHANGED_CHANNEL,
-  BB_DESKTOP_INSTALL_UPDATE_CHANNEL,
   BB_DESKTOP_OPEN_EXTERNAL_URL_CHANNEL,
   BB_DESKTOP_OPEN_APPLICATION_URL_CHANNEL,
   BB_DESKTOP_SET_THEME_CHANNEL,
@@ -98,11 +93,6 @@ import {
   BB_DESKTOP_BROWSER_PAGE_MESSAGE_CHANNEL,
 } from "./desktop-browser-ipc.js";
 import {
-  BB_DESKTOP_GET_SERVER_CHOICES_CHANNEL,
-  BB_DESKTOP_SERVER_CHOICES_CHANGED_CHANNEL,
-  BB_DESKTOP_SELECT_SERVER_CHANNEL,
-  BB_DESKTOP_ADD_SERVER_CHANNEL,
-  BB_DESKTOP_SIGN_IN_TO_CONNECT_CHANNEL,
   BB_DESKTOP_APP_COMMAND_CHANNEL,
   BB_DESKTOP_OPEN_WINDOW_FIND_CHANNEL,
   BB_DESKTOP_RELOAD_WINDOW_CHANNEL,
@@ -143,7 +133,6 @@ function createInitialDesktopWindowState(): BbDesktopWindowState {
   };
 }
 
-const serverListListeners = new Set<(list: BbDesktopServerList) => void>();
 const listeners = new Set<BbDesktopInfoChangeHandler>();
 const appCommandListeners = new Set<BbDesktopAppCommandHandler>();
 const windowStateListeners = new Set<BbDesktopWindowStateChangeHandler>();
@@ -204,14 +193,6 @@ async function invokeDesktopWindowState(): Promise<BbDesktopWindowState> {
   }
 }
 
-async function invokeInstallUpdate(): Promise<void> {
-  try {
-    await ipcRenderer.invoke(BB_DESKTOP_INSTALL_UPDATE_CHANNEL);
-  } catch {
-    return;
-  }
-}
-
 const browserStateListeners = new Set<BbDesktopBrowserStateHandler>();
 const browserStates = new Map<string, BbDesktopBrowserState>();
 browserStateListeners.add((state) => {
@@ -264,16 +245,6 @@ function addListener<T>(listeners: Set<T>, listener: T): () => void {
   return () => {
     listeners.delete(listener);
   };
-}
-
-async function getServerList(): Promise<BbDesktopServerList> {
-  return bbDesktopServerListSchema.parse(
-    await ipcRenderer.invoke(BB_DESKTOP_GET_SERVER_CHOICES_CHANNEL),
-  );
-}
-
-async function listServerChoices(): Promise<BbDesktopServerChoice[]> {
-  return (await getServerList()).servers;
 }
 
 function forwardParsed<T>(
@@ -444,26 +415,6 @@ const bbBrowserApi: BbDesktopBrowserApi = {
 
 const bbDesktopApi: BbDesktopApi = {
   browser: bbBrowserApi,
-  getServerChoices: listServerChoices,
-  listServerChoices,
-  onServerChoicesChange(listener) {
-    return addListener(serverListListeners, (list: BbDesktopServerList) =>
-      listener(list.servers),
-    );
-  },
-  getServerList,
-  onServerListChange(listener) {
-    return addListener(serverListListeners, listener);
-  },
-  selectServer(id) {
-    ipcRenderer.send(BB_DESKTOP_SELECT_SERVER_CHANNEL, id);
-  },
-  addServer() {
-    ipcRenderer.send(BB_DESKTOP_ADD_SERVER_CHANNEL);
-  },
-  signInToConnect() {
-    ipcRenderer.send(BB_DESKTOP_SIGN_IN_TO_CONNECT_CHANNEL);
-  },
   get lastCheckedAt() {
     return currentInfo.lastCheckedAt;
   },
@@ -487,7 +438,7 @@ const bbDesktopApi: BbDesktopApi = {
   },
   version: currentInfo.version,
   checkForUpdates() {
-    return invokeDesktopInfo(BB_DESKTOP_CHECK_FOR_UPDATES_CHANNEL);
+    return Promise.resolve(currentInfo);
   },
   getInfo() {
     return invokeDesktopInfo(BB_DESKTOP_GET_INFO_CHANNEL);
@@ -502,7 +453,7 @@ const bbDesktopApi: BbDesktopApi = {
     return invokeDesktopWindowState();
   },
   installUpdate() {
-    return invokeInstallUpdate();
+    return Promise.resolve();
   },
   onChange(listener: BbDesktopInfoChangeHandler): BbDesktopInfoUnsubscribe {
     return addListener(listeners, listener);
@@ -564,12 +515,6 @@ const bbDesktopApi: BbDesktopApi = {
     await ipcRenderer.invoke(BB_DESKTOP_WRITE_CLIPBOARD_CHANNEL, content);
   },
 };
-
-forwardParsed(
-  BB_DESKTOP_SERVER_CHOICES_CHANGED_CHANNEL,
-  bbDesktopServerListSchema,
-  serverListListeners,
-);
 
 ipcRenderer.on(BB_DESKTOP_INFO_CHANGED_CHANNEL, (_event, payload: unknown) => {
   applyDesktopInfoPayload(payload);

@@ -15,11 +15,6 @@ import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { z } from "zod";
 import { describe, expect, it } from "vitest";
-import {
-  createDesktopReleaseInfo,
-  DESKTOP_AUTO_UPDATE_FEED_CONFIG,
-} from "../src/desktop-update-provider.js";
-
 const desktopPackageRoot = process.cwd();
 const require = createRequire(resolve(desktopPackageRoot, "package.json"));
 const nativeModulesScript: {
@@ -54,28 +49,6 @@ const macConfigSchema = z
           target: z.literal("dmg"),
         })
         .passthrough(),
-      z
-        .object({
-          arch: z.tuple([z.literal("arm64")]),
-          target: z.literal("zip"),
-        })
-        .passthrough(),
-    ]),
-  })
-  .passthrough();
-
-const linuxConfigSchema = z
-  .object({
-    category: z.literal("Development"),
-    executableName: z.enum(["bb", "bb-nightly"]),
-    icon: z.string().min(1),
-    target: z.tuple([
-      z
-        .object({
-          arch: z.tuple([z.literal("x64")]),
-          target: z.literal("AppImage"),
-        })
-        .passthrough(),
     ]),
   })
   .passthrough();
@@ -103,24 +76,14 @@ const electronBuilderConfigSchema = z
       })
       .passthrough(),
     files: z.array(electronBuilderFilePatternSchema),
-    linux: linuxConfigSchema,
     mac: macConfigSchema,
     npmRebuild: z.literal(false),
     appId: z.string().min(1),
     artifactName: z.string().min(1),
     productName: z.string().min(1),
-    publish: z.tuple([
-      z
-        .object({
-          channel: z.enum(["latest", "nightly"]),
-          provider: z.literal("generic"),
-          url: z.string().min(1),
-        })
-        .passthrough(),
-    ]),
-    toolsets: z.object({
-      appimage: z.literal("1.0.3"),
-    }),
+    publish: z.never().optional(),
+    linux: z.never().optional(),
+    win: z.never().optional(),
   })
   .passthrough();
 
@@ -143,89 +106,19 @@ const workspacePackageJsonSchema = z
   })
   .passthrough();
 
-const signingEnvironmentKeys = [
-  "APPLE_APP_SPECIFIC_PASSWORD",
-  "APPLE_ID",
-  "APPLE_TEAM_ID",
-  "CSC_IDENTITY_AUTO_DISCOVERY",
-  "CSC_KEY_PASSWORD",
-  "CSC_LINK",
-  "CSC_NAME",
-];
 const audioInputEntitlementPattern =
   /<key>com\.apple\.security\.device\.audio-input<\/key>\s*<true\s*\/>/u;
 
 type ElectronBuilderConfig = z.infer<typeof electronBuilderConfigSchema>;
-type EnvironmentOverrides = Record<string, string | undefined>;
 type ScriptRunResult = {
   exitCode: number | null;
   stderr: string;
   stdout: string;
 };
-type ReadResolvedConfigResult = {
-  config: ElectronBuilderConfig;
-};
-type CreateScriptEnvironment = (
-  overrides: EnvironmentOverrides,
-) => NodeJS.ProcessEnv;
-type RunConfigScript = (
-  overrides: EnvironmentOverrides,
-) => Promise<ScriptRunResult>;
-type ReadResolvedConfig = (
-  overrides: EnvironmentOverrides,
-) => Promise<ReadResolvedConfigResult>;
 type RunNativePrepScript = (
   appOutDir: string,
   args?: string[],
 ) => Promise<ScriptRunResult>;
-
-const createScriptEnvironment: CreateScriptEnvironment = (overrides) => {
-  const env = { ...process.env };
-
-  for (const key of signingEnvironmentKeys) {
-    delete env[key];
-  }
-
-  for (const [key, value] of Object.entries(overrides)) {
-    if (value === undefined) {
-      delete env[key];
-    } else {
-      env[key] = value;
-    }
-  }
-
-  return env;
-};
-
-const runConfigScript: RunConfigScript = async (overrides) => {
-  const child = spawn(
-    process.execPath,
-    ["scripts/run-electron-builder.mjs", "--print-config"],
-    {
-      cwd: desktopPackageRoot,
-      env: createScriptEnvironment(overrides),
-    },
-  );
-  const stdoutChunks: string[] = [];
-  const stderrChunks: string[] = [];
-
-  child.stdout.on("data", (chunk) => {
-    stdoutChunks.push(String(chunk));
-  });
-  child.stderr.on("data", (chunk) => {
-    stderrChunks.push(String(chunk));
-  });
-
-  const exitCode = await new Promise<number | null>((resolveExitCode) => {
-    child.on("close", resolveExitCode);
-  });
-
-  return {
-    exitCode,
-    stderr: stderrChunks.join(""),
-    stdout: stdoutChunks.join(""),
-  };
-};
 
 const runNativePrepScript: RunNativePrepScript = async (
   appOutDir,
@@ -266,15 +159,6 @@ async function readStaticConfig(): Promise<ElectronBuilderConfig> {
   );
   return electronBuilderConfigSchema.parse(JSON.parse(configText));
 }
-
-const readResolvedConfig: ReadResolvedConfig = async (overrides) => {
-  const result = await runConfigScript(overrides);
-
-  expect(result.exitCode).toBe(0);
-  return {
-    config: electronBuilderConfigSchema.parse(JSON.parse(result.stdout)),
-  };
-};
 
 describe("electron-builder signing config", () => {
   it("keeps package metadata compatible with electron universal's CJS entry asar", async () => {
@@ -517,24 +401,7 @@ describe("electron-builder signing config", () => {
   it("packages macOS artifacts for arm64 only", async () => {
     const config = await readStaticConfig();
 
-    expect(config.mac.target).toEqual([
-      { arch: ["arm64"], target: "dmg" },
-      { arch: ["arm64"], target: "zip" },
-    ]);
-  });
-
-  it("packages a Linux AppImage for x64", async () => {
-    const config = await readStaticConfig();
-
-    expect(config.linux).toMatchObject({
-      category: "Development",
-      executableName: "bb",
-      target: [{ arch: ["x64"], target: "AppImage" }],
-    });
-    expect(config.toolsets.appimage).toBe("1.0.3");
-    await expect(
-      access(resolve(desktopPackageRoot, config.linux.icon)),
-    ).resolves.toBeUndefined();
+    expect(config.mac.target).toEqual([{ arch: ["arm64"], target: "dmg" }]);
   });
 
   it("grants audio input to the signed app and helper processes", async () => {
@@ -574,101 +441,17 @@ describe("electron-builder signing config", () => {
     );
   });
 
-  it("keeps the updater provider pointed at desktop-latest release assets", async () => {
+  it("пакует Pult без рабочих каналов распространения BB", async () => {
     const config = await readStaticConfig();
-
-    expect(config.publish[0]).toMatchObject(DESKTOP_AUTO_UPDATE_FEED_CONFIG);
-    expect(DESKTOP_AUTO_UPDATE_FEED_CONFIG.url).toBe(
-      "https://github.com/get-bb/bb/releases/download/desktop-latest/",
-    );
-  });
-
-  it("creates a separate nightly app identity and update feed", async () => {
-    const { config } = await readResolvedConfig({
-      BB_DESKTOP_RELEASE_CHANNEL: "nightly",
-    });
-    const nightlyRelease = createDesktopReleaseInfo("nightly");
-
-    expect(config.appId).toBe("dev.bb.desktop.nightly");
-    expect(config.productName).toBe("bb Nightly");
-    expect(config.artifactName).toBe("bb-nightly-${version}-${arch}.${ext}");
-    expect(config.linux.icon).toBe("assets/icon-nightly.png");
-    expect(config.linux.executableName).toBe("bb-nightly");
-    expect(config.mac.icon).toBe("assets/icon-nightly.icns");
-    await expect(
-      access(resolve(desktopPackageRoot, config.mac.icon)),
-    ).resolves.toBeUndefined();
-    await expect(
-      access(resolve(desktopPackageRoot, "assets/icon-nightly.png")),
-    ).resolves.toBeUndefined();
-    expect(config.publish[0]).toEqual({
-      channel: "nightly",
-      provider: "generic",
-      url: nightlyRelease.updateReleaseBaseUrl,
-    });
-  });
-
-  it("rejects unknown desktop release channels", async () => {
-    const result = await runConfigScript({
-      BB_DESKTOP_RELEASE_CHANNEL: "canary",
-    });
-
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain(
-      "BB_DESKTOP_RELEASE_CHANNEL must be latest or nightly",
-    );
-  });
-
-  it("signs local builds via keychain auto-discovery when signing secrets are absent", async () => {
-    const { config } = await readResolvedConfig({});
-
-    expect(config.mac).not.toHaveProperty("identity");
-    expect(config.mac.notarize).toBe(false);
-    expect(config.dmg.sign).toBe(false);
-  });
-
-  it("keeps builds unsigned when keychain auto-discovery is explicitly disabled", async () => {
-    const { config } = await readResolvedConfig({
-      CSC_IDENTITY_AUTO_DISCOVERY: "false",
-    });
-
+    expect(config.appId).toBe("dev.pult.desktop");
+    expect(config.productName).toBe("Pult");
+    expect(config.mac.icon).toBe("assets/pult-icon.icns");
     expect(config.mac.identity).toBeNull();
     expect(config.mac.notarize).toBe(false);
-  });
-
-  it("rejects partial signing secret sets", async () => {
-    const partialAppleCredentials = await runConfigScript({
-      APPLE_ID: "sawyer@example.com",
-      CSC_KEY_PASSWORD: "p12-password",
-      CSC_LINK: "base64-p12",
+    expect(config.publish).toBeUndefined();
+    expect(config.extraResources).toContainEqual({
+      from: "../../LICENSE",
+      to: "LICENSE",
     });
-
-    expect(partialAppleCredentials.exitCode).toBe(1);
-    expect(partialAppleCredentials.stderr).toContain(
-      "Incomplete macOS signing/notarization environment.",
-    );
-    expect(partialAppleCredentials.stderr).toContain(
-      "Present: CSC_LINK, CSC_KEY_PASSWORD, APPLE_ID.",
-    );
-    expect(partialAppleCredentials.stderr).toContain(
-      "Missing: APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID.",
-    );
-  });
-
-  it("enables app signing and notarization when signing and Apple credentials are complete", async () => {
-    const completeAppleCredentials = await readResolvedConfig({
-      APPLE_APP_SPECIFIC_PASSWORD: "app-password",
-      APPLE_ID: "sawyer@example.com",
-      APPLE_TEAM_ID: "TEAMID1234",
-      CSC_KEY_PASSWORD: "p12-password",
-      CSC_LINK: "base64-p12",
-      CSC_NAME: "Sawyer Hood (TEAMID1234)",
-    });
-
-    expect(completeAppleCredentials.config.mac.identity).toBe(
-      "Sawyer Hood (TEAMID1234)",
-    );
-    expect(completeAppleCredentials.config.mac.notarize).toBe(true);
-    expect(completeAppleCredentials.config.dmg.sign).toBe(false);
   });
 });

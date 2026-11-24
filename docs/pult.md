@@ -1,0 +1,37 @@
+# Пульт
+
+«Пульт» — локальный форк BB для работы с одними и теми же разговорами с Mac и iPhone. Интерфейс, встроенный браузер, терминалы, сервер и запуск Claude Code и Codex основаны на BB (`796cdcc0f`).
+
+## Сборка и запуск
+
+Нужны Node.js 22 и pnpm 9. На Mac с Apple Silicon:
+
+```sh
+corepack pnpm install --frozen-lockfile
+corepack pnpm exec turbo run package --filter=@bb/desktop
+```
+
+Открой `apps/desktop/release/mac-arm64/Pult.app`. Данные по умолчанию лежат в `~/.local/share/pult`. Сервер слушает `127.0.0.1:38986`, daemon — `127.0.0.1:38987`. Для отдельного экземпляра можно задать `BB_DATA_DIR`, `BB_SERVER_PORT`, `BB_HOST_DAEMON_PORT` и `BB_DESKTOP_USER_DATA_DIR` при запуске.
+
+## iPhone
+
+Подключи Mac и iPhone к одному приватному tailnet и открой «Пульт» на Mac. В **Settings → Tailscale** нажми **Set up** и открой выданный HTTPS-адрес в Safari. Доступ к этому адресу должен быть ограничен доверенными устройствами в ACL tailnet.
+
+То же действие из репозитория:
+
+```sh
+corepack pnpm pult:phone setup
+corepack pnpm pult:phone status
+```
+
+Для userspace Tailscale запусти приложение с `BB_TAILSCALE_SOCKET`, указывающим на сокет этого daemon:
+
+```sh
+BB_TAILSCALE_SOCKET="$HOME/.local/share/tailscale-us/tailscaled.sock" "$HOME/Applications/Pult.app/Contents/MacOS/Pult"
+```
+
+Открывай тот же разговор на iPhone и Mac. Сервер хранит историю и очередь, а CLI провайдера выполняется на Mac. Закрытие окна на Mac оставляет приложение запущенным. Выход из приложения останавливает принадлежащий ему сервер. `corepack pnpm pult:phone teardown` отключает маршрут, который создал Пульт.
+
+CloudCLI и установленный BB используют собственные профили данных. История CloudCLI требует отдельного переноса.
+
+Исходники BB распространяются по MIT. См. [LICENSE](../LICENSE).

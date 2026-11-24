@@ -1,5 +1,4 @@
 import { usePluginEnabledMutation } from "@/components/plugin/usePluginEnabledMutation";
-import { useState } from "react";
 import { EmptyState } from "@bb/shared-ui/empty-state";
 import { Switch } from "@bb/shared-ui/switch";
 import { ResourceIconFrame } from "@bb/shared-ui/resource-list";
@@ -10,19 +9,8 @@ import {
   pluginRowSignals,
   pluginRuntimeStatusPresentation,
 } from "./plugin-status";
-import { PluginRowSignalView, PluginSignalLogo } from "./PluginRowSignal";
-import {
-  PluginCard,
-  PluginCardGrid,
-  PluginCardAuthor,
-  PluginAuthorByline,
-} from "./PluginCard";
-import { installedPluginCatalogEntry } from "./installed-plugin-catalog";
-import {
-  usePluginCatalogSearch,
-  type PluginCatalogSearchEntry,
-} from "@/hooks/queries/plugin-catalog-queries";
-import { UpdatePluginDialog } from "./UpdatePluginDialog";
+import { PluginSignalLogo } from "./PluginRowSignal";
+import { PluginCard, PluginCardGrid, PluginAuthorByline } from "./PluginCard";
 import { PluginLogo } from "./plugin-ui";
 
 export function InstalledPluginsTab({
@@ -32,63 +20,35 @@ export function InstalledPluginsTab({
   plugins: readonly PluginListItem[];
   onOpenPlugin: (pluginId: string, trigger: HTMLButtonElement) => void;
 }) {
-  const catalogQuery = usePluginCatalogSearch("", { enabled: true });
-  const [updateTargetId, setUpdateTargetId] = useState<string | null>(null);
-  const updateTarget =
-    updateTargetId === null
-      ? null
-      : (plugins.find((plugin) => plugin.id === updateTargetId) ?? null);
-
   if (plugins.length === 0) {
     return (
-      <EmptyState message="No plugins installed. Browse the catalog, create a plugin, or run bb plugin install <source>." />
+      <EmptyState message="No plugins installed. Create a plugin or install one from a local source." />
     );
   }
 
   return (
-    <>
-      <PluginCardGrid>
-        {plugins.map((plugin) => (
-          <InstalledPluginRow
-            key={plugin.id}
-            plugin={plugin}
-            catalogEntry={installedPluginCatalogEntry(
-              plugin,
-              catalogQuery.data?.entries ?? [],
-            )}
-            onUpdateClick={() => setUpdateTargetId(plugin.id)}
-            onOpenPlugin={onOpenPlugin}
-          />
-        ))}
-      </PluginCardGrid>
-      {updateTarget !== null ? (
-        <UpdatePluginDialog
-          plugin={updateTarget}
-          open
-          onOpenChange={(open) => {
-            if (!open) setUpdateTargetId(null);
-          }}
+    <PluginCardGrid>
+      {plugins.map((plugin) => (
+        <InstalledPluginRow
+          key={plugin.id}
+          plugin={plugin}
+          onOpenPlugin={onOpenPlugin}
         />
-      ) : null}
-    </>
+      ))}
+    </PluginCardGrid>
   );
 }
 
 export function InstalledPluginRow({
   plugin,
-  onUpdateClick,
-  catalogEntry,
   onOpenPlugin,
 }: {
   plugin: PluginListItem;
-  catalogEntry?: PluginCatalogSearchEntry;
-  onUpdateClick: () => void;
   onOpenPlugin: (pluginId: string, trigger: HTMLButtonElement) => void;
 }) {
   const { toggle, enabled } = usePluginEnabledMutation(plugin);
   const isLocal = plugin.source.startsWith("path:");
-  const { status: statusSignal, update: updateSignal } =
-    pluginRowSignals(plugin);
+  const { status: statusSignal } = pluginRowSignals(plugin);
   const runtimeStatus = pluginRuntimeStatusPresentation(plugin);
   const notRunning = pluginNeedsAttention({
     enabled: enabled === true,
@@ -117,20 +77,18 @@ export function InstalledPluginRow({
         byline={
           isLocal ? (
             "Local"
-          ) : catalogEntry !== undefined ? (
-            <PluginCardAuthor entry={catalogEntry} />
           ) : plugin.publisherLabel !== null ? (
             <PluginAuthorByline
               name={
                 plugin.provenance === "builtin"
-                  ? "BB Official"
+                  ? "Bundled with Pult"
                   : plugin.publisherLabel
               }
               github={null}
               official={plugin.provenance === "builtin"}
             >
               {plugin.provenance === "builtin"
-                ? "BB Official"
+                ? "Bundled with Pult"
                 : plugin.publisherLabel}
             </PluginAuthorByline>
           ) : null
@@ -155,15 +113,6 @@ export function InstalledPluginRow({
         onOpen={openDetail}
         footerAction={
           <span className="flex items-center gap-2">
-            {updateSignal !== null ? (
-              <span data-testid={`plugin-update-signal-${plugin.id}`}>
-                <PluginRowSignalView
-                  signal={updateSignal}
-                  onUpdateClick={onUpdateClick}
-                  onStatusClick={openDetail}
-                />
-              </span>
-            ) : undefined}
             {notRunning ? (
               <span
                 data-testid={`plugin-not-running-${plugin.id}`}

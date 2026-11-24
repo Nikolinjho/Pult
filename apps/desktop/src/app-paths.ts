@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 
 export interface DesktopPathContext {
   appPath: string;
@@ -8,12 +8,6 @@ export interface DesktopPathContext {
 }
 
 interface ResolveDesktopBridgePathArgs {
-  paths: DesktopPathContext;
-}
-
-interface ResolveDesktopIconPathArgs {
-  devIcon: boolean;
-  packagedIconFileName: string;
   paths: DesktopPathContext;
 }
 
@@ -40,26 +34,8 @@ export function resolveDesktopBridgePath(
   return join(args.paths.appPath, "dist", "bb-app-bridge.mjs");
 }
 
-export function resolveDesktopMachineInstallerPath(bridgePath: string): string {
-  return join(
-    dirname(dirname(bridgePath)),
-    "node_modules",
-    "bb-app",
-    "server",
-    "dist",
-    "assets",
-    "install-machine.sh",
-  );
-}
-
-export function resolveDesktopIconPath(
-  args: ResolveDesktopIconPathArgs,
-): string {
-  return join(
-    args.paths.appPath,
-    "assets",
-    args.devIcon ? "icon-dev.png" : args.packagedIconFileName,
-  );
+export function resolveDesktopIconPath(paths: DesktopPathContext): string {
+  return join(paths.appPath, "assets", "pult-icon.png");
 }
 
 export function assertPathExists(args: AssertPathExistsArgs): void {

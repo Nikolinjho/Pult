@@ -348,7 +348,8 @@ describe("desktop build", () => {
     expect(preloadSource).not.toContain("BB_DESKTOP_VERSION");
     expect(preloadSource).not.toContain("getDesktopVersion(process.env");
 
-    expect(bridgeSource).toContain('import "bb-app/dist/bb-app.js"');
+    expect(bridgeSource).toContain('import("bb-app/dist/bb-app.js")');
+    expect(bridgeSource).toContain("--no-in-app-updates");
 
     for (const mapPath of [
       "main.js.map",
@@ -432,13 +433,7 @@ describe("desktop build", () => {
           })}`,
         ).toBeNull();
 
-        for (const scenario of [
-          "fatal",
-          "attached",
-          "crashed",
-          "custom",
-          "connect",
-        ]) {
+        for (const scenario of ["foreign", "attached", "crashed"]) {
           const retryProfile = join(smokeRoot, `retry-${scenario}`);
           await mkdir(retryProfile);
           let reportReady: (result: PreloadReadyResult) => void = () => {};
@@ -463,6 +458,8 @@ describe("desktop build", () => {
               cwd: desktopPackageRoot,
               env: {
                 ...childEnv,
+                BB_DATA_DIR: join(retryProfile, "data"),
+                BB_DESKTOP_USER_DATA_DIR: retryProfile,
                 BB_STARTUP_SMOKE_APP_PATH: desktopPackageRoot,
                 BB_STARTUP_SMOKE_SCENARIO: scenario,
               },

@@ -178,6 +178,7 @@ export function createPluginCatalogService(deps: {
     "installOfficialPlugin" | "installCatalogPlugin" | "resolveCatalogNpmSource"
   >;
   bundledPlugins?: readonly BundledPluginRegistration[];
+  bundledOnly?: boolean;
   fetch?: MarketplaceFetch;
   notifyCatalogChanged?: () => void;
   warn?: (message: string) => void;
@@ -203,7 +204,7 @@ export function createPluginCatalogService(deps: {
   }
 
   seedBundledMarketplace(Date.now());
-  seedCuratedMarketplace();
+  if (!deps.bundledOnly) seedCuratedMarketplace();
   let reservedCollections = buildReservedCollectionIndex();
 
   const withLock = createKeyedLock<string>();
@@ -291,6 +292,9 @@ export function createPluginCatalogService(deps: {
   }
 
   function requireRow(name: string): PluginMarketplaceRow {
+    if (deps.bundledOnly && name !== BUNDLED_MARKETPLACE_NAME) {
+      throw new Error(`unknown marketplace "${name}"`);
+    }
     const row = getPluginMarketplace(deps.db, name);
     if (row === undefined) throw new Error(`unknown marketplace "${name}"`);
     return row;
@@ -306,11 +310,15 @@ export function createPluginCatalogService(deps: {
   }
 
   function orderedMarketplaces(): PluginMarketplaceRow[] {
-    return listPluginMarketplaces(deps.db).sort((left, right) => {
-      const rankDifference =
-        marketplaceRank(left.name) - marketplaceRank(right.name);
-      return rankDifference || left.name.localeCompare(right.name);
-    });
+    return listPluginMarketplaces(deps.db)
+      .filter(
+        (row) => !deps.bundledOnly || row.name === BUNDLED_MARKETPLACE_NAME,
+      )
+      .sort((left, right) => {
+        const rankDifference =
+          marketplaceRank(left.name) - marketplaceRank(right.name);
+        return rankDifference || left.name.localeCompare(right.name);
+      });
   }
 
   function enabledMarketplaces(): PluginMarketplaceRow[] {
@@ -1080,6 +1088,9 @@ export function createPluginCatalogService(deps: {
     },
 
     async addMarketplace(input) {
+      if (deps.bundledOnly) {
+        throw new Error("Pult uses its bundled plugin catalog.");
+      }
       return withLock(ADD_LOCK_KEY, async () => {
         const source = parseMarketplaceSource(input.source, input.subdirectory);
         if (source.kind === "git") await prepareMarketplaceStaging();

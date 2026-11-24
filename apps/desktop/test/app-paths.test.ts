@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   resolveDesktopBridgePath,
   resolveDesktopIconPath,
-  resolveDesktopMachineInstallerPath,
   type DesktopPathContext,
 } from "../src/app-paths.js";
 
@@ -36,51 +35,23 @@ describe("desktop app paths", () => {
     );
   });
 
-  it("resolves the machine installer inside the bb-app package beside the bridge", () => {
-    expect(
-      resolveDesktopMachineInstallerPath(
-        "/Applications/bb.app/Contents/Resources/app.asar.unpacked/dist/bb-app-bridge.mjs",
-      ),
-    ).toBe(
-      normalize(
-        "/Applications/bb.app/Contents/Resources/app.asar.unpacked/node_modules/bb-app/server/dist/assets/install-machine.sh",
-      ),
-    );
-  });
-
-  it("uses the release-specific icon inside packaged apps", () => {
-    const paths: DesktopPathContext = {
-      appPath: "/Applications/bb Nightly.app/Contents/Resources/app.asar",
+  it("использует иконку Pult в установленном и локальном приложении", () => {
+    const packaged: DesktopPathContext = {
+      appPath: "/Applications/Pult.app/Contents/Resources/app.asar",
       isPackaged: true,
-      resourcesPath: "/Applications/bb Nightly.app/Contents/Resources",
+      resourcesPath: "/Applications/Pult.app/Contents/Resources",
     };
-
-    expect(
-      resolveDesktopIconPath({
-        devIcon: false,
-        packagedIconFileName: "icon-nightly.png",
-        paths,
-      }),
-    ).toBe(
+    expect(resolveDesktopIconPath(packaged)).toBe(
       normalize(
-        "/Applications/bb Nightly.app/Contents/Resources/app.asar/assets/icon-nightly.png",
+        "/Applications/Pult.app/Contents/Resources/app.asar/assets/pult-icon.png",
       ),
     );
-  });
-
-  it("keeps the development icon independent of the release channel", () => {
-    const paths: DesktopPathContext = {
-      appPath: "/checkout/apps/desktop",
-      isPackaged: false,
-      resourcesPath: "/checkout/apps/desktop",
-    };
-
     expect(
       resolveDesktopIconPath({
-        devIcon: true,
-        packagedIconFileName: "icon-nightly.png",
-        paths,
+        ...packaged,
+        appPath: "/pult/desktop",
+        isPackaged: false,
       }),
-    ).toBe(normalize("/checkout/apps/desktop/assets/icon-dev.png"));
+    ).toBe(normalize("/pult/desktop/assets/pult-icon.png"));
   });
 });

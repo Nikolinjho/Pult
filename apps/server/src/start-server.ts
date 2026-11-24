@@ -1,13 +1,4 @@
-import { createDesktopAppUpdateService } from "./services/system/desktop-app-update.js";
-import {
-  AUTO_UPDATE_CHECK_MS,
-  createScheduledAppUpdateService,
-} from "./services/system/app-update-schedule.js";
-import {
-  createAppUpdateSendHold,
-  releaseSendsHeldAcrossRestart,
-} from "./services/system/app-update-send-hold.js";
-import { createDesktopUpdateChannel } from "./services/system/desktop-update-channel.js";
+import { ApiError } from "./errors.js";
 import { serve } from "@hono/node-server";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
@@ -20,10 +11,6 @@ import { createLogger } from "@bb/logger";
 import {
   getAppSettings,
   getDisabledProviderIds,
-  getAutoAppUpdate,
-  getSkippedAppUpdate,
-  setAutoAppUpdate,
-  setSkippedAppUpdate,
   listRunningThreads,
   setAppSettings,
 } from "@bb/db";
@@ -37,13 +24,14 @@ import { PluginHostArtifactRegistry } from "./services/plugins/plugin-host-artif
 import { createProviderNativeRootsCache } from "./services/providers/native-roots.js";
 import { createProviderLiveCommandsCache } from "./services/providers/provider-live-commands.js";
 import { createAiServiceRegistry } from "./services/ai/ai-service-registry.js";
-import { createAppUpdateService } from "./services/system/app-update.js";
 import {
   createCliCommandService,
   createWindowsUserPath,
 } from "./services/system/cli-command.js";
-import { createAppVersionService } from "./services/system/app-version.js";
-import { createLauncherChannel } from "./services/system/launcher-channel.js";
+import { createNoopTelemetryService } from "./services/system/telemetry.js";
+import type { ScheduledAppUpdateService } from "./services/system/app-update-schedule.js";
+import type { AppVersionService } from "./services/system/app-version.js";
+import { releaseSendsHeldAcrossRestart } from "./services/system/app-update-send-hold.js";
 import { createBbAppManagedConfigReloader } from "./services/system/bb-app-managed-config.js";
 import { startGatedPerformanceDiagnostics } from "./services/system/performance-diagnostics.js";
 import { createGatedQueryPlanObserver } from "./services/system/query-plan-audit.js";
@@ -61,10 +49,6 @@ import {
   type ProviderRegistryService,
 } from "./services/providers/provider-registry.js";
 import type { PluginService } from "./services/plugins/plugin-service.js";
-import {
-  appInstallFromServerConfig,
-  createTelemetryService,
-} from "./services/system/telemetry.js";
 import { TerminalSessionLifecycle } from "./services/terminals/terminal-session-lifecycle.js";
 import { createLifecycleDedupers } from "./lifecycle-dedupers.js";
 import type { ServerLogger, ServerRuntimeConfig } from "./types.js";
@@ -78,7 +62,6 @@ import {
   refuseInterruptedServerImport,
   repairLastServerMoveHostName,
 } from "./services/server-move/pending-boot.js";
-import { createConnectHold } from "./services/server-move/connect-hold.js";
 import { isServerMoveFrozen } from "./services/server-move/freeze-state.js";
 import { reconcileServerMoveRunAtBoot } from "./services/server-move/reconcile.js";
 import {
@@ -95,7 +78,16 @@ interface StartHttpListenerArgs {
   serverConfig: Pick<ServerConfig, "BB_SERVER_BIND_HOST" | "BB_SERVER_PORT">;
 }
 
+function assertLocalBindHost(host: string): void {
+  if (!isLoopbackHostname(host)) {
+    throw new Error(
+      "Pult only listens on loopback. Use an authenticated private proxy for other devices.",
+    );
+  }
+}
+
 export function startHttpListener(args: StartHttpListenerArgs) {
+  assertLocalBindHost(args.serverConfig.BB_SERVER_BIND_HOST);
   return serve({
     hostname: args.serverConfig.BB_SERVER_BIND_HOST,
     port: args.serverConfig.BB_SERVER_PORT,
@@ -104,9 +96,8 @@ export function startHttpListener(args: StartHttpListenerArgs) {
 }
 
 export interface StartServerPluginsArgs {
-  dataDir: string;
-  logger: Pick<ServerLogger, "error" | "warn">;
-  pluginService: Pick<PluginService, "start" | "startPeriodicUpdateChecks">;
+  logger: Pick<ServerLogger, "error">;
+  pluginService: Pick<PluginService, "start">;
   providerRegistry: Pick<ProviderRegistryService, "markRegistrationsSettled">;
 }
 
@@ -114,19 +105,17 @@ export function startServerPlugins(
   args: StartServerPluginsArgs,
 ): Promise<void> {
   return args.pluginService
-    .start({
-      hold: createConnectHold({ dataDir: args.dataDir, logger: args.logger }),
-    })
+    .start()
     .catch((error: unknown) => {
       args.logger.error({ err: error }, "Plugin startup failed");
     })
     .finally(() => {
       args.providerRegistry.markRegistrationsSettled();
-      args.pluginService.startPeriodicUpdateChecks();
     });
 }
 
 export async function runServer(serverConfig: ServerConfig): Promise<void> {
+  assertLocalBindHost(serverConfig.BB_SERVER_BIND_HOST);
   const logger = createLogger({
     component: "server",
     dataDir: serverConfig.BB_DATA_DIR,
@@ -240,17 +229,7 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
     logger,
   });
 
-  const telemetry = await createTelemetryService({
-    apiKey: serverConfig.BB_POSTHOG_API_KEY,
-    appInstall: appInstallFromServerConfig(serverConfig),
-    appSurface: serverConfig.BB_APP_SURFACE,
-    appVersion: serverConfig.BB_APP_VERSION,
-    dataDir: serverConfig.BB_DATA_DIR,
-    enabled:
-      serverConfig.BB_TELEMETRY && isProduction && pendingServerMove === null,
-    telemetryEnabled: getAppSettings(db).telemetryEnabled,
-    logger,
-  });
+  const telemetry = createNoopTelemetryService();
 
   const machineAuth = await createMachineAuthService({
     dataDir: serverConfig.BB_DATA_DIR,
@@ -282,83 +261,52 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
   pendingInteractions.start();
   setPluginToolCallRegistry(new PluginToolCallRegistry({ logger }));
 
-  const appVersion = createAppVersionService({
-    installKind: serverConfig.BB_APP_INSTALL_KIND ?? null,
-    sourceCommit: serverConfig.BB_APP_SOURCE_COMMIT ?? null,
-    config: runtimeConfig,
-    logger,
-  });
-  const appUpdateMode = serverConfig.BB_APP_UPDATE_MODE ?? null;
-  const desktopUpdateChannel =
-    serverConfig.BB_APP_SURFACE === "desktop"
-      ? createDesktopUpdateChannel(process)
-      : null;
-  const countRunningThreads = (): number => listRunningThreads(db).length;
-  const threadsResumeAfterRestart = (): boolean =>
-    getAppSettings(db).resumeThreadsAfterRestart;
-  const sendHoldDeps = {
-    aiServices,
-    config: runtimeConfig,
-    db,
-    hub,
-    lifecycleDedupers,
-    logger,
-    machineAuth,
-    pendingInteractions,
-    pluginHostArtifacts,
-    providerRegistry,
-    skillTreeRegistry,
-    telemetry,
-    terminalSessions,
+  const appVersion: AppVersionService = {
+    async getSystemVersion() {
+      return {
+        currentCommit: serverConfig.BB_APP_SOURCE_COMMIT ?? null,
+        installKind: serverConfig.BB_APP_INSTALL_KIND ?? null,
+        currentVersion: runtimeConfig.appVersion,
+        latestVersion: null,
+        source: "npm",
+        updateAvailable: false,
+        isDevelopment: runtimeConfig.isDevelopment,
+        upgradeCommand: "",
+      };
+    },
   };
-  const sendHold = createAppUpdateSendHold(sendHoldDeps);
-  const notifyAppUpdateChanged = (): void =>
-    hub.notifySystem(["app-update-changed"]);
-  const appUpdateService =
-    desktopUpdateChannel === null
-      ? createAppUpdateService({
-          currentCommit:
-            serverConfig.BB_APP_INSTALL_KIND === "source"
-              ? (serverConfig.BB_APP_SOURCE_COMMIT ?? null)
-              : null,
-          appSurface: serverConfig.BB_APP_SURFACE,
-          appVersion,
-          config: runtimeConfig,
-          countRunningThreads,
-          launcher:
-            appUpdateMode === null ? null : createLauncherChannel(process),
-          logger,
-          mode: appUpdateMode,
-          notifyChanged: notifyAppUpdateChanged,
-          threadsResumeAfterRestart,
-          sendHold,
-        })
-      : createDesktopAppUpdateService({
-          channel: desktopUpdateChannel,
-          currentVersion: runtimeConfig.appVersion,
-          dataDir: serverConfig.BB_DATA_DIR,
-          countRunningThreads,
-          notifyChanged: notifyAppUpdateChanged,
-          logger,
-          threadsResumeAfterRestart,
-          sendHold,
-        });
-  const appUpdate = createScheduledAppUpdateService({
-    autoCheckMs: AUTO_UPDATE_CHECK_MS,
-    countRunningThreads,
-    inner: appUpdateService,
-    logger,
-    notifyChanged: notifyAppUpdateChanged,
-    onChangedMessage: (listener) => hub.onChangedMessage(listener),
-    autoUpdate: {
-      get: () => getAutoAppUpdate(db),
-      set: (enabled) => setAutoAppUpdate(db, enabled),
+  const noAppUpdate = async (): Promise<never> => {
+    throw new ApiError(
+      409,
+      "app_update_unsupported",
+      "Pult updates are installed manually.",
+    );
+  };
+  const appUpdate: ScheduledAppUpdateService = {
+    async getStatus() {
+      return {
+        activity: { phase: "idle" },
+        autoUpdate: false,
+        available: null,
+        availableSkipped: false,
+        blocked: null,
+        current: {
+          commit: serverConfig.BB_APP_SOURCE_COMMIT ?? null,
+          version: runtimeConfig.appVersion,
+        },
+        lastResult: null,
+        runningThreadCount: listRunningThreads(db).length,
+        scheduled: null,
+        support: { kind: "unsupported", reason: "unmanaged" },
+      };
     },
-    skippedUpdate: {
-      get: () => getSkippedAppUpdate(db),
-      set: (key) => setSkippedAppUpdate(db, key),
-    },
-  });
+    acknowledgeResult: noAppUpdate,
+    apply: noAppUpdate,
+    cancelScheduled: noAppUpdate,
+    schedule: noAppUpdate,
+    setAutoUpdate: noAppUpdate,
+    dispose() {},
+  };
   const cliCommand = createCliCommandService({
     env: process.env,
     homeDir: homedir(),
@@ -366,51 +314,46 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
     platform: process.platform,
     windowsUserPath: createWindowsUserPath(process.env),
   });
-  const {
-    app,
-    closeWebSockets,
-    injectWebSocket,
-    pluginCatalogService,
-    pluginService,
-    serverMove,
-  } = createApp(
-    {
-      appUpdate,
-      appVersion,
-      bbAppManagedConfig,
-      cliCommand,
-      config: runtimeConfig,
-      db,
-      hub,
-      lifecycleDedupers,
-      logger,
-      machineAuth,
-      pendingInteractions,
-      providerRegistry,
-      pluginHostArtifacts,
-      providerNativeRoots,
-      providerLiveCommands,
-      aiServices,
-      skillTreeRegistry,
-      telemetry,
-      terminalSessions,
-      watchInterests,
-      sharedPorts,
-      walCheckpointer,
-    },
-    {
-      serverMove: {
-        appSurface: serverConfig.BB_APP_SURFACE,
-        bindHost: serverConfig.BB_SERVER_BIND_HOST,
-        manualImportPending: serverImport.manualImportPending,
-        pending: pendingServerMove,
-        restoredRun: serverMoveRun,
-        retireProcess: retireServerProcess,
+  const { app, closeWebSockets, injectWebSocket, pluginService, serverMove } =
+    createApp(
+      {
+        appUpdate,
+        appVersion,
+        bbAppManagedConfig,
+        cliCommand,
+        config: runtimeConfig,
+        db,
+        hub,
+        lifecycleDedupers,
+        logger,
+        machineAuth,
+        pendingInteractions,
+        providerRegistry,
+        pluginHostArtifacts,
+        providerNativeRoots,
+        providerLiveCommands,
+        aiServices,
+        skillTreeRegistry,
+        telemetry,
+        terminalSessions,
+        watchInterests,
+        sharedPorts,
+        walCheckpointer,
       },
-      staticDir,
-      performanceDiagnosticsEnabled: () => diagnosticsEnabled(),
-    },
-  );
+      {
+        serverMove: {
+          appSurface: serverConfig.BB_APP_SURFACE,
+          bindHost: serverConfig.BB_SERVER_BIND_HOST,
+          manualImportPending: serverImport.manualImportPending,
+          pending: pendingServerMove,
+          restoredRun: serverMoveRun,
+          retireProcess: retireServerProcess,
+        },
+        staticDir,
+        localOnly: true,
+        performanceDiagnosticsEnabled: () => diagnosticsEnabled(),
+      },
+    );
   disconnectImportedDaemonSessions(
     {
       config: runtimeConfig,
@@ -496,13 +439,6 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
     });
   }
 
-  if (!isLoopbackHostname(serverConfig.BB_SERVER_BIND_HOST)) {
-    logger.warn(
-      { bindHost: serverConfig.BB_SERVER_BIND_HOST },
-      "SECURITY WARNING: The public API is unauthenticated and permits command execution and file reads. Wildcard server binding must only be used behind a trusted network boundary.",
-    );
-  }
-
   const server = startHttpListener({
     fetch: app.fetch,
     serverConfig,
@@ -531,7 +467,6 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
       providerRegistry.markRegistrationsSettled();
     } else {
       void startServerPlugins({
-        dataDir: serverConfig.BB_DATA_DIR,
         logger,
         pluginService,
         providerRegistry,
@@ -539,7 +474,6 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
         void serverMove.handlePluginsStarted();
       });
     }
-    pluginCatalogService.startPeriodicRefresh();
     sweepInterval = setInterval(() => {
       if (!isServerMoveFrozen(db)) {
         void runPeriodicSweeps(sweepDeps);
@@ -571,8 +505,6 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
       if (sweepInterval !== null) {
         clearInterval(sweepInterval);
       }
-      pluginCatalogService.stopPeriodicRefresh();
-      await pluginService.stopPeriodicUpdateChecks();
       if (pendingServerMove === null) {
         await pluginService.stop().catch((error: unknown) => {
           logger.warn({ err: error }, "Plugin shutdown failed");

@@ -103,10 +103,6 @@ export const SETTINGS_SEARCH_INDEX: Record<
         keywords: ["privacy", "screen share", "hide models"],
       },
       {
-        title: "Share anonymous usage data",
-        keywords: ["privacy", "telemetry", "analytics"],
-      },
-      {
         title: "Show diagnostic events",
         keywords: ["debug", "troubleshooting", "logs"],
       },
@@ -226,30 +222,15 @@ export const SETTINGS_SEARCH_INDEX: Record<
     settings: [],
   },
   mobile: {
-    keywords: ["phone", "ios", "iphone", "android", "testflight", "apk"],
+    keywords: ["phone", "ios", "safari", "home screen", "private network"],
     settings: [],
   },
   "environment-variables": {
     keywords: ["env", "secrets", "tokens", "gh_token"],
     settings: [],
   },
-  updates: {
-    keywords: ["upgrade", "version", "release notes", "changelog"],
-    settings: [
-      { title: "Provider CLIs", keywords: ["agents", "upgrade"] },
-      {
-        title: "Plugins",
-        keywords: ["plugin updates", "outdated", "upgrade"],
-        when: "pluginUpdates",
-      },
-    ],
-  },
   plugins: {
     keywords: ["extensions", "manage", "uninstall"],
-    settings: [],
-  },
-  marketplaces: {
-    keywords: ["catalog", "sources", "registry"],
     settings: [],
   },
   experiments: {
@@ -264,16 +245,6 @@ export const SETTINGS_SEARCH_INDEX: Record<
       {
         title: "Server move",
         keywords: ["migrate", "export", "import", "machine"],
-      },
-    ],
-  },
-  community: {
-    keywords: ["help", "support", "feedback"],
-    settings: [
-      { title: "Discord", keywords: ["chat", "support"] },
-      {
-        title: "GitHub",
-        keywords: ["issues", "source code", "bug report", "releases"],
       },
     ],
   },

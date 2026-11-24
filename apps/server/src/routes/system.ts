@@ -153,6 +153,7 @@ export function registerSystemRoutes(
   app: Hono,
   deps: ServerAppDeps,
   pluginService: PluginService,
+  { localOnly }: { localOnly: boolean },
 ): void {
   const { get, post, put, del } = typedRoutes<PublicApiSchema>(app, {
     onValidationError: (msg) => new ApiError(400, "invalid_request", msg),
@@ -161,11 +162,13 @@ export function registerSystemRoutes(
 
   const themeRoot = resolveThemeRootPath(deps.config.dataDir);
 
-  const mobileAppReleases = createMobileAppReleaseService();
-  get(routes.mobileAppReleases, async (context) => {
-    context.header("cache-control", "no-store");
-    return context.json(await mobileAppReleases());
-  });
+  if (!localOnly) {
+    const mobileAppReleases = createMobileAppReleaseService();
+    get(routes.mobileAppReleases, async (context) => {
+      context.header("cache-control", "no-store");
+      return context.json(await mobileAppReleases());
+    });
+  }
 
   get(routes.attention, (context) =>
     context.json({ hasAttention: hasActiveThreadAttention(deps.db) }),
@@ -252,6 +255,7 @@ export function registerSystemRoutes(
     const settings = getAppSettings(deps.db);
     return {
       ...settings,
+      telemetryEnabled: !localOnly && settings.telemetryEnabled,
       showUnhandledProviderEvents: settings.showDiagnosticEvents,
     };
   }
@@ -317,7 +321,8 @@ export function registerSystemRoutes(
           : settings.idleProviderSessionTimeoutMinutes,
       allowFastServiceTier:
         settings.allowFastServiceTier ?? current.allowFastServiceTier,
-      telemetryEnabled: settings.telemetryEnabled ?? current.telemetryEnabled,
+      telemetryEnabled:
+        !localOnly && (settings.telemetryEnabled ?? current.telemetryEnabled),
       terminalCopyOnSelect:
         settings.terminalCopyOnSelect ?? current.terminalCopyOnSelect,
       keepHistoryAfterContextClear:
@@ -340,10 +345,12 @@ export function registerSystemRoutes(
           : diagnosticValue,
     });
     setAppSettings(deps.db, updatedSettings);
-    if (current.telemetryEnabled && !updatedSettings.telemetryEnabled) {
-      deps.telemetry.capture({ name: "telemetry_disabled" });
+    if (!localOnly) {
+      if (current.telemetryEnabled && !updatedSettings.telemetryEnabled) {
+        deps.telemetry.capture({ name: "telemetry_disabled" });
+      }
+      deps.telemetry.setEnabled(updatedSettings.telemetryEnabled);
     }
-    deps.telemetry.setEnabled(updatedSettings.telemetryEnabled);
     deps.hub.notifySystem(["config-changed"]);
     return context.json(compatibleGeneralSettings());
   });
@@ -351,6 +358,7 @@ export function registerSystemRoutes(
   get(routes.setupGuide, (context) => context.json({ variant: "new" }));
 
   post(routes.recordTelemetryEvent, async (context, payload) => {
+    if (localOnly) return context.json(operationComplete());
     if (
       payload.name === "recommendation" &&
       payload.properties.action === "selected"

@@ -19,8 +19,6 @@ export const ONBOARDING_STEPS: readonly {
 }[] = [
   { id: "agent", label: "Agent" },
   { id: "projects", label: "Projects" },
-  { id: "plugins", label: "Plugins" },
-  { id: "devices", label: "Devices" },
 ];
 
 export const ONBOARDING_PLUGIN_MARKETPLACE = "bb-official";
@@ -71,13 +69,13 @@ export const STEP_COPY: Readonly<Record<OnboardingStepId, StepCopy>> = {
   agent: {
     title: "Connect a coding agent",
     description:
-      "Agents run on your machine. bb needs one installed and signed in.",
+      "Agents run on your Mac. Pult needs one installed and signed in.",
     primaryLabel: "Continue",
   },
   projects: {
     title: "Add your projects",
     description: "Choose local Git repos used in the last 30 days.",
-    primaryLabel: "Continue",
+    primaryLabel: "Start using Pult",
   },
   plugins: {
     title: "Make bb yours",

@@ -12,8 +12,6 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
-import { nanoid } from "nanoid";
-import { useLocation } from "react-router-dom";
 import {
   findLocalPathProjectSourceForHost,
   isActiveTerminalSessionStatus,
@@ -21,10 +19,7 @@ import {
 import type { ProviderCliStatusResponse } from "@bb/host-daemon-contract";
 import type { TerminalOutputChunk, TerminalSession } from "@bb/server-contract";
 import { useMediaQuery } from "@bb/shared-ui/hooks/use-media-query";
-import { AddMachineInline } from "@/components/dialogs/AddMachineDialog";
 import { ProjectPathDialog } from "@/components/dialogs/ProjectPathDialog";
-import { PluginSetupGuideSections } from "@/components/plugin/PluginSetupGuideSections";
-import { usePluginSlotKind } from "@/lib/plugin-slots";
 import {
   buildProviderCliIssue,
   hasProviderCliAction,
@@ -41,18 +36,11 @@ import {
   useHosts,
   usePrimaryHost,
 } from "@/hooks/queries/host-queries";
-import {
-  pluginCatalogSearchQueryOptions,
-  usePluginCatalogSearch,
-  type PluginCatalogSearchEntry,
-} from "@/hooks/queries/plugin-catalog-queries";
-import { usePluginList } from "@/hooks/queries/plugin-settings-queries";
 import { useSidebarNavigation } from "@/hooks/queries/sidebar-navigation-query";
 import { terminalOutputTailQueryKey } from "@/hooks/queries/query-keys";
 import {
   hostProviderCliStatusQueryOptions,
   useHostProviderCliStatus,
-  useSystemConfig,
   recheckHostProviderStates,
   useHostProviderStatesAsTheyLoad,
   useSystemProviderCatalog,
@@ -79,27 +67,18 @@ import {
   AgentSignInInstruction,
   AgentSignInPanel,
   AgentStep,
-  DevicesStep,
   OnboardingLayout,
-  OnboardingPluginCard,
-  OnboardingPluginGrid,
-  OnboardingPluginGridSkeleton,
   ProjectsStep,
   type AgentLoadingRow,
   type OnboardingAgent,
   type OnboardingRepo,
 } from "./OnboardingViews";
 import {
-  CONNECT_PLUGIN_ID,
-  ONBOARDING_PLUGIN_MARKETPLACE,
   ONBOARDING_STEPS,
   STEP_COPY,
-  connectAccessUrl,
-  devicesShowMachines,
   agentRowSetup,
   connectFlowFailed,
   defaultSelectedRepoPaths,
-  ONBOARDING_PLUGIN_ENTRY_IDS,
   agentCheckFailedMessage,
   agentListFailedMessage,
   agentListFailure,
@@ -124,20 +103,10 @@ import {
   recordTelemetryEvent,
   type OnboardingEntry,
 } from "./onboarding-telemetry";
-import { useDeviceSetupTracking } from "./useDeviceSetupTracking";
 import { useAgentStateTelemetry } from "./useAgentStateTelemetry";
 import { useLoadTelemetry, type StepLoadRecords } from "./useLoadTelemetry";
 import { useOnboardingLeftTelemetry } from "./useOnboardingLeftTelemetry";
 import { useOnboardingErrorStep } from "./OnboardingErrorTelemetry";
-import {
-  useOnboardingPluginChange,
-  useOnboardingPluginInstallOutcomes,
-  type TrackPluginInstall,
-} from "./useOnboardingPluginChange";
-import {
-  useOnboardingPluginSwitches,
-  type OnboardingPluginSwitches,
-} from "./useOnboardingPluginSwitches";
 import { useProjectsScanTelemetry } from "./useProjectsScanTelemetry";
 import { useOnboardingProjectImport } from "./useOnboardingProjectImport";
 import { useRefetchOnUpdateNeeded } from "./useRefetchOnUpdateNeeded";
@@ -866,7 +835,7 @@ function ProjectsStepContainer({
             : reposQuery.isError
               ? {
                   kind: "error",
-                  message: "bb couldn't scan this computer for git repos.",
+                  message: "Pult couldn't scan this computer for git repos.",
                 }
               : { kind: "results", truncated: reposQuery.data.truncated }
         }
@@ -930,283 +899,6 @@ async function loadInstallInfo(
   }
 }
 
-function PluginCardContainer({
-  onboardingEntry,
-  trackInstall,
-  entry,
-  enabled,
-  switches,
-  onSelected,
-  onDeselected,
-}: {
-  onboardingEntry: OnboardingEntry;
-  trackInstall: TrackPluginInstall;
-  entry: PluginCatalogSearchEntry;
-  enabled: boolean;
-  switches: OnboardingPluginSwitches;
-  onSelected: () => void;
-  onDeselected: () => void;
-}) {
-  const changePlugin = useOnboardingPluginChange({
-    onboardingEntry,
-    plugin: entry,
-    trackInstall,
-  });
-
-  const toggle = (next: boolean) => {
-    if (next) onSelected();
-    else onDeselected();
-    switches.set({
-      pluginId: entry.pluginId,
-      enabled: next,
-      serverEnabled: enabled,
-      apply: changePlugin,
-      onFailed: (error) =>
-        appToast.error(
-          error instanceof Error
-            ? error.message
-            : `Failed to update ${entry.displayName}.`,
-        ),
-    });
-  };
-
-  return (
-    <OnboardingPluginCard
-      name={entry.displayName}
-      description={entry.description}
-      icon={{
-        icon: entry.icon,
-        iconUrl: entry.iconUrl,
-        iconTinted: entry.iconTinted,
-      }}
-      enabled={switches.shown(entry.pluginId, enabled)}
-      unavailableReason={
-        entry.installed || entry.compatible
-          ? null
-          : (entry.incompatibleReason ?? "Not available on this server.")
-      }
-      onToggle={toggle}
-    />
-  );
-}
-
-function PluginsStepContainer({
-  chrome,
-  entry: onboardingEntry,
-  trackInstall,
-  switches,
-  loadRecords,
-  onBack,
-  onContinue,
-  onSkip,
-}: {
-  chrome: StepChrome;
-  entry: OnboardingEntry;
-  trackInstall: TrackPluginInstall;
-  switches: OnboardingPluginSwitches;
-  loadRecords: StepLoadRecords;
-  onBack: () => void;
-  onContinue: () => void;
-  onSkip: () => void;
-}) {
-  const catalogQuery = usePluginCatalogSearch("", { enabled: true });
-  useLoadTelemetry({
-    entry: onboardingEntry,
-    step: "plugins",
-    records: loadRecords,
-    noHost: false,
-    query: catalogQuery,
-    loaded: catalogQuery.data !== undefined,
-    timedOut: false,
-  });
-  const listQuery = usePluginList({ enabled: true });
-  const { refetch: refetchCatalog } = catalogQuery;
-
-  const installedPlugins = listQuery.data?.plugins;
-  const installedCount = installedPlugins?.length ?? 0;
-  useEffect(() => {
-    void refetchCatalog();
-  }, [installedCount, refetchCatalog]);
-
-  const entries = useMemo(() => {
-    const all = catalogQuery.data?.entries;
-    if (all === undefined) return null;
-    return ONBOARDING_PLUGIN_ENTRY_IDS.flatMap((entryId) => {
-      const entry = all.find(
-        (candidate) =>
-          candidate.marketplace === ONBOARDING_PLUGIN_MARKETPLACE &&
-          candidate.entryId === entryId,
-      );
-      return entry === undefined ? [] : [entry];
-    });
-  }, [catalogQuery.data?.entries]);
-  const isEnabled = (entry: PluginCatalogSearchEntry) =>
-    entry.installed &&
-    (installedPlugins?.find((plugin) => plugin.id === entry.pluginId)
-      ?.enabled ??
-      false);
-  const isShownEnabled = (entry: PluginCatalogSearchEntry) =>
-    switches.shown(entry.pluginId, isEnabled(entry));
-
-  const [recommendationIds] = useState(() => new Map<string, string>());
-  const recordRecommendation = useCallback(
-    (pluginId: string, action: "shown" | "selected" | "deselected") => {
-      let recommendationId = recommendationIds.get(pluginId);
-      if (recommendationId === undefined) {
-        recommendationId = nanoid();
-        recommendationIds.set(pluginId, recommendationId);
-      }
-      recordTelemetryEvent({
-        name: "recommendation",
-        properties: {
-          resource_type: "plugin",
-          resource_id: pluginId,
-          recommendation_id: recommendationId,
-          action,
-          surface: "onboarding",
-          entry: onboardingEntry,
-        },
-      });
-    },
-    [onboardingEntry, recommendationIds],
-  );
-  useEffect(() => {
-    for (const entry of entries ?? []) {
-      if (!recommendationIds.has(entry.pluginId)) {
-        recordRecommendation(entry.pluginId, "shown");
-      }
-    }
-  }, [entries, recommendationIds, recordRecommendation]);
-
-  return (
-    <OnboardingLayout
-      {...chrome}
-      step="plugins"
-      width="wide"
-      {...STEP_COPY.plugins}
-      onPrimary={() => {
-        if (!(entries ?? []).some(isShownEnabled)) onSkip();
-        else onContinue();
-      }}
-      onBack={onBack}
-    >
-      <OnboardingPluginGrid compact={chrome.compact}>
-        {entries === null ? (
-          <OnboardingPluginGridSkeleton
-            count={ONBOARDING_PLUGIN_ENTRY_IDS.length}
-          />
-        ) : (
-          entries.map((entry) => (
-            <PluginCardContainer
-              key={entry.entryId}
-              onboardingEntry={onboardingEntry}
-              trackInstall={trackInstall}
-              entry={entry}
-              enabled={isEnabled(entry)}
-              switches={switches}
-              onSelected={() =>
-                recordRecommendation(entry.pluginId, "selected")
-              }
-              onDeselected={() =>
-                recordRecommendation(entry.pluginId, "deselected")
-              }
-            />
-          ))
-        )}
-      </OnboardingPluginGrid>
-    </OnboardingLayout>
-  );
-}
-
-function DevicesStepContainer({
-  chrome,
-  entry,
-  hostId,
-  hostName,
-  closing,
-  onBack,
-  onFinish,
-  onLeave,
-}: {
-  chrome: StepChrome;
-  entry: OnboardingEntry;
-  hostId: string | null;
-  hostName: string | null;
-  closing: boolean;
-  onBack: () => void;
-  onFinish: () => void;
-  onLeave: () => void;
-}) {
-  const configQuery = useSystemConfig();
-  const hostsQuery = useHosts();
-  const [addMachineOpen, setAddMachineOpen] = useState(false);
-  const onPhone = useMediaQuery(ONBOARDING_PHONE_QUERY);
-  const location = useLocation();
-  const [openPathname, setOpenPathname] = useState(location.pathname);
-  const [wasClosing, setWasClosing] = useState(closing);
-  if (wasClosing !== closing) {
-    setWasClosing(closing);
-    if (!closing) setOpenPathname(location.pathname);
-  }
-  const navigatedAway =
-    !closing && !wasClosing && location.pathname !== openPathname;
-  useEffect(() => {
-    if (navigatedAway) onLeave();
-  }, [navigatedAway, onLeave]);
-  const connect = connectAccessUrl(configQuery.data?.serverAccess);
-  const connectContributesSection = usePluginSlotKind(
-    "setupGuideSections",
-  ).some((section) => section.pluginId === CONNECT_PLUGIN_ID);
-  const showMachines = devicesShowMachines(connect);
-  const connectedMachineCount = hostsQuery.data?.filter(
-    (host) => host.id !== hostId && host.status === "connected",
-  ).length;
-  const { startRemoteAccessSetup, failRemoteAccessSetup, failAddMachine } =
-    useDeviceSetupTracking({
-      entry,
-      connectStatus: connect.status,
-      addMachineCommandShown: addMachineOpen && showMachines,
-      connectedMachineCount,
-    });
-  const addMachine = () => setAddMachineOpen(true);
-  const closeAddMachine = () => {
-    void hostsQuery.refetch();
-    setAddMachineOpen(false);
-  };
-  return (
-    <OnboardingLayout
-      {...chrome}
-      step="devices"
-      width="wide"
-      {...STEP_COPY.devices}
-      onPrimary={onFinish}
-      onBack={onBack}
-    >
-      <DevicesStep
-        hostName={hostName}
-        showMachines={showMachines}
-        connectSection={
-          connectContributesSection ? (
-            <PluginSetupGuideSections
-              pluginId={CONNECT_PLUGIN_ID}
-              onPhone={onPhone}
-              onSetupStarted={startRemoteAccessSetup}
-              onSetupFailed={failRemoteAccessSetup}
-            />
-          ) : null
-        }
-        addMachinePanel={
-          addMachineOpen && showMachines ? (
-            <AddMachineInline onEnrollmentFailed={failAddMachine} />
-          ) : null
-        }
-        onAddMachine={addMachine}
-        onCloseAddMachine={closeAddMachine}
-      />
-    </OnboardingLayout>
-  );
-}
-
 const STEP_ORDER: readonly OnboardingStepId[] = ONBOARDING_STEPS.map(
   (entry) => entry.id,
 );
@@ -1222,7 +914,9 @@ export function OnboardingFlow({
   closing: boolean;
   onClose: (lastStep: OnboardingStepId) => void;
 }) {
-  const [step, setStep] = useState(initialStep);
+  const [step, setStep] = useState(
+    STEP_ORDER.includes(initialStep) ? initialStep : "agent",
+  );
   const onPhone = useMediaQuery(ONBOARDING_PHONE_QUERY);
   useEffect(() => {
     setToasterCompactPlacement(onPhone);
@@ -1231,10 +925,6 @@ export function OnboardingFlow({
   const [stepOutcomes, setStepOutcomes] = useState<
     ReadonlyMap<OnboardingStepId, StepOutcome>
   >(() => new Map());
-  const queryClient = useQueryClient();
-  useEffect(() => {
-    void queryClient.prefetchQuery(pluginCatalogSearchQueryOptions(""));
-  }, [queryClient]);
   const exposedRef = useRef(false);
   useEffect(() => {
     if (exposedRef.current) return;
@@ -1294,8 +984,6 @@ export function OnboardingFlow({
       properties: { step, entry },
     });
   }, [entry, step]);
-  const trackPluginInstall = useOnboardingPluginInstallOutcomes(entry);
-  const pluginSwitches = useOnboardingPluginSwitches();
   const [loadRecords] = useState<StepLoadRecords>(() => new Map());
   const finishedRef = useRef(false);
   useOnboardingLeftTelemetry({ entry, step, finishedRef });
@@ -1375,35 +1063,12 @@ export function OnboardingFlow({
           hostId={hostId}
           projectIdsAtOpen={projectIdsAtOpen}
           onBack={goTo(-1)}
-          onContinue={advance("completed")}
-          onSkip={advance("skipped")}
+          onContinue={() => close("completed")}
+          onSkip={() => close("skipped")}
         />
       );
     case "plugins":
-      return (
-        <PluginsStepContainer
-          chrome={chrome}
-          entry={entry}
-          trackInstall={trackPluginInstall}
-          switches={pluginSwitches}
-          loadRecords={loadRecords}
-          onBack={goTo(-1)}
-          onContinue={advance("completed")}
-          onSkip={advance("skipped")}
-        />
-      );
     case "devices":
-      return (
-        <DevicesStepContainer
-          chrome={chrome}
-          entry={entry}
-          hostId={hostId}
-          hostName={primaryHost?.name ?? null}
-          closing={closing}
-          onBack={goTo(-1)}
-          onFinish={() => close("completed")}
-          onLeave={() => close("skipped")}
-        />
-      );
+      return null;
   }
 }

@@ -10,12 +10,7 @@ import {
   within,
 } from "@testing-library/react";
 import { BbRequestTimeoutError } from "@bb/sdk/browser";
-import {
-  MemoryRouter,
-  useNavigate,
-  type NavigateFunction,
-} from "react-router-dom";
-import { useLayoutEffect } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { TooltipProvider } from "@bb/shared-ui/tooltip";
 import { makeHost } from "@bb/test-helpers/domain-fixtures";
 import { toast } from "sonner";
@@ -74,24 +69,6 @@ vi.mock("@/hooks/useRealtimeSubscription", async (importOriginal) => {
   );
 });
 vi.mock("./onboarding-telemetry", () => ({ recordTelemetryEvent: vi.fn() }));
-
-const router: { navigate: NavigateFunction | null } = { navigate: null };
-
-function NavigateProbe() {
-  const navigate = useNavigate();
-  useLayoutEffect(() => {
-    router.navigate = navigate;
-  });
-  return null;
-}
-
-function finishedOutcomes(): unknown[] {
-  return vi
-    .mocked(recordTelemetryEvent)
-    .mock.calls.flatMap(([event]) =>
-      event.name === "onboarding_finished" ? [event.properties.outcome] : [],
-    );
-}
 
 function agentLoadFailures(): unknown[] {
   return vi
@@ -176,7 +153,6 @@ function renderFlow({
   const flow = (closing: boolean) => (
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <NavigateProbe />
         <TooltipProvider>
           <OnboardingFlow
             initialStep={initialStep}
@@ -256,7 +232,6 @@ afterEach(() => {
   toast.dismiss();
   cleanup();
   vi.clearAllMocks();
-  router.navigate = null;
   vi.useRealTimers();
   sdkCalls.length = 0;
   providerStateAnswers.clear();
@@ -264,41 +239,7 @@ afterEach(() => {
 });
 
 describe("OnboardingFlow", () => {
-  it("keeps the guide on its last step when the user navigates while a failing Finish save is pending", () => {
-    const onClose = vi.fn();
-    const { setClosing } = renderFlow({ initialStep: "devices", onClose });
-
-    fireEvent.click(button(/Start using bb/u));
-    fireEvent.click(button(/Start using bb/u));
-    expect(onClose).toHaveBeenCalledTimes(1);
-    setClosing(true);
-    act(() => {
-      void router.navigate?.("/threads/thr_1");
-    });
-    setClosing(false);
-    setClosing(false);
-
-    expect(onClose).toHaveBeenCalledTimes(1);
-    expect(finishedOutcomes()).toEqual(["completed"]);
-    button(/Start using bb/u);
-    fireEvent.click(button(/Start using bb/u));
-    expect(onClose).toHaveBeenCalledTimes(2);
-    expect(finishedOutcomes()).toEqual(["completed", "completed"]);
-  });
-
-  it("still closes the open guide as skipped when the user navigates away", () => {
-    const onClose = vi.fn();
-    renderFlow({ initialStep: "devices", onClose });
-
-    act(() => {
-      void router.navigate?.("/threads/thr_1");
-    });
-
-    expect(onClose).toHaveBeenCalledTimes(1);
-    expect(finishedOutcomes()).toEqual(["skipped"]);
-  });
-
-  it("prefetches the plugin catalog when the guide opens", () => {
+  it("не запрашивает каталог плагинов при первом запуске", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(() => new Promise<never>(() => {})),
@@ -310,7 +251,7 @@ describe("OnboardingFlow", () => {
 
     expect(
       queryClient.getQueryState(pluginCatalogSearchQueryKey("")),
-    ).toBeDefined();
+    ).toBeUndefined();
   });
 
   it("offers Retry and Continue when the agent check never answers", () => {
@@ -502,7 +443,7 @@ describe("OnboardingFlow", () => {
   ] as const)("shows toasts on a %s at %s", async (viewport, placement) => {
     stubViewport(viewport);
     render(<AppToasterView />);
-    renderFlow({ initialStep: "plugins" });
+    renderFlow({ initialStep: "agent" });
 
     expect(await toasterPlacement()).toBe(placement);
   });
@@ -510,7 +451,7 @@ describe("OnboardingFlow", () => {
   it("returns toasts to the app's narrow-window placement once the guide closes", async () => {
     stubViewport("narrow window");
     render(<AppToasterView />);
-    const { unmount } = renderFlow({ initialStep: "plugins" });
+    const { unmount } = renderFlow({ initialStep: "agent" });
     expect(await toasterPlacement()).toBe("bottom-right");
 
     unmount();

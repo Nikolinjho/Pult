@@ -1,6 +1,5 @@
 import { appendFileSync, mkdirSync, renameSync, statSync } from "node:fs";
 import { join } from "node:path";
-import type { DesktopAutoUpdateLogger } from "./desktop-auto-update.js";
 
 const MAX_LOG_BYTES = 10 * 1024 * 1024;
 const MAX_ARCHIVED_LOG_FILES = 4;
@@ -9,9 +8,11 @@ function isMissingFileError(error: unknown): boolean {
   return error instanceof Error && "code" in error && error.code === "ENOENT";
 }
 
-export function createDesktopLogger(args: {
-  logDir: string;
-}): DesktopAutoUpdateLogger {
+export function createDesktopLogger(args: { logDir: string }): {
+  error(message: string): void;
+  info(message: string): void;
+  warn(message: string): void;
+} {
   const filePath = join(args.logDir, "desktop.log");
   let logDirReady = false;
   let reportedWriteFailure = false;

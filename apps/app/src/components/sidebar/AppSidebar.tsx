@@ -29,11 +29,9 @@ import {
   usePluginSidebarFooterDisclosure,
 } from "@/components/plugin/PluginSidebarFooterItems";
 import { SidebarPluginAttentionGlyph } from "./SidebarPluginAttentionGlyph";
-import { SidebarUpdatesBadge } from "./SidebarUpdatesBadge";
 import { SidebarResizeHandle, SidebarTopReserveRow } from "./SidebarChrome";
 import { SIDEBAR_FOOTER_ACTION_CLASS } from "@bb/shared-ui/sidebar-row-classes";
 import { getRootComposeRoutePath, getThreadRoutePath } from "@/lib/route-paths";
-import { openUrlInExternalBrowser } from "@/lib/url-open-routing";
 import {
   EMPTY_SIDEBAR_THREAD_SHORTCUT_KEYS,
   getSidebarThreadNavigationTargets,
@@ -72,8 +70,6 @@ import {
 } from "./sidebarNavigationProvider";
 
 import { NAV_RAIL_WIDTH_CLASS } from "./navRailWidth";
-
-const BUG_REPORT_NEW_ISSUE_URL = "https://github.com/get-bb/bb/issues/new";
 
 interface ThreadShortcuts {
   targets: readonly SidebarThreadShortcutTarget[];
@@ -320,20 +316,12 @@ export function AppSidebar({
                 void navigate("/settings/mobile");
               },
             },
-            {
-              id: "report-bug",
-              onActivate: () => {
-                closeOnMobile();
-                openUrlInExternalBrowser(BUG_REPORT_NEW_ISSUE_URL);
-              },
-            },
           ]}
         />
         <SidebarPluginAttentionGlyph
           className={SIDEBAR_FOOTER_ACTION_CLASS}
           onNavigate={closeOnMobile}
         />
-        <SidebarUpdatesBadge onNavigate={closeOnMobile} />
       </SidebarMenu>
     </SidebarFooter>
   );

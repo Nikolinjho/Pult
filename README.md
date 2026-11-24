@@ -1,3 +1,7 @@
+# Пульт
+
+Локальный форк BB для общего чата на Mac и iPhone. [Сборка и доступ с телефона](docs/pult.md).
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/e40bda56-54a4-47f8-a417-6bbadf2e5b40">

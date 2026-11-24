@@ -2,7 +2,6 @@ import { execFileSync } from "node:child_process";
 import { readFile, rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import { build } from "esbuild";
-import { resolveDesktopReleaseChannel } from "./desktop-release-channel.mjs";
 
 const packageRoot = process.cwd();
 const distDir = resolve(packageRoot, "dist");
@@ -69,7 +68,6 @@ const pluginSdkVersion = readPackageVersion(
   await readFile(pluginSdkPackageJsonPath, "utf8"),
   "packages/plugin-sdk/package.json",
 );
-const desktopReleaseChannel = resolveDesktopReleaseChannel(process.env);
 const desktopCommit = readBuildCommit(process.env);
 const desktopBuildDate = readBuildDate(process.env);
 
@@ -80,9 +78,6 @@ const commonOptions = {
     "process.env.BB_DESKTOP_COMMIT": JSON.stringify(desktopCommit),
     "process.env.BB_DESKTOP_PLUGIN_SDK_VERSION":
       JSON.stringify(pluginSdkVersion),
-    "process.env.BB_DESKTOP_RELEASE_CHANNEL": JSON.stringify(
-      desktopReleaseChannel,
-    ),
     "process.env.BB_DESKTOP_VERSION": JSON.stringify(desktopVersion),
   },
   legalComments: "none",
@@ -126,22 +121,6 @@ await Promise.all([
     external: ["electron"],
     format: "cjs",
     outfile: resolve(distDir, "log-viewer-preload.cjs"),
-  }),
-  build({
-    ...commonOptions,
-    entryPoints: [resolve(packageRoot, "src", "server-url-dialog-preload.ts")],
-    external: ["electron"],
-    format: "cjs",
-    outfile: resolve(distDir, "server-url-dialog-preload.cjs"),
-  }),
-  build({
-    ...commonOptions,
-    entryPoints: [
-      resolve(packageRoot, "src", "existing-server-dialog-preload.ts"),
-    ],
-    external: ["electron"],
-    format: "cjs",
-    outfile: resolve(distDir, "existing-server-dialog-preload.cjs"),
   }),
   build({
     ...commonOptions,

@@ -31,10 +31,14 @@ describe("desktop launch mode", () => {
 describe("desktop packaging task", () => {
   it("selects the platform packaging task and refuses unsupported platforms", () => {
     expect(resolveDesktopPackageTask("darwin")).toBe("package");
-    expect(resolveDesktopPackageTask("linux")).toBe("package:linux");
-    expect(resolveDesktopPackageTask("win32")).toBe("package:win");
+    expect(() => resolveDesktopPackageTask("linux")).toThrow(
+      /supported on macOS/u,
+    );
+    expect(() => resolveDesktopPackageTask("win32")).toThrow(
+      /supported on macOS/u,
+    );
     expect(() => resolveDesktopPackageTask("freebsd")).toThrow(
-      /supported on macOS, Linux, and Windows/u,
+      /supported on macOS/u,
     );
     expect(createDesktopPackageCommand("darwin").args).toEqual(
       expect.arrayContaining(["run", "package", "--filter=@bb/desktop"]),

@@ -48,7 +48,6 @@ import {
   ConfirmDeleteDialog,
   ConfirmDeleteDialogContent,
 } from "@bb/shared-ui/confirm-delete-dialog";
-import { AddPluginDialog } from "@/components/plugin/management/AddPluginDialog";
 import { resolvePluginDetailKey } from "@/components/plugin/management/installed-plugin-catalog";
 import {
   parsePluginDetailKey,
@@ -60,18 +59,12 @@ import { ResourceListState } from "@bb/shared-ui/resource-list";
 import { Skeleton } from "@bb/shared-ui/skeleton";
 import { PluginsOverview } from "@/components/plugin/PluginsOverview";
 import {
-  CatalogPluginDetail,
-  CatalogPluginDetailBanner,
   PluginDetail,
   PluginDetailBanners,
   pluginIsLocalSource,
   pluginRemovalDescription,
   pluginRemovalLabel,
 } from "@/components/tools/PluginDetail";
-import {
-  usePluginCatalogSearch,
-  type PluginCatalogSearchEntry,
-} from "@/hooks/queries/plugin-catalog-queries";
 import {
   removePlugin,
   usePluginList,
@@ -223,10 +216,7 @@ function PluginDetailToolView({ detailKey }: { detailKey: string }) {
     routeOwnsDetail,
   ]);
   const [deleteTarget, setDeleteTarget] = useState<PluginListItem | null>(null);
-  const [installTarget, setInstallTarget] =
-    useState<PluginCatalogSearchEntry | null>(null);
   const listQuery = usePluginList({ enabled: true });
-  const catalogQuery = usePluginCatalogSearch("", { enabled: true });
   const plugins = useMemo(
     () => listQuery.data?.plugins ?? [],
     [listQuery.data],
@@ -280,13 +270,12 @@ function PluginDetailToolView({ detailKey }: { detailKey: string }) {
     },
   });
   const isLoading = listQuery.isFetching && listQuery.data === undefined;
-  const { plugin: selectedPlugin, entry: selectedCatalogEntry } =
-    resolvePluginDetailKey(
-      detailKey,
-      plugins,
-      catalogQuery.data?.entries ?? [],
-      { allowSourceFallback: false },
-    );
+  const { plugin: selectedPlugin } = resolvePluginDetailKey(
+    detailKey,
+    plugins,
+    [],
+    { allowSourceFallback: false },
+  );
   const pendingPluginId =
     pluginToggle.isPending && pluginToggle.variables
       ? pluginToggle.variables.id
@@ -365,47 +354,8 @@ function PluginDetailToolView({ detailKey }: { detailKey: string }) {
         onDelete={setDeleteTarget}
         onConfigure={() => setConfigurationOpen(true)}
         configurationPath={configurationPath}
-        catalogEntry={selectedCatalogEntry ?? undefined}
-        catalogEntries={catalogQuery.data?.entries ?? []}
+        catalogEntries={[]}
         onOpenPlugin={handleOpenCatalogPlugin}
-      />
-    );
-  } else if (selectedCatalogEntry !== null && !selectedCatalogEntry.installed) {
-    detailContent = (
-      <CatalogPluginDetail
-        entry={selectedCatalogEntry}
-        onInstall={setInstallTarget}
-        catalogEntries={catalogQuery.data?.entries ?? []}
-        onOpenPlugin={handleOpenCatalogPlugin}
-      />
-    );
-  } else if (catalogQuery.isError) {
-    detailContent = (
-      <ResourceListState
-        state="error"
-        message="Couldn't load plugin."
-        layout="detail"
-        maxWidthClassName="max-w-5xl"
-        onRetry={() => void catalogQuery.refetch()}
-      />
-    );
-  } else if (catalogQuery.isFetching && catalogQuery.data === undefined) {
-    detailContent = (
-      <ResourceListState
-        state="loading"
-        message="Loading plugin"
-        layout="detail"
-        maxWidthClassName="max-w-5xl"
-      />
-    );
-  } else if (selectedCatalogEntry?.installed) {
-    detailContent = (
-      <ResourceListState
-        state="error"
-        message="Couldn't load the installed plugin."
-        layout="detail"
-        maxWidthClassName="max-w-5xl"
-        onRetry={() => void listQuery.refetch()}
       />
     );
   } else {
@@ -425,13 +375,8 @@ function PluginDetailToolView({ detailKey }: { detailKey: string }) {
         <PluginDetailBanners
           plugin={selectedPlugin}
           configurationPath={configurationPath}
-          catalogEntry={selectedCatalogEntry}
-          catalogEntries={catalogQuery.data?.entries ?? []}
-          onOpenPlugin={handleOpenCatalogPlugin}
-        />
-      ) : selectedCatalogEntry !== null && !selectedCatalogEntry.installed ? (
-        <CatalogPluginDetailBanner
-          entry={selectedCatalogEntry}
+          catalogEntry={null}
+          catalogEntries={[]}
           onOpenPlugin={handleOpenCatalogPlugin}
         />
       ) : null}
@@ -459,13 +404,6 @@ function PluginDetailToolView({ detailKey }: { detailKey: string }) {
               />
             ) : null}
           </ConfirmDeleteDialog>
-          <AddPluginDialog
-            open={installTarget !== null}
-            initial={installTarget}
-            onOpenChange={(open) => {
-              if (!open) setInstallTarget(null);
-            }}
-          />
         </ResourceScrollPage>
       </div>
     </div>

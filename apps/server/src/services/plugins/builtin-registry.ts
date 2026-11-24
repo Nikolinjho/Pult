@@ -36,6 +36,11 @@ const REPO_PLUGINS_DIRECTORY_NAME = "plugins";
 
 export const BUILTIN_PLUGINS = [
   {
+    name: "tailscale",
+    pluginId: "bb--tailscale",
+    defaultEnabled: true,
+  },
+  {
     name: "storage-retention",
     pluginId: "bb--storage-retention",
     defaultEnabled: false,
@@ -58,21 +63,6 @@ export const BUILTIN_PLUGINS = [
   {
     name: "automations",
     pluginId: "automations",
-    defaultEnabled: true,
-  },
-  {
-    name: "bb-account",
-    pluginId: "bb-account",
-    defaultEnabled: true,
-  },
-  {
-    name: "bb-ai",
-    pluginId: "bb-ai",
-    defaultEnabled: true,
-  },
-  {
-    name: "connect",
-    pluginId: "connect",
     defaultEnabled: true,
   },
   {
@@ -156,11 +146,6 @@ export const BUILTIN_PLUGINS = [
     defaultEnabled: true,
   },
   {
-    name: "push-notifications",
-    pluginId: "push-notifications",
-    defaultEnabled: true,
-  },
-  {
     name: "git",
     pluginId: "bb--git",
     defaultEnabled: true,
@@ -230,16 +215,6 @@ export const BUILTIN_PLUGINS = [
     pluginId: "bb--composer",
     defaultEnabled: true,
   },
-  {
-    name: "github-star",
-    pluginId: "bb--github-star",
-    defaultEnabled: true,
-  },
-  {
-    name: "server-switcher",
-    pluginId: "bb--server-switcher",
-    defaultEnabled: false,
-  },
 ].map((plugin): BundledPluginDefinition => ({
   ...plugin,
   autoInstall: true,
@@ -279,11 +254,6 @@ export const OFFICIAL_PLUGINS = [
   {
     name: "theme-preview",
     pluginId: "theme-preview",
-    defaultEnabled: true,
-  },
-  {
-    name: "tailscale",
-    pluginId: "bb--tailscale",
     defaultEnabled: true,
   },
 ].map((plugin): BundledPluginDefinition => ({

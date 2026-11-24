@@ -19,10 +19,8 @@ import type {
 import { VoiceInputSettingsSectionContent } from "@/components/settings/VoiceInputSettingsSection";
 import { AiServicesSettingsSection } from "@/components/settings/AiServicesSettingsSection";
 import { ArchivedThreadsSettingsSection } from "@/components/settings/ArchivedThreadsSettingsSection";
-import { CommunitySettingsSection } from "@/components/settings/CommunitySettingsSection";
 import { FileOpenersSettingsSection } from "@/components/settings/FileOpenersSettingsSection";
 import { KeyboardSettingsSection } from "@/components/settings/KeyboardSettingsSection";
-import { MarketplacesSettingsSection } from "@/components/settings/MarketplacesSettingsSection";
 import { MachineEnvironmentSettings } from "@/components/settings/MachineEnvironmentSettings";
 import { MachinesSettingsSection } from "@/components/settings/MachinesSettingsSection";
 import { ProjectsSettingsSection } from "@/components/settings/ProjectsSettingsSection";
@@ -31,10 +29,7 @@ import {
   type SettingsStoryRoute,
   useSettingsStoryRoute,
 } from "../../.ladle/story-settings-chrome";
-import {
-  SettingsStoryFixtures,
-  SettingsUpdatesStory,
-} from "../../.ladle/settings-story-fixtures";
+import { SettingsStoryFixtures } from "../../.ladle/settings-story-fixtures";
 import type { ThemePreference } from "@/hooks/useTheme";
 import type { AudioInputDeviceOption } from "@/hooks/useAudioInputDevices";
 import { useAudioInputDevicePreferenceValue } from "@/lib/audio-input-device-preference";
@@ -130,7 +125,6 @@ function useSettingsStoryState() {
     useState(false);
   const [summarizeShellCommands, setSummarizeShellCommands] = useState(true);
   const [streamerMode, setStreamerMode] = useState(false);
-  const [telemetryEnabled, setTelemetryEnabled] = useState(true);
   const [managedBranchPrefix, setManagedBranchPrefix] = useState(
     defaultAppSettings.managedBranchPrefix,
   );
@@ -156,8 +150,6 @@ function useSettingsStoryState() {
     summarizeShellCommands,
     setSummarizeShellCommands,
     streamerMode,
-    telemetryEnabled,
-    setTelemetryEnabled,
     showDiagnosticEvents,
     setAppearance,
     setDirectoryTargetId,
@@ -249,8 +241,6 @@ function GeneralSettingsStory({
       <VoiceInputStory />
       <PrivacySettingsSection
         onStreamerModeChange={state.setStreamerMode}
-        telemetryEnabled={state.telemetryEnabled}
-        onTelemetryEnabledChange={state.setTelemetryEnabled}
         streamerMode={state.streamerMode}
         disabled={false}
         enabled={state.showDiagnosticEvents}
@@ -387,16 +377,10 @@ function SettingsStoryContent({ route }: { route: SettingsStoryRoute }) {
       return <MachinesSettingsSection />;
     case "environment-variables":
       return <MachineEnvironmentSettings />;
-    case "updates":
-      return <SettingsUpdatesStory />;
     case "mobile":
       return <MobileAppSection />;
     case "experiments":
       return <ExperimentsStory />;
-    case "marketplaces":
-      return <MarketplacesSettingsSection />;
-    case "community":
-      return <CommunitySettingsSection />;
     case "archived":
       return <ArchivedThreadsSettingsSection />;
     case "general":

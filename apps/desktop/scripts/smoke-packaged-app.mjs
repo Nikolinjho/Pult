@@ -6,19 +6,12 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  createDesktopReleaseConfig,
-  resolveDesktopBuildPlatform,
-  resolveDesktopReleaseChannel,
-} from "./desktop-release-channel.mjs";
 import { createPackagedAppLaunchArguments } from "./packaged-app-launch.mjs";
 import { resolvePackagedAppBinary } from "./packaged-app-paths.mjs";
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const desktopPackageRoot = resolve(scriptDirectory, "..");
 const releaseDir = join(desktopPackageRoot, "release");
-const releaseChannel = resolveDesktopReleaseChannel(process.env);
-const releaseConfig = createDesktopReleaseConfig(releaseChannel);
 const startupTimeoutMs = 20_000;
 const exitTimeoutMs = 5_000;
 const outputFlushTimeoutMs = 2_000;
@@ -44,35 +37,10 @@ function writeNotFound(response) {
   response.end(JSON.stringify({ message: "not found" }));
 }
 
-function createDesktopVersionFeed(platform, version) {
-  return {
-    schemaVersion: 1,
-    // The app rejects a feed whose channel is not its own, so a nightly
-    // packaged build must be smoked against a nightly feed.
-    channel: releaseChannel,
-    platform,
-    version,
-    releaseDate: new Date(0).toISOString(),
-    releaseName: `bb desktop ${version}`,
-    releaseNotes: null,
-    minimumSystemVersion: null,
-    files: [
-      {
-        url: "https://example.invalid/bb.zip",
-        sha512: "smoke",
-        size: 0,
-      },
-    ],
-    path: "bb.zip",
-    sha512: "smoke",
-    stagingPercentage: null,
-  };
-}
-
 function renderSmokePage(expectedDesktopPlatform, expectedDesktopVersion) {
   return `<!doctype html>
 <meta charset="utf-8">
-<title>bb packaged desktop smoke</title>
+<title>Pult packaged desktop smoke</title>
 <main>packaged desktop smoke</main>
 <script>
 (async () => {
@@ -90,7 +58,11 @@ function renderSmokePage(expectedDesktopPlatform, expectedDesktopVersion) {
       ok =
         window.bbDesktop.platform === expectedPlatform &&
         window.bbDesktop.version === expectedVersion &&
-        info.version === expectedVersion;
+        info.version === expectedVersion &&
+        info.updateAvailable === false &&
+        info.updateDownloaded === false &&
+        window.bbDesktop.signInToConnect === undefined &&
+        window.bbDesktop.selectServer === undefined;
       reason = ok ? "" : "unexpected desktop bridge info";
     }
   } catch (error) {
@@ -155,17 +127,6 @@ async function startSmokeServer({
         primaryHostPlatform: null,
         voiceTranscriptionEnabled: false,
       });
-      return;
-    }
-
-    if (request.url === "/desktop-version.json") {
-      writeJson(
-        response,
-        createDesktopVersionFeed(
-          expectedDesktopPlatform,
-          expectedDesktopVersion,
-        ),
-      );
       return;
     }
 
@@ -305,14 +266,14 @@ async function stopPackagedApp(child) {
 
 async function smokePackagedApp() {
   const desktopVersion = await readDesktopPackageVersion();
-  const desktopPlatform = resolveDesktopBuildPlatform(process.platform);
+  const desktopPlatform = "macos";
   const appBinary = await resolvePackagedAppBinary({
-    executableName: releaseConfig.linuxExecutableName,
+    executableName: "Pult",
     platform: process.platform,
-    productName: releaseConfig.applicationName,
+    productName: "Pult",
     releaseDir,
   });
-  const smokeRoot = await mkdtemp(join(tmpdir(), "bb-desktop-packaged-smoke-"));
+  const smokeRoot = await mkdtemp(join(tmpdir(), "pult-packaged-smoke-"));
   const dataDir = join(smokeRoot, "data");
   const userDataDir = join(smokeRoot, "user-data");
   const smokeServer = await startSmokeServer({
@@ -320,18 +281,13 @@ async function smokePackagedApp() {
     expectedDesktopPlatform: desktopPlatform,
     expectedDesktopVersion: desktopVersion,
   });
-  const serverUrl = `http://127.0.0.1:${smokeServer.port}`;
   const stdout = [];
   const stderr = [];
   const childEnv = {
     ...process.env,
     BB_DATA_DIR: dataDir,
-    // The smoke server answers the bb probe, so a packaged build treats it as a
-    // foreign bb and asks before attaching. No one is here to click, so opt out
-    // and keep exercising the real attach path.
-    BB_DESKTOP_ATTACH_WITHOUT_PROMPT: "1",
+    BB_DESKTOP_USER_DATA_DIR: userDataDir,
     BB_DESKTOP_OPEN_DEVTOOLS: "0",
-    BB_DESKTOP_VERSION_FEED_URL: `${serverUrl}/desktop-version.json`,
     BB_SERVER_PORT: String(smokeServer.port),
   };
   delete childEnv.BB_DESKTOP_APP_URL;

@@ -5,7 +5,6 @@ import { COARSE_POINTER_COMPACT_ICON_SIZE_CLASS } from "@bb/shared-ui/coarse-poi
 import { Icon } from "@bb/shared-ui/icon";
 import { PluginIcon, PluginItemIcon } from "@/components/plugin/PluginIcon";
 import { resolvePluginDetailKey } from "@/components/plugin/management/installed-plugin-catalog";
-import { usePluginCatalogSearch } from "@/hooks/queries/plugin-catalog-queries";
 import { usePluginList } from "@/hooks/queries/plugin-settings-queries";
 import { getBrowserUrlHost } from "@/lib/browser-url";
 import type { SecondaryFileFixedPanelTab } from "@/lib/fixed-panel-tabs-state";
@@ -42,8 +41,6 @@ export function usePanelTabPresenter({
 }): (tab: SecondaryFileFixedPanelTab) => PanelTabPresentation {
   const hasDetailTabs = tabs.some((tab) => tab.kind === "plugin-detail");
   const plugins = usePluginList({ enabled: hasDetailTabs }).data?.plugins;
-  const entries = usePluginCatalogSearch("", { enabled: hasDetailTabs }).data
-    ?.entries;
   return useCallback(
     (tab) => {
       switch (tab.kind) {
@@ -140,19 +137,19 @@ export function usePanelTabPresenter({
           };
         }
         case "plugin-detail": {
-          const { plugin, entry } = resolvePluginDetailKey(
+          const { plugin } = resolvePluginDetailKey(
             tab.detailKey,
             plugins ?? [],
-            entries ?? [],
+            [],
           );
           return {
             contentFillsRegion: true,
             isPinned: false,
-            label: entry?.displayName ?? plugin?.name ?? tab.title,
+            label: plugin?.name ?? tab.title,
             leadingVisual: (
               <PluginIcon
-                pluginId={plugin?.id ?? entry?.pluginId ?? tab.detailKey}
-                icon={entry?.icon ?? plugin?.icon ?? null}
+                pluginId={plugin?.id ?? tab.detailKey}
+                icon={plugin?.icon ?? null}
                 compactIconUrl={plugin?.compactIconUrl}
                 className="size-3.5"
               />
@@ -162,6 +159,6 @@ export function usePanelTabPresenter({
         }
       }
     },
-    [entries, pluginActions, plugins, terminalsById],
+    [pluginActions, plugins, terminalsById],
   );
 }

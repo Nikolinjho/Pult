@@ -420,6 +420,10 @@ describe("tailscale serve setup and teardown", () => {
         error: `${URL_443} answers, but it is a different bb server`,
       },
     });
+    await expect(host.harness.callRpc("setup", null)).rejects.toThrow(
+      /private Tailscale Serve/u,
+    );
+    expect(cli.mutations).toEqual([]);
   });
 });
 
@@ -474,6 +478,13 @@ describe("tailscale CLI runner", () => {
         stdout: "status --json\n",
         stderr: "not running\n",
       });
+      const socketResult = await execTailscale(
+        script,
+        "/tmp/pult-tailnet.sock",
+      ).run(["status", "--json"], { timeoutMs: 5_000 });
+      expect(socketResult.stdout).toBe(
+        "--socket /tmp/pult-tailnet.sock status --json\n",
+      );
     },
   );
 });

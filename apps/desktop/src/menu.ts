@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import {
   app,
   Menu,
@@ -5,13 +6,8 @@ import {
   type BaseWindow,
   type MenuItemConstructorOptions,
 } from "electron";
-import {
-  bbDesktopConnectSignInLabel,
-  type BbDesktopZoomCommand,
-} from "@bb/desktop-contract";
+import type { BbDesktopZoomCommand } from "@bb/desktop-contract";
 import type { ApplicationMenuAccelerators } from "./desktop-menu-shortcuts.js";
-import { builtinServerName } from "./server-target.js";
-import type { ConnectServerSyncSkipReason } from "./connect-server-sync.js";
 
 const LOCAL_LOGS_MENU_LABEL = "Local Logs";
 const OPEN_NEW_TAB_MENU_LABEL = "New Tab";
@@ -21,32 +17,11 @@ const NEW_WINDOW_MENU_LABEL = "New Window";
 const CLOSE_WINDOW_MENU_LABEL = "Close Window";
 const OPEN_SETTINGS_MENU_LABEL = "Settings…";
 const VIEW_LICENSE_MENU_LABEL = "View License";
-const LICENSE_URL = "https://github.com/get-bb/bb/blob/main/LICENSE";
-const UNINSTALL_MENU_LABEL = "How to Uninstall bb";
-const UNINSTALL_URL = "https://getbb.app/uninstall";
 const TOGGLE_DEVELOPER_TOOLS_MENU_LABEL = "Toggle Developer Tools";
 const TOGGLE_DEVELOPER_TOOLS_ACCELERATOR = "Command+Option+I";
-const DESKTOP_SETTINGS_MENU_LABEL = "Desktop Settings";
-const SERVER_MENU_LABEL = "Server";
-const DESKTOP_SETTINGS_SERVER_MENU_ITEM_ID = "bb-desktop-settings-server-menu";
-const WINDOW_SERVER_MENU_ITEM_ID = "bb-server-menu";
-const SERVER_MENU_ITEM_IDS = [
-  DESKTOP_SETTINGS_SERVER_MENU_ITEM_ID,
-  WINDOW_SERVER_MENU_ITEM_ID,
-];
-export const SET_SERVER_URL_MENU_LABEL = "Edit Server…";
-
-interface ApplicationMenuServerItem {
-  checked: boolean;
-  id: string;
-  name: string;
-}
-
 export interface InstallApplicationMenuArgs {
   accelerators: ApplicationMenuAccelerators;
   isMac: boolean;
-  showBuiltinServer: boolean;
-  toggleBuiltinServer(): void;
   openAbout(): void;
   openNewTab(): void;
   openNewThread(): void;
@@ -60,13 +35,6 @@ export interface InstallApplicationMenuArgs {
   closeWindowOrSideTab(browserWindow: BaseWindow | undefined): void;
   createNewWindow(): void;
   openLocalLogs(): void;
-  selectServer(serverId: string): void;
-  setServerUrl(): void;
-  signInToConnect(): void;
-  addServer(): void;
-  onServerMenuWillShow?: () => void;
-  servers: ApplicationMenuServerItem[];
-  connectServersSkipReason: ConnectServerSyncSkipReason | null;
 }
 
 function createLocalLogsMenuItems(
@@ -78,80 +46,6 @@ function createLocalLogsMenuItems(
       label: LOCAL_LOGS_MENU_LABEL,
       click() {
         args.openLocalLogs();
-      },
-    },
-  ];
-}
-
-export type ServerMenuArgs = Pick<
-  InstallApplicationMenuArgs,
-  | "isMac"
-  | "showBuiltinServer"
-  | "toggleBuiltinServer"
-  | "addServer"
-  | "connectServersSkipReason"
-  | "selectServer"
-  | "servers"
-  | "setServerUrl"
-  | "signInToConnect"
->;
-
-export function createServerMenuItems(
-  args: ServerMenuArgs,
-): MenuItemConstructorOptions[] {
-  const serverItems: MenuItemConstructorOptions[] = args.servers.map(
-    (server) => ({
-      checked: server.checked,
-      click() {
-        args.selectServer(server.id);
-      },
-      label: server.name,
-      type: "radio" as const,
-    }),
-  );
-  const signInLabel = bbDesktopConnectSignInLabel(
-    args.connectServersSkipReason,
-  );
-  return [
-    ...serverItems,
-    { type: "separator" },
-    ...(signInLabel === null
-      ? []
-      : [
-          {
-            label: signInLabel,
-            click() {
-              args.signInToConnect();
-            },
-          },
-        ]),
-    {
-      label: "Add Server…",
-      click() {
-        args.addServer();
-      },
-    },
-    {
-      enabled: args.servers.some(
-        (server) =>
-          server.checked &&
-          (server.id.startsWith("custom:") || server.id.startsWith("connect:")),
-      ),
-      label: SET_SERVER_URL_MENU_LABEL,
-      click() {
-        args.setServerUrl();
-      },
-    },
-    { type: "separator" },
-    {
-      checked: args.showBuiltinServer,
-      enabled: !args.servers.some(
-        (server) => server.id === "builtin" && server.checked,
-      ),
-      label: `Show ${builtinServerName(args.isMac ? "darwin" : "linux")}`,
-      type: "checkbox",
-      click() {
-        args.toggleBuiltinServer();
       },
     },
   ];
@@ -177,16 +71,6 @@ export function buildApplicationMenuTemplate(
             args.openSettings();
           },
           label: OPEN_SETTINGS_MENU_LABEL,
-        },
-        {
-          label: DESKTOP_SETTINGS_MENU_LABEL,
-          submenu: [
-            {
-              id: DESKTOP_SETTINGS_SERVER_MENU_ITEM_ID,
-              label: SERVER_MENU_LABEL,
-              submenu: createServerMenuItems(args),
-            },
-          ],
         },
         { type: "separator" },
         ...(args.isMac
@@ -319,12 +203,6 @@ export function buildApplicationMenuTemplate(
       submenu: [
         { role: "minimize" },
         ...(args.isMac ? [{ role: "zoom" as const }] : []),
-        { type: "separator" },
-        {
-          id: WINDOW_SERVER_MENU_ITEM_ID,
-          label: SERVER_MENU_LABEL,
-          submenu: createServerMenuItems(args),
-        },
         ...(args.isMac
           ? [{ type: "separator" as const }, { role: "front" as const }]
           : []),
@@ -336,13 +214,10 @@ export function buildApplicationMenuTemplate(
         {
           label: VIEW_LICENSE_MENU_LABEL,
           click: () => {
-            void shell.openExternal(LICENSE_URL);
-          },
-        },
-        {
-          label: UNINSTALL_MENU_LABEL,
-          click: () => {
-            void shell.openExternal(UNINSTALL_URL);
+            const license = app.isPackaged
+              ? join(process.resourcesPath, "LICENSE")
+              : join(app.getAppPath(), "..", "..", "LICENSE");
+            void shell.openPath(license);
           },
         },
       ],
@@ -352,13 +227,5 @@ export function buildApplicationMenuTemplate(
 
 export function installApplicationMenu(args: InstallApplicationMenuArgs): void {
   const menu = Menu.buildFromTemplate(buildApplicationMenuTemplate(args));
-  const onServerMenuWillShow = args.onServerMenuWillShow;
-  if (onServerMenuWillShow !== undefined) {
-    for (const id of SERVER_MENU_ITEM_IDS) {
-      menu.getMenuItemById(id)?.submenu?.on("menu-will-show", () => {
-        onServerMenuWillShow();
-      });
-    }
-  }
   Menu.setApplicationMenu(menu);
 }
