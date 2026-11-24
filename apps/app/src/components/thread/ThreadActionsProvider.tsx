@@ -131,7 +131,7 @@ function describeThreadCount(count: number): string {
   return count === 1 ? "1 thread" : `${count} threads`;
 }
 
-const ARCHIVE_UNDO_TOAST_DURATION_MS = 10_000;
+const ARCHIVE_UNDO_TOAST_DURATION_MS = 20_000;
 
 async function restoreArchivedThreads(
   archivedThreadIds: readonly string[],

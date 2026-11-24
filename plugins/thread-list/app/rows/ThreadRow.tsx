@@ -337,6 +337,7 @@ function ThreadRowComponent({
     thread.id,
   );
   const showActive = isSelected || (isActive && !selectionHidesActive);
+  const isArchived = thread.archivedAt !== null;
   const labelTitle = thread.displayTitle;
   const crossProjectName = useSidebarProjectName(crossProjectId);
   const crossProjectLabel =
@@ -384,7 +385,7 @@ function ThreadRowComponent({
   const rowActionKeys = useAtomValue(threadRowActionsAtom);
   const actionTarget = toThreadActionTarget(thread);
   const quickActions = experimental_useThreadActions(actionTarget, {
-    keys: thread.archivedAt !== null ? ARCHIVED_ROW_ACTION_KEYS : rowActionKeys,
+    keys: isArchived ? ARCHIVED_ROW_ACTION_KEYS : rowActionKeys,
     requestRename: () => {
       startEditing();
     },
@@ -582,6 +583,7 @@ function ThreadRowComponent({
           }}
           onDoubleClick={isEditing ? undefined : startTitleEditing}
           aria-label={linkLabel}
+          aria-description={isArchived ? "Archived thread" : undefined}
           aria-keyshortcuts={shortcut?.ariaKeyshortcuts}
           className="absolute inset-0 rounded-md outline-none"
         />
@@ -635,6 +637,7 @@ function ThreadRowComponent({
               <span
                 className={cn(
                   "bb-thread-title",
+                  isArchived && "text-muted-foreground opacity-51",
                   crossProjectLabel !== null && "min-w-0 truncate",
                 )}
                 title={labelTitle}
@@ -703,7 +706,7 @@ function ThreadRowComponent({
           (isEditing || isCustomizingActions) && "hidden",
         )}
       >
-        {thread.archivedAt !== null ? (
+        {isArchived ? (
           <span className="relative flex items-center [@media(hover:none)]:hidden">
             <div
               data-sidebar-hover-actions-open={

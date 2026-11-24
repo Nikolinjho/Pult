@@ -349,6 +349,16 @@ describe("bb thread-list prefs", () => {
 it("validates lifecycle selection through CLI and RPC and broadcasts it", async () => {
   const { bb, harness } = setup();
   await plugin(bb);
+  const initial = await harness.behavior.runCli([
+    "prefs",
+    "get",
+    "threadLifecycles",
+    "--json",
+  ]);
+  expect(JSON.parse(initial.stdout)).toEqual({
+    key: "threadLifecycles",
+    value: ["active", "archived"],
+  });
   expect(
     (
       await harness.behavior.runCli([

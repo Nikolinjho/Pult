@@ -16,6 +16,7 @@ import {
 } from "../model/fixtures.js";
 import { preferencesReadyAtom } from "../preferences/preferences-sync.js";
 import {
+  collapsedSidebarSectionIdsAtom,
   sidebarManualSectionOrderAtom,
   sidebarOrganizationModeAtom,
 } from "../preferences/atoms.js";
@@ -170,3 +171,56 @@ describe("creating a sidebar section", () => {
     );
   });
 });
+
+it.each(["chronological", "project", "machine"] as const)(
+  "показывает и сворачивает архивные треды в конце списка в режиме %s",
+  (mode) => {
+    const store = createStore();
+    store.set(preferencesReadyAtom(), true);
+    store.set(sidebarOrganizationModeAtom, mode);
+    const { container } = renderSlot(
+      { component: Harness },
+      { children: <ProjectList activeThreadId={null} />, store },
+      {
+        sidebarThreads: {
+          threads: [
+            makeSidebarThread({
+              id: "thr_archived",
+              title: "Archived chat",
+              sectionId: "sec_a",
+              pinnedAt: 1,
+              archivedAt: 3,
+              updatedAt: 3,
+            }),
+            makeSidebarThread({
+              id: "thr_active",
+              projectId: "proj_other",
+              title: "Active chat",
+            }),
+          ],
+          projects: [
+            makePluginProject(),
+            makePluginProject({ id: "proj_other", name: "Other project" }),
+          ],
+          sections: [makeSection("sec_a", "Alpha")],
+        },
+      },
+    );
+
+    expect(
+      [...container.querySelectorAll("a[data-sidebar-thread-id]")].map((link) =>
+        link.getAttribute("data-sidebar-thread-id"),
+      ),
+    ).toEqual(["thr_active", "thr_archived"]);
+    expect(screen.getByTitle("Archived chat").classList).toContain("opacity-51");
+    fireEvent.click(screen.getByRole("button", { name: "Collapse Archived section" }));
+    expect(screen.queryByTitle("Archived chat")).toBeNull();
+    expect(screen.getByTitle("Active chat")).toBeTruthy();
+    expect(store.get(collapsedSidebarSectionIdsAtom)).toContain("archived");
+    fireEvent.click(screen.getByRole("button", { name: "Expand Archived section" }));
+    expect(screen.getByTitle("Archived chat")).toBeTruthy();
+    expect(screen.getByTitle("Active chat").classList).not.toContain(
+      "text-muted-foreground",
+    );
+  },
+);

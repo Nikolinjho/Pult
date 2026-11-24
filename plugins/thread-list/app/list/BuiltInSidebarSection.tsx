@@ -27,16 +27,18 @@ export interface BuiltInSidebarSectionOptions {
   label: string;
 }
 
+type SortableBuiltInSidebarSectionId = Exclude<CollapsibleSidebarSectionId, "archived">;
+
 interface BuiltInSidebarSectionProps extends BuiltInSidebarSectionOptions {
   consumeClickSuppression?: ConsumeDragClickSuppression;
   disabled: boolean;
-  id: CollapsibleSidebarSectionId;
+  id: SortableBuiltInSidebarSectionId;
   isCollapsed: boolean;
   onToggleCollapsed: (id: CollapsibleSidebarSectionId) => void;
 }
 
 const BUILT_IN_SECTION_DROP_PARENT_KEY: Record<
-  CollapsibleSidebarSectionId,
+  SortableBuiltInSidebarSectionId,
   string
 > = {
   pinned: PINNED_THREAD_PARENT_KEY,
@@ -44,7 +46,7 @@ const BUILT_IN_SECTION_DROP_PARENT_KEY: Record<
 };
 
 export type BuiltInSidebarSectionOptionsById = Record<
-  CollapsibleSidebarSectionId,
+  SortableBuiltInSidebarSectionId,
   BuiltInSidebarSectionOptions
 >;
 

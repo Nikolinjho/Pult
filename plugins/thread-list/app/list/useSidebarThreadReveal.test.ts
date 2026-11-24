@@ -179,4 +179,31 @@ describe("useSidebarThreadReveal", () => {
     ]);
     expect(expansion).toEqual({ sidebarSectionId: "pinned" });
   });
+
+  it("раскрывает только архивных родителей при открытии архивного треда", () => {
+    const active = thread("active", { pinnedAt: 1 });
+    const parent = thread("parent", {
+      archivedAt: 2,
+      parentThreadId: active.id,
+    });
+    const child = thread("child", {
+      archivedAt: 3,
+      parentThreadId: parent.id,
+      environment: makeSidebarEnvironment(),
+    });
+    const threads = [active, parent, child];
+
+    const { threadIdsToExpand, environmentIdsToExpand, expansion } =
+      resolveThreadRevealExpansion({
+        thread: child,
+        threadById: new Map(threads.map((item) => [item.id, item])),
+        effectivePinnedThreadIds: new Set([active.id]),
+        organizationMode: "project",
+        personalProjectId: active.projectId,
+      });
+
+    expect([...threadIdsToExpand]).toEqual([parent.id]);
+    expect([...environmentIdsToExpand]).toEqual([]);
+    expect(expansion).toEqual({ sidebarSectionId: "archived" });
+  });
 });

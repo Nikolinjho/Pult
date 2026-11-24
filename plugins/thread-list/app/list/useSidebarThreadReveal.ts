@@ -72,7 +72,8 @@ export function getThreadSidebarExpansion({
 
 export function useSidebarThreadReveal(): void {
   const { threadId: routedThreadId } = useBbContext();
-  const { status, projects, personalProject } = useSidebarData();
+  const { status, projects, personalProject, archivedThreads } =
+    useSidebarData();
   const preferencesReady = usePreferencesReady();
   const threads = useMemo<SidebarThread[]>(
     () => projects.flatMap((project) => project.threads),
@@ -81,6 +82,7 @@ export function useSidebarThreadReveal(): void {
   useSidebarThreadRevealCore({
     selectedThreadId: routedThreadId ?? undefined,
     threads,
+    archivedThreads,
     threadsReady: status === "ready",
     preferencesReady,
     personalProjectId: personalProject?.id ?? null,
@@ -167,11 +169,12 @@ export function resolveThreadRevealExpansion({
 }: ThreadRevealExpansionArgs) {
   const threadIdsToExpand = new Set<string>();
   const environmentIdsToExpand = new Set<string>();
+  const isArchived = thread.archivedAt !== null;
   let currentThread: SidebarThread | undefined = thread;
   let remainingHops = threadById.size;
   while (currentThread && remainingHops > 0) {
     const environmentId = currentThread.environment?.id ?? null;
-    if (environmentId !== null) {
+    if (!isArchived && environmentId !== null) {
       environmentIdsToExpand.add(environmentId);
     }
     const parentThreadId = currentThread.parentThreadId;
@@ -179,26 +182,29 @@ export function resolveThreadRevealExpansion({
       break;
     }
     const parentThread = threadById.get(parentThreadId);
-    if (!parentThread) {
+    if (!parentThread || (parentThread.archivedAt !== null) !== isArchived) {
       break;
     }
     threadIdsToExpand.add(parentThread.id);
     currentThread = parentThread;
     remainingHops -= 1;
   }
-  const expansion = getThreadSidebarExpansion({
-    organizationMode,
-    isPinned: effectivePinnedThreadIds.has(thread.id),
-    thread,
-    sidebarProjectId: resolveSidebarProjectId(thread, threadById),
-    personalProjectId,
-  });
+  const expansion: ThreadSidebarExpansion = isArchived
+    ? { sidebarSectionId: "archived" }
+    : getThreadSidebarExpansion({
+        organizationMode,
+        isPinned: effectivePinnedThreadIds.has(thread.id),
+        thread,
+        sidebarProjectId: resolveSidebarProjectId(thread, threadById),
+        personalProjectId,
+      });
   return { threadIdsToExpand, environmentIdsToExpand, expansion };
 }
 
 interface SidebarThreadRevealInputs {
   selectedThreadId: string | undefined;
   threads: readonly SidebarThread[];
+  archivedThreads: readonly SidebarThread[];
   threadsReady: boolean;
   preferencesReady: boolean;
   personalProjectId: string | null;
@@ -207,6 +213,7 @@ interface SidebarThreadRevealInputs {
 function useSidebarThreadRevealCore({
   selectedThreadId,
   threads,
+  archivedThreads,
   threadsReady,
   preferencesReady,
   personalProjectId,
@@ -218,10 +225,18 @@ function useSidebarThreadRevealCore({
   const revealMachineKeys = useSetAtom(revealMachineKeysAtom);
   const revealThreadSectionKeys = useSetAtom(revealThreadSectionKeysAtom);
   const revealSidebarSectionIds = useSetAtom(revealSidebarSectionIdsAtom);
-  const threadById = useMemo(
+  const activeThreadById = useMemo(
     () => new Map(threads.map((thread) => [thread.id, thread])),
     [threads],
   );
+  const archivedThreadById = useMemo(
+    () => new Map(archivedThreads.map((thread) => [thread.id, thread])),
+    [archivedThreads],
+  );
+  const threadById =
+    selectedThreadId !== undefined && archivedThreadById.has(selectedThreadId)
+      ? archivedThreadById
+      : activeThreadById;
   const effectivePinnedThreadIds = useMemo(
     () => buildPinnedSidebarState({ threads }).effectivePinnedThreadIds,
     [threads],

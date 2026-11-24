@@ -58,9 +58,11 @@ bb thread-list prefs set hiddenGroups '["threads","project:proj_example"]'
 
 The header's Filter menu selects Active, Archived, or both; at least one must
 remain selected. `bb thread-list prefs set threadLifecycles '["archived"]'`
-shows archived threads, and `'["active","archived"]'` shows both. The default
-is `'["active"]'`. Archived results load in pages; use Show more at the end
-of the list. The same preference is available through `setPreference` RPC.
+shows archived threads. The default `'["active","archived"]'` shows muted
+archived rows at the bottom of the list, after active groups in every mode.
+Use `'["active"]'` to hide archived threads. Archived results load in pages;
+use Show more at the end of the list. The same preference is available through
+`setPreference` RPC.
 
 Organized by project, the Filter menu's Empty projects item toggles
 `showEmptyProjects` (default `true`). With

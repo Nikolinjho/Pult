@@ -29,6 +29,7 @@ export interface SidebarData {
   sections: readonly PluginSidebarSection[];
   projects: SidebarProject[];
   personalProject: SidebarProject | null;
+  archivedThreads: SidebarThread[];
   hostsById: ReadonlyMap<string, SidebarHost>;
   projectNamesById: ReadonlyMap<string, string>;
 }
@@ -90,7 +91,12 @@ export function buildSidebarData(
 ): SidebarData {
   const threadsByProjectId = new Map<string, SidebarThread[]>();
   const hostsById = new Map(hosts.map((host) => [host.id, host]));
+  const archivedThreads: SidebarThread[] = [];
   for (const thread of threads) {
+    if (thread.archivedAt !== null) {
+      archivedThreads.push(thread);
+      continue;
+    }
     const bucket = threadsByProjectId.get(thread.projectId);
     if (bucket === undefined) {
       threadsByProjectId.set(thread.projectId, [thread]);
@@ -137,6 +143,11 @@ export function buildSidebarData(
     status,
     sections,
     projects: sharedProjects,
+    archivedThreads:
+      previous !== null &&
+      sameElements(previous.archivedThreads, archivedThreads)
+        ? previous.archivedThreads
+        : archivedThreads,
     personalProject:
       sharedProjects.find((project) => project.isPersonal) ?? null,
     hostsById:

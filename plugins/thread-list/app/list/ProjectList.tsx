@@ -122,6 +122,7 @@ import {
 } from "./BuiltInSidebarSection.js";
 import { ReorderableSidebarSectionOrderList } from "./ReorderableSidebarSectionOrderList.js";
 import { useSidebarModeSectionOrder } from "./useSidebarModeSectionOrder.js";
+import { TopLevelSidebarSection } from "./TopLevelSidebarSection.js";
 import { useReadStatusGrouping } from "./useReadStatusGrouping.js";
 import { haveSameOrder } from "../model/stored-order.js";
 import {
@@ -165,7 +166,7 @@ type OpenSidebarMenu = `displayOptions:${string}` | null;
 function isCollapsibleSidebarSectionId(
   value: string,
 ): value is CollapsibleSidebarSectionId {
-  return value === "pinned" || value === "threads";
+  return value === "pinned" || value === "threads" || value === "archived";
 }
 
 const EMPTY_PROJECT_THREAD_LIST_STATE: ProjectThreadListState = {
@@ -174,6 +175,9 @@ const EMPTY_PROJECT_THREAD_LIST_STATE: ProjectThreadListState = {
 
 const EMPTY_THREAD_LIST: SidebarThread[] = [];
 const EMPTY_SECTION_DEFINITIONS: readonly SidebarSectionDefinition[] = [];
+
+const compareArchivedThreads: ThreadComparator = (left, right) =>
+  (right.archivedAt ?? 0) - (left.archivedAt ?? 0);
 
 function getProjectThreadListState({
   status,
@@ -1318,6 +1322,7 @@ function ProjectListComponent({
     projects,
     personalProject,
     archived,
+    archivedThreads,
     projectNamesById,
   } = useSidebarData();
   const personalProjectId = personalProject?.id ?? null;
@@ -1559,6 +1564,11 @@ function ProjectListComponent({
   const sortDirection = useAtomValue(sidebarSortDirectionAtom);
   const activeRename = useSidebarRenameState();
   const sortRename = chronologicalSort === "alpha" ? activeRename : null;
+  const archivedItems = useMemo(
+    () =>
+      buildProjectThreadGroups(archivedThreads, compareArchivedThreads, false),
+    [archivedThreads],
+  );
   const baseThreadComparator = useMemo<ThreadComparator>(
     () =>
       getSidebarThreadComparator(chronologicalSort, sortDirection, sortRename),
@@ -1805,31 +1815,57 @@ function ProjectListComponent({
             />
           )}
         />
-        {archived !== null && (
-          <>
-            {status === "ready" && archived.status !== "ready" && (
-              <div role="status">
-                {archived.status === "error"
-                  ? "Archived threads unavailable"
-                  : "Loading archived threads…"}
-              </div>
+        {(archivedItems.length > 0 ||
+          (archived !== null &&
+            (archived.status !== "ready" || archived.hasNextPage))) && (
+          <TopLevelSidebarSection
+            label="Archived"
+            sectionId="archived"
+            collapseControl={{
+              isCollapsed: collapsedSidebarSectionIds.has("archived"),
+              onToggleCollapsed: () => toggleSidebarSectionCollapsed("archived"),
+            }}
+          >
+            {archivedItems.length > 0 && (
+              <ProjectThreadTree
+                rootItems={archivedItems}
+                threadListState={{ status: "ready", threads: archivedThreads }}
+                compareThreads={compareArchivedThreads}
+                selectedThreadId={selectedThreadId}
+                collapsedThreadIds={collapsedThreadIds}
+                collapsedEnvironmentIds={collapsedEnvironmentIds}
+                onProjectSelect={onProjectSelect}
+                onToggleThreadCollapsed={toggleThreadCollapsed}
+                onToggleEnvironmentCollapsed={toggleEnvironmentCollapsed}
+              />
             )}
-            {archived.hasNextPage && (
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={archived.isFetchingNextPage}
-                onClick={() => void archived.fetchNextPage()}
-                aria-label="Load more archived threads"
-              >
-                {archived.isFetchingNextPage
-                  ? "Loading…"
-                  : archived.isFetchNextPageError
-                    ? "Retry loading"
-                    : "Show more"}
-              </Button>
+            {archived !== null && (
+              <>
+                {status === "ready" && archived.status !== "ready" && (
+                  <div role="status">
+                    {archived.status === "error"
+                      ? "Archived threads unavailable"
+                      : "Loading archived threads…"}
+                  </div>
+                )}
+                {archived.hasNextPage && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={archived.isFetchingNextPage}
+                    onClick={() => void archived.fetchNextPage()}
+                    aria-label="Load more archived threads"
+                  >
+                    {archived.isFetchingNextPage
+                      ? "Loading…"
+                      : archived.isFetchNextPageError
+                        ? "Retry loading"
+                        : "Show more"}
+                  </Button>
+                )}
+              </>
             )}
-          </>
+          </TopLevelSidebarSection>
         )}
       </ProjectListShell>
       {sectionCreateDialog}

@@ -68,7 +68,7 @@ export const threadRowActionKeySchema = z
     }),
   );
 
-const collapsibleSectionIdSchema = z.enum(["pinned", "threads"]);
+const collapsibleSectionIdSchema = z.enum(["pinned", "threads", "archived"]);
 
 const hiddenGroupsSchema = z
   .array(
@@ -114,7 +114,7 @@ export const preferenceDefinitions = {
       .min(1)
       .max(2)
       .refine((value) => new Set(value).size === value.length),
-    ["active"],
+    ["active", "archived"],
     "Thread lifecycles shown in the list: active, archived, or both. At least one is required.",
     null,
   ),
@@ -187,7 +187,7 @@ export const preferenceDefinitions = {
   collapsedSections: definePreference(
     z.array(collapsibleSectionIdSchema).max(LIST_MAX_LENGTH),
     [],
-    "Built-in sections (pinned, threads) that are collapsed.",
+    "Sidebar sections (pinned, threads, archived) that are collapsed.",
     null,
   ),
   collapsedProjects: definePreference(
