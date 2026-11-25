@@ -59,7 +59,10 @@ import { ThreadActionCollectors } from "@/lib/thread-actions/thread-action-regis
 import { planThreadSelection } from "@/lib/thread-selection-plan";
 import type { ThreadCascadeAction } from "@bb/server-contract";
 import { threadRequestsAtom } from "@/lib/thread-requests";
-import { startThreadArchiveFlight } from "./thread-archive-flight";
+import {
+  restoreWithThreadArchiveFlight,
+  startThreadArchiveFlight,
+} from "./thread-archive-flight";
 
 export interface ThreadActionsContextValue {
   archiveEnvironmentThreads: (environmentId: string) => Promise<void>;
@@ -135,12 +138,15 @@ function describeThreadCount(count: number): string {
 const ARCHIVE_UNDO_TOAST_DURATION_MS = 20_000;
 
 async function restoreArchivedThreads(
+  flightThreadId: string | null,
   archivedThreadIds: readonly string[],
   unarchiveThread: (threadId: string) => Promise<unknown>,
 ): Promise<boolean> {
   try {
-    for (const threadId of [...archivedThreadIds].reverse())
-      await unarchiveThread(threadId);
+    await restoreWithThreadArchiveFlight(flightThreadId, async () => {
+      for (const threadId of [...archivedThreadIds].reverse())
+        await unarchiveThread(threadId);
+    });
     return true;
   } catch (error) {
     showMutationErrorToast({
@@ -496,21 +502,12 @@ export function ThreadActionsProvider({
           cancel: {
             label: "Undo",
             onClick: () => {
-              const flight = singleThread
-                ? startThreadArchiveFlight(
-                    singleThread.id,
-                    getThreadDisplayTitle(singleThread),
-                    "restore",
-                  )
-                : null;
-              void restoreArchivedThreads(archivedThreadIds, (threadId) =>
-                browserSdk.threads.unarchive({ threadId }),
-              ).then(async (restored) => {
-                if (!restored) {
-                  flight?.cancel();
-                  return;
-                }
-                await flight?.finished;
+              void restoreArchivedThreads(
+                singleThread?.id ?? null,
+                archivedThreadIds,
+                (threadId) => browserSdk.threads.unarchive({ threadId }),
+              ).then((restored) => {
+                if (!restored) return;
                 if (
                   destination !== null &&
                   viewedRouteRef.current === destination
@@ -555,6 +552,7 @@ export function ThreadActionsProvider({
       const flight = singleThread
         ? startThreadArchiveFlight(
             singleThread.id,
+            "archive",
             getThreadDisplayTitle(singleThread),
           )
         : null;

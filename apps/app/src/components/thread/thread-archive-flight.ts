@@ -103,8 +103,8 @@ function createPaper(title: string, bounds: DOMRect) {
 
 export function startThreadArchiveFlight(
   threadId: string,
-  title: string,
-  direction: Direction = "archive",
+  direction: Direction,
+  fallbackTitle?: string,
 ) {
   if (typeof HTMLElement.prototype.animate !== "function" || document.hidden) {
     return null;
@@ -133,6 +133,11 @@ export function startThreadArchiveFlight(
     const position = visibleRect(row, bounds);
     if (position) neighbors.set(row, position.top);
   }
+  const title =
+    source.querySelector(".bb-thread-title")?.textContent?.trim() ||
+    fallbackTitle ||
+    link?.getAttribute("aria-label") ||
+    `Thread ${threadId.slice(0, 8)}`;
   const { traveler, strip, folds, ball } = createPaper(title, start);
   const arrival = document.createElement("div");
   arrival.dataset.threadArchiveArrival = "";
@@ -207,139 +212,145 @@ export function startThreadArchiveFlight(
       await afterSidebarLayout(signal);
       if (signal.aborted) return;
     } while (true);
+    if (fromArchive && rowBounds === null) {
+      cancel();
+      return;
+    }
+
     const target = rowBounds ??
       visibleRect(header, bounds) ?? {
         left: start.left,
-        top: fromArchive
-          ? Math.max(bounds.top, 0) + 46
-          : Math.min(bounds.bottom, innerHeight) - 46,
+        top: Math.min(bounds.bottom, innerHeight) - 46,
         width: start.width,
         height: start.height,
       };
     const unfold = rowBounds !== null;
     if (unfold) targetRow?.setAttribute(temporaryVisibilityAttr, "");
 
-    const dx = target.left + target.width / 2 - start.left - start.width / 2;
-    const dy = target.top + target.height / 2 - start.top - start.height / 2;
-    const sign = fromArchive ? -1 : 1;
-    const timing = { duration: TRANSFER_MS, fill: "both" } as const;
+    const threadsBounds = fromArchive ? target : start;
+    const archiveBounds = fromArchive ? start : target;
+    if (fromArchive) positionOverlay(traveler, threadsBounds);
+    const dx =
+      archiveBounds.left +
+      archiveBounds.width / 2 -
+      threadsBounds.left -
+      threadsBounds.width / 2;
+    const dy =
+      archiveBounds.top +
+      archiveBounds.height / 2 -
+      threadsBounds.top -
+      threadsBounds.height / 2;
+    const playPaper = (node: HTMLElement, frames: Keyframe[]) => {
+      const animation = play(node, frames, {
+        duration: TRANSFER_MS,
+        fill: "both",
+      });
+      if (fromArchive) {
+        animation.pause();
+        animation.currentTime = TRANSFER_MS;
+        animation.playbackRate = -1;
+        animation.play();
+      }
+      return animation;
+    };
     const shrunkStrip = {
-      transform: `scale(${PAPER_SIZE / start.width}, .84) skewX(-8deg)`,
+      transform: `scale(${PAPER_SIZE / threadsBounds.width}, .84) skewX(-8deg)`,
       clipPath: FOLDED_PAPER,
       opacity: 0,
     };
-    const hiddenBall = {
-      transform: `rotate(${-20 * sign}deg) scale(.52)`,
-      opacity: 0,
-    };
-    play(
-      strip,
-      [
-        {
-          transform: "scale(1) skewX(0deg)",
-          clipPath: FLAT_PAPER,
-          opacity: 1,
-          offset: 0,
-          easing: "ease-in",
-        },
-        {
-          transform: "scale(.83, .96) skewX(-5deg)",
-          clipPath: FOLDED_PAPER,
-          opacity: 1,
-          offset: 0.14,
-        },
-        {
-          transform: "scale(.45, .93) skewX(10deg)",
-          clipPath: FOLDED_PAPER,
-          opacity: 1,
-          offset: 0.23,
-        },
-        { ...shrunkStrip, offset: 0.35 },
-        { ...shrunkStrip, offset: 0.81 },
-        {
-          transform: "scale(.66, .89) skewX(4deg)",
-          clipPath: FOLDED_PAPER,
-          opacity: unfold ? 1 : 0,
-          offset: 0.92,
-        },
-        {
-          transform: "scale(1) skewX(0deg)",
-          clipPath: FLAT_PAPER,
-          opacity: unfold ? 1 : 0,
-          offset: 1,
-        },
-      ],
-      timing,
-    );
-    play(
-      folds,
-      [
-        { opacity: 0, offset: 0 },
-        { opacity: 1, offset: 0.24 },
-        { opacity: 1, offset: 0.87 },
-        { opacity: 0, offset: 1 },
-      ],
-      timing,
-    );
-    play(
-      ball,
-      [
-        { ...hiddenBall, offset: 0 },
-        { ...hiddenBall, offset: 0.22 },
-        { transform: "rotate(0deg) scale(1)", opacity: 1, offset: 0.35 },
-        {
-          transform: `rotate(${108 * sign}deg) scale(1.05)`,
-          opacity: 1,
-          offset: 0.58,
-        },
-        {
-          transform: `rotate(${224 * sign}deg) scale(1)`,
-          opacity: 1,
-          offset: 0.79,
-        },
-        {
-          transform: `rotate(${260 * sign}deg) scale(.58)`,
-          opacity: 0,
-          offset: unfold ? 0.91 : 0.94,
-        },
-        {
-          transform: `rotate(${275 * sign}deg) scale(.45)`,
-          opacity: 0,
-          offset: 1,
-        },
-      ],
-      timing,
-    );
+    const hiddenBall = { transform: "rotate(-20deg) scale(.52)", opacity: 0 };
+    playPaper(strip, [
+      {
+        transform: "scale(1) skewX(0deg)",
+        clipPath: FLAT_PAPER,
+        opacity: 1,
+        offset: 0,
+        easing: "ease-in",
+      },
+      {
+        transform: "scale(.83, .96) skewX(-5deg)",
+        clipPath: FOLDED_PAPER,
+        opacity: 1,
+        offset: 0.14,
+      },
+      {
+        transform: "scale(.45, .93) skewX(10deg)",
+        clipPath: FOLDED_PAPER,
+        opacity: 1,
+        offset: 0.23,
+      },
+      { ...shrunkStrip, offset: 0.35 },
+      { ...shrunkStrip, offset: 0.81 },
+      {
+        transform: "scale(.66, .89) skewX(4deg)",
+        clipPath: FOLDED_PAPER,
+        opacity: unfold ? 1 : 0,
+        offset: 0.92,
+      },
+      {
+        transform: "scale(1) skewX(0deg)",
+        clipPath: FLAT_PAPER,
+        opacity: unfold ? 1 : 0,
+        offset: 1,
+      },
+    ]);
+    playPaper(folds, [
+      { opacity: 0, offset: 0 },
+      { opacity: 1, offset: 0.24 },
+      { opacity: 1, offset: 0.87 },
+      { opacity: 0, offset: 1 },
+    ]);
+    playPaper(ball, [
+      { ...hiddenBall, offset: 0 },
+      { ...hiddenBall, offset: 0.22 },
+      { transform: "rotate(0deg) scale(1)", opacity: 1, offset: 0.35 },
+      {
+        transform: "rotate(108deg) scale(1.05)",
+        opacity: 1,
+        offset: 0.58,
+      },
+      {
+        transform: "rotate(224deg) scale(1)",
+        opacity: 1,
+        offset: 0.79,
+      },
+      {
+        transform: "rotate(260deg) scale(.58)",
+        opacity: 0,
+        offset: unfold ? 0.91 : 0.94,
+      },
+      {
+        transform: "rotate(275deg) scale(.45)",
+        opacity: 0,
+        offset: 1,
+      },
+    ]);
     const landing = `translate(${dx}px, ${dy}px)`;
-    const travel = play(
-      traveler,
-      [
-        { transform: "translate(0, 0)", offset: 0, easing: "ease-out" },
-        {
-          transform: `translate(0, ${-4 * sign}px)`,
-          offset: 0.34,
-          easing: "ease-in",
-        },
-        {
-          transform: `translate(${dx * 0.35 + 39 * sign}px, ${dy * 0.18}px)`,
-          offset: 0.51,
-          easing: "ease-out",
-        },
-        {
-          transform: `translate(${dx * 0.67 + 49 * sign}px, ${dy * 0.55}px)`,
-          offset: 0.65,
-          easing: "ease-in-out",
-        },
-        {
-          transform: `translate(${dx}px, ${dy + 3 * sign}px)`,
-          offset: 0.82,
-          easing: EASING,
-        },
-        { transform: landing, offset: 0.92 },
-        { transform: landing, offset: 1 },
-      ],
-      timing,
-    );
+    const travel = playPaper(traveler, [
+      { transform: "translate(0, 0)", offset: 0, easing: "ease-out" },
+      {
+        transform: "translate(0, -4px)",
+        offset: 0.34,
+        easing: "ease-in",
+      },
+      {
+        transform: `translate(${dx * 0.35 + 39}px, ${dy * 0.18}px)`,
+        offset: 0.51,
+        easing: "ease-out",
+      },
+      {
+        transform: `translate(${dx * 0.67 + 49}px, ${dy * 0.55}px)`,
+        offset: 0.65,
+        easing: "ease-in-out",
+      },
+      {
+        transform: `translate(${dx}px, ${dy + 3}px)`,
+        offset: 0.82,
+        easing: EASING,
+      },
+      { transform: landing, offset: 0.92 },
+      { transform: landing, offset: 1 },
+    ]);
 
     for (const [row, top] of neighbors) {
       if (!(row instanceof HTMLElement) || !row.isConnected) continue;
@@ -379,4 +390,19 @@ export function startThreadArchiveFlight(
   })().catch(cancel);
 
   return { cancel, finished };
+}
+
+export async function restoreWithThreadArchiveFlight(
+  threadId: string | null,
+  restore: () => Promise<unknown>,
+): Promise<void> {
+  const flight =
+    threadId === null ? null : startThreadArchiveFlight(threadId, "restore");
+  try {
+    await restore();
+  } catch (error) {
+    flight?.cancel();
+    throw error;
+  }
+  await flight?.finished;
 }

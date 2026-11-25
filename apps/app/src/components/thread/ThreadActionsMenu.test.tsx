@@ -795,6 +795,87 @@ describe.each(SURFACES)("thread actions on the $name", (surface) => {
   });
 });
 
+it("возвращает видимый тред из Archived с обратным воспроизведением бумаги", async () => {
+  const surface = SURFACES[0]!;
+  const thread = { ...baseThread, archivedAt: 20 };
+  const bounds = {
+    left: 20,
+    top: 40,
+    right: 270,
+    bottom: 70,
+    width: 250,
+    height: 30,
+    x: 20,
+    y: 40,
+    toJSON: () => ({}),
+  };
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+    bounds,
+  );
+  const animate = vi.fn(() => ({
+    title: document.querySelector(".bb-archive-paper-title")?.textContent,
+    playbackRate: 1,
+    currentTime: 0,
+    finished: Promise.resolve(),
+    pause: vi.fn(),
+    play: vi.fn(),
+    cancel: vi.fn(),
+  }));
+  const original = Object.getOwnPropertyDescriptor(
+    HTMLElement.prototype,
+    "animate",
+  );
+  Object.defineProperty(HTMLElement.prototype, "animate", {
+    configurable: true,
+    value: animate,
+  });
+  try {
+    render(
+      <div data-sidebar="sidebar">
+        <div data-sidebar-section-id="archived">
+          <div data-sidebar-rename-row="">
+            <a
+              data-sidebar-thread-id={thread.id}
+              href="#archived"
+              aria-label="Горячие клавиши"
+            />
+            <span className="bb-thread-title">Горячие клавиши</span>
+          </div>
+        </div>
+        <div data-sidebar-rename-row="">
+          <a data-sidebar-thread-id={thread.id} href="#threads">
+            Горячие клавиши
+          </a>
+        </div>
+      </div>,
+    );
+    renderSurface(surface, { thread });
+    await surface.open();
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: /^Unarchive$/ }),
+    );
+    await waitFor(() =>
+      expect(sdkThreads.unarchive).toHaveBeenCalledWith({
+        threadId: thread.id,
+      }),
+    );
+    await waitFor(() => {
+      const reversed = animate.mock.results.filter(
+        ({ value }) => value?.playbackRate === -1 && value.currentTime === 760,
+      );
+      expect(reversed).toHaveLength(4);
+      expect(
+        reversed.every(({ value }) => value?.title === "Горячие клавиши"),
+      ).toBe(true);
+    });
+    expect(document.querySelector("[data-thread-archive-flight]")).toBeNull();
+  } finally {
+    if (original)
+      Object.defineProperty(HTMLElement.prototype, "animate", original);
+    else Reflect.deleteProperty(HTMLElement.prototype, "animate");
+  }
+});
+
 describe("thread action run containment", () => {
   it("contains a rejected run so the menu keeps working", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
