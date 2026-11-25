@@ -2,187 +2,381 @@ import { APP_OVERLAY_LAYER } from "@/components/ui/app-overlay-layers";
 
 const ARCHIVED_SECTION = '[data-sidebar-section-id="archived"]';
 const THREAD_LINK = "[data-sidebar-thread-id]";
-const CRUMPLE_MS = 260;
-const FLIGHT_MS = 500;
+const ROW = "[data-sidebar-rename-row]";
+const SIDEBAR = '[data-sidebar="sidebar"]';
+const SCROLL_AREA = '[data-sidebar="content"]';
+const TRANSFER_MS = 760;
+const PAPER_SIZE = 18;
+const EASING = "cubic-bezier(.2, .72, .24, 1)";
 const FLAT_PAPER =
   "polygon(0 0, 22% 0, 48% 0, 77% 0, 100% 0, 100% 100%, 77% 100%, 48% 100%, 22% 100%, 0 100%)";
 const FOLDED_PAPER =
   "polygon(0 12%, 22% 0, 48% 14%, 77% 3%, 100% 23%, 98% 88%, 77% 92%, 48% 82%, 22% 100%, 3% 81%)";
 
-function findThreadLink(scope: ParentNode, threadId: string) {
-  return Array.from(scope.querySelectorAll<HTMLElement>(THREAD_LINK)).find(
-    (link) => link.dataset.sidebarThreadId === threadId,
-  );
-}
+type Direction = "archive" | "restore";
 
-function visibleRect(element: Element | null | undefined, within?: DOMRect) {
+let cancelCurrentFlight: (() => void) | null = null;
+
+function visibleRect(element: Element | null | undefined, bounds?: DOMRect) {
   const rect = element?.getBoundingClientRect();
+  const scroll = element?.closest(SCROLL_AREA)?.getBoundingClientRect();
   if (
-    rect === undefined ||
+    !rect ||
     rect.width <= 0 ||
     rect.height <= 0 ||
-    rect.right <= Math.max(0, within?.left ?? 0) ||
-    rect.left >= Math.min(innerWidth, within?.right ?? innerWidth) ||
-    rect.bottom <= Math.max(0, within?.top ?? 0) ||
-    rect.top >= Math.min(innerHeight, within?.bottom ?? innerHeight)
+    rect.right <= Math.max(0, bounds?.left ?? 0) ||
+    rect.left >= Math.min(innerWidth, bounds?.right ?? innerWidth) ||
+    rect.bottom <= Math.max(0, bounds?.top ?? 0, scroll?.top ?? 0) ||
+    rect.top >=
+      Math.min(
+        innerHeight,
+        bounds?.bottom ?? innerHeight,
+        scroll?.bottom ?? innerHeight,
+      )
   ) {
     return null;
   }
   return rect;
 }
 
-function getDestination(sidebar: Element, threadId: string, bounds: DOMRect) {
-  const section = sidebar.querySelector(ARCHIVED_SECTION);
-  const row = section && findThreadLink(section, threadId);
-  const target =
-    visibleRect(row?.closest("[data-sidebar-rename-row]"), bounds) ??
-    visibleRect(
-      section?.querySelector('[data-sidebar-sticky-tier="label"]'),
-      bounds,
-    );
-  if (target !== null) {
-    return {
-      x: target.left + target.width / 2,
-      y: target.top + target.height / 2,
-    };
-  }
-  return {
-    x: bounds.left + bounds.width / 2,
-    y: Math.min(bounds.bottom, innerHeight) - 46,
-  };
+function threadRows(sidebar: ParentNode) {
+  return Array.from(sidebar.querySelectorAll<HTMLElement>(THREAD_LINK));
 }
 
-export function startThreadArchiveFlight(threadId: string, title: string) {
-  if (typeof HTMLElement.prototype.animate !== "function" || document.hidden) {
-    return null;
-  }
-  const motionPreference = window.matchMedia?.(
-    "(prefers-reduced-motion: reduce)",
-  );
-  if (motionPreference?.matches) return null;
-  const links = document.querySelectorAll<HTMLElement>(THREAD_LINK);
-  const link = Array.from(links).find(
-    (candidate) =>
-      candidate.dataset.sidebarThreadId === threadId &&
-      candidate.closest(ARCHIVED_SECTION) === null &&
-      visibleRect(candidate) !== null,
-  );
-  const sidebar = link?.closest('[data-sidebar="sidebar"]');
-  const bounds = visibleRect(sidebar);
-  const source = link?.closest("[data-sidebar-rename-row]");
-  const start = bounds && visibleRect(source, bounds);
-  if (sidebar == null || start === null) return null;
+function isArchived(link: Element) {
+  return link.closest(ARCHIVED_SECTION) !== null;
+}
 
-  const traveler = document.createElement("div");
-  traveler.dataset.threadArchiveFlight = "";
-  traveler.setAttribute("aria-hidden", "true");
-  Object.assign(traveler.style, {
-    left: `${start.left}px`,
-    top: `${start.top}px`,
-    width: `${start.width}px`,
-    height: `${start.height}px`,
+function afterSidebarLayout(signal: AbortSignal) {
+  if (signal.aborted) return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    const settled = () => {
+      signal.removeEventListener("abort", settled);
+      cancelAnimationFrame(frame);
+      resolve();
+    };
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(settled);
+    });
+    signal.addEventListener("abort", settled, { once: true });
+  });
+}
+
+function positionOverlay(
+  element: HTMLElement,
+  bounds: Pick<DOMRect, "left" | "top" | "width" | "height">,
+) {
+  element.setAttribute("aria-hidden", "true");
+  Object.assign(element.style, {
+    left: `${bounds.left}px`,
+    top: `${bounds.top}px`,
+    width: `${bounds.width}px`,
+    height: `${bounds.height}px`,
     zIndex: String(APP_OVERLAY_LAYER.toast - 1),
   });
+}
+
+function createPaper(title: string, bounds: DOMRect) {
+  const traveler = document.createElement("div");
+  traveler.dataset.threadArchiveFlight = "";
+  positionOverlay(traveler, bounds);
 
   const strip = document.createElement("div");
   strip.className = "bb-archive-paper-strip";
-  strip.textContent = title;
+  const folds = document.createElement("span");
+  folds.className = "bb-archive-paper-folds";
+  const text = document.createElement("span");
+  text.className = "bb-archive-paper-title";
+  text.textContent = title;
+  strip.append(folds, text);
+
   const ball = document.createElement("div");
   ball.className = "bb-archive-paper-ball";
+  const shape = document.createElement("span");
+  shape.className = "bb-archive-paper-shape";
+  for (let index = 0; index < 8; index += 1)
+    shape.append(document.createElement("span"));
+  ball.append(shape);
   traveler.append(strip, ball);
-  document.body.append(traveler);
+  return { traveler, strip, folds, ball };
+}
 
+export function startThreadArchiveFlight(
+  threadId: string,
+  title: string,
+  direction: Direction = "archive",
+) {
+  if (typeof HTMLElement.prototype.animate !== "function" || document.hidden) {
+    return null;
+  }
+  const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+  if (motion?.matches) return null;
+  const fromArchive = direction === "restore";
+  const link = threadRows(document).find(
+    (candidate) =>
+      candidate.dataset.sidebarThreadId === threadId &&
+      isArchived(candidate) === fromArchive &&
+      visibleRect(candidate) !== null,
+  );
+  const sidebar = link?.closest(SIDEBAR);
+  const source = link?.closest(ROW);
+  if (!sidebar || !source) return null;
+  cancelCurrentFlight?.();
+  const bounds = visibleRect(sidebar);
+  const start = bounds && visibleRect(source, bounds);
+  if (!bounds || !start) return null;
+
+  const neighbors = new Map<Element, number>();
+  for (const neighborLink of threadRows(sidebar)) {
+    const row = neighborLink.closest(ROW);
+    if (!row || row === source) continue;
+    const position = visibleRect(row, bounds);
+    if (position) neighbors.set(row, position.top);
+  }
+  const { traveler, strip, folds, ball } = createPaper(title, start);
+  const arrival = document.createElement("div");
+  arrival.dataset.threadArchiveArrival = "";
   const controller = new AbortController();
   const { signal } = controller;
   const animations: Animation[] = [];
+  let targetRow: Element | null = null;
+  const temporaryVisibilityAttr = "data-archive-transition-row";
   const cancel = () => {
-    if (signal.aborted) return;
     controller.abort();
     for (const animation of animations) animation.cancel();
+    source.removeAttribute(temporaryVisibilityAttr);
+    targetRow?.removeAttribute(temporaryVisibilityAttr);
     traveler.remove();
+    arrival.remove();
+    if (cancelCurrentFlight === cancel) cancelCurrentFlight = null;
   };
+  cancelCurrentFlight = cancel;
+  const eventOptions = { signal, passive: true };
+  sidebar.addEventListener("wheel", cancel, eventOptions);
+  sidebar.addEventListener("touchstart", cancel, eventOptions);
+  sidebar.addEventListener(
+    "click",
+    (event) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest(`${ARCHIVED_SECTION} [aria-expanded]`)
+      )
+        cancel();
+    },
+    { signal },
+  );
   window.addEventListener("resize", cancel, { signal });
-  motionPreference?.addEventListener("change", cancel, { signal });
+  motion?.addEventListener("change", cancel, { signal });
   document.addEventListener("visibilitychange", cancel, { signal });
 
+  const play = (
+    node: HTMLElement,
+    frames: Keyframe[],
+    options: KeyframeAnimationOptions,
+  ) => {
+    const animation = node.animate(frames, options);
+    animations.push(animation);
+    return animation;
+  };
+
   const finished = (async () => {
-    const crumple = { duration: CRUMPLE_MS, fill: "both" } as const;
-    animations.push(
-      strip.animate(
-        [
-          { transform: "scale(1)", clipPath: FLAT_PAPER, opacity: 1 },
-          {
-            transform: "scale(.78, .97) skewX(-6deg)",
-            clipPath: FOLDED_PAPER,
-            opacity: 1,
-            offset: 0.36,
-          },
-          {
-            transform: "scale(.4, .9) skewX(10deg)",
-            clipPath: FOLDED_PAPER,
-            opacity: 1,
-            offset: 0.66,
-          },
-          {
-            transform: `scale(${18 / start.width}, .63) skewX(-8deg)`,
-            clipPath: FOLDED_PAPER,
-            opacity: 0,
-          },
-        ],
-        crumple,
-      ),
-      ball.animate(
-        [
-          { opacity: 0, transform: "rotate(-22deg) scale(.55)" },
-          { opacity: 0, transform: "rotate(-22deg) scale(.55)", offset: 0.62 },
-          { opacity: 1, transform: "rotate(0deg) scale(1)" },
-        ],
-        crumple,
-      ),
+    document.body.append(traveler);
+    source.setAttribute(temporaryVisibilityAttr, "");
+    await afterSidebarLayout(signal);
+    if (signal.aborted) return;
+    const targetSection = sidebar.querySelector(
+      fromArchive ? '[data-sidebar-section-id="threads"]' : ARCHIVED_SECTION,
     );
-    await Promise.all(animations.map((animation) => animation.finished));
-    const destination = getDestination(
-      sidebar,
-      threadId,
-      sidebar.getBoundingClientRect(),
+    const header = targetSection?.querySelector(
+      '[data-sidebar-sticky-tier="label"]',
     );
-    const dx = destination.x - start.left - start.width / 2;
-    const dy = destination.y - start.top - start.height / 2;
-    const arc = Math.min(49, Math.max(15, innerWidth - start.right - 12));
-    traveler.dataset.threadArchiveFlight = "flying";
-    const flight = { duration: FLIGHT_MS, fill: "both" } as const;
-    const movement = traveler.animate(
+    const waitForRow =
+      fromArchive || Boolean(header?.querySelector('[aria-expanded="true"]'));
+    const deadline = performance.now() + 160;
+    let rowBounds: DOMRect | null;
+    do {
+      const targetLink = threadRows(sidebar).find(
+        (candidate) =>
+          candidate.dataset.sidebarThreadId === threadId &&
+          isArchived(candidate) !== fromArchive &&
+          visibleRect(candidate, bounds) !== null,
+      );
+      targetRow = targetLink?.closest(ROW) ?? null;
+      rowBounds = visibleRect(targetRow, bounds);
+      if (rowBounds || !waitForRow || performance.now() >= deadline) break;
+      await afterSidebarLayout(signal);
+      if (signal.aborted) return;
+    } while (true);
+    const target = rowBounds ??
+      visibleRect(header, bounds) ?? {
+        left: start.left,
+        top: fromArchive
+          ? Math.max(bounds.top, 0) + 46
+          : Math.min(bounds.bottom, innerHeight) - 46,
+        width: start.width,
+        height: start.height,
+      };
+    const unfold = rowBounds !== null;
+    if (unfold) targetRow?.setAttribute(temporaryVisibilityAttr, "");
+
+    const dx = target.left + target.width / 2 - start.left - start.width / 2;
+    const dy = target.top + target.height / 2 - start.top - start.height / 2;
+    const sign = fromArchive ? -1 : 1;
+    const timing = { duration: TRANSFER_MS, fill: "both" } as const;
+    const shrunkStrip = {
+      transform: `scale(${PAPER_SIZE / start.width}, .84) skewX(-8deg)`,
+      clipPath: FOLDED_PAPER,
+      opacity: 0,
+    };
+    const hiddenBall = {
+      transform: `rotate(${-20 * sign}deg) scale(.52)`,
+      opacity: 0,
+    };
+    play(
+      strip,
       [
-        { transform: "translate(0, 0)", easing: "ease-in" },
         {
-          transform: `translate(${dx * 0.35 + arc * 0.8}px, ${dy * 0.18 - 4}px)`,
-          offset: 0.26,
+          transform: "scale(1) skewX(0deg)",
+          clipPath: FLAT_PAPER,
+          opacity: 1,
+          offset: 0,
+          easing: "ease-in",
+        },
+        {
+          transform: "scale(.83, .96) skewX(-5deg)",
+          clipPath: FOLDED_PAPER,
+          opacity: 1,
+          offset: 0.14,
+        },
+        {
+          transform: "scale(.45, .93) skewX(10deg)",
+          clipPath: FOLDED_PAPER,
+          opacity: 1,
+          offset: 0.23,
+        },
+        { ...shrunkStrip, offset: 0.35 },
+        { ...shrunkStrip, offset: 0.81 },
+        {
+          transform: "scale(.66, .89) skewX(4deg)",
+          clipPath: FOLDED_PAPER,
+          opacity: unfold ? 1 : 0,
+          offset: 0.92,
+        },
+        {
+          transform: "scale(1) skewX(0deg)",
+          clipPath: FLAT_PAPER,
+          opacity: unfold ? 1 : 0,
+          offset: 1,
+        },
+      ],
+      timing,
+    );
+    play(
+      folds,
+      [
+        { opacity: 0, offset: 0 },
+        { opacity: 1, offset: 0.24 },
+        { opacity: 1, offset: 0.87 },
+        { opacity: 0, offset: 1 },
+      ],
+      timing,
+    );
+    play(
+      ball,
+      [
+        { ...hiddenBall, offset: 0 },
+        { ...hiddenBall, offset: 0.22 },
+        { transform: "rotate(0deg) scale(1)", opacity: 1, offset: 0.35 },
+        {
+          transform: `rotate(${108 * sign}deg) scale(1.05)`,
+          opacity: 1,
+          offset: 0.58,
+        },
+        {
+          transform: `rotate(${224 * sign}deg) scale(1)`,
+          opacity: 1,
+          offset: 0.79,
+        },
+        {
+          transform: `rotate(${260 * sign}deg) scale(.58)`,
+          opacity: 0,
+          offset: unfold ? 0.91 : 0.94,
+        },
+        {
+          transform: `rotate(${275 * sign}deg) scale(.45)`,
+          opacity: 0,
+          offset: 1,
+        },
+      ],
+      timing,
+    );
+    const landing = `translate(${dx}px, ${dy}px)`;
+    const travel = play(
+      traveler,
+      [
+        { transform: "translate(0, 0)", offset: 0, easing: "ease-out" },
+        {
+          transform: `translate(0, ${-4 * sign}px)`,
+          offset: 0.34,
+          easing: "ease-in",
+        },
+        {
+          transform: `translate(${dx * 0.35 + 39 * sign}px, ${dy * 0.18}px)`,
+          offset: 0.51,
           easing: "ease-out",
         },
         {
-          transform: `translate(${dx * 0.67 + arc}px, ${dy * 0.55}px)`,
-          offset: 0.5,
+          transform: `translate(${dx * 0.67 + 49 * sign}px, ${dy * 0.55}px)`,
+          offset: 0.65,
           easing: "ease-in-out",
         },
-        { transform: `translate(${dx}px, ${dy}px)`, offset: 0.83 },
-        { transform: `translate(${dx}px, ${dy}px)` },
+        {
+          transform: `translate(${dx}px, ${dy + 3 * sign}px)`,
+          offset: 0.82,
+          easing: EASING,
+        },
+        { transform: landing, offset: 0.92 },
+        { transform: landing, offset: 1 },
       ],
-      flight,
+      timing,
     );
-    const tumble = ball.animate(
+
+    for (const [row, top] of neighbors) {
+      if (!(row instanceof HTMLElement) || !row.isConnected) continue;
+      const shift = top - row.getBoundingClientRect().top;
+      if (Math.abs(shift) <= 0.5) continue;
+      const receiving =
+        (row.closest(ARCHIVED_SECTION) !== null) !== fromArchive;
+      play(row, [{ translate: `0 ${shift}px` }, { translate: "0 0" }], {
+        duration: receiving ? 250 : 320,
+        delay: receiving ? 446 : 156,
+        easing: EASING,
+        fill: "backwards",
+      });
+    }
+
+    positionOverlay(arrival, target);
+    document.body.insertBefore(arrival, traveler);
+    const highlight = play(
+      arrival,
       [
-        { transform: "rotate(0deg) scale(1)", opacity: 1 },
-        { transform: "rotate(195deg) scale(1.04)", opacity: 1, offset: 0.62 },
-        { transform: "rotate(253deg) scale(.65)", opacity: 1, offset: 0.82 },
-        { transform: "rotate(275deg) scale(.42)", opacity: 0 },
+        { transform: "scale(.94, .82)", opacity: 0 },
+        {
+          transform: "scale(1.01, 1.06)",
+          opacity: 1,
+          offset: 0.3,
+          easing: "ease-out",
+        },
+        { transform: "scale(1.07, 1.48)", opacity: 0 },
       ],
-      flight,
+      { duration: 320, delay: 599, fill: "both" },
     );
-    animations.push(movement, tumble);
-    await Promise.all([movement.finished, tumble.finished]);
-  })()
-    .catch(() => {})
-    .finally(cancel);
+    void highlight.finished.then(cancel, cancel);
+    await travel.finished;
+    source.removeAttribute(temporaryVisibilityAttr);
+    targetRow?.removeAttribute(temporaryVisibilityAttr);
+    traveler.remove();
+  })().catch(cancel);
 
   return { cancel, finished };
 }

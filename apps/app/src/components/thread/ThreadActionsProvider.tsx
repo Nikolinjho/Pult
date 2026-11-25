@@ -137,17 +137,17 @@ const ARCHIVE_UNDO_TOAST_DURATION_MS = 20_000;
 async function restoreArchivedThreads(
   archivedThreadIds: readonly string[],
   unarchiveThread: (threadId: string) => Promise<unknown>,
-  afterRestore: () => void,
-): Promise<void> {
+): Promise<boolean> {
   try {
     for (const threadId of [...archivedThreadIds].reverse())
       await unarchiveThread(threadId);
-    afterRestore();
+    return true;
   } catch (error) {
     showMutationErrorToast({
       error,
       fallbackMessage: "Failed to restore archived threads",
     });
+    return false;
   }
 }
 
@@ -496,17 +496,27 @@ export function ThreadActionsProvider({
           cancel: {
             label: "Undo",
             onClick: () => {
-              void restoreArchivedThreads(
-                archivedThreadIds,
-                (threadId) => browserSdk.threads.unarchive({ threadId }),
-                () => {
-                  if (
-                    destination !== null &&
-                    viewedRouteRef.current === destination
+              const flight = singleThread
+                ? startThreadArchiveFlight(
+                    singleThread.id,
+                    getThreadDisplayTitle(singleThread),
+                    "restore",
                   )
-                    navigate(previousRoute);
-                },
-              );
+                : null;
+              void restoreArchivedThreads(archivedThreadIds, (threadId) =>
+                browserSdk.threads.unarchive({ threadId }),
+              ).then(async (restored) => {
+                if (!restored) {
+                  flight?.cancel();
+                  return;
+                }
+                await flight?.finished;
+                if (
+                  destination !== null &&
+                  viewedRouteRef.current === destination
+                )
+                  navigate(previousRoute);
+              });
             },
           },
           countdown: true,

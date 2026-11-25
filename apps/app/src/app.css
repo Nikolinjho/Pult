@@ -444,10 +444,15 @@
   }
 }
 
-[data-thread-archive-flight] {
+[data-thread-archive-flight],
+[data-thread-archive-arrival] {
   position: fixed;
   pointer-events: none;
   user-select: none;
+}
+
+[data-archive-transition-row] {
+  opacity: 0;
 }
 
 .bb-archive-paper-strip {
@@ -455,15 +460,51 @@
   inset: 0;
   display: flex;
   align-items: center;
+  gap: 9px;
   overflow: hidden;
-  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--sidebar-accent);
   color: var(--sidebar-foreground);
-  padding-inline: 0.625rem;
+  padding-inline: 8px 3px;
   font-size: var(--text-sm);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.bb-archive-paper-strip::before {
+  content: "";
+  inline-size: 7px;
+  block-size: 7px;
+  flex: none;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: .55;
+}
+
+.bb-archive-paper-title {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  box-shadow: var(--shadow-sm);
+}
+
+.bb-archive-paper-folds {
+  --bb-fold-light: color-mix(in oklab, var(--sidebar-foreground) 24%, transparent);
+  --bb-fold-shadow: color-mix(in oklab, var(--canvas) 45%, transparent);
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(124deg,
+    transparent 14%, var(--bb-fold-light) 14% 21%, transparent 21% 31%,
+    var(--bb-fold-shadow) 31% 33%, var(--bb-fold-light) 33% 51%,
+    var(--bb-fold-shadow) 51% 54%, transparent 54% 68%,
+    var(--bb-fold-light) 68% 73%, var(--bb-fold-shadow) 73% 82%, transparent 82%);
+  opacity: 0;
+}
+
+[data-thread-archive-flight] {
+  --bb-paper-light: light-dark(var(--popover), var(--popover-foreground));
+  --bb-paper-shadow: light-dark(var(--popover-foreground), var(--canvas));
 }
 
 .bb-archive-paper-ball {
@@ -473,22 +514,57 @@
   translate: -50% -50%;
   inline-size: 18px;
   block-size: 18px;
+  filter: drop-shadow(0 3px 4px color-mix(in oklab, var(--bb-paper-shadow) 50%, transparent));
   opacity: 0;
-  clip-path: polygon(
-    46% 1%, 58% 7%, 71% 4%, 85% 19%, 95% 23%, 91% 40%, 100% 54%,
-    92% 70%, 88% 85%, 70% 93%, 58% 90%, 45% 100%, 29% 91%, 16% 84%,
-    15% 71%, 5% 63%, 9% 46%, 2% 34%, 15% 29%, 19% 15%, 34% 13%
-  );
-  background:
-    conic-gradient(
-      from 29deg at 56% 46%,
-      var(--popover-foreground) 0deg 51deg,
-      color-mix(in oklab, var(--popover-foreground) 58%, var(--popover)) 53deg 98deg,
-      color-mix(in oklab, var(--popover-foreground) 83%, var(--popover)) 101deg 199deg,
-      var(--popover-foreground) 203deg 250deg,
-      color-mix(in oklab, var(--popover-foreground) 66%, var(--popover)) 254deg 308deg,
-      var(--popover-foreground) 311deg
-    );
+}
+
+.bb-archive-paper-shape {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(46% 1%, 58% 7%, 71% 4%, 85% 19%, 95% 23%, 91% 40%,
+    100% 54%, 92% 70%, 88% 85%, 70% 93%, 58% 90%, 45% 100%, 29% 91%,
+    16% 84%, 15% 71%, 5% 63%, 9% 46%, 2% 34%, 15% 29%, 19% 15%, 34% 13%);
+  background: linear-gradient(133deg, color-mix(in oklab, var(--bb-paper-light) 100%, var(--bb-paper-shadow)) 12%, color-mix(in oklab, var(--bb-paper-light) 88%, var(--bb-paper-shadow)) 51%, color-mix(in oklab, var(--bb-paper-light) 60%, var(--bb-paper-shadow)) 98%);
+}
+.bb-archive-paper-shape span { position: absolute; inset: 0; }
+.bb-archive-paper-shape span:nth-child(1) {
+  clip-path: polygon(19% 15%, 46% 1%, 61% 32%, 40% 29%, 15% 29%);
+  background: linear-gradient(142deg, color-mix(in oklab, var(--bb-paper-light) 100%, var(--bb-paper-shadow)), color-mix(in oklab, var(--bb-paper-light) 77%, var(--bb-paper-shadow)));
+}
+.bb-archive-paper-shape span:nth-child(2) {
+  clip-path: polygon(40% 29%, 61% 32%, 53% 56%, 26% 58%, 15% 29%);
+  background: linear-gradient(143deg, color-mix(in oklab, var(--bb-paper-light) 72%, var(--bb-paper-shadow)), color-mix(in oklab, var(--bb-paper-light) 97%, var(--bb-paper-shadow)) 76%);
+}
+.bb-archive-paper-shape span:nth-child(3) {
+  clip-path: polygon(46% 1%, 71% 4%, 95% 23%, 61% 32%);
+  background: linear-gradient(27deg, color-mix(in oklab, var(--bb-paper-light) 70%, var(--bb-paper-shadow)), color-mix(in oklab, var(--bb-paper-light) 94%, var(--bb-paper-shadow)) 85%);
+}
+.bb-archive-paper-shape span:nth-child(4) {
+  clip-path: polygon(61% 32%, 95% 23%, 85% 53%, 71% 71%, 53% 56%);
+  background: linear-gradient(140deg, color-mix(in oklab, var(--bb-paper-light) 100%, var(--bb-paper-shadow)) 15%, color-mix(in oklab, var(--bb-paper-light) 78%, var(--bb-paper-shadow)) 65%, color-mix(in oklab, var(--bb-paper-light) 49%, var(--bb-paper-shadow)));
+}
+.bb-archive-paper-shape span:nth-child(5) {
+  clip-path: polygon(15% 29%, 26% 58%, 53% 56%, 40% 78%, 15% 71%, 5% 63%, 2% 34%);
+  background: linear-gradient(24deg, color-mix(in oklab, var(--bb-paper-light) 56%, var(--bb-paper-shadow)), color-mix(in oklab, var(--bb-paper-light) 87%, var(--bb-paper-shadow)) 60%, color-mix(in oklab, var(--bb-paper-light) 98%, var(--bb-paper-shadow)));
+}
+.bb-archive-paper-shape span:nth-child(6) {
+  clip-path: polygon(53% 56%, 71% 71%, 100% 54%, 88% 85%, 70% 93%, 58% 90%, 40% 78%);
+  background: linear-gradient(159deg, color-mix(in oklab, var(--bb-paper-light) 61%, var(--bb-paper-shadow)), color-mix(in oklab, var(--bb-paper-light) 86%, var(--bb-paper-shadow)) 77%);
+}
+.bb-archive-paper-shape span:nth-child(7) {
+  clip-path: polygon(15% 71%, 40% 78%, 58% 90%, 45% 100%, 16% 84%);
+  background: linear-gradient(124deg, color-mix(in oklab, var(--bb-paper-light) 83%, var(--bb-paper-shadow)), color-mix(in oklab, var(--bb-paper-light) 62%, var(--bb-paper-shadow)) 68%);
+}
+.bb-archive-paper-shape span:nth-child(8) {
+  clip-path: polygon(40% 29%, 61% 32%, 53% 56%, 48% 51%, 57% 34%);
+  background: linear-gradient(125deg, color-mix(in oklab, var(--bb-paper-shadow) 63%, transparent), color-mix(in oklab, var(--bb-paper-shadow) 8%, transparent));
+}
+
+[data-thread-archive-arrival] {
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--brand, var(--primary)) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--brand, var(--primary)) 58%, transparent);
+  opacity: 0;
 }
 
 @layer base {

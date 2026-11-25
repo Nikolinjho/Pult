@@ -646,7 +646,7 @@ describe("ThreadActionsProvider archive feedback", () => {
     },
   );
 
-  it("анимирует видимый тред по пути в архив", async () => {
+  it("сминает тред и подсвечивает архив с таймингом макета", async () => {
     mocks.confirmThreadArchive = false;
     const bounds = {
       x: 20,
@@ -694,10 +694,21 @@ describe("ThreadActionsProvider archive feedback", () => {
       expect(animate).toHaveBeenCalledWith(
         expect.arrayContaining([
           expect.objectContaining({
+            transform: "translate(0, -4px)",
+            offset: 0.34,
+          }),
+          expect.objectContaining({
             transform: expect.stringContaining("translate"),
+            offset: 0.82,
           }),
         ]),
-        expect.any(Object),
+        expect.objectContaining({ duration: 760 }),
+      );
+      expect(animate).toHaveBeenCalledWith(
+        expect.arrayContaining([
+          expect.objectContaining({ opacity: 1, offset: 0.3 }),
+        ]),
+        expect.objectContaining({ duration: 320, delay: 599 }),
       );
       expect(document.querySelector("[data-thread-archive-flight]")).toBeNull();
     } finally {
