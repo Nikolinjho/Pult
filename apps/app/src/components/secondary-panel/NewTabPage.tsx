@@ -1,10 +1,14 @@
+import { useThreadWorkspaceFolders } from "@/hooks/queries/thread-panel-queries";
 import { useNewTabActions, type UseNewTabActionsArgs } from "./NewTabActions";
 import {
   NewTabFileSearch,
   type NewTabFileSearchProps,
 } from "./NewTabFileSearch";
 
-type NewTabPageFileSearchProps = Omit<NewTabFileSearchProps, "actions">;
+type NewTabPageFileSearchProps = Omit<
+  NewTabFileSearchProps,
+  "actions" | "workspaceFolders"
+>;
 
 type NewTabPageProps = NewTabPageFileSearchProps & UseNewTabActionsArgs;
 
@@ -25,6 +29,11 @@ export function NewTabPage({
   startTerminalDisabled,
   startTerminalTrailing,
 }: NewTabPageProps) {
+  const workspaceFolders = useThreadWorkspaceFolders(
+    currentThreadId,
+    environmentId,
+    Boolean(currentThreadId) && showFileSearch !== false,
+  );
   const actions = useNewTabActions({
     onOpenBrowser,
     onStartTerminal,
@@ -50,6 +59,7 @@ export function NewTabPage({
         onSelect={onSelect}
         recentItemsThreadId={recentItemsThreadId}
         showFileSearch={showFileSearch}
+        workspaceFolders={workspaceFolders.data}
       />
     </div>
   );

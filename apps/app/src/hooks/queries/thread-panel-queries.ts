@@ -47,6 +47,7 @@ import {
 import {
   threadQueuedMessagesQueryKey,
   threadPromptHistoryQueryKey,
+  threadWorkspaceFoldersQueryKey,
   threadStorageFilesQueryKey,
   threadStorageLocationQueryKey,
   threadStoragePathsQueryKey,
@@ -123,6 +124,20 @@ export function useThreadPromptHistory(
     enabled,
     refetchOnMount: options?.refetchOnMount ?? true,
     staleTime: options?.staleTime ?? PROMPT_HISTORY_STALE_TIME_MS,
+  });
+}
+
+export function useThreadWorkspaceFolders(
+  id: string,
+  environmentId: string | null,
+  enabled: boolean,
+) {
+  useThreadDetailRealtimeSubscription(id, { enabled });
+  return useQuery({
+    queryKey: threadWorkspaceFoldersQueryKey(id, environmentId),
+    queryFn: ({ signal }) =>
+      sdk.threads.workspaceFolders({ threadId: id, signal }),
+    enabled,
   });
 }
 

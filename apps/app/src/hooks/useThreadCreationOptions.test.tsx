@@ -798,6 +798,43 @@ describe("useThreadCreationOptions", () => {
     });
   });
 
+  it("uses the last manually selected thread model in the new-thread composer", async () => {
+    window.localStorage.setItem("bb.promptbox.provider", GLOBAL_PROVIDER_ID);
+    vi.mocked(sdk.system.executionOptions).mockImplementation(async (args) =>
+      providerExecutionOptionsResponse(args?.providerId),
+    );
+    const { wrapper } = createQueryClientTestHarness();
+    const { result } = renderHook(
+      () => ({
+        existing: useThreadCreationOptions({
+          scope: "component-local",
+          initialProviderId: PROJECT_PROVIDER_ID,
+          initialModel: "project-default",
+        }),
+        fresh: useThreadCreationOptions({ scope: "new-thread" }),
+      }),
+      { wrapper },
+    );
+
+    await waitFor(() =>
+      expect(result.current.fresh.selectedModel).toBe("global-default"),
+    );
+    act(() => result.current.existing.setSelectedModel("project-remembered"));
+    await waitFor(() =>
+      expect(result.current.fresh.selectedModel).toBe("project-remembered"),
+    );
+    expect(result.current.fresh.selectedProviderId).toBe(PROJECT_PROVIDER_ID);
+
+    act(() =>
+      result.current.existing.setProviderModelReasoning({
+        providerId: GLOBAL_PROVIDER_ID,
+        model: "global-default",
+        reasoningLevel: "medium",
+      }),
+    );
+    expect(result.current.fresh.selectedModel).toBe("project-remembered");
+  });
+
   it("uses the thread's own option values in a component-local composer instead of remembered ones", async () => {
     window.localStorage.setItem(
       `bb.promptbox.session-options-${GLOBAL_PROVIDER_ID}-1`,

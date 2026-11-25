@@ -244,6 +244,12 @@ or reverse proxy, run `npx bb-app config set BB_APP_URL https://bb.example.com`
 before connecting, including from the CLI or SDK; forwarded host headers cannot
 authorize an unconfigured name. BB Connect needs no additional configuration.
 
+File preview
+
+Use Preview or Raw to switch between a rendered HTML document and its source in
+the same file tab. HTML larger than 5 MiB starts in Raw. Select Preview to load
+the document in its sandbox.
+
 Keyboard shortcuts
 
 Settings → Keyboard records per-command shortcut overrides, persisted

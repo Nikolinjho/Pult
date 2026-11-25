@@ -36,6 +36,7 @@ import {
   threadQueuedMessageListResponseSchema,
   threadStorageLocationResponseSchema,
   threadTimelineResponseSchema,
+  threadWorkspaceFoldersResponseSchema,
   threadWithIncludesResponseSchema,
   timelineTurnSummaryDetailsResponseSchema,
   uploadedPromptAttachmentSchema,
@@ -96,6 +97,86 @@ const clientTurnRequestedDataSchema = z.object({
 type TimelineTurnRow = Extract<TimelineRow, { kind: "turn" }>;
 
 describe("public thread data routes", () => {
+  it("adds repository folders from user messages in the same thread and machine", async () => {
+    await withTestHarness(async (harness) => {
+      const { environment, host, thread } = seedThreadFixture(harness);
+      const otherHost = seedHost(harness.deps);
+      const customer = seedProjectWithSource(harness.deps, {
+        name: "storefront",
+        hostId: host.id,
+        path: "/work/storefront",
+      });
+      const gateway = seedProjectWithSource(harness.deps, {
+        name: "Gateway",
+        hostId: host.id,
+        path: "/work/orders-gateway",
+      });
+      seedProjectWithSource(harness.deps, {
+        name: "storefront-next",
+        hostId: otherHost.id,
+        path: "/work/storefront-next",
+      });
+      const addMessage = (
+        sequence: number,
+        text: string,
+        initiator: "user" | "agent" = "user",
+      ) =>
+        seedEvent(harness.deps, {
+          threadId: thread.id,
+          environmentId: environment.id,
+          sequence,
+          type: "client/turn/requested",
+          scope: threadScope(),
+          data: {
+            direction: "outbound",
+            requestId: encodeClientTurnRequestIdNumber({ value: sequence }),
+            input: textInput(text),
+            target: { kind: "new-turn" },
+            execution: {
+              model: "gpt-5",
+              reasoningLevel: "medium",
+              permissionMode: "full",
+              serviceTier: "default",
+              source: "client/turn/requested",
+            },
+            initiator,
+            senderThreadId: null,
+            request: { method: "turn/start", params: {} },
+            source: "tell",
+          },
+        });
+      const folders = async () => {
+        const response = await harness.app.request(
+          `/api/v1/threads/${thread.id}/workspace-folders`,
+        );
+        expect(response.status).toBe(200);
+        return threadWorkspaceFoldersResponseSchema.parse(
+          await readJson(response),
+        );
+      };
+
+      addMessage(1, "storefront-next");
+      addMessage(2, "storefront", "agent");
+      expect(await folders()).toEqual([]);
+
+      addMessage(3, "Посмотри storefront");
+      expect(await folders()).toEqual([
+        {
+          projectId: customer.project.id,
+          name: "storefront",
+          hostId: host.id,
+          path: "/work/storefront",
+        },
+      ]);
+
+      addMessage(4, "Сравни с orders-gateway");
+      expect((await folders()).map((folder) => folder.projectId)).toEqual([
+        customer.project.id,
+        gateway.project.id,
+      ]);
+    });
+  });
+
   it("manages sections through the canonical public route lifecycle", async () => {
     await withTestHarness(async (harness) => {
       const initialList = await harness.app.request("/api/v1/thread-sections");

@@ -57,6 +57,7 @@ import type {
   ThreadTimelineReadResponse,
   ThreadTimelineResponse,
   ThreadContextResponse,
+  ThreadWorkspaceFoldersResponse,
   ThreadHeadStateResponse,
   ThreadWithIncludesResponse,
   TimelineTurnSummaryDetailsResponse,
@@ -204,6 +205,7 @@ export type ThreadInteractionCancelResult = PendingInteraction;
 export type ThreadEventsListResult = ThreadEventRow[];
 export type ThreadEventWaitResult = ThreadEventRow | null;
 export type ThreadContextResult = ThreadContextResponse;
+export type ThreadWorkspaceFoldersResult = ThreadWorkspaceFoldersResponse;
 export type ThreadHeadStateResult = ThreadHeadStateResponse;
 export type ThreadTimelineResult = ThreadTimelineResponse;
 export type ThreadTimelineReadResult = ThreadTimelineReadResponse;
@@ -707,6 +709,9 @@ export interface ThreadsArea {
   message(args: ThreadMessageArgs): Promise<ThreadMessageResult>;
   output(args: ThreadOutputArgs): Promise<ThreadOutputResponse>;
   pin(args: ThreadActionArgs): Promise<ThreadMutationResult>;
+  workspaceFolders(
+    args: ThreadActionArgs,
+  ): Promise<ThreadWorkspaceFoldersResult>;
   promptHistory(
     args: ThreadPromptHistoryArgs,
   ): Promise<ThreadPromptHistoryResult>;
@@ -1538,6 +1543,14 @@ export function createThreadsArea(args: CreateSdkAreaArgs): ThreadsArea {
         transport.api.v1.threads[":id"].pin.$post({
           param: { id: input.threadId },
         }),
+      );
+    },
+    async workspaceFolders(input) {
+      return transport.readJson(
+        transport.api.v1.threads[":id"]["workspace-folders"].$get(
+          { param: { id: input.threadId } },
+          ...signalRequestArgs(input.signal),
+        ),
       );
     },
     async promptHistory(input) {

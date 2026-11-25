@@ -277,6 +277,7 @@ import {
   type ThreadTimelineQuery,
   type ThreadTimelineReadResponse,
   type ThreadContextResponse,
+  type ThreadWorkspaceFoldersResponse,
   type ThreadHeadStateResponse,
   type ThreadWithIncludesResponse,
   type TimelineTurnSummaryDetailsQuery,
@@ -1601,6 +1602,12 @@ export const publicApiRoutes = {
         setQueuedMessageGroupBoundaryRequestSchema,
       ),
       response: jsonResponse<ThreadQueuedMessageListResponse>(),
+    }),
+    workspaceFolders: defineRoute({
+      path: "/threads/:id/workspace-folders",
+      method: "get",
+      request: noRequest<PathId>(),
+      response: jsonResponse<ThreadWorkspaceFoldersResponse>(),
     }),
     promptHistory: defineRoute({
       path: "/threads/:id/prompt-history",

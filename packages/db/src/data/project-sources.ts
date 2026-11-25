@@ -3,7 +3,7 @@ import { and, asc, count, desc, eq, inArray, isNull, ne, notInArray } from "driz
 import type { ProjectSource } from "@bb/domain";
 import type { DbConnection } from "../connection.js";
 import type { DbNotifier } from "../notifier.js";
-import { hosts, projectSources } from "../schema.js";
+import { hosts, projects, projectSources } from "../schema.js";
 import { createProjectSourceId } from "../ids.js";
 
 type ProjectSourceRow = typeof projectSources.$inferSelect;
@@ -102,6 +102,32 @@ export function listProjectSourcesByHost(
     .where(eq(projectSources.hostId, hostId))
     .all()
     .map(toProjectSource);
+}
+
+export function listPublicProjectWorkspacesOnHost(
+  db: DbConnection,
+  hostId: string,
+) {
+  return db
+    .select({
+      projectId: projects.id,
+      name: projects.name,
+      path: projectSources.path,
+    })
+    .from(projectSources)
+    .innerJoin(projects, eq(projects.id, projectSources.projectId))
+    .where(
+      and(
+        eq(projectSources.hostId, hostId),
+        eq(projects.kind, "standard"),
+        isNull(projects.deletedAt),
+      ),
+    )
+    .orderBy(asc(projects.sortKey), asc(projects.id))
+    .all()
+    .flatMap(({ projectId, name, path }) =>
+      path === null ? [] : [{ projectId, name, path, hostId }],
+    );
 }
 
 export interface GetProjectSourceForProjectArgs {

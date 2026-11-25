@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useCallback, useRef } from "react";
 import type {
   CommandListResponse,
@@ -202,7 +202,9 @@ export function useProjectPromptHistory(
   });
 }
 
-export function useProjectPathSuggestions(args: UseProjectPathSuggestionsArgs) {
+export function projectPathSuggestionsQueryOptions(
+  args: UseProjectPathSuggestionsArgs,
+) {
   const {
     projectId,
     query,
@@ -212,9 +214,7 @@ export function useProjectPathSuggestions(args: UseProjectPathSuggestionsArgs) {
   } = args;
   const trimmedQuery = query?.trim() ?? "";
   const enabled = Boolean(projectId) && trimmedQuery.length > 0;
-  useProjectDetailRealtimeSubscription(projectId, { enabled });
-
-  return useQuery<WorkspacePathListResponse>({
+  return queryOptions<WorkspacePathListResponse>({
     queryKey: projectPathsQueryKey(
       projectId,
       args.environmentId,
@@ -240,6 +240,16 @@ export function useProjectPathSuggestions(args: UseProjectPathSuggestionsArgs) {
       }),
     enabled,
     ...TYPEAHEAD_QUERY_POLICY,
+  });
+}
+
+export function useProjectPathSuggestions(args: UseProjectPathSuggestionsArgs) {
+  const options = projectPathSuggestionsQueryOptions(args);
+  useProjectDetailRealtimeSubscription(args.projectId, {
+    enabled: Boolean(args.projectId && args.query?.trim()),
+  });
+  return useQuery({
+    ...options,
     placeholderData: (previousData) => previousData,
   });
 }

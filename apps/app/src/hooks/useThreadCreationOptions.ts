@@ -105,6 +105,7 @@ interface ProviderModelReasoningSelection extends ModelReasoningSelection {
 
 type ProviderModelReasoningSelectionSetter = (
   selection: ProviderModelReasoningSelection,
+  options?: { remember?: boolean },
 ) => void;
 
 interface UseThreadCreationOptionsResult<TExecutionInputSources> {
@@ -931,11 +932,14 @@ export function useThreadCreationOptions(
   );
 
   const setProviderModelReasoning = useCallback(
-    ({
-      providerId,
-      model,
-      reasoningLevel: nextReasoningLevel,
-    }: ProviderModelReasoningSelection) => {
+    (
+      {
+        providerId,
+        model,
+        reasoningLevel: nextReasoningLevel,
+      }: ProviderModelReasoningSelection,
+      options?: { remember?: boolean },
+    ) => {
       setTouchedThreadFields((current) =>
         addTouchedThreadFields(current, [
           "selectedProviderId",
@@ -943,22 +947,23 @@ export function useThreadCreationOptions(
           "reasoningLevel",
         ]),
       );
-      if (usesStoredCreateSelections) {
-        if (
-          effectiveProviderId.length > 0 &&
-          effectiveProviderId !== providerId
-        ) {
-          setStoredSelectedModel(selectedModel);
-          setStoredReasoningLevel(reasoningLevel);
-        }
+      if (
+        usesStoredCreateSelections &&
+        effectiveProviderId.length > 0 &&
+        effectiveProviderId !== providerId
+      ) {
+        setStoredSelectedModel(selectedModel);
+        setStoredReasoningLevel(reasoningLevel);
+      }
+      if (usesStoredCreateSelections || options?.remember) {
         setStoredProviderModelReasoning({
           providerId,
           model,
           reasoningLevel: nextReasoningLevel,
         });
         setStoredProviderId(providerId);
-        return;
       }
+      if (usesStoredCreateSelections) return;
       const switchesProvider =
         effectiveProviderId.length > 0 && effectiveProviderId !== providerId;
       if (switchesProvider) {
@@ -1023,14 +1028,16 @@ export function useThreadCreationOptions(
         nextModel,
         reasoningLevel,
       );
-      if (usesStoredCreateSelections) {
+      if (effectiveProviderId) {
         setStoredProviderModelReasoning({
           providerId: effectiveProviderId,
           model: value,
           reasoningLevel: nextReasoningLevel,
         });
-        return;
+        if (!usesStoredCreateSelections)
+          setStoredProviderId(effectiveProviderId);
       }
+      if (usesStoredCreateSelections) return;
       setLocalProvidersUsingDefaults((current) => {
         if (!current.has(effectiveProviderId)) return current;
         const next = new Set(current);
@@ -1052,6 +1059,7 @@ export function useThreadCreationOptions(
       catalogSelectedOnlyModels,
       effectiveProviderId,
       reasoningLevel,
+      setStoredProviderId,
       setStoredProviderModelReasoning,
       usesStoredCreateSelections,
     ],

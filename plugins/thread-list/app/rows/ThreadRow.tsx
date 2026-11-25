@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -91,6 +92,7 @@ import { SidebarThreadDragChip } from "../dnd/sidebarThreadDragChip.js";
 import { SplitPaneMiniMap } from "@/components/ui/split-pane-mini-map";
 import { ThreadRowQuickActions } from "./ThreadRowQuickActions.js";
 import { toThreadActionTarget } from "./threadActionTarget.js";
+import { useSidebarArchiveDrag } from "../dnd/sidebarArchiveDrag.js";
 import {
   useIsSelectionHidingActiveRow,
   useIsThreadSelected,
@@ -390,6 +392,17 @@ function ThreadRowComponent({
       startEditing();
     },
   });
+  const archiveDrag = useSidebarArchiveDrag();
+  const restoreAction = isArchived ? quickActions[0]?.action.run : undefined;
+  useLayoutEffect(() => {
+    if (archiveDrag === null || restoreAction === undefined) return;
+    archiveDrag.restoreActions.set(thread.id, restoreAction);
+    return () => {
+      if (archiveDrag.restoreActions.get(thread.id) === restoreAction) {
+        archiveDrag.restoreActions.delete(thread.id);
+      }
+    };
+  }, [archiveDrag, restoreAction, thread.id]);
   const customizeRowActions = useCustomizeThreadRowActions();
   const isCompactViewport = useIsCompactViewport();
   const pendingMenuCustomize = useRef<(() => void) | null>(null);

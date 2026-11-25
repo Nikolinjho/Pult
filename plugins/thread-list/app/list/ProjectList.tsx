@@ -18,10 +18,12 @@ import {
   type ReactNode,
 } from "react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { DndContext } from "@dnd-kit/core";
 import { toast } from "sonner";
 import type { SidebarThread } from "../model/sidebar-thread.js";
 import {
   experimental_useProviders,
+  experimental_useThreadRequests,
   useBbNavigate,
   useSdk,
 } from "@get-bb/plugin-sdk/app";
@@ -40,6 +42,11 @@ import {
   type ProjectThreadNode,
 } from "../model/project-thread-groups.js";
 import { useSectionThreadDnd } from "../dnd/useSectionThreadDnd.js";
+import { SectionThreadDndProvider } from "../dnd/SectionThreadDndContext.js";
+import {
+  SidebarArchiveDragProvider,
+  type SidebarArchiveDropTarget,
+} from "../dnd/sidebarArchiveDrag.js";
 import { useNestDropPreview } from "../dnd/useNestDropPreview.js";
 import {
   getErrorCode,
@@ -61,6 +68,7 @@ import {
 import {
   ChronologicalSectionThreadSections,
   ProjectThreadTree,
+  SectionThreadDragOverlayPortal,
 } from "./ProjectRow.js";
 import type { ProjectThreadListState } from "./ProjectRow.js";
 import { buildMachineThreadGroups } from "../model/machine-thread-groups.js";
@@ -141,6 +149,7 @@ export interface ProjectListProps {
 interface ProjectListShellProps {
   children: ReactNode;
   archivedSection?: ReactNode;
+  dropTarget?: SidebarArchiveDropTarget | null;
   showActiveThreads?: boolean;
 }
 
@@ -383,10 +392,14 @@ function ProjectListNavigationLoadingRow({
 function ProjectListScrollArea({
   children,
   className,
+  dropTarget,
+  highlighted,
   label,
 }: {
   children: ReactNode;
   className: string;
+  dropTarget?: SidebarArchiveDropTarget;
+  highlighted: boolean;
   label: string;
 }) {
   return (
@@ -394,8 +407,12 @@ function ProjectListScrollArea({
       aria-label={label}
       role="region"
       data-sidebar="content"
+      data-sidebar-archive-drop-target={dropTarget}
+      data-sidebar-archive-drop-over={highlighted || undefined}
       className={cn(
         "min-h-0 overflow-auto overscroll-y-contain [scrollbar-gutter:stable]",
+        highlighted &&
+          "rounded-md bg-primary/10 ring-1 ring-primary/60 ring-inset",
         className,
       )}
     >
@@ -411,6 +428,7 @@ function ProjectListScrollArea({
 export function ProjectListShell({
   children,
   archivedSection,
+  dropTarget,
   showActiveThreads = true,
 }: ProjectListShellProps) {
   const giveArchivePriority = !showActiveThreads && archivedSection != null;
@@ -422,6 +440,8 @@ export function ProjectListShell({
       >
         <ProjectListScrollArea
           label="Threads"
+          dropTarget={archivedSection != null ? "threads" : undefined}
+          highlighted={dropTarget === "threads"}
           className={giveArchivePriority ? "max-h-[40%] shrink-0" : "flex-1"}
         >
           {children}
@@ -429,6 +449,8 @@ export function ProjectListShell({
         {archivedSection != null && (
           <ProjectListScrollArea
             label="Archived"
+            dropTarget="archived"
+            highlighted={dropTarget === "archived"}
             className={giveArchivePriority ? "flex-1" : "max-h-[40%] shrink-0"}
           >
             {archivedSection}
@@ -436,6 +458,48 @@ export function ProjectListShell({
         )}
       </div>
     </ThreadRowNavigationProvider>
+  );
+}
+
+const ARCHIVED_THREAD_CONTAINER_ID = "sidebar:archived-threads";
+const EMPTY_ARCHIVED_SECTION_ORDER: readonly SidebarSectionId[] = [];
+const EMPTY_PINNED_ARCHIVED_THREADS: readonly SidebarThread[] = [];
+const ignoreArchivedReorder = () => {};
+
+function DraggableArchivedThreadTree({
+  rootItems,
+  ...props
+}: ComponentProps<typeof ProjectThreadTree> & {
+  rootItems: readonly ProjectThreadItem[];
+}) {
+  const archiveDnd = useSectionThreadDnd({
+    containerId: ARCHIVED_THREAD_CONTAINER_ID,
+    enabled: true,
+    restoreOnly: true,
+    rootItems,
+    topLevelSectionOrder: EMPTY_ARCHIVED_SECTION_ORDER,
+    onTopLevelSectionOrderChange: ignoreArchivedReorder,
+    pinnedReorderPending: false,
+    pinnedThreads: EMPTY_PINNED_ARCHIVED_THREADS,
+    onReorderPinnedThread: ignoreArchivedReorder,
+  });
+  const tree = (
+    <ProjectThreadTree
+      {...props}
+      rootItems={rootItems}
+      dndParentKey={ARCHIVED_THREAD_CONTAINER_ID}
+    />
+  );
+  if (archiveDnd === null) return tree;
+  return (
+    <DndContext {...archiveDnd.dndContextProps}>
+      <SectionThreadDndProvider value={archiveDnd}>
+        {tree}
+        <SectionThreadDragOverlayPortal
+          activeThread={archiveDnd.activeThread}
+        />
+      </SectionThreadDndProvider>
+    </DndContext>
   );
 }
 
@@ -1364,6 +1428,26 @@ function ProjectListComponent({
   onProjectSelect,
 }: ProjectListProps) {
   const sdk = useSdk();
+  const { requestArchive } = experimental_useThreadRequests();
+  const [dropTarget, setDropTarget] = useState<SidebarArchiveDropTarget | null>(
+    null,
+  );
+  const [restoreActions] = useState(
+    () => new Map<string, () => Promise<void>>(),
+  );
+  const archiveDrag = useMemo(
+    () => ({
+      setDropTarget,
+      archiveThreads: (threadIds: readonly string[]) => {
+        void requestArchive(threadIds);
+      },
+      restoreThread: (threadId: string) => {
+        void restoreActions.get(threadId)?.();
+      },
+      restoreActions,
+    }),
+    [requestArchive, restoreActions],
+  );
   const navigate = useBbNavigate();
   const { providers } = experimental_useProviders();
   const {
@@ -1771,7 +1855,9 @@ function ProjectListComponent({
   const showArchivedSection =
     archivedItems.length > 0 ||
     (archived !== null &&
-      (archived.status !== "ready" || archived.hasNextPage));
+      (showActiveThreads ||
+        archived.status !== "ready" ||
+        archived.hasNextPage));
   const archivedSection = showArchivedSection ? (
     <TopLevelSidebarSection
       label="Archived"
@@ -1782,7 +1868,7 @@ function ProjectListComponent({
       }}
     >
       {archivedItems.length > 0 && (
-        <ProjectThreadTree
+        <DraggableArchivedThreadTree
           rootItems={archivedItems}
           threadListState={{
             status: "ready",
@@ -1835,6 +1921,7 @@ function ProjectListComponent({
     >
       <ProjectListShell
         archivedSection={archivedSection}
+        dropTarget={dropTarget}
         showActiveThreads={showActiveThreads}
       >
         <SidebarDraftPresenceSync />
@@ -1937,7 +2024,9 @@ function ProjectListComponent({
   return (
     <SidebarProjectNamesContext.Provider value={projectNamesById}>
       <SidebarProvidersContext.Provider value={providers}>
-        {content}
+        <SidebarArchiveDragProvider value={archiveDrag}>
+          {content}
+        </SidebarArchiveDragProvider>
       </SidebarProvidersContext.Provider>
     </SidebarProjectNamesContext.Provider>
   );

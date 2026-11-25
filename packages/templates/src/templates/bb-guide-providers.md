@@ -7,6 +7,9 @@ editingNotes: Keep flags accurate against the CLI implementation.
 ---
 Provider commands
 
+Manually choosing a model in a thread also remembers its provider and model for
+the next New thread composer. Existing threads open with their own model.
+
 Providers are agent backends (e.g., codex, claude-code). Each supports different models.
 
   pult provider list [--machine <id-or-name> | --environment <id>]

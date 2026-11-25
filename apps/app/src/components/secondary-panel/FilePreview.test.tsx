@@ -523,6 +523,47 @@ describe("FilePreview", () => {
     expect(screen.queryByRole("button", { name: "Load full file" })).toBeNull();
   });
 
+  it("opens large HTML in Raw and loads the same sandboxed preview on demand", () => {
+    const path = "reports/large.html";
+    const url = "/file-content/reports/large.html";
+    const { rerender } = render(
+      <SecondaryPanelFilePreview
+        activePath={path}
+        filePreview={undefined}
+        isLoading
+      />,
+    );
+    rerender(
+      <SecondaryPanelFilePreview
+        activePath={path}
+        filePreview={{
+          path,
+          url,
+          mimeType: "text/html",
+          kind: "text",
+          content: "<!--" + "é".repeat(3 * 1024 * 1024) + "--><h1>Report</h1>",
+        }}
+        htmlPreviewUrl={url}
+        isLoading={false}
+      />,
+    );
+
+    const rawButton = screen.getByRole("button", { name: "Raw" });
+    const previewButton = screen.getByRole("button", { name: "Preview" });
+    expect(rawButton.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText(/larger than 5 MiB/)).toBeTruthy();
+    expect(document.querySelector("iframe")).toBeNull();
+
+    fireEvent.click(previewButton);
+    const frame = screen.getByTitle(path);
+    expect(frame.getAttribute("src")).toBe(url);
+    expect(frame.getAttribute("sandbox")).toBe("allow-scripts");
+
+    fireEvent.click(rawButton);
+    fireEvent.click(previewButton);
+    expect(screen.getByTitle(path)).toBe(frame);
+  });
+
   it("draws a supplied Preview body under BB's header and keeps Raw as BB's code view", async () => {
     const renderPreview = vi.fn(({ content, url }) => (
       <div data-testid="plugin-preview" data-url={url}>

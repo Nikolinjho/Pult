@@ -4,7 +4,7 @@ import {
   type FilePreviewState,
   type TextFilePreviewKind,
 } from "./FilePreview";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { BbSourceCodeSplit } from "@/components/code/BbSourceCodeSplit";
 import { hashSourceContents } from "@/components/code/source-code-budget";
 import { useRequestPierreWorkerPool } from "@/lib/pierre-worker-pool-gate";
@@ -17,7 +17,7 @@ import type {
   TextFilePreview,
 } from "@bb/client-core";
 import {
-  FILE_PREVIEW_HTML_MAX_BYTES,
+  FILE_PREVIEW_HTML_AUTO_RENDER_MAX_BYTES,
   isCsvFilePreview,
   isHtmlFilePreviewPath,
   isMarkdownFilePreview,
@@ -124,11 +124,13 @@ function resolveSecondaryPanelFilePreviewState({
     htmlPreviewUrl !== null &&
     isHtmlFilePreviewPath(activePath) &&
     filePreview.kind === "text" &&
-    new TextEncoder().encode(filePreview.content).byteLength <=
-      FILE_PREVIEW_HTML_MAX_BYTES
+    filePreview.content.length > 0
   ) {
     return {
       kind: "html",
+      openInRaw:
+        new TextEncoder().encode(filePreview.content).byteLength >
+        FILE_PREVIEW_HTML_AUTO_RENDER_MAX_BYTES,
       file: buildTextPreviewFile({ activePath, filePreview }),
       iframe: {
         sandbox: GENERIC_HTML_IFRAME_SANDBOX,
@@ -191,14 +193,18 @@ export function SecondaryPanelFilePreview({
     void BbSourceCodeSplit.preload();
     requestCodeWorkers();
   }, [requestCodeWorkers]);
-  const state = resolveSecondaryPanelFilePreviewState({
-    activePath,
-    error,
-    filePreview,
-    htmlPreviewUrl,
-    isLoading,
-    lineRange,
-  });
+  const state = useMemo(
+    () =>
+      resolveSecondaryPanelFilePreviewState({
+        activePath,
+        error,
+        filePreview,
+        htmlPreviewUrl,
+        isLoading,
+        lineRange,
+      }),
+    [activePath, error, filePreview, htmlPreviewUrl, isLoading, lineRange],
+  );
   return (
     <FilePreviewSurface
       path={activePath}

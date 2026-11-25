@@ -1,18 +1,33 @@
 import { useMemo } from "react";
+import { useQueries } from "@tanstack/react-query";
+import { resolveHostPath, isHostPathWithin } from "@bb/domain";
+import type { ThreadWorkspaceFolder } from "@bb/server-contract";
+import { projectPathSuggestionsQueryOptions } from "./queries/project-queries";
 import {
+  PATH_SUGGESTION_DEBOUNCE_MS,
   usePathSuggestions,
   type PathSuggestion,
   type PathSuggestionSource,
 } from "./usePathSuggestions";
+import { useDebouncedValue } from "./useDebouncedValue";
 
-export interface FilePathSearchSuggestion {
-  source: PathSuggestionSource;
+interface FilePathSearchMatch {
   entryKind: "file";
   path: string;
   name: string;
   score: number;
   positions: number[];
 }
+
+export type FilePathSearchSuggestion = FilePathSearchMatch &
+  (
+    | { source: PathSuggestionSource }
+    | {
+        source: "workspace-folder";
+        folder: ThreadWorkspaceFolder;
+        absolutePath: string;
+      }
+  );
 
 interface UseFileSearchSuggestionsArgs {
   projectId: string | undefined;
@@ -21,6 +36,8 @@ interface UseFileSearchSuggestionsArgs {
   environmentId: string | null;
   hostId?: string | null;
   currentThreadId?: string;
+  workspaceFolders?: readonly ThreadWorkspaceFolder[];
+  selectedFolderId?: string | null;
 }
 
 interface UseFileSearchSuggestionsResult {
@@ -41,46 +58,104 @@ function isFilePathSuggestion(
   return suggestion.entryKind === "file";
 }
 
-function toFileSearchSuggestion(
-  suggestion: FilePathSuggestion,
-): FilePathSearchSuggestion {
-  return {
-    source: suggestion.source,
-    entryKind: "file",
-    path: suggestion.path,
-    name: suggestion.name,
-    score: suggestion.score,
-    positions: suggestion.positions,
-  };
-}
-
 export function useFileSearchSuggestions(
   args: UseFileSearchSuggestionsArgs,
 ): UseFileSearchSuggestionsResult {
+  const selectedFolderId = args.selectedFolderId ?? null;
+  const workspaceFolders = args.workspaceFolders ?? [];
+  const folders =
+    selectedFolderId === null
+      ? workspaceFolders
+      : workspaceFolders.filter(
+          (folder) => folder.projectId === selectedFolderId,
+        );
+  const searchDefaultSources = selectedFolderId === null;
   const pathSuggestions = usePathSuggestions({
-    projectId: args.projectId,
+    projectId: searchDefaultSources ? args.projectId : undefined,
     query: args.query,
     limit: args.limit,
-    environmentId: args.environmentId,
+    environmentId: searchDefaultSources ? args.environmentId : null,
     hostId: args.hostId,
-    currentThreadId: args.currentThreadId,
+    currentThreadId: searchDefaultSources ? args.currentThreadId : undefined,
     includeDirectories: false,
   });
-  const suggestions = useMemo<FilePathSearchSuggestion[]>(
-    () =>
-      pathSuggestions.suggestions
-        .filter(isFilePathSuggestion)
-        .map(toFileSearchSuggestion),
-    [pathSuggestions.suggestions],
-  );
-  const canSearchWorkspace = Boolean(args.projectId);
-  const canSearchThreadStorage = Boolean(args.currentThreadId);
+  const query = args.query?.trim() ?? "";
+  const debouncedQuery = useDebouncedValue(query, PATH_SUGGESTION_DEBOUNCE_MS);
+  const folderSearch = useQueries({
+    queries: folders.map((folder) =>
+      projectPathSuggestionsQueryOptions({
+        projectId: folder.projectId,
+        hostId: folder.hostId,
+        environmentId: null,
+        query: debouncedQuery,
+        limit: args.limit,
+        includeFiles: true,
+        includeDirectories: false,
+      }),
+    ),
+    combine: (queries) => ({
+      paths: queries.map((result) => result.data?.paths),
+      fetching: queries.some((result) => result.isFetching),
+      failed: queries.some((result) => result.isError),
+    }),
+  });
 
+  const suggestions = useMemo<FilePathSearchSuggestion[]>(() => {
+    if (!query) return [];
+    const defaultMatches =
+      pathSuggestions.suggestions.filter(isFilePathSuggestion);
+    const folderMatches = folders.flatMap((folder, index) =>
+      (folderSearch.paths[index] ?? []).flatMap((entry) => {
+        const absolutePath = resolveHostPath({
+          rootPath: folder.path,
+          path: entry.path,
+        });
+        if (
+          entry.kind !== "file" ||
+          absolutePath === null ||
+          !isHostPathWithin({
+            rootPath: folder.path,
+            candidatePath: absolutePath,
+          })
+        ) {
+          return [];
+        }
+        return [
+          {
+            ...entry,
+            entryKind: "file" as const,
+            source: "workspace-folder" as const,
+            folder,
+            absolutePath,
+          },
+        ];
+      }),
+    );
+    return [...defaultMatches, ...folderMatches]
+      .sort((left, right) => right.score - left.score)
+      .slice(0, args.limit);
+  }, [
+    args.limit,
+    folderSearch.paths,
+    folders,
+    pathSuggestions.suggestions,
+    query,
+  ]);
+
+  const isDebouncing =
+    Boolean(query) &&
+    (pathSuggestions.isDebouncing ||
+      (folders.length > 0 && query !== debouncedQuery));
+  const canSearchDefaultSources =
+    searchDefaultSources && Boolean(args.projectId || args.currentThreadId);
   return {
     suggestions,
-    isLoading: suggestions.length === 0 && pathSuggestions.isLoading,
-    fileSearchError: pathSuggestions.isError,
-    isDebouncing: pathSuggestions.isDebouncing,
-    isUnavailable: !canSearchWorkspace && !canSearchThreadStorage,
+    isLoading:
+      suggestions.length === 0 &&
+      (pathSuggestions.isLoading || isDebouncing || folderSearch.fetching),
+    fileSearchError:
+      pathSuggestions.isError || (Boolean(query) && folderSearch.failed),
+    isDebouncing,
+    isUnavailable: !canSearchDefaultSources && folders.length === 0,
   };
 }

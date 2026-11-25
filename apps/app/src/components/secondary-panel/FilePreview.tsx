@@ -99,6 +99,7 @@ export type FilePreviewState =
   | { kind: "video"; url: string }
   | {
       kind: "html";
+      openInRaw?: boolean;
       file: FilePreviewFile;
       iframe: IframeFilePreviewTarget;
       lineRange: FilePreviewLineRange | null;
@@ -472,38 +473,27 @@ export function FilePreview({
   const [iframeLoad, setIframeLoad] = useState<{
     key: string;
     status: IframeLoadState;
+    hasRendered: boolean;
   }>({
     key: iframeKey,
     status: "loading",
+    hasRendered: false,
   });
-  if (iframeLoad.key !== iframeKey) {
-    setIframeLoad({ key: iframeKey, status: "loading" });
-  }
-  const iframeLoadState =
-    iframeLoad.key === iframeKey ? iframeLoad.status : "loading";
-  const iframePreview =
-    iframeTarget === null ? null : (
-      <IframeFilePreview
-        key={iframeKey}
-        {...iframeTarget}
-        loadState={iframeLoadState}
-        onLoadStateChange={(status) =>
-          setIframeLoad((current) =>
-            current.key === iframeKey ? { key: iframeKey, status } : current,
-          )
-        }
-      />
-    );
+  const iframeMatches = iframeLoad.key === iframeKey;
+  const iframeLoadState = iframeMatches ? iframeLoad.status : "loading";
   const toggleKind = getFilePreviewToggleKind(state);
   const filePreviewLineRange = getFilePreviewLineRange(state);
   const rawContents = getRawFilePreviewContents(state);
   const externalUrl = getFilePreviewExternalUrl(state);
-  const [viewMode, setViewMode] = useState<FilePreviewViewMode>(
-    getInitialFilePreviewViewMode({
-      lineRange: filePreviewLineRange,
-      toggleKind,
-    }),
-  );
+  const openHtmlInRaw = state.kind === "html" && state.openInRaw === true;
+  const initialViewMode = openHtmlInRaw
+    ? "source"
+    : getInitialFilePreviewViewMode({
+        lineRange: filePreviewLineRange,
+        toggleKind,
+      });
+  const [selectedViewMode, setViewMode] =
+    useState<FilePreviewViewMode>(initialViewMode);
   const [lineOverflowMode, setLineOverflowMode] = useState<CodeOverflowMode>(
     DEFAULT_CODE_OVERFLOW_MODE,
   );
@@ -511,21 +501,24 @@ export function FilePreview({
     lineRange: filePreviewLineRange,
     path,
     toggleKind,
+    initialViewMode,
   });
-  if (
+  const resetsViewMode =
     viewModeSource.lineRange !== filePreviewLineRange ||
     viewModeSource.path !== path ||
-    viewModeSource.toggleKind !== toggleKind
-  ) {
-    setViewModeSource({ lineRange: filePreviewLineRange, path, toggleKind });
-    setViewMode(
-      getInitialFilePreviewViewMode({
-        lineRange: filePreviewLineRange,
-        toggleKind,
-      }),
-    );
+    viewModeSource.toggleKind !== toggleKind ||
+    viewModeSource.initialViewMode !== initialViewMode;
+  if (resetsViewMode) {
+    setViewModeSource({
+      lineRange: filePreviewLineRange,
+      path,
+      toggleKind,
+      initialViewMode,
+    });
+    setViewMode(initialViewMode);
   }
 
+  const viewMode = resetsViewMode ? initialViewMode : selectedViewMode;
   const renderPreview = useContext(FilePreviewRenderPreviewContext);
   const bodyViewMode: FilePreviewViewMode =
     toggleKind === null ? "preview" : viewMode;
@@ -540,6 +533,32 @@ export function FilePreview({
   const usesCustomPreviewLayout = customPreviewFile !== null;
   const usesIframeLayout =
     state.kind === "html" && viewMode === "preview" && !usesCustomPreviewLayout;
+  if (!iframeMatches) {
+    setIframeLoad({
+      key: iframeKey,
+      status: "loading",
+      hasRendered: usesIframeLayout,
+    });
+  } else if (usesIframeLayout && !iframeLoad.hasRendered) {
+    setIframeLoad({ ...iframeLoad, hasRendered: true });
+  }
+  const showIframe =
+    !openHtmlInRaw ||
+    usesIframeLayout ||
+    (iframeMatches && iframeLoad.hasRendered);
+  const iframePreview =
+    !showIframe || iframeTarget === null ? null : (
+      <IframeFilePreview
+        key={iframeKey}
+        {...iframeTarget}
+        loadState={iframeLoadState}
+        onLoadStateChange={(status) =>
+          setIframeLoad((current) =>
+            current.key === iframeKey ? { ...current, status } : current,
+          )
+        }
+      />
+    );
   const usesCodeLayout = usesCodeViewLayout(state, bodyViewMode);
   const showLineOverflowToggle = usesCodeLayout;
   const usesMarkdownPreviewLayout =
@@ -601,6 +620,12 @@ export function FilePreview({
           viewMode={viewMode}
           onViewModeChange={setViewMode}
         />
+      ) : null}
+      {openHtmlInRaw && bodyViewMode === "source" ? (
+        <p className="shrink-0 border-b border-border px-4 py-2 text-sm text-muted-foreground">
+          HTML files larger than 5 MiB open in Raw. Select Preview to render
+          this file.
+        </p>
       ) : null}
       {renderPreview !== null && customPreviewFile !== null ? (
         <div className="min-h-0 flex-1 overflow-hidden">

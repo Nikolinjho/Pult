@@ -1447,3 +1447,16 @@ export const threadStoragePathListResponseSchema =
 export type ThreadStoragePathListResponse = z.infer<
   typeof threadStoragePathListResponseSchema
 >;
+
+export const threadWorkspaceFoldersResponseSchema = z.array(
+  z.object({
+    projectId: z.string(),
+    name: z.string(),
+    path: z.string(),
+    hostId: z.string(),
+  }),
+);
+export type ThreadWorkspaceFoldersResponse = z.infer<
+  typeof threadWorkspaceFoldersResponseSchema
+>;
+export type ThreadWorkspaceFolder = ThreadWorkspaceFoldersResponse[number];

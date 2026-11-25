@@ -722,6 +722,22 @@ export function allThreadQueuedMessagesQueryKeyPrefix(): ThreadQueuedMessagesQue
   return [THREAD_QUEUED_MESSAGES_QUERY_KEY];
 }
 
+export function threadWorkspaceFoldersQueryKeyPrefix(threadId?: string) {
+  return threadId === undefined
+    ? (["thread-workspace-folders"] as const)
+    : (["thread-workspace-folders", threadId] as const);
+}
+
+export function threadWorkspaceFoldersQueryKey(
+  threadId: string,
+  environmentId: string | null,
+) {
+  return [
+    ...threadWorkspaceFoldersQueryKeyPrefix(threadId),
+    environmentId,
+  ] as const;
+}
+
 export function threadPromptHistoryQueryKey(
   threadId: string,
 ): ThreadPromptHistoryQueryKey {

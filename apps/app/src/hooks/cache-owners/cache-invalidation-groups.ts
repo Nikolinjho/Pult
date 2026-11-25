@@ -19,6 +19,7 @@ import {
   threadQueuedMessagesQueryKey,
   threadPendingInteractionsQueryKey,
   threadPromptHistoryQueryKey,
+  threadWorkspaceFoldersQueryKeyPrefix,
   threadPromptHistoryQueryKeyPrefix,
   threadQueryKey,
   threadConversationOutlineQueryKeyPrefix,
@@ -45,6 +46,7 @@ export function getProjectListInvalidationQueryKeys(): QueryKey[] {
     projectsQueryKey(),
     sidebarNavigationQueryKey(),
     threadSearchQueryKeyPrefix(),
+    threadWorkspaceFoldersQueryKeyPrefix(),
   ];
 }
 
@@ -63,6 +65,7 @@ export function getProjectSourceDependentInvalidationQueryKeys({
     projectsQueryKey(),
     sidebarNavigationQueryKey(),
     hostPathExistenceQueryKeyPrefix(),
+    threadWorkspaceFoldersQueryKeyPrefix(),
   ];
   if (!projectId) {
     return [
@@ -165,9 +168,12 @@ export function getThreadQueueContentInvalidationQueryKeys({
 export function getThreadPromptHistoryInvalidationQueryKeys({
   threadId,
 }: ThreadScopedInvalidationArgs): QueryKey[] {
-  return threadId
-    ? [threadPromptHistoryQueryKey(threadId)]
-    : [threadPromptHistoryQueryKeyPrefix()];
+  return [
+    threadId
+      ? threadPromptHistoryQueryKey(threadId)
+      : threadPromptHistoryQueryKeyPrefix(),
+    threadWorkspaceFoldersQueryKeyPrefix(threadId),
+  ];
 }
 
 export function getThreadPendingInteractionInvalidationQueryKeys({

@@ -1,0 +1,36 @@
+import type { Command } from "commander";
+import { action } from "../../action.js";
+import { createCliBbSdk } from "../../client.js";
+import { outputJson } from "../../command-result.js";
+import { requireThreadIdOrSelf } from "../helpers.js";
+
+export function registerWorkspaceFoldersCommand(
+  parent: Command,
+  getUrl: () => string,
+): void {
+  parent
+    .command("workspace-folders [id]")
+    .description(
+      "List repository checkouts included in this thread's file search",
+    )
+    .option("--self", "Use the current thread")
+    .option("--json", "Print machine-readable JSON output")
+    .action(
+      action(
+        async (
+          id: string | undefined,
+          options: { self?: boolean; json?: boolean },
+        ) => {
+          const threadId = requireThreadIdOrSelf(id, options);
+          const folders = await createCliBbSdk(
+            getUrl(),
+          ).threads.workspaceFolders({
+            threadId,
+          });
+          if (outputJson(options, folders)) return;
+          for (const folder of folders)
+            console.log(`${folder.name}\t${folder.path}`);
+        },
+      ),
+    );
+}

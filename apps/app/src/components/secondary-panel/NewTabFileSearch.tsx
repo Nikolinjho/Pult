@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import type { ThreadWorkspaceFolder } from "@bb/server-contract";
 import { directoryFromPath } from "@bb/thread-view";
 import {
   COARSE_POINTER_COMPACT_ICON_SIZE_CLASS,
@@ -64,6 +65,7 @@ export interface NewTabFileSearchProps {
   onSelect: (selection: FileSearchSelection) => void;
   recentItemsThreadId?: string | null;
   showFileSearch?: boolean;
+  workspaceFolders?: readonly ThreadWorkspaceFolder[];
 }
 
 interface FileResultRowProps {
@@ -152,14 +154,16 @@ const FILE_SEARCH_SECTION_LABELS = {
 const FILE_SEARCH_SOURCE_LABELS = {
   workspace: "Workspace",
   "thread-storage": "Thread storage",
-} satisfies Record<FileSearchSource, string>;
+} satisfies Record<Exclude<FileSearchSource, "workspace-folder">, string>;
 
 const RECENT_ENTRY_ID_PREFIX = "file-search-result-recent";
 
 function getFileSearchResultId(suggestion: FilePathSearchSuggestion): string {
-  return `file-search-result-${suggestion.source}-${encodeURIComponent(
-    suggestion.path,
-  )}`;
+  const source =
+    suggestion.source === "workspace-folder"
+      ? suggestion.folder.projectId
+      : suggestion.source;
+  return `file-search-result-${source}-${encodeURIComponent(suggestion.path)}`;
 }
 
 function getFileSearchEntryId(entry: FileSearchSectionEntry): string {
@@ -177,7 +181,11 @@ function getFileSearchEntryId(entry: FileSearchSectionEntry): string {
 function getFileSearchResultTitle(
   suggestion: FilePathSearchSuggestion,
 ): string {
-  return `${FILE_SEARCH_SOURCE_LABELS[suggestion.source]}: ${suggestion.path}`;
+  const source =
+    suggestion.source === "workspace-folder"
+      ? suggestion.folder.name
+      : FILE_SEARCH_SOURCE_LABELS[suggestion.source];
+  return `${source}: ${suggestion.path}`;
 }
 
 function isNavigableEntry(entry: FileSearchSectionEntry): boolean {
@@ -313,7 +321,8 @@ function FileResultRow({
     onSelect(suggestion);
   }, [onSelect, suggestion]);
   const directory = directoryFromPath(suggestion.path);
-  const secondaryDirectory = directory || null;
+  const folderName =
+    suggestion.source === "workspace-folder" ? suggestion.folder.name : null;
   const iconName = resolveRightPanelFileIconName(suggestion.path);
 
   return (
@@ -344,9 +353,14 @@ function FileResultRow({
           aria-hidden
         />
         <span className="truncate">{suggestion.name}</span>
-        {secondaryDirectory !== null ? (
+        {folderName ? (
+          <span className="shrink-0 max-w-1/3 truncate text-muted-foreground">
+            {folderName}
+          </span>
+        ) : null}
+        {directory ? (
           <TruncateStart className="text-muted-foreground [flex-shrink:9999]">
-            {secondaryDirectory}
+            {directory}
           </TruncateStart>
         ) : null}
       </div>
@@ -453,6 +467,8 @@ function ShowMoreToggle({
   );
 }
 
+const EMPTY_WORKSPACE_FOLDERS: readonly ThreadWorkspaceFolder[] = [];
+
 export function NewTabFileSearch({
   projectId,
   environmentId,
@@ -465,6 +481,7 @@ export function NewTabFileSearch({
   onSelect,
   recentItemsThreadId,
   showFileSearch = true,
+  workspaceFolders = EMPTY_WORKSPACE_FOLDERS,
 }: NewTabFileSearchProps) {
   const quickOpenShortcut = useAppCommandShortcut("file.quickOpen");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -472,6 +489,12 @@ export function NewTabFileSearch({
   const listboxId = useId();
   const isPointerCoarse = usePointerCoarse();
   const [query, setQuery] = useState(initialQuery);
+  const [folderId, setFolderId] = useState<string | null>(null);
+  const selectedFolderId = workspaceFolders.some(
+    (folder) => folder.projectId === folderId,
+  )
+    ? folderId
+    : null;
   const [activeIndex, setActiveIndex] = useState(-1);
   const [isRecentExpanded, setIsRecentExpanded] = useState(false);
   const [nowMs] = useState(() => Date.now());
@@ -497,6 +520,8 @@ export function NewTabFileSearch({
     environmentId,
     hostId,
     currentThreadId,
+    workspaceFolders,
+    selectedFolderId,
   });
   const matchedActions = useMemo(
     () => matchNewTabActions(actions, trimmedQuery),
@@ -588,7 +613,11 @@ export function NewTabFileSearch({
 
   const handleFileSelect = useCallback(
     (suggestion: FilePathSearchSuggestion) => {
-      onSelect({ source: suggestion.source, path: suggestion.path });
+      if (suggestion.source === "workspace-folder") {
+        onSelect({ source: "workspace-folder", path: suggestion.absolutePath });
+      } else {
+        onSelect({ source: suggestion.source, path: suggestion.path });
+      }
     },
     [onSelect],
   );
@@ -704,6 +733,35 @@ export function NewTabFileSearch({
           />
         ) : null}
       </div>
+      {workspaceFolders.length > 0 ? (
+        <div
+          role="group"
+          aria-label="Search workspace folders"
+          className="flex flex-wrap gap-1"
+        >
+          {[
+            { projectId: null, name: "All files", path: "" },
+            ...workspaceFolders,
+          ].map((folder) => (
+            <button
+              key={folder.projectId ?? "all"}
+              type="button"
+              aria-pressed={selectedFolderId === folder.projectId}
+              title={folder.path || undefined}
+              onClick={() => setFolderId(folder.projectId)}
+              className={cn(
+                "min-h-6 max-w-full truncate rounded border border-border px-2 py-0.5 max-md:pointer-coarse:min-h-9",
+                COARSE_POINTER_TEXT_SM_CLASS,
+                selectedFolderId === folder.projectId
+                  ? "bg-state-active text-foreground"
+                  : "text-muted-foreground hover:bg-state-hover",
+              )}
+            >
+              {folder.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {hasQuery ? null : idleActions}
       {isUnavailable ? (
         <FileSearchMessage

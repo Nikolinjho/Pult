@@ -201,6 +201,23 @@ describe("ThreadPromptContextBanner", () => {
     },
   );
 
+  it("explains a removed workspace without repeating the status label", () => {
+    render(
+      <Banner
+        gitSection={null}
+        gitSectionPending={false}
+        archivedSection={{ archivedAt: 1_731_456_000_000 }}
+        environmentGoneSection={{ status: "destroyed" }}
+        parentThreadSection={null}
+        childThreadsSection={null}
+        expandedSection="bb--core/status"
+        onToggleSection={noop}
+      />,
+    );
+    expect(screen.getAllByText(/Environment unavailable/)).toHaveLength(1);
+    expect(screen.getByText(/The workspace was removed/)).toBeTruthy();
+  });
+
   it("shows the machine removal explanation once the status is expanded", () => {
     render(
       <Banner

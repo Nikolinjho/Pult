@@ -948,7 +948,7 @@ export function ThreadDetailPromptArea({
         setOverriddenFallbackIdentity(fallbackIdentity);
       }
       beginHandoff();
-      setProviderModelReasoning(selection);
+      setProviderModelReasoning(selection, { remember: true });
     },
     [beginHandoff, fallbackIdentity, setProviderModelReasoning],
   );

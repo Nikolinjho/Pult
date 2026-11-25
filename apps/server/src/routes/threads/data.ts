@@ -57,6 +57,7 @@ import {
   getLatestTurnFinalOutput,
   listThreadEventRows,
 } from "../../services/threads/thread-data.js";
+import { listThreadWorkspaceFolders } from "../../services/threads/thread-workspace-folders.js";
 import { listThreadPromptHistory } from "../../services/prompt-history.js";
 import { tryResolveExistingThreadExecutionPlan } from "../../services/threads/thread-execution-plan.js";
 import {
@@ -344,6 +345,10 @@ export function registerThreadDataRoutes(app: Hono, deps: AppDeps): void {
       listQueuedThreadMessages(deps.db, threadId).map(toThreadQueuedMessage),
     );
   });
+
+  get(routes.workspaceFolders, (context) =>
+    context.json(listThreadWorkspaceFolders(deps, context.req.param("id"))),
+  );
 
   get(routes.promptHistory, (context, query) => {
     const threadId = context.req.param("id");

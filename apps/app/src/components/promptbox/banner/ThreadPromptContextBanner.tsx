@@ -145,7 +145,7 @@ const ENVIRONMENT_GONE_STATUS_COPY: Record<
 > = {
   destroyed: {
     description:
-      "Environment unavailable. You can still view this thread’s history.",
+      "The workspace was removed. You can still view this thread’s history.",
     label: "Environment unavailable",
   },
   removed: {

@@ -64,6 +64,7 @@ Sections:
 
 Inspecting:
 
+  pult thread workspace-folders [id]         List mentioned checkouts included in file search (--self, --json)
   pult thread context [id]                   Show recorded context usage and available breakdown (--self, --json)
   pult thread commands [id]                  List the slash commands the thread's agent has advertised (--self, --json)
   pult thread options [id]                   List the session options the agent reports, with current values (--self, --json)
@@ -81,6 +82,10 @@ Inspecting:
   The deprecated `--work-status`, `--git-diff`, `--diff-target`, `--diff-sha`
   and `--diff-merge-base` flags still run and print the `pult git` command that
   replaces them.
+
+  `thread workspace-folders` lists extra folders searched by Quick open file.
+  Pult matches project names and checkout folder names in sent user messages.
+  Each folder is a registered checkout on the thread's machine.
 
   `thread context` reads the latest stored context measurement without starting
   a provider request; `--json` prints `{ usage: ... }` (`null` when unavailable).

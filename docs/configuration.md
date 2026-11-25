@@ -1542,6 +1542,10 @@ every selected thread onto a section, under a thread, or into Pinned, or drops
 them onto a composer as one mention per thread. Cmd/Ctrl-click still opens a
 thread in a split.
 
+Drop a thread or a selection onto **Archived** to archive it with the same
+confirmation and Undo as the row menu. Drag an archived thread onto **Threads**
+to restore it to the active list.
+
 ### Connect and bb account
 
 Remote access makes this server reachable at `https://<handle>.getbb.app` once

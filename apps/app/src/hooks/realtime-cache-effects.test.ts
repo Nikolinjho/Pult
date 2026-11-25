@@ -26,6 +26,7 @@ import {
   threadQueuedMessagesQueryKey,
   threadListQueryKey,
   threadPromptHistoryQueryKey,
+  threadWorkspaceFoldersQueryKey,
   threadQueryKey,
   threadTabsQueryKey,
   threadSearchQueryKey,
@@ -1803,11 +1804,21 @@ describe("createRealtimeCacheEffects", () => {
     effects.dispose();
   });
 
-  it("invalidates thread prompt history when a batched appended event includes a turn request", () => {
+  it("refreshes prompt history and workspace folders for a batched turn request", () => {
     vi.useFakeTimers();
     const { effects, queryClient } = createRealtimeEffectsTestContext();
     const promptHistoryKey = threadPromptHistoryQueryKey("thr_1");
+    const workspaceFoldersKey = threadWorkspaceFoldersQueryKey(
+      "thr_1",
+      "env_1",
+    );
+    const otherThreadFoldersKey = threadWorkspaceFoldersQueryKey(
+      "thr_2",
+      "env_1",
+    );
     queryClient.setQueryData(promptHistoryKey, []);
+    queryClient.setQueryData(workspaceFoldersKey, []);
+    queryClient.setQueryData(otherThreadFoldersKey, []);
 
     effects.handleChanged({
       type: "changed",
@@ -1828,6 +1839,13 @@ describe("createRealtimeCacheEffects", () => {
     expect(queryClient.getQueryState(promptHistoryKey)?.isInvalidated).toBe(
       true,
     );
+
+    expect(queryClient.getQueryState(workspaceFoldersKey)?.isInvalidated).toBe(
+      true,
+    );
+    expect(
+      queryClient.getQueryState(otherThreadFoldersKey)?.isInvalidated,
+    ).toBe(false);
 
     effects.dispose();
   });

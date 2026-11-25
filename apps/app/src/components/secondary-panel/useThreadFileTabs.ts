@@ -101,7 +101,8 @@ interface FileSearchThreadStorageSelection {
 
 export type FileSearchSelection =
   | FileSearchWorkspaceSelection
-  | FileSearchThreadStorageSelection;
+  | FileSearchThreadStorageSelection
+  | { source: "workspace-folder"; path: string };
 
 export interface UpdateBrowserTabArgs {
   tabId: string;
@@ -274,7 +275,10 @@ function openRequestForFileSearchSelection(
   }
 
   return {
-    kind: "thread-storage-file-preview",
+    kind:
+      selection.source === "workspace-folder"
+        ? "host-file-preview"
+        : "thread-storage-file-preview",
     tab: {
       lineRange: null,
       path: selection.path,

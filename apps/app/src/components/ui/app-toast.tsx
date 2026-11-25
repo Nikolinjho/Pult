@@ -5,6 +5,7 @@ import {
   useState,
   type MouseEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import type { Action, ExternalToast } from "sonner";
 import { Button } from "@bb/shared-ui/button";
@@ -186,10 +187,12 @@ function AppToastOverflowText({
 }
 
 function AppToastCountdown({
+  cardRef,
   duration,
   id,
   onDismiss,
 }: {
+  cardRef: RefObject<HTMLDivElement | null>;
   duration: number;
   id: number | string | undefined;
   onDismiss: (() => void) | undefined;
@@ -197,7 +200,7 @@ function AppToastCountdown({
   const lineRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const line = lineRef.current;
-    const card = line?.parentElement?.parentElement;
+    const card = cardRef.current;
     if (line == null || card == null) return;
     const controller = new AbortController();
     const { signal } = controller;
@@ -247,18 +250,20 @@ function AppToastCountdown({
       stopClock();
       animation?.cancel();
     };
-  }, [duration, id, onDismiss]);
+  }, [cardRef, duration, id, onDismiss]);
 
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 overflow-hidden rounded-b-md bg-primary/15 motion-reduce:invisible"
+      className="pointer-events-none absolute -inset-px overflow-hidden rounded-md motion-reduce:invisible"
     >
-      <div
-        ref={lineRef}
-        data-toast-countdown=""
-        className="h-full origin-left bg-primary"
-      />
+      <div className="absolute inset-x-0 bottom-0 h-1 bg-primary/15">
+        <div
+          ref={lineRef}
+          data-toast-countdown=""
+          className="h-full origin-left bg-primary"
+        />
+      </div>
     </div>
   );
 }
@@ -275,6 +280,7 @@ export function AppToastContent({
   title,
   tone,
 }: AppToastContentProps) {
+  const cardRef = useRef<HTMLDivElement>(null);
   const hasActions = action !== undefined || cancel !== undefined;
   const showNotification = () => {
     dismissToast(id);
@@ -292,7 +298,10 @@ export function AppToastContent({
   ) : null;
 
   return (
-    <div className="relative w-[var(--width,356px)] max-w-[calc(100vw-32px)] shrink-0 rounded-md border border-border bg-popover px-4 py-3 text-popover-foreground shadow-sm max-[600px]:w-[calc(100vw-32px)]">
+    <div
+      ref={cardRef}
+      className="relative w-[var(--width,356px)] max-w-[calc(100vw-32px)] shrink-0 rounded-md border border-border bg-popover px-4 py-3 text-popover-foreground shadow-sm max-[600px]:w-[calc(100vw-32px)]"
+    >
       <div className="flex min-w-0 items-start gap-3">
         <div className="mt-0.5 flex size-4 shrink-0 items-center justify-center text-foreground">
           <Icon
@@ -348,6 +357,7 @@ export function AppToastContent({
       </div>
       {countdownMs === undefined ? null : (
         <AppToastCountdown
+          cardRef={cardRef}
           duration={countdownMs}
           id={id}
           onDismiss={onDismiss}

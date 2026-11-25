@@ -188,6 +188,7 @@ Use `--selected-model <model-id>` to discover its reasoning choices and include 
 - `pult thread stop`
 - `pult thread compact`
 - `pult thread context`
+- `pult thread workspace-folders`
 - `pult thread commands`
 - `pult thread options`
 - `pult thread clear`

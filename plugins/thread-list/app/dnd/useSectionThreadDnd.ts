@@ -51,6 +51,10 @@ import {
   type SidebarReorderPlacement,
 } from "../rows/sidebarThreadRowDroppable.js";
 import { useThreadSelectionStore } from "../selection/threadSelection.js";
+import {
+  isOverSidebarArchiveTarget,
+  useSidebarArchiveDrag,
+} from "./sidebarArchiveDrag.js";
 
 export const PINNED_THREAD_PARENT_KEY = "sidebar:pinned-threads";
 export const NEST_BAND_FRACTION = 0.7;
@@ -62,18 +66,16 @@ const SECTION_THREAD_DROPPABLE_MEASURING = {
   droppable: { strategy: MeasuringStrategy.WhileDragging, frequency: 16 },
 };
 
-function isPointerWithinSidebar(
+function getElementsAtPointer(
   pointerCoordinates: { x: number; y: number } | null,
-): boolean {
+): Element[] | null {
   if (
     pointerCoordinates === null ||
     typeof document.elementsFromPoint !== "function"
   ) {
-    return true;
+    return null;
   }
-  return document
-    .elementsFromPoint(pointerCoordinates.x, pointerCoordinates.y)
-    .some((element) => element.closest('[data-sidebar="sidebar"]') !== null);
+  return document.elementsFromPoint(pointerCoordinates.x, pointerCoordinates.y);
 }
 
 export interface SectionThreadNestTarget {
@@ -113,6 +115,7 @@ interface UseSectionThreadDndArgs {
   onTopLevelSectionOrderChange: (order: SidebarSectionId[]) => void;
   onExpandThread?: (threadId: string) => void;
   groups?: boolean;
+  restoreOnly?: boolean;
   pinnedReorderPending: boolean;
   pinnedThreads: readonly SidebarThread[];
   pinnedRootItems?: readonly ProjectThreadItem[];
@@ -1000,12 +1003,17 @@ export function useSectionThreadDnd({
   onTopLevelSectionOrderChange,
   onExpandThread,
   groups = false,
+  restoreOnly = false,
   pinnedReorderPending,
   pinnedThreads,
   pinnedRootItems,
   pinnedRootNodes,
   onReorderPinnedThread,
 }: UseSectionThreadDndArgs): SectionThreadDndState | null {
+  const archiveDrag = useSidebarArchiveDrag();
+  const archiveDropTarget = restoreOnly ? "threads" : "archived";
+  const archivePointer = useRef<{ x: number; y: number } | null>(null);
+  const archiveTargetOver = useRef(false);
   const lookup = useMemo(
     () =>
       collectSectionThreadDndLookup(
@@ -1126,7 +1134,24 @@ export function useSectionThreadDnd({
   );
   const collisionDetection = useCallback<CollisionDetection>(
     (args) => {
-      if (!isPointerWithinSidebar(args.pointerCoordinates)) {
+      archivePointer.current =
+        archiveDrag !== null &&
+        typeof args.active.id === "string" &&
+        lookup.threadByItemId.has(args.active.id)
+          ? args.pointerCoordinates
+          : null;
+      const pointerElements = getElementsAtPointer(args.pointerCoordinates);
+      archiveTargetOver.current =
+        archivePointer.current !== null &&
+        isOverSidebarArchiveTarget(archiveDropTarget, pointerElements);
+      if (
+        restoreOnly ||
+        archiveTargetOver.current ||
+        (pointerElements !== null &&
+          !pointerElements.some(
+            (element) => element.closest('[data-sidebar="sidebar"]') !== null,
+          ))
+      ) {
         pinnedInsertRef.current = null;
         latestRowCollisionRef.current = null;
         return [];
@@ -1206,11 +1231,14 @@ export function useSectionThreadDnd({
       return nestedCollisions.length > 0 ? nestedCollisions : allowedCollisions;
     },
     [
+      archiveDrag,
+      archiveDropTarget,
       getNestBandFraction,
       handleResolvedRow,
       handleRowPointer,
       holdNestCandidate,
       lookup,
+      restoreOnly,
       topLevelSectionIds,
     ],
   );
@@ -1269,13 +1297,15 @@ export function useSectionThreadDnd({
     () => () => {
       clearDropDwell();
       clearNestCandidate();
+      if (draggingThreadRef.current) archiveDrag?.setDropTarget(null);
     },
-    [clearDropDwell, clearNestCandidate],
+    [archiveDrag, clearDropDwell, clearNestCandidate],
   );
 
   const handleDragStart = useCallback(
     (event: DragStartEvent) => {
       setIsDragging(true);
+      archivePointer.current = null;
       const activeId =
         typeof event.active.id === "string" ? event.active.id : null;
       const thread = activeId
@@ -1299,7 +1329,7 @@ export function useSectionThreadDnd({
         : undefined;
       const selected = selectionStore.getSelected();
       const selection =
-        thread && activeId
+        thread && activeId && !restoreOnly
           ? resolveDraggedSelection(lookup, activeId, selected)
           : null;
       draggedSelectionRef.current = selection === null ? null : selected;
@@ -1317,7 +1347,7 @@ export function useSectionThreadDnd({
       setReorderTarget(null);
       setReadyNestCandidate(null);
     },
-    [clearDropDwell, clearNestCandidate, lookup, selectionStore],
+    [clearDropDwell, clearNestCandidate, lookup, restoreOnly, selectionStore],
   );
 
   const projectedNestParentId =
@@ -1406,6 +1436,9 @@ export function useSectionThreadDnd({
   const handleDragMove = useCallback(
     (event: DragMoveEvent) => {
       if (!enabled || !draggingThreadRef.current) return;
+      archiveDrag?.setDropTarget(
+        archiveTargetOver.current ? archiveDropTarget : null,
+      );
       const activeId =
         typeof event.active.id === "string" ? event.active.id : null;
       if (activeId === null || isPinnedRoot(activeId)) return;
@@ -1417,7 +1450,7 @@ export function useSectionThreadDnd({
           : next,
       );
     },
-    [enabled, isPinnedRoot],
+    [archiveDrag, archiveDropTarget, enabled, isPinnedRoot],
   );
 
   const commitDropChanges = useCallback(
@@ -1461,6 +1494,12 @@ export function useSectionThreadDnd({
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
+      const droppedOnArchiveTarget = isOverSidebarArchiveTarget(
+        archiveDropTarget,
+        getElementsAtPointer(archivePointer.current),
+      );
+      archivePointer.current = null;
+      archiveDrag?.setDropTarget(null);
       setIsDragging(false);
       draggingThreadRef.current = false;
       clearDropDwell();
@@ -1471,6 +1510,25 @@ export function useSectionThreadDnd({
       }
       const { activeId, overId } = getEventIds(event);
       if (activeId === null) {
+        clearProjectedDrag();
+        return;
+      }
+
+      if (droppedOnArchiveTarget || restoreOnly) {
+        if (droppedOnArchiveTarget && archiveDrag !== null) {
+          if (restoreOnly) {
+            archiveDrag.restoreThread(activeId);
+          } else {
+            const threads = resolveDraggedRootThreads(
+              lookup,
+              activeId,
+              draggedSelectionRef.current ?? undefined,
+            );
+            if (threads?.length) {
+              archiveDrag.archiveThreads(threads.map((thread) => thread.id));
+            }
+          }
+        }
         clearProjectedDrag();
         return;
       }
@@ -1549,6 +1607,8 @@ export function useSectionThreadDnd({
       setPendingDropDecision(decision);
     },
     [
+      archiveDrag,
+      archiveDropTarget,
       clearDropDwell,
       clearNestCandidate,
       clearProjectedDrag,
@@ -1562,6 +1622,7 @@ export function useSectionThreadDnd({
       onTopLevelSectionOrderChange,
       projectedNestParentId,
       reorderTarget,
+      restoreOnly,
       rowDrop,
       topLevelSectionIds,
       topLevelSectionOrder,
@@ -1569,11 +1630,13 @@ export function useSectionThreadDnd({
   );
 
   const handleDragCancel = useCallback(() => {
+    archivePointer.current = null;
+    archiveDrag?.setDropTarget(null);
     setIsDragging(false);
     draggingThreadRef.current = false;
     clearDropDwell();
     clearProjectedDrag();
-  }, [clearDropDwell, clearProjectedDrag]);
+  }, [archiveDrag, clearDropDwell, clearProjectedDrag]);
 
   const latestDragHandlers = useRef({
     collisionDetection,
