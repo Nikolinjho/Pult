@@ -575,7 +575,11 @@ export default function providerUsagePlugin(bb: BbPluginApi): void {
       null,
     );
     const resetsAt = latest?.resetsAtMs ?? null;
-    const windowLabel = latest?.label ?? null;
+    const reportedLabel = latest?.label ?? null;
+    const windowLabel =
+      providerId === "codex" && reportedLabel === "Current session"
+        ? "Five-hour limit"
+        : reportedLabel;
     const accounts = knownAccounts(providerId);
     const account = accounts.size === 1 ? ([...accounts][0] ?? null) : null;
     const identityLabel = windowLabel ?? latest?.providerKey ?? null;
@@ -593,7 +597,7 @@ export default function providerUsagePlugin(bb: BbPluginApi): void {
       providerId,
       windowLabel,
       resetsAt,
-      usedPercent: null,
+      usedPercent: latest === null ? null : 100,
       blocked: true,
     });
 

@@ -646,6 +646,68 @@ describe("ThreadActionsProvider archive feedback", () => {
     },
   );
 
+  it("анимирует видимый тред по пути в архив", async () => {
+    mocks.confirmThreadArchive = false;
+    const bounds = {
+      x: 20,
+      y: 40,
+      left: 20,
+      top: 40,
+      right: 270,
+      bottom: 70,
+      width: 250,
+      height: 30,
+      toJSON: () => ({}),
+    };
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue(bounds);
+    const animate = vi.fn(() => ({
+      finished: Promise.resolve(),
+      cancel: vi.fn(),
+    }));
+    const original = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "animate",
+    );
+    Object.defineProperty(HTMLElement.prototype, "animate", {
+      configurable: true,
+      value: animate,
+    });
+    try {
+      renderProvider(
+        <div data-sidebar="sidebar">
+          <div data-sidebar-rename-row="">
+            <a data-sidebar-thread-id="thr_parent" href="/threads/thr_parent">
+              Тред для архива
+            </a>
+            <ArchiveButton thread={makeThread()} />
+          </div>
+          <section data-sidebar-section-id="archived">
+            <div data-sidebar-sticky-tier="label">Archived</div>
+          </section>
+        </div>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+      await waitFor(() => expect(appToast.success).toHaveBeenCalledOnce());
+
+      expect(animate).toHaveBeenCalledWith(
+        expect.arrayContaining([
+          expect.objectContaining({
+            transform: expect.stringContaining("translate"),
+          }),
+        ]),
+        expect.any(Object),
+      );
+      expect(document.querySelector("[data-thread-archive-flight]")).toBeNull();
+    } finally {
+      rect.mockRestore();
+      if (original)
+        Object.defineProperty(HTMLElement.prototype, "animate", original);
+      else Reflect.deleteProperty(HTMLElement.prototype, "animate");
+    }
+  });
+
   it("shows one archive toast whose Undo restores the parent and children", async () => {
     renderProvider(<ArchiveButton thread={makeThread()} />);
 
@@ -666,6 +728,7 @@ describe("ThreadActionsProvider archive feedback", () => {
     const toastOptions = vi.mocked(appToast.success).mock.calls[0]?.[1];
     expect(toastOptions).toMatchObject({
       cancel: { label: "Undo" },
+      countdown: true,
       duration: 20_000,
       id: "thread-archived-thr_parent",
     });

@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -43,12 +44,14 @@ export interface AppToastOptions extends Pick<
 > {
   action?: Action;
   cancel?: Action;
+  countdown?: boolean;
   description?: ReactNode;
 }
 
 interface AppToastContentProps {
   action?: Action;
   cancel?: Action;
+  countdownMs?: number | undefined;
   description?: ReactNode;
   dismissible?: boolean;
   id?: number | string;
@@ -182,9 +185,88 @@ function AppToastOverflowText({
   );
 }
 
+function AppToastCountdown({
+  duration,
+  id,
+  onDismiss,
+}: {
+  duration: number;
+  id: number | string | undefined;
+  onDismiss: (() => void) | undefined;
+}) {
+  const lineRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const line = lineRef.current;
+    const card = line?.parentElement?.parentElement;
+    if (line == null || card == null) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const expire = () => {
+      if (signal.aborted) return;
+      if (onDismiss) onDismiss();
+      else dismissToast(id);
+    };
+    const animation = line.animate?.(
+      [{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }],
+      { duration, fill: "forwards" },
+    );
+    if (animation) void animation.finished.then(expire, () => {});
+    let remaining = duration;
+    let startedAt = 0;
+    let timeout: ReturnType<typeof setTimeout> | null = null;
+    const stopClock = () => {
+      if (timeout === null) return;
+      clearTimeout(timeout);
+      timeout = null;
+      remaining = Math.max(0, remaining - (Date.now() - startedAt));
+    };
+    const update = () => {
+      if (signal.aborted) return;
+      const paused =
+        document.hidden ||
+        card.matches(":hover") ||
+        card.contains(document.activeElement);
+      if (animation) {
+        if (paused) animation.pause();
+        else if (animation.playState === "paused") animation.play();
+      } else if (paused) {
+        stopClock();
+      } else if (timeout === null) {
+        startedAt = Date.now();
+        timeout = setTimeout(expire, remaining);
+      }
+    };
+    card.addEventListener("pointerenter", update, { signal });
+    card.addEventListener("pointerleave", update, { signal });
+    card.addEventListener("focusin", update, { signal });
+    card.addEventListener("focusout", () => queueMicrotask(update), { signal });
+    document.addEventListener("visibilitychange", update, { signal });
+    update();
+    return () => {
+      controller.abort();
+      stopClock();
+      animation?.cancel();
+    };
+  }, [duration, id, onDismiss]);
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 overflow-hidden rounded-b-md bg-primary/15 motion-reduce:invisible"
+    >
+      <div
+        ref={lineRef}
+        data-toast-countdown=""
+        className="h-full origin-left bg-primary"
+      />
+    </div>
+  );
+}
+
 export function AppToastContent({
   action,
   cancel,
+  countdownMs,
   description,
   dismissible = true,
   id,
@@ -210,7 +292,7 @@ export function AppToastContent({
   ) : null;
 
   return (
-    <div className="w-[var(--width,356px)] max-w-[calc(100vw-32px)] shrink-0 rounded-md border border-border bg-popover px-4 py-3 text-popover-foreground shadow-sm max-[600px]:w-[calc(100vw-32px)]">
+    <div className="relative w-[var(--width,356px)] max-w-[calc(100vw-32px)] shrink-0 rounded-md border border-border bg-popover px-4 py-3 text-popover-foreground shadow-sm max-[600px]:w-[calc(100vw-32px)]">
       <div className="flex min-w-0 items-start gap-3">
         <div className="mt-0.5 flex size-4 shrink-0 items-center justify-center text-foreground">
           <Icon
@@ -264,6 +346,13 @@ export function AppToastContent({
           </Button>
         ) : null}
       </div>
+      {countdownMs === undefined ? null : (
+        <AppToastCountdown
+          duration={countdownMs}
+          id={id}
+          onDismiss={onDismiss}
+        />
+      )}
     </div>
   );
 }
@@ -279,6 +368,7 @@ function showAppToast({
     action,
     cancel,
     className,
+    countdown,
     description,
     dismissible = true,
     duration,
@@ -286,6 +376,8 @@ function showAppToast({
   } = options ?? {};
   const nextDuration =
     duration ?? (tone === "loading" ? Infinity : DEFAULT_TOAST_DURATION);
+  const countdownMs =
+    countdown && Number.isFinite(nextDuration) ? nextDuration : undefined;
   const notificationId =
     tone === "loading"
       ? null
@@ -298,13 +390,17 @@ function showAppToast({
         });
 
   const toastId = sonnerOptions.id ?? `app-toast-${(nextToastId += 1)}`;
+  const countdownKey =
+    countdownMs === undefined ? undefined : (nextToastId += 1);
   withSonnerToast(
     (sonnerToast) =>
       sonnerToast.custom(
         (id) => (
           <AppToastContent
+            key={countdownKey}
             action={action}
             cancel={cancel}
+            countdownMs={countdownMs}
             description={description}
             dismissible={dismissible}
             id={id}
@@ -318,7 +414,7 @@ function showAppToast({
           id: toastId,
           className: cn("bb-app-toast", className),
           dismissible,
-          duration: nextDuration,
+          duration: countdownMs === undefined ? nextDuration : Infinity,
         },
       ),
     toastId,

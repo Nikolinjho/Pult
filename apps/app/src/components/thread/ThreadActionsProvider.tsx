@@ -59,6 +59,7 @@ import { ThreadActionCollectors } from "@/lib/thread-actions/thread-action-regis
 import { planThreadSelection } from "@/lib/thread-selection-plan";
 import type { ThreadCascadeAction } from "@bb/server-contract";
 import { threadRequestsAtom } from "@/lib/thread-requests";
+import { startThreadArchiveFlight } from "./thread-archive-flight";
 
 export interface ThreadActionsContextValue {
   archiveEnvironmentThreads: (environmentId: string) => Promise<void>;
@@ -508,6 +509,7 @@ export function ThreadActionsProvider({
               );
             },
           },
+          countdown: true,
           duration: ARCHIVE_UNDO_TOAST_DURATION_MS,
           id: toastId,
         },
@@ -539,6 +541,13 @@ export function ThreadActionsProvider({
 
   const performArchiveThreads = useCallback(
     async ({ threads, roots }: ArchiveDialogRequest) => {
+      const singleThread = threads.length === 1 ? (threads[0] ?? null) : null;
+      const flight = singleThread
+        ? startThreadArchiveFlight(
+            singleThread.id,
+            getThreadDisplayTitle(singleThread),
+          )
+        : null;
       const results = await Promise.allSettled(
         roots.map((root) =>
           archiveThreadAndChildrenMutateAsync({ id: root.id }),
@@ -560,8 +569,11 @@ export function ThreadActionsProvider({
           ),
         ),
       ];
-      if (archivedThreadIds.length === 0) return;
-      const singleThread = threads.length === 1 ? (threads[0] ?? null) : null;
+      if (archivedThreadIds.length === 0) {
+        flight?.cancel();
+        return;
+      }
+      await flight?.finished;
       presentArchivedThreads(
         archivedThreadIds,
         singleThread

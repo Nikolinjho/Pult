@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppToastContent } from "./app-toast";
 
@@ -57,6 +57,36 @@ describe("AppToastContent", () => {
     expect(
       container.querySelector<SVGElement>('[data-icon="X"]')?.style.margin,
     ).toBe("0px");
+  });
+
+  it("показывает время для Undo и приостанавливает отсчёт при фокусе", async () => {
+    vi.useFakeTimers();
+    try {
+      const onDismiss = vi.fn();
+      const { container } = render(
+        <AppToastContent
+          countdownMs={20_000}
+          cancel={{ label: "Undo", onClick: vi.fn() }}
+          onDismiss={onDismiss}
+          title="Thread archived"
+          tone="success"
+        />,
+      );
+      const line = container.querySelector("[data-toast-countdown]");
+      expect(line).not.toBeNull();
+      const undo = screen.getByRole("button", { name: "Undo" });
+      act(() => vi.advanceTimersByTime(5_000));
+      act(() => undo.focus());
+      act(() => vi.advanceTimersByTime(20_000));
+      expect(onDismiss).not.toHaveBeenCalled();
+      await act(async () => undo.blur());
+      act(() => vi.advanceTimersByTime(14_999));
+      expect(onDismiss).not.toHaveBeenCalled();
+      act(() => vi.advanceTimersByTime(1));
+      expect(onDismiss).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("dismisses from the visible close control", () => {

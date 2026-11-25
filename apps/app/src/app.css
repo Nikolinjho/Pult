@@ -444,6 +444,53 @@
   }
 }
 
+[data-thread-archive-flight] {
+  position: fixed;
+  pointer-events: none;
+  user-select: none;
+}
+
+.bb-archive-paper-strip {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--sidebar-accent);
+  color: var(--sidebar-foreground);
+  padding-inline: 0.625rem;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+}
+
+.bb-archive-paper-ball {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  translate: -50% -50%;
+  inline-size: 18px;
+  block-size: 18px;
+  opacity: 0;
+  clip-path: polygon(
+    46% 1%, 58% 7%, 71% 4%, 85% 19%, 95% 23%, 91% 40%, 100% 54%,
+    92% 70%, 88% 85%, 70% 93%, 58% 90%, 45% 100%, 29% 91%, 16% 84%,
+    15% 71%, 5% 63%, 9% 46%, 2% 34%, 15% 29%, 19% 15%, 34% 13%
+  );
+  background:
+    conic-gradient(
+      from 29deg at 56% 46%,
+      var(--popover-foreground) 0deg 51deg,
+      color-mix(in oklab, var(--popover-foreground) 58%, var(--popover)) 53deg 98deg,
+      color-mix(in oklab, var(--popover-foreground) 83%, var(--popover)) 101deg 199deg,
+      var(--popover-foreground) 203deg 250deg,
+      color-mix(in oklab, var(--popover-foreground) 66%, var(--popover)) 254deg 308deg,
+      var(--popover-foreground) 311deg
+    );
+}
+
 @layer base {
   /*
    * Sonner clips collapsed native toasts on the toast node. Our custom card

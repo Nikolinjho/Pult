@@ -374,57 +374,56 @@ it("collapses known account observations per machine, preserves unknown identiti
   }
 });
 
-it("показывает исчерпанный недельный лимит один раз для нескольких тредов", async () => {
-  const host = createFakePluginHost({ pluginId: "provider-usage" });
-  plugin(host.bb);
-  const failure = {
-    requestId: "request-one",
-    turnId: null,
-    errorInfo: null,
-    inputAccepted: false,
-    attemptNumber: 1,
-    originPluginId: null,
-    rateLimits: {
-      providerId: "codex",
-      status: "blocked",
-      kind: "subscription-window",
-      windows: [
-        {
-          providerKey: "weekly",
-          label: "Weekly limit",
-          status: "blocked",
-          resetsAtMs: Date.now() + 10_000,
-        },
-      ],
-      reachedReason: "weekly",
-      overageStatus: null,
-      overageReason: null,
-    },
-  } as const;
-  try {
-    for (const threadId of ["thread-one", "thread-two"]) {
-      await host.harness.behavior.emitThreadEvent("turn.failed", {
-        ...failure,
-        threadId,
-        rateLimits: {
-          ...failure.rateLimits,
-          windows: [...failure.rateLimits.windows],
+it.each([
+  ["Weekly limit", "Weekly limit"],
+  ["Current session", "Five-hour limit"],
+])(
+  "показывает исчерпанный лимит %s один раз для нескольких тредов",
+  async (reportedLabel, expectedLabel) => {
+    const host = createFakePluginHost({ pluginId: "provider-usage" });
+    plugin(host.bb);
+    const resetsAt = Date.now() + 10_000;
+    try {
+      for (const threadId of ["thread-one", "thread-two"]) {
+        await host.harness.behavior.emitThreadEvent(
+          "turn.failed",
+          makeTurnFailedEvent({
+            threadId,
+            rateLimits: {
+              providerId: "codex",
+              status: "blocked",
+              kind: "subscription-window",
+              windows: [
+                {
+                  providerKey: "primary",
+                  label: reportedLabel,
+                  status: "blocked",
+                  resetsAtMs: resetsAt,
+                },
+              ],
+              reachedReason: "rate_limit_reached",
+              overageStatus: null,
+              overageReason: null,
+            },
+          }),
+        );
+      }
+      expect(host.harness.realtimeSignals).toHaveLength(1);
+      expect(host.harness.realtimeSignals[0]).toMatchObject({
+        channel: "limit-reached",
+        payload: {
+          providerId: "codex",
+          windowLabel: expectedLabel,
+          resetsAt,
+          usedPercent: 100,
+          blocked: true,
         },
       });
+    } finally {
+      await host.harness.lifecycle.dispose();
     }
-    expect(host.harness.realtimeSignals).toHaveLength(1);
-    expect(host.harness.realtimeSignals[0]).toMatchObject({
-      channel: "limit-reached",
-      payload: {
-        providerId: "codex",
-        windowLabel: "Weekly limit",
-        blocked: true,
-      },
-    });
-  } finally {
-    await host.harness.lifecycle.dispose();
-  }
-});
+  },
+);
 
 it("показывает наибольшую пройденную ступень один раз за окно и учитывает сброс", async () => {
   let usedPercent = 10;
