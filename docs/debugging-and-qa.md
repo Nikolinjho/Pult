@@ -1482,3 +1482,30 @@ that has not received that update status yet, retain the old immutable app
 assets and hold the update-status response at the old revision in a test
 proxy. Compare against a fresh tab and confirm the old tab's `performance.timeOrigin` and host stylesheet URL stay unchanged. Inspect
 Plugin Guide's `.font-bold` elements: they must still compute to weight 700.
+
+## Ghostty terminal preview
+
+Open **Terminal → Content → Renderer Comparison** in Ladle to compare the two
+emulators on the same input. Each pane has its own buffer, keyboard input and
+resize handle. **Print 2,000 lines** feeds the same UTF-8 workload to either
+renderer and displays parse time. A fresh page load includes WASM startup in
+the first Ghostty measurement. The second pane shares the loaded WASM.
+
+For a static preview, run these commands from the checkout and select the
+story in an embedded Pult browser tab.
+
+```sh
+corepack pnpm --filter @bb/app exec ladle build --stories src/components/thread/terminal/ThreadTerminalPanel.stories.tsx
+corepack pnpm --filter @bb/app exec ladle preview --host 127.0.0.1
+```
+
+To try a real shell, run the Ladle dev server with the matching isolated Pult
+development server. Its WebSocket proxy uses that checkout's configured server.
+Create two PTYs in the isolated instance, enter an existing terminal ID in each
+pane and press **Attach**. Run `echo $$; stty size`. Resize one pane and switch
+renderers. **Detach** closes the viewer connection and keeps the shell running.
+The static preview supports the sample workload without a backend.
+
+The production right panel uses xterm.js. The Ghostty release checks are in
+`ghostty-compatibility.test.ts`. Version 0.4.0 drops soft-wrap metadata in
+scrollback and returns a null destination for OSC 8 hyperlinks.

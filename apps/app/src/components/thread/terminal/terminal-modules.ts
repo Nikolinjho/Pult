@@ -16,3 +16,18 @@ export function preloadTerminalModules(): void {
   void importTerminalModules().catch(() => undefined);
   void importTerminalWebglAddon().catch(() => undefined);
 }
+
+async function importGhosttyRuntime() {
+  const { Ghostty, Terminal, FitAddon } = await import("ghostty-web");
+  return { ghostty: await Ghostty.load(), Terminal, FitAddon };
+}
+
+let ghosttyRuntime: ReturnType<typeof importGhosttyRuntime> | undefined;
+
+export function loadGhosttyRuntime() {
+  ghosttyRuntime ??= importGhosttyRuntime().catch((error: unknown) => {
+    ghosttyRuntime = undefined;
+    throw error;
+  });
+  return ghosttyRuntime;
+}

@@ -1,0 +1,53 @@
+diff --git a/dist/ghostty-web.js b/dist/ghostty-web.js
+index a4ca427b95288e70c782ce303013cd644893dcec..4e3d5c95b248469931d177844ca1dffd6a146171 100644
+--- a/dist/ghostty-web.js
++++ b/dist/ghostty-web.js
+@@ -1160,7 +1160,8 @@ class X {
+         text: s,
+         range: w,
+         activate: (N) => {
+-          (N.ctrlKey || N.metaKey) && window.open(s, "_blank", "noopener,noreferrer");
++          if (this.terminal.options.linkActivation) this.terminal.options.linkActivation(N, s, "osc8");
++          else (N.ctrlKey || N.metaKey) && window.open(s, "_blank", "noopener,noreferrer");
+         }
+       });
+     }
+@@ -1278,7 +1279,8 @@ const n = class r {
+           end: { x: w, y: A }
+         },
+         activate: (N) => {
+-          (N.ctrlKey || N.metaKey) && window.open(D, "_blank", "noopener,noreferrer");
++          if (this.terminal.options.linkActivation) this.terminal.options.linkActivation(N, D, "detected-url");
++          else (N.ctrlKey || N.metaKey) && window.open(D, "_blank", "noopener,noreferrer");
+         }
+       }), I = r.URL_REGEX.exec(C);
+     }
+@@ -2195,6 +2197,8 @@ class IA {
+       this.isDraggingScrollbar && (this.isDraggingScrollbar = !1, this.scrollbarDragStart = null, this.canvas && (this.canvas.style.userSelect = "", this.canvas.style.webkitUserSelect = ""), this.scrollbarVisible && this.getScrollbackLength() > 0 && this.showScrollbar());
+     }, this.ghostty = A.ghostty ?? CA();
+     const B = {
++      focusOnOpen: A.focusOnOpen ?? true,
++      linkActivation: A.linkActivation,
+       cols: A.cols ?? 80,
+       rows: A.rows ?? 24,
+       cursorBlink: A.cursorBlink ?? !1,
+@@ -2370,7 +2374,7 @@ class IA {
+         E.preventDefault(), E.stopPropagation();
+         const C = (I = E.clipboardData) == null ? void 0 : I.getData("text");
+         C && this.paste(C);
+-      }), this.linkDetector = new v(this), this.linkDetector.registerProvider(new X(this)), this.linkDetector.registerProvider(new _(this)), A.addEventListener("mousedown", this.handleMouseDown, { capture: !0 }), A.addEventListener("mousemove", this.handleMouseMove), A.addEventListener("mouseleave", this.handleMouseLeave), A.addEventListener("click", this.handleClick), document.addEventListener("mouseup", this.handleMouseUp), A.addEventListener("wheel", this.handleWheel, { passive: !1, capture: !0 }), this.renderer.render(this.wasmTerm, !0, this.viewportY, this, this.scrollbarOpacity), this.startRenderLoop(), this.focus();
++      }), this.linkDetector = new v(this), this.linkDetector.registerProvider(new X(this)), this.linkDetector.registerProvider(new _(this)), A.addEventListener("mousedown", this.handleMouseDown, { capture: !0 }), A.addEventListener("mousemove", this.handleMouseMove), A.addEventListener("mouseleave", this.handleMouseLeave), A.addEventListener("click", this.handleClick), document.addEventListener("mouseup", this.handleMouseUp), A.addEventListener("wheel", this.handleWheel, { passive: !1, capture: !0 }), this.renderer.render(this.wasmTerm, !0, this.viewportY, this, this.scrollbarOpacity), this.startRenderLoop(), this.options.focusOnOpen && this.focus();
+     } catch (B) {
+       throw this.isOpen = !1, this.cleanupComponents(), new Error(`Failed to open terminal: ${B}`);
+     }
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index 9a381e807fd75ed7ea1c98003974b37ced9bb828..20179b4b475f81c1f21802a7191dfa496669ebfc 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -885,4 +885,6 @@
+ export declare interface ITerminalOptions {
++    focusOnOpen?: boolean;
++    linkActivation?: (event: MouseEvent, uri: string, source: "osc8" | "detected-url") => void;
+     cols?: number;
+     rows?: number;
+     cursorBlink?: boolean;

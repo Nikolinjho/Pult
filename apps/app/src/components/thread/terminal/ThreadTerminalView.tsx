@@ -322,7 +322,7 @@ export function buildTerminalThemeFromCssColors(
   };
 }
 
-function buildTerminalTheme(): ITheme {
+export function buildTerminalTheme(): ITheme {
   if (typeof document === "undefined") {
     return {};
   }
@@ -337,7 +337,7 @@ function buildTerminalTheme(): ITheme {
   return theme;
 }
 
-function readTerminalFontFamily(): string {
+export function readTerminalFontFamily(): string {
   if (typeof document === "undefined") {
     return TERMINAL_FONT_FAMILY;
   }
@@ -412,14 +412,14 @@ const TERMINAL_RECONNECTING_NOTICE_DELAY_MS = 1_000;
 const TERMINAL_RECONNECTED_NOTICE_DURATION_MS = 1_500;
 
 interface WriteTerminalStatusArgs {
-  terminal: XTermTerminal;
+  terminal: Pick<XTermTerminal, "write">;
   text: string;
 }
 
 interface WriteTerminalSessionStatusNoticeArgs {
   lastNotice: TerminalSessionStatusNoticeRef;
   session: TerminalSession;
-  terminal: XTermTerminal;
+  terminal: Pick<XTermTerminal, "write">;
 }
 
 interface TerminalOutputWriteArgs {
@@ -427,7 +427,7 @@ interface TerminalOutputWriteArgs {
   isReplay: boolean;
   onParsed: () => void;
   replayWriteState: TerminalReplayWriteState;
-  terminal: XTermTerminal;
+  terminal: Pick<XTermTerminal, "write">;
 }
 
 interface ForwardTerminalDataArgs {
@@ -468,7 +468,7 @@ interface HandleTerminalServerMessageArgs {
   replayNextSeq: number | null;
   replayWriteState: TerminalReplayWriteState;
   setReplayNextSeq: (nextSeq: number) => void;
-  terminal: XTermTerminal;
+  terminal: Pick<XTermTerminal, "write">;
 }
 
 function encodeBytesBase64(bytes: Uint8Array): string {
@@ -628,7 +628,7 @@ export function writeTerminalOutput({
   });
 }
 
-function handleTerminalServerMessage({
+export function handleTerminalServerMessage({
   acknowledgeOutput,
   message,
   onSessionChange,
