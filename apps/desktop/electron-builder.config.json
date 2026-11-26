@@ -45,7 +45,7 @@
     "gatekeeperAssess": false,
     "hardenedRuntime": true,
     "icon": "assets/AppIcon.icon",
-    "identity": null,
+    "identity": "-",
     "notarize": false,
     "target": [
       {
