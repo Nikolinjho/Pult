@@ -50,9 +50,13 @@ remains available. These preferences belong to BB, not the plugin.
 
 ## Limit notifications
 
-Provider usage opens the sidebar and shows an alert above its footer shortcut
-at 80% and when a subscription limit is reached. The plugin's **Limit
-notifications** setting can instead report every 20% or turn alerts off. Usage
-measurements for active providers are refreshed after work settles. A provider
-that reports only a rate-limit failure can still trigger an alert. Reset and
-automatic retry times are shown when available.
+Provider usage shows one alert per 10% of a subscription window by default.
+The **Limit notifications** setting also supports every 20%, only 80% and
+100%, or Off. Each account, model-specific quota, and five-hour or weekly
+window tracks its own highest reported threshold across restarts. Closing the
+alert keeps that threshold quiet until the next window. A higher threshold can
+still open a new alert.
+
+Usage measurements for active providers refresh after work settles. A rate-limit
+failure can also trigger an alert. Reset and automatic retry times appear when
+available.

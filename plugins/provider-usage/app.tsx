@@ -3,6 +3,7 @@ import {
   useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type KeyboardEvent,
@@ -102,9 +103,11 @@ function getLimitNotice() {
 }
 
 function LimitNotificationListener({ open }: { open: () => void }) {
+  const latestNoticeId = useRef(0);
   useRealtime(limitReachedChannel, (payload) => {
     const parsed = limitNotificationSchema.safeParse(payload);
-    if (!parsed.success) return;
+    if (!parsed.success || parsed.data.id <= latestNoticeId.current) return;
+    latestNoticeId.current = parsed.data.id;
     setLimitNotice(parsed.data);
     open();
   });

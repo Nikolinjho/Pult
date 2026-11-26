@@ -660,7 +660,7 @@ it("показывает уведомление из фонового треда
   const listener = renderSlot(overlay, {}, context);
   const dismissed = vi.fn();
   const panel = renderSlot(disclosure, { dismiss: dismissed }, context);
-  await listener.behavior.emitRealtime("limit-reached", {
+  const notice = {
     id: 7,
     providerId: "codex",
     windowLabel: "Weekly limit",
@@ -668,7 +668,8 @@ it("показывает уведомление из фонового треда
     resetsAt: Date.now() + 3_600_000,
     retryAt: null,
     blocked: true,
-  });
+  };
+  await listener.behavior.emitRealtime("limit-reached", notice);
   expect(panel.getByText("Weekly limit reached")).toBeTruthy();
   expect(panel.getByRole("meter").getAttribute("value")).toBe("100");
   await listener.behavior.emitRealtime("limit-retry", {
@@ -680,4 +681,17 @@ it("показывает уведомление из фонового треда
     panel.getByRole("button", { name: "Dismiss limit notification" }),
   );
   expect(dismissed).toHaveBeenCalledOnce();
+  await listener.behavior.emitRealtime("limit-reached", notice);
+  expect(panel.queryByText("Weekly limit reached")).toBeNull();
+  await listener.behavior.emitRealtime("limit-retry", {
+    id: notice.id,
+    retryAt: null,
+  });
+  expect(panel.queryByText("Weekly limit reached")).toBeNull();
+  await listener.behavior.emitRealtime("limit-reached", {
+    ...notice,
+    id: 8,
+    windowLabel: "Five-hour limit",
+  });
+  expect(panel.getByText("Five-hour limit reached")).toBeTruthy();
 });

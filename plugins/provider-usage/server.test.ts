@@ -549,3 +549,171 @@ it("показывает наибольшую пройденную ступен�
     await host.harness.lifecycle.dispose();
   }
 });
+
+it("сохраняет порог после перезапуска, различает модели и независимо сбрасывает пятичасовой и недельный лимиты", async () => {
+  const now = Date.now();
+  const hour = 3_600_000;
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+  let fiveHourReset = now + hour;
+  const weekReset = now + 168 * hour;
+  let fiveHour = 20;
+  let opus = 20;
+  let sonnet = 0;
+  const source = {
+    pluginId: "claude",
+    displayName: "Claude",
+    method: usageListMethod,
+  };
+  let host = createFakePluginHost({
+    pluginId: "provider-usage",
+    sdk: {
+      hosts: { list: async () => [] },
+      providers: { list: async () => [] },
+      system: { config: async () => ({ primaryHostId: null }) },
+      plugins: {
+        experimental_discoverRpc: async () => [source],
+        callRpc: async ({ method }) =>
+          method === usageListMethod
+            ? {
+                resources: [
+                  {
+                    id: "acct",
+                    providerId: "claude-code",
+                    accountKey: "issuer:1",
+                    label: "Claude",
+                    scope: { kind: "shared" },
+                  },
+                ],
+              }
+            : {
+                observedAt: Date.now(),
+                usage: {
+                  status: "ok",
+                  accountEmail: null,
+                  planLabel: null,
+                  windows: [
+                    {
+                      id: "five_hour",
+                      kind: "five-hour",
+                      model: null,
+                      usedPercent: fiveHour,
+                      resetsAt: new Date(fiveHourReset).toISOString(),
+                      label: "Current session",
+                      cost: null,
+                    },
+                    ...(
+                      [
+                        ["opus", opus],
+                        ["sonnet", sonnet],
+                      ] as const
+                    ).map(([model, usedPercent]) => ({
+                      id: String(model),
+                      kind: "weekly",
+                      model,
+                      usedPercent,
+                      resetsAt: new Date(weekReset).toISOString(),
+                      label: String(model),
+                      cost: null,
+                    })),
+                  ],
+                },
+              },
+      },
+    },
+  });
+  plugin(host.bb);
+  const refresh = () =>
+    host.harness.behavior.callRpc("getUsage", {
+      force: true,
+      machineIds: null,
+      providerIds: ["claude-code"],
+      maxAgeMs: 0,
+    });
+  const alerts = () =>
+    host.harness.realtimeSignals
+      .filter(({ channel }) => channel === "limit-reached")
+      .map(({ payload }) => payload);
+  try {
+    await refresh();
+    expect(alerts()).toHaveLength(2);
+    host = await host.harness.lifecycle.reload(plugin);
+    fiveHour = 29;
+    opus = 25;
+    sonnet = 20;
+    fiveHourReset += 1_000;
+    await refresh();
+    fiveHour = 30;
+    await refresh();
+    fiveHour = 100;
+    opus = 100;
+    await refresh();
+    await refresh();
+    clock.mockReturnValue(fiveHourReset + 1);
+    fiveHourReset += 5 * hour;
+    fiveHour = 20;
+    await refresh();
+    expect(alerts()).toEqual(
+      [
+        ["Weekly · Sonnet", 20],
+        ["Five-hour limit", 30],
+        ["Five-hour limit", 100],
+        ["Weekly · Opus", 100],
+        ["Five-hour limit", 20],
+      ].map(([windowLabel, usedPercent]) =>
+        expect.objectContaining({ windowLabel, usedPercent }),
+      ),
+    );
+  } finally {
+    clock.mockRestore();
+    await host.harness.lifecycle.dispose();
+  }
+});
+
+it("сохраняет исчерпанный недельный лимит без времени сброса при повторных ошибках", async () => {
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+  const host = createFakePluginHost({ pluginId: "provider-usage" });
+  plugin(host.bb);
+  const fail = () =>
+    host.harness.behavior.emitThreadEvent(
+      "turn.failed",
+      makeTurnFailedEvent({
+        rateLimits: {
+          providerId: "claude-code",
+          status: "blocked",
+          kind: "subscription-window",
+          windows: [
+            {
+              providerKey: "seven_day_opus",
+              label: "Weekly Opus limit",
+              status: "blocked",
+              resetsAtMs: null,
+            },
+          ],
+          reachedReason: null,
+          overageStatus: null,
+          overageReason: null,
+        },
+      }),
+    );
+  try {
+    await fail();
+    clock.mockReturnValue(now + 24 * 3_600_000);
+    await fail();
+    expect(
+      host.harness.realtimeSignals.filter(
+        ({ channel }) => channel === "limit-reached",
+      ),
+    ).toHaveLength(1);
+    clock.mockReturnValue(now + 7 * 24 * 3_600_000);
+    await fail();
+    expect(
+      host.harness.realtimeSignals.filter(
+        ({ channel }) => channel === "limit-reached",
+      ),
+    ).toHaveLength(2);
+  } finally {
+    clock.mockRestore();
+    await host.harness.lifecycle.dispose();
+  }
+});

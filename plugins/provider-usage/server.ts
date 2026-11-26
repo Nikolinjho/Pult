@@ -1,3 +1,4 @@
+import { createLimitNoticeStore } from "./limit-notice-store.js";
 import {
   normalizeUsageMeasurement,
   selectUsageResources,
@@ -168,20 +169,16 @@ export default function providerUsagePlugin(bb: BbPluginApi): void {
       label: "Limit notifications",
       description:
         "Show alerts near Provider usage when subscription windows reach these thresholds.",
-      options: ["80% and 100%", "Every 20%", "Off"],
-      default: "80% and 100%",
+      options: ["Every 10%", "Every 20%", "80% and 100%", "Off"],
+      default: "Every 10%",
     },
   });
   const dueProviders = new Set<string>();
-  const observed = new Map<
-    string,
-    { id: number; threshold: number; at: number }
-  >();
+  const recordThreshold = createLimitNoticeStore(bb.storage);
   const blockedByThread = new Map<
     string,
     { id: number; attempt: number; at: number }
   >();
-  let nextNoticeId = 0;
   const inventories = new Map<string, SourceResult>();
   const measurements = new Map<
     string,
@@ -231,23 +228,6 @@ export default function providerUsagePlugin(bb: BbPluginApi): void {
     pending.set(key, { force, promise });
     return promise;
   };
-  const publish = (
-    identity: string,
-    threshold: number,
-    notice: Omit<LimitNotification, "id" | "retryAt">,
-  ): number => {
-    const now = Date.now();
-    for (const [key, value] of observed) {
-      if (now - value.at > 8 * 24 * 60 * 60_000) observed.delete(key);
-    }
-    const previous = observed.get(identity);
-    if (previous && previous.threshold >= threshold) return previous.id;
-    const id = ++nextNoticeId;
-    observed.set(identity, { id, threshold, at: now });
-    bb.realtime.publish(limitReachedChannel, { id, retryAt: null, ...notice });
-    return id;
-  };
-
   const knownAccounts = (providerId: string): Set<string> => {
     const accounts = new Set<string>();
     for (const source of inventories.values()) {
@@ -262,21 +242,28 @@ export default function providerUsagePlugin(bb: BbPluginApi): void {
     return accounts;
   };
 
-  const limitIdentity = (
-    providerId: string,
+  const publish = (
     account: string | null,
-    label: string | null,
-    reset: number | null,
-  ): string =>
-    JSON.stringify([
-      providerId,
+    threshold: number,
+    notice: Omit<LimitNotification, "id" | "retryAt">,
+    windowLabel = notice.windowLabel,
+  ): number | null => {
+    const entry = recordThreshold({
+      ...notice,
+      windowLabel,
       account,
-      label
-        ?.toLowerCase()
-        .replace(/\s*[·–—]\s*/gu, " ")
-        .replace(/\s+limit$/u, "") ?? null,
-      reset,
-    ]);
+      threshold,
+      onlyAccount: knownAccounts(notice.providerId).size <= 1,
+    });
+    if (entry?.publish) {
+      bb.realtime.publish(limitReachedChannel, {
+        id: entry.id,
+        retryAt: null,
+        ...notice,
+      });
+    }
+    return entry?.id ?? null;
+  };
 
   const observeUsage = (
     resource: Pick<Resource, "accountKey" | "providerId">,
@@ -296,30 +283,16 @@ export default function providerUsagePlugin(bb: BbPluginApi): void {
       if (resetsAt !== null && resetsAt <= Date.now()) continue;
       const usedPercent = Math.min(100, Math.floor(window.usedPercent));
       const threshold =
-        notificationFrequency === "Every 20%"
-          ? Math.floor(usedPercent / 20) * 20
-          : usedPercent >= 100
-            ? 100
-            : usedPercent >= 80
-              ? 80
-              : 0;
-      const reportedWithoutAccount = limitIdentity(
-        resource.providerId,
-        null,
-        window.label,
-        resetsAt,
-      );
-      const identity =
-        resetsAt !== null &&
-        observed.has(reportedWithoutAccount) &&
-        knownAccounts(resource.providerId).size === 1
-          ? reportedWithoutAccount
-          : limitIdentity(resource.providerId, account, window.label, resetsAt);
-      if (threshold === 0) {
-        if (resetsAt === null && usedPercent < 20) observed.delete(identity);
-        continue;
-      }
-      publish(identity, threshold, {
+        notificationFrequency === "Every 10%"
+          ? Math.floor(usedPercent / 10) * 10
+          : notificationFrequency === "Every 20%"
+            ? Math.floor(usedPercent / 20) * 20
+            : usedPercent >= 100
+              ? 100
+              : usedPercent >= 80
+                ? 80
+                : 0;
+      publish(account, threshold, {
         providerId: resource.providerId,
         windowLabel: window.label,
         resetsAt,
@@ -583,23 +556,19 @@ export default function providerUsagePlugin(bb: BbPluginApi): void {
     const accounts = knownAccounts(providerId);
     const account = accounts.size === 1 ? ([...accounts][0] ?? null) : null;
     const identityLabel = windowLabel ?? latest?.providerKey ?? null;
-    const resetKey = resetsAt ?? Math.floor(Date.now() / (15 * 60_000));
-    const withoutAccount = limitIdentity(
-      providerId,
-      null,
+    const id = publish(
+      account,
+      100,
+      {
+        providerId,
+        windowLabel,
+        resetsAt,
+        usedPercent: latest === null ? null : 100,
+        blocked: true,
+      },
       identityLabel,
-      resetKey,
     );
-    const identity = observed.has(withoutAccount)
-      ? withoutAccount
-      : limitIdentity(providerId, account, identityLabel, resetKey);
-    const id = publish(identity, 100, {
-      providerId,
-      windowLabel,
-      resetsAt,
-      usedPercent: latest === null ? null : 100,
-      blocked: true,
-    });
+    if (id === null) return;
 
     const at = Date.now();
     for (const [threadId, previous] of blockedByThread) {
