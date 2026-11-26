@@ -33,7 +33,12 @@ import { EmptyStatePanel } from "@bb/shared-ui/empty-state";
 import { CopyButton } from "@/components/ui/copy-button.js";
 import { Icon } from "@bb/shared-ui/icon";
 import { OpenInEditorButton } from "@bb/shared-ui/open-in-editor-button";
-import { useAppCommandShortcut } from "@/components/commands/AppCommandProvider";
+import {
+  useAppCommandHandler,
+  useAppCommandShortcut,
+} from "@/components/commands/AppCommandProvider";
+import { BrowserFindBar } from "./BrowserFindBar";
+import { findFileMatchLines } from "./findFileMatchLines";
 import { AppCommandShortcutHint } from "@/components/commands/AppCommandShortcutHint";
 import type { MarkdownLinkRouting } from "@/components/ui/markdown-link-routing.js";
 import { MarkdownPreview } from "@/components/ui/markdown-preview.js";
@@ -131,6 +136,7 @@ interface FilePreviewProps {
 }
 
 interface FilePreviewBodyProps {
+  findLine: number | null;
   iframePreview: ReactNode;
   state: FilePreviewState;
   path: string;
@@ -141,6 +147,7 @@ interface FilePreviewBodyProps {
 }
 
 interface HtmlFilePreviewBodyProps {
+  findLine: number | null;
   iframePreview: ReactNode;
   lineOverflowMode: CodeOverflowMode;
   onSelectionAddToChat?: (text: string) => void;
@@ -149,6 +156,7 @@ interface HtmlFilePreviewBodyProps {
 }
 
 interface FilePreviewHeaderProps {
+  onOpenFind: (() => void) | null;
   download: FilePreviewDownload | null;
   previewIcon: ReactNode;
   path: string;
@@ -205,15 +213,11 @@ interface FilePreviewMessageProps {
 
 interface FilePreviewCodeProps {
   file: FilePreviewFile;
+  findLine: number | null;
   lineOverflowMode: CodeOverflowMode;
   lineRange: FilePreviewLineRange | null;
   onSelectionAddToChat?: (text: string) => void;
   path: string;
-}
-
-interface GetInitialFilePreviewViewModeArgs {
-  lineRange: FilePreviewLineRange | null;
-  toggleKind: FilePreviewToggleKind | null;
 }
 
 interface CsvPreviewData {
@@ -309,20 +313,6 @@ function getRawFilePreviewContents(state: FilePreviewState): string | null {
     return state.file.contents;
   }
   return null;
-}
-
-function getInitialFilePreviewViewMode({
-  lineRange,
-  toggleKind,
-}: GetInitialFilePreviewViewModeArgs): FilePreviewViewMode {
-  if (
-    toggleKind === "csv" ||
-    toggleKind === "html" ||
-    toggleKind === "markdown"
-  ) {
-    return "preview";
-  }
-  return lineRange === null ? "preview" : "source";
 }
 
 function usesCodeViewLayout(
@@ -484,14 +474,35 @@ export function FilePreview({
   const toggleKind = getFilePreviewToggleKind(state);
   const filePreviewLineRange = getFilePreviewLineRange(state);
   const rawContents = getRawFilePreviewContents(state);
+  const supportsFileFind = rawContents !== null && rawContents.length > 0;
+  const previewRef = useRef<HTMLDivElement>(null);
+  const findInputRef = useRef<HTMLInputElement>(null);
+  const findShortcut = useAppCommandShortcut("file.find");
+  const [findState, setFindState] = useState({
+    path,
+    open: false,
+    query: "",
+    position: 0,
+  });
+  const findOpen =
+    findState.path === path && findState.open && supportsFileFind;
+  const findQuery = findState.path === path ? findState.query : "";
+  const findMatches = useMemo(
+    () =>
+      findOpen && rawContents !== null
+        ? findFileMatchLines(rawContents, findQuery)
+        : [],
+    [findOpen, rawContents, findQuery],
+  );
+  const findPosition = Math.min(
+    findState.position,
+    Math.max(0, findMatches.length - 1),
+  );
+  const findLine = findMatches[findPosition] ?? null;
   const externalUrl = getFilePreviewExternalUrl(state);
   const openHtmlInRaw = state.kind === "html" && state.openInRaw === true;
-  const initialViewMode = openHtmlInRaw
-    ? "source"
-    : getInitialFilePreviewViewMode({
-        lineRange: filePreviewLineRange,
-        toggleKind,
-      });
+  const initialViewMode: FilePreviewViewMode =
+    openHtmlInRaw || filePreviewLineRange !== null ? "source" : "preview";
   const [selectedViewMode, setViewMode] =
     useState<FilePreviewViewMode>(initialViewMode);
   const [lineOverflowMode, setLineOverflowMode] = useState<CodeOverflowMode>(
@@ -517,6 +528,53 @@ export function FilePreview({
     });
     setViewMode(initialViewMode);
   }
+
+  function openFind() {
+    setViewMode("source");
+    if (findOpen) {
+      findInputRef.current?.focus();
+      findInputRef.current?.select();
+    } else setFindState({ path, open: true, query: findQuery, position: 0 });
+  }
+
+  function closeFind(restoreFocus = true) {
+    setFindState({ path, open: false, query: findQuery, position: 0 });
+    if (restoreFocus) previewRef.current?.focus();
+  }
+
+  function moveFind(offset: number) {
+    const count = findMatches.length;
+    if (count === 0) return;
+    setFindState((current) => ({
+      ...current,
+      position:
+        (Math.min(current.position, count - 1) + offset + count) % count,
+    }));
+  }
+
+  useLayoutEffect(() => {
+    if (findOpen) {
+      findInputRef.current?.focus();
+      findInputRef.current?.select();
+    }
+  }, [findOpen]);
+
+  useAppCommandHandler(
+    "file.find",
+    () => {
+      openFind();
+      return true;
+    },
+    100,
+    supportsFileFind,
+    ({ target }) => {
+      const focused = target ?? document.activeElement;
+      return (
+        focused instanceof Node &&
+        previewRef.current?.contains(focused) === true
+      );
+    },
+  );
 
   const viewMode = resetsViewMode ? initialViewMode : selectedViewMode;
   const renderPreview = useContext(FilePreviewRenderPreviewContext);
@@ -580,6 +638,9 @@ export function FilePreview({
 
   return (
     <div
+      ref={previewRef}
+      data-app-file-preview={supportsFileFind ? "" : undefined}
+      tabIndex={supportsFileFind ? -1 : undefined}
       className={
         usesFullHeightLayout
           ? cn(
@@ -595,6 +656,7 @@ export function FilePreview({
     >
       {headerMode === "file" ? (
         <FilePreviewHeader
+          onOpenFind={supportsFileFind ? openFind : null}
           download={download}
           previewIcon={
             <FilePreviewIcon
@@ -618,7 +680,33 @@ export function FilePreview({
           lineOverflowMode={lineOverflowMode}
           onLineOverflowModeChange={setLineOverflowMode}
           viewMode={viewMode}
-          onViewModeChange={setViewMode}
+          onViewModeChange={(mode) => {
+            if (mode === "preview" && findOpen) closeFind(false);
+            setViewMode(mode);
+          }}
+        />
+      ) : null}
+      {findOpen ? (
+        <BrowserFindBar
+          scope="file"
+          inputRef={findInputRef}
+          query={findQuery}
+          matches={
+            findQuery.length === 0
+              ? null
+              : {
+                  activeMatchOrdinal:
+                    findMatches.length === 0 ? 0 : findPosition + 1,
+                  matches: findMatches.length,
+                }
+          }
+          onQueryChange={(query) =>
+            setFindState({ path, open: true, query, position: 0 })
+          }
+          onFindNext={() => moveFind(1)}
+          onFindPrevious={() => moveFind(-1)}
+          onClose={() => closeFind()}
+          shortcut={findShortcut}
         />
       ) : null}
       {openHtmlInRaw && bodyViewMode === "source" ? (
@@ -633,6 +721,7 @@ export function FilePreview({
         </div>
       ) : (
         <FilePreviewBody
+          findLine={findLine}
           iframePreview={iframePreview}
           state={state}
           path={path}
@@ -647,6 +736,7 @@ export function FilePreview({
 }
 
 function FilePreviewBody({
+  findLine,
   iframePreview,
   state,
   path,
@@ -684,6 +774,7 @@ function FilePreviewBody({
   if (state.kind === "html") {
     return (
       <HtmlFilePreviewBody
+        findLine={findLine}
         iframePreview={iframePreview}
         lineOverflowMode={lineOverflowMode}
         onSelectionAddToChat={onSelectionAddToChat}
@@ -712,6 +803,7 @@ function FilePreviewBody({
   return (
     <FilePreviewCode
       file={state.file}
+      findLine={findLine}
       lineOverflowMode={lineOverflowMode}
       lineRange={state.lineRange ?? null}
       onSelectionAddToChat={onSelectionAddToChat}
@@ -721,6 +813,7 @@ function FilePreviewBody({
 }
 
 function FilePreviewHeader({
+  onOpenFind,
   download,
   previewIcon,
   path,
@@ -874,6 +967,17 @@ function FilePreviewHeader({
           ) : null}
         </TooltipProvider>
       </div>
+      {onOpenFind !== null ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="Find in file"
+          onClick={onOpenFind}
+        >
+          <Icon name="Search" aria-hidden />
+        </Button>
+      ) : null}
       {showHeaderControls || isNarrow ? (
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <FilePreviewLineWrapButton
@@ -1043,6 +1147,7 @@ function FilePreviewLineWrapButton({
 }
 
 function HtmlFilePreviewBody({
+  findLine,
   iframePreview,
   lineOverflowMode,
   onSelectionAddToChat,
@@ -1064,6 +1169,7 @@ function HtmlFilePreviewBody({
       >
         <FilePreviewCode
           file={state.file}
+          findLine={findLine}
           lineOverflowMode={lineOverflowMode}
           lineRange={state.lineRange}
           onSelectionAddToChat={onSelectionAddToChat}
@@ -1409,6 +1515,7 @@ function FilePreviewMessage({ message, role }: FilePreviewMessageProps) {
 
 function FilePreviewCode({
   file,
+  findLine,
   lineOverflowMode,
   lineRange,
   onSelectionAddToChat,
@@ -1416,10 +1523,12 @@ function FilePreviewCode({
 }: FilePreviewCodeProps) {
   const highlightedLines = useMemo(
     () =>
-      lineRange === null
-        ? null
-        : { start: lineRange.startLineNumber, end: lineRange.endLineNumber },
-    [lineRange],
+      findLine !== null
+        ? { start: findLine, end: findLine }
+        : lineRange === null
+          ? null
+          : { start: lineRange.startLineNumber, end: lineRange.endLineNumber },
+    [findLine, lineRange],
   );
   return (
     <SourceCodeHost

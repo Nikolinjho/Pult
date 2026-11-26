@@ -283,6 +283,11 @@ shortcut, including function keys, runs its command from the terminal. That is
 why `terminal.find` is `Cmd+F` on macOS and `Ctrl+Shift+F` elsewhere. `hints` (default true) shows or hides the delayed shortcut
 badges shown while holding the modifier key; shortcuts work either way.
 
+In a file preview, `file.find` (`Mod+F`) searches the open file. Enter moves
+to the next match, Shift+Enter moves to the previous one, and Escape closes
+the search bar. Back in the file header restores the last open tab in the pane.
+On macOS, `Mod+R` reloads the browser page when the browser has focus.
+
 `history.back` / `history.forward` (`Mod+[` / `Mod+]`) follow the pages opened
 in the current window, like the sidebar arrows. `thread.previous` /
 `thread.next` follow sidebar order instead: `Mod+Shift+[` / `Mod+Shift+]`
@@ -427,6 +432,12 @@ Both skip a default set of dependency and cache directories such as
 `--exclude <names...>` replaces that set. Entries match basenames at any depth
 or exact root-relative paths using `/` separators. Use
 `--json` for metadata and machine-readable results.
+
+Search files and actions also searches workspace file contents for queries of
+two or more characters. Code results open at the first matching line in a
+file. To search contents from the CLI, use
+`pult file paths <path> --content 'literal text'`. Code search ignores
+Git-ignored paths and skips binary files and files larger than 2 MiB.
 
 `pult file remove` needs `--yes` without a terminal. `pult file remove --recursive`
 and `sdk.files.remove({ recursive: true, ... })` first stop processes whose

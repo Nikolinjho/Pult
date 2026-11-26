@@ -722,6 +722,7 @@ export function registerProjectRoutes(app: Hono, deps: AppDeps): void {
       command: {
         type: "host.list_paths",
         path: target.path,
+        ...(query.match ? { match: query.match } : {}),
         ...(query.query ? { query: query.query } : {}),
         limit,
         includeFiles: inclusion.includeFiles,

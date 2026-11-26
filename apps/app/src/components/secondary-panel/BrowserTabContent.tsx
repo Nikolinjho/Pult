@@ -1042,13 +1042,30 @@ export function BrowserTabContent({
   const handleOpenExternal = useCallback(() => {
     getBbDesktopInfo()?.openExternalUrl(currentUrl);
   }, [currentUrl]);
+  useEffect(
+    () => () => desktopBrowser?.setChromeFocus?.(tabId, false),
+    [desktopBrowser, tabId],
+  );
 
   if (desktopBrowser === null) {
     return <BrowserUnavailable />;
   }
 
   return (
-    <div data-app-browser className="flex h-full min-h-0 flex-col">
+    <div
+      data-app-browser
+      className="flex h-full min-h-0 flex-col"
+      onFocus={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          desktopBrowser.setChromeFocus?.(tabId, true);
+        }
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          desktopBrowser.setChromeFocus?.(tabId, false);
+        }
+      }}
+    >
       <BrowserChrome
         addressDraft={addressDraft}
         isEditing={isEditing}

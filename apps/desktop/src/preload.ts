@@ -78,6 +78,7 @@ import {
   BB_DESKTOP_BROWSER_NAVIGATE_CHANNEL,
   BB_DESKTOP_BROWSER_OPEN_TAB_CHANNEL,
   BB_DESKTOP_BROWSER_RELOAD_CHANNEL,
+  BB_DESKTOP_BROWSER_CHROME_FOCUS_CHANNEL,
   BB_DESKTOP_BROWSER_SCOPED_OPEN_TAB_CHANNEL,
   BB_DESKTOP_BROWSER_SET_BOUNDS_CHANNEL,
   BB_DESKTOP_BROWSER_SET_VISIBLE_CHANNEL,
@@ -345,6 +346,12 @@ const bbBrowserApi: BbDesktopBrowserApi = {
   },
   reload(tabId): void {
     ipcRenderer.send(BB_DESKTOP_BROWSER_RELOAD_CHANNEL, { tabId });
+  },
+  setChromeFocus(tabId, focused): void {
+    ipcRenderer.send(BB_DESKTOP_BROWSER_CHROME_FOCUS_CHANNEL, {
+      tabId,
+      focused,
+    });
   },
   stop(tabId): void {
     ipcRenderer.send(BB_DESKTOP_BROWSER_STOP_CHANNEL, { tabId });

@@ -12,6 +12,7 @@ import {
 import { useDebouncedValue } from "./useDebouncedValue";
 
 interface FilePathSearchMatch {
+  contentMatch?: PathSuggestion["contentMatch"];
   entryKind: "file";
   path: string;
   name: string;
@@ -30,6 +31,7 @@ export type FilePathSearchSuggestion = FilePathSearchMatch &
   );
 
 interface UseFileSearchSuggestionsArgs {
+  match?: "content";
   projectId: string | undefined;
   query: string | null;
   limit: number;
@@ -71,6 +73,7 @@ export function useFileSearchSuggestions(
         );
   const searchDefaultSources = selectedFolderId === null;
   const pathSuggestions = usePathSuggestions({
+    match: args.match,
     projectId: searchDefaultSources ? args.projectId : undefined,
     query: args.query,
     limit: args.limit,
@@ -84,6 +87,7 @@ export function useFileSearchSuggestions(
   const folderSearch = useQueries({
     queries: folders.map((folder) =>
       projectPathSuggestionsQueryOptions({
+        match: args.match,
         projectId: folder.projectId,
         hostId: folder.hostId,
         environmentId: null,
@@ -101,7 +105,7 @@ export function useFileSearchSuggestions(
   });
 
   const suggestions = useMemo<FilePathSearchSuggestion[]>(() => {
-    if (!query) return [];
+    if (!query || (args.match && query !== debouncedQuery)) return [];
     const defaultMatches =
       pathSuggestions.suggestions.filter(isFilePathSuggestion);
     const folderMatches = folders.flatMap((folder, index) =>
@@ -132,9 +136,12 @@ export function useFileSearchSuggestions(
       }),
     );
     return [...defaultMatches, ...folderMatches]
+      .filter((entry) => !args.match || entry.contentMatch !== undefined)
       .sort((left, right) => right.score - left.score)
       .slice(0, args.limit);
   }, [
+    args.match,
+    debouncedQuery,
     args.limit,
     folderSearch.paths,
     folders,

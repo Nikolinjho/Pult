@@ -119,6 +119,7 @@ export function useEnvironmentFilePreview(
 }
 
 interface UseEnvironmentPathSuggestionsArgs {
+  match?: "content";
   environmentId: string | null | undefined;
   query: string | null;
   limit?: number;
@@ -130,6 +131,7 @@ export function useEnvironmentPathSuggestions(
   args: UseEnvironmentPathSuggestionsArgs,
 ) {
   const {
+    match,
     environmentId,
     query,
     limit = 8,
@@ -141,15 +143,19 @@ export function useEnvironmentPathSuggestions(
   useEnvironmentDetailRealtimeSubscription(environmentId, { enabled });
 
   return useQuery<WorkspacePathListResponse>({
-    queryKey: environmentPathsQueryKey(
-      environmentId ?? undefined,
-      trimmedQuery,
-      limit,
-      includeFiles,
-      includeDirectories,
-    ),
+    queryKey: [
+      ...environmentPathsQueryKey(
+        environmentId ?? undefined,
+        trimmedQuery,
+        limit,
+        includeFiles,
+        includeDirectories,
+      ),
+      ...(match ? [match] : []),
+    ],
     queryFn: ({ signal }) =>
       sdk.environments.paths({
+        ...(match ? { match } : {}),
         environmentId: requireEnvironmentId(
           environmentId,
           "useEnvironmentPathSuggestions",
@@ -162,7 +168,6 @@ export function useEnvironmentPathSuggestions(
       }),
     enabled,
     ...TYPEAHEAD_QUERY_POLICY,
-    placeholderData: (previousData) => previousData,
+    placeholderData: match ? undefined : (previousData) => previousData,
   });
 }
-

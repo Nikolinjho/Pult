@@ -36,6 +36,7 @@ const CONTEXT: AppCommandContext = {
   editableFocus: false,
   terminalFocus: false,
   browserFocus: false,
+  filePreviewFocus: false,
   modelPickerOpen: false,
   questionOpen: false,
   questionFocus: false,

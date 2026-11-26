@@ -19,7 +19,9 @@ import {
   finalizeListedFiles,
   finalizeListedPaths,
   listWorkspacePathCandidates,
+  listWorkspacePaths,
 } from "./file-list.js";
+import { searchFileContents } from "./file-content-search.js";
 import {
   readFileForTransport,
   readFileChunkForTransport,
@@ -112,6 +114,27 @@ export async function listHostPaths(
       description: "Path",
       path: command.path,
     });
+    if (command.match === "content") {
+      const query = command.query?.trim() ?? "";
+      if (!query || !command.includeFiles)
+        return { paths: [], truncated: false };
+      signal.throwIfAborted();
+      const candidates = await listWorkspacePaths({
+        root: realRootPath,
+        includeFiles: true,
+        includeDirectories: false,
+        includeHidden: command.includeHidden,
+        excludeNames: command.excludeNames,
+        respectGitIgnore: command.respectGitIgnore,
+      });
+      return await searchFileContents({
+        root: realRootPath,
+        candidates,
+        query,
+        limit: command.limit,
+        signal,
+      });
+    }
 
     return await finalizeListedPaths({
       paths: await listWorkspacePathCandidates({

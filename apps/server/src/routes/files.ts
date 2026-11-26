@@ -271,12 +271,13 @@ export function registerFileRoutes(app: Hono, deps: AppDeps): void {
         command: {
           type: "host.list_paths",
           path: payload.path,
+          ...(payload.match ? { match: payload.match } : {}),
           limit: payload.limit ?? HOST_FILE_LIST_LIMIT_DEFAULT,
           includeFiles: payload.includeFiles,
           includeDirectories: payload.includeDirectories,
           includeHidden:
             payload.includeHidden ?? WORKSPACE_PATH_LIST_INCLUDE_HIDDEN,
-          respectGitIgnore: false,
+          respectGitIgnore: payload.match === "content",
           excludeNames: [
             ...(payload.excludeNames ?? DEFAULT_PATH_LIST_EXCLUDE_NAMES),
           ],

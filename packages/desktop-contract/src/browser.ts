@@ -366,6 +366,7 @@ export interface BbDesktopBrowserApi {
   goBack(tabId: string): void;
   goForward(tabId: string): void;
   reload(tabId: string): void;
+  setChromeFocus?(tabId: string, focused: boolean): void;
   stop(tabId: string): void;
   focus?(tabId: string): void;
   setBounds(request: BbDesktopBrowserSetBoundsRequest): void;

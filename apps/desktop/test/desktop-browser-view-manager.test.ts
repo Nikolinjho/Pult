@@ -4537,6 +4537,73 @@ describe("DesktopBrowserViewManager", () => {
     expect(focusedView.webContents.focusCalls).toBe(1);
   });
 
+  it("перезагружает только браузерную вкладку с фокусом", () => {
+    const manager = createDesktopBrowserViewManager({
+      partition: "persist:test",
+    });
+    const hostWindow = new FakeHostWindow({
+      contentBounds: { width: 900, height: 600 },
+      webContentsId: 83,
+    });
+    for (const tabId of ["browser:first", "browser:focused"]) {
+      attachBrowserTab({
+        manager,
+        hostWindow,
+        tabId,
+        url: "https://example.com/",
+      });
+    }
+    const first = requireFakeView(0).webContents;
+    const focused = requireFakeView(1).webContents;
+    first.nativelyFocused = false;
+    focused.nativelyFocused = true;
+
+    expect(manager.reloadFocusedTab(hostWindow, false)).toBe(true);
+    expect(first.reloadCalls).toBe(0);
+    expect(focused.reloadCalls).toBe(1);
+
+    focused.nativelyFocused = false;
+    expect(manager.reloadFocusedTab(hostWindow, false)).toBe(false);
+    manager.setChromeFocus({
+      hostWindow,
+      tabId: "browser:focused",
+      focused: true,
+    });
+    expect(manager.reloadFocusedTab(hostWindow, false)).toBe(true);
+    expect(focused.reloadCalls).toBe(2);
+    manager.setChromeFocus({
+      hostWindow,
+      tabId: "browser:focused",
+      focused: false,
+    });
+    expect(manager.reloadFocusedTab(hostWindow, false)).toBe(false);
+  });
+
+  it("обрабатывает сочетание перезагрузки в самой браузерной вкладке", () => {
+    const dispatchAppCommand = vi.fn();
+    const manager = createDesktopBrowserViewManager({
+      partition: "persist:test",
+      dispatchAppCommand,
+      resolveAppCommand: ({ key, metaKey }) =>
+        key === "r" && metaKey ? "browser.reload" : null,
+    });
+    const hostWindow = new FakeHostWindow({
+      contentBounds: { width: 900, height: 600 },
+      webContentsId: 83,
+    });
+    attachBrowserTab({
+      manager,
+      hostWindow,
+      tabId: "browser:active",
+      url: "https://example.com/",
+    });
+    const webContents = requireFakeView(0).webContents;
+
+    expect(webContents.emitBeforeInput({ key: "r", meta: true })).toBe(true);
+    expect(webContents.reloadCalls).toBe(1);
+    expect(dispatchAppCommand).not.toHaveBeenCalled();
+  });
+
   it("hides only the reloading window's browser views until they reattach", () => {
     const manager = createDesktopBrowserViewManager({
       partition: "persist:test",

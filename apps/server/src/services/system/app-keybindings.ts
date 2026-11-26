@@ -427,6 +427,15 @@ export const DEFAULT_APP_KEYBINDINGS: AppDefaultKeybindings = [
     {
       all: ["mainSurface"],
       desktopOnly: true,
+      none: ["modalOpen", "browserFocus", "terminalFocus", "filePreviewFocus"],
+    },
+  ),
+  binding(
+    "file.find",
+    "f",
+    { mod: true },
+    {
+      all: ["mainSurface", "filePreviewFocus"],
       none: ["modalOpen", "browserFocus", "terminalFocus"],
     },
   ),

@@ -84,6 +84,7 @@ const EMPTY_CONTEXT: AppCommandContext = {
   editableFocus: false,
   terminalFocus: false,
   browserFocus: false,
+  filePreviewFocus: false,
   modelPickerOpen: false,
   questionOpen: false,
   questionFocus: false,
@@ -278,6 +279,9 @@ export function AppCommandProvider({ children }: { children: ReactNode }) {
       next.browserFocus =
         target instanceof HTMLElement &&
         target.closest("[data-app-browser]") !== null;
+      next.filePreviewFocus =
+        target instanceof HTMLElement &&
+        target.closest("[data-app-file-preview]") !== null;
       next.questionFocus =
         target instanceof HTMLElement &&
         target.closest("[data-question-form]") !== null;

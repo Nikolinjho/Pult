@@ -158,6 +158,7 @@ function environmentPathsQuery(
   args: EnvironmentPathsArgs,
 ): EnvironmentPathsQuery {
   return {
+    match: args.match,
     includeDirectories: args.includeDirectories,
     includeFiles: args.includeFiles,
     limit: args.limit,

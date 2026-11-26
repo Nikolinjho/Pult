@@ -1,5 +1,5 @@
 import { BrowserWindow, ipcMain, type IpcMainEvent } from "electron";
-import type { z } from "zod";
+import { z } from "zod";
 import {
   bbDesktopBrowserAttachRequestSchema,
   bbDesktopBrowserEvaluateRequestSchema,
@@ -14,6 +14,7 @@ import {
 } from "@bb/desktop-contract";
 import {
   BB_DESKTOP_BROWSER_ATTACH_CHANNEL,
+  BB_DESKTOP_BROWSER_CHROME_FOCUS_CHANNEL,
   BB_DESKTOP_BROWSER_DETACH_CHANNEL,
   BB_DESKTOP_BROWSER_EVALUATE_CHANNEL,
   BB_DESKTOP_BROWSER_FOCUS_CHANNEL,
@@ -136,6 +137,12 @@ export function registerDesktopBrowserIpc(
     bbDesktopBrowserTabRefSchema,
     ({ hostWindow, request }) =>
       manager.reload({ hostWindow, tabId: request.tabId }),
+  );
+  registerRequestCommand(
+    BB_DESKTOP_BROWSER_CHROME_FOCUS_CHANNEL,
+    bbDesktopBrowserTabRefSchema.extend({ focused: z.boolean() }),
+    ({ hostWindow, request }) =>
+      manager.setChromeFocus({ hostWindow, ...request }),
   );
   registerRequestCommand(
     BB_DESKTOP_BROWSER_STOP_CHANNEL,

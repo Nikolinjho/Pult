@@ -118,6 +118,10 @@ interface SendBrowserIpcArgs {
 
 class RecordingDesktopBrowserViewManager implements DesktopBrowserViewManager {
   setServerOrigin(): void {}
+  setChromeFocus(): void {}
+  reloadFocusedTab(): boolean {
+    return false;
+  }
 
   createTab(): never {
     throw new Error("Not used by renderer IPC");

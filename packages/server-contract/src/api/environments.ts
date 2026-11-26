@@ -69,13 +69,13 @@ export const listEnvironmentsQuerySchema = z.object({
 export type ListEnvironmentsQuery = z.infer<typeof listEnvironmentsQuerySchema>;
 
 export const environmentPathsQuerySchema = z.object({
+  match: z.literal("content").optional(),
   query: z.string().min(1).max(FILE_LIST_QUERY_MAX_LENGTH).optional(),
   limit: z.string().regex(/^\d+$/).optional(),
   includeFiles: pathListIncludeQueryValueSchema,
   includeDirectories: pathListIncludeQueryValueSchema,
 });
 export type EnvironmentPathsQuery = z.infer<typeof environmentPathsQuerySchema>;
-
 
 export const environmentArchiveThreadsResponseSchema = z.object({
   ok: z.literal(true),
@@ -123,4 +123,3 @@ export const environmentActionApiErrorSchema = apiErrorSchema.extend({
 export type EnvironmentActionApiError = z.infer<
   typeof environmentActionApiErrorSchema
 >;
-

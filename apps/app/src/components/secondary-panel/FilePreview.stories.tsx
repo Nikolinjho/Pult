@@ -1,5 +1,7 @@
-import { type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { FilePreview } from "./FilePreview";
+import { FilePreviewBackProvider } from "./FilePreviewBackProvider";
+import { Button } from "@bb/shared-ui/button";
 import { StoryCard, StoryRow } from "../../../.ladle/story-card";
 
 export default {
@@ -16,6 +18,46 @@ function PreviewStage({ children }: { children: ReactNode }) {
         {children}
       </div>
     </div>
+  );
+}
+
+export function SearchAndBack() {
+  const [path, setPath] = useState("reader.ts");
+  const tabs = ["reader.ts", "settings.ts"].map((id) => ({
+    tab: { id },
+    onSelect: () => setPath(id),
+  }));
+  return (
+    <FilePreviewBackProvider activeTabId={path} tabs={tabs}>
+      <div className="flex gap-2 px-4">
+        {tabs.map(({ tab, onSelect }) => (
+          <Button
+            key={tab.id}
+            variant={tab.id === path ? "secondary" : "ghost"}
+            onClick={onSelect}
+          >
+            {tab.id}
+          </Button>
+        ))}
+      </div>
+      <PreviewStage>
+        <FilePreview
+          path={path}
+          state={{
+            kind: "ready",
+            file: {
+              name: path,
+              contents:
+                path === "reader.ts"
+                  ? 'import { settings } from "./settings";\n\nexport const reader = {\n  active: settings.readerOpen,\n  shouldFocus: settings.readerFocus,\n};'
+                  : "export const settings = {\n  readerOpen: true,\n  readerFocus: false,\n};",
+            },
+            lineRange: null,
+            textPreviewKind: null,
+          }}
+        />
+      </PreviewStage>
+    </FilePreviewBackProvider>
   );
 }
 

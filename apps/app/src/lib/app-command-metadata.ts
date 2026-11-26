@@ -96,6 +96,7 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
         "Find in window",
         "Search the text shown in the current bb desktop window.",
       ),
+      command("file.find", "Find in file", "Search the open file's contents."),
       command(
         "window.reload",
         "Reload window",

@@ -47,6 +47,7 @@ interface BranchQueryOptions extends QueryOptions {
 }
 
 interface UseProjectPathSuggestionsArgs {
+  match?: "content";
   projectId: string | undefined;
   environmentId: string | null;
   hostId: string | null;
@@ -206,6 +207,7 @@ export function projectPathSuggestionsQueryOptions(
   args: UseProjectPathSuggestionsArgs,
 ) {
   const {
+    match,
     projectId,
     query,
     limit = 8,
@@ -215,17 +217,21 @@ export function projectPathSuggestionsQueryOptions(
   const trimmedQuery = query?.trim() ?? "";
   const enabled = Boolean(projectId) && trimmedQuery.length > 0;
   return queryOptions<WorkspacePathListResponse>({
-    queryKey: projectPathsQueryKey(
-      projectId,
-      args.environmentId,
-      args.hostId,
-      trimmedQuery,
-      limit,
-      includeFiles,
-      includeDirectories,
-    ),
+    queryKey: [
+      ...projectPathsQueryKey(
+        projectId,
+        args.environmentId,
+        args.hostId,
+        trimmedQuery,
+        limit,
+        includeFiles,
+        includeDirectories,
+      ),
+      ...(match ? [match] : []),
+    ],
     queryFn: ({ signal }) =>
       sdk.projects.paths({
+        ...(match ? { match } : {}),
         projectId: projectId ?? "",
         query: trimmedQuery,
         limit: String(limit),
@@ -250,7 +256,7 @@ export function useProjectPathSuggestions(args: UseProjectPathSuggestionsArgs) {
   });
   return useQuery({
     ...options,
-    placeholderData: (previousData) => previousData,
+    placeholderData: args.match ? undefined : (previousData) => previousData,
   });
 }
 

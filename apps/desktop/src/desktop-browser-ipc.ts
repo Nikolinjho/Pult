@@ -17,6 +17,8 @@ export const BB_DESKTOP_BROWSER_GO_BACK_CHANNEL = "bb-desktop:browser:go-back";
 export const BB_DESKTOP_BROWSER_GO_FORWARD_CHANNEL =
   "bb-desktop:browser:go-forward";
 export const BB_DESKTOP_BROWSER_RELOAD_CHANNEL = "bb-desktop:browser:reload";
+export const BB_DESKTOP_BROWSER_CHROME_FOCUS_CHANNEL =
+  "bb-desktop:browser:chrome-focus";
 export const BB_DESKTOP_BROWSER_STOP_CHANNEL = "bb-desktop:browser:stop";
 export const BB_DESKTOP_BROWSER_FOCUS_CHANNEL = "bb-desktop:browser:focus";
 export const BB_DESKTOP_BROWSER_SET_BOUNDS_CHANNEL =

@@ -14,6 +14,8 @@ import {
 } from "@bb/shared-ui/tooltip";
 import { TruncateStart } from "@bb/shared-ui/truncate-start";
 import { copyToClipboardWithToast } from "@/lib/clipboard";
+import { useFilePreviewBack } from "./FilePreviewBackProvider";
+import { BrowserChromeIconButton } from "./BrowserFindBar";
 
 export const FILE_PREVIEW_WRAPPER_STYLE = {
   "--md-content-w": "100cqi",
@@ -26,9 +28,17 @@ export function FilePreviewHeaderFrame({
   children: ReactNode;
   headerRef?: Ref<HTMLDivElement>;
 }) {
+  const goBack = useFilePreviewBack();
   return (
     <div ref={headerRef} className="sticky top-0 z-30 bg-sidebar">
       <div className="flex min-h-9 items-center gap-2 bg-surface-raised px-4 max-md:pointer-coarse:min-h-12 max-md:pointer-coarse:px-3">
+        {goBack === null ? null : (
+          <BrowserChromeIconButton
+            icon="ChevronLeft"
+            label="Back"
+            onClick={goBack}
+          />
+        )}
         {children}
       </div>
     </div>

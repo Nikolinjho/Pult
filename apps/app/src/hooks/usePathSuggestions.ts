@@ -18,6 +18,7 @@ type PathSuggestionEntryKind = "file" | "directory";
 type WorkspaceSource = "environment" | "project" | "none";
 
 export interface PathSuggestion {
+  contentMatch?: WorkspacePathEntry["contentMatch"];
   source: PathSuggestionSource;
   entryKind: PathSuggestionEntryKind;
   path: string;
@@ -27,6 +28,7 @@ export interface PathSuggestion {
 }
 
 interface UsePathSuggestionsArgs {
+  match?: "content";
   projectId: string | undefined;
   query: string | null;
   limit?: number;
@@ -76,6 +78,9 @@ function toPathSuggestion(
   rankedSuggestion: RankedPathSuggestion,
 ): PathSuggestion {
   return {
+    ...(rankedSuggestion.contentMatch
+      ? { contentMatch: rankedSuggestion.contentMatch }
+      : {}),
     source: rankedSuggestion.source,
     entryKind: rankedSuggestion.entryKind,
     path: rankedSuggestion.path,
@@ -101,6 +106,9 @@ function toRankedPathSuggestion(
   args: ToRankedPathSuggestionArgs,
 ): RankedPathSuggestion {
   return {
+    ...(args.pathEntry.contentMatch
+      ? { contentMatch: args.pathEntry.contentMatch }
+      : {}),
     source: args.source,
     sourceRank: getSourceRank(args.source),
     sourceOrder: args.sourceOrder,
@@ -164,7 +172,7 @@ export function usePathSuggestions(
       : "none";
   const includeWorkspace = workspaceSource !== "none";
   const includeThreadStorage = Boolean(
-    args.currentThreadId && args.environmentId,
+    !args.match && args.currentThreadId && args.environmentId,
   );
   const isWorkspaceQueryEnabled = includeWorkspace && hasDebouncedQuery;
   const isThreadStorageQueryEnabled = includeThreadStorage && hasDebouncedQuery;
@@ -180,6 +188,7 @@ export function usePathSuggestions(
   );
 
   const projectWorkspaceQuery = useProjectPathSuggestions({
+    match: args.match,
     projectId: workspaceSource === "project" ? args.projectId : undefined,
     environmentId: null,
     hostId: args.hostId ?? null,
@@ -189,6 +198,7 @@ export function usePathSuggestions(
     includeDirectories: args.includeDirectories,
   });
   const environmentWorkspaceQuery = useEnvironmentPathSuggestions({
+    match: args.match,
     environmentId:
       workspaceSource === "environment" ? args.environmentId : undefined,
     query: debouncedQuery,
@@ -209,7 +219,7 @@ export function usePathSuggestions(
   );
 
   const suggestions = useMemo<PathSuggestion[]>(() => {
-    if (!hasQuery) {
+    if (!hasQuery || (args.match && isDebouncing)) {
       return [];
     }
 
@@ -223,6 +233,8 @@ export function usePathSuggestions(
       limit,
     });
   }, [
+    args.match,
+    isDebouncing,
     hasQuery,
     includeThreadStorage,
     includeWorkspace,

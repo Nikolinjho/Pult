@@ -11,6 +11,7 @@ interface FileTargetOptions {
 }
 
 interface FileListOptions extends FileTargetOptions {
+  content?: string;
   directories?: boolean;
   exclude?: string[];
   files?: boolean;
@@ -159,6 +160,7 @@ export function registerFileCommands(
     .command("paths <path>")
     .description("List matching files and directories")
     .option("--query <query>", "Fuzzy path query")
+    .option("--content <text>", "Find a literal line of text inside files")
     .option("--limit <count>", "Maximum entries")
     .option("--files", "Include files")
     .option("--directories", "Include directories")
@@ -174,18 +176,26 @@ export function registerFileCommands(
         const includeFiles = opts.files || !opts.directories;
         const includeDirectories = opts.directories || !opts.files;
         const limit = parseLimit(opts.limit);
+        const query = opts.content ?? opts.query;
         const result = await createCliBbSdk(getUrl()).files.listPaths({
           path,
           includeFiles,
           includeDirectories,
           ...listFilterArgs(opts),
           ...(opts.host ? { hostId: opts.host } : {}),
-          ...(opts.query ? { query: opts.query } : {}),
+          ...(query ? { query } : {}),
+          ...(opts.content !== undefined ? { match: "content" } : {}),
           ...(limit ? { limit } : {}),
         });
         if (outputJson(opts, result)) return;
-        for (const entry of result.paths)
-          console.log(`${entry.kind}\t${entry.path}`);
+        for (const entry of result.paths) {
+          const match = entry.contentMatch;
+          console.log(
+            match
+              ? `${entry.path}:${match.lineNumber}\t${match.excerpt}`
+              : `${entry.kind}\t${entry.path}`,
+          );
+        }
       }),
     );
 

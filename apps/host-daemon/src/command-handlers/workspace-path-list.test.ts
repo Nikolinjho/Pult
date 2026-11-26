@@ -46,6 +46,43 @@ afterEach(async () => {
 });
 
 describe("workspace path discovery", () => {
+  it("ищет литерал в содержимом файлов и пропускает игнорируемые и двоичные файлы", async () => {
+    const root = await createRoot();
+    await initRepo(root, { commit: false });
+    await write(root, ".gitignore", "generated/\n");
+    await write(root, "generated/ignored.ts", "call(1 + 2)");
+    await write(root, "call(1 + 2).ts", "только имя совпадает");
+    await write(root, "src/other.ts", "\nCALL(1 + 2);\n");
+    await write(root, "binary.dat", "\0call(1 + 2)");
+
+    await expect(
+      listHostPaths(
+        {
+          type: "host.list_paths",
+          path: root,
+          match: "content",
+          query: "call(1 + 2)",
+          limit: 10,
+          includeFiles: true,
+          includeDirectories: true,
+          includeHidden: true,
+          excludeNames: [],
+          respectGitIgnore: true,
+        },
+        new AbortController().signal,
+      ),
+    ).resolves.toMatchObject({
+      truncated: false,
+      paths: [
+        {
+          kind: "file",
+          path: "src/other.ts",
+          contentMatch: { lineNumber: 2, excerpt: "CALL(1 + 2);" },
+        },
+      ],
+    });
+  });
+
   it("includes tracked and non-ignored untracked files while pruning Git-ignored trees", async () => {
     const fileNameBreak = process.platform === "win32" ? " " : "\n";
     const root = await createRoot();

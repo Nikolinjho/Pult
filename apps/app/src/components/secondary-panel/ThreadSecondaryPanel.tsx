@@ -45,6 +45,7 @@ import {
   resolveConversationCollapseControl,
 } from "./panelToggleControlState";
 import { SecondaryPanelHostLayoutContext } from "./SecondaryPanelHostLayoutContext";
+import { FilePreviewBackProvider } from "./FilePreviewBackProvider";
 import { MobilePanelTabPager } from "./MobilePanelTabPager";
 import { SecondaryPanelTabStrip } from "./SecondaryPanelTabStrip";
 import { ImageTabLightboxProvider } from "./ImageTabLightboxContext";
@@ -233,6 +234,32 @@ export function ThreadSecondaryPanel(props: ThreadSecondaryPanelProps) {
     <ThreadInfoContentContext.Provider value={props.metadataContent}>
       <ThreadSecondaryPanelContent {...props} />
     </ThreadInfoContentContext.Provider>
+  );
+}
+
+function PanelSurfaceProviders({
+  activeTabId,
+  tabs,
+  fixedTabs,
+  stateId,
+  children,
+}: {
+  activeTabId: string | null;
+  tabs: readonly SecondaryPanelRenderableTab[];
+  fixedTabs: readonly SecondaryPanelFixedTab[];
+  stateId: string;
+  children: ReactNode;
+}) {
+  return (
+    <FilePreviewBackProvider
+      key={stateId}
+      activeTabId={activeTabId ?? fixedTabs[0]?.tab.id ?? null}
+      tabs={[...tabs, ...fixedTabs]}
+    >
+      <ImageTabLightboxProvider activeTabId={activeTabId} tabs={tabs}>
+        {children}
+      </ImageTabLightboxProvider>
+    </FilePreviewBackProvider>
   );
 }
 
@@ -702,9 +729,11 @@ function ThreadSecondaryPanelContent({
       activeSurfaceModel?.kind === "terminal" && hasActiveSurfaceTab;
 
     return (
-      <ImageTabLightboxProvider
+      <PanelSurfaceProviders
         activeTabId={activeSurfaceTabId}
         tabs={surfaceTabs}
+        fixedTabs={fixedSurfaceTabs}
+        stateId={splitPanelStateId ?? resizablePanelId}
       >
         <div
           className={cn(
@@ -834,7 +863,7 @@ function ThreadSecondaryPanelContent({
             ) : null}
           </TabVisibleContext.Provider>
         </div>
-      </ImageTabLightboxProvider>
+      </PanelSurfaceProviders>
     );
   };
 

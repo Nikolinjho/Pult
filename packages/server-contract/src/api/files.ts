@@ -14,10 +14,13 @@ export const hostFileReadRequestSchema = z
     ref: z.string().min(1).optional(),
   })
   .strict()
-  .refine((request) => request.ref === undefined || request.rootPath !== undefined, {
-    message: "rootPath is required when ref is set",
-    path: ["rootPath"],
-  });
+  .refine(
+    (request) => request.ref === undefined || request.rootPath !== undefined,
+    {
+      message: "rootPath is required when ref is set",
+      path: ["rootPath"],
+    },
+  );
 export type HostFileReadRequest = z.infer<typeof hostFileReadRequestSchema>;
 
 export const hostFileWriteRequestSchema = z
@@ -54,6 +57,7 @@ export type HostFileListRequest = z.infer<typeof hostFileListRequestSchema>;
 export const hostPathListRequestSchema = z
   .object({
     hostId: z.string().min(1).optional(),
+    match: z.literal("content").optional(),
     path: z.string().min(1),
     query: z.string().optional(),
     limit: z.number().int().positive().max(FILE_LIST_LIMIT_MAX).optional(),

@@ -346,6 +346,11 @@ export interface DesktopBrowserViewManager {
   goBack(args: HostScopedTabArgs): void;
   goForward(args: HostScopedTabArgs): void;
   reload(args: HostScopedTabArgs): void;
+  reloadFocusedTab(
+    hostWindow: DesktopBrowserHostWindow,
+    ignoreCache: boolean,
+  ): boolean;
+  setChromeFocus(args: HostScopedTabArgs & { focused: boolean }): void;
   stop(args: HostScopedTabArgs): void;
   setBounds(
     args: HostScopedRequestArgs<BbDesktopBrowserSetBoundsRequest>,
@@ -1054,6 +1059,10 @@ export function createDesktopBrowserViewManager(
       );
       if (command === null) return;
       event.preventDefault();
+      if (command === "browser.reload") {
+        reloadEntry(hostWindow, entry, false);
+        return;
+      }
       if (
         command === "browser.focusLocation" ||
         command === "browser.find" ||
@@ -1369,6 +1378,19 @@ export function createDesktopBrowserViewManager(
       return;
     }
     fn(entry);
+  }
+
+  const chromeFocusByWindow = new Map<number, string>();
+
+  function reloadEntry(
+    hostWindow: DesktopBrowserHostWindow,
+    entry: BrowserViewEntry,
+    ignoreCache: boolean,
+  ): void {
+    resetEntryRendererRecovery(entry);
+    if (ignoreCache) entry.webContents.reloadIgnoringCache();
+    else entry.webContents.reload();
+    applyEntryVisibility(entry, hostWindow);
   }
 
   function requireColdTab(ref: NativeTabRef): ColdBrowserTab | undefined {
@@ -1818,10 +1840,39 @@ export function createDesktopBrowserViewManager(
     },
     reload({ hostWindow, tabId }) {
       withEntry({ hostWindow, tabId }, (entry) => {
-        resetEntryRendererRecovery(entry);
-        entry.webContents.reload();
-        applyEntryVisibility(entry, hostWindow);
+        reloadEntry(hostWindow, entry, false);
       });
+    },
+    reloadFocusedTab(hostWindow, ignoreCache) {
+      const prefix = `${hostWindow.webContents.id}:`;
+      const chromeTabId = chromeFocusByWindow.get(hostWindow.webContents.id);
+      const chromeKey =
+        chromeTabId === undefined
+          ? null
+          : browserViewKey(hostWindow, chromeTabId);
+      for (const [key, entry] of entries) {
+        if (
+          key.startsWith(prefix) &&
+          entry.visible &&
+          !entry.webContents.isDestroyed() &&
+          entry.webContents.isFocused()
+        ) {
+          reloadEntry(hostWindow, entry, ignoreCache);
+          return true;
+        }
+      }
+      if (chromeKey === null) return false;
+      const entry = entries.get(chromeKey);
+      if (entry?.visible && !entry.webContents.isDestroyed()) {
+        reloadEntry(hostWindow, entry, ignoreCache);
+      }
+      return true;
+    },
+    setChromeFocus({ hostWindow, tabId, focused }) {
+      const windowId = hostWindow.webContents.id;
+      if (focused) chromeFocusByWindow.set(windowId, tabId);
+      else if (chromeFocusByWindow.get(windowId) === tabId)
+        chromeFocusByWindow.delete(windowId);
     },
     stop({ hostWindow, tabId }) {
       withEntry({ hostWindow, tabId }, (entry) => {
@@ -1904,6 +1955,7 @@ export function createDesktopBrowserViewManager(
       }
     },
     releaseWindow(hostWebContentsId) {
+      chromeFocusByWindow.delete(hostWebContentsId);
       resizingHostIds.delete(hostWebContentsId);
       const prefix = `${hostWebContentsId}:`;
       for (const key of [...discardedThreads]) {

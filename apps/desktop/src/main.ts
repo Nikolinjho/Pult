@@ -442,9 +442,19 @@ function registerApplicationRendererReloadShortcut(
     event.preventDefault();
     const browserWindow = resolveApplicationWindow(webContents);
     if (browserWindow !== null) {
-      reloadApplicationWindow(browserWindow, shortcut === "force-reload");
+      reloadFocusedSurface(browserWindow, shortcut === "force-reload");
     }
   });
+}
+
+function reloadFocusedSurface(
+  browserWindow: BrowserWindow,
+  ignoreCache: boolean,
+): void {
+  if (desktopBrowserViewManager?.reloadFocusedTab(browserWindow, ignoreCache)) {
+    return;
+  }
+  reloadApplicationWindow(browserWindow, ignoreCache);
 }
 
 function reloadApplicationWindow(
@@ -664,7 +674,7 @@ function refreshApplicationMenu(): void {
       if (!(browserWindow instanceof BrowserWindow)) {
         return;
       }
-      reloadApplicationWindow(browserWindow, ignoreCache);
+      reloadFocusedSurface(browserWindow, ignoreCache);
     },
     closeWindowOrSideTab(browserWindow) {
       if (browserWindow === undefined) {

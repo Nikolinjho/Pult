@@ -172,6 +172,7 @@ export type ProjectFilesQuery = z.infer<typeof projectFilesQuerySchema>;
 export const projectPathsQuerySchema = z
   .object({
     ...projectWorkspaceRoutingFields,
+    match: z.literal("content").optional(),
     query: z.string().min(1).max(FILE_LIST_QUERY_MAX_LENGTH).optional(),
     limit: z.string().regex(/^\d+$/).optional(),
     includeFiles: pathListIncludeQueryValueSchema,

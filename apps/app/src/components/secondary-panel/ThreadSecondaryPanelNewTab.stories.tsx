@@ -223,6 +223,7 @@ interface NewTabPanelStoryProps {
   showOpenBrowser: boolean;
   threadStoragePaths: readonly WorkspacePathEntry[];
   workspacePaths: readonly WorkspacePathEntry[];
+  codeMatches?: readonly WorkspacePathEntry[];
   presentation?: "card" | "sidebar";
   terminalHosts?: readonly Host[];
 }
@@ -284,6 +285,7 @@ interface StoryQueryClientArgs {
   initialQuery: string;
   threadStoragePaths: readonly WorkspacePathEntry[];
   workspacePaths: readonly WorkspacePathEntry[];
+  codeMatches?: readonly WorkspacePathEntry[];
 }
 
 interface SeedThreadRecentItemsArgs {
@@ -360,6 +362,7 @@ function useStoryQueryClient({
   initialQuery,
   threadStoragePaths,
   workspacePaths,
+  codeMatches,
 }: StoryQueryClientArgs) {
   return useMemo(() => {
     const queryClient = createAppQueryClient({
@@ -375,6 +378,21 @@ function useStoryQueryClient({
       },
     });
     const query = initialQuery.trim();
+    if (codeMatches) {
+      queryClient.setQueryData(
+        [
+          ...environmentPathsQueryKey(
+            ENVIRONMENT_ID,
+            query,
+            STORY_SOURCE_LIMIT,
+            true,
+            false,
+          ),
+          "content",
+        ],
+        makeWorkspacePathResponse(codeMatches),
+      );
+    }
     queryClient.setQueryData(
       environmentPathsQueryKey(
         ENVIRONMENT_ID,
@@ -395,7 +413,13 @@ function useStoryQueryClient({
       makeThreadStoragePathResponse(threadStoragePaths),
     );
     return queryClient;
-  }, [currentThreadId, initialQuery, threadStoragePaths, workspacePaths]);
+  }, [
+    currentThreadId,
+    initialQuery,
+    threadStoragePaths,
+    workspacePaths,
+    codeMatches,
+  ]);
 }
 
 function SeededNewTabPage({
@@ -436,6 +460,7 @@ function NewTabPanelStory({
   showOpenBrowser,
   threadStoragePaths,
   workspacePaths,
+  codeMatches,
   presentation,
   terminalHosts,
 }: NewTabPanelStoryProps) {
@@ -453,6 +478,7 @@ function NewTabPanelStory({
     initialQuery,
     threadStoragePaths,
     workspacePaths,
+    codeMatches,
   });
   const handleSelect = useCallback((selection: FileSearchSelection) => {
     setOutcome({ kind: "file", selection });
@@ -523,6 +549,9 @@ function NewTabPanelStory({
         </p>
         <p className="pt-1 font-mono text-xs text-muted-foreground">
           {outcome.selection.path}
+          {outcome.selection.lineNumber
+            ? `:${outcome.selection.lineNumber}`
+            : ""}
         </p>
       </div>
     );
@@ -700,5 +729,32 @@ export function NewTab() {
         </StoryRow>
       </StoryCard>
     </WithDesktopBrowser>
+  );
+}
+
+export function CodeSearch() {
+  return (
+    <NewTabPanelStory
+      currentThreadId="thr_new_tab_code_search_story"
+      initialQuery="throw new Error"
+      projectId={PROJECT_ID}
+      recentItems={[]}
+      showOpenBrowser
+      threadStoragePaths={[]}
+      workspacePaths={[]}
+      codeMatches={[
+        {
+          kind: "file",
+          path: "src/browser/session.ts",
+          name: "session.ts",
+          score: 0,
+          positions: [],
+          contentMatch: {
+            lineNumber: 17,
+            excerpt: 'throw new Error("Browser is offline");',
+          },
+        },
+      ]}
+    />
   );
 }

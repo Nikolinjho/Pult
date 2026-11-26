@@ -211,6 +211,9 @@ export const workspacePathEntrySchema = z.object({
   name: z.string(),
   score: z.number(),
   positions: z.array(z.number().int().nonnegative()),
+  contentMatch: z
+    .object({ lineNumber: z.number().int().positive(), excerpt: z.string() })
+    .optional(),
 });
 export type WorkspacePathEntry = z.infer<typeof workspacePathEntrySchema>;
 

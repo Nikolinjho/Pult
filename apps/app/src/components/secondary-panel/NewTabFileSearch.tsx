@@ -114,7 +114,7 @@ interface FileSearchSection {
 
 type LauncherKeyDownHandler = (event: KeyboardEvent<HTMLElement>) => void;
 type FileSearchSource = FilePathSearchSuggestion["source"];
-type FileSearchSectionKind = "actions" | "files" | "recent";
+type FileSearchSectionKind = "actions" | "files" | "code" | "recent";
 
 interface GroupFileSearchSectionsArgs {
   actions: readonly NewTabAction[];
@@ -142,12 +142,14 @@ const FILE_SEARCH_LIMIT = 20;
 const FILE_SEARCH_SECTION_ORDER: readonly FileSearchSectionKind[] = [
   "actions",
   "files",
+  "code",
   "recent",
 ];
 
 const FILE_SEARCH_SECTION_LABELS = {
   actions: "Actions",
   files: "Files",
+  code: "Code",
   recent: "Recent",
 } satisfies Record<FileSearchSectionKind, string>;
 
@@ -163,7 +165,10 @@ function getFileSearchResultId(suggestion: FilePathSearchSuggestion): string {
     suggestion.source === "workspace-folder"
       ? suggestion.folder.projectId
       : suggestion.source;
-  return `file-search-result-${source}-${encodeURIComponent(suggestion.path)}`;
+  const line = suggestion.contentMatch
+    ? `-line-${suggestion.contentMatch.lineNumber}`
+    : "";
+  return `file-search-result-${source}-${encodeURIComponent(suggestion.path)}${line}`;
 }
 
 function getFileSearchEntryId(entry: FileSearchSectionEntry): string {
@@ -222,7 +227,7 @@ function groupFileSearchSections({
   }
 
   for (const suggestion of suggestions) {
-    ensureSection("files").items.push({
+    ensureSection(suggestion.contentMatch ? "code" : "files").items.push({
       entry: { kind: "suggestion", suggestion },
       index: 0,
     });
@@ -353,6 +358,11 @@ function FileResultRow({
           aria-hidden
         />
         <span className="truncate">{suggestion.name}</span>
+        {suggestion.contentMatch ? (
+          <span className="shrink-0 tabular-nums text-muted-foreground">
+            :{suggestion.contentMatch.lineNumber}
+          </span>
+        ) : null}
         {folderName ? (
           <span className="shrink-0 max-w-1/3 truncate text-muted-foreground">
             {folderName}
@@ -364,6 +374,11 @@ function FileResultRow({
           </TruncateStart>
         ) : null}
       </div>
+      {suggestion.contentMatch ? (
+        <span className="block truncate pl-5 font-mono text-xs text-muted-foreground">
+          {suggestion.contentMatch.excerpt}
+        </span>
+      ) : null}
     </button>
   );
 }
@@ -523,13 +538,23 @@ export function NewTabFileSearch({
     workspaceFolders,
     selectedFolderId,
   });
+  const codeSearch = useFileSearchSuggestions({
+    projectId,
+    query: showFileSearch && trimmedQuery.length >= 2 ? trimmedQuery : null,
+    limit: FILE_SEARCH_LIMIT,
+    environmentId,
+    hostId,
+    workspaceFolders,
+    selectedFolderId,
+    match: "content",
+  });
   const matchedActions = useMemo(
     () => matchNewTabActions(actions, trimmedQuery),
     [actions, trimmedQuery],
   );
   const searchSuggestions = useMemo(
-    () => (hasQuery ? suggestions : []),
-    [hasQuery, suggestions],
+    () => (hasQuery ? [...suggestions, ...codeSearch.suggestions] : []),
+    [hasQuery, suggestions, codeSearch.suggestions],
   );
   const visibleRecentItems = useMemo(
     () =>
@@ -613,10 +638,21 @@ export function NewTabFileSearch({
 
   const handleFileSelect = useCallback(
     (suggestion: FilePathSearchSuggestion) => {
+      const location = suggestion.contentMatch
+        ? { lineNumber: suggestion.contentMatch.lineNumber }
+        : {};
       if (suggestion.source === "workspace-folder") {
-        onSelect({ source: "workspace-folder", path: suggestion.absolutePath });
+        onSelect({
+          source: "workspace-folder",
+          path: suggestion.absolutePath,
+          ...location,
+        });
       } else {
-        onSelect({ source: suggestion.source, path: suggestion.path });
+        onSelect({
+          source: suggestion.source,
+          path: suggestion.path,
+          ...location,
+        });
       }
     },
     [onSelect],
@@ -772,8 +808,8 @@ export function NewTabFileSearch({
         <NewTabResults
           activeIndex={activeIndex}
           hasQuery={hasQuery}
-          searchError={fileSearchError}
-          isLoading={isLoading}
+          searchError={fileSearchError || codeSearch.fileSearchError}
+          isLoading={isLoading || codeSearch.isLoading}
           listboxId={listboxId}
           nowMs={nowMs}
           onActivateIndex={setActiveIndex}
@@ -835,7 +871,9 @@ function NewTabResults({
   recent,
   sections,
 }: NewTabResultsProps) {
-  const showFilesSection = sections.some((section) => section.kind === "files");
+  const showFilesSection = sections.some(
+    (section) => section.kind === "files" || section.kind === "code",
+  );
   const showLoading = isLoading && !showFilesSection;
   const showError = searchError && !showFilesSection && !showLoading;
   const showNoSearchResults =

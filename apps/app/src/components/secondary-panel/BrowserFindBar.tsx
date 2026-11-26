@@ -17,6 +17,7 @@ export interface BrowserFindMatches {
 }
 
 interface BrowserFindBarProps {
+  scope?: "page" | "file";
   inputRef: RefObject<HTMLInputElement | null>;
   query: string;
   matches: BrowserFindMatches | null;
@@ -78,6 +79,7 @@ export function BrowserChromeIconButton({
 }
 
 export function BrowserFindBar({
+  scope = "page",
   inputRef,
   query,
   matches,
@@ -87,6 +89,7 @@ export function BrowserFindBar({
   onClose,
   shortcut,
 }: BrowserFindBarProps) {
+  const label = scope === "file" ? "Find in file" : "Find in page";
   const matchLabel = formatBrowserFindMatches(matches);
   const hasMatches = matches !== null && matches.matches > 0;
   const noMatches = matches !== null && matches.matches === 0;
@@ -110,9 +113,9 @@ export function BrowserFindBar({
 
   return (
     <div
-      data-testid="browser-find-bar"
+      data-testid={scope === "file" ? "file-find-bar" : "browser-find-bar"}
       role="search"
-      aria-label="Find in page"
+      aria-label={label}
       className={cn(
         "flex h-9 shrink-0 items-center gap-1 border-b border-border/70 py-1 pl-2 pr-2",
         SECONDARY_PANEL_TOP_CHROME_BACKGROUND_CLASS,
@@ -125,10 +128,8 @@ export function BrowserFindBar({
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Find in page"
-          aria-label={
-            shortcut ? `Find in page (${shortcut.label})` : "Find in page"
-          }
+          placeholder={label}
+          aria-label={shortcut ? `${label} (${shortcut.label})` : label}
           aria-keyshortcuts={shortcut?.ariaKeyshortcuts}
           autoComplete="off"
           spellCheck={false}
@@ -140,7 +141,11 @@ export function BrowserFindBar({
         />
         {matchLabel !== null ? (
           <span
-            data-testid="browser-find-match-count"
+            data-testid={
+              scope === "file"
+                ? "file-find-match-count"
+                : "browser-find-match-count"
+            }
             aria-live="polite"
             className={cn(
               "shrink-0 tabular-nums",

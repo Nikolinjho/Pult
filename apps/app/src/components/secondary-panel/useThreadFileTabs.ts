@@ -99,10 +99,11 @@ interface FileSearchThreadStorageSelection {
   path: string;
 }
 
-export type FileSearchSelection =
+export type FileSearchSelection = (
   | FileSearchWorkspaceSelection
   | FileSearchThreadStorageSelection
-  | { source: "workspace-folder"; path: string };
+  | { source: "workspace-folder"; path: string }
+) & { lineNumber?: number };
 
 export interface UpdateBrowserTabArgs {
   tabId: string;
@@ -262,11 +263,18 @@ function createTabForOpenRequest({
 function openRequestForFileSearchSelection(
   selection: FileSearchSelection,
 ): OpenSecondaryPanelTabRequest {
+  const lineRange =
+    selection.lineNumber === undefined
+      ? null
+      : {
+          startLineNumber: selection.lineNumber,
+          endLineNumber: selection.lineNumber,
+        };
   if (selection.source === "workspace") {
     return {
       kind: "workspace-file-preview",
       tab: {
-        lineRange: null,
+        lineRange,
         path: selection.path,
         source: { kind: "working-tree" },
         statusLabel: null,
@@ -280,7 +288,7 @@ function openRequestForFileSearchSelection(
         ? "host-file-preview"
         : "thread-storage-file-preview",
     tab: {
-      lineRange: null,
+      lineRange,
       path: selection.path,
     },
   };

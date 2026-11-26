@@ -7,7 +7,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { act, type ReactElement } from "react";
+import { act, useState, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   FilePreview,
@@ -17,6 +17,7 @@ import {
 import { SOURCE_CODE_MAX_LINES } from "@/components/code/source-code-budget";
 import { SecondaryPanelFilePreview } from "./ThreadStorageFilePreview";
 import { FilePreviewRenderPreviewContext } from "./filePreviewRenderPreviewContext";
+import { FilePreviewBackProvider } from "./FilePreviewBackProvider";
 import { CompactViewportOverrideProvider } from "@bb/shared-ui/hooks/use-compact-viewport";
 import { HttpError } from "@/lib/api";
 import { BbHttpError } from "@bb/sdk/browser";
@@ -205,6 +206,71 @@ describe("FilePreview", () => {
     cleanup();
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it("ищет по всему файлу и переходит между совпадениями", () => {
+    render(
+      <FilePreview
+        path="example.ts"
+        state={{
+          kind: "ready",
+          file: {
+            name: "example.ts",
+            contents: "const needle = 1;\n\nconst NEEDLE = 2;",
+          },
+          lineRange: null,
+          textPreviewKind: null,
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Find in file" }));
+    const query = screen.getByRole("textbox", { name: "Find in file" });
+    fireEvent.change(query, { target: { value: "needle" } });
+    expect(screen.getByText("1/2")).toBeDefined();
+    fireEvent.keyDown(query, { key: "Enter", isComposing: true });
+    expect(screen.getByText("1/2")).toBeDefined();
+    fireEvent.keyDown(query, { key: "Enter" });
+    expect(screen.getByText("2/2")).toBeDefined();
+    fireEvent.keyDown(query, { key: "Escape" });
+    expect(screen.queryByRole("textbox", { name: "Find in file" })).toBeNull();
+  });
+
+  it("возвращается к предыдущей вкладке, пропуская закрытые", () => {
+    function ReaderTabs() {
+      const [path, setPath] = useState("first.ts");
+      const [paths, setPaths] = useState(["first.ts", "second.ts", "third.ts"]);
+      const tabs = paths.map((id) => ({
+        tab: { id },
+        onSelect: () => setPath(id),
+      }));
+      return (
+        <FilePreviewBackProvider activeTabId={path} tabs={tabs}>
+          {tabs.map(({ tab, onSelect }) => (
+            <button key={tab.id} type="button" onClick={onSelect}>
+              {tab.id}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setPaths(["first.ts", "third.ts"])}
+          >
+            Close second
+          </button>
+          <FilePreview path={path} state={{ kind: "empty" }} />
+        </FilePreviewBackProvider>
+      );
+    }
+
+    render(<ReaderTabs />);
+    fireEvent.click(screen.getByRole("button", { name: "second.ts" }));
+    fireEvent.click(screen.getByRole("button", { name: "third.ts" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close second" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(
+      screen.getByRole("button", { name: "Copy file path" }).textContent,
+    ).toContain("first.ts");
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   });
 
   it("offers a manual file refresh action", () => {

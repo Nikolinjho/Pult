@@ -354,6 +354,10 @@ describe("app keybindings", () => {
     ["desktop-mac", "Mod+Shift+R", [], "window.forceReload"],
     ["desktop-other", "Mod+R", [], null],
     ["web-mac", "Mod+R", [], null],
+    ["desktop-mac", "Mod+F", ["filePreviewFocus"], "file.find"],
+    ["desktop-mac", "Mod+F", ["browserFocus"], "browser.find"],
+    ["desktop-mac", "Mod+F", [], "window.find"],
+    ["web-mac", "Mod+F", ["filePreviewFocus"], "file.find"],
   ] as const)(
     "on %s, %s with %j resolves to %s by default",
     (clientName, chord, extraContexts, expected) => {

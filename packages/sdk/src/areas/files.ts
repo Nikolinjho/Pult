@@ -45,6 +45,7 @@ export interface FileListArgs {
 }
 
 export interface PathListArgs extends FileListArgs {
+  match?: "content";
   includeFiles: boolean;
   includeDirectories: boolean;
 }
@@ -142,6 +143,7 @@ export function createFilesArea(args: CreateSdkAreaArgs): FilesArea {
         transport.api.v1.files.paths.$post(
           {
             json: {
+              match: input.match,
               excludeNames: input.excludeNames,
               hostId: input.hostId,
               includeDirectories: input.includeDirectories,
