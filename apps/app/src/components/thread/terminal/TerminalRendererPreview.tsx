@@ -163,7 +163,7 @@ function PreviewPane({
       <div
         ref={container}
         aria-label={`Terminal ${label}`}
-        className="relative h-64 w-full resize-x overflow-hidden border border-border"
+        className="relative h-64 w-full max-w-full resize-x overflow-hidden border border-border"
       />
       <form
         className="mt-2 flex gap-2"
@@ -183,6 +183,7 @@ function PreviewPane({
         <Button
           size="sm"
           variant="outline"
+          type="submit"
           disabled={!sessionId && !draftId.trim()}
         >
           {sessionId ? "Detach" : "Attach"}

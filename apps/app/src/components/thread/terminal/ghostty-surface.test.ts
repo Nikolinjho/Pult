@@ -47,6 +47,8 @@ describe("панель Ghostty", () => {
     const onLink = vi.fn();
     const onKey = (event: KeyboardEvent) =>
       !(event.metaKey && event.code === "KeyF");
+    const added = vi.spyOn(document, "addEventListener");
+    const removed = vi.spyOn(document, "removeEventListener");
     const openWindow = vi.spyOn(window, "open").mockReturnValue(null);
     try {
       const surface = await settleLazyModules(
@@ -132,6 +134,13 @@ describe("панель Ghostty", () => {
     } finally {
       controller.abort();
       expect(container.children).toHaveLength(0);
+      const documentListeners = added.mock.calls.filter(([type]) =>
+        ["mouseup", "mousedown", "mousemove"].includes(type),
+      );
+      expect(documentListeners.length).toBeGreaterThan(0);
+      for (const [type, handler] of documentListeners) {
+        expect(removed).toHaveBeenCalledWith(type, handler);
+      }
       input.remove();
       container.remove();
     }

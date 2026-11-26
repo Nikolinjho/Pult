@@ -1,45 +1,45 @@
 diff --git a/dist/ghostty-web.js b/dist/ghostty-web.js
-index a4ca427b95288e70c782ce303013cd644893dcec..4e3d5c95b248469931d177844ca1dffd6a146171 100644
 --- a/dist/ghostty-web.js
 +++ b/dist/ghostty-web.js
-@@ -1160,7 +1160,8 @@ class X {
-         text: s,
-         range: w,
+@@ -1162,3 +1162,4 @@
          activate: (N) => {
 -          (N.ctrlKey || N.metaKey) && window.open(s, "_blank", "noopener,noreferrer");
 +          if (this.terminal.options.linkActivation) this.terminal.options.linkActivation(N, s, "osc8");
 +          else (N.ctrlKey || N.metaKey) && window.open(s, "_blank", "noopener,noreferrer");
          }
-       });
-     }
-@@ -1278,7 +1279,8 @@ const n = class r {
-           end: { x: w, y: A }
-         },
+@@ -1280,3 +1281,4 @@
          activate: (N) => {
 -          (N.ctrlKey || N.metaKey) && window.open(D, "_blank", "noopener,noreferrer");
 +          if (this.terminal.options.linkActivation) this.terminal.options.linkActivation(N, D, "detected-url");
 +          else (N.ctrlKey || N.metaKey) && window.open(D, "_blank", "noopener,noreferrer");
          }
-       }), I = r.URL_REGEX.exec(C);
-     }
-@@ -2195,6 +2197,8 @@ class IA {
-       this.isDraggingScrollbar && (this.isDraggingScrollbar = !1, this.scrollbarDragStart = null, this.canvas && (this.canvas.style.userSelect = "", this.canvas.style.webkitUserSelect = ""), this.scrollbarVisible && this.getScrollbackLength() > 0 && this.showScrollbar());
-     }, this.ghostty = A.ghostty ?? CA();
+@@ -1902,2 +1904,3 @@
+   dispose() {
++    document.removeEventListener("mousedown", this.boundDocumentMouseDownHandler);
+     this.selectionChangedEmitter.dispose(), this.stopAutoScroll(), this.boundMouseUpHandler && (document.removeEventListener("mouseup", this.boundMouseUpHandler), this.boundMouseUpHandler = null), this.boundDocumentMouseMoveHandler && (document.removeEventListener("mousemove", this.boundDocumentMouseMoveHandler), this.boundDocumentMouseMoveHandler = null), this.boundContextMenuHandler && (this.renderer.getCanvas().removeEventListener("contextmenu", this.boundContextMenuHandler), this.boundContextMenuHandler = null), this.boundClickHandler && (document.removeEventListener("click", this.boundClickHandler), this.boundClickHandler = null);
+@@ -1942,5 +1945,5 @@
+       }
+-    }, document.addEventListener("mousemove", this.boundDocumentMouseMoveHandler), document.addEventListener("mousedown", (B) => {
++    }, document.addEventListener("mousemove", this.boundDocumentMouseMoveHandler), this.boundDocumentMouseDownHandler = (B) => {
+       this.mouseDownTarget = B.target;
+-    }), this.boundMouseUpHandler = (B) => {
++    }, document.addEventListener("mousedown", this.boundDocumentMouseDownHandler), this.boundMouseUpHandler = (B) => {
+       if (this.isSelecting) {
+@@ -2197,2 +2200,4 @@
      const B = {
 +      focusOnOpen: A.focusOnOpen ?? true,
 +      linkActivation: A.linkActivation,
        cols: A.cols ?? 80,
-       rows: A.rows ?? 24,
-       cursorBlink: A.cursorBlink ?? !1,
-@@ -2370,7 +2374,7 @@ class IA {
-         E.preventDefault(), E.stopPropagation();
-         const C = (I = E.clipboardData) == null ? void 0 : I.getData("text");
+@@ -2372,3 +2377,3 @@
          C && this.paste(C);
 -      }), this.linkDetector = new v(this), this.linkDetector.registerProvider(new X(this)), this.linkDetector.registerProvider(new _(this)), A.addEventListener("mousedown", this.handleMouseDown, { capture: !0 }), A.addEventListener("mousemove", this.handleMouseMove), A.addEventListener("mouseleave", this.handleMouseLeave), A.addEventListener("click", this.handleClick), document.addEventListener("mouseup", this.handleMouseUp), A.addEventListener("wheel", this.handleWheel, { passive: !1, capture: !0 }), this.renderer.render(this.wasmTerm, !0, this.viewportY, this, this.scrollbarOpacity), this.startRenderLoop(), this.focus();
 +      }), this.linkDetector = new v(this), this.linkDetector.registerProvider(new X(this)), this.linkDetector.registerProvider(new _(this)), A.addEventListener("mousedown", this.handleMouseDown, { capture: !0 }), A.addEventListener("mousemove", this.handleMouseMove), A.addEventListener("mouseleave", this.handleMouseLeave), A.addEventListener("click", this.handleClick), document.addEventListener("mouseup", this.handleMouseUp), A.addEventListener("wheel", this.handleWheel, { passive: !1, capture: !0 }), this.renderer.render(this.wasmTerm, !0, this.viewportY, this, this.scrollbarOpacity), this.startRenderLoop(), this.options.focusOnOpen && this.focus();
      } catch (B) {
-       throw this.isOpen = !1, this.cleanupComponents(), new Error(`Failed to open terminal: ${B}`);
-     }
+@@ -2666,3 +2671,3 @@
+   cleanupComponents() {
+-    this.selectionManager && (this.selectionManager.dispose(), this.selectionManager = void 0), this.inputHandler && (this.inputHandler.dispose(), this.inputHandler = void 0), this.renderer && (this.renderer.dispose(), this.renderer = void 0), this.canvas && this.canvas.parentNode && (this.canvas.parentNode.removeChild(this.canvas), this.canvas = void 0), this.textarea && this.textarea.parentNode && (this.textarea.parentNode.removeChild(this.textarea), this.textarea = void 0), this.element && (this.element.removeEventListener("wheel", this.handleWheel), this.element.removeEventListener("mousedown", this.handleMouseDown, { capture: !0 }), this.element.removeEventListener("mousemove", this.handleMouseMove), this.element.removeEventListener("mouseleave", this.handleMouseLeave), this.element.removeEventListener("click", this.handleClick), this.element.removeAttribute("contenteditable"), this.element.removeAttribute("role"), this.element.removeAttribute("aria-label"), this.element.removeAttribute("aria-multiline")), this.isOpen && typeof document < "u" && document.removeEventListener("mouseup", this.handleMouseUp), this.scrollbarHideTimeout && (window.clearTimeout(this.scrollbarHideTimeout), this.scrollbarHideTimeout = void 0), this.linkDetector && (this.linkDetector.dispose(), this.linkDetector = void 0), this.wasmTerm && (this.wasmTerm.free(), this.wasmTerm = void 0), this.ghostty = void 0, this.element = void 0, this.textarea = void 0;
++    this.selectionManager && (this.selectionManager.dispose(), this.selectionManager = void 0), this.inputHandler && (this.inputHandler.dispose(), this.inputHandler = void 0), this.renderer && (this.renderer.dispose(), this.renderer = void 0), this.canvas && this.canvas.parentNode && (this.canvas.parentNode.removeChild(this.canvas), this.canvas = void 0), this.textarea && this.textarea.parentNode && (this.textarea.parentNode.removeChild(this.textarea), this.textarea = void 0), this.element && (this.element.removeEventListener("wheel", this.handleWheel, { capture: !0 }), this.element.removeEventListener("mousedown", this.handleMouseDown, { capture: !0 }), this.element.removeEventListener("mousemove", this.handleMouseMove), this.element.removeEventListener("mouseleave", this.handleMouseLeave), this.element.removeEventListener("click", this.handleClick), this.element.removeAttribute("contenteditable"), this.element.removeAttribute("role"), this.element.removeAttribute("aria-label"), this.element.removeAttribute("aria-multiline")), typeof document < "u" && document.removeEventListener("mouseup", this.handleMouseUp), this.scrollbarHideTimeout && (window.clearTimeout(this.scrollbarHideTimeout), this.scrollbarHideTimeout = void 0), this.linkDetector && (this.linkDetector.dispose(), this.linkDetector = void 0), this.wasmTerm && (this.wasmTerm.free(), this.wasmTerm = void 0), this.ghostty = void 0, this.element = void 0, this.textarea = void 0;
+   }
 diff --git a/dist/index.d.ts b/dist/index.d.ts
 index 9a381e807fd75ed7ea1c98003974b37ced9bb828..20179b4b475f81c1f21802a7191dfa496669ebfc 100644
 --- a/dist/index.d.ts
