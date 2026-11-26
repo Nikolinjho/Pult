@@ -162,6 +162,13 @@ function resourceProvider(
   };
 }
 
+const notificationSteps = new Map([
+  ["Every 10%", 10],
+  ["Every 15%", 15],
+  ["Every 20%", 20],
+  ["80% and 100%", 80],
+]);
+
 export default function providerUsagePlugin(bb: BbPluginApi): void {
   const settings = bb.settings.define({
     notificationFrequency: {
@@ -169,8 +176,8 @@ export default function providerUsagePlugin(bb: BbPluginApi): void {
       label: "Limit notifications",
       description:
         "Show alerts near Provider usage when subscription windows reach these thresholds.",
-      options: ["Every 10%", "Every 20%", "80% and 100%", "Off"],
-      default: "Every 10%",
+      options: [...notificationSteps.keys(), "Off"],
+      default: "Every 15%",
     },
   });
   const dueProviders = new Set<string>();
@@ -271,8 +278,8 @@ export default function providerUsagePlugin(bb: BbPluginApi): void {
     measurement: UsageMeasurement,
     notificationFrequency: string,
   ) => {
-    if (notificationFrequency === "Off" || measurement.usage.status !== "ok")
-      return;
+    const step = notificationSteps.get(notificationFrequency);
+    if (step === undefined || measurement.usage.status !== "ok") return;
     const account =
       measurement.accountKey ?? resource.accountKey ?? resourceKey;
     for (const window of measurement.usage.windows) {
@@ -283,15 +290,7 @@ export default function providerUsagePlugin(bb: BbPluginApi): void {
       if (resetsAt !== null && resetsAt <= Date.now()) continue;
       const usedPercent = Math.min(100, Math.floor(window.usedPercent));
       const threshold =
-        notificationFrequency === "Every 10%"
-          ? Math.floor(usedPercent / 10) * 10
-          : notificationFrequency === "Every 20%"
-            ? Math.floor(usedPercent / 20) * 20
-            : usedPercent >= 100
-              ? 100
-              : usedPercent >= 80
-                ? 80
-                : 0;
+        usedPercent === 100 ? 100 : Math.floor(usedPercent / step) * step;
       publish(account, threshold, {
         providerId: resource.providerId,
         windowLabel: window.label,

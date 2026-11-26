@@ -556,8 +556,8 @@ it("сохраняет порог после перезапуска, разли�
   const clock = vi.spyOn(Date, "now").mockReturnValue(now);
   let fiveHourReset = now + hour;
   const weekReset = now + 168 * hour;
-  let fiveHour = 20;
-  let opus = 20;
+  let fiveHour = 14;
+  let opus = 14;
   let sonnet = 0;
   const source = {
     pluginId: "claude",
@@ -635,6 +635,10 @@ it("сохраняет порог после перезапуска, разли�
       .map(({ payload }) => payload);
   try {
     await refresh();
+    expect(alerts()).toHaveLength(0);
+    fiveHour = 15;
+    opus = 15;
+    await refresh();
     expect(alerts()).toHaveLength(2);
     host = await host.harness.lifecycle.reload(plugin);
     fiveHour = 29;
@@ -642,8 +646,9 @@ it("сохраняет порог после перезапуска, разли�
     sonnet = 20;
     fiveHourReset += 1_000;
     await refresh();
-    fiveHour = 30;
-    await refresh();
+    for (fiveHour of [30, 44, 45, 59, 60, 74, 75, 89, 90, 99]) {
+      await refresh();
+    }
     fiveHour = 100;
     opus = 100;
     await refresh();
@@ -656,11 +661,19 @@ it("сохраняет порог после перезапуска, разли�
       [
         ["Weekly · Sonnet", 20],
         ["Five-hour limit", 30],
+        ["Five-hour limit", 45],
+        ["Five-hour limit", 60],
+        ["Five-hour limit", 75],
+        ["Five-hour limit", 90],
         ["Five-hour limit", 100],
         ["Weekly · Opus", 100],
         ["Five-hour limit", 20],
       ].map(([windowLabel, usedPercent]) =>
-        expect.objectContaining({ windowLabel, usedPercent }),
+        expect.objectContaining({
+          windowLabel,
+          usedPercent,
+          blocked: usedPercent === 100,
+        }),
       ),
     );
   } finally {

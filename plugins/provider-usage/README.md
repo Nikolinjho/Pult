@@ -50,9 +50,9 @@ remains available. These preferences belong to BB, not the plugin.
 
 ## Limit notifications
 
-Provider usage shows one alert per 10% of a subscription window by default.
-The **Limit notifications** setting also supports every 20%, only 80% and
-100%, or Off. Each account, model-specific quota, and five-hour or weekly
+Provider usage shows an alert every 15% of a subscription window by default,
+then once more at 100%. The **Limit notifications** setting also supports
+every 10%, every 20%, only 80% and 100%, or Off. Each account, model-specific quota, and five-hour or weekly
 window tracks its own highest reported threshold across restarts. Closing the
 alert keeps that threshold quiet until the next window. A higher threshold can
 still open a new alert.
