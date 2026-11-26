@@ -13,6 +13,7 @@ export type SettingsSearchCondition =
   | "diffRenderers"
   | "fileOpeners"
   | "filePreferences"
+  | "ghosttyTerminal"
   | "localhostLinkRewrite"
   | "performanceDiagnostics"
   | "sidebarNavigations"
@@ -81,6 +82,11 @@ export const SETTINGS_SEARCH_INDEX: Record<
         title: "Rewrite localhost links",
         keywords: ["url", "port", "remote"],
         when: "localhostLinkRewrite",
+      },
+      {
+        title: "Terminal renderer",
+        keywords: ["xterm.js", "Ghostty", "emulator"],
+        when: "ghosttyTerminal",
       },
       {
         title: "New branch prefix",

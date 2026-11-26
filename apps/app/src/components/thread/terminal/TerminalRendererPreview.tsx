@@ -1,18 +1,28 @@
 import { useEffect, useRef, useState } from "react";
 import "@xterm/xterm/css/xterm.css";
-import {
-  attachPreviewSession,
-  type PreviewTerminal,
-} from "./terminal-preview-session";
+import { attachPreviewSession } from "./terminal-preview-session";
+import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
 import { Button } from "@bb/shared-ui/button";
-import { openGhosttySurface } from "./ghostty-terminal";
+import type { TerminalRenderer as Renderer } from "@bb/domain";
+import {
+  openTerminalEmulator,
+  type TerminalEmulator,
+} from "./terminal-emulator";
+import { parseTerminalReportedCwd } from "./terminal-file-links";
 import {
   buildTerminalTheme,
   readTerminalFontFamily,
 } from "./ThreadTerminalView";
 
-type Renderer = "xterm" | "ghostty";
-type Write = (data: Uint8Array | string, parsed?: () => void) => void;
+function printLinkExamples(view: TerminalEmulator) {
+  const padding = " ".repeat(Math.max(0, view.cols - 4));
+  view.write(
+    "\x1b]8;;https://one.example/\x07Open\x1b]8;;\x07" +
+      "\x1b]8;;https://two.example/\x07Open\x1b]8;;\x07\r\n" +
+      padding +
+      "src/price.ts:12\r\n",
+  );
+}
 
 function PreviewPane({
   renderer,
@@ -22,7 +32,7 @@ function PreviewPane({
   label: string;
 }) {
   const container = useRef<HTMLDivElement>(null);
-  const write = useRef<Write | null>(null);
+  const emulator = useRef<TerminalEmulator | null>(null);
   const [status, setStatus] = useState("Opening…");
   const [link, setLink] = useState("");
   const [sessionId, setSessionId] = useState("");
@@ -37,74 +47,58 @@ function PreviewPane({
     const started = performance.now();
     const theme = buildTerminalTheme();
     const fontFamily = readTerminalFontFamily();
-    let onInput = (data: string) =>
-      write.current?.(data === "\r" ? "\r\n" : data);
     async function open(host: HTMLDivElement) {
-      let view: PreviewTerminal | undefined;
-      let fallback = "";
-      if (renderer === "ghostty") {
-        try {
-          const surface = await openGhosttySurface({
-            container: host,
-            signal,
-            theme,
-            fontFamily,
-            onLink: (target) => setLink(target.uri),
-            onInput: (data) => onInput(data),
-          });
-          if (!surface || signal.aborted) return;
-          const terminal = surface.terminal;
-          view = {
-            cols: terminal.cols,
-            rows: terminal.rows,
-            write: surface.write,
-            onResize: terminal.onResize,
-            reset() {
-              terminal.clearSelection();
-              terminal.write("\x1bc\x1b[3J");
-            },
-          };
-        } catch (error) {
-          if (signal.aborted) return;
-          fallback = `Ghostty unavailable (${String(error)}). Using xterm.js. `;
-        }
-      }
-      if (!view) {
-        const [{ Terminal }, { FitAddon }] = await Promise.all([
-          import("@xterm/xterm"),
-          import("@xterm/addon-fit"),
-        ]);
-        if (signal.aborted) return;
-        const terminal = new Terminal({
-          fontFamily,
-          fontSize: 12,
-          theme,
-          scrollback: 10_000,
-          linkHandler: { activate: (_event, uri) => setLink(uri) },
-        });
-        const fit = new FitAddon();
-        terminal.loadAddon(fit);
-        signal.addEventListener("abort", () => terminal.dispose(), {
-          once: true,
-        });
-        terminal.open(host);
-        fit.fit();
-        const observer = new ResizeObserver(() => fit.fit());
-        observer.observe(host);
-        signal.addEventListener("abort", () => observer.disconnect(), {
-          once: true,
-        });
-        terminal.onData((data) => onInput(data));
-        view = terminal;
-      }
-      write.current = view.write.bind(view);
+      const metadata = { fallback: "", cwd: "/demo" };
+      const view = await openTerminalEmulator(renderer, {
+        container: host,
+        signal,
+        fontFamily,
+        theme,
+        hostId: "preview",
+        getCwd: () => metadata.cwd,
+        onCwd: (data) => {
+          metadata.cwd = parseTerminalReportedCwd(data) ?? metadata.cwd;
+        },
+        onTitle: () => {},
+        onLink: ({ uri }) => setLink(uri),
+        onHover: () => {},
+        openFile: ({ target, location }) =>
+          setLink(
+            target.path +
+              (location?.kind === "line" ? ":" + location.line : ""),
+          ),
+        onGhosttyError: (reason) => {
+          metadata.fallback = `Ghostty unavailable (${reason}). Using xterm.js. `;
+        },
+      });
+      if (!view || signal.aborted) return;
+      emulator.current = view;
+      const resize = () => {
+        if (host.clientWidth > 0 && host.clientHeight > 0) view.fit();
+      };
+      resize();
+      const stopResize = observeSharedResize(host, {
+        read: (entry) =>
+          entry !== undefined &&
+          entry.contentRect.width > 0 &&
+          entry.contentRect.height > 0,
+        write: (visible) => {
+          if (visible) view.fit();
+        },
+      });
+      signal.addEventListener("abort", stopResize, {
+        once: true,
+      });
       if (sessionId) {
-        onInput = attachPreviewSession(view, sessionId, signal, (state) =>
-          setStatus(fallback + state),
+        view.onData(
+          attachPreviewSession(view, sessionId, signal, (state) =>
+            setStatus(metadata.fallback + state),
+          ),
         );
         return;
       }
-      write.current(
+      view.onData((data) => view.write(data === "\r" ? "\r\n" : data));
+      view.write(
         new TextEncoder().encode(
           label + "\r\n\x1b[32mЦена\x1b[0m\r\n1%\r100%\r\n",
         ),
@@ -112,22 +106,23 @@ function PreviewPane({
           requestAnimationFrame(() => {
             if (!signal.aborted)
               setStatus(
-                fallback +
+                metadata.fallback +
                   `First frame · ${Math.round(performance.now() - started)} ms`,
               );
           });
         },
       );
+      printLinkExamples(view);
     }
     void open(element).catch((error: unknown) => {
       if (signal.aborted) return;
       controller.abort();
-      write.current = null;
+      emulator.current = null;
       setStatus(String(error));
     });
     return () => {
       controller.abort();
-      write.current = null;
+      emulator.current = null;
     };
   }, [label, renderer, sessionId]);
 
@@ -139,7 +134,7 @@ function PreviewPane({
       ).join(""),
     );
     const start = performance.now();
-    write.current?.(data, () =>
+    emulator.current?.write(data, () =>
       setStatus(
         `2,000 lines parsed · ${Math.round(performance.now() - start)} ms`,
       ),
@@ -157,6 +152,16 @@ function PreviewPane({
           onClick={writeBurst}
         >
           Print 2,000 lines
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!!sessionId}
+          onClick={() => {
+            if (emulator.current) printLinkExamples(emulator.current);
+          }}
+        >
+          Print links
         </Button>
         <output className="text-xs">{status}</output>
       </div>

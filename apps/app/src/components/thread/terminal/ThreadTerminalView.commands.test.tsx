@@ -10,6 +10,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Terminal } from "@xterm/xterm";
+import { Terminal as Ghostty } from "ghostty-web";
 import {
   AppCommandProvider,
   useAppCommandHandler,
@@ -20,6 +21,7 @@ import { makeTerminalSession } from "@/test/fixtures/terminal-sessions";
 import { ThreadTerminalView } from "./ThreadTerminalView";
 
 const state = vi.hoisted(() => ({
+  renderer: "xterm" as "xterm" | "ghostty",
   input: vi.fn(),
   acknowledged: vi.fn(),
   onMessage: null as ((message: unknown) => void) | null,
@@ -27,7 +29,12 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@/hooks/queries/system-queries", () => ({
   useSystemConfig: () => ({
-    data: { generalSettings: { terminalCopyOnSelect: true } },
+    data: {
+      generalSettings: {
+        terminalCopyOnSelect: true,
+        terminalRenderer: state.renderer,
+      },
+    },
   }),
 }));
 
@@ -163,6 +170,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  state.renderer = "xterm";
   vi.mocked(copyToClipboardWithToast).mockClear();
   appCommands.threadSearch.mockClear();
   appCommands.panelClose.mockClear();
@@ -176,7 +185,7 @@ async function writeOutput(seq: number, text: string) {
   await act(async () => {
     state.onMessage?.({
       type: "output",
-      chunk: { seq, dataBase64: btoa(text) },
+      chunk: { seq, dataBase64: Buffer.from(text).toString("base64") },
     });
   });
   await waitFor(() =>
@@ -196,9 +205,8 @@ async function mount() {
     </AppCommandProvider>,
   );
   const textarea = await waitFor(() => {
-    const element = view.container.querySelector<HTMLTextAreaElement>(
-      ".xterm-helper-textarea",
-    );
+    const element =
+      view.container.querySelector<HTMLTextAreaElement>("textarea");
     expect(element).not.toBeNull();
     return element!;
   });
@@ -355,4 +363,38 @@ it("keeps a held command key's repeats out of the shell", async () => {
     "\x1b",
     "\x1b",
   ]);
+});
+
+it("⌘F ищет по истории Ghostty, переключает регистр и возвращает ввод в ту же панель", async () => {
+  state.renderer = "ghostty";
+  vi.stubGlobal("bbDesktop", { platform: "macos" });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+    new Proxy(
+      { measureText: () => ({ width: 8 }) },
+      {
+        get: (target, prop) => Reflect.get(target, prop) ?? (() => undefined),
+      },
+    ) as unknown as CanvasRenderingContext2D,
+  );
+  const opened = vi.spyOn(Ghostty.prototype, "open");
+  const { textarea } = await mount();
+  const terminal = opened.mock.contexts[0];
+  if (!(terminal instanceof Ghostty)) throw new Error("Терминал не открылся");
+  await writeOutput(2, "Цена\r\nцена\r\n" + "filler\r\n".repeat(40));
+  fireEvent.keyDown(textarea, { key: "f", code: "KeyF", metaKey: true });
+  const find = await screen.findByRole("textbox", { name: "Find in terminal" });
+  fireEvent.change(find, { target: { value: "цена" } });
+  expect(screen.getByRole("status").textContent).toBe("1 of 2");
+  expect(terminal.getSelection()).toBe("Цена");
+  expect(terminal.getViewportY()).toBeGreaterThan(0);
+  fireEvent.keyDown(find, { key: "Enter" });
+  expect(terminal.getSelection()).toBe("цена");
+  fireEvent.click(screen.getByRole("button", { name: "Match case" }));
+  expect(screen.getByRole("status").textContent).toBe("1 of 1");
+  fireEvent.keyDown(find, { key: "Escape" });
+  expect(document.activeElement).toBe(textarea);
+  expect(copyToClipboardWithToast).not.toHaveBeenCalled();
+  expect(state.input).not.toHaveBeenCalled();
+  fireEvent.keyDown(textarea, { key: "c", code: "KeyC", ctrlKey: true });
+  expect(state.input.mock.calls.map(([data]) => atob(data))).toEqual(["\x03"]);
 });

@@ -1506,6 +1506,6 @@ pane and press **Attach**. Run `echo $$; stty size`. Resize one pane and switch
 renderers. **Detach** closes the viewer connection and keeps the shell running.
 The static preview supports the sample workload without a backend.
 
-The production right panel uses xterm.js. The Ghostty release checks are in
-`ghostty-compatibility.test.ts`. Version 0.4.0 drops soft-wrap metadata in
-scrollback and returns a null destination for OSC 8 hyperlinks.
+On macOS desktop, select **Settings → General → Terminals → Terminal renderer → Ghostty** to use the same renderer in the right panel. New terminal views use the selected renderer, including views attached to an existing shell. Browser and mobile terminals use xterm.js.
+
+The local ghostty-web build and its source patches live in `vendor/ghostty-web`. `ghostty-compatibility.test.ts` checks OSC 8 destinations before and after scrolling and distinguishes hard line breaks from width-induced wraps in history.

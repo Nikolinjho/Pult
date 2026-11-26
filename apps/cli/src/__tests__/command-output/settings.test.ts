@@ -328,6 +328,35 @@ describe("bb settings commands", () => {
     });
   });
 
+  it("переключает движок терминала через SDK и отклоняет неизвестный движок до записи", async () => {
+    const put = vi.fn(async ({ json }) => json);
+    stubServerApi({
+      "v1.system.config.$get": vi.fn(async () => ({
+        generalSettings: defaultAppSettings,
+      })),
+      "v1.settings.general.$put": put,
+    });
+    for (const renderer of ["ghostty", "xterm"]) {
+      await runCommand(
+        ["settings", "general", "terminalRenderer", renderer],
+        register,
+      );
+      expect(put).toHaveBeenLastCalledWith({
+        json: { ...defaultAppSettings, terminalRenderer: renderer },
+      });
+    }
+    await expect(
+      runCommand(
+        ["settings", "general", "terminalRenderer", "unknown"],
+        register,
+      ),
+    ).rejects.toThrow("process.exit:1");
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("Invalid value 'unknown' for 'terminalRenderer'"),
+    );
+    expect(put).toHaveBeenCalledTimes(2);
+  });
+
   it("updates one general setting while preserving the full contract", async () => {
     const put = vi.fn(async ({ json }) => json);
     stubServerApi({

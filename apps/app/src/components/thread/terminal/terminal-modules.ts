@@ -1,3 +1,12 @@
+import type { TerminalRenderer } from "@bb/domain";
+import { isGhosttyTerminalAvailable } from "@/lib/bb-desktop";
+
+export function terminalRendererForClient(
+  preference: TerminalRenderer | null,
+): TerminalRenderer | null {
+  return isGhosttyTerminalAvailable() ? preference : "xterm";
+}
+
 export function importTerminalModules() {
   return Promise.all([
     import("@xterm/xterm"),
@@ -12,7 +21,14 @@ export function importTerminalWebglAddon() {
   return import("@xterm/addon-webgl");
 }
 
-export function preloadTerminalModules(): void {
+export function preloadTerminalModules(
+  renderer: TerminalRenderer | null,
+): void {
+  if (renderer === null) return;
+  if (renderer === "ghostty") {
+    void loadGhosttyRuntime().catch(() => undefined);
+    return;
+  }
   void importTerminalModules().catch(() => undefined);
   void importTerminalWebglAddon().catch(() => undefined);
 }

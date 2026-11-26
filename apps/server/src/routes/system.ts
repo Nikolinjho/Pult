@@ -325,6 +325,7 @@ export function registerSystemRoutes(
         !localOnly && (settings.telemetryEnabled ?? current.telemetryEnabled),
       terminalCopyOnSelect:
         settings.terminalCopyOnSelect ?? current.terminalCopyOnSelect,
+      terminalRenderer: settings.terminalRenderer ?? current.terminalRenderer,
       keepHistoryAfterContextClear:
         settings.keepHistoryAfterContextClear ??
         current.keepHistoryAfterContextClear,

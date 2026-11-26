@@ -64,6 +64,10 @@ export function getBbDesktopInfo(): BbDesktopInfoResult {
   return window.bbDesktop ?? null;
 }
 
+export function isGhosttyTerminalAvailable(): boolean {
+  return getBbDesktopInfo()?.platform === "macos";
+}
+
 export function shouldUseMacosDesktopChrome(
   desktopInfo: BbDesktopInfoResult,
 ): boolean {

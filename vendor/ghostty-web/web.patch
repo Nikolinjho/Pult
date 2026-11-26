@@ -1,0 +1,1786 @@
+diff --git a/lib/buffer.ts b/lib/buffer.ts
+index 031a493..bc1b153 100644
+--- a/lib/buffer.ts
++++ b/lib/buffer.ts
+@@ -29,6 +29,8 @@ import type {
+ import type { Terminal } from './terminal';
+ import type { GhosttyCell } from './types';
+
++type BufferCellData = GhosttyCell & { grapheme?: string };
++
+ // ============================================================================
+ // BufferNamespace - Top-level buffer API
+ // ============================================================================
+@@ -165,38 +167,25 @@ export class Buffer implements IBuffer {
+     const wasmTerm = this.getWasmTerm();
+     if (!wasmTerm) return undefined;
+
+-    // Check bounds
+-    if (y < 0 || y >= this.length) {
+-      return undefined;
+-    }
+-
+-    // Determine if accessing scrollback or visible screen
+-    const scrollbackLength = wasmTerm.getScrollbackLength();
+-    let cells: GhosttyCell[] | null;
+-    let lineNumber: number;
+-    let isWrapped: boolean;
+-
+-    if (this.bufferType === 'normal' && y < scrollbackLength) {
+-      // Accessing scrollback
+-      // WASM getScrollbackLine: offset 0 = oldest, offset (length-1) = newest
+-      // Buffer coords: y=0 = oldest, y=(length-1) = newest
+-      // So scrollbackOffset = y directly!
+-      const scrollbackOffset = y;
+-      cells = wasmTerm.getScrollbackLine(scrollbackOffset);
+-      // TODO: We'd need WASM API to check if scrollback line is wrapped
+-      // For now, assume not wrapped
+-      isWrapped = false;
+-    } else {
+-      // Accessing visible screen
+-      lineNumber = this.bufferType === 'normal' ? y - scrollbackLength : y;
+-      cells = wasmTerm.getLine(lineNumber);
+-      isWrapped = wasmTerm.isRowWrapped(lineNumber);
+-    }
+-
+-    if (!cells) {
+-      return undefined;
++    const historyLength = this.bufferType === 'normal' ? wasmTerm.getScrollbackLength() : 0;
++    if (y < 0 || y >= historyLength + wasmTerm.rows) return undefined;
++    const inHistory = y < historyLength;
++    const screenRow = y - historyLength;
++    const cells: BufferCellData[] | null = inHistory
++      ? wasmTerm.getScrollbackLine(y)
++      : wasmTerm.getLine(screenRow);
++    if (!cells) return undefined;
++
++    for (let x = 0; x < cells.length; x++) {
++      const cell = cells[x];
++      if (cell.width > 0 && cell.grapheme_len > 0) {
++        cell.grapheme = inHistory
++          ? wasmTerm.getScrollbackGraphemeString(y, x)
++          : wasmTerm.getGraphemeString(screenRow, x);
++      }
+     }
+
++    const isWrapped = inHistory ? wasmTerm.isBufferRowWrapped(y) : wasmTerm.isRowWrapped(screenRow);
+     return new BufferLine(cells, isWrapped, wasmTerm.cols);
+   }
+
+@@ -217,11 +206,11 @@ export class Buffer implements IBuffer {
+  * A single line in the buffer
+  */
+ export class BufferLine implements IBufferLine {
+-  private cells: GhosttyCell[];
++  private cells: BufferCellData[];
+   private _isWrapped: boolean;
+   private _length: number;
+
+-  constructor(cells: GhosttyCell[], isWrapped: boolean, length: number) {
++  constructor(cells: BufferCellData[], isWrapped: boolean, length: number) {
+     this.cells = cells;
+     this._isWrapped = isWrapped;
+     this._length = length;
+@@ -271,10 +260,7 @@ export class BufferLine implements IBufferLine {
+     let result = '';
+     for (let x = start; x < end; x++) {
+       const cell = this.getCell(x);
+-      if (cell) {
+-        const chars = cell.getChars();
+-        result += chars;
+-      }
++      if (cell && cell.getWidth() > 0) result += cell.getChars() || ' ';
+     }
+
+     if (trimRight) {
+@@ -293,15 +279,17 @@ export class BufferLine implements IBufferLine {
+  * A single cell in the buffer
+  */
+ export class BufferCell implements IBufferCell {
+-  private cell: GhosttyCell;
++  private cell: BufferCellData;
+   private x: number;
+
+-  constructor(cell: GhosttyCell, x: number) {
++  constructor(cell: BufferCellData, x: number) {
+     this.cell = cell;
+     this.x = x;
+   }
+
+   getChars(): string {
++    if (this.cell.width === 0) return '';
++    if (this.cell.grapheme !== undefined) return this.cell.grapheme;
+     const codepoint = this.cell.codepoint;
+
+     // Return empty string for null character or invalid codepoints
+diff --git a/lib/ghostty.ts b/lib/ghostty.ts
+index 7449185..7ecf461 100644
+--- a/lib/ghostty.ts
++++ b/lib/ghostty.ts
+@@ -280,52 +280,31 @@ export class GhosttyTerminal {
+     this._cols = cols;
+     this._rows = rows;
+
+-    if (config) {
+-      // Allocate config struct in WASM memory
+-      const configPtr = this.exports.ghostty_wasm_alloc_u8_array(GHOSTTY_CONFIG_SIZE);
+-      if (configPtr === 0) {
+-        throw new Error('Failed to allocate config (out of memory)');
+-      }
+-
+-      try {
+-        // Write config to WASM memory
+-        const view = new DataView(this.memory.buffer);
+-        let offset = configPtr;
+-
+-        // scrollback_limit (u32)
+-        view.setUint32(offset, config.scrollbackLimit ?? 10000, true);
+-        offset += 4;
+-
+-        // fg_color (u32)
+-        view.setUint32(offset, config.fgColor ?? 0, true);
+-        offset += 4;
+-
+-        // bg_color (u32)
+-        view.setUint32(offset, config.bgColor ?? 0, true);
+-        offset += 4;
+-
+-        // cursor_color (u32)
+-        view.setUint32(offset, config.cursorColor ?? 0, true);
+-        offset += 4;
+-
+-        // palette[16] (u32 * 16)
+-        for (let i = 0; i < 16; i++) {
+-          view.setUint32(offset, config.palette?.[i] ?? 0, true);
+-          offset += 4;
+-        }
++    this.handle = config
++      ? this.withConfig(config, (ptr) => this.exports.ghostty_terminal_new_with_config(cols, rows, ptr))
++      : this.exports.ghostty_terminal_new(cols, rows);
++    if (!this.handle) throw new Error('Failed to create terminal');
++    this.initCellPool();
++  }
+
+-        this.handle = this.exports.ghostty_terminal_new_with_config(cols, rows, configPtr);
+-      } finally {
+-        // Free the config memory
+-        this.exports.ghostty_wasm_free_u8_array(configPtr, GHOSTTY_CONFIG_SIZE);
++  private withConfig<T>(config: GhosttyTerminalConfig, apply: (ptr: number) => T): T {
++    const ptr = this.exports.ghostty_wasm_alloc_u8_array(GHOSTTY_CONFIG_SIZE);
++    if (!ptr) throw new Error('Failed to allocate terminal config');
++    try {
++      const view = new DataView(this.memory.buffer);
++      view.setUint32(ptr, config.scrollbackLimit ?? 10000, true);
++      const colors = [config.fgColor, config.bgColor, config.cursorColor, ...(config.palette ?? [])];
++      for (let i = 0; i < 19; i++) {
++        view.setUint32(ptr + (i + 1) * 4, colors[i] ?? 0xffffffff, true);
+       }
+-    } else {
+-      this.handle = this.exports.ghostty_terminal_new(cols, rows);
++      return apply(ptr);
++    } finally {
++      this.exports.ghostty_wasm_free_u8_array(ptr, GHOSTTY_CONFIG_SIZE);
+     }
++  }
+
+-    if (!this.handle) throw new Error('Failed to create terminal');
+-
+-    this.initCellPool();
++  setTheme(config: GhosttyTerminalConfig): void {
++    this.withConfig(config, (ptr) => this.exports.ghostty_terminal_set_theme(this.handle, ptr));
+   }
+
+   get cols(): number {
+@@ -361,6 +340,10 @@ export class GhosttyTerminal {
+       this.exports.ghostty_wasm_free_u8_array(this.viewportBufferPtr, this.viewportBufferSize);
+       this.viewportBufferPtr = 0;
+     }
++    if (this.graphemeBufferPtr) {
++      this.exports.ghostty_wasm_free_u8_array(this.graphemeBufferPtr, GhosttyTerminal.GRAPHEME_CAPACITY * 4);
++      this.graphemeBufferPtr = 0;
++    }
+     this.exports.ghostty_terminal_free(this.handle);
+   }
+
+@@ -605,9 +588,21 @@ export class GhosttyTerminal {
+     return this.exports.ghostty_terminal_is_row_wrapped(this.handle, row) !== 0;
+   }
+
+-  /** Hyperlink URI not yet exposed in simplified API */
+-  getHyperlinkUri(_id: number): string | null {
+-    return null; // TODO: Add hyperlink support
++  isBufferRowWrapped(row: number): boolean {
++    return this.exports.ghostty_terminal_is_buffer_row_wrapped(this.handle, row) !== 0;
++  }
++
++  getBufferHyperlinkUri(row: number, col: number): string | null {
++    const lengthPtr = this.exports.ghostty_wasm_alloc_usize();
++    if (!lengthPtr) return null;
++    try {
++      const uri = this.exports.ghostty_terminal_buffer_hyperlink_uri(this.handle, row, col, lengthPtr);
++      if (!uri) return null;
++      const length = new DataView(this.memory.buffer).getUint32(lengthPtr, true);
++      return new TextDecoder().decode(new Uint8Array(this.memory.buffer, uri, length));
++    } finally {
++      this.exports.ghostty_wasm_free_usize(lengthPtr);
++    }
+   }
+
+   /**
+@@ -701,9 +696,16 @@ export class GhosttyTerminal {
+   }
+
+   /** Small buffer for grapheme lookups (reused to avoid allocation) */
+-  private graphemeBuffer: Uint32Array | null = null;
++  private static readonly GRAPHEME_CAPACITY = 256;
+   private graphemeBufferPtr: number = 0;
+
++  private ensureGraphemeBuffer(): number {
++    if (!this.graphemeBufferPtr) {
++      this.graphemeBufferPtr = this.exports.ghostty_wasm_alloc_u8_array(GhosttyTerminal.GRAPHEME_CAPACITY * 4);
++    }
++    return this.graphemeBufferPtr;
++  }
++
+   /**
+    * Get all codepoints for a grapheme cluster at the given position.
+    * For most cells this returns a single codepoint, but for complex scripts
+@@ -711,18 +713,14 @@ export class GhosttyTerminal {
+    * @returns Array of codepoints, or null on error
+    */
+   getGrapheme(row: number, col: number): number[] | null {
+-    // Allocate buffer on first use (16 codepoints should be enough for any grapheme)
+-    if (!this.graphemeBuffer) {
+-      this.graphemeBufferPtr = this.exports.ghostty_wasm_alloc_u8_array(16 * 4);
+-      this.graphemeBuffer = new Uint32Array(this.memory.buffer, this.graphemeBufferPtr, 16);
+-    }
++    if (!this.ensureGraphemeBuffer()) return null;
+
+     const count = this.exports.ghostty_render_state_get_grapheme(
+       this.handle,
+       row,
+       col,
+       this.graphemeBufferPtr,
+-      16
++      GhosttyTerminal.GRAPHEME_CAPACITY
+     );
+
+     if (count < 0) return null;
+@@ -749,18 +747,14 @@ export class GhosttyTerminal {
+    * @returns Array of codepoints, or null on error
+    */
+   getScrollbackGrapheme(offset: number, col: number): number[] | null {
+-    // Reuse the same buffer as getGrapheme
+-    if (!this.graphemeBuffer) {
+-      this.graphemeBufferPtr = this.exports.ghostty_wasm_alloc_u8_array(16 * 4);
+-      this.graphemeBuffer = new Uint32Array(this.memory.buffer, this.graphemeBufferPtr, 16);
+-    }
++    if (!this.ensureGraphemeBuffer()) return null;
+
+     const count = this.exports.ghostty_terminal_get_scrollback_grapheme(
+       this.handle,
+       offset,
+       col,
+       this.graphemeBufferPtr,
+-      16
++      GhosttyTerminal.GRAPHEME_CAPACITY
+     );
+
+     if (count < 0) return null;
+diff --git a/lib/interfaces.ts b/lib/interfaces.ts
+index 5b2017d..ca1263f 100644
+--- a/lib/interfaces.ts
++++ b/lib/interfaces.ts
+@@ -14,6 +14,10 @@ export interface ITerminalOptions {
+   fontSize?: number; // Default: 15
+   fontFamily?: string; // Default: 'monospace'
+   allowTransparency?: boolean;
++  focusOnOpen?: boolean;
++  copyOnSelect?: boolean;
++  linkActivation?: (event: MouseEvent, uri: string, source: 'osc8' | 'detected-url') => void;
++  linkHover?: (uri: string | null, source: 'osc8' | 'detected-url') => void;
+
+   // Phase 1 additions
+   convertEol?: boolean; // Convert \n to \r\n (default: false)
+diff --git a/lib/link-detector.ts b/lib/link-detector.ts
+index 408f9c3..cb040b5 100644
+--- a/lib/link-detector.ts
++++ b/lib/link-detector.ts
+@@ -1,142 +1,32 @@
+-/**
+- * Link detection and caching system
+- *
+- * The LinkDetector coordinates between multiple link providers and caches
+- * results for performance. It uses hyperlink_id for intelligent caching
+- * since the same hyperlink_id always represents the same link.
+- */
++import type { ILink, ILinkProvider } from './types';
+
+-import type { IBufferCellPosition, ILink, ILinkProvider } from './types';
+-
+-/**
+- * Manages link detection across multiple providers with intelligent caching
+- */
+ export class LinkDetector {
+   private providers: ILinkProvider[] = [];
++  private scans = new Map<number, Promise<ILink[][]>>();
+
+-  // Cache links by hyperlink_id for fast lookups
+-  // Key format: `h${hyperlinkId}` for OSC 8 links
+-  // Key format: `r${row}:${startX}-${endX}` for regex links (future)
+-  private linkCache = new Map<string, ILink>();
+-
+-  // Track which rows have been scanned to avoid redundant provider calls
+-  private scannedRows = new Set<number>();
+-
+-  // Terminal instance for buffer access
+   constructor(private terminal: ITerminalForLinkDetector) {}
+
+-  /**
+-   * Register a link provider
+-   */
+   registerProvider(provider: ILinkProvider): void {
+     this.providers.push(provider);
+-    this.invalidateCache(); // New provider may detect different links
++    this.invalidateCache();
+   }
+
+-  /**
+-   * Get link at the specified buffer position
+-   * @param col Column (0-based)
+-   * @param row Absolute row in buffer (0-based)
+-   * @returns Link at position, or undefined if none
+-   */
+   async getLinkAt(col: number, row: number): Promise<ILink | undefined> {
+-    // First, check if this cell has a hyperlink_id (fast path for OSC 8)
+-    const line = this.terminal.buffer.active.getLine(row);
+-    if (!line || col < 0 || col >= line.length) {
+-      return undefined;
+-    }
+-
+-    const cell = line.getCell(col);
+-    if (!cell) {
+-      return undefined;
+-    }
+-    const hyperlinkId = cell.getHyperlinkId();
+-
+-    if (hyperlinkId > 0) {
+-      // Fast path: check cache by hyperlink_id
+-      const cacheKey = `h${hyperlinkId}`;
+-      if (this.linkCache.has(cacheKey)) {
+-        return this.linkCache.get(cacheKey);
+-      }
+-    }
+-
+-    // Slow path: scan this row if not already scanned
+-    if (!this.scannedRows.has(row)) {
+-      await this.scanRow(row);
+-    }
+-
+-    // Check cache again (hyperlinkId or position-based)
+-    if (hyperlinkId > 0) {
+-      const cacheKey = `h${hyperlinkId}`;
+-      const link = this.linkCache.get(cacheKey);
+-      if (link) return link;
+-    }
+-
+-    // Check if any cached link contains this position
+-    for (const link of this.linkCache.values()) {
+-      if (this.isPositionInLink(col, row, link)) {
+-        return link;
+-      }
+-    }
+-
+-    return undefined;
+-  }
+-
+-  /**
+-   * Scan a row for links using all registered providers
+-   */
+-  private async scanRow(row: number): Promise<void> {
+-    this.scannedRows.add(row);
+-
+-    const allLinks: ILink[] = [];
+-
+-    // Query all providers
+-    for (const provider of this.providers) {
+-      const links = await new Promise<ILink[] | undefined>((resolve) => {
+-        provider.provideLinks(row, resolve);
+-      });
+-
+-      if (links) {
+-        allLinks.push(...links);
+-      }
+-    }
+-
+-    // Cache all discovered links
+-    for (const link of allLinks) {
+-      this.cacheLink(link);
+-    }
+-  }
+-
+-  /**
+-   * Cache a link for fast lookup
+-   */
+-  private cacheLink(link: ILink): void {
+-    // Try to get hyperlink_id for this link
+-    const { start } = link.range;
+-    const line = this.terminal.buffer.active.getLine(start.y);
+-    if (line) {
+-      const cell = line.getCell(start.x);
+-      if (!cell) {
+-        // Fallback: cache by position range
+-        const { start: s, end: e } = link.range;
+-        const cacheKey = `r${s.y}:${s.x}-${e.x}`;
+-        this.linkCache.set(cacheKey, link);
+-        return;
+-      }
+-      const hyperlinkId = cell.getHyperlinkId();
+-
+-      if (hyperlinkId > 0) {
+-        // Cache by hyperlink_id (best case - stable across rows)
+-        this.linkCache.set(`h${hyperlinkId}`, link);
+-        return;
+-      }
++    let scan = this.scans.get(row);
++    if (!scan) {
++      const line = this.terminal.buffer.active.getLine(row);
++      if (!line || col < 0 || col >= line.length) return;
++      scan = Promise.all(this.providers.map(provider =>
++        new Promise<ILink[]>(resolve => provider.provideLinks(row, links => resolve(links ?? [])))
++      ));
++      this.scans.set(row, scan);
++    }
++    const results = await scan;
++    if (this.scans.get(row) !== scan) return;
++    for (const links of results) {
++      const hit = links.find(link => this.isPositionInLink(col, row, link));
++      if (hit) return hit;
+     }
+-
+-    // Fallback: cache by position range
+-    // Format: r${row}:${startX}-${endX}
+-    const { start: s, end: e } = link.range;
+-    const cacheKey = `r${s.y}:${s.x}-${e.x}`;
+-    this.linkCache.set(cacheKey, link);
+   }
+
+   /**
+@@ -165,63 +55,21 @@ export class LinkDetector {
+     }
+   }
+
+-  /**
+-   * Invalidate cache when terminal content changes
+-   * Should be called on terminal write, resize, or clear
+-   */
+   invalidateCache(): void {
+-    this.linkCache.clear();
+-    this.scannedRows.clear();
++    this.scans.clear();
+   }
+
+-  /**
+-   * Invalidate cache for specific rows
+-   * Used when only part of the terminal changed
+-   */
+   invalidateRows(startRow: number, endRow: number): void {
+-    // Remove scanned markers
+-    for (let row = startRow; row <= endRow; row++) {
+-      this.scannedRows.delete(row);
+-    }
+-
+-    // Remove cached links in this range
+-    // This is conservative - we remove any link that touches these rows
+-    const toDelete: string[] = [];
+-    for (const [key, link] of this.linkCache.entries()) {
+-      const { start, end } = link.range;
+-      if (
+-        (start.y >= startRow && start.y <= endRow) ||
+-        (end.y >= startRow && end.y <= endRow) ||
+-        (start.y < startRow && end.y > endRow)
+-      ) {
+-        toDelete.push(key);
+-      }
+-    }
+-
+-    for (const key of toDelete) {
+-      this.linkCache.delete(key);
+-    }
++    for (let row = startRow; row <= endRow; row++) this.scans.delete(row);
+   }
+
+-  /**
+-   * Dispose and cleanup
+-   */
+   dispose(): void {
+-    this.linkCache.clear();
+-    this.scannedRows.clear();
+-
+-    // Dispose all providers
+-    for (const provider of this.providers) {
+-      provider.dispose?.();
+-    }
++    this.invalidateCache();
++    for (const provider of this.providers) provider.dispose?.();
+     this.providers = [];
+   }
+ }
+
+-/**
+- * Minimal terminal interface required by LinkDetector
+- * Keeps coupling low and testing easy
+- */
+ export interface ITerminalForLinkDetector {
+   buffer: {
+     active: {
+diff --git a/lib/providers/osc8-link-provider.ts b/lib/providers/osc8-link-provider.ts
+index b487500..b66d78a 100644
+--- a/lib/providers/osc8-link-provider.ts
++++ b/lib/providers/osc8-link-provider.ts
+@@ -1,200 +1,36 @@
+-/**
+- * OSC 8 Hyperlink Provider
+- *
+- * Detects hyperlinks created with OSC 8 escape sequences.
+- * Supports multi-line links that wrap across lines.
+- *
+- * OSC 8 format: \x1b]8;;URL\x07TEXT\x1b]8;;\x07
+- *
+- * The Ghostty WASM automatically assigns hyperlink_id to cells,
+- * so we just need to scan for contiguous regions with the same ID.
+- */
++import type { ITerminalOptions } from '../interfaces';
++import type { ILink, ILinkProvider } from '../types';
+
+-import type { IBufferRange, ILink, ILinkProvider } from '../types';
+-
+-/**
+- * OSC 8 Hyperlink Provider
+- *
+- * Detects OSC 8 hyperlinks by scanning for hyperlink_id in cells.
+- * Automatically handles multi-line links since Ghostty WASM preserves
+- * hyperlink_id across wrapped lines.
+- */
+ export class OSC8LinkProvider implements ILinkProvider {
+   constructor(private terminal: ITerminalForOSC8Provider) {}
+
+-  /**
+-   * Provide all OSC 8 links on the given row
+-   * Note: This may return links that span multiple rows
+-   */
+   provideLinks(y: number, callback: (links: ILink[] | undefined) => void): void {
+-    const links: ILink[] = [];
+-    const visitedIds = new Set<number>();
+-
+     const line = this.terminal.buffer.active.getLine(y);
+-    if (!line) {
+-      callback(undefined);
+-      return;
+-    }
+-
+-    // Scan through this line looking for hyperlink_id
+-    for (let x = 0; x < line.length; x++) {
+-      const cell = line.getCell(x);
+-      if (!cell) continue;
+-
+-      const hyperlinkId = cell.getHyperlinkId();
+-
+-      // Skip cells without links or already processed links
+-      if (hyperlinkId === 0 || visitedIds.has(hyperlinkId)) {
+-        continue;
+-      }
+-
+-      visitedIds.add(hyperlinkId);
+-
+-      // Find the full extent of this link (may span multiple lines)
+-      const range = this.findLinkRange(hyperlinkId, y, x);
+-
+-      // Get the URI from WASM
+-      if (!this.terminal.wasmTerm) continue;
+-      const uri = this.terminal.wasmTerm.getHyperlinkUri(hyperlinkId);
+-
+-      if (uri) {
+-        links.push({
+-          text: uri,
+-          range,
+-          activate: (event) => {
+-            // Open link if Ctrl/Cmd is pressed
+-            if (event.ctrlKey || event.metaKey) {
+-              window.open(uri, '_blank', 'noopener,noreferrer');
+-            }
+-          },
+-        });
+-      }
+-    }
+-
+-    callback(links.length > 0 ? links : undefined);
+-  }
+-
+-  /**
+-   * Find the full extent of a link by scanning for contiguous cells
+-   * with the same hyperlink_id. Handles multi-line links.
+-   */
+-  private findLinkRange(hyperlinkId: number, startY: number, startX: number): IBufferRange {
+-    const buffer = this.terminal.buffer.active;
+-
+-    // Find the start of the link (scan backwards)
+-    let minY = startY;
+-    let minX = startX;
+-
+-    // Scan backwards on current line
+-    while (minX > 0) {
+-      const line = buffer.getLine(minY);
+-      if (!line) break;
+-
+-      const cell = line.getCell(minX - 1);
+-      if (!cell || cell.getHyperlinkId() !== hyperlinkId) break;
+-      minX--;
+-    }
+-
+-    // If at start of line, check if link continues from previous line
+-    if (minX === 0 && minY > 0) {
+-      let prevY = minY - 1;
+-
+-      while (prevY >= 0) {
+-        const prevLine = buffer.getLine(prevY);
+-        if (!prevLine || prevLine.length === 0) break;
+-
+-        // Check if last cell of previous line has same hyperlink_id
+-        const lastCell = prevLine.getCell(prevLine.length - 1);
+-        if (!lastCell || lastCell.getHyperlinkId() !== hyperlinkId) break;
+-
+-        // Link continues from previous line - find where it starts
+-        minY = prevY;
+-        minX = 0;
+-
+-        // Scan backwards on this line
+-        for (let x = prevLine.length - 1; x >= 0; x--) {
+-          const cell = prevLine.getCell(x);
+-          if (!cell || cell.getHyperlinkId() !== hyperlinkId) {
+-            minX = x + 1;
+-            break;
+-          }
+-        }
+-
+-        // If entire line is part of link, continue to previous line
+-        if (minX === 0) {
+-          prevY--;
+-        } else {
+-          break;
+-        }
+-      }
+-    }
+-
+-    // Find the end of the link (scan forwards)
+-    let maxY = startY;
+-    let maxX = startX;
+-
+-    // Scan forwards on current line
+-    const currentLine = buffer.getLine(maxY);
+-    if (currentLine) {
+-      while (maxX < currentLine.length - 1) {
+-        const cell = currentLine.getCell(maxX + 1);
+-        if (!cell || cell.getHyperlinkId() !== hyperlinkId) break;
+-        maxX++;
+-      }
+-
+-      // If at end of line, check if link continues to next line
+-      if (maxX === currentLine.length - 1) {
+-        let nextY = maxY + 1;
+-        const maxBuffer = buffer.length;
+-
+-        while (nextY < maxBuffer) {
+-          const nextLine = buffer.getLine(nextY);
+-          if (!nextLine || nextLine.length === 0) break;
+-
+-          // Check if first cell of next line has same hyperlink_id
+-          const firstCell = nextLine.getCell(0);
+-          if (!firstCell || firstCell.getHyperlinkId() !== hyperlinkId) break;
+-
+-          // Link continues to next line - find where it ends
+-          maxY = nextY;
+-          maxX = 0;
+-
+-          // Scan forwards on this line
+-          for (let x = 0; x < nextLine.length; x++) {
+-            const cell = nextLine.getCell(x);
+-            if (!cell) break;
+-            if (cell.getHyperlinkId() !== hyperlinkId) {
+-              maxX = x - 1;
+-              break;
+-            }
+-            maxX = x;
+-          }
+-
+-          // If entire line is part of link, continue to next line
+-          if (maxX === nextLine.length - 1) {
+-            nextY++;
+-          } else {
+-            break;
+-          }
++    const links: ILink[] = [];
++    for (let col = 0; line && col < line.length;) {
++      const start = col++;
++      const id = line.getCell(start)?.getHyperlinkId();
++      if (!id) continue;
++      while (col < line.length && line.getCell(col)?.getHyperlinkId() === id) col++;
++      const uri = this.terminal.wasmTerm?.getBufferHyperlinkUri(y, start);
++      if (!uri) continue;
++      links.push({
++        text: uri,
++        range: { start: { x: start, y }, end: { x: col - 1, y } },
++        hover: entered => this.terminal.options?.linkHover?.(entered ? uri : null, 'osc8'),
++        activate: event => {
++          const activate = this.terminal.options?.linkActivation;
++          if (activate) activate(event, uri, 'osc8');
++          else if (event.ctrlKey || event.metaKey) window.open(uri, '_blank', 'noopener,noreferrer');
+         }
+-      }
++      });
+     }
+-
+-    return {
+-      start: { x: minX, y: minY },
+-      end: { x: maxX, y: maxY },
+-    };
+-  }
+-
+-  dispose(): void {
+-    // No resources to clean up
++    callback(links.length ? links : undefined);
+   }
+ }
+
+-/**
+- * Minimal terminal interface required by OSC8LinkProvider
+- */
+ export interface ITerminalForOSC8Provider {
++  options?: Pick<ITerminalOptions, 'linkActivation' | 'linkHover'>;
+   buffer: {
+     active: {
+       length: number;
+@@ -211,6 +47,6 @@ export interface ITerminalForOSC8Provider {
+     };
+   };
+   wasmTerm?: {
+-    getHyperlinkUri(id: number): string | null;
++    getBufferHyperlinkUri(row: number, col: number): string | null;
+   };
+ }
+diff --git a/lib/providers/url-regex-provider.ts b/lib/providers/url-regex-provider.ts
+index 82dad11..f0b8473 100644
+--- a/lib/providers/url-regex-provider.ts
++++ b/lib/providers/url-regex-provider.ts
+@@ -8,7 +8,8 @@
+  * take precedence over regex-detected URLs.
+  */
+
+-import type { IBufferRange, ILink, ILinkProvider } from '../types';
++import type { ITerminalOptions } from '../interfaces';
++import type { ILink, ILinkProvider } from '../types';
+
+ /**
+  * URL Regex Provider
+@@ -53,7 +54,7 @@ export class UrlRegexProvider implements ILinkProvider {
+     }
+
+     // Convert line cells to text
+-    const lineText = this.lineToText(line);
++    const { text: lineText, columns } = this.lineToText(line);
+
+     // Reset regex state (global flag maintains state)
+     UrlRegexProvider.URL_REGEX.lastIndex = 0;
+@@ -77,10 +78,15 @@ export class UrlRegexProvider implements ILinkProvider {
+         links.push({
+           text: url,
+           range: {
+-            start: { x: startX, y },
+-            end: { x: endX, y },
++            start: { x: columns[startX], y },
++            end: { x: columns[endX], y },
+           },
++          hover: entered => this.terminal.options?.linkHover?.(entered ? url : null, 'detected-url'),
+           activate: (event) => {
++            if (this.terminal.options?.linkActivation) {
++              this.terminal.options.linkActivation(event, url, 'detected-url');
++              return;
++            }
+             // Open link if Ctrl/Cmd is pressed
+             if (event.ctrlKey || event.metaKey) {
+               window.open(url, '_blank', 'noopener,noreferrer');
+@@ -99,26 +105,18 @@ export class UrlRegexProvider implements ILinkProvider {
+   /**
+    * Convert a buffer line to plain text string
+    */
+-  private lineToText(line: IBufferLineForUrlProvider): string {
+-    const chars: string[] = [];
+-
++  private lineToText(line: IBufferLineForUrlProvider): { text: string; columns: number[] } {
++    let text = '';
++    const columns: number[] = [];
+     for (let x = 0; x < line.length; x++) {
+       const cell = line.getCell(x);
+-      if (!cell) {
+-        chars.push(' ');
+-        continue;
+-      }
+-
+-      const codepoint = cell.getCodepoint();
+-      // Skip null characters and control characters
+-      if (codepoint === 0 || codepoint < 32) {
+-        chars.push(' ');
+-      } else {
+-        chars.push(String.fromCodePoint(codepoint));
+-      }
++      if (cell?.getWidth?.() === 0) continue;
++      const code = cell?.getCodepoint() ?? 0;
++      const chars = code < 32 ? ' ' : (cell?.getChars?.() ?? String.fromCodePoint(code));
++      text += chars;
++      for (let i = 0; i < chars.length; i++) columns.push(x);
+     }
+-
+-    return chars.join('');
++    return { text, columns };
+   }
+
+   dispose(): void {
+@@ -130,6 +128,7 @@ export class UrlRegexProvider implements ILinkProvider {
+  * Minimal terminal interface required by UrlRegexProvider
+  */
+ export interface ITerminalForUrlProvider {
++  options?: Pick<ITerminalOptions, 'linkActivation' | 'linkHover'>;
+   buffer: {
+     active: {
+       getLine(y: number): IBufferLineForUrlProvider | undefined;
+@@ -145,6 +144,8 @@ interface IBufferLineForUrlProvider {
+   getCell(x: number):
+     | {
+         getCodepoint(): number;
++        getWidth?(): number;
++        getChars?(): string;
+       }
+     | undefined;
+ }
+diff --git a/lib/selection-manager.ts b/lib/selection-manager.ts
+index b54fc84..44d44aa 100644
+--- a/lib/selection-manager.ts
++++ b/lib/selection-manager.ts
+@@ -43,6 +43,13 @@ export class SelectionManager {
+   private selectionStart: { col: number; absoluteRow: number } | null = null;
+   private selectionEnd: { col: number; absoluteRow: number } | null = null;
+   private isSelecting: boolean = false;
++  private singleCellSelected = false;
++  private contextMenuTimer?: number;
++  private resetContextMenu?: () => void;
++  private disposed = false;
++  private handleDocumentMouseDown = (event: MouseEvent) => {
++    this.mouseDownTarget = event.target;
++  };
+   private mouseDownTarget: EventTarget | null = null; // Track where mousedown occurred
+
+   // Track rows that need redraw for clearing old selection
+@@ -119,88 +126,26 @@ export class SelectionManager {
+    * Get the selected text as a string
+    */
+   getSelection(): string {
+-    if (!this.selectionStart || !this.selectionEnd) return '';
+-
+-    // Get absolute row coordinates (not clamped to viewport)
+-    let { col: startCol, absoluteRow: startAbsRow } = this.selectionStart;
+-    let { col: endCol, absoluteRow: endAbsRow } = this.selectionEnd;
+-
+-    // Swap if selection goes backwards
+-    if (startAbsRow > endAbsRow || (startAbsRow === endAbsRow && startCol > endCol)) {
+-      [startCol, endCol] = [endCol, startCol];
+-      [startAbsRow, endAbsRow] = [endAbsRow, startAbsRow];
+-    }
+-
+-    const scrollbackLength = this.wasmTerm.getScrollbackLength();
+-    let text = '';
+-
+-    for (let absRow = startAbsRow; absRow <= endAbsRow; absRow++) {
+-      // Fetch line based on absolute row position
+-      // Absolute row < scrollbackLength means it's in scrollback
+-      // Absolute row >= scrollbackLength means it's in the screen buffer
+-      let line: GhosttyCell[] | null = null;
+-
+-      if (absRow < scrollbackLength) {
+-        // Row is in scrollback
+-        line = this.wasmTerm.getScrollbackLine(absRow);
+-      } else {
+-        // Row is in screen buffer
+-        const screenRow = absRow - scrollbackLength;
+-        line = this.wasmTerm.getLine(screenRow);
+-      }
+-
++    if (!this.hasSelection()) return '';
++    const { startCol, startRow, endCol, endRow } = this.absoluteSelection()!;
++    const buffer = this.terminal.buffer.active;
++    let result = '';
++    for (let row = startRow; row <= endRow; row++) {
++      const line = buffer.getLine(row);
+       if (!line) continue;
+-
+-      // Track the last non-empty column for trimming trailing spaces
+-      let lastNonEmpty = -1;
+-
+-      // Determine column range for this row
+-      const colStart = absRow === startAbsRow ? startCol : 0;
+-      const colEnd = absRow === endAbsRow ? endCol : line.length - 1;
+-
+-      // Build the line text
+-      let lineText = '';
+-      for (let col = colStart; col <= colEnd; col++) {
+-        const cell = line[col];
+-        if (cell && cell.codepoint !== 0) {
+-          // Use grapheme lookup for cells with multi-codepoint characters
+-          let char: string;
+-          if (cell.grapheme_len > 0) {
+-            // Row is in scrollback or screen - determine which and use appropriate method
+-            if (absRow < scrollbackLength) {
+-              char = this.wasmTerm.getScrollbackGraphemeString(absRow, col);
+-            } else {
+-              const screenRow = absRow - scrollbackLength;
+-              char = this.wasmTerm.getGraphemeString(screenRow, col);
+-            }
+-          } else {
+-            char = String.fromCodePoint(cell.codepoint);
+-          }
+-          lineText += char;
+-          if (char.trim()) {
+-            lastNonEmpty = lineText.length;
+-          }
+-        } else {
+-          lineText += ' ';
+-        }
+-      }
+-
+-      // Trim trailing spaces from each line
+-      if (lastNonEmpty >= 0) {
+-        lineText = lineText.substring(0, lastNonEmpty);
+-      } else {
+-        lineText = '';
+-      }
+-
+-      text += lineText;
+-
+-      // Add newline between rows (but not after the last row)
+-      if (absRow < endAbsRow) {
+-        text += '\n';
+-      }
++      const continued = row < endRow && this.wasmTerm.isBufferRowWrapped(row + 1);
++      result += line.translateToString(
++        !continued,
++        row === startRow ? startCol : 0,
++        row === endRow ? endCol + 1 : line.length
++      );
++      if (row < endRow && !continued) result += '\n';
+     }
++    return result;
++  }
+
+-    return text;
++  setTerminalBuffer(buffer: GhosttyTerminal): void {
++    this.wasmTerm = buffer;
+   }
+
+   /**
+@@ -209,10 +154,12 @@ export class SelectionManager {
+   hasSelection(): boolean {
+     if (!this.selectionStart || !this.selectionEnd) return false;
+
+-    // Check if start and end are the same (single cell, no real selection)
+-    return !(
+-      this.selectionStart.col === this.selectionEnd.col &&
+-      this.selectionStart.absoluteRow === this.selectionEnd.absoluteRow
++    return (
++      this.singleCellSelected ||
++      !(
++        this.selectionStart.col === this.selectionEnd.col &&
++        this.selectionStart.absoluteRow === this.selectionEnd.absoluteRow
++      )
+     );
+   }
+
+@@ -220,19 +167,13 @@ export class SelectionManager {
+    * Clear the selection
+    */
+   clearSelection(): void {
+-    if (!this.hasSelection()) return;
+-
+-    // Mark current selection rows as dirty for redraw
+-    const coords = this.normalizeSelection();
+-    if (coords) {
+-      for (let row = coords.startRow; row <= coords.endRow; row++) {
+-        this.dirtySelectionRows.add(row);
+-      }
+-    }
+-
++    if (!this.selectionStart && !this.selectionEnd) return;
++    this.markCurrentSelectionDirty();
+     this.selectionStart = null;
+     this.selectionEnd = null;
+     this.isSelecting = false;
++    this.singleCellSelected = false;
++    this.stopAutoScroll();
+
+     // Force redraw of previously selected lines to clear the overlay
+     this.requestRender();
+@@ -242,12 +183,8 @@ export class SelectionManager {
+    * Select all text in the terminal
+    */
+   selectAll(): void {
+-    const dims = this.wasmTerm.getDimensions();
+-    const viewportY = this.getViewportY();
+-    this.selectionStart = { col: 0, absoluteRow: viewportY };
+-    this.selectionEnd = { col: dims.cols - 1, absoluteRow: viewportY + dims.rows - 1 };
+-    this.requestRender();
+-    this.selectionChangedEmitter.fire();
++    const { cols } = this.wasmTerm.getDimensions();
++    this.select(0, 0, cols * this.terminal.buffer.active.length);
+   }
+
+   /**
+@@ -255,28 +192,27 @@ export class SelectionManager {
+    * xterm.js compatible API
+    */
+   select(column: number, row: number, length: number): void {
+-    // Clamp to valid ranges
+-    const dims = this.wasmTerm.getDimensions();
+-    row = Math.max(0, Math.min(row, dims.rows - 1));
+-    column = Math.max(0, Math.min(column, dims.cols - 1));
+-
+-    // Calculate end position
+-    let endRow = row;
+-    let endCol = column + length - 1;
+-
+-    // Handle wrapping if selection extends past end of line
+-    while (endCol >= dims.cols) {
+-      endCol -= dims.cols;
+-      endRow++;
+-    }
+-
+-    // Clamp end row
+-    endRow = Math.min(endRow, dims.rows - 1);
+-
+-    // Convert viewport rows to absolute rows
+-    const viewportY = this.getViewportY();
+-    this.selectionStart = { col: column, absoluteRow: viewportY + row };
+-    this.selectionEnd = { col: endCol, absoluteRow: viewportY + endRow };
++    this.clearSelection();
++    const { cols } = this.wasmTerm.getDimensions();
++    const rows = this.terminal.buffer.active.length;
++    if (
++      length <= 0 ||
++      !Number.isFinite(column) ||
++      !Number.isFinite(row) ||
++      !Number.isFinite(length) ||
++      cols < 1 ||
++      rows < 1
++    )
++      return;
++    column = Math.max(0, Math.min(Math.floor(column), cols - 1));
++    row = Math.max(0, Math.min(Math.floor(row), rows - 1));
++    const end = Math.min(
++      rows * cols - 1,
++      row * cols + column + Math.max(1, Math.floor(length)) - 1
++    );
++    this.selectionStart = { col: column, absoluteRow: row };
++    this.selectionEnd = { col: end % cols, absoluteRow: Math.floor(end / cols) };
++    this.singleCellSelected = true;
+     this.requestRender();
+     this.selectionChangedEmitter.fire();
+   }
+@@ -286,23 +222,11 @@ export class SelectionManager {
+    * xterm.js compatible API
+    */
+   selectLines(start: number, end: number): void {
+-    const dims = this.wasmTerm.getDimensions();
+-
+-    // Clamp to valid row ranges
+-    start = Math.max(0, Math.min(start, dims.rows - 1));
+-    end = Math.max(0, Math.min(end, dims.rows - 1));
+-
+-    // Ensure start <= end
+-    if (start > end) {
+-      [start, end] = [end, start];
+-    }
+-
+-    // Convert viewport rows to absolute rows
+-    const viewportY = this.getViewportY();
+-    this.selectionStart = { col: 0, absoluteRow: viewportY + start };
+-    this.selectionEnd = { col: dims.cols - 1, absoluteRow: viewportY + end };
+-    this.requestRender();
+-    this.selectionChangedEmitter.fire();
++    const { cols } = this.wasmTerm.getDimensions();
++    const last = this.terminal.buffer.active.length - 1;
++    start = Math.max(0, Math.min(Math.floor(start), last));
++    end = Math.max(0, Math.min(Math.floor(end), last));
++    this.select(0, Math.min(start, end), (Math.abs(end - start) + 1) * cols);
+   }
+
+   /**
+@@ -312,7 +236,7 @@ export class SelectionManager {
+   getSelectionPosition():
+     | { start: { x: number; y: number }; end: { x: number; y: number } }
+     | undefined {
+-    const coords = this.normalizeSelection();
++    const coords = this.absoluteSelection();
+     if (!coords) return undefined;
+
+     return {
+@@ -372,6 +296,10 @@ export class SelectionManager {
+    * Cleanup resources
+    */
+   dispose(): void {
++    this.disposed = true;
++    window.clearTimeout(this.contextMenuTimer);
++    this.resetContextMenu?.();
++    document.removeEventListener('mousedown', this.handleDocumentMouseDown);
+     this.selectionChangedEmitter.dispose();
+
+     // Stop auto-scroll if active
+@@ -429,10 +357,7 @@ export class SelectionManager {
+         const cell = this.pixelToCell(e.offsetX, e.offsetY);
+
+         // Always clear previous selection on new click
+-        const hadSelection = this.hasSelection();
+-        if (hadSelection) {
+-          this.clearSelection();
+-        }
++        this.clearSelection();
+
+         // Start new selection (convert to absolute coordinates)
+         const absoluteRow = this.viewportRowToAbsolute(cell.row);
+@@ -524,9 +449,7 @@ export class SelectionManager {
+     document.addEventListener('mousemove', this.boundDocumentMouseMoveHandler);
+
+     // Track mousedown on document to know if a click started inside the canvas
+-    document.addEventListener('mousedown', (e: MouseEvent) => {
+-      this.mouseDownTarget = e.target;
+-    });
++    document.addEventListener('mousedown', this.handleDocumentMouseDown);
+
+     // CRITICAL FIX: Listen for mouseup on DOCUMENT, not just canvas
+     // This catches mouseup events that happen outside the canvas (common during drag)
+@@ -550,6 +473,8 @@ export class SelectionManager {
+       const word = this.getWordAtCell(cell.col, cell.row);
+
+       if (word) {
++        this.clearSelection();
++        this.singleCellSelected = true;
+         const absoluteRow = this.viewportRowToAbsolute(cell.row);
+         this.selectionStart = { col: word.startCol, absoluteRow };
+         this.selectionEnd = { col: word.endCol, absoluteRow };
+@@ -566,6 +491,8 @@ export class SelectionManager {
+     // Right-click (context menu) - position textarea to show browser's native menu
+     // This allows Copy/Paste options to appear in the context menu
+     this.boundContextMenuHandler = (e: MouseEvent) => {
++      window.clearTimeout(this.contextMenuTimer);
++      this.resetContextMenu?.();
+       // Position textarea at mouse cursor
+       const canvas = this.renderer.getCanvas();
+       const rect = canvas.getBoundingClientRect();
+@@ -597,7 +524,7 @@ export class SelectionManager {
+
+       // After a short delay, restore the textarea to its hidden state
+       // This allows the context menu to appear first
+-      setTimeout(() => {
++      this.contextMenuTimer = window.setTimeout(() => {
+         // Listen for when the context menu closes (user clicks away or selects an option)
+         const resetTextarea = () => {
+           this.textarea.style.pointerEvents = 'none';
+@@ -612,7 +539,9 @@ export class SelectionManager {
+           document.removeEventListener('click', resetTextarea);
+           document.removeEventListener('contextmenu', resetTextarea);
+           this.textarea.removeEventListener('blur', resetTextarea);
++          this.resetContextMenu = undefined;
+         };
++        this.resetContextMenu = resetTextarea;
+
+         // Reset on any of these events (menu closed)
+         document.addEventListener('click', resetTextarea, { once: true });
+@@ -769,7 +698,7 @@ export class SelectionManager {
+    * Normalize selection coordinates (handle backward selection)
+    * Returns coordinates in VIEWPORT space for rendering, clamped to visible area
+    */
+-  private normalizeSelection(): SelectionCoordinates | null {
++  private absoluteSelection(): SelectionCoordinates | null {
+     if (!this.selectionStart || !this.selectionEnd) return null;
+
+     let { col: startCol, absoluteRow: startAbsRow } = this.selectionStart;
+@@ -781,9 +710,15 @@ export class SelectionManager {
+       [startAbsRow, endAbsRow] = [endAbsRow, startAbsRow];
+     }
+
+-    // Convert to viewport coordinates
+-    let startRow = this.absoluteRowToViewport(startAbsRow);
+-    let endRow = this.absoluteRowToViewport(endAbsRow);
++    return { startCol, startRow: startAbsRow, endCol, endRow: endAbsRow };
++  }
++
++  private normalizeSelection(): SelectionCoordinates | null {
++    const selection = this.absoluteSelection();
++    if (!selection) return null;
++    let { startCol, endCol } = selection;
++    let startRow = this.absoluteRowToViewport(selection.startRow);
++    let endRow = this.absoluteRowToViewport(selection.endRow);
+
+     // Clamp to visible viewport range
+     const dims = this.wasmTerm.getDimensions();
+@@ -811,7 +746,12 @@ export class SelectionManager {
+    * Get word boundaries at a cell position
+    */
+   private getWordAtCell(col: number, row: number): { startCol: number; endCol: number } | null {
+-    const line = this.wasmTerm.getLine(row);
++    const absoluteRow = this.viewportRowToAbsolute(row);
++    const history = this.wasmTerm.getScrollbackLength();
++    const line =
++      absoluteRow < history
++        ? this.wasmTerm.getScrollbackLine(absoluteRow)
++        : this.wasmTerm.getLine(absoluteRow - history);
+     if (!line) return null;
+
+     // Word characters: letters, numbers, underscore, dash
+@@ -843,6 +783,7 @@ export class SelectionManager {
+    * Copy text to clipboard
+    */
+   private async copyToClipboard(text: string): Promise<void> {
++    if (!this.terminal.options.copyOnSelect || this.disposed) return;
+     // First try: modern async clipboard API
+     if (navigator.clipboard && navigator.clipboard.writeText) {
+       try {
+@@ -855,6 +796,7 @@ export class SelectionManager {
+     }
+
+     // Second try: legacy execCommand method via textarea
++    if (!this.terminal.options.copyOnSelect || this.disposed) return;
+     const previouslyFocused = document.activeElement as HTMLElement;
+     try {
+       // Position textarea offscreen but in a way that allows selection
+diff --git a/lib/terminal.ts b/lib/terminal.ts
+index 3c2fc2f..6f1e7b4 100644
+--- a/lib/terminal.ts
++++ b/lib/terminal.ts
+@@ -75,6 +75,7 @@ export class Terminal implements ITerminalCore {
+   private currentHoveredLink?: ILink;
+   private mouseMoveThrottleTimeout?: number;
+   private pendingMouseMove?: MouseEvent;
++  private hoverRequest = 0;
+
+   // Event emitters
+   private dataEmitter = new EventEmitter<string>();
+@@ -113,6 +114,7 @@ export class Terminal implements ITerminalCore {
+
+   // Phase 2: Viewport and scrolling state
+   public viewportY: number = 0; // Top line of viewport in scrollback buffer (0 = at bottom, can be fractional during smooth scroll)
++  private normalViewportTop?: number;
+   private targetViewportY: number = 0; // Target viewport position for smooth scrolling
+   private scrollAnimationStartTime?: number;
+   private scrollAnimationStartY?: number;
+@@ -138,6 +140,10 @@ export class Terminal implements ITerminalCore {
+
+     // Create base options object with all defaults (excluding ghostty)
+     const baseOptions = {
++      focusOnOpen: options.focusOnOpen ?? true,
++      copyOnSelect: options.copyOnSelect ?? true,
++      linkActivation: options.linkActivation,
++      linkHover: options.linkHover,
+       cols: options.cols ?? 80,
+       rows: options.rows ?? 24,
+       cursorBlink: options.cursorBlink ?? false,
+@@ -169,6 +175,7 @@ export class Terminal implements ITerminalCore {
+
+     this.cols = this.options.cols;
+     this.rows = this.options.rows;
++    this.onScroll(this.handleMouseLeave);
+
+     // Initialize buffer API
+     this.buffer = new BufferNamespace(this);
+@@ -200,8 +207,10 @@ export class Terminal implements ITerminalCore {
+         break;
+
+       case 'theme':
+-        if (this.renderer) {
+-          console.warn('ghostty-web: theme changes after open() are not yet fully supported');
++        if (this.renderer && this.wasmTerm) {
++          this.wasmTerm.setTheme(this.buildWasmConfig() ?? {});
++          this.renderer.setTheme(this.options.theme);
++          this.renderer.render(this.wasmTerm, true, this.viewportY, this, this.scrollbarOpacity);
+         }
+         break;
+
+@@ -253,33 +262,23 @@ export class Terminal implements ITerminalCore {
+     this.renderer.render(this.wasmTerm, true, this.viewportY, this);
+   }
+
+-  /**
+-   * Parse a CSS color string to 0xRRGGBB format.
+-   * Returns 0 if the color is undefined or invalid.
+-   */
+   private parseColorToHex(color?: string): number {
+-    if (!color) return 0;
+-
+-    // Handle hex colors (#RGB, #RRGGBB)
+-    if (color.startsWith('#')) {
+-      let hex = color.slice(1);
+-      if (hex.length === 3) {
+-        hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+-      }
+-      const value = Number.parseInt(hex, 16);
+-      return Number.isNaN(value) ? 0 : value;
++    if (!color) return 0xffffffff;
++    const value = color.trim();
++    const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(value)?.[1];
++    if (hex) {
++      return parseInt(
++        hex.length === 3 ? Array.from(hex, (digit) => digit + digit).join('') : hex,
++        16
++      );
+     }
+
+-    // Handle rgb(r, g, b) format
+-    const match = color.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+-    if (match) {
+-      const r = Number.parseInt(match[1], 10);
+-      const g = Number.parseInt(match[2], 10);
+-      const b = Number.parseInt(match[3], 10);
+-      return (r << 16) | (g << 8) | b;
++    const rgb = /^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i.exec(value);
++    if (rgb) {
++      const [r, g, b] = rgb.slice(1).map(Number);
++      if (r <= 255 && g <= 255 && b <= 255) return (r << 16) | (g << 8) | b;
+     }
+-
+-    return 0;
++    return 0xffffffff;
+   }
+
+   /**
+@@ -503,9 +502,7 @@ export class Terminal implements ITerminalCore {
+
+       // Start render loop
+       this.startRenderLoop();
+-
+-      // Focus input (auto-focus so user can start typing immediately)
+-      this.focus();
++      if (this.options.focusOnOpen) this.focus();
+     } catch (error) {
+       // Clean up on error
+       this.isOpen = false;
+@@ -537,7 +534,31 @@ export class Terminal implements ITerminalCore {
+     // like clicking or typing, not by incoming data.
+
+     // Write directly to WASM terminal (handles VT parsing internally)
+-    this.wasmTerm!.write(data);
++    const core = this.wasmTerm!;
++    const top =
++      this.normalViewportTop ??
++      (this.viewportY > 0 ? core.getScrollbackLength() - this.viewportY : undefined);
++    core.write(data);
++    if (top !== undefined) {
++      const alternate = core.isAlternateScreen();
++      this.normalViewportTop = alternate ? top : undefined;
++      const history = core.getScrollbackLength();
++      const offset = alternate ? 0 : Math.max(0, Math.min(history, history - top));
++      if (this.scrollAnimationFrame && alternate) {
++        cancelAnimationFrame(this.scrollAnimationFrame);
++        this.scrollAnimationFrame = undefined;
++        this.targetViewportY = 0;
++      } else if (this.scrollAnimationFrame && this.targetViewportY > 0) {
++        this.targetViewportY = Math.max(
++          0,
++          Math.min(history, this.targetViewportY + offset - this.viewportY)
++        );
++      }
++      if (this.viewportY !== offset) {
++        this.viewportY = offset;
++        this.scrollEmitter.fire(Math.floor(offset));
++      }
++    }
+
+     // Process any responses generated by the terminal (e.g., DSR cursor position)
+     // These need to be sent back to the PTY via onData
+@@ -552,12 +573,7 @@ export class Terminal implements ITerminalCore {
+     }
+
+     // Invalidate link cache (content changed)
+-    this.linkDetector?.invalidateCache();
+-
+-    // Phase 2: Auto-scroll to bottom on new output (xterm.js behavior)
+-    if (this.viewportY !== 0) {
+-      this.scrollToBottom();
+-    }
++    this.invalidateLinks();
+
+     // Check for title changes (OSC 0, 1, 2 sequences)
+     // This is a simplified implementation - Ghostty WASM may provide this
+@@ -650,6 +666,7 @@ export class Terminal implements ITerminalCore {
+
+     // Resize WASM terminal
+     this.wasmTerm!.resize(cols, rows);
++    this.invalidateLinks();
+
+     // Resize renderer
+     this.renderer!.resize(cols, rows);
+@@ -675,6 +692,7 @@ export class Terminal implements ITerminalCore {
+     this.assertOpen();
+     // Send ANSI clear screen and cursor home sequences
+     this.wasmTerm!.write('\x1b[2J\x1b[H');
++    this.invalidateLinks();
+   }
+
+   /**
+@@ -683,12 +701,15 @@ export class Terminal implements ITerminalCore {
+   reset(): void {
+     this.assertOpen();
+
+-    // Free old WASM terminal and create new one
+-    if (this.wasmTerm) {
+-      this.wasmTerm.free();
+-    }
++    this.invalidateLinks();
++    this.selectionManager?.clearSelection();
++    const previous = this.wasmTerm;
+     const config = this.buildWasmConfig();
+     this.wasmTerm = this.ghostty!.createTerminal(this.cols, this.rows, config);
++    this.selectionManager?.setTerminalBuffer(this.wasmTerm);
++    previous?.free();
++    this.normalViewportTop = undefined;
++    this.scrollToBottom();
+
+     // Clear renderer
+     this.renderer!.clear();
+@@ -702,14 +723,7 @@ export class Terminal implements ITerminalCore {
+    */
+   focus(): void {
+     if (this.isOpen && this.element) {
+-      // Focus immediately for immediate keyboard/wheel event handling
+       this.element.focus();
+-
+-      // Also schedule a delayed focus as backup to ensure it sticks
+-      // (some browsers may need this if DOM isn't fully settled)
+-      setTimeout(() => {
+-        this.element?.focus();
+-      }, 0);
+     }
+   }
+
+@@ -1141,6 +1155,7 @@ export class Terminal implements ITerminalCore {
+    * Clean up components (called on dispose or error)
+    */
+   private cleanupComponents(): void {
++    this.handleMouseLeave();
+     // Dispose selection manager
+     if (this.selectionManager) {
+       this.selectionManager.dispose();
+@@ -1173,7 +1188,7 @@ export class Terminal implements ITerminalCore {
+
+     // Remove event listeners
+     if (this.element) {
+-      this.element.removeEventListener('wheel', this.handleWheel);
++      this.element.removeEventListener('wheel', this.handleWheel, { capture: true });
+       this.element.removeEventListener('mousedown', this.handleMouseDown, { capture: true });
+       this.element.removeEventListener('mousemove', this.handleMouseMove);
+       this.element.removeEventListener('mouseleave', this.handleMouseLeave);
+@@ -1187,7 +1202,7 @@ export class Terminal implements ITerminalCore {
+     }
+
+     // Remove document-level listeners (only if opened)
+-    if (this.isOpen && typeof document !== 'undefined') {
++    if (typeof document !== 'undefined') {
+       document.removeEventListener('mouseup', this.handleMouseUp);
+     }
+
+@@ -1241,6 +1256,7 @@ export class Terminal implements ITerminalCore {
+     }
+
+     if (!this.linkDetector) return;
++    this.hoverRequest++;
+
+     // Throttle to ~60fps (16ms) to avoid blocking scroll/other events
+     if (this.mouseMoveThrottleTimeout) {
+@@ -1260,213 +1276,72 @@ export class Terminal implements ITerminalCore {
+     }, 16);
+   };
+
+-  /**
+-   * Process mouse move for link detection (internal, called by throttled handler)
+-   */
+-  private processMouseMove(e: MouseEvent): void {
+-    if (!this.canvas || !this.renderer || !this.linkDetector || !this.wasmTerm) return;
+-
+-    // Convert mouse coordinates to terminal cell position
++  private linkPosition(event: MouseEvent) {
++    if (!this.canvas || !this.renderer || !this.wasmTerm) return;
+     const rect = this.canvas.getBoundingClientRect();
+-    const x = Math.floor((e.clientX - rect.left) / this.renderer.charWidth);
+-    const y = Math.floor((e.clientY - rect.top) / this.renderer.charHeight);
+-
+-    // Get hyperlink_id directly from the cell at this position
+-    // Must account for viewportY (scrollback position)
+-    const viewportRow = y; // Row in the viewport (0 to rows-1)
+-    let hyperlinkId = 0;
+-
+-    // When scrolled, fetch from scrollback or screen based on position
+-    // NOTE: viewportY may be fractional during smooth scrolling. The renderer
+-    // uses Math.floor(viewportY) when mapping viewport rows to scrollback vs
+-    // screen; we mirror that logic here so link hit-testing matches what the
+-    // user sees on screen.
+-    let line: GhosttyCell[] | null = null;
+-    const rawViewportY = this.getViewportY();
+-    const viewportY = Math.max(0, Math.floor(rawViewportY));
+-    if (viewportY > 0) {
+-      const scrollbackLength = this.wasmTerm.getScrollbackLength();
+-      if (viewportRow < viewportY) {
+-        // Mouse is over scrollback content
+-        const scrollbackOffset = scrollbackLength - viewportY + viewportRow;
+-        line = this.wasmTerm.getScrollbackLine(scrollbackOffset);
+-      } else {
+-        // Mouse is over screen content (bottom part of viewport)
+-        const screenRow = viewportRow - viewportY;
+-        line = this.wasmTerm.getLine(screenRow);
+-      }
+-    } else {
+-      // At bottom - just use screen buffer
+-      line = this.wasmTerm.getLine(viewportRow);
+-    }
+-
+-    if (line && x >= 0 && x < line.length) {
+-      hyperlinkId = line[x].hyperlink_id;
+-    }
+-
+-    // Update renderer for underline rendering
+-    const previousHyperlinkId = (this.renderer as any).hoveredHyperlinkId || 0;
+-    if (hyperlinkId !== previousHyperlinkId) {
+-      this.renderer.setHoveredHyperlinkId(hyperlinkId);
+-
+-      // The 60fps render loop will pick up the change automatically
+-      // No need to force a render - this keeps performance smooth
+-    }
+-
+-    // Check if there's a link at this position (for click handling and cursor)
+-    // Buffer API expects absolute buffer coordinates (including scrollback)
+-    // When scrolled, we need to adjust the buffer row based on viewportY
+-    const scrollbackLength = this.wasmTerm.getScrollbackLength();
+-    let bufferRow: number;
+-
+-    // Use floored viewportY for buffer mapping (must match renderer & selection)
+-    const rawViewportYForBuffer = this.getViewportY();
+-    const viewportYForBuffer = Math.max(0, Math.floor(rawViewportYForBuffer));
++    const col = Math.floor((event.clientX - rect.left) / this.renderer.charWidth);
++    const viewportRow = Math.floor((event.clientY - rect.top) / this.renderer.charHeight);
++    if (col < 0 || col >= this.cols || viewportRow < 0 || viewportRow >= this.rows) return;
++    const top = this.wasmTerm.getScrollbackLength() - Math.floor(this.viewportY);
++    return { col, row: top + viewportRow, top };
++  }
+
+-    if (viewportYForBuffer > 0) {
+-      // When scrolled, the buffer row depends on where in the viewport we are
+-      if (viewportRow < viewportYForBuffer) {
+-        // Mouse is over scrollback content
+-        bufferRow = scrollbackLength - viewportYForBuffer + viewportRow;
+-      } else {
+-        // Mouse is over screen content (bottom part of viewport)
+-        const screenRow = viewportRow - viewportYForBuffer;
+-        bufferRow = scrollbackLength + screenRow;
+-      }
+-    } else {
+-      // At bottom - buffer row is scrollback + screen row
+-      bufferRow = scrollbackLength + viewportRow;
++  private processMouseMove(event: MouseEvent): void {
++    const position = this.linkPosition(event);
++    if (!this.linkDetector || !position) {
++      this.handleMouseLeave();
++      return;
+     }
+-
+-    // Make async call non-blocking - don't await
++    const request = this.hoverRequest;
+     this.linkDetector
+-      .getLinkAt(x, bufferRow)
++      .getLinkAt(position.col, position.row)
+       .then((link) => {
+-        // Update hover state for cursor changes and click handling
+-        if (link !== this.currentHoveredLink) {
+-          // Notify old link we're leaving
++        if (request !== this.hoverRequest || !this.isOpen || !this.element) return;
++        if (this.linkPosition(event)?.top !== position.top) return;
++        if (this.currentHoveredLink !== link) {
+           this.currentHoveredLink?.hover?.(false);
+-
+-          // Update current link
+           this.currentHoveredLink = link;
+-
+-          // Notify new link we're entering
+           link?.hover?.(true);
+-
+-          // Update cursor style
+-          if (this.element) {
+-            this.element.style.cursor = link ? 'pointer' : 'text';
+-          }
+-
+-          // Update renderer for underline (for regex URLs without hyperlink_id)
+-          if (this.renderer) {
+-            if (link) {
+-              // Convert buffer coordinates to viewport coordinates
+-              const scrollbackLength = this.wasmTerm?.getScrollbackLength() || 0;
+-
+-              // Calculate viewport Y for start and end positions
+-              // Use floored viewportY so overlay rows match renderer & selection
+-              const rawViewportYForLinks = this.getViewportY();
+-              const viewportYForLinks = Math.max(0, Math.floor(rawViewportYForLinks));
+-              const startViewportY = link.range.start.y - scrollbackLength + viewportYForLinks;
+-              const endViewportY = link.range.end.y - scrollbackLength + viewportYForLinks;
+-
+-              // Only show underline if link is visible in viewport
+-              if (startViewportY < this.rows && endViewportY >= 0) {
+-                this.renderer.setHoveredLinkRange({
+-                  startX: link.range.start.x,
+-                  startY: Math.max(0, startViewportY),
+-                  endX: link.range.end.x,
+-                  endY: Math.min(this.rows - 1, endViewportY),
+-                });
+-              } else {
+-                this.renderer.setHoveredLinkRange(null);
+-              }
+-            } else {
+-              this.renderer.setHoveredLinkRange(null);
+-            }
+-          }
+         }
++        this.element.style.cursor = link ? 'pointer' : 'text';
++        this.renderer?.setHoveredLinkRange(
++          link
++            ? {
++                startX: link.range.start.y < position.top ? 0 : link.range.start.x,
++                startY: Math.max(0, link.range.start.y - position.top),
++                endX:
++                  link.range.end.y >= position.top + this.rows ? this.cols - 1 : link.range.end.x,
++                endY: Math.min(this.rows - 1, link.range.end.y - position.top),
++              }
++            : null
++        );
+       })
+-      .catch((err) => {
+-        console.warn('Link detection error:', err);
+-      });
++      .catch((err) => console.warn('Link detection error:', err));
+   }
+
+-  /**
+-   * Handle mouse leave to clear link hover
+-   */
+   private handleMouseLeave = (): void => {
+-    // Clear hyperlink underline
+-    if (this.renderer && this.wasmTerm) {
+-      const previousHyperlinkId = (this.renderer as any).hoveredHyperlinkId || 0;
+-      if (previousHyperlinkId > 0) {
+-        this.renderer.setHoveredHyperlinkId(0);
+-
+-        // The 60fps render loop will pick up the change automatically
+-      }
+-      // Clear regex link underline
+-      this.renderer.setHoveredLinkRange(null);
+-    }
+-
++    this.hoverRequest++;
++    this.pendingMouseMove = undefined;
+     if (this.currentHoveredLink) {
+-      // Notify link we're leaving
+       this.currentHoveredLink.hover?.(false);
+-
+-      // Clear hovered link
+       this.currentHoveredLink = undefined;
+-
+-      // Reset cursor
+-      if (this.element) {
+-        this.element.style.cursor = 'text';
+-      }
++      this.renderer?.setHoveredLinkRange(null);
++      if (this.element) this.element.style.cursor = 'text';
+     }
+   };
+
+-  /**
+-   * Handle mouse click for link activation
+-   */
+-  private handleClick = async (e: MouseEvent): Promise<void> => {
+-    // For more reliable clicking, detect the link at click time
+-    // rather than relying on cached hover state (avoids async races)
+-    if (!this.canvas || !this.renderer || !this.linkDetector || !this.wasmTerm) return;
+-
+-    // Get click position
+-    const rect = this.canvas.getBoundingClientRect();
+-    const x = Math.floor((e.clientX - rect.left) / this.renderer.charWidth);
+-    const y = Math.floor((e.clientY - rect.top) / this.renderer.charHeight);
+-
+-    // Calculate buffer row (same logic as processMouseMove)
+-    const viewportRow = y;
+-    const scrollbackLength = this.wasmTerm.getScrollbackLength();
+-    let bufferRow: number;
+-
+-    // Use floored viewportY for buffer mapping (must match renderer & selection)
+-    const rawViewportYForClick = this.getViewportY();
+-    const viewportYForClick = Math.max(0, Math.floor(rawViewportYForClick));
+-
+-    if (viewportYForClick > 0) {
+-      if (viewportRow < viewportYForClick) {
+-        bufferRow = scrollbackLength - viewportYForClick + viewportRow;
+-      } else {
+-        const screenRow = viewportRow - viewportYForClick;
+-        bufferRow = scrollbackLength + screenRow;
+-      }
+-    } else {
+-      bufferRow = scrollbackLength + viewportRow;
+-    }
+-
+-    // Get the link at this position
+-    const link = await this.linkDetector.getLinkAt(x, bufferRow);
+-
+-    if (link) {
+-      // Activate link
+-      link.activate(e);
++  private invalidateLinks(): void {
++    this.linkDetector?.invalidateCache();
++    this.handleMouseLeave();
++  }
+
+-      // Prevent default action if modifier key held
+-      if (e.ctrlKey || e.metaKey) {
+-        e.preventDefault();
+-      }
++  private handleClick = async (event: MouseEvent): Promise<void> => {
++    const position = this.linkPosition(event);
++    if (!this.linkDetector || !position) return;
++    const link = await this.linkDetector.getLinkAt(position.col, position.row);
++    if (link && this.isOpen && this.linkPosition(event)?.top === position.top) {
++      link.activate(event);
++      if (event.ctrlKey || event.metaKey) event.preventDefault();
+     }
+   };
+
+diff --git a/lib/types.ts b/lib/types.ts
+index e9182f2..a3c797e 100644
+--- a/lib/types.ts
++++ b/lib/types.ts
+@@ -458,6 +458,9 @@ export interface GhosttyWasmExports extends WebAssembly.Exports {
+     bufPtr: number,
+     bufLen: number
+   ): number; // Returns codepoint count or -1 on error
++  ghostty_terminal_is_buffer_row_wrapped(terminal: TerminalHandle, row: number): number;
++  ghostty_terminal_buffer_hyperlink_uri(terminal: TerminalHandle, row: number, col: number, length: number): number;
++  ghostty_terminal_set_theme(terminal: TerminalHandle, config: number): void;
+   ghostty_terminal_is_row_wrapped(terminal: TerminalHandle, row: number): number;
+
+   // Response API (for DSR and other terminal queries)
+@@ -513,7 +516,7 @@ export const COLORS_STRUCT_SIZE = 12;
+
+ /**
+  * Terminal configuration (passed to ghostty_terminal_new_with_config)
+- * All color values use 0xRRGGBB format. A value of 0 means "use default".
++ * All color values use 0xRRGGBB format. A value of 0xffffffff means "use default".
+  */
+ export interface GhosttyTerminalConfig {
+   scrollbackLimit?: number;

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { UrlRegexProvider, type ILink } from "ghostty-web";
+import { Terminal, UrlRegexProvider, type ILink } from "ghostty-web";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { settleLazyModules } from "@/test/lazy-modules";
-import { openGhosttySurface } from "./ghostty-terminal";
+import { openGhosttyEmulator } from "./ghostty-terminal";
 import { writeTerminalOutput, forwardTerminalData } from "./ThreadTerminalView";
 
 afterEach(() => {
@@ -13,12 +13,18 @@ describe("панель Ghostty", () => {
   it("игнорирует загрузку, завершившуюся после закрытия панели", async () => {
     const container = document.createElement("div");
     const controller = new AbortController();
-    const result = openGhosttySurface({
+    const result = openGhosttyEmulator({
       container,
       signal: controller.signal,
       theme: {},
       fontFamily: "monospace",
-      onInput: vi.fn(),
+      hostId: "test",
+      getCwd: () => "/test",
+      onTitle: vi.fn(),
+      onCwd: vi.fn(),
+      onHover: vi.fn(),
+      openFile: vi.fn(),
+      onGhosttyError: vi.fn(),
       onLink: vi.fn(),
     });
     controller.abort();
@@ -45,6 +51,7 @@ describe("панель Ghostty", () => {
     const replayWriteState = { suppressedWriteCount: 0 };
     const received: string[] = [];
     const onLink = vi.fn();
+    const opened = vi.spyOn(Terminal.prototype, "open");
     const onKey = (event: KeyboardEvent) =>
       !(event.metaKey && event.code === "KeyF");
     const added = vi.spyOn(document, "addEventListener");
@@ -52,26 +59,36 @@ describe("панель Ghostty", () => {
     const openWindow = vi.spyOn(window, "open").mockReturnValue(null);
     try {
       const surface = await settleLazyModules(
-        openGhosttySurface({
+        openGhosttyEmulator({
           container,
           signal: controller.signal,
           fontFamily: "monospace",
           theme: {},
-          onKey,
+          hostId: "test",
+          getCwd: () => "/test",
+          openFile: vi.fn(),
+          onTitle: vi.fn(),
+          onCwd: vi.fn(),
+          onHover: vi.fn(),
+          onGhosttyError: vi.fn(),
           onLink,
-          onInput: (data) =>
-            forwardTerminalData({
-              data,
-              replayWriteState,
-              sessionStatus: "running",
-              onInput: (bytes) =>
-                received.push(Buffer.from(bytes, "base64").toString("utf8")),
-            }),
         }),
       );
       if (!surface) throw new Error("Панель не открылась");
       expect(document.activeElement).toBe(input);
-      const terminal = surface.terminal;
+      surface.attachCustomKeyEventHandler(onKey);
+      surface.onData((data) =>
+        forwardTerminalData({
+          data,
+          replayWriteState,
+          sessionStatus: "running",
+          onInput: (bytes) =>
+            received.push(Buffer.from(bytes, "base64").toString("utf8")),
+        }),
+      );
+      const terminal = opened.mock.contexts[0];
+      if (!(terminal instanceof Terminal))
+        throw new Error("Панель не открылась");
       const data = new TextEncoder().encode("Цена\x1b[6n");
       const order: number[] = [];
       for (const [seq, chunk] of [

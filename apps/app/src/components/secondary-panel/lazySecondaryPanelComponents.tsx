@@ -8,7 +8,13 @@ import {
 import { useAtomValue } from "jotai";
 import { Panel } from "react-resizable-panels";
 import { cn } from "@bb/shared-ui/lib/utils";
-import { preloadTerminalModules } from "@/components/thread/terminal/terminal-modules";
+import type { SystemConfigResponse } from "@bb/server-contract";
+import { appQueryClient } from "@/lib/app-query-client";
+import { systemConfigQueryKey } from "@/hooks/queries/query-keys";
+import {
+  preloadTerminalModules,
+  terminalRendererForClient,
+} from "@/components/thread/terminal/terminal-modules";
 import { CHROME_ROW_HEIGHT_CLASS } from "@/lib/bb-desktop";
 import { CORE_PLUGIN_ID } from "@bb/domain";
 import { FilePreviewLoading } from "./FilePreviewChrome";
@@ -188,7 +194,14 @@ export function preloadThreadSecondaryPanel(): void {
 export const LazyThreadTerminalPanel = defineSplit({
   id: "thread-terminal-panel",
   load: () => {
-    preloadTerminalModules();
+    const config = appQueryClient.getQueryData<SystemConfigResponse>(
+      systemConfigQueryKey(),
+    );
+    preloadTerminalModules(
+      terminalRendererForClient(
+        config?.generalSettings.terminalRenderer ?? null,
+      ),
+    );
     return import("@/components/thread/terminal/ThreadTerminalPanel").then(
       (module) => module.ThreadTerminalPanel,
     );

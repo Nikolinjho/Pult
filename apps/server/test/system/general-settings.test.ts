@@ -8,6 +8,37 @@ import { seedHostSession, seedPrimaryHost } from "../helpers/seed.js";
 import { createMockHubSocket } from "../helpers/mock-hub-socket.js";
 
 describe("general settings", () => {
+  it("сохраняет Ghostty при записи старым клиентом и позволяет вернуть xterm", async () => {
+    await withTestHarness(async (harness) => {
+      const put = (settings: object) =>
+        harness.app.request("/api/v1/settings/general", {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(settings),
+        });
+      const { terminalRenderer, ...legacy } = defaultAppSettings;
+      expect(getAppSettings(harness.db).terminalRenderer).toBe("xterm");
+      expect(
+        (await put({ ...legacy, terminalRenderer: "ghostty" })).status,
+      ).toBe(200);
+      expect((await put({ ...legacy, showKeyboardHints: false })).status).toBe(
+        200,
+      );
+      expect(
+        (await put({ ...legacy, terminalRenderer: "unknown" })).status,
+      ).toBe(400);
+      const config = systemConfigResponseSchema.parse(
+        await readJson(await harness.app.request("/api/v1/system/config")),
+      );
+      expect(config.generalSettings).toMatchObject({
+        terminalRenderer: "ghostty",
+        showKeyboardHints: false,
+      });
+      expect((await put({ ...legacy, terminalRenderer })).status).toBe(200);
+      expect(getAppSettings(harness.db).terminalRenderer).toBe("xterm");
+    });
+  });
+
   it("persists idle timeout changes, pushes them to daemons and preserves them for older clients", async () => {
     await withTestHarness(async (harness) => {
       const { host, session } = seedHostSession(harness.deps);

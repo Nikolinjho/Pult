@@ -65,7 +65,7 @@
     "ansi-to-html": "^0.7.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "ghostty-web": "0.4.0",
+    "ghostty-web": "file:../../vendor/ghostty-web/ghostty-web-0.4.0-pult.1.tgz",
     "idb-keyval": "^6.3.0",
     "jotai": "^2.20.3",
     "jotai-family": "^1.1.0",

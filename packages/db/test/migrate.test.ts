@@ -1912,6 +1912,7 @@ describe("migrate", () => {
         showKeyboardHints: false,
         steerActiveThreadOnEnter: true,
         terminalCopyOnSelect: true,
+        terminalRenderer: "xterm",
         confirmThreadArchive: true,
         showDiagnosticEvents: true,
         keepHistoryAfterContextClear: false,

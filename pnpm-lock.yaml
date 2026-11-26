@@ -38,9 +38,6 @@ patchedDependencies:
   app-builder-lib@26.18.0:
     hash: yeexx237g63gn66nqrorwrlvs4
     path: patches/app-builder-lib@26.18.0.patch
-  ghostty-web@0.4.0:
-    hash: f5yh6qkcius7c4x65vyp4vvgya
-    path: patches/ghostty-web@0.4.0.patch
   mermaid@11.17.2:
     hash: 3m5kmqlt3oscxkkb53ahujfawq
     path: patches/mermaid@11.17.2.patch
@@ -282,8 +279,8 @@ importers:
         specifier: ^2.1.1
         version: 2.1.1
       ghostty-web:
-        specifier: 0.4.0
-        version: 0.4.0(patch_hash=f5yh6qkcius7c4x65vyp4vvgya)
+        specifier: file:../../vendor/ghostty-web/ghostty-web-0.4.0-pult.1.tgz
+        version: file:vendor/ghostty-web/ghostty-web-0.4.0-pult.1.tgz
       idb-keyval:
         specifier: ^6.3.0
         version: 6.3.0
@@ -13574,8 +13571,9 @@ packages:
     resolution: {integrity: sha512-VilgtJj/ALgGY77fiLam5iD336eSWi96Q15JSAG1zi8NRBysm3LXKdGnHb4m5cuyxvOLQQKWpBZAT6ni4FI2iQ==}
     engines: {node: '>=6'}
 
-  ghostty-web@0.4.0:
-    resolution: {integrity: sha512-0puDBik2qapbD/QQBW9o5ZHfXnZBqZWx/ctBiVtKZ6ZLds4NYb+wZuw1cRLXZk9zYovIQ908z3rvFhexAvc5Hg==}
+  ghostty-web@file:vendor/ghostty-web/ghostty-web-0.4.0-pult.1.tgz:
+    resolution: {integrity: sha512-DyXBvB/5OymT1d6ZSoWjGVYZ8gfL5+h0Qo8Zj6Cnbz6G5ZOcEBDfCeEWWFgC3+XALzNkCZTElHiNTYy4qUx5fA==, tarball: file:vendor/ghostty-web/ghostty-web-0.4.0-pult.1.tgz}
+    version: 0.4.0-pult.1
 
   github-from-package@0.0.0:
     resolution: {integrity: sha512-SyHy3T1v2NUXn29OsWdxmK6RwHD+vkj3v8en8AOBZ1wBQ/hCAQ5bAQTD02kW4W9tUp/3Qh6J8r9EvntiyCmOOw==}
@@ -26090,7 +26088,7 @@ snapshots:
 
   getenv@2.0.0: {}
 
-  ghostty-web@0.4.0(patch_hash=f5yh6qkcius7c4x65vyp4vvgya): {}
+  ghostty-web@file:vendor/ghostty-web/ghostty-web-0.4.0-pult.1.tgz: {}
 
   github-from-package@0.0.0: {}
 

@@ -1,28 +1,28 @@
 import { useEffect, useRef, useState } from "react";
-import type { ISearchOptions, SearchAddon } from "@xterm/addon-search";
 import { Button } from "@bb/shared-ui/button";
 import { Icon } from "@bb/shared-ui/icon";
 import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
 
-function searchOptions(caseSensitive: boolean): ISearchOptions {
-  const styles = getComputedStyle(document.documentElement);
-  const match = styles.getPropertyValue("--ansi-3").trim();
-  const active = styles.getPropertyValue("--foreground").trim();
-  return {
-    caseSensitive,
-    decorations: {
-      matchBorder: match,
-      matchOverviewRuler: match,
-      activeMatchBorder: active,
-      activeMatchColorOverviewRuler: active,
-    },
-  };
+export interface TerminalSearchOptions {
+  caseSensitive?: boolean;
+  incremental?: boolean;
 }
 
-function resultLabel(
-  query: string,
-  results: { resultIndex: number; resultCount: number },
-): string {
+export interface TerminalSearchResult {
+  resultCount: number;
+  resultIndex: number;
+}
+
+export interface TerminalSearch {
+  findNext(query: string, options?: TerminalSearchOptions): boolean;
+  findPrevious(query: string, options?: TerminalSearchOptions): boolean;
+  onDidChangeResults(listener: (result: TerminalSearchResult) => void): {
+    dispose(): void;
+  };
+  clearDecorations(): void;
+}
+
+function resultLabel(query: string, results: TerminalSearchResult): string {
   if (query === "") return "";
   if (results.resultCount === 0) return "No results";
   if (results.resultIndex < 0) return `${results.resultCount}+ results`;
@@ -34,7 +34,7 @@ export function TerminalFindBar({
   focusRequest,
   onClose,
 }: {
-  addon: SearchAddon;
+  addon: TerminalSearch;
   focusRequest: number;
   onClose: () => void;
 }) {
@@ -43,7 +43,7 @@ export function TerminalFindBar({
   const [results, setResults] = useState({ resultIndex: -1, resultCount: 0 });
   const inputRef = useRef<HTMLInputElement>(null);
   const find = (previous: boolean) => {
-    const options = searchOptions(caseSensitive);
+    const options = { caseSensitive };
     if (previous) addon.findPrevious(query, options);
     else addon.findNext(query, options);
   };
@@ -57,7 +57,7 @@ export function TerminalFindBar({
   }, [addon]);
   useEffect(() => {
     addon.findNext(query, {
-      ...searchOptions(caseSensitive),
+      caseSensitive,
       incremental: true,
     });
   }, [addon, query, caseSensitive]);

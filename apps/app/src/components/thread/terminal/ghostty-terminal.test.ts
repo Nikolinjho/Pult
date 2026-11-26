@@ -55,3 +55,23 @@ describe("загрузка Ghostty", () => {
     }
   });
 });
+
+it("новый терминал получает пустые строки после закрытия другого терминала того же размера", async () => {
+  const runtime = await settleLazyModules(loadGhosttyRuntime());
+  const first = runtime.ghostty.createTerminal(80, 24);
+  first.write("Цена\r\nsrc/foo.ts:12");
+  first.free();
+  const second = runtime.ghostty.createTerminal(80, 24);
+  try {
+    second.write("123");
+    const text = (row: number) =>
+      (second.getLine(row) ?? [])
+        .filter((cell) => cell.codepoint !== 0)
+        .map((cell) => String.fromCodePoint(cell.codepoint))
+        .join("")
+        .trimEnd();
+    expect([text(0), text(1)]).toEqual(["123", ""]);
+  } finally {
+    second.free();
+  }
+});

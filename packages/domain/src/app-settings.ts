@@ -12,6 +12,9 @@ export const threadTitleInstructionsSchema = z
   .string()
   .max(THREAD_TITLE_INSTRUCTIONS_MAX_LENGTH);
 
+export const terminalRendererSchema = z.enum(["xterm", "ghostty"]);
+export type TerminalRenderer = z.infer<typeof terminalRendererSchema>;
+
 export const IDLE_PROVIDER_SESSION_TIMEOUT_MINUTES = [
   0, 5, 10, 30, 60,
 ] as const;
@@ -32,6 +35,7 @@ export const appSettingsSchema = z
     showKeyboardHints: z.boolean(),
     steerActiveThreadOnEnter: z.boolean(),
     terminalCopyOnSelect: z.boolean(),
+    terminalRenderer: terminalRendererSchema,
     confirmThreadArchive: z.boolean(),
     showDiagnosticEvents: z.boolean(),
     keepHistoryAfterContextClear: z.boolean(),
@@ -73,6 +77,7 @@ export const defaultAppSettings: AppSettings = {
   showKeyboardHints: true,
   steerActiveThreadOnEnter: true,
   terminalCopyOnSelect: true,
+  terminalRenderer: "xterm",
   confirmThreadArchive: true,
   showDiagnosticEvents: false,
   keepHistoryAfterContextClear: false,
@@ -115,6 +120,7 @@ export const appSettingsUpdateSchema = z.union([
     idleProviderSessionTimeoutMinutes:
       idleProviderSessionTimeoutMinutesSchema.optional(),
     terminalCopyOnSelect: z.boolean().optional(),
+    terminalRenderer: terminalRendererSchema.optional(),
     allowFastServiceTier: z.boolean().optional(),
     telemetryEnabled: z.boolean().optional(),
     confirmThreadArchive: z.boolean().optional(),
@@ -130,6 +136,7 @@ export const appSettingsUpdateSchema = z.union([
     idleProviderSessionTimeoutMinutes:
       idleProviderSessionTimeoutMinutesSchema.optional(),
     terminalCopyOnSelect: z.boolean().optional(),
+    terminalRenderer: terminalRendererSchema.optional(),
     allowFastServiceTier: z.boolean().optional(),
     telemetryEnabled: z.boolean().optional(),
     confirmThreadArchive: z.boolean().optional(),

@@ -7,11 +7,14 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { TerminalRenderer } from "@bb/domain";
 import { GeneralSettingsSection } from "./SettingsView";
 
 afterEach(cleanup);
 
 function renderSection(overrides?: {
+  terminalRenderer?: TerminalRenderer;
+  onTerminalRendererChange?: (renderer: TerminalRenderer) => void;
   terminalCopyOnSelect?: boolean;
   onTerminalCopyOnSelectChange?: (enabled: boolean) => void;
   generalSettingsDisabled?: boolean;
@@ -30,6 +33,8 @@ function renderSection(overrides?: {
       onSummarizeShellCommandsChange={vi.fn()}
       desktopBrowserAvailable={false}
       generalSettingsDisabled={overrides?.generalSettingsDisabled ?? false}
+      terminalRenderer={overrides?.terminalRenderer}
+      onTerminalRendererChange={overrides?.onTerminalRendererChange ?? vi.fn()}
       terminalCopyOnSelect={overrides?.terminalCopyOnSelect ?? true}
       onTerminalCopyOnSelectChange={
         overrides?.onTerminalCopyOnSelectChange ?? vi.fn()
@@ -58,6 +63,28 @@ function branchPrefixInput() {
   }
   return input;
 }
+
+describe("выбор движка терминала", () => {
+  it("показывает сохранённый движок и позволяет вернуться к xterm", () => {
+    const onChange = vi.fn();
+    renderSection({
+      terminalRenderer: "ghostty",
+      onTerminalRendererChange: onChange,
+    });
+    const trigger = screen.getByRole("button", { name: "Terminal renderer" });
+    expect(trigger.textContent).toContain("Ghostty (experimental)");
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    fireEvent.click(screen.getByRole("menuitem", { name: /^xterm\.js/u }));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("xterm");
+  });
+
+  it("скрывает выбор, когда движок недоступен в клиенте", () => {
+    renderSection();
+    expect(
+      screen.queryByRole("button", { name: "Terminal renderer" }),
+    ).toBeNull();
+  });
+});
 
 describe("terminal copy-on-select setting", () => {
   it("displays the saved value and allows opting out", () => {

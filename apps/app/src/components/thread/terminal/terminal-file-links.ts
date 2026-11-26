@@ -1,10 +1,14 @@
-import type { ILinkProvider, IBufferRange, Terminal } from "@xterm/xterm";
+import type { ILinkProvider, IBufferRange } from "@xterm/xterm";
 import {
   isAbsoluteHostPath,
   joinHostPath,
   normalizeHostPath,
 } from "@bb/domain";
 import type { ExperimentalFileOpenOptions } from "@get-bb/plugin-sdk";
+import {
+  logicalBufferLines,
+  type TerminalTextBuffer,
+} from "./terminal-buffer-text";
 import { isTerminalLinkActivation } from "./terminal-links";
 
 export function createTerminalFileLinkProvider({
@@ -13,7 +17,7 @@ export function createTerminalFileLinkProvider({
   hostId,
   openFile,
 }: {
-  terminal: Terminal;
+  terminal: { buffer: { active: TerminalTextBuffer } };
   getCwd: () => string;
   hostId: string;
   openFile: (intent: ExperimentalFileOpenOptions) => void;
@@ -23,28 +27,9 @@ export function createTerminalFileLinkProvider({
       const buffer = terminal.buffer.active;
       let start = lineNumber - 1;
       while (start > 0 && buffer.getLine(start)?.isWrapped) start--;
-      let text = "";
-      const positions: Array<{ x: number; y: number }> = [];
-      for (let row = start; row < buffer.length; row++) {
-        const line = buffer.getLine(row);
-        if (!line) break;
-        const wrapped = buffer.getLine(row + 1)?.isWrapped === true;
-        const length = wrapped
-          ? line.length
-          : line.translateToString(true).length;
-        let used = 0;
-        for (let col = 0; col < line.length; col++) {
-          const cell = line.getCell(col);
-          if (!cell || cell.getWidth() === 0) continue;
-          const chars = cell.getChars() || " ";
-          if (!wrapped && used >= length) break;
-          for (let index = 0; index < chars.length; index++)
-            positions.push({ x: col + 1, y: row + 1 });
-          text += chars;
-          used += chars.length;
-        }
-        if (!wrapped) break;
-      }
+      const logical = logicalBufferLines(buffer, start).next().value;
+      if (!logical) return callback([]);
+      const { text, cells } = logical;
       const links = [];
       const pattern =
         /"[^"\r\n]+"(?::\d+){0,2}|'[^'\r\n]+'(?::\d+){0,2}|[^\s"'`<>()[\]{}]+/gu;
@@ -77,11 +62,19 @@ export function createTerminalFileLinkProvider({
           (column !== null && (!Number.isSafeInteger(column) || column < 1))
         )
           continue;
-        const first = positions[match.index];
-        const last = positions[match.index + raw.length - 1];
-        if (!first || !last || lineNumber < first.y || lineNumber > last.y)
+        const first = cells[match.index];
+        const last = cells[match.index + raw.length - 1];
+        if (
+          !first ||
+          !last ||
+          lineNumber - 1 < first.row ||
+          lineNumber - 1 > last.row
+        )
           continue;
-        const range: IBufferRange = { start: first, end: last };
+        const range: IBufferRange = {
+          start: { x: first.column + 1, y: first.row + 1 },
+          end: { x: last.column + last.width, y: last.row + 1 },
+        };
         links.push({
           text: raw,
           range,
