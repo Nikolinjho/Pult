@@ -4,7 +4,7 @@ Keep threads moving when a provider is overloaded or unreachable, or your subscr
 
 - Automatic retry after a provider overload, with a short delay that doubles on each attempt.
 - Automatic retry after a server error or unreachable provider (HTTP 500, 502, 503, or 504, or a dropped connection), starting at one minute and doubling on each attempt.
-- Automatic retry after a subscription limit, timed to the reset the provider reports.
+- Retry after a subscription limit, timed to the reset the provider reports. By default, conversations with at least 250,000 tokens require confirmation.
 - A queued message card on the thread that you can send now or cancel.
 - A cap of four retries per turn.
 - No retry of a scheduled run of a recurring automation. That automation runs again on its own schedule.

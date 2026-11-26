@@ -30,7 +30,10 @@ const turnRequestSchema = z
   .passthrough();
 
 const providerRetryDecisionSchema = z
-  .object({ requestId: z.string() })
+  .object({
+    requestId: z.string(),
+    decision: z.object({ kind: z.string(), reason: z.string() }).optional(),
+  })
   .passthrough()
   .nullable();
 
@@ -41,7 +44,7 @@ function isThreadGoneError(error: unknown): boolean {
 async function readProviderRetryDecision(
   bb: RetryHandoffApi,
   threadId: string,
-): Promise<{ requestId: string } | null | "absent"> {
+): Promise<z.infer<typeof providerRetryDecisionSchema> | "absent"> {
   const sources = await bb.sdk.plugins.experimental_discoverRpc({
     pluginId: PROVIDER_RETRY_PLUGIN_ID,
     method: PROVIDER_RETRY_DECISION_METHOD,
@@ -96,6 +99,18 @@ export async function readRetryHandoff(
           kind: "stand-down",
           reason: `a retry of the failed turn ran in thread ${threadId}`,
         };
+  }
+  if (
+    decision !== null &&
+    decision !== "absent" &&
+    decision.requestId === request?.requestId &&
+    decision.decision?.kind === "decline" &&
+    decision.decision.reason === "context-requires-manual-retry"
+  ) {
+    return {
+      kind: "stand-down",
+      reason: `the rate-limit retry requires confirmation in thread ${threadId}`,
+    };
   }
   if (
     request === null ||

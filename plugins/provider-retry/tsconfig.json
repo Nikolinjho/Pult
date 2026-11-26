@@ -4,10 +4,23 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "lib": ["ES2022"],
+    "jsx": "react-jsx",
+    "lib": ["ES2022", "DOM"],
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["node"]
+    "types": ["node"],
+    "paths": {
+      "@/components/ui/icon": [
+        "../../packages/plugin-registry/flavors/components/ui/icon.tsx"
+      ],
+      "@/*": ["../../packages/shared-ui/src/*"]
+    }
   },
-  "include": ["server.ts", "server.test.ts", "src/**/*.ts", "vitest.config.ts"]
+  "include": [
+    "app.tsx",
+    "server.ts",
+    "server.test.ts",
+    "src/**/*.ts",
+    "vitest.config.ts"
+  ]
 }

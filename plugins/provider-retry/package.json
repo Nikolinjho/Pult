@@ -6,7 +6,7 @@
   "description": "Retry turns after transient provider errors and when subscription limits reset.",
   "engines": {
     "bb": ">=0.0",
-    "bbPluginSdk": ">=0.6.107"
+    "bbPluginSdk": ">=0.6.161"
   },
   "bb": {
     "name": "Provider retry",
@@ -14,7 +14,8 @@
     "branding": {
       "icon": "ArrowReloadHorizontal"
     },
-    "server": "./server.ts"
+    "server": "./server.ts",
+    "app": "./app.tsx"
   },
   "keywords": [
     "bb-plugin"
@@ -31,14 +32,17 @@
     "@get-bb/plugin-sdk": "workspace:*",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.20.5",
+    "@types/react": "^19.3.0",
     "better-sqlite3": "12.11.1",
     "cron-parser": "^5.10.3",
     "hono": "4.13.16",
+    "react": "^19.3.1",
     "tsrs": "0.18.0-ts7.1.0-dev.20260929",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vitest": "^4.1.12"
   },
   "dependencies": {
+    "@bb/shared-ui": "workspace:*",
     "zod": "^4.6.7"
   }
 }

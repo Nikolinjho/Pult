@@ -2136,6 +2136,7 @@ describe("automations server plugin harness", () => {
       latestRequest: Record<string, unknown>;
       providerRetry: "absent" | { decidedRequestId: string | null };
       retryQueuedWithDecision?: boolean;
+      declineReason?: string;
     },
   ) {
     let decisionRead = false;
@@ -2197,7 +2198,10 @@ describe("automations server plugin harness", () => {
             decision:
               state.retryQueuedWithDecision === true
                 ? { kind: "retry", reason: "Provider unavailable" }
-                : { kind: "decline", reason: "not-retryable" },
+                : {
+                    kind: "decline",
+                    reason: state.declineReason ?? "not-retryable",
+                  },
           };
     });
   }
@@ -2275,6 +2279,19 @@ describe("automations server plugin harness", () => {
       },
       reRuns: false,
       reason: "a retry (Provider unavailable) is queued in thread thr_spawned",
+    },
+    {
+      name: "повтор после лимита ждёт подтверждения",
+      thread: {
+        status: "error",
+        queuedRetryReason: null,
+        latestRequest: { requestId: FAILED_REQUEST_ID },
+        providerRetry: { decidedRequestId: FAILED_REQUEST_ID },
+        declineReason: "context-requires-manual-retry",
+      },
+      reRuns: false,
+      reason:
+        "the rate-limit retry requires confirmation in thread thr_spawned",
     },
     {
       name: "provider retry declined the failure",

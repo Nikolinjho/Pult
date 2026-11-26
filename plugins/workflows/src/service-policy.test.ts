@@ -1727,6 +1727,7 @@ describe("workflow service policy integration", () => {
       latestRequest: Record<string, unknown>;
       providerRetry: "absent" | { decidedRequestId: string | null };
       retryQueuedWithDecision?: boolean;
+      declineReason?: string;
     },
   ) {
     let decisionRead = false;
@@ -1782,7 +1783,10 @@ describe("workflow service policy integration", () => {
             decision:
               state.retryQueuedWithDecision === true
                 ? { kind: "retry", reason: "Provider unavailable" }
-                : { kind: "decline", reason: "not-retryable" },
+                : {
+                    kind: "decline",
+                    reason: state.declineReason ?? "not-retryable",
+                  },
           };
     });
   }
@@ -1830,6 +1834,17 @@ describe("workflow service policy integration", () => {
         latestRequest: { requestId: "creq_failed" },
         providerRetry: { decidedRequestId: "creq_failed" },
         retryQueuedWithDecision: true,
+      },
+      reRuns: false,
+    },
+    {
+      name: "повтор после лимита ждёт подтверждения",
+      thread: {
+        status: "error",
+        queuedRetryReason: null,
+        latestRequest: { requestId: "creq_failed" },
+        providerRetry: { decidedRequestId: "creq_failed" },
+        declineReason: "context-requires-manual-retry",
       },
       reRuns: false,
     },

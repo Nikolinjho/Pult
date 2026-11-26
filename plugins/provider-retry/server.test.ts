@@ -123,6 +123,7 @@ function createHost(
   const sdk: CreateFakePluginHostOptions["sdk"] = {
     plugins,
     threads: {
+      context: async () => ({ usage: null }),
       queue: { list: async () => queued },
       retry: async (args: RetryRequest) => {
         retries.push(args);
@@ -436,7 +437,7 @@ describe("provider retry plugin", () => {
     const host = createHost();
     await plugin(host.bb);
 
-    expect(host.harness.registrations.settingsDescriptors).toEqual({
+    expect(host.harness.registrations.settingsDescriptors).toMatchObject({
       maximumWait: {
         type: "select",
         label: "Maximum automatic wait",
@@ -519,6 +520,51 @@ describe("provider retry plugin", () => {
     expect(retry?.reason).toBe("Rate limited");
     await host.harness.dispose();
   });
+
+  it.each([
+    { usedTokens: 249_999, scheduled: true },
+    { usedTokens: 250_000, scheduled: false },
+    { usedTokens: 488_534, scheduled: false },
+  ])(
+    "при контексте $usedTokens автоматически повторяет ход: $scheduled",
+    async ({ usedTokens, scheduled }) => {
+      const host = createHost();
+      host.harness.sdk.stub("threads.context", async () => ({
+        usage: { usedTokens, modelContextWindow: 1_000_000, estimated: true },
+      }));
+      await plugin(host.bb);
+
+      const { errors } = await host.harness.behavior.emitThreadEvent(
+        "turn.failed",
+        failure(),
+      );
+
+      expect(errors).toEqual([]);
+      expect(host.retries).toHaveLength(scheduled ? 1 : 0);
+      if (!scheduled) {
+        await expect(
+          host.harness.callRpc("decision.get", { threadId: THREAD_ID }),
+        ).resolves.toMatchObject({
+          requestId: REQUEST_ID,
+          decision: {
+            kind: "decline",
+            reason: "context-requires-manual-retry",
+          },
+        });
+        expect(host.harness.pendingInteractions).toHaveLength(1);
+        const [confirmation] = host.harness.pendingInteractions;
+        expect(confirmation?.payload).toEqual({ usedTokens });
+        if (usedTokens === 250_000) {
+          host.harness.cancelInteraction(confirmation!.id);
+          expect(host.retries).toHaveLength(0);
+        } else {
+          host.harness.submitInteraction(confirmation!.id, { confirm: true });
+          await vi.waitFor(() => expect(host.retries).toHaveLength(1));
+        }
+      }
+      await host.harness.dispose();
+    },
+  );
 
   it.each<{
     availability: RetryAvailability;

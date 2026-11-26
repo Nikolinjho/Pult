@@ -8,6 +8,11 @@ import {
   type RetryAvailability,
 } from "./src/retry-contract.js";
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import { z } from "zod";
+import {
+  RETRY_CONFIRMATION_RENDERER_ID,
+  retryConfirmationSchema,
+} from "./src/retry-confirmation.js";
 import { registerProviderRetryCli } from "./src/cli.js";
 import {
   DEFAULT_MAXIMUM_WAIT_MS,
@@ -43,11 +48,18 @@ export default async function plugin(bb: BbPluginApi) {
       options: [...MAXIMUM_WAIT_OPTIONS],
       default: "6 hours",
     },
+    maximumContextTokens: {
+      type: "number",
+      label: "Context threshold for retry confirmation",
+      description:
+        "Ask before retrying after a rate limit when the thread has this many tokens or more. Set to 0 to disable confirmation.",
+      experimental_schema: z.number().int().nonnegative(),
+      default: 250_000,
+    },
   });
-  const initialSettings = await settings.get();
-  let maximumWait = maximumWaitMs(initialSettings.maximumWait);
+  let retrySettings = await settings.get();
   settings.onChange((next) => {
-    maximumWait = maximumWaitMs(next.maximumWait);
+    retrySettings = next;
   });
 
   bb.rpc.register(
@@ -91,31 +103,89 @@ export default async function plugin(bb: BbPluginApi) {
     const decision = decideRetry({
       availability,
       failure: event,
-      maximumWaitMs: maximumWait,
+      maximumWaitMs: maximumWaitMs(retrySettings.maximumWait),
       now: Date.now(),
       random: Math.random(),
     });
-    const recordDecision = () =>
+    const recordDecision = (recorded: RetryDecision) =>
       bb.storage.kv.set(`decision:${event.threadId}`, {
         requestId: event.requestId,
         observedAt: Date.now(),
         availability,
-        decision,
+        decision: recorded,
       });
     if (decision.kind === "decline") {
-      await recordDecision();
+      await recordDecision(decision);
       bb.log.info(
         `Automatic retry skipped for ${event.threadId}: ${decision.reason}${availability.kind === "unavailable" ? ` (${availability.reason})` : ""}.`,
       );
       return;
     }
-    await bb.sdk.threads.retry({
-      threadId: event.threadId,
-      turnRequestId: event.requestId,
-      sendAt: decision.sendAt,
-      reason: decision.reason,
-    });
-    await recordDecision();
+    const queueRetry = async () => {
+      await bb.sdk.threads.retry({
+        threadId: event.threadId,
+        turnRequestId: event.requestId,
+        sendAt: decision.sendAt,
+        reason: decision.reason,
+      });
+      await recordDecision(decision);
+    };
+    const { maximumContextTokens } = retrySettings;
+    if (decision.reason === "Rate limited" && maximumContextTokens > 0) {
+      const context = await bb.sdk.threads
+        .context({
+          threadId: event.threadId,
+          signal: AbortSignal.timeout(5_000),
+        })
+        .catch((error: unknown) => {
+          bb.log.warn(
+            `Could not read retry context for ${event.threadId}: ${String(error)}`,
+          );
+          return null;
+        });
+      const usedTokens = context?.usage?.usedTokens;
+      if (usedTokens !== undefined && usedTokens >= maximumContextTokens) {
+        await recordDecision({
+          kind: "decline",
+          reason: "context-requires-manual-retry",
+        });
+        const confirmation = bb.ui.requestInput({
+          threadId: event.threadId,
+          rendererId: RETRY_CONFIRMATION_RENDERER_ID,
+          title: "Retry this conversation?",
+          payload: { usedTokens },
+          timeoutMs: 24 * 60 * 60 * 1_000,
+          presentation: {
+            label: {
+              pending: "Retry needs confirmation",
+              completed: "Retry confirmed",
+            },
+          },
+          describeSubmission: (value) => {
+            const answer = retryConfirmationSchema.safeParse(value);
+            return {
+              title:
+                answer.success && answer.data.confirm
+                  ? "Retry confirmed"
+                  : "Retry declined",
+            };
+          },
+        });
+        void confirmation
+          .then(async (result) => {
+            if (result.outcome !== "submitted") return;
+            const answer = retryConfirmationSchema.safeParse(result.value);
+            if (answer.success && answer.data.confirm) await queueRetry();
+          })
+          .catch((error: unknown) => {
+            bb.log.warn(
+              `Could not confirm retry for ${event.threadId}: ${String(error)}`,
+            );
+          });
+        return;
+      }
+    }
+    await queueRetry();
   });
 
   registerProviderRetryCli(bb);

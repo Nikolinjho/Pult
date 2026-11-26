@@ -1489,6 +1489,14 @@ that horizon:
 bb plugin config provider-retry set maximumWait "24 hours"
 ```
 
+`maximumContextTokens` (default `250000`) asks before scheduling a rate-limit
+retry whenever the saved thread context meets or exceeds that threshold.
+Set it to `0` to turn off confirmation.
+
+```bash
+pult plugin config provider-retry set maximumContextTokens 250000
+```
+
 Disable it with `bb plugin disable provider-retry`. See the `provider-retry`
 skill.
 
@@ -1525,7 +1533,7 @@ row's Customize actions, or `bb thread-list prefs get|set|reset <key>`
 | `sortDirection`       | `default`                         | `default`, `ascending`, or `descending`                                                                                                     |
 | `sectionOrder`        | `["pinned","projects","threads"]` | Top-level order by project; `manualSectionOrder` and `machineSectionOrder` cover the other modes                                            |
 | `hiddenGroups`        | `[]`                              | Groups moved into More: `threads`, `project:<id>`, `section:<id>`, `machine:<hostId>` (`machine:no-machine`); `set` replaces the whole list |
-| `threadLifecycles`    | `["active","archived"]`          | `["active"]`, `["archived"]`, or both; archived rows appear at the bottom of the list                                                        |
+| `threadLifecycles`    | `["active","archived"]`           | `["active"]`, `["archived"]`, or both; archived rows appear at the bottom of the list                                                       |
 | `rowActions`          | `["bb--core/archive"]`            | Up to three thread action keys in display order; see below                                                                                  |
 | `showProviderIcons`   | `false`                           | Shows the provider icon before each thread title                                                                                            |
 | `showRowMetadata`     | `false`                           | Shows plugins' metadata on a line under each thread title                                                                                   |

@@ -18,6 +18,7 @@ export type RetryDeclineReason =
   | "no-rate-limit-state"
   | "not-resettable"
   | "beyond-maximum-wait"
+  | "context-requires-manual-retry"
   | "attempts-exhausted"
   | "pool-unavailable";
 

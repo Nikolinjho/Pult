@@ -39,6 +39,21 @@ A turn gets at most four automatic retries. The `maximumWait` setting
 retry whose reset is farther away:
 `bb plugin config provider-retry set maximumWait "24 hours"`.
 
+When the saved context is at least `maximumContextTokens` (default 250,000),
+a retry after a rate limit requires your confirmation. Confirm or cancel in
+the thread. The confirmation expires after 24 hours. Set the threshold to
+`0` to disable confirmation. Overload and connection retries keep their
+usual behavior. If Pult has no context measurement, the usual retry policy applies.
+
+```sh
+pult plugin config provider-retry set maximumContextTokens 250000
+pult thread interactions list <thread-id>
+pult thread interactions respond <interaction-id> <thread-id> --value '{"confirm":true}'
+```
+
+Use `{"confirm":false}` to decline. `pult provider-retry explain` reports
+`context-requires-manual-retry` while the retry has yet to be confirmed.
+
 A pending retry is an ordinary durable queued row, shown on the thread's queue
 card with its reason and time, and survives restart. A thread keeps one
 pending retry for accepted input: when another accepted turn fails while a
