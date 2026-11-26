@@ -114,6 +114,16 @@ General. Machine-related keys (`machineServerUrl`, `defaultMachineAccess`,
 - `confirmThreadArchive` (default true): set false to archive parent and child
   threads in the app without the confirmation popup; the toast still offers
   Undo. CLI and SDK archive calls are always non-interactive.
+- `terminalRenderer` selects the renderer for newly opened terminal views in
+  Pult Desktop for macOS (Settings → General → Terminals → Terminal renderer).
+  Run `pult settings general terminalRenderer ghostty` to try Ghostty, or
+  `pult settings general terminalRenderer xterm` to return to xterm.js, the
+  default. Open a new terminal tab to use the saved choice. An open view
+  keeps its renderer through reconnects. Opening a new view of the same
+  session applies the new choice and preserves the running shell. Other
+  clients use xterm.js. Read the saved choice with
+  `pult settings show --json` or `sdk.system.config()` and update it with
+  `sdk.system.updateGeneralSettings({ ...config.generalSettings, terminalRenderer: "ghostty" })`.
 - `terminalCopyOnSelect` (default true; Settings → General → Terminals → Copy
   on select) copies completed terminal selections exactly and shows "Selection
   copied". Text elsewhere in the app is unchanged. Set it with

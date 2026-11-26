@@ -11,14 +11,14 @@ import {
 } from "@bb/shared-ui/dropdown-menu";
 import { SettingsWithControl } from "@/components/ui/settings-section";
 
-export interface ChoiceDropdownOption {
-  key: string;
+export interface ChoiceDropdownOption<Key extends string = string> {
+  key: Key;
   title: string;
   description: string;
   disabled?: boolean;
 }
 
-export function ChoiceDropdownSetting({
+export function ChoiceDropdownSetting<Key extends string>({
   label,
   description,
   triggerAriaLabel,
@@ -31,9 +31,9 @@ export function ChoiceDropdownSetting({
   label: string;
   description: ReactNode;
   triggerAriaLabel: string;
-  options: readonly ChoiceDropdownOption[];
-  selected: Pick<ChoiceDropdownOption, "key" | "title">;
-  onSelect: (key: string) => void;
+  options: readonly ChoiceDropdownOption<Key>[];
+  selected: Pick<ChoiceDropdownOption<Key>, "key" | "title">;
+  onSelect: (key: Key) => void;
   disabled?: boolean;
   children?: ReactNode;
 }) {

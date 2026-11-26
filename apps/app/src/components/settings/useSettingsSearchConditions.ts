@@ -1,7 +1,10 @@
 import { useMemo, useState } from "react";
 import { useSystemConfig } from "@/hooks/queries/system-queries";
 import { useLocalHostDaemonAccess } from "@/hooks/useHostDaemon";
-import { isDesktopBrowserAvailable } from "@/lib/bb-desktop";
+import {
+  isDesktopBrowserAvailable,
+  isGhosttyTerminalAvailable,
+} from "@/lib/bb-desktop";
 import { localhostLinkRewriteDescription } from "@/lib/localhost-link-rewrite-description";
 import { usePluginSlotKind } from "@/lib/plugin-slots";
 import type { SettingsSearchCondition } from "./settings-search";
@@ -20,6 +23,9 @@ export function useSettingsSearchConditions(): ReadonlySet<SettingsSearchConditi
   const performanceDiagnosticsAvailable =
     systemConfig?.performanceDiagnosticsAvailable ?? false;
   const [desktopBrowserAvailable] = useState(isDesktopBrowserAvailable);
+  const hasTerminalRendererSetting =
+    isGhosttyTerminalAvailable() &&
+    systemConfig?.generalSettings.terminalRenderer !== undefined;
   const [rewritesLocalhostLinks] = useState(
     () =>
       localhostLinkRewriteDescription(
@@ -43,6 +49,7 @@ export function useSettingsSearchConditions(): ReadonlySet<SettingsSearchConditi
       ["diffRenderers", hasDiffRenderers],
       ["fileOpeners", hasFileOpeners],
       ["filePreferences", hasFilePreferences],
+      ["ghosttyTerminal", hasTerminalRendererSetting],
       ["localhostLinkRewrite", rewritesLocalhostLinks],
       ["performanceDiagnostics", performanceDiagnosticsAvailable],
       ["sidebarNavigations", hasSidebarNavigations],
@@ -61,6 +68,7 @@ export function useSettingsSearchConditions(): ReadonlySet<SettingsSearchConditi
     hasSidebarNavigations,
     hasSourceCodeRenderers,
     hasThreadLists,
+    hasTerminalRendererSetting,
     performanceDiagnosticsAvailable,
     rewritesLocalhostLinks,
   ]);

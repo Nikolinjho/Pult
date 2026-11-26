@@ -10,6 +10,9 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { startSplitPreloading } from "@/lib/split-prefetch";
+import { Ghostty } from "ghostty-web";
+import { appQueryClient } from "@/lib/app-query-client";
+import { systemConfigQueryKey } from "@/hooks/queries/query-keys";
 import { PanelGroup } from "react-resizable-panels";
 import {
   LazyBrowserTabDeck,
@@ -57,6 +60,11 @@ vi.mock("./BrowserTabDeck", () => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  appQueryClient.removeQueries({
+    queryKey: systemConfigQueryKey(),
+    exact: true,
+  });
 });
 const noop = () => {};
 
@@ -101,6 +109,11 @@ function Surface({ open, browser }: { open: boolean; browser: boolean }) {
 }
 
 it("warms the shell once preloading starts and tab code on first open without mounting hidden content", async () => {
+  vi.stubGlobal("bbDesktop", { platform: "macos" });
+  appQueryClient.setQueryData(systemConfigQueryKey(), {
+    generalSettings: { terminalRenderer: "ghostty" },
+  });
+  const wasm = vi.spyOn(Ghostty, "load");
   const view = render(<Surface open={false} browser={false} />);
   await act(async () => {});
   expect(imports.panel).not.toHaveBeenCalled();
@@ -121,6 +134,7 @@ it("warms the shell once preloading starts and tab code on first open without mo
       expect(load).toHaveBeenCalledOnce();
   });
   expect(screen.queryByText("Browser loaded")).toBeNull();
+  expect(wasm).toHaveBeenCalledOnce();
   expect(screen.queryByText("Terminal mounted")).toBeNull();
   expect(screen.queryByText("New tab mounted")).toBeNull();
   expect(screen.queryByText("Preview mounted")).toBeNull();

@@ -22,6 +22,7 @@ import {
   type Experiments,
   type FaviconColorPreference,
   type PluginThemeMeta,
+  type TerminalRenderer,
 } from "@bb/domain";
 import type {
   WorkspaceOpenTarget,
@@ -54,6 +55,7 @@ import { useHostDaemon, useLocalHostDaemonAccess } from "@/hooks/useHostDaemon";
 import { useAppThemePreview } from "@/hooks/useAppThemePreview";
 import { ProvidersSettingsSection } from "@/components/settings/ProvidersSettingsSection";
 import { CodeRendererSettings } from "@/components/settings/CodeRendererSettings";
+import { ChoiceDropdownSetting } from "@/components/settings/ChoiceDropdownSetting";
 import { SidebarThreadListSetting } from "@/components/settings/SidebarThreadListSetting";
 import { SidebarNavigationProviderSetting } from "@/components/settings/SidebarNavigationProviderSetting";
 import { SidebarFooterSettings } from "@/components/settings/SidebarFooterSettings";
@@ -79,7 +81,10 @@ import {
 } from "@/hooks/mutations/settings-mutations";
 import { useSystemConfig } from "@/hooks/queries/system-queries";
 import { useWorkspaceOpenTargets } from "@/hooks/useWorkspaceOpenTargets";
-import { isDesktopBrowserAvailable } from "@/lib/bb-desktop";
+import {
+  isDesktopBrowserAvailable,
+  isGhosttyTerminalAvailable,
+} from "@/lib/bb-desktop";
 import { showMutationErrorToast } from "@/lib/mutation-errors";
 import {
   FAVICON_COLOR_VALUES,
@@ -162,6 +167,8 @@ interface AppearanceSettingsSectionProps {
 }
 
 interface GeneralSettingsSectionProps {
+  terminalRenderer: TerminalRenderer | undefined;
+  onTerminalRendererChange: (renderer: TerminalRenderer) => void;
   confirmThreadArchive: boolean;
   onConfirmThreadArchiveChange: (enabled: boolean) => void;
   keepHistoryAfterContextClear: boolean;
@@ -838,7 +845,22 @@ export function AppearanceSettingsSection({
   );
 }
 
+const TERMINAL_RENDERERS = {
+  xterm: {
+    key: "xterm",
+    title: "xterm.js",
+    description: "Default on all devices.",
+  },
+  ghostty: {
+    key: "ghostty",
+    title: "Ghostty (experimental)",
+    description: "Available in Pult Desktop for macOS.",
+  },
+} as const;
+
 export function GeneralSettingsSection({
+  terminalRenderer,
+  onTerminalRendererChange,
   confirmThreadArchive,
   onConfirmThreadArchiveChange,
   keepHistoryAfterContextClear,
@@ -1031,7 +1053,18 @@ export function GeneralSettingsSection({
           <ApplicationLinkApprovalsSettings />
         </div>
       </SettingsSection>
-      <SettingsSection title="Terminals">
+      <SettingsSection title="Terminals" bodyClassName="space-y-5">
+        {terminalRenderer !== undefined && (
+          <ChoiceDropdownSetting
+            label="Terminal renderer"
+            triggerAriaLabel="Terminal renderer"
+            description="Open a new terminal tab to use this renderer. Open tabs keep their renderer through reconnects."
+            options={Object.values(TERMINAL_RENDERERS)}
+            selected={TERMINAL_RENDERERS[terminalRenderer]}
+            onSelect={onTerminalRendererChange}
+            disabled={generalSettingsDisabled}
+          />
+        )}
         <SettingsWithControl
           label="Copy on select"
           description="Automatically copy selected terminal text and show a notification. Does not affect text elsewhere in the app. Linux middle-click paste uses the primary selection independently."
@@ -1363,6 +1396,14 @@ export function SettingsView() {
     content = (
       <>
         <GeneralSettingsSection
+          terminalRenderer={
+            isGhosttyTerminalAvailable()
+              ? generalSettings.terminalRenderer
+              : undefined
+          }
+          onTerminalRendererChange={(terminalRenderer) =>
+            updateGeneralSettingsMutation.mutate({ terminalRenderer })
+          }
           confirmThreadArchive={generalSettings.confirmThreadArchive}
           onConfirmThreadArchiveChange={(enabled) =>
             updateGeneralSettingsMutation.mutate({

@@ -22,6 +22,9 @@ type ValueSetting = Exclude<keyof AppSettings, BooleanKey<AppSettings>>;
 const VALUE_SETTING_CHANGES: {
   [K in ValueSetting]-?: (settings: AppSettings) => Pick<AppSettings, K>;
 } = {
+  terminalRenderer: (settings) => ({
+    terminalRenderer: settings.terminalRenderer === "xterm" ? "ghostty" : "xterm",
+  }),
   providerOrder: () => ({ providerOrder: ["codex", PROVIDER_ID] }),
   defaultProviderId: () => ({ defaultProviderId: "codex" }),
   providerCompletedTurnDisplay: () => ({

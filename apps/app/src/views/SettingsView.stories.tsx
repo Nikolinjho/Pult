@@ -8,6 +8,7 @@ import {
   type ExperimentUpdates,
   defaultAppSettings,
   type AppSettings,
+  type TerminalRenderer,
 } from "@bb/domain";
 import type {
   WorkspaceOpenTarget,
@@ -187,10 +188,14 @@ function GeneralSettingsStory({
   const [resumeThreadsAfterRestart, setResumeThreadsAfterRestart] =
     useState(false);
   const [terminalCopyOnSelect, setTerminalCopyOnSelect] = useState(true);
+  const [terminalRenderer, setTerminalRenderer] =
+    useState<TerminalRenderer>(defaultAppSettings.terminalRenderer);
 
   return (
     <>
       <GeneralSettingsSection
+        terminalRenderer={terminalRenderer}
+        onTerminalRendererChange={setTerminalRenderer}
         resumeThreadsAfterRestart={resumeThreadsAfterRestart}
         onResumeThreadsAfterRestartChange={setResumeThreadsAfterRestart}
         confirmThreadArchive={state.confirmThreadArchive}

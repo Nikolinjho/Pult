@@ -11,14 +11,8 @@ import {
   type TouchEvent as ReactTouchEvent,
 } from "react";
 import "@xterm/xterm/css/xterm.css";
-import type {
-  IDisposable,
-  ITerminalAddon,
-  ITheme,
-  Terminal as XTermTerminal,
-} from "@xterm/xterm";
-import type { FitAddon } from "@xterm/addon-fit";
-import type { SearchAddon } from "@xterm/addon-search";
+import type { ITheme, Terminal as XTermTerminal } from "@xterm/xterm";
+import type { TerminalSearch } from "./TerminalFindBar";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -26,7 +20,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@bb/shared-ui/context-menu";
-import { TERMINAL_DATA_MAX_BYTES } from "@bb/domain";
+import { TERMINAL_DATA_MAX_BYTES, type TerminalRenderer } from "@bb/domain";
 import { useMediaQuery } from "@bb/shared-ui/hooks/use-media-query";
 import { appToast } from "@/components/ui/app-toast";
 import type {
@@ -52,9 +46,17 @@ import {
 import { TimelineSelectionMenu } from "@/components/thread/timeline/TimelineSelectionMenu.js";
 import { buildTerminalWebSocketUrl } from "./terminal-websocket-url";
 import {
-  importTerminalModules,
-  importTerminalWebglAddon,
-} from "./terminal-modules";
+  openTerminalEmulator,
+  type TerminalEmulator,
+} from "./terminal-emulator";
+import { terminalRendererForClient } from "./terminal-modules";
+export {
+  TERMINAL_ALLOW_PROPOSED_API,
+  applyTerminalFontFamily,
+  forceTerminalFontMeasurement,
+  loadOptionalTerminalWebglAddon,
+  loadTerminalWebglRenderer,
+} from "./terminal-emulator";
 import { TerminalWebSocketTransport } from "@bb/client-core";
 import {
   useAppCommandHandler,
@@ -63,10 +65,7 @@ import {
 } from "@/components/commands/AppCommandProvider";
 import { createTerminalAppCommandKeyHandler } from "./terminal-app-command-keys";
 import { TerminalFindBar } from "./TerminalFindBar";
-import {
-  createTerminalFileLinkProvider,
-  parseTerminalReportedCwd,
-} from "./terminal-file-links";
+import { parseTerminalReportedCwd } from "./terminal-file-links";
 import { TerminalLinkOpenDialog } from "./TerminalLinkOpenDialog";
 import { TerminalMobileControls } from "./TerminalMobileControls";
 import {
@@ -78,10 +77,7 @@ import {
   applyTerminalControl,
   encodeTerminalArrow,
 } from "./terminal-mobile-input";
-import { forwardLateImeInput } from "./terminal-late-ime-input";
 import {
-  createTerminalOsc8LinkHandler,
-  isTerminalLinkActivation,
   requestTerminalLinkOpen,
   type TerminalLinkTarget,
 } from "./terminal-links";
@@ -89,8 +85,6 @@ import {
 export const TERMINAL_FONT_FAMILY =
   '"JetBrainsMono Nerd Font Mono", "MesloLGS NF", "Symbols Nerd Font Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace';
 const TERMINAL_FONT_CSS_VARIABLE = "--font-terminal";
-const TERMINAL_UNICODE_VERSION = "11";
-export const TERMINAL_ALLOW_PROPOSED_API = true;
 const TERMINAL_TOUCH_FOCUS_MAX_DURATION_MS = 700;
 const TERMINAL_TOUCH_FOCUS_MOVEMENT_THRESHOLD_PX = 10;
 
@@ -116,47 +110,6 @@ export function shouldFocusTerminalAfterAsyncMount({
     return false;
   }
   return hasExplicitFocusRequest || !currentFocusIsAvailable;
-}
-
-interface WebglRendererAddon extends ITerminalAddon {
-  onContextLoss: (listener: () => void) => IDisposable;
-}
-
-type TerminalAddonLoader = Pick<XTermTerminal, "loadAddon">;
-interface TerminalWebglAddonModule {
-  WebglAddon: new () => WebglRendererAddon;
-}
-type TerminalWebglAddonImporter = () => Promise<TerminalWebglAddonModule>;
-
-export async function loadOptionalTerminalWebglAddon(
-  importAddon: TerminalWebglAddonImporter,
-): Promise<TerminalWebglAddonModule | null> {
-  try {
-    return await importAddon();
-  } catch {
-    return null;
-  }
-}
-
-export function loadTerminalWebglRenderer(
-  terminal: TerminalAddonLoader,
-  createAddon: () => WebglRendererAddon,
-): boolean {
-  let addon: WebglRendererAddon | null = null;
-  let contextLossDisposable: IDisposable | null = null;
-  try {
-    addon = createAddon();
-    contextLossDisposable = addon.onContextLoss(() => {
-      contextLossDisposable?.dispose();
-      addon?.dispose();
-    });
-    terminal.loadAddon(addon);
-    return true;
-  } catch {
-    contextLossDisposable?.dispose();
-    addon?.dispose();
-    return false;
-  }
 }
 
 interface TerminalTouchPoint extends SelectionAnchorPoint {
@@ -322,7 +275,7 @@ export function buildTerminalThemeFromCssColors(
   };
 }
 
-function buildTerminalTheme(): ITheme {
+export function buildTerminalTheme(): ITheme {
   if (typeof document === "undefined") {
     return {};
   }
@@ -337,39 +290,13 @@ function buildTerminalTheme(): ITheme {
   return theme;
 }
 
-function readTerminalFontFamily(): string {
+export function readTerminalFontFamily(): string {
   if (typeof document === "undefined") {
     return TERMINAL_FONT_FAMILY;
   }
   return resolveTerminalFontFamily((name) =>
     getComputedStyle(document.documentElement).getPropertyValue(name),
   );
-}
-
-export function applyTerminalFontFamily(
-  terminal: Pick<XTermTerminal, "options">,
-  fontFamily: string,
-  scheduleFit: TerminalFitScheduler,
-): boolean {
-  if (terminal.options.fontFamily === fontFamily) {
-    return false;
-  }
-  terminal.options.fontFamily = fontFamily;
-  scheduleFit();
-  return true;
-}
-
-export function forceTerminalFontMeasurement(
-  terminal: Pick<
-    XTermTerminal,
-    "options" | "clearTextureAtlas" | "refresh" | "rows"
-  >,
-): void {
-  const fontFamily = terminal.options.fontFamily;
-  terminal.options.fontFamily = `${fontFamily} `;
-  terminal.options.fontFamily = fontFamily;
-  terminal.clearTextureAtlas();
-  terminal.refresh(0, terminal.rows - 1);
 }
 
 export function observeTerminalFontLoading(
@@ -412,14 +339,14 @@ const TERMINAL_RECONNECTING_NOTICE_DELAY_MS = 1_000;
 const TERMINAL_RECONNECTED_NOTICE_DURATION_MS = 1_500;
 
 interface WriteTerminalStatusArgs {
-  terminal: XTermTerminal;
+  terminal: Pick<XTermTerminal, "write">;
   text: string;
 }
 
 interface WriteTerminalSessionStatusNoticeArgs {
   lastNotice: TerminalSessionStatusNoticeRef;
   session: TerminalSession;
-  terminal: XTermTerminal;
+  terminal: Pick<XTermTerminal, "write">;
 }
 
 interface TerminalOutputWriteArgs {
@@ -427,7 +354,7 @@ interface TerminalOutputWriteArgs {
   isReplay: boolean;
   onParsed: () => void;
   replayWriteState: TerminalReplayWriteState;
-  terminal: XTermTerminal;
+  terminal: Pick<XTermTerminal, "write">;
 }
 
 interface ForwardTerminalDataArgs {
@@ -468,7 +395,7 @@ interface HandleTerminalServerMessageArgs {
   replayNextSeq: number | null;
   replayWriteState: TerminalReplayWriteState;
   setReplayNextSeq: (nextSeq: number) => void;
-  terminal: XTermTerminal;
+  terminal: Pick<XTermTerminal, "write">;
 }
 
 function encodeBytesBase64(bytes: Uint8Array): string {
@@ -628,7 +555,7 @@ export function writeTerminalOutput({
   });
 }
 
-function handleTerminalServerMessage({
+export function handleTerminalServerMessage({
   acknowledgeOutput,
   message,
   onSessionChange,
@@ -678,6 +605,7 @@ function handleTerminalServerMessage({
 }
 
 interface MountThreadTerminalOptions {
+  activeElementAtMount: Element | null;
   container: HTMLDivElement;
   appNavigationRef: RefObject<ReturnType<typeof useAppNavigationHost>>;
   autoFocusRef: RefObject<boolean>;
@@ -702,13 +630,15 @@ interface MountThreadTerminalOptions {
   sessionStatusRef: RefObject<TerminalSession["status"]>;
   setConnectionNotice: (notice: TerminalConnectionNotice | null) => void;
   setControlActive: (active: boolean) => void;
-  setSearchAddon: (addon: SearchAddon | null) => void;
+  renderer: TerminalRenderer;
+  setSearchAddon: (addon: TerminalSearch | null) => void;
   setTerminalReady: (ready: boolean) => void;
-  terminalRef: RefObject<XTermTerminal | null>;
+  terminalRef: RefObject<TerminalEmulator | null>;
   updateHoveredTerminalLink: (target: TerminalLinkTarget | null) => void;
 }
 
 function mountThreadTerminal({
+  activeElementAtMount,
   container,
   appNavigationRef,
   autoFocusRef,
@@ -726,6 +656,7 @@ function mountThreadTerminal({
   reportTerminalSelection,
   requestOpenTerminalLink,
   scheduleFitRef,
+  renderer,
   sessionId,
   sessionRef,
   sessionStatusRef,
@@ -736,12 +667,10 @@ function mountThreadTerminal({
   terminalRef,
   updateHoveredTerminalLink,
 }: MountThreadTerminalOptions): () => void {
-  const activeElementAtMount = document.activeElement;
-
   let disposed = false;
   let transport: TerminalWebSocketTransport | null = null;
-  let terminal: XTermTerminal | null = null;
-  let fitAddon: FitAddon | null = null;
+  let terminal: TerminalEmulator | null = null;
+  const controller = new AbortController();
   let replayNextSeq: number | null = null;
   const replayWriteState: TerminalReplayWriteState = {
     suppressedWriteCount: 0,
@@ -751,7 +680,6 @@ function mountThreadTerminal({
   let selectionAnimationFrame: number | null = null;
   let unobserveResize: (() => void) | null = null;
   let selectionChangeDisposable: { dispose: () => void } | null = null;
-  let lateImeInputDisposable: { dispose: () => void } | null = null;
   let stopObservingFonts: (() => void) | null = null;
   const reportDocumentVisibility = () => {
     transport?.setVisible(document.visibilityState === "visible");
@@ -760,42 +688,37 @@ function mountThreadTerminal({
   async function mountTerminal(
     containerElement: HTMLDivElement,
   ): Promise<void> {
-    const requiredModulesPromise = importTerminalModules();
-    const webglAddonModulePromise = loadOptionalTerminalWebglAddon(
-      importTerminalWebglAddon,
-    );
-    const [
-      { Terminal },
-      { FitAddon: LoadedFitAddon },
-      { WebLinksAddon },
-      { Unicode11Addon },
-      { SearchAddon: LoadedSearchAddon },
-    ] = await requiredModulesPromise;
-    const webglAddonModule = await webglAddonModulePromise;
-    if (disposed) {
-      return;
-    }
-
-    const osc8LinkHandler = createTerminalOsc8LinkHandler({
-      onActivate: requestOpenTerminalLink,
-      onHover: (target) => {
-        if (!disposed) {
-          updateHoveredTerminalLink(target);
+    let reportedCwd: string | null = null;
+    terminal = await openTerminalEmulator(renderer, {
+      container: containerElement,
+      signal: controller.signal,
+      fontFamily: readTerminalFontFamily(),
+      theme: buildTerminalTheme(),
+      hostId: sessionRef.current.hostId,
+      getCwd: () => reportedCwd ?? sessionRef.current.initialCwd,
+      onCwd: (data) => {
+        reportedCwd = parseTerminalReportedCwd(data) ?? reportedCwd;
+      },
+      openFile: (intent) => appNavigationRef.current.openFilePreview(intent),
+      onLink: requestOpenTerminalLink,
+      onHover: updateHoveredTerminalLink,
+      onTitle: (title) => {
+        if (
+          !disposed &&
+          replayWriteState.suppressedWriteCount === 0 &&
+          sessionStatusRef.current === "running"
+        ) {
+          onTitleChangeRef.current?.(title);
         }
       },
+      onGhosttyError: (reason) =>
+        appToast.warning("Ghostty unavailable. Using xterm.js.", {
+          description: reason,
+        }),
     });
-
-    terminal = new Terminal({
-      allowProposedApi: TERMINAL_ALLOW_PROPOSED_API,
-      convertEol: true,
-      cursorBlink: true,
-      fontFamily: readTerminalFontFamily(),
-      fontSize: 12,
-      linkHandler: osc8LinkHandler,
-      scrollback: 10_000,
-      theme: buildTerminalTheme(),
-    });
+    if (disposed || !terminal) return;
     terminalRef.current = terminal;
+    setSearchAddon(terminal.search);
     const handleClipboardKey = createTerminalClipboardKeyHandler({
       terminal,
       copy: (text) => copyTerminalContextValue(text, "Selection copied"),
@@ -807,67 +730,19 @@ function mountThreadTerminal({
     terminal.attachCustomKeyEventHandler(
       (event) => handleClipboardKey(event) && handleAppCommandKey(event),
     );
-    const loadedSearchAddon = new LoadedSearchAddon();
-    terminal.loadAddon(loadedSearchAddon);
-    setSearchAddon(loadedSearchAddon);
-    let reportedCwd: string | null = null;
-    terminal.parser.registerOscHandler(7, (data) => {
-      reportedCwd = parseTerminalReportedCwd(data) ?? reportedCwd;
-      return false;
-    });
-    terminal.registerLinkProvider(
-      createTerminalFileLinkProvider({
-        terminal,
-        getCwd: () => reportedCwd ?? sessionRef.current.initialCwd,
-        hostId: sessionRef.current.hostId,
-        openFile: (intent) => {
-          appNavigationRef.current.openFilePreview(intent);
-        },
-      }),
-    );
-    fitAddon = new LoadedFitAddon();
-    terminal.loadAddon(fitAddon);
-    terminal.loadAddon(new Unicode11Addon());
-    terminal.unicode.activeVersion = TERMINAL_UNICODE_VERSION;
-    terminal.loadAddon(
-      new WebLinksAddon(
-        (event, uri) => {
-          if (!isTerminalLinkActivation(event)) {
-            return;
-          }
-          requestOpenTerminalLink({ source: "detected-url", uri });
-        },
-        {
-          hover: (_event, uri) => {
-            updateHoveredTerminalLink({ source: "detected-url", uri });
-          },
-          leave: () => {
-            updateHoveredTerminalLink(null);
-          },
-        },
-      ),
-    );
-    if (webglAddonModule !== null) {
-      loadTerminalWebglRenderer(
-        terminal,
-        () => new webglAddonModule.WebglAddon(),
-      );
-    }
-    terminal.open(containerElement);
-    lateImeInputDisposable = forwardLateImeInput(terminal);
     writeTerminalSessionStatusNotice({
       lastNotice: lastStatusNoticeRef,
       session: sessionRef.current,
       terminal,
     });
     const fitTerminal = () => {
-      if (!fitAddon || !terminal) {
+      if (!terminal) {
         return;
       }
       if (!hasVisibleTerminalSize({ containerElement })) {
         return;
       }
-      fitAddon.fit();
+      terminal.fit();
       transport?.sendResize(terminal.cols, terminal.rows);
     };
     const scheduleFit: TerminalFitScheduler = () => {
@@ -886,7 +761,7 @@ function mountThreadTerminal({
         if (terminal === null) {
           return;
         }
-        forceTerminalFontMeasurement(terminal);
+        terminal.remeasureFont();
         scheduleFit();
       });
     }
@@ -975,6 +850,7 @@ function mountThreadTerminal({
         });
       },
       onSequenceGap: () => {
+        reportedCwd = null;
         activeTerminal.reset();
         writeTerminalStatus({
           terminal: activeTerminal,
@@ -989,7 +865,6 @@ function mountThreadTerminal({
     activeTransport.sendResize(activeTerminal.cols, activeTerminal.rows);
     reportDocumentVisibility();
     document.addEventListener("visibilitychange", reportDocumentVisibility);
-    activeTransport.start();
     const sendTerminalInput = (dataBase64: string) =>
       activeTransport.sendInput(dataBase64);
     activeTerminal.onData((data) => {
@@ -1005,16 +880,8 @@ function mountThreadTerminal({
         sessionStatus: sessionStatusRef.current,
       });
     });
+    activeTransport.start();
     setTerminalReady(true);
-    activeTerminal.onTitleChange((title) => {
-      if (replayWriteState.suppressedWriteCount > 0) {
-        return;
-      }
-      if (sessionStatusRef.current !== "running") {
-        return;
-      }
-      onTitleChangeRef.current?.(title);
-    });
     const scheduleSelectionReport = () => {
       if (pointerIsDownRef.current || selectionAnimationFrame !== null) {
         return;
@@ -1065,10 +932,9 @@ function mountThreadTerminal({
     setConnectionNotice(null);
     unobserveResize?.();
     selectionChangeDisposable?.dispose();
-    lateImeInputDisposable?.dispose();
     document.removeEventListener("visibilitychange", reportDocumentVisibility);
     transport?.dispose();
-    terminal?.dispose();
+    controller.abort();
     terminalRef.current = null;
     setSearchAddon(null);
     scheduleFitRef.current = null;
@@ -1104,12 +970,16 @@ export function ThreadTerminalView({
       link: null,
       selectionText: "",
     });
-  const [searchAddon, setSearchAddon] = useState<SearchAddon | null>(null);
+  const [searchAddon, setSearchAddon] = useState<TerminalSearch | null>(null);
   const [findFocusRequest, setFindFocusRequest] = useState<number | null>(null);
   const findOpenRef = useRef(false);
   const viewRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const terminalRef = useRef<XTermTerminal | null>(null);
+  const initialFocus = useRef<Element | null>(null);
+  useLayoutEffect(() => {
+    initialFocus.current = document.activeElement;
+  }, [session.id]);
+  const terminalRef = useRef<TerminalEmulator | null>(null);
   const hoveredTerminalLinkRef = useRef<TerminalLinkTarget | null>(null);
   const pointerIsDownRef = useRef(false);
   const pointerStartPointRef = useRef<SelectionAnchorPoint | null>(null);
@@ -1131,6 +1001,24 @@ export function ThreadTerminalView({
   const lastStatusNoticeRef = useRef<TerminalSessionStatusNotice | null>(null);
   const scheduleFitRef = useRef<TerminalFitScheduler | null>(null);
   const systemConfig = useSystemConfig();
+  const preferredRenderer = terminalRendererForClient(
+    systemConfig.data
+      ? (systemConfig.data.generalSettings.terminalRenderer ?? "xterm")
+      : systemConfig.isError
+        ? "xterm"
+        : null,
+  );
+  const [rendererChoice, setRendererChoice] = useState({
+    sessionId: session.id,
+    renderer: preferredRenderer,
+  });
+  if (
+    rendererChoice.sessionId !== session.id ||
+    (rendererChoice.renderer === null && preferredRenderer !== null)
+  ) {
+    setRendererChoice({ sessionId: session.id, renderer: preferredRenderer });
+  }
+  const renderer = rendererChoice.renderer;
   const copyOnSelectRef = useRef(false);
   const copyOnSelect =
     systemConfig.data?.generalSettings.terminalCopyOnSelect === true;
@@ -1441,11 +1329,12 @@ export function ThreadTerminalView({
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) {
+    if (!container || renderer === null) {
       return;
     }
 
     return mountThreadTerminal({
+      activeElementAtMount: initialFocus.current,
       container,
       appNavigationRef,
       autoFocusRef,
@@ -1463,6 +1352,7 @@ export function ThreadTerminalView({
       reportTerminalSelection,
       requestOpenTerminalLink,
       scheduleFitRef,
+      renderer,
       sessionId: session.id,
       sessionRef,
       sessionStatusRef,
@@ -1478,6 +1368,7 @@ export function ThreadTerminalView({
     pasteFromClipboard,
     reportTerminalSelection,
     requestOpenTerminalLink,
+    renderer,
     session.id,
     session.threadId,
     updateHoveredTerminalLink,
@@ -1512,10 +1403,9 @@ export function ThreadTerminalView({
     if (!terminal) {
       return;
     }
-    applyTerminalFontFamily(terminal, readTerminalFontFamily(), () =>
+    terminal.setAppearance(buildTerminalTheme(), readTerminalFontFamily(), () =>
       scheduleFitRef.current?.(),
     );
-    terminal.options.theme = buildTerminalTheme();
   }, [preferredTheme, appThemeEpoch]);
 
   const connectionNoticeText =
@@ -1654,10 +1544,7 @@ export function ThreadTerminalView({
             if (!terminal) return;
             changeControlActive(false);
             terminal.input(
-              encodeTerminalArrow(
-                key,
-                terminal.modes.applicationCursorKeysMode,
-              ),
+              encodeTerminalArrow(key, terminal.applicationCursorKeysMode),
             );
           }}
           onInput={(data) => {

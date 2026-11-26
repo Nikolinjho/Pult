@@ -305,6 +305,15 @@ for the command surface.
 | `earlyAdopter`                                                             | `false`                             | Settings → Experiments → Become an early adopter. Turns on experiments marked Early adopter unless you set them yourself; see [Experiments](#experiments).                                                                                                                                                                                                                                                                                                                                                                                     |
 | `machineServerUrl`, `defaultMachineAccess`, `machineGitCredentialsEnabled` | See [Multi-machine](#multi-machine) | Machine access and credential forwarding.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
+**Terminal renderer.** In Pult Desktop for macOS, choose Settings → General →
+Terminals → Terminal renderer, or run `pult settings general terminalRenderer ghostty`
+to try Ghostty. Run `pult settings general terminalRenderer xterm` to return to
+the default, xterm.js. A terminal tab picks its renderer when it first displays
+a session and keeps it through reconnects. Open a new terminal tab to use the
+new setting. A newly created view of an existing session also picks up the
+setting and attaches to its running shell. Other clients always use xterm.js.
+`pult settings show --json` reports the saved choice in `generalSettings.terminalRenderer`.
+
 **Terminal clipboard.** Settings → General → Terminals → Copy on select
 (`terminalCopyOnSelect`, default `true`) copies completed terminal selections
 exactly and shows a "Selection copied" notification. Selections in messages,

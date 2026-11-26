@@ -1,3 +1,4 @@
+import { TerminalRendererPreview } from "./TerminalRendererPreview";
 import type { ReactNode } from "react";
 import type { TerminalSession } from "@bb/server-contract";
 import { StoryCard, StoryRow } from "../../../../.ladle/story-card";
@@ -210,4 +211,8 @@ export function Overview() {
       </StoryRow>
     </StoryCard>
   );
+}
+
+export function RendererComparison() {
+  return <TerminalRendererPreview />;
 }

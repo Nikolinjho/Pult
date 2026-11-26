@@ -1,0 +1,223 @@
+diff --git a/include/ghostty/vt/terminal.h b/include/ghostty/vt/terminal.h
+index 298ad36..d11e5c0 100644
+--- a/include/ghostty/vt/terminal.h
++++ b/include/ghostty/vt/terminal.h
+@@ -34,18 +34,18 @@ typedef void* GhosttyTerminal;
+
+ /**
+  * Terminal configuration.
+- * All color values use 0xRRGGBB format. A value of 0 means "use default".
++ * All color values use 0xRRGGBB format. A value of 0xffffffff means "use default".
+  */
+ typedef struct {
+     /** Maximum scrollback lines (0 = unlimited) */
+     uint32_t scrollback_limit;
+-    /** Default foreground color (0xRRGGBB, 0 = default) */
++    /** Default foreground color (0xRRGGBB, 0xffffffff = default) */
+     uint32_t fg_color;
+-    /** Default background color (0xRRGGBB, 0 = default) */
++    /** Default background color (0xRRGGBB, 0xffffffff = default) */
+     uint32_t bg_color;
+-    /** Cursor color (0xRRGGBB, 0 = default) */
++    /** Cursor color (0xRRGGBB, 0xffffffff = default) */
+     uint32_t cursor_color;
+-    /** ANSI color palette (16 colors, 0xRRGGBB format, 0 = default) */
++    /** ANSI color palette (16 colors, 0xRRGGBB format, 0xffffffff = default) */
+     uint32_t palette[16];
+ } GhosttyTerminalConfig;
+
+@@ -218,6 +218,9 @@ int ghostty_terminal_get_scrollback_grapheme(
+ );
+
+ /** Check if a row is a continuation from previous row (soft-wrapped) */
++void ghostty_terminal_set_theme(GhosttyTerminal term, const GhosttyTerminalConfig *config);
++bool ghostty_terminal_is_buffer_row_wrapped(GhosttyTerminal term, int row);
++const uint8_t *ghostty_terminal_buffer_hyperlink_uri(GhosttyTerminal term, int row, int col, size_t *len);
+ bool ghostty_terminal_is_row_wrapped(GhosttyTerminal term, int y);
+
+ /* ============================================================================
+diff --git a/src/lib_vt.zig b/src/lib_vt.zig
+index f07bbd7..6f64452 100644
+--- a/src/lib_vt.zig
++++ b/src/lib_vt.zig
+@@ -170,6 +170,9 @@ comptime {
+         @export(&c.terminal_get_scrollback_length, .{ .name = "ghostty_terminal_get_scrollback_length" });
+         @export(&c.terminal_get_scrollback_line, .{ .name = "ghostty_terminal_get_scrollback_line" });
+         @export(&c.terminal_get_scrollback_grapheme, .{ .name = "ghostty_terminal_get_scrollback_grapheme" });
++        @export(&c.terminal_set_theme, .{ .name = "ghostty_terminal_set_theme" });
++        @export(&c.terminal_is_buffer_row_wrapped, .{ .name = "ghostty_terminal_is_buffer_row_wrapped" });
++        @export(&c.terminal_buffer_hyperlink_uri, .{ .name = "ghostty_terminal_buffer_hyperlink_uri" });
+         @export(&c.terminal_is_row_wrapped, .{ .name = "ghostty_terminal_is_row_wrapped" });
+
+         // Response API (for DSR and other queries)
+diff --git a/src/terminal/PageList.zig b/src/terminal/PageList.zig
+index 29f414e..c4424ba 100644
+--- a/src/terminal/PageList.zig
++++ b/src/terminal/PageList.zig
+@@ -341,7 +341,7 @@ fn initPages(
+         // In runtime safety modes we have to memset because the Zig allocator
+         // interface will always memset to 0xAA for undefined. In non-safe modes
+         // we use a page allocator and the OS guarantees zeroed memory.
+-        if (comptime std.debug.runtime_safety) @memset(page_buf, 0);
++        if (comptime std.debug.runtime_safety or @import("builtin").target.cpu.arch.isWasm()) @memset(page_buf, 0);
+
+         // Initialize the first set of pages to contain our viewport so that
+         // the top of the first page is always the active area.
+@@ -2675,7 +2675,7 @@ inline fn createPageExt(
+
+     // Required only with runtime safety because allocators initialize
+     // to undefined, 0xAA.
+-    if (comptime std.debug.runtime_safety) @memset(page_buf, 0);
++    if (comptime std.debug.runtime_safety or @import("builtin").target.cpu.arch.isWasm()) @memset(page_buf, 0);
+
+     page.* = .{
+         .data = .initBuf(.init(page_buf), layout),
+diff --git a/src/terminal/c/main.zig b/src/terminal/c/main.zig
+index 1850393..3a19eb7 100644
+--- a/src/terminal/c/main.zig
++++ b/src/terminal/c/main.zig
+@@ -83,6 +83,9 @@ pub const terminal_get_mode = terminal.getMode;
+ pub const terminal_get_scrollback_length = terminal.getScrollbackLength;
+ pub const terminal_get_scrollback_line = terminal.getScrollbackLine;
+ pub const terminal_get_scrollback_grapheme = terminal.getScrollbackGrapheme;
++pub const terminal_set_theme = terminal.setTheme;
++pub const terminal_is_buffer_row_wrapped = terminal.isBufferRowWrapped;
++pub const terminal_buffer_hyperlink_uri = terminal.bufferHyperlinkUri;
+ pub const terminal_is_row_wrapped = terminal.isRowWrapped;
+
+ // Response API (for DSR and other queries)
+diff --git a/src/terminal/c/terminal.zig b/src/terminal/c/terminal.zig
+index d57b4e4..79107bc 100644
+--- a/src/terminal/c/terminal.zig
++++ b/src/terminal/c/terminal.zig
+@@ -345,6 +345,29 @@ pub fn new(cols: c_int, rows: c_int) callconv(.c) ?*anyopaque {
+     return newWithConfig(cols, rows, null);
+ }
+
++fn rgb24(value: u32) color.RGB {
++    return .{ .r = @truncate(value >> 16), .g = @truncate(value >> 8), .b = @truncate(value) };
++}
++
++fn configuredColors(cfg: *const GhosttyTerminalConfig) Terminal.Colors {
++    var colors = Terminal.Colors.default;
++    if (cfg.fg_color <= 0xffffff) colors.foreground = color.DynamicRGB.init(rgb24(cfg.fg_color));
++    if (cfg.bg_color <= 0xffffff) colors.background = color.DynamicRGB.init(rgb24(cfg.bg_color));
++    if (cfg.cursor_color <= 0xffffff) colors.cursor = color.DynamicRGB.init(rgb24(cfg.cursor_color));
++    for (cfg.palette, 0..) |value, i| {
++        if (value > 0xffffff) continue;
++        colors.palette.original[i] = rgb24(value);
++        colors.palette.current[i] = rgb24(value);
++    }
++    return colors;
++}
++
++pub fn setTheme(ptr: ?*anyopaque, cfg: *const GhosttyTerminalConfig) callconv(.c) void {
++    const wrapper: *TerminalWrapper = @ptrCast(@alignCast(ptr orelse return));
++    wrapper.terminal.colors = configuredColors(cfg);
++    wrapper.terminal.flags.dirty.palette = true;
++}
++
+ pub fn newWithConfig(
+     cols: c_int,
+     rows: c_int,
+@@ -363,51 +386,11 @@ pub fn newWithConfig(
+     else
+         10_000;
+
+-    // Setup terminal colors
+-    var colors = Terminal.Colors.default;
+-    if (config_) |cfg| {
+-        if (cfg.fg_color != 0) {
+-            const rgb = color.RGB{
+-                .r = @truncate((cfg.fg_color >> 16) & 0xFF),
+-                .g = @truncate((cfg.fg_color >> 8) & 0xFF),
+-                .b = @truncate(cfg.fg_color & 0xFF),
+-            };
+-            colors.foreground = color.DynamicRGB.init(rgb);
+-        }
+-        if (cfg.bg_color != 0) {
+-            const rgb = color.RGB{
+-                .r = @truncate((cfg.bg_color >> 16) & 0xFF),
+-                .g = @truncate((cfg.bg_color >> 8) & 0xFF),
+-                .b = @truncate(cfg.bg_color & 0xFF),
+-            };
+-            colors.background = color.DynamicRGB.init(rgb);
+-        }
+-        if (cfg.cursor_color != 0) {
+-            const rgb = color.RGB{
+-                .r = @truncate((cfg.cursor_color >> 16) & 0xFF),
+-                .g = @truncate((cfg.cursor_color >> 8) & 0xFF),
+-                .b = @truncate(cfg.cursor_color & 0xFF),
+-            };
+-            colors.cursor = color.DynamicRGB.init(rgb);
+-        }
+-        // Apply palette colors (0 = use default)
+-        for (cfg.palette, 0..) |palette_color, i| {
+-            if (palette_color != 0) {
+-                const rgb = color.RGB{
+-                    .r = @truncate((palette_color >> 16) & 0xFF),
+-                    .g = @truncate((palette_color >> 8) & 0xFF),
+-                    .b = @truncate(palette_color & 0xFF),
+-                };
+-                colors.palette.set(@intCast(i), rgb);
+-            }
+-        }
+-    }
+-
+     wrapper.terminal = Terminal.init(alloc, .{
+         .cols = @intCast(cols),
+         .rows = @intCast(rows),
+         .max_scrollback = scrollback_limit,
+-        .colors = colors,
++        .colors = if (config_) |cfg| configuredColors(cfg) else Terminal.Colors.default,
+     }) catch {
+         alloc.destroy(wrapper);
+         return null;
+@@ -671,7 +654,7 @@ pub fn renderStateGetViewport(
+                     .wide => 2,
+                     .spacer_tail, .spacer_head => 0,
+                 },
+-                .hyperlink_id = if (cell.hyperlink) 1 else 0,
++                .hyperlink_id = if (cell.hyperlink) page.lookupHyperlink(cell) orelse 0 else 0,
+                 .grapheme_len = grapheme_len,
+             };
+             idx += 1;
+@@ -863,7 +846,7 @@ pub fn getScrollbackLine(
+                 .wide => 2,
+                 .spacer_tail, .spacer_head => 0,
+             },
+-            .hyperlink_id = if (cell.hyperlink) 1 else 0,
++            .hyperlink_id = if (cell.hyperlink) page.lookupHyperlink(cell) orelse 0 else 0,
+             .grapheme_len = grapheme_len,
+         };
+     }
+@@ -940,6 +923,29 @@ pub fn isRowWrapped(ptr: ?*anyopaque, y: c_int) callconv(.c) bool {
+ // Response API - for DSR and other terminal queries
+ // ============================================================================
+
++pub fn isBufferRowWrapped(ptr: ?*anyopaque, row: c_int) callconv(.c) bool {
++    if (row < 0) return false;
++    const wrapper: *const TerminalWrapper = @ptrCast(@alignCast(ptr orelse return false));
++    const pages = &wrapper.terminal.screens.active.pages;
++    const pin = pages.pin(.{ .screen = .{ .y = @intCast(row) } }) orelse return false;
++    return pin.rowAndCell().row.wrap_continuation;
++}
++
++pub fn bufferHyperlinkUri(ptr: ?*anyopaque, row: c_int, col: c_int, len: *usize) callconv(.c) ?[*]const u8 {
++    if (row < 0 or col < 0) return null;
++    const wrapper: *const TerminalWrapper = @ptrCast(@alignCast(ptr orelse return null));
++    const pages = &wrapper.terminal.screens.active.pages;
++    const pin = pages.pin(.{ .screen = .{ .y = @intCast(row) } }) orelse return null;
++    const cells = pin.cells(.all);
++    const x: usize = @intCast(col);
++    if (x >= cells.len or !cells[x].hyperlink) return null;
++    const page = pin.node.data;
++    const id = page.lookupHyperlink(&cells[x]) orelse return null;
++    const uri = page.hyperlink_set.get(page.memory, id).uri.slice(page.memory);
++    len.* = uri.len;
++    return uri.ptr;
++}
++
+ /// Check if there are pending responses from the terminal
+ pub fn hasResponse(ptr: ?*anyopaque) callconv(.c) bool {
+     const wrapper: *const TerminalWrapper = @ptrCast(@alignCast(ptr orelse return false));

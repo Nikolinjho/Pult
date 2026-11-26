@@ -1,10 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
   appSettingsSchema,
+  appSettingsUpdateSchema,
   defaultAppSettings,
   managedBranchPrefixSchema,
   MANAGED_BRANCH_PREFIX_MAX_LENGTH,
 } from "../src/app-settings.js";
+
+describe("движок терминала", () => {
+  it("по умолчанию использует xterm и принимает только известные движки", () => {
+    expect(defaultAppSettings.terminalRenderer).toBe("xterm");
+    for (const renderer of ["xterm", "ghostty", "unknown", null]) {
+      const settings = { ...defaultAppSettings, terminalRenderer: renderer };
+      const valid = renderer === "xterm" || renderer === "ghostty";
+      expect(appSettingsSchema.safeParse(settings).success).toBe(valid);
+      expect(appSettingsUpdateSchema.safeParse(settings).success).toBe(valid);
+    }
+  });
+});
 
 describe("managedBranchPrefixSchema", () => {
   it("accepts prefixes that start a valid branch name", () => {
