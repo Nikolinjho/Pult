@@ -5398,6 +5398,96 @@ describe("bridge", () => {
     }
   });
 
+  it("восстанавливает список задач при возобновлении и учитывает следующий TaskUpdate", async () => {
+    const bridge = createBridgeJsonRpcTestHarness(handleLine);
+    const query = createControlledClaudeQuery();
+    queryMock.mockReturnValue(query);
+    const threadId = "thread-resumed-task-plan";
+    const providerThreadId = randomUUID();
+    const configDir = mkdtempSync(join(tmpdir(), "pult-claude-task-plan-"));
+    tempDirs.push(configDir);
+    const directory = join(configDir, "tasks", providerThreadId);
+    mkdirSync(directory, { recursive: true });
+    const tasks = [
+      { id: "1", subject: "Сборка", status: "completed" },
+      {
+        id: "2",
+        subject: "Тесты",
+        activeForm: "Проверяю",
+        status: "in_progress",
+      },
+    ];
+    for (const task of tasks) {
+      writeFileSync(join(directory, `${task.id}.json`), JSON.stringify(task));
+    }
+    vi.stubEnv("CLAUDE_CONFIG_DIR", configDir);
+    try {
+      sendResumeThread({ bridge, providerThreadId, requestId: 1, threadId });
+      await bridge.waitForResponse(1);
+      bridge.sendRequest(
+        3,
+        "turn/start",
+        canonicalTurnParams({
+          threadId,
+          providerThreadId,
+          input: [{ type: "text", text: "Продолжай" }],
+        }),
+      );
+      await readNextPrompt(getLatestQueryCall());
+      await bridge.waitForResponse(3);
+      const snapshots = () =>
+        assembleCapturedThreadEvents(bridge.messages, "claude-code").flatMap(
+          (event) =>
+            event.type === "item/completed" && event.item.type === "planSteps"
+              ? [event.item.steps]
+              : [],
+        );
+      expect(snapshots()).toEqual([
+        [
+          { step: "Сборка", status: "completed" },
+          { step: "Проверяю", status: "active" },
+        ],
+      ]);
+
+      const toolUseId = "update-task-2";
+      query.emit(
+        createAssistantToolUseMessage({
+          parentToolUseId: null,
+          toolName: "TaskUpdate",
+          toolUseId,
+          toolInput: { taskId: "2", status: "completed" },
+        }),
+      );
+      query.emit({
+        type: "user",
+        session_id: providerThreadId,
+        parent_tool_use_id: null,
+        message: {
+          role: "user",
+          content: [
+            {
+              type: "tool_result",
+              tool_use_id: toolUseId,
+              content: "Updated task #2 status",
+            },
+          ],
+        },
+        tool_use_result: { success: true, taskId: "2" },
+      });
+      await vi.waitFor(() =>
+        expect(snapshots().at(-1)).toEqual([
+          { step: "Сборка", status: "completed" },
+          { step: "Тесты", status: "completed" },
+        ]),
+      );
+      await stopBridgeThread({ bridge, queries: [query], threadId });
+    } finally {
+      query.finish();
+      bridge.restore();
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("replaces a live thread/resume session when the provider thread differs", async () => {
     const bridge = createBridgeJsonRpcTestHarness(handleLine);
     const queries: ControlledClaudeQuery[] = [];

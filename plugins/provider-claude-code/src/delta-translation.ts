@@ -50,6 +50,7 @@ import { buildClaudeProviderErrorInfo } from "./error-info.js";
 import { forkedSkillPresentation } from "./presentation.js";
 import {
   foldClaudeTaskToolResult,
+  snapshotClaudeTaskPlan,
   type ClaudeTaskPlanState,
 } from "./plan-fold.js";
 import {
@@ -410,6 +411,7 @@ interface ClaudeThreadDialectState {
   heldSkillOpen: HeldSkillOpen | undefined;
   tasksById: ClaudeTaskMap;
   taskPlan: ClaudeTaskPlanState;
+  publishRestoredTaskPlan: boolean;
   unconsumedPromptIds: Set<string>;
   promptConsumedSinceResult: boolean;
   promptConsumptionReported: boolean;
@@ -433,6 +435,7 @@ function createThreadState(): ClaudeThreadDialectState {
     heldSkillOpen: undefined,
     tasksById: new Map(),
     taskPlan: new Map(),
+    publishRestoredTaskPlan: false,
     unconsumedPromptIds: new Set(),
     promptConsumedSinceResult: false,
     promptConsumptionReported: false,
@@ -1452,6 +1455,12 @@ export function createClaudeDeltaTranslator(
     return translateSdkMessage(event, context);
   }
 
+  function restoreTaskPlan(threadId: string, plan: ClaudeTaskPlanState): void {
+    const state = stateFor({ threadId });
+    state.taskPlan = plan;
+    state.publishRestoredTaskPlan = true;
+  }
+
   function acceptInput(
     threadId: string,
     clientRequestId: ClientTurnRequestId,
@@ -1459,7 +1468,17 @@ export function createClaudeDeltaTranslator(
     const state = stateFor({ threadId });
     state.suppressUnacceptedTurnStart = false;
     mirrorOpenTurn(state);
-    return [{ kind: "turn.open" }, { kind: "input.accepted", clientRequestId }];
+    const deltas: ThreadDelta[] = [
+      { kind: "turn.open" },
+      { kind: "input.accepted", clientRequestId },
+    ];
+    if (state.publishRestoredTaskPlan) {
+      deltas.push(
+        planStepsSnapshotDelta(snapshotClaudeTaskPlan(state.taskPlan), {}),
+      );
+      state.publishRestoredTaskPlan = false;
+    }
+    return deltas;
   }
 
   function trackPushedPrompt(threadId: string, promptId: string): void {
@@ -1515,6 +1534,7 @@ export function createClaudeDeltaTranslator(
   }
 
   return {
+    restoreTaskPlan,
     acceptInput,
     trackPushedPrompt,
     buildBackgroundTaskSettlementDeltas,

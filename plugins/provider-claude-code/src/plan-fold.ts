@@ -82,7 +82,9 @@ function optionalText(value: string | undefined): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-function snapshot(state: ClaudeTaskPlanState): ThreadEventPlanStep[] {
+export function snapshotClaudeTaskPlan(
+  state: ClaudeTaskPlanState,
+): ThreadEventPlanStep[] {
   const steps: ThreadEventPlanStep[] = [];
   for (const task of state.values()) {
     const text =
@@ -134,7 +136,7 @@ export function foldClaudeTaskToolResult(args: {
         activeForm: optionalText(parsedArgs.data.activeForm),
         status: "pending",
       });
-      return snapshot(state);
+      return snapshotClaudeTaskPlan(state);
     }
     case "TaskUpdate": {
       const parsedArgs = taskUpdateArgsSchema.safeParse(args.input);
@@ -148,7 +150,9 @@ export function foldClaudeTaskToolResult(args: {
       }
       const update = parsedArgs.data;
       if (update.status === "deleted") {
-        return state.delete(update.taskId) ? snapshot(state) : null;
+        return state.delete(update.taskId)
+          ? snapshotClaudeTaskPlan(state)
+          : null;
       }
       const existing = state.get(update.taskId);
       if (existing === undefined) return null;
@@ -163,7 +167,7 @@ export function foldClaudeTaskToolResult(args: {
       };
       if (isSameTask(existing, next)) return null;
       state.set(update.taskId, next);
-      return snapshot(state);
+      return snapshotClaudeTaskPlan(state);
     }
     case "TaskList": {
       const parsedOutput = taskListOutputSchema.safeParse(output);
@@ -179,7 +183,7 @@ export function foldClaudeTaskToolResult(args: {
           status: task.data.status,
         });
       }
-      return snapshot(state);
+      return snapshotClaudeTaskPlan(state);
     }
     case "TaskGet": {
       const parsedArgs = taskGetArgsSchema.safeParse(args.input);
@@ -187,7 +191,9 @@ export function foldClaudeTaskToolResult(args: {
       if (!parsedArgs.success || !parsedOutput.success) return null;
       const task = parsedOutput.data.task;
       if (task === null) {
-        return state.delete(parsedArgs.data.taskId) ? snapshot(state) : null;
+        return state.delete(parsedArgs.data.taskId)
+          ? snapshotClaudeTaskPlan(state)
+          : null;
       }
       const existing = state.get(task.id);
       const next: ClaudeTaskPlanItem = {
@@ -198,7 +204,7 @@ export function foldClaudeTaskToolResult(args: {
       };
       if (existing !== undefined && isSameTask(existing, next)) return null;
       state.set(task.id, next);
-      return snapshot(state);
+      return snapshotClaudeTaskPlan(state);
     }
     default:
       return null;

@@ -64,6 +64,7 @@ import {
   SdkSession,
   type SdkSessionOptions,
 } from "./sdk-session.js";
+import { readClaudeTaskPlan } from "./task-plan-store.js";
 import { MissingClaudeCliError } from "./missing-cli-error.js";
 import { claudeConfigDirectory, forkClaudeSession } from "./session-fork.js";
 import {
@@ -267,6 +268,7 @@ interface ThreadSession {
   recoveryHintRaisedThisTurn: "authRequired" | "rateLimited" | null;
   streamEnded: boolean;
   translator: ClaudeDeltaTranslator;
+  taskPlanReady?: Promise<void>;
   pendingInteractiveRequests: Map<string | number, PendingInteractiveRequest>;
   permissionEscalationByAgentId: Map<string, PermissionEscalation | null>;
   permissionEscalationByPromptId: Map<string, PermissionEscalation | null>;
@@ -1231,6 +1233,21 @@ function startResidentThreadSession(
     throw new Error("Claude thread attachment has no resident session");
   }
   try {
+    const { cwd, env = process.env } = attachment.sessionOptions;
+    const taskListId = env.CLAUDE_CODE_TASK_LIST_ID || resumeProviderThreadId;
+    if (taskListId) {
+      threadSession.taskPlanReady = readClaudeTaskPlan(
+        claudeConfigDirectory(env, cwd),
+        taskListId,
+      ).then((plan) => {
+        if (plan !== null) {
+          threadSession.translator.restoreTaskPlan(
+            attachment.threadIdRef.current,
+            plan,
+          );
+        }
+      });
+    }
     threadSession.session.start(resumeProviderThreadId);
   } catch (error) {
     threadSession.closing = true;
@@ -2725,6 +2742,7 @@ async function runTurnInput(
   }
 
   try {
+    if (threadSession.taskPlanReady) await threadSession.taskPlanReady;
     const promptId = await pushPromptInput(
       threadSession,
       promptText,
