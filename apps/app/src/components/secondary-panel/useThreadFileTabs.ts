@@ -263,12 +263,13 @@ function createTabForOpenRequest({
 function openRequestForFileSearchSelection(
   selection: FileSearchSelection,
 ): OpenSecondaryPanelTabRequest {
-  const lineRange =
+  const lineRange: WorkspaceFileTabState["lineRange"] =
     selection.lineNumber === undefined
       ? null
       : {
           startLineNumber: selection.lineNumber,
           endLineNumber: selection.lineNumber,
+          revealInSource: true,
         };
   if (selection.source === "workspace") {
     return {

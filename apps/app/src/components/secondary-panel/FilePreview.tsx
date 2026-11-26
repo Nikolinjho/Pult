@@ -502,7 +502,11 @@ export function FilePreview({
   const externalUrl = getFilePreviewExternalUrl(state);
   const openHtmlInRaw = state.kind === "html" && state.openInRaw === true;
   const initialViewMode: FilePreviewViewMode =
-    openHtmlInRaw || filePreviewLineRange !== null ? "source" : "preview";
+    openHtmlInRaw ||
+    (filePreviewLineRange !== null &&
+      (toggleKind === null || filePreviewLineRange.revealInSource === true))
+      ? "source"
+      : "preview";
   const [selectedViewMode, setViewMode] =
     useState<FilePreviewViewMode>(initialViewMode);
   const [lineOverflowMode, setLineOverflowMode] = useState<CodeOverflowMode>(

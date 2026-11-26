@@ -76,6 +76,7 @@ export type WorkspaceFilePreviewStatusLabel = "deleted";
 
 export interface FilePreviewLineRange {
   endLineNumber: number;
+  revealInSource?: true;
   startLineNumber: number;
 }
 
@@ -139,7 +140,8 @@ export function areFilePreviewLineRangesEqual({
   }
   return (
     a.startLineNumber === b.startLineNumber &&
-    a.endLineNumber === b.endLineNumber
+    a.endLineNumber === b.endLineNumber &&
+    a.revealInSource === b.revealInSource
   );
 }
 

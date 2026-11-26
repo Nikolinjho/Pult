@@ -330,11 +330,9 @@ describe("FilePreview", () => {
       />,
     );
 
-    await settleLazyModules();
+    const file = await screen.findByTestId("pierre-file");
     expect(pierreMock.state.statsCallback).not.toBeNull();
-    const renderCountBeforeStatsChange = Number(
-      screen.getByTestId("pierre-file").dataset.renderCount,
-    );
+    const renderCountBeforeStatsChange = Number(file.dataset.renderCount);
 
     act(() => {
       pierreMock.state.statsCallback?.({
@@ -932,6 +930,40 @@ describe("FilePreview", () => {
     const iframe = container.querySelector("iframe");
     expect(iframe?.getAttribute("src")).toBe("/preview/docs/report.html");
     expect(iframe?.closest('[aria-hidden="true"]')).toBeNull();
+  });
+
+  it("открывает HTML из поиска по коду на найденной строке в Raw", async () => {
+    render(
+      <FilePreview
+        path="docs/report.html"
+        state={{
+          kind: "html",
+          file: {
+            name: "report.html",
+            contents: "<!doctype html>\n<h1>Report</h1>",
+          },
+          iframe: {
+            sandbox: "allow-scripts",
+            title: "Report preview",
+            url: "/preview/docs/report.html",
+          },
+          lineRange: {
+            startLineNumber: 2,
+            endLineNumber: 2,
+            revealInSource: true,
+          },
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Raw" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    const source = await screen.findByTestId("pierre-file");
+    expect(
+      source.shadowRoot?.querySelector('[data-line="2"][data-selected-line]')
+        ?.textContent,
+    ).toBe("<h1>Report</h1>");
   });
 
   it("renders CSV previews as a table by default", () => {

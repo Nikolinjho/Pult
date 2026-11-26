@@ -59,6 +59,7 @@ const workspaceFilePreviewStatusLabelSchema: z.ZodType<WorkspaceFilePreviewStatu
 const filePreviewLineRangeSchema: z.ZodType<FilePreviewLineRange> = z
   .object({
     endLineNumber: z.number().int().positive(),
+    revealInSource: z.literal(true).optional(),
     startLineNumber: z.number().int().positive(),
   })
   .strict()
