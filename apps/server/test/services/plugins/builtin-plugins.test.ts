@@ -578,12 +578,14 @@ describe("builtin plugin reconciliation", () => {
       "scheduled-send": true,
       drafts: true,
       "provider-retry": true,
+      "browser-tools": true,
     });
   });
 
   it.each([
     ["provider-usage", "pult--provider-usage"],
     ["provider-retry", "provider-retry"],
+    ["browser-tools", "pult--browser-tools"],
   ])(
     "runs the real %s builtin on a fresh database",
     async (builtinName, pluginId) => {
@@ -596,6 +598,7 @@ describe("builtin plugin reconciliation", () => {
       });
       await service.start();
 
+      expect(service.list()[0]?.statusDetail).toBeNull();
       expect(service.list()).toMatchObject([
         {
           id: pluginId,

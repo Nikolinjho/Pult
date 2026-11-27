@@ -36,6 +36,7 @@ import { sliceUtf16Head } from "@pult/text-utils";
 interface LeaseEntry {
   lease: ExperimentalDesktopBrowserLease;
   active: boolean;
+  releasing: Promise<void> | null;
   timer: ReturnType<typeof setTimeout>;
 }
 
@@ -305,13 +306,22 @@ export async function releaseDesktopBrowserControl(
     );
   entry.active = false;
   clearTimeout(entry.timer);
-  registry(deps).delete(input.leaseId);
-  await sendReleaseControl(
-    callHostOnlineRpcForWork,
-    deps,
-    input,
-    input.leaseId,
-  );
+  entry.releasing ??= Promise.resolve().then(async () => {
+    await sendReleaseControl(
+      callHostOnlineRpcForWork,
+      deps,
+      input,
+      input.leaseId,
+    );
+  });
+  try {
+    await entry.releasing;
+    if (registry(deps).get(input.leaseId) === entry)
+      registry(deps).delete(input.leaseId);
+  } catch (error) {
+    entry.releasing = null;
+    throw error;
+  }
   return { ok: true as const };
 }
 
@@ -343,7 +353,7 @@ export async function acquireDesktopBrowserControl(
     void releaseExpiredDesktopBrowserControl(deps, lease).catch(() => {});
   }, input.ttlMs);
   timer.unref();
-  const entry: LeaseEntry = { lease, timer, active: true };
+  const entry: LeaseEntry = { lease, timer, active: true, releasing: null };
   registry(deps).set(lease.leaseId, entry);
   try {
     const { tabs } = await callHostOnlineRpcForWork(deps, {

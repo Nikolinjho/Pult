@@ -1,6 +1,8 @@
 # Built-in browser automation
 
-`pult browser` is the experimental core API for automation integrations controlling Pult desktop tabs. The bundled Browser Automation plugin adds its own `pult browser-automation` session commands (see its browser-automation skill); another plugin can use the same core connection independently.
+Browser Tools is enabled by default. Use its native `browser_tabs`, `browser_snapshot`, `browser_frames`, `browser_inspect`, `browser_click`, `browser_fill`, and `browser_release` tools to read and control pages in Pult. Follow its browser-tools skill: select an exact tab from discovery, use the current snapshot's element refs, and use the fresh snapshot returned after clicking or filling. The equivalent commands are available under `pult browser-tools`.
+
+`pult browser` is the experimental core API for integrations controlling Pult desktop tabs. It exposes tab leases and private CDP connections. The optional Browser Automation plugin provides separate `pult browser-automation` session commands; another plugin can use the same core connection independently.
 
 Start with `pult browser instances --host <host-id> --json`. For every tab/control operation provide `--host <host-id> --instance <instance-id> --generation <generation> --thread <thread-id>`. The browser host can differ from the agent host. Never infer an active desktop window.
 

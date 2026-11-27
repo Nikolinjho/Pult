@@ -138,5 +138,9 @@
   "storage-retention": {
     "category": "tasks-and-workflows",
     "screenshots": []
+  },
+  "browser-tools": {
+    "category": "code-and-reviews",
+    "screenshots": []
   }
 }

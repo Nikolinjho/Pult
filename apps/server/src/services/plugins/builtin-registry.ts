@@ -42,6 +42,11 @@ export const BUILTIN_PLUGINS = [
     defaultEnabled: true,
   },
   {
+    name: "browser-tools",
+    pluginId: "pult--browser-tools",
+    defaultEnabled: true,
+  },
+  {
     name: "ask-user-question",
     pluginId: "ask-user-question",
     defaultEnabled: false,
