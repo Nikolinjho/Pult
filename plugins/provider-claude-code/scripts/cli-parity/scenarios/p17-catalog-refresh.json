@@ -1,0 +1,11 @@
+{
+  "name": "p17-catalog-refresh",
+  "workspace": "p17",
+  "acceptTrust": true,
+  "args": ["--model", "haiku", "--debug-file", "{run}/debug.log"],
+  "steps": [
+    { "do": "waitHook", "event": "SessionStart", "timeoutMs": 30000 },
+    { "do": "sleep", "ms": 8000 },
+    { "do": "exit" }
+  ]
+}

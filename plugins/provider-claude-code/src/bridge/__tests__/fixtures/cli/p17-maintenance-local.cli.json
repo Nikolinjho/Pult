@@ -256,8 +256,10 @@
     "messagesRequestSources": [
       "quota_check"
     ],
-    "modelCatalogSource": "tui-screen-only",
-    "commandCatalogSource": "tui-screen-only",
-    "modelPickerVisibleEntries": 5
+    "servedCatalogLog": [
+      "[servedCatalog] primary: using served rows (13 rows via cache over the org route, fetched 764s ago); the served list replaces the compiled picker for this session",
+      "[servedCatalog] shadow compare logged (fetch=cache_fresh, rows=13, source=served)",
+      "[servedCatalog] primary: served list replaces the compiled picker; every compiled row is served"
+    ]
   }
 }

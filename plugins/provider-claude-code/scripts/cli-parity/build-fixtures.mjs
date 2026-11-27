@@ -70,8 +70,7 @@ function blocksOf(entry, norm) {
   }));
 }
 
-function buildCliFixture(scenario, runDir, meta = {}) {
-  const norm = createNormalizer();
+function buildCliFixture(scenario, runDir, meta = {}, norm = createNormalizer()) {
   const hookLines = readJsonl(join(runDir, "hooks.jsonl"));
   const payloads = hookLines.filter((entry) => entry.payload);
   const origin = payloads.find((entry) => entry.payload.hook_event_name === "UserPromptSubmit")?.t ?? payloads[0]?.t ?? 0;
@@ -184,9 +183,6 @@ const write = (name, fixture) => {
   process.stdout.write(`${name}: ${fixture.events.length} events\n`);
 };
 
-const stopText = (runDir) =>
-  [...readJsonl(join(runDir, "hooks.jsonl"))].reverse().find((entry) => entry.payload?.hook_event_name === "Stop")?.payload.last_assistant_message;
-
 write("p02-long-line.cli", buildCliFixture("p02-long-line", latestRun("p02-long-line")));
 write("p02-long-line.sdk", buildSdkFixture("p02-long-line", latestRun("sdk-p02-long-line")));
 write("p02-thinking.cli", buildCliFixture("p02-thinking", latestRun("p02-thinking")));
@@ -199,33 +195,67 @@ write("p09-plan-mode.cli", buildCliFixture("p09-plan-mode", latestRun("p09-plan-
 const p07 = join(probeRoot, "p07");
 const sourceOriginal = join(p07, "source-original.jsonl");
 const [recordedHash, sourcePath] = readFileSync(join(p07, "source.sha256"), "utf8").trim().split(/\s+/);
-const sourceEntrypoints = [...new Set(readJsonl(sourceOriginal).map((entry) => entry.entrypoint).filter(Boolean))];
-const sourceSessionId = readJsonl(sourceOriginal).find((entry) => entry.sessionId)?.sessionId;
-write("p07-fork-compact.cli", buildCliFixture("p07-fork-compact", latestRun("p07-fork-compact"), (norm) => ({
-  sourceSessionId: norm(sourceSessionId),
-  sourceEntrypoint: sourceEntrypoints.join(","),
-  sourceUnchanged: createHash("sha256").update(readFileSync(sourcePath)).digest("hex") === recordedHash,
-  answers: {
-    forkAfterCompaction: stopText(latestRun("p07-fork-after-compact")),
-    resumeSessionAtFlagInteractive: stopText(latestRun("p07-checkpoint-flag")),
-    slicedCopyAtFirstTurn: stopText(latestRun("p07-checkpoint-copy")),
-    slicedCopyOfCompactedFork: stopText(latestRun("p07-checkpoint-after-compact")),
+const sourceNorm = createNormalizer();
+write("p07-sdk-source.sdk", {
+  scenario: "p07-sdk-source",
+  transport: "sdk",
+  cliVersion,
+  events: readJsonl(sourceOriginal)
+    .filter((entry) => entry.type === "user" || entry.type === "assistant")
+    .map((entry) => defined({
+      source: "transcript",
+      ms: 0,
+      type: entry.type,
+      entrypoint: entry.entrypoint,
+      sessionId: sourceNorm(entry.sessionId),
+      blocks: blocksOf(entry, sourceNorm),
+    })),
+  meta: {
+    sha256AtCreation: recordedHash,
+    sha256AfterCliForks: createHash("sha256").update(readFileSync(sourcePath)).digest("hex"),
   },
-})));
+});
+for (const scenario of ["p07-fork-compact", "p07-fork-after-compact", "p07-checkpoint-flag", "p07-checkpoint-copy", "p07-checkpoint-after-compact"]) {
+  write(`${scenario}.cli`, buildCliFixture(scenario, latestRun(scenario), {
+    args: JSON.parse(readFileSync(join(latestRun(scenario), "invocation.json"), "utf8")).args
+      .filter((arg) => arg.startsWith("--") && !["--settings", "--setting-sources", "--strict-mcp-config", "--model"].includes(arg)),
+  }, sourceNorm));
+}
+
+const servedCatalogLines = (runDir) =>
+  readFileSync(join(runDir, "debug.log"), "utf8")
+    .split("\n")
+    .filter((line) => line.includes("[servedCatalog]"))
+    .map((line) => line.replace(/^\S+ \[DEBUG\] /, ""));
+const messagesRequestSources = (runDir) =>
+  [...readFileSync(join(runDir, "debug.log"), "utf8").matchAll(/\[API REQUEST\] \/v1\/messages(?!\/)\S* .*?source=(\S+)/g)].map((match) => match[1]);
 
 const maintenanceRun = latestRun("p17-maintenance-local");
-const debugLog = readFileSync(join(maintenanceRun, "debug.log"), "utf8");
-const messagesRequestSources = [...debugLog.matchAll(/\[API REQUEST\] \/v1\/messages(?!\/)\S* .*?source=(\S+)/g)].map((match) => match[1]);
-const screen = readFileSync(join(maintenanceRun, "screen.txt"), "utf8").replace(/\s+/g, " ");
-const picker = screen.slice(screen.lastIndexOf("Select model"));
-const pickerEnd = picker.indexOf("More models");
-const visibleEntries = new Set([...picker.slice(0, pickerEnd < 0 ? 600 : pickerEnd).matchAll(/(\d+)\. /g)].map((match) => match[1]));
 write("p17-maintenance-local.cli", buildCliFixture("p17-maintenance-local", maintenanceRun, {
-  messagesRequestSources,
-  modelCatalogSource: "tui-screen-only",
-  commandCatalogSource: "tui-screen-only",
-  modelPickerVisibleEntries: visibleEntries.size,
+  messagesRequestSources: messagesRequestSources(maintenanceRun),
+  servedCatalogLog: servedCatalogLines(maintenanceRun),
 }));
+
+const catalogDir = join(probeRoot, "catalog");
+const refreshLog = join(probeRoot, "catalog-refresh.log");
+if (existsSync(refreshLog)) {
+  const states = readFileSync(refreshLog, "utf8").split("\n").filter((line) => line.startsWith("{\"now\""));
+  const refreshRun = latestRun("p17-catalog-refresh");
+  write("p17-catalog-refresh.cli", buildCliFixture("p17-catalog-refresh", refreshRun, {
+    runStartedAt: JSON.parse(readFileSync(join(refreshRun, "invocation.json"), "utf8")).startedAt,
+    catalogBefore: JSON.parse(states[0]),
+    catalogAfter: JSON.parse(states.at(-1)),
+    messagesRequestSources: messagesRequestSources(refreshRun),
+    servedCatalogLog: servedCatalogLines(refreshRun),
+  }));
+}
+write("p17-model-catalog.cache", {
+  scenario: "p17-model-catalog",
+  transport: "cli",
+  cliVersion,
+  events: [],
+  meta: JSON.parse(readFileSync(join(catalogDir, "snapshot-before-refresh.json"), "utf8")),
+});
 
 const sdkMaintenance = JSON.parse(readFileSync(join(latestRun("sdk-maintenance"), "maintenance.json"), "utf8"));
 write("p17-maintenance.sdk", {
@@ -237,11 +267,15 @@ write("p17-maintenance.sdk", {
     initializationKeys: sdkMaintenance.initializationKeys,
     models: sdkMaintenance.models.map((model) => defined({
       value: model.value,
+      resolvedModel: model.resolvedModel,
       displayName: model.displayName,
+      description: model.description,
       supportsEffort: model.supportsEffort,
       supportedEffortLevels: model.supportedEffortLevels,
       supportsAdaptiveThinking: model.supportsAdaptiveThinking,
       supportsFastMode: model.supportsFastMode,
+      supportsAutoMode: model.supportsAutoMode,
+      supportsThinkingOff: model.supportsThinkingOff,
     })),
     commandCount: sdkMaintenance.commandCount,
     commandNames: sdkMaintenance.commands.map((command) => command.name),

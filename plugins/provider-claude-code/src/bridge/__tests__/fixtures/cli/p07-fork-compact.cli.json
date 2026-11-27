@@ -7,51 +7,51 @@
       "source": "hook",
       "ms": -9365,
       "event": "SessionStart",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "startSource": "fork"
     },
     {
       "source": "hook",
       "ms": -6674,
       "event": "PreCompact",
-      "sessionId": "id-1",
-      "promptId": "id-2"
+      "sessionId": "id-2",
+      "promptId": "id-3"
     },
     {
       "source": "transcript",
       "ms": -6664,
       "type": "ai-title",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -6664,
       "type": "mode",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -6664,
       "type": "permission-mode",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -6664,
       "type": "session-owner",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -6664,
       "type": "atis-latch",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -6664,
       "type": "derived-from",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
@@ -63,7 +63,7 @@
       "ms": -6586,
       "type": "user",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "blocks": [
         {
           "type": "text",
@@ -76,7 +76,7 @@
       "ms": -6586,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "environment"
     },
     {
@@ -84,7 +84,7 @@
       "ms": -6586,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "model"
     },
     {
@@ -92,7 +92,7 @@
       "ms": -6586,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "deferred_tools_delta"
     },
     {
@@ -100,7 +100,7 @@
       "ms": -6586,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "agent_listing_delta"
     },
     {
@@ -108,7 +108,7 @@
       "ms": -6586,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "skill_listing"
     },
     {
@@ -116,7 +116,7 @@
       "ms": -6586,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "total_tokens_reminder"
     },
     {
@@ -124,7 +124,7 @@
       "ms": -6586,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "session_context"
     },
     {
@@ -132,7 +132,7 @@
       "ms": -6586,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "date"
     },
     {
@@ -140,7 +140,7 @@
       "ms": -6586,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "credential_org"
     },
     {
@@ -148,7 +148,7 @@
       "ms": -6586,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "remote_session_change"
     },
     {
@@ -156,7 +156,7 @@
       "ms": -6586,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "prompt_snapshot"
     },
     {
@@ -164,8 +164,8 @@
       "ms": -6586,
       "type": "assistant",
       "entrypoint": "cli",
-      "sessionId": "id-1",
-      "messageId": "id-7",
+      "sessionId": "id-2",
+      "messageId": "id-8",
       "blocks": [
         {
           "type": "text",
@@ -178,7 +178,7 @@
       "ms": -6586,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "prompt_snapshot"
     },
     {
@@ -186,7 +186,7 @@
       "ms": -6586,
       "type": "user",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "blocks": [
         {
           "type": "text",
@@ -199,7 +199,7 @@
       "ms": -6586,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "total_tokens_reminder"
     },
     {
@@ -207,8 +207,8 @@
       "ms": -6586,
       "type": "assistant",
       "entrypoint": "cli",
-      "sessionId": "id-1",
-      "messageId": "id-8",
+      "sessionId": "id-2",
+      "messageId": "id-9",
       "blocks": [
         {
           "type": "text",
@@ -220,102 +220,102 @@
       "source": "transcript",
       "ms": -6586,
       "type": "last-prompt",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -6586,
       "type": "ai-title",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -6586,
       "type": "mode",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -6586,
       "type": "permission-mode",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -6586,
       "type": "session-owner",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -6586,
       "type": "atis-latch",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "hook",
       "ms": -2556,
       "event": "SubagentStop",
-      "sessionId": "id-1",
-      "promptId": "id-2",
+      "sessionId": "id-2",
+      "promptId": "id-3",
       "permissionMode": "auto"
     },
     {
       "source": "transcript",
       "ms": -2552,
       "type": "last-prompt",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -2552,
       "type": "ai-title",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -2552,
       "type": "mode",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -2552,
       "type": "permission-mode",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -2552,
       "type": "session-owner",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -2552,
       "type": "atis-latch",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -2552,
       "type": "derived-from",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "hook",
       "ms": -2526,
       "event": "SessionStart",
-      "sessionId": "id-1",
-      "promptId": "id-2",
+      "sessionId": "id-2",
+      "promptId": "id-3",
       "startSource": "compact"
     },
     {
       "source": "hook",
       "ms": -2503,
       "event": "PostCompact",
-      "sessionId": "id-1",
-      "promptId": "id-2"
+      "sessionId": "id-2",
+      "promptId": "id-3"
     },
     {
       "source": "transcript",
@@ -323,14 +323,14 @@
       "type": "system",
       "subtype": "compact_boundary",
       "entrypoint": "cli",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -2366,
       "type": "user",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "blocks": [
         {
           "type": "text",
@@ -343,7 +343,7 @@
       "ms": -2366,
       "type": "user",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "blocks": [
         {
           "type": "text",
@@ -356,7 +356,7 @@
       "ms": -2366,
       "type": "user",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "blocks": [
         {
           "type": "text",
@@ -369,7 +369,7 @@
       "ms": -2366,
       "type": "user",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "blocks": [
         {
           "type": "text",
@@ -382,7 +382,7 @@
       "ms": -2366,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "deferred_tools_delta"
     },
     {
@@ -390,7 +390,7 @@
       "ms": -2366,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "agent_listing_delta"
     },
     {
@@ -398,7 +398,7 @@
       "ms": -2366,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "skill_listing"
     },
     {
@@ -406,7 +406,7 @@
       "ms": -2366,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "environment"
     },
     {
@@ -414,51 +414,51 @@
       "ms": -2366,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "model"
     },
     {
       "source": "transcript",
       "ms": -2366,
       "type": "last-prompt",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -2366,
       "type": "ai-title",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -2366,
       "type": "mode",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -2366,
       "type": "permission-mode",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -2366,
       "type": "session-owner",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": -2366,
       "type": "atis-latch",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "hook",
       "ms": 0,
       "event": "UserPromptSubmit",
-      "sessionId": "id-1",
-      "promptId": "id-3",
+      "sessionId": "id-2",
+      "promptId": "id-4",
       "permissionMode": "auto",
       "prompt": "List every code word I asked you to remember, comma separated, nothing else."
     },
@@ -472,7 +472,7 @@
       "ms": 122,
       "type": "user",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "blocks": [
         {
           "type": "text",
@@ -485,7 +485,7 @@
       "ms": 122,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "environment"
     },
     {
@@ -493,7 +493,7 @@
       "ms": 122,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "total_tokens_reminder"
     },
     {
@@ -501,7 +501,7 @@
       "ms": 122,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "session_context"
     },
     {
@@ -509,7 +509,7 @@
       "ms": 122,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "date"
     },
     {
@@ -517,7 +517,7 @@
       "ms": 122,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "credential_org"
     },
     {
@@ -525,7 +525,7 @@
       "ms": 122,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "remote_session_change"
     },
     {
@@ -533,51 +533,51 @@
       "ms": 122,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "prompt_snapshot"
     },
     {
       "source": "transcript",
       "ms": 122,
       "type": "last-prompt",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": 122,
       "type": "ai-title",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": 122,
       "type": "mode",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": 122,
       "type": "permission-mode",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": 122,
       "type": "session-owner",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": 122,
       "type": "atis-latch",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "hook",
       "ms": 1102,
       "event": "Stop",
-      "sessionId": "id-1",
-      "promptId": "id-3",
+      "sessionId": "id-2",
+      "promptId": "id-4",
       "permissionMode": "auto",
       "lastAssistantMessage": "PELICAN, WALRUS"
     },
@@ -585,10 +585,10 @@
       "source": "hook",
       "ms": 1102,
       "event": "MessageDisplay",
-      "sessionId": "id-1",
-      "promptId": "id-3",
-      "turnId": "id-4",
-      "messageId": "id-5",
+      "sessionId": "id-2",
+      "promptId": "id-4",
+      "turnId": "id-5",
+      "messageId": "id-6",
       "index": 0,
       "final": true,
       "delta": "PELICAN, WALRUS"
@@ -598,8 +598,8 @@
       "ms": 1202,
       "type": "assistant",
       "entrypoint": "cli",
-      "sessionId": "id-1",
-      "messageId": "id-9",
+      "sessionId": "id-2",
+      "messageId": "id-10",
       "blocks": [
         {
           "type": "text",
@@ -612,7 +612,7 @@
       "ms": 1202,
       "type": "attachment",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "attachmentType": "prompt_snapshot"
     },
     {
@@ -621,7 +621,7 @@
       "type": "system",
       "subtype": "stop_hook_summary",
       "entrypoint": "cli",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
@@ -629,43 +629,43 @@
       "type": "system",
       "subtype": "turn_duration",
       "entrypoint": "cli",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": 1202,
       "type": "last-prompt",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": 1202,
       "type": "ai-title",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": 1202,
       "type": "mode",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": 1202,
       "type": "permission-mode",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": 1202,
       "type": "session-owner",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
       "ms": 1202,
       "type": "atis-latch",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "transcript",
@@ -676,21 +676,21 @@
       "source": "transcript",
       "ms": 2050,
       "type": "cost-state",
-      "sessionId": "id-1"
+      "sessionId": "id-2"
     },
     {
       "source": "hook",
       "ms": 2067,
       "event": "SessionEnd",
-      "sessionId": "id-1",
-      "promptId": "id-6"
+      "sessionId": "id-2",
+      "promptId": "id-7"
     },
     {
       "source": "transcript",
       "ms": 2155,
       "type": "user",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "blocks": [
         {
           "type": "text",
@@ -703,7 +703,7 @@
       "ms": 2155,
       "type": "user",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "blocks": [
         {
           "type": "text",
@@ -716,7 +716,7 @@
       "ms": 2155,
       "type": "user",
       "entrypoint": "cli",
-      "sessionId": "id-1",
+      "sessionId": "id-2",
       "blocks": [
         {
           "type": "text",
@@ -726,14 +726,9 @@
     }
   ],
   "meta": {
-    "sourceSessionId": "id-10",
-    "sourceEntrypoint": "sdk-cli",
-    "sourceUnchanged": true,
-    "answers": {
-      "forkAfterCompaction": "PELICAN, WALRUS",
-      "resumeSessionAtFlagInteractive": "PELICAN, WALRUS",
-      "slicedCopyAtFirstTurn": "PELICAN",
-      "slicedCopyOfCompactedFork": "PELICAN, WALRUS"
-    }
+    "args": [
+      "--resume",
+      "--fork-session"
+    ]
   }
 }

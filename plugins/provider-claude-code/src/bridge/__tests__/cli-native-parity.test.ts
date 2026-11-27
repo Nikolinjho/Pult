@@ -165,10 +165,41 @@ const CLI_FIXTURES = [
   "p02-tool-only.cli",
   "p04-steer-during-tool.cli",
   "p07-fork-compact.cli",
+  "p07-fork-after-compact.cli",
+  "p07-checkpoint-flag.cli",
+  "p07-checkpoint-copy.cli",
+  "p07-checkpoint-after-compact.cli",
   "p09-ask-user-question.cli",
   "p09-plan-mode.cli",
   "p17-maintenance-local.cli",
+  "p17-catalog-refresh.cli",
 ];
+
+const catalogSnapshotSchema = z.object({
+  version: z.literal(2),
+  fetchedAt: z.number(),
+  staleAt: z.number(),
+  stateModel: z.string(),
+  aliasTargets: z.record(z.string(), z.string()),
+  models: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      description: z.string().nullable(),
+      section: z.string(),
+      thinkingType: z.string().nullable(),
+      effortLevels: z.array(z.string()).nullable(),
+      fastMode: z.boolean(),
+      runtimeCapabilities: z.array(z.string()),
+      autoPermissionMode: z.string().nullable(),
+      minClaudeCodeVersion: z.string().nullable(),
+    }),
+  ),
+});
+
+function catalogSnapshot(): z.infer<typeof catalogSnapshotSchema> {
+  return catalogSnapshotSchema.parse(load("p17-model-catalog.cache").meta);
+}
 
 describe("паритет CLI: записанные payloads интерактивного Claude Code 2.1.332", () => {
   it.each(CLI_FIXTURES)(
@@ -307,27 +338,65 @@ describe("паритет CLI: записанные payloads интерактив
   });
 
   describe("P07 fork, compaction и checkpoint", () => {
-    it("fork SDK-сессии через --resume --fork-session получает новую identity, compaction проходит, история сохранена", () => {
+    function forkAnswer(name: string): { start: HookEvent; answer: string | undefined } {
+      const cli = load(name);
+      const [start] = hooks(cli, "SessionStart");
+      if (!start) throw new Error(`no SessionStart in ${name}`);
+      return {
+        start,
+        answer: single(hooks(cli, "Stop")).lastAssistantMessage,
+      };
+    }
+
+    it("fork SDK-сессии через --resume --fork-session получает новую identity, compaction проходит, исходник не меняется", () => {
+      const source = load("p07-sdk-source.sdk");
+      const sourceSessions = new Set(
+        transcript(source).map((entry) => entry.sessionId),
+      );
+      expect(new Set(transcript(source).map((entry) => entry.entrypoint))).toEqual(
+        new Set(["sdk-cli"]),
+      );
       const cli = load("p07-fork-compact.cli");
+      expect(cli.meta?.["args"]).toEqual(["--resume", "--fork-session"]);
       const starts = hooks(cli, "SessionStart");
       expect(starts.map((entry) => entry.startSource)).toEqual(["fork", "compact"]);
       expect(new Set(starts.map((entry) => entry.sessionId)).size).toBe(1);
-      expect(starts[0]?.sessionId).not.toBe(cli.meta?.["sourceSessionId"]);
+      expect(sourceSessions.has(starts[0]?.sessionId)).toBe(false);
       expect(hooks(cli, "PreCompact")).toHaveLength(1);
       expect(hooks(cli, "PostCompact")).toHaveLength(1);
       expect(single(hooks(cli, "Stop")).lastAssistantMessage).toBe("PELICAN, WALRUS");
-      expect(cli.meta?.["sourceEntrypoint"]).toBe("sdk-cli");
-      expect(cli.meta?.["sourceUnchanged"]).toBe(true);
+      expect(source.meta?.["sha256AfterCliForks"]).toBe(
+        source.meta?.["sha256AtCreation"],
+      );
     });
 
-    it("повторный fork после compaction, флаг --resume-session-at и срез копии дают разные срезы истории", () => {
-      const cli = load("p07-fork-compact.cli");
-      expect(cli.meta?.["answers"]).toEqual({
-        forkAfterCompaction: "PELICAN, WALRUS",
-        resumeSessionAtFlagInteractive: "PELICAN, WALRUS",
-        slicedCopyAtFirstTurn: "PELICAN",
-        slicedCopyOfCompactedFork: "PELICAN, WALRUS",
-      });
+    it("fork после compaction сохраняет историю, --resume-session-at в интерактивном режиме игнорируется, срез копии даёт checkpoint", () => {
+      const afterCompaction = forkAnswer("p07-fork-after-compact.cli");
+      expect(afterCompaction.start.startSource).toBe("fork");
+      expect(afterCompaction.answer).toBe("PELICAN, WALRUS");
+
+      const flag = load("p07-checkpoint-flag.cli");
+      expect(flag.meta?.["args"]).toEqual([
+        "--resume",
+        "--fork-session",
+        "--resume-session-at",
+      ]);
+      expect(single(hooks(flag, "Stop")).lastAssistantMessage).toBe(
+        "PELICAN, WALRUS",
+      );
+
+      const copy = forkAnswer("p07-checkpoint-copy.cli");
+      expect(copy.start.startSource).toBe("resume");
+      expect(copy.answer).toBe("PELICAN");
+
+      const compactedCopy = forkAnswer("p07-checkpoint-after-compact.cli");
+      expect(compactedCopy.start.startSource).toBe("resume");
+      expect(compactedCopy.answer).toBe("PELICAN, WALRUS");
+
+      const identities = [afterCompaction, copy, compactedCopy].map(
+        (entry) => entry.start.sessionId,
+      );
+      expect(new Set(identities).size).toBe(identities.length);
     });
   });
 
@@ -412,22 +481,116 @@ describe("паритет CLI: записанные payloads интерактив
       expect(cli.meta?.["messagesRequestSources"]).toEqual(["quota_check"]);
     });
 
-    it("SDK initialization отдаёт структурный каталог моделей и команд, у CLI его нет вне экрана TUI", () => {
-      const sdk = load("p17-maintenance.sdk");
-      const models = z
+    it("CLI сам подменяет встроенный список моделей серверным каталогом из кэша", () => {
+      const cli = load("p17-maintenance-local.cli");
+      const cache = catalogSnapshot();
+      const log = z.array(z.string()).parse(cli.meta?.["servedCatalogLog"]);
+      expect(
+        log.some((line) =>
+          line.includes(`using served rows (${cache.models.length} rows via cache`),
+        ),
+      ).toBe(true);
+      expect(
+        log.some((line) => line.includes("served list replaces the compiled picker")),
+      ).toBe(true);
+    });
+
+    it("кэш каталога моделей CLI покрывает id, alias, имя и effort из ModelInfo SDK; description есть только у основных моделей", () => {
+      const sdkModels = z
         .array(
           z.object({
             value: z.string(),
+            resolvedModel: z.string(),
+            displayName: z.string(),
+            description: z.string(),
             supportedEffortLevels: z.array(z.string()).optional(),
+            supportsAdaptiveThinking: z.boolean().optional(),
+            supportsFastMode: z.boolean().optional(),
+            supportsAutoMode: z.boolean().optional(),
+            supportsThinkingOff: z.boolean().optional(),
           }),
         )
-        .parse(sdk.meta?.["models"]);
-      expect(models.length).toBeGreaterThan(5);
-      expect(sdk.meta?.["commandCount"]).toBeTypeOf("number");
-      const cli = load("p17-maintenance-local.cli");
-      expect(cli.meta?.["modelCatalogSource"]).toBe("tui-screen-only");
-      expect(cli.meta?.["commandCatalogSource"]).toBe("tui-screen-only");
-      expect(cli.meta?.["modelPickerVisibleEntries"]).toBeLessThan(models.length);
+        .parse(load("p17-maintenance.sdk").meta?.["models"]);
+      const cache = catalogSnapshot();
+      const byId = new Map(cache.models.map((model) => [model.id, model]));
+      const concrete = sdkModels.filter((model) => model.value !== "default");
+      expect(new Set(concrete.map((model) => model.resolvedModel))).toEqual(
+        new Set(byId.keys()),
+      );
+      expect(
+        sdkModels.find((model) => model.value === "default")?.resolvedModel,
+      ).toBe(cache.stateModel);
+      const fastMismatches: string[] = [];
+      const missingDescriptions: string[] = [];
+      for (const model of concrete) {
+        const cached = byId.get(model.resolvedModel);
+        if (!cached) throw new Error(`no cached row for ${model.resolvedModel}`);
+        if (!model.value.startsWith("claude-")) {
+          expect(cache.aliasTargets[model.value]).toBe(model.resolvedModel);
+        }
+        expect(cached.name).toBe(model.displayName);
+        if (cached.description === null) {
+          missingDescriptions.push(model.resolvedModel);
+        } else {
+          expect(cached.description).toBe(model.description);
+        }
+        expect(cached.effortLevels ?? undefined).toEqual(model.supportedEffortLevels);
+        expect(cached.thinkingType === "effort").toBe(
+          model.supportsAdaptiveThinking === true,
+        );
+        expect(cached.autoPermissionMode === null).toBe(
+          model.supportsAutoMode === true,
+        );
+        if (cached.fastMode !== (model.supportsFastMode === true)) {
+          fastMismatches.push(model.resolvedModel);
+        }
+      }
+      expect(fastMismatches).toEqual(["claude-opus-4-6"]);
+      expect(new Set(missingDescriptions)).toEqual(
+        new Set(
+          cache.models
+            .filter((model) => model.section !== "main")
+            .map((model) => model.id),
+        ),
+      );
+      const thinkingOffWithoutCacheSignal = concrete.filter(
+        (model) =>
+          model.supportsThinkingOff === false &&
+          !byId
+            .get(model.resolvedModel)
+            ?.runtimeCapabilities.includes("rejects_disabled_thinking"),
+      );
+      expect(thinkingOffWithoutCacheSignal.length).toBeGreaterThan(0);
+    });
+
+    it("кэш каталога обновляется интерактивным запуском без пользовательского сообщения", () => {
+      const cli = load("p17-catalog-refresh.cli");
+      const state = z.object({
+        now: z.number(),
+        states: z.array(
+          z.object({ fetchedAt: z.number(), staleAt: z.number(), models: z.number() }),
+        ),
+      });
+      const before = state.parse(cli.meta?.["catalogBefore"]);
+      const after = state.parse(cli.meta?.["catalogAfter"]);
+      const startedAt = z.number().parse(cli.meta?.["runStartedAt"]);
+      const previous = single(before.states);
+      const refreshed = single(after.states);
+      expect(before.now).toBeGreaterThan(previous.staleAt);
+      expect(refreshed.fetchedAt).toBeGreaterThan(startedAt);
+      expect(refreshed.staleAt).toBeGreaterThan(after.now);
+      expect(refreshed.models).toBeGreaterThan(0);
+      expect(hooks(cli, "UserPromptSubmit")).toHaveLength(0);
+      expect(
+        transcript(cli).filter((entry) => entry.type === "assistant"),
+      ).toHaveLength(0);
+    });
+
+    it("SDK initialization отдаёт полный список команд без запроса модели", () => {
+      const sdk = load("p17-maintenance.sdk");
+      const names = z.array(z.string()).parse(sdk.meta?.["commandNames"]);
+      expect(names).toHaveLength(z.number().parse(sdk.meta?.["commandCount"]));
+      expect(names).toEqual(expect.arrayContaining(["compact", "context", "model", "effort"]));
     });
   });
 });
