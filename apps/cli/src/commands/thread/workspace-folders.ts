@@ -11,7 +11,7 @@ export function registerWorkspaceFoldersCommand(
   parent
     .command("workspace-folders [id]")
     .description(
-      "List repository checkouts included in this thread's file search",
+      "List repository checkouts and git worktrees included in this thread's file search",
     )
     .option("--self", "Use the current thread")
     .option("--json", "Print machine-readable JSON output")
@@ -29,7 +29,14 @@ export function registerWorkspaceFoldersCommand(
           });
           if (outputJson(options, folders)) return;
           for (const folder of folders)
-            console.log(`${folder.name}\t${folder.path}`);
+            console.log(
+              [
+                folder.name,
+                folder.path,
+                folder.kind,
+                ...(folder.branchName === null ? [] : [folder.branchName]),
+              ].join("\t"),
+            );
         },
       ),
     );

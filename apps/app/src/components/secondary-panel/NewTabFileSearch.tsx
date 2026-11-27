@@ -160,10 +160,22 @@ const FILE_SEARCH_SOURCE_LABELS = {
 
 const RECENT_ENTRY_ID_PREFIX = "file-search-result-recent";
 
+export function workspaceFolderLabel(folder: ThreadWorkspaceFolder): string {
+  if (folder.kind === "checkout") return folder.name;
+  const basename = folder.path.split(/[\\/]/).filter(Boolean).at(-1);
+  return basename ? `${folder.name} · ${basename}` : folder.name;
+}
+
+function workspaceFolderTitle(folder: ThreadWorkspaceFolder): string {
+  return folder.branchName === null
+    ? folder.path
+    : `${folder.path} (${folder.branchName})`;
+}
+
 function getFileSearchResultId(suggestion: FilePathSearchSuggestion): string {
   const source =
     suggestion.source === "workspace-folder"
-      ? suggestion.folder.projectId
+      ? encodeURIComponent(suggestion.folder.id)
       : suggestion.source;
   const line = suggestion.contentMatch
     ? `-line-${suggestion.contentMatch.lineNumber}`
@@ -506,7 +518,7 @@ export function NewTabFileSearch({
   const [query, setQuery] = useState(initialQuery);
   const [folderId, setFolderId] = useState<string | null>(null);
   const selectedFolderId = workspaceFolders.some(
-    (folder) => folder.projectId === folderId,
+    (folder) => folder.id === folderId,
   )
     ? folderId
     : null;
@@ -776,24 +788,28 @@ export function NewTabFileSearch({
           className="flex flex-wrap gap-1"
         >
           {[
-            { projectId: null, name: "All files", path: "" },
-            ...workspaceFolders,
+            { id: null, label: "All files", title: undefined },
+            ...workspaceFolders.map((folder) => ({
+              id: folder.id,
+              label: workspaceFolderLabel(folder),
+              title: workspaceFolderTitle(folder),
+            })),
           ].map((folder) => (
             <button
-              key={folder.projectId ?? "all"}
+              key={folder.id ?? "all"}
               type="button"
-              aria-pressed={selectedFolderId === folder.projectId}
-              title={folder.path || undefined}
-              onClick={() => setFolderId(folder.projectId)}
+              aria-pressed={selectedFolderId === folder.id}
+              title={folder.title}
+              onClick={() => setFolderId(folder.id)}
               className={cn(
                 "min-h-6 max-w-full truncate rounded border border-border px-2 py-0.5 max-md:pointer-coarse:min-h-9",
                 COARSE_POINTER_TEXT_SM_CLASS,
-                selectedFolderId === folder.projectId
+                selectedFolderId === folder.id
                   ? "bg-state-active text-foreground"
                   : "text-muted-foreground hover:bg-state-hover",
               )}
             >
-              {folder.name}
+              {folder.label}
             </button>
           ))}
         </div>

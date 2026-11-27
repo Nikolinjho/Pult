@@ -61,6 +61,7 @@ const hostCommandWakePolicy = {
   "host.global_skills_status": "work",
   "host.inspect_git_source": "work",
   "host.inspect_git_checkout": "work",
+  "host.list_git_worktrees": "never",
   "host.list_branch_options": "work",
   "host.read_file": "work",
   "host.read_file_chunk": "work",

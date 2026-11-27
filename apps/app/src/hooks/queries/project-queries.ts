@@ -51,6 +51,7 @@ interface UseProjectPathSuggestionsArgs {
   projectId: string | undefined;
   environmentId: string | null;
   hostId: string | null;
+  worktreePath?: string | null;
   query: string | null;
   limit?: number;
   includeFiles: boolean;
@@ -228,10 +229,12 @@ export function projectPathSuggestionsQueryOptions(
         includeDirectories,
       ),
       ...(match ? [match] : []),
+      ...(args.worktreePath ? [args.worktreePath] : []),
     ],
     queryFn: ({ signal }) =>
       sdk.projects.paths({
         ...(match ? { match } : {}),
+        ...(args.worktreePath ? { worktreePath: args.worktreePath } : {}),
         projectId: projectId ?? "",
         query: trimmedQuery,
         limit: String(limit),

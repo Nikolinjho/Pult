@@ -11,6 +11,7 @@ import {
   listBranchOptions,
   refreshRemoteBranches,
 } from "bb-environment-provider-host/branch-options";
+import { listGitWorktrees } from "bb-environment-provider-host/git";
 import {
   getWorkspaceGitOperation,
   hasUncommittedChanges,
@@ -55,6 +56,25 @@ export async function inspectHostGitCheckout(
     };
   }
   return { checkout: await readCheckoutRef(repo, gitProcessOptions) };
+}
+
+export async function listHostGitWorktrees(
+  command: CommandOf<"host.list_git_worktrees">,
+  options?: Pick<CommandDispatchOptions, "runtimeManager">,
+): Promise<HostDaemonOnlineRpcResult<"host.list_git_worktrees">> {
+  if (!path.isAbsolute(command.path)) {
+    throw new CommandDispatchError("invalid_path", "Path must be absolute");
+  }
+
+  const gitProcessOptions = userExecutableProcessOptions(
+    options?.runtimeManager.getShellEnv() ?? {},
+  );
+  if ((await readGitRepo(command.path, gitProcessOptions)) === null) {
+    return { worktrees: [] };
+  }
+  return {
+    worktrees: await listGitWorktrees(command.path, gitProcessOptions),
+  };
 }
 
 export async function inspectHostGitSource(

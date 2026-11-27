@@ -99,7 +99,12 @@ type TimelineTurnRow = Extract<TimelineRow, { kind: "turn" }>;
 describe("public thread data routes", () => {
   it("adds repository folders from user messages in the same thread and machine", async () => {
     await withTestHarness(async (harness) => {
-      const { environment, host, thread } = seedThreadFixture(harness);
+      const { environment, host, session, thread } = seedThreadFixture(harness);
+      registerHostRpcResponder(harness, {
+        hostId: host.id,
+        sessionId: session.id,
+        handle: () => ({ ok: true, result: { worktrees: [] } }),
+      });
       const otherHost = seedHost(harness.deps);
       const customer = seedProjectWithSource(harness.deps, {
         name: "storefront",
@@ -162,10 +167,13 @@ describe("public thread data routes", () => {
       addMessage(3, "Посмотри storefront");
       expect(await folders()).toEqual([
         {
+          id: "/work/storefront",
+          kind: "checkout",
           projectId: customer.project.id,
           name: "storefront",
           hostId: host.id,
           path: "/work/storefront",
+          branchName: null,
         },
       ]);
 
@@ -174,6 +182,173 @@ describe("public thread data routes", () => {
         customer.project.id,
         gateway.project.id,
       ]);
+    });
+  });
+
+  it("adds git worktrees of a project that agent replies and tool paths mention", async () => {
+    await withTestHarness(async (harness) => {
+      const { environment, host, session, thread } = seedThreadFixture(harness);
+      const customer = seedProjectWithSource(harness.deps, {
+        name: "storefront",
+        hostId: host.id,
+        path: "/work/storefront",
+      });
+      const listedPaths: string[] = [];
+      registerHostRpcResponder(harness, {
+        hostId: host.id,
+        sessionId: session.id,
+        handle: (request) => {
+          if (request.command.type !== "host.list_git_worktrees") {
+            throw new Error(`Unexpected RPC ${request.command.type}`);
+          }
+          listedPaths.push(request.command.path);
+          return {
+            ok: true,
+            result: {
+              worktrees:
+                request.command.path === "/work/storefront"
+                  ? [
+                      { path: "/work/storefront", branchName: "develop" },
+                      {
+                        path: "/work/storefront-worktrees/compact-card-v2",
+                        branchName: "feat/compact-card-v2",
+                      },
+                      {
+                        path: "/work/storefront-worktrees/compact-card-v2-rules",
+                        branchName: "chore/rules",
+                      },
+                      {
+                        path: "/work/storefront-worktrees/stale",
+                        branchName: "feat/stale",
+                      },
+                    ]
+                  : [],
+            },
+          };
+        },
+      });
+      seedTurnStarted(harness.deps, {
+        threadId: thread.id,
+        environmentId: environment.id,
+        turnId: "turn-1",
+      });
+      let sequence = 10;
+      const addItem = (
+        item: Parameters<typeof seedEvent<"item/completed">>[1]["data"]["item"],
+      ) =>
+        seedEvent(harness.deps, {
+          threadId: thread.id,
+          environmentId: environment.id,
+          providerThreadId: "provider-turn-1",
+          sequence: (sequence += 1),
+          type: "item/completed",
+          scope: turnScope("turn-1"),
+          data: { item },
+        });
+      const folders = async () => {
+        const response = await harness.app.request(
+          `/api/v1/threads/${thread.id}/workspace-folders`,
+        );
+        expect(response.status).toBe(200);
+        return threadWorkspaceFoldersResponseSchema.parse(
+          await readJson(response),
+        );
+      };
+
+      expect(await folders()).toEqual([]);
+
+      addItem({
+        type: "agentMessage",
+        id: "reply",
+        text: "Ветка MR лежит в ~/work/storefront-worktrees/compact-card-v2",
+      });
+      addItem({
+        type: "fileChange",
+        id: "edit",
+        changes: [
+          {
+            path: "/work/storefront-worktrees/compact-card-v2-rules/AGENTS.md",
+            kind: "update",
+          },
+        ],
+        status: "completed",
+        approvalStatus: null,
+      });
+
+      expect(await folders()).toEqual([
+        {
+          id: "/work/storefront-worktrees/compact-card-v2",
+          kind: "worktree",
+          projectId: customer.project.id,
+          name: "storefront",
+          hostId: host.id,
+          path: "/work/storefront-worktrees/compact-card-v2",
+          branchName: "feat/compact-card-v2",
+        },
+        {
+          id: "/work/storefront-worktrees/compact-card-v2-rules",
+          kind: "worktree",
+          projectId: customer.project.id,
+          name: "storefront",
+          hostId: host.id,
+          path: "/work/storefront-worktrees/compact-card-v2-rules",
+          branchName: "chore/rules",
+        },
+      ]);
+      expect(listedPaths).toContain("/work/storefront");
+    });
+  });
+
+  it("keeps checkouts when the machine cannot list git worktrees", async () => {
+    await withTestHarness(async (harness) => {
+      const { host, session, thread, environment } = seedThreadFixture(harness);
+      const gateway = seedProjectWithSource(harness.deps, {
+        name: "Gateway",
+        hostId: host.id,
+        path: "/work/orders-gateway",
+      });
+      registerHostRpcResponder(harness, {
+        hostId: host.id,
+        sessionId: session.id,
+        handle: () => ({
+          ok: false,
+          errorCode: "git_failed",
+          errorMessage: "git is not installed",
+        }),
+      });
+      seedTurnStarted(harness.deps, {
+        threadId: thread.id,
+        environmentId: environment.id,
+        turnId: "turn-1",
+      });
+      seedEvent(harness.deps, {
+        threadId: thread.id,
+        environmentId: environment.id,
+        providerThreadId: "provider-turn-1",
+        sequence: 10,
+        type: "item/completed",
+        scope: turnScope("turn-1"),
+        data: {
+          item: {
+            type: "commandExecution",
+            id: "cmd",
+            command: "git status",
+            cwd: "/work/orders-gateway/src",
+            status: "completed",
+            approvalStatus: null,
+          },
+        },
+      });
+
+      const response = await harness.app.request(
+        `/api/v1/threads/${thread.id}/workspace-folders`,
+      );
+      expect(response.status).toBe(200);
+      expect(
+        threadWorkspaceFoldersResponseSchema
+          .parse(await readJson(response))
+          .map((folder) => [folder.kind, folder.projectId]),
+      ).toEqual([["checkout", gateway.project.id]]);
     });
   });
 

@@ -64,7 +64,7 @@ Sections:
 
 Inspecting:
 
-  pult thread workspace-folders [id]         List mentioned checkouts included in file search (--self, --json)
+  pult thread workspace-folders [id]         List mentioned checkouts and worktrees included in file search (--self, --json)
   pult thread context [id]                   Show recorded context usage and available breakdown (--self, --json)
   pult thread commands [id]                  List the slash commands the thread's agent has advertised (--self, --json)
   pult thread options [id]                   List the session options the agent reports, with current values (--self, --json)
@@ -84,8 +84,12 @@ Inspecting:
   replaces them.
 
   `thread workspace-folders` lists extra folders searched by Quick open file.
-  Pult matches project names and checkout folder names in sent user messages.
-  Each folder is a registered checkout on the thread's machine.
+  Pult matches project names, folder names, and absolute paths in user
+  messages, agent replies, and paths the agent's tools used (command cwd and
+  text, read, changed, and searched files). Candidates are the registered
+  checkouts on the thread's machine and their git worktrees, including ones
+  created with plain `git worktree add`. Each line prints name, path, kind
+  (`checkout` or `worktree`), and branch for worktrees.
 
   `thread context` reads the latest stored context measurement without starting
   a provider request; `--json` prints `{ usage: ... }` (`null` when unavailable).

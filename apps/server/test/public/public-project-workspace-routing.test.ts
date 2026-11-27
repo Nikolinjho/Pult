@@ -349,6 +349,65 @@ describe("public project workspace routing", () => {
     });
   });
 
+  it("searches a git worktree of the project and rejects paths that are not its worktrees", async () => {
+    await withTestHarness(async (harness) => {
+      const { host, session } = seedHostSession(harness.deps, {
+        id: "host-project-routing-worktree",
+      });
+      seedPrimaryHost(harness.deps, host.id);
+      const { project } = seedProjectWithSource(harness.deps, {
+        hostId: host.id,
+        path: "/work/storefront",
+      });
+      const rpc = registerHostRpcResponder(harness, {
+        hostId: host.id,
+        sessionId: session.id,
+        handle: (request) => {
+          if (request.command.type === "host.list_git_worktrees") {
+            return {
+              ok: true,
+              result: {
+                worktrees: [
+                  { path: "/work/storefront", branchName: "develop" },
+                  {
+                    path: "/work/storefront-worktrees/compact-card-v2",
+                    branchName: "feat/compact-card-v2",
+                  },
+                ],
+              },
+            };
+          }
+          if (request.command.type === "host.list_paths") {
+            return { ok: true, result: { paths: [], truncated: false } };
+          }
+          throw new Error(`Unexpected RPC ${request.command.type}`);
+        },
+      });
+      const search = (worktreePath: string) =>
+        harness.app.request(
+          `/api/v1/projects/${project.id}/paths?hostId=${host.id}&includeFiles=true&includeDirectories=false&query=ui&worktreePath=${encodeURIComponent(worktreePath)}`,
+        );
+
+      const worktree = await search(
+        "/work/storefront-worktrees/compact-card-v2",
+      );
+      expect(worktree.status).toBe(200);
+      expect(rpc.requests.at(-1)?.command).toMatchObject({
+        type: "host.list_paths",
+        path: "/work/storefront-worktrees/compact-card-v2",
+        respectGitIgnore: true,
+      });
+
+      const foreign = await search("/work/other-repo");
+      expect(foreign.status).toBe(404);
+      expect(
+        rpc.requests.filter(
+          (request) => request.command.type === "host.list_paths",
+        ),
+      ).toHaveLength(1);
+    });
+  });
+
   it("rejects simultaneous host and environment selectors on every project workspace route", async () => {
     await withTestHarness(async (harness) => {
       const { host } = seedHostSession(harness.deps, {
