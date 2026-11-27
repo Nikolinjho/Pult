@@ -4120,11 +4120,24 @@ describe("bridge", () => {
         });
         await bridge.waitForResponse(3);
 
-        const probeEntrypoints = queryMock.mock.calls.map(
-          (call) => call[0]?.options.env?.CLAUDE_CODE_ENTRYPOINT,
+        const probeOptions = queryMock.mock.calls.map(
+          (call) => call[0]?.options,
         );
-        expect(probeEntrypoints.length).toBeGreaterThanOrEqual(2);
-        expect(new Set(probeEntrypoints)).toEqual(new Set(["pult"]));
+        const probeEntrypoints = probeOptions.map(
+          (options) => options?.env?.CLAUDE_CODE_ENTRYPOINT,
+        );
+        expect(probeOptions).toHaveLength(2);
+        expect(probeEntrypoints).toEqual(probeEntrypoints.map(() => "pult"));
+        expect(
+          probeOptions.some(
+            (options) => options?.env?.LABEL_PROBE === "models",
+          ),
+        ).toBe(true);
+        expect(
+          probeOptions.some(
+            (options) => options?.cwd === "/tmp/label-commands",
+          ),
+        ).toBe(true);
       } finally {
         vi.unstubAllEnvs();
         bridge.restore();
