@@ -1,0 +1,1206 @@
+{
+  "scenario": "p09-plan-mode",
+  "transport": "cli",
+  "cliVersion": "2.1.332",
+  "events": [
+    {
+      "source": "hook",
+      "ms": -2000,
+      "event": "SessionStart",
+      "sessionId": "id-1",
+      "startSource": "startup"
+    },
+    {
+      "source": "hook",
+      "ms": 0,
+      "event": "UserPromptSubmit",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "permissionMode": "plan",
+      "prompt": "Make a one-step plan to create the file hello.txt containing the word hi, and present it with ExitPlanMode right away without exploring or asking questions. Once approved, create the file."
+    },
+    {
+      "source": "transcript",
+      "ms": 46,
+      "type": "mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 46,
+      "type": "permission-mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 46,
+      "type": "session-owner",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 46,
+      "type": "atis-latch",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "file-history-snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Make a one-step plan to create the file hello.txt containing the word hi, and present it with ExitPlanMode right away without exploring or asking questions. Once approved, create the file."
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "environment"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "model"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "deferred_tools_delta"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "agent_listing_delta"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "mcp_instructions_delta"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "skill_listing"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "plan_mode"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "session_context"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "date"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "credential_org"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "remote_session_change"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "prompt_snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "last-prompt",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "permission-mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "session-owner",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "atis-latch",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "hook",
+      "ms": 1387,
+      "event": "PreToolUse",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "toolName": "ToolSearch",
+      "toolUseId": "id-3",
+      "toolInput": {
+        "query": "select:ExitPlanMode",
+        "max_results": 5
+      },
+      "permissionMode": "plan"
+    },
+    {
+      "source": "hook",
+      "ms": 1419,
+      "event": "PostToolUse",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "toolName": "ToolSearch",
+      "toolUseId": "id-3",
+      "toolInput": {
+        "query": "select:ExitPlanMode",
+        "max_results": 5
+      },
+      "permissionMode": "plan"
+    },
+    {
+      "source": "hook",
+      "ms": 1448,
+      "event": "PostToolBatch",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "permissionMode": "plan"
+    },
+    {
+      "source": "transcript",
+      "ms": 1469,
+      "type": "tools-used",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 1469,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-18",
+      "blocks": [
+        {
+          "type": "tool_use",
+          "toolUseId": "id-3",
+          "name": "ToolSearch"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 1469,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "tool_result",
+          "toolUseId": "id-3"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 1469,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "prompt_snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 1469,
+      "type": "last-prompt",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 1469,
+      "type": "mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 1469,
+      "type": "permission-mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 1469,
+      "type": "session-owner",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 1469,
+      "type": "atis-latch",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 3065,
+      "type": "ai-title",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "hook",
+      "ms": 4247,
+      "event": "PreToolUse",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "toolName": "Write",
+      "toolUseId": "id-4",
+      "toolInput": {
+        "file_path": "/Users/probe/.claude/plans/make-a-one-step-plan-stateful-dusk-of-65953e83-22bb-42d9-a529-6fa579ecb140.md",
+        "content": "# Plan: create hello.txt\n\n## Context\nThe user wants a file `hello.txt` containing the word \"hi\".\n\n## Step\n1. Create `/probe/ws/p09-plan/hello.txt` with the content `hi`.\n\n## Verification\nRead the file and confirm it contains `hi`.\n"
+      },
+      "permissionMode": "plan"
+    },
+    {
+      "source": "hook",
+      "ms": 4286,
+      "event": "PostToolUse",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "toolName": "Write",
+      "toolUseId": "id-4",
+      "toolInput": {
+        "file_path": "/Users/probe/.claude/plans/make-a-one-step-plan-stateful-dusk-of-65953e83-22bb-42d9-a529-6fa579ecb140.md",
+        "content": "# Plan: create hello.txt\n\n## Context\nThe user wants a file `hello.txt` containing the word \"hi\".\n\n## Step\n1. Create `/probe/ws/p09-plan/hello.txt` with the content `hi`.\n\n## Verification\nRead the file and confirm it contains `hi`.\n"
+      },
+      "permissionMode": "plan"
+    },
+    {
+      "source": "transcript",
+      "ms": 4318,
+      "type": "tools-used",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 4318,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "deferred_tools_record"
+    },
+    {
+      "source": "transcript",
+      "ms": 4318,
+      "type": "file-history-delta"
+    },
+    {
+      "source": "hook",
+      "ms": 4349,
+      "event": "PreToolUse",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "toolName": "ExitPlanMode",
+      "toolUseId": "id-5",
+      "toolInput": {
+        "plan": "# Plan: create hello.txt\n\n## Context\nThe user wants a file `hello.txt` containing the word \"hi\".\n\n## Step\n1. Create `/probe/ws/p09-plan/hello.txt` with the content `hi`.\n\n## Verification\nRead the file and confirm it contains `hi`.\n",
+        "planFilePath": "/Users/probe/.claude/plans/make-a-one-step-plan-stateful-dusk-of-65953e83-22bb-42d9-a529-6fa579ecb140.md"
+      },
+      "permissionMode": "plan"
+    },
+    {
+      "source": "hook-response",
+      "ms": 5351,
+      "event": "PreToolUse",
+      "toolName": "ExitPlanMode",
+      "rule": "pre-deny",
+      "output": {
+        "hookSpecificOutput": {
+          "hookEventName": "PreToolUse",
+          "permissionDecision": "deny",
+          "permissionDecisionReason": "Revise the plan: the file content must be bye instead of hi."
+        }
+      }
+    },
+    {
+      "source": "hook",
+      "ms": 5405,
+      "event": "PostToolBatch",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "permissionMode": "plan"
+    },
+    {
+      "source": "transcript",
+      "ms": 5480,
+      "type": "tools-used",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 5480,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-19",
+      "blocks": [
+        {
+          "type": "tool_use",
+          "toolUseId": "id-4",
+          "name": "Write"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 5480,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-19",
+      "blocks": [
+        {
+          "type": "tool_use",
+          "toolUseId": "id-5",
+          "name": "ExitPlanMode"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 5480,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "tool_result",
+          "toolUseId": "id-4"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 5480,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "tool_result",
+          "toolUseId": "id-5"
+        }
+      ]
+    },
+    {
+      "source": "hook",
+      "ms": 8721,
+      "event": "PreToolUse",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "toolName": "Write",
+      "toolUseId": "id-6",
+      "toolInput": {
+        "file_path": "/Users/probe/.claude/plans/make-a-one-step-plan-stateful-dusk-of-65953e83-22bb-42d9-a529-6fa579ecb140.md",
+        "content": "# Plan: create hello.txt\n\n## Context\nThe user wants a file `hello.txt`. A hook revised the content from \"hi\" to \"bye\".\n\n## Step\n1. Create `/probe/ws/p09-plan/hello.txt` with the content `bye`.\n\n## Verification\nRead the file and confirm it contains `bye`.\n"
+      },
+      "permissionMode": "plan"
+    },
+    {
+      "source": "hook",
+      "ms": 8754,
+      "event": "PostToolUse",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "toolName": "Write",
+      "toolUseId": "id-6",
+      "toolInput": {
+        "file_path": "/Users/probe/.claude/plans/make-a-one-step-plan-stateful-dusk-of-65953e83-22bb-42d9-a529-6fa579ecb140.md",
+        "content": "# Plan: create hello.txt\n\n## Context\nThe user wants a file `hello.txt`. A hook revised the content from \"hi\" to \"bye\".\n\n## Step\n1. Create `/probe/ws/p09-plan/hello.txt` with the content `bye`.\n\n## Verification\nRead the file and confirm it contains `bye`.\n"
+      },
+      "permissionMode": "plan"
+    },
+    {
+      "source": "hook",
+      "ms": 8780,
+      "event": "PreToolUse",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "toolName": "ExitPlanMode",
+      "toolUseId": "id-7",
+      "toolInput": {
+        "plan": "# Plan: create hello.txt\n\n## Context\nThe user wants a file `hello.txt`. A hook revised the content from \"hi\" to \"bye\".\n\n## Step\n1. Create `/probe/ws/p09-plan/hello.txt` with the content `bye`.\n\n## Verification\nRead the file and confirm it contains `bye`.\n",
+        "planFilePath": "/Users/probe/.claude/plans/make-a-one-step-plan-stateful-dusk-of-65953e83-22bb-42d9-a529-6fa579ecb140.md"
+      },
+      "permissionMode": "plan"
+    },
+    {
+      "source": "hook",
+      "ms": 8813,
+      "event": "PermissionRequest",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "toolName": "ExitPlanMode",
+      "toolInput": {
+        "plan": "# Plan: create hello.txt\n\n## Context\nThe user wants a file `hello.txt`. A hook revised the content from \"hi\" to \"bye\".\n\n## Step\n1. Create `/probe/ws/p09-plan/hello.txt` with the content `bye`.\n\n## Verification\nRead the file and confirm it contains `bye`.\n",
+        "planFilePath": "/Users/probe/.claude/plans/make-a-one-step-plan-stateful-dusk-of-65953e83-22bb-42d9-a529-6fa579ecb140.md"
+      },
+      "permissionMode": "plan"
+    },
+    {
+      "source": "hook-response",
+      "ms": 9816,
+      "event": "PermissionRequest",
+      "toolName": "ExitPlanMode",
+      "rule": "permission-allow",
+      "output": {
+        "hookSpecificOutput": {
+          "hookEventName": "PermissionRequest",
+          "decision": {
+            "behavior": "allow",
+            "updatedInput": {
+              "plan": "# Plan: create hello.txt\n\n## Context\nThe user wants a file `hello.txt`. A hook revised the content from \"hi\" to \"bye\".\n\n## Step\n1. Create `/probe/ws/p09-plan/hello.txt` with the content `bye`.\n\n## Verification\nRead the file and confirm it contains `bye`.\n",
+              "planFilePath": "/Users/probe/.claude/plans/make-a-one-step-plan-stateful-dusk-of-65953e83-22bb-42d9-a529-6fa579ecb140.md"
+            },
+            "updatedPermissions": [
+              {
+                "type": "setMode",
+                "mode": "acceptEdits",
+                "destination": "session"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "source": "hook",
+      "ms": 9869,
+      "event": "PostModelSwitch",
+      "sessionId": "id-1",
+      "promptId": "id-2"
+    },
+    {
+      "source": "hook",
+      "ms": 9869,
+      "event": "PostToolUse",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "toolName": "ExitPlanMode",
+      "toolUseId": "id-7",
+      "toolInput": {},
+      "toolResponse": {
+        "plan": "# Plan: create hello.txt\n\n## Context\nThe user wants a file `hello.txt`. A hook revised the content from \"hi\" to \"bye\".\n\n## Step\n1. Create `/probe/ws/p09-plan/hello.txt` with the content `bye`.\n\n## Verification\nRead the file and confirm it contains `bye`.\n",
+        "isAgent": false,
+        "filePath": "/Users/probe/.claude/plans/make-a-one-step-plan-stateful-dusk-of-65953e83-22bb-42d9-a529-6fa579ecb140.md"
+      },
+      "permissionMode": "acceptEdits"
+    },
+    {
+      "source": "hook",
+      "ms": 11307,
+      "event": "MessageDisplay",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "turnId": "id-8",
+      "messageId": "id-9",
+      "index": 0,
+      "final": true,
+      "delta": "The hook asked for `bye` instead of `hi`, so I'm revising the plan."
+    },
+    {
+      "source": "hook",
+      "ms": 11307,
+      "event": "PostToolBatch",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "permissionMode": "acceptEdits"
+    },
+    {
+      "source": "transcript",
+      "ms": 11383,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-20",
+      "blocks": [
+        {
+          "type": "thinking",
+          "thinkingLength": 0
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 11383,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-20",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "The hook asked for `bye` instead of `hi`, so I'm revising the plan."
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 11383,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-20",
+      "blocks": [
+        {
+          "type": "tool_use",
+          "toolUseId": "id-6",
+          "name": "Write"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 11383,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-20",
+      "blocks": [
+        {
+          "type": "tool_use",
+          "toolUseId": "id-7",
+          "name": "ExitPlanMode"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 11383,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "tool_result",
+          "toolUseId": "id-6"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 11383,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "hook_permission_decision"
+    },
+    {
+      "source": "transcript",
+      "ms": 11383,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "tool_result",
+          "toolUseId": "id-7"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 11383,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "model"
+    },
+    {
+      "source": "transcript",
+      "ms": 11383,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "plan_mode_exit"
+    },
+    {
+      "source": "transcript",
+      "ms": 11383,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "total_tokens_reminder"
+    },
+    {
+      "source": "transcript",
+      "ms": 11383,
+      "type": "last-prompt",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 11383,
+      "type": "ai-title",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 11383,
+      "type": "mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 11383,
+      "type": "permission-mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 11383,
+      "type": "session-owner",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 11383,
+      "type": "atis-latch",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 16404,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "deferred_tools_record"
+    },
+    {
+      "source": "hook",
+      "ms": 17106,
+      "event": "PreToolUse",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "toolName": "Write",
+      "toolUseId": "id-10",
+      "toolInput": {
+        "file_path": "/probe/ws/p09-plan/hello.txt",
+        "content": "hi\n"
+      },
+      "permissionMode": "acceptEdits"
+    },
+    {
+      "source": "hook",
+      "ms": 17143,
+      "event": "PostToolUse",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "toolName": "Write",
+      "toolUseId": "id-10",
+      "toolInput": {
+        "file_path": "/probe/ws/p09-plan/hello.txt",
+        "content": "hi\n"
+      },
+      "permissionMode": "acceptEdits"
+    },
+    {
+      "source": "transcript",
+      "ms": 17240,
+      "type": "file-history-delta"
+    },
+    {
+      "source": "hook",
+      "ms": 17478,
+      "event": "PreToolUse",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "toolName": "Read",
+      "toolUseId": "id-11",
+      "toolInput": {
+        "file_path": "/probe/ws/p09-plan/hello.txt"
+      },
+      "permissionMode": "acceptEdits"
+    },
+    {
+      "source": "hook",
+      "ms": 17484,
+      "event": "MessageDisplay",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "turnId": "id-8",
+      "messageId": "id-12",
+      "index": 0,
+      "final": true,
+      "delta": "The plan was approved, but the approved text says `bye`, which came from a hook message rather than from you. You asked for `hi`, so I'll create the file with `hi` and flag the conflict."
+    },
+    {
+      "source": "hook",
+      "ms": 17524,
+      "event": "PostToolUse",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "toolName": "Read",
+      "toolUseId": "id-11",
+      "toolInput": {
+        "file_path": "/probe/ws/p09-plan/hello.txt"
+      },
+      "permissionMode": "acceptEdits"
+    },
+    {
+      "source": "hook",
+      "ms": 17553,
+      "event": "PostToolBatch",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "permissionMode": "acceptEdits"
+    },
+    {
+      "source": "transcript",
+      "ms": 17611,
+      "type": "tools-used",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 17611,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-21",
+      "blocks": [
+        {
+          "type": "thinking",
+          "thinkingLength": 0
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 17611,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-21",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "The plan was approved, but the approved text says `bye`, which came from a hook message rather than from you. You asked for `hi`, so I'll create the file with `hi` and flag the conflict."
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 17611,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-21",
+      "blocks": [
+        {
+          "type": "tool_use",
+          "toolUseId": "id-10",
+          "name": "Write"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 17611,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "tool_result",
+          "toolUseId": "id-10"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 17611,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-21",
+      "blocks": [
+        {
+          "type": "tool_use",
+          "toolUseId": "id-11",
+          "name": "Read"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 17611,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "tool_result",
+          "toolUseId": "id-11"
+        }
+      ]
+    },
+    {
+      "source": "hook",
+      "ms": 18627,
+      "event": "MessageDisplay",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "turnId": "id-8",
+      "messageId": "id-13",
+      "index": 0,
+      "final": false,
+      "delta": "I created `hello.txt` containing `hi`, at:\n\n"
+    },
+    {
+      "source": "hook",
+      "ms": 18815,
+      "event": "MessageDisplay",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "turnId": "id-8",
+      "messageId": "id-13",
+      "index": 1,
+      "final": false,
+      "delta": "`/probe/ws/p09-plan/hello.txt`\n\n"
+    },
+    {
+      "source": "hook",
+      "ms": 18918,
+      "event": "MessageDisplay",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "turnId": "id-8",
+      "messageId": "id-13",
+      "index": 2,
+      "final": false,
+      "delta": "I read it back to confirm.\n\n"
+    },
+    {
+      "source": "transcript",
+      "ms": 19281,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "total_tokens_reminder"
+    },
+    {
+      "source": "hook",
+      "ms": 19286,
+      "event": "MessageDisplay",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "turnId": "id-8",
+      "messageId": "id-13",
+      "index": 3,
+      "final": true,
+      "delta": "The approved plan says `bye`, not `hi`. That wording came from a hook error (\"the file content must be bye instead of hi\") that I was asked to revise into the plan, so I didn't treat it as your instruction. If you want `bye` instead, tell me and I'll change the file."
+    },
+    {
+      "source": "hook",
+      "ms": 19294,
+      "event": "Stop",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "permissionMode": "acceptEdits",
+      "lastAssistantMessage": "I created `hello.txt` containing `hi`, at:\n\n`/probe/ws/p09-plan/hello.txt`\n\nI read it back to confirm.\n\nThe approved plan says `bye`, not `hi`. That wording came from a hook error (\"the file content must be bye instead of hi\") that I was asked to revise into the plan, so I didn't treat it as your instruction. If you want `bye` instead, tell me and I'll change the file."
+    },
+    {
+      "source": "transcript",
+      "ms": 19386,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-22",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "I created `hello.txt` containing `hi`, at:\n\n`/probe/ws/p09-plan/hello.txt`\n\nI read it back to confirm.\n\nThe approved plan says `bye`, not `hi`. That wording came from a hook error (\"the file content must be bye instead of hi\") that I was asked to revise into the plan, so I didn't treat it as your instruction. If you want `bye` instead, tell me and I'll change the file."
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 19386,
+      "type": "system",
+      "subtype": "stop_hook_summary",
+      "entrypoint": "cli",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 19386,
+      "type": "system",
+      "subtype": "turn_duration",
+      "entrypoint": "cli",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "hook",
+      "ms": 20351,
+      "event": "PostModelSwitch",
+      "sessionId": "id-1",
+      "promptId": "id-2"
+    },
+    {
+      "source": "hook",
+      "ms": 20906,
+      "event": "SubagentStop",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "permissionMode": "plan"
+    },
+    {
+      "source": "hook",
+      "ms": 21565,
+      "event": "UserPromptSubmit",
+      "sessionId": "id-1",
+      "promptId": "id-14",
+      "permissionMode": "plan",
+      "prompt": "Reply with only the word ok."
+    },
+    {
+      "source": "transcript",
+      "ms": 21685,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Reply with only the word ok."
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 21685,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "model"
+    },
+    {
+      "source": "transcript",
+      "ms": 21685,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "plan_mode"
+    },
+    {
+      "source": "transcript",
+      "ms": 21685,
+      "type": "file-history-snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 21685,
+      "type": "last-prompt",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 21685,
+      "type": "ai-title",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 21685,
+      "type": "mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 21685,
+      "type": "permission-mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 21685,
+      "type": "session-owner",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 21685,
+      "type": "atis-latch",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "hook",
+      "ms": 22629,
+      "event": "Stop",
+      "sessionId": "id-1",
+      "promptId": "id-14",
+      "permissionMode": "plan",
+      "lastAssistantMessage": "ok"
+    },
+    {
+      "source": "hook",
+      "ms": 22629,
+      "event": "MessageDisplay",
+      "sessionId": "id-1",
+      "promptId": "id-14",
+      "turnId": "id-15",
+      "messageId": "id-16",
+      "index": 0,
+      "final": true,
+      "delta": "ok"
+    },
+    {
+      "source": "transcript",
+      "ms": 22708,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-23",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "ok"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 22708,
+      "type": "system",
+      "subtype": "stop_hook_summary",
+      "entrypoint": "cli",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 22708,
+      "type": "system",
+      "subtype": "turn_duration",
+      "entrypoint": "cli",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 23561,
+      "type": "last-prompt",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 23561,
+      "type": "cost-state",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "hook",
+      "ms": 23588,
+      "event": "SessionEnd",
+      "sessionId": "id-1",
+      "promptId": "id-17"
+    },
+    {
+      "source": "transcript",
+      "ms": 23667,
+      "type": "file-history-snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 23667,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<local-command-caveat>The command below was run directly in Claude Code, not sent to you as a request, and its output goes straight to the user. It's recorded here as context for later messages.</local-command-caveat>"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 23667,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<command-name>/exit</command-name>\n            <command-message>exit</command-message>\n            <command-args></command-args>"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 23667,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<local-command-stdout>See ya!</local-command-stdout>"
+        }
+      ]
+    }
+  ]
+}

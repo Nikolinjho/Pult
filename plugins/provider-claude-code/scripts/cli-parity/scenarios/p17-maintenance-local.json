@@ -1,0 +1,116 @@
+{
+  "name": "p17-maintenance-local",
+  "workspace": "p17",
+  "acceptTrust": true,
+  "args": [
+    "--model",
+    "haiku",
+    "--debug-file",
+    "{run}/debug.log"
+  ],
+  "steps": [
+    {
+      "do": "waitHook",
+      "event": "SessionStart",
+      "timeoutMs": 30000
+    },
+    {
+      "do": "sleep",
+      "ms": 3000
+    },
+    {
+      "do": "markScreen"
+    },
+    {
+      "do": "type",
+      "text": "/context"
+    },
+    {
+      "do": "sleep",
+      "ms": 600
+    },
+    {
+      "do": "key",
+      "key": "enter"
+    },
+    {
+      "do": "sleep",
+      "ms": 5000
+    },
+    {
+      "do": "key",
+      "key": "esc"
+    },
+    {
+      "do": "sleep",
+      "ms": 800
+    },
+    {
+      "do": "type",
+      "text": "/usage"
+    },
+    {
+      "do": "sleep",
+      "ms": 600
+    },
+    {
+      "do": "key",
+      "key": "enter"
+    },
+    {
+      "do": "sleep",
+      "ms": 5000
+    },
+    {
+      "do": "key",
+      "key": "esc"
+    },
+    {
+      "do": "sleep",
+      "ms": 800
+    },
+    {
+      "do": "type",
+      "text": "/model"
+    },
+    {
+      "do": "sleep",
+      "ms": 600
+    },
+    {
+      "do": "key",
+      "key": "enter"
+    },
+    {
+      "do": "sleep",
+      "ms": 3000
+    },
+    {
+      "do": "key",
+      "key": "esc"
+    },
+    {
+      "do": "sleep",
+      "ms": 800
+    },
+    {
+      "do": "type",
+      "text": "/"
+    },
+    {
+      "do": "sleep",
+      "ms": 2000
+    },
+    {
+      "do": "key",
+      "key": "ctrl-u"
+    },
+    {
+      "do": "sleep",
+      "ms": 500
+    },
+    {
+      "do": "exit"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "p04-steer-during-tool",
+  "workspace": "p04-steer",
+  "acceptTrust": true,
+  "args": ["--model", "haiku", "--permission-mode", "default"],
+  "responder": [
+    { "event": "PermissionRequest", "tool": "Bash", "respond": "permission-allow" }
+  ],
+  "steps": [
+    { "do": "waitHook", "event": "SessionStart", "timeoutMs": 30000 },
+    { "do": "sleep", "ms": 1500 },
+    { "do": "paste", "text": "Run the Bash command: sleep 8; echo first-done . Then reply with one short sentence about what it printed." },
+    { "do": "sleep", "ms": 400 },
+    { "do": "key", "key": "enter" },
+    { "do": "waitHook", "event": "PreToolUse", "tool": "Bash", "timeoutMs": 60000 },
+    { "do": "sleep", "ms": 2000 },
+    { "do": "paste", "text": "Steering note: end your final reply with the word STEERED." },
+    { "do": "sleep", "ms": 400 },
+    { "do": "key", "key": "enter" },
+    { "do": "waitHook", "event": "Stop", "timeoutMs": 120000 },
+    { "do": "sleep", "ms": 3000 },
+    { "do": "exit" }
+  ]
+}

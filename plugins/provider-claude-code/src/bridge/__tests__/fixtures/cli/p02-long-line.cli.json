@@ -1,0 +1,327 @@
+{
+  "scenario": "p02-long-line",
+  "transport": "cli",
+  "cliVersion": "2.1.332",
+  "events": [
+    {
+      "source": "hook",
+      "ms": -1964,
+      "event": "SessionStart",
+      "sessionId": "id-1",
+      "startSource": "startup"
+    },
+    {
+      "source": "hook",
+      "ms": 0,
+      "event": "UserPromptSubmit",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "permissionMode": "auto",
+      "prompt": "Reply with one single paragraph of roughly 250 words describing how a lighthouse works. Do not use line breaks, lists, headings or markdown. Do not use any tools."
+    },
+    {
+      "source": "transcript",
+      "ms": 42,
+      "type": "mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 42,
+      "type": "permission-mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 42,
+      "type": "session-owner",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 42,
+      "type": "atis-latch",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 146,
+      "type": "file-history-snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 146,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Reply with one single paragraph of roughly 250 words describing how a lighthouse works. Do not use line breaks, lists, headings or markdown. Do not use any tools."
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 146,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "environment"
+    },
+    {
+      "source": "transcript",
+      "ms": 146,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "model"
+    },
+    {
+      "source": "transcript",
+      "ms": 146,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "deferred_tools_delta"
+    },
+    {
+      "source": "transcript",
+      "ms": 146,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "agent_listing_delta"
+    },
+    {
+      "source": "transcript",
+      "ms": 146,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "skill_listing"
+    },
+    {
+      "source": "transcript",
+      "ms": 146,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "total_tokens_reminder"
+    },
+    {
+      "source": "transcript",
+      "ms": 146,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "session_context"
+    },
+    {
+      "source": "transcript",
+      "ms": 146,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "date"
+    },
+    {
+      "source": "transcript",
+      "ms": 146,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "credential_org"
+    },
+    {
+      "source": "transcript",
+      "ms": 146,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "remote_session_change"
+    },
+    {
+      "source": "transcript",
+      "ms": 146,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "prompt_snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 146,
+      "type": "last-prompt",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 146,
+      "type": "mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 146,
+      "type": "permission-mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 146,
+      "type": "session-owner",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 146,
+      "type": "atis-latch",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 1720,
+      "type": "ai-title",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "hook",
+      "ms": 3808,
+      "event": "MessageDisplay",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "turnId": "id-3",
+      "messageId": "id-4",
+      "index": 0,
+      "final": true,
+      "delta": "A lighthouse works by combining a powerful light source with optics that concentrate and project that light outward so it can be seen across long distances, guiding mariners and warning them of hazards. The light is produced by a lamp, historically an oil or kerosene flame, later incandescent bulbs, and today usually an electric LED or halogen unit, placed at the focal point of a large lens or a set of mirrors. The most important component is the Fresnel lens, a design developed in the 1820s by the French physicist Augustin-Jean Fresnel, which uses concentric rings of prisms to bend light rays so they travel in a nearly parallel beam without requiring a massive, heavy solid glass lens. Rotating the lens assembly, often by a clockwork mechanism driven by falling weights or by an electric motor, sweeps the beam around the horizon, so observers see a pulse of light at the point where the beam faces them. Each lighthouse has its own signature, a pattern of flashes and eclipses set by the rotation speed and the number of lenses, which lets sailors identify their position on a chart. Many stations also have fog signals, such as horns or bells, and their towers are painted in distinctive day marks so they can be recognized in daylight. Modern lighthouses increasingly run on automated, solar-powered systems, but the underlying principle remains the same: concentrate light, rotate it, and make the pattern unmistakable."
+    },
+    {
+      "source": "hook",
+      "ms": 3808,
+      "event": "Stop",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "permissionMode": "auto",
+      "lastAssistantMessage": "A lighthouse works by combining a powerful light source with optics that concentrate and project that light outward so it can be seen across long distances, guiding mariners and warning them of hazards. The light is produced by a lamp, historically an oil or kerosene flame, later incandescent bulbs, and today usually an electric LED or halogen unit, placed at the focal point of a large lens or a set of mirrors. The most important component is the Fresnel lens, a design developed in the 1820s by the French physicist Augustin-Jean Fresnel, which uses concentric rings of prisms to bend light rays so they travel in a nearly parallel beam without requiring a massive, heavy solid glass lens. Rotating the lens assembly, often by a clockwork mechanism driven by falling weights or by an electric motor, sweeps the beam around the horizon, so observers see a pulse of light at the point where the beam faces them. Each lighthouse has its own signature, a pattern of flashes and eclipses set by the rotation speed and the number of lenses, which lets sailors identify their position on a chart. Many stations also have fog signals, such as horns or bells, and their towers are painted in distinctive day marks so they can be recognized in daylight. Modern lighthouses increasingly run on automated, solar-powered systems, but the underlying principle remains the same: concentrate light, rotate it, and make the pattern unmistakable."
+    },
+    {
+      "source": "visible",
+      "ms": 3824,
+      "offsetInReply": 194
+    },
+    {
+      "source": "visible",
+      "ms": 3824,
+      "offsetInReply": 511
+    },
+    {
+      "source": "visible",
+      "ms": 3824,
+      "offsetInReply": 734
+    },
+    {
+      "source": "visible",
+      "ms": 3824,
+      "offsetInReply": 1074
+    },
+    {
+      "source": "visible",
+      "ms": 3824,
+      "offsetInReply": 1299
+    },
+    {
+      "source": "transcript",
+      "ms": 3886,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-6",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "A lighthouse works by combining a powerful light source with optics that concentrate and project that light outward so it can be seen across long distances, guiding mariners and warning them of hazards. The light is produced by a lamp, historically an oil or kerosene flame, later incandescent bulbs, and today usually an electric LED or halogen unit, placed at the focal point of a large lens or a set of mirrors. The most important component is the Fresnel lens, a design developed in the 1820s by the French physicist Augustin-Jean Fresnel, which uses concentric rings of prisms to bend light rays so they travel in a nearly parallel beam without requiring a massive, heavy solid glass lens. Rotating the lens assembly, often by a clockwork mechanism driven by falling weights or by an electric motor, sweeps the beam around the horizon, so observers see a pulse of light at the point where the beam faces them. Each lighthouse has its own signature, a pattern of flashes and eclipses set by the rotation speed and the number of lenses, which lets sailors identify their position on a chart. Many stations also have fog signals, such as horns or bells, and their towers are painted in distinctive day marks so they can be recognized in daylight. Modern lighthouses increasingly run on automated, solar-powered systems, but the underlying principle remains the same: concentrate light, rotate it, and make the pattern unmistakable."
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 3886,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "prompt_snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 3886,
+      "type": "system",
+      "subtype": "stop_hook_summary",
+      "entrypoint": "cli",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 3886,
+      "type": "system",
+      "subtype": "turn_duration",
+      "entrypoint": "cli",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 3886,
+      "type": "last-prompt",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 3886,
+      "type": "ai-title",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 3886,
+      "type": "mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 3886,
+      "type": "permission-mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 3886,
+      "type": "session-owner",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 3886,
+      "type": "atis-latch",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 4560,
+      "type": "file-history-snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 16202,
+      "type": "cost-state",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "hook",
+      "ms": 16235,
+      "event": "SessionEnd",
+      "sessionId": "id-1",
+      "promptId": "id-5"
+    }
+  ]
+}

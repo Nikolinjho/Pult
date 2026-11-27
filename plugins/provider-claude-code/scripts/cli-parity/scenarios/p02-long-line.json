@@ -1,0 +1,44 @@
+{
+  "name": "p02-long-line",
+  "workspace": ".",
+  "acceptTrust": true,
+  "args": [
+    "--model",
+    "haiku"
+  ],
+  "steps": [
+    {
+      "do": "waitHook",
+      "event": "SessionStart",
+      "timeoutMs": 30000
+    },
+    {
+      "do": "sleep",
+      "ms": 1500
+    },
+    {
+      "do": "paste",
+      "text": "Reply with one single paragraph of roughly 250 words describing how a lighthouse works. Do not use line breaks, lists, headings or markdown. Do not use any tools."
+    },
+    {
+      "do": "sleep",
+      "ms": 400
+    },
+    {
+      "do": "key",
+      "key": "enter"
+    },
+    {
+      "do": "waitHook",
+      "event": "Stop",
+      "timeoutMs": 120000
+    },
+    {
+      "do": "exit"
+    }
+  ],
+  "sdk": {
+    "model": "haiku",
+    "prompt": "Reply with one single paragraph of roughly 250 words describing how a lighthouse works. Do not use line breaks, lists, headings or markdown. Do not use any tools."
+  }
+}

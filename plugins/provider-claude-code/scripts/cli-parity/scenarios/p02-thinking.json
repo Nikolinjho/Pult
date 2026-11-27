@@ -1,0 +1,57 @@
+{
+  "name": "p02-thinking",
+  "workspace": "p02-thinking",
+  "acceptTrust": true,
+  "args": [
+    "--model",
+    "sonnet",
+    "--effort",
+    "medium",
+    "--debug-file",
+    "{run}/debug.log"
+  ],
+  "settings": {
+    "alwaysThinkingEnabled": true,
+    "showThinkingSummaries": true
+  },
+  "steps": [
+    {
+      "do": "waitHook",
+      "event": "SessionStart",
+      "timeoutMs": 30000
+    },
+    {
+      "do": "sleep",
+      "ms": 1500
+    },
+    {
+      "do": "paste",
+      "text": "Think carefully about whether 391 is prime before answering. Then answer in one single line of about 80 words without line breaks or markdown. Do not use any tools."
+    },
+    {
+      "do": "sleep",
+      "ms": 400
+    },
+    {
+      "do": "key",
+      "key": "enter"
+    },
+    {
+      "do": "waitHook",
+      "event": "Stop",
+      "timeoutMs": 180000
+    },
+    {
+      "do": "exit"
+    }
+  ],
+  "sdk": {
+    "model": "sonnet",
+    "effort": "medium",
+    "thinking": {
+      "type": "adaptive",
+      "display": "summarized"
+    },
+    "prompt": "Think carefully about whether 391 is prime before answering. Then answer in one single line of about 80 words without line breaks or markdown. Do not use any tools."
+  }
+}

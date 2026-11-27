@@ -1,0 +1,1609 @@
+{
+  "scenario": "p02-long-line",
+  "transport": "sdk",
+  "cliVersion": "2.1.332",
+  "events": [
+    {
+      "source": "sdk",
+      "ms": 552,
+      "type": "system",
+      "subtype": "init"
+    },
+    {
+      "source": "sdk",
+      "ms": 554,
+      "type": "system",
+      "subtype": "status"
+    },
+    {
+      "source": "sdk",
+      "ms": 1673,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "message_start"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 1674,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_start",
+        "index": 0,
+        "blockType": "thinking"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 1697,
+      "type": "rate_limit_event"
+    },
+    {
+      "source": "sdk",
+      "ms": 1930,
+      "type": "system",
+      "subtype": "thinking_tokens"
+    },
+    {
+      "source": "sdk",
+      "ms": 1930,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 0,
+        "deltaType": "thinking_delta",
+        "text": ""
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2656,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 0,
+        "deltaType": "thinking_delta",
+        "text": ""
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2657,
+      "type": "system",
+      "subtype": "thinking_tokens"
+    },
+    {
+      "source": "sdk",
+      "ms": 2658,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 0,
+        "deltaType": "signature_delta"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2666,
+      "type": "assistant"
+    },
+    {
+      "source": "sdk",
+      "ms": 2667,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_stop",
+        "index": 0
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2667,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_start",
+        "index": 1,
+        "blockType": "text"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2667,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "A lighthouse is"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2676,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " a t"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2696,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "all"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2723,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " t"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2741,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ower built"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2767,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " on a co"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2784,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ast"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2806,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "line,"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2828,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " island"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2851,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": ", or re"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2873,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ef so"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2897,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " its"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2925,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " light can"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2935,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " be"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2955,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " seen far"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2976,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " out"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2999,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " at sea. The"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3021,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " light itself com"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3042,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "es from a pow"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3065,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "erful lamp at"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3087,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " the top"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3108,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": ", histor"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3130,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ically an"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3149,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " oil,"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3171,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " gas, or incandescent"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3191,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " fl"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3212,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ame and"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3236,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " today"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3258,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " us"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3279,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ually an L"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3300,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ED or"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3328,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " electric bulb. Sur"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3345,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "rounding the"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3367,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " lamp is a large opt"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3387,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ical ap"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3409,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "paratus,"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3433,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " often a Fresnel l"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3454,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ens made"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3480,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " of conc"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3554,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "entric gl"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3555,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ass pr"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3557,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "isms,"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3610,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " which gathers the"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3628,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " light that would otherwise sp"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3630,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "read in"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3633,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " every"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3641,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " direction and bends it into a"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3662,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " tight horizontal beam"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3686,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": ". A"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3702,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " m"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3734,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "echanism"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3753,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " rotates this"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3777,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " lens,"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3788,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " s"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3807,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "omet"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3832,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "imes by"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3852,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " cl"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3871,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ockwork dri"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3893,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ven by fal"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3916,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ling weights and"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3936,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " now by an"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 3959,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " electric motor, so the be"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4000,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "am sweeps across the s"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4005,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ea"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4023,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " and"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4042,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " app"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4062,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ears to"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4087,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " a dist"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4103,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ant observer as a reg"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4127,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ular flash. Each"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4149,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " lighthouse u"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4166,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ses its"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4189,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " own timing p"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4208,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "attern, such"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4230,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " as one"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4253,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " flash every "
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4276,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ten seconds or a group"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4297,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " of two flashes,"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4315,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " so s"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4337,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ailors can identify which"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4361,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " station they are se"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4383,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "eing by comparing it"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4406,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " with char"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4430,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ts."
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4453,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " The height"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4476,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " of the tower mat"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4500,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ters too"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4520,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": ", because the hig"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4543,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "her the"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4563,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " light, the farther it"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4585,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " can"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4607,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " be seen before the curve of"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4629,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " the Earth h"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4655,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ides it,"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4673,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " so"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4696,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " a lam"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4715,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "p f"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4735,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ifty me"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4757,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ters up"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4780,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " may"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4803,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " be"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4825,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " visible from well"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4848,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " over twenty n"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4871,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "autical miles away"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4954,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " in"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4964,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " clear weather. Many l"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4966,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ighthouses also car"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4966,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ry fog signals, such as"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 4980,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " horns,"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5000,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " sirens, or bells,"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5022,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " for"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5039,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " times"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5063,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " when the"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5083,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " light c"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5105,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "annot pen"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5128,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "etrate the m"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5145,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ist. Modern l"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5169,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ighthouses are increasing"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5189,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ly automated, with s"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5214,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ensors that"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5237,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " switch the lamp on at"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5261,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " dusk and mon"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5282,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "itor its cond"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5306,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ition, but their"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5328,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " essential job"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5348,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " of"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5373,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " mar"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5471,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "king d"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5478,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "angerous co"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5479,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "as"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5479,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ts and guiding ships saf"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5480,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ely into"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5500,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " harbor has not changed."
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5527,
+      "type": "assistant"
+    },
+    {
+      "source": "sdk",
+      "ms": 5527,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_stop",
+        "index": 1
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5537,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "message_delta"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5538,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "message_stop"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 5549,
+      "type": "result",
+      "subtype": "success"
+    }
+  ]
+}

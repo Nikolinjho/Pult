@@ -1,0 +1,501 @@
+{
+  "scenario": "p02-tool-only",
+  "transport": "cli",
+  "cliVersion": "2.1.332",
+  "events": [
+    {
+      "source": "hook",
+      "ms": -2000,
+      "event": "SessionStart",
+      "sessionId": "id-1",
+      "startSource": "startup"
+    },
+    {
+      "source": "hook",
+      "ms": 0,
+      "event": "UserPromptSubmit",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "permissionMode": "auto",
+      "prompt": "Without writing any text first, read a.txt and b.txt with two parallel Read tool calls in the same message. Then write ten lines, one word from the files per line, numbered 1 to 10."
+    },
+    {
+      "source": "transcript",
+      "ms": 45,
+      "type": "mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 45,
+      "type": "permission-mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 45,
+      "type": "session-owner",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 45,
+      "type": "atis-latch",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "file-history-snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Without writing any text first, read a.txt and b.txt with two parallel Read tool calls in the same message. Then write ten lines, one word from the files per line, numbered 1 to 10."
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "environment"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "model"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "deferred_tools_delta"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "agent_listing_delta"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "skill_listing"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "total_tokens_reminder"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "session_context"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "date"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "credential_org"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "remote_session_change"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "prompt_snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "last-prompt",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "permission-mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "session-owner",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 150,
+      "type": "atis-latch",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 1445,
+      "type": "ai-title",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "hook",
+      "ms": 1481,
+      "event": "PreToolUse",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "toolName": "Read",
+      "toolUseId": "id-3",
+      "toolInput": {
+        "file_path": "/probe/ws/p02-tool-only/a.txt"
+      },
+      "permissionMode": "auto"
+    },
+    {
+      "source": "hook",
+      "ms": 1521,
+      "event": "PostToolUse",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "toolName": "Read",
+      "toolUseId": "id-3",
+      "toolInput": {
+        "file_path": "/probe/ws/p02-tool-only/a.txt"
+      },
+      "permissionMode": "auto"
+    },
+    {
+      "source": "hook",
+      "ms": 1864,
+      "event": "PreToolUse",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "toolName": "Read",
+      "toolUseId": "id-4",
+      "toolInput": {
+        "file_path": "/probe/ws/p02-tool-only/b.txt"
+      },
+      "permissionMode": "auto"
+    },
+    {
+      "source": "hook",
+      "ms": 1899,
+      "event": "PostToolUse",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "toolName": "Read",
+      "toolUseId": "id-4",
+      "toolInput": {
+        "file_path": "/probe/ws/p02-tool-only/b.txt"
+      },
+      "permissionMode": "auto"
+    },
+    {
+      "source": "hook",
+      "ms": 1928,
+      "event": "PostToolBatch",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "permissionMode": "auto"
+    },
+    {
+      "source": "transcript",
+      "ms": 1944,
+      "type": "tools-used",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 1944,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-8",
+      "blocks": [
+        {
+          "type": "tool_use",
+          "toolUseId": "id-3",
+          "name": "Read"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 1944,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "tool_result",
+          "toolUseId": "id-3"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 1944,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-8",
+      "blocks": [
+        {
+          "type": "tool_use",
+          "toolUseId": "id-4",
+          "name": "Read"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 1944,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "tool_result",
+          "toolUseId": "id-4"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 1944,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "prompt_snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 1944,
+      "type": "last-prompt",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 1944,
+      "type": "ai-title",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 1944,
+      "type": "mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 1944,
+      "type": "permission-mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 1944,
+      "type": "session-owner",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 1944,
+      "type": "atis-latch",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "hook",
+      "ms": 2840,
+      "event": "MessageDisplay",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "turnId": "id-5",
+      "messageId": "id-6",
+      "index": 0,
+      "final": false,
+      "delta": "1. alpha\n"
+    },
+    {
+      "source": "hook",
+      "ms": 2944,
+      "event": "MessageDisplay",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "turnId": "id-5",
+      "messageId": "id-6",
+      "index": 1,
+      "final": false,
+      "delta": "2. bravo\n3. charlie\n4. delta\n5. echo\n6. foxtrot\n7. golf\n"
+    },
+    {
+      "source": "transcript",
+      "ms": 2977,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "total_tokens_reminder"
+    },
+    {
+      "source": "hook",
+      "ms": 2980,
+      "event": "MessageDisplay",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "turnId": "id-5",
+      "messageId": "id-6",
+      "index": 2,
+      "final": true,
+      "delta": "8. hotel\n9. india\n10. juliet"
+    },
+    {
+      "source": "hook",
+      "ms": 2987,
+      "event": "Stop",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "permissionMode": "auto",
+      "lastAssistantMessage": "1. alpha\n2. bravo\n3. charlie\n4. delta\n5. echo\n6. foxtrot\n7. golf\n8. hotel\n9. india\n10. juliet"
+    },
+    {
+      "source": "transcript",
+      "ms": 3083,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-9",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "1. alpha\n2. bravo\n3. charlie\n4. delta\n5. echo\n6. foxtrot\n7. golf\n8. hotel\n9. india\n10. juliet"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 3083,
+      "type": "system",
+      "subtype": "stop_hook_summary",
+      "entrypoint": "cli",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 3083,
+      "type": "system",
+      "subtype": "turn_duration",
+      "entrypoint": "cli",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 3927,
+      "type": "file-history-snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 3927,
+      "type": "last-prompt",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 3927,
+      "type": "cost-state",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "hook",
+      "ms": 3955,
+      "event": "SessionEnd",
+      "sessionId": "id-1",
+      "promptId": "id-7"
+    },
+    {
+      "source": "transcript",
+      "ms": 4034,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<local-command-caveat>The command below was run directly in Claude Code, not sent to you as a request, and its output goes straight to the user. It's recorded here as context for later messages.</local-command-caveat>"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 4034,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<command-name>/exit</command-name>\n            <command-message>exit</command-message>\n            <command-args></command-args>"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 4034,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<local-command-stdout>Bye!</local-command-stdout>"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "p09-ask-user-question",
+  "workspace": "p09-ask",
+  "acceptTrust": true,
+  "args": ["--model", "haiku"],
+  "responder": [
+    { "event": "PreToolUse", "tool": "AskUserQuestion", "occurrence": 1, "delayMs": 1500, "respond": "pre-answer", "pick": { "optionIndex": 1 } },
+    { "event": "PreToolUse", "tool": "AskUserQuestion", "occurrence": 2, "delayMs": 1500, "respond": "pre-answer", "pick": { "text": "Green, my own answer" } }
+  ],
+  "steps": [
+    { "do": "waitHook", "event": "SessionStart", "timeoutMs": 30000 },
+    { "do": "sleep", "ms": 1500 },
+    { "do": "paste", "text": "Use the AskUserQuestion tool to ask me which color I prefer, with exactly two options: Red and Blue. After I answer, reply with only the answer text you received." },
+    { "do": "sleep", "ms": 400 },
+    { "do": "key", "key": "enter" },
+    { "do": "waitHook", "event": "Stop", "timeoutMs": 120000 },
+    { "do": "sleep", "ms": 1000 },
+    { "do": "paste", "text": "Ask the same question again with the AskUserQuestion tool and the same two options, then reply with only the answer text you received." },
+    { "do": "sleep", "ms": 400 },
+    { "do": "key", "key": "enter" },
+    { "do": "waitHook", "event": "Stop", "count": 2, "timeoutMs": 120000 },
+    { "do": "exit" }
+  ]
+}

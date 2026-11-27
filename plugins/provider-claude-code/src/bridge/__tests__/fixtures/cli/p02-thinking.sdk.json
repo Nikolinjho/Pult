@@ -1,0 +1,600 @@
+{
+  "scenario": "p02-thinking",
+  "transport": "sdk",
+  "cliVersion": "2.1.332",
+  "events": [
+    {
+      "source": "sdk",
+      "ms": 156,
+      "type": "system",
+      "subtype": "init"
+    },
+    {
+      "source": "sdk",
+      "ms": 158,
+      "type": "system",
+      "subtype": "status"
+    },
+    {
+      "source": "sdk",
+      "ms": 1319,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "message_start"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 1320,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_start",
+        "index": 0,
+        "blockType": "thinking"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2187,
+      "type": "system",
+      "subtype": "thinking_tokens"
+    },
+    {
+      "source": "sdk",
+      "ms": 2188,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 0,
+        "deltaType": "thinking_delta",
+        "text": "I'm checking whether "
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2188,
+      "type": "system",
+      "subtype": "thinking_tokens"
+    },
+    {
+      "source": "sdk",
+      "ms": 2188,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 0,
+        "deltaType": "thinking_delta",
+        "text": "391 is prime,"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2188,
+      "type": "system",
+      "subtype": "thinking_tokens"
+    },
+    {
+      "source": "sdk",
+      "ms": 2189,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 0,
+        "deltaType": "thinking_delta",
+        "text": " and it fact"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2189,
+      "type": "system",
+      "subtype": "thinking_tokens"
+    },
+    {
+      "source": "sdk",
+      "ms": 2189,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 0,
+        "deltaType": "thinking_delta",
+        "text": "ors as 17 times"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2189,
+      "type": "system",
+      "subtype": "thinking_tokens"
+    },
+    {
+      "source": "sdk",
+      "ms": 2190,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 0,
+        "deltaType": "thinking_delta",
+        "text": " 23, so it isn't"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2190,
+      "type": "system",
+      "subtype": "thinking_tokens"
+    },
+    {
+      "source": "sdk",
+      "ms": 2190,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 0,
+        "deltaType": "thinking_delta",
+        "text": "."
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2190,
+      "type": "system",
+      "subtype": "thinking_tokens"
+    },
+    {
+      "source": "sdk",
+      "ms": 2190,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 0,
+        "deltaType": "thinking_delta",
+        "text": "\n\n"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2190,
+      "type": "system",
+      "subtype": "thinking_tokens"
+    },
+    {
+      "source": "sdk",
+      "ms": 2190,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 0,
+        "deltaType": "signature_delta"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2197,
+      "type": "assistant"
+    },
+    {
+      "source": "sdk",
+      "ms": 2198,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_stop",
+        "index": 0
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2198,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_start",
+        "index": 1,
+        "blockType": "text"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2198,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "No"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2198,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": ", 391 is not prime"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2198,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": ","
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2198,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " because it factors as 17"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2198,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " × 23."
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2198,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " Since 20"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2199,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " "
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2199,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "squared is 400, any fact"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2199,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "or smaller than its"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2199,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " square root must"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2199,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " be 19"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2199,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " or less"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2199,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": ". Test"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2199,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ing those"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2199,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " primes shows that 2,"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2199,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " 3, 5, 7"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2199,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": ", 11 and 13 "
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2200,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "do not divide it ev"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2200,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "enly, but 17 does"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2234,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": ": 17 × 23 "
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2273,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "= 391"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2315,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": ", which"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2435,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " you"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2437,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " can ver"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2438,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ify as 17 × 20"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2465,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " = 340 plus "
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2507,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "17 × 3 = "
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2536,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "51. Both 17 and"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2576,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " 23 are prime, so"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2614,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " 391 is a semipr"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2657,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "ime and"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2689,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": " ther"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2729,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_delta",
+        "index": 1,
+        "deltaType": "text_delta",
+        "text": "efore composite."
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2734,
+      "type": "assistant"
+    },
+    {
+      "source": "sdk",
+      "ms": 2734,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "content_block_stop",
+        "index": 1
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2749,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "message_delta"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2752,
+      "type": "stream_event",
+      "streamEvent": {
+        "type": "message_stop"
+      }
+    },
+    {
+      "source": "sdk",
+      "ms": 2754,
+      "type": "rate_limit_event"
+    },
+    {
+      "source": "sdk",
+      "ms": 2766,
+      "type": "result",
+      "subtype": "success"
+    }
+  ]
+}

@@ -1,0 +1,809 @@
+{
+  "scenario": "p09-ask-user-question",
+  "transport": "cli",
+  "cliVersion": "2.1.332",
+  "events": [
+    {
+      "source": "hook",
+      "ms": -1979,
+      "event": "SessionStart",
+      "sessionId": "id-1",
+      "startSource": "startup"
+    },
+    {
+      "source": "hook",
+      "ms": 0,
+      "event": "UserPromptSubmit",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "permissionMode": "auto",
+      "prompt": "Use the AskUserQuestion tool to ask me which color I prefer, with exactly two options: Red and Blue. After I answer, reply with only the answer text you received."
+    },
+    {
+      "source": "transcript",
+      "ms": 33,
+      "type": "mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 33,
+      "type": "permission-mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 33,
+      "type": "session-owner",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 33,
+      "type": "atis-latch",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 141,
+      "type": "file-history-snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 141,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Use the AskUserQuestion tool to ask me which color I prefer, with exactly two options: Red and Blue. After I answer, reply with only the answer text you received."
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 141,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "environment"
+    },
+    {
+      "source": "transcript",
+      "ms": 141,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "model"
+    },
+    {
+      "source": "transcript",
+      "ms": 141,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "deferred_tools_delta"
+    },
+    {
+      "source": "transcript",
+      "ms": 141,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "agent_listing_delta"
+    },
+    {
+      "source": "transcript",
+      "ms": 141,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "mcp_instructions_delta"
+    },
+    {
+      "source": "transcript",
+      "ms": 141,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "skill_listing"
+    },
+    {
+      "source": "transcript",
+      "ms": 141,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "total_tokens_reminder"
+    },
+    {
+      "source": "transcript",
+      "ms": 141,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "session_context"
+    },
+    {
+      "source": "transcript",
+      "ms": 141,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "date"
+    },
+    {
+      "source": "transcript",
+      "ms": 141,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "credential_org"
+    },
+    {
+      "source": "transcript",
+      "ms": 141,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "remote_session_change"
+    },
+    {
+      "source": "transcript",
+      "ms": 141,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "prompt_snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 141,
+      "type": "last-prompt",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 141,
+      "type": "mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 141,
+      "type": "permission-mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 141,
+      "type": "session-owner",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 141,
+      "type": "atis-latch",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 1907,
+      "type": "ai-title",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "hook",
+      "ms": 2325,
+      "event": "PreToolUse",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "toolName": "AskUserQuestion",
+      "toolUseId": "id-3",
+      "toolInput": {
+        "questions": [
+          {
+            "question": "Which color do you prefer?",
+            "header": "Color",
+            "options": [
+              {
+                "label": "Red",
+                "description": "Choose red"
+              },
+              {
+                "label": "Blue",
+                "description": "Choose blue"
+              }
+            ],
+            "multiSelect": false
+          }
+        ]
+      },
+      "permissionMode": "auto"
+    },
+    {
+      "source": "hook-response",
+      "ms": 3828,
+      "event": "PreToolUse",
+      "toolName": "AskUserQuestion",
+      "rule": "pre-answer",
+      "output": {
+        "hookSpecificOutput": {
+          "hookEventName": "PreToolUse",
+          "permissionDecision": "allow",
+          "updatedInput": {
+            "questions": [
+              {
+                "question": "Which color do you prefer?",
+                "header": "Color",
+                "options": [
+                  {
+                    "label": "Red",
+                    "description": "Choose red"
+                  },
+                  {
+                    "label": "Blue",
+                    "description": "Choose blue"
+                  }
+                ],
+                "multiSelect": false
+              }
+            ],
+            "answers": {
+              "Which color do you prefer?": "Blue"
+            }
+          }
+        }
+      }
+    },
+    {
+      "source": "hook",
+      "ms": 3881,
+      "event": "PostToolUse",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "toolName": "AskUserQuestion",
+      "toolUseId": "id-3",
+      "toolInput": {
+        "questions": [
+          {
+            "question": "Which color do you prefer?",
+            "header": "Color",
+            "options": [
+              {
+                "label": "Red",
+                "description": "Choose red"
+              },
+              {
+                "label": "Blue",
+                "description": "Choose blue"
+              }
+            ],
+            "multiSelect": false
+          }
+        ],
+        "answers": {
+          "Which color do you prefer?": "Blue"
+        }
+      },
+      "toolResponse": {
+        "questions": [
+          {
+            "question": "Which color do you prefer?",
+            "header": "Color",
+            "options": [
+              {
+                "label": "Red",
+                "description": "Choose red"
+              },
+              {
+                "label": "Blue",
+                "description": "Choose blue"
+              }
+            ],
+            "multiSelect": false
+          }
+        ],
+        "answers": {
+          "Which color do you prefer?": "Blue"
+        }
+      },
+      "permissionMode": "auto"
+    },
+    {
+      "source": "hook",
+      "ms": 3916,
+      "event": "PostToolBatch",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "permissionMode": "auto"
+    },
+    {
+      "source": "transcript",
+      "ms": 3974,
+      "type": "tools-used",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 3974,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-11",
+      "blocks": [
+        {
+          "type": "thinking",
+          "thinkingLength": 0
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 3974,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-11",
+      "blocks": [
+        {
+          "type": "tool_use",
+          "toolUseId": "id-3",
+          "name": "AskUserQuestion"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 3974,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "hook_success"
+    },
+    {
+      "source": "transcript",
+      "ms": 3974,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "tool_result",
+          "toolUseId": "id-3"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 3974,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "prompt_snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 3974,
+      "type": "last-prompt",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 3974,
+      "type": "ai-title",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 3974,
+      "type": "mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 3974,
+      "type": "permission-mode",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 3974,
+      "type": "session-owner",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 3974,
+      "type": "atis-latch",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 4757,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "total_tokens_reminder"
+    },
+    {
+      "source": "hook",
+      "ms": 4792,
+      "event": "MessageDisplay",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "turnId": "id-4",
+      "messageId": "id-5",
+      "index": 0,
+      "final": true,
+      "delta": "Blue"
+    },
+    {
+      "source": "hook",
+      "ms": 4793,
+      "event": "Stop",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "permissionMode": "auto",
+      "lastAssistantMessage": "Blue"
+    },
+    {
+      "source": "transcript",
+      "ms": 4887,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-12",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Blue"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 4887,
+      "type": "system",
+      "subtype": "stop_hook_summary",
+      "entrypoint": "cli",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 4887,
+      "type": "system",
+      "subtype": "turn_duration",
+      "entrypoint": "cli",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "hook",
+      "ms": 5864,
+      "event": "SubagentStop",
+      "sessionId": "id-1",
+      "promptId": "id-2",
+      "permissionMode": "auto"
+    },
+    {
+      "source": "hook",
+      "ms": 6237,
+      "event": "UserPromptSubmit",
+      "sessionId": "id-1",
+      "promptId": "id-6",
+      "permissionMode": "auto",
+      "prompt": "Ask the same question again with the AskUserQuestion tool and the same two options, then reply with only the answer text you received."
+    },
+    {
+      "source": "transcript",
+      "ms": 6351,
+      "type": "file-history-snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 6351,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Ask the same question again with the AskUserQuestion tool and the same two options, then reply with only the answer text you received."
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 6351,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "total_tokens_reminder"
+    },
+    {
+      "source": "hook",
+      "ms": 7449,
+      "event": "PreToolUse",
+      "sessionId": "id-1",
+      "promptId": "id-6",
+      "toolName": "AskUserQuestion",
+      "toolUseId": "id-7",
+      "toolInput": {
+        "questions": [
+          {
+            "question": "Which color do you prefer?",
+            "header": "Color",
+            "options": [
+              {
+                "label": "Red",
+                "description": "Choose red"
+              },
+              {
+                "label": "Blue",
+                "description": "Choose blue"
+              }
+            ],
+            "multiSelect": false
+          }
+        ]
+      },
+      "permissionMode": "auto"
+    },
+    {
+      "source": "hook-response",
+      "ms": 8952,
+      "event": "PreToolUse",
+      "toolName": "AskUserQuestion",
+      "rule": "pre-answer",
+      "output": {
+        "hookSpecificOutput": {
+          "hookEventName": "PreToolUse",
+          "permissionDecision": "allow",
+          "updatedInput": {
+            "questions": [
+              {
+                "question": "Which color do you prefer?",
+                "header": "Color",
+                "options": [
+                  {
+                    "label": "Red",
+                    "description": "Choose red"
+                  },
+                  {
+                    "label": "Blue",
+                    "description": "Choose blue"
+                  }
+                ],
+                "multiSelect": false
+              }
+            ],
+            "answers": {
+              "Which color do you prefer?": "Green, my own answer"
+            }
+          }
+        }
+      }
+    },
+    {
+      "source": "hook",
+      "ms": 9010,
+      "event": "PostToolUse",
+      "sessionId": "id-1",
+      "promptId": "id-6",
+      "toolName": "AskUserQuestion",
+      "toolUseId": "id-7",
+      "toolInput": {
+        "questions": [
+          {
+            "question": "Which color do you prefer?",
+            "header": "Color",
+            "options": [
+              {
+                "label": "Red",
+                "description": "Choose red"
+              },
+              {
+                "label": "Blue",
+                "description": "Choose blue"
+              }
+            ],
+            "multiSelect": false
+          }
+        ],
+        "answers": {
+          "Which color do you prefer?": "Green, my own answer"
+        }
+      },
+      "toolResponse": {
+        "questions": [
+          {
+            "question": "Which color do you prefer?",
+            "header": "Color",
+            "options": [
+              {
+                "label": "Red",
+                "description": "Choose red"
+              },
+              {
+                "label": "Blue",
+                "description": "Choose blue"
+              }
+            ],
+            "multiSelect": false
+          }
+        ],
+        "answers": {
+          "Which color do you prefer?": "Green, my own answer"
+        }
+      },
+      "permissionMode": "auto"
+    },
+    {
+      "source": "hook",
+      "ms": 9043,
+      "event": "PostToolBatch",
+      "sessionId": "id-1",
+      "promptId": "id-6",
+      "permissionMode": "auto"
+    },
+    {
+      "source": "transcript",
+      "ms": 9092,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-13",
+      "blocks": [
+        {
+          "type": "tool_use",
+          "toolUseId": "id-7",
+          "name": "AskUserQuestion"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 9092,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "hook_success"
+    },
+    {
+      "source": "transcript",
+      "ms": 9092,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "tool_result",
+          "toolUseId": "id-7"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 10033,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "attachmentType": "total_tokens_reminder"
+    },
+    {
+      "source": "hook",
+      "ms": 10060,
+      "event": "MessageDisplay",
+      "sessionId": "id-1",
+      "promptId": "id-6",
+      "turnId": "id-8",
+      "messageId": "id-9",
+      "index": 0,
+      "final": true,
+      "delta": "Green, my own answer"
+    },
+    {
+      "source": "hook",
+      "ms": 10065,
+      "event": "Stop",
+      "sessionId": "id-1",
+      "promptId": "id-6",
+      "permissionMode": "auto",
+      "lastAssistantMessage": "Green, my own answer"
+    },
+    {
+      "source": "transcript",
+      "ms": 10139,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "messageId": "id-14",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Green, my own answer"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 10139,
+      "type": "system",
+      "subtype": "stop_hook_summary",
+      "entrypoint": "cli",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 10139,
+      "type": "system",
+      "subtype": "turn_duration",
+      "entrypoint": "cli",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 11015,
+      "type": "file-history-snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 11015,
+      "type": "last-prompt",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "transcript",
+      "ms": 11015,
+      "type": "cost-state",
+      "sessionId": "id-1"
+    },
+    {
+      "source": "hook",
+      "ms": 11034,
+      "event": "SessionEnd",
+      "sessionId": "id-1",
+      "promptId": "id-10"
+    },
+    {
+      "source": "transcript",
+      "ms": 11121,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<local-command-caveat>The command below was run directly in Claude Code, not sent to you as a request, and its output goes straight to the user. It's recorded here as context for later messages.</local-command-caveat>"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 11121,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<command-name>/exit</command-name>\n            <command-message>exit</command-message>\n            <command-args></command-args>"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 11121,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<local-command-stdout>Catch you later!</local-command-stdout>"
+        }
+      ]
+    }
+  ]
+}
