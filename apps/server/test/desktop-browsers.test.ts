@@ -698,6 +698,60 @@ describe("desktop browser public API", () => {
     });
   });
 
+  it("повторяет неудавшееся освобождение нативной аренды и запрещает новые подключения", async () => {
+    await withBrowserTest(async (test) => {
+      const lease = await test.acquire();
+      let releases = 0;
+      test.intercept(({ command }) => {
+        if (command.type !== "desktop.browser.release_control") return null;
+        releases += 1;
+        return releases === 1
+          ? {
+              ok: false,
+              errorCode: "internal_error",
+              errorMessage: "Temporary release failure",
+            }
+          : { ok: true, result: { ok: true } };
+      });
+      expect(
+        (await test.post("release", test.leaseRequest(lease.leaseId))).status,
+      ).toBeGreaterThanOrEqual(400);
+      expect(
+        (await test.post("connection", test.leaseRequest(lease.leaseId)))
+          .status,
+      ).toBe(409);
+      expect(
+        (await test.post("release", test.leaseRequest(lease.leaseId))).status,
+      ).toBe(200);
+      expect(releases).toBe(2);
+      expect(
+        (await test.post("release", test.leaseRequest(lease.leaseId))).status,
+      ).toBe(200);
+      expect(releases).toBe(2);
+    });
+  });
+
+  it("объединяет одновременные запросы освобождения одной аренды", async () => {
+    await withBrowserTest(async (test) => {
+      const lease = await test.acquire();
+      const pending = createDeferredPromise<HostRpcHandlerResult>();
+      let releases = 0;
+      test.intercept(({ command }) => {
+        if (command.type !== "desktop.browser.release_control") return null;
+        releases += 1;
+        return pending.promise;
+      });
+      const first = test.post("release", test.leaseRequest(lease.leaseId));
+      await vi.waitFor(() => expect(releases).toBe(1));
+      const second = test.post("release", test.leaseRequest(lease.leaseId));
+      await test.post("connection", test.leaseRequest(lease.leaseId));
+      pending.resolve({ ok: true, result: { ok: true } });
+      expect((await first).status).toBe(200);
+      expect((await second).status).toBe(200);
+      expect(releases).toBe(1);
+    });
+  });
+
   it("revokes expired control at the native host and denies subsequent connections", async () => {
     await withBrowserTest(async (test) => {
       const lease = await test.acquire({ ttlMs: 1000 });

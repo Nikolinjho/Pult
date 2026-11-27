@@ -1,0 +1,47 @@
+{
+  "name": "pult-plugin-pult--browser-tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read and control Pult browser tabs with Playwright tools for agents.",
+  "engines": {
+    "pult": ">=0.0",
+    "bbPluginSdk": ">=0.6.179"
+  },
+  "pult": {
+    "name": "Browser Tools",
+    "description": "Read pages, inspect frames and elements, click and fill in the built-in Pult browser.",
+    "branding": {
+      "icon": "Globe"
+    },
+    "server": "./server.ts",
+    "host": "./host.ts",
+    "skills": [
+      "skills"
+    ]
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsrs --noEmit",
+    "lint:type-aware": "oxlint -c ../../.oxlintrc.type-aware.json",
+    "test": "vitest run --config vitest.config.ts",
+    "prepare:bundled": "pult-plugin-build prepare-bundled",
+    "smoke:desktop": "node --conditions=source --import tsx smoke.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.64.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@pult/plugin-build": "workspace:*",
+    "@pult/plugin-sdk": "workspace:*",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^22.20.5",
+    "better-sqlite3": "12.11.1",
+    "cron-parser": "^5.10.3",
+    "hono": "4.13.16",
+    "tsrs": "0.18.0-ts7.1.0-dev.20260929",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "^4.1.12"
+  }
+}

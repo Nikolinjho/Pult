@@ -41,6 +41,7 @@
     "pult-plugin-tasks": "workspace:*",
     "pult-plugin-theme-preview": "workspace:*",
     "pult-plugin-thread-list": "workspace:*",
-    "pult-plugin-pult--storage-retention": "workspace:*"
+    "pult-plugin-pult--storage-retention": "workspace:*",
+    "pult-plugin-pult--browser-tools": "workspace:*"
   }
 }
