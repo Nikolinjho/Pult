@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Thread title rules:** Settings → AI services → Thread title rules, or `bb settings general threadTitleInstructions '<rules>'`, adds your naming rules to the thread title prompt, for example `<project> · <task in 2–5 words>`.
+- **Quick open follows the agent and your worktrees:** Quick open file and `pult thread workspace-folders` now also add repositories that the agent names in its replies or works in through its tools (command folders, read, changed, and searched files), not only ones you name. Git worktrees of a registered project are included too, even when they were created with plain `git worktree add` outside Pult; they show as `storefront · compact-card-v2` with the branch in the tooltip, and file search inside them respects `.gitignore`. A machine that cannot list worktrees keeps showing its checkouts.
 - An AI service whose status check takes up to 5 seconds is no longer skipped as "Not responding". Codex on a busy machine regularly needed 2–3 seconds, so thread titles fell back to the start of the prompt.
 
 ## 0.50.0

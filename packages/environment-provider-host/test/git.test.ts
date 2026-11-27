@@ -2,7 +2,11 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { readGitRepositoryState, runGit } from "../src/git.js";
+import {
+  listGitWorktrees,
+  readGitRepositoryState,
+  runGit,
+} from "../src/git.js";
 
 const tempDirs: string[] = [];
 
@@ -72,5 +76,35 @@ describe("readGitRepositoryState", () => {
     },
   ])("reports $expected for $name", async ({ expected, setup }) => {
     expect(await readGitRepositoryState(await setup())).toBe(expected);
+  });
+});
+
+describe("listGitWorktrees", () => {
+  it("lists the main checkout and worktrees added outside bb with their branches", async () => {
+    const repoPath = await initRepo();
+    await commitFile(repoPath);
+    const branchWorktree = path.join(await makeTempDir(), "feature");
+    const detachedWorktree = path.join(await makeTempDir(), "detached");
+    await runGit(["worktree", "add", "-b", "feat/x", branchWorktree], {
+      cwd: repoPath,
+    });
+    await runGit(["worktree", "add", "--detach", detachedWorktree], {
+      cwd: repoPath,
+    });
+
+    const worktrees = await listGitWorktrees(branchWorktree);
+    const realPath = (value: string) => fs.realpath(value);
+
+    expect(worktrees[0]).toEqual({
+      path: await realPath(repoPath),
+      branchName: "main",
+    });
+    expect(worktrees.slice(1)).toEqual(
+      expect.arrayContaining([
+        { path: await realPath(branchWorktree), branchName: "feat/x" },
+        { path: await realPath(detachedWorktree), branchName: null },
+      ]),
+    );
+    expect(worktrees).toHaveLength(3);
   });
 });

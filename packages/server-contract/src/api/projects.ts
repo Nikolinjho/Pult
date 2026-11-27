@@ -177,6 +177,7 @@ export const projectPathsQuerySchema = z
     limit: z.string().regex(/^\d+$/).optional(),
     includeFiles: pathListIncludeQueryValueSchema,
     includeDirectories: pathListIncludeQueryValueSchema,
+    worktreePath: z.string().min(1).optional(),
   })
   .partial({
     hostId: true,
@@ -184,7 +185,15 @@ export const projectPathsQuerySchema = z
     query: true,
     limit: true,
   })
-  .superRefine(rejectMultipleWorkspaceSelectors);
+  .superRefine(rejectMultipleWorkspaceSelectors)
+  .superRefine((query, context) => {
+    if (query.worktreePath !== undefined && query.environmentId !== undefined) {
+      context.addIssue({
+        code: "custom",
+        message: "worktreePath and environmentId are mutually exclusive",
+      });
+    }
+  });
 export type ProjectPathsQuery = z.infer<typeof projectPathsQuerySchema>;
 
 export const projectBranchesQuerySchema = branchListQuerySchema

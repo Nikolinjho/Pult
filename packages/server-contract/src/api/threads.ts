@@ -1448,12 +1448,17 @@ export type ThreadStoragePathListResponse = z.infer<
   typeof threadStoragePathListResponseSchema
 >;
 
+export const threadWorkspaceFolderKindSchema = z.enum(["checkout", "worktree"]);
+
 export const threadWorkspaceFoldersResponseSchema = z.array(
   z.object({
+    id: z.string(),
+    kind: threadWorkspaceFolderKindSchema,
     projectId: z.string(),
     name: z.string(),
     path: z.string(),
     hostId: z.string(),
+    branchName: z.string().nullable(),
   }),
 );
 export type ThreadWorkspaceFoldersResponse = z.infer<

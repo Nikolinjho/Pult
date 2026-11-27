@@ -919,6 +919,22 @@ const gitCheckoutInspectionSchema = z.object({
   checkout: gitCheckoutRefSchema,
 });
 
+const hostListGitWorktreesCommandSchema = z
+  .object({
+    type: z.literal("host.list_git_worktrees"),
+    path: z.string().min(1),
+  })
+  .strict();
+
+const gitWorktreeListSchema = z.object({
+  worktrees: z.array(
+    z.object({
+      path: z.string().min(1),
+      branchName: z.string().min(1).nullable(),
+    }),
+  ),
+});
+
 const hostListBranchOptionsCommandSchema = z
   .object({
     type: z.literal("host.list_branch_options"),
@@ -1821,6 +1837,15 @@ export const hostDaemonCommandRegistry = {
     type: "host.inspect_git_checkout",
     schema: hostInspectGitCheckoutCommandSchema,
     resultSchema: gitCheckoutInspectionSchema,
+    transport: "onlineRpc",
+    retryable: true,
+    flushEventsBeforeResult: false,
+    envLane: null,
+  }),
+  "host.list_git_worktrees": defineHostDaemonCommandDescriptor({
+    type: "host.list_git_worktrees",
+    schema: hostListGitWorktreesCommandSchema,
+    resultSchema: gitWorktreeListSchema,
     transport: "onlineRpc",
     retryable: true,
     flushEventsBeforeResult: false,

@@ -88,6 +88,36 @@ export async function findWorktreeForBranch(
   return null;
 }
 
+export interface GitWorktree {
+  path: string;
+  branchName: string | null;
+}
+
+export function parseGitWorktreeList(output: string): GitWorktree[] {
+  const worktrees: GitWorktree[] = [];
+  let current: GitWorktree | null = null;
+  for (const line of output.split("\n")) {
+    if (line.startsWith("worktree ")) {
+      current = { path: line.slice("worktree ".length), branchName: null };
+      worktrees.push(current);
+    } else if (current !== null && line.startsWith("branch refs/heads/")) {
+      current.branchName = line.slice("branch refs/heads/".length);
+    }
+  }
+  return worktrees;
+}
+
+export async function listGitWorktrees(
+  cwd: string,
+  options: GitTimeoutOptions = {},
+): Promise<GitWorktree[]> {
+  const result = await runGit(["worktree", "list", "--porcelain"], {
+    cwd,
+    ...options,
+  });
+  return parseGitWorktreeList(result.stdout);
+}
+
 export const {
   readGitRepo,
   readCheckoutRef,

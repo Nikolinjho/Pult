@@ -60,6 +60,7 @@ import {
   threadQueryKey,
   threadTabsQueryKey,
   threadSearchQueryKeyPrefix,
+  threadWorkspaceFoldersQueryKeyPrefix,
   terminalsQueryKey,
   threadsQueryKey,
   threadStorageFilePreviewQueryKeyPrefix,
@@ -362,6 +363,7 @@ export const REALTIME_THREAD_CHANGE_REGISTRY = {
       dirtyThreadSearchQueriesForCompletedTurn,
       dirtyThreadTimelineQueriesForAppendedEvents,
       dirtyThreadTurnRequestQueries,
+      dirtyThreadWorkspaceFoldersForCompletedTurn,
     ],
   },
   "history-rewritten": {
@@ -904,6 +906,14 @@ function dirtyThreadTimelineQueriesForAppendedEvents(
       queryKeys: outlineQueryKeys,
     });
   }
+}
+
+function dirtyThreadWorkspaceFoldersForCompletedTurn({
+  eventTypes,
+  threadId,
+}: ThreadRealtimeDirtyContext): QueryKey[] {
+  if (!threadId || !eventTypes?.includes("turn/completed")) return [];
+  return [threadWorkspaceFoldersQueryKeyPrefix(threadId)];
 }
 
 function dirtyThreadTurnRequestQueries({
