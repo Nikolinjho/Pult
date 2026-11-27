@@ -87,6 +87,7 @@ export interface RuntimeSession {
 export async function createRuntime(args: {
   target: Target;
   wsEndpoint: string;
+  tempDir: string;
   signal: AbortSignal;
 }): Promise<RuntimeSession> {
   const target = targetSchema.parse(args.target);
@@ -107,11 +108,13 @@ export async function createRuntime(args: {
     );
   if (args.signal.aborted)
     throw new BrowserToolsError("Browser operation cancelled");
-  const chromium = await loadChromium().catch(() => {
-    throw new BrowserToolsError(
-      "Browser connection failed; reconnect to the Pult tab",
-    );
-  });
+  const chromium = await loadChromium(import.meta.url, args.tempDir).catch(
+    () => {
+      throw new BrowserToolsError(
+        "Browser connection failed; reconnect to the Pult tab",
+      );
+    },
+  );
   if (args.signal.aborted)
     throw new BrowserToolsError("Browser operation cancelled");
   const connecting = chromium.connectOverCDP(args.wsEndpoint, {

@@ -1,19 +1,36 @@
 {
   "extends": ["//"],
   "tasks": {
+    "generate:playwright": {
+      "inputs": [
+        "package.json",
+        "scripts/generate-playwright.mjs",
+        "$TURBO_ROOT$/pnpm-lock.yaml"
+      ],
+      "outputs": ["generated/playwright-distribution.ts"]
+    },
     "typecheck": {
-      "dependsOn": ["@pult/plugin-sdk#build:types", "topo"],
+      "dependsOn": [
+        "generate:playwright",
+        "@pult/plugin-sdk#build:types",
+        "topo"
+      ],
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/packages/plugin-registry/flavors/**"
       ]
     },
     "build": {
-      "dependsOn": ["@pult/plugin-sdk#build:types", "@pult/cli#build"],
+      "dependsOn": [
+        "generate:playwright",
+        "@pult/plugin-sdk#build:types",
+        "@pult/cli#build"
+      ],
       "cache": false
     },
     "test": {
       "dependsOn": [
+        "generate:playwright",
         "//#ensure-native-modules",
         "@pult/plugin-sdk#build",
         "topo"
@@ -27,7 +44,10 @@
     "smoke:desktop": {
       "cache": false,
       "passThroughEnv": ["PULT_SERVER_URL", "PULT_THREAD_ID", "PULT_PROJECT_ID"],
-      "dependsOn": ["topo"]
+      "dependsOn": ["generate:playwright", "topo"]
+    },
+    "prepare:bundled": {
+      "dependsOn": ["generate:playwright", "topo", "^build"]
     }
   }
 }

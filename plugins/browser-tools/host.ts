@@ -137,6 +137,7 @@ export function createHostEntry(factory = createRuntime) {
             factory({
               target: input.target,
               wsEndpoint: input.wsEndpoint,
+              tempDir: context.experimental_paths.tempDir,
               signal: AbortSignal.any([abort.signal, context.lifecycle.signal]),
             }),
           ),

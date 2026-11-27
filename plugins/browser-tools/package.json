@@ -21,7 +21,8 @@
     ]
   },
   "scripts": {
-    "build": "node build.mjs",
+    "generate:playwright": "node scripts/generate-playwright.mjs",
+    "build": "node ../../apps/cli/dist/index.js plugin build",
     "typecheck": "tsrs --noEmit",
     "lint:type-aware": "oxlint -c ../../.oxlintrc.type-aware.json",
     "test": "vitest run --config vitest.config.ts",
