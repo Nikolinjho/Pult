@@ -790,6 +790,7 @@
       ],
       "outputs": [".query-plan/**"],
       "dependsOn": [
+        "pult-plugin-pult--browser-tools#generate:playwright",
         "@pult/agent-runtime#generate:test-bridges",
         "pult-plugin-pult-guide#generate:api-index",
         "//#ensure-native-modules",

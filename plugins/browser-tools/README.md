@@ -51,10 +51,12 @@ install the new plugin or restart the main application. Without `--harness`,
 the task uses the installed `pult browser-tools` command.
 
 Use `--harness --built` to run the same native checks against compiled server
-and host bundles. Both harness modes use real Pult tabs and real Playwright
+and the single host artifact that the daemon receives. Both harness modes use real Pult tabs and real Playwright
 connections; no fake browser is involved.
 
-The build stages the pinned Playwright distribution under `dist/vendor/` with
-its license and runtime assets. Bundled runtime preparation uses the same
-asset staging hook. Native `--built` checks copy the host bundle into an
-isolated directory without node_modules before connecting to Pult.
+The generator embeds the pinned Playwright distribution, its license and runtime
+assets as a compressed archive inside the host artifact. The daemon transfers
+one file; the host unpacks the library into its SDK worker temp directory.
+The daemon removes that directory when the worker ends. No host wire changes
+or installed node_modules are required. Native `--built` checks use the real daemon PluginHostManager to verify,
+cache and execute only host.mjs in a child process before connecting to Pult.

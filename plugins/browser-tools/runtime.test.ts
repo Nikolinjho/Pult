@@ -97,6 +97,7 @@ async function open() {
   const runtime = await createRuntime({
     target,
     wsEndpoint,
+    tempDir: "/test/browser-tools-worker",
     signal: new AbortController().signal,
   });
   sessions.push(runtime);
@@ -418,7 +419,12 @@ describe("сессия встроенного браузера", () => {
   it("отмена при загрузке Playwright не начинает подключение к браузеру", async () => {
     const { browser, connect } = fixture();
     const abort = new AbortController();
-    const opening = createRuntime({ target, wsEndpoint, signal: abort.signal });
+    const opening = createRuntime({
+      target,
+      wsEndpoint,
+      tempDir: "/test/browser-tools-worker",
+      signal: abort.signal,
+    });
     const rejected = expect(opening).rejects.toThrow(/cancelled/i);
     abort.abort();
     await rejected;
@@ -435,7 +441,12 @@ describe("сессия встроенного браузера", () => {
       }),
     );
     const abort = new AbortController();
-    const opening = createRuntime({ target, wsEndpoint, signal: abort.signal });
+    const opening = createRuntime({
+      target,
+      wsEndpoint,
+      tempDir: "/test/browser-tools-worker",
+      signal: abort.signal,
+    });
     const rejected = expect(opening).rejects.toThrow(/cancelled/i);
     await vi.waitFor(() => expect(connect).toHaveBeenCalledOnce());
     connected(browser as unknown as Browser);
@@ -670,7 +681,7 @@ describe("сессия встроенного браузера", () => {
       });
       const runtime = await createRuntime({
         target: { hostId: "host", instanceId: "instance", generation: "generation", tabId: "tab" },
-        wsEndpoint: "ws://127.0.0.1:1/private", signal: new AbortController().signal,
+        wsEndpoint: "ws://127.0.0.1:1/private", tempDir: "/test/browser-tools-worker", signal: new AbortController().signal,
       });
       try {
         const snapshot = await runtime.snapshot(12, new AbortController().signal);
