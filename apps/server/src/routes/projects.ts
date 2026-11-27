@@ -109,8 +109,24 @@ import {
   resolveProjectCommandWorkspace,
   resolveProjectWorkspaceTarget,
 } from "../services/projects/project-workspace.js";
+import { findProjectWorktree } from "../services/projects/project-worktrees.js";
 
 type ProjectResponseProjectFields = Omit<ProjectResponse, "sources">;
+
+async function requireProjectWorktreePath(
+  deps: AppDeps,
+  args: { hostId: string; sourcePath: string; worktreePath: string },
+): Promise<string> {
+  const worktree = await findProjectWorktree(deps, args);
+  if (worktree === null) {
+    throw new ApiError(
+      404,
+      "invalid_request",
+      "Path is not a git worktree of the project on this host",
+    );
+  }
+  return worktree.path;
+}
 
 function toProjectResponseProjectFields(
   project: ProjectResponseProjectFields,
@@ -711,6 +727,14 @@ export function registerProjectRoutes(app: Hono, deps: AppDeps): void {
       environmentId: query.environmentId,
       hostId: query.hostId,
     });
+    const searchPath =
+      query.worktreePath === undefined
+        ? target.path
+        : await requireProjectWorktreePath(deps, {
+            hostId: target.hostId,
+            sourcePath: target.path,
+            worktreePath: query.worktreePath,
+          });
     const inclusion = parsePathKindInclusion({
       includeFiles: query.includeFiles,
       includeDirectories: query.includeDirectories,
@@ -721,7 +745,7 @@ export function registerProjectRoutes(app: Hono, deps: AppDeps): void {
       timeoutMs: COMMAND_TIMEOUT_MS,
       command: {
         type: "host.list_paths",
-        path: target.path,
+        path: searchPath,
         ...(query.match ? { match: query.match } : {}),
         ...(query.query ? { query: query.query } : {}),
         limit,

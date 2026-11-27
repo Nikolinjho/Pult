@@ -68,9 +68,7 @@ export function useFileSearchSuggestions(
   const folders =
     selectedFolderId === null
       ? workspaceFolders
-      : workspaceFolders.filter(
-          (folder) => folder.projectId === selectedFolderId,
-        );
+      : workspaceFolders.filter((folder) => folder.id === selectedFolderId);
   const searchDefaultSources = selectedFolderId === null;
   const pathSuggestions = usePathSuggestions({
     match: args.match,
@@ -91,6 +89,7 @@ export function useFileSearchSuggestions(
         projectId: folder.projectId,
         hostId: folder.hostId,
         environmentId: null,
+        worktreePath: folder.kind === "worktree" ? folder.path : null,
         query: debouncedQuery,
         limit: args.limit,
         includeFiles: true,

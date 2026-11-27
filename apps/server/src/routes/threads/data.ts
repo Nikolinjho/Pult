@@ -346,8 +346,10 @@ export function registerThreadDataRoutes(app: Hono, deps: AppDeps): void {
     );
   });
 
-  get(routes.workspaceFolders, (context) =>
-    context.json(listThreadWorkspaceFolders(deps, context.req.param("id"))),
+  get(routes.workspaceFolders, async (context) =>
+    context.json(
+      await listThreadWorkspaceFolders(deps, context.req.param("id")),
+    ),
   );
 
   get(routes.promptHistory, (context, query) => {

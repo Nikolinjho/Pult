@@ -4263,6 +4263,35 @@ export function getTurnFinalAgentMessageEventRow(
   );
 }
 
+export interface ListCompletedItemEventRowsArgs {
+  afterSequence?: number;
+  itemKind: ThreadEventItemType;
+  limit: number;
+  threadId: string;
+}
+
+export function listCompletedItemEventRows(
+  db: DbConnection,
+  args: ListCompletedItemEventRowsArgs,
+): StoredEventRow[] {
+  return db
+    .select(storedEventRowSqlFields(null))
+    .from(sql`${events} INDEXED BY events_thread_type_item_kind_sequence_idx`)
+    .where(
+      and(
+        eq(events.threadId, args.threadId),
+        eq(events.type, "item/completed"),
+        eq(events.itemKind, args.itemKind),
+        args.afterSequence === undefined
+          ? undefined
+          : gt(events.sequence, args.afterSequence),
+      ),
+    )
+    .orderBy(events.sequence)
+    .limit(args.limit)
+    .all();
+}
+
 interface ListLatestTurnFinalAgentMessageEventRowsArgs {
   limit: number;
   threadId: string;
