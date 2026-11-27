@@ -68,6 +68,15 @@ pult guide
 показывает шаги доступа с iPhone, а `pult tailscale status` выводит состояние
 и адрес приватного доступа.
 
+## Метка клиента Claude Code
+
+Claude-провайдер запускает Claude Code через Agent SDK и передаёт `CLAUDE_CODE_ENTRYPOINT=pult`. Прежнее значение `cli` Claude Code в SDK-режиме превращал в `sdk-cli`, а пятичасовое окно подписки считается по этой метке: см. [anthropics/claude-code#97074](https://github.com/anthropics/claude-code/issues/97074) и [get-bb/bb#6951](https://github.com/get-bb/bb/issues/6951). Перенос на интерактивный CLI не состоялся: в интерактивном режиме нет промежуточного вывода текста и thinking, а у CLI нет структурного каталога встроенных команд.
+
+- Метку выставляет только `buildSessionEnv` в `plugins/provider-claude-code/src/bridge/bridge.ts`. Её получают сессии, resume, fork, пробы моделей и команд, context usage и проверки состояния провайдера. Унаследованные `CLAUDE_CODE_ENTRYPOINT` и `CLAUDE_AGENT_SDK_CLIENT_APP` перезаписываются или удаляются.
+- Настройки для метки нет. `envVars` треда не возвращают `cli` или `sdk-cli` и не выдают Pult за другой клиент.
+- Дочерние процессы инструментов наследуют метку. `claude`, запущенный из Bash-инструмента треда, тоже записывается как `pult`.
+- Проверка: `grep -ho '"entrypoint":"[^"]*"'` по transcript новой сессии в `~/.claude/projects/` показывает только `pult`.
+
 ## Резервная копия
 
 В установленном Пульте можно экспортировать резервную копию работающего сервера и восстановить её в отдельный каталог:

@@ -1845,7 +1845,7 @@ function buildSessionEnv(
 ): NodeJS.ProcessEnv {
   const sessionEnv: NodeJS.ProcessEnv = {
     ...buildProviderCliEnv(envVars),
-    CLAUDE_CODE_ENTRYPOINT: "cli",
+    CLAUDE_CODE_ENTRYPOINT: "pult",
   };
   delete sessionEnv.CLAUDE_AGENT_SDK_CLIENT_APP;
   return sessionEnv;

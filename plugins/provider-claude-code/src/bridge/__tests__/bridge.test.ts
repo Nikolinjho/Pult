@@ -3952,6 +3952,186 @@ describe("bridge", () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
+  describe("метка клиента Claude Code", () => {
+    it.each(["sdk-cli", "sdk-ts", "cli"])(
+      "перезаписывает унаследованное значение %s меткой pult у нового треда",
+      async (inherited) => {
+        vi.stubEnv("CLAUDE_CODE_ENTRYPOINT", inherited);
+        vi.stubEnv("CLAUDE_AGENT_SDK_CLIENT_APP", "other-app");
+        const bridge = createBridgeJsonRpcTestHarness(handleLine);
+        const queries: ControlledClaudeQuery[] = [];
+        queryMock.mockImplementation(() => {
+          const query = createControlledClaudeQuery();
+          queries.push(query);
+          return query;
+        });
+        try {
+          await startBridgeThread({ bridge, threadId: "label-new" });
+          const env = getLatestQueryOptions().env;
+          expect(env?.CLAUDE_CODE_ENTRYPOINT).toBe("pult");
+          expect(env?.CLAUDE_AGENT_SDK_CLIENT_APP).toBeUndefined();
+        } finally {
+          vi.unstubAllEnvs();
+          await stopBridgeThread({ bridge, queries, threadId: "label-new" });
+          bridge.restore();
+        }
+      },
+    );
+
+    it.each(["cli", "sdk-cli", "claude-vscode"])(
+      "не даёт envVars треда вернуть метку %s",
+      async (override) => {
+        const bridge = createBridgeJsonRpcTestHarness(handleLine);
+        const queries: ControlledClaudeQuery[] = [];
+        queryMock.mockImplementation(() => {
+          const query = createControlledClaudeQuery();
+          queries.push(query);
+          return query;
+        });
+        try {
+          bridge.sendRequest(1, "thread/start", {
+            cwd: "/tmp/worktree",
+            instructionMode: "append",
+            options: {
+              ...canonicalOptions({}),
+              envVars: {
+                CLAUDE_CODE_ENTRYPOINT: override,
+                CLAUDE_AGENT_SDK_CLIENT_APP: "other-app",
+              },
+            },
+            threadId: "label-envvars",
+          });
+          await bridge.waitForResponse(1);
+          const env = getLatestQueryOptions().env;
+          expect(env?.CLAUDE_CODE_ENTRYPOINT).toBe("pult");
+          expect(env?.CLAUDE_AGENT_SDK_CLIENT_APP).toBeUndefined();
+        } finally {
+          await stopBridgeThread({
+            bridge,
+            queries,
+            threadId: "label-envvars",
+          });
+          bridge.restore();
+        }
+      },
+    );
+
+    it("передаёт метку pult при возобновлении треда", async () => {
+      vi.stubEnv("CLAUDE_CODE_ENTRYPOINT", "sdk-cli");
+      const bridge = createBridgeJsonRpcTestHarness(handleLine);
+      const queries: ControlledClaudeQuery[] = [];
+      queryMock.mockImplementation(() => {
+        const query = createControlledClaudeQuery();
+        queries.push(query);
+        return query;
+      });
+      try {
+        sendResumeThread({
+          bridge,
+          requestId: 1,
+          threadId: "label-resume",
+          providerThreadId: "label-resume-provider",
+        });
+        await bridge.waitForResponse(1);
+        expect(getLatestQueryOptions().env?.CLAUDE_CODE_ENTRYPOINT).toBe(
+          "pult",
+        );
+      } finally {
+        vi.unstubAllEnvs();
+        await stopBridgeThread({ bridge, queries, threadId: "label-resume" });
+        bridge.restore();
+      }
+    });
+
+    it("передаёт метку pult в сессию после fork", async () => {
+      vi.stubEnv("CLAUDE_CODE_ENTRYPOINT", "sdk-cli");
+      const root = mkdtempSync(join(tmpdir(), "bb-claude-label-fork-"));
+      tempDirs.push(root);
+      const transcriptDir = join(root, "projects", "-tmp-worktree");
+      mkdirSync(transcriptDir, { recursive: true });
+      const sourceSessionId = randomUUID();
+      const messageId = randomUUID();
+      writeFileSync(
+        join(transcriptDir, `${sourceSessionId}.jsonl`),
+        `${JSON.stringify({
+          type: "user",
+          uuid: messageId,
+          parentUuid: null,
+          sessionId: sourceSessionId,
+          cwd: "/tmp/worktree",
+          isSidechain: false,
+          timestamp: "2026-10-26T00:00:00.000Z",
+          message: { role: "user", content: "question" },
+        })}\n`,
+      );
+      const bridge = createBridgeJsonRpcTestHarness(handleLine);
+      const queries: ControlledClaudeQuery[] = [];
+      queryMock.mockImplementation(() => {
+        const query = createControlledClaudeQuery();
+        queries.push(query);
+        return query;
+      });
+      try {
+        bridge.sendRequest(1, "thread/fork", {
+          threadId: "label-fork",
+          cwd: "/tmp/worktree",
+          instructionMode: "append",
+          sourceProviderThreadId: sourceSessionId,
+          sourceProviderCheckpointId: messageId,
+          options: {
+            ...canonicalOptions({}),
+            envVars: { CLAUDE_CONFIG_DIR: root },
+          },
+        });
+        expect((await bridge.waitForResponse(1)).error).toBeUndefined();
+        expect(getLatestQueryOptions().env?.CLAUDE_CODE_ENTRYPOINT).toBe(
+          "pult",
+        );
+      } finally {
+        vi.unstubAllEnvs();
+        await stopBridgeThread({ bridge, queries, threadId: "label-fork" });
+        bridge.restore();
+      }
+    });
+
+    it("передаёт метку pult в пробы моделей, команд и состояния провайдера", async () => {
+      vi.stubEnv("CLAUDE_CODE_ENTRYPOINT", "sdk-cli");
+      const bridge = createBridgeJsonRpcTestHarness(handleLine);
+      queryMock.mockImplementation(() => ({
+        initializationResult: vi.fn().mockResolvedValue({
+          models: [],
+          commands: [],
+          account: {},
+        }),
+        close: vi.fn(),
+      }));
+      try {
+        bridge.sendRequest(1, "model/list", {
+          envVars: { CLAUDE_CODE_ENTRYPOINT: "cli", LABEL_PROBE: "models" },
+        });
+        await bridge.waitForResponse(1);
+        bridge.sendRequest(2, "commands/list", {
+          envVars: { CLAUDE_CODE_ENTRYPOINT: "cli" },
+          cwd: "/tmp/label-commands",
+        });
+        await bridge.waitForResponse(2);
+        bridge.sendRequest(3, "provider/health", {
+          envVars: { CLAUDE_CODE_ENTRYPOINT: "cli" },
+        });
+        await bridge.waitForResponse(3);
+
+        const probeEntrypoints = queryMock.mock.calls.map(
+          (call) => call[0]?.options.env?.CLAUDE_CODE_ENTRYPOINT,
+        );
+        expect(probeEntrypoints.length).toBeGreaterThanOrEqual(2);
+        expect(new Set(probeEntrypoints)).toEqual(new Set(["pult"]));
+      } finally {
+        vi.unstubAllEnvs();
+        bridge.restore();
+      }
+    });
+  });
+
   it("exposes the host HOME and CLAUDE settings cascade to the Claude SDK on thread/start", async () => {
     const bridge = createBridgeJsonRpcTestHarness(handleLine);
     const queries: ControlledClaudeQuery[] = [];
@@ -3983,7 +4163,7 @@ describe("bridge", () => {
 
       const queryOptions = getLatestQueryOptions();
       expect(queryOptions.env?.HOME).toBe("/Users/test-bb");
-      expect(queryOptions.env?.CLAUDE_CODE_ENTRYPOINT).toBe("cli");
+      expect(queryOptions.env?.CLAUDE_CODE_ENTRYPOINT).toBe("pult");
       expect(queryOptions.env?.CLAUDE_AGENT_SDK_CLIENT_APP).toBeUndefined();
       expect(queryOptions.settingSources).toEqual(["user", "project", "local"]);
 
