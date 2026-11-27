@@ -748,6 +748,9 @@ importers:
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
+      playwright-core:
+        specifier: 1.64.0
+        version: 1.64.0
       rimraf:
         specifier: ^6.1.4
         version: 6.1.4
@@ -15724,6 +15727,11 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
+  playwright-core@1.64.0:
+    resolution: {integrity: sha512-T9r+MZkTECl2+oUcZ26YgZzTrYidTsIhYYkJix+6iDOymOb1FB2RLLSOxRGnZGv5DStt+aduIVbt+E8WygXYpg==}
+    engines: {node: '>=20'}
+    hasBin: true
+
   plist@3.1.0:
     resolution: {integrity: sha512-uysumyrvkUX0rX/dEVqt8gC3sTBzd4zoWfLeS29nb53imdaXVvLINYXTI2GNqzaMuvacNx4uJQ8+b3zXR0pkgQ==}
     engines: {node: '>=10.4.0'}
@@ -28801,6 +28809,8 @@ snapshots:
       tslib: 2.9.1
 
   playwright-core@1.58.2: {}
+
+  playwright-core@1.64.0: {}
 
   plist@3.1.0:
     dependencies:

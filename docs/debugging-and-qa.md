@@ -999,6 +999,42 @@ only the event kinds the generator produces;
 
 ## Desktop Browser Smoke Tests
 
+Playwright 1.64 can connect directly to a leased built-in Pult tab:
+
+```js
+const browser = await chromium.connectOverCDP(connection.wsEndpoint, {
+  noDefaults: true,
+});
+const context = browser.contexts()[0];
+const page = context.pages()[0];
+const cdp = await context.newCDPSession(page);
+await cdp.send("Emulation.setUserAgentOverride", { userAgent });
+await cdp.detach();
+await browser.close();
+```
+
+Use `noDefaults: true` to leave browser download settings under the user's
+control. Scoped connections reject `Browser.setDownloadBehavior` and
+`Target.createBrowserContext`; they expose the existing browser context and
+only the tabs covered by the lease. A page CDP session supports native page
+domains, including `Emulation`. `browser.close()` disconnects the client and
+preserves user tabs. Only one client can use each leased endpoint at a time.
+
+Acquire a disposable tab using `pult browser acquire` and save its private
+connection file using `pult browser connection` as described by
+`pult guide browser`. Run this check against that built-in tab:
+
+```sh
+pnpm exec turbo run smoke:browser-playwright --filter=@pult/desktop -- --connection /absolute/path/to/connection.json --artifacts /tmp/pult-playwright-smoke
+```
+
+The check navigates the acquired tab to a local fixture, verifies real input
+and form submission, opens a CDP session, checks mobile viewport and
+JavaScript user-agent emulation, saves a screenshot, creates and closes a
+second scoped tab, and reconnects to the original document. It launches no
+external browser. Release the lease and close the disposable tab afterwards.
+Never publish the connection file or endpoint in an artifact.
+
 ```bash
 pnpm exec turbo run smoke:browser-cdp --filter=@pult/desktop > /tmp/browser-cdp-smoke.log 2>&1
 pnpm exec turbo run smoke:browser-cdp --filter=@pult/desktop -- --dev-browser /absolute/path/to/dev-browser > /tmp/browser-cdp-local-smoke.log 2>&1

@@ -2,6 +2,8 @@ import type { Event, WebContents } from "electron";
 import { jsonObjectSchema } from "@pult/domain";
 import { z } from "zod";
 import { captureDesktopBrowserCdpScreenshot } from "./desktop-browser-capture.js";
+import { desktopBrowserCdpTargetId } from "./desktop-browser-cdp.js";
+import { createDesktopBrowserCdpFrames } from "./desktop-browser-cdp-frames.js";
 import type {
   DesktopBrowserCdpAdapter,
   DesktopBrowserCdpPage,
@@ -30,8 +32,10 @@ function createPage(
   manager: DesktopBrowserViewManager,
   tabId: string,
   webContents: WebContents,
+  targetId: string,
   isCurrent: () => boolean,
 ): DesktopBrowserCdpPage {
+  const frames = createDesktopBrowserCdpFrames(targetId);
   let ownsAttachment = false;
   let generation = 0;
   let attachmentReady: Promise<void> | null = null;
@@ -98,8 +102,18 @@ function createPage(
       const attachmentGeneration = generation;
       const ready = nativeDebugger
         .sendCommand("Emulation.setFocusEmulationEnabled", { enabled: true })
-        .then((result) => {
+        .then(async (result) => {
           jsonObjectSchema.parse(result);
+          requireAttached();
+          if (generation !== attachmentGeneration)
+            throw new Error("Native browser debugger attachment changed");
+          const frameTree = jsonObjectSchema.parse(
+            await nativeDebugger.sendCommand("Page.getFrameTree"),
+          );
+          requireAttached();
+          if (generation !== attachmentGeneration)
+            throw new Error("Native browser debugger attachment changed");
+          frames.fromResult("Page.getFrameTree", frameTree);
           if (generation === attachmentGeneration) attachmentReady = null;
         });
       attachmentReady = ready;
@@ -155,14 +169,18 @@ function createPage(
       const result = jsonObjectSchema.parse(
         await (method === "Page.captureScreenshot"
           ? captureDesktopBrowserCdpScreenshot(webContents, params, sessionId)
-          : nativeDebugger.sendCommand(method, params, sessionId)),
+          : nativeDebugger.sendCommand(
+              method,
+              frames.toParams(params),
+              sessionId,
+            )),
       );
       signal?.throwIfAborted();
       requireAttached();
       if (commandGeneration !== generation) {
         throw new Error("Native browser debugger attachment changed");
       }
-      return result;
+      return frames.fromResult(method, result, sessionId);
     },
     onMessage(listener) {
       const onMessage = (
@@ -179,7 +197,11 @@ function createPage(
         if (!message.success || !ownsAttachment || !isCurrent()) return;
         listener(
           message.data.method,
-          message.data.params,
+          frames.fromEvent(
+            message.data.method,
+            message.data.params,
+            message.data.sessionId,
+          ),
           message.data.sessionId,
         );
       };
@@ -218,13 +240,18 @@ export function createDesktopBrowserCdpAdapter(
           let page = pages.get(webContents);
           if (page === undefined) {
             const owningScope = { ...scope };
-            page = createPage(args.manager, tabId, webContents, () =>
-              args.manager
-                .getAutomationTabs(owningScope)
-                .some(
-                  (tab) =>
-                    tab.tabId === tabId && tab.webContents === webContents,
-                ),
+            page = createPage(
+              args.manager,
+              tabId,
+              webContents,
+              desktopBrowserCdpTargetId(owningScope, tabId),
+              () =>
+                args.manager
+                  .getAutomationTabs(owningScope)
+                  .some(
+                    (tab) =>
+                      tab.tabId === tabId && tab.webContents === webContents,
+                  ),
             );
             pages.set(webContents, page);
           }

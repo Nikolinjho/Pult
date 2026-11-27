@@ -24,6 +24,7 @@ import { createDesktopBrowserBroker } from "../src/desktop-browser-broker.js";
 import { createDesktopBrowserBrokerClient } from "../src/desktop-browser-broker-client.js";
 import { captureDesktopBrowserPage } from "../src/desktop-browser-capture.js";
 import type { DesktopBrowserCdpPage } from "../src/desktop-browser-cdp.js";
+import { desktopBrowserCdpTargetId } from "../src/desktop-browser-cdp.js";
 import {
   browserPageEvaluationSource,
   createDesktopBrowserViewManager as createProductionDesktopBrowserViewManager,
@@ -357,7 +358,11 @@ const electronMock = vi.hoisted(() => {
           sessionId?: string,
         ) => Promise<unknown>
       >()
-      .mockResolvedValue({});
+      .mockImplementation(async (method) =>
+        method === "Page.getFrameTree"
+          ? { frameTree: { frame: { id: "native-main", url: "about:blank" } } }
+          : {},
+      );
 
     isAttached(): boolean {
       return this.attached;
@@ -1369,6 +1374,45 @@ function createCdpAdapterFixture() {
 }
 
 describe("DesktopBrowserCdpAdapter", () => {
+  it("согласует фреймы нативного адаптера с целью страницы до выполнения команд", async () => {
+    const { page, view, scope } = createCdpAdapterFixture();
+    const targetId = desktopBrowserCdpTargetId(scope, page.tabId);
+    page.attach();
+    await expect(page.send("Page.getFrameTree", {})).resolves.toMatchObject({
+      frameTree: { frame: { id: targetId } },
+    });
+    await page.send("Page.createIsolatedWorld", {
+      frameId: targetId,
+      worldName: "test",
+    });
+    expect(view.webContents.debugger.sendCommand).toHaveBeenLastCalledWith(
+      "Page.createIsolatedWorld",
+      { frameId: "native-main", worldName: "test" },
+      undefined,
+    );
+    const listener = vi.fn();
+    const unsubscribe = page.onMessage(listener);
+    view.webContents.debugger.emitMessage(
+      "Runtime.executionContextCreated",
+      {
+        context: {
+          id: 7,
+          auxData: { frameId: "native-main", isDefault: true },
+        },
+      },
+      "",
+    );
+    expect(listener).toHaveBeenCalledWith(
+      "Runtime.executionContextCreated",
+      {
+        context: { id: 7, auxData: { frameId: targetId, isDefault: true } },
+      },
+      "",
+    );
+    unsubscribe();
+    page.detach();
+  });
+
   it.each(["complete", "timeout"])(
     "requests frames only while a native screenshot is pending: %s",
     async (outcome) => {
@@ -1376,7 +1420,7 @@ describe("DesktopBrowserCdpAdapter", () => {
       const { page, view } = createCdpAdapterFixture();
       try {
         page.attach();
-        await Promise.resolve();
+        await page.send("Page.getFrameTree", {});
         let complete: (value: { data: string }) => void = () => {
           throw new Error("Screenshot not started");
         };
@@ -1464,8 +1508,10 @@ describe("DesktopBrowserCdpAdapter", () => {
       complete();
       await rejected;
       expect(
-        nativeSend.mock.calls.every(
-          ([method]) => method === "Emulation.setFocusEmulationEnabled",
+        nativeSend.mock.calls.every(([method]) =>
+          ["Emulation.setFocusEmulationEnabled", "Page.getFrameTree"].includes(
+            method,
+          ),
         ),
       ).toBe(true);
       if (mode === "cancel") {
@@ -1500,27 +1546,28 @@ describe("DesktopBrowserCdpAdapter", () => {
     expect(page.url).toBe("https://example.com/next");
     expect(page.title).toBe("Next");
     page.attach();
-    await Promise.resolve();
+    await page.send("Page.getFrameTree", {});
     page.attach();
-    await Promise.resolve();
+    await page.send("Page.getFrameTree", {});
     expect(view.webContents.debugger.attachCalls).toEqual(["1.3"]);
     manager.detach({ hostWindow, tabId: "browser:a" });
     expect(adapter.listTabs(scope)).toEqual([]);
     await expect(page.send("Runtime.enable", {})).rejects.toThrow(
       "no longer available",
     );
-    expect(
-      view.webContents.debugger.sendCommand,
-    ).toHaveBeenCalledExactlyOnceWith("Emulation.setFocusEmulationEnabled", {
-      enabled: true,
-    });
+    expect(view.webContents.debugger.sendCommand).toHaveBeenCalledWith(
+      "Emulation.setFocusEmulationEnabled",
+      {
+        enabled: true,
+      },
+    );
   });
 
   it("validates debugger JSON and forwards native child session IDs", async () => {
     const { page, view } = createCdpAdapterFixture();
     const nativeDebugger = view.webContents.debugger;
     page.attach();
-    await Promise.resolve();
+    await page.send("Page.getFrameTree", {});
     nativeDebugger.sendCommand.mockResolvedValueOnce({
       result: { value: [1, null, "ok"] },
     });
@@ -1574,7 +1621,7 @@ describe("DesktopBrowserCdpAdapter", () => {
     expect(nativeDebugger.detachCalls).toBe(0);
     nativeDebugger.detach();
     page.attach();
-    await Promise.resolve();
+    await page.send("Page.getFrameTree", {});
     expect(view.webContents.getBackgroundThrottling()).toBe(false);
     const listener = vi.fn();
     const offDetach = page.onDetach(listener);
@@ -1592,7 +1639,7 @@ describe("DesktopBrowserCdpAdapter", () => {
       "not attached",
     );
     page.attach();
-    await Promise.resolve();
+    await page.send("Page.getFrameTree", {});
     completeResponse();
     await expect(pending).rejects.toThrow("attachment changed");
     offDetach();
@@ -1604,6 +1651,10 @@ describe("DesktopBrowserCdpAdapter", () => {
   function holdCdpCaptures(view: (typeof electronMock.fakeViews)[number]) {
     const captures: Array<() => void> = [];
     view.webContents.debugger.sendCommand.mockImplementation((method) => {
+      if (method === "Page.getFrameTree")
+        return Promise.resolve({
+          frameTree: { frame: { id: "native-main", url: "about:blank" } },
+        });
       if (method !== "Page.captureScreenshot") return Promise.resolve({});
       return new Promise((resolve) =>
         captures.push(() => resolve({ data: "png" })),
@@ -1621,7 +1672,7 @@ describe("DesktopBrowserCdpAdapter", () => {
     const { page, view } = createCdpAdapterFixture();
     const completeCapture = holdCdpCaptures(view);
     page.attach();
-    await Promise.resolve();
+    await page.send("Page.getFrameTree", {});
     const nativeSend = view.webContents.debugger.sendCommand;
     const down = page.send("Input.dispatchMouseEvent", {
       type: "mousePressed",
@@ -1633,8 +1684,7 @@ describe("DesktopBrowserCdpAdapter", () => {
       x: 20,
       y: 20,
     });
-    expect(nativeSend).toHaveBeenNthCalledWith(
-      2,
+    expect(nativeSend).toHaveBeenCalledWith(
       "Page.captureScreenshot",
       {
         format: "png",
@@ -1645,7 +1695,11 @@ describe("DesktopBrowserCdpAdapter", () => {
     );
     completeCapture();
     await Promise.all([down, up]);
-    expect(nativeSend.mock.calls.slice(2).map((call) => call[1])).toEqual([
+    expect(
+      nativeSend.mock.calls
+        .filter((call) => call[0] === "Input.dispatchMouseEvent")
+        .map((call) => call[1]),
+    ).toEqual([
       { type: "mousePressed", x: 20, y: 20 },
       { type: "mouseReleased", x: 20, y: 20 },
     ]);
@@ -1680,7 +1734,7 @@ describe("DesktopBrowserCdpAdapter", () => {
       const { page, view } = createCdpAdapterFixture();
       const completeCapture = holdCdpCaptures(view);
       page.attach();
-      await Promise.resolve();
+      await page.send("Page.getFrameTree", {});
       const pending = page.send("Input.dispatchMouseEvent", {
         type: "mousePressed",
         x: 20,
@@ -1691,14 +1745,20 @@ describe("DesktopBrowserCdpAdapter", () => {
       else {
         page.detach();
         page.attach();
-        await Promise.resolve();
+        await page.send("Page.getFrameTree", {});
       }
       completeCapture();
       await rejected;
       expect(
         view.webContents.debugger.sendCommand.mock.calls
           .map((call) => call[0])
-          .filter((method) => method !== "Emulation.setFocusEmulationEnabled"),
+          .filter(
+            (method) =>
+              ![
+                "Emulation.setFocusEmulationEnabled",
+                "Page.getFrameTree",
+              ].includes(method),
+          ),
       ).toEqual(["Page.captureScreenshot"]);
       const next = page.send("Input.dispatchMouseEvent", {
         type: "mouseMoved",
@@ -1710,7 +1770,13 @@ describe("DesktopBrowserCdpAdapter", () => {
       expect(
         view.webContents.debugger.sendCommand.mock.calls
           .map((call) => call[0])
-          .filter((method) => method !== "Emulation.setFocusEmulationEnabled"),
+          .filter(
+            (method) =>
+              ![
+                "Emulation.setFocusEmulationEnabled",
+                "Page.getFrameTree",
+              ].includes(method),
+          ),
       ).toEqual([
         "Page.captureScreenshot",
         "Page.captureScreenshot",
@@ -1723,7 +1789,7 @@ describe("DesktopBrowserCdpAdapter", () => {
   it("retries a failed render capture before dispatching later input", async () => {
     const { page, view } = createCdpAdapterFixture();
     page.attach();
-    await Promise.resolve();
+    await page.send("Page.getFrameTree", {});
     const nativeSend = view.webContents.debugger.sendCommand;
     nativeSend.mockRejectedValueOnce(new Error("Temporary capture failure"));
     await expect(
@@ -1734,7 +1800,13 @@ describe("DesktopBrowserCdpAdapter", () => {
     expect(
       nativeSend.mock.calls
         .map((call) => call[0])
-        .filter((method) => method !== "Emulation.setFocusEmulationEnabled"),
+        .filter(
+          (method) =>
+            ![
+              "Emulation.setFocusEmulationEnabled",
+              "Page.getFrameTree",
+            ].includes(method),
+        ),
     ).toEqual([
       "Page.captureScreenshot",
       "Page.captureScreenshot",
@@ -1747,7 +1819,7 @@ describe("DesktopBrowserCdpAdapter", () => {
     const { page, view } = createCdpAdapterFixture();
     const completeCapture = holdCdpCaptures(view);
     page.attach();
-    await Promise.resolve();
+    await page.send("Page.getFrameTree", {});
     const controller = new AbortController();
     const cancelled = page.send(
       "Input.dispatchMouseEvent",
@@ -1766,7 +1838,11 @@ describe("DesktopBrowserCdpAdapter", () => {
     completeCapture();
     await rejected;
     await surviving;
-    expect(view.webContents.debugger.sendCommand.mock.calls).toEqual([
+    expect(
+      view.webContents.debugger.sendCommand.mock.calls.filter(
+        ([method]) => method !== "Page.getFrameTree",
+      ),
+    ).toEqual([
       ["Emulation.setFocusEmulationEnabled", { enabled: true }],
       [
         "Page.captureScreenshot",
@@ -2603,7 +2679,13 @@ describe("DesktopBrowserViewManager", () => {
           debuggerApi.sendCommand.mockImplementation((method) =>
             method === "Page.captureScreenshot"
               ? captureResult
-              : Promise.resolve({}),
+              : method === "Page.getFrameTree"
+                ? Promise.resolve({
+                    frameTree: {
+                      frame: { id: "native-main", url: "about:blank" },
+                    },
+                  })
+                : Promise.resolve({}),
           );
           pendingCapture = captureDesktopBrowserPage(contents);
           await vi.waitFor(() => expect(debuggerApi.isAttached()).toBe(true));

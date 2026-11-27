@@ -195,6 +195,99 @@ async function rejectedConnection(endpoint: string, origin?: string) {
 }
 
 describe("thread-scoped browser CDP", () => {
+  it("возвращает непустой контекст для автоматического подключения Playwright", async () => {
+    const { bridge, scopeA } = await openBridge();
+    const client = await connect(
+      bridge.grant(scopeA, Date.now() + 60_000).endpoint,
+    );
+    await client.call("Target.setAutoAttach", {
+      autoAttach: true,
+      flatten: true,
+      waitForDebuggerOnStart: true,
+    });
+    const targets = client.messages
+      .filter((message) => message.method === "Target.attachedToTarget")
+      .map(
+        (message) =>
+          z
+            .object({
+              params: z.object({
+                targetInfo: z.object({
+                  type: z.string(),
+                  browserContextId: z.string().min(1),
+                }),
+              }),
+            })
+            .parse(message).params.targetInfo,
+      );
+    expect(targets.map((target) => target.type)).toEqual(["tab", "page"]);
+    expect(new Set(targets.map((target) => target.browserContextId)).size).toBe(
+      1,
+    );
+  });
+
+  it("открывает браузерную CDP-сессию без доступа к чужим вкладкам и глобальным настройкам", async () => {
+    const { bridge, scopeA, nativeCommands } = await openBridge();
+    const client = await connect(
+      bridge.grant(scopeA, Date.now() + 60_000).endpoint,
+    );
+    const browser = z
+      .object({ sessionId: z.string() })
+      .parse((await client.call("Target.attachToBrowserTarget")).result);
+    const page = z.object({ sessionId: z.string() }).parse(
+      (
+        await client.call(
+          "Target.attachToTarget",
+          {
+            targetId: desktopBrowserCdpTargetId(scopeA, "a"),
+            flatten: true,
+          },
+          browser.sessionId,
+        )
+      ).result,
+    );
+    expect(
+      await client.call(
+        "Emulation.setDeviceMetricsOverride",
+        {
+          width: 390,
+          height: 844,
+          deviceScaleFactor: 1,
+          mobile: true,
+        },
+        page.sessionId,
+      ),
+    ).toMatchObject({ result: { value: "a" } });
+    expect(
+      await client.call(
+        "Target.attachToTarget",
+        {
+          targetId: desktopBrowserCdpTargetId(scopeA, "b"),
+          flatten: true,
+        },
+        browser.sessionId,
+      ),
+    ).toHaveProperty("error");
+    for (const method of [
+      "Browser.setDownloadBehavior",
+      "Browser.close",
+      "Target.createBrowserContext",
+    ]) {
+      expect(await client.call(method, {}, browser.sessionId)).toHaveProperty(
+        "error",
+      );
+    }
+    await client.call("Target.detachFromTarget", {
+      sessionId: browser.sessionId,
+    });
+    expect(
+      await client.call("Runtime.enable", {}, page.sessionId),
+    ).toHaveProperty("error");
+    expect(nativeCommands.map((command) => command.method)).toEqual([
+      "Emulation.setDeviceMetricsOverride",
+    ]);
+  });
+
   it("lists only the granted thread and window and rejects other target IDs", async () => {
     const { bridge, scopeA, commands } = await openBridge();
     const grant = bridge.grant(scopeA, Date.now() + 60_000);

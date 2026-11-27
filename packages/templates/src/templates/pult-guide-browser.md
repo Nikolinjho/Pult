@@ -14,6 +14,8 @@ Start with `pult browser instances --host <host-id> --json`. For every tab/contr
 - `close <tab-id>`: explicitly close that native tab.
 - `watch`: print changed tab snapshots every two seconds until interrupted. Disconnects report errors; this is not a lossless event log.
 
+For Playwright, pass the connection's `wsEndpoint` to `chromium.connectOverCDP(wsEndpoint, { noDefaults: true })`. Use the existing browser context and its pages. This leaves download handling with the desktop browser.
+
 Cookie import copies signed-in sessions from a browser installed on the desktop host into the Pult browser profile. These two commands take `--host`, `--instance`, and `--generation` but no `--thread`:
 
 - `import-sources`: combine known-browser entries (Chrome, Chromium, Helium (macOS), Edge, Brave, Vivaldi, Opera, Arc (macOS), Dia (macOS), Firefox, Zen, Safari (macOS)) with automatically detected Chromium/Firefox cookie stores, their profiles with cookie counts, and why one is unavailable (`notInstalled`, `browserRunning`, `needsFullDiskAccess`, `needsKeychainApproval`, `unsupportedPlatform`).

@@ -129,7 +129,7 @@ function buildTargetInfo(
     url: page.url,
     attached: false,
     canAccessOpener: false,
-    browserContextId: "",
+    browserContextId: `context:${desktopBrowserCdpTargetId(scope, "")}`,
   };
 }
 
@@ -618,6 +618,10 @@ function createConnection(
         );
         return { sessionId };
       }
+      case "Target.attachToBrowserTarget":
+        return {
+          sessionId: attachTarget(browserTargetId, command.sessionId, false),
+        };
       case "Target.detachFromTarget": {
         const sessionId = readString(params, "sessionId");
         await detachSession(sessionId);

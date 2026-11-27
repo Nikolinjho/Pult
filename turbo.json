@@ -33,6 +33,11 @@
       "dependsOn": ["topo"],
       "passThroughEnv": ["DISPLAY"]
     },
+    "@pult/desktop#smoke:browser-playwright": {
+      "cache": false,
+      "dependsOn": ["topo"],
+      "outputs": []
+    },
     "@pult/web#build": {
       "dependsOn": ["topo"],
       "inputs": [
