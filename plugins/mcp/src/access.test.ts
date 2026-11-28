@@ -35,7 +35,7 @@ describe("mcpAccessProblem", () => {
     expect(
       problem({
         "x-pult-gate-auth": "oauth",
-        "x-pult-gate-oauth-scope": "openid pult",
+        "x-pult-gate-oauth-scope": "openid Pult",
       }),
     ).toBeNull();
   });
