@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LEGACY_MESSAGE_MARKER_TAG } from "@pult/config/legacy-names";
 import { parseAutomationDueMessage } from "../src/timeline/automation-due-message.js";
 
 describe("parseAutomationDueMessage", () => {
@@ -22,5 +23,12 @@ describe("parseAutomationDueMessage", () => {
       parseAutomationDueMessage("[pult automation due:]\n\nhello"),
     ).toBeNull();
     expect(parseAutomationDueMessage("[pult automation due:auto_1")).toBeNull();
+  });
+
+  it("читает старый маркер из сохранённых тредов", () => {
+    const text = `[${LEGACY_MESSAGE_MARKER_TAG} automation due:auto_old]\n\nDigest.`;
+    const parsed = parseAutomationDueMessage(text);
+    expect(parsed?.automationId).toBe("auto_old");
+    expect(text.slice(parsed?.bodyOffset ?? 0)).toBe("Digest.");
   });
 });

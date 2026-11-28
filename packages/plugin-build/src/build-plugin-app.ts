@@ -1,3 +1,4 @@
+import { reportLegacyNameUsed } from "@pult/config/legacy-names";
 import {
   mkdir,
   mkdtemp,
@@ -29,7 +30,7 @@ import {
   validatePluginBuildManifest,
 } from "./plugin-manifest.js";
 import {
-  LEGACY_PLUGIN_SDK_APP_SPECIFIER,
+  LEGACY_PLUGIN_SDK_APP_SPECIFIERS,
   PLUGIN_SDK_APP_SPECIFIER,
   RUNTIME_SLOT_BY_SPECIFIER,
   SHARED_UI_ICON_SPECIFIER,
@@ -117,10 +118,9 @@ async function shimExportsOf(
   requestedSpecifier: string,
   pluginSdkAppModuleUrl: string | undefined,
 ): Promise<readonly string[]> {
-  const specifier =
-    requestedSpecifier === LEGACY_PLUGIN_SDK_APP_SPECIFIER
-      ? PLUGIN_SDK_APP_SPECIFIER
-      : requestedSpecifier;
+  const legacy = LEGACY_PLUGIN_SDK_APP_SPECIFIERS.includes(requestedSpecifier);
+  if (legacy) reportLegacyNameUsed(requestedSpecifier);
+  const specifier = legacy ? PLUGIN_SDK_APP_SPECIFIER : requestedSpecifier;
   if (specifier === PLUGIN_SDK_APP_SPECIFIER) {
     return [
       ...new Set([
@@ -344,7 +344,7 @@ export function runtimeShimPlugin(
       build.onResolve({ filter: SHIM_FILTER }, async (args) => {
         const retired =
           (args.path === PLUGIN_SDK_APP_SPECIFIER ||
-            args.path === LEGACY_PLUGIN_SDK_APP_SPECIFIER) &&
+            LEGACY_PLUGIN_SDK_APP_SPECIFIERS.includes(args.path)) &&
           args.namespace === "file" &&
           args.importer !== ""
             ? await retiredPluginSdkAppImports(args.importer, args.path)

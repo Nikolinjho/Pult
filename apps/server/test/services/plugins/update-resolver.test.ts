@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { PLUGIN_SDK_VERSION } from "@pult/domain";
+import { LEGACY_PLUGIN_MANIFEST_KEY } from "@pult/config/legacy-names";
 import {
   createNpmResolverRun,
   listGitSemverTags,
@@ -131,6 +132,46 @@ describe("npm update candidate selection", () => {
         reasons: [],
       },
     });
+  });
+
+  it("читает легаси-ключ engines опубликованных плагинов, а engines.pult важнее", async () => {
+    const legacyEngines =
+      (engines: Record<string, string>): typeof fetch =>
+      async () =>
+        new Response(
+          JSON.stringify({
+            versions: {
+              "2.0.0": {
+                version: "2.0.0",
+                engines,
+                dist: { integrity: "sha512-2.0.0" },
+              },
+            },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+    const resolve = (engines: Record<string, string>) =>
+      resolveNpmUpdate({
+        rangeUpgradeBasis: { kind: "none" },
+        intent: npmIntent("", "default"),
+        current: {
+          version: "1.0.0",
+          label: "1.0.0",
+          display: "pult-plugin-matrix@1.0.0",
+        },
+        appVersion: "1.5.0",
+        run: createNpmResolverRun({ fetch: legacyEngines(engines) }),
+      });
+
+    await expect(
+      resolve({ [LEGACY_PLUGIN_MANIFEST_KEY]: ">=9" }),
+    ).resolves.toMatchObject({
+      outcome: "incompatible",
+      reasons: [{ engine: "pult", required: ">=9" }],
+    });
+    await expect(
+      resolve({ pult: ">=1", [LEGACY_PLUGIN_MANIFEST_KEY]: ">=9" }),
+    ).resolves.toMatchObject({ outcome: "update-available" });
   });
 
   it("enforces SDK compatibility and returns incompatible when none match", async () => {

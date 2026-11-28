@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { LEGACY_SDK_SPECIFIERS } from "@pult/config/legacy-names";
 import { buildPluginHost } from "./build-plugin-host.js";
 import { resolvePluginBuildToolchain } from "./toolchain.js";
 
@@ -113,6 +114,61 @@ describe("plugin host build", () => {
       "from-artifact",
     );
   });
+
+  it.each(LEGACY_SDK_SPECIFIERS)(
+    "собирает и загружает хост-вход с импортами %s",
+    async (legacySpecifier) => {
+      const dir = await mkdtemp(join(tmpdir(), "pult-host-legacy-sdk-"));
+      tempDirs.push(dir);
+      await mkdir(join(dir, "dist"), { recursive: true });
+      await writeFile(
+        join(dir, "package.json"),
+        JSON.stringify({
+          name: "pult-plugin-host-legacy-fixture",
+          version: "1.0.0",
+          engines: { pult: ">=0.0" },
+          pult: {
+            name: "Host legacy fixture",
+            description: "Host entry importing the pre-rename SDK.",
+            branding: { icon: "Cpu" },
+            server: "./server.ts",
+            host: "./host.ts",
+          },
+        }),
+      );
+      await writeFile(
+        join(dir, "server.ts"),
+        "export default function plugin() {}\n",
+      );
+      await writeFile(
+        join(dir, "host.ts"),
+        [
+          `import { experimental_defineHostEntry } from "${legacySpecifier}/host";`,
+          `import { defineRpcContract } from "${legacySpecifier}";`,
+          'const schema = { "~standard": { validate(value: unknown) { return { value }; } } };',
+          "const contract = defineRpcContract({ echo: { input: schema, output: schema } });",
+          "export default experimental_defineHostEntry({",
+          "  contract,",
+          "  handlers: { echo: (input: unknown) => input },",
+          "});",
+          "",
+        ].join("\n"),
+      );
+
+      const result = await buildPluginHost(
+        dir,
+        "0.9.0-test",
+        await testToolchain(),
+      );
+      const bundle = await readFile(result.jsPath, "utf8");
+      expect(bundle).not.toContain(`from "${legacySpecifier}`);
+
+      const builtEntry = (await import(result.jsPath)) as {
+        default: { handlers: { echo: (input: string) => string } };
+      };
+      expect(builtEntry.default.handlers.echo("legacy")).toBe("legacy");
+    },
+  );
 
   it("removes old host staging directories without deleting an active concurrent build", async () => {
     const dir = await mkdtemp(join(tmpdir(), "pult-host-stage-cleanup-test-"));

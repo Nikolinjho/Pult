@@ -1,3 +1,7 @@
+import {
+  currentBuiltinPluginId,
+  reportLegacyNameUsed,
+} from "@pult/config/legacy-names";
 import { HOST_TAILWIND_VERSION } from "@pult/plugin-build/host-tailwind-version";
 import { timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
@@ -245,6 +249,12 @@ async function tokenAuthProblem(
   return null;
 }
 
+function pluginRouteId(requestedId: string): string {
+  const id = currentBuiltinPluginId(requestedId);
+  if (id !== requestedId) reportLegacyNameUsed(requestedId);
+  return id;
+}
+
 function pluginHttpSubPath(context: Context, id: string): string {
   const prefix = `/api/v1/plugins/${id}/http`;
   const requestPath = context.req.path;
@@ -391,11 +401,12 @@ export function registerPluginRoutes(
   );
   const upgradePluginWebSocket = upgradeWebSocket?.(async (context) => {
     declineWebSocketCompression(context);
-    const id = context.req.param("id");
-    if (id === undefined) {
+    const requestedId = context.req.param("id");
+    if (requestedId === undefined) {
       throw new ApiError(404, "unknown_plugin", "missing plugin id");
     }
-    const subPath = pluginHttpSubPath(context, id);
+    const subPath = pluginHttpSubPath(context, requestedId);
+    const id = pluginRouteId(requestedId);
     const lookup = plugins.getWebSocketRoute(id, subPath);
     if (lookup.outcome === "unknown-plugin") {
       throw new ApiError(404, "unknown_plugin", `unknown plugin "${id}"`);
@@ -854,8 +865,9 @@ export function registerPluginRoutes(
   }
 
   app.all("/plugins/:id/http/*", async (context) => {
-    const id = context.req.param("id");
-    const subPath = pluginHttpSubPath(context, id);
+    const requestedId = context.req.param("id");
+    const subPath = pluginHttpSubPath(context, requestedId);
+    const id = pluginRouteId(requestedId);
     const lookup = plugins.getHttpRoute(id, context.req.method, subPath);
     if (lookup.outcome === "unknown-plugin") {
       return context.json({ ok: false, error: `unknown plugin "${id}"` }, 404);

@@ -23,6 +23,7 @@ import {
   RUNTIME_PACKAGE_VERSIONS,
 } from "./generated/runtime-export-manifest.generated.js";
 import { buildPluginServer } from "./build-plugin-server.js";
+import { LEGACY_PLUGIN_SDK_APP_SPECIFIERS } from "@pult/config/legacy-names";
 import {
   dropAnonymousPluginRootScope,
   dropHostProvidedTailwind,
@@ -438,6 +439,51 @@ describe("plugin app runtime shim", () => {
     );
     expect(warnings[0]).toContain('data-pult-plugin="roots"');
   });
+
+  it.each(LEGACY_PLUGIN_SDK_APP_SPECIFIERS)(
+    "собирает плагин с импортом %s через слот SDK хоста",
+    async (legacySpecifier) => {
+      const dir = await mkdtemp(join(tmpdir(), "pult-plugin-legacy-app-"));
+      tempDirs.push(dir);
+      await writeFile(
+        join(dir, "package.json"),
+        JSON.stringify({
+          name: "pult-plugin-legacy-app-fixture",
+          version: "0.0.0",
+          pult: {
+            name: "Legacy app",
+            description: "Published app importing the pre-rename SDK",
+            branding: { icon: "Info" },
+            server: "./server.ts",
+            app: "./app.ts",
+          },
+        }),
+      );
+      await writeFile(
+        join(dir, "server.ts"),
+        "export default function plugin() {}\n",
+      );
+      await writeFile(
+        join(dir, "app.ts"),
+        `import { definePluginApp } from "${legacySpecifier}";
+        export default definePluginApp((app) => {
+          app.slots.navPanel({ id: "board", title: "Board", icon: "Info", path: "board", component: () => null });
+        });`,
+      );
+
+      const result = await buildPluginApp(
+        dir,
+        "0.9.0-test",
+        await testToolchain(),
+        { minify: false, hostProvidedZod: false },
+      );
+
+      const bundle = await readFile(result.jsPath, "utf8");
+      expect(bundle).toContain("pluginSdkApp");
+      expect(bundle).not.toContain(`from "${legacySpecifier}"`);
+      expect(bundle).not.toContain(`import("${legacySpecifier}")`);
+    },
+  );
 
   it("builds retired tab registrations alongside retired hooks and returns migration warnings", async () => {
     const dir = await mkdtemp(join(tmpdir(), "pult-plugin-legacy-tabs-"));

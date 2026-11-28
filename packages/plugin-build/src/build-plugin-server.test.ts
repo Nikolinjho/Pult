@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { LEGACY_SDK_SPECIFIERS } from "@pult/config/legacy-names";
 import { buildPluginServer } from "./build-plugin-server.js";
 import { resolvePluginBuildToolchain } from "./toolchain.js";
 
@@ -30,45 +31,49 @@ describe("plugin server build", () => {
     );
   });
 
-  it("builds a pre-rename source importing bare @pult/plugin-sdk", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "pult-plugin-server-legacy-"));
-    tempDirs.push(dir);
-    await mkdir(join(dir, "dist"), { recursive: true });
-    await writeFile(
-      join(dir, "package.json"),
-      JSON.stringify({
-        name: "pult-plugin-legacy-sdk-fixture",
-        version: "0.0.0",
-        pult: {
-          name: "Legacy SDK fixture",
-          description: "Verifies the pre-rename SDK specifier stays external.",
-          branding: { icon: "Zap" },
-          server: "./server.ts",
-        },
-      }),
-    );
-    await writeFile(
-      join(dir, "server.ts"),
-      [
-        'import type { BbPluginApi } from "@pult/plugin-sdk";',
-        'import { defineRpcContract } from "@pult/plugin-sdk";',
-        "export default function plugin(pult: BbPluginApi) {",
-        "  void defineRpcContract;",
-        "  void Pult;",
-        "}",
-        "",
-      ].join("\n"),
-    );
+  it.each(LEGACY_SDK_SPECIFIERS)(
+    "собирает старый исходник с голым импортом %s",
+    async (legacySpecifier) => {
+      const dir = await mkdtemp(join(tmpdir(), "pult-plugin-server-legacy-"));
+      tempDirs.push(dir);
+      await mkdir(join(dir, "dist"), { recursive: true });
+      await writeFile(
+        join(dir, "package.json"),
+        JSON.stringify({
+          name: "pult-plugin-legacy-sdk-fixture",
+          version: "0.0.0",
+          pult: {
+            name: "Legacy SDK fixture",
+            description:
+              "Verifies the pre-rename SDK specifier stays external.",
+            branding: { icon: "Zap" },
+            server: "./server.ts",
+          },
+        }),
+      );
+      await writeFile(
+        join(dir, "server.ts"),
+        [
+          `import type { BbPluginApi } from "${legacySpecifier}";`,
+          `import { defineRpcContract } from "${legacySpecifier}";`,
+          "export default function plugin(api: BbPluginApi) {",
+          "  void defineRpcContract;",
+          "  void api;",
+          "}",
+          "",
+        ].join("\n"),
+      );
 
-    const { jsPath } = await buildPluginServer(
-      dir,
-      "0.0.0-test",
-      await testToolchain(),
-    );
+      const { jsPath } = await buildPluginServer(
+        dir,
+        "0.0.0-test",
+        await testToolchain(),
+      );
 
-    const bundle = await readFile(jsPath, "utf8");
-    expect(bundle).toMatch(/from\s*"@pult\/plugin-sdk"/);
-  });
+      const bundle = await readFile(jsPath, "utf8");
+      expect(bundle).toContain(`"${legacySpecifier}"`);
+    },
+  );
 
   describe("host-provided zod", () => {
     const manifest = {

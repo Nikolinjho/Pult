@@ -13,7 +13,10 @@ import {
 import { dirname, isAbsolute, join, relative } from "node:path";
 import semverCompare from "semver/functions/compare.js";
 import minVersion from "semver/ranges/min-version.js";
-import { LEGACY_SDK_SPECIFIERS } from "@pult/config/legacy-names";
+import {
+  LEGACY_SDK_SPECIFIERS,
+  LEGACY_VENDORED_SDK_DECLARATIONS,
+} from "@pult/config/legacy-names";
 import { derivePluginId, PLUGIN_SDK_VERSION } from "@pult/domain";
 import {
   PLUGIN_SHIMMED_TYPE_DEPENDENCIES,
@@ -36,9 +39,13 @@ export async function resolvePluginSdkLayout(
   rootDir: string,
 ): Promise<PluginSdkLayout> {
   const pin = await readDeclaredSdkPin(rootDir);
-  const hasVendoredTypes =
-    (await pathExists(join(rootDir, "types", "pult-plugin-sdk.d.ts"))) ||
-    (await pathExists(join(rootDir, "types", "pult-plugin-sdk-app.d.ts")));
+  let hasVendoredTypes = false;
+  for (const name of VENDORED_DECLARATIONS) {
+    if (await pathExists(join(rootDir, "types", name))) {
+      hasVendoredTypes = true;
+      break;
+    }
+  }
   const hasPathMap = await tsconfigMapsSdk(rootDir);
   return {
     kind: hasVendoredTypes || hasPathMap ? "vendored" : "package",
@@ -58,10 +65,11 @@ const SDK_PATH_MAP_PREFIXES: readonly string[] = [
   ...REWRITTEN_PLUGIN_SDK_SPECIFIERS,
 ];
 
-const VENDORED_DECLARATIONS = [
+const VENDORED_DECLARATIONS: readonly string[] = [
   "pult-plugin-sdk.d.ts",
   "pult-plugin-sdk-app.d.ts",
-] as const;
+  ...LEGACY_VENDORED_SDK_DECLARATIONS,
+];
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -356,6 +364,7 @@ async function planManifest(
   const otherField: PluginSdkField = options.sdkInDependencies
     ? "devDependencies"
     : "dependencies";
+  const renamedLegacyDependency = renameLegacySdkDependencies(manifest);
   const declared = asRecord(manifest[sdkField])["@pult/plugin-sdk"];
   const otherDeclared = asRecord(manifest[otherField])["@pult/plugin-sdk"];
   const sdkRelocation: PluginSdkRelocation =
@@ -408,6 +417,7 @@ async function planManifest(
   }
 
   if (
+    !renamedLegacyDependency &&
     pin === null &&
     sdkRelocation === "none" &&
     shimmedTypePins.length === 0 &&
@@ -481,10 +491,37 @@ function applyShimmedTypePins(
 
 function readSdkPinFrom(manifest: Record<string, unknown>): string | null {
   for (const field of ["devDependencies", "dependencies"] as const) {
-    const declared = asRecord(manifest[field])["@pult/plugin-sdk"];
-    if (typeof declared === "string") return declared;
+    const deps = asRecord(manifest[field]);
+    for (const name of SDK_PATH_MAP_PREFIXES) {
+      const declared = deps[name];
+      if (typeof declared === "string") return declared;
+    }
   }
   return null;
+}
+
+function renameLegacySdkDependencies(
+  manifest: Record<string, unknown>,
+): boolean {
+  let renamed = false;
+  for (const field of ["devDependencies", "dependencies"] as const) {
+    let deps = asRecord(manifest[field]);
+    for (const legacyName of REWRITTEN_PLUGIN_SDK_SPECIFIERS) {
+      if (deps[legacyName] === undefined) continue;
+      renamed = true;
+      deps = Object.fromEntries(
+        Object.entries(deps).flatMap(([name, version]) =>
+          name !== legacyName
+            ? [[name, version]]
+            : PLUGIN_SDK_PACKAGE_NAME in deps
+              ? []
+              : [[PLUGIN_SDK_PACKAGE_NAME, version]],
+        ),
+      );
+      manifest[field] = deps;
+    }
+  }
+  return renamed;
 }
 
 function asRecord(value: unknown): Record<string, unknown> {

@@ -10,7 +10,10 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { LEGACY_SDK_SPECIFIERS } from "@pult/config/legacy-names";
+import {
+  LEGACY_SDK_SPECIFIERS,
+  LEGACY_VENDORED_SDK_DECLARATIONS,
+} from "@pult/config/legacy-names";
 import {
   migratePluginToPackageLayout,
   resolvePluginSdkLayout,
@@ -126,6 +129,52 @@ describe("migratePluginToPackageLayout", () => {
     expect(tsconfig.include).toEqual(["server.ts", "app.tsx"]);
 
     expect(await exists(join(rootDir, "types"))).toBe(false);
+    expect((await resolvePluginSdkLayout(rootDir)).kind).toBe("package");
+  });
+
+  it("переводит плагин со старыми вендоренными объявлениями и легаси-зависимостью SDK", async () => {
+    const [legacyDeclaration, legacyAppDeclaration] =
+      LEGACY_VENDORED_SDK_DECLARATIONS;
+    await writeVendoredPlugin(rootDir, {
+      manifest: {
+        name: "pult-plugin-legacy",
+        version: "0.1.0",
+        engines: { pult: ">=0.9", bbPluginSdk: ">=0.2.0" },
+        pult: { server: "./server.ts" },
+        devDependencies: {
+          [PUBLISHED_LEGACY_SDK]: "0.2.0",
+          typescript: "^5.7.0",
+        },
+      },
+      tsconfig: {
+        compilerOptions: {
+          paths: {
+            [PUBLISHED_LEGACY_SDK]: [`./types/${legacyDeclaration}`],
+            [`${PUBLISHED_LEGACY_SDK}/app`]: [
+              `./types/${legacyAppDeclaration}`,
+            ],
+          },
+        },
+        include: ["server.ts", "types"],
+      },
+      declarations: [...LEGACY_VENDORED_SDK_DECLARATIONS],
+    });
+
+    expect((await resolvePluginSdkLayout(rootDir)).kind).toBe("vendored");
+    const result = await migratePluginToPackageLayout({
+      rootDir,
+      sdkVersion: SDK_VERSION,
+      sdkInDependencies: false,
+    });
+
+    expect(result.deletedFiles).toEqual(
+      LEGACY_VENDORED_SDK_DECLARATIONS.map((name) => `types/${name}`),
+    );
+    const manifest = await readJson(join(rootDir, "package.json"));
+    expect(manifest.devDependencies).toEqual({
+      "@pult/plugin-sdk": SDK_VERSION,
+      typescript: "^5.7.0",
+    });
     expect((await resolvePluginSdkLayout(rootDir)).kind).toBe("package");
   });
 

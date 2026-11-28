@@ -1,5 +1,8 @@
-const AGENT_MESSAGE_ENVELOPE_PATTERN =
-  /^\[pult message from thread:([^;\]\s]+)(?:;[^\]]*)?\]\s*/;
+import { messageMarkerPattern } from "@pult/config/legacy-names";
+
+const AGENT_MESSAGE_ENVELOPE_PATTERN = messageMarkerPattern(
+  "message from thread:([^;\\]\\s]+)(?:;[^\\]]*)?\\]\\s*",
+);
 
 export interface AgentMessageEnvelope {
   bodyStart: number;

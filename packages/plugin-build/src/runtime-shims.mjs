@@ -10,15 +10,12 @@
 // "shimmed at runtime" and "declared for types" impossible to drift apart
 // (#2072). The sibling runtime-shims.d.mts declares its shape for tsc.
 
+import { LEGACY_PLUGIN_SDK_APP_SPECIFIERS } from "@pult/config/legacy-names";
+
 /** The SDK app subpath plugin sources import. */
 export const PLUGIN_SDK_APP_SPECIFIER = "@pult/plugin-sdk/app";
 
-/**
- * Legacy alias for {@link PLUGIN_SDK_APP_SPECIFIER}, kept so pre-rename plugin
- * sources still build. It resolves to the same runtime slot and the same
- * export list; a later change removes it.
- */
-export const LEGACY_PLUGIN_SDK_APP_SPECIFIER = "@pult/plugin-sdk/app";
+export { LEGACY_PLUGIN_SDK_APP_SPECIFIERS };
 
 /**
  * The shared-ui icon module. Builtin plugins import it by package specifier;
@@ -77,7 +74,12 @@ export const RUNTIME_SLOT_BY_SPECIFIER = Object.freeze({
   "react/jsx-runtime": "jsxRuntime",
   "react/jsx-dev-runtime": "jsxDevRuntime",
   [PLUGIN_SDK_APP_SPECIFIER]: "pluginSdkApp",
-  [LEGACY_PLUGIN_SDK_APP_SPECIFIER]: "pluginSdkApp",
+  ...Object.fromEntries(
+    LEGACY_PLUGIN_SDK_APP_SPECIFIERS.map((specifier) => [
+      specifier,
+      "pluginSdkApp",
+    ]),
+  ),
   "@pierre/diffs": "pierreDiffs",
   "@pierre/diffs/react": "pierreDiffsReact",
   "@radix-ui/react-alert-dialog": "radixAlertDialog",
@@ -119,7 +121,7 @@ function packageNameOf(specifier) {
  */
 const NON_NPM_SHIM_PACKAGES = new Set([
   packageNameOf(PLUGIN_SDK_APP_SPECIFIER),
-  packageNameOf(LEGACY_PLUGIN_SDK_APP_SPECIFIER),
+  ...LEGACY_PLUGIN_SDK_APP_SPECIFIERS.map(packageNameOf),
   packageNameOf(SHARED_UI_ICON_SPECIFIER),
 ]);
 

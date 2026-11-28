@@ -13,7 +13,9 @@ import { dirname, isAbsolute, join, resolve } from "node:path";
 import { sourceImports } from "./source-imports.js";
 import {
   isPluginSdkImportProvided,
+  PLUGIN_SDK_HOST_FALLBACK_FILTER,
   PLUGIN_SDK_HOST_FALLBACK_SPECIFIER,
+  PLUGIN_SDK_ROOT_FILTER,
 } from "./plugin-sdk-runtime.js";
 import { renameIntoPlace } from "./rename-into-place.js";
 import { createPluginArtifactMeta } from "./plugin-artifact-meta.js";
@@ -55,10 +57,6 @@ export function defineRpcContract(contract) { return contract; }
 ${PLUGIN_SDK_DEFINE_HOST_ENTRY_RUNTIME}`;
 
 const PLUGIN_SDK_HOST_FALLBACK_NAMESPACE = "pult-host-sdk-fallback";
-
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
-}
 
 function describeImportedNames(names: readonly string[]): string {
   return [...new Set(names)]
@@ -221,10 +219,7 @@ export async function buildPluginHost(
         {
           name: "provide-public-host-sdk-runtime",
           setup(build) {
-            const rootFilter = new RegExp(
-              `^${escapeRegex(PLUGIN_SDK_PACKAGE_NAME)}$`,
-            );
-            build.onResolve({ filter: rootFilter }, (args) => ({
+            build.onResolve({ filter: PLUGIN_SDK_ROOT_FILTER }, (args) => ({
               path: args.path,
               namespace: PLUGIN_SDK_HOST_RUNTIME_NAMESPACE,
             }));
@@ -232,57 +227,59 @@ export async function buildPluginHost(
               { filter: /.*/, namespace: PLUGIN_SDK_HOST_RUNTIME_NAMESPACE },
               () => ({ contents: PLUGIN_SDK_ROOT_RUNTIME, loader: "js" }),
             );
-            const hostFilter = new RegExp(
-              `^${escapeRegex(PLUGIN_SDK_HOST_FALLBACK_SPECIFIER)}$`,
-            );
-            build.onResolve({ filter: hostFilter }, async (args) => {
-              if (args.pluginData === PLUGIN_SDK_HOST_FALLBACK_NAMESPACE) {
-                return undefined;
-              }
-              const installed = await build.resolve(args.path, {
-                resolveDir: args.resolveDir,
-                kind: args.kind,
-                importer: args.importer,
-                pluginData: PLUGIN_SDK_HOST_FALLBACK_NAMESPACE,
-              });
-              if (installed.errors.length === 0 && installed.path !== "") {
-                return { path: installed.path };
-              }
-              const importerSource = /\.[cm]?[jt]sx?$/u.test(args.importer)
-                ? await readFile(args.importer, "utf8").catch(() => null)
-                : null;
-              const beyondStub =
-                importerSource === null
-                  ? []
-                  : sourceImports(importerSource)
-                      .filter(
-                        (entry) =>
-                          entry.fromClause && entry.specifier === args.path,
-                      )
-                      .flatMap((entry) => entry.names)
-                      .filter(
-                        (name) =>
-                          !isPluginSdkImportProvided("host", args.path, [name]),
-                      );
-              if (beyondStub.length > 0) {
+            build.onResolve(
+              { filter: PLUGIN_SDK_HOST_FALLBACK_FILTER },
+              async (args) => {
+                if (args.pluginData === PLUGIN_SDK_HOST_FALLBACK_NAMESPACE) {
+                  return undefined;
+                }
+                const installed = await build.resolve(args.path, {
+                  resolveDir: args.resolveDir,
+                  kind: args.kind,
+                  importer: args.importer,
+                  pluginData: PLUGIN_SDK_HOST_FALLBACK_NAMESPACE,
+                });
+                if (installed.errors.length === 0 && installed.path !== "") {
+                  return { path: installed.path };
+                }
+                const importerSource = /\.[cm]?[jt]sx?$/u.test(args.importer)
+                  ? await readFile(args.importer, "utf8").catch(() => null)
+                  : null;
+                const beyondStub =
+                  importerSource === null
+                    ? []
+                    : sourceImports(importerSource)
+                        .filter(
+                          (entry) =>
+                            entry.fromClause && entry.specifier === args.path,
+                        )
+                        .flatMap((entry) => entry.names)
+                        .filter(
+                          (name) =>
+                            !isPluginSdkImportProvided("host", args.path, [
+                              name,
+                            ]),
+                        );
+                if (beyondStub.length > 0) {
+                  return {
+                    errors: [
+                      {
+                        text: await describeUnresolvedSdkImport({
+                          specifier: PLUGIN_SDK_HOST_FALLBACK_SPECIFIER,
+                          resolveDir: args.resolveDir,
+                          need: `a host entry that imports ${describeImportedNames(beyondStub)} needs`,
+                          esbuildErrors: installed.errors,
+                        }),
+                      },
+                    ],
+                  };
+                }
                 return {
-                  errors: [
-                    {
-                      text: await describeUnresolvedSdkImport({
-                        specifier: PLUGIN_SDK_HOST_FALLBACK_SPECIFIER,
-                        resolveDir: args.resolveDir,
-                        need: `a host entry that imports ${describeImportedNames(beyondStub)} needs`,
-                        esbuildErrors: installed.errors,
-                      }),
-                    },
-                  ],
+                  path: args.path,
+                  namespace: PLUGIN_SDK_HOST_FALLBACK_NAMESPACE,
                 };
-              }
-              return {
-                path: args.path,
-                namespace: PLUGIN_SDK_HOST_FALLBACK_NAMESPACE,
-              };
-            });
+              },
+            );
             build.onLoad(
               { filter: /.*/, namespace: PLUGIN_SDK_HOST_FALLBACK_NAMESPACE },
               () => ({

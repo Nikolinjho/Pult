@@ -1,5 +1,5 @@
 export const PLUGIN_SDK_APP_SPECIFIER: "@pult/plugin-sdk/app";
-export const LEGACY_PLUGIN_SDK_APP_SPECIFIER: "@pult/plugin-sdk/app";
+export const LEGACY_PLUGIN_SDK_APP_SPECIFIERS: readonly string[];
 export const SHARED_UI_ICON_SPECIFIER: "@pult/shared-ui/icon";
 export const SHARED_UI_QUESTION_FORM_HOST_SPECIFIER: "@pult/shared-ui/question-form-host";
 export const SHARED_UI_VOICE_INPUT_TEXTAREA_SPECIFIER: "@pult/shared-ui/voice-input-textarea";

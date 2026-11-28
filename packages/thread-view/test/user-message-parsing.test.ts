@@ -1,3 +1,4 @@
+import { LEGACY_MESSAGE_MARKER_TAG } from "@pult/config/legacy-names";
 import { describe, expect, it } from "vitest";
 import { turnScope, type PromptTextMention } from "@pult/domain";
 import {
@@ -303,6 +304,39 @@ describe("user message parsing", () => {
       senderThreadId: "thr_legacy",
       text: "[pult message from thread:thr_legacy; reply later]\n\nLegacy handoff",
     });
+  });
+
+  it("распознаёт в одном треде старый и новый конверт сообщения агента", () => {
+    const factory = createTimelineEventFactory({ threadId: "thread-1" });
+    const texts = [
+      `[${LEGACY_MESSAGE_MARKER_TAG} message from thread:thr_old]\n\nOld handoff`,
+      "[pult message from thread:thr_new]\n\nNew handoff",
+    ];
+    const messages = texts.flatMap((text) => {
+      const { event, meta } = decodeThreadEventRow(
+        factory.clientTurnRequested({
+          initiator: "user",
+          senderThreadId: null,
+          target: { kind: "new-turn" },
+          text,
+        }),
+      );
+      return parseUsersFromClientRequest({
+        decoded: event,
+        meta,
+        options: standardProjectionOptions,
+      });
+    });
+
+    expect(
+      messages.map(({ initiator, senderThreadId }) => ({
+        initiator,
+        senderThreadId,
+      })),
+    ).toEqual([
+      { initiator: "agent", senderThreadId: "thr_old" },
+      { initiator: "agent", senderThreadId: "thr_new" },
+    ]);
   });
 
   it("preserves mentions for system-initiated messages", () => {

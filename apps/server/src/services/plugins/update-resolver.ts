@@ -1,6 +1,7 @@
 import semver from "semver";
 import { z } from "zod";
 import { PLUGIN_SDK_VERSION } from "@pult/domain";
+import { withLegacyPluginManifestKeys } from "@pult/config/legacy-names";
 import {
   DEFAULT_GIT_REF,
   gitSemverTagName,
@@ -89,21 +90,24 @@ export interface NpmResolvedCandidate extends PluginResolvedUpdateVersion {
   };
 }
 
-const packumentVersionSchema = z.object({
-  version: z.string(),
-  engines: z
-    .object({
-      pult: z.string().optional(),
-      bbPluginSdk: z.string().optional(),
-    })
-    .optional(),
-  dist: z
-    .object({
-      integrity: z.string().optional(),
-      tarball: z.string().url().optional(),
-    })
-    .optional(),
-});
+const packumentVersionSchema = z.preprocess(
+  withLegacyPluginManifestKeys,
+  z.object({
+    version: z.string(),
+    engines: z
+      .object({
+        pult: z.string().optional(),
+        bbPluginSdk: z.string().optional(),
+      })
+      .optional(),
+    dist: z
+      .object({
+        integrity: z.string().optional(),
+        tarball: z.string().url().optional(),
+      })
+      .optional(),
+  }),
+);
 
 const packumentSchema = z.object({
   versions: z.record(z.string(), packumentVersionSchema),
