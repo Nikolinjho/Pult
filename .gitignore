@@ -105,3 +105,6 @@ provider-recordings/raw/
 
 .ci-health/
 .test-durations/
+
+docs/superpowers/
+.superpowers/
