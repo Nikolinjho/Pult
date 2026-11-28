@@ -750,7 +750,7 @@ describe("plugin service", () => {
 
   it("keeps a persisted 0.4.8 scaffold plugin running after an SDK upgrade", async () => {
     const fixtureDir = new URL(
-      "../../fixtures/plugins/pult-plugin-sdk-0.4.8-scaffold/",
+      "../../fixtures/plugins/bb-plugin-sdk-0.4.8-scaffold/",
       import.meta.url,
     );
     const rootDir = join(workDir, "pult-plugin-sdk-upgrade-fixture");

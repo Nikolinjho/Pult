@@ -481,6 +481,39 @@ describe("reportLeftovers", () => {
   });
 });
 
+describe("границы исключений", () => {
+  it("ссылка на get-bb не защищает подстановку внутри шаблонной строки", async () => {
+    expect(
+      await rewrite(
+        "src/registry.ts",
+        "const url = `https://raw.githubusercontent.com/get-bb/bb/${ref(bbVersion)}/r/{name}.json`;\n",
+      ),
+    ).toBe(
+      "const url = `https://raw.githubusercontent.com/get-bb/bb/${ref(pultVersion)}/r/{name}.json`;\n",
+    );
+  });
+
+  it("сохраняет имена временных таблиц и промежуточных колонок миграций", async () => {
+    const source = [
+      'sqlite.exec("DELETE FROM bb_migration_local_host");',
+      'const STAGED = "_bb_connect_machine_id_pending";',
+      "",
+    ].join("\n");
+    expect(await rewrite("packages/db/src/migrate.ts", source)).toBe(source);
+  });
+
+  it("ссылки на каталог старой фикстуры сохраняют его имя", async () => {
+    expect(
+      await rewrite(
+        "test/plugin.test.ts",
+        'const dir = new URL("../fixtures/plugins/bb-plugin-sdk-0.4.8-scaffold/", base);\n',
+      ),
+    ).toBe(
+      'const dir = new URL("../fixtures/plugins/bb-plugin-sdk-0.4.8-scaffold/", base);\n',
+    );
+  });
+});
+
 describe("регистр bb в прозе и коде", () => {
   it.each([
     [

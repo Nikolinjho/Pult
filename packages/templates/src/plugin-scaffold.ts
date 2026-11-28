@@ -782,7 +782,7 @@ function componentsJsonSource(pultVersion: string): string {
         hooks: "@/hooks",
       },
       registries: {
-        "@pult": `https://raw.githubusercontent.com/get-bb/bb/${registryRef(bbVersion)}/packages/plugin-registry/r/{name}.json`,
+        "@pult": `https://raw.githubusercontent.com/get-bb/bb/${registryRef(pultVersion)}/packages/plugin-registry/r/{name}.json`,
       },
     },
     null,

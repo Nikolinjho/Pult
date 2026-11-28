@@ -5385,7 +5385,7 @@ describe("machine providers migration", () => {
           id text PRIMARY KEY NOT NULL,
           host_type text NOT NULL
         );
-        CREATE TEMP TABLE pult_migration_local_host (id text PRIMARY KEY NOT NULL);
+        CREATE TEMP TABLE bb_migration_local_host (id text PRIMARY KEY NOT NULL);
         INSERT INTO hosts VALUES
           ('legacy', 'Legacy', 'persistent', 'cloud-machine', NULL),
           ('direct', 'Direct', 'persistent', NULL, NULL);

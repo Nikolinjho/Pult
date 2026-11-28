@@ -105,15 +105,15 @@
   ],
   "tokens": [
     {
-      "pattern": "(?:https?://|git@)?(?:www\\.)?github\\.com[/:]get-bb(?:/[^\\s\"'`)<>\\]]*)?",
+      "pattern": "(?:https?://|git@)?(?:www\\.)?github\\.com[/:]get-bb(?:/[^\\s\"'`)<>\\]$]*)?",
       "reason": "Links to the upstream get-bb repositories stay as the source reference."
     },
     {
-      "pattern": "(?:https?://)?raw\\.githubusercontent\\.com/get-bb(?:/[^\\s\"'`)<>\\]]*)?",
+      "pattern": "(?:https?://)?raw\\.githubusercontent\\.com/get-bb(?:/[^\\s\"'`)<>\\]$]*)?",
       "reason": "Raw links to upstream get-bb files stay as the source reference."
     },
     {
-      "pattern": "(?:https?://)?get-bb\\.github\\.io(?:/[^\\s\"'`)<>\\]]*)?",
+      "pattern": "(?:https?://)?get-bb\\.github\\.io(?:/[^\\s\"'`)<>\\]$]*)?",
       "reason": "Upstream get-bb.github.io pages stay as the source reference."
     },
     {
@@ -145,6 +145,14 @@
       "reason": "Migration table name inside existing plugin SQLite databases (DB schema identifier)."
     },
     {
+      "pattern": "\\bbb_migration_[a-z_]+\\b",
+      "reason": "Temp table names that packages/db/src/migrate.ts creates for applied Drizzle migrations, which read them by these names (DB schema identifier)."
+    },
+    {
+      "pattern": "(?<![\\w$])_bb_[a-z_]+_pending(?![\\w$])",
+      "reason": "Staged column names that migrate.ts leaves in a database whose migration was interrupted (DB schema identifier)."
+    },
+    {
       "pattern": "__bb__",
       "reason": "Core plugin id in sidebar arrangement keys (__bb__/new-thread): documented in the public SDK app contract and persisted in saved arrangements."
     },
@@ -171,6 +179,10 @@
     {
       "pattern": "@?\\bbb-community\\b",
       "reason": "Curated marketplace key from outside Pult: the manifest fetched from getbb.app must declare this name (plugin-catalog-service rejects a mismatch), it is stored in plugin_marketplaces and plugins rows, and @bb-community is the npm scope of its plugins."
+    },
+    {
+      "pattern": "\\bbb-plugin-sdk-0\\.4\\.8-scaffold\\b",
+      "reason": "References to the old-format fixture directory, which keeps its original name."
     },
     {
       "pattern": "\"bb\": \"\\./bin/bb\"",
