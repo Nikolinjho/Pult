@@ -101,7 +101,9 @@ function registerCommandRpc(
           ok: true,
           result: {
             agentInstructions: null,
+            agentInstructionsRelativePath: ".pult/AGENTS.md",
             projectSkills: [],
+            projectSkillsRelativePath: ".pult/skills",
             projectSkillsTruncated: false,
             sharedSkills: args.skills ?? [],
             folders: [],

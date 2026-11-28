@@ -1093,7 +1093,9 @@ const skillListResultSchema = z.object({
 const hostReadWorkspaceAgentContextResultSchema = z
   .object({
     agentInstructions: z.string().nullable(),
+    agentInstructionsRelativePath: z.string().min(1),
     projectSkills: z.array(workspaceProjectSkillFileSchema),
+    projectSkillsRelativePath: z.string().min(1),
     projectSkillsTruncated: z.boolean(),
     sharedSkills: z.array(discoveredSkillSchema),
     folders: z.array(

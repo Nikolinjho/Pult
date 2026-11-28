@@ -3,6 +3,11 @@ import { join } from "node:path";
 import { z } from "zod";
 import type { PluginSourceSelection } from "@pult/server-contract";
 import {
+  LEGACY_WORKSPACE_DIR,
+  reportLegacyNameUsed,
+  WORKSPACE_DIR_CANDIDATES,
+} from "@pult/config/legacy-names";
+import {
   normalizePluginSubdirectory,
   realPathInside,
 } from "./install-sources.js";
@@ -94,30 +99,37 @@ export function parsePluginCollectionManifest(
   return parsed.data;
 }
 
+function isMissingPathError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    "code" in error &&
+    (error.code === "ENOENT" || error.code === "ENOTDIR")
+  );
+}
+
 export async function readPluginCollectionManifest(
   checkoutDir: string,
 ): Promise<PluginCollectionManifest | null> {
-  let realPath: string;
-  try {
-    realPath = await realPathInside(
-      checkoutDir,
-      join(checkoutDir, ".pult", "plugins.json"),
-      COLLECTION_MANIFEST_PATH,
-    );
-  } catch (error) {
-    if (
-      error instanceof Error &&
-      "code" in error &&
-      (error.code === "ENOENT" || error.code === "ENOTDIR")
-    ) {
-      return null;
+  for (const directory of WORKSPACE_DIR_CANDIDATES) {
+    const location = `${directory}/plugins.json`;
+    let realPath: string;
+    try {
+      realPath = await realPathInside(
+        checkoutDir,
+        join(checkoutDir, directory, "plugins.json"),
+        location,
+      );
+    } catch (error) {
+      if (isMissingPathError(error)) continue;
+      throw error;
     }
-    throw error;
+    if (directory === LEGACY_WORKSPACE_DIR) reportLegacyNameUsed(location);
+    return parsePluginCollectionManifest(
+      await readFile(realPath, "utf8"),
+      location,
+    );
   }
-  return parsePluginCollectionManifest(
-    await readFile(realPath, "utf8"),
-    COLLECTION_MANIFEST_PATH,
-  );
+  return null;
 }
 
 export function subdirectoryForCollectionEntry(

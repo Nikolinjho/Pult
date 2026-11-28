@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  WORKFLOW_WORKSPACE_DIRS,
   resolveConfinedWorkflowPath,
   resolveWorkflowSource,
   workflowReferenceToSourceInput,
@@ -131,6 +132,58 @@ describe("workflow source resolution", () => {
       name: "review-change",
       path: "/workspace/project/.pult/workflows/review-change.js",
     });
+  });
+
+  it(".pult/ важнее .bb/", async () => {
+    const readFile = vi.fn(dependencies().readFile);
+    const resolved = await resolveWorkflowSource(
+      { name: "review-change" },
+      { projectId: "project-1", threadId: "thread-1" },
+      dependencies({ readFile }),
+    );
+    expect(readFile).toHaveBeenCalledTimes(1);
+    expect(resolved.origin).toMatchObject({
+      path: "/workspace/project/.pult/workflows/review-change.js",
+    });
+  });
+
+  it("только .bb/ — читается", async () => {
+    const legacyDir = WORKFLOW_WORKSPACE_DIRS[1];
+    const legacyPath = `/workspace/project/${legacyDir}/workflows/review-change.js`;
+    const readFile = vi.fn(
+      async (input: { hostId: string; path: string; rootPath: string }) => {
+        if (input.path !== legacyPath) throw new Error("ENOENT: no such file");
+        return {
+          content: "return 1;",
+          contentEncoding: "utf8" as const,
+          sizeBytes: 9,
+        };
+      },
+    );
+    const resolved = await resolveWorkflowSource(
+      { name: "review-change" },
+      { projectId: "project-1", threadId: "thread-1" },
+      dependencies({ readFile }),
+    );
+    expect(resolved).toMatchObject({
+      source: "return 1;",
+      origin: { kind: "name", name: "review-change", path: legacyPath },
+    });
+  });
+
+  it("сообщает об ошибке текущего каталога, если workflow нет ни в одном", async () => {
+    const readFile = vi.fn(async (input: { path: string }) => {
+      throw new Error(`missing ${input.path}`);
+    });
+    await expect(
+      resolveWorkflowSource(
+        { name: "review-change" },
+        { projectId: "project-1", threadId: "thread-1" },
+        dependencies({ readFile }),
+      ),
+    ).rejects.toThrow(
+      "missing /workspace/project/.pult/workflows/review-change.js",
+    );
   });
 
   it("resolves from persisted environment identity without consulting the origin thread", async () => {

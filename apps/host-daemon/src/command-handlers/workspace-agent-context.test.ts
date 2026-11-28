@@ -7,6 +7,7 @@ import {
   normalizeProviderNativeRoots,
 } from "@pult/domain";
 import { afterEach, describe, expect, it } from "vitest";
+import { LEGACY_WORKSPACE_DIR } from "@pult/config/legacy-names";
 import { promisify } from "node:util";
 import { readWorkspaceAgentContext } from "./workspace-agent-context.js";
 
@@ -130,6 +131,8 @@ describe("readWorkspaceAgentContext", () => {
         },
       ],
       projectSkillsTruncated: false,
+      agentInstructionsRelativePath: ".pult/AGENTS.md",
+      projectSkillsRelativePath: ".pult/skills",
       sharedSkills: [],
       folders: [],
     });
@@ -150,8 +153,79 @@ describe("readWorkspaceAgentContext", () => {
       agentInstructions: null,
       projectSkills: [],
       projectSkillsTruncated: false,
+      agentInstructionsRelativePath: ".pult/AGENTS.md",
+      projectSkillsRelativePath: ".pult/skills",
       sharedSkills: [],
       folders: [],
+    });
+  });
+
+  it(".pult/ важнее .bb/", async () => {
+    const root = await makeWorkspace();
+    await writeFile(path.join(root, ".pult", "AGENTS.md"), "Current rules.");
+    await writeFile(
+      path.join(root, ".pult", "skills", "current", "SKILL.md"),
+      skillMarkdown("current"),
+    );
+    await writeFile(
+      path.join(root, LEGACY_WORKSPACE_DIR, "AGENTS.md"),
+      "Stale rules.",
+    );
+    await writeFile(
+      path.join(root, LEGACY_WORKSPACE_DIR, "skills", "stale", "SKILL.md"),
+      skillMarkdown("stale"),
+    );
+
+    const context = await readWorkspaceAgentContext({
+      type: "host.read_workspace_agent_context",
+      ...readOptions,
+      rootPath: root,
+      sharedSkillRoots: EMPTY_PROVIDER_NATIVE_ROOTS,
+    });
+
+    expect(context).toMatchObject({
+      agentInstructions: "Current rules.",
+      agentInstructionsRelativePath: ".pult/AGENTS.md",
+      projectSkills: [
+        {
+          kind: "file",
+          directoryName: "current",
+          content: skillMarkdown("current"),
+        },
+      ],
+      projectSkillsRelativePath: ".pult/skills",
+    });
+  });
+
+  it("только .bb/ — читается", async () => {
+    const root = await makeWorkspace();
+    await writeFile(
+      path.join(root, LEGACY_WORKSPACE_DIR, "AGENTS.md"),
+      "Legacy rules.",
+    );
+    await writeFile(
+      path.join(root, LEGACY_WORKSPACE_DIR, "skills", "legacy", "SKILL.md"),
+      skillMarkdown("legacy"),
+    );
+
+    const context = await readWorkspaceAgentContext({
+      type: "host.read_workspace_agent_context",
+      ...readOptions,
+      rootPath: root,
+      sharedSkillRoots: EMPTY_PROVIDER_NATIVE_ROOTS,
+    });
+
+    expect(context).toMatchObject({
+      agentInstructions: "Legacy rules.",
+      agentInstructionsRelativePath: `${LEGACY_WORKSPACE_DIR}/AGENTS.md`,
+      projectSkills: [
+        {
+          kind: "file",
+          directoryName: "legacy",
+          content: skillMarkdown("legacy"),
+        },
+      ],
+      projectSkillsRelativePath: `${LEGACY_WORKSPACE_DIR}/skills`,
     });
   });
 

@@ -17,7 +17,9 @@ import {
 export const EMPTY_WORKSPACE_AGENT_CONTEXT: HostDaemonOnlineRpcResult<"host.read_workspace_agent_context"> =
   {
     agentInstructions: null,
+    agentInstructionsRelativePath: ".pult/AGENTS.md",
     projectSkills: [],
+    projectSkillsRelativePath: ".pult/skills",
     projectSkillsTruncated: false,
     sharedSkills: [],
     folders: [],

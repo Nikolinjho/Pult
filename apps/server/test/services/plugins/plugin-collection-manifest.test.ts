@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { LEGACY_WORKSPACE_DIR } from "@pult/config/legacy-names";
 import {
   COLLECTION_SCHEMA_URL,
   parsePluginCollectionManifest,
@@ -145,6 +146,36 @@ describe("collection manifest in a checkout", () => {
   it("returns null when the repository has no collection manifest", async () => {
     await rm(join(repoDir, ".pult"), { recursive: true });
     expect(await readPluginCollectionManifest(repoDir)).toBeNull();
+  });
+
+  it(".pult/ важнее .bb/", async () => {
+    await writeCollection([{ name: "current", source: "./plugins/current" }]);
+    await mkdir(join(repoDir, LEGACY_WORKSPACE_DIR), { recursive: true });
+    await writeFile(
+      join(repoDir, LEGACY_WORKSPACE_DIR, "plugins.json"),
+      manifest([{ name: "stale", source: "./plugins/stale" }]),
+    );
+
+    expect(
+      (await readPluginCollectionManifest(repoDir))?.plugins.map(
+        (plugin) => plugin.name,
+      ),
+    ).toEqual(["current"]);
+  });
+
+  it("только .bb/ — читается", async () => {
+    await rm(join(repoDir, ".pult"), { recursive: true });
+    await mkdir(join(repoDir, LEGACY_WORKSPACE_DIR), { recursive: true });
+    await writeFile(
+      join(repoDir, LEGACY_WORKSPACE_DIR, "plugins.json"),
+      manifest([{ name: "legacy", source: "./plugins/legacy" }]),
+    );
+
+    expect(
+      (await readPluginCollectionManifest(repoDir))?.plugins.map(
+        (plugin) => plugin.name,
+      ),
+    ).toEqual(["legacy"]);
   });
 
   it("refuses a manifest symlinked out of the checkout", async () => {

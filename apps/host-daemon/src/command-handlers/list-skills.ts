@@ -29,6 +29,7 @@ import {
   resolveDeclaredScanRoots,
 } from "./list-commands.js";
 import { writeHostFile } from "./file-write.js";
+import { resolveWorkspaceEntry } from "../workspace-dir.js";
 
 type SkillRootResolution = DeclaredScanRootResolution;
 
@@ -52,19 +53,17 @@ function createPultSkillScanRoot(
   };
 }
 
-function resolvePultSkillScanRoots(
+async function resolvePultSkillScanRoots(
   resolution: SkillRootResolution,
-): SkillScanRoot[] {
+): Promise<SkillScanRoot[]> {
   const roots: SkillScanRoot[] = [];
   if (
     resolution.cwd !== null &&
     resolution.providerId !== SHARED_SKILLS_PROVIDER_ID
   ) {
+    const skillsRoot = await resolveWorkspaceEntry(resolution.cwd, "skills");
     roots.push(
-      createPultSkillScanRoot(
-        path.join(resolution.cwd, ".pult", "skills"),
-        "pult-project",
-      ),
+      createPultSkillScanRoot(skillsRoot.absolutePath, "pult-project"),
     );
   }
   return roots;
@@ -103,7 +102,7 @@ function classifySkillRoot(
 export async function resolveSkillScanRoots(
   resolution: SkillRootResolution,
 ): Promise<SkillScanRoot[]> {
-  const skillRoots = resolvePultSkillScanRoots(resolution);
+  const skillRoots = await resolvePultSkillScanRoots(resolution);
   const providerRoots = await resolveDeclaredScanRoots(resolution);
   for (const root of providerRoots) {
     const classification = classifySkillRoot(root, resolution);
@@ -163,14 +162,15 @@ function isSafeSkillName(name: string): boolean {
   );
 }
 
-function resolveDeletableSkillRoot(
+async function resolveDeletableSkillRoot(
   args: {
     scope: CommandOf<"host.delete_skill">["scope"];
     cwd: string | null;
     rootPath: string | null;
+    existingSkillName: string;
   },
   dataDir: string,
-): string {
+): Promise<string> {
   if (args.scope === "pult-user") {
     return resolveDataDirSkillsRootPath(dataDir);
   }
@@ -185,7 +185,12 @@ function resolveDeletableSkillRoot(
     if (!path.isAbsolute(cwd)) {
       throw new CommandDispatchError("invalid_path", "cwd must be absolute");
     }
-    return path.join(cwd, ".pult", "skills");
+    const existing = await resolveWorkspaceEntry(
+      cwd,
+      "skills",
+      args.existingSkillName,
+    );
+    return path.dirname(existing.absolutePath);
   }
   if (args.rootPath === null || !path.isAbsolute(args.rootPath)) {
     throw new CommandDispatchError(
@@ -214,11 +219,12 @@ export async function deleteHostSkill(
       "Skill name must be a single path segment",
     );
   }
-  const root = resolveDeletableSkillRoot(
+  const root = await resolveDeletableSkillRoot(
     {
       scope: command.scope,
       cwd: command.cwd,
       rootPath: command.rootPath,
+      existingSkillName: command.name,
     },
     options.dataDir,
   );
@@ -270,8 +276,13 @@ export async function writeHostSkill(
       "Skill name must be a single path segment",
     );
   }
-  const root = resolveDeletableSkillRoot(
-    { scope: command.scope, cwd: command.cwd, rootPath: null },
+  const root = await resolveDeletableSkillRoot(
+    {
+      scope: command.scope,
+      cwd: command.cwd,
+      rootPath: null,
+      existingSkillName: command.name,
+    },
     options.dataDir,
   );
   const realRoot = await realpathOrNull(root);

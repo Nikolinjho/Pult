@@ -17,9 +17,10 @@ import { listSharedSkills } from "./list-skills.js";
 import { findSkillFiles, resolveSkillPath } from "@pult/skill-index";
 import { provisionWorkspace } from "@pult/host-workspace";
 import { WorkspaceError } from "pult-environment-provider-host/workspace-git";
+import { resolveWorkspaceEntry } from "../workspace-dir.js";
 
-const PROJECT_SKILLS_RELATIVE_SEGMENTS = [".pult", "skills"] as const;
-const AGENT_INSTRUCTIONS_RELATIVE_SEGMENTS = [".pult", "AGENTS.md"] as const;
+const PROJECT_SKILLS_ENTRY = "skills";
+const AGENT_INSTRUCTIONS_ENTRY = "AGENTS.md";
 type SkillReadPolicy =
   CommandOf<"host.read_workspace_agent_context">["projectSkillRead"];
 
@@ -27,6 +28,7 @@ type WorkspaceFolder =
   HostDaemonOnlineRpcResult<"host.read_workspace_agent_context">["folders"][number];
 
 interface ProjectSkillFiles {
+  relativePath: string;
   skills: WorkspaceProjectSkillFile[];
   truncated: boolean;
 }
@@ -140,10 +142,11 @@ async function readProjectSkillFiles(
   rootPath: string,
   policy: SkillReadPolicy,
 ): Promise<ProjectSkillFiles> {
-  const skillsRootPath = path.join(
+  const skillsRoot = await resolveWorkspaceEntry(
     rootPath,
-    ...PROJECT_SKILLS_RELATIVE_SEGMENTS,
+    PROJECT_SKILLS_ENTRY,
   );
+  const skillsRootPath = skillsRoot.absolutePath;
   if (
     (await fs.realpath(skillsRootPath).catch(() => null)) !== null &&
     (await resolveSkillPath(skillsRootPath, rootPath)) === null
@@ -179,16 +182,33 @@ async function readProjectSkillFiles(
       remainingBytes -= Buffer.byteLength(JSON.stringify(file.content));
     skills.push(file);
   }
-  return { skills, truncated: directoryNames.length > policy.limit };
+  return {
+    relativePath: skillsRoot.relativePath,
+    skills,
+    truncated: directoryNames.length > policy.limit,
+  };
 }
 
-async function readAgentInstructions(rootPath: string): Promise<string | null> {
+async function readAgentInstructions(args: {
+  include: boolean;
+  rootPath: string;
+}): Promise<{ content: string | null; relativePath: string }> {
+  const file = await resolveWorkspaceEntry(
+    args.rootPath,
+    AGENT_INSTRUCTIONS_ENTRY,
+  );
+  if (!args.include) {
+    return { content: null, relativePath: file.relativePath };
+  }
   const content = await readContainedUtf8File({
-    filePath: path.join(rootPath, ...AGENT_INSTRUCTIONS_RELATIVE_SEGMENTS),
-    rootPath,
+    filePath: file.absolutePath,
+    rootPath: args.rootPath,
   });
   const trimmed = content?.trim() ?? "";
-  return trimmed.length > 0 ? trimmed : null;
+  return {
+    content: trimmed.length > 0 ? trimmed : null,
+    relativePath: file.relativePath,
+  };
 }
 
 async function inspectWorkspaceFolder(
@@ -220,9 +240,10 @@ export async function readWorkspaceAgentContext(
   const [projectSkills, agentInstructions, sharedSkills, folders] =
     await Promise.all([
       readProjectSkillFiles(command.rootPath, command.projectSkillRead),
-      command.includeAgentInstructions
-        ? readAgentInstructions(command.rootPath)
-        : Promise.resolve(null),
+      readAgentInstructions({
+        include: command.includeAgentInstructions,
+        rootPath: command.rootPath,
+      }),
       listSharedSkills({
         cwd: command.rootPath,
         roots: command.sharedSkillRoots,
@@ -230,8 +251,10 @@ export async function readWorkspaceAgentContext(
       Promise.all(command.folderPaths.map(inspectWorkspaceFolder)),
     ]);
   return {
-    agentInstructions,
+    agentInstructions: agentInstructions.content,
+    agentInstructionsRelativePath: agentInstructions.relativePath,
     projectSkills: projectSkills.skills,
+    projectSkillsRelativePath: projectSkills.relativePath,
     projectSkillsTruncated: projectSkills.truncated,
     sharedSkills,
     folders,

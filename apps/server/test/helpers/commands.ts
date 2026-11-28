@@ -168,7 +168,9 @@ function readWorkspaceAgentContextFromDisk(
   }
   return {
     agentInstructions,
+    agentInstructionsRelativePath: ".pult/AGENTS.md",
     projectSkills,
+    projectSkillsRelativePath: ".pult/skills",
     projectSkillsTruncated: false,
     sharedSkills: [],
     folders: [],

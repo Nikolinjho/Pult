@@ -120,13 +120,43 @@ export function resolveConfinedWorkflowPath(
   return candidate;
 }
 
-function workflowNamePath(rootPath: string, name: string): string {
+export const WORKFLOW_WORKSPACE_DIRS = [".pult", ".bb"] as const;
+
+class WorkflowSourceReadError extends Error {}
+
+function workflowNamePaths(rootPath: string, name: string): string[] {
   if (!/^[a-z][a-z0-9-]{0,63}$/.test(name)) {
     throw new Error(
       "Workflow name must be lowercase kebab-case and at most 64 characters",
     );
   }
-  return resolveConfinedWorkflowPath(rootPath, `.pult/workflows/${name}.js`);
+  return WORKFLOW_WORKSPACE_DIRS.map((directory) =>
+    resolveConfinedWorkflowPath(rootPath, `${directory}/workflows/${name}.js`),
+  );
+}
+
+async function readNamedWorkflowFile(
+  dependencies: WorkflowSourceResolverDependencies,
+  environment: WorkflowSourceEnvironment,
+  candidatePaths: readonly string[],
+): Promise<{ path: string; source: string }> {
+  let firstError: unknown = null;
+  for (const candidatePath of candidatePaths) {
+    try {
+      return {
+        path: candidatePath,
+        source: await readWorkflowFile(
+          dependencies,
+          environment,
+          candidatePath,
+        ),
+      };
+    } catch (error) {
+      if (!(error instanceof WorkflowSourceReadError)) throw error;
+      firstError ??= error;
+    }
+  }
+  throw firstError;
 }
 
 async function readWorkflowFile(
@@ -143,7 +173,7 @@ async function readWorkflowFile(
     });
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    throw new Error(
+    throw new WorkflowSourceReadError(
       `Failed to read workflow source ${absolutePath}: ${detail}`,
     );
   }
@@ -187,32 +217,34 @@ export async function resolveWorkflowSource(
       "Workflow origin environment has no workspace path for file resolution",
     );
   }
-  const absolutePath =
-    mode.kind === "name"
-      ? workflowNamePath(environment.path, mode.name)
-      : (() => {
-          if (
-            mode.scriptPathBase === null ||
-            normalizeHostPath(mode.scriptPath) !== null
-          ) {
-            return resolveConfinedWorkflowPath(
-              environment.path,
-              mode.scriptPath,
-            );
-          }
-          if (normalizeHostPath(mode.scriptPathBase) === null) {
-            throw new Error("Workflow CLI cwd must be an absolute path");
-          }
-          const base = resolveConfinedWorkflowPath(
-            environment.path,
-            mode.scriptPathBase,
-          );
-          return resolveConfinedWorkflowPath(
-            environment.path,
-            mode.scriptPath,
-            base,
-          );
-        })();
+  if (mode.kind === "name") {
+    const named = await readNamedWorkflowFile(
+      dependencies,
+      environment,
+      workflowNamePaths(environment.path, mode.name),
+    );
+    return {
+      source: named.source,
+      environmentId,
+      origin: { kind: "name", name: mode.name, path: named.path },
+    };
+  }
+  const absolutePath = (() => {
+    if (
+      mode.scriptPathBase === null ||
+      normalizeHostPath(mode.scriptPath) !== null
+    ) {
+      return resolveConfinedWorkflowPath(environment.path, mode.scriptPath);
+    }
+    if (normalizeHostPath(mode.scriptPathBase) === null) {
+      throw new Error("Workflow CLI cwd must be an absolute path");
+    }
+    const base = resolveConfinedWorkflowPath(
+      environment.path,
+      mode.scriptPathBase,
+    );
+    return resolveConfinedWorkflowPath(environment.path, mode.scriptPath, base);
+  })();
   const source = await readWorkflowFile(
     dependencies,
     environment,
@@ -221,9 +253,6 @@ export async function resolveWorkflowSource(
   return {
     source,
     environmentId,
-    origin:
-      mode.kind === "name"
-        ? { kind: "name", name: mode.name, path: absolutePath }
-        : { kind: "scriptPath", path: absolutePath },
+    origin: { kind: "scriptPath", path: absolutePath },
   };
 }

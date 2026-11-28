@@ -1,3 +1,7 @@
+import {
+  LEGACY_WORKSPACE_DIR,
+  reportLegacyNameUsed,
+} from "@pult/config/legacy-names";
 import { DEFAULT_PATH_LIST_EXCLUDE_NAMES } from "../../routes/path-list-policy.js";
 import { COMMAND_TIMEOUT_MS } from "../../constants.js";
 import type { LoggedWorkSessionDeps } from "../../types.js";
@@ -16,6 +20,7 @@ import type { WorkspaceFolderStatus } from "./workspace-folder-instructions.js";
 
 export interface WorkspaceAgentContext {
   agentInstructions: string | null;
+  agentInstructionsRelativePath: string;
   folders: WorkspaceFolderStatus[];
   projectSkillSources: ProjectInjectedSkillSource[];
   sharedSkills: ResolvedSharedSkills;
@@ -47,10 +52,17 @@ export async function readWorkspaceAgentContext(
       sharedSkillRoots: sharedSkillNativeRoots(deps),
     },
   });
+  for (const relativePath of [
+    result.agentInstructionsRelativePath,
+    result.projectSkillsRelativePath,
+  ]) {
+    if (relativePath.startsWith(`${LEGACY_WORKSPACE_DIR}/`)) {
+      reportLegacyNameUsed(relativePath);
+    }
+  }
   const skillsRootPath = joinHostPathSegments(
     args.workspacePath,
-    ".pult",
-    "skills",
+    ...result.projectSkillsRelativePath.split("/"),
   );
   if (result.projectSkillsTruncated) {
     deps.logger.warn(
@@ -89,6 +101,7 @@ export async function readWorkspaceAgentContext(
   }
   return {
     agentInstructions: result.agentInstructions,
+    agentInstructionsRelativePath: result.agentInstructionsRelativePath,
     folders: result.folders,
     projectSkillSources,
     sharedSkills: toResolvedSharedSkills(deps, result.sharedSkills),

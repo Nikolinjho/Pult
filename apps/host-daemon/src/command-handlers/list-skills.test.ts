@@ -18,6 +18,7 @@ import type {
   ProviderNativeRoots,
 } from "@pult/domain";
 import type { DiscoveredSkill } from "@pult/host-daemon-contract";
+import { LEGACY_WORKSPACE_DIR } from "@pult/config/legacy-names";
 import { discoverSkills, type SkillScanRoot } from "../command-discovery.js";
 import { CommandDispatchError } from "../command-dispatch-support.js";
 import {
@@ -151,6 +152,76 @@ describe("resolveSkillScanRoots + discoverSkills", () => {
     expect(byName(skills, "proj-agent")?.rootKind).toBe("provider-project");
     expect(byName(skills, "user-agent")?.rootKind).toBe("provider-user");
     expect(byName(skills, "user-agent")?.filePath).toBe(files["user-agent"]);
+  });
+
+  it(".pult/ важнее .bb/", async () => {
+    const fixture = await makeWorkspaceFixture();
+    const current = path.join(
+      fixture.cwd,
+      ".pult",
+      "skills",
+      "current",
+      "SKILL.md",
+    );
+    await writeSkill(current, "current");
+    await writeSkill(
+      path.join(
+        fixture.cwd,
+        LEGACY_WORKSPACE_DIR,
+        "skills",
+        "stale",
+        "SKILL.md",
+      ),
+      "stale",
+    );
+
+    const skills = await listSkills(fixture, fixture.cwd, AGENT_SKILL_ROOTS);
+
+    expect(byName(skills, "current")?.filePath).toBe(current);
+    expect(byName(skills, "stale")).toBeUndefined();
+  });
+
+  it("только .bb/ — читается", async () => {
+    const fixture = await makeWorkspaceFixture();
+    const legacy = path.join(
+      fixture.cwd,
+      LEGACY_WORKSPACE_DIR,
+      "skills",
+      "legacy",
+      "SKILL.md",
+    );
+    await writeSkill(legacy, "legacy");
+
+    const skills = await listSkills(fixture, fixture.cwd, AGENT_SKILL_ROOTS);
+
+    expect(byName(skills, "legacy")).toMatchObject({
+      filePath: legacy,
+      rootKind: "pult-project",
+    });
+  });
+
+  it("удаляет навык проекта из легаси-каталога, когда .pult/ нет", async () => {
+    const fixture = await makeWorkspaceFixture();
+    const skillDir = path.join(
+      fixture.cwd,
+      LEGACY_WORKSPACE_DIR,
+      "skills",
+      "legacy-doomed",
+    );
+    await writeSkill(path.join(skillDir, "SKILL.md"), "legacy-doomed");
+
+    await deleteHostSkill(
+      {
+        type: "host.delete_skill",
+        scope: "pult-project",
+        name: "legacy-doomed",
+        cwd: fixture.cwd,
+        rootPath: null,
+      },
+      { dataDir: fixture.dataDir },
+    );
+
+    expect(await stat(skillDir).catch(() => null)).toBeNull();
   });
 
   it("keeps a declared provider skill's ID stable when the workspace root moves", async () => {
