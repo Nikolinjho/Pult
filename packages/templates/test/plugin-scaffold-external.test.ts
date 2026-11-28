@@ -437,7 +437,7 @@ describe("external plugin scaffold types", () => {
         join(
           targetDir,
           "node_modules",
-          "@get-bb",
+          "@pult",
           "plugin-sdk",
           "bundled-types",
           "pult-plugin-sdk.d.ts",
@@ -477,13 +477,13 @@ describe("external plugin scaffold types", () => {
     await writeFile(join(backendDir, "server.test.ts"), BACKEND_TEST);
     await includeTestsInTypecheck(backendDir);
 
-    expect(await readdir(join(backendDir, "node_modules", "@get-bb"))).toEqual([
+    expect(await readdir(join(backendDir, "node_modules", "@pult"))).toEqual([
       "plugin-sdk",
     ]);
     const installedSdk = join(
       backendDir,
       "node_modules",
-      "@get-bb",
+      "@pult",
       "plugin-sdk",
     );
     const installedManifest = JSON.parse(

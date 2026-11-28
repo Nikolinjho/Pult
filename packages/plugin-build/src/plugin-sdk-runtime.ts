@@ -29,6 +29,15 @@ export const PLUGIN_SDK_INSTALL_PATH_PATTERN = new RegExp(
   ).join("|")})[\\\\/]`,
 );
 
+export function toCurrentPluginSdkSpecifier(specifier: string): string | null {
+  for (const root of PLUGIN_SDK_ROOT_SPECIFIERS) {
+    if (specifier === root || specifier.startsWith(`${root}/`)) {
+      return `${PLUGIN_SDK_PACKAGE_NAME}${specifier.slice(root.length)}`;
+    }
+  }
+  return null;
+}
+
 export const PLUGIN_SDK_HOST_FALLBACK_SPECIFIER = "@pult/plugin-sdk/host";
 
 const PLUGIN_SDK_HOST_FALLBACK_EXPORTS: ReadonlySet<string> = new Set([

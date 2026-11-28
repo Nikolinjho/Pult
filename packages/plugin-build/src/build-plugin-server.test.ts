@@ -575,10 +575,10 @@ export default () => ({
       const dir = await mkdtemp(join(tmpdir(), "pult-plugin-server-subpath-"));
       tempDirs.push(dir);
       await writeFixture(dir);
-      await mkdir(join(dir, "node_modules", "@get-bb"), { recursive: true });
+      await mkdir(join(dir, "node_modules", "@pult"), { recursive: true });
       await symlink(
         resolve(import.meta.dirname, "../../plugin-sdk"),
-        join(dir, "node_modules", "@get-bb", "plugin-sdk"),
+        join(dir, "node_modules", "@pult", "plugin-sdk"),
         "dir",
       );
 
@@ -613,7 +613,7 @@ export default () => ({
       );
       tempDirs.push(dir);
       await writeFixture(dir);
-      const sdkDir = join(dir, "node_modules", "@get-bb", "plugin-sdk");
+      const sdkDir = join(dir, "node_modules", "@pult", "plugin-sdk");
       await mkdir(sdkDir, { recursive: true });
       await writeFile(
         join(sdkDir, "package.json"),

@@ -153,7 +153,7 @@ function isAllowedFragmentGap(diagnostic: ts.Diagnostic): boolean {
     diagnostic.code === 2307 &&
     !ts
       .flattenDiagnosticMessageText(diagnostic.messageText, "\n")
-      .includes("@get-bb/")
+      .includes("@pult/plugin-sdk")
   );
 }
 

@@ -42,7 +42,7 @@ async function installSdk(
   options?: { omitZod?: boolean },
 ): Promise<void> {
   const sdkSource = resolve(import.meta.dirname, "../../plugin-sdk");
-  const target = join(pluginDir, "node_modules", "@get-bb", "plugin-sdk");
+  const target = join(pluginDir, "node_modules", "@pult", "plugin-sdk");
   await mkdir(target, { recursive: true });
   for (const entry of ["dist", "bundled-types", "package.json"]) {
     await cp(join(sdkSource, entry), join(target, entry), { recursive: true });

@@ -72,6 +72,16 @@ function describeImportedNames(names: readonly string[]): string {
     .join(", ");
 }
 
+function isPrivatePultSpecifier(specifier: string): boolean {
+  if (
+    specifier === PLUGIN_SDK_PACKAGE_NAME ||
+    specifier.startsWith(`${PLUGIN_SDK_PACKAGE_NAME}/`)
+  ) {
+    return false;
+  }
+  return specifier === "@pult" || specifier.startsWith("@pult/");
+}
+
 function privatePultImportError(specifier: string): string {
   return `host entries cannot import private Pult workspace package "${specifier}"; use @pult/plugin-sdk, Node APIs, or a regular plugin dependency`;
 }
@@ -285,15 +295,17 @@ export async function buildPluginHost(
         {
           name: "reject-private-pult-host-imports",
           setup(build) {
-            build.onResolve({ filter: /^@pult(?:\/|$)/ }, (args) => ({
-              errors: [{ text: privatePultImportError(args.path) }],
-            }));
+            build.onResolve({ filter: /^@pult(?:\/|$)/ }, (args) =>
+              isPrivatePultSpecifier(args.path)
+                ? { errors: [{ text: privatePultImportError(args.path) }] }
+                : undefined,
+            );
             build.onLoad({ filter: /\.[cm]?[jt]sx?$/ }, async (args) => {
               const owner = await owningPackageName(
                 args.path,
                 packageNameByDirectory,
               );
-              if (owner === "@pult" || owner?.startsWith("@pult/")) {
+              if (owner !== null && isPrivatePultSpecifier(owner)) {
                 return {
                   errors: [{ text: privatePultImportError(owner) }],
                 };
@@ -303,7 +315,7 @@ export async function buildPluginHost(
                 (entry) => entry.specifier,
               );
               for (const specifier of specifiers) {
-                if (specifier === "@pult" || specifier.startsWith("@pult/")) {
+                if (isPrivatePultSpecifier(specifier)) {
                   return {
                     errors: [{ text: privatePultImportError(specifier) }],
                   };
@@ -330,7 +342,7 @@ export async function buildPluginHost(
     for (const [input, metadata] of Object.entries(bundle.metafile.inputs)) {
       const importer = resolve(workingDir, input);
       const owner = await owningPackageName(importer, packageNameByDirectory);
-      if (owner === "@pult" || owner?.startsWith("@pult/"))
+      if (owner !== null && isPrivatePultSpecifier(owner))
         throw new Error(privatePultImportError(owner));
       const bundledImports = new Set(
         metadata.imports
@@ -406,7 +418,7 @@ export async function buildPluginHost(
                     args.path,
                     packageNameByDirectory,
                   );
-                  if (owner === "@pult" || owner?.startsWith("@pult/"))
+                  if (owner !== null && isPrivatePultSpecifier(owner))
                     return { errors: [{ text: privatePultImportError(owner) }] };
                   return { contents: "", loader: "js" };
                 },

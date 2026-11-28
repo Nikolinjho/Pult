@@ -8,7 +8,7 @@ describe("bundled plugin SDK declarations", () => {
       "utf8",
     );
 
-    expect(declarations).not.toMatch(/from ['"]@pult\//u);
+    expect(declarations).not.toMatch(/from ['"]@pult\/(?!plugin-sdk['"/])/u);
     expect(declarations).not.toContain("PublicApiOutput");
     expect(declarations).not.toContain("PublicApiSchema");
     expect(declarations).toContain("type ThreadSpawnResult = ThreadResponse;");
@@ -47,7 +47,7 @@ describe("bundled plugin SDK declarations", () => {
       new URL("../../bundled-types/pult-plugin-sdk-app.d.ts", import.meta.url),
       "utf8",
     );
-    expect(appDeclarations).not.toMatch(/from ['"]@pult\//u);
+    expect(appDeclarations).not.toMatch(/from ['"]@pult\/(?!plugin-sdk['"/])/u);
     expect(appDeclarations).toContain("useSdk(): PluginBrowserBbSdk;");
     expect(appDeclarations).toContain("interface ThreadSectionsArea");
     expect(appDeclarations).toContain("threadSections: ThreadSectionsArea;");
@@ -101,8 +101,8 @@ describe("bundled plugin SDK declarations", () => {
       ),
     );
     for (const content of declarations.slice(0, 3)) {
-      expect(content).not.toMatch(/from ['"]@pult\//u);
-      expect(content).not.toMatch(/import\(['"]@pult\//u);
+      expect(content).not.toMatch(/from ['"]@pult\/(?!plugin-sdk['"/])/u);
+      expect(content).not.toMatch(/import\(['"]@pult\/(?!plugin-sdk['"/])/u);
     }
     for (const content of declarations.slice(3)) {
       const pultImports = [
@@ -131,8 +131,8 @@ describe("bundled plugin SDK declarations", () => {
       ),
       "utf8",
     );
-    expect(testing).not.toMatch(/from ['"]@pult\//u);
-    expect(testing).not.toMatch(/import\(['"]@pult\//u);
+    expect(testing).not.toMatch(/from ['"]@pult\/(?!plugin-sdk['"/])/u);
+    expect(testing).not.toMatch(/import\(['"]@pult\/(?!plugin-sdk['"/])/u);
     for (const name of [
       "ThreadEvent",
       "ThreadEventItem",

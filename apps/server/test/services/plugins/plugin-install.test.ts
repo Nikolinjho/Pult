@@ -1412,7 +1412,7 @@ describe("plugin install flows", () => {
         expect(bundle).not.toMatch(/from\s+["']@pult\/plugin-sdk/u);
         await stat(join(entry.rootDir, "dist", "host.meta.json"));
         await expect(
-          stat(join(entry.rootDir, "node_modules", "@get-bb", "plugin-sdk")),
+          stat(join(entry.rootDir, "node_modules", "@pult", "plugin-sdk")),
         ).rejects.toMatchObject({ code: "ENOENT" });
       },
     );

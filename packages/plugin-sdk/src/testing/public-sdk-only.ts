@@ -24,6 +24,15 @@ const SKIPPED_DIRECTORIES = new Set(["node_modules", "dist"]);
 const SOURCE_EXTENSIONS = /\.(?:[cm]?[jt]s|tsx)$/u;
 const TEST_FILE_PATTERN = /\.test\.[cm]?[jt]sx?$/u;
 const PRIVATE_PACKAGE_PREFIX = "@pult/";
+const PUBLIC_SDK_PACKAGE_NAME = "@pult/plugin-sdk";
+
+function isPrivatePackageSpecifier(specifier: string): boolean {
+  return (
+    specifier.startsWith(PRIVATE_PACKAGE_PREFIX) &&
+    specifier !== PUBLIC_SDK_PACKAGE_NAME &&
+    !specifier.startsWith(`${PUBLIC_SDK_PACKAGE_NAME}/`)
+  );
+}
 
 /** Specifiers plugin code (server, host, bridge, app) may import. */
 const PLUGIN_IMPORT_ALLOWLIST: readonly RegExp[] = [
@@ -140,7 +149,7 @@ export function scanPublicSdkOnly(
     for (const { specifier, dynamic } of references) {
       if (dynamic) {
         violations.push({ file, specifier, reason: "dynamic-specifier" });
-      } else if (specifier.startsWith(PRIVATE_PACKAGE_PREFIX)) {
+      } else if (isPrivatePackageSpecifier(specifier)) {
         violations.push({ file, specifier, reason: "private-package" });
       } else if (
         RELATIVE_SPECIFIER_PATTERN.test(specifier) &&
@@ -156,8 +165,8 @@ export function scanPublicSdkOnly(
   return {
     files,
     violations,
-    privateDependencies: declaredDependencyNames(packageRoot).filter((name) =>
-      name.startsWith(PRIVATE_PACKAGE_PREFIX),
+    privateDependencies: declaredDependencyNames(packageRoot).filter(
+      isPrivatePackageSpecifier,
     ),
   };
 }

@@ -4,6 +4,7 @@ import { isPathWithinDirectory } from "@pult/process-utils";
 import {
   isPluginSdkImportProvided,
   type PluginEntryKind,
+  toCurrentPluginSdkSpecifier,
 } from "./plugin-sdk-runtime.js";
 import { sourceImports } from "./source-imports.js";
 import { isRecord, readPluginPackageJsonFile } from "./plugin-manifest.js";
@@ -52,8 +53,8 @@ export async function findPluginSdkInstallImports(
           pending.push(resolve(dirname(file.path), specifier));
           continue;
         }
-        if (!/^@(?:get-)?pult\/plugin-sdk(?:\/|$)/u.test(specifier)) continue;
-        const sdkSpecifier = specifier.replace(/^@pult\//u, "@get-bb/");
+        const sdkSpecifier = toCurrentPluginSdkSpecifier(specifier);
+        if (sdkSpecifier === null) continue;
         if (
           !isPluginSdkImportProvided(entry, sdkSpecifier, names) &&
           !reported.has(specifier)

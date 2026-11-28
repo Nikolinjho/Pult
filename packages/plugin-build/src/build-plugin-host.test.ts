@@ -231,7 +231,7 @@ describe("plugin host build", () => {
 
     await expect(
       buildPluginHost(dir, "0.9.0-test", await testToolchain()),
-    ).rejects.toThrow(/cannot import private PULT workspace package/u);
+    ).rejects.toThrow(/cannot import private Pult workspace package/u);
   });
 
   it("bundles the published bridge surface without stubbing it", async () => {
@@ -369,7 +369,7 @@ describe("plugin host build", () => {
       const dir = await mkdtemp(join(tmpdir(), "pult-host-unbuilt-sdk-test-"));
       tempDirs.push(dir);
       await writeFixture(dir);
-      const sdkDir = join(dir, "node_modules", "@get-bb", "plugin-sdk");
+      const sdkDir = join(dir, "node_modules", "@pult", "plugin-sdk");
       await mkdir(sdkDir, { recursive: true });
       await writeFile(
         join(sdkDir, "package.json"),
