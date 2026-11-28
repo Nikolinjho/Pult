@@ -1,7 +1,7 @@
 import {
   definePluginApp,
   experimental_THREAD_INFO_ROW_GROUPS,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import {
   PullRequestSegmentAction,
   PullRequestSegmentSummary,

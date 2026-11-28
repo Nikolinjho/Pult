@@ -3,16 +3,16 @@ import { SourceLoadingSkeleton } from "@/components/code/code-loading-skeletons"
 import {
   COARSE_POINTER_COMPACT_ICON_SIZE_SHRINK_CLASS,
   COARSE_POINTER_TEXT_SM_CLASS,
-} from "@bb/shared-ui/coarse-pointer-sizing";
-import { Icon } from "@bb/shared-ui/icon";
-import { cn } from "@bb/shared-ui/lib/utils";
+} from "@pult/shared-ui/coarse-pointer-sizing";
+import { Icon } from "@pult/shared-ui/icon";
+import { cn } from "@pult/shared-ui/lib/utils";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@bb/shared-ui/tooltip";
-import { TruncateStart } from "@bb/shared-ui/truncate-start";
+} from "@pult/shared-ui/tooltip";
+import { TruncateStart } from "@pult/shared-ui/truncate-start";
 import { copyToClipboardWithToast } from "@/lib/clipboard";
 import { useFilePreviewBack } from "./FilePreviewBackProvider";
 import { BrowserChromeIconButton } from "./BrowserFindBar";

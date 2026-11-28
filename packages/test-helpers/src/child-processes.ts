@@ -114,15 +114,15 @@ async function lifelinePath(): Promise<{
 }> {
   if (process.platform === "win32") {
     return {
-      path: `\\\\.\\pipe\\bb-lifeline-${randomBytes(8).toString("hex")}`,
+      path: `\\\\.\\pipe\\pult-lifeline-${randomBytes(8).toString("hex")}`,
       cleanup: async () => {},
     };
   }
   const base =
-    join(tmpdir(), "bb-lifeline-XXXXXX", "s").length < POSIX_SOCKET_PATH_LIMIT
+    join(tmpdir(), "pult-lifeline-XXXXXX", "s").length < POSIX_SOCKET_PATH_LIMIT
       ? tmpdir()
       : "/tmp";
-  const directory = await mkdtemp(join(base, "bb-lifeline-"));
+  const directory = await mkdtemp(join(base, "pult-lifeline-"));
   return {
     path: join(directory, "s"),
     cleanup: () => rm(directory, { recursive: true, force: true }),
@@ -252,7 +252,7 @@ export async function createDescendantPipe(): Promise<DescendantPipe> {
   if (process.platform === "win32") {
     throw new Error("createDescendantPipe needs POSIX named pipes");
   }
-  const directory = await mkdtemp(join(tmpdir(), "bb-descendant-pipe-"));
+  const directory = await mkdtemp(join(tmpdir(), "pult-descendant-pipe-"));
   const path = join(directory, "pipe");
   await new Promise<void>((resolveFifo, rejectFifo) => {
     execFile("mkfifo", [path], (error) =>

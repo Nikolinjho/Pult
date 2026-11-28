@@ -1,4 +1,4 @@
-import { parseApplicationUrl } from "@bb/domain/application-url";
+import { parseApplicationUrl } from "@pult/domain/application-url";
 import type { Heading, Nodes, Root } from "mdast";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { visit } from "unist-util-visit";

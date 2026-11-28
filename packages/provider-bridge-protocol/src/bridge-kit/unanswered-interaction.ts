@@ -17,7 +17,7 @@ export interface UnansweredInteractionWarningArgs {
 }
 
 export const UNANSWERED_INTERACTION_WARNING_SUMMARY =
-  "bb answered the agent without you";
+  "Pult answered the agent without you";
 
 function sentence(text: string): string {
   return text.trim().replace(/[.\s]+$/u, "");
@@ -41,15 +41,15 @@ function causeText(cause: UnansweredInteractionCause): string {
 function agentCauseText(cause: UnansweredInteractionCause): string {
   switch (cause.kind) {
     case "unshowable-request":
-      return `bb could not show the question (${sentence(cause.detail)})`;
+      return `Pult could not show the question (${sentence(cause.detail)})`;
     case "runtime-error":
-      return `bb stopped waiting for the answer (${sentence(cause.message)})`;
+      return `Pult stopped waiting for the answer (${sentence(cause.message)})`;
     case "unreadable-resolution":
-      return "bb could not read the answer it received";
+      return "Pult could not read the answer it received";
     case "unmappable-answer":
       return `the answer did not fit the question (${sentence(cause.detail)})`;
     case "withdrawn":
-      return `bb withdrew the question (${sentence(cause.detail)})`;
+      return `Pult withdrew the question (${sentence(cause.detail)})`;
   }
 }
 
@@ -69,7 +69,7 @@ export function unansweredInteractionWarning(
   return {
     kind: "provider.warning",
     summary: UNANSWERED_INTERACTION_WARNING_SUMMARY,
-    details: `bb answered the agent with ${answer} because ${causeText(args.cause)}.`,
+    details: `Pult answered the agent with ${answer} because ${causeText(args.cause)}.`,
     vouchedTurn: true,
   };
 }

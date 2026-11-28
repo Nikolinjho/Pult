@@ -1,4 +1,4 @@
-import type { PendingInteraction } from "@bb/domain";
+import type { PendingInteraction } from "@pult/domain";
 import { describe, expect, it } from "vitest";
 import {
   describePendingInteractionToolUse,

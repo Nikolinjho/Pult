@@ -1,13 +1,13 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { COMPACT_VIEWPORT_QUERY } from "@bb/shared-ui/hooks/use-compact-viewport";
-import { getMediaQuerySnapshot } from "@bb/shared-ui/hooks/use-media-query";
+import { COMPACT_VIEWPORT_QUERY } from "@pult/shared-ui/hooks/use-compact-viewport";
+import { getMediaQuerySnapshot } from "@pult/shared-ui/hooks/use-media-query";
 import {
   applyThreadTimelineDelta,
   isThreadTimelineDelta,
   type ReceivedThreadTimelineSignal,
   type ThreadTimelineReadResponse,
   type ThreadTimelineResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { markStreamTrace } from "@/lib/stream-trace";
 import { wsManager } from "@/lib/ws";
 import { threadTimelineQueryKey } from "../queries/query-keys";
@@ -107,7 +107,7 @@ export function applyThreadTimelineSignal(
     target.threadId,
     timeline.maxSeq,
   );
-  markStreamTrace("bb:timeline-applied", {
+  markStreamTrace("pult:timeline-applied", {
     threadId: target.threadId,
     maxSeq: timeline.maxSeq,
     source:

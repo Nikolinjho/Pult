@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { loadPluginApp, renderSlot } from "@get-bb/plugin-sdk/testing/app";
+import { loadPluginApp, renderSlot } from "@pult/plugin-sdk/testing/app";
 
 let app: Awaited<ReturnType<typeof loadPluginApp>>;
 
@@ -277,7 +277,7 @@ describe("InlineVisDirective", () => {
     expect(iframe.title).toBe("inline-vis: charts/demo file.html");
     const srcDoc = iframe.getAttribute("srcdoc") ?? "";
     expect(srcDoc).toContain("<h1>Quarterly chart</h1>");
-    expect(srcDoc).toContain('<style id="bb-theme">:root{color-scheme:light;');
+    expect(srcDoc).toContain('<style id="pult-theme">:root{color-scheme:light;');
     expect(srcDoc).toContain(
       `<base href="${window.location.origin}/api/v1/environments/env_1/files/charts/demo%20file.html">`,
     );
@@ -475,7 +475,7 @@ describe("InlineVisDirective", () => {
     const iframe = await findFrame(slot);
     const request = {
       jsonrpc: "2.0",
-      id: "bb-link-1",
+      id: "pult-link-1",
       method: "ui/open-link",
       params: { url: "https://example.com/docs" },
     };
@@ -530,7 +530,7 @@ describe("InlineVisDirective", () => {
     };
     const props = directiveProps({ file: "plan.md" });
     const first = renderSlot(app.messageDirectives[0]!, props, options);
-    await first.findByTestId("bb-markdown");
+    await first.findByTestId("pult-markdown");
     heights.report(900);
 
     expect(documentBody(first).style.maxHeight).toBe("256px");
@@ -544,11 +544,11 @@ describe("InlineVisDirective", () => {
         .getByRole("button", { name: "Show less" })
         .getAttribute("aria-expanded"),
     ).toBe("true");
-    expect(first.getByTestId("bb-markdown")).toBeTruthy();
+    expect(first.getByTestId("pult-markdown")).toBeTruthy();
     first.unmount();
 
     const second = renderSlot(app.messageDirectives[0]!, props, options);
-    await second.findByTestId("bb-markdown");
+    await second.findByTestId("pult-markdown");
     heights.report(900);
     expect(documentBody(second).style.maxHeight).toBe("");
 
@@ -557,7 +557,7 @@ describe("InlineVisDirective", () => {
     second.unmount();
 
     const third = renderSlot(app.messageDirectives[0]!, props, options);
-    await third.findByTestId("bb-markdown");
+    await third.findByTestId("pult-markdown");
     heights.report(900);
     expect(documentBody(third).style.maxHeight).toBe("256px");
   });
@@ -569,7 +569,7 @@ describe("InlineVisDirective", () => {
       directiveProps({ file: "short.md" }),
       { rpc: { preparePreview: () => markdownPreview("short.md", "# Short") } },
     );
-    await slot.findByTestId("bb-markdown");
+    await slot.findByTestId("pult-markdown");
     expect(documentBody(slot).style.maxHeight).toBe("256px");
 
     heights.report(300);
@@ -589,7 +589,7 @@ describe("InlineVisDirective", () => {
       directiveProps({ file: "tall.md", height: "480" }),
       { rpc: { preparePreview: () => markdownPreview("tall.md", "# Tall") } },
     );
-    await slot.findByTestId("bb-markdown");
+    await slot.findByTestId("pult-markdown");
     heights.report(900);
     expect(documentBody(slot).style.maxHeight).toBe("480px");
     heights.report(500);
@@ -608,7 +608,7 @@ describe("InlineVisDirective", () => {
         },
       },
     );
-    await slot.findByTestId("bb-markdown");
+    await slot.findByTestId("pult-markdown");
     const copy = slot.getByRole("button", { name: "Copy copy.md" });
     fireEvent.click(copy);
 
@@ -622,7 +622,7 @@ describe("InlineVisDirective", () => {
     const pendingPreview = new Promise<HtmlPreview>((resolve) => {
       resolvePreview = resolve;
     });
-    window.localStorage.setItem("bb.inline-vis.collapsed", "true");
+    window.localStorage.setItem("pult.inline-vis.collapsed", "true");
     const slot = renderSlot(
       app.messageDirectives[0]!,
       directiveProps({ file: "pending.html", height: "480" }),
@@ -678,7 +678,7 @@ describe("InlineVisDirective", () => {
       },
     );
 
-    const markdown = await slot.findByTestId("bb-markdown");
+    const markdown = await slot.findByTestId("pult-markdown");
     expect(markdown.textContent).toBe("# Notes\n\nReady for review.");
     expect(slot.container.querySelector("iframe")).toBeNull();
     const card = slot.getByRole("region", { name: "reports/notes.md" });
@@ -733,7 +733,7 @@ describe("InlineVisDirective", () => {
       },
     );
 
-    const markdown = await slot.findByTestId("bb-markdown");
+    const markdown = await slot.findByTestId("pult-markdown");
     expect(markdown.textContent).toBe("# Notes");
     expect(slot.container.querySelector("iframe")).toBeNull();
     fireEvent.click(
@@ -778,7 +778,7 @@ describe("InlineVisDirective", () => {
 
     resolvePreview(markdownPreview("notes.md", "# Notes"));
 
-    const markdown = await slot.findByTestId("bb-markdown");
+    const markdown = await slot.findByTestId("pult-markdown");
     expect(slot.queryByRole("status")).toBeNull();
     const card = slot.getByRole("region", { name: "notes.md" });
     expect(card.contains(markdown)).toBe(true);
@@ -854,7 +854,7 @@ describe("InlineVisFence", () => {
     expect(iframe.getAttribute("sandbox")).toBe("allow-scripts allow-forms");
     const srcDoc = iframe.getAttribute("srcdoc") ?? "";
     expect(srcDoc).toContain("<p>Fenced chart</p>");
-    expect(srcDoc).toContain('<style id="bb-theme">:root{color-scheme:light;');
+    expect(srcDoc).toContain('<style id="pult-theme">:root{color-scheme:light;');
     expect(srcDoc).toContain(`<base href="${window.location.origin}/">`);
     expect(slot.queryByTestId("original")).toBeNull();
     expect(slot.rpcCalls).toEqual([]);
@@ -863,7 +863,7 @@ describe("InlineVisFence", () => {
   it.each([
     ["an unclosed fence", { status: "unclosed" as const }],
     ["a closed fence with no page", { code: " \n " }],
-  ])("falls back to bb's code block for %s", (_label, overrides) => {
+  ])("falls back to Pult's code block for %s", (_label, overrides) => {
     const slot = renderSlot(app.codeFenceRenderers[0]!, fenceProps(overrides));
 
     expect(slot.getByTestId("original")).toBeTruthy();
@@ -917,7 +917,7 @@ describe("InlineVisFence", () => {
 });
 
 describe("expanded page opener", () => {
-  it("draws BB's preview of the file with the themed page as its body", async () => {
+  it("draws Pult's preview of the file with the themed page as its body", async () => {
     document.documentElement.classList.add("dark");
     const url = `${window.location.origin}/api/v1/threads/thr_1/thread-storage/files/reports/result%20file.html`;
     const slot = renderSlot(
@@ -944,15 +944,15 @@ describe("expanded page opener", () => {
 
     const srcDoc = (await findFrame(slot)).getAttribute("srcdoc") ?? "";
     expect(
-      slot.getByTestId("bb-file-preview").getAttribute("data-path"),
+      slot.getByTestId("pult-file-preview").getAttribute("data-path"),
     ).toBe("reports/result file.html");
-    expect(srcDoc).toContain('<style id="bb-theme">:root{color-scheme:dark;');
+    expect(srcDoc).toContain('<style id="pult-theme">:root{color-scheme:dark;');
     expect(srcDoc).toContain(`<base href="${url}">`);
     expect(srcDoc).toContain("<h1>Report</h1>");
     expect(slot.queryByText("Built-in preview")).toBeNull();
   });
 
-  it("leaves files it cannot address to BB's preview", () => {
+  it("leaves files it cannot address to Pult's preview", () => {
     const slot = renderSlot(app.fileOpeners[0]!, {
       path: "/tmp/report.html",
       source: {
@@ -965,6 +965,6 @@ describe("expanded page opener", () => {
     });
 
     expect(slot.getByText("Built-in preview")).toBeTruthy();
-    expect(slot.queryByTestId("bb-file-preview")).toBeNull();
+    expect(slot.queryByTestId("pult-file-preview")).toBeNull();
   });
 });

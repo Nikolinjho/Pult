@@ -1,5 +1,5 @@
-import type { TerminalRenderer } from "@bb/domain";
-import { isGhosttyTerminalAvailable } from "@/lib/bb-desktop";
+import type { TerminalRenderer } from "@pult/domain";
+import { isGhosttyTerminalAvailable } from "@/lib/pult-desktop";
 
 export function terminalRendererForClient(
   preference: TerminalRenderer | null,

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, renderHook } from "@testing-library/react";
-import type { SystemProviderState } from "@bb/server-contract";
+import type { SystemProviderState } from "@pult/server-contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { recordTelemetryEvent } from "./onboarding-telemetry";
 import { useAgentStateTelemetry } from "./useAgentStateTelemetry";

@@ -49,7 +49,7 @@ export async function readWorkspaceAgentContext(
   });
   const skillsRootPath = joinHostPathSegments(
     args.workspacePath,
-    ".bb",
+    ".pult",
     "skills",
   );
   if (result.projectSkillsTruncated) {

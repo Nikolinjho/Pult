@@ -1,11 +1,11 @@
 import {
   systemProviderCatalogEntrySchema,
   type SystemProviderCatalogEntry,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { createLastKnownCache } from "@/lib/last-known-cache";
 
 const providerCatalogCache = createLastKnownCache({
-  prefix: "bb.provider-catalog",
+  prefix: "pult.provider-catalog",
   version: "1",
   schema: systemProviderCatalogEntrySchema.array(),
 });

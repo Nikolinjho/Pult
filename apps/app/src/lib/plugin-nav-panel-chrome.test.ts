@@ -1,4 +1,4 @@
-import { createMemoryStorage } from "@bb/test-helpers";
+import { createMemoryStorage } from "@pult/test-helpers";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import {
   markPluginFrontendBootStarted,
@@ -183,7 +183,7 @@ describe("hidden plugin nav panels", () => {
 
   it("ignores chrome remembered by the previous cache version", () => {
     localStorage.setItem(
-      "bb.plugin-nav-panels.1.all",
+      "pult.plugin-nav-panels.1.all",
       JSON.stringify([
         {
           pluginId: "drafts",

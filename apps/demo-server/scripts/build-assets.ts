@@ -1,9 +1,9 @@
 import { PROVIDERS } from "../src/fixtures/providers.js";
-import { pluginPackageJsonSchema } from "@bb/domain";
+import { pluginPackageJsonSchema } from "@pult/domain";
 import {
   pluginListResponseSchema,
   type InstalledPlugin,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { z } from "zod";
 import { createHash } from "node:crypto";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -63,16 +63,16 @@ for (const id of ["navigation", "thread-list"]) {
     version: pkg.version,
     provenance: "builtin",
     isOrphanedBuiltin: false,
-    publisherLabel: "BB Official",
+    publisherLabel: "Pult Official",
     sourceDisplay: "Built-in demo frontend",
     sourceNotice: null,
     updateState: {},
     enabled: true,
-    description: pkg.bb.description,
-    name: pkg.bb.name,
+    description: pkg.pult.description,
+    name: pkg.pult.name,
     screenshots: [],
     collections: [],
-    icon: pkg.bb.branding.icon ?? null,
+    icon: pkg.pult.branding.icon ?? null,
     iconUrl: null,
     status: "running",
     statusDetail: null,

@@ -10,12 +10,12 @@ import {
   derivePluginId,
   jsonValueSchema,
   PLUGIN_SDK_VERSION,
-} from "@bb/domain";
-import { pluginCliCall, RESERVED_BB_CLI_COMMANDS } from "@bb/domain/plugin-cli";
+} from "@pult/domain";
+import { pluginCliCall, RESERVED_PULT_CLI_COMMANDS } from "@pult/domain/plugin-cli";
 import {
   pluginInstallBadge,
   type PluginInstallBadge,
-} from "@bb/domain/plugin-install-badge";
+} from "@pult/domain/plugin-install-badge";
 import type {
   InstalledPlugin as PluginEntry,
   PluginApplyUpdateResult,
@@ -23,9 +23,9 @@ import type {
   PluginCatalogResolvedSource,
   PluginCatalogSearchResult,
   PluginUpdateCheckEntry as PluginUpdateResult,
-} from "@bb/server-contract";
-import { BbHttpError, pluginMutationResponseSchema } from "@bb/sdk";
-import { parseDataDirEnvValue, resolveProdDataDir } from "@bb/config/runtime";
+} from "@pult/server-contract";
+import { PultHttpError, pluginMutationResponseSchema } from "@pult/sdk";
+import { parseDataDirEnvValue, resolveProdDataDir } from "@pult/config/runtime";
 import {
   migratePluginToPackageLayout,
   resolvePluginSdkLayout,
@@ -33,7 +33,7 @@ import {
   scaffoldPlugin,
   setPluginSdkPin,
   type PluginPackageLayoutMigration,
-} from "@bb/templates/plugin-scaffold";
+} from "@pult/templates/plugin-scaffold";
 import { action, CliExitError } from "../action.js";
 import {
   outputJson,
@@ -42,7 +42,7 @@ import {
   type CommandFailure,
   type JsonOutputOptions,
 } from "../command-result.js";
-import { cliFetch, createCliBbSdk } from "../client.js";
+import { cliFetch, createCliPultSdk } from "../client.js";
 import { resolveContextThreadId } from "../context-env.js";
 import {
   buildPluginApp,
@@ -54,12 +54,12 @@ import {
   PLUGIN_TOOLCHAIN_PINS,
   resolvePluginBuildToolchain,
   type PluginBuildToolchain,
-} from "@bb/plugin-build";
+} from "@pult/plugin-build";
 import { runPluginCliCommand } from "../plugin-cli-proxy.js";
-import { resolveBbCliVersion } from "../version.js";
+import { resolvePultCliVersion } from "../version.js";
 
 import { renderBorderlessTable } from "../table.js";
-import { sliceUtf16Head } from "@bb/text-utils";
+import { sliceUtf16Head } from "@pult/text-utils";
 
 interface NewPluginTarget {
   packageName: string;
@@ -69,21 +69,21 @@ interface NewPluginTarget {
 export function resolveNewPluginTarget(name: string): NewPluginTarget | null {
   const packageName = name.startsWith("@")
     ? name
-    : name.startsWith("bb-plugin-")
+    : name.startsWith("pult-plugin-")
       ? name
-      : `bb-plugin-${name}`;
+      : `pult-plugin-${name}`;
   if (
-    !/^(?:@[a-z0-9][a-z0-9-]*\/)?bb-plugin-[a-z0-9][a-z0-9-]*$/.test(
+    !/^(?:@[a-z0-9][a-z0-9-]*\/)?pult-plugin-[a-z0-9][a-z0-9-]*$/.test(
       packageName,
     )
   ) {
     return null;
   }
   const pluginId = derivePluginId(packageName);
-  if (RESERVED_BB_CLI_COMMANDS.includes(pluginId)) return null;
+  if (RESERVED_PULT_CLI_COMMANDS.includes(pluginId)) return null;
   return {
     packageName,
-    directoryName: `bb-plugin-${pluginId}`,
+    directoryName: `pult-plugin-${pluginId}`,
   };
 }
 
@@ -106,7 +106,7 @@ function formatCacheBytes(bytes: number): string {
 }
 
 function toolchainBaseDir(): string {
-  const configured = process.env.BB_DATA_DIR;
+  const configured = process.env.PULT_DATA_DIR;
   const dataDir =
     configured === undefined || configured.trim().length === 0
       ? resolveProdDataDir({ homeDir: homedir() })
@@ -133,7 +133,7 @@ async function searchCatalog(
   baseUrl: string,
   query: string,
 ): Promise<PluginCatalogSearchResult[]> {
-  return (await createCliBbSdk(baseUrl).plugins.catalog.search({ query }))
+  return (await createCliPultSdk(baseUrl).plugins.catalog.search({ query }))
     .results;
 }
 
@@ -168,7 +168,7 @@ const pluginPackageSummarySchema = z.object({
   version: z.string().optional(),
 });
 const pluginManifestSchema = z.object({
-  bb: z
+  pult: z
     .object({
       server: z.unknown().optional(),
       app: z.unknown().optional(),
@@ -214,23 +214,23 @@ function warnIfSdkPinIsStale(pin: string | null): void {
   if (pin === null || !EXACT_VERSION_PATTERN.test(pin)) return;
   if (pin === PLUGIN_SDK_VERSION) return;
   console.warn(
-    `This plugin pins @get-bb/plugin-sdk ${pin}; this bb's SDK is ${PLUGIN_SDK_VERSION} — \`pult plugin types\` updates the pin.`,
+    `This plugin pins @pult/plugin-sdk ${pin}; this Pult's SDK is ${PLUGIN_SDK_VERSION} — \`pult plugin types\` updates the pin.`,
   );
 }
 
 function printMigrationPlan(plan: PluginPackageLayoutMigration): void {
   if (plan.pin !== null) {
     console.log(
-      `  package.json   ${plan.sdkField} "@get-bb/plugin-sdk": ${plan.pin.from ?? "(none)"} → ${plan.pin.to}`,
+      `  package.json   ${plan.sdkField} "@pult/plugin-sdk": ${plan.pin.from ?? "(none)"} → ${plan.pin.to}`,
     );
   }
   if (plan.sdkRelocation === "moved") {
     console.log(
-      `  package.json   move "@get-bb/plugin-sdk" from ${otherSdkField(plan.sdkField)} to ${plan.sdkField}`,
+      `  package.json   move "@pult/plugin-sdk" from ${otherSdkField(plan.sdkField)} to ${plan.sdkField}`,
     );
   } else if (plan.sdkRelocation === "deduplicated") {
     console.log(
-      `  package.json   remove the duplicate "@get-bb/plugin-sdk" from ${otherSdkField(plan.sdkField)} (kept in ${plan.sdkField})`,
+      `  package.json   remove the duplicate "@pult/plugin-sdk" from ${otherSdkField(plan.sdkField)} (kept in ${plan.sdkField})`,
     );
   }
   if (plan.enginesFloor !== null) {
@@ -252,7 +252,7 @@ function printMigrationPlan(plan: PluginPackageLayoutMigration): void {
   }
   for (const file of plan.rewrittenImports) {
     console.log(
-      `  rewrite        ${file.path} (${file.imports} import${file.imports === 1 ? "" : "s"} of ${REWRITTEN_SDK_SPECIFIER_LIST} → "@get-bb/plugin-sdk")`,
+      `  rewrite        ${file.path} (${file.imports} import${file.imports === 1 ? "" : "s"} of ${REWRITTEN_SDK_SPECIFIER_LIST} → "@pult/plugin-sdk")`,
     );
   }
 }
@@ -271,23 +271,23 @@ function describePendingSdkPin(
   const other = otherSdkField(field);
   const reason =
     installImport === undefined
-      ? "bb provides its runtime"
+      ? "Pult provides its runtime"
       : `${installImport.file} imports "${installImport.specifier}", which the build bundles from the plugin's own SDK install, and Git installs omit devDependencies`;
   const fix = "(`pult plugin types` does it for you)";
   switch (pending.sdkRelocation) {
     case "moved":
       return pending.pin === null
-        ? `Move "@get-bb/plugin-sdk" from ${other} to ${field} — ${reason} ${fix}.`
-        : `Move "@get-bb/plugin-sdk" from ${other} to ${field} at ${pending.pin.to} and re-run npm install — ${reason} ${fix}.`;
+        ? `Move "@pult/plugin-sdk" from ${other} to ${field} — ${reason} ${fix}.`
+        : `Move "@pult/plugin-sdk" from ${other} to ${field} at ${pending.pin.to} and re-run npm install — ${reason} ${fix}.`;
     case "deduplicated":
       return pending.pin === null
-        ? `Remove the duplicate "@get-bb/plugin-sdk" from ${other}; keep it in ${field} — ${reason} ${fix}.`
-        : `Remove the duplicate "@get-bb/plugin-sdk" from ${other}, set it to ${pending.pin.to} in ${field}, and re-run npm install — ${reason} ${fix}.`;
+        ? `Remove the duplicate "@pult/plugin-sdk" from ${other}; keep it in ${field} — ${reason} ${fix}.`
+        : `Remove the duplicate "@pult/plugin-sdk" from ${other}, set it to ${pending.pin.to} in ${field}, and re-run npm install — ${reason} ${fix}.`;
     case "none":
       if (pending.pin === null) return null;
       return installImport !== undefined && pending.pin.from === null
-        ? `Add "@get-bb/plugin-sdk" ${pending.pin.to} to ${field} and run npm install — ${reason} ${fix}.`
-        : `Set "@get-bb/plugin-sdk" to ${pending.pin.to} in ${field} and re-run npm install ${fix}.`;
+        ? `Add "@pult/plugin-sdk" ${pending.pin.to} to ${field} and run npm install — ${reason} ${fix}.`
+        : `Set "@pult/plugin-sdk" to ${pending.pin.to} in ${field} and re-run npm install ${fix}.`;
   }
 }
 
@@ -308,9 +308,9 @@ async function requirePluginManifest(
       1,
     );
   }
-  if (typeof manifest.bb?.server !== "string") {
+  if (typeof manifest.pult?.server !== "string") {
     throw new CliExitError(
-      `${rootDir} is not a Pult plugin — package.json has no "bb.server" entry.`,
+      `${rootDir} is not a Pult plugin — package.json has no "pult.server" entry.`,
       1,
     );
   }
@@ -373,7 +373,7 @@ async function recordPluginCreationStarted(
 ): Promise<void> {
   if (resolveContextThreadId() !== undefined) return;
   try {
-    await createCliBbSdk(
+    await createCliPultSdk(
       getUrl(),
       PLUGIN_CREATION_TELEMETRY_TIMEOUT_MS,
     ).system.experimental_recordTelemetryEvent({
@@ -390,7 +390,7 @@ async function warnIfSdkVersionUnpublished(): Promise<void> {
   if (status === "published") return;
   if (status === "unknown") {
     console.warn(
-      `Warning: could not reach the npm registry to verify that @get-bb/plugin-sdk ${PLUGIN_SDK_VERSION} — this bb's SDK version — is published.`,
+      `Warning: could not reach the npm registry to verify that @pult/plugin-sdk ${PLUGIN_SDK_VERSION} — this Pult's SDK version — is published.`,
     );
     console.warn(
       "  If `npm install` fails to resolve it, the version may not be on your registry yet.",
@@ -398,18 +398,18 @@ async function warnIfSdkVersionUnpublished(): Promise<void> {
     return;
   }
   console.warn(
-    `Warning: @get-bb/plugin-sdk ${PLUGIN_SDK_VERSION} — this bb's SDK version — was not found on npm.`,
+    `Warning: @pult/plugin-sdk ${PLUGIN_SDK_VERSION} — this Pult's SDK version — was not found on npm.`,
   );
   console.warn(
     "  `npm install` in the new plugin will fail until that version publishes.",
   );
   console.warn(
-    "  To work around it, pack the SDK from a bb checkout and point the",
+    "  To work around it, pack the SDK from a Pult checkout and point the",
   );
   console.warn("  devDependency at the tarball:");
-  console.warn("    (cd <bb-repo>/packages/plugin-sdk && npm pack)");
+  console.warn("    (cd <pult-repo>/packages/plugin-sdk && npm pack)");
   console.warn(
-    '    npm pkg set devDependencies.@get-bb/plugin-sdk="file:/abs/path/to/get-bb-plugin-sdk-' +
+    '    npm pkg set devDependencies.@pult/plugin-sdk="file:/abs/path/to/get-bb-plugin-sdk-' +
       `${PLUGIN_SDK_VERSION}.tgz"`,
   );
 }
@@ -418,7 +418,7 @@ async function execNpm(
   args: readonly string[],
   options: { cwd?: string; timeout?: number; killSignal?: NodeJS.Signals },
 ): Promise<{ stdout: string; stderr: string }> {
-  const { execHostFile } = await import("@bb/process-utils");
+  const { execHostFile } = await import("@pult/process-utils");
   return execHostFile("npm", args, options);
 }
 
@@ -427,7 +427,7 @@ async function probeSdkVersionPublished(): Promise<
 > {
   try {
     const { stdout } = await execNpm(
-      ["view", `@get-bb/plugin-sdk@${PLUGIN_SDK_VERSION}`, "version", "--json"],
+      ["view", `@pult/plugin-sdk@${PLUGIN_SDK_VERSION}`, "version", "--json"],
       { timeout: 5_000, killSignal: "SIGKILL" },
     );
     return stdout.trim().length === 0 ? "missing" : "published";
@@ -538,7 +538,7 @@ function rangeUpgradeNote(result: PluginUpdateResult): string | null {
   if (upgrade === undefined) return null;
   const outside = `${result.id}: ${upgrade.candidate.label} is outside your saved range ${upgrade.currentRange}`;
   if (upgrade.reasons.length > 0) {
-    return `${outside}, but it does not run on this bb: ${upgrade.reasons.join("; ")}.`;
+    return `${outside}, but it does not run on this Pult: ${upgrade.reasons.join("; ")}.`;
   }
   const listed =
     upgrade.basis === "catalog"
@@ -575,7 +575,7 @@ async function confirmPluginAction(
 }
 
 async function changePluginRange(args: {
-  sdk: ReturnType<typeof createCliBbSdk>;
+  sdk: ReturnType<typeof createCliPultSdk>;
   id: string;
   range: string;
   yes: boolean;
@@ -588,7 +588,7 @@ async function changePluginRange(args: {
       : undefined;
   if (offered !== undefined && offered.reasons.length > 0) {
     exitWithError({
-      error: `${args.id}: ${offered.candidate.label} does not run on this bb: ${offered.reasons.join("; ")}`,
+      error: `${args.id}: ${offered.candidate.label} does not run on this Pult: ${offered.reasons.join("; ")}`,
     });
   }
   const installed = result?.installed.display ?? args.id;
@@ -599,7 +599,7 @@ async function changePluginRange(args: {
   );
   if (offered?.breaking === true) {
     console.log(
-      `${offered.candidate.label} may include breaking changes. Settings, secrets, schedules, and data are kept, and bb restores the previous release and range if it fails to start.`,
+      `${offered.candidate.label} may include breaking changes. Settings, secrets, schedules, and data are kept, and Pult restores the previous release and range if it fails to start.`,
     );
   }
   await confirmPluginAction(
@@ -733,7 +733,7 @@ function installPlan(
   baseUrl: string,
   args: { entryId: string; marketplace?: string },
 ): Promise<PluginCatalogInstallPlan> {
-  return createCliBbSdk(baseUrl).plugins.catalog.installPlan(args);
+  return createCliPultSdk(baseUrl).plugins.catalog.installPlan(args);
 }
 
 async function resolveInstallIntent(
@@ -834,10 +834,10 @@ function resolvedSourceLines(source: PluginCatalogResolvedSource): string[] {
 
 function installPlanSummary(plan: PluginCatalogInstallPlan): string {
   if (plan.kind === "bundled") {
-    return `Installing ${plan.displayName}, bundled with BB (${plan.source})`;
+    return `Installing ${plan.displayName}, bundled with Pult (${plan.source})`;
   }
   if (plan.official) {
-    return `Installing ${plan.displayName} from the ${plan.marketplaceDisplayName} marketplace, reviewed by BB (${plan.source})`;
+    return `Installing ${plan.displayName} from the ${plan.marketplaceDisplayName} marketplace, reviewed by Pult (${plan.source})`;
   }
   const author =
     plan.author.url === null
@@ -845,7 +845,7 @@ function installPlanSummary(plan: PluginCatalogInstallPlan): string {
       : `${plan.author.name} (${plan.author.url})`;
   return [
     `Installing ${plan.displayName} (${plan.entryId}@${plan.marketplace})`,
-    `  marketplace: ${plan.marketplaceDisplayName} — a third-party marketplace, not reviewed by BB`,
+    `  marketplace: ${plan.marketplaceDisplayName} — a third-party marketplace, not reviewed by Pult`,
     `  author: ${author}`,
     ...resolvedSourceLines(plan.resolvedSource),
   ].join("\n");
@@ -877,7 +877,7 @@ function printPlugin(plugin: PluginEntry): void {
     );
   }
   if (plugin.cliCommand) {
-    const collisionNote = RESERVED_BB_CLI_COMMANDS.includes(
+    const collisionNote = RESERVED_PULT_CLI_COMMANDS.includes(
       plugin.cliCommand.name,
     )
       ? ` (core command "pult ${plugin.cliCommand.name}" takes precedence)`
@@ -893,7 +893,7 @@ function exitWithError(result: { error?: string }): never {
 }
 
 function sdkErrorMessage(error: unknown): string {
-  if (error instanceof BbHttpError) {
+  if (error instanceof PultHttpError) {
     return error.message.replace(/^HTTP \d+: /u, "");
   }
   return error instanceof Error ? error.message : String(error);
@@ -977,7 +977,7 @@ function registerPluginUpdateCommands(
     .option("--json", "Output the raw update results as JSON")
     .action(
       action(async (opts: JsonOutputOptions) => {
-        const results = await createCliBbSdk(getUrl()).plugins.checkUpdates();
+        const results = await createCliPultSdk(getUrl()).plugins.checkUpdates();
         if (opts.json) {
           outputJson(opts, results);
           return;
@@ -987,7 +987,7 @@ function registerPluginUpdateCommands(
           result.installed.display,
           result.candidate?.display ?? "—",
           blockedSummary(result),
-          `${UPDATE_STATUS_LABELS[result.outcome]}${result.rangeUpgrade === undefined ? "" : ` · ${result.rangeUpgrade.candidate.label} outside range`}${result.devMode ? " [dev build: engines.bb not enforced]" : ""}`,
+          `${UPDATE_STATUS_LABELS[result.outcome]}${result.rangeUpgrade === undefined ? "" : ` · ${result.rangeUpgrade.candidate.label} outside range`}${result.devMode ? " [dev build: engines.pult not enforced]" : ""}`,
         ]);
         console.log(
           renderBorderlessTable(
@@ -1021,7 +1021,7 @@ function registerPluginUpdateCommands(
     .action(
       action(async (jobId: string | undefined, opts: JsonOutputOptions) => {
         const updates =
-          createCliBbSdk(getUrl()).plugins.experimental_updateJobs;
+          createCliPultSdk(getUrl()).plugins.experimental_updateJobs;
         const jobs =
           jobId === undefined
             ? await updates.list()
@@ -1067,7 +1067,7 @@ function registerPluginUpdateCommands(
     .option("--all", "Update every plugin with a compatible update")
     .option(
       "--range <range>",
-      "Change one plugin's saved version range and install the newest compatible release it admits; bb refuses ranges that would downgrade",
+      "Change one plugin's saved version range and install the newest compatible release it admits; Pult refuses ranges that would downgrade",
     )
     .option("--yes", "Skip confirmation prompts")
     .action(
@@ -1087,7 +1087,7 @@ function registerPluginUpdateCommands(
               1,
             );
           }
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
           if (opts.range !== undefined) {
             if (id === undefined) {
               throw new CliExitError(
@@ -1201,7 +1201,7 @@ export function registerPluginCommands(
 ): void {
   const plugin = program
     .command("plugin")
-    .description("Manage BB plugins")
+    .description("Manage Pult plugins")
     .enablePositionalOptions();
 
   const rpc = plugin
@@ -1217,7 +1217,7 @@ export function registerPluginCommands(
           pluginId: string | undefined,
           opts: JsonOutputOptions & { method?: string },
         ) => {
-          const methods = await createCliBbSdk(
+          const methods = await createCliPultSdk(
             getUrl(),
           ).plugins.experimental_discoverRpc({ pluginId, method: opts.method });
           if (opts.json) {
@@ -1253,7 +1253,7 @@ export function registerPluginCommands(
               : jsonValueSchema.parse(
                   JSON.parse(await readFile(opts.inputFile, "utf8")),
                 );
-          const result = await createCliBbSdk(getUrl())
+          const result = await createCliPultSdk(getUrl())
             .plugins.callRpc({
               pluginId,
               method,
@@ -1261,7 +1261,7 @@ export function registerPluginCommands(
               outputSchema: jsonValueSchema,
             })
             .catch((error: unknown) => {
-              if (error instanceof BbHttpError && error.code !== null) {
+              if (error instanceof PultHttpError && error.code !== null) {
                 throw new CliExitError(`${error.code}: ${error.message}`, 1, {
                   code: error.code,
                   hint: null,
@@ -1284,7 +1284,7 @@ export function registerPluginCommands(
           method: string | undefined,
           opts: JsonOutputOptions,
         ) => {
-          const methods = await createCliBbSdk(
+          const methods = await createCliPultSdk(
             getUrl(),
           ).plugins.experimental_discoverRpc({ pluginId, method });
           if (opts.json) {
@@ -1351,7 +1351,7 @@ export function registerPluginCommands(
           result.installed
             ? "✓ installed"
             : !result.compatible
-              ? `requires newer bb${result.incompatibleReason ? `: ${result.incompatibleReason}` : ""}`
+              ? `requires newer pult${result.incompatibleReason ? `: ${result.incompatibleReason}` : ""}`
               : result.conflictingInstallSource !== null
                 ? `id in use by ${result.conflictingInstallSource}`
                 : "compatible",
@@ -1389,7 +1389,7 @@ export function registerPluginCommands(
     .option("--json", "Output JSON")
     .action(
       action(async (opts: JsonOutputOptions) => {
-        const result = await createCliBbSdk(getUrl()).plugins.list();
+        const result = await createCliPultSdk(getUrl()).plugins.list();
         if (opts.json) {
           outputJson(opts, result);
           return;
@@ -1410,7 +1410,7 @@ export function registerPluginCommands(
     .option("--json", "Output JSON")
     .action(
       action(async (id: string, opts: JsonOutputOptions) => {
-        const source = await createCliBbSdk(getUrl()).plugins.getSource({
+        const source = await createCliPultSdk(getUrl()).plugins.getSource({
           pluginId: id,
         });
         if (opts.json) {
@@ -1432,8 +1432,8 @@ export function registerPluginCommands(
         }
         if (source.registry) console.log(`  registry: ${source.registry}`);
         if (source.integrity) console.log(`  integrity: ${source.integrity}`);
-        if (source.engines.bb) {
-          console.log(`  engines.bb: ${source.engines.bb}`);
+        if (source.engines.pult) {
+          console.log(`  engines.pult: ${source.engines.pult}`);
         }
         if (source.engines.bbPluginSdk) {
           console.log(`  engines.bbPluginSdk: ${source.engines.bbPluginSdk}`);
@@ -1465,7 +1465,7 @@ export function registerPluginCommands(
     )
     .option(
       "--plugin <name>",
-      "Install the .bb/plugins.json entry with this name (git:/path: repositories)",
+      "Install the .pult/plugins.json entry with this name (git:/path: repositories)",
     )
     .option(
       "--tag-prefix <prefix>",
@@ -1491,7 +1491,7 @@ export function registerPluginCommands(
         ) => {
           if (opts.subdirectory !== undefined && opts.plugin !== undefined) {
             throw new Error(
-              "Use --subdirectory or --plugin, not both: --plugin resolves a name from .bb/plugins.json to a subdirectory.",
+              "Use --subdirectory or --plugin, not both: --plugin resolves a name from .pult/plugins.json to a subdirectory.",
             );
           }
           const requested =
@@ -1527,7 +1527,7 @@ export function registerPluginCommands(
                 summary = `Installing ${pkg.name}@${pkg.version ?? "?"} from ${path}`;
                 const pluginId = derivePluginId(pkg.name);
                 const { plugins } =
-                  await createCliBbSdk(getUrl()).plugins.list();
+                  await createCliPultSdk(getUrl()).plugins.list();
                 const installed = plugins.find((p) => p.id === pluginId);
                 if (
                   installed !== undefined &&
@@ -1549,7 +1549,7 @@ export function registerPluginCommands(
             console.log(summary);
             console.log(
               "Plugins are full-trust code running inside the Pult server. " +
-                "They can read all local BB data, including other plugins' secrets.",
+                "They can read all local Pult data, including other plugins' secrets.",
             );
           }
           await confirmPluginAction(
@@ -1557,7 +1557,7 @@ export function registerPluginCommands(
             "Refusing to install without confirmation — re-run with --yes.",
             opts.yes === true,
           );
-          const plugins = createCliBbSdk(getUrl()).plugins;
+          const plugins = createCliPultSdk(getUrl()).plugins;
           const request =
             intent.kind === "source"
               ? {
@@ -1642,7 +1642,7 @@ export function registerPluginCommands(
     .option("--json", "Output JSON")
     .action(
       action(async (opts: JsonOutputOptions) => {
-        const jobs = await createCliBbSdk(getUrl()).plugins.installJobs.list();
+        const jobs = await createCliPultSdk(getUrl()).plugins.installJobs.list();
         if (opts.json) {
           outputJson(opts, { jobs });
           return;
@@ -1681,7 +1681,7 @@ export function registerPluginCommands(
     .option("--json", "Output JSON")
     .action(
       action(async (jobId: string, opts: JsonOutputOptions) => {
-        const job = await createCliBbSdk(getUrl()).plugins.installJobs.cancel({
+        const job = await createCliPultSdk(getUrl()).plugins.installJobs.cancel({
           jobId,
         });
         if (opts.json) {
@@ -1701,14 +1701,14 @@ export function registerPluginCommands(
   plugin
     .command("new <name>")
     .description(
-      "Scaffold a plugin in ./bb-plugin-<name>; accepts @scope/bb-plugin-<name>",
+      "Scaffold a plugin in ./pult-plugin-<name>; accepts @scope/pult-plugin-<name>",
     )
     .action(
       action(async (name: string) => {
         const target = resolveNewPluginTarget(name);
         if (target === null) {
           throw new CliExitError(
-            `Invalid or reserved plugin name "${name}" — use a non-core name, bb-plugin-name, or @scope/bb-plugin-name.`,
+            `Invalid or reserved plugin name "${name}" — use a non-core name, pult-plugin-name, or @scope/pult-plugin-name.`,
             1,
           );
         }
@@ -1718,7 +1718,7 @@ export function registerPluginCommands(
         await scaffoldPlugin({
           targetDir,
           packageName,
-          bbVersion: resolveBbCliVersion(),
+          pultVersion: resolvePultCliVersion(),
         });
         console.log(`Created ${directoryName}/ (${packageName}).`);
         await warnIfSdkVersionUnpublished();
@@ -1736,7 +1736,7 @@ export function registerPluginCommands(
   plugin
     .command("types [path]")
     .description(
-      "Sync a package-layout plugin's @get-bb/plugin-sdk surface to the running bb (default: cwd): repin the npm package (in dependencies when an entry imports an SDK subpath the build bundles from the plugin's own install, such as @get-bb/plugin-sdk/provider-bridge, since Git installs omit devDependencies; otherwise in devDependencies) and the declared type-only devDependencies of the packages bb shims at runtime (sonner, vaul, the portal radix families, ...); legacy vendored-layout plugins must migrate first",
+      "Sync a package-layout plugin's @pult/plugin-sdk surface to the running Pult (default: cwd): repin the npm package (in dependencies when an entry imports an SDK subpath the build bundles from the plugin's own install, such as @pult/plugin-sdk/provider-bridge, since Git installs omit devDependencies; otherwise in devDependencies) and the declared type-only devDependencies of the packages Pult shims at runtime (sonner, vaul, the portal radix families, ...); legacy vendored-layout plugins must migrate first",
     )
     .option(
       "--check",
@@ -1746,7 +1746,7 @@ export function registerPluginCommands(
       action(async (path: string | undefined, opts: { check?: boolean }) => {
         const rootDir = resolve(process.cwd(), path ?? ".");
         const manifest = await requirePluginManifest(rootDir);
-        const hasApp = typeof manifest.bb?.app === "string";
+        const hasApp = typeof manifest.pult?.app === "string";
         const layout = await resolvePluginSdkLayout(rootDir);
         if (layout.kind === "vendored") {
           throw new CliExitError(LEGACY_PLUGIN_SDK_LAYOUT_MESSAGE, 1);
@@ -1756,7 +1756,7 @@ export function registerPluginCommands(
           const sdkInDependencies = installImport !== undefined;
           if (opts.check) {
             console.log(
-              `This plugin uses the npm package @get-bb/plugin-sdk; pin is ${layout.pin ?? "not declared"}, host is ${PLUGIN_SDK_VERSION}.`,
+              `This plugin uses the npm package @pult/plugin-sdk; pin is ${layout.pin ?? "not declared"}, host is ${PLUGIN_SDK_VERSION}.`,
             );
             const pending = await setPluginSdkPin({
               rootDir,
@@ -1766,7 +1766,7 @@ export function registerPluginCommands(
             });
             if (pending === null) {
               console.log(
-                "The declarations are in node_modules/@get-bb/plugin-sdk/bundled-types/ — read them for exact signatures.",
+                "The declarations are in node_modules/@pult/plugin-sdk/bundled-types/ — read them for exact signatures.",
               );
               return;
             }
@@ -1776,8 +1776,8 @@ export function registerPluginCommands(
                 ...(sdkPinFix === null ? [] : [sdkPinFix]),
                 ...pending.shimmedTypePins.map((shim) =>
                   shim.movedFromDependencies
-                    ? `Move "${shim.name}" from dependencies to devDependencies at ${shim.to} — bb shims it at runtime and never bundles it (\`pult plugin types\` does it for you).`
-                    : `Set "${shim.name}" to ${shim.to} in devDependencies — the version this bb shims at runtime (\`pult plugin types\` does it for you).`,
+                    ? `Move "${shim.name}" from dependencies to devDependencies at ${shim.to} — Pult shims it at runtime and never bundles it (\`pult plugin types\` does it for you).`
+                    : `Set "${shim.name}" to ${shim.to} in devDependencies — the version this Pult shims at runtime (\`pult plugin types\` does it for you).`,
                 ),
               ].join("\n"),
               1,
@@ -1790,25 +1790,25 @@ export function registerPluginCommands(
           });
           if (changed === null) {
             console.log(
-              `@get-bb/plugin-sdk is already pinned to ${PLUGIN_SDK_VERSION} — this bb's SDK version${hasApp ? ", and the declared runtime-shimmed packages are at this bb's versions" : ""}.`,
+              `@pult/plugin-sdk is already pinned to ${PLUGIN_SDK_VERSION} — this Pult's SDK version${hasApp ? ", and the declared runtime-shimmed packages are at this Pult's versions" : ""}.`,
             );
             console.log(
-              "The declarations are in node_modules/@get-bb/plugin-sdk/bundled-types/ — read them for exact signatures.",
+              "The declarations are in node_modules/@pult/plugin-sdk/bundled-types/ — read them for exact signatures.",
             );
             return;
           }
           if (changed.pin !== null) {
             console.log(
-              `@get-bb/plugin-sdk: ${changed.pin.from ?? "(not declared)"} → ${changed.pin.to} in ${changed.sdkField}.`,
+              `@pult/plugin-sdk: ${changed.pin.from ?? "(not declared)"} → ${changed.pin.to} in ${changed.sdkField}.`,
             );
           }
           if (changed.sdkRelocation === "moved") {
             console.log(
-              `Moved @get-bb/plugin-sdk from ${otherSdkField(changed.sdkField)} to ${changed.sdkField}.`,
+              `Moved @pult/plugin-sdk from ${otherSdkField(changed.sdkField)} to ${changed.sdkField}.`,
             );
           } else if (changed.sdkRelocation === "deduplicated") {
             console.log(
-              `Removed the duplicate @get-bb/plugin-sdk from ${otherSdkField(changed.sdkField)}; it stays in ${changed.sdkField}.`,
+              `Removed the duplicate @pult/plugin-sdk from ${otherSdkField(changed.sdkField)}; it stays in ${changed.sdkField}.`,
             );
           }
           for (const shim of changed.shimmedTypePins) {
@@ -1828,7 +1828,7 @@ export function registerPluginCommands(
   plugin
     .command("migrate [path]")
     .description(
-      `Switch a plugin that vendors types/ to the @get-bb/plugin-sdk npm package (default: cwd): pin the SDK where \`pult plugin types\` would, drop the tsconfig path map, delete the vendored declarations, and rewrite pre-rename ${REWRITTEN_PLUGIN_SDK_SPECIFIERS.join(" and ")} imports in the plugin's sources; prints the plan and asks first`,
+      `Switch a plugin that vendors types/ to the @pult/plugin-sdk npm package (default: cwd): pin the SDK where \`pult plugin types\` would, drop the tsconfig path map, delete the vendored declarations, and rewrite pre-rename ${REWRITTEN_PLUGIN_SDK_SPECIFIERS.join(" and ")} imports in the plugin's sources; prints the plan and asks first`,
     )
     .option("--yes", "Skip the confirmation prompt")
     .action(
@@ -1846,14 +1846,14 @@ export function registerPluginCommands(
         });
         if (!plan.changed) {
           console.log(
-            `Already migrated: this plugin uses the @get-bb/plugin-sdk npm package (pin ${layout.pin ?? "not declared"}).`,
+            `Already migrated: this plugin uses the @pult/plugin-sdk npm package (pin ${layout.pin ?? "not declared"}).`,
           );
           return;
         }
         console.log(
           layout.kind === "vendored"
-            ? `${rootDir} vendors its SDK declarations. Migrating to the @get-bb/plugin-sdk npm package will:`
-            : `${rootDir} is missing part of the @get-bb/plugin-sdk npm package layout. Completing the migration will:`,
+            ? `${rootDir} vendors its SDK declarations. Migrating to the @pult/plugin-sdk npm package will:`
+            : `${rootDir} is missing part of the @pult/plugin-sdk npm package layout. Completing the migration will:`,
         );
         printMigrationPlan(plan);
         await confirmPluginAction(
@@ -1880,7 +1880,7 @@ export function registerPluginCommands(
           sdkVersion: PLUGIN_SDK_VERSION,
           sdkInDependencies: confirmedSdkInDependencies,
         });
-        console.log("Migrated to the @get-bb/plugin-sdk npm package.");
+        console.log("Migrated to the @pult/plugin-sdk npm package.");
         if (plan.removedTypesDir && !applied.removedTypesDir) {
           console.warn(
             `Warning: ${join(rootDir, "types")} still exists — a file appeared in it during the migration, so it was left in place along with the tsconfig "types" include.`,
@@ -1896,29 +1896,29 @@ export function registerPluginCommands(
   plugin
     .command("build [path]")
     .description(
-      "Compile the plugin into dist/: the bb.server backend bundle (server.js, server.meta.json), plus, when declared, the bb.app frontend bundle (app.js, app.css, app.meta.json) and the self-contained bb.host daemon bundle (host.js, host.js.map, host.meta.json) — which carries the plugin's host RPC entry, its provider bridge, or both; each *.meta.json stamps SDK/identity metadata; no server required",
+      "Compile the plugin into dist/: the pult.server backend bundle (server.js, server.meta.json), plus, when declared, the pult.app frontend bundle (app.js, app.css, app.meta.json) and the self-contained pult.host daemon bundle (host.js, host.js.map, host.meta.json) — which carries the plugin's host RPC entry, its provider bridge, or both; each *.meta.json stamps SDK/identity metadata; no server required",
     )
     .action(
       action(async (path: string | undefined) => {
         const rootDir = resolve(process.cwd(), path ?? ".");
-        const bbVersion = resolveBbCliVersion();
+        const pultVersion = resolvePultCliVersion();
         const manifest = await readPluginManifest(rootDir);
-        const hasApp = typeof manifest?.bb?.app === "string";
-        const hasHost = typeof manifest?.bb?.host === "string";
+        const hasApp = typeof manifest?.pult?.app === "string";
+        const hasHost = typeof manifest?.pult?.host === "string";
         await checkPluginSdkLayout(rootDir);
         const toolchain = await cliBuildToolchain();
-        const server = await buildPluginServer(rootDir, bbVersion, toolchain);
+        const server = await buildPluginServer(rootDir, pultVersion, toolchain);
         for (const warning of server.migrationWarnings)
           console.warn(`warning: ${warning}`);
         const files = [server.jsPath, server.mapPath, server.metaPath];
         if (hasApp) {
-          const app = await buildPluginApp(rootDir, bbVersion, toolchain);
+          const app = await buildPluginApp(rootDir, pultVersion, toolchain);
           for (const warning of app.migrationWarnings)
             console.warn(`warning: ${warning}`);
           files.push(app.jsPath, app.cssPath, app.metaPath);
         }
         if (hasHost) {
-          const host = await buildPluginHost(rootDir, bbVersion, toolchain);
+          const host = await buildPluginHost(rootDir, pultVersion, toolchain);
           files.push(host.jsPath, host.mapPath, host.metaPath);
         }
         for (const file of files) {
@@ -1936,11 +1936,11 @@ export function registerPluginCommands(
       action(async (path: string | undefined) => {
         const rootDir = resolve(process.cwd(), path ?? ".");
         const manifest = await requirePluginManifest(rootDir);
-        const hasApp = typeof manifest.bb?.app === "string";
-        const hasHost = typeof manifest.bb?.host === "string";
+        const hasApp = typeof manifest.pult?.app === "string";
+        const hasHost = typeof manifest.pult?.host === "string";
         await checkPluginSdkLayout(rootDir);
         const realDir = await realpath(rootDir).catch(() => rootDir);
-        const list = await createCliBbSdk(getUrl()).plugins.list();
+        const list = await createCliPultSdk(getUrl()).plugins.list();
         const entry = list.plugins.find(
           (candidate) =>
             candidate.rootDir === rootDir || candidate.rootDir === realDir,
@@ -1953,20 +1953,20 @@ export function registerPluginCommands(
         }
         const loop = createPluginDevLoop({
           pluginId: entry.id,
-          // Re-read per cycle: a plugin can add or drop bb.app/bb.host while
+          // Re-read per cycle: a plugin can add or drop pult.app/pult.host while
           // being watched, and a stale snapshot would demand a build that can
           // never succeed again.
           targets: async () => {
             const current = await requirePluginManifest(rootDir);
             return {
-              hasApp: typeof current.bb?.app === "string",
-              hasHost: typeof current.bb?.host === "string",
+              hasApp: typeof current.pult?.app === "string",
+              hasHost: typeof current.pult?.host === "string",
             };
           },
           buildApp: async () => {
             const app = await buildPluginApp(
               rootDir,
-              resolveBbCliVersion(),
+              resolvePultCliVersion(),
               await cliBuildToolchain(),
               { minify: false, hostProvidedZod: false },
             );
@@ -1976,7 +1976,7 @@ export function registerPluginCommands(
           buildHost: async () => {
             await buildPluginHost(
               rootDir,
-              resolveBbCliVersion(),
+              resolvePultCliVersion(),
               await cliBuildToolchain(),
             );
           },
@@ -2071,7 +2071,7 @@ export function registerPluginCommands(
   plugin
     .command("safe-mode [state]")
     .description(
-      "Show plugin safe mode, or turn it on or off. `on` stops every plugin you installed (official store plugins included) while plugins included with bb keep running; `off` restarts the ones that were enabled and exits 1 if any fail to start",
+      "Show plugin safe mode, or turn it on or off. `on` stops every plugin you installed (official store plugins included) while plugins included with Pult keep running; `off` restarts the ones that were enabled and exits 1 if any fail to start",
     )
     .option("--json", "Output JSON")
     .action(
@@ -2079,7 +2079,7 @@ export function registerPluginCommands(
         if (state !== undefined && state !== "on" && state !== "off") {
           exitWithError({ error: `expected "on" or "off", got "${state}"` });
         }
-        const plugins = createCliBbSdk(getUrl()).plugins;
+        const plugins = createCliPultSdk(getUrl()).plugins;
         const updated =
           state === undefined
             ? null
@@ -2105,13 +2105,13 @@ export function registerPluginCommands(
   plugin
     .command("prune")
     .description(
-      "Delete cached plugin versions that no installed plugin uses, such as versions left by earlier bb releases, rolled-back updates, or interrupted operations, and unrecorded cache directories. Updates and removals already delete what they replace. Never touches a version an installed plugin runs or a local path source",
+      "Delete cached plugin versions that no installed plugin uses, such as versions left by earlier Pult releases, rolled-back updates, or interrupted operations, and unrecorded cache directories. Updates and removals already delete what they replace. Never touches a version an installed plugin runs or a local path source",
     )
     .option("--dry-run", "List what would be deleted without deleting it")
     .option("--json", "Output JSON")
     .action(
       action(async (opts: JsonOutputOptions & { dryRun?: boolean }) => {
-        const result = await createCliBbSdk(
+        const result = await createCliPultSdk(
           getUrl(),
         ).plugins.experimental_pruneCache({ dryRun: opts.dryRun === true });
         if (opts.json) {
@@ -2263,7 +2263,7 @@ export function registerPluginCommands(
   plugin
     .command("run <id> [args...]")
     .description(
-      "Run a plugin's CLI command (explicit form of `bb <command> ...`)",
+      "Run a plugin's CLI command (explicit form of `pult <command> ...`)",
     )
     .passThroughOptions()
     .allowUnknownOption()
@@ -2277,7 +2277,7 @@ export function registerPluginCommands(
   plugin
     .command("logs <id>")
     .description(
-      "Print a plugin's log: bb.log output plus its load, handler, service and host-worker failures",
+      "Print a plugin's log: pult.log output plus its load, handler, service and host-worker failures",
     )
     .option("-n, --lines <count>", "Number of lines to show", "100")
     .option("-f, --follow", "Poll for new lines every second (Ctrl+C to stop)")

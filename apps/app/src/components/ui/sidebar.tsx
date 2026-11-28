@@ -3,13 +3,13 @@ import { flushSync } from "react-dom";
 import { useComposedRefs } from "@radix-ui/react-compose-refs";
 import { Slot } from "@radix-ui/react-slot";
 
-import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
-import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
-import { cn } from "@bb/shared-ui/lib/utils";
-import { Button } from "@bb/shared-ui/button";
-import { COARSE_POINTER_HEADER_ICON_BUTTON_CLASS } from "@bb/shared-ui/coarse-pointer-sizing";
-import { Icon } from "@bb/shared-ui/icon";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@bb/shared-ui/tooltip";
+import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
+import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
+import { cn } from "@pult/shared-ui/lib/utils";
+import { Button } from "@pult/shared-ui/button";
+import { COARSE_POINTER_HEADER_ICON_BUTTON_CLASS } from "@pult/shared-ui/coarse-pointer-sizing";
+import { Icon } from "@pult/shared-ui/icon";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@pult/shared-ui/tooltip";
 import { setCompactSidebarDrawerShowing } from "./sidebar-mobile-drawer-visibility.js";
 import {
   isCompactSecondaryPanelSwipeOpening,
@@ -23,8 +23,8 @@ import {
   listenToGesture,
 } from "./gesture-dom.js";
 import { useHorizontalDismissDrag } from "./use-horizontal-dismiss-drag.js";
-import { MACOS_WINDOW_DRAG_CLASS } from "@/lib/bb-desktop";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { MACOS_WINDOW_DRAG_CLASS } from "@/lib/pult-desktop";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 const SIDEBAR_WIDTH = "16rem";
 const SIDEBAR_MOBILE_VIEWPORT_FRACTION = 0.86;
@@ -49,22 +49,22 @@ const SIDEBAR_MOBILE_BACKDROP_TRANSITION_CLASS =
   "[transition:opacity_220ms_cubic-bezier(0.32,0.72,0,1),translate_220ms_cubic-bezier(0.32,0.72,0,1)]";
 
 const SIDEBAR_FRAME_CLASS =
-  "bg-sidebar bg-[linear-gradient(var(--surface-recessed),var(--surface-recessed))] pt-(--bb-window-title-bar-height) pr-(--bb-window-frame-lip) pb-(--bb-window-frame-lip) [--bb-window-frame-top:var(--bb-window-title-bar-height)] [--bb-window-frame-lip:var(--bb-frame-window-lip)]";
+  "bg-sidebar bg-[linear-gradient(var(--surface-recessed),var(--surface-recessed))] pt-(--pult-window-title-bar-height) pr-(--pult-window-frame-lip) pb-(--pult-window-frame-lip) [--pult-window-frame-top:var(--pult-window-title-bar-height)] [--pult-window-frame-lip:var(--pult-frame-window-lip)]";
 const SIDEBAR_FRAME_LEADING_LIP_CLASS =
-  "pl-(--bb-window-frame-leading-lip) [--bb-window-frame-leading-lip:var(--bb-window-frame-lip)]";
+  "pl-(--pult-window-frame-leading-lip) [--pult-window-frame-leading-lip:var(--pult-window-frame-lip)]";
 const SIDEBAR_FRAMED_PANEL_CLASS =
-  "group-data-[framed]/sidebar-wrapper:top-(--bb-window-frame-top) group-data-[framed]/sidebar-wrapper:h-[calc(var(--bb-shell-height)_-_var(--bb-window-frame-top)_-_var(--bb-window-frame-lip))] group-data-[framed]/sidebar-wrapper:border-r-0! group-data-[framed]/sidebar-wrapper:bg-transparent";
+  "group-data-[framed]/sidebar-wrapper:top-(--pult-window-frame-top) group-data-[framed]/sidebar-wrapper:h-[calc(var(--pult-shell-height)_-_var(--pult-window-frame-top)_-_var(--pult-window-frame-lip))] group-data-[framed]/sidebar-wrapper:border-r-0! group-data-[framed]/sidebar-wrapper:bg-transparent";
 const SIDEBAR_FRAMED_CARD_EDGE_CLASS = "border-y border-l border-border";
 const SIDEBAR_FRAMED_INSET_CLASS =
-  "isolate px-px pb-px [mask-repeat:no-repeat] [mask-size:100%_100%] -mt-(--bb-window-title-bar-height) h-[calc(100%+var(--bb-window-title-bar-height))] bg-transparent [clip-path:inset(0_round_0_0_var(--bb-frame-card-radius)_0)] before:pointer-events-none before:absolute before:inset-x-0 before:bottom-0 before:top-(--bb-window-title-bar-height) before:-z-10 before:rounded-tr-(--bb-frame-card-radius) before:rounded-br-(--bb-frame-card-radius) before:bg-background";
+  "isolate px-px pb-px [mask-repeat:no-repeat] [mask-size:100%_100%] -mt-(--pult-window-title-bar-height) h-[calc(100%+var(--pult-window-title-bar-height))] bg-transparent [clip-path:inset(0_round_0_0_var(--pult-frame-card-radius)_0)] before:pointer-events-none before:absolute before:inset-x-0 before:bottom-0 before:top-(--pult-window-title-bar-height) before:-z-10 before:rounded-tr-(--pult-frame-card-radius) before:rounded-br-(--pult-frame-card-radius) before:bg-background";
 const SIDEBAR_FRAMED_INSET_EDGE_CLASS =
-  "pointer-events-none absolute inset-x-0 bottom-0 top-(--bb-window-title-bar-height) z-50 rounded-tr-(--bb-frame-card-radius) rounded-br-(--bb-frame-card-radius) border border-border";
+  "pointer-events-none absolute inset-x-0 bottom-0 top-(--pult-window-title-bar-height) z-50 rounded-tr-(--pult-frame-card-radius) rounded-br-(--pult-frame-card-radius) border border-border";
 const SIDEBAR_FRAMED_EXPANDED_INSET_CLASS =
-  "[mask-image:var(--bb-window-card-mask-square-left)] after:pointer-events-none after:absolute after:top-0 after:left-0 after:h-(--bb-window-title-bar-height) after:w-px after:bg-border";
+  "[mask-image:var(--pult-window-card-mask-square-left)] after:pointer-events-none after:absolute after:top-0 after:left-0 after:h-(--pult-window-title-bar-height) after:w-px after:bg-border";
 const SIDEBAR_FRAMED_COLLAPSED_INSET_CLASS =
-  "[mask-image:var(--bb-window-card-mask)] [clip-path:inset(0_round_0_0_var(--bb-frame-card-radius)_var(--bb-frame-card-radius))] before:rounded-tl-(--bb-frame-card-radius) before:rounded-bl-(--bb-frame-card-radius) [transition:clip-path_0s_linear_200ms] before:[transition:border-top-left-radius_0s_linear_200ms,border-bottom-left-radius_0s_linear_200ms]";
+  "[mask-image:var(--pult-window-card-mask)] [clip-path:inset(0_round_0_0_var(--pult-frame-card-radius)_var(--pult-frame-card-radius))] before:rounded-tl-(--pult-frame-card-radius) before:rounded-bl-(--pult-frame-card-radius) [transition:clip-path_0s_linear_200ms] before:[transition:border-top-left-radius_0s_linear_200ms,border-bottom-left-radius_0s_linear_200ms]";
 const SIDEBAR_FRAMED_COLLAPSED_INSET_EDGE_CLASS =
-  "rounded-tl-(--bb-frame-card-radius) rounded-bl-(--bb-frame-card-radius) [transition:border-top-left-radius_0s_linear_200ms,border-bottom-left-radius_0s_linear_200ms]";
+  "rounded-tl-(--pult-frame-card-radius) rounded-bl-(--pult-frame-card-radius) [transition:border-top-left-radius_0s_linear_200ms,border-bottom-left-radius_0s_linear_200ms]";
 
 type SidebarMobileWidthStyle = React.CSSProperties & {
   "--sidebar-width-mobile": string;
@@ -678,9 +678,9 @@ const SidebarProvider = React.forwardRef<
                       ...sidebarMobileWidthStyle,
                       ...(isFramed
                         ? {
-                            "--bb-window-card-collapsed-left":
+                            "--pult-window-card-collapsed-left":
                               desktopCollapsedRailWidth ??
-                              "var(--bb-window-frame-leading-lip)",
+                              "var(--pult-window-frame-leading-lip)",
                           }
                         : {}),
                       ...style,
@@ -702,7 +702,7 @@ const SidebarProvider = React.forwardRef<
                       aria-hidden="true"
                       data-testid="window-title-bar-drag-region"
                       className={cn(
-                        "fixed inset-x-0 top-0 h-(--bb-window-title-bar-height)",
+                        "fixed inset-x-0 top-0 h-(--pult-window-title-bar-height)",
                         MACOS_WINDOW_DRAG_CLASS,
                       )}
                     />
@@ -821,9 +821,9 @@ const Sidebar = React.forwardRef<HTMLDivElement, React.ComponentProps<"div">>(
         <div
           data-sidebar="panel"
           className={cn(
-            "fixed inset-y-0 z-10 flex h-(--bb-shell-height) w-(--sidebar-width) select-none flex-col bg-sidebar text-sidebar-foreground [transition:left_200ms_linear,right_200ms_linear,width_200ms_linear,visibility_0s_linear_0s]",
+            "fixed inset-y-0 z-10 flex h-(--pult-shell-height) w-(--sidebar-width) select-none flex-col bg-sidebar text-sidebar-foreground [transition:left_200ms_linear,right_200ms_linear,width_200ms_linear,visibility_0s_linear_0s]",
             "group-data-[collapsible=offcanvas]:invisible group-data-[collapsible=offcanvas]:[transition:left_200ms_linear,right_200ms_linear,width_200ms_linear,visibility_0s_linear_200ms]",
-            "left-(--bb-window-frame-leading-lip) group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]",
+            "left-(--pult-window-frame-leading-lip) group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]",
             "group-data-[collapsible=rail]:w-(--sidebar-rail-width)",
             "border-border-seam group-data-[side=left]:border-r",
             SIDEBAR_FRAMED_PANEL_CLASS,
@@ -863,7 +863,7 @@ const SidebarCollapsibleBody = React.forwardRef<
         "group-data-[collapsible=rail]:invisible group-data-[collapsible=rail]:[transition:visibility_0s_linear_200ms]",
         isFramed
           ? [
-              "rounded-tl-(--bb-frame-card-radius) rounded-bl-(--bb-frame-card-radius) bg-sidebar [clip-path:inset(0_-6px_0_0_round_var(--bb-frame-card-radius)_0_0_var(--bb-frame-card-radius))]",
+              "rounded-tl-(--pult-frame-card-radius) rounded-bl-(--pult-frame-card-radius) bg-sidebar [clip-path:inset(0_-6px_0_0_round_var(--pult-frame-card-radius)_0_0_var(--pult-frame-card-radius))]",
               SIDEBAR_FRAMED_CARD_EDGE_CLASS,
             ]
           : "[clip-path:inset(0_-6px_0_0)]",
@@ -1102,7 +1102,7 @@ const SidebarMobilePanel = React.forwardRef<
           data-side="left"
           data-vaul-drawer-direction="left"
           className={cn(
-            "group fixed inset-y-0 left-0 z-0 flex h-(--bb-shell-height) w-(--sidebar-width-mobile) touch-pan-y select-none flex-col bg-sidebar text-sidebar-foreground outline-none",
+            "group fixed inset-y-0 left-0 z-0 flex h-(--pult-shell-height) w-(--sidebar-width-mobile) touch-pan-y select-none flex-col bg-sidebar text-sidebar-foreground outline-none",
             "border-border-seam data-[side=left]:border-r",
             className,
           )}
@@ -1792,7 +1792,7 @@ const SidebarContent = React.forwardRef<
     }
     const readScrollbarLane = () => element.offsetWidth - element.clientWidth;
     const publishScrollbarLane = (lane: number) => {
-      element.style.setProperty("--bb-sidebar-scrollbar-lane", `${lane}px`);
+      element.style.setProperty("--pult-sidebar-scrollbar-lane", `${lane}px`);
     };
     publishScrollbarLane(readScrollbarLane());
     return observeSharedResize(element, {

@@ -10,7 +10,7 @@ import type {
   ExperimentalComposerEditor,
   ExperimentalComposerMenuEntryProps,
   ExperimentalComposerRootProps,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import {
   ComposerActionsSlot,
   PluginComposerPlusMenuEntry,
@@ -23,7 +23,7 @@ import {
 } from "@/lib/active-composer";
 import { useAppNavigationSurfaceId } from "@/lib/app-navigation-host";
 import type { PluginComposerHost } from "@/components/plugin/plugin-composer-host";
-import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
+import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
 import { registerPaneComposerFocus } from "@/lib/pane-composer-focus";
 import { registerThreadMentionDropTarget } from "@/lib/thread-mention-drop";
 import {

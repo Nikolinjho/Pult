@@ -2,32 +2,32 @@ The builtin Account Pooler plugin is disabled by default. Enable it, add Claude
 or Codex credentials, and inspect its proxy routes and account quota with:
 
 ```sh
-bb plugin enable account-pool
-bb pool account add --provider claude --login [--label <text>] [--priority <n>]
-printf '%s\n' "$CLAUDE_AUTH_CODE" | bb pool account login-complete --session <id> --code-stdin
-bb pool account add --provider codex --login [--label <text>] [--priority <n>]
-bb pool account login-poll --session <id>
-bb pool account login <id>
-printf '%s\n' "$ANTHROPIC_API_KEY" | bb pool account add --provider claude --api-key-stdin [--label <text>] [--priority <n>]
-bb pool account add --provider claude --api-key <key> [--label <text>] [--priority <n>]
-bb pool account list [--json]
-bb pool account remove <id>
-bb pool account enable <id>
-bb pool account disable <id>
-bb pool account priority <id> <n>
-bb pool account reorder <claude|codex> <id>...
-bb pool account refresh <id>
-bb pool status [--json]
-bb pool routing <claude|codex> [--off]
-bb pool config
-bb pool config set <anthropicUpstreamBaseUrl|codexUpstreamBaseUrl|switchThreshold|parentMode> <value>
-bb pool parent [proxy|isolate]
-bb pool token rotate --machine <id-or-name>
-bb pool bypass <thread-id> [--off]
+pult plugin enable account-pool
+pult pool account add --provider claude --login [--label <text>] [--priority <n>]
+printf '%s\n' "$CLAUDE_AUTH_CODE" | pult pool account login-complete --session <id> --code-stdin
+pult pool account add --provider codex --login [--label <text>] [--priority <n>]
+pult pool account login-poll --session <id>
+pult pool account login <id>
+printf '%s\n' "$ANTHROPIC_API_KEY" | pult pool account add --provider claude --api-key-stdin [--label <text>] [--priority <n>]
+pult pool account add --provider claude --api-key <key> [--label <text>] [--priority <n>]
+pult pool account list [--json]
+pult pool account remove <id>
+pult pool account enable <id>
+pult pool account disable <id>
+pult pool account priority <id> <n>
+pult pool account reorder <claude|codex> <id>...
+pult pool account refresh <id>
+pult pool status [--json]
+pult pool routing <claude|codex> [--off]
+pult pool config
+pult pool config set <anthropicUpstreamBaseUrl|codexUpstreamBaseUrl|switchThreshold|parentMode> <value>
+pult pool parent [proxy|isolate]
+pult pool token rotate --machine <id-or-name>
+pult pool bypass <thread-id> [--off]
 ```
 
-Every command accepts `--json` and `--help`. `bb pool --help` lists the
-commands; `bb pool <command> --help` prints that command's arguments, options,
+Every command accepts `--json` and `--help`. `pult pool --help` lists the
+commands; `pult pool <command> --help` prints that command's arguments, options,
 and rules, including which flags cannot be combined. Unknown commands, unknown
 flags, and stray arguments are rejected with the nearest suggestion rather than
 ignored, and a failing invocation that carries `--json` also prints
@@ -38,14 +38,14 @@ then exits. Pipe the manual callback code to `account login-complete` with that
 session ID within ten minutes. Codex `--login` prints a device verification
 URL, one-time code, session ID, and an `account login-poll` command that waits
 for authorization. The Claude code stays out of process arguments, and either
-browser may be on a different machine from the bb server. The plugin settings
+browser may be on a different machine from the pult server. The plugin settings
 page offers the same flows as **Sign in to Claude** and **Sign in to Codex**.
 
 Each account holds its own login. Anthropic and OpenAI refresh tokens are single
 use and rotate, so two programs holding one login sign each other out at the
 next refresh; the pool therefore never copies this machine's Claude Code or
 Codex login, and signing in to the same account the machine uses gives the pool
-a separate login. `bb pool account login <id>` (settings: **Sign in again**,
+a separate login. `pult pool account login <id>` (settings: **Sign in again**,
 RPC `login.start` or `codexLogin.start` with `{ kind: "relogin", accountId }`)
 renews an existing account in place: finish it with `login-complete` or
 `login-poll` as above. The account keeps its id, label, priority, enabled
@@ -64,17 +64,17 @@ window instead of the 200k fallback for custom base URLs.
 Routed Claude Code also receives `CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST=1`, so it
 neither reads nor refreshes this machine's Claude login. Features that need
 that login (Claude in Chrome, claude.ai connectors, Remote Control) stay off in
-routed threads; use `bb pool bypass <thread-id>` for a thread that needs them.
+routed threads; use `pult pool bypass <thread-id>` for a thread that needs them.
 Claude Code removes `ANTHROPIC_AUTH_TOKEN` from tool subprocesses in this mode,
 so route a nested `claude` explicitly with
-`ANTHROPIC_AUTH_TOKEN="$BB_ACCOUNT_POOL_PARENT_TOKEN" claude ...`.
+`ANTHROPIC_AUTH_TOKEN="$PULT_ACCOUNT_POOL_PARENT_TOKEN" claude ...`.
 Claude Code skips its served model catalog behind the pool and lists only the
 models it cached under a personal login, so the pool also contributes
-`BB_CLAUDE_MODELS_URL`. The Claude Code model picker then lists the models
+`PULT_CLAUDE_MODELS_URL`. The Claude Code model picker then lists the models
 that pooled accounts can use from that hub route, newest first after Claude
 Code's default, including newly released ones.
 Codex receives `CODEX_OPENAI_BASE_URL` and the secret
-`CODEX_POOL_AUTH_TOKEN`; bb applies them as in-memory app-server config.
+`CODEX_POOL_AUTH_TOKEN`; Pult applies them as in-memory app-server config.
 Codex image generation and editing use the same authenticated pool route.
 Tokens are never printed. `status` prunes tokens for unenrolled machines and
 shows token timestamps plus recently routed threads whose machines need a
@@ -88,7 +88,7 @@ an account is idle. Before a request falls back to an account at or above the
 switch threshold, or is refused, the pool first refreshes the OAuth accounts at
 or above the threshold for that request, at most once every 30 seconds per
 account, so a plan upgrade or an early reset takes effect on the next turn. Use
-`bb pool account refresh <id>` to request an immediate refresh for one account.
+`pult pool account refresh <id>` to request an immediate refresh for one account.
 For an OAuth account in error, `refresh` also forces a new token with the stored
 refresh token and clears the error when that succeeds, so a spurious error does
 not require logging in again.
@@ -96,9 +96,9 @@ When the token endpoint rejects an OAuth refresh token (HTTP 400 or 401), the
 pool stores a SHA-256 fingerprint of that token, never sends it again on its
 own, even after a restart, and keeps serving the stored access token. The
 account enters error once that access token expires or upstream rejects it; an
-API key enters error when it is rejected. `bb pool account login <id>` replaces
+API key enters error when it is rejected. `pult pool account login <id>` replaces
 the login and clears both the error and the stored fingerprint.
-`bb pool account enable` clears the error, but an unchanged rejected refresh
+`pult pool account enable` clears the error, but an unchanged rejected refresh
 token puts the account back in error as soon as its access token has expired;
 `refresh` is the command that retries it. A 401
 or 403 on a freshly refreshed OAuth token is treated as an upstream failure
@@ -109,9 +109,9 @@ exposes their utilization, reset, status, observation time, and source under
 `familyWeekly`. Selection routes a request away from an account whose requested
 family is at or above the switch threshold while retaining it for other
 families. A present `metadata.user_id` account
-UUID is aligned with the selected OAuth account. Use `bb pool config` to
+UUID is aligned with the selected OAuth account. Use `pult pool config` to
 inspect the full routing configuration and
-`bb pool config set <key> <value>` to update one value. The upstream URL keys
+`pult pool config set <key> <value>` to update one value. The upstream URL keys
 are QA-only overrides; `switchThreshold` must be greater than 0 and at most 1.
 
 Accounts run sequentially per provider: lower priority numbers first, with ties
@@ -177,23 +177,23 @@ billing activity.
 
 Drag an account’s handle in Account Pooler settings (or focus the handle and use
 Space, arrow keys, and Space again), or
-`bb pool account reorder <claude|codex> <id>...`, to set the complete order for
+`pult pool account reorder <claude|codex> <id>...`, to set the complete order for
 one provider. Include disabled accounts too. Reordering changes the next failover
-sequence without moving the current account. `bb pool account priority <id> <n>`
+sequence without moving the current account. `pult pool account priority <id> <n>`
 sets an individual priority; the same operations are available through the
 `account.reorder` and `account.setPriority` plugin RPCs.
 
-## Nested bb servers
+## Nested Pult servers
 
-A bb server started from inside another bb server's thread inherits that parent's
+A pult server started from inside another pult server's thread inherits that parent's
 pooler routing through its environment. The parent contributes
-`BB_ACCOUNT_POOL_PARENT_URL` and `BB_ACCOUNT_POOL_PARENT_TOKEN` alongside the
+`PULT_ACCOUNT_POOL_PARENT_URL` and `PULT_ACCOUNT_POOL_PARENT_TOKEN` alongside the
 provider routing variables, and the nested server enables the pooler on first run
 when it sees them.
 
-`bb pool parent` reports the detected parent, the current mode, and which
-providers the parent can serve. `bb pool parent proxy` and `bb pool parent
-isolate` set the mode; `bb pool config` shows it as `parentMode`.
+`pult pool parent` reports the detected parent, the current mode, and which
+providers the parent can serve. `pult pool parent proxy` and `pult pool parent
+isolate` set the mode; `Pult pool config` shows it as `parentMode`.
 
 In `proxy` mode the nested server runs its own hub and mints its own machine
 tokens, forwarding pooled traffic upstream with the parent's token, so the
@@ -206,7 +206,7 @@ In `isolate` mode the nested server contributes empty routing variables, which
 overrides the inherited values so threads fall back to that instance's own
 accounts or to each provider's own credentials.
 
-Proxied traffic authenticates as the parent machine's token, so `bb pool status`
+Proxied traffic authenticates as the parent machine's token, so `pult pool status`
 on the parent attributes it to the parent host rather than to the nested
 instance.
 
@@ -214,4 +214,4 @@ instance.
 
 Provider Retry discovers Account Pooler’s `provider-retry.v1.availability` RPC. It accepts `{ threadId, requestId }` and reports `not-routed`, `ready`, `blocked` with `retryAt` in epoch milliseconds, or `unavailable` with a reason. Pool routing must have been recorded when the provider environment was prepared. The request must still be the thread’s latest request; its recorded model determines which quota windows apply. The pool uses the same recovery calculation for its HTTP 429 response and this RPC. Parent pools expose the authenticated `/retry-availability?provider=claude|codex&family=<family>` endpoint.
 
-The retry plugin remains responsible for queueing, maximum waits, and attempt limits. Inspect a skipped decision with `bb provider-retry explain <thread-id>` and pending work with `bb provider-retry status <thread-id>`.
+The retry plugin remains responsible for queueing, maximum waits, and attempt limits. Inspect a skipped decision with `pult provider-retry explain <thread-id>` and pending work with `pult provider-retry status <thread-id>`.

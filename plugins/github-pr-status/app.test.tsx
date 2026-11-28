@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, waitFor } from "@testing-library/react";
-import type { PluginSidebarThread } from "@get-bb/plugin-sdk/app";
-import { loadPluginApp, renderSlot } from "@get-bb/plugin-sdk/testing/app";
+import type { PluginSidebarThread } from "@pult/plugin-sdk/app";
+import { loadPluginApp, renderSlot } from "@pult/plugin-sdk/testing/app";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { afterEach, describe, expect, it } from "vitest";
 import type { EnvironmentPullRequest, PullRequest } from "./contract.js";
@@ -54,7 +54,7 @@ function thread(
         : {
             id: environmentId,
             name: null,
-            branchName: "bb/row",
+            branchName: "pult/row",
             path: "/work/row",
             isWorktree: true,
             providerId: null,
@@ -75,7 +75,7 @@ function pullRequest(overrides: Partial<PullRequest> = {}): PullRequest {
     state: "open",
     url: "https://github.com/get-bb/bb/pull/6143",
     baseRefName: "main",
-    headRefName: "bb/row",
+    headRefName: "pult/row",
     updatedAt: "2026-10-22T00:00:00Z",
     autoMerge: false,
     inMergeQueue: false,

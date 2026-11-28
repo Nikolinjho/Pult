@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { QueuedMessageWaitingOn, ThreadStatus } from "@bb/domain";
+import type { QueuedMessageWaitingOn, ThreadStatus } from "@pult/domain";
 import {
   describeQueuedMessageWait,
   formatQueuedMessageCountdown,
@@ -214,11 +214,11 @@ describe("queuedMessageFallbackTitle", () => {
       kind: "retry" as const,
       retryOfTurnRequestId: "req-1",
       attempt: 3,
-      reason: "bb restarted",
+      reason: "Pult restarted",
     };
     expect(
       queuedMessageFallbackTitle({ createdAt: NOW, now: NOW, payload }),
-    ).toBe("Resume after bb restarted");
+    ).toBe("Resume after Pult restarted");
     expect(
       describeQueuedMessageWait({
         failureReason: null,

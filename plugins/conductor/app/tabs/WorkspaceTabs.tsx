@@ -10,7 +10,7 @@ import {
   useBbNavigate,
   useSdk,
   type PluginSidebarThread,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import { toast } from "sonner";
 import { Icon } from "@/components/ui/icon";
 import {
@@ -33,7 +33,7 @@ export interface WorkspaceTabsProps {
   environment: { id: string } | null;
 }
 
-const ARCHIVE_ACTION_KEY = "bb--core/archive";
+const ARCHIVE_ACTION_KEY = "pult--core/archive";
 const TAB_CLASS =
   "group/tab relative flex max-w-56 min-w-0 shrink-0 items-center gap-1.5 px-2.5 text-sm";
 const ACTIVE_TAB_CLASS =

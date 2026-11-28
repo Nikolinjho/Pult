@@ -13,7 +13,7 @@ import { dirname, join, resolve } from "node:path";
 import {
   createFakePluginHost,
   makeThreadResponse,
-} from "@get-bb/plugin-sdk/testing";
+} from "@pult/plugin-sdk/testing";
 import { describe, expect, it, vi } from "vitest";
 
 import { createStore } from "../api";
@@ -82,13 +82,13 @@ function stdout(result: {
   return result.stdout;
 }
 
-describe("bb tasks CLI", () => {
+describe("Pult tasks CLI", () => {
   it("lists seed-demo in help while retaining the explicit confirmation guard", async () => {
-    const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
-    await plugin(bb);
+    const { pult, harness } = createFakePluginHost({ pluginId: "tasks" });
+    await plugin(pult);
 
     expect(stdout(await harness.runCli(["--help"]))).toContain(
-      "bb tasks seed-demo          Create sample folders, projects, labels, tasks, and comments",
+      "Pult tasks seed-demo          Create sample folders, projects, labels, tasks, and comments",
     );
     await expect(harness.runCli(["seed-demo"])).resolves.toMatchObject({
       exitCode: 1,
@@ -102,7 +102,7 @@ describe("bb tasks CLI", () => {
   });
 
   it("runs create, list, show, update, and comment through case-insensitive key addressing", async () => {
-    const { bb, harness } = createFakePluginHost({
+    const { pult, harness } = createFakePluginHost({
       pluginId: "tasks",
       sdk: {
         threads: {
@@ -120,7 +120,7 @@ describe("bb tasks CLI", () => {
         },
       },
     });
-    await plugin(bb);
+    await plugin(pult);
 
     const projectResult = await harness.runCli([
       "project",
@@ -214,7 +214,7 @@ describe("bb tasks CLI", () => {
 
     const commentResult = await harness.runCli(
       ["comment", "CLI-1", "--body", "Ready for review.", "--json"],
-      { threadId: "thr_cli_worker", projectId: "proj_bb" },
+      { threadId: "thr_cli_worker", projectId: "proj_pult" },
     );
     expect(JSON.parse(stdout(commentResult))).toMatchObject({
       comment: {
@@ -272,8 +272,8 @@ describe("bb tasks CLI", () => {
   });
 
   it("moves a task to another project and still resolves its old key", async () => {
-    const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
-    await plugin(bb);
+    const { pult, harness } = createFakePluginHost({ pluginId: "tasks" });
+    await plugin(pult);
 
     for (const [name, prefix] of [
       ["Operations", "OPS"],
@@ -318,8 +318,8 @@ describe("bb tasks CLI", () => {
   });
 
   it("assigns and promotes task parents by key or ID with stable JSON output", async () => {
-    const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
-    await plugin(bb);
+    const { pult, harness } = createFakePluginHost({ pluginId: "tasks" });
+    await plugin(pult);
 
     stdout(
       await harness.runCli([
@@ -408,8 +408,8 @@ describe("bb tasks CLI", () => {
   });
 
   it("rejects conflicting or invalid parent updates without mutation", async () => {
-    const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
-    await plugin(bb);
+    const { pult, harness } = createFakePluginHost({ pluginId: "tasks" });
+    await plugin(pult);
 
     for (const project of [
       { name: "Relationships", prefix: "REL" },
@@ -462,7 +462,7 @@ describe("bb tasks CLI", () => {
       "--parent and --no-parent cannot be combined",
     );
     expect(conflicting.stderr).toContain(
-      "Usage:\n  bb tasks update <key-or-id>",
+      "Usage:\n  Pult tasks update <key-or-id>",
     );
     await expect(harness.runCli(["update", "REL-3"])).resolves.toEqual({
       exitCode: 1,
@@ -516,8 +516,8 @@ describe("bb tasks CLI", () => {
   });
 
   it("sorts list output by priority or due date and rejects unknown sorts", async () => {
-    const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
-    await plugin(bb);
+    const { pult, harness } = createFakePluginHost({ pluginId: "tasks" });
+    await plugin(pult);
 
     stdout(
       await harness.runCli([
@@ -619,9 +619,9 @@ describe("bb tasks CLI", () => {
   });
 
   it("traverses a project whose former single JSON response exceeds 64 KiB", async () => {
-    const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
-    await plugin(bb);
-    const store = createStore(bb);
+    const { pult, harness } = createFakePluginHost({ pluginId: "tasks" });
+    await plugin(pult);
+    const store = createStore(pult);
     const project = store.tasks.createProject({
       name: "Large project",
       prefix: "BIG",
@@ -700,8 +700,8 @@ describe("bb tasks CLI", () => {
   });
 
   it("defaults create and list to the tracker project linked to CLI project context", async () => {
-    const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
-    await plugin(bb);
+    const { pult, harness } = createFakePluginHost({ pluginId: "tasks" });
+    await plugin(pult);
     const context = { projectId: "proj_linked" };
 
     stdout(
@@ -712,7 +712,7 @@ describe("bb tasks CLI", () => {
         "Linked",
         "--prefix",
         "LINK",
-        "--link-bb-project",
+        "--link-pult-project",
         context.projectId,
       ]),
     );
@@ -743,15 +743,15 @@ describe("bb tasks CLI", () => {
       exitCode: 1,
       stdout: "",
       stderr:
-        "no tracker project is linked to BB project proj_missing; pass --project or link one with bb tasks project update\n",
+        "no tracker project is linked to Pult project proj_missing; pass --project or link one with Pult tasks project update\n",
     });
 
     await harness.dispose();
   });
 
   it("returns single-line friendly errors for invalid statuses and unknown keys", async () => {
-    const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
-    await plugin(bb);
+    const { pult, harness } = createFakePluginHost({ pluginId: "tasks" });
+    await plugin(pult);
     stdout(
       await harness.runCli([
         "project",
@@ -805,8 +805,8 @@ describe("bb tasks CLI", () => {
   });
 
   it("validates combined project and folder updates before mutating", async () => {
-    const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
-    await plugin(bb);
+    const { pult, harness } = createFakePluginHost({ pluginId: "tasks" });
+    await plugin(pult);
     stdout(
       await harness.runCli([
         "project",
@@ -827,7 +827,7 @@ describe("bb tasks CLI", () => {
       "ATOM",
       "--rename-prefix",
       "NEXT",
-      "--link-bb-project",
+      "--link-pult-project",
       "not-a-project-id",
     ]);
     expect(invalidProjectUpdate).toMatchObject({ exitCode: 1, stdout: "" });
@@ -835,7 +835,7 @@ describe("bb tasks CLI", () => {
       JSON.parse(
         stdout(await harness.runCli(["project", "show", "ATOM", "--json"])),
       ).project,
-    ).toMatchObject({ prefix: "ATOM", linkedBbProjectId: null });
+    ).toMatchObject({ prefix: "ATOM", linkedPultProjectId: null });
 
     await expect(
       harness.runCli([
@@ -865,8 +865,8 @@ describe("bb tasks CLI", () => {
   });
 
   it("deletes a folder by name or id and unfiles its projects and subfolders", async () => {
-    const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
-    await plugin(bb);
+    const { pult, harness } = createFakePluginHost({ pluginId: "tasks" });
+    await plugin(pult);
     const parent = JSON.parse(
       stdout(
         await harness.runCli([
@@ -971,8 +971,8 @@ describe("bb tasks CLI", () => {
   });
 
   it("fails folder delete when another client removed the folder first", async () => {
-    const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
-    const store = createStore(bb);
+    const { pult, harness } = createFakePluginHost({ pluginId: "tasks" });
+    const store = createStore(pult);
     const racingStore = {
       ...store,
       tasks: {
@@ -983,7 +983,7 @@ describe("bb tasks CLI", () => {
         },
       },
     };
-    registerTasksCli(bb, racingStore, { name: "tasks", version: "test" });
+    registerTasksCli(pult, racingStore, { name: "tasks", version: "test" });
     const folder = store.tasks.createFolder({ name: "Racing" });
 
     const plain = await harness.runCli(["folder", "delete", "Racing"]);
@@ -1013,7 +1013,7 @@ describe("bb tasks CLI", () => {
   });
 
   it("creates, updates, lists, and deletes delegation presets", async () => {
-    const { bb, harness } = createFakePluginHost({
+    const { pult, harness } = createFakePluginHost({
       pluginId: "tasks",
       sdk: {
         hosts: {
@@ -1024,7 +1024,7 @@ describe("bb tasks CLI", () => {
         },
       },
     });
-    await plugin(bb);
+    await plugin(pult);
 
     const created = JSON.parse(
       stdout(
@@ -1127,8 +1127,8 @@ describe("bb tasks CLI", () => {
   });
 
   it("reports friendly preset target validation errors", async () => {
-    const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
-    await plugin(bb);
+    const { pult, harness } = createFakePluginHost({ pluginId: "tasks" });
+    await plugin(pult);
     const required = [
       "preset",
       "create",
@@ -1169,8 +1169,8 @@ describe("bb tasks CLI", () => {
     await harness.dispose();
   });
 
-  it("self-attaches through BB_THREAD_ID and lists the live thread status", async () => {
-    const { bb, harness } = createFakePluginHost({
+  it("self-attaches through PULT_THREAD_ID and lists the live thread status", async () => {
+    const { pult, harness } = createFakePluginHost({
       pluginId: "tasks",
       sdk: {
         threads: {
@@ -1184,7 +1184,7 @@ describe("bb tasks CLI", () => {
         },
       },
     });
-    await plugin(bb);
+    await plugin(pult);
     stdout(
       await harness.runCli([
         "project",
@@ -1205,15 +1205,15 @@ describe("bb tasks CLI", () => {
       ]),
     );
 
-    const previousThreadId = process.env.BB_THREAD_ID;
-    process.env.BB_THREAD_ID = "thr_cli_self";
+    const previousThreadId = process.env.PULT_THREAD_ID;
+    process.env.PULT_THREAD_ID = "thr_cli_self";
     try {
       expect(
         JSON.parse(stdout(await harness.runCli(["attach", "ATT-1", "--json"]))),
       ).toMatchObject({ task: { key: "ATT-1" }, threadId: "thr_cli_self" });
     } finally {
-      if (previousThreadId === undefined) delete process.env.BB_THREAD_ID;
-      else process.env.BB_THREAD_ID = previousThreadId;
+      if (previousThreadId === undefined) delete process.env.PULT_THREAD_ID;
+      else process.env.PULT_THREAD_ID = previousThreadId;
     }
 
     const threads = JSON.parse(
@@ -1226,7 +1226,7 @@ describe("bb tasks CLI", () => {
         presetName: "Attached",
       }),
     ]);
-    const taskStore = createStore(bb).tasks;
+    const taskStore = createStore(pult).tasks;
     taskStore.createComment({
       taskId: threads.task.id,
       kind: "agent",
@@ -1248,7 +1248,7 @@ describe("bb tasks CLI", () => {
             "--notify",
             "--json",
           ],
-          { threadId: "thr_cli_sender", projectId: "proj_bb" },
+          { threadId: "thr_cli_sender", projectId: "proj_pult" },
         ),
       ),
     ).comment;
@@ -1278,8 +1278,8 @@ describe("bb tasks CLI", () => {
     await harness.dispose();
   });
 
-  it("detaches a thread with `bb tasks detach` and lists live threads first", async () => {
-    const { bb, harness } = createFakePluginHost({
+  it("detaches a thread with `pult tasks detach` and lists live threads first", async () => {
+    const { pult, harness } = createFakePluginHost({
       pluginId: "tasks",
       sdk: {
         threads: {
@@ -1293,7 +1293,7 @@ describe("bb tasks CLI", () => {
         },
       },
     });
-    await plugin(bb);
+    await plugin(pult);
     stdout(
       await harness.runCli([
         "project",
@@ -1309,7 +1309,7 @@ describe("bb tasks CLI", () => {
     );
 
     expect(stdout(await harness.runCli(["--help"]))).toContain(
-      "bb tasks detach             Detach an agent thread from a task",
+      "Pult tasks detach             Detach an agent thread from a task",
     );
 
     stdout(
@@ -1342,20 +1342,20 @@ describe("bb tasks CLI", () => {
       stderr: "Thread thr_dead_worker is not attached to DET-1\n",
     });
 
-    const previousThreadId = process.env.BB_THREAD_ID;
-    process.env.BB_THREAD_ID = "thr_live_worker";
+    const previousThreadId = process.env.PULT_THREAD_ID;
+    process.env.PULT_THREAD_ID = "thr_live_worker";
     try {
       expect(
         JSON.parse(stdout(await harness.runCli(["detach", "DET-1", "--json"]))),
       ).toMatchObject({ task: { key: "DET-1" }, threadId: "thr_live_worker" });
-      delete process.env.BB_THREAD_ID;
+      delete process.env.PULT_THREAD_ID;
       await expect(harness.runCli(["detach", "DET-1"])).resolves.toMatchObject({
         exitCode: 1,
-        stderr: "missing --thread and BB_THREAD_ID is not set\n",
+        stderr: "missing --thread and PULT_THREAD_ID is not set\n",
       });
     } finally {
-      if (previousThreadId === undefined) delete process.env.BB_THREAD_ID;
-      else process.env.BB_THREAD_ID = previousThreadId;
+      if (previousThreadId === undefined) delete process.env.PULT_THREAD_ID;
+      else process.env.PULT_THREAD_ID = previousThreadId;
     }
     expect(
       JSON.parse(stdout(await harness.runCli(["threads", "DET-1", "--json"])))
@@ -1366,7 +1366,7 @@ describe("bb tasks CLI", () => {
   });
 
   it("creates a task with --attach files after validating every source path", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "bb-tasks-cli-"));
+    const directory = await mkdtemp(join(tmpdir(), "pult-tasks-cli-"));
     const notesPath = join(directory, "notes.txt");
     const pngPath = join(directory, "pixel.png");
     await writeFile(notesPath, "attach me at create\n", "utf8");
@@ -1374,11 +1374,11 @@ describe("bb tasks CLI", () => {
       pngPath,
       new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     );
-    const { bb, harness } = createFakePluginHost({
+    const { pult, harness } = createFakePluginHost({
       pluginId: "tasks",
       sdk: { files: localFilesSdk() },
     });
-    await plugin(bb);
+    await plugin(pult);
 
     try {
       stdout(
@@ -1477,18 +1477,18 @@ describe("bb tasks CLI", () => {
   });
 
   it("attempts every --attach file after create and reports failures truthfully", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "bb-tasks-cli-"));
+    const directory = await mkdtemp(join(tmpdir(), "pult-tasks-cli-"));
     const firstPath = join(directory, "first.txt");
     const boomPath = join(directory, "boom.bin");
     const lastPath = join(directory, "last.txt");
     await writeFile(firstPath, "first", "utf8");
     await writeFile(boomPath, "will fail at blob write", "utf8");
     await writeFile(lastPath, "last", "utf8");
-    const { bb, harness } = createFakePluginHost({
+    const { pult, harness } = createFakePluginHost({
       pluginId: "tasks",
       sdk: { files: localFilesSdk() },
     });
-    await plugin(bb);
+    await plugin(pult);
 
     try {
       stdout(
@@ -1551,7 +1551,7 @@ describe("bb tasks CLI", () => {
         `Failed to attach ${boomPath}: simulated blob write failure`,
       );
       expect(human.stdout).toContain(
-        `Retry with: bb tasks attachment add MIX-2 --file ${boomPath}`,
+        `Retry with: pult tasks attachment add MIX-2 --file ${boomPath}`,
       );
     } finally {
       await rm(directory, { recursive: true, force: true });
@@ -1560,7 +1560,7 @@ describe("bb tasks CLI", () => {
   });
 
   it("shows attached-thread pull requests in show output and JSON", async () => {
-    const { bb, harness } = createFakePluginHost({
+    const { pult, harness } = createFakePluginHost({
       pluginId: "tasks",
       sdk: {
         threads: {
@@ -1584,11 +1584,11 @@ describe("bb tasks CLI", () => {
                 outcome: "available",
                 pullRequest: {
                   number: 12,
-                  title: "BB-15 Show PRs in tasks",
+                  title: "Pult-15 Show PRs in tasks",
                   state: "draft",
-                  url: "https://github.com/acme/bb/pull/12",
+                  url: "https://github.com/acme/pult/pull/12",
                   baseRefName: "main",
-                  headRefName: "bb/bb-15",
+                  headRefName: "pult/pult-15",
                   updatedAt: "2026-07-16T10:00:00.000Z",
                   checks: {
                     state: "pending",
@@ -1609,7 +1609,7 @@ describe("bb tasks CLI", () => {
         ),
       },
     });
-    await plugin(bb);
+    await plugin(pult);
     stdout(
       await harness.runCli([
         "project",
@@ -1641,8 +1641,8 @@ describe("bb tasks CLI", () => {
 
     const shown = stdout(await harness.runCli(["show", "PRS-1"]));
     expect(shown).toContain("Pull requests");
-    expect(shown).toContain("#12  draft  BB-15 Show PRs in tasks");
-    expect(shown).toContain("https://github.com/acme/bb/pull/12");
+    expect(shown).toContain("#12  draft  Pult-15 Show PRs in tasks");
+    expect(shown).toContain("https://github.com/acme/pult/pull/12");
     expect(shown).not.toContain("PR lookup unavailable");
 
     const payload = JSON.parse(
@@ -1650,9 +1650,9 @@ describe("bb tasks CLI", () => {
     );
     expect(payload.pullRequests).toEqual([
       {
-        url: "https://github.com/acme/bb/pull/12",
+        url: "https://github.com/acme/pult/pull/12",
         number: 12,
-        title: "BB-15 Show PRs in tasks",
+        title: "Pult-15 Show PRs in tasks",
         state: "draft",
         updatedAt: "2026-07-16T10:00:00.000Z",
         threadIds: ["thr_pr_worker"],
@@ -1664,7 +1664,7 @@ describe("bb tasks CLI", () => {
   });
 
   it("flags threads whose PR lookup failed in show output", async () => {
-    const { bb, harness } = createFakePluginHost({
+    const { pult, harness } = createFakePluginHost({
       pluginId: "tasks",
       sdk: {
         threads: {
@@ -1682,7 +1682,7 @@ describe("bb tasks CLI", () => {
         })),
       },
     });
-    await plugin(bb);
+    await plugin(pult);
     stdout(
       await harness.runCli([
         "project",
@@ -1713,7 +1713,7 @@ describe("bb tasks CLI", () => {
   });
 
   it("adds and downloads an attachment with an exact file round-trip", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "bb-tasks-cli-"));
+    const directory = await mkdtemp(join(tmpdir(), "pult-tasks-cli-"));
     const inputPath = join(directory, "input.txt");
     const pngPath = join(directory, "pixel.png");
     const outputPath = join(directory, "nested", "output.txt");
@@ -1722,11 +1722,11 @@ describe("bb tasks CLI", () => {
       pngPath,
       new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     );
-    const { bb, harness } = createFakePluginHost({
+    const { pult, harness } = createFakePluginHost({
       pluginId: "tasks",
       sdk: { files: localFilesSdk() },
     });
-    await plugin(bb);
+    await plugin(pult);
 
     try {
       stdout(
@@ -1957,7 +1957,7 @@ describe("bb tasks CLI", () => {
           Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
         ],
       ]);
-      const { bb, harness } = createFakePluginHost({
+      const { pult, harness } = createFakePluginHost({
         pluginId: "tasks",
         sdk: {
           threads: {
@@ -1997,7 +1997,7 @@ describe("bb tasks CLI", () => {
           },
         },
       });
-      await plugin(bb);
+      await plugin(pult);
       const threadCtx = { threadId: "thr_remote_worker", cwd: remoteDir };
 
       stdout(
@@ -2088,8 +2088,8 @@ describe("bb tasks CLI", () => {
   );
 
   it("returns a friendly dispatch error when the task project is not linked", async () => {
-    const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
-    await plugin(bb);
+    const { pult, harness } = createFakePluginHost({ pluginId: "tasks" });
+    await plugin(pult);
     stdout(
       await harness.runCli([
         "project",
@@ -2135,7 +2135,7 @@ describe("bb tasks CLI", () => {
     expect(result).toEqual({
       exitCode: 1,
       stdout: "",
-      stderr: 'Task project "Unlinked CLI" is not linked to a bb project\n',
+      stderr: 'Task project "Unlinked CLI" is not linked to a pult project\n',
     });
     const aliased = await harness.runCli([
       "delegate",
@@ -2144,7 +2144,7 @@ describe("bb tasks CLI", () => {
       "CLI worker",
     ]);
     expect(aliased.stderr).toBe(
-      'Task project "Unlinked CLI" is not linked to a bb project\n',
+      'Task project "Unlinked CLI" is not linked to a pult project\n',
     );
     expect(harness.sdk.callsTo("threads.spawn")).toEqual([]);
 
@@ -2152,16 +2152,16 @@ describe("bb tasks CLI", () => {
   });
 
   it("prints help at every level and never runs a command for it", async () => {
-    const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
-    await plugin(bb);
+    const { pult, harness } = createFakePluginHost({ pluginId: "tasks" });
+    await plugin(pult);
 
     const top = await harness.runCli(["--help"]);
     expect(top).toMatchObject({ exitCode: 0, stderr: "" });
-    expect(top.stdout).toContain("bb tasks list               List and filter");
+    expect(top.stdout).toContain("Pult tasks list               List and filter");
 
     const statusHelp = stdout(await harness.runCli(["status", "--help"]));
     expect(statusHelp).toContain("Plugin health only");
-    expect(statusHelp).toContain("bb tasks list --status <status>");
+    expect(statusHelp).toContain("pult tasks list --status <status>");
 
     const listHelp = stdout(await harness.runCli(["list", "-h"]));
     expect(listHelp).toContain("--limit <1-500>");
@@ -2177,8 +2177,8 @@ describe("bb tasks CLI", () => {
     expect(createHelp).toContain("At most one of:");
 
     const groupHelp = stdout(await harness.runCli(["preset", "--help"]));
-    expect(groupHelp).toContain("bb tasks preset list");
-    expect(groupHelp).toContain("bb tasks preset delete");
+    expect(groupHelp).toContain("Pult tasks preset list");
+    expect(groupHelp).toContain("Pult tasks preset delete");
 
     for (const group of [
       "project",
@@ -2189,12 +2189,12 @@ describe("bb tasks CLI", () => {
     ]) {
       const help = await harness.runCli([group, "--help"]);
       expect(help.exitCode, group).toBe(0);
-      expect(help.stdout, group).toContain(`bb tasks ${group} `);
+      expect(help.stdout, group).toContain(`Pult tasks ${group} `);
     }
 
     const bareGroup = await harness.runCli(["preset"]);
     expect(bareGroup.exitCode).toBe(1);
-    expect(bareGroup.stdout).toContain("bb tasks preset show");
+    expect(bareGroup.stdout).toContain("Pult tasks preset show");
 
     const unknownSubcommand = await harness.runCli(["preset", "bogus"]);
     expect(unknownSubcommand.exitCode).toBe(1);
@@ -2209,8 +2209,8 @@ describe("bb tasks CLI", () => {
   });
 
   it("rejects unknown flags and stray arguments instead of ignoring them", async () => {
-    const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
-    await plugin(bb);
+    const { pult, harness } = createFakePluginHost({ pluginId: "tasks" });
+    await plugin(pult);
     stdout(
       await harness.runCli([
         "project",
@@ -2226,7 +2226,7 @@ describe("bb tasks CLI", () => {
     expect(unknownOption).toMatchObject({ exitCode: 1, stdout: "" });
     expect(unknownOption.stderr).toContain("unknown option '--lim'");
     expect(unknownOption.stderr).toContain("(Did you mean --limit?)");
-    expect(unknownOption.stderr).toContain("Usage:\n  bb tasks list");
+    expect(unknownOption.stderr).toContain("Usage:\n  Pult tasks list");
 
     const strayTitle = await harness.runCli([
       "create",
@@ -2254,8 +2254,8 @@ describe("bb tasks CLI", () => {
   });
 
   it("reports every missing required value at once, in JSON when asked", async () => {
-    const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
-    await plugin(bb);
+    const { pult, harness } = createFakePluginHost({ pluginId: "tasks" });
+    await plugin(pult);
 
     const missing = await harness.runCli(["preset", "create"]);
     expect(missing).toMatchObject({ exitCode: 1, stdout: "" });
@@ -2280,16 +2280,16 @@ describe("bb tasks CLI", () => {
       "missing required arguments: <key-or-id>",
     );
     expect(missingKey.stderr).toContain(
-      "Usage:\n  bb tasks attach <key-or-id>",
+      "Usage:\n  Pult tasks attach <key-or-id>",
     );
-    expect(missingKey.stderr).not.toContain("bb tasks project create");
+    expect(missingKey.stderr).not.toContain("Pult tasks project create");
 
     await harness.dispose();
   });
 
-  it("answers `bb tasks get` and points --project at tracker projects", async () => {
-    const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
-    await plugin(bb);
+  it("answers `pult tasks get` and points --project at tracker projects", async () => {
+    const { pult, harness } = createFakePluginHost({ pluginId: "tasks" });
+    await plugin(pult);
     stdout(
       await harness.runCli([
         "project",
@@ -2298,7 +2298,7 @@ describe("bb tasks CLI", () => {
         "Linked",
         "--prefix",
         "LINK",
-        "--link-bb-project",
+        "--link-pult-project",
         "proj_linked",
       ]),
     );
@@ -2320,30 +2320,30 @@ describe("bb tasks CLI", () => {
         .task,
     ).toMatchObject({ id: task.id, key: "LINK-1" });
 
-    const unknownBbProject = await harness.runCli([
+    const unknownPultProject = await harness.runCli([
       "list",
       "--project",
       "proj_unknown",
     ]);
-    expect(unknownBbProject.exitCode).toBe(1);
-    expect(unknownBbProject.stderr).toContain(
+    expect(unknownPultProject.exitCode).toBe(1);
+    expect(unknownPultProject.stderr).toContain(
       "project not found: proj_unknown",
     );
-    expect(unknownBbProject.stderr).toContain("is a bb project id");
-    expect(unknownBbProject.stderr).toContain("bb tasks project list");
+    expect(unknownPultProject.stderr).toContain("is a pult project id");
+    expect(unknownPultProject.stderr).toContain("Pult tasks project list");
 
-    const linkedBbProject = await harness.runCli([
+    const linkedPultProject = await harness.runCli([
       "list",
       "--project",
       "proj_linked",
       "--json",
     ]);
-    expect(linkedBbProject.exitCode).toBe(1);
-    expect(JSON.parse(linkedBbProject.stdout)).toMatchObject({
+    expect(linkedPultProject.exitCode).toBe(1);
+    expect(JSON.parse(linkedPultProject.stdout)).toMatchObject({
       ok: false,
       error: {
         code: "project_not_found",
-        hint: "proj_linked is a bb project id; its tracker project is LINK — re-run with --project LINK",
+        hint: "proj_linked is a pult project id; its tracker project is LINK — re-run with --project LINK",
       },
     });
 

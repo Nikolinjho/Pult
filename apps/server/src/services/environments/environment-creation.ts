@@ -6,7 +6,7 @@ import {
   insertHeldEnvironment,
   listProjectSourcesByProjectIds,
   type EnvironmentRow,
-} from "@bb/db";
+} from "@pult/db";
 import {
   canonicalizeHostPath,
   isAbsoluteHostPath,
@@ -15,7 +15,7 @@ import {
   type Host,
   type JsonValue,
   type Thread,
-} from "@bb/domain";
+} from "@pult/domain";
 import { z } from "zod";
 import { ApiError } from "../../errors.js";
 import type { LoggedPendingInteractionWorkSessionDeps } from "../../types.js";

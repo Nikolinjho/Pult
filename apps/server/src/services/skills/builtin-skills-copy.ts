@@ -43,10 +43,10 @@ export function resolveBuiltinSkillsRootPath(): string {
     moduleDir: existsSync(
       path.resolve(
         builtinSkillsModuleDir,
-        "../../../../../plugins/bb-guide/skills",
+        "../../../../../plugins/pult-guide/skills",
       ),
     )
-      ? path.resolve(builtinSkillsModuleDir, "../../../../../plugins/bb-guide")
+      ? path.resolve(builtinSkillsModuleDir, "../../../../../plugins/pult-guide")
       : builtinSkillsModuleDir,
   });
 }

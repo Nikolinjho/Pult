@@ -1,9 +1,9 @@
-import type { PluginAppDefinition } from "@get-bb/plugin-sdk";
+import type { PluginAppDefinition } from "@pult/plugin-sdk";
 import {
   collectPluginAppRegistrations,
   type CollectedPluginAppRegistrations,
-} from "@get-bb/plugin-sdk/internal/plugin-app-collector";
-import { CORE_PLUGIN_ID } from "@bb/domain";
+} from "@pult/plugin-sdk/internal/plugin-app-collector";
+import { CORE_PLUGIN_ID } from "@pult/domain";
 
 type CoreContributionKind =
   | "tabs"

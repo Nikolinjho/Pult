@@ -15,7 +15,7 @@ interface Statement {
 }
 
 export function pluginScopeRoots(pluginId: string): string {
-  return `[data-bb-plugin="${pluginId}"], [data-bb-plugin-root]:not([data-bb-plugin])`;
+  return `[data-pult-plugin="${pluginId}"], [data-pult-plugin-root]:not([data-pult-plugin])`;
 }
 
 export function scopePluginUtilities(css: string, scopeRoots: string): string {
@@ -33,8 +33,8 @@ export function scopePluginUtilities(css: string, scopeRoots: string): string {
     .join("");
 }
 
-const PLUGIN_ROOT_MARKER = /data-bb-plugin-root/g;
-const PLUGIN_NAME_MARKER = /data-bb-plugin(?![-\w])/g;
+const PLUGIN_ROOT_MARKER = /data-pult-plugin-root/g;
+const PLUGIN_NAME_MARKER = /data-pult-plugin(?![-\w])/g;
 const PLUGIN_NAME_SEARCH_RADIUS = 120;
 
 export function findUnnamedPluginRoots(js: string): number[] {
@@ -63,8 +63,8 @@ export function findUnnamedPluginRoots(js: string): number[] {
 }
 
 const ANONYMOUS_PLUGIN_ROOT_ARM =
-  /,\s*\[data-bb-plugin-root\]:not\(\[data-bb-plugin\]\)/g;
-const NAMED_PLUGIN_ROOT = /\[data-bb-plugin=("?)([a-z0-9][a-z0-9-]*)\1\]/g;
+  /,\s*\[data-pult-plugin-root\]:not\(\[data-pult-plugin\]\)/g;
+const NAMED_PLUGIN_ROOT = /\[data-pult-plugin=("?)([a-z0-9][a-z0-9-]*)\1\]/g;
 
 export function dropAnonymousPluginRootScope(css: string): string {
   return rewriteUtilitiesLayers(css, (body) =>
@@ -79,7 +79,7 @@ export function keyPluginScopeOnAttribute(css: string): string {
       .replace(
         NAMED_PLUGIN_ROOT,
         (_match, _quote, pluginId: string) =>
-          `[data-bb-plugin-scope-${pluginId}]`,
+          `[data-pult-plugin-scope-${pluginId}]`,
       ),
   );
 }

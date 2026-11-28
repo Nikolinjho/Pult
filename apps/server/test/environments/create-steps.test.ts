@@ -5,14 +5,14 @@ import {
   getThread,
   insertHeldEnvironment,
   threads,
-} from "@bb/db";
+} from "@pult/db";
 import type {
   PluginEnvironmentProviderCreateContext,
   PluginEnvironmentProviderCreateResult,
   PluginEnvironmentProviderRemoveContext,
-} from "@get-bb/plugin-sdk/environment-provider";
-import { validatePluginEnvironmentProviderDeclaration } from "@get-bb/plugin-sdk/internal/host-policy";
-import { listEvents } from "@bb/db/testing";
+} from "@pult/plugin-sdk/environment-provider";
+import { validatePluginEnvironmentProviderDeclaration } from "@pult/plugin-sdk/internal/host-policy";
+import { listEvents } from "@pult/db/testing";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { advanceEnvironmentProvisioning } from "../../src/services/environments/environment-engine.js";
@@ -270,7 +270,7 @@ describe("KT1: setup is a durable request inside create", () => {
       expect(threadStarts(harness, thread.id)).toEqual([]);
 
       title.resolve("Create steps primitives");
-      const branch = `bb/create-steps-primitives-${thread.id}`;
+      const branch = `pult/create-steps-primitives-${thread.id}`;
       const inspect = await attachCommand(harness, environmentId);
       expect(attachOf(inspect).initiator).toMatchObject({
         threadId: thread.id,
@@ -343,7 +343,7 @@ describe("KT1: setup is a durable request inside create", () => {
         .toBe(false);
       expect(getEnvironment(harness.db, environmentId)).toMatchObject({
         status: "error",
-        resource: { branch: `bb/too-late-${thread.id}` },
+        resource: { branch: `pult/too-late-${thread.id}` },
       });
       expect(threadStarts(harness, thread.id)).toEqual([]);
     });
@@ -370,7 +370,7 @@ describe("KT1: a held environment that requests setup", () => {
         .poll(() => getEnvironment(harness.db, id)?.createPending)
         .toBe(false);
       hooks.finish();
-      await reportAttach(harness, await attachCommand(harness, id), `bb/${id}`);
+      await reportAttach(harness, await attachCommand(harness, id), `pult/${id}`);
       await expect
         .poll(() => getEnvironment(harness.db, id)?.status)
         .toBe("ready");
@@ -514,14 +514,14 @@ describe("KT1: restart after setup finished, before create returned", () => {
       });
       const inspect = await attachCommand(harness, row.id);
       expect(hooks.runs).toEqual([]);
-      await reportAttach(harness, inspect, `bb/${row.id}`);
+      await reportAttach(harness, inspect, `pult/${row.id}`);
       await expect
         .poll(() => getEnvironment(harness.db, row.id)?.status)
         .toBe("ready");
       expect(calls).toEqual([`/tmp/steps/${row.id}`]);
       expect(getEnvironment(harness.db, row.id)).toMatchObject({
         createPending: false,
-        resource: { branch: `bb/${row.id}` },
+        resource: { branch: `pult/${row.id}` },
       });
       expect(pendingAttaches(harness)).toEqual([]);
       expect(setupRows(harness)).toEqual([
@@ -685,7 +685,7 @@ describe("review fixes", () => {
       expect(thread.environmentId).toBe(id);
       hooks.finish();
       release();
-      await reportAttach(harness, await attachCommand(harness, id), `bb/${id}`);
+      await reportAttach(harness, await attachCommand(harness, id), `pult/${id}`);
       await waitForQueuedCommand(
         harness,
         ({ command }) =>
@@ -806,13 +806,13 @@ describe("review fixes", () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(named).toBe(false);
       title.resolve("Held title");
-      expect(await first).toBe(`bb/held-title-${thread.id}`);
+      expect(await first).toBe(`pult/held-title-${thread.id}`);
       harness.db
         .update(threads)
         .set({ title: "Renamed later" })
         .where(eq(threads.id, thread.id))
         .run();
-      expect(await context.branchName()).toBe(`bb/held-title-${thread.id}`);
+      expect(await context.branchName()).toBe(`pult/held-title-${thread.id}`);
     });
   });
 });

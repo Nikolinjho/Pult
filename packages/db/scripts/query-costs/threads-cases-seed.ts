@@ -5,7 +5,7 @@ import {
   type JsonObject,
   type PromptHistoryScope,
   type ThreadStatus,
-} from "@bb/domain";
+} from "@pult/domain";
 import { sql } from "drizzle-orm";
 import type { DbConnection } from "../../src/connection.js";
 import { createEnvironment } from "../../src/data/environments.js";
@@ -439,7 +439,7 @@ function seedPlaces(
             path: `/worktrees/project-${projectIndex}/wt-${worktree}`,
             providerOwnsPath: true,
             isGitRepo: true,
-            branchName: `bb/wt-${worktree}`,
+            branchName: `pult/wt-${worktree}`,
             status: worktree % 5 === 0 ? "destroyed" : "ready",
           }).id,
         );
@@ -883,7 +883,7 @@ function seedThreadState(
         insertThreadPluginMetadata(db, {
           threadId: thread.id,
           pluginId: LINEAR_PLUGIN_ID,
-          metadata: { issue: `BB-${thread.spec.index}`, state: "In Progress" },
+          metadata: { issue: `Pult-${thread.spec.index}`, state: "In Progress" },
         });
       }
     }
@@ -1011,7 +1011,7 @@ function seedTerminalSessions(
       daemonSessionId: null,
       environmentId: thread.spec.environmentId,
       hostId,
-      initialCwd: "/workspace/bb",
+      initialCwd: "/workspace/pult",
       status: index % 2 === 0 ? "running" : "exited",
       threadId: thread.id,
       title: "pnpm dev",

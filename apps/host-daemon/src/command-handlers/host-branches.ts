@@ -1,23 +1,23 @@
 import path from "node:path";
-import type { HostDaemonOnlineRpcResult } from "@bb/host-daemon-contract";
+import type { HostDaemonOnlineRpcResult } from "@pult/host-daemon-contract";
 import {
   CommandDispatchError,
   type CommandDispatchOptions,
   type CommandOf,
 } from "../command-dispatch-support.js";
 import { userExecutableProcessOptions } from "../user-executable-env.js";
-import type { WorkspaceGitOperation } from "@bb/domain";
+import type { WorkspaceGitOperation } from "@pult/domain";
 import {
   listBranchOptions,
   refreshRemoteBranches,
-} from "bb-environment-provider-host/branch-options";
+} from "pult-environment-provider-host/branch-options";
 import {
   getWorkspaceGitOperation,
   hasUncommittedChanges,
   readCheckoutRef,
   readDefaultBranchRefs,
   readGitRepo,
-} from "bb-environment-provider-host/workspace-git";
+} from "pult-environment-provider-host/workspace-git";
 
 const NO_GIT_OPERATION: WorkspaceGitOperation = { kind: "none" };
 

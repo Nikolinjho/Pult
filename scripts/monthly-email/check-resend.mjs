@@ -79,7 +79,7 @@ export function compareResend(ours, theirs, spec, fields, hosted) {
       ["Reply-To", fields.replyTo === spec.reply_to],
       ["Subject", fields.subject === spec.subject],
       ["Preview text", fields.preview === spec.preview],
-      ["draft name", fields.name === `What's new in bb · ${spec.month}`],
+      ["draft name", fields.name === `What's new in Pult · ${spec.month}`],
     );
   }
   return checks;

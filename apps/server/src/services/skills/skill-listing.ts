@@ -1,18 +1,18 @@
-import { firstPerIdentity, skillRegistrationId } from "@bb/skill-index";
+import { firstPerIdentity, skillRegistrationId } from "@pult/skill-index";
 import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { resolveDataDirSkillsRootPath } from "@bb/config/skill-storage-paths";
-import { getRelativeHostPathSegments } from "@bb/domain";
-import { replaceFile } from "@bb/file-transfer";
-import type { DiscoveredSkill, SkillRootKind } from "@bb/host-daemon-contract";
+import { resolveDataDirSkillsRootPath } from "@pult/config/skill-storage-paths";
+import { getRelativeHostPathSegments } from "@pult/domain";
+import { replaceFile } from "@pult/file-transfer";
+import type { DiscoveredSkill, SkillRootKind } from "@pult/host-daemon-contract";
 import type {
   SkillProvider,
   SkillScope,
   SkillSummary,
-} from "@bb/server-contract";
-import { editableSkillScopeSchema } from "@bb/server-contract";
+} from "@pult/server-contract";
+import { editableSkillScopeSchema } from "@pult/server-contract";
 import { COMMAND_TIMEOUT_MS } from "../../constants.js";
 import { ApiError } from "../../errors.js";
 import {
@@ -57,9 +57,9 @@ const SERVER_SKILL_FILE_LIMIT = 200;
 const SERVER_SKILL_CONTENT_LIMIT_BYTES = 25 * 1024 * 1024;
 
 const SKILL_SCOPE_ORDER: readonly SkillScope[] = [
-  "bb-project",
-  "bb-user",
-  "bb-builtin",
+  "pult-project",
+  "pult-user",
+  "pult-builtin",
   "shared-project",
   "shared-user",
   "provider-project",
@@ -83,12 +83,12 @@ export function mapSkillScope(
   filePath: string,
 ): MappedScope {
   switch (rootKind) {
-    case "bb-project":
-      return { scope: "bb-project", provider: null, manageable: true };
-    case "bb-data-dir":
-      return { scope: "bb-user", provider: null, manageable: true };
-    case "bb-builtin":
-      return { scope: "bb-builtin", provider: null, manageable: false };
+    case "pult-project":
+      return { scope: "pult-project", provider: null, manageable: true };
+    case "pult-data-dir":
+      return { scope: "pult-user", provider: null, manageable: true };
+    case "pult-builtin":
+      return { scope: "pult-builtin", provider: null, manageable: false };
     case "provider-project":
       return { scope: "provider-project", provider, manageable: true };
     case "provider-user":
@@ -177,11 +177,11 @@ async function listServerOwnedSkills(
       );
       const logicalPath = `${runtimeSource.name}/${runtimeSource.entryPath}`;
       return {
-        id: skillRegistrationId("bb-data-dir", logicalPath),
+        id: skillRegistrationId("pult-data-dir", logicalPath),
         name: runtimeSource.name,
         description: runtimeSource.description,
         provider: null,
-        scope: "bb-user",
+        scope: "pult-user",
         pluginId: null,
         filePath: path.join(rootPath, runtimeSource.entryPath),
         manageable: true,
@@ -192,7 +192,7 @@ async function listServerOwnedSkills(
     .sort(compareSkillRegistrations);
 }
 
-async function listBbPluginSkills(deps: AppDeps): Promise<SkillRegistration[]> {
+async function listPultPluginSkills(deps: AppDeps): Promise<SkillRegistration[]> {
   return (await resolveSkillCatalog(deps))
     .map(({ provenance, runtimeSource }): SkillRegistration | null => {
       if (provenance.kind !== "plugin" || runtimeSource.kind !== "tree") {
@@ -203,7 +203,7 @@ async function listBbPluginSkills(deps: AppDeps): Promise<SkillRegistration[]> {
       const logicalPath = `${runtimeSource.name}/${runtimeSource.entryPath}`;
       return {
         id: skillRegistrationId(
-          `bb-plugin:${provenance.pluginId}`,
+          `pult-plugin:${provenance.pluginId}`,
           logicalPath,
         ),
         name: runtimeSource.name,
@@ -223,7 +223,7 @@ async function listBbPluginSkills(deps: AppDeps): Promise<SkillRegistration[]> {
 async function listServerSkills(deps: AppDeps): Promise<SkillRegistration[]> {
   return [
     ...(await listServerOwnedSkills(deps)),
-    ...(await listBbPluginSkills(deps)),
+    ...(await listPultPluginSkills(deps)),
   ];
 }
 
@@ -370,14 +370,14 @@ function isServerOwnedSkill(deps: AppDeps, skill: SkillRegistration): boolean {
   ) {
     return true;
   }
-  if (skill.scope === "bb-user") {
+  if (skill.scope === "pult-user") {
     return (
       path.dirname(skillDirectoryPath) ===
       resolveDataDirSkillsRootPath(deps.config.dataDir)
     );
   }
   return (
-    skill.scope === "bb-builtin" &&
+    skill.scope === "pult-builtin" &&
     path.dirname(skillDirectoryPath) === deps.config.builtinSkillsRootPath
   );
 }
@@ -595,17 +595,17 @@ export async function writeProjectSkill(
     throw new ApiError(
       403,
       "forbidden",
-      "Bundled skills cannot be edited in bb",
+      "Bundled skills cannot be edited in Pult",
     );
   }
-  if (editableScope.data === "bb-project" && args.workspace.cwd === null) {
+  if (editableScope.data === "pult-project" && args.workspace.cwd === null) {
     throw new ApiError(
       409,
       "invalid_request",
       "No workspace resolved for this project's skills",
     );
   }
-  if (editableScope.data === "bb-user" && isServerOwnedSkill(deps, skill)) {
+  if (editableScope.data === "pult-user" && isServerOwnedSkill(deps, skill)) {
     const skillFilePath = await resolveServerSkillFile(skill, SKILL_FILE_NAME);
     const result = await replaceFile({
       contents: Buffer.from(args.content, "utf8"),
@@ -617,7 +617,7 @@ export async function writeProjectSkill(
     }
     return { filePath: skillFilePath, revision: result.sha256 };
   }
-  if (editableScope.data !== "bb-user" && editableScope.data !== "bb-project") {
+  if (editableScope.data !== "pult-user" && editableScope.data !== "pult-project") {
     const result = await callHostOnlineRpcForWork(deps, {
       hostId: args.workspace.hostId,
       timeoutMs: COMMAND_TIMEOUT_MS,
@@ -667,17 +667,17 @@ export async function deleteProjectSkill(
     throw new ApiError(
       403,
       "forbidden",
-      "Bundled skills cannot be deleted in bb",
+      "Bundled skills cannot be deleted in Pult",
     );
   }
-  if (editableScope.data === "bb-project" && args.workspace.cwd === null) {
+  if (editableScope.data === "pult-project" && args.workspace.cwd === null) {
     throw new ApiError(
       409,
       "invalid_request",
       "No workspace resolved for this project's skills",
     );
   }
-  if (editableScope.data === "bb-user" && isServerOwnedSkill(deps, skill)) {
+  if (editableScope.data === "pult-user" && isServerOwnedSkill(deps, skill)) {
     const skillsRootPath = resolveDataDirSkillsRootPath(deps.config.dataDir);
     const skillDirectoryPath = path.dirname(skill.filePath);
     const [realRootPath, realSkillPath] = await Promise.all([
@@ -707,7 +707,7 @@ export async function deleteProjectSkill(
   }
   let daemonName = skill.name;
   let rootPath: string | null = null;
-  if (editableScope.data !== "bb-user" && editableScope.data !== "bb-project") {
+  if (editableScope.data !== "pult-user" && editableScope.data !== "pult-project") {
     const skillDirPath = hostPathDirname(skill.filePath);
     daemonName = hostPathBasename(skillDirPath);
     rootPath = hostPathDirname(skillDirPath);

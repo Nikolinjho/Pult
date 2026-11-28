@@ -123,7 +123,7 @@
  * - "stop-reason:<reason>"       → end the turn with that stop reason
  * - "advertise-commands"         → advertise two slash commands, twice
  * - "ask-form"                   → ask a two-field form question
- * - "ask-form-too-large"         → ask a form with more fields than bb shows
+ * - "ask-form-too-large"         → ask a form with more fields than Pult shows
  * - "request-permission-reject-only"
  *                                → ask permission offering only reject options
  */

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { getThread, listSweepItemFailures, markThreadDeleted } from "@bb/db";
+import { getThread, listSweepItemFailures, markThreadDeleted } from "@pult/db";
 import {
   PERIODIC_SWEEP_JOBS,
   runThreadLifecycleSweep,

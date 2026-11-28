@@ -1,11 +1,11 @@
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { getAppSettings, setAppSettings } from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
-import { defaultAppSettings } from "@bb/domain";
+import { getAppSettings, setAppSettings } from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
+import { defaultAppSettings } from "@pult/domain";
 import { withTestHarness } from "../helpers/test-app.js";
-import { DEFAULTS } from "@bb/config/defaults";
+import { DEFAULTS } from "@pult/config/defaults";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   appInstallFromServerConfig,
@@ -27,7 +27,7 @@ describe("telemetry service", () => {
   let fetchMock: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
-    dataDir = await mkdtemp(join(tmpdir(), "bb-telemetry-test-"));
+    dataDir = await mkdtemp(join(tmpdir(), "pult-telemetry-test-"));
     fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
   });
@@ -121,20 +121,20 @@ describe("telemetry service", () => {
     });
   });
 
-  it("tags events with how bb was installed without sending any commits", async () => {
+  it("tags events with how Pult was installed without sending any commits", async () => {
     const commit = "a".repeat(40);
     const installs = [
       appInstallFromServerConfig({}),
-      appInstallFromServerConfig({ BB_APP_INSTALL_KIND: "npm" }),
+      appInstallFromServerConfig({ PULT_APP_INSTALL_KIND: "npm" }),
       appInstallFromServerConfig({
-        BB_APP_INSTALL_KIND: "source",
-        BB_APP_SOURCE_COMMIT: commit,
-        BB_APP_SOURCE_ORIGIN: "official",
+        PULT_APP_INSTALL_KIND: "source",
+        PULT_APP_SOURCE_COMMIT: commit,
+        PULT_APP_SOURCE_ORIGIN: "official",
       }),
       appInstallFromServerConfig({
-        BB_APP_INSTALL_KIND: "source",
-        BB_APP_SOURCE_COMMIT: commit,
-        BB_APP_SOURCE_ORIGIN: "fork",
+        PULT_APP_INSTALL_KIND: "source",
+        PULT_APP_SOURCE_COMMIT: commit,
+        PULT_APP_SOURCE_ORIGIN: "fork",
       }),
     ];
     for (const appInstall of installs) {

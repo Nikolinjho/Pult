@@ -7,15 +7,15 @@ import {
   activityIconClass,
   activityRowClass,
   activityTextClass,
-} from "@bb/shared-ui/activity-row-styles";
-import { Icon, type IconName } from "@bb/shared-ui/icon";
-import { cn } from "@bb/shared-ui/lib/utils";
+} from "@pult/shared-ui/activity-row-styles";
+import { Icon, type IconName } from "@pult/shared-ui/icon";
+import { cn } from "@pult/shared-ui/lib/utils";
 import {
   PROMPT_STACK_DISCLOSURE_TRIGGER_CLASS,
   PromptStackHoverChevron,
   useDisclosureFocusHandoff,
   AnimatedDisclosureBody,
-} from "@bb/shared-ui/prompt-stack-disclosure";
+} from "@pult/shared-ui/prompt-stack-disclosure";
 
 const HEADER_GROUP_CLASS = activityRowClass(
   "active",

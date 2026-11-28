@@ -23,7 +23,7 @@ import {
 import type {
   WorkspaceFileStatus,
   WorkspaceStatus,
-} from "bb-plugin-bb--git/contract";
+} from "pult-plugin-pult--git/contract";
 
 export default {
   title: "promptbox/banner/Context Banner",
@@ -94,12 +94,12 @@ const dirtyUncommittedStatus: WorkspaceStatus = {
     fileCount: promptboxBannerFiles.length,
   },
   branch: {
-    currentBranch: "bb/promptbox-stories",
+    currentBranch: "pult/promptbox-stories",
     defaultBranch: "main",
   },
   checkout: {
     kind: "branch",
-    branchName: "bb/promptbox-stories",
+    branchName: "pult/promptbox-stories",
     headSha: null,
   },
   mergeBase: null,
@@ -239,12 +239,12 @@ const dirtyUncommittedManyStatus: WorkspaceStatus = {
     fileCount: dirtyUncommittedManyFiles.length,
   },
   branch: {
-    currentBranch: "bb/promptbox-stories",
+    currentBranch: "pult/promptbox-stories",
     defaultBranch: "main",
   },
   checkout: {
     kind: "branch",
-    branchName: "bb/promptbox-stories",
+    branchName: "pult/promptbox-stories",
     headSha: null,
   },
   mergeBase: null,
@@ -268,7 +268,7 @@ const untrackedOnlyStatus: WorkspaceStatus = {
         deletions: null,
       },
       {
-        path: "apps/app/scripts/dev-bb-worktree.sh",
+        path: "apps/app/scripts/dev-pult-worktree.sh",
         status: "??",
         insertions: null,
         deletions: null,
@@ -280,12 +280,12 @@ const untrackedOnlyStatus: WorkspaceStatus = {
     fileCount: 2,
   },
   branch: {
-    currentBranch: "bb/promptbox-stories",
+    currentBranch: "pult/promptbox-stories",
     defaultBranch: "main",
   },
   checkout: {
     kind: "branch",
-    branchName: "bb/promptbox-stories",
+    branchName: "pult/promptbox-stories",
     headSha: null,
   },
   mergeBase: null,
@@ -308,12 +308,12 @@ const committedUnmergedStatus: WorkspaceStatus = {
     fileCount: 0,
   },
   branch: {
-    currentBranch: "bb/promptbox-stories",
+    currentBranch: "pult/promptbox-stories",
     defaultBranch: "main",
   },
   checkout: {
     kind: "branch",
-    branchName: "bb/promptbox-stories",
+    branchName: "pult/promptbox-stories",
     headSha: null,
   },
   mergeBase: {
@@ -758,7 +758,7 @@ export function Overview() {
       >
         <Row
           section={uncommittedManySection}
-          initiallyExpandedSection="bb--git/changed-files"
+          initiallyExpandedSection="pult--git/changed-files"
         />
       </StoryRow>
       <StoryRow
@@ -767,7 +767,7 @@ export function Overview() {
       >
         <Row
           section={untrackedSection}
-          initiallyExpandedSection="bb--git/changed-files"
+          initiallyExpandedSection="pult--git/changed-files"
         />
       </StoryRow>
       <StoryRow

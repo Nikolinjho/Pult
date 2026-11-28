@@ -10,30 +10,30 @@ import {
   screen,
 } from "@testing-library/react";
 import type {
-  BbDesktopServerChoice,
-  BbDesktopServerList,
-} from "@bb/desktop-contract";
+  PultDesktopServerChoice,
+  PultDesktopServerList,
+} from "@pult/desktop-contract";
 import {
   buildBridgeEventScript,
   buildBridgeInjectionScript,
   parsePageToShellMessage,
   type BridgeServer,
   type NativeShellHandshake,
-} from "@bb/mobile-bridge";
-import { createBbDesktopApi } from "../test/bb-desktop-test-utils";
+} from "@pult/mobile-bridge";
+import { createPultDesktopApi } from "../test/pult-desktop-test-utils";
 import { getNativeShell, resetNativeShellForTests } from "./native-shell";
 import { getServerChoices, resetServerChoicesForTests } from "./server-choices";
 import { useServerChoices } from "../hooks/useServerChoices";
 import { pluginSdkAppImplementation } from "./plugin-sdk-app-impl";
 
-const local: BbDesktopServerChoice = {
+const local: PultDesktopServerChoice = {
   id: "builtin",
   name: "This Mac",
   origin: "http://127.0.0.1:38886",
   kind: "local",
   active: true,
 };
-const studio: BbDesktopServerChoice = {
+const studio: PultDesktopServerChoice = {
   id: "connect:studio",
   name: "Studio",
   origin: "https://studio.getbb.app",
@@ -42,7 +42,7 @@ const studio: BbDesktopServerChoice = {
 };
 
 function createDesktopApi() {
-  return createBbDesktopApi({
+  return createPultDesktopApi({
     lastCheckedAt: null,
     latestVersion: null,
     pendingVersion: null,
@@ -54,10 +54,10 @@ function createDesktopApi() {
 }
 
 function installDesktop() {
-  const listeners = new Set<(choices: BbDesktopServerChoice[]) => void>();
-  const responses: ((choices: BbDesktopServerChoice[]) => void)[] = [];
+  const listeners = new Set<(choices: PultDesktopServerChoice[]) => void>();
+  const responses: ((choices: PultDesktopServerChoice[]) => void)[] = [];
   const selectServer = vi.fn();
-  window.bbDesktop = {
+  window.pultDesktop = {
     ...createDesktopApi(),
     listServerChoices: () =>
       new Promise((resolve) => {
@@ -74,23 +74,23 @@ function installDesktop() {
   return {
     selectServer,
     requests: () => responses.length,
-    async respond(index: number, choices: BbDesktopServerChoice[]) {
+    async respond(index: number, choices: PultDesktopServerChoice[]) {
       responses[index]?.(choices);
       await Promise.resolve();
     },
-    change(next: BbDesktopServerChoice[]) {
+    change(next: PultDesktopServerChoice[]) {
       for (const listener of listeners) listener(next);
     },
   };
 }
 
 function installDesktopWithServerList(
-  connectServersSkipReason: BbDesktopServerList["connectServersSkipReason"],
+  connectServersSkipReason: PultDesktopServerList["connectServersSkipReason"],
 ) {
   const selectServer = vi.fn();
   const addServer = vi.fn();
   const signInToConnect = vi.fn();
-  window.bbDesktop = {
+  window.pultDesktop = {
     ...createDesktopApi(),
     listServerChoices: async () => [],
     onServerChoicesChange: () => () => {},
@@ -140,8 +140,8 @@ function installMobile(
 
 afterEach(() => {
   cleanup();
-  Reflect.deleteProperty(window, "bbDesktop");
-  Reflect.deleteProperty(window, "bb");
+  Reflect.deleteProperty(window, "pultDesktop");
+  Reflect.deleteProperty(window, "pult");
   Reflect.deleteProperty(window, "ReactNativeWebView");
   resetNativeShellForTests();
   resetServerChoicesForTests();
@@ -152,7 +152,7 @@ describe("server choices", () => {
     "offers no servers in a %s",
     (client) => {
       if (client === "older desktop") {
-        window.bbDesktop = {
+        window.pultDesktop = {
           ...createDesktopApi(),
           getServerChoices: async () => [local],
           onServerChoicesChange: () => () => {},
@@ -246,7 +246,7 @@ describe("server choices", () => {
 
   it("keeps the mobile bridge usable when the app's list is one this page cannot read", () => {
     installMobile([]);
-    Reflect.set(Reflect.get(Reflect.get(window, "bb"), "native"), "servers", [
+    Reflect.set(Reflect.get(Reflect.get(window, "pult"), "native"), "servers", [
       { ...studio, kind: "teleport" },
     ]);
     expect(getServerChoices()).toBeNull();
@@ -305,12 +305,12 @@ describe("experimental_useServers", () => {
   });
 
   it.each([
-    ["no-credential", "Sign in to bb Connect…"],
-    ["unauthorized", "Sign in to bb Connect again…"],
+    ["no-credential", "Sign in to Pult Connect…"],
+    ["unauthorized", "Sign in to Pult Connect again…"],
     ["unavailable", null],
     [null, null],
   ] as const)(
-    "offers bb Connect sign-in when desktop skips %s only as its Server menu does",
+    "offers Pult Connect sign-in when desktop skips %s only as its Server menu does",
     async (reason, label) => {
       const desktop = installDesktopWithServerList(reason);
       render(<PluginServers />);

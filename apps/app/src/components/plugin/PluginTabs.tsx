@@ -15,7 +15,7 @@ import {
   type PluginTabSlot,
   type PluginThreadTabSlot,
 } from "@/lib/plugin-slots";
-import type { ExperimentalThreadEnvironment } from "@get-bb/plugin-sdk";
+import type { ExperimentalThreadEnvironment } from "@pult/plugin-sdk";
 import { PluginSlotMount } from "./PluginSlotMount";
 
 export type PluginTabContext =

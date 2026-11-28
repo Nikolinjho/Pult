@@ -20,7 +20,7 @@ let commandLogPath: string;
 
 beforeEach(async () => {
   harness = await startFakePiBridge({
-    prefix: "bb-pi-settings-",
+    prefix: "pult-pi-settings-",
     initialize: true,
   });
   commandLogPath = join(harness.workspaceDir, "commands.log");

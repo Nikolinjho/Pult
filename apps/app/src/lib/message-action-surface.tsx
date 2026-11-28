@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo } from "react";
-import type { ExperimentalMessageActionSurface } from "@get-bb/plugin-sdk";
+import type { ExperimentalMessageActionSurface } from "@pult/plugin-sdk";
 import {
   usePluginSlotKind,
   type PluginMessageActionSlot,

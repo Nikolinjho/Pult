@@ -3,7 +3,7 @@ import {
   readDefaultBranchRefs,
   resolveBranchRef,
   type ResolvedBranchRef,
-} from "bb-environment-provider-host/git";
+} from "pult-environment-provider-host/git";
 import type { WorktreeBaseBranch } from "../contract.js";
 
 export interface ResolvedWorktreeBaseBranch {

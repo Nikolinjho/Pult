@@ -1,5 +1,5 @@
 import { ApiError } from "../../errors.js";
-import { createAsyncTtlMemo } from "@bb/async-cache";
+import { createAsyncTtlMemo } from "@pult/async-cache";
 import type {
   RegistryPagination,
   RegistryRanking,
@@ -7,7 +7,7 @@ import type {
   RegistrySkillDetail,
   RegistrySkillFile,
   RegistrySkillsPage,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   githubRepoForSource,
   hasLoadableSkillContent,
@@ -136,7 +136,7 @@ async function fetchGithubMarkdown(
       .join("/");
     const response = await registryFetch(
       `https://raw.githubusercontent.com/${repo}/HEAD/${encodedPath}`,
-      { headers: { "user-agent": "bb-skills-registry" } },
+      { headers: { "user-agent": "pult-skills-registry" } },
     );
     if (!response.ok) return null;
     const contents = await response.text();
@@ -212,7 +212,7 @@ function fetchGithubSkillPaths(repo: string): Promise<string[]> {
       {
         headers: {
           accept: "application/vnd.github+json",
-          "user-agent": "bb-skills-registry",
+          "user-agent": "pult-skills-registry",
         },
       },
     );
@@ -264,7 +264,7 @@ export async function fetchRegistryRepositoryStars(
         {
           headers: {
             accept: "application/vnd.github+json",
-            "user-agent": "bb-skills-registry",
+            "user-agent": "pult-skills-registry",
           },
         },
       );

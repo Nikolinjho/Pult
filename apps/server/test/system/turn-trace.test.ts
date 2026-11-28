@@ -1,9 +1,9 @@
-import { setExperiments } from "@bb/db";
-import { turnScope, type Thread } from "@bb/domain";
+import { setExperiments } from "@pult/db";
+import { turnScope, type Thread } from "@pult/domain";
 import {
   groupHostDaemonEvents,
   type HostDaemonEventEnvelope,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { acceptThreadSendRequest } from "../../src/services/threads/thread-send-request.js";
 import {

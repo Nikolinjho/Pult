@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { APP_SHELL_PLUGIN_LIST_ELEMENT_ID } from "@bb/server-contract";
+import { APP_SHELL_PLUGIN_LIST_ELEMENT_ID } from "@pult/server-contract";
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { pluginListQueryOptions } from "@/hooks/queries/plugin-settings-queries";
@@ -9,7 +9,7 @@ import { seedPluginListFromAppShell } from "./app-shell-plugin-list";
 import { fetchFrontendCandidates } from "./plugin-frontend";
 
 const composer = makeInstalledPlugin({
-  id: "bb--composer",
+  id: "pult--composer",
   app: {
     hasApp: true,
     bundle: {
@@ -26,7 +26,7 @@ const composer = makeInstalledPlugin({
 });
 
 function shellDocument(text: string): Document {
-  const doc = document.implementation.createHTMLDocument("bb");
+  const doc = document.implementation.createHTMLDocument("pult");
   const script = doc.createElement("script");
   script.type = "application/json";
   script.id = APP_SHELL_PLUGIN_LIST_ELEMENT_ID;
@@ -57,7 +57,7 @@ describe("seedPluginListFromAppShell", () => {
     await expect(
       fetchFrontendCandidates(queryClient, "reuse-cached"),
     ).resolves.toEqual({
-      candidates: [{ pluginId: "bb--composer", bundle: composer.app.bundle }],
+      candidates: [{ pluginId: "pult--composer", bundle: composer.app.bundle }],
       startingPluginIds: [],
     });
     expect(networkFetch).toHaveBeenCalledTimes(1);

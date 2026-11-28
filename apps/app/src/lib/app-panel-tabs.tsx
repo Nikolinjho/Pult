@@ -4,11 +4,11 @@ import type {
   ExperimentalPanelTabs,
   ExperimentalTabContext,
   JsonValue,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { parsePluginDetailKey } from "@/components/plugin/plugin-detail-key";
 import type { SecondaryPanelFixedTab } from "@/components/secondary-panel/ThreadSecondaryPanel";
 import type { SecondaryPanelRenderableTab } from "@/components/secondary-panel/secondaryPanelTab";
-import { CORE_PLUGIN_ID } from "@bb/domain";
+import { CORE_PLUGIN_ID } from "@pult/domain";
 import type { FixedPanelTab } from "@/lib/fixed-panel-tabs-state";
 
 export interface AppPanelTabEntry {

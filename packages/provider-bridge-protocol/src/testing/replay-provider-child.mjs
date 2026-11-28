@@ -171,22 +171,22 @@ const DIALECTS = {
   /**
    * `pi --mode rpc`: commands carry `{ id, type }`, responses are
    * `{ id, type: "response", command, success }`, and every other line is a
-   * raw AgentSessionEvent (or an `extension_ui_request`). The bb extension's
-   * channel (the socket the bridge names in `BB_PI_BRIDGE_CHANNEL`) is
-   * recorded on the same lanes wrapped as `{ bbChannel: <message> }`; this
+   * raw AgentSessionEvent (or an `extension_ui_request`). The Pult extension's
+   * channel (the socket the bridge names in `PULT_PI_BRIDGE_CHANNEL`) is
+   * recorded on the same lanes wrapped as `{ pultChannel: <message> }`; this
    * dialect routes those back onto that socket.
    */
   "pi-rpc": {
     channel: {
-      key: "bbChannel",
-      addressEnv: "BB_PI_BRIDGE_CHANNEL",
-      tokenEnv: "BB_PI_BRIDGE_CHANNEL_TOKEN",
+      key: "pultChannel",
+      addressEnv: "PULT_PI_BRIDGE_CHANNEL",
+      tokenEnv: "PULT_PI_BRIDGE_CHANNEL_TOKEN",
     },
     classify(message) {
-      const channel = message.bbChannel;
+      const channel = message.pultChannel;
       if (typeof channel === "object" && channel !== null) {
         // The extension mints tool-call ids; the bridge mints request ids
-        // (`cr-N`), disjoint from its stdin ids (`bb-N`).
+        // (`cr-N`), disjoint from its stdin ids (`pult-N`).
         if (channel.kind === "tool-call" || channel.kind === "request") {
           return {
             kind: "request",
@@ -220,23 +220,23 @@ const DIALECTS = {
     isInitialize(classified) {
       // Every pi child the bridge spawns (session, catalog, fork helper)
       // opens with `get_state`, and the bridge numbers its requests per
-      // child from `bb-1`; later `get_state` probes (compaction guard, steer
+      // child from `pult-1`; later `get_state` probes (compaction guard, steer
       // settlement) carry higher ids and do not start a segment.
       return (
         classified.kind === "request" &&
         classified.key === "get_state" &&
-        classified.id === "bb-1"
+        classified.id === "pult-1"
       );
     },
     withResponseId(message, id) {
-      if (typeof message.bbChannel === "object" && message.bbChannel !== null) {
-        return { ...message, bbChannel: { ...message.bbChannel, id } };
+      if (typeof message.pultChannel === "object" && message.pultChannel !== null) {
+        return { ...message, pultChannel: { ...message.pultChannel, id } };
       }
       return { ...message, id };
     },
     genericResponse(id, classified) {
       if (classified?.channel) {
-        return { bbChannel: { kind: "reply", id, result: {} } };
+        return { pultChannel: { kind: "reply", id, result: {} } };
       }
       return { id, type: "response", command: "?", success: true, data: {} };
     },

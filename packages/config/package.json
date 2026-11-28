@@ -1,5 +1,5 @@
 {
-  "name": "@bb/config",
+  "name": "@pult/config",
   "version": "0.0.1",
   "type": "module",
   "exports": {
@@ -78,10 +78,10 @@
       "types": "./src/public-url.ts",
       "default": "./src/public-url.ts"
     },
-    "./bb-app-managed-config": {
-      "source": "./src/bb-app-managed-config.ts",
-      "types": "./src/bb-app-managed-config.ts",
-      "default": "./src/bb-app-managed-config.ts"
+    "./pult-app-managed-config": {
+      "source": "./src/pult-app-managed-config.ts",
+      "types": "./src/pult-app-managed-config.ts",
+      "default": "./src/pult-app-managed-config.ts"
     },
     "./managed-json-file": {
       "source": "./src/managed-json-file.ts",
@@ -172,14 +172,14 @@
     "test": "vitest run --config vitest.config.ts"
   },
   "dependencies": {
-    "@bb/domain": "workspace:*",
-    "@bb/process-utils": "workspace:*",
+    "@pult/domain": "workspace:*",
+    "@pult/process-utils": "workspace:*",
     "fs-native-extensions": "1.5.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@bb/test-helpers": "workspace:*",
-    "@bb/tsconfig": "workspace:*",
+    "@pult/test-helpers": "workspace:*",
+    "@pult/tsconfig": "workspace:*",
     "@types/node": "^22.20.5",
     "tsrs": "0.18.0-ts7.1.0-dev.20260929",
     "typescript": "npm:@typescript/typescript6@^6.0.2"

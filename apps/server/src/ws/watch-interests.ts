@@ -2,19 +2,19 @@ import {
   listLiveThreadHosts,
   listReadyEnvironmentWatchTargets,
   type DbConnection,
-} from "@bb/db";
+} from "@pult/db";
 import {
   realtimeSubscriptionTargetKey,
   resolveEnvironmentMergeBaseBranch,
   type EnvironmentChangeKind,
   type ThreadChangeKind,
   type ThreadEventType,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   HostDaemonWatchSet,
   HostDaemonWatchSetThreadStorageTarget,
   HostDaemonWatchSetWorkspaceTarget,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { workspaceContextFromPath } from "../services/environments/workspace-command-target.js";
 import type { NotificationHub, ServerChangedMessage } from "./hub.js";
 import type { WatchedTarget, WatchedTargetChange } from "./watched-targets.js";

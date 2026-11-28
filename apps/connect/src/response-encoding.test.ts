@@ -1,10 +1,10 @@
 import { fileURLToPath } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { build } from "esbuild";
-import { workerNodeBuiltinsPlugin } from "@bb/connect-db-pg/testing";
+import { workerNodeBuiltinsPlugin } from "@pult/connect-db-pg/testing";
 import { Miniflare } from "miniflare";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { decodeFrame, encodeFrame, type Frame } from "@bb/tunnel-contract";
+import { decodeFrame, encodeFrame, type Frame } from "@pult/tunnel-contract";
 
 const HTML = `<!doctype html><title>bb</title>${"<p>relayed body</p>".repeat(50)}`;
 const GZIP = gzipSync(Buffer.from(HTML));

@@ -1,5 +1,5 @@
-import { matchesAppShortcutKey } from "@bb/domain";
-import { isImeComposing } from "@bb/shared-ui/lib/ime-keyboard";
+import { matchesAppShortcutKey } from "@pult/domain";
+import { isImeComposing } from "@pult/shared-ui/lib/ime-keyboard";
 import type { Terminal } from "@xterm/xterm";
 
 export function createTerminalClipboardKeyHandler({

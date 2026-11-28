@@ -8,9 +8,9 @@ import type {
   PermissionEscalation,
   PermissionMode,
   RuntimePermissionPolicy,
-} from "@bb/domain";
-import { parseJsonRpcLine } from "@bb/provider-bridge-protocol/bridge-kit";
-import type { JsonRpcMessage } from "@bb/provider-bridge-protocol/bridge-kit";
+} from "@pult/domain";
+import { parseJsonRpcLine } from "@pult/provider-bridge-protocol/bridge-kit";
+import type { JsonRpcMessage } from "@pult/provider-bridge-protocol/bridge-kit";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { BridgeProtocolAdapter } from "./bridge-protocol-adapter.js";

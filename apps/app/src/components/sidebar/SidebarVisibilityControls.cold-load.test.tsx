@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { CompactViewportOverrideProvider } from "@bb/shared-ui/hooks/use-compact-viewport";
+import { CompactViewportOverrideProvider } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { settleLazyModules } from "@/test/lazy-modules";
 import { SidebarVisibilityCustomize } from "./SidebarVisibilityControls";
 
 const download = await vi.hoisted(async () => {
-  const { createDeferredPromise } = await import("@bb/test-helpers");
+  const { createDeferredPromise } = await import("@pult/test-helpers");
   return createDeferredPromise<void>();
 });
 

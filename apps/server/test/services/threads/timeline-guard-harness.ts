@@ -8,7 +8,7 @@ import {
   recoverLoadedTimelineAfterStaleCursor,
   resolveLoadedTimelineSurfaceKey,
   type LoadedTimelineState,
-} from "@bb/client-core";
+} from "@pult/client-core";
 import {
   advanceThreadPruning,
   createConnection,
@@ -23,7 +23,7 @@ import {
   threads,
   updateThread,
   type DbConnection,
-} from "@bb/db";
+} from "@pult/db";
 import {
   encodeClientTurnRequestIdNumber,
   parseStoredThreadEvent,
@@ -33,7 +33,7 @@ import {
   type ThreadEventType,
   type ThreadStatus,
   type ThreadTimelineSubscriptionTarget,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   applyThreadTimelineDelta,
   isThreadTimelineDelta,
@@ -43,7 +43,7 @@ import {
   type ThreadTimelineReadResponse,
   type ThreadTimelineResponse,
   type TimelineRow,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   resolveThreadCompletedTurnDisplay,
   resolveThreadProviderDisplayName,
@@ -58,7 +58,7 @@ import {
   shortenTimelineResponseOutputs,
 } from "../../../src/services/threads/timeline-output-shortening.js";
 import { z } from "zod";
-import { validatePluginProviderDeclaration } from "@get-bb/plugin-sdk/internal/host-policy";
+import { validatePluginProviderDeclaration } from "@pult/plugin-sdk/internal/host-policy";
 import { buildPluginProviderRegistration } from "../../../src/services/providers/plugin-provider-registration.js";
 import { readJson } from "../../helpers/json.js";
 import { createMockHubSocket } from "../../helpers/mock-hub-socket.js";

@@ -1,7 +1,7 @@
-import type { Host } from "@bb/domain";
-import type { SystemMachineProvider } from "@bb/server-contract";
-import { RETRY_ACTION_ICON } from "@bb/domain/update-state";
-import type { ResourceOverflowMenuItem } from "@bb/shared-ui/resource-list";
+import type { Host } from "@pult/domain";
+import type { SystemMachineProvider } from "@pult/server-contract";
+import { RETRY_ACTION_ICON } from "@pult/domain/update-state";
+import type { ResourceOverflowMenuItem } from "@pult/shared-ui/resource-list";
 import { SERVER_MACHINE_REMOVE_DISABLED_REASON } from "@/components/machines/MachineRemoveDialog";
 import { machineLifecycleAction } from "@/components/machines/MachineLifecycleActions";
 import { canReconnectMachine } from "@/components/machines/machine-status";

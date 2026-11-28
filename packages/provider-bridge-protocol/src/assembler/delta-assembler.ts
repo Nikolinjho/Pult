@@ -5,8 +5,8 @@ import type {
   ThreadEventItem,
   ThreadEventItemPresentation,
   ThreadEventItemStatus,
-} from "@bb/domain";
-import { threadScope, turnScope } from "@bb/domain";
+} from "@pult/domain";
+import { threadScope, turnScope } from "@pult/domain";
 import type { BridgeGrammarVersions } from "../handshake.js";
 import type {
   DeltaFileChange,
@@ -72,7 +72,7 @@ const MAX_ID_MAP_ENTRIES = 1024;
 const MAX_SETTLED_ITEM_KEYS = 512;
 
 interface OpenItemState {
-  bbItemId: string;
+  pultItemId: string;
   key: DeltaItemKey;
   item: ThreadEventItem;
   threadAttached: boolean;
@@ -130,10 +130,10 @@ interface ThreadAssemblyState {
   pendingAccepted: ClientTurnRequestId[];
   openItemsByKey: Map<string, OpenItemState>;
   commandSnapshotsByKey: Map<string, string>;
-  bbItemIdByProviderItemId: Map<string, string>;
-  providerItemIdByBbItemId: Map<string, string>;
-  bbTurnIdByProviderTurnId: Map<string, string>;
-  providerTurnIdByBbTurnId: Map<string, string>;
+  pultItemIdByProviderItemId: Map<string, string>;
+  providerItemIdByPultItemId: Map<string, string>;
+  pultTurnIdByProviderTurnId: Map<string, string>;
+  providerTurnIdByPultTurnId: Map<string, string>;
   settledItemKeys: Set<string>;
   progressLastEmitByKey: Map<string, number>;
   pendingProgressByKey: Map<string, PendingProgressState>;
@@ -159,10 +159,10 @@ export interface AssembleDeltasArgs {
 
 export interface DeltaAssembler {
   assemble(args: AssembleDeltasArgs): ThreadEvent[];
-  getBbItemId(threadId: string, providerItemId: string): string | undefined;
-  getProviderItemId(threadId: string, bbItemId: string): string | undefined;
-  getBbTurnId(threadId: string, providerTurnId: string): string | undefined;
-  getProviderTurnId(threadId: string, bbTurnId: string): string | undefined;
+  getPultItemId(threadId: string, providerItemId: string): string | undefined;
+  getProviderItemId(threadId: string, pultItemId: string): string | undefined;
+  getPultTurnId(threadId: string, providerTurnId: string): string | undefined;
+  getProviderTurnId(threadId: string, pultTurnId: string): string | undefined;
   getOpenTurnId(threadId: string): string | undefined;
 }
 
@@ -239,10 +239,10 @@ export function createDeltaAssembler(
       pendingAccepted: [],
       openItemsByKey: new Map(),
       commandSnapshotsByKey: new Map(),
-      bbItemIdByProviderItemId: new Map(),
-      providerItemIdByBbItemId: new Map(),
-      bbTurnIdByProviderTurnId: new Map(),
-      providerTurnIdByBbTurnId: new Map(),
+      pultItemIdByProviderItemId: new Map(),
+      providerItemIdByPultItemId: new Map(),
+      pultTurnIdByProviderTurnId: new Map(),
+      providerTurnIdByPultTurnId: new Map(),
       settledItemKeys: new Set(),
       progressLastEmitByKey: new Map(),
       pendingProgressByKey: new Map(),
@@ -279,28 +279,28 @@ export function createDeltaAssembler(
   function registerItemId(
     state: ThreadAssemblyState,
     providerItemId: string,
-    bbItemId: string,
+    pultItemId: string,
   ): void {
-    state.bbItemIdByProviderItemId.set(providerItemId, bbItemId);
-    state.providerItemIdByBbItemId.set(bbItemId, providerItemId);
-    trimOldestEntries(state.bbItemIdByProviderItemId, MAX_ID_MAP_ENTRIES);
-    trimOldestEntries(state.providerItemIdByBbItemId, MAX_ID_MAP_ENTRIES);
+    state.pultItemIdByProviderItemId.set(providerItemId, pultItemId);
+    state.providerItemIdByPultItemId.set(pultItemId, providerItemId);
+    trimOldestEntries(state.pultItemIdByProviderItemId, MAX_ID_MAP_ENTRIES);
+    trimOldestEntries(state.providerItemIdByPultItemId, MAX_ID_MAP_ENTRIES);
   }
 
   function resolveVouchedTurnId(
     state: ThreadAssemblyState,
     providerTurnId: string,
   ): string {
-    const existing = state.bbTurnIdByProviderTurnId.get(providerTurnId);
+    const existing = state.pultTurnIdByProviderTurnId.get(providerTurnId);
     if (existing !== undefined) {
       return existing;
     }
-    const bbTurnId = mintTurnId();
-    state.bbTurnIdByProviderTurnId.set(providerTurnId, bbTurnId);
-    state.providerTurnIdByBbTurnId.set(bbTurnId, providerTurnId);
-    trimOldestEntries(state.bbTurnIdByProviderTurnId, MAX_ID_MAP_ENTRIES);
-    trimOldestEntries(state.providerTurnIdByBbTurnId, MAX_ID_MAP_ENTRIES);
-    return bbTurnId;
+    const pultTurnId = mintTurnId();
+    state.pultTurnIdByProviderTurnId.set(providerTurnId, pultTurnId);
+    state.providerTurnIdByPultTurnId.set(pultTurnId, providerTurnId);
+    trimOldestEntries(state.pultTurnIdByProviderTurnId, MAX_ID_MAP_ENTRIES);
+    trimOldestEntries(state.providerTurnIdByPultTurnId, MAX_ID_MAP_ENTRIES);
+    return pultTurnId;
   }
 
   function rememberProgressEmit(state: ThreadAssemblyState, key: string): void {
@@ -435,13 +435,13 @@ export function createDeltaAssembler(
     if (parentRef === undefined) {
       return undefined;
     }
-    const existing = state.bbItemIdByProviderItemId.get(parentRef);
+    const existing = state.pultItemIdByProviderItemId.get(parentRef);
     if (existing !== undefined) {
       return existing;
     }
-    const bbItemId = mintItemId();
-    registerItemId(state, parentRef, bbItemId);
-    return bbItemId;
+    const pultItemId = mintItemId();
+    registerItemId(state, parentRef, pultItemId);
+    return pultItemId;
   }
 
   function ensureTurnOpen(
@@ -545,14 +545,14 @@ export function createDeltaAssembler(
   }
 
   function buildBackgroundTaskItem(
-    bbItemId: string,
+    pultItemId: string,
     shape: Extract<DeltaItemShape, { type: "backgroundTask" }>,
     parentToolCallId: string | undefined,
   ): Extract<ThreadEventItem, { type: "backgroundTask" }> {
     return withParentToolCallId(
       {
         type: "backgroundTask",
-        id: bbItemId,
+        id: pultItemId,
         familyId: shape.familyId,
         taskType: shape.taskType,
         description: shape.description,
@@ -576,7 +576,7 @@ export function createDeltaAssembler(
   }
 
   function buildFileReadItem(
-    bbItemId: string,
+    pultItemId: string,
     shape: Extract<DeltaItemShape, { type: "fileRead" }>,
     status: ThreadEventItemStatus,
     parentToolCallId: string | undefined,
@@ -584,7 +584,7 @@ export function createDeltaAssembler(
     return withParentToolCallId(
       {
         type: "fileRead",
-        id: bbItemId,
+        id: pultItemId,
         path: shape.path,
         ...(shape.cmd === undefined ? {} : { cmd: shape.cmd }),
         status,
@@ -594,7 +594,7 @@ export function createDeltaAssembler(
   }
 
   function buildSearchItem(
-    bbItemId: string,
+    pultItemId: string,
     shape: Extract<DeltaItemShape, { type: "search" }>,
     status: ThreadEventItemStatus,
     parentToolCallId: string | undefined,
@@ -602,7 +602,7 @@ export function createDeltaAssembler(
     return withParentToolCallId(
       {
         type: "search",
-        id: bbItemId,
+        id: pultItemId,
         mode: shape.mode,
         query: shape.query,
         ...(shape.path === undefined ? {} : { path: shape.path }),
@@ -614,7 +614,7 @@ export function createDeltaAssembler(
   }
 
   function buildDelegationItem(
-    bbItemId: string,
+    pultItemId: string,
     shape: Extract<DeltaItemShape, { type: "delegation" }>,
     status: ThreadEventItemStatus,
     parentToolCallId: string | undefined,
@@ -624,7 +624,7 @@ export function createDeltaAssembler(
     return withParentToolCallId(
       {
         type: "delegation",
-        id: bbItemId,
+        id: pultItemId,
         childRef: shape.childRef,
         label: shape.label,
         status,
@@ -636,7 +636,7 @@ export function createDeltaAssembler(
   }
 
   function buildExtensionItem(
-    bbItemId: string,
+    pultItemId: string,
     shape: Extract<DeltaItemShape, { type: "extension" }>,
     status: ThreadEventItemStatus,
     parentToolCallId: string | undefined,
@@ -650,7 +650,7 @@ export function createDeltaAssembler(
     return withParentToolCallId(
       {
         type: "extension",
-        id: bbItemId,
+        id: pultItemId,
         kind: shape.kind,
         payload: shape.payload,
         status,
@@ -661,7 +661,7 @@ export function createDeltaAssembler(
   }
 
   function buildPlanStepsItem(
-    bbItemId: string,
+    pultItemId: string,
     shape: Extract<DeltaItemShape, { type: "planSteps" }>,
     status: ThreadEventItemStatus,
     parentToolCallId: string | undefined,
@@ -669,7 +669,7 @@ export function createDeltaAssembler(
     return withParentToolCallId(
       {
         type: "planSteps",
-        id: bbItemId,
+        id: pultItemId,
         steps: shape.steps,
         ...(shape.explanation === undefined
           ? {}
@@ -706,19 +706,19 @@ export function createDeltaAssembler(
   }
 
   function buildOpenedItem(
-    bbItemId: string,
+    pultItemId: string,
     shape: DeltaItemShape,
     parentToolCallId: string | undefined,
     presentation: ThreadEventItemPresentation | undefined,
   ): ThreadEventItem {
     return withPresentation(
-      buildOpenedItemShape(bbItemId, shape, parentToolCallId, presentation),
+      buildOpenedItemShape(pultItemId, shape, parentToolCallId, presentation),
       presentation,
     );
   }
 
   function buildOpenedItemShape(
-    bbItemId: string,
+    pultItemId: string,
     shape: DeltaItemShape,
     parentToolCallId: string | undefined,
     presentation: ThreadEventItemPresentation | undefined,
@@ -728,7 +728,7 @@ export function createDeltaAssembler(
         return withParentToolCallId(
           {
             type: "commandExecution",
-            id: bbItemId,
+            id: pultItemId,
             command: shape.command,
             cwd: shape.cwd,
             ...(shape.description === undefined
@@ -752,7 +752,7 @@ export function createDeltaAssembler(
         return withParentToolCallId(
           {
             type: "fileChange",
-            id: bbItemId,
+            id: pultItemId,
             changes: buildFileChanges(shape),
             status: "pending",
             approvalStatus: null,
@@ -764,7 +764,7 @@ export function createDeltaAssembler(
         return withParentToolCallId(
           {
             type: "toolCall",
-            id: bbItemId,
+            id: pultItemId,
             ...(shape.server === undefined ? {} : { server: shape.server }),
             tool: shape.tool,
             ...(toolArguments ? { arguments: toolArguments } : {}),
@@ -780,19 +780,19 @@ export function createDeltaAssembler(
       }
       case "compaction":
         return withParentToolCallId(
-          { type: "contextCompaction", id: bbItemId },
+          { type: "contextCompaction", id: pultItemId },
           parentToolCallId,
         );
       case "agentMessage":
         return withParentToolCallId(
-          { type: "agentMessage", id: bbItemId, text: shape.text },
+          { type: "agentMessage", id: pultItemId, text: shape.text },
           parentToolCallId,
         );
       case "reasoning":
         return withParentToolCallId(
           {
             type: "reasoning",
-            id: bbItemId,
+            id: pultItemId,
             summary: shape.summary,
             content: shape.content,
           },
@@ -800,14 +800,14 @@ export function createDeltaAssembler(
         );
       case "plan":
         return withParentToolCallId(
-          { type: "plan", id: bbItemId, text: shape.text },
+          { type: "plan", id: pultItemId, text: shape.text },
           parentToolCallId,
         );
       case "webSearch":
         return withParentToolCallId(
           {
             type: "webSearch",
-            id: bbItemId,
+            id: pultItemId,
             queries: shape.queries,
             resultText: null,
           },
@@ -817,7 +817,7 @@ export function createDeltaAssembler(
         return withParentToolCallId(
           {
             type: "webFetch",
-            id: bbItemId,
+            id: pultItemId,
             url: shape.url,
             prompt: shape.prompt ?? null,
             pattern: shape.pattern,
@@ -827,14 +827,14 @@ export function createDeltaAssembler(
         );
       case "imageView":
         return withParentToolCallId(
-          { type: "imageView", id: bbItemId, path: shape.path },
+          { type: "imageView", id: pultItemId, path: shape.path },
           parentToolCallId,
         );
       case "imageGeneration":
         return withParentToolCallId(
           {
             type: "imageGeneration",
-            id: bbItemId,
+            id: pultItemId,
             status: "pending",
             prompt: shape.prompt,
             path: shape.path,
@@ -845,23 +845,23 @@ export function createDeltaAssembler(
           parentToolCallId,
         );
       case "backgroundTask":
-        return buildBackgroundTaskItem(bbItemId, shape, parentToolCallId);
+        return buildBackgroundTaskItem(pultItemId, shape, parentToolCallId);
       case "fileRead":
-        return buildFileReadItem(bbItemId, shape, "pending", parentToolCallId);
+        return buildFileReadItem(pultItemId, shape, "pending", parentToolCallId);
       case "search":
-        return buildSearchItem(bbItemId, shape, "pending", parentToolCallId);
+        return buildSearchItem(pultItemId, shape, "pending", parentToolCallId);
       case "delegation":
         return buildDelegationItem(
-          bbItemId,
+          pultItemId,
           shape,
           "pending",
           parentToolCallId,
         );
       case "planSteps":
-        return buildPlanStepsItem(bbItemId, shape, "pending", parentToolCallId);
+        return buildPlanStepsItem(pultItemId, shape, "pending", parentToolCallId);
       case "extension":
         return buildExtensionItem(
-          bbItemId,
+          pultItemId,
           shape,
           "pending",
           parentToolCallId,
@@ -973,7 +973,7 @@ export function createDeltaAssembler(
   }
 
   function buildClosedItemFromShape(
-    bbItemId: string,
+    pultItemId: string,
     shape: DeltaItemShape,
     close: CloseFields,
     parentToolCallId: string | undefined,
@@ -981,7 +981,7 @@ export function createDeltaAssembler(
   ): ThreadEventItem {
     return withPresentation(
       buildClosedItemShape(
-        bbItemId,
+        pultItemId,
         shape,
         close,
         parentToolCallId,
@@ -992,7 +992,7 @@ export function createDeltaAssembler(
   }
 
   function buildClosedItemShape(
-    bbItemId: string,
+    pultItemId: string,
     shape: DeltaItemShape,
     close: CloseFields,
     parentToolCallId: string | undefined,
@@ -1006,7 +1006,7 @@ export function createDeltaAssembler(
         return withParentToolCallId(
           {
             type: "commandExecution",
-            id: bbItemId,
+            id: pultItemId,
             command: shape.command,
             cwd: shape.cwd,
             ...(shape.description === undefined
@@ -1027,7 +1027,7 @@ export function createDeltaAssembler(
         return withParentToolCallId(
           {
             type: "fileChange",
-            id: bbItemId,
+            id: pultItemId,
             changes: buildFileChanges(shape),
             status: close.status,
             approvalStatus: close.approvalStatus ?? null,
@@ -1041,7 +1041,7 @@ export function createDeltaAssembler(
         return withParentToolCallId(
           {
             type: "toolCall",
-            id: bbItemId,
+            id: pultItemId,
             ...(shape.server === undefined ? {} : { server: shape.server }),
             tool: shape.tool,
             ...(toolArguments ? { arguments: toolArguments } : {}),
@@ -1057,14 +1057,14 @@ export function createDeltaAssembler(
       }
       case "compaction":
         return withParentToolCallId(
-          { type: "contextCompaction", id: bbItemId },
+          { type: "contextCompaction", id: pultItemId },
           parentToolCallId,
         );
       case "webSearch":
         return withParentToolCallId(
           {
             type: "webSearch",
-            id: bbItemId,
+            id: pultItemId,
             queries: shape.queries,
             resultText: close.resultText ?? null,
           },
@@ -1074,7 +1074,7 @@ export function createDeltaAssembler(
         return withParentToolCallId(
           {
             type: "webFetch",
-            id: bbItemId,
+            id: pultItemId,
             url: shape.url,
             prompt: shape.prompt ?? null,
             pattern: shape.pattern,
@@ -1086,7 +1086,7 @@ export function createDeltaAssembler(
         return withParentToolCallId(
           {
             type: "imageGeneration",
-            id: bbItemId,
+            id: pultItemId,
             status: close.status,
             prompt: shape.prompt,
             path: shape.path,
@@ -1097,19 +1097,19 @@ export function createDeltaAssembler(
           parentToolCallId,
         );
       case "backgroundTask":
-        return buildBackgroundTaskItem(bbItemId, shape, parentToolCallId);
+        return buildBackgroundTaskItem(pultItemId, shape, parentToolCallId);
       case "fileRead":
         return buildFileReadItem(
-          bbItemId,
+          pultItemId,
           shape,
           close.status,
           parentToolCallId,
         );
       case "search":
-        return buildSearchItem(bbItemId, shape, close.status, parentToolCallId);
+        return buildSearchItem(pultItemId, shape, close.status, parentToolCallId);
       case "delegation":
         return buildDelegationItem(
-          bbItemId,
+          pultItemId,
           shape,
           close.status,
           parentToolCallId,
@@ -1117,14 +1117,14 @@ export function createDeltaAssembler(
         );
       case "planSteps":
         return buildPlanStepsItem(
-          bbItemId,
+          pultItemId,
           shape,
           close.status,
           parentToolCallId,
         );
       case "extension":
         return buildExtensionItem(
-          bbItemId,
+          pultItemId,
           shape,
           close.status,
           parentToolCallId,
@@ -1135,7 +1135,7 @@ export function createDeltaAssembler(
       case "plan":
       case "imageView":
         return buildOpenedItemShape(
-          bbItemId,
+          pultItemId,
           shape,
           parentToolCallId,
           presentation,
@@ -1195,7 +1195,7 @@ export function createDeltaAssembler(
       case "agentMessage":
         return withPresentation(
           withParentToolCallId(
-            { type: "agentMessage", id: open.bbItemId, text },
+            { type: "agentMessage", id: open.pultItemId, text },
             open.item.parentToolCallId,
           ),
           open.item.presentation,
@@ -1203,7 +1203,7 @@ export function createDeltaAssembler(
       case "plan":
         return withPresentation(
           withParentToolCallId(
-            { type: "plan", id: open.bbItemId, text },
+            { type: "plan", id: open.pultItemId, text },
             open.item.parentToolCallId,
           ),
           open.item.presentation,
@@ -1213,7 +1213,7 @@ export function createDeltaAssembler(
           withParentToolCallId(
             {
               type: "reasoning",
-              id: open.bbItemId,
+              id: open.pultItemId,
               summary: summaryText.length === 0 ? [] : [summaryText],
               content: text.length === 0 ? [] : [text],
             },
@@ -1227,7 +1227,7 @@ export function createDeltaAssembler(
   }
 
   function buildTextItemForChannel(
-    bbItemId: string,
+    pultItemId: string,
     channel: DeltaTextChannel,
     text: string,
     parentToolCallId: string | undefined,
@@ -1235,22 +1235,22 @@ export function createDeltaAssembler(
     switch (channel) {
       case "agentMessage":
         return withParentToolCallId(
-          { type: "agentMessage", id: bbItemId, text },
+          { type: "agentMessage", id: pultItemId, text },
           parentToolCallId,
         );
       case "plan":
         return withParentToolCallId(
-          { type: "plan", id: bbItemId, text },
+          { type: "plan", id: pultItemId, text },
           parentToolCallId,
         );
       case "reasoningText":
         return withParentToolCallId(
-          { type: "reasoning", id: bbItemId, summary: [], content: [text] },
+          { type: "reasoning", id: pultItemId, summary: [], content: [text] },
           parentToolCallId,
         );
       case "reasoningSummary":
         return withParentToolCallId(
-          { type: "reasoning", id: bbItemId, summary: [text], content: [] },
+          { type: "reasoning", id: pultItemId, summary: [text], content: [] },
           parentToolCallId,
         );
     }
@@ -1382,22 +1382,22 @@ export function createDeltaAssembler(
         if (delta.item.type !== "compaction") {
           detachAssistantStreams(state, delta.key.parentRef);
         }
-        const bbItemId =
+        const pultItemId =
           (delta.key.providerItemId !== undefined
-            ? state.bbItemIdByProviderItemId.get(delta.key.providerItemId)
+            ? state.pultItemIdByProviderItemId.get(delta.key.providerItemId)
             : undefined) ?? mintItemId();
         if (delta.key.providerItemId !== undefined) {
-          registerItemId(state, delta.key.providerItemId, bbItemId);
+          registerItemId(state, delta.key.providerItemId, pultItemId);
         }
         const parentToolCallId = mapParentRef(state, delta.key.parentRef);
         const item = buildOpenedItem(
-          bbItemId,
+          pultItemId,
           delta.item,
           parentToolCallId,
           delta.presentation,
         );
         state.openItemsByKey.set(keyStr, {
-          bbItemId,
+          pultItemId,
           key: delta.key,
           item,
           threadAttached: isThreadAttachedShape(delta.item),
@@ -1474,18 +1474,18 @@ export function createDeltaAssembler(
             ),
           });
         }
-        const bbItemId =
-          open?.bbItemId ??
+        const pultItemId =
+          open?.pultItemId ??
           (delta.key.providerItemId !== undefined
-            ? state.bbItemIdByProviderItemId.get(delta.key.providerItemId)
+            ? state.pultItemIdByProviderItemId.get(delta.key.providerItemId)
             : undefined) ??
           mintItemId();
         if (delta.key.providerItemId !== undefined) {
-          registerItemId(state, delta.key.providerItemId, bbItemId);
+          registerItemId(state, delta.key.providerItemId, pultItemId);
         }
         const presentation = delta.presentation ?? presentationOf(open?.item);
         const item = buildClosedItemFromShape(
-          bbItemId,
+          pultItemId,
           delta.item,
           closeFields,
           parentToolCallId ?? open?.item.parentToolCallId,
@@ -1533,10 +1533,10 @@ export function createDeltaAssembler(
       case "item.progress": {
         const keyStr = itemKeyString(delta.key);
         const open = state.openItemsByKey.get(keyStr);
-        const bbItemId =
-          open?.bbItemId ??
+        const pultItemId =
+          open?.pultItemId ??
           (delta.key.providerItemId !== undefined
-            ? state.bbItemIdByProviderItemId.get(delta.key.providerItemId)
+            ? state.pultItemIdByProviderItemId.get(delta.key.providerItemId)
             : undefined) ??
           delta.key.providerItemId ??
           mintItemId();
@@ -1550,7 +1550,7 @@ export function createDeltaAssembler(
             scope: threadScope(),
             item: withPresentation(
               buildDelegationItem(
-                bbItemId,
+                pultItemId,
                 delta.snapshot,
                 "pending",
                 parentToolCallId ?? open?.item.parentToolCallId,
@@ -1568,7 +1568,7 @@ export function createDeltaAssembler(
             providerThreadId: "",
             scope: threadScope(),
             item: buildBackgroundTaskItem(
-              bbItemId,
+              pultItemId,
               delta.snapshot,
               parentToolCallId,
             ),
@@ -1592,7 +1592,7 @@ export function createDeltaAssembler(
             threadId: UNSTAMPED_THREAD_ID,
             providerThreadId: "",
             scope: turnScope(turnId),
-            itemId: bbItemId,
+            itemId: pultItemId,
             ...(delta.message === undefined ? {} : { message: delta.message }),
             ...(parentToolCallId === undefined ? {} : { parentToolCallId }),
           };
@@ -1632,15 +1632,15 @@ export function createDeltaAssembler(
         const keyStr = itemKeyString(delta.key);
         const open = state.openItemsByKey.get(keyStr);
         const parentToolCallId = mapParentRef(state, delta.key.parentRef);
-        let bbItemId =
-          open?.bbItemId ??
+        let pultItemId =
+          open?.pultItemId ??
           (delta.key.providerItemId !== undefined
-            ? state.bbItemIdByProviderItemId.get(delta.key.providerItemId)
+            ? state.pultItemIdByProviderItemId.get(delta.key.providerItemId)
             : undefined);
-        if (bbItemId === undefined) {
-          bbItemId = mintItemId();
+        if (pultItemId === undefined) {
+          pultItemId = mintItemId();
           if (delta.key.providerItemId !== undefined) {
-            registerItemId(state, delta.key.providerItemId, bbItemId);
+            registerItemId(state, delta.key.providerItemId, pultItemId);
           }
           const shape: DeltaItemShape =
             delta.channel === "agentMessage"
@@ -1649,13 +1649,13 @@ export function createDeltaAssembler(
                 ? { type: "plan", text: "" }
                 : { type: "reasoning", summary: [], content: [] };
           const item = buildOpenedItem(
-            bbItemId,
+            pultItemId,
             shape,
             parentToolCallId,
             undefined,
           );
           state.openItemsByKey.set(keyStr, {
-            bbItemId,
+            pultItemId,
             key: delta.key,
             item,
             threadAttached: false,
@@ -1691,7 +1691,7 @@ export function createDeltaAssembler(
           threadId: UNSTAMPED_THREAD_ID,
           providerThreadId: "",
           scope: turnScope(turnId),
-          itemId: bbItemId,
+          itemId: pultItemId,
           delta: delta.text,
           ...(parentToolCallId === undefined ? {} : { parentToolCallId }),
         });
@@ -1739,23 +1739,23 @@ export function createDeltaAssembler(
           open === undefined
             ? undefined
             : settleTextItem(open, delta.text, delta.channel);
-        let bbItemId = open?.bbItemId;
+        let pultItemId = open?.pultItemId;
         if (item === undefined) {
-          bbItemId =
-            bbItemId ??
+          pultItemId =
+            pultItemId ??
             (delta.key.providerItemId !== undefined
-              ? state.bbItemIdByProviderItemId.get(delta.key.providerItemId)
+              ? state.pultItemIdByProviderItemId.get(delta.key.providerItemId)
               : undefined) ??
             mintItemId();
           item = buildTextItemForChannel(
-            bbItemId,
+            pultItemId,
             delta.channel,
             finalText,
             parentToolCallId ?? open?.item.parentToolCallId,
           );
         }
-        if (delta.key.providerItemId !== undefined && bbItemId !== undefined) {
-          registerItemId(state, delta.key.providerItemId, bbItemId);
+        if (delta.key.providerItemId !== undefined && pultItemId !== undefined) {
+          registerItemId(state, delta.key.providerItemId, pultItemId);
           rememberSettledKey(state, keyStr);
         }
         events.push({
@@ -1783,15 +1783,15 @@ export function createDeltaAssembler(
           return;
         }
         const open = state.openItemsByKey.get(itemKeyString(delta.key));
-        let bbItemId =
-          open?.bbItemId ??
+        let pultItemId =
+          open?.pultItemId ??
           (delta.key.providerItemId !== undefined
-            ? state.bbItemIdByProviderItemId.get(delta.key.providerItemId)
+            ? state.pultItemIdByProviderItemId.get(delta.key.providerItemId)
             : undefined);
-        if (bbItemId === undefined) {
-          bbItemId = mintItemId();
+        if (pultItemId === undefined) {
+          pultItemId = mintItemId();
           if (delta.key.providerItemId !== undefined) {
-            registerItemId(state, delta.key.providerItemId, bbItemId);
+            registerItemId(state, delta.key.providerItemId, pultItemId);
           }
         }
         const parentToolCallId = mapParentRef(state, delta.key.parentRef);
@@ -1803,7 +1803,7 @@ export function createDeltaAssembler(
           threadId: UNSTAMPED_THREAD_ID,
           providerThreadId: "",
           scope: turnScope(turnId),
-          itemId: bbItemId,
+          itemId: pultItemId,
           delta: delta.text,
           ...(parentToolCallId === undefined ? {} : { parentToolCallId }),
         });
@@ -1839,7 +1839,7 @@ export function createDeltaAssembler(
           threadId: UNSTAMPED_THREAD_ID,
           providerThreadId: "",
           scope: turnScope(state.currentTurnId),
-          itemId: open.bbItemId,
+          itemId: open.pultItemId,
           delta: diffed.delta,
           ...(diffed.reset ? { reset: true } : {}),
           ...(parentToolCallId === undefined ? {} : { parentToolCallId }),
@@ -2205,20 +2205,20 @@ export function createDeltaAssembler(
       return events;
     },
 
-    getBbItemId(threadId, providerItemId) {
-      return states.get(threadId)?.bbItemIdByProviderItemId.get(providerItemId);
+    getPultItemId(threadId, providerItemId) {
+      return states.get(threadId)?.pultItemIdByProviderItemId.get(providerItemId);
     },
 
-    getProviderItemId(threadId, bbItemId) {
-      return states.get(threadId)?.providerItemIdByBbItemId.get(bbItemId);
+    getProviderItemId(threadId, pultItemId) {
+      return states.get(threadId)?.providerItemIdByPultItemId.get(pultItemId);
     },
 
-    getBbTurnId(threadId, providerTurnId) {
-      return states.get(threadId)?.bbTurnIdByProviderTurnId.get(providerTurnId);
+    getPultTurnId(threadId, providerTurnId) {
+      return states.get(threadId)?.pultTurnIdByProviderTurnId.get(providerTurnId);
     },
 
-    getProviderTurnId(threadId, bbTurnId) {
-      return states.get(threadId)?.providerTurnIdByBbTurnId.get(bbTurnId);
+    getProviderTurnId(threadId, pultTurnId) {
+      return states.get(threadId)?.providerTurnIdByPultTurnId.get(pultTurnId);
     },
 
     getOpenTurnId(threadId) {

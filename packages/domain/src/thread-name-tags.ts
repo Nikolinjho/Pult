@@ -1,16 +1,16 @@
 import type { ThreadEvent } from "./provider-event.js";
 
-const BB_THREAD_NAME_PREFIX = "[bb] ";
+const PULT_THREAD_NAME_PREFIX = "[pult] ";
 
 export function toProviderExternalThreadName(title: string): string {
-  return `${BB_THREAD_NAME_PREFIX}${title}`;
+  return `${PULT_THREAD_NAME_PREFIX}${title}`;
 }
 
 export function fromProviderExternalThreadName(name: string): string {
-  if (!name.startsWith(BB_THREAD_NAME_PREFIX)) {
+  if (!name.startsWith(PULT_THREAD_NAME_PREFIX)) {
     return name;
   }
-  return name.slice(BB_THREAD_NAME_PREFIX.length);
+  return name.slice(PULT_THREAD_NAME_PREFIX.length);
 }
 
 export function normalizeProviderThreadNameEvent(

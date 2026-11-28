@@ -3,16 +3,16 @@ import {
   getLatestSessionForHost,
   getThread,
   hasThreadStartTurnRequest,
-} from "@bb/db";
-import type { EnvironmentRow } from "@bb/db";
+} from "@pult/db";
+import type { EnvironmentRow } from "@pult/db";
 import {
   encodeClientTurnRequestIdNumber,
   threadScope,
   turnScope,
   type ResolvedThreadExecutionOptions,
   type Thread,
-} from "@bb/domain";
-import { groupHostDaemonEvents } from "@bb/host-daemon-contract";
+} from "@pult/domain";
+import { groupHostDaemonEvents } from "@pult/host-daemon-contract";
 import { describe, expect, it } from "vitest";
 import {
   recoverThreadLifecyclesAfterRestart,

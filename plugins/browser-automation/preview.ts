@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { PreviewFrame, PreviewSize } from "./contracts.js";
-import { experimental_sliceUtf16Head as sliceUtf16Head } from "@get-bb/plugin-sdk/host";
+import { experimental_sliceUtf16Head as sliceUtf16Head } from "@pult/plugin-sdk/host";
 
 const messageSchema = z.object({
   id: z.number().int().optional(),

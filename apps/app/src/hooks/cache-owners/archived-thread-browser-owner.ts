@@ -1,8 +1,8 @@
-import type { ChangedMessage } from "@bb/domain";
-import type { BbDesktopBrowserApi } from "@bb/desktop-contract";
+import type { ChangedMessage } from "@pult/domain";
+import type { PultDesktopBrowserApi } from "@pult/desktop-contract";
 
 interface ArchivedThreadBrowserOwnerArgs {
-  desktopBrowser: BbDesktopBrowserApi | null;
+  desktopBrowser: PultDesktopBrowserApi | null;
   readArchivedAt: (threadId: string) => Promise<number | null>;
 }
 

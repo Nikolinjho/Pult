@@ -5,16 +5,16 @@ import {
   type AiServiceSelection,
   type AiTask,
   type AiTextTask,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   SetAiServiceSelectionRequest,
   SystemAiService,
   SystemAiServicesResponse,
   TestAiServiceResponse,
-} from "@bb/server-contract";
-import { Button } from "@bb/shared-ui/button";
-import { Textarea } from "@bb/shared-ui/textarea";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+} from "@pult/server-contract";
+import { Button } from "@pult/shared-ui/button";
+import { Textarea } from "@pult/shared-ui/textarea";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 import {
   SettingsSection,
   SettingsWithControl,
@@ -53,7 +53,7 @@ const AI_TASK_ROWS: readonly AiTaskRow[] = [
     task: "commit-message",
     label: "Commit messages",
     hint: "Written when you use the Commit action.",
-    offDescription: "Commits say “bb: automated commit”.",
+    offDescription: "Commits say “pult: automated commit”.",
     testTask: "commit-message",
   },
   {

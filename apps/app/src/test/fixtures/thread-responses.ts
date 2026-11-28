@@ -1,8 +1,8 @@
 import type {
   ThreadResponse,
   ThreadTimelineResponse,
-} from "@bb/server-contract";
-import { makeThreadWithRuntime } from "@bb/test-helpers/domain-fixtures";
+} from "@pult/server-contract";
+import { makeThreadWithRuntime } from "@pult/test-helpers/domain-fixtures";
 
 type ThreadResponseOverrides = Omit<Partial<ThreadResponse>, "runtime"> & {
   runtime?: Partial<ThreadResponse["runtime"]>;

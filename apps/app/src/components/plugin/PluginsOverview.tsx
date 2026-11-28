@@ -9,15 +9,15 @@ import {
   ResourceInfiniteScrollSentinel,
   useResourceInfiniteItems,
   RESOURCE_GRID_PAGE_SIZE,
-} from "@bb/shared-ui/resource-pagination";
+} from "@pult/shared-ui/resource-pagination";
 import {
   ResourceCollectionPage,
   ResourceCollectionViewport,
   ResourceListState,
-} from "@bb/shared-ui/resource-list";
-import { cn } from "@bb/shared-ui/lib/utils";
+} from "@pult/shared-ui/resource-list";
+import { cn } from "@pult/shared-ui/lib/utils";
 import { PluginCreateButton } from "./PluginCreateButton";
-import { CREATE_PLUGIN_PROMPT } from "@bb/client-core";
+import { CREATE_PLUGIN_PROMPT } from "@pult/client-core";
 import { TOOLS_PAGE_BAND_CLASSES } from "@/components/tools/tools-navigation";
 import { AddPluginDialog } from "@/components/plugin/management/AddPluginDialog";
 import { PluginAttentionBanner } from "@/components/plugin/management/PluginAttentionBanner";
@@ -77,7 +77,7 @@ export function PluginsOverview({
   const sourceFilters = searchParams
     .getAll("source")
     .map((value) =>
-      value === "publisher:BB Official" ? "publisher:Bundled with Pult" : value,
+      value === "publisher:PULT Official" ? "publisher:Bundled with Pult" : value,
     );
   const activeSourceFilters = sourceFilters.filter((value) =>
     sourceFilterOptions.some((option) => option.id === value),

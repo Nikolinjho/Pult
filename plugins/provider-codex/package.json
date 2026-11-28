@@ -1,16 +1,16 @@
 {
-  "name": "bb-plugin-provider-codex",
+  "name": "pult-plugin-provider-codex",
   "version": "0.1.1",
   "private": true,
   "type": "module",
-  "description": "Run bb threads with Codex.",
+  "description": "Run Pult threads with Codex.",
   "engines": {
-    "bb": ">=0.0",
+    "pult": ">=0.0",
     "bbPluginSdk": ">=0.6.86"
   },
-  "bb": {
+  "pult": {
     "name": "Codex provider",
-    "description": "Run bb threads with Codex.",
+    "description": "Run Pult threads with Codex.",
     "branding": {
       "icon": "./icons/codex.svg",
       "experimental_icons": {
@@ -29,17 +29,17 @@
     ]
   },
   "keywords": [
-    "bb-plugin"
+    "pult-plugin"
   ],
   "scripts": {
     "test": "vitest run --config vitest.config.ts",
     "typecheck": "tsrs --noEmit",
     "lint:type-aware": "oxlint -c ../../.oxlintrc.type-aware.json",
     "lint": "oxlint --ignore-pattern node_modules --ignore-pattern dist .",
-    "prepare:bundled": "bb-plugin-build prepare-bundled"
+    "prepare:bundled": "pult-plugin-build prepare-bundled"
   },
   "devDependencies": {
-    "@bb/plugin-build": "workspace:*",
+    "@pult/plugin-build": "workspace:*",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/better-sqlite3": "^7.6.13",
@@ -57,8 +57,8 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
-    "@bb/shared-ui": "workspace:*",
-    "@get-bb/plugin-sdk": "workspace:*",
+    "@pult/shared-ui": "workspace:*",
+    "@pult/plugin-sdk": "workspace:*",
     "zod": "^4.6.7"
   }
 }

@@ -1,7 +1,7 @@
 import { outputJson } from "../../command-result.js";
 import { Command } from "commander";
 import { action } from "../../action.js";
-import { createCliBbSdk } from "../../client.js";
+import { createCliPultSdk } from "../../client.js";
 import { requireThreadIdOrSelf } from "../helpers.js";
 
 export function registerContextCommand(
@@ -22,7 +22,7 @@ export function registerContextCommand(
           opts: { self?: boolean; json?: boolean },
         ) => {
           const threadId = requireThreadIdOrSelf(id, opts);
-          const result = await createCliBbSdk(getUrl()).threads.context({
+          const result = await createCliPultSdk(getUrl()).threads.context({
             threadId,
           });
           if (outputJson(opts, result)) return;

@@ -2,7 +2,7 @@ import type { IncomingMessage } from "node:http";
 import {
   buildHostDaemonWebSocketProtocols,
   HOST_DAEMON_PROTOCOL_VERSION,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { afterEach, describe, expect, it } from "vitest";
 import WebSocket from "ws";
 import { z } from "zod";

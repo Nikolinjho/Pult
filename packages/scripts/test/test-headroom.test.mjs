@@ -76,7 +76,7 @@ describe("summarizeTestHeadroom", () => {
 
 describe("readDurationRecords", () => {
   it("reads every artifact under a run directory and skips malformed lines", () => {
-    const root = mkdtempSync(join(tmpdir(), "bb-test-headroom-"));
+    const root = mkdtempSync(join(tmpdir(), "pult-test-headroom-"));
     onTestFinished(() => rmSync(root, { recursive: true, force: true }));
     mkdirSync(join(root, "41", "test-timings-windows-app-1-1"), {
       recursive: true,

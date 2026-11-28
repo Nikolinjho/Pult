@@ -7,7 +7,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { TerminalRenderer } from "@bb/domain";
+import type { TerminalRenderer } from "@pult/domain";
 import { GeneralSettingsSection } from "./SettingsView";
 
 afterEach(cleanup);
@@ -39,7 +39,7 @@ function renderSection(overrides?: {
       onTerminalCopyOnSelectChange={
         overrides?.onTerminalCopyOnSelectChange ?? vi.fn()
       }
-      managedBranchPrefix={overrides?.managedBranchPrefix ?? "bb/"}
+      managedBranchPrefix={overrides?.managedBranchPrefix ?? "pult/"}
       navigateToThreadAfterCreate={false}
       onManagedBranchPrefixChange={
         overrides?.onManagedBranchPrefixChange ?? vi.fn()
@@ -141,7 +141,7 @@ describe("new branch prefix setting", () => {
     const input = branchPrefixInput();
     fireEvent.change(input, { target: { value: "team/" } });
     fireEvent.keyDown(input, { key: "Enter" });
-    await waitFor(() => expect(input.value).toBe("bb/"));
+    await waitFor(() => expect(input.value).toBe("pult/"));
   });
 
   it("refuses an invalid prefix and restores the saved value", () => {
@@ -152,7 +152,7 @@ describe("new branch prefix setting", () => {
     expect(input.getAttribute("aria-invalid")).toBe("true");
     fireEvent.blur(input);
     expect(onChange).not.toHaveBeenCalled();
-    expect(input.value).toBe("bb/");
+    expect(input.value).toBe("pult/");
   });
 
   it("reverts the draft on Escape", () => {
@@ -161,7 +161,7 @@ describe("new branch prefix setting", () => {
     const input = branchPrefixInput();
     fireEvent.change(input, { target: { value: "sawyer/" } });
     fireEvent.keyDown(input, { key: "Escape" });
-    expect(input.value).toBe("bb/");
+    expect(input.value).toBe("pult/");
     expect(onChange).not.toHaveBeenCalled();
   });
 });

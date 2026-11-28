@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { PROMPT_ATTACHMENT_MAX_BYTES } from "@bb/domain";
-import { BbHttpError, createBrowserBbSdk } from "@bb/sdk/browser";
+import { PROMPT_ATTACHMENT_MAX_BYTES } from "@pult/domain";
+import { PultHttpError, createBrowserPultSdk } from "@pult/sdk/browser";
 import {
   PromptAttachmentSizeError,
   uploadWithinPromptAttachmentLimit,
@@ -18,7 +18,7 @@ const uploaded = {
 
 function uploadThrough(file: File, respond: () => Response) {
   const fetch = vi.fn(async () => respond());
-  const sdk = createBrowserBbSdk({ baseUrl: "http://bb.test", fetch });
+  const sdk = createBrowserPultSdk({ baseUrl: "http://pult.test", fetch });
   const result = uploadWithinPromptAttachmentLimit(file, () =>
     sdk.projects.attachments.upload({ projectId: "proj_1", clientFile: file }),
   );
@@ -74,13 +74,13 @@ describe("uploadWithinPromptAttachmentLimit", () => {
   it.each([
     [400, "HEIC images are not supported."],
     [413, "Request body exceeds the server limit"],
-  ])("keeps the bb server's own %s reason", async (status, message) => {
+  ])("keeps the pult server's own %s reason", async (status, message) => {
     const { result } = uploadThrough(sizedFile("clip.mp4", 4), () =>
       Response.json({ code: "invalid_request", message }, { status }),
     );
 
     const error = await result.catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(BbHttpError);
+    expect(error).toBeInstanceOf(PultHttpError);
     expect(error).toMatchObject({ status, body: { message } });
   });
 });

@@ -1,14 +1,14 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadHostDaemonStartConfig } from "@bb/config/host-daemon";
-import { loadHostDaemonEntrypointConfig } from "@bb/config/host-daemon-entrypoint";
-import { HOST_DAEMON_AUTH_REJECTED_EXIT_CODE } from "@bb/config/machine-service";
+import { loadHostDaemonStartConfig } from "@pult/config/host-daemon";
+import { loadHostDaemonEntrypointConfig } from "@pult/config/host-daemon-entrypoint";
+import { HOST_DAEMON_AUTH_REJECTED_EXIT_CODE } from "@pult/config/machine-service";
 import {
   installSafeProcessDiagnostics,
   installSocketTypeOfServiceGuard,
   writeSafeProcessDiagnosticReport,
-} from "@bb/process-utils";
+} from "@pult/process-utils";
 import { PersistedHostAuthRejectedError } from "./persisted-auth-rejection.js";
 import { hasMachineSuspensionMarker } from "./suspension-marker.js";
 
@@ -22,7 +22,7 @@ type MainFailureHandler = (error: unknown) => void;
 const entrypointDir = dirname(fileURLToPath(import.meta.url));
 
 function resolveEntrypointBridgeBundleDir(): string | undefined {
-  return existsSync(join(entrypointDir, "bb-provider-bridge-worker.mjs"))
+  return existsSync(join(entrypointDir, "pult-provider-bridge-worker.mjs"))
     ? entrypointDir
     : undefined;
 }
@@ -62,15 +62,15 @@ async function runHostDaemonEntrypoint(): Promise<void> {
   }
   const hostDaemonModule = await import("./start-host-daemon.js");
   const daemon = await hostDaemonModule.startHostDaemon({
-    bbExecutableDirectory: hostDaemonEntrypointConfig.BB_CLI_DIR,
+    pultExecutableDirectory: hostDaemonEntrypointConfig.PULT_CLI_DIR,
     bridgeBundleDir:
-      hostDaemonEntrypointConfig.BB_BRIDGE_DIR ??
+      hostDaemonEntrypointConfig.PULT_BRIDGE_DIR ??
       resolveEntrypointBridgeBundleDir(),
-    serverHeaders: hostDaemonEntrypointConfig.BB_SERVER_HEADERS,
-    autoUpdate: hostDaemonEntrypointConfig.BB_HOST_DAEMON_AUTO_UPDATE,
-    supervised: hostDaemonEntrypointConfig.BB_HOST_DAEMON_SUPERVISED,
-    enrollKey: hostDaemonEntrypointConfig.BB_HOST_ENROLL_KEY,
-    hostId: hostDaemonEntrypointConfig.BB_HOST_ID,
+    serverHeaders: hostDaemonEntrypointConfig.PULT_SERVER_HEADERS,
+    autoUpdate: hostDaemonEntrypointConfig.PULT_HOST_DAEMON_AUTO_UPDATE,
+    supervised: hostDaemonEntrypointConfig.PULT_HOST_DAEMON_SUPERVISED,
+    enrollKey: hostDaemonEntrypointConfig.PULT_HOST_ENROLL_KEY,
+    hostId: hostDaemonEntrypointConfig.PULT_HOST_ID,
   });
   await daemon.waitUntilStopped();
 }

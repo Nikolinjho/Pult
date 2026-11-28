@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createFakePluginHost } from "@get-bb/plugin-sdk/testing";
+import { createFakePluginHost } from "@pult/plugin-sdk/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import {
@@ -178,7 +178,7 @@ class FakeProviders {
 }
 
 async function startPool(providers: FakeProviders) {
-  const dataDir = await mkdtemp(path.join(tmpdir(), "bb-account-login-"));
+  const dataDir = await mkdtemp(path.join(tmpdir(), "pult-account-login-"));
   const host = createFakePluginHost({
     pluginId: "account-pool",
     dataDir,
@@ -193,7 +193,7 @@ async function startPool(providers: FakeProviders) {
       },
     },
   });
-  await host.bb.storage.kv.set("config", {
+  await host.pult.storage.kv.set("config", {
     anthropicUpstreamBaseUrl: UPSTREAM,
     codexUpstreamBaseUrl: UPSTREAM,
   });
@@ -206,7 +206,7 @@ async function startPool(providers: FakeProviders) {
     oauthProfileUrl: `${AUTH}/profile`,
     codexAuthBaseUrl: CODEX_AUTH,
     codexUsageUrl: `${CODEX_AUTH}/codex-usage`,
-  })(host.bb);
+  })(host.pult);
   const service = host.harness.behavior.runService("hub");
   cleanups.push(async () => {
     service.controller.abort();
@@ -222,8 +222,8 @@ async function startPool(providers: FakeProviders) {
     ).toBe(true);
   });
   const store = new AccountStore(
-    host.bb.storage.kv,
-    path.join(host.bb.storage.experimental_directory(), "accounts"),
+    host.pult.storage.kv,
+    path.join(host.pult.storage.experimental_directory(), "accounts"),
   );
   return { host, store };
 }

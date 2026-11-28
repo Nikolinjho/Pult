@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { defaultFeatureFlags, threadScope, turnScope } from "@bb/domain";
-import { getThread } from "@bb/db";
+import { defaultFeatureFlags, threadScope, turnScope } from "@pult/domain";
+import { getThread } from "@pult/db";
 import {
   isThreadTimelineDelta,
   timelineRowChildren,
@@ -8,7 +8,7 @@ import {
   type ThreadTimelineResponse,
   type TimelinePaginationCursor,
   type TimelineRow,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   createThreadTimelineWindows,
   type ThreadTimelineWindowRequest,

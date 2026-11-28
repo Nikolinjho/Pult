@@ -22,7 +22,7 @@ import {
   resolve,
   sep,
 } from "node:path";
-import { CORE_PLUGIN_DIRECTORIES } from "@bb/domain";
+import { CORE_PLUGIN_DIRECTORIES } from "@pult/domain";
 import { z } from "zod";
 import { isFsErrorWithCode } from "../lib/fs-errors.js";
 import {
@@ -30,7 +30,7 @@ import {
   PLUGIN_TOOLCHAIN_PINS,
   pluginBuildCodeDigest,
   type PluginBuildToolchain,
-} from "@bb/plugin-build";
+} from "@pult/plugin-build";
 
 const PLUGIN_SERVER_RUNTIME_FORMAT_VERSION = 5;
 const RETAINED_PLUGIN_SERVER_ARTIFACTS = 4;
@@ -79,7 +79,7 @@ interface CachedPluginServerArgs {
   dataDir: string;
   pluginId: string;
   sdkVersion: string;
-  bbVersion: string;
+  pultVersion: string;
   validatedConfig: {
     serverEntry: string;
     packageName: string;
@@ -316,7 +316,7 @@ async function pluginServerConfigKey(
       packageName: args.validatedConfig.packageName,
       pluginVersion: args.validatedConfig.pluginVersion,
       sdkVersion: args.sdkVersion,
-      bbVersion: args.bbVersion,
+      pultVersion: args.pultVersion,
       nodeVersion: process.versions.node,
       toolchain: PLUGIN_TOOLCHAIN_PINS,
       runtimeImports: Object.entries(args.runtimeImports)
@@ -433,7 +433,7 @@ export async function buildCachedPluginServer(
     const builtSinceMs = (await stat(stageDir)).mtimeMs;
     const built = await buildPluginServer(
       args.rootDir,
-      args.bbVersion,
+      args.pultVersion,
       await args.toolchain(),
       {
         outDir: stageDir,

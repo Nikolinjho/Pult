@@ -100,7 +100,7 @@ describe("provider registry", () => {
       expect(provider.process.args).toEqual([
         "--use-system-ca",
         "--use-env-proxy",
-        path.resolve("/tmp", "bb-provider-bridge-worker.mjs"),
+        path.resolve("/tmp", "pult-provider-bridge-worker.mjs"),
         "/data/provider-bridges/pi.mjs",
         "provider-fixture",
         "/data/plugins/provider-fixture/bridge-data",
@@ -115,11 +115,11 @@ describe("provider registry", () => {
     const provider = createProviderForId("pi", {
       bridgeLaunch: PI_BRIDGE_LAUNCH,
       bridgeNodeEnv,
-      bridgeNodeExecutablePath: "/Applications/bb.app/Contents/MacOS/bb",
+      bridgeNodeExecutablePath: "/Applications/pult.app/Contents/MacOS/pult",
     });
 
     expect(provider.process.command).toBe(
-      "/Applications/bb.app/Contents/MacOS/bb",
+      "/Applications/pult.app/Contents/MacOS/pult",
     );
     expect(provider.process.env).toEqual(bridgeNodeEnv);
   });
@@ -184,7 +184,7 @@ describe("provider registry", () => {
         permissionScope: "full",
         approvalReviewer: null,
         permissionEscalation: null,
-        envVars: { BB_THREAD_ID: "thread-1" },
+        envVars: { PULT_THREAD_ID: "thread-1" },
         additionalWorkspaceWriteRoots: ["/extra-root"],
       },
       instructionMode: "append",

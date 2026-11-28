@@ -1,9 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { ThreadListEntry, ThreadWithRuntime } from "@bb/domain";
+import type { ThreadListEntry, ThreadWithRuntime } from "@pult/domain";
 import type {
   UpdateThreadRequest,
   ThreadArchiveAllResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   sidebarNavigationQueryKey,
   threadQueryKey,

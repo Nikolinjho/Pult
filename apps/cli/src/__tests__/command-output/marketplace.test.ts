@@ -26,7 +26,7 @@ const acme = {
 const official = {
   ...acme,
   name: "bb-community",
-  displayName: "BB Community",
+  displayName: "Pult Community",
   official: true,
   source: "https://getbb.app/marketplace/v1/marketplace.json",
   entryCount: 5,
@@ -34,7 +34,7 @@ const official = {
 
 const bundled = {
   ...official,
-  name: "bb-official",
+  name: "pult-official",
   displayName: "Bundled with Pult",
   canDisable: false,
   sourceKind: "path" as const,
@@ -49,7 +49,7 @@ function json(value: object, status = 200): Response {
   });
 }
 
-describe("bb marketplace", () => {
+describe("pult marketplace", () => {
   setupCommandOutputTestEnvironment();
   const register: CommandRegistrar = (program) =>
     registerMarketplaceCommands(program, () => "http://server");
@@ -63,7 +63,7 @@ describe("bb marketplace", () => {
 
     const output = collectLogPayloads(vi.mocked(console.log)).join("\n");
     expect(output).toContain("Bundled with Pult");
-    expect(output).toContain("BB Community");
+    expect(output).toContain("Pult Community");
     expect(output).toContain("Acme Plugins");
     expect(output).toContain("https://acme.test/marketplace.json");
     expect(output).not.toContain("Subdirectory");
@@ -77,7 +77,7 @@ describe("bb marketplace", () => {
             ...acme,
             sourceKind: "git",
             source: "git:https://acme.test/repo.git@main",
-            subdirectory: "bb",
+            subdirectory: "pult",
           },
         ],
       }),
@@ -88,7 +88,7 @@ describe("bb marketplace", () => {
     const output = collectLogPayloads(vi.mocked(console.log)).join("\n");
     expect(output).toMatch(/Source\s+Subdirectory\s+Entries/u);
     expect(output).toMatch(
-      /git:https:\/\/acme\.test\/repo\.git@main\s+bb\s+2\s/u,
+      /git:https:\/\/acme\.test\/repo\.git@main\s+pult\s+2\s/u,
     );
   });
 
@@ -117,7 +117,7 @@ describe("bb marketplace", () => {
     ).rejects.toThrow("process.exit:1");
 
     const output = collectLogPayloads(vi.mocked(console.log)).join("\n");
-    expect(output).toContain("BB Community: 5 entries");
+    expect(output).toContain("Pult Community: 5 entries");
     expect(output).toContain("acme-plugins: refresh failed");
     expect(output).toContain("keeping the last catalog");
   });

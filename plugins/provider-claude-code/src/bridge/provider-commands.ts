@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { probeClaudeInitialization } from "./initialization-probe.js";
 import { isClaudeSkillPluginName } from "./skill-plugins.js";
-import { experimental_sliceUtf16Head as sliceUtf16Head } from "@get-bb/plugin-sdk/host";
+import { experimental_sliceUtf16Head as sliceUtf16Head } from "@pult/plugin-sdk/host";
 
-export const PROVIDER_COMMANDS_STATE_KIND = "bb/provider-commands";
+export const PROVIDER_COMMANDS_STATE_KIND = "pult/provider-commands";
 
 const MAX_COMMANDS = 500;
 const MAX_DESCRIPTION_LENGTH = 300;

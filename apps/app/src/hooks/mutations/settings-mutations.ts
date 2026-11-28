@@ -9,7 +9,7 @@ import {
   type AppSettings,
   type AppThemeSelection,
   type ExperimentUpdates,
-} from "@bb/domain";
+} from "@pult/domain";
 import { sdk } from "@/lib/sdk";
 import {
   invalidateGeneralSettingsDependencies,

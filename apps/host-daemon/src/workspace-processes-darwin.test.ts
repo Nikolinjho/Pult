@@ -25,7 +25,7 @@ afterEach(async () => {
 });
 
 async function temporaryDirectory(): Promise<string> {
-  const directory = await mkdtemp(path.join(tmpdir(), "bb-workspace-procs-"));
+  const directory = await mkdtemp(path.join(tmpdir(), "pult-workspace-procs-"));
   directories.push(directory);
   return directory;
 }

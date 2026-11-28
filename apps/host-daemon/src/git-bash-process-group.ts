@@ -4,7 +4,7 @@ import {
   execPortableFile,
   terminateWindowsProcessTrees,
   type ProcessStopResult,
-} from "@bb/process-utils";
+} from "@pult/process-utils";
 
 export interface GitBashRuntime {
   bashPath: string;
@@ -50,7 +50,7 @@ async function runGitBashHelper(
   try {
     const result = await execPortableFile(
       runtime.bashPath,
-      ["-c", script, "bb", String(argument)],
+      ["-c", script, "pult", String(argument)],
       {
         cwd: process.cwd(),
         env: runtime.env,

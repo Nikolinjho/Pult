@@ -1,13 +1,13 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
-import type { HostPlatform } from "@bb/host-daemon-contract";
+import type { HostPlatform } from "@pult/host-daemon-contract";
 import {
   canonicalPath,
   isFileNotFoundError,
   writeFileAtomically,
 } from "./fs.js";
 
-export const SERVER_MOVE_SERVICE_MANAGER_ENV = "BB_SERVER_MOVE_SERVICE_MANAGER";
+export const SERVER_MOVE_SERVICE_MANAGER_ENV = "PULT_SERVER_MOVE_SERVICE_MANAGER";
 
 const LAUNCHD_PLIST_PREFIX = "app.getbb.host-daemon.";
 const LAUNCHD_PLIST_SUFFIX = ".plist";
@@ -138,7 +138,7 @@ export async function findServiceDefinition(
       candidate.manager === "launchd"
         ? parseLaunchdPlist(content)
         : parseSystemdUnit(content, basename(candidate.path));
-    const definitionDataDir = parsed?.environment.BB_DATA_DIR;
+    const definitionDataDir = parsed?.environment.PULT_DATA_DIR;
     if (
       parsed === null ||
       definitionDataDir === undefined ||
@@ -424,7 +424,7 @@ export function buildServerStartArguments(
   const subcommand = launcherSubcommandIndex(programArguments);
   if (subcommand === null) {
     throw new Error(
-      "The service definition does not run bb-app host-daemon or bb-app start",
+      "The service definition does not run pult-app host-daemon or pult-app start",
     );
   }
   return [

@@ -3,14 +3,14 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
-import { isNightlyAppVersion } from "@bb/config/app-update";
-import type { DesktopAppUpdateInfo } from "@bb/config/desktop-app-update";
-import { mutateManagedJsonFile } from "@bb/config/managed-json-file";
+import { isNightlyAppVersion } from "@pult/config/app-update";
+import type { DesktopAppUpdateInfo } from "@pult/config/desktop-app-update";
+import { mutateManagedJsonFile } from "@pult/config/managed-json-file";
 import {
   systemAppUpdateResultSchema,
   type SystemAppUpdateActivity,
   type SystemAppUpdateStatus,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { ApiError } from "../../errors.js";
 import type { ServerLogger } from "../../types.js";
 import {
@@ -41,7 +41,7 @@ export function createDesktopAppUpdateService(args: {
   threadsResumeAfterRestart: () => boolean;
   sendHold: AppUpdateSendHold;
 }): AppUpdateService {
-  const path = join(args.dataDir, "bb-desktop-app-update.json");
+  const path = join(args.dataDir, "pult-desktop-app-update.json");
   let info: DesktopAppUpdateInfo | null = null;
   let updaterUnavailable = false;
   let activity: SystemAppUpdateActivity = { phase: "idle" };
@@ -76,7 +76,7 @@ export function createDesktopAppUpdateService(args: {
           finishedAt: new Date().toISOString(),
           message: updated
             ? null
-            : `bb started ${args.currentVersion} instead of ${state.pending.to.version}.`,
+            : `Pult started ${args.currentVersion} instead of ${state.pending.to.version}.`,
           outcome: updated ? ("updated" as const) : ("failed" as const),
           phase: updated ? null : ("startup" as const),
         },
@@ -136,7 +136,7 @@ export function createDesktopAppUpdateService(args: {
         info?.supported === true && (updaterUnavailable || version === null)
           ? {
               reason: "fetch-failed",
-              message: "Couldn't check for a newer bb release.",
+              message: "Couldn't check for a newer Pult release.",
             }
           : null,
       activity,
@@ -272,7 +272,7 @@ export function createDesktopAppUpdateService(args: {
           throw new ApiError(
             409,
             "app_update_unavailable",
-            "bb is already up to date.",
+            "Pult is already up to date.",
           );
         if (runningThreads.kind === "wait") {
           if (runningThreads.shouldDefer(status.runningThreadCount)) {
@@ -292,7 +292,7 @@ export function createDesktopAppUpdateService(args: {
           phase: "preparing",
           output: [],
           startedAt: new Date().toISOString(),
-          step: `Downloading bb-app ${status.available.version}`,
+          step: `Downloading pult-app ${status.available.version}`,
           targetVersion: status.available.version,
         };
         args.notifyChanged();

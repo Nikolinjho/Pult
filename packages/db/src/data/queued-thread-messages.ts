@@ -30,7 +30,7 @@ import {
   projectAttachmentPaths,
   queuedMessageStateFor,
   queuedMessageWaitingOnSchema,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   QueuedMessageDeliveryMode,
   QueuedMessageLifecycleEventType,
@@ -46,7 +46,7 @@ import type {
   QueuedMessageWaitHolder,
   QueuedMessageWaitingOn,
   QueuedMessageWaitingOnKind,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   DbConnection,
   DbQueryConnection,

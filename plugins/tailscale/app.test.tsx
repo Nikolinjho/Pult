@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { loadPluginApp, renderSlot } from "@get-bb/plugin-sdk/testing/app";
+import { loadPluginApp, renderSlot } from "@pult/plugin-sdk/testing/app";
 import type { TailscaleStatus } from "@/src/types";
 
 const app = await loadPluginApp(() => import("./app"));
@@ -28,7 +28,7 @@ function status(overrides: Partial<TailscaleStatus> = {}): TailscaleStatus {
   };
 }
 
-const served = (owner: "bb" | "adopted") =>
+const served = (owner: "pult" | "adopted") =>
   status({
     state: "served",
     message: null,
@@ -42,13 +42,13 @@ const served = (owner: "bb" | "adopted") =>
   });
 
 describe("tailscale settings section", () => {
-  it("sets up Serve and then offers to remove bb's own mapping", async () => {
+  it("sets up Serve and then offers to remove Pult's own mapping", async () => {
     const slot = renderSlot(
       app.settingsSections[0]!,
       {},
       {
         openUrl: () => true,
-        rpc: { status: () => status(), setup: () => served("bb") },
+        rpc: { status: () => status(), setup: () => served("pult") },
       },
     );
     fireEvent.click(await slot.findByRole("button", { name: "Set up" }));
@@ -69,7 +69,7 @@ describe("tailscale settings section", () => {
         openUrl: () => true,
         rpc: {
           status: () => ({
-            ...served("bb"),
+            ...served("pult"),
             https: {
               result: "no-answer",
               error:
@@ -154,7 +154,7 @@ describe("tailscale settings section", () => {
     await slot.findByText("Not set up");
   });
 
-  it("warns instead of showing reachable when the address is public or reaches another bb", async () => {
+  it("warns instead of showing reachable when the address is public or reaches another Pult", async () => {
     const funnel = renderSlot(
       app.settingsSections[0]!,
       {},
@@ -183,7 +183,7 @@ describe("tailscale settings section", () => {
         openUrl: () => true,
         rpc: {
           status: () => ({
-            ...served("bb"),
+            ...served("pult"),
             https: {
               result: "other-server",
               error:

@@ -5,7 +5,7 @@ import {
   SIDEBAR_ROW_INTERACTIVE_STATE_CLASS,
   SIDEBAR_ROW_OPEN_IN_SPLIT_STATE_CLASS,
   SIDEBAR_ROW_SELECTED_STATE_CLASS,
-} from "@bb/shared-ui/sidebar-row-classes";
+} from "@pult/shared-ui/sidebar-row-classes";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../../../..");
 const THEME_PREVIEW_TAXONOMY = resolve(
@@ -34,14 +34,14 @@ const MOCK_ROW_CLASS_CONTRACTS = [
     value: SIDEBAR_ROW_SELECTED_STATE_CLASS,
     classes: [
       "bg-state-active",
-      "bb-sidebar-selected-row",
+      "pult-sidebar-selected-row",
       "text-sidebar-foreground",
     ],
   },
   {
     name: "SIDEBAR_ROW_OPEN_IN_SPLIT_STATE_CLASS",
     value: SIDEBAR_ROW_OPEN_IN_SPLIT_STATE_CLASS,
-    classes: ["bb-sidebar-open-in-split-row"],
+    classes: ["pult-sidebar-open-in-split-row"],
   },
 ] as const;
 
@@ -75,13 +75,13 @@ const SHARED_FIXTURE_ANCHORS: readonly FixtureAnchor[] = [
   {
     file: "apps/app/src/components/sidebar/SectionSidebar.tsx",
     mustContain: [
-      'from "@bb/shared-ui/button"',
+      'from "@pult/shared-ui/button"',
       "PROJECT_LIST_ACTION_BUTTON_CLASS",
       "CHROME_SECTION_LABEL_CLASS",
       "SIDEBAR_STANDARD_ROW_PADDING_CLASS",
     ],
     because:
-      "Mock sidebars use BB's shared button primitive, section-label token, padding, and project-row anatomy.",
+      "Mock sidebars use Pult's shared button primitive, section-label token, padding, and project-row anatomy.",
   },
   {
     file: "apps/app/src/components/ui/theme.css",
@@ -128,7 +128,7 @@ const SHARED_FIXTURE_ANCHORS: readonly FixtureAnchor[] = [
       "--text-base:",
       "--spacing:",
       "--tracking-normal:",
-      "--bb-sidebar-row-height:",
+      "--pult-sidebar-row-height:",
       "--icon-stroke-width:",
       "--radius:",
       "--shadow-x:",
@@ -137,16 +137,16 @@ const SHARED_FIXTURE_ANCHORS: readonly FixtureAnchor[] = [
       "--shadow-spread:",
       "--shadow-color:",
       "--shadow-opacity:",
-      "--bb-sidebar-open-in-split-background",
+      "--pult-sidebar-open-in-split-background",
     ],
     because:
       "Every token the preview reads and lists must still be declared by the app's theme source of truth.",
   },
   {
     file: "apps/app/src/hooks/useTheme.ts",
-    mustContain: ['THEME_STORAGE_KEY = "bb.theme"'],
+    mustContain: ['THEME_STORAGE_KEY = "pult.theme"'],
     because:
-      "The mode switch writes localStorage `bb.theme` and dispatches the storage event so Settings → Appearance stays synchronized.",
+      "The mode switch writes localStorage `pult.theme` and dispatches the storage event so Settings → Appearance stays synchronized.",
   },
   {
     file: "apps/app/src/main.tsx",
@@ -184,7 +184,7 @@ const VIEW_FIXTURE_ANCHORS: Record<string, readonly FixtureAnchor[]> = {
       file: "apps/app/src/components/secondary-panel/ThreadMetadataContent.tsx",
       mustContain: ['appearance="flat"', "<EnvironmentRow"],
       because:
-        "The open Info panel projects BB's flat metadata card and a representative environment row.",
+        "The open Info panel projects Pult's flat metadata card and a representative environment row.",
     },
     {
       file: "plugins/git/ui/info/GitInfoRows.tsx",
@@ -219,7 +219,7 @@ const VIEW_FIXTURE_ANCHORS: Record<string, readonly FixtureAnchor[]> = {
     {
       file: "apps/app/src/views/RootComposeHome.tsx",
       classLists: [["max-w-[760px]"]],
-      because: "The New thread projection keeps BB's home column width.",
+      because: "The New thread projection keeps Pult's home column width.",
     },
     {
       file: "apps/app/src/components/promptbox/NewThreadPromptBox.tsx",
@@ -239,7 +239,7 @@ const VIEW_FIXTURE_ANCHORS: Record<string, readonly FixtureAnchor[]> = {
       ],
       classLists: [["bg-background/30"]],
       because:
-        "The Split projection keeps BB's pane identity, focus state, divider, and inactive-pane wash.",
+        "The Split projection keeps Pult's pane identity, focus state, divider, and inactive-pane wash.",
     },
   ],
   settings: [
@@ -247,7 +247,7 @@ const VIEW_FIXTURE_ANCHORS: Record<string, readonly FixtureAnchor[]> = {
       file: "apps/app/src/components/settings/SettingsSidebar.tsx",
       mustContain: ["activeSection === section.id"],
       because:
-        "The Appearance projection uses BB's settings navigation hierarchy and selected-row state.",
+        "The Appearance projection uses Pult's settings navigation hierarchy and selected-row state.",
     },
     {
       file: "apps/app/src/components/settings/settings-sections.ts",
@@ -255,7 +255,7 @@ const VIEW_FIXTURE_ANCHORS: Record<string, readonly FixtureAnchor[]> = {
         '{ icon: "Palette", id: "appearance", label: "Appearance" }',
       ],
       because:
-        "The settings navigation keeps Appearance as a first-class BB settings destination.",
+        "The settings navigation keeps Appearance as a first-class Pult settings destination.",
     },
     {
       file: "apps/app/src/views/SettingsView.tsx",
@@ -268,7 +268,7 @@ const VIEW_FIXTURE_ANCHORS: Record<string, readonly FixtureAnchor[]> = {
         "<SplitDimmingSetting />",
       ],
       because:
-        "The Appearance projection keeps BB's current theme, palette, favicon, and inactive-split controls.",
+        "The Appearance projection keeps Pult's current theme, palette, favicon, and inactive-split controls.",
     },
     {
       file: "apps/app/src/components/ui/settings-section.tsx",
@@ -278,7 +278,7 @@ const VIEW_FIXTURE_ANCHORS: Record<string, readonly FixtureAnchor[]> = {
         ["text-xs", "leading-snug", "text-subtle-foreground/75"],
       ],
       because:
-        "The Appearance projection keeps BB's section card, responsive rows, and supporting-copy hierarchy.",
+        "The Appearance projection keeps Pult's section card, responsive rows, and supporting-copy hierarchy.",
     },
   ],
 };
@@ -320,7 +320,7 @@ describe("Theme Preview fixture anatomy", () => {
     for (const contract of MOCK_ROW_CLASS_CONTRACTS) {
       expect(
         contract.value.split(/\s+/),
-        `Mock thread and settings rows copy BB's shared hover, selected, and split row states.\n${MIRROR_NOTE}\nExpected ${contract.name} to include: ${contract.classes.join(" ")}`,
+        `Mock thread and settings rows copy Pult's shared hover, selected, and split row states.\n${MIRROR_NOTE}\nExpected ${contract.name} to include: ${contract.classes.join(" ")}`,
       ).toEqual(expect.arrayContaining([...contract.classes]));
     }
   });

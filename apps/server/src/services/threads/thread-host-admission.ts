@@ -1,5 +1,5 @@
-import { getEnvironment, getHost, type DbQueryConnection } from "@bb/db";
-import type { Thread } from "@bb/domain";
+import { getEnvironment, getHost, type DbQueryConnection } from "@pult/db";
+import type { Thread } from "@pult/domain";
 import { ApiError } from "../../errors.js";
 
 export function assertThreadHostAcceptsWork(

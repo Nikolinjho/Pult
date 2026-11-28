@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import type { PromptDraftAttachment, PromptDraftState } from "@bb/client-core";
-import type { PromptTextMention } from "@bb/domain";
+import type { PromptDraftAttachment, PromptDraftState } from "@pult/client-core";
+import type { PromptTextMention } from "@pult/domain";
 import {
   createComposerDraftStore,
   type ComposerDraftStore,

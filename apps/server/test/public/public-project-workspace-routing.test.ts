@@ -1,5 +1,5 @@
-import { createProjectSource } from "@bb/db";
-import type { HostProviderCommand } from "@bb/host-daemon-contract";
+import { createProjectSource } from "@pult/db";
+import type { HostProviderCommand } from "@pult/host-daemon-contract";
 import { describe, expect, it, vi } from "vitest";
 import {
   registerHostRpcResponder,

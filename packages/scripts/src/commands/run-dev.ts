@@ -5,7 +5,7 @@ import {
   resolveCurrentDevInstanceConfig,
   toDevProcessEnv,
   type DevInstanceConfig,
-} from "@bb/config/runtime";
+} from "@pult/config/runtime";
 import { migrateLegacyDevData } from "../lib/legacy-dev-data-migration.js";
 import { runScriptProcess } from "../lib/process-helpers.js";
 import { repoRoot, runMainIfEntrypoint } from "../lib/script-entry.js";
@@ -35,9 +35,9 @@ function createDevTurboCommand(): DevCommand {
       "turbo",
       "run",
       "dev",
-      "--filter=@bb/app",
-      "--filter=@bb/server",
-      "--filter=@bb/host-daemon",
+      "--filter=@pult/app",
+      "--filter=@pult/server",
+      "--filter=@pult/host-daemon",
       "--ui",
       "tui",
       "--concurrency",
@@ -57,7 +57,7 @@ export function createStartWorktreeCommand(
       "--conditions=source",
       "--import",
       "tsx",
-      resolve(repoRoot, "scripts", "start-bb.mjs"),
+      resolve(repoRoot, "scripts", "start-pult.mjs"),
       "--worktree-runtime-policy",
       ...(dryRun ? ["--dryrun"] : []),
       ...(performanceDiagnostics ? ["--perf-diagnostics"] : []),
@@ -101,17 +101,17 @@ export function toDevLaunchProcessEnv(args: {
     baseEnv: args.baseEnv,
     config: args.config,
   });
-  env.BB_SKIP_ONBOARDING ??= "1";
-  env.BB_QUERY_PLAN_AUDIT ??= "1";
+  env.PULT_SKIP_ONBOARDING ??= "1";
+  env.PULT_QUERY_PLAN_AUDIT ??= "1";
   if (args.cloud === "staging") {
-    env.BB_DEV_CONNECT_BASE_URL = STAGING_CLOUD_URL;
+    env.PULT_DEV_CONNECT_BASE_URL = STAGING_CLOUD_URL;
   }
   if (args.mode === "vite") {
     return env;
   }
 
-  delete env.BB_DEV_APP_PORT;
-  env.BB_TELEMETRY = "false";
+  delete env.PULT_DEV_APP_PORT;
+  env.PULT_TELEMETRY = "false";
   env.NODE_ENV = "production";
   return env;
 }
@@ -133,7 +133,7 @@ function formatConfig(
     `${prefix} Server ${config.serverUrl}`,
     `${prefix} Host daemon http://127.0.0.1:${config.ports.hostDaemonPort}`,
     ...(cloud === "staging"
-      ? [`${prefix} bb account and Connect use ${STAGING_CLOUD_URL}`]
+      ? [`${prefix} Pult account and Connect use ${STAGING_CLOUD_URL}`]
       : []),
   ].join("\n");
 }

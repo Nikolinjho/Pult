@@ -1,13 +1,13 @@
 import { QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
-import type { Environment } from "@bb/domain";
+import type { Environment } from "@pult/domain";
 import { createAppQueryClient } from "@/lib/query-client";
 import { sdk } from "@/lib/sdk";
 import { environmentQueryOptions } from "../queries/environment-queries";
 import {
   makeEnvironment,
   makeThreadListEntry,
-} from "@bb/test-helpers/domain-fixtures";
+} from "@pult/test-helpers/domain-fixtures";
 import {
   makeProjectWithThreadsResponse,
   makeSidebarBootstrapResponse,

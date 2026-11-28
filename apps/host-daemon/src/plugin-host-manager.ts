@@ -3,7 +3,7 @@ import {
   createPluginProcessTempDir,
   ensurePluginProcessDataDir,
   sanitizeInheritedChildProcessEnv,
-} from "@bb/process-utils";
+} from "@pult/process-utils";
 import { operationEnvironment } from "./operation-environment.js";
 import type { ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -15,9 +15,9 @@ import type { Readable } from "node:stream";
 import type {
   HostDaemonOnlineRpcCommand,
   HostDaemonOnlineRpcResult,
-} from "@bb/host-daemon-contract";
-import type { HostPathWatchChange, HostWatcher } from "@bb/host-watcher";
-import { jsonValueSchema, type JsonValue } from "@bb/domain";
+} from "@pult/host-daemon-contract";
+import type { HostPathWatchChange, HostWatcher } from "@pult/host-watcher";
+import { jsonValueSchema, type JsonValue } from "@pult/domain";
 import type { HostDaemonLogger } from "./logger.js";
 import {
   ensureCachedPluginHostArtifact,
@@ -160,7 +160,7 @@ function workerLogContext(worker: WorkerState): Record<string, unknown> {
 
 function defaultWorkerEntryPath(): string {
   const candidates = [
-    "./bb-plugin-host-worker.mjs",
+    "./pult-plugin-host-worker.mjs",
     "./plugin-host-worker.js",
     "./plugin-host-worker.ts",
   ];
@@ -458,7 +458,7 @@ export class PluginHostManager {
     });
     const tempDir = await createPluginProcessTempDir({
       pluginId: command.pluginId,
-      prefix: "bb-host",
+      prefix: "pult-host",
     });
     const shellPath = this.options.shellEnv?.().PATH;
     const startedAtMs = performance.now();

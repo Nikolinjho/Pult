@@ -18,24 +18,24 @@ import {
   type QueuedThreadMessageExecution,
   type QueuedThreadMessageGroupClaimPolicy,
   type QueuedThreadMessageGroupEligibility,
-} from "@bb/db";
+} from "@pult/db";
 import {
   flattenPromptInputGroups,
   isQueuedMessageFailedState,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   QueuedMessageDeliveryMode,
   QueuedMessageWaitingOn,
   Thread,
   ThreadQueuedMessage,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   CreateQueuedMessageRequest,
   QueuedMessageEditHoldResponse,
   SendMessageRequest,
   SendQueuedMessageMode,
   UpdateQueuedMessageRequest,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type {
   AppDeps,
   LoggedPendingInteractionWorkSessionDeps,
@@ -568,7 +568,7 @@ function describeCoreWait(waitingOn: QueuedMessageWaitingOn | null): string {
     case "stopping":
       return "the thread is still stopping";
     case "app-update":
-      return "bb is restarting to update";
+      return "Pult is restarting to update";
     case "plugin":
       return `it is waiting on the "${waitingOn.pluginId}" plugin`;
     case "superseded":

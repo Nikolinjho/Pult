@@ -1,5 +1,5 @@
-import * as questionFormHost from "@bb/shared-ui/question-form-host";
-import * as voiceInputTextarea from "@bb/shared-ui/voice-input-textarea";
+import * as questionFormHost from "@pult/shared-ui/question-form-host";
+import * as voiceInputTextarea from "@pult/shared-ui/voice-input-textarea";
 import * as react from "react";
 import * as reactDom from "react-dom";
 import * as reactDomClient from "react-dom/client";
@@ -20,9 +20,9 @@ import * as vaul from "vaul";
 import * as clsx from "clsx";
 import * as tailwindMerge from "tailwind-merge";
 import * as classVarianceAuthority from "class-variance-authority";
-import * as sharedUiIcon from "@bb/shared-ui/icon";
-import { createDebouncedCallbackScheduler } from "@bb/domain";
-import { BbHttpError } from "@bb/sdk/browser";
+import * as sharedUiIcon from "@pult/shared-ui/icon";
+import { createDebouncedCallbackScheduler } from "@pult/domain";
+import { PultHttpError } from "@pult/sdk/browser";
 import { isCancelledError, type QueryClient } from "@tanstack/react-query";
 import { markEnabledPluginListStale } from "@/hooks/cache-owners/plugin-cache-owner";
 import { pluginListQueryOptions } from "@/hooks/queries/plugin-settings-queries";
@@ -37,8 +37,8 @@ import type {
   PluginContentScriptDisposer,
   PluginContentScriptRegistration,
   PluginSdkApp,
-} from "@get-bb/plugin-sdk";
-import { normalizePluginThreadRowStatus } from "@get-bb/plugin-sdk/internal/composer-customization-validation";
+} from "@pult/plugin-sdk";
+import { normalizePluginThreadRowStatus } from "@pult/plugin-sdk/internal/composer-customization-validation";
 import { resetCrashedPluginSlots } from "@/components/plugin/PluginSlotMount";
 import { runWithPluginDomIsolationAsync } from "./foreign-dom-mutation-guard";
 import {
@@ -52,7 +52,7 @@ import {
   collectPluginAppRegistrations,
   isPluginAppDefinition,
 } from "./plugin-app-definition";
-import { setPluginAssetIcons } from "@bb/shared-ui/icon-registry";
+import { setPluginAssetIcons } from "@pult/shared-ui/icon-registry";
 import { setPluginLogoUrls, type PluginLogoUrls } from "./plugin-logos";
 import { pluginRuntimeGroupsFor } from "./plugin-runtime-groups";
 import { whenScreenPainted } from "./screen-paint";
@@ -196,7 +196,7 @@ export async function loadPluginFrontend(
   }
 }
 
-export interface BbPluginRuntime {
+export interface PultPluginRuntime {
   react: unknown;
   reactDom: unknown;
   reactDomClient: unknown;
@@ -226,9 +226,9 @@ export interface BbPluginRuntime {
   voiceInputTextarea: typeof voiceInputTextarea;
 }
 
-type RuntimeHost = typeof globalThis & { __bbPluginRuntime?: BbPluginRuntime };
+type RuntimeHost = typeof globalThis & { __bbPluginRuntime?: PultPluginRuntime };
 
-export function installPluginRuntime(): BbPluginRuntime {
+export function installPluginRuntime(): PultPluginRuntime {
   const host = globalThis as RuntimeHost;
   host.__bbPluginRuntime ??= {
     react,
@@ -290,7 +290,7 @@ export async function fetchFrontendCandidates(
   } catch (error) {
     setServerPluginsStarting(false);
     if (
-      error instanceof BbHttpError &&
+      error instanceof PultHttpError &&
       (error.status === 401 || error.status === 403)
     ) {
       setPluginLogoUrls(new Map());
@@ -379,7 +379,7 @@ async function runWithConcurrencyLimit<T>(
 }
 
 function appendPluginImportRetry(url: string, retryCount: number): string {
-  return `${url}${url.includes("?") ? "&" : "?"}bb_retry=${retryCount}`;
+  return `${url}${url.includes("?") ? "&" : "?"}pult_retry=${retryCount}`;
 }
 
 interface PluginFrontendReconcileState {
@@ -573,20 +573,20 @@ async function mountWithTimeout(
             if (controller.signal.aborted) return;
             if (typeof threadId !== "string") {
               deps.warn(
-                `bb plugin "${pluginId}": contentScript.experimental_setThreadRowStatus: "threadId" must be a non-empty string`,
+                `pult plugin "${pluginId}": contentScript.experimental_setThreadRowStatus: "threadId" must be a non-empty string`,
               );
               return;
             }
             const normalizedThreadId = threadId.trim();
             if (normalizedThreadId.length === 0) {
               deps.warn(
-                `bb plugin "${pluginId}": contentScript.experimental_setThreadRowStatus: "threadId" must be a non-empty string`,
+                `pult plugin "${pluginId}": contentScript.experimental_setThreadRowStatus: "threadId" must be a non-empty string`,
               );
               return;
             }
             const normalizedStatus = normalizePluginThreadRowStatus(
               status,
-              (reason) => deps.warn(`bb plugin "${pluginId}": ${reason}`),
+              (reason) => deps.warn(`pult plugin "${pluginId}": ${reason}`),
             );
             if (normalizedStatus === undefined) return;
             setPluginThreadRowStatus(
@@ -907,7 +907,7 @@ async function reconcileCandidate(
     const definition = record.module.default;
     if (!isPluginAppDefinition(definition)) {
       throw new Error(
-        "the bundle's default export is not definePluginApp(...) from @get-bb/plugin-sdk/app",
+        "the bundle's default export is not definePluginApp(...) from @pult/plugin-sdk/app",
       );
     }
     collected = collectPluginAppRegistrations(definition, (message) => {

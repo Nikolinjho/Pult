@@ -2,7 +2,7 @@ import { useState } from "react";
 import {
   definePluginApp,
   type PluginPendingInteractionProps,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
 import {
   RETRY_CONFIRMATION_RENDERER_ID,

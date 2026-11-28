@@ -8,7 +8,7 @@ import {
   turnScope,
   type ThreadStatus,
   type ThreadTimelineSubscriptionTarget,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   createConnection,
   getAppSettings,
@@ -17,8 +17,8 @@ import {
   threadConversationOutlines,
   threads,
   type DbConnection,
-} from "@bb/db";
-import { forgetThreadEventRewriteGenerations } from "@bb/db/testing";
+} from "@pult/db";
+import { forgetThreadEventRewriteGenerations } from "@pult/db/testing";
 import { eq } from "drizzle-orm";
 import {
   applyThreadTimelineDelta,
@@ -26,9 +26,9 @@ import {
   threadTimelineResponseSchema,
   threadTimelineSignalSchema,
   type ThreadTimelineResponse,
-} from "@bb/server-contract";
-import type { PluginProviderDeclaration } from "@get-bb/plugin-sdk";
-import { validatePluginProviderDeclaration } from "@get-bb/plugin-sdk/internal/host-policy";
+} from "@pult/server-contract";
+import type { PluginProviderDeclaration } from "@pult/plugin-sdk";
+import { validatePluginProviderDeclaration } from "@pult/plugin-sdk/internal/host-policy";
 import { createServerErrorHandler } from "../../src/errors.js";
 import { registerThreadDataRoutes } from "../../src/routes/threads/data.js";
 import { buildPluginProviderRegistration } from "../../src/services/providers/plugin-provider-registration.js";

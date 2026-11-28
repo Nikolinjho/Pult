@@ -1,11 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { getSessionById, getThread } from "@bb/db";
-import { threadScope, turnScope } from "@bb/domain";
+import { getSessionById, getThread } from "@pult/db";
+import { threadScope, turnScope } from "@pult/domain";
 import {
   writeServerImportFile,
   type ServerImportFile,
-} from "@bb/server-archive";
+} from "@pult/server-archive";
 import { describe, expect, it } from "vitest";
 import { disconnectImportedDaemonSessions } from "../../src/internal/session-owner-side-effects.js";
 import { applyServerImportAtBoot } from "../../src/services/server-move/pending-boot.js";
@@ -20,7 +20,7 @@ import {
   withTestHarness,
   type TestAppHarness,
 } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 const TASK_ITEM_ID = "task:wf-1";
 const PROVIDER_THREAD_ID = "claude-session-1";
@@ -30,11 +30,11 @@ const MANUAL_IMPORT: ServerImportFile = {
   kind: "manual",
   moveId: null,
   activationToken: null,
-  sourceDataDir: "/home/old/.bb",
+  sourceDataDir: "/home/old/.pult",
   sourceServerHostId: null,
   targetHostId: null,
   serverUrl: null,
-  importedEntries: ["bb.db"],
+  importedEntries: ["pult.db"],
   createdAt: 1,
   fixupsAppliedAt: null,
 };

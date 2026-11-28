@@ -121,7 +121,7 @@ describe("client telemetry events", () => {
           name: "recommendation",
           properties: {
             resource_type: "plugin",
-            resource_id: "bb--prompt-library",
+            resource_id: "pult--prompt-library",
             recommendation_id: "V1StGXR8_Z5jdHi6B-myT",
             action: "selected",
             surface: "onboarding",
@@ -132,7 +132,7 @@ describe("client telemetry events", () => {
           name: "recommendation",
           properties: {
             resource_type: "plugin",
-            resource_id: "bb--prompt-library",
+            resource_id: "pult--prompt-library",
             recommendation_id: "V1StGXR8_Z5jdHi6B-myT",
             action: "deselected",
             surface: "onboarding",
@@ -654,7 +654,7 @@ describe("client telemetry events", () => {
         },
         {
           name: "plugin_creation_started",
-          properties: { pluginName: "bb-plugin-secret" },
+          properties: { pluginName: "pult-plugin-secret" },
         },
         {
           name: "onboarding_agent_state",

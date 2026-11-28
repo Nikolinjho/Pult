@@ -5,7 +5,7 @@ import type {
   Task,
   TaskThread,
 } from "../../shared/contract.js";
-import { experimental_matchesShortcutKey as matchesShortcutKey } from "@get-bb/plugin-sdk/app";
+import { experimental_matchesShortcutKey as matchesShortcutKey } from "@pult/plugin-sdk/app";
 import { Icon } from "@/components/ui/icon";
 import { observeSharedResize } from "@/lib/shared-resize-observer";
 import { cn } from "@/lib/utils";

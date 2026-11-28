@@ -8,25 +8,25 @@ import {
   type AgentRuntimeProcessExitInfo,
   type ReapedIdleProviderSession,
   type RuntimeOpenBackgroundWork,
-} from "@bb/agent-runtime";
-import type { Logger } from "@bb/logger";
-import { sliceUtf16Tail } from "@bb/text-utils";
-import { type ThreadEvent, threadScope, turnScope } from "@bb/domain";
+} from "@pult/agent-runtime";
+import type { Logger } from "@pult/logger";
+import { sliceUtf16Tail } from "@pult/text-utils";
+import { type ThreadEvent, threadScope, turnScope } from "@pult/domain";
 import type {
   HostDaemonActiveThread,
   HostDaemonLoadedEnvironment,
   HostDaemonInjectedSkillSource,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import type {
   DataDirSkillsWatchError,
   HostWatcher,
   InjectedSkillsObservedChange,
-} from "@bb/host-watcher";
+} from "@pult/host-watcher";
 import {
   provisionWorkspace,
   type HostWorkspace,
   type ProvisionWorkspaceArgs,
-} from "@bb/host-workspace";
+} from "@pult/host-workspace";
 import {
   cleanupInjectedSkillStagingDirs,
   EMPTY_SKILL_CATALOG_HASH,
@@ -41,7 +41,7 @@ import {
 import type { SkillTreeTransport } from "./skill-trees.js";
 import { userExecutableProcessOptions } from "./user-executable-env.js";
 import { runInSerialLane } from "./serial-lane.js";
-import { WorkspaceError } from "bb-environment-provider-host/workspace-git";
+import { WorkspaceError } from "pult-environment-provider-host/workspace-git";
 
 type StopWatching = () => void | Promise<void>;
 
@@ -258,9 +258,9 @@ function providerProcessEnvFromShellEnv(
   if (shellEnv.PATH) {
     env.PATH = shellEnv.PATH;
   }
-  const recordDir = process.env.BB_PROVIDER_BRIDGE_RECORD_DIR;
+  const recordDir = process.env.PULT_PROVIDER_BRIDGE_RECORD_DIR;
   if (recordDir) {
-    env.BB_PROVIDER_BRIDGE_RECORD_DIR = recordDir;
+    env.PULT_PROVIDER_BRIDGE_RECORD_DIR = recordDir;
   }
   return Object.keys(env).length > 0 ? env : null;
 }

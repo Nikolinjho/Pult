@@ -8,7 +8,7 @@ export default defineWorkspaceTestConfig({
     silent: "passed-only",
     projects: sharedWorkerProjects({
       pkgDir: __dirname,
-      name: "@bb/scripts",
+      name: "@pult/scripts",
       include: ["test/**/*.test.ts", "test/**/*.test.mjs", "src/**/*.test.ts"],
     }),
   },

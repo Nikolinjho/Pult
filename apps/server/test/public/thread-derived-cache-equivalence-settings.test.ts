@@ -3,13 +3,13 @@ import {
   defaultAppSettings,
   experimentKeys,
   type AppSettings,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   getAppSettings,
   getExperiments,
   setAppSettings,
   setExperiments,
-} from "@bb/db";
+} from "@pult/db";
 import {
   booleanKeysOf,
   expectCachedReadsMatchUncachedBuilds,

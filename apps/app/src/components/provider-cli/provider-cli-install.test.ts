@@ -1,8 +1,8 @@
 import { QueryClient } from "@tanstack/react-query";
-import type { ProviderCliInstallEvent } from "@bb/host-daemon-contract";
-import type { HostProviderCliInstallJob } from "@bb/server-contract";
+import type { ProviderCliInstallEvent } from "@pult/host-daemon-contract";
+import type { HostProviderCliInstallJob } from "@pult/server-contract";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BbHttpError, BbRequestTimeoutError } from "@bb/sdk/browser";
+import { PultHttpError, PultRequestTimeoutError } from "@pult/sdk/browser";
 import { sdk } from "@/lib/sdk";
 import { appToast } from "@/components/ui/app-toast";
 import { recordTelemetryEvent } from "@/components/onboarding/onboarding-telemetry";
@@ -170,7 +170,7 @@ afterEach(() => {
 });
 
 describe("buildProviderCliIssue", () => {
-  it("keeps an external update visible when bb cannot apply it", () => {
+  it("keeps an external update visible when Pult cannot apply it", () => {
     const actionable = issueForProvider("claude-code");
     const issue = buildProviderCliIssue({
       provider: "claude-code",
@@ -380,7 +380,7 @@ describe("provider CLI install store", () => {
     await settle();
     await vi.waitFor(() => expect(pendingInstalls).toHaveLength(2));
     installAt(1).reject(
-      new BbHttpError({
+      new PultHttpError({
         status: 409,
         code: "provider_bridge_unavailable",
         message: "Provider bridge unavailable",
@@ -616,7 +616,7 @@ describe("onboarding agent install outcomes", () => {
       issue: issueForProvider("codex"),
       onboardingEntry: "replay",
     });
-    installAt(1).reject(new BbRequestTimeoutError(30_000));
+    installAt(1).reject(new PultRequestTimeoutError(30_000));
     await settle();
     expect(
       telemetryMock.mock.calls.map(([event]) => event.properties),

@@ -1,6 +1,6 @@
-import { environments, getEnvironment, getThread } from "@bb/db";
-import { listEvents } from "@bb/db/testing";
-import { validatePluginEnvironmentProviderDeclaration } from "@get-bb/plugin-sdk/internal/host-policy";
+import { environments, getEnvironment, getThread } from "@pult/db";
+import { listEvents } from "@pult/db/testing";
+import { validatePluginEnvironmentProviderDeclaration } from "@pult/plugin-sdk/internal/host-policy";
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";

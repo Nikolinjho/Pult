@@ -1,16 +1,16 @@
-import { BbHttpError } from "./http-error.js";
-import { BbRequestTimeoutError } from "./response.js";
+import { PultHttpError } from "./http-error.js";
+import { PultRequestTimeoutError } from "./response.js";
 
 const UNREACHABLE_LIMIT_MS = 2 * 60_000;
 const UNREACHABLE_HTTP_STATUSES: ReadonlySet<number> = new Set([502, 503, 504]);
 
 function isUnreachableServerError(error: unknown): boolean {
-  if (error instanceof BbHttpError) {
+  if (error instanceof PultHttpError) {
     return UNREACHABLE_HTTP_STATUSES.has(error.status);
   }
   return (
     error instanceof TypeError ||
-    error instanceof BbRequestTimeoutError ||
+    error instanceof PultRequestTimeoutError ||
     (error instanceof Error && error.cause instanceof TypeError)
   );
 }

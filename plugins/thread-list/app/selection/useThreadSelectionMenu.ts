@@ -2,7 +2,7 @@ import { useMemo, useRef, useSyncExternalStore } from "react";
 import type {
   PluginThreadActionsInlineItem,
   PluginThreadActionTarget,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import { useThreadSelectionStore } from "./threadSelection.js";
 
 const SELECTION_GROUP = "5_selection";

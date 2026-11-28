@@ -12,13 +12,13 @@ import {
 import type { CommandRegistrar } from "../helpers/command-output-harness.js";
 import { registerThreadCommands } from "../../commands/thread/index.js";
 
-describe("bb thread tell command output", () => {
+describe("pult thread tell command output", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>
     registerThreadCommands(program, () => "http://server");
 
-  it("bb thread tell --json prints the raw response plus thread id", async () => {
+  it("pult thread tell --json prints the raw response plus thread id", async () => {
     const post = vi.fn(async () => ({ ok: true, delivery: "sent" }));
     stubServerApi({ "v1.threads.:id.send.$post": post });
 
@@ -37,8 +37,8 @@ describe("bb thread tell command output", () => {
     });
   });
 
-  it("bb thread tell --message-file sends shell-active text untouched", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "bb-tell-file-"));
+  it("pult thread tell --message-file sends shell-active text untouched", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "pult-tell-file-"));
     const path = join(dir, "message.md");
     const message =
       "Rebase with `git rebase --onto main` then run $(pnpm test)";
@@ -67,7 +67,7 @@ describe("bb thread tell command output", () => {
     );
   });
 
-  it("bb thread message is an alias for tell", async () => {
+  it("pult thread message is an alias for tell", async () => {
     const post = vi.fn(async () => ({ ok: true, delivery: "sent" }));
     stubServerApi({ "v1.threads.:id.send.$post": post });
 
@@ -76,7 +76,7 @@ describe("bb thread tell command output", () => {
     expect(post).toHaveBeenCalledTimes(1);
   });
 
-  it("bb thread tell without any message says both ways to pass one", async () => {
+  it("pult thread tell without any message says both ways to pass one", async () => {
     const post = vi.fn(async () => ({ ok: true, delivery: "sent" }));
     stubServerApi({ "v1.threads.:id.send.$post": post });
 
@@ -91,7 +91,7 @@ describe("bb thread tell command output", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it("bb thread tell names the typed reason a message queued for", async () => {
+  it("pult thread tell names the typed reason a message queued for", async () => {
     // The server says WHY, so the CLI stops inferring it from the flags it
     // sent — which is what let the old four-way delivery enum collapse.
     const post = vi.fn(async () => ({
@@ -156,7 +156,7 @@ describe("bb thread tell command output", () => {
     },
   );
 
-  it("bb thread send preserves the send error when the hint lookup fails", async () => {
+  it("pult thread send preserves the send error when the hint lookup fails", async () => {
     stubServerApi({
       "v1.threads.:id.$get": async () =>
         new Response(JSON.stringify({ message: "Thread lookup failed" }), {
@@ -183,7 +183,7 @@ describe("bb thread tell command output", () => {
     ).toEqual(["Error: HTTP 409: Thread environment is unavailable"]);
   });
 
-  it("bb thread tell names the plugin a message is waiting on", async () => {
+  it("pult thread tell names the plugin a message is waiting on", async () => {
     const post = vi.fn(async () => ({
       ok: true,
       delivery: "queued",
@@ -206,7 +206,7 @@ describe("bb thread tell command output", () => {
     );
   });
 
-  it("bb thread tell keeps the steered wording for servers that only report ok", async () => {
+  it("pult thread tell keeps the steered wording for servers that only report ok", async () => {
     const post = vi.fn(async () => ({ ok: true }));
     stubServerApi({ "v1.threads.:id.send.$post": post });
 
@@ -217,7 +217,7 @@ describe("bb thread tell command output", () => {
     );
   });
 
-  it("bb thread tell --mode queue preserves non-urgent queued delivery", async () => {
+  it("pult thread tell --mode queue preserves non-urgent queued delivery", async () => {
     const post = vi.fn(async () => ({ ok: true }));
     stubServerApi({ "v1.threads.:id.send.$post": post });
 
@@ -235,7 +235,7 @@ describe("bb thread tell command output", () => {
     });
   });
 
-  it("bb thread tell --mode auto preserves explicit legacy auto delivery", async () => {
+  it("pult thread tell --mode auto preserves explicit legacy auto delivery", async () => {
     const post = vi.fn(async () => ({ ok: true }));
     stubServerApi({ "v1.threads.:id.send.$post": post });
 
@@ -253,7 +253,7 @@ describe("bb thread tell command output", () => {
     });
   });
 
-  it("bb thread tell forwards execution options", async () => {
+  it("pult thread tell forwards execution options", async () => {
     const post = vi.fn(async () => ({ ok: true }));
     stubServerApi({ "v1.threads.:id.send.$post": post });
 
@@ -288,7 +288,7 @@ describe("bb thread tell command output", () => {
     });
   });
 
-  it("bb thread tell --plan sends the composer's /plan command mention", async () => {
+  it("pult thread tell --plan sends the composer's /plan command mention", async () => {
     const post = vi.fn(async () => ({ ok: true }));
     stubServerApi({ "v1.threads.:id.send.$post": post });
 
@@ -342,7 +342,7 @@ describe("bb thread tell command output", () => {
   ] as const)(
     "pult thread tell uploads client %s paths to the target project",
     async (flag, type, filename, mimeType, fileUrl) => {
-      const clientDir = await mkdtemp(join(tmpdir(), "bb-cli-thread-image-"));
+      const clientDir = await mkdtemp(join(tmpdir(), "pult-cli-thread-image-"));
       try {
         const attachmentPath = join(clientDir, filename);
         const uploadedPath = "uploaded-" + filename;
@@ -425,8 +425,8 @@ describe("bb thread tell command output", () => {
     },
   );
 
-  it("bb thread tell includes sender thread metadata when run inside another thread", async () => {
-    vi.stubEnv("BB_THREAD_ID", "thread-sender");
+  it("pult thread tell includes sender thread metadata when run inside another thread", async () => {
+    vi.stubEnv("PULT_THREAD_ID", "thread-sender");
     const post = vi.fn(async () => ({ ok: true }));
     stubServerApi({ "v1.threads.:id.send.$post": post });
 
@@ -445,8 +445,8 @@ describe("bb thread tell command output", () => {
     });
   });
 
-  it("bb thread tell omits sender metadata when targeting the current thread", async () => {
-    vi.stubEnv("BB_THREAD_ID", "thread-self");
+  it("pult thread tell omits sender metadata when targeting the current thread", async () => {
+    vi.stubEnv("PULT_THREAD_ID", "thread-self");
     const post = vi.fn(async () => ({ ok: true }));
     stubServerApi({ "v1.threads.:id.send.$post": post });
 

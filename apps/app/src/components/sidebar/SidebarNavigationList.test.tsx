@@ -8,12 +8,12 @@ import {
   within,
 } from "@testing-library/react";
 import { useSyncExternalStore } from "react";
-import type { ExperimentalBadge } from "@get-bb/plugin-sdk";
+import type { ExperimentalBadge } from "@pult/plugin-sdk";
 import { createStore, Provider } from "jotai";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CompactViewportOverrideProvider } from "@bb/shared-ui/hooks/use-compact-viewport";
-import { TooltipProvider } from "@bb/shared-ui/tooltip";
+import { CompactViewportOverrideProvider } from "@pult/shared-ui/hooks/use-compact-viewport";
+import { TooltipProvider } from "@pult/shared-ui/tooltip";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import {
   pluginNavPanelOrderAtom,

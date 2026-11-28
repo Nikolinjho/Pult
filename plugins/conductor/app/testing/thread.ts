@@ -1,4 +1,4 @@
-import type { PluginSidebarThread } from "@get-bb/plugin-sdk/app";
+import type { PluginSidebarThread } from "@pult/plugin-sdk/app";
 
 export function testThread(
   id: string,

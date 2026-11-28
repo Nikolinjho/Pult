@@ -1,4 +1,4 @@
-import { decodeFrame, encodeFrame, type Frame } from "@bb/tunnel-contract";
+import { decodeFrame, encodeFrame, type Frame } from "@pult/tunnel-contract";
 import {
   HOP_HEADERS,
   RELAY_CONTENT_LENGTH_HEADER,

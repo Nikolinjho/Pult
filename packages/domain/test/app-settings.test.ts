@@ -21,32 +21,32 @@ describe("движок терминала", () => {
 
 describe("managedBranchPrefixSchema", () => {
   it("accepts prefixes that start a valid branch name", () => {
-    for (const prefix of ["bb/", "", "sawyer/wt-", "team/bb/", "wip_"]) {
+    for (const prefix of ["pult/", "", "sawyer/wt-", "team/pult/", "wip_"]) {
       expect(managedBranchPrefixSchema.safeParse(prefix).success).toBe(true);
     }
   });
 
   it("rejects prefixes that cannot start a valid branch name", () => {
     for (const prefix of [
-      " bb/",
-      "bb //",
-      "-bb/",
-      "/bb/",
-      "bb//",
-      "bb../",
-      "bb:",
-      "bb~",
-      "bb\\",
-      "bb@{",
-      ".bb/",
+      " pult/",
+      "pult //",
+      "-pult/",
+      "/pult/",
+      "pult//",
+      "pult../",
+      "pult:",
+      "pult~",
+      "pult\\",
+      "pult@{",
+      ".pult/",
       "a".repeat(MANAGED_BRANCH_PREFIX_MAX_LENGTH + 1),
     ]) {
       expect(managedBranchPrefixSchema.safeParse(prefix).success).toBe(false);
     }
   });
 
-  it("defaults to the bb namespace", () => {
-    expect(defaultAppSettings.managedBranchPrefix).toBe("bb/");
+  it("defaults to the Pult namespace", () => {
+    expect(defaultAppSettings.managedBranchPrefix).toBe("pult/");
     expect(appSettingsSchema.parse(defaultAppSettings)).toEqual(
       defaultAppSettings,
     );

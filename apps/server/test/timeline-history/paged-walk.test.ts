@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
 import { describe, expect, it } from "vitest";
-import { prependOlderTimelineRows } from "@bb/client-core";
+import { prependOlderTimelineRows } from "@pult/client-core";
 import {
   createConnection,
   events,
@@ -12,13 +12,13 @@ import {
   getThread,
   migrate,
   type DbConnection,
-} from "@bb/db";
-import { defaultFeatureFlags } from "@bb/domain";
+} from "@pult/db";
+import { defaultFeatureFlags } from "@pult/domain";
 import {
   threadTimelineResponseSchema,
   type ThreadTimelineResponse,
   type TimelineRow,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { createTestAppHarness } from "../helpers/test-app.js";
 import { resolveThreadHeadStateOptions } from "../../src/services/threads/thread-head-state.js";
 import {
@@ -36,14 +36,14 @@ import {
 } from "../../src/services/threads/timeline-output-shortening.js";
 import { describeRowDifference } from "../services/threads/timeline-guard-harness.js";
 
-const SOURCE_DB = process.env.BB_TIMELINE_HISTORY_DB;
-const THREAD_FILTER = process.env.BB_TIMELINE_HISTORY_THREADS?.split(",");
+const SOURCE_DB = process.env.PULT_TIMELINE_HISTORY_DB;
+const THREAD_FILTER = process.env.PULT_TIMELINE_HISTORY_THREADS?.split(",");
 const BUDGETS = [defaultFeatureFlags.timelineWindowEventBudget, 120];
 const UNBOUNDED = 1_000_000_000;
 const MAX_WALK_PAGES = 5_000;
 
 function copyDatabase(source: string, directory: string): string {
-  const target = join(directory, "bb.db");
+  const target = join(directory, "pult.db");
   const sourceDb = new Database(source, {
     readonly: true,
     fileMustExist: true,
@@ -60,7 +60,7 @@ describe.skipIf(SOURCE_DB === undefined)(
   "paged timeline walks over real history",
   () => {
     it("matches one full build for every thread", async () => {
-      const directory = mkdtempSync(join(tmpdir(), "bb-timeline-history-"));
+      const directory = mkdtempSync(join(tmpdir(), "pult-timeline-history-"));
       const harness = await createTestAppHarness();
       const db: DbConnection = createConnection(
         copyDatabase(SOURCE_DB!, directory),

@@ -301,7 +301,7 @@ function seedSessions(db: DbConnection, hosts: SeededHosts, scale: number) {
         hostId,
         instanceId: `instance-${hostId}-${Math.floor(index / 40)}`,
         hostName: hostId,
-        dataDir: "/Users/dev/.bb",
+        dataDir: "/Users/dev/.pult",
         protocolVersion: 60,
         heartbeatIntervalMs: 10_000,
         leaseTimeoutMs: 30_000,
@@ -337,7 +337,7 @@ function planEnvironment(
   createdAt: number,
   deleting: boolean,
 ): EnvironmentPlan {
-  const worktreePath = `/Users/dev/.bb/worktrees/${projectId}/env-${index}`;
+  const worktreePath = `/Users/dev/.pult/worktrees/${projectId}/env-${index}`;
   const base: EnvironmentPlan = {
     projectId,
     hostId: host.id,
@@ -440,7 +440,7 @@ function planEnvironment(
     const ready = roll < 0.94;
     return {
       ...base,
-      path: ready ? `/Users/dev/.bb/checkouts/${projectId}/${index}` : null,
+      path: ready ? `/Users/dev/.pult/checkouts/${projectId}/${index}` : null,
       status: ready ? "ready" : "destroyed",
       providerId: CHECKOUT_PROVIDER,
       pluginId: CHECKOUT_PLUGIN,
@@ -488,7 +488,7 @@ function insertEnvironment(
     teardownMessage: plan.teardownMessage,
     isGitRepo: true,
     isWorktree: plan.providerId === WORKTREE_PROVIDER,
-    branchName: plan.path === null ? null : "bb/feature",
+    branchName: plan.path === null ? null : "pult/feature",
     defaultBranch: "main",
   };
   if (plan.owned) {
@@ -636,7 +636,7 @@ function seedEnvironments(
       readyEnvironmentSetupOperationId = setupOperationId;
     }
   }
-  const bindTargetPath = "/Users/dev/code/bb-main";
+  const bindTargetPath = "/Users/dev/code/pult-main";
   const shared = createEnvironment(db, noopNotifier, {
     projectId: fixture.projectId,
     hostId: hosts.busyHostId,
@@ -726,7 +726,7 @@ function seedAttachments(
           ? deletingProjectId
           : pick(otherProjects, index);
     const createdAt = now - Math.floor(((total - index) / total) * 90 * DAY_MS);
-    const storedPath = `.bb/attachments/${projectId}/${index}/screenshot-${index}.png`;
+    const storedPath = `.pult/attachments/${projectId}/${index}/screenshot-${index}.png`;
     recordProjectAttachment(db, {
       projectId,
       storedPath,

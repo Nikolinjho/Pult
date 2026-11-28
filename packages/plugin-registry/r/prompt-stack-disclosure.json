@@ -3,11 +3,11 @@
   "name": "prompt-stack-disclosure",
   "type": "registry:ui",
   "title": "prompt-stack-disclosure",
-  "description": "BB ui \"prompt-stack-disclosure\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"prompt-stack-disclosure\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/chrome-style-tokens",
-    "@bb/icon",
-    "@bb/utils"
+    "@pult/chrome-style-tokens",
+    "@pult/icon",
+    "@pult/utils"
   ],
   "files": [
     {

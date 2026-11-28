@@ -29,7 +29,7 @@ const tempDirs: string[] = [];
 
 async function initReadGitBlobRepo() {
   const repoPath = await fs.mkdtemp(
-    path.join(os.tmpdir(), "bb-read-git-blob-"),
+    path.join(os.tmpdir(), "pult-read-git-blob-"),
   );
   tempDirs.push(repoPath);
   return populateReadGitBlobRepo(repoPath);
@@ -38,7 +38,7 @@ async function initReadGitBlobRepo() {
 async function writeTestIdentity(repoPath: string) {
   await fs.appendFile(
     path.join(repoPath, ".git", "config"),
-    "[user]\n\tname = BB Tests\n\temail = bb@example.com\n",
+    "[user]\n\tname = Pult Tests\n\temail = pult@example.com\n",
     "utf8",
   );
 }
@@ -56,14 +56,14 @@ async function populateReadGitBlobRepo(repoPath: string) {
 }
 
 async function initEmptyRepo() {
-  const repoPath = await fs.mkdtemp(path.join(os.tmpdir(), "bb-empty-git-"));
+  const repoPath = await fs.mkdtemp(path.join(os.tmpdir(), "pult-empty-git-"));
   tempDirs.push(repoPath);
   await runGit(["init", "-b", "main"], { cwd: repoPath });
   return repoPath;
 }
 
 async function initConflictRepo() {
-  const repoPath = await fs.mkdtemp(path.join(os.tmpdir(), "bb-git-conflict-"));
+  const repoPath = await fs.mkdtemp(path.join(os.tmpdir(), "pult-git-conflict-"));
   tempDirs.push(repoPath);
   await runGit(["init", "-b", "main"], { cwd: repoPath });
   await writeTestIdentity(repoPath);
@@ -105,7 +105,7 @@ async function initSshRemoteRepo() {
 async function initBareWorktreeLayout() {
   const origin = await initReadGitBlobRepo();
   await runGit(["branch", "feature-a"], { cwd: origin });
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "bb-bare-layout-"));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "pult-bare-layout-"));
   tempDirs.push(root);
   await runGit(["clone", "--bare", origin, ".bare"], { cwd: root });
   await fs.writeFile(path.join(root, ".git"), "gitdir: ./.bare\n", "utf8");
@@ -132,7 +132,7 @@ describe("runGit", () => {
     const repoPath = await initEmptyRepo();
 
     await expect(
-      runGit(["config", "--local", "--get", "bb.missing-setting"], {
+      runGit(["config", "--local", "--get", "pult.missing-setting"], {
         cwd: repoPath,
       }),
     ).rejects.toMatchObject({
@@ -142,16 +142,16 @@ describe("runGit", () => {
     });
   });
 
-  it("scrubs inherited bb runtime env vars and node mode", async () => {
+  it("scrubs inherited Pult runtime env vars and node mode", async () => {
     const repoPath = await initEmptyRepo();
-    vi.stubEnv("BB_DATA_DIR", "/tmp/leaked-bb-data");
+    vi.stubEnv("PULT_DATA_DIR", "/tmp/leaked-pult-data");
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("OPENAI_API_KEY", "external-secret");
 
     const result = await runGit(
       [
         "-c",
-        `alias.env-probe=!printf '%s|%s|%s' "\${BB_DATA_DIR-missing}" "\${NODE_ENV-missing}" "\${OPENAI_API_KEY-missing}"`,
+        `alias.env-probe=!printf '%s|%s|%s' "\${PULT_DATA_DIR-missing}" "\${NODE_ENV-missing}" "\${OPENAI_API_KEY-missing}"`,
         "env-probe",
       ],
       { cwd: repoPath },
@@ -165,7 +165,7 @@ describe("user Git settings on machine reads", () => {
   let templatePath: string;
 
   beforeAll(async () => {
-    templatePath = await fs.mkdtemp(path.join(os.tmpdir(), "bb-git-display-"));
+    templatePath = await fs.mkdtemp(path.join(os.tmpdir(), "pult-git-display-"));
     await runGit(["init", "-b", "main"], { cwd: templatePath });
     await writeTestIdentity(templatePath);
     await fs.mkdir(path.join(templatePath, "app"));
@@ -191,7 +191,7 @@ describe("user Git settings on machine reads", () => {
   afterAll(() => fs.rm(templatePath, { recursive: true, force: true }));
 
   async function repoWithConfig(config: Record<string, string>) {
-    const parent = await fs.mkdtemp(path.join(os.tmpdir(), "bb-git-display-"));
+    const parent = await fs.mkdtemp(path.join(os.tmpdir(), "pult-git-display-"));
     tempDirs.push(parent);
     const repoPath = path.join(parent, "repo");
     await fs.cp(templatePath, repoPath, { recursive: true });
@@ -244,7 +244,7 @@ describe("user Git settings on machine reads", () => {
   it.skipIf(process.platform === "win32")(
     "reads Git messages in English when the user's language is translated",
     async () => {
-      const binPath = await fs.mkdtemp(path.join(os.tmpdir(), "bb-git-lang-"));
+      const binPath = await fs.mkdtemp(path.join(os.tmpdir(), "pult-git-lang-"));
       tempDirs.push(binPath);
       await fs.writeFile(
         path.join(binPath, "git"),
@@ -279,7 +279,7 @@ describe("user Git settings on machine reads", () => {
   it("keeps inherited and caller Git config alongside the overrides", async () => {
     const repoPath = await repoWithConfig({});
     vi.stubEnv("GIT_CONFIG_COUNT", "1");
-    vi.stubEnv("GIT_CONFIG_KEY_0", "bb.inherited");
+    vi.stubEnv("GIT_CONFIG_KEY_0", "pult.inherited");
     vi.stubEnv("GIT_CONFIG_VALUE_0", "machine");
 
     const readConfig = async (key: string) =>
@@ -296,7 +296,7 @@ describe("user Git settings on machine reads", () => {
 
     await expect(
       Promise.all(
-        ["bb.inherited", "color.ui", "core.splitIndex"].map(readConfig),
+        ["pult.inherited", "color.ui", "core.splitIndex"].map(readConfig),
       ),
     ).resolves.toEqual(["machine", "never", "false"]);
   });
@@ -318,7 +318,7 @@ describe("user Git settings on machine reads", () => {
       const allowedSigners = path.join(path.dirname(repoPath), "signers");
       await fs.writeFile(
         allowedSigners,
-        `bb@example.com ${await fs.readFile(`${keyPath}.pub`, "utf8")}`,
+        `pult@example.com ${await fs.readFile(`${keyPath}.pub`, "utf8")}`,
       );
       for (const [key, value] of [
         ["gpg.format", "ssh"],
@@ -350,7 +350,7 @@ describe("user Git settings on machine reads", () => {
 describe("detectGitRepoKind", () => {
   it("tells a bare repository root apart from its worktrees and plain directories", async () => {
     const { root, worktreePath } = await initBareWorktreeLayout();
-    const plainDir = await fs.mkdtemp(path.join(os.tmpdir(), "bb-plain-dir-"));
+    const plainDir = await fs.mkdtemp(path.join(os.tmpdir(), "pult-plain-dir-"));
     tempDirs.push(plainDir);
 
     await expect(detectGitRepoKind(root)).resolves.toBe("bare");
@@ -394,7 +394,7 @@ describe("readDefaultBranchRefs", () => {
 
   beforeAll(async () => {
     defaultBranchTemplate = await fs.mkdtemp(
-      path.join(os.tmpdir(), "bb-default-branch-template-"),
+      path.join(os.tmpdir(), "pult-default-branch-template-"),
     );
     await populateReadGitBlobRepo(defaultBranchTemplate);
     const options = { cwd: defaultBranchTemplate };
@@ -417,7 +417,7 @@ describe("readDefaultBranchRefs", () => {
   });
 
   async function copyDefaultBranchRepo() {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "bb-default-branch-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "pult-default-branch-"));
     tempDirs.push(root);
     await fs.cp(defaultBranchTemplate, root, { recursive: true });
     return root;
@@ -589,10 +589,10 @@ describe("command timeouts", () => {
 describe("user-shell Git resolution", () => {
   it("uses the resolved shell PATH for Git commands", async () => {
     const workspacePath = await fs.mkdtemp(
-      path.join(os.tmpdir(), "bb-git-shell-path-workspace-"),
+      path.join(os.tmpdir(), "pult-git-shell-path-workspace-"),
     );
     const binPath = await fs.mkdtemp(
-      path.join(os.tmpdir(), "bb-git-shell-path-bin-"),
+      path.join(os.tmpdir(), "pult-git-shell-path-bin-"),
     );
     tempDirs.push(workspacePath, binPath);
     await fs.writeFile(

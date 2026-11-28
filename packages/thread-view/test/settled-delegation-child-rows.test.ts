@@ -1,4 +1,4 @@
-import { mapTimelineRowTree, type TimelineRow } from "@bb/server-contract";
+import { mapTimelineRowTree, type TimelineRow } from "@pult/server-contract";
 import { describe, expect, it } from "vitest";
 import { buildThreadTimelineFromEvents } from "../src/index.js";
 import { EMPTY_ACCEPTED_CLIENT_REQUEST_CONTEXT } from "../src/accepted-client-request-context.js";

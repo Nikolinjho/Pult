@@ -1,4 +1,4 @@
-import { prependOlderTimelineRows } from "@bb/client-core";
+import { prependOlderTimelineRows } from "@pult/client-core";
 import {
   infiniteQueryOptions,
   queryOptions,
@@ -10,8 +10,8 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { COMPACT_VIEWPORT_QUERY } from "@bb/shared-ui/hooks/use-compact-viewport";
-import { useMediaQuery } from "@bb/shared-ui/hooks/use-media-query";
+import { COMPACT_VIEWPORT_QUERY } from "@pult/shared-ui/hooks/use-compact-viewport";
+import { useMediaQuery } from "@pult/shared-ui/hooks/use-media-query";
 import type {
   PromptHistoryResponse,
   ThreadQueuedMessageListResponse,
@@ -22,8 +22,8 @@ import type {
   ThreadTimelineResponse,
   TimelineRow,
   TimelineTurnSummaryDetailsResponse,
-} from "@bb/server-contract";
-import type { FilePreview } from "@bb/client-core";
+} from "@pult/server-contract";
+import type { FilePreview } from "@pult/client-core";
 import type { PathListOptions } from "@/lib/path-list-options";
 import type { ThreadStorageFileListOptions } from "@/lib/thread-storage-files";
 import * as api from "@/lib/api";

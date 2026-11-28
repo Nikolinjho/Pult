@@ -1,4 +1,4 @@
-import { HOST_TAILWIND_VERSION } from "@bb/plugin-build/host-tailwind-version";
+import { HOST_TAILWIND_VERSION } from "@pult/plugin-build/host-tailwind-version";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createServer, type Server } from "node:http";
@@ -8,8 +8,8 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { upsertInstalledPlugin } from "@bb/db";
-import { PLUGIN_SDK_MAJOR, PLUGIN_SDK_VERSION } from "@bb/domain";
+import { upsertInstalledPlugin } from "@pult/db";
+import { PLUGIN_SDK_MAJOR, PLUGIN_SDK_VERSION } from "@pult/domain";
 import {
   createTestAppHarness,
   type TestAppHarness,
@@ -55,7 +55,7 @@ function npmPersistence(packageName: string, version: string) {
   };
 }
 
-const SERVER_SOURCE = `export default function plugin(bb: any) { bb.log.info("loaded"); }`;
+const SERVER_SOURCE = `export default function plugin(pult: any) { pult.log.info("loaded"); }`;
 const APP_SOURCE = `export default function App() {\n  return <div className="line-clamp-2">hi</div>;\n}\n`;
 const COMPRESSIBLE_APP_SOURCE = `const payload = ${JSON.stringify(
   "compressible plugin bundle payload ".repeat(200),
@@ -76,7 +76,7 @@ async function writeAppPluginFixture(
     JSON.stringify({
       name: options.name,
       version: "0.1.0",
-      bb: {
+      pult: {
         name: "App bundle fixture",
         description: "Plugin app bundle fixture.",
         branding: { icon: "Zap" },
@@ -107,9 +107,9 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
   });
 
   it("builds path installs at install time and serves hash-cached assets", async () => {
-    const rootDir = join(harness.config.dataDir, "fixtures", "bb-plugin-appy");
+    const rootDir = join(harness.config.dataDir, "fixtures", "pult-plugin-appy");
     await writeAppPluginFixture(rootDir, {
-      name: "bb-plugin-appy",
+      name: "pult-plugin-appy",
       appSource: COMPRESSIBLE_APP_SOURCE,
     });
 
@@ -193,7 +193,7 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
     const cssText = await css.text();
     expect(cssText).toContain("line-clamp-2");
     const scope =
-      ":where([data-bb-plugin=appy],[data-bb-plugin-root]:not([data-bb-plugin]))";
+      ":where([data-pult-plugin=appy],[data-pult-plugin-root]:not([data-pult-plugin]))";
     expect(cssText).toContain(`${scope} .line-clamp-2`);
     expect(cssText).toContain(`${scope}.line-clamp-2`);
     expect(cssText).not.toMatch(/@layer utilities\{\./);
@@ -259,27 +259,27 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
   }, 60_000);
 
   it("serves narrowed CSS only to capable clients with independent compression variants", async () => {
-    const rootDir = join(harness.config.dataDir, "fixtures", "bb-plugin-owned");
+    const rootDir = join(harness.config.dataDir, "fixtures", "pult-plugin-owned");
     await writeAppPluginFixture(rootDir, {
-      name: "bb-plugin-owned",
+      name: "pult-plugin-owned",
       appSource: COMPRESSIBLE_APP_SOURCE,
     });
     const entry = await harness.pluginService.installPath(rootDir);
     const bundle = entry.app.bundle;
     if (bundle === null) throw new Error("missing built app bundle");
     const legacy = await readFile(join(rootDir, "dist", "app.css"), "utf8");
-    expect(legacy).toContain(",[data-bb-plugin-root]:not([data-bb-plugin])");
+    expect(legacy).toContain(",[data-pult-plugin-root]:not([data-pult-plugin])");
     const owned = legacy.replaceAll(
-      ",[data-bb-plugin-root]:not([data-bb-plugin])",
+      ",[data-pult-plugin-root]:not([data-pult-plugin])",
       "",
     );
-    expect(owned).toContain(":where([data-bb-plugin=owned]) .line-clamp-2");
+    expect(owned).toContain(":where([data-pult-plugin=owned]) .line-clamp-2");
     const keyed = owned.replaceAll(
-      "[data-bb-plugin=owned]",
-      "[data-bb-plugin-scope-owned]",
+      "[data-pult-plugin=owned]",
+      "[data-pult-plugin-scope-owned]",
     );
     expect(keyed).toContain(
-      ":where([data-bb-plugin-scope-owned]) .line-clamp-2",
+      ":where([data-pult-plugin-scope-owned]) .line-clamp-2",
     );
     await writeFile(join(rootDir, "dist", "app.css"), "changed after snapshot");
     for (const url of [
@@ -328,9 +328,9 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
               expect(css).not.toContain(":root");
               expect(css).toContain("line-clamp-2");
               expect(
-                css.includes("[data-bb-plugin-root]:not([data-bb-plugin])"),
+                css.includes("[data-pult-plugin-root]:not([data-pult-plugin])"),
               ).toBe(scope === null || scope === "unknown");
-              expect(css.includes("[data-bb-plugin=owned]")).toBe(
+              expect(css.includes("[data-pult-plugin=owned]")).toBe(
                 scope !== "plugin-attribute-v1",
               );
             } else {
@@ -343,19 +343,19 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
   }, 60_000);
 
   it("narrows CSS only as far as the bundle's plugin roots allow", async () => {
-    const rootDir = join(harness.config.dataDir, "fixtures", "bb-plugin-scope");
-    await writeAppPluginFixture(rootDir, { name: "bb-plugin-scope" });
+    const rootDir = join(harness.config.dataDir, "fixtures", "pult-plugin-scope");
+    await writeAppPluginFixture(rootDir, { name: "pult-plugin-scope" });
     const dist = join(rootDir, "dist");
     await mkdir(dist, { recursive: true });
     const legacy =
-      "@layer utilities{:where([data-bb-plugin=scope],[data-bb-plugin-root]:not([data-bb-plugin])) .p-2{padding:.5rem}}" +
-      "[data-bb-plugin-root]:not([data-bb-plugin]) .authored{color:red}";
+      "@layer utilities{:where([data-pult-plugin=scope],[data-pult-plugin-root]:not([data-pult-plugin])) .p-2{padding:.5rem}}" +
+      "[data-pult-plugin-root]:not([data-pult-plugin]) .authored{color:red}";
     const owned =
-      "@layer utilities{:where([data-bb-plugin=scope]) .p-2{padding:.5rem}}" +
-      "[data-bb-plugin-root]:not([data-bb-plugin]) .authored{color:red}";
+      "@layer utilities{:where([data-pult-plugin=scope]) .p-2{padding:.5rem}}" +
+      "[data-pult-plugin-root]:not([data-pult-plugin]) .authored{color:red}";
     const keyed =
-      "@layer utilities{:where([data-bb-plugin-scope-scope]) .p-2{padding:.5rem}}" +
-      "[data-bb-plugin-root]:not([data-bb-plugin]) .authored{color:red}";
+      "@layer utilities{:where([data-pult-plugin-scope-scope]) .p-2{padding:.5rem}}" +
+      "[data-pult-plugin-root]:not([data-pult-plugin]) .authored{color:red}";
     await writeFile(join(dist, "app.css"), legacy);
     await writeFile(
       join(dist, "app.meta.json"),
@@ -365,9 +365,9 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
       }),
     );
     upsertInstalledPlugin(harness.db, {
-      ...npmPersistence("bb-plugin-scope", "0.1.0"),
+      ...npmPersistence("pult-plugin-scope", "0.1.0"),
       id: "scope",
-      source: "npm:bb-plugin-scope@0.1.0",
+      source: "npm:pult-plugin-scope@0.1.0",
       rootDir,
       version: "0.1.0",
       enabled: true,
@@ -376,12 +376,12 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
     const scenarios = [
       { js: "export default {};", owned, keyed },
       {
-        js: 'export const p={"data-bb-plugin-root":"","data-bb-plugin":"scope"};',
+        js: 'export const p={"data-pult-plugin-root":"","data-pult-plugin":"scope"};',
         owned,
         keyed,
       },
       {
-        js: 'export const p={"data-bb-plugin-root":""};',
+        js: 'export const p={"data-pult-plugin-root":""};',
         owned: legacy,
         keyed: legacy,
       },
@@ -413,10 +413,10 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
     const rootDir = join(
       harness.config.dataDir,
       "fixtures",
-      "bb-plugin-headless",
+      "pult-plugin-headless",
     );
     await writeAppPluginFixture(rootDir, {
-      name: "bb-plugin-headless",
+      name: "pult-plugin-headless",
       app: false,
     });
     const entry = await harness.pluginService.installPath(rootDir);
@@ -433,12 +433,12 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
     const rootDir = join(
       harness.config.dataDir,
       "fixtures",
-      "bb-plugin-typed-rpc",
+      "pult-plugin-typed-rpc",
     );
     await writeAppPluginFixture(rootDir, {
-      name: "bb-plugin-typed-rpc",
+      name: "pult-plugin-typed-rpc",
       serverSource: `
-        import { defineRpcContract } from "@get-bb/plugin-sdk";
+        import { defineRpcContract } from "@pult/plugin-sdk";
         import { z } from "zod";
         const BACKEND_ONLY_SENTINEL = "backend-contract-must-not-bundle";
         export const rpcContract = defineRpcContract({
@@ -447,13 +447,13 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
             output: z.object({ value: z.string() }),
           },
         });
-        export default function plugin(bb: any) {
+        export default function plugin(pult: any) {
           void BACKEND_ONLY_SENTINEL;
-          bb.rpc.register(rpcContract, { echo: (input: any) => input });
+          pult.rpc.register(rpcContract, { echo: (input: any) => input });
         }
       `,
       appSource: `
-        import { definePluginApp, useRpc } from "@get-bb/plugin-sdk/app";
+        import { definePluginApp, useRpc } from "@pult/plugin-sdk/app";
         import type { rpcContract } from "./server";
         function Panel() {
           const rpc = useRpc<typeof rpcContract>();
@@ -475,9 +475,9 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
   }, 60_000);
 
   it("fails the install when the frontend build fails", async () => {
-    const rootDir = join(harness.config.dataDir, "fixtures", "bb-plugin-bad");
+    const rootDir = join(harness.config.dataDir, "fixtures", "pult-plugin-bad");
     await writeAppPluginFixture(rootDir, {
-      name: "bb-plugin-bad",
+      name: "pult-plugin-bad",
       appSource: "export default function App( {\n",
     });
     await expect(
@@ -487,8 +487,8 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
   }, 60_000);
 
   it("rebuilds a path plugin at load when the recorded SDK version is stale", async () => {
-    const rootDir = join(harness.config.dataDir, "fixtures", "bb-plugin-aged");
-    await writeAppPluginFixture(rootDir, { name: "bb-plugin-aged" });
+    const rootDir = join(harness.config.dataDir, "fixtures", "pult-plugin-aged");
+    await writeAppPluginFixture(rootDir, { name: "pult-plugin-aged" });
     await harness.pluginService.installPath(rootDir);
 
     const metaPath = join(rootDir, "dist", "app.meta.json");
@@ -508,8 +508,8 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
   }, 120_000);
 
   it("keeps an npm plugin's backend running with compatible:false on a major mismatch (no rebuild)", async () => {
-    const rootDir = join(harness.config.dataDir, "fixtures", "bb-plugin-oldie");
-    await writeAppPluginFixture(rootDir, { name: "bb-plugin-oldie" });
+    const rootDir = join(harness.config.dataDir, "fixtures", "pult-plugin-oldie");
+    await writeAppPluginFixture(rootDir, { name: "pult-plugin-oldie" });
     const staleMajor = PLUGIN_SDK_MAJOR + 1;
     await mkdir(join(rootDir, "dist"), { recursive: true });
     await writeFile(join(rootDir, "dist", "app.js"), "export default {};\n");
@@ -518,9 +518,9 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
       JSON.stringify({ sdkMajor: staleMajor, sdkVersion: `${staleMajor}.0.0` }),
     );
     upsertInstalledPlugin(harness.db, {
-      ...npmPersistence("bb-plugin-oldie", "0.1.0"),
+      ...npmPersistence("pult-plugin-oldie", "0.1.0"),
       id: "oldie",
-      source: "npm:bb-plugin-oldie@0.1.0",
+      source: "npm:pult-plugin-oldie@0.1.0",
       rootDir,
       version: "0.1.0",
       enabled: true,
@@ -549,9 +549,9 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
     expect(js.status).toBe(200);
   });
 
-  it("refreshes the served bundle hash on reload-by-id after dist changes (bb plugin dev cycle)", async () => {
-    const rootDir = join(harness.config.dataDir, "fixtures", "bb-plugin-devy");
-    await writeAppPluginFixture(rootDir, { name: "bb-plugin-devy" });
+  it("refreshes the served bundle hash on reload-by-id after dist changes (pult plugin dev cycle)", async () => {
+    const rootDir = join(harness.config.dataDir, "fixtures", "pult-plugin-devy");
+    await writeAppPluginFixture(rootDir, { name: "pult-plugin-devy" });
     await mkdir(join(rootDir, "dist"), { recursive: true });
     await writeFile(join(rootDir, "dist", "app.js"), "export default 1;\n");
     await writeFile(
@@ -562,9 +562,9 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
       }),
     );
     upsertInstalledPlugin(harness.db, {
-      ...npmPersistence("bb-plugin-devy", "0.1.0"),
+      ...npmPersistence("pult-plugin-devy", "0.1.0"),
       id: "devy",
-      source: "npm:bb-plugin-devy@0.1.0",
+      source: "npm:pult-plugin-devy@0.1.0",
       rootDir,
       version: "0.1.0",
       enabled: true,
@@ -600,9 +600,9 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
     const rootDir = join(
       harness.config.dataDir,
       "fixtures",
-      "bb-plugin-brittle",
+      "pult-plugin-brittle",
     );
-    await writeAppPluginFixture(rootDir, { name: "bb-plugin-brittle" });
+    await writeAppPluginFixture(rootDir, { name: "pult-plugin-brittle" });
     await harness.pluginService.installPath(rootDir);
     const before = harness.pluginService
       .list()
@@ -632,8 +632,8 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
   }, 120_000);
 
   it("re-keys the bundle hash when only the meta changes (same js/css)", async () => {
-    const rootDir = join(harness.config.dataDir, "fixtures", "bb-plugin-meta");
-    await writeAppPluginFixture(rootDir, { name: "bb-plugin-meta" });
+    const rootDir = join(harness.config.dataDir, "fixtures", "pult-plugin-meta");
+    await writeAppPluginFixture(rootDir, { name: "pult-plugin-meta" });
     await mkdir(join(rootDir, "dist"), { recursive: true });
     await writeFile(join(rootDir, "dist", "app.js"), "export default 1;\n");
     await writeFile(
@@ -644,9 +644,9 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
       }),
     );
     upsertInstalledPlugin(harness.db, {
-      ...npmPersistence("bb-plugin-meta", "0.1.0"),
+      ...npmPersistence("pult-plugin-meta", "0.1.0"),
       id: "meta",
-      source: "npm:bb-plugin-meta@0.1.0",
+      source: "npm:pult-plugin-meta@0.1.0",
       rootDir,
       version: "0.1.0",
       enabled: true,
@@ -675,15 +675,15 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
     const rootDir = join(
       harness.config.dataDir,
       "fixtures",
-      "bb-plugin-malformed",
+      "pult-plugin-malformed",
     );
-    await writeAppPluginFixture(rootDir, { name: "bb-plugin-malformed" });
+    await writeAppPluginFixture(rootDir, { name: "pult-plugin-malformed" });
     await mkdir(join(rootDir, "dist"), { recursive: true });
     await writeFile(join(rootDir, "dist", "app.js"), "export default 1;\n");
     upsertInstalledPlugin(harness.db, {
-      ...npmPersistence("bb-plugin-malformed", "0.1.0"),
+      ...npmPersistence("pult-plugin-malformed", "0.1.0"),
       id: "malformed",
-      source: "npm:bb-plugin-malformed@0.1.0",
+      source: "npm:pult-plugin-malformed@0.1.0",
       rootDir,
       version: "0.1.0",
       enabled: true,
@@ -717,8 +717,8 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
   });
 
   it("stops serving assets when the plugin is disabled", async () => {
-    const rootDir = join(harness.config.dataDir, "fixtures", "bb-plugin-gated");
-    await writeAppPluginFixture(rootDir, { name: "bb-plugin-gated" });
+    const rootDir = join(harness.config.dataDir, "fixtures", "pult-plugin-gated");
+    await writeAppPluginFixture(rootDir, { name: "pult-plugin-gated" });
     await mkdir(join(rootDir, "dist"), { recursive: true });
     await writeFile(join(rootDir, "dist", "app.js"), "export default 1;\n");
     await writeFile(
@@ -729,9 +729,9 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
       }),
     );
     upsertInstalledPlugin(harness.db, {
-      ...npmPersistence("bb-plugin-gated", "0.1.0"),
+      ...npmPersistence("pult-plugin-gated", "0.1.0"),
       id: "gated",
-      source: "npm:bb-plugin-gated@0.1.0",
+      source: "npm:pult-plugin-gated@0.1.0",
       rootDir,
       version: "0.1.0",
       enabled: true,
@@ -753,12 +753,12 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
   });
 
   it("reports bundle:null when an npm plugin's dist is missing at load", async () => {
-    const rootDir = join(harness.config.dataDir, "fixtures", "bb-plugin-bare");
-    await writeAppPluginFixture(rootDir, { name: "bb-plugin-bare" });
+    const rootDir = join(harness.config.dataDir, "fixtures", "pult-plugin-bare");
+    await writeAppPluginFixture(rootDir, { name: "pult-plugin-bare" });
     upsertInstalledPlugin(harness.db, {
-      ...npmPersistence("bb-plugin-bare", "0.1.0"),
+      ...npmPersistence("pult-plugin-bare", "0.1.0"),
       id: "bare",
-      source: "npm:bb-plugin-bare@0.1.0",
+      source: "npm:pult-plugin-bare@0.1.0",
       rootDir,
       version: "0.1.0",
       enabled: true,
@@ -785,11 +785,11 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
         const workDir = join(harness.config.dataDir, "npm-work");
 
         const noDistDir = join(workDir, "no-dist");
-        await writeAppPluginFixture(noDistDir, { name: "bb-plugin-nodist" });
+        await writeAppPluginFixture(noDistDir, { name: "pult-plugin-nodist" });
 
         const prebuiltDir = join(workDir, "prebuilt");
         await writeAppPluginFixture(prebuiltDir, {
-          name: "bb-plugin-prebuilt",
+          name: "pult-plugin-prebuilt",
         });
         await mkdir(join(prebuiltDir, "dist"), { recursive: true });
         await writeFile(
@@ -806,7 +806,7 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
 
         const partialDir = join(workDir, "partial");
         await writeAppPluginFixture(partialDir, {
-          name: "bb-plugin-partial",
+          name: "pult-plugin-partial",
         });
         await mkdir(join(partialDir, "dist"), { recursive: true });
         await writeFile(
@@ -833,9 +833,9 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
         await mkdir(packDir, { recursive: true });
         const tarballs = new Map<string, Buffer>();
         for (const [name, dir] of [
-          ["bb-plugin-nodist", noDistDir],
-          ["bb-plugin-prebuilt", prebuiltDir],
-          ["bb-plugin-partial", partialDir],
+          ["pult-plugin-nodist", noDistDir],
+          ["pult-plugin-prebuilt", prebuiltDir],
+          ["pult-plugin-partial", partialDir],
         ] as const) {
           await run("npm", ["pack", "--pack-destination", packDir], {
             cwd: dir,
@@ -898,7 +898,7 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
         process.env.npm_config_cache = join(workDir, "npm-cache");
         try {
           await expect(
-            harness.pluginService.install("npm:bb-plugin-nodist@0.1.0", {
+            harness.pluginService.install("npm:pult-plugin-nodist@0.1.0", {
               kind: "root",
             }),
           ).rejects.toThrowError(/must publish a prebuilt bundle/);
@@ -907,12 +907,12 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
             harness.config.dataDir,
             "plugins",
             "npm",
-            "bb-plugin-nodist@0.1.0",
+            "pult-plugin-nodist@0.1.0",
           );
           await expect(stat(prefix)).rejects.toThrowError();
 
           await expect(
-            harness.pluginService.install("npm:bb-plugin-partial@0.1.0", {
+            harness.pluginService.install("npm:pult-plugin-partial@0.1.0", {
               kind: "root",
             }),
           ).rejects.toThrowError(
@@ -922,14 +922,14 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
             harness.config.dataDir,
             "plugins",
             "npm",
-            "bb-plugin-partial@0.1.0",
+            "pult-plugin-partial@0.1.0",
           );
           await expect(stat(partialPrefix)).rejects.toThrowError();
           await expect(stat(`${partialPrefix}.staging`)).rejects.toThrowError();
           expect(harness.pluginService.list()).toHaveLength(0);
 
           const entry = await harness.pluginService.install(
-            "npm:bb-plugin-prebuilt@0.1.0",
+            "npm:pult-plugin-prebuilt@0.1.0",
             { kind: "root" },
           );
           expect(entry.status).toBe("running");

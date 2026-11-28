@@ -110,7 +110,7 @@ function seedCredentials(db: DbConnection, hostIds: readonly string[]): string {
   insertAuthUserIfMissing(db, {
     id: SYSTEM_USER_ID,
     name: "Machine Auth System",
-    email: "query-costs-machine-auth@bb.internal",
+    email: "query-costs-machine-auth@pult.internal",
     now: new Date(now),
   });
   let redeemable = "";
@@ -317,7 +317,7 @@ const CASES: readonly QueryCostCase<CredentialsAttachmentsSeed>[] = [
       insertAuthUserIfMissing(db, {
         id: SYSTEM_USER_ID,
         name: "Machine Auth System",
-        email: "query-costs-machine-auth@bb.internal",
+        email: "query-costs-machine-auth@pult.internal",
         now: new Date(),
       }),
   },

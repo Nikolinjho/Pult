@@ -1,4 +1,4 @@
-import { turnScope } from "@bb/domain";
+import { turnScope } from "@pult/domain";
 import { describe, expect, it } from "vitest";
 import { groupCompletedTurnMessages } from "../src/completed-turn-grouping.js";
 import type { CompletedTurnMessageGroups } from "../src/completed-turn-grouping.js";
@@ -136,11 +136,11 @@ function summarySourceMessageIds(
 }
 
 describe("groupCompletedTurnMessages", () => {
-  it("keeps a bb thread tell command out of the summary", () => {
+  it("keeps a pult thread tell command out of the summary", () => {
     const before = commandMessage({ id: "command-1", seq: 1 });
     const sent = {
       ...commandMessage({ id: "sent", seq: 2 }),
-      command: 'bb thread tell thr_wrkr234567 "Is it ready?"',
+      command: 'pult thread tell thr_wrkr234567 "Is it ready?"',
     };
     const after = commandMessage({ id: "command-2", seq: 3 });
     const groups = groupCompletedTurnMessages(

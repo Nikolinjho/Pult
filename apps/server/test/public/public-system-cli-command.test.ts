@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { SystemCliCommandStatus } from "@bb/server-contract";
+import type { SystemCliCommandStatus } from "@pult/server-contract";
 import type { CliCommandService } from "../../src/services/system/cli-command.js";
 import { readJson } from "../helpers/json.js";
 import { withTestHarness } from "../helpers/test-app.js";
 
 const API = "/api/v1/system/cli-command";
-const MACHINE_HEADERS = { "x-bb-gate-auth": "machine" };
+const MACHINE_HEADERS = { "x-pult-gate-auth": "machine" };
 
 function recordingService(): {
   calls: string[];
@@ -13,7 +13,7 @@ function recordingService(): {
 } {
   const calls: string[] = [];
   const status = (installed: boolean): SystemCliCommandStatus => ({
-    installedPath: installed ? "/home/me/.local/bin/bb" : null,
+    installedPath: installed ? "/home/me/.local/bin/pult" : null,
     onPath: installed,
     shadowedBy: null,
     supported: true,
@@ -38,7 +38,7 @@ function recordingService(): {
 }
 
 describe("/api/v1/system/cli-command", () => {
-  it("reports the bb command as unavailable when bb runs without the launcher", () =>
+  it("reports the pult command as unavailable when Pult runs without the launcher", () =>
     withTestHarness(async (harness) => {
       const response = await harness.app.request(API);
 
@@ -67,7 +67,7 @@ describe("/api/v1/system/cli-command", () => {
       });
       expect(installed.status).toBe(200);
       expect(await readJson(installed)).toMatchObject({
-        installedPath: "/home/me/.local/bin/bb",
+        installedPath: "/home/me/.local/bin/pult",
         onPath: true,
       });
 

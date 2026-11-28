@@ -13,8 +13,8 @@ import {
   type DbConnection,
   type RerootServerOwnedPathsResult,
   type SwapServerHostRolesResult,
-} from "@bb/db";
-import { appSettingsSchema, CORE_PLUGIN_DIRECTORIES } from "@bb/domain";
+} from "@pult/db";
+import { appSettingsSchema, CORE_PLUGIN_DIRECTORIES } from "@pult/domain";
 import {
   readLastServerMoveFile,
   readServerImportFile,
@@ -23,7 +23,7 @@ import {
   writeLastServerMoveFile,
   writeServerImportFile,
   type ServerImportFile,
-} from "@bb/server-archive";
+} from "@pult/server-archive";
 import { z } from "zod";
 import type { AppDeps, ServerLogger } from "../../types.js";
 import { readPrimaryHostIdFromDataDir } from "../hosts/primary-host.js";
@@ -42,7 +42,7 @@ const PLUGIN_SNAPSHOTS_RELATIVE_PATH = [
 const PREVIOUS_REGISTRATION_FILE_NAME = "previous-registration.json";
 const REGISTRATION_PATH_KEYS = ["rootDir", "sourcePath"] as const;
 const CONNECT_CREDENTIAL_KEY = "credential";
-const CONNECT_CREDENTIAL_PLUGIN_IDS = ["bb-account", "connect"] as const;
+const CONNECT_CREDENTIAL_PLUGIN_IDS = ["pult-account", "connect"] as const;
 
 const connectCredentialUrlSchema = z
   .object({ serverUrl: z.string().min(1) })
@@ -352,7 +352,7 @@ export async function refuseInterruptedServerImport(
   if (status.kind !== "interrupted") {
     return;
   }
-  const message = `bb server import into ${args.dataDir} was interrupted, so this server won't start on partial data. Run bb server import <file> --data-dir ${args.dataDir} again; it rolls back the interrupted import first.`;
+  const message = `pult server import into ${args.dataDir} was interrupted, so this server won't start on partial data. Run pult server import <file> --data-dir ${args.dataDir} again; it rolls back the interrupted import first.`;
   args.logger.error({ dataDir: args.dataDir }, message);
   throw new Error(message);
 }

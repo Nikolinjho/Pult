@@ -1,4 +1,4 @@
-import type { ComposerSubmitExtras } from "@get-bb/plugin-sdk/internal/composer-handle";
+import type { ComposerSubmitExtras } from "@pult/plugin-sdk/internal/composer-handle";
 import type {
   PendingInteraction,
   PermissionMode,
@@ -6,14 +6,14 @@ import type {
   ResolvedThreadExecutionOptions,
   ThreadQueuedMessage,
   ThreadTimelineActivePromptMode,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   ExistingThreadExecutionInputSources,
   TimelineWorkflowWorkRow,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
-import type { PromptDraftAttachment, PromptDraftState } from "@bb/client-core";
+import type { PromptDraftAttachment, PromptDraftState } from "@pult/client-core";
 import type { TypeaheadConfig } from "@/components/promptbox/ComposerBox";
 import type {
   ComposerDraftStore,
@@ -46,7 +46,7 @@ export const promptAreaMocks = {
     seedIfEmpty: vi.fn(),
     setDraft: vi.fn(),
     setTextAndMentions: vi.fn(),
-    storageKey: "bb.promptbox.contents-proj_1-thr_1-3",
+    storageKey: "pult.promptbox.contents-proj_1-thr_1-3",
     subscribe: vi.fn((_listener: () => void) => () => {}),
     text: "",
   },

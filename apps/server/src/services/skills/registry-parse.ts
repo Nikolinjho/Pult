@@ -3,8 +3,8 @@ import type {
   RegistrySkill,
   RegistrySkillDetail,
   RegistrySkillFile,
-} from "@bb/server-contract";
-import { sliceUtf16Head } from "@bb/text-utils";
+} from "@pult/server-contract";
+import { sliceUtf16Head } from "@pult/text-utils";
 
 export const SKILLS_BASE_URL = "https://www.skills.sh";
 const DEFAULT_PAGE_SIZE = 24;

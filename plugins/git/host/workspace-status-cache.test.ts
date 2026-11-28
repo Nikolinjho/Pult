@@ -2,9 +2,9 @@ import { tmpdir } from "node:os";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
-import { createDeferredPromise, initRepo, makeTempDir } from "@bb/test-helpers";
+import { createDeferredPromise, initRepo, makeTempDir } from "@pult/test-helpers";
 import { WorkspaceReads } from "./workspace-reads.js";
-import { runGit } from "bb-environment-provider-host/workspace-git";
+import { runGit } from "pult-environment-provider-host/workspace-git";
 
 let freshReads = 0;
 function fresh() {
@@ -13,11 +13,11 @@ function fresh() {
 }
 
 vi.mock(
-  "bb-environment-provider-host/workspace-git",
+  "pult-environment-provider-host/workspace-git",
   async (importOriginal) => {
     const actual =
       await importOriginal<
-        typeof import("bb-environment-provider-host/workspace-git")
+        typeof import("pult-environment-provider-host/workspace-git")
       >();
     return { ...actual, runGit: vi.fn(actual.runGit) };
   },
@@ -28,7 +28,7 @@ let initialCommit: string;
 
 beforeAll(async () => {
   initialRepository = await fs.mkdtemp(
-    path.join(tmpdir(), "bb-squash-template-"),
+    path.join(tmpdir(), "pult-squash-template-"),
   );
   await initRepo(initialRepository);
   initialCommit = (
@@ -64,7 +64,7 @@ function commitInput(
         : `M 100644 inline ${JSON.stringify(file)}\ndata ${Buffer.byteLength(text)}\n${text}\n`,
     )
     .join("");
-  return `commit refs/heads/${branch}\nmark :${mark}\ncommitter BB Tests <bb@example.com> ${timestamp} +0000\ndata ${Buffer.byteLength(subject) + 1}\n${subject}\n\nfrom ${parent}\n${changes}\n`;
+  return `commit refs/heads/${branch}\nmark :${mark}\ncommitter Pult Tests <pult@example.com> ${timestamp} +0000\ndata ${Buffer.byteLength(subject) + 1}\n${subject}\n\nfrom ${parent}\n${changes}\n`;
 }
 
 async function readUntilSquashChecked(repo: string) {
@@ -87,7 +87,7 @@ async function readUntilSquashChecked(repo: string) {
 
 it("reuses committed comparisons across readers while refreshing edits and moved refs", async () => {
   const repo = await copyInitialRepository(
-    await makeTempDir("bb-status-cache-"),
+    await makeTempDir("pult-status-cache-"),
   );
   await runGit(["checkout", "-b", "feature"], { cwd: repo });
   await fs.writeFile(path.join(repo, "feature.txt"), "feature\n");
@@ -144,15 +144,15 @@ it("reuses committed comparisons across readers while refreshing edits and moved
 
 it("returns degraded comparisons on Git failures without caching them", async () => {
   const repo = await copyInitialRepository(
-    await makeTempDir("bb-status-cache-failure-"),
+    await makeTempDir("pult-status-cache-failure-"),
   );
   await runGit(["checkout", "-b", "feature"], { cwd: repo });
   await fs.writeFile(path.join(repo, "feature.txt"), "feature\n");
   await runGit(["add", "."], { cwd: repo });
   await runGit(["commit", "-m", "Feature"], { cwd: repo });
   const actual = await vi.importActual<
-    typeof import("bb-environment-provider-host/workspace-git")
-  >("bb-environment-provider-host/workspace-git");
+    typeof import("pult-environment-provider-host/workspace-git")
+  >("pult-environment-provider-host/workspace-git");
   let fail = true;
   vi.mocked(runGit).mockImplementation(async (args, options) => {
     if (
@@ -196,7 +196,7 @@ async function createDivergedRepo({
   baseText = "main\n",
 } = {}) {
   const repo = await copyInitialRepository(
-    await makeTempDir("bb-squash-budget-"),
+    await makeTempDir("pult-squash-budget-"),
   );
   await runGit(["fast-import", "--quiet"], {
     cwd: repo,
@@ -284,8 +284,8 @@ it("filters irrelevant history beyond 200 commits and reports incomplete only at
 it("cancels an over-budget squash command and returns basic comparison data", async () => {
   const repo = await createDivergedRepo({ basePath: "feature.txt" });
   const actual = await vi.importActual<
-    typeof import("bb-environment-provider-host/workspace-git")
-  >("bb-environment-provider-host/workspace-git");
+    typeof import("pult-environment-provider-host/workspace-git")
+  >("pult-environment-provider-host/workspace-git");
   let canceled = false;
   const hashingStarted = createDeferredPromise<void>();
   vi.mocked(runGit).mockImplementation((args, options) => {
@@ -448,8 +448,8 @@ it("finishes a timed-out squash check on the next refresh without rehashing comm
   });
   await runGit(["reset", "--hard", "feature"], { cwd: repo });
   const actual = await vi.importActual<
-    typeof import("bb-environment-provider-host/workspace-git")
-  >("bb-environment-provider-host/workspace-git");
+    typeof import("pult-environment-provider-host/workspace-git")
+  >("pult-environment-provider-host/workspace-git");
   let interrupted = false;
   const interruptedPatch = createDeferredPromise<void>();
   vi.mocked(runGit).mockImplementation((args, options) => {
@@ -510,7 +510,7 @@ it("finishes a timed-out squash check on the next refresh without rehashing comm
 
 it("excludes cherry-picked commits on both sides but keeps same-file changes", async () => {
   const repo = await copyInitialRepository(
-    await makeTempDir("bb-status-cherry-pick-"),
+    await makeTempDir("pult-status-cherry-pick-"),
   );
   await runGit(["checkout", "-b", "feature"], { cwd: repo });
   await fs.writeFile(path.join(repo, "picked.txt"), "picked\n");
@@ -542,7 +542,7 @@ it("excludes cherry-picked commits on both sides but keeps same-file changes", a
 
 it("reads changes only for base commits that touch the branch's paths", async () => {
   const repo = await copyInitialRepository(
-    await makeTempDir("bb-status-path-limited-"),
+    await makeTempDir("pult-status-path-limited-"),
   );
   const picked = "picked dir/[1] picked.txt";
   const unrelated = Array.from({ length: 20 }, (_, i) =>
@@ -592,7 +592,7 @@ it("reads changes only for base commits that touch the branch's paths", async ()
 
 it("keeps renamed files compact when comparing squash patches", async () => {
   const repo = await copyInitialRepository(
-    await makeTempDir("bb-status-squash-rename-"),
+    await makeTempDir("pult-status-squash-rename-"),
   );
   const lines = Array.from({ length: 600_000 }, (_, i) => `line ${i}`);
   const original = `${lines.join("\n")}\n`;

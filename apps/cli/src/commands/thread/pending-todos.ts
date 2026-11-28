@@ -2,11 +2,11 @@ import type {
   ThreadTimelinePendingTodos,
   ThreadTimelinePendingTodoItem,
   ThreadTimelinePendingTodoItemStatus,
-} from "@bb/domain";
-import { BbHttpError, type BbSdk } from "@bb/sdk";
+} from "@pult/domain";
+import { PultHttpError, type PultSdk } from "@pult/sdk";
 
 interface FetchThreadPendingTodosArgs {
-  sdk: Pick<BbSdk, "threads">;
+  sdk: Pick<PultSdk, "threads">;
   threadId: string;
 }
 
@@ -19,7 +19,7 @@ export async function fetchThreadPendingTodos(
     });
     return headState.pendingTodos;
   } catch (error) {
-    if (error instanceof BbHttpError && error.status === 404) return null;
+    if (error instanceof PultHttpError && error.status === 404) return null;
     throw error;
   }
 }

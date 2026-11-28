@@ -11,7 +11,7 @@ import {
   onTestFinished,
   vi,
 } from "vitest";
-import { createProcessLifeline } from "@bb/test-helpers";
+import { createProcessLifeline } from "@pult/test-helpers";
 import { createAgentRuntime } from "./runtime.js";
 import {
   createScriptedEchoLaunch,
@@ -36,7 +36,7 @@ describe("acp process topology", () => {
   const runtimes: AgentRuntime[] = [];
 
   beforeEach(() => {
-    workspaceDir = mkdtempSync(join(tmpdir(), "bb-acp-topology-"));
+    workspaceDir = mkdtempSync(join(tmpdir(), "pult-acp-topology-"));
   });
 
   afterEach(async () => {

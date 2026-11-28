@@ -1,6 +1,6 @@
-import { getQueuedThreadMessage, listQueuedThreadMessages } from "@bb/db";
-import { threadScope, turnScope, turnRequestEventDataSchema } from "@bb/domain";
-import { groupHostDaemonEvents } from "@bb/host-daemon-contract";
+import { getQueuedThreadMessage, listQueuedThreadMessages } from "@pult/db";
+import { threadScope, turnScope, turnRequestEventDataSchema } from "@pult/domain";
+import { groupHostDaemonEvents } from "@pult/host-daemon-contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   finalizeStoppedThread,
@@ -27,7 +27,7 @@ import {
   waitForQueuedCommand,
 } from "../helpers/commands.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 function seedParentAndChild(
   harness: TestAppHarness,

@@ -215,12 +215,12 @@ describe("experimental_ProviderModelPicker test runtime", () => {
       serviceTier: "fast",
     });
     expect(
-      picker.getByTestId("bb-provider-model-picker").dataset.routingKind,
+      picker.getByTestId("pult-provider-model-picker").dataset.routingKind,
     ).toBe("host");
     expect(
-      picker.getByTestId("bb-provider-model-picker").dataset.routingId,
+      picker.getByTestId("pult-provider-model-picker").dataset.routingId,
     ).toBe("host-test");
-    expect(picker.getByTestId("bb-provider-model-picker").dataset.align).toBe(
+    expect(picker.getByTestId("pult-provider-model-picker").dataset.align).toBe(
       "end",
     );
   });
@@ -246,15 +246,15 @@ describe("experimental_PermissionModePicker test runtime", () => {
 
     expect(onChange).toHaveBeenCalledWith("full");
     expect(
-      picker.getByTestId("bb-permission-mode-picker").dataset.providerId,
+      picker.getByTestId("pult-permission-mode-picker").dataset.providerId,
     ).toBe("codex");
     expect(
-      picker.getByTestId("bb-permission-mode-picker").dataset.routingKind,
+      picker.getByTestId("pult-permission-mode-picker").dataset.routingKind,
     ).toBe("environment");
     expect(
-      picker.getByTestId("bb-permission-mode-picker").dataset.routingId,
+      picker.getByTestId("pult-permission-mode-picker").dataset.routingId,
     ).toBe("env-test");
-    expect(picker.getByTestId("bb-permission-mode-picker").dataset.align).toBe(
+    expect(picker.getByTestId("pult-permission-mode-picker").dataset.align).toBe(
       "start",
     );
   });
@@ -1483,7 +1483,7 @@ describe("loadPluginApp", () => {
         definePluginApp((builder) => {
           builder.slots.experimental_providerIcon({
             providerKind: "agent",
-            providerId: "bb-plugin-x/codex",
+            providerId: "pult-plugin-x/codex",
             icon: () => null,
           });
         }),
@@ -1559,7 +1559,7 @@ describe("loadPluginApp", () => {
   it("renders the ThreadChat stub with recorded props inside a slot", () => {
     const chatPanel = app.navPanels.find((panel) => panel.id === "chat")!;
     const slot = renderSlot(chatPanel, { subPath: "thr_42" });
-    const stub = slot.getByTestId("bb-thread-chat");
+    const stub = slot.getByTestId("pult-thread-chat");
     expect(stub.getAttribute("data-thread-id")).toBe("thr_42");
     expect(stub.getAttribute("data-variant")).toBe("compact");
     expect(stub.getAttribute("data-layout")).toBe("document");
@@ -1572,10 +1572,10 @@ describe("loadPluginApp", () => {
     const chatPanel = app.navPanels.find((panel) => panel.id === "chat")!;
     const slot = renderSlot(chatPanel, { subPath: "thr_42" });
     expect(
-      slot.getByTestId("bb-thread-chat-leading-content").textContent,
+      slot.getByTestId("pult-thread-chat-leading-content").textContent,
     ).toContain("Replying to something earlier");
 
-    const action = slot.getByTestId("bb-thread-chat-action-send-to-main");
+    const action = slot.getByTestId("pult-thread-chat-action-send-to-main");
     expect(action.getAttribute("data-roles")).toBe("assistant");
     fireEvent.click(action);
     expect(messageActionRuns).toEqual([
@@ -2313,8 +2313,8 @@ describe("thread actions menu fake", () => {
       {
         threadActions: () => [
           {
-            key: "bb--core/pin",
-            pluginId: "bb--core",
+            key: "pult--core/pin",
+            pluginId: "pult--core",
             group: "2_organize",
             action: { label: "Pin", icon: "Pin", run },
           },

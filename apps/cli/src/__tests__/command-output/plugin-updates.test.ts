@@ -46,7 +46,7 @@ const pluginList = (id: string, source: string) => ({
   ],
 });
 
-describe("bb plugin update commands", () => {
+describe("pult plugin update commands", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>
@@ -77,7 +77,7 @@ describe("bb plugin update commands", () => {
             blocked: {
               version: "2.0.0",
               label: "2.0.0",
-              reasons: ["requires bb >= 9"],
+              reasons: ["requires Pult >= 9"],
             },
           },
           {
@@ -95,9 +95,9 @@ describe("bb plugin update commands", () => {
     const output = collectLogPayloads(vi.mocked(console.log)).join("\n");
     expect(output).toContain("update available");
     expect(output).toContain("pinned");
-    expect(output).toContain("2.0.0: requires bb >= 9");
+    expect(output).toContain("2.0.0: requires Pult >= 9");
     expect(output).toContain(
-      "incompatible [dev build: engines.bb not enforced]",
+      "incompatible [dev build: engines.pult not enforced]",
     );
     expect(output).toContain("unavailable");
   });
@@ -129,7 +129,7 @@ describe("bb plugin update commands", () => {
               basis: "release",
               candidate: version("0.3.1"),
               breaking: true,
-              reasons: ["requires bb >=9.0.0, running bb is 1.0.0"],
+              reasons: ["requires Pult >=9.0.0, running Pult is 1.0.0"],
             },
           },
         ],
@@ -144,7 +144,7 @@ describe("bb plugin update commands", () => {
       "theme-toggle: 0.3.0 is outside your saved range ^0.2.0; its marketplace now lists >=0.2.0 <0.4.0. It may include breaking changes. Review it with `pult plugin update theme-toggle --range '>=0.2.0 <0.4.0'`.",
     );
     expect(output).toContain(
-      "genui: 0.3.1 is outside your saved range ^0.1.0, but it does not run on this bb: requires bb >=9.0.0, running bb is 1.0.0.",
+      "genui: 0.3.1 is outside your saved range ^0.1.0, but it does not run on this Pult: requires Pult >=9.0.0, running Pult is 1.0.0.",
     );
   });
 
@@ -172,7 +172,7 @@ describe("bb plugin update commands", () => {
         resolved: "1.2.0",
         integrity: "sha512-test",
         registry: "https://registry.npmjs.org",
-        engines: { bb: ">=0.9", bbPluginSdk: "^0.2.0" },
+        engines: { pult: ">=0.9", bbPluginSdk: "^0.2.0" },
         installedAt: 1_752_300_000_000,
         history: [
           { version: "1.2.0", activatedAt: 1_752_300_000_000 },
@@ -265,7 +265,7 @@ describe("bb plugin update commands", () => {
       'command: pult plugin run shadower — Shadow threads (core command "pult thread" takes precedence)',
     );
     expect(output).toContain("command: pult notes — Take notes");
-    expect(output).not.toContain('core command "bb notes"');
+    expect(output).not.toContain('core command "Pult notes"');
   });
 
   it("skips pinned plugins with manual reinstall guidance", async () => {
@@ -343,7 +343,7 @@ describe("bb plugin update commands", () => {
               blocked: {
                 version: "2",
                 label: "2",
-                reasons: ["requires newer bb"],
+                reasons: ["requires newer Pult"],
               },
             },
             {
@@ -369,7 +369,7 @@ describe("bb plugin update commands", () => {
 
     const output = collectLogPayloads(vi.mocked(console.log)).join("\n");
     expect(output).toContain("pin: skipped — pinned");
-    expect(output).toContain("bad: skipped — incompatible: requires newer bb");
+    expect(output).toContain("bad: skipped — incompatible: requires newer Pult");
     expect(output).toContain("good: updated and activated 1 → 2");
     expect(JSON.parse(String(fetchMock.mock.calls[2]?.[1]?.body))).toEqual({});
   });

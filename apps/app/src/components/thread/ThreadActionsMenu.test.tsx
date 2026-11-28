@@ -19,10 +19,10 @@ import {
   type PluginThreadActionEntry,
   type PluginThreadActionRegistration,
   type PluginThreadActionsInlineItem,
-} from "@get-bb/plugin-sdk";
-import type { ThreadListEntry } from "@bb/domain";
-import { makeThreadListEntry } from "@bb/test-helpers/domain-fixtures";
-import { CompactViewportOverrideProvider } from "@bb/shared-ui/hooks/use-compact-viewport";
+} from "@pult/plugin-sdk";
+import type { ThreadListEntry } from "@pult/domain";
+import { makeThreadListEntry } from "@pult/test-helpers/domain-fixtures";
+import { CompactViewportOverrideProvider } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { appToast } from "@/components/ui/app-toast";
 import { threadQueryKey } from "@/hooks/queries/query-keys";
 import {
@@ -761,7 +761,7 @@ describe.each(SURFACES)("thread actions on the $name", (surface) => {
     );
   });
 
-  it("falls back to bb's rename dialog when the surface has no editor", async () => {
+  it("falls back to Pult's rename dialog when the surface has no editor", async () => {
     renderSurface(surface, { thread: baseThread });
     await surface.open();
     fireEvent.click(await screen.findByRole("menuitem", { name: "Rename" }));
@@ -813,7 +813,7 @@ it("возвращает видимый тред из Archived с обратны
     bounds,
   );
   const animate = vi.fn(() => ({
-    title: document.querySelector(".bb-archive-paper-title")?.textContent,
+    title: document.querySelector(".pult-archive-paper-title")?.textContent,
     playbackRate: 1,
     currentTime: 0,
     finished: Promise.resolve(),
@@ -839,7 +839,7 @@ it("возвращает видимый тред из Archived с обратны
               href="#archived"
               aria-label="Горячие клавиши"
             />
-            <span className="bb-thread-title">Горячие клавиши</span>
+            <span className="pult-thread-title">Горячие клавиши</span>
           </div>
         </div>
         <div data-sidebar-rename-row="">
@@ -982,23 +982,23 @@ describe("thread action registrations", () => {
     expect(
       screen.getAllByRole("listitem").map((item) => item.textContent),
     ).toEqual([
-      "bb--core/split",
-      "bb--core/copyLink",
-      "bb--core/newThreadInEnvironment",
-      "bb--core/pin",
-      "bb--core/read",
-      "bb--core/parentNotifications",
-      "bb--core/rename",
-      "bb--core/regenerateTitle",
+      "pult--core/split",
+      "pult--core/copyLink",
+      "pult--core/newThreadInEnvironment",
+      "pult--core/pin",
+      "pult--core/read",
+      "pult--core/parentNotifications",
+      "pult--core/rename",
+      "pult--core/regenerateTitle",
       "fixture/move",
-      "bb--core/archive",
-      "bb--core/delete",
+      "pult--core/archive",
+      "pult--core/delete",
       "fixture/notify",
     ]);
   });
 });
 
-describe("thread actions outside bb's own surfaces", () => {
+describe("thread actions outside Pult's own surfaces", () => {
   const [surface] = SURFACES;
   if (surface === undefined) throw new Error("no surface");
 

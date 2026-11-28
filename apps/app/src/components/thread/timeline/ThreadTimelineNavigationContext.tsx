@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import type { PromptMentionLinkResolver } from "@bb/client-core";
+import type { PromptMentionLinkResolver } from "@pult/client-core";
 import type { ThreadTimelineLocalFileLinkHandler } from "./types.js";
 import type { MarkdownLinkRouting } from "@/components/ui/markdown-link-routing";
 import { buildThreadHostFileContentUrl } from "@/lib/file-content-urls";

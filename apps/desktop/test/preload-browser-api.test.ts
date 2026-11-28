@@ -1,53 +1,53 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AppCommandId } from "@bb/domain";
+import type { AppCommandId } from "@pult/domain";
 import type {
-  BbDesktopApi,
-  BbDesktopBrowserFindResult,
-  BbDesktopBrowserOpenTabRequest,
-  BbDesktopBrowserScopedOpenTabRequest,
-  BbDesktopBrowserSnapshot,
-  BbDesktopBrowserState,
-  BbDesktopInfo,
-  BbDesktopWindowState,
-} from "@bb/desktop-contract";
+  PultDesktopApi,
+  PultDesktopBrowserFindResult,
+  PultDesktopBrowserOpenTabRequest,
+  PultDesktopBrowserScopedOpenTabRequest,
+  PultDesktopBrowserSnapshot,
+  PultDesktopBrowserState,
+  PultDesktopInfo,
+  PultDesktopWindowState,
+} from "@pult/desktop-contract";
 import {
-  BB_DESKTOP_CHECK_FOR_UPDATES_CHANNEL,
-  BB_DESKTOP_GET_INFO_CHANNEL,
-  BB_DESKTOP_INFO_CHANGED_CHANNEL,
-  BB_DESKTOP_INSTALL_UPDATE_CHANNEL,
-  BB_DESKTOP_SET_THEME_CHANNEL,
+  PULT_DESKTOP_CHECK_FOR_UPDATES_CHANNEL,
+  PULT_DESKTOP_GET_INFO_CHANNEL,
+  PULT_DESKTOP_INFO_CHANGED_CHANNEL,
+  PULT_DESKTOP_INSTALL_UPDATE_CHANNEL,
+  PULT_DESKTOP_SET_THEME_CHANNEL,
 } from "../src/desktop-update-ipc.js";
 import {
-  BB_DESKTOP_BROWSER_ATTACH_CHANNEL,
-  BB_DESKTOP_BROWSER_DETACH_CHANNEL,
-  BB_DESKTOP_BROWSER_SET_THREAD_DISCARDED_CHANNEL,
-  BB_DESKTOP_BROWSER_FOCUS_CHANNEL,
-  BB_DESKTOP_BROWSER_FOCUSED_CHANNEL,
-  BB_DESKTOP_BROWSER_FIND_IN_PAGE_CHANNEL,
-  BB_DESKTOP_BROWSER_FIND_RESULT_CHANNEL,
-  BB_DESKTOP_BROWSER_GO_BACK_CHANNEL,
-  BB_DESKTOP_BROWSER_GO_FORWARD_CHANNEL,
-  BB_DESKTOP_BROWSER_NAVIGATE_CHANNEL,
-  BB_DESKTOP_BROWSER_OPEN_TAB_CHANNEL,
-  BB_DESKTOP_BROWSER_RELOAD_CHANNEL,
-  BB_DESKTOP_BROWSER_SCOPED_OPEN_TAB_CHANNEL,
-  BB_DESKTOP_BROWSER_SET_BOUNDS_CHANNEL,
-  BB_DESKTOP_BROWSER_SET_VISIBLE_CHANNEL,
-  BB_DESKTOP_BROWSER_SET_VISIBLE_WITHOUT_FOCUS_CHANNEL,
-  BB_DESKTOP_BROWSER_SNAPSHOT_CHANNEL,
-  BB_DESKTOP_BROWSER_STATE_CHANNEL,
-  BB_DESKTOP_BROWSER_STOP_CHANNEL,
-  BB_DESKTOP_BROWSER_STOP_FIND_IN_PAGE_CHANNEL,
+  PULT_DESKTOP_BROWSER_ATTACH_CHANNEL,
+  PULT_DESKTOP_BROWSER_DETACH_CHANNEL,
+  PULT_DESKTOP_BROWSER_SET_THREAD_DISCARDED_CHANNEL,
+  PULT_DESKTOP_BROWSER_FOCUS_CHANNEL,
+  PULT_DESKTOP_BROWSER_FOCUSED_CHANNEL,
+  PULT_DESKTOP_BROWSER_FIND_IN_PAGE_CHANNEL,
+  PULT_DESKTOP_BROWSER_FIND_RESULT_CHANNEL,
+  PULT_DESKTOP_BROWSER_GO_BACK_CHANNEL,
+  PULT_DESKTOP_BROWSER_GO_FORWARD_CHANNEL,
+  PULT_DESKTOP_BROWSER_NAVIGATE_CHANNEL,
+  PULT_DESKTOP_BROWSER_OPEN_TAB_CHANNEL,
+  PULT_DESKTOP_BROWSER_RELOAD_CHANNEL,
+  PULT_DESKTOP_BROWSER_SCOPED_OPEN_TAB_CHANNEL,
+  PULT_DESKTOP_BROWSER_SET_BOUNDS_CHANNEL,
+  PULT_DESKTOP_BROWSER_SET_VISIBLE_CHANNEL,
+  PULT_DESKTOP_BROWSER_SET_VISIBLE_WITHOUT_FOCUS_CHANNEL,
+  PULT_DESKTOP_BROWSER_SNAPSHOT_CHANNEL,
+  PULT_DESKTOP_BROWSER_STATE_CHANNEL,
+  PULT_DESKTOP_BROWSER_STOP_CHANNEL,
+  PULT_DESKTOP_BROWSER_STOP_FIND_IN_PAGE_CHANNEL,
 } from "../src/desktop-browser-ipc.js";
 import {
-  BB_DESKTOP_APP_COMMAND_CHANNEL,
-  BB_DESKTOP_CLOSE_WINDOW_REQUEST_CHANNEL,
-  BB_DESKTOP_CLOSE_WINDOW_RESPONSE_CHANNEL,
-  BB_DESKTOP_FOCUS_WINDOW_CHANNEL,
-  BB_DESKTOP_GET_WINDOW_STATE_CHANNEL,
-  BB_DESKTOP_OPEN_NEW_TAB_CHANNEL,
-  BB_DESKTOP_OPEN_SERVER_DAEMON_LOGS_CHANNEL,
-  BB_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
+  PULT_DESKTOP_APP_COMMAND_CHANNEL,
+  PULT_DESKTOP_CLOSE_WINDOW_REQUEST_CHANNEL,
+  PULT_DESKTOP_CLOSE_WINDOW_RESPONSE_CHANNEL,
+  PULT_DESKTOP_FOCUS_WINDOW_CHANNEL,
+  PULT_DESKTOP_GET_WINDOW_STATE_CHANNEL,
+  PULT_DESKTOP_OPEN_NEW_TAB_CHANNEL,
+  PULT_DESKTOP_OPEN_SERVER_DAEMON_LOGS_CHANNEL,
+  PULT_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
 } from "../src/desktop-window-command-ipc.js";
 const electronMock = vi.hoisted(() => {
   interface IpcRendererEvent {}
@@ -62,7 +62,7 @@ const electronMock = vi.hoisted(() => {
     payload: unknown,
   ) => void;
 
-  const desktopInfo: BbDesktopInfo = {
+  const desktopInfo: PultDesktopInfo = {
     lastCheckedAt: null,
     latestVersion: null,
     pendingVersion: null,
@@ -71,7 +71,7 @@ const electronMock = vi.hoisted(() => {
     updateDownloaded: false,
     version: "0.0.0-test",
   };
-  const desktopWindowState: BbDesktopWindowState = {
+  const desktopWindowState: PultDesktopWindowState = {
     isFullScreen: false,
   };
   const invokeCalls: string[] = [];
@@ -85,7 +85,7 @@ const electronMock = vi.hoisted(() => {
   const serverChoices = [localServerChoice];
   const listeners = new Map<string, IpcRendererListener>();
   const sendCalls: SendCall[] = [];
-  let exposedApi: BbDesktopApi | null = null;
+  let exposedApi: PultDesktopApi | null = null;
   let exposedName: string | null = null;
   let zoomFactor = 1;
 
@@ -112,24 +112,24 @@ const electronMock = vi.hoisted(() => {
     },
     contextBridge: {
       exposeInMainWorld(name: string, api: unknown): void {
-        if (name === "bbDesktop") {
+        if (name === "pultDesktop") {
           exposedName = name;
-          exposedApi = api as BbDesktopApi;
+          exposedApi = api as PultDesktopApi;
         }
       },
     },
     ipcRenderer: {
       invoke(channel: string): Promise<unknown> {
         invokeCalls.push(channel);
-        if (channel === "bb-desktop:get-server-choices")
+        if (channel === "pult-desktop:get-server-choices")
           return Promise.resolve({
             servers: serverChoices,
             connectServersSkipReason: "no-credential",
           });
-        if (channel === "bb-desktop:browser:list-threads-with-tabs") {
+        if (channel === "pult-desktop:browser:list-threads-with-tabs") {
           return Promise.resolve(["thread-1", "thread-2"]);
         }
-        if (channel === "bb-desktop:get-window-state") {
+        if (channel === "pult-desktop:get-window-state") {
           return Promise.resolve(desktopWindowState);
         }
         return Promise.resolve(desktopInfo);
@@ -160,16 +160,16 @@ interface EmitIpcPayloadArgs {
   payload: unknown;
 }
 
-async function loadPreload(): Promise<BbDesktopApi> {
+async function loadPreload(): Promise<PultDesktopApi> {
   electronMock.reset();
   vi.resetModules();
-  process.env.BB_DESKTOP_VERSION = "0.0.0-test";
+  process.env.PULT_DESKTOP_VERSION = "0.0.0-test";
   await import("../src/preload.js");
   const api = electronMock.exposedApi;
-  expect(electronMock.exposedName).toBe("bbDesktop");
+  expect(electronMock.exposedName).toBe("pultDesktop");
   expect(api).not.toBeNull();
   if (api === null) {
-    throw new Error("Expected preload to expose window.bbDesktop.");
+    throw new Error("Expected preload to expose window.pultDesktop.");
   }
   return api;
 }
@@ -184,7 +184,7 @@ function emitIpcPayload(args: EmitIpcPayloadArgs): void {
 }
 
 describe("desktop preload browser API", () => {
-  let api: BbDesktopApi;
+  let api: PultDesktopApi;
 
   beforeEach(async () => {
     api = await loadPreload();
@@ -213,7 +213,7 @@ describe("desktop preload browser API", () => {
     const stop = api.onServerChoicesChange?.(updates);
     const stopList = api.onServerListChange?.(listUpdates);
     emitIpcPayload({
-      channel: "bb-desktop:server-choices-changed",
+      channel: "pult-desktop:server-choices-changed",
       payload: {
         servers: [{ ...remote, url: "https://user:password@remote.example" }],
         connectServersSkipReason: null,
@@ -223,7 +223,7 @@ describe("desktop preload browser API", () => {
     expect(listUpdates).not.toHaveBeenCalled();
     const list = { servers: [remote], connectServersSkipReason: null };
     emitIpcPayload({
-      channel: "bb-desktop:server-choices-changed",
+      channel: "pult-desktop:server-choices-changed",
       payload: list,
     });
     expect(updates).toHaveBeenCalledWith([remote]);
@@ -231,7 +231,7 @@ describe("desktop preload browser API", () => {
     stop?.();
     stopList?.();
     emitIpcPayload({
-      channel: "bb-desktop:server-choices-changed",
+      channel: "pult-desktop:server-choices-changed",
       payload: { servers: [], connectServersSkipReason: null },
     });
     expect(updates).toHaveBeenCalledTimes(1);
@@ -241,9 +241,9 @@ describe("desktop preload browser API", () => {
     api.signInToConnect?.();
     expect(electronMock.sendCalls).toEqual(
       expect.arrayContaining([
-        { channel: "bb-desktop:select-server", payload: "remote" },
-        { channel: "bb-desktop:add-server", payload: undefined },
-        { channel: "bb-desktop:sign-in-to-connect", payload: undefined },
+        { channel: "pult-desktop:select-server", payload: "remote" },
+        { channel: "pult-desktop:add-server", payload: undefined },
+        { channel: "pult-desktop:sign-in-to-connect", payload: undefined },
       ]),
     );
   });
@@ -344,71 +344,71 @@ describe("desktop preload browser API", () => {
     await api.installUpdate();
 
     expect(electronMock.sendCalls).toEqual([
-      { channel: BB_DESKTOP_BROWSER_ATTACH_CHANNEL, payload: attachRequest },
+      { channel: PULT_DESKTOP_BROWSER_ATTACH_CHANNEL, payload: attachRequest },
       {
-        channel: BB_DESKTOP_BROWSER_DETACH_CHANNEL,
+        channel: PULT_DESKTOP_BROWSER_DETACH_CHANNEL,
         payload: { tabId: "browser:a" },
       },
       {
-        channel: BB_DESKTOP_BROWSER_SET_THREAD_DISCARDED_CHANNEL,
+        channel: PULT_DESKTOP_BROWSER_SET_THREAD_DISCARDED_CHANNEL,
         payload: { threadId: "thread-1", discarded: true },
       },
       {
-        channel: BB_DESKTOP_BROWSER_NAVIGATE_CHANNEL,
+        channel: PULT_DESKTOP_BROWSER_NAVIGATE_CHANNEL,
         payload: navigateRequest,
       },
       {
-        channel: BB_DESKTOP_BROWSER_GO_BACK_CHANNEL,
+        channel: PULT_DESKTOP_BROWSER_GO_BACK_CHANNEL,
         payload: { tabId: "browser:a" },
       },
       {
-        channel: BB_DESKTOP_BROWSER_GO_FORWARD_CHANNEL,
+        channel: PULT_DESKTOP_BROWSER_GO_FORWARD_CHANNEL,
         payload: { tabId: "browser:a" },
       },
       {
-        channel: BB_DESKTOP_BROWSER_RELOAD_CHANNEL,
+        channel: PULT_DESKTOP_BROWSER_RELOAD_CHANNEL,
         payload: { tabId: "browser:a" },
       },
       {
-        channel: BB_DESKTOP_BROWSER_STOP_CHANNEL,
+        channel: PULT_DESKTOP_BROWSER_STOP_CHANNEL,
         payload: { tabId: "browser:a" },
       },
       {
-        channel: BB_DESKTOP_BROWSER_FOCUS_CHANNEL,
+        channel: PULT_DESKTOP_BROWSER_FOCUS_CHANNEL,
         payload: { tabId: "browser:a" },
       },
       {
-        channel: BB_DESKTOP_BROWSER_SET_BOUNDS_CHANNEL,
+        channel: PULT_DESKTOP_BROWSER_SET_BOUNDS_CHANNEL,
         payload: boundsRequest,
       },
       {
-        channel: BB_DESKTOP_BROWSER_SET_VISIBLE_CHANNEL,
+        channel: PULT_DESKTOP_BROWSER_SET_VISIBLE_CHANNEL,
         payload: visibleRequest,
       },
       {
-        channel: BB_DESKTOP_BROWSER_SET_VISIBLE_WITHOUT_FOCUS_CHANNEL,
+        channel: PULT_DESKTOP_BROWSER_SET_VISIBLE_WITHOUT_FOCUS_CHANNEL,
         payload: visibleRequest,
       },
       {
-        channel: BB_DESKTOP_BROWSER_FIND_IN_PAGE_CHANNEL,
+        channel: PULT_DESKTOP_BROWSER_FIND_IN_PAGE_CHANNEL,
         payload: findRequest,
       },
       {
-        channel: BB_DESKTOP_BROWSER_STOP_FIND_IN_PAGE_CHANNEL,
+        channel: PULT_DESKTOP_BROWSER_STOP_FIND_IN_PAGE_CHANNEL,
         payload: stopFindRequest,
       },
-      { channel: BB_DESKTOP_FOCUS_WINDOW_CHANNEL, payload: undefined },
-      { channel: BB_DESKTOP_SET_THEME_CHANNEL, payload: "dark" },
+      { channel: PULT_DESKTOP_FOCUS_WINDOW_CHANNEL, payload: undefined },
+      { channel: PULT_DESKTOP_SET_THEME_CHANNEL, payload: "dark" },
     ]);
-    expect(electronMock.invokeCalls).toContain(BB_DESKTOP_GET_INFO_CHANNEL);
+    expect(electronMock.invokeCalls).toContain(PULT_DESKTOP_GET_INFO_CHANNEL);
     expect(electronMock.invokeCalls).toContain(
-      BB_DESKTOP_CHECK_FOR_UPDATES_CHANNEL,
+      PULT_DESKTOP_CHECK_FOR_UPDATES_CHANNEL,
     );
     expect(electronMock.invokeCalls).toContain(
-      BB_DESKTOP_GET_WINDOW_STATE_CHANNEL,
+      PULT_DESKTOP_GET_WINDOW_STATE_CHANNEL,
     );
     expect(electronMock.invokeCalls).toContain(
-      BB_DESKTOP_INSTALL_UPDATE_CHANNEL,
+      PULT_DESKTOP_INSTALL_UPDATE_CHANNEL,
     );
   }, 10_000);
 
@@ -429,7 +429,7 @@ describe("desktop preload browser API", () => {
 
     expect(electronMock.sendCalls).toEqual([
       {
-        channel: BB_DESKTOP_BROWSER_ATTACH_CHANNEL,
+        channel: PULT_DESKTOP_BROWSER_ATTACH_CHANNEL,
         payload: {
           threadId: "thread-1",
           tabId: "browser:zoomed",
@@ -439,7 +439,7 @@ describe("desktop preload browser API", () => {
         },
       },
       {
-        channel: BB_DESKTOP_BROWSER_SET_BOUNDS_CHANNEL,
+        channel: PULT_DESKTOP_BROWSER_SET_BOUNDS_CHANNEL,
         payload: {
           tabId: "browser:zoomed",
           bounds: { x: 1001, y: 51, width: 499, height: 749 },
@@ -449,7 +449,7 @@ describe("desktop preload browser API", () => {
   });
 
   it("replays the latest validated tab state after listeners remount and bounds retained tabs", () => {
-    const state: BbDesktopBrowserState = {
+    const state: PultDesktopBrowserState = {
       tabId: "browser:0",
       url: "https://example.com",
       title: null,
@@ -462,16 +462,16 @@ describe("desktop preload browser API", () => {
     const first = vi.fn();
     const unsubscribe = api.browser.onState(first);
     emitIpcPayload({
-      channel: BB_DESKTOP_BROWSER_STATE_CHANNEL,
+      channel: PULT_DESKTOP_BROWSER_STATE_CHANNEL,
       payload: state,
     });
     unsubscribe();
     emitIpcPayload({
-      channel: BB_DESKTOP_BROWSER_STATE_CHANNEL,
+      channel: PULT_DESKTOP_BROWSER_STATE_CHANNEL,
       payload: { ...state, faviconUrl: null },
     });
     emitIpcPayload({
-      channel: BB_DESKTOP_BROWSER_STATE_CHANNEL,
+      channel: PULT_DESKTOP_BROWSER_STATE_CHANNEL,
       payload: { ...state, extra: true },
     });
     const restored = vi.fn();
@@ -484,11 +484,11 @@ describe("desktop preload browser API", () => {
     stop();
     for (let index = 1; index <= 100; index++) {
       emitIpcPayload({
-        channel: BB_DESKTOP_BROWSER_STATE_CHANNEL,
+        channel: PULT_DESKTOP_BROWSER_STATE_CHANNEL,
         payload: { ...state, tabId: `browser:${index}` },
       });
     }
-    const retained: BbDesktopBrowserState[] = [];
+    const retained: PultDesktopBrowserState[] = [];
     api.browser.onState((value) => retained.push(value))();
     expect(retained).toHaveLength(100);
     expect(retained.some((value) => value.tabId === "browser:0")).toBe(false);
@@ -496,17 +496,17 @@ describe("desktop preload browser API", () => {
   });
 
   it("validates browser event payloads before notifying renderer listeners", () => {
-    const states: BbDesktopBrowserState[] = [];
-    const openTabs: BbDesktopBrowserOpenTabRequest[] = [];
-    const scopedOpenTabs: BbDesktopBrowserScopedOpenTabRequest[] = [];
+    const states: PultDesktopBrowserState[] = [];
+    const openTabs: PultDesktopBrowserOpenTabRequest[] = [];
+    const scopedOpenTabs: PultDesktopBrowserScopedOpenTabRequest[] = [];
     const focusedTabs: string[] = [];
-    const snapshots: BbDesktopBrowserSnapshot[] = [];
-    const findResults: BbDesktopBrowserFindResult[] = [];
+    const snapshots: PultDesktopBrowserSnapshot[] = [];
+    const findResults: PultDesktopBrowserFindResult[] = [];
     let closeWindowRequestCount = 0;
     let openNewTabCount = 0;
     const appCommands: AppCommandId[] = [];
-    const windowStates: BbDesktopWindowState[] = [];
-    const state: BbDesktopBrowserState = {
+    const windowStates: PultDesktopWindowState[] = [];
+    const state: PultDesktopBrowserState = {
       tabId: "browser:a",
       url: "https://example.com/",
       title: "Example",
@@ -515,18 +515,18 @@ describe("desktop preload browser API", () => {
       canGoForward: true,
       errorText: null,
     };
-    const openTab: BbDesktopBrowserOpenTabRequest = {
+    const openTab: PultDesktopBrowserOpenTabRequest = {
       url: "https://example.com/popup",
     };
-    const scopedOpenTab: BbDesktopBrowserScopedOpenTabRequest = {
+    const scopedOpenTab: PultDesktopBrowserScopedOpenTabRequest = {
       tabId: "browser:a",
       url: "https://example.com/scoped-popup",
     };
-    const snapshot: BbDesktopBrowserSnapshot = {
+    const snapshot: PultDesktopBrowserSnapshot = {
       tabId: "browser:a",
       dataUrl: null,
     };
-    const findResult: BbDesktopBrowserFindResult = {
+    const findResult: PultDesktopBrowserFindResult = {
       tabId: "browser:a",
       requestId: 3,
       activeMatchOrdinal: 1,
@@ -567,79 +567,79 @@ describe("desktop preload browser API", () => {
     });
 
     emitIpcPayload({
-      channel: BB_DESKTOP_BROWSER_STATE_CHANNEL,
+      channel: PULT_DESKTOP_BROWSER_STATE_CHANNEL,
       payload: { ...state, extra: true },
     });
     emitIpcPayload({
-      channel: BB_DESKTOP_BROWSER_OPEN_TAB_CHANNEL,
+      channel: PULT_DESKTOP_BROWSER_OPEN_TAB_CHANNEL,
       payload: { url: "" },
     });
     emitIpcPayload({
-      channel: BB_DESKTOP_BROWSER_SCOPED_OPEN_TAB_CHANNEL,
+      channel: PULT_DESKTOP_BROWSER_SCOPED_OPEN_TAB_CHANNEL,
       payload: { tabId: "", url: "https://example.com/scoped-popup" },
     });
     emitIpcPayload({
-      channel: BB_DESKTOP_BROWSER_FOCUSED_CHANNEL,
+      channel: PULT_DESKTOP_BROWSER_FOCUSED_CHANNEL,
       payload: { tabId: "", extra: true },
     });
     emitIpcPayload({
-      channel: BB_DESKTOP_BROWSER_SNAPSHOT_CHANNEL,
+      channel: PULT_DESKTOP_BROWSER_SNAPSHOT_CHANNEL,
       payload: { tabId: "browser:a", dataUrl: 42 },
     });
     emitIpcPayload({
-      channel: BB_DESKTOP_BROWSER_FIND_RESULT_CHANNEL,
+      channel: PULT_DESKTOP_BROWSER_FIND_RESULT_CHANNEL,
       payload: { ...findResult, matches: -1 },
     });
     emitIpcPayload({
-      channel: BB_DESKTOP_BROWSER_FIND_RESULT_CHANNEL,
+      channel: PULT_DESKTOP_BROWSER_FIND_RESULT_CHANNEL,
       payload: { ...findResult, selectionArea: {} },
     });
     emitIpcPayload({
-      channel: BB_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
+      channel: PULT_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
       payload: { isFullScreen: false, extra: true },
     });
     emitIpcPayload({
-      channel: BB_DESKTOP_BROWSER_STATE_CHANNEL,
+      channel: PULT_DESKTOP_BROWSER_STATE_CHANNEL,
       payload: state,
     });
     emitIpcPayload({
-      channel: BB_DESKTOP_BROWSER_OPEN_TAB_CHANNEL,
+      channel: PULT_DESKTOP_BROWSER_OPEN_TAB_CHANNEL,
       payload: openTab,
     });
     emitIpcPayload({
-      channel: BB_DESKTOP_BROWSER_SCOPED_OPEN_TAB_CHANNEL,
+      channel: PULT_DESKTOP_BROWSER_SCOPED_OPEN_TAB_CHANNEL,
       payload: scopedOpenTab,
     });
     emitIpcPayload({
-      channel: BB_DESKTOP_BROWSER_FOCUSED_CHANNEL,
+      channel: PULT_DESKTOP_BROWSER_FOCUSED_CHANNEL,
       payload: { tabId: "browser:a" },
     });
     emitIpcPayload({
-      channel: BB_DESKTOP_BROWSER_SNAPSHOT_CHANNEL,
+      channel: PULT_DESKTOP_BROWSER_SNAPSHOT_CHANNEL,
       payload: snapshot,
     });
     emitIpcPayload({
-      channel: BB_DESKTOP_BROWSER_FIND_RESULT_CHANNEL,
+      channel: PULT_DESKTOP_BROWSER_FIND_RESULT_CHANNEL,
       payload: findResult,
     });
     emitIpcPayload({
-      channel: BB_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
+      channel: PULT_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
       payload: { isFullScreen: true },
     });
     emitIpcPayload({
-      channel: BB_DESKTOP_OPEN_NEW_TAB_CHANNEL,
+      channel: PULT_DESKTOP_OPEN_NEW_TAB_CHANNEL,
       payload: null,
     });
     emitIpcPayload({
-      channel: BB_DESKTOP_APP_COMMAND_CHANNEL,
+      channel: PULT_DESKTOP_APP_COMMAND_CHANNEL,
       payload: "not-a-command",
     });
     emitIpcPayload({
-      channel: BB_DESKTOP_APP_COMMAND_CHANNEL,
+      channel: PULT_DESKTOP_APP_COMMAND_CHANNEL,
       payload: "thread.new",
     });
     emitIpcPayload({
-      channel: BB_DESKTOP_CLOSE_WINDOW_REQUEST_CHANNEL,
+      channel: PULT_DESKTOP_CLOSE_WINDOW_REQUEST_CHANNEL,
       payload: null,
     });
 
@@ -654,7 +654,7 @@ describe("desktop preload browser API", () => {
     expect(openNewTabCount).toBe(1);
     expect(appCommands).toEqual(["thread.new"]);
     expect(electronMock.sendCalls).toContainEqual({
-      channel: BB_DESKTOP_CLOSE_WINDOW_RESPONSE_CHANNEL,
+      channel: PULT_DESKTOP_CLOSE_WINDOW_RESPONSE_CHANNEL,
       payload: true,
     });
   });
@@ -662,12 +662,12 @@ describe("desktop preload browser API", () => {
   it("routes the log viewer request to main and mirrors its availability", async () => {
     await api.openServerDaemonLogs?.();
     expect(electronMock.invokeCalls).toContain(
-      BB_DESKTOP_OPEN_SERVER_DAEMON_LOGS_CHANNEL,
+      PULT_DESKTOP_OPEN_SERVER_DAEMON_LOGS_CHANNEL,
     );
 
     expect(api.serverDaemonLogsAvailable).toBeUndefined();
     emitIpcPayload({
-      channel: BB_DESKTOP_INFO_CHANGED_CHANNEL,
+      channel: PULT_DESKTOP_INFO_CHANGED_CHANNEL,
       payload: {
         lastCheckedAt: null,
         latestVersion: null,
@@ -684,12 +684,12 @@ describe("desktop preload browser API", () => {
 
   it("answers unhandled close-window requests so main closes the window", () => {
     emitIpcPayload({
-      channel: BB_DESKTOP_CLOSE_WINDOW_REQUEST_CHANNEL,
+      channel: PULT_DESKTOP_CLOSE_WINDOW_REQUEST_CHANNEL,
       payload: null,
     });
 
     expect(electronMock.sendCalls).toContainEqual({
-      channel: BB_DESKTOP_CLOSE_WINDOW_RESPONSE_CHANNEL,
+      channel: PULT_DESKTOP_CLOSE_WINDOW_RESPONSE_CHANNEL,
       payload: false,
     });
   });

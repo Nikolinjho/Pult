@@ -16,11 +16,11 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 let fixtureRoot: string;
 
 beforeAll(() => {
-  fixtureRoot = mkdtempSync(resolve(tmpdir(), "bb-pr-gate-"));
+  fixtureRoot = mkdtempSync(resolve(tmpdir(), "pult-pr-gate-"));
   mkdirSync(resolve(fixtureRoot, ".github"));
   writeFileSync(
     resolve(fixtureRoot, ".github/APPROVED_CONTRIBUTORS"),
-    "  bb-slop-cop[bot]  \nDependabot[bot]\n\n",
+    "  pult-slop-cop[bot]  \nDependabot[bot]\n\n",
   );
 });
 
@@ -72,7 +72,7 @@ it("keeps trusted automation pull requests open", ({ skip }) => {
       PR_NUMBER: "123",
       GITHUB_REPOSITORY: "get-bb/bb",
     });
-  for (const author of ["bb-slop-cop[bot]", "dependabot[bot]"]) {
+  for (const author of ["pult-slop-cop[bot]", "dependabot[bot]"]) {
     const result = gate(author);
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("--remove-label needs-approval");
@@ -108,8 +108,8 @@ it("closes personal fork pull requests that block maintainer edits", ({
       MAINTAINER_CAN_MODIFY: canModify,
     });
   for (const [headRepo, ownerType, canModify] of [
-    ["fork-author/bb", "User", "true"],
-    ["acme/bb", "Organization", "false"],
+    ["fork-author/pult", "User", "true"],
+    ["acme/pult", "Organization", "false"],
     ["get-bb/bb", "Organization", "false"],
     ["", "", "false"],
   ]) {
@@ -117,17 +117,17 @@ it("closes personal fork pull requests that block maintainer edits", ({
     expect(result.status).toBe(0);
     expect(result.stdout).not.toContain("pr close");
   }
-  const blocked = gate("MEMBER", "fork-author/bb", "User", "false");
+  const blocked = gate("MEMBER", "fork-author/pult", "User", "false");
   expect(blocked.stdout).toContain(
     '"Allow edits by maintainers" is turned off',
   );
   expect(blocked.stdout).toContain("pr close");
   expect(blocked.stdout).not.toContain("--add-label needs-approval");
-  const unapproved = gate("NONE", "fork-author/bb", "User", "true");
+  const unapproved = gate("NONE", "fork-author/pult", "User", "true");
   expect(unapproved.stdout).toContain("Contributor approval");
   expect(unapproved.stdout).not.toContain("Maintainer edits");
   expect(unapproved.stdout).toContain("pr close");
-  const unapprovedBlocked = gate("NONE", "fork-author/bb", "User", "false");
+  const unapprovedBlocked = gate("NONE", "fork-author/pult", "User", "false");
   expect(unapprovedBlocked.stdout).toContain(
     '"Allow edits by maintainers" is turned off',
   );
@@ -152,7 +152,7 @@ it("requires pull requests from outside the team to close an open issue", ({
       PR_NEEDS_ISSUE: "false",
       EVENT_ACTION: "opened",
       GITHUB_REPOSITORY: "get-bb/bb",
-      HEAD_REPO: "fork-author/bb",
+      HEAD_REPO: "fork-author/pult",
       HEAD_OWNER_TYPE: "User",
       MAINTAINER_CAN_MODIFY: "true",
       LINKED_ISSUES: "0",

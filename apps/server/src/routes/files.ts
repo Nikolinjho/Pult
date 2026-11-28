@@ -5,17 +5,17 @@ import {
   getRelativeHostPathSegments,
   normalizeHostPath,
   splitHostPathRoot,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   publicApiRoutes,
   typedRoutes,
   type PublicApiSchema,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { COMMAND_TIMEOUT_MS } from "../constants.js";
 import { ApiError } from "../errors.js";
 import { browserRequestProblem } from "../browser-request-guard.js";
 import type { AppDeps } from "../types.js";
-import type { HostDaemonRpcCommand } from "@bb/host-daemon-contract";
+import type { HostDaemonRpcCommand } from "@pult/host-daemon-contract";
 import {
   callHostOnlineRpcForWork,
   callHostRetryableOnlineRpc,

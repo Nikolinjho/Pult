@@ -77,7 +77,7 @@ the implementation through a barrel imported by the shell.
 | Tier      | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `intent`  | Load when rendered, or earlier on a trigger's pointer-enter, focus, or pointer-down.                                                                                                                                                                                                                                                                                                                                                                               |
-| `preload` | Queued when the split is defined. The queue drains at browser idle (one-second timeout/fallback) once no critical load is pending: the route import, the current page's split, and any split being rendered. While the plugins that draw the thread list and sidebar navigation load first (bb's own until another plugin has drawn them), it also waits, for at most ten seconds, until plugin frontends have loaded. Intent and rendering still load it earlier. |
+| `preload` | Queued when the split is defined. The queue drains at browser idle (one-second timeout/fallback) once no critical load is pending: the route import, the current page's split, and any split being rendered. While the plugins that draw the thread list and sidebar navigation load first (Pult's own until another plugin has drawn them), it also waits, for at most ten seconds, until plugin frontends have loaded. Intent and rendering still load it earlier. |
 
 Wire intent on the actual trigger:
 
@@ -128,7 +128,7 @@ Pierre's core and React bindings form the first lazy group. zod forms the
 second: `vite-plugin-zod-runtime.ts` builds it from its own module ids, so its
 full namespace stays out of the boot chunk's tree-shaken zod. Only builds the
 server makes itself use the zod slot (`hostProvidedZod`), and only when the
-plugin's installed zod has the host's major and is not newer. `bb plugin build`
+plugin's installed zod has the host's major and is not newer. `pult plugin build`
 artifacts keep their own zod so they still load on older hosts. Other runtime slots remain eager. Older bundles without dependency metadata receive all slots for
 compatibility. SDK component splits remain separate from this mechanism:
 runtime slots must be installed before a plugin module evaluates, while SDK
@@ -155,7 +155,7 @@ modules; the real split stays in the `intent` tier. IDs must uniquely identify a
 split. An import already started suppresses speculative downloads; an import
 that follows a pending download waits for its bytes, avoiding duplicate
 transfers. Asset responses must be cacheable for subsequent imports to reuse
-them. BB serves hashed assets with immutable caching. Development HTML has no
+them. Pult serves hashed assets with immutable caching. Development HTML has no
 manifest, so dev servers retain demand loading. This is currently used for
 Markdown's sanitized HTML pipeline on workspace routes and queued messages when
 a thread view mounts.
@@ -194,7 +194,7 @@ used by other features; do not forbid them globally without checking those uses.
 Build and check through:
 
 ```sh
-pnpm exec turbo run build --filter=@bb/app
+pnpm exec turbo run build --filter=@pult/app
 node apps/app/scripts/check-bundle-budget.mjs
 ```
 
@@ -244,7 +244,7 @@ real content. Do not add artificial production delays for screenshots.
 
 ## Test lazy boundaries
 
-In `@bb/app` tests, every dynamic `import()` in app source stays pending until
+In `@pult/app` tests, every dynamic `import()` in app source stays pending until
 the test settles it. `vite-test-lazy-imports.ts` wraps each call and
 `src/test/setup.ts` holds the result for the duration of each test. A module
 already loaded before the current test is held too: the setup mocks
@@ -357,7 +357,7 @@ Terminals, file previews, and unopened panels retain their existing demand polic
 
 A production-build Chromium check used a fresh isolated server store, disabled
 browser cache, cleared local/session storage, a 390×844 mobile viewport, and the
-existing `bb.onboarding.seen=1` preference. Requests for system config and the
+existing `pult.onboarding.seen=1` preference. Requests for system config and the
 destination module were held unresolved; the existing-thread run also held
 bootstrap. The thread was a synthetic scheduled thread with no provider turn.
 

@@ -1,5 +1,5 @@
-import type { DbConnection } from "@bb/db";
-import type { TimelineRow } from "@bb/server-contract";
+import type { DbConnection } from "@pult/db";
+import type { TimelineRow } from "@pult/server-contract";
 import { measureTimelineContentLeafBytes } from "./timeline-content-pagination.js";
 import {
   createThreadDerivedCache,

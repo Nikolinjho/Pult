@@ -8,21 +8,21 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { Button } from "@bb/shared-ui/button";
+import { Button } from "@pult/shared-ui/button";
 import { useAtomValue } from "jotai";
 import type {
   PluginBoundThreadAction,
   PluginThreadActionEntry,
   PluginThreadActionTarget,
-} from "@get-bb/plugin-sdk";
-import { COARSE_POINTER_TOOLBAR_ACTION_BUTTON_CLASS } from "@bb/shared-ui/coarse-pointer-sizing";
-import { Icon } from "@bb/shared-ui/icon";
-import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
+} from "@pult/plugin-sdk";
+import { COARSE_POINTER_TOOLBAR_ACTION_BUTTON_CLASS } from "@pult/shared-ui/coarse-pointer-sizing";
+import { Icon } from "@pult/shared-ui/icon";
+import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
 import {
   SPLIT_BUTTON_DESTRUCTIVE_CLASS,
   SplitButton,
 } from "@/components/ui/split-button.js";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@bb/shared-ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@pult/shared-ui/tooltip";
 import { ThreadActionLabel } from "@/components/thread/ThreadActionMenuItems";
 import {
   AppPageHeader,
@@ -30,13 +30,13 @@ import {
   HEADER_PANE_ACTION_ICON_BUTTON_CLASS,
 } from "@/components/layout/AppPageHeader";
 import {
-  getBbDesktopInfo,
+  getPultDesktopInfo,
   MACOS_TITLE_BAR_TRAILING_TOGGLE_CLASS,
   MACOS_WINDOW_NO_DRAG_CLASS,
   shouldUseMacosDesktopChrome,
-} from "@/lib/bb-desktop";
+} from "@/lib/pult-desktop";
 import { useIsSidebarFramed } from "@/components/ui/sidebar.js";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { cn } from "@pult/shared-ui/lib/utils";
 import {
   useAppCommandHandler,
   useAppCommandShortcut,
@@ -56,13 +56,13 @@ import {
   RIGHT_PANEL_TOGGLE_SHORTCUT_HINT_CLASS,
 } from "@/components/secondary-panel/panelToggleControlState";
 import { AppCommandShortcutHint } from "@/components/commands/AppCommandShortcutHint";
-import { CHROME_SUBTLE_ICON_BUTTON_FOREGROUND_CLASS } from "@bb/shared-ui/chrome-style-tokens";
-import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
+import { CHROME_SUBTLE_ICON_BUTTON_FOREGROUND_CLASS } from "@pult/shared-ui/chrome-style-tokens";
+import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { dimInactiveSplitsAtom } from "@/lib/split-layout/atoms";
 import {
   CONTEXT_INACTIVE_TEXT_CLASS,
   CONTEXT_SELECTION_SURFACE_CLASS,
-} from "@bb/shared-ui/context-selection";
+} from "@pult/shared-ui/context-selection";
 import { usePaneContext } from "./PaneContext";
 import { PaneMaximizeButton } from "./PaneMaximizeButton";
 
@@ -167,7 +167,7 @@ export function ThreadDetailHeader({
     label: "Thread name",
     onSave: handleRename,
   });
-  const [desktopInfo] = useState(getBbDesktopInfo);
+  const [desktopInfo] = useState(getPultDesktopInfo);
   const dimsInactiveSplits = useAtomValue(dimInactiveSplitsAtom);
   const panelShortcut = useAppCommandShortcut("panel.toggle");
   const usesDesktopChrome = shouldUseMacosDesktopChrome(desktopInfo);

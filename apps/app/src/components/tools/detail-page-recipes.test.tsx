@@ -10,9 +10,9 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PERSONAL_PROJECT_ID } from "@bb/domain";
-import { ResourceDetailPage } from "@bb/shared-ui/resource-list";
-import type { SkillSummary } from "@bb/server-contract";
+import { PERSONAL_PROJECT_ID } from "@pult/domain";
+import { ResourceDetailPage } from "@pult/shared-ui/resource-list";
+import type { SkillSummary } from "@pult/server-contract";
 import { type PluginListItem } from "@/hooks/queries/plugin-settings-queries";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
 import {
@@ -48,12 +48,12 @@ const PLUGIN: PluginListItem = makePluginListItem({
   id: "github",
   source: "builtin:github",
   rootDir: "/managed/plugins/github",
-  description: "Browse GitHub issues and pull requests in BB.",
+  description: "Browse GitHub issues and pull requests in Pult.",
   name: "GitHub",
   icon: "Github",
   provenance: "catalog",
   catalogEntryId: "github",
-  publisherLabel: "BB Community",
+  publisherLabel: "Pult Community",
   sourceDisplay: "Bundled with Pult · GitHub",
 });
 

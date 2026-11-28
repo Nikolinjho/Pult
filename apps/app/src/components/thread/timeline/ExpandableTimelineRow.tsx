@@ -10,15 +10,15 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import type { TimelineTitle } from "@bb/thread-view";
+import type { TimelineTitle } from "@pult/thread-view";
 import {
   COLLAPSIBLE_HEADER_STATIC_TONE_CLASS,
   ExpandablePanel,
   getCollapsibleHeaderToneClass,
   type ExpandablePanelIntentHandlers,
 } from "../../ui/disclosure.js";
-import type { IconName } from "@bb/shared-ui/icon";
-import { cn } from "@bb/shared-ui/lib/utils";
+import type { IconName } from "@pult/shared-ui/icon";
+import { cn } from "@pult/shared-ui/lib/utils";
 import { useTimelineReasoningExpansion } from "./TimelineReasoningExpansion.js";
 import {
   TIMELINE_ROW_HEADER_CONTENT_CLASS_NAME,
@@ -31,7 +31,7 @@ import {
   TimelineTitleView,
   type TimelineTitleActionResolver,
 } from "./TimelineTitleView.js";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 interface ExpandableTimelineRowProps {
   reasoningExpansionKey?: string;

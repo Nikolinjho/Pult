@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { TooltipProvider } from "@bb/shared-ui/tooltip";
+import { TooltipProvider } from "@pult/shared-ui/tooltip";
 import { afterEach, expect, it, vi } from "vitest";
 import { VoiceInputButton } from "./VoiceInputButton";
 import { settleLazyModules } from "@/test/lazy-modules";

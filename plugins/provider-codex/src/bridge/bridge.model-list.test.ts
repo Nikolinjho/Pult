@@ -2,8 +2,8 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { BRIDGE_JSON_RPC_ERRORS } from "@get-bb/plugin-sdk/provider-bridge";
-import { experimental_createBridgeJsonRpcTestHarness as createBridgeJsonRpcTestHarness } from "@get-bb/plugin-sdk/provider-bridge/testing";
+import { BRIDGE_JSON_RPC_ERRORS } from "@pult/plugin-sdk/provider-bridge";
+import { experimental_createBridgeJsonRpcTestHarness as createBridgeJsonRpcTestHarness } from "@pult/plugin-sdk/provider-bridge/testing";
 import { experimental_killAllChildrenForTests, handleLine } from "./bridge.js";
 import {
   FULL_ACCESS_SESSION_OPTIONS,
@@ -30,7 +30,7 @@ afterEach(async () => {
 });
 
 it("refreshes the catalog when new models become available", async () => {
-  const workDir = await mkdtemp(join(tmpdir(), "bb-codex-model-refresh-"));
+  const workDir = await mkdtemp(join(tmpdir(), "pult-codex-model-refresh-"));
   temporaryDirectories.push(workDir);
   const scriptPath = join(workDir, "script.json");
   const firstCatalog = [{ id: "first", model: "first", isDefault: true }];
@@ -61,7 +61,7 @@ it("refreshes the catalog when new models become available", async () => {
 });
 
 it("publishes the model catalog returned by a newly opened session", async () => {
-  const workDir = await mkdtemp(join(tmpdir(), "bb-codex-session-catalog-"));
+  const workDir = await mkdtemp(join(tmpdir(), "pult-codex-session-catalog-"));
   temporaryDirectories.push(workDir);
   const scriptPath = join(workDir, "script.json");
   await writeFile(
@@ -88,7 +88,7 @@ it("publishes the model catalog returned by a newly opened session", async () =>
           deltas: expect.arrayContaining([
             expect.objectContaining({
               kind: "extension.state",
-              extensionKind: "bb/provider-model-catalog",
+              extensionKind: "pult/provider-model-catalog",
               payload: expect.objectContaining({
                 models: [expect.objectContaining({ model: "session-model" })],
                 selectedOnlyModels: [],
@@ -102,7 +102,7 @@ it("publishes the model catalog returned by a newly opened session", async () =>
 });
 
 it("launches the catalog app-server on the requested pool route", async () => {
-  const workDir = await mkdtemp(join(tmpdir(), "bb-codex-model-route-"));
+  const workDir = await mkdtemp(join(tmpdir(), "pult-codex-model-route-"));
   temporaryDirectories.push(workDir);
   const scriptPath = join(workDir, "script.json");
   const launchLogPath = join(workDir, "launches.jsonl");
@@ -135,17 +135,17 @@ it("launches the catalog app-server on the requested pool route", async () => {
         JSON.parse(line) as { args: string[]; poolToken: string | null },
     );
   expect(launches).toHaveLength(3);
-  expect(launches[0]?.args).toContain('model_provider="bb-account-pool"');
+  expect(launches[0]?.args).toContain('model_provider="pult-account-pool"');
   expect(launches[0]?.args).toContain(
-    'model_providers.bb-account-pool.base_url="http://127.0.0.1:1/pool/v1"',
+    'model_providers.pult-account-pool.base_url="http://127.0.0.1:1/pool/v1"',
   );
   expect(
     launches[0]?.args.some((arg) => arg.startsWith("openai_base_url=")),
   ).toBe(false);
   expect(launches[0]?.poolToken).toBe("machine-token");
-  expect(launches[1]?.args).toContain('model_provider="bb-account-pool"');
+  expect(launches[1]?.args).toContain('model_provider="pult-account-pool"');
   expect(launches[1]?.poolToken).toBe("machine-token");
-  expect(launches[2]?.args).not.toContain('model_provider="bb-account-pool"');
+  expect(launches[2]?.args).not.toContain('model_provider="pult-account-pool"');
   expect(launches[2]?.poolToken).toBeNull();
 });
 
@@ -181,7 +181,7 @@ it.each([
     expectedDefaults: [true, false],
   },
 ])("resolves catalog defaults with $name", async (scenario) => {
-  const workDir = await mkdtemp(join(tmpdir(), "bb-codex-model-default-"));
+  const workDir = await mkdtemp(join(tmpdir(), "pult-codex-model-default-"));
   temporaryDirectories.push(workDir);
   const scriptPath = join(workDir, "script.json");
   const catalog = [
@@ -227,7 +227,7 @@ it.each([
           deltas: expect.arrayContaining([
             expect.objectContaining({
               kind: "extension.state",
-              extensionKind: "bb/provider-model-catalog",
+              extensionKind: "pult/provider-model-catalog",
               payload: expect.objectContaining({
                 models: catalog.map((model, index) =>
                   expect.objectContaining({
@@ -245,7 +245,7 @@ it.each([
 });
 
 it("recovers with a fresh app-server after a model catalog failure", async () => {
-  const workDir = await mkdtemp(join(tmpdir(), "bb-codex-model-list-"));
+  const workDir = await mkdtemp(join(tmpdir(), "pult-codex-model-list-"));
   temporaryDirectories.push(workDir);
   const scriptPath = join(workDir, "script.json");
   await writeFile(
@@ -277,10 +277,10 @@ it("recovers with a fresh app-server after a model catalog failure", async () =>
 
 it("rejects a model catalog request with the missing-executable code when codex cannot be spawned", async () => {
   vi.stubEnv(
-    "BB_CODEX_BRIDGE_APP_SERVER_COMMAND",
-    join(tmpdir(), "bb-codex-does-not-exist"),
+    "PULT_CODEX_BRIDGE_APP_SERVER_COMMAND",
+    join(tmpdir(), "pult-codex-does-not-exist"),
   );
-  vi.stubEnv("BB_CODEX_BRIDGE_APP_SERVER_ARGS", "[]");
+  vi.stubEnv("PULT_CODEX_BRIDGE_APP_SERVER_ARGS", "[]");
 
   harness.sendRequest(1, "model/list", { envVars: {} });
   const response = await harness.waitForResponse(1);

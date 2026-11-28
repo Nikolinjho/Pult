@@ -127,8 +127,8 @@ function codexLaunch(
   const scriptPath = join(ctx.dir, "codex-script.json");
   writeFileSync(scriptPath, JSON.stringify({}));
   return {
-    BB_CODEX_BRIDGE_APP_SERVER_COMMAND: process.execPath,
-    BB_CODEX_BRIDGE_APP_SERVER_ARGS: JSON.stringify(
+    PULT_CODEX_BRIDGE_APP_SERVER_COMMAND: process.execPath,
+    PULT_CODEX_BRIDGE_APP_SERVER_ARGS: JSON.stringify(
       recording
         ? [RECORDER, ctx.logPath, FAKE_CODEX, scriptPath]
         : [FAKE_CODEX, scriptPath],
@@ -141,8 +141,8 @@ function piLaunch(
   recording: boolean,
 ): Record<string, string> {
   return {
-    BB_PI_BRIDGE_COMMAND: process.execPath,
-    BB_PI_BRIDGE_ARGS: JSON.stringify(
+    PULT_PI_BRIDGE_COMMAND: process.execPath,
+    PULT_PI_BRIDGE_ARGS: JSON.stringify(
       recording ? [RECORDER, ctx.logPath, FAKE_PI] : [FAKE_PI],
     ),
   };
@@ -279,14 +279,14 @@ const cases: ProviderCliEnvCase[] = [
       const executable = join(ctx.fakeBinDir, "claude");
       writeFileSync(executable, "#!/bin/sh\nexit 0\n");
       chmodSync(executable, 0o755);
-      return { BB_CLAUDE_CODE_EXECUTABLE: executable };
+      return { PULT_CLAUDE_CODE_EXECUTABLE: executable };
     },
     launchedByThreadEnv: (ctx, launch) =>
       launch.args[0] === join(ctx.fakeBinDir, "claude"),
     cliLaunches: () => claudeLaunches(),
     probeEnv: (ctx) => ({
       PATH: pathWithFakeBin(ctx),
-      BB_CLAUDE_CODE_EXECUTABLE: fakeCli(
+      PULT_CLAUDE_CODE_EXECUTABLE: fakeCli(
         ctx,
         "claude-probe",
         `${PROBED_VERSION} (Claude Code)`,
@@ -309,7 +309,7 @@ const cases: ProviderCliEnvCase[] = [
     initialize: true,
     configureBridge: (ctx, recording) => {
       stubEnv(piLaunch(ctx, recording));
-      vi.stubEnv("BB_PI_BRIDGE_SESSION_DIR", join(ctx.dir, "sessions"));
+      vi.stubEnv("PULT_PI_BRIDGE_SESSION_DIR", join(ctx.dir, "sessions"));
     },
     threadStart: (ctx, envVars) => ({
       threadId: "thr_cli_env_contract",
@@ -388,11 +388,11 @@ const cases: ProviderCliEnvCase[] = [
 
 function threadEnv(ctx: CaseContext): Record<string, string> {
   return {
-    BB_THREAD_ID: "thr_cli_env_contract",
-    BB_THREAD_STORAGE: join(ctx.dir, "thread-storage"),
-    BB_PROJECT_ID: "proj_cli_env_contract",
-    BB_ENVIRONMENT_ID: "env_cli_env_contract",
-    BB_CONTRIBUTED_SETTING: "contributed-bb-value",
+    PULT_THREAD_ID: "thr_cli_env_contract",
+    PULT_THREAD_STORAGE: join(ctx.dir, "thread-storage"),
+    PULT_PROJECT_ID: "proj_cli_env_contract",
+    PULT_ENVIRONMENT_ID: "env_cli_env_contract",
+    PULT_CONTRIBUTED_SETTING: "contributed-pult-value",
     CONTRIBUTED_SETTING: "contributed-value",
     PATH: [ctx.fakeBinDir, process.env.PATH ?? ""].join(delimiter),
   };
@@ -434,7 +434,7 @@ describe.each(cases)("provider CLI env contract: $provider", (testCase) => {
   }
 
   beforeEach(async () => {
-    const dir = mkdtempSync(join(tmpdir(), `bb-cli-env-${testCase.provider}-`));
+    const dir = mkdtempSync(join(tmpdir(), `pult-cli-env-${testCase.provider}-`));
     ctx = {
       dir,
       logPath: join(dir, "launches.jsonl"),
@@ -480,7 +480,7 @@ describe.each(cases)("provider CLI env contract: $provider", (testCase) => {
 
   it("model-list CLI receives the contributed env", async () => {
     const envVars = {
-      BB_CONTRIBUTED_SETTING: "contributed-bb-value",
+      PULT_CONTRIBUTED_SETTING: "contributed-pult-value",
       CONTRIBUTED_SETTING: "contributed-value",
     };
     await send("model/list", testCase.modelList(ctx, envVars));

@@ -7,11 +7,11 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
-import type { PromptInput, ThreadQueuedMessage } from "@bb/domain";
+import type { PromptInput, ThreadQueuedMessage } from "@pult/domain";
 import type {
   SendQueuedMessageMode,
   UpdateQueuedMessageRequest,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type {
   QueuedMessageGroupBoundaryRequest,
   QueuedMessageProcessingAction,
@@ -29,7 +29,7 @@ import {
   showMutationErrorToast,
 } from "@/lib/mutation-errors";
 import type { QueuedMessageReorderRequest } from "@/lib/queued-message-reorder";
-import { BbHttpError } from "@/lib/sdk";
+import { PultHttpError } from "@/lib/sdk";
 import type { InlineQueuedMessageEditState } from "./useInlineQueuedMessageEditing";
 
 type QueuedMessageSendGuard = "current-head" | "exists" | "none";
@@ -178,7 +178,7 @@ async function saveInlineQueuedMessage({
     onSaveSuccess?.();
     dismissInlineQueuedMessageEditor();
   } catch (error) {
-    if (error instanceof BbHttpError && error.status === 404) {
+    if (error instanceof PultHttpError && error.status === 404) {
       abandonInlineQueuedMessageEdit();
     }
     showMutationErrorToast({

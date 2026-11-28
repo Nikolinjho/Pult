@@ -10,7 +10,7 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { isPluginOwnedIconPath, pluginPackageJsonSchema } from "@bb/domain";
+import { isPluginOwnedIconPath, pluginPackageJsonSchema } from "@pult/domain";
 import { buildPluginApp } from "./build-plugin-app.js";
 import { buildPluginServer } from "./build-plugin-server.js";
 import { buildPluginHost } from "./build-plugin-host.js";
@@ -39,11 +39,11 @@ async function writeRuntimePackageJson(args: {
     `${JSON.stringify(
       {
         ...packageJson,
-        bb: {
-          ...packageJson.bb,
+        pult: {
+          ...packageJson.pult,
           server: "./dist/server.js",
-          ...(packageJson.bb.app === undefined ? {} : { app: "./dist/app.js" }),
-          ...(packageJson.bb.host === undefined
+          ...(packageJson.pult.app === undefined ? {} : { app: "./dist/app.js" }),
+          ...(packageJson.pult.host === undefined
             ? {}
             : { host: "./dist/host.js" }),
         },
@@ -83,12 +83,12 @@ export async function copyPluginRuntime(args: {
       await readFile(path.join(args.sourceRoot, "package.json"), "utf8"),
     ),
   );
-  const logo = packageJson.bb.branding.logo;
-  const compactIcon = isPluginOwnedIconPath(packageJson.bb.branding.icon ?? "")
-    ? packageJson.bb.branding.icon
+  const logo = packageJson.pult.branding.logo;
+  const compactIcon = isPluginOwnedIconPath(packageJson.pult.branding.icon ?? "")
+    ? packageJson.pult.branding.icon
     : undefined;
   const declaredIcons = Object.values(
-    packageJson.bb.branding.experimental_icons ?? {},
+    packageJson.pult.branding.experimental_icons ?? {},
   );
   for (const asset of [
     compactIcon,
@@ -116,7 +116,7 @@ export async function copyPluginRuntime(args: {
 export async function preparePluginRuntime(args: {
   sourceRoot: string;
   targetDir: string;
-  bbVersion: string;
+  pultVersion: string;
   toolchain: PluginBuildToolchain;
 }): Promise<void> {
   const buildRoot = await mkdtemp(
@@ -141,16 +141,16 @@ export async function preparePluginRuntime(args: {
     const manifest = pluginPackageJsonSchema.parse(
       JSON.parse(await readFile(path.join(buildRoot, "package.json"), "utf8")),
     );
-    await buildPluginServer(buildRoot, args.bbVersion, args.toolchain, {
+    await buildPluginServer(buildRoot, args.pultVersion, args.toolchain, {
       hostProvidedZod: true,
     });
-    if (manifest.bb.app !== undefined)
-      await buildPluginApp(buildRoot, args.bbVersion, args.toolchain, {
+    if (manifest.pult.app !== undefined)
+      await buildPluginApp(buildRoot, args.pultVersion, args.toolchain, {
         minify: true,
         hostProvidedZod: true,
       });
-    if (manifest.bb.host !== undefined)
-      await buildPluginHost(buildRoot, args.bbVersion, args.toolchain);
+    if (manifest.pult.host !== undefined)
+      await buildPluginHost(buildRoot, args.pultVersion, args.toolchain);
     await runStageAssets(buildRoot);
     await copyPluginRuntime({
       sourceRoot: buildRoot,

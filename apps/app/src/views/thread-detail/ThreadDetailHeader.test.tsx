@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { CORE_PLUGIN_ID } from "@bb/domain";
+import { CORE_PLUGIN_ID } from "@pult/domain";
 import {
   act,
   cleanup,
@@ -11,14 +11,14 @@ import {
 } from "@testing-library/react";
 import type { ReactElement, ReactNode, Ref } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TooltipProvider } from "@bb/shared-ui/tooltip";
+import { TooltipProvider } from "@pult/shared-ui/tooltip";
 import { ThreadDetailHeader } from "./ThreadDetailHeader";
 import { PaneContext, type PaneContextValue } from "./PaneContext";
 import { ThreadTitleMentionResourcesProvider } from "@/components/thread/ThreadTitleMentions";
-import { makeThreadListEntry } from "@bb/test-helpers/domain-fixtures";
+import { makeThreadListEntry } from "@pult/test-helpers/domain-fixtures";
 import { sdk } from "@/lib/sdk";
-import { createBbDesktopApi } from "@/test/bb-desktop-test-utils";
-import { MACOS_TITLE_BAR_TRAILING_TOGGLE_CLASS } from "@/lib/bb-desktop";
+import { createPultDesktopApi } from "@/test/pult-desktop-test-utils";
+import { MACOS_TITLE_BAR_TRAILING_TOGGLE_CLASS } from "@/lib/pult-desktop";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -28,17 +28,17 @@ import {
   resetThreadActionRegistryForTest,
 } from "@/lib/thread-actions/thread-action-registry";
 import type { ThreadDetailHeaderActionsMenuArgs } from "./ThreadDetailHeader";
-import { useRenameController } from "@bb/shared-ui/inline-rename";
+import { useRenameController } from "@pult/shared-ui/inline-rename";
 import {
   RENAME_PRESENTATION_CASES,
   type RenamePresentationOutcome,
-} from "@bb/shared-ui/inline-rename-presentation-cases";
+} from "@pult/shared-ui/inline-rename-presentation-cases";
 import { RenameControllerProvider } from "@/components/sidebar/SidebarInlineRename";
 import type {
   ExperimentalThreadHeaderTitleProps,
   PluginThreadActionRegistration,
   PluginThreadActionTarget,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import {
   resetPluginSlotStoreForTest,
   setPluginSlotRegistrations,
@@ -107,11 +107,11 @@ vi.mock("@/hooks/queries/system-queries", () => ({
   }),
 }));
 
-vi.mock("@bb/shared-ui/hooks/use-compact-viewport", () => ({
+vi.mock("@pult/shared-ui/hooks/use-compact-viewport", () => ({
   useIsCompactViewport: () => viewportState.isCompactViewport,
 }));
 
-vi.mock("@bb/shared-ui/hooks/use-pointer-coarse", () => ({
+vi.mock("@pult/shared-ui/hooks/use-pointer-coarse", () => ({
   usePointerCoarse: () => viewportState.isPointerCoarse,
 }));
 
@@ -214,7 +214,7 @@ afterEach(() => {
   mocks.renameThreadAsync.mockReset();
   vi.restoreAllMocks();
   window.localStorage.clear();
-  delete window.bbDesktop;
+  delete window.pultDesktop;
 });
 
 describe("ThreadDetailHeader", () => {
@@ -823,7 +823,7 @@ describe("ThreadDetailHeader", () => {
   });
 
   it("keeps the header title out of the macOS window-drag region so double click renames", async () => {
-    window.bbDesktop = createBbDesktopApi({
+    window.pultDesktop = createPultDesktopApi({
       lastCheckedAt: null,
       latestVersion: null,
       pendingVersion: null,
@@ -856,7 +856,7 @@ describe("ThreadDetailHeader", () => {
   });
 
   it("places the window toggle's reserved slot over the title-bar toggle so its whole box stays clickable", () => {
-    window.bbDesktop = createBbDesktopApi({
+    window.pultDesktop = createPultDesktopApi({
       lastCheckedAt: null,
       latestVersion: null,
       pendingVersion: null,

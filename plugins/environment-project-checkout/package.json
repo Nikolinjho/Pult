@@ -1,13 +1,13 @@
 {
-  "name": "bb-plugin-environment-project-checkout",
+  "name": "pult-plugin-environment-project-checkout",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Run a thread in the project's own checkout on an enrolled machine, on the branch you choose",
   "engines": {
-    "bb": ">=0.0"
+    "pult": ">=0.0"
   },
-  "bb": {
+  "pult": {
     "name": "Project checkout",
     "description": "Run a thread in the project's own checkout on an enrolled machine, on the branch you choose",
     "branding": {
@@ -18,22 +18,22 @@
     "app": "./app.tsx"
   },
   "keywords": [
-    "bb-plugin"
+    "pult-plugin"
   ],
   "scripts": {
     "test": "vitest run --config vitest.config.ts",
     "typecheck": "tsrs --noEmit",
     "lint:type-aware": "oxlint -c ../../.oxlintrc.type-aware.json",
-    "prepare:bundled": "bb-plugin-build prepare-bundled"
+    "prepare:bundled": "pult-plugin-build prepare-bundled"
   },
   "dependencies": {
-    "@bb/shared-ui": "workspace:*",
-    "bb-environment-provider-host": "workspace:*",
+    "@pult/shared-ui": "workspace:*",
+    "pult-environment-provider-host": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@bb/plugin-build": "workspace:*",
-    "@get-bb/plugin-sdk": "workspace:*",
+    "@pult/plugin-build": "workspace:*",
+    "@pult/plugin-sdk": "workspace:*",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^22.20.5",
     "@types/react": "^19.3.0",

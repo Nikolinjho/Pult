@@ -1,4 +1,4 @@
-import type { JsonValue } from "@bb/domain";
+import type { JsonValue } from "@pult/domain";
 import { z } from "zod";
 
 export type BridgeJsonRpcId = string | number;

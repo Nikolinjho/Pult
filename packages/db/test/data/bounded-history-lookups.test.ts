@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { threadScope, turnScope, type ThreadEventType } from "@bb/domain";
+import { threadScope, turnScope, type ThreadEventType } from "@pult/domain";
 import { noopNotifier } from "../../src/notifier.js";
 import {
   getLastStoredTurnRequestEvent,

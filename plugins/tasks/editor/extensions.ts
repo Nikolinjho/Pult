@@ -54,7 +54,7 @@ function mentionIconSpec(icon: IconSvgElement): DOMOutputSpec {
     {
       viewBox: "0 0 24 24",
       fill: "none",
-      class: "bb-tasks-mention-icon",
+      class: "pult-tasks-mention-icon",
       "aria-hidden": "true",
     },
     ...icon.map(([tag, attrs]): DOMOutputSpec => [
@@ -277,7 +277,7 @@ const TaskMention = createMentionNode({
   idAttribute: "key",
   dataAttribute: "data-task-mention",
   scheme: MENTION_SCHEME,
-  className: "bb-tasks-mention",
+  className: "pult-tasks-mention",
 });
 
 const ThreadMention = createMentionNode({
@@ -285,7 +285,7 @@ const ThreadMention = createMentionNode({
   idAttribute: "threadId",
   dataAttribute: "data-thread-mention",
   scheme: THREAD_MENTION_SCHEME,
-  className: "bb-tasks-mention bb-tasks-thread-mention",
+  className: "pult-tasks-mention pult-tasks-thread-mention",
   role: "link",
   icon: BubbleChatIcon,
 });

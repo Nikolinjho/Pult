@@ -8,7 +8,7 @@ import {
   marketplaceAssetUrl,
   resolveMarketplaceCategory,
 } from "./marketplace-view-model.js";
-import { sliceUtf16Head } from "@bb/text-utils";
+import { sliceUtf16Head } from "@pult/text-utils";
 
 const INK = "#333333";
 const DIM = "#6b6b6b";

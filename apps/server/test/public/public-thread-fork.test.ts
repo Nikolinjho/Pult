@@ -10,7 +10,7 @@ import {
   projectAttachmentThreads,
   threads,
   setQueuedThreadMessageGroupBoundary,
-} from "@bb/db";
+} from "@pult/db";
 import {
   PERSONAL_PROJECT_ID,
   encodeClientTurnRequestIdNumber,
@@ -20,14 +20,14 @@ import {
   type ClientTurnRequestId,
   type EnvironmentProviderSelection,
   type PromptInput,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   threadResponseSchema,
   threadTimelineResponseSchema,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { eq } from "drizzle-orm";
-import { hostDaemonCommandSchema } from "@bb/host-daemon-contract";
-import { createDeferredPromise } from "@bb/test-helpers";
+import { hostDaemonCommandSchema } from "@pult/host-daemon-contract";
+import { createDeferredPromise } from "@pult/test-helpers";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { storeAttachment } from "../../src/services/projects/attachments.js";
@@ -62,7 +62,7 @@ import {
   withTestHarness,
   type TestAppHarness,
 } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 function seedForkSource(
   harness: TestAppHarness,
@@ -1723,7 +1723,7 @@ describe("fork branch point and inherited history", () => {
       expect(await readJson(tip)).toMatchObject({
         code: "fork_source_session_unavailable",
         message:
-          "Cannot fork: another thread announced the source thread's provider session at the same moment, so bb cannot tell whose it is",
+          "Cannot fork: another thread announced the source thread's provider session at the same moment, so Pult cannot tell whose it is",
       });
       expect(listQueuedCommands(harness, "thread.start")).toHaveLength(0);
     });

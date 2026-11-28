@@ -4,9 +4,9 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
-import type { Thread } from "@bb/domain";
+import type { Thread } from "@pult/domain";
 import { sdk } from "@/lib/sdk";
-import { isThreadForkable, type AppCreateThreadRequest } from "@bb/client-core";
+import { isThreadForkable, type AppCreateThreadRequest } from "@pult/client-core";
 import type { ThreadRoutePathArgs } from "@/lib/route-paths";
 import { threadDefaultExecutionOptionsQueryKey } from "@/hooks/queries/query-keys";
 import { findCachedProviderInfo } from "@/hooks/queries/system-queries";

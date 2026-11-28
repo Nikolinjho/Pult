@@ -8,7 +8,7 @@ import {
   type DbNotifier,
   type DbQueryConnection,
   type QueuedThreadMessageRow,
-} from "@bb/db";
+} from "@pult/db";
 import type {
   PromptInput,
   QueuedMessageDeliveryMode,
@@ -20,7 +20,7 @@ import type {
   Thread,
   ThreadCreateOrigin,
   ThreadQueuedMessage,
-} from "@bb/domain";
+} from "@pult/domain";
 import { ApiError } from "../../errors.js";
 import {
   emitPluginMessageDispatched,

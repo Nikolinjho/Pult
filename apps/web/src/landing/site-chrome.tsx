@@ -21,7 +21,7 @@ import {
 import { DiscordLink, DownloadLink, GitHubLink, XLink } from "./cta";
 import { useDesktopPlatform } from "./desktop-platform";
 import { DOWNLOAD_PAGE_PATH, GITHUB_STARS, formatStarCount } from "./site";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 type SiteNavPage = "blog" | "changelog" | "plugins" | "plugin-guide" | "guides";
 

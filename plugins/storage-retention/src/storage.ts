@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { ARCHIVE_UNDO_GRACE_MS } from "@bb/domain";
+import { ARCHIVE_UNDO_GRACE_MS } from "@pult/domain";
 import {
   experimental_getHostPathComparisonKey as getHostPathComparisonKey,
   experimental_BbHttpError,
   experimental_getRelativeHostPath as getRelativeHostPath,
   type BbPluginApi,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
   diskCapacitySchema,
@@ -132,7 +132,7 @@ const clearableArchived = (
   thread.pinnedAt === null &&
   !["starting", "active", "stopping"].includes(thread.status);
 const hostPath = (value: string) => getHostPathComparisonKey(value);
-function ownedByBb(owned: Set<string>, path: string): boolean {
+function ownedByPult(owned: Set<string>, path: string): boolean {
   const key = hostPath(path);
   return key === null || owned.has(key);
 }
@@ -142,7 +142,7 @@ const liveEnvironment = (
   env.path !== null &&
   env.status !== "destroyed" &&
   env.lifecycle.teardown?.status !== "removed";
-function bbOwnedPathList(
+function pultOwnedPathList(
   hostId: string,
   environments: Environment[],
   projects: Project[],
@@ -156,13 +156,13 @@ function bbOwnedPathList(
     ),
   ];
 }
-function bbOwnedPaths(
+function pultOwnedPaths(
   hostId: string,
   environments: Environment[],
   projects: Project[],
 ) {
   return new Set(
-    bbOwnedPathList(hostId, environments, projects).flatMap(
+    pultOwnedPathList(hostId, environments, projects).flatMap(
       (path) => hostPath(path) ?? [],
     ),
   );
@@ -268,7 +268,7 @@ function leftoverFailure(error: unknown): LeftoverCleanup {
   return { state: "failed", message: text.replace(/^HTTP \d+: /, "") };
 }
 const isStorageEntry = (name: string) =>
-  /^(thr_[a-zA-Z0-9]+|\.bb-trash-[a-zA-Z0-9_-]+)$/.test(name);
+  /^(thr_[a-zA-Z0-9]+|\.pult-trash-[a-zA-Z0-9_-]+)$/.test(name);
 
 const FINISHED_ENTRY_CLEANUP_RETENTION_MS = 10 * 60_000;
 const plural = (count: number, noun: string) =>
@@ -282,18 +282,18 @@ class StorageLocationUnavailable extends Error {
 }
 
 export function createStorage(
-  bb: BbPluginApi,
+  pult: BbPluginApi,
   devCleanupEnabled: () => Promise<boolean>,
   archiveCleanupEnabled: () => Promise<boolean>,
 ) {
-  const db = bb.storage.database();
-  bb.storage.migrate(db, [
+  const db = pult.storage.database();
+  pult.storage.migrate(db, [
     "CREATE TABLE scans (host_id TEXT PRIMARY KEY, result_json TEXT NOT NULL)",
     "CREATE TABLE archive_cleanup (thread_id TEXT PRIMARY KEY, archived_at INTEGER NOT NULL)",
     "ALTER TABLE archive_cleanup ADD COLUMN failure_count INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE archive_cleanup ADD COLUMN next_attempt_at INTEGER NOT NULL DEFAULT 0",
   ]);
-  const worker = bb.hosts.experimental_client({
+  const worker = pult.hosts.experimental_client({
     contract: hostStorageContract,
   });
   const lifecycle = new AbortController();
@@ -318,12 +318,12 @@ export function createStorage(
     EntryCleanup & { finishedAt: number | null }
   >();
   const pendingEntries = new Map<string, string>();
-  bb.onDispose(async () => {
+  pult.onDispose(async () => {
     lifecycle.abort();
     await Promise.allSettled(jobs);
   });
   const changed = () => {
-    if (!lifecycle.signal.aborted) bb.realtime.publish("changed", null);
+    if (!lifecycle.signal.aborted) pult.realtime.publish("changed", null);
   };
   function read(hostId: string): Scan | null {
     const row = db
@@ -356,7 +356,7 @@ export function createStorage(
       ]),
     );
     const threads = await readThreadsInEnvironments(
-      bb,
+      pult,
       [
         ...new Set(
           [...users.values()].flatMap((envs) => envs.map((env) => env.id)),
@@ -419,14 +419,14 @@ export function createStorage(
   }
   async function requireHost(hostId: string, online = false) {
     lifecycle.signal.throwIfAborted();
-    const host = await bb.sdk.hosts.get({ hostId });
+    const host = await pult.sdk.hosts.get({ hostId });
     if (host.type !== "persistent")
       throw new Error("Storage is only tracked for persistent machines");
     if (online && host.status !== "connected")
       throw new Error("The machine must be online");
   }
   async function storageRoot(hostId: string) {
-    const host = await bb.sdk.hosts.get({ hostId });
+    const host = await pult.sdk.hosts.get({ hostId });
     if (host.threadStorageRootPath === null)
       throw new Error("The machine has not reported its filesystem locations");
     return host.threadStorageRootPath;
@@ -470,12 +470,12 @@ export function createStorage(
   }
   function isCurrentInstance(developerPath: string, name: string) {
     const entry = hostPath(`${developerPath}/${name}`);
-    return entry !== null && entry === hostPath(bb.server.experimental_dataDir);
+    return entry !== null && entry === hostPath(pult.server.experimental_dataDir);
   }
   async function readEnvironments(hostId: string) {
     const environments: Environment[] = [];
     for (let offset = 0; ; offset += 500) {
-      const page = await bb.sdk.environments.list({
+      const page = await pult.sdk.environments.list({
         hostId,
         limit: 500,
         offset,
@@ -494,13 +494,13 @@ export function createStorage(
     return leftoverEnvironments(
       retired,
       await readThreadsInEnvironments(
-        bb,
+        pult,
         retired.map((env) => env.id),
         lifecycle.signal,
       ),
     );
   }
-  const readProjects = () => bb.sdk.projects.list({ signal: lifecycle.signal });
+  const readProjects = () => pult.sdk.projects.list({ signal: lifecycle.signal });
   function sharedProjects() {
     let pending: ReturnType<typeof readProjects> | null = null;
     return () => (pending ??= readProjects());
@@ -513,11 +513,11 @@ export function createStorage(
     const [projects, allEnvironments, machine] = await Promise.all([
       projectsOnce(),
       readEnvironments(hostId),
-      bb.sdk.hosts.get({ hostId }),
+      pult.sdk.hosts.get({ hostId }),
     ]);
-    const bbPaths = bbOwnedPaths(hostId, allEnvironments, projects);
+    const pultPaths = pultOwnedPaths(hostId, allEnvironments, projects);
     const unownedWorktrees = scan.externalWorktrees.filter(
-      (worktree) => !ownedByBb(bbPaths, worktree.path),
+      (worktree) => !ownedByPult(pultPaths, worktree.path),
     );
     const links = new Map(
       [
@@ -531,7 +531,7 @@ export function createStorage(
     const entries = scan.entries.filter((entry) => !entry.empty);
     const [threadsById, environmentThreads] = await Promise.all([
       readThreadsById(
-        bb,
+        pult,
         [
           ...new Set([
             ...entries.map((entry) => entry.name),
@@ -544,7 +544,7 @@ export function createStorage(
         lifecycle.signal,
       ),
       readThreadsInEnvironments(
-        bb,
+        pult,
         [
           ...new Set([
             ...retired.map((env) => env.id),
@@ -611,7 +611,7 @@ export function createStorage(
             removedEnvironment !== undefined &&
             !environmentIds.has(removedEnvironment)
               ? ("removedEnvironment" as const)
-              : ("outsideBb" as const),
+              : ("outsidePult" as const),
         };
       })
       .sort(
@@ -797,7 +797,7 @@ export function createStorage(
   }
   async function hosts() {
     lifecycle.signal.throwIfAborted();
-    const machines = await bb.sdk.hosts.list({ type: "persistent" });
+    const machines = await pult.sdk.hosts.list({ type: "persistent" });
     const projectsOnce = sharedProjects();
     return {
       hosts: await Promise.all(
@@ -847,7 +847,7 @@ export function createStorage(
     );
     if (developer?.outcome !== "measured") return null;
     const developerEntries = (developer.children ?? []).filter(
-      (entry) => !entry.name.startsWith(".bb-trash-"),
+      (entry) => !entry.name.startsWith(".pult-trash-"),
     );
     const inspected = new Map<
       string,
@@ -899,8 +899,8 @@ export function createStorage(
         if (source.hostId === hostId && !projectByRepository.has(source.path))
           projectByRepository.set(source.path, project.id);
     const repositoryPaths = [...projectByRepository.keys()];
-    const ownedPaths = bbOwnedPathList(hostId, environments, projects);
-    const owned = bbOwnedPaths(hostId, environments, projects);
+    const ownedPaths = pultOwnedPathList(hostId, environments, projects);
+    const owned = pultOwnedPaths(hostId, environments, projects);
     const found = new Map<
       string,
       Omit<Scan["externalWorktrees"][number], "sizeBytes">
@@ -916,7 +916,7 @@ export function createStorage(
       );
       for (const repository of result.repositories)
         for (const worktree of repository.worktrees) {
-          if (ownedByBb(owned, worktree.path) || found.has(worktree.path))
+          if (ownedByPult(owned, worktree.path) || found.has(worktree.path))
             continue;
           found.set(worktree.path, {
             projectId: projectByRepository.get(repository.repositoryPath)!,
@@ -1097,7 +1097,7 @@ export function createStorage(
       const candidates = filled.slice(offset, offset + 100);
       const [byId, workspaces] = await Promise.all([
         readThreadsById(
-          bb,
+          pult,
           candidates.map((entry) => entry.name),
           lifecycle.signal,
         ),
@@ -1171,7 +1171,7 @@ export function createStorage(
         lifecycle.signal.throwIfAborted();
         const candidates = names.slice(offset, offset + 100);
         const [byId, workspaces] = await Promise.all([
-          readThreadsById(bb, candidates, lifecycle.signal),
+          readThreadsById(pult, candidates, lifecycle.signal),
           workspaceEntries(hostId, rootPath),
         ]);
         const batch = candidates.filter((name) => {
@@ -1304,7 +1304,7 @@ export function createStorage(
         );
       const [environments, projects] = await Promise.all([
         readEnvironments(hostId),
-        bb.sdk.projects.list({ signal: lifecycle.signal }),
+        pult.sdk.projects.list({ signal: lifecycle.signal }),
       ]);
       const candidatePaths = developerCandidatePaths(
         hostId,
@@ -1313,7 +1313,7 @@ export function createStorage(
       );
       if (names?.some((name) => isCurrentInstance(developer.path, name)))
         throw new Error(
-          "Cannot remove the development instance this BB is running from",
+          "Cannot remove the development instance this Pult is running from",
         );
       const targets = developer.entries.filter(
         (entry) =>
@@ -1376,7 +1376,7 @@ export function createStorage(
   async function largeFileTargets(hostId: string | null) {
     lifecycle.signal.throwIfAborted();
     return hostId === null
-      ? (await bb.sdk.hosts.list({ type: "persistent" }))
+      ? (await pult.sdk.hosts.list({ type: "persistent" }))
           .filter(
             (machine) =>
               machine.status === "connected" && read(machine.id) !== null,
@@ -1389,7 +1389,7 @@ export function createStorage(
     const targets: string[] = [];
     for (const target of candidates) {
       const names = (read(target)?.largeFiles ?? []).map((entry) => entry.name);
-      const byId = await readThreadsById(bb, names, lifecycle.signal);
+      const byId = await readThreadsById(pult, names, lifecycle.signal);
       if (
         names.some((name) => {
           const thread = byId.get(name);
@@ -1477,7 +1477,7 @@ export function createStorage(
             else await removeMissingDevelopment(next, await acquire(next));
           } catch (error) {
             if (!lifecycle.signal.aborted)
-              bb.log.warn(
+              pult.log.warn(
                 `Could not clean development storage on ${next}: ${error instanceof Error ? error.message : String(error)}`,
               );
           }
@@ -1500,7 +1500,7 @@ export function createStorage(
           signal: lifecycle.signal,
         }),
         readEnvironments(hostId),
-        bb.sdk.projects.list({ signal: lifecycle.signal }),
+        pult.sdk.projects.list({ signal: lifecycle.signal }),
       ]);
       const developerStorage = await measureDeveloperStorage(
         hostId,
@@ -1530,7 +1530,7 @@ export function createStorage(
       await startScan(hostId);
     } catch (error) {
       if (!lifecycle.signal.aborted)
-        bb.log.warn(
+        pult.log.warn(
           `Could not reconcile development storage on ${hostId}: ${error instanceof Error ? error.message : String(error)}`,
         );
     }
@@ -1545,7 +1545,7 @@ export function createStorage(
         if (await devCleanupEnabled()) await scanAll();
       } catch (error) {
         if (!lifecycle.signal.aborted)
-          bb.log.warn(
+          pult.log.warn(
             `Could not reconcile development storage: ${error instanceof Error ? error.message : String(error)}`,
           );
       } finally {
@@ -1558,7 +1558,7 @@ export function createStorage(
   }
   async function scanAll() {
     lifecycle.signal.throwIfAborted();
-    const machines = await bb.sdk.hosts.list({ type: "persistent" });
+    const machines = await pult.sdk.hosts.list({ type: "persistent" });
     for (const machine of machines)
       if (
         machine.status === "connected" &&
@@ -1576,12 +1576,12 @@ export function createStorage(
     started?: () => void,
   ) {
     lifecycle.signal.throwIfAborted();
-    const thread = await bb.sdk.threads.get({ threadId });
+    const thread = await pult.sdk.threads.get({ threadId });
     if (["starting", "active", "stopping"].includes(thread.status))
       throw new Error("Stop the thread before clearing its storage");
     let hostId: string;
     if (thread.environmentId !== null) {
-      hostId = (await bb.sdk.threads.storageLocation({ threadId })).hostId;
+      hostId = (await pult.sdk.threads.storageLocation({ threadId })).hostId;
     } else {
       const matches = db
         .prepare<[string], { host_id: string }>(
@@ -1604,7 +1604,7 @@ export function createStorage(
     const release = await acquire(hostId, started);
     try {
       const rootPath = await storageRoot(hostId);
-      const current = await bb.sdk.threads.get({ threadId });
+      const current = await pult.sdk.threads.get({ threadId });
       if (["starting", "active", "stopping"].includes(current.status))
         throw new Error("Stop the thread before clearing its storage");
       if (archivedAt !== null) {
@@ -1638,7 +1638,7 @@ export function createStorage(
       );
       forget(hostId, { entries: new Set([threadId]) });
       if (archivedAt !== null)
-        bb.log.info(
+        pult.log.info(
           `Cleared archived storage for thread ${threadId} (archived_at ${new Date(archivedAt).toISOString()}): removed ${removedBytes} bytes`,
         );
       return { ok: true as const };
@@ -1706,7 +1706,7 @@ export function createStorage(
         return;
       }
       try {
-        const thread = await bb.sdk.threads.get({
+        const thread = await pult.sdk.threads.get({
           threadId: entry.thread_id,
         });
         if (
@@ -1740,7 +1740,7 @@ export function createStorage(
           entry.archived_at,
         );
         if (missingLocation) continue;
-        bb.log.warn(
+        pult.log.warn(
           `Could not clear archived storage for ${entry.thread_id}: ${error instanceof Error ? error.message : String(error)}`,
         );
       }
@@ -1756,7 +1756,7 @@ export function createStorage(
         .all()
         .map((row) => row.name)
         .filter((name) => /^thr_[a-zA-Z0-9]+$/.test(name));
-      const threads = await readThreadsById(bb, names, lifecycle.signal);
+      const threads = await readThreadsById(pult, names, lifecycle.signal);
       for (const thread of threads.values())
         if (
           thread.archivedAt !== null &&
@@ -1767,7 +1767,7 @@ export function createStorage(
       await clearPendingArchives(archiveCleanupEnabled);
     } catch (error) {
       if (!lifecycle.signal.aborted)
-        bb.log.warn(
+        pult.log.warn(
           `Could not clear storage of already archived threads: ${error instanceof Error ? error.message : String(error)}`,
         );
     }
@@ -1825,7 +1825,7 @@ export function createStorage(
           continue;
         }
         try {
-          await bb.sdk.environments.experimental_cleanup({
+          await pult.sdk.environments.experimental_cleanup({
             environmentId: env.id,
             recover,
           });
@@ -1849,7 +1849,7 @@ export function createStorage(
   }
   async function recoverInterruptedWorktrees() {
     lifecycle.signal.throwIfAborted();
-    const machines = await bb.sdk.hosts.list({ type: "persistent" });
+    const machines = await pult.sdk.hosts.list({ type: "persistent" });
     for (const machine of machines) {
       if (machine.status !== "connected") continue;
       try {
@@ -1860,7 +1860,7 @@ export function createStorage(
         });
       } catch (error) {
         if (lifecycle.signal.aborted) return;
-        bb.log.warn(
+        pult.log.warn(
           `Could not recover interrupted worktree cleanup on ${machine.id}: ${error instanceof Error ? error.message : String(error)}`,
         );
       }
@@ -1883,13 +1883,13 @@ export function createStorage(
     );
     if (unknown.length > 0)
       throw new Error(
-        `Not a worktree created outside BB in the last scan: ${unknown.join(", ")}`,
+        `Not a worktree created outside Pult in the last scan: ${unknown.join(", ")}`,
       );
     const [environments, projects] = await Promise.all([
       readEnvironments(hostId),
-      bb.sdk.projects.list({ signal: lifecycle.signal }),
+      pult.sdk.projects.list({ signal: lifecycle.signal }),
     ]);
-    return { targets, owned: bbOwnedPaths(hostId, environments, projects) };
+    return { targets, owned: pultOwnedPaths(hostId, environments, projects) };
   }
   function setWorktreeRemoval(
     hostId: string,
@@ -1922,8 +1922,8 @@ export function createStorage(
       });
       return { state: "started" as const };
     }
-    const reasons: ExternalWorktreeSkipReason[] = ownedByBb(owned, target)
-      ? ["inUseByBb"]
+    const reasons: ExternalWorktreeSkipReason[] = ownedByPult(owned, target)
+      ? ["inUseByPult"]
       : force
         ? []
         : busy.has(hostId)
@@ -2018,10 +2018,10 @@ export function createStorage(
       };
       const byRepository = new Map<string, typeof targets>();
       for (const worktree of targets) {
-        if (ownedByBb(owned, worktree.path)) {
+        if (ownedByPult(owned, worktree.path)) {
           response.skipped.push({
             path: worktree.path,
-            reasons: ["inUseByBb"],
+            reasons: ["inUseByPult"],
           });
           continue;
         }

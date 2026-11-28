@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   createFakePluginHost,
   type FakePluginHost,
-} from "@get-bb/plugin-sdk/testing";
+} from "@pult/plugin-sdk/testing";
 import { OWNED_MAPPING_KEY, createTailscalePlugin } from "./plugin.js";
 import { execTailscale } from "./tailscale-cli.js";
 import { listeningOn } from "./tailscale.js";
@@ -15,7 +15,7 @@ import type { TailscaleStatus } from "./types.js";
 
 const TARGET = "http://127.0.0.1:38886";
 const URL_443 = "https://mini.tail1234.ts.net";
-const URL_BB_PORT = "https://mini.tail1234.ts.net:38886";
+const URL_PULT_PORT = "https://mini.tail1234.ts.net:38886";
 
 const hosts: FakePluginHost[] = [];
 
@@ -38,7 +38,7 @@ function healthFetch(launchIds: Record<string, string>): typeof fetch {
 const SAME_SERVER = healthFetch({
   "http://127.0.0.1:38886": "launch-1",
   [URL_443]: "launch-1",
-  [URL_BB_PORT]: "launch-1",
+  [URL_PULT_PORT]: "launch-1",
 });
 
 const listeners = new Set<string>();
@@ -62,11 +62,11 @@ async function load(
   options: { fetch?: typeof fetch } = {},
 ) {
   const host = createFakePluginHost({
-    pluginId: "bb--tailscale",
+    pluginId: "pult--tailscale",
     loopbackBaseUrl: TARGET,
   });
   hosts.push(host);
-  await plugin(cli, options.fetch)(host.bb);
+  await plugin(cli, options.fetch)(host.pult);
   const provider =
     host.harness.registrations.serverAccessProviders.get("tailscale");
   if (provider === undefined) throw new Error("provider not registered");
@@ -132,7 +132,7 @@ describe("tailscale server access provider", () => {
       },
     },
     {
-      name: "Serve is not set up for bb",
+      name: "Serve is not set up for Pult",
       cli: () => new FakeTailscale(),
       expected: {
         status: "setup-required",
@@ -140,7 +140,7 @@ describe("tailscale server access provider", () => {
       },
     },
     {
-      name: "Serve forwards 443 to bb",
+      name: "Serve forwards 443 to Pult",
       cli: () => {
         const cli = new FakeTailscale();
         cli.map(443, TARGET);
@@ -186,7 +186,7 @@ describe("tailscale server access provider", () => {
 });
 
 describe("tailscale serve setup and teardown", () => {
-  it("adopts a hand-made mapping to bb without changing it, and refuses to remove it", async () => {
+  it("adopts a hand-made mapping to Pult without changing it, and refuses to remove it", async () => {
     const cli = new FakeTailscale();
     cli.map(443, "http://localhost:38886");
     const { host } = await load(cli);
@@ -206,7 +206,7 @@ describe("tailscale serve setup and teardown", () => {
     expect(cli.web.get(443)?.proxy).toBe("http://localhost:38886");
   });
 
-  it("sets up 443, records the mapping as bb's, and asks core to recheck access", async () => {
+  it("sets up 443, records the mapping as Pult's, and asks core to recheck access", async () => {
     const cli = new FakeTailscale();
     const { host, provider } = await load(cli);
     await status(host);
@@ -222,9 +222,9 @@ describe("tailscale serve setup and teardown", () => {
     ]);
     expect(after).toMatchObject({
       state: "served",
-      serve: { port: 443, url: URL_443, owner: "bb" },
+      serve: { port: 443, url: URL_443, owner: "pult" },
     });
-    expect(await host.bb.storage.kv.get(OWNED_MAPPING_KEY)).toEqual({
+    expect(await host.pult.storage.kv.get(OWNED_MAPPING_KEY)).toEqual({
       port: 443,
       target: TARGET,
     });
@@ -248,7 +248,7 @@ describe("tailscale serve setup and teardown", () => {
     const { host } = await load(cli);
 
     expect(await host.harness.callRpc("setup", null)).toMatchObject({
-      serve: { port: 38886, url: URL_BB_PORT, owner: "bb" },
+      serve: { port: 38886, url: URL_PULT_PORT, owner: "pult" },
     });
     expect(cli.web.get(443)?.proxy).toBe("http://127.0.0.1:3000");
 
@@ -263,7 +263,7 @@ describe("tailscale serve setup and teardown", () => {
       "off",
     ]);
     expect([...cli.web.keys()]).toEqual([443]);
-    expect(await host.bb.storage.kv.get(OWNED_MAPPING_KEY)).toBeUndefined();
+    expect(await host.pult.storage.kv.get(OWNED_MAPPING_KEY)).toBeUndefined();
   });
 
   it("treats a port held by a foreground tailscale serve as taken", async () => {
@@ -272,11 +272,11 @@ describe("tailscale serve setup and teardown", () => {
     const { host } = await load(cli);
 
     expect(await host.harness.callRpc("setup", null)).toMatchObject({
-      serve: { port: 38886, url: URL_BB_PORT, owner: "bb" },
+      serve: { port: 38886, url: URL_PULT_PORT, owner: "pult" },
     });
   });
 
-  it("waits out bb refusing the new address until core admits it", async () => {
+  it("waits out Pult refusing the new address until core admits it", async () => {
     const cli = new FakeTailscale();
     let refusals = 2;
     const { host } = await load(cli, {
@@ -296,7 +296,7 @@ describe("tailscale serve setup and teardown", () => {
     expect(refusals).toBe(0);
   });
 
-  it("skips a port something already listens on at the tailnet address, such as bb bound to every interface", async () => {
+  it("skips a port something already listens on at the tailnet address, such as Pult bound to every interface", async () => {
     const cli = new FakeTailscale();
     cli.map(443, "http://127.0.0.1:3000");
     listeners.add("100.64.0.7:38886");
@@ -309,11 +309,11 @@ describe("tailscale serve setup and teardown", () => {
 
     cli.web.delete(443);
     expect(await host.harness.callRpc("setup", null)).toMatchObject({
-      serve: { port: 443, owner: "bb" },
+      serve: { port: 443, owner: "pult" },
     });
   });
 
-  it("reports a conflict when 443 and bb's port are both taken, and changes nothing", async () => {
+  it("reports a conflict when 443 and Pult's port are both taken, and changes nothing", async () => {
     const cli = new FakeTailscale();
     cli.map(443, "http://127.0.0.1:3000");
     cli.tcpForwards.add(38886);
@@ -338,7 +338,7 @@ describe("tailscale serve setup and teardown", () => {
 
     expect(cli.mutations).toHaveLength(1);
     expect(cli.web.get(443)?.proxy).toBe("http://127.0.0.1:3000");
-    expect(await host.bb.storage.kv.get(OWNED_MAPPING_KEY)).toBeUndefined();
+    expect(await host.pult.storage.kv.get(OWNED_MAPPING_KEY)).toBeUndefined();
   });
 
   it("tells a non-operator user how to grant Serve rights and records nothing", async () => {
@@ -349,7 +349,7 @@ describe("tailscale serve setup and teardown", () => {
     await expect(host.harness.callRpc("setup", null)).rejects.toThrow(
       "sudo tailscale set --operator=$USER",
     );
-    expect(await host.bb.storage.kv.get(OWNED_MAPPING_KEY)).toBeUndefined();
+    expect(await host.pult.storage.kv.get(OWNED_MAPPING_KEY)).toBeUndefined();
   });
 
   it("refuses setup with the fix when HTTPS certificates are off", async () => {
@@ -367,7 +367,7 @@ describe("tailscale serve setup and teardown", () => {
     expect(cli.mutations).toEqual([]);
   });
 
-  it("leaves bb's own mapping in place across stop and start until teardown", async () => {
+  it("leaves Pult's own mapping in place across stop and start until teardown", async () => {
     const cli = new FakeTailscale();
     const { host } = await load(cli);
     await host.harness.callRpc("setup", null);
@@ -384,7 +384,7 @@ describe("tailscale serve setup and teardown", () => {
     expect(cli.mutations).toEqual([
       ["serve", "--bg", "--yes", "--https=443", TARGET],
     ]);
-    expect(await status(next)).toMatchObject({ serve: { owner: "bb" } });
+    expect(await status(next)).toMatchObject({ serve: { owner: "pult" } });
     await next.harness.callRpc("teardown", null);
     expect(cli.web.has(443)).toBe(false);
   });
@@ -401,7 +401,7 @@ describe("tailscale serve setup and teardown", () => {
     expect(cli.mutations).toEqual([]);
   });
 
-  it("flags Funnel on an adopted mapping and an address that reaches another bb", async () => {
+  it("flags Funnel on an adopted mapping and an address that reaches another Pult", async () => {
     const cli = new FakeTailscale();
     cli.map(443, TARGET, { funnel: true });
     const { host } = await load(cli, {
@@ -427,7 +427,7 @@ describe("tailscale serve setup and teardown", () => {
   });
 });
 
-describe("bb tailscale", () => {
+describe("Pult tailscale", () => {
   it("prints the address and setup result", async () => {
     const cli = new FakeTailscale();
     const { host } = await load(cli);
@@ -445,7 +445,7 @@ describe("bb tailscale", () => {
     const json = await host.harness.runCli(["status", "--json"]);
     expect(JSON.parse(json.stdout)).toMatchObject({
       state: "served",
-      serve: { url: URL_443, owner: "bb" },
+      serve: { url: URL_443, owner: "pult" },
     });
   });
 
@@ -461,7 +461,7 @@ describe("tailscale CLI runner", () => {
   it.skipIf(process.platform === "win32")(
     "returns a failing command's exit code and output instead of throwing",
     async () => {
-      const dir = await mkdtemp(path.join(os.tmpdir(), "bb-tailscale-cli-"));
+      const dir = await mkdtemp(path.join(os.tmpdir(), "pult-tailscale-cli-"));
       const script = path.join(dir, "tailscale");
       await writeFile(
         script,

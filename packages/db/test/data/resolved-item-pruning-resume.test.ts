@@ -1,7 +1,7 @@
 import { performance } from "node:perf_hooks";
 import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ThreadEventItemType, ThreadEventType } from "@bb/domain";
+import type { ThreadEventItemType, ThreadEventType } from "@pult/domain";
 import type { DbConnection } from "../../src/connection.js";
 import { upsertHost } from "../../src/data/hosts.js";
 import { createProject } from "../../src/data/projects.js";

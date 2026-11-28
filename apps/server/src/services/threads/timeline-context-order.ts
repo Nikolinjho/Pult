@@ -1,4 +1,4 @@
-import { threadEventJoinsRunningTurn } from "@bb/thread-view";
+import { threadEventJoinsRunningTurn } from "@pult/thread-view";
 import {
   getDatabaseDataVersion,
   getThreadEventRewriteGeneration,
@@ -6,7 +6,7 @@ import {
   listTimelineOrderingContext,
   type DbConnection,
   type StoredEventRow,
-} from "@bb/db";
+} from "@pult/db";
 import { decodeStoredEventRowCached } from "./stored-event-decode-cache.js";
 
 export interface TimelineClientRequestContext {

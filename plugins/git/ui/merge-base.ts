@@ -11,7 +11,7 @@ import {
   useGitBranches,
   useSetMergeBase,
 } from "./queries.js";
-import type { GitBranchRefClassification } from "@bb/domain";
+import type { GitBranchRefClassification } from "@pult/domain";
 import type { WorkspaceStatus } from "../contract.js";
 
 const overrides = new Map<string, string>();

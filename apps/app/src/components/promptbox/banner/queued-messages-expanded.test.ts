@@ -1,5 +1,5 @@
-import type { ThreadQueuedMessage } from "@bb/domain";
-import { makeThreadQueuedMessage } from "@bb/test-helpers/domain-fixtures";
+import type { ThreadQueuedMessage } from "@pult/domain";
+import { makeThreadQueuedMessage } from "@pult/test-helpers/domain-fixtures";
 import { describe, expect, it } from "vitest";
 import {
   isQueueExpanded,

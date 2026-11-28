@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { gitStatusErrorMessage } from "./ui/git-status-display.js";
 import type { GitStatusRow, WorkspaceStatus } from "./contract.js";
-import type { WorkspaceResolutionFailure } from "bb-environment-provider-host/git-types";
+import type { WorkspaceResolutionFailure } from "pult-environment-provider-host/git-types";
 
 export interface GitStatusState {
   result: GitStatusRow | undefined;

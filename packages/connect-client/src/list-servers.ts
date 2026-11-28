@@ -86,7 +86,7 @@ export async function listAccountServers(
 ): Promise<ListAccountServersResult> {
   const servers = await fetchAccountServers(
     credential.serverUrl,
-    { "x-bb-connect-machine": credential.credential },
+    { "x-pult-connect-machine": credential.credential },
     fetchImpl,
   );
   return { servers, selfHandle: credential.handle };

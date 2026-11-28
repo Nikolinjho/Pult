@@ -5,7 +5,7 @@ import {
   type ServedTestConnectDb,
   serveTestConnectDb,
   workerNodeBuiltinsPlugin,
-} from "@bb/connect-db-pg/testing";
+} from "@pult/connect-db-pg/testing";
 import {
   Miniflare,
   type Request as MiniflareRequest,
@@ -20,7 +20,7 @@ import {
   it,
   vi,
 } from "vitest";
-import { sha256Hex } from "@bb/connect-db";
+import { sha256Hex } from "@pult/connect-db";
 
 vi.mock("miniflare", async (importOriginal) => {
   const miniflare = await importOriginal<typeof import("miniflare")>();

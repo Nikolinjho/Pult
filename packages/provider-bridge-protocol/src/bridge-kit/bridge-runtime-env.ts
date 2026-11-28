@@ -27,10 +27,10 @@ export function buildProviderCliEnv(
 }
 
 const THREAD_IDENTITY_ENV_NAMES = [
-  "BB_THREAD_ID",
-  "BB_THREAD_STORAGE",
-  "BB_PROJECT_ID",
-  "BB_ENVIRONMENT_ID",
+  "PULT_THREAD_ID",
+  "PULT_THREAD_STORAGE",
+  "PULT_PROJECT_ID",
+  "PULT_ENVIRONMENT_ID",
 ] as const;
 
 export function withoutThreadIdentityEnv(

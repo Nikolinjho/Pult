@@ -1,6 +1,6 @@
-import { listQueuedThreadMessages } from "@bb/db";
-import { queuedMessageWaitingOnSchema } from "@bb/domain";
-import { sendMessageResponseSchema } from "@bb/server-contract";
+import { listQueuedThreadMessages } from "@pult/db";
+import { queuedMessageWaitingOnSchema } from "@pult/domain";
+import { sendMessageResponseSchema } from "@pult/server-contract";
 import { describe, expect, it } from "vitest";
 import { moveThreadStatus } from "../helpers/thread-status.js";
 import { runQueuedMessageDispatch } from "../../src/services/threads/queued-message-dispatch.js";
@@ -23,7 +23,7 @@ import {
   seedTurnStarted,
 } from "../helpers/seed.js";
 import { withTestHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 describe("offline host follow-ups", () => {
   it("queues a follow-up for a host whose socket just dropped", async () => {

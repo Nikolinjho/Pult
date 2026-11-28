@@ -1,4 +1,4 @@
-import type { TimelineFileChange } from "@bb/server-contract";
+import type { TimelineFileChange } from "@pult/server-contract";
 import { describe, expect, it } from "vitest";
 import { getRenderablePatchText } from "../src/diff/renderable-patch.js";
 

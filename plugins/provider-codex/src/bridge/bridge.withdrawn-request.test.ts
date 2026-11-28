@@ -8,8 +8,8 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
-import { BRIDGE_NOTIFICATION_METHODS } from "@get-bb/plugin-sdk/provider-bridge";
-import { experimental_createBridgeJsonRpcTestHarness as createBridgeJsonRpcTestHarness } from "@get-bb/plugin-sdk/provider-bridge/testing";
+import { BRIDGE_NOTIFICATION_METHODS } from "@pult/plugin-sdk/provider-bridge";
+import { experimental_createBridgeJsonRpcTestHarness as createBridgeJsonRpcTestHarness } from "@pult/plugin-sdk/provider-bridge/testing";
 import { handleLine } from "./bridge.js";
 import {
   FULL_ACCESS_SESSION_OPTIONS,
@@ -18,8 +18,8 @@ import {
 
 afterEach(() => vi.unstubAllEnvs());
 
-it("tells the runtime when Codex resolves a request bb has not answered", async () => {
-  const workspace = mkdtempSync(join(tmpdir(), "bb-codex-withdrawn-"));
+it("tells the runtime when Codex resolves a request Pult has not answered", async () => {
+  const workspace = mkdtempSync(join(tmpdir(), "pult-codex-withdrawn-"));
   const scriptPath = join(workspace, "script.json");
   const responseLogPath = join(workspace, "responses.jsonl");
   const threadId = "thr_withdrawn_request";

@@ -2,7 +2,7 @@ import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 
-export const PI_BRIDGE_SESSION_DIR_ENV = "BB_PI_BRIDGE_SESSION_DIR";
+export const PI_BRIDGE_SESSION_DIR_ENV = "PULT_PI_BRIDGE_SESSION_DIR";
 
 interface ResolvePiBridgeSessionDirArgs {
   env: NodeJS.ProcessEnv;
@@ -46,7 +46,7 @@ function adoptLegacySessionFile(
   sessionFile: string,
   fileName: string,
 ): void {
-  const legacyFile = join(homedir(), ".bb", "pi-bridge-sessions", fileName);
+  const legacyFile = join(homedir(), ".pult", "pi-bridge-sessions", fileName);
   if (existsSync(sessionFile) || !existsSync(legacyFile)) {
     return;
   }

@@ -2,7 +2,7 @@ import {
   createDesktopBrowsersArea,
   type ExperimentalDesktopBrowsersArea,
 } from "./areas/desktop-browsers.js";
-import type { BbSdkContext, BbSdkTransport } from "./transport.js";
+import type { PultSdkContext, PultSdkTransport } from "./transport.js";
 import {
   createEnvironmentsArea,
   type EnvironmentsArea,
@@ -21,8 +21,8 @@ import {
   createPromptHistoryArea,
   type ExperimentalPromptHistoryArea,
 } from "./areas/prompt-history.js";
-import { createBbRealtimeClient } from "./realtime-client.js";
-import type { BbRealtime } from "./realtime-types.js";
+import { createPultRealtimeClient } from "./realtime-client.js";
+import type { PultRealtime } from "./realtime-types.js";
 import { createStatusArea, type StatusArea } from "./areas/status.js";
 import { createSkillsArea, type SkillsArea } from "./areas/skills.js";
 import { createThemeArea, type ThemeArea } from "./areas/theme.js";
@@ -35,18 +35,18 @@ import {
 } from "./areas/thread-sections.js";
 
 export type * from "./public-types.js";
-export { createBuiltinPlanCommandTextInput } from "@bb/domain";
+export { createBuiltinPlanCommandTextInput } from "@pult/domain";
 
-export interface CreateBbSdkArgs {
-  context?: BbSdkContext;
-  transport: BbSdkTransport;
+export interface CreatePultSdkArgs {
+  context?: PultSdkContext;
+  transport: PultSdkTransport;
 }
 
-export interface CreateBbSdkWithGuideArgs extends CreateBbSdkArgs {
+export interface CreatePultSdkWithGuideArgs extends CreatePultSdkArgs {
   guide: GuideArea;
 }
 
-export interface BbSdkAreas extends BbRealtime {
+export interface PultSdkAreas extends PultRealtime {
   experimental_desktopBrowsers: ExperimentalDesktopBrowsersArea;
   experimental_promptHistory: ExperimentalPromptHistoryArea;
   experimental_server: ExperimentalServerArea;
@@ -65,20 +65,20 @@ export interface BbSdkAreas extends BbRealtime {
   threads: ThreadsArea;
 }
 
-export interface BbSdk extends BbSdkAreas {
+export interface PultSdk extends PultSdkAreas {
   guide: GuideArea;
 }
 
-export function createBbSdk(args: CreateBbSdkWithGuideArgs): BbSdk;
-export function createBbSdk(args: CreateBbSdkArgs): BbSdkAreas;
-export function createBbSdk(
-  args: CreateBbSdkArgs | CreateBbSdkWithGuideArgs,
-): BbSdkAreas | BbSdk {
+export function createPultSdk(args: CreatePultSdkWithGuideArgs): PultSdk;
+export function createPultSdk(args: CreatePultSdkArgs): PultSdkAreas;
+export function createPultSdk(
+  args: CreatePultSdkArgs | CreatePultSdkWithGuideArgs,
+): PultSdkAreas | PultSdk {
   const sdkContext = { transport: args.transport };
-  const realtime = createBbRealtimeClient({
+  const realtime = createPultRealtimeClient({
     transport: args.transport,
   });
-  const areas: BbSdkAreas = {
+  const areas: PultSdkAreas = {
     experimental_desktopBrowsers: createDesktopBrowsersArea(sdkContext),
     experimental_promptHistory: createPromptHistoryArea(sdkContext),
     experimental_server: createServerArea(sdkContext),

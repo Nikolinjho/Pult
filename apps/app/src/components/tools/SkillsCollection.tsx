@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import type { SkillProvider, SkillSummary } from "@bb/server-contract";
+import type { SkillProvider, SkillSummary } from "@pult/server-contract";
 import {
   ResourceInfiniteScrollSentinel,
   useResourceInfiniteItems,
   useResourceViewportPageSize,
-} from "@bb/shared-ui/resource-pagination";
+} from "@pult/shared-ui/resource-pagination";
 import {
   ResourceCollectionPage,
   ResourceCollectionViewport,
@@ -17,35 +17,35 @@ import {
   ResourceRowDetailChevron,
   ResourceSortMenu,
   ResourceToolbar,
-} from "@bb/shared-ui/resource-list";
+} from "@pult/shared-ui/resource-list";
 import { PultLogo } from "@/components/ui/pult-logo";
-import { Icon } from "@bb/shared-ui/icon";
+import { Icon } from "@pult/shared-ui/icon";
 import {
   ConfirmDeleteDialog,
   ConfirmDeleteDialogContent,
-} from "@bb/shared-ui/confirm-delete-dialog";
+} from "@pult/shared-ui/confirm-delete-dialog";
 import { CreateWithTemplatesButton } from "@/components/create-via-prompt-examples";
 import { ProvenancePill } from "@/components/tools/ProvenancePill";
 import { SkillDetailView } from "@/components/tools/SkillDetailView";
 import { TOOLS_PAGE_BAND_CLASSES } from "@/components/tools/tools-navigation";
 import { skillScopeLabel } from "@/components/tools/skill-taxonomy";
-import type { ProviderInfo } from "@bb/domain";
+import type { ProviderInfo } from "@pult/domain";
 import { ProviderIconMark } from "@/components/settings/ProviderIconMark";
 import { getProviderIconInfo } from "@/lib/provider-icon";
 import type { MarkdownLinkRouting } from "@/components/ui/markdown-link-routing";
 
 type ResourceProviderFilter =
-  | "owner:bb"
+  | "owner:pult"
   | "owner:shared"
   | `provider:${SkillProvider}`;
 export type ProviderRoster = ReadonlyMap<string, ProviderInfo>;
-type ResourceSkillSourceFilter = "included" | "bb-official" | "user";
+type ResourceSkillSourceFilter = "included" | "pult-official" | "user";
 type ResourceSortMode = "provider" | "alpha";
 type ResourceSortDirection = "asc" | "desc";
 
 const RESOURCE_SKILL_SOURCE_FILTERS: readonly ResourceSkillSourceFilter[] = [
   "included",
-  "bb-official",
+  "pult-official",
   "user",
 ];
 
@@ -105,7 +105,7 @@ function filterProviderId(
 function skillOwnerFilterId(skill: SkillSummary): ResourceProviderFilter {
   if (isSharedSkill(skill)) return "owner:shared";
   const provider = soleProvider(skill);
-  return provider === null ? "owner:bb" : providerFilterId(provider);
+  return provider === null ? "owner:pult" : providerFilterId(provider);
 }
 
 function skillProviderFilterIds(skill: SkillSummary): ResourceProviderFilter[] {
@@ -118,20 +118,20 @@ function providerFilterLabel(
   filter: ResourceProviderFilter,
   providerRoster: ProviderRoster,
 ): string {
-  if (filter === "owner:bb") return "Pult";
+  if (filter === "owner:pult") return "Pult";
   if (filter === "owner:shared") return "Shared";
   return providerLabel(filterProviderId(filter), providerRoster);
 }
 
 function skillSourceFilterId(skill: SkillSummary): ResourceSkillSourceFilter {
-  if (skill.scope === "bb-builtin") return "bb-official";
+  if (skill.scope === "pult-builtin") return "pult-official";
   if (skill.scope === "plugin") return "included";
   return "user";
 }
 
 function skillSourceFilterLabel(source: ResourceSkillSourceFilter): string {
   switch (source) {
-    case "bb-official":
+    case "pult-official":
       return "Bundled with Pult";
     case "included":
       return "Included in plugin";
@@ -143,14 +143,14 @@ function skillSourceFilterLabel(source: ResourceSkillSourceFilter): string {
 function isResourceSkillSourceFilter(
   value: string,
 ): value is ResourceSkillSourceFilter {
-  return value === "included" || value === "bb-official" || value === "user";
+  return value === "included" || value === "pult-official" || value === "user";
 }
 
 function isResourceProviderFilter(
   value: string,
 ): value is ResourceProviderFilter {
   return (
-    value === "owner:bb" ||
+    value === "owner:pult" ||
     value === "owner:shared" ||
     (value.startsWith("provider:") && value !== "provider:")
   );
@@ -199,7 +199,7 @@ export function SkillProvenanceTooltip({
     <span className="inline-flex items-center gap-1.5">
       <span>{prefix}</span>
       <span
-        data-provider-icon={shared ? "shared" : (providerId ?? "bb")}
+        data-provider-icon={shared ? "shared" : (providerId ?? "pult")}
         aria-hidden="true"
         className="flex size-3.5 shrink-0 items-center justify-center"
       >
@@ -311,7 +311,7 @@ function skillMutationDisabledReason(
   skill: SkillSummary,
   providerRoster: ProviderRoster,
 ): string {
-  if (skill.scope === "bb-builtin") return "Built-in skill";
+  if (skill.scope === "pult-builtin") return "Built-in skill";
   if (skill.scope === "plugin") return "Bundled with plugin";
   if (isSharedSkill(skill)) return "Read-only shared skill";
   return `Bundled with ${providerLabel(soleProvider(skill), providerRoster)}`;
@@ -373,7 +373,7 @@ function SkillRow({
         leading={<SkillLeading skill={skill} providerRoster={providerRoster} />}
         title={skill.name}
         titleMeta={
-          skill.scope === "bb-builtin" ? (
+          skill.scope === "pult-builtin" ? (
             <ProvenancePill label="Bundled with Pult" />
           ) : skill.scope === "plugin" ? (
             <ProvenancePill
@@ -465,13 +465,13 @@ export function SkillsOverview({
   );
   const providerOptions = useMemo(() => {
     const present = new Set<ResourceProviderFilter>([
-      "owner:bb",
+      "owner:pult",
       ...providerCounts.keys(),
       ...providerFilters,
     ]);
     const ordered = [...present].sort((left, right) =>
-      left === "owner:bb" || right === "owner:bb"
-        ? Number(left !== "owner:bb") - Number(right !== "owner:bb")
+      left === "owner:pult" || right === "owner:pult"
+        ? Number(left !== "owner:pult") - Number(right !== "owner:pult")
         : providerFilterLabel(left, providerRoster).localeCompare(
             providerFilterLabel(right, providerRoster),
           ),
@@ -532,8 +532,8 @@ export function SkillsOverview({
     });
     return [...filtered].sort((left, right) => {
       const officialResult =
-        Number(left.scope !== "bb-builtin") -
-        Number(right.scope !== "bb-builtin");
+        Number(left.scope !== "pult-builtin") -
+        Number(right.scope !== "pult-builtin");
       if (officialResult !== 0) return officialResult;
       const base =
         sortMode === "provider"
@@ -793,7 +793,7 @@ export function SkillDetailDialogView({
       title={skill.name}
       path={skill.filePath}
       titleBadge={
-        skill.scope === "bb-builtin"
+        skill.scope === "pult-builtin"
           ? {
               label: "Bundled with Pult",
               tooltip: "Ships with Pult",

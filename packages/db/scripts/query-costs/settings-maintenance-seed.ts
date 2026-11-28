@@ -3,7 +3,7 @@ import {
   threadScope,
   turnScope,
   type AppKeybindingOverrides,
-} from "@bb/domain";
+} from "@pult/domain";
 import { and, eq, sql } from "drizzle-orm";
 import type { DbConnection } from "../../src/connection.js";
 import {
@@ -263,7 +263,7 @@ function legacyImageGenerationEvent(
             id: `ig_${index}`,
             status: "completed",
             revisedPrompt: "A clean architecture diagram of the query planner",
-            savedPath: `/workspace/bb/.bb/images/ig_${index}.png`,
+            savedPath: `/workspace/pult/.pult/images/ig_${index}.png`,
             transparentBackground: false,
             failure: null,
             result: `${index}:${LEGACY_IMAGE_RESULT}`,
@@ -391,8 +391,8 @@ function interactionThreadAt(
 function approvalPayload(index: number): string {
   return JSON.stringify({
     kind: "commandApproval",
-    command: `pnpm exec turbo run test --filter=@bb/db -- test/${index}.test.ts`,
-    cwd: "/workspace/bb",
+    command: `pnpm exec turbo run test --filter=@pult/db -- test/${index}.test.ts`,
+    cwd: "/workspace/pult",
     reason: "The command writes outside the workspace sandbox.",
     availableDecisions: ["approve", "approveForSession", "deny"],
   });
@@ -640,7 +640,7 @@ function seedClosedSessions(
         hostId,
         instanceId: `instance-${index}`,
         hostName: "query-costs-remote",
-        dataDir: "/home/bb/.bb",
+        dataDir: "/home/pult/.pult",
         protocolVersion: 42,
         heartbeatIntervalMs: 15_000,
         leaseTimeoutMs: 45_000,
@@ -737,7 +737,7 @@ function seedSweepFailures(db: DbConnection, scale: number): string[] {
           attempts: 1 + (index % 12),
           firstFailedAt: now - (index + 1) * DAY_MS,
           retryAt: isStale ? now - 2 * DAY_MS : now + 60 * 60_000,
-          lastError: "ENOTEMPTY: directory not empty, rmdir '/workspace/.bb'",
+          lastError: "ENOTEMPTY: directory not empty, rmdir '/workspace/.pult'",
         });
       }
     });
@@ -821,14 +821,14 @@ function seedSettings(db: DbConnection): void {
     providerOrder: [...PROVIDER_IDS],
     defaultProviderId: PROVIDER_IDS[0],
     streamerMode: true,
-    managedBranchPrefix: "bb/",
+    managedBranchPrefix: "pult/",
     onboardingCompletedAt: "2026-02-01T09:30:00.000Z",
     earlyAdopter: true,
   });
   setAppKeybindingOverrides(db, keybindingOverrides());
   setAiServiceSelection(db, "thread-title", {
     mode: "service",
-    pluginId: "bb-cloud",
+    pluginId: "pult-cloud",
     serviceId: "titles",
   });
   setAiServiceSelection(db, "voice", { mode: "off" });

@@ -8,12 +8,12 @@ const REPO_ROOT = fileURLToPath(new URL("../../../../../", import.meta.url));
 
 const SKILL_ROOT = join(
   REPO_ROOT,
-  "plugins/bb-guide/skills/bb-plugin-authoring/",
+  "plugins/pult-guide/skills/pult-plugin-authoring/",
 );
 
 const SDK_DECLARATIONS = join(
   REPO_ROOT,
-  "packages/plugin-sdk/bundled-types/bb-plugin-sdk.d.ts",
+  "packages/plugin-sdk/bundled-types/pult-plugin-sdk.d.ts",
 );
 
 const COMPILER_OPTIONS: ts.CompilerOptions = {
@@ -76,7 +76,7 @@ function loadSdkTypes() {
   function exported(name: string): ts.Type {
     const symbol = exportsByName.get(name);
     if (symbol === undefined) {
-      throw new Error(`@get-bb/plugin-sdk does not export ${name}`);
+      throw new Error(`@pult/plugin-sdk does not export ${name}`);
     }
     return checker.getDeclaredTypeOfSymbol(
       symbol.flags & ts.SymbolFlags.Alias
@@ -124,7 +124,7 @@ function loadSdkTypes() {
   };
 }
 
-describe("bb-plugin-authoring skill", () => {
+describe("pult-plugin-authoring skill", () => {
   const skill = readSkillProse();
   const sdk = loadSdkTypes();
 
@@ -160,7 +160,7 @@ describe("bb-plugin-authoring skill", () => {
   it("documents every BbPluginApi property", () => {
     const undocumented = sdk
       .fields(sdk.exported("BbPluginApi"))
-      .filter((key) => !skill.includes(`bb.${key}`));
+      .filter((key) => !skill.includes(`pult.${key}`));
     expect(undocumented).toEqual([]);
   });
 
@@ -206,7 +206,7 @@ describe("bb-plugin-authoring skill", () => {
     expect(skill).toContain("reverse registration order");
   });
 
-  it("documents every frontend slot, its registration fields, and what bb passes to its components and callbacks", () => {
+  it("documents every frontend slot, its registration fields, and what Pult passes to its components and callbacks", () => {
     const slots = sdk.members(sdk.exported("PluginAppSlots"));
     expect(slots.length).toBeGreaterThan(0);
     const undocumented = slots.flatMap((slot) => {

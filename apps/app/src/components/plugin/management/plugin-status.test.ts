@@ -22,8 +22,8 @@ function plugin(
     name: null,
     provenance: "catalog",
     catalogEntryId: "linear",
-    publisherLabel: "BB Community",
-    sourceDisplay: "npm · @bb-plugins/linear · tracks compatible",
+    publisherLabel: "Pult Community",
+    sourceDisplay: "npm · @pult-plugins/linear · tracks compatible",
     updateState: { ...EMPTY_PLUGIN_UPDATE_STATE, ...updateState },
     ...overrides,
   });

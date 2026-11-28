@@ -1,10 +1,10 @@
-import { getSessionById, setExperiments } from "@bb/db";
+import { getSessionById, setExperiments } from "@pult/db";
 import {
   buildHostDaemonWebSocketProtocols,
   HOST_DAEMON_PROTOCOL_VERSION,
   HOST_DAEMON_WS_RESUME_REJECTED_CLOSE_CODE,
   type HostDaemonOnlineRpcRequestMessage,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import WebSocket from "ws";
 import { z } from "zod";

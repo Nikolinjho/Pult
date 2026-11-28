@@ -1,9 +1,9 @@
-import { PERSONAL_PROJECT_ID, type ThreadListEntry } from "@bb/domain";
-import { fuzzyMatchText } from "@bb/fuzzy-match";
+import { PERSONAL_PROJECT_ID, type ThreadListEntry } from "@pult/domain";
+import { fuzzyMatchText } from "@pult/fuzzy-match";
 import type {
   ThreadSearchMatch,
   ThreadSearchResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { formatRelativeTime } from "@/lib/relative-time";
 import { getThreadDisplayTitle } from "@/lib/thread-title";
 import {

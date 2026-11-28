@@ -7,16 +7,16 @@ import {
 } from "react";
 import { useAtomValue } from "jotai";
 import { Panel } from "react-resizable-panels";
-import { cn } from "@bb/shared-ui/lib/utils";
-import type { SystemConfigResponse } from "@bb/server-contract";
+import { cn } from "@pult/shared-ui/lib/utils";
+import type { SystemConfigResponse } from "@pult/server-contract";
 import { appQueryClient } from "@/lib/app-query-client";
 import { systemConfigQueryKey } from "@/hooks/queries/query-keys";
 import {
   preloadTerminalModules,
   terminalRendererForClient,
 } from "@/components/thread/terminal/terminal-modules";
-import { CHROME_ROW_HEIGHT_CLASS } from "@/lib/bb-desktop";
-import { CORE_PLUGIN_ID } from "@bb/domain";
+import { CHROME_ROW_HEIGHT_CLASS } from "@/lib/pult-desktop";
+import { CORE_PLUGIN_ID } from "@pult/domain";
 import { FilePreviewLoading } from "./FilePreviewChrome";
 import { SecondaryPanelContentSkeleton } from "./SecondaryPanelContentSkeleton";
 import { PANEL_COLLAPSE_TRANSITION_CLASS } from "./panelTransitionTokens";

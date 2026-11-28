@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 
-const PACKAGE_NAME = "@get-bb/plugin-sdk";
+const PACKAGE_NAME = "@pult/plugin-sdk";
 const HIDDEN_NAME = /^(?:InternalDoNotUse|internal_DO_NOT_USE_)/u;
 const LINE_WIDTH = 100;
 
@@ -11,7 +11,7 @@ export const API_INDEX_FILES = [
     filename: "frontend-api-index.md",
     title: "Frontend API symbol index",
     intro: [
-      "Use this index to check public imports from `@get-bb/plugin-sdk/app`.",
+      "Use this index to check public imports from `@pult/plugin-sdk/app`.",
       "Read the other frontend references for behavior, fields, and examples.",
       "Read the installed SDK declarations for the exact current signatures.",
     ],

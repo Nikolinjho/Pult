@@ -20,18 +20,18 @@ import {
   type ReorderPinnedThreadResult,
   type ReorderQueuedThreadMessageResult,
   type SetQueuedThreadMessageGroupBoundaryResult,
-} from "@bb/db";
+} from "@pult/db";
 import {
   publicApiRoutes,
   typedRoutes,
   type ThreadListResponse,
   type PublicApiSchema,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type { Hono } from "hono";
 import {
   getRelativeHostPathSegments,
   type ThreadQueuedMessage,
-} from "@bb/domain";
+} from "@pult/domain";
 import type { AppDeps } from "../../types.js";
 import { ApiError } from "../../errors.js";
 import {
@@ -334,7 +334,7 @@ export function registerThreadActionRoutes(
       throw new ApiError(
         409,
         "invalid_request",
-        "bb system notices cannot be edited",
+        "Pult system notices cannot be edited",
       );
     }
     const content =

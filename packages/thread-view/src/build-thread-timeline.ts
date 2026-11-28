@@ -14,7 +14,7 @@ import type {
   TimelineSystemRow,
   TimelineUserConversationRow,
   TimelineWorkflowWorkRow,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   isBackgroundAgentTaskType,
   type ActiveThinking,
@@ -25,8 +25,8 @@ import {
   type ThreadTimelineActivePromptMode,
   type ThreadTimelineModelFallback,
   type ThreadTimelinePendingTodos,
-} from "@bb/domain";
-import { readTerminalOutputLines } from "@bb/text-utils";
+} from "@pult/domain";
+import { readTerminalOutputLines } from "@pult/text-utils";
 import type {
   BuildEventProjectionMessagesOptions,
   EventProjectionFileEditChange,

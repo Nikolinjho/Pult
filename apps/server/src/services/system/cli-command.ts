@@ -1,4 +1,4 @@
-import { spawnHostProcess as spawn } from "@bb/process-utils";
+import { spawnHostProcess as spawn } from "@pult/process-utils";
 import { constants as fsConstants } from "node:fs";
 import {
   access,
@@ -13,30 +13,30 @@ import {
   symlink,
 } from "node:fs/promises";
 import { dirname, join, resolve, win32 } from "node:path";
-import { CLI_LAUNCHER_MARKER } from "@bb/config/cli-command";
+import { CLI_LAUNCHER_MARKER } from "@pult/config/cli-command";
 import type {
   SystemCliCommandShadow,
   SystemCliCommandStatus,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { z } from "zod";
 import { ApiError } from "../../errors.js";
 
 export const MACHINE_CLI_SHIM_MARKER =
-  "No installed bb machine CLI is available.";
+  "No installed pult machine CLI is available.";
 const CLI_LAUNCHER_MAX_BYTES = 16_384;
-const CLI_COMMAND_NAME = "bb";
+const CLI_COMMAND_NAME = "pult";
 const WINDOWS_USER_PATH_SCRIPT = `
 $ErrorActionPreference = 'Stop'
-if ($env:BB_CLI_COMMAND_SET -eq '1') {
+if ($env:PULT_CLI_COMMAND_SET -eq '1') {
   $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
   $kind = [Microsoft.Win32.RegistryValueKind]::ExpandString
   if ($key.GetValueNames() -contains 'Path' -and $key.GetValueKind('Path') -eq 'String') {
     $kind = [Microsoft.Win32.RegistryValueKind]::String
   }
-  $key.SetValue('Path', $env:BB_CLI_COMMAND_PATH, $kind)
-  Add-Type -Namespace BbCliCommand -Name Env -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern System.IntPtr SendMessageTimeout(System.IntPtr hWnd, uint Msg, System.UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out System.UIntPtr lpdwResult);'
+  $key.SetValue('Path', $env:PULT_CLI_COMMAND_PATH, $kind)
+  Add-Type -Namespace PultCliCommand -Name Env -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern System.IntPtr SendMessageTimeout(System.IntPtr hWnd, uint Msg, System.UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out System.UIntPtr lpdwResult);'
   $result = [System.UIntPtr]::Zero
-  [void][BbCliCommand.Env]::SendMessageTimeout([System.IntPtr]0xffff, 0x1A, [System.UIntPtr]::Zero, 'Environment', 2, 5000, [ref]$result)
+  [void][PultCliCommand.Env]::SendMessageTimeout([System.IntPtr]0xffff, 0x1A, [System.UIntPtr]::Zero, 'Environment', 2, 5000, [ref]$result)
 } else {
   $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment')
   $value = if ($key) { $key.GetValue('Path', '', 'DoNotExpandEnvironmentNames') } else { '' }
@@ -141,11 +141,11 @@ async function readSmallFile(path: string): Promise<string | null> {
   }
 }
 
-async function isBbLauncher(path: string): Promise<boolean> {
+async function isPultLauncher(path: string): Promise<boolean> {
   return (await readSmallFile(path))?.includes(CLI_LAUNCHER_MARKER) === true;
 }
 
-async function isBbLauncherLink(link: string): Promise<boolean> {
+async function isPultLauncherLink(link: string): Promise<boolean> {
   try {
     if (!(await lstat(link)).isSymbolicLink()) {
       return false;
@@ -153,20 +153,20 @@ async function isBbLauncherLink(link: string): Promise<boolean> {
   } catch {
     return false;
   }
-  return isBbLauncher(link);
+  return isPultLauncher(link);
 }
 
-async function isBbAppPackageCommand(command: string): Promise<boolean> {
+async function isPultAppPackageCommand(command: string): Promise<boolean> {
   try {
     const entryPath = await realpath(command);
     const packageJsonPath = resolve(entryPath, "..", "..", "package.json");
-    if (resolve(packageJsonPath, "..", "dist", "bb.js") !== entryPath) {
+    if (resolve(packageJsonPath, "..", "dist", "pult.js") !== entryPath) {
       return false;
     }
     const parsed = z
       .object({ name: z.string() })
       .safeParse(JSON.parse(await readFile(packageJsonPath, "utf8")));
-    return parsed.success && parsed.data.name === "bb-app";
+    return parsed.success && parsed.data.name === "pult-app";
   } catch {
     return false;
   }
@@ -188,10 +188,10 @@ async function shadowingCommand(
   context: CliCommandContext,
 ): Promise<SystemCliCommandShadow | null> {
   const first = await firstCommandOnPath(context);
-  if (first === null || (await isBbLauncherLink(first))) {
+  if (first === null || (await isPultLauncherLink(first))) {
     return null;
   }
-  if (await isBbAppPackageCommand(first)) {
+  if (await isPultAppPackageCommand(first)) {
     return { path: first, source: "npm" };
   }
   const isMachineShim =
@@ -207,7 +207,7 @@ async function findInstalledLink(
     context.platform,
   )) {
     const link = join(directory, CLI_COMMAND_NAME);
-    if (await isBbLauncherLink(link)) {
+    if (await isPultLauncherLink(link)) {
       return link;
     }
   }
@@ -314,12 +314,12 @@ async function installUnix(context: CliCommandContext): Promise<void> {
   }
   if (shadow?.source === "npm") {
     throw blocked(
-      `bb is already on your PATH at ${shadow.path}, installed by npm.`,
+      `Pult is already on your PATH at ${shadow.path}, installed by npm.`,
     );
   }
   if (shadow !== null) {
     throw blocked(
-      `Another bb at ${shadow.path} comes first on your PATH. Remove it, or run bb's command directly at ${context.launcherPath}.`,
+      `Another Pult at ${shadow.path} comes first on your PATH. Remove it, or run Pult's command directly at ${context.launcherPath}.`,
     );
   }
   const onPath = newTerminalPathEntries(context.env);
@@ -349,7 +349,7 @@ async function installUnix(context: CliCommandContext): Promise<void> {
     }
   }
   throw blocked(
-    `Another bb command is already installed, or no folder on your PATH is writable. Run bb's command directly at ${context.launcherPath}.`,
+    `Another pult command is already installed, or no folder on your PATH is writable. Run Pult's command directly at ${context.launcherPath}.`,
   );
 }
 
@@ -373,7 +373,7 @@ async function removeUnix(context: CliCommandContext): Promise<void> {
     context.platform,
   )) {
     const link = join(directory, CLI_COMMAND_NAME);
-    if (await isBbLauncherLink(link)) {
+    if (await isPultLauncherLink(link)) {
       try {
         await rm(link);
       } catch {
@@ -392,7 +392,7 @@ export function createCliCommandService(
       throw new ApiError(
         409,
         "cli_command_unsupported",
-        "The bb command needs an installed bb. Open the Pult desktop app.",
+        "The pult command needs an installed Pult. Open the Pult desktop app.",
       );
     };
     return {
@@ -408,9 +408,9 @@ export function createCliCommandService(
   return {
     getStatus,
     async install() {
-      if (!(await isBbLauncher(launcherPath))) {
+      if (!(await isPultLauncher(launcherPath))) {
         throw blocked(
-          `The bb command launcher at ${launcherPath} is missing. Restart bb, then try again.`,
+          `The pult command launcher at ${launcherPath} is missing. Restart Pult, then try again.`,
         );
       }
       await (windows ? installWindows(context) : installUnix(context));
@@ -469,8 +469,8 @@ export function createWindowsUserPath(env: NodeJS.ProcessEnv): WindowsUserPath {
     },
     async write(value) {
       await runWindowsUserPathScript(env, {
-        BB_CLI_COMMAND_PATH: value,
-        BB_CLI_COMMAND_SET: "1",
+        PULT_CLI_COMMAND_PATH: value,
+        PULT_CLI_COMMAND_SET: "1",
       });
     },
   };

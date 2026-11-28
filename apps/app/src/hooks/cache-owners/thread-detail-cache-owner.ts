@@ -1,9 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { Environment, Host } from "@bb/domain";
+import type { Environment, Host } from "@pult/domain";
 import type {
   ThreadResponse,
   ThreadWithIncludesResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   environmentQueryKey,
   hostQueryKey,

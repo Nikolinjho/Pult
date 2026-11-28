@@ -1,12 +1,12 @@
-import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
+import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { defineSplit } from "@/lib/define-split";
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
   pluginCommandId,
   pluginCommandIdSchema,
   type KeyboardCommandId,
-} from "@bb/domain";
-import { Dialog, DialogContent, DialogTitle } from "@bb/shared-ui/dialog";
+} from "@pult/domain";
+import { Dialog, DialogContent, DialogTitle } from "@pult/shared-ui/dialog";
 import {
   useAppCommandHandler,
   useIndexedAppCommandHandlers,

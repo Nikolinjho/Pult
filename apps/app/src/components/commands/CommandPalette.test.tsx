@@ -23,10 +23,10 @@ import {
   type AppKeybinding,
   type AppKeybindingOverrides,
   type ThreadListEntry,
-} from "@bb/domain";
-import type { ThreadSearchResponse } from "@bb/server-contract";
+} from "@pult/domain";
+import type { ThreadSearchResponse } from "@pult/server-contract";
 import type { ThreadArchiveFilter } from "@/lib/thread-lifecycle-filter";
-import { CompactViewportOverrideProvider } from "@bb/shared-ui/hooks/use-compact-viewport";
+import { CompactViewportOverrideProvider } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { AppCommandProvider, useAppCommandHandler } from "./AppCommandProvider";
 import {
   removePluginSlotRegistrations,
@@ -42,7 +42,7 @@ import {
   setPluginThreadRowStatus,
 } from "@/lib/plugin-thread-row-status";
 import { makePluginRegistrationSet } from "@/test/fixtures/plugins";
-import { collectPluginAppRegistrations } from "@get-bb/plugin-sdk/internal/plugin-app-collector";
+import { collectPluginAppRegistrations } from "@pult/plugin-sdk/internal/plugin-app-collector";
 import { LocationProbe } from "@/test/location-probe";
 import { PluginActionContextProvider } from "@/lib/plugin-action-context-provider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -198,8 +198,8 @@ vi.mock("@/hooks/queries/system-queries", () => ({
   }),
 }));
 
-vi.mock("@/lib/bb-desktop", () => ({
-  getBbDesktopInfo: () => null,
+vi.mock("@/lib/pult-desktop", () => ({
+  getPultDesktopInfo: () => null,
 }));
 
 vi.mock("@/hooks/useHostDaemon", () => ({
@@ -1303,7 +1303,7 @@ describe("CommandPalette", () => {
     const match = rows[0].querySelector("mark");
     expectText(match, "Matching");
     expectClasses(match, "bg-[var(--sidebar-search-match)]", "text-foreground");
-    expectClasses(match?.closest(".bb-thread-title"), "text-foreground");
+    expectClasses(match?.closest(".pult-thread-title"), "text-foreground");
     expect(
       within(rows[1]).getByRole("img", { name: "Unread thread succeeded" }),
     ).toBeTruthy();
@@ -1563,7 +1563,7 @@ describe("CommandPalette", () => {
     const briefs = thread("briefs", "Briefs & Action Cards", 10);
     const contentPlan = thread("content", "Content strategy and calendar", 20);
     const blogPost = thread("blog", "Plugins blog post", 30);
-    const mossEditor = thread("moss-editor", "Moss editor in bb", 40);
+    const mossEditor = thread("moss-editor", "Moss editor in Pult", 40);
     modeState.activeRecents = [
       sceneSeed,
       briefs,
@@ -1602,7 +1602,7 @@ describe("CommandPalette", () => {
             thread: briefs,
             matches: [
               message(
-                "Ready at https://github.com/brsbl/bb-plugins/pull/240",
+                "Ready at https://github.com/brsbl/pult-plugins/pull/240",
                 "plugins",
                 4,
               ),
@@ -1612,7 +1612,7 @@ describe("CommandPalette", () => {
             thread: mossPlugins,
             matches: [
               message(
-                "Command: git reset --hard origin/bb/moss-viewer-plugin",
+                "Command: git reset --hard origin/pult/moss-viewer-plugin",
                 "moss",
                 88,
               ),
@@ -1650,17 +1650,17 @@ describe("CommandPalette", () => {
       screen
         .getAllByRole("option")
         .slice(0, 2)
-        .map((option) => option.querySelector(".bb-thread-title")?.textContent)
+        .map((option) => option.querySelector(".pult-thread-title")?.textContent)
         .sort(),
-    ).toEqual(["Moss editor in bb", "Moss plugins"]);
+    ).toEqual(["Moss editor in Pult", "Moss plugins"]);
 
     fireEvent.change(input, { target: { value: "moss plugins" } });
     const [first] = screen.getAllByRole("option");
     expect(first.getAttribute("aria-selected")).toBe("true");
-    expect(first.querySelector(".bb-thread-title")?.textContent).toBe(
+    expect(first.querySelector(".pult-thread-title")?.textContent).toBe(
       "Moss plugins",
     );
-    expect(first.querySelector(".bb-thread-title mark")?.textContent).toBe(
+    expect(first.querySelector(".pult-thread-title mark")?.textContent).toBe(
       "Moss plugins",
     );
     expectText(
@@ -1999,7 +1999,7 @@ describe("CommandPalette", () => {
       "matching",
     );
     const option = screen.getByRole("option");
-    expect(option.querySelector(".bb-thread-title")?.textContent).toBe(
+    expect(option.querySelector(".pult-thread-title")?.textContent).toBe(
       "Title archived-message",
     );
     const excerpt = option.querySelector("[data-palette-thread-excerpt]");

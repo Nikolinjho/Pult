@@ -1,16 +1,16 @@
-import type { JsonValue } from "@get-bb/plugin-sdk";
+import type { JsonValue } from "@pult/plugin-sdk";
 import type {
   PluginEnvironmentProviderCreateContext,
   PluginEnvironmentProviderInputsSchema,
   PluginEnvironmentProviderProgress,
   PluginEnvironmentProviderRestoreContext,
-} from "@get-bb/plugin-sdk/environment-provider";
-import type { PluginEnvironmentProviderRequirements } from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk/environment-provider";
+import type { PluginEnvironmentProviderRequirements } from "@pult/plugin-sdk";
 import {
   createFakePluginHost,
   makeHostResponse,
   type FakePluginHarness,
-} from "@get-bb/plugin-sdk/testing";
+} from "@pult/plugin-sdk/testing";
 import { describe, expect, it, vi } from "vitest";
 import { worktreeHostContract } from "./contract.js";
 import { GIT_WORKTREE_ENVIRONMENT_PROVIDER_ID } from "./provider-id.js";
@@ -30,16 +30,16 @@ type HostRpcCall = FakePluginHarness["experimental_hostRpcCalls"][number];
 const HOST_ID = "host-a";
 const PROJECT_ID = "project-1";
 const THREAD_ID = "thr_1";
-const SOURCE_PATH = "/checkouts/bb";
+const SOURCE_PATH = "/checkouts/pult";
 const WORKTREE_PATH =
-  "/data/plugins/environment-git-worktree/worktrees/thr_1/bb";
+  "/data/plugins/environment-git-worktree/worktrees/thr_1/pult";
 
 const PROVISION_HOST = makeHostResponse({ id: HOST_ID, name: "Fake machine" });
 
 const PROJECT: Project = {
   id: PROJECT_ID,
   kind: "standard",
-  name: "bb",
+  name: "pult",
   gitRemoteUrl: null,
   createdAt: 1,
   updatedAt: 1,
@@ -62,10 +62,10 @@ async function setup(
     throw new Error(`unexpected host method ${call.method}`);
   },
 ) {
-  const { bb, harness } = createFakePluginHost({
+  const { pult, harness } = createFakePluginHost({
     experimental_callHostRpc: callHost,
   });
-  await plugin(bb);
+  await plugin(pult);
   const provider = harness.registrations.environmentProviders.get(
     GIT_WORKTREE_ENVIRONMENT_PROVIDER_ID,
   );
@@ -88,7 +88,7 @@ async function setup(
     inputs: { branch: { kind: "default" } },
     branchName: async () => {
       order.push("branchName");
-      return "bb/test";
+      return "pult/test";
     },
     setup: async (path) => {
       order.push(`setup ${path}`);
@@ -174,7 +174,7 @@ describe("worktree resource operations", () => {
       mergeBaseBranch: "main",
       resource: {
         ownedBranch: {
-          name: "bb/test",
+          name: "pult/test",
           repositoryPath: SOURCE_PATH,
           baseBranch: "main",
         },
@@ -198,7 +198,7 @@ describe("worktree resource operations", () => {
         input: {
           operationId: `name#${THREAD_ID}#1`,
           path: WORKTREE_PATH,
-          branchName: "bb/test",
+          branchName: "pult/test",
         },
       },
     ]);
@@ -228,7 +228,7 @@ describe("worktree resource operations", () => {
       input: {
         path: WORKTREE_PATH,
         ownedBranch: {
-          name: "bb/test",
+          name: "pult/test",
           repositoryPath: SOURCE_PATH,
           baseBranch: "main",
         },
@@ -239,12 +239,12 @@ describe("worktree resource operations", () => {
   it("restores on the destroyed environment's branch, keeping its commits", async () => {
     const fixture = await setup();
     const restored = await fixture.restore({
-      ...restoreContext(fixture.context, "bb/original-thread"),
+      ...restoreContext(fixture.context, "pult/original-thread"),
       inputs: { branch: { kind: "named", name: "release" } },
     });
     expect(restored).not.toHaveProperty("resource");
     expect(fixture.harness.experimental_hostRpcCalls[0]?.input).toMatchObject({
-      branchName: "bb/original-thread",
+      branchName: "pult/original-thread",
       baseBranch: { kind: "named", name: "release" },
       branchMode: "reuse-existing",
       pathKey: "replacement",
@@ -340,7 +340,7 @@ describe("worktree resource operations", () => {
   it("asks the host to delete only the branch recorded as its own", async () => {
     const fixture = await setup();
     const ownedBranch = {
-      name: "bb/test",
+      name: "pult/test",
       repositoryPath: SOURCE_PATH,
       baseBranch: "origin/main",
     };
@@ -371,7 +371,7 @@ describe("worktree resource operations", () => {
 });
 
 describe("adopting an existing worktree", () => {
-  const EXISTING_PATH = "/code/bb-feature";
+  const EXISTING_PATH = "/code/pult-feature";
 
   async function setupAdoption(
     overrides: {
@@ -509,7 +509,7 @@ describe("default branch label routing", () => {
   ])(
     "uses the selected source for $hostId",
     async ({ hostId, expectedHost, expectedPath }) => {
-      const { bb, harness } = createFakePluginHost({
+      const { pult, harness } = createFakePluginHost({
         sdk: {
           projects: {
             get: () => ({
@@ -532,7 +532,7 @@ describe("default branch label routing", () => {
         },
         experimental_callHostRpc: () => ({ branch: "origin/main" }),
       });
-      await plugin(bb);
+      await plugin(pult);
       expect(
         await harness.callRpc("defaultBaseBranch", {
           projectId: PROJECT_ID,

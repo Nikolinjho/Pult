@@ -4,7 +4,7 @@ import {
   threadScope,
   type ThreadEvent,
   type ThreadEventBackgroundTaskItem,
-} from "@bb/domain";
+} from "@pult/domain";
 
 interface OpenBackgroundTask {
   item: ThreadEventBackgroundTaskItem;

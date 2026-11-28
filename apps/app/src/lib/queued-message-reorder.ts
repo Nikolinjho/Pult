@@ -1,5 +1,5 @@
-import { applyNeighborReorder } from "@bb/client-core";
-import type { ThreadQueuedMessage } from "@bb/domain";
+import { applyNeighborReorder } from "@pult/client-core";
+import type { ThreadQueuedMessage } from "@pult/domain";
 
 interface QueuedMessageReorderItem {
   id: string;

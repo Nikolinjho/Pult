@@ -47,22 +47,22 @@ function renderSmokePage(expectedDesktopPlatform, expectedDesktopVersion) {
   let ok = false;
   let reason = "";
   try {
-    if (typeof window.bbDesktop !== "object" || window.bbDesktop === null) {
-      reason = "missing window.bbDesktop";
-    } else if (typeof window.bbDesktop.getInfo !== "function") {
-      reason = "missing window.bbDesktop.getInfo";
+    if (typeof window.pultDesktop !== "object" || window.pultDesktop === null) {
+      reason = "missing window.pultDesktop";
+    } else if (typeof window.pultDesktop.getInfo !== "function") {
+      reason = "missing window.pultDesktop.getInfo";
     } else {
-      const info = await window.bbDesktop.getInfo();
+      const info = await window.pultDesktop.getInfo();
       const expectedPlatform = ${JSON.stringify(expectedDesktopPlatform)};
       const expectedVersion = ${JSON.stringify(expectedDesktopVersion)};
       ok =
-        window.bbDesktop.platform === expectedPlatform &&
-        window.bbDesktop.version === expectedVersion &&
+        window.pultDesktop.platform === expectedPlatform &&
+        window.pultDesktop.version === expectedVersion &&
         info.version === expectedVersion &&
         info.updateAvailable === false &&
         info.updateDownloaded === false &&
-        window.bbDesktop.signInToConnect === undefined &&
-        window.bbDesktop.selectServer === undefined;
+        window.pultDesktop.signInToConnect === undefined &&
+        window.pultDesktop.selectServer === undefined;
       reason = ok ? "" : "unexpected desktop bridge info";
     }
   } catch (error) {
@@ -287,11 +287,11 @@ async function smokePackagedApp() {
     ...process.env,
     PULT_DATA_DIR: dataDir,
     PULT_DESKTOP_USER_DATA_DIR: userDataDir,
-    BB_DESKTOP_OPEN_DEVTOOLS: "0",
+    PULT_DESKTOP_OPEN_DEVTOOLS: "0",
     PULT_SERVER_PORT: String(smokeServer.port),
   };
-  delete childEnv.BB_DESKTOP_APP_URL;
-  delete childEnv.BB_DESKTOP_NODE_EXEC_PATH;
+  delete childEnv.PULT_DESKTOP_APP_URL;
+  delete childEnv.PULT_DESKTOP_NODE_EXEC_PATH;
   delete childEnv.ELECTRON_RUN_AS_NODE;
 
   const child = spawn(

@@ -2,8 +2,8 @@ import {
   getExperiments,
   getLatestTokenUsageRow,
   type DbConnection,
-} from "@bb/db";
-import type { ThreadContextWindowUsage } from "@bb/server-contract";
+} from "@pult/db";
+import type { ThreadContextWindowUsage } from "@pult/server-contract";
 import type { ProviderRegistryService } from "../providers/provider-registry.js";
 import { parseStoredEvent } from "./thread-data.js";
 

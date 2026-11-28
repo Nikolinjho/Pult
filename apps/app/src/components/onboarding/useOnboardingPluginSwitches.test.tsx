@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { useQuery } from "@tanstack/react-query";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import type { PluginInstallJob } from "@bb/server-contract";
-import { createDeferredPromise } from "@bb/test-helpers";
+import type { PluginInstallJob } from "@pult/server-contract";
+import { createDeferredPromise } from "@pult/test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   pluginCatalogSearchQueryKey,
@@ -27,7 +27,7 @@ function job(state: PluginInstallJob["state"]): PluginInstallJob {
     target: {
       kind: "catalog" as const,
       entryId: "workflows",
-      marketplace: "bb",
+      marketplace: "pult",
     },
     displayName: "workflows",
   };

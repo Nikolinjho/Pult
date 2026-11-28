@@ -3,12 +3,12 @@ import {
   ensurePersonalProject,
   getEnvironment,
   getThread,
-} from "@bb/db";
+} from "@pult/db";
 import {
   PERSONAL_PROJECT_ID,
   turnRequestEventDataSchema,
   type PermissionMode,
-} from "@bb/domain";
+} from "@pult/domain";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../src/errors.js";
 import type { TelemetryService } from "../../src/services/system/telemetry.js";
@@ -33,7 +33,7 @@ import {
   seedTurnStarted,
 } from "../helpers/seed.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 function threadStartTurnRequest(
   harness: { db: Parameters<typeof listEvents>[0] },

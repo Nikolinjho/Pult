@@ -3,7 +3,7 @@ import {
   pluginListQueryOptions,
   type PluginSettingsView,
 } from "../queries/plugin-settings-queries";
-import type { InstalledPlugin, PluginInstallJob } from "@bb/server-contract";
+import type { InstalledPlugin, PluginInstallJob } from "@pult/server-contract";
 import {
   allPluginCatalogSearchQueryKeyPrefix,
   allPluginListQueryKeyPrefix,

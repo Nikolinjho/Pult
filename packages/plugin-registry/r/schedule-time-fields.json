@@ -3,12 +3,12 @@
   "name": "schedule-time-fields",
   "type": "registry:ui",
   "title": "schedule-time-fields",
-  "description": "BB ui \"schedule-time-fields\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"schedule-time-fields\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/input",
-    "@bb/label",
-    "@bb/schedule-time",
-    "@bb/select"
+    "@pult/input",
+    "@pult/label",
+    "@pult/schedule-time",
+    "@pult/select"
   ],
   "files": [
     {

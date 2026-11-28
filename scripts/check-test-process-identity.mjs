@@ -25,7 +25,7 @@ const OWNER_FILES = new Set([
 const PID_FILE_RE = /pid(?:File|Path)\b/iu;
 const IDENTITY_FIELD_RE = /\b(?:lstart|etimes?|start)=?/u;
 const HANDLE_ADVICE =
-  "Observe the owned ChildProcess (trackChildProcesses() from @bb/test-helpers), a lifeline or descendant pipe the process holds (createProcessLifeline(), createDescendantPipe()), or a recorded identity (readProcessIdentity() from @bb/process-utils).";
+  "Observe the owned ChildProcess (trackChildProcesses() from @pult/test-helpers), a lifeline or descendant pipe the process holds (createProcessLifeline(), createDescendantPipe()), or a recorded identity (readProcessIdentity() from @pult/process-utils).";
 
 const mentionsPid = (text) => PID_NAME_RE.test(text) && !isOwnPid(text);
 const isOwnPid = (text) => /^\s*process\.p?pid\s*$/u.test(text);
@@ -123,7 +123,7 @@ const RULES = [
   {
     id: "pid-signal",
     message:
-      "Signalling a remembered PID can hit whichever process holds it now; a failed spawn's `pid ?? 0` signals the whole process group. Signal through the handle: child.kill() or killProcessGroup({ child }) from @bb/process-utils, holder.kill() or tracker.killRunning() from @bb/test-helpers, or stopVerifiedProcess() from @bb/config for a process identified by start time.",
+      "Signalling a remembered PID can hit whichever process holds it now; a failed spawn's `pid ?? 0` signals the whole process group. Signal through the handle: child.kill() or killProcessGroup({ child }) from @pult/process-utils, holder.kill() or tracker.killRunning() from @pult/test-helpers, or stopVerifiedProcess() from @pult/config for a process identified by start time.",
     find(source) {
       return calls(source, /\bprocess\.kill\s*\(/gu).filter(
         (call) =>

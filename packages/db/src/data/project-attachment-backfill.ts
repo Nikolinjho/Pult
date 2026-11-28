@@ -1,5 +1,5 @@
 import { and, asc, eq, gt, gte, ne, notInArray, sql } from "drizzle-orm";
-import { storedAttachmentPaths } from "@bb/domain";
+import { storedAttachmentPaths } from "@pult/domain";
 import type { DbConnection, DbQueryConnection } from "../connection.js";
 import { acquireProjectAttachmentOwnership } from "./project-attachments.js";
 import {

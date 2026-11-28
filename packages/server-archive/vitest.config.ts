@@ -9,7 +9,7 @@ export default defineWorkspaceTestConfig({
     testTimeout: 30_000,
     projects: sharedWorkerProjects({
       pkgDir: __dirname,
-      name: "@bb/server-archive",
+      name: "@pult/server-archive",
       include: ["test/**/*.test.ts"],
     }),
   },

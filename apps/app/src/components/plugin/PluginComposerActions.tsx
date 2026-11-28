@@ -10,13 +10,13 @@ import type {
   ComposerPlusMenuItem,
   ComposerView,
   PluginComposerApi,
-} from "@get-bb/plugin-sdk";
-import { Button } from "@bb/shared-ui/button";
-import { COARSE_POINTER_PROMPT_ICON_ACTION_BUTTON_CLASS } from "@bb/shared-ui/coarse-pointer-sizing";
-import { DropdownMenuItem } from "@bb/shared-ui/dropdown-menu";
-import { Icon } from "@bb/shared-ui/icon";
-import { cn } from "@bb/shared-ui/lib/utils";
-import { Popover, PopoverContent, PopoverTrigger } from "@bb/shared-ui/popover";
+} from "@pult/plugin-sdk";
+import { Button } from "@pult/shared-ui/button";
+import { COARSE_POINTER_PROMPT_ICON_ACTION_BUTTON_CLASS } from "@pult/shared-ui/coarse-pointer-sizing";
+import { DropdownMenuItem } from "@pult/shared-ui/dropdown-menu";
+import { Icon } from "@pult/shared-ui/icon";
+import { cn } from "@pult/shared-ui/lib/utils";
+import { Popover, PopoverContent, PopoverTrigger } from "@pult/shared-ui/popover";
 import { appToast } from "@/components/ui/app-toast";
 import {
   recordPluginComposerActionUse,

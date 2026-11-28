@@ -49,12 +49,12 @@ export default defineWorkspaceTestConfig({
     projects: sharedWorkerProjects({
       pkgDir: __dirname,
       aliases: { "@": path.resolve(__dirname, "./src") },
-      name: "@bb/app",
+      name: "@pult/app",
       include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
       exclude: [
         "dist/**",
         "node_modules/**",
-        ...(process.env.BB_SIDEBAR_BENCH === "1"
+        ...(process.env.PULT_SIDEBAR_BENCH === "1"
           ? []
           : ["src/components/sidebar/sidebar.bench.test.tsx"]),
       ],

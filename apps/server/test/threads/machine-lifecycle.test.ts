@@ -7,16 +7,16 @@ import {
   getThread,
   listQueuedThreadMessages,
   setProjectGitRemoteUrlIfMissing,
-} from "@bb/db";
+} from "@pult/db";
 import {
   systemThreadProvisioningEventDataSchema,
   threadScope,
   turnScope,
   type ThreadEvent,
-} from "@bb/domain";
-import { groupHostDaemonEvents } from "@bb/host-daemon-contract";
-import { validatePluginMachineProviderDeclaration } from "@get-bb/plugin-sdk/internal/host-policy";
-import { createDeferredPromise } from "@bb/test-helpers";
+} from "@pult/domain";
+import { groupHostDaemonEvents } from "@pult/host-daemon-contract";
+import { validatePluginMachineProviderDeclaration } from "@pult/plugin-sdk/internal/host-policy";
+import { createDeferredPromise } from "@pult/test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sweepMachineLifecycles } from "../../src/services/machines/provider-orchestration.js";
 import { setPluginEnvironmentProviderBridge } from "../../src/services/plugins/plugin-environment-provider-registry.js";
@@ -37,7 +37,7 @@ import {
   seedSession,
 } from "../helpers/seed.js";
 import { withTestHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 afterEach(() => {
   clearAllThreadProvisionSchedules();

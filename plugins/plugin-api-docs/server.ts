@@ -1,11 +1,11 @@
-import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import type { BbPluginApi } from "@pult/plugin-sdk";
 import {
   PLUGIN_GUIDE_SURFACE_PROVIDER_ID,
   pluginSurfaceAgentContext,
 } from "./src/agent-reference";
 
-export default function plugin(bb: BbPluginApi) {
-  bb.ui.registerMentionProvider({
+export default function plugin(pult: BbPluginApi) {
+  pult.ui.registerMentionProvider({
     id: PLUGIN_GUIDE_SURFACE_PROVIDER_ID,
     label: "Plugin Guide",
     search: () => [],
@@ -17,5 +17,5 @@ export default function plugin(bb: BbPluginApi) {
       return { context };
     },
   });
-  bb.log.debug("plugin API docs loaded");
+  pult.log.debug("plugin API docs loaded");
 }

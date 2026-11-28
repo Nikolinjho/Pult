@@ -3,9 +3,9 @@
   "name": "activity-row-styles",
   "type": "registry:ui",
   "title": "activity-row-styles",
-  "description": "BB ui \"activity-row-styles\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"activity-row-styles\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/utils"
+    "@pult/utils"
   ],
   "files": [
     {

@@ -1,7 +1,7 @@
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { expect } from "vitest";
-import { derivePluginId } from "@bb/domain";
+import { derivePluginId } from "@pult/domain";
 
 function derivedIdOrNull(packageName: string): string | null {
   try {
@@ -22,7 +22,7 @@ export async function expectCorePluginFoldersUnclaimable(
   expect(coreFolders).not.toEqual([]);
   for (const name of coreFolders) {
     expect(
-      [derivedIdOrNull(name), derivedIdOrNull(`bb-plugin-${name}`)],
+      [derivedIdOrNull(name), derivedIdOrNull(`pult-plugin-${name}`)],
       `a plugin can claim core's plugins/${name} folder`,
     ).not.toContain(name);
   }

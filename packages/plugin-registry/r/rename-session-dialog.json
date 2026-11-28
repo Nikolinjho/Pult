@@ -3,13 +3,13 @@
   "name": "rename-session-dialog",
   "type": "registry:ui",
   "title": "rename-session-dialog",
-  "description": "BB ui \"rename-session-dialog\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"rename-session-dialog\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/button",
-    "@bb/dialog",
-    "@bb/inline-rename",
-    "@bb/input",
-    "@bb/rename-dialog"
+    "@pult/button",
+    "@pult/dialog",
+    "@pult/inline-rename",
+    "@pult/input",
+    "@pult/rename-dialog"
   ],
   "files": [
     {

@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { MAX_PER_ACCOUNT } from "@bb/connect-db";
+import { MAX_PER_ACCOUNT } from "@pult/connect-db";
 import {
   type LinkApprovalTarget,
   type LinkRequestView,

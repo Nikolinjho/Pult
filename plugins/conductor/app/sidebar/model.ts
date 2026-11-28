@@ -1,7 +1,7 @@
 import type {
   PluginSidebarProject,
   PluginSidebarThread,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 
 export interface Workspace {
   key: string;

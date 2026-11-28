@@ -1,7 +1,7 @@
 import {
   pluginApplyUpdateRequestSchema,
   pluginUpdateCheckRequestSchema,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type { PluginService } from "../services/plugins/plugin-service.js";
 import { prefersRespondAsync } from "./plugin-install-jobs.js";
 import type { Hono } from "hono";

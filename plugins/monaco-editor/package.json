@@ -1,9 +1,9 @@
 {
-  "name": "bb-plugin-monaco-editor",
+  "name": "pult-plugin-monaco-editor",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Edit files in BB with the Monaco editor instead of the read-only preview.",
+  "description": "Edit files in Pult with the Monaco editor instead of the read-only preview.",
   "license": "MIT",
   "homepage": "https://github.com/get-bb/bb#readme",
   "bugs": {
@@ -23,12 +23,12 @@
     "README.md"
   ],
   "engines": {
-    "bb": ">=0.0",
+    "pult": ">=0.0",
     "bbPluginSdk": ">=0.6.113"
   },
-  "bb": {
+  "pult": {
     "name": "File Editor",
-    "description": "Edit files in BB with the Monaco editor instead of the read-only preview.",
+    "description": "Edit files in Pult with the Monaco editor instead of the read-only preview.",
     "branding": {
       "icon": "Code"
     },
@@ -36,7 +36,7 @@
     "app": "./app.tsx"
   },
   "keywords": [
-    "bb-plugin"
+    "pult-plugin"
   ],
   "scripts": {
     "test": "vitest run --config vitest.config.ts",
@@ -44,16 +44,16 @@
     "lint:type-aware": "oxlint -c ../../.oxlintrc.type-aware.json",
     "lint": "oxlint --ignore-pattern node_modules --ignore-pattern dist .",
     "build:monaco": "node scripts/stage-assets.mjs",
-    "prepare:bundled": "bb-plugin-build prepare-bundled"
+    "prepare:bundled": "pult-plugin-build prepare-bundled"
   },
   "dependencies": {
-    "@bb/shared-ui": "workspace:*",
+    "@pult/shared-ui": "workspace:*",
     "monaco-editor": "^0.57.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@bb/plugin-build": "workspace:*",
-    "@get-bb/plugin-sdk": "workspace:*",
+    "@pult/plugin-build": "workspace:*",
+    "@pult/plugin-sdk": "workspace:*",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/better-sqlite3": "^7.6.13",

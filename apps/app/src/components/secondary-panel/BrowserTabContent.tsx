@@ -12,26 +12,26 @@ import {
   type ReactNode,
 } from "react";
 import type {
-  BbDesktopBrowserApi,
-  BbDesktopBrowserControl,
-  BbDesktopBrowserFindInPageRequest,
-  BbDesktopBrowserState,
-  BbDesktopBrowserTarget,
-  BbDesktopBrowserViewportBounds,
-  BbDesktopBrowserViewBounds,
-} from "@bb/desktop-contract";
+  PultDesktopBrowserApi,
+  PultDesktopBrowserControl,
+  PultDesktopBrowserFindInPageRequest,
+  PultDesktopBrowserState,
+  PultDesktopBrowserTarget,
+  PultDesktopBrowserViewportBounds,
+  PultDesktopBrowserViewBounds,
+} from "@pult/desktop-contract";
 import {
-  BB_DESKTOP_BROWSER_MAX_FIND_TEXT_LENGTH,
-  clampBbDesktopBrowserViewBounds,
-} from "@bb/desktop-contract";
+  PULT_DESKTOP_BROWSER_MAX_FIND_TEXT_LENGTH,
+  clampPultDesktopBrowserViewBounds,
+} from "@pult/desktop-contract";
 import {
   COARSE_POINTER_COMPACT_ICON_SIZE_SHRINK_CLASS,
   COARSE_POINTER_TEXT_SM_CLASS,
-} from "@bb/shared-ui/coarse-pointer-sizing";
-import { Icon } from "@bb/shared-ui/icon";
-import { getBbDesktopInfo, getDesktopBrowserApi } from "@/lib/bb-desktop";
-import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
-import { cn } from "@bb/shared-ui/lib/utils";
+} from "@pult/shared-ui/coarse-pointer-sizing";
+import { Icon } from "@pult/shared-ui/icon";
+import { getPultDesktopInfo, getDesktopBrowserApi } from "@/lib/pult-desktop";
+import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
+import { cn } from "@pult/shared-ui/lib/utils";
 import {
   getBrowserUrlSecurity,
   getBrowserUrlHost,
@@ -40,8 +40,8 @@ import {
 import { useBrowserHistory } from "@/lib/browser-history";
 import { BROWSER_VIEW_BOUNDS_SYNC_EVENT } from "@/lib/browser-view-bounds-sync";
 import { useIsBrowserDimmingModalOpen } from "@/hooks/useBrowserDimmingModal";
-import { usePointerCoarse } from "@bb/shared-ui/hooks/use-pointer-coarse";
-import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
+import { usePointerCoarse } from "@pult/shared-ui/hooks/use-pointer-coarse";
+import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import {
   BrowserChromeIconButton,
   BrowserFindBar,
@@ -60,19 +60,19 @@ import {
   useAppCommandHandler,
   useAppCommandShortcut,
 } from "@/components/commands/AppCommandProvider";
-import { isMacKeyboardPlatform } from "@bb/domain";
+import { isMacKeyboardPlatform } from "@pult/domain";
 import {
   browserPlatform,
   type AppShortcutPresentation,
 } from "@/lib/app-keybindings";
 import { isLocalOnlyUrl } from "@/lib/loopback-hostname";
 import { PluginBrowserToolbarActions } from "@/components/plugin/PluginBrowserToolbarActions";
-import { isImeComposing, isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
-import { sliceUtf16Head } from "@bb/text-utils";
+import { isImeComposing, isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
+import { sliceUtf16Head } from "@pult/text-utils";
 
 interface BrowserTabContentProps {
   tabId: string;
-  desktopTarget?: BbDesktopBrowserTarget;
+  desktopTarget?: PultDesktopBrowserTarget;
   existingOnly?: true;
   initialUrl: string;
   addressFocusRequest: BrowserAddressFocusRequest | null;
@@ -95,7 +95,7 @@ export interface BrowserAddressFocusRequest {
 interface BrowserChromeProps {
   addressDraft: string;
   isEditing: boolean;
-  state: BbDesktopBrowserState | null;
+  state: PultDesktopBrowserState | null;
   currentUrl: string;
   addressInputRef: RefObject<HTMLInputElement | null>;
   onAddressChange: (value: string) => void;
@@ -117,8 +117,8 @@ interface BrowserViewBoundsFromElementArgs {
 }
 
 interface BrowserViewBoundsEqualArgs {
-  a: BbDesktopBrowserViewBounds;
-  b: BbDesktopBrowserViewBounds;
+  a: PultDesktopBrowserViewBounds;
+  b: PultDesktopBrowserViewBounds;
 }
 
 interface SyncBrowserViewPlacementArgs {
@@ -140,7 +140,7 @@ interface BrowserViewAttachStore {
 interface BrowserControlState {
   tabId: string;
   threadId: string;
-  control: BbDesktopBrowserControl | null;
+  control: PultDesktopBrowserControl | null;
 }
 
 interface AddressFocusApplication {
@@ -151,7 +151,7 @@ interface AddressFocusApplication {
 }
 
 interface SeenBrowserState {
-  state: BbDesktopBrowserState | null;
+  state: PultDesktopBrowserState | null;
 }
 
 function createBrowserViewAttachStore(): BrowserViewAttachStore {
@@ -183,14 +183,14 @@ interface BrowserPageLoadErrorProps {
   url: string;
 }
 
-const EMPTY_BROWSER_VIEW_BOUNDS: BbDesktopBrowserViewBounds = {
+const EMPTY_BROWSER_VIEW_BOUNDS: PultDesktopBrowserViewBounds = {
   x: 0,
   y: 0,
   width: 0,
   height: 0,
 };
 
-function roundedBoundsFromRect(rect: DOMRect): BbDesktopBrowserViewBounds {
+function roundedBoundsFromRect(rect: DOMRect): PultDesktopBrowserViewBounds {
   return {
     x: Math.round(rect.left),
     y: Math.round(rect.top),
@@ -199,7 +199,7 @@ function roundedBoundsFromRect(rect: DOMRect): BbDesktopBrowserViewBounds {
   };
 }
 
-function browserViewportBounds(): BbDesktopBrowserViewportBounds {
+function browserViewportBounds(): PultDesktopBrowserViewportBounds {
   return {
     width: window.innerWidth,
     height: window.innerHeight,
@@ -208,8 +208,8 @@ function browserViewportBounds(): BbDesktopBrowserViewportBounds {
 
 function browserViewBoundsFromElement(
   args: BrowserViewBoundsFromElementArgs,
-): BbDesktopBrowserViewBounds {
-  return clampBbDesktopBrowserViewBounds({
+): PultDesktopBrowserViewBounds {
+  return clampPultDesktopBrowserViewBounds({
     bounds: roundedBoundsFromRect(args.element.getBoundingClientRect()),
     viewport: browserViewportBounds(),
   });
@@ -459,7 +459,7 @@ export function BrowserTabContent({
   const locationShortcut = useAppCommandShortcut("browser.focusLocation");
   const reloadShortcut = useAppCommandShortcut("browser.reload");
   const findShortcut = useAppCommandShortcut("browser.find");
-  const desktopBrowser = useMemo<BbDesktopBrowserApi | null>(
+  const desktopBrowser = useMemo<PultDesktopBrowserApi | null>(
     () => getDesktopBrowserApi(),
     [],
   );
@@ -474,7 +474,7 @@ export function BrowserTabContent({
     clear: clearRecent,
   } = useBrowserHistory(threadId);
 
-  const [state, setState] = useState<BbDesktopBrowserState | null>(null);
+  const [state, setState] = useState<PultDesktopBrowserState | null>(null);
   const [controlState, setControlState] = useState<BrowserControlState>({
     tabId,
     threadId,
@@ -558,7 +558,7 @@ export function BrowserTabContent({
   const pageLoadErrorText = state?.errorText ?? null;
   const hasPageLoadError = pageLoadErrorText !== null && hasPage;
   const isBrowserDimmingModalOpen = useIsBrowserDimmingModalOpen();
-  const lastSentBoundsRef = useRef<BbDesktopBrowserViewBounds | null>(null);
+  const lastSentBoundsRef = useRef<PultDesktopBrowserViewBounds | null>(null);
 
   const readBounds = useCallback(() => {
     const element = contentRef.current;
@@ -569,7 +569,7 @@ export function BrowserTabContent({
   }, []);
 
   const sendBounds = useCallback(
-    (bounds: BbDesktopBrowserViewBounds) => {
+    (bounds: PultDesktopBrowserViewBounds) => {
       if (desktopBrowser === null) {
         return;
       }
@@ -953,7 +953,7 @@ export function BrowserTabContent({
     hasPage;
 
   const runFind = useCallback(
-    (args: Omit<BbDesktopBrowserFindInPageRequest, "tabId">) => {
+    (args: Omit<PultDesktopBrowserFindInPageRequest, "tabId">) => {
       desktopBrowser?.findInPage?.({ tabId, ...args });
     },
     [desktopBrowser, tabId],
@@ -976,7 +976,7 @@ export function BrowserTabContent({
     (rawQuery: string) => {
       const query = sliceUtf16Head(
         rawQuery,
-        BB_DESKTOP_BROWSER_MAX_FIND_TEXT_LENGTH,
+        PULT_DESKTOP_BROWSER_MAX_FIND_TEXT_LENGTH,
       );
       setFindQuery(query);
       if (query.length === 0) {
@@ -1040,7 +1040,7 @@ export function BrowserTabContent({
   );
 
   const handleOpenExternal = useCallback(() => {
-    getBbDesktopInfo()?.openExternalUrl(currentUrl);
+    getPultDesktopInfo()?.openExternalUrl(currentUrl);
   }, [currentUrl]);
   useEffect(
     () => () => desktopBrowser?.setChromeFocus?.(tabId, false),

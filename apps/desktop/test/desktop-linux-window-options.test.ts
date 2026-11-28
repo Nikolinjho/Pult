@@ -19,7 +19,7 @@ describe.each([
     expect(
       hasLinuxWindowArgument({
         argument,
-        argv: ["bb-nightly", argument],
+        argv: ["pult-nightly", argument],
         platform: "linux",
       }),
     ).toBe(true);
@@ -29,7 +29,7 @@ describe.each([
     expect(
       hasLinuxWindowArgument({
         argument,
-        argv: ["bb-nightly", otherArgument],
+        argv: ["pult-nightly", otherArgument],
         platform: "linux",
       }),
     ).toBe(false);
@@ -40,7 +40,7 @@ describe.each([
       expect(
         hasLinuxWindowArgument({
           argument,
-          argv: ["bb", argument],
+          argv: ["pult", argument],
           platform,
         }),
       ).toBe(false);

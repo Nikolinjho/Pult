@@ -1,7 +1,7 @@
-import type { EnvironmentRemoval } from "@bb/domain";
-import type { HostRow } from "@bb/db";
-import type { PendingInteraction, Thread } from "@bb/domain";
-import type { ThreadQueuedMessage } from "@bb/domain";
+import type { EnvironmentRemoval } from "@pult/domain";
+import type { HostRow } from "@pult/db";
+import type { PendingInteraction, Thread } from "@pult/domain";
+import type { ThreadQueuedMessage } from "@pult/domain";
 import type { PluginThreadEventEmitter } from "./plugin-service.js";
 
 const pendingThreadEvents = new Map<string, ReturnType<typeof setTimeout>>();
@@ -97,7 +97,7 @@ export function emitPluginThreadEvents(threadId: string): void {
 }
 
 export function emitPluginTerminalInput(
-  terminal: import("@bb/server-contract").TerminalSession,
+  terminal: import("@pult/server-contract").TerminalSession,
 ): void {
   emitter?.emitTerminalInput(terminal);
 }

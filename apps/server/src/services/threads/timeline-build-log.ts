@@ -1,5 +1,5 @@
 import type { ServerLogger } from "../../types.js";
-import { roundDurationMs } from "@bb/process-utils";
+import { roundDurationMs } from "@pult/process-utils";
 import type { MainThreadCost } from "../system/event-loop-work.js";
 import type { ThreadTimelineBuildProfile } from "./timeline.js";
 

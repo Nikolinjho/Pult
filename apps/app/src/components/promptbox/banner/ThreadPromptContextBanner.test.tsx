@@ -197,7 +197,7 @@ describe("ThreadPromptContextBanner", () => {
       expect(screen.queryByText(/history|machine settings/)).toBeNull();
       expect(screen.queryByText("Provision")).toBeNull();
       toggle.click();
-      expect(toggled).toEqual(["bb--core/status"]);
+      expect(toggled).toEqual(["pult--core/status"]);
     },
   );
 
@@ -210,7 +210,7 @@ describe("ThreadPromptContextBanner", () => {
         environmentGoneSection={{ status: "destroyed" }}
         parentThreadSection={null}
         childThreadsSection={null}
-        expandedSection="bb--core/status"
+        expandedSection="pult--core/status"
         onToggleSection={noop}
       />,
     );
@@ -227,7 +227,7 @@ describe("ThreadPromptContextBanner", () => {
         environmentGoneSection={{ status: "cleanup-failed" }}
         parentThreadSection={null}
         childThreadsSection={null}
-        expandedSection="bb--core/status"
+        expandedSection="pult--core/status"
         onToggleSection={noop}
       />,
     );
@@ -574,7 +574,7 @@ describe("ThreadPromptContextBanner", () => {
     const onToggleSection = vi.fn();
     const renderBanner = (
       items: ReturnType<typeof childThreadItem>[],
-      expandedSection: "bb--git/changed-files" | null,
+      expandedSection: "pult--git/changed-files" | null,
     ) => (
       <MemoryRouter>
         <Banner
@@ -600,17 +600,17 @@ describe("ThreadPromptContextBanner", () => {
       pending: true,
     });
     const { rerender } = render(
-      renderBanner([working], "bb--git/changed-files"),
+      renderBanner([working], "pult--git/changed-files"),
     );
     expect(onToggleSection).not.toHaveBeenCalled();
-    rerender(renderBanner([blocked, working], "bb--git/changed-files"));
+    rerender(renderBanner([blocked, working], "pult--git/changed-files"));
     expect(onToggleSection).toHaveBeenCalledTimes(1);
     expect(onToggleSection).toHaveBeenCalledWith(CHILD_THREADS);
   });
 });
 
 describe("ThreadPromptContextBanner git section body", () => {
-  function renderBanner(expandedSection: "bb--git/changed-files" | null) {
+  function renderBanner(expandedSection: "pult--git/changed-files" | null) {
     return (
       <MemoryRouter>
         <Banner
@@ -631,7 +631,7 @@ describe("ThreadPromptContextBanner git section body", () => {
     const { rerender } = render(renderBanner(null));
     expect(screen.queryByRole("list", { hidden: true })).toBeNull();
 
-    rerender(renderBanner("bb--git/changed-files"));
+    rerender(renderBanner("pult--git/changed-files"));
     expect(screen.getByRole("list")).toBeTruthy();
     expect(
       screen.getByRole("button", { name: `Open ${changedFile.path}` }),

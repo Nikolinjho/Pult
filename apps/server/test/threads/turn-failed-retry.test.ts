@@ -1,8 +1,8 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createFakePluginHost } from "@get-bb/plugin-sdk/testing";
-import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import { createFakePluginHost } from "@pult/plugin-sdk/testing";
+import type { BbPluginApi } from "@pult/plugin-sdk";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import {
@@ -12,9 +12,9 @@ import {
   getThread,
   listQueuedThreadMessages,
   setThreadExecutionOverride,
-} from "@bb/db";
-import type { ThreadQueuedMessage } from "@bb/domain";
-import type { PluginHookName } from "@get-bb/plugin-sdk";
+} from "@pult/db";
+import type { ThreadQueuedMessage } from "@pult/domain";
+import type { PluginHookName } from "@pult/plugin-sdk";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   invokePluginInline,
@@ -41,7 +41,7 @@ import {
 } from "../helpers/seed.js";
 import { textInput } from "../helpers/prompt-input.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 const WORKSPACE_PATH = "/tmp/turn-failed-project";
 
@@ -944,7 +944,7 @@ describe("retrying a failed turn", () => {
         projectId: project.id,
         path: WORKSPACE_PATH,
         environmentProviderId: "personal-workspace",
-        environmentProviderPluginId: "bb-plugin-environment-personal-workspace",
+        environmentProviderPluginId: "pult-plugin-environment-personal-workspace",
         isGitRepo: false,
       });
       const thread = seedThread(harness.deps, {
@@ -1157,13 +1157,13 @@ describe("pooled provider retry integration", () => {
         now: () => number;
         env: NodeJS.ProcessEnv;
         fetch: typeof fetch;
-      }) => (bb: BbPluginApi) => Promise<void> =
+      }) => (pult: BbPluginApi) => Promise<void> =
         poolModule.createAccountPoolPlugin;
       const retryModule = await import(
         new URL("../../../../plugins/provider-retry/server.ts", import.meta.url)
           .href
       );
-      const providerRetryPlugin: (bb: BbPluginApi) => Promise<void> =
+      const providerRetryPlugin: (pult: BbPluginApi) => Promise<void> =
         retryModule.default;
       const retryAvailabilityMethod = "provider-retry.v1.availability";
       const retryAvailabilitySchema = z.object({
@@ -1172,7 +1172,7 @@ describe("pooled provider retry integration", () => {
       });
       const now = Date.now();
       const resetAt = now + 3_600_000;
-      const dataDir = await mkdtemp(path.join(tmpdir(), "bb-pool-retry-"));
+      const dataDir = await mkdtemp(path.join(tmpdir(), "pult-pool-retry-"));
       const pool = createFakePluginHost({
         pluginId: "account-pool",
         dataDir,
@@ -1232,7 +1232,7 @@ describe("pooled provider retry integration", () => {
                 },
               },
             ),
-        })(pool.bb);
+        })(pool.pult);
         await pool.harness.behavior.callRpc("account.add", {
           provider: "claude",
           apiKey: "test-account",
@@ -1279,7 +1279,7 @@ describe("pooled provider retry integration", () => {
         const failed = buildTurnFailedEvent(harness.db, thread.id);
         if (failed === null) throw new Error("Expected a failed turn");
         expect(failed.rateLimits).toBeNull();
-        await providerRetryPlugin(retry.bb);
+        await providerRetryPlugin(retry.pult);
         expect(
           (await retry.harness.behavior.emitThreadEvent("turn.failed", failed))
             .errors,

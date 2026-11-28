@@ -1,10 +1,10 @@
-import type { ProviderCliStatus } from "@bb/host-daemon-contract";
+import type { ProviderCliStatus } from "@pult/host-daemon-contract";
 import type {
   HostDiscoveredRepo,
   ServerAccessStatus,
   SystemProviderState,
-} from "@bb/server-contract";
-import { BbHttpError, BbRequestTimeoutError } from "@bb/sdk/browser";
+} from "@pult/server-contract";
+import { PultHttpError, PultRequestTimeoutError } from "@pult/sdk/browser";
 import { describe, expect, it } from "vitest";
 import type { HostProviderCheck } from "@/hooks/queries/system-queries";
 import {
@@ -421,12 +421,12 @@ describe("connectAccessUrl", () => {
   }
   const connect = {
     id: "connect",
-    displayName: "bb connect",
+    displayName: "Pult connect",
     description: "",
     pluginId: "connect",
   };
 
-  it("is on only when bb connect is available with an address", () => {
+  it("is on only when Pult connect is available with an address", () => {
     expect(
       connectAccessUrl(
         access([
@@ -468,7 +468,7 @@ describe("connectAccessUrl", () => {
             pluginId: null,
             availability: {
               status: "available",
-              serverUrl: "https://bb.example.com",
+              serverUrl: "https://pult.example.com",
             },
           },
         ]),
@@ -582,14 +582,14 @@ describe("operationFailureReason", () => {
     (code, status, reason) => {
       expect(
         operationFailureReason(
-          new BbHttpError({ body: null, code, message: "failed", status }),
+          new PultHttpError({ body: null, code, message: "failed", status }),
         ),
       ).toBe(reason);
     },
   );
 
   it("reports a request that ran out of time as timed out", () => {
-    expect(operationFailureReason(new BbRequestTimeoutError(30_000))).toBe(
+    expect(operationFailureReason(new PultRequestTimeoutError(30_000))).toBe(
       "timed_out",
     );
   });
@@ -710,7 +710,7 @@ describe("resolveAgentRows", () => {
     ["claude-code", "Claude Code"],
     ["pi", "Pi"],
   ]);
-  const timedOut = new BbRequestTimeoutError(75_000);
+  const timedOut = new PultRequestTimeoutError(75_000);
   const pending = (providerId: string): HostProviderCheck => ({
     providerId,
     kind: "pending",
@@ -860,7 +860,7 @@ describe("agentListFailure", () => {
       agentListFailure({
         hostConnected: true,
         errors: [
-          new BbHttpError({
+          new PultHttpError({
             body: null,
             code: "host_unavailable",
             message: "offline",
@@ -876,7 +876,7 @@ describe("agentListFailure", () => {
 });
 
 describe("devicesShowMachines", () => {
-  it("offers other machines only once bb connect is on", () => {
+  it("offers other machines only once Pult connect is on", () => {
     expect(devicesShowMachines({ status: "on", url: "https://x" })).toBe(true);
     expect(devicesShowMachines({ status: "off" })).toBe(false);
     expect(devicesShowMachines({ status: "unavailable" })).toBe(false);

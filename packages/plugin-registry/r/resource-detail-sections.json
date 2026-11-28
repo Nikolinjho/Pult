@@ -3,9 +3,9 @@
   "name": "resource-detail-sections",
   "type": "registry:ui",
   "title": "resource-detail-sections",
-  "description": "BB ui \"resource-detail-sections\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"resource-detail-sections\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/utils"
+    "@pult/utils"
   ],
   "files": [
     {

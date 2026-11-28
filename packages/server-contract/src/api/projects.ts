@@ -10,7 +10,7 @@ import {
   threadListEntrySchema,
   gitBranchNameSchema,
   projectSourceCheckoutSchema,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   rejectMultipleWorkspaceSelectors,
   branchListQuerySchema,
@@ -314,9 +314,9 @@ export const projectCommandsQuerySchema = z
 export type ProjectCommandsQuery = z.infer<typeof projectCommandsQuerySchema>;
 
 export const skillScopeSchema = z.enum([
-  "bb-builtin",
-  "bb-user",
-  "bb-project",
+  "pult-builtin",
+  "pult-user",
+  "pult-project",
   "provider-user",
   "provider-project",
   "shared-user",
@@ -359,8 +359,8 @@ export const projectSkillsQuerySchema = z.object({
 export type ProjectSkillsQuery = z.infer<typeof projectSkillsQuerySchema>;
 
 export const editableSkillScopeSchema = z.enum([
-  "bb-user",
-  "bb-project",
+  "pult-user",
+  "pult-project",
   "provider-user",
   "provider-project",
 ]);

@@ -1,5 +1,5 @@
 import type { ITheme, Terminal } from "ghostty-web";
-import { matchesAppShortcutKey } from "@bb/domain";
+import { matchesAppShortcutKey } from "@pult/domain";
 import { createGhosttySearch } from "./ghostty-search";
 import { createTerminalFileLinkProvider } from "./terminal-file-links";
 import type {

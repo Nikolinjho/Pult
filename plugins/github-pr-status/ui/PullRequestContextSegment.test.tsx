@@ -7,7 +7,7 @@ import {
   renderHook,
   screen,
 } from "@testing-library/react";
-import type { ExperimentalThreadContextSegmentReference } from "@get-bb/plugin-sdk/app";
+import type { ExperimentalThreadContextSegmentReference } from "@pult/plugin-sdk/app";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EnvironmentPullRequest, PullRequest } from "../contract";
 import {
@@ -24,7 +24,7 @@ const sdk = vi.hoisted(() => ({
   threadContextKind: "banner" as "banner" | "card",
 }));
 
-vi.mock("@get-bb/plugin-sdk/app", async () => {
+vi.mock("@pult/plugin-sdk/app", async () => {
   const { createContext, useContext } = await import("react");
   const threadContext = createContext(sdk);
   return {
@@ -53,9 +53,9 @@ const PULL_REQUEST: PullRequest = {
   number: 128,
   title: "Show pull request status in the prompt context banner",
   state: "open",
-  url: "https://github.com/acme/bb/pull/128",
+  url: "https://github.com/acme/pult/pull/128",
   baseRefName: "main",
-  headRefName: "bb/pr-context-banner",
+  headRefName: "pult/pr-context-banner",
   updatedAt: "2026-06-16T12:30:00Z",
   autoMerge: false,
   inMergeQueue: false,
@@ -76,11 +76,11 @@ const PULL_REQUEST: PullRequest = {
 };
 
 const SELF = {
-  key: "bb--github-pr-status/pull-request",
-  pluginId: "bb--github-pr-status",
+  key: "pult--github-pr-status/pull-request",
+  pluginId: "pult--github-pr-status",
 };
-const CHANGED_FILES = { key: "bb--git/changed-files", pluginId: "bb--git" };
-const PARENT = { key: "bb--core/parent-thread", pluginId: "bb--core" };
+const CHANGED_FILES = { key: "pult--git/changed-files", pluginId: "pult--git" };
+const PARENT = { key: "pult--core/parent-thread", pluginId: "pult--core" };
 
 function show(pullRequest: PullRequest) {
   sdk.rows = { env_1: { outcome: "available", pullRequest } };
@@ -329,7 +329,7 @@ describe("pull request context segment", () => {
   });
 
   it("merges with the remembered method and remembers a new one", () => {
-    window.localStorage.setItem("bb.pullRequest.mergeMethod", "squash");
+    window.localStorage.setItem("pult.pullRequest.mergeMethod", "squash");
     show(PULL_REQUEST);
     renderPart("action", [SELF, CHANGED_FILES]);
     fireEvent.click(screen.getByRole("button", { name: "Squash merge" }));

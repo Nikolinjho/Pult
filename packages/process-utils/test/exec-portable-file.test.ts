@@ -1,4 +1,4 @@
-import { createProcessLifeline } from "@bb/test-helpers";
+import { createProcessLifeline } from "@pult/test-helpers";
 import { expect, it, vi, onTestFinished } from "vitest";
 import {
   execPortableFile,
@@ -36,7 +36,7 @@ it.each(["stdout", "stderr"])(
 );
 
 it("does not reintroduce sanitized parent runtime settings", async () => {
-  vi.stubEnv("BB_PROCESS_PARENT_SECRET", "parent-only");
+  vi.stubEnv("PULT_PROCESS_PARENT_SECRET", "parent-only");
   onTestFinished(() => {
     vi.unstubAllEnvs();
   });
@@ -44,7 +44,7 @@ it("does not reintroduce sanitized parent runtime settings", async () => {
     process.execPath,
     [
       "-e",
-      'process.stdout.write(JSON.stringify([process.env.BB_PROCESS_PARENT_SECRET ?? null, process.env.PROVIDER_TOKEN]) + "\\n");',
+      'process.stdout.write(JSON.stringify([process.env.PULT_PROCESS_PARENT_SECRET ?? null, process.env.PROVIDER_TOKEN]) + "\\n");',
     ],
     {
       ...options,

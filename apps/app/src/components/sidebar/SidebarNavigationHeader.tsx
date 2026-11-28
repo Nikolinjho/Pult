@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
-import type { ExperimentalSidebarHeaderProps } from "@get-bb/plugin-sdk";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
+import type { ExperimentalSidebarHeaderProps } from "@pult/plugin-sdk";
+import { cn } from "@pult/shared-ui/lib/utils";
 import { PluginReplacementSlot } from "@/components/plugin/PluginReplacementSlot";
 import { appToast } from "@/components/ui/app-toast";
 import { useSidebar } from "@/components/ui/sidebar";
@@ -14,7 +14,7 @@ const DEFAULT_CONTROL_SIZE = 28;
 
 function readControlSize(element: HTMLElement): number {
   const value = Number.parseFloat(
-    getComputedStyle(element).getPropertyValue("--bb-sidebar-control-size"),
+    getComputedStyle(element).getPropertyValue("--pult-sidebar-control-size"),
   );
   return Number.isFinite(value) && value > 0 ? value : DEFAULT_CONTROL_SIZE;
 }
@@ -126,7 +126,7 @@ function PluginNavigationHeader({
             description:
               fallbackHeader === null
                 ? `${slot.title} (${pluginId}) stopped working.`
-                : `${slot.title} (${pluginId}) stopped working, so bb drew the ${fallbackHeader} header instead.`,
+                : `${slot.title} (${pluginId}) stopped working, so Pult drew the ${fallbackHeader} header instead.`,
           });
         }}
       />

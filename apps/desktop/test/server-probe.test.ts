@@ -5,7 +5,7 @@ import {
 } from "node:http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  probeBbServer,
+  probePultServer,
   type ServerProbeFetch,
   waitForCompatibleServer,
 } from "../src/server-probe.js";
@@ -68,27 +68,27 @@ afterEach(async () => {
   }
 });
 
-describe("probeBbServer", () => {
+describe("probePultServer", () => {
   it("reports the data directory the probed server declares", async () => {
     const fetchImpl = vi
       .fn<ServerProbeFetch>()
       .mockResolvedValueOnce(Response.json({ ok: true }))
       .mockResolvedValueOnce(
         Response.json({
-          dataDir: "/Users/example/.bb",
+          dataDir: "/Users/example/.pult",
           hostDaemonPort: 4_242,
           voiceTranscriptionEnabled: false,
         }),
       );
 
     await expect(
-      probeBbServer({
+      probePultServer({
         fetchImpl,
         serverUrl: "https://studio.example",
         timeoutMs: 1_000,
       }),
     ).resolves.toEqual({
-      dataDir: "/Users/example/.bb",
+      dataDir: "/Users/example/.pult",
       kind: "compatible",
       serverUrl: "https://studio.example",
     });
@@ -105,15 +105,15 @@ describe("probeBbServer", () => {
         }),
       );
 
-    await probeBbServer({
+    await probePultServer({
       fetchImpl,
-      serverUrl: "https://proxy.example/bb/",
+      serverUrl: "https://proxy.example/pult/",
       timeoutMs: 1_000,
     });
 
     expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual([
-      "https://proxy.example/bb/health",
-      "https://proxy.example/bb/api/v1/system/config",
+      "https://proxy.example/pult/health",
+      "https://proxy.example/pult/api/v1/system/config",
     ]);
   });
 
@@ -128,7 +128,7 @@ describe("probeBbServer", () => {
       },
     });
 
-    const result = await probeBbServer({
+    const result = await probePultServer({
       serverUrl: testServer.url,
       timeoutMs: 500,
     });
@@ -166,7 +166,7 @@ describe("probeBbServer", () => {
     });
 
     await expect(
-      probeBbServer({ serverUrl: testServer.url, timeoutMs: 500 }),
+      probePultServer({ serverUrl: testServer.url, timeoutMs: 500 }),
     ).resolves.toEqual({
       dataDir: null,
       kind: "compatible",
@@ -185,7 +185,7 @@ describe("probeBbServer", () => {
     await testServer.close();
     testServers.pop();
 
-    const result = await probeBbServer({
+    const result = await probePultServer({
       serverUrl: unavailableUrl,
       timeoutMs: 500,
     });

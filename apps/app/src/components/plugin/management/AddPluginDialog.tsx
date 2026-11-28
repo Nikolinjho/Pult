@@ -5,8 +5,8 @@ import {
   type PluginCatalogInstallPlan,
   type PluginCatalogResolvedSource,
   type PluginInstallJob,
-} from "@bb/server-contract";
-import { Button } from "@bb/shared-ui/button";
+} from "@pult/server-contract";
+import { Button } from "@pult/shared-ui/button";
 import {
   Dialog,
   DialogContent,
@@ -14,9 +14,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@bb/shared-ui/dialog";
-import { Icon } from "@bb/shared-ui/icon";
-import { Input } from "@bb/shared-ui/input";
+} from "@pult/shared-ui/dialog";
+import { Icon } from "@pult/shared-ui/icon";
+import { Input } from "@pult/shared-ui/input";
 import { pluginAdminErrorMessage } from "@/lib/plugin-admin-error";
 import { applyPluginInstallJob } from "@/hooks/cache-owners/plugin-cache-owner";
 import { useCatalogInstallPlan } from "@/hooks/queries/plugin-catalog-queries";
@@ -338,7 +338,7 @@ function AddPluginDialogContent({
             <Input
               value={sourceText}
               autoFocus
-              placeholder="https://github.com/owner/bb-plugin-name"
+              placeholder="https://github.com/owner/pult-plugin-name"
               aria-label="Plugin source"
               className="h-8 font-mono text-xs"
               onChange={(event) => setSourceText(event.target.value)}

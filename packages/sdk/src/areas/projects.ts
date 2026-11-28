@@ -1,4 +1,4 @@
-import type { OperationResponse } from "@bb/server-contract";
+import type { OperationResponse } from "@pult/server-contract";
 import type {
   MachineEnvironmentReplace,
   MachineEnvironmentSet,
@@ -24,9 +24,9 @@ import type {
   UploadedPromptAttachment,
   WorkspacePathListResponse,
   WorkspaceFileListResponse,
-} from "@bb/server-contract";
-import { uploadedPromptAttachmentSchema } from "@bb/server-contract";
-import type { ProjectExecutionDefaults, ProjectSource } from "@bb/domain";
+} from "@pult/server-contract";
+import { uploadedPromptAttachmentSchema } from "@pult/server-contract";
+import type { ProjectExecutionDefaults, ProjectSource } from "@pult/domain";
 import { signalRequestArgs, type CreateSdkAreaArgs } from "./common.js";
 
 export interface ProjectListArgs {

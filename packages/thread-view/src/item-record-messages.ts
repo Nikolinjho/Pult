@@ -5,7 +5,7 @@ import {
   type ThreadEventItem,
   type ThreadEventItemApprovalStatus,
   type ThreadEventItemStatus,
-} from "@bb/domain";
+} from "@pult/domain";
 import type { EventProjection } from "./event-projection.js";
 import type {
   EventProjectionApprovalLifecycleStatus,
@@ -29,7 +29,7 @@ import {
   extractShellCommandFromString,
   parseShellCommandIntents,
 } from "./tool-call-parsing.js";
-import { sliceUtf16Head } from "@bb/text-utils";
+import { sliceUtf16Head } from "@pult/text-utils";
 
 type CallStatus = EventProjectionToolCallMessage["status"];
 

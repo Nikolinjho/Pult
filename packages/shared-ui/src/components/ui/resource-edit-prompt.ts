@@ -9,7 +9,7 @@ export function buildPluginEditThreadPrompt({
   name: string;
   path: string;
 }): string {
-  return `Edit the bb plugin ${quoteResourceName(name)} at ${path}. I want to `;
+  return `Edit the pult plugin ${quoteResourceName(name)} at ${path}. I want to `;
 }
 
 export function buildSkillEditThreadPrompt({
@@ -21,5 +21,5 @@ export function buildSkillEditThreadPrompt({
   name: string;
   path: string;
 }): string {
-  return `Edit the bb skill ${quoteResourceName(name)} (ID ${id}) at ${path}. Inspect it with bb skill show ${id} --json and pass that revision to bb skill update when saving. I want to `;
+  return `Edit the pult skill ${quoteResourceName(name)} (ID ${id}) at ${path}. Inspect it with pult skill show ${id} --json and pass that revision to pult skill update when saving. I want to `;
 }

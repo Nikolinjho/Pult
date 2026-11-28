@@ -1,13 +1,13 @@
-import type { CustomProviderModel } from "@bb/config/bb-app-managed-config";
-import type { DbConnection, WalCheckpointer } from "@bb/db";
-import type { FeatureFlags, ProviderNativeSkillRoots } from "@bb/domain";
-import type { Logger } from "@bb/logger";
+import type { CustomProviderModel } from "@pult/config/pult-app-managed-config";
+import type { DbConnection, WalCheckpointer } from "@pult/db";
+import type { FeatureFlags, ProviderNativeSkillRoots } from "@pult/domain";
+import type { Logger } from "@pult/logger";
 import type { PendingInteractionLifecycle } from "./services/interactions/pending-interactions.js";
 import type { MachineAuthService } from "./services/machine-auth.js";
 import type { ScheduledAppUpdateService } from "./services/system/app-update-schedule.js";
 import type { CliCommandService } from "./services/system/cli-command.js";
 import type { AppVersionService } from "./services/system/app-version.js";
-import type { BbAppManagedConfigReloader } from "./services/system/bb-app-managed-config.js";
+import type { PultAppManagedConfigReloader } from "./services/system/pult-app-managed-config.js";
 import type { TelemetryService } from "./services/system/telemetry.js";
 import type { TerminalSessionLifecycle } from "./services/terminals/terminal-session-lifecycle.js";
 import type { LifecycleDedupers } from "./lifecycle-dedupers.js";
@@ -65,7 +65,7 @@ export interface AppDeps {
 export interface ServerAppDeps extends AppDeps {
   appUpdate: ScheduledAppUpdateService;
   appVersion: AppVersionService;
-  bbAppManagedConfig: BbAppManagedConfigReloader;
+  pultAppManagedConfig: PultAppManagedConfigReloader;
   cliCommand: CliCommandService | null;
 }
 

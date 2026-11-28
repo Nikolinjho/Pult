@@ -3,12 +3,12 @@
   "name": "badge",
   "type": "registry:ui",
   "title": "badge",
-  "description": "BB ui \"badge\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"badge\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "dependencies": [
     "class-variance-authority"
   ],
   "registryDependencies": [
-    "@bb/utils"
+    "@pult/utils"
   ],
   "files": [
     {

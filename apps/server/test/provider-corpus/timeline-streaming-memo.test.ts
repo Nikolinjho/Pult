@@ -2,16 +2,16 @@ import {
   corpusAvailable,
   listCorpusThreads,
   loadCorpusThread,
-} from "@bb/test-helpers";
+} from "@pult/test-helpers";
 import {
   createConnection,
   getLatestThreadSequence,
   insertEvents,
   noopNotifier,
-} from "@bb/db";
-import type { DbConnection } from "@bb/db";
-import type { Thread, ThreadEventType } from "@bb/domain";
-import { turnScope } from "@bb/domain";
+} from "@pult/db";
+import type { DbConnection } from "@pult/db";
+import type { Thread, ThreadEventType } from "@pult/domain";
+import { turnScope } from "@pult/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { ProviderRegistryService } from "../../src/services/providers/provider-registry.js";
 import { clearTimelineOrderingContextCache } from "../../src/services/threads/timeline-context-order.js";

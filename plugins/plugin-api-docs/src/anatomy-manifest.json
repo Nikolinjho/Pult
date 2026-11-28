@@ -274,7 +274,7 @@
         {
           "path": "apps/app/src/components/plugin/PluginAppOverlays.tsx",
           "anchors": [
-            "data-bb-plugin-app-overlays=\"\"",
+            "data-pult-plugin-app-overlays=\"\"",
             "slotKind=\"appOverlay\"",
             "crashFallback={null}"
           ]
@@ -383,7 +383,7 @@
           "path": "apps/app/src/components/tools/PluginDetail.tsx",
           "anchors": [
             "label=\"Details\"",
-            "label={updatesWithBb ? \"Delivery\" : \"Installed\"}",
+            "label={updatesWithPult ? \"Delivery\" : \"Installed\"}",
             "<PluginIncludes plugin={plugin} configurationPath={configurationPath} />"
           ]
         }

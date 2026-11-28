@@ -83,11 +83,11 @@ function findViolations(file: string): Violation[] {
 const ALLOWED_EXITS = new Map([
   [
     "commands/environment.ts",
-    "retired bb environment git aliases pass the bb git plugin's exit code through",
+    "retired pult environment git aliases pass the Pult git plugin's exit code through",
   ],
   [
     "commands/plugin.ts",
-    "bb plugin run passes the plugin command's own exit code through",
+    "pult plugin run passes the plugin command's own exit code through",
   ],
 ]);
 

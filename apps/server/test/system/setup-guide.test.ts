@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { systemSetupGuideResponseSchema } from "@bb/server-contract";
+import { systemSetupGuideResponseSchema } from "@pult/server-contract";
 import type { TelemetryService } from "../../src/services/system/telemetry.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
 

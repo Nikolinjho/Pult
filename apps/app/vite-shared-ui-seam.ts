@@ -7,7 +7,7 @@ const appDir = dirname(fileURLToPath(import.meta.url));
 export function sharedUiEnvSeam(): Plugin {
   const portalScope = resolve(appDir, "./src/lib/portal-scope.ts");
   return {
-    name: "bb:shared-ui-env-seam",
+    name: "pult:shared-ui-env-seam",
     enforce: "pre",
     resolveId(source, importer) {
       if (

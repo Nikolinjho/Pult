@@ -1,7 +1,7 @@
 import type {
   PendingInteractionPayload,
   PendingInteractionResolution,
-} from "@bb/domain";
+} from "@pult/domain";
 
 export interface ProviderRequestCommandPlan {
   kind: "request";

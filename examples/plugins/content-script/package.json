@@ -1,12 +1,12 @@
 {
-  "name": "bb-plugin-content-script-example",
+  "name": "pult-plugin-content-script-example",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "engines": {
     "bbPluginSdk": ">=0.4.3"
   },
-  "bb": {
+  "pult": {
     "name": "Content Script Example",
     "description": "Adds a cleanup-safe focus ring to editable app surfaces.",
     "branding": {
@@ -20,8 +20,8 @@
     "lint:type-aware": "oxlint -c ../../../.oxlintrc.type-aware.json"
   },
   "devDependencies": {
-    "@get-bb/plugin-sdk": "workspace:*",
-    "@bb/tsconfig": "workspace:*",
+    "@pult/plugin-sdk": "workspace:*",
+    "@pult/tsconfig": "workspace:*",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "tsrs": "0.18.0-ts7.1.0-dev.20260929"
   }

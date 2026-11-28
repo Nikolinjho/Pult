@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { experimental_useCanOpenFileExternally as useCanOpenFileExternally } from "@get-bb/plugin-sdk/app";
-import type { DiffPresentation } from "@bb/shared-ui/git-diff/renderers";
-import type { RequestDiffFileContents } from "@bb/shared-ui/git-diff/card-body";
-import { EmptyStatePanel } from "@bb/shared-ui/empty-state";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { experimental_useCanOpenFileExternally as useCanOpenFileExternally } from "@pult/plugin-sdk/app";
+import type { DiffPresentation } from "@pult/shared-ui/git-diff/renderers";
+import type { RequestDiffFileContents } from "@pult/shared-ui/git-diff/card-body";
+import { EmptyStatePanel } from "@pult/shared-ui/empty-state";
+import { cn } from "@pult/shared-ui/lib/utils";
 import type {
   DiffFileEntry,
   DiffPatchEntry,

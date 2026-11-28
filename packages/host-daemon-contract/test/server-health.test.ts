@@ -9,8 +9,8 @@ describe("serverHealthUrl", () => {
   it.each([
     ["https://desk.example", "https://desk.example/health"],
     ["https://desk.example/", "https://desk.example/health"],
-    ["https://proxy.example/bb", "https://proxy.example/bb/health"],
-    ["https://proxy.example/bb//", "https://proxy.example/bb/health"],
+    ["https://proxy.example/pult", "https://proxy.example/pult/health"],
+    ["https://proxy.example/pult//", "https://proxy.example/pult/health"],
   ])("resolves %s to %s", (serverUrl, healthUrl) => {
     expect(serverHealthUrl(serverUrl)).toBe(healthUrl);
   });
@@ -19,7 +19,7 @@ describe("serverHealthUrl", () => {
 describe("fetchServerHealth", () => {
   const url = "https://desk.example/health";
 
-  it("reads a bb server's health answer with the caller's request options", async () => {
+  it("reads a pult server's health answer with the caller's request options", async () => {
     const fetchImpl = vi.fn(async () =>
       Response.json({
         ok: true,

@@ -1,9 +1,9 @@
 import type {
   ExperimentalPanelTab,
   PluginSidebarThread,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 
-const GIT_PLUGIN_ID = "bb--git";
+const GIT_PLUGIN_ID = "pult--git";
 const GIT_DIFF_TAB_ID = "diff";
 
 export function workspaceChats(

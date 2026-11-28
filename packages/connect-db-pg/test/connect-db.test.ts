@@ -10,7 +10,7 @@ import {
   server,
   user,
   first,
-} from "@bb/connect-db";
+} from "@pult/connect-db";
 import { applyConnectDbMigrations } from "../src/migrate.js";
 import { type TestConnectDb, createTestConnectDb } from "../src/testing.js";
 

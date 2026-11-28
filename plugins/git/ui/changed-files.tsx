@@ -2,11 +2,11 @@ import {
   experimental_InfoList as InfoList,
   experimental_useAppPanel as useAppPanel,
   useBbNavigate,
-} from "@get-bb/plugin-sdk/app";
-import { DiffSizeBar, DiffStatsTally } from "@bb/shared-ui/diff-stats-tally";
-import { InfoListRow } from "@bb/shared-ui/info-list-row";
-import { Icon, type IconName } from "@bb/shared-ui/icon";
-import { cn } from "@bb/shared-ui/lib/utils";
+} from "@pult/plugin-sdk/app";
+import { DiffSizeBar, DiffStatsTally } from "@pult/shared-ui/diff-stats-tally";
+import { InfoListRow } from "@pult/shared-ui/info-list-row";
+import { Icon, type IconName } from "@pult/shared-ui/icon";
+import { cn } from "@pult/shared-ui/lib/utils";
 import {
   formatOmittedChangedFilesLabel,
   selectWorkspaceChangedFilesSections,

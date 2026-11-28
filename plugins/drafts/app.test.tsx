@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { experimental_makeActionContext } from "@get-bb/plugin-sdk/testing";
-import { loadPluginApp } from "@get-bb/plugin-sdk/testing/app";
+import { experimental_makeActionContext } from "@pult/plugin-sdk/testing";
+import { loadPluginApp } from "@pult/plugin-sdk/testing/app";
 import type {
   ComposerSubmitOptions,
   PluginComposerApi,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 
 const app = await loadPluginApp(() => import("./app"));
 const customization = app.composerCustomizations[0]!;

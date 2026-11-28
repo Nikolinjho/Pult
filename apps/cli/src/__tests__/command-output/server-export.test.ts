@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { makeTempDir } from "@bb/test-helpers";
+import { makeTempDir } from "@pult/test-helpers";
 import { describe, expect, it, vi } from "vitest";
 import {
   collectLogPayloads,
@@ -45,17 +45,17 @@ function exportResponse(
     status: 200,
     headers: {
       "content-disposition":
-        'attachment; filename="bb-server-2026-09-15.tar.gz"',
+        'attachment; filename="pult-server-2026-09-15.tar.gz"',
       "content-type": "application/gzip",
-      ...(sha256 === null ? {} : { "x-bb-archive-sha256": sha256 }),
+      ...(sha256 === null ? {} : { "x-pult-archive-sha256": sha256 }),
     },
   });
 }
 
 const UNENCRYPTED_EXPORT_WARNING =
-  "This export is not encrypted and holds the server's credentials and plugin secrets. Keep it private; bb wrote it with mode 0600.";
+  "This export is not encrypted and holds the server's credentials and plugin secrets. Keep it private; Pult wrote it with mode 0600.";
 
-describe("bb server export", () => {
+describe("pult server export", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>

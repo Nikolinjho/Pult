@@ -83,7 +83,7 @@ function apiModel(id: string, efforts: string[] = []) {
 }
 
 function pooledEnv(url: string): NodeJS.ProcessEnv {
-  return { BB_CLAUDE_MODELS_URL: url, ANTHROPIC_AUTH_TOKEN: "hub-token" };
+  return { PULT_CLAUDE_MODELS_URL: url, ANTHROPIC_AUTH_TOKEN: "hub-token" };
 }
 
 describe("pooled Claude account models", () => {

@@ -1,4 +1,4 @@
-import { defaultAppSettings, type ThreadEventType } from "@bb/domain";
+import { defaultAppSettings, type ThreadEventType } from "@pult/domain";
 import { performance } from "node:perf_hooks";
 import {
   deletePluginRecommendationId,
@@ -323,7 +323,7 @@ const SETTINGS_CASES: readonly Case[] = [
     run: (db) =>
       setAiServiceSelection(db, "commit-message", {
         mode: "service",
-        pluginId: "bb-cloud",
+        pluginId: "pult-cloud",
         serviceId: "commit-messages",
       }),
   },
@@ -368,7 +368,7 @@ const SETTINGS_CASES: readonly Case[] = [
       setServerAccessOrigins(db, [
         {
           providerId: "tailscale",
-          pluginId: "bb--tailscale",
+          pluginId: "pult--tailscale",
           origin: "https://mini.tail1234.ts.net",
         },
         {
@@ -711,7 +711,7 @@ const MAINTENANCE_CASES: readonly Case[] = [
         attempts: 13,
         firstFailedAt: Date.now() - 24 * 60 * 60_000,
         retryAt: Date.now() + 60 * 60_000,
-        lastError: "ENOTEMPTY: directory not empty, rmdir '/workspace/.bb'",
+        lastError: "ENOTEMPTY: directory not empty, rmdir '/workspace/.pult'",
       }),
   },
   {
@@ -750,7 +750,7 @@ const INTERACTION_CASES: readonly Case[] = [
         payload: JSON.stringify({
           kind: "commandApproval",
           command: "git push --force-with-lease",
-          cwd: "/workspace/bb",
+          cwd: "/workspace/pult",
         }),
         expiresAt: null,
       }),

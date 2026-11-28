@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { threadScope, turnScope } from "@bb/domain";
-import { getThread } from "@bb/db";
+import { threadScope, turnScope } from "@pult/domain";
+import { getThread } from "@pult/db";
 import {
   isThreadTimelineDelta,
   timelineRowChildren,
   type ThreadTimelineReadResponse,
   type ThreadTimelineResponse,
   type TimelineRow,
-} from "@bb/server-contract";
-import { validatePluginProviderDeclaration } from "@get-bb/plugin-sdk/internal/host-policy";
+} from "@pult/server-contract";
+import { validatePluginProviderDeclaration } from "@pult/plugin-sdk/internal/host-policy";
 import { buildPluginProviderRegistration } from "../../../src/services/providers/plugin-provider-registration.js";
 import {
   createThreadTimelineWindows,

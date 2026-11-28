@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, type ReactNode } from "react";
-import type { ExperimentalThreadContextSegmentProps } from "@get-bb/plugin-sdk";
-import { experimental_THREAD_CONTEXT_SEGMENT_GROUPS } from "@get-bb/plugin-sdk/app";
+import type { ExperimentalThreadContextSegmentProps } from "@pult/plugin-sdk";
+import { experimental_THREAD_CONTEXT_SEGMENT_GROUPS } from "@pult/plugin-sdk/app";
 import type {
   WorkspaceChangedFilesSection,
 } from "../../../../../plugins/git/ui/workspace-change-summary";
@@ -14,11 +14,11 @@ import {
   MergeBaseActionView,
 } from "../../../../../plugins/git/ui/segment/ChangedFilesSegment";
 import type { MergeBaseState } from "../../../../../plugins/git/ui/merge-base";
-import type { WorkspaceFileStatus } from "bb-plugin-bb--git/contract";
+import type { WorkspaceFileStatus } from "pult-plugin-pult--git/contract";
 
 const noop = () => {};
 
-export const GIT_SEGMENT_FIXTURE_PLUGIN_ID = "bb--git";
+export const GIT_SEGMENT_FIXTURE_PLUGIN_ID = "pult--git";
 
 export type GitSegmentFixture =
   | {

@@ -1,5 +1,5 @@
-import { getSessionById } from "@bb/db";
-import type { DbConnection, HostDaemonSessionRow } from "@bb/db";
+import { getSessionById } from "@pult/db";
+import type { DbConnection, HostDaemonSessionRow } from "@pult/db";
 import { ApiError } from "../errors.js";
 import { getAuthenticatedDaemon } from "./auth.js";
 

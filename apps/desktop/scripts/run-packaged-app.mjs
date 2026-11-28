@@ -9,7 +9,7 @@ const releaseDir = join(packageRoot, "release");
 function createElectronAppEnv(env) {
   const childEnv = {
     ...env,
-    BB_DESKTOP_OPEN_DEVTOOLS: env.BB_DESKTOP_OPEN_DEVTOOLS ?? "0",
+    PULT_DESKTOP_OPEN_DEVTOOLS: env.PULT_DESKTOP_OPEN_DEVTOOLS ?? "0",
   };
   delete childEnv.ELECTRON_RUN_AS_NODE;
   return childEnv;

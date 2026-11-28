@@ -4,7 +4,7 @@ import {
   type ThreadTimelineResponse,
   type TimelinePaginationCursor,
   type TimelineRow,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import { makeThread } from "../../../../.ladle/story-fixtures";

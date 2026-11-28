@@ -7,11 +7,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { ExperimentalMessageActionSurface } from "@get-bb/plugin-sdk";
+import type { ExperimentalMessageActionSurface } from "@pult/plugin-sdk";
 import { MessageActionSurfaceProvider } from "@/lib/message-action-surface";
 import { nanoid } from "nanoid";
-import { defaultAppSettings, type Environment } from "@bb/domain";
-import type { ThreadResponse, TimelineRow } from "@bb/server-contract";
+import { defaultAppSettings, type Environment } from "@pult/domain";
+import type { ThreadResponse, TimelineRow } from "@pult/server-contract";
 import {
   appendQuoteAndAttachmentsToDraft,
   arePromptDraftStatesEqual,
@@ -20,10 +20,10 @@ import {
   type PromptDraftAttachment,
   type PromptDraftState,
   type PromptMentionLinkResolver,
-} from "@bb/client-core";
-import { cn } from "@bb/shared-ui/lib/utils";
-import { OverflowFade } from "@bb/shared-ui/overflow-fade";
-import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
+} from "@pult/client-core";
+import { cn } from "@pult/shared-ui/lib/utils";
+import { OverflowFade } from "@pult/shared-ui/overflow-fade";
+import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import {
   isRunningThreadRuntimeDisplayStatus,
   ThreadTimelineSurface,
@@ -55,7 +55,7 @@ import {
 } from "@/components/promptbox/banner/ThreadPromptContextBanner";
 import type { EnvironmentSummaryChrome } from "@/lib/environment-workspace-display";
 import type { MachineRemovalStatus } from "@/lib/machine-removal-display";
-import type { WorkspaceCheckoutDisplay } from "@bb/shared-ui/lib/workspace-checkout-display";
+import type { WorkspaceCheckoutDisplay } from "@pult/shared-ui/lib/workspace-checkout-display";
 import { createCoreComposerActions } from "@/lib/plugin-composer-handle";
 import {
   requestComposerFocus,

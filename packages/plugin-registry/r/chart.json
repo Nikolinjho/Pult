@@ -3,12 +3,12 @@
   "name": "chart",
   "type": "registry:ui",
   "title": "chart",
-  "description": "BB ui \"chart\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"chart\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "dependencies": [
     "recharts"
   ],
   "registryDependencies": [
-    "@bb/utils"
+    "@pult/utils"
   ],
   "files": [
     {

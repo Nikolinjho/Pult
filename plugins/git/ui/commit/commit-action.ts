@@ -4,7 +4,7 @@ import {
   type PluginBrowserBbSdk,
   type PluginThreadActionDataInput,
   type PluginThreadActionRegistration,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import { useGitWorkspaces, useShowCommitButton } from "../queries.js";
 import {
   closeCommitDialogUnlessShown,

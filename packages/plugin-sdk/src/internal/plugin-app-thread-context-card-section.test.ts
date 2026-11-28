@@ -11,7 +11,7 @@ it.each([
     [expect.stringMatching(/"title" is retired/)],
   ],
 ])(
-  "keeps a card section title from an older SDK for bb to draw: %o",
+  "keeps a card section title from an older SDK for Pult to draw: %o",
   (extra, legacyTitle, warnings) => {
     const messages: string[] = [];
     const captured = collectPluginAppRegistrations(

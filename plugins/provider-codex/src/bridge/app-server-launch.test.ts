@@ -4,19 +4,19 @@ import { resolveAppServerLaunch } from "./bridge.js";
 describe("Codex Account Pool launch", () => {
   it("scopes the pool URL and environment-backed hub header to the pooled provider", () => {
     const launch = resolveAppServerLaunch({
-      CODEX_OPENAI_BASE_URL: "https://bb.example/pool/v1",
+      CODEX_OPENAI_BASE_URL: "https://pult.example/pool/v1",
       CODEX_POOL_AUTH_TOKEN: "secret-machine-token",
     });
     expect(launch.command).toBe("codex");
     expect(launch.args.some((arg) => arg.startsWith("openai_base_url="))).toBe(
       false,
     );
-    expect(launch.args).toContain('model_provider="bb-account-pool"');
+    expect(launch.args).toContain('model_provider="pult-account-pool"');
     expect(launch.args).toContain(
-      'model_providers.bb-account-pool.env_http_headers.x-bb-account-pool-token="CODEX_POOL_AUTH_TOKEN"',
+      'model_providers.pult-account-pool.env_http_headers.x-pult-account-pool-token="CODEX_POOL_AUTH_TOKEN"',
     );
     expect(launch.args).toContain(
-      "model_providers.bb-account-pool.supports_websockets=false",
+      "model_providers.pult-account-pool.supports_websockets=false",
     );
     expect(JSON.stringify(launch.args)).not.toContain("secret-machine-token");
   });
@@ -30,7 +30,7 @@ describe("Codex Account Pool launch", () => {
   it("does not partially route when either required variable is missing", () => {
     expect(
       resolveAppServerLaunch({
-        CODEX_OPENAI_BASE_URL: "https://bb.example/pool/v1",
+        CODEX_OPENAI_BASE_URL: "https://pult.example/pool/v1",
       }),
     ).toEqual({
       command: "codex",

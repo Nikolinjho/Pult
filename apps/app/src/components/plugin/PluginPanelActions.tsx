@@ -2,9 +2,9 @@ import { PluginTabScope } from "./PluginTabs";
 import type {
   ExperimentalPluginActionContext,
   ExperimentalThreadEnvironment,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { useMemo, type ReactNode, type RefObject } from "react";
-import { EmptyStatePanel } from "@bb/shared-ui/empty-state";
+import { EmptyStatePanel } from "@pult/shared-ui/empty-state";
 import {
   usePluginFrontendSettled,
   usePluginSlotKind,
@@ -63,7 +63,7 @@ interface PanelActionDestinationArgs {
     pluginId: string;
     id: string;
     title: string;
-    params?: import("@get-bb/plugin-sdk").JsonValue;
+    params?: import("@pult/plugin-sdk").JsonValue;
   };
   openPluginPanel: OpenPluginPanelHandler;
 }
@@ -73,7 +73,7 @@ export function createPanelActionDestination({
   openPluginPanel,
 }: PanelActionDestinationArgs): AppFixedTabDestination {
   const serializeParams = (
-    params: import("@get-bb/plugin-sdk").JsonValue | undefined,
+    params: import("@pult/plugin-sdk").JsonValue | undefined,
   ) =>
     serializePluginPanelParams(params === undefined ? action.params : params);
   return {

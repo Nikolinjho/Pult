@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AppKeybinding, AppKeybindings } from "@bb/domain";
+import type { AppKeybinding, AppKeybindings } from "@pult/domain";
 import {
   STARTUP_RELOAD_KEYBINDINGS,
   resolveDesktopReloadShortcut,

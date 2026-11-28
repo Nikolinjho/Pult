@@ -1,4 +1,4 @@
-import { createQueuedThreadMessageInTransaction, getThread } from "@bb/db";
+import { createQueuedThreadMessageInTransaction, getThread } from "@pult/db";
 import type {
   PromptInput,
   PromptMentionResource,
@@ -6,7 +6,7 @@ import type {
   SystemMessageKind,
   Thread,
   SystemMessageSubject,
-} from "@bb/domain";
+} from "@pult/domain";
 import type { LoggedPendingInteractionWorkSessionDeps } from "../../types.js";
 import { buildExecutionOptions } from "./thread-commands.js";
 import { attemptQueuedMessageNow } from "./queued-message-dispatch.js";

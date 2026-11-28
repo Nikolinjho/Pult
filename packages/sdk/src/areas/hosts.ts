@@ -4,8 +4,8 @@ import {
   oldServerCopyDeleteJobResponseSchema,
   type HostProviderCliInstallJob,
   type OldServerCopyDeleteJob,
-} from "@bb/server-contract";
-import type { Host, HostType } from "@bb/domain";
+} from "@pult/server-contract";
+import type { Host, HostType } from "@pult/domain";
 import type {
   CreateHostJoinCodeResponse,
   CreateMachineRequest,
@@ -29,7 +29,7 @@ import type {
   DeleteOldServerCopyResponse,
   UpdateHostRequest,
   SystemMachineProvider,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { waitForJob } from "../job-wait.js";
 import { signalRequestArgs, type CreateSdkAreaArgs } from "./common.js";
 

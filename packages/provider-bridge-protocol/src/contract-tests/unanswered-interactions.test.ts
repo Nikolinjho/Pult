@@ -39,12 +39,12 @@ const CASES = [
   {
     id: "unshowable-request",
     turnStopped: false,
-    what: "the agent asks something bb cannot show",
+    what: "the agent asks something Pult cannot show",
   },
   {
     id: "runtime-error",
     turnStopped: false,
-    what: "bb stops waiting and the runtime answers the question with an error",
+    what: "Pult stops waiting and the runtime answers the question with an error",
   },
   {
     id: "unreadable-resolution",
@@ -280,7 +280,7 @@ async function runAcp(ask: AcpAsk, reply: Reply): Promise<Observation> {
   const handleLine = await loadHandleLine(
     "packages/provider-bridge-acp/src/bridge/bridge.ts",
   );
-  const workspaceDir = mkdtempSync(join(tmpdir(), "bb-unanswered-acp-"));
+  const workspaceDir = mkdtempSync(join(tmpdir(), "pult-unanswered-acp-"));
   const requestLog = join(workspaceDir, "requests.log");
   const harness = createBridgeJsonRpcTestHarness(handleLine);
   const threadId = `thr_unanswered_acp_${Date.now()}`;
@@ -406,7 +406,7 @@ describeBridge("ACP", acpModule.ACP_QUESTION_REQUEST_METHODS, {
   "session/request_permission": {
     "unshowable-request": {
       unreachable:
-        "bb shows every well-formed ACP permission request; malformed ones get a JSON-RPC error before any question exists",
+        "Pult shows every well-formed ACP permission request; malformed ones get a JSON-RPC error before any question exists",
     },
     "runtime-error": () => runAcp(ACP_PERMISSION, RUNTIME_ERROR),
     "unreadable-resolution": () => runAcp(ACP_PERMISSION, UNREADABLE),
@@ -442,16 +442,16 @@ async function runPi(dialog: object, reply: Reply): Promise<Observation> {
   const module = piBridgeModuleSchema.parse(
     await importModule("plugins/provider-pi/src/bridge/bridge.ts"),
   );
-  const workspaceDir = mkdtempSync(join(tmpdir(), "bb-unanswered-pi-"));
+  const workspaceDir = mkdtempSync(join(tmpdir(), "pult-unanswered-pi-"));
   const uiLog = join(workspaceDir, "ui.log");
-  vi.stubEnv("BB_PI_BRIDGE_COMMAND", process.execPath);
+  vi.stubEnv("PULT_PI_BRIDGE_COMMAND", process.execPath);
   vi.stubEnv(
-    "BB_PI_BRIDGE_ARGS",
+    "PULT_PI_BRIDGE_ARGS",
     JSON.stringify([
       join(checkout, "plugins/provider-pi/src/bridge/fake-pi-rpc.mjs"),
     ]),
   );
-  vi.stubEnv("BB_PI_BRIDGE_SESSION_DIR", join(workspaceDir, "sessions"));
+  vi.stubEnv("PULT_PI_BRIDGE_SESSION_DIR", join(workspaceDir, "sessions"));
   vi.stubEnv("FAKE_PI_UI_LOG", uiLog);
   const harness = createBridgeJsonRpcTestHarness(module.handleLine);
   const threadId = `thr_unanswered_pi_${Date.now()}`;
@@ -541,7 +541,7 @@ describeBridge(
           ),
         withdrawn: {
           unreachable:
-            "the Pi bridge never withdraws an open dialog; bb queues a new prompt until the turn ends",
+            "the Pi bridge never withdraws an open dialog; Pult queues a new prompt until the turn ends",
         },
         "turn-stopped": () => runPi(dialog, STOP),
       } satisfies Surface,
@@ -567,7 +567,7 @@ async function runCodex(
   const handleLine = await loadHandleLine(
     "plugins/provider-codex/src/bridge/bridge.ts",
   );
-  const workspaceDir = mkdtempSync(join(tmpdir(), "bb-unanswered-codex-"));
+  const workspaceDir = mkdtempSync(join(tmpdir(), "pult-unanswered-codex-"));
   const scriptPath = join(workspaceDir, "script.json");
   const responseLog = join(workspaceDir, "responses.jsonl");
   writeFileSync(
@@ -577,9 +577,9 @@ async function runCodex(
       turns: [[{ kind: "request", id: 0, ...request }]],
     }),
   );
-  vi.stubEnv("BB_CODEX_BRIDGE_APP_SERVER_COMMAND", process.execPath);
+  vi.stubEnv("PULT_CODEX_BRIDGE_APP_SERVER_COMMAND", process.execPath);
   vi.stubEnv(
-    "BB_CODEX_BRIDGE_APP_SERVER_ARGS",
+    "PULT_CODEX_BRIDGE_APP_SERVER_ARGS",
     JSON.stringify([
       join(
         checkout,
@@ -747,7 +747,7 @@ describeBridge(
           misfit === null
             ? {
                 unreachable:
-                  "every bb approval decision maps to a Codex decision for this request",
+                  "every Pult approval decision maps to a Codex decision for this request",
               }
             : () => runCodex({ method, params }, runtimeResult(misfit)),
         withdrawn: {
@@ -932,7 +932,7 @@ describeBridge(
             invalidInput === null
               ? {
                   unreachable:
-                    "bb shows any tool's permission request with its raw input",
+                    "Pult shows any tool's permission request with its raw input",
                 }
               : () => runClaude({ name, input: invalidInput }, NONE),
           "runtime-error": () => runClaude({ name, input }, RUNTIME_ERROR),

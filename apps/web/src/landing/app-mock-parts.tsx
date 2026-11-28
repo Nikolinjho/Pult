@@ -40,7 +40,7 @@ import ZapIcon from "@hugeicons/core-free-icons/ZapIcon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { useEffect } from "react";
 import type { CSSProperties, ReactNode, RefObject } from "react";
-import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
+import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
 import { ClaudeIcon } from "./icons";
 
 export type IconProps = { className?: string };

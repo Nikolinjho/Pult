@@ -15,7 +15,7 @@ it.each([
 ])(
   "keeps provider notifications gated with cursor '$cursor' and lookahead=$lookahead (queued: $queued)",
   async ({ cursor, lookahead, queued }) => {
-    const dir = mkdtempSync(join(tmpdir(), "bb-replay-cursor-"));
+    const dir = mkdtempSync(join(tmpdir(), "pult-replay-cursor-"));
     const cursorPath = join(dir, "cursor");
     const notification = {
       jsonrpc: "2.0",
@@ -134,7 +134,7 @@ it.each([
 );
 
 it("keeps Claude diagnostic forks from consuming a recorded conversation segment", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "bb-replay-diagnostic-"));
+  const dir = mkdtempSync(join(tmpdir(), "pult-replay-diagnostic-"));
   for (const [direction, seq, message] of [
     [
       "bridge→provider",
@@ -217,7 +217,7 @@ it("keeps Claude diagnostic forks from consuming a recorded conversation segment
 it.each([false, true])(
   "answers one Pi prompt state probe without consuming later requests (recorded: %s)",
   async (probeRecorded) => {
-    const dir = mkdtempSync(join(tmpdir(), "bb-replay-pi-probe-"));
+    const dir = mkdtempSync(join(tmpdir(), "pult-replay-pi-probe-"));
     const cursorPath = join(dir, "cursor");
     const response = (id: string, command: string, data?: object) => ({
       id,
@@ -230,13 +230,13 @@ it.each([false, true])(
       [
         "bridge→provider",
         [
-          { seq: 1, message: { id: "bb-1", type: "get_state" } },
-          { seq: 3, message: { id: "bb-2", type: "prompt" } },
+          { seq: 1, message: { id: "pult-1", type: "get_state" } },
+          { seq: 3, message: { id: "pult-2", type: "prompt" } },
           ...(probeRecorded
-            ? [{ seq: 4.1, message: { id: "bb-probe", type: "get_state" } }]
+            ? [{ seq: 4.1, message: { id: "pult-probe", type: "get_state" } }]
             : []),
-          { seq: 7, message: { id: "bb-3", type: "get_session_stats" } },
-          { seq: 11, message: { id: "bb-4", type: "get_state" } },
+          { seq: 7, message: { id: "pult-3", type: "get_session_stats" } },
+          { seq: 11, message: { id: "pult-4", type: "get_state" } },
         ],
       ],
       [
@@ -244,17 +244,17 @@ it.each([false, true])(
         [
           {
             seq: 2,
-            message: response("bb-1", "get_state", {
+            message: response("pult-1", "get_state", {
               isStreaming: false,
               model: { id: "recorded-model" },
             }),
           },
-          { seq: 4, message: response("bb-2", "prompt") },
+          { seq: 4, message: response("pult-2", "prompt") },
           ...(probeRecorded
             ? [
                 {
                   seq: 4.2,
-                  message: response("bb-probe", "get_state", {
+                  message: response("pult-probe", "get_state", {
                     isStreaming: true,
                     model: { id: "recorded-model" },
                   }),
@@ -265,14 +265,14 @@ it.each([false, true])(
           { seq: 6, message: { type: "turn_end" } },
           {
             seq: 8,
-            message: response("bb-3", "get_session_stats", {
+            message: response("pult-3", "get_session_stats", {
               contextUsage: { tokens: 100 },
             }),
           },
           { seq: 9, message: { type: "agent_end" } },
           {
             seq: 12,
-            message: response("bb-4", "get_state", {
+            message: response("pult-4", "get_state", {
               isStreaming: false,
               marker: "later-state",
             }),
@@ -311,11 +311,11 @@ it.each([false, true])(
         stdio: ["pipe", "pipe", "pipe"],
         env: {
           ...process.env,
-          BB_PI_BRIDGE_CHANNEL:
+          PULT_PI_BRIDGE_CHANNEL:
             process.platform === "win32"
               ? `\\\\.\\pipe\\${dir.split(/[\\/]/).at(-1)}`
               : join(dir, "unused-channel"),
-          BB_PI_BRIDGE_CHANNEL_TOKEN: "fixture",
+          PULT_PI_BRIDGE_CHANNEL_TOKEN: "fixture",
         },
       },
     );

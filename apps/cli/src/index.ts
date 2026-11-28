@@ -6,7 +6,7 @@ import {
   pluginProxyCandidate,
   selectCommandGroups,
 } from "./command-groups.js";
-import { resolveBbCliVersion } from "./version.js";
+import { resolvePultCliVersion } from "./version.js";
 import type { CliRuntimeContext } from "./context-env.js";
 
 if (process.env.FORCE_COLOR !== undefined) {
@@ -21,7 +21,7 @@ program
   .enablePositionalOptions()
   .exitOverride()
   .showSuggestionAfterError(false)
-  .version(resolveBbCliVersion());
+  .version(resolvePultCliVersion());
 
 const KNOWN_COMMAND_NAMES: ReadonlySet<string> = new Set([
   ...CORE_COMMAND_GROUPS.map((group) => group.name),
@@ -120,11 +120,11 @@ async function logCliError(args: {
   ]);
   appendCliErrorLogEntry({
     at: new Date().toISOString(),
-    cliVersion: resolveBbCliVersion(),
+    cliVersion: resolvePultCliVersion(),
     code: args.code,
     command: args.command ?? commandPathLabel(program, process.argv),
     exitCode: args.exitCode,
-    threadId: process.env.BB_THREAD_ID ?? null,
+    threadId: process.env.PULT_THREAD_ID ?? null,
     token: args.token,
   });
 }
@@ -192,7 +192,7 @@ async function addJsonShapeHelp(): Promise<void> {
   for (const commandPath of Object.keys(JSON_SHAPE_BY_COMMAND_PATH)) {
     const invocation = resolution.resolveInvocation(program, [
       "node",
-      "bb",
+      "pult",
       ...commandPath.split(" "),
     ]);
     const help = jsonShapeHelp(commandPath);
@@ -223,9 +223,9 @@ async function main(): Promise<void> {
     return `
 
 Current context:
-  BB_PROJECT_ID: ${project}
-  BB_THREAD_ID: ${thread}
-  BB_SERVER_URL: ${context.serverUrl}
+  PULT_PROJECT_ID: ${project}
+  PULT_THREAD_ID: ${thread}
+  PULT_SERVER_URL: ${context.serverUrl}
 
 Quick start:
   pult status

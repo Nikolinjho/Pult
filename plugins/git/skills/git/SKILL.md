@@ -1,6 +1,6 @@
 ---
 name: git
-description: "Read an environment's git status, changed files, diffs and branches, or mark files Viewed, from the bb CLI; read git status from another plugin."
+description: "Read an environment's git status, changed files, diffs and branches, or mark files Viewed, from the pult CLI; read git status from another plugin."
 ---
 
 # Git
@@ -9,16 +9,16 @@ The plugin runs git in the environment's workspace on its machine. The Diff
 tab, the composer's changed-files segment and the Info tab read from it.
 
 ```sh
-bb git status <environment-id> [--merge-base-branch <branch>] [--json]
-bb git branches <environment-id> [--query <text>] [--limit <n>] [--json]
-bb git diff <environment-id> --target <target> [--json]
-bb git files <environment-id> --target <target> [--ignore-whitespace] [--json]
-bb git file <environment-id> --target <target> --path <path> --side old|new [--json]
-bb git patch <environment-id> --target <target> --path <path>... [--json]
-bb git viewed list|mark|unmark|clear <environment-id> --target <target> ...
+pult git status <environment-id> [--merge-base-branch <branch>] [--json]
+pult git branches <environment-id> [--query <text>] [--limit <n>] [--json]
+pult git diff <environment-id> --target <target> [--json]
+pult git files <environment-id> --target <target> [--ignore-whitespace] [--json]
+pult git file <environment-id> --target <target> --path <path> --side old|new [--json]
+pult git patch <environment-id> --target <target> --path <path>... [--json]
+pult git viewed list|mark|unmark|clear <environment-id> --target <target> ...
 ```
 
-- `bb git branches` lists the refs already in the repository and starts a
+- `pult git branches` lists the refs already in the repository and starts a
   background fetch of `origin`, or of the only remote when there is no
   `origin` (at most once every 30 seconds per repository), so newly fetched
   remote branches show up on a later call. Branches on other remotes refresh
@@ -43,14 +43,14 @@ bb git viewed list|mark|unmark|clear <environment-id> --target <target> ...
   un-view it. `viewed mark` records the current revision unless you pass
   `--revision`; `viewed list --path` takes up to 500 paths. Mutations print
   `{ "ok": true }` with `--json`.
-- The old `bb environment status|diff|diff-files|diff-file|diff-patch|branches|diff-viewed`
-  commands still run and print the `bb git` command that replaced them. So do
-  the deprecated `bb thread show --work-status|--git-diff` flags.
+- The old `pult environment status|diff|diff-files|diff-file|diff-patch|branches|diff-viewed`
+  commands still run and print the `pult git` command that replaced them. So do
+  the deprecated `pult thread show --work-status|--git-diff` flags.
 
 `showGitChanges` (default true) shows the composer's changed-files segment;
-turn it off with `bb plugin config bb--git set showGitChanges false`.
+turn it off with `pult plugin config pult--git set showGitChanges false`.
 `showCommitButton` (default false) shows the thread header's Commit action;
-turn it on with `bb plugin config bb--git set showCommitButton true`.
+turn it on with `pult plugin config pult--git set showCommitButton true`.
 
 Other plugins read the same data through RPC. `status` is a keyed read: pass
 environment ids and get one row per id, refreshed after the workspace's files
@@ -58,13 +58,13 @@ or refs change.
 
 ```ts
 experimental_useRpcKeyedQuery({
-  pluginId: "bb--git",
+  pluginId: "pult--git",
   contract: gitRpcContract,
   method: "status",
   keys: [environmentId],
 });
 ```
 
-`bb plugin rpc inspect bb--git` prints the input and output schemas.
+`pult plugin rpc inspect pult--git` prints the input and output schemas.
 
 A short branch name resolves to `origin/<branch>` when the local branch only trails it, and to the local branch otherwise. Pass `refs/heads/<branch>` to always use the local branch. If no merge base with HEAD resolves, diff reads report an error instead of an empty diff.

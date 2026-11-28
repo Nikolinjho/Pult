@@ -1,4 +1,4 @@
-import { experimental_BbHttpError, type BbPluginApi } from "@get-bb/plugin-sdk";
+import { experimental_BbHttpError, type BbPluginApi } from "@pult/plugin-sdk";
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import fs from "node:fs/promises";
@@ -9,8 +9,8 @@ import {
   createFakePluginHost,
   makeHostResponse,
   makeThreadResponse,
-} from "@get-bb/plugin-sdk/testing";
-import { experimental_createHostEntryHarness } from "@get-bb/plugin-sdk/testing/host";
+} from "@pult/plugin-sdk/testing";
+import { experimental_createHostEntryHarness } from "@pult/plugin-sdk/testing/host";
 import { resolveDevInstanceConfig } from "../../../packages/config/src/runtime.js";
 import hostEntry from "./host.js";
 import plugin from "./server.js";
@@ -36,7 +36,7 @@ afterEach(async () => {
 });
 async function directory() {
   const dir = await fs.realpath(
-    await fs.mkdtemp(path.join(os.tmpdir(), "bb-storage-plugin-")),
+    await fs.mkdtemp(path.join(os.tmpdir(), "pult-storage-plugin-")),
   );
   directories.push(dir);
   return dir;
@@ -114,7 +114,7 @@ it("queues thread cleanup and bulk maintenance in order and continues after a fa
     },
   });
   try {
-    plugin(host.bb);
+    plugin(host.pult);
     await host.harness.callRpc("scanHost", { hostId: "host_test" });
     await expect
       .poll(
@@ -276,7 +276,7 @@ it.each([
         await host.harness.callRpc("host", { hostId: "host_test" }),
       );
     try {
-      plugin(host.bb);
+      plugin(host.pult);
       await host.harness.callRpc("scanHost", { hostId: "host_test" });
       await expect
         .poll(async () =>
@@ -396,7 +396,7 @@ it.each([false, true])(
         recursive: true,
       });
       await fs.writeFile(
-        path.join(fakeHome, ".bb-dev", "checkout-a", "bb.db"),
+        path.join(fakeHome, ".bb-dev", "checkout-a", "pult.db"),
         Buffer.alloc(32768),
       );
     }
@@ -404,16 +404,16 @@ it.each([false, true])(
       await fs.writeFile(
         path.join(fakeHome, ".bb-dev", "checkout-a", "bb-dev-instance.json"),
         JSON.stringify({
-          repoRoot: path.join(fakeHome, "worktrees", "thr_live-1", "bb"),
+          repoRoot: path.join(fakeHome, "worktrees", "thr_live-1", "pult"),
         }),
       );
     const size = 11 * 1024 * 1024;
     await fs.mkdir(path.join(root, "thr_live"));
     await fs.writeFile(path.join(root, "thr_live", "data"), Buffer.alloc(size));
     await fs.writeFile(path.join(root, "thr_live", "small.txt"), "keep me");
-    await fs.mkdir(path.join(root, ".bb-trash-orphan"));
+    await fs.mkdir(path.join(root, ".pult-trash-orphan"));
     await fs.writeFile(
-      path.join(root, ".bb-trash-orphan", "data"),
+      path.join(root, ".pult-trash-orphan", "data"),
       Buffer.alloc(32768),
     );
     const worker = experimental_createHostEntryHarness(hostEntry);
@@ -485,7 +485,7 @@ it.each([false, true])(
       },
     });
     try {
-      plugin(host.bb);
+      plugin(host.pult);
       expect(
         await host.harness.callRpc("host", { hostId: "host_test" }),
       ).toEqual({
@@ -537,7 +537,7 @@ it.each([false, true])(
           entries: [
             {
               name: "checkout-a",
-              sourcePath: path.join(fakeHome, "worktrees", "thr_live-1", "bb"),
+              sourcePath: path.join(fakeHome, "worktrees", "thr_live-1", "pult"),
               sourcePathState: "missing",
               threads: [{ threadId: "thr_live", archived: true }],
             },
@@ -557,7 +557,7 @@ it.each([false, true])(
       await host.harness.callRpc("removeOrphans", { hostId: "host_test" });
       await expect
         .poll(async () =>
-          fs.stat(path.join(root, ".bb-trash-orphan")).catch(() => null),
+          fs.stat(path.join(root, ".pult-trash-orphan")).catch(() => null),
         )
         .toBeNull();
       expect((await fs.stat(path.join(root, "thr_live", "data"))).size).toBe(
@@ -610,7 +610,7 @@ it("reads only the threads a report needs: non-empty storage entries by id and t
     defaultBranch: "main",
     mergeBaseBranch: "main",
     status: "ready",
-    environmentProviderId: "bb--environment-git-worktree",
+    environmentProviderId: "pult--environment-git-worktree",
     environmentProviderSelection: null,
     environmentProviderInstanceKey: null,
     lifecycle: { phase: "retiring", retireAt: 1, teardown: null },
@@ -691,7 +691,7 @@ it("reads only the threads a report needs: non-empty storage entries by id and t
     },
   });
   try {
-    plugin(host.bb);
+    plugin(host.pult);
     await host.harness.callRpc("scanAll", null);
     await expect
       .poll(async () => {
@@ -767,7 +767,7 @@ it("rescans only the machine that reconnected when development cleanup is on", a
   } satisfies Parameters<typeof createFakePluginHost>[0];
   let host = createFakePluginHost(options);
   try {
-    plugin(host.bb);
+    plugin(host.pult);
     const saved = await host.harness.behavior.runCli([
       "retention",
       "--delete-dev-data-on-checkout-removal",
@@ -874,7 +874,7 @@ it("deletes only large files from archived threads on scanned online machines, k
     },
   });
   try {
-    plugin(host.bb);
+    plugin(host.pult);
     await expect(
       host.harness.callRpc("clearArchivedFiles", { hostId: "host_test" }),
     ).rejects.toThrow("Scan the machine");
@@ -1175,7 +1175,7 @@ it("keeps cleanup available during a scan and leaves cleared storage out of its 
       await host.harness.callRpc("host", { hostId: "host_test" }),
     );
   try {
-    plugin(host.bb);
+    plugin(host.pult);
     await host.harness.callRpc("scanHost", { hostId: "host_test" });
     await expect
       .poll(async () => (await status()).report?.threadsWithStorageCount)
@@ -1237,7 +1237,7 @@ it("fails a scan visibly so it can be retried", async () => {
     },
   });
   try {
-    plugin(host.bb);
+    plugin(host.pult);
     await host.harness.callRpc("scanHost", { hostId: "host_test" });
     await expect
       .poll(
@@ -1280,7 +1280,7 @@ it("fails a scan visibly so it can be retried", async () => {
 it("counts distinct live managed worktrees for machine projects, including empty projects and pending cleanup", async () => {
   type Environment = Awaited<
     ReturnType<
-      import("@get-bb/plugin-sdk").BbPluginApi["sdk"]["environments"]["list"]
+      import("@pult/plugin-sdk").BbPluginApi["sdk"]["environments"]["list"]
     >
   >[number];
   const base: Environment = {
@@ -1296,7 +1296,7 @@ it("counts distinct live managed worktrees for machine projects, including empty
     defaultBranch: "main",
     mergeBaseBranch: "main",
     status: "ready",
-    environmentProviderId: "bb--environment-git-worktree",
+    environmentProviderId: "pult--environment-git-worktree",
     environmentProviderSelection: null,
     environmentProviderInstanceKey: null,
     lifecycle: { phase: "active", retireAt: null, teardown: null },
@@ -1389,7 +1389,7 @@ it("counts distinct live managed worktrees for machine projects, including empty
     },
   });
   try {
-    plugin(host.bb);
+    plugin(host.pult);
     await host.harness.callRpc("scanHost", { hostId: "host_test" });
     await expect
       .poll(
@@ -1421,10 +1421,10 @@ it("counts distinct live managed worktrees for machine projects, including empty
   }
 });
 
-it("finds worktrees created outside BB, removes only safe ones in bulk, and force-removes the rest one at a time", async () => {
+it("finds worktrees created outside Pult, removes only safe ones in bulk, and force-removes the rest one at a time", async () => {
   type Environment = Awaited<
     ReturnType<
-      import("@get-bb/plugin-sdk").BbPluginApi["sdk"]["environments"]["list"]
+      import("@pult/plugin-sdk").BbPluginApi["sdk"]["environments"]["list"]
     >
   >[number];
   const root = await directory();
@@ -1480,7 +1480,7 @@ it("finds worktrees created outside BB, removes only safe ones in bulk, and forc
     defaultBranch: "main",
     mergeBaseBranch: "main",
     status: "ready",
-    environmentProviderId: "bb--environment-git-worktree",
+    environmentProviderId: "pult--environment-git-worktree",
     environmentProviderSelection: null,
     environmentProviderInstanceKey: null,
     lifecycle: { phase: "active", retireAt: null, teardown: null },
@@ -1586,7 +1586,7 @@ it("finds worktrees created outside BB, removes only safe ones in bulk, and forc
       await host.harness.callRpc("host", { hostId: "host_test" }),
     ).report;
   try {
-    plugin(host.bb);
+    plugin(host.pult);
     await host.harness.callRpc("scanHost", { hostId: "host_test" });
     await expect
       .poll(async () => (await report()) !== null, { timeout: 30_000 })
@@ -1684,7 +1684,7 @@ it("finds worktrees created outside BB, removes only safe ones in bulk, and forc
         paths: [managed],
         force: true,
       }),
-    ).rejects.toThrow("Not a worktree created outside BB");
+    ).rejects.toThrow("Not a worktree created outside Pult");
     await expect(
       host.harness.callRpc("startRemoveExternalWorktree", {
         hostId: "host_test",
@@ -1842,15 +1842,15 @@ it("recovers developer checkout paths from launch records, old runtime records, 
   const rootPath = path.join(homeDir, ".bb-dev");
   const managed = path.join(
     homeDir,
-    ".bb",
+    ".pult",
     "plugins",
     "environment-git-worktree",
     "host-data",
     "worktrees",
     "thr_gone-1",
-    "bb",
+    "pult",
   );
-  const known = path.join(homeDir, "Mixed Case", "bb");
+  const known = path.join(homeDir, "Mixed Case", "pult");
   const existing = path.join(homeDir, "checkout");
   await fs.mkdir(existing);
   await fs.mkdir(known, { recursive: true });
@@ -1877,9 +1877,9 @@ it("recovers developer checkout paths from launch records, old runtime records, 
     JSON.stringify({ repoRoot: existing }),
   );
   await fs.writeFile(
-    path.join(rootPath, "runtime", "bb-app-runtime.json"),
+    path.join(rootPath, "runtime", "pult-app-runtime.json"),
     JSON.stringify({
-      entryPath: path.join(existing, "scripts", "start-bb.mjs"),
+      entryPath: path.join(existing, "scripts", "start-pult.mjs"),
     }),
   );
   await fs.writeFile(
@@ -1952,7 +1952,7 @@ it.skipIf(process.platform === "win32")(
   async () => {
     const fakeHome = await directory();
     const rootPath = path.join(fakeHome, ".bb-dev");
-    const checkout = path.join(fakeHome, "checkout", "bb");
+    const checkout = path.join(fakeHome, "checkout", "pult");
     await fs.mkdir(checkout, { recursive: true });
     await fs.mkdir(path.join(rootPath, "reused", "daemon.lock.lock"), {
       recursive: true,
@@ -1967,10 +1967,10 @@ it.skipIf(process.platform === "win32")(
       { stdio: "ignore" },
     );
     await fs.writeFile(
-      path.join(rootPath, "reused", "bb-app-runtime.json"),
+      path.join(rootPath, "reused", "pult-app-runtime.json"),
       JSON.stringify({
         pid: unrelated.pid,
-        entryPath: path.join(fakeHome, "bb-app-launcher.mjs"),
+        entryPath: path.join(fakeHome, "pult-app-launcher.mjs"),
         startedAt: new Date().toISOString(),
       }),
     );
@@ -1999,14 +1999,14 @@ it.skipIf(process.platform === "win32")(
     const fakeHome = await directory();
     const rootPath = path.join(fakeHome, ".bb-dev");
     const checkouts = {
-      gone: path.join(fakeHome, "gone", "bb"),
-      revived: path.join(fakeHome, "revived", "bb"),
-      kept: path.join(fakeHome, "kept", "bb"),
-      spare: path.join(fakeHome, "spare", "bb"),
-      extra: path.join(fakeHome, "extra", "bb"),
-      idle: path.join(fakeHome, "idle", "bb"),
-      busy: path.join(fakeHome, "busy", "bb"),
-      self: path.join(fakeHome, "self", "bb"),
+      gone: path.join(fakeHome, "gone", "pult"),
+      revived: path.join(fakeHome, "revived", "pult"),
+      kept: path.join(fakeHome, "kept", "pult"),
+      spare: path.join(fakeHome, "spare", "pult"),
+      extra: path.join(fakeHome, "extra", "pult"),
+      idle: path.join(fakeHome, "idle", "pult"),
+      busy: path.join(fakeHome, "busy", "pult"),
+      self: path.join(fakeHome, "self", "pult"),
     };
     await fs.mkdir(checkouts.gone, { recursive: true });
     await fs.mkdir(checkouts.kept, { recursive: true });
@@ -2019,13 +2019,13 @@ it.skipIf(process.platform === "win32")(
         JSON.stringify({ repoRoot }),
       );
       await fs.writeFile(
-        path.join(rootPath, name, "bb.db"),
+        path.join(rootPath, name, "pult.db"),
         Buffer.alloc(32768),
       );
     }
-    await fs.mkdir(path.join(rootPath, ".bb-trash-stale"));
+    await fs.mkdir(path.join(rootPath, ".pult-trash-stale"));
     await fs.mkdir(path.join(rootPath, "busy", "daemon.lock.lock"));
-    const launcherPath = path.join(fakeHome, "bb-app-launcher.mjs");
+    const launcherPath = path.join(fakeHome, "pult-app-launcher.mjs");
     await fs.writeFile(launcherPath, "setInterval(() => {}, 1000);\n");
     const server = (checkout: string) => {
       const child = spawn(process.execPath, [launcherPath], {
@@ -2043,7 +2043,7 @@ it.skipIf(process.platform === "win32")(
     const keptServer = server(checkouts.kept);
     const busyServer = server(checkouts.busy);
     await fs.writeFile(
-      path.join(rootPath, "busy", "bb-app-runtime.json"),
+      path.join(rootPath, "busy", "pult-app-runtime.json"),
       JSON.stringify({
         pid: busyServer.child.pid,
         entryPath: launcherPath,
@@ -2090,7 +2090,7 @@ it.skipIf(process.platform === "win32")(
       },
     });
     try {
-      plugin(host.bb);
+      plugin(host.pult);
       await host.harness.callRpc("scanHost", { hostId: "host_test" });
       await expect
         .poll(
@@ -2126,7 +2126,7 @@ it.skipIf(process.platform === "win32")(
           names: ["self", "spare"],
           stopRunning: true,
         }),
-      ).rejects.toThrow("this BB is running from");
+      ).rejects.toThrow("this Pult is running from");
       await expect(
         host.harness.callRpc("removeDevInstances", {
           hostId: "host_test",
@@ -2239,12 +2239,12 @@ it.skipIf(process.platform === "win32")(
     await fs.mkdir(target, { recursive: true });
     await fs.writeFile(
       path.join(target, "bb-dev-instance.json"),
-      JSON.stringify({ repoRoot: path.join(fakeHome, "linked", "bb") }),
+      JSON.stringify({ repoRoot: path.join(fakeHome, "linked", "pult") }),
     );
     await fs.mkdir(path.join(rootPath, "plain"), { recursive: true });
     await fs.writeFile(
       path.join(rootPath, "plain", "bb-dev-instance.json"),
-      JSON.stringify({ repoRoot: path.join(fakeHome, "plain", "bb") }),
+      JSON.stringify({ repoRoot: path.join(fakeHome, "plain", "pult") }),
     );
     await fs.symlink(target, path.join(rootPath, "linked"));
     const worker = experimental_createHostEntryHarness(hostEntry);
@@ -2337,11 +2337,11 @@ it("only clears opted-in archives, retries stopped and offline threads after rel
     },
   });
   try {
-    await host.bb.storage.kv.set("policy", {
+    await host.pult.storage.kv.set("policy", {
       archiveAfterDays: null,
       deleteAfterDays: null,
     });
-    plugin(host.bb);
+    plugin(host.pult);
     await host.harness.behavior.emitThreadEvent("thread.archived", {
       thread: threads.get("thr_default")!,
     });
@@ -2471,20 +2471,20 @@ it("waits for storage inventory for detached archives and persists backoff for f
     },
   });
   try {
-    await host.bb.storage.kv.set("policy", {
+    await host.pult.storage.kv.set("policy", {
       archiveAfterDays: null,
       deleteAfterDays: null,
       deleteStorageOnArchive: true,
       deleteDevDataOnCheckoutRemoval: false,
     });
-    plugin(host.bb);
+    plugin(host.pult);
     await host.harness.behavior.emitThreadEvent("thread.archived", { thread });
     const calls = host.harness.inspection.sdk.callsTo("threads.get").length;
     await host.harness.behavior.runSchedule("archive-storage-cleanup");
     expect(host.harness.inspection.sdk.callsTo("threads.get")).toHaveLength(
       calls,
     );
-    host.bb.storage
+    host.pult.storage
       .database()
       .prepare("INSERT INTO scans (host_id, result_json) VALUES (?, ?)")
       .run(
@@ -2550,13 +2550,13 @@ it("stops retrying archive storage cleanup once its thread no longer exists", as
     },
   });
   try {
-    await host.bb.storage.kv.set("policy", {
+    await host.pult.storage.kv.set("policy", {
       archiveAfterDays: null,
       deleteAfterDays: null,
       deleteStorageOnArchive: true,
       deleteDevDataOnCheckoutRemoval: false,
     });
-    plugin(host.bb);
+    plugin(host.pult);
     await host.harness.behavior.emitThreadEvent("thread.archived", { thread });
     exists = false;
     await host.harness.behavior.runSchedule("archive-storage-cleanup");
@@ -2573,7 +2573,7 @@ it("stops retrying archive storage cleanup once its thread no longer exists", as
 it("never clears thread storage that holds a workspace an environment still uses", async () => {
   type Environment = Awaited<
     ReturnType<
-      import("@get-bb/plugin-sdk").BbPluginApi["sdk"]["environments"]["list"]
+      import("@pult/plugin-sdk").BbPluginApi["sdk"]["environments"]["list"]
     >
   >[number];
   const root = await directory();
@@ -2700,13 +2700,13 @@ it("never clears thread storage that holds a workspace an environment still uses
     path.join("repair", "src.ts"),
   ];
   try {
-    await host.bb.storage.kv.set("policy", {
+    await host.pult.storage.kv.set("policy", {
       archiveAfterDays: null,
       deleteAfterDays: null,
       deleteStorageOnArchive: true,
       deleteDevDataOnCheckoutRemoval: false,
     });
-    plugin(host.bb);
+    plugin(host.pult);
     for (const thread of threads.values())
       await host.harness.behavior.emitThreadEvent("thread.archived", {
         thread,
@@ -2775,7 +2775,7 @@ it("refreshes the storage page only for host changes it shows", async () => {
     },
   });
   try {
-    plugin(host.bb);
+    plugin(host.pult);
     host.harness.behavior.runService("development-storage-recovery");
     const emit = (
       changes: Parameters<
@@ -2816,7 +2816,7 @@ it("automatically removes missing-checkout data only when enabled and online, re
   await fs.mkdir(checkout);
   for (const name of ["gone", "kept", "unknown"]) {
     await fs.mkdir(path.join(root, name), { recursive: true });
-    await fs.writeFile(path.join(root, name, "bb.db"), "development data");
+    await fs.writeFile(path.join(root, name, "pult.db"), "development data");
     if (name !== "unknown")
       await fs.writeFile(
         path.join(root, name, "bb-dev-instance.json"),
@@ -2891,7 +2891,7 @@ it("automatically removes missing-checkout data only when enabled and online, re
     },
   });
   try {
-    plugin(host.bb);
+    plugin(host.pult);
     await host.harness.behavior.runSchedule("development-storage-cleanup");
     expect(host.harness.inspection.sdk.callsTo("hosts.list")).toHaveLength(0);
     const saved = await host.harness.behavior.runCli([
@@ -2925,7 +2925,7 @@ it("automatically removes missing-checkout data only when enabled and online, re
         ),
       )
       .toBe(true);
-    expect(await fs.readFile(path.join(root, "gone", "bb.db"), "utf8")).toBe(
+    expect(await fs.readFile(path.join(root, "gone", "pult.db"), "utf8")).toBe(
       "development data",
     );
     failRemoval = false;
@@ -2933,7 +2933,7 @@ it("automatically removes missing-checkout data only when enabled and online, re
     await expect
       .poll(async () =>
         (await fs.readdir(root))
-          .filter((name) => !name.startsWith(".bb-trash-"))
+          .filter((name) => !name.startsWith(".pult-trash-"))
           .sort(),
       )
       .toEqual(["kept", "unknown"]);
@@ -2998,7 +2998,7 @@ it("automatically removes missing-checkout data only when enabled and online, re
         });
     await expectCleaned();
     for (const name of ["kept", "unknown"])
-      expect(await fs.readFile(path.join(root, name, "bb.db"), "utf8")).toBe(
+      expect(await fs.readFile(path.join(root, name, "pult.db"), "utf8")).toBe(
         "development data",
       );
     expect(
@@ -3014,7 +3014,7 @@ it("automatically removes missing-checkout data only when enabled and online, re
     ).toBe(0);
     await fs.rm(checkout, { recursive: true });
     await host.harness.behavior.runSchedule("development-storage-cleanup");
-    expect(await fs.readFile(path.join(root, "kept", "bb.db"), "utf8")).toBe(
+    expect(await fs.readFile(path.join(root, "kept", "pult.db"), "utf8")).toBe(
       "development data",
     );
   } finally {
@@ -3059,9 +3059,9 @@ it.each([
         },
       },
     });
-    plugin(host.bb);
+    plugin(host.pult);
     try {
-      host.bb.storage
+      host.pult.storage
         .database()
         .prepare("INSERT INTO scans (host_id, result_json) VALUES (?, ?)")
         .run(
@@ -3089,7 +3089,7 @@ it.each([
           path: scannedPath,
           force: true,
         }),
-      ).toEqual({ state: "skipped", reasons: ["inUseByBb"] });
+      ).toEqual({ state: "skipped", reasons: ["inUseByPult"] });
       expect(remove).not.toHaveBeenCalled();
     } finally {
       await host.harness.lifecycle.dispose();
@@ -3136,7 +3136,7 @@ it("refuses to clear storage containing a live Windows workspace with different 
       },
     },
   });
-  plugin(host.bb);
+  plugin(host.pult);
   try {
     await expect(
       host.harness.callRpc("clearThread", { threadId: "thr_owner" }),
@@ -3172,7 +3172,7 @@ it("recovers interrupted checkouts without uncommitted changes and explains the 
     defaultBranch: "main",
     mergeBaseBranch: "main",
     status: "error",
-    environmentProviderId: "bb--environment-git-worktree",
+    environmentProviderId: "pult--environment-git-worktree",
     environmentProviderSelection: null,
     environmentProviderInstanceKey: null,
     lifecycle: {
@@ -3240,7 +3240,7 @@ it("recovers interrupted checkouts without uncommitted changes and explains the 
               status: 409,
               code: "environment_needs_recovery",
               message:
-                "Needs recovery. Inspect the workspace, then run bb environment cleanup env_raced --recover.",
+                "Needs recovery. Inspect the workspace, then run pult environment cleanup env_raced --recover.",
               body: null,
             });
           return null;
@@ -3250,7 +3250,7 @@ it("recovers interrupted checkouts without uncommitted changes and explains the 
     },
   });
   try {
-    plugin(host.bb);
+    plugin(host.pult);
     await expect(
       host.harness.callRpc("retryWorktreeCleanup", {
         hostId: "host_test",
@@ -3267,12 +3267,12 @@ it("recovers interrupted checkouts without uncommitted changes and explains the 
         {
           environmentId: "env_old_daemon",
           message:
-            "Kept because this machine’s BB can’t check for running programs yet; update BB on this machine",
+            "Kept because this machine’s Pult can’t check for running programs yet; update Pult on this machine",
         },
         {
           environmentId: "env_raced",
           message:
-            "Cleanup was interrupted. BB removes it once nothing is running in it and it has no uncommitted changes",
+            "Cleanup was interrupted. Pult removes it once nothing is running in it and it has no uncommitted changes",
         },
       ],
     });
@@ -3360,7 +3360,7 @@ it("clears already archived threads when deleting storage on archive is turned o
     },
   });
   try {
-    plugin(host.bb);
+    plugin(host.pult);
     await host.harness.callRpc("scanHost", { hostId: "host_test" });
     await expect
       .poll(

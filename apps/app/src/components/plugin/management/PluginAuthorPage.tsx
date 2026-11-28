@@ -1,12 +1,12 @@
 import { usePluginCollectionParams } from "./usePluginCollectionParams";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { Icon } from "@bb/shared-ui/icon";
+import { Icon } from "@pult/shared-ui/icon";
 import {
   ResourceCollectionViewport,
   ResourceListState,
-} from "@bb/shared-ui/resource-list";
-import { cn } from "@bb/shared-ui/lib/utils";
+} from "@pult/shared-ui/resource-list";
+import { cn } from "@pult/shared-ui/lib/utils";
 import { TOOLS_PAGE_BAND_CLASSES } from "@/components/tools/tools-navigation";
 import {
   type PluginCatalogSearchEntry,
@@ -92,7 +92,7 @@ export function PluginAuthorPage({
   const author = useMemo(() => authorForEntries(entries), [entries]);
   const official =
     entries.length > 0 &&
-    entries.every((entry) => entry.marketplace === "bb-official");
+    entries.every((entry) => entry.marketplace === "pult-official");
   const authorName = official ? "Bundled with Pult" : author?.name;
   const installsKnown = entries.some((entry) => entry.installs !== null);
   const sort =

@@ -4,22 +4,22 @@ import {
   useBbNavigate,
   useSettings,
   type ExperimentalThreadContextCardProps,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import { useRef, useState } from "react";
 import {
   getThreadContextCardMenuOffsets,
   type ThreadContextCardMenuOffsets,
   THREAD_CONTEXT_CARD_MENU_CONTENT_CLASS,
   THREAD_CONTEXT_CARD_MENU_TRIGGER_CLASS,
-} from "@bb/shared-ui/chrome-style-tokens";
+} from "@pult/shared-ui/chrome-style-tokens";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@bb/shared-ui/dropdown-menu";
-import { Icon } from "@bb/shared-ui/icon";
+} from "@pult/shared-ui/dropdown-menu";
+import { Icon } from "@pult/shared-ui/icon";
 import {
   SHOW_PULL_REQUEST_SETTING,
   type PullRequest,

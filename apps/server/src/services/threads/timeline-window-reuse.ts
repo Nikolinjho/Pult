@@ -3,7 +3,7 @@ import {
   timelineRowChildren,
   withTimelineRowChildren,
   type TimelineRow,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type { ThreadTimelineWindow } from "./timeline.js";
 
 const REUSABLE_WINDOW_FIELD_KEYS = [

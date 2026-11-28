@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
-import { resolveHostPath, isHostPathWithin } from "@bb/domain";
-import type { ThreadWorkspaceFolder } from "@bb/server-contract";
+import { resolveHostPath, isHostPathWithin } from "@pult/domain";
+import type { ThreadWorkspaceFolder } from "@pult/server-contract";
 import { projectPathSuggestionsQueryOptions } from "./queries/project-queries";
 import {
   PATH_SUGGESTION_DEBOUNCE_MS,

@@ -8,11 +8,11 @@ import {
   type ComposerMention,
   type ExperimentalComposerEditor,
   type ExperimentalDroppedThreadMention,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import { installPluginRuntime } from "@/lib/plugin-frontend";
 import { setPluginSlotRegistrations } from "@/lib/plugin-slots";
 import { makePluginRegistrationSet } from "./plugins";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 export const MINIMAL_COMPOSER_PLUGIN_ID = "minimal-composer";
 

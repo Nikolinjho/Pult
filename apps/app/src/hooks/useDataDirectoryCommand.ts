@@ -1,8 +1,8 @@
 import { useAppCommandHandler } from "@/components/commands/AppCommandProvider";
-import { getBbDesktopInfo } from "@/lib/bb-desktop";
+import { getPultDesktopInfo } from "@/lib/pult-desktop";
 
 export function useDataDirectoryCommand(): void {
-  const desktopApi = getBbDesktopInfo();
+  const desktopApi = getPultDesktopInfo();
   const openDataDirectory = desktopApi?.openDataDirectory;
 
   useAppCommandHandler(

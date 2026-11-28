@@ -1,6 +1,6 @@
 import semver from "semver";
 import { z } from "zod";
-import { PLUGIN_SDK_VERSION } from "@bb/domain";
+import { PLUGIN_SDK_VERSION } from "@pult/domain";
 import {
   DEFAULT_GIT_REF,
   gitSemverTagName,
@@ -17,7 +17,7 @@ export type NpmSpecKind = "default" | "exact" | "tag" | "range";
 export type GitRefKind = "branch" | "tag" | "commit";
 
 export interface CompatibilityProblem {
-  engine: "bb" | "bbPluginSdk";
+  engine: "pult" | "bbPluginSdk";
   required: string;
   actual: string;
   message: string;
@@ -84,7 +84,7 @@ export interface NpmSourceIntentForResolution {
 export interface NpmResolvedCandidate extends PluginResolvedUpdateVersion {
   integrity: string;
   engines: {
-    bb: string | undefined;
+    pult: string | undefined;
     bbPluginSdk: string | undefined;
   };
 }
@@ -93,7 +93,7 @@ const packumentVersionSchema = z.object({
   version: z.string(),
   engines: z
     .object({
-      bb: z.string().optional(),
+      pult: z.string().optional(),
       bbPluginSdk: z.string().optional(),
     })
     .optional(),
@@ -218,7 +218,7 @@ function allowedNpmVersions(
 }
 
 export function evaluateCompatibility(args: {
-  bbRange: string | undefined;
+  pultRange: string | undefined;
   sdkRange: string | undefined;
   appVersion: string;
 }): {
@@ -228,24 +228,24 @@ export function evaluateCompatibility(args: {
 } {
   const appVersion = semver.coerce(args.appVersion);
   if (!appVersion) {
-    throw new Error(`cannot parse running bb version "${args.appVersion}"`);
+    throw new Error(`cannot parse running Pult version "${args.appVersion}"`);
   }
   const devMode = appVersion.version === "0.0.0";
-  const bbProblems: CompatibilityProblem[] = [];
-  if (args.bbRange !== undefined) {
-    if (semver.validRange(args.bbRange) === null) {
-      bbProblems.push({
-        engine: "bb",
-        required: args.bbRange,
+  const pultProblems: CompatibilityProblem[] = [];
+  if (args.pultRange !== undefined) {
+    if (semver.validRange(args.pultRange) === null) {
+      pultProblems.push({
+        engine: "pult",
+        required: args.pultRange,
         actual: appVersion.version,
-        message: `declares invalid engines.bb range ${JSON.stringify(args.bbRange)}`,
+        message: `declares invalid engines.pult range ${JSON.stringify(args.pultRange)}`,
       });
-    } else if (!semver.satisfies(appVersion, args.bbRange)) {
-      bbProblems.push({
-        engine: "bb",
-        required: args.bbRange,
+    } else if (!semver.satisfies(appVersion, args.pultRange)) {
+      pultProblems.push({
+        engine: "pult",
+        required: args.pultRange,
         actual: appVersion.version,
-        message: `requires bb ${args.bbRange}, running bb is ${appVersion.version}`,
+        message: `requires Pult ${args.pultRange}, running Pult is ${appVersion.version}`,
       });
     }
   }
@@ -268,8 +268,8 @@ export function evaluateCompatibility(args: {
     }
   }
   return {
-    effective: devMode ? sdkProblems : [...bbProblems, ...sdkProblems],
-    packaged: bbProblems,
+    effective: devMode ? sdkProblems : [...pultProblems, ...sdkProblems],
+    packaged: pultProblems,
     devMode,
   };
 }
@@ -341,12 +341,12 @@ export async function selectNpmCandidate(args: {
       display: npmDisplay(args.intent.packageName, version),
       integrity: metadata.dist?.integrity ?? "",
       engines: {
-        bb: metadata.engines?.bb,
+        pult: metadata.engines?.pult,
         bbPluginSdk: metadata.engines?.bbPluginSdk,
       },
     };
     const problems = evaluateCompatibility({
-      bbRange: candidate.engines.bb,
+      pultRange: candidate.engines.pult,
       sdkRange: candidate.engines.bbPluginSdk,
       appVersion: args.appVersion,
     });
@@ -442,7 +442,7 @@ async function npmRangeUpgrade(args: {
       breaking: isBreakingUpgrade(args.installedVersion, candidate.version),
     };
     const problems = evaluateCompatibility({
-      bbRange: candidate.engines?.bb,
+      pultRange: candidate.engines?.pult,
       sdkRange: candidate.engines?.bbPluginSdk,
       appVersion: args.appVersion,
     }).effective;
@@ -685,7 +685,7 @@ function movedGitTagDetail(args: {
   if (args.currentCommit === args.recordedCommit) return null;
   return (
     `security check failed: git tag "${args.tag}" in ${args.url} moved from ` +
-    `${args.recordedCommit} to ${args.currentCommit}; bb will not re-resolve a ` +
+    `${args.recordedCommit} to ${args.currentCommit}; Pult will not re-resolve a ` +
     `tag that changed. Remove the plugin and install it again to accept the new commit`
   );
 }
@@ -801,7 +801,7 @@ async function resolveGitRangeWithinTags(args: {
       outcome: "unavailable",
       detail:
         `security check failed: recorded git tag "${args.intent.resolvedTag}" no longer exists in ${args.url}; ` +
-        "bb will not re-resolve a missing release tag. Restore the tag, or remove and install the plugin again",
+        "Pult will not re-resolve a missing release tag. Restore the tag, or remove and install the plugin again",
     };
   }
   const moved = movedGitTagDetail({
@@ -841,7 +841,7 @@ async function resolveGitRangeWithinTags(args: {
     if (probes >= MAX_GIT_CANDIDATE_PROBES) {
       return {
         outcome: "unavailable",
-        detail: `no release of ${args.url} matching ${args.intent.range} runs on this bb within the newest ${MAX_GIT_CANDIDATE_PROBES} releases`,
+        detail: `no release of ${args.url} matching ${args.intent.range} runs on this Pult within the newest ${MAX_GIT_CANDIDATE_PROBES} releases`,
       };
     }
     probes += 1;
@@ -958,7 +958,7 @@ export async function resolveGitRange(args: {
     if (probes >= MAX_GIT_CANDIDATE_PROBES) {
       return {
         outcome: "unavailable",
-        detail: `no release of ${args.url} matching ${args.range} runs on this bb within the newest ${MAX_GIT_CANDIDATE_PROBES} releases`,
+        detail: `no release of ${args.url} matching ${args.range} runs on this Pult within the newest ${MAX_GIT_CANDIDATE_PROBES} releases`,
       };
     }
     probes += 1;
@@ -973,6 +973,6 @@ export async function resolveGitRange(args: {
     outcome: "unavailable",
     detail:
       firstProblem ??
-      `no release of ${args.url} matching ${args.range} runs on this bb`,
+      `no release of ${args.url} matching ${args.range} runs on this Pult`,
   };
 }

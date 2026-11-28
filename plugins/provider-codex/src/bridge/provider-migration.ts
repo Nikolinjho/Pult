@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CodexAppServerRpcError } from "./app-server-connection.js";
 
-const managedProvider = z.enum(["openai", "bb-account-pool"]);
+const managedProvider = z.enum(["openai", "pult-account-pool"]);
 const mismatchSchema = z.object({
   type: z.literal("modelProviderMismatch"),
   modelProvider: managedProvider,
@@ -10,7 +10,7 @@ const mismatchSchema = z.object({
 
 const missingPoolSchema = z.object({
   type: z.literal("modelProviderNotConfigured"),
-  modelProvider: z.literal("bb-account-pool"),
+  modelProvider: z.literal("pult-account-pool"),
 });
 
 type ThreadIdentity = {
@@ -37,7 +37,7 @@ export async function resumeWithProviderMigration<P, R extends ThreadIdentity>({
 }): Promise<R> {
   if (method !== "thread/resume") return request(method, params);
 
-  const fork = async (target: "openai" | "bb-account-pool") => {
+  const fork = async (target: "openai" | "pult-account-pool") => {
     const result = await request("thread/fork", {
       ...params,
       modelProvider: target,
@@ -74,14 +74,14 @@ export async function resumeWithProviderMigration<P, R extends ThreadIdentity>({
 
   const source = sessionProvider(resumed);
   if (poolSelected) {
-    if (source === "openai") return fork("bb-account-pool");
-    if (source !== "bb-account-pool") {
+    if (source === "openai") return fork("pult-account-pool");
+    if (source !== "pult-account-pool") {
       throw new Error(
         `Codex returned an unsupported session provider for Airouter Pool: ${source ?? "unknown"}`,
       );
     }
   } else if (
-    source === "bb-account-pool" &&
+    source === "pult-account-pool" &&
     (await currentProvider()) === "openai"
   ) {
     return fork("openai");

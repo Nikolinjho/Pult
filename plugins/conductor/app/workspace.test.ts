@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PluginSidebarProject } from "@get-bb/plugin-sdk/app";
+import type { PluginSidebarProject } from "@pult/plugin-sdk/app";
 import { testThread } from "./testing/thread.js";
 import { findWorkspace, shortBranchName } from "./workspace.js";
 
@@ -14,8 +14,8 @@ const projects: PluginSidebarProject[] = [
 ];
 
 describe("shortBranchName", () => {
-  it("drops the branch prefix and bb's thread id suffix", () => {
-    expect(shortBranchName("bb/cool-topic-thr_q9pc8biiqn")).toBe("cool-topic");
+  it("drops the branch prefix and Pult's thread id suffix", () => {
+    expect(shortBranchName("pult/cool-topic-thr_q9pc8biiqn")).toBe("cool-topic");
     expect(shortBranchName("feature/auth")).toBe("auth");
     expect(shortBranchName("main")).toBe("main");
   });
@@ -24,15 +24,15 @@ describe("shortBranchName", () => {
 describe("findWorkspace", () => {
   it("names the workspace after its environment, falling back to the branch", () => {
     const threads = [
-      testThread("a", { createdAt: 2, branchName: "bb/cool-topic-thr_a" }),
-      testThread("b", { createdAt: 1, branchName: "bb/cool-topic-thr_a" }),
+      testThread("a", { createdAt: 2, branchName: "pult/cool-topic-thr_a" }),
+      testThread("b", { createdAt: 1, branchName: "pult/cool-topic-thr_a" }),
     ];
     const workspace = findWorkspace(threads, projects, "env-a", null);
     expect(workspace).toMatchObject({
       projectId: "p1",
       projectName: "wowza",
       label: "cool-topic",
-      branchName: "bb/cool-topic-thr_a",
+      branchName: "pult/cool-topic-thr_a",
     });
     expect(workspace?.chats.map((chat) => chat.id)).toEqual(["b", "a"]);
   });
@@ -40,7 +40,7 @@ describe("findWorkspace", () => {
   it("prefers the environment name and then the checkout folder", () => {
     expect(
       findWorkspace(
-        [testThread("a", { name: "Albuquerque", branchName: "bb/x" })],
+        [testThread("a", { name: "Albuquerque", branchName: "pult/x" })],
         projects,
         "env-a",
         null,

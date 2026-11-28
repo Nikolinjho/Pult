@@ -7,7 +7,7 @@ import type { CreateConnectionOptions, DbConnection } from "./connection.js";
 import { migrate } from "./migrate.js";
 import { events } from "./schema.js";
 
-const TEMPLATE_PATH_ENV = "BB_TEST_MIGRATED_DB_TEMPLATE";
+const TEMPLATE_PATH_ENV = "PULT_TEST_MIGRATED_DB_TEMPLATE";
 
 let migratedTemplate: Buffer | null = null;
 
@@ -46,7 +46,7 @@ export function createMigratedConnection(
 export function setupMigratedConnectionTemplate(): () => void {
   const templatePath = join(
     tmpdir(),
-    `bb-migrated-db-template-${process.pid}.sqlite`,
+    `pult-migrated-db-template-${process.pid}.sqlite`,
   );
   writeFileSync(templatePath, buildMigratedTemplate());
   process.env[TEMPLATE_PATH_ENV] = templatePath;

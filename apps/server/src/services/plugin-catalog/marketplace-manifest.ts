@@ -7,13 +7,13 @@ import {
   pluginMarketplaceCollectionSchema,
   type PluginMarketplaceCategory,
   type PluginMarketplaceCollection,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   pluginMarketplaceNameSchema,
   ROOT_PLUGIN_SOURCE_SELECTION,
   type PluginSourceSelection,
-} from "@bb/server-contract";
-import type { InstalledPluginRow } from "@bb/db";
+} from "@pult/server-contract";
+import type { InstalledPluginRow } from "@pult/db";
 import semver from "semver";
 import { z } from "zod";
 import {

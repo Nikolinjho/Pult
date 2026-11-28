@@ -17,7 +17,7 @@ import {
   it,
   vi,
 } from "vitest";
-import { makeThreadListEntry } from "@bb/test-helpers/domain-fixtures";
+import { makeThreadListEntry } from "@pult/test-helpers/domain-fixtures";
 import { threadsQueryKey } from "@/hooks/queries/query-keys";
 import { conversationRow } from "@/test/fixtures/thread-timeline-rows";
 import { ThreadTimelineRows } from "./ThreadTimelineRows";

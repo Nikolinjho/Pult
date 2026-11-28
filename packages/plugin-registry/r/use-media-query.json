@@ -3,7 +3,7 @@
   "name": "use-media-query",
   "type": "registry:hook",
   "title": "use-media-query",
-  "description": "BB hook \"use-media-query\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult hook \"use-media-query\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "files": [
     {
       "path": "registry/components/ui/hooks/use-media-query.ts",

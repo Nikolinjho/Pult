@@ -4,12 +4,12 @@ import {
   getPendingCoalescedQueuedThreadMessage,
   updateCoalescedQueuedThreadMessageInTransaction,
   type QueuedThreadMessageRow,
-} from "@bb/db";
+} from "@pult/db";
 import type {
   PromptInput,
   QueuedMessageSystemNotice,
   ResolvedThreadExecutionOptions,
-} from "@bb/domain";
+} from "@pult/domain";
 import type { AppDeps } from "../../types.js";
 import {
   emitPluginMessageCancelled,

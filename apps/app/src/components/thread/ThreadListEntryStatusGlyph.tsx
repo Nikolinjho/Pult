@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { ThreadListEntry } from "@bb/domain";
+import type { ThreadListEntry } from "@pult/domain";
 import { ThreadStatusGlyph } from "@/components/thread/ThreadStatusGlyph";
 import { useThreadListEntryStatus } from "@/hooks/useThreadListEntryStatus";
 

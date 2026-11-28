@@ -48,7 +48,7 @@ const files = readdirSync(values.artifacts, {
 const listPath = files.find((file) => file.endsWith("query-functions.json"));
 if (listPath === undefined) {
   console.error(
-    "query-functions.json is missing; the shard that runs @bb/db tests writes it.",
+    "query-functions.json is missing; the shard that runs @pult/db tests writes it.",
   );
   process.exit(1);
 }
@@ -69,7 +69,7 @@ const untested = untestedChangedQueryFunctions({
 });
 if (untested.length > 0) {
   console.error(
-    `Query functions in files this PR changed that no @bb/db or @bb/server test runs; add a test that runs each one:\n${untested
+    `Query functions in files this PR changed that no @pult/db or @pult/server test runs; add a test that runs each one:\n${untested
       .map((name) => `  ${name}`)
       .join("\n")}`,
   );

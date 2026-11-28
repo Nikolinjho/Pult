@@ -21,7 +21,7 @@ export const tailscaleServeSchema = z
   .object({
     port: z.number().int().min(1).max(65535),
     url: z.string(),
-    owner: z.enum(["bb", "adopted"]),
+    owner: z.enum(["pult", "adopted"]),
     funnel: z.boolean(),
   })
   .strict();

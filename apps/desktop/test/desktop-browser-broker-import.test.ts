@@ -172,7 +172,7 @@ describe("desktop browser reveal", () => {
         threadId: "thread-a",
         tabId: "tab-a",
       });
-      expect(send).toHaveBeenCalledWith("bb-desktop:browser:reveal", {
+      expect(send).toHaveBeenCalledWith("pult-desktop:browser:reveal", {
         threadId: "thread-a",
         tabId: "tab-a",
         desktopTarget: {

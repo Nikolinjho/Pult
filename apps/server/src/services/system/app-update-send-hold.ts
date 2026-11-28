@@ -1,4 +1,4 @@
-import { setAppUpdateSendHold } from "@bb/db";
+import { setAppUpdateSendHold } from "@pult/db";
 import type { LoggedPendingInteractionWorkSessionDeps } from "../../types.js";
 import { requestQueuedMessageDispatch } from "../threads/queued-message-dispatch.js";
 
@@ -13,11 +13,11 @@ export function createAppUpdateSendHold(
   return {
     hold() {
       setAppUpdateSendHold(deps.db, true);
-      deps.logger.info("Holding new sends until bb restarts to update");
+      deps.logger.info("Holding new sends until Pult restarts to update");
     },
     release() {
       if (!setAppUpdateSendHold(deps.db, false)) return;
-      deps.logger.info("Releasing the sends held for a bb update");
+      deps.logger.info("Releasing the sends held for a Pult update");
       requestQueuedMessageDispatch(deps, { kind: "app-update-released" });
     },
   };

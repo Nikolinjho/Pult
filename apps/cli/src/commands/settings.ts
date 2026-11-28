@@ -22,14 +22,14 @@ import {
   type ExperimentUpdates,
   type UiPreferenceKey,
   type UiPreferenceValue,
-} from "@bb/domain";
-import { BbHttpError } from "@bb/sdk";
+} from "@pult/domain";
+import { PultHttpError } from "@pult/sdk";
 import type {
   SystemAiServicesResponse,
   SystemProviderInfo,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { action } from "../action.js";
-import { createCliBbSdk } from "../client.js";
+import { createCliPultSdk } from "../client.js";
 import {
   outputJson,
   printJsonResult,
@@ -359,7 +359,7 @@ function parseUiPreferenceInput<Key extends UiPreferenceKey>(
 }
 
 function isUiPreferenceConflict(error: unknown): boolean {
-  return error instanceof BbHttpError && error.status === 409;
+  return error instanceof PultHttpError && error.status === 409;
 }
 
 export function registerSettingsCommands(
@@ -368,7 +368,7 @@ export function registerSettingsCommands(
 ): void {
   const settings = program
     .command("settings")
-    .description("Inspect and update BB settings");
+    .description("Inspect and update Pult settings");
 
   settings
     .command("show")
@@ -376,7 +376,7 @@ export function registerSettingsCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: JsonOptions) => {
-        const result = await createCliBbSdk(getUrl()).system.config();
+        const result = await createCliPultSdk(getUrl()).system.config();
         printJsonResult(result);
       }),
     );
@@ -392,7 +392,7 @@ export function registerSettingsCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: JsonOptions) => {
-        const result = await createCliBbSdk(getUrl()).system.aiServices();
+        const result = await createCliPultSdk(getUrl()).system.aiServices();
         if (outputJson(opts, result)) return;
         printAiServices(result);
       }),
@@ -415,7 +415,7 @@ export function registerSettingsCommands(
           opts: AiServiceSetOptions,
         ) => {
           const task = requireAiTask(taskInput);
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
           const current = await sdk.system.aiServices();
           const result = await sdk.system.setAiServiceSelection({
             task,
@@ -446,7 +446,7 @@ export function registerSettingsCommands(
             `Unknown task '${taskInput}'. Testable tasks: ${AI_TEXT_TASKS.join(", ")}`,
           );
         }
-        const result = await createCliBbSdk(getUrl()).system.testAiService({
+        const result = await createCliPultSdk(getUrl()).system.testAiService({
           task: task.data,
         });
         reportCommandResult(
@@ -477,7 +477,7 @@ export function registerSettingsCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (key: string, value: string, opts: JsonOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const config = await sdk.system.config();
         const result = await sdk.system.updateGeneralSettings(
           updateGeneralSetting(config.generalSettings, key, value),
@@ -493,7 +493,7 @@ export function registerSettingsCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: JsonOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const config = await sdk.system.config();
         const result = await sdk.system.updateGeneralSettings({
           ...config.generalSettings,
@@ -517,7 +517,7 @@ export function registerSettingsCommands(
           display: string | undefined,
           opts: JsonOptions,
         ) => {
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
           const [config, providers] = await Promise.all([
             sdk.system.config(),
             sdk.providers.list(),
@@ -576,7 +576,7 @@ export function registerSettingsCommands(
     .action(
       action(async (opts: JsonOptions) => {
         const result =
-          await createCliBbSdk(getUrl()).system.uiPreferences.list();
+          await createCliPultSdk(getUrl()).system.uiPreferences.list();
         if (outputJson(opts, result)) return;
         for (const key of UI_PREFERENCE_KEYS) {
           const entry = result.preferences[key];
@@ -594,7 +594,7 @@ export function registerSettingsCommands(
       action(async (keyInput: string, opts: JsonOptions) => {
         const key = requireUiPreferenceKey(keyInput);
         const { preferences } =
-          await createCliBbSdk(getUrl()).system.uiPreferences.list();
+          await createCliPultSdk(getUrl()).system.uiPreferences.list();
         const entry = preferences[key];
         reportCommandResult(
           opts,
@@ -610,7 +610,7 @@ export function registerSettingsCommands(
       action(async (keyInput: string, value: string, opts: JsonOptions) => {
         const key = requireUiPreferenceKey(keyInput);
         const parsedValue = parseUiPreferenceInput(key, value);
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const write = async () => {
           const { preferences } = await sdk.system.uiPreferences.list();
           return sdk.system.uiPreferences.set({
@@ -636,7 +636,7 @@ export function registerSettingsCommands(
     .action(
       action(async (keyInput: string, opts: JsonOptions) => {
         const key = requireUiPreferenceKey(keyInput);
-        const result = await createCliBbSdk(
+        const result = await createCliPultSdk(
           getUrl(),
         ).system.uiPreferences.reset({ key });
         if (outputJson(opts, result)) return;
@@ -677,7 +677,7 @@ export function registerSettingsCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (key: string, value: string, opts: JsonOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const result = await sdk.system.updateExperiments(
           experimentUpdate(key, value),
         );
@@ -695,7 +695,7 @@ export function registerSettingsCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (value: string, opts: JsonOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const config = await sdk.system.config();
         const result = await sdk.system.updateGeneralSettings(
           updateGeneralSetting(
@@ -714,7 +714,7 @@ export function registerSettingsCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: JsonOptions) => {
-        const config = await createCliBbSdk(getUrl()).system.config();
+        const config = await createCliPultSdk(getUrl()).system.config();
         const result = {
           bindings: config.keybindings,
           overrides: config.keybindingOverrides,
@@ -739,7 +739,7 @@ export function registerSettingsCommands(
           opts: JsonOptions & { platform?: "mac" | "windows" | "linux" },
         ) => {
           const command = keyboardCommandIdSchema.parse(commandInput);
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
           const config = await sdk.system.config();
           const next = config.keybindingOverrides.filter(
             (item) =>
@@ -771,7 +771,7 @@ export function registerSettingsCommands(
           commandInput: string | undefined,
           opts: JsonOptions & { platform?: "mac" | "windows" | "linux" },
         ) => {
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
           const config = await sdk.system.config();
           const command =
             commandInput === undefined
@@ -813,7 +813,7 @@ export function registerSettingsCommands(
                 serverUrl: getUrl(),
                 target,
               });
-        const result = await createCliBbSdk(getUrl()).system.usageLimits({
+        const result = await createCliPultSdk(getUrl()).system.usageLimits({
           hostId,
           refresh: opts.refresh,
         });
@@ -828,7 +828,7 @@ export function registerSettingsCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: JsonOptions & { force?: boolean }) => {
-        const result = await createCliBbSdk(getUrl()).system.version({
+        const result = await createCliPultSdk(getUrl()).system.version({
           force: opts.force,
         });
         printJsonResult(result);
@@ -841,7 +841,7 @@ export function registerSettingsCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: JsonOptions) => {
-        const result = await createCliBbSdk(getUrl()).system.reloadConfig();
+        const result = await createCliPultSdk(getUrl()).system.reloadConfig();
         if (outputJson(opts, result)) return;
         console.log("Configuration reloaded");
       }),

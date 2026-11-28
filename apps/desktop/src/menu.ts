@@ -6,7 +6,7 @@ import {
   type BaseWindow,
   type MenuItemConstructorOptions,
 } from "electron";
-import type { BbDesktopZoomCommand } from "@bb/desktop-contract";
+import type { PultDesktopZoomCommand } from "@pult/desktop-contract";
 import type { ApplicationMenuAccelerators } from "./desktop-menu-shortcuts.js";
 
 const LOCAL_LOGS_MENU_LABEL = "Local Logs";
@@ -31,7 +31,7 @@ export interface InstallApplicationMenuArgs {
     browserWindow: BaseWindow | undefined,
     ignoreCache: boolean,
   ): void;
-  zoomFocusedPage(command: BbDesktopZoomCommand): void;
+  zoomFocusedPage(command: PultDesktopZoomCommand): void;
   closeWindowOrSideTab(browserWindow: BaseWindow | undefined): void;
   createNewWindow(): void;
   openLocalLogs(): void;

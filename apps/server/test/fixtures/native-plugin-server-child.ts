@@ -2,8 +2,8 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import pino from "pino";
 import { z } from "zod";
-import { upsertInstalledPlugin } from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
+import { upsertInstalledPlugin } from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
 import { createPluginService } from "../../src/services/plugins/plugin-service.js";
 import { createAiServiceRegistry } from "../../src/services/ai/ai-service-registry.js";
 import { createNoopTelemetryService } from "../../src/services/system/telemetry.js";
@@ -45,7 +45,7 @@ async function execute(
       if (request.kind === "prebuilt") {
         upsertInstalledPlugin(db, {
           id: "native-externals",
-          source: "git:github.com/acme/bb-plugin-native-externals@v1",
+          source: "git:github.com/acme/pult-plugin-native-externals@v1",
           rootDir: request.rootDir,
           version: "0.1.0",
           enabled: true,
@@ -53,7 +53,7 @@ async function execute(
           provenance: { kind: "direct" },
           sourceIntent: {
             kind: "git",
-            url: "https://github.com/acme/bb-plugin-native-externals",
+            url: "https://github.com/acme/pult-plugin-native-externals",
             subdirectory: null,
             selector: { kind: "ref", ref: "v1", refKind: "branch" },
           },

@@ -2,8 +2,8 @@ import {
   getProjectExecutionDefaults,
   getThread,
   upsertProjectExecutionDefaults,
-} from "@bb/db";
-import type { ResolvedThreadExecutionOptions, Thread } from "@bb/domain";
+} from "@pult/db";
+import type { ResolvedThreadExecutionOptions, Thread } from "@pult/domain";
 import type { AppDeps } from "../../types.js";
 import type {
   ThreadCreateServiceRequest,

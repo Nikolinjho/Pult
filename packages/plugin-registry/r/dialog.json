@@ -3,18 +3,18 @@
   "name": "dialog",
   "type": "registry:ui",
   "title": "dialog",
-  "description": "BB ui \"dialog\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"dialog\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "dependencies": [
     "@radix-ui/react-dialog",
     "@radix-ui/react-slot"
   ],
   "registryDependencies": [
-    "@bb/icon",
-    "@bb/overlay-trigger",
-    "@bb/portal-scope",
-    "@bb/responsive-overlay",
-    "@bb/use-browser-dimming-modal",
-    "@bb/utils"
+    "@pult/icon",
+    "@pult/overlay-trigger",
+    "@pult/portal-scope",
+    "@pult/responsive-overlay",
+    "@pult/use-browser-dimming-modal",
+    "@pult/utils"
   ],
   "files": [
     {

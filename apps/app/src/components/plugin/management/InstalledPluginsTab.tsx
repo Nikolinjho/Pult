@@ -1,10 +1,10 @@
 import { usePluginEnabledMutation } from "@/components/plugin/usePluginEnabledMutation";
-import { EmptyState } from "@bb/shared-ui/empty-state";
-import { Switch } from "@bb/shared-ui/switch";
-import { ResourceIconFrame } from "@bb/shared-ui/resource-list";
+import { EmptyState } from "@pult/shared-ui/empty-state";
+import { Switch } from "@pult/shared-ui/switch";
+import { ResourceIconFrame } from "@pult/shared-ui/resource-list";
 import type { PluginListItem } from "@/hooks/queries/plugin-settings-queries";
 import { pluginNeedsAttention } from "@/hooks/usePluginAttention";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { cn } from "@pult/shared-ui/lib/utils";
 import {
   pluginRowStatusSignal,
   pluginRuntimeStatusPresentation,

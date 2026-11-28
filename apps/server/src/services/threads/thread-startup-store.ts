@@ -6,7 +6,7 @@ import {
   setStartingThreadProvisioningStartupContext,
   type DbConnection,
   type DbTransaction,
-} from "@bb/db";
+} from "@pult/db";
 import {
   environmentMachineSelectionSchema,
   jsonValueSchema,
@@ -14,7 +14,7 @@ import {
   resolvedThreadExecutionOptionsSchema,
   clientTurnRequestIdSchema,
   threadTurnInitiatorSchema,
-} from "@bb/domain";
+} from "@pult/domain";
 
 const reuseIntentSchema = z.object({
   type: z.literal("reuse"),

@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import {
   type TestConnectDb,
   createTestConnectDb,
-} from "@bb/connect-db-pg/testing";
+} from "@pult/connect-db-pg/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   account,
@@ -20,7 +20,7 @@ import {
   verification,
   first,
   type ConnectDb,
-} from "@bb/connect-db";
+} from "@pult/connect-db";
 
 import {
   invalidateSessionCookie,

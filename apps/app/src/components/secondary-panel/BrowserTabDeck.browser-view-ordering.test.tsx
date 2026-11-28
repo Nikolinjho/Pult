@@ -9,19 +9,19 @@ import {
   waitFor,
 } from "@testing-library/react";
 import type {
-  BbDesktopBrowserApi,
-  BbDesktopBrowserAttachRequest,
-  BbDesktopBrowserSetBoundsRequest,
-  BbDesktopBrowserSetVisibleRequest,
-  BbDesktopBrowserState,
-} from "@bb/desktop-contract";
+  PultDesktopBrowserApi,
+  PultDesktopBrowserAttachRequest,
+  PultDesktopBrowserSetBoundsRequest,
+  PultDesktopBrowserSetVisibleRequest,
+  PultDesktopBrowserState,
+} from "@pult/desktop-contract";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BrowserFixedPanelTab } from "@/lib/fixed-panel-tabs-state";
 import {
-  createBbDesktopApi,
+  createPultDesktopApi,
   createNoopDesktopBrowserApi,
-} from "@/test/bb-desktop-test-utils";
-import { POINTER_COARSE_QUERY } from "@bb/shared-ui/hooks/use-pointer-coarse";
+} from "@/test/pult-desktop-test-utils";
+import { POINTER_COARSE_QUERY } from "@pult/shared-ui/hooks/use-pointer-coarse";
 import { sdk } from "@/lib/sdk";
 import { BrowserTabDeck } from "./BrowserTabDeck";
 import { BrowserTabLifecycleObserver } from "./BrowserTabLifecycleObserver";
@@ -31,24 +31,24 @@ import {
 } from "./browserViewVisibilityCoordinator";
 
 type BrowserCall =
-  | { type: "attach"; request: BbDesktopBrowserAttachRequest }
+  | { type: "attach"; request: PultDesktopBrowserAttachRequest }
   | { type: "detach"; tabId: string }
-  | { type: "setBounds"; request: BbDesktopBrowserSetBoundsRequest }
-  | { type: "setVisible"; request: BbDesktopBrowserSetVisibleRequest }
+  | { type: "setBounds"; request: PultDesktopBrowserSetBoundsRequest }
+  | { type: "setVisible"; request: PultDesktopBrowserSetVisibleRequest }
   | {
       type: "setVisibleWithoutFocus";
-      request: BbDesktopBrowserSetVisibleRequest;
+      request: PultDesktopBrowserSetVisibleRequest;
     };
 
 interface RecordingBrowserApi {
-  api: BbDesktopBrowserApi;
+  api: PultDesktopBrowserApi;
   calls: BrowserCall[];
   detachments: string[];
-  attachments: BbDesktopBrowserAttachRequest[];
-  bounds: BbDesktopBrowserSetBoundsRequest[];
-  emitState: (state: BbDesktopBrowserState) => void;
-  visibility: BbDesktopBrowserSetVisibleRequest[];
-  visibilityWithoutFocus: BbDesktopBrowserSetVisibleRequest[];
+  attachments: PultDesktopBrowserAttachRequest[];
+  bounds: PultDesktopBrowserSetBoundsRequest[];
+  emitState: (state: PultDesktopBrowserState) => void;
+  visibility: PultDesktopBrowserSetVisibleRequest[];
+  visibilityWithoutFocus: PultDesktopBrowserSetVisibleRequest[];
 }
 
 const BROWSER_PANEL_RECT = new DOMRect(12, 24, 420, 260);
@@ -75,13 +75,13 @@ function makeBrowserTab(id: string, url: string): BrowserFixedPanelTab {
 
 function createRecordingBrowserApi(): RecordingBrowserApi {
   const calls: BrowserCall[] = [];
-  const attachments: BbDesktopBrowserAttachRequest[] = [];
-  const bounds: BbDesktopBrowserSetBoundsRequest[] = [];
+  const attachments: PultDesktopBrowserAttachRequest[] = [];
+  const bounds: PultDesktopBrowserSetBoundsRequest[] = [];
   const detachments: string[] = [];
-  const stateListeners: Array<(state: BbDesktopBrowserState) => void> = [];
-  const visibility: BbDesktopBrowserSetVisibleRequest[] = [];
-  const visibilityWithoutFocus: BbDesktopBrowserSetVisibleRequest[] = [];
-  const api: BbDesktopBrowserApi = {
+  const stateListeners: Array<(state: PultDesktopBrowserState) => void> = [];
+  const visibility: PultDesktopBrowserSetVisibleRequest[] = [];
+  const visibilityWithoutFocus: PultDesktopBrowserSetVisibleRequest[] = [];
+  const api: PultDesktopBrowserApi = {
     ...createNoopDesktopBrowserApi(),
     attach(request) {
       attachments.push(request);
@@ -129,8 +129,8 @@ function createRecordingBrowserApi(): RecordingBrowserApi {
   };
 }
 
-function installDesktopBrowser(api: BbDesktopBrowserApi): void {
-  window.bbDesktop = createBbDesktopApi(desktopInfo, api);
+function installDesktopBrowser(api: PultDesktopBrowserApi): void {
+  window.pultDesktop = createPultDesktopApi(desktopInfo, api);
 }
 
 function createMatchMedia(
@@ -192,7 +192,7 @@ describe("BrowserTabLifecycleObserver", () => {
     cleanup();
     vi.restoreAllMocks();
     resetBrowserViewPersistence();
-    delete window.bbDesktop;
+    delete window.pultDesktop;
   });
 
   it("destroys a closed browser view exactly once without an active deck", async () => {
@@ -236,7 +236,7 @@ describe("BrowserTabDeck native browser first-show ordering", () => {
     vi.restoreAllMocks();
     resetBrowserViewPersistence();
     window.localStorage.clear();
-    delete window.bbDesktop;
+    delete window.pultDesktop;
     Object.defineProperty(window, "matchMedia", {
       configurable: true,
       writable: true,
@@ -314,8 +314,8 @@ describe("BrowserTabDeck native browser first-show ordering", () => {
       "listInstances",
     ).mockResolvedValue({
       instances: [
-        { ...desktopTarget, label: "BB window 1" },
-        { ...desktopTarget, instanceId: "elsewhere", label: "BB window 2" },
+        { ...desktopTarget, label: "Pult window 1" },
+        { ...desktopTarget, instanceId: "elsewhere", label: "Pult window 2" },
       ],
     });
     render(renderTargetDeck(savedTab({ instanceId: "elsewhere" })));
@@ -365,7 +365,7 @@ describe("BrowserTabDeck native browser first-show ordering", () => {
       sdk.experimental_desktopBrowsers,
       "listInstances",
     ).mockResolvedValue({
-      instances: [{ ...desktopTarget, label: "BB window 1" }],
+      instances: [{ ...desktopTarget, label: "Pult window 1" }],
     });
     render(renderTargetDeck(savedTab({ instanceId: "closed-window" })));
     await waitFor(() => expect(attachments).toHaveLength(1));
@@ -387,7 +387,7 @@ describe("BrowserTabDeck native browser first-show ordering", () => {
       sdk.experimental_desktopBrowsers,
       "listInstances",
     ).mockResolvedValue({
-      instances: [{ ...desktopTarget, label: "BB window 1" }],
+      instances: [{ ...desktopTarget, label: "Pult window 1" }],
     });
     const orphan = savedTab({ instanceId: "closed-window" });
     const view = render(renderTargetDeck(orphan));
@@ -427,7 +427,7 @@ describe("BrowserTabDeck native browser first-show ordering", () => {
       sdk.experimental_desktopBrowsers,
       "listInstances",
     ).mockResolvedValue({
-      instances: [{ ...desktopTarget, label: "BB window 1" }],
+      instances: [{ ...desktopTarget, label: "Pult window 1" }],
     });
     render(renderTargetDeck(savedTab({ instanceId: "closed-window" })));
     expect(screen.queryByText("Reconnecting to this tab")).toBeNull();
@@ -482,7 +482,7 @@ describe("BrowserTabDeck native browser first-show ordering", () => {
       .mockRejectedValueOnce(new Error("host busy"))
       .mockRejectedValueOnce(new Error("host busy"))
       .mockResolvedValue({
-        instances: [{ ...desktopTarget, label: "BB window 1" }],
+        instances: [{ ...desktopTarget, label: "Pult window 1" }],
       });
     render(renderTargetDeck(savedTab({ instanceId: "closed-window" })));
     await waitFor(() => expect(attachments).toHaveLength(1), { timeout: 3000 });

@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from "react";
-import type { ExperimentalThreadHeaderTitleProps } from "@get-bb/plugin-sdk";
+import type { ExperimentalThreadHeaderTitleProps } from "@pult/plugin-sdk";
 import { PluginSlotMount } from "@/components/plugin/PluginSlotMount";
 import {
   usePluginSlotKind,

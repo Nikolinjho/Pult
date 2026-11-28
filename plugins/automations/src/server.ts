@@ -1,4 +1,4 @@
-import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import type { BbPluginApi } from "@pult/plugin-sdk";
 import { listRunningAutomationRuns, migrations } from "./data.js";
 import { ingestLegacyImport } from "./legacy-import.js";
 import { pluginDataDirFromDb } from "./path.js";
@@ -13,29 +13,29 @@ import { createScriptRunScope } from "./script-runner.js";
 import { createAutomationService } from "./service.js";
 import { sleep, sweepDueAutomations, SWEEP_INTERVAL_MS } from "./sweep.js";
 
-export default async function plugin(bb: BbPluginApi) {
-  const db = bb.storage.database();
-  bb.storage.migrate(db, migrations);
+export default async function plugin(pult: BbPluginApi) {
+  const db = pult.storage.database();
+  pult.storage.migrate(db, migrations);
   const pluginDataDir = pluginDataDirFromDb(db);
-  await ingestLegacyImport({ bb, db, pluginDataDir });
+  await ingestLegacyImport({ pult, db, pluginDataDir });
   const scriptRuns = createScriptRunScope();
-  bb.onDispose(() => scriptRuns.stop());
+  pult.onDispose(() => scriptRuns.stop());
 
   const service = createAutomationService({
-    bb,
+    pult,
     db,
     pluginDataDir,
     scriptRuns,
   });
 
-  bb.rpc.register(automationRpcContract, createRpcHandlers(service));
-  registerAutomationCli({ bb, service });
+  pult.rpc.register(automationRpcContract, createRpcHandlers(service));
+  registerAutomationCli({ pult, service });
 
-  bb.events.on("experimental_thread.settled", (event) => {
-    settleAutomationRunsForThread(bb, db, event);
+  pult.events.on("experimental_thread.settled", (event) => {
+    settleAutomationRunsForThread(pult, db, event);
   });
 
-  bb.background.service("automation-sweep", {
+  pult.background.service("automation-sweep", {
     async start(signal) {
       let uncheckedRuns: ReadonlySet<string> = new Set(
         listRunningAutomationRuns(db).map((run) => run.id),
@@ -45,19 +45,19 @@ export default async function plugin(bb: BbPluginApi) {
         try {
           if (uncheckedRuns.size > 0) {
             uncheckedRuns = await reconcileRunningAutomationRuns(
-              bb,
+              pult,
               db,
               uncheckedRuns,
             );
           }
-          serverHostId ??= (await bb.sdk.system.config()).primaryHostId;
-          await sweepDueAutomations(bb, db, {
+          serverHostId ??= (await pult.sdk.system.config()).primaryHostId;
+          await sweepDueAutomations(pult, db, {
             pluginDataDir,
             serverHostId,
             scriptRuns,
           });
         } catch (error) {
-          bb.log.error(`Automation sweep failed: ${errorMessage(error)}`);
+          pult.log.error(`Automation sweep failed: ${errorMessage(error)}`);
         }
         await sleep(SWEEP_INTERVAL_MS, signal);
       }

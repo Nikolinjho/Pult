@@ -22,11 +22,11 @@ function shellQuote(value: string): string {
   return `'${value.replace(/'/gu, "'\\''")}'`;
 }
 
-describe("bb bin wrapper", () => {
+describe("Pult bin wrapper", () => {
   let tempRoot: string;
 
   beforeEach(async () => {
-    tempRoot = await mkdtemp(join(tmpdir(), "bb-cli-bin-"));
+    tempRoot = await mkdtemp(join(tmpdir(), "pult-cli-bin-"));
   });
 
   afterEach(async () => {
@@ -39,13 +39,13 @@ describe("bb bin wrapper", () => {
     await mkdir(fakeBinDir, { recursive: true });
     await writeFile(
       join(fakeRepoRoot, "package.json"),
-      JSON.stringify({ name: "bb", private: true }),
+      JSON.stringify({ name: "pult", private: true }),
     );
     await copyFile(
-      join(repoRoot, "apps", "cli", "bin", "bb"),
-      join(fakeBinDir, "bb"),
+      join(repoRoot, "apps", "cli", "bin", "pult"),
+      join(fakeBinDir, "pult"),
     );
-    await chmod(join(fakeBinDir, "bb"), 0o755);
+    await chmod(join(fakeBinDir, "pult"), 0o755);
     return fakeRepoRoot;
   }
 
@@ -61,7 +61,7 @@ describe("bb bin wrapper", () => {
   it("builds the source CLI before executing when dist is missing", async ({
     skip,
   }) => {
-    skip(process.platform === "win32", "bin/bb is a POSIX sh wrapper");
+    skip(process.platform === "win32", "bin/pult is a POSIX sh wrapper");
     const fakeRepoRoot = await createFakeRepo();
     const pnpmArgsPath = join(tempRoot, "pnpm-args.txt");
     const fakePnpmDir = await writeFakePnpm(`#!/bin/sh
@@ -82,7 +82,7 @@ NODE
 `);
 
     const result = await execFileAsync(
-      join(fakeRepoRoot, "apps", "cli", "bin", "bb"),
+      join(fakeRepoRoot, "apps", "cli", "bin", "pult"),
       ["status", "--json"],
       {
         cwd: fakeRepoRoot,
@@ -103,7 +103,7 @@ NODE
   });
 
   it("uses the built CLI directly when dist exists", async ({ skip }) => {
-    skip(process.platform === "win32", "bin/bb is a POSIX sh wrapper");
+    skip(process.platform === "win32", "bin/pult is a POSIX sh wrapper");
     const fakeRepoRoot = await createFakeRepo();
     const fakeDistDir = join(fakeRepoRoot, "apps", "cli", "dist");
     const pnpmCalledPath = join(tempRoot, "pnpm-called.txt");
@@ -118,7 +118,7 @@ exit 42
     );
 
     const result = await execFileAsync(
-      join(fakeRepoRoot, "apps", "cli", "bin", "bb"),
+      join(fakeRepoRoot, "apps", "cli", "bin", "pult"),
       ["--help"],
       {
         cwd: fakeRepoRoot,

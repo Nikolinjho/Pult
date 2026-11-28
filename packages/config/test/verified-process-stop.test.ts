@@ -1,11 +1,11 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { hasExited, waitForExit } from "@bb/test-helpers";
+import { hasExited, waitForExit } from "@pult/test-helpers";
 import { expect, it, onTestFinished } from "vitest";
 import { stopVerifiedProcess } from "../src/verified-process-stop.js";
 
 it("verifies a real process's command and start time before stopping it", async () => {
-  const token = `bb-process-identity-${crypto.randomUUID()}`;
+  const token = `pult-process-identity-${crypto.randomUUID()}`;
   const startedAt = new Date().toISOString();
   const child = spawn(
     process.execPath,

@@ -1,4 +1,4 @@
-import type { OperationResponse } from "@bb/server-contract";
+import type { OperationResponse } from "@pult/server-contract";
 
 export function operationComplete(): OperationResponse {
   return { ok: true, progress: "complete" };

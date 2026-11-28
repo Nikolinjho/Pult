@@ -14,7 +14,7 @@ import {
   type PendingInteractionApprovalDecision,
   type PendingInteractionApprovalSubject,
   type PendingInteractionCreate,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   cleanup,
   createApprovalResolution,
@@ -112,7 +112,7 @@ describe("interactive request scenarios", () => {
   }, 60_000);
 
   it.concurrent("routes Claude Read prompts as semantic permission-grant approvals", async () => {
-    const outsideDir = mkdtempSync(join(tmpdir(), "bb-claude-read-"));
+    const outsideDir = mkdtempSync(join(tmpdir(), "pult-claude-read-"));
     const filePath = join(
       outsideDir,
       createTempFileName("claude-read-approval"),
@@ -304,7 +304,7 @@ describe("interactive request scenarios", () => {
 
   it.concurrent("blocks Claude workspace-write outside-workspace Bash without interactive requests when escalation is deny", async () => {
     const ctx = createTestRuntime("claude-code");
-    const outsideDir = mkdtempSync(join(tmpdir(), "bb-claude-outside-"));
+    const outsideDir = mkdtempSync(join(tmpdir(), "pult-claude-outside-"));
     const filePath = join(
       outsideDir,
       createTempFileName("claude-outside-bash-denied"),
@@ -427,7 +427,7 @@ describe("interactive request scenarios", () => {
     const ctx = createTestRuntime("codex", {
       onInteractiveRequest: createApprovalResolution,
     });
-    const outsideDir = mkdtempSync(join(process.cwd(), ".bb-codex-outside-"));
+    const outsideDir = mkdtempSync(join(process.cwd(), ".pult-codex-outside-"));
     const filePath = join(
       outsideDir,
       createTempFileName("codex-outside-write"),
@@ -489,7 +489,7 @@ describe("interactive request scenarios", () => {
 
   it.concurrent("allows Codex automatic review to approve an outside-workspace write without user interaction", async () => {
     const ctx = createTestRuntime("codex");
-    const outsideDir = mkdtempSync(join(process.cwd(), ".bb-codex-auto-"));
+    const outsideDir = mkdtempSync(join(process.cwd(), ".pult-codex-auto-"));
     const filePath = join(outsideDir, createTempFileName("codex-auto-write"));
     const token = createToken("CODEX_AUTO_APPROVED");
 
@@ -544,7 +544,7 @@ describe("interactive request scenarios", () => {
       onInteractiveRequest: createApprovalResolution,
     });
     const outsideDir = mkdtempSync(
-      join(process.cwd(), ".bb-codex-file-change-"),
+      join(process.cwd(), ".pult-codex-file-change-"),
     );
     const fileName = createTempFileName("codex-outside-file-change");
     const filePath = join(outsideDir, fileName);
@@ -659,7 +659,7 @@ describe("interactive request scenarios", () => {
       },
     });
     const outsideDir = mkdtempSync(
-      join(process.cwd(), ".bb-codex-user-denied-"),
+      join(process.cwd(), ".pult-codex-user-denied-"),
     );
     const fileName = createTempFileName("codex-user-denied");
     const filePath = join(outsideDir, fileName);
@@ -735,7 +735,7 @@ describe("interactive request scenarios", () => {
     const ctx = createTestRuntime("claude-code", {
       onInteractiveRequest: createApprovalResolution,
     });
-    const outsideDir = mkdtempSync(join(process.cwd(), ".bb-claude-bash-"));
+    const outsideDir = mkdtempSync(join(process.cwd(), ".pult-claude-bash-"));
     const fileName = "note.txt";
     const filePath = join(outsideDir, fileName);
     const token = "sample text";
@@ -815,7 +815,7 @@ describe("interactive request scenarios", () => {
     const ctx = createTestRuntime("claude-code", {
       onInteractiveRequest: createApprovalResolution,
     });
-    const outsideDir = mkdtempSync(join(process.cwd(), ".bb-claude-write-"));
+    const outsideDir = mkdtempSync(join(process.cwd(), ".pult-claude-write-"));
     const fileName = createTempFileName("claude-write-tool");
     const filePath = join(outsideDir, fileName);
     const token = createToken("CLAUDE_OUTSIDE_WRITE_TOOL_APPROVED");
@@ -1004,7 +1004,7 @@ describe("interactive request scenarios", () => {
         };
       },
     });
-    const outsideDir = mkdtempSync(join(process.cwd(), ".bb-claude-denied-"));
+    const outsideDir = mkdtempSync(join(process.cwd(), ".pult-claude-denied-"));
     const fileName = createTempFileName("claude-user-denied");
     const filePath = join(outsideDir, fileName);
     const token = createToken("CLAUDE_OUTSIDE_USER_DENIED");
@@ -1070,7 +1070,7 @@ describe("interactive request scenarios", () => {
 
   it.concurrent("allows Claude automatic review to approve an outside-workspace Bash write without user interaction", async () => {
     const ctx = createTestRuntime("claude-code");
-    const outsideDir = mkdtempSync(join(process.cwd(), ".bb-claude-auto-"));
+    const outsideDir = mkdtempSync(join(process.cwd(), ".pult-claude-auto-"));
     const filePath = join(outsideDir, createTempFileName("claude-auto-write"));
     const token = createToken("CLAUDE_AUTO_APPROVED");
 

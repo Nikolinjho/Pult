@@ -2,7 +2,7 @@ import {
   experimental_BbHttpError,
   experimental_PluginRpcRefusal,
   type BbPluginApi,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import {
   GIT_DIFF_MAX_DIFF_BYTES,
   GIT_DIFF_MAX_FILE_LIST_BYTES,
@@ -20,8 +20,8 @@ import {
   joinHostPath,
   resolveEnvironmentMergeBaseBranch,
   type GitBranchOptions,
-} from "@bb/domain";
-import { createAsyncTtlMemo } from "@bb/async-cache";
+} from "@pult/domain";
+import { createAsyncTtlMemo } from "@pult/async-cache";
 
 const READ_CACHE_TTL_MS = 3_000;
 const READ_CACHE_MAX_ENTRIES = 1_024;
@@ -95,11 +95,11 @@ function fileReadFailure(error: unknown): {
 }
 
 export async function requireGitEnvironment(
-  bb: BbPluginApi,
+  pult: BbPluginApi,
   environmentId: string,
 ): Promise<Environment> {
   try {
-    return await bb.sdk.environments.get({ environmentId });
+    return await pult.sdk.environments.get({ environmentId });
   } catch (error) {
     if (error instanceof experimental_BbHttpError && error.status === 404) {
       throw new experimental_PluginRpcRefusal({
@@ -188,8 +188,8 @@ export interface GitReads {
   clearHostCaches(hostId: string): void;
 }
 
-function createHostClient(bb: BbPluginApi) {
-  const host = bb.hosts.experimental_client({ contract: gitHostContract });
+function createHostClient(pult: BbPluginApi) {
+  const host = pult.hosts.experimental_client({ contract: gitHostContract });
   return {
     call<Method extends keyof typeof gitHostContract & string>(
       method: Method,
@@ -218,17 +218,17 @@ function resolveFileSideRef(query: GitFileSideQuery): string | null {
 }
 
 export function createGitReads(
-  bb: BbPluginApi,
+  pult: BbPluginApi,
   freshness: (environmentId: string, shared: boolean) => GitReadFreshness,
 ): GitReads {
-  const host = createHostClient(bb);
+  const host = createHostClient(pult);
   const statusCache = createReadMemo<GitStatusResult>();
   const filesCache = createReadMemo<GitFilesResult>();
 
   async function requireReady(
     environmentId: string,
   ): Promise<ReadyGitEnvironment | null> {
-    const environment = await requireGitEnvironment(bb, environmentId);
+    const environment = await requireGitEnvironment(pult, environmentId);
     const path = requireWorkspacePath(environment);
     if (!environment.isGitRepo) return null;
     return { environment, hostId: environment.hostId, path };
@@ -331,7 +331,7 @@ export function createGitReads(
       return { outcome: "available", patches };
     },
     async fileSide(environmentId, query) {
-      const environment = await requireGitEnvironment(bb, environmentId);
+      const environment = await requireGitEnvironment(pult, environmentId);
       const rootPath = requireWorkspacePath(environment);
       const relativePath = query.path.replace(/^\/+/u, "");
       const path =
@@ -347,7 +347,7 @@ export function createGitReads(
       }
       const ref = resolveFileSideRef(query);
       try {
-        const file = await bb.sdk.files.read({
+        const file = await pult.sdk.files.read({
           hostId: environment.hostId,
           path,
           rootPath,
@@ -370,7 +370,7 @@ export function createGitReads(
       }
     },
     async branches({ environmentId, query, limit, selectedBranch }) {
-      const environment = await requireGitEnvironment(bb, environmentId);
+      const environment = await requireGitEnvironment(pult, environmentId);
       const path = requireWorkspacePath(environment);
       return host.call(
         "branches",
@@ -384,7 +384,7 @@ export function createGitReads(
       );
     },
     async fetchRemoteBranches(environmentId) {
-      const environment = await requireGitEnvironment(bb, environmentId);
+      const environment = await requireGitEnvironment(pult, environmentId);
       return host.call(
         "fetchRemoteBranches",
         { path: requireWorkspacePath(environment) },

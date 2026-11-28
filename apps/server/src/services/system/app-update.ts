@@ -9,8 +9,8 @@ import {
   type AppUpdateTarget,
   type LauncherAppUpdateStatus,
   type SourceUpdateCheck,
-} from "@bb/config/app-update";
-import type { AppSurface } from "@bb/config/app-surface";
+} from "@pult/config/app-update";
+import type { AppSurface } from "@pult/config/app-surface";
 import type {
   SystemAppUpdateActivity,
   SystemAppUpdateAvailable,
@@ -18,7 +18,7 @@ import type {
   SystemAppUpdateRevision,
   SystemAppUpdateStatus,
   SystemAppUpdateSupport,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { ApiError } from "../../errors.js";
 import type { ServerLogger, ServerRuntimeConfig } from "../../types.js";
 import type { AppUpdateSendHold } from "./app-update-send-hold.js";
@@ -56,14 +56,14 @@ export function runningThreadsError(
     409,
     "threads_running",
     threadsResume
-      ? `${running} Updating restarts bb, and ${count === 1 ? "it resumes" : "they resume"} after the update.`
-      : `${running} Updating restarts bb and interrupts ${count === 1 ? "it" : "them"}.`,
+      ? `${running} Updating restarts Pult, and ${count === 1 ? "it resumes" : "they resume"} after the update.`
+      : `${running} Updating restarts Pult and interrupts ${count === 1 ? "it" : "them"}.`,
     { details: { runningThreadCount: count } },
   );
 }
 
 export function threadsStartedMessage(count: number): string {
-  return `${String(count)} thread${count === 1 ? "" : "s"} started while bb was downloading the update. Update again to restart.`;
+  return `${String(count)} thread${count === 1 ? "" : "s"} started while Pult was downloading the update. Update again to restart.`;
 }
 
 interface CreateAppUpdateServiceArgs {
@@ -302,7 +302,7 @@ export function createAppUpdateService(
           available: null,
           blocked: {
             reason: "fetch-failed",
-            message: "Couldn't check for a newer bb release.",
+            message: "Couldn't check for a newer Pult release.",
           },
         };
       }
@@ -428,7 +428,7 @@ export function createAppUpdateService(
         throw new ApiError(
           409,
           "app_update_unavailable",
-          "bb is already up to date.",
+          "Pult is already up to date.",
         );
       }
       if (runningThreads.kind === "wait") {
@@ -454,7 +454,7 @@ export function createAppUpdateService(
         throw new ApiError(
           409,
           "app_update_unavailable",
-          "bb is already up to date.",
+          "Pult is already up to date.",
         );
       }
       runningThreadsPolicy = runningThreads;
@@ -469,7 +469,7 @@ export function createAppUpdateService(
       }
       args.logger.info(
         { targetVersion: available.version, targetCommit: available.commit },
-        "In-app bb update requested",
+        "In-app Pult update requested",
       );
       return getStatus({ forceRefresh: false });
     },

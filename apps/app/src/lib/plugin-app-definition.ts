@@ -1,5 +1,5 @@
-import type { PluginAppDefinition, PluginAppSetup } from "@get-bb/plugin-sdk";
-import { collectPluginAppRegistrations } from "@get-bb/plugin-sdk/internal/plugin-app-collector";
+import type { PluginAppDefinition, PluginAppSetup } from "@pult/plugin-sdk";
+import { collectPluginAppRegistrations } from "@pult/plugin-sdk/internal/plugin-app-collector";
 
 export { collectPluginAppRegistrations };
 

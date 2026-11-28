@@ -3,7 +3,7 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement, type ReactNode } from "react";
-import { replaceNewTabWithSecondaryPanelTabInState } from "@bb/client-core";
+import { replaceNewTabWithSecondaryPanelTabInState } from "@pult/client-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createBrowserFixedPanelTab,
@@ -24,7 +24,7 @@ import {
   useRemoveFixedRightTerminalTab,
   useUpdateFixedPanelTabsState,
 } from "./fixed-panel-tabs";
-import { BbHttpError } from "./sdk";
+import { PultHttpError } from "./sdk";
 import {
   getCachedThreadTabs,
   invalidateCachedThreadTabs,
@@ -83,15 +83,15 @@ describe("fixed panel tab server sync", () => {
     const tabs = [
       terminal,
       {
-        id: "plugin-fixed:bb--git:diff",
+        id: "plugin-fixed:pult--git:diff",
         kind: "plugin-fixed",
-        pluginId: "bb--git",
+        pluginId: "pult--git",
         tabId: "diff",
       },
       {
-        id: "plugin-fixed:bb--core:info",
+        id: "plugin-fixed:pult--core:info",
         kind: "plugin-fixed",
-        pluginId: "bb--core",
+        pluginId: "pult--core",
         tabId: "info",
       },
     ];
@@ -219,7 +219,7 @@ describe("fixed panel tab server sync", () => {
       .mockResolvedValueOnce({ revision: 0, tabs: [] })
       .mockResolvedValueOnce({ revision: 1, tabs: [serverTab] });
     apiMocks.updateThreadTabs.mockRejectedValueOnce(
-      new BbHttpError({
+      new PultHttpError({
         body: null,
         code: "thread_tabs_conflict",
         message: "changed",
@@ -388,7 +388,7 @@ describe("fixed panel tab server sync", () => {
           tabs: [originalTab, concurrentTab],
         });
         apiMocks.updateThreadTabs.mockRejectedValueOnce(
-          new BbHttpError({
+          new PultHttpError({
             body: null,
             code: "thread_tabs_conflict",
             message: "changed",
@@ -491,7 +491,7 @@ describe("fixed panel tab server sync", () => {
       });
     apiMocks.updateThreadTabs
       .mockRejectedValueOnce(
-        new BbHttpError({
+        new PultHttpError({
           body: null,
           code: "thread_tabs_conflict",
           message: "changed",

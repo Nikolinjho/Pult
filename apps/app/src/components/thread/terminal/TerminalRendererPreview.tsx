@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import "@xterm/xterm/css/xterm.css";
 import { attachPreviewSession } from "./terminal-preview-session";
-import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
-import { Button } from "@bb/shared-ui/button";
-import type { TerminalRenderer as Renderer } from "@bb/domain";
+import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
+import { Button } from "@pult/shared-ui/button";
+import type { TerminalRenderer as Renderer } from "@pult/domain";
 import {
   openTerminalEmulator,
   type TerminalEmulator,

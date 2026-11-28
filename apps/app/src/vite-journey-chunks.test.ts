@@ -31,7 +31,7 @@ function staticClosure(
 }
 
 it("merges each journey's used modules into one chunk without making another journey's entry eager", async () => {
-  const root = await realpath(await mkdtemp(join(tmpdir(), "bb-journey-")));
+  const root = await realpath(await mkdtemp(join(tmpdir(), "pult-journey-")));
   try {
     await Promise.all(
       Object.entries({

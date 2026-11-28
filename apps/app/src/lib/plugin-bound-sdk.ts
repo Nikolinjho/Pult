@@ -4,15 +4,15 @@ import {
 } from "@/hooks/mutations/thread-state-mutations";
 import { createThreadMutationBatcher } from "@/hooks/mutations/thread-mutation-batcher";
 import type {
-  BbSdkAreas,
+  PultSdkAreas,
   ThreadForkArgs,
   PluginThreadMetadataListArgs,
   ThreadPluginMetadataArgs,
   ThreadPluginMetadataUpdateArgs,
   ThreadSpawnArgs,
-} from "@bb/sdk";
+} from "@pult/sdk";
 import type { QueryClient } from "@tanstack/react-query";
-import type { PluginBrowserBbSdk } from "@get-bb/plugin-sdk";
+import type { PluginBrowserBbSdk } from "@pult/plugin-sdk";
 import { invalidateEnvironmentActionQueries } from "@/hooks/cache-owners/environment-cache-effects";
 import {
   beginEnvironmentNameUpdateTransaction,
@@ -48,7 +48,7 @@ function withPluginThreadAttribution<
 }
 
 export function bindSdkToPlugin(
-  sdk: BbSdkAreas,
+  sdk: PultSdkAreas,
   pluginId: string,
   queryClient: QueryClient,
 ): PluginBrowserBbSdk {
@@ -298,11 +298,11 @@ export function bindSdkToPlugin(
 
 const boundSdkByQueryClient = new WeakMap<
   QueryClient,
-  WeakMap<BbSdkAreas, Map<string, PluginBrowserBbSdk>>
+  WeakMap<PultSdkAreas, Map<string, PluginBrowserBbSdk>>
 >();
 
 export function getPluginBoundSdk(
-  sdk: BbSdkAreas,
+  sdk: PultSdkAreas,
   pluginId: string,
   queryClient: QueryClient,
 ): PluginBrowserBbSdk {

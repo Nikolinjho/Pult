@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { getLatestThreadSequence, listQueuedThreadMessages } from "@bb/db";
+import { getLatestThreadSequence, listQueuedThreadMessages } from "@pult/db";
 import {
   createStandaloneBuiltinCompactCommandInput,
   turnRequestEventDataSchema,
   turnScope,
-} from "@bb/domain";
-import type { ClientTurnRequestId } from "@bb/domain";
+} from "@pult/domain";
+import type { ClientTurnRequestId } from "@pult/domain";
 import { runThreadLifecycleTransaction } from "../../src/services/threads/lifecycle/run.js";
 import { sendNextQueuedMessageIfPresent } from "../../src/services/threads/queued-messages.js";
 import { queueParentSystemMessage } from "../../src/services/threads/parent-system-messages.js";
@@ -25,7 +25,7 @@ import {
   seedTurnStarted,
 } from "../helpers/seed.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 function seedCompactableThread(
   harness: TestAppHarness,

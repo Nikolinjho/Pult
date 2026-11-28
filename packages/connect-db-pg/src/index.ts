@@ -1,4 +1,4 @@
-import { type ConnectDb, schema } from "@bb/connect-db";
+import { type ConnectDb, schema } from "@pult/connect-db";
 import { drizzle } from "drizzle-orm/node-postgres";
 import type { Client, QueryConfig } from "pg";
 import { connectPg } from "./pg-client.js";

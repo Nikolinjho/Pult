@@ -1,7 +1,7 @@
 import type { HTMLAttributes } from "react";
-import { Button } from "@bb/shared-ui/button";
-import { cn } from "@bb/shared-ui/lib/utils";
-import { Skeleton } from "@bb/shared-ui/skeleton";
+import { Button } from "@pult/shared-ui/button";
+import { cn } from "@pult/shared-ui/lib/utils";
+import { Skeleton } from "@pult/shared-ui/skeleton";
 
 export type ComposerLoadingShape = "thread" | "thread-compact" | "new-thread";
 

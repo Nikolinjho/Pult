@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { BbHttpError } from "@bb/sdk/browser";
-import type { PluginInstallJob } from "@bb/server-contract";
+import { PultHttpError } from "@pult/sdk/browser";
+import type { PluginInstallJob } from "@pult/server-contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { startCatalogPluginInstall } from "@/hooks/queries/plugin-install-job-queries";
 import { makeInstalledPlugin } from "@/test/fixtures/plugins";
@@ -45,7 +45,7 @@ function job(
 ): PluginInstallJob {
   const fields = {
     id,
-    target: { kind: "catalog" as const, entryId, marketplace: "bb" },
+    target: { kind: "catalog" as const, entryId, marketplace: "pult" },
     displayName: entryId,
   };
   switch (state) {
@@ -73,7 +73,7 @@ function renderGuide() {
       () =>
         useOnboardingPluginChange({
           onboardingEntry: "first_run",
-          plugin: { pluginId, entryId: pluginId, marketplace: "bb", installed },
+          plugin: { pluginId, entryId: pluginId, marketplace: "pult", installed },
           trackInstall: guide.result.current,
         }),
       { wrapper },
@@ -184,7 +184,7 @@ describe("onboarding plugin changes", () => {
   });
 
   it("records why an install request was refused and rethrows it", async () => {
-    const refused = new BbHttpError({
+    const refused = new PultHttpError({
       body: null,
       code: "plugin_not_found",
       message: "Not found",

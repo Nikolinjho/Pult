@@ -6,9 +6,9 @@ import {
   deleteThreadSection,
   noopNotifier,
   upsertHost,
-} from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
-import { DEFAULT_MANAGED_BRANCH_PREFIX } from "@bb/domain";
+} from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
+import { DEFAULT_MANAGED_BRANCH_PREFIX } from "@pult/domain";
 import { ApiError } from "../../src/errors.js";
 import {
   buildSuggestedBranchName,
@@ -40,7 +40,7 @@ describe("buildSuggestedBranchName", () => {
         title: null,
         id: "thr_abc123def456",
       }),
-    ).toBe("bb/thr_abc123def456");
+    ).toBe("pult/thr_abc123def456");
   });
 
   it("includes a sanitized slug before the full thread ID", () => {
@@ -50,7 +50,7 @@ describe("buildSuggestedBranchName", () => {
         title: "Fix login flow!",
         id: "thr_abc123def456",
       }),
-    ).toBe("bb/fix-login-flow-thr_abc123def456");
+    ).toBe("pult/fix-login-flow-thr_abc123def456");
   });
 
   it("falls back to the full thread ID when the slug is empty after sanitizing", () => {
@@ -60,7 +60,7 @@ describe("buildSuggestedBranchName", () => {
         title: "!!!",
         id: "thr_abc123def456",
       }),
-    ).toBe("bb/thr_abc123def456");
+    ).toBe("pult/thr_abc123def456");
   });
 
   it("applies a configured prefix to both branch name shapes", () => {

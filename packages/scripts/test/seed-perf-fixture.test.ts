@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createMigratedConnection } from "@bb/db/testing";
-import { parseStoredThreadEvent } from "@bb/domain";
+import { createMigratedConnection } from "@pult/db/testing";
+import { parseStoredThreadEvent } from "@pult/domain";
 import { seedPerfFixture } from "../src/lib/seed-perf-fixture.js";
 
 interface SeededEventRow {

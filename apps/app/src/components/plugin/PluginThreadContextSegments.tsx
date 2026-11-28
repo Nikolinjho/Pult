@@ -8,7 +8,7 @@ import type {
   ExperimentalThreadContextSegmentInput,
   ExperimentalThreadContextSegmentProps,
   ExperimentalThreadContextSegmentRegistration,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { compareGroupedPlacement } from "@/lib/grouped-placement";
 import {
   usePluginSlotKind,

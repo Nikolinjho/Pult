@@ -1,4 +1,4 @@
-import type { JsonValue } from "@get-bb/plugin-sdk";
+import type { JsonValue } from "@pult/plugin-sdk";
 import { z } from "zod";
 
 const jsonValueSchema: z.ZodType<JsonValue> = z.lazy(() =>

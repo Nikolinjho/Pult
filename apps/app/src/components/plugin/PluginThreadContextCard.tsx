@@ -8,14 +8,14 @@ import {
   type ReactNode,
 } from "react";
 import { useAtom } from "jotai";
-import type { ExperimentalThreadContextCardProps } from "@get-bb/plugin-sdk";
-import { Button } from "@bb/shared-ui/button";
-import { CHROME_SUBTLE_ICON_BUTTON_FOREGROUND_CLASS } from "@bb/shared-ui/chrome-style-tokens";
-import { Icon } from "@bb/shared-ui/icon";
-import { cn } from "@bb/shared-ui/lib/utils";
-import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
-import { Popover, PopoverContent, PopoverTrigger } from "@bb/shared-ui/popover";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@bb/shared-ui/tooltip";
+import type { ExperimentalThreadContextCardProps } from "@pult/plugin-sdk";
+import { Button } from "@pult/shared-ui/button";
+import { CHROME_SUBTLE_ICON_BUTTON_FOREGROUND_CLASS } from "@pult/shared-ui/chrome-style-tokens";
+import { Icon } from "@pult/shared-ui/icon";
+import { cn } from "@pult/shared-ui/lib/utils";
+import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
+import { Popover, PopoverContent, PopoverTrigger } from "@pult/shared-ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@pult/shared-ui/tooltip";
 import { HEADER_ICON_BUTTON_CLASS } from "@/components/layout/AppPageHeader";
 import {
   compareGroupedPlacement,
@@ -28,7 +28,7 @@ import {
 } from "@/lib/plugin-slots";
 import { createSyncedPreferenceAtom } from "@/lib/ui-preferences/synced-preference-atom";
 import { InfoSectionHeading } from "@/components/secondary-panel/info/info-list";
-import { CORE_PLUGIN_ID } from "@bb/domain";
+import { CORE_PLUGIN_ID } from "@pult/domain";
 import { PluginSlotMount } from "./PluginSlotMount";
 import {
   ThreadContextCardPaneContext,
@@ -230,16 +230,16 @@ export function useThreadContextCardTranscriptCenteredMinWidth():
 }
 
 const CONTENT_SELECTOR =
-  "[data-thread-context-card-body] :not([data-bb-plugin-root])";
+  "[data-thread-context-card-body] :not([data-pult-plugin-root])";
 
 const EMPTY_BLOCK_CLASS =
-  "[&:not(:has([data-thread-context-card-body]_:not([data-bb-plugin-root])))]:hidden";
+  "[&:not(:has([data-thread-context-card-body]_:not([data-pult-plugin-root])))]:hidden";
 
 const SECTION_DIVIDER_CLASS =
-  "[:is([data-thread-context-card-rows],[data-thread-context-card-section]):has([data-thread-context-card-body]_:not([data-bb-plugin-root]))~&]:mt-2 [:is([data-thread-context-card-rows],[data-thread-context-card-section]):has([data-thread-context-card-body]_:not([data-bb-plugin-root]))~&]:border-t [:is([data-thread-context-card-rows],[data-thread-context-card-section]):has([data-thread-context-card-body]_:not([data-bb-plugin-root]))~&]:border-border [:is([data-thread-context-card-rows],[data-thread-context-card-section]):has([data-thread-context-card-body]_:not([data-bb-plugin-root]))~&]:pt-2";
+  "[:is([data-thread-context-card-rows],[data-thread-context-card-section]):has([data-thread-context-card-body]_:not([data-pult-plugin-root]))~&]:mt-2 [:is([data-thread-context-card-rows],[data-thread-context-card-section]):has([data-thread-context-card-body]_:not([data-pult-plugin-root]))~&]:border-t [:is([data-thread-context-card-rows],[data-thread-context-card-section]):has([data-thread-context-card-body]_:not([data-pult-plugin-root]))~&]:border-border [:is([data-thread-context-card-rows],[data-thread-context-card-section]):has([data-thread-context-card-body]_:not([data-pult-plugin-root]))~&]:pt-2";
 
 const SHOW_EMPTY_STATE_CLASS =
-  "contents [&:not(:has([data-thread-context-card-body]_:not([data-bb-plugin-root])))>[data-thread-context-card-empty]]:flex";
+  "contents [&:not(:has([data-thread-context-card-body]_:not([data-pult-plugin-root])))>[data-thread-context-card-empty]]:flex";
 
 const LEGACY_FRAME_SCOPE = { kind: "legacyFrame" } as const;
 

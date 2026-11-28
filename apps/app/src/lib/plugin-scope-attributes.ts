@@ -1,7 +1,7 @@
-import { pluginIdSchema } from "@bb/domain";
+import { pluginIdSchema } from "@pult/domain";
 import { pluginScopeAttribute } from "./portal-scope";
 
-const PLUGIN_NAME_ATTRIBUTE = "data-bb-plugin";
+const PLUGIN_NAME_ATTRIBUTE = "data-pult-plugin";
 
 let observer: MutationObserver | null = null;
 

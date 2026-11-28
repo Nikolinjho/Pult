@@ -34,9 +34,9 @@ function catalogEntry(
     source: `npm:${pluginId}`,
     repositoryUrl: null,
     marketplace: "bb-community",
-    marketplaceDisplayName: "BB Community",
+    marketplaceDisplayName: "Pult Community",
     publisherKey: "bb-community",
-    publisherLabel: "BB Community",
+    publisherLabel: "Pult Community",
     official: true,
     listings: [],
     author: {

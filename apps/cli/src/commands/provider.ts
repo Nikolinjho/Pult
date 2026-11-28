@@ -1,12 +1,12 @@
 import { outputJson } from "../command-result.js";
 import { Command } from "commander";
-import { collectDeclaredSessionOptions, type AvailableModel } from "@bb/domain";
+import { collectDeclaredSessionOptions, type AvailableModel } from "@pult/domain";
 import type {
   SystemExecutionOptionsModelLoadError,
   SystemProviderInfo,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { action } from "../action.js";
-import { createCliBbSdk } from "../client.js";
+import { createCliPultSdk } from "../client.js";
 import { columnWidths, printBorderlessTable } from "../table.js";
 import { resolveMachineEnvironmentRouting } from "./machine.js";
 
@@ -61,7 +61,7 @@ export function registerProviderCommands(
     .action(
       action(async (opts: ProviderListCommandOptions) => {
         const serverUrl = getUrl();
-        const sdk = createCliBbSdk(serverUrl);
+        const sdk = createCliPultSdk(serverUrl);
         if (opts.all) {
           if (opts.machine || opts.host || opts.environment)
             throw new Error(
@@ -112,7 +112,7 @@ export function registerProviderCommands(
       .option("--json", "Print machine-readable JSON output")
       .action(
         action(async (providerId: string, opts: { json?: boolean }) => {
-          const catalog = await createCliBbSdk(getUrl()).providers.setEnabled({
+          const catalog = await createCliPultSdk(getUrl()).providers.setEnabled({
             providerId,
             enabled,
           });
@@ -145,7 +145,7 @@ export function registerProviderCommands(
             );
           }
           const serverUrl = getUrl();
-          const sdk = createCliBbSdk(serverUrl);
+          const sdk = createCliPultSdk(serverUrl);
           const routing = await resolveMachineEnvironmentRouting(
             opts,
             serverUrl,

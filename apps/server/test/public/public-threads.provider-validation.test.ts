@@ -1,4 +1,4 @@
-import { countThreads } from "@bb/db";
+import { countThreads } from "@pult/db";
 import { describe, expect, it } from "vitest";
 import { readJson } from "../helpers/json.js";
 import {

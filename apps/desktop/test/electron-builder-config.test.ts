@@ -190,11 +190,11 @@ describe("electron-builder signing config", () => {
     );
   });
 
-  it("unpacks the ESM bb-app bridge with an explicit module extension", async () => {
+  it("unpacks the ESM pult-app bridge with an explicit module extension", async () => {
     const config = await readStaticConfig();
 
-    expect(config.asarUnpack).toContain("dist/bb-app-bridge.mjs");
-    expect(config.asarUnpack).not.toContain("dist/bb-app-bridge.js");
+    expect(config.asarUnpack).toContain("dist/pult-app-bridge.mjs");
+    expect(config.asarUnpack).not.toContain("dist/pult-app-bridge.js");
   });
 
   it("runs a native module preparation hook after packaging", async () => {
@@ -280,18 +280,18 @@ describe("electron-builder signing config", () => {
 
     expect(config.files).toContainEqual({
       filter: ["**/*"],
-      from: "node_modules/bb-app/server/dist/app-scaffold-template",
-      to: "node_modules/bb-app/server/dist/app-scaffold-template",
+      from: "node_modules/pult-app/server/dist/app-scaffold-template",
+      to: "node_modules/pult-app/server/dist/app-scaffold-template",
     });
   });
 
   it("patches packaged node-pty helper path handling", async () => {
     const appOutDir = await mkdtemp(
-      resolve(tmpdir(), "bb-desktop-native-modules-"),
+      resolve(tmpdir(), "pult-desktop-native-modules-"),
     );
     const nodePtyPackageDir = resolve(
       appOutDir,
-      "bb.app",
+      "pult.app",
       "Contents",
       "Resources",
       "app.asar.unpacked",
@@ -344,10 +344,10 @@ describe("electron-builder signing config", () => {
   });
 
   it("validates bundled N-API SQLite without using the legacy prebuild installer", async () => {
-    const appOutDir = await mkdtemp(resolve(tmpdir(), "bb-desktop-napi-"));
+    const appOutDir = await mkdtemp(resolve(tmpdir(), "pult-desktop-napi-"));
     const nodeModules = resolve(appOutDir, "node_modules");
     const requireFromRuntime = createRequire(
-      resolve(desktopPackageRoot, "../../packages/bb-app/package.json"),
+      resolve(desktopPackageRoot, "../../packages/pult-app/package.json"),
     );
     try {
       const ptyLib = resolve(nodeModules, "node-pty/lib");
@@ -443,14 +443,14 @@ describe("electron-builder signing config", () => {
     );
   });
 
-  it("пакует Pult без рабочих каналов распространения BB", async () => {
+  it("пакует Pult без рабочих каналов распространения Pult", async () => {
     const config = await readStaticConfig();
     expect(config.appId).toBe("dev.pult.desktop");
     expect(config.productName).toBe("Pult");
     expect(config.dmg.title).toBe(config.productName);
     expect(config.dmg.icon).toBe("pult-icon.icns");
     expect(config.mac.icon).toBe("assets/AppIcon.icon");
-    // Ad-hoc, без сертификата BB. Без подписи остаётся подпись линковщика
+    // Ad-hoc, без сертификата Pult. Без подписи остаётся подпись линковщика
     // Electron, и macOS отклоняет уведомления как чужие для dev.pult.desktop.
     expect(config.mac.identity).toBe("-");
     expect(config.mac.notarize).toBe(false);

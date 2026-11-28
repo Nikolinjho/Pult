@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { resolveBbDesktopPlatform } from "../src/desktop-platform.js";
+import { resolvePultDesktopPlatform } from "../src/desktop-platform.js";
 
-describe("resolveBbDesktopPlatform", () => {
+describe("resolvePultDesktopPlatform", () => {
   it("names each supported desktop platform", () => {
-    expect(resolveBbDesktopPlatform("darwin")).toBe("macos");
-    expect(resolveBbDesktopPlatform("linux")).toBe("linux");
-    expect(resolveBbDesktopPlatform("win32")).toBe("windows");
+    expect(resolvePultDesktopPlatform("darwin")).toBe("macos");
+    expect(resolvePultDesktopPlatform("linux")).toBe("linux");
+    expect(resolvePultDesktopPlatform("win32")).toBe("windows");
   });
 });

@@ -18,7 +18,7 @@ import {
   type SkillFilesResponse,
   type SkillListResponse,
   type SkillSummary,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { waitForJob } from "../job-wait.js";
 import { signalRequestArgs, type CreateSdkAreaArgs } from "./common.js";
 

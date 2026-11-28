@@ -29,15 +29,15 @@ import type {
   ExperimentalComposerVoice,
   PluginComposerScope,
   PluginMentionTrigger,
-} from "@get-bb/plugin-sdk";
-import type { ThreadResponse } from "@bb/server-contract";
+} from "@pult/plugin-sdk";
+import type { ThreadResponse } from "@pult/server-contract";
 import {
   DEFAULT_PLUGIN_MENTION_TRIGGER,
   promptDraftFromComposerDraft,
   type PromptDraftAttachment,
   type PromptDraftState,
   type PromptMentionLinkResolver,
-} from "@bb/client-core";
+} from "@pult/client-core";
 import { isProjectAttachmentPath } from "@/lib/file-content-urls";
 import { getThreadDisplayTitle } from "@/lib/thread-title";
 import { composerMentionResource } from "./mentions/prompt-mention-pill";
@@ -81,7 +81,7 @@ import type {
   ComposerEditorState,
   ComposerEditorSubmission,
   ComposerSubmitExtras,
-} from "@get-bb/plugin-sdk/internal/composer-handle";
+} from "@pult/plugin-sdk/internal/composer-handle";
 import {
   readMessageClipboardHtml,
   readMessageClipboardImage,

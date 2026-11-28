@@ -1,5 +1,5 @@
-import { createDeferredPromise } from "@bb/test-helpers";
-import { defineRpcContract } from "@get-bb/plugin-sdk";
+import { createDeferredPromise } from "@pult/test-helpers";
+import { defineRpcContract } from "@pult/plugin-sdk";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { callPluginHostRpc } from "../../../src/services/plugins/plugin-host-rpc.js";

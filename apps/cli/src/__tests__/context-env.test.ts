@@ -12,8 +12,8 @@ import {
 
 describe("context-env", () => {
   beforeEach(() => {
-    vi.stubEnv("BB_PROJECT_ID", undefined);
-    vi.stubEnv("BB_THREAD_ID", undefined);
+    vi.stubEnv("PULT_PROJECT_ID", undefined);
+    vi.stubEnv("PULT_THREAD_ID", undefined);
   });
 
   afterEach(() => {
@@ -27,7 +27,7 @@ describe("context-env", () => {
   });
 
   it("resolves explicit ID flags without environment fallback", () => {
-    vi.stubEnv("BB_THREAD_ID", "thread-env");
+    vi.stubEnv("PULT_THREAD_ID", "thread-env");
 
     expect(
       resolveExplicitIdFlag({
@@ -59,8 +59,8 @@ describe("context-env", () => {
   });
 
   it("captures a consistent context snapshot", () => {
-    vi.stubEnv("BB_PROJECT_ID", "proj-1");
-    vi.stubEnv("BB_THREAD_ID", "thread-1");
+    vi.stubEnv("PULT_PROJECT_ID", "proj-1");
+    vi.stubEnv("PULT_THREAD_ID", "thread-1");
 
     expect(resolveContextProjectId()).toBe("proj-1");
     expect(resolveContextThreadId()).toBe("thread-1");
@@ -73,8 +73,8 @@ describe("context-env", () => {
   it("resolves connection settings from one CLI runtime context", () => {
     const context = createCliRuntimeContext({
       cliConfig: {
-        BB_HOST_DAEMON_PORT: 4567,
-        BB_SERVER_URL: "http://server.test",
+        PULT_HOST_DAEMON_PORT: 4567,
+        PULT_SERVER_URL: "http://server.test",
       },
     });
 
@@ -85,7 +85,7 @@ describe("context-env", () => {
   });
 
   it("по умолчанию подключается к Пульту и учитывает его порт", () => {
-    vi.stubEnv("BB_SERVER_URL", undefined);
+    vi.stubEnv("PULT_SERVER_URL", undefined);
     vi.stubEnv("PULT_SERVER_PORT", undefined);
     expect(resolveServerUrl(createCliRuntimeContext())).toBe(
       "http://127.0.0.1:38986",
@@ -94,14 +94,14 @@ describe("context-env", () => {
     expect(resolveServerUrl(createCliRuntimeContext())).toBe(
       "http://127.0.0.1:4567",
     );
-    vi.stubEnv("BB_SERVER_URL", "https://server.test");
+    vi.stubEnv("PULT_SERVER_URL", "https://server.test");
     expect(resolveServerUrl(createCliRuntimeContext())).toBe(
       "https://server.test",
     );
   });
 
-  it("resolves --self from BB_THREAD_ID for thread commands", () => {
-    vi.stubEnv("BB_THREAD_ID", "thread-self");
+  it("resolves --self from PULT_THREAD_ID for thread commands", () => {
+    vi.stubEnv("PULT_THREAD_ID", "thread-self");
 
     expect(requireThreadIdOrSelf(undefined, { self: true })).toBe(
       "thread-self",
@@ -109,7 +109,7 @@ describe("context-env", () => {
   });
 
   it("rejects combining a thread id with --self for thread commands", () => {
-    vi.stubEnv("BB_THREAD_ID", "thread-self");
+    vi.stubEnv("PULT_THREAD_ID", "thread-self");
 
     expect(() =>
       requireThreadIdOrSelf("thread-explicit", { self: true }),

@@ -2,9 +2,9 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import {
   experimental_createHostEntryHarness,
-} from "@get-bb/plugin-sdk/testing/host";
-import { initRepo, makeTempDir } from "@bb/test-helpers";
-import { runGit } from "bb-environment-provider-host/workspace-git";
+} from "@pult/plugin-sdk/testing/host";
+import { initRepo, makeTempDir } from "@pult/test-helpers";
+import { runGit } from "pult-environment-provider-host/workspace-git";
 import { describe, expect, it, vi } from "vitest";
 import hostEntry from "./host.js";
 
@@ -13,8 +13,8 @@ const LINE = "x".repeat(4_000);
 
 describe("Git plugin host patches", () => {
   it("keeps a batch of large patches under the worker's result cap and defers the rest", async () => {
-    const repo = await initRepo(await makeTempDir("bb-environment-provider-host-"));
-    const tempDir = await makeTempDir("bb-environment-provider-host-temp-");
+    const repo = await initRepo(await makeTempDir("pult-environment-provider-host-"));
+    const tempDir = await makeTempDir("pult-environment-provider-host-temp-");
     const paths: string[] = [];
     for (let index = 0; index < FILE_COUNT; index += 1) {
       const name = `generated-${index}.txt`;
@@ -52,9 +52,9 @@ describe("Git plugin host patches", () => {
 
 describe("Git plugin host branches", () => {
   it("fetches remote branches when asked, never on a branch read", async () => {
-    const repo = await initRepo(await makeTempDir("bb-git-host-branches-"));
-    const remote = await makeTempDir("bb-git-host-branches-remote-");
-    const tempDir = await makeTempDir("bb-git-host-branches-temp-");
+    const repo = await initRepo(await makeTempDir("pult-git-host-branches-"));
+    const remote = await makeTempDir("pult-git-host-branches-remote-");
+    const tempDir = await makeTempDir("pult-git-host-branches-temp-");
     const marker = path.join(tempDir, "fetched");
     const uploadPack = path.join(tempDir, "upload-pack.sh");
     await runGit(["init", "--bare", "-q"], { cwd: remote });

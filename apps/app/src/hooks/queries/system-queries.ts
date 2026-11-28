@@ -12,9 +12,9 @@ import type {
   PermissionMode,
   ProviderInfo,
   ProviderModelCatalogScope,
-} from "@bb/domain";
+} from "@pult/domain";
 import { SYSTEM_EXECUTION_OPTIONS_QUERY_KEY } from "@/hooks/queries/query-keys";
-import { permissionModeValues } from "@bb/domain";
+import { permissionModeValues } from "@pult/domain";
 import type {
   SystemExecutionOptionsResponse,
   SystemProviderCatalogEntry,
@@ -22,9 +22,9 @@ import type {
   SystemProviderState,
   SystemProviderStatesResponse,
   SystemVersionResponse,
-} from "@bb/server-contract";
-import type { ProviderCliStatusResponse } from "@bb/host-daemon-contract";
-import { BbHttpError, sdk } from "@/lib/sdk";
+} from "@pult/server-contract";
+import type { ProviderCliStatusResponse } from "@pult/host-daemon-contract";
+import { PultHttpError, sdk } from "@/lib/sdk";
 import { isAbortLikeError } from "@/lib/mutation-errors";
 import {
   modelCatalogCacheKey,
@@ -195,7 +195,7 @@ function shouldRetrySystemExecutionOptions(
     return false;
   }
 
-  if (error instanceof BbHttpError) {
+  if (error instanceof PultHttpError) {
     return error.status === 408 || error.status === 429 || error.status >= 500;
   }
 

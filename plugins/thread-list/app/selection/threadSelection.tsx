@@ -8,7 +8,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import type { PluginThreadActionTarget } from "@get-bb/plugin-sdk/app";
+import type { PluginThreadActionTarget } from "@pult/plugin-sdk/app";
 import type { SidebarThread } from "../model/sidebar-thread.js";
 import { useSidebarData } from "../model/use-sidebar-data.js";
 import { toThreadActionTarget } from "../rows/threadActionTarget.js";

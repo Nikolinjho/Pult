@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import type { PluginMessageActionContext } from "@get-bb/plugin-sdk/app";
+import type { PluginMessageActionContext } from "@pult/plugin-sdk/app";
 
 const WORKTREE_PROVIDER_ID = "git-worktree";
 

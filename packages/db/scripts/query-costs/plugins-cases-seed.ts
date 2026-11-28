@@ -37,15 +37,15 @@ import { installedPlugins, pluginArtifacts } from "../../src/schema.js";
 import { scaled } from "./case.js";
 
 const DAY_MS = 86_400_000;
-export const PLUGINS_DATA_DIR = "/Users/query-costs/.bb";
+export const PLUGINS_DATA_DIR = "/Users/query-costs/.pult";
 export const PLUGINS_CACHE_ROOT = `${PLUGINS_DATA_DIR}/plugins/cache`;
 const NPM_REGISTRY = "https://registry.npmjs.org/";
-const MARKETPLACES = ["bb-official", "community"] as const;
+const MARKETPLACES = ["pult-official", "community"] as const;
 const GIT_REPOS = [
   "github.com/get-bb/bb-plugins",
   "github.com/acme/agent-tools",
   "github.com/acme/review-bots",
-  "github.com/oss-dev/bb-extras",
+  "github.com/oss-dev/pult-extras",
   "github.com/oss-dev/linters",
 ] as const;
 const BUILTIN_IDS = [
@@ -53,8 +53,8 @@ const BUILTIN_IDS = [
   "github-pr-status",
   "automations",
   "connect",
-  "bb-account",
-  "bb-ai",
+  "pult-account",
+  "pult-ai",
   "git",
   "browser-automation",
 ] as const;
@@ -295,7 +295,7 @@ function exactResolution(
 
 function rootDirOf(spec: PluginSpec): string {
   if (spec.sourceIntent.kind === "path") return spec.sourceIntent.canonicalPath;
-  return `/Applications/bb.app/Contents/Resources/plugins/${spec.id}`;
+  return `/Applications/pult.app/Contents/Resources/plugins/${spec.id}`;
 }
 
 function seedArtifacts(
@@ -413,7 +413,7 @@ function seedSnapshots(
       rollbackCandidateVersion: rollback ? "1.2.3" : null,
       rollbackCandidateLabel: rollback ? "previous version" : null,
       rollbackSourceFingerprint: rollback ? hex(id, 64) : null,
-      rollbackBbVersion: rollback ? "0.80.0" : null,
+      rollbackPultVersion: rollback ? "0.80.0" : null,
       rollbackSdkVersion: rollback ? "0.40.0" : null,
       rollbackDetail: rollback ? "Update failed to activate" : null,
       createdAt,
@@ -621,7 +621,7 @@ function seedMarketplaces(
         name,
         plugins: entries.map((entryId) => ({
           id: entryId,
-          description: `The ${entryId} plugin adds tools and panels to bb.`,
+          description: `The ${entryId} plugin adds tools and panels to Pult.`,
           source: { kind: "npm", package: npmPackage(entryId) },
           icon: `https://getbb.app/icons/${entryId}.png`,
         })),
@@ -774,7 +774,7 @@ export function seedPluginsWorld(
       kvPrefix: "routed:",
       kvKey: `routed:${threadIds[0] ?? ""}`,
       biggestKvPluginId: "github-pr-status",
-      settingsPluginId: pluginIds[5] ?? "bb-ai",
+      settingsPluginId: pluginIds[5] ?? "pult-ai",
       marketplaceName: MARKETPLACES[0],
       iconEntryId,
       catalogPluginId: npmPluginId,

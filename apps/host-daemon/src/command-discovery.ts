@@ -4,19 +4,19 @@ import {
   scanSkillFiles,
   skillRegistrationId,
   type IndexedSkillFile,
-} from "@bb/skill-index";
+} from "@pult/skill-index";
 import {
   parseSkillMetadata,
   type SkillMetadata,
-} from "@bb/skill-index/metadata";
+} from "@pult/skill-index/metadata";
 import type {
   DiscoveredSkill,
   HostCommandOrigin,
   HostCommandSource,
   HostProviderCommand,
   SkillRootKind,
-} from "@bb/host-daemon-contract";
-export { SKILL_FILE_NAME } from "@bb/skill-index";
+} from "@pult/host-daemon-contract";
+export { SKILL_FILE_NAME } from "@pult/skill-index";
 
 interface CommandScanRootBase {
   boundaryPath?: string;

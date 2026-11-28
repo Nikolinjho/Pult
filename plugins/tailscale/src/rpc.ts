@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { defineRpcContract, type PluginRpcHandlers } from "@get-bb/plugin-sdk";
+import { defineRpcContract, type PluginRpcHandlers } from "@pult/plugin-sdk";
 import { tailscaleStatusSchema, type TailscaleStatus } from "./types.js";
 
 export const tailscaleRpcContract = defineRpcContract({

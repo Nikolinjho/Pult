@@ -7,16 +7,16 @@ import type {
   PromptMentionResource,
   PromptTextMention,
   ThreadQueuedMessage,
-} from "@bb/domain";
-import { makeThreadQueuedMessage } from "@bb/test-helpers/domain-fixtures";
+} from "@pult/domain";
+import { makeThreadQueuedMessage } from "@pult/test-helpers/domain-fixtures";
 import {
   formatEnvironmentDisplay,
   type EnvironmentDisplayHostContext,
-} from "@bb/core-ui";
+} from "@pult/core-ui";
 import type {
   SystemExecutionOptionsModelLoadError,
   ThreadContextWindowUsage,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   FollowUpPromptBox,
   type FollowUpSubmitMode,
@@ -44,7 +44,7 @@ import type { CompactBeforeSendOffer } from "@/components/promptbox/CompactBefor
 import {
   formatWorkspaceCheckoutDisplay,
   type WorkspaceCheckoutDisplay,
-} from "@bb/shared-ui/lib/workspace-checkout-display";
+} from "@pult/shared-ui/lib/workspace-checkout-display";
 import type { PickerOption } from "@/components/pickers/OptionPicker";
 import { selectWorkspaceChangedFilesSection } from "../../../../../plugins/git/ui/workspace-change-summary";
 import { StoryCard, StoryRow } from "../../../.ladle/story-card";
@@ -67,13 +67,13 @@ import type {
   ExecutionPermissionConfig,
 } from "@/components/promptbox/ExecutionControls";
 import { PageShell } from "@/components/ui/page-shell.js";
-import { promptDraftToInput, queuedInputToDraft } from "@bb/client-core";
+import { promptDraftToInput, queuedInputToDraft } from "@pult/client-core";
 import {
   createComposerDraftStore,
   type ComposerDraftStore,
 } from "@/components/plugin/plugin-composer-host";
 import { useComposerDraftFixture } from "@/test/fixtures/composer-draft";
-import type { WorkspaceStatus } from "bb-plugin-bb--git/contract";
+import type { WorkspaceStatus } from "pult-plugin-pult--git/contract";
 
 export default {
   title: "promptbox/Follow Up Prompt Box",
@@ -81,7 +81,7 @@ export default {
 
 const noop = () => {};
 const noopAsync = async () => {};
-const STORY_BRANCH_NAME = "bb/design-system-polish";
+const STORY_BRANCH_NAME = "pult/design-system-polish";
 
 const baseExecution = makeExecutionControlsProps({
   provider: {
@@ -137,7 +137,7 @@ interface EnvironmentSummaryArgs {
 function makeEnvironmentSummary({
   environment,
   host,
-  projectName = PROJECT_NAMES.bb,
+  projectName = PROJECT_NAMES.pult,
   machineName,
   hasMultipleMachines = false,
   hostType = "persistent",

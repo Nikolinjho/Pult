@@ -2,7 +2,7 @@ import { toast } from "sonner";
 import type {
   ExperimentalPluginActionContext,
   PluginBrowserBbSdk,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import {
   parseSettingsFile,
   SETTINGS_FILES,

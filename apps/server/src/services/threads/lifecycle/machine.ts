@@ -3,7 +3,7 @@ import type {
   StoredThreadRunState,
   ThreadStopState,
   ThreadTurnRequestState,
-} from "@bb/db";
+} from "@pult/db";
 import {
   THREAD_LIFECYCLE,
   THREAD_LIFECYCLE_EVENT_PREDICATES,
@@ -12,12 +12,12 @@ import {
   type ThreadStatus,
   type ThreadStatusMove,
   type ThreadTurnRequestKind,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   COMPETING_TURN_ERROR_CODE,
   STEER_UNCONFIRMED_ERROR_CODE,
   TURN_START_UNCONFIRMED_ERROR_CODE,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 
 export interface ThreadLifecycleState extends StoredThreadRunState {
   activeTurnId: string | null;
@@ -322,8 +322,8 @@ function interruptionFailureMessage(
 ): { message: string; detail: string } | null {
   if (resuming) {
     return {
-      message: "Thread interrupted because bb restarted",
-      detail: "bb will resume the thread shortly.",
+      message: "Thread interrupted because Pult restarted",
+      detail: "Pult will resume the thread shortly.",
     };
   }
   switch (reason) {
@@ -769,7 +769,7 @@ function failLostStart(draft: Draft): void {
     code: "thread_command_failed",
     message: "Thread start was interrupted",
     detail:
-      "bb lost the answer to the thread start and the machine is not running it. Send a message to try again.",
+      "Pult lost the answer to the thread start and the machine is not running it. Send a message to try again.",
     turnId: null,
   });
   draft.effect({ kind: "clear-provision-schedule" });
@@ -1064,7 +1064,7 @@ export function transitionThreadLifecycle(
       draft.effect({
         kind: "append-system-error",
         code: "provider_turn_start_deadline",
-        message: `The provider did not start the turn within ${input.deadlineMinutes} minutes, so bb stopped it. Send a message to try again.`,
+        message: `The provider did not start the turn within ${input.deadlineMinutes} minutes, so Pult stopped it. Send a message to try again.`,
         detail: null,
         turnId: null,
       });
@@ -1073,7 +1073,7 @@ export function transitionThreadLifecycle(
         kind: "notify-parent",
         notice: {
           turnStatus: "failed",
-          failureContext: `was stopped by bb because its provider did not start the turn within ${input.deadlineMinutes} minutes`,
+          failureContext: `was stopped by Pult because its provider did not start the turn within ${input.deadlineMinutes} minutes`,
           turnId: null,
         },
       });

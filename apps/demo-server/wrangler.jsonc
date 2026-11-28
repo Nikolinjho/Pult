@@ -1,11 +1,11 @@
-// bb demo server — the mock bb server an App Store reviewer connects to.
+// Pult demo server — the mock pult server an App Store reviewer connects to.
 //
 // Deploy: .github/workflows/deploy-demo-server.yml on every push to main that
 // touches apps/demo-server, or by hand:
-//   pnpm --filter @bb/demo-server exec wrangler deploy
+//   pnpm --filter @pult/demo-server exec wrangler deploy
 //
 // No route is declared, so the worker serves from
-// https://bb-demo-server.<account-subdomain>.workers.dev. That is deliberate:
+// https://pult-demo-server.<account-subdomain>.workers.dev. That is deliberate:
 // connect owns the `*.getbb.app/*` zone route, so `demo.getbb.app` (the
 // serverUrl the fixtures advertise) resolves to the tunnel gate and is refused
 // as an unknown handle. Moving there needs a custom-domain route on this
@@ -19,10 +19,10 @@
 //
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "bb-demo-server",
+  "name": "pult-demo-server",
   "main": "./src/worker.ts",
   // Pinned so a CI token that can see more than one account never stops to
-  // ask which one; same account as bb-connect and bb-web.
+  // ask which one; same account as pult-connect and pult-web.
   "account_id": "7bb84c630057dafa53e2aacbe6bd094f",
   "compatibility_date": "2026-06-11",
   "compatibility_flags": ["nodejs_compat"],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { systemVersionResponseSchema } from "@bb/server-contract";
+import { systemVersionResponseSchema } from "@pult/server-contract";
 import { readJson } from "../helpers/json.js";
 import { withTestHarness } from "../helpers/test-app.js";
 

@@ -4,7 +4,7 @@ import {
   defineCli,
   type BbPluginApi,
   type PluginCliResult,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import type { TailscaleControls } from "./rpc.js";
 import type { TailscaleStatus } from "./types.js";
 
@@ -95,10 +95,10 @@ async function attempt(
 }
 
 export function registerTailscaleCli(
-  bb: Pick<BbPluginApi, "cli">,
+  pult: Pick<BbPluginApi, "cli">,
   controls: TailscaleControls,
 ): void {
-  bb.cli.register(
+  pult.cli.register(
     defineCli({
       name: "tailscale",
       summary:

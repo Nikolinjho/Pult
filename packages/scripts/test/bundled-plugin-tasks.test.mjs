@@ -14,9 +14,9 @@ describe("bundled plugin task graph", () => {
         readFileSync(resolve(root, "plugins", name, "package.json"), "utf8"),
       );
       expect(manifest.scripts["prepare:bundled"]).toBe(
-        "bb-plugin-build prepare-bundled",
+        "pult-plugin-build prepare-bundled",
       );
-      expect(manifest.devDependencies["@bb/plugin-build"]).toBe("workspace:*");
+      expect(manifest.devDependencies["@pult/plugin-build"]).toBe("workspace:*");
       return manifest.name;
     });
     const bundle = JSON.parse(
@@ -26,10 +26,10 @@ describe("bundled plugin task graph", () => {
       ),
     );
     expect(Object.keys(bundle.dependencies).sort()).toEqual(expected.sort());
-    const assembly = turbo.tasks["@bb/bundled-plugins#build"];
+    const assembly = turbo.tasks["@pult/bundled-plugins#build"];
     expect(assembly.dependsOn).toEqual([
       "^prepare:bundled",
-      "@bb/server#generate:bb-official-marketplace",
+      "@pult/server#generate:pult-official-marketplace",
     ]);
     expect(assembly.outputs).toEqual(["dist/**"]);
     const plugin = turbo.tasks["prepare:bundled"];

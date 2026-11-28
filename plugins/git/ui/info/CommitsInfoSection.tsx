@@ -3,8 +3,8 @@ import {
   experimental_InfoList as InfoList,
   experimental_InfoSection as InfoSection,
   type ExperimentalThreadInfoProps,
-} from "@get-bb/plugin-sdk/app";
-import { InfoListRow, InfoRowTime } from "@bb/shared-ui/info-list-row";
+} from "@pult/plugin-sdk/app";
+import { InfoListRow, InfoRowTime } from "@pult/shared-ui/info-list-row";
 import { InfoListRail, InfoSubheading } from "./info-parts.js";
 import { toast } from "sonner";
 import { selectWorkspaceAheadCommits } from "../workspace-change-summary.js";

@@ -1,6 +1,6 @@
-import { getEnvironment, getThread } from "@bb/db";
-import { threadProviderModelCatalogStateSchema } from "@bb/domain";
-import type { HostDaemonEventEnvelope } from "@bb/host-daemon-contract";
+import { getEnvironment, getThread } from "@pult/db";
+import { threadProviderModelCatalogStateSchema } from "@pult/domain";
+import type { HostDaemonEventEnvelope } from "@pult/host-daemon-contract";
 import type { LoggedPendingInteractionWorkSessionDeps } from "../../types.js";
 import { getLastProviderThreadId } from "../threads/thread-events.js";
 

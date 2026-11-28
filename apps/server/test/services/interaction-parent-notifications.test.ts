@@ -2,13 +2,13 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { listQueuedThreadMessages } from "@bb/db";
+import { listQueuedThreadMessages } from "@pult/db";
 import type {
   PendingInteractionCreate,
   Thread,
   ThreadParentNotifications,
-} from "@bb/domain";
-import type { PluginHookName } from "@get-bb/plugin-sdk";
+} from "@pult/domain";
+import type { PluginHookName } from "@pult/plugin-sdk";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   invokePluginInline,

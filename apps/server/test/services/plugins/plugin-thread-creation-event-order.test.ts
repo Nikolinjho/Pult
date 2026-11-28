@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import type { BbPluginApi } from "@pult/plugin-sdk";
 import { waitForQueuedCommand } from "../../helpers/commands.js";
 import { installDefaultEnvironmentProviders } from "../../helpers/environment-provider.js";
 import { moveThreadStatus } from "../../helpers/thread-status.js";
@@ -34,14 +34,14 @@ async function installObserver(
   server: RunningTestServer,
   pluginsDir: string,
 ): Promise<BbPluginApi> {
-  const rootDir = join(pluginsDir, `bb-plugin-${PLUGIN_ID}`);
+  const rootDir = join(pluginsDir, `pult-plugin-${PLUGIN_ID}`);
   await mkdir(rootDir, { recursive: true });
   await writeFile(
     join(rootDir, "package.json"),
     JSON.stringify({
-      name: `bb-plugin-${PLUGIN_ID}`,
+      name: `pult-plugin-${PLUGIN_ID}`,
       version: "0.1.0",
-      bb: {
+      pult: {
         name: "Creation order fixture",
         description: "Records whether its spawned thread settled first.",
         branding: { icon: "Zap" },
@@ -52,7 +52,7 @@ async function installObserver(
   await writeFile(
     join(rootDir, "server.ts"),
     `
-      export default function plugin(bb: any) {
+      export default function plugin(pult: any) {
         const record = (event: string, threadId: string) => {
           const state = (globalThis as any).__creationOrder;
           state.observations.push({
@@ -61,8 +61,8 @@ async function installObserver(
             returned: state.returned.has(threadId),
           });
         };
-        bb.events.on("thread.failed", ({ thread }: any) => record("thread.failed", thread.id));
-        bb.events.on("thread.idle", ({ thread }: any) => record("thread.idle", thread.id));
+        pult.events.on("thread.failed", ({ thread }: any) => record("thread.failed", thread.id));
+        pult.events.on("thread.idle", ({ thread }: any) => record("thread.idle", thread.id));
       }
     `,
   );
@@ -140,7 +140,7 @@ describe("plugin events for a thread the plugin is creating", () => {
     async ({ start }) => {
       const server = await startTestServer();
       installDefaultEnvironmentProviders();
-      const pluginsDir = await mkdtemp(join(tmpdir(), "bb-creation-order-"));
+      const pluginsDir = await mkdtemp(join(tmpdir(), "pult-creation-order-"));
       const state = {
         observations: [] as Observation[],
         returned: new Set<string>(),

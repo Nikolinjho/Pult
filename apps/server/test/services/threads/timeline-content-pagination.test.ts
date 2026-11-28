@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { getThread } from "@bb/db";
-import type { Thread } from "@bb/domain";
+import { getThread } from "@pult/db";
+import type { Thread } from "@pult/domain";
 import {
   isThreadTimelineDelta,
   timelineRowChildren,
   type TimelineRow,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { createThreadTimelineWindows } from "../../../src/services/threads/thread-timeline-windows.js";
 import { timelineRowsJsonBytes } from "../../../src/services/threads/timeline-content-pagination.js";
 import {

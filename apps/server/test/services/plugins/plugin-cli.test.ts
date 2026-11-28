@@ -1,7 +1,7 @@
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { PLUGIN_CLI_OUTPUT_MAX_BYTES } from "@get-bb/plugin-sdk";
+import { PLUGIN_CLI_OUTPUT_MAX_BYTES } from "@pult/plugin-sdk";
 import {
   generatedSkillsRootPath,
   pluginCommandsSkillDir,
@@ -16,13 +16,13 @@ import {
 const BASE = "http://127.0.0.1:3334";
 
 const CLI_SOURCE = `
-  export default function plugin(bb: any) {
-    bb.log.info("cli plugin loaded");
-    bb.cli.register({
+  export default function plugin(pult: any) {
+    pult.log.info("cli plugin loaded");
+    pult.cli.register({
       name: "acme",
       summary: "Acme tools",
       commands: [
-        { name: "issues", summary: "List issues", usage: "bb acme issues [--json]" },
+        { name: "issues", summary: "List issues", usage: "pult acme issues [--json]" },
       ],
       async run(argv: string[], ctx: any) {
         if (argv[0] === "fail") return { exitCode: 3, stderr: "acme failed" };
@@ -65,7 +65,7 @@ async function writePlugin(
     JSON.stringify({
       name: options.name,
       version: "0.1.0",
-      bb: {
+      pult: {
         name: "CLI fixture",
         description: "Plugin CLI fixture.",
         branding: { icon: "Zap" },
@@ -89,14 +89,14 @@ async function runCli(
   });
 }
 
-describe("plugin CLI commands (bb.cli.register + endpoints + skill + logs)", () => {
+describe("plugin CLI commands (pult.cli.register + endpoints + skill + logs)", () => {
   let harness: TestAppHarness;
   let rootDir: string;
 
   beforeEach(async () => {
     harness = await createTestAppHarness();
     rootDir = await writePlugin(join(harness.config.dataDir, "fixtures"), {
-      name: "bb-plugin-acme",
+      name: "pult-plugin-acme",
       serverSource: CLI_SOURCE,
     });
     const entry = await harness.pluginService.installPath(rootDir);
@@ -123,7 +123,7 @@ describe("plugin CLI commands (bb.cli.register + endpoints + skill + logs)", () 
             {
               name: "issues",
               summary: "List issues",
-              usage: "bb acme issues [--json]",
+              usage: "pult acme issues [--json]",
             },
           ],
           rendersHelp: false,
@@ -259,7 +259,7 @@ describe("plugin CLI commands (bb.cli.register + endpoints + skill + logs)", () 
 
   it("gives every host-side failure the core --json error envelope", async () => {
     const bare = await writePlugin(join(harness.config.dataDir, "fixtures"), {
-      name: "bb-plugin-bare",
+      name: "pult-plugin-bare",
       serverSource: "export default function plugin() {}",
     });
     expect((await harness.pluginService.installPath(bare)).status).toBe(
@@ -276,14 +276,14 @@ describe("plugin CLI commands (bb.cli.register + endpoints + skill + logs)", () 
         id: "acme",
         argv: ["throw"],
         code: "command_failed",
-        message: "bb acme failed: kaboom",
+        message: "Pult acme failed: kaboom",
       },
       {
         id: "acme",
         argv: ["malformed"],
         code: "command_failed",
         message:
-          "bb acme failed: cli run() must return { exitCode: number, stdout?, stderr? }",
+          "Pult acme failed: cli run() must return { exitCode: number, stdout?, stderr? }",
       },
       {
         id: "bare",
@@ -346,10 +346,10 @@ describe("plugin CLI commands (bb.cli.register + endpoints + skill + logs)", () 
     const reserved = await writePlugin(
       join(harness.config.dataDir, "fixtures"),
       {
-        name: "bb-plugin-shadower",
+        name: "pult-plugin-shadower",
         serverSource: `
-          export default function plugin(bb: any) {
-            bb.cli.register({ name: "thread", summary: "s", commands: [{ name: "inspect", summary: "Inspect", usage: "bb thread inspect" }], run: async () => ({ exitCode: 0, stdout: "thread" }) });
+          export default function plugin(pult: any) {
+            pult.cli.register({ name: "thread", summary: "s", commands: [{ name: "inspect", summary: "Inspect", usage: "pult thread inspect" }], run: async () => ({ exitCode: 0, stdout: "thread" }) });
           }
         `,
       },
@@ -364,7 +364,7 @@ describe("plugin CLI commands (bb.cli.register + endpoints + skill + logs)", () 
       {
         level: "warn",
         message:
-          'CLI command "thread" collides with core command "bb thread"; core keeps the short form. Use "bb plugin run shadower" to invoke this plugin.',
+          'CLI command "thread" collides with core command "pult thread"; core keeps the short form. Use "pult plugin run shadower" to invoke this plugin.',
       },
     ]);
     expect(
@@ -379,10 +379,10 @@ describe("plugin CLI commands (bb.cli.register + endpoints + skill + logs)", () 
     const invalid = await writePlugin(
       join(harness.config.dataDir, "fixtures"),
       {
-        name: "bb-plugin-badname",
+        name: "pult-plugin-badname",
         serverSource: `
-        export default function plugin(bb: any) {
-          bb.cli.register({ name: "Bad Name", summary: "s", run: async () => ({ exitCode: 0 }) });
+        export default function plugin(pult: any) {
+          pult.cli.register({ name: "Bad Name", summary: "s", run: async () => ({ exitCode: 0 }) });
         }
       `,
       },
@@ -396,11 +396,11 @@ describe("plugin CLI commands (bb.cli.register + endpoints + skill + logs)", () 
     const replacer = await writePlugin(
       join(harness.config.dataDir, "fixtures"),
       {
-        name: "bb-plugin-replacer",
+        name: "pult-plugin-replacer",
         serverSource: `
-        export default function plugin(bb: any) {
-          bb.cli.register({ name: "first", summary: "old", run: async () => ({ exitCode: 0 }) });
-          bb.cli.register({ name: "second", summary: "new", run: async () => ({ exitCode: 0 }) });
+        export default function plugin(pult: any) {
+          pult.cli.register({ name: "first", summary: "old", run: async () => ({ exitCode: 0 }) });
+          pult.cli.register({ name: "second", summary: "new", run: async () => ({ exitCode: 0 }) });
         }
       `,
       },
@@ -443,8 +443,8 @@ describe("plugin CLI commands (bb.cli.register + endpoints + skill + logs)", () 
     await writeFile(
       join(rootDir, "server.ts"),
       `
-        export default function plugin(bb: any) {
-          bb.cli.register({ name: "acme2", summary: "Acme v2", run: async () => ({ exitCode: 0 }) });
+        export default function plugin(pult: any) {
+          pult.cli.register({ name: "acme2", summary: "Acme v2", run: async () => ({ exitCode: 0 }) });
         }
       `,
     );
@@ -454,7 +454,7 @@ describe("plugin CLI commands (bb.cli.register + endpoints + skill + logs)", () 
     expect(reloaded).not.toContain("## pult acme —");
   });
 
-  it("bb.log writes JSONL to the plugin log file and the tail endpoint serves it", async () => {
+  it("pult.log writes JSONL to the plugin log file and the tail endpoint serves it", async () => {
     const logFile = join(
       harness.config.dataDir,
       "plugins",
@@ -470,7 +470,7 @@ describe("plugin CLI commands (bb.cli.register + endpoints + skill + logs)", () 
           JSON.parse(line) as { ts: number; level: string; message: string },
       )
       .find((line) => line.message === "cli plugin loaded");
-    if (parsed === undefined) throw new Error("bb.log line missing");
+    if (parsed === undefined) throw new Error("pult.log line missing");
     expect(parsed.level).toBe("info");
     expect(parsed.message).toBe("cli plugin loaded");
     expect(typeof parsed.ts).toBe("number");

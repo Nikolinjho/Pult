@@ -1,6 +1,6 @@
-import { fuzzyMatchText } from "@bb/fuzzy-match";
-import type { PromptMentionSuggestion } from "@bb/client-core";
-import { compareCodepoint } from "@bb/client-core";
+import { fuzzyMatchText } from "@pult/fuzzy-match";
+import type { PromptMentionSuggestion } from "@pult/client-core";
+import { compareCodepoint } from "@pult/client-core";
 
 type ProjectMentionSuggestion = Extract<
   PromptMentionSuggestion,

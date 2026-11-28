@@ -1,4 +1,4 @@
-import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import type { BbPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
   claimAutomationScheduledRun,
@@ -61,7 +61,7 @@ function buildScheduleFailureHandler(
 }
 
 async function readFailedRunHandoff(
-  bb: RetryHandoffApi & Pick<BbPluginApi, "log">,
+  pult: RetryHandoffApi & Pick<BbPluginApi, "log">,
   db: Db,
   args: { automation: AutomationRow; now: number },
 ): Promise<RetryHandoff> {
@@ -80,13 +80,13 @@ async function readFailedRunHandoff(
   }
   let handoff: RetryHandoff;
   try {
-    handoff = await readRetryHandoff(bb, {
+    handoff = await readRetryHandoff(pult, {
       threadId: latestRun.threadId,
       failedAt: latestRun.finishedAt,
       now: args.now,
     });
   } catch (error) {
-    bb.log.warn(
+    pult.log.warn(
       `Could not read the retry state of failed automation run ${latestRun.id} in thread ${latestRun.threadId}: ${errorMessage(error)}`,
     );
     handoff =
@@ -103,7 +103,7 @@ async function readFailedRunHandoff(
 }
 
 async function processDueAutomation(
-  bb: SweepApi,
+  pult: SweepApi,
   db: Db,
   args: {
     pluginDataDir: string;
@@ -130,7 +130,7 @@ async function processDueAutomation(
             timezone: trigger.timezone,
           });
   } catch (error) {
-    bb.log.error(
+    pult.log.error(
       `Skipping due automation ${args.automation.id} with invalid stored configuration: ${errorMessage(error)}`,
     );
     return;
@@ -142,7 +142,7 @@ async function processDueAutomation(
 
   const handoff: RetryHandoff =
     execution.mode === "agent"
-      ? await readFailedRunHandoff(bb, db, {
+      ? await readFailedRunHandoff(pult, db, {
           automation: args.automation,
           now: args.now,
         })
@@ -156,7 +156,7 @@ async function processDueAutomation(
     skipReason: handoff.kind === "stand-down" ? handoff.reason : null,
   });
   if (!claim.advanced) return;
-  publishAutomationChange(bb, args.automation.projectId, [
+  publishAutomationChange(pult, args.automation.projectId, [
     "automations-changed",
     "automation-runs-changed",
   ]);
@@ -165,14 +165,14 @@ async function processDueAutomation(
     run: claim.run,
   });
   if (execution.mode === "agent") {
-    await executeAgentRun(bb, db, {
+    await executeAgentRun(pult, db, {
       automation: args.automation,
       run: claim.run,
       execution,
       onFailure,
     });
   } else {
-    void executeScriptRun(bb, db, {
+    void executeScriptRun(pult, db, {
       pluginDataDir: args.pluginDataDir,
       automation: args.automation,
       run: claim.run,
@@ -181,7 +181,7 @@ async function processDueAutomation(
       resolveWorkingDirectory: args.resolveWorkingDirectory,
       scriptRuns: args.scriptRuns,
     }).catch((error: unknown) => {
-      bb.log.error(
+      pult.log.error(
         `Detached script automation ${args.automation.id} failed unexpectedly: ${errorMessage(error)}`,
       );
     });
@@ -189,16 +189,16 @@ async function processDueAutomation(
 }
 
 async function hasConnectedHost(
-  bb: Pick<BbPluginApi, "log"> & {
+  pult: Pick<BbPluginApi, "log"> & {
     sdk: { hosts: { list(): Promise<unknown> } };
   },
 ): Promise<boolean> {
   try {
     return hostListSchema
-      .parse(await bb.sdk.hosts.list())
+      .parse(await pult.sdk.hosts.list())
       .some((host) => host.status === "connected");
   } catch (error) {
-    bb.log.warn(
+    pult.log.warn(
       `Failed to list hosts for automation sweep: ${errorMessage(error)}`,
     );
     return false;
@@ -206,7 +206,7 @@ async function hasConnectedHost(
 }
 
 export async function sweepDueAutomations(
-  bb: SweepApi,
+  pult: SweepApi,
   db: Db,
   args: {
     pluginDataDir: string;
@@ -218,15 +218,15 @@ export async function sweepDueAutomations(
   const now = args.now ?? Date.now();
   const due = listDueAutomations(db, { now, limit: DUE_AUTOMATION_BATCH_SIZE });
   if (due.length === 0) return;
-  const agentHostsAvailable = await hasConnectedHost(bb);
+  const agentHostsAvailable = await hasConnectedHost(pult);
   const resolveWorkingDirectory = createScriptWorkingDirectoryResolver({
-    sdk: bb.sdk,
+    sdk: pult.sdk,
     pluginDataDir: args.pluginDataDir,
     serverHostId: args.serverHostId,
   });
   for (const automation of due) {
     try {
-      await processDueAutomation(bb, db, {
+      await processDueAutomation(pult, db, {
         pluginDataDir: args.pluginDataDir,
         automation,
         now,
@@ -235,7 +235,7 @@ export async function sweepDueAutomations(
         scriptRuns: args.scriptRuns,
       });
     } catch (error) {
-      bb.log.error(
+      pult.log.error(
         `Failed to process due automation ${automation.id}: ${errorMessage(error)}`,
       );
     }

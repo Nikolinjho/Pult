@@ -12,13 +12,13 @@ import {
 import type { ComponentProps, CSSProperties } from "react";
 import { useComposedRefs } from "@radix-ui/react-compose-refs";
 import { TimelineImageGallery } from "./TimelineImageGallery";
-import type { PromptInput, ThreadRuntimeDisplayStatus } from "@bb/domain";
+import type { PromptInput, ThreadRuntimeDisplayStatus } from "@pult/domain";
 import type {
   TimelineParentChange,
   TimelineRow,
   TimelineSystemOperationKind,
-} from "@bb/server-contract";
-import type { ThreadChatMessageReference } from "@get-bb/plugin-sdk";
+} from "@pult/server-contract";
+import type { ThreadChatMessageReference } from "@pult/plugin-sdk";
 import {
   activityIntentTitleGlyph,
   assertNever,
@@ -40,19 +40,19 @@ import {
   type TimelineViewDelegationWorkRow,
   type TimelineViewTurnRow,
   type TimelineViewWorkRow,
-} from "@bb/thread-view";
-import { cn } from "@bb/shared-ui/lib/utils";
+} from "@pult/thread-view";
+import { cn } from "@pult/shared-ui/lib/utils";
 import {
   collectTimelineAutoExpansionRowIds,
   deferredTimelineContentItemId,
   isNonExpandableSummary,
   isRowExpandable,
   resolveDeferredTimelineContent,
-} from "@bb/client-core";
+} from "@pult/client-core";
 import {
   getMessageLinkPath,
   isRunningThreadRuntimeDisplayStatus,
-} from "@bb/client-core";
+} from "@pult/client-core";
 import type {
   ThreadTimelineAddToChatHandler,
   ThreadTimelineEditMessageHandler,
@@ -92,8 +92,8 @@ import {
 } from "./TimelineTitleView.js";
 import { WorkRowBody } from "./TimelineRowDetails.js";
 import { TimelineDetailScroll } from "./TimelineDetailScroll.js";
-import { Button } from "@bb/shared-ui/button";
-import { Icon, type IconName } from "@bb/shared-ui/icon";
+import { Button } from "@pult/shared-ui/button";
+import { Icon, type IconName } from "@pult/shared-ui/icon";
 import { presentationTintStyle } from "./presentation-display.js";
 import { usePluginIconUrl } from "@/lib/plugin-logos";
 import {
@@ -101,7 +101,7 @@ import {
   isPluginRenderableWorkRow,
   usePluginTimelineRenderer,
 } from "./PluginTimelineRendererBody.js";
-import type { PromptMentionLinkResolver } from "@bb/client-core";
+import type { PromptMentionLinkResolver } from "@pult/client-core";
 import {
   TimelineScrollRestoreContext,
   useBottomAnchoredScroll,
@@ -113,7 +113,7 @@ import {
   useScrollToSearchedMessage,
   useSearchMessageLocation,
 } from "./useScrollToSearchedMessage.js";
-import { timelineRowRenderSignature } from "@bb/client-core";
+import { timelineRowRenderSignature } from "@pult/client-core";
 import {
   TOP_LEVEL_TIMELINE_ROW_INTRINSIC_SIZE_CLASS_NAME,
   timelineRowContainmentStyle,
@@ -137,7 +137,7 @@ import {
   type MessageMetadataProps,
 } from "./MessageMetadata.js";
 import { runPluginMessageAction } from "@/lib/plugin-message-actions.js";
-import type { ExperimentalPluginActionContext } from "@get-bb/plugin-sdk";
+import type { ExperimentalPluginActionContext } from "@pult/plugin-sdk";
 import { useBindPluginActionContext } from "@/lib/plugin-action-context-provider";
 import { useAppNavigationHost } from "@/lib/app-navigation-host";
 import { useSurfaceMessageActionSlots } from "@/lib/message-action-surface";

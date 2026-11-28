@@ -24,7 +24,7 @@ import {
 const roots: string[] = [];
 
 async function createRoot(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "bb-service-definition-test-"));
+  const root = await mkdtemp(join(tmpdir(), "pult-service-definition-test-"));
   roots.push(root);
   return root;
 }
@@ -37,14 +37,14 @@ afterEach(async () => {
 
 function systemdUnit(args: { dataDir: string; serverUrl: string }): string {
   return `[Unit]
-Description=bb host daemon for old-server.local
+Description=Pult host daemon for old-server.local
 After=network-online.target
 Wants=network-online.target
 
 [Service]
-ExecStart="/opt/node 22/bin/node" "/home/me/.bb-machines/npm/bin/bb-app" host-daemon --auto-update --host-daemon-port "38887" --server-url "${args.serverUrl}"
-Environment="BB_APP_NPM_PREFIX=/home/me/.bb-machines/npm"
-Environment="BB_DATA_DIR=${args.dataDir.replaceAll("\\", "\\\\")}"
+ExecStart="/opt/node 22/bin/node" "/home/me/.pult-machines/npm/bin/pult-app" host-daemon --auto-update --host-daemon-port "38887" --server-url "${args.serverUrl}"
+Environment="PULT_APP_NPM_PREFIX=/home/me/.pult-machines/npm"
+Environment="PULT_DATA_DIR=${args.dataDir.replaceAll("\\", "\\\\")}"
 Restart=always
 RestartSec=2
 
@@ -62,7 +62,7 @@ function launchdPlist(args: { dataDir: string; serverUrl: string }): string {
   <key>ProgramArguments</key>
   <array>
     <string>/usr/local/bin/node</string>
-    <string>/Users/me/.bb-machines/npm/bin/bb-app</string>
+    <string>/Users/me/.pult-machines/npm/bin/pult-app</string>
     <string>host-daemon</string>
     <string>--auto-update</string>
     <string>--host-daemon-port</string>
@@ -72,8 +72,8 @@ function launchdPlist(args: { dataDir: string; serverUrl: string }): string {
   </array>
   <key>EnvironmentVariables</key>
   <dict>
-    <key>BB_APP_NPM_PREFIX</key><string>/Users/me/.bb-machines/npm</string>
-    <key>BB_DATA_DIR</key><string>${args.dataDir}</string>
+    <key>PULT_APP_NPM_PREFIX</key><string>/Users/me/.pult-machines/npm</string>
+    <key>PULT_DATA_DIR</key><string>${args.dataDir}</string>
   </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
@@ -85,10 +85,10 @@ function launchdPlist(args: { dataDir: string; serverUrl: string }): string {
 }
 
 describe("findServiceDefinition", () => {
-  it("finds the systemd user unit whose BB_DATA_DIR is this daemon's data dir", async () => {
+  it("finds the systemd user unit whose PULT_DATA_DIR is this daemon's data dir", async () => {
     const homeDir = await createRoot();
-    const dataDir = join(homeDir, ".bb-machines", "old-server");
-    const otherDataDir = join(homeDir, ".bb-machines", "other-server");
+    const dataDir = join(homeDir, ".pult-machines", "old-server");
+    const otherDataDir = join(homeDir, ".pult-machines", "other-server");
     await mkdir(dataDir, { recursive: true });
     await mkdir(otherDataDir, { recursive: true });
     const unitDir = join(homeDir, ".config", "systemd", "user");
@@ -119,7 +119,7 @@ describe("findServiceDefinition", () => {
       unitName: "bb-host-daemon-old-server-me.service",
       programArguments: [
         "/opt/node 22/bin/node",
-        "/home/me/.bb-machines/npm/bin/bb-app",
+        "/home/me/.pult-machines/npm/bin/pult-app",
         "host-daemon",
         "--auto-update",
         "--host-daemon-port",
@@ -128,8 +128,8 @@ describe("findServiceDefinition", () => {
         "http://old-server.local:38886",
       ],
       environment: {
-        BB_APP_NPM_PREFIX: "/home/me/.bb-machines/npm",
-        BB_DATA_DIR: dataDir,
+        PULT_APP_NPM_PREFIX: "/home/me/.pult-machines/npm",
+        PULT_DATA_DIR: dataDir,
       },
     });
   });
@@ -156,7 +156,7 @@ describe("findServiceDefinition", () => {
 
   it("finds the launch agent on macOS and decodes XML escapes", async () => {
     const homeDir = await createRoot();
-    const dataDir = join(homeDir, "bb & data");
+    const dataDir = join(homeDir, "pult & data");
     await mkdir(dataDir, { recursive: true });
     const agentsDir = join(homeDir, "Library", "LaunchAgents");
     await mkdir(agentsDir, { recursive: true });
@@ -178,14 +178,14 @@ describe("findServiceDefinition", () => {
     expect(definition).toMatchObject({
       manager: "launchd",
       unitName: "app.getbb.host-daemon.old-server-me",
-      environment: { BB_DATA_DIR: dataDir },
+      environment: { PULT_DATA_DIR: dataDir },
     });
     expect(definition?.programArguments.at(-1)).toBe(
       "https://old.example.test/?a=1&b=2",
     );
   });
 
-  it("reports no definition when BB_SERVER_MOVE_SERVICE_MANAGER=none", async () => {
+  it("reports no definition when PULT_SERVER_MOVE_SERVICE_MANAGER=none", async () => {
     const homeDir = await createRoot();
     const dataDir = join(homeDir, "data");
     const unitDir = join(homeDir, ".config", "systemd", "user");
@@ -201,7 +201,7 @@ describe("findServiceDefinition", () => {
         dataDir,
         homeDir,
         platform: "linux",
-        env: { BB_SERVER_MOVE_SERVICE_MANAGER: "none" },
+        env: { PULT_SERVER_MOVE_SERVICE_MANAGER: "none" },
       }),
     ).resolves.toBeNull();
   });
@@ -243,10 +243,10 @@ describe("service definition rewrites", () => {
 
     const content = await readFile(unitPath, "utf8");
     expect(content).toContain(
-      'ExecStart="/opt/node 22/bin/node" "/home/me/.bb-machines/npm/bin/bb-app" "host-daemon" "--auto-update" "--host-daemon-port" "38887" "--server-url" "https://new.example.test"',
+      'ExecStart="/opt/node 22/bin/node" "/home/me/.pult-machines/npm/bin/pult-app" "host-daemon" "--auto-update" "--host-daemon-port" "38887" "--server-url" "https://new.example.test"',
     );
     expect(content).toContain(
-      `Environment="BB_DATA_DIR=${dataDir.replace("%", "%%").replaceAll("\\", "\\\\")}"`,
+      `Environment="PULT_DATA_DIR=${dataDir.replace("%", "%%").replaceAll("\\", "\\\\")}"`,
     );
     expect(content).toContain("Restart=always");
     expect(content).toContain("WantedBy=default.target");
@@ -255,10 +255,10 @@ describe("service definition rewrites", () => {
     }
     const reparsed = parseSystemdUnit(content, "bb-host-daemon-x.service");
     expect(reparsed?.programArguments.at(-1)).toBe("https://new.example.test");
-    expect(reparsed?.environment.BB_DATA_DIR).toBe(dataDir);
+    expect(reparsed?.environment.PULT_DATA_DIR).toBe(dataDir);
   });
 
-  it("swaps a launch agent to bb-app start with the same label and environment", async () => {
+  it("swaps a launch agent to pult-app start with the same label and environment", async () => {
     const homeDir = await createRoot();
     const dataDir = join(homeDir, "data");
     await mkdir(dataDir, { recursive: true });
@@ -300,7 +300,7 @@ describe("service definition rewrites", () => {
       unitName: "app.getbb.host-daemon.old-server-me",
       programArguments: [
         "/usr/local/bin/node",
-        "/Users/me/.bb-machines/npm/bin/bb-app",
+        "/Users/me/.pult-machines/npm/bin/pult-app",
         "start",
         "--data-dir",
         dataDir,
@@ -312,8 +312,8 @@ describe("service definition rewrites", () => {
         "0.0.0.0",
       ],
       environment: {
-        BB_APP_NPM_PREFIX: "/Users/me/.bb-machines/npm",
-        BB_DATA_DIR: dataDir,
+        PULT_APP_NPM_PREFIX: "/Users/me/.pult-machines/npm",
+        PULT_DATA_DIR: dataDir,
       },
     });
     expect(isServerStartDefinition(updated)).toBe(true);
@@ -360,7 +360,7 @@ describe("service definition rewrites", () => {
     );
     expect(parseLaunchdPlist(content)?.programArguments).toEqual([
       "/usr/local/bin/node",
-      "/Users/me/.bb-machines/npm/bin/bb-app",
+      "/Users/me/.pult-machines/npm/bin/pult-app",
       "host-daemon",
       "--auto-update",
       "--host-daemon-port",
@@ -369,16 +369,16 @@ describe("service definition rewrites", () => {
       "https://new.example.test/?a=1&b=2",
     ]);
     expect(content).toContain(
-      `<key>BB_DATA_DIR</key><string>${dataDir}</string>`,
+      `<key>PULT_DATA_DIR</key><string>${dataDir}</string>`,
     );
   });
 
-  it("builds bb-app start arguments without a bind host", () => {
+  it("builds pult-app start arguments without a bind host", () => {
     expect(
       buildServerStartArguments(
         [
           "node",
-          "/prefix/bin/bb-app",
+          "/prefix/bin/pult-app",
           "host-daemon",
           "--server-url",
           "http://old",
@@ -392,7 +392,7 @@ describe("service definition rewrites", () => {
       ),
     ).toEqual([
       "node",
-      "/prefix/bin/bb-app",
+      "/prefix/bin/pult-app",
       "start",
       "--data-dir",
       "/data",
@@ -407,7 +407,7 @@ describe("service definition rewrites", () => {
     expect(
       replaceServerUrlArgument(
         [
-          "bb-app",
+          "pult-app",
           "host-daemon",
           "--server=http://old",
           "--server-url",
@@ -416,7 +416,7 @@ describe("service definition rewrites", () => {
         "http://new",
       ),
     ).toEqual([
-      "bb-app",
+      "pult-app",
       "host-daemon",
       "--server=http://new",
       "--server-url",
@@ -427,12 +427,12 @@ describe("service definition rewrites", () => {
   it("escapes $ for systemd and refuses arguments with line breaks", () => {
     const unit = [
       "[Service]",
-      'ExecStart="/usr/bin/node" "/opt/npm/bin/bb-app" host-daemon',
+      'ExecStart="/usr/bin/node" "/opt/npm/bin/pult-app" host-daemon',
       "",
     ].join("\n");
     const formatted = formatSystemdUnit(unit, [
       "/usr/bin/node",
-      "/opt/npm/bin/bb-app",
+      "/opt/npm/bin/pult-app",
       "host-daemon",
       "--server-url",
       "https://gate.example.test/$HOME%",

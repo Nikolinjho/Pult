@@ -1,7 +1,7 @@
 import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { experimental_createDescendantPipe } from "@get-bb/plugin-sdk/testing";
+import { experimental_createDescendantPipe } from "@pult/plugin-sdk/testing";
 import {
   afterEach,
   beforeEach,
@@ -23,8 +23,8 @@ describe.runIf(posix)("createCliRunner", () => {
   let binary: string;
 
   beforeEach(async () => {
-    directory = await mkdtemp(join(tmpdir(), "bb-mcp-cli-"));
-    binary = join(directory, "bb");
+    directory = await mkdtemp(join(tmpdir(), "pult-mcp-cli-"));
+    binary = join(directory, "pult");
   });
 
   afterEach(async () => {
@@ -40,8 +40,8 @@ describe.runIf(posix)("createCliRunner", () => {
     return createCliRunner({
       env: {
         PATH: process.env.PATH,
-        BB_THREAD_ID: "thr_parent",
-        BB_SERVER_HEADERS: '{"x":"y"}',
+        PULT_THREAD_ID: "thr_parent",
+        PULT_SERVER_HEADERS: '{"x":"y"}',
       },
       serverUrl: () => "http://127.0.0.1:1",
       resolveBinary: async () => binary,
@@ -57,7 +57,7 @@ describe.runIf(posix)("createCliRunner", () => {
 
   it("passes arguments verbatim, the server URL, and stdin, and strips thread context", async () => {
     await script(
-      `printf '%s|' "$@"; printf '\\n%s|%s|%s\\n' "$BB_SERVER_URL" "\${BB_THREAD_ID:-unset}" "\${BB_SERVER_HEADERS:-unset}"; cat; exit 3`,
+      `printf '%s|' "$@"; printf '\\n%s|%s|%s\\n' "$PULT_SERVER_URL" "\${PULT_THREAD_ID:-unset}" "\${PULT_SERVER_HEADERS:-unset}"; cat; exit 3`,
     );
     const result = await runner()(
       ["thread", "tell", "a b", "$(touch x); `id`", "--flag=;rm"],
@@ -148,20 +148,20 @@ describe("cliEnvironment", () => {
     const env = cliEnvironment(
       {
         HOME: "/home/me",
-        BB_SERVER_URL: "http://elsewhere",
-        BB_PROJECT_ID: "prj",
-        BB_ENVIRONMENT_ID: "env",
-        BB_THREAD_STORAGE: "/tmp/x",
+        PULT_SERVER_URL: "http://elsewhere",
+        PULT_PROJECT_ID: "prj",
+        PULT_ENVIRONMENT_ID: "env",
+        PULT_THREAD_STORAGE: "/tmp/x",
       },
       "http://127.0.0.1:9",
     );
     expect(env).toMatchObject({
       HOME: "/home/me",
-      BB_SERVER_URL: "http://127.0.0.1:9",
+      PULT_SERVER_URL: "http://127.0.0.1:9",
       NO_COLOR: "1",
     });
-    expect(env.BB_PROJECT_ID).toBeUndefined();
-    expect(env.BB_ENVIRONMENT_ID).toBeUndefined();
-    expect(env.BB_THREAD_STORAGE).toBeUndefined();
+    expect(env.PULT_PROJECT_ID).toBeUndefined();
+    expect(env.PULT_ENVIRONMENT_ID).toBeUndefined();
+    expect(env.PULT_THREAD_STORAGE).toBeUndefined();
   });
 });

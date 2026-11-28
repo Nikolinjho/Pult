@@ -1,6 +1,6 @@
 import { type RefObject, useLayoutEffect } from "react";
 import { atom, useAtom, useAtomValue, useSetAtom } from "jotai";
-import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
+import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
 import {
   usePluginSlotKind,
   type PluginSidebarFooterItemSlot,

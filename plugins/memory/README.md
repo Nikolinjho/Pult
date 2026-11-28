@@ -1,19 +1,19 @@
-# bb-plugin-memory
+# pult-plugin-memory
 
-BB's official plugin for durable, progressively disclosed agent memory. It
+Pult's official plugin for durable, progressively disclosed agent memory. It
 provides:
 
 Because this memory store works across providers, we recommend turning off
 provider-native memory while using it: the Claude Code memory and Codex memory
 switches under Settings → Plugins → Claude Code provider and Codex provider.
 That avoids duplicated or conflicting memories split between Codex, Claude
-Code, and bb.
+Code, and Pult.
 
 - plugin-private SQLite storage with append-only migrations;
 - global and current-project memory scopes;
 - an automatically injected, 3,900-character summary catalog through
-  `bb.agents.contributeInstructions`;
-- CLI-only agent access through `bb memory` (no native agent tools);
+  `pult.agents.contributeInstructions`;
+- CLI-only agent access through `pult memory` (no native agent tools);
 - FTS5 search followed by full-record reads;
 - explicit provenance, tags, kinds, importance, pinning, and version history;
 - optimistic update/forget operations and soft deletion;
@@ -24,21 +24,21 @@ Code, and bb.
 
 ## Install
 
-Install Memory from the BB Official catalog:
+Install Memory from the Pult Official catalog:
 
 ```bash
-bb plugin install memory
-bb plugin list
+pult plugin install memory
+pult plugin list
 ```
 
 ## Try it
 
 ```bash
-bb memory add \
+pult memory add \
   --scope project \
   --name turbo-validation \
   --summary "Use Turbo for builds and typechecks" \
-  --details "Run pnpm exec turbo run typecheck --filter=@bb/<pkg>." \
+  --details "Run pnpm exec turbo run typecheck --filter=@pult/<pkg>." \
   --kind procedure \
   --tag build \
   --tag testing \
@@ -46,11 +46,11 @@ bb memory add \
   --reason "Durable repository validation convention" \
   --json
 
-bb memory search "Turbo typecheck" --scope all --json
-bb memory get <id> --scope all --json
+pult memory search "Turbo typecheck" --scope all --json
+pult memory get <id> --scope all --json
 ```
 
-Project writes take the invoking CLI's BB project context. Global writes must
+Project writes take the invoking CLI's Pult project context. Global writes must
 explicitly pass `--scope global`. The injected catalog refreshes at every
 thread start / turn submission, so a successful CLI write is visible on the
 next turn.
@@ -68,6 +68,6 @@ next turn.
 ## Develop
 
 ```bash
-pnpm exec turbo run test typecheck --filter=bb-plugin-memory
-bb plugin dev ./plugins/memory
+pnpm exec turbo run test typecheck --filter=pult-plugin-memory
+pult plugin dev ./plugins/memory
 ```

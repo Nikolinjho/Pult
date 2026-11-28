@@ -9,7 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PLUGIN_SDK_VERSION } from "@bb/domain";
+import { PLUGIN_SDK_VERSION } from "@pult/domain";
 import {
   collectLogPayloads,
   readlineMocks,
@@ -29,8 +29,8 @@ let rootDir: string;
 let toolsDir: string;
 
 beforeEach(async () => {
-  rootDir = await mkdtemp(join(tmpdir(), "bb-cli-migrate-"));
-  toolsDir = await mkdtemp(join(tmpdir(), "bb-cli-migrate-tools-"));
+  rootDir = await mkdtemp(join(tmpdir(), "pult-cli-migrate-"));
+  toolsDir = await mkdtemp(join(tmpdir(), "pult-cli-migrate-tools-"));
   await installFakeNpm(toolsDir);
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
@@ -49,10 +49,10 @@ async function writeManifest(value: Record<string, unknown>): Promise<void> {
 
 async function writeVendoredPlugin(): Promise<void> {
   await writeManifest({
-    name: "bb-plugin-legacy",
+    name: "pult-plugin-legacy",
     version: "0.1.0",
     engines: { bbPluginSdk: ">=0.2.0" },
-    bb: {
+    pult: {
       name: "Legacy plugin",
       description: "Legacy SDK layout fixture.",
       branding: { icon: "Zap" },
@@ -65,7 +65,7 @@ async function writeVendoredPlugin(): Promise<void> {
     `${JSON.stringify(
       {
         compilerOptions: {
-          paths: { "@get-bb/plugin-sdk": ["./types/bb-plugin-sdk.d.ts"] },
+          paths: { "@pult/plugin-sdk": ["./types/pult-plugin-sdk.d.ts"] },
         },
         include: ["server.ts", "types"],
       },
@@ -74,7 +74,7 @@ async function writeVendoredPlugin(): Promise<void> {
     )}\n`,
   );
   await mkdir(join(rootDir, "types"), { recursive: true });
-  await writeFile(join(rootDir, "types", "bb-plugin-sdk.d.ts"), "// old\n");
+  await writeFile(join(rootDir, "types", "pult-plugin-sdk.d.ts"), "// old\n");
 }
 
 async function readManifest(): Promise<Record<string, unknown>> {
@@ -91,7 +91,7 @@ function setTty(value: boolean): void {
   });
 }
 
-describe("bb plugin migrate", () => {
+describe("pult plugin migrate", () => {
   it("prints the plan and changes nothing without --yes on a non-TTY", async () => {
     await writeVendoredPlugin();
     setTty(false);
@@ -104,15 +104,15 @@ describe("bb plugin migrate", () => {
 
     const logged = collectLogPayloads(logSpy).join("\n");
     expect(logged).toContain(
-      `"@get-bb/plugin-sdk": (none) → ${PLUGIN_SDK_VERSION}`,
+      `"@pult/plugin-sdk": (none) → ${PLUGIN_SDK_VERSION}`,
     );
-    expect(logged).toContain("delete         types/bb-plugin-sdk.d.ts");
+    expect(logged).toContain("delete         types/pult-plugin-sdk.d.ts");
     expect(vi.mocked(console.error).mock.calls.flat().join("\n")).toContain(
       "Refusing to migrate without confirmation",
     );
     expect(await readFile(join(rootDir, "package.json"), "utf8")).toBe(before);
     expect(
-      await stat(join(rootDir, "types", "bb-plugin-sdk.d.ts")).then(() => true),
+      await stat(join(rootDir, "types", "pult-plugin-sdk.d.ts")).then(() => true),
     ).toBe(true);
   });
 
@@ -125,14 +125,14 @@ describe("bb plugin migrate", () => {
     const manifest = await readManifest();
     expect(
       (manifest.devDependencies as Record<string, string>)[
-        "@get-bb/plugin-sdk"
+        "@pult/plugin-sdk"
       ],
     ).toBe(PLUGIN_SDK_VERSION);
     await expect(
-      stat(join(rootDir, "types", "bb-plugin-sdk.d.ts")),
+      stat(join(rootDir, "types", "pult-plugin-sdk.d.ts")),
     ).rejects.toThrow();
     const logged = collectLogPayloads(vi.mocked(console.log)).join("\n");
-    expect(logged).toContain("Migrated to the @get-bb/plugin-sdk npm package.");
+    expect(logged).toContain("Migrated to the @pult/plugin-sdk npm package.");
     expect(logged).toContain("Run `npm install`");
   });
 
@@ -140,7 +140,7 @@ describe("bb plugin migrate", () => {
     await writeVendoredPlugin();
     await writeFile(
       join(rootDir, "server.ts"),
-      'import type { BbPluginApi } from "@bb/plugin-sdk";\nimport "@bb/plugin-sdk/testing";\n',
+      'import type { BbPluginApi } from "@pult/plugin-sdk";\nimport "@pult/plugin-sdk/testing";\n',
     );
     setTty(false);
 
@@ -148,23 +148,23 @@ describe("bb plugin migrate", () => {
 
     const logged = collectLogPayloads(vi.mocked(console.log)).join("\n");
     expect(logged).toContain(
-      'rewrite        server.ts (2 imports of "@bb/plugin-sdk" → "@get-bb/plugin-sdk")',
+      'rewrite        server.ts (2 imports of "@pult/plugin-sdk" → "@pult/plugin-sdk")',
     );
     expect(await readFile(join(rootDir, "server.ts"), "utf8")).toBe(
-      'import type { BbPluginApi } from "@get-bb/plugin-sdk";\nimport "@get-bb/plugin-sdk/testing";\n',
+      'import type { BbPluginApi } from "@pult/plugin-sdk";\nimport "@pult/plugin-sdk/testing";\n',
     );
     expect((await readManifest()).dependencies).toEqual({
-      "@get-bb/plugin-sdk": PLUGIN_SDK_VERSION,
+      "@pult/plugin-sdk": PLUGIN_SDK_VERSION,
     });
     await runCommand(["plugin", "types", rootDir, "--check"], register);
   });
 
   it("reports an already-migrated plugin without touching it", async () => {
     await writeManifest({
-      name: "bb-plugin-modern",
+      name: "pult-plugin-modern",
       engines: { bbPluginSdk: `>=${PLUGIN_SDK_VERSION}` },
-      bb: { server: "./server.ts" },
-      devDependencies: { "@get-bb/plugin-sdk": PLUGIN_SDK_VERSION },
+      pult: { server: "./server.ts" },
+      devDependencies: { "@pult/plugin-sdk": PLUGIN_SDK_VERSION },
     });
     const before = await readFile(join(rootDir, "package.json"), "utf8");
 
@@ -178,8 +178,8 @@ describe("bb plugin migrate", () => {
 
   it("pins a package-layout plugin that never got the devDependency", async () => {
     await writeManifest({
-      name: "bb-plugin-pinless",
-      bb: { server: "./server.ts" },
+      name: "pult-plugin-pinless",
+      pult: { server: "./server.ts" },
       devDependencies: { typescript: "^5.7.0" },
     });
     setTty(false);
@@ -189,7 +189,7 @@ describe("bb plugin migrate", () => {
     const manifest = await readManifest();
     expect(
       (manifest.devDependencies as Record<string, string>)[
-        "@get-bb/plugin-sdk"
+        "@pult/plugin-sdk"
       ],
     ).toBe(PLUGIN_SDK_VERSION);
     expect((manifest.engines as Record<string, string>).bbPluginSdk).toBe(
@@ -208,13 +208,13 @@ describe("bb plugin migrate", () => {
       readlineMocks.question.mockImplementation(async () => {
         if (change === "declarations") {
           await writeFile(
-            join(rootDir, "types", "bb-plugin-sdk-app.d.ts"),
+            join(rootDir, "types", "pult-plugin-sdk-app.d.ts"),
             "// appeared mid-prompt\n",
           );
         } else {
           await writeFile(
             join(rootDir, "server.ts"),
-            'import "@get-bb/plugin-sdk/process";',
+            'import "@pult/plugin-sdk/process";',
           );
         }
         return "y";
@@ -232,7 +232,7 @@ describe("bb plugin migrate", () => {
         before,
       );
       expect(
-        await stat(join(rootDir, "types", "bb-plugin-sdk.d.ts")).then(
+        await stat(join(rootDir, "types", "pult-plugin-sdk.d.ts")).then(
           () => true,
         ),
       ).toBe(true);
@@ -240,7 +240,7 @@ describe("bb plugin migrate", () => {
   );
 });
 
-describe("bb plugin dev stale-pin warning", () => {
+describe("pult plugin dev stale-pin warning", () => {
   function stubEmptyPluginList(): void {
     vi.mocked(fetch).mockResolvedValueOnce(
       new Response(JSON.stringify({ plugins: [] }), {
@@ -249,11 +249,11 @@ describe("bb plugin dev stale-pin warning", () => {
     );
   }
 
-  it("warns when an exact pin differs from this bb's SDK version", async () => {
+  it("warns when an exact pin differs from this Pult's SDK version", async () => {
     await writeManifest({
-      name: "bb-plugin-modern",
-      bb: { server: "./server.ts" },
-      devDependencies: { "@get-bb/plugin-sdk": "0.2.0" },
+      name: "pult-plugin-modern",
+      pult: { server: "./server.ts" },
+      devDependencies: { "@pult/plugin-sdk": "0.2.0" },
     });
     stubEmptyPluginList();
 
@@ -262,15 +262,15 @@ describe("bb plugin dev stale-pin warning", () => {
     ).rejects.toThrow("process.exit:1");
 
     expect(vi.mocked(console.warn).mock.calls.flat().join("\n")).toContain(
-      `This plugin pins @get-bb/plugin-sdk 0.2.0; this bb's SDK is ${PLUGIN_SDK_VERSION}`,
+      `This plugin pins @pult/plugin-sdk 0.2.0; this Pult's SDK is ${PLUGIN_SDK_VERSION}`,
     );
   });
 
   it("stays quiet for a matching pin and for a range", async () => {
     await writeManifest({
-      name: "bb-plugin-modern",
-      bb: { server: "./server.ts" },
-      devDependencies: { "@get-bb/plugin-sdk": PLUGIN_SDK_VERSION },
+      name: "pult-plugin-modern",
+      pult: { server: "./server.ts" },
+      devDependencies: { "@pult/plugin-sdk": PLUGIN_SDK_VERSION },
     });
     stubEmptyPluginList();
     await expect(
@@ -278,9 +278,9 @@ describe("bb plugin dev stale-pin warning", () => {
     ).rejects.toThrow("process.exit:1");
 
     await writeManifest({
-      name: "bb-plugin-modern",
-      bb: { server: "./server.ts" },
-      devDependencies: { "@get-bb/plugin-sdk": "^0.2.0" },
+      name: "pult-plugin-modern",
+      pult: { server: "./server.ts" },
+      devDependencies: { "@pult/plugin-sdk": "^0.2.0" },
     });
     stubEmptyPluginList();
     await expect(
@@ -288,7 +288,7 @@ describe("bb plugin dev stale-pin warning", () => {
     ).rejects.toThrow("process.exit:1");
 
     expect(vi.mocked(console.warn).mock.calls.flat().join("\n")).not.toContain(
-      "This plugin pins @get-bb/plugin-sdk",
+      "This plugin pins @pult/plugin-sdk",
     );
   });
 });
@@ -302,7 +302,7 @@ describe("legacy vendored SDK layout", () => {
     "requires migration for pult plugin types with check=%s",
     async (check) => {
       await writeVendoredPlugin();
-      const declarationsPath = join(rootDir, "types", "bb-plugin-sdk.d.ts");
+      const declarationsPath = join(rootDir, "types", "pult-plugin-sdk.d.ts");
       const before = await readFile(declarationsPath, "utf8");
 
       await expect(
@@ -319,7 +319,7 @@ describe("legacy vendored SDK layout", () => {
     },
   );
 
-  it("warns and continues bb plugin dev", async () => {
+  it("warns and continues pult plugin dev", async () => {
     await writeVendoredPlugin();
     vi.mocked(fetch).mockResolvedValueOnce(
       new Response(JSON.stringify({ plugins: [] }), {
@@ -337,7 +337,7 @@ describe("legacy vendored SDK layout", () => {
     );
   });
 
-  it("warns and continues bb plugin build", async () => {
+  it("warns and continues pult plugin build", async () => {
     await writeVendoredPlugin();
     await writeFile(join(rootDir, "server.ts"), "export default () => {};\n");
 
@@ -350,22 +350,22 @@ describe("legacy vendored SDK layout", () => {
   });
 });
 
-describe("bb plugin types on a package-layout plugin", () => {
+describe("pult plugin types on a package-layout plugin", () => {
   async function writeHostPlugin(
     field: "dependencies" | "devDependencies",
     hostSource: string,
   ): Promise<void> {
     await writeManifest({
-      name: "bb-plugin-provider",
-      bb: { server: "./server.ts", host: "./host.ts" },
-      [field]: { "@get-bb/plugin-sdk": PLUGIN_SDK_VERSION },
+      name: "pult-plugin-provider",
+      pult: { server: "./server.ts", host: "./host.ts" },
+      [field]: { "@pult/plugin-sdk": PLUGIN_SDK_VERSION },
     });
     await writeFile(join(rootDir, "server.ts"), "export default () => {};\n");
     await writeFile(join(rootDir, "host.ts"), hostSource);
   }
 
   const providerBridgeHost =
-    'import { experimental_defineProviderBridge } from "@get-bb/plugin-sdk/provider-bridge";\nexport const bridge = experimental_defineProviderBridge;\n';
+    'import { experimental_defineProviderBridge } from "@pult/plugin-sdk/provider-bridge";\nexport const bridge = experimental_defineProviderBridge;\n';
 
   it("keeps the SDK in dependencies when the host entry imports the provider bridge", async () => {
     await writeHostPlugin("dependencies", providerBridgeHost);
@@ -385,63 +385,63 @@ describe("bb plugin types on a package-layout plugin", () => {
     ).rejects.toThrow("process.exit:1");
 
     expect(vi.mocked(console.error).mock.calls.flat().join("\n")).toContain(
-      'Move "@get-bb/plugin-sdk" from devDependencies to dependencies — host.ts imports "@get-bb/plugin-sdk/provider-bridge", which the build bundles from the plugin\'s own SDK install, and Git installs omit devDependencies (`pult plugin types` does it for you).',
+      'Move "@pult/plugin-sdk" from devDependencies to dependencies — host.ts imports "@pult/plugin-sdk/provider-bridge", which the build bundles from the plugin\'s own SDK install, and Git installs omit devDependencies (`pult plugin types` does it for you).',
     );
 
     await runCommand(["plugin", "types", rootDir], register);
 
     const manifest = await readManifest();
     expect(manifest.dependencies).toEqual({
-      "@get-bb/plugin-sdk": PLUGIN_SDK_VERSION,
+      "@pult/plugin-sdk": PLUGIN_SDK_VERSION,
     });
     expect(manifest.devDependencies).toBeUndefined();
     expect(collectLogPayloads(vi.mocked(console.log)).join("\n")).toContain(
-      "Moved @get-bb/plugin-sdk from devDependencies to dependencies.",
+      "Moved @pult/plugin-sdk from devDependencies to dependencies.",
     );
   });
 
   const providerBridgeReason =
-    'host.ts imports "@get-bb/plugin-sdk/provider-bridge", which the build bundles from the plugin\'s own SDK install, and Git installs omit devDependencies (`pult plugin types` does it for you).';
+    'host.ts imports "@pult/plugin-sdk/provider-bridge", which the build bundles from the plugin\'s own SDK install, and Git installs omit devDependencies (`pult plugin types` does it for you).';
 
   it.each([
     {
       name: "a duplicate pin in devDependencies",
       fields: {
-        dependencies: { "@get-bb/plugin-sdk": PLUGIN_SDK_VERSION },
-        devDependencies: { "@get-bb/plugin-sdk": PLUGIN_SDK_VERSION },
+        dependencies: { "@pult/plugin-sdk": PLUGIN_SDK_VERSION },
+        devDependencies: { "@pult/plugin-sdk": PLUGIN_SDK_VERSION },
       },
-      check: `Remove the duplicate "@get-bb/plugin-sdk" from devDependencies; keep it in dependencies — ${providerBridgeReason}`,
+      check: `Remove the duplicate "@pult/plugin-sdk" from devDependencies; keep it in dependencies — ${providerBridgeReason}`,
       applied:
-        "Removed the duplicate @get-bb/plugin-sdk from devDependencies; it stays in dependencies.",
+        "Removed the duplicate @pult/plugin-sdk from devDependencies; it stays in dependencies.",
     },
     {
       name: "a duplicate pin with a stale version",
       fields: {
-        dependencies: { "@get-bb/plugin-sdk": "0.2.0" },
-        devDependencies: { "@get-bb/plugin-sdk": "0.2.0" },
+        dependencies: { "@pult/plugin-sdk": "0.2.0" },
+        devDependencies: { "@pult/plugin-sdk": "0.2.0" },
       },
-      check: `Remove the duplicate "@get-bb/plugin-sdk" from devDependencies, set it to ${PLUGIN_SDK_VERSION} in dependencies, and re-run npm install — ${providerBridgeReason}`,
+      check: `Remove the duplicate "@pult/plugin-sdk" from devDependencies, set it to ${PLUGIN_SDK_VERSION} in dependencies, and re-run npm install — ${providerBridgeReason}`,
       applied:
-        "Removed the duplicate @get-bb/plugin-sdk from devDependencies; it stays in dependencies.",
+        "Removed the duplicate @pult/plugin-sdk from devDependencies; it stays in dependencies.",
     },
     {
       name: "a stale pin in the wrong field",
-      fields: { devDependencies: { "@get-bb/plugin-sdk": "0.2.0" } },
-      check: `Move "@get-bb/plugin-sdk" from devDependencies to dependencies at ${PLUGIN_SDK_VERSION} and re-run npm install — ${providerBridgeReason}`,
-      applied: "Moved @get-bb/plugin-sdk from devDependencies to dependencies.",
+      fields: { devDependencies: { "@pult/plugin-sdk": "0.2.0" } },
+      check: `Move "@pult/plugin-sdk" from devDependencies to dependencies at ${PLUGIN_SDK_VERSION} and re-run npm install — ${providerBridgeReason}`,
+      applied: "Moved @pult/plugin-sdk from devDependencies to dependencies.",
     },
     {
       name: "no SDK pin",
       fields: {},
-      check: `Add "@get-bb/plugin-sdk" ${PLUGIN_SDK_VERSION} to dependencies and run npm install — ${providerBridgeReason}`,
-      applied: `@get-bb/plugin-sdk: (not declared) → ${PLUGIN_SDK_VERSION} in dependencies.`,
+      check: `Add "@pult/plugin-sdk" ${PLUGIN_SDK_VERSION} to dependencies and run npm install — ${providerBridgeReason}`,
+      applied: `@pult/plugin-sdk: (not declared) → ${PLUGIN_SDK_VERSION} in dependencies.`,
     },
   ])(
     "--check names every fix for $name on a provider-bridge plugin",
     async ({ fields, check, applied }) => {
       await writeManifest({
-        name: "bb-plugin-provider",
-        bb: { server: "./server.ts", host: "./host.ts" },
+        name: "pult-plugin-provider",
+        pult: { server: "./server.ts", host: "./host.ts" },
         ...fields,
       });
       await writeFile(join(rootDir, "server.ts"), "export default () => {};\n");
@@ -458,7 +458,7 @@ describe("bb plugin types on a package-layout plugin", () => {
 
       const manifest = await readManifest();
       expect(manifest.dependencies).toEqual({
-        "@get-bb/plugin-sdk": PLUGIN_SDK_VERSION,
+        "@pult/plugin-sdk": PLUGIN_SDK_VERSION,
       });
       expect(manifest.devDependencies).toBeUndefined();
       expect(collectLogPayloads(vi.mocked(console.log))).toContain(applied);
@@ -469,7 +469,7 @@ describe("bb plugin types on a package-layout plugin", () => {
   it("still moves a stub-only host entry's SDK pin to devDependencies", async () => {
     await writeHostPlugin(
       "dependencies",
-      'import { experimental_defineHostEntry } from "@get-bb/plugin-sdk/host";\nexport default experimental_defineHostEntry;\n',
+      'import { experimental_defineHostEntry } from "@pult/plugin-sdk/host";\nexport default experimental_defineHostEntry;\n',
     );
 
     await runCommand(["plugin", "types", rootDir], register);
@@ -477,16 +477,16 @@ describe("bb plugin types on a package-layout plugin", () => {
     const manifest = await readManifest();
     expect(manifest.dependencies).toBeUndefined();
     expect(manifest.devDependencies).toEqual({
-      "@get-bb/plugin-sdk": PLUGIN_SDK_VERSION,
+      "@pult/plugin-sdk": PLUGIN_SDK_VERSION,
     });
   });
 
   it("repoints an outdated pin to the running host's SDK version", async () => {
     await writeManifest({
-      name: "bb-plugin-modern",
+      name: "pult-plugin-modern",
       engines: { bbPluginSdk: ">=0.2.0" },
-      bb: { server: "./server.ts" },
-      devDependencies: { "@get-bb/plugin-sdk": "0.2.0" },
+      pult: { server: "./server.ts" },
+      devDependencies: { "@pult/plugin-sdk": "0.2.0" },
     });
 
     await runCommand(["plugin", "types", rootDir], register);
@@ -494,7 +494,7 @@ describe("bb plugin types on a package-layout plugin", () => {
     const manifest = await readManifest();
     expect(
       (manifest.devDependencies as Record<string, string>)[
-        "@get-bb/plugin-sdk"
+        "@pult/plugin-sdk"
       ],
     ).toBe(PLUGIN_SDK_VERSION);
     expect((manifest.engines as Record<string, string>).bbPluginSdk).toBe(
@@ -507,9 +507,9 @@ describe("bb plugin types on a package-layout plugin", () => {
 
   it("--check reports the mismatch and writes nothing", async () => {
     await writeManifest({
-      name: "bb-plugin-modern",
-      bb: { server: "./server.ts" },
-      devDependencies: { "@get-bb/plugin-sdk": "0.2.0" },
+      name: "pult-plugin-modern",
+      pult: { server: "./server.ts" },
+      devDependencies: { "@pult/plugin-sdk": "0.2.0" },
     });
     const before = await readFile(join(rootDir, "package.json"), "utf8");
 
@@ -522,9 +522,9 @@ describe("bb plugin types on a package-layout plugin", () => {
 
   it("is a no-op when the pin already matches", async () => {
     await writeManifest({
-      name: "bb-plugin-modern",
-      bb: { server: "./server.ts" },
-      devDependencies: { "@get-bb/plugin-sdk": PLUGIN_SDK_VERSION },
+      name: "pult-plugin-modern",
+      pult: { server: "./server.ts" },
+      devDependencies: { "@pult/plugin-sdk": PLUGIN_SDK_VERSION },
     });
     const before = await readFile(join(rootDir, "package.json"), "utf8");
 

@@ -1,6 +1,6 @@
-import { getEnvironment, getThread, environments, updateHost } from "@bb/db";
-import { apiErrorSchema, threadResponseSchema } from "@bb/server-contract";
-import { validatePluginEnvironmentProviderDeclaration } from "@get-bb/plugin-sdk/internal/host-policy";
+import { getEnvironment, getThread, environments, updateHost } from "@pult/db";
+import { apiErrorSchema, threadResponseSchema } from "@pult/server-contract";
+import { validatePluginEnvironmentProviderDeclaration } from "@pult/plugin-sdk/internal/host-policy";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 import { sweepProviderEnvironment } from "../../src/services/environments/environment-engine.js";
@@ -16,10 +16,10 @@ import {
   seedThreadRuntimeState,
 } from "../helpers/seed.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 const PROVIDER_ID = "test-worktree";
-const BRANCH_NAME = "bb/important-work";
+const BRANCH_NAME = "pult/important-work";
 
 function registerProvider(
   options: { pluginId?: string; restorable?: boolean } = {},

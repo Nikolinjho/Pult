@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import type { BbDesktopBrowserTarget } from "@bb/desktop-contract";
-import { COARSE_POINTER_TEXT_SM_CLASS } from "@bb/shared-ui/coarse-pointer-sizing";
-import { Button } from "@bb/shared-ui/button";
-import { Icon } from "@bb/shared-ui/icon";
-import { cn } from "@bb/shared-ui/lib/utils";
+import type { PultDesktopBrowserTarget } from "@pult/desktop-contract";
+import { COARSE_POINTER_TEXT_SM_CLASS } from "@pult/shared-ui/coarse-pointer-sizing";
+import { Button } from "@pult/shared-ui/button";
+import { Icon } from "@pult/shared-ui/icon";
+import { cn } from "@pult/shared-ui/lib/utils";
 import type { BrowserFixedPanelTab } from "@/lib/fixed-panel-tabs-state";
-import { getDesktopBrowserApi } from "@/lib/bb-desktop";
+import { getDesktopBrowserApi } from "@/lib/pult-desktop";
 import { copyToClipboardWithToast } from "@/lib/clipboard";
 import { sdk } from "@/lib/sdk";
 import { openUrlInExternalBrowser } from "@/lib/url-open-routing";
@@ -50,7 +50,7 @@ function windowRetryDelay(attempt: number): number {
 
 type WindowTargetCheck =
   | { status: "pending" }
-  | { status: "ready"; target: BbDesktopBrowserTarget | null };
+  | { status: "ready"; target: PultDesktopBrowserTarget | null };
 
 type SavedWindowCheck = {
   key: string;
@@ -71,7 +71,7 @@ type BrowserTabPlacement =
   | "unavailable";
 
 function resolveBrowserTabPlacement(
-  saved: BbDesktopBrowserTarget | undefined,
+  saved: PultDesktopBrowserTarget | undefined,
   windowTarget: WindowTargetCheck,
 ): BrowserTabPlacement {
   if (saved === undefined) return "open";

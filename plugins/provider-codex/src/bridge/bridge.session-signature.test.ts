@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { experimental_createBridgeJsonRpcTestHarness as createBridgeJsonRpcTestHarness } from "@get-bb/plugin-sdk/provider-bridge/testing";
+import { experimental_createBridgeJsonRpcTestHarness as createBridgeJsonRpcTestHarness } from "@pult/plugin-sdk/provider-bridge/testing";
 import { z } from "zod";
 import { handleLine } from "./bridge.js";
 import {
@@ -30,7 +30,7 @@ let requestLogPath: string;
 let scriptPath: string;
 
 beforeEach(() => {
-  workspaceDir = mkdtempSync(join(tmpdir(), "bb-codex-signature-ws-"));
+  workspaceDir = mkdtempSync(join(tmpdir(), "pult-codex-signature-ws-"));
   requestLogPath = join(workspaceDir, "requests.jsonl");
   scriptPath = join(workspaceDir, "script.json");
   writeFileSync(scriptPath, JSON.stringify({ requestLogPath }));
@@ -83,7 +83,7 @@ it("keeps the constructed session for a turn whose options carry no envVars", as
 }, 30_000);
 
 it("rebuilds the session only when a turn changes or removes an env var", async () => {
-  const original = { BB_TEST_SECRET: "original", BB_TEST_REMOVED: "gone" };
+  const original = { PULT_TEST_SECRET: "original", PULT_TEST_REMOVED: "gone" };
   harness.sendRequest(1, "thread/start", {
     threadId: THREAD_ID,
     cwd: workspaceDir,
@@ -96,10 +96,10 @@ it("rebuilds the session only when a turn changes or removes an env var", async 
     .parse(started.result);
 
   const turnEnvVars: Record<string, string>[] = [
-    { BB_TEST_REMOVED: "gone", BB_TEST_SECRET: "original" },
-    { BB_TEST_SECRET: "rotated", BB_TEST_REMOVED: "gone" },
-    { BB_TEST_SECRET: "rotated" },
-    { BB_TEST_SECRET: "rotated" },
+    { PULT_TEST_REMOVED: "gone", PULT_TEST_SECRET: "original" },
+    { PULT_TEST_SECRET: "rotated", PULT_TEST_REMOVED: "gone" },
+    { PULT_TEST_SECRET: "rotated" },
+    { PULT_TEST_SECRET: "rotated" },
   ];
   const replacementsAfterTurn: number[] = [];
   for (const [index, envVars] of turnEnvVars.entries()) {
@@ -130,16 +130,16 @@ it("rebuilds the session only when a turn changes or removes an env var", async 
     .map(({ config }) =>
       Object.fromEntries(
         Object.entries(config).filter(([key]) =>
-          key.startsWith("shell_environment_policy.set.BB_TEST_"),
+          key.startsWith("shell_environment_policy.set.PULT_TEST_"),
         ),
       ),
     );
   expect(resumeConfigs).toEqual([
     {
-      "shell_environment_policy.set.BB_TEST_SECRET": "rotated",
-      "shell_environment_policy.set.BB_TEST_REMOVED": "gone",
+      "shell_environment_policy.set.PULT_TEST_SECRET": "rotated",
+      "shell_environment_policy.set.PULT_TEST_REMOVED": "gone",
     },
-    { "shell_environment_policy.set.BB_TEST_SECRET": "rotated" },
+    { "shell_environment_policy.set.PULT_TEST_SECRET": "rotated" },
   ]);
 }, 30_000);
 
@@ -444,13 +444,13 @@ it("applies follow-up permission changes in both directions without replacing th
 }, 30_000);
 
 const subagentConfigCases = [
-  { userAgent: "bb/0.136.0 (Linux; x86_64)", modern: false },
-  { userAgent: "bb/0.144.0 (Linux; x86_64)", modern: false },
-  { userAgent: "bb/0.145.0-alpha.1 (Linux; x86_64)", modern: false },
-  { userAgent: "bb/0.145.0 (Linux; x86_64)", modern: true },
-  { userAgent: "bb/0.169.0 (Mac OS 27.2.1; arm64)", modern: true },
+  { userAgent: "pult/0.136.0 (Linux; x86_64)", modern: false },
+  { userAgent: "pult/0.144.0 (Linux; x86_64)", modern: false },
+  { userAgent: "pult/0.145.0-alpha.1 (Linux; x86_64)", modern: false },
+  { userAgent: "pult/0.145.0 (Linux; x86_64)", modern: true },
+  { userAgent: "pult/0.169.0 (Mac OS 27.2.1; arm64)", modern: true },
   { userAgent: "unrecognized", modern: false },
-  { userAgent: "bb/0.145.00 (Linux; x86_64)", modern: false },
+  { userAgent: "pult/0.145.00 (Linux; x86_64)", modern: false },
   { userAgent: "unrecognized (OS 99.99.99)", modern: false },
   { userAgent: undefined, modern: false },
 ];
@@ -515,14 +515,14 @@ for (const method of [
   );
 }
 
-it("keeps the BB thread when routing changes provider", async () => {
+it("keeps the Pult thread when routing changes provider", async () => {
   writeFileSync(
     scriptPath,
     JSON.stringify({
       requestLogPath,
       resumeProviderMismatch: {
         modelProvider: "openai",
-        currentModelProvider: "bb-account-pool",
+        currentModelProvider: "pult-account-pool",
       },
     }),
   );
@@ -548,7 +548,7 @@ it("keeps the BB thread when routing changes provider", async () => {
       method: "thread/fork",
       params: expect.objectContaining({
         threadId: "source-with-history",
-        modelProvider: "bb-account-pool",
+        modelProvider: "pult-account-pool",
       }),
     }),
   );
@@ -614,7 +614,7 @@ it("publishes the migrated identity when routing changes during a turn", async (
       requestLogPath,
       resumeProviderMismatch: {
         modelProvider: "openai",
-        currentModelProvider: "bb-account-pool",
+        currentModelProvider: "pult-account-pool",
       },
     }),
   );
@@ -625,7 +625,7 @@ it("publishes the migrated identity when routing changes during a turn", async (
     input: [{ type: "text", text: "say hello", mentions: [] }],
     options: {
       ...FULL_ACCESS_SESSION_OPTIONS,
-      envVars: { BB_TEST_ROUTE: "pool" },
+      envVars: { PULT_TEST_ROUTE: "pool" },
     },
   });
   expect((await harness.waitForResponse(2)).error).toBeUndefined();
@@ -675,14 +675,14 @@ it("publishes the migrated identity when routing changes during a turn", async (
 it.each([
   {
     source: "openai",
-    target: "bb-account-pool",
+    target: "pult-account-pool",
     envVars: {
       CODEX_OPENAI_BASE_URL: "http://127.0.0.1:1/pool/v1",
       CODEX_POOL_AUTH_TOKEN: "machine-token",
     },
   },
   {
-    source: "bb-account-pool",
+    source: "pult-account-pool",
     target: "openai",
     envVars: { CODEX_OPENAI_BASE_URL: "", CODEX_POOL_AUTH_TOKEN: "" },
   },

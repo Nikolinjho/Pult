@@ -4,7 +4,7 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
     silent: "passed-only",
-    name: "bb-plugin-monaco-editor",
+    name: "pult-plugin-monaco-editor",
     include: ["**/*.test.{ts,tsx}"],
     exclude: ["node_modules/**"],
   },

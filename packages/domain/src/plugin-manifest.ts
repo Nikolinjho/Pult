@@ -76,7 +76,7 @@ const pluginBrandingSchema = z
     },
   );
 
-const pluginBbManifestSchema = z
+const pluginPultManifestSchema = z
   .object({
     name: requiredManifestString,
     description: requiredManifestString,
@@ -121,11 +121,11 @@ export const pluginPackageJsonSchema = z
     version: requiredManifestString,
     engines: z
       .object({
-        bb: requiredManifestString.optional(),
+        pult: requiredManifestString.optional(),
         bbPluginSdk: requiredManifestString.optional(),
       })
       .optional(),
-    bb: pluginBbManifestSchema,
+    pult: pluginPultManifestSchema,
   })
   .passthrough();
 

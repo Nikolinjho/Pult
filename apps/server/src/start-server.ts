@@ -3,16 +3,16 @@ import { serve } from "@hono/node-server";
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ServerConfig } from "@bb/config/server";
-import { isLoopbackHostname } from "@bb/config/loopback";
-import { toOptionalString } from "@bb/config/strings";
-import { createLogger } from "@bb/logger";
+import type { ServerConfig } from "@pult/config/server";
+import { isLoopbackHostname } from "@pult/config/loopback";
+import { toOptionalString } from "@pult/config/strings";
+import { createLogger } from "@pult/logger";
 import {
   getAppSettings,
   getDisabledProviderIds,
   listRunningThreads,
   setAppSettings,
-} from "@bb/db";
+} from "@pult/db";
 import { initDb } from "./db.js";
 import { createApp } from "./server.js";
 import { PendingInteractionLifecycle } from "./services/interactions/pending-interactions.js";
@@ -31,7 +31,7 @@ import {
 } from "./services/system/app-version.js";
 import { resolveAppRepository } from "./services/system/app-repository.js";
 import { releaseSendsHeldAcrossRestart } from "./services/system/app-update-send-hold.js";
-import { createBbAppManagedConfigReloader } from "./services/system/bb-app-managed-config.js";
+import { createPultAppManagedConfigReloader } from "./services/system/pult-app-managed-config.js";
 import { startGatedPerformanceDiagnostics } from "./services/system/performance-diagnostics.js";
 import { createGatedQueryPlanObserver } from "./services/system/query-plan-audit.js";
 import { startGatedWalCheckpointer } from "./services/system/wal-checkpoint-experiment.js";
@@ -74,7 +74,7 @@ import {
 
 interface StartHttpListenerArgs {
   fetch: Parameters<typeof serve>[0]["fetch"];
-  serverConfig: Pick<ServerConfig, "BB_SERVER_BIND_HOST" | "BB_SERVER_PORT">;
+  serverConfig: Pick<ServerConfig, "PULT_SERVER_BIND_HOST" | "PULT_SERVER_PORT">;
 }
 
 function assertLocalBindHost(host: string): void {
@@ -86,10 +86,10 @@ function assertLocalBindHost(host: string): void {
 }
 
 export function startHttpListener(args: StartHttpListenerArgs) {
-  assertLocalBindHost(args.serverConfig.BB_SERVER_BIND_HOST);
+  assertLocalBindHost(args.serverConfig.PULT_SERVER_BIND_HOST);
   return serve({
-    hostname: args.serverConfig.BB_SERVER_BIND_HOST,
-    port: args.serverConfig.BB_SERVER_PORT,
+    hostname: args.serverConfig.PULT_SERVER_BIND_HOST,
+    port: args.serverConfig.PULT_SERVER_PORT,
     fetch: args.fetch,
   });
 }
@@ -114,13 +114,13 @@ export function startServerPlugins(
 }
 
 export async function runServer(serverConfig: ServerConfig): Promise<void> {
-  assertLocalBindHost(serverConfig.BB_SERVER_BIND_HOST);
+  assertLocalBindHost(serverConfig.PULT_SERVER_BIND_HOST);
   const logger = createLogger({
     component: "server",
-    dataDir: serverConfig.BB_DATA_DIR,
+    dataDir: serverConfig.PULT_DATA_DIR,
   });
   await refuseInterruptedServerImport({
-    dataDir: serverConfig.BB_DATA_DIR,
+    dataDir: serverConfig.PULT_DATA_DIR,
     logger,
   });
   let diagnosticsEnabled = () => false;
@@ -129,14 +129,14 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
     slowQueryDiagnosticsEnabled: () => diagnosticsEnabled(),
     queryPlanObserver: createGatedQueryPlanObserver({
       databasePath: serverConfig.databasePath,
-      enabled: () => serverConfig.BB_QUERY_PLAN_AUDIT || diagnosticsEnabled(),
+      enabled: () => serverConfig.PULT_QUERY_PLAN_AUDIT || diagnosticsEnabled(),
       logger,
     }),
-    dataDir: serverConfig.BB_DATA_DIR,
+    dataDir: serverConfig.PULT_DATA_DIR,
     logger,
   });
   const serverImport = await applyServerImportAtBoot({
-    dataDir: serverConfig.BB_DATA_DIR,
+    dataDir: serverConfig.PULT_DATA_DIR,
     db,
     logger,
     now: Date.now(),
@@ -144,12 +144,12 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
   const pendingServerMove = serverImport.pendingMove;
   if (pendingServerMove === null) {
     await repairLastServerMoveHostName({
-      dataDir: serverConfig.BB_DATA_DIR,
+      dataDir: serverConfig.PULT_DATA_DIR,
       db,
       logger,
     });
   }
-  if (serverConfig.BB_SKIP_ONBOARDING) {
+  if (serverConfig.PULT_SKIP_ONBOARDING) {
     const settings = getAppSettings(db);
     if (settings.onboardingCompletedAt === null) {
       setAppSettings(db, {
@@ -161,7 +161,7 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
   const serverMoveRun =
     pendingServerMove === null
       ? await reconcileServerMoveRunAtBoot({
-          dataDir: serverConfig.BB_DATA_DIR,
+          dataDir: serverConfig.PULT_DATA_DIR,
           logger,
           now: Date.now(),
         })
@@ -176,7 +176,7 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
     connectTransportEnabled: false,
   });
   const lifecycleDedupers = createLifecycleDedupers();
-  const appUrl = toOptionalString(serverConfig.BB_APP_URL);
+  const appUrl = toOptionalString(serverConfig.PULT_APP_URL);
 
   const selfDir = dirname(fileURLToPath(import.meta.url));
   const appDir = resolve(selfDir, "../../app");
@@ -185,17 +185,17 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
   const staticDir =
     isProduction && existsSync(appDistDir) ? appDistDir : undefined;
   const runtimeConfig: ServerRuntimeConfig = {
-    appVersion: serverConfig.BB_APP_VERSION,
+    appVersion: serverConfig.PULT_APP_VERSION,
     builtinSkillsRootPath: resolveBuiltinSkillsRootPath(),
-    marketplaceUrl: serverConfig.BB_MARKETPLACE_URL,
+    marketplaceUrl: serverConfig.PULT_MARKETPLACE_URL,
     customModels: [],
-    dataDir: serverConfig.BB_DATA_DIR,
+    dataDir: serverConfig.PULT_DATA_DIR,
     featureFlags: serverConfig.featureFlags,
-    hostDaemonPort: serverConfig.BB_HOST_DAEMON_PORT,
-    inheritedSkillsRootPaths: serverConfig.BB_INHERITED_SKILLS_ROOTS,
+    hostDaemonPort: serverConfig.PULT_HOST_DAEMON_PORT,
+    inheritedSkillsRootPaths: serverConfig.PULT_INHERITED_SKILLS_ROOTS,
     isDevelopment: !isProduction,
-    performanceDiagnosticsAvailable: serverConfig.BB_PERF_DIAGNOSTICS,
-    serverPort: serverConfig.BB_SERVER_PORT,
+    performanceDiagnosticsAvailable: serverConfig.PULT_PERF_DIAGNOSTICS,
+    serverPort: serverConfig.PULT_SERVER_PORT,
     sharedSkillRoots: { user: [], project: [] },
   };
 
@@ -214,11 +214,11 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
   if (appUrl !== undefined) {
     runtimeConfig.appUrl = appUrl;
   }
-  if (serverConfig.BB_DEV_APP_PORT !== undefined) {
-    runtimeConfig.devAppPort = serverConfig.BB_DEV_APP_PORT;
+  if (serverConfig.PULT_DEV_APP_PORT !== undefined) {
+    runtimeConfig.devAppPort = serverConfig.PULT_DEV_APP_PORT;
   }
-  if (serverConfig.BB_SERVER_LAUNCH_ID !== undefined) {
-    runtimeConfig.launchId = serverConfig.BB_SERVER_LAUNCH_ID;
+  if (serverConfig.PULT_SERVER_LAUNCH_ID !== undefined) {
+    runtimeConfig.launchId = serverConfig.PULT_SERVER_LAUNCH_ID;
   }
   const terminalSessions = new TerminalSessionLifecycle({
     config: runtimeConfig,
@@ -226,7 +226,7 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
     hub,
     logger,
   });
-  const bbAppManagedConfig = await createBbAppManagedConfigReloader({
+  const pultAppManagedConfig = await createPultAppManagedConfigReloader({
     config: runtimeConfig,
     hub,
     logger,
@@ -235,7 +235,7 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
   const telemetry = createNoopTelemetryService();
 
   const machineAuth = await createMachineAuthService({
-    dataDir: serverConfig.BB_DATA_DIR,
+    dataDir: serverConfig.PULT_DATA_DIR,
     db,
     logger,
   });
@@ -266,10 +266,10 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
 
   const appVersion: AppVersionService = createAppVersionService({
     config: runtimeConfig,
-    installKind: serverConfig.BB_APP_INSTALL_KIND ?? null,
+    installKind: serverConfig.PULT_APP_INSTALL_KIND ?? null,
     logger,
     repository: resolveAppRepository(),
-    sourceCommit: serverConfig.BB_APP_SOURCE_COMMIT ?? null,
+    sourceCommit: serverConfig.PULT_APP_SOURCE_COMMIT ?? null,
   });
   const noAppUpdate = async (): Promise<never> => {
     throw new ApiError(
@@ -287,7 +287,7 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
         availableSkipped: false,
         blocked: null,
         current: {
-          commit: serverConfig.BB_APP_SOURCE_COMMIT ?? null,
+          commit: serverConfig.PULT_APP_SOURCE_COMMIT ?? null,
           version: runtimeConfig.appVersion,
         },
         lastResult: null,
@@ -308,7 +308,7 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
       {
         appUpdate,
         appVersion,
-        bbAppManagedConfig,
+        pultAppManagedConfig,
         cliCommand: null,
         config: runtimeConfig,
         db,
@@ -331,8 +331,8 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
       },
       {
         serverMove: {
-          appSurface: serverConfig.BB_APP_SURFACE,
-          bindHost: serverConfig.BB_SERVER_BIND_HOST,
+          appSurface: serverConfig.PULT_APP_SURFACE,
+          bindHost: serverConfig.PULT_SERVER_BIND_HOST,
           manualImportPending: serverImport.manualImportPending,
           pending: pendingServerMove,
           restoredRun: serverMoveRun,
@@ -362,9 +362,9 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
     { sessions: serverImport.importedDaemonSessions },
   );
   const performanceDiagnostics = await startGatedPerformanceDiagnostics({
-    allowed: serverConfig.BB_PERF_DIAGNOSTICS,
+    allowed: serverConfig.PULT_PERF_DIAGNOSTICS,
     codeOwners: () => pluginService.listCodeOwners(),
-    dataDir: serverConfig.BB_DATA_DIR,
+    dataDir: serverConfig.PULT_DATA_DIR,
     db,
     hub,
     logger,
@@ -436,14 +436,14 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
 
   logger.info(
     {
-      bindHost: serverConfig.BB_SERVER_BIND_HOST,
-      port: serverConfig.BB_SERVER_PORT,
-      dataDir: serverConfig.BB_DATA_DIR,
+      bindHost: serverConfig.PULT_SERVER_BIND_HOST,
+      port: serverConfig.PULT_SERVER_PORT,
+      dataDir: serverConfig.PULT_DATA_DIR,
     },
     "Server listening",
   );
   pluginService.bindSdk({
-    baseUrl: `http://127.0.0.1:${serverConfig.BB_SERVER_PORT}`,
+    baseUrl: `http://127.0.0.1:${serverConfig.PULT_SERVER_PORT}`,
   });
   let sweepInterval: ReturnType<typeof setInterval> | null = null;
   if (pendingServerMove === null) {

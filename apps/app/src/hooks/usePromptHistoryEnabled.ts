@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
-import { usePointerCoarse } from "@bb/shared-ui/hooks/use-pointer-coarse";
-import { isImeComposing } from "@bb/shared-ui/lib/ime-keyboard";
+import { usePointerCoarse } from "@pult/shared-ui/hooks/use-pointer-coarse";
+import { isImeComposing } from "@pult/shared-ui/lib/ime-keyboard";
 
 let keyboardSeen = false;
 const listeners = new Set<() => void>();

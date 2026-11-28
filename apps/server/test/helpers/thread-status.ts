@@ -2,12 +2,12 @@ import {
   getThread,
   readThreadRunState,
   writeThreadLifecycleStateInTransaction,
-} from "@bb/db";
+} from "@pult/db";
 import {
   THREAD_LIFECYCLE,
   type Thread,
   type ThreadStatusMove,
-} from "@bb/domain";
+} from "@pult/domain";
 import { announceThreadStatusChange } from "../../src/services/threads/lifecycle/finish.js";
 import type { AppDeps } from "../../src/types.js";
 

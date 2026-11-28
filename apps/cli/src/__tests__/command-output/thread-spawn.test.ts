@@ -1,10 +1,10 @@
-import { createThreadRequestSchema } from "@bb/server-contract";
+import { createThreadRequestSchema } from "@pult/server-contract";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import * as domain from "@bb/domain";
+import * as domain from "@pult/domain";
 import {
   setupCommandOutputTestEnvironment,
   collectLogLines,
@@ -17,7 +17,7 @@ import type { CommandRegistrar } from "../helpers/command-output-harness.js";
 import * as fixtures from "../helpers/command-output-fixtures.js";
 import { registerThreadCommands } from "../../commands/thread/index.js";
 
-describe("bb thread spawn command output", () => {
+describe("pult thread spawn command output", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>
@@ -57,8 +57,8 @@ describe("bb thread spawn command output", () => {
     });
   });
 
-  it("bb thread spawn --prompt-file sends shell-active text untouched", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "bb-spawn-prompt-"));
+  it("pult thread spawn --prompt-file sends shell-active text untouched", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "pult-spawn-prompt-"));
     const path = join(dir, "prompt.md");
     const prompt = 'Fix `apps/cli` and run $(pnpm test) before "done"';
     await writeFile(path, `${prompt}\n`);
@@ -88,7 +88,7 @@ describe("bb thread spawn command output", () => {
     });
   });
 
-  it("bb thread spawn refuses a prompt given both inline and as a file", async () => {
+  it("pult thread spawn refuses a prompt given both inline and as a file", async () => {
     const post = vi.fn();
     stubServerApi({ "v1.threads.$post": post });
 
@@ -114,8 +114,8 @@ describe("bb thread spawn command output", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it("bb thread spawn passes explicit lifecycle ownership independently of parent selection", async () => {
-    vi.stubEnv("BB_PROJECT_ID", "proj-1");
+  it("pult thread spawn passes explicit lifecycle ownership independently of parent selection", async () => {
+    vi.stubEnv("PULT_PROJECT_ID", "proj-1");
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-1",
       projectId: "proj-1",
@@ -162,7 +162,7 @@ describe("bb thread spawn command output", () => {
   ] as const)(
     "pult thread spawn uploads client %s paths before creating the thread",
     async (flag, type, filename, mimeType, fileUrl) => {
-      const clientDir = await mkdtemp(join(tmpdir(), "bb-cli-thread-image-"));
+      const clientDir = await mkdtemp(join(tmpdir(), "pult-cli-thread-image-"));
       try {
         const attachmentPath = join(clientDir, filename);
         const uploadedPath = "uploaded-" + filename;
@@ -240,7 +240,7 @@ describe("bb thread spawn command output", () => {
   it.each(["missing", "directory", "upload"] as const)(
     "does not create a thread when its local file fails: %s",
     async (failure) => {
-      const clientDir = await mkdtemp(join(tmpdir(), "bb-cli-thread-file-"));
+      const clientDir = await mkdtemp(join(tmpdir(), "pult-cli-thread-file-"));
       try {
         const filePath =
           failure === "directory" ? clientDir : join(clientDir, "report.pdf");
@@ -280,7 +280,7 @@ describe("bb thread spawn command output", () => {
     },
   );
 
-  it("bb thread spawn --plan opens the thread with the composer's /plan command mention", async () => {
+  it("pult thread spawn --plan opens the thread with the composer's /plan command mention", async () => {
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-plan",
       projectId: "proj-1",
@@ -325,8 +325,8 @@ describe("bb thread spawn command output", () => {
     });
   });
 
-  it("bb thread spawn ignores BB_PROJECT_ID when --project is omitted", async () => {
-    vi.stubEnv("BB_PROJECT_ID", "proj-env");
+  it("pult thread spawn ignores PULT_PROJECT_ID when --project is omitted", async () => {
+    vi.stubEnv("PULT_PROJECT_ID", "proj-env");
     const post = vi.fn();
     const stderrWrite = captureCommanderErrors();
     stubServerApi({ "v1.threads.$post": post });
@@ -344,7 +344,7 @@ describe("bb thread spawn command output", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it("bb thread spawn lets the server resolve defaults for the personal project", async () => {
+  it("pult thread spawn lets the server resolve defaults for the personal project", async () => {
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-personal",
       projectId: domain.PERSONAL_PROJECT_ID,
@@ -382,8 +382,8 @@ describe("bb thread spawn command output", () => {
     expect(collectLogLines(vi.mocked(console.log))).toContain("  Project:  -");
   });
 
-  it("bb thread spawn forwards explicit execution overrides", async () => {
-    vi.stubEnv("BB_PROJECT_ID", "proj-1");
+  it("pult thread spawn forwards explicit execution overrides", async () => {
+    vi.stubEnv("PULT_PROJECT_ID", "proj-1");
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-overrides",
       projectId: "proj-1",
@@ -434,7 +434,7 @@ describe("bb thread spawn command output", () => {
     });
   });
 
-  it("bb thread spawn forwards hidden visibility", async () => {
+  it("pult thread spawn forwards hidden visibility", async () => {
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-hidden",
       projectId: "proj-1",
@@ -466,7 +466,7 @@ describe("bb thread spawn command output", () => {
     );
   });
 
-  it("bb thread spawn combines sections and pinning for hidden workers", async () => {
+  it("pult thread spawn combines sections and pinning for hidden workers", async () => {
     const thread: domain.Thread = fixtures.makeThread({
       sectionId: "sec_work",
       id: "thread-hidden-section",
@@ -503,13 +503,13 @@ describe("bb thread spawn command output", () => {
     });
   });
 
-  it("bb thread spawn help does not point at bb curl", async () => {
+  it("pult thread spawn help does not point at Pult curl", async () => {
     const helpOutput = await getHelpOutput(["thread", "spawn"], register);
-    expect(helpOutput).not.toContain("bb curl");
+    expect(helpOutput).not.toContain("Pult curl");
   });
 
-  it("bb thread spawn reports invalid permission mode choices", async () => {
-    vi.stubEnv("BB_PROJECT_ID", "proj-1");
+  it("pult thread spawn reports invalid permission mode choices", async () => {
+    vi.stubEnv("PULT_PROJECT_ID", "proj-1");
 
     await expect(
       runCommand(
@@ -532,7 +532,7 @@ describe("bb thread spawn command output", () => {
     );
   });
 
-  it("bb thread spawn normalizes deprecated workspace-write to accept-edits", async () => {
+  it("pult thread spawn normalizes deprecated workspace-write to accept-edits", async () => {
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-legacy-permission",
       projectId: "proj-1",
@@ -560,8 +560,8 @@ describe("bb thread spawn command output", () => {
     });
   });
 
-  it("bb thread spawn --json prints the raw thread", async () => {
-    vi.stubEnv("BB_PROJECT_ID", "proj-1");
+  it("pult thread spawn --json prints the raw thread", async () => {
+    vi.stubEnv("PULT_PROJECT_ID", "proj-1");
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-json-spawn",
       projectId: "proj-1",
@@ -595,8 +595,8 @@ describe("bb thread spawn command output", () => {
     ).toEqual(thread);
   });
 
-  it("bb thread spawn prefixes model-catalog failures with context", async () => {
-    vi.stubEnv("BB_PROJECT_ID", "proj-1");
+  it("pult thread spawn prefixes model-catalog failures with context", async () => {
+    vi.stubEnv("PULT_PROJECT_ID", "proj-1");
     const post = vi.fn(async () => {
       throw new Error(
         "HTTP 503: Unable to load codex models to resolve the default",
@@ -616,8 +616,8 @@ describe("bb thread spawn command output", () => {
     );
   });
 
-  it("bb thread spawn with --parent-thread forwards parent thread id", async () => {
-    vi.stubEnv("BB_PROJECT_ID", "proj-1");
+  it("pult thread spawn with --parent-thread forwards parent thread id", async () => {
+    vi.stubEnv("PULT_PROJECT_ID", "proj-1");
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-2",
       projectId: "proj-1",
@@ -663,9 +663,9 @@ describe("bb thread spawn command output", () => {
     });
   });
 
-  it("bb thread spawn does not default parent thread id from BB_THREAD_ID", async () => {
-    vi.stubEnv("BB_PROJECT_ID", "proj-1");
-    vi.stubEnv("BB_THREAD_ID", "thread-context-parent");
+  it("pult thread spawn does not default parent thread id from PULT_THREAD_ID", async () => {
+    vi.stubEnv("PULT_PROJECT_ID", "proj-1");
+    vi.stubEnv("PULT_THREAD_ID", "thread-context-parent");
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-2",
       projectId: "proj-1",
@@ -709,9 +709,9 @@ describe("bb thread spawn command output", () => {
     });
   });
 
-  it("bb thread spawn with --parent-self forwards BB_THREAD_ID as parent thread id", async () => {
-    vi.stubEnv("BB_PROJECT_ID", "proj-1");
-    vi.stubEnv("BB_THREAD_ID", "thread-context-parent");
+  it("pult thread spawn with --parent-self forwards PULT_THREAD_ID as parent thread id", async () => {
+    vi.stubEnv("PULT_PROJECT_ID", "proj-1");
+    vi.stubEnv("PULT_THREAD_ID", "thread-context-parent");
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-2",
       projectId: "proj-1",
@@ -751,7 +751,7 @@ describe("bb thread spawn command output", () => {
     );
   });
 
-  it("bb thread spawn rejects --parent-self without BB_THREAD_ID", async () => {
+  it("pult thread spawn rejects --parent-self without PULT_THREAD_ID", async () => {
     const post = vi.fn(async () =>
       fixtures.makeThread({
         id: "thread-parent-self-missing-context",
@@ -781,13 +781,13 @@ describe("bb thread spawn command output", () => {
     ).rejects.toThrow("process.exit:1");
 
     expect(console.error).toHaveBeenCalledWith(
-      "Error: --parent-self requires BB_THREAD_ID to be set.",
+      "Error: --parent-self requires PULT_THREAD_ID to be set.",
     );
     expect(post).not.toHaveBeenCalled();
   });
 
-  it("bb thread spawn rejects combining --parent-thread and --parent-self", async () => {
-    vi.stubEnv("BB_THREAD_ID", "thread-context-parent");
+  it("pult thread spawn rejects combining --parent-thread and --parent-self", async () => {
+    vi.stubEnv("PULT_THREAD_ID", "thread-context-parent");
     const post = vi.fn(async () =>
       fixtures.makeThread({
         id: "thread-conflicting-parent",
@@ -824,7 +824,7 @@ describe("bb thread spawn command output", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it("bb thread spawn rejects invalid parent-thread values", async () => {
+  it("pult thread spawn rejects invalid parent-thread values", async () => {
     const post = vi.fn(async () =>
       fixtures.makeThread({
         id: "thread-invalid-parent",
@@ -860,8 +860,8 @@ describe("bb thread spawn command output", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it("bb thread spawn forwards a valid --environment ID", async () => {
-    vi.stubEnv("BB_PROJECT_ID", "proj-1");
+  it("pult thread spawn forwards a valid --environment ID", async () => {
+    vi.stubEnv("PULT_PROJECT_ID", "proj-1");
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-env-1",
       projectId: "proj-1",
@@ -906,9 +906,9 @@ describe("bb thread spawn command output", () => {
     });
   });
 
-  it("bb thread spawn forwards an absolute --environment path as an unmanaged workspace", async () => {
-    vi.stubEnv("BB_PROJECT_ID", "proj-1");
-    const workspacePath = "/Users/michael/Projects/bb";
+  it("pult thread spawn forwards an absolute --environment path as an unmanaged workspace", async () => {
+    vi.stubEnv("PULT_PROJECT_ID", "proj-1");
+    const workspacePath = "/Users/michael/Projects/pult";
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-env-path-1",
       projectId: "proj-1",
@@ -958,8 +958,8 @@ describe("bb thread spawn command output", () => {
     });
   });
 
-  it("bb thread spawn rejects invalid non-path --environment IDs", async () => {
-    vi.stubEnv("BB_PROJECT_ID", "proj-1");
+  it("pult thread spawn rejects invalid non-path --environment IDs", async () => {
+    vi.stubEnv("PULT_PROJECT_ID", "proj-1");
     const post = vi.fn();
     stubServerApi({ "v1.threads.$post": post });
 
@@ -989,8 +989,8 @@ describe("bb thread spawn command output", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it("bb thread spawn forwards --new-environment", async () => {
-    vi.stubEnv("BB_PROJECT_ID", "proj-1");
+  it("pult thread spawn forwards --new-environment", async () => {
+    vi.stubEnv("PULT_PROJECT_ID", "proj-1");
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-env-1",
       projectId: "proj-1",
@@ -1042,7 +1042,7 @@ describe("bb thread spawn command output", () => {
     });
   });
 
-  it("bb thread spawn targets an unambiguous machine name", async () => {
+  it("pult thread spawn targets an unambiguous machine name", async () => {
     const thread = fixtures.makeThread({
       id: "thread-machine",
       projectId: "proj-1",
@@ -1089,7 +1089,7 @@ describe("bb thread spawn command output", () => {
     });
   });
 
-  it("bb thread spawn combines --host with an unmanaged path", async () => {
+  it("pult thread spawn combines --host with an unmanaged path", async () => {
     const post = vi.fn(async () =>
       fixtures.makeThread({
         id: "thread-machine-path",
@@ -1138,7 +1138,7 @@ describe("bb thread spawn command output", () => {
     });
   });
 
-  it("bb thread spawn creates a managed worktree on the selected machine", async () => {
+  it("pult thread spawn creates a managed worktree on the selected machine", async () => {
     const post = vi.fn(async () =>
       fixtures.makeThread({
         id: "thread-machine-worktree",
@@ -1192,7 +1192,7 @@ describe("bb thread spawn command output", () => {
     });
   });
 
-  it("bb thread spawn rejects selecting a machine for a reused environment", async () => {
+  it("pult thread spawn rejects selecting a machine for a reused environment", async () => {
     const post = vi.fn();
     stubServerApi({ "v1.threads.$post": post });
 

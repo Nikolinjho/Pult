@@ -16,7 +16,7 @@ import {
   type ExperimentalSidebarFooterDisclosureProps,
   useBbContext,
   useRealtime,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import { Icon } from "@/components/ui/icon";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -1031,7 +1031,7 @@ function ProviderUsageStatus(props: ExperimentalSidebarFooterDisclosureProps) {
       pluginId={pluginId}
       snapshot={snapshot}
       threadMachineId={threadMachineId}
-      machineSelectionStorageKey={`bb.${pluginId}.selected-machine.v1`}
+      machineSelectionStorageKey={`pult.${pluginId}.selected-machine.v1`}
     />
   );
 }

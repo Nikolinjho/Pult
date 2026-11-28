@@ -23,11 +23,11 @@ export type {
 } from "./rpc-contract.js";
 
 /**
- * `@get-bb/plugin-sdk/app` — typed facade over the BB app's plugin runtime.
+ * `@pult/plugin-sdk/app` — typed facade over the Pult app's plugin runtime.
  *
- * This module's runtime is never bundled into plugins: `bb plugin build`
+ * This module's runtime is never bundled into plugins: `pult plugin build`
  * swaps the specifier for a shim reading
- * `globalThis.__bbPluginRuntime.pluginSdkApp` (which the BB app fills with
+ * `globalThis.__bbPluginRuntime.pluginSdkApp` (which the Pult app fills with
  * its real implementation before importing any plugin bundle). Code importing
  * this package directly (plugin unit tests, tooling) gets stable forwarders
  * instead: each export looks the runtime up when it is called or rendered,
@@ -37,7 +37,7 @@ export type {
  *
  * Shared hooks and host components, including experimental_Icon. There is no
  * generic host-provided UI kit: other components are vendored shadcn-style
- * source from the BB registry (`npx shadcn add @bb/<name>`); `toast` comes from
+ * source from the Pult registry (`npx shadcn add @pult/<name>`); `toast` comes from
  * `import { toast } from "sonner"` (runtime-shimmed to the host toaster).
  */
 
@@ -73,7 +73,7 @@ function runtimeMember<Name extends keyof PluginSdkApp>(
   const member = installedApp()?.[name] as PluginSdkApp[Name] | undefined;
   if (member === undefined) {
     throw new Error(
-      `@get-bb/plugin-sdk/app: ${name} needs the bb app's plugin runtime. In tests, call installTestPluginRuntime() from @get-bb/plugin-sdk/testing/app first.`,
+      `@pult/plugin-sdk/app: ${name} needs the Pult app's plugin runtime. In tests, call installTestPluginRuntime() from @pult/plugin-sdk/testing/app first.`,
     );
   }
   return member;
@@ -94,7 +94,7 @@ function runtimeComponent<Name extends keyof PluginSdkApp>(
     const react = runtimeHost()?.react;
     if (react === undefined) {
       throw new Error(
-        `@get-bb/plugin-sdk/app: ${name} needs React on the bb plugin runtime. In tests, call installTestPluginRuntime() from @get-bb/plugin-sdk/testing/app first.`,
+        `@pult/plugin-sdk/app: ${name} needs React on the pult plugin runtime. In tests, call installTestPluginRuntime() from @pult/plugin-sdk/testing/app first.`,
       );
     }
     return react.createElement(runtimeMember(name), props);
@@ -362,7 +362,7 @@ export const experimental_ThreadRowMetadata = runtimeComponent(
 export const useEnvironmentProviders = runtimeFunction(
   "useEnvironmentProviders",
 );
-// bb's public API client bound to the calling plugin.
+// Pult's public API client bound to the calling plugin.
 export const useSdk = runtimeFunction("useSdk");
 // The provider directory (experimental — see docs/api_to_audit.md).
 export const experimental_useProviders = runtimeFunction(
@@ -373,7 +373,7 @@ export const experimental_useProviders = runtimeFunction(
 export const experimental_useCodeTheme = runtimeFunction(
   "experimental_useCodeTheme",
 );
-// bb's clipboard writer, the one bb's own copy actions use (experimental —
+// Pult's clipboard writer, the one Pult's own copy actions use (experimental —
 // see docs/api_to_audit.md).
 export const experimental_copyToClipboard = runtimeFunction(
   "experimental_copyToClipboard",

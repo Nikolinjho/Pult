@@ -1,6 +1,6 @@
 import { eq, getTableColumns } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createThreadSection, threads } from "@bb/db";
+import { createThreadSection, threads } from "@pult/db";
 import {
   expectCachedReadsMatchUncachedBuilds,
   PLUGIN_ID,

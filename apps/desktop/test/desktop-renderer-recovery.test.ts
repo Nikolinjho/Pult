@@ -65,7 +65,7 @@ function setup() {
   const logger = { error: vi.fn(), warn: vi.fn() };
   const onRendererGone = vi.fn();
   const recovery = watchRendererCrashes({
-    describeWindow: () => 'window "bb"',
+    describeWindow: () => 'window "pult"',
     logger,
     onRendererGone,
     webContents,
@@ -105,7 +105,7 @@ describe("watchRendererCrashes", () => {
 
     expect(onRendererGone).toHaveBeenCalledTimes(1);
     expect(logger.error).toHaveBeenCalledWith(
-      `[desktop] window "bb" renderer gone (reason oom, exit code 9) on http://127.0.0.1:19232/threads/thr_1; reloading in ${RENDERER_RELOAD_DELAYS_MS[0]} ms (attempt 1 of ${RENDERER_RELOAD_DELAYS_MS.length})`,
+      `[desktop] window "pult" renderer gone (reason oom, exit code 9) on http://127.0.0.1:19232/threads/thr_1; reloading in ${RENDERER_RELOAD_DELAYS_MS[0]} ms (attempt 1 of ${RENDERER_RELOAD_DELAYS_MS.length})`,
     );
     await vi.advanceTimersByTimeAsync(RENDERER_RELOAD_DELAYS_MS[0] - 1);
     expect(webContents.reloads).toBe(0);
@@ -130,7 +130,7 @@ describe("watchRendererCrashes", () => {
     const html = crashPageText(webContents.loads.at(-1));
     expect(html).toContain("This window stopped working");
     expect(html).toContain(
-      `Its page ran out of memory again after bb reloaded it ${RENDERER_RELOAD_DELAYS_MS.length} times.`,
+      `Its page ran out of memory again after Pult reloaded it ${RENDERER_RELOAD_DELAYS_MS.length} times.`,
     );
     expect(html).toContain(
       `<a class="action" href="${CRASH_PAGE_RELOAD_URL}">Reload</a>`,

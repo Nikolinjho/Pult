@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
-import { CORE_PLUGIN_DIRECTORIES, derivePluginId } from "@bb/domain";
+import { CORE_PLUGIN_DIRECTORIES, derivePluginId } from "@pult/domain";
 import {
   createPluginArtifact,
   getInstalledPlugin,
@@ -16,13 +16,13 @@ import {
   type PluginGitSelector,
   type PluginProvenance,
   type PluginSourceIntent,
-} from "@bb/db";
+} from "@pult/db";
 import { extract as extractTarball } from "tar";
 import {
   buildPluginApp,
   buildPluginHost,
   buildPluginServer,
-} from "@bb/plugin-build";
+} from "@pult/plugin-build";
 import {
   assertPublicMarketplaceUrl,
   boundedResponseJson,
@@ -36,7 +36,7 @@ import { validatePluginArtifactMeta } from "./app-bundle.js";
 import type {
   InstalledPlugin,
   PluginSourceSelection,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { resolveSelectedSubdirectory } from "./collection-manifest.js";
 import {
   gitArtifactCacheDir,
@@ -419,7 +419,7 @@ export function createManagedPluginArtifacts(
           .catch(() => false);
         if (!jsPresent) {
           throw new Error(
-            `install refused: npm plugins with a frontend (bb.app) must publish a prebuilt bundle — "${manifest.id}" is missing dist/app.js + dist/app.meta.json`,
+            `install refused: npm plugins with a frontend (pult.app) must publish a prebuilt bundle — "${manifest.id}" is missing dist/app.js + dist/app.meta.json`,
           );
         }
       } else if (
@@ -749,8 +749,8 @@ export function createManagedPluginArtifacts(
       const manifest = await readPluginManifest(realRoot);
       assertExpectedPluginId(args.context, manifest.id, args.source);
       const compatibility = evaluateCompatibility({
-        bbRange: manifest.bbEngineRange,
-        sdkRange: manifest.bbPluginSdkRange,
+        pultRange: manifest.pultEngineRange,
+        sdkRange: manifest.pultPluginSdkRange,
         appVersion: deps.appVersion,
       });
       return compatibility.effective.length > 0
@@ -1265,8 +1265,8 @@ export function createManagedPluginArtifacts(
       );
       const manifest = await readPluginManifest(targetRealRoot);
       const compatibility = evaluateCompatibility({
-        bbRange: manifest.bbEngineRange,
-        sdkRange: manifest.bbPluginSdkRange,
+        pultRange: manifest.pultEngineRange,
+        sdkRange: manifest.pultPluginSdkRange,
         appVersion: deps.appVersion,
       });
       if (args.activationSelector === undefined) {
@@ -1349,8 +1349,8 @@ export function createManagedPluginArtifacts(
         };
       }
       const compatibility = evaluateCompatibility({
-        bbRange: manifest.bbEngineRange,
-        sdkRange: manifest.bbPluginSdkRange,
+        pultRange: manifest.pultEngineRange,
+        sdkRange: manifest.pultPluginSdkRange,
         appVersion: deps.appVersion,
       });
       if (compatibility.effective.length > 0) {

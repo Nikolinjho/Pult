@@ -1,5 +1,5 @@
-import type { Environment } from "@bb/domain";
-import type { ExperimentalFileOpenOptions } from "@get-bb/plugin-sdk";
+import type { Environment } from "@pult/domain";
+import type { ExperimentalFileOpenOptions } from "@pult/plugin-sdk";
 import type { LiveFileRoot } from "@/hooks/useResolvedLiveFileTarget";
 
 interface ResolveThreadWorkspaceOpenPathArgs {

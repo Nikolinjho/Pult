@@ -18,8 +18,8 @@ import type { QueryClient } from "@tanstack/react-query";
 import type {
   ThreadTimelineResponse,
   TimelineUserConversationRow,
-} from "@bb/server-contract";
-import { createDeferredPromise, type DeferredPromise } from "@bb/test-helpers";
+} from "@pult/server-contract";
+import { createDeferredPromise, type DeferredPromise } from "@pult/test-helpers";
 import {
   afterEach,
   beforeEach,
@@ -33,7 +33,7 @@ import {
   BottomAnchorContext,
   type BottomAnchorContextValue,
 } from "@/components/ui/bottom-anchored-scroll-body.js";
-import { BbHttpError, sdk } from "@/lib/sdk";
+import { PultHttpError, sdk } from "@/lib/sdk";
 import { appToast } from "@/components/ui/app-toast";
 import { threadTimelineQueryKey } from "@/hooks/queries/query-keys";
 import { applyThreadTimelineSignal } from "@/hooks/cache-owners/thread-timeline-push-owner";
@@ -148,8 +148,8 @@ function rowIds(controller: UseThreadTimelineControllerResult): string[] {
   return controller.timelineRows.map((row) => row.id);
 }
 
-function makeServerError(): BbHttpError {
-  return new BbHttpError({
+function makeServerError(): PultHttpError {
+  return new PultHttpError({
     body: null,
     code: null,
     message: "Server error",
@@ -202,7 +202,7 @@ async function renderControllerWithPendingOlderPage() {
       await olderRequest;
     });
   };
-  const failOlderPage = async (error: BbHttpError) => {
+  const failOlderPage = async (error: PultHttpError) => {
     olderPage.reject(error);
     await act(async () => {
       await expect(olderRequest).rejects.toBe(error);
@@ -663,7 +663,7 @@ describe("useThreadTimelineController", () => {
     );
 
     await waitFor(() => {
-      expect(result.current.timelineError).toBeInstanceOf(BbHttpError);
+      expect(result.current.timelineError).toBeInstanceOf(PultHttpError);
     });
 
     startTimelineRefetch(queryClient);
@@ -778,7 +778,7 @@ describe("useThreadTimelineController", () => {
         }),
       )
       .mockRejectedValueOnce(
-        new BbHttpError({
+        new PultHttpError({
           body: null,
           code: "invalid_request",
           message: "Stale timeline cursor",

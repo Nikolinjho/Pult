@@ -3,9 +3,9 @@ import {
   getThread,
   hasThreadStartTurnRequest,
   type DbQueryConnection,
-} from "@bb/db";
-import { clientTurnRequestIdSchema, type Thread } from "@bb/domain";
-import type { ThreadStopAim } from "@bb/host-daemon-contract";
+} from "@pult/db";
+import { clientTurnRequestIdSchema, type Thread } from "@pult/domain";
+import type { ThreadStopAim } from "@pult/host-daemon-contract";
 import type { LoggedPendingInteractionWorkSessionDeps } from "../../../types.js";
 import {
   pruneThreadEventHistoryBestEffort,

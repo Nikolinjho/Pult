@@ -11,7 +11,7 @@ it("releases retired route state while keeping the current plugin active", async
   const inspector = new Session();
   try {
     inspector.connect();
-    vi.stubGlobal("__bbObserveReloadPayload", (payload: object) => {
+    vi.stubGlobal("__pultObserveReloadPayload", (payload: object) => {
       references.push(new WeakRef(payload));
     });
     const root = join(harness.config.dataDir, "collection-fixture");
@@ -19,9 +19,9 @@ it("releases retired route state while keeping the current plugin active", async
     await writeFile(
       join(root, "package.json"),
       JSON.stringify({
-        name: "bb-plugin-collection-fixture",
+        name: "pult-plugin-collection-fixture",
         version: "0.1.0",
-        bb: {
+        pult: {
           name: "Collection fixture",
           description: "Exercises retired plugin state collection.",
           branding: { icon: "Zap" },
@@ -31,10 +31,10 @@ it("releases retired route state while keeping the current plugin active", async
     );
     await writeFile(
       join(root, "server.ts"),
-      `export default function plugin(bb) {
+      `export default function plugin(pult) {
         const payload = { value: 42 };
-        globalThis.__bbObserveReloadPayload(payload);
-        bb.http.route("GET", "/value", context => context.json(payload));
+        globalThis.__pultObserveReloadPayload(payload);
+        pult.http.route("GET", "/value", context => context.json(payload));
       }`,
     );
     expect((await harness.pluginService.installPath(root)).status).toBe(

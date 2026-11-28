@@ -49,7 +49,7 @@ beforeEach(() => {
   queryMock.mockReturnValue({
     initializationResult: () => Promise.resolve({ models: [] }),
     mcpServerStatus: () =>
-      Promise.resolve([{ name: "bb-bridge", status: "connected" }]),
+      Promise.resolve([{ name: "pult-bridge", status: "connected" }]),
     getContextUsage: () => Promise.resolve({ totalTokens: 1 }),
     close: vi.fn(),
   });
@@ -63,11 +63,11 @@ describe("Claude metadata probes", () => {
     expect(probeOptions().mcpServers).toBeUndefined();
   });
 
-  it("read context usage with only the bb bridge MCP server", async () => {
+  it("read context usage with only the Pult bridge MCP server", async () => {
     await readContextUsage();
 
     expect(probeOptions()).toMatchObject({ strictMcpConfig: true });
-    expect(Object.keys(probeOptions().mcpServers ?? {})).toEqual(["bb-bridge"]);
+    expect(Object.keys(probeOptions().mcpServers ?? {})).toEqual(["pult-bridge"]);
   });
 
   it("leave MCP selection to an enterprise managed-mcp.json, which rejects strict MCP config", async () => {

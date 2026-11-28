@@ -1,4 +1,4 @@
-import { isLoopbackAddress } from "@bb/config/loopback";
+import { isLoopbackAddress } from "@pult/config/loopback";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import {
   APP_SURFACE_API,
@@ -7,16 +7,16 @@ import {
   CLI_REQUEST_HEADER_NAME,
   parseRequestAppSurface,
   type RequestAppSurface,
-} from "@bb/config/app-surface";
+} from "@pult/config/app-surface";
 import type { Context } from "hono";
 import {
   PLUGIN_RPC_CALLER_HEADER,
   type PluginRpcCallerResolution,
 } from "./services/plugins/plugin-rpc-caller.js";
 
-export const TRUSTED_REMOTE_ADDRESS_CONTEXT_KEY = "bbTrustedRemoteAddress";
-const GATE_AUTH_HEADER_NAME = "x-bb-gate-auth";
-const GATE_MACHINE_ID_HEADER_NAME = "x-bb-gate-machine-id";
+export const TRUSTED_REMOTE_ADDRESS_CONTEXT_KEY = "pultTrustedRemoteAddress";
+const GATE_AUTH_HEADER_NAME = "x-pult-gate-auth";
+const GATE_MACHINE_ID_HEADER_NAME = "x-pult-gate-machine-id";
 type GateAuthKind = "machine" | "session";
 
 export interface RequestHeaderReader {

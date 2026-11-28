@@ -3,12 +3,12 @@ import {
   prepareHostPtyCommand,
   hostToolchain,
   resolvePortableCommand,
-} from "@bb/process-utils";
-import type { ProviderInstallationCommand } from "@bb/provider-bridge-protocol";
+} from "@pult/process-utils";
+import type { ProviderInstallationCommand } from "@pult/provider-bridge-protocol";
 import {
   providerCliInstallEventSchema,
   type ProviderCliInstallEvent,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { spawn as spawnPty } from "node-pty";
 import type { HostDaemonLogger } from "./logger.js";
 import { ensureNodePtySpawnHelperExecutable } from "./terminals/terminal-manager.js";

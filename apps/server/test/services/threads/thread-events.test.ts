@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
-import { events, getThread, threads } from "@bb/db";
-import type { AppendStoredThreadEventArgs } from "@bb/db";
+import { events, getThread, threads } from "@pult/db";
+import type { AppendStoredThreadEventArgs } from "@pult/db";
 import {
   createStandaloneBuiltinCompactCommandInput,
   threadScope,
   turnScope,
-} from "@bb/domain";
+} from "@pult/domain";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   appendClientTurnEvent,

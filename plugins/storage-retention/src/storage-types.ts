@@ -62,7 +62,7 @@ export const hostStorageExternalWorktreeSchema =
   externalWorktreeScanSchema.extend({
     threads: z.array(linkedThreadSchema),
     lastUsedAt: z.number().nullable(),
-    origin: z.enum(["outsideBb", "removedEnvironment"]),
+    origin: z.enum(["outsidePult", "removedEnvironment"]),
   });
 export type HostStorageExternalWorktree = z.infer<
   typeof hostStorageExternalWorktreeSchema
@@ -217,7 +217,7 @@ export const externalWorktreeSkipReasonSchema = z.enum([
   "locked",
   "uncommittedChanges",
   "unsavedCommits",
-  "inUseByBb",
+  "inUseByPult",
 ]);
 export type ExternalWorktreeSkipReason = z.infer<
   typeof externalWorktreeSkipReasonSchema

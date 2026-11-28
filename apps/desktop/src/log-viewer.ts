@@ -1,9 +1,9 @@
-import { spawnHostProcess as spawn } from "@bb/process-utils";
+import { spawnHostProcess as spawn } from "@pult/process-utils";
 import type { ChildProcess } from "node:child_process";
 import { mkdir, readdir, stat } from "node:fs/promises";
 import { watch, type FSWatcher } from "node:fs";
 import { join } from "node:path";
-import { escapeHtmlText } from "@bb/text-utils";
+import { escapeHtmlText } from "@pult/text-utils";
 import { z } from "zod";
 import {
   createLogFileFollower,
@@ -401,7 +401,7 @@ export function createLogViewerViewUrl(
   </main>
   <script>
     const maxLines = ${LOG_VIEWER_VISIBLE_LINE_LIMIT};
-    const api = window.bbLogViewer;
+    const api = window.pultLogViewer;
     const autoscroll = document.getElementById("autoscroll");
     const clearButton = document.getElementById("clear");
     const copyButton = document.getElementById("copy");

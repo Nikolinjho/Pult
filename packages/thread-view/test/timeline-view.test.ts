@@ -9,7 +9,7 @@ import type {
   TimelineRowStatus,
   TimelineToolWorkRow,
   TimelineSystemRow,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   buildTimelineWorkSummaryLabel,
   buildTimelineViewRows,

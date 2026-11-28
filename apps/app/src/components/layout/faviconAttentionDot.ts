@@ -1,6 +1,6 @@
-import type { ThreadListEntry } from "@bb/domain";
-import { isSidebarProjectThread } from "@bb/client-core";
-import { isThreadRead, type ThreadReadState } from "@bb/client-core";
+import type { ThreadListEntry } from "@pult/domain";
+import { isSidebarProjectThread } from "@pult/client-core";
+import { isThreadRead, type ThreadReadState } from "@pult/client-core";
 
 type FaviconSidebarThread = ThreadReadState &
   Pick<

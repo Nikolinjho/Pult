@@ -1,6 +1,6 @@
-import type { HostDaemonBridgeLaunch } from "@bb/host-daemon-contract";
-import type { ProviderInstallationStatus } from "@bb/provider-bridge-protocol";
-import { createDeferredPromise } from "@bb/test-helpers";
+import type { HostDaemonBridgeLaunch } from "@pult/host-daemon-contract";
+import type { ProviderInstallationStatus } from "@pult/provider-bridge-protocol";
+import { createDeferredPromise } from "@pult/test-helpers";
 import { describe, expect, it, vi } from "vitest";
 import {
   createProviderInstallationGate,
@@ -344,7 +344,7 @@ describe("providerInstallationGateKey", () => {
         providerId: "codex",
         contributedEnv: [
           {
-            name: "BB_CODEX_BRIDGE_APP_SERVER_COMMAND",
+            name: "PULT_CODEX_BRIDGE_APP_SERVER_COMMAND",
             value: "/opt/codex/bin/codex",
             source: { plugin: "managed-codex" },
             reason: "plugin ships Codex",

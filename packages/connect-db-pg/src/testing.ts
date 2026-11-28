@@ -4,7 +4,7 @@ import { builtinModules } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
-import { type ConnectDb, schema } from "@bb/connect-db";
+import { type ConnectDb, schema } from "@pult/connect-db";
 import { getTableName } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { applyConnectDbMigrations } from "./migrate.js";
@@ -24,7 +24,7 @@ const DATA_TABLES = Object.values(schema)
   .map((table) => `"${getTableName(table)}"`)
   .join(", ");
 
-const TEMPLATE_PATH_ENV = "BB_TEST_CONNECT_DB_TEMPLATE";
+const TEMPLATE_PATH_ENV = "PULT_TEST_CONNECT_DB_TEMPLATE";
 
 let template: Promise<Blob> | null = null;
 let templateFingerprint: string | null = null;
@@ -57,7 +57,7 @@ function migratedTemplate(): Promise<Blob> {
 }
 
 export async function setupTestConnectDbTemplate(): Promise<() => void> {
-  const path = join(tmpdir(), `bb-connect-db-template-${process.pid}.tar`);
+  const path = join(tmpdir(), `pult-connect-db-template-${process.pid}.tar`);
   await writeFile(
     path,
     Buffer.from(await (await buildTemplate()).arrayBuffer()),

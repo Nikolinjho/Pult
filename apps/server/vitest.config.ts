@@ -14,13 +14,13 @@ export default defineWorkspaceTestConfig({
       "test/setup/query-plan-guard.ts",
     ],
     env: {
-      BB_DATA_DIR: "/tmp/bb-server-test",
-      BB_SERVER_PORT: "49161",
-      BB_HOST_DAEMON_PORT: "49162",
+      PULT_DATA_DIR: "/tmp/pult-server-test",
+      PULT_SERVER_PORT: "49161",
+      PULT_HOST_DAEMON_PORT: "49162",
     },
     projects: sharedWorkerProjects({
       pkgDir: __dirname,
-      name: "@bb/server",
+      name: "@pult/server",
       include: ["src/**/*.test.ts", "test/**/*.test.ts"],
     }),
   },

@@ -6,8 +6,8 @@ import {
   encodeFrame,
   type Frame,
   type HeaderPair,
-} from "@bb/tunnel-contract";
-import { TunnelSession } from "@bb/tunnel-client";
+} from "@pult/tunnel-contract";
+import { TunnelSession } from "@pult/tunnel-client";
 import {
   startTestServer,
   type RunningTestServer,

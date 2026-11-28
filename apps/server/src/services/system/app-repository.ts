@@ -8,8 +8,8 @@ export interface GithubRepository {
   name: string;
 }
 
-const APP_PACKAGE_NAME = "bb-app";
-const SOURCE_PACKAGE_RELATIVE_DIR = join("packages", "bb-app");
+const APP_PACKAGE_NAME = "pult-app";
+const SOURCE_PACKAGE_RELATIVE_DIR = join("packages", "pult-app");
 const MAX_ANCESTOR_DEPTH = 8;
 
 const appPackageRepositorySchema = z

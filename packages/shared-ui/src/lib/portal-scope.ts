@@ -1,15 +1,15 @@
-declare const __BB_PLUGIN_ID__: string | undefined;
+declare const __PULT_PLUGIN_ID__: string | undefined;
 
 export function usePortalScopeProps(): {
-  "data-bb-portaled-overlay": "";
-  "data-bb-plugin-root"?: "";
-  "data-bb-plugin"?: string;
+  "data-pult-portaled-overlay": "";
+  "data-pult-plugin-root"?: "";
+  "data-pult-plugin"?: string;
 } {
   const pluginId =
-    typeof __BB_PLUGIN_ID__ === "string" ? __BB_PLUGIN_ID__ : undefined;
+    typeof __PULT_PLUGIN_ID__ === "string" ? __PULT_PLUGIN_ID__ : undefined;
   return {
-    "data-bb-portaled-overlay": "",
-    "data-bb-plugin-root": "",
-    ...(pluginId !== undefined ? { "data-bb-plugin": pluginId } : {}),
+    "data-pult-portaled-overlay": "",
+    "data-pult-plugin-root": "",
+    ...(pluginId !== undefined ? { "data-pult-plugin": pluginId } : {}),
   };
 }

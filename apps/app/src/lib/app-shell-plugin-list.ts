@@ -1,7 +1,7 @@
 import {
   APP_SHELL_PLUGIN_LIST_ELEMENT_ID,
   pluginListResponseSchema,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type { QueryClient } from "@tanstack/react-query";
 import { applyAppShellPluginList } from "@/hooks/cache-owners/plugin-cache-owner";
 
@@ -24,7 +24,7 @@ export function seedPluginListFromAppShell(
   element.remove();
   const plugins = parseShellPluginList(element.textContent ?? "");
   if (plugins === null) {
-    console.warn("bb: ignoring an unreadable plugin list in the app shell");
+    console.warn("pult: ignoring an unreadable plugin list in the app shell");
     return;
   }
   applyAppShellPluginList({ queryClient, plugins, servedAt });

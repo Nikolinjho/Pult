@@ -3,11 +3,11 @@ import {
   getSessionById,
   getStoredThreadTabs,
   replaceStoredThreadTabs,
-} from "@bb/db";
+} from "@pult/db";
 import {
   hostDaemonSupportsDesktopBrokerProof,
   type DesktopBrowserTab,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import {
   type DesktopBrowserBrokerProofRequest,
   threadTabsSchema,
@@ -20,7 +20,7 @@ import {
   type ExperimentalDesktopBrowserLease,
   type ExperimentalDesktopBrowserInstanceRequest,
   type ExperimentalDesktopBrowserImportCookiesRequest,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type { WorkSessionDeps } from "../types.js";
 import { ApiError } from "../errors.js";
 import {
@@ -31,7 +31,7 @@ import {
   callHostOnlineRpc,
   callHostOnlineRpcForWork,
 } from "./hosts/online-rpc.js";
-import { sliceUtf16Head } from "@bb/text-utils";
+import { sliceUtf16Head } from "@pult/text-utils";
 
 interface LeaseEntry {
   lease: ExperimentalDesktopBrowserLease;

@@ -1,10 +1,10 @@
-import { fuzzyMatchText } from "@bb/fuzzy-match";
-import { PERSONAL_PROJECT_ID, type Thread } from "@bb/domain";
+import { fuzzyMatchText } from "@pult/fuzzy-match";
+import { PERSONAL_PROJECT_ID, type Thread } from "@pult/domain";
 import type {
   PromptMentionSuggestion,
   ThreadMentionRelation,
-} from "@bb/client-core";
-import { compareCodepoint, mentionIdentityMatchRank } from "@bb/client-core";
+} from "@pult/client-core";
+import { compareCodepoint, mentionIdentityMatchRank } from "@pult/client-core";
 
 type ThreadMentionSuggestion = Extract<
   PromptMentionSuggestion,

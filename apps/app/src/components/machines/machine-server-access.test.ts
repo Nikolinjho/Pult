@@ -3,7 +3,7 @@ import {
   machineServerAccessBlockedReason,
   machineServerAccessReady,
 } from "./machine-server-access";
-import type { ServerAccessStatus } from "@bb/server-contract";
+import type { ServerAccessStatus } from "@pult/server-contract";
 
 function status(
   overrides: Partial<ServerAccessStatus> = {},
@@ -63,7 +63,7 @@ describe("machine server access readiness", () => {
           availability: null,
         },
       ],
-      effectiveUrl: "https://bb.example.com",
+      effectiveUrl: "https://pult.example.com",
       urlSource: "setting",
     });
     expect(machineServerAccessReady(direct)).toBe(true);

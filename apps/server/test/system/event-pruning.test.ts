@@ -1,10 +1,10 @@
-import { getThread, threadPruningCursors } from "@bb/db";
+import { getThread, threadPruningCursors } from "@pult/db";
 import { eq } from "drizzle-orm";
-import { turnScope } from "@bb/domain";
-import { groupHostDaemonEvents } from "@bb/host-daemon-contract";
+import { turnScope } from "@pult/domain";
+import { groupHostDaemonEvents } from "@pult/host-daemon-contract";
 import { performance } from "node:perf_hooks";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { hasRootStoredTurnStarted } from "@bb/db";
+import { hasRootStoredTurnStarted } from "@pult/db";
 import { runThreadLifecycleTransaction } from "../../src/services/threads/lifecycle/run.js";
 import { pruneThreadEventHistoryBestEffort } from "../../src/services/system/event-pruning.js";
 import { buildThreadTimelineWithProfile } from "../../src/services/threads/timeline.js";
@@ -21,7 +21,7 @@ import {
   seedThread,
 } from "../helpers/seed.js";
 import { createTestAppHarness, withTestHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 interface SeedNoiseRowsArgs {
   endingSequence: number;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ThreadEvent } from "@bb/domain";
+import type { ThreadEvent } from "@pult/domain";
 import {
   cleanup,
   createTestRuntime,
@@ -18,7 +18,7 @@ const providers = ["codex", "claude-code", "pi"];
 const CODEX_TOOL_CALL_TIMEOUT_MS = 60_000;
 const CODEX_MEMORY_TOOL_TEST_TIMEOUT_MS = 120_000;
 const CODEX_PING_REQUIRED_INSTRUCTIONS =
-  "When the user includes PING_REQUIRED, call the bb_test_ping tool before writing assistant text. Do not say you will call it; call it first.";
+  "When the user includes PING_REQUIRED, call the pult_test_ping tool before writing assistant text. Do not say you will call it; call it first.";
 
 for (const providerId of providers) {
   describe.concurrent(`${providerId} provider`, () => {
@@ -130,7 +130,7 @@ describe.concurrent("codex resume scenarios", () => {
 
       const dynamicTools = [
         {
-          name: "bb_test_ping",
+          name: "pult_test_ping",
           description:
             "Returns a test ping response. Always call this tool when asked to use it.",
           inputSchema: {
@@ -142,7 +142,7 @@ describe.concurrent("codex resume scenarios", () => {
 
       const ctx1 = createTestRuntime(providerId, {
         onToolCall: async (req) => {
-          if (req.tool === "bb_test_ping") {
+          if (req.tool === "pult_test_ping") {
             toolCalledInRuntime1 = true;
             return {
               contentItems: [{ type: "inputText" as const, text: "PONG_R1" }],
@@ -182,7 +182,7 @@ describe.concurrent("codex resume scenarios", () => {
           threadId: firstThreadId,
           input: [
             promptTextInput({
-              text: "PING_REQUIRED. Call the bb_test_ping tool now before any assistant text. After the tool returns, remember the word BANANA and reply with BANANA_STORED.",
+              text: "PING_REQUIRED. Call the pult_test_ping tool now before any assistant text. After the tool returns, remember the word BANANA and reply with BANANA_STORED.",
             }),
           ],
           options,
@@ -192,7 +192,7 @@ describe.concurrent("codex resume scenarios", () => {
         await waitForToolCallBeforeTurnCompletion({
           ctx: ctx1,
           threadId: firstThreadId,
-          toolName: "bb_test_ping",
+          toolName: "pult_test_ping",
           timeoutMs: CODEX_TOOL_CALL_TIMEOUT_MS,
           label: "runtime 1 tool call",
         });
@@ -212,7 +212,7 @@ describe.concurrent("codex resume scenarios", () => {
 
       const ctx2 = createTestRuntime(providerId, {
         onToolCall: async (req) => {
-          if (req.tool === "bb_test_ping") {
+          if (req.tool === "pult_test_ping") {
             toolCalledInRuntime2 = true;
             return {
               contentItems: [{ type: "inputText" as const, text: "PONG_R2" }],
@@ -248,7 +248,7 @@ describe.concurrent("codex resume scenarios", () => {
           threadId,
           input: [
             promptTextInput({
-              text: "PING_REQUIRED. Call the bb_test_ping tool now before any assistant text. After the tool returns, answer with the word I asked you to remember.",
+              text: "PING_REQUIRED. Call the pult_test_ping tool now before any assistant text. After the tool returns, answer with the word I asked you to remember.",
             }),
           ],
           options,
@@ -258,7 +258,7 @@ describe.concurrent("codex resume scenarios", () => {
         await waitForToolCallBeforeTurnCompletion({
           ctx: ctx2,
           threadId,
-          toolName: "bb_test_ping",
+          toolName: "pult_test_ping",
           timeoutMs: CODEX_TOOL_CALL_TIMEOUT_MS,
           label: "runtime 2 tool call",
         });

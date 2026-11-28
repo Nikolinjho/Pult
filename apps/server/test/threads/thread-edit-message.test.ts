@@ -9,7 +9,7 @@ import {
   listQueuedThreadMessages,
   listStoredProjectPromptHistoryRows,
   listStoredThreadPromptHistoryRows,
-} from "@bb/db";
+} from "@pult/db";
 import {
   encodeClientTurnRequestIdNumber,
   threadScope,
@@ -17,8 +17,8 @@ import {
   type PromptInput,
   type ThreadEventTurnStatus,
   type ThreadStatus,
-} from "@bb/domain";
-import { threadResponseSchema } from "@bb/server-contract";
+} from "@pult/domain";
+import { threadResponseSchema } from "@pult/server-contract";
 import { describe, expect, it, vi } from "vitest";
 import { editThreadMessage } from "../../src/services/threads/thread-edit-message.js";
 import { requestThreadStopForCurrentState } from "../../src/services/threads/thread-lifecycle.js";
@@ -39,7 +39,7 @@ import {
 } from "../helpers/seed.js";
 import { readJson } from "../helpers/json.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 const MESSAGE_EDIT_PROVIDERS = ["codex", "pi", "claude-code"] as const;
 const MESSAGE_EDIT_SCENARIOS = [
@@ -1945,7 +1945,7 @@ describe("editThreadMessage", () => {
   });
 
   it.each(["completed", "failed", "interrupted"] as const)(
-    "does not send a bb turn id to Codex when a %s turn has no checkpoint",
+    "does not send a Pult turn id to Codex when a %s turn has no checkpoint",
     async (firstCompletionStatus) => {
       await withTestHarness(async (harness) => {
         const { environment, thread } = seedEditableThread(harness, {

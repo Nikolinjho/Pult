@@ -6,11 +6,11 @@ import {
   type InfiniteData,
   type QueryClient,
 } from "@tanstack/react-query";
-import type { ThreadListEntry } from "@bb/domain";
+import type { ThreadListEntry } from "@pult/domain";
 import type {
   SidebarBootstrapResponse,
   ThreadListResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   archivedThreadsListQueryKey,
   sidebarNavigationQueryKey,

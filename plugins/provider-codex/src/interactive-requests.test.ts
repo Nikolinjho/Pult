@@ -9,7 +9,7 @@ import {
 import {
   ProviderRequestDecodeError,
   interactionRequestPayloadSchema,
-} from "@get-bb/plugin-sdk/provider-bridge";
+} from "@pult/plugin-sdk/provider-bridge";
 import computerUseElicitation from "./fixtures/computer-use-elicitation.json";
 
 it("surfaces a standard elicitation from another MCP server", () => {
@@ -96,7 +96,7 @@ describe("buildCodexInteractiveResult", () => {
   if (!decoded) throw new Error("Expected a decoded elicitation");
   const cancel = { action: "cancel", content: null, _meta: null };
 
-  it("cancels the elicitation and names the runtime error when bb stops waiting", () => {
+  it("cancels the elicitation and names the runtime error when Pult stops waiting", () => {
     expect(
       buildCodexInteractiveResult(decoded.payload, {
         status: "rejected",
@@ -149,7 +149,7 @@ describe("buildCodexInteractiveResult", () => {
     });
   });
 
-  it("answers an approval with an error, naming the cause, when bb stops waiting", () => {
+  it("answers an approval with an error, naming the cause, when Pult stops waiting", () => {
     expect(
       buildCodexInteractiveResult(
         {
@@ -721,7 +721,7 @@ describe("decodeCodexInteractiveRequest", () => {
     });
   });
 
-  it("rejects secret Codex user input instead of rendering it in the BB form", () => {
+  it("rejects secret Codex user input instead of rendering it in the Pult form", () => {
     expect(() =>
       decodeCodexInteractiveRequest({
         id: 13,
@@ -749,7 +749,7 @@ describe("decodeCodexInteractiveRequest", () => {
 });
 
 describe("buildCodexInteractiveResponse", () => {
-  it("maps bb command approvals back to Codex responses", () => {
+  it("maps pult command approvals back to Codex responses", () => {
     expect(
       buildCodexInteractiveResponse({
         payload: {

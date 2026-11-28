@@ -1,5 +1,5 @@
-import type { OnboardingFailureDetail } from "@bb/server-contract";
-import { terminalOutputToPlainText } from "@bb/text-utils";
+import type { OnboardingFailureDetail } from "@pult/server-contract";
+import { terminalOutputToPlainText } from "@pult/text-utils";
 
 const CLASSIFIED_OUTPUT_TAIL_CHARS = 64 * 1024;
 

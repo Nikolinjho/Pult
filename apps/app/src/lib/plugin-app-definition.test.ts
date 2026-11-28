@@ -4,12 +4,12 @@ import type {
   ExperimentalSidebarFooterDisclosureController,
   PluginAppSlots,
   PluginSidebarFooterActionContext,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import {
   getCollectedSidebarFooterItems,
   type LegacyThreadHeaderActionRegistration,
-} from "@get-bb/plugin-sdk/internal/plugin-app-collector";
-import { loadPluginApp } from "@get-bb/plugin-sdk/testing/app";
+} from "@pult/plugin-sdk/internal/plugin-app-collector";
+import { loadPluginApp } from "@pult/plugin-sdk/testing/app";
 import {
   collectPluginAppRegistrations,
   definePluginApp,

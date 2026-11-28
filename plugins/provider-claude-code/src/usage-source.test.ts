@@ -1,9 +1,9 @@
-import { experimental_BbHttpError } from "@get-bb/plugin-sdk";
+import { experimental_BbHttpError } from "@pult/plugin-sdk";
 import { expect, it, vi } from "vitest";
 import {
   createFakePluginHost,
   makeHostResponse,
-} from "@get-bb/plugin-sdk/testing";
+} from "@pult/plugin-sdk/testing";
 import { registerUsageSource as plugin } from "./usage-source.js";
 import {
   usageListMethod,
@@ -24,7 +24,7 @@ it("publishes only its own maintenance providers without a display and only meas
     },
   }));
   let removed = false;
-  const { bb, harness } = createFakePluginHost({
+  const { pult, harness } = createFakePluginHost({
     sdk: {
       hosts: {
         list: async () => [
@@ -71,7 +71,7 @@ it("publishes only its own maintenance providers without a display and only meas
     },
   });
   try {
-    plugin(bb);
+    plugin(pult);
     const list = async () =>
       usageResourceListSchema.parse(
         await harness.behavior.callRpc(usageListMethod, {}),
@@ -127,7 +127,7 @@ it("publishes only its own maintenance providers without a display and only meas
 });
 
 it("forwards validated provider-owned identity and normalization metadata while tolerating older providers", async () => {
-  const { bb, harness } = createFakePluginHost({
+  const { pult, harness } = createFakePluginHost({
     sdk: {
       hosts: {
         list: async () => [
@@ -168,7 +168,7 @@ it("forwards validated provider-owned identity and normalization metadata while 
     },
   });
   try {
-    plugin(bb);
+    plugin(pult);
     const value = usageMeasurementSchema.parse(
       await harness.behavior.callRpc(usageFetchMethod, {
         resourceId: JSON.stringify(["host", "claude-code"]),
@@ -207,7 +207,7 @@ it("coalesces concurrent reads and makes a forced refresh wait for a fresh colle
       },
     };
   });
-  const { bb, harness } = createFakePluginHost({
+  const { pult, harness } = createFakePluginHost({
     sdk: {
       hosts: {
         list: async () => [
@@ -229,7 +229,7 @@ it("coalesces concurrent reads and makes a forced refresh wait for a fresh colle
     },
   });
   try {
-    plugin(bb);
+    plugin(pult);
     const read = (refresh: boolean) =>
       harness.behavior.callRpc(usageFetchMethod, {
         resourceId: JSON.stringify(["host", "claude-code"]),

@@ -1,7 +1,7 @@
 import { Buffer } from "node:buffer";
 import { Readable } from "node:stream";
 import { describe, expect, it, vi } from "vitest";
-import { TERMINAL_DATA_MAX_BYTES } from "@bb/domain";
+import { TERMINAL_DATA_MAX_BYTES } from "@pult/domain";
 import {
   collectLogLines,
   collectLogPayloads,
@@ -48,7 +48,7 @@ function makeHost(overrides: Record<string, unknown> = {}) {
   };
 }
 
-describe("bb terminal command output", () => {
+describe("pult terminal command output", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>
@@ -322,7 +322,7 @@ describe("bb terminal command output", () => {
     });
   });
 
-  it("bb terminal close --if-clean fails when the terminal is left open", async () => {
+  it("pult terminal close --if-clean fails when the terminal is left open", async () => {
     const close = vi.fn(async () =>
       makeTerminalSession({ status: "running", lastUserInputAt: 2 }),
     );
@@ -520,7 +520,7 @@ describe("bb terminal command output", () => {
   });
 
   it("fills in this thread when terminal list has no scope", async () => {
-    vi.stubEnv("BB_THREAD_ID", "thr_current");
+    vi.stubEnv("PULT_THREAD_ID", "thr_current");
 
     await expect(
       runCommand(["terminal", "list", "--json"], register),

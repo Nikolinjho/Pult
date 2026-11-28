@@ -1,9 +1,9 @@
-import type { BbPluginRuntime } from "./plugin-frontend";
+import type { PultPluginRuntime } from "./plugin-frontend";
 import { createRetryingModuleLoader } from "./plugin-frontend-lazy";
 
 interface PluginRuntimeGroup {
-  slots: (keyof BbPluginRuntime)[];
-  load: () => Promise<Partial<BbPluginRuntime>>;
+  slots: (keyof PultPluginRuntime)[];
+  load: () => Promise<Partial<PultPluginRuntime>>;
 }
 
 const lazyPluginRuntimeGroups: PluginRuntimeGroup[] = [

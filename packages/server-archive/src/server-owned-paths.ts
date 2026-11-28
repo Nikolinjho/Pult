@@ -1,8 +1,8 @@
-import { CORE_PLUGIN_DIRECTORIES, pluginIdSchema } from "@bb/domain";
+import { CORE_PLUGIN_DIRECTORIES, pluginIdSchema } from "@pult/domain";
 import { isSafeRelativePath } from "./relative-path.js";
 
 export const SERVER_OWNED_TOP_LEVEL_FILES: readonly string[] = [
-  "bb.db",
+  "pult.db",
   "config.json",
   "env.json",
   "auth-secret",
@@ -35,7 +35,7 @@ const HOST_OWNED_PLUGIN_CHILDREN: ReadonlySet<string> = new Set([
   "data.db-journal",
 ]);
 const TOOLCHAIN_PLUGIN_DIR_PREFIX = "toolchain-";
-const SERVER_DATABASE_PATH = "bb.db";
+const SERVER_DATABASE_PATH = "pult.db";
 const PLUGIN_DATABASE_FILE_NAME = "data.db";
 
 export interface ServerOwnedRoot {

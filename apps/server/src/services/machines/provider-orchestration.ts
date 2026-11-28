@@ -9,7 +9,7 @@ import {
   listActiveSessionIdsForHost,
   persistedRetryExhausted,
   retryFailedEnvironmentTeardownsOnHost,
-} from "@bb/db";
+} from "@pult/db";
 import { handleHostRemoved } from "../../internal/session-owner-side-effects.js";
 import type { WorkSessionDeps } from "../../types.js";
 import { maintainMachine } from "./lifecycle.js";
@@ -31,15 +31,15 @@ import {
   machineHasLiveThreads,
   machineHasPendingThreads,
   updateHost,
-} from "@bb/db";
-import { jsonValueSchema, type Host, type JsonValue } from "@bb/domain";
-import type { HostRemovalResponse } from "@bb/server-contract";
+} from "@pult/db";
+import { jsonValueSchema, type Host, type JsonValue } from "@pult/domain";
+import type { HostRemovalResponse } from "@pult/server-contract";
 import type {
   PluginMachineProviderCreateResult,
   PluginMachineProviderResource,
   PluginMachineProviderProgress,
-} from "@get-bb/plugin-sdk/machine-provider";
-import { summarizeStandardIssues } from "@get-bb/plugin-sdk/internal/host-policy";
+} from "@pult/plugin-sdk/machine-provider";
+import { summarizeStandardIssues } from "@pult/plugin-sdk/internal/host-policy";
 import { ApiError } from "../../errors.js";
 import {
   operationComplete,
@@ -73,7 +73,7 @@ import { toHostWithStatus } from "../lib/entity-lookup.js";
 import { perDbRegistry } from "../lib/per-db-registry.js";
 import { defineItemSweep, type ItemSweep } from "../system/item-sweep.js";
 import { emitPluginHostDeleted } from "../plugins/plugin-thread-events.js";
-import { sliceUtf16Head, sliceUtf16Tail } from "@bb/text-utils";
+import { sliceUtf16Head, sliceUtf16Tail } from "@pult/text-utils";
 
 type Deps = ThreadProvisioningDeps;
 type MachineLifecycleDeps = Pick<Deps, "db" | "hub" | "logger">;

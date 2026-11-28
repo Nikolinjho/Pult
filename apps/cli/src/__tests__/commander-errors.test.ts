@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { loggableToken, summarizeCommanderError } from "../commander-errors.js";
 
 function buildProgram(): Command {
-  const program = new Command().name("bb");
+  const program = new Command().name("pult");
   const thread = program.command("thread");
   thread
     .command("spawn")
@@ -22,7 +22,7 @@ async function summarize(
   hostId: string | null = null,
 ) {
   return summarizeCommanderError({
-    argv: ["node", "bb", ...args],
+    argv: ["node", "pult", ...args],
     error: new CommanderError(1, code, message),
     program: buildProgram(),
     resolveHostId: async () => hostId,
@@ -35,7 +35,7 @@ describe("summarizeCommanderError", () => {
   });
 
   it("fills in the current project for a missing --project", async () => {
-    vi.stubEnv("BB_PROJECT_ID", "proj_abc");
+    vi.stubEnv("PULT_PROJECT_ID", "proj_abc");
     const summary = await summarize(
       ["thread", "spawn", "--prompt", "hi"],
       "commander.missingMandatoryOptionValue",
@@ -52,7 +52,7 @@ describe("summarizeCommanderError", () => {
   });
 
   it("points at the listing command when there is no current project", async () => {
-    vi.stubEnv("BB_PROJECT_ID", "");
+    vi.stubEnv("PULT_PROJECT_ID", "");
     const summary = await summarize(
       ["thread", "spawn"],
       "commander.missingMandatoryOptionValue",
@@ -64,7 +64,7 @@ describe("summarizeCommanderError", () => {
   });
 
   it("never echoes a context ID that is not a plain identifier", async () => {
-    vi.stubEnv("BB_PROJECT_ID", "proj_x; rm -rf /");
+    vi.stubEnv("PULT_PROJECT_ID", "proj_x; rm -rf /");
     const summary = await summarize(
       ["thread", "spawn"],
       "commander.missingMandatoryOptionValue",
@@ -136,7 +136,7 @@ describe("summarizeCommanderError", () => {
   });
 
   it("tells a caller with a terminal ID missing how to list this thread's terminals", async () => {
-    vi.stubEnv("BB_THREAD_ID", "thr_abc");
+    vi.stubEnv("PULT_THREAD_ID", "thr_abc");
     const summary = await summarize(
       ["terminal", "output"],
       "commander.missingArgument",

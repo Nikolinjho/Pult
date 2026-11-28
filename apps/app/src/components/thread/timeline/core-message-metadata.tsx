@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { ExperimentalMessageMetadataProps } from "@get-bb/plugin-sdk";
-import { usePointerCoarse } from "@bb/shared-ui/hooks/use-pointer-coarse";
+import type { ExperimentalMessageMetadataProps } from "@pult/plugin-sdk";
+import { usePointerCoarse } from "@pult/shared-ui/hooks/use-pointer-coarse";
 import { definePluginApp } from "@/lib/plugin-app-definition";
 import { collectCoreContributionSlots } from "@/lib/core-contributions";
 import { formatShortMessageTime, MessageTime } from "./message-time.js";

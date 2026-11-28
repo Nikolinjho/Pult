@@ -1,6 +1,6 @@
-import type { ProviderHealth } from "@bb/host-daemon-contract";
-import { getAppSettings, setAppSettings } from "@bb/db";
-import { createDeferredPromise } from "@bb/test-helpers";
+import type { ProviderHealth } from "@pult/host-daemon-contract";
+import { getAppSettings, setAppSettings } from "@pult/db";
+import { createDeferredPromise } from "@pult/test-helpers";
 import { describe, expect, it } from "vitest";
 import {
   getProviderStates,

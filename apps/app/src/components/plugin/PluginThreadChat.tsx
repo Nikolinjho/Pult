@@ -3,15 +3,15 @@ import { useNavigate } from "react-router-dom";
 import type {
   ThreadChatMessageAction,
   ThreadChatProps,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import {
   formatEnvironmentDisplay,
   type EnvironmentDisplayHostContext,
-} from "@bb/core-ui";
-import { EmptyStatePanel } from "@bb/shared-ui/empty-state";
-import { cn } from "@bb/shared-ui/lib/utils";
-import type { PromptMentionLinkResolver } from "@bb/client-core";
-import { isThreadForkable } from "@bb/client-core";
+} from "@pult/core-ui";
+import { EmptyStatePanel } from "@pult/shared-ui/empty-state";
+import { cn } from "@pult/shared-ui/lib/utils";
+import type { PromptMentionLinkResolver } from "@pult/client-core";
+import { isThreadForkable } from "@pult/client-core";
 import {
   type ThreadTimelineConsumerMessageAction,
   type ThreadTimelineForkMessageHandler,
@@ -42,7 +42,7 @@ import {
 } from "@/lib/environment-workspace-display";
 import { useSystemEnvironmentProviders } from "@/hooks/queries/environment-provider-queries";
 import { useSystemMachineProviders } from "@/hooks/queries/machine-provider-queries";
-import { BbHttpError } from "@/lib/sdk";
+import { PultHttpError } from "@/lib/sdk";
 import { ThreadChatLoadingBody } from "@/components/thread/timeline/ThreadChatLoading";
 import {
   getProjectComposeRoutePath,
@@ -309,7 +309,7 @@ function PluginThreadChatBody({
   );
 
   const isThreadMissing =
-    threadQuery.error instanceof BbHttpError &&
+    threadQuery.error instanceof PultHttpError &&
     threadQuery.error.status === 404;
   if (isThreadMissing) {
     return (

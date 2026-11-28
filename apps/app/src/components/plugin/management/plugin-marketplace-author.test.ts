@@ -58,27 +58,27 @@ describe("plugin marketplace author identity", () => {
   it("uses an exact name when a GitHub login is not present", () => {
     const selected = entry(
       "first",
-      { name: "BB", github: null, url: "https://bb.dev" },
+      { name: "Pult", github: null, url: "https://pult.dev" },
       "selected",
     );
     const sameName = entry(
       "first",
-      { name: "BB", github: null, url: "https://other.dev" },
+      { name: "Pult", github: null, url: "https://other.dev" },
       "same-name",
     );
     const differentCase = entry(
       "first",
-      { name: "bb", github: null, url: null },
+      { name: "pult", github: null, url: null },
       "different-case",
     );
     const githubName = entry(
       "first",
-      { name: "BB", github: "get-bb", url: "https://bb.dev" },
+      { name: "Pult", github: "get-bb", url: "https://pult.dev" },
       "github-name",
     );
     const key = pluginMarketplaceAuthorKey(selected);
 
-    expect(key).toBe("5:first:name:BB");
+    expect(key).toBe("5:first:name:PULT");
     if (key === null) throw new Error("Expected an author key");
     expect(
       entriesByMarketplaceAuthor(

@@ -4,14 +4,14 @@ import {
   type InlineRenameArgs,
   type InlineRenameEditorProps,
   type RenameController,
-} from "@bb/shared-ui/inline-rename";
-import { RenameSessionDialog } from "@bb/shared-ui/rename-session-dialog";
+} from "@pult/shared-ui/inline-rename";
+import { RenameSessionDialog } from "@pult/shared-ui/rename-session-dialog";
 import { defineSplit } from "@/lib/define-split";
 
 const InlineRenameEditor = defineSplit<InlineRenameEditorProps>({
   id: "sidebar-rename-editor",
   load: () =>
-    import("@bb/shared-ui/inline-rename-editor").then(
+    import("@pult/shared-ui/inline-rename-editor").then(
       (module) => module.InlineRenameEditor,
     ),
   loading: ({ session }) => (

@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
-import { killProcessGroup } from "@bb/process-utils";
+import { killProcessGroup } from "@pult/process-utils";
 import { describe, expect, it } from "vitest";
 
 const repoRoot = fileURLToPath(new URL("../../../../", import.meta.url));
@@ -66,13 +66,13 @@ describe.skipIf(process.platform === "win32")(
             throw new Error("Missing fixture address");
           const env: NodeJS.ProcessEnv = {
             ...process.env,
-            BB_SERVER_URL: `http://127.0.0.1:${address.port}`,
+            PULT_SERVER_URL: `http://127.0.0.1:${address.port}`,
           };
           for (const key of [
-            "BB_CLI",
-            "BB_CLI_REEXEC",
-            "BB_PROJECT_ID",
-            "BB_THREAD_ID",
+            "PULT_CLI",
+            "PULT_CLI_REEXEC",
+            "PULT_PROJECT_ID",
+            "PULT_THREAD_ID",
           ])
             delete env[key];
           const injection =

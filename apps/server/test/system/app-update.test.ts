@@ -5,8 +5,8 @@ import type {
   LauncherAppUpdateStatus,
   ServerToLauncherMessage,
   SourceUpdateCheck,
-} from "@bb/config/app-update";
-import type { SystemVersionResponse } from "@bb/server-contract";
+} from "@pult/config/app-update";
+import type { SystemVersionResponse } from "@pult/server-contract";
 import { ApiError } from "../../src/errors.js";
 import { createAppUpdateService } from "../../src/services/system/app-update.js";
 import {
@@ -225,7 +225,7 @@ describe("app update service", () => {
     );
     expect(error.body.details).toEqual({ runningThreadCount: 2 });
     expect(error.message).toBe(
-      "2 threads are running. Updating restarts bb and interrupts them.",
+      "2 threads are running. Updating restarts Pult and interrupts them.",
     );
     expect(launcher?.requests).toEqual([]);
 
@@ -250,11 +250,11 @@ describe("app update service", () => {
       "threads_running",
     );
     expect(error.message).toBe(
-      "1 thread is running. Updating restarts bb, and it resumes after the update.",
+      "1 thread is running. Updating restarts Pult, and it resumes after the update.",
     );
   });
 
-  it("rejects an update when bb is already current", async () => {
+  it("rejects an update when Pult is already current", async () => {
     const { service } = createService({
       version: { latestVersion: "1.0.0", updateAvailable: false },
     });
@@ -272,7 +272,7 @@ describe("app update service", () => {
         output: [],
         phase: "preparing",
         startedAt: "2026-09-23T00:00:00.000Z",
-        step: "Downloading bb-app 1.1.0",
+        step: "Downloading pult-app 1.1.0",
         target: { kind: "npm", version: "1.1.0" },
         targetVersion: "1.1.0",
       },
@@ -286,7 +286,7 @@ describe("app update service", () => {
   it("surfaces launcher rejections as conflicts", async () => {
     const launcher = new FakeLauncher();
     launcher.respond = async () => {
-      throw new Error("This bb updates through npm, not source.");
+      throw new Error("This pult updates through npm, not source.");
     };
     const { service } = createService({ launcher });
 
@@ -457,7 +457,7 @@ describe("app update service", () => {
     expect(launcher.requests.slice(1)).toEqual([
       {
         message:
-          "1 thread started while bb was downloading the update. Update again to restart.",
+          "1 thread started while Pult was downloading the update. Update again to restart.",
         type: "cancel",
       },
     ]);
@@ -475,7 +475,7 @@ describe("app update service", () => {
     expect(launcher.requests.at(-1)).toEqual({ type: "restart" });
   });
 
-  it("holds new sends from the restart decision until bb restarts, and releases them when it does not", async () => {
+  it("holds new sends from the restart decision until Pult restarts, and releases them when it does not", async () => {
     let runningThreads = 0;
     const { events, sendHold } = recordingSendHold();
     const launcher = new FakeLauncher();
@@ -571,7 +571,7 @@ describe("app update service", () => {
   it("reports a launcher that rejects an acknowledgement as a conflict", async () => {
     const launcher = new FakeLauncher();
     launcher.respond = async () => {
-      throw new Error("The bb-app launcher did not respond.");
+      throw new Error("The pult-app launcher did not respond.");
     };
     const { service } = createService({ launcher });
 
@@ -623,7 +623,7 @@ const PREPARING_STATUS = {
     output: [],
     phase: "preparing",
     startedAt: "2026-10-23T00:00:00.000Z",
-    step: "Downloading bb-app 1.1.0",
+    step: "Downloading pult-app 1.1.0",
     target: { kind: "npm", version: "1.1.0" },
     targetVersion: "1.1.0",
   },
@@ -739,7 +739,7 @@ function failedResult(version: string): Partial<LauncherAppUpdateStatus> {
   };
 }
 
-describe("checking for bb updates automatically", () => {
+describe("checking for pult updates automatically", () => {
   const { first, interval } = AUTO_UPDATE_CHECK_MS;
   beforeEach(() => {
     vi.useFakeTimers({
@@ -1154,26 +1154,26 @@ describe("launcher channel", () => {
   it("says hello, unrefs the channel, and pairs responses with requests", async () => {
     const port = new FakeProcessPort();
     const channel = createLauncherChannel(port);
-    expect(port.sent).toEqual([{ channel: "bb-app-update/hello" }]);
+    expect(port.sent).toEqual([{ channel: "pult-app-update/hello" }]);
     expect(port.channel.unref).toHaveBeenCalled();
 
     const first = channel?.request({ type: "check-source" });
     const second = channel?.request({ id: "r", type: "acknowledge-result" });
     const [, firstRequest, secondRequest] = port.sent;
     if (
-      firstRequest?.channel !== "bb-app-update/request" ||
-      secondRequest?.channel !== "bb-app-update/request"
+      firstRequest?.channel !== "pult-app-update/request" ||
+      secondRequest?.channel !== "pult-app-update/request"
     ) {
       throw new Error("expected two requests");
     }
     port.emit("message", {
-      channel: "bb-app-update/response",
+      channel: "pult-app-update/response",
       error: "boom",
       requestId: secondRequest.requestId,
       result: null,
     });
     port.emit("message", {
-      channel: "bb-app-update/response",
+      channel: "pult-app-update/response",
       error: null,
       requestId: firstRequest.requestId,
       result: { ok: true },
@@ -1190,12 +1190,12 @@ describe("launcher channel", () => {
     channel?.onStatus((status) => statuses.push(status));
 
     port.emit("message", {
-      channel: "bb-app-update/status",
+      channel: "pult-app-update/status",
       status: { bad: true },
     });
     port.emit("message", "not an object");
     port.emit("message", {
-      channel: "bb-app-update/status",
+      channel: "pult-app-update/status",
       status: {
         activity: { phase: "idle" },
         current: { kind: "npm", packageRoot: "/pkg", version: "1.0.0" },

@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { cn } from "@pult/shared-ui/lib/utils";
 import {
   PROMPT_STACK_COUNT_PILL_CLASS,
   PROMPT_STACK_TRAILING_SLOT_CLASS,
-} from "@bb/shared-ui/prompt-stack-disclosure";
+} from "@pult/shared-ui/prompt-stack-disclosure";
 
 export function QueuedMessagesCountPill({
   arrivals,
@@ -36,14 +36,14 @@ export function QueuedMessagesCountPill({
         className={cn(
           PROMPT_STACK_COUNT_PILL_CLASS,
           "relative overflow-hidden",
-          bumped && "bb-count-flash",
+          bumped && "pult-count-flash",
         )}
       >
         {display.previousCount === null ? null : (
           <span
             aria-hidden
             data-queued-messages-previous-count=""
-            className="bb-count-roll-out absolute inset-0 flex items-center justify-center"
+            className="pult-count-roll-out absolute inset-0 flex items-center justify-center"
             onAnimationEnd={() =>
               setDisplay((current) => ({ ...current, previousCount: null }))
             }
@@ -51,7 +51,7 @@ export function QueuedMessagesCountPill({
             {display.previousCount}
           </span>
         )}
-        <span className={cn(bumped && "bb-count-roll-in")}>{count}</span>
+        <span className={cn(bumped && "pult-count-roll-in")}>{count}</span>
       </span>
     </span>
   );

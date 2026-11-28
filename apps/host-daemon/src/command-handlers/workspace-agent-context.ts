@@ -1,11 +1,11 @@
 import { constants } from "node:fs";
-import { isPathWithinDirectory } from "@bb/process-utils";
+import { isPathWithinDirectory } from "@pult/process-utils";
 import fs from "node:fs/promises";
 import path from "node:path";
 import type {
   HostDaemonOnlineRpcResult,
   WorkspaceProjectSkillFile,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import {
   CommandDispatchError,
   type CommandOf,
@@ -14,12 +14,12 @@ import { SKILL_FILE_NAME } from "../command-discovery.js";
 import { isFsErrorWithCode } from "../fs-errors.js";
 import { readFileForTransport } from "./file-read.js";
 import { listSharedSkills } from "./list-skills.js";
-import { findSkillFiles, resolveSkillPath } from "@bb/skill-index";
-import { provisionWorkspace } from "@bb/host-workspace";
-import { WorkspaceError } from "bb-environment-provider-host/workspace-git";
+import { findSkillFiles, resolveSkillPath } from "@pult/skill-index";
+import { provisionWorkspace } from "@pult/host-workspace";
+import { WorkspaceError } from "pult-environment-provider-host/workspace-git";
 
-const PROJECT_SKILLS_RELATIVE_SEGMENTS = [".bb", "skills"] as const;
-const AGENT_INSTRUCTIONS_RELATIVE_SEGMENTS = [".bb", "AGENTS.md"] as const;
+const PROJECT_SKILLS_RELATIVE_SEGMENTS = [".pult", "skills"] as const;
+const AGENT_INSTRUCTIONS_RELATIVE_SEGMENTS = [".pult", "AGENTS.md"] as const;
 type SkillReadPolicy =
   CommandOf<"host.read_workspace_agent_context">["projectSkillRead"];
 

@@ -4,7 +4,7 @@ import {
   threadScope,
   turnScope,
   type ThreadEventType,
-} from "@bb/domain";
+} from "@pult/domain";
 import { describe, expect, it } from "vitest";
 import { buildHistoryFixture } from "../src/history-fixture.js";
 import { createMigratedConnection } from "../src/testing.js";

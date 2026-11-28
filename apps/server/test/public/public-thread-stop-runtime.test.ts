@@ -2,13 +2,13 @@ import {
   getThread,
   isThreadQueueAutoSendPaused,
   listQueuedThreadMessages,
-} from "@bb/db";
+} from "@pult/db";
 import {
   encodeClientTurnRequestIdNumber,
   threadScope,
   turnScope,
-} from "@bb/domain";
-import { groupHostDaemonEvents } from "@bb/host-daemon-contract";
+} from "@pult/domain";
+import { groupHostDaemonEvents } from "@pult/host-daemon-contract";
 import { describe, expect, it, vi } from "vitest";
 import {
   listQueuedCommands,
@@ -37,7 +37,7 @@ import {
   requestThreadStopForCurrentState,
   stopThreadForCurrentState,
 } from "../../src/services/threads/thread-lifecycle.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 describe("thread runtime stop", () => {
   it("releases and dismisses a question when the runtime ends during a failed interrupt", async () => {

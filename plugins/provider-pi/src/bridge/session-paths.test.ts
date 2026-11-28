@@ -19,7 +19,7 @@ describe("resolvePiSessionFilePath", () => {
   let bridgeDataDir: string;
 
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), "bb-pi-session-paths-"));
+    root = mkdtempSync(join(tmpdir(), "pult-pi-session-paths-"));
     home = join(root, "home");
     bridgeDataDir = join(root, "data", "plugins", "provider-pi", "bridge-data");
     vi.stubEnv("HOME", home);
@@ -33,7 +33,7 @@ describe("resolvePiSessionFilePath", () => {
   });
 
   function writeLegacySession(threadId: string, content: string): void {
-    const legacyDir = join(home, ".bb", "pi-bridge-sessions");
+    const legacyDir = join(home, ".pult", "pi-bridge-sessions");
     mkdirSync(legacyDir, { recursive: true });
     writeFileSync(join(legacyDir, `${threadId}.jsonl`), content);
   }
@@ -60,7 +60,7 @@ describe("resolvePiSessionFilePath", () => {
     expect(readFileSync(sessionFile, "utf8")).toBe("legacy\n");
     expect(
       readFileSync(
-        join(home, ".bb", "pi-bridge-sessions", "pi_existing.jsonl"),
+        join(home, ".pult", "pi-bridge-sessions", "pi_existing.jsonl"),
         "utf8",
       ),
     ).toBe("legacy\n");

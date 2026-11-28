@@ -9,7 +9,7 @@ import {
   type ClientMessage,
   type RealtimeSubscriptionTarget,
   type ThreadOpenSignal,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   SOCKET_OPEN,
   defaultRealtimeSocketFactory,

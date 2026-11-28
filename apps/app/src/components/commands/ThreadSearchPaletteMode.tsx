@@ -10,11 +10,11 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { useAtom, useAtomValue, useStore } from "jotai";
-import { isMacKeyboardPlatform } from "@bb/domain";
-import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
-import { Icon } from "@bb/shared-ui/icon";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@bb/shared-ui/tooltip";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { isMacKeyboardPlatform } from "@pult/domain";
+import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
+import { Icon } from "@pult/shared-ui/icon";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@pult/shared-ui/tooltip";
+import { cn } from "@pult/shared-ui/lib/utils";
 import { useThreadListEntryStatus } from "@/hooks/useThreadListEntryStatus";
 import {
   highlightedText,
@@ -41,7 +41,7 @@ import { useRouteNavigate } from "@/components/ui/app-route-anchor";
 import {
   NO_THREADS_MESSAGE,
   ThreadListEmptyState,
-} from "@bb/shared-ui/thread-list-empty-state";
+} from "@pult/shared-ui/thread-list-empty-state";
 import { getThreadRoutePath } from "@/lib/route-paths";
 import { openThreadInSplit } from "@/lib/split-layout/openThreadInSplit";
 import { splitLayoutAtom } from "@/lib/split-layout/atoms";
@@ -62,7 +62,7 @@ import {
   PaletteShell,
   PaletteShortcut,
 } from "./PaletteShell";
-import { isImeComposing, isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { isImeComposing, isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 const GROUP_LIMIT = 6;
 const ARCHIVED_BESIDE_ACTIVE_LIMIT = 3;

@@ -4,7 +4,7 @@ import {
   useNavigate,
   useRouter,
 } from "@tanstack/react-router";
-import { MAX_PER_ACCOUNT } from "@bb/connect-db";
+import { MAX_PER_ACCOUNT } from "@pult/connect-db";
 import appCss from "../styles.css?url";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

@@ -1,15 +1,15 @@
 import type { KeyboardEvent, RefObject } from "react";
-import { BB_DESKTOP_BROWSER_MAX_FIND_TEXT_LENGTH } from "@bb/desktop-contract";
+import { PULT_DESKTOP_BROWSER_MAX_FIND_TEXT_LENGTH } from "@pult/desktop-contract";
 import {
   COARSE_POINTER_HEADER_ICON_BUTTON_CLASS,
   COARSE_POINTER_TEXT_SM_CLASS,
-} from "@bb/shared-ui/coarse-pointer-sizing";
-import { Icon } from "@bb/shared-ui/icon";
-import { cn } from "@bb/shared-ui/lib/utils";
-import { CHROME_SUBTLE_ICON_BUTTON_FOREGROUND_CLASS } from "@bb/shared-ui/chrome-style-tokens";
+} from "@pult/shared-ui/coarse-pointer-sizing";
+import { Icon } from "@pult/shared-ui/icon";
+import { cn } from "@pult/shared-ui/lib/utils";
+import { CHROME_SUBTLE_ICON_BUTTON_FOREGROUND_CLASS } from "@pult/shared-ui/chrome-style-tokens";
 import type { AppShortcutPresentation } from "@/lib/app-keybindings";
 import { SECONDARY_PANEL_TOP_CHROME_BACKGROUND_CLASS } from "./panelChromeClasses";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 export interface BrowserFindMatches {
   activeMatchOrdinal: number;
@@ -133,7 +133,7 @@ export function BrowserFindBar({
           aria-keyshortcuts={shortcut?.ariaKeyshortcuts}
           autoComplete="off"
           spellCheck={false}
-          maxLength={BB_DESKTOP_BROWSER_MAX_FIND_TEXT_LENGTH}
+          maxLength={PULT_DESKTOP_BROWSER_MAX_FIND_TEXT_LENGTH}
           className={cn(
             "min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground",
             COARSE_POINTER_TEXT_SM_CLASS,

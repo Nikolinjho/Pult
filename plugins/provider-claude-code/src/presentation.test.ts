@@ -1,4 +1,4 @@
-import type { ThreadEvent } from "@get-bb/plugin-sdk/provider-bridge/testing";
+import type { ThreadEvent } from "@pult/plugin-sdk/provider-bridge/testing";
 import { describe, expect, it } from "vitest";
 import {
   createClaudeDeltaHarness,
@@ -280,14 +280,14 @@ describe("claude item presentation", () => {
     ]);
   });
 
-  it("emits a bb-injected tool call as server:bb with the definition's presentation", () => {
+  it("emits a pult-injected tool call as server:pult with the definition's presentation", () => {
     const translator = createClaudeDeltaTranslator({
       sandboxEnabled: false,
       commandDescriptionsEnabled: false,
     });
     translator.configureInjectedTools([
       {
-        name: "bb_workflow_result",
+        name: "pult_workflow_result",
         presentation: {
           label: {
             pending: "Reading workflow result",
@@ -297,7 +297,7 @@ describe("claude item presentation", () => {
           suppress: true,
         },
       },
-      { name: "bb_thread_list" },
+      { name: "pult_thread_list" },
     ]);
     const deltas = translator.translate(
       {
@@ -307,20 +307,20 @@ describe("claude item presentation", () => {
           content: [
             {
               type: "tool_use",
-              id: "bb-1",
-              name: "mcp__bb-bridge__bb_workflow_result",
+              id: "pult-1",
+              name: "mcp__pult-bridge__pult_workflow_result",
               input: { runId: "wfr_1" },
             },
             {
               type: "tool_use",
-              id: "bb-2",
-              name: "mcp__bb-bridge__bb_thread_list",
+              id: "pult-2",
+              name: "mcp__pult-bridge__pult_thread_list",
               input: {},
             },
             {
               type: "tool_use",
-              id: "bb-3",
-              name: "mcp__bb-bridge__not_in_session",
+              id: "pult-3",
+              name: "mcp__pult-bridge__not_in_session",
               input: {},
             },
           ],
@@ -334,8 +334,8 @@ describe("claude item presentation", () => {
       expect.objectContaining({
         item: {
           type: "tool",
-          tool: "bb_workflow_result",
-          server: "bb",
+          tool: "pult_workflow_result",
+          server: "pult",
           args: { runId: "wfr_1" },
         },
         presentation: {
@@ -348,17 +348,17 @@ describe("claude item presentation", () => {
         },
       }),
       expect.objectContaining({
-        item: { type: "tool", tool: "bb_thread_list", server: "bb", args: {} },
+        item: { type: "tool", tool: "pult_thread_list", server: "pult", args: {} },
         presentation: {
           label: {
-            pending: "Running bb_thread_list",
-            completed: "Ran bb_thread_list",
+            pending: "Running pult_thread_list",
+            completed: "Ran pult_thread_list",
           },
           icon: { glyph: "Toolbox" },
         },
       }),
       expect.objectContaining({
-        item: { type: "tool", tool: "not_in_session", server: "bb", args: {} },
+        item: { type: "tool", tool: "not_in_session", server: "pult", args: {} },
       }),
     ]);
   });

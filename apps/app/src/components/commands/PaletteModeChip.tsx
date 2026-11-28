@@ -1,6 +1,6 @@
-import { Icon } from "@bb/shared-ui/icon";
+import { Icon } from "@pult/shared-ui/icon";
 import { TabPill } from "@/components/ui/tab-pill";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 export interface PaletteModeChipProps {
   clearLabel: string;

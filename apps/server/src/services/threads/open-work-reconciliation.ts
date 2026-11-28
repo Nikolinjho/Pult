@@ -1,11 +1,11 @@
 import {
   getPendingInteractionByProviderRequest,
   listActiveProviderPendingInteractionsForHost,
-} from "@bb/db";
+} from "@pult/db";
 import type {
   HostDaemonInteractiveRequestKey,
   HostDaemonOpenThreadWork,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import type { LoggedPendingInteractionWorkSessionDeps } from "../../types.js";
 import { NotificationBuffer } from "../lib/notification-buffer.js";
 import { settleBackgroundTasksTheDaemonNoLongerRuns } from "./background-task-reconciliation.js";

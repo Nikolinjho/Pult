@@ -1,4 +1,4 @@
-import { execHostFileCallback } from "@bb/process-utils";
+import { execHostFileCallback } from "@pult/process-utils";
 import { readdir, readFile, readlink, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 

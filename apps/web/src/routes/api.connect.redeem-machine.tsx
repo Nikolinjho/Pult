@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createFileRoute } from "@tanstack/react-router";
-import { MACHINE_KINDS } from "@bb/connect-db";
+import { MACHINE_KINDS } from "@pult/connect-db";
 import { connectApiResponse, redeemMachineCode } from "@/server/api";
 import { depsFromEnv } from "@/server/deps";
 import { getEnv } from "@/server/env";

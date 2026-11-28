@@ -1,7 +1,7 @@
 import { z } from "zod";
-import type { PluginProviderReasoningLevel } from "@get-bb/plugin-sdk";
-import { experimental_acpLaunchSpecSchema } from "@get-bb/plugin-sdk/provider-bridge/acp";
-import type { AcpLaunchSpec } from "@get-bb/plugin-sdk/provider-bridge/acp";
+import type { PluginProviderReasoningLevel } from "@pult/plugin-sdk";
+import { experimental_acpLaunchSpecSchema } from "@pult/plugin-sdk/provider-bridge/acp";
+import type { AcpLaunchSpec } from "@pult/plugin-sdk/provider-bridge/acp";
 import type { AcpNativeRootsResolver } from "./native-roots/resolver.js";
 import { registryAgentIcon } from "./registry-icons.js";
 

@@ -109,7 +109,7 @@ function Surface({ open, browser }: { open: boolean; browser: boolean }) {
 }
 
 it("warms the shell once preloading starts and tab code on first open without mounting hidden content", async () => {
-  vi.stubGlobal("bbDesktop", { platform: "macos" });
+  vi.stubGlobal("pultDesktop", { platform: "macos" });
   appQueryClient.setQueryData(systemConfigQueryKey(), {
     generalSettings: { terminalRenderer: "ghostty" },
   });

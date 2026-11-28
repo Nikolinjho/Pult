@@ -4,15 +4,15 @@ import type {
   SystemExecutionOptionsQuery,
   SystemExecutionOptionsResponse,
   SystemProvidersQuery,
-} from "@bb/server-contract";
-import { type CustomProviderModel } from "@bb/config/bb-app-managed-config";
+} from "@pult/server-contract";
+import { type CustomProviderModel } from "@pult/config/pult-app-managed-config";
 import {
   reasoningEffortsForLevels,
   type AvailableModel,
   type ProviderInfo,
-} from "@bb/domain";
-import { getAppSettings } from "@bb/db";
-import type { HostDaemonBridgeLaunch } from "@bb/host-daemon-contract";
+} from "@pult/domain";
+import { getAppSettings } from "@pult/db";
+import type { HostDaemonBridgeLaunch } from "@pult/host-daemon-contract";
 import type { LoggedWorkSessionDeps } from "../../types.js";
 import { ApiError } from "../../errors.js";
 import { getHostPermissionCeiling } from "../hosts/permission-ceiling.js";

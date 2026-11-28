@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
-import { HOST_TAILWIND_VERSION } from "@bb/plugin-build/host-tailwind-version";
+import { HOST_TAILWIND_VERSION } from "@pult/plugin-build/host-tailwind-version";
 import type {
   PluginComposerThreadRowStatus,
   PluginContentScriptContext,
   PluginContentScriptRegistration,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { createElement, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
@@ -54,7 +54,7 @@ import { makeInstalledPlugin } from "@/test/fixtures/plugins";
 import { makeSystemConfig } from "@/test/fixtures/system-config";
 import { systemConfigQueryKey } from "@/hooks/queries/query-keys";
 import { appQueryClient } from "./app-query-client";
-import { defaultExperiments } from "@bb/domain";
+import { defaultExperiments } from "@pult/domain";
 import { pluginListQueryOptions } from "@/hooks/queries/plugin-settings-queries";
 
 function candidate(
@@ -171,8 +171,8 @@ function autoLoadPluginStylesheets(): { loaded: string[]; stop: () => void } {
       for (const node of record.addedNodes) {
         if (
           !(node instanceof HTMLLinkElement) ||
-          (!node.hasAttribute("data-bb-plugin-css") &&
-            !node.hasAttribute("data-bb-plugin-css-preload"))
+          (!node.hasAttribute("data-pult-plugin-css") &&
+            !node.hasAttribute("data-pult-plugin-css-preload"))
         ) {
           continue;
         }
@@ -193,7 +193,7 @@ function autoLoadPluginStylesheets(): { loaded: string[]; stop: () => void } {
 function cssLinks(pluginId: string): HTMLLinkElement[] {
   return [
     ...document.head.querySelectorAll<HTMLLinkElement>(
-      `link[data-bb-plugin-css="${pluginId}"]`,
+      `link[data-pult-plugin-css="${pluginId}"]`,
     ),
   ];
 }
@@ -201,7 +201,7 @@ function cssLinks(pluginId: string): HTMLLinkElement[] {
 function cssPreloads(pluginId: string): HTMLLinkElement[] {
   return [
     ...document.head.querySelectorAll<HTMLLinkElement>(
-      `link[data-bb-plugin-css-preload="${pluginId}"]`,
+      `link[data-pult-plugin-css-preload="${pluginId}"]`,
     ),
   ];
 }
@@ -679,7 +679,7 @@ describe("reconcilePluginFrontends", () => {
 
     fireLoad(
       document.head.querySelector(
-        'link[data-bb-plugin-css="hello"][href*="h=v2"]',
+        'link[data-pult-plugin-css="hello"][href*="h=v2"]',
       ),
     );
     expect(cssHrefs("hello")).toEqual([pluginSheet("hello", "v2")]);
@@ -700,7 +700,7 @@ describe("reconcilePluginFrontends", () => {
     const boot = reconcile();
     await flushAsyncWork();
     for (const preload of document.head.querySelectorAll(
-      "link[data-bb-plugin-css-preload]",
+      "link[data-pult-plugin-css-preload]",
     )) {
       fireLoad(preload);
     }
@@ -836,7 +836,7 @@ describe("reconcilePluginFrontends", () => {
     );
     expect(deps.importModule).toHaveBeenNthCalledWith(
       2,
-      "/api/v1/plugins/hello/assets/app.js?h=v1&bb_retry=1",
+      "/api/v1/plugins/hello/assets/app.js?h=v1&pult_retry=1",
     );
     expect(state.records.get("hello")?.status).toBe("loaded");
   });
@@ -857,8 +857,8 @@ describe("reconcilePluginFrontends", () => {
 
     expect(deps.importModule.mock.calls.map(([url]) => url)).toEqual([
       "/api/v1/plugins/hello/assets/app.js?h=v1",
-      "/api/v1/plugins/hello/assets/app.js?h=v1&bb_retry=1",
-      "/api/v1/plugins/hello/assets/app.js?h=v1&bb_retry=2",
+      "/api/v1/plugins/hello/assets/app.js?h=v1&pult_retry=1",
+      "/api/v1/plugins/hello/assets/app.js?h=v1&pult_retry=2",
     ]);
     expect(state.records.get("hello")?.status).toBe("loaded");
     expect(deps.setRegistrations).toHaveBeenCalledWith(
@@ -1420,10 +1420,10 @@ describe("applyPluginCss", () => {
     retainPluginCss("hello");
     void applyPluginCss("hello", "/assets/app.css?h=aaa");
     const overlay = document.createElement("div");
-    overlay.dataset.bbPlugin = "hello";
+    overlay.dataset.pultPlugin = "hello";
     document.body.append(overlay);
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(overlay.hasAttribute("data-bb-plugin-scope-hello")).toBe(true);
+    expect(overlay.hasAttribute("data-pult-plugin-scope-hello")).toBe(true);
     overlay.remove();
   });
 
@@ -1435,7 +1435,7 @@ describe("applyPluginCss", () => {
     prefetchPluginCss("/assets/prefetched.css");
     expect(
       document
-        .querySelector("link[data-bb-plugin-css-prefetch]")
+        .querySelector("link[data-pult-plugin-css-prefetch]")
         ?.getAttribute("href"),
     ).toBe(
       `/assets/prefetched.css?host-tailwind=${HOST_TAILWIND_VERSION}&css-scope=owned-root-v1`,
@@ -1703,24 +1703,24 @@ describe("applyPluginCss", () => {
     expect(preloadHrefs()).toEqual([sheet("bbb")]);
   });
 
-  it("never ties app-wide bb.themes palette CSS to plugin UI mounts", async () => {
+  it("never ties app-wide pult.themes palette CSS to plugin UI mounts", async () => {
     vi.useFakeTimers();
     const paletteCss = ":root { --canvas: rebeccapurple; }";
     applyAppThemeCss(paletteCss);
-    const palette = document.getElementById("bb-app-theme");
+    const palette = document.getElementById("pult-app-theme");
     expect(palette?.textContent).toBe(paletteCss);
 
     void applyPluginCss("palette-owner", "/assets/app.css?h=palette-owner");
     fireLoad(cssPreloads("palette-owner")[0]);
     expect(cssLinks("palette-owner")).toHaveLength(0);
-    expect(document.getElementById("bb-app-theme")).toBe(palette);
+    expect(document.getElementById("pult-app-theme")).toBe(palette);
     expect(palette?.textContent).toBe(paletteCss);
 
     const release = retainPluginCss("palette-owner");
     release();
     await vi.advanceTimersByTimeAsync(1_500);
     expect(cssLinks("palette-owner")).toHaveLength(0);
-    expect(document.getElementById("bb-app-theme")).toBe(palette);
+    expect(document.getElementById("pult-app-theme")).toBe(palette);
     expect(palette?.textContent).toBe(paletteCss);
 
     applyAppThemeCss("");

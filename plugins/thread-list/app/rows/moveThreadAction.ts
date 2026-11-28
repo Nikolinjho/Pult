@@ -7,7 +7,7 @@ import {
   type PluginBrowserBbSdk,
   type PluginThreadActionRegistration,
   type PluginThreadActionTarget,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import {
   buildSidebarEntitySectionId,
   normalizeSidebarSectionOrder,

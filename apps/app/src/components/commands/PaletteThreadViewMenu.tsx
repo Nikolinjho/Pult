@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { Button } from "@bb/shared-ui/button";
-import { usePointerCoarse } from "@bb/shared-ui/hooks/use-pointer-coarse";
-import { Icon } from "@bb/shared-ui/icon";
+import { Button } from "@pult/shared-ui/button";
+import { usePointerCoarse } from "@pult/shared-ui/hooks/use-pointer-coarse";
+import { Icon } from "@pult/shared-ui/icon";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,7 +10,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@bb/shared-ui/dropdown-menu";
+} from "@pult/shared-ui/dropdown-menu";
 import {
   ThreadLifecycleFilterItems,
   threadLifecycleFilterLabel,

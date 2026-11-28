@@ -6,8 +6,8 @@ import type { ReactNode } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import type { ThreadListEntry } from "@bb/domain";
-import type { SidebarBootstrapResponse } from "@bb/server-contract";
+import type { ThreadListEntry } from "@pult/domain";
+import type { SidebarBootstrapResponse } from "@pult/server-contract";
 import { sidebarNavigationQueryKey } from "@/hooks/queries/query-keys";
 import { updateCachedThreadListStatusState } from "@/hooks/cache-owners/query-cache";
 import { CORE_THREAD_ACTIONS } from "@/lib/thread-actions/core-thread-actions";
@@ -20,8 +20,8 @@ import {
 } from "@/test/fixtures/sidebar-thread-list";
 import { PluginThreadList } from "./PluginThreadList";
 
-const BENCH_ENABLED = process.env.BB_SIDEBAR_BENCH === "1";
-const THREAD_COUNT = Number(process.env.BB_SIDEBAR_BENCH_THREADS ?? 3000);
+const BENCH_ENABLED = process.env.PULT_SIDEBAR_BENCH === "1";
+const THREAD_COUNT = Number(process.env.PULT_SIDEBAR_BENCH_THREADS ?? 3000);
 const ITERATIONS = 5;
 
 function rejectingSdk(path = "sdk"): unknown {
@@ -391,7 +391,7 @@ describe.skipIf(!BENCH_ENABLED)("sidebar thread list benchmark", () => {
   );
 
   it("writes the comparison", () => {
-    const out = process.env.BB_SIDEBAR_BENCH_OUT;
+    const out = process.env.PULT_SIDEBAR_BENCH_OUT;
     if (out) writeFileSync(out, `${JSON.stringify(collected, null, 2)}\n`);
   });
 });

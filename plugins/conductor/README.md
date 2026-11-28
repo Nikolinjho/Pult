@@ -1,6 +1,6 @@
 # Conductor layout
 
-Makes bb's sidebar work like [Conductor](https://conductor.build)'s: a list of
+Makes Pult's sidebar work like [Conductor](https://conductor.build)'s: a list of
 projects, each holding **workspaces**. A workspace is every thread that shares
 one environment (usually a git worktree), so a second chat started in the same
 worktree shows up as part of the same row instead of as another thread.
@@ -11,22 +11,22 @@ worktree shows up as part of the same row instead of as another thread.
   and collapses its workspaces; collapsed, it shows how many it holds. Hover a
   project for **+**, which opens the composer in that project.
 - One row per workspace, titled by its first chat, newest first:
-  - a glyph for its state: bb's working or waiting glyph while any of its
+  - a glyph for its state: Pult's working or waiting glyph while any of its
     threads runs, otherwise its pull request (open, draft, merged, closed, or a
     red cross when checks fail, changes are requested, or it conflicts),
     otherwise a branch;
   - the number of chats when there is more than one;
   - lines added and removed against the merge base (`+3.1k -338`);
   - on hover, **Archive**, which archives every thread in the workspace with
-    bb's own undo toast.
+    Pult's own undo toast.
 - Clicking a workspace reopens the chat you last had open in it. Right-click
-  opens bb's thread menu for its first chat.
+  opens Pult's thread menu for its first chat.
 
 ## Workspace header and tabs
 
 The thread header shows where you are instead of the thread's title:
 `project › workspace`, where the workspace is named after its environment,
-else its branch (without bb's `bb/` prefix and thread id suffix). bb's thread
+else its branch (without Pult's `pult/` prefix and thread id suffix). Pult's thread
 menu, open-in button and panel toggle stay where they are.
 
 Under it, every thread page in a workspace gets a tab strip, like Conductor's
@@ -35,7 +35,7 @@ chat tabs:
 - one tab per chat in the workspace, oldest first, with a working glyph while
   it runs; clicking a tab opens that chat, and its close button archives it;
 - **+** opens an **Untitled** tab: a new-chat page for the same workspace
-  ("New chat in `/workspace`") with bb's composer, and a button per chat that
+  ("New chat in `/workspace`") with Pult's composer, and a button per chat that
   adds that chat's transcript to the prompt as a mention. Sending creates the
   chat in the same worktree and opens it; closing Untitled goes back to the
   chat you last had open there;
@@ -43,7 +43,7 @@ chat tabs:
   Diff tab in the side panel;
 - **Run** runs the workspace's run script in a terminal tab.
 
-bb's own **Fork** on a message already starts a new chat in the same
+Pult's own **Fork** on a message already starts a new chat in the same
 workspace, so it shows up as a new tab. This plugin adds **Fork to new
 workspace** next to it, which forks the conversation up to that message into a
 fresh worktree on the same machine.
@@ -51,7 +51,7 @@ fresh worktree on the same machine.
 ## Run script
 
 **Run** (also **Run workspace script** in the command palette, Mod+Alt+R by
-default: ⌥⌘R on macOS, Ctrl+Alt+R elsewhere; bb keeps Mod+R for reloading
+default: ⌥⌘R on macOS, Ctrl+Alt+R elsewhere; Pult keeps Mod+R for reloading
 the window) reads the run script from the workspace's checkout, the way Conductor
 does:
 
@@ -63,7 +63,7 @@ runMode = "concurrent" # optional; by default a new run stops the last one
 ```
 
 The older `conductor.json` (`{ "scripts": { "run": "pnpm dev" } }`) works
-too. bb runs the setup script itself (`.bb-env-setup.sh`), so only `run` is
+too. Pult runs the setup script itself (`.pult-env-setup.sh`), so only `run` is
 read here.
 
 ## Notes
@@ -74,7 +74,7 @@ their workspace's glyph.
 
 ## How it works
 
-The plugin replaces bb's sidebar thread list through
+The plugin replaces Pult's sidebar thread list through
 `app.slots.experimental_threadList`, the thread title through
 `app.slots.experimental_threadHeaderTitle`, and adds the tab strip with
 `app.slots.experimental_threadHeaderRow`. The Untitled page is a `navPanel`
@@ -86,5 +86,5 @@ read; without either plugin those parts are simply left out. Which projects
 are expanded and the last chat opened in each workspace are kept in this
 browser's local storage.
 
-Switch back to bb's own list under Settings → Appearance → Sidebar, or disable
+Switch back to Pult's own list under Settings → Appearance → Sidebar, or disable
 the plugin.

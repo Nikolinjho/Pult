@@ -1,6 +1,6 @@
 /// <reference types="vitest/jsdom" />
 
-import "@bb/shared-ui/icon-extended";
+import "@pult/shared-ui/icon-extended";
 import type { ComponentType } from "react";
 import { vi } from "vitest";
 import { installLazyModuleHold } from "./lazy-modules";

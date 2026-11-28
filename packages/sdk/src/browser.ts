@@ -1,32 +1,32 @@
 import {
-  createBbSdk,
+  createPultSdk,
   createBuiltinPlanCommandTextInput,
-  type BbSdk,
-  type BbSdkAreas,
+  type PultSdk,
+  type PultSdkAreas,
 } from "./core.js";
 import { createHttpTransport } from "./transport-http.js";
 import type {
-  BbRealtimeSocketFactory,
-  BbSdkContext,
-  BbSdkTransport,
+  PultRealtimeSocketFactory,
+  PultSdkContext,
+  PultSdkTransport,
 } from "./transport.js";
 
 export interface CreateBrowserTransportArgs {
   baseUrl?: string;
   fetch?: typeof fetch;
   realtimeUrl?: string;
-  websocket?: BbRealtimeSocketFactory;
+  websocket?: PultRealtimeSocketFactory;
 }
 
-export interface CreateBrowserBbSdkArgs extends CreateBrowserTransportArgs {
-  context?: BbSdkContext;
+export interface CreateBrowserPultSdkArgs extends CreateBrowserTransportArgs {
+  context?: PultSdkContext;
 }
 
-export type BrowserBbSdk = BbSdkAreas;
+export type BrowserPultSdk = PultSdkAreas;
 
 export function createBrowserTransport(
   args: CreateBrowserTransportArgs = {},
-): BbSdkTransport {
+): PultSdkTransport {
   return createHttpTransport({
     baseUrl: args.baseUrl,
     fetch: args.fetch,
@@ -36,19 +36,19 @@ export function createBrowserTransport(
   });
 }
 
-export function createBrowserBbSdk(
-  args: CreateBrowserBbSdkArgs = {},
-): BrowserBbSdk {
-  return createBbSdk({
+export function createBrowserPultSdk(
+  args: CreateBrowserPultSdkArgs = {},
+): BrowserPultSdk {
+  return createPultSdk({
     context: args.context,
     transport: createBrowserTransport(args),
   });
 }
 
-export { BbHttpError } from "./http-error.js";
-export { BbRequestTimeoutError } from "./response.js";
-export type { BbHttpErrorArgs } from "./http-error.js";
-export { createBbSdk, createBuiltinPlanCommandTextInput, createHttpTransport };
-export type { BbSdk, BbSdkAreas, BbSdkContext, BbSdkTransport };
+export { PultHttpError } from "./http-error.js";
+export { PultRequestTimeoutError } from "./response.js";
+export type { PultHttpErrorArgs } from "./http-error.js";
+export { createPultSdk, createBuiltinPlanCommandTextInput, createHttpTransport };
+export type { PultSdk, PultSdkAreas, PultSdkContext, PultSdkTransport };
 export type * from "./areas/skills.js";
 export type * from "./public-types.js";

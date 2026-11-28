@@ -9,13 +9,13 @@ describe("resolveDefaultConnectBaseUrl", () => {
     expect(
       resolveDefaultConnectBaseUrl({
         NODE_ENV: "development",
-        BB_DEV_CONNECT_BASE_URL: "http://bb.localhost:42745/",
+        PULT_DEV_CONNECT_BASE_URL: "http://pult.localhost:42745/",
       }),
-    ).toBe("http://bb.localhost:42745");
+    ).toBe("http://pult.localhost:42745");
     expect(
       resolveDefaultConnectBaseUrl({
         NODE_ENV: "production",
-        BB_DEV_CONNECT_BASE_URL: "http://bb.localhost:42745",
+        PULT_DEV_CONNECT_BASE_URL: "http://pult.localhost:42745",
       }),
     ).toBe(DEFAULT_CONNECT_BASE_URL);
     expect(resolveDefaultConnectBaseUrl({ NODE_ENV: "development" })).toBe(
@@ -24,16 +24,16 @@ describe("resolveDefaultConnectBaseUrl", () => {
     expect(
       resolveDefaultConnectBaseUrl({
         NODE_ENV: "development",
-        BB_DEV_CONNECT_BASE_URL: "https://vibecodethis.site/",
+        PULT_DEV_CONNECT_BASE_URL: "https://vibecodethis.site/",
       }),
     ).toBe("https://vibecodethis.site");
   });
 
   it("rejects non-local or non-origin development values", () => {
     for (const value of [
-      "https://bb.localhost:42745",
+      "https://pult.localhost:42745",
       "http://getbb.app:42745",
-      "http://bb.localhost:42745/dashboard",
+      "http://pult.localhost:42745/dashboard",
       "http://vibecodethis.site",
       "https://sawyer.vibecodethis.site",
       "https://vibecodethis.site/dashboard",
@@ -42,10 +42,10 @@ describe("resolveDefaultConnectBaseUrl", () => {
       expect(() =>
         resolveDefaultConnectBaseUrl({
           NODE_ENV: "development",
-          BB_DEV_CONNECT_BASE_URL: value,
+          PULT_DEV_CONNECT_BASE_URL: value,
         }),
       ).toThrow(
-        "BB_DEV_CONNECT_BASE_URL must be an http://bb.localhost:<port> origin or https://vibecodethis.site",
+        "PULT_DEV_CONNECT_BASE_URL must be an http://pult.localhost:<port> origin or https://vibecodethis.site",
       );
     }
   });

@@ -4,9 +4,9 @@ import {
   getEnvironment,
   getThread,
   type EnvironmentRow,
-} from "@bb/db";
-import type { JsonValue } from "@bb/domain";
-import { validatePluginEnvironmentProviderDeclaration } from "@get-bb/plugin-sdk/internal/host-policy";
+} from "@pult/db";
+import type { JsonValue } from "@pult/domain";
+import { validatePluginEnvironmentProviderDeclaration } from "@pult/plugin-sdk/internal/host-policy";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -151,7 +151,7 @@ async function finishSetup(
     path: queued.command.path,
     isGitRepo: true,
     isWorktree: true,
-    branchName: `bb/${environmentId}`,
+    branchName: `pult/${environmentId}`,
     defaultBranch: "main",
     transcript: [],
   });
@@ -207,7 +207,7 @@ describe("environments created before threads", () => {
             projectId: project.id,
           },
           thread: null,
-          suggestedBranchName: `bb/review-sandbox-${created.id}`,
+          suggestedBranchName: `pult/review-sandbox-${created.id}`,
           pathKey: created.id,
         },
       ]);
@@ -216,7 +216,7 @@ describe("environments created before threads", () => {
         ownerThreadId: null,
         claimPath: null,
         path: `/tmp/holds/${created.id}`,
-        resource: { branch: `bb/review-sandbox-${created.id}` },
+        resource: { branch: `pult/review-sandbox-${created.id}` },
       });
       expect(setupRows(harness)).toEqual([
         expect.objectContaining({
@@ -326,7 +326,7 @@ describe("environments created before threads", () => {
         path: attach.command.path,
         isGitRepo: true,
         isWorktree: true,
-        branchName: `bb/${id}`,
+        branchName: `pult/${id}`,
         defaultBranch: "main",
         transcript: [],
       });
@@ -395,7 +395,7 @@ describe("restarts and path admission", () => {
             path: resumed.command.path,
             isGitRepo: true,
             isWorktree: true,
-            branchName: "bb/interrupted",
+            branchName: "pult/interrupted",
             defaultBranch: "main",
             transcript: [],
           });

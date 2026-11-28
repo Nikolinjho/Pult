@@ -1,8 +1,8 @@
-import { experimental_PluginRpcCallError } from "@get-bb/plugin-sdk";
+import { experimental_PluginRpcCallError } from "@pult/plugin-sdk";
 import {
   createRpcQueryHooks,
   type RpcQueryHost,
-} from "@get-bb/plugin-sdk/internal/rpc-query-host";
+} from "@pult/plugin-sdk/internal/rpc-query-host";
 import { subscribeComposerSubmitted } from "./composer-submissions";
 import {
   useCallback,
@@ -35,7 +35,7 @@ import type {
   ExperimentalFixedTabTargetState,
   ExperimentalPluginFixedTabReference,
   JsonValue,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import {
   PluginContext,
   PluginSlotOwnershipContext,
@@ -58,7 +58,7 @@ import {
   subscribeComposerEditorBridges,
   useComposerEditorBridge,
 } from "@/lib/composer-editor-registry";
-import { createComposerHandleBinding } from "@get-bb/plugin-sdk/internal/composer-handle";
+import { createComposerHandleBinding } from "@pult/plugin-sdk/internal/composer-handle";
 import {
   composerHandleController,
   listedComposerHandles,
@@ -75,7 +75,7 @@ import {
   type PromptDraftController,
   type PromptDraftScope,
 } from "@/hooks/usePromptDraftStorage";
-import { emptyPromptDraftState, isPromptDraftEmpty } from "@bb/client-core";
+import { emptyPromptDraftState, isPromptDraftEmpty } from "@pult/client-core";
 import { useRouteState } from "@/hooks/useRouteState";
 import { useServerConnectionState } from "@/hooks/useServerConnectionState";
 import { wsManager } from "@/lib/ws";
@@ -346,7 +346,7 @@ function useExperimentalAppPanel(): ExperimentalPanelController {
 
 function useExperimentalFixedTabTarget<Target extends JsonValue>(
   tab:
-    | import("@get-bb/plugin-sdk").ExperimentalTabTargetReference<Target>
+    | import("@pult/plugin-sdk").ExperimentalTabTargetReference<Target>
     | ExperimentalPluginFixedTabReference<Target>,
 ): ExperimentalFixedTabTargetState<Target> | null {
   const pluginId = usePluginId();

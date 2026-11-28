@@ -1,6 +1,6 @@
 ---
 name: provider-retry
-description: "Diagnose automatic retries of BB turns after provider overloads, server or connection errors, and subscription-window limits."
+description: "Diagnose automatic retries of Pult turns after provider overloads, server or connection errors, and subscription-window limits."
 ---
 
 # Provider retry
@@ -32,12 +32,12 @@ failed work waits for that decision on the failed request, for at most a
 minute, then re-runs the work only when no retry is queued or ran in the
 thread. Automations records the skipped quick retry with the reason, and
 Workflows keeps waiting on the same worker instead of replacing it. A retry
-core queues after a bb restart counts the same way.
+core queues after a Pult restart counts the same way.
 
 A turn gets at most four automatic retries. The `maximumWait` setting
 (`6 hours` by default, or `24 hours` or `No limit`) skips a subscription-limit
 retry whose reset is farther away:
-`bb plugin config provider-retry set maximumWait "24 hours"`.
+`pult plugin config provider-retry set maximumWait "24 hours"`.
 
 When the saved context is at least `maximumContextTokens` (default 250,000),
 a retry after a rate limit requires your confirmation. Confirm or cancel in
@@ -61,10 +61,10 @@ retry waits, the waiting retry moves to the new time instead of a second
 "Please continue." row. Input the provider never accepted keeps its own row.
 
 ```sh
-bb provider-retry status [thread-id] [--json]
-bb provider-retry explain [thread-id] [--json]
-bb provider-retry retry <thread-id> [--json]
-bb provider-retry cancel <thread-id> [--json]
+pult provider-retry status [thread-id] [--json]
+pult provider-retry explain [thread-id] [--json]
+pult provider-retry retry <thread-id> [--json]
+pult provider-retry cancel <thread-id> [--json]
 ```
 
 `status` defaults to the current thread and lists every thread outside one.
@@ -75,5 +75,5 @@ backfilled. The plugin RPC `decision.get` accepts `{ threadId }` and returns
 the same nullable diagnostic.
 `retry` sends the pending row now; `cancel` deletes it. Inspect the failed turn
 before retrying manually, and avoid duplicating an existing queued retry. Use
-the core `bb thread retry` command for an intentional manual retry of a turn
+the core `pult thread retry` command for an intentional manual retry of a turn
 with no pending row; follow its live help for selection and scheduling flags.

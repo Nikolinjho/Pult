@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from "react";
-import type { ThreadQueuedMessage, ThreadStatus } from "@bb/domain";
-import { cn } from "@bb/shared-ui/lib/utils";
-import { formatQueuedMessagePreview } from "@bb/client-core";
+import type { ThreadQueuedMessage, ThreadStatus } from "@pult/domain";
+import { cn } from "@pult/shared-ui/lib/utils";
+import { formatQueuedMessagePreview } from "@pult/client-core";
 import { queuedMessageFallbackTitle } from "@/lib/queued-message-wait";
 import { useSecondTick } from "@/hooks/useSecondTick";
 import {
@@ -14,7 +14,7 @@ import {
   useWindowHeight,
   QUEUED_MESSAGES_COLLAPSED_HEIGHT,
 } from "@/components/promptbox/banner/queued-messages-layout";
-import type { PromptMentionLinkResolver } from "@bb/client-core";
+import type { PromptMentionLinkResolver } from "@pult/client-core";
 import { defineSplit, SplitLoadFailure } from "@/lib/define-split";
 import type { QueuedMessageReorderRequest } from "@/lib/queued-message-reorder";
 

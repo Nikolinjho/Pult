@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { ThreadTurnRequestState } from "@bb/db";
+import type { ThreadTurnRequestState } from "@pult/db";
 import {
   THREAD_LIFECYCLE,
   THREAD_LIFECYCLE_EVENT_PREDICATES,
   threadStatusValues,
   type ThreadStatusMove,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   nextThreadStatus,
   transitionThreadLifecycle,

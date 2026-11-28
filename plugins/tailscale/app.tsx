@@ -6,18 +6,18 @@ import {
   useRealtime,
   useRealtimeConnectionState,
   useRpc,
-} from "@get-bb/plugin-sdk/app";
-import { Button } from "@bb/shared-ui/button";
-import { Icon } from "@bb/shared-ui/icon";
-import { cn } from "@bb/shared-ui/lib/utils";
-import { CopyIconButton } from "@bb/shared-ui/copy-button";
-import { useSdkClipboardCopy } from "@bb/shared-ui/sdk-clipboard-copy";
+} from "@pult/plugin-sdk/app";
+import { Button } from "@pult/shared-ui/button";
+import { Icon } from "@pult/shared-ui/icon";
+import { cn } from "@pult/shared-ui/lib/utils";
+import { CopyIconButton } from "@pult/shared-ui/copy-button";
+import { useSdkClipboardCopy } from "@pult/shared-ui/sdk-clipboard-copy";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@bb/shared-ui/tooltip";
+} from "@pult/shared-ui/tooltip";
 import type { tailscaleRpcContract } from "./src/rpc.js";
 import {
   TAILSCALE_REALTIME_CHANNEL,
@@ -57,7 +57,7 @@ function adminLink(status: TailscaleStatus, label: string): PrimaryAction {
 
 function servedView(status: TailscaleStatus): View {
   const remove: PrimaryAction =
-    status.serve?.owner === "bb" ? { kind: "remove" } : null;
+    status.serve?.owner === "pult" ? { kind: "remove" } : null;
   if (status.https === null) {
     return {
       tone: "muted",
@@ -416,7 +416,7 @@ function TailscaleSettingsSection() {
           </div>
         ) : null}
       </div>
-      {serve?.owner === "bb" ? (
+      {serve?.owner === "pult" ? (
         <p className="text-xs text-subtle-foreground">
           Stays on if Pult stops or this plugin is turned off. Remove turns it
           off.

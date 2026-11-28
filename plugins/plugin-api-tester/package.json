@@ -1,16 +1,16 @@
 {
-  "name": "bb-plugin-plugin-api-tester",
+  "name": "pult-plugin-plugin-api-tester",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Exercise and inspect bb plugin API surfaces during development.",
+  "description": "Exercise and inspect pult plugin API surfaces during development.",
   "engines": {
-    "bb": ">=0.0",
+    "pult": ">=0.0",
     "bbPluginSdk": ">=0.4.10"
   },
-  "bb": {
+  "pult": {
     "name": "Plugin API Tester",
-    "description": "Exercise and inspect bb plugin API surfaces during development.",
+    "description": "Exercise and inspect pult plugin API surfaces during development.",
     "branding": {
       "icon": "Beaker"
     },
@@ -18,18 +18,18 @@
     "app": "./app.tsx"
   },
   "keywords": [
-    "bb-plugin"
+    "pult-plugin"
   ],
   "scripts": {
     "test": "vitest run --config vitest.config.ts",
     "typecheck": "tsrs --noEmit",
     "lint:type-aware": "oxlint -c ../../.oxlintrc.type-aware.json",
     "lint": "oxlint --ignore-pattern node_modules --ignore-pattern dist .",
-    "prepare:bundled": "bb-plugin-build prepare-bundled"
+    "prepare:bundled": "pult-plugin-build prepare-bundled"
   },
   "devDependencies": {
-    "@bb/plugin-build": "workspace:*",
-    "@get-bb/plugin-sdk": "workspace:*",
+    "@pult/plugin-build": "workspace:*",
+    "@pult/plugin-sdk": "workspace:*",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^22.20.5",

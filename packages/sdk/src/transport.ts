@@ -1,49 +1,49 @@
-import type { ApiClient } from "@bb/server-contract";
+import type { ApiClient } from "@pult/server-contract";
 import type {
   FetchImplementation,
   JsonBodyOf,
   SdkResponseLike,
 } from "./response.js";
 
-export type BbSdkRuntime = "node" | "browser";
+export type PultSdkRuntime = "node" | "browser";
 
-export interface BbSdkTransport {
+export interface PultSdkTransport {
   api: ApiClient["api"];
   baseUrl: string;
   fetch: FetchImplementation;
   realtimeUrl?: string;
-  runtime: BbSdkRuntime;
+  runtime: PultSdkRuntime;
   readJson<TResponse extends SdkResponseLike>(
     response: Promise<TResponse>,
   ): Promise<JsonBodyOf<TResponse>>;
   resolve<TResponse extends SdkResponseLike>(
     response: Promise<TResponse>,
   ): Promise<TResponse>;
-  websocket?: BbRealtimeSocketFactory;
+  websocket?: PultRealtimeSocketFactory;
 }
 
-export interface BbRealtimeSocketMessageEvent {
+export interface PultRealtimeSocketMessageEvent {
   data: unknown;
 }
 
-export interface BbRealtimeSocket {
+export interface PultRealtimeSocket {
   close(): void;
   onclose: (() => void) | null;
   onerror: (() => void) | null;
-  onmessage: ((event: BbRealtimeSocketMessageEvent) => void) | null;
+  onmessage: ((event: PultRealtimeSocketMessageEvent) => void) | null;
   onopen: (() => void) | null;
   readyState: number;
   send(data: string): void;
 }
 
-export type BbRealtimeSocketFactory = (url: string) => BbRealtimeSocket;
+export type PultRealtimeSocketFactory = (url: string) => PultRealtimeSocket;
 
-export interface BbSdkContext {}
+export interface PultSdkContext {}
 
 export interface CreateHttpTransportArgs {
   baseUrl?: string;
   fetch?: FetchImplementation;
   realtimeUrl?: string;
-  runtime: BbSdkRuntime;
-  websocket?: BbRealtimeSocketFactory;
+  runtime: PultSdkRuntime;
+  websocket?: PultRealtimeSocketFactory;
 }

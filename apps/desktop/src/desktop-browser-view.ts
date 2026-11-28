@@ -19,54 +19,54 @@ import {
   type WebPreferences,
 } from "electron";
 import {
-  BB_DESKTOP_BROWSER_MAX_TITLE_LENGTH,
-  BB_DESKTOP_BROWSER_MAX_URL_LENGTH,
-  bbDesktopBrowserEvaluateResultSchema,
-  bbDesktopBrowserPageMessageSchema,
-  clampBbDesktopBrowserViewBounds,
-  type BbDesktopBrowserEvaluateRequest,
-  type BbDesktopBrowserEvaluateResult,
-  type BbDesktopBrowserPageMessage,
-  type BbDesktopBrowserAttachRequest,
-  type BbDesktopBrowserFindInPageRequest,
-  type BbDesktopBrowserFindResult,
-  type BbDesktopBrowserNavigateRequest,
-  type BbDesktopBrowserOpenTabRequest,
-  type BbDesktopBrowserScopedOpenTabRequest,
-  type BbDesktopBrowserSetBoundsRequest,
-  type BbDesktopBrowserSetThreadDiscardedRequest,
-  type BbDesktopBrowserSetVisibleRequest,
-  type BbDesktopBrowserSnapshot,
-  type BbDesktopBrowserState,
-  type BbDesktopBrowserControlState,
-  type BbDesktopBrowserRevealRequest,
-  type BbDesktopBrowserTabRef,
-  type BbDesktopBrowserStopFindInPageRequest,
-  type BbDesktopBrowserViewportBounds,
-  type BbDesktopBrowserViewBounds,
-} from "@bb/desktop-contract";
+  PULT_DESKTOP_BROWSER_MAX_TITLE_LENGTH,
+  PULT_DESKTOP_BROWSER_MAX_URL_LENGTH,
+  pultDesktopBrowserEvaluateResultSchema,
+  pultDesktopBrowserPageMessageSchema,
+  clampPultDesktopBrowserViewBounds,
+  type PultDesktopBrowserEvaluateRequest,
+  type PultDesktopBrowserEvaluateResult,
+  type PultDesktopBrowserPageMessage,
+  type PultDesktopBrowserAttachRequest,
+  type PultDesktopBrowserFindInPageRequest,
+  type PultDesktopBrowserFindResult,
+  type PultDesktopBrowserNavigateRequest,
+  type PultDesktopBrowserOpenTabRequest,
+  type PultDesktopBrowserScopedOpenTabRequest,
+  type PultDesktopBrowserSetBoundsRequest,
+  type PultDesktopBrowserSetThreadDiscardedRequest,
+  type PultDesktopBrowserSetVisibleRequest,
+  type PultDesktopBrowserSnapshot,
+  type PultDesktopBrowserState,
+  type PultDesktopBrowserControlState,
+  type PultDesktopBrowserRevealRequest,
+  type PultDesktopBrowserTabRef,
+  type PultDesktopBrowserStopFindInPageRequest,
+  type PultDesktopBrowserViewportBounds,
+  type PultDesktopBrowserViewBounds,
+} from "@pult/desktop-contract";
 import {
   PANE_DIRECTION_APP_COMMAND_IDS,
   type AppCommandId,
   type AppShortcutInput,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
-  BB_DESKTOP_BROWSER_FIND_RESULT_CHANNEL,
-  BB_DESKTOP_BROWSER_GUEST_MESSAGE_CHANNEL,
-  BB_DESKTOP_BROWSER_PAGE_BRIDGE_KEY,
-  BB_DESKTOP_BROWSER_PAGE_MESSAGE_CHANNEL,
-  BB_DESKTOP_BROWSER_PAGE_WORLD_ID,
-  BB_DESKTOP_BROWSER_OPEN_TAB_CHANNEL,
-  BB_DESKTOP_BROWSER_FOCUSED_CHANNEL,
-  BB_DESKTOP_BROWSER_SCOPED_OPEN_TAB_CHANNEL,
-  BB_DESKTOP_BROWSER_SNAPSHOT_CHANNEL,
-  BB_DESKTOP_BROWSER_STATE_CHANNEL,
+  PULT_DESKTOP_BROWSER_FIND_RESULT_CHANNEL,
+  PULT_DESKTOP_BROWSER_GUEST_MESSAGE_CHANNEL,
+  PULT_DESKTOP_BROWSER_PAGE_BRIDGE_KEY,
+  PULT_DESKTOP_BROWSER_PAGE_MESSAGE_CHANNEL,
+  PULT_DESKTOP_BROWSER_PAGE_WORLD_ID,
+  PULT_DESKTOP_BROWSER_OPEN_TAB_CHANNEL,
+  PULT_DESKTOP_BROWSER_FOCUSED_CHANNEL,
+  PULT_DESKTOP_BROWSER_SCOPED_OPEN_TAB_CHANNEL,
+  PULT_DESKTOP_BROWSER_SNAPSHOT_CHANNEL,
+  PULT_DESKTOP_BROWSER_STATE_CHANNEL,
 } from "./desktop-browser-ipc.js";
 import {
   evaluatePopupRate,
   isAllowedBrowserUrl,
 } from "./desktop-browser-policy.js";
-import { sliceUtf16Head } from "@bb/text-utils";
+import { sliceUtf16Head } from "@pult/text-utils";
 
 const HIDDEN_PAGE_LIMIT = 4;
 const HIDDEN_PAGE_IDLE_MS = 5 * 60_000;
@@ -160,7 +160,7 @@ function guardMainFrameNavigation(
   });
 }
 
-export const BB_BROWSER_PARTITION = "persist:bb-browser";
+export const PULT_BROWSER_PARTITION = "persist:bb-browser";
 
 const ERR_ABORTED = -3;
 
@@ -173,7 +173,7 @@ const POINTER_PRESS_INPUT_TYPES: ReadonlySet<InputEvent["type"]> = new Set([
 
 type PointerFocusListener = (event: ElectronEvent, input: InputEvent) => void;
 
-export interface DesktopBrowserNativeTab extends BbDesktopBrowserState {
+export interface DesktopBrowserNativeTab extends PultDesktopBrowserState {
   threadId: string;
   generation: string;
   presentation: "hidden" | "reveal";
@@ -201,7 +201,7 @@ interface BrowserViewEntry {
   pendingNavigationUrl: string | null;
   faviconUrl: string | null;
   faviconUrls: string[];
-  desiredBounds: BbDesktopBrowserViewBounds;
+  desiredBounds: PultDesktopBrowserViewBounds;
   popupTimestamps: number[];
   popupWindows: Set<BrowserWindow>;
   rendererRecoveryAttempts: number;
@@ -221,8 +221,8 @@ interface ColdBrowserTab {
   hostWindow: DesktopBrowserHostWindow;
   threadId: string;
   generation: string;
-  desiredBounds: BbDesktopBrowserViewBounds;
-  state: BbDesktopBrowserState;
+  desiredBounds: PultDesktopBrowserViewBounds;
+  state: PultDesktopBrowserState;
   faviconUrl: string | null;
   faviconUrls: string[];
   history: NavigationEntry[];
@@ -231,15 +231,15 @@ interface ColdBrowserTab {
 }
 
 export type DesktopBrowserHostWebContentsPayload =
-  | BbDesktopBrowserControlState
-  | BbDesktopBrowserRevealRequest
-  | BbDesktopBrowserState
-  | BbDesktopBrowserOpenTabRequest
-  | BbDesktopBrowserScopedOpenTabRequest
-  | BbDesktopBrowserSnapshot
-  | BbDesktopBrowserTabRef
-  | BbDesktopBrowserFindResult
-  | BbDesktopBrowserPageMessage;
+  | PultDesktopBrowserControlState
+  | PultDesktopBrowserRevealRequest
+  | PultDesktopBrowserState
+  | PultDesktopBrowserOpenTabRequest
+  | PultDesktopBrowserScopedOpenTabRequest
+  | PultDesktopBrowserSnapshot
+  | PultDesktopBrowserTabRef
+  | PultDesktopBrowserFindResult
+  | PultDesktopBrowserPageMessage;
 
 export interface DesktopBrowserHostContentBounds {
   height: number;
@@ -293,7 +293,7 @@ interface HostScopedTabArgs {
 }
 
 interface CreateEntryArgs {
-  desiredBounds: BbDesktopBrowserViewBounds;
+  desiredBounds: PultDesktopBrowserViewBounds;
   hostWindow: DesktopBrowserHostWindow;
   tabId: string;
   threadId: string;
@@ -305,7 +305,7 @@ interface HostWindowViewportBoundsArgs {
 }
 
 interface SetEntryDesiredBoundsArgs {
-  bounds: BbDesktopBrowserViewBounds;
+  bounds: PultDesktopBrowserViewBounds;
   entry: BrowserViewEntry;
   hostWindow: DesktopBrowserHostWindow;
 }
@@ -317,7 +317,7 @@ export interface DesktopBrowserViewManager {
     tabId: string;
     threadId: string;
     url: string;
-    viewport: BbDesktopBrowserViewportBounds;
+    viewport: PultDesktopBrowserViewportBounds;
   }): DesktopBrowserNativeTab;
   listTabs(args: NativeTabScope): DesktopBrowserNativeTab[];
   closeTab(args: NativeTabRef): void;
@@ -336,13 +336,13 @@ export interface DesktopBrowserViewManager {
   setAutomationControlled(webContents: WebContents, controlled: boolean): void;
   setTabLeased(ref: NativeTabRef, leased: boolean): void;
   session(): Session;
-  attach(args: HostScopedRequestArgs<BbDesktopBrowserAttachRequest>): void;
+  attach(args: HostScopedRequestArgs<PultDesktopBrowserAttachRequest>): void;
   detach(args: HostScopedTabArgs): void;
   setThreadDiscarded(
-    args: HostScopedRequestArgs<BbDesktopBrowserSetThreadDiscardedRequest>,
+    args: HostScopedRequestArgs<PultDesktopBrowserSetThreadDiscardedRequest>,
   ): void;
   focus(args: HostScopedTabArgs): void;
-  navigate(args: HostScopedRequestArgs<BbDesktopBrowserNavigateRequest>): void;
+  navigate(args: HostScopedRequestArgs<PultDesktopBrowserNavigateRequest>): void;
   goBack(args: HostScopedTabArgs): void;
   goForward(args: HostScopedTabArgs): void;
   reload(args: HostScopedTabArgs): void;
@@ -353,23 +353,23 @@ export interface DesktopBrowserViewManager {
   setChromeFocus(args: HostScopedTabArgs & { focused: boolean }): void;
   stop(args: HostScopedTabArgs): void;
   setBounds(
-    args: HostScopedRequestArgs<BbDesktopBrowserSetBoundsRequest>,
+    args: HostScopedRequestArgs<PultDesktopBrowserSetBoundsRequest>,
   ): void;
   setVisible(
-    args: HostScopedRequestArgs<BbDesktopBrowserSetVisibleRequest>,
+    args: HostScopedRequestArgs<PultDesktopBrowserSetVisibleRequest>,
   ): void;
   setVisibleWithoutFocus(
-    args: HostScopedRequestArgs<BbDesktopBrowserSetVisibleRequest>,
+    args: HostScopedRequestArgs<PultDesktopBrowserSetVisibleRequest>,
   ): void;
   findInPage(
-    args: HostScopedRequestArgs<BbDesktopBrowserFindInPageRequest>,
+    args: HostScopedRequestArgs<PultDesktopBrowserFindInPageRequest>,
   ): void;
   stopFindInPage(
-    args: HostScopedRequestArgs<BbDesktopBrowserStopFindInPageRequest>,
+    args: HostScopedRequestArgs<PultDesktopBrowserStopFindInPageRequest>,
   ): void;
   evaluate(
-    args: HostScopedRequestArgs<BbDesktopBrowserEvaluateRequest>,
-  ): Promise<BbDesktopBrowserEvaluateResult>;
+    args: HostScopedRequestArgs<PultDesktopBrowserEvaluateRequest>,
+  ): Promise<PultDesktopBrowserEvaluateResult>;
   beginWindowResize(hostWindow: DesktopBrowserHostWindow): void;
   endWindowResize(hostWindow: DesktopBrowserHostWindow): void;
   prepareWindowReload(hostWindow: DesktopBrowserHostWindow): void;
@@ -384,21 +384,21 @@ function browserViewKey(
   return `${hostWindow.webContents.id}:${tabId}`;
 }
 
-const BB_DESKTOP_BROWSER_MAX_PAGE_MESSAGE_LENGTH = 1_000_000;
+const PULT_DESKTOP_BROWSER_MAX_PAGE_MESSAGE_LENGTH = 1_000_000;
 
-const guestPageMessageSchema = bbDesktopBrowserPageMessageSchema.omit({
+const guestPageMessageSchema = pultDesktopBrowserPageMessageSchema.omit({
   tabId: true,
 });
 
 export function browserPageEvaluationSource(
-  request: BbDesktopBrowserEvaluateRequest,
+  request: PultDesktopBrowserEvaluateRequest,
 ): string {
   const bridge =
     request.world === "isolated"
-      ? `{ postMessage: (data) => globalThis[${JSON.stringify(BB_DESKTOP_BROWSER_PAGE_BRIDGE_KEY)}].postMessage(${JSON.stringify(request.channel)}, data) }`
+      ? `{ postMessage: (data) => globalThis[${JSON.stringify(PULT_DESKTOP_BROWSER_PAGE_BRIDGE_KEY)}].postMessage(${JSON.stringify(request.channel)}, data) }`
       : "null";
   return [
-    "(async (bb) => {",
+    "(async (pult) => {",
     "  try {",
     `    const json = JSON.stringify(await (${request.expression}\n));`,
     "    return { ok: true, value: json === undefined ? null : JSON.parse(json) };",
@@ -422,7 +422,7 @@ function send(
 
 function hostWindowViewportBounds(
   args: HostWindowViewportBoundsArgs,
-): BbDesktopBrowserViewportBounds {
+): PultDesktopBrowserViewportBounds {
   const contentBounds = args.hostWindow.getContentBounds();
   return {
     width: contentBounds.width,
@@ -435,7 +435,7 @@ function applyEntryDesiredBounds(
   hostWindow: DesktopBrowserHostWindow,
 ): void {
   entry.view.setBounds(
-    clampBbDesktopBrowserViewBounds({
+    clampPultDesktopBrowserViewBounds({
       bounds: entry.desiredBounds,
       viewport: hostWindowViewportBounds({ hostWindow }),
     }),
@@ -450,18 +450,18 @@ function setEntryDesiredBounds(args: SetEntryDesiredBoundsArgs): void {
 function buildBrowserState(
   tabId: string,
   entry: BrowserViewEntry,
-): BbDesktopBrowserState {
+): PultDesktopBrowserState {
   const webContents = entry.webContents;
   const url = entry.pendingNavigationUrl ?? webContents.getURL();
   const rawTitle = webContents.getTitle();
   const title = rawTitle.length > 0 && rawTitle !== url ? rawTitle : null;
   return {
     tabId,
-    url: truncate(url, BB_DESKTOP_BROWSER_MAX_URL_LENGTH),
+    url: truncate(url, PULT_DESKTOP_BROWSER_MAX_URL_LENGTH),
     title:
       title === null
         ? null
-        : truncate(title, BB_DESKTOP_BROWSER_MAX_TITLE_LENGTH),
+        : truncate(title, PULT_DESKTOP_BROWSER_MAX_TITLE_LENGTH),
     faviconUrl: entry.faviconUrl,
     faviconUrls: entry.faviconUrls,
     isLoading: webContents.isLoadingMainFrame(),
@@ -470,7 +470,7 @@ function buildBrowserState(
     errorText:
       entry.lastErrorText === null
         ? null
-        : truncate(entry.lastErrorText, BB_DESKTOP_BROWSER_MAX_TITLE_LENGTH),
+        : truncate(entry.lastErrorText, PULT_DESKTOP_BROWSER_MAX_TITLE_LENGTH),
   };
 }
 
@@ -504,7 +504,7 @@ function isAllowedBrowserPermission(permission: string): boolean {
 export function createDesktopBrowserViewManager(
   args: CreateDesktopBrowserViewManagerArgs,
 ): DesktopBrowserViewManager {
-  const partition = args.partition ?? BB_BROWSER_PARTITION;
+  const partition = args.partition ?? PULT_BROWSER_PARTITION;
   const pagePreloadPath = args.pagePreloadPath;
   let entries = new Map<string, BrowserViewEntry>();
   const serverEntries = new Map<string, Map<string, BrowserViewEntry>>();
@@ -804,7 +804,7 @@ export function createDesktopBrowserViewManager(
         const dataUrl = `data:image/jpeg;base64,${image
           .toJPEG(RESIZE_SNAPSHOT_JPEG_QUALITY)
           .toString("base64")}`;
-        send(hostWindow, BB_DESKTOP_BROWSER_SNAPSHOT_CHANNEL, {
+        send(hostWindow, PULT_DESKTOP_BROWSER_SNAPSHOT_CHANNEL, {
           tabId,
           dataUrl,
         });
@@ -904,7 +904,7 @@ export function createDesktopBrowserViewManager(
     }
     send(
       hostWindow,
-      BB_DESKTOP_BROWSER_STATE_CHANNEL,
+      PULT_DESKTOP_BROWSER_STATE_CHANNEL,
       buildBrowserState(tabId, entry),
     );
   }
@@ -996,18 +996,18 @@ export function createDesktopBrowserViewManager(
 
     if (pagePreloadPath !== null) {
       webContents.ipc.on(
-        BB_DESKTOP_BROWSER_GUEST_MESSAGE_CHANNEL,
+        PULT_DESKTOP_BROWSER_GUEST_MESSAGE_CHANNEL,
         (_event, payload: unknown) => {
           if (entry.registry !== entries) return;
           const parsed = guestPageMessageSchema.safeParse(payload);
           if (
             !parsed.success ||
             JSON.stringify(parsed.data.data).length >
-              BB_DESKTOP_BROWSER_MAX_PAGE_MESSAGE_LENGTH
+              PULT_DESKTOP_BROWSER_MAX_PAGE_MESSAGE_LENGTH
           ) {
             return;
           }
-          send(hostWindow, BB_DESKTOP_BROWSER_PAGE_MESSAGE_CHANNEL, {
+          send(hostWindow, PULT_DESKTOP_BROWSER_PAGE_MESSAGE_CHANNEL, {
             tabId,
             channel: parsed.data.channel,
             data: parsed.data.data,
@@ -1024,7 +1024,7 @@ export function createDesktopBrowserViewManager(
         return;
       }
       if (!rejectsNativeFocus(entry)) {
-        send(hostWindow, BB_DESKTOP_BROWSER_FOCUSED_CHANNEL, { tabId });
+        send(hostWindow, PULT_DESKTOP_BROWSER_FOCUSED_CHANNEL, { tabId });
         return;
       }
       setTimeout(() => {
@@ -1033,7 +1033,7 @@ export function createDesktopBrowserViewManager(
           return;
         }
         if (!webContents.isDestroyed() && webContents.isFocused()) {
-          send(hostWindow, BB_DESKTOP_BROWSER_FOCUSED_CHANNEL, { tabId });
+          send(hostWindow, PULT_DESKTOP_BROWSER_FOCUSED_CHANNEL, { tabId });
         }
       }, 0);
     });
@@ -1112,10 +1112,10 @@ export function createDesktopBrowserViewManager(
             createPopupWindow(options, details.url, entry),
         };
       }
-      send(hostWindow, BB_DESKTOP_BROWSER_OPEN_TAB_CHANNEL, {
+      send(hostWindow, PULT_DESKTOP_BROWSER_OPEN_TAB_CHANNEL, {
         url: details.url,
       });
-      send(hostWindow, BB_DESKTOP_BROWSER_SCOPED_OPEN_TAB_CHANNEL, {
+      send(hostWindow, PULT_DESKTOP_BROWSER_SCOPED_OPEN_TAB_CHANNEL, {
         tabId,
         url: details.url,
       });
@@ -1151,7 +1151,7 @@ export function createDesktopBrowserViewManager(
       ) {
         return;
       }
-      send(hostWindow, BB_DESKTOP_BROWSER_FIND_RESULT_CHANNEL, {
+      send(hostWindow, PULT_DESKTOP_BROWSER_FIND_RESULT_CHANNEL, {
         tabId,
         requestId: result.requestId,
         activeMatchOrdinal: result.activeMatchOrdinal,
@@ -1242,7 +1242,7 @@ export function createDesktopBrowserViewManager(
       pageFaviconOrigin = origin;
       entry.faviconUrls = [...new Set(favicons.slice(0, 64))]
         .filter((url) => {
-          if (url.length > BB_DESKTOP_BROWSER_MAX_URL_LENGTH) return false;
+          if (url.length > PULT_DESKTOP_BROWSER_MAX_URL_LENGTH) return false;
           try {
             const protocol = new URL(url).protocol;
             return (
@@ -1521,7 +1521,7 @@ export function createDesktopBrowserViewManager(
     {
       hostWindow,
       request,
-    }: HostScopedRequestArgs<BbDesktopBrowserSetVisibleRequest>,
+    }: HostScopedRequestArgs<PultDesktopBrowserSetVisibleRequest>,
     focusOnShow: boolean,
   ): void {
     if (request.visible) warmEntry(browserViewKey(hostWindow, request.tabId));
@@ -1731,7 +1731,7 @@ export function createDesktopBrowserViewManager(
       if (cold !== undefined && cold.threadId !== request.threadId) return;
       if (cold !== undefined && !request.visible) {
         cold.desiredBounds = request.bounds;
-        send(hostWindow, BB_DESKTOP_BROWSER_STATE_CHANNEL, cold.state);
+        send(hostWindow, PULT_DESKTOP_BROWSER_STATE_CHANNEL, cold.state);
         return;
       }
       const existing = warmEntry(key) ?? null;
@@ -1797,11 +1797,11 @@ export function createDesktopBrowserViewManager(
           request.world === "main"
             ? entry.webContents.executeJavaScript(source)
             : entry.webContents.executeJavaScriptInIsolatedWorld(
-                BB_DESKTOP_BROWSER_PAGE_WORLD_ID,
+                PULT_DESKTOP_BROWSER_PAGE_WORLD_ID,
                 [{ code: source }],
               ),
         );
-        const parsed = bbDesktopBrowserEvaluateResultSchema.safeParse(result);
+        const parsed = pultDesktopBrowserEvaluateResultSchema.safeParse(result);
         return parsed.success
           ? parsed.data
           : { ok: false, error: "Browser page script returned no result" };
@@ -1937,7 +1937,7 @@ export function createDesktopBrowserViewManager(
           applyEntryDesiredBounds(entry, hostWindow);
         }
         applyEntryVisibility(entry, hostWindow);
-        send(hostWindow, BB_DESKTOP_BROWSER_SNAPSHOT_CHANNEL, {
+        send(hostWindow, PULT_DESKTOP_BROWSER_SNAPSHOT_CHANNEL, {
           tabId: key.slice(prefix.length),
           dataUrl: null,
         });

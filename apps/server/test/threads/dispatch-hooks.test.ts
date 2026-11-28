@@ -5,14 +5,14 @@ import {
   listQueuedThreadMessagesForApi,
   listRunningThreads,
   setQueuedThreadMessageGroupBoundary,
-} from "@bb/db";
-import type { ThreadQueuedMessage } from "@bb/domain";
-import { createDeferredPromise } from "@bb/test-helpers";
-import type { StartedOnBehalfOf } from "@bb/domain";
+} from "@pult/db";
+import type { ThreadQueuedMessage } from "@pult/domain";
+import { createDeferredPromise } from "@pult/test-helpers";
+import type { StartedOnBehalfOf } from "@pult/domain";
 import type {
   MessageDispatchHookContext,
   PluginHookName,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../src/errors.js";
 import {
@@ -48,7 +48,7 @@ import {
   seedTurnStarted,
 } from "../helpers/seed.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 const WORKSPACE_PATH = "/tmp/dispatch-hooks-project";
 

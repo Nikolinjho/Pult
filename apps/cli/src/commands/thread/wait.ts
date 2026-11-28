@@ -1,14 +1,14 @@
 import { outputJson } from "../../command-result.js";
 import { Command } from "commander";
-import { threadStatusSchema, threadStatusValues } from "@bb/domain";
+import { threadStatusSchema, threadStatusValues } from "@pult/domain";
 import {
   DEFAULT_THREAD_WAIT_POLL_INTERVAL_MS,
   type ThreadWaitTarget,
   ThreadWaitTimeoutError,
   ThreadWaitUnreachableError,
-} from "@bb/sdk";
+} from "@pult/sdk";
 import { action, CliExitError } from "../../action.js";
-import { createCliBbSdk } from "../../client.js";
+import { createCliPultSdk } from "../../client.js";
 import { durationHelp } from "../../duration.js";
 import { requireThreadId } from "../helpers.js";
 import {
@@ -53,7 +53,7 @@ export function registerWaitCommand(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (id: string | undefined, opts: ThreadWaitCommandOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const threadId = requireThreadId(id);
         const target = parseThreadWaitTarget(opts);
         const timeoutMs = parseThreadWaitTimeoutMs(opts.timeout);

@@ -1,9 +1,9 @@
-import { listQueuedThreadMessages } from "@bb/db";
-import { turnRequestEventDataSchema, turnScope } from "@bb/domain";
+import { listQueuedThreadMessages } from "@pult/db";
+import { turnRequestEventDataSchema, turnScope } from "@pult/domain";
 import {
   groupHostDaemonEvents,
   type HostDaemonEventEnvelope,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { internalAuthHeaders } from "../helpers/commands.js";
 import {
@@ -13,7 +13,7 @@ import {
   seedTurnStarted,
 } from "../helpers/seed.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 interface ChildTurn {
   turnId: string;

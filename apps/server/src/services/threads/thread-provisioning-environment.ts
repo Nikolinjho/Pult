@@ -5,12 +5,12 @@ import {
   type EnvironmentRow,
   type DbTransaction,
   type DbNotifier,
-} from "@bb/db";
+} from "@pult/db";
 import {
   threadScope,
   type ProvisioningTranscriptEntry,
   type Thread,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   AppDeps,
   LoggedPendingInteractionWorkSessionDeps,

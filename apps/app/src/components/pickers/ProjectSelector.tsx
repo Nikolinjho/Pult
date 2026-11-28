@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useComposedRefs } from "@radix-ui/react-compose-refs";
-import { Button } from "@bb/shared-ui/button";
+import { Button } from "@pult/shared-ui/button";
 import {
   Command,
   CommandGroup,
@@ -8,19 +8,19 @@ import {
   CommandItem,
   CommandList,
   CommandSeparator,
-} from "@bb/shared-ui/command";
-import { Icon } from "@bb/shared-ui/icon";
-import { cn } from "@bb/shared-ui/lib/utils";
+} from "@pult/shared-ui/command";
+import { Icon } from "@pult/shared-ui/icon";
+import { cn } from "@pult/shared-ui/lib/utils";
 import {
   OPTION_BASE_CLASS_NAME,
   OPTION_INTERACTIVE_CLASS_NAME,
   OPTION_MUTED_CLASS_NAME,
   OPTION_TRIGGER_CONTENT_CLASS_NAME,
-} from "@bb/shared-ui/option-display";
-import { Popover, PopoverContent, PopoverTrigger } from "@bb/shared-ui/popover";
+} from "@pult/shared-ui/option-display";
+import { Popover, PopoverContent, PopoverTrigger } from "@pult/shared-ui/popover";
 import { useScrollOverflowState } from "../thread/timeline/useScrollOverflowState";
-import { searchPickerOptions } from "@bb/shared-ui/picker-search";
-import { useResetPickerScroll } from "@bb/shared-ui/hooks/use-reset-picker-scroll";
+import { searchPickerOptions } from "@pult/shared-ui/picker-search";
+import { useResetPickerScroll } from "@pult/shared-ui/hooks/use-reset-picker-scroll";
 
 const PROJECT_SEARCH_MIN_OPTIONS = 5;
 const NO_HIGHLIGHT_VALUE = "__project-picker-idle__";

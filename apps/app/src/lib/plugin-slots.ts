@@ -1,6 +1,6 @@
 import { coreTabs } from "@/components/secondary-panel/thread-info-registration";
 import { coreMessageMetadata } from "@/components/thread/timeline/core-message-metadata";
-import { setAppIcons } from "@bb/shared-ui/icon-registry";
+import { setAppIcons } from "@pult/shared-ui/icon-registry";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { usePluginFrontendsSettled } from "@/lib/plugin-frontend-boot-state";
 import type {
@@ -35,7 +35,7 @@ import type {
   ExperimentalPluginBrowserToolbarActionRegistration,
   PluginThreadListRegistration,
   PluginTimelineRendererRegistration,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import {
   type CollectedPluginCommandRegistration,
   type CollectedPluginMessageActionRegistration,
@@ -50,7 +50,7 @@ import {
   type CollectedSidebarFooterItem,
   type CollectedSidebarNavigationRegistration,
   type CollectedThreadContextCardSectionRegistration,
-} from "@get-bb/plugin-sdk/internal/plugin-app-collector";
+} from "@pult/plugin-sdk/internal/plugin-app-collector";
 
 export interface PluginRegistrationSet {
   homepageSections: readonly PluginHomepageSectionRegistration[];

@@ -7,18 +7,18 @@ import {
   type ServiceTier,
   type ThreadParentNotifications,
   type ThreadVisibility,
-} from "@bb/domain";
-import { threadEnvironmentUnavailableApiErrorSchema } from "@bb/server-contract";
+} from "@pult/domain";
+import { threadEnvironmentUnavailableApiErrorSchema } from "@pult/server-contract";
 import { action, CliExitError } from "../../action.js";
-import { createCliBbSdk } from "../../client.js";
+import { createCliPultSdk } from "../../client.js";
 import { outputJson, reportOperation } from "../../command-result.js";
 import { requireTextInput, TEXT_FILE_HELP_SUFFIX } from "../../text-input.js";
 import {
-  BbHttpError,
+  PultHttpError,
   type ThreadRetryResult,
   type ThreadSendResult,
-} from "@bb/sdk";
-import type { QueuedMessageWaitingOn } from "@bb/domain";
+} from "@pult/sdk";
+import type { QueuedMessageWaitingOn } from "@pult/domain";
 import {
   collectOption,
   confirmDestructiveAction,
@@ -168,7 +168,7 @@ export function registerActionsCommands(
   parent
     .command("update [id]")
     .description("Update a thread")
-    .option("--self", "Target the current thread (from BB_THREAD_ID)")
+    .option("--self", "Target the current thread (from PULT_THREAD_ID)")
     .option("--json", "Print machine-readable JSON output")
     .option("--title <title>", "Set the thread title")
     .option("--parent-thread <id>", "Set the parent thread id")
@@ -255,7 +255,7 @@ export function registerActionsCommands(
             body.parentNotifications = parentNotifications;
           }
 
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
           const thread = await sdk.threads.update({ threadId, ...body });
           if (outputJson(opts, thread)) return;
           console.log(`Thread ${thread.id} updated`);
@@ -293,13 +293,13 @@ export function registerActionsCommands(
   parent
     .command("archive [id]")
     .description("Archive a thread")
-    .option("--self", "Target the current thread (from BB_THREAD_ID)")
+    .option("--self", "Target the current thread (from PULT_THREAD_ID)")
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(
         async (id: string | undefined, opts: ThreadArchiveCommandOptions) => {
           const threadId = requireThreadIdOrSelf(id, opts);
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
           let archivedThreadIds: string[];
           try {
             archivedThreadIds = (await sdk.threads.archive({ threadId }))
@@ -345,13 +345,13 @@ export function registerActionsCommands(
   parent
     .command("unarchive [id]")
     .description("Unarchive a thread")
-    .option("--self", "Target the current thread (from BB_THREAD_ID)")
+    .option("--self", "Target the current thread (from PULT_THREAD_ID)")
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(
         async (id: string | undefined, opts: ThreadUnarchiveCommandOptions) => {
           const threadId = requireThreadIdOrSelf(id, opts);
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
           await sdk.threads.unarchive({ threadId });
           if (outputJson(opts, { ok: true, threadId })) return;
           console.log(`Thread ${threadId} unarchived`);
@@ -364,7 +364,7 @@ export function registerActionsCommands(
     .description(
       "Restore the workspace of a thread whose environment was destroyed, when its environment provider supports restoring",
     )
-    .option("--self", "Target the current thread (from BB_THREAD_ID)")
+    .option("--self", "Target the current thread (from PULT_THREAD_ID)")
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(
@@ -373,7 +373,7 @@ export function registerActionsCommands(
           opts: ThreadRestoreEnvironmentCommandOptions,
         ) => {
           const threadId = requireThreadIdOrSelf(id, opts);
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
           let thread;
           try {
             thread = await sdk.threads.restoreEnvironment({ threadId });
@@ -398,13 +398,13 @@ export function registerActionsCommands(
     parent
       .command(`${name} [id]`)
       .description(description)
-      .option("--self", "Target the current thread (from BB_THREAD_ID)")
+      .option("--self", "Target the current thread (from PULT_THREAD_ID)")
       .option("--json", "Print machine-readable JSON output")
       .action(
         action(
           async (id: string | undefined, opts: ThreadPinCommandOptions) => {
             const threadId = requireThreadIdOrSelf(id, opts);
-            const sdk = createCliBbSdk(getUrl());
+            const sdk = createCliPultSdk(getUrl());
             const thread = await sdk.threads[name]({ threadId });
             if (outputJson(opts, thread)) return;
             console.log(`Thread ${thread.id} ${done}`);
@@ -418,7 +418,7 @@ export function registerActionsCommands(
     .description(
       "Replace a thread's title with one generated from its task and latest messages",
     )
-    .option("--self", "Target the current thread (from BB_THREAD_ID)")
+    .option("--self", "Target the current thread (from PULT_THREAD_ID)")
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(
@@ -427,7 +427,7 @@ export function registerActionsCommands(
           opts: ThreadRegenerateTitleCommandOptions,
         ) => {
           const threadId = requireThreadIdOrSelf(id, opts);
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
           let thread;
           try {
             thread = await sdk.threads.experimental_regenerateTitle({
@@ -456,7 +456,7 @@ export function registerActionsCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (id: string, opts: ThreadDeleteCommandOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         try {
           const thread = await sdk.threads.get({ threadId: id });
 
@@ -490,7 +490,7 @@ export function registerActionsCommands(
       "--message-file <path>",
       `Read the replacement message from a file; ${TEXT_FILE_HELP_SUFFIX}`,
     )
-    .option("--self", "Target the current thread (from BB_THREAD_ID)")
+    .option("--self", "Target the current thread (from PULT_THREAD_ID)")
     .option(
       "--expected-request-sequence <sequence>",
       "Edit the message at this event sequence (default: the latest editable message)",
@@ -509,7 +509,7 @@ export function registerActionsCommands(
             inline: opts.message,
             inlineLabel: "--message <text>",
           });
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
           const expectedRequestSequence =
             opts.expectedRequestSequence === undefined
               ? undefined
@@ -625,7 +625,7 @@ export function registerActionsCommands(
   parent
     .command("retry [id]")
     .description("Retry the failed turn on a thread")
-    .option("--self", "Target the current thread (from BB_THREAD_ID)")
+    .option("--self", "Target the current thread (from PULT_THREAD_ID)")
     .option(
       "--turn <requestId>",
       "Retry this turn request id specifically; fails when it is not the thread's failed turn",
@@ -640,7 +640,7 @@ export function registerActionsCommands(
       action(
         async (id: string | undefined, opts: ThreadRetryCommandOptions) => {
           const threadId = requireThreadIdOrSelf(id, opts);
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
           const response = await sdk.threads.retry({
             threadId,
             ...(opts.turn === undefined ? {} : { turnRequestId: opts.turn }),
@@ -658,12 +658,12 @@ export function registerActionsCommands(
   parent
     .command("stop [id]")
     .description("Stop work and release the loaded agent runtime")
-    .option("--self", "Target the current thread (from BB_THREAD_ID)")
+    .option("--self", "Target the current thread (from PULT_THREAD_ID)")
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (id: string | undefined, opts: ThreadActionOptions) => {
         const threadId = requireThreadIdOrSelf(id, opts);
-        const result = await createCliBbSdk(getUrl()).threads.stop({
+        const result = await createCliPultSdk(getUrl()).threads.stop({
           threadId,
         });
         reportOperation(
@@ -706,12 +706,12 @@ export function registerActionsCommands(
     parent
       .command(`${name} [id]`)
       .description(description)
-      .option("--self", "Target the current thread (from BB_THREAD_ID)")
+      .option("--self", "Target the current thread (from PULT_THREAD_ID)")
       .option("--json", "Print machine-readable JSON output")
       .action(
         action(async (id: string | undefined, opts: ThreadActionOptions) => {
           const threadId = requireThreadIdOrSelf(id, opts);
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
           const result = await sdk.threads[method]({ threadId });
           reportOperation(
             opts,
@@ -732,7 +732,7 @@ export function registerActionsCommands(
 async function postThreadMessage(
   args: PostThreadMessageArgs,
 ): Promise<PostThreadMessageResult> {
-  const sdk = createCliBbSdk(args.getUrl());
+  const sdk = createCliPultSdk(args.getUrl());
   const input = await uploadClientAttachmentInputs({
     input: buildPromptInputs({
       message: args.message,
@@ -770,11 +770,11 @@ async function postThreadMessage(
 }
 
 async function withRestoreEnvironmentHint(
-  sdk: ReturnType<typeof createCliBbSdk>,
+  sdk: ReturnType<typeof createCliPultSdk>,
   threadId: string,
   error: unknown,
 ): Promise<unknown> {
-  if (!(error instanceof BbHttpError)) return error;
+  if (!(error instanceof PultHttpError)) return error;
   const parsed = threadEnvironmentUnavailableApiErrorSchema.safeParse(
     error.body,
   );
@@ -845,7 +845,7 @@ export function describeQueueWait(row: {
     case "interaction":
       return "waiting for a pending interaction";
     case "app-update":
-      return "sending after bb restarts to update";
+      return "sending after Pult restarts to update";
     case "plugin":
       return `${waitingOn.pluginId}: ${waitingOn.reason}`;
     case "superseded":

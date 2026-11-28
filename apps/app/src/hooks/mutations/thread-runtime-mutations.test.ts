@@ -1,15 +1,15 @@
 import { MutationObserver, type QueryClient } from "@tanstack/react-query";
-import type { ThreadQueuedMessage } from "@bb/domain";
+import type { ThreadQueuedMessage } from "@pult/domain";
 import type {
   ExistingThreadExecutionInputSources,
   ThreadResponse,
   ThreadTimelineResponse,
-} from "@bb/server-contract";
-import { createDeferredPromise } from "@bb/test-helpers";
-import { makeThreadQueuedMessage as makeThreadQueuedMessageFixture } from "@bb/test-helpers/domain-fixtures";
+} from "@pult/server-contract";
+import { createDeferredPromise } from "@pult/test-helpers";
+import { makeThreadQueuedMessage as makeThreadQueuedMessageFixture } from "@pult/test-helpers/domain-fixtures";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAppQueryClient } from "@/lib/query-client";
-import { BbHttpError, sdk } from "@/lib/sdk";
+import { PultHttpError, sdk } from "@/lib/sdk";
 import { subscribeComposerSubmitted } from "@/lib/composer-submissions";
 import { wsManager } from "@/lib/ws";
 import {
@@ -423,7 +423,7 @@ describe("thread runtime mutations", () => {
       makeQueuedMessage({ id: "qmsg-2" }),
     ]);
     vi.mocked(sdk.threads.queuedMessages.delete).mockRejectedValue(
-      new BbHttpError({
+      new PultHttpError({
         status: 404,
         code: "invalid_request",
         message: "Queued message not found",

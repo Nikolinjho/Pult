@@ -9,7 +9,7 @@ import {
   resolve,
   sep,
 } from "node:path";
-import type { DesktopBrowserImportSourceProfile } from "@bb/host-daemon-contract";
+import type { DesktopBrowserImportSourceProfile } from "@pult/host-daemon-contract";
 import { openReadOnlyDatabase } from "./cookie-database.js";
 import { listBrowserStorageNames } from "./browser-applications.js";
 import {
@@ -23,7 +23,7 @@ import {
   type BrowserImportPathContext,
   type BrowserImportSourceDefinition,
 } from "./sources.js";
-import { sliceUtf16Head } from "@bb/text-utils";
+import { sliceUtf16Head } from "@pult/text-utils";
 
 const MAX_DIRECTORIES = 2_000;
 const MAX_SOURCES = 100;

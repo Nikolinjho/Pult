@@ -11,7 +11,7 @@ import {
   setInstalledPluginUpdateState,
   type InstalledPluginRow,
   type PluginGitSelector,
-} from "@bb/db";
+} from "@pult/db";
 import { gitSelectorForRow } from "./git-source-intent.js";
 import {
   gitArtifactCacheDir,
@@ -54,7 +54,7 @@ import {
   pluginUpdateCheckEntrySchema,
   type PluginSourceDetail,
   type PluginUpdateCheckEntry,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type {
   PluginApplyUpdateOutcome,
   PluginServiceDeps,
@@ -68,7 +68,7 @@ async function gitSubdirectoryMatches(args: {
   candidateCommit: string;
   subdirectory: string;
 }): Promise<boolean> {
-  const directory = await mkdtemp(join(tmpdir(), "bb-plugin-update-trees-"));
+  const directory = await mkdtemp(join(tmpdir(), "pult-plugin-update-trees-"));
   try {
     await runInstallCommand("git", ["init", "--bare", "--quiet", directory]);
     await runInstallCommand("git", [
@@ -242,7 +242,7 @@ export function createPluginUpdates(
       return `"${range}" is not a valid semver range`;
     }
     if (savedRangeForRow(row) === null) {
-      return `plugin "${row.id}" does not follow a version range, so bb cannot change its range; remove and reinstall it with an npm range or a git semver range`;
+      return `plugin "${row.id}" does not follow a version range, so Pult cannot change its range; remove and reinstall it with an npm range or a git semver range`;
     }
     return null;
   }
@@ -446,7 +446,7 @@ export function createPluginUpdates(
           detail:
             `security check failed: ${url} now publishes "${ref}" as a branch, but this install ` +
             `${evidence === "tag" ? "recorded it as a tag" : "has no local record of its ref kind"}. ` +
-            `bb keeps the plugin pinned to ${row.gitResolvedCommit ?? "its recorded commit"} rather than ` +
+            `Pult keeps the plugin pinned to ${row.gitResolvedCommit ?? "its recorded commit"} rather than ` +
             "tracking that branch. Remove the plugin and install it again to accept the new ref",
         };
       }
@@ -491,7 +491,7 @@ export function createPluginUpdates(
     }
     if (
       args.row.sourceKind === "npm" &&
-      args.row.sourceNpmRegistry?.includes("bb-source=github-release")
+      args.row.sourceNpmRegistry?.includes("pult-source=github-release")
     ) {
       return {
         outcome: "unavailable",
@@ -767,12 +767,12 @@ export function createPluginUpdates(
           ? {}
           : { registry: row.sourceNpmRegistry }),
         engines: {
-          ...(manifest?.bbEngineRange === undefined
+          ...(manifest?.pultEngineRange === undefined
             ? {}
-            : { bb: manifest.bbEngineRange }),
-          ...(manifest?.bbPluginSdkRange === undefined
+            : { pult: manifest.pultEngineRange }),
+          ...(manifest?.pultPluginSdkRange === undefined
             ? {}
-            : { bbPluginSdk: manifest.bbPluginSdkRange }),
+            : { bbPluginSdk: manifest.pultPluginSdkRange }),
         },
         installedAt: row.installedAt,
         history: artifacts.map((artifact) => ({
@@ -832,7 +832,7 @@ export function createPluginUpdates(
             ok: false,
             error:
               row.sourceKind === "path"
-                ? `plugin "${id}" is a local path source with no update channel; edit it in place and run \`bb plugin reload ${id}\`, or move it with \`bb plugin install path:<new directory>\` (settings, secrets, and schedules are kept)`
+                ? `plugin "${id}" is a local path source with no update channel; edit it in place and run \`pult plugin reload ${id}\`, or move it with \`pult plugin install path:<new directory>\` (settings, secrets, and schedules are kept)`
                 : `plugin "${id}" is pinned by its source intent; remove and reinstall it with an npm range, a git branch, or a git semver range to track updates`,
           };
         }
@@ -873,7 +873,7 @@ export function createPluginUpdates(
             !semver.gt(candidateRelease, installedRelease)
           ) {
             return refuseRangeChange(
-              `${range} resolves to ${resolution.candidate.label}, which is not newer than the installed ${from.label}; bb does not downgrade plugins`,
+              `${range} resolves to ${resolution.candidate.label}, which is not newer than the installed ${from.label}; Pult does not downgrade plugins`,
             );
           }
         }
@@ -881,7 +881,7 @@ export function createPluginUpdates(
           options.expectedVersion !== undefined &&
           options.expectedVersion !== resolution.candidate.version
         ) {
-          const error = `update refused: the release changed after you reviewed it; you reviewed ${reviewedReleaseLabel(row, options.expectedVersion)}, and bb now resolves ${resolution.candidate.label}. Review ${resolution.candidate.label} before updating`;
+          const error = `update refused: the release changed after you reviewed it; you reviewed ${reviewedReleaseLabel(row, options.expectedVersion)}, and Pult now resolves ${resolution.candidate.label}. Review ${resolution.candidate.label} before updating`;
           return range === undefined
             ? { ok: false, error }
             : refuseRangeChange(error);

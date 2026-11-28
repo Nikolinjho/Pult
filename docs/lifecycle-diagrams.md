@@ -1,7 +1,7 @@
 <!-- GENERATED FILE — do not edit by hand.
      Source: packages/domain/src/thread-lifecycle.ts and
      packages/domain/src/environment-lifecycle.ts.
-     Regenerate: pnpm --filter @bb/domain exec vitest run test/lifecycle-diagram.test.ts -u -->
+     Regenerate: pnpm --filter @pult/domain exec vitest run test/lifecycle-diagram.test.ts -u -->
 
 # Lifecycle state machines
 
@@ -14,7 +14,7 @@ completion held for them, and an owed or acknowledged stop, and it is the
 only writer of thread status. User requests, daemon command answers,
 daemon events and reports, the turn-start deadline and server restart are
 its inputs; each one picks the status moves below. The environment table
-is consumed by `applyEnvironmentLifecycleEvent` in `@bb/db`.
+is consumed by `applyEnvironmentLifecycleEvent` in `@pult/db`.
 
 How to read these: each edge groups all moves that transition between
 the same two statuses. A label is `move ⟨supersession predicates⟩`; the

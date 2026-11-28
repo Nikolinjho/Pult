@@ -9,7 +9,7 @@ import {
   type NewThreadRequest,
   type PluginNavPanelProps,
   type PluginSidebarThread,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import { Icon } from "@/components/ui/icon";
 import { useLastActiveThreads } from "../sidebar/prefs.js";
 import { TabStrip } from "../tabs/WorkspaceTabs.js";

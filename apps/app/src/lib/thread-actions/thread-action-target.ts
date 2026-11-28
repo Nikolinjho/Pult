@@ -1,6 +1,6 @@
-import type { Thread, ThreadListEntry } from "@bb/domain";
-import { isThreadRead } from "@bb/client-core";
-import type { PluginThreadActionTarget } from "@get-bb/plugin-sdk";
+import type { Thread, ThreadListEntry } from "@pult/domain";
+import { isThreadRead } from "@pult/client-core";
+import type { PluginThreadActionTarget } from "@pult/plugin-sdk";
 
 export function toThreadActionTarget(
   thread: Thread,

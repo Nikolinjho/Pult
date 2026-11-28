@@ -8,7 +8,7 @@ import {
 } from "../helpers/command-output-harness.js";
 import { registerPromptHistoryCommands } from "../../commands/prompt-history.js";
 
-describe("bb prompt-history command output", () => {
+describe("pult prompt-history command output", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>

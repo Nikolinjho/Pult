@@ -3,7 +3,7 @@ import {
   openQueryPlanAuditDatabase,
   type QueryPlanAuditor,
   type QueryPlanExecutionObserver,
-} from "@bb/db";
+} from "@pult/db";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ServerLogger } from "../../types.js";

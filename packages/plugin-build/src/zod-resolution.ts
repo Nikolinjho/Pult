@@ -3,7 +3,7 @@ import { PLUGIN_SDK_PACKAGE_NAME } from "./plugin-sdk-install.js";
 import { PLUGIN_SDK_INSTALL_PATH_PATTERN } from "./plugin-sdk-runtime.js";
 
 const ZOD_FILTER = /^zod($|\/)/;
-const RESOLVED_MARK = "bb-zod-resolution-resolved";
+const RESOLVED_MARK = "pult-zod-resolution-resolved";
 
 export function describeUnresolvedZod(args: {
   specifier: string;
@@ -28,7 +28,7 @@ export function zodResolutionPlugin(
   } = {},
 ): Plugin {
   return {
-    name: "bb-zod-resolution",
+    name: "pult-zod-resolution",
     setup(build) {
       build.onResolve({ filter: ZOD_FILTER }, async (args) => {
         if (options.hostProvidedBareZod === true && args.path === "zod") {

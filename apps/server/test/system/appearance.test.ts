@@ -1,14 +1,14 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { getStoredFaviconColor, getStoredThemeId } from "@bb/db";
+import { getStoredFaviconColor, getStoredThemeId } from "@pult/db";
 import {
   appThemeSchema,
   builtInPaletteCodeThemes,
   defaultAppTheme,
   formatPluginThemeId,
   resolveCodeTheme,
-} from "@bb/domain";
+} from "@pult/domain";
 
 function appearanceForPalette(
   themeId: keyof typeof builtInPaletteCodeThemes,
@@ -24,7 +24,7 @@ function appearanceForPalette(
 import {
   themeCatalogResponseSchema,
   systemConfigResponseSchema,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { readJson } from "../helpers/json.js";
 import { withTestHarness } from "../helpers/test-app.js";
 
@@ -198,15 +198,15 @@ describe("appearance settings", () => {
       const root = join(
         harness.config.dataDir,
         "fixtures",
-        "bb-plugin-palette",
+        "pult-plugin-palette",
       );
       await mkdir(join(root, "themes"), { recursive: true });
       await writeFile(
         join(root, "package.json"),
         JSON.stringify({
-          name: "bb-plugin-palette",
+          name: "pult-plugin-palette",
           version: "0.1.0",
-          bb: {
+          pult: {
             name: "Palette fixture",
             description: "Plugin palette fixture.",
             branding: { icon: "Zap" },
@@ -344,9 +344,9 @@ describe("appearance settings", () => {
         themeId: "ocean",
         customCss: ":root {}",
         resolvedCodeTheme: {
-          dark: "bb:ocean:dark",
+          dark: "pult:ocean:dark",
           light: "pierre-light",
-          files: { "bb:ocean:dark": { ...darkTheme, name: "bb:ocean:dark" } },
+          files: { "pult:ocean:dark": { ...darkTheme, name: "pult:ocean:dark" } },
         },
       });
     });

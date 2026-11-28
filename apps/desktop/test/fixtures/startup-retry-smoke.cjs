@@ -4,9 +4,9 @@ const { chmod, mkdir, readFile, writeFile } = require("node:fs/promises");
 const { join } = require("node:path");
 const { app, ipcMain } = require("electron");
 
-const desktopRoot = process.env.BB_STARTUP_SMOKE_APP_PATH;
-const dataDir = process.env.BB_DATA_DIR;
-const scenario = process.env.BB_STARTUP_SMOKE_SCENARIO;
+const desktopRoot = process.env.PULT_STARTUP_SMOKE_APP_PATH;
+const dataDir = process.env.PULT_DATA_DIR;
+const scenario = process.env.PULT_STARTUP_SMOKE_SCENARIO;
 const loads = [];
 let contents;
 let serverDataDir = scenario === "foreign" ? `${dataDir}-foreign` : dataDir;
@@ -39,17 +39,17 @@ async function run() {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address();
   const url = `http://127.0.0.1:${port}`;
-  process.env.BB_SERVER_PORT = String(port);
+  process.env.PULT_SERVER_PORT = String(port);
   await mkdir(dataDir, { recursive: true });
   if (scenario === "crashed") {
     await new Promise((resolve) => server.close(resolve));
-    const crashingRuntime = join(dataDir, "crashing-bb-app");
+    const crashingRuntime = join(dataDir, "crashing-pult-app");
     await writeFile(
       crashingRuntime,
-      '#!/bin/sh\necho "bb-app fixture failure" >&2\nexit 3\n',
+      '#!/bin/sh\necho "pult-app fixture failure" >&2\nexit 3\n',
     );
     await chmod(crashingRuntime, 0o755);
-    process.env.BB_DESKTOP_NODE_EXEC_PATH = crashingRuntime;
+    process.env.PULT_DESKTOP_NODE_EXEC_PATH = crashingRuntime;
   }
 
   app.setAppPath(desktopRoot);
@@ -71,7 +71,7 @@ async function run() {
       text = await readFile(logPath, "utf8").catch(() => "");
       return text.includes("Could not start Pult");
     });
-    assert.match(text, /bb-app fixture failure/);
+    assert.match(text, /pult-app fixture failure/);
   } else {
     if (scenario === "foreign") {
       await until(
@@ -83,7 +83,7 @@ async function run() {
       );
       const before = loads.length;
       ipcMain.emit(
-        "bb-desktop:startup-action",
+        "pult-desktop:startup-action",
         { sender: contents, senderFrame: { url: contents.getURL() } },
         "retry",
       );
@@ -106,12 +106,12 @@ async function run() {
     assert.equal(loads.filter((target) => target === url).length, 1);
     assert.equal(
       await contents.executeJavaScript(
-        "window.bbDesktop.getInfo().then(info => info.serverDaemonLogsAvailable)",
+        "window.pultDesktop.getInfo().then(info => info.serverDaemonLogsAvailable)",
       ),
       true,
     );
     assert.equal(
-      await contents.executeJavaScript("typeof window.bbDesktop.selectServer"),
+      await contents.executeJavaScript("typeof window.pultDesktop.selectServer"),
       "undefined",
     );
     server.close();

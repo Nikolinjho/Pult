@@ -1,8 +1,8 @@
-import { createNodeBbSdk, type BbSdk } from "@bb/sdk/node";
+import { createNodePultSdk, type PultSdk } from "@pult/sdk/node";
 import {
   CALLER_THREAD_HEADER_NAME,
   CLI_REQUEST_HEADER_NAME,
-} from "@bb/config/app-surface";
+} from "@pult/config/app-surface";
 import type { Dispatcher } from "undici";
 import { resolveContextThreadId } from "./context-env.js";
 
@@ -35,6 +35,6 @@ function cliSdkFetch(timeoutMs: number | undefined): typeof cliFetch {
   };
 }
 
-export function createCliBbSdk(baseUrl: string, timeoutMs?: number): BbSdk {
-  return createNodeBbSdk({ baseUrl, fetch: cliSdkFetch(timeoutMs) });
+export function createCliPultSdk(baseUrl: string, timeoutMs?: number): PultSdk {
+  return createNodePultSdk({ baseUrl, fetch: cliSdkFetch(timeoutMs) });
 }

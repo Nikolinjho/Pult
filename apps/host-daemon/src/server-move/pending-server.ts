@@ -1,12 +1,12 @@
 import {
   hostToolchain,
   sanitizeInheritedChildProcessEnv,
-} from "@bb/process-utils";
+} from "@pult/process-utils";
 import {
   serverHealthResponseSchema,
   serverHealthUrl,
   type ServerMoveHealth,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { z } from "zod";
 import type { FetchFn } from "../server-client.js";
 import { CommandDispatchError } from "../command-dispatch-support.js";
@@ -24,7 +24,7 @@ const pendingVerificationSchema = z.object({
 });
 
 export interface PendingServerLaunchRequest {
-  bbServerEntry: string;
+  pultServerEntry: string;
   dataDir: string;
   serverPort: number;
   bindHost: string | null;
@@ -67,7 +67,7 @@ export function createPendingServerEnv(
     PATH: hostToolchain.environment(sanitized).PATH,
     ...(hostDaemonPort === null
       ? {}
-      : { BB_HOST_DAEMON_PORT: String(hostDaemonPort) }),
+      : { PULT_HOST_DAEMON_PORT: String(hostDaemonPort) }),
   };
 }
 
@@ -78,7 +78,7 @@ export function createDefaultPendingServerLauncher(
     spawnDetached({
       command: process.execPath,
       args: [
-        request.bbServerEntry,
+        request.pultServerEntry,
         "--data-dir",
         request.dataDir,
         "--server-port",

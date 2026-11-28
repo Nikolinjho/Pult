@@ -1,10 +1,10 @@
-import type { ThreadEvent } from "@bb/domain";
+import type { ThreadEvent } from "@pult/domain";
 import {
   isBackgroundAgentTaskType,
   isBackgroundCommandTaskType,
   LOCAL_WORKFLOW_TASK_TYPE,
   requireThreadEventScopeTurnId,
-} from "@bb/domain";
+} from "@pult/domain";
 import { parseCompactionLifecycleEvent } from "./compaction-lifecycle.js";
 import { getEventParentToolCallId, getEventTurnId } from "./event-decode.js";
 import { parseOperationMessage } from "./parse-operation-message.js";
@@ -54,7 +54,7 @@ import {
   upsertProvisioningOperation,
   upsertThreadOperationMessage,
 } from "./operation-projection.js";
-import type { ActiveThinking } from "@bb/domain";
+import type { ActiveThinking } from "@pult/domain";
 import type {
   BuildEventProjectionMessagesOptions,
   BuildEventProjectionOptions,

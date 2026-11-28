@@ -1,9 +1,9 @@
-import { experimental_BbHttpError, type BbPluginApi } from "@get-bb/plugin-sdk";
+import { experimental_BbHttpError, type BbPluginApi } from "@pult/plugin-sdk";
 import {
   createFakePluginHost,
   makeHostResponse,
   type ExperimentalFakeHostRpcCall,
-} from "@get-bb/plugin-sdk/testing";
+} from "@pult/plugin-sdk/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   GitHubPullRequestView,
@@ -24,7 +24,7 @@ function environment(overrides: Partial<Environment> = {}): Environment {
     path: "/work/env-1",
     isGitRepo: true,
     isWorktree: true,
-    branchName: "bb/pr",
+    branchName: "pult/pr",
     baseBranch: null,
     defaultBranch: "main",
     mergeBaseBranch: null,
@@ -49,12 +49,12 @@ function view(
     number: 7,
     title: "Ship it",
     state: "OPEN",
-    url: "https://github.com/acme/bb/pull/7",
+    url: "https://github.com/acme/pult/pull/7",
     isDraft: false,
     autoMerge: false,
     inMergeQueue: false,
     baseRefName: "main",
-    headRefName: "bb/pr",
+    headRefName: "pult/pr",
     headRefOid: null,
     updatedAt: "2026-10-01T00:00:00Z",
     checks: [],
@@ -82,7 +82,7 @@ function viewResults(
 ) {
   return (call.input as { reads: ViewRead[] }).reads.map((read) => ({
     lookup: lookup(read),
-    refs: { oid, branchName: "bb/pr" },
+    refs: { oid, branchName: "pult/pr" },
   }));
 }
 
@@ -95,7 +95,7 @@ async function setup(options: {
   const environments = options.environments ?? { "env-1": environment() };
   const sdkCalls: string[] = [];
   const fake = createFakePluginHost({
-    pluginId: "bb--github-pr-status",
+    pluginId: "pult--github-pr-status",
     sdk: {
       environments: {
         get: async ({ environmentId }: { environmentId: string }) => {
@@ -126,7 +126,7 @@ async function setup(options: {
       options.callHost ??
       ((call) => (call.method === "views" ? viewResults(call) : { ok: true })),
   });
-  plugin(fake.bb);
+  plugin(fake.pult);
   return Object.assign(fake, { sdkCalls });
 }
 
@@ -140,7 +140,7 @@ describe("GitHub PR Status server", () => {
       keys: ["env-1"],
     });
     const next = await fake.harness.reload(plugin);
-    const before = next.bb.storage
+    const before = next.pult.storage
       .database()
       .prepare("SELECT total_changes() AS n")
       .get();
@@ -149,7 +149,7 @@ describe("GitHub PR Status server", () => {
       keys: ["env-1"],
     });
     expect(
-      next.bb.storage.database().prepare("SELECT total_changes() AS n").get(),
+      next.pult.storage.database().prepare("SELECT total_changes() AS n").get(),
     ).toEqual(before);
     await next.harness.dispose();
   });
@@ -162,14 +162,14 @@ describe("GitHub PR Status server", () => {
     await fake.harness.callRpc("pullRequests", {
       keys: ["env-1"],
     });
-    fake.bb.storage
+    fake.pult.storage
       .database()
       .prepare("UPDATE snapshots SET content = ?")
       .run(content);
 
     const next = await fake.harness.reload(plugin);
     expect(
-      next.bb.storage.database().prepare("SELECT url FROM snapshots").all(),
+      next.pult.storage.database().prepare("SELECT url FROM snapshots").all(),
     ).toEqual([]);
     await expect(
       next.harness.callRpc("pullRequests", { keys: ["env-1"] }),
@@ -191,7 +191,7 @@ describe("GitHub PR Status server", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     const merged = view({
       state: "MERGED",
-      url: "https://github.com/acme/bb/pull/6",
+      url: "https://github.com/acme/pult/pull/6",
       number: 6,
     });
     let branchPullRequest = merged;
@@ -233,7 +233,7 @@ describe("GitHub PR Status server", () => {
       }) as never,
       callHost: (call) =>
         call.method === "upstream"
-          ? { oid: upstream, branchName: "bb/pr" }
+          ? { oid: upstream, branchName: "pult/pr" }
           : viewResults(call, undefined, "oid-1"),
     });
     const methods = () =>
@@ -271,7 +271,7 @@ describe("GitHub PR Status server", () => {
         reads: [
           {
             path: "/work/env-1",
-            known: { url: view().url, branchName: "bb/pr" },
+            known: { url: view().url, branchName: "pult/pr" },
             refresh: false,
           },
         ],
@@ -433,7 +433,7 @@ describe("GitHub PR Status server", () => {
       {
         input: {
           path: "/work/env-1",
-          url: "https://github.com/acme/bb/pull/7",
+          url: "https://github.com/acme/pult/pull/7",
           action: { operation: "merge", method: "rebase" },
         },
         hostId: "host-1",
@@ -460,8 +460,8 @@ describe("GitHub PR Status server", () => {
           {
             path: "/work/env-1",
             known: {
-              url: "https://github.com/acme/bb/pull/7",
-              branchName: "bb/pr",
+              url: "https://github.com/acme/pult/pull/7",
+              branchName: "pult/pr",
             },
             refresh: true,
           },
@@ -470,7 +470,7 @@ describe("GitHub PR Status server", () => {
     ]);
     expect(calls.find((call) => call.method === "act")?.input).toEqual({
       path: "/work/env-1",
-      url: "https://github.com/acme/bb/pull/7",
+      url: "https://github.com/acme/pult/pull/7",
       action: { operation: "merge", method: "squash" },
     });
   });
@@ -499,19 +499,19 @@ describe("GitHub PR Status server", () => {
   }
 
   it("rediscovers the branch when the known pull request has closed, and acts on the newer one", async () => {
-    const closedUrl = "https://github.com/acme/bb/pull/6";
+    const closedUrl = "https://github.com/acme/pult/pull/6";
     const workspace = {
-      branchName: "bb/pr",
+      branchName: "pult/pr",
       byUrl: {
         [closedUrl]: view({ number: 6, url: closedUrl, state: "CLOSED" }),
       },
-      byBranch: { "bb/pr": view({ number: 6, url: closedUrl }) },
+      byBranch: { "pult/pr": view({ number: 6, url: closedUrl }) },
     };
     const fake = await setup({ callHost: workspaceHost(workspace) });
     await fake.harness.callRpc("pullRequests", { keys: ["env-1"] });
-    workspace.byBranch["bb/pr"] = view({
+    workspace.byBranch["pult/pr"] = view({
       number: 8,
-      url: "https://github.com/acme/bb/pull/8",
+      url: "https://github.com/acme/pult/pull/8",
     });
 
     await fake.harness.callRpc("merge", {
@@ -523,24 +523,24 @@ describe("GitHub PR Status server", () => {
       fake.harness.experimental_hostRpcCalls.find(
         (call) => call.method === "act",
       )?.input,
-    ).toMatchObject({ url: "https://github.com/acme/bb/pull/8" });
+    ).toMatchObject({ url: "https://github.com/acme/pult/pull/8" });
   });
 
   it("acts on the current branch's pull request when the known one belongs to another branch", async () => {
-    const oldUrl = "https://github.com/acme/bb/pull/6";
+    const oldUrl = "https://github.com/acme/pult/pull/6";
     const oldPullRequest = view({
       number: 6,
       url: oldUrl,
-      headRefName: "bb/old",
+      headRefName: "pult/old",
     });
     const workspace = {
-      branchName: "bb/old",
+      branchName: "pult/old",
       byUrl: { [oldUrl]: oldPullRequest },
-      byBranch: { "bb/old": oldPullRequest, "bb/pr": view() },
+      byBranch: { "pult/old": oldPullRequest, "pult/pr": view() },
     };
     const fake = await setup({ callHost: workspaceHost(workspace) });
     await fake.harness.callRpc("pullRequests", { keys: ["env-1"] });
-    workspace.branchName = "bb/pr";
+    workspace.branchName = "pult/pr";
     await expect(
       fake.harness.callRpc("markReady", { environmentId: "env-1" }),
     ).rejects.toMatchObject({ message: "Pull request is not a draft" });
@@ -554,7 +554,7 @@ describe("GitHub PR Status server", () => {
       fake.harness.experimental_hostRpcCalls.find(
         (call) => call.method === "act",
       )?.input,
-    ).toMatchObject({ url: "https://github.com/acme/bb/pull/7" });
+    ).toMatchObject({ url: "https://github.com/acme/pult/pull/7" });
   });
 
   it("returns the gh failure as a refusal and the CLI prints it", async () => {

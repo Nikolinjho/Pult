@@ -1,7 +1,7 @@
-import type { Host } from "@bb/domain";
+import type { Host } from "@pult/domain";
 import { describe, expect, it } from "vitest";
-import type { EnvironmentDisplayInfo } from "@bb/core-ui";
-import type { SystemEnvironmentProvider } from "@bb/server-contract";
+import type { EnvironmentDisplayInfo } from "@pult/core-ui";
+import type { SystemEnvironmentProvider } from "@pult/server-contract";
 import {
   findEnvironmentDisplayProvider,
   getEnvironmentDisplayIconName,

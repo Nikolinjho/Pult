@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import * as domain from "@bb/domain";
+import * as domain from "@pult/domain";
 import {
   setupCommandOutputTestEnvironment,
   collectLogLines,
@@ -16,7 +16,7 @@ interface RetryRequest {
   json: { turnRequestId: string | null; sendAt: number | null; reason: string };
 }
 
-describe("bb thread action command output", () => {
+describe("pult thread action command output", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>
@@ -34,7 +34,7 @@ describe("bb thread action command output", () => {
     );
   }
 
-  it("bb thread archive sends the thread id from args", async () => {
+  it("pult thread archive sends the thread id from args", async () => {
     const archivePost = vi.fn(async () => ({
       ok: true,
       archivedThreadIds: ["thread-archive-1"],
@@ -54,7 +54,7 @@ describe("bb thread action command output", () => {
     );
   });
 
-  it("bb thread archive reports related threads when cascading", async () => {
+  it("pult thread archive reports related threads when cascading", async () => {
     const archivePost = vi.fn(async () => ({
       ok: true,
       archivedThreadIds: ["thread-child-1", "thread-archive-1"],
@@ -74,7 +74,7 @@ describe("bb thread action command output", () => {
     );
   });
 
-  it("bb thread archive says when an already-archived thread was archived", async () => {
+  it("pult thread archive says when an already-archived thread was archived", async () => {
     const archivedAt = 1_700_000_000_000;
     stubServerApi({
       "v1.threads.:id.archive-all.$post": vi.fn(async () => ({
@@ -91,7 +91,7 @@ describe("bb thread action command output", () => {
     ]);
   });
 
-  it("bb thread archive --json reports already-archived threads", async () => {
+  it("pult thread archive --json reports already-archived threads", async () => {
     const archivedAt = 1_700_000_000_000;
     stubServerApi({
       "v1.threads.:id.archive-all.$post": vi.fn(async () => ({
@@ -114,8 +114,8 @@ describe("bb thread action command output", () => {
     });
   });
 
-  it("bb thread archive --self resolves from BB_THREAD_ID", async () => {
-    vi.stubEnv("BB_THREAD_ID", "thread-archive-2");
+  it("pult thread archive --self resolves from PULT_THREAD_ID", async () => {
+    vi.stubEnv("PULT_THREAD_ID", "thread-archive-2");
     const archivePost = vi.fn(async () => ({
       ok: true,
       archivedThreadIds: ["thread-archive-2"],
@@ -132,7 +132,7 @@ describe("bb thread action command output", () => {
     });
   });
 
-  it("bb thread archive prefixes failures with thread context", async () => {
+  it("pult thread archive prefixes failures with thread context", async () => {
     const archivePost = vi.fn(async () => {
       throw new Error("HTTP 404: missing");
     });
@@ -150,8 +150,8 @@ describe("bb thread action command output", () => {
     });
   });
 
-  it("bb thread unarchive --self resolves from BB_THREAD_ID", async () => {
-    vi.stubEnv("BB_THREAD_ID", "thread-unarchive-1");
+  it("pult thread unarchive --self resolves from PULT_THREAD_ID", async () => {
+    vi.stubEnv("PULT_THREAD_ID", "thread-unarchive-1");
     const unarchivePost = vi.fn(async () => ({ ok: true }));
     stubServerApi({ "v1.threads.:id.unarchive.$post": unarchivePost });
 
@@ -165,7 +165,7 @@ describe("bb thread action command output", () => {
     );
   });
 
-  it("bb thread edit-message targets the latest editable message by default", async () => {
+  it("pult thread edit-message targets the latest editable message by default", async () => {
     const submitEdit = vi.fn(async () => ({
       ok: true,
       operationId: "edit-op-server",
@@ -192,8 +192,8 @@ describe("bb thread action command output", () => {
     );
   });
 
-  it("bb thread edit-message preserves an agent caller when targeting another thread", async () => {
-    vi.stubEnv("BB_THREAD_ID", "thread-agent-caller");
+  it("pult thread edit-message preserves an agent caller when targeting another thread", async () => {
+    vi.stubEnv("PULT_THREAD_ID", "thread-agent-caller");
     const submitEdit = vi.fn(async () => ({
       ok: true,
       operationId: "edit-op-server",
@@ -224,8 +224,8 @@ describe("bb thread action command output", () => {
     });
   });
 
-  it("bb thread edit-message accepts an explicit stale-edit guard", async () => {
-    vi.stubEnv("BB_THREAD_ID", "thread-edit-self");
+  it("pult thread edit-message accepts an explicit stale-edit guard", async () => {
+    vi.stubEnv("PULT_THREAD_ID", "thread-edit-self");
     const submitEdit = vi.fn(async () => ({
       ok: true,
       operationId: "edit-op-server",
@@ -262,7 +262,7 @@ describe("bb thread action command output", () => {
     });
   });
 
-  it("bb thread edit-message rejects a partially numeric request sequence", async () => {
+  it("pult thread edit-message rejects a partially numeric request sequence", async () => {
     const submitEdit = vi.fn();
     stubServerApi({ "v1.threads.:id.edit-message.$post": submitEdit });
 
@@ -287,7 +287,7 @@ describe("bb thread action command output", () => {
     );
   });
 
-  it("bb thread pin sends the thread id from args", async () => {
+  it("pult thread pin sends the thread id from args", async () => {
     const pinnedThread = fixtures.makeThread({
       id: "thread-pin-1",
       projectId: "proj-1",
@@ -307,8 +307,8 @@ describe("bb thread action command output", () => {
     );
   });
 
-  it("bb thread unpin --self resolves from BB_THREAD_ID", async () => {
-    vi.stubEnv("BB_THREAD_ID", "thread-unpin-1");
+  it("pult thread unpin --self resolves from PULT_THREAD_ID", async () => {
+    vi.stubEnv("PULT_THREAD_ID", "thread-unpin-1");
     const unpinnedThread = fixtures.makeThread({
       id: "thread-unpin-1",
       projectId: "proj-1",
@@ -328,7 +328,7 @@ describe("bb thread action command output", () => {
     );
   });
 
-  it("bb thread delete prompts before deleting", async () => {
+  it("pult thread delete prompts before deleting", async () => {
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-delete-1",
       projectId: "proj-1",
@@ -361,7 +361,7 @@ describe("bb thread action command output", () => {
     );
   });
 
-  it("bb thread delete cancels when confirmation is declined", async () => {
+  it("pult thread delete cancels when confirmation is declined", async () => {
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-delete-2",
       projectId: "proj-1",
@@ -386,7 +386,7 @@ describe("bb thread action command output", () => {
     );
   });
 
-  it("bb thread delete --yes skips confirmation (requires explicit id)", async () => {
+  it("pult thread delete --yes skips confirmation (requires explicit id)", async () => {
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-delete-3",
       projectId: "proj-1",
@@ -414,7 +414,7 @@ describe("bb thread action command output", () => {
     });
   });
 
-  it("bb thread delete forwards explicit child-thread confirmation", async () => {
+  it("pult thread delete forwards explicit child-thread confirmation", async () => {
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-delete-children",
       projectId: "proj-1",
@@ -473,7 +473,7 @@ describe("bb thread action command output", () => {
     },
   );
 
-  it("bb thread stop reports a stop that is still in progress and exits 0", async () => {
+  it("pult thread stop reports a stop that is still in progress and exits 0", async () => {
     stubServerApi({
       "v1.threads.:id.stop.$post": vi.fn(async () => ({
         ok: true,
@@ -489,7 +489,7 @@ describe("bb thread action command output", () => {
     ]);
   });
 
-  it("bb thread stop fails when the server says the stop did not finish", async () => {
+  it("pult thread stop fails when the server says the stop did not finish", async () => {
     stubServerApi({
       "v1.threads.:id.stop.$post": vi.fn(
         async () =>
@@ -513,7 +513,7 @@ describe("bb thread action command output", () => {
     ).toMatchObject({ ok: false, error: { code: "thread_stop_unfinished" } });
   });
 
-  it("bb thread retry defaults the turn and the reason at the boundary", async () => {
+  it("pult thread retry defaults the turn and the reason at the boundary", async () => {
     const retryPost = vi.fn(async () => ({
       ok: true,
       delivery: "sent",
@@ -535,7 +535,7 @@ describe("bb thread action command output", () => {
     );
   });
 
-  it("bb thread retry names the turn, the instant and the reason when asked", async () => {
+  it("pult thread retry names the turn, the instant and the reason when asked", async () => {
     const retryPost = vi.fn(async (_request: RetryRequest) => ({
       ok: true,
       delivery: "queued",

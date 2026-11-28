@@ -10,7 +10,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-const PR_URL = "https://github.com/acme/bb/pull/42";
+const PR_URL = "https://github.com/acme/pult/pull/42";
 
 function graphqlPr(
   overrides: Record<string, unknown> = {},
@@ -25,7 +25,7 @@ function graphqlPr(
     autoMergeRequest: null,
     isInMergeQueue: false,
     baseRefName: "main",
-    headRefName: "bb/add-pr-section",
+    headRefName: "pult/add-pr-section",
     headRefOid: null,
     updatedAt: "2026-06-16T12:30:00Z",
     reviewDecision: null,
@@ -79,7 +79,7 @@ describe("runPullRequestAction", () => {
     "runs gh pr %s against the checked pull request URL",
     async (_label, action, expectedArgs) => {
       const gh = await installFakeGh({});
-      const cwd = await makeTempDir("bb-pr-action-");
+      const cwd = await makeTempDir("pult-pr-action-");
 
       await expect(
         runPullRequestAction({ cwd, url: PR_URL, action }),
@@ -96,7 +96,7 @@ describe("runPullRequestAction", () => {
 
     await expect(
       runPullRequestAction({
-        cwd: await makeTempDir("bb-pr-action-"),
+        cwd: await makeTempDir("pult-pr-action-"),
         url: PR_URL,
         action: { operation: "merge", method: "squash" },
       }),
@@ -110,8 +110,8 @@ describe("runPullRequestAction", () => {
 describe("getPullRequestForCurrentBranch", () => {
   async function lookup() {
     return getPullRequestForCurrentBranch({
-      cwd: await makeTempDir("bb-pr-lookup-"),
-      localBranch: "bb/pr-lookup",
+      cwd: await makeTempDir("pult-pr-lookup-"),
+      localBranch: "pult/pr-lookup",
       refresh: false,
     });
   }
@@ -179,7 +179,7 @@ describe("getPullRequestForCurrentBranch", () => {
               name: "typecheck",
               status: "COMPLETED",
               conclusion: "SUCCESS",
-              detailsUrl: "https://github.com/acme/bb/actions/runs/1",
+              detailsUrl: "https://github.com/acme/pult/actions/runs/1",
               startedAt: "2026-06-16T12:20:00Z",
             },
             {
@@ -210,7 +210,7 @@ describe("getPullRequestForCurrentBranch", () => {
         autoMerge: true,
         inMergeQueue: true,
         baseRefName: "main",
-        headRefName: "bb/add-pr-section",
+        headRefName: "pult/add-pr-section",
         headRefOid: null,
         updatedAt: "2026-06-16T12:30:00Z",
         checks: [
@@ -218,7 +218,7 @@ describe("getPullRequestForCurrentBranch", () => {
             name: "typecheck",
             status: "completed",
             conclusion: "success",
-            url: "https://github.com/acme/bb/actions/runs/1",
+            url: "https://github.com/acme/pult/actions/runs/1",
             startedAt: "2026-06-16T12:20:00Z",
           },
           {
@@ -264,7 +264,7 @@ describe("getPullRequestForCurrentBranch", () => {
   it("returns none when gh finds no pull request", async () => {
     await installFakeGh({
       "pr view": {
-        stderr: 'no pull requests found for branch "bb/pr-lookup"\n',
+        stderr: 'no pull requests found for branch "pult/pr-lookup"\n',
         exit: 1,
       },
     });

@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { toast, Toaster, type ToasterProps } from "sonner";
-import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
+import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { usePreferredTheme } from "@/hooks/useTheme";
 import {
   attachSonnerToast,
@@ -10,7 +10,7 @@ import {
 import { APP_OVERLAY_LAYER } from "./ui/app-overlay-layers";
 
 const COMPACT_TOAST_OFFSET: NonNullable<ToasterProps["offset"]> = {
-  top: "calc(env(safe-area-inset-top) + var(--bb-app-chrome-row-height) + 16px)",
+  top: "calc(env(safe-area-inset-top) + var(--pult-app-chrome-row-height) + 16px)",
 };
 const COMPACT_TOAST_SWIPE_DIRECTIONS: NonNullable<
   ToasterProps["swipeDirections"]

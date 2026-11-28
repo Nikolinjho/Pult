@@ -8,8 +8,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { Toaster, toast } from "sonner";
-import { loadPluginApp, renderSlot } from "@get-bb/plugin-sdk/testing/app";
-import { makeHostResponse } from "@get-bb/plugin-sdk/testing";
+import { loadPluginApp, renderSlot } from "@pult/plugin-sdk/testing/app";
+import { makeHostResponse } from "@pult/plugin-sdk/testing";
 import { z } from "zod";
 import { policySchema, storageRpc } from "./src/contract.js";
 import { makeSystemConfig } from "../../apps/app/src/test/fixtures/system-config.js";
@@ -551,7 +551,7 @@ it("keeps worktree removal spinning through queued and running states, then toas
       sizeBytes: 4096,
       threads: [],
       lastUsedAt: null,
-      origin: "outsideBb",
+      origin: "outsidePult",
     },
   ];
   const page = within(slot.container);
@@ -804,7 +804,7 @@ it("shows a row cleanup started before the page loaded as busy", async () => {
   );
 });
 
-it("does not toast scans that BB ran in the background", async () => {
+it("does not toast scans that Pult ran in the background", async () => {
   const { slot, hosts, reports } = fixture();
   const page = within(slot.container);
   await page.findByRole("button", { name: "Rescan machine" });
@@ -834,7 +834,7 @@ it("omits freed space from a combined toast when one completion has no size", as
     {
       kind: "externalWorktrees",
       state: "completed",
-      message: "Removed 4 worktrees created outside BB; 2 kept",
+      message: "Removed 4 worktrees created outside Pult; 2 kept",
       freedBytes: null,
     },
   ];
@@ -871,7 +871,7 @@ it("disables single worktree removal while a bulk worktree removal runs", async 
       sizeBytes: 4096,
       threads: [],
       lastUsedAt: null,
-      origin: "outsideBb",
+      origin: "outsidePult",
     },
   ];
   hosts[0]!.maintenanceJobs = [{ kind: "externalWorktrees", state: "running" }];
@@ -896,7 +896,7 @@ it("bulk-removes worktrees unused for the chosen period in one confirmation, opt
     sizeBytes: 1024,
     threads: [],
     lastUsedAt: Date.now() - ageDays * day,
-    origin: "outsideBb" as const,
+    origin: "outsidePult" as const,
   });
   hosts[0]!.report!.externalWorktrees = [
     worktree("stale-clean", 40, 0),

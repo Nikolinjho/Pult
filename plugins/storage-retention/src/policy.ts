@@ -1,4 +1,4 @@
-import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import type { BbPluginApi } from "@pult/plugin-sdk";
 import type { Policy } from "./contract.js";
 
 type Thread = Awaited<

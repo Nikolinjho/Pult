@@ -8,10 +8,10 @@ import {
   getQueuedThreadMessage,
   hosts,
   listSweepItemFailures,
-} from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
-import type { PluginHookName } from "@get-bb/plugin-sdk";
-import { validatePluginEnvironmentProviderDeclaration } from "@get-bb/plugin-sdk/internal/host-policy";
+} from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
+import type { PluginHookName } from "@pult/plugin-sdk";
+import { validatePluginEnvironmentProviderDeclaration } from "@pult/plugin-sdk/internal/host-policy";
 import { z } from "zod";
 import { sweepProviderLifecycles } from "../../src/services/environments/environment-engine.js";
 import {

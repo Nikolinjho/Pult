@@ -1,10 +1,10 @@
-import { getAiServiceSelections, setAiServiceSelection } from "@bb/db";
-import { promptInputSchema, type AiTextTask } from "@bb/domain";
+import { getAiServiceSelections, setAiServiceSelection } from "@pult/db";
+import { promptInputSchema, type AiTextTask } from "@pult/domain";
 import type {
   SetAiServiceSelectionRequest,
   SystemAiServicesResponse,
   TestAiServiceResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type { LoggedWorkSessionDeps } from "../../types.js";
 import { ApiError } from "../../errors.js";
 import {

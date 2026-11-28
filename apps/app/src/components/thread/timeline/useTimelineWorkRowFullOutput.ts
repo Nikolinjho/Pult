@@ -4,7 +4,7 @@ import type {
   TimelineOutputPreview,
   TimelineRow,
   TimelineToolWorkRow,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { useThreadTimelineTurnSummaryDetails } from "@/hooks/queries/thread-panel-queries";
 import { useTimelineDetailIdentity } from "./timeline-detail-identity.js";
 

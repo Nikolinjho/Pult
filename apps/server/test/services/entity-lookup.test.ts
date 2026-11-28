@@ -12,10 +12,10 @@ import {
   updateHost,
   upsertHost,
   type DbConnection,
-} from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
-import type { Host, Project } from "@bb/domain";
-import { makeHost } from "@bb/test-helpers/domain-fixtures";
+} from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
+import type { Host, Project } from "@pult/domain";
+import { makeHost } from "@pult/test-helpers/domain-fixtures";
 import { ApiError } from "../../src/errors.js";
 import { NotificationHub } from "../../src/ws/hub.js";
 import { createMockHubSocket } from "../helpers/mock-hub-socket.js";

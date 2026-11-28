@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { InternalDoNotUseSetupGuideSectionProps } from "@get-bb/plugin-sdk";
+import type { InternalDoNotUseSetupGuideSectionProps } from "@pult/plugin-sdk";
 import {
   resetPluginSlotStoreForTest,
   setPluginSlotRegistrations,

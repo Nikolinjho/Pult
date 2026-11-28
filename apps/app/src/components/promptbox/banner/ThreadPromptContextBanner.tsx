@@ -2,7 +2,7 @@ import {
   experimental_THREAD_CONTEXT_SEGMENT_GROUPS,
   type ExperimentalThreadContextSegmentInput,
   type ExperimentalThreadContextSegmentProps,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import {
   ThreadContextSegmentMount,
   threadContextSegmentKey,
@@ -37,7 +37,7 @@ import {
   type EnvironmentStatus,
   type PendingInteraction,
   type ThreadRuntimeDisplayStatus,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   PromptStackCard,
   PROMPT_STACK_CARD_HEADER_BUTTON_CLASS,
@@ -50,14 +50,14 @@ import {
   activityIconClass,
   activityRowClass,
   activityTextClass,
-} from "@bb/shared-ui/activity-row-styles";
-import { formatPendingInteractionSummary } from "@bb/core-ui";
+} from "@pult/shared-ui/activity-row-styles";
+import { formatPendingInteractionSummary } from "@pult/core-ui";
 import { InlinePendingInteractionContext } from "@/components/thread/pending-interactions/PendingInteractionShell";
 import { ThreadPendingInteractionBanners } from "@/components/thread/pending-interactions/ThreadPendingInteractionBanner";
-import { CONTEXT_CARD_SEGMENT_CLASS } from "@bb/shared-ui/chrome-style-tokens";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { CONTEXT_CARD_SEGMENT_CLASS } from "@pult/shared-ui/chrome-style-tokens";
+import { cn } from "@pult/shared-ui/lib/utils";
 import { useThreadContextKind } from "@/components/plugin/thread-context-card-pane";
-import { Icon, type IconName } from "@bb/shared-ui/icon";
+import { Icon, type IconName } from "@pult/shared-ui/icon";
 import {
   AnimatedBody,
   AnimatedDisclosureBody,
@@ -66,18 +66,18 @@ import {
   PromptStackCountSlot,
   SectionToggleButton,
   useDisclosureFocusHandoff,
-} from "@bb/shared-ui/prompt-stack-disclosure";
+} from "@pult/shared-ui/prompt-stack-disclosure";
 import {
   BannerActionSlot,
   PromptBannerActionButton,
-} from "@bb/shared-ui/prompt-banner-actions";
+} from "@pult/shared-ui/prompt-banner-actions";
 import {
   ThreadTitle,
   useThreadTitleDisplayText,
 } from "@/components/thread/ThreadTitleMentions";
 import { childThreadNoun } from "@/lib/child-thread-copy";
-import { SIDEBAR_WORKING_STATUS_COLOR_CLASS } from "@bb/shared-ui/sidebar-row-classes";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { SIDEBAR_WORKING_STATUS_COLOR_CLASS } from "@pult/shared-ui/sidebar-row-classes";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 export interface ThreadPromptParentThreadSection {
   parentThreadTitle: string;

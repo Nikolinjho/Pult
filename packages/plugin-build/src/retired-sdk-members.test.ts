@@ -18,21 +18,21 @@ describe("retiredSdkMemberWarnings", () => {
       "sdk.environments?.diff({ environmentId })",
       ["diff"],
     ],
-    ["an alias", "const read = bb.sdk.environments.diffPatch;", ["diffPatch"]],
+    ["an alias", "const read = pult.sdk.environments.diffPatch;", ["diffPatch"]],
     ["bracket access", 'sdk.environments["diffFile"](args)', ["diffFile"]],
     [
       "destructuring",
-      "const { diffFiles, diffBranches: branches, list } = bb.sdk.environments;",
+      "const { diffFiles, diffBranches: branches, list } = pult.sdk.environments;",
       ["diffBranches", "diffFiles"],
     ],
     [
       "the Viewed methods",
-      "await sdk.environments.experimental_markDiffViewed(args); const { experimental_diffViewed } = bb.sdk.environments;",
+      "await sdk.environments.experimental_markDiffViewed(args); const { experimental_diffViewed } = pult.sdk.environments;",
       ["experimental_diffViewed", "experimental_markDiffViewed"],
     ],
     [
       "the pull request methods",
-      "await bb.sdk.environments.pullRequest({ environmentId }) as never; const { mergePullRequest, markPullRequestReady: ready } = sdk.environments; sdk.environments?.markPullRequestDraft(args);",
+      "await pult.sdk.environments.pullRequest({ environmentId }) as never; const { mergePullRequest, markPullRequestReady: ready } = sdk.environments; sdk.environments?.markPullRequestDraft(args);",
       [
         "markPullRequestDraft",
         "markPullRequestReady",
@@ -50,7 +50,7 @@ describe("retiredSdkMemberWarnings", () => {
         'sdk.environments.mergePullRequest({ environmentId, method: "squash" })',
       ),
     ).toEqual([
-      'environments.mergePullRequest is retired from the bb SDK typings and keeps working only for existing plugins. Use the GitHub PR Status plugin instead: bb.sdk.plugins.callRpc({ pluginId: "bb--github-pr-status", method: "merge", input: { environmentId, method } }). See the github-pr-status skill.',
+      'environments.mergePullRequest is retired from the Pult SDK typings and keeps working only for existing plugins. Use the GitHub PR Status plugin instead: pult.sdk.plugins.callRpc({ pluginId: "pult--github-pr-status", method: "merge", input: { environmentId, method } }). See the github-pr-status skill.',
     ]);
   });
 
@@ -138,7 +138,7 @@ describe("retiredRpcInvalidatesWarnings", () => {
     ],
   ])("flags %s", (_label, source) => {
     expect(retiredRpcInvalidatesWarnings(source)).toEqual([
-      expect.stringContaining("bb.rpc.experimental_invalidate(tags)"),
+      expect.stringContaining("pult.rpc.experimental_invalidate(tags)"),
     ]);
   });
 

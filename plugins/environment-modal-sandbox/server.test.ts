@@ -1,15 +1,15 @@
 import { join, resolve } from "node:path";
 import { modalAllocations } from "./allocations.js";
 import { sweepModalAllocations } from "./allocation-sweep.js";
-import type { BbPluginApi, JsonValue } from "@get-bb/plugin-sdk";
+import type { BbPluginApi, JsonValue } from "@pult/plugin-sdk";
 import type {
   PluginMachineProviderCreateContext,
   PluginMachineProviderProgress,
-} from "@get-bb/plugin-sdk/machine-provider";
+} from "@pult/plugin-sdk/machine-provider";
 import {
   createFakePluginHost,
   makeThreadResponse,
-} from "@get-bb/plugin-sdk/testing";
+} from "@pult/plugin-sdk/testing";
 import { describe, expect, it, vi } from "vitest";
 import type {
   ModalSandboxClient,
@@ -148,7 +148,7 @@ function createBackend(
     },
     async *listByKey(key) {
       for (const state of states) {
-        if (!state.terminated && state.tags.bbMachineKey === key)
+        if (!state.terminated && state.tags.pultMachineKey === key)
           yield handle(state);
       }
     },
@@ -218,7 +218,7 @@ async function setup(
       return { hostId: HOST_ID };
     },
   );
-  Object.assign(fake.bb.experimental_machines, {
+  Object.assign(fake.pult.experimental_machines, {
     bootstrap,
   });
   await createModalSandboxPlugin({
@@ -235,7 +235,7 @@ async function setup(
     }),
     now: () => Date.now(),
     sleep: async () => {},
-  })(fake.bb);
+  })(fake.pult);
   const provider = fake.harness.registrations.machineProviders.get(PROVIDER_ID);
   if (provider === undefined)
     throw new Error("machine provider not registered");
@@ -844,8 +844,8 @@ it("reconciles uncertain named allocations without creating or bootstrapping", a
   test.backend.states.push({
     id: "uncertain",
     name: request.key,
-    appName: "bb-sandboxes",
-    tags: { bbMachineKey: request.key },
+    appName: "pult-sandboxes",
+    tags: { pultMachineKey: request.key },
     connected: false,
     terminated: false,
   });
@@ -1123,7 +1123,7 @@ it("stops debug compute without snapshots and refuses commands after expiry", as
 
 it("cleans debug compute when recording its ownership fails", async () => {
   const test = await setup();
-  vi.spyOn(test.bb.storage.kv, "set").mockRejectedValueOnce(
+  vi.spyOn(test.pult.storage.kv, "set").mockRejectedValueOnce(
     new Error("storage unavailable"),
   );
   await expect(
@@ -1137,7 +1137,7 @@ it("does not allocate debug compute when the image fails to build", async () => 
   test.backend.image.mockRejectedValueOnce(new Error("RUN command failed"));
   expect(await test.harness.behavior.runCli(["sandbox", "run"])).toMatchObject({
     exitCode: 1,
-    stderr: "bb modal failed: RUN command failed",
+    stderr: "Pult modal failed: RUN command failed",
   });
   expect(test.backend.creates).toHaveLength(0);
 });
@@ -1148,8 +1148,8 @@ describe("modal CLI surface", () => {
 
     const help = await test.harness.behavior.runCli(["--help"]);
     expect(help.exitCode).toBe(0);
-    expect(help.stdout).toContain("bb modal machine inspect");
-    expect(help.stdout).toContain("bb modal sandbox exec");
+    expect(help.stdout).toContain("Pult modal machine inspect");
+    expect(help.stdout).toContain("Pult modal sandbox exec");
 
     const commandHelp = await test.harness.behavior.runCli([
       "image",
@@ -1157,14 +1157,14 @@ describe("modal CLI surface", () => {
       "--help",
     ]);
     expect(commandHelp.exitCode).toBe(0);
-    expect(commandHelp.stdout).toContain("bb modal image set --file <PATH>");
+    expect(commandHelp.stdout).toContain("pult modal image set --file <PATH>");
 
     expect(
       await test.harness.behavior.runCli(["sandbox", "exec", "sandbox-1"]),
     ).toMatchObject({
       exitCode: 1,
       stderr: expect.stringContaining(
-        "bb modal sandbox exec requires a command after --",
+        "Pult modal sandbox exec requires a command after --",
       ),
     });
   });
@@ -1284,7 +1284,7 @@ describe("plugin-owned idle timing", () => {
       await test.harness.runSchedule("pause-idle-machines");
       expect(suspend).toHaveBeenCalledWith({ hostId: HOST_ID });
       suspend.mockRejectedValueOnce(
-        new Error("BB request timed out after 75 seconds"),
+        new Error("Pult request timed out after 75 seconds"),
       );
       getHost.mockResolvedValueOnce({
         ...host("disconnected"),
@@ -1332,7 +1332,7 @@ describe("Modal allocation tracking", () => {
     const created = await h.provider.create(createContext());
     if (created.status !== "created")
       throw new Error("Expected created machine");
-    expect(await h.bb.storage.kv.list("allocations/")).toEqual([
+    expect(await h.pult.storage.kv.list("allocations/")).toEqual([
       "allocations/sandbox/sandbox-1",
     ]);
     const context = {
@@ -1343,7 +1343,7 @@ describe("Modal allocation tracking", () => {
       checkpoint: vi.fn(async () => {}),
     };
     const paused = await h.provider.suspend!(context);
-    expect(await h.bb.storage.kv.list("allocations/")).toEqual([]);
+    expect(await h.pult.storage.kv.list("allocations/")).toEqual([]);
     const pausedAgain = await h.provider.suspend!({
       ...context,
       resource: paused.resource,
@@ -1353,7 +1353,7 @@ describe("Modal allocation tracking", () => {
       ...context,
       resource: paused.resource,
     });
-    expect(await h.bb.storage.kv.list("allocations/")).toEqual([
+    expect(await h.pult.storage.kv.list("allocations/")).toEqual([
       "allocations/sandbox/sandbox-2",
     ]);
     const resumedAgain = await h.provider.resume!({
@@ -1363,7 +1363,7 @@ describe("Modal allocation tracking", () => {
     expect(resumedAgain.resource).toEqual(resumed.resource);
     expect(h.backend.states).toHaveLength(2);
     await h.provider.remove({ ...context, resource: resumed.resource });
-    expect(await h.bb.storage.kv.list("allocations/")).toEqual([]);
+    expect(await h.pult.storage.kv.list("allocations/")).toEqual([]);
   });
 
   it("reconciles tracked running compute only for suspended owners and retains failed observations", async () => {
@@ -1383,9 +1383,9 @@ describe("Modal allocation tracking", () => {
     const reconcile = vi.fn(async () => owner);
     h.harness.sdk.stub("hosts.list", () => [owner]);
     h.harness.sdk.stub("hosts.experimental_reconcile", reconcile);
-    const allocations = modalAllocations(h.bb, Date.now);
+    const allocations = modalAllocations(h.pult, Date.now);
     await sweepModalAllocations(
-      h.bb,
+      h.pult,
       allocations,
       h.backend.backend,
       Date.now(),
@@ -1393,7 +1393,7 @@ describe("Modal allocation tracking", () => {
     expect(reconcile).toHaveBeenCalledExactlyOnceWith({ hostId: HOST_ID });
     Object.assign(owner.lifecycle, { phase: "active" });
     await sweepModalAllocations(
-      h.bb,
+      h.pult,
       allocations,
       h.backend.backend,
       Date.now(),
@@ -1403,7 +1403,7 @@ describe("Modal allocation tracking", () => {
       .spyOn(h.backend.backend, "fromId")
       .mockRejectedValueOnce(new Error("Modal unavailable"));
     await sweepModalAllocations(
-      h.bb,
+      h.pult,
       allocations,
       h.backend.backend,
       Date.now(),
@@ -1412,7 +1412,7 @@ describe("Modal allocation tracking", () => {
     lookup.mockRestore();
     h.backend.states[0]!.terminated = true;
     await sweepModalAllocations(
-      h.bb,
+      h.pult,
       allocations,
       h.backend.backend,
       Date.now() + 60_000,
@@ -1453,9 +1453,9 @@ describe("Modal allocation tracking", () => {
       if (id === "sandbox-1") throw new Error("lookup unavailable");
       return original(id);
     });
-    const allocations = modalAllocations(h.bb, Date.now);
+    const allocations = modalAllocations(h.pult, Date.now);
     await sweepModalAllocations(
-      h.bb,
+      h.pult,
       allocations,
       h.backend.backend,
       Date.now(),
@@ -1477,30 +1477,30 @@ describe("Modal allocation tracking", () => {
         return original(id);
       });
     let now = Date.now();
-    let allocations = modalAllocations(h.bb, () => now);
-    await sweepModalAllocations(h.bb, allocations, h.backend.backend, now);
+    let allocations = modalAllocations(h.pult, () => now);
+    await sweepModalAllocations(h.pult, allocations, h.backend.backend, now);
     expect(await allocations.keys()).toEqual(["allocations/sandbox/sandbox-1"]);
     for (const delay of [
       60_000, 120_000, 240_000, 480_000, 960_000, 1_920_000, 3_600_000,
       3_600_000,
     ]) {
       const calls = lookup.mock.calls.length;
-      allocations = modalAllocations(h.bb, () => now);
+      allocations = modalAllocations(h.pult, () => now);
       await sweepModalAllocations(
-        h.bb,
+        h.pult,
         allocations,
         h.backend.backend,
         now + delay - 1,
       );
       expect(lookup).toHaveBeenCalledTimes(calls);
       now += delay;
-      await sweepModalAllocations(h.bb, allocations, h.backend.backend, now);
+      await sweepModalAllocations(h.pult, allocations, h.backend.backend, now);
       expect(lookup).toHaveBeenCalledTimes(calls + 1);
     }
     failing = false;
     h.backend.states[0]!.terminated = true;
     await sweepModalAllocations(
-      h.bb,
+      h.pult,
       allocations,
       h.backend.backend,
       now + 3_600_000,
@@ -1517,45 +1517,45 @@ describe("Modal allocation tracking", () => {
         throw new Error("lost allocation response");
       },
     );
-    const client = modalAllocations(h.bb, Date.now).wrap(h.backend.backend);
+    const client = modalAllocations(h.pult, Date.now).wrap(h.backend.backend);
     await expect(
       client.create({
-        appName: "bb-sandboxes",
+        appName: "pult-sandboxes",
         name: "lost-response",
         image: { type: "image", imageId: "im-test" },
         timeoutMs: 60_000,
         cpu: null,
         memoryMiB: null,
-        tags: { bbMachineKey: "lost-response" },
+        tags: { pultMachineKey: "lost-response" },
       }),
     ).rejects.toThrow("lost allocation response");
-    expect(await h.bb.storage.kv.list("allocations/pending/")).toHaveLength(1);
-    const restarted = modalAllocations(h.bb, Date.now);
-    await sweepModalAllocations(h.bb, restarted, h.backend.backend, Date.now());
+    expect(await h.pult.storage.kv.list("allocations/pending/")).toHaveLength(1);
+    const restarted = modalAllocations(h.pult, Date.now);
+    await sweepModalAllocations(h.pult, restarted, h.backend.backend, Date.now());
     expect(await restarted.keys()).toEqual(["allocations/sandbox/sandbox-1"]);
     h.backend.states[0]!.terminated = true;
-    await sweepModalAllocations(h.bb, restarted, h.backend.backend, Date.now());
+    await sweepModalAllocations(h.pult, restarted, h.backend.backend, Date.now());
     expect(await restarted.keys()).toEqual([]);
   });
 
-  it("does not inspect another BB's untracked allocation or prune entries against another account", async () => {
+  it("does not inspect another Pult's untracked allocation or prune entries against another account", async () => {
     const h = await setup();
     const created = await h.provider.create(createContext());
     if (created.status !== "created")
       throw new Error("Expected created machine");
     await h.backend.backend.create({
-      appName: "bb-sandboxes",
-      name: "other-bb",
+      appName: "pult-sandboxes",
+      name: "other-pult",
       image: { type: "image", imageId: "im-test" },
       timeoutMs: 60_000,
       cpu: null,
       memoryMiB: null,
-      tags: { bbMachineKey: "other-bb" },
+      tags: { pultMachineKey: "other-pult" },
     });
-    const allocations = modalAllocations(h.bb, Date.now);
+    const allocations = modalAllocations(h.pult, Date.now);
     const lookup = vi.spyOn(h.backend.backend, "fromId");
     await sweepModalAllocations(
-      h.bb,
+      h.pult,
       allocations,
       h.backend.backend,
       Date.now(),
@@ -1563,7 +1563,7 @@ describe("Modal allocation tracking", () => {
     expect(lookup).toHaveBeenCalledExactlyOnceWith("sandbox-1");
     lookup.mockClear();
     await sweepModalAllocations(
-      h.bb,
+      h.pult,
       allocations,
       {
         ...h.backend.backend,
@@ -1577,30 +1577,30 @@ describe("Modal allocation tracking", () => {
 
   it("retains pending creates until their lifetime expires and never treats a lookup error as absence", async () => {
     const h = await setup();
-    const allocations = modalAllocations(h.bb, () => 0);
+    const allocations = modalAllocations(h.pult, () => 0);
     const create = vi
       .spyOn(h.backend.backend, "create")
       .mockRejectedValue(new Error("allocation failed"));
     const client = allocations.wrap(h.backend.backend);
     await expect(
       client.create({
-        appName: "bb-sandboxes",
+        appName: "pult-sandboxes",
         name: "pending",
         image: { type: "image", imageId: "im-test" },
         timeoutMs: 60_000,
         cpu: null,
         memoryMiB: null,
-        tags: { bbMachineKey: "pending" },
+        tags: { pultMachineKey: "pending" },
       }),
     ).rejects.toThrow();
-    await sweepModalAllocations(h.bb, allocations, h.backend.backend, 59_999);
+    await sweepModalAllocations(h.pult, allocations, h.backend.backend, 59_999);
     expect(await allocations.keys()).toHaveLength(1);
     vi.spyOn(h.backend.backend, "fromName").mockRejectedValueOnce(
       new Error("lookup failed"),
     );
-    await sweepModalAllocations(h.bb, allocations, h.backend.backend, 60_001);
+    await sweepModalAllocations(h.pult, allocations, h.backend.backend, 60_001);
     expect(await allocations.keys()).toHaveLength(1);
-    await sweepModalAllocations(h.bb, allocations, h.backend.backend, 120_001);
+    await sweepModalAllocations(h.pult, allocations, h.backend.backend, 120_001);
     expect(await allocations.keys()).toEqual([]);
     create.mockRestore();
   });
@@ -1610,7 +1610,7 @@ it.each(["lookup", "delete"] as const)(
   "keeps successful termination successful when tracking %s fails",
   async (failure) => {
     const h = await setup();
-    const tracker = modalAllocations(h.bb, Date.now);
+    const tracker = modalAllocations(h.pult, Date.now);
     const client = tracker.wrap(h.backend.backend);
     const created = await h.provider.create(createContext());
     if (created.status !== "created")
@@ -1623,15 +1623,15 @@ it.each(["lookup", "delete"] as const)(
             .spyOn(h.backend.backend, "fromId")
             .mockRejectedValueOnce(new Error("lookup unavailable"))
         : vi
-            .spyOn(h.bb.storage.kv, "delete")
+            .spyOn(h.pult.storage.kv, "delete")
             .mockRejectedValueOnce(new Error("storage unavailable"));
     await expect(sandbox.terminate()).resolves.toBeUndefined();
     expect(h.backend.states[0]?.terminated).toBe(true);
-    expect(await h.bb.storage.kv.list("allocations/")).toEqual([
+    expect(await h.pult.storage.kv.list("allocations/")).toEqual([
       "allocations/sandbox/sandbox-1",
     ]);
     spy.mockRestore();
     await h.harness.runSchedule("pause-idle-machines");
-    expect(await h.bb.storage.kv.list("allocations/")).toEqual([]);
+    expect(await h.pult.storage.kv.list("allocations/")).toEqual([]);
   },
 );

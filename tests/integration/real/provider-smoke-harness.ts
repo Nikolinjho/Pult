@@ -8,8 +8,8 @@ import {
   type ClientTurnRequestId,
   type ThreadEventRow,
   type ThreadExecutionOptions,
-} from "@bb/domain";
-import { resolvePreferredTestModel } from "@bb/test-helpers";
+} from "@pult/domain";
+import { resolvePreferredTestModel } from "@pult/test-helpers";
 import {
   getAvailableModels,
   getThread,

@@ -9,9 +9,9 @@ import type {
   ExperimentalPanelTabs,
   ExperimentalTabReference,
   JsonValue,
-} from "@get-bb/plugin-sdk";
-import type { TerminalSession } from "@bb/server-contract";
-import { createTerminalFixedPanelTab } from "@bb/client-core";
+} from "@pult/plugin-sdk";
+import type { TerminalSession } from "@pult/server-contract";
+import { createTerminalFixedPanelTab } from "@pult/client-core";
 import { sdk } from "@/lib/sdk";
 import { useBbNavigate } from "@/lib/plugin-navigation-hooks";
 import {

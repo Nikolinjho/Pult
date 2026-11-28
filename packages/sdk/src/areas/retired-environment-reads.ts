@@ -6,8 +6,8 @@ import {
   workspaceDiffTargetSchema,
   type WorkspaceDiffTarget,
   GIT_PLUGIN_ID,
-} from "@bb/domain";
-import { BbHttpError } from "../http-error.js";
+} from "@pult/domain";
+import { PultHttpError } from "../http-error.js";
 import type { PluginsArea } from "./plugins.js";
 
 type DiffTargetArgs =
@@ -64,12 +64,12 @@ const RETIRED_ERRORS: Readonly<
   invalid_input: { status: 400, code: "invalid_request" },
 };
 
-function httpError(status: number, code: string, message: string): BbHttpError {
-  return new BbHttpError({ body: { code, message }, code, message, status });
+function httpError(status: number, code: string, message: string): PultHttpError {
+  return new PultHttpError({ body: { code, message }, code, message, status });
 }
 
 function retiredError(error: unknown): never {
-  if (!(error instanceof BbHttpError) || error.code === null) throw error;
+  if (!(error instanceof PultHttpError) || error.code === null) throw error;
   const mapped = RETIRED_ERRORS[error.code];
   if (mapped === undefined) throw error;
   const body: unknown = error.body;

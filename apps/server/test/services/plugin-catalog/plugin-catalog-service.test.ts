@@ -9,13 +9,13 @@ import {
   upsertInstalledPlugin,
   type DbConnection,
   type PluginSourceIntent,
-} from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
+} from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
 import {
   CURATED_PLUGIN_MARKETPLACE_NAME,
   ROOT_PLUGIN_SOURCE_SELECTION,
-} from "@bb/server-contract";
-import { PLUGIN_CATALOG_CATEGORIES } from "@bb/domain";
+} from "@pult/server-contract";
+import { PLUGIN_CATALOG_CATEGORIES } from "@pult/domain";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPluginCatalogService } from "../../../src/services/plugin-catalog/plugin-catalog-service.js";
 import {
@@ -77,7 +77,7 @@ function manifest(plugins: unknown[]): unknown {
   return {
     schemaVersion: 1,
     name: "bb-community",
-    displayName: "BB Community",
+    displayName: "Pult Community",
     plugins,
   };
 }
@@ -89,7 +89,7 @@ function manifestV2(
   return {
     schemaVersion: 2,
     name: "bb-community",
-    displayName: "BB Community",
+    displayName: "Pult Community",
     plugins,
     ...overrides,
   };
@@ -106,7 +106,7 @@ describe("plugin catalog service", () => {
     db = createMigratedConnection();
     installedNames = [];
     installedCatalogEntries = [];
-    dataDir = await mkdtemp(join(tmpdir(), "bb-catalog-data-"));
+    dataDir = await mkdtemp(join(tmpdir(), "pult-catalog-data-"));
   });
 
   afterEach(async () => {
@@ -158,7 +158,7 @@ describe("plugin catalog service", () => {
       source: `builtin:${args.name}`,
       provenance: {
         kind: "catalog",
-        marketplace: "bb-official",
+        marketplace: "pult-official",
         entryId: args.name,
       },
       sourceIntent: { kind: "builtin", name: args.name },
@@ -203,14 +203,14 @@ describe("plugin catalog service", () => {
         (entry) => entry.id === "simple-notes",
       )?.screenshots,
       collections: [
-        { id: "bb-official", rank: OFFICIAL_ORDER.indexOf("simple-notes") },
+        { id: "pult-official", rank: OFFICIAL_ORDER.indexOf("simple-notes") },
       ],
       source: "builtin:docs",
-      marketplace: "bb-official",
+      marketplace: "pult-official",
       marketplaceDisplayName: "Bundled with Pult",
-      publisherKey: "bb-official",
+      publisherKey: "pult-official",
       publisherLabel: "Bundled with Pult",
-      author: { name: "BB", url: null },
+      author: { name: "Pult", url: null },
       installed: false,
       installedByDefault: false,
       compatible: true,
@@ -229,7 +229,7 @@ describe("plugin catalog service", () => {
     });
     expect(catalog.collections()).toEqual([
       {
-        id: "bb-official",
+        id: "pult-official",
         displayName: "Bundled with Pult",
         pluginIds: OFFICIAL_ORDER,
       },
@@ -286,7 +286,7 @@ describe("plugin catalog service", () => {
   });
 
   it("drops entries whose bundled manifest is unreadable", async () => {
-    const missingRoot = await mkdtemp(join(tmpdir(), "bb-missing-plugin-"));
+    const missingRoot = await mkdtemp(join(tmpdir(), "pult-missing-plugin-"));
     await rm(missingRoot, { recursive: true, force: true });
     const warnings: string[] = [];
     const registrations = listBundledPluginRegistrations();
@@ -332,17 +332,17 @@ describe("plugin catalog service", () => {
       (entry) => entry.entryId === withGlyph.name,
     );
     expect(svgEntry?.icon?.startsWith("./")).toBe(true);
-    const icon = await catalog.icon("bb-official", withSvg.name);
+    const icon = await catalog.icon("pult-official", withSvg.name);
     expect(icon?.contentType).toBe("image/svg+xml");
     expect(svgEntry?.iconUrl).toBe(
-      `/api/v1/plugin-catalog/icons/bb-official/${withSvg.name}?h=${icon?.hash}`,
+      `/api/v1/plugin-catalog/icons/pult-official/${withSvg.name}?h=${icon?.hash}`,
     );
     expect(new TextDecoder().decode(icon?.bytes)).toContain("<svg");
     expect(svgEntry?.iconTinted).toBe(true);
 
     expect(glyphEntry?.iconUrl).toBeNull();
     expect(glyphEntry?.iconTinted).toBe(false);
-    expect(await catalog.icon("bb-official", withGlyph.name)).toBeUndefined();
+    expect(await catalog.icon("pult-official", withGlyph.name)).toBeUndefined();
   });
 
   describe("refresh", () => {
@@ -559,7 +559,7 @@ describe("plugin catalog service", () => {
       expect(uncategorized?.collections).toEqual([]);
       expect(catalog.collections()).toEqual([
         {
-          id: "bb-official",
+          id: "pult-official",
           displayName: "Bundled with Pult",
           pluginIds: OFFICIAL_ORDER,
         },
@@ -608,7 +608,7 @@ describe("plugin catalog service", () => {
       expect((await catalog.search("widgets"))[0]?.collections).toEqual([]);
       expect(catalog.collections()).toEqual([
         {
-          id: "bb-official",
+          id: "pult-official",
           displayName: "Bundled with Pult",
           pluginIds: OFFICIAL_ORDER,
         },
@@ -627,7 +627,7 @@ describe("plugin catalog service", () => {
           manifestV2([], {
             collections: [
               {
-                id: "bb-official",
+                id: "pult-official",
                 displayName: "Duplicate",
                 pluginIds: [],
               },
@@ -643,7 +643,7 @@ describe("plugin catalog service", () => {
       });
 
       expect(() => service()).toThrow(
-        'duplicate reserved marketplace collection id "bb-official" in "bb-official" and "bb-community"',
+        'duplicate reserved marketplace collection id "pult-official" in "pult-official" and "bb-community"',
       );
     });
 
@@ -1143,7 +1143,7 @@ describe("plugin catalog service", () => {
           icon: "Zap",
           source: {
             npm: {
-              package: "bb-plugin-widgets",
+              package: "pult-plugin-widgets",
               tag: "beta",
               registry: "https://npm.acme.test",
             },
@@ -1158,7 +1158,7 @@ describe("plugin catalog service", () => {
           marketplace: "bb-community",
           entryId: "widgets",
           pluginId: "widgets",
-          source: "npm:bb-plugin-widgets@beta",
+          source: "npm:pult-plugin-widgets@beta",
           selection: ROOT_PLUGIN_SOURCE_SELECTION,
           npmRegistry: "https://npm.acme.test",
         },
@@ -1187,7 +1187,7 @@ describe("plugin catalog service", () => {
       upsertInstalledPlugin(db, {
         id: "hover-cards",
         source:
-          "git:https://github.com/brsbl/bb-plugins.git@30f91fd977ba1ce60532af27a68534464fb62516",
+          "git:https://github.com/brsbl/pult-plugins.git@30f91fd977ba1ce60532af27a68534464fb62516",
         provenance: {
           kind: "catalog",
           marketplace: "bb-community",
@@ -1195,7 +1195,7 @@ describe("plugin catalog service", () => {
         },
         sourceIntent: {
           kind: "git",
-          url: "https://github.com/brsbl/bb-plugins.git",
+          url: "https://github.com/brsbl/pult-plugins.git",
           subdirectory: null,
           selector: {
             kind: "ref",
@@ -1247,10 +1247,10 @@ describe("plugin catalog service", () => {
       },
       {
         name: "the entry's git repository",
-        source: "git:https://github.com/brsbl/bb-plugins@main",
+        source: "git:https://github.com/brsbl/pult-plugins@main",
         sourceIntent: {
           kind: "git",
-          url: "https://github.com/brsbl/bb-plugins",
+          url: "https://github.com/brsbl/pult-plugins",
           subdirectory: null,
           selector: { kind: "ref", ref: "main", refKind: "branch" },
         },
@@ -1460,7 +1460,7 @@ describe("plugin catalog service", () => {
                     icon: "ZoomIn",
                     source: {
                       npm: {
-                        package: "bb-plugin-widgets",
+                        package: "pult-plugin-widgets",
                         range: "^1.0.0",
                         registry: "https://npm.acme.test",
                       },
@@ -1473,7 +1473,7 @@ describe("plugin catalog service", () => {
 
       await refreshCuratedMarketplace(catalog, 1_000);
       expect((await catalog.search("widgets"))[0]?.source).toBe(
-        "npm:bb-plugin-widgets@^1.0.0 (registry https://npm.acme.test)",
+        "npm:pult-plugin-widgets@^1.0.0 (registry https://npm.acme.test)",
       );
     });
   });

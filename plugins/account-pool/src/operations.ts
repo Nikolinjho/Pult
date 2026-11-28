@@ -47,7 +47,7 @@ interface OAuthLogin {
 
 function identityMismatch(account: Account, login: OAuthLogin): string | null {
   const addInstead =
-    "or add the login as a new account with `bb pool account add --login`.";
+    "or add the login as a new account with `pult pool account add --login`.";
   if (
     account.provider === "codex" &&
     account.codexAccountId !== login.codexAccountId

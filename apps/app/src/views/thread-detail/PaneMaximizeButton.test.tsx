@@ -8,10 +8,10 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { TooltipProvider } from "@bb/shared-ui/tooltip";
-import type { BbDesktopInfo } from "@bb/desktop-contract";
+import { TooltipProvider } from "@pult/shared-ui/tooltip";
+import type { PultDesktopInfo } from "@pult/desktop-contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createBbDesktopApi } from "@/test/bb-desktop-test-utils";
+import { createPultDesktopApi } from "@/test/pult-desktop-test-utils";
 import { focusWithKeyboard } from "@/test/keyboard-focus";
 import { useIsBrowserDimmingModalOpen } from "@/hooks/useBrowserDimmingModal";
 import { PaneContext, type PaneContextValue } from "./PaneContext";
@@ -67,7 +67,7 @@ function renderButton(
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  delete window.bbDesktop;
+  delete window.pultDesktop;
 });
 
 describe("PaneMaximizeButton", () => {
@@ -109,7 +109,7 @@ describe("PaneMaximizeButton", () => {
     expect(onToggle).toHaveBeenCalledOnce();
   });
 
-  it("shows only BB's supported split arrangement actions on hover", () => {
+  it("shows only Pult's supported split arrangement actions on hover", () => {
     vi.useFakeTimers();
     const onMoveToSide = vi.fn();
     renderButton(false, noop, onMoveToSide);
@@ -194,7 +194,7 @@ describe("PaneMaximizeButton", () => {
   });
 
   it("preserves full-screen copy in every desktop app context", async () => {
-    const desktopInfo: BbDesktopInfo = {
+    const desktopInfo: PultDesktopInfo = {
       lastCheckedAt: null,
       latestVersion: null,
       pendingVersion: null,
@@ -203,7 +203,7 @@ describe("PaneMaximizeButton", () => {
       updateDownloaded: false,
       version: "0.0.0-test",
     };
-    window.bbDesktop = createBbDesktopApi(desktopInfo);
+    window.pultDesktop = createPultDesktopApi(desktopInfo);
     renderButton(false);
 
     const button = screen.getByRole("button", {
@@ -225,7 +225,7 @@ describe("PaneMaximizeButton", () => {
 
   it("hides the native desktop browser while the arrangement menu can cover it", () => {
     vi.useFakeTimers();
-    const desktopInfo: BbDesktopInfo = {
+    const desktopInfo: PultDesktopInfo = {
       lastCheckedAt: null,
       latestVersion: null,
       pendingVersion: null,
@@ -234,7 +234,7 @@ describe("PaneMaximizeButton", () => {
       updateDownloaded: false,
       version: "0.0.0-test",
     };
-    window.bbDesktop = createBbDesktopApi(desktopInfo);
+    window.pultDesktop = createPultDesktopApi(desktopInfo);
     renderButton(false);
     expect(screen.getByTestId("browser-overlay-state").textContent).toBe(
       "visible",

@@ -1,3 +1,3 @@
-import * as zod from "virtual:bb-plugin-zod";
+import * as zod from "virtual:pult-plugin-zod";
 
 export const zodRuntimeSlots = { zod };

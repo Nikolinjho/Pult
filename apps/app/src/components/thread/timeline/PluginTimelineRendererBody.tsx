@@ -1,10 +1,10 @@
 import { useCallback, useMemo } from "react";
-import type { JsonValue } from "@bb/domain";
+import type { JsonValue } from "@pult/domain";
 import type {
   PluginTimelineRendererProps,
   PluginTimelineRendererRow,
-} from "@get-bb/plugin-sdk";
-import type { TimelineViewWorkRow } from "@bb/thread-view";
+} from "@pult/plugin-sdk";
+import type { TimelineViewWorkRow } from "@pult/thread-view";
 import { PluginSlotMount } from "../../plugin/PluginSlotMount.js";
 import {
   usePluginSlotKind,

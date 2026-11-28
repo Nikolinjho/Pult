@@ -2,7 +2,7 @@ import Database from "better-sqlite3";
 import {
   buildHistoryFixture,
   type HistoryFixture,
-} from "@bb/db/history-fixture";
+} from "@pult/db/history-fixture";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
@@ -14,8 +14,8 @@ import {
 import {
   groupHostDaemonEvents,
   type HostDaemonEventEnvelope,
-} from "@bb/host-daemon-contract";
-import { turnScope, type ThreadEvent } from "@bb/domain";
+} from "@pult/host-daemon-contract";
+import { turnScope, type ThreadEvent } from "@pult/domain";
 import { runPeriodicSweeps } from "../../src/services/system/periodic-sweeps.js";
 import { internalAuthHeaders } from "../helpers/commands.js";
 import { seedSession } from "../helpers/seed.js";
@@ -325,7 +325,7 @@ function newItemsInLiveTurn(server: SizedServer): HostDaemonEventEnvelope[] {
       type: "commandExecution" as const,
       id: `${liveTurn.turnId}-streamed-${index}`,
       command: "git status",
-      cwd: "/workspace/bb",
+      cwd: "/workspace/pult",
       approvalStatus: null,
     };
     return [
@@ -383,8 +383,8 @@ function streamedIntoLiveTurn(server: SizedServer): HostDaemonEventEnvelope[] {
       item: {
         type: "commandExecution",
         id: liveTurn.runningCommandItemId,
-        command: "pnpm exec turbo run test --filter=@bb/db",
-        cwd: "/workspace/bb",
+        command: "pnpm exec turbo run test --filter=@pult/db",
+        cwd: "/workspace/pult",
         status: "completed",
         approvalStatus: null,
         exitCode: 0,

@@ -1,6 +1,6 @@
 import { createElement, useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import type { PluginBrowserBbSdk } from "@get-bb/plugin-sdk/app";
+import type { PluginBrowserBbSdk } from "@pult/plugin-sdk/app";
 import { CommitToastDescription } from "./CommitToastDescription.js";
 import { COMMIT_FAILED_TITLE, commitErrorMessage } from "./commit-errors.js";
 

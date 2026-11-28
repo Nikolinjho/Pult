@@ -36,8 +36,8 @@ import {
   type AcceptedClientRequestContext,
   type EventProjection,
   type ThreadEventWithMeta,
-} from "@bb/thread-view";
-import { sliceUtf16Head } from "@bb/text-utils";
+} from "@pult/thread-view";
+import { sliceUtf16Head } from "@pult/text-utils";
 import type {
   ClientTurnRequestId,
   CompletedTurnDisplay,
@@ -45,7 +45,7 @@ import type {
   Thread,
   ThreadEvent,
   ThreadEventItemType,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   ThreadConversationOutlineItem,
   ThreadConversationOutlineResponse,
@@ -57,12 +57,12 @@ import type {
   TimelineOutputPreview,
   ThreadTimelineResponse,
   TimelineTurnSummaryDetailsResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   mapTimelineRowTree,
   threadConversationOutlineItemSchema,
   timelineRowChildren,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   findStoredTimelineWindowByteBudgetFloor,
   findTimelineWindowBudgetFloorSequence,
@@ -101,15 +101,15 @@ import {
   listTimelineWindowHintsDescending,
   scopedItemRefKey,
   upsertThreadConversationOutlineRecord,
-} from "@bb/db";
+} from "@pult/db";
 import type {
   DbConnection,
   InlineOutputCharLimit,
   ScopedItemRef,
   StoredEventRow,
-} from "@bb/db";
+} from "@pult/db";
 import { ApiError } from "../../errors.js";
-import { roundDurationMs } from "@bb/process-utils";
+import { roundDurationMs } from "@pult/process-utils";
 import {
   finishMainThreadCost,
   runEventLoopWorkSync,

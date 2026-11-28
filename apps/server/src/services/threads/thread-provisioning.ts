@@ -1,7 +1,7 @@
 import {
   getLatestThreadSequence,
   getNonDestroyedHostByLaunchKey,
-} from "@bb/db";
+} from "@pult/db";
 import { sweepProviderMachine } from "../machines/provider-orchestration.js";
 import { cancelProviderEnvironmentCreation } from "../environments/environment-engine.js";
 import {
@@ -9,13 +9,13 @@ import {
   settlingPathClaim,
   watchPathClaimChanges,
 } from "../environments/path-admission.js";
-import { getPreparingEnvironment } from "@bb/db";
+import { getPreparingEnvironment } from "@pult/db";
 import {
   getThread,
   hasThreadStartTurnRequest,
   type DbTransaction,
   type EnvironmentRow,
-} from "@bb/db";
+} from "@pult/db";
 import {
   type EnvironmentProviderSelection,
   type PromptInput,
@@ -25,8 +25,8 @@ import {
   type Thread,
   type ThreadTurnInitiator,
   type TurnRequestTarget,
-} from "@bb/domain";
-import type { StartedOnBehalfOf } from "@bb/domain";
+} from "@pult/domain";
+import type { StartedOnBehalfOf } from "@pult/domain";
 import type { AppDeps } from "../../types.js";
 import { requestQueuedMessageDispatch } from "./queued-message-dispatch.js";
 import {

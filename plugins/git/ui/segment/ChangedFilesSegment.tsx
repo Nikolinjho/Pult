@@ -3,17 +3,17 @@ import {
   experimental_useThreadContextKind,
   type ExperimentalThreadContextSegmentInput,
   type ExperimentalThreadContextSegmentProps,
-} from "@get-bb/plugin-sdk/app";
-import { BranchPicker } from "@bb/shared-ui/branch-picker";
-import { Icon } from "@bb/shared-ui/icon";
+} from "@pult/plugin-sdk/app";
+import { BranchPicker } from "@pult/shared-ui/branch-picker";
+import { Icon } from "@pult/shared-ui/icon";
 import {
   getMergeBaseBranchCandidateGroups,
 } from "../merge-base-branch-candidates";
-import { BannerActionSlot } from "@bb/shared-ui/prompt-banner-actions";
+import { BannerActionSlot } from "@pult/shared-ui/prompt-banner-actions";
 import {
   AnimatedDisclosureBody,
   SectionToggleButton,
-} from "@bb/shared-ui/prompt-stack-disclosure";
+} from "@pult/shared-ui/prompt-stack-disclosure";
 import {
   CHANGED_FILES_KIND_PREFIX,
   formatChangeSummary,

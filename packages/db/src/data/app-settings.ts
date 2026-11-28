@@ -15,7 +15,7 @@ import {
   type AppKeybindingOverrides,
   type AppSettings,
   type ServerAccessOrigin,
-} from "@bb/domain";
+} from "@pult/domain";
 import { eq, inArray } from "drizzle-orm";
 import {
   prepareCachedQuery,
@@ -255,7 +255,7 @@ export function setDisabledProviderIds(
 }
 
 const pluginProviderCatalogSchema =
-  pluginPackageJsonSchema.shape.bb.shape.experimental_providers
+  pluginPackageJsonSchema.shape.pult.shape.experimental_providers
     .unwrap()
     .element.omit({ kind: true })
     .array();

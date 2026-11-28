@@ -2,7 +2,7 @@ export const MOBILE_BRIDGE_VERSION = 5;
 
 export const MINIMUM_MOBILE_BRIDGE_VERSION = 1;
 
-export const NATIVE_BRIDGE_GLOBAL = "bb";
+export const NATIVE_BRIDGE_GLOBAL = "pult";
 
 interface VersionPair {
   remoteVersion: number;

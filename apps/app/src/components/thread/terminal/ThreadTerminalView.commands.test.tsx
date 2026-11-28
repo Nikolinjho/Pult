@@ -118,8 +118,8 @@ vi.mock("@xterm/addon-webgl", () => {
   throw new Error("WebGL unavailable");
 });
 
-vi.mock("@bb/client-core", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@bb/client-core")>()),
+vi.mock("@pult/client-core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@pult/client-core")>()),
   TerminalWebSocketTransport: class {
     constructor(options: { onMessage: (message: unknown) => void }) {
       state.onMessage = options.onMessage;
@@ -367,7 +367,7 @@ it("keeps a held command key's repeats out of the shell", async () => {
 
 it("⌘F ищет по истории Ghostty, переключает регистр и возвращает ввод в ту же панель", async () => {
   state.renderer = "ghostty";
-  vi.stubGlobal("bbDesktop", { platform: "macos" });
+  vi.stubGlobal("pultDesktop", { platform: "macos" });
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
     new Proxy(
       { measureText: () => ({ width: 8 }) },

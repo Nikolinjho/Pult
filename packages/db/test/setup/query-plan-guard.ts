@@ -2,11 +2,11 @@ import { afterAll } from "vitest";
 import {
   formatQueryPlanViolations,
   installTestQueryPlanGuard,
-} from "@bb/db/query-plan-test-guard";
+} from "@pult/db/query-plan-test-guard";
 
 const guard = installTestQueryPlanGuard({
-  reportPath: process.env.BB_QUERY_PLAN_REPORT ?? null,
-  executedFunctionsPath: process.env.BB_QUERY_PLAN_EXECUTED ?? null,
+  reportPath: process.env.PULT_QUERY_PLAN_REPORT ?? null,
+  executedFunctionsPath: process.env.PULT_QUERY_PLAN_EXECUTED ?? null,
 });
 
 afterAll(() => {

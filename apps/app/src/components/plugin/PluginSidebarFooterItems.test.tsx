@@ -19,9 +19,9 @@ import type { ReactNode } from "react";
 import type {
   ExperimentalSidebarFooterActionContext,
   ExperimentalSidebarFooterDisclosureController,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { MemoryRouter } from "react-router-dom";
-import { TooltipProvider } from "@bb/shared-ui/tooltip";
+import { TooltipProvider } from "@pult/shared-ui/tooltip";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   SidebarMenu,

@@ -1,14 +1,14 @@
-import { capitalize } from "@bb/thread-view";
+import { capitalize } from "@pult/thread-view";
 import { useId, useState, type FormEvent, type RefObject } from "react";
-import { Button } from "@bb/shared-ui/button";
+import { Button } from "@pult/shared-ui/button";
 import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@bb/shared-ui/dialog";
-import { Input } from "@bb/shared-ui/input";
-import { useNameValidation } from "@bb/shared-ui/rename-dialog";
+} from "@pult/shared-ui/dialog";
+import { Input } from "@pult/shared-ui/input";
+import { useNameValidation } from "@pult/shared-ui/rename-dialog";
 
 interface RenameDialogContentProps {
   entityLabel: string;

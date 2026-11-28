@@ -1,5 +1,5 @@
 import { deepStrictEqual } from "node:assert";
-import type { RuntimePermissionPolicy } from "@bb/domain";
+import type { RuntimePermissionPolicy } from "@pult/domain";
 
 type PermissionMode = RuntimePermissionPolicy["permissionMode"];
 

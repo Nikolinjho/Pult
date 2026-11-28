@@ -19,13 +19,13 @@ export function createPultDesktopEnvironment(args: {
   return {
     env: {
       ...args.env,
-      BB_DATA_DIR: resolvedDataDir,
-      BB_DESKTOP_USER_DATA_DIR: userDataPath,
-      BB_HOST_DAEMON_AUTO_UPDATE: "0",
-      BB_HOST_DAEMON_PORT: args.env.PULT_HOST_DAEMON_PORT?.trim() || "38987",
-      BB_SERVER_BIND_HOST: "127.0.0.1",
-      BB_SERVER_PORT: args.env.PULT_SERVER_PORT?.trim() || "38986",
-      BB_TELEMETRY: "false",
+      PULT_DATA_DIR: resolvedDataDir,
+      PULT_DESKTOP_USER_DATA_DIR: userDataPath,
+      PULT_HOST_DAEMON_AUTO_UPDATE: "0",
+      PULT_HOST_DAEMON_PORT: args.env.PULT_HOST_DAEMON_PORT?.trim() || "38987",
+      PULT_SERVER_BIND_HOST: "127.0.0.1",
+      PULT_SERVER_PORT: args.env.PULT_SERVER_PORT?.trim() || "38986",
+      PULT_TELEMETRY: "false",
     },
     userDataPath,
   };

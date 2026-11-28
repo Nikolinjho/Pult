@@ -1,8 +1,8 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type DbConnection } from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
+import { type DbConnection } from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { registerPluginCatalogRoutes } from "../../../src/routes/plugin-catalog.js";
@@ -29,7 +29,7 @@ describe("plugin catalog routes", () => {
 
   beforeEach(async () => {
     db = createMigratedConnection();
-    dataDir = await mkdtemp(join(tmpdir(), "bb-catalog-routes-"));
+    dataDir = await mkdtemp(join(tmpdir(), "pult-catalog-routes-"));
   });
 
   afterEach(async () => {
@@ -84,7 +84,7 @@ describe("plugin catalog routes", () => {
     );
     await expect(search.json()).resolves.toMatchObject({
       results: [{ entryId: "memory", installed: false }],
-      collections: [{ id: "bb-official", displayName: "Bundled with Pult" }],
+      collections: [{ id: "pult-official", displayName: "Bundled with Pult" }],
     });
 
     const refresh = await app.request("/plugin-catalog/refresh", {
@@ -127,7 +127,7 @@ describe("plugin catalog routes", () => {
           "content-type": "application/json",
           prefer: "respond-async",
         },
-        body: JSON.stringify({ entryId, marketplace: "bb-official" }),
+        body: JSON.stringify({ entryId, marketplace: "pult-official" }),
       });
       expect(install.status).toBe(202);
       await expect(install.json()).resolves.toMatchObject({
@@ -135,7 +135,7 @@ describe("plugin catalog routes", () => {
           target: {
             kind: "catalog",
             entryId: "docs",
-            marketplace: "bb-official",
+            marketplace: "pult-official",
           },
         },
       });
@@ -149,7 +149,7 @@ describe("plugin catalog routes", () => {
             JSON.stringify({
               schemaVersion: 1,
               name: "bb-community",
-              displayName: "BB Community",
+              displayName: "Pult Community",
               plugins: [
                 {
                   id: "widgets",
@@ -209,7 +209,7 @@ describe("plugin catalog routes", () => {
             icon: "Zap",
             author: { name: "Acme" },
             source: {
-              npm: { package: "bb-plugin-notes", range: "^1.0.0" },
+              npm: { package: "pult-plugin-notes", range: "^1.0.0" },
             },
           },
         ],
@@ -252,7 +252,7 @@ describe("plugin catalog routes", () => {
       const listed = await app.request("/marketplaces");
       await expect(listed.json()).resolves.toMatchObject({
         marketplaces: [
-          { name: "bb-official", official: true, sourceKind: "path" },
+          { name: "pult-official", official: true, sourceKind: "path" },
           { name: "bb-community" },
           { name: "acme-plugins" },
         ],
@@ -289,7 +289,7 @@ describe("plugin catalog routes", () => {
 
       const misplacedSubdirectory = await postJson(app, "/marketplaces", {
         source: ACME_URL,
-        subdirectory: "bb",
+        subdirectory: "pult",
       });
       expect(misplacedSubdirectory.status).toBe(422);
       await expect(misplacedSubdirectory.json()).resolves.toMatchObject({
@@ -341,10 +341,10 @@ describe("plugin catalog routes", () => {
           kind: "marketplace",
           marketplace: "acme-plugins",
           official: false,
-          source: "npm:bb-plugin-notes@^1.0.0",
+          source: "npm:pult-plugin-notes@^1.0.0",
           resolvedSource: {
             kind: "npm",
-            package: "bb-plugin-notes",
+            package: "pult-plugin-notes",
             range: "^1.0.0",
             unresolvedReason: "no registry in this test",
           },
@@ -369,7 +369,7 @@ describe("plugin catalog routes", () => {
         marketplace: "acme-plugins",
         confirmedSource: {
           kind: "npm",
-          package: "bb-plugin-notes",
+          package: "pult-plugin-notes",
           range: "^1.0.0",
           unresolvedReason: "no registry in this test",
         },

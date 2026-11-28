@@ -1,4 +1,4 @@
-import type { SkillSummary } from "@bb/server-contract";
+import type { SkillSummary } from "@pult/server-contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildRegistrySkillReferencePrompt,
@@ -32,9 +32,9 @@ function installedSkill(overrides: Partial<SkillSummary> = {}): SkillSummary {
     name: "useful-skill",
     description: "A useful skill.",
     providers: [],
-    scope: "bb-user",
+    scope: "pult-user",
     pluginId: null,
-    filePath: "/home/u/.bb/skills/useful-skill/SKILL.md",
+    filePath: "/home/u/.pult/skills/useful-skill/SKILL.md",
     manageable: true,
     registrySkillId: registrySkill.id,
     ...overrides,
@@ -119,7 +119,7 @@ describe("registry skill contracts", () => {
 });
 
 describe("registry skill matching", () => {
-  it("matches only manageable bb-user skills with exact registry provenance", () => {
+  it("matches only manageable pult-user skills with exact registry provenance", () => {
     const exactMatch = installedSkill();
     const candidates = [
       installedSkill({
@@ -145,7 +145,7 @@ describe("registry skill formatting", () => {
   it("builds an editable prompt that preserves source identity without copying it", () => {
     expect(buildRegistrySkillReferencePrompt(registrySkill)).toBe(
       [
-        "Create a new, distinct bb skill using the skills.sh entry below as a reference.",
+        "Create a new, distinct pult skill using the skills.sh entry below as a reference.",
         "",
         'Reference name: "Useful skill"',
         'Reference skill ID: "owner/repo/useful-skill"',

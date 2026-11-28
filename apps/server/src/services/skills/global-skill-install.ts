@@ -1,15 +1,15 @@
-import { listHosts, listNonDestroyedHostsByIds } from "@bb/db";
+import { listHosts, listNonDestroyedHostsByIds } from "@pult/db";
 import type {
   CliSkillMachineStatus,
   SystemCliSkillsStatusResponse,
   SystemInstallCliSkillsResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type {
   HostGlobalSkillsStatusResult,
   HostInstallGlobalSkill,
   HostPlatform,
-} from "@bb/host-daemon-contract";
-import { hashSkillTreeFiles } from "@bb/host-daemon-contract/skill-tree";
+} from "@pult/host-daemon-contract";
+import { hashSkillTreeFiles } from "@pult/host-daemon-contract/skill-tree";
 import { COMMAND_TIMEOUT_MS } from "../../constants.js";
 import { ApiError } from "../../errors.js";
 import type { AppDeps } from "../../types.js";
@@ -169,7 +169,7 @@ export async function readGlobalCliSkillStatus(
       } catch (error) {
         deps.logger.debug(
           { hostId: host.id, err: error },
-          "Could not read the bb CLI skill status from a machine",
+          "Could not read the pult CLI skill status from a machine",
         );
         return { ...base, status: "unknown" as const };
       }
@@ -204,7 +204,7 @@ export async function installGlobalCliSkills(
     throw new ApiError(
       500,
       "cli_skill_unavailable",
-      "The built-in bb CLI skill is unavailable on this server",
+      "The built-in pult CLI skill is unavailable on this server",
     );
   }
 
@@ -228,7 +228,7 @@ export async function installGlobalCliSkills(
       } catch (error) {
         deps.logger.warn(
           { hostId: host.id, err: error },
-          "Failed to install the bb CLI skills on a machine",
+          "Failed to install the pult CLI skills on a machine",
         );
         return {
           ok: false as const,

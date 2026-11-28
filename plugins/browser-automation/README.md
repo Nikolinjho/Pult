@@ -1,13 +1,13 @@
-# Browser Automation for BB
+# Browser Automation for Pult
 
 Thread-owned browser scripts, desktop attachment, and local headless Chrome
 on enrolled hosts. Requires the public
-`bb.sdk.experimental_desktopBrowsers` API (SDK 0.4.48 or newer).
+`pult.sdk.experimental_desktopBrowsers` API (SDK 0.4.48 or newer).
 
 Browser Automation is optional and disabled by default. Enable it in plugin
 settings when you want to use it.
 
-The plugin was scaffolded with `bb plugin new browser-automation`. It has server, host,
+The plugin was scaffolded with `pult plugin new browser-automation`. It has server, host,
 app, CLI, RPC, and a bundled skill. Agents use the CLI through the skill. Screenshot
 commands return temporary JPEG file paths and the browser host ID. Local headless
 sessions show a live preview inline in the chat that expands into a lightbox; see
@@ -87,7 +87,7 @@ never chosen automatically. The upstream MIT license is preserved in
 2. Fetch `https://github.com/SawyerHood/dev-browser/releases/download/v<version>/SHA256SUMS`
    and copy the four digests into `runtimeRelease.artifacts`.
 3. Confirm `npm view dev-browser@<version> gitHead` matches the tag commit.
-4. Run `pnpm exec turbo run smoke:install --filter=bb-plugin-browser-automation` on a
+4. Run `pnpm exec turbo run smoke:install --filter=pult-plugin-browser-automation` on a
    Linux and a macOS host.
 
 Headless sessions need Chrome/Chromium on that host. The plugin checks
@@ -101,30 +101,30 @@ Desktop sessions attach to an existing browser and do not change its launch flag
 ## CLI and agent workflow
 
 Choose both the backend and its host explicitly. There is no silent fallback or
-profile migration. Find desktop instances through BB's core desktop-browser
+profile migration. Find desktop instances through Pult's core desktop-browser
 CLI/SDK discovery. The selected instance's generation is resolved on opening.
 
 ```sh
-bb browser-automation open --backend local --headless --machine <host-id> --json
-bb browser-automation open --backend desktop --machine <desktop-host-id> --desktop <instance-id> --json
-bb browser-automation list --json
-bb browser-automation run <session-id> --script 'const p = await browser.getPage("main"); await p.goto("https://example.com"); await p.snapshot()' --json
-bb browser-automation run <session-id> --script-file ./check.js --script-host <invoking-host-id> --timeout-ms 30000 --json
-bb browser-automation pages <session-id> --json
-bb browser-automation screenshot <session-id> --page main --json
-bb browser-automation preview <session-id> [--after <sequence>] --json
-bb browser-automation stop <session-id> --json
-bb browser-automation close <session-id> --json
+pult browser-automation open --backend local --headless --machine <host-id> --json
+pult browser-automation open --backend desktop --machine <desktop-host-id> --desktop <instance-id> --json
+pult browser-automation list --json
+pult browser-automation run <session-id> --script 'const p = await browser.getPage("main"); await p.goto("https://example.com"); await p.snapshot()' --json
+pult browser-automation run <session-id> --script-file ./check.js --script-host <invoking-host-id> --timeout-ms 30000 --json
+pult browser-automation pages <session-id> --json
+pult browser-automation screenshot <session-id> --page main --json
+pult browser-automation preview <session-id> [--after <sequence>] --json
+pult browser-automation stop <session-id> --json
+pult browser-automation close <session-id> --json
 ```
 
 Outside a thread, supply `--thread <thread-id>`. Calls from an existing thread
 cannot override its ownership. `--script-file` requires `--script-host <host-id>` naming the source host
-explicitly and is read through `bb.sdk.files`, then transferred as script text to the
+explicitly and is read through `pult.sdk.files`, then transferred as script text to the
 browser host. Relative paths use the invoking CLI working directory. Browser
 file reads/writes still occur on the browser's host; scripts are not run in the
 workspace directory.
 
-Desktop sessions create a tab in the BB browser's profile, so pages load with
+Desktop sessions create a tab in the Pult browser's profile, so pages load with
 the user's signed-in cookies, including cookies imported from another browser.
 Acquiring control opens the side panel and selects its browser tab only when
 the owning thread is already focused. New or activated controller pages follow
@@ -161,7 +161,7 @@ must resolve inside that session's capture directory; oversized files and
 escaping symlinks fail. CLI `run` and `screenshot` JSON returns `hostId` plus
 `images: [{path, mimeType, width, height}]`, without inline image bytes. Paths
 are in the browser session's temporary directory on the selected host. Agents
-read them directly on that machine, or use `bb file read <path> --host <host-id>
+read them directly on that machine, or use `pult file read <path> --host <host-id>
 --json` to fetch a remote image and decode its base64 content to a local temporary
 JPEG. The bundled skill includes a copy-pasteable command. Read or copy captures
 before closing the session; cleanup removes them. Endpoints and connection
@@ -199,7 +199,7 @@ immediately, and the plugin stops its worker session when notified.
 Opening a local headless session returns a `previewDirective` in the CLI
 result, `::browser-preview{session="<session-id>"}`. The plugin's agent
 instructions tell the agent to paste it once, as a standalone line, in its next
-message. BB renders that line inline in the chat as a live thumbnail of the
+message. Pult renders that line inline in the chat as a live thumbnail of the
 browser with the page title, location, and a Live, Ended, or Unavailable state.
 The card collapses, and its expand button opens the same live view in a
 lightbox sized to the window; on compact screens the lightbox is the shared
@@ -235,22 +235,22 @@ frame dimmed for as long as it stays mounted; a card first viewed after that
 shows only its Ended header. A card whose session it can never read, such as a
 directive copied into a forked thread, gives up after five failed requests.
 
-`bb browser-automation preview <session-id> --json` reports the same live frame
+`pult browser-automation preview <session-id> --json` reports the same live frame
 as `{session, frame}` where `frame` has `sequence`, `mimeType`, `width`,
 `height`, `url`, `title`, and `bytes`, or is `null` when nothing newer than
 `--after` arrived. It omits the image bytes; use `screenshot` for a file.
 
 ## Validation
 
-From the BB checkout, use Turbo:
+From the Pult checkout, use Turbo:
 
 ```sh
-pnpm exec turbo run test typecheck build --filter=bb-plugin-browser-automation
+pnpm exec turbo run test typecheck build --filter=pult-plugin-browser-automation
 DEV_BROWSER_SMOKE_BINARY=/absolute/path/to/verified/dev-browser \
 DEV_BROWSER_SMOKE_CHROME=/absolute/path/to/chrome \
-pnpm exec turbo run smoke --filter=bb-plugin-browser-automation
+pnpm exec turbo run smoke --filter=pult-plugin-browser-automation
 DEV_BROWSER_SMOKE_CHROME=/absolute/path/to/chrome \
-pnpm exec turbo run smoke:install --filter=bb-plugin-browser-automation
+pnpm exec turbo run smoke:install --filter=pult-plugin-browser-automation
 ```
 
 `installer.test.ts` drives the installer against a fake `npm` and a local
@@ -265,7 +265,7 @@ including a cross-origin iframe snapshot and a JPEG screenshot. It prints the
 binary path, its SHA-256, and timings.
 
 `smoke` takes an explicit binary and creates disposable directories and runs
-real Chrome, without starting a BB core or using an existing browser profile.
+real Chrome, without starting a Pult core or using an existing browser profile.
 It verifies named pages, navigation, clicking, JPEG bytes, a live preview that
 follows a second named page while its script runs and switches to full-size
 frames on request, serialization,
@@ -277,7 +277,7 @@ Both smokes link directly to Chrome and exercise the production launch flags
 without a wrapper. The attachment smoke also launches its separate browser
 fixture with `--no-sandbox` so it works on hosts with restricted user namespaces.
 
-Build with a current BB CLI: an older installed CLI can successfully bundle the
+Build with a current Pult CLI: an older installed CLI can successfully bundle the
 sources while stamping old SDK metadata. Inspect `dist/*.meta.json` before any
 future installation or distribution. Generated bundles and declarations are
 ignored. No plugin installation or live core is needed for these checks.

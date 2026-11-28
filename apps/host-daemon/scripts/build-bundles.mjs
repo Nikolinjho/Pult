@@ -66,7 +66,7 @@ async function main() {
   const outputTitleCommandPath = resolve(packageRoot, "dist", "title");
   await copyFile(titleCommandPath, outputTitleCommandPath);
   await chmod(outputTitleCommandPath, 0o755);
-  const builtCliName = "bb";
+  const builtCliName = "pult";
   const builtCli = resolve(packageRoot, "dist", builtCliName);
   for (const command of CLI_COMMANDS) {
     if (command !== builtCliName) {

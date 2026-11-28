@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { experimental_createDeltaAssembler as createDeltaAssembler } from "@get-bb/plugin-sdk/provider-bridge/testing";
+import { experimental_createDeltaAssembler as createDeltaAssembler } from "@pult/plugin-sdk/provider-bridge/testing";
 import { createPiDeltaTranslator } from "./delta-translation.js";
 
 it.each([

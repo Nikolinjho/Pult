@@ -9,10 +9,10 @@ import {
   type ThreadParentNotifications,
   type JsonValue,
   type GitBranchSelection,
-} from "@bb/domain";
-import type { CreateThreadEnvironmentArgs } from "@bb/server-contract";
+} from "@pult/domain";
+import type { CreateThreadEnvironmentArgs } from "@pult/server-contract";
 import { action, CliUsageError } from "../../action.js";
-import { createCliBbSdk } from "../../client.js";
+import { createCliPultSdk } from "../../client.js";
 import { missingProjectHint } from "../../context-hints.js";
 import { requireTextInput, TEXT_FILE_HELP_SUFFIX } from "../../text-input.js";
 import {
@@ -126,7 +126,7 @@ function resolveSpawnParentThreadId(args: {
   if (args.parentSelf) {
     const selfThreadId = resolveContextThreadId();
     if (!selfThreadId) {
-      throw new Error("--parent-self requires BB_THREAD_ID to be set.");
+      throw new Error("--parent-self requires PULT_THREAD_ID to be set.");
     }
     return selfThreadId;
   }
@@ -236,7 +236,7 @@ async function buildProviderSpawnEnvironment(args: {
     );
   }
   const requested = args.environmentProvider.trim();
-  const providers = await createCliBbSdk(
+  const providers = await createCliPultSdk(
     args.serverUrl,
   ).environments.listProviders({ projectId: args.projectId });
   const match = providers.find((provider) => provider.id === requested);
@@ -366,7 +366,7 @@ export function registerSpawnCommand(
       "Persisted non-secret inputs for --new-machine or a composed --environment-provider; store credentials in plugin settings",
     )
     .option("--parent-thread <id>", "Parent thread ID for worker thread links")
-    .option("--parent-self", "Parent the new thread to BB_THREAD_ID")
+    .option("--parent-self", "Parent the new thread to PULT_THREAD_ID")
     .option("--provider <id>", PROVIDER_HELP)
     .option(
       "--model <model>",
@@ -471,7 +471,7 @@ export function registerSpawnCommand(
         }
         const machineProvider = opts.newMachine
           ? (
-              await createCliBbSdk(getUrl()).hosts.experimental_listProviders()
+              await createCliPultSdk(getUrl()).hosts.experimental_listProviders()
             ).find((provider) => provider.id === opts.newMachine?.trim())
           : undefined;
         if (opts.newMachine && machineProvider === undefined) {
@@ -588,7 +588,7 @@ export function registerSpawnCommand(
 
         let thread: Thread;
         try {
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
           const input = await uploadClientAttachmentInputs({
             input: buildPromptInputs({
               message: prompt,
@@ -617,8 +617,8 @@ export function registerSpawnCommand(
             startedOnBehalfOf: null,
             originKind: opts.originKind ?? null,
             ...(parentThreadId ? { parentThreadId } : {}),
-            ...(process.env.BB_THREAD_ID
-              ? { senderThreadId: process.env.BB_THREAD_ID }
+            ...(process.env.PULT_THREAD_ID
+              ? { senderThreadId: process.env.PULT_THREAD_ID }
               : {}),
             ...(parentNotifications ? { parentNotifications } : {}),
             ...(opts.lifecycleOwnerThread !== undefined

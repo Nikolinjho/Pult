@@ -8,7 +8,7 @@ import {
   useBbNavigate,
   type ExperimentalTabRegistration,
   type JsonValue,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 
 type DemoThreadTarget = { kind: "thread"; threadId: string };
 

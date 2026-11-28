@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createCliBbSdk } from "../client.js";
+import { createCliPultSdk } from "../client.js";
 
-describe("createCliBbSdk", () => {
+describe("createCliPultSdk", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
@@ -13,7 +13,7 @@ describe("createCliBbSdk", () => {
   ])(
     "marks requests as CLI requests with caller thread $callerHeader",
     async ({ threadId, callerHeader }) => {
-      vi.stubEnv("BB_THREAD_ID", threadId);
+      vi.stubEnv("PULT_THREAD_ID", threadId);
       const fetchMock = vi.fn(
         async (_input: RequestInfo | URL, _init?: RequestInit) =>
           new Response(JSON.stringify({ ok: true, archivedThreadIds: [] }), {
@@ -23,13 +23,13 @@ describe("createCliBbSdk", () => {
       );
       vi.stubGlobal("fetch", fetchMock);
 
-      await createCliBbSdk("http://server").threads.archive({
+      await createCliPultSdk("http://server").threads.archive({
         threadId: "thr_target",
       });
 
       const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
-      expect(headers.get("x-bb-cli")).toBe("1");
-      expect(headers.get("x-bb-caller-thread")).toBe(callerHeader);
+      expect(headers.get("x-pult-cli")).toBe("1");
+      expect(headers.get("x-pult-caller-thread")).toBe(callerHeader);
     },
   );
 });

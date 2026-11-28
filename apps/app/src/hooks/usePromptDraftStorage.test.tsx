@@ -1,4 +1,4 @@
-import { appendQuoteAndAttachmentsToDraft } from "@bb/client-core";
+import { appendQuoteAndAttachmentsToDraft } from "@pult/client-core";
 // @vitest-environment jsdom
 
 import { createCoreComposerActions } from "@/lib/plugin-composer-handle";
@@ -14,8 +14,8 @@ import {
   usePromptDraftStorage,
 } from "./usePromptDraftStorage";
 
-const NEW_THREAD_DRAFT_KEY = "bb.promptbox.contents-draft-3";
-const LEGACY_PROJECT_DRAFT_KEY = "bb.promptbox.contents-proj_prompt-draft-3";
+const NEW_THREAD_DRAFT_KEY = "pult.promptbox.contents-draft-3";
+const LEGACY_PROJECT_DRAFT_KEY = "pult.promptbox.contents-proj_prompt-draft-3";
 
 function storedDraft(text: string): string {
   return JSON.stringify({ text, attachments: [] });
@@ -265,7 +265,7 @@ describe("usePromptDraftStorage", () => {
     );
 
     expect(result.current.storageKey).toBe(
-      "bb.promptbox.contents-proj_prompt-thr_followup-3",
+      "pult.promptbox.contents-proj_prompt-thr_followup-3",
     );
   });
 
@@ -278,7 +278,7 @@ describe("usePromptDraftStorage", () => {
     );
 
     expect(result.current.storageKey).toBe(
-      "bb.promptbox.contents-automation-edit-auto_watchdog-3",
+      "pult.promptbox.contents-automation-edit-auto_watchdog-3",
     );
   });
 });

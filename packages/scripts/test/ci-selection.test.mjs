@@ -30,7 +30,7 @@ function fixture() {
   put(
     "package.json",
     JSON.stringify({
-      name: "bb",
+      name: "pult",
       private: true,
       packageManager: "pnpm@9.15.0",
     }),
@@ -41,7 +41,7 @@ function fixture() {
   );
   put(
     "pnpm-lock.yaml",
-    "lockfileVersion: '9.0'\nimporters:\n  .: {}\n  apps/app:\n    dependencies:\n      '@bb/config':\n        specifier: workspace:*\n        version: link:../../packages/config\n  packages/config: {}\n  packages/text-utils: {}\n  apps/mobile: {}\n  plugins/with-app: {}\n  plugins/server-only: {}\n",
+    "lockfileVersion: '9.0'\nimporters:\n  .: {}\n  apps/app:\n    dependencies:\n      '@pult/config':\n        specifier: workspace:*\n        version: link:../../packages/config\n  packages/config: {}\n  packages/text-utils: {}\n  apps/mobile: {}\n  plugins/with-app: {}\n  plugins/server-only: {}\n",
   );
   put(
     "turbo.json",
@@ -55,15 +55,15 @@ function fixture() {
       },
     }),
   );
-  for (const [path, name, dependencies, bb] of [
-    ["apps/app", "@bb/app", { "@bb/config": "workspace:*" }],
-    ["packages/config", "@bb/config", {}],
-    ["packages/text-utils", "@bb/text-utils", {}],
-    ["apps/mobile", "@bb/mobile", {}],
-    ["plugins/with-app", "bb-plugin-with-app", {}, { app: "./app.tsx" }],
+  for (const [path, name, dependencies, pult] of [
+    ["apps/app", "@pult/app", { "@pult/config": "workspace:*" }],
+    ["packages/config", "@pult/config", {}],
+    ["packages/text-utils", "@pult/text-utils", {}],
+    ["apps/mobile", "@pult/mobile", {}],
+    ["plugins/with-app", "pult-plugin-with-app", {}, { app: "./app.tsx" }],
     [
       "plugins/server-only",
-      "bb-plugin-server-only",
+      "pult-plugin-server-only",
       {},
       { server: "./server.ts" },
     ],
@@ -73,7 +73,7 @@ function fixture() {
       JSON.stringify({
         name,
         version: "1.0.0",
-        bb,
+        pult,
         scripts: {
           test: "echo test",
           build: "echo build",
@@ -165,8 +165,8 @@ it("selects app checks without provisioning unrelated Windows or package smoke j
   expect(plan.packaging).toBe(false);
   expect(plan.foundation).toBe(false);
   expect(plan.forks).toBe(false);
-  expect(plan.staticFilters).toContain("--filter=@bb/app");
-  expect(plan.staticFilters).not.toContain("@bb/text-utils");
+  expect(plan.staticFilters).toContain("--filter=@pult/app");
+  expect(plan.staticFilters).not.toContain("@pult/text-utils");
 }, 30_000);
 
 it("omits mobile installs only when the selected tests do not include mobile", () => {
@@ -205,18 +205,18 @@ it("keeps dependent app tests and Windows foundation checks for shared configura
   const plan = fixture().plan("packages/config/src/index.ts");
   expect(
     plan.tests.include.some((entry) =>
-      entry.filter.includes("--filter=@bb/app"),
+      entry.filter.includes("--filter=@pult/app"),
     ),
   ).toBe(true);
   expect(
     plan["windows-tests"].include.some((entry) =>
-      entry.filter.includes("--filter=@bb/app"),
+      entry.filter.includes("--filter=@pult/app"),
     ),
   ).toBe(true);
   expect(plan.foundation).toBe(true);
-  expect(plan.staticFilters).toContain("--filter=@bb/config");
-  expect(plan.staticFilters).toContain("--filter=@bb/app");
-  expect(plan.staticFilters).not.toContain("@bb/text-utils");
+  expect(plan.staticFilters).toContain("--filter=@pult/config");
+  expect(plan.staticFilters).toContain("--filter=@pult/app");
+  expect(plan.staticFilters).not.toContain("@pult/text-utils");
 }, 30_000);
 
 it("retains Windows and package smokes for frontend build configuration", () => {
@@ -404,7 +404,7 @@ it("compares a refreshed PR merge against its actual base without treating unrel
   expect(selected["windows-tests"].include).toEqual([]);
   expect(
     selected.tests.include.every(
-      (entry) => entry.filter === "--filter=@bb/app",
+      (entry) => entry.filter === "--filter=@pult/app",
     ),
   ).toBe(true);
 }, 60_000);

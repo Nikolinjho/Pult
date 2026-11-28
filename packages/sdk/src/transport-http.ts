@@ -1,12 +1,12 @@
-import { createApiClient } from "@bb/server-contract";
+import { createApiClient } from "@pult/server-contract";
 import { readJsonResponse, resolveResponse } from "./response.js";
-import type { BbSdkTransport, CreateHttpTransportArgs } from "./transport.js";
+import type { PultSdkTransport, CreateHttpTransportArgs } from "./transport.js";
 
 const SAME_ORIGIN_BASE_URL = "";
 
 export function createHttpTransport(
   args: CreateHttpTransportArgs,
-): BbSdkTransport {
+): PultSdkTransport {
   const baseUrl = args.baseUrl ?? SAME_ORIGIN_BASE_URL;
   const fetchImpl = args.fetch ?? fetch;
   const client = createApiClient(baseUrl, { fetch: fetchImpl });

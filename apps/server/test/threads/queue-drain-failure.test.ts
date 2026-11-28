@@ -2,8 +2,8 @@ import {
   claimQueuedThreadMessageGroup,
   getQueuedThreadMessage,
   setQueuedThreadMessageFailureReason,
-} from "@bb/db";
-import type { PluginHookName } from "@get-bb/plugin-sdk";
+} from "@pult/db";
+import type { PluginHookName } from "@pult/plugin-sdk";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../../src/errors.js";
 import {
@@ -27,7 +27,7 @@ import {
   seedTurnStarted,
 } from "../helpers/seed.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 const WORKSPACE_PATH = "/tmp/queue-drain-failure-project";
 

@@ -1,17 +1,17 @@
 import {
   rpcInvalidationTags,
   type ContractTagDeclarations,
-} from "@get-bb/plugin-sdk/internal/rpc-tags";
+} from "@pult/plugin-sdk/internal/rpc-tags";
 import {
   createThreadEventGate,
   type ThreadEventGate,
-} from "@get-bb/plugin-sdk/internal/thread-event-gate";
+} from "@pult/plugin-sdk/internal/thread-event-gate";
 import {
   environmentCompositionSchema,
   validateServerAccessProviderDeclaration,
   type NormalizedPluginEnvironmentComposition,
   type NormalizedPluginInteractionRequest,
-} from "@get-bb/plugin-sdk/internal/host-policy";
+} from "@pult/plugin-sdk/internal/host-policy";
 import { createMachineBootstrapApi } from "../machines/bootstrap.js";
 import type { MachineEnrollments } from "../machines/enrollments.js";
 import { listServerAccessProviders } from "./plugin-server-access-registry.js";
@@ -30,8 +30,8 @@ import {
   setPluginKvValue,
   type DbConnection,
   type WalCheckpointer,
-} from "@bb/db";
-import type { ThreadEventItemPresentation } from "@bb/domain";
+} from "@pult/db";
+import type { ThreadEventItemPresentation } from "@pult/domain";
 import type {
   BbPluginApi,
   PluginAgentConfiguration,
@@ -86,7 +86,7 @@ import type {
   StandardSchemaV1,
   PluginRpcContract,
   ExperimentalPluginRpcHandlerContext,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import {
   KV_VALUE_MAX_BYTES,
   normalizeAgentToolRegistration,
@@ -118,22 +118,22 @@ import {
   validateSettingsUpdate,
   validatePluginAiServiceDeclaration,
   validatePluginProviderDeclaration,
-} from "@get-bb/plugin-sdk/internal/host-policy";
+} from "@pult/plugin-sdk/internal/host-policy";
 import type {
   NormalizedPluginAiService,
   NormalizedPluginEnvironmentProvider,
   NormalizedPluginMachineProvider,
   NormalizedPluginProviderDeclaration,
-} from "@get-bb/plugin-sdk/internal/host-policy";
-import { createRetiredEnvironmentMembers } from "@bb/sdk";
+} from "@pult/plugin-sdk/internal/host-policy";
+import { createRetiredEnvironmentMembers } from "@pult/sdk";
 import type {
-  BbSdk,
+  PultSdk,
   ThreadForkArgs,
   PluginThreadMetadataListArgs,
   ThreadPluginMetadataArgs,
   ThreadPluginMetadataUpdateArgs,
   ThreadSpawnArgs,
-} from "@bb/sdk";
+} from "@pult/sdk";
 import { requestEnvironmentProviderRecheck } from "./plugin-environment-provider-registry.js";
 import { requestServerAccessRecheck } from "./plugin-server-access-registry.js";
 import {
@@ -156,7 +156,7 @@ export type {
   PluginMentionTrigger,
   PluginThreadEventName,
   PluginThreadEventPayloads,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 
 export class PluginContextStaleError extends Error {
   constructor(readonly pluginId: string) {
@@ -182,7 +182,7 @@ export type PluginHookRecords = {
   [K in PluginHookName]: PluginHookHandler<K> | null;
 };
 
-/** Per-event handler lists recorded by `bb.events.on`; dropped with the handle. */
+/** Per-event handler lists recorded by `pult.events.on`; dropped with the handle. */
 type PluginThreadEventHandlers = {
   [E in PluginThreadEventName]: Array<PluginThreadEventHandler<E>>;
 };
@@ -269,7 +269,7 @@ type PluginSettingsListener = (
 export interface PluginApiHandle {
   api: BbPluginApi;
   disposeHooks: Array<() => void | Promise<void>>;
-  /** Handlers recorded by `bb.onInstall`; run once after a fresh install. */
+  /** Handlers recorded by `pult.onInstall`; run once after a fresh install. */
   installHandlers: Array<() => void | Promise<void>>;
   settings: {
     descriptors: PluginSettingDescriptors;
@@ -282,16 +282,16 @@ export interface PluginApiHandle {
    * `threads.fork` call may have created until that call has returned to it.
    */
   threadEventGate: ThreadEventGate;
-  /** Hook handlers recorded by `bb.experimental_hooks.on`. */
+  /** Hook handlers recorded by `pult.experimental_hooks.on`. */
   hooks: PluginHookRecords;
   environmentCompositions: Map<string, NormalizedPluginEnvironmentComposition>;
   environmentProviders: Map<string, NormalizedPluginEnvironmentProvider>;
   machineProviders: Map<string, NormalizedPluginMachineProvider>;
   serverAccessProviders: Map<
     string,
-    import("@get-bb/plugin-sdk").ServerAccessProviderDeclaration
+    import("@pult/plugin-sdk").ServerAccessProviderDeclaration
   >;
-  /** HTTP routes recorded by `bb.http.route`; dropped with the handle. */
+  /** HTTP routes recorded by `pult.http.route`; dropped with the handle. */
   httpRoutes: PluginHttpRouteRecord[];
   websocketRoutes: PluginWebSocketRouteRecord[];
   rpcHandlers: Map<string, PluginRpcHandler>;
@@ -363,7 +363,7 @@ function withPluginThreadAttribution<
 }
 
 function wrapSdkForPlugin(
-  sdk: BbSdk,
+  sdk: PultSdk,
   pluginId: string,
   threadEventGate: ThreadEventGate,
 ): PluginBbSdk {
@@ -508,13 +508,13 @@ export function createPluginApi(options: {
   db: DbConnection;
   dataDir: string;
   walCheckpointer: Pick<WalCheckpointer, "attach" | "detach"> | null;
-  getSdk: () => BbSdk | undefined;
+  getSdk: () => PultSdk | undefined;
   getMachineEnrollments: () => MachineEnrollments;
   getAppUrl: () => string | null;
   getLoopbackBaseUrl: () => string | undefined;
   /**
    * This load's rpc caller token, attached to the plugin's
-   * `bb.sdk.plugins.callRpc` requests so handlers see it as the caller.
+   * `pult.sdk.plugins.callRpc` requests so handlers see it as the caller.
    * Revoked when the handle is invalidated.
    */
   rpcCaller: PluginRpcCallerCredential;
@@ -532,13 +532,13 @@ export function createPluginApi(options: {
   reportRegistrationProblem: (message: string) => void;
   /**
    * Schedules a re-attempt of every plugin-queued row
-   * (`bb.experimental_hooks.recheck`). Coalescing, pacing and the walk
+   * (`pult.experimental_hooks.recheck`). Coalescing, pacing and the walk
    * itself belong to the queue; this only asks for it.
    */
   requestQueueDrain: () => void;
   /**
    * The names this plugin's manifest declares under
-   * `bb.branding.experimental_icons`: what a namespaced glyph
+   * `pult.branding.experimental_icons`: what a namespaced glyph
    * (`"<pluginId>/<name>"`) in a tool presentation or a provider icon must
    * name. Empty when the manifest declares none.
    */
@@ -658,7 +658,7 @@ export function createPluginApi(options: {
   const machineProviders = new Map<string, NormalizedPluginMachineProvider>();
   const serverAccessProviders = new Map<
     string,
-    import("@get-bb/plugin-sdk").ServerAccessProviderDeclaration
+    import("@pult/plugin-sdk").ServerAccessProviderDeclaration
   >();
   const httpRoutes: PluginHttpRouteRecord[] = [];
   const websocketRoutes: PluginWebSocketRouteRecord[] = [];
@@ -1081,7 +1081,7 @@ export function createPluginApi(options: {
       const baseUrl = getLoopbackBaseUrl();
       if (baseUrl === undefined) {
         throw new Error(
-          "bb.server.loopbackBaseUrl is not available until the server is listening — " +
+          "pult.server.loopbackBaseUrl is not available until the server is listening — " +
             "use it inside handlers, services, or timers, not at factory load time",
         );
       }
@@ -1293,7 +1293,7 @@ export function createPluginApi(options: {
       const provider =
         validatePluginEnvironmentProviderDeclaration(declaration);
       if (provider.apiVersion === 1) {
-        const problem = `environment provider "${provider.id}" uses the version-1 provider API, which bb still runs but will remove. Declare apiVersion: 2 and use locate(), branchName() and setup()`;
+        const problem = `environment provider "${provider.id}" uses the version-1 provider API, which Pult still runs but will remove. Declare apiVersion: 2 and use locate(), branchName() and setup()`;
         if (activated) reportRegistrationProblem(problem);
         else pendingRegistrationProblems.push(problem);
       }
@@ -1317,7 +1317,7 @@ export function createPluginApi(options: {
     },
   };
 
-  const experimental_serverAccess: import("@get-bb/plugin-sdk").PluginServerAccess =
+  const experimental_serverAccess: import("@pult/plugin-sdk").PluginServerAccess =
     {
       register(declaration) {
         assertLive();
@@ -1427,7 +1427,7 @@ export function createPluginApi(options: {
       const loopbackBaseUrl = getLoopbackBaseUrl();
       if (!getSdk() || loopbackBaseUrl === undefined) {
         throw new Error(
-          "bb.sdk is not available until the server is listening — " +
+          "pult.sdk is not available until the server is listening — " +
             "use it inside handlers, services, or timers, not at factory load time",
         );
       }

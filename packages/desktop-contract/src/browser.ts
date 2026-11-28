@@ -1,57 +1,57 @@
-import { jsonValueSchema } from "@bb/domain";
+import { jsonValueSchema } from "@pult/domain";
 import { z } from "zod";
 import {
   desktopBrowserImportSelectionSchema,
   type DesktopBrowserImportOutcome,
   type DesktopBrowserImportSource,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 
-export const BB_DESKTOP_BROWSER_MAX_URL_LENGTH = 4096;
-export const BB_DESKTOP_BROWSER_MAX_TITLE_LENGTH = 1024;
+export const PULT_DESKTOP_BROWSER_MAX_URL_LENGTH = 4096;
+export const PULT_DESKTOP_BROWSER_MAX_TITLE_LENGTH = 1024;
 
-export const bbDesktopBrowserTargetSchema = z
+export const pultDesktopBrowserTargetSchema = z
   .object({
     hostId: z.string().min(1),
     instanceId: z.string().min(1),
     generation: z.string().min(1),
   })
   .strict();
-export type BbDesktopBrowserTarget = z.infer<
-  typeof bbDesktopBrowserTargetSchema
+export type PultDesktopBrowserTarget = z.infer<
+  typeof pultDesktopBrowserTargetSchema
 >;
 
-export const bbDesktopBrowserControlSchema = z
+export const pultDesktopBrowserControlSchema = z
   .object({
     leaseId: z.string().min(1),
     controllerLabel: z.string().min(1),
     expiresAt: z.number().int().positive(),
   })
   .strict();
-export type BbDesktopBrowserControl = z.infer<
-  typeof bbDesktopBrowserControlSchema
+export type PultDesktopBrowserControl = z.infer<
+  typeof pultDesktopBrowserControlSchema
 >;
-export const bbDesktopBrowserControlStateSchema = z
+export const pultDesktopBrowserControlStateSchema = z
   .object({
     tabId: z.string().min(1),
     threadId: z.string().min(1),
-    control: bbDesktopBrowserControlSchema.nullable(),
+    control: pultDesktopBrowserControlSchema.nullable(),
   })
   .strict();
-export type BbDesktopBrowserControlState = z.infer<
-  typeof bbDesktopBrowserControlStateSchema
+export type PultDesktopBrowserControlState = z.infer<
+  typeof pultDesktopBrowserControlStateSchema
 >;
-export const bbDesktopBrowserRevealRequestSchema = z
+export const pultDesktopBrowserRevealRequestSchema = z
   .object({
     tabId: z.string().min(1),
     threadId: z.string().min(1),
-    desktopTarget: bbDesktopBrowserTargetSchema,
+    desktopTarget: pultDesktopBrowserTargetSchema,
   })
   .strict();
-export type BbDesktopBrowserRevealRequest = z.infer<
-  typeof bbDesktopBrowserRevealRequestSchema
+export type PultDesktopBrowserRevealRequest = z.infer<
+  typeof pultDesktopBrowserRevealRequestSchema
 >;
 
-const bbDesktopBrowserViewBoundsSchema = z
+const pultDesktopBrowserViewBoundsSchema = z
   .object({
     x: z.number().int(),
     y: z.number().int(),
@@ -59,11 +59,11 @@ const bbDesktopBrowserViewBoundsSchema = z
     height: z.number().int().nonnegative(),
   })
   .strict();
-export type BbDesktopBrowserViewBounds = z.infer<
-  typeof bbDesktopBrowserViewBoundsSchema
+export type PultDesktopBrowserViewBounds = z.infer<
+  typeof pultDesktopBrowserViewBoundsSchema
 >;
 
-export interface BbDesktopBrowserViewportBounds {
+export interface PultDesktopBrowserViewportBounds {
   width: number;
   height: number;
 }
@@ -74,18 +74,18 @@ interface ClampIntegerToRangeArgs {
   value: number;
 }
 
-interface ClampBbDesktopBrowserViewBoundsArgs {
-  bounds: BbDesktopBrowserViewBounds;
-  viewport: BbDesktopBrowserViewportBounds;
+interface ClampPultDesktopBrowserViewBoundsArgs {
+  bounds: PultDesktopBrowserViewBounds;
+  viewport: PultDesktopBrowserViewportBounds;
 }
 
 function clampIntegerToRange(args: ClampIntegerToRangeArgs): number {
   return Math.min(Math.max(args.value, args.min), args.max);
 }
 
-export function clampBbDesktopBrowserViewBounds(
-  args: ClampBbDesktopBrowserViewBoundsArgs,
-): BbDesktopBrowserViewBounds {
+export function clampPultDesktopBrowserViewBounds(
+  args: ClampPultDesktopBrowserViewBoundsArgs,
+): PultDesktopBrowserViewBounds {
   const viewportRight = Math.max(0, Math.round(args.viewport.width));
   const viewportBottom = Math.max(0, Math.round(args.viewport.height));
   const x = clampIntegerToRange({
@@ -117,150 +117,150 @@ export function clampBbDesktopBrowserViewBounds(
   };
 }
 
-export const bbDesktopBrowserAttachRequestSchema = z
+export const pultDesktopBrowserAttachRequestSchema = z
   .object({
     tabId: z.string().min(1),
     threadId: z.string().min(1),
-    url: z.string().max(BB_DESKTOP_BROWSER_MAX_URL_LENGTH),
+    url: z.string().max(PULT_DESKTOP_BROWSER_MAX_URL_LENGTH),
     existingOnly: z.literal(true).optional(),
-    bounds: bbDesktopBrowserViewBoundsSchema,
+    bounds: pultDesktopBrowserViewBoundsSchema,
     visible: z.boolean(),
   })
   .strict();
-export type BbDesktopBrowserAttachRequest = z.infer<
-  typeof bbDesktopBrowserAttachRequestSchema
+export type PultDesktopBrowserAttachRequest = z.infer<
+  typeof pultDesktopBrowserAttachRequestSchema
 >;
 
-export const bbDesktopBrowserNavigateRequestSchema = z
+export const pultDesktopBrowserNavigateRequestSchema = z
   .object({
     tabId: z.string().min(1),
-    url: z.string().min(1).max(BB_DESKTOP_BROWSER_MAX_URL_LENGTH),
+    url: z.string().min(1).max(PULT_DESKTOP_BROWSER_MAX_URL_LENGTH),
   })
   .strict();
-export type BbDesktopBrowserNavigateRequest = z.infer<
-  typeof bbDesktopBrowserNavigateRequestSchema
+export type PultDesktopBrowserNavigateRequest = z.infer<
+  typeof pultDesktopBrowserNavigateRequestSchema
 >;
 
-export const bbDesktopBrowserSetBoundsRequestSchema = z
+export const pultDesktopBrowserSetBoundsRequestSchema = z
   .object({
     tabId: z.string().min(1),
-    bounds: bbDesktopBrowserViewBoundsSchema,
+    bounds: pultDesktopBrowserViewBoundsSchema,
   })
   .strict();
-export type BbDesktopBrowserSetBoundsRequest = z.infer<
-  typeof bbDesktopBrowserSetBoundsRequestSchema
+export type PultDesktopBrowserSetBoundsRequest = z.infer<
+  typeof pultDesktopBrowserSetBoundsRequestSchema
 >;
 
-export const bbDesktopBrowserSetVisibleRequestSchema = z
+export const pultDesktopBrowserSetVisibleRequestSchema = z
   .object({
     tabId: z.string().min(1),
     visible: z.boolean(),
   })
   .strict();
-export type BbDesktopBrowserSetVisibleRequest = z.infer<
-  typeof bbDesktopBrowserSetVisibleRequestSchema
+export type PultDesktopBrowserSetVisibleRequest = z.infer<
+  typeof pultDesktopBrowserSetVisibleRequestSchema
 >;
 
-export const bbDesktopBrowserTabRefSchema = z
+export const pultDesktopBrowserTabRefSchema = z
   .object({
     tabId: z.string().min(1),
   })
   .strict();
-export type BbDesktopBrowserTabRef = z.infer<
-  typeof bbDesktopBrowserTabRefSchema
+export type PultDesktopBrowserTabRef = z.infer<
+  typeof pultDesktopBrowserTabRefSchema
 >;
 
-export const bbDesktopBrowserSetThreadDiscardedRequestSchema = z
+export const pultDesktopBrowserSetThreadDiscardedRequestSchema = z
   .object({
     threadId: z.string().min(1),
     discarded: z.boolean(),
   })
   .strict();
-export type BbDesktopBrowserSetThreadDiscardedRequest = z.infer<
-  typeof bbDesktopBrowserSetThreadDiscardedRequestSchema
+export type PultDesktopBrowserSetThreadDiscardedRequest = z.infer<
+  typeof pultDesktopBrowserSetThreadDiscardedRequestSchema
 >;
 
-export const bbDesktopBrowserStateSchema = z
+export const pultDesktopBrowserStateSchema = z
   .object({
     tabId: z.string().min(1),
-    url: z.string().max(BB_DESKTOP_BROWSER_MAX_URL_LENGTH),
-    title: z.string().max(BB_DESKTOP_BROWSER_MAX_TITLE_LENGTH).nullable(),
+    url: z.string().max(PULT_DESKTOP_BROWSER_MAX_URL_LENGTH),
+    title: z.string().max(PULT_DESKTOP_BROWSER_MAX_TITLE_LENGTH).nullable(),
     faviconUrl: z
       .string()
-      .max(BB_DESKTOP_BROWSER_MAX_URL_LENGTH)
+      .max(PULT_DESKTOP_BROWSER_MAX_URL_LENGTH)
       .nullable()
       .optional(),
     faviconUrls: z
-      .array(z.string().max(BB_DESKTOP_BROWSER_MAX_URL_LENGTH))
+      .array(z.string().max(PULT_DESKTOP_BROWSER_MAX_URL_LENGTH))
       .max(8)
       .optional(),
     isLoading: z.boolean(),
     canGoBack: z.boolean(),
     canGoForward: z.boolean(),
-    errorText: z.string().max(BB_DESKTOP_BROWSER_MAX_TITLE_LENGTH).nullable(),
+    errorText: z.string().max(PULT_DESKTOP_BROWSER_MAX_TITLE_LENGTH).nullable(),
   })
   .strict();
-export type BbDesktopBrowserState = z.infer<typeof bbDesktopBrowserStateSchema>;
+export type PultDesktopBrowserState = z.infer<typeof pultDesktopBrowserStateSchema>;
 
-export const bbDesktopBrowserOpenTabRequestSchema = z
+export const pultDesktopBrowserOpenTabRequestSchema = z
   .object({
-    url: z.string().min(1).max(BB_DESKTOP_BROWSER_MAX_URL_LENGTH),
+    url: z.string().min(1).max(PULT_DESKTOP_BROWSER_MAX_URL_LENGTH),
   })
   .strict();
-export type BbDesktopBrowserOpenTabRequest = z.infer<
-  typeof bbDesktopBrowserOpenTabRequestSchema
+export type PultDesktopBrowserOpenTabRequest = z.infer<
+  typeof pultDesktopBrowserOpenTabRequestSchema
 >;
 
-export const bbDesktopBrowserScopedOpenTabRequestSchema = z
+export const pultDesktopBrowserScopedOpenTabRequestSchema = z
   .object({
     tabId: z.string().min(1),
-    url: z.string().min(1).max(BB_DESKTOP_BROWSER_MAX_URL_LENGTH),
+    url: z.string().min(1).max(PULT_DESKTOP_BROWSER_MAX_URL_LENGTH),
   })
   .strict();
-export type BbDesktopBrowserScopedOpenTabRequest = z.infer<
-  typeof bbDesktopBrowserScopedOpenTabRequestSchema
+export type PultDesktopBrowserScopedOpenTabRequest = z.infer<
+  typeof pultDesktopBrowserScopedOpenTabRequestSchema
 >;
 
-const BB_DESKTOP_BROWSER_MAX_SNAPSHOT_DATA_URL_LENGTH = 8_388_608;
+const PULT_DESKTOP_BROWSER_MAX_SNAPSHOT_DATA_URL_LENGTH = 8_388_608;
 
-export const bbDesktopBrowserSnapshotSchema = z
+export const pultDesktopBrowserSnapshotSchema = z
   .object({
     tabId: z.string().min(1),
     dataUrl: z
       .string()
-      .max(BB_DESKTOP_BROWSER_MAX_SNAPSHOT_DATA_URL_LENGTH)
+      .max(PULT_DESKTOP_BROWSER_MAX_SNAPSHOT_DATA_URL_LENGTH)
       .nullable(),
   })
   .strict();
-export type BbDesktopBrowserSnapshot = z.infer<
-  typeof bbDesktopBrowserSnapshotSchema
+export type PultDesktopBrowserSnapshot = z.infer<
+  typeof pultDesktopBrowserSnapshotSchema
 >;
 
-export const BB_DESKTOP_BROWSER_MAX_FIND_TEXT_LENGTH = 1024;
+export const PULT_DESKTOP_BROWSER_MAX_FIND_TEXT_LENGTH = 1024;
 
-export const bbDesktopBrowserFindInPageRequestSchema = z
+export const pultDesktopBrowserFindInPageRequestSchema = z
   .object({
     tabId: z.string().min(1),
-    text: z.string().min(1).max(BB_DESKTOP_BROWSER_MAX_FIND_TEXT_LENGTH),
+    text: z.string().min(1).max(PULT_DESKTOP_BROWSER_MAX_FIND_TEXT_LENGTH),
     forward: z.boolean(),
     newSession: z.boolean(),
   })
   .strict();
-export type BbDesktopBrowserFindInPageRequest = z.infer<
-  typeof bbDesktopBrowserFindInPageRequestSchema
+export type PultDesktopBrowserFindInPageRequest = z.infer<
+  typeof pultDesktopBrowserFindInPageRequestSchema
 >;
 
-export const bbDesktopBrowserStopFindInPageRequestSchema = z
+export const pultDesktopBrowserStopFindInPageRequestSchema = z
   .object({
     tabId: z.string().min(1),
     action: z.enum(["clearSelection", "keepSelection", "activateSelection"]),
   })
   .strict();
-export type BbDesktopBrowserStopFindInPageRequest = z.infer<
-  typeof bbDesktopBrowserStopFindInPageRequestSchema
+export type PultDesktopBrowserStopFindInPageRequest = z.infer<
+  typeof pultDesktopBrowserStopFindInPageRequestSchema
 >;
 
-export const bbDesktopBrowserFindResultSchema = z
+export const pultDesktopBrowserFindResultSchema = z
   .object({
     tabId: z.string().min(1),
     requestId: z.number().int(),
@@ -269,129 +269,129 @@ export const bbDesktopBrowserFindResultSchema = z
     finalUpdate: z.boolean(),
   })
   .strict();
-export type BbDesktopBrowserFindResult = z.infer<
-  typeof bbDesktopBrowserFindResultSchema
+export type PultDesktopBrowserFindResult = z.infer<
+  typeof pultDesktopBrowserFindResultSchema
 >;
 
-export const BB_DESKTOP_BROWSER_MAX_PAGE_EXPRESSION_LENGTH = 4_000_000;
-export const BB_DESKTOP_BROWSER_MAX_PAGE_CHANNEL_LENGTH = 256;
+export const PULT_DESKTOP_BROWSER_MAX_PAGE_EXPRESSION_LENGTH = 4_000_000;
+export const PULT_DESKTOP_BROWSER_MAX_PAGE_CHANNEL_LENGTH = 256;
 
-export const bbDesktopBrowserPageWorldSchema = z.enum(["main", "isolated"]);
+export const pultDesktopBrowserPageWorldSchema = z.enum(["main", "isolated"]);
 
-export const bbDesktopBrowserEvaluateRequestSchema = z
+export const pultDesktopBrowserEvaluateRequestSchema = z
   .object({
     tabId: z.string().min(1),
     expression: z
       .string()
       .min(1)
-      .max(BB_DESKTOP_BROWSER_MAX_PAGE_EXPRESSION_LENGTH),
-    world: bbDesktopBrowserPageWorldSchema,
-    channel: z.string().min(1).max(BB_DESKTOP_BROWSER_MAX_PAGE_CHANNEL_LENGTH),
+      .max(PULT_DESKTOP_BROWSER_MAX_PAGE_EXPRESSION_LENGTH),
+    world: pultDesktopBrowserPageWorldSchema,
+    channel: z.string().min(1).max(PULT_DESKTOP_BROWSER_MAX_PAGE_CHANNEL_LENGTH),
   })
   .strict();
-export type BbDesktopBrowserEvaluateRequest = z.infer<
-  typeof bbDesktopBrowserEvaluateRequestSchema
+export type PultDesktopBrowserEvaluateRequest = z.infer<
+  typeof pultDesktopBrowserEvaluateRequestSchema
 >;
 
-export const bbDesktopBrowserEvaluateResultSchema = z.discriminatedUnion("ok", [
+export const pultDesktopBrowserEvaluateResultSchema = z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(true), value: jsonValueSchema }).strict(),
   z.object({ ok: z.literal(false), error: z.string() }).strict(),
 ]);
-export type BbDesktopBrowserEvaluateResult = z.infer<
-  typeof bbDesktopBrowserEvaluateResultSchema
+export type PultDesktopBrowserEvaluateResult = z.infer<
+  typeof pultDesktopBrowserEvaluateResultSchema
 >;
 
-export const bbDesktopBrowserPageMessageSchema = z
+export const pultDesktopBrowserPageMessageSchema = z
   .object({
     tabId: z.string().min(1),
-    channel: z.string().min(1).max(BB_DESKTOP_BROWSER_MAX_PAGE_CHANNEL_LENGTH),
+    channel: z.string().min(1).max(PULT_DESKTOP_BROWSER_MAX_PAGE_CHANNEL_LENGTH),
     data: jsonValueSchema,
   })
   .strict();
-export type BbDesktopBrowserPageMessage = z.infer<
-  typeof bbDesktopBrowserPageMessageSchema
+export type PultDesktopBrowserPageMessage = z.infer<
+  typeof pultDesktopBrowserPageMessageSchema
 >;
-export type BbDesktopBrowserPageMessageHandler = (
-  message: BbDesktopBrowserPageMessage,
+export type PultDesktopBrowserPageMessageHandler = (
+  message: PultDesktopBrowserPageMessage,
 ) => void;
 
-export type BbDesktopBrowserStateHandler = (
-  state: BbDesktopBrowserState,
+export type PultDesktopBrowserStateHandler = (
+  state: PultDesktopBrowserState,
 ) => void;
-export type BbDesktopBrowserOpenTabHandler = (
-  request: BbDesktopBrowserOpenTabRequest,
+export type PultDesktopBrowserOpenTabHandler = (
+  request: PultDesktopBrowserOpenTabRequest,
 ) => void;
-export type BbDesktopBrowserScopedOpenTabHandler = (
-  request: BbDesktopBrowserScopedOpenTabRequest,
+export type PultDesktopBrowserScopedOpenTabHandler = (
+  request: PultDesktopBrowserScopedOpenTabRequest,
 ) => void;
-export type BbDesktopBrowserSnapshotHandler = (
-  snapshot: BbDesktopBrowserSnapshot,
+export type PultDesktopBrowserSnapshotHandler = (
+  snapshot: PultDesktopBrowserSnapshot,
 ) => void;
-export type BbDesktopBrowserFocusHandler = (tabId: string) => void;
-export type BbDesktopBrowserFindResultHandler = (
-  result: BbDesktopBrowserFindResult,
+export type PultDesktopBrowserFocusHandler = (tabId: string) => void;
+export type PultDesktopBrowserFindResultHandler = (
+  result: PultDesktopBrowserFindResult,
 ) => void;
-export type BbDesktopBrowserUnsubscribe = () => void;
+export type PultDesktopBrowserUnsubscribe = () => void;
 
-export const bbDesktopBrowserImportCookiesRequestSchema =
+export const pultDesktopBrowserImportCookiesRequestSchema =
   desktopBrowserImportSelectionSchema;
-export type BbDesktopBrowserImportCookiesRequest = z.infer<
-  typeof bbDesktopBrowserImportCookiesRequestSchema
+export type PultDesktopBrowserImportCookiesRequest = z.infer<
+  typeof pultDesktopBrowserImportCookiesRequestSchema
 >;
-export type BbDesktopBrowserImportSourcesResult = {
+export type PultDesktopBrowserImportSourcesResult = {
   sources: DesktopBrowserImportSource[];
 };
-export type BbDesktopBrowserImportCookiesResult = DesktopBrowserImportOutcome;
+export type PultDesktopBrowserImportCookiesResult = DesktopBrowserImportOutcome;
 
-export interface BbDesktopBrowserApi {
-  listImportSources?(): Promise<BbDesktopBrowserImportSourcesResult>;
+export interface PultDesktopBrowserApi {
+  listImportSources?(): Promise<PultDesktopBrowserImportSourcesResult>;
   importCookies?(
-    request: BbDesktopBrowserImportCookiesRequest,
-  ): Promise<BbDesktopBrowserImportCookiesResult>;
+    request: PultDesktopBrowserImportCookiesRequest,
+  ): Promise<PultDesktopBrowserImportCookiesResult>;
   openFullDiskAccessSettings?(): void;
-  getTarget?(): Promise<BbDesktopBrowserTarget | null>;
-  getControl?(tabId: string): Promise<BbDesktopBrowserControlState | null>;
+  getTarget?(): Promise<PultDesktopBrowserTarget | null>;
+  getControl?(tabId: string): Promise<PultDesktopBrowserControlState | null>;
   releaseControl?(tabId: string): void;
   onControl?(
-    listener: (state: BbDesktopBrowserControlState) => void,
-  ): BbDesktopBrowserUnsubscribe;
+    listener: (state: PultDesktopBrowserControlState) => void,
+  ): PultDesktopBrowserUnsubscribe;
   onReveal?(
-    listener: (request: BbDesktopBrowserRevealRequest) => void,
-  ): BbDesktopBrowserUnsubscribe;
-  attach(request: BbDesktopBrowserAttachRequest): void;
+    listener: (request: PultDesktopBrowserRevealRequest) => void,
+  ): PultDesktopBrowserUnsubscribe;
+  attach(request: PultDesktopBrowserAttachRequest): void;
   detach(tabId: string): void;
-  setThreadDiscarded?(request: BbDesktopBrowserSetThreadDiscardedRequest): void;
+  setThreadDiscarded?(request: PultDesktopBrowserSetThreadDiscardedRequest): void;
   listThreadIdsWithTabs?(): Promise<string[]>;
-  navigate(request: BbDesktopBrowserNavigateRequest): void;
+  navigate(request: PultDesktopBrowserNavigateRequest): void;
   goBack(tabId: string): void;
   goForward(tabId: string): void;
   reload(tabId: string): void;
   setChromeFocus?(tabId: string, focused: boolean): void;
   stop(tabId: string): void;
   focus?(tabId: string): void;
-  setBounds(request: BbDesktopBrowserSetBoundsRequest): void;
-  setVisible(request: BbDesktopBrowserSetVisibleRequest): void;
-  setVisibleWithoutFocus?(request: BbDesktopBrowserSetVisibleRequest): void;
-  onState(listener: BbDesktopBrowserStateHandler): BbDesktopBrowserUnsubscribe;
+  setBounds(request: PultDesktopBrowserSetBoundsRequest): void;
+  setVisible(request: PultDesktopBrowserSetVisibleRequest): void;
+  setVisibleWithoutFocus?(request: PultDesktopBrowserSetVisibleRequest): void;
+  onState(listener: PultDesktopBrowserStateHandler): PultDesktopBrowserUnsubscribe;
   onOpenTab(
-    listener: BbDesktopBrowserOpenTabHandler,
-  ): BbDesktopBrowserUnsubscribe;
+    listener: PultDesktopBrowserOpenTabHandler,
+  ): PultDesktopBrowserUnsubscribe;
   onScopedOpenTab?(
-    listener: BbDesktopBrowserScopedOpenTabHandler,
-  ): BbDesktopBrowserUnsubscribe;
-  onFocus?(listener: BbDesktopBrowserFocusHandler): BbDesktopBrowserUnsubscribe;
+    listener: PultDesktopBrowserScopedOpenTabHandler,
+  ): PultDesktopBrowserUnsubscribe;
+  onFocus?(listener: PultDesktopBrowserFocusHandler): PultDesktopBrowserUnsubscribe;
   onSnapshot?(
-    listener: BbDesktopBrowserSnapshotHandler,
-  ): BbDesktopBrowserUnsubscribe;
-  findInPage?(request: BbDesktopBrowserFindInPageRequest): void;
-  stopFindInPage?(request: BbDesktopBrowserStopFindInPageRequest): void;
+    listener: PultDesktopBrowserSnapshotHandler,
+  ): PultDesktopBrowserUnsubscribe;
+  findInPage?(request: PultDesktopBrowserFindInPageRequest): void;
+  stopFindInPage?(request: PultDesktopBrowserStopFindInPageRequest): void;
   onFindResult?(
-    listener: BbDesktopBrowserFindResultHandler,
-  ): BbDesktopBrowserUnsubscribe;
+    listener: PultDesktopBrowserFindResultHandler,
+  ): PultDesktopBrowserUnsubscribe;
   evaluate?(
-    request: BbDesktopBrowserEvaluateRequest,
-  ): Promise<BbDesktopBrowserEvaluateResult>;
+    request: PultDesktopBrowserEvaluateRequest,
+  ): Promise<PultDesktopBrowserEvaluateResult>;
   onPageMessage?(
-    listener: BbDesktopBrowserPageMessageHandler,
-  ): BbDesktopBrowserUnsubscribe;
+    listener: PultDesktopBrowserPageMessageHandler,
+  ): PultDesktopBrowserUnsubscribe;
 }

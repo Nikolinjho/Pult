@@ -1,4 +1,4 @@
-import type { ThreadEvent } from "@bb/domain";
+import type { ThreadEvent } from "@pult/domain";
 import { createItemRecordStore, type ItemRecordStore } from "./item-records.js";
 import type {
   BuildEventProjectionMessagesOptions,

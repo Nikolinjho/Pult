@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { ExperimentalThreadContextKind } from "@get-bb/plugin-sdk";
+import type { ExperimentalThreadContextKind } from "@pult/plugin-sdk";
 import type { ThreadContextCardPaneState } from "./PluginThreadContextCard";
 
 export const ThreadContextCardPaneContext =

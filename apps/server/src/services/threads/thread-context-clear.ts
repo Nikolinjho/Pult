@@ -1,11 +1,11 @@
-import { createEventId, getThread, type DbTransaction } from "@bb/db";
+import { createEventId, getThread, type DbTransaction } from "@pult/db";
 import {
   THREAD_CONTEXT_CLEAR_OPERATION,
   THREAD_CONTEXT_CLEARED_DETAIL,
   threadScope,
   type Environment,
   type Thread,
-} from "@bb/domain";
+} from "@pult/domain";
 import { ApiError } from "../../errors.js";
 import type { LoggedPendingInteractionWorkSessionDeps } from "../../types.js";
 import { withThreadContextClearGuard } from "./thread-context-mutation-guard.js";

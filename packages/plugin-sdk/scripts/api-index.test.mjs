@@ -35,7 +35,7 @@ describe("plugin SDK API index", () => {
   const fixtures = [];
 
   async function fixture(files) {
-    const root = await mkdtemp(path.join(tmpdir(), "bb-api-index-"));
+    const root = await mkdtemp(path.join(tmpdir(), "pult-api-index-"));
     fixtures.push(root);
     for (const [name, content] of Object.entries(files)) {
       const file = path.join(root, name);
@@ -135,7 +135,7 @@ describe("plugin SDK API index", () => {
       ...frontend.content.matchAll(/`([A-Za-z_$][\w$]*)`/gu),
     ].map((match) => match[1]);
     const hidden = /^(?:InternalDoNotUse|internal_DO_NOT_USE_)/u;
-    expect(frontend.content).toContain("## `@get-bb/plugin-sdk/app`");
+    expect(frontend.content).toContain("## `@pult/plugin-sdk/app`");
     expect(rendered.sort()).toEqual(
       [...values, ...types].filter((name) => !hidden.test(name)).sort(),
     );

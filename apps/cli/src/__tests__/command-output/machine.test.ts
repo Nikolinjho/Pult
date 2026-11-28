@@ -1,5 +1,5 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
-import type { Host } from "@bb/domain";
+import type { Host } from "@pult/domain";
 import {
   collectLogPayloads,
   runCommand,
@@ -63,7 +63,7 @@ const creating: Host = {
   },
 };
 
-describe("bb machine command output", () => {
+describe("pult machine command output", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>
@@ -270,7 +270,7 @@ describe("bb machine command output", () => {
     },
   );
 
-  it("bb machine list marks the server machine in the table", async () => {
+  it("pult machine list marks the server machine in the table", async () => {
     vi.spyOn(Date, "now").mockReturnValue(1_700_000_120_000);
     stubServerApi({
       "v1.hosts.$get": vi.fn(async () => hosts),
@@ -288,7 +288,7 @@ describe("bb machine command output", () => {
     ]);
   });
 
-  it("hides disposable sandboxes from bb machine list until --all", async () => {
+  it("hides disposable sandboxes from pult machine list until --all", async () => {
     const sandbox: Host = {
       ...hosts[0]!,
       id: "host-sandbox",
@@ -321,7 +321,7 @@ describe("bb machine command output", () => {
     ).toEqual([...hosts, sandbox]);
   });
 
-  it("bb machine retry-update resolves the machine and requests a retry", async () => {
+  it("pult machine retry-update resolves the machine and requests a retry", async () => {
     const retryUpdate = vi.fn(async () => ({ ok: true as const }));
     stubServerApi({
       "v1.hosts.$get": vi.fn(async () => hosts),
@@ -404,7 +404,7 @@ describe("bb machine command output", () => {
     ]);
   });
 
-  it("bb machine provider-cli install exits non-zero when the install fails", async () => {
+  it("pult machine provider-cli install exits non-zero when the install fails", async () => {
     const job = {
       id: "job_1",
       hostId: "host-primary",
@@ -448,7 +448,7 @@ describe("bb machine command output", () => {
     expect(console.error).toHaveBeenCalledWith("Error: npm exited with 1");
   });
 
-  it("bb machine remove resolves and removes a provider machine", async () => {
+  it("pult machine remove resolves and removes a provider machine", async () => {
     const remove = vi.fn(async () => ({
       ok: true as const,
       progress: "complete" as const,
@@ -470,7 +470,7 @@ describe("bb machine command output", () => {
     ]);
   });
 
-  it("bb machine remove reports a removal that is still in progress", async () => {
+  it("pult machine remove reports a removal that is still in progress", async () => {
     stubServerApi({
       "v1.hosts.$get": vi.fn(async () => hosts),
       "v1.hosts.:id.$delete": vi.fn(async () => ({
@@ -487,7 +487,7 @@ describe("bb machine command output", () => {
     ]);
   });
 
-  it("bb machine remove --force skips cleanup for a stranded machine", async () => {
+  it("pult machine remove --force skips cleanup for a stranded machine", async () => {
     const remove = vi.fn(async () => ({
       ok: true as const,
       progress: "complete" as const,

@@ -5,7 +5,7 @@ import {
   removeServerConnectHoldFile,
   SERVER_CONNECT_HOLD_FILE_NAME,
   writeServerConnectHoldFile,
-} from "@bb/server-archive";
+} from "@pult/server-archive";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CONNECT_HOLD_DETAIL,
@@ -22,7 +22,7 @@ afterEach(async () => {
 });
 
 async function makeDataDir(): Promise<string> {
-  const dataDir = await mkdtemp(join(tmpdir(), "bb-connect-hold-"));
+  const dataDir = await mkdtemp(join(tmpdir(), "pult-connect-hold-"));
   tempDirs.push(dataDir);
   return dataDir;
 }
@@ -35,14 +35,14 @@ async function writeHold(dataDir: string): Promise<void> {
   });
 }
 
-describe("bb connect hold", () => {
-  it("holds the builtin connect and bb account plugins while server-connect-hold.json exists, even when it can't be read", async () => {
+describe("Pult connect hold", () => {
+  it("holds the builtin connect and Pult account plugins while server-connect-hold.json exists, even when it can't be read", async () => {
     const dataDir = await makeDataDir();
     const logger = { warn: vi.fn() };
     const hold = createConnectHold({ dataDir, logger });
 
     expect(hold).toMatchObject({
-      sources: ["builtin:connect", "builtin:bb-account"],
+      sources: ["builtin:connect", "builtin:pult-account"],
       detail: CONNECT_HOLD_DETAIL,
     });
     expect(await hold.isActive()).toBe(false);

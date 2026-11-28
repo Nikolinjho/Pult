@@ -3,14 +3,14 @@
   "name": "checkbox",
   "type": "registry:ui",
   "title": "checkbox",
-  "description": "BB ui \"checkbox\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"checkbox\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "dependencies": [
     "@radix-ui/react-checkbox"
   ],
   "registryDependencies": [
-    "@bb/icon",
-    "@bb/motion",
-    "@bb/utils"
+    "@pult/icon",
+    "@pult/motion",
+    "@pult/utils"
   ],
   "files": [
     {

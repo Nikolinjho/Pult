@@ -7,8 +7,8 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import type { BbDesktopBrowserApi } from "@bb/desktop-contract";
-import type { DesktopBrowserImportSource } from "@bb/host-daemon-contract";
+import type { PultDesktopBrowserApi } from "@pult/desktop-contract";
+import type { DesktopBrowserImportSource } from "@pult/host-daemon-contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BrowserSettingsSectionContent } from "./BrowserSettingsSection";
 import { BROWSER_IMPORT_RECORDS_STORAGE_KEY } from "./browser-import-wizard";
@@ -45,8 +45,8 @@ const sources: DesktopBrowserImportSource[] = [
 ];
 
 function makeDesktopBrowser(
-  overrides: Partial<BbDesktopBrowserApi> = {},
-): BbDesktopBrowserApi {
+  overrides: Partial<PultDesktopBrowserApi> = {},
+): PultDesktopBrowserApi {
   const noop = () => undefined;
   return {
     attach: noop,

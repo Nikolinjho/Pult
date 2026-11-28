@@ -1,5 +1,5 @@
 {
-  "name": "@bb/render-invariants",
+  "name": "@pult/render-invariants",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -10,13 +10,13 @@
     "serve": "cross-env NODE_ENV=test node --conditions=source --import tsx src/serve.ts"
   },
   "dependencies": {
-    "@bb/db": "workspace:*",
-    "@bb/integration-tests": "workspace:*",
+    "@pult/db": "workspace:*",
+    "@pult/integration-tests": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@bb/app": "workspace:*",
-    "@bb/tsconfig": "workspace:*",
+    "@pult/app": "workspace:*",
+    "@pult/tsconfig": "workspace:*",
     "@types/node": "^22.20.5",
     "cross-env": "^10.1.0",
     "playwright-core": "1.58.2",

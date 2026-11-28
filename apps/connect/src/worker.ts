@@ -1,4 +1,4 @@
-import { escapeHtmlText } from "@bb/text-utils";
+import { escapeHtmlText } from "@pult/text-utils";
 import {
   GATE_OAUTH_AUTH_KIND,
   GATE_OAUTH_CLIENT_HEADER,
@@ -10,7 +10,7 @@ import {
   handleAppLinkAssociationRequest,
   parseVisitorHost,
   sha256Hex,
-} from "@bb/connect-db";
+} from "@pult/connect-db";
 import { openGateDb } from "./connect-db.js";
 import {
   getSetCookies,

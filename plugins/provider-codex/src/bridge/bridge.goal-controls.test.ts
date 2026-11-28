@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { experimental_createBridgeJsonRpcTestHarness as createBridgeJsonRpcTestHarness } from "@get-bb/plugin-sdk/provider-bridge/testing";
+import { experimental_createBridgeJsonRpcTestHarness as createBridgeJsonRpcTestHarness } from "@pult/plugin-sdk/provider-bridge/testing";
 import { z } from "zod";
 import { handleLine } from "./bridge.js";
 import {
@@ -25,7 +25,7 @@ let requestLogPath: string;
 let scriptPath: string;
 
 beforeEach(() => {
-  workspaceDir = mkdtempSync(join(tmpdir(), "bb-codex-goal-controls-"));
+  workspaceDir = mkdtempSync(join(tmpdir(), "pult-codex-goal-controls-"));
   requestLogPath = join(workspaceDir, "requests.jsonl");
   scriptPath = join(workspaceDir, "script.json");
 });

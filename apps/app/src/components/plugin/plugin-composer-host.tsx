@@ -14,9 +14,9 @@ import type {
   ComposerSelection,
   ComposerView,
   PluginComposerScope,
-} from "@get-bb/plugin-sdk";
-import { isComposerDraftEmpty } from "@get-bb/plugin-sdk/internal/composer-view";
-import type { PromptDraftState } from "@bb/client-core";
+} from "@pult/plugin-sdk";
+import { isComposerDraftEmpty } from "@pult/plugin-sdk/internal/composer-view";
+import type { PromptDraftState } from "@pult/client-core";
 
 export interface PluginComposerHost {
   scope: PluginComposerScope;

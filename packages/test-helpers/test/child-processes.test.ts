@@ -59,7 +59,7 @@ describe("trackChildProcesses", () => {
   });
 
   it("rejects instead of hanging when the command cannot start", async () => {
-    const child = spawn("bb-test-command-that-does-not-exist", {
+    const child = spawn("pult-test-command-that-does-not-exist", {
       stdio: "ignore",
     });
 

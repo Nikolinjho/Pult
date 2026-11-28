@@ -8,9 +8,9 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CompactViewportOverrideProvider } from "@bb/shared-ui/hooks/use-compact-viewport";
-import { DropdownMenuItem } from "@bb/shared-ui/dropdown-menu";
-import { CompactLongPressMenu } from "@bb/shared-ui/compact-long-press-menu";
+import { CompactViewportOverrideProvider } from "@pult/shared-ui/hooks/use-compact-viewport";
+import { DropdownMenuItem } from "@pult/shared-ui/dropdown-menu";
+import { CompactLongPressMenu } from "@pult/shared-ui/compact-long-press-menu";
 
 const LONG_PRESS_MS = 700;
 
@@ -305,8 +305,8 @@ describe("CompactLongPressMenu", () => {
   it("lets only the innermost menu open when the menus come from separately bundled copies", async () => {
     vi.useFakeTimers();
     const pluginBundleSpecifier =
-      "@bb/shared-ui/compact-long-press-menu?plugin-bundle";
-    const pluginBundleCopy: typeof import("@bb/shared-ui/compact-long-press-menu") =
+      "@pult/shared-ui/compact-long-press-menu?plugin-bundle";
+    const pluginBundleCopy: typeof import("@pult/shared-ui/compact-long-press-menu") =
       await import(pluginBundleSpecifier);
     expect(pluginBundleCopy.CompactLongPressMenu).not.toBe(
       CompactLongPressMenu,

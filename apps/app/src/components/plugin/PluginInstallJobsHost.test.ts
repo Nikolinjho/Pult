@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import type {
   PluginInstallJob,
   PluginInstallJobState,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { makeInstalledPlugin } from "@/test/fixtures/plugins";
 import { appToast } from "@/components/ui/app-toast";
 import {
@@ -109,7 +109,7 @@ it("warns with the server's notice when the installed plugin's folder can be del
   const warning = vi.spyOn(appToast, "warning").mockReturnValue("toast");
   const { publish } = createReporter();
   const notice =
-    "Installed from a thread's storage folder. When bb deletes that thread, it copies this plugin to /data/plugins/notes/preserved-source and runs it from there.";
+    "Installed from a thread's storage folder. When Pult deletes that thread, it copies this plugin to /data/plugins/notes/preserved-source and runs it from there.";
   publish([{ ...BASE, state: "running" }]);
 
   publish([

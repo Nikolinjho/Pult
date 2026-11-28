@@ -36,11 +36,11 @@ import { settleLazyModules } from "@/test/lazy-modules";
 
 const imports = vi.hoisted(() => ({ diff: vi.fn(), source: vi.fn() }));
 
-vi.mock("@/components/code/BbDiff", () => {
+vi.mock("@/components/code/PultDiff", () => {
   imports.diff();
   return { default: () => <p>Built-in diff ready</p> };
 });
-vi.mock("@/components/code/BbSourceCode", () => {
+vi.mock("@/components/code/PultSourceCode", () => {
   imports.source();
   return { default: () => <p>Built-in source ready</p> };
 });

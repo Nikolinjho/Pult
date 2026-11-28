@@ -1,8 +1,8 @@
-import { experimental_BbHttpError, type BbPluginApi } from "@get-bb/plugin-sdk";
+import { experimental_BbHttpError, type BbPluginApi } from "@pult/plugin-sdk";
 import {
   createFakePluginHost,
   type ExperimentalFakeHostRpcCall,
-} from "@get-bb/plugin-sdk/testing";
+} from "@pult/plugin-sdk/testing";
 import { makeWorkspaceStatus } from "./testing.js";
 import { describe, expect, it, vi } from "vitest";
 import { gitPatchKey, gitViewedTag } from "./contract.js";
@@ -77,7 +77,7 @@ function hostResult(call: ExperimentalFakeHostRpcCall): unknown {
 async function setup(environments: Record<string, Environment>) {
   const updates: unknown[] = [];
   const fake = createFakePluginHost({
-    pluginId: "bb--git",
+    pluginId: "pult--git",
     sdk: {
       subscribe: () => () => {},
       files: {
@@ -114,7 +114,7 @@ async function setup(environments: Record<string, Environment>) {
     },
     experimental_callHostRpc: hostResult,
   });
-  plugin(fake.bb);
+  plugin(fake.pult);
   return { fake, updates };
 }
 
@@ -154,7 +154,7 @@ describe("Git plugin server", () => {
     >();
     const state = { branch: "before-edit", threadReads: 0 };
     const fake = createFakePluginHost({
-      pluginId: "bb--git",
+      pluginId: "pult--git",
       sdk: {
         environments: { get: async () => environment() },
         threads: {
@@ -173,7 +173,7 @@ describe("Git plugin server", () => {
           ? { outcome: "available", value: statusOnBranch(state.branch) }
           : hostResult(call),
     });
-    plugin(fake.bb);
+    plugin(fake.pult);
     const readBranch = async () =>
       (
         (await fake.harness.callRpc("status", { keys: ["env-1"] })) as Record<
@@ -330,7 +330,7 @@ describe("Git plugin server", () => {
 
   it("asks the host again for patches it deferred to stay under its result cap", async () => {
     const fake = createFakePluginHost({
-      pluginId: "bb--git",
+      pluginId: "pult--git",
       sdk: {
         subscribe: () => () => {},
         environments: { get: async () => environment() },
@@ -349,7 +349,7 @@ describe("Git plugin server", () => {
         };
       },
     });
-    plugin(fake.bb);
+    plugin(fake.pult);
     const keys = ["a.ts", "b.ts", "c.ts"].map((path) =>
       gitPatchKey({
         environmentId: "env-1",
@@ -461,7 +461,7 @@ describe("Git plugin Viewed marks", () => {
   ) {
     const existing = options.existing ?? ["env-1", "env-2"];
     const fake = createFakePluginHost({
-      pluginId: "bb--git",
+      pluginId: "pult--git",
       sdk: {
         subscribe: () => () => {},
         environments: {
@@ -480,9 +480,9 @@ describe("Git plugin Viewed marks", () => {
       },
     });
     if (options.coreMarks !== undefined) {
-      await fake.bb.storage.kv.set(VIEWED_MARKS_FROM_CORE_KEY, options.coreMarks);
+      await fake.pult.storage.kv.set(VIEWED_MARKS_FROM_CORE_KEY, options.coreMarks);
     }
-    plugin(fake.bb);
+    plugin(fake.pult);
     const call = (method: string, input: Record<string, unknown>) =>
       fake.harness.callRpc(method, { environmentId: "env-1", ...input });
     const list = (target: unknown, paths?: string[]) =>
@@ -562,11 +562,11 @@ describe("Git plugin Viewed marks", () => {
       files: [{ path: "a.ts", revision: "rev-a.ts" }],
     });
     await expect(
-      fake.bb.storage.kv.get(VIEWED_MARKS_FROM_CORE_KEY),
+      fake.pult.storage.kv.get(VIEWED_MARKS_FROM_CORE_KEY),
     ).resolves.toBeUndefined();
     await vi.waitFor(() =>
       expect(
-        fake.bb.storage
+        fake.pult.storage
           .database()
           .prepare("SELECT DISTINCT environment_id FROM viewed_files")
           .pluck()

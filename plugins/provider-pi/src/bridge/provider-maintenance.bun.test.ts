@@ -4,7 +4,7 @@ import path from "node:path";
 import {
   experimental_npmLatestVersion as npmLatestVersion,
   experimental_probeNpmGlobalPackage as probeNpmGlobalPackage,
-} from "@get-bb/plugin-sdk/provider-bridge";
+} from "@pult/plugin-sdk/provider-bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const probeState = vi.hoisted(() => ({
@@ -12,9 +12,9 @@ const probeState = vi.hoisted(() => ({
   executablePath: "",
 }));
 
-vi.mock("@get-bb/plugin-sdk/provider-bridge", async (importOriginal) => {
+vi.mock("@pult/plugin-sdk/provider-bridge", async (importOriginal) => {
   const original =
-    await importOriginal<typeof import("@get-bb/plugin-sdk/provider-bridge")>();
+    await importOriginal<typeof import("@pult/plugin-sdk/provider-bridge")>();
   return {
     ...original,
     experimental_commandOutput: vi.fn(async () => probeState.bunBin),
@@ -51,7 +51,7 @@ afterEach(async () => {
 
 describeOnPosix("Pi provider maintenance with a Bun-managed executable", () => {
   it("updates through Bun when the resolved Pi command is a wrapper around Bun's global binary", async () => {
-    const root = await mkdtemp(path.join(os.tmpdir(), "bb-pi-bun-update-"));
+    const root = await mkdtemp(path.join(os.tmpdir(), "pult-pi-bun-update-"));
     temporaryDirectories.push(root);
     probeState.bunBin = path.join(root, ".bun", "bin");
     const bunPi = path.join(probeState.bunBin, "pi");

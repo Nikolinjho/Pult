@@ -3,14 +3,14 @@
   "name": "menubar",
   "type": "registry:ui",
   "title": "menubar",
-  "description": "BB ui \"menubar\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"menubar\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "dependencies": [
     "@radix-ui/react-menubar"
   ],
   "registryDependencies": [
-    "@bb/icon",
-    "@bb/portal-scope",
-    "@bb/utils"
+    "@pult/icon",
+    "@pult/portal-scope",
+    "@pult/utils"
   ],
   "files": [
     {

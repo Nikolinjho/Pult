@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { isRawThreadId } from "@bb/domain";
+import { isRawThreadId } from "@pult/domain";
 import { createConnection } from "../../src/connection.js";
 import { noopNotifier } from "../../src/notifier.js";
 import type { DbNotifier } from "../../src/notifier.js";
 import { threads } from "../../src/schema.js";
 import { writeThreadLifecycleStateInTransaction } from "../../src/data/thread-run-state.js";
-import type { ThreadStatus } from "@bb/domain";
+import type { ThreadStatus } from "@pult/domain";
 import {
   createThread,
   countNonDeletedAssignedChildThreads,
@@ -847,7 +847,7 @@ describe("threads", () => {
       projectId: project.id,
       hostId: host.id,
       name: "Review workspace",
-      branchName: "bb/worktree",
+      branchName: "pult/worktree",
       environmentProvider: {
         environmentProviderId: "git-worktree",
         instanceKey: null,
@@ -889,7 +889,7 @@ describe("threads", () => {
       environmentName: null,
     });
     expect(environmentIdentityByThreadId.get(worktreeThread.id)).toEqual({
-      environmentBranchName: "bb/worktree",
+      environmentBranchName: "pult/worktree",
       environmentProviderId: "git-worktree",
       environmentHostId: host.id,
       environmentName: "Review workspace",

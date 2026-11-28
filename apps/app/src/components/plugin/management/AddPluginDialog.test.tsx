@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
-import type { PluginInstallJob } from "@bb/server-contract";
+import type { PluginInstallJob } from "@pult/server-contract";
 import { pluginInstallJobsQueryKey } from "@/hooks/queries/query-keys";
 import { AddPluginDialog } from "./AddPluginDialog";
 
@@ -13,11 +13,11 @@ interface RecordedRequest {
 }
 
 function installPlanFor(url: string): unknown {
-  const params = new URL(url, "https://bb.test").searchParams;
+  const params = new URL(url, "https://pult.test").searchParams;
   const entryId = params.get("entryId") ?? "";
   const marketplace = params.get("marketplace") ?? "bb-community";
   const official =
-    marketplace === "bb-community" || marketplace === "bb-official";
+    marketplace === "bb-community" || marketplace === "pult-official";
   return {
     kind: "marketplace",
     entryId,
@@ -25,16 +25,16 @@ function installPlanFor(url: string): unknown {
     displayName: entryId,
     marketplace,
     marketplaceDisplayName:
-      marketplace === "bb-official"
+      marketplace === "pult-official"
         ? "Bundled with Pult"
         : marketplace === "bb-community"
-          ? "BB Community"
+          ? "Pult Community"
           : "Acme Plugins",
     publisherLabel:
-      marketplace === "bb-official"
+      marketplace === "pult-official"
         ? "Bundled with Pult"
         : marketplace === "bb-community"
-          ? "BB Community"
+          ? "Pult Community"
           : "Acme Plugins",
     official,
     author: { name: "Acme", url: "https://github.com/acme" },
@@ -53,7 +53,7 @@ function installPlanFor(url: string): unknown {
 
 const STARTED_JOB: PluginInstallJob = {
   id: "job-1",
-  target: { kind: "catalog", entryId: "linear", marketplace: "bb-official" },
+  target: { kind: "catalog", entryId: "linear", marketplace: "pult-official" },
   displayName: "Linear",
   state: "queued",
 };
@@ -149,10 +149,10 @@ describe("AddPluginDialog", () => {
   it("leads with and submits a pasted GitHub repository URL", async () => {
     const requests = stubFetch();
     renderDialog();
-    const source = "https://github.com/acme/bb-plugin-usage";
+    const source = "https://github.com/acme/pult-plugin-usage";
     const input = screen.getByLabelText("Plugin source") as HTMLInputElement;
 
-    expect(input.placeholder).toBe("https://github.com/owner/bb-plugin-name");
+    expect(input.placeholder).toBe("https://github.com/owner/pult-plugin-name");
     expect(screen.getByText(/GitHub repository URL/)).toBeTruthy();
     fireEvent.change(input, { target: { value: source } });
     fireEvent.click(screen.getByRole("button", { name: /install plugin/i }));
@@ -227,7 +227,7 @@ describe("AddPluginDialog", () => {
     const { unmount } = renderDialog({
       entryId: "linear",
       pluginId: "linear",
-      marketplace: "bb-official",
+      marketplace: "pult-official",
       publisherLabel: "Bundled with Pult",
       displayName: "Linear",
       icon: "Github",
@@ -244,16 +244,16 @@ describe("AddPluginDialog", () => {
       entryId: "thread-hover-cards",
       pluginId: "thread-hover-cards",
       marketplace: "bb-community",
-      publisherLabel: "BB Community",
+      publisherLabel: "Pult Community",
       displayName: "Thread Hover Cards",
       icon: "Github",
       iconUrl: null,
       iconTinted: false,
-      source: "git:https://github.com/brsbl/bb-plugins@b173b67",
+      source: "git:https://github.com/brsbl/pult-plugins@b173b67",
     });
     expect(
       screen.getByText(
-        "Install this BB Community plugin from its listed source repository.",
+        "Install this Pult Community plugin from its listed source repository.",
       ),
     ).not.toBeNull();
     expect(screen.queryByText(/bundled with Pult/)).toBeNull();
@@ -263,16 +263,16 @@ describe("AddPluginDialog", () => {
       entryId: "widgets",
       pluginId: "widgets",
       marketplace: "bb-community",
-      publisherLabel: "BB Community",
+      publisherLabel: "Pult Community",
       displayName: "Widgets",
       icon: "Zap",
       iconUrl: null,
       iconTinted: false,
-      source: "npm:bb-plugin-widgets@^1.0.0",
+      source: "npm:pult-plugin-widgets@^1.0.0",
     });
     expect(
       screen.getByText(
-        "Install this BB Community plugin from its listed npm package.",
+        "Install this Pult Community plugin from its listed npm package.",
       ),
     ).not.toBeNull();
   });
@@ -287,13 +287,13 @@ describe("AddPluginDialog", () => {
       iconUrl: null,
       iconTinted: false,
       marketplace: "bb-community",
-      publisherLabel: "BB Community",
-      source: "npm:bb-plugin-widgets@^1.0.0 (registry https://npm.acme.test)",
+      publisherLabel: "Pult Community",
+      source: "npm:pult-plugin-widgets@^1.0.0 (registry https://npm.acme.test)",
     });
 
     expect(
       screen.getByText(
-        "npm:bb-plugin-widgets@^1.0.0 (registry https://npm.acme.test)",
+        "npm:pult-plugin-widgets@^1.0.0 (registry https://npm.acme.test)",
       ),
     ).not.toBeNull();
   });
@@ -303,7 +303,7 @@ describe("AddPluginDialog", () => {
     renderDialog({
       entryId: "linear",
       pluginId: "linear",
-      marketplace: "bb-official",
+      marketplace: "pult-official",
       publisherLabel: "Bundled with Pult",
       displayName: "Linear",
       icon: "Github",
@@ -324,7 +324,7 @@ describe("AddPluginDialog", () => {
       expect(post).toBeDefined();
       expect(JSON.parse(String(post?.init?.body))).toEqual({
         entryId: "linear",
-        marketplace: "bb-official",
+        marketplace: "pult-official",
       });
     });
   });
@@ -337,12 +337,12 @@ describe("AddPluginDialog", () => {
       entryId: "widgets",
       pluginId: "widgets",
       marketplace: "bb-community",
-      publisherLabel: "BB Community",
+      publisherLabel: "Pult Community",
       displayName: "Widgets",
       icon: null,
       iconUrl,
       iconTinted: false,
-      source: "npm:bb-plugin-widgets@1.0.0",
+      source: "npm:pult-plugin-widgets@1.0.0",
     });
 
     expect(document.querySelector(`img[src="${iconUrl}"]`)).not.toBeNull();
@@ -359,7 +359,7 @@ describe("AddPluginDialog", () => {
         initial={{
           entryId: "linear",
           pluginId: "linear",
-          marketplace: "bb-official",
+          marketplace: "pult-official",
           publisherLabel: "Bundled with Pult",
           displayName: "Linear",
           icon: null,
@@ -438,7 +438,7 @@ describe("AddPluginDialog", () => {
     renderDialog({
       entryId: "linear",
       pluginId: "linear",
-      marketplace: "bb-official",
+      marketplace: "pult-official",
       publisherLabel: "Bundled with Pult",
       displayName: "Linear",
       icon: "Github",

@@ -3,7 +3,7 @@ import {
   reasoningLevelSchema,
   reasoningLevelValues,
   type ReasoningLevel,
-} from "@bb/domain";
+} from "@pult/domain";
 import type { ResolvedId } from "../context-env.js";
 
 export {
@@ -20,7 +20,7 @@ export function collectOption(value: string, previous: string[]): string[] {
 
 export function printThreadContextLabel(resolved: ResolvedId): void {
   if (resolved.source === "env") {
-    console.error(`Thread ${resolved.id} (from BB_THREAD_ID)`);
+    console.error(`Thread ${resolved.id} (from PULT_THREAD_ID)`);
   }
 }
 

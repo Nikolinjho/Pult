@@ -1,4 +1,4 @@
-import type { ExperimentalPluginPanelPage } from "@get-bb/plugin-sdk/app";
+import type { ExperimentalPluginPanelPage } from "@pult/plugin-sdk/app";
 
 export const NEW_CHAT_PANEL_PATH = "new";
 

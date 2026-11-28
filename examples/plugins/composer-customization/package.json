@@ -1,13 +1,13 @@
 {
-  "name": "bb-plugin-composer-customization",
+  "name": "pult-plugin-composer-customization",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "engines": {
-    "bb": ">=0.0",
+    "pult": ">=0.0",
     "bbPluginSdk": ">=0.6.0"
   },
-  "bb": {
+  "pult": {
     "name": "Composer customization",
     "description": "Reference implementation for every composer customization region.",
     "branding": {
@@ -17,14 +17,14 @@
     "app": "./app.tsx"
   },
   "keywords": [
-    "bb-plugin"
+    "pult-plugin"
   ],
   "scripts": {
     "typecheck": "tsrs --noEmit",
     "lint:type-aware": "oxlint -c ../../../.oxlintrc.type-aware.json"
   },
   "devDependencies": {
-    "@get-bb/plugin-sdk": "workspace:*",
+    "@pult/plugin-sdk": "workspace:*",
     "@types/react": "^19.3.0",
     "react": "^19.3.1",
     "tsrs": "0.18.0-ts7.1.0-dev.20260929",

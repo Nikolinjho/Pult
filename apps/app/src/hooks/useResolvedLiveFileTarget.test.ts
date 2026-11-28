@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { makeEnvironment } from "@bb/test-helpers/domain-fixtures";
-import type { ExperimentalLiveFileTarget } from "@get-bb/plugin-sdk";
-import type { Environment } from "@bb/domain";
-import type { ThreadStorageLocationResponse } from "@bb/server-contract";
+import { makeEnvironment } from "@pult/test-helpers/domain-fixtures";
+import type { ExperimentalLiveFileTarget } from "@pult/plugin-sdk";
+import type { Environment } from "@pult/domain";
+import type { ThreadStorageLocationResponse } from "@pult/server-contract";
 import {
   getLiveFileOpenContext,
   getLiveFileTargetLookups,
@@ -53,7 +53,7 @@ const target = {
 
 const storageLocation = {
   hostId: "host_remote",
-  storageRootPath: "/var/lib/bb/thread-storage/thr_1",
+  storageRootPath: "/var/lib/pult/thread-storage/thr_1",
 };
 
 describe("useResolvedLiveFileTarget", () => {
@@ -108,7 +108,7 @@ describe("useResolvedLiveFileTarget", () => {
         }),
       ).toEqual({
         status: "available",
-        absolutePath: "/var/lib/bb/thread-storage/thr_1/reports/summary.md",
+        absolutePath: "/var/lib/pult/thread-storage/thr_1/reports/summary.md",
         openContext,
       });
       expect(getLiveFileTargetLookups(target, true)).toEqual({

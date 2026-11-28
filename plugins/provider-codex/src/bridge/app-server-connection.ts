@@ -5,7 +5,7 @@ import {
   experimental_recordProviderChildIo,
   experimental_serializeJsonRpcLine,
   experimental_spawnPortableProcess,
-} from "@get-bb/plugin-sdk/provider-bridge";
+} from "@pult/plugin-sdk/provider-bridge";
 import type { z } from "zod";
 
 const STDERR_TAIL_MAX_CHUNKS = 40;

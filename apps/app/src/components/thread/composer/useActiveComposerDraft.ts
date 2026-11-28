@@ -5,9 +5,9 @@ import {
   type PromptDraftController,
   type PromptDraftScope,
 } from "@/hooks/usePromptDraftStorage";
-import { promptDraftToInput } from "@bb/client-core";
-import type { PromptDraftAttachment, PromptDraftState } from "@bb/client-core";
-import type { PromptInput } from "@bb/domain";
+import { promptDraftToInput } from "@pult/client-core";
+import type { PromptDraftAttachment, PromptDraftState } from "@pult/client-core";
+import type { PromptInput } from "@pult/domain";
 
 export interface InlineComposerDraftSession {
   editSessionId: number;

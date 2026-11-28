@@ -58,11 +58,11 @@ jobs:
       - name: Build test APK
         env:
           CI: "1"
-          EXPO_PUBLIC_BB_E2E: "0"
+          EXPO_PUBLIC_PULT_E2E: "0"
         run: bash apps/mobile/scripts/build-android-local.sh x86_64
 
       - name: Build the web app
-        run: pnpm exec turbo run build --filter=@bb/app
+        run: pnpm exec turbo run build --filter=@pult/app
 
       - name: Enable emulator acceleration
         run: |

@@ -4,8 +4,8 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { JSX, ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clientMessageSchema, type ClientMessage } from "@bb/domain";
-import type { ThreadTimelineResponse } from "@bb/server-contract";
+import { clientMessageSchema, type ClientMessage } from "@pult/domain";
+import type { ThreadTimelineResponse } from "@pult/server-contract";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { sdk } from "@/lib/sdk";
 import { wsManager } from "@/lib/ws";
@@ -49,7 +49,7 @@ vi.mock("partysocket/ws", () => ({
 }));
 
 vi.mock("@/lib/dev-websocket-url", () => ({
-  buildBrowserWebSocketUrl: () => "ws://bb.test/ws",
+  buildBrowserWebSocketUrl: () => "ws://pult.test/ws",
 }));
 
 vi.mock("@/lib/sdk", () => ({

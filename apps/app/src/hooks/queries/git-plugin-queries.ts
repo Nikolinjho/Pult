@@ -1,13 +1,13 @@
-import { GIT_PLUGIN_ID } from "@bb/domain";
+import { GIT_PLUGIN_ID } from "@pult/domain";
 import {
   formatWorkspaceCheckoutDisplay,
   type WorkspaceCheckoutDisplay,
-} from "@bb/shared-ui/lib/workspace-checkout-display";
-import { gitRpcContract } from "bb-plugin-bb--git/rpc-contract";
+} from "@pult/shared-ui/lib/workspace-checkout-display";
+import { gitRpcContract } from "pult-plugin-pult--git/rpc-contract";
 import {
   createGitStatusHook,
   type GitStatusKeyedQuery,
-} from "bb-plugin-bb--git/status-state";
+} from "pult-plugin-pult--git/status-state";
 import {
   usePluginFrontendRegistered,
   usePluginFrontendSettled,

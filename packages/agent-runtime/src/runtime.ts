@@ -4,8 +4,8 @@ import { z } from "zod";
 import {
   normalizeProviderThreadNameEvent,
   toProviderExternalThreadName,
-} from "@bb/domain";
-import type { DynamicTool, InstructionMode, ThreadEvent } from "@bb/domain";
+} from "@pult/domain";
+import type { DynamicTool, InstructionMode, ThreadEvent } from "@pult/domain";
 import type { AdapterCommand } from "./provider-adapter.js";
 import {
   BRIDGE_JSON_RPC_ERRORS,
@@ -18,7 +18,7 @@ import {
   requestCancelledNotificationSchema,
   ThreadEventGrammar,
   threadIdentityResultSchema,
-} from "@bb/provider-bridge-protocol";
+} from "@pult/provider-bridge-protocol";
 import {
   JsonRpcRequestTimeoutError,
   JsonRpcResponseError,
@@ -28,13 +28,13 @@ import {
   sendJsonRpcError,
   sendJsonRpcRequest,
   settleJsonRpcResponse,
-} from "@bb/provider-bridge-protocol/bridge-kit";
+} from "@pult/provider-bridge-protocol/bridge-kit";
 import type {
   JsonRpcObject,
   ProviderCommandPlan,
   ProviderRequestCommandPlan,
   SendJsonRpcRequestArgs,
-} from "@bb/provider-bridge-protocol/bridge-kit";
+} from "@pult/provider-bridge-protocol/bridge-kit";
 import {
   assertProviderSupportsExecutionOptions,
   toProviderExecutionContext,
@@ -670,11 +670,11 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
     });
   }
 
-  function resolveBbThreadIdForProcess(
+  function resolvePultThreadIdForProcess(
     proc: ProviderProcess,
     providerThreadId: string | undefined,
   ): string | undefined {
-    return threadIdentityRegistry.resolveBbThreadIdForProviderThread({
+    return threadIdentityRegistry.resolvePultThreadIdForProviderThread({
       providerState: proc.identity,
       providerThreadId,
     });
@@ -689,7 +689,7 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
   function resolveProviderRequestThreadId(
     args: ResolveProviderRequestThreadIdArgs,
   ): string | null {
-    const resolvedThreadId = resolveBbThreadIdForProcess(
+    const resolvedThreadId = resolvePultThreadIdForProcess(
       args.proc,
       args.providerThreadId,
     );
@@ -697,7 +697,7 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
       sendJsonRpcError({
         child: args.proc.child,
         id: args.parsedId,
-        message: `Unable to resolve BB thread id for ${args.requestKind} on provider thread "${args.providerThreadId}"`,
+        message: `Unable to resolve Pult thread id for ${args.requestKind} on provider thread "${args.providerThreadId}"`,
       });
       return null;
     }
@@ -705,7 +705,7 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
       sendJsonRpcError({
         child: args.proc.child,
         id: args.parsedId,
-        message: `${formatProviderRequestKindForSentence(args.requestKind)} thread hint "${args.threadIdHint}" did not match resolved BB thread "${resolvedThreadId}" for provider thread "${args.providerThreadId}"`,
+        message: `${formatProviderRequestKindForSentence(args.requestKind)} thread hint "${args.threadIdHint}" did not match resolved Pult thread "${resolvedThreadId}" for provider thread "${args.providerThreadId}"`,
       });
       return null;
     }
@@ -1224,7 +1224,7 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
         category: "config",
         summary: `Dropped environment variable "${contribution.name}" from plugin "${contribution.plugin}".`,
         details:
-          "BB_SERVER_URL is unavailable, so its serverPath contribution was not applied.",
+          "PULT_SERVER_URL is unavailable, so its serverPath contribution was not applied.",
         scope: { kind: "thread" },
       });
     }
@@ -1260,18 +1260,18 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
         providerState: args.proc.identity,
         sourceThreadId: args.sourceThreadId,
       };
-      const resolvedBbThreadId =
+      const resolvedPultThreadId =
         event.type === "thread/identity"
           ? threadIdentityRegistry.resolveProviderIdentityThreadId(scope)
           : threadIdentityRegistry.resolveProviderEventThreadId(scope);
 
-      if (!resolvedBbThreadId) {
+      if (!resolvedPultThreadId) {
         options.onStderr?.(
-          `Dropping unscoped provider event ${event.type}; no bb thread could be resolved`,
+          `Dropping unscoped provider event ${event.type}; no pult thread could be resolved`,
         );
         continue;
       }
-      const targetThreadId = resolvedBbThreadId;
+      const targetThreadId = resolvedPultThreadId;
 
       if (suppressedThreadEventIds.has(targetThreadId)) {
         continue;
@@ -1922,7 +1922,7 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
             providerId,
           });
           const ownerThreadId =
-            threadIdentityRegistry.resolveBbThreadIdForProviderThread({
+            threadIdentityRegistry.resolvePultThreadIdForProviderThread({
               providerState: proc.identity,
               providerThreadId,
             });

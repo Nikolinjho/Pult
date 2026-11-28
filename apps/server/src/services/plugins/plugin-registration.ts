@@ -1,14 +1,14 @@
 import {
   findProviderEnvironmentContainingPath,
   listPathInstalledPluginSources,
-} from "@bb/db";
-import { isHostPathWithin } from "@bb/domain";
+} from "@pult/db";
+import { isHostPathWithin } from "@pult/domain";
 import { realpathSync } from "node:fs";
 import { cp, rename, rm, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { isFsErrorWithCode } from "../lib/fs-errors.js";
 import {
-  isBbManagedWorkspacePath,
+  isPultManagedWorkspacePath,
   isThreadStoragePath,
 } from "../threads/workspace-paths.js";
 import {
@@ -24,7 +24,7 @@ import {
   type PluginExactResolution,
   type PluginProvenance,
   type PluginSourceIntent,
-} from "@bb/db";
+} from "@pult/db";
 import {
   BUILTIN_PLUGIN_ID_PREFIX,
   BUNDLED_PLUGINS,
@@ -38,7 +38,7 @@ import {
   ROOT_PLUGIN_SOURCE_SELECTION,
   type PluginRuntimeStatus,
   type PluginSourceSelection,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type { TelemetryEvent } from "../system/telemetry.js";
 import { resolveSelectedSubdirectory } from "./collection-manifest.js";
 import {
@@ -163,7 +163,7 @@ export function createPluginRegistration(context: PluginRegistrationContext) {
     if (bundledName === undefined) {
       if (!pluginId.startsWith(BUILTIN_PLUGIN_ID_PREFIX)) return;
       throw new Error(
-        `install refused: plugin ids starting with "${BUILTIN_PLUGIN_ID_PREFIX}" are reserved for plugins bundled with bb; rename the package so its id "${pluginId}" does not start with "${BUILTIN_PLUGIN_ID_PREFIX}"`,
+        `install refused: plugin ids starting with "${BUILTIN_PLUGIN_ID_PREFIX}" are reserved for plugins bundled with Pult; rename the package so its id "${pluginId}" does not start with "${BUILTIN_PLUGIN_ID_PREFIX}"`,
       );
     }
     throw new Error(
@@ -348,7 +348,7 @@ export function createPluginRegistration(context: PluginRegistrationContext) {
       identity.sourceIntent.kind === "git"
     ) {
       throw new Error(
-        `plugin "${pluginId}" is already installed; use \`bb plugin update ${pluginId}\` or remove it before reinstalling`,
+        `plugin "${pluginId}" is already installed; use \`pult plugin update ${pluginId}\` or remove it before reinstalling`,
       );
     }
   }
@@ -509,17 +509,17 @@ export function createPluginRegistration(context: PluginRegistrationContext) {
   }): string | null {
     const copy = preservedSourcePath(plugin.id);
     if (isThreadStoragePath({ dataDir: deps.dataDir, path: plugin.rootDir })) {
-      return `Installed from a thread's storage folder. When bb deletes that thread, it copies this plugin to ${copy} and runs it from there.`;
+      return `Installed from a thread's storage folder. When Pult deletes that thread, it copies this plugin to ${copy} and runs it from there.`;
     }
     if (
       findProviderEnvironmentContainingPath(deps.db, plugin.rootDir) !== null
     ) {
-      return `Installed from a bb-managed workspace. When bb removes that workspace, it copies this plugin to ${copy} and runs it from there.`;
+      return `Installed from a pult-managed workspace. When Pult removes that workspace, it copies this plugin to ${copy} and runs it from there.`;
     }
     if (
-      isBbManagedWorkspacePath({ dataDir: deps.dataDir, path: plugin.rootDir })
+      isPultManagedWorkspacePath({ dataDir: deps.dataDir, path: plugin.rootDir })
     ) {
-      return `Installed from inside bb's data folder, where bb can delete it. Reinstall it from a folder outside ${deps.dataDir} to keep it.`;
+      return `Installed from inside Pult's data folder, where Pult can delete it. Reinstall it from a folder outside ${deps.dataDir} to keep it.`;
     }
     return null;
   }
@@ -556,11 +556,11 @@ export function createPluginRegistration(context: PluginRegistrationContext) {
       try {
         await installPathSource(preservedPath, ROOT_PLUGIN_SOURCE_SELECTION);
         logger.info(
-          `plugin ${plugin.id} was installed from ${plugin.sourcePath}, which bb is deleting; it now runs from a copy at ${preservedPath}`,
+          `plugin ${plugin.id} was installed from ${plugin.sourcePath}, which Pult is deleting; it now runs from a copy at ${preservedPath}`,
         );
       } catch (error) {
         logger.warn(
-          `plugin ${plugin.id} was installed from ${plugin.sourcePath}, which bb is deleting; its files were copied to ${preservedPath}, but moving the plugin there failed: ${error instanceof Error ? error.message : String(error)}. Run \`bb plugin install ${preservedPath}\` to run it from the copy.`,
+          `plugin ${plugin.id} was installed from ${plugin.sourcePath}, which Pult is deleting; its files were copied to ${preservedPath}, but moving the plugin there failed: ${error instanceof Error ? error.message : String(error)}. Run \`pult plugin install ${preservedPath}\` to run it from the copy.`,
         );
       }
     }

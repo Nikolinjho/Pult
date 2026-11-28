@@ -11,7 +11,7 @@ import {
   user,
   validateLabel,
   first,
-} from "@bb/connect-db";
+} from "@pult/connect-db";
 import {
   type CreateServerError,
   type Deps,

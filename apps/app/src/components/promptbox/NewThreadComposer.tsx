@@ -5,7 +5,7 @@ import {
 } from "./usePendingAttachmentUploads";
 import { useInitialPromptDraft } from "./mentions/initial-prompt-draft";
 import { ProviderRequirementBanner } from "./banner/ProviderRequirementBanner";
-import { Button } from "@bb/shared-ui/button";
+import { Button } from "@pult/shared-ui/button";
 import { recordTelemetryEvent } from "@/components/onboarding/onboarding-telemetry";
 import { operationFailureReason } from "@/components/onboarding/onboarding-model";
 import {
@@ -32,12 +32,12 @@ import {
   type ProjectExecutionDefaults,
   type ReasoningLevel,
   type ServiceTier,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   ExperimentalComposerSelection,
   NewThreadRequest,
   PluginEnvironmentProviderInputsChange,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import type {
   CreateThreadRequest,
   CreateExecutionInputSources,
@@ -45,7 +45,7 @@ import type {
   SystemEnvironmentProvider,
   SystemExecutionOptionsModelLoadError,
   RecordTelemetryEventRequest,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type { ProjectSelectorCreateProjectConfig } from "@/components/pickers/ProjectSelector";
 import {
   encodeReuseValue,
@@ -67,15 +67,15 @@ import {
   NewThreadPromptBox,
   type NewThreadPromptBoxProps,
 } from "@/components/promptbox/NewThreadPromptBox";
-import { buildProviderPromptActionProps } from "@bb/client-core";
-import type { PromptMentionLinkResolver } from "@bb/client-core";
+import { buildProviderPromptActionProps } from "@pult/client-core";
+import type { PromptMentionLinkResolver } from "@pult/client-core";
 import {
   type ComposerDraftStore,
   type PluginComposerHost,
   useComposerDraftSelector,
   useComposerHostSelection,
 } from "@/components/plugin/plugin-composer-host";
-import type { ComposerSubmitExtras } from "@get-bb/plugin-sdk/internal/composer-handle";
+import type { ComposerSubmitExtras } from "@pult/plugin-sdk/internal/composer-handle";
 import {
   readExecutionSelection,
   resolveComposerSelectionDeadline,
@@ -130,7 +130,7 @@ import {
   promptDraftToInput,
   type PromptDraftAttachment,
   type PromptDraftState,
-} from "@bb/client-core";
+} from "@pult/client-core";
 import {
   getProjectComposeRoutePath,
   getThreadRoutePath,

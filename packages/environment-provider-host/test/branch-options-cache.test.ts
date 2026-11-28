@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { initRepo, makeTempDir } from "@bb/test-helpers";
+import { initRepo, makeTempDir } from "@pult/test-helpers";
 import { describe, expect, it } from "vitest";
 import { listBranchOptions } from "../src/branch-options.js";
 import { runGit } from "../src/workspace-git.js";
@@ -40,7 +40,7 @@ async function listNames(
 }
 
 async function newRepo(): Promise<string> {
-  return initRepo(await makeTempDir("bb-branch-options-cache-"));
+  return initRepo(await makeTempDir("pult-branch-options-cache-"));
 }
 
 describe("branch option listing across ref changes", () => {
@@ -68,7 +68,7 @@ describe("branch option listing across ref changes", () => {
 
   it("lists branches of a remote fetched for the first time after the refs were last listed", async () => {
     const repo = await newRepo();
-    const remote = await makeTempDir("bb-branch-options-cache-remote-");
+    const remote = await makeTempDir("pult-branch-options-cache-remote-");
     await runGit(["init", "--bare", "-q"], { cwd: remote });
     await runGit(["push", "-q", remote, "main"], { cwd: repo });
     await ageRefStore(repo);
@@ -83,7 +83,7 @@ describe("branch option listing across ref changes", () => {
   it("shares one listing between worktrees of a repository", async () => {
     const repo = await newRepo();
     const worktree = path.join(
-      await makeTempDir("bb-branch-options-cache-worktree-"),
+      await makeTempDir("pult-branch-options-cache-worktree-"),
       "linked",
     );
     await runGit(["worktree", "add", "-q", "-b", "linked", worktree], {
@@ -107,7 +107,7 @@ describe("branch option listing across ref changes", () => {
       const repo = await newRepo();
       await runGit(["branch", "feature/search"], { cwd: repo });
       await ageRefStore(repo);
-      const shimDir = await makeTempDir("bb-branch-options-cache-shim-");
+      const shimDir = await makeTempDir("pult-branch-options-cache-shim-");
       const log = path.join(shimDir, "git.log");
       const inheritedPath = process.env.PATH ?? "";
       await fs.writeFile(

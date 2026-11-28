@@ -1,11 +1,11 @@
-import type { TerminalRenderer } from "@bb/domain";
+import type { TerminalRenderer } from "@pult/domain";
 import type {
   IDisposable,
   ITerminalAddon,
   ITheme,
   Terminal as XTermTerminal,
 } from "@xterm/xterm";
-import type { ExperimentalFileOpenOptions } from "@get-bb/plugin-sdk";
+import type { ExperimentalFileOpenOptions } from "@pult/plugin-sdk";
 import type { TerminalSearch } from "./TerminalFindBar";
 import { createXtermSearch } from "./xterm-search";
 import { createTerminalFileLinkProvider } from "./terminal-file-links";

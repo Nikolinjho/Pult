@@ -1,4 +1,4 @@
-import type { HostDaemonRpcCommand } from "@bb/host-daemon-contract";
+import type { HostDaemonRpcCommand } from "@pult/host-daemon-contract";
 import { registerTestHostRpcCapture } from "./commands.js";
 import type { TestAppHarness } from "./test-app.js";
 

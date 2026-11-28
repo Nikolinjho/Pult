@@ -1,5 +1,5 @@
-import { getAppSettings } from "@bb/db";
-import { defaultAppSettings } from "@bb/domain";
+import { getAppSettings } from "@pult/db";
+import { defaultAppSettings } from "@pult/domain";
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../../src/server.js";
 import { withTestHarness } from "../helpers/test-app.js";
@@ -60,7 +60,7 @@ describe("локальный режим Пульта", () => {
       expect(capture).not.toHaveBeenCalled();
       expect(
         pluginCatalogService.listMarketplaces().map(({ name }) => name),
-      ).toEqual(["bb-official"]);
+      ).toEqual(["pult-official"]);
       await expect(
         pluginCatalogService.addMarketplace({
           source: "https://example.test/marketplace.json",

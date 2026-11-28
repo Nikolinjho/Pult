@@ -6,7 +6,7 @@ import {
   getThread,
   getThreadEventRewriteGeneration,
   threads,
-} from "@bb/db";
+} from "@pult/db";
 import {
   defaultFeatureFlags,
   encodeClientTurnRequestIdNumber,
@@ -14,11 +14,11 @@ import {
   turnScope,
   type Thread,
   type ThreadEventType,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   isThreadTimelineDelta,
   type ThreadTimelineResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { pruneThreadEventHistoryBestEffort } from "../../src/services/system/event-pruning.js";
 import { threadPruningSweep } from "../../src/services/system/thread-pruning-sweep.js";
 import { clearStoredEventDecodeCache } from "../../src/services/threads/stored-event-decode-cache.js";

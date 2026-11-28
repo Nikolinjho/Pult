@@ -33,7 +33,7 @@ import {
   type PluginBuildToolchain,
 } from "./toolchain.js";
 
-const PLUGIN_SDK_HOST_RUNTIME_NAMESPACE = "bb-host-sdk-runtime";
+const PLUGIN_SDK_HOST_RUNTIME_NAMESPACE = "pult-host-sdk-runtime";
 const HOST_STAGE_DIRECTORY_PREFIX = ".host-stage-";
 const HOST_STAGE_STALE_AFTER_MS = 60 * 60 * 1_000;
 
@@ -54,7 +54,7 @@ export const PLUGIN_CLI_OUTPUT_MAX_BYTES = 32 * 1024 * 1024;
 export function defineRpcContract(contract) { return contract; }
 ${PLUGIN_SDK_DEFINE_HOST_ENTRY_RUNTIME}`;
 
-const PLUGIN_SDK_HOST_FALLBACK_NAMESPACE = "bb-host-sdk-fallback";
+const PLUGIN_SDK_HOST_FALLBACK_NAMESPACE = "pult-host-sdk-fallback";
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
@@ -72,8 +72,8 @@ function describeImportedNames(names: readonly string[]): string {
     .join(", ");
 }
 
-function privateBbImportError(specifier: string): string {
-  return `host entries cannot import private BB workspace package "${specifier}"; use @get-bb/plugin-sdk, Node APIs, or a regular plugin dependency`;
+function privatePultImportError(specifier: string): string {
+  return `host entries cannot import private Pult workspace package "${specifier}"; use @pult/plugin-sdk, Node APIs, or a regular plugin dependency`;
 }
 
 async function owningPackageName(
@@ -122,9 +122,9 @@ async function readPluginHostConfig(rootDir: string): Promise<{
   } catch {
     throw new Error(`no readable valid package.json at ${packageJsonPath}`);
   }
-  if (!isRecord(json) || !isRecord(json.bb) || json.bb.host === undefined) {
+  if (!isRecord(json) || !isRecord(json.pult) || json.pult.host === undefined) {
     throw new Error(
-      `no host entry: ${packageJsonPath} has no "bb": { "host": "./host.ts" } field`,
+      `no host entry: ${packageJsonPath} has no "pult": { "host": "./host.ts" } field`,
     );
   }
   const manifest = await validatePluginBuildManifest(
@@ -132,11 +132,11 @@ async function readPluginHostConfig(rootDir: string): Promise<{
     rootDir,
     packageJsonPath,
   );
-  const host = manifest.bb.host;
+  const host = manifest.pult.host;
   if (host === undefined) {
     throw new Error(`no host entry in ${packageJsonPath}`);
   }
-  const hostEntry = await resolveManifestEntryFile(rootDir, host, "bb.host");
+  const hostEntry = await resolveManifestEntryFile(rootDir, host, "pult.host");
   return {
     hostEntry,
     packageName: manifest.name,
@@ -174,7 +174,7 @@ async function removeStaleHostStageDirectories(distDir: string): Promise<void> {
 
 export async function buildPluginHost(
   rootDir: string,
-  bbVersion: string,
+  pultVersion: string,
   toolchain: PluginBuildToolchain,
 ): Promise<PluginHostBuildResult> {
   const { hostEntry, packageName, pluginVersion } =
@@ -283,19 +283,19 @@ export async function buildPluginHost(
           },
         },
         {
-          name: "reject-private-bb-host-imports",
+          name: "reject-private-pult-host-imports",
           setup(build) {
-            build.onResolve({ filter: /^@bb(?:\/|$)/ }, (args) => ({
-              errors: [{ text: privateBbImportError(args.path) }],
+            build.onResolve({ filter: /^@pult(?:\/|$)/ }, (args) => ({
+              errors: [{ text: privatePultImportError(args.path) }],
             }));
             build.onLoad({ filter: /\.[cm]?[jt]sx?$/ }, async (args) => {
               const owner = await owningPackageName(
                 args.path,
                 packageNameByDirectory,
               );
-              if (owner === "@bb" || owner?.startsWith("@bb/")) {
+              if (owner === "@pult" || owner?.startsWith("@pult/")) {
                 return {
-                  errors: [{ text: privateBbImportError(owner) }],
+                  errors: [{ text: privatePultImportError(owner) }],
                 };
               }
               const source = await readFile(args.path, "utf8");
@@ -303,9 +303,9 @@ export async function buildPluginHost(
                 (entry) => entry.specifier,
               );
               for (const specifier of specifiers) {
-                if (specifier === "@bb" || specifier.startsWith("@bb/")) {
+                if (specifier === "@pult" || specifier.startsWith("@pult/")) {
                   return {
-                    errors: [{ text: privateBbImportError(specifier) }],
+                    errors: [{ text: privatePultImportError(specifier) }],
                   };
                 }
               }
@@ -330,8 +330,8 @@ export async function buildPluginHost(
     for (const [input, metadata] of Object.entries(bundle.metafile.inputs)) {
       const importer = resolve(workingDir, input);
       const owner = await owningPackageName(importer, packageNameByDirectory);
-      if (owner === "@bb" || owner?.startsWith("@bb/"))
-        throw new Error(privateBbImportError(owner));
+      if (owner === "@pult" || owner?.startsWith("@pult/"))
+        throw new Error(privatePultImportError(owner));
       const bundledImports = new Set(
         metadata.imports
           .filter((entry) => !entry.external)
@@ -345,7 +345,7 @@ export async function buildPluginHost(
           (specifier.startsWith(".") || isAbsolute(specifier)),
       );
       if (specifiers.length > 0)
-        skippedImports.set(`bb-host-imports:${skippedImports.size}`, {
+        skippedImports.set(`pult-host-imports:${skippedImports.size}`, {
           importer,
           specifiers,
         });
@@ -364,7 +364,7 @@ export async function buildPluginHost(
             name: "validate-erased-host-imports",
             setup(build) {
               build.onResolve(
-                { filter: /.*/, namespace: "bb-host-imports" },
+                { filter: /.*/, namespace: "pult-host-imports" },
                 async (args) => {
                   const resolved = await build.resolve(args.path, {
                     resolveDir: args.resolveDir,
@@ -376,12 +376,12 @@ export async function buildPluginHost(
                     : resolved;
                 },
               );
-              build.onResolve({ filter: /^bb-host-imports:/ }, (args) => ({
+              build.onResolve({ filter: /^pult-host-imports:/ }, (args) => ({
                 path: args.path,
-                namespace: "bb-host-imports",
+                namespace: "pult-host-imports",
               }));
               build.onLoad(
-                { filter: /.*/, namespace: "bb-host-imports" },
+                { filter: /.*/, namespace: "pult-host-imports" },
                 (args) => {
                   const entry = skippedImports.get(args.path);
                   if (entry === undefined)
@@ -406,8 +406,8 @@ export async function buildPluginHost(
                     args.path,
                     packageNameByDirectory,
                   );
-                  if (owner === "@bb" || owner?.startsWith("@bb/"))
-                    return { errors: [{ text: privateBbImportError(owner) }] };
+                  if (owner === "@pult" || owner?.startsWith("@pult/"))
+                    return { errors: [{ text: privatePultImportError(owner) }] };
                   return { contents: "", loader: "js" };
                 },
               );
@@ -426,7 +426,7 @@ export async function buildPluginHost(
           ...createPluginArtifactMeta({
             packageName,
             pluginVersion,
-            bbVersion,
+            pultVersion,
           }),
           artifactDigest,
         },

@@ -7,10 +7,10 @@ import {
   getThread,
   listPublicHosts,
   type HostDaemonSessionRow,
-} from "@bb/db";
-import type { EnvironmentRow, HostRow } from "@bb/db";
-import type { Host, HostType } from "@bb/domain";
-import type { DbConnection } from "@bb/db";
+} from "@pult/db";
+import type { EnvironmentRow, HostRow } from "@pult/db";
+import type { Host, HostType } from "@pult/domain";
+import type { DbConnection } from "@pult/db";
 import type { NotificationHub } from "../../ws/hub.js";
 import { ApiError } from "../../errors.js";
 import { teardownNeedsRecovery } from "./persisted-retry.js";

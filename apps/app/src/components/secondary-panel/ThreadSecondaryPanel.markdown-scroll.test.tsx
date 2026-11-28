@@ -10,7 +10,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PanelGroup } from "react-resizable-panels";
-import { TooltipProvider } from "@bb/shared-ui/tooltip";
+import { TooltipProvider } from "@pult/shared-ui/tooltip";
 import {
   createBrowserFixedPanelTab,
   createWorkspaceFilePreviewFixedPanelTab,

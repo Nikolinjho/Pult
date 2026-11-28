@@ -1,8 +1,8 @@
-import { pluginCommandId, type PluginCommandId } from "@bb/domain";
+import { pluginCommandId, type PluginCommandId } from "@pult/domain";
 import type {
   ExperimentalPluginActionContext,
   PluginCommandContext,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import type { ResolvedAppNavigationHostCapabilities } from "@/lib/app-navigation-host";
 import type { BindPluginActionContext } from "@/lib/plugin-navigation-hooks";
 import { bindFocusedSurfaceActionContext } from "@/lib/plugin-action-context-provider";

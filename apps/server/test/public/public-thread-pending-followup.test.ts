@@ -3,9 +3,9 @@ import {
   getThreadExecutionOverride,
   listQueuedThreadMessages,
   upsertProjectExecutionDefaults,
-} from "@bb/db";
-import { threadSchema } from "@bb/domain";
-import { sendMessageResponseSchema } from "@bb/server-contract";
+} from "@pult/db";
+import { threadSchema } from "@pult/domain";
+import { sendMessageResponseSchema } from "@pult/server-contract";
 import { describe, expect, it } from "vitest";
 import { listQueuedThreadCommands } from "../helpers/commands.js";
 import { readJson } from "../helpers/json.js";
@@ -16,7 +16,7 @@ import {
   seedProjectWithSource,
 } from "../helpers/seed.js";
 import { withTestHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 describe("scheduled pending thread follow-ups", () => {
   it.each(["defaults", "explicit"] as const)(

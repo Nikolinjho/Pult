@@ -4,7 +4,7 @@ import { join } from "node:path";
 import {
   turnStartParamsSchema,
   type PromptInput,
-} from "@get-bb/plugin-sdk/provider-bridge";
+} from "@pult/plugin-sdk/provider-bridge";
 import { expect, it } from "vitest";
 import { extractPiPromptInput } from "./turn-input.js";
 
@@ -56,7 +56,7 @@ it("preserves local file paths with and without text", () => {
 it.each(["URL", "unreadable local"] as const)(
   "preserves %s image attachments as text notes",
   (kind) => {
-    const workspaceDir = mkdtempSync(join(tmpdir(), "bb-pi-image-fallback-"));
+    const workspaceDir = mkdtempSync(join(tmpdir(), "pult-pi-image-fallback-"));
     try {
       const location =
         kind === "URL"
@@ -146,7 +146,7 @@ it("preserves argument boundary whitespace", () => {
 });
 
 it("preserves text chunks, local files, and local images", () => {
-  const workspaceDir = mkdtempSync(join(tmpdir(), "bb-pi-turn-input-"));
+  const workspaceDir = mkdtempSync(join(tmpdir(), "pult-pi-turn-input-"));
   try {
     const imagePath = join(workspaceDir, "screenshot.png");
     const filePath = join(workspaceDir, "context.txt");
@@ -178,7 +178,7 @@ it("preserves text chunks, local files, and local images", () => {
 });
 
 it("distinguishes an image-only prompt from empty input", () => {
-  const workspaceDir = mkdtempSync(join(tmpdir(), "bb-pi-image-input-"));
+  const workspaceDir = mkdtempSync(join(tmpdir(), "pult-pi-image-input-"));
   try {
     const imagePath = join(workspaceDir, "screenshot.png");
     writeFileSync(imagePath, Buffer.from("fake png data"));

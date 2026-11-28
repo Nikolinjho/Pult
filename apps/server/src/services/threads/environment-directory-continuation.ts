@@ -1,5 +1,5 @@
-import { getLatestStoredTurnSystemOperationData, getThread } from "@bb/db";
-import { renderTemplate } from "@bb/templates";
+import { getLatestStoredTurnSystemOperationData, getThread } from "@pult/db";
+import { renderTemplate } from "@pult/templates";
 import { z } from "zod";
 import type {
   AppDeps,

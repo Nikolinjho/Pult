@@ -1,10 +1,10 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Environment, Host } from "@bb/domain";
+import type { Environment, Host } from "@pult/domain";
 import {
   makeEnvironment,
   makeHost,
-} from "@bb/test-helpers/domain-fixtures";
+} from "@pult/test-helpers/domain-fixtures";
 import { makeThreadResponse } from "@/test/fixtures/thread-responses";
 import { sdk } from "@/lib/sdk";
 import { environmentQueryOptions } from "../queries/environment-queries";

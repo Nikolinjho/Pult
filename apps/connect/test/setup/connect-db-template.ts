@@ -1,3 +1,3 @@
-import { setupTestConnectDbTemplate } from "@bb/connect-db-pg/testing";
+import { setupTestConnectDbTemplate } from "@pult/connect-db-pg/testing";
 
 export default setupTestConnectDbTemplate;

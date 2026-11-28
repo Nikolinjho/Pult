@@ -12,13 +12,13 @@ import {
   pendingInteractions,
   threadPruningCursors,
   threads,
-} from "@bb/db";
+} from "@pult/db";
 import {
   applyThreadTimelineDelta,
   isThreadTimelineDelta,
   threadTimelineReadResponseSchema,
   type ThreadTimelineResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   threadPruningSweep,
   THREAD_PRUNING_SWEEP_LIMITS,

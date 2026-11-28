@@ -42,7 +42,7 @@ export interface PluginStateSnapshotRow {
   rollbackCandidateVersion: string | null;
   rollbackCandidateLabel: string | null;
   rollbackSourceFingerprint: string | null;
-  rollbackBbVersion: string | null;
+  rollbackPultVersion: string | null;
   rollbackSdkVersion: string | null;
   rollbackDetail: string | null;
   createdAt: number;
@@ -101,7 +101,7 @@ export function setPluginStateSnapshotRollbackPending(
     candidateVersion: string;
     candidateLabel: string;
     sourceFingerprint: string;
-    bbVersion: string;
+    pultVersion: string;
     sdkVersion: string;
     detail: string;
     updatedAt: number;
@@ -115,7 +115,7 @@ export function setPluginStateSnapshotRollbackPending(
         rollbackCandidateVersion: rollback.candidateVersion,
         rollbackCandidateLabel: rollback.candidateLabel,
         rollbackSourceFingerprint: rollback.sourceFingerprint,
-        rollbackBbVersion: rollback.bbVersion,
+        rollbackPultVersion: rollback.pultVersion,
         rollbackSdkVersion: rollback.sdkVersion,
         rollbackDetail: rollback.detail,
         updatedAt: rollback.updatedAt,

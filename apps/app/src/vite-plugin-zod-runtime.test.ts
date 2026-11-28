@@ -10,7 +10,7 @@ import {
 it("gives plugins a separate zod copy so the boot chunk keeps its tree-shaken zod", async () => {
   const cacheDir = join(import.meta.dirname, "..", "node_modules", ".cache");
   await mkdir(cacheDir, { recursive: true });
-  const root = await realpath(await mkdtemp(join(cacheDir, "bb-plugin-zod-")));
+  const root = await realpath(await mkdtemp(join(cacheDir, "pult-plugin-zod-")));
   try {
     await Promise.all(
       Object.entries({

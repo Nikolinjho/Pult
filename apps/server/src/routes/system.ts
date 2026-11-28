@@ -23,7 +23,7 @@ import {
   setAppKeybindingOverrides,
   setExperiments,
   setStoredAppearance,
-} from "@bb/db";
+} from "@pult/db";
 import {
   applyAppKeybindingOverrides,
   appSettingsSchema,
@@ -33,13 +33,13 @@ import {
   resolveCodeTheme,
   type AppKeybindingOverrides,
   type AppTheme,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   publicApiRoutes,
   typedRoutes,
   type PublicApiSchema,
   type SystemEnvironmentProvider,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type { Hono } from "hono";
 import {
   hashedAssetCacheControl,
@@ -437,7 +437,7 @@ export function registerSystemRoutes(
 
   post(routes.reloadConfig, async (context) => {
     try {
-      await deps.bbAppManagedConfig.reload({ notify: true });
+      await deps.pultAppManagedConfig.reload({ notify: true });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       throw new ApiError(422, "invalid_config", message);
@@ -799,7 +799,7 @@ function assertCliCommandChangeAllowed(
     throw new ApiError(
       403,
       "forbidden",
-      "Machine credentials cannot change the bb command on the bb server's computer",
+      "Machine credentials cannot change the pult command on the pult server's computer",
     );
   }
 }
@@ -811,7 +811,7 @@ function assertAppUpdateAllowed(
     throw new ApiError(
       403,
       "forbidden",
-      "Machine credentials cannot update the bb server",
+      "Machine credentials cannot update the pult server",
     );
   }
 }

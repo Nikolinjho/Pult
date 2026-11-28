@@ -4,40 +4,40 @@ import type { Metafile } from "esbuild";
 
 const GIT_READS_REPLACEMENT: Readonly<Record<string, string>> = {
   status:
-    'bb.sdk.plugins.callRpc({ pluginId: "bb--git", method: "workspaceStatus", input: { environmentId, mergeBaseBranch } })',
-  diff: 'bb.sdk.plugins.callRpc({ pluginId: "bb--git", method: "diff", input: { environmentId, target } })',
+    'pult.sdk.plugins.callRpc({ pluginId: "pult--git", method: "workspaceStatus", input: { environmentId, mergeBaseBranch } })',
+  diff: 'pult.sdk.plugins.callRpc({ pluginId: "pult--git", method: "diff", input: { environmentId, target } })',
   diffFiles:
-    'bb.sdk.plugins.callRpc({ pluginId: "bb--git", method: "files", input: { environmentId, target, ignoreWhitespace } })',
+    'pult.sdk.plugins.callRpc({ pluginId: "pult--git", method: "files", input: { environmentId, target, ignoreWhitespace } })',
   diffPatch:
-    'bb.sdk.plugins.callRpc({ pluginId: "bb--git", method: "patches", input: { keys } })',
+    'pult.sdk.plugins.callRpc({ pluginId: "pult--git", method: "patches", input: { keys } })',
   diffFile:
-    'bb.sdk.plugins.callRpc({ pluginId: "bb--git", method: "fileSide", input: { environmentId, query } })',
+    'pult.sdk.plugins.callRpc({ pluginId: "pult--git", method: "fileSide", input: { environmentId, query } })',
   diffBranches:
-    'bb.sdk.plugins.callRpc({ pluginId: "bb--git", method: "branches", input: { environmentId, query, limit } })',
+    'pult.sdk.plugins.callRpc({ pluginId: "pult--git", method: "branches", input: { environmentId, query, limit } })',
   experimental_diffViewed:
-    'bb.sdk.plugins.callRpc({ pluginId: "bb--git", method: "viewed", input: { environmentId, target, paths } })',
+    'pult.sdk.plugins.callRpc({ pluginId: "pult--git", method: "viewed", input: { environmentId, target, paths } })',
   experimental_markDiffViewed:
-    'bb.sdk.plugins.callRpc({ pluginId: "bb--git", method: "markViewed", input: { environmentId, target, path, revision } })',
+    'pult.sdk.plugins.callRpc({ pluginId: "pult--git", method: "markViewed", input: { environmentId, target, path, revision } })',
   experimental_clearDiffViewed:
-    'bb.sdk.plugins.callRpc({ pluginId: "bb--git", method: "clearViewed", input: { environmentId, target, path } })',
+    'pult.sdk.plugins.callRpc({ pluginId: "pult--git", method: "clearViewed", input: { environmentId, target, path } })',
 };
 
 const PULL_REQUEST_REPLACEMENT: Readonly<Record<string, string>> = {
   pullRequest:
-    'bb.sdk.plugins.callRpc({ pluginId: "bb--github-pr-status", method: "pullRequests", input: { keys: [environmentId] } }), then read the row at [environmentId]',
+    'pult.sdk.plugins.callRpc({ pluginId: "pult--github-pr-status", method: "pullRequests", input: { keys: [environmentId] } }), then read the row at [environmentId]',
   markPullRequestReady:
-    'bb.sdk.plugins.callRpc({ pluginId: "bb--github-pr-status", method: "markReady", input: { environmentId } })',
+    'pult.sdk.plugins.callRpc({ pluginId: "pult--github-pr-status", method: "markReady", input: { environmentId } })',
   markPullRequestDraft:
-    'bb.sdk.plugins.callRpc({ pluginId: "bb--github-pr-status", method: "markDraft", input: { environmentId } })',
+    'pult.sdk.plugins.callRpc({ pluginId: "pult--github-pr-status", method: "markDraft", input: { environmentId } })',
   mergePullRequest:
-    'bb.sdk.plugins.callRpc({ pluginId: "bb--github-pr-status", method: "merge", input: { environmentId, method } })',
+    'pult.sdk.plugins.callRpc({ pluginId: "pult--github-pr-status", method: "merge", input: { environmentId, method } })',
 };
 
 const RETIRED_ENVIRONMENT_ADVICE: Readonly<Record<string, string>> = {
   ...Object.fromEntries(
     Object.entries(GIT_READS_REPLACEMENT).map(([name, call]) => [
       name,
-      `Use the Git plugin instead: ${call}. See bb-plugin-authoring, git-reads.md.`,
+      `Use the Git plugin instead: ${call}. See pult-plugin-authoring, git-reads.md.`,
     ]),
   ),
   ...Object.fromEntries(
@@ -100,11 +100,11 @@ function retiredPanelMemberWarnings(source: string): string[] {
   return [
     ...[...found].map(
       (name) =>
-        `${PANEL_MEMBER_REPLACEMENTS[name]}. It keeps working only for existing plugins. See bb-plugin-authoring, frontend-hooks-and-ui.md#panel-controller.`,
+        `${PANEL_MEMBER_REPLACEMENTS[name]}. It keeps working only for existing plugins. See pult-plugin-authoring, frontend-hooks-and-ui.md#panel-controller.`,
     ),
     ...(usesContextPanel
       ? [
-          "ctx.experimental_panel is renamed to ctx.panel in every callback context. It keeps working only for existing plugins. See bb-plugin-authoring, frontend-hooks-and-ui.md#callback-context.",
+          "ctx.experimental_panel is renamed to ctx.panel in every callback context. It keeps working only for existing plugins. See pult-plugin-authoring, frontend-hooks-and-ui.md#callback-context.",
         ]
       : []),
   ];
@@ -116,7 +116,7 @@ const RETIRED_RPC_INVALIDATES =
 export function retiredRpcInvalidatesWarnings(source: string): string[] {
   return RETIRED_RPC_INVALIDATES.test(source)
     ? [
-        "invalidates on RPC contract methods is retired from the bb SDK typings and keeps working only for existing plugins. Delete it and call bb.rpc.experimental_invalidate(tags) in the server code that changes the data, so writes from RPC, the CLI, agent tools and background work each refresh matching reads once. See bb-plugin-authoring, frontend-hooks-and-ui.md#tags-and-invalidation.",
+        "invalidates on RPC contract methods is retired from the Pult SDK typings and keeps working only for existing plugins. Delete it and call pult.rpc.experimental_invalidate(tags) in the server code that changes the data, so writes from RPC, the CLI, agent tools and background work each refresh matching reads once. See pult-plugin-authoring, frontend-hooks-and-ui.md#tags-and-invalidation.",
       ]
     : [];
 }
@@ -137,7 +137,7 @@ export function retiredSdkMemberWarnings(source: string): string[] {
   return [
     ...[...found].map(
       (name) =>
-        `environments.${name} is retired from the bb SDK typings and keeps working only for existing plugins. ${RETIRED_ENVIRONMENT_ADVICE[name]}`,
+        `environments.${name} is retired from the Pult SDK typings and keeps working only for existing plugins. ${RETIRED_ENVIRONMENT_ADVICE[name]}`,
     ),
     ...retiredPanelMemberWarnings(source),
   ];

@@ -29,7 +29,7 @@ function recorded() {
 }
 
 describe("useDeviceSetupTracking", () => {
-  it("records remote access started once, then succeeded when bb connect turns on", () => {
+  it("records remote access started once, then succeeded when Pult connect turns on", () => {
     const hook = render();
     act(() => hook.result.current.startRemoteAccessSetup());
     act(() => hook.result.current.startRemoteAccessSetup());
@@ -89,7 +89,7 @@ describe("useDeviceSetupTracking", () => {
   });
 
   it.each(["pairing", "sign_in"] as const)(
-    "records succeeded once when bb connect turns on after a %s failure",
+    "records succeeded once when Pult connect turns on after a %s failure",
     (stage) => {
       const hook = render();
       act(() => hook.result.current.startRemoteAccessSetup());
@@ -107,7 +107,7 @@ describe("useDeviceSetupTracking", () => {
     },
   );
 
-  it("records started when Set up is clicked while bb connect's status is unavailable, then its outcome", () => {
+  it("records started when Set up is clicked while Pult connect's status is unavailable, then its outcome", () => {
     const hook = render();
     hook.rerender({ ...baseProps(), connectStatus: "unavailable" });
     act(() => hook.result.current.startRemoteAccessSetup());

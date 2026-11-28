@@ -1,6 +1,6 @@
 import { Command } from "commander";
 import { action } from "../action.js";
-import { createCliBbSdk } from "../client.js";
+import { createCliPultSdk } from "../client.js";
 import {
   outputJson,
   reportCommandResult,
@@ -29,7 +29,7 @@ export function registerMarketplaceCommands(
     .action(
       action(async (opts: JsonOutputOptions) => {
         const marketplaces =
-          await createCliBbSdk(getUrl()).plugins.marketplaces.list();
+          await createCliPultSdk(getUrl()).plugins.marketplaces.list();
         if (opts.json) {
           outputJson(opts, marketplaces);
           return;
@@ -80,7 +80,7 @@ export function registerMarketplaceCommands(
     .option("--json", "Output JSON")
     .action(
       action(async (name: string | undefined, opts: JsonOutputOptions) => {
-        const results = await createCliBbSdk(
+        const results = await createCliPultSdk(
           getUrl(),
         ).plugins.marketplaces.refresh(name === undefined ? {} : { name });
         const failed = results.filter((result) => !result.ok);

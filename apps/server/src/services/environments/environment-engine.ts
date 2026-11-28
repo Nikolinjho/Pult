@@ -7,7 +7,7 @@ import {
   nextPersistedRetryAt,
   persistedRetryExhausted,
   updateThread,
-} from "@bb/db";
+} from "@pult/db";
 import {
   TEARDOWN_RETRY_DELAYS_MS,
   needsRecoveryMessage,
@@ -67,7 +67,7 @@ import {
   type DbNotifier,
   type DbQueryConnection,
   markHostEnvironmentsDestroyed,
-} from "@bb/db";
+} from "@pult/db";
 import {
   areHostPathsEqual,
   canonicalizeHostPath,
@@ -82,11 +82,11 @@ import {
   type SystemThreadProvisioningStatus,
   type ThreadStatus,
   threadScope,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   type OperationResponse,
   type ThreadResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   type PluginEnvironmentProviderCreateContext,
   type PluginEnvironmentProviderCreateResult,
@@ -94,8 +94,8 @@ import {
   type PluginEnvironmentProviderSteps,
   type PluginEnvironmentProviderProgress,
   type PluginEnvironmentProviderRestoreContext,
-} from "@get-bb/plugin-sdk/environment-provider";
-import type { PluginEnvironmentProviderV1CreateContext } from "@get-bb/plugin-sdk/internal/host-policy";
+} from "@pult/plugin-sdk/environment-provider";
+import type { PluginEnvironmentProviderV1CreateContext } from "@pult/plugin-sdk/internal/host-policy";
 import {
   type ThreadProvisioningDeps,
   ensureWorkspaceReadyEventInTransaction,
@@ -114,7 +114,7 @@ import {
   applyLoggedEnvironmentLifecycleEventInTransaction,
 } from "./lifecycle-outcome.js";
 import { buildEnvironmentProvisionCommand } from "../threads/thread-create-helpers.js";
-import { recordProvisionedEnvironmentWorkspace } from "@bb/db/internal-environment-lifecycle";
+import { recordProvisionedEnvironmentWorkspace } from "@pult/db/internal-environment-lifecycle";
 import { type AppDeps } from "../../types.js";
 import {
   appendThreadProvisioningEvent,
@@ -167,7 +167,7 @@ import {
   operationInProgress,
 } from "../lib/operation-response.js";
 import { defineItemSweep, type ItemSweep } from "../system/item-sweep.js";
-import { sliceUtf16Head } from "@bb/text-utils";
+import { sliceUtf16Head } from "@pult/text-utils";
 
 type Deps = ThreadProvisioningDeps;
 
@@ -1081,7 +1081,7 @@ function writeEnvironmentTeardownFailure(
       retireAt === null
         ? needsRecoveryMessage(
             message,
-            `Inspect the workspace, then run bb environment cleanup ${environmentId} --recover.`,
+            `Inspect the workspace, then run pult environment cleanup ${environmentId} --recover.`,
           )
         : message,
     retireAt,
@@ -1305,7 +1305,7 @@ export function cleanupEnvironment(deps: Deps, environmentId: string): boolean {
     throw new ApiError(
       409,
       "environment_needs_recovery",
-      `Needs recovery. Inspect the workspace, then run bb environment cleanup ${environmentId} --recover.`,
+      `Needs recovery. Inspect the workspace, then run pult environment cleanup ${environmentId} --recover.`,
     );
   writeEnvironment(deps, environmentId, { retireAt: Date.now() });
   void sweepProviderEnvironment(deps, environmentId).catch((error) => {
@@ -2191,7 +2191,7 @@ async function runEnvironmentSetup(
 ): Promise<"ready" | "stopped" | { failed: Error }> {
   const environment = args.environment;
   const id = setupOperationId(environment);
-  const unknownOutcomeReason = `An earlier setup has an unknown outcome. Archive its threads, inspect the workspace, then run bb environment cleanup ${environment.id} --recover.`;
+  const unknownOutcomeReason = `An earlier setup has an unknown outcome. Archive its threads, inspect the workspace, then run pult environment cleanup ${environment.id} --recover.`;
   const existing = readSetupOperation(deps, environment);
   if (
     existing !== null &&

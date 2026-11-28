@@ -14,8 +14,8 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const spawnMock = vi.hoisted(() => vi.fn());
-vi.mock("@bb/process-utils", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@bb/process-utils")>()),
+vi.mock("@pult/process-utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@pult/process-utils")>()),
   spawnHostProcess: spawnMock,
 }));
 
@@ -79,7 +79,7 @@ async function writeUntaggedSkill(args: {
 
 describe("installServerRegistrySkill", () => {
   it("atomically persists the exact registry entry provenance", async () => {
-    const dataDir = await mkdtemp(join(tmpdir(), "bb-registry-install-test-"));
+    const dataDir = await mkdtemp(join(tmpdir(), "pult-registry-install-test-"));
     try {
       stubDownloadedSkill("find-skills");
 
@@ -108,7 +108,7 @@ describe("installServerRegistrySkill", () => {
   });
 
   it("installs a skill whose supporting assets exceed 10 MiB", async () => {
-    const dataDir = await mkdtemp(join(tmpdir(), "bb-registry-assets-test-"));
+    const dataDir = await mkdtemp(join(tmpdir(), "pult-registry-assets-test-"));
     try {
       const asset = Buffer.alloc(11 * 1024 * 1024);
       stubDownloadedSkill("find-skills", undefined, asset);
@@ -133,7 +133,7 @@ describe("installServerRegistrySkill", () => {
   });
 
   it("runs the skills CLI through the bundled npx instead of PATH", async () => {
-    const dataDir = await mkdtemp(join(tmpdir(), "bb-registry-npx-test-"));
+    const dataDir = await mkdtemp(join(tmpdir(), "pult-registry-npx-test-"));
     const originalElectronRunAsNode = process.env.ELECTRON_RUN_AS_NODE;
     process.env.ELECTRON_RUN_AS_NODE = "1";
     try {
@@ -166,7 +166,7 @@ describe("installServerRegistrySkill", () => {
   });
 
   it("adopts an exact untagged pre-provenance install", async () => {
-    const dataDir = await mkdtemp(join(tmpdir(), "bb-registry-adopt-test-"));
+    const dataDir = await mkdtemp(join(tmpdir(), "pult-registry-adopt-test-"));
     try {
       const skillDirectory = await writeUntaggedSkill({
         dataDir,
@@ -194,7 +194,7 @@ describe("installServerRegistrySkill", () => {
   });
 
   it("protects a differing manually-authored skill at the canonical path", async () => {
-    const dataDir = await mkdtemp(join(tmpdir(), "bb-registry-conflict-test-"));
+    const dataDir = await mkdtemp(join(tmpdir(), "pult-registry-conflict-test-"));
     try {
       const skillDirectory = await writeUntaggedSkill({
         dataDir,
@@ -224,7 +224,7 @@ describe("installServerRegistrySkill", () => {
   });
 
   it("does not adopt an untagged tree containing a symlink", async () => {
-    const dataDir = await mkdtemp(join(tmpdir(), "bb-registry-symlink-test-"));
+    const dataDir = await mkdtemp(join(tmpdir(), "pult-registry-symlink-test-"));
     try {
       const skillDirectory = await writeUntaggedSkill({
         dataDir,
@@ -254,7 +254,7 @@ describe("installServerRegistrySkill", () => {
 
   it("rejects a traversing skill id before spawning the installer", async () => {
     const dataDir = await mkdtemp(
-      join(tmpdir(), "bb-registry-traversal-test-"),
+      join(tmpdir(), "pult-registry-traversal-test-"),
     );
     try {
       await expect(
@@ -276,7 +276,7 @@ describe("installServerRegistrySkill", () => {
 
   it("rejects malformed downloaded skill metadata without adopting it", async () => {
     const dataDir = await mkdtemp(
-      join(tmpdir(), "bb-registry-malformed-test-"),
+      join(tmpdir(), "pult-registry-malformed-test-"),
     );
     try {
       stubDownloadedSkill(

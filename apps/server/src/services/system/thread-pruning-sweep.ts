@@ -4,7 +4,7 @@ import {
   getNextThreadPruningPolicy,
   pickThreadPruningThread,
   type THREAD_PRUNING_POLICIES,
-} from "@bb/db";
+} from "@pult/db";
 import type { AppDeps } from "../../types.js";
 import { defineScanSweep, type ItemSweep } from "./item-sweep.js";
 

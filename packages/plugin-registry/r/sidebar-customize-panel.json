@@ -3,12 +3,12 @@
   "name": "sidebar-customize-panel",
   "type": "registry:ui",
   "title": "sidebar-customize-panel",
-  "description": "BB ui \"sidebar-customize-panel\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"sidebar-customize-panel\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/button",
-    "@bb/chrome-style-tokens",
-    "@bb/ime-keyboard",
-    "@bb/utils"
+    "@pult/button",
+    "@pult/chrome-style-tokens",
+    "@pult/ime-keyboard",
+    "@pult/utils"
   ],
   "files": [
     {

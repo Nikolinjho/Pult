@@ -7,8 +7,8 @@ import {
   listLegacyAutomationRows,
   listLegacyAutomationRunRows,
   type DbConnection,
-} from "@bb/db";
-import { resolveContainedPath } from "@bb/process-utils";
+} from "@pult/db";
+import { resolveContainedPath } from "@pult/process-utils";
 
 interface LegacyAutomationsExportLogger {
   error(fields: { err: unknown }, message: string): void;

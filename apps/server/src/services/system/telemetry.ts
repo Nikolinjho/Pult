@@ -1,11 +1,11 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { release } from "node:os";
-import type { AppInstall } from "@bb/config/app-install";
-import { DEFAULTS } from "@bb/config/defaults";
-import type { ServerConfig } from "@bb/config/server";
-import { readOrCreateSecretFile } from "@bb/secret-storage";
-import type { AppSurface, RequestAppSurface } from "@bb/config/app-surface";
-import type { RecordTelemetryEventRequest } from "@bb/server-contract";
+import type { AppInstall } from "@pult/config/app-install";
+import { DEFAULTS } from "@pult/config/defaults";
+import type { ServerConfig } from "@pult/config/server";
+import { readOrCreateSecretFile } from "@pult/secret-storage";
+import type { AppSurface, RequestAppSurface } from "@pult/config/app-surface";
+import type { RecordTelemetryEventRequest } from "@pult/server-contract";
 import type { ServerLogger } from "../../types.js";
 
 const POSTHOG_INGESTION_URL = "https://us.i.posthog.com/capture/";
@@ -94,29 +94,29 @@ export function createNoopTelemetryService(): TelemetryService {
 export function appInstallFromServerConfig(
   config: Pick<
     ServerConfig,
-    "BB_APP_INSTALL_KIND" | "BB_APP_SOURCE_COMMIT" | "BB_APP_SOURCE_ORIGIN"
+    "PULT_APP_INSTALL_KIND" | "PULT_APP_SOURCE_COMMIT" | "PULT_APP_SOURCE_ORIGIN"
   >,
 ): AppInstall | null {
-  switch (config.BB_APP_INSTALL_KIND) {
+  switch (config.PULT_APP_INSTALL_KIND) {
     case undefined:
       return null;
     case "desktop":
     case "npm":
-      return { kind: config.BB_APP_INSTALL_KIND };
+      return { kind: config.PULT_APP_INSTALL_KIND };
     case "source":
       if (
-        config.BB_APP_SOURCE_ORIGIN === "official" &&
-        config.BB_APP_SOURCE_COMMIT !== undefined
+        config.PULT_APP_SOURCE_ORIGIN === "official" &&
+        config.PULT_APP_SOURCE_COMMIT !== undefined
       ) {
         return {
-          commit: config.BB_APP_SOURCE_COMMIT,
+          commit: config.PULT_APP_SOURCE_COMMIT,
           kind: "source",
           origin: "official",
         };
       }
       return {
         kind: "source",
-        origin: config.BB_APP_SOURCE_ORIGIN === "fork" ? "fork" : "none",
+        origin: config.PULT_APP_SOURCE_ORIGIN === "fork" ? "fork" : "none",
       };
   }
 }

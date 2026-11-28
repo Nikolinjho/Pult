@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { DndContext, useDraggable } from "@dnd-kit/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useReorderDnd } from "@bb/shared-ui/use-reorder-dnd";
+import { useReorderDnd } from "@pult/shared-ui/use-reorder-dnd";
 
 function DraggableRow({ onClick }: { onClick: () => void }) {
   const { attributes, listeners, setNodeRef } = useDraggable({ id: "row" });

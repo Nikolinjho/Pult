@@ -13,7 +13,7 @@ import type {
   ResolvedThreadExecutionOptions,
   ThreadQueuedMessage,
   ThreadWithRuntime,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   CreateQueuedMessageRequest,
   PromptHistoryResponse,
@@ -26,12 +26,12 @@ import type {
   TimelineConversationAttachments,
   TimelineRow,
   UpdateQueuedMessageRequest,
-} from "@bb/server-contract";
-import type { AppCreateThreadRequest } from "@bb/client-core";
+} from "@pult/server-contract";
+import type { AppCreateThreadRequest } from "@pult/client-core";
 import {
   OPTIMISTIC_TIMELINE_ROW_ID_PREFIX,
   shouldQueueFollowUpMessage,
-} from "@bb/client-core";
+} from "@pult/client-core";
 import { collectPromptAttachments } from "@/lib/prompt-attachments";
 import { prependPromptHistoryEntry } from "@/lib/prompt-history";
 import {

@@ -1,4 +1,4 @@
-import { sliceUtf16Head } from "@bb/text-utils";
+import { sliceUtf16Head } from "@pult/text-utils";
 export const INITIAL_PROMPT_MAX_LENGTH = 8000;
 
 export const INITIAL_PROMPT_SEARCH_PARAM = "initialPrompt";

@@ -1,4 +1,4 @@
-import type { PluginThreadTitleProps } from "@get-bb/plugin-sdk";
+import type { PluginThreadTitleProps } from "@pult/plugin-sdk";
 import { ThreadTitleMentions } from "@/components/thread/ThreadTitleMentions";
 import { useSidebarThreadEntry } from "@/lib/sidebar-thread-entries";
 import { getThreadDisplayTitle } from "@/lib/thread-title";

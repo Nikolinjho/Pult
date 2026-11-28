@@ -3,12 +3,12 @@
   "name": "action-menu-items",
   "type": "registry:ui",
   "title": "action-menu-items",
-  "description": "BB ui \"action-menu-items\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"action-menu-items\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/context-menu",
-    "@bb/dropdown-menu",
-    "@bb/icon",
-    "@bb/utils"
+    "@pult/context-menu",
+    "@pult/dropdown-menu",
+    "@pult/icon",
+    "@pult/utils"
   ],
   "files": [
     {

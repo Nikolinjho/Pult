@@ -2,20 +2,20 @@ import { WebSocket as NodeWebSocket } from "ws";
 import {
   PROTOCOL_VERSION,
   TUNNEL_PROTOCOL_QUERY_PARAM,
-} from "@bb/tunnel-contract";
+} from "@pult/tunnel-contract";
 import {
   humanizeTransportError,
   ReconnectBackoff,
   TunnelSession,
   type ReconnectBackoffOptions,
   type StreamOriginResult,
-} from "@bb/tunnel-client";
+} from "@pult/tunnel-client";
 import {
   hostDaemonConnectTunnelIdentitySchema,
   type HostDaemonConnectShares,
   type HostDaemonConnectTunnelIdentity,
-} from "@bb/host-daemon-contract";
-import { connectPublicProtocol } from "@bb/connect-client";
+} from "@pult/host-daemon-contract";
+import { connectPublicProtocol } from "@pult/connect-client";
 import type { HostDaemonLogger } from "../logger.js";
 import { webSocketAgent } from "../websocket-constructor.js";
 
@@ -75,14 +75,14 @@ export function resolveTrustedConnectGate(
   const firstDot = parsed.hostname.indexOf(".");
   if (firstDot <= 0 || firstDot === parsed.hostname.length - 1) {
     throw new Error(
-      `cannot derive the bb connect gate base domain from enrollment server ${parsed.origin}`,
+      `cannot derive the Pult connect gate base domain from enrollment server ${parsed.origin}`,
     );
   }
   const baseHostname = parsed.hostname.slice(firstDot + 1);
   const baseDomain = `${baseHostname}${parsed.port ? `:${parsed.port}` : ""}`;
   if (parsed.protocol !== connectPublicProtocol(baseDomain)) {
     throw new Error(
-      `bb connect machine credentials require HTTPS, or HTTP for a local *.localhost enrollment server, got ${parsed.origin}`,
+      `Pult connect machine credentials require HTTPS, or HTTP for a local *.localhost enrollment server, got ${parsed.origin}`,
     );
   }
   return {
@@ -182,7 +182,7 @@ export class ConnectTunnelClient {
     if (!credential) {
       return Promise.reject(
         new Error(
-          "this host has no trusted bb connect machine enrollment; remove and re-add it from Settings > Machines",
+          "this host has no trusted Pult connect machine enrollment; remove and re-add it from Settings > Machines",
         ),
       );
     }
@@ -195,7 +195,7 @@ export class ConnectTunnelClient {
     if (this.credentialRejected) {
       return Promise.reject(
         new ConnectTunnelCredentialRejectedError(
-          "the bb connect gate rejected this machine credential; re-add the machine from Settings > Machines",
+          "the Pult connect gate rejected this machine credential; re-add the machine from Settings > Machines",
         ),
       );
     }
@@ -206,7 +206,7 @@ export class ConnectTunnelClient {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        "x-bb-connect-machine": credential,
+        "x-pult-connect-machine": credential,
       },
       body: JSON.stringify({ desiredName: this.options.hostName }),
     })

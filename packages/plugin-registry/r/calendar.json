@@ -3,14 +3,14 @@
   "name": "calendar",
   "type": "registry:ui",
   "title": "calendar",
-  "description": "BB ui \"calendar\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"calendar\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "dependencies": [
     "react-day-picker"
   ],
   "registryDependencies": [
-    "@bb/button",
-    "@bb/icon",
-    "@bb/utils"
+    "@pult/button",
+    "@pult/icon",
+    "@pult/utils"
   ],
   "files": [
     {

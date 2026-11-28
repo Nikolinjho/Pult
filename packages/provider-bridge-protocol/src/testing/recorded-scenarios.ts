@@ -1,4 +1,4 @@
-import { threadEventSchema, type ThreadEvent } from "@bb/domain";
+import { threadEventSchema, type ThreadEvent } from "@pult/domain";
 import { z } from "zod";
 import { BRIDGE_JSON_RPC_ERRORS } from "../errors.js";
 import { BRIDGE_INBOUND_REQUEST_METHODS } from "../bridge-requests.js";

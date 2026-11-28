@@ -7,11 +7,11 @@ import {
   type AppSettings,
   type ExperimentUpdates,
   type Experiments,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   SystemAiServicesResponse,
   SystemConfigResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   systemAiServicesQueryKey,
   systemConfigQueryKey,

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { getImageSize } from "./image-sizes";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 const FOCUSABLE = 'button, [href], [tabindex]:not([tabindex="-1"])';
 

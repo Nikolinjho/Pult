@@ -5,7 +5,7 @@ import {
   THREAD_PROVIDER_COMMANDS_STATE_KIND,
   THREAD_SESSION_OPTIONS_STATE_KIND,
   userQuestionPendingInteractionResolutionSchema,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   AvailableModel,
   ExtensionKind,
@@ -14,7 +14,7 @@ import type {
   ReasoningLevel,
   SessionOptionSelections,
   ThreadSessionOption,
-} from "@bb/domain";
+} from "@pult/domain";
 import { acpLaunchSpecSchema, type AcpLaunchSpec } from "../launch-spec.js";
 import {
   BRIDGE_INBOUND_REQUEST_METHODS,
@@ -23,12 +23,12 @@ import {
   PROVIDER_BRIDGE_PROTOCOL_VERSION,
   THREAD_DELTA_GRAMMAR_V3,
   THREAD_DELTA_NOTIFICATION_METHOD,
-} from "@bb/provider-bridge-protocol";
+} from "@pult/provider-bridge-protocol";
 import type {
   BridgeExecutionOptions,
   InitializeResult,
   ThreadDelta,
-} from "@bb/provider-bridge-protocol";
+} from "@pult/provider-bridge-protocol";
 import {
   BridgeRecoveryError,
   bridgeRequestEnvelopeSchema,
@@ -42,14 +42,14 @@ import {
   buildProviderCliEnv,
   unansweredInteractionErrorMessage,
   unansweredInteractionWarning,
-} from "@bb/provider-bridge-protocol/bridge-kit";
+} from "@pult/provider-bridge-protocol/bridge-kit";
 import type {
   BridgeJsonRpcResponse,
   BridgeToolCallContent,
   BridgeToolCallImage,
   UnansweredInteractionCause,
-} from "@bb/provider-bridge-protocol/bridge-kit";
-import { execPortableFile } from "@bb/process-utils";
+} from "@pult/provider-bridge-protocol/bridge-kit";
+import { execPortableFile } from "@pult/process-utils";
 import { randomBytes } from "node:crypto";
 import { promises as fs, readFileSync, statSync } from "node:fs";
 import { createServer, type Server, type Socket } from "node:net";
@@ -211,7 +211,7 @@ interface AcpNativeConfigState {
 type AcpSessionRebuildCause = "cancel-error" | "lost-session";
 
 interface AcpThreadSession {
-  bbThreadId: string;
+  pultThreadId: string;
   construction: AcpSessionParams;
   nativeConfig: AcpNativeConfigState;
   providerThreadId: string;
@@ -262,7 +262,7 @@ type AcpDeferredStartEmitter = (
   rawUpdate?: unknown,
 ) => void;
 
-const sessionsByBbThreadId = new Map<string, AcpThreadSession>();
+const sessionsByPultThreadId = new Map<string, AcpThreadSession>();
 const agentConnections = new Set<AcpAgentConnection>();
 let shuttingDown = false;
 
@@ -283,7 +283,7 @@ function createBridgeAgentConnection(
   return connection;
 }
 
-const bbThreadIdByProviderThreadId = new Map<string, string>();
+const pultThreadIdByProviderThreadId = new Map<string, string>();
 const unrestoredThreads = new Map<
   string,
   { construction: AcpSessionParams; providerThreadId: string }
@@ -411,7 +411,7 @@ function emitGrokContextWindow(session: AcpThreadSession, used: number): void {
     return;
   }
   const cost = session.model.snapshot().usage?.cost ?? undefined;
-  sendThreadDeltas(session.bbThreadId, [
+  sendThreadDeltas(session.pultThreadId, [
     {
       kind: "contextWindow",
       used,
@@ -429,10 +429,10 @@ function emitForSession(
   params: Record<string, unknown>,
 ): void {
   sendThreadDeltas(
-    session.bbThreadId,
+    session.pultThreadId,
     session.translator.translateAcpEvent(
       { jsonrpc: "2.0", method, params },
-      { threadId: session.bbThreadId },
+      { threadId: session.pultThreadId },
     ),
   );
 }
@@ -441,12 +441,12 @@ function emitSessionError(session: AcpThreadSession, message: string): void {
   for (const controller of session.pendingToolCalls) controller.abort();
   if (session.activePromptKind !== null) {
     emitForSession(session, "error", {
-      threadId: session.bbThreadId,
+      threadId: session.pultThreadId,
       message,
     });
   }
   sendNotification(BRIDGE_NOTIFICATION_METHODS.error, {
-    threadId: session.bbThreadId,
+    threadId: session.pultThreadId,
     ...(session.providerThreadId !== ""
       ? { providerThreadId: session.providerThreadId }
       : {}),
@@ -485,7 +485,7 @@ async function forwardDynamicToolCall(
     }
   | { ok: false; error: string }
 > {
-  const session = sessionsByBbThreadId.get(args.threadId);
+  const session = sessionsByPultThreadId.get(args.threadId);
   if (
     !session ||
     !session.providerThreadId ||
@@ -497,13 +497,13 @@ async function forwardDynamicToolCall(
 
   const controller = new AbortController();
   session.pendingToolCalls.add(controller);
-  session.translator.noteInjectedToolCall(session.bbThreadId, args.tool);
+  session.translator.noteInjectedToolCall(session.pultThreadId, args.tool);
   try {
     const result = await sendRuntimeRequest(
       "item/tool/call",
       {
         providerThreadId: session.providerThreadId,
-        threadId: session.bbThreadId,
+        threadId: session.pultThreadId,
         turnId: null,
         callId: args.callId,
         tool: args.tool,
@@ -1195,7 +1195,7 @@ async function loadSessionDiscoveredModels(
       void connection.kill();
       reject(
         new Error(
-          `The agent did not answer within ${MODEL_LIST_TIMEOUT_MS / 1000} seconds while bb asked it for its models`,
+          `The agent did not answer within ${MODEL_LIST_TIMEOUT_MS / 1000} seconds while Pult asked it for its models`,
         ),
       );
     }, MODEL_LIST_TIMEOUT_MS);
@@ -1773,16 +1773,16 @@ async function selectAcpNativeServiceTier(args: {
   recordAcpConfigValue(args.session, configState, fastOption.id, value);
 }
 
-function textWithBbSkillCommandsSpelledOut(
+function textWithPultSkillCommandsSpelledOut(
   session: AcpThreadSession,
   item: Extract<PromptInput, { type: "text" }>,
 ): string {
-  const bbSkillNames = new Set(
+  const pultSkillNames = new Set(
     (configuredSkillRoots ?? []).flatMap((root) =>
       root.skills.map((skill) => skill.name),
     ),
   );
-  if (bbSkillNames.size === 0) {
+  if (pultSkillNames.size === 0) {
     return item.text;
   }
   const advertised = new Set(
@@ -1793,7 +1793,7 @@ function textWithBbSkillCommandsSpelledOut(
       mention.resource.kind === "command" &&
       mention.resource.source === "skill" &&
       mention.resource.trigger === "/" &&
-      bbSkillNames.has(mention.resource.name) &&
+      pultSkillNames.has(mention.resource.name) &&
       !advertised.has(mention.resource.name) &&
       item.text.slice(mention.start, mention.end) ===
         `/${mention.resource.name}`
@@ -1817,7 +1817,7 @@ function textWithBbSkillCommandsSpelledOut(
     const leadsText =
       mention.start === firstCharacter &&
       text.slice(mention.end).trim().length > 0;
-    text = `${text.slice(0, mention.start)}Use the bb skill "${mention.name}"${leadsText ? ":" : ""}${text.slice(mention.end)}`;
+    text = `${text.slice(0, mention.start)}Use the pult skill "${mention.name}"${leadsText ? ":" : ""}${text.slice(mention.end)}`;
     nextStart = mention.start;
   }
   return text;
@@ -1843,7 +1843,7 @@ function buildPromptContentBlocks(
       case "text":
         blocks.push({
           type: "text",
-          text: textWithBbSkillCommandsSpelledOut(session, item),
+          text: textWithPultSkillCommandsSpelledOut(session, item),
         });
         break;
       case "image":
@@ -1917,7 +1917,7 @@ function answerWithoutUser(
   responder: AcpAgentRequestResponder,
   cause: UnansweredInteractionCause,
 ): void {
-  sendThreadDeltas(session.bbThreadId, [
+  sendThreadDeltas(session.pultThreadId, [
     unansweredInteractionWarning({ cause, answer: { kind: "error" } }),
   ]);
   responder.error(
@@ -1985,7 +1985,7 @@ function cancelPendingPermissions(session: AcpThreadSession): void {
 
 const COMPACTION_QUESTION_CAUSE: UnansweredInteractionCause = {
   kind: "unshowable-request",
-  detail: "the agent asked while bb was compacting the conversation",
+  detail: "the agent asked while Pult was compacting the conversation",
 };
 
 function handleElicitationRequest(
@@ -2021,7 +2021,7 @@ function handleElicitationRequest(
     BRIDGE_INBOUND_REQUEST_METHODS.interactionRequest,
     {
       providerThreadId: session.providerThreadId,
-      threadId: session.bbThreadId,
+      threadId: session.pultThreadId,
       turnId: null,
       payload: plan.payload,
     },
@@ -2080,7 +2080,7 @@ function handlePermissionRequest(
   const toolCall = parsed.data.toolCall;
   const bound =
     toolCall?.toolCallId !== undefined
-      ? session.translator.notePermissionToolCall(session.bbThreadId, {
+      ? session.translator.notePermissionToolCall(session.pultThreadId, {
           toolCallId: toolCall.toolCallId,
           ...(toolCall.title !== undefined ? { title: toolCall.title } : {}),
           ...(toolCall.kind !== undefined ? { kind: toolCall.kind } : {}),
@@ -2129,7 +2129,7 @@ function handlePermissionRequest(
             : {}),
           startedToolCall: bound.event,
           injectedTool: session.translator.getInjectedToolBinding(
-            session.bbThreadId,
+            session.pultThreadId,
             bound.toolCallId,
           ),
         }
@@ -2154,7 +2154,7 @@ function handlePermissionRequest(
     BRIDGE_INBOUND_REQUEST_METHODS.interactionRequest,
     {
       providerThreadId: session.providerThreadId,
-      threadId: session.bbThreadId,
+      threadId: session.pultThreadId,
       turnId: null,
       payload,
     },
@@ -2254,7 +2254,7 @@ async function handleFsWriteTextFile(
   ) {
     responder.error(
       -32000,
-      `File writes outside the workspace are denied by BB's accept-edits permission mode: ${parsed.data.path}`,
+      `File writes outside the workspace are denied by Pult's accept-edits permission mode: ${parsed.data.path}`,
     );
     return;
   }
@@ -2270,7 +2270,7 @@ async function handleFsWriteTextFile(
     await fs.writeFile(parsed.data.path, parsed.data.content, "utf8");
 
     emitForSession(session, ACP_FS_WRITE_METHOD, {
-      threadId: session.bbThreadId,
+      threadId: session.pultThreadId,
       path: parsed.data.path,
       kind: oldText === undefined ? "add" : "update",
       ...(oldText === undefined ? {} : { oldText }),
@@ -2286,9 +2286,9 @@ async function handleFsWriteTextFile(
 }
 
 function liveSessionForThread(
-  bbThreadId: string,
+  pultThreadId: string,
 ): AcpThreadSession | undefined {
-  const session = sessionsByBbThreadId.get(bbThreadId);
+  const session = sessionsByPultThreadId.get(pultThreadId);
   if (!session || session.stopping || session.providerThreadId === "") {
     return undefined;
   }
@@ -2297,14 +2297,14 @@ function liveSessionForThread(
 
 function removeSession(session: AcpThreadSession): void {
   for (const controller of session.pendingToolCalls) controller.abort();
-  if (sessionsByBbThreadId.get(session.bbThreadId) === session) {
-    sessionsByBbThreadId.delete(session.bbThreadId);
+  if (sessionsByPultThreadId.get(session.pultThreadId) === session) {
+    sessionsByPultThreadId.delete(session.pultThreadId);
   }
   if (
-    bbThreadIdByProviderThreadId.get(session.providerThreadId) ===
-    session.bbThreadId
+    pultThreadIdByProviderThreadId.get(session.providerThreadId) ===
+    session.pultThreadId
   ) {
-    bbThreadIdByProviderThreadId.delete(session.providerThreadId);
+    pultThreadIdByProviderThreadId.delete(session.providerThreadId);
   }
 }
 
@@ -2320,7 +2320,7 @@ async function releaseCursorMcpApproval(
     await revokeCursorSessionMcpServer(approval);
   } catch (error) {
     process.stderr.write(
-      `acp bridge: failed to remove Cursor session MCP approval for thread "${session.bbThreadId}": ${
+      `acp bridge: failed to remove Cursor session MCP approval for thread "${session.pultThreadId}": ${
         error instanceof Error ? error.message : String(error)
       }\n`,
     );
@@ -2330,8 +2330,8 @@ async function releaseCursorMcpApproval(
 function getSessionByProviderThreadId(
   providerThreadId: string,
 ): AcpThreadSession | undefined {
-  const bbThreadId = bbThreadIdByProviderThreadId.get(providerThreadId);
-  return bbThreadId ? sessionsByBbThreadId.get(bbThreadId) : undefined;
+  const pultThreadId = pultThreadIdByProviderThreadId.get(providerThreadId);
+  return pultThreadId ? sessionsByPultThreadId.get(pultThreadId) : undefined;
 }
 
 type AcpSessionStartRequest =
@@ -2399,9 +2399,9 @@ async function startAgentSession(
   request: AcpSessionStartRequest,
 ): Promise<AcpThreadSession> {
   const params = request.params;
-  const bbThreadId = params.threadId;
+  const pultThreadId = params.threadId;
 
-  const existing = sessionsByBbThreadId.get(bbThreadId);
+  const existing = sessionsByPultThreadId.get(pultThreadId);
   if (existing) {
     await stopSession(existing);
   }
@@ -2447,7 +2447,7 @@ async function startAgentSession(
   const launch = await resolveAgentLaunchArgs(params);
   if (launch.warning) {
     emitStartNotification(ACP_WARNING_METHOD, {
-      threadId: bbThreadId,
+      threadId: pultThreadId,
       summary: launch.warning,
     });
   }
@@ -2462,7 +2462,7 @@ async function startAgentSession(
     args: launch.args,
     cwd: params.cwd,
     env: childEnv,
-    recordThreadId: bbThreadId,
+    recordThreadId: pultThreadId,
     requestMethods: [
       ...ACP_CORE_CLIENT_REQUEST_METHODS,
       ...(dialect.clientRequestMethods ?? []),
@@ -2473,7 +2473,7 @@ async function startAgentSession(
     onRequest: (method, requestParams, responder) =>
       handleAgentRequest(session, method, requestParams, responder),
     onExit: (info) => {
-      const wasCurrent = sessionsByBbThreadId.get(bbThreadId) === session;
+      const wasCurrent = sessionsByPultThreadId.get(pultThreadId) === session;
       cancelPendingPermissions(session);
       if (!wasCurrent || session.stopping || session.providerThreadId === "") {
         removeSession(session);
@@ -2490,7 +2490,7 @@ async function startAgentSession(
     },
   });
   session = {
-    bbThreadId,
+    pultThreadId,
     construction: params,
     nativeConfig: { configOptions: undefined, models: undefined },
     providerThreadId: "",
@@ -2536,7 +2536,7 @@ async function startAgentSession(
     deferStartEmit: emitStartNotification,
     awaitingFirstPrompt: true,
   };
-  sessionsByBbThreadId.set(bbThreadId, session);
+  sessionsByPultThreadId.set(pultThreadId, session);
 
   try {
     const capabilities = await requestAcpInitialize(connection, {
@@ -2569,9 +2569,9 @@ async function startAgentSession(
         cwd: params.cwd,
         env: childEnv,
       });
-      if (session.cursorMcpApproval?.installedByBb) {
+      if (session.cursorMcpApproval?.installedByPult) {
         process.stderr.write(
-          `acp bridge: installed Cursor session MCP approval for thread "${bbThreadId}"\n`,
+          `acp bridge: installed Cursor session MCP approval for thread "${pultThreadId}"\n`,
         );
       }
     }
@@ -2707,7 +2707,7 @@ async function startAgentSession(
       });
       if (request.kind === "resume") {
         emitStartNotification(ACP_WARNING_METHOD, {
-          threadId: bbThreadId,
+          threadId: pultThreadId,
           summary: `${agentLabel} could not restore the previous session; continuing in a fresh session without in-agent history.`,
         });
       }
@@ -2729,7 +2729,7 @@ async function startAgentSession(
       session.pendingLoadUsageUpdate = undefined;
       if (loadUsageUpdate) {
         emitStartNotification(ACP_UPDATE_METHOD, {
-          threadId: session.bbThreadId,
+          threadId: session.pultThreadId,
           update: loadUsageUpdate,
         });
       }
@@ -2737,7 +2737,7 @@ async function startAgentSession(
 
     if (session.stopping) {
       throw new Error(
-        `ACP session for thread "${bbThreadId}" was released during construction`,
+        `ACP session for thread "${pultThreadId}" was released during construction`,
       );
     }
     if (
@@ -2759,14 +2759,14 @@ async function startAgentSession(
       );
     }
     session.providerThreadId = sessionId;
-    bbThreadIdByProviderThreadId.set(sessionId, bbThreadId);
+    pultThreadIdByProviderThreadId.set(sessionId, pultThreadId);
     sendNotification(BRIDGE_NOTIFICATION_METHODS.threadIdentity, {
-      threadId: bbThreadId,
+      threadId: pultThreadId,
       providerThreadId: sessionId,
       sessionRestorable: session.supportsLoadSession,
     });
     if (request.kind !== "resume" || !request.continuesTurn) {
-      sendThreadDeltas(bbThreadId, [{ kind: "session.reset" }]);
+      sendThreadDeltas(pultThreadId, [{ kind: "session.reset" }]);
     }
     publishSessionSnapshot(session);
     if (createdFreshSession) {
@@ -2791,7 +2791,7 @@ async function startAgentSession(
       }
     }
     deferredEmits.length = 0;
-    unrestoredThreads.delete(bbThreadId);
+    unrestoredThreads.delete(pultThreadId);
     return session;
   } catch (error) {
     session.stopping = true;
@@ -2921,7 +2921,7 @@ function armAgentTurnQuietTimer(session: AcpThreadSession): void {
 function openAgentTurn(session: AcpThreadSession): void {
   setActivePromptKind(session, "agent");
   emitForSession(session, ACP_TURN_STARTED_METHOD, {
-    threadId: session.bbThreadId,
+    threadId: session.pultThreadId,
   });
   armAgentTurnQuietTimer(session);
 }
@@ -2936,7 +2936,7 @@ function finishAgentTurn(
   for (const controller of session.pendingToolCalls) controller.abort();
   setActivePromptKind(session, null);
   emitForSession(session, ACP_TURN_COMPLETED_METHOD, {
-    threadId: session.bbThreadId,
+    threadId: session.pultThreadId,
     stopReason,
   });
 }
@@ -2965,7 +2965,7 @@ function publishThreadState(
     return;
   }
   session.publishedThreadState.set(kind, serialized);
-  sendThreadDeltas(session.bbThreadId, [
+  sendThreadDeltas(session.pultThreadId, [
     { kind: "extension.state", extensionKind: kind, payload },
   ]);
 }
@@ -3017,7 +3017,7 @@ async function applySessionOptionSelections(
       }
     } catch (error) {
       emitForSession(session, ACP_WARNING_METHOD, {
-        threadId: session.bbThreadId,
+        threadId: session.pultThreadId,
         summary: `The agent did not apply ${option.name.trim() === "" ? option.id : option.name}`,
         details: error instanceof Error ? error.message : String(error),
       });
@@ -3121,7 +3121,7 @@ function emitSessionUpdate(
     armAgentTurnQuietTimer(session);
   }
   emitForSession(session, ACP_UPDATE_METHOD, {
-    threadId: session.bbThreadId,
+    threadId: session.pultThreadId,
     update,
   });
 }
@@ -3162,12 +3162,12 @@ function acceptTurnInput(
   session: AcpThreadSession,
   pending: AcpPendingTurnInput,
 ): void {
-  sendThreadDeltas(session.bbThreadId, [
+  sendThreadDeltas(session.pultThreadId, [
     { kind: "input.accepted", clientRequestId: pending.clientRequestId },
   ]);
   const requestId = takeTurnInputRequestId(pending);
   if (requestId !== null) {
-    sendResult(requestId, { threadId: session.bbThreadId });
+    sendResult(requestId, { threadId: session.pultThreadId });
   }
 }
 
@@ -3206,7 +3206,7 @@ function finishTurn(
   session.promptRequestPending = false;
   session.cancelRequested = false;
   emitForSession(session, ACP_TURN_COMPLETED_METHOD, {
-    threadId: session.bbThreadId,
+    threadId: session.pultThreadId,
     stopReason,
   });
 }
@@ -3282,7 +3282,7 @@ function runTurn(
   setActivePromptKind(session, "turn");
   if (!turnAlreadyOpen) {
     emitForSession(session, ACP_TURN_STARTED_METHOD, {
-      threadId: session.bbThreadId,
+      threadId: session.pultThreadId,
     });
   }
   session.awaitingFirstPrompt = false;
@@ -3372,7 +3372,7 @@ function runTurn(
             emitSessionError(session, message);
           } else if (session.activePromptKind === "turn") {
             emitForSession(session, "error", {
-              threadId: session.bbThreadId,
+              threadId: session.pultThreadId,
               message,
             });
           }
@@ -3387,7 +3387,7 @@ function runTurn(
         if (next) {
           if (stopReason === "cancelled") {
             emitForSession(session, ACP_PROMPT_INTERRUPTED_METHOD, {
-              threadId: session.bbThreadId,
+              threadId: session.pultThreadId,
             });
           }
           pending = next;
@@ -3401,7 +3401,7 @@ function runTurn(
         session.turnOutputCount === outputBeforeTurn
       ) {
         emitForSession(session, ACP_WARNING_METHOD, {
-          threadId: session.bbThreadId,
+          threadId: session.pultThreadId,
           summary: "The agent ended the turn without replying",
           details:
             "The agent reported no error and sent nothing back. If this keeps happening, check that the agent runs and is signed in on the machine that hosts the thread.",
@@ -3547,7 +3547,7 @@ async function rebuildAgentSession(
   const continuingTurn = session.activePromptKind === "turn";
   if (continuingTurn) {
     emitForSession(session, ACP_PROMPT_INTERRUPTED_METHOD, {
-      threadId: session.bbThreadId,
+      threadId: session.pultThreadId,
     });
     for (const controller of session.pendingToolCalls) controller.abort();
     setActivePromptKind(session, null);
@@ -3563,14 +3563,14 @@ async function rebuildAgentSession(
       continuesTurn: continuingTurn,
     });
   } catch (error) {
-    unrestoredThreads.set(session.bbThreadId, {
+    unrestoredThreads.set(session.pultThreadId, {
       construction,
       providerThreadId: previousProviderThreadId,
     });
     if (continuingTurn) {
       const message = error instanceof Error ? error.message : String(error);
       emitForSession(session, "error", {
-        threadId: session.bbThreadId,
+        threadId: session.pultThreadId,
         message,
       });
       emitSessionError(session, message);
@@ -3582,7 +3582,7 @@ async function rebuildAgentSession(
     replacement.sessionGrants.add(grant);
   }
   sendNotification(BRIDGE_NOTIFICATION_METHODS.sessionReplaced, {
-    threadId: session.bbThreadId,
+    threadId: session.pultThreadId,
     providerThreadId: replacement.providerThreadId,
     reason,
     contextLost: replacement.providerThreadId !== previousProviderThreadId,
@@ -3591,9 +3591,9 @@ async function rebuildAgentSession(
 }
 
 async function restoreUnrestoredThread(
-  bbThreadId: string,
+  pultThreadId: string,
 ): Promise<AcpThreadSession | undefined> {
-  const unrestored = unrestoredThreads.get(bbThreadId);
+  const unrestored = unrestoredThreads.get(pultThreadId);
   if (unrestored === undefined) {
     return undefined;
   }
@@ -3604,7 +3604,7 @@ async function restoreUnrestoredThread(
     continuesTurn: false,
   });
   sendNotification(BRIDGE_NOTIFICATION_METHODS.sessionReplaced, {
-    threadId: bbThreadId,
+    threadId: pultThreadId,
     providerThreadId: replacement.providerThreadId,
     reason:
       "The ACP agent exited while its session was being restored; the session was restored before continuing.",
@@ -3622,7 +3622,7 @@ function startCompaction(
   session.compactionAgentMessage = "";
   session.compactionUpdateOutcome = undefined;
   emitForSession(session, ACP_COMPACTION_STARTED_METHOD, {
-    threadId: session.bbThreadId,
+    threadId: session.pultThreadId,
   });
 
   const finish = (outcome: Record<string, unknown>): void => {
@@ -3677,7 +3677,7 @@ function finishCompaction(
     return;
   }
   emitForSession(session, ACP_COMPACTION_COMPLETED_METHOD, {
-    threadId: session.bbThreadId,
+    threadId: session.pultThreadId,
     ...outcome,
   });
   setActivePromptKind(session, null);
@@ -3734,9 +3734,9 @@ function handleDialectRequest(
   }
   if (outcome.delegation !== undefined) {
     sendThreadDeltas(
-      session.bbThreadId,
+      session.pultThreadId,
       session.translator.noteDelegationReport(
-        session.bbThreadId,
+        session.pultThreadId,
         outcome.delegation,
       ),
     );
@@ -3775,7 +3775,7 @@ function handleAgentNotification(
   if (session.providerThreadId === "") {
     session.deferStartEmit?.(
       ACP_UPDATE_METHOD,
-      { threadId: session.bbThreadId, update: parsed.data.update },
+      { threadId: session.pultThreadId, update: parsed.data.update },
       parsed.data.sessionId,
       rawUpdate,
     );
@@ -4316,7 +4316,7 @@ async function handleRequest(
 
     case "thread/stop": {
       unrestoredThreads.delete(request.params.threadId);
-      const session = sessionsByBbThreadId.get(request.params.threadId);
+      const session = sessionsByPultThreadId.get(request.params.threadId);
       if (session) {
         if (request.params.intent === "release") {
           await releaseSession(session);
@@ -4390,7 +4390,7 @@ function handleParsedMessage(parsed: unknown): void {
 export const handleLine = createBridgeLineHandler({ handleParsedMessage });
 
 async function stopAllSessions(): Promise<void> {
-  const sessions = Array.from(sessionsByBbThreadId.values());
+  const sessions = Array.from(sessionsByPultThreadId.values());
   const sessionConnections = new Set(
     sessions.map((session) => session.connection),
   );

@@ -1,17 +1,17 @@
 import { expect, it, vi } from "vitest";
-import { createBbSdk } from "../src/core.js";
+import { createPultSdk } from "../src/core.js";
 import { createHttpTransport } from "../src/transport-http.js";
-import type { BbRealtimeSocket } from "../src/transport.js";
+import type { PultRealtimeSocket } from "../src/transport.js";
 
 it("closes a failing socket once even when close reports another error", () => {
   let closes = 0;
-  const sockets: BbRealtimeSocket[] = [];
-  const sdk = createBbSdk({
+  const sockets: PultRealtimeSocket[] = [];
+  const sdk = createPultSdk({
     transport: createHttpTransport({
-      baseUrl: "http://bb.test",
+      baseUrl: "http://pult.test",
       runtime: "node",
       websocket: () => {
-        const socket: BbRealtimeSocket = {
+        const socket: PultRealtimeSocket = {
           close() {
             closes += 1;
             socket.onerror?.();
@@ -43,13 +43,13 @@ it("closes a failing socket once even when close reports another error", () => {
 it("reconnects after a first connection fails without a close event", async () => {
   vi.useFakeTimers();
   try {
-    const sockets: BbRealtimeSocket[] = [];
-    const sdk = createBbSdk({
+    const sockets: PultRealtimeSocket[] = [];
+    const sdk = createPultSdk({
       transport: createHttpTransport({
-        baseUrl: "http://bb.test",
+        baseUrl: "http://pult.test",
         runtime: "node",
         websocket: () => {
-          const socket: BbRealtimeSocket = {
+          const socket: PultRealtimeSocket = {
             close() {},
             onclose: null,
             onerror: null,

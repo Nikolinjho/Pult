@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { getThread, type DbConnection } from "@bb/db";
-import type { Thread } from "@bb/domain";
+import { getThread, type DbConnection } from "@pult/db";
+import type { Thread } from "@pult/domain";
 import {
   isThreadTimelineDelta,
   type ThreadTimelineReadResponse,
   type ThreadTimelineResponse,
   type TimelineRow,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   createThreadTimelineWindows,
   type ThreadTimelineWindowRequest,

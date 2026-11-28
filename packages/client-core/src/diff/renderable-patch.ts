@@ -1,10 +1,10 @@
-import type { TimelineFileChange } from "@bb/server-contract";
+import type { TimelineFileChange } from "@pult/server-contract";
 import {
   getFileChangeAction,
   getFileChangeDiffLines,
   isPlainFileContentDiff,
   type FileChangeAction,
-} from "@bb/thread-view";
+} from "@pult/thread-view";
 
 export interface RenderablePatchText {
   disableLineNumbers: boolean;

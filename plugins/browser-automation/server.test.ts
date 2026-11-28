@@ -3,7 +3,7 @@ import {
   makePluginAgentConfigurationContext,
   makeHostResponse,
   makeThreadResponse,
-} from "@get-bb/plugin-sdk/testing";
+} from "@pult/plugin-sdk/testing";
 import { describe, expect, it, vi } from "vitest";
 import plugin from "./server.js";
 import { rpcContract } from "./contracts.js";
@@ -112,7 +112,7 @@ async function setup() {
     makeHostResponse({ id: "local-host", name: "Lab workstation" }),
     makeHostResponse({ id: "desktop-host", name: "Lab desktop" }),
   ]);
-  await plugin(host.bb);
+  await plugin(host.pult);
   async function open(tabId?: string) {
     const result = await host.harness.behavior.callRpc("open", {
       threadId: "thread-test",
@@ -557,7 +557,7 @@ describe("server session cleanup", () => {
     "keeps a session usable when renewal persistence fails %s execution",
     async (failureAt) => {
       const h = await setup();
-      const persist = vi.spyOn(h.bb.storage.kv, "set");
+      const persist = vi.spyOn(h.pult.storage.kv, "set");
       try {
         const session = await openLocal(h);
         const storageError = new Error("renewal write unavailable");

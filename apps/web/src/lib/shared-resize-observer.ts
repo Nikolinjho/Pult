@@ -1,1 +1,1 @@
-export * from "@bb/shared-ui/lib/shared-resize-observer";
+export * from "@pult/shared-ui/lib/shared-resize-observer";

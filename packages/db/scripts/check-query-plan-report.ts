@@ -12,7 +12,7 @@ const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const reportPaths = process.argv.slice(2);
 if (reportPaths.length === 0) {
   console.error(
-    "Usage: pnpm --filter @bb/db check:query-plan-report <report.jsonl>...",
+    "Usage: pnpm --filter @pult/db check:query-plan-report <report.jsonl>...",
   );
   process.exit(2);
 }
@@ -41,7 +41,7 @@ if (unusedAllowlistEntries.length > 0) {
 }
 if (untestedQueryFunctions.length > 0) {
   console.error(
-    `Query functions no @bb/db or @bb/server test runs; add a test that runs each one:\n${untestedQueryFunctions
+    `Query functions no @pult/db or @pult/server test runs; add a test that runs each one:\n${untestedQueryFunctions
       .map((name) => `  ${name}`)
       .join("\n")}\n`,
   );

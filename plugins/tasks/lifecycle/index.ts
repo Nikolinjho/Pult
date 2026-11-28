@@ -2,7 +2,7 @@ import {
   experimental_BbHttpError,
   type BbPluginApi,
   type PluginThreadSettledEvent,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import {
   invalidateComments,
   invalidateThreads,
@@ -33,7 +33,7 @@ function liveStatusFromThread(thread: SdkThread): TaskThreadLiveStatus {
 }
 
 async function liveStatusFromSettled(
-  bb: BbPluginApi,
+  pult: BbPluginApi,
   store: TasksApiStore,
   event: PluginThreadSettledEvent,
 ): Promise<TaskThreadLiveStatus | null> {
@@ -43,7 +43,7 @@ async function liveStatusFromSettled(
     case "failed":
       return "failed";
     case "cancelled":
-      return liveStatusAfterCancelledMessage(bb, store, event.thread);
+      return liveStatusAfterCancelledMessage(pult, store, event.thread);
     case "archived":
       return "idle";
     case "deleted":
@@ -52,7 +52,7 @@ async function liveStatusFromSettled(
 }
 
 async function liveStatusAfterCancelledMessage(
-  bb: BbPluginApi,
+  pult: BbPluginApi,
   store: TasksApiStore,
   thread: SdkThread,
 ): Promise<TaskThreadLiveStatus | null> {
@@ -61,12 +61,12 @@ async function liveStatusAfterCancelledMessage(
     return null;
   }
   try {
-    const queued = await bb.sdk.threads.queuedMessages.list({
+    const queued = await pult.sdk.threads.queuedMessages.list({
       threadId: thread.id,
     });
     return queued.length === 0 ? "idle" : null;
   } catch (error) {
-    bb.log.warn(
+    pult.log.warn(
       `Could not list queued messages of task thread ${thread.id}: ${errorMessage(
         error,
       )}`,
@@ -95,7 +95,7 @@ function statusCommentBody(
 }
 
 function transitionThread(
-  bb: BbPluginApi,
+  pult: BbPluginApi,
   store: TasksApiStore,
   thread: TaskThread,
   liveStatus: TaskThreadLiveStatus,
@@ -119,40 +119,40 @@ function transitionThread(
     }
   });
 
-  invalidateThreads(bb, thread.taskId);
-  invalidateComments(bb, thread.taskId);
+  invalidateThreads(pult, thread.taskId);
+  invalidateComments(pult, thread.taskId);
 }
 
 function transitionTrackedThread(
-  bb: BbPluginApi,
+  pult: BbPluginApi,
   store: TasksApiStore,
   threadId: string,
   liveStatus: TaskThreadLiveStatus,
 ): void {
   for (const thread of store.tasks.listTaskThreadsByThreadId(threadId)) {
-    transitionThread(bb, store, thread, liveStatus);
+    transitionThread(pult, store, thread, liveStatus);
   }
 }
 
 async function reconcileTrackedThread(
-  bb: BbPluginApi,
+  pult: BbPluginApi,
   store: TasksApiStore,
   trackedThread: TaskThread,
 ): Promise<void> {
   try {
-    const thread = await bb.sdk.threads.get({
+    const thread = await pult.sdk.threads.get({
       threadId: trackedThread.threadId,
     });
-    transitionThread(bb, store, trackedThread, liveStatusFromThread(thread));
+    transitionThread(pult, store, trackedThread, liveStatusFromThread(thread));
   } catch (error) {
     if (
       error instanceof experimental_BbHttpError &&
       error.code === "thread_not_found"
     ) {
-      transitionThread(bb, store, trackedThread, "completed");
+      transitionThread(pult, store, trackedThread, "completed");
       return;
     }
-    bb.log.warn(
+    pult.log.warn(
       `Could not reconcile task thread ${trackedThread.threadId}: ${errorMessage(
         error,
       )}`,
@@ -161,7 +161,7 @@ async function reconcileTrackedThread(
 }
 
 async function reconcileTrackedThreads(
-  bb: BbPluginApi,
+  pult: BbPluginApi,
   store: TasksApiStore,
 ): Promise<void> {
   const nonTerminalThreads = trackedThreads(store).filter(
@@ -169,25 +169,25 @@ async function reconcileTrackedThreads(
   );
 
   for (const trackedThread of nonTerminalThreads) {
-    await reconcileTrackedThread(bb, store, trackedThread);
+    await reconcileTrackedThread(pult, store, trackedThread);
   }
 }
 
 export async function registerLifecycle(
-  bb: BbPluginApi,
+  pult: BbPluginApi,
   store: TasksApiStore,
 ): Promise<void> {
-  bb.events.on("thread.created", ({ thread }) => {
-    transitionTrackedThread(bb, store, thread.id, liveStatusFromThread(thread));
+  pult.events.on("thread.created", ({ thread }) => {
+    transitionTrackedThread(pult, store, thread.id, liveStatusFromThread(thread));
   });
-  bb.events.on("thread.active", ({ thread }) => {
-    transitionTrackedThread(bb, store, thread.id, "working");
+  pult.events.on("thread.active", ({ thread }) => {
+    transitionTrackedThread(pult, store, thread.id, "working");
   });
-  bb.events.on("experimental_thread.settled", async (event) => {
-    const liveStatus = await liveStatusFromSettled(bb, store, event);
+  pult.events.on("experimental_thread.settled", async (event) => {
+    const liveStatus = await liveStatusFromSettled(pult, store, event);
     if (liveStatus === null) return;
-    transitionTrackedThread(bb, store, event.thread.id, liveStatus);
+    transitionTrackedThread(pult, store, event.thread.id, liveStatus);
   });
 
-  await reconcileTrackedThreads(bb, store);
+  await reconcileTrackedThreads(pult, store);
 }

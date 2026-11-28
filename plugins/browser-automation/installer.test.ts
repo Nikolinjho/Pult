@@ -24,7 +24,7 @@ import {
   vi,
 } from "vitest";
 import { unlink, utimes } from "node:fs/promises";
-import { experimental_hostToolchain as hostToolchain } from "@get-bb/plugin-sdk/process";
+import { experimental_hostToolchain as hostToolchain } from "@pult/plugin-sdk/process";
 import {
   acquireLock,
   checkProvenance,
@@ -180,7 +180,7 @@ function install(
 }
 
 beforeAll(async () => {
-  fixture = await mkdtemp(join(tmpdir(), "bb-dev-browser-installer-"));
+  fixture = await mkdtemp(join(tmpdir(), "pult-dev-browser-installer-"));
   npmDir = join(fixture, "npm-bin");
   await mkdir(npmDir);
   await writeFile(join(npmDir, "fake-npm.js"), fakeNpmSource);

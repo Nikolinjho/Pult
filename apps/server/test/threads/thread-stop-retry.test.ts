@@ -4,9 +4,9 @@ import {
   markThreadDeleted,
   readThreadRunState,
   type DbConnection,
-} from "@bb/db";
-import type { EnvironmentRow } from "@bb/db";
-import { turnScope, type Thread } from "@bb/domain";
+} from "@pult/db";
+import type { EnvironmentRow } from "@pult/db";
+import { turnScope, type Thread } from "@pult/domain";
 import { describe, expect, it, vi } from "vitest";
 import {
   finalizeStoppedThread,
@@ -32,7 +32,7 @@ import {
 } from "../helpers/seed.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
 import { runThreadPurges } from "../helpers/thread-purges.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 interface ActiveThreadStopFixture {
   environment: EnvironmentRow;
@@ -206,7 +206,7 @@ describe("thread stop dispatch", () => {
       await sleep(10);
 
       expect(preserved).toEqual([
-        `/tmp/bb-host-data/host-thread-stop-retry-7/thread-storage/${thread.id}`,
+        `/tmp/pult-host-data/host-thread-stop-retry-7/thread-storage/${thread.id}`,
       ]);
       expect(
         listQueuedThreadCommands(harness, "thread.storage.delete", thread.id),

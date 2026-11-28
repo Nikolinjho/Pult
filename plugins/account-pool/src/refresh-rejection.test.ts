@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createFakePluginHost } from "@get-bb/plugin-sdk/testing";
+import { createFakePluginHost } from "@pult/plugin-sdk/testing";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { accountPoolConfigSchema, type PoolProvider } from "./contracts.js";
@@ -30,16 +30,16 @@ afterEach(async () => {
 
 async function createPool(provider: PoolProvider, refreshFailureStatus = 400) {
   const dataDir = await fs.mkdtemp(
-    path.join(tmpdir(), "bb-account-pool-rejection-"),
+    path.join(tmpdir(), "pult-account-pool-rejection-"),
   );
   const host = createFakePluginHost({ pluginId: "account-pool", dataDir });
-  const database = host.bb.storage.database();
-  host.bb.storage.migrate(database, QUOTA_MIGRATIONS);
+  const database = host.pult.storage.database();
+  host.pult.storage.migrate(database, QUOTA_MIGRATIONS);
   const secretsDir = path.join(dataDir, "secrets");
   let time = 1_800_000_000_000;
   const now = () => time;
   const stores = () => ({
-    accounts: new AccountStore(host.bb.storage.kv, secretsDir),
+    accounts: new AccountStore(host.pult.storage.kv, secretsDir),
     quotas: new QuotaStore(database),
     affinity: new PoolAffinityStore(database),
     hubTokens: new HubTokenStore(secretsDir, now),
@@ -153,7 +153,7 @@ async function createPool(provider: PoolProvider, refreshFailureStatus = 400) {
   return {
     account,
     accounts: initial.accounts,
-    kv: host.bb.storage.kv,
+    kv: host.pult.storage.kv,
     refreshTokens,
     authorizations,
     rejectedAccessTokens,

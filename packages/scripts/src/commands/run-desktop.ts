@@ -5,8 +5,8 @@ import {
   resolveCurrentDevInstanceConfig,
   toDevProcessEnv,
   type DevInstanceConfig,
-} from "@bb/config/runtime";
-import { withLegacyEnvTwins } from "@bb/config/legacy-names";
+} from "@pult/config/runtime";
+import { withLegacyEnvTwins } from "@pult/config/legacy-names";
 import { runScriptProcess } from "../lib/process-helpers.js";
 import { repoRoot, runMainIfEntrypoint } from "../lib/script-entry.js";
 
@@ -41,7 +41,7 @@ export function createDesktopPackageCommand(
       "turbo",
       "run",
       resolveDesktopPackageTask(platform),
-      "--filter=@bb/desktop",
+      "--filter=@pult/desktop",
       "--output-logs=new-only",
     ],
     command: "pnpm",
@@ -90,7 +90,7 @@ export function toDesktopLaunchProcessEnv(args: {
   if (args.mode === "prod") {
     return {
       ...args.baseEnv,
-      BB_DESKTOP_OPEN_DEVTOOLS: args.baseEnv.BB_DESKTOP_OPEN_DEVTOOLS ?? "0",
+      PULT_DESKTOP_OPEN_DEVTOOLS: args.baseEnv.PULT_DESKTOP_OPEN_DEVTOOLS ?? "0",
       NODE_ENV: "production",
     };
   }
@@ -99,9 +99,9 @@ export function toDesktopLaunchProcessEnv(args: {
     baseEnv: args.baseEnv,
     config: args.config,
   });
-  delete env.BB_DEV_APP_PORT;
-  env.BB_DESKTOP_DEV_ICON = "1";
-  env.BB_DESKTOP_OPEN_DEVTOOLS = args.baseEnv.BB_DESKTOP_OPEN_DEVTOOLS ?? "0";
+  delete env.PULT_DEV_APP_PORT;
+  env.PULT_DESKTOP_DEV_ICON = "1";
+  env.PULT_DESKTOP_OPEN_DEVTOOLS = args.baseEnv.PULT_DESKTOP_OPEN_DEVTOOLS ?? "0";
   env.PULT_DATA_DIR = args.config.dataDir;
   env.PULT_SERVER_PORT = String(args.config.ports.serverPort);
   env.PULT_HOST_DAEMON_PORT = String(args.config.ports.hostDaemonPort);
@@ -109,9 +109,9 @@ export function toDesktopLaunchProcessEnv(args: {
     args.baseEnv,
     args.config,
   );
-  env.BB_SKIP_ONBOARDING ??= "1";
-  env.BB_QUERY_PLAN_AUDIT ??= "1";
-  env.BB_TELEMETRY = "false";
+  env.PULT_SKIP_ONBOARDING ??= "1";
+  env.PULT_QUERY_PLAN_AUDIT ??= "1";
+  env.PULT_TELEMETRY = "false";
   env.NODE_ENV = "production";
   return withLegacyEnvTwins(env);
 }

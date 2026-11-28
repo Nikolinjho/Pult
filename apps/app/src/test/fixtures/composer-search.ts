@@ -5,8 +5,8 @@ import {
   type PluginMentionTrigger,
   type PromptMentionSuggestion,
   type ProviderCommandSuggestion,
-} from "@bb/client-core";
-import type { PromptMentionCommandTrigger } from "@bb/domain";
+} from "@pult/client-core";
+import type { PromptMentionCommandTrigger } from "@pult/domain";
 import { orderPromptMentionSuggestions } from "@/hooks/promptMentionCandidates";
 import type {
   CommandSuggestionSource,

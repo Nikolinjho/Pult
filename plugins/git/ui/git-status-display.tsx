@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Icon } from "@bb/shared-ui/icon";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@bb/shared-ui/tooltip";
-import { experimental_PluginRpcCallError } from "@get-bb/plugin-sdk";
+import { Icon } from "@pult/shared-ui/icon";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@pult/shared-ui/tooltip";
+import { experimental_PluginRpcCallError } from "@pult/plugin-sdk";
 
 export interface GitStatusDisplayStatus {
   workingTree: {

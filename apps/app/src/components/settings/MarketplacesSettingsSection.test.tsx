@@ -11,7 +11,7 @@ import { MarketplacesSettingsSection } from "./MarketplacesSettingsSection";
 
 const OFFICIAL = {
   name: "bb-community",
-  displayName: "BB Community",
+  displayName: "Pult Community",
   description: null,
   official: true,
   enabled: true,
@@ -112,7 +112,7 @@ describe("MarketplacesSettingsSection", () => {
       target: { value: "git:https://github.com/acme/agent-plugins.git@main" },
     });
     fireEvent.change(screen.getByLabelText("Marketplace subdirectory"), {
-      target: { value: " bb " },
+      target: { value: " pult " },
     });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
 
@@ -124,7 +124,7 @@ describe("MarketplacesSettingsSection", () => {
       );
       expect(JSON.parse(String(post?.init?.body))).toEqual({
         source: "git:https://github.com/acme/agent-plugins.git@main",
-        subdirectory: "bb",
+        subdirectory: "pult",
       });
     });
   });
@@ -138,7 +138,7 @@ describe("MarketplacesSettingsSection", () => {
       target: { value: "git:https://github.com/acme/agent-plugins.git" },
     });
     fireEvent.change(screen.getByLabelText("Marketplace subdirectory"), {
-      target: { value: "bb" },
+      target: { value: "pult" },
     });
     fireEvent.change(screen.getByLabelText("Marketplace source"), {
       target: { value: "https://acme.test/marketplace.json" },
@@ -165,7 +165,7 @@ describe("MarketplacesSettingsSection", () => {
         ...ACME,
         sourceKind: "git",
         source: "git:https://acme.test/repo.git@main",
-        subdirectory: "bb",
+        subdirectory: "pult",
       },
     ]);
     const { wrapper } = createQueryClientTestHarness();
@@ -173,7 +173,7 @@ describe("MarketplacesSettingsSection", () => {
 
     expect(
       await screen.findByText(
-        "git:https://acme.test/repo.git@main · subdirectory bb",
+        "git:https://acme.test/repo.git@main · subdirectory Pult",
       ),
     ).toBeTruthy();
   });
@@ -210,7 +210,7 @@ describe("MarketplacesSettingsSection", () => {
     render(<MarketplacesSettingsSection />, { wrapper });
 
     await screen.findByText("Acme Plugins");
-    expect(screen.queryByRole("button", { name: "Remove BB Community" })).toBe(
+    expect(screen.queryByRole("button", { name: "Remove Pult Community" })).toBe(
       null,
     );
     expect(
@@ -246,7 +246,7 @@ describe("MarketplacesSettingsSection", () => {
     const { unmount } = render(<MarketplacesSettingsSection />, { wrapper });
 
     fireEvent.click(
-      await screen.findByRole("switch", { name: "Enable BB Community" }),
+      await screen.findByRole("switch", { name: "Enable Pult Community" }),
     );
     await vi.waitFor(() => {
       const patch = requests.find(
@@ -268,7 +268,7 @@ describe("MarketplacesSettingsSection", () => {
     expect(
       (
         screen.getByRole("button", {
-          name: "Refresh BB Community",
+          name: "Refresh Pult Community",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
@@ -278,7 +278,7 @@ describe("MarketplacesSettingsSection", () => {
     stubFetch([
       {
         ...OFFICIAL,
-        name: "bb-official",
+        name: "pult-official",
         displayName: "Bundled with Pult",
         canDisable: false,
       },

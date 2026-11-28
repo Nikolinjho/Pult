@@ -21,11 +21,11 @@ import {
   upsertInstalledPlugin,
   upsertPluginMarketplace,
   type DbConnection,
-} from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
-import { PLUGIN_SDK_VERSION, type SystemChangeKind } from "@bb/domain";
-import type { Logger } from "@bb/logger";
-import { pluginListResponseSchema } from "@bb/server-contract";
+} from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
+import { PLUGIN_SDK_VERSION, type SystemChangeKind } from "@pult/domain";
+import type { Logger } from "@pult/logger";
+import { pluginListResponseSchema } from "@pult/server-contract";
 import { createAiServiceRegistry } from "../../../src/services/ai/ai-service-registry.js";
 import {
   createPluginService,
@@ -46,7 +46,7 @@ async function writePlugin(
     version?: string;
     engines?: string;
     serverSource: string;
-    bb?: Record<string, unknown>;
+    pult?: Record<string, unknown>;
   },
 ): Promise<string> {
   const rootDir = join(dir, options.name);
@@ -56,13 +56,13 @@ async function writePlugin(
     JSON.stringify({
       name: options.name,
       version: options.version ?? "0.1.0",
-      ...(options.engines ? { engines: { bb: options.engines } } : {}),
-      bb: {
+      ...(options.engines ? { engines: { pult: options.engines } } : {}),
+      pult: {
         name: "Service fixture",
         description: "Plugin service fixture.",
         branding: { icon: "Zap" },
         server: "./server.ts",
-        ...options.bb,
+        ...options.pult,
       },
     }),
   );
@@ -75,10 +75,10 @@ async function writeEsmPlugin(rootDir: string, id: string): Promise<void> {
   await writeFile(
     join(rootDir, "package.json"),
     JSON.stringify({
-      name: `bb-plugin-${id}`,
+      name: `pult-plugin-${id}`,
       version: "0.1.0",
       type: "module",
-      bb: {
+      pult: {
         name: `${id} fixture`,
         description: "ESM reload fixture.",
         branding: { icon: "Zap" },
@@ -114,7 +114,7 @@ describe("plugin service", () => {
 
   beforeEach(async () => {
     db = createMigratedConnection();
-    workDir = await mkdtemp(join(tmpdir(), "bb-plugin-test-"));
+    workDir = await mkdtemp(join(tmpdir(), "pult-plugin-test-"));
     service = createPluginService({
       aiServices: createAiServiceRegistry(),
       telemetry: createNoopTelemetryService(),
@@ -172,7 +172,7 @@ describe("plugin service", () => {
     "reports starting while a %s factory is pending",
     async (mode) => {
       const rootDir = await writePlugin(workDir, {
-        name: "bb-plugin-starting",
+        name: "pult-plugin-starting",
         serverSource: `export default function plugin() { throw new Error("failed"); }`,
       });
       expect((await service.installPath(rootDir)).status).toBe("error");
@@ -234,7 +234,7 @@ describe("plugin service", () => {
   );
 
   it("summarizes user-facing capabilities and drops the live ones when disabled", async () => {
-    const rootDir = join(workDir, "bb-plugin-capabilities");
+    const rootDir = join(workDir, "pult-plugin-capabilities");
     await mkdir(join(rootDir, "skills", "review"), { recursive: true });
     await mkdir(join(rootDir, "skills", "triage"), { recursive: true });
     await mkdir(join(rootDir, "skills", "not-a-skill"), { recursive: true });
@@ -242,8 +242,8 @@ describe("plugin service", () => {
     await writeFile(join(rootDir, "skills", "triage", "SKILL.md"), "# triage");
     await writeFile(join(rootDir, "midnight.css"), ":root { --canvas: #000; }");
     await writePlugin(workDir, {
-      name: "bb-plugin-capabilities",
-      bb: {
+      name: "pult-plugin-capabilities",
+      pult: {
         themes: [
           {
             id: "midnight",
@@ -254,14 +254,14 @@ describe("plugin service", () => {
         ],
       },
       serverSource: `
-        export default function plugin(bb: any) {
-          bb.agents.registerTool({
+        export default function plugin(pult: any) {
+          pult.agents.registerTool({
             name: "capabilities_probe",
             description: "Probe capabilities",
             parameters: { type: "object" },
             execute: async () => ({ content: "ok" }),
           });
-          bb.ui.registerMentionProvider({
+          pult.ui.registerMentionProvider({
             id: "issues",
             label: "Issues",
             triggers: ["#"],
@@ -319,11 +319,11 @@ describe("plugin service", () => {
 
   it("marks a throwing factory as error without affecting others", async () => {
     const bad = await writePlugin(workDir, {
-      name: "bb-plugin-bad",
+      name: "pult-plugin-bad",
       serverSource: `export default function plugin() { throw new Error("boom at load"); }`,
     });
     const good = await writePlugin(workDir, {
-      name: "bb-plugin-good",
+      name: "pult-plugin-good",
       serverSource: `export default function plugin() {}`,
     });
     await service.installPath(bad);
@@ -338,14 +338,14 @@ describe("plugin service", () => {
 
   it("reload re-runs the factory against current sources and runs dispose hooks LIFO", async () => {
     const rootDir = await writePlugin(workDir, {
-      name: "bb-plugin-cycler",
+      name: "pult-plugin-cycler",
       serverSource: `
-        export default function plugin(bb: any) {
+        export default function plugin(pult: any) {
           const g = globalThis as any;
           g.__cyclerVersion = "v1";
           g.__cyclerDisposals = g.__cyclerDisposals ?? [];
-          bb.onDispose(() => g.__cyclerDisposals.push("first"));
-          bb.onDispose(() => g.__cyclerDisposals.push("second"));
+          pult.onDispose(() => g.__cyclerDisposals.push("first"));
+          pult.onDispose(() => g.__cyclerDisposals.push("second"));
         }
       `,
     });
@@ -364,7 +364,7 @@ describe("plugin service", () => {
   });
 
   it("reload re-reads an ESM plugin's entry and its submodules", async () => {
-    const rootDir = join(workDir, "bb-plugin-esm-reloader");
+    const rootDir = join(workDir, "pult-plugin-esm-reloader");
     await writeEsmPlugin(rootDir, "esm-reloader");
     const globals = globalThis as Record<string, unknown>;
 
@@ -383,9 +383,9 @@ describe("plugin service", () => {
 
   it("runs a CommonJS entry whose module.exports is the factory", async () => {
     const rootDir = await writePlugin(workDir, {
-      name: "bb-plugin-cjs-factory",
+      name: "pult-plugin-cjs-factory",
       serverSource: "",
-      bb: { server: "./server.cjs" },
+      pult: { server: "./server.cjs" },
     });
     await writeFile(
       join(rootDir, "server.cjs"),
@@ -403,7 +403,7 @@ describe("plugin service", () => {
   });
 
   it("reload re-reads a plugin's CommonJS children", async () => {
-    const rootDir = join(workDir, "bb-plugin-cjs-child");
+    const rootDir = join(workDir, "pult-plugin-cjs-child");
     await writeEsmPlugin(rootDir, "cjs-child");
     const writeSources = async (value: string): Promise<void> => {
       await writeFile(
@@ -436,8 +436,8 @@ describe("plugin service", () => {
   });
 
   it("hides a failed reload's sources from a plugin that imports it", async () => {
-    const importerDir = join(workDir, "bb-plugin-fail-importer");
-    const importedDir = join(workDir, "bb-plugin-fail-imported");
+    const importerDir = join(workDir, "pult-plugin-fail-importer");
+    const importedDir = join(workDir, "pult-plugin-fail-imported");
     await writeEsmPlugin(importerDir, "fail-importer");
     await writeEsmPlugin(importedDir, "fail-imported");
     await writeEsmSources(importedDir, "failImported", "entry1", "sub1");
@@ -521,7 +521,7 @@ describe("plugin service", () => {
   });
 
   it("keeps a live plugin's lazy imports coherent after a failed reload", async () => {
-    const rootDir = join(workDir, "bb-plugin-rollback");
+    const rootDir = join(workDir, "pult-plugin-rollback");
     await writeEsmPlugin(rootDir, "rollbacker");
     await writeFile(join(rootDir, "lazy.js"), `export const LAZY = "lazy1";\n`);
     await writeFile(
@@ -553,10 +553,10 @@ describe("plugin service", () => {
 
   it("stale API handles throw after reload", async () => {
     const rootDir = await writePlugin(workDir, {
-      name: "bb-plugin-staler",
+      name: "pult-plugin-staler",
       serverSource: `
-        export default function plugin(bb: any) {
-          (globalThis as any).__stalerApi = bb;
+        export default function plugin(pult: any) {
+          (globalThis as any).__stalerApi = pult;
         }
       `,
     });
@@ -570,7 +570,7 @@ describe("plugin service", () => {
 
   it("marks initial engine mismatches incompatible and preserves a live plugin when reload finds its directory missing", async () => {
     const tooNew = await writePlugin(workDir, {
-      name: "bb-plugin-too-new",
+      name: "pult-plugin-too-new",
       engines: ">=99.0.0",
       serverSource: `export default function plugin() {}`,
     });
@@ -580,7 +580,7 @@ describe("plugin service", () => {
     );
 
     const vanishing = await writePlugin(workDir, {
-      name: "bb-plugin-vanishing",
+      name: "pult-plugin-vanishing",
       serverSource: `export default function plugin() {}`,
     });
     await service.installPath(vanishing);
@@ -597,7 +597,7 @@ describe("plugin service", () => {
     const globals = globalThis as Record<string, unknown>;
     globals.__slowFactoryEntered = false;
     const slowRoot = await writePlugin(workDir, {
-      name: "bb-plugin-aaa-slow",
+      name: "pult-plugin-aaa-slow",
       serverSource: `
         export default async function plugin() {
           (globalThis as any).__slowFactoryEntered = true;
@@ -606,11 +606,11 @@ describe("plugin service", () => {
       `,
     });
     const pendingRoot = await writePlugin(workDir, {
-      name: "bb-plugin-zzz-pending",
+      name: "pult-plugin-zzz-pending",
       serverSource: `export default function plugin() {}`,
     });
     const brokenRoot = await writePlugin(workDir, {
-      name: "bb-plugin-zzz-broken",
+      name: "pult-plugin-zzz-broken",
       serverSource: `export default function plugin() { throw new Error("nope"); }`,
     });
     const install = (id: string, rootDir: string) => {
@@ -710,7 +710,7 @@ describe("plugin service", () => {
         bundledPlugins: [],
       });
     const rootDir = await writePlugin(workDir, {
-      name: "bb-plugin-notify",
+      name: "pult-plugin-notify",
       version: "0.2.1",
       engines: ">=0.38.0 <0.39.0",
       serverSource: `export default function plugin() {}`,
@@ -740,20 +740,20 @@ describe("plugin service", () => {
     const entry = after.list().find((p) => p.id === "notify");
     expect(entry?.status).toBe("incompatible");
     expect(entry?.statusDetail).toBe(
-      "requires bb >=0.38.0 <0.39.0, this is 0.39.0",
+      "requires Pult >=0.38.0 <0.39.0, this is 0.39.0",
     );
     expect(lines).toContain(
-      "warn [plugin:notify] not loaded (incompatible): requires bb >=0.38.0 <0.39.0, this is 0.39.0",
+      "warn [plugin:notify] not loaded (incompatible): requires Pult >=0.38.0 <0.39.0, this is 0.39.0",
     );
     await after.stop();
   });
 
   it("keeps a persisted 0.4.8 scaffold plugin running after an SDK upgrade", async () => {
     const fixtureDir = new URL(
-      "../../fixtures/plugins/bb-plugin-sdk-0.4.8-scaffold/",
+      "../../fixtures/plugins/pult-plugin-sdk-0.4.8-scaffold/",
       import.meta.url,
     );
-    const rootDir = join(workDir, "bb-plugin-sdk-upgrade-fixture");
+    const rootDir = join(workDir, "pult-plugin-sdk-upgrade-fixture");
     await cp(fixtureDir, rootDir, { recursive: true });
     const manifest = JSON.parse(
       await readFile(join(rootDir, "package.json"), "utf8"),
@@ -762,7 +762,7 @@ describe("plugin service", () => {
       devDependencies: Record<string, string>;
     };
     expect(manifest.engines.bbPluginSdk).toBe(">=0.4.8");
-    expect(manifest.devDependencies["@get-bb/plugin-sdk"]).toBe("0.4.8");
+    expect(manifest.devDependencies["@pult/plugin-sdk"]).toBe("0.4.8");
     expect(semver.gt(PLUGIN_SDK_VERSION, "0.4.8")).toBe(true);
 
     upsertInstalledPlugin(db, {
@@ -832,7 +832,7 @@ describe("plugin service", () => {
       loadTimeoutMs: 2000,
     });
     const gated = await writePlugin(workDir, {
-      name: "bb-plugin-dev-gated",
+      name: "pult-plugin-dev-gated",
       engines: ">=0.9",
       serverSource: `export default function plugin() {}`,
     });
@@ -845,7 +845,7 @@ describe("plugin service", () => {
     const captured: TelemetryEvent[] = [];
     const tracked = createTelemetryTrackedService(captured);
     const rootDir = await writePlugin(workDir, {
-      name: "bb-plugin-tracked",
+      name: "pult-plugin-tracked",
       serverSource: "export default function plugin() {}",
     });
     const installed = await tracked.installPath(rootDir);
@@ -881,7 +881,7 @@ describe("plugin service", () => {
     const captured: TelemetryEvent[] = [];
     const tracked = createTelemetryTrackedService(captured);
     const rootDir = await writePlugin(workDir, {
-      name: "bb-plugin-reinstalled",
+      name: "pult-plugin-reinstalled",
       serverSource: "export default function plugin() {}",
     });
     await tracked.installPath(rootDir);
@@ -900,7 +900,7 @@ describe("plugin service", () => {
     const captured: TelemetryEvent[] = [];
     const tracked = createTelemetryTrackedService(captured);
     const rootDir = await writePlugin(workDir, {
-      name: "bb-plugin-reconciled",
+      name: "pult-plugin-reconciled",
       serverSource: "export default function plugin() {}",
     });
     await tracked.installPath(rootDir);
@@ -1112,7 +1112,7 @@ describe("plugin service", () => {
               icon: "Zap",
               category: "acme-tools",
               author: { name: "Acme" },
-              source: { npm: { package: "bb-plugin-installed-tool" } },
+              source: { npm: { package: "pult-plugin-installed-tool" } },
             },
           ],
         }),
@@ -1132,7 +1132,7 @@ describe("plugin service", () => {
 
   it("times out a hung factory and reports error", async () => {
     const rootDir = await writePlugin(workDir, {
-      name: "bb-plugin-hang",
+      name: "pult-plugin-hang",
       serverSource: `export default function plugin() { return new Promise(() => {}); }`,
     });
     await service.installPath(rootDir);
@@ -1144,24 +1144,24 @@ describe("plugin service", () => {
   it("holds every plugin a hold names at start without running its factory or starting its services", async () => {
     const globals = globalThis as Record<string, unknown>;
     const db = createMigratedConnection();
-    const workDir = await mkdtemp(join(tmpdir(), "bb-plugin-hold-test-"));
+    const workDir = await mkdtemp(join(tmpdir(), "pult-plugin-hold-test-"));
     const fixture = { db, workDir };
     let service = createTelemetryTrackedService([], fixture);
 
     try {
       const heldAccountRoot = await writePlugin(workDir, {
-        name: "bb-plugin-held-account",
+        name: "pult-plugin-held-account",
         serverSource: `export default function plugin() {
           const g = globalThis as any;
           g.__heldFactoryRuns = (g.__heldFactoryRuns ?? 0) + 1;
         }`,
       });
       const heldRoot = await writePlugin(workDir, {
-        name: "bb-plugin-held-tunnel",
-        serverSource: `export default function plugin(bb: any) {
+        name: "pult-plugin-held-tunnel",
+        serverSource: `export default function plugin(pult: any) {
           const g = globalThis as any;
           g.__heldFactoryRuns = (g.__heldFactoryRuns ?? 0) + 1;
-          bb.background.service("tunnel", {
+          pult.background.service("tunnel", {
             start(signal: any) {
               g.__heldServiceStarts = (g.__heldServiceStarts ?? 0) + 1;
               return new Promise<void>((resolve) => {
@@ -1172,7 +1172,7 @@ describe("plugin service", () => {
         }`,
       });
       const otherRoot = await writePlugin(workDir, {
-        name: "bb-plugin-unheld",
+        name: "pult-plugin-unheld",
         serverSource: `export default function plugin() {}`,
       });
       const held = await service.installPath(heldRoot);
@@ -1223,14 +1223,14 @@ describe("plugin service", () => {
       holdActive = true;
       globals.__heldLoads = 0;
       const heldRoot = await writePlugin(workDir, {
-        name: "bb-plugin-held-copy",
+        name: "pult-plugin-held-copy",
         serverSource: `export default function plugin() {
           const g = globalThis as any;
           g.__heldLoads = (g.__heldLoads ?? 0) + 1;
         }`,
       });
       const otherRoot = await writePlugin(workDir, {
-        name: "bb-plugin-free-copy",
+        name: "pult-plugin-free-copy",
         serverSource: `export default function plugin() {}`,
       });
       const held = await service.installPath(heldRoot);
@@ -1314,7 +1314,7 @@ describe("plugin service", () => {
 
   it("enables a disabled path plugin when it is reinstalled", async () => {
     const rootDir = await writePlugin(workDir, {
-      name: "bb-plugin-reinstalled",
+      name: "pult-plugin-reinstalled",
       serverSource: `export default function plugin() {}`,
     });
     await service.install(rootDir, { kind: "root" });
@@ -1337,10 +1337,10 @@ describe("plugin service", () => {
   it("reports a settings change to the server once the plugin's own listeners ran", async () => {
     const changed: string[] = [];
     const rootDir = await writePlugin(workDir, {
-      name: "bb-plugin-observed",
+      name: "pult-plugin-observed",
       serverSource: `
-        export default function plugin(bb) {
-          const settings = bb.settings.define({
+        export default function plugin(pult) {
+          const settings = pult.settings.define({
             floor: { type: "string", label: "Floor", default: "60" },
           });
           settings.onChange((next) => {
@@ -1385,20 +1385,20 @@ describe("plugin service", () => {
 
   it("re-points a path plugin at a new checkout and keeps its settings, secrets, and schedules", async () => {
     const serverSource = (marker: string) => `
-      export default function plugin(bb) {
-        bb.settings.define({
+      export default function plugin(pult) {
+        pult.settings.define({
           floor: { type: "string", label: "Floor", default: "60" },
           token: { type: "string", label: "Token", secret: true },
         });
-        bb.background.schedule("sweep", "0 * * * *", async () => {});
+        pult.background.schedule("sweep", "0 * * * *", async () => {});
         globalThis.__movedCheckout = "${marker}";
       }`;
     const checkoutA = await writePlugin(join(workDir, "a"), {
-      name: "bb-plugin-moved",
+      name: "pult-plugin-moved",
       serverSource: serverSource("a"),
     });
     const checkoutB = await writePlugin(join(workDir, "b"), {
-      name: "bb-plugin-moved",
+      name: "pult-plugin-moved",
       serverSource: serverSource("b"),
     });
     await service.installPath(checkoutA);
@@ -1433,7 +1433,7 @@ describe("plugin service", () => {
         .all("moved"),
     ).toEqual([{ name: "sweep" }]);
 
-    const checkoutC = join(workDir, "c", "bb-plugin-moved");
+    const checkoutC = join(workDir, "c", "pult-plugin-moved");
     await mkdir(checkoutC, { recursive: true });
     await writeFile(join(checkoutC, "package.json"), "{ not json");
     await expect(service.installPath(checkoutC)).rejects.toThrowError();
@@ -1447,13 +1447,13 @@ describe("plugin service", () => {
     });
   });
 
-  it("copies a path plugin out of a directory bb is deleting and keeps running it from the copy", async () => {
+  it("copies a path plugin out of a directory Pult is deleting and keeps running it from the copy", async () => {
     const storage = join(workDir, "data", "thread-storage", "thr_kept");
     const inside = await writePlugin(storage, {
-      name: "bb-plugin-kept",
+      name: "pult-plugin-kept",
       serverSource: `
-        export default function plugin(bb) {
-          bb.settings.define({
+        export default function plugin(pult) {
+          pult.settings.define({
             token: { type: "string", label: "Token", secret: true },
           });
         }`,
@@ -1461,7 +1461,7 @@ describe("plugin service", () => {
     await mkdir(join(inside, "lib"), { recursive: true });
     await writeFile(join(inside, "lib", "helper.js"), "export {};\n");
     const outside = await writePlugin(join(workDir, "elsewhere"), {
-      name: "bb-plugin-elsewhere",
+      name: "pult-plugin-elsewhere",
       serverSource: `export default function plugin() {}`,
     });
     const preserved = join(
@@ -1472,7 +1472,7 @@ describe("plugin service", () => {
       "preserved-source",
     );
     expect((await service.installPath(inside)).sourceNotice).toBe(
-      `Installed from a thread's storage folder. When bb deletes that thread, it copies this plugin to ${preserved} and runs it from there.`,
+      `Installed from a thread's storage folder. When Pult deletes that thread, it copies this plugin to ${preserved} and runs it from there.`,
     );
     expect((await service.installPath(outside)).sourceNotice).toBeNull();
     await service.updateSettings("kept", { token: "s3cret" });
@@ -1498,7 +1498,7 @@ describe("plugin service", () => {
   it("keeps the copied files when the plugin cannot move to them", async () => {
     const storage = join(workDir, "data", "thread-storage", "thr_brittle");
     const inside = await writePlugin(storage, {
-      name: "bb-plugin-brittle-copy",
+      name: "pult-plugin-brittle-copy",
       serverSource: `
         export default function plugin() {
           if (!import.meta.url.includes("thread-storage")) {
@@ -1529,11 +1529,11 @@ describe("plugin service", () => {
         globalThis.__disabledMoveStarted = "${marker}";
       }`;
     const checkoutA = await writePlugin(join(workDir, "a"), {
-      name: "bb-plugin-dormant",
+      name: "pult-plugin-dormant",
       serverSource: serverSource("a"),
     });
     const checkoutB = await writePlugin(join(workDir, "b"), {
-      name: "bb-plugin-dormant",
+      name: "pult-plugin-dormant",
       serverSource: serverSource("b"),
     });
     await service.installPath(checkoutA);
@@ -1570,18 +1570,18 @@ describe("plugin service", () => {
 
   it("rejects a path move whose new checkout fails to start and keeps the old install running", async () => {
     const checkoutA = await writePlugin(join(workDir, "a"), {
-      name: "bb-plugin-brittle",
+      name: "pult-plugin-brittle",
       version: "0.2.0",
       serverSource: `
-        export default function plugin(bb) {
-          bb.settings.define({
+        export default function plugin(pult) {
+          pult.settings.define({
             token: { type: "string", label: "Token", secret: true },
           });
           globalThis.__brittleCheckout = "a";
         }`,
     });
     const checkoutB = await writePlugin(join(workDir, "b"), {
-      name: "bb-plugin-brittle",
+      name: "pult-plugin-brittle",
       version: "0.3.0",
       serverSource: `
         export default function plugin() {
@@ -1614,29 +1614,29 @@ describe("plugin service", () => {
     });
   });
 
-  it("tells the user to reinstall a path plugin installed from bb's data folder", async () => {
+  it("tells the user to reinstall a path plugin installed from Pult's data folder", async () => {
     const managedRoot = join(
       workDir,
       "data",
       "personal-workspaces",
       "env_test",
-      "bb-plugin-managed",
+      "pult-plugin-managed",
     );
     const written = await writePlugin(workDir, {
-      name: "bb-plugin-managed",
+      name: "pult-plugin-managed",
       serverSource: `export default function plugin() {}`,
     });
     await mkdir(dirname(managedRoot), { recursive: true });
     await rename(written, managedRoot);
 
     expect((await service.installPath(managedRoot)).sourceNotice).toBe(
-      `Installed from inside bb's data folder, where bb can delete it. Reinstall it from a folder outside ${join(workDir, "data")} to keep it.`,
+      `Installed from inside Pult's data folder, where Pult can delete it. Reinstall it from a folder outside ${join(workDir, "data")} to keep it.`,
     );
   });
 
   it("adds no notice for a plugin installed from a directory a provider only attached to", async () => {
     const checkoutRoot = await writePlugin(join(workDir, "checkout"), {
-      name: "bb-plugin-attached",
+      name: "pult-plugin-attached",
       serverSource: `export default function plugin() {}`,
     });
     seedEnvironmentAtPath(db, {
@@ -1652,7 +1652,7 @@ describe("plugin service", () => {
     const warnSpy = vi.spyOn(logger, "warn");
     warnSpy.mockClear();
     const ownedRoot = await writePlugin(join(workDir, "owned"), {
-      name: "bb-plugin-owned",
+      name: "pult-plugin-owned",
       serverSource: `export default function plugin() {}`,
     });
     seedEnvironmentAtPath(db, {
@@ -1663,7 +1663,7 @@ describe("plugin service", () => {
 
     await service.installPath(ownedRoot);
     expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining("bb-managed workspace"),
+      expect.stringContaining("pult-managed workspace"),
     );
   });
 });
@@ -1679,7 +1679,7 @@ describe("plugins-changed broadcast", () => {
 
   beforeEach(async () => {
     db = createMigratedConnection();
-    workDir = await mkdtemp(join(tmpdir(), "bb-plugin-notify-test-"));
+    workDir = await mkdtemp(join(tmpdir(), "pult-plugin-notify-test-"));
     notifySystem = vi.fn<(changes: SystemChangeKind[]) => void>();
     providerRegistry = createProviderRegistryService();
     service = createPluginService({
@@ -1708,7 +1708,7 @@ describe("plugins-changed broadcast", () => {
 
   it("broadcasts plugins-changed on install, reload, and enable/disable", async () => {
     const rootDir = await writePlugin(workDir, {
-      name: "bb-plugin-notifier",
+      name: "pult-plugin-notifier",
       serverSource: `export default function plugin() {}`,
     });
     await service.installPath(rootDir);

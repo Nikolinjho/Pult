@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const bbDesktopServerChoiceSchema = z
+export const pultDesktopServerChoiceSchema = z
   .object({
     id: z.string().min(1).max(256),
     name: z.string().min(1),
@@ -9,40 +9,40 @@ export const bbDesktopServerChoiceSchema = z
     active: z.boolean(),
   })
   .strict();
-export const bbDesktopServerChoicesSchema = z.array(
-  bbDesktopServerChoiceSchema,
+export const pultDesktopServerChoicesSchema = z.array(
+  pultDesktopServerChoiceSchema,
 );
-export type BbDesktopServerChoice = z.infer<typeof bbDesktopServerChoiceSchema>;
+export type PultDesktopServerChoice = z.infer<typeof pultDesktopServerChoiceSchema>;
 
-export const bbDesktopConnectServersSkipReasonSchema = z.enum([
+export const pultDesktopConnectServersSkipReasonSchema = z.enum([
   "no-credential",
   "plugin-disabled",
   "not-paired",
   "unauthorized",
   "unavailable",
 ]);
-export type BbDesktopConnectServersSkipReason = z.infer<
-  typeof bbDesktopConnectServersSkipReasonSchema
+export type PultDesktopConnectServersSkipReason = z.infer<
+  typeof pultDesktopConnectServersSkipReasonSchema
 >;
 
 const CONNECT_SIGN_IN_LABELS: Partial<
-  Record<BbDesktopConnectServersSkipReason, string>
+  Record<PultDesktopConnectServersSkipReason, string>
 > = {
-  "no-credential": "Sign in to bb Connect…",
-  unauthorized: "Sign in to bb Connect again…",
+  "no-credential": "Sign in to Pult Connect…",
+  unauthorized: "Sign in to Pult Connect again…",
 };
 
-export function bbDesktopConnectSignInLabel(
-  reason: BbDesktopConnectServersSkipReason | null,
+export function pultDesktopConnectSignInLabel(
+  reason: PultDesktopConnectServersSkipReason | null,
 ): string | null {
   return reason === null ? null : (CONNECT_SIGN_IN_LABELS[reason] ?? null);
 }
 
-export const bbDesktopServerListSchema = z
+export const pultDesktopServerListSchema = z
   .object({
-    servers: bbDesktopServerChoicesSchema,
+    servers: pultDesktopServerChoicesSchema,
     connectServersSkipReason:
-      bbDesktopConnectServersSkipReasonSchema.nullable(),
+      pultDesktopConnectServersSkipReasonSchema.nullable(),
   })
   .strict();
-export type BbDesktopServerList = z.infer<typeof bbDesktopServerListSchema>;
+export type PultDesktopServerList = z.infer<typeof pultDesktopServerListSchema>;

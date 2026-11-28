@@ -15,7 +15,7 @@ import { DatabaseSync } from "node:sqlite";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
-const RUN_WORKSPACE_MARKER = "bb-conf-";
+const RUN_WORKSPACE_MARKER = "pult-conf-";
 
 function copyIfPresent(fromDir, toDir, names) {
   mkdirSync(toDir, { recursive: true });
@@ -272,7 +272,7 @@ function cleanUpClaude(env) {
 }
 
 export async function isolateAgentState(providerId, env, directories) {
-  const root = mkdtempSync(join(tmpdir(), "bb-scenario-agent-state-"));
+  const root = mkdtempSync(join(tmpdir(), "pult-scenario-agent-state-"));
   const isolation =
     providerId === "codex"
       ? isolateCodex(root, env)

@@ -1,7 +1,7 @@
 import type {
   CarriesFailureState,
   OperationResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { CliExitError } from "./action.js";
 import { noteJsonPayloadWritten } from "./cli-error-output.js";
 

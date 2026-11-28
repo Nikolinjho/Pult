@@ -1,10 +1,10 @@
 import type { ModelInfo } from "@anthropic-ai/claude-agent-sdk";
-import { type AvailableModel } from "@get-bb/plugin-sdk/provider-bridge";
+import { type AvailableModel } from "@pult/plugin-sdk/provider-bridge";
 import { z } from "zod";
 import { buildClaudeCodeModels } from "../model-list.js";
 import { probeClaudeInitialization } from "./initialization-probe.js";
 
-const CLAUDE_MODELS_URL_ENV = "BB_CLAUDE_MODELS_URL";
+const CLAUDE_MODELS_URL_ENV = "PULT_CLAUDE_MODELS_URL";
 const CLAUDE_MODELS_TIMEOUT_MS = 10_000;
 const EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"] as const;
 const supportedSchema = z.object({ supported: z.boolean() }).optional();

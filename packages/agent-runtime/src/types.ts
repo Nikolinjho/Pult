@@ -14,7 +14,7 @@ import type {
   ThreadEvent,
   ToolCallRequest,
   ToolCallResponse,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   ProviderHealthResult,
   CommandListResult,
@@ -22,7 +22,7 @@ import type {
   ProviderInstallationStatus,
   ProviderUsageResult,
   SkillsConfigureRoot,
-} from "@bb/provider-bridge-protocol";
+} from "@pult/provider-bridge-protocol";
 import type { RuntimeOpenBackgroundWork } from "./runtime-background-work-state.js";
 
 export type AgentRuntimeShellEnvironment = Record<string, string>;

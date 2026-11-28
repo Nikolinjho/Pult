@@ -1,8 +1,8 @@
 import { outputJson } from "../command-result.js";
 import { Command } from "commander";
-import type { PromptHistoryListEntry } from "@bb/domain";
+import type { PromptHistoryListEntry } from "@pult/domain";
 import { action } from "../action.js";
-import { createCliBbSdk } from "../client.js";
+import { createCliPultSdk } from "../client.js";
 import { columnWidths, printBorderlessTable, truncateCell } from "../table.js";
 
 interface PromptHistoryListOptions {
@@ -61,7 +61,7 @@ export function registerPromptHistoryCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: PromptHistoryListOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const result = await sdk.experimental_promptHistory.list({
           cursor: opts.cursor,
           limit: opts.limit,

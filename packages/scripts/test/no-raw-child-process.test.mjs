@@ -79,7 +79,7 @@ describe("no-raw-child-process", () => {
         });
         visitors.ImportDeclaration({
           importKind: "value",
-          source: literal("@bb/process-utils"),
+          source: literal("@pult/process-utils"),
           specifiers: [{ importKind: "value" }],
         });
         visitors.ExportNamedDeclaration({ exportKind: "value", source: null });

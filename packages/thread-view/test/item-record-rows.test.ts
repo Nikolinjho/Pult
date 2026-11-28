@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ThreadEventRow } from "@bb/domain";
+import type { ThreadEventRow } from "@pult/domain";
 import {
   buildThreadTimelineFromEvents,
   resumeEventProjectionFold,

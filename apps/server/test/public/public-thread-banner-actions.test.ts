@@ -1,12 +1,12 @@
-import { getLastStoredProviderThreadId, getThread } from "@bb/db";
+import { getLastStoredProviderThreadId, getThread } from "@pult/db";
 import {
   encodeClientTurnRequestIdNumber,
   threadScope,
   turnScope,
   type PromptInput,
-} from "@bb/domain";
+} from "@pult/domain";
 import { describe, expect, it, vi } from "vitest";
-import { groupHostDaemonEvents } from "@bb/host-daemon-contract";
+import { groupHostDaemonEvents } from "@pult/host-daemon-contract";
 import { internalAuthHeaders } from "../helpers/commands.js";
 import {
   registerHostRpcResponder,
@@ -23,7 +23,7 @@ import {
   seedTurnStarted,
 } from "../helpers/seed.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 interface BannerFixture {
   environmentId: string;

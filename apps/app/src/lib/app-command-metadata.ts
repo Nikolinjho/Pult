@@ -3,7 +3,7 @@ import {
   PANE_FOCUS_APP_COMMAND_IDS,
   THREAD_JUMP_APP_COMMAND_IDS,
   type AppCommandId,
-} from "@bb/domain";
+} from "@pult/domain";
 
 interface AppCommandMetadata {
   command: AppCommandId;
@@ -88,13 +88,13 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
       paletteHiddenCommand(
         "palette.open",
         "Open quick palette",
-        "Search and run bb commands from the keyboard.",
+        "Search and run pult commands from the keyboard.",
       ),
-      command("window.new", "New window", "Open another bb desktop window."),
+      command("window.new", "New window", "Open another Pult desktop window."),
       command(
         "window.find",
         "Find in window",
-        "Search the text shown in the current bb desktop window.",
+        "Search the text shown in the current Pult desktop window.",
       ),
       command("file.find", "Find in file", "Search the open file's contents."),
       command(
@@ -105,7 +105,7 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
       paletteHiddenCommand(
         "window.forceReload",
         "Force reload window",
-        "Reload the current bb desktop window, bypassing the cache.",
+        "Reload the current Pult desktop window, bypassing the cache.",
       ),
       command("history.back", "Go back", "Go back in this window's history."),
       command(
@@ -239,7 +239,7 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
       command(
         "plugins.enterSafeMode",
         "Turn on plugin safe mode",
-        "Stop every plugin you installed, keeping each plugin's enabled setting. Plugins included with bb keep running.",
+        "Stop every plugin you installed, keeping each plugin's enabled setting. Plugins included with Pult keep running.",
       ),
       command(
         "plugins.exitSafeMode",
@@ -249,7 +249,7 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
       command(
         "plugins.pruneCache",
         "Clean up plugin cache",
-        "Delete cached plugin versions that no installed plugin uses, such as versions left by earlier bb releases.",
+        "Delete cached plugin versions that no installed plugin uses, such as versions left by earlier Pult releases.",
       ),
     ],
   },
@@ -350,7 +350,7 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
         paletteHiddenCommand(
           id,
           `Choose answer ${index + 1}`,
-          `Choose visible answer ${index + 1} when bb asks a question.`,
+          `Choose visible answer ${index + 1} when Pult asks a question.`,
         ),
       ),
       paletteHiddenCommand(

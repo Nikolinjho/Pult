@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { getThread } from "@bb/db";
+import { getThread } from "@pult/db";
 import { describe, expect, it, vi } from "vitest";
 import { seedThreadFixture } from "../helpers/seed.js";
 import { startTestServer, withTestHarness } from "../helpers/test-app.js";
@@ -16,7 +16,7 @@ describe("archive request logging", () => {
 
       const fromApp = await harness.app.request(
         `/api/v1/threads/${thread.id}/archive-all`,
-        { method: "POST", headers: { "x-bb-app-surface": "desktop" } },
+        { method: "POST", headers: { "x-pult-app-surface": "desktop" } },
       );
       expect(fromApp.status).toBe(200);
       const archivedAt = getThread(harness.db, thread.id)?.archivedAt;
@@ -26,7 +26,7 @@ describe("archive request logging", () => {
         `/api/v1/threads/${thread.id}/archive-all`,
         {
           method: "POST",
-          headers: { "x-bb-cli": "1", "x-bb-caller-thread": "thr_parent" },
+          headers: { "x-pult-cli": "1", "x-pult-caller-thread": "thr_parent" },
         },
       );
       expect(fromCli.status).toBe(200);
@@ -39,7 +39,7 @@ describe("archive request logging", () => {
 
       const environmentArchive = await harness.app.request(
         `/api/v1/environments/${environment.id}/archive-threads`,
-        { method: "POST", headers: { "x-bb-cli": "1" } },
+        { method: "POST", headers: { "x-pult-cli": "1" } },
       );
       expect(environmentArchive.status).toBe(200);
 
@@ -84,22 +84,22 @@ describe("archive request logging", () => {
     });
   });
 
-  it("attributes archives made through a plugin's bb.sdk to that plugin", async () => {
+  it("attributes archives made through a plugin's pult.sdk to that plugin", async () => {
     const server = await startTestServer();
-    const workDir = await mkdtemp(join(tmpdir(), "bb-archive-source-"));
+    const workDir = await mkdtemp(join(tmpdir(), "pult-archive-source-"));
     try {
       const { thread } = seedThreadFixture(server, {
         thread: { status: "idle" },
       });
       server.pluginService.bindSdk({ baseUrl: server.baseUrl });
-      const rootDir = join(workDir, "bb-plugin-archiver");
+      const rootDir = join(workDir, "pult-plugin-archiver");
       await mkdir(rootDir, { recursive: true });
       await writeFile(
         join(rootDir, "package.json"),
         JSON.stringify({
-          name: "bb-plugin-archiver",
+          name: "pult-plugin-archiver",
           version: "0.1.0",
-          bb: {
+          pult: {
             name: "Archiver",
             description: "Archive source fixture.",
             branding: { icon: "Zap" },

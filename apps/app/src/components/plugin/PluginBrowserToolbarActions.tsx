@@ -1,7 +1,7 @@
 import { useMemo } from "react";
-import type { ExperimentalPluginBrowserPage } from "@get-bb/plugin-sdk";
-import type { BbDesktopBrowserApi } from "@bb/desktop-contract";
-import { getDesktopBrowserApi } from "@/lib/bb-desktop";
+import type { ExperimentalPluginBrowserPage } from "@pult/plugin-sdk";
+import type { PultDesktopBrowserApi } from "@pult/desktop-contract";
+import { getDesktopBrowserApi } from "@/lib/pult-desktop";
 import {
   usePluginSlotKind,
   type PluginBrowserToolbarActionSlot,
@@ -9,7 +9,7 @@ import {
 import { PluginSlotMount } from "./PluginSlotMount";
 
 interface CreatePluginBrowserPageArgs {
-  desktopBrowser: BbDesktopBrowserApi | null;
+  desktopBrowser: PultDesktopBrowserApi | null;
   pluginId: string;
   tabId: string;
 }

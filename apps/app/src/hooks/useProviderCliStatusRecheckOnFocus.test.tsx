@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createDeferredPromise } from "@bb/test-helpers";
+import { createDeferredPromise } from "@pult/test-helpers";
 import { useProviderCliStatusRecheckOnFocus } from "./useProviderCliStatusRecheckOnFocus";
 
 const providerCliStatusMock = vi.hoisted(() => vi.fn());

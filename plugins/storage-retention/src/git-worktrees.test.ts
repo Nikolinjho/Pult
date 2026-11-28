@@ -12,7 +12,7 @@ afterEach(async () => {
 });
 async function repository() {
   const root = await fs.realpath(
-    await fs.mkdtemp(path.join(os.tmpdir(), "bb-git-worktrees-")),
+    await fs.mkdtemp(path.join(os.tmpdir(), "pult-git-worktrees-")),
   );
   roots.push(root);
   const repo = path.join(root, "repo");

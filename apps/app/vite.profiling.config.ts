@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 export default defineConfig({
   ...sharedViteConfig,
   plugins: sharedViteConfig.plugins.filter(
-    (plugin) => !("name" in plugin) || plugin.name !== "bb:bundle-stats",
+    (plugin) => !("name" in plugin) || plugin.name !== "pult:bundle-stats",
   ),
   cacheDir: "node_modules/.vite/app-profiling",
   build: {

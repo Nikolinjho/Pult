@@ -3,13 +3,13 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { PluginSourceCode } from "@/components/plugin/PluginSourceCode";
 import { LazyPluginDiff } from "@/components/plugin/lazy-plugin-renderers";
-import { parseGitDiffFiles } from "@bb/shared-ui/git-diff/parsing";
+import { parseGitDiffFiles } from "@pult/shared-ui/git-diff/parsing";
 import { DiffHost } from "./DiffHost";
 import { settleLazyModules } from "@/test/lazy-modules";
 import { SourceCodeHost } from "./SourceCodeHost";
 
-vi.mock("./BbDiff", () => ({ default: () => <p>Diff ready</p> }));
-vi.mock("./BbSourceCode", () => ({ default: () => <p>Source ready</p> }));
+vi.mock("./PultDiff", () => ({ default: () => <p>Diff ready</p> }));
+vi.mock("./PultSourceCode", () => ({ default: () => <p>Source ready</p> }));
 
 afterEach(cleanup);
 

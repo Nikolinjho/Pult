@@ -5,13 +5,13 @@ import {
   type DbNotifier,
   type DbTransaction,
   updateThread,
-} from "@bb/db";
+} from "@pult/db";
 import type {
   PromptInput,
   ResolvedThreadExecutionOptions,
   Thread,
-} from "@bb/domain";
-import { renderTemplate } from "@bb/templates";
+} from "@pult/domain";
+import { renderTemplate } from "@pult/templates";
 import { z } from "zod";
 import type { LoggedPendingInteractionWorkSessionDeps } from "../../types.js";
 import { NotificationBuffer } from "../lib/notification-buffer.js";
@@ -100,9 +100,9 @@ interface ThreadOwnershipTransactionDeps {
 
 const THREAD_OWNERSHIP_NOTICE_WINDOW_MS = 2_000;
 const THREAD_OWNERSHIP_NOTICE_COALESCE_KEY = "thread-ownership";
-const THREAD_OWNERSHIP_MENTION_SLOT = "__BB_THREAD_OWNERSHIP_MENTION__";
+const THREAD_OWNERSHIP_MENTION_SLOT = "__PULT_THREAD_OWNERSHIP_MENTION__";
 const THREAD_OWNERSHIP_BATCH_UPDATES_SLOT =
-  "__BB_THREAD_OWNERSHIP_BATCH_UPDATES__";
+  "__PULT_THREAD_OWNERSHIP_BATCH_UPDATES__";
 const THREAD_OWNERSHIP_BATCH_HEADINGS: ReadonlyArray<{
   change: ThreadOwnershipChange;
   heading: string;

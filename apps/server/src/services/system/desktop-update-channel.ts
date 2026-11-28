@@ -3,7 +3,7 @@ import {
   desktopAppUpdateMessageSchema,
   type DesktopAppUpdateInfo,
   type DesktopAppUpdateRequest,
-} from "@bb/config/desktop-app-update";
+} from "@pult/config/desktop-app-update";
 
 export interface DesktopUpdateChannel {
   request(
@@ -41,11 +41,11 @@ export function createDesktopUpdateChannel(
     const parsed = desktopAppUpdateMessageSchema.safeParse(raw);
     if (!parsed.success) return;
     const message = parsed.data;
-    if (message.channel === "bb-desktop-update/disconnected") {
+    if (message.channel === "pult-desktop-update/disconnected") {
       disconnect();
       return;
     }
-    if (message.channel === "bb-desktop-update/status") {
+    if (message.channel === "pult-desktop-update/status") {
       for (const listener of listeners) listener(message.info);
       return;
     }
@@ -85,7 +85,7 @@ export function createDesktopUpdateChannel(
         };
         try {
           send(
-            { channel: "bb-desktop-update/request", requestId, action },
+            { channel: "pult-desktop-update/request", requestId, action },
             fail,
           );
         } catch (error) {

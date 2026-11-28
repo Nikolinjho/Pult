@@ -1,6 +1,6 @@
-import { ConnectListError } from "@bb/connect-client";
-import { toRecord } from "@bb/core-ui";
-import { BbHttpError } from "@bb/sdk/browser";
+import { ConnectListError } from "@pult/connect-client";
+import { toRecord } from "@pult/core-ui";
+import { BbHttpError } from "@pult/sdk/browser";
 
 export type AuthErrorKind = "auth-required" | "network" | "http" | "unknown";
 

@@ -1,4 +1,4 @@
-import type { ThreadEvent } from "@bb/domain";
+import type { ThreadEvent } from "@pult/domain";
 import type { AgentRuntimeProviderSession } from "./types.js";
 
 export interface RuntimeProviderIdentityState {
@@ -22,7 +22,7 @@ interface RecordProviderThreadIdentityArgs {
   threadId: string;
 }
 
-interface ResolveBbThreadIdForProviderThreadArgs {
+interface ResolvePultThreadIdForProviderThreadArgs {
   providerState: RuntimeProviderIdentityState;
   providerThreadId: string | undefined;
 }
@@ -90,20 +90,20 @@ export class RuntimeThreadIdentityRegistry {
     this.threadToProviderThread.set(args.threadId, args.providerThreadId);
   }
 
-  resolveBbThreadIdForProviderThread(
-    args: ResolveBbThreadIdForProviderThreadArgs,
+  resolvePultThreadIdForProviderThread(
+    args: ResolvePultThreadIdForProviderThreadArgs,
   ): string | undefined {
     if (!args.providerThreadId) {
       return undefined;
     }
 
-    for (const [bbThreadId, mappedProviderThreadId] of this
+    for (const [pultThreadId, mappedProviderThreadId] of this
       .threadToProviderThread) {
       if (
         mappedProviderThreadId === args.providerThreadId &&
-        args.providerState.threadIds.has(bbThreadId)
+        args.providerState.threadIds.has(pultThreadId)
       ) {
-        return bbThreadId;
+        return pultThreadId;
       }
     }
 
@@ -129,13 +129,13 @@ export class RuntimeThreadIdentityRegistry {
 
     const lookupId = args.sourceThreadId || args.eventThreadId;
     if (lookupId) {
-      for (const [bbThreadId, providerThreadId] of this
+      for (const [pultThreadId, providerThreadId] of this
         .threadToProviderThread) {
         if (
           providerThreadId === lookupId &&
-          args.providerState.threadIds.has(bbThreadId)
+          args.providerState.threadIds.has(pultThreadId)
         ) {
-          return bbThreadId;
+          return pultThreadId;
         }
       }
     }

@@ -7,8 +7,8 @@ import {
   getThread,
   setEnvironmentColumns,
   type EnvironmentRow,
-} from "@bb/db";
-import { canonicalizeHostPath } from "@bb/domain";
+} from "@pult/db";
+import { canonicalizeHostPath } from "@pult/domain";
 import type { WorkSessionDeps } from "../../types.js";
 import { ApiError } from "../../errors.js";
 import { ENVIRONMENT_HOOK_TIMEOUT_MS } from "./environment-hooks.js";

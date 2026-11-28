@@ -1,14 +1,14 @@
-import { Skeleton } from "@bb/shared-ui/skeleton";
+import { Skeleton } from "@pult/shared-ui/skeleton";
 import { useRef } from "react";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { cn } from "@pult/shared-ui/lib/utils";
 import { SidebarFooterCustomizeHeader } from "./SidebarFooterCustomizeHeader";
-import { SIDEBAR_FOOTER_ACTION_CLASS } from "@bb/shared-ui/sidebar-row-classes";
+import { SIDEBAR_FOOTER_ACTION_CLASS } from "@pult/shared-ui/sidebar-row-classes";
 import {
   useMeasureSidebarFooterCapacity,
   useSidebarFooterPreferences,
 } from "./sidebarFooterPreferences";
 import { defineSplit, SplitLoadFailure } from "@/lib/define-split";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 function FooterCustomizePlaceholder({
   onDone,

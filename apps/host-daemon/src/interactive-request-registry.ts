@@ -1,11 +1,11 @@
 import type {
   PendingInteractionCreate,
   PendingInteractionResolution,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   HostDaemonInteractiveRequestKey,
   HostDaemonInteractiveRequestResponse,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { normalizeCaughtError } from "./error-utils.js";
 
 const DELIVERED_INTERACTIVE_REQUEST_TOMBSTONE_TTL_MS = 5 * 60 * 1000;

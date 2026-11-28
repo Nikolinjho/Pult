@@ -1,10 +1,10 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { makeTempDir } from "@bb/test-helpers";
+import { makeTempDir } from "@pult/test-helpers";
 import {
   DEFAULT_BRANCH_REF_CASES,
   createBranchRefFixture,
-} from "bb-environment-provider-host/testing/branch-ref-cases";
+} from "pult-environment-provider-host/testing/branch-ref-cases";
 import { describe, expect, it } from "vitest";
 import { dispatchOnlineRpcCommand } from "../../src/command-dispatch.js";
 import { createHarness, runGitCommand } from "./dispatch-helpers.js";
@@ -14,10 +14,10 @@ function gitShellPath(filePath: string): string {
 }
 
 async function initBranchRepo(): Promise<string> {
-  const repoPath = await makeTempDir("bb-host-branches-repo-");
+  const repoPath = await makeTempDir("pult-host-branches-repo-");
   await runGitCommand(["init", "-b", "develop"], { cwd: repoPath });
-  await runGitCommand(["config", "user.name", "BB Tests"], { cwd: repoPath });
-  await runGitCommand(["config", "user.email", "bb@example.com"], {
+  await runGitCommand(["config", "user.name", "Pult Tests"], { cwd: repoPath });
+  await runGitCommand(["config", "user.email", "pult@example.com"], {
     cwd: repoPath,
   });
   await fs.writeFile(path.join(repoPath, "README.md"), "hello\n", "utf8");
@@ -36,7 +36,7 @@ interface StaleOriginMainRepo {
 
 async function initStaleOriginMainRepo(): Promise<StaleOriginMainRepo> {
   const repoPath = await initBranchRepo();
-  const remotePath = await makeTempDir("bb-host-branches-stale-remote-");
+  const remotePath = await makeTempDir("pult-host-branches-stale-remote-");
   await runGitCommand(["init", "--bare"], { cwd: remotePath });
   await runGitCommand(["symbolic-ref", "HEAD", "refs/heads/main"], {
     cwd: remotePath,
@@ -50,13 +50,13 @@ async function initStaleOriginMainRepo(): Promise<StaleOriginMainRepo> {
     cwd: repoPath,
   });
 
-  const cloneParent = await makeTempDir("bb-host-branches-stale-clone-");
+  const cloneParent = await makeTempDir("pult-host-branches-stale-clone-");
   const clonePath = path.join(cloneParent, "repo");
   await runGitCommand(["clone", remotePath, clonePath], { cwd: cloneParent });
-  await runGitCommand(["config", "user.name", "BB Tests"], {
+  await runGitCommand(["config", "user.name", "Pult Tests"], {
     cwd: clonePath,
   });
-  await runGitCommand(["config", "user.email", "bb@example.com"], {
+  await runGitCommand(["config", "user.email", "pult@example.com"], {
     cwd: clonePath,
   });
   await fs.writeFile(path.join(clonePath, "remote.txt"), "remote\n", "utf8");
@@ -202,7 +202,7 @@ describe("host.inspect_git_checkout dispatch", () => {
   });
 
   it("reports a path outside any repository as unknown", async () => {
-    const plainPath = await makeTempDir("bb-host-branches-plain-");
+    const plainPath = await makeTempDir("pult-host-branches-plain-");
     const harness = createHarness();
 
     const result = await dispatchOnlineRpcCommand(
@@ -222,7 +222,7 @@ describe("host.inspect_git_source dispatch", () => {
     "resolves the default worktree base: $name",
     async (testCase) => {
       const fixture = await createBranchRefFixture(
-        await makeTempDir("bb-host-branches-base-ref-"),
+        await makeTempDir("pult-host-branches-base-ref-"),
         testCase,
         { originHead: true },
       );
@@ -433,7 +433,7 @@ describe("host.inspect_git_source dispatch", () => {
 
   it("inspects a bare repository root that holds sibling worktrees", async () => {
     const origin = await initBranchRepo();
-    const root = await makeTempDir("bb-host-branches-bare-root-");
+    const root = await makeTempDir("pult-host-branches-bare-root-");
     await runGitCommand(["clone", "--bare", origin, ".bare"], { cwd: root });
     await fs.writeFile(path.join(root, ".git"), "gitdir: ./.bare\n", "utf8");
     await runGitCommand(["worktree", "add", "main", "main"], { cwd: root });
@@ -459,7 +459,7 @@ describe("host.inspect_git_source dispatch", () => {
   });
 
   it("reports non-git directories", async () => {
-    const dirPath = await makeTempDir("bb-host-branches-nongit-");
+    const dirPath = await makeTempDir("pult-host-branches-nongit-");
     const harness = createHarness();
 
     const result = await dispatchOnlineRpcCommand(
@@ -485,7 +485,7 @@ describe("host.inspect_git_source dispatch", () => {
   });
 
   it("reports missing paths", async () => {
-    const parentPath = await makeTempDir("bb-host-branches-missing-parent-");
+    const parentPath = await makeTempDir("pult-host-branches-missing-parent-");
     const harness = createHarness();
 
     const result = await dispatchOnlineRpcCommand(
@@ -533,7 +533,7 @@ describe("host.list_branch_options dispatch", () => {
 
   it("lists multiple branches from a non-origin remote in stable order", async () => {
     const repoPath = await initBranchRepo();
-    const remotePath = await makeTempDir("bb-host-branch-options-upstream-");
+    const remotePath = await makeTempDir("pult-host-branch-options-upstream-");
     await runGitCommand(["init", "--bare"], { cwd: remotePath });
     await runGitCommand(["remote", "add", "upstream", remotePath], {
       cwd: repoPath,
@@ -586,13 +586,13 @@ describe("host.list_branch_options dispatch", () => {
 
   it("pins local and remote defaults before applying the page limit", async () => {
     const repoPath = await initBranchRepo();
-    const remotePath = await makeTempDir("bb-host-branch-options-origin-");
+    const remotePath = await makeTempDir("pult-host-branch-options-origin-");
     await runGitCommand(["init", "--bare"], { cwd: remotePath });
     await runGitCommand(["remote", "add", "origin", remotePath], {
       cwd: repoPath,
     });
-    await runGitCommand(["branch", "bb/aardvark"], { cwd: repoPath });
-    await runGitCommand(["push", "origin", "bb/aardvark", "main"], {
+    await runGitCommand(["branch", "pult/aardvark"], { cwd: repoPath });
+    await runGitCommand(["push", "origin", "pult/aardvark", "main"], {
       cwd: repoPath,
     });
     await runGitCommand(["fetch", "origin"], { cwd: repoPath });
@@ -617,7 +617,7 @@ describe("host.list_branch_options dispatch", () => {
 
   it("returns cached refs while a remote refresh continues in the background", async () => {
     const repoPath = await initBranchRepo();
-    const remotePath = await makeTempDir("bb-host-branch-options-remote-");
+    const remotePath = await makeTempDir("pult-host-branch-options-remote-");
     await runGitCommand(["init", "--bare"], { cwd: remotePath });
     await runGitCommand(["remote", "add", "origin", remotePath], {
       cwd: repoPath,
@@ -625,13 +625,13 @@ describe("host.list_branch_options dispatch", () => {
     await runGitCommand(["push", "origin", "main"], { cwd: repoPath });
     await runGitCommand(["fetch", "origin"], { cwd: repoPath });
 
-    const cloneParent = await makeTempDir("bb-host-branch-options-clone-");
+    const cloneParent = await makeTempDir("pult-host-branch-options-clone-");
     const clonePath = path.join(cloneParent, "repo");
     await runGitCommand(["clone", remotePath, clonePath], { cwd: cloneParent });
-    await runGitCommand(["config", "user.name", "BB Tests"], {
+    await runGitCommand(["config", "user.name", "Pult Tests"], {
       cwd: clonePath,
     });
-    await runGitCommand(["config", "user.email", "bb@example.com"], {
+    await runGitCommand(["config", "user.email", "pult@example.com"], {
       cwd: clonePath,
     });
     await runGitCommand(["switch", "-c", "feature/remote-only"], {
@@ -715,7 +715,7 @@ describe("host.list_branch_options dispatch", () => {
 
   it("classifies selected refs before filtering and pagination", async () => {
     const repoPath = await initBranchRepo();
-    const remotePath = await makeTempDir("bb-host-branch-options-upstream-");
+    const remotePath = await makeTempDir("pult-host-branch-options-upstream-");
     await runGitCommand(["init", "--bare"], { cwd: remotePath });
     await runGitCommand(["remote", "add", "upstream", remotePath], {
       cwd: repoPath,
@@ -749,7 +749,7 @@ describe("host.list_branch_options dispatch", () => {
 
   it("lists cached branches from bare project sources", async () => {
     const origin = await initBranchRepo();
-    const root = await makeTempDir("bb-host-branch-options-bare-root-");
+    const root = await makeTempDir("pult-host-branch-options-bare-root-");
     await runGitCommand(["clone", "--bare", origin, ".bare"], { cwd: root });
     await fs.writeFile(path.join(root, ".git"), "gitdir: ./.bare\n", "utf8");
     const harness = createHarness();
@@ -771,7 +771,7 @@ describe("host.list_branch_options dispatch", () => {
   });
 
   it("returns empty pages for non-git and missing paths", async () => {
-    const dirPath = await makeTempDir("bb-host-branch-options-nongit-");
+    const dirPath = await makeTempDir("pult-host-branch-options-nongit-");
     const harness = createHarness();
 
     for (const sourcePath of [dirPath, path.join(dirPath, "missing")]) {

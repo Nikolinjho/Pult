@@ -12,7 +12,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createStore, Provider } from "jotai";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ExperimentalThreadRequests } from "@get-bb/plugin-sdk";
+import type { ExperimentalThreadRequests } from "@pult/plugin-sdk";
 import { makeThreadResponse } from "@/test/fixtures/thread-responses";
 import { appToast } from "@/components/ui/app-toast";
 import { PluginContext } from "@/components/plugin/plugin-context";

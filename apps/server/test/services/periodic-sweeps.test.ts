@@ -12,9 +12,9 @@ import {
   RETAINED_EVENT_OUTPUT_TARGETS,
   retainedEventOutputs,
   threads,
-} from "@bb/db";
-import { threadScope } from "@bb/domain";
-import type { PluginHookName } from "@get-bb/plugin-sdk";
+} from "@pult/db";
+import { threadScope } from "@pult/domain";
+import type { PluginHookName } from "@pult/plugin-sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   setPluginHookProvider,

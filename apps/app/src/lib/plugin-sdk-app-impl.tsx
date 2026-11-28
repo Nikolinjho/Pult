@@ -1,18 +1,18 @@
 import { applicationLinkApprovals } from "./application-url";
-import { matchesAppShortcutKey } from "@bb/domain";
-import { sliceUtf16Head } from "@bb/text-utils";
+import { matchesAppShortcutKey } from "@pult/domain";
+import { sliceUtf16Head } from "@pult/text-utils";
 import {
   LazyPluginMarkdown,
   LazyPluginDiff,
   LazyPluginSourceCode,
 } from "@/components/plugin/lazy-plugin-renderers";
 import { ProviderIcon } from "@/components/plugin/ProviderIcon";
-import { Icon } from "@bb/shared-ui/icon";
+import { Icon } from "@pult/shared-ui/icon";
 import type {
   ExperimentalInfoListRowProps,
   ExperimentalPanelTabIconProps,
   PluginSdkApp,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { useSyncExternalStore } from "react";
 import { PluginBranchPicker } from "@/components/plugin/PluginBranchPicker";
 import {
@@ -57,9 +57,9 @@ import { ExperimentalFilePreview } from "@/components/plugin/ExperimentalFilePre
 import { usePluginId } from "@/components/plugin/plugin-context";
 import { CollapsibleStackCard } from "@/components/promptbox/banner/CollapsibleStackCard";
 import { usePluginThreadExtensionState } from "@/components/plugin/usePluginThreadExtensionState";
-import { useQuestionFormHost } from "@bb/shared-ui/question-form-host";
+import { useQuestionFormHost } from "@pult/shared-ui/question-form-host";
 import { definePluginApp } from "./plugin-app-definition";
-import { useBbContext } from "./plugin-bb-context";
+import { useBbContext } from "./plugin-pult-context";
 import {
   useBbNavigate,
   usePluginCanOpenFileExternally,
@@ -103,8 +103,8 @@ import {
   experimental_THREAD_CONTEXT_SEGMENT_GROUPS,
   experimental_THREAD_INFO_ROW_GROUPS,
   experimental_THREAD_INFO_SECTION_GROUPS,
-} from "@get-bb/plugin-sdk";
-import { experimental_resolveThreadStatus } from "@get-bb/plugin-sdk/internal/thread-status";
+} from "@pult/plugin-sdk";
+import { experimental_resolveThreadStatus } from "@pult/plugin-sdk/internal/thread-status";
 import {
   ThreadActionsContextMenu,
   ThreadActionsMenu,
@@ -123,7 +123,7 @@ import {
 } from "./plugin-sidebar-navigation";
 import { SidebarNavigationIcon } from "@/components/sidebar/SidebarNavigationModel";
 import { InfoList } from "@/components/secondary-panel/info/info-list";
-import { InfoListRow } from "@bb/shared-ui/info-list-row";
+import { InfoListRow } from "@pult/shared-ui/info-list-row";
 import { DetailRow } from "@/components/ui/detail-card";
 import { ThreadContextCardRow } from "@/components/plugin/ThreadContextCardRow";
 import { SurfaceInfoSection } from "@/components/plugin/ThreadContextCardSection";

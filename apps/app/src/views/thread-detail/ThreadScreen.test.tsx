@@ -8,7 +8,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PendingInteraction } from "@bb/domain";
+import type { PendingInteraction } from "@pult/domain";
 import type {
   ThreadTimelineEditMessageHandler,
   UseThreadTimelineControllerResult,

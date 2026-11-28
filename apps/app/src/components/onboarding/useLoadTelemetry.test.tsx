@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, renderHook } from "@testing-library/react";
-import { BbHttpError } from "@bb/sdk/browser";
+import { PultHttpError } from "@pult/sdk/browser";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { recordTelemetryEvent } from "./onboarding-telemetry";
 import { useLoadTelemetry, type StepLoadRecords } from "./useLoadTelemetry";
@@ -27,7 +27,7 @@ interface StepState {
 const ok: QueryState = { isError: false, error: null };
 const unavailable: QueryState = {
   isError: true,
-  error: new BbHttpError({
+  error: new PultHttpError({
     body: null,
     code: "host_unavailable",
     message: "Host is not connected",

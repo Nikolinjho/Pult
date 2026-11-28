@@ -29,7 +29,7 @@ it.each([
   {
     name: "Node's environment proxy is on",
     nodeEnvProxy: true,
-    hostname: "bb-proxy-regression.invalid",
+    hostname: "pult-proxy-regression.invalid",
   },
   {
     name: "a proxy variable is set but Node's environment proxy is off",

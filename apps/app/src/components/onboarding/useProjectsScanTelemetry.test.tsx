@@ -5,9 +5,9 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import type { HostDiscoveredReposResponse } from "@bb/server-contract";
+import type { HostDiscoveredReposResponse } from "@pult/server-contract";
 import type { ReactNode } from "react";
-import { BbHttpError } from "@bb/sdk/browser";
+import { PultHttpError } from "@pult/sdk/browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { recordTelemetryEvent } from "./onboarding-telemetry";
 import { useProjectsScanTelemetry } from "./useProjectsScanTelemetry";
@@ -27,7 +27,7 @@ const base = {
 } as const;
 
 function hostUnavailable() {
-  return new BbHttpError({
+  return new PultHttpError({
     body: null,
     code: "host_unavailable",
     message: "Host is not connected",

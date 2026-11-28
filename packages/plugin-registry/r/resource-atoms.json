@@ -3,10 +3,10 @@
   "name": "resource-atoms",
   "type": "registry:ui",
   "title": "resource-atoms",
-  "description": "BB ui \"resource-atoms\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"resource-atoms\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/icon",
-    "@bb/utils"
+    "@pult/icon",
+    "@pult/utils"
   ],
   "files": [
     {

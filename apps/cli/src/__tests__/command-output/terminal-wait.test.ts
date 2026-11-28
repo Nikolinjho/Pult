@@ -72,7 +72,7 @@ type ApiHandler = Parameters<typeof stubServerApi>[0][string];
 
 const MACHINE_TARGET = ["--machine", "laptop", "--cwd", "/srv/app"];
 
-describe("bb terminal run and wait command output", () => {
+describe("pult terminal run and wait command output", () => {
   setupCommandOutputTestEnvironment();
 
   afterEach(() => {

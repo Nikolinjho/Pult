@@ -4,8 +4,8 @@ import type {
   EnvironmentChangeKind,
   EnvironmentLifecycleEvent,
   EnvironmentLifecycleNoopReason,
-} from "@bb/domain";
-import { evaluateEnvironmentLifecycleEvent } from "@bb/domain";
+} from "@pult/domain";
+import { evaluateEnvironmentLifecycleEvent } from "@pult/domain";
 import { prepareCachedQuery } from "../connection.js";
 import type {
   DbConnection,

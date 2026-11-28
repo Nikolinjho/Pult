@@ -51,7 +51,7 @@ describe.skipIf(process.platform === "win32")(
   "killProcessesReferencingPath",
   () => {
     it("kills a SIGTERM-ignoring process and its detached descendants, sparing paths that only share a prefix", async () => {
-      const root = await mkdtemp(join(tmpdir(), "bb-sweep-"));
+      const root = await mkdtemp(join(tmpdir(), "pult-sweep-"));
       const sibling = `${root}-sibling`;
       roots.push(root, sibling);
       const lifeline = await createProcessLifeline();

@@ -5,7 +5,7 @@ import {
   useBbNavigate,
   useSdk,
   type PluginBrowserBbSdk,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import { copyPluginSurfaceAgentReference } from "./src/agent-reference";
 import { firstPartyPluginId } from "./src/plugin-icons";
 import { ProductMap } from "./src/product-map";
@@ -67,7 +67,7 @@ function usePluginReferences(): ReadonlyMap<string, PluginReference> {
 
 function PluginApiMapPage({ subPath }: { subPath: string }) {
   const plugins = usePluginReferences();
-  const bbNavigate = useBbNavigate();
+  const pultNavigate = useBbNavigate();
   const pluginPageHref = useCallback(
     (displayName: string) => {
       const id = firstPartyPluginId(displayName);
@@ -94,12 +94,12 @@ function PluginApiMapPage({ subPath }: { subPath: string }) {
   );
   const onSlideChange = useCallback(
     (slideId: string) => {
-      bbNavigate.toPluginPanel("plugin-api", {
+      pultNavigate.toPluginPanel("plugin-api", {
         subPath: slideId,
         replace: true,
       });
     },
-    [bbNavigate],
+    [pultNavigate],
   );
   return (
     <div className="@container-size/guide-page flex h-full min-h-0 min-w-0 flex-1">

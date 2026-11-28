@@ -1,7 +1,7 @@
 import path from "path";
 import { defineConfig } from "vite";
 import tailwindcss from "@tailwindcss/vite";
-import { resolveCurrentDevInstanceConfig } from "@bb/config/runtime";
+import { resolveCurrentDevInstanceConfig } from "@pult/config/runtime";
 import { forkablePluginPaths } from "../vite-forkable-plugin-paths.js";
 import { pluginZodRuntime } from "../vite-plugin-zod-runtime.js";
 import { sharedUiEnvSeam } from "../vite-shared-ui-seam.js";

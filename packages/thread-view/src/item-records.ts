@@ -5,7 +5,7 @@ import {
   type ThreadEvent,
   type ThreadEventItem,
   type ThreadEventItemPresentation,
-} from "@bb/domain";
+} from "@pult/domain";
 import type { EventProjectionMessage } from "./event-projection-message.js";
 import type { ThreadEventWithMeta } from "./group-event-projection-turns.js";
 

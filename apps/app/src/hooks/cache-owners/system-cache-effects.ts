@@ -1,9 +1,9 @@
 import type { QueryKey } from "@tanstack/react-query";
-import type { Environment, Host } from "@bb/domain";
+import type { Environment, Host } from "@pult/domain";
 import type {
   SystemConfigResponse,
   SystemProviderCatalogEntry,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   allEnvironmentFilePreviewQueryKeyPrefix,
   allEnvironmentQueryKeyPrefix,

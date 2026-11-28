@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useAtomValue } from "jotai";
-import type { PluginSidebarSplitLayout } from "@get-bb/plugin-sdk";
-import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
+import type { PluginSidebarSplitLayout } from "@pult/plugin-sdk";
+import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import {
   computePaneRects,
   countPanes,

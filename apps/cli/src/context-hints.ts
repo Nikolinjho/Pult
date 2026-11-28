@@ -10,15 +10,15 @@ function readContextId(name: string): string | null {
 }
 
 export function contextProjectId(): string | null {
-  return readContextId("BB_PROJECT_ID");
+  return readContextId("PULT_PROJECT_ID");
 }
 
 export function contextThreadId(): string | null {
-  return readContextId("BB_THREAD_ID");
+  return readContextId("PULT_THREAD_ID");
 }
 
 export function contextEnvironmentId(): string | null {
-  return readContextId("BB_ENVIRONMENT_ID");
+  return readContextId("PULT_ENVIRONMENT_ID");
 }
 
 export function createContextHostIdResolver(
@@ -28,8 +28,8 @@ export function createContextHostIdResolver(
     const environmentId = contextEnvironmentId();
     if (environmentId === null) return null;
     try {
-      const { createCliBbSdk } = await import("./client.js");
-      const lookup = createCliBbSdk(getUrl())
+      const { createCliPultSdk } = await import("./client.js");
+      const lookup = createCliPultSdk(getUrl())
         .environments.get({ environmentId })
         .then((environment) => environment.hostId);
       const timeout = new Promise<null>((resolve) => {
@@ -77,7 +77,7 @@ export async function missingHostHint(
 export function missingThreadIdHint(): string {
   const threadId = contextThreadId();
   return threadId === null
-    ? "Pass a thread ID; --self is unavailable because BB_THREAD_ID is not set."
+    ? "Pass a thread ID; --self is unavailable because PULT_THREAD_ID is not set."
     : `Add --self to target the current thread (${threadId}), or pass a thread ID.`;
 }
 

@@ -15,11 +15,11 @@ import {
 import { tmpdir } from "node:os";
 import { createServer as createNetServer } from "node:net";
 import { delimiter, dirname, join } from "node:path";
-import { CLI_LAUNCHER_MARKER } from "@bb/config/cli-command";
+import { CLI_LAUNCHER_MARKER } from "@pult/config/cli-command";
 import {
   createProcessLifeline,
   killProcessesReferencingPath,
-} from "@bb/test-helpers";
+} from "@pult/test-helpers";
 import { afterEach, describe, expect, it } from "vitest";
 
 const SCRIPT_PATH = new URL(
@@ -32,7 +32,7 @@ const FIXTURE_ARTIFACT_DIGEST = createHash("sha256")
   .digest("hex");
 
 function createFixture(): { binDir: string; dataDir: string; homeDir: string } {
-  const root = mkdtempSync(join(tmpdir(), "bb-install-script-test-"));
+  const root = mkdtempSync(join(tmpdir(), "pult-install-script-test-"));
   createdDirectories.push(root);
   const binDir = join(root, "bin");
   const dataDir = join(root, "data");
@@ -64,7 +64,7 @@ function writeRestartingSystemdUser(fixture: Fixture): void {
 printf '%s\n' "$*" >>"${join(fixture.dataDir, "systemctl.log")}"
 if [ "$*" = "--user restart bb-host-daemon-machine-getbb-app-host-test.service" ]; then
   port=$(sed -n '1p' "${join(fixture.dataDir, "host-daemon-port")}")
-  BB_DATA_DIR="${fixture.dataDir}" "${join(fixture.dataDir, "npm/bin/bb-app")}" host-daemon --host-daemon-port "$port" --server-url https://machine.getbb.app >/dev/null 2>&1 &
+  PULT_DATA_DIR="${fixture.dataDir}" "${join(fixture.dataDir, "npm/bin/pult-app")}" host-daemon --host-daemon-port "$port" --server-url https://machine.getbb.app >/dev/null 2>&1 &
   echo $! >"${join(fixture.dataDir, "service-daemon.pid")}"
 fi
 `,
@@ -77,8 +77,8 @@ function createScriptEnv(
 ): NodeJS.ProcessEnv {
   return {
     ...process.env,
-    BB_DATA_DIR: fixture.dataDir,
-    BB_ENROLLMENT: bootstrapBundle(),
+    PULT_DATA_DIR: fixture.dataDir,
+    PULT_ENROLLMENT: bootstrapBundle(),
     HOME: fixture.homeDir,
     PATH: [fixture.binDir, "/usr/bin", "/bin"].join(delimiter),
     ...env,
@@ -96,7 +96,7 @@ function runScript(
   });
 }
 
-const BOOTSTRAP_ARGS = ["--bootstrap-env", "BB_ENROLLMENT"];
+const BOOTSTRAP_ARGS = ["--bootstrap-env", "PULT_ENROLLMENT"];
 
 function bootstrapBundle(serverUrl = "https://machine.getbb.app"): string {
   return JSON.stringify({
@@ -122,7 +122,7 @@ function writeJoinedState(
   );
 }
 
-function createEnrollingBbAppScript(args: {
+function createEnrollingPultAppScript(args: {
   hostId: string;
   invocationPath?: string;
   statusServerUrl?: string;
@@ -141,7 +141,7 @@ const option = (name) => {
   const index = cliArgs.indexOf(name);
   return index === -1 ? undefined : cliArgs[index + 1];
 };
-const dataDir = process.env.BB_DATA_DIR;
+const dataDir = process.env.PULT_DATA_DIR;
 const hostId = ${JSON.stringify(args.hostId)};
 if (cliArgs[0] === "machine" && cliArgs[1] === "enroll") {
   const bundle = JSON.parse(process.env[option("--bootstrap-env")]);
@@ -198,14 +198,14 @@ process.on("SIGTERM", () => server.close(() => process.exit(0)));
 
 function writeFakeNpm(
   fixture: ReturnType<typeof createFixture>,
-  bbAppScript: string,
-  bbScript = bbAppScript,
+  pultAppScript: string,
+  pultScript = pultAppScript,
 ): void {
   const npmLog = join(fixture.dataDir, "npm.log");
-  const bbAppTemplatePath = join(fixture.dataDir, "bb-app-template");
-  const bbTemplatePath = join(fixture.dataDir, "bb-template");
-  writeExecutable(bbAppTemplatePath, bbAppScript);
-  writeExecutable(bbTemplatePath, bbScript);
+  const pultAppTemplatePath = join(fixture.dataDir, "pult-app-template");
+  const pultTemplatePath = join(fixture.dataDir, "pult-template");
+  writeExecutable(pultAppTemplatePath, pultAppScript);
+  writeExecutable(pultTemplatePath, pultScript);
   writeExecutable(
     join(fixture.binDir, "npm"),
     `#!/bin/sh
@@ -216,16 +216,16 @@ while [ "$#" -gt 0 ]; do
 done
 [ -n "$prefix" ] || exit 2
 mkdir -p "$prefix/bin"
-cp "${bbAppTemplatePath}" "$prefix/bin/bb-app"
-chmod +x "$prefix/bin/bb-app"
-cp "${bbTemplatePath}" "$prefix/bin/bb"
-chmod +x "$prefix/bin/bb"
-mkdir -p "$prefix/lib/node_modules/bb-app/host-daemon/dist"
-printf '%s\n' 'fixture' >"$prefix/lib/node_modules/bb-app/host-daemon/dist/daemon-bundle.mjs"
+cp "${pultAppTemplatePath}" "$prefix/bin/pult-app"
+chmod +x "$prefix/bin/pult-app"
+cp "${pultTemplatePath}" "$prefix/bin/pult"
+chmod +x "$prefix/bin/pult"
+mkdir -p "$prefix/lib/node_modules/pult-app/host-daemon/dist"
+printf '%s\n' 'fixture' >"$prefix/lib/node_modules/pult-app/host-daemon/dist/daemon-bundle.mjs"
 for module in node-pty @parcel/watcher; do
-  mkdir -p "$prefix/lib/node_modules/bb-app/node_modules/$module"
+  mkdir -p "$prefix/lib/node_modules/pult-app/node_modules/$module"
   if [ -z "$FAKE_NPM_SKIP_NATIVE_MODULES" ]; then
-    printf '%s\n' 'module.exports = {};' >"$prefix/lib/node_modules/bb-app/node_modules/$module/index.js"
+    printf '%s\n' 'module.exports = {};' >"$prefix/lib/node_modules/pult-app/node_modules/$module/index.js"
   fi
 done
 `,
@@ -271,7 +271,7 @@ case "$*" in
       attempt=$((attempt + 1))
     done
     printf '%s\n' '${artifactStatus}' >>"${curlAttemptsLog}"
-    [ -z "$headers" ] || printf '%s\n' 'HTTP/1.1 ${artifactStatus}' 'x-bb-artifact-sha256: ${artifactDigest}' >"$headers"
+    [ -z "$headers" ] || printf '%s\n' 'HTTP/1.1 ${artifactStatus}' 'x-pult-artifact-sha256: ${artifactDigest}' >"$headers"
     if [ "$unchanged" = yes ] && [ '${artifactStatus}' = 200 ]; then
       printf '%s' 304
     else
@@ -282,34 +282,34 @@ case "$*" in
 esac
 `,
   );
-  writeFakeNpm(fixture, createEnrollingBbAppScript({ hostId: "host-test" }));
+  writeFakeNpm(fixture, createEnrollingPultAppScript({ hostId: "host-test" }));
 }
 
-function writeEnrollingBbApp(
+function writeEnrollingPultApp(
   fixture: ReturnType<typeof createFixture>,
   invocationPath: string,
   hostId = "host-test",
   statusServerUrl?: string,
   daemonHoldSource?: string,
 ): void {
-  const script = createEnrollingBbAppScript({
+  const script = createEnrollingPultAppScript({
     hostId,
     invocationPath,
     statusServerUrl,
     daemonHoldSource,
   });
-  writeExecutable(join(fixture.binDir, "bb-app"), script);
+  writeExecutable(join(fixture.binDir, "pult-app"), script);
   writeFakeNpm(fixture, script);
-  writeEnrollingBb(fixture, hostId);
+  writeEnrollingPult(fixture, hostId);
 }
 
-function writeEnrollingBb(
+function writeEnrollingPult(
   fixture: ReturnType<typeof createFixture>,
   hostId = "host-test",
 ): void {
   writeExecutable(
-    join(fixture.binDir, "bb"),
-    createEnrollingBbAppScript({ hostId }),
+    join(fixture.binDir, "pult"),
+    createEnrollingPultAppScript({ hostId }),
   );
 }
 
@@ -383,7 +383,7 @@ exec '${process.execPath}' "$@"
       expect(result.status).not.toBe(0);
       expect(result.stderr).not.toContain("HOME");
       expect(existsSync(join(fixture.dataDir, "resolved-home"))).toBe(unset);
-      expect(existsSync(join(fixture.homeDir, ".local/bin/bb"))).toBe(true);
+      expect(existsSync(join(fixture.homeDir, ".local/bin/pult"))).toBe(true);
       expect(existsSync(join(fixture.dataDir, "auth.json"))).toBe(false);
     },
   );
@@ -400,11 +400,11 @@ exec '${process.execPath}' "$@"
 
   it("starts an owned daemon that has no service under launcher supervision", async () => {
     const fixture = createFixture();
-    mkdirSync(join(fixture.homeDir, ".bb-machines", "owned"), {
+    mkdirSync(join(fixture.homeDir, ".pult-machines", "owned"), {
       recursive: true,
     });
     const dataDir = realpathSync(
-      join(fixture.homeDir, ".bb-machines", "owned"),
+      join(fixture.homeDir, ".pult-machines", "owned"),
     );
     writeJoinedState({ ...fixture, dataDir });
     const reservation = createNetServer();
@@ -424,8 +424,8 @@ exec '${process.execPath}' "$@"
     const invocationPath = join(dataDir, "invocation");
     mkdirSync(join(dataDir, "npm", "bin"), { recursive: true });
     writeExecutable(
-      join(dataDir, "npm", "bin", "bb-app"),
-      createEnrollingBbAppScript({ hostId: "host-test", invocationPath }),
+      join(dataDir, "npm", "bin", "pult-app"),
+      createEnrollingPultAppScript({ hostId: "host-test", invocationPath }),
     );
 
     const started = runScript(
@@ -447,11 +447,11 @@ exec '${process.execPath}' "$@"
 
   it("stops and uninstalls an owned Linux service through installer flags", () => {
     const fixture = createFixture();
-    mkdirSync(join(fixture.homeDir, ".bb-machines", "owned"), {
+    mkdirSync(join(fixture.homeDir, ".pult-machines", "owned"), {
       recursive: true,
     });
     const dataDir = realpathSync(
-      join(fixture.homeDir, ".bb-machines", "owned"),
+      join(fixture.homeDir, ".pult-machines", "owned"),
     );
     writeJoinedState({ ...fixture, dataDir });
     writeFileSync(join(dataDir, "host-daemon-port"), "40000\n");
@@ -461,7 +461,7 @@ exec '${process.execPath}' "$@"
     mkdirSync(serviceDir, { recursive: true });
     writeFileSync(
       servicePath,
-      `[Service]\nEnvironment="BB_DATA_DIR=${dataDir}"\n`,
+      `[Service]\nEnvironment="PULT_DATA_DIR=${dataDir}"\n`,
     );
     writeExecutable(
       join(fixture.binDir, "uname"),
@@ -494,11 +494,11 @@ exec '${process.execPath}' "$@"
 
   it("stops and uninstalls a Linux service after a server move rewrote its server URL", () => {
     const fixture = createFixture();
-    mkdirSync(join(fixture.homeDir, ".bb-machines", "machine.getbb.app"), {
+    mkdirSync(join(fixture.homeDir, ".pult-machines", "machine.getbb.app"), {
       recursive: true,
     });
     const dataDir = realpathSync(
-      join(fixture.homeDir, ".bb-machines", "machine.getbb.app"),
+      join(fixture.homeDir, ".pult-machines", "machine.getbb.app"),
     );
     writeJoinedState(
       { ...fixture, dataDir },
@@ -512,11 +512,11 @@ exec '${process.execPath}' "$@"
     mkdirSync(serviceDir, { recursive: true });
     writeFileSync(
       servicePath,
-      `[Service]\nExecStart="node" "bb-app" host-daemon --server-url "https://desk.tailnet.example:38886"\nEnvironment="BB_DATA_DIR=${dataDir}"\n`,
+      `[Service]\nExecStart="node" "pult-app" host-daemon --server-url "https://desk.tailnet.example:38886"\nEnvironment="PULT_DATA_DIR=${dataDir}"\n`,
     );
     writeFileSync(
       join(serviceDir, otherServiceName),
-      `[Service]\nEnvironment="BB_DATA_DIR=${dataDir}-other"\n`,
+      `[Service]\nEnvironment="PULT_DATA_DIR=${dataDir}-other"\n`,
     );
     writeExecutable(
       join(fixture.binDir, "uname"),
@@ -552,11 +552,11 @@ exec '${process.execPath}' "$@"
 
   it("boots out a macOS launch agent after a server move rewrote its server URL", () => {
     const fixture = createFixture();
-    mkdirSync(join(fixture.homeDir, ".bb-machines", "machine.getbb.app"), {
+    mkdirSync(join(fixture.homeDir, ".pult-machines", "machine.getbb.app"), {
       recursive: true,
     });
     const dataDir = realpathSync(
-      join(fixture.homeDir, ".bb-machines", "machine.getbb.app"),
+      join(fixture.homeDir, ".pult-machines", "machine.getbb.app"),
     );
     writeJoinedState({ ...fixture, dataDir }, "https://desk.tailnet.example");
     writeFileSync(join(dataDir, "host-daemon-port"), "40000\n");
@@ -568,7 +568,7 @@ exec '${process.execPath}' "$@"
     mkdirSync(agentDir, { recursive: true });
     writeFileSync(
       agentPath,
-      `<plist><dict><key>EnvironmentVariables</key><dict><key>BB_DATA_DIR</key><string>${dataDir}</string></dict></dict></plist>\n`,
+      `<plist><dict><key>EnvironmentVariables</key><dict><key>PULT_DATA_DIR</key><string>${dataDir}</string></dict></dict></plist>\n`,
     );
     writeExecutable(join(fixture.binDir, "uname"), "#!/bin/sh\necho Darwin\n");
     const launchctlLog = join(fixture.homeDir, "launchctl.log");
@@ -590,11 +590,11 @@ exec '${process.execPath}' "$@"
 
   it("refuses lifecycle actions when several services reference the machine data directory", () => {
     const fixture = createFixture();
-    mkdirSync(join(fixture.homeDir, ".bb-machines", "machine.getbb.app"), {
+    mkdirSync(join(fixture.homeDir, ".pult-machines", "machine.getbb.app"), {
       recursive: true,
     });
     const dataDir = realpathSync(
-      join(fixture.homeDir, ".bb-machines", "machine.getbb.app"),
+      join(fixture.homeDir, ".pult-machines", "machine.getbb.app"),
     );
     writeJoinedState({ ...fixture, dataDir }, "https://desk.tailnet.example");
     writeFileSync(join(dataDir, "host-daemon-port"), "40000\n");
@@ -606,7 +606,7 @@ exec '${process.execPath}' "$@"
     ]) {
       writeFileSync(
         join(serviceDir, serviceName),
-        `[Service]\nEnvironment="BB_DATA_DIR=${dataDir}"\n`,
+        `[Service]\nEnvironment="PULT_DATA_DIR=${dataDir}"\n`,
       );
     }
     writeExecutable(
@@ -648,7 +648,7 @@ exec '${process.execPath}' "$@"
   it("rejects a bootstrap bundle carrying an unusable server URL", () => {
     const fixture = createFixture();
     const result = runScript(BOOTSTRAP_ARGS, fixture, {
-      BB_ENROLLMENT: bootstrapBundle("not-a-url"),
+      PULT_ENROLLMENT: bootstrapBundle("not-a-url"),
     });
 
     expect(result.status).toBe(2);
@@ -661,21 +661,21 @@ exec '${process.execPath}' "$@"
     const fixture = createFixture();
     writeServerInstallTools(fixture, 200);
     writeExecutable(join(fixture.binDir, "npm"), "#!/bin/sh\nexit 19\n");
-    runScript(BOOTSTRAP_ARGS, fixture, { BB_INSTALL_SKIP_SERVICE: "1" });
+    runScript(BOOTSTRAP_ARGS, fixture, { PULT_INSTALL_SKIP_SERVICE: "1" });
     const olderCli = join(
       fixture.homeDir,
-      ".bb-machines",
+      ".pult-machines",
       "older",
       "npm",
       "bin",
-      "bb",
+      "pult",
     );
     mkdirSync(dirname(olderCli), { recursive: true });
     writeExecutable(olderCli, "#!/bin/sh\necho wrong-installation\n");
-    const installedCli = join(fixture.dataDir, "npm", "bin", "bb");
+    const installedCli = join(fixture.dataDir, "npm", "bin", "pult");
     mkdirSync(dirname(installedCli), { recursive: true });
-    writeExecutable(installedCli, '#!/bin/sh\nprintf "%s" "$BB_DATA_DIR"\n');
-    const shim = join(fixture.homeDir, ".local", "bin", "bb");
+    writeExecutable(installedCli, '#!/bin/sh\nprintf "%s" "$PULT_DATA_DIR"\n');
+    const shim = join(fixture.homeDir, ".local", "bin", "pult");
     const explicit = spawnSync(
       shim,
       ["machine", "uninstall", "--host-id", "host-test"],
@@ -685,7 +685,7 @@ exec '${process.execPath}' "$@"
     expect(explicit.stdout).toBe(fixture.dataDir);
     writeExecutable(installedCli, "#!/bin/sh\necho current-installation\n");
     const env = createScriptEnv(fixture, {});
-    delete env.BB_DATA_DIR;
+    delete env.PULT_DATA_DIR;
     const selected = spawnSync(shim, ["machine", "enroll"], {
       env,
       encoding: "utf8",
@@ -694,24 +694,24 @@ exec '${process.execPath}' "$@"
     expect(selected.stdout.trim()).toBe("current-installation");
   });
 
-  it("routes the machine shim to the launcher bb maintains after in-app updates", () => {
+  it("routes the machine shim to the launcher Pult maintains after in-app updates", () => {
     const fixture = createFixture();
     writeServerInstallTools(fixture, 200);
     writeExecutable(join(fixture.binDir, "npm"), "#!/bin/sh\nexit 19\n");
-    runScript(BOOTSTRAP_ARGS, fixture, { BB_INSTALL_SKIP_SERVICE: "1" });
+    runScript(BOOTSTRAP_ARGS, fixture, { PULT_INSTALL_SKIP_SERVICE: "1" });
     const writeCli = (path: string, output: string) => {
       mkdirSync(dirname(path), { recursive: true });
       writeExecutable(path, `#!/bin/sh\necho ${output}\n`);
     };
-    writeCli(join(fixture.dataDir, "npm", "bin", "bb"), "enrollment-package");
-    const launcher = join(fixture.dataDir, "bin", "bb");
+    writeCli(join(fixture.dataDir, "npm", "bin", "pult"), "enrollment-package");
+    const launcher = join(fixture.dataDir, "bin", "pult");
     writeCli(launcher, "updated-launcher");
-    const otherDir = join(fixture.homeDir, ".bb-machines", "other");
-    writeCli(join(otherDir, "npm", "bin", "bb"), "other-package");
-    writeCli(join(otherDir, "bin", "bb"), "other-launcher");
-    const shim = join(fixture.homeDir, ".local", "bin", "bb");
+    const otherDir = join(fixture.homeDir, ".pult-machines", "other");
+    writeCli(join(otherDir, "npm", "bin", "pult"), "other-package");
+    writeCli(join(otherDir, "bin", "pult"), "other-launcher");
+    const shim = join(fixture.homeDir, ".local", "bin", "pult");
     const env = createScriptEnv(fixture, {});
-    delete env.BB_DATA_DIR;
+    delete env.PULT_DATA_DIR;
     const runShim = (extraEnv: NodeJS.ProcessEnv) => {
       const result = spawnSync(shim, ["--version"], {
         env: { ...env, ...extraEnv },
@@ -722,23 +722,23 @@ exec '${process.execPath}' "$@"
     };
 
     expect(runShim({})).toBe("updated-launcher");
-    expect(runShim({ BB_DATA_DIR: otherDir })).toBe("other-launcher");
+    expect(runShim({ PULT_DATA_DIR: otherDir })).toBe("other-launcher");
     rmSync(launcher);
     rmSync(join(fixture.dataDir, "npm"), { recursive: true });
     expect(runShim({})).toBe("other-launcher");
   });
 
-  it("points the data dir's bb launcher at the machine package unless a running bb owns it", () => {
+  it("points the data dir's Pult launcher at the machine package unless a running Pult owns it", () => {
     const fixture = createFixture();
     writeServerInstallTools(fixture, 200);
     const install = () => {
       const result = runScript(BOOTSTRAP_ARGS, fixture, {
-        BB_INSTALL_SKIP_SERVICE: "1",
+        PULT_INSTALL_SKIP_SERVICE: "1",
       });
       expect(result.status, result.stderr).toBe(0);
     };
-    const launcher = join(fixture.dataDir, "bin", "bb");
-    const shim = join(fixture.homeDir, ".local", "bin", "bb");
+    const launcher = join(fixture.dataDir, "bin", "pult");
+    const shim = join(fixture.homeDir, ".local", "bin", "pult");
     const runShim = () => {
       const result = spawnSync(shim, ["--version"], {
         env: createScriptEnv(fixture, {}),
@@ -750,7 +750,7 @@ exec '${process.execPath}' "$@"
 
     install();
     writeExecutable(
-      join(fixture.dataDir, "npm", "bin", "bb"),
+      join(fixture.dataDir, "npm", "bin", "pult"),
       "#!/bin/sh\necho machine-package\n",
     );
     expect(readFileSync(launcher, "utf8")).toContain(CLI_LAUNCHER_MARKER);
@@ -778,11 +778,11 @@ exec '${process.execPath}' "$@"
     writeServerInstallTools(fixture, 200);
     writeExecutable(join(fixture.binDir, "npm"), "#!/bin/sh\nexit 19\n");
     const result = runScript(BOOTSTRAP_ARGS, fixture, {
-      BB_INSTALL_SKIP_SERVICE: "1",
+      PULT_INSTALL_SKIP_SERVICE: "1",
     });
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("Could not install bb-app");
-    const shim = join(fixture.homeDir, ".local", "bin", "bb");
+    expect(result.stderr).toContain("Could not install pult-app");
+    const shim = join(fixture.homeDir, ".local", "bin", "pult");
     expect(existsSync(shim)).toBe(true);
     const cleanup = spawnSync(
       shim,
@@ -799,20 +799,20 @@ exec '${process.execPath}' "$@"
     ({ container }) => {
       const fixture = createFixture();
       writeCurlArtifactMock(fixture, 200);
-      writeEnrollingBbApp(
+      writeEnrollingPultApp(
         fixture,
         join(fixture.dataDir, "daemon-invocation"),
         "host-test",
       );
       writeExecutable(
-        join(fixture.binDir, "bb"),
+        join(fixture.binDir, "pult"),
         `#!/usr/bin/env node
 const fs = require("node:fs");
 const path = require("node:path");
-const bundle = JSON.parse(process.env.BB_ENROLLMENT);
-fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "enrollment-argv"), JSON.stringify(process.argv.slice(2)));
-fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "auth.json"), JSON.stringify({hostId: bundle.hostId, hostKey: "durable-test"}));
-fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringify({serverUrl: bundle.serverUrl}));
+const bundle = JSON.parse(process.env.PULT_ENROLLMENT);
+fs.writeFileSync(path.join(process.env.PULT_DATA_DIR, "enrollment-argv"), JSON.stringify(process.argv.slice(2)));
+fs.writeFileSync(path.join(process.env.PULT_DATA_DIR, "auth.json"), JSON.stringify({hostId: bundle.hostId, hostKey: "durable-test"}));
+fs.writeFileSync(path.join(process.env.PULT_DATA_DIR, "config.json"), JSON.stringify({serverUrl: bundle.serverUrl}));
 `,
       );
       if (container) {
@@ -835,7 +835,7 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
         );
       }
       const result = runScript(["--bootstrap-env", "TEST_BUNDLE"], fixture, {
-        BB_INSTALL_SKIP_SERVICE: container ? "0" : "1",
+        PULT_INSTALL_SKIP_SERVICE: container ? "0" : "1",
         TEST_BUNDLE: JSON.stringify({
           hostId: "host-test",
           serverUrl: "https://machine.getbb.app",
@@ -848,23 +848,23 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
         JSON.parse(
           readFileSync(join(fixture.dataDir, "enrollment-argv"), "utf8"),
         ),
-      ).toEqual(["machine", "enroll", "--bootstrap-env", "BB_ENROLLMENT"]);
+      ).toEqual(["machine", "enroll", "--bootstrap-env", "PULT_ENROLLMENT"]);
       expect(result.stdout + result.stderr).not.toContain(
         "private-bootstrap-test",
       );
       expect(
-        spawnSync("sh", ["-n", join(fixture.homeDir, ".local/bin/bb")]).status,
+        spawnSync("sh", ["-n", join(fixture.homeDir, ".local/bin/pult")]).status,
       ).toBe(0);
     },
   );
 
-  it("uses bb-app from PATH and enrolls from the private bootstrap bundle", () => {
+  it("uses pult-app from PATH and enrolls from the private bootstrap bundle", () => {
     const fixture = createFixture();
     const invocationPath = join(fixture.dataDir, "invocation");
     writeCurlArtifactMock(fixture, 200);
-    writeEnrollingBbApp(fixture, invocationPath);
+    writeEnrollingPultApp(fixture, invocationPath);
     const result = runScript(BOOTSTRAP_ARGS, fixture, {
-      BB_INSTALL_SKIP_SERVICE: "1",
+      PULT_INSTALL_SKIP_SERVICE: "1",
     });
 
     expect(result.status, result.stderr).toBe(0);
@@ -876,7 +876,7 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
       JSON.parse(
         readFileSync(join(fixture.dataDir, "enrollment-argv"), "utf8"),
       ),
-    ).toEqual(["machine", "enroll", "--bootstrap-env", "BB_ENROLLMENT"]);
+    ).toEqual(["machine", "enroll", "--bootstrap-env", "PULT_ENROLLMENT"]);
     expect(result.stdout + result.stderr).not.toContain("join-secret");
     expect(readFileSync(invocationPath, "utf8").trim().split("\n")).toEqual([
       "host-daemon",
@@ -897,11 +897,11 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
     const invocationPath = join(fixture.dataDir, "invocation");
     const daemonPidPath = join(fixture.dataDir, "install-daemon.pid");
     writeCurlArtifactMock(fixture, 200);
-    writeEnrollingBbApp(fixture, invocationPath);
+    writeEnrollingPultApp(fixture, invocationPath);
     writeJoinedState(fixture);
 
     const result = runScript(BOOTSTRAP_ARGS, fixture, {
-      BB_INSTALL_SKIP_SERVICE: "1",
+      PULT_INSTALL_SKIP_SERVICE: "1",
     });
 
     expect(result.status, result.stderr).toBe(0);
@@ -924,7 +924,7 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
     const daemonPidPath = join(fixture.dataDir, "install-daemon.pid");
     const lifeline = await createProcessLifeline();
     writeCurlArtifactMock(fixture, 200);
-    writeEnrollingBbApp(
+    writeEnrollingPultApp(
       fixture,
       invocationPath,
       "host-test",
@@ -932,9 +932,9 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
       lifeline.holdSource("daemon"),
     );
     const reconnectEnv = {
-      BB_DATA_DIR: "",
-      BB_INSTALL_SKIP_SERVICE: "1",
-      BB_ENROLLMENT: JSON.stringify({
+      PULT_DATA_DIR: "",
+      PULT_INSTALL_SKIP_SERVICE: "1",
+      PULT_ENROLLMENT: JSON.stringify({
         ...JSON.parse(bootstrapBundle()),
         reconnect: true,
         dataDir: fixture.dataDir,
@@ -943,7 +943,7 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
     const readPid = () => Number(readFileSync(daemonPidPath, "utf8"));
     try {
       const installed = runScript(BOOTSTRAP_ARGS, fixture, {
-        BB_INSTALL_SKIP_SERVICE: "1",
+        PULT_INSTALL_SKIP_SERVICE: "1",
       });
       expect(installed.status, installed.stderr).toBe(0);
       const [first] = await lifeline.waitForHolders(1);
@@ -980,15 +980,15 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
     const fixture = createFixture();
     const invocationPath = join(fixture.dataDir, "invocation");
     writeCurlArtifactMock(fixture, 200);
-    writeEnrollingBbApp(
+    writeEnrollingPultApp(
       fixture,
       invocationPath,
       "host-test",
       "http://127.0.0.1:20101",
     );
     const result = runScript(BOOTSTRAP_ARGS, fixture, {
-      BB_ENROLLMENT: bootstrapBundle("http://localhost:20101"),
-      BB_INSTALL_SKIP_SERVICE: "1",
+      PULT_ENROLLMENT: bootstrapBundle("http://localhost:20101"),
+      PULT_INSTALL_SKIP_SERVICE: "1",
     });
 
     expect(result.status, result.stderr).toBe(0);
@@ -1005,12 +1005,12 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
     ]);
   });
 
-  it("installs the server tarball even when a same-version bb-app is on PATH", () => {
+  it("installs the server tarball even when a same-version pult-app is on PATH", () => {
     const fixture = createFixture();
     writeServerInstallTools(fixture, 200);
-    writeExecutable(join(fixture.binDir, "bb-app"), "#!/bin/sh\nexit 99\n");
+    writeExecutable(join(fixture.binDir, "pult-app"), "#!/bin/sh\nexit 99\n");
     const result = runScript(BOOTSTRAP_ARGS, fixture, {
-      BB_INSTALL_SKIP_SERVICE: "1",
+      PULT_INSTALL_SKIP_SERVICE: "1",
     });
 
     expect(result.status, result.stderr).toBe(0);
@@ -1019,15 +1019,15 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
       "utf8",
     );
     expect(npmInvocation).toMatch(
-      /^install -g --allow-scripts=better-sqlite3,node-pty,@parcel\/watcher --prefix \/.*\/data\/npm \/.*bb-app\..*\.tgz$/mu,
+      /^install -g --allow-scripts=better-sqlite3,node-pty,@parcel\/watcher --prefix \/.*\/data\/npm \/.*pult-app\..*\.tgz$/mu,
     );
   });
 
-  it("prefers the server-matched tarball when bb-app is absent", () => {
+  it("prefers the server-matched tarball when pult-app is absent", () => {
     const fixture = createFixture();
     writeServerInstallTools(fixture, 200);
     const result = runScript(BOOTSTRAP_ARGS, fixture, {
-      BB_INSTALL_SKIP_SERVICE: "1",
+      PULT_INSTALL_SKIP_SERVICE: "1",
     });
 
     expect(result.status, result.stderr).toBe(0);
@@ -1036,29 +1036,29 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
       "utf8",
     );
     expect(npmInvocation).toMatch(
-      /^install -g --allow-scripts=better-sqlite3,node-pty,@parcel\/watcher --prefix \/.*\/data\/npm \/.*bb-app\..*\.tgz$/mu,
+      /^install -g --allow-scripts=better-sqlite3,node-pty,@parcel\/watcher --prefix \/.*\/data\/npm \/.*pult-app\..*\.tgz$/mu,
     );
-    expect(npmInvocation).not.toContain("bb-app\n");
+    expect(npmInvocation).not.toContain("pult-app\n");
     expect(readFileSync(join(fixture.dataDir, "curl.log"), "utf8")).toContain(
       "--silent --show-error --location --connect-timeout 10 --max-time 300 --retry 3",
     );
     expect(result.stdout).toContain(
       "Setting up this machine as host-test for https://machine.getbb.app",
     );
-    expect(result.stdout).toContain("\n  bb machine setup\n\n");
+    expect(result.stdout).toContain("\n  pult machine setup\n\n");
     expect(result.stdout).toContain(
       "  ○  Setting up this machine as host-test for https://machine.getbb.app",
     );
     expect(result.stdout).toContain(
-      "Downloading the server's bb-app package (timeout: 5 minutes)",
+      "Downloading the server's pult-app package (timeout: 5 minutes)",
     );
     expect(result.stdout).toContain(
-      "  ✓  Downloaded the server's bb-app package",
+      "  ✓  Downloaded the server's pult-app package",
     );
     expect(result.stdout).toContain(
-      "  ○  Installing the server's bb-app build",
+      "  ○  Installing the server's pult-app build",
     );
-    expect(result.stdout).toContain("  ✓  Installed the server's bb-app build");
+    expect(result.stdout).toContain("  ✓  Installed the server's pult-app build");
     expect(result.stdout).toContain("Waiting for the host daemon to connect");
     expect(result.stdout).toContain("Host daemon output is logged to");
   });
@@ -1077,7 +1077,7 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
     const fixture = createFixture();
     writeServerInstallTools(fixture, 500, FIXTURE_ARTIFACT_DIGEST, 0, body);
     const result = runScript(BOOTSTRAP_ARGS, fixture, {
-      BB_INSTALL_SKIP_SERVICE: "1",
+      PULT_INSTALL_SKIP_SERVICE: "1",
     });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("HTTP 500");
@@ -1091,7 +1091,7 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
     writeServerInstallTools(fixture, 200, FIXTURE_ARTIFACT_DIGEST, 1);
 
     const result = runScript(BOOTSTRAP_ARGS, fixture, {
-      BB_INSTALL_SKIP_SERVICE: "1",
+      PULT_INSTALL_SKIP_SERVICE: "1",
     });
 
     expect(result.status, result.stderr).toBe(0);
@@ -1100,19 +1100,19 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
         .trim()
         .split("\n"),
     ).toEqual(["504", "200"]);
-    expect(result.stdout).toContain("Downloaded the server's bb-app package");
+    expect(result.stdout).toContain("Downloaded the server's pult-app package");
   });
 
   it("skips downloading and installing an identical host artifact", () => {
     const fixture = createFixture();
     writeServerInstallTools(fixture, 200);
     const first = runScript(BOOTSTRAP_ARGS, fixture, {
-      BB_INSTALL_SKIP_SERVICE: "1",
+      PULT_INSTALL_SKIP_SERVICE: "1",
     });
     expect(first.status, first.stderr).toBe(0);
 
     const second = runScript(BOOTSTRAP_ARGS, fixture, {
-      BB_INSTALL_SKIP_SERVICE: "1",
+      PULT_INSTALL_SKIP_SERVICE: "1",
     });
 
     expect(second.status, second.stderr).toBe(0);
@@ -1135,7 +1135,7 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
     writeServerInstallTools(fixture, 200, "a".repeat(64));
 
     const result = runScript(BOOTSTRAP_ARGS, fixture, {
-      BB_INSTALL_SKIP_SERVICE: "1",
+      PULT_INSTALL_SKIP_SERVICE: "1",
     });
 
     expect(result.status).toBe(1);
@@ -1146,16 +1146,16 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
     );
   });
 
-  it("не ставит bb-app из реестра npm, когда сервер отвечает 404 на пакет", () => {
+  it("не ставит pult-app из реестра npm, когда сервер отвечает 404 на пакет", () => {
     const fixture = createFixture();
     writeServerInstallTools(fixture, 404);
-    writeExecutable(join(fixture.binDir, "bb-app"), "#!/bin/sh\nexit 99\n");
+    writeExecutable(join(fixture.binDir, "pult-app"), "#!/bin/sh\nexit 99\n");
     const result = runScript(BOOTSTRAP_ARGS, fixture, {
-      BB_INSTALL_SKIP_SERVICE: "1",
+      PULT_INSTALL_SKIP_SERVICE: "1",
     });
 
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("/install/bb-app.tgz");
+    expect(result.stderr).toContain("/install/pult-app.tgz");
     expect(result.stderr).toContain("HTTP 404");
     expect(existsSync(join(fixture.dataDir, "npm.log"))).toBe(false);
     expect(existsSync(join(fixture.dataDir, "auth.json"))).toBe(false);
@@ -1165,13 +1165,13 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
     const fixture = createFixture();
     writeServerInstallTools(fixture, 200);
     const result = runScript(BOOTSTRAP_ARGS, fixture, {
-      BB_INSTALL_SKIP_SERVICE: "1",
+      PULT_INSTALL_SKIP_SERVICE: "1",
       FAKE_NPM_SKIP_NATIVE_MODULES: "1",
     });
 
     expect(result.status, result.stderr).toBe(1);
     expect(result.stderr).toContain(
-      "npm installed bb-app, but its host native add-ons (node-pty, @parcel/watcher) did not load.",
+      "npm installed pult-app, but its host native add-ons (node-pty, @parcel/watcher) did not load.",
     );
     expect(result.stderr).toContain(
       "npm_config_allow_scripts=better-sqlite3,node-pty,@parcel/watcher",
@@ -1179,18 +1179,18 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
     expect(existsSync(join(fixture.dataDir, "install-daemon.pid"))).toBe(false);
   });
 
-  it("defaults the data dir to a per-server directory under ~/.bb-machines", () => {
+  it("defaults the data dir to a per-server directory under ~/.pult-machines", () => {
     const fixture = createFixture();
     writeServerInstallTools(fixture, 200);
     const result = runScript(BOOTSTRAP_ARGS, fixture, {
-      BB_DATA_DIR: "",
-      BB_INSTALL_SKIP_SERVICE: "1",
+      PULT_DATA_DIR: "",
+      PULT_INSTALL_SKIP_SERVICE: "1",
     });
 
     expect(result.status, result.stderr).toBe(0);
     const defaultDataDir = join(
       fixture.homeDir,
-      ".bb-machines/machine.getbb.app",
+      ".pult-machines/machine.getbb.app",
     );
     expect(
       JSON.parse(readFileSync(join(defaultDataDir, "auth.json"), "utf8")),
@@ -1200,11 +1200,11 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
   it("refuses a data dir enrolled for a different host instead of faking success", () => {
     const fixture = createFixture();
     writeCurlArtifactMock(fixture, 200);
-    writeExecutable(join(fixture.binDir, "bb-app"), "#!/bin/sh\nexit 99\n");
-    writeEnrollingBb(fixture);
+    writeExecutable(join(fixture.binDir, "pult-app"), "#!/bin/sh\nexit 99\n");
+    writeEnrollingPult(fixture);
     writeJoinedState(fixture, "https://machine.getbb.app", "host-other");
     const result = runScript(BOOTSTRAP_ARGS, fixture, {
-      BB_INSTALL_SKIP_SERVICE: "1",
+      PULT_INSTALL_SKIP_SERVICE: "1",
     });
 
     expect(result.status).toBe(1);
@@ -1220,8 +1220,8 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
     writeServerInstallTools(fixture, 200);
     const missingDir = join(fixture.homeDir, "elsewhere");
     const result = runScript(BOOTSTRAP_ARGS, fixture, {
-      BB_DATA_DIR: "",
-      BB_ENROLLMENT: JSON.stringify({
+      PULT_DATA_DIR: "",
+      PULT_ENROLLMENT: JSON.stringify({
         ...JSON.parse(bootstrapBundle()),
         reconnect: true,
         dataDir: missingDir,
@@ -1246,7 +1246,7 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
       join(fixture.dataDir, "config.json"),
       JSON.stringify({
         serverUrl: "https://machine.getbb.app/",
-        serverHeaders: { "x-bb-connect-machine": "machine-credential" },
+        serverHeaders: { "x-pult-connect-machine": "machine-credential" },
       }),
     );
     writeServerInstallTools(fixture, 200);
@@ -1256,7 +1256,7 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
       `#!/bin/sh
 if [ "$1" = bootstrap ]; then
   port=$(sed -n '1p' "${join(fixture.dataDir, "host-daemon-port")}")
-  BB_DATA_DIR="${fixture.dataDir}" "${join(fixture.dataDir, "npm/bin/bb-app")}" host-daemon --host-daemon-port "$port" --server-url https://machine.getbb.app >/dev/null 2>&1 &
+  PULT_DATA_DIR="${fixture.dataDir}" "${join(fixture.dataDir, "npm/bin/pult-app")}" host-daemon --host-daemon-port "$port" --server-url https://machine.getbb.app >/dev/null 2>&1 &
   echo $! >"${join(fixture.dataDir, "service-daemon.pid")}"
 fi
 `,
@@ -1265,7 +1265,7 @@ fi
     const result = runScript(
       ["--adopt", "--data-dir", fixture.dataDir],
       fixture,
-      { BB_DATA_DIR: undefined, BB_ENROLLMENT: undefined },
+      { PULT_DATA_DIR: undefined, PULT_ENROLLMENT: undefined },
     );
 
     expect(result.status, result.stderr).toBe(0);
@@ -1273,11 +1273,11 @@ fi
       "Setting up this machine as host-test for https://machine.getbb.app",
     );
     expect(result.stdout).toContain("already joined");
-    expect(result.stdout).toContain("  ●  bb machine is ready");
+    expect(result.stdout).toContain("  ●  pult machine is ready");
     expect(existsSync(join(fixture.dataDir, "enrollment-argv"))).toBe(false);
     expect(
       readFileSync(join(fixture.dataDir, "curl-config.log"), "utf8"),
-    ).toContain('header = "x-bb-connect-machine: machine-credential"');
+    ).toContain('header = "x-pult-connect-machine: machine-credential"');
     const plist = readFileSync(
       join(
         fixture.homeDir,
@@ -1286,7 +1286,7 @@ fi
       "utf8",
     );
     expect(plist).toContain(
-      `<key>BB_DATA_DIR</key><string>${fixture.dataDir}</string>`,
+      `<key>PULT_DATA_DIR</key><string>${fixture.dataDir}</string>`,
     );
     expect(plist).toContain("<string>--auto-update</string>");
     expect(plist).toContain("<string>https://machine.getbb.app</string>");
@@ -1310,13 +1310,13 @@ fi
     const result = runScript(
       ["--adopt", "--data-dir", fixture.dataDir],
       fixture,
-      { BB_ENROLLMENT: undefined, BB_INSTALL_SKIP_SERVICE: "1" },
+      { PULT_ENROLLMENT: undefined, PULT_INSTALL_SKIP_SERVICE: "1" },
     );
 
     expect(result.status, result.stderr).toBe(0);
     expect(
       readFileSync(join(fixture.dataDir, "curl-config.log"), "utf8"),
-    ).toContain('header = "x-bb-connect-machine: legacy-credential"');
+    ).toContain('header = "x-pult-connect-machine: legacy-credential"');
   });
 
   it.each([
@@ -1348,7 +1348,7 @@ fi
     const result = runScript(
       ["--adopt", "--data-dir", fixture.dataDir],
       fixture,
-      { BB_ENROLLMENT: undefined },
+      { PULT_ENROLLMENT: undefined },
     );
 
     expect(result.status).toBe(1);
@@ -1381,11 +1381,11 @@ fi
     const fixture = createFixture();
     const invocationPath = join(fixture.dataDir, "invocation");
     writeCurlArtifactMock(fixture, 200);
-    writeEnrollingBbApp(fixture, invocationPath);
+    writeEnrollingPultApp(fixture, invocationPath);
 
     try {
       const result = runScript(BOOTSTRAP_ARGS, fixture, {
-        BB_INSTALL_SKIP_SERVICE: "1",
+        PULT_INSTALL_SKIP_SERVICE: "1",
       });
 
       expect(result.status, result.stderr).toBe(0);
@@ -1414,13 +1414,13 @@ fi
       `#!/usr/bin/env node
 setInterval(() => {}, 1000);
 `,
-      createEnrollingBbAppScript({ hostId: "host-test" }),
+      createEnrollingPultAppScript({ hostId: "host-test" }),
     );
-    writeEnrollingBb(fixture);
+    writeEnrollingPult(fixture);
     writeExecutable(join(fixture.binDir, "sleep"), "#!/bin/sh\nexit 0\n");
 
     const result = runScript(BOOTSTRAP_ARGS, fixture, {
-      BB_INSTALL_SKIP_SERVICE: "1",
+      PULT_INSTALL_SKIP_SERVICE: "1",
     });
 
     expect(result.status).toBe(1);
@@ -1430,7 +1430,7 @@ setInterval(() => {}, 1000);
     expect(result.stdout).toContain(
       "Still waiting for the host daemon (60/60 checks)",
     );
-    expect(result.stderr).toContain("The bb host daemon did not connect");
+    expect(result.stderr).toContain("The Pult host daemon did not connect");
   });
 
   it("starts a fresh macOS launch agent once and replaces it with one new process", () => {
@@ -1455,7 +1455,7 @@ if [ "$1" = bootout ] && [ -f "${join(fixture.dataDir, "service-daemon.pid")}" ]
 fi
 if [ "$1" = bootstrap ]; then
   port=$(sed -n '1p' "${join(fixture.dataDir, "host-daemon-port")}")
-  BB_DATA_DIR="${fixture.dataDir}" "${join(fixture.dataDir, "npm/bin/bb-app")}" host-daemon --host-daemon-port "$port" --server-url https://machine.getbb.app >/dev/null 2>&1 &
+  PULT_DATA_DIR="${fixture.dataDir}" "${join(fixture.dataDir, "npm/bin/pult-app")}" host-daemon --host-daemon-port "$port" --server-url https://machine.getbb.app >/dev/null 2>&1 &
   echo $! >"${join(fixture.dataDir, "service-daemon.pid")}"
   printf 'start\n' >>"${join(fixture.dataDir, "launchctl-starts.log")}"
 fi
@@ -1472,15 +1472,15 @@ fi
     expect(firstResult.status, firstResult.stderr).toBe(0);
     expect(firstResult.stdout).toContain("already joined");
     expect(firstResult.stdout).toContain(
-      "Installing the persistent bb host daemon service",
+      "Installing the persistent Pult host daemon service",
     );
     expect(firstResult.stdout).toContain(
       "Waiting for the launch agent to connect",
     );
-    expect(firstResult.stdout).toContain("  ●  bb machine is ready");
+    expect(firstResult.stdout).toContain("  ●  pult machine is ready");
     expect(secondResult.status, secondResult.stderr).toBe(0);
     expect(secondResult.stdout).toContain("already joined");
-    expect(secondResult.stdout).toContain("  ●  bb machine is ready");
+    expect(secondResult.stdout).toContain("  ●  pult machine is ready");
     expect(secondResult.stdout).toContain("server  https://machine.getbb.app");
     expect(secondResult.stdout).toContain(
       "service " +
@@ -1512,7 +1512,7 @@ fi
     );
     expect(plist).toContain("<string>https://machine.getbb.app</string>");
     expect(plist).toContain(
-      `<key>BB_APP_NPM_PREFIX</key><string>${realpathSync(fixture.dataDir)}/npm</string>`,
+      `<key>PULT_APP_NPM_PREFIX</key><string>${realpathSync(fixture.dataDir)}/npm</string>`,
     );
     const serviceFile = join(
       fixture.homeDir,
@@ -1545,14 +1545,14 @@ fi
     writeFileSync(join(fixture.dataDir, "host-daemon-port"), "45123\n");
     writeFileSync(
       unrelatedServiceFile,
-      "<plist><dict><key>BB_DATA_DIR</key><string>/other/machine</string></dict></plist>\n",
+      "<plist><dict><key>PULT_DATA_DIR</key><string>/other/machine</string></dict></plist>\n",
     );
     writeFileSync(
       legacyServiceFile,
       `<plist><dict>
 <key>Label</key><string>app.getbb.host-daemon.machine-getbb-app</string>
 <key>ProgramArguments</key><array><string>host-daemon</string><string>--host-daemon-port</string><string>45122</string></array>
-<key>EnvironmentVariables</key><dict><key>BB_DATA_DIR</key><string>${fixture.dataDir}</string></dict>
+<key>EnvironmentVariables</key><dict><key>PULT_DATA_DIR</key><string>${fixture.dataDir}</string></dict>
 </dict></plist>
 `,
     );
@@ -1562,7 +1562,7 @@ fi
 printf '%s\n' "$*" >>"${join(fixture.dataDir, "launchctl.log")}"
 if [ "$1" = print ]; then exit 1; fi
 if [ "$1" = bootstrap ]; then
-  BB_DATA_DIR="${fixture.dataDir}" "${join(fixture.dataDir, "npm/bin/bb-app")}" host-daemon --host-daemon-port 45123 --server-url https://machine.getbb.app >/dev/null 2>&1 &
+  PULT_DATA_DIR="${fixture.dataDir}" "${join(fixture.dataDir, "npm/bin/pult-app")}" host-daemon --host-daemon-port 45123 --server-url https://machine.getbb.app >/dev/null 2>&1 &
   echo $! >"${join(fixture.dataDir, "service-daemon.pid")}"
 fi
 `,
@@ -1604,7 +1604,7 @@ fi
       existingServiceFile,
       `<plist><dict>
 <key>Label</key><string>app.getbb.host-daemon.machine-getbb-app</string>
-<key>EnvironmentVariables</key><dict><key>BB_DATA_DIR</key><string>${fixture.dataDir}</string></dict>
+<key>EnvironmentVariables</key><dict><key>PULT_DATA_DIR</key><string>${fixture.dataDir}</string></dict>
 </dict></plist>
 `,
     );
@@ -1617,7 +1617,7 @@ fi
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
-      "Could not stop the existing bb launch agent app.getbb.host-daemon.machine-getbb-app.",
+      "Could not stop the existing Pult launch agent app.getbb.host-daemon.machine-getbb-app.",
     );
     expect(existsSync(existingServiceFile)).toBe(true);
     expect(
@@ -1650,7 +1650,7 @@ fi
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
-      "Could not register the bb host-daemon launch agent app.getbb.host-daemon.machine-getbb-app-host-test.",
+      "Could not register the Pult host-daemon launch agent app.getbb.host-daemon.machine-getbb-app-host-test.",
     );
     expect(result.stderr).toContain("launchctl: fixture bootstrap failure");
   });
@@ -1672,7 +1672,7 @@ printf '%s\n' "$*" >>"${join(fixture.dataDir, "launchctl.log")}"
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
-      "The bb host-daemon launch agent started but did not connect to https://machine.getbb.app.",
+      "The Pult host-daemon launch agent started but did not connect to https://machine.getbb.app.",
     );
     expect(result.stderr).toContain(
       `See ${fixture.dataDir}/logs/host-daemon-stdio.log for the startup error and ${fixture.dataDir}/logs/launchd.log for launch agent output.`,
@@ -1711,7 +1711,7 @@ printf '%s\n' "$*" >>"${join(fixture.dataDir, "launchctl.log")}"
       `host-daemon --auto-update --host-daemon-port "${selectedPort}" --server-url "https://machine.getbb.app"`,
     );
     expect(unit).toContain(
-      `Environment="BB_APP_NPM_PREFIX=${realpathSync(fixture.dataDir)}/npm"`,
+      `Environment="PULT_APP_NPM_PREFIX=${realpathSync(fixture.dataDir)}/npm"`,
     );
     expect(unit).toContain("After=network-online.target");
     expect(unit).toContain("Wants=network-online.target");
@@ -1759,7 +1759,7 @@ printf '%s\n' "$*" >>"${join(fixture.dataDir, "launchctl.log")}"
       `ExecStart="${join(fnmDir, "aliases/default/bin/node")}" `,
     );
     expect(
-      readFileSync(join(fixture.homeDir, ".local/bin/bb"), "utf8"),
+      readFileSync(join(fixture.homeDir, ".local/bin/pult"), "utf8"),
     ).toContain(`PATH='${join(fnmDir, "aliases/default/bin")}':"$PATH"`);
   });
 
@@ -1784,7 +1784,7 @@ printf '%s %s\\n' "$*" "\${XDG_RUNTIME_DIR:-missing}" >>"${join(fixture.dataDir,
 if [ "$2" = show-environment ] && { [ "\${XDG_RUNTIME_DIR:-}" != '${runtimeDir}' ] || [ -n "\${DBUS_SESSION_BUS_ADDRESS:-}" ]; }; then exit 1; fi
 if [ "$2" = restart ]; then
   port=$(sed -n '1p' "${join(fixture.dataDir, "host-daemon-port")}")
-  BB_DATA_DIR="${fixture.dataDir}" "${join(fixture.dataDir, "npm/bin/bb-app")}" host-daemon --host-daemon-port "$port" --server-url https://machine.getbb.app >/dev/null 2>&1 &
+  PULT_DATA_DIR="${fixture.dataDir}" "${join(fixture.dataDir, "npm/bin/pult-app")}" host-daemon --host-daemon-port "$port" --server-url https://machine.getbb.app >/dev/null 2>&1 &
   echo $! >"${join(fixture.dataDir, "service-daemon.pid")}"
 fi
 `,
@@ -1833,7 +1833,7 @@ fi
     const fixture = createFixture();
     const invocationPath = join(fixture.dataDir, "invocation");
     writeCurlArtifactMock(fixture, 200);
-    writeEnrollingBbApp(fixture, invocationPath);
+    writeEnrollingPultApp(fixture, invocationPath);
     writeUnreachableUserBus(fixture, "systemd");
 
     const result = runScript(BOOTSTRAP_ARGS, fixture, {
@@ -1853,7 +1853,7 @@ fi
     const fixture = createFixture();
     const invocationPath = join(fixture.dataDir, "invocation");
     writeCurlArtifactMock(fixture, 200);
-    writeEnrollingBbApp(fixture, invocationPath);
+    writeEnrollingPultApp(fixture, invocationPath);
     writeUnreachableUserBus(fixture, "tini");
 
     const result = runScript(BOOTSTRAP_ARGS, fixture, {
@@ -1890,7 +1890,7 @@ fi
 printf '%s\n' "$*" >>"${join(fixture.dataDir, "systemctl.log")}"
 if [ "$*" = "${scope} restart bb-host-daemon-machine-getbb-app-host-test.service" ]; then
   port=$(sed -n '1p' "${join(fixture.dataDir, "host-daemon-port")}")
-  BB_DATA_DIR="${fixture.dataDir}" "${join(fixture.dataDir, "npm/bin/bb-app")}" host-daemon --host-daemon-port "$port" --server-url https://machine.getbb.app >/dev/null 2>&1 &
+  PULT_DATA_DIR="${fixture.dataDir}" "${join(fixture.dataDir, "npm/bin/pult-app")}" host-daemon --host-daemon-port "$port" --server-url https://machine.getbb.app >/dev/null 2>&1 &
   echo $! >"${join(fixture.dataDir, "service-daemon.pid")}"
 fi
 `,
@@ -1923,7 +1923,7 @@ fi
         `host-daemon --auto-update --host-daemon-port "${selectedPort}" --server-url "https://machine.getbb.app"`,
       );
       expect(unit).toContain(
-        `Environment="BB_APP_NPM_PREFIX=${realpathSync(fixture.dataDir)}/npm"`,
+        `Environment="PULT_APP_NPM_PREFIX=${realpathSync(fixture.dataDir)}/npm"`,
       );
       expect(unit).toContain("ManagedOOMPreference=avoid");
       expect(unit).toContain(
@@ -1956,8 +1956,8 @@ fi
     writeFileSync(
       legacyServiceFile,
       `[Service]
-ExecStart="node" "bb-app" host-daemon --auto-update --host-daemon-port "45123" --server-url "https://machine.getbb.app"
-Environment="BB_DATA_DIR=${fixture.dataDir}"
+ExecStart="node" "pult-app" host-daemon --auto-update --host-daemon-port "45123" --server-url "https://machine.getbb.app"
+Environment="PULT_DATA_DIR=${fixture.dataDir}"
 `,
     );
     writeExecutable(
@@ -1965,7 +1965,7 @@ Environment="BB_DATA_DIR=${fixture.dataDir}"
       `#!/bin/sh
 printf '%s\n' "$*" >>"${join(fixture.dataDir, "systemctl.log")}"
 if [ "$*" = "--user restart bb-host-daemon-machine-getbb-app-host-test.service" ]; then
-  BB_DATA_DIR="${fixture.dataDir}" "${join(fixture.dataDir, "npm/bin/bb-app")}" host-daemon --host-daemon-port 45123 --server-url https://machine.getbb.app >/dev/null 2>&1 &
+  PULT_DATA_DIR="${fixture.dataDir}" "${join(fixture.dataDir, "npm/bin/pult-app")}" host-daemon --host-daemon-port 45123 --server-url https://machine.getbb.app >/dev/null 2>&1 &
   echo $! >"${join(fixture.dataDir, "service-daemon.pid")}"
 fi
 `,

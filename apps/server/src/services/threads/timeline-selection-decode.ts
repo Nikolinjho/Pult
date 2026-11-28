@@ -1,6 +1,6 @@
-import type { DbConnection, StoredEventRow } from "@bb/db";
-import type { ThreadEvent } from "@bb/domain";
-import type { ThreadEventWithMeta } from "@bb/thread-view";
+import type { DbConnection, StoredEventRow } from "@pult/db";
+import type { ThreadEvent } from "@pult/domain";
+import type { ThreadEventWithMeta } from "@pult/thread-view";
 import { decodeStoredEventRowCached } from "./stored-event-decode-cache.js";
 
 export interface DecodedTimelineRows {

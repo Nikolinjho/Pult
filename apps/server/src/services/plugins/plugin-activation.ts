@@ -1,5 +1,5 @@
 import { reportPluginUpdatePhase } from "./plugin-update-progress.js";
-import { PLUGIN_SDK_VERSION } from "@bb/domain";
+import { PLUGIN_SDK_VERSION } from "@pult/domain";
 import {
   getInstalledPlugin,
   getPluginArtifact,
@@ -14,7 +14,7 @@ import {
   type PluginProvenance,
   type PluginSourceIntent,
   type PluginStateSnapshotRow,
-} from "@bb/db";
+} from "@pult/db";
 import {
   createPluginStateSnapshotOnDisk,
   readPluginSnapshotRegistration,
@@ -26,7 +26,7 @@ import {
   pluginArtifactStorageRoot,
   removePluginStateSnapshot,
 } from "./plugin-artifact-gc.js";
-import type { PluginRuntimeStatus } from "@bb/server-contract";
+import type { PluginRuntimeStatus } from "@pult/server-contract";
 import type { PluginServiceDeps } from "./plugin-service-internal.js";
 import type { PluginManifest } from "./manifest.js";
 
@@ -104,7 +104,7 @@ export function createPluginActivation(context: PluginActivationContext) {
     if (
       snapshot.rollbackCandidateVersion === null ||
       snapshot.rollbackSourceFingerprint === null ||
-      snapshot.rollbackBbVersion === null ||
+      snapshot.rollbackPultVersion === null ||
       snapshot.rollbackSdkVersion === null ||
       snapshot.rollbackDetail === null
     ) {
@@ -116,7 +116,7 @@ export function createPluginActivation(context: PluginActivationContext) {
       candidateVersion: snapshot.rollbackCandidateVersion,
       candidateLabel: snapshot.rollbackCandidateLabel,
       sourceFingerprint: snapshot.rollbackSourceFingerprint,
-      bbVersion: snapshot.rollbackBbVersion,
+      pultVersion: snapshot.rollbackPultVersion,
       sdkVersion: snapshot.rollbackSdkVersion,
       detail: snapshot.rollbackDetail,
     };
@@ -323,7 +323,7 @@ export function createPluginActivation(context: PluginActivationContext) {
             candidateVersion,
             candidateLabel,
             sourceFingerprint: sourceFingerprint(args.row),
-            bbVersion: deps.appVersion,
+            pultVersion: deps.appVersion,
             sdkVersion: PLUGIN_SDK_VERSION,
             detail,
             updatedAt: now(),

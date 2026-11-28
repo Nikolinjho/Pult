@@ -1,5 +1,5 @@
-import { isUserQuestionPendingInteraction } from "@bb/domain";
-import { trackChildProcesses } from "@bb/test-helpers";
+import { isUserQuestionPendingInteraction } from "@pult/domain";
+import { trackChildProcesses } from "@pult/test-helpers";
 import { describe, expect, it, vi } from "vitest";
 import {
   getThread,
@@ -19,7 +19,7 @@ import {
   requireSessionId,
   TURN_TIMEOUT_MS,
 } from "./shared.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 function dropDaemonSocket(harness: IntegrationHarness): string {
   const sessionId = requireSessionId(harness);

@@ -6,14 +6,14 @@ import {
   legacyDeferredThreadMessagesTableExists,
   listLegacyDeferredThreadMessages,
   type LegacyDeferredThreadMessageRow,
-} from "@bb/db";
+} from "@pult/db";
 import {
   promptInputSchema,
   systemMessageKindSchema,
   systemMessageSubjectSchema,
-} from "@bb/domain";
-import { sendMessageRequestSchema } from "@bb/server-contract";
-import type { SendMessageRequest } from "@bb/server-contract";
+} from "@pult/domain";
+import { sendMessageRequestSchema } from "@pult/server-contract";
+import type { SendMessageRequest } from "@pult/server-contract";
 import type { LoggedPendingInteractionWorkSessionDeps } from "../../types.js";
 import { runtimeErrorLogFields } from "../lib/error-log-fields.js";
 import { queueParentSystemMessage } from "./parent-system-messages.js";

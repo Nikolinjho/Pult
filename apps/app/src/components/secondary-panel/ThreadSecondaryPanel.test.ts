@@ -3,7 +3,7 @@ import { resolveCollapsedPanelTrafficLightReserveClassName } from "./ThreadSecon
 import {
   MACOS_COLLAPSED_TOP_LEFT_RESERVE_CLASS,
   MACOS_TITLE_BAR_COLLAPSED_SIDEBAR_RESERVE_CLASS,
-} from "@/lib/bb-desktop";
+} from "@/lib/pult-desktop";
 
 describe("resolveCollapsedPanelTrafficLightReserveClassName", () => {
   const base = {

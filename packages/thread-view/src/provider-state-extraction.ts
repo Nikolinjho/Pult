@@ -8,11 +8,11 @@ import {
   threadProviderCommandsStateSchema,
   threadSessionOptionSelectionsStateSchema,
   threadSessionOptionsStateSchema,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   ProviderCommand,
   ThreadTimelineSessionOption,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type { ThreadEventWithMeta } from "./build-event-projection.js";
 
 function latestStatePayload(

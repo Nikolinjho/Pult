@@ -44,7 +44,7 @@ const enableResponse = (status: string, statusDetail: string | null) =>
     { status: status === "error" ? 422 : 200 },
   );
 
-describe("bb plugin enable", () => {
+describe("pult plugin enable", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>

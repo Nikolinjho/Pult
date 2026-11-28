@@ -1,4 +1,4 @@
-import type { ThreadTimelineActivePromptMode } from "@bb/domain";
+import type { ThreadTimelineActivePromptMode } from "@pult/domain";
 import { CollapsibleStackCard } from "@/components/promptbox/banner/CollapsibleStackCard";
 
 interface ThreadPromptModeCardProps {

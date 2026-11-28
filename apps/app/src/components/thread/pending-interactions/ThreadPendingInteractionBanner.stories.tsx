@@ -1,7 +1,7 @@
 import type {
   PendingInteraction,
   ProviderPendingInteraction,
-} from "@bb/domain";
+} from "@pult/domain";
 import { ThreadPendingInteractionBanners } from "@/components/thread/pending-interactions/ThreadPendingInteractionBanner";
 import { StoryCard, StoryRow } from "../../../../.ladle/story-card";
 
@@ -39,8 +39,8 @@ const commandApproval: PendingInteraction = {
     subject: {
       kind: "command",
       itemId: "item_cmd",
-      command: "git push origin bb/promptbox-stories",
-      cwd: "/workspace/bb",
+      command: "git push origin pult/promptbox-stories",
+      cwd: "/workspace/pult",
       actions: [],
       sessionGrant: null,
     },
@@ -59,8 +59,8 @@ const longCommandApproval: PendingInteraction = {
       kind: "command",
       itemId: "item_cmd_long",
       command:
-        "pnpm exec turbo run typecheck --filter=@bb/app --filter=@bb/server --filter=@bb/domain --filter=@bb/server-contract --force",
-      cwd: "/workspace/bb",
+        "pnpm exec turbo run typecheck --filter=@pult/app --filter=@pult/server --filter=@pult/domain --filter=@pult/server-contract --force",
+      cwd: "/workspace/pult",
       actions: [],
       sessionGrant: null,
     },
@@ -80,7 +80,7 @@ const chainedCommandApproval: PendingInteraction = {
       itemId: "item_cmd_chained",
       command:
         "cd apps/app && pnpm exec vitest run src/components/thread/pending-interactions 2>&1 | tail -40 && git status --short",
-      cwd: "/workspace/bb",
+      cwd: "/workspace/pult",
       actions: [],
       sessionGrant: null,
     },
@@ -156,8 +156,8 @@ const permissionGrant: PendingInteraction = {
       permissions: {
         network: null,
         fileSystem: {
-          read: ["/workspace/bb/apps/app", "/workspace/bb/packages"],
-          write: ["/workspace/bb/apps/app/src/components/promptbox"],
+          read: ["/workspace/pult/apps/app", "/workspace/pult/packages"],
+          write: ["/workspace/pult/apps/app/src/components/promptbox"],
         },
       },
     },

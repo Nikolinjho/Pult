@@ -7,7 +7,7 @@ import { makeSidebarThread } from "../model/fixtures.js";
 import {
   installTestPluginRuntime,
   renderSlot,
-} from "@get-bb/plugin-sdk/testing/app";
+} from "@pult/plugin-sdk/testing/app";
 import type { BuiltInSidebarSectionOptionsById } from "./BuiltInSidebarSection.js";
 
 installTestPluginRuntime();

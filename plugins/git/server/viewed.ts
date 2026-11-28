@@ -2,7 +2,7 @@ import {
   experimental_BbHttpError,
   experimental_PluginRpcRefusal,
   type BbPluginApi,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
   GIT_VIEWED_MAX_PATHS,
@@ -67,11 +67,11 @@ function targetKey(target: WorkspaceDiffTarget): string {
 }
 
 export function createGitViewed(
-  bb: BbPluginApi,
+  pult: BbPluginApi,
   changed: (environmentId: string) => void,
 ): GitViewed {
-  const db = bb.storage.database();
-  bb.storage.migrate(db, VIEWED_MIGRATIONS);
+  const db = pult.storage.database();
+  pult.storage.migrate(db, VIEWED_MIGRATIONS);
   const insert = db.prepare(
     `INSERT INTO viewed_files (environment_id, target_key, path, revision, updated_at)
      VALUES (?, ?, ?, ?, ?)
@@ -80,7 +80,7 @@ export function createGitViewed(
   );
 
   async function importCoreMarks(): Promise<void> {
-    const stored = await bb.storage.kv.get(VIEWED_MARKS_FROM_CORE_KEY);
+    const stored = await pult.storage.kv.get(VIEWED_MARKS_FROM_CORE_KEY);
     if (stored === undefined) return;
     const marks = coreMarksSchema.parse(stored);
     db.transaction(() => {
@@ -94,12 +94,12 @@ export function createGitViewed(
         );
       }
     })();
-    await bb.storage.kv.delete(VIEWED_MARKS_FROM_CORE_KEY);
+    await pult.storage.kv.delete(VIEWED_MARKS_FROM_CORE_KEY);
   }
 
   async function environmentExists(environmentId: string): Promise<boolean> {
     try {
-      await bb.sdk.environments.get({ environmentId });
+      await pult.sdk.environments.get({ environmentId });
       return true;
     } catch (error) {
       if (error instanceof experimental_BbHttpError && error.status === 404) {
@@ -127,12 +127,12 @@ export function createGitViewed(
   }
 
   const ready = importCoreMarks().catch((error: unknown) =>
-    bb.log.warn(`Could not import Viewed marks: ${String(error)}`),
+    pult.log.warn(`Could not import Viewed marks: ${String(error)}`),
   );
   void ready
     .then(forgetDeletedEnvironments)
     .catch((error: unknown) =>
-      bb.log.warn(
+      pult.log.warn(
         `Could not forget deleted environments' Viewed marks: ${String(error)}`,
       ),
     );
@@ -142,7 +142,7 @@ export function createGitViewed(
     target: WorkspaceDiffTarget,
   ): Promise<string> {
     await ready;
-    await requireGitEnvironment(bb, environmentId);
+    await requireGitEnvironment(pult, environmentId);
     return targetKey(target);
   }
 

@@ -15,13 +15,13 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useImmediateRouteNavigate } from "@/components/ui/app-route-anchor";
-import type { IconName } from "@bb/shared-ui/icon";
-import type { PromptMentionLinkResolver } from "@bb/client-core";
+import type { IconName } from "@pult/shared-ui/icon";
+import type { PromptMentionLinkResolver } from "@pult/client-core";
 import {
   getFollowUpPromptPlaceholder,
   getCompactFollowUpPromptPlaceholder,
 } from "@/components/promptbox/follow-up-placeholder";
-import { DEFAULT_SERVICE_TIER, PERSONAL_PROJECT_ID } from "@bb/domain";
+import { DEFAULT_SERVICE_TIER, PERSONAL_PROJECT_ID } from "@pult/domain";
 import type {
   PermissionMode,
   ReasoningLevel,
@@ -33,16 +33,16 @@ import type {
   ThreadTimelineModelFallback,
   ThreadTimelinePendingTodos,
   ThreadWithRuntime,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   ProviderCommand,
   ThreadTimelineSessionOption,
   SendMessageRequest,
   ThreadTimelineResponse,
   TimelineWorkflowWorkRow,
-} from "@bb/server-contract";
-import type { ExperimentalComposerSelection } from "@get-bb/plugin-sdk";
-import type { ComposerSubmitExtras } from "@get-bb/plugin-sdk/internal/composer-handle";
+} from "@pult/server-contract";
+import type { ExperimentalComposerSelection } from "@pult/plugin-sdk";
+import type { ComposerSubmitExtras } from "@pult/plugin-sdk/internal/composer-handle";
 import {
   readExecutionSelection,
   resolveComposerSelectionDeadline,
@@ -93,7 +93,7 @@ import {
 } from "@/components/promptbox/ThreadEnvironmentSummary";
 import type { MachineLabelHost } from "@/components/machines/MachineLabel";
 import type { MachineProviderPresentation } from "@/components/plugin/MachineProviderIcon";
-import type { WorkspaceCheckoutDisplay } from "@bb/shared-ui/lib/workspace-checkout-display";
+import type { WorkspaceCheckoutDisplay } from "@pult/shared-ui/lib/workspace-checkout-display";
 import { useComposerTextEffects } from "@/lib/composer-text-effects";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import {
@@ -143,13 +143,13 @@ import {
   THREAD_HANDOFF_COMMAND_SUGGESTION,
   threadHandoffDraftAfterSourceRemoved,
   type ThreadHandoffCreateSeed,
-} from "@bb/client-core";
+} from "@pult/client-core";
 import {
   emptyPromptDraftState,
   promptDraftToInput,
   type PromptDraftAttachment,
   type PromptDraftState,
-} from "@bb/client-core";
+} from "@pult/client-core";
 import {
   FollowUpPromptBox,
   type FollowUpComposerProps,
@@ -167,7 +167,7 @@ import {
   resolveDefaultExecutionOptionsState,
   shouldQueueFollowUpMessage,
   type FollowUpExecutionSelection,
-} from "@bb/client-core";
+} from "@pult/client-core";
 
 const ignoreReportedSubmitError = () => {};
 const ignorePermissionModeChange = () => {};

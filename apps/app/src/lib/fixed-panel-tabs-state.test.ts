@@ -1,6 +1,6 @@
-import { createMemoryStorage } from "@bb/test-helpers";
+import { createMemoryStorage } from "@pult/test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { threadTabsSchema } from "@bb/server-contract";
+import { threadTabsSchema } from "@pult/server-contract";
 import {
   EMPTY_FIXED_PANEL_TABS_STATE,
   areFixedPanelTabsEquivalent,
@@ -68,12 +68,12 @@ describe("fixed-panel-tabs-state", () => {
     });
     expect(restored.secondary).toEqual({
       isOpen: true,
-      activeTabId: "plugin-fixed:bb--git:diff",
+      activeTabId: "plugin-fixed:pult--git:diff",
       tabs: [
         {
-          id: "plugin-fixed:bb--git:diff",
+          id: "plugin-fixed:pult--git:diff",
           kind: "plugin-fixed",
-          pluginId: "bb--git",
+          pluginId: "pult--git",
           tabId: "diff",
         },
         terminal,
@@ -104,19 +104,19 @@ describe("fixed-panel-tabs-state", () => {
       });
       expect(restored.secondary).toEqual({
         isOpen: true,
-        activeTabId: "plugin-fixed:bb--git:diff",
+        activeTabId: "plugin-fixed:pult--git:diff",
         tabs: [
           terminal,
           {
-            id: "plugin-fixed:bb--git:diff",
+            id: "plugin-fixed:pult--git:diff",
             kind: "plugin-fixed",
-            pluginId: "bb--git",
+            pluginId: "pult--git",
             tabId: "diff",
           },
           {
-            id: "plugin-fixed:bb--core:info",
+            id: "plugin-fixed:pult--core:info",
             kind: "plugin-fixed",
-            pluginId: "bb--core",
+            pluginId: "pult--core",
             tabId: "info",
           },
         ],
@@ -344,7 +344,7 @@ describe("fixed-panel-tabs-state", () => {
     ).toBe(true);
     expect(
       isFixedPanelTabsStateStorageKey(
-        "bb.thread.fixedPanelTabsState-thr_old-0",
+        "pult.thread.fixedPanelTabsState-thr_old-0",
       ),
     ).toBe(true);
   });

@@ -1,8 +1,8 @@
-import type { Environment, Thread } from "@bb/domain";
+import type { Environment, Thread } from "@pult/domain";
 import type {
   CreateThreadRequest,
   UnmanagedBranchSpec,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   createHostThread,
   createProject,

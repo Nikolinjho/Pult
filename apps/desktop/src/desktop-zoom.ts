@@ -1,14 +1,14 @@
 import {
-  BB_DESKTOP_MAX_ZOOM_PERCENT,
-  BB_DESKTOP_MIN_ZOOM_PERCENT,
-  type BbDesktopZoomCommand,
-} from "@bb/desktop-contract";
+  PULT_DESKTOP_MAX_ZOOM_PERCENT,
+  PULT_DESKTOP_MIN_ZOOM_PERCENT,
+  type PultDesktopZoomCommand,
+} from "@pult/desktop-contract";
 
 const ZOOM_STEP_PERCENT = 10;
 
 export function nextZoomFactor(
   zoomFactor: number,
-  command: BbDesktopZoomCommand,
+  command: PultDesktopZoomCommand,
 ): number {
   if (command === "reset") {
     return 1;
@@ -19,8 +19,8 @@ export function nextZoomFactor(
     ZOOM_STEP_PERCENT;
   return (
     Math.min(
-      BB_DESKTOP_MAX_ZOOM_PERCENT,
-      Math.max(BB_DESKTOP_MIN_ZOOM_PERCENT, percent),
+      PULT_DESKTOP_MAX_ZOOM_PERCENT,
+      Math.max(PULT_DESKTOP_MIN_ZOOM_PERCENT, percent),
     ) / 100
   );
 }

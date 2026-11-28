@@ -1,5 +1,5 @@
-import type { SystemProvidersQuery } from "@bb/server-contract";
-import type { ExperimentalProviderModelPickerRouting } from "@get-bb/plugin-sdk";
+import type { SystemProvidersQuery } from "@pult/server-contract";
+import type { ExperimentalProviderModelPickerRouting } from "@pult/plugin-sdk";
 
 export interface ResolvedPluginExecutionRouting {
   key: string;

@@ -1,7 +1,7 @@
 import {
   experimental_buildProviderCliEnv as buildProviderCliEnv,
   type AvailableModel,
-} from "@get-bb/plugin-sdk/provider-bridge";
+} from "@pult/plugin-sdk/provider-bridge";
 import { resolve } from "node:path";
 import {
   createPiModelContextWindowResolverFrom,
@@ -105,7 +105,7 @@ function catalogCliEnv(
   envVars: Readonly<Record<string, string>>,
 ): NodeJS.ProcessEnv {
   const env = buildProviderCliEnv(envVars);
-  delete env.PI_BB_TOOLS_FILE;
+  delete env.PI_PULT_TOOLS_FILE;
   return env;
 }
 
@@ -357,7 +357,7 @@ async function spawnCatalog(
 }
 
 function catalogIdleMs(): number {
-  const configured = Number(process.env.BB_PI_CATALOG_IDLE_MS);
+  const configured = Number(process.env.PULT_PI_CATALOG_IDLE_MS);
   return Number.isFinite(configured) && configured > 0
     ? configured
     : 5 * 60_000;

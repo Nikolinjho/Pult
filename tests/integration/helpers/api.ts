@@ -16,8 +16,8 @@ import {
   gitBranchOptionsSchema,
   type GitBranchOptions,
   GIT_PLUGIN_ID,
-} from "@bb/domain";
-import { listPreferredTestModels } from "@bb/test-helpers";
+} from "@pult/domain";
+import { listPreferredTestModels } from "@pult/test-helpers";
 import {
   type CreateProjectRequest,
   type CreateThreadRequest,
@@ -40,7 +40,7 @@ import {
   threadResponseSchema,
   threadTimelineResponseSchema,
   THREAD_EVENT_LIST_PAGE_SIZE,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   type ThreadGitDiffResponse,
   gitDiffResultSchema,
@@ -51,9 +51,9 @@ import {
   type GitFilesResult,
   type GitPatchResult,
   type GitStatusResult,
-} from "bb-plugin-bb--git/contract";
+} from "pult-plugin-pult--git/contract";
 import { z } from "zod";
-import { createNodeBbSdk } from "@bb/sdk/node";
+import { createNodePultSdk } from "@pult/sdk/node";
 
 export interface CreateHostThreadOptions {
   execution?: ThreadExecutionRequestOptions;
@@ -263,7 +263,7 @@ function callGitPlugin(
   method: string,
   input: JsonValue,
 ): Promise<unknown> {
-  return createNodeBbSdk({ baseUrl }).plugins.callRpc({
+  return createNodePultSdk({ baseUrl }).plugins.callRpc({
     pluginId: GIT_PLUGIN_ID,
     method,
     input,

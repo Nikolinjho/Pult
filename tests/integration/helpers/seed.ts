@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { promisify } from "node:util";
 
 const execFile = promisify(execFileCallback);
-const REPO_TEMPLATE_ENV = "BB_TEST_GIT_REPO_TEMPLATE";
+const REPO_TEMPLATE_ENV = "PULT_TEST_GIT_REPO_TEMPLATE";
 
 export interface CreateTestFileOptions {
   content: string;
@@ -72,7 +72,7 @@ export async function createTestGitRepo(
   });
   await runGit({
     cwd: options.repoDir,
-    args: ["config", "user.name", "BB Integration Tests"],
+    args: ["config", "user.name", "Pult Integration Tests"],
   });
 
   for (const file of options.files ?? DEFAULT_REPO_FILES) {
@@ -95,7 +95,7 @@ export async function createTestGitRepo(
 
 export async function setupTestGitRepoTemplate(): Promise<() => Promise<void>> {
   const repoDir = await fs.mkdtemp(
-    path.join(tmpdir(), "bb-git-repo-template-"),
+    path.join(tmpdir(), "pult-git-repo-template-"),
   );
   const previous = process.env[REPO_TEMPLATE_ENV];
   try {

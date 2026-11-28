@@ -236,7 +236,7 @@ describe("ComposerBannersSlot", () => {
     expect(screen.getByText("thread:draft two:zen:true:true")).toBeDefined();
   });
 
-  it("preserves BB-owned rows on either side of plugin banners", () => {
+  it("preserves Pult-owned rows on either side of plugin banners", () => {
     setPluginSlotRegistrations(
       "ordered-plugin",
       registrations([
@@ -251,23 +251,23 @@ describe("ComposerBannersSlot", () => {
     const view = render(
       inComposer(
         <ComposerBannersSlot ownerPlacement="before">
-          <div>BB row</div>
+          <div>Pult row</div>
         </ComposerBannersSlot>,
         composerView("t1"),
         draft,
       ),
     );
-    expect(view.container.textContent).toBe("BB rowPlugin row");
+    expect(view.container.textContent).toBe("Pult rowPlugin row");
 
     view.rerender(
       inComposer(
         <ComposerBannersSlot ownerPlacement="after">
-          <div>BB row</div>
+          <div>Pult row</div>
         </ComposerBannersSlot>,
         composerView("t1"),
         draft,
       ),
     );
-    expect(view.container.textContent).toBe("Plugin rowBB row");
+    expect(view.container.textContent).toBe("Plugin rowPULT row");
   });
 });

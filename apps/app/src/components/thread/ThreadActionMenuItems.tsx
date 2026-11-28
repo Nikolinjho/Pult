@@ -2,14 +2,14 @@ import type {
   PluginBoundThreadAction,
   PluginThreadActionsInlineItem,
   PluginThreadActionTarget,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { Fragment } from "react";
 import {
   ContextMenuItem,
   ContextMenuSub,
   ContextMenuSubContent,
   ContextMenuSubTrigger,
-} from "@bb/shared-ui/context-menu";
+} from "@pult/shared-ui/context-menu";
 import {
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -17,12 +17,12 @@ import {
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
-} from "@bb/shared-ui/dropdown-menu";
-import { Icon } from "@bb/shared-ui/icon";
+} from "@pult/shared-ui/dropdown-menu";
+import { Icon } from "@pult/shared-ui/icon";
 import {
   ActionMenuItem,
   ActionMenuSeparator,
-} from "@bb/shared-ui/action-menu-items";
+} from "@pult/shared-ui/action-menu-items";
 import {
   bindThreadAction,
   useDefaultRequestRename,

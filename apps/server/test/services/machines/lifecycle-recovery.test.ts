@@ -20,8 +20,8 @@ import {
   hosts,
   listThreadIdsWithHostOfflineQueueWaits,
   updateHost,
-} from "@bb/db";
-import { validatePluginEnvironmentProviderDeclaration } from "@get-bb/plugin-sdk/internal/host-policy";
+} from "@pult/db";
+import { validatePluginEnvironmentProviderDeclaration } from "@pult/plugin-sdk/internal/host-policy";
 import {
   requestMachineRemoval,
   retryMachineCleanup,

@@ -20,9 +20,9 @@ describe("plugin HTTP disconnect cleanup", () => {
       await writeFile(
         join(root, "package.json"),
         JSON.stringify({
-          name: "bb-plugin-disconnect",
+          name: "pult-plugin-disconnect",
           version: "0.1.0",
-          bb: {
+          pult: {
             name: "Disconnect fixture",
             description: "Exercises HTTP disconnect cleanup.",
             branding: { icon: "Zap" },
@@ -32,11 +32,11 @@ describe("plugin HTTP disconnect cleanup", () => {
       );
       await writeFile(
         join(root, "server.ts"),
-        `export default function plugin(bb) {
+        `export default function plugin(pult) {
           const state = { entered: false, returned: false, aborted: null, cancelled: false };
           let finish;
           const pending = new Promise(resolve => { finish = resolve; });
-          bb.http.route("GET", "/stream", async context => {
+          pult.http.route("GET", "/stream", async context => {
             state.entered = true;
             if (context.req.query("access") === "before") void context.req.raw.signal;
             await pending;
@@ -47,8 +47,8 @@ describe("plugin HTTP disconnect cleanup", () => {
               cancel() { state.cancelled = true; },
             }), { headers: { "content-type": "text/event-stream" } });
           });
-          bb.http.route("GET", "/state", context => context.json(state));
-          bb.http.route("GET", "/finish", context => {
+          pult.http.route("GET", "/state", context => context.json(state));
+          pult.http.route("GET", "/finish", context => {
             finish();
             return context.text("released");
           });

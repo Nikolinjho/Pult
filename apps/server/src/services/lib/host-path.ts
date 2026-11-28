@@ -2,7 +2,7 @@ import {
   getHostPathBasename,
   getHostPathDirname,
   joinHostPath,
-} from "@bb/domain";
+} from "@pult/domain";
 
 function requireAbsoluteHostPathResult<T>(result: T | null, path: string): T {
   if (result === null) {

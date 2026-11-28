@@ -334,17 +334,17 @@ export function defineWorkspaceTestConfig(
         globalSetup: [
           fileURLToPath(new URL("./vitest.global-tmpdir.ts", import.meta.url)),
         ],
-        ...(process.env.BB_CI_TEST_SHARD
-          ? { shard: process.env.BB_CI_TEST_SHARD }
+        ...(process.env.PULT_CI_TEST_SHARD
+          ? { shard: process.env.PULT_CI_TEST_SHARD }
           : {}),
-        ...(process.env.BB_TEST_DURATIONS_DIR
+        ...(process.env.PULT_TEST_DURATIONS_DIR
           ? {
               reporters: [
                 "default",
                 ...(process.env.GITHUB_ACTIONS === "true"
                   ? ["github-actions"]
                   : []),
-                new TestDurationReporter(process.env.BB_TEST_DURATIONS_DIR),
+                new TestDurationReporter(process.env.PULT_TEST_DURATIONS_DIR),
               ],
             }
           : {}),

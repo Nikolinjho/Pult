@@ -8,11 +8,11 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { makeThreadListEntry } from "@bb/test-helpers/domain-fixtures";
-import { buildBridgeInjectionScript } from "@bb/mobile-bridge";
-import { defaultAppSettings } from "@bb/domain";
-import { Popover, PopoverContent, PopoverTrigger } from "@bb/shared-ui/popover";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@bb/shared-ui/tooltip";
+import { makeThreadListEntry } from "@pult/test-helpers/domain-fixtures";
+import { buildBridgeInjectionScript } from "@pult/mobile-bridge";
+import { defaultAppSettings } from "@pult/domain";
+import { Popover, PopoverContent, PopoverTrigger } from "@pult/shared-ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@pult/shared-ui/tooltip";
 import { createPortal } from "react-dom";
 import {
   resetPluginSlotStoreForTest,
@@ -30,7 +30,7 @@ import { Link, MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppCommandProvider } from "@/components/commands/AppCommandProvider";
 import { AppLayout } from "./AppLayout";
-import { CompactViewportOverrideProvider } from "@bb/shared-ui/hooks/use-compact-viewport";
+import { CompactViewportOverrideProvider } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { setCompactSecondaryPanelPresentation } from "@/components/ui/secondary-panel-shelf-visibility";
 import { beginSplitDrag } from "@/lib/split-drag";
 
@@ -51,12 +51,12 @@ const useThreadDetailBootstrapMock = vi.hoisted(() =>
 );
 
 const sidebarThreadsMock = vi.hoisted(() => {
-  const threads: import("@bb/domain").ThreadListEntry[] = [];
+  const threads: import("@pult/domain").ThreadListEntry[] = [];
   return { threads };
 });
 
-const SIDEBAR_WIDTH_STORAGE_KEY = "bb.sidebar.width";
-const SIDEBAR_OPEN_STORAGE_KEY = "bb.sidebar.open";
+const SIDEBAR_WIDTH_STORAGE_KEY = "pult.sidebar.width";
+const SIDEBAR_OPEN_STORAGE_KEY = "pult.sidebar.open";
 const APP_ROUTE = "/projects/proj_one/threads/thr_one?message=12#event-12";
 const SETTINGS_ROUTE = "/settings/providers/codex?tab=models#preferred";
 const PLUGINS_ROUTE = "/plugins/ui-patterns?tab=settings#source";
@@ -136,7 +136,7 @@ vi.mock("./AppPageHeader", () => ({
   AppPageHeader: () => <header />,
 }));
 
-vi.mock("@/lib/bb-desktop", () => ({
+vi.mock("@/lib/pult-desktop", () => ({
   BROWSER_SIDEBAR_TRIGGER_INSET_CLASS: "",
   CHROME_ROW_CLASS: "",
   DEFAULT_DESKTOP_WINDOW_STATE: { isFullScreen: false },
@@ -149,7 +149,7 @@ vi.mock("@/lib/bb-desktop", () => ({
   MACOS_TRAFFIC_LIGHT_RESERVE_PADDING_CLASS: "",
   MACOS_WINDOW_DRAG_CLASS: "",
   MACOS_WINDOW_NO_DRAG_CLASS: "",
-  getBbDesktopInfo: () => null,
+  getPultDesktopInfo: () => null,
   shouldReserveMacosTrafficLights: () => false,
   shouldUseMacosDesktopChrome: () => false,
 }));
@@ -703,7 +703,7 @@ describe("AppLayout plugin overlay contexts", () => {
 
       expect(screen.getByRole("button", { name: "Page action" })).toBeDefined();
       const overlayHost = document.querySelector(
-        "[data-bb-plugin-app-overlays]",
+        "[data-pult-plugin-app-overlays]",
       );
       expect(overlayHost).not.toBeNull();
       expect(overlayHost?.parentElement).toBe(getRoot().parentElement);
@@ -779,14 +779,14 @@ it("badges the phone app with the number of threads waiting for input", async ()
       expect(badges().at(-1)).toEqual({ type: "badge", count: 0 }),
     );
   } finally {
-    Reflect.deleteProperty(window as unknown as Record<string, unknown>, "bb");
+    Reflect.deleteProperty(window as unknown as Record<string, unknown>, "pult");
     resetNativeShellForTests();
   }
 });
 
 it("synchronizes desktop attention when sidebar state changes and clears its report on unmount", async () => {
   const setAttentionThreads = vi.fn();
-  vi.stubGlobal("bbDesktop", { setAttentionThreads });
+  vi.stubGlobal("pultDesktop", { setAttentionThreads });
   sidebarThreadsMock.threads = [
     makeThreadListEntry({
       id: "unread",

@@ -1,0 +1,47 @@
+{
+  "name": "pult-plugin-pult-guide",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Control the Pult introduction and bundled agent skills.",
+  "engines": {
+    "pult": ">=0.0",
+    "bbPluginSdk": ">=0.6.0"
+  },
+  "pult": {
+    "name": "Pult guide",
+    "description": "Control the Pult introduction and bundled agent skills.",
+    "branding": {
+      "icon": "Explore"
+    },
+    "server": "./server.ts",
+    "app": "./app.ts"
+  },
+  "keywords": [
+    "pult-plugin"
+  ],
+  "scripts": {
+    "test": "vitest run --config vitest.config.ts",
+    "typecheck": "tsrs --noEmit",
+    "lint:type-aware": "oxlint -c ../../.oxlintrc.type-aware.json",
+    "lint": "oxlint --ignore-pattern node_modules --ignore-pattern dist .",
+    "prepare:bundled": "pult-plugin-build prepare-bundled",
+    "generate:api-index": "node ../../packages/plugin-sdk/scripts/generate-api-index.mjs skills/pult-plugin-authoring/references"
+  },
+  "devDependencies": {
+    "@pult/plugin-build": "workspace:*",
+    "@pult/plugin-sdk": "workspace:*",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^22.20.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "better-sqlite3": "12.11.1",
+    "cron-parser": "^5.10.3",
+    "hono": "4.13.16",
+    "tsrs": "0.18.0-ts7.1.0-dev.20260929",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "^4.1.12"
+  }
+}

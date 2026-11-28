@@ -3,14 +3,14 @@
   "name": "tooltip",
   "type": "registry:ui",
   "title": "tooltip",
-  "description": "BB ui \"tooltip\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"tooltip\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "dependencies": [
     "@radix-ui/react-tooltip"
   ],
   "registryDependencies": [
-    "@bb/overlay-trigger",
-    "@bb/portal-scope",
-    "@bb/utils"
+    "@pult/overlay-trigger",
+    "@pult/portal-scope",
+    "@pult/utils"
   ],
   "files": [
     {

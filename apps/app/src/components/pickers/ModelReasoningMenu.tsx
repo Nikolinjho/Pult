@@ -5,37 +5,37 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import type { SystemExecutionOptionsModelLoadError } from "@bb/server-contract";
+import type { SystemExecutionOptionsModelLoadError } from "@pult/server-contract";
 import {
   DEFAULT_SERVICE_TIER,
   type ProviderOptionDescriptor,
   type ReasoningLevel,
   type ServiceTier,
-} from "@bb/domain";
-import { Icon, type IconName } from "@bb/shared-ui/icon";
-import { COARSE_POINTER_ICON_SIZE_SHRINK_CLASS } from "@bb/shared-ui/coarse-pointer-sizing";
-import { Popover, PopoverAnchor, PopoverContent } from "@bb/shared-ui/popover";
-import { Switch } from "@bb/shared-ui/switch";
-import { ToggleGroup, ToggleGroupItem } from "@bb/shared-ui/toggle-group";
-import { LIST_HOVER_TRANSITION } from "@bb/shared-ui/motion";
+} from "@pult/domain";
+import { Icon, type IconName } from "@pult/shared-ui/icon";
+import { COARSE_POINTER_ICON_SIZE_SHRINK_CLASS } from "@pult/shared-ui/coarse-pointer-sizing";
+import { Popover, PopoverAnchor, PopoverContent } from "@pult/shared-ui/popover";
+import { Switch } from "@pult/shared-ui/switch";
+import { ToggleGroup, ToggleGroupItem } from "@pult/shared-ui/toggle-group";
+import { LIST_HOVER_TRANSITION } from "@pult/shared-ui/motion";
 import {
   MENU_ITEM_LAST_HOVERED_CLASS,
   MenuHoverProvider,
   useMenuItemHover,
-} from "@bb/shared-ui/menu-item-hover";
-import { cn } from "@bb/shared-ui/lib/utils";
+} from "@pult/shared-ui/menu-item-hover";
+import { cn } from "@pult/shared-ui/lib/utils";
 import type {
   SessionOptionChoice,
   SessionOptionMenuSection,
 } from "./SessionOptionsMenu";
-import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
+import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import {
   stripModelBrandPrefix,
   type ProviderPickerOption,
 } from "./model-brand-prefix";
 import type { PickerOption } from "./OptionPicker";
 import { PickerLoadingRows } from "./PickerLoadingRows";
-import { Skeleton } from "@bb/shared-ui/skeleton";
+import { Skeleton } from "@pult/shared-ui/skeleton";
 import type { ModelPickerOption } from "./model-picker-option";
 import {
   MODEL_PICKER_MENU_WIDTH_CLASS_NAME,
@@ -46,7 +46,7 @@ import {
   ModelLoadErrorMessage,
 } from "./model-load-error-message";
 import type { ModelNavRow, MoreModelsOpenedBy } from "./ModelReasoningPicker";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 const MENU_ROW_FOCUS_VISIBLE_CLASS =
   "focus-visible:bg-state-hover focus-visible:text-foreground";

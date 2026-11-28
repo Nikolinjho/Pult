@@ -1,5 +1,5 @@
 import { isAbsolute, join } from "node:path";
-import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import type { BbPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
   createAutomation,
@@ -143,7 +143,7 @@ function computeNextRunAt(
 }
 
 async function assertNotRecursiveCreation(
-  bb: ServiceApi,
+  pult: ServiceApi,
   db: Db,
   createdByThreadId: string | undefined,
 ): Promise<void> {
@@ -153,7 +153,7 @@ async function assertNotRecursiveCreation(
       "Threads executing an automation run cannot create automations",
     );
   }
-  const thread = await bb.sdk.threads.get({ threadId: createdByThreadId });
+  const thread = await pult.sdk.threads.get({ threadId: createdByThreadId });
   if (thread.originPluginId === "automations") {
     throw new Error("Automation-spawned threads cannot create automations");
   }
@@ -175,7 +175,7 @@ function validateScriptWorkingDirectory(
   if (workingDirectory.type !== "path") return;
   if (!isAbsolute(workingDirectory.path)) {
     throw new Error(
-      "A script working directory must be automation-storage, project, or an absolute path on the bb server host",
+      "A script working directory must be automation-storage, project, or an absolute path on the pult server host",
     );
   }
   if (!isPrintableWorkingDirectoryPath(workingDirectory.path)) {
@@ -257,7 +257,7 @@ async function applyScriptExecutionUpdate(args: {
 }
 
 async function discardUncommittedScript(args: {
-  bb: Pick<ServiceApi, "log">;
+  pult: Pick<ServiceApi, "log">;
   pluginDataDir: string;
   automationId: string;
   scriptFile: string | undefined;
@@ -270,7 +270,7 @@ async function discardUncommittedScript(args: {
       scriptFile: args.scriptFile,
     });
   } catch (error) {
-    args.bb.log.warn(
+    args.pult.log.warn(
       `Failed to discard uncommitted script for automation ${args.automationId}: ${errorMessage(error)}`,
     );
   }
@@ -348,7 +348,7 @@ function requireCanonicalAutomationForWrite(
 }
 
 function toStoredAutomationReadResult(
-  bb: Pick<ServiceApi, "log">,
+  pult: Pick<ServiceApi, "log">,
   pluginDataDir: string,
   row: AutomationRow,
 ): AutomationReadResult {
@@ -357,7 +357,7 @@ function toStoredAutomationReadResult(
     return withStoredScriptPath(pluginDataDir, decoded.automation);
   }
   if (decoded.automation.problem === "invalid-stored-data") {
-    bb.log.warn(
+    pult.log.warn(
       `Malformed stored automation ${row.id}: ${decoded.error.message}`,
     );
   }
@@ -365,20 +365,20 @@ function toStoredAutomationReadResult(
 }
 
 async function resolveWorkingDirectoryForDisplay(args: {
-  bb: Pick<ServiceApi, "log" | "sdk">;
+  pult: Pick<ServiceApi, "log" | "sdk">;
   pluginDataDir: string;
   automation: AutomationResponse;
   workingDirectory: AutomationScriptWorkingDirectory;
 }): Promise<string | null> {
   try {
     const resolve = createScriptWorkingDirectoryResolver({
-      sdk: args.bb.sdk,
+      sdk: args.pult.sdk,
       pluginDataDir: args.pluginDataDir,
-      serverHostId: (await args.bb.sdk.system.config()).primaryHostId,
+      serverHostId: (await args.pult.sdk.system.config()).primaryHostId,
     });
     return await resolve(args.automation.projectId, args.workingDirectory);
   } catch (error) {
-    args.bb.log.warn(
+    args.pult.log.warn(
       `Failed to resolve working directory for automation ${args.automation.id}: ${errorMessage(error)}`,
     );
     return null;
@@ -386,7 +386,7 @@ async function resolveWorkingDirectoryForDisplay(args: {
 }
 
 async function withResolvedWorkingDirectory(args: {
-  bb: Pick<ServiceApi, "log" | "sdk">;
+  pult: Pick<ServiceApi, "log" | "sdk">;
   pluginDataDir: string;
   automation: AutomationResponse;
 }): Promise<AutomationDetailResponse> {
@@ -398,7 +398,7 @@ async function withResolvedWorkingDirectory(args: {
     execution: {
       ...execution,
       resolvedWorkingDirectory: await resolveWorkingDirectoryForDisplay({
-        bb: args.bb,
+        pult: args.pult,
         pluginDataDir: args.pluginDataDir,
         automation,
         workingDirectory: execution.workingDirectory,
@@ -408,7 +408,7 @@ async function withResolvedWorkingDirectory(args: {
 }
 
 async function toEditableAutomationResponse(args: {
-  bb: Pick<ServiceApi, "log" | "sdk">;
+  pult: Pick<ServiceApi, "log" | "sdk">;
   pluginDataDir: string;
   automation: AutomationResponse;
 }): Promise<AutomationDetailResponse> {
@@ -432,25 +432,25 @@ async function toEditableAutomationResponse(args: {
 }
 
 async function toEditableAutomationReadResult(args: {
-  bb: Pick<ServiceApi, "log" | "sdk">;
+  pult: Pick<ServiceApi, "log" | "sdk">;
   pluginDataDir: string;
   row: AutomationRow;
 }): Promise<AutomationDetailReadResult> {
   const automation = toStoredAutomationReadResult(
-    args.bb,
+    args.pult,
     args.pluginDataDir,
     args.row,
   );
   if ("problem" in automation) return automation;
   return toEditableAutomationResponse({
-    bb: args.bb,
+    pult: args.pult,
     pluginDataDir: args.pluginDataDir,
     automation,
   });
 }
 
 async function cleanupSupersededScript(args: {
-  bb: Pick<ServiceApi, "log">;
+  pult: Pick<ServiceApi, "log">;
   pluginDataDir: string;
   automationId: string;
   previous: AutomationExecution;
@@ -477,7 +477,7 @@ async function cleanupSupersededScript(args: {
       });
     }
   } catch (error) {
-    args.bb.log.warn(
+    args.pult.log.warn(
       `Failed to remove superseded script for automation ${args.automationId}: ${errorMessage(error)}`,
     );
   }
@@ -543,11 +543,11 @@ function parseRunCursor(
 }
 
 async function projectNameById(
-  bb: Pick<ServiceApi, "sdk" | "log">,
+  pult: Pick<ServiceApi, "sdk" | "log">,
 ): Promise<Map<string, string>> {
   try {
     const projects = projectSummaryListSchema.parse(
-      await bb.sdk.projects.list({ includePersonal: true }),
+      await pult.sdk.projects.list({ includePersonal: true }),
     );
     return new Map(
       projects
@@ -558,7 +558,7 @@ async function projectNameById(
         .map((project) => [project.id, project.name ?? project.id]),
     );
   } catch (error) {
-    bb.log.warn(
+    pult.log.warn(
       `Failed to list projects for automations overview: ${errorMessage(error)}`,
     );
     return new Map();
@@ -582,12 +582,12 @@ const projectSummarySchema = z
 const projectSummaryListSchema = z.array(projectSummarySchema);
 
 async function requireProjectAvailable(
-  bb: Pick<ServiceApi, "sdk">,
+  pult: Pick<ServiceApi, "sdk">,
   projectId: string,
 ): Promise<z.infer<typeof projectAvailableSchema>> {
   try {
     return projectAvailableSchema.parse(
-      await bb.sdk.projects.get({ projectId }),
+      await pult.sdk.projects.get({ projectId }),
     );
   } catch (error) {
     throw new Error(
@@ -611,22 +611,22 @@ function defaultScriptWorkingDirectory(
 }
 
 export function createAutomationService(args: {
-  bb: ServiceApi;
+  pult: ServiceApi;
   db: Db;
   pluginDataDir: string;
   scriptRuns: ScriptRunScope;
 }): AutomationService {
-  const { bb, db, pluginDataDir, scriptRuns } = args;
+  const { pult, db, pluginDataDir, scriptRuns } = args;
 
   return {
     async overview() {
-      const projects = await projectNameById(bb);
+      const projects = await projectNameById(pult);
       const automations: AutomationsOverviewResponse["automations"] = [];
       for (const row of listAllAutomations(db)) {
         const projectName = projects.get(row.projectId);
         if (projects.size > 0 && projectName === undefined) continue;
         automations.push({
-          automation: toStoredAutomationReadResult(bb, pluginDataDir, row),
+          automation: toStoredAutomationReadResult(pult, pluginDataDir, row),
           project: {
             id: row.projectId,
             name: projectName ?? row.projectId,
@@ -642,26 +642,26 @@ export function createAutomationService(args: {
           ? listAutomationsForProject(db, input.projectId)
           : listAutomationsTargetingThread(db, input.targetThreadId);
       return rows.map((row) =>
-        toStoredAutomationReadResult(bb, pluginDataDir, row),
+        toStoredAutomationReadResult(pult, pluginDataDir, row),
       );
     },
 
     get(input) {
       return toEditableAutomationReadResult({
-        bb,
+        pult,
         pluginDataDir,
         row: requireProjectAutomation(db, input),
       });
     },
 
     async create(payload) {
-      const project = await requireProjectAvailable(bb, payload.projectId);
+      const project = await requireProjectAvailable(pult, payload.projectId);
       const now = Date.now();
       validateTrigger(payload.trigger, now);
-      await assertNotRecursiveCreation(bb, db, payload.createdByThreadId);
+      await assertNotRecursiveCreation(pult, db, payload.createdByThreadId);
       if (payload.execution.mode === "agent") {
         await resolvePermissionMode(
-          bb,
+          pult,
           payload.execution.providerId,
           payload.execution.permissionMode,
           providerRoutingForEnvironment(payload.execution.environment),
@@ -677,7 +677,7 @@ export function createAutomationService(args: {
           payload.execution.workingDirectory === undefined
             ? defaultScriptWorkingDirectory(
                 project,
-                (await bb.sdk.system.config()).primaryHostId,
+                (await pult.sdk.system.config()).primaryHostId,
               )
             : AUTOMATION_STORAGE_WORKING_DIRECTORY,
       });
@@ -701,23 +701,23 @@ export function createAutomationService(args: {
         });
       } catch (error) {
         await discardUncommittedScript({
-          bb,
+          pult,
           pluginDataDir,
           automationId,
           scriptFile: stored.writtenScriptFile,
         });
         throw error;
       }
-      publishAutomationChange(bb, payload.projectId, "automations-changed");
+      publishAutomationChange(pult, payload.projectId, "automations-changed");
       return withResolvedWorkingDirectory({
-        bb,
+        pult,
         pluginDataDir,
         automation: toStoredAutomationResponse(pluginDataDir, created),
       });
     },
 
     async update(input) {
-      const project = await requireProjectAvailable(bb, input.projectId);
+      const project = await requireProjectAvailable(pult, input.projectId);
       const current = requireProjectAutomation(db, input);
       const currentAutomation = decodeAutomationRow(current).automation;
       if (
@@ -754,7 +754,7 @@ export function createAutomationService(args: {
       if (input.execution !== undefined) {
         if (input.execution.mode === "agent") {
           await resolvePermissionMode(
-            bb,
+            pult,
             input.execution.providerId,
             input.execution.permissionMode,
             providerRoutingForEnvironment(input.execution.environment),
@@ -771,7 +771,7 @@ export function createAutomationService(args: {
                   input.execution.workingDirectory === undefined
                 ? defaultScriptWorkingDirectory(
                     project,
-                    (await bb.sdk.system.config()).primaryHostId,
+                    (await pult.sdk.system.config()).primaryHostId,
                   )
                 : AUTOMATION_STORAGE_WORKING_DIRECTORY,
         });
@@ -789,7 +789,7 @@ export function createAutomationService(args: {
           input.agent.target?.type === "environment"
         ) {
           await resolvePermissionMode(
-            bb,
+            pult,
             updatedExecution.providerId,
             updatedExecution.permissionMode,
             providerRoutingForEnvironment(updatedExecution.environment),
@@ -828,7 +828,7 @@ export function createAutomationService(args: {
         });
       } catch (error) {
         await discardUncommittedScript({
-          bb,
+          pult,
           pluginDataDir,
           automationId: current.id,
           scriptFile: stagedScriptFile,
@@ -837,7 +837,7 @@ export function createAutomationService(args: {
       }
       if (!updated) {
         await discardUncommittedScript({
-          bb,
+          pult,
           pluginDataDir,
           automationId: current.id,
           scriptFile: stagedScriptFile,
@@ -846,16 +846,16 @@ export function createAutomationService(args: {
       }
       if (patch.execution !== undefined) {
         await cleanupSupersededScript({
-          bb,
+          pult,
           pluginDataDir,
           automationId: current.id,
           previous: currentExecution,
           next: patch.execution,
         });
       }
-      publishAutomationChange(bb, input.projectId, "automations-changed");
+      publishAutomationChange(pult, input.projectId, "automations-changed");
       return withResolvedWorkingDirectory({
-        bb,
+        pult,
         pluginDataDir,
         automation: toStoredAutomationResponse(pluginDataDir, updated),
       });
@@ -868,7 +868,7 @@ export function createAutomationService(args: {
         dataDir: pluginDataDir,
         automationId: automation.id,
       });
-      publishAutomationChange(bb, input.projectId, [
+      publishAutomationChange(pult, input.projectId, [
         "automations-changed",
         "automation-runs-changed",
       ]);
@@ -885,7 +885,7 @@ export function createAutomationService(args: {
         nextRunAt: null,
       });
       if (!updated) throw new Error("Automation not found");
-      publishAutomationChange(bb, input.projectId, "automations-changed");
+      publishAutomationChange(pult, input.projectId, "automations-changed");
       return toStoredAutomationResponse(pluginDataDir, updated);
     },
 
@@ -908,7 +908,7 @@ export function createAutomationService(args: {
         resetConsecutiveFailures: true,
       });
       if (!updated) throw new Error("Automation not found");
-      publishAutomationChange(bb, input.projectId, "automations-changed");
+      publishAutomationChange(pult, input.projectId, "automations-changed");
       return toStoredAutomationResponse(pluginDataDir, updated);
     },
 
@@ -927,7 +927,7 @@ export function createAutomationService(args: {
         now,
       });
       if (!deduped) {
-        publishAutomationChange(bb, input.projectId, "automation-runs-changed");
+        publishAutomationChange(pult, input.projectId, "automation-runs-changed");
         const closeFailedRun = (error: unknown): void => {
           closeAutomationRun(db, {
             runId: run.id,
@@ -939,14 +939,14 @@ export function createAutomationService(args: {
         void (async () => {
           try {
             if (execution.mode === "agent") {
-              await executeAgentRun(bb, db, {
+              await executeAgentRun(pult, db, {
                 automation,
                 run,
                 execution,
                 onFailure: closeFailedRun,
               });
             } else {
-              await executeScriptRun(bb, db, {
+              await executeScriptRun(pult, db, {
                 pluginDataDir,
                 automation,
                 run,
@@ -954,18 +954,18 @@ export function createAutomationService(args: {
                 onFailure: closeFailedRun,
                 scriptRuns,
                 resolveWorkingDirectory: createScriptWorkingDirectoryResolver({
-                  sdk: bb.sdk,
+                  sdk: pult.sdk,
                   pluginDataDir,
-                  serverHostId: (await bb.sdk.system.config()).primaryHostId,
+                  serverHostId: (await pult.sdk.system.config()).primaryHostId,
                 }),
               });
             }
           } catch (error) {
             closeFailedRun(error);
-            bb.log.error(
+            pult.log.error(
               `Manual automation run ${run.id} failed unexpectedly: ${errorMessage(error)}`,
             );
-            publishAutomationChange(bb, input.projectId, [
+            publishAutomationChange(pult, input.projectId, [
               "automations-changed",
               "automation-runs-changed",
             ]);

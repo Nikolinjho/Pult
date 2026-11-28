@@ -1,4 +1,4 @@
-import { parseApplicationUrl } from "@bb/domain/application-url";
+import { parseApplicationUrl } from "@pult/domain/application-url";
 import { openApplicationUrl } from "@/lib/application-url";
 import {
   Children,
@@ -29,7 +29,7 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
   ContextMenuTrigger,
-} from "@bb/shared-ui/context-menu";
+} from "@pult/shared-ui/context-menu";
 import type {
   Components,
   ExtraProps,
@@ -41,7 +41,7 @@ import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { ImageLightbox } from "./image-lightbox.js";
-import { getWrappedImageIndex } from "@bb/shared-ui/lib/image-preview";
+import { getWrappedImageIndex } from "@pult/shared-ui/lib/image-preview";
 import { InlineImageGalleryContext } from "./inline-image-gallery-context.js";
 import { remarkInlineDollarMath } from "./markdown-inline-dollar-math.js";
 import { normalizeMathFences } from "./markdown-math-fences.js";
@@ -52,14 +52,14 @@ import {
   type RehypeKatex,
 } from "./markdown-katex-loader.js";
 import { CopyButton } from "./copy-button.js";
-import { Icon } from "@bb/shared-ui/icon";
+import { Icon } from "@pult/shared-ui/icon";
 import { LINE_WRAP_LABEL } from "@/lib/code-overflow-mode";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@bb/shared-ui/tooltip";
+} from "@pult/shared-ui/tooltip";
 import { WorkspaceOpenTargetIcon } from "@/components/workspace-open-target/WorkspaceOpenTargetIcon";
 import { RouteAnchor } from "./app-route-anchor.js";
 import {
@@ -128,7 +128,7 @@ import {
 } from "./markdown-incremental-pieces.js";
 import { normalizePromptBlockquoteBoundaries } from "./markdown-prompt-blockquote-boundaries.js";
 import { MarkdownMermaidDiagram } from "./markdown-mermaid-diagram.js";
-import type { PromptTextMention } from "@bb/domain";
+import type { PromptTextMention } from "@pult/domain";
 import { usePreferredTheme, type Theme } from "@/hooks/useTheme";
 import {
   rewriteLocalhostLinkHref,
@@ -136,8 +136,8 @@ import {
 } from "@/lib/localhost-link-rewrite-preference";
 import { useAppNavigationHost } from "@/lib/app-navigation-host";
 import { useHostPathExists } from "@/hooks/queries/host-path-queries";
-import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
+import { cn } from "@pult/shared-ui/lib/utils";
 import remarkDirective from "remark-directive";
 import { PromptMentionPill } from "@/components/thread/timeline/ConversationMessageMentions.js";
 import {
@@ -804,7 +804,7 @@ function MarkdownCodeBlock({
       </div>
       <pre
         className={cn(
-          "bb-code-highlight px-3 pb-3 pt-1",
+          "pult-code-highlight px-3 pb-3 pt-1",
           softWrap
             ? "whitespace-pre-wrap [overflow-wrap:anywhere]"
             : "overflow-x-auto",
@@ -1509,15 +1509,15 @@ function buildMarkdownComponents({
   };
 
   if (hasThreadMentions) {
-    components["bb-thread-mention"] = ThreadMentionElement;
+    components["pult-thread-mention"] = ThreadMentionElement;
   }
 
   if (hasPromptMentions) {
-    components["bb-prompt-mention"] = PromptMentionElement;
+    components["pult-prompt-mention"] = PromptMentionElement;
   }
 
   if (hasMessageDirectives) {
-    components["bb-message-directive"] = MessageDirectiveElement;
+    components["pult-message-directive"] = MessageDirectiveElement;
   }
 
   return components;

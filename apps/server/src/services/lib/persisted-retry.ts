@@ -1,4 +1,4 @@
-import { nextPersistedRetryAt, persistedRetryExhausted } from "@bb/db";
+import { nextPersistedRetryAt, persistedRetryExhausted } from "@pult/db";
 
 const MINUTE_MS = 60_000;
 

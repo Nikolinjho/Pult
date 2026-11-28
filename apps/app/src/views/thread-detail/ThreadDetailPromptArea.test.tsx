@@ -10,7 +10,7 @@ import type {
   ThreadTimelineActivePromptMode,
   ThreadTimelineModelFallback,
   ThreadWithRuntime,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   cleanup,
   fireEvent,
@@ -23,24 +23,24 @@ import {
 import type {
   TimelineWorkflowWorkRow,
   ThreadTimelineSessionOption,
-} from "@bb/server-contract";
-import { createDeferredPromise } from "@bb/test-helpers";
+} from "@pult/server-contract";
+import { createDeferredPromise } from "@pult/test-helpers";
 import {
   makeThreadQueuedMessage as makeThreadQueuedMessageFixture,
   makeThreadWithRuntime as makeThreadWithRuntimeFixture,
-} from "@bb/test-helpers/domain-fixtures";
+} from "@pult/test-helpers/domain-fixtures";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LazyQueuedMessagesList } from "@/components/promptbox/banner/LazyQueuedMessagesList";
 import { workflowRow } from "@/test/fixtures/thread-timeline-rows";
-import type { PromptDraftAttachment, PromptDraftState } from "@bb/client-core";
+import type { PromptDraftAttachment, PromptDraftState } from "@pult/client-core";
 import {
   getPromptDraftAccessor,
   usePromptDraftController,
   type PromptDraftController,
 } from "@/hooks/usePromptDraftStorage";
-import { BbHttpError } from "@/lib/sdk";
-import type { ExperimentalComposerSelection } from "@get-bb/plugin-sdk";
+import { PultHttpError } from "@/lib/sdk";
+import type { ExperimentalComposerSelection } from "@pult/plugin-sdk";
 import { setComposerTextEffect } from "@/lib/composer-text-effects";
 import {
   resetPluginSlotStoreForTest,
@@ -1560,7 +1560,7 @@ describe("ThreadDetailPromptArea", () => {
   it("dismisses a missing queued message but keeps a stale edit recoverable", async () => {
     mocks.queuedMessages = [makeQueuedMessage()];
     mocks.updateQueuedMessageMutateAsync.mockRejectedValueOnce(
-      new BbHttpError({
+      new PultHttpError({
         body: null,
         code: "invalid_request",
         status: 409,
@@ -1591,7 +1591,7 @@ describe("ThreadDetailPromptArea", () => {
     ).toBeTruthy();
 
     mocks.updateQueuedMessageMutateAsync.mockRejectedValueOnce(
-      new BbHttpError({
+      new PultHttpError({
         body: null,
         code: "invalid_request",
         status: 404,
@@ -1678,7 +1678,7 @@ describe("ThreadDetailPromptArea", () => {
 
     it("moves the edit into the composer when saving finds the message gone", async () => {
       mocks.updateQueuedMessageMutateAsync.mockRejectedValueOnce(
-        new BbHttpError({
+        new PultHttpError({
           body: null,
           code: "invalid_request",
           status: 404,

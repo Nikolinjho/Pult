@@ -1,17 +1,17 @@
-import { getThread, updateThread } from "@bb/db";
+import { getThread, updateThread } from "@pult/db";
 import {
   threadSchema,
   threadScope,
   turnRequestEventDataSchema,
   turnScope,
   type ThreadParentNotifications,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   groupHostDaemonEvents,
   HOST_DAEMON_PROTOCOL_VERSION,
   hostDaemonSessionOpenResponseSchema,
-} from "@bb/host-daemon-contract";
-import { retryTurnRequestSchema } from "@bb/server-contract";
+} from "@pult/host-daemon-contract";
+import { retryTurnRequestSchema } from "@pult/server-contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runPeriodicSweeps } from "../../src/services/system/periodic-sweeps.js";
 import { moveThreadStatus } from "../helpers/thread-status.js";
@@ -45,7 +45,7 @@ import {
   seedTurnStarted,
 } from "../helpers/seed.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -419,7 +419,7 @@ describe("turn start deadline", () => {
     { parentNotifications: "stuck", notified: true },
     { parentNotifications: "off", notified: false },
   ] as const)(
-    "tells the parent when bb stops a child whose turn never started ($parentNotifications)",
+    "tells the parent when Pult stops a child whose turn never started ($parentNotifications)",
     async ({ parentNotifications, notified }) => {
       vi.useFakeTimers({ toFake: ["Date"] });
       await withTestHarness(async (harness) => {
@@ -448,7 +448,7 @@ describe("turn start deadline", () => {
         expect(
           JSON.stringify(parentSystemRequests(harness, parentId)[0]?.input),
         ).toContain(
-          "was stopped by bb because its provider did not start the turn within 5 minutes",
+          "was stopped by Pult because its provider did not start the turn within 5 minutes",
         );
       });
     },

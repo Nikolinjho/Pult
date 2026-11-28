@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type {
   PluginSidebarProject,
   PluginSidebarThread,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import {
   buildWorkspaceSidebarModel,
   findWorkspaceKeyForThread,

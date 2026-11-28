@@ -1,5 +1,5 @@
-import { TerminalWebSocketTransport } from "@bb/client-core";
-import type { TerminalSession } from "@bb/server-contract";
+import { TerminalWebSocketTransport } from "@pult/client-core";
+import type { TerminalSession } from "@pult/server-contract";
 import {
   forwardTerminalData,
   handleTerminalServerMessage,

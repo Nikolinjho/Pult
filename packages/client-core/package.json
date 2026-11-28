@@ -1,5 +1,5 @@
 {
-  "name": "@bb/client-core",
+  "name": "@pult/client-core",
   "version": "0.0.1",
   "type": "module",
   "sideEffects": false,
@@ -18,18 +18,18 @@
     "test": "vitest run --config vitest.config.ts"
   },
   "dependencies": {
-    "@bb/core-ui": "workspace:*",
-    "@bb/desktop-contract": "workspace:*",
-    "@bb/domain": "workspace:*",
-    "@bb/fuzzy-match": "workspace:*",
-    "@bb/server-contract": "workspace:*",
-    "@bb/text-utils": "workspace:*",
-    "@bb/thread-view": "workspace:*",
+    "@pult/core-ui": "workspace:*",
+    "@pult/desktop-contract": "workspace:*",
+    "@pult/domain": "workspace:*",
+    "@pult/fuzzy-match": "workspace:*",
+    "@pult/server-contract": "workspace:*",
+    "@pult/text-utils": "workspace:*",
+    "@pult/thread-view": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@bb/test-helpers": "workspace:*",
-    "@bb/tsconfig": "workspace:*",
+    "@pult/test-helpers": "workspace:*",
+    "@pult/tsconfig": "workspace:*",
     "@types/node": "^22.20.5",
     "tsrs": "0.18.0-ts7.1.0-dev.20260929",
     "typescript": "npm:@typescript/typescript6@^6.0.2"

@@ -1,5 +1,5 @@
 {
-  "name": "@bb/provider-bridge-protocol",
+  "name": "@pult/provider-bridge-protocol",
   "version": "0.0.1",
   "type": "module",
   "exports": {
@@ -53,15 +53,15 @@
     "test": "vitest run --config vitest.config.ts"
   },
   "dependencies": {
-    "@bb/domain": "workspace:*",
-    "@bb/process-utils": "workspace:*",
-    "@bb/text-utils": "workspace:*",
+    "@pult/domain": "workspace:*",
+    "@pult/process-utils": "workspace:*",
+    "@pult/text-utils": "workspace:*",
     "semver": "^7.8.6",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@bb/test-helpers": "workspace:*",
-    "@bb/tsconfig": "workspace:*",
+    "@pult/test-helpers": "workspace:*",
+    "@pult/tsconfig": "workspace:*",
     "@types/node": "^22.20.5",
     "@types/semver": "^7.8.0",
     "tsrs": "0.18.0-ts7.1.0-dev.20260929",

@@ -46,14 +46,14 @@ const TOKEN_PATTERNS = [
   /xox[abprs]-[A-Za-z0-9-]{20,}/g,
   /bbcm_[A-Za-z0-9_-]{16,}/g,
   /eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g,
-  /(?<=[Bb]earer\s+)[A-Za-z0-9._~+/-]{20,}=*/g,
+  /(?<=[Pult]earer\s+)[A-Za-z0-9._~+/-]{20,}=*/g,
 ];
 /** `"Authorization": "<value>"` in JSON, with or without JSON escaping. */
 const AUTHORIZATION_PATTERN =
   /("|\\")[Aa]uthorization\1\s*:\s*("|\\")(?:(?!\2)[^\\]|\\.)*\2/g;
 const EMAIL_PATTERN = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 const SECRET_ENV_KEY = /(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|COOKIE|AUTH)/i;
-const RECORD_DIR_ENV = "BB_PROVIDER_BRIDGE_RECORD_DIR";
+const RECORD_DIR_ENV = "PULT_PROVIDER_BRIDGE_RECORD_DIR";
 
 function parseArgs(argv) {
   const positional = [];

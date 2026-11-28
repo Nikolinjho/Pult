@@ -4,7 +4,7 @@ import type { PluginService } from "../plugins/plugin-service.js";
 import { serverAccessStatus } from "../machines/server-access.js";
 
 export const CONNECT_PLUGIN_SOURCE = "builtin:connect";
-export const BB_ACCOUNT_PLUGIN_SOURCE = "builtin:bb-account";
+export const PULT_ACCOUNT_PLUGIN_SOURCE = "builtin:pult-account";
 const CONNECT_SERVER_ACCESS_PROVIDER_ID = "connect";
 
 const connectStatusSchema = z
@@ -43,7 +43,7 @@ export async function resolveServerMoveMode(
   if (handler.outcome !== "found") {
     return {
       mode: "unavailable",
-      message: "bb connect isn't running, so its address can't be checked.",
+      message: "Pult connect isn't running, so its address can't be checked.",
     };
   }
   const result = await plugins.invokeRpcHandler(
@@ -61,7 +61,7 @@ export async function resolveServerMoveMode(
   if (!status.success) {
     return {
       mode: "unavailable",
-      message: "bb connect returned an unexpected status.",
+      message: "Pult connect returned an unexpected status.",
     };
   }
   if (

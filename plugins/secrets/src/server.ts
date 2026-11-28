@@ -8,7 +8,7 @@ import {
   type PluginCliContext,
   type PluginCliResult,
   experimental_sliceUtf16Head as sliceUtf16Head,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
   SECRET_REQUEST_RENDERER_ID,
@@ -169,11 +169,11 @@ function clampToLength(text: string, max: number): string {
 }
 
 async function readSnapshot(
-  bb: BbPluginApi,
+  pult: BbPluginApi,
   args: { hostId: string; path: string },
 ): Promise<FileSnapshot> {
   try {
-    const result = fileReadResultSchema.parse(await bb.sdk.files.read(args));
+    const result = fileReadResultSchema.parse(await pult.sdk.files.read(args));
     if (result.contentEncoding !== "utf8")
       throw new Error("Dotenv file is not valid UTF-8 text.");
     return { content: result.content, sha256: result.sha256 };
@@ -185,20 +185,20 @@ async function readSnapshot(
 }
 
 async function runRequest(
-  bb: BbPluginApi,
+  pult: BbPluginApi,
   parsed: ParsedRequest,
   ctx: PluginCliContext,
 ): Promise<PluginCliResult> {
   if (!ctx.threadId)
-    cliError("bb secret request must run from a bb thread.", "missing_thread");
+    cliError("Pult secret request must run from a pult thread.", "missing_thread");
   if (!ctx.cwd) {
     cliError(
-      "bb secret request requires the invoking working directory.",
+      "Pult secret request requires the invoking working directory.",
       "missing_cwd",
     );
   }
   const thread = threadHostSchema.parse(
-    await bb.sdk.threads.get({
+    await pult.sdk.threads.get({
       threadId: ctx.threadId,
       include: "host",
     }),
@@ -212,10 +212,10 @@ async function runRequest(
   if (destinationPath === null)
     cliError("Invalid host path for --write-env.", "invalid_write_env");
   const fileArgs = { hostId: host.id, path: destinationPath };
-  let snapshot = await readSnapshot(bb, fileArgs);
+  let snapshot = await readSnapshot(pult, fileArgs);
   assertNoDuplicateAssignments(snapshot.content, parsed.names);
 
-  const result = await bb.ui.requestInput(
+  const result = await pult.ui.requestInput(
     {
       threadId: ctx.threadId,
       rendererId: SECRET_REQUEST_RENDERER_ID,
@@ -279,7 +279,7 @@ async function runRequest(
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const reconciled = reconcileDotenv(snapshot.content, response.values);
     const write = fileWriteResultSchema.parse(
-      await bb.sdk.files.write({
+      await pult.sdk.files.write({
         ...fileArgs,
         content: reconciled.content,
         contentEncoding: "utf8",
@@ -300,13 +300,13 @@ async function runRequest(
         "dotenv_write_conflict",
       );
     }
-    snapshot = await readSnapshot(bb, fileArgs);
+    snapshot = await readSnapshot(pult, fileArgs);
     assertNoDuplicateAssignments(snapshot.content, parsed.names);
   }
   cliError("Unreachable dotenv write state.", "unreachable_write_state");
 }
 
-export default function plugin(bb: BbPluginApi) {
+export default function plugin(pult: BbPluginApi) {
   const cli = defineCli({
     name: "secret",
     summary: "Securely request credentials and write them to a dotenv file.",
@@ -363,12 +363,12 @@ export default function plugin(bb: BbPluginApi) {
             describe: input.options.describe,
             writeEnv: input.options["write-env"],
           });
-          return runRequest(bb, parsed, ctx);
+          return runRequest(pult, parsed, ctx);
         },
       }),
     },
   });
-  bb.cli.register({
+  pult.cli.register({
     ...cli,
     run: (argv, ctx) => cli.run(foldDescribePairs(argv), ctx),
   });

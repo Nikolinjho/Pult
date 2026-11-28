@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { BbDesktopBrowserRevealRequest } from "@bb/desktop-contract";
-import { getDesktopBrowserApi } from "./bb-desktop";
+import type { PultDesktopBrowserRevealRequest } from "@pult/desktop-contract";
+import { getDesktopBrowserApi } from "./pult-desktop";
 
 export function useDesktopBrowserReveal({
   threadId,
@@ -13,10 +13,10 @@ export function useDesktopBrowserReveal({
   browserTabs: readonly { id: string }[];
   activateTab: (tabId: string) => void;
 }) {
-  const [pending, setPending] = useState<BbDesktopBrowserRevealRequest | null>(
+  const [pending, setPending] = useState<PultDesktopBrowserRevealRequest | null>(
     null,
   );
-  const activatedRef = useRef<BbDesktopBrowserRevealRequest | null>(null);
+  const activatedRef = useRef<PultDesktopBrowserRevealRequest | null>(null);
 
   useEffect(() => {
     if (!isFocused) return;

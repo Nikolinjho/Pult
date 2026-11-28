@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { experimental_createBridgeJsonRpcTestHarness as createBridgeJsonRpcTestHarness } from "@get-bb/plugin-sdk/provider-bridge/testing";
+import { experimental_createBridgeJsonRpcTestHarness as createBridgeJsonRpcTestHarness } from "@pult/plugin-sdk/provider-bridge/testing";
 import { z } from "zod";
 import { experimental_killAllChildrenForTests, handleLine } from "./bridge.js";
 import {
@@ -10,16 +10,16 @@ import {
   stubFakeCodexAppServer,
 } from "./fake-codex-app-server-harness.js";
 
-const INHERITED_HOME = "/tmp/bb-codex-home-inherited";
-const PERSONAL_HOME = "/tmp/bb-codex-home-personal";
-const WORK_HOME = "/tmp/bb-codex-home-work";
+const INHERITED_HOME = "/tmp/pult-codex-home-inherited";
+const PERSONAL_HOME = "/tmp/pult-codex-home-personal";
+const WORK_HOME = "/tmp/pult-codex-home-work";
 
 let harness: ReturnType<typeof createBridgeJsonRpcTestHarness>;
 let workDir: string;
 let launchLogPath: string;
 
 beforeEach(async () => {
-  workDir = await mkdtemp(join(tmpdir(), "bb-codex-home-"));
+  workDir = await mkdtemp(join(tmpdir(), "pult-codex-home-"));
   launchLogPath = join(workDir, "launches.jsonl");
   const scriptPath = join(workDir, "script.json");
   await writeFile(scriptPath, JSON.stringify({ launchLogPath, turns: [] }));

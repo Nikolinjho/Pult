@@ -5,7 +5,7 @@ import { runSettlementError } from "./run-settlement.js";
 import {
   experimental_buildBridgeToolCallContent as buildBridgeToolCallContent,
   experimental_buildProviderCliEnv as buildProviderCliEnv,
-} from "@get-bb/plugin-sdk/provider-bridge";
+} from "@pult/plugin-sdk/provider-bridge";
 import type { ImageContent } from "@earendil-works/pi-ai";
 import {
   NO_REQUEST_TIMEOUT,
@@ -138,7 +138,7 @@ function promptReplyMayBeHandled(reply: unknown): boolean {
 }
 
 function readinessTimeoutMs(): number {
-  const configured = Number(process.env.BB_PI_BRIDGE_READINESS_TIMEOUT_MS);
+  const configured = Number(process.env.PULT_PI_BRIDGE_READINESS_TIMEOUT_MS);
   return Number.isFinite(configured) && configured > 0 ? configured : 60_000;
 }
 const CHANNEL_REQUEST_TIMEOUT_MS = 30_000;
@@ -344,7 +344,7 @@ export class PiRpcSession {
       cwd: this.options.cwd,
       env: buildProviderCliEnv({
         ...(this.options.shellEnvOverrides ?? {}),
-        PI_BB_TOOLS_FILE: toolsFilePath,
+        PI_PULT_TOOLS_FILE: toolsFilePath,
       }),
       args,
       onEvent: (event) => {

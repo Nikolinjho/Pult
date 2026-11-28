@@ -1,12 +1,12 @@
 import type { MarketplaceManifest } from "./marketplace-manifest.js";
-import { CURATED_PLUGIN_MARKETPLACE_NAME } from "@bb/server-contract";
+import { CURATED_PLUGIN_MARKETPLACE_NAME } from "@pult/server-contract";
 
 export const BUNDLED_CURATED_MARKETPLACE: MarketplaceManifest = {
   schemaVersion: 1,
   name: CURATED_PLUGIN_MARKETPLACE_NAME,
-  displayName: "BB Community",
+  displayName: "Pult Community",
   description:
-    "Plugins published to the BB registry and reviewed by the BB team.",
+    "Plugins published to the Pult registry and reviewed by the Pult team.",
   plugins: [
     {
       id: "thread-hover-cards",
@@ -18,7 +18,7 @@ export const BUNDLED_CURATED_MARKETPLACE: MarketplaceManifest = {
       author: { name: "Bersabel Tadesse", github: "brsbl" },
       source: {
         git: {
-          url: "https://github.com/brsbl/bb-plugins.git",
+          url: "https://github.com/brsbl/pult-plugins.git",
           ref: "30f91fd977ba1ce60532af27a68534464fb62516",
         },
       },
@@ -33,7 +33,7 @@ export const BUNDLED_CURATED_MARKETPLACE: MarketplaceManifest = {
       author: { name: "Bersabel Tadesse", github: "brsbl" },
       source: {
         git: {
-          url: "https://github.com/brsbl/bb-plugins.git",
+          url: "https://github.com/brsbl/pult-plugins.git",
           ref: "1c6bb2e8ad3551466981e7eb027cc4b1f3428cac",
         },
       },

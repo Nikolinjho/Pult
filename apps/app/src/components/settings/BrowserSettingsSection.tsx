@@ -1,13 +1,13 @@
-import { ExpandableText } from "@bb/shared-ui/expandable-text";
+import { ExpandableText } from "@pult/shared-ui/expandable-text";
 import { useEffect, useState } from "react";
-import type { BbDesktopBrowserApi } from "@bb/desktop-contract";
+import type { PultDesktopBrowserApi } from "@pult/desktop-contract";
 import {
   DESKTOP_BROWSER_IMPORT_FAILURE_COPY,
   type DesktopBrowserImportOutcome,
   type DesktopBrowserImportSource,
-} from "@bb/host-daemon-contract";
-import { Button } from "@bb/shared-ui/button";
-import { cn } from "@bb/shared-ui/lib/utils";
+} from "@pult/host-daemon-contract";
+import { Button } from "@pult/shared-ui/button";
+import { cn } from "@pult/shared-ui/lib/utils";
 import { appToast } from "@/components/ui/app-toast";
 import {
   SettingsBadge,
@@ -15,7 +15,7 @@ import {
   SettingsRowList,
   SettingsSection,
 } from "@/components/ui/settings-section";
-import { getDesktopBrowserApi } from "@/lib/bb-desktop";
+import { getDesktopBrowserApi } from "@/lib/pult-desktop";
 import { formatRelativeTime } from "@/lib/relative-time";
 import { BrowserImportDialog } from "./BrowserImportDialog";
 import { BrowserSourceIcon } from "./BrowserSourceIcon";
@@ -56,7 +56,7 @@ function markSourcesLoading(current: SourcesState): SourcesState {
 }
 
 function loadImportSources(
-  desktopBrowser: BbDesktopBrowserApi | null,
+  desktopBrowser: PultDesktopBrowserApi | null,
   setState: (state: SourcesState) => void,
   setNow: (now: number) => void,
 ): void {
@@ -166,7 +166,7 @@ function BrowserRow({
 }
 
 export interface BrowserSettingsSectionContentProps {
-  desktopBrowser: BbDesktopBrowserApi | null;
+  desktopBrowser: PultDesktopBrowserApi | null;
 }
 
 export function BrowserSettingsSectionContent({

@@ -1,7 +1,7 @@
 import { connect } from "node:net";
 import {
   TAILSCALE_ADMIN_DNS_URL,
-  findBbMapping,
+  findPultMapping,
   freeServePorts,
   servePortCandidates,
   parseNodeStatus,
@@ -257,7 +257,7 @@ export class Tailscale {
   private isOurs(snapshot: Snapshot, owned: OwnedMapping): boolean {
     const { node, config } = snapshot;
     if (node?.dnsName == null || config === null) return false;
-    const mapping = findBbMapping(config, node.dnsName, owned.target);
+    const mapping = findPultMapping(config, node.dnsName, owned.target);
     return mapping?.port === owned.port;
   }
 
@@ -451,7 +451,7 @@ export class Tailscale {
       );
     }
     const dnsName = node.dnsName;
-    const mapping = findBbMapping(config, dnsName, base.target);
+    const mapping = findPultMapping(config, dnsName, base.target);
     if (mapping === null) {
       const free = freeServePorts(config, base.target);
       return {
@@ -478,7 +478,7 @@ export class Tailscale {
       url,
       owner:
         owned?.port === mapping.port && owned.target === base.target
-          ? "bb"
+          ? "pult"
           : "adopted",
       funnel: mapping.funnel,
     };
@@ -491,7 +491,7 @@ export class Tailscale {
         ...nodeFields,
         state: "served",
         message: mapping.funnel
-          ? `Tailscale Funnel is on for this address, so anyone on the internet can reach bb. Turn it off with \`tailscale funnel --https=${mapping.port} off\`.`
+          ? `Tailscale Funnel is on for this address, so anyone on the internet can reach Pult. Turn it off with \`tailscale funnel --https=${mapping.port} off\`.`
           : null,
         serve,
         https: previous?.serve?.url === url ? previous.https : null,

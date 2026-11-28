@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setTimeout as delay } from "node:timers/promises";
 import { eq } from "drizzle-orm";
-import { hosts, type DbConnection } from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
+import { hosts, type DbConnection } from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
 import {
   recordCompletedEventLoopWork,
   resetEventLoopWorkForTests,

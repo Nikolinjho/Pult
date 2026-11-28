@@ -2,8 +2,8 @@ import type { FormEvent } from "react";
 import {
   experimental_DetailRow as DetailRow,
   useSdk,
-} from "@get-bb/plugin-sdk/app";
-import { Button } from "@bb/shared-ui/button";
+} from "@pult/plugin-sdk/app";
+import { Button } from "@pult/shared-ui/button";
 import {
   Dialog,
   DialogContent,
@@ -11,13 +11,13 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@bb/shared-ui/dialog";
+} from "@pult/shared-ui/dialog";
 import {
   getGitStatusDisplay,
   SquashMergeInfo,
   type ThreadGitStatusDisplay,
 } from "../git-status-display.js";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { cn } from "@pult/shared-ui/lib/utils";
 import { WorkspaceChangesList } from "../workspace-changes-list.js";
 import {
   renderChangeSummary,

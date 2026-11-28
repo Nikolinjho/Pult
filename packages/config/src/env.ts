@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { readEnvWithLegacy } from "./legacy-names.js";
-import { resolveRuntimeMode, type BbRuntimeMode } from "./runtime.js";
+import { resolveRuntimeMode, type PultRuntimeMode } from "./runtime.js";
 
 interface EnvReaderContext {
   homeDir: string;
@@ -21,13 +21,13 @@ export interface EnvVarDefinition<TValue> {
 export interface EnvLoaderArgs {
   env?: NodeJS.ProcessEnv;
   homeDir?: string;
-  mode?: BbRuntimeMode;
+  mode?: PultRuntimeMode;
 }
 
 interface ResolvedEnvLoader {
   context: EnvReaderContext;
   env: NodeJS.ProcessEnv;
-  mode: BbRuntimeMode;
+  mode: PultRuntimeMode;
 }
 
 interface ReadEnvVarArgs<TValue> {

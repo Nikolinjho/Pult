@@ -4,7 +4,7 @@ import {
   registrySkillInstallRequestSchema,
   type RegistrySkill,
   type RegistrySkillInstallJob,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { ApiError } from "../errors.js";
 import { createJobRegistry } from "../services/lib/job-registry.js";
 import {

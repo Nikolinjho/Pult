@@ -25,7 +25,7 @@ vi.mock("@/lib/sdk", () => ({
     hosts: { list: vi.fn(async () => []) },
     providers: { list: vi.fn(async () => []) },
   },
-  BbHttpError: class BbHttpError extends Error {
+  PultHttpError: class PultHttpError extends Error {
     status: number;
     constructor(status: number) {
       super(`http ${status}`);

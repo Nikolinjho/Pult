@@ -20,8 +20,8 @@ import { console as inspectorConsole } from "node:inspector";
 import { setTimeout as delay } from "node:timers/promises";
 import { startPerformanceDiagnostics } from "../src/performance-diagnostics.js";
 
-const blockerSource = "bb-performance-blocker.fixture.js";
-const heartbeatSource = "bb-performance-heartbeat.fixture.js";
+const blockerSource = "pult-performance-blocker.fixture.js";
+const heartbeatSource = "pult-performance-heartbeat.fixture.js";
 
 function createBlocker(cpuMs: number) {
   const context = createContext({ performance, threadCpuUsage, cpuMs });
@@ -95,7 +95,7 @@ function readCalibration(record: object) {
 
 describe("performance diagnostics", () => {
   it("saves an actual CPU profile on shutdown and stops idempotently", async () => {
-    const dataDir = await mkdtemp(join(tmpdir(), "bb-perf-test-"));
+    const dataDir = await mkdtemp(join(tmpdir(), "pult-perf-test-"));
     const warnings: unknown[] = [];
     const blocker = createBlocker(80);
     const monitor = await startPerformanceDiagnostics({
@@ -137,7 +137,7 @@ describe("performance diagnostics", () => {
   ])(
     "logs the sampled blocker without attributing an adjacent short callback with clock $offsetMs ms and jump $clockJumpMs ms",
     async ({ offsetMs, clockJumpMs }) => {
-      const dataDir = await mkdtemp(join(tmpdir(), "bb-stall-attribution-"));
+      const dataDir = await mkdtemp(join(tmpdir(), "pult-stall-attribution-"));
       const records: object[] = [];
       const warnings: object[] = [];
       const blocker = createBlocker(200);
@@ -246,7 +246,7 @@ describe("performance diagnostics", () => {
   );
 
   it("rotates bounded main-thread windows and ignores unrelated console captures", async () => {
-    const dataDir = await mkdtemp(join(tmpdir(), "bb-perf-rotation-"));
+    const dataDir = await mkdtemp(join(tmpdir(), "pult-perf-rotation-"));
     const savedPaths: string[] = [];
     const warnings: unknown[] = [];
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
@@ -305,7 +305,7 @@ describe("performance diagnostics", () => {
   });
 
   it("expires old captures and reserves the byte budget without overwriting recent sessions", async () => {
-    const dataDir = await mkdtemp(join(tmpdir(), "bb-perf-retention-"));
+    const dataDir = await mkdtemp(join(tmpdir(), "pult-perf-retention-"));
     const directory = join(dataDir, "logs", "performance");
     await mkdir(directory, { recursive: true });
     const now = Date.now();
@@ -367,7 +367,7 @@ describe("performance diagnostics", () => {
   });
 
   it("stops cleanly when saving a capture fails", async () => {
-    const dataDir = await mkdtemp(join(tmpdir(), "bb-perf-save-failure-"));
+    const dataDir = await mkdtemp(join(tmpdir(), "pult-perf-save-failure-"));
     const warnings: unknown[] = [];
     const monitor = await startPerformanceDiagnostics({
       codeOwners: () => [],
@@ -393,7 +393,7 @@ describe("performance diagnostics", () => {
   });
 
   it("keeps startup and shutdown usable when the profile directory cannot be created", async () => {
-    const dataDir = await mkdtemp(join(tmpdir(), "bb-perf-unwritable-"));
+    const dataDir = await mkdtemp(join(tmpdir(), "pult-perf-unwritable-"));
     const warnings: unknown[] = [];
     try {
       await writeFile(join(dataDir, "logs"), "not a directory");

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defaultFeatureFlags } from "@bb/domain";
-import type { ThreadTimelineResponse } from "@bb/server-contract";
+import { defaultFeatureFlags } from "@pult/domain";
+import type { ThreadTimelineResponse } from "@pult/server-contract";
 import {
   withTestHarness,
   type TestAppHarness,

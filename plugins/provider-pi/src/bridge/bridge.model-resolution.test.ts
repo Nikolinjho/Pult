@@ -13,7 +13,7 @@ let harness: FakePiBridgeHarness;
 
 beforeEach(async () => {
   harness = await startFakePiBridge({
-    prefix: "bb-pi-model-resolution-",
+    prefix: "pult-pi-model-resolution-",
     initialize: true,
   });
 }, 30_000);

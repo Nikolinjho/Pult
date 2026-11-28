@@ -2,9 +2,9 @@ import {
   getEnvironment,
   listPublicProjectWorkspacesOnHost,
   listStoredEventRows,
-} from "@bb/db";
-import { areHostPathsEqual, getHostPathBasename } from "@bb/domain";
-import type { ThreadWorkspaceFolder } from "@bb/server-contract";
+} from "@pult/db";
+import { areHostPathsEqual, getHostPathBasename } from "@pult/domain";
+import type { ThreadWorkspaceFolder } from "@pult/server-contract";
 import type { AppDeps } from "../../types.js";
 import { requirePublicThread } from "../lib/entity-lookup.js";
 import { threadTargetHostId } from "./dispatch-attempt.js";

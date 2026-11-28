@@ -1,20 +1,20 @@
 import fs from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { setupMigratedConnectionTemplate } from "@bb/db/testing";
-import { stopVerifiedProcess } from "@bb/config/verified-process-stop";
-import { readProcessIdentity } from "@bb/process-utils";
+import { setupMigratedConnectionTemplate } from "@pult/db/testing";
+import { stopVerifiedProcess } from "@pult/config/verified-process-stop";
+import { readProcessIdentity } from "@pult/process-utils";
 import {
   killProcessesReferencingPath,
   listOpenFilePids,
   readPositivePidFile,
-} from "@bb/test-helpers";
+} from "@pult/test-helpers";
 import { removePathWithRetry } from "./helpers/remove-path.js";
 import { setupBuiltinHostBuildRecords } from "./helpers/builtin-plugin-fixture.js";
 
 import { setupTestGitRepoTemplate } from "./helpers/seed.js";
 
-const INTEGRATION_TMP_PREFIX = "bb-integration-";
+const INTEGRATION_TMP_PREFIX = "pult-integration-";
 const STALE_TMP_ROOT_AGE_MS = 60 * 60_000;
 const PS_START_TIME_RESOLUTION_MS = 1_000;
 

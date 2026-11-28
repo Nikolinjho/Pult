@@ -4,8 +4,8 @@ import {
   normalizeProviderNativeRoots,
   providerNativeRootsAreEmpty,
   type ProviderNativeRoots,
-} from "@bb/domain";
-import type { DiscoveredSkill } from "@bb/host-daemon-contract";
+} from "@pult/domain";
+import type { DiscoveredSkill } from "@pult/host-daemon-contract";
 import { COMMAND_TIMEOUT_MS } from "../../constants.js";
 import type { LoggedWorkSessionDeps } from "../../types.js";
 import { callHostRetryableOnlineRpc } from "../hosts/online-rpc.js";
@@ -83,7 +83,7 @@ export async function resolveSharedSkills(
     timeoutMs: COMMAND_TIMEOUT_MS,
     command: {
       type: "host.list_skills",
-      providerId: "bb-shared",
+      providerId: "pult-shared",
       cwd: args.cwd,
       nativeRoots: {
         skills: roots,

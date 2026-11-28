@@ -5,14 +5,14 @@ import {
   openSession,
   updateHost,
   upsertHost,
-} from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
+} from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
 import {
   HOST_DAEMON_COMPATIBLE_PROTOCOL_VERSIONS,
   HOST_DAEMON_PROTOCOL_VERSION,
   hostDaemonServerWsMessageSchema,
   hostDaemonSessionOpenResponseSchema,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../../src/errors.js";
 import { HostSharedPortCoordinator } from "../../src/ws/host-shared-ports.js";
@@ -83,7 +83,7 @@ describe("HostSharedPortCoordinator", () => {
         hostId: host.id,
         ports: [3000],
       }),
-    ).toThrow("BB Connect port sharing is unavailable in Pult");
+    ).toThrow("Pult Connect port sharing is unavailable in Pult");
     expect(sharedPorts.pushCurrentSharedPortsForHost(host.id)).toEqual({
       generation: 0,
       ports: [],
@@ -623,7 +623,7 @@ describe("daemon session connect shares", () => {
           ports: [4173],
         }),
       ).toThrow(
-        'cannot share ports from host "Host" (host-1) because it has no bb connect machine credential; enroll it via Connect in Settings > Machines',
+        'cannot share ports from host "Host" (host-1) because it has no Pult connect machine credential; enroll it via Connect in Settings > Machines',
       );
       expect(daemonSocket.messages).toEqual(messagesBeforeDeclaration);
       expect(

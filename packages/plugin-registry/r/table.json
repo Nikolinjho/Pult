@@ -3,9 +3,9 @@
   "name": "table",
   "type": "registry:ui",
   "title": "table",
-  "description": "BB ui \"table\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"table\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/utils"
+    "@pult/utils"
   ],
   "files": [
     {

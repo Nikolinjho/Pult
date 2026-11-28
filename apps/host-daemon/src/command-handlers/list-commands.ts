@@ -6,9 +6,9 @@ import type {
   ProviderNativeRootSet,
   ProviderNativeRoots,
   ProviderResolvedNativeRoot,
-} from "@bb/domain";
-import type { HostDaemonOnlineRpcResult } from "@bb/host-daemon-contract";
-import { isPathWithinDirectory } from "@bb/process-utils";
+} from "@pult/domain";
+import type { HostDaemonOnlineRpcResult } from "@pult/host-daemon-contract";
+import { isPathWithinDirectory } from "@pult/process-utils";
 import {
   CommandDispatchError,
   type CommandOf,

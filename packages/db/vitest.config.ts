@@ -11,7 +11,7 @@ export default defineWorkspaceTestConfig({
     setupFiles: ["test/setup/query-plan-guard.ts"],
     projects: sharedWorkerProjects({
       pkgDir: __dirname,
-      name: "@bb/db",
+      name: "@pult/db",
       include: ["test/**/*.test.ts"],
     }),
   },

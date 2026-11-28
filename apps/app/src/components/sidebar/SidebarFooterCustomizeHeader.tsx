@@ -1,6 +1,6 @@
-import { Button } from "@bb/shared-ui/button";
-import { cn } from "@bb/shared-ui/lib/utils";
-import { CHROME_SECTION_LABEL_CLASS } from "@bb/shared-ui/chrome-style-tokens";
+import { Button } from "@pult/shared-ui/button";
+import { cn } from "@pult/shared-ui/lib/utils";
+import { CHROME_SECTION_LABEL_CLASS } from "@pult/shared-ui/chrome-style-tokens";
 
 export function SidebarFooterCustomizeHeader({
   onDone,

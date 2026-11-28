@@ -1,6 +1,6 @@
 import { readFile, realpath } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
-import { isPathWithinDirectory } from "@bb/process-utils";
+import { isPathWithinDirectory } from "@pult/process-utils";
 import {
   isPluginSdkImportProvided,
   type PluginEntryKind,
@@ -32,11 +32,11 @@ export async function findPluginSdkInstallImports(
   const manifest = await readPluginPackageJsonFile(
     join(rootDir, "package.json"),
   );
-  const bb = isRecord(manifest) && isRecord(manifest.bb) ? manifest.bb : {};
+  const pult = isRecord(manifest) && isRecord(manifest.pult) ? manifest.pult : {};
   const pluginRoot = await realpath(rootDir);
   const found: PluginSdkInstallImport[] = [];
   for (const entry of ["server", "host", "app"] as const) {
-    const entryPath = bb[entry];
+    const entryPath = pult[entry];
     if (typeof entryPath !== "string") continue;
     const pending = [resolve(pluginRoot, entryPath)];
     const visited = new Set<string>();
@@ -52,8 +52,8 @@ export async function findPluginSdkInstallImports(
           pending.push(resolve(dirname(file.path), specifier));
           continue;
         }
-        if (!/^@(?:get-)?bb\/plugin-sdk(?:\/|$)/u.test(specifier)) continue;
-        const sdkSpecifier = specifier.replace(/^@bb\//u, "@get-bb/");
+        if (!/^@(?:get-)?pult\/plugin-sdk(?:\/|$)/u.test(specifier)) continue;
+        const sdkSpecifier = specifier.replace(/^@pult\//u, "@get-bb/");
         if (
           !isPluginSdkImportProvided(entry, sdkSpecifier, names) &&
           !reported.has(specifier)

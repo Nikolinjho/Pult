@@ -4,7 +4,7 @@ import {
   aiRequestLog,
   aiUsageDay,
   first,
-} from "@bb/connect-db";
+} from "@pult/connect-db";
 
 export const RESERVE_MICROS = 5_000;
 export const TRANSCRIBE_RESERVE_MICROS = 20_000;

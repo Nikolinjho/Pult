@@ -7,7 +7,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import path from "node:path";
-import { makeTempDir } from "@bb/test-helpers";
+import { makeTempDir } from "@pult/test-helpers";
 import { describe, expect, it } from "vitest";
 import { resolveBuiltinSkillsRootPath } from "../../src/services/skills/builtin-skills-copy.js";
 import {
@@ -249,17 +249,17 @@ describe("injected skill source discovery", () => {
     expect(warnings).toEqual([]);
   });
 
-  it("applies bb precedence around shared user and project roots", async () => {
+  it("applies Pult precedence around shared user and project roots", async () => {
     const dataDir = await makeTempDir();
     const userSkillRoot = await writeSkill({
       rootPath: path.join(dataDir, "skills"),
       name: "review",
-      description: "bb user review skill.",
+      description: "Pult user review skill.",
     });
     await writeSkill({
       rootPath: path.join(dataDir, "skills"),
       name: "deploy",
-      description: "bb user deploy skill.",
+      description: "Pult user deploy skill.",
     });
     const sharedUserRoot = path.join(dataDir, "external", "review");
     const sharedProjectRoot = path.join(dataDir, "workspace", "deploy");
@@ -299,7 +299,7 @@ describe("injected skill source discovery", () => {
       await expectedTreeSource({
         sourceType: "data-dir",
         name: "review",
-        description: "bb user review skill.",
+        description: "Pult user review skill.",
         rootPath: userSkillRoot,
       }),
     ]);
@@ -385,19 +385,19 @@ describe("injected skill source discovery", () => {
     const workspacePath = await makeTempDir();
     await writeSkill({
       rootPath: path.join(dataDir, "skills"),
-      name: "bb-cli",
+      name: "pult-cli",
       description: "User copy.",
     });
     const projectSkillRoot = await writeSkill({
-      rootPath: path.join(workspacePath, ".bb", "skills"),
-      name: "bb-cli",
+      rootPath: path.join(workspacePath, ".pult", "skills"),
+      name: "pult-cli",
       description: "Project copy.",
     });
     const { logger, warnings } = createCapturingLogger();
     const projectSkillSource = resolveProjectSkillSourceFromContent(logger, {
       candidatePath: projectSkillRoot,
       content: await readFile(path.join(projectSkillRoot, "SKILL.md"), "utf8"),
-      directoryName: "bb-cli",
+      directoryName: "pult-cli",
     });
     expect(projectSkillSource).not.toBeNull();
 
@@ -411,7 +411,7 @@ describe("injected skill source discovery", () => {
       {
         kind: "workspace-path",
         sourceType: "project",
-        name: "bb-cli",
+        name: "pult-cli",
         description: "Project copy.",
         sourceRootPath: projectSkillRoot,
         skillFilePath: path.join(projectSkillRoot, "SKILL.md"),

@@ -16,7 +16,7 @@ describe("removeTree", () => {
   it("removes trees containing read-only directories", async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "remove-tree-"));
     roots.push(root);
-    const trash = path.join(root, ".bb-trash-thr_a-1");
+    const trash = path.join(root, ".pult-trash-thr_a-1");
     const locked = path.join(trash, "project", "locked-dir");
     await fs.mkdir(locked, { recursive: true });
     await fs.writeFile(path.join(locked, "note.md"), "x");

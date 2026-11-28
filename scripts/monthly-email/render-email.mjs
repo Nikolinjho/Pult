@@ -14,7 +14,7 @@ export const MAX_HTML_BYTES = 80_000;
 export const WARN_HTML_BYTES = 60_000;
 export const MAX_SUBJECT_CHARS = 70;
 export const MAX_PREVIEW_CHARS = 90;
-export const LOGO = "bb-logo.png";
+export const LOGO = "pult-logo.png";
 const MONTHS = [
   "January",
   "February",
@@ -42,7 +42,7 @@ export function escapeHtml(value) {
 }
 
 function utm(ym, slot) {
-  return `utm_source=bb&utm_medium=email&utm_campaign=monthly_releases_${ym}&utm_content=${slot}`;
+  return `utm_source=pult&utm_medium=email&utm_campaign=monthly_releases_${ym}&utm_content=${slot}`;
 }
 
 function changelog(ym, slot, anchor = "") {
@@ -146,16 +146,16 @@ export function renderEmail(spec, { imagesBase = "", hosted } = {}) {
 <body style="margin:0;padding:0;background:#ffffff;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;"><tr><td align="center" style="padding:32px 16px;">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;font-family:${FONT};color:${INK};">
-<tr><td style="padding:0 0 28px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td><img src="${escapeHtml(logo)}" width="28" height="28" alt="bb" style="display:block;"></td>
+<tr><td style="padding:0 0 28px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td><img src="${escapeHtml(logo)}" width="28" height="28" alt="pult" style="display:block;"></td>
 <td align="right" style="font-size:13px;color:${DIM};">${escapeHtml(spec.month)}</td></tr></table></td></tr>
-<tr><td><h1 style="margin:0;font-size:34px;line-height:40px;letter-spacing:-0.02em;color:${HEAD};font-weight:700;">What's new in bb</h1>
+<tr><td><h1 style="margin:0;font-size:34px;line-height:40px;letter-spacing:-0.02em;color:${HEAD};font-weight:700;">What's new in Pult</h1>
 <p style="margin:12px 0 0 0;font-size:17px;line-height:27px;color:${INK};">${escapeHtml(spec.opening)}</p></td></tr>
 ${themes}
 <tr><td align="center" style="padding:44px 0 0 0;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:#333333;border-radius:8px;">
 <a href="${changelog(ym, "cta")}" style="display:inline-block;padding:12px 20px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;">${escapeHtml(cta.text)}</a></td></tr></table>
 <p style="margin:12px 0 0 0;font-size:14px;color:#555555;">${escapeHtml(cta.download_prefix)} <a href="${download(ym)}" style="color:#555555;">${escapeHtml(cta.download_text)}</a></p></td></tr>
 <tr><td style="padding:44px 0 0 0;"><div style="border-top:1px solid ${RULE};padding-top:24px;font-size:13px;line-height:20px;color:${DIM};text-align:center;">
-You're getting this because you signed up for bb or Terragon updates.<br><a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color:${DIM};">Unsubscribe</a> · ${escapeHtml(spec.address)}</div></td></tr>
+You're getting this because you signed up for Pult or Terragon updates.<br><a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color:${DIM};">Unsubscribe</a> · ${escapeHtml(spec.address)}</div></td></tr>
 </table></td></tr></table></body></html>`;
 }
 

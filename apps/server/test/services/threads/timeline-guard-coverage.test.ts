@@ -1,14 +1,14 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { events } from "@bb/db";
+import { events } from "@pult/db";
 import {
   threadEventTypeValues,
   threadScope,
   turnScope,
   validateThreadEventScope,
   type ThreadEventType,
-} from "@bb/domain";
-import { THREAD_TIMELINE_EXCLUDED_EVENT_TYPES } from "@bb/thread-view";
+} from "@pult/domain";
+import { THREAD_TIMELINE_EXCLUDED_EVENT_TYPES } from "@pult/thread-view";
 import { withTestHarness } from "../../helpers/test-app.js";
 import {
   createRng,

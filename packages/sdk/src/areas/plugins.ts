@@ -2,9 +2,9 @@ import {
   pluginUpdateJobResponseSchema,
   pluginUpdateJobListResponseSchema,
   type PluginUpdateJob,
-} from "@bb/server-contract";
-export type { PluginUpdateJob } from "@bb/server-contract";
-import { jsonValueSchema, type JsonValue } from "@bb/domain";
+} from "@pult/server-contract";
+export type { PluginUpdateJob } from "@pult/server-contract";
+import { jsonValueSchema, type JsonValue } from "@pult/domain";
 import {
   installedPluginSchema,
   pluginRpcDiscoveryQuerySchema,
@@ -63,13 +63,13 @@ import {
   type PluginSourceSelection,
   type PluginTokenResponse,
   type PluginUpdateCheckEntry,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { z } from "zod";
 import { waitForJob } from "../job-wait.js";
 import type { CreateSdkAreaArgs } from "./common.js";
 
 /**
- * A server older than `providerIds` (bb-app < 0.39) or `icons` answers with
+ * A server older than `providerIds` (pult-app < 0.39) or `icons` answers with
  * the installed-plugin shape minus those fields. The contract keeps them
  * required — the server fills them once at its boundary — so the tolerance
  * lives here, on the response side only: the SDK never sends this shape, and a
@@ -471,7 +471,7 @@ export function createPluginsArea(args: CreateSdkAreaArgs): PluginsArea {
     const response = await requestInstall(path, body);
     if ("job" in response) return response.job;
     throw new Error(
-      `installed "${response.plugin.id}" without an install job; this BB server predates background installs`,
+      `installed "${response.plugin.id}" without an install job; this Pult server predates background installs`,
     );
   }
 
@@ -632,7 +632,7 @@ export function createPluginsArea(args: CreateSdkAreaArgs): PluginsArea {
       const response = await requestUpdate(input);
       if ("job" in response) return response.job;
       throw new Error(
-        "Update completed without a job; this BB server predates background updates",
+        "Update completed without a job; this Pult server predates background updates",
       );
     },
     experimental_updateJobs: updateJobs,

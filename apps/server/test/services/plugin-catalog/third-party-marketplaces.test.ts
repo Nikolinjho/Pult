@@ -17,8 +17,8 @@ import {
   getPluginMarketplaceIcon,
   upsertInstalledPlugin,
   type DbConnection,
-} from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
+} from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createPluginCatalogService } from "../../../src/services/plugin-catalog/plugin-catalog-service.js";
 import { refreshCuratedMarketplace } from "../../helpers/plugin-catalog.js";
@@ -83,7 +83,7 @@ describe("third-party marketplaces", () => {
   beforeEach(async () => {
     db = createMigratedConnection();
     installedCatalogEntries = [];
-    dataDir = await mkdtemp(join(tmpdir(), "bb-marketplace-data-"));
+    dataDir = await mkdtemp(join(tmpdir(), "pult-marketplace-data-"));
     cleanup.push(dataDir);
   });
 
@@ -163,7 +163,7 @@ describe("third-party marketplaces", () => {
     icon?: Buffer;
     subdirectory?: string;
   }): Promise<string> {
-    const repo = await mkdtemp(join(tmpdir(), "bb-marketplace-repo-"));
+    const repo = await mkdtemp(join(tmpdir(), "pult-marketplace-repo-"));
     cleanup.push(repo);
     await run("git", ["init", "-q", "-b", "main"], { cwd: repo });
     await run("git", ["config", "user.email", "test@example.com"], {
@@ -312,7 +312,7 @@ describe("third-party marketplaces", () => {
         getPluginMarketplaceIcon(db, "acme-plugins", "notes"),
       ).toBeUndefined();
       expect(catalog.listMarketplaces().map((row) => row.name)).toEqual([
-        "bb-official",
+        "pult-official",
         "bb-community",
       ]);
 
@@ -339,7 +339,7 @@ describe("third-party marketplaces", () => {
         name: "acme-plugins",
         plugins: [entry({ icon: { url: "./icons/notes.svg" } })],
         icon: VALID_SVG,
-        subdirectory: "tools/bb",
+        subdirectory: "tools/pult",
       });
       await writeFile(
         join(repo, "marketplace.json"),
@@ -358,14 +358,14 @@ describe("third-party marketplaces", () => {
 
       const added = await catalog.addMarketplace({
         source: `git:${repo}@main`,
-        subdirectory: "./tools/bb",
+        subdirectory: "./tools/pult",
       });
 
       expect(added).toMatchObject({
         name: "acme-plugins",
         sourceKind: "git",
         source: `git:${repo}@main`,
-        subdirectory: "tools/bb",
+        subdirectory: "tools/pult",
         entryCount: 1,
       });
       expect(
@@ -374,7 +374,7 @@ describe("third-party marketplaces", () => {
       expect(await stagedCheckouts()).toEqual([]);
 
       await writeFile(
-        join(repo, "tools", "bb", "marketplace.json"),
+        join(repo, "tools", "pult", "marketplace.json"),
         JSON.stringify(
           manifest("acme-plugins", [
             entry({ icon: { url: "./icons/notes.svg" } }),
@@ -390,20 +390,20 @@ describe("third-party marketplaces", () => {
       expect(refreshed).toMatchObject({
         name: "acme-plugins",
         ok: true,
-        marketplace: { subdirectory: "tools/bb", entryCount: 2 },
+        marketplace: { subdirectory: "tools/pult", entryCount: 2 },
       });
       expect(getPluginMarketplace(db, "acme-plugins")).toMatchObject({
         sourceGitRef: "main",
-        sourceGitSubdirectory: "tools/bb",
+        sourceGitSubdirectory: "tools/pult",
       });
       expect(
         catalog
           .listMarketplaces()
           .map((marketplace) => [marketplace.name, marketplace.subdirectory]),
       ).toEqual([
-        ["bb-official", null],
+        ["pult-official", null],
         ["bb-community", null],
-        ["acme-plugins", "tools/bb"],
+        ["acme-plugins", "tools/pult"],
       ]);
     });
 
@@ -423,14 +423,14 @@ describe("third-party marketplaces", () => {
       ["/etc", /invalid marketplace subdirectory/u],
       ["tools/../..", /invalid marketplace subdirectory/u],
       [".git", /invalid marketplace subdirectory/u],
-      ["tools\\bb", /invalid marketplace subdirectory/u],
+      ["tools\\pult", /invalid marketplace subdirectory/u],
       [
         "tools/missing",
         /"tools\/missing" is not a directory in the repository/u,
       ],
       [
-        "tools/bb/marketplace.json",
-        /"tools\/bb\/marketplace.json" is not a directory in the repository/u,
+        "tools/pult/marketplace.json",
+        /"tools\/pult\/marketplace.json" is not a directory in the repository/u,
       ],
     ])("refuses the subdirectory %s", async (subdirectory, message) => {
       const catalog = service({ fetch: marketplaceFetch({}) });
@@ -446,7 +446,7 @@ describe("third-party marketplaces", () => {
     it.skipIf(process.platform === "win32")(
       "refuses a subdirectory that is a symlink out of the checkout",
       async () => {
-        const outside = await mkdtemp(join(tmpdir(), "bb-marketplace-out-"));
+        const outside = await mkdtemp(join(tmpdir(), "pult-marketplace-out-"));
         cleanup.push(outside);
         await writeFile(
           join(outside, "marketplace.json"),
@@ -481,7 +481,7 @@ describe("third-party marketplaces", () => {
         });
 
         await expect(
-          catalog.addMarketplace({ source, subdirectory: "bb" }),
+          catalog.addMarketplace({ source, subdirectory: "pult" }),
         ).rejects.toThrow(/a subdirectory applies to git: sources only/u);
       },
     );
@@ -511,7 +511,7 @@ describe("third-party marketplaces", () => {
   });
 
   it("reads a path marketplace and its icons in place", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "bb-marketplace-dir-"));
+    const directory = await mkdtemp(join(tmpdir(), "pult-marketplace-dir-"));
     cleanup.push(directory);
     await mkdir(join(directory, "icons"), { recursive: true });
     await writeFile(join(directory, "icons", "notes.svg"), VALID_SVG);
@@ -565,7 +565,7 @@ describe("third-party marketplaces", () => {
           entry(),
         ]),
         "https://official-impostor.test/marketplace.json": manifest(
-          "bb-official",
+          "pult-official",
           [entry()],
         ),
         "https://other.test/marketplace.json": manifest("acme-plugins", [
@@ -592,15 +592,15 @@ describe("third-party marketplaces", () => {
         source: "https://official-impostor.test/marketplace.json",
         subdirectory: null,
       }),
-    ).rejects.toThrow(/"bb-official" is reserved/);
+    ).rejects.toThrow(/"pult-official" is reserved/);
     await expect(catalog.removeMarketplace("bb-community")).rejects.toThrow(
       /cannot be removed/,
     );
-    await expect(catalog.removeMarketplace("bb-official")).rejects.toThrow(
+    await expect(catalog.removeMarketplace("pult-official")).rejects.toThrow(
       /cannot be removed/,
     );
     expect(catalog.listMarketplaces().map((row) => row.name)).toEqual([
-      "bb-official",
+      "pult-official",
       "bb-community",
       "acme-plugins",
     ]);
@@ -613,7 +613,7 @@ describe("third-party marketplaces", () => {
           entry({
             id: "notes",
             displayName: "Official Notes",
-            source: { npm: { package: "bb-plugin-notes" } },
+            source: { npm: { package: "pult-plugin-notes" } },
           }),
         ]),
         [ACME_URL]: manifest("acme-plugins", [
@@ -771,7 +771,7 @@ describe("third-party marketplaces", () => {
     ]);
   });
 
-  it("names a bundled official plugin with <id>@bb-official", async () => {
+  it("names a bundled official plugin with <id>@pult-official", async () => {
     const catalog = createPluginCatalogService({
       db,
       appVersion: "1.0.0",
@@ -794,7 +794,7 @@ describe("third-party marketplaces", () => {
     });
 
     await expect(
-      catalog.install({ entryId: "docs", marketplace: "bb-official" }),
+      catalog.install({ entryId: "docs", marketplace: "pult-official" }),
     ).rejects.toThrow(/bundled installation stopped by test/u);
     await expect(
       catalog.install({ entryId: "docs", marketplace: "acme-plugins" }),
@@ -806,7 +806,7 @@ describe("third-party marketplaces", () => {
       fetch: marketplaceFetch({
         [OFFICIAL_URL]: manifest("bb-community", []),
         [ACME_URL]: manifest("acme-plugins", [
-          entry({ source: { npm: { package: "bb-plugin-notes" } } }),
+          entry({ source: { npm: { package: "pult-plugin-notes" } } }),
         ]),
       }),
     });
@@ -818,7 +818,7 @@ describe("third-party marketplaces", () => {
         entryId: "notes",
         confirmedSource: {
           kind: "npm",
-          package: "bb-plugin-notes",
+          package: "pult-plugin-notes",
           resolvedVersion: "1.4.2",
           resolvedIntegrity: "sha512-listed",
         },
@@ -831,7 +831,7 @@ describe("third-party marketplaces", () => {
   });
 
   it("refuses a third-party source that changed after confirmation", async () => {
-    let packageName = "bb-plugin-notes";
+    let packageName = "pult-plugin-notes";
     const catalog = service({
       fetch: async (url) =>
         url === ACME_URL
@@ -849,7 +849,7 @@ describe("third-party marketplaces", () => {
     });
     if (plan.kind !== "marketplace") throw new Error("expected a listing");
 
-    packageName = "bb-plugin-notes-impostor";
+    packageName = "pult-plugin-notes-impostor";
     await catalog.refreshMarketplaces({ name: "acme-plugins" });
 
     await expect(
@@ -975,7 +975,7 @@ describe("third-party marketplaces", () => {
         entry({ id: "official-notes" }),
       ]),
       [ACME_URL]: manifest("acme-plugins", [
-        entry({ source: { npm: { package: "bb-plugin-notes" } } }),
+        entry({ source: { npm: { package: "pult-plugin-notes" } } }),
       ]),
     });
     const catalog = service({
@@ -988,7 +988,7 @@ describe("third-party marketplaces", () => {
     await catalog.addMarketplace({ source: ACME_URL, subdirectory: null });
 
     await expect(
-      catalog.setMarketplaceEnabled("bb-official", false),
+      catalog.setMarketplaceEnabled("pult-official", false),
     ).rejects.toThrow("cannot be disabled");
     expect(
       await catalog.setMarketplaceEnabled("bb-community", false),
@@ -1000,7 +1000,7 @@ describe("third-party marketplaces", () => {
     expect(catalog.status().pluginCount).toBe(0);
     expect(
       (await catalog.refreshMarketplaces()).map((result) => result.name),
-    ).toEqual(["bb-official"]);
+    ).toEqual(["pult-official"]);
     await expect(
       catalog.refreshMarketplaces({ name: "bb-community" }),
     ).rejects.toThrow('marketplace "bb-community" is disabled');
@@ -1017,7 +1017,7 @@ describe("third-party marketplaces", () => {
     expect(
       catalog.listMarketplaces().map((row) => [row.name, row.enabled]),
     ).toEqual([
-      ["bb-official", true],
+      ["pult-official", true],
       ["bb-community", false],
       ["acme-plugins", false],
     ]);
@@ -1053,7 +1053,7 @@ describe("third-party marketplaces", () => {
 
     const results = await catalog.refreshMarketplaces({ attemptedAt: 2_000 });
     expect(results).toMatchObject([
-      { name: "bb-official", ok: true },
+      { name: "pult-official", ok: true },
       { name: "bb-community", ok: true },
       { name: "acme-plugins", ok: false },
     ]);
@@ -1061,7 +1061,7 @@ describe("third-party marketplaces", () => {
 
     const marketplaces = catalog.listMarketplaces();
     expect(marketplaces[0]).toMatchObject({
-      name: "bb-official",
+      name: "pult-official",
       lastRefreshAt: 2_000,
       lastError: null,
     });
@@ -1119,7 +1119,7 @@ describe("third-party marketplaces", () => {
 
   describe("install plans", () => {
     it("resolves a third-party git range to its current tag and commit", async () => {
-      const repo = await mkdtemp(join(tmpdir(), "bb-plugin-repo-"));
+      const repo = await mkdtemp(join(tmpdir(), "pult-plugin-repo-"));
       cleanup.push(repo);
       await run("git", ["init", "-q", "-b", "main"], { cwd: repo });
       await run("git", ["config", "user.email", "test@example.com"], {
@@ -1137,7 +1137,7 @@ describe("third-party marketplaces", () => {
       const expected = (
         await run("git", ["rev-parse", "notes/v1.2.0"], { cwd: repo })
       ).stdout.trim();
-      const listedUrl = "https://acme.test/bb-plugins.git";
+      const listedUrl = "https://acme.test/pult-plugins.git";
       await useGitUrlRewrite(listedUrl, repo);
 
       const catalog = service({
@@ -1223,7 +1223,7 @@ describe("third-party marketplaces", () => {
             entry({
               source: {
                 npm: {
-                  package: "bb-plugin-notes",
+                  package: "pult-plugin-notes",
                   tag: "beta",
                   registry: "https://npm.acme.test",
                 },
@@ -1240,10 +1240,10 @@ describe("third-party marketplaces", () => {
       });
       expect(plan).toMatchObject({
         kind: "marketplace",
-        source: "npm:bb-plugin-notes@beta",
+        source: "npm:pult-plugin-notes@beta",
         resolvedSource: {
           kind: "npm",
-          package: "bb-plugin-notes",
+          package: "pult-plugin-notes",
           tag: "beta",
           registry: "https://npm.acme.test",
         },
@@ -1258,7 +1258,7 @@ describe("third-party marketplaces", () => {
               id: "official-notes",
               source: {
                 git: {
-                  url: "https://github.invalid/bb/plugins.git",
+                  url: "https://github.invalid/pult/plugins.git",
                   range: "^1.0.0",
                 },
               },
@@ -1275,7 +1275,7 @@ describe("third-party marketplaces", () => {
         official: true,
         resolvedSource: {
           kind: "git",
-          url: "https://github.invalid/bb/plugins.git",
+          url: "https://github.invalid/pult/plugins.git",
           range: "^1.0.0",
         },
       });
@@ -1289,7 +1289,7 @@ describe("third-party marketplaces", () => {
   });
 
   it("adds a local manifest larger than 1 MiB", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "bb-marketplace-big-"));
+    const directory = await mkdtemp(join(tmpdir(), "pult-marketplace-big-"));
     cleanup.push(directory);
     const padded = manifest("acme-plugins", [
       entry({ description: "x".repeat(1_100_000) }),
@@ -1312,7 +1312,7 @@ describe("third-party marketplaces", () => {
 
   it("binds an npm install to the exact version it confirmed", async () => {
     const npmEntry = entry({
-      source: { npm: { package: "bb-plugin-notes", range: "^1.0.0" } },
+      source: { npm: { package: "pult-plugin-notes", range: "^1.0.0" } },
     });
     let resolvedVersion = "1.4.2";
     const catalog = service({
@@ -1336,7 +1336,7 @@ describe("third-party marketplaces", () => {
       kind: "marketplace",
       resolvedSource: {
         kind: "npm",
-        package: "bb-plugin-notes",
+        package: "pult-plugin-notes",
         range: "^1.0.0",
         resolvedVersion: "1.4.2",
         resolvedIntegrity: "sha512-1.4.2",
@@ -1388,7 +1388,7 @@ describe("third-party marketplaces", () => {
         [OFFICIAL_URL]: manifest("bb-community", []),
         [ACME_URL]: manifest("acme-plugins", [
           entry({
-            source: { npm: { package: "bb-plugin-notes", range: "^1.0.0" } },
+            source: { npm: { package: "pult-plugin-notes", range: "^1.0.0" } },
           }),
         ]),
       }),
@@ -1450,7 +1450,7 @@ describe("third-party marketplaces", () => {
     expect(getPluginMarketplace(db, "a".repeat(65))).toBeUndefined();
   });
 
-  it("refuses a marketplace source bb cannot interpret", async () => {
+  it("refuses a marketplace source Pult cannot interpret", async () => {
     const catalog = service({ fetch: marketplaceFetch({}) });
     await expect(
       catalog.addMarketplace({

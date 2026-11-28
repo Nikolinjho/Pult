@@ -9,36 +9,36 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { POINTER_COARSE_QUERY } from "@bb/shared-ui/hooks/use-pointer-coarse";
+import { POINTER_COARSE_QUERY } from "@pult/shared-ui/hooks/use-pointer-coarse";
 import {
   COMPACT_VIEWPORT_QUERY,
   CompactViewportOverrideProvider,
-} from "@bb/shared-ui/hooks/use-compact-viewport";
+} from "@pult/shared-ui/hooks/use-compact-viewport";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@bb/shared-ui/dialog";
-import { Popover, PopoverContent } from "@bb/shared-ui/popover";
+} from "@pult/shared-ui/dialog";
+import { Popover, PopoverContent } from "@pult/shared-ui/popover";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-} from "@bb/shared-ui/dropdown-menu";
-import { ActionMenuItem } from "@bb/shared-ui/action-menu-items";
+} from "@pult/shared-ui/dropdown-menu";
+import { ActionMenuItem } from "@pult/shared-ui/action-menu-items";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@bb/shared-ui/select";
+} from "@pult/shared-ui/select";
 import {
   measureDrawerKeyboardOverlap,
   PersistentResponsiveDrawerShell,
   ResponsiveDrawerShell,
-} from "@bb/shared-ui/responsive-overlay";
+} from "@pult/shared-ui/responsive-overlay";
 
 afterEach(() => {
   cleanup();
@@ -319,7 +319,7 @@ describe("responsive DropdownMenu", () => {
       dispatchEvent: () => false,
     }));
     vi.resetModules();
-    const pluginCopy = await import("@bb/shared-ui/dropdown-menu");
+    const pluginCopy = await import("@pult/shared-ui/dropdown-menu");
     expect(pluginCopy.DropdownMenuItem).not.toBe(DropdownMenuItem);
     vi.useFakeTimers();
     const onSelect = vi.fn();
@@ -639,7 +639,7 @@ describe("PersistentResponsiveDrawerShell", () => {
     );
 
     const nestedAction = document.createElement("button");
-    nestedAction.setAttribute("data-bb-portaled-overlay", "");
+    nestedAction.setAttribute("data-pult-portaled-overlay", "");
     nestedAction.addEventListener("keydown", (event) => {
       event.preventDefault();
     });
@@ -667,7 +667,7 @@ describe("PersistentResponsiveDrawerShell", () => {
     );
 
     const nestedAction = document.createElement("button");
-    nestedAction.setAttribute("data-bb-portaled-overlay", "");
+    nestedAction.setAttribute("data-pult-portaled-overlay", "");
     document.body.appendChild(nestedAction);
     nestedAction.focus();
 
@@ -725,7 +725,7 @@ describe("PersistentResponsiveDrawerShell", () => {
   it("closes the top drawer first when it comes from a separately bundled copy", async () => {
     mockPointerCoarse(true);
     vi.resetModules();
-    const pluginCopy = await import("@bb/shared-ui/responsive-overlay");
+    const pluginCopy = await import("@pult/shared-ui/responsive-overlay");
     const PluginDrawerShell = pluginCopy.PersistentResponsiveDrawerShell;
     expect(PluginDrawerShell).not.toBe(PersistentResponsiveDrawerShell);
 
@@ -1055,7 +1055,7 @@ describe("drawer software keyboard inset", () => {
         for (const frame of frames.splice(0)) frame(0);
       });
       expect(panel.style.bottom).toBe("336px");
-      expect(panel.style.getPropertyValue("--bb-drawer-keyboard-inset")).toBe(
+      expect(panel.style.getPropertyValue("--pult-drawer-keyboard-inset")).toBe(
         "336px",
       );
 
@@ -1065,7 +1065,7 @@ describe("drawer software keyboard inset", () => {
         for (const frame of frames.splice(0)) frame(0);
       });
       expect(panel.style.bottom).toBe("");
-      expect(panel.style.getPropertyValue("--bb-drawer-keyboard-inset")).toBe(
+      expect(panel.style.getPropertyValue("--pult-drawer-keyboard-inset")).toBe(
         "",
       );
     } finally {
@@ -1110,7 +1110,7 @@ describe("drawer software keyboard inset", () => {
       });
 
       expect(panel.style.bottom).toBe("");
-      expect(panel.style.getPropertyValue("--bb-drawer-keyboard-inset")).toBe(
+      expect(panel.style.getPropertyValue("--pult-drawer-keyboard-inset")).toBe(
         "",
       );
     } finally {

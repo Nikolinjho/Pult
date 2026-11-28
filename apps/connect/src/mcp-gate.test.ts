@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import {
   type TestConnectDb,
   createTestConnectDb,
-} from "@bb/connect-db-pg/testing";
+} from "@pult/connect-db-pg/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   GATE_OAUTH_CLIENT_HEADER,
@@ -16,7 +16,7 @@ import {
   signMcpAccessToken,
   user,
   first,
-} from "@bb/connect-db";
+} from "@pult/connect-db";
 
 const holder = vi.hoisted(() => ({ db: null as unknown }));
 

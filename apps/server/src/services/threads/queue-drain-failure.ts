@@ -1,12 +1,12 @@
 import {
   setQueuedThreadMessageFailureReason,
   setQueuedThreadMessageWaitingOn,
-} from "@bb/db";
+} from "@pult/db";
 import {
   QUEUED_MESSAGE_FAILURE_REASON_MAX_LENGTH,
   type Thread,
-} from "@bb/domain";
-import { sliceUtf16Head } from "@bb/text-utils";
+} from "@pult/domain";
+import { sliceUtf16Head } from "@pult/text-utils";
 import { ApiError } from "../../errors.js";
 import { QUEUED_MESSAGE_RETRY_DELAYS_MS } from "../lib/persisted-retry.js";
 import type { LoggedPendingInteractionWorkSessionDeps } from "../../types.js";

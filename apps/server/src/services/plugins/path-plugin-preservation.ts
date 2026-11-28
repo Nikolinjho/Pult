@@ -1,4 +1,4 @@
-import type { DbConnection } from "@bb/db";
+import type { DbConnection } from "@pult/db";
 
 type PathPluginPreserver = (directory: string) => Promise<void>;
 

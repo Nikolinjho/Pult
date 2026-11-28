@@ -1,5 +1,5 @@
 {
-  "name": "@bb/connect",
+  "name": "@pult/connect",
   "version": "0.0.1",
   "type": "module",
   "private": true,
@@ -11,14 +11,14 @@
     "lint:type-aware": "oxlint -c ../../.oxlintrc.type-aware.json"
   },
   "dependencies": {
-    "@bb/connect-db": "workspace:*",
-    "@bb/connect-db-pg": "workspace:*",
-    "@bb/text-utils": "workspace:*",
-    "@bb/tunnel-contract": "workspace:*",
+    "@pult/connect-db": "workspace:*",
+    "@pult/connect-db-pg": "workspace:*",
+    "@pult/text-utils": "workspace:*",
+    "@pult/tunnel-contract": "workspace:*",
     "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
-    "@bb/tsconfig": "workspace:*",
+    "@pult/tsconfig": "workspace:*",
     "@better-auth/drizzle-adapter": "^1.7.18",
     "@cloudflare/workers-types": "^5.20261104.1",
     "@types/node": "^22.20.5",

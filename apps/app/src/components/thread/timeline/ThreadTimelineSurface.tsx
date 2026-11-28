@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import type { ActiveThinking, ThreadRuntimeDisplayStatus } from "@bb/domain";
-import type { TimelineRow } from "@bb/server-contract";
-import type { PromptMentionLinkResolver } from "@bb/client-core";
-import { Button } from "@bb/shared-ui/button";
+import type { ActiveThinking, ThreadRuntimeDisplayStatus } from "@pult/domain";
+import type { TimelineRow } from "@pult/server-contract";
+import type { PromptMentionLinkResolver } from "@pult/client-core";
+import { Button } from "@pult/shared-ui/button";
 import { ConversationTimeline } from "@/components/ui/conversation.js";
 import { HeightTransition } from "@/components/ui/height-transition.js";
-import { Icon } from "@bb/shared-ui/icon";
+import { Icon } from "@pult/shared-ui/icon";
 import { isRouteLoadingSkeletonMounted } from "@/components/ui/route-loading-skeleton";
 import { toUserAttachmentImageSrc } from "@/lib/user-attachment-images";
 import {

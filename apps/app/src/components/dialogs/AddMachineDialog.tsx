@@ -12,21 +12,21 @@ import {
   type SetStateAction,
 } from "react";
 import { useMutation } from "@tanstack/react-query";
-import type { Host } from "@bb/domain";
-import { Button } from "@bb/shared-ui/button";
+import type { Host } from "@pult/domain";
+import { Button } from "@pult/shared-ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@bb/shared-ui/dialog";
+} from "@pult/shared-ui/dialog";
 import {
   formatCountdown,
   useCountdown,
-} from "@bb/shared-ui/hooks/use-countdown";
-import { Icon } from "@bb/shared-ui/icon";
-import { InlineTextButton, PendingStatus } from "@bb/shared-ui/sign-in-panel";
+} from "@pult/shared-ui/hooks/use-countdown";
+import { Icon } from "@pult/shared-ui/icon";
+import { InlineTextButton, PendingStatus } from "@pult/shared-ui/sign-in-panel";
 import { MachineStatusDot } from "@/components/machines/MachineStatusDot";
 import { useHosts } from "@/hooks/queries/host-queries";
 import { sdk } from "@/lib/sdk";

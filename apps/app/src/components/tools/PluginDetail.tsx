@@ -1,8 +1,8 @@
 import { PluginNameTag } from "@/components/plugin/management/PluginNameTag";
-import { splitPluginDisplayName } from "@bb/domain/plugin-display-name";
+import { splitPluginDisplayName } from "@pult/domain/plugin-display-name";
 import { PluginCardAuthorAvatar } from "@/components/plugin/management/PluginCard";
 import { useState, useSyncExternalStore } from "react";
-import { RadioGroup, RadioGroupItem } from "@bb/shared-ui/radio-group";
+import { RadioGroup, RadioGroupItem } from "@pult/shared-ui/radio-group";
 import {
   ResourceActionButton,
   ResourceActivitySection,
@@ -13,16 +13,16 @@ import {
   ResourceListState,
   ResourceOverflowMenu,
   type ResourceOverflowMenuItem,
-} from "@bb/shared-ui/resource-list";
-import { Switch } from "@bb/shared-ui/switch";
+} from "@pult/shared-ui/resource-list";
+import { Switch } from "@pult/shared-ui/switch";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@bb/shared-ui/tooltip";
-import { formatHomePathForDisplay } from "@bb/shared-ui/lib/utils";
-import { Icon } from "@bb/shared-ui/icon";
+} from "@pult/shared-ui/tooltip";
+import { formatHomePathForDisplay } from "@pult/shared-ui/lib/utils";
+import { Icon } from "@pult/shared-ui/icon";
 import { useNavigate } from "react-router-dom";
 import { getPluginConfigurationRoutePath } from "@/lib/route-paths";
 import {
@@ -227,7 +227,7 @@ function selectedListingEntry(
 
 const OFFICIAL_BYLINE_ENTRY = {
   author: null,
-  marketplace: "bb-official",
+  marketplace: "pult-official",
   publisherLabel: "Bundled with Pult",
 } as const;
 
@@ -521,7 +521,7 @@ export function PluginDetail({
   const bylineEntry =
     catalogEntry ??
     (plugin.provenance === "builtin" ||
-    plugin.catalogMarketplaceName === "bb-official"
+    plugin.catalogMarketplaceName === "pult-official"
       ? OFFICIAL_BYLINE_ENTRY
       : undefined);
   return (

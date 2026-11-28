@@ -3,8 +3,8 @@ import {
   isAbsoluteHostPath,
   joinHostPath,
   normalizeHostPath,
-} from "@bb/domain";
-import type { ExperimentalFileOpenOptions } from "@get-bb/plugin-sdk";
+} from "@pult/domain";
+import type { ExperimentalFileOpenOptions } from "@pult/plugin-sdk";
 import {
   logicalBufferLines,
   type TerminalTextBuffer,

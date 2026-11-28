@@ -2,12 +2,12 @@ import {
   experimental_ThreadContextCardRow as ThreadContextCardRow,
   experimental_useAppPanel as useAppPanel,
   type ExperimentalThreadContextCardProps,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import {
   formatChangeSummary,
   toChangeTally,
 } from "../workspace-change-summary.js";
-import { DiffStatsTally } from "@bb/shared-ui/diff-stats-tally";
+import { DiffStatsTally } from "@pult/shared-ui/diff-stats-tally";
 import { GIT_DIFF_TAB_ID } from "../../contract.js";
 import { useGitStatus, useShowGitChanges } from "../queries.js";
 

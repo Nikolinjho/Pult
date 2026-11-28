@@ -1,8 +1,8 @@
 import { useCallback, type ReactNode } from "react";
-import type { TerminalSession } from "@bb/server-contract";
-import { getEnvironmentFilePreviewSourceRef } from "@bb/client-core";
-import { COARSE_POINTER_COMPACT_ICON_SIZE_CLASS } from "@bb/shared-ui/coarse-pointer-sizing";
-import { Icon } from "@bb/shared-ui/icon";
+import type { TerminalSession } from "@pult/server-contract";
+import { getEnvironmentFilePreviewSourceRef } from "@pult/client-core";
+import { COARSE_POINTER_COMPACT_ICON_SIZE_CLASS } from "@pult/shared-ui/coarse-pointer-sizing";
+import { Icon } from "@pult/shared-ui/icon";
 import { PluginIcon, PluginItemIcon } from "@/components/plugin/PluginIcon";
 import { resolvePluginDetailKey } from "@/components/plugin/management/installed-plugin-catalog";
 import { usePluginList } from "@/hooks/queries/plugin-settings-queries";

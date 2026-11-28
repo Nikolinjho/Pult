@@ -1,7 +1,7 @@
 import type {
   PluginApplyUpdateResult,
   PluginUpdateJob,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { createJobRegistry } from "../lib/job-registry.js";
 import { withPluginUpdateProgress } from "./plugin-update-progress.js";
 

@@ -1,14 +1,14 @@
 import { outputJson } from "../../command-result.js";
 import path from "node:path";
 import { Command } from "commander";
-import { isRawThreadId } from "@bb/domain";
+import { isRawThreadId } from "@pult/domain";
 import {
   threadOpenSplitSchema,
   type PanelFileSource,
   type ThreadOpenFile,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { action } from "../../action.js";
-import { createCliBbSdk } from "../../client.js";
+import { createCliPultSdk } from "../../client.js";
 import { requireThreadId, resolveContextThreadId } from "../../context-env.js";
 import { printThreadContextLabel, type ResolvedId } from "../helpers.js";
 
@@ -29,7 +29,7 @@ interface ThreadOpenFileRequest {
   path: string;
 }
 
-type CliBbSdk = ReturnType<typeof createCliBbSdk>;
+type CliPultSdk = ReturnType<typeof createCliPultSdk>;
 
 export function registerOpenCommand(
   parent: Command,
@@ -67,7 +67,7 @@ export function registerOpenCommand(
           if (target.inputPath === null && lineNumber !== null) {
             throw new Error("--line requires a file path.");
           }
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
           const file: ThreadOpenFile | null =
             target.inputPath === null
               ? null
@@ -156,7 +156,7 @@ function parseLineNumber(value: string | undefined): number | null {
 
 async function resolveThreadOpenFileRequest(args: {
   inputPath: string;
-  sdk: CliBbSdk;
+  sdk: CliPultSdk;
   threadId: string;
 }): Promise<ThreadOpenFileRequest> {
   const inputPath = args.inputPath.trim();
@@ -196,13 +196,13 @@ async function resolveThreadOpenFileRequest(args: {
   }
 
   const acceptedRoots = threadStorageRoot
-    ? "the target thread workspace or BB_THREAD_STORAGE"
+    ? "the target thread workspace or PULT_THREAD_STORAGE"
     : "the target thread workspace";
   throw new Error(`Absolute path must be inside ${acceptedRoots}.`);
 }
 
 async function resolveThreadWorkspaceRoot(
-  sdk: CliBbSdk,
+  sdk: CliPultSdk,
   threadId: string,
 ): Promise<string> {
   const thread = await sdk.threads.get({ threadId });
@@ -220,7 +220,7 @@ async function resolveThreadWorkspaceRoot(
 
 function resolveThreadStorageRoot(threadId: string): string | undefined {
   if (resolveContextThreadId() !== threadId) return undefined;
-  const rawRoot = process.env.BB_THREAD_STORAGE?.trim();
+  const rawRoot = process.env.PULT_THREAD_STORAGE?.trim();
   if (!rawRoot) return undefined;
   return path.resolve(rawRoot);
 }

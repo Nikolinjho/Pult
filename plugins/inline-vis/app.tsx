@@ -22,7 +22,7 @@ import {
   type PluginFileOpenerSource,
   type PluginMessageDirectiveProps,
   type MarkdownProps,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import {
   FRAME_HEIGHT_BEFORE_FIRST_REPORT,
   FRAME_MAX_HEIGHT,

@@ -1,8 +1,8 @@
 import { fileURLToPath } from "node:url";
-import { createScriptedEchoRuntime } from "@bb/agent-runtime/test";
-import { getThread } from "@bb/db";
-import type { PromptInput, ThreadEvent } from "@bb/domain";
-import { groupHostDaemonEvents } from "@bb/host-daemon-contract";
+import { createScriptedEchoRuntime } from "@pult/agent-runtime/test";
+import { getThread } from "@pult/db";
+import type { PromptInput, ThreadEvent } from "@pult/domain";
+import { groupHostDaemonEvents } from "@pult/host-daemon-contract";
 import { describe, expect, it, vi } from "vitest";
 import { appendClientTurnEvent } from "../../src/services/threads/thread-events.js";
 import { editThreadMessage } from "../../src/services/threads/thread-edit-message.js";
@@ -18,7 +18,7 @@ import {
   seedThread,
 } from "../helpers/seed.js";
 import { withTestHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 const bridgePath = fileURLToPath(
   new URL(
@@ -75,8 +75,8 @@ describe("checkpoint identity through runtime, ingestion, and editing", () => {
           runtime: {
             workspacePath: harness.config.dataDir,
             env: {
-              BB_CODEX_BRIDGE_APP_SERVER_COMMAND: process.execPath,
-              BB_CODEX_BRIDGE_APP_SERVER_ARGS: JSON.stringify([appServerPath]),
+              PULT_CODEX_BRIDGE_APP_SERVER_COMMAND: process.execPath,
+              PULT_CODEX_BRIDGE_APP_SERVER_ARGS: JSON.stringify([appServerPath]),
             },
             onEvent: (event) => events.push(event),
           },

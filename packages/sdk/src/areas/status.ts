@@ -2,15 +2,15 @@ import type {
   ThreadParentNotifications,
   ThreadStatus,
   ThreadTimelinePendingTodos,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   ProjectResponse,
   ThreadListResponse,
   ThreadResponse,
   ThreadTimelineResponse,
   ThreadWithIncludesResponse,
-} from "@bb/server-contract";
-import { BbHttpError } from "../http-error.js";
+} from "@pult/server-contract";
+import { PultHttpError } from "../http-error.js";
 import { signalRequestArgs, type CreateSdkAreaArgs } from "./common.js";
 
 export interface StatusGetArgs {
@@ -52,7 +52,7 @@ async function fetchUnlessMissing<TValue>(
   try {
     return await fn();
   } catch (error) {
-    if (error instanceof BbHttpError && error.status === 404) return null;
+    if (error instanceof PultHttpError && error.status === 404) return null;
     throw error;
   }
 }

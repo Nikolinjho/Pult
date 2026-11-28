@@ -1,5 +1,5 @@
-import type { Thread } from "@bb/domain";
-import { makeThread as makeThreadFixture } from "@bb/test-helpers/domain-fixtures";
+import type { Thread } from "@pult/domain";
+import { makeThread as makeThreadFixture } from "@pult/test-helpers/domain-fixtures";
 import { describe, expect, it } from "vitest";
 import { isThreadForkable } from "../src/prompt/fork-thread-request.js";
 

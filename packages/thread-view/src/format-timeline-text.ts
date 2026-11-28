@@ -2,8 +2,8 @@ import type {
   TimelineCommandWorkRow,
   TimelineRow,
   TimelineRowStatus,
-} from "@bb/server-contract";
-import { displayWidth, terminalOutputToPlainText } from "@bb/text-utils";
+} from "@pult/server-contract";
+import { displayWidth, terminalOutputToPlainText } from "@pult/text-utils";
 import { assertNever } from "./assert-never.js";
 import {
   buildTimelineWorkSummaryLabel,

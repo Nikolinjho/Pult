@@ -4,7 +4,7 @@ import {
   defineCli,
   type BbPluginApi,
   type PluginCliResult,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { setTimeout as wait } from "node:timers/promises";
 import {
   accountAddInputSchema,
@@ -38,7 +38,7 @@ import type { CodexDeviceLogin } from "./codex-device-login.js";
 const DESCRIPTION = [
   "Accounts run sequentially by priority, then order added. The current fallback stays active until unavailable.",
   "switchThreshold is a preference, not a cutoff: new conversations go to accounts below it first, existing conversations keep their account past it, and accounts at or above it keep serving until the provider refuses them. Status shows exhausted only for an account the provider refused.",
-  "When this bb server runs inside another bb server's thread, parent proxy routes its pooled traffic through that parent; isolate neutralises the inherited routing.",
+  "When this pult server runs inside another pult server's thread, parent proxy routes its pooled traffic through that parent; isolate neutralises the inherited routing.",
   "Reorder includes every account for the provider and changes the next failover sequence; existing conversations stay pinned.",
 ].join("\n");
 
@@ -61,12 +61,12 @@ const SESSION_OPTION = {
   placeholder: "id",
   aliases: ["session-id", "sessionId"],
   description:
-    "Session ID printed by `bb pool account add --login` or `bb pool account login`",
+    "Session ID printed by `pult pool account add --login` or `pult pool account login`",
 } as const;
 
 const ACCOUNT_ID_POSITIONAL = {
   name: "id",
-  description: "Account UUID from `bb pool account list`",
+  description: "Account UUID from `pult pool account list`",
   required: true,
 } as const;
 
@@ -187,7 +187,7 @@ function formatConfig(config: AccountPoolConfig): string {
 
 function formatParent(parent: PoolStatus["parent"]): string {
   if (parent === null) {
-    return "No parent bb server Account Pooler was detected for this instance.";
+    return "No parent pult server Account Pooler was detected for this instance.";
   }
   return [
     `parent: ${parent.baseUrl}`,
@@ -230,7 +230,7 @@ function json(value: object): string {
 }
 
 export function registerPoolCli(
-  bb: Pick<BbPluginApi, "cli">,
+  pult: Pick<BbPluginApi, "cli">,
   operations: PoolOperations,
   login: ClaudeOAuthLogin,
   codexLogin: CodexDeviceLogin,
@@ -255,7 +255,7 @@ export function registerPoolCli(
               `Session ID: ${started.sessionId}`,
               "",
               "After authorizing, wait for the login to be saved with:",
-              `bb pool account login-poll --session ${started.sessionId}`,
+              `pult pool account login-poll --session ${started.sessionId}`,
             ].join("\n")}\n`,
       };
     }
@@ -271,11 +271,11 @@ export function registerPoolCli(
             `Session ID: ${started.sessionId}`,
             "",
             "After signing in, pipe the code shown on the final page into:",
-            `printf '%s\\n' \"$CLAUDE_AUTH_CODE\" | bb pool account login-complete --session ${started.sessionId} --code-stdin`,
+            `printf '%s\\n' \"$CLAUDE_AUTH_CODE\" | pult pool account login-complete --session ${started.sessionId} --code-stdin`,
           ].join("\n")}\n`,
     };
   }
-  bb.cli.register(
+  pult.cli.register(
     defineCli({
       name: "pool",
       summary:
@@ -286,7 +286,7 @@ export function registerPoolCli(
           summary:
             "Sign in to a Claude or Codex account, or add an Anthropic API key",
           description:
-            "--login prints the browser or device step and exits; finish it with `bb pool account login-complete` (Claude) or `bb pool account login-poll` (Codex).\nThe pool keeps its own login, separate from this machine's Claude Code or Codex login, so neither signs the other out.",
+            "--login prints the browser or device step and exits; finish it with `pult pool account login-complete` (Claude) or `pult pool account login-poll` (Codex).\nThe pool keeps its own login, separate from this machine's Claude Code or Codex login, so neither signs the other out.",
           unexpectedPositionalHint:
             "the provider belongs in --provider <claude|codex>, not a bare argument",
           options: {
@@ -363,7 +363,7 @@ export function registerPoolCli(
           summary:
             "Sign in again to an existing account, keeping its id, priority, enabled state, and pinned conversations",
           description:
-            "Use this when a login expired, was revoked, or was shared with another program. Prints the browser or device step and exits; finish it with `bb pool account login-complete` (Claude) or `bb pool account login-poll` (Codex). The new login must belong to the same account.",
+            "Use this when a login expired, was revoked, or was shared with another program. Prints the browser or device step and exits; finish it with `pult pool account login-complete` (Claude) or `pult pool account login-poll` (Codex). The new login must belong to the same account.",
           aliases: ["account relogin", "account reauth"],
           positionals: [ACCOUNT_ID_POSITIONAL],
           options: { json: JSON_OPTION },
@@ -440,7 +440,7 @@ export function registerPoolCli(
         "account login-complete": cliCommand({
           summary: "Complete a Claude browser login with its manual code",
           description:
-            "Pipe the code the final login page shows:\n  printf '%s\\n' \"$CLAUDE_AUTH_CODE\" | bb pool account login-complete --session <id> --code-stdin",
+            "Pipe the code the final login page shows:\n  printf '%s\\n' \"$CLAUDE_AUTH_CODE\" | pult pool account login-complete --session <id> --code-stdin",
           options: {
             session: SESSION_OPTION,
             code: {
@@ -751,7 +751,7 @@ export function registerPoolCli(
         }),
         parent: cliCommand({
           summary:
-            "Show or set how this instance uses a parent bb server's Account Pooler",
+            "Show or set how this instance uses a parent pult server's Account Pooler",
           positionals: [
             {
               name: "mode",
@@ -793,7 +793,7 @@ export function registerPoolCli(
               placeholder: "id-or-name",
               aliases: ["host", "host-id", "machine-id"],
               description:
-                "Enrolled machine name or host ID from `bb pool status`",
+                "Enrolled machine name or host ID from `pult pool status`",
             },
             json: JSON_OPTION,
           },
@@ -837,7 +837,7 @@ export function registerPoolCli(
                   ...(ctx.threadId === undefined
                     ? {}
                     : {
-                        hint: `This thread is ${ctx.threadId}; re-run with bb pool bypass ${ctx.threadId}`,
+                        hint: `This thread is ${ctx.threadId}; re-run with Pult pool bypass ${ctx.threadId}`,
                       }),
                 },
               );

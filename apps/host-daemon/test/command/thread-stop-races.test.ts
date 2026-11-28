@@ -6,24 +6,24 @@ import {
   createAgentRuntime,
   type AgentRuntime,
   type AgentRuntimeProcessExitInfo,
-} from "@bb/agent-runtime";
+} from "@pult/agent-runtime";
 import {
   createScriptedEchoRequestRecord,
   type ScriptedEchoLaunchScript,
   type ScriptedEchoRequestRecord,
-} from "@bb/agent-runtime/test";
-import { buildPluginHost, resolvePluginBuildToolchain } from "@bb/plugin-build";
+} from "@pult/agent-runtime/test";
+import { buildPluginHost, resolvePluginBuildToolchain } from "@pult/plugin-build";
 import {
   encodeClientTurnRequestIdNumber,
   type ClientTurnRequestId,
   type ThreadEvent,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   HostDaemonBridgeLaunch,
   HostDaemonCommand,
   HostDaemonOnlineRpcResponseMessage,
-} from "@bb/host-daemon-contract";
-import { makeTempDir } from "@bb/test-helpers";
+} from "@pult/host-daemon-contract";
+import { makeTempDir } from "@pult/test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { dispatchCommand } from "../../src/command-dispatch.js";
 import {
@@ -105,7 +105,7 @@ function buildScriptedEchoArtifact(): Promise<{
       new URL("../../../../tests/scripted-echo-provider", import.meta.url),
     );
     const toolchain = await resolvePluginBuildToolchain(
-      path.join(os.tmpdir(), "bb-plugin-build-toolchain"),
+      path.join(os.tmpdir(), "pult-plugin-build-toolchain"),
     );
     const build = await buildPluginHost(rootDir, "0.0.0-test", toolchain);
     return {
@@ -144,7 +144,7 @@ async function scriptedEchoDispatchLaunch(
 }
 
 async function createRaceHarness(): Promise<RaceHarness> {
-  const workspacePath = await makeTempDir("bb-stop-race-workspace-");
+  const workspacePath = await makeTempDir("pult-stop-race-workspace-");
   const events: ThreadEvent[] = [];
   const record = createScriptedEchoRequestRecord();
   let resolveUnexpectedProcessExit: (
@@ -178,7 +178,7 @@ async function createRaceHarness(): Promise<RaceHarness> {
   managers.push(manager);
 
   const artifact = await buildScriptedEchoArtifact();
-  const dataDir = await makeTempDir("bb-stop-race-daemon-data-");
+  const dataDir = await makeTempDir("pult-stop-race-daemon-data-");
   return {
     dispatchOptions: makeDispatchOptions({
       runtimeManager: manager,
@@ -325,14 +325,14 @@ function routerStop(
 
 function createRaceRouter(harness: RaceHarness): CommandRouter {
   return new CommandRouter({
-    dataDir: "/tmp/bb-stop-race-data",
+    dataDir: "/tmp/pult-stop-race-data",
     eventSink: noopEventSink,
     fetchProjectAttachment: unexpectedProjectAttachmentFetch,
     fetchPluginHostArtifact: harness.dispatchOptions.fetchPluginHostArtifact,
     ...unexpectedProviderMaintenance,
     logger: { debug: () => undefined, warn: () => undefined },
     runtimeManager: harness.manager,
-    threadStorageRootPath: "/tmp/bb-stop-race-thread-storage",
+    threadStorageRootPath: "/tmp/pult-stop-race-thread-storage",
   });
 }
 

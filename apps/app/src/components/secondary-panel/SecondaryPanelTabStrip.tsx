@@ -28,28 +28,28 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Button } from "@bb/shared-ui/button";
-import { Icon } from "@bb/shared-ui/icon";
+import { Button } from "@pult/shared-ui/button";
+import { Icon } from "@pult/shared-ui/icon";
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuSeparator,
   ContextMenuTrigger,
-} from "@bb/shared-ui/context-menu";
-import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
+} from "@pult/shared-ui/context-menu";
+import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import {
   OverflowFade,
   type OverflowFadeTone,
-} from "@bb/shared-ui/overflow-fade";
+} from "@pult/shared-ui/overflow-fade";
 import { TabPill } from "@/components/ui/tab-pill";
-import { useDragClickSuppression } from "@bb/shared-ui/use-drag-click-suppression";
-import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { useDragClickSuppression } from "@pult/shared-ui/use-drag-click-suppression";
+import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
+import { cn } from "@pult/shared-ui/lib/utils";
 import {
   MACOS_APP_REGION_NO_DRAG_CLASS,
   MACOS_WINDOW_NO_DRAG_CLASS,
-} from "@/lib/bb-desktop";
+} from "@/lib/pult-desktop";
 import {
   PANEL_TAB_DRAG_DISTANCE_PX,
   type SecondaryPanelRenderableTab,

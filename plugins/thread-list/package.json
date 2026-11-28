@@ -1,16 +1,16 @@
 {
-  "name": "bb-plugin-thread-list",
+  "name": "pult-plugin-thread-list",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "bb's sidebar thread list: pinned threads, custom sections, projects, machines, and nested threads.",
+  "description": "Pult's sidebar thread list: pinned threads, custom sections, projects, machines, and nested threads.",
   "engines": {
-    "bb": ">=0.0",
+    "pult": ">=0.0",
     "bbPluginSdk": ">=0.6.112"
   },
-  "bb": {
+  "pult": {
     "name": "Thread list",
-    "description": "bb's sidebar thread list: pinned threads, custom sections, projects, machines, and nested threads.",
+    "description": "Pult's sidebar thread list: pinned threads, custom sections, projects, machines, and nested threads.",
     "branding": {
       "icon": "ListView"
     },
@@ -21,17 +21,17 @@
     ]
   },
   "keywords": [
-    "bb-plugin"
+    "pult-plugin"
   ],
   "scripts": {
     "test": "vitest run --config vitest.config.ts",
     "typecheck": "tsrs --noEmit",
     "lint:type-aware": "oxlint -c ../../.oxlintrc.type-aware.json",
     "lint": "oxlint --ignore-pattern node_modules --ignore-pattern dist .",
-    "prepare:bundled": "bb-plugin-build prepare-bundled"
+    "prepare:bundled": "pult-plugin-build prepare-bundled"
   },
   "dependencies": {
-    "@bb/shared-ui": "workspace:*",
+    "@pult/shared-ui": "workspace:*",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
@@ -41,8 +41,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@bb/plugin-build": "workspace:*",
-    "@get-bb/plugin-sdk": "workspace:*",
+    "@pult/plugin-build": "workspace:*",
+    "@pult/plugin-sdk": "workspace:*",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/better-sqlite3": "^7.6.13",

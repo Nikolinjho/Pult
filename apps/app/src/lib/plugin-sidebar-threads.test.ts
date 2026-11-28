@@ -1,7 +1,7 @@
-import type { ThreadListEntry } from "@bb/domain";
+import type { ThreadListEntry } from "@pult/domain";
 import { describe, expect, it } from "vitest";
 import { toPluginSidebarThread } from "./plugin-sidebar-threads";
-import { makeThreadListEntry } from "@bb/test-helpers/domain-fixtures";
+import { makeThreadListEntry } from "@pult/test-helpers/domain-fixtures";
 
 function makeThread(overrides: Partial<ThreadListEntry> = {}): ThreadListEntry {
   return makeThreadListEntry({
@@ -18,7 +18,7 @@ function makeThread(overrides: Partial<ThreadListEntry> = {}): ThreadListEntry {
 }
 
 describe("toPluginSidebarThread", () => {
-  it("resolves the display title through the same rules bb's row uses", () => {
+  it("resolves the display title through the same rules Pult's row uses", () => {
     expect(toPluginSidebarThread(makeThread()).displayTitle).toBe("A thread");
     expect(
       toPluginSidebarThread(
@@ -33,7 +33,7 @@ describe("toPluginSidebarThread", () => {
 
     const resources = {
       sectionNamesById: new Map([["sec_slop", "Slop Cop"]]),
-      projectNamesById: new Map([["proj_1", "bb"]]),
+      projectNamesById: new Map([["proj_1", "pult"]]),
       threadById: new Map(),
     };
     expect(
@@ -42,7 +42,7 @@ describe("toPluginSidebarThread", () => {
         new Map(),
         resources,
       ).displayTitle,
-    ).toBe("Review Slop Cop in bb");
+    ).toBe("Review Slop Cop in Pult");
   });
 
   it("maps activity counts onto the plugin-facing names and keeps the retired goals count at 0", () => {
@@ -109,8 +109,8 @@ describe("toPluginSidebarThread", () => {
         archivedAt: 13,
         environmentId: "env_1",
         environmentName: "Worktree",
-        environmentBranchName: "bb/feature",
-        environmentPath: "/repos/bb/.worktrees/feature",
+        environmentBranchName: "pult/feature",
+        environmentPath: "/repos/pult/.worktrees/feature",
         environmentIsWorktree: true,
         environmentProviderId: "git-worktree",
         environmentWorkspaceDisplayKind: "managed-worktree",
@@ -126,8 +126,8 @@ describe("toPluginSidebarThread", () => {
     expect(mapped.environment).toEqual({
       id: "env_1",
       name: "Worktree",
-      branchName: "bb/feature",
-      path: "/repos/bb/.worktrees/feature",
+      branchName: "pult/feature",
+      path: "/repos/pult/.worktrees/feature",
       isWorktree: true,
       providerId: "git-worktree",
       workspaceDisplayKind: "managed-worktree",

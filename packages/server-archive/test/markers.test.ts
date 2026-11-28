@@ -1,6 +1,6 @@
 import { readdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { makeTempDir } from "@bb/test-helpers";
+import { makeTempDir } from "@pult/test-helpers";
 import { describe, expect, it } from "vitest";
 import {
   LAST_SERVER_MOVE_FILE_NAME,
@@ -28,10 +28,10 @@ const MOVED_FILE: ServerMovedFile = {
   fromHostId: "host-old",
   toHostId: "host-new",
   toHostName: "desktop",
-  serverUrl: "https://bb.example",
+  serverUrl: "https://pult.example",
   mode: "connect",
   connectHandle: "sawyer",
-  oldCopyEntries: ["bb.db", "attachments", "plugins/docs/data.db"],
+  oldCopyEntries: ["pult.db", "attachments", "plugins/docs/data.db"],
 };
 
 const IMPORT_FILE: ServerImportFile = {
@@ -39,11 +39,11 @@ const IMPORT_FILE: ServerImportFile = {
   kind: "move",
   moveId: "move-1",
   activationToken: "activation-token-0123456789",
-  sourceDataDir: "/home/old/.bb",
+  sourceDataDir: "/home/old/.pult",
   sourceServerHostId: "host-old",
   targetHostId: "host-new",
   serverUrl: null,
-  importedEntries: ["bb.db", "config.json"],
+  importedEntries: ["pult.db", "config.json"],
   createdAt: 1_757_000_000_000,
   fixupsAppliedAt: null,
 };
@@ -88,7 +88,7 @@ describe("server move marker files", () => {
     }
   });
 
-  it("round trips the bb connect hold with mode 0600 and removes it once", async () => {
+  it("round trips the Pult connect hold with mode 0600 and removes it once", async () => {
     const dataDir = await makeTempDir();
     expect(SERVER_CONNECT_HOLD_FILE_NAME).toBe("server-connect-hold.json");
     expect(await readServerConnectHoldFile(dataDir)).toBeNull();
@@ -134,7 +134,7 @@ describe("server move marker files", () => {
     await expect(readServerImportFile(dataDir)).rejects.toThrow(/Invalid/u);
   });
 
-  it("reads a marker that an older bb wrote with per-child plugins/runtime roots", async () => {
+  it("reads a marker that an older Pult wrote with per-child plugins/runtime roots", async () => {
     const dataDir = await makeTempDir();
     const olderMarker = {
       ...MOVED_FILE,

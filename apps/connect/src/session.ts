@@ -11,7 +11,7 @@ import {
   session,
   sha256Hex,
   first,
-} from "@bb/connect-db";
+} from "@pult/connect-db";
 
 const LABEL_TTL_MS = 60_000;
 const LABEL_MISS_TTL_MS = 15_000;

@@ -3,13 +3,13 @@
   "name": "input-otp",
   "type": "registry:ui",
   "title": "input-otp",
-  "description": "BB ui \"input-otp\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"input-otp\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "dependencies": [
     "input-otp"
   ],
   "registryDependencies": [
-    "@bb/icon",
-    "@bb/utils"
+    "@pult/icon",
+    "@pult/utils"
   ],
   "files": [
     {

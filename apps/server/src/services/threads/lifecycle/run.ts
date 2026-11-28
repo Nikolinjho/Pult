@@ -10,13 +10,13 @@ import {
   type DbQueryConnection,
   type DbTransaction,
   type StoredThreadRunState,
-} from "@bb/db";
+} from "@pult/db";
 import {
   threadScope,
   turnScope,
   type Thread,
   type ThreadEventType,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   AppDeps,
   LoggedPendingInteractionWorkSessionDeps,

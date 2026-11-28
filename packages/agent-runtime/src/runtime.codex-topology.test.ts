@@ -12,12 +12,12 @@ import {
   onTestFinished,
   vi,
 } from "vitest";
-import type { ThreadEvent } from "@bb/domain";
+import type { ThreadEvent } from "@pult/domain";
 import {
   createProcessLifeline,
   trackChildProcesses,
   type ProcessLifeline,
-} from "@bb/test-helpers";
+} from "@pult/test-helpers";
 import { createAgentRuntime } from "./runtime.js";
 import {
   createScriptedEchoLaunch,
@@ -61,7 +61,7 @@ describe("codex process topology", () => {
   const runtimes: AgentRuntime[] = [];
 
   beforeEach(async () => {
-    workspaceDir = mkdtempSync(join(tmpdir(), "bb-codex-topology-"));
+    workspaceDir = mkdtempSync(join(tmpdir(), "pult-codex-topology-"));
     lifeline = await createProcessLifeline();
   });
 
@@ -106,8 +106,8 @@ describe("codex process topology", () => {
       createAgentRuntime({
         workspacePath: workspaceDir,
         env: {
-          BB_CODEX_BRIDGE_APP_SERVER_COMMAND: process.execPath,
-          BB_CODEX_BRIDGE_APP_SERVER_ARGS: JSON.stringify([
+          PULT_CODEX_BRIDGE_APP_SERVER_COMMAND: process.execPath,
+          PULT_CODEX_BRIDGE_APP_SERVER_ARGS: JSON.stringify([
             "--import",
             pathToFileURL(lifelinePreloadPath).href,
             fakeAppServerPath,

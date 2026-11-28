@@ -7,7 +7,7 @@ import {
   retryAvailabilitySchema,
   type RetryAvailability,
 } from "./src/retry-contract.js";
-import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import type { BbPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
   RETRY_CONFIRMATION_RENDERER_ID,
@@ -38,8 +38,8 @@ function maximumWaitMs(value: string): number | null {
   }
 }
 
-export default async function plugin(bb: BbPluginApi) {
-  const settings = bb.settings.define({
+export default async function plugin(pult: BbPluginApi) {
+  const settings = pult.settings.define({
     maximumWait: {
       type: "select",
       label: "Maximum automatic wait",
@@ -62,10 +62,10 @@ export default async function plugin(bb: BbPluginApi) {
     retrySettings = next;
   });
 
-  bb.rpc.register(
+  pult.rpc.register(
     retryDiagnosticContract,
     {
-      "decision.get": ({ threadId }) => readRetryDiagnostic(bb, threadId),
+      "decision.get": ({ threadId }) => readRetryDiagnostic(pult, threadId),
     },
     {
       experimental_discoverable: true,
@@ -73,15 +73,15 @@ export default async function plugin(bb: BbPluginApi) {
         "The last automatic retry decision for a thread, recorded after a scheduled retry is queued. A plugin that re-runs failed work waits for the decision on its failed request before re-running it.",
     },
   );
-  bb.events.on("turn.failed", async (event) => {
+  pult.events.on("turn.failed", async (event) => {
     let availability: RetryAvailability = { kind: "not-routed" };
     if (isRateLimitFailure(event)) {
-      const sources = await bb.sdk.plugins.experimental_discoverRpc({
+      const sources = await pult.sdk.plugins.experimental_discoverRpc({
         method: retryAvailabilityMethod,
       });
       for (const source of sources) {
         try {
-          const result = await bb.sdk.plugins.callRpc({
+          const result = await pult.sdk.plugins.callRpc({
             pluginId: source.pluginId,
             method: retryAvailabilityMethod,
             input: { threadId: event.threadId, requestId: event.requestId },
@@ -93,7 +93,7 @@ export default async function plugin(bb: BbPluginApi) {
             break;
           }
         } catch (error) {
-          bb.log.warn(
+          pult.log.warn(
             `Retry availability failed for ${event.threadId}: ${String(error)}`,
           );
           availability = { kind: "unavailable", reason: "source-unavailable" };
@@ -108,7 +108,7 @@ export default async function plugin(bb: BbPluginApi) {
       random: Math.random(),
     });
     const recordDecision = (recorded: RetryDecision) =>
-      bb.storage.kv.set(`decision:${event.threadId}`, {
+      pult.storage.kv.set(`decision:${event.threadId}`, {
         requestId: event.requestId,
         observedAt: Date.now(),
         availability,
@@ -116,13 +116,13 @@ export default async function plugin(bb: BbPluginApi) {
       });
     if (decision.kind === "decline") {
       await recordDecision(decision);
-      bb.log.info(
+      pult.log.info(
         `Automatic retry skipped for ${event.threadId}: ${decision.reason}${availability.kind === "unavailable" ? ` (${availability.reason})` : ""}.`,
       );
       return;
     }
     const queueRetry = async () => {
-      await bb.sdk.threads.retry({
+      await pult.sdk.threads.retry({
         threadId: event.threadId,
         turnRequestId: event.requestId,
         sendAt: decision.sendAt,
@@ -132,13 +132,13 @@ export default async function plugin(bb: BbPluginApi) {
     };
     const { maximumContextTokens } = retrySettings;
     if (decision.reason === "Rate limited" && maximumContextTokens > 0) {
-      const context = await bb.sdk.threads
+      const context = await pult.sdk.threads
         .context({
           threadId: event.threadId,
           signal: AbortSignal.timeout(5_000),
         })
         .catch((error: unknown) => {
-          bb.log.warn(
+          pult.log.warn(
             `Could not read retry context for ${event.threadId}: ${String(error)}`,
           );
           return null;
@@ -149,7 +149,7 @@ export default async function plugin(bb: BbPluginApi) {
           kind: "decline",
           reason: "context-requires-manual-retry",
         });
-        const confirmation = bb.ui.requestInput({
+        const confirmation = pult.ui.requestInput({
           threadId: event.threadId,
           rendererId: RETRY_CONFIRMATION_RENDERER_ID,
           title: "Retry this conversation?",
@@ -178,7 +178,7 @@ export default async function plugin(bb: BbPluginApi) {
             if (answer.success && answer.data.confirm) await queueRetry();
           })
           .catch((error: unknown) => {
-            bb.log.warn(
+            pult.log.warn(
               `Could not confirm retry for ${event.threadId}: ${String(error)}`,
             );
           });
@@ -188,5 +188,5 @@ export default async function plugin(bb: BbPluginApi) {
     await queueRetry();
   });
 
-  registerProviderRetryCli(bb);
+  registerProviderRetryCli(pult);
 }

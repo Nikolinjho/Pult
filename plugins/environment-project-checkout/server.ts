@@ -1,11 +1,11 @@
 import { setTimeout as delay } from "node:timers/promises";
-import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import type { BbPluginApi } from "@pult/plugin-sdk";
 import type {
   PluginEnvironmentProviderCreateContext,
   PluginEnvironmentProviderCreateResult,
   PluginEnvironmentProviderProgress,
-} from "@get-bb/plugin-sdk/environment-provider";
-import { reportHostProgress } from "bb-environment-provider-host/progress";
+} from "@pult/plugin-sdk/environment-provider";
+import { reportHostProgress } from "pult-environment-provider-host/progress";
 import { z } from "zod";
 import {
   checkoutBranchSelectionSchema,
@@ -45,8 +45,8 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export default async function checkoutPlugin(bb: BbPluginApi): Promise<void> {
-  const host = bb.hosts.experimental_client({
+export default async function checkoutPlugin(pult: BbPluginApi): Promise<void> {
+  const host = pult.hosts.experimental_client({
     contract: checkoutHostContract,
     experimental_signals: checkoutHostSignals,
   });
@@ -61,10 +61,10 @@ export default async function checkoutPlugin(bb: BbPluginApi): Promise<void> {
     hostId: string;
     path: string;
   }) {
-    const environments: Awaited<ReturnType<typeof bb.sdk.environments.list>> =
+    const environments: Awaited<ReturnType<typeof pult.sdk.environments.list>> =
       [];
     for (let offset = 0; ; offset += LIST_PAGE_SIZE) {
-      const page = await bb.sdk.environments.list({
+      const page = await pult.sdk.environments.list({
         hostId: args.hostId,
         path: args.path,
         limit: LIST_PAGE_SIZE,
@@ -81,7 +81,7 @@ export default async function checkoutPlugin(bb: BbPluginApi): Promise<void> {
   }): Promise<boolean> {
     for (const row of await listEnvironmentsAtPath(args)) {
       for (let offset = 0; ; offset += LIST_PAGE_SIZE) {
-        const threads = await bb.sdk.threads.list({
+        const threads = await pult.sdk.threads.list({
           environmentId: row.id,
           archived: false,
           limit: LIST_PAGE_SIZE,
@@ -197,7 +197,7 @@ export default async function checkoutPlugin(bb: BbPluginApi): Promise<void> {
     }
   }
 
-  bb.experimental_environments.register({
+  pult.experimental_environments.register({
     apiVersion: 2,
     id: PROJECT_CHECKOUT_ENVIRONMENT_PROVIDER_ID,
     displayName: "Project checkout",

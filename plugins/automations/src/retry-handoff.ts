@@ -1,4 +1,4 @@
-import { experimental_BbHttpError, type BbPluginApi } from "@get-bb/plugin-sdk";
+import { experimental_BbHttpError, type BbPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 
 export const RETRY_DECISION_WAIT_MS = 60_000;
@@ -42,15 +42,15 @@ function isThreadGoneError(error: unknown): boolean {
 }
 
 async function readProviderRetryDecision(
-  bb: RetryHandoffApi,
+  pult: RetryHandoffApi,
   threadId: string,
 ): Promise<z.infer<typeof providerRetryDecisionSchema> | "absent"> {
-  const sources = await bb.sdk.plugins.experimental_discoverRpc({
+  const sources = await pult.sdk.plugins.experimental_discoverRpc({
     pluginId: PROVIDER_RETRY_PLUGIN_ID,
     method: PROVIDER_RETRY_DECISION_METHOD,
   });
   if (sources.length === 0) return "absent";
-  return bb.sdk.plugins.callRpc({
+  return pult.sdk.plugins.callRpc({
     pluginId: PROVIDER_RETRY_PLUGIN_ID,
     method: PROVIDER_RETRY_DECISION_METHOD,
     input: { threadId },
@@ -60,13 +60,13 @@ async function readProviderRetryDecision(
 }
 
 export async function readRetryHandoff(
-  bb: RetryHandoffApi,
+  pult: RetryHandoffApi,
   args: { threadId: string; failedAt: number; now: number },
 ): Promise<RetryHandoff> {
   const { threadId } = args;
   let thread;
   try {
-    thread = await bb.sdk.threads.get({ threadId });
+    thread = await pult.sdk.threads.get({ threadId });
   } catch (error) {
     if (isThreadGoneError(error)) return { kind: "re-run" };
     throw error;
@@ -74,8 +74,8 @@ export async function readRetryHandoff(
   if (thread.archivedAt !== null || thread.deletedAt !== null) {
     return { kind: "re-run" };
   }
-  const decision = await readProviderRetryDecision(bb, threadId);
-  const queued = (await bb.sdk.threads.queue.list({ threadId })).find(
+  const decision = await readProviderRetryDecision(pult, threadId);
+  const queued = (await pult.sdk.threads.queue.list({ threadId })).find(
     (row) => row.payload.kind === "retry",
   );
   if (queued?.payload.kind === "retry") {
@@ -84,7 +84,7 @@ export async function readRetryHandoff(
       reason: `a retry (${queued.payload.reason}) is queued in thread ${threadId}`,
     };
   }
-  const [latest] = await bb.sdk.threads.events.list({
+  const [latest] = await pult.sdk.threads.events.list({
     threadId,
     types: ["client/turn/requested"],
     order: "desc",

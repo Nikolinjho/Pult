@@ -4,7 +4,7 @@ import {
   defaultAppSettings,
   defaultExperiments,
   earlyAdopterExperiments,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   getExperiments,
   setAppSettings,

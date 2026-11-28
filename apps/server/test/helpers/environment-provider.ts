@@ -3,14 +3,14 @@ import {
   type TestEnvironmentProviderContext,
   type TestProviderDecision,
 } from "./provider-decisions.js";
-import type { PluginEnvironmentValidateDecision } from "@get-bb/plugin-sdk";
-import type { PluginEnvironmentProviderAvailability } from "@get-bb/plugin-sdk/environment-provider";
+import type { PluginEnvironmentValidateDecision } from "@pult/plugin-sdk";
+import type { PluginEnvironmentProviderAvailability } from "@pult/plugin-sdk/environment-provider";
 import { expect, onTestFinished, vi } from "vitest";
 import {
   validatePluginEnvironmentProviderDeclaration,
   type NormalizedPluginEnvironmentProvider,
   type PluginEnvironmentProviderV1ValidateContext,
-} from "@get-bb/plugin-sdk/internal/host-policy";
+} from "@pult/plugin-sdk/internal/host-policy";
 import { z } from "zod";
 import {
   setPluginEnvironmentProviderBridge,
@@ -19,7 +19,7 @@ import {
 import { DEFAULT_ENVIRONMENT_PROVIDER_ID } from "../../src/services/environments/environment-provider-ids.js";
 import { invokePluginInline } from "../../src/services/plugins/plugin-hook-registry.js";
 import { clearAllThreadProvisionSchedules } from "../../src/services/threads/thread-startup-store.js";
-import { gitBranchSelectionSchema } from "@bb/domain";
+import { gitBranchSelectionSchema } from "@pult/domain";
 
 export interface FakeEnvironmentProvider {
   contexts: TestEnvironmentProviderContext[];

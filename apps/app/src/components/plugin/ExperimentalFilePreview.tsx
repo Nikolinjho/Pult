@@ -2,8 +2,8 @@ import { useMemo } from "react";
 import type {
   ExperimentalFilePreviewProps,
   ExperimentalLiveFileTarget,
-} from "@get-bb/plugin-sdk";
-import { getEnvironmentFilePreviewSourceAtRef } from "@bb/client-core";
+} from "@pult/plugin-sdk";
+import { getEnvironmentFilePreviewSourceAtRef } from "@pult/client-core";
 import { useAppNavigationHost } from "@/lib/app-navigation-host";
 import { normalizeExperimentalLiveFileTarget } from "@/lib/live-file-navigation";
 import { useLiveFileOpenTargets } from "@/hooks/useLiveFileOpenTargets";

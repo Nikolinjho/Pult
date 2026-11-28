@@ -3,17 +3,17 @@ import type {
   ProviderCliInstallActionKind,
   ProviderCliInstallEvent,
   ProviderCliKey,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import type { ProviderCliInstallLogDialogState } from "@/components/dialogs/ProviderCliInstallLogDialog";
 import type { ProviderCliActionableIssue } from "@/components/provider-cli/provider-cli-install";
-import { BbRequestTimeoutError } from "@bb/sdk/browser";
-import { terminalOutputToPlainText } from "@bb/text-utils";
+import { PultRequestTimeoutError } from "@pult/sdk/browser";
+import { terminalOutputToPlainText } from "@pult/text-utils";
 import { appToast } from "@/components/ui/app-toast";
 import { invalidateHostProviderCliStatus } from "@/hooks/cache-owners/provider-cli-status-cache-owner";
 import { invalidateSystemExecutionOptions } from "@/hooks/cache-owners/system-cache-effects";
 import { asHttpError, getHttpErrorMessage } from "@/lib/http-error";
 import { sdk } from "@/lib/sdk";
-import type { OnboardingFailureDetail } from "@bb/server-contract";
+import type { OnboardingFailureDetail } from "@pult/server-contract";
 import { classifyProviderCliInstallFailure } from "@/components/provider-cli/provider-cli-install-failure";
 import {
   operationFailureReason,
@@ -172,7 +172,7 @@ function describeInstallRequestFailure(error: unknown): {
   const httpError = asHttpError(error);
   const connectionLost =
     httpError === null
-      ? error instanceof TypeError || error instanceof BbRequestTimeoutError
+      ? error instanceof TypeError || error instanceof PultRequestTimeoutError
       : CONNECTION_LOST_HTTP_STATUSES.has(httpError.status) ||
         httpError.code === "provider_cli_install_job_not_found";
   if (connectionLost) {

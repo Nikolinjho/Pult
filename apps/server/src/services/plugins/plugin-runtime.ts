@@ -9,14 +9,14 @@ import {
   PLUGIN_SDK_VERSION,
   type Thread,
   type ThreadQueuedMessage,
-} from "@bb/domain";
+} from "@pult/domain";
 import { createPluginEventLog, logPluginBuildWarnings } from "./plugin-log.js";
 import type { MachineEnrollmentService } from "../machines/machine-services.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 import {
   providerWithoutBridgeMessage,
   type NormalizedPluginProviderDeclaration,
-} from "@get-bb/plugin-sdk/internal/host-policy";
+} from "@pult/plugin-sdk/internal/host-policy";
 import { createHash, randomUUID } from "node:crypto";
 import {
   createReadStream,
@@ -31,8 +31,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire, registerHooks } from "node:module";
 import { performance } from "node:perf_hooks";
 import semver from "semver";
-import { HOST_ARTIFACT_MAX_BYTES } from "@bb/host-daemon-contract/protocol";
-import { buildPluginApp } from "@bb/plugin-build";
+import { HOST_ARTIFACT_MAX_BYTES } from "@pult/host-daemon-contract/protocol";
+import { buildPluginApp } from "@pult/plugin-build";
 import { PluginHostArtifactRegistry } from "./plugin-host-artifact-registry.js";
 import { getPluginBuildToolchain } from "./build-toolchain.js";
 import {
@@ -40,7 +40,7 @@ import {
   isMutableArtifactStale,
   isMutablePluginHostReusable,
 } from "./mutable-plugin-artifacts.js";
-import { createNodeBbSdk, type BbSdk } from "@bb/sdk";
+import { createNodePultSdk, type PultSdk } from "@pult/sdk";
 import {
   getInstalledPlugin,
   getPluginSafeMode,
@@ -49,9 +49,9 @@ import {
   prunePluginSchedules,
   upsertPluginSchedule,
   type InstalledPluginRow,
-} from "@bb/db";
+} from "@pult/db";
 import { toThreadResponseFromThread } from "../threads/thread-runtime-display.js";
-import { threadOfEvent } from "@get-bb/plugin-sdk/internal/thread-event-gate";
+import { threadOfEvent } from "@pult/plugin-sdk/internal/thread-event-gate";
 import {
   brandingAssetHash,
   loadPluginAppBundle,
@@ -76,7 +76,7 @@ import {
 import type {
   PluginHookName,
   PluginSettingDescriptors,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import type {
   PluginHookInvocation,
   PluginHookRegistration,
@@ -98,7 +98,7 @@ import {
 import type {
   PluginHandlerStats,
   PluginRuntimeStatus,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type {
   LoadedPlugin,
   PluginServiceDeps,
@@ -113,12 +113,12 @@ import { buildCachedPluginServer } from "./plugin-server-cache.js";
 import { createPluginRpcCallerRegistry } from "./plugin-rpc-caller.js";
 import { ApiError } from "../../errors.js";
 import { pluginSdkRuntimeEntry } from "./plugin-sdk-local-package.js";
-import { LEGACY_SDK_SPECIFIERS } from "@bb/config/legacy-names";
+import { LEGACY_SDK_SPECIFIERS } from "@pult/config/legacy-names";
 
 const serverRuntimeDir = dirname(fileURLToPath(import.meta.url));
 const zodRuntimePath = join(serverRuntimeDir, "zod-runtime.js");
 const PLUGIN_SDK_SPECIFIERS: readonly string[] = [
-  ...new Set(["@get-bb/plugin-sdk", ...LEGACY_SDK_SPECIFIERS]),
+  ...new Set(["@pult/plugin-sdk", ...LEGACY_SDK_SPECIFIERS]),
 ];
 const ZOD_SPECIFIER = "zod";
 
@@ -170,7 +170,7 @@ interface MutableRoot {
 
 const mutableRoots = new Map<string, MutableRoot>();
 const builtinZodParentUrls = new Set<string>();
-const MUTABLE_ROOT_MARKER = /[?&]bbPluginLoad=(\d+)\.(\d+)/;
+const MUTABLE_ROOT_MARKER = /[?&]pultPluginLoad=(\d+)\.(\d+)/;
 let nextMutableRootId = 1;
 let nextMutableRootEpoch = 1;
 let mutableRootHooks: { deregister: () => void } | null = null;
@@ -215,7 +215,7 @@ function registerMutableRootHooks(): void {
       const separator = resolved.url.includes("?") ? "&" : "?";
       return {
         ...resolved,
-        url: `${resolved.url}${separator}bbPluginLoad=${match.id}.${epoch}`,
+        url: `${resolved.url}${separator}pultPluginLoad=${match.id}.${epoch}`,
         shortCircuit: true,
       };
     },
@@ -472,7 +472,7 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
   const needsConfiguration = new Map<string, string>();
   const registrationProblems = new Map<string, string>();
   const handlerStats = new Map<string, PluginHandlerStats>();
-  let boundSdk: BbSdk | undefined;
+  let boundSdk: PultSdk | undefined;
   let boundLoopbackBaseUrl: string | undefined;
   const rpcCallers = createPluginRpcCallerRegistry();
   let loadHold: PluginLoadHold | null = null;
@@ -1169,7 +1169,7 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
   }
 
   function checkEngineRange(manifest: PluginManifest): string | undefined {
-    if (!manifest.bbEngineRange) return undefined;
+    if (!manifest.pultEngineRange) return undefined;
     const version = semver.coerce(deps.appVersion);
     if (!version) {
       logger.warn(
@@ -1180,16 +1180,16 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
     if (version.major === 0 && version.minor === 0 && version.patch === 0) {
       return undefined;
     }
-    if (!semver.satisfies(version, manifest.bbEngineRange)) {
-      return `requires bb ${manifest.bbEngineRange}, this is ${version.version}`;
+    if (!semver.satisfies(version, manifest.pultEngineRange)) {
+      return `requires Pult ${manifest.pultEngineRange}, this is ${version.version}`;
     }
     return undefined;
   }
 
   function checkPluginSdkRange(manifest: PluginManifest): string | undefined {
-    if (!manifest.bbPluginSdkRange) return undefined;
-    if (!isPluginSdkRangeSatisfied(manifest.bbPluginSdkRange)) {
-      return pluginSdkRangeProblem(manifest.bbPluginSdkRange);
+    if (!manifest.pultPluginSdkRange) return undefined;
+    if (!isPluginSdkRangeSatisfied(manifest.pultPluginSdkRange)) {
+      return pluginSdkRangeProblem(manifest.pultPluginSdkRange);
     }
     return undefined;
   }
@@ -1340,7 +1340,7 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
           dataDir: deps.dataDir,
           pluginId: row.id,
           sdkVersion: PLUGIN_SDK_VERSION,
-          bbVersion: deps.appVersion,
+          pultVersion: deps.appVersion,
           validatedConfig: {
             serverEntry,
             packageName: manifest.packageName,
@@ -1505,14 +1505,14 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
           pluginId: row.id,
           pluginVersion: manifest.version,
           rootDir: row.rootDir,
-          bbVersion: deps.appVersion,
+          pultVersion: deps.appVersion,
         }))
       ) {
         await buildMutablePluginHost({
           dataDir: deps.dataDir,
           pluginId: row.id,
           rootDir: row.rootDir,
-          bbVersion: deps.appVersion,
+          pultVersion: deps.appVersion,
           toolchain: await getPluginBuildToolchain(deps),
         });
         setDevBuildProblem(row.id, "host", null);
@@ -1785,7 +1785,7 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
     args: SafeModeActivationRefusalArgs,
   ): string | null {
     if (isSafeModeExempt(args) || !getPluginSafeMode(deps.db)) return null;
-    return `plugin safe mode is on; turn it off with \`bb plugin safe-mode off\` before you ${args.action} "${args.pluginId}"`;
+    return `plugin safe mode is on; turn it off with \`pult plugin safe-mode off\` before you ${args.action} "${args.pluginId}"`;
   }
 
   async function loadOne(row: InstalledPluginRow): Promise<string | null> {
@@ -2017,7 +2017,7 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
       callPluginHost: (args) => {
         if (hostArtifactCandidate === null) {
           throw new Error(
-            `plugin "${row.id}" does not declare a bb.host entry`,
+            `plugin "${row.id}" does not declare a pult.host entry`,
           );
         }
         if (!deps.callPluginHost) {
@@ -2124,7 +2124,7 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
       const factory = mod.default;
       if (typeof factory !== "function") {
         throw new Error(
-          `server entry must default-export a factory (bb) => void, got ${typeof factory}`,
+          `server entry must default-export a factory (pult) => void, got ${typeof factory}`,
         );
       }
       await pluginCodeContext.run(row.id, () =>
@@ -2140,7 +2140,7 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
       await discardCandidate(plugin);
       let message = error instanceof Error ? error.message : String(error);
       if (/ERR_DLOPEN_FAILED|\.node/.test(message)) {
-        message += " (native dependencies are not supported in BB plugins)";
+        message += " (native dependencies are not supported in Pult plugins)";
       }
       if (previous !== undefined) {
         setStatus(row.id, "running", `reload failed: ${message}`);
@@ -2356,7 +2356,7 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
   }
 
   function bindSdk(args: { baseUrl: string }): void {
-    boundSdk = createNodeBbSdk({ baseUrl: args.baseUrl });
+    boundSdk = createNodePultSdk({ baseUrl: args.baseUrl });
     boundLoopbackBaseUrl = args.baseUrl;
   }
 

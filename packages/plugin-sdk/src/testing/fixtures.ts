@@ -7,7 +7,7 @@ import type {
   MessageDispatchHookContext,
   PluginAgentConfigurationContext,
   PluginThreadEventPayloads,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 
 type HostResponse = Awaited<
   ReturnType<BbPluginApi["sdk"]["hosts"]["list"]>
@@ -59,7 +59,7 @@ type MessageDispatchHookContextOverrides = Omit<
 };
 
 /**
- * A complete, deterministic host response for faking `bb.sdk.hosts.list()`
+ * A complete, deterministic host response for faking `pult.sdk.hosts.list()`
  * and environment-provider contexts. Override only the fields the test cares
  * about. If the contract grows a required field, this builder fails
  * typecheck — update the default here.
@@ -405,7 +405,7 @@ export interface ExperimentalActionContextFixture extends ExperimentalPluginActi
 /**
  * A complete callback context for tests that call a command, thread action,
  * message action or composer callback directly, so a test lists only the
- * members it uses and keeps compiling when bb adds one. Defaults record each
+ * members it uses and keeps compiling when Pult adds one. Defaults record each
  * call in `calls`: `threadRequests` methods resolve, `composer` is null, `navigate`
  * methods return false, `panel` is {@link makePanelController}'s, and `sdk`
  * methods reject because a test that reads data should stub it. Spread the

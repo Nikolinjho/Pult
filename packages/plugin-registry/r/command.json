@@ -3,16 +3,16 @@
   "name": "command",
   "type": "registry:ui",
   "title": "command",
-  "description": "BB ui \"command\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"command\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "dependencies": [
     "@radix-ui/react-dialog",
     "cmdk"
   ],
   "registryDependencies": [
-    "@bb/coarse-pointer-sizing",
-    "@bb/dialog",
-    "@bb/icon",
-    "@bb/utils"
+    "@pult/coarse-pointer-sizing",
+    "@pult/dialog",
+    "@pult/icon",
+    "@pult/utils"
   ],
   "files": [
     {

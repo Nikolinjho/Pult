@@ -76,9 +76,9 @@ import type {
   QueuedMessageSystemNotice,
   ThreadQueuedMessage,
   ThreadStatus,
-} from "@bb/domain";
-import { Button } from "@bb/shared-ui/button";
-import { Icon } from "@bb/shared-ui/icon";
+} from "@pult/domain";
+import { Button } from "@pult/shared-ui/button";
+import { Icon } from "@pult/shared-ui/icon";
 import {
   PROMPT_STACK_CARD_HEADER_BUTTON_CLASS,
   PromptStackCard,
@@ -86,10 +86,10 @@ import {
 import {
   PromptStackCollapseRow,
   useDisclosureFocusHandoff,
-} from "@bb/shared-ui/prompt-stack-disclosure";
-import { PROMPT_STACK_ROW_ACTION_TAKEOVER_CLASS } from "@bb/shared-ui/prompt-banner-actions";
+} from "@pult/shared-ui/prompt-stack-disclosure";
+import { PROMPT_STACK_ROW_ACTION_TAKEOVER_CLASS } from "@pult/shared-ui/prompt-banner-actions";
 import { useScrollOverflowState } from "@/components/thread/timeline/useScrollOverflowState";
-import { OverflowFade } from "@bb/shared-ui/overflow-fade";
+import { OverflowFade } from "@pult/shared-ui/overflow-fade";
 import { InlineMessageEditorFrame } from "@/components/promptbox/InlineMessageEditorFrame";
 import { useBottomAnchoredScroll } from "@/components/ui/bottom-anchored-scroll-body";
 import {
@@ -97,19 +97,19 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@bb/shared-ui/tooltip";
-import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
-import { cn } from "@bb/shared-ui/lib/utils";
+} from "@pult/shared-ui/tooltip";
+import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
+import { cn } from "@pult/shared-ui/lib/utils";
 import {
   countQueuedMessageAttachments,
   formatQueuedMessagePreview,
-} from "@bb/client-core";
+} from "@pult/client-core";
 import {
   collectLeadQueuedMessageGroupIds,
   preserveLeadQueuedMessageGroupAfterReorder,
   type QueuedMessageReorderRequest,
 } from "@/lib/queued-message-reorder";
-import type { PromptMentionLinkResolver } from "@bb/client-core";
+import type { PromptMentionLinkResolver } from "@pult/client-core";
 import {
   PromptMentionPill,
   shiftMentionsToTextRange,
@@ -246,7 +246,7 @@ const QUEUED_MARKDOWN_COMPONENTS: Components = {
   thead: ({ children }) => <span>{children}</span>,
   tr: ({ children }) => <span>{children} </span>,
   ul: ({ children }) => <span>{children}</span>,
-  "bb-prompt-mention": PromptMentionElement,
+  "pult-prompt-mention": PromptMentionElement,
 };
 
 function CompactQueuedMarkdownPreview({
@@ -1744,7 +1744,7 @@ export function QueuedMessagesList({
               data-queued-messages-system-count=""
               className="shrink-0 text-2xs text-subtle-foreground"
             >
-              · {systemNoticeCount} from bb
+              · {systemNoticeCount} from pult
             </span>
           )}
           {isExpanded ? null : (

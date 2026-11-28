@@ -30,9 +30,9 @@ import {
   isWellFormedOAuthCode,
   isWellFormedOAuthRefreshToken,
   first,
-} from "@bb/connect-db";
+} from "@pult/connect-db";
 import type { Env } from "./env.js";
-import { sliceUtf16Head } from "@bb/text-utils";
+import { sliceUtf16Head } from "@pult/text-utils";
 
 export const OAUTH_CLIENT_METADATA_MAX_BYTES = 5 * 1024;
 export const OAUTH_CLIENT_METADATA_TIMEOUT_MS = 5_000;

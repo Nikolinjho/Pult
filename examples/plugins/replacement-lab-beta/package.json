@@ -1,12 +1,12 @@
 {
-  "name": "bb-plugin-replacement-lab-beta",
+  "name": "pult-plugin-replacement-lab-beta",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "engines": {
     "bbPluginSdk": ">=0.4.3"
   },
-  "bb": {
+  "pult": {
     "name": "Replacement Lab Beta",
     "description": "A second provider for precedence and fallback testing.",
     "branding": {
@@ -20,7 +20,7 @@
     "lint:type-aware": "oxlint -c ../../../.oxlintrc.type-aware.json"
   },
   "devDependencies": {
-    "@get-bb/plugin-sdk": "workspace:*",
+    "@pult/plugin-sdk": "workspace:*",
     "@types/react": "^19.3.0",
     "react": "^19.3.1",
     "tsrs": "0.18.0-ts7.1.0-dev.20260929",

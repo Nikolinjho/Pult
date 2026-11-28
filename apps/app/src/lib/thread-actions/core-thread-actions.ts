@@ -4,13 +4,13 @@ import {
   type PluginThreadAction,
   type PluginThreadActionItemInput,
   type PluginThreadActionTarget,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { definePluginApp } from "@/lib/plugin-app-definition";
 import { copyToClipboard } from "@/lib/clipboard";
-import { useBbContext } from "@/lib/plugin-bb-context";
+import { useBbContext } from "@/lib/plugin-pult-context";
 import { useSidebarSplitLayout } from "@/lib/plugin-split-layout";
 import { collectCoreContributionSlots } from "@/lib/core-contributions";
-import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
+import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { appToast } from "@/components/ui/app-toast";
 import { showMutationErrorToast } from "@/lib/mutation-errors";
 import { getThreadRoutePath } from "@/lib/route-paths";

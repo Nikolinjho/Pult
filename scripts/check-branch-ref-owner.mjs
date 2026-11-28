@@ -12,8 +12,8 @@ export const BRANCH_REF_ALLOWLIST = {
     "A fresh marketplace clone has only the default local branch, so a named branch exists only on origin. Server-side, outside the host package.",
   "apps/server/src/services/plugins/plugin-updates.ts":
     "Classifies a ref in a fresh plugin clone as a branch; it does not choose between local and origin.",
-  "packages/bb-app/src/app-update/source-checkout.ts":
-    "Checks that a self-update fast-forwards bb's own source checkout; no branch is chosen.",
+  "packages/pult-app/src/app-update/source-checkout.ts":
+    "Checks that a self-update fast-forwards Pult's own source checkout; no branch is chosen.",
   "packages/environment-provider-host/src/branch-options.ts":
     "Pins origin's default branch to the top of the branch picker; it does not choose a base.",
   "plugins/environment-project-checkout/host/checkout.ts":
@@ -62,7 +62,7 @@ export function findBranchRefProblems(files, allowlist = BRANCH_REF_ALLOWLIST) {
     const count = text.match(branchRefPatternRegex())?.length ?? 0;
     if (count > 0) {
       problems.push(
-        `${path}: builds origin/<name> refs or runs merge-base --is-ancestor (${count}). Use resolveBranchRef or branchRefCandidates from bb-environment-provider-host/git, or allowlist it with a reason.`,
+        `${path}: builds origin/<name> refs or runs merge-base --is-ancestor (${count}). Use resolveBranchRef or branchRefCandidates from pult-environment-provider-host/git, or allowlist it with a reason.`,
       );
     }
   }

@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TooltipProvider } from "@bb/shared-ui/tooltip";
+import { TooltipProvider } from "@pult/shared-ui/tooltip";
 import {
   DevicesStep,
   AgentInstallErrorDetails,
@@ -644,10 +644,10 @@ describe("Agent rows active at once", () => {
 });
 
 describe("DevicesStep", () => {
-  it("hides the machine section until bb connect is on", () => {
+  it("hides the machine section until Pult connect is on", () => {
     const props = {
       hostName: "bee",
-      connectSection: <li>bb connect</li>,
+      connectSection: <li>Pult connect</li>,
       addMachinePanel: null,
       onAddMachine: vi.fn(),
       onCloseAddMachine: vi.fn(),
@@ -674,7 +674,7 @@ describe("DevicesStep", () => {
     );
     expect(
       screen
-        .getByText("bb connect")
+        .getByText("Pult connect")
         .compareDocumentPosition(screen.getByText("Add another machine")) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -683,7 +683,7 @@ describe("DevicesStep", () => {
     expect(props.onAddMachine).toHaveBeenCalledOnce();
   });
 
-  it("adds no row of its own when bb connect contributes nothing", () => {
+  it("adds no row of its own when Pult connect contributes nothing", () => {
     render(
       <TooltipProvider>
         <DevicesStep

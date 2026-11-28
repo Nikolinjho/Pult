@@ -1,5 +1,5 @@
-import type { ThreadEvent } from "@bb/domain";
-import { getThreadEventScopeTurnId } from "@bb/domain";
+import type { ThreadEvent } from "@pult/domain";
+import { getThreadEventScopeTurnId } from "@pult/domain";
 
 type BufferedTextInstanceKind = "assistant" | "reasoning";
 

@@ -3,15 +3,15 @@
   "name": "resource-list",
   "type": "registry:ui",
   "title": "resource-list",
-  "description": "BB ui \"resource-list\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"resource-list\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/resource-atoms",
-    "@bb/resource-collection",
-    "@bb/resource-detail-controls",
-    "@bb/resource-detail-sections",
-    "@bb/resource-detail-shell",
-    "@bb/resource-row",
-    "@bb/resource-toolbar"
+    "@pult/resource-atoms",
+    "@pult/resource-collection",
+    "@pult/resource-detail-controls",
+    "@pult/resource-detail-sections",
+    "@pult/resource-detail-shell",
+    "@pult/resource-row",
+    "@pult/resource-toolbar"
   ],
   "files": [
     {

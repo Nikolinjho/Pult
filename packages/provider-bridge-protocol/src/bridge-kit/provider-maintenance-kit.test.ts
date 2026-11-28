@@ -18,7 +18,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe("provider maintenance kit", () => {
   it("reads a CLI version through a native launcher after closing stdin", async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), "bb cli version é-"));
+    const dir = await mkdtemp(path.join(tmpdir(), "pult cli version é-"));
     try {
       const script = path.join(dir, "version.cjs");
       await writeFile(
@@ -45,7 +45,7 @@ describe("provider maintenance kit", () => {
   it.skipIf(process.platform === "win32")(
     "probes with the bridge's own env when a caller passes none",
     async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), "bb-cli-probe-env-"));
+      const dir = await mkdtemp(path.join(tmpdir(), "pult-cli-probe-env-"));
       try {
         const executable = path.join(dir, "probe-cli");
         await writeFile(
@@ -161,7 +161,7 @@ describe("provider maintenance kit", () => {
     ["0.5.0-01", " >&2"],
     ["1.2.3-beta..1", ""],
   ])("returns null when --version reports %s", async (version, redirect) => {
-    const dir = await mkdtemp(path.join(tmpdir(), "bb-cli-invalid-version-"));
+    const dir = await mkdtemp(path.join(tmpdir(), "pult-cli-invalid-version-"));
     try {
       const executable = path.join(dir, "invalid-version-cli");
       await writeFile(

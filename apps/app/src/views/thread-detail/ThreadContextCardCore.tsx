@@ -3,10 +3,10 @@ import {
   experimental_THREAD_INFO_ROW_GROUPS,
   experimental_THREAD_INFO_SECTION_GROUPS,
   type ExperimentalThreadContextCardProps,
-} from "@get-bb/plugin-sdk";
-import { Icon } from "@bb/shared-ui/icon";
-import { InfoRowTime } from "@bb/shared-ui/info-list-row";
-import type { ThreadResponse } from "@bb/server-contract";
+} from "@pult/plugin-sdk";
+import { Icon } from "@pult/shared-ui/icon";
+import { InfoRowTime } from "@pult/shared-ui/info-list-row";
+import type { ThreadResponse } from "@pult/server-contract";
 import { ThreadContextCardRow } from "@/components/plugin/ThreadContextCardRow";
 import { SurfaceInfoSection } from "@/components/plugin/ThreadContextCardSection";
 import type {

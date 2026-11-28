@@ -11,7 +11,7 @@ import {
   RECOVERY_TEST_TIMEOUT_MS,
   TURN_TIMEOUT_MS,
 } from "./shared.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 function backgroundTaskStates(harness: IntegrationHarness, threadId: string) {
   return listEvents(harness.db, { threadId }).flatMap((row) => {

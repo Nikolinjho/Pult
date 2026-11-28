@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   experimental_matchesShortcutKey as matchesShortcutKey,
   type PluginNavPanelProps,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import { useProjects } from "./data.js";
 import {
   parseTasksRoute,

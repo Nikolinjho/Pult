@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { JsonObject } from "@bb/domain";
+import type { JsonObject } from "@pult/domain";
 import {
   THREAD_TIMELINE_WINDOW_FIELD_KEYS,
   TIMELINE_PAGE_FIELD_KEYS,

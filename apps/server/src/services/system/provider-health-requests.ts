@@ -1,7 +1,7 @@
 import type {
   HostDaemonBridgeLaunch,
   HostDaemonOnlineRpcResult,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import type { LoggedWorkSessionDeps } from "../../types.js";
 import { callHostRetryableOnlineRpc } from "../hosts/online-rpc.js";
 import { resolveHostProviderEnv } from "../plugins/plugin-agent-contributions.js";

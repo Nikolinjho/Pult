@@ -2,7 +2,7 @@
 
 import { act, cleanup, render } from "@testing-library/react";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
-import { makeThreadListEntry } from "@bb/test-helpers/domain-fixtures";
+import { makeThreadListEntry } from "@pult/test-helpers/domain-fixtures";
 import { ThreadRowMetadata } from "@/components/plugin/ThreadRowMetadata";
 import { toPluginSidebarThread } from "@/lib/plugin-sidebar-threads";
 import { makePluginRegistrationSet } from "@/test/fixtures/plugins";

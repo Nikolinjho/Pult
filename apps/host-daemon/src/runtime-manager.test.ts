@@ -3,16 +3,16 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import type { AgentRuntime, AgentRuntimeOptions } from "@bb/agent-runtime";
-import { type ThreadEvent, threadScope, turnScope } from "@bb/domain";
-import type { HostDaemonInjectedSkillSource } from "@bb/host-daemon-contract";
-import type { HostWatcher } from "@bb/host-watcher";
+import type { AgentRuntime, AgentRuntimeOptions } from "@pult/agent-runtime";
+import { type ThreadEvent, threadScope, turnScope } from "@pult/domain";
+import type { HostDaemonInjectedSkillSource } from "@pult/host-daemon-contract";
+import type { HostWatcher } from "@pult/host-watcher";
 import {
   provisionWorkspace,
   type HostWorkspace,
   type ProvisionWorkspaceArgs,
-} from "@bb/host-workspace";
-import { createDeferredPromise, initRepo, makeTempDir } from "@bb/test-helpers";
+} from "@pult/host-workspace";
+import { createDeferredPromise, initRepo, makeTempDir } from "@pult/test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   RuntimeManager,
@@ -403,7 +403,7 @@ describe("RuntimeManager", () => {
   });
 
   it("passes staged injected skill roots to created runtimes", async () => {
-    const dataDir = await makeTempDir("bb-runtime-manager-skills-");
+    const dataDir = await makeTempDir("pult-runtime-manager-skills-");
     const source = await writeInjectedSkillSource({
       dataDir,
       name: "release-notes",
@@ -448,7 +448,7 @@ describe("RuntimeManager", () => {
   });
 
   it("loads a thread command's skill catalog while that command retains an idle runtime", async () => {
-    const dataDir = await makeTempDir("bb-runtime-manager-command-skills-");
+    const dataDir = await makeTempDir("pult-runtime-manager-command-skills-");
     const source = await writeInjectedSkillSource({
       dataDir,
       name: "release-notes",
@@ -493,7 +493,7 @@ describe("RuntimeManager", () => {
   });
 
   it("does not reuse an idle runtime with a stale skill catalog hash", async () => {
-    const dataDir = await makeTempDir("bb-runtime-manager-skills-stale-");
+    const dataDir = await makeTempDir("pult-runtime-manager-skills-stale-");
     const source = await writeInjectedSkillSource({
       dataDir,
       name: "release-notes",
@@ -547,7 +547,7 @@ describe("RuntimeManager", () => {
   it.each(["catalog", "shell"] as const)(
     "retains one runtime when concurrent ensures overlap a %s replacement",
     async (invalidation) => {
-      const dataDir = await makeTempDir("bb-runtime-replacement-");
+      const dataDir = await makeTempDir("pult-runtime-replacement-");
       const source = await writeInjectedSkillSource({
         dataDir,
         name: "race-check",
@@ -613,7 +613,7 @@ describe("RuntimeManager", () => {
   );
 
   it("passes current roots through a busy runtime and replaces it once idle", async () => {
-    const dataDir = await makeTempDir("bb-runtime-manager-skills-defer-");
+    const dataDir = await makeTempDir("pult-runtime-manager-skills-defer-");
     const source = await writeInjectedSkillSource({
       dataDir,
       name: "release-notes",
@@ -674,7 +674,7 @@ describe("RuntimeManager", () => {
   });
 
   it("replaces an idle runtime that hosts the target thread and keeps the new staged catalog", async () => {
-    const dataDir = await makeTempDir("bb-runtime-manager-skills-idle-host-");
+    const dataDir = await makeTempDir("pult-runtime-manager-skills-idle-host-");
     const source = await writeInjectedSkillSource({
       dataDir,
       name: "release-notes",
@@ -724,7 +724,7 @@ describe("RuntimeManager", () => {
   });
 
   it("keeps the staged catalog of an environment still being created while another environment swaps catalogs", async () => {
-    const dataDir = await makeTempDir("bb-runtime-manager-skills-pending-");
+    const dataDir = await makeTempDir("pult-runtime-manager-skills-pending-");
     const sourceA = await writeInjectedSkillSource({
       dataDir,
       name: "release-notes",
@@ -792,7 +792,7 @@ describe("RuntimeManager", () => {
   });
 
   it("reuses a busy runtime for a target thread it does not host yet", async () => {
-    const dataDir = await makeTempDir("bb-runtime-manager-skills-unhosted-");
+    const dataDir = await makeTempDir("pult-runtime-manager-skills-unhosted-");
     const source = await writeInjectedSkillSource({
       dataDir,
       name: "release-notes",
@@ -858,7 +858,7 @@ describe("RuntimeManager", () => {
   });
 
   it("reuses a runtime pinned busy by a terminal when a thread brings skill sources", async () => {
-    const dataDir = await makeTempDir("bb-runtime-manager-skills-terminal-");
+    const dataDir = await makeTempDir("pult-runtime-manager-skills-terminal-");
     const source = await writeInjectedSkillSource({
       dataDir,
       name: "release-notes",
@@ -893,7 +893,7 @@ describe("RuntimeManager", () => {
   });
 
   it("rejects a stale skill catalog on a busy runtime when no thread targets it", async () => {
-    const dataDir = await makeTempDir("bb-runtime-manager-skills-conflict-");
+    const dataDir = await makeTempDir("pult-runtime-manager-skills-conflict-");
     const source = await writeInjectedSkillSource({
       dataDir,
       name: "release-notes",
@@ -933,23 +933,23 @@ describe("RuntimeManager", () => {
 
   it("gives each thread its own storage folder plus the git metadata of every linked worktree folder", async () => {
     const repoPath = await initRepo(
-      await makeTempDir("bb-runtime-manager-repo-"),
+      await makeTempDir("pult-runtime-manager-repo-"),
     );
     const otherRepoPath = await initRepo(
-      await makeTempDir("bb-runtime-manager-other-repo-"),
+      await makeTempDir("pult-runtime-manager-other-repo-"),
     );
-    const parentDir = await makeTempDir("bb-runtime-manager-unmanaged-wt-");
+    const parentDir = await makeTempDir("pult-runtime-manager-unmanaged-wt-");
     const worktreePath = path.join(parentDir, "env");
     const extraWorktreePath = path.join(parentDir, "extra");
-    const plainFolderPath = await makeTempDir("bb-runtime-manager-plain-");
-    await runGit(["worktree", "add", "-B", "bb/unmanaged", worktreePath], {
+    const plainFolderPath = await makeTempDir("pult-runtime-manager-plain-");
+    await runGit(["worktree", "add", "-B", "pult/unmanaged", worktreePath], {
       cwd: repoPath,
     });
-    await runGit(["worktree", "add", "-B", "bb/extra", extraWorktreePath], {
+    await runGit(["worktree", "add", "-B", "pult/extra", extraWorktreePath], {
       cwd: otherRepoPath,
     });
     const threadStorageRootPath = await makeTempDir(
-      "bb-runtime-manager-thread-storage-",
+      "pult-runtime-manager-thread-storage-",
     );
     const manager = new RuntimeManager({
       provisionWorkspace,
@@ -1023,14 +1023,14 @@ describe("RuntimeManager", () => {
   });
 
   it("forwards the bridge record-mode directory to provider processes but not the shell env", async () => {
-    vi.stubEnv("BB_PROVIDER_BRIDGE_RECORD_DIR", "/tmp/provider-recordings/raw");
+    vi.stubEnv("PULT_PROVIDER_BRIDGE_RECORD_DIR", "/tmp/provider-recordings/raw");
     const provisionWorkspace = createProvisionWorkspaceMock("/tmp/env-1");
     const createRuntime = vi.fn(() => createFakeRuntime());
     const manager = new RuntimeManager({
       provisionWorkspace,
       createRuntime,
       shellEnv: {
-        PATH: "/tmp/bb-bin:/usr/bin",
+        PATH: "/tmp/pult-bin:/usr/bin",
       },
     });
 
@@ -1042,10 +1042,10 @@ describe("RuntimeManager", () => {
     expect(createRuntime).toHaveBeenCalledWith(
       expect.objectContaining({
         env: {
-          PATH: "/tmp/bb-bin:/usr/bin",
-          BB_PROVIDER_BRIDGE_RECORD_DIR: "/tmp/provider-recordings/raw",
+          PATH: "/tmp/pult-bin:/usr/bin",
+          PULT_PROVIDER_BRIDGE_RECORD_DIR: "/tmp/provider-recordings/raw",
         },
-        shellEnv: { PATH: "/tmp/bb-bin:/usr/bin" },
+        shellEnv: { PATH: "/tmp/pult-bin:/usr/bin" },
       }),
     );
   });
@@ -1080,8 +1080,8 @@ describe("RuntimeManager", () => {
       provisionWorkspace,
       createRuntime,
       shellEnv: {
-        PATH: "/tmp/bb-bin:/home/me/.local/bin:/usr/bin",
-        BB_SERVER_URL: "http://127.0.0.1:3334",
+        PATH: "/tmp/pult-bin:/home/me/.local/bin:/usr/bin",
+        PULT_SERVER_URL: "http://127.0.0.1:3334",
         OPENAI_API_KEY: "test-openai-key",
       },
     });
@@ -1094,11 +1094,11 @@ describe("RuntimeManager", () => {
     expect(createRuntime).toHaveBeenCalledWith(
       expect.objectContaining({
         env: {
-          PATH: "/tmp/bb-bin:/home/me/.local/bin:/usr/bin",
+          PATH: "/tmp/pult-bin:/home/me/.local/bin:/usr/bin",
         },
         shellEnv: {
-          PATH: "/tmp/bb-bin:/home/me/.local/bin:/usr/bin",
-          BB_SERVER_URL: "http://127.0.0.1:3334",
+          PATH: "/tmp/pult-bin:/home/me/.local/bin:/usr/bin",
+          PULT_SERVER_URL: "http://127.0.0.1:3334",
           OPENAI_API_KEY: "test-openai-key",
         },
       }),
@@ -1106,7 +1106,7 @@ describe("RuntimeManager", () => {
   });
 
   it("recreates the provider maintenance runtime after base shell env changes", async () => {
-    const dataDir = await makeTempDir("bb-provider-maintenance-");
+    const dataDir = await makeTempDir("pult-provider-maintenance-");
     const firstRuntime = createFakeRuntime();
     const secondRuntime = createFakeRuntime();
     const createRuntime = vi
@@ -1125,7 +1125,7 @@ describe("RuntimeManager", () => {
     ).resolves.toBe(firstRuntime);
     await manager.replaceBaseShellEnv({
       PATH: "/new/bin:/usr/bin",
-      BB_SERVER_URL: "http://127.0.0.1:3334",
+      PULT_SERVER_URL: "http://127.0.0.1:3334",
     });
     await expect(
       manager.ensureProviderMaintenanceRuntime({ dataDir }),
@@ -1140,7 +1140,7 @@ describe("RuntimeManager", () => {
         },
         shellEnv: {
           PATH: "/new/bin:/usr/bin",
-          BB_SERVER_URL: "http://127.0.0.1:3334",
+          PULT_SERVER_URL: "http://127.0.0.1:3334",
         },
       }),
     );
@@ -1149,7 +1149,7 @@ describe("RuntimeManager", () => {
   it("shuts down provider maintenance workers after the request becomes idle", async () => {
     vi.useFakeTimers();
     try {
-      const dataDir = await makeTempDir("bb-provider-maintenance-idle-");
+      const dataDir = await makeTempDir("pult-provider-maintenance-idle-");
       const runtime = createFakeRuntime();
       const request = createDeferredPromise<void>();
       const requestStarted = createDeferredPromise<void>();
@@ -1181,7 +1181,7 @@ describe("RuntimeManager", () => {
   });
 
   it("retires a busy provider maintenance runtime after its requests finish when the shell env changes", async () => {
-    const dataDir = await makeTempDir("bb-provider-maintenance-retire-");
+    const dataDir = await makeTempDir("pult-provider-maintenance-retire-");
     const firstRuntime = createFakeRuntime();
     const secondRuntime = createFakeRuntime();
     const createRuntime = vi
@@ -1224,7 +1224,7 @@ describe("RuntimeManager", () => {
   });
 
   it("shuts down a busy retired provider maintenance runtime when the manager shuts down", async () => {
-    const dataDir = await makeTempDir("bb-provider-maintenance-shutdown-");
+    const dataDir = await makeTempDir("pult-provider-maintenance-shutdown-");
     const runtime = createFakeRuntime();
     const manager = new RuntimeManager({
       createRuntime: () => runtime,
@@ -1251,7 +1251,7 @@ describe("RuntimeManager", () => {
   });
 
   it("keeps runtimes when only fnm multishell PATH entries change", async () => {
-    const dataDir = await makeTempDir("bb-provider-maintenance-fnm-");
+    const dataDir = await makeTempDir("pult-provider-maintenance-fnm-");
     const runtime = createFakeRuntime();
     const createRuntime = vi.fn(() => runtime);
     const manager = new RuntimeManager({
@@ -1279,7 +1279,7 @@ describe("RuntimeManager", () => {
   });
 
   it("does not let stale provider maintenance creation replace a newer runtime", async () => {
-    const dataDir = await makeTempDir("bb-provider-maintenance-race-");
+    const dataDir = await makeTempDir("pult-provider-maintenance-race-");
     const staleRuntime = createFakeRuntime();
     const currentRuntime = createFakeRuntime();
     const staleCreation = createDeferredPromise<AgentRuntime>();
@@ -1722,7 +1722,7 @@ describe("RuntimeManager", () => {
 
   it("leaves processes alone when an environment is only forgotten", async () => {
     const directory = await fs.realpath(
-      await fs.mkdtemp(path.join(os.tmpdir(), "bb-forget-env-")),
+      await fs.mkdtemp(path.join(os.tmpdir(), "pult-forget-env-")),
     );
     const manager = new RuntimeManager({
       provisionWorkspace: createProvisionWorkspaceMock(directory),

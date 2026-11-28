@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { PluginComposerScope } from "@get-bb/plugin-sdk";
+import type { PluginComposerScope } from "@pult/plugin-sdk";
 import {
   resolveComposerActions,
   resolveComposerPopups,

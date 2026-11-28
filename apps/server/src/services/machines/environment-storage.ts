@@ -10,13 +10,13 @@ import {
   listEnvironmentVariables,
   saveEnvironmentVariable,
   type DbConnection,
-} from "@bb/db";
-import { readOrCreateSecretFile } from "@bb/secret-storage";
+} from "@pult/db";
+import { readOrCreateSecretFile } from "@pult/secret-storage";
 import {
   machineEnvironmentNameSchema,
   type MachineEnvironmentReplace,
   type MachineEnvironmentSet,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { runSerialized } from "../lib/async-deduper.js";
 
 const keyFile = "machine-environment-key";

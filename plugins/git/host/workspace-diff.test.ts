@@ -1,11 +1,11 @@
 import { tmpdir } from "node:os";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { initRepo } from "@bb/test-helpers";
+import { initRepo } from "@pult/test-helpers";
 import { describe, expect, it, vi, type TestContext } from "vitest";
 import { WorkspaceReads } from "./workspace-reads.js";
 import type { RawDiffFileStat, WorkspaceDiffTarget } from "../contract.js";
-import { runGit } from "bb-environment-provider-host/workspace-git";
+import { runGit } from "pult-environment-provider-host/workspace-git";
 
 const UNLIMITED_DIFF = {
   maxDiffBytes: 64 * 1024 * 1024,
@@ -150,7 +150,7 @@ describe("Workspace.diffFiles", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -219,7 +219,7 @@ describe("Workspace.diffFiles", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -271,7 +271,7 @@ describe("Workspace.diffFiles", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -299,7 +299,7 @@ describe("Workspace.diffFiles", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -327,7 +327,7 @@ describe("Workspace.diffFiles", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -360,7 +360,7 @@ describe("Workspace.diffFiles", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -399,7 +399,7 @@ describe("Workspace.diffFiles", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -451,7 +451,7 @@ describe("Workspace.diffFiles", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -489,7 +489,7 @@ describe("Workspace.diffFiles", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -520,7 +520,7 @@ describe("Workspace.diffFiles", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -554,7 +554,7 @@ describe("Workspace.diffFiles", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -592,7 +592,7 @@ describe("Workspace.diffFiles", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -653,7 +653,7 @@ describe("Workspace.diffFiles", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -684,7 +684,7 @@ describe("Workspace.diffPatch", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -721,7 +721,7 @@ describe("Workspace.diffPatch", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -765,7 +765,7 @@ describe("Workspace.diffPatch", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -796,7 +796,7 @@ describe("Workspace.diffPatch", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -831,7 +831,7 @@ describe("Workspace.diffPatch", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -861,7 +861,7 @@ describe("Workspace.diffPatch", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -892,7 +892,7 @@ describe("Workspace.diffPatch", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -926,7 +926,7 @@ describe("Workspace.diffPatch", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -969,7 +969,7 @@ describe("Workspace.diffPatch", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -1013,7 +1013,7 @@ describe("Workspace.diffPatch", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -1045,7 +1045,7 @@ describe("Workspace.diffPatch", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -1093,7 +1093,7 @@ describe("Workspace.diffPatch", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -1150,7 +1150,7 @@ describe("Workspace.diffPatch", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -1208,7 +1208,7 @@ describe("Workspace.diffPatch", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -1240,7 +1240,7 @@ describe("Workspace.diffPatch", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-repo-"),
+      await makeTempDir(onTestFinished, "pult-diff-repo-"),
       {
         commit: false,
       },
@@ -1292,7 +1292,7 @@ describe("Workspace diff ignoreWhitespace", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-ws-"),
+      await makeTempDir(onTestFinished, "pult-diff-ws-"),
     );
     await write(repoPath, "a.txt", "alpha  beta\n");
     await write(repoPath, "b.txt", "one\n");
@@ -1347,7 +1347,7 @@ describe("Workspace diff ignoreWhitespace", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-ws-commit-"),
+      await makeTempDir(onTestFinished, "pult-diff-ws-commit-"),
     );
     await write(repoPath, "a.txt", "x  y\n");
     await write(repoPath, "b.txt", "one\n");
@@ -1397,7 +1397,7 @@ describe("Workspace diff revisions", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-revision-fresh-"),
+      await makeTempDir(onTestFinished, "pult-diff-revision-fresh-"),
     );
     await write(repoPath, "a.txt", "base\n");
     await commitAll(repoPath, "base");
@@ -1428,7 +1428,7 @@ describe("Workspace diff revisions", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-rev-"),
+      await makeTempDir(onTestFinished, "pult-diff-rev-"),
     );
     await write(repoPath, "a.txt", "one\n");
     await commitAll(repoPath, "base");
@@ -1463,7 +1463,7 @@ describe("Workspace diff revisions", () => {
     onTestFinished,
   }) => {
     const repoPath = await initRepo(
-      await makeTempDir(onTestFinished, "bb-diff-rev-kinds-"),
+      await makeTempDir(onTestFinished, "pult-diff-rev-kinds-"),
     );
     await write(repoPath, "gone.txt", "bye\n");
     await commitAll(repoPath, "base");

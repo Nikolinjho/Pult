@@ -1,10 +1,10 @@
 /**
- * `@get-bb/plugin-sdk` — the typed facade plugin authors compile against.
+ * `@pult/plugin-sdk` — the typed facade plugin authors compile against.
  *
  * The root export carries the side-effect-free app and host-contract types
  * plus the backend contract (`BbPluginApi`, the
- * `server.ts` factory argument — types only, implemented by the BB server).
- * The `./app` subpath adds the runtime bindings that `bb plugin build` shims
+ * `server.ts` factory argument — types only, implemented by the Pult server).
+ * The `./app` subpath adds the runtime bindings that `pult plugin build` shims
  * to the host's shared runtime.
  */
 export * from "./app-contract.js";
@@ -19,14 +19,14 @@ export {
   experimental_THREAD_INFO_ROW_GROUPS,
   experimental_THREAD_INFO_SECTION_GROUPS,
 } from "./thread-info-groups.js";
-export { BbHttpError as experimental_BbHttpError } from "@bb/sdk/http-error";
+export { PultHttpError as experimental_BbHttpError } from "@pult/sdk/http-error";
 export type {
   ExperimentalDesktopBrowsersArea,
   ExperimentalDesktopBrowserScope,
   ExperimentalDesktopBrowserLease,
   ExperimentalDesktopBrowserCreateInput,
   ExperimentalDesktopBrowserAcquireInput,
-} from "@bb/sdk";
+} from "@pult/sdk";
 
 export type * from "./machine-bootstrap.js";
 
@@ -39,11 +39,11 @@ export {
   getHostPathBasename as experimental_getHostPathBasename,
   getRelativeHostPath as experimental_getRelativeHostPath,
   getHostPathComparisonKey as experimental_getHostPathComparisonKey,
-} from "@bb/domain";
+} from "@pult/domain";
 
 /**
  * Cuts `value` to at most `maxChars` UTF-16 code units without splitting a
  * surrogate pair, so an emoji at the cut is dropped whole instead of leaving
  * half of it. Experimental: see docs/api_to_audit.md.
  */
-export { sliceUtf16Head as experimental_sliceUtf16Head } from "@bb/text-utils";
+export { sliceUtf16Head as experimental_sliceUtf16Head } from "@pult/text-utils";

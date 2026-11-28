@@ -1,9 +1,9 @@
-import type { Thread } from "@bb/domain";
+import type { Thread } from "@pult/domain";
 import {
   THREAD_CASCADE_LIST_MAX_IDS,
   type ThreadCascadeAction,
   type ThreadCascadeListResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { sdk } from "@/lib/sdk";
 
 export interface ThreadSelectionPlan {

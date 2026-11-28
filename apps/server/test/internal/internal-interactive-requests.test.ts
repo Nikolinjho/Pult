@@ -3,9 +3,9 @@ import {
   deleteThread,
   listPendingInteractionsByThread,
   markHostEnvironmentsDestroyed,
-} from "@bb/db";
-import type { HostDaemonInteractiveRequest } from "@bb/host-daemon-contract";
-import { renderTemplate } from "@bb/templates";
+} from "@pult/db";
+import type { HostDaemonInteractiveRequest } from "@pult/host-daemon-contract";
+import { renderTemplate } from "@pult/templates";
 import { describe, expect, it } from "vitest";
 import { toPendingInteraction } from "../../src/services/interactions/pending-interaction-serialization.js";
 import {

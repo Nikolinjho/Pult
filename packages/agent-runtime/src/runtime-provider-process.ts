@@ -1,4 +1,4 @@
-import type { ThreadEvent } from "@bb/domain";
+import type { ThreadEvent } from "@pult/domain";
 import type { ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
@@ -8,7 +8,7 @@ import {
   sanitizeInheritedChildProcessEnv,
   spawnManagedProcess,
   type ManagedProcess,
-} from "@bb/process-utils";
+} from "@pult/process-utils";
 import type { BridgeProtocolAdapter } from "./bridge-protocol-adapter.js";
 import type { CreateBridgeAdapterOptions } from "./provider-adapter.js";
 import { bridgeLaunchProcessKey } from "./bridge-launch-process-key.js";
@@ -19,7 +19,7 @@ import {
   readBoundedLines,
   type PendingJsonRpcRequest,
   sendJsonRpcRequest,
-} from "@bb/provider-bridge-protocol/bridge-kit";
+} from "@pult/provider-bridge-protocol/bridge-kit";
 import type { RuntimeProviderIdentityState } from "./runtime-thread-identity.js";
 import type {
   AgentRuntimeBridgeLaunch,
@@ -27,7 +27,7 @@ import type {
   AgentRuntimeProcessExitThreadState,
   AgentRuntimeSkillRoot,
 } from "./types.js";
-import { sliceUtf16Head } from "@bb/text-utils";
+import { sliceUtf16Head } from "@pult/text-utils";
 
 export interface RuntimeProviderProcess extends ManagedProcess {
   adapter: BridgeProtocolAdapter;

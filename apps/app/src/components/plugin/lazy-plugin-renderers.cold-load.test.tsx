@@ -28,11 +28,11 @@ vi.mock("./PluginSourceCode", (original) => {
   downloads.started.add("source adapter");
   return original();
 });
-vi.mock("@/components/code/BbDiff", () => {
+vi.mock("@/components/code/PultDiff", () => {
   downloads.started.add("diff renderer");
   return { default: () => <p>Diff ready</p> };
 });
-vi.mock("@/components/code/BbSourceCode", () => {
+vi.mock("@/components/code/PultSourceCode", () => {
   downloads.started.add("source renderer");
   return { default: () => <p>Source ready</p> };
 });

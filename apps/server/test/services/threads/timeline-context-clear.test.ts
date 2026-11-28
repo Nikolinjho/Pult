@@ -5,7 +5,7 @@ import {
   threadScope,
   turnScope,
   type Thread,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   createProject,
   createThread,
@@ -13,8 +13,8 @@ import {
   noopNotifier,
   upsertHost,
   type DbConnection,
-} from "@bb/db";
-import { createMigratedConnection, listEvents } from "@bb/db/testing";
+} from "@pult/db";
+import { createMigratedConnection, listEvents } from "@pult/db/testing";
 import {
   buildThreadConversationOutline,
   buildThreadTimelineWithProfile,

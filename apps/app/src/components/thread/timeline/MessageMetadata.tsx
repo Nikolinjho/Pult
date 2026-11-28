@@ -1,10 +1,10 @@
 import { memo, Suspense, useMemo } from "react";
-import { CORE_PLUGIN_ID } from "@bb/domain";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { CORE_PLUGIN_ID } from "@pult/domain";
+import { cn } from "@pult/shared-ui/lib/utils";
 import type {
   ExperimentalMessageMetadataContext,
   ExperimentalMessageMetadataPlacement,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import type { PluginMessageMetadataSlot } from "@/lib/plugin-slots.js";
 import { PluginSlotMount } from "../../plugin/PluginSlotMount.js";
 import {

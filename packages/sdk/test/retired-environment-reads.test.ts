@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { createBbSdk } from "../src/core.js";
+import { createPultSdk } from "../src/core.js";
 import { createHttpTransport } from "../src/transport-http.js";
 
 interface Call {
@@ -9,9 +9,9 @@ interface Call {
 
 function sdkWith(result: (method: string, body: unknown) => unknown) {
   const calls: Call[] = [];
-  const sdk = createBbSdk({
+  const sdk = createPultSdk({
     transport: createHttpTransport({
-      baseUrl: "http://bb.test",
+      baseUrl: "http://pult.test",
       runtime: "node",
       fetch: async (input, init) => {
         const url = String(input);
@@ -39,7 +39,7 @@ it("keeps retired environment status working through the Git plugin", async () =
   ).resolves.toEqual(status);
   expect(calls).toEqual([
     {
-      url: "http://bb.test/api/v1/plugins/bb--git/rpc/workspaceStatus",
+      url: "http://pult.test/api/v1/plugins/pult--git/rpc/workspaceStatus",
       body: { environmentId: "env_1", mergeBaseBranch: "main" },
     },
   ]);
@@ -75,7 +75,7 @@ it("reassembles retired diffPatch results from keyed patch rows", async () => {
     ],
   });
   expect(calls[0]?.url).toBe(
-    "http://bb.test/api/v1/plugins/bb--git/rpc/patches",
+    "http://pult.test/api/v1/plugins/pult--git/rpc/patches",
   );
 });
 
@@ -129,7 +129,7 @@ it("keeps the retired Viewed methods working through the Git plugin", async () =
   });
   expect(calls).toEqual([
     {
-      url: "http://bb.test/api/v1/plugins/bb--git/rpc/viewed",
+      url: "http://pult.test/api/v1/plugins/pult--git/rpc/viewed",
       body: {
         environmentId: "env_1",
         target: { type: "commit", sha: "abc1234" },
@@ -137,7 +137,7 @@ it("keeps the retired Viewed methods working through the Git plugin", async () =
       },
     },
     {
-      url: "http://bb.test/api/v1/plugins/bb--git/rpc/markViewed",
+      url: "http://pult.test/api/v1/plugins/pult--git/rpc/markViewed",
       body: {
         environmentId: "env_1",
         target: { type: "uncommitted" },
@@ -146,7 +146,7 @@ it("keeps the retired Viewed methods working through the Git plugin", async () =
       },
     },
     {
-      url: "http://bb.test/api/v1/plugins/bb--git/rpc/clearViewed",
+      url: "http://pult.test/api/v1/plugins/pult--git/rpc/clearViewed",
       body: { environmentId: "env_1", target: { type: "uncommitted" } },
     },
   ]);

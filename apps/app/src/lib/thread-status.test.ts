@@ -3,14 +3,14 @@ import type {
   ThreadQueuedWork,
   ThreadRuntimeDisplayStatus,
   ThreadStatus,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   PluginSidebarThreadIndicator,
   PluginSidebarThreadRowStatus,
   PluginThreadStatusThread,
-} from "@get-bb/plugin-sdk";
-import { experimental_resolveThreadStatus } from "@get-bb/plugin-sdk/internal/thread-status";
-import { makeThreadListEntry } from "@bb/test-helpers/domain-fixtures";
+} from "@pult/plugin-sdk";
+import { experimental_resolveThreadStatus } from "@pult/plugin-sdk/internal/thread-status";
+import { makeThreadListEntry } from "@pult/test-helpers/domain-fixtures";
 import { describe, expect, it } from "vitest";
 import {
   toPluginSidebarThread,

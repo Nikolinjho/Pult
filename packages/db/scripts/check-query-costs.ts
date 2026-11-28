@@ -317,9 +317,9 @@ function buildHistory(directory: string, size: WorldSize): HistoryFiles {
 
 function seedRealDatabaseCopy(directory: string, path: string): HistoryFiles {
   const databasePath = resolve(path);
-  if (databasePath === resolve(homedir(), ".bb", "bb.db")) {
+  if (databasePath === resolve(homedir(), ".pult", "pult.db")) {
     throw new Error(
-      "--db writes to the database; pass a copy made with VACUUM INTO, never ~/.bb/bb.db",
+      "--db writes to the database; pass a copy made with VACUUM INTO, never ~/.pult/pult.db",
     );
   }
   const started = performance.now();
@@ -543,7 +543,7 @@ let machineScale = 1;
 let growthFloorMs = GROWTH_FLOOR_MS;
 console.log(`Timing each call by ${cpuClock.name}`);
 const coverageProblems = PARTIAL_RUN ? [] : checkCoverage();
-const directory = mkdtempSync(join(tmpdir(), "bb-query-costs-"));
+const directory = mkdtempSync(join(tmpdir(), "pult-query-costs-"));
 let failed = coverageProblems.length > 0;
 try {
   const comparisons = buildComparisons(directory);
@@ -564,7 +564,7 @@ try {
   if (planAudit.problems.length > 0) {
     failed = true;
     console.error(
-      `\nPlugin database queries whose plans scan or weakly index a growing table (forkable plugins cannot load the @bb/db test guard, so the check audits the statements their cases run; bound the query, or add the finding to its group's pluginDatabase.allowedFindings with the case name as its caller and a reason):\n${planAudit.problems.map((problem) => `  ${problem}`).join("\n")}`,
+      `\nPlugin database queries whose plans scan or weakly index a growing table (forkable plugins cannot load the @pult/db test guard, so the check audits the statements their cases run; bound the query, or add the finding to its group's pluginDatabase.allowedFindings with the case name as its caller and a reason):\n${planAudit.problems.map((problem) => `  ${problem}`).join("\n")}`,
     );
   }
   if (!PARTIAL_RUN) {

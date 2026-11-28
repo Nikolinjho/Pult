@@ -4,7 +4,7 @@ import {
   hostTypeSchema,
   jsonValueSchema,
   permissionModeSchema,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   pathsExistRequestSchema,
   providerCliInstallActionKindSchema,
@@ -16,7 +16,7 @@ import {
   type ProviderCliInstallEvent,
   type ProviderCliInstallRequest,
   type ProviderCliStatusResponse,
-} from "@bb/host-daemon-contract/local";
+} from "@pult/host-daemon-contract/local";
 
 export const hostDirectoryQuerySchema = z.object({
   path: z.string().min(1).optional(),

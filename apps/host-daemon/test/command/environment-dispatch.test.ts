@@ -1,6 +1,6 @@
-import { makeTempDir } from "@bb/test-helpers";
+import { makeTempDir } from "@pult/test-helpers";
 import { describe, expect, it } from "vitest";
-import type { HostWorkspace } from "@bb/host-workspace";
+import type { HostWorkspace } from "@pult/host-workspace";
 import { dispatchCommand } from "../../src/command-dispatch.js";
 import type { EventSinkInput } from "../../src/event-sink.js";
 import {
@@ -10,7 +10,7 @@ import {
   makeDispatchOptions,
 } from "./dispatch-helpers.js";
 import { RuntimeManager } from "../../src/runtime-manager.js";
-import { WorkspaceError } from "bb-environment-provider-host/workspace-git";
+import { WorkspaceError } from "pult-environment-provider-host/workspace-git";
 
 function streamedEntries(emitted: EventSinkInput[]) {
   return emitted.flatMap((input) =>
@@ -23,7 +23,7 @@ function streamedEntries(emitted: EventSinkInput[]) {
 describe("environment command dispatch", () => {
   it("covers environment.attach in unmanaged mode", async () => {
     const harness = createHarness({ workspacePath: "/tmp/unmanaged" });
-    const sourcePath = await makeTempDir("bb-dispatch-unmanaged-");
+    const sourcePath = await makeTempDir("pult-dispatch-unmanaged-");
 
     const result = await dispatchCommand(
       {
@@ -172,7 +172,7 @@ describe("environment command dispatch", () => {
 
   it("streams live events and flushes when initiator is provided", async () => {
     const harness = createHarness({ workspacePath: "/tmp/live-stream" });
-    const sourcePath = await makeTempDir("bb-dispatch-stream-");
+    const sourcePath = await makeTempDir("pult-dispatch-stream-");
     const emittedEvents: EventSinkInput[] = [];
     let flushCount = 0;
 
@@ -302,7 +302,7 @@ describe("environment command dispatch", () => {
         options.onProgress?.({
           type: "step",
           key: "git-checkout-started",
-          text: "Switching to branch bb/failure",
+          text: "Switching to branch pult/failure",
           status: "started",
           startedAt: Date.now(),
         });
@@ -347,7 +347,7 @@ describe("environment command dispatch", () => {
 
   it("streams the workspace steps when a re-provision of an existing environment does no work", async () => {
     const harness = createHarness({ workspacePath: "/tmp/idempotent" });
-    const sourcePath = await makeTempDir("bb-dispatch-idempotent-");
+    const sourcePath = await makeTempDir("pult-dispatch-idempotent-");
     const emittedEvents: EventSinkInput[] = [];
 
     await dispatchCommand(

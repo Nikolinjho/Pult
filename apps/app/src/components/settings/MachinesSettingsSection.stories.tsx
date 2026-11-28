@@ -1,5 +1,5 @@
-import type { Host, MachineLifecycle } from "@bb/domain";
-import { makeHost } from "@bb/test-helpers/domain-fixtures";
+import type { Host, MachineLifecycle } from "@pult/domain";
+import { makeHost } from "@pult/test-helpers/domain-fixtures";
 import { MachineRowContent } from "./MachinesSettingsSection";
 import { SettingsRowList } from "@/components/ui/settings-section";
 import {
@@ -79,7 +79,7 @@ export function Rows() {
     <StoryCard labelWidth="220px" className="max-w-4xl">
       <StoryRow
         label="this machine"
-        hint="the machine bb itself runs on, labeled by a laptop icon and its name"
+        hint="the machine Pult itself runs on, labeled by a laptop icon and its name"
       >
         <Row
           host={makeHost({

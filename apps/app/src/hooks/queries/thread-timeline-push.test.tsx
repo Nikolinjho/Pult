@@ -7,8 +7,8 @@ import type {
   ThreadTimelineReadResponse,
   ThreadTimelineResponse,
   TimelineRowPatchOperation,
-} from "@bb/server-contract";
-import { COMPACT_VIEWPORT_QUERY } from "@bb/shared-ui/hooks/use-compact-viewport";
+} from "@pult/server-contract";
+import { COMPACT_VIEWPORT_QUERY } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { useThreadTimelineRealtimeSubscription } from "@/hooks/useRealtimeSubscription";
 import { sdk } from "@/lib/sdk";
 import { wsManager } from "@/lib/ws";

@@ -1,5 +1,5 @@
 {
-  "name": "bb-plugin-memory",
+  "name": "pult-plugin-memory",
   "version": "0.2.0",
   "private": true,
   "type": "module",
@@ -22,10 +22,10 @@
     "README.md"
   ],
   "engines": {
-    "bb": ">=0.0",
+    "pult": ">=0.0",
     "bbPluginSdk": ">=0.4.102"
   },
-  "bb": {
+  "pult": {
     "name": "Memory",
     "description": "Provider-independent durable memory for agents. We recommend disabling provider-native memory when using this plugin.",
     "branding": {
@@ -38,7 +38,7 @@
     ]
   },
   "keywords": [
-    "bb-plugin"
+    "pult-plugin"
   ],
   "scripts": {
     "build": "node --conditions=source --import tsx ../../scripts/build-official-plugins.mjs memory",
@@ -46,15 +46,15 @@
     "typecheck": "tsrs --noEmit -p tsconfig.json",
     "lint:type-aware": "oxlint -c ../../.oxlintrc.type-aware.json",
     "lint": "oxlint --ignore-pattern node_modules --ignore-pattern dist .",
-    "prepare:bundled": "bb-plugin-build prepare-bundled"
+    "prepare:bundled": "pult-plugin-build prepare-bundled"
   },
   "dependencies": {
-    "@bb/shared-ui": "workspace:*",
+    "@pult/shared-ui": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@bb/plugin-build": "workspace:*",
-    "@get-bb/plugin-sdk": "workspace:*",
+    "@pult/plugin-build": "workspace:*",
+    "@pult/plugin-sdk": "workspace:*",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/better-sqlite3": "^7.6.13",

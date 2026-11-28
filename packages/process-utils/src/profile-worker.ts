@@ -141,7 +141,7 @@ async function runProfileWorker(): Promise<void> {
     await session.post("Profiler.setSamplingInterval", {
       interval: PROFILE_SAMPLING_INTERVAL_MS * 1_000,
     });
-    title = `bb-performance-${randomUUID()}`;
+    title = `pult-performance-${randomUUID()}`;
     profileStartClock = await profileCommand("profile", title);
     startedAt = new Date().toISOString();
     respond(
@@ -165,7 +165,7 @@ async function runProfileWorker(): Promise<void> {
     const beginning = startedAt;
     const beginningClock = profileStartClock;
     if (!beginningClock) throw new Error("Missing profiling start clock");
-    const nextTitle = `bb-performance-${randomUUID()}`;
+    const nextTitle = `pult-performance-${randomUUID()}`;
     if (restart) {
       profileStartClock = await profileCommand("profile", nextTitle);
       startedAt = new Date().toISOString();

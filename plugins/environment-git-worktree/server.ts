@@ -2,13 +2,13 @@ import {
   defineRpcContract,
   type BbPluginApi,
   type JsonValue,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import type {
   PluginEnvironmentProviderCreateContext,
   PluginEnvironmentProviderCreateResult,
   PluginEnvironmentProviderProgress,
-} from "@get-bb/plugin-sdk/environment-provider";
-import { reportHostProgress } from "bb-environment-provider-host/progress";
+} from "@pult/plugin-sdk/environment-provider";
+import { reportHostProgress } from "pult-environment-provider-host/progress";
 import { z } from "zod";
 import {
   discoveredWorktreeSchema,
@@ -88,8 +88,8 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export default async function worktreePlugin(bb: BbPluginApi): Promise<void> {
-  const host = bb.hosts.experimental_client({
+export default async function worktreePlugin(pult: BbPluginApi): Promise<void> {
+  const host = pult.hosts.experimental_client({
     contract: worktreeHostContract,
     experimental_signals: worktreeHostSignals,
   });
@@ -242,7 +242,7 @@ export default async function worktreePlugin(bb: BbPluginApi): Promise<void> {
       .catch(() => undefined);
   }
 
-  bb.experimental_environments.register({
+  pult.experimental_environments.register({
     apiVersion: 2,
     id: GIT_WORKTREE_ENVIRONMENT_PROVIDER_ID,
     displayName: "Worktree",
@@ -319,9 +319,9 @@ export default async function worktreePlugin(bb: BbPluginApi): Promise<void> {
     },
   });
 
-  bb.rpc.register(worktreeRpcContract, {
+  pult.rpc.register(worktreeRpcContract, {
     async defaultBaseBranch({ projectId, hostId }) {
-      const project = await bb.sdk.projects.get({ projectId });
+      const project = await pult.sdk.projects.get({ projectId });
       const sources = project.sources.filter(
         (source) => source.type === "local_path",
       );
@@ -337,7 +337,7 @@ export default async function worktreePlugin(bb: BbPluginApi): Promise<void> {
       );
     },
     async listExistingWorktrees({ projectId, hostId }) {
-      const project = await bb.sdk.projects.get({ projectId });
+      const project = await pult.sdk.projects.get({ projectId });
       const source = project.sources.find(
         (candidate) =>
           candidate.hostId === hostId && candidate.type === "local_path",

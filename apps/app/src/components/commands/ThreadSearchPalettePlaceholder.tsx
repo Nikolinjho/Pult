@@ -1,11 +1,11 @@
 import { useId, type ReactNode } from "react";
-import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
-import { ListLoadingPlaceholder } from "@bb/shared-ui/list-loading-placeholder";
-import { cn } from "@bb/shared-ui/lib/utils";
-import { TooltipProvider } from "@bb/shared-ui/tooltip";
+import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
+import { ListLoadingPlaceholder } from "@pult/shared-ui/list-loading-placeholder";
+import { cn } from "@pult/shared-ui/lib/utils";
+import { TooltipProvider } from "@pult/shared-ui/tooltip";
 import { PaletteModeChip } from "./PaletteModeChip";
 import { PALETTE_INPUT_CLASS, PaletteInputBand } from "./PaletteInputBand";
-import { isImeComposing, isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { isImeComposing, isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 export const THREAD_SEARCH_INPUT = {
   label: "Search threads",

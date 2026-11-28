@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { getEnvironment, threads } from "@bb/db";
+import { getEnvironment, threads } from "@pult/db";
 import {
   registerTestHostRpcCapture,
   reportQueuedCommandSuccess,

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { getStoredProviderModelCatalog, updateHost } from "@bb/db";
-import { encodeClientTurnRequestIdNumber } from "@bb/domain";
+import { getStoredProviderModelCatalog, updateHost } from "@pult/db";
+import { encodeClientTurnRequestIdNumber } from "@pult/domain";
 import {
   buildExecutionOptions,
   buildThreadStartCommand,

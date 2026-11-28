@@ -46,7 +46,7 @@ import {
   experimental_useRpcQuery,
   type PluginMessageDirectiveProps,
   type ExperimentalThreadActionTabProps,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import {
   workflowUiRpcContract,
   type WorkflowCallView,

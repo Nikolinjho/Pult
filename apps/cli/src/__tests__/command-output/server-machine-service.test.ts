@@ -10,12 +10,12 @@ import {
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { readBbAppRuntimeFile } from "@bb/config/app-runtime-file";
+import { readPultAppRuntimeFile } from "@pult/config/app-runtime-file";
 import {
   readServerMovedFile,
   type ServerMovedFile,
   writeServerMovedFile,
-} from "@bb/server-archive";
+} from "@pult/server-archive";
 import {
   collectLogPayloads,
   readlineMocks,
@@ -40,11 +40,11 @@ data_dir=$3
 case "$(uname -s)" in
   Darwin)
     mkdir -p "$HOME/Library/LaunchAgents"
-    printf '<plist><dict><key>EnvironmentVariables</key><dict><key>BB_DATA_DIR</key><string>%s</string></dict></dict></plist>\\n' "$data_dir" >"$HOME/Library/LaunchAgents/app.getbb.host-daemon.test.plist"
+    printf '<plist><dict><key>EnvironmentVariables</key><dict><key>PULT_DATA_DIR</key><string>%s</string></dict></dict></plist>\\n' "$data_dir" >"$HOME/Library/LaunchAgents/app.getbb.host-daemon.test.plist"
     ;;
   *)
     mkdir -p "$HOME/.config/systemd/user"
-    printf '[Service]\\nEnvironment="BB_DATA_DIR=%s"\\n' "$data_dir" >"$HOME/.config/systemd/user/bb-host-daemon-test.service"
+    printf '[Service]\\nEnvironment="PULT_DATA_DIR=%s"\\n' "$data_dir" >"$HOME/.config/systemd/user/bb-host-daemon-test.service"
     ;;
 esac
 exit "\${FAKE_INSTALLER_EXIT:-0}"
@@ -68,12 +68,12 @@ function movedLock(): ServerMovedFile {
     serverUrl: "https://me.getbb.app",
     mode: "connect",
     connectHandle: "me",
-    oldCopyEntries: ["bb.db"],
+    oldCopyEntries: ["pult.db"],
   };
 }
 
 async function createFixture(): Promise<Fixture> {
-  const root = await mkdtemp(join(tmpdir(), "bb-cli-machine-service-"));
+  const root = await mkdtemp(join(tmpdir(), "pult-cli-machine-service-"));
   tempDirs.push(root);
   const dataDir = join(root, "data");
   const homeDir = join(root, "home");
@@ -88,26 +88,26 @@ async function createFixture(): Promise<Fixture> {
     join(dataDir, "config.json"),
     JSON.stringify({
       serverUrl: "https://me.getbb.app",
-      serverHeaders: { "x-bb-connect-machine": "grant-secret" },
+      serverHeaders: { "x-pult-connect-machine": "grant-secret" },
     }),
   );
   const installerPath = join(root, "install-machine.sh");
   await writeFile(installerPath, FAKE_INSTALLER);
   const installerLog = join(root, "installer.log");
   vi.stubEnv("HOME", homeDir);
-  vi.stubEnv("BB_MACHINE_INSTALLER", installerPath);
+  vi.stubEnv("PULT_MACHINE_INSTALLER", installerPath);
   vi.stubEnv("FAKE_INSTALLER_LOG", installerLog);
   return { dataDir, homeDir, installerLog, root };
 }
 
-async function startRecordedBb(fixture: Fixture): Promise<ChildProcess> {
-  const entryPath = join(fixture.root, "bb-app.js");
+async function startRecordedPult(fixture: Fixture): Promise<ChildProcess> {
+  const entryPath = join(fixture.root, "pult-app.js");
   await writeFile(entryPath, "setInterval(() => {}, 1000);\n");
   const startedAt = new Date().toISOString();
   const child = spawn(process.execPath, [entryPath], { stdio: "ignore" });
   children.push(child);
   await writeFile(
-    join(fixture.dataDir, "bb-app-runtime.json"),
+    join(fixture.dataDir, "pult-app-runtime.json"),
     JSON.stringify({
       entryPath,
       pid: child.pid,
@@ -129,10 +129,10 @@ afterAll(async () => {
   );
 });
 
-describe("bb server install-machine-service", () => {
+describe("pult server install-machine-service", () => {
   setupCommandOutputTestEnvironment();
 
-  it("stops the bb running from the data directory and installs the service for it", async ({
+  it("stops the Pult running from the data directory and installs the service for it", async ({
     skip,
   }) => {
     skip(
@@ -140,9 +140,9 @@ describe("bb server install-machine-service", () => {
       "runs a POSIX shell installer for launchd/systemd",
     );
     const fixture = await createFixture();
-    const bb = await startRecordedBb(fixture);
-    const bbExit = new Promise<NodeJS.Signals | null>((resolvePromise) => {
-      bb.once("exit", (_code, signal) => resolvePromise(signal));
+    const pult = await startRecordedPult(fixture);
+    const pultExit = new Promise<NodeJS.Signals | null>((resolvePromise) => {
+      pult.once("exit", (_code, signal) => resolvePromise(signal));
     });
 
     await runCommand(
@@ -157,8 +157,8 @@ describe("bb server install-machine-service", () => {
       register,
     );
 
-    await expect(bbExit).resolves.toBe("SIGTERM");
-    await expect(readBbAppRuntimeFile(fixture.dataDir)).resolves.toBeNull();
+    await expect(pultExit).resolves.toBe("SIGTERM");
+    await expect(readPultAppRuntimeFile(fixture.dataDir)).resolves.toBeNull();
     expect(
       (await readFile(fixture.installerLog, "utf8")).trim().split("\n"),
     ).toEqual(["--adopt", "--data-dir", fixture.dataDir]);
@@ -170,7 +170,7 @@ describe("bb server install-machine-service", () => {
       toHostName: "desktop",
     });
     expect(collectLogPayloads(vi.mocked(console.error))).toEqual([
-      `Stopped bb on this computer (pid ${String(bb.pid)}).`,
+      `Stopped Pult on this computer (pid ${String(pult.pid)}).`,
     ]);
     expect(await readServerMovedFile(fixture.dataDir)).toEqual(movedLock());
   });
@@ -198,7 +198,7 @@ describe("bb server install-machine-service", () => {
     await expect(readFile(fixture.installerLog, "utf8")).rejects.toThrow();
   });
 
-  it("leaves bb running when node on the PATH is too old for the service", async ({
+  it("leaves Pult running when node on the PATH is too old for the service", async ({
     skip,
   }) => {
     skip(
@@ -206,7 +206,7 @@ describe("bb server install-machine-service", () => {
       "runs a POSIX shell installer for launchd/systemd",
     );
     const fixture = await createFixture();
-    const bb = await startRecordedBb(fixture);
+    const pult = await startRecordedPult(fixture);
     const binDir = join(fixture.root, "bin");
     await mkdir(binDir);
     await writeFile(
@@ -230,15 +230,15 @@ describe("bb server install-machine-service", () => {
     ).rejects.toThrow("process.exit:1");
 
     expect(collectLogPayloads(vi.mocked(console.error))).toEqual([
-      "Error: The background service runs bb with the node on your PATH, which is Node.js 20.18.1. Install Node.js 22.19 or newer, then run this command again.",
+      "Error: The background service runs Pult with the node on your PATH, which is Node.js 20.18.1. Install Node.js 22.19 or newer, then run this command again.",
     ]);
-    expect(bb.exitCode).toBeNull();
-    expect(bb.signalCode).toBeNull();
+    expect(pult.exitCode).toBeNull();
+    expect(pult.signalCode).toBeNull();
     await expect(readFile(fixture.installerLog, "utf8")).rejects.toThrow();
   });
 
   it.runIf(process.platform === "win32")(
-    "refuses on Windows before stopping bb or running an installer",
+    "refuses on Windows before stopping Pult or running an installer",
     async () => {
       const fixture = await createFixture();
 
@@ -256,7 +256,7 @@ describe("bb server install-machine-service", () => {
       ).rejects.toThrow("process.exit:1");
 
       expect(collectLogPayloads(vi.mocked(console.error))).toEqual([
-        "Error: bb cannot install the background machine service on Windows. It is available on macOS and Linux.",
+        "Error: Pult cannot install the background machine service on Windows. It is available on macOS and Linux.",
       ]);
       await expect(readFile(fixture.installerLog, "utf8")).rejects.toThrow();
     },
@@ -279,7 +279,7 @@ describe("bb server install-machine-service", () => {
     ).rejects.toThrow("process.exit:1");
 
     expect(readlineMocks.question).toHaveBeenCalledWith(
-      "Stop bb on this computer and install a background service that keeps it connected to desktop? [y/N] ",
+      "Stop Pult on this computer and install a background service that keeps it connected to desktop? [y/N] ",
     );
     expect(collectLogPayloads(vi.mocked(console.error))).toEqual([
       "Error: The background service install failed; see the installer output above. Until it succeeds, this computer stays connected only while the Pult desktop app runs. Open the Pult desktop app to reconnect it now.",
@@ -287,7 +287,7 @@ describe("bb server install-machine-service", () => {
   });
 });
 
-describe("bb server unlock with a machine service", () => {
+describe("pult server unlock with a machine service", () => {
   setupCommandOutputTestEnvironment();
 
   it("refuses while a background service runs this computer as a machine", async ({

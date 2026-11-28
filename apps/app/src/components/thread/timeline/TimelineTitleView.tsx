@@ -16,10 +16,10 @@ import {
   type TimelineTitleSegment,
   type TimelineTitleSegmentAccent,
   type TimelineTitleTone,
-} from "@bb/thread-view";
-import { cn } from "@bb/shared-ui/lib/utils";
-import { Icon } from "@bb/shared-ui/icon";
-import { DiffStatsTally } from "@bb/shared-ui/diff-stats-tally";
+} from "@pult/thread-view";
+import { cn } from "@pult/shared-ui/lib/utils";
+import { Icon } from "@pult/shared-ui/icon";
+import { DiffStatsTally } from "@pult/shared-ui/diff-stats-tally";
 import { RouteAnchor } from "@/components/ui/app-route-anchor.js";
 import { LiveDurationText } from "./LiveDurationText.js";
 import {
@@ -31,7 +31,7 @@ import {
   ConversationMessageOverflowToggle,
   useIsOverflowing,
 } from "./conversation-message-overflow.js";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 export type TimelineTitleActionResolver = (
   action: TimelineTitleAction,

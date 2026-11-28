@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import {
   PLUGIN_CATALOG_CATEGORIES as BUILTIN_DISCOVERY_CATEGORIES,
   type PluginMarketplaceCategory,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   deletePluginMarketplace,
   getInstalledPlugin,
@@ -21,7 +21,7 @@ import {
   type DbConnection,
   type InstalledPluginRow,
   type PluginMarketplaceRow,
-} from "@bb/db";
+} from "@pult/db";
 import {
   CURATED_PLUGIN_MARKETPLACE_NAME,
   type InstalledPlugin,
@@ -34,7 +34,7 @@ import {
   type PluginCatalogStatus,
   type PluginMarketplace,
   type PluginMarketplaceRefreshResult,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { brandingAssetHash } from "../plugins/app-bundle.js";
 import {
   builtinPluginSource,
@@ -329,7 +329,7 @@ export function createPluginCatalogService(deps: {
     const row = requireRow(name);
     if (!row.enabled) {
       throw new Error(
-        `marketplace "${name}" is disabled; enable it with \`bb marketplace enable ${name}\``,
+        `marketplace "${name}" is disabled; enable it with \`pult marketplace enable ${name}\``,
       );
     }
     return row;
@@ -407,11 +407,11 @@ export function createPluginCatalogService(deps: {
   }
 
   function compatibilityProblem(ranges: {
-    bbRange: string | undefined;
+    pultRange: string | undefined;
     sdkRange: string | undefined;
   }): string | null {
     const compatibility = evaluateCompatibility({
-      bbRange: ranges.bbRange,
+      pultRange: ranges.pultRange,
       sdkRange: ranges.sdkRange,
       appVersion: deps.appVersion,
     });
@@ -445,8 +445,8 @@ export function createPluginCatalogService(deps: {
     return {
       manifest,
       problem: compatibilityProblem({
-        bbRange: manifest.bbEngineRange,
-        sdkRange: manifest.bbPluginSdkRange,
+        pultRange: manifest.pultEngineRange,
+        sdkRange: manifest.pultPluginSdkRange,
       }),
     };
   }
@@ -525,8 +525,8 @@ export function createPluginCatalogService(deps: {
       manifest === null
         ? null
         : compatibilityProblem({
-            bbRange: manifest.bbEngineRange,
-            sdkRange: manifest.bbPluginSdkRange,
+            pultRange: manifest.pultEngineRange,
+            sdkRange: manifest.pultPluginSdkRange,
           });
     const metadata = catalogEntryMetadata({
       manifest: catalog,
@@ -1105,7 +1105,7 @@ export function createPluginCatalogService(deps: {
           const name = materialized.catalog.name;
           if (isReservedMarketplace(name)) {
             throw new Error(
-              `marketplace name "${name}" is reserved for a marketplace that ships with bb`,
+              `marketplace name "${name}" is reserved for a marketplace that ships with Pult`,
             );
           }
           if (getPluginMarketplace(deps.db, name) !== undefined) {
@@ -1173,7 +1173,7 @@ export function createPluginCatalogService(deps: {
         const row = requireRow(name);
         if (!enabled && name === BUNDLED_MARKETPLACE_NAME) {
           throw new Error(
-            `marketplace "${name}" ships with bb and cannot be disabled`,
+            `marketplace "${name}" ships with Pult and cannot be disabled`,
           );
         }
         if (row.enabled === enabled) return false;

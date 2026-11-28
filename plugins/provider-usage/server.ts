@@ -3,7 +3,7 @@ import {
   normalizeUsageMeasurement,
   selectUsageResources,
 } from "./usage-normalization.js";
-import { defineRpcContract, type BbPluginApi } from "@get-bb/plugin-sdk";
+import { defineRpcContract, type BbPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod/mini";
 import { setTimeout as wait } from "node:timers/promises";
 import {
@@ -169,8 +169,8 @@ const notificationSteps = new Map([
   ["80% and 100%", 80],
 ]);
 
-export default function providerUsagePlugin(bb: BbPluginApi): void {
-  const settings = bb.settings.define({
+export default function providerUsagePlugin(pult: BbPluginApi): void {
+  const settings = pult.settings.define({
     notificationFrequency: {
       type: "select",
       label: "Limit notifications",
@@ -181,7 +181,7 @@ export default function providerUsagePlugin(bb: BbPluginApi): void {
     },
   });
   const dueProviders = new Set<string>();
-  const recordThreshold = createLimitNoticeStore(bb.storage);
+  const recordThreshold = createLimitNoticeStore(pult.storage);
   const blockedByThread = new Map<
     string,
     { id: number; attempt: number; at: number }
@@ -210,7 +210,7 @@ export default function providerUsagePlugin(bb: BbPluginApi): void {
       await running.promise.catch(() => undefined);
       return fetchResource(pluginId, resourceId, force);
     }
-    const promise = bb.sdk.plugins
+    const promise = pult.sdk.plugins
       .callRpc({
         pluginId,
         method: usageFetchMethod,
@@ -263,7 +263,7 @@ export default function providerUsagePlugin(bb: BbPluginApi): void {
       onlyAccount: knownAccounts(notice.providerId).size <= 1,
     });
     if (entry?.publish) {
-      bb.realtime.publish(limitReachedChannel, {
+      pult.realtime.publish(limitReachedChannel, {
         id: entry.id,
         retryAt: null,
         ...notice,
@@ -305,18 +305,18 @@ export default function providerUsagePlugin(bb: BbPluginApi): void {
     const hostId = request.machineIds?.find((id) => !id.startsWith("source:"));
     const [hosts, sources, providers, config, { notificationFrequency }] =
       await Promise.all([
-        bb.sdk.hosts
+        pult.sdk.hosts
           .list()
           .then((hosts) => hosts.filter((host) => host.type !== "ephemeral")),
-        bb.sdk.plugins.experimental_discoverRpc({ method: usageListMethod }),
-        bb.sdk.providers
+        pult.sdk.plugins.experimental_discoverRpc({ method: usageListMethod }),
+        pult.sdk.providers
           .list(
             hostId === undefined
               ? { capability: "usage" }
               : { capability: "usage", hostId },
           )
           .catch(() => []),
-        bb.sdk.system.config().catch(() => null),
+        pult.sdk.system.config().catch(() => null),
         settings.get(),
       ]);
     hosts.sort(
@@ -331,7 +331,7 @@ export default function providerUsagePlugin(bb: BbPluginApi): void {
       await Promise.all(
         sources.slice(offset, offset + 3).map(async (source) => {
           try {
-            const inventory = await bb.sdk.plugins.callRpc({
+            const inventory = await pult.sdk.plugins.callRpc({
               pluginId: source.pluginId,
               method: usageListMethod,
               input: {},
@@ -488,20 +488,20 @@ export default function providerUsagePlugin(bb: BbPluginApi): void {
       );
     return { machines };
   };
-  bb.rpc.register(providerUsageRpcContract, { getUsage: readUsage });
+  pult.rpc.register(providerUsageRpcContract, { getUsage: readUsage });
   const markDirty = () => {
     for (const value of measurements.values()) value.loadedAt = 0;
   };
-  bb.events.on("thread.active", ({ thread }) => {
+  pult.events.on("thread.active", ({ thread }) => {
     dueProviders.add(thread.providerId);
   });
-  bb.events.on("thread.idle", ({ thread }) => {
+  pult.events.on("thread.idle", ({ thread }) => {
     markDirty();
     dueProviders.add(thread.providerId);
   });
-  bb.events.on("thread.failed", markDirty);
+  pult.events.on("thread.failed", markDirty);
 
-  bb.background.service("limit-notifications", {
+  pult.background.service("limit-notifications", {
     async start(signal) {
       while (!signal.aborted) {
         await wait(60_000, undefined, { signal }).catch(() => {});
@@ -517,13 +517,13 @@ export default function providerUsagePlugin(bb: BbPluginApi): void {
             providerIds,
           });
         } catch (error) {
-          bb.log.warn(`Limit notification refresh failed: ${String(error)}`);
+          pult.log.warn(`Limit notification refresh failed: ${String(error)}`);
         }
       }
     },
   });
 
-  bb.events.on("turn.failed", async (event) => {
+  pult.events.on("turn.failed", async (event) => {
     const limits = event.rateLimits;
     const subscription = limits?.kind === "subscription-window";
     if (limits && limits.kind !== "unknown" && !subscription) return;
@@ -535,7 +535,7 @@ export default function providerUsagePlugin(bb: BbPluginApi): void {
     if ((await settings.get()).notificationFrequency === "Off") return;
     const providerId =
       limits?.providerId ??
-      (await bb.sdk.threads.get({ threadId: event.threadId })).providerId;
+      (await pult.sdk.threads.get({ threadId: event.threadId })).providerId;
     const windows = subscription
       ? limits.windows.filter((window) => window.status === "blocked")
       : [];
@@ -580,12 +580,12 @@ export default function providerUsagePlugin(bb: BbPluginApi): void {
     });
 
     try {
-      const rows = await bb.sdk.threads.queue.list({
+      const rows = await pult.sdk.threads.queue.list({
         threadId: event.threadId,
       });
       for (const entry of rows) publishRetry(entry, entry.sendAt);
     } catch (error) {
-      bb.log.warn(`Limit retry lookup failed: ${String(error)}`);
+      pult.log.warn(`Limit retry lookup failed: ${String(error)}`);
     }
   });
 
@@ -606,11 +606,11 @@ export default function providerUsagePlugin(bb: BbPluginApi): void {
       entry.payload.reason !== "Rate limited"
     )
       return;
-    bb.realtime.publish(limitRetryChannel, { id: pending.id, retryAt });
+    pult.realtime.publish(limitRetryChannel, { id: pending.id, retryAt });
   }
-  bb.events.on("message.queued", ({ entry }) =>
+  pult.events.on("message.queued", ({ entry }) =>
     publishRetry(entry, entry.sendAt),
   );
-  bb.events.on("message.cancelled", ({ entry }) => publishRetry(entry, null));
-  bb.events.on("message.dispatched", ({ entry }) => publishRetry(entry, null));
+  pult.events.on("message.cancelled", ({ entry }) => publishRetry(entry, null));
+  pult.events.on("message.dispatched", ({ entry }) => publishRetry(entry, null));
 }

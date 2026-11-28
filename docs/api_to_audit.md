@@ -9,12 +9,12 @@ that stays experimental after an audit says so with the date and the open
 question.
 
 "Docs:" names a file in
-`plugins/bb-guide/skills/bb-plugin-authoring/references/`, or
+`plugins/pult-guide/skills/pult-plugin-authoring/references/`, or
 [provider-plugin-api.md](provider-plugin-api.md) /
 [provider-bridge-protocol.md](provider-bridge-protocol.md). An entry without
 a "Docs:" line has no owning doc, so it keeps the essential contract itself.
 
-## Host paths (`@get-bb/plugin-sdk`)
+## Host paths (`@pult/plugin-sdk`)
 
 `experimental_normalizeHostPath(path)`,
 `experimental_resolveHostPath({ rootPath, path })`, and
@@ -40,39 +40,39 @@ keys and relative paths to protect live workspaces across Windows spellings.
 
 Core callers of the same parser include project-path normalization,
 `normalizeAbsoluteFilePath` / `isAbsoluteFilePathWithinRoot` in shared-ui,
-`isBbManagedWorkspacePath` on the server, and database host-path SQL functions.
-Docs: Plugin Guide, The bb SDK (`plugins/plugin-api-docs/src/surfaces.ts`).
+`isPultManagedWorkspacePath` on the server, and database host-path SQL functions.
+Docs: Plugin Guide, The Pult SDK (`plugins/plugin-api-docs/src/surfaces.ts`).
 Before stabilization, audit drive/UNC ambiguity, separator and case rules,
 relative escapes, and whether more callers need resolution rather than joining.
 
-## SDK HTTP errors (`experimental_BbHttpError`, `@get-bb/plugin-sdk`)
+## SDK HTTP errors (`experimental_BbHttpError`, `@pult/plugin-sdk`)
 
-`experimental_BbHttpError` re-exports `BbHttpError` from `@bb/sdk/http-error`,
-the error every `bb.sdk` call rejects a non-2xx response with: `status`,
+`experimental_BbHttpError` re-exports `PultHttpError` from `@pult/sdk/http-error`,
+the error every `pult.sdk` call rejects a non-2xx response with: `status`,
 `code` (the server's error code or null), `body` (the parsed response) and the
-message `HTTP <status>: <message>`. A `Symbol.for("@bb/sdk/http-error")` brand
+message `HTTP <status>: <message>`. A `Symbol.for("@pult/sdk/http-error")` brand
 and `static [Symbol.hasInstance]` make `instanceof` match errors created by any
 copy of the SDK, so a plugin's bundled copy recognizes errors the host's
-`bb.sdk` throws. Core callers: `@bb/sdk`'s own job waits and status reads use
+`pult.sdk` throws. Core callers: `@pult/sdk`'s own job waits and status reads use
 the same class and check; bundled plugins (tasks, git, github-pr-status,
 secrets, connect, storage-retention, provider usage sources and others)
-narrow with it instead of duck-typing `status`. Docs: Plugin Guide, The bb SDK
+narrow with it instead of duck-typing `status`. Docs: Plugin Guide, The Pult SDK
 (`plugins/plugin-api-docs/src/surfaces.ts`). Stabilize after checking
 `code`/`body` across every route family (some plugin routes still return bare
 string errors) and whether plugins need a narrower helper than the class.
 
-## UTF-16-safe cuts (`@get-bb/plugin-sdk`, `@get-bb/plugin-sdk/app`, `@get-bb/plugin-sdk/host`)
+## UTF-16-safe cuts (`@pult/plugin-sdk`, `@pult/plugin-sdk/app`, `@pult/plugin-sdk/host`)
 
 `experimental_sliceUtf16Head(value, maxChars)` keeps at most `maxChars` UTF-16
 code units from the start of `value`, and `experimental_sliceUtf16Tail(value,
-maxChars)` (`@get-bb/plugin-sdk/host` only) keeps them from the end. When the
+maxChars)` (`@pult/plugin-sdk/host` only) keeps them from the end. When the
 cut would land inside a surrogate pair, the whole pair is dropped, so the
 result never holds a lone surrogate (half an emoji). A negative `maxChars`
 returns an empty string. The root and `/app` exports serve server and app
 code; `/host` serves host workers and provider bridges, whose root SDK runtime
 is a stub.
 
-These re-export `sliceUtf16Head` / `sliceUtf16Tail` from `@bb/text-utils`,
+These re-export `sliceUtf16Head` / `sliceUtf16Tail` from `@pult/text-utils`,
 the helpers core uses to cap child-thread output, plugin instructions,
 restart-resume notes, timeline output, terminal titles and queued-message
 failure reasons; the `/app` export is that function, installed by
@@ -80,14 +80,14 @@ failure reasons; the `/app` export is that function, installed by
 Automations, Browser Automation, Concurrency Limit, Docs, GitHub, MCP, Push
 Notifications, Secrets, and the Claude Code and Codex providers. Agent
 Annotations keeps an inline copy because its page script is stringified into
-the browser. Docs: Plugin Guide, The bb SDK
+the browser. Docs: Plugin Guide, The Pult SDK
 (`plugins/plugin-api-docs/src/surfaces.ts`).
 
 Before stabilization, decide whether callers need grapheme-safe cuts (joined
 emoji, combining marks) rather than surrogate-safe ones, and whether
 `/app` and the root need the tail variant.
 
-## Application link approvals (`@get-bb/plugin-sdk/app`)
+## Application link approvals (`@pult/plugin-sdk/app`)
 
 `experimental_getApplicationLinkApprovals()` lists approved URL schemes on the
 viewing client. `experimental_revokeApplicationLinkApproval(scheme)` removes one;
@@ -102,10 +102,10 @@ Before stabilization, verify consent and revoke flows on all supported native
 platforms, per-origin scope, old-client launch errors, and storage recovery. Core
 callers are `ApplicationLinkApprovalsSettings` and the URL confirmation dispatcher.
 
-## Server list (`experimental_useServers`, `experimental_hasServers`, `@get-bb/plugin-sdk/app`)
+## Server list (`experimental_useServers`, `experimental_hasServers`, `@pult/plugin-sdk/app`)
 
 `experimental_useServers()` returns `{ status, servers, switchTo, addServer,
-accountSignIn }` on bb Desktop and the mobile app, and null in a web browser,
+accountSignIn }` on pult Desktop and the mobile app, and null in a web browser,
 whose server list would be scoped to one origin. Each `ExperimentalServer` has an `id`, `name`, `origin` (scheme,
 host and port only; desktop custom URLs can embed login details and paths),
 `kind` (`local`, `account` or `custom`) and `active`. On desktop, `status` is
@@ -113,25 +113,25 @@ host and port only; desktop custom URLs can embed login details and paths),
 injects its list with the bridge handshake, so it starts `ready`. Both then
 push changes, and a change that arrives during a read wins over the read. `switchTo(id)` reloads the client on that server, unloading every
 plugin; it ignores the active server and unknown ids. `addServer()` opens the
-client's own add-server screen (bb Desktop's Add Server dialog, the mobile
+client's own add-server screen (Pult Desktop's Add Server dialog, the mobile
 app's Add server screen from bridge version 5); it is null on clients without
-one. `accountSignIn` is set while bb Desktop skips listing the user's account
-servers because bb Connect needs a sign-in, with the label its Server menu
+one. `accountSignIn` is set while Pult Desktop skips listing the user's account
+servers because Pult Connect needs a sign-in, with the label its Server menu
 uses and a `start()` that opens the same sign-in window; it is always null on
 the mobile app. `experimental_hasServers()` is true exactly where the hook
 returns a value; it is fixed for the life of the page, so a plugin can read it
-in `definePluginApp` and register server controls only on bb Desktop and the
+in `definePluginApp` and register server controls only on Pult Desktop and the
 mobile app. Core's command palette uses the same `getServerChoices` /
 `useServerChoices` implementation, and the bundled Server switcher plugin
 (`plugins/server-switcher`) is the sidebar footer's server switcher, built on
 both functions. `apps/app/src/lib/server-choices.test.tsx` runs the hook
-against bb Desktop and the mobile app, and the plugin's own tests cover its
+against Pult Desktop and the mobile app, and the plugin's own tests cover its
 registration and panel. Desktop's main process opens the sign-in only while
-its Server menu offers it (`bbDesktopConnectSignInLabel`). Desktop pages
+its Server menu offers it (`pultDesktopConnectSignInLabel`). Desktop pages
 served by an older desktop release get null until it updates, and a desktop
 release from before `addServer` lists servers without it. Plugins can't edit, rename or remove
 servers, and can't call another server. The list lives in the client, so the
-`bb` CLI has no server list to reach and no command.
+`pult` CLI has no server list to reach and no command.
 
 Docs: Plugin Guide, Sidebar footer items (`plugins/plugin-api-docs/src/surfaces.ts`).
 Before stabilization, decide
@@ -153,13 +153,13 @@ reload and crash recovery, scope suppression, and compact Safari
 keyboard/drawer behavior. Verify multiple popups in one customization and
 popup-id uniqueness across customizations.
 
-## `app.slots.experimental_composer`, `experimental_useComposerRenderer`, `experimental_ComposerRoot`, `experimental_useComposerContributions`, the composer search hooks, the prompt mention pill functions and the composer host components (`@get-bb/plugin-sdk/app`)
+## `app.slots.experimental_composer`, `experimental_useComposerRenderer`, `experimental_ComposerRoot`, `experimental_useComposerContributions`, the composer search hooks, the prompt mention pill functions and the composer host components (`@pult/plugin-sdk/app`)
 
-`experimental_composer({ id, title, description?, component })` draws bb's
-composer input box everywhere bb shows a composer. It is exclusive, chosen by
+`experimental_composer({ id, title, description?, component })` draws Pult's
+composer input box everywhere Pult shows a composer. It is exclusive, chosen by
 the synced `composer.provider` UI preference (Settings → Appearance →
-Composer), and with no composer plugin enabled no composer is shown. bb's own
-composer is the bundled `plugins/composer` plugin (`bb--composer`), built on
+Composer), and with no composer plugin enabled no composer is shown. Pult's own
+composer is the bundled `plugins/composer` plugin (`pult--composer`), built on
 this slot: core renders every composer through `ComposerBox`
 (`apps/app/src/components/promptbox/ComposerBox.tsx`), which resolves the
 slot and provides the hooks below.
@@ -172,7 +172,7 @@ submit steers a running thread exactly as Enter does. The host runs other plugin
 highlight rule into `decorationSources`.
 
 `experimental_useComposerRenderer()` carries `input` (the surface, submission,
-typeahead, attachments, history, voice, sizing and collapse state, and bb's
+typeahead, attachments, history, voice, sizing and collapse state, and Pult's
 execution controls, handoff banner and compact-before-send chip, named so the
 composer chooses where they go) and host services (`threadLinks`,
 `clipboard`, `attachmentSrc`, app key dispatch, toasts). The composer's
@@ -184,12 +184,12 @@ says what it does now (`send`, `queue` or `steer`), whether it needs a
 draft, and its shortcut, and `run()` runs it. The box only gates and draws
 them; which key queues and which steers, and that an empty steer sends the
 next queued message, stay with the host. `input.resolveMentionLink` says what clicking a
-pill does, opening attachment mentions and tiles in bb's viewer; core's
+pill does, opening attachment mentions and tiles in Pult's viewer; core's
 timeline, the thread view's attachment opener and the composer share that
 opener. `input.maxHeight` caps the box where the host has limited room (the
 compact New thread home), so the host no longer measures the composer's DOM. `experimental_ComposerRoot` takes the composer's
 root element and its editor and does the wiring core used to ask each
-composer for: it publishes the editor to `useComposer()`, routes bb's and
+composer for: it publishes the editor to `useComposer()`, routes Pult's and
 other plugins' composer commands, and registers pane focus and thread drops.
 `experimental_useComposerContributions()` returns other plugins' popups, `+`
 and send menu items and inline actions with their host renderers, applying
@@ -207,9 +207,9 @@ image lightbox the composer uses for attachments has its own entry
 Docs: `frontend-renderer-slots.md`.
 
 `experimental_useComposerMentionSearch()` and
-`experimental_useComposerCommandSearch()` search bb's @-mention sources and
+`experimental_useComposerCommandSearch()` search Pult's @-mention sources and
 the provider's commands for the composer's open menu, and both return ranked
-groups under their headings, so relevance and grouping stay with bb. The
+groups under their headings, so relevance and grouping stay with Pult. The
 composer reports the menu's query with `search(query)` from the event that
 changed it. Each composer box runs its searches in its own memoized provider,
 which the surface configures with what to search (project, environment,
@@ -217,28 +217,28 @@ provider, triggers): a keystroke in an open menu renders the provider and the
 composer once, and plain typing never runs the search. A query passed during
 render would have to reach the provider from an effect, a second render.
 Both report `refreshing` while earlier results show. The command search has
-no paging, since bb returns every match, and no prefetch: commands load when
+no paging, since Pult returns every match, and no prefetch: commands load when
 the first command query arrives and report `loading` until they do, so
 focusing a composer costs no request. A character is a mention trigger or a command trigger, never both;
 when a plugin mention provider claims `$`, `$` opens the mention menu.
 Every type in the contract is public: mentions, attachments and history use
 the `useComposer()` shapes, and suggestions carry the mention to insert plus
-per-kind display fields. bb's composer works in these types throughout. bb
+per-kind display fields. Pult's composer works in these types throughout. pult
 reaches a composer only through the editor it hands to
 `experimental_ComposerRoot`.
 
 `experimental_describePromptMention(mention)`,
 `experimental_promptMentionClipboardAttributes(mention, text)` and
 `experimental_readPromptMentionClipboard(element)` give a composer's pills
-bb's classes, tooltip and text and its copy format, so pills copied between
-any composer and bb's messages paste back as pills. The timeline's pills use
+Pult's classes, tooltip and text and its copy format, so pills copied between
+any composer and Pult's messages paste back as pills. The timeline's pills use
 the same implementation. `threadLinks.parse`, `.cached` and `.resolve` turn
-pasted bb thread links into thread pills; bb owns
+pasted pult thread links into thread pills; Pult owns
 its route shapes, id format and lookup batching, and core's initial-draft
 mention resolution shares the batching.
 
 The bundled composer is on the forkable list (`scripts/forkable-plugins.json`):
-it imports only `@get-bb/plugin-sdk`, npm packages and registry UI, and
+it imports only `@pult/plugin-sdk`, npm packages and registry UI, and
 `pnpm check:plugin-forks plugins/composer` builds a copy outside this
 repository.
 
@@ -248,17 +248,17 @@ collapse with it; the attachment, clipboard, toast and thread-link services
 stay composer-scoped until another caller needs them; voice keeps its config
 and host components; `+` menu items show on surfaces that hide other plugin
 customizations, as before the move; @-mentions of the draft's own
-attachments are the composer's, since it holds the draft, so bb's mention
+attachments are the composer's, since it holds the draft, so Pult's mention
 search returns none.
 
 `apps/app/src/components/promptbox/composer-contract.test.tsx` is the
-contract table: bb's composer and a minimal textarea composer
+contract table: Pult's composer and a minimal textarea composer
 (`apps/app/src/test/fixtures/minimal-composer.tsx`, public SDK only) each run
 on the thread composer, a running thread that steers on Enter, embedded
 thread chat, the queued and sent message editors and the New thread
 composer, mounted through the real surface components. It covers drafts,
 Enter, pane focus, thread drops, voice transcripts, other plugins' insert,
-submit and popups, and which surfaces stay out of `useComposers()`. With bb's
+submit and popups, and which surfaces stay out of `useComposers()`. With Pult's
 composer it also checks other plugins' `+` rows (each opening its popup in
 that composer), send rows, banners and actions on every surface, filtered by
 `scopes`: the sent-message editor runs `+` rows, popups and composer commands
@@ -268,16 +268,16 @@ editor and republishes only when the editor's state changes, so a composer
 can build its editor inline on every render.
 
 Styling the composer needs lives in the plugin (`plugins/composer/src/composer.css`).
-bb keeps the pill surface its timeline shares and the highlight classes of
-its own decorations. bb's controls inside the box size their labels against
-bb's own `[data-composer-box]` wrapper, so a composer declares no CSS
+Pult keeps the pill surface its timeline shares and the highlight classes of
+its own decorations. Pult's controls inside the box size their labels against
+Pult's own `[data-composer-box]` wrapper, so a composer declares no CSS
 container. `input.compact` says when to show the one-line form: `"always"`
-when the host collapsed the box, `"narrow"` when bb's CSS container signal
+when the host collapsed the box, `"narrow"` when Pult's CSS container signal
 says the pane is short or the column narrow. The box reports the form it
 shows in `editor.state.layout`, which becomes `view.layout`; the host asks
 for the caret at the end with `editor.focusEnd()`, and measures the menu
 `experimental_ComposerRoot` is given on surfaces that make room for it, so
-the input carries no change counters or layout callbacks. bb releases
+the input carries no change counters or layout callbacks. Pult releases
 local attachment previews when attachments leave the draft.
 
 Before stabilization:
@@ -307,14 +307,14 @@ provider. Omitting it keeps the section on the plugin's configuration page.
 
 Docs: the Plugin Guide's Custom settings section card lists the symbol only.
 
-Callers: bb connect (`plugins/connect/app.tsx`), and one community plugin, the
-lan-connect plugin in kalindudc/bb-marketplace.
+Callers: Pult connect (`plugins/connect/app.tsx`), and one community plugin, the
+lan-connect plugin in kalindudc/pult-marketplace.
 
 Stabilization requires verifying placement isolation, plugin
 disable/uninstall, loading and failure states, and pairing lifecycle on
 Mobile.
 
-## `app.slots.experimental_messageMetadata` (`@get-bb/plugin-sdk/app`)
+## `app.slots.experimental_messageMetadata` (`@pult/plugin-sdk/app`)
 
 Requires SDK 0.6.98.
 
@@ -327,7 +327,7 @@ action row and shows and hides with the actions: on hover or focus where the
 device can hover, and always where it cannot. It sits before the actions on
 user messages and after the overflow menu on assistant messages, and extends
 into the space beside the message rather than narrowing the actions. Device
-policy belongs to the component: bb's own inline time returns null on touch
+policy belongs to the component: Pult's own inline time returns null on touch
 devices, which keep the time in the overflow menu footer. The component
 receives `{ message }` with `id`, `threadId`, `role`, exact `createdAt` in Unix
 milliseconds, and `turnId` (null outside a turn). User messages also expose
@@ -339,13 +339,13 @@ invalidate metadata props. Types: `ExperimentalMessageMetadataRegistration`,
 
 Components inspect `message.role` and return null to skip a message.
 
-BB supplies plugin context, CSS, muted typography, alignment, and ordering: bb's
+Pult supplies plugin context, CSS, muted typography, alignment, and ordering: Pult's
 own contributions first, then plugin id, then registration order. Each plugin
 contribution has its own error boundary and empty suspense fallback. Plugin
 hooks can fetch or subscribe to data; use shared query caches rather than one
 request per message. Components unmount when their messages are no longer
 realized or the registration is removed. Plugin effects own their cleanup
-and time-based refreshes; BB adds no timer, text length limits, or server calls.
+and time-based refreshes; Pult adds no timer, text length limits, or server calls.
 
 Core caller: the inline message time in the hover action row
 (`apps/app/src/components/thread/timeline/core-message-metadata.tsx`) registers
@@ -356,12 +356,12 @@ Before stabilizing, audit compact and embedded placement, variable-height
 metadata and scroll anchoring, unmount cleanup, asynchronous updates,
 origin filtering, and render isolation during streaming and across messages.
 
-## `PluginMessageActionRegistration.experimental_surfaces` (`@get-bb/plugin-sdk/app`)
+## `PluginMessageActionRegistration.experimental_surfaces` (`@pult/plugin-sdk/app`)
 
 Requires SDK 0.6.161.
 
 `app.slots.messageAction({ ..., experimental_surfaces })` limits the action to
-some thread timelines. `"thread-view"` is bb's thread view, including split panes;
+some thread timelines. `"thread-view"` is Pult's thread view, including split panes;
 `"embedded-chat"` is an embedded `ThreadChat` in any variant. Omitted, the action
 shows on both. An empty array or any other value fails registration. Type:
 `ExperimentalMessageActionSurface`.
@@ -393,14 +393,14 @@ and saved binding lifecycle before stabilizing the keyboard shortcut
 contract. Audit cross-platform conflicts and plugin lifecycle before
 extending the context model or default binding policy.
 
-## `ExperimentalPluginActionContext` (`@get-bb/plugin-sdk/app`)
+## `ExperimentalPluginActionContext` (`@pult/plugin-sdk/app`)
 
 Requires SDK 0.6.167.
 
 `{ sdk, navigate, panel, composer, threadRequests }`: the registering
 plugin's `useSdk()` client, its `useBbNavigate()`, the panel controller of the
 surface that invoked the callback, the composer it acts on (see the
-`ExperimentalPluginActionContext.composer` entry), and bb's Archive and Delete
+`ExperimentalPluginActionContext.composer` entry), and Pult's Archive and Delete
 flows (see the `ExperimentalThreadRequests` entry). Members are handles, not
 verbs: a new core flow joins the handle it belongs to, such as
 `threadRequests`, instead of the top level. Every plugin callback context extends it:
@@ -425,7 +425,7 @@ Docs: `frontend-hooks-and-ui.md#callback-context`.
 
 Core callers: `usePluginActionContextBinder`
 (`apps/app/src/lib/plugin-navigation-hooks.ts`) is the one implementation
-behind `useBbNavigate` and every callback context, including bb's own thread
+behind `useBbNavigate` and every callback context, including Pult's own thread
 actions (`thread-action-registry.tsx`). `PluginActionContextProvider`
 (`apps/app/src/lib/plugin-action-context-provider.tsx`, mounted in
 `main.tsx`) binds it once for `CommandPalette`, `ThreadTimelineRows`, panel
@@ -443,7 +443,7 @@ Before stabilizing, remove the runtime `experimental_panel` alias once
 marketplace plugins have moved to `panel`, and decide whether `BbContext`
 should describe the invoking surface too.
 
-## `ExperimentalPluginActionContext.composer` and `experimental_useActiveComposer` (`@get-bb/plugin-sdk/app`)
+## `ExperimentalPluginActionContext.composer` and `experimental_useActiveComposer` (`@pult/plugin-sdk/app`)
 
 Requires SDK 0.6.177.
 
@@ -480,14 +480,14 @@ Plugin caller: Conductor's New chat transcript chips, replacing a
 `useComposers()` key match that never matched (the handle key is
 URI-encoded). Community callers that can migrate: brsbl desktop's
 library-bridge (needs Send to keep focus and a raised window to focus its
-composer; its body-level notes pads render outside bb's tree, so they can't
+composer; its body-level notes pads render outside Pult's tree, so they can't
 call the hook), smsunarto vimium's `NavigationBridge`, and
 vburojevic floating-terminal's `pick()`.
 
 Before stabilizing, decide whether a pointerdown in an app-wide layer that
 moves no focus should keep the caret composer too; today it clears it.
 
-## `BbContext.experimental_pluginPanel` (`@get-bb/plugin-sdk/app`)
+## `BbContext.experimental_pluginPanel` (`@pult/plugin-sdk/app`)
 
 Requires SDK 0.6.167.
 
@@ -509,10 +509,10 @@ Before stabilizing, decide whether `BbContext` should describe every page
 (thread, New thread, settings, plugin panel) as one union, and whether split
 panes need the focused pane's page or every pane's.
 
-## `experimental_matchesShortcutKey` (`@get-bb/plugin-sdk/app`)
+## `experimental_matchesShortcutKey` (`@pult/plugin-sdk/app`)
 
 `experimental_matchesShortcutKey(event, key)` says whether a keydown presses
-`key`, compared the way bb compares keys for its own and plugins' keybindings.
+`key`, compared the way Pult compares keys for its own and plugins' keybindings.
 The caller checks modifiers. Letter, digit and punctuation keys match by
 physical position (`event.code`) when the layout types a non-Latin character
 there (or, with Alt held, anything but an ASCII letter or digit); otherwise
@@ -523,7 +523,7 @@ non-Latin character working.
 
 Docs: `frontend-renderer-slots.md`.
 
-Core callers: `matchesAppShortcut` in `@bb/domain` (app commands, plugin
+Core callers: `matchesAppShortcut` in `@pult/domain` (app commands, plugin
 commands, the desktop embedded browser and shortcut conflicts), the desktop
 reload shortcut and the terminal copy/paste keys all call the same
 `matchesAppShortcutKey`; the SDK function is that function. Plugin callers:
@@ -536,12 +536,12 @@ the active layout's characters (`navigator.keyboard.getLayoutMap()`).
 
 ## Discoverable RPC
 
-`bb.rpc.register` accepts `experimental_discoverable` and
+`pult.rpc.register` accepts `experimental_discoverable` and
 `experimental_description` options, and method definitions accept
 `experimental_description`. A discoverable method publishes its wire schemas
 (Standard JSON Schema) and description. Discovery does not change RPC
 authorization or dispatch.
-`bb.sdk.plugins.experimental_discoverRpc({ pluginId?, method?, signal? })`
+`pult.sdk.plugins.experimental_discoverRpc({ pluginId?, method?, signal? })`
 lists the published methods of loaded plugins. Methods disappear on unload, so
 callers handle the race between discovery and invocation. The fake host
 exposes `experimental_publishedRpcMethods`.
@@ -550,27 +550,27 @@ The Plugin Guide lists only `experimental_discoverRpc`, and the authoring
 skill names it only in a member list (`backend-sdk.md`). The
 `experimental_discoverable` and `experimental_description` options appear in
 neither, yet about 36 community
-plugins publish discoverable methods (99Lys/bb-plugin-metadata-tags,
-ai-ecoverse/bb-droid, ai-ecoverse/bb-gh-copilot among them), copied from
+plugins publish discoverable methods (99Lys/pult-plugin-metadata-tags,
+ai-ecoverse/pult-droid, ai-ecoverse/pult-gh-copilot among them), copied from
 bundled code.
 
 Before stabilization, audit schema export fidelity (especially refinements and
 transforms), descriptor size and reference limits, lifecycle races, and
-cross-plugin copied-schema compatibility. Verify `bb plugin rpc list|inspect`
+cross-plugin copied-schema compatibility. Verify `pult plugin rpc list|inspect`
 is sufficient to implement a consumer without a shared contract package.
 Method names carry optional versions; there is no negotiation.
 
 ## Plugin safe mode
 
-`bb.sdk.plugins.experimental_getSafeMode()` returns `{ enabled }`.
+`pult.sdk.plugins.experimental_getSafeMode()` returns `{ enabled }`.
 `experimental_setSafeMode({ enabled })` returns `{ enabled, problems }`, where
 `problems` names each plugin that did not start when safe mode ended. While
-safe mode is on, only plugins included with bb run: `builtin` provenance, or
+safe mode is on, only plugins included with Pult run: `builtin` provenance, or
 an auto-installed bundled source. Every other plugin stays unloaded with
 status `disabled`. Each plugin's own `enabled` flag is untouched. Enable keeps
 an affected plugin unloaded, reload reports a failure, and install and update
 are refused. The flag persists on the server and backs
-`bb plugin safe-mode [on|off]`.
+`pult plugin safe-mode [on|off]`.
 
 Before stabilization, audit whether official store plugins should count as
 included, whether a plugin calling `experimental_setSafeMode` should be
@@ -581,7 +581,7 @@ before the toggle is reachable.
 
 ## Queued message edit holds
 
-`bb.sdk.threads.queuedMessages.experimental_holdForEdit({ threadId, queuedMessageId })`
+`pult.sdk.threads.queuedMessages.experimental_holdForEdit({ threadId, queuedMessageId })`
 (`POST /threads/:id/queued-messages/:queuedMessageId/edit-hold`) holds a
 queued row while someone edits it and returns `{ leaseMs }`. While the hold
 is live, no automatic dispatch (idle drain, schedule, plugin recheck, host
@@ -602,12 +602,12 @@ release a hold.
 
 Before stabilization, audit whether holds need an owner token so two clients
 editing the same row cannot release each other's hold, whether queue DTOs and
-`bb thread queue list` should show that a row is being edited, and whether
+`pult thread queue list` should show that a row is being edited, and whether
 the lease length suits throttled background tabs.
 
 ## Plugin cache pruning
 
-`bb.sdk.plugins.experimental_pruneCache({ dryRun? })`
+`pult.sdk.plugins.experimental_pruneCache({ dryRun? })`
 (`POST /plugins/cache/prune`) deletes cached git and npm plugin versions
 under `<data>/plugins/cache` that no installed plugin uses and returns
 `{ dryRun, removed, bytes }`; each removed entry has `pluginId` (null for an
@@ -618,7 +618,7 @@ needs, directories containing or inside an installed plugin's root, and
 in-flight staging directories. It runs under the plugin registration lock.
 Removing a plugin deletes its cached versions at once, and a successful update
 deletes replaced versions once activation stabilizes (its state snapshot
-stays for the 7-day retention window). It backs `bb plugin prune [--dry-run]`
+stays for the 7-day retention window). It backs `pult plugin prune [--dry-run]`
 and the palette's Clean up plugin cache.
 
 Before stabilization, audit whether the response should report
@@ -628,9 +628,9 @@ left by crashes should be collected too.
 
 ## RPC caller identity (`ExperimentalPluginRpcHandlerContext.experimental_caller`)
 
-Every `bb.rpc.register` handler receives a context whose `experimental_caller`
+Every `pult.rpc.register` handler receives a context whose `experimental_caller`
 is `{ kind: "plugin", pluginId }` for a loaded plugin's
-`bb.sdk.plugins.callRpc` and `{ kind: "client" }` for everyone else. A
+`pult.sdk.plugins.callRpc` and `{ kind: "client" }` for everyone else. A
 per-load token makes the identity unforgeable by clients.
 
 Docs: `backend-events.md`, `backend-sdk.md`.
@@ -639,13 +639,13 @@ Before stabilizing, audit whether other surfaces (HTTP routes, agent tools,
 CLI commands) need the same identity, whether a plugin needs to know the
 calling app window or thread, and whether in-process plugins that read other
 plugins' memory make the token a meaningful boundary for third-party plugins.
-bb account relies on it to keep `/api/connect/` requests, credential reads,
+Pult account relies on it to keep `/api/connect/` requests, credential reads,
 refused-credential reports, and credential adoption to the connect plugin.
 
 ## RPC cancellation (`ExperimentalPluginRpcHandlerContext.experimental_signal`)
 
-Every `bb.rpc.register` handler receives an `experimental_signal` that aborts
-when the HTTP request disconnects (including a `bb.sdk.plugins.callRpc` caller
+Every `pult.rpc.register` handler receives an `experimental_signal` that aborts
+when the HTTP request disconnects (including a `pult.sdk.plugins.callRpc` caller
 giving up after its 75 s timeout) or when the plugin instance that registered
 the handler is reloaded, disabled or removed. Callers of a disposing instance
 still waiting when the dispose drain ends are released with an error; the
@@ -654,7 +654,7 @@ handle throws a contained stale-handle error.
 
 Core path: the same per-instance lifetime drives CLI `ctx.signal` and the
 release of disposed instances' route, RPC, CLI and event-handler callers.
-bb's own RPC callers (connect revoke and status, git reads) pass no request
+Pult's own RPC callers (connect revoke and status, git reads) pass no request
 signal and get only the lifetime part.
 
 Docs: `backend-sdk.md`, `backend-ui-lifecycle.md`.
@@ -663,7 +663,7 @@ Before stabilizing, audit whether HTTP route and thread event handlers need
 the same signal in a typed context, and whether a deadline (not only
 cancellation) belongs in the context.
 
-## `bb.http.experimental_websocket`
+## `pult.http.experimental_websocket`
 
 Registers an exact-path WebSocket upgrade in the plugin's
 `/api/v1/plugins/<id>/http/` namespace. It shares HTTP route auth modes.
@@ -684,7 +684,7 @@ Docs: `backend-events.md`, `testing.md`.
 5. Confirm the callback error policy should keep the socket open after an
    isolated message-handler failure.
 
-## `bb.providers.experimental_contributeEnvHealth`
+## `pult.providers.experimental_contributeEnvHealth`
 
 Registers one host-scoped readiness resolver beside a provider environment
 contribution. When the bridge reports `unauthenticated` or `expired`, a
@@ -704,7 +704,7 @@ Docs: `providers.md`.
 4. Confirm a five-second timeout is appropriate for host-scoped credential
    availability checks.
 
-## `bb.providers.experimental_contributeEnv`
+## `pult.providers.experimental_contributeEnv`
 
 Registers one resolver per provider per plugin that returns up to 32
 environment entries for each session and turn, and for model catalog listing
@@ -730,14 +730,14 @@ Docs: `providers.md`.
 
 ## Compatibility windows
 
-Open windows left by the SDK 0.4.16 stabilization renames. The bb-app
+Open windows left by the SDK 0.4.16 stabilization renames. The pult-app
 CHANGELOG records the renames themselves.
 
 - Renamed declaration, tool and navPanel fields (`experimental_strings`,
   `experimental_presentation`, `experimental_fixedTabs`, …) are rejected at
   registration with a message naming the new field.
 - Presentation-less `toolCall` rows pass through the legacy-data adapter
-  (`upgradeLegacyToolItem` in `@bb/domain`). It renders Read/Grep/Glob and
+  (`upgradeLegacyToolItem` in `@pult/domain`). It renders Read/Grep/Glob and
   read/grep/find/ls as `fileRead`/`search` rows and suppresses
   Task*/Todo*/ToolSearch bookkeeping calls. The pi bridge's live generic
   `tool` rows still take this path. To close the window, pi stamps
@@ -747,13 +747,13 @@ CHANGELOG records the renames themselves.
 
 ## Scheduled removals (next major)
 
-Unprefixed exports of `@get-bb/plugin-sdk/provider-bridge` with no consumer in
+Unprefixed exports of `@pult/plugin-sdk/provider-bridge` with no consumer in
 this repository. They stay because a third-party bridge compiled against an
 SDK before 0.4.16 may import them, and dropping a published name is a
 breaking change. Remove them at the next major version. The
 `provider-bridge-scheduled-removals` SDK test holds the facade to this list.
 
-Re-exported from `@bb/domain`, where each still has core consumers:
+Re-exported from `@pult/domain`, where each still has core consumers:
 
 - `acpNativeReasoningSchema`
 - `acpPermissionCliSchema`
@@ -769,7 +769,7 @@ Re-exported from `@bb/domain`, where each still has core consumers:
 
 Aliases of moved definitions. The ACP pair aliases the ACP kit's
 `experimental_acpLaunchSpecSchema` / `AcpLaunchSpec` and normalizer
-(`@get-bb/plugin-sdk/provider-bridge/acp`). The task-tool pair has no
+(`@pult/plugin-sdk/provider-bridge/acp`). The task-tool pair has no
 replacement.
 
 - `hostDaemonAcpLaunchSpecSchema`
@@ -781,9 +781,9 @@ replacement.
 
 Also kept only until the next major:
 
-- On `@get-bb/plugin-sdk/provider-bridge/acp`, `AcpAgentProfile`, a deprecated
+- On `@pult/plugin-sdk/provider-bridge/acp`, `AcpAgentProfile`, a deprecated
   alias of `AcpLaunchSpec`.
-- On `@get-bb/plugin-sdk/provider-bridge/testing`,
+- On `@pult/plugin-sdk/provider-bridge/testing`,
   `CONFORMANCE_ASSEMBLED_EVENT_METHOD`. The conformance kit assembles
   `thread/delta` itself and reads nothing under that method.
 - The `disallowedTools` field of `threadStartParamsSchema`,
@@ -791,7 +791,7 @@ Also kept only until the next major:
   populates it.
 
 `experimental_useSidebarThreadActions` and `PluginSidebarThreadActions`
-(`@get-bb/plugin-sdk/app`), with the testing harness's `SidebarActionCall` /
+(`@pult/plugin-sdk/app`), with the testing harness's `SidebarActionCall` /
 `inspection.sidebarActionCalls`, are superseded by the thread action
 registry, `experimental_useThreadRequests()` (whose calls `archive` and
 `requestDelete` now alias), `useSdk().threads`, and
@@ -801,22 +801,22 @@ registry, `experimental_useThreadRequests()` (whose calls `archive` and
 `@internal`: published declarations drop them, while the runtime keeps
 implementing them for installed plugins. Nothing in this repository calls
 them, but about 31 community plugins still call them at runtime
-(ahmedhesham6/bb-plugin-treelanes, brsbl/bb-plugins, bitcomplete/bb-plugins
+(ahmedhesham6/pult-plugin-treelanes, brsbl/pult-plugins, bitcomplete/pult-plugins
 among them).
 
-`useComposerView` (`@get-bb/plugin-sdk/app`) is `@internal` and superseded by
+`useComposerView` (`@pult/plugin-sdk/app`) is `@internal` and superseded by
 `useComposer()`. Core still uses the hook internally
 (`PluginComposerActions.tsx`), but no plugin in this repository calls the
-export. About 28 community plugins still do (bitcomplete/bb-plugins,
-bottlebrushes/bb-simple-summaries, braedonsaunders/bb-plugin-ultragoal among
+export. About 28 community plugins still do (bitcomplete/pult-plugins,
+bottlebrushes/pult-simple-summaries, braedonsaunders/pult-plugin-ultragoal among
 them), and nothing warns them at build time. Remove the export at the next
 major.
 
 The deprecated `app.slots.commandPaletteAction` is an alias of
 `app.commands.register` with the same registration and command registry. No
 bundled plugin calls it; about 22 community plugins still do
-(architawr/bb-plugin-workbench-explorer, bottlebrushes/bb-simple-summaries,
-calionauta/bb-plugin-stelow among them). Remove it at the next major; callers
+(architawr/pult-plugin-workbench-explorer, bottlebrushes/pult-simple-summaries,
+calionauta/pult-plugin-stelow among them). Remove it at the next major; callers
 switch to `app.commands.register`.
 
 The composer handle's `@internal` aliases `experimental_submit`,
@@ -824,8 +824,8 @@ The composer handle's `@internal` aliases `experimental_submit`,
 `experimental_removeMention` (`PluginComposerApi` in `app-contract.ts`) warn
 once at runtime (`internal/composer-handle.ts`) and forward to `submit`,
 `setSelection`, `onSubmitted` and the legacy `removeMention`. No bundled
-plugin calls them; about 5 community plugins do (MacHatter1/bb-plugin-souls,
-SawyerHood/sawyer-plugins, VKirill/bb-plugin-project-folders among them).
+plugin calls them; about 5 community plugins do (MacHatter1/pult-plugin-souls,
+SawyerHood/sawyer-plugins, VKirill/pult-plugin-project-folders among them).
 Remove them at the next major; callers switch to `submit`, `setSelection`,
 `onSubmitted` and `replace`.
 
@@ -839,7 +839,7 @@ passing it until the next major.
 `PluginSettingDescriptor.experimental_schema` is a synchronous,
 non-transforming Standard Schema validator. The server runs it on every
 proposed value. `PluginSettingsHandle.experimental_set` validates and persists
-the plugin's own fields, like a settings route or `bb plugin config` write.
+the plugin's own fields, like a settings route or `pult plugin config` write.
 
 Docs: `backend-foundation.md`.
 
@@ -868,7 +868,7 @@ Docs: `backend-foundation.md`.
 - Decide how long legacy stored numeric strings should be coerced on read.
 - Exercise decimal and exponent input across browser engines and the CLI.
 
-## `bb.experimental_hooks` (`on`, `recheck`)
+## `pult.experimental_hooks` (`on`, `recheck`)
 
 `on("message.dispatch", handler)` answers core's admission checkpoint before
 every message reaches a provider. A handler returns `proceed`, `wait` (queue
@@ -927,7 +927,7 @@ Docs: `backend-events.md`.
 - **The single server-wide lock.** One slow handler delays every dispatch in
   the server, up to its 10 s box.
 
-## `interaction.pending` (`bb.events.on`)
+## `interaction.pending` (`pult.events.on`)
 
 Fires after core commits a pending interaction. It carries the public thread
 and pending interaction DTOs and is observe-only.
@@ -939,7 +939,7 @@ and plugin interaction details. Confirm that the full interaction DTO remains
 the correct payload instead of an id that requires a fresh SDK read. Decide
 whether this event needs matching resolved, cancelled, or interrupted events.
 
-## `message.queued` / `message.dispatched` / `message.cancelled` / `turn.failed` (`bb.events.on`)
+## `message.queued` / `message.dispatched` / `message.cancelled` / `turn.failed` (`pult.events.on`)
 
 These are observe-only announcements. `message.queued` (on first queue and on
 every rewritten wait) and `message.dispatched` carry the `ThreadQueuedMessage`
@@ -953,7 +953,7 @@ re-running failed work.
 Docs: `backend-events.md`.
 
 **Audit before stabilizing.** These are not the only non-thread events on
-`bb.events.on`: `interaction.pending`, `experimental_environment.removed`,
+`pult.events.on`: `interaction.pending`, `experimental_environment.removed`,
 `experimental_terminal.input` and `experimental_host.deleted` share the same
 `PluginThreadEventPayloads` map. Renaming `PluginThreadEventPayloads` and
 `PluginThreadEventHandler` project-wide is part of stabilizing. Decide whether
@@ -969,7 +969,7 @@ policy asks without replaying the event log. Attempt caps are entirely the
 plugin's; core enforces no ceiling beyond one live retry row per original
 request.
 
-## `bb.experimental_environments` (`register`, `recheck`)
+## `pult.experimental_environments` (`register`, `recheck`)
 
 Registers an environment provider: a named place threads run. Ids are flat
 and first-wins, and the persisted owner plugin is the only one that can
@@ -1018,7 +1018,7 @@ Docs: `backend-events.md`.
    2: declarations require `apiVersion: 2`, and contexts carry
    `environment: { id, name, projectId }` instead of a thread. Providers
    built before it (no `apiVersion`) still run; their types live in
-   `@get-bb/plugin-sdk/internal/host-policy` (`PluginEnvironmentProviderV1*`),
+   `@pult/plugin-sdk/internal/host-policy` (`PluginEnvironmentProviderV1*`),
    and registering one reports a plugin problem asking the author to migrate.
    Core keeps one implementation and adapts at the call boundary
    (`invokeCreate`/`providerRestoreCall`/`versionOneOperation` in
@@ -1038,10 +1038,10 @@ Docs: `backend-events.md`.
    API stabilizes; all first-party providers are on version 2. Core's thread
    creation and thread-less creation both go through the same adapter.
 
-## `@get-bb/plugin-sdk/environment-provider`
+## `@pult/plugin-sdk/environment-provider`
 
 Exports the resource-operation contract for
-`bb.experimental_environments.register`. It also exports optional
+`pult.experimental_environments.register`. It also exports optional
 `availability(context)` and `restore(context)`. `availability` is cached per
 project and machine, re-checked at thread creation, and reported to pickers
 as `machineAvailability`. `restore` is the only way core rebuilds a destroyed
@@ -1066,7 +1066,7 @@ availability message ownership, create-time error presentation, the
 interaction between the `requires` floor and provider decisions, and whether
 the current decision timeout is appropriate.
 
-Providers call core's steps instead of core running them at fixed points. These are members of contexts that `bb.experimental_environments`
+Providers call core's steps instead of core running them at fixed points. These are members of contexts that `pult.experimental_environments`
 providers receive, so they carry no nested `experimental_` prefix.
 
 - `branchName()` replaces `suggestedBranchName` and rejects when the
@@ -1104,7 +1104,7 @@ providers receive, so they carry no nested `experimental_` prefix.
   it, and the post-create bind claims any produced path. Version-1 providers
   keep it at runtime through the adapter.
 - `projectCheckout.ownsPath` replaces `experimental_ownsPath`:
-  a provider decides `ownsPath` in its result from whether bb cloned the
+  a provider decides `ownsPath` in its result from whether Pult cloned the
   checkout, and only core knows that. Caller: Project checkout.
 
 Before stabilizing, decide whether `locate` should also see the project and
@@ -1113,7 +1113,7 @@ resource (a provider that named a branch before failing must clean it up
 itself), and whether core should record the branch a provider owns; today
 the Worktree keeps it in its private resource and core has no reader.
 
-## `app.slots.experimental_environmentProviderInputs`, `experimental_BranchPicker`, `experimental_useBranches` and `experimental_useCheckoutState` (`@get-bb/plugin-sdk/app`)
+## `app.slots.experimental_environmentProviderInputs`, `experimental_BranchPicker`, `experimental_useBranches` and `experimental_useCheckoutState` (`@pult/plugin-sdk/app`)
 
 The slot registers `{ environmentProviderId, component }`, the control the
 New Thread environment picker renders beside that provider. Its props are
@@ -1146,7 +1146,7 @@ primitives). Only the API index names the slot registration itself.
    reports ready from an effect on mount. Decide whether the registration
    should instead declare a default value.
 
-## `app.slots.experimental_machineProviderInputs` (`@get-bb/plugin-sdk/app`)
+## `app.slots.experimental_machineProviderInputs` (`@pult/plugin-sdk/app`)
 
 Registers `{ machineProviderId, component }`, a compact control for one
 machine provider's inputs. It renders in the New Thread toolbar when a
@@ -1160,7 +1160,7 @@ Docs: `frontend-components.md`.
 shape works across machine providers, that ready/blocked is sufficient, and
 that provider changes and crashed controls cannot retain stale launch inputs.
 
-## `bb.experimental_machines` (`register`)
+## `pult.experimental_machines` (`register`)
 
 Registers a project-independent machine provider: required id, displayName,
 description, icon, `create`, `reconcileCleanup` and `remove`; optional
@@ -1181,7 +1181,7 @@ bootstrap, competing lifecycle operations, wrong-owner rejection and no
 duplicate enrollment. Standalone SDK submit/launch/follow/cancel must match
 CLI create/status/cancel.
 
-## `@get-bb/plugin-sdk/machine-provider`
+## `@pult/plugin-sdk/machine-provider`
 
 Exports the machine provider's definition, input, availability/validation,
 create and lifecycle context, progress, and resource/removal types. These
@@ -1190,14 +1190,14 @@ their unprefixed names do not mean they are stable.
 
 Docs: `backend-machines.md`.
 
-Stabilization follows `bb.experimental_machines` above.
+Stabilization follows `pult.experimental_machines` above.
 
-## `bb.branding.experimental_icons` (manifest) and namespaced presentation glyphs
+## `pult.branding.experimental_icons` (manifest) and namespaced presentation glyphs
 
 A manifest map from names to plugin SVG files. Timeline presentation glyphs
 and provider `icon` may reference an entry as `"<pluginId>/<name>"`. The map
 is validated at build and load. Ingest rejects a glyph that is not the
-emitting plugin's own declared icon. `bb.branding.icon` refuses the namespaced
+emitting plugin's own declared icon. `pult.branding.icon` refuses the namespaced
 form.
 
 Docs: `quickstart.md` (manifest and SVG rules), `providers.md` (provider
@@ -1205,7 +1205,7 @@ icons), `backend-cli-agents.md` (tool presentation).
 
 **Audit before stabilizing.** Decide whether the key becomes `icons`. The
 strict manifest schema makes that rename breaking, so the stabilization
-release must accept both for one release. Decide whether `bb.branding.icon`
+release must accept both for one release. Decide whether `pult.branding.icon`
 should resolve a self-referencing namespaced glyph through the map instead of
 refusing it. **Open question for a major release:** whether to tighten logos
 and provider icons at install and load, to the build rules or to the full
@@ -1225,7 +1225,7 @@ the icon; today it simply falls back.
 **Kept experimental (2026-08-22).** Drop the legacy input and settle the image
 policy, then stabilize.
 
-Converts a decoded bb tool-call response into the ordered text and
+Converts a decoded Pult tool-call response into the ordered text and
 inline-image content blocks that MCP and Pi tool results accept. It takes
 ordered `contentBlocks` or the legacy aggregate `{ content, images }`.
 
@@ -1234,7 +1234,7 @@ content-block vocabulary; decide whether legacy aggregate fields still need to
 be accepted; and define any image MIME validation, decoding, or payload-size
 policy at the server boundary.
 
-## The ACP bridge kit (`@get-bb/plugin-sdk/provider-bridge/acp`)
+## The ACP bridge kit (`@pult/plugin-sdk/provider-bridge/acp`)
 
 **Kept experimental (2026-08-22).** Five members remain, each with an open
 question below. The kit grows with a consumer, not ahead of one.
@@ -1242,7 +1242,7 @@ question below. The kit grows with a consumer, not ahead of one.
 `experimental_acpProviderBridge` is the generic Agent Client Protocol bridge a
 plugin re-exports, backed by `packages/provider-bridge-acp` (the official
 `@agentclientprotocol/sdk` transport, turns for agent-started work, slash
-commands and session options as bb thread state, elicitation forms as
+commands and session options as pult thread state, elicitation forms as
 question cards, sign-in guidance from advertised auth methods). It launches
 the agent named by `providerOptions.acpLaunchSpec` with the dialect named by
 `acpDialect` in bridge options. `experimental_probeAcpAgent` asks an installed
@@ -1252,13 +1252,13 @@ validates the answer across a host RPC boundary.
 bridge parses.
 
 `experimental_registerAcpDialect` adds a dialect. A plugin calls it at module
-load in its `bb.host` artifact with an `AcpDialect` and names the id as
+load in its `pult.host` artifact with an `AcpDialect` and names the id as
 `acpDialect` in its registration. Empty and built-in ids (`acp`, `cursor`,
 `grok`, `omp`, `opencode`) throw, re-registering an id replaces it, and an
-unregistered id resolves to the generic dialect. bb's own dialects resolve
+unregistered id resolves to the generic dialect. Pult's own dialects resolve
 through the same registry (`resolveAcpDialect`).
 
-`@get-bb/plugin-sdk/provider-bridge/acp-next`, the subpath the kit was
+`@pult/plugin-sdk/provider-bridge/acp-next`, the subpath the kit was
 previewed under (2026-10-09), re-exports this kit unchanged and is
 deprecated. Each subpath is bundled with its own dialect registry, so a
 plugin must import every member from one of them. Remove it at the next
@@ -1289,7 +1289,7 @@ relative-path / 32-root rule or the per-root options, and the split from the
 per-workspace resolver is new.
 
 Names the directories a provider's agent reads skills from: `user` relative
-to the host home, and `project` relative to the workspace. bb lists those
+to the host home, and `project` relative to the workspace. Pult lists those
 skills beside its own.
 
 Docs: `providers.md`, [provider-plugin-api.md](provider-plugin-api.md) §1.
@@ -1320,8 +1320,8 @@ two declarations or become one list of typed roots; confirm that a flat
 
 ## `PluginProviderDeclaration.experimental_resolvesNativeRoots`
 
-Declares that the plugin's `bb.host` entry serves
-`resolveNativeRoots({ providerId, cwd })`. bb scans the answer beside the
+Declares that the plugin's `pult.host` entry serves
+`resolveNativeRoots({ providerId, cwd })`. Pult scans the answer beside the
 declared roots (cached ten seconds). A failed answer yields no resolved roots
 and never fails the listing.
 
@@ -1331,7 +1331,7 @@ Docs: `providers.md`, [provider-plugin-api.md](provider-plugin-api.md) §1.
 whether the server should detect the method on the host entry; and settle
 the cache TTL and the invalidation set against a real multi-host setup.
 
-## `experimental_nativeRootsHostContract` (`@get-bb/plugin-sdk/host`)
+## `experimental_nativeRootsHostContract` (`@pult/plugin-sdk/host`)
 
 The one-method host RPC contract (`resolveNativeRoots`). Input is
 `{ providerId, cwd: string | null }`. Output is `{ skills, commands }`, each a
@@ -1349,7 +1349,7 @@ third-party agent's layouts; decide whether the contract should accept a
 relative path the daemon resolves (so a plugin need not know the host home)
 and whether the 256-root cap per side is right.
 
-## `experimental_filterResolvedNativeRoots` (`@get-bb/plugin-sdk/host`)
+## `experimental_filterResolvedNativeRoots` (`@pult/plugin-sdk/host`)
 
 Checks a `resolveNativeRoots` answer root by root against the contract. It
 drops each failing root with a warning, and truncates a side past 256 roots,
@@ -1363,7 +1363,7 @@ in the answer) so a plugin cannot forget to call the helper, and whether
 `dropped[].reason` is a contract a resolver's test may pin or free text for
 the log.
 
-## Vendor plugin roots (`experimental_resolveClaudePluginRoots` and `experimental_resolveVendorPluginRoots`, `@get-bb/plugin-sdk/host`)
+## Vendor plugin roots (`experimental_resolveClaudePluginRoots` and `experimental_resolveVendorPluginRoots`, `@pult/plugin-sdk/host`)
 
 `experimental_resolveVendorPluginRoots({ plugins, layout })` walks vendor
 plugin directories into native roots with `namePrefix: "<plugin>:"`.
@@ -1411,7 +1411,7 @@ Docs: `backend-foundation.md`.
    should tolerate unknown fields so a hint degrades to the one-line input on
    an older client instead of failing the whole settings view.
 
-## `bb.sdk.threads.experimental_listPluginMetadata`
+## `pult.sdk.threads.experimental_listPluginMetadata`
 
 `POST /threads/plugin-metadata` with `{ pluginId, threadIds }` (1–200 ids)
 returns `{ threads: { threadId, metadata }[] }` for each thread holding that
@@ -1430,22 +1430,22 @@ Docs: `backend-sdk.md`.
 2. **Batch size.** 200 ids per request; callers chunk. Revisit if the
    attributes layer replaces per-registration reads.
 
-## `experimental_useExperiment` (`@get-bb/plugin-sdk/app`)
+## `experimental_useExperiment` (`@pult/plugin-sdk/app`)
 
-`experimental_useExperiment(key)` returns whether the bb experiment `key` is
+`experimental_useExperiment(key)` returns whether the Pult experiment `key` is
 on, from the same live system config core reads (Settings → Experiments,
-`bb settings experiment`). It is false while config loads and for unknown
+`pult settings experiment`). It is false while config loads and for unknown
 keys. Caller: push notifications, which reads
 `skipFocusedThreadNotifications`.
 
 **Audit before stabilizing.**
 
-1. **Key type.** Keys are plain strings so the SDK does not ship bb's
+1. **Key type.** Keys are plain strings so the SDK does not ship Pult's
    experiment list; decide whether to export a typed key union instead.
 2. **Plugin-owned experiments.** Decide whether plugins should declare their
-   own experiments in Settings → Experiments rather than only read bb's.
+   own experiments in Settings → Experiments rather than only read Pult's.
 
-## `bb.sdk.threads.experimental_headState`
+## `pult.sdk.threads.experimental_headState`
 
 `GET /threads/:id/head-state` returns the thread's head state:
 `{ activePromptMode, contextWindowUsage, extensionStates, modelFallback,
@@ -1453,8 +1453,8 @@ pendingTodos, providerCommands, sessionOptions }`. `readThreadHeadState` reads
 each field from its latest stored state events, so the cost does not grow with
 turn or thread length. The latest timeline page embeds the same result instead
 of deriving these fields from its rows. `pendingTodos` and `activePromptMode`
-are null unless the thread is active. Core callers: the timeline build, `bb
-thread show`, `bb thread commands`, `bb thread options`, and `sdk.status`.
+are null unless the thread is active. Core callers: the timeline build, `pult
+thread show`, `pult thread commands`, `pult thread options`, and `sdk.status`.
 It replaced the timeline's `summaryOnly` query, which built the whole latest
 page and dropped its rows; that parameter no longer exists.
 
@@ -1467,11 +1467,11 @@ Docs: `backend-sdk.md`, `docs/timeline-pagination.md`.
    them still needs a timeline page. Decide whether they become head state.
 2. **`threads.context`.** It returns `contextWindowUsage` alone through the
    same read. Decide whether to keep it as a narrow read or retire it.
-   Retiring it is a breaking change: `bb thread context` calls it, and so do
-   about 15 community plugins (amrtawfik160/bb-plugin-firstmate,
-   cristoslc/bb-plugin-focus-board, gpambrozio/bb-plugins among them).
+   Retiring it is a breaking change: `pult thread context` calls it, and so do
+   about 15 community plugins (amrtawfik160/pult-plugin-firstmate,
+   cristoslc/pult-plugin-focus-board, gpambrozio/pult-plugins among them).
 
-## `bb.sdk.threads.experimental_listAncestors`
+## `pult.sdk.threads.experimental_listAncestors`
 
 `POST /threads/ancestors` with `{ threadIds }` (1–200 ids) returns
 `{ threads: { threadId, ancestorIds }[] }`, parent first up to the root,
@@ -1492,7 +1492,7 @@ Docs: `backend-sdk.md`.
 2. **Batch size.** 200 ids per request; callers chunk, like
    `experimental_listPluginMetadata`.
 
-## `bb.sdk.threads.experimental_listDescendants`
+## `pult.sdk.threads.experimental_listDescendants`
 
 `POST /threads/descendants` with `{ threadIds, includeArchived?,
 includeHidden? }` (1–200 ids) returns `{ threads: { threadId, descendantIds
@@ -1519,7 +1519,7 @@ Docs: `backend-sdk.md`.
    becoming visible, so a caller that skips hidden threads cannot refresh
    one when it appears; decide whether visibility changes need an event.
 
-## `bb.sdk.threads.experimental_listCascade`
+## `pult.sdk.threads.experimental_listCascade`
 
 `POST /threads/cascade` with `{ threadIds, action }` (1–200 ids, `action`
 `"archive"` or `"delete"`) returns `{ threads: { threadId, cascadeThreadIds
@@ -1546,7 +1546,7 @@ Docs: `backend-sdk.md`.
 3. **Actions.** Confirm `archive` and `delete` are the only cascading
    actions worth previewing.
 
-## `bb.sdk.threads.experimental_regenerateTitle`
+## `pult.sdk.threads.experimental_regenerateTitle`
 
 `POST /threads/:id/title/regenerate` asks the thread-title AI service for a new
 title built from the thread's first task message, up to eight of its latest
@@ -1557,9 +1557,9 @@ one and syncs to providers that support renaming, like a manual rename. When
 no title service is available, generation fails, or the thread has no task
 message, the call fails with the reason and the title is unchanged. Core
 callers: the thread menu's Regenerate title action and
-`bb thread regenerate-title`.
+`pult thread regenerate-title`.
 
-Docs: `backend-sdk.md`, `bb guide thread-messaging`.
+Docs: `backend-sdk.md`, `pult guide thread-messaging`.
 
 **Audit before stabilizing.**
 
@@ -1572,7 +1572,7 @@ Docs: `backend-sdk.md`, `bb guide thread-messaging`.
 
 A `type: "select"` descriptor record from option value to display label,
 shown in the settings form. Stored values, defaults, `settings.get()` and
-`bb plugin config` keep the option values, and labels for values outside
+`pult plugin config` keep the option values, and labels for values outside
 `options` are refused at define time. First consumer: push-notifications'
 level settings.
 
@@ -1585,17 +1585,17 @@ Docs: `backend-foundation.md`.
    beside their values and makes per-option descriptions possible, but every
    reader of `options` (host policy, server contract, CLI, settings form) has
    to handle both forms.
-2. **CLI.** `bb plugin config <id>` still lists raw option values, which is
+2. **CLI.** `pult plugin config <id>` still lists raw option values, which is
    what `set` accepts; decide whether it should also print labels.
 
-## `bb.server.experimental_dataDir`
+## `pult.server.experimental_dataDir`
 
 **Kept experimental (2026-08-22).** A bare data-directory path does not
 stabilize.
 
 The server's data directory. Its JSDoc limits it to read-only use: migrating
-off files bb used to manage, and comparing paths. A plugin's own files go in
-`bb.storage.experimental_directory()`. First-party callers: storage retention
+off files Pult used to manage, and comparing paths. A plugin's own files go in
+`pult.storage.experimental_directory()`. First-party callers: storage retention
 compares it with a path to recognize the running instance's own data directory,
 and Account Pool reads it once to move its credentials out of the legacy
 `plugins/account-pool/secrets/accounts` folder. In the 503-repo community
@@ -1603,23 +1603,23 @@ corpus, 32 repos mention it and about 22 write their own files under
 `plugins/<id>/` with it (OXI-717 account-pool-balanced, nfour performance,
 architawr diagram-fences, ComicBit nudger, sajov recall, g4f4r0 voice-tools,
 smsunarto agent-instructions among them); those can move to
-`bb.storage.experimental_directory()`.
+`pult.storage.experimental_directory()`.
 
 Docs: `backend-foundation.md`.
 
 **Audit before stabilizing.** Decide whether the remaining community readers
-need a bare path or named read-only accessors for the bb-managed files they
-migrate from (several read core's `bb.db`, which needs its own SDK reads).
+need a bare path or named read-only accessors for the pult-managed files they
+migrate from (several read core's `pult.db`, which needs its own SDK reads).
 Retiring the member is a breaking change for them.
 
-## `bb.storage.experimental_directory()`
+## `pult.storage.experimental_directory()`
 
 Returns `<dataDir>/plugins/<id>/files` and creates it (mode 0700) on each call
 if it is missing. Its lifetime matches `secrets/`: the update snapshot copies
 it and rollback restores it, and uninstall deletes it. `data.db` and `logs/`
 keep theirs (they survive uninstall). Core resolves the folder with the same
 `pluginDirectory(dataDir, id, part)` helper it uses for `data.db`
-(`bb.storage.database()`), `logs/` (plugin logs) and `secrets/` (secret
+(`pult.storage.database()`), `logs/` (plugin logs) and `secrets/` (secret
 settings and the HTTP token), in `apps/server/src/services/plugins/plugin-directory.ts`;
 plugin ids that would collide with core's folders under `plugins/` are refused
 by `derivePluginId`. First-party caller: Account Pool keeps account
@@ -1642,19 +1642,19 @@ Docs: `backend-foundation.md`, `quickstart.md`.
 3. **Remote hosts.** The folder is on the server's machine. Confirm no caller
    needs a per-host equivalent before stabilizing.
 
-## `bb.server.experimental_appUrl`
+## `pult.server.experimental_appUrl`
 
-The operator-configured public app URL from `BB_APP_URL`, or `null`.
+The operator-configured public app URL from `PULT_APP_URL`, or `null`.
 
 Docs: `backend-foundation.md`.
 
-**Audit before stabilizing.** Decide whether `BB_EXTERNAL_URL` or the bb
-connect URL should supply this value when `BB_APP_URL` is empty. Confirm that
+**Audit before stabilizing.** Decide whether `PULT_EXTERNAL_URL` or the Pult
+connect URL should supply this value when `PULT_APP_URL` is empty. Confirm that
 one public URL has clear behavior when a server has several access paths.
 
-## `bb.internal_DO_NOT_USE_recordPluginUse`
+## `pult.internal_DO_NOT_USE_recordPluginUse`
 
-Internal to bb's first-party plugins whose meaningful use happens in their own
+Internal to Pult's first-party plugins whose meaningful use happens in their own
 UI rather than through an agent tool or CLI command: `monaco-editor` (a saved
 file), `prompt-library` (an inserted prompt) and `agent-annotations` (a saved
 annotation). It takes no arguments. The server counts it as one `plugin_use`
@@ -1663,14 +1663,14 @@ sends nothing for non-public plugins or when usage data is off. Each plugin's
 use is sent at most once per day. Forks of these plugins inherit the call, so
 removing it later means leaving a no-op stub.
 
-## `app.slots.internal_DO_NOT_USE_setupGuideSection` (`@get-bb/plugin-sdk/app`)
+## `app.slots.internal_DO_NOT_USE_setupGuideSection` (`@pult/plugin-sdk/app`)
 
-Internal to bb's bundled `connect` plugin: the `internal_DO_NOT_USE_` prefix marks members that are not part of the plugin API and may change or disappear in any release. They are left out of the Plugin Guide and the API index, but nothing enforces this at runtime: any plugin that calls one is accepted.
+Internal to Pult's bundled `connect` plugin: the `internal_DO_NOT_USE_` prefix marks members that are not part of the plugin API and may change or disappear in any release. They are left out of the Plugin Guide and the API index, but nothing enforces this at runtime: any plugin that calls one is accepted.
 
 `internal_DO_NOT_USE_setupGuideSection({ id, component })` registers one row
-for the first-run setup guide's "Where you use bb" group. Core renders the
+for the first-run setup guide's "Where you use Pult" group. Core renders the
 group heading and the `<ul>`; the component renders the `<li>` (the connect
-plugin uses `SetupOptionRow` from `@bb/shared-ui/setup-option-row`). The
+plugin uses `SetupOptionRow` from `@pult/shared-ui/setup-option-row`). The
 component receives `InternalDoNotUseSetupGuideSectionProps`:
 `{ onPhone, onSetupStarted, onSetupFailed }`. `onPhone` is true when the guide
 is open on a phone, so the row hides install links and phone pairing. The row
@@ -1690,7 +1690,7 @@ own the row chrome instead of the plugin rendering `SetupOptionRow`.
 
 ## `PluginProviderDeclaration.internal_DO_NOT_USE_guidedSignIn` and `SystemProviderState.internal_DO_NOT_USE_guidedSignIn`
 
-Internal to bb's own provider plugins: the `internal_DO_NOT_USE_` prefix marks members that are not part of the plugin API and may change or disappear in any release. They are left out of the Plugin Guide and the API index, but nothing enforces this at runtime: any plugin that calls one is accepted.
+Internal to Pult's own provider plugins: the `internal_DO_NOT_USE_` prefix marks members that are not part of the plugin API and may change or disappear in any release. They are left out of the Plugin Guide and the API index, but nothing enforces this at runtime: any plugin that calls one is accepted.
 
 A provider declaration sets `internal_DO_NOT_USE_guidedSignIn: true` when the
 first-run setup guide should run its sign-in in the guided panel:
@@ -1715,7 +1715,7 @@ Pi's terminal `/login` flow belongs in the same declaration.
 
 ## `ProviderHealth.internal_DO_NOT_USE_setupGuidePlanLabel` and `SystemProviderState.internal_DO_NOT_USE_setupGuidePlanLabel`
 
-Internal to bb's own provider plugins: the `internal_DO_NOT_USE_` prefix marks members that are not part of the plugin API and may change or disappear in any release. They are left out of the Plugin Guide and the API index, but nothing enforces this at runtime: any plugin that calls one is accepted.
+Internal to Pult's own provider plugins: the `internal_DO_NOT_USE_` prefix marks members that are not part of the plugin API and may change or disappear in any release. They are left out of the Plugin Guide and the API index, but nothing enforces this at runtime: any plugin that calls one is accepted.
 
 A provider bridge's health result may set `internal_DO_NOT_USE_setupGuidePlanLabel` to a plan name (for example "Plus") that only the first-run setup guide shows next to the account on a ready agent row. `planLabel` keeps its existing meaning, so every other surface shows what it showed before. The field is optional on the bridge result and passes through older daemons unchanged; the server fills `null` when it is absent, so provider-states rows always carry it.
 
@@ -1743,24 +1743,24 @@ hook; confirm the `{ threadId | null }` scope is the right key once bridges
 multiplex several threads over one child; and settle the recording entry
 shape (`{ ts, run, seq, dir, line }`) as a documented fixture format.
 
-## Provider CLI environment (`experimental_buildProviderCliEnv`) (`@get-bb/plugin-sdk/provider-bridge`)
+## Provider CLI environment (`experimental_buildProviderCliEnv`) (`@pult/plugin-sdk/provider-bridge`)
 
 `experimental_buildProviderCliEnv(envVars)` returns the environment for a
 provider CLI the bridge starts: the bridge process environment without
-`ELECTRON_RUN_AS_NODE` and `BB_PROVIDER_BRIDGE_RECORD_DIR`, plus the request's
+`ELECTRON_RUN_AS_NODE` and `PULT_PROVIDER_BRIDGE_RECORD_DIR`, plus the request's
 `envVars` filtered to valid shell names. Request `envVars` win. Core callers:
 the Claude Code, Codex, Pi and ACP bridges build their session, model-list,
 health and installation-probe envs with it, and read their launch overrides
-(`BB_CLAUDE_CODE_EXECUTABLE`, `BB_CODEX_BRIDGE_APP_SERVER_COMMAND`,
-`BB_PI_BRIDGE_COMMAND`) from its result.
+(`PULT_CLAUDE_CODE_EXECUTABLE`, `PULT_CODEX_BRIDGE_APP_SERVER_COMMAND`,
+`PULT_PI_BRIDGE_COMMAND`) from its result.
 
-**Audit before stabilizing.** Decide whether inherited `BB_*` names other than
+**Audit before stabilizing.** Decide whether inherited `PULT_*` names other than
 the declared passthrough should be dropped here rather than relying on the
 runtime's bridge allowlist, and whether the result should carry the
 HostToolchain PATH merge so callers that do not spawn through
 `experimental_spawnPortableProcess` get the same PATH.
 
-## Portable provider spawn (`experimental_spawnPortableProcess`, `experimental_killPortableProcess`) (`@get-bb/plugin-sdk/provider-bridge`)
+## Portable provider spawn (`experimental_spawnPortableProcess`, `experimental_killPortableProcess`) (`@pult/plugin-sdk/provider-bridge`)
 
 `experimental_spawnPortableProcess({ command, args, cwd?, env?, stdio?, detached? })`
 returns a `ChildProcess` launched the way the daemon launches one. On Windows
@@ -1775,7 +1775,7 @@ gone) instead of a raw `ChildProcess` plus a fire-and-forget kill. Confirm
 argument quoting for `.cmd` targets with untrusted arguments, and whether
 `detached` belongs in the public shape.
 
-## `experimental_serializeJsonRpcLine` (`@get-bb/plugin-sdk/provider-bridge`)
+## `experimental_serializeJsonRpcLine` (`@pult/plugin-sdk/provider-bridge`)
 
 `experimental_serializeJsonRpcLine(message)` returns `JSON.stringify(message)`
 unless the line holds an escaped lone surrogate; then it serializes again with
@@ -1814,7 +1814,7 @@ bridges need to say about a rejection (installation was deliberately left to
 runtime should bound the `rateLimited` ladder from the hint rather than from
 a constant.
 
-## Provider maintenance toolkit (`experimental_resolveExecutablePath`, `experimental_readCliVersion`, `experimental_commandOutput`, `experimental_versionFrom`, `experimental_compareVersions`, `experimental_formatCommand`, `experimental_npmCommand`, `experimental_npmGlobalInstallCommand`, `experimental_npmLatestVersion`, `experimental_probeNpmGlobalPackage`, `experimental_npmGlobalInstallSource`, `experimental_installationVerification`, `experimental_downloadedInstallerCommand`, `experimental_clampPercent`) (`@get-bb/plugin-sdk/provider-bridge`)
+## Provider maintenance toolkit (`experimental_resolveExecutablePath`, `experimental_readCliVersion`, `experimental_commandOutput`, `experimental_versionFrom`, `experimental_compareVersions`, `experimental_formatCommand`, `experimental_npmCommand`, `experimental_npmGlobalInstallCommand`, `experimental_npmLatestVersion`, `experimental_probeNpmGlobalPackage`, `experimental_npmGlobalInstallSource`, `experimental_installationVerification`, `experimental_downloadedInstallerCommand`, `experimental_clampPercent`) (`@pult/plugin-sdk/provider-bridge`)
 
 These are the host-local probes and install commands behind a bridge's
 `provider/health`, `provider/usage` and `provider/installation/*` answers for
@@ -1857,7 +1857,7 @@ a user-installed CLI.
    it still returns `sh -c` with `mktemp`, `curl` and `bash`. Decide whether it
    should refuse there rather than hand the daemon a command that cannot run.
 
-## Presentation builders (`experimental_presentationTitle`, `experimental_presentationDetail`, `experimental_withTitle`, `experimental_presentationFileName`, `experimental_COMPACTION_PRESENTATION`, `experimental_REASONING_PRESENTATION`, `experimental_fileReadPresentation`, `experimental_searchPresentation`, `experimental_webSearchPresentation`, `experimental_webFetchPresentation`, `experimental_planStepsPresentation`, `experimental_toolPresentation`) (`@get-bb/plugin-sdk/provider-bridge`)
+## Presentation builders (`experimental_presentationTitle`, `experimental_presentationDetail`, `experimental_withTitle`, `experimental_presentationFileName`, `experimental_COMPACTION_PRESENTATION`, `experimental_REASONING_PRESENTATION`, `experimental_fileReadPresentation`, `experimental_searchPresentation`, `experimental_webSearchPresentation`, `experimental_webFetchPresentation`, `experimental_planStepsPresentation`, `experimental_toolPresentation`) (`@pult/plugin-sdk/provider-bridge`)
 
 These build the grammar-v3 `presentation` a bridge stamps on every item
 ([provider-plugin-api.md](provider-plugin-api.md) §3 owns the vocabulary).
@@ -1865,14 +1865,14 @@ These build the grammar-v3 `presentation` a bridge stamps on every item
 or undefined. `presentationDetail` caps a detail at the persisted schema's 280
 characters. `withTitle` stamps a title only when there is one, and
 `presentationFileName` returns the last path segment. The two constants carry
-bb's fixed wording for compaction and reasoning rows. The five builders shape
+Pult's fixed wording for compaction and reasoning rows. The five builders shape
 file read, search, web search, web fetch and plan-steps rows, and
 `toolPresentation` is the generic "Running/Ran <tool>" row.
 
 **Audit before stabilizing.**
 
 1. **The wording is a product decision.** A bridge that adopts the constants
-   inherits bb's English labels and glyph names. Decide whether the labels
+   inherits Pult's English labels and glyph names. Decide whether the labels
    should come from the host (localized, themed) rather than be persisted from
    the bridge before the constants are a promise.
 2. **The caps are the schema's.** Stabilizing the helpers freezes the
@@ -1883,21 +1883,21 @@ file read, search, web search, web fetch and plan-steps rows, and
    own uncollapsed variant. Decide which default a third-party bridge should
    get.
 
-## `experimental_unansweredInteractionWarning`, `experimental_unansweredInteractionErrorMessage` (`@get-bb/plugin-sdk/provider-bridge`)
+## `experimental_unansweredInteractionWarning`, `experimental_unansweredInteractionErrorMessage` (`@pult/plugin-sdk/provider-bridge`)
 
 `experimental_unansweredInteractionWarning` builds the `provider.warning` delta
 a bridge sends whenever it answers a provider question or permission request
 with something the user did not choose, whatever the provider receives.
 `experimental_unansweredInteractionErrorMessage` is the matching JSON-RPC error
 or deny text for the agent. The five causes are an unshowable request, a
-runtime error (bb stopped waiting), an unreadable resolution, an answer that
+runtime error (Pult stopped waiting), an unreadable resolution, an answer that
 does not fit the question, and a question the bridge withdrew. The `answer`
 names what the provider got (an error or a protocol value such as `cancel`).
-Summary and details wording is bb's, and the delta is vouched to the open turn.
+Summary and details wording is Pult's, and the delta is vouched to the open turn.
 Core callers: the ACP bridge (`packages/provider-bridge-acp`), the Pi
 extension-dialog coordinator, every Codex question request, and Claude Code's
 canUseTool denials. The `unanswered-interactions` contract test in
-`@bb/provider-bridge-protocol` runs each bridge's question kinds (ACP, Pi and
+`@pult/provider-bridge-protocol` runs each bridge's question kinds (ACP, Pi and
 Codex rows come from the kinds each bridge routes) through every cause and a
 stopped turn.
 
@@ -1913,7 +1913,7 @@ stopped turn.
    should pick the provider answer too (it cannot without knowing each
    protocol) or keep only the warning and the message.
 
-## `experimental_readBoundedLines` (`@get-bb/plugin-sdk/provider-bridge`)
+## `experimental_readBoundedLines` (`@pult/plugin-sdk/provider-bridge`)
 
 A newline-delimited line reader. It frames on LF only (never `readline`, which
 also splits on U+2028/U+2029) and strips a trailing CR. A line over
@@ -1941,7 +1941,7 @@ shared file-tab controller. `experimental_openFilePreview`'s optional
 `opener` (`ExperimentalFilePreviewOptions`) names one of the calling plugin's
 `fileOpener` registrations to show the file with for that open; it becomes
 the same one-off viewer override the file-link "Open with" menu passes, and an
-unregistered id falls back to BB's preview. A `fileOpener` with
+unregistered id falls back to Pult's preview. A `fileOpener` with
 `extensions: []` is never chosen by extension or listed under "Open with", so
 it shows only files its plugin opens this way; Inline visualizations' expanded
 page is the first caller. `experimental_openFileExternally` opens a target
@@ -2044,7 +2044,7 @@ Docs: `frontend-hooks-and-ui.md`.
 4. Decide whether a nav panel should also declare a default terminal scope so
    the native "+ Terminal" button follows the page's worktree.
 
-## Host plugin foundation (`bb.hosts.experimental_client`, `ExperimentalHostClient.experimental_onWorkerExit`, `ExperimentalHostClient.experimental_onSignal`, `ExperimentalHostRpcContext.experimental_retainWorker`, `ExperimentalHostRpcContext.experimental_paths`, `ExperimentalHostRpcContext.experimental_emitSignal`, `ExperimentalHostRpcContext.experimental_watch`, `experimental_defineHostEntry`, `experimental_killProcessesWithCwdUnder`, `experimental_readProcessIdentity`, and `experimental_createHostEntryHarness`)
+## Host plugin foundation (`pult.hosts.experimental_client`, `ExperimentalHostClient.experimental_onWorkerExit`, `ExperimentalHostClient.experimental_onSignal`, `ExperimentalHostRpcContext.experimental_retainWorker`, `ExperimentalHostRpcContext.experimental_paths`, `ExperimentalHostRpcContext.experimental_emitSignal`, `ExperimentalHostRpcContext.experimental_watch`, `experimental_defineHostEntry`, `experimental_killProcessesWithCwdUnder`, `experimental_readProcessIdentity`, and `experimental_createHostEntryHarness`)
 
 **Kept experimental (2026-08-22).** At that date, signals and watches had no
 consumer (decide whether to delete them or keep them experimental separately
@@ -2057,10 +2057,10 @@ other than keep-awake. The artifact-contract names (`experimental_apiVersion`,
 from installed artifacts, so renaming them needs a dual-name window plus a
 protocol bump.
 
-A plugin declares one `bb.host` Node entry with
+A plugin declares one `pult.host` Node entry with
 `experimental_defineHostEntry`, shares a Standard Schema contract with its
 server, and calls methods on an explicit enrolled host through
-`bb.hosts.experimental_client`. The client can observe unexpected worker exits
+`pult.hosts.experimental_client`. The client can observe unexpected worker exits
 and ephemeral host signals. Handlers can hold retention leases, and idle
 workers are evicted after five minutes. `experimental_killProcessesWithCwdUnder`
 reaps processes working under any of the given directories before they are
@@ -2107,16 +2107,16 @@ Docs: `backend-foundation.md`, `testing.md`.
    retaining only the most recently materialized artifact digest per plugin is
    sufficient.
 9. **Environment.** Confirm executable discovery through normalized `PATH`
-   and stripping all daemon-owned `BB_*` variables.
+   and stripping all daemon-owned `PULT_*` variables.
 10. **Trust and dependencies.** V1 host plugins are trusted Node programs that
     may use `child_process`, filesystem, and network APIs. Decide whether later
     permissions, native artifacts, or an explicit dependency installer can be
     layered on without changing the RPC contract. Confirm rejecting all private
-    `@bb/*` imports from host bundles is the correct permanent boundary, and
+    `@pult/*` imports from host bundles is the correct permanent boundary, and
     audit the builder-supplied public SDK runtime against future host exports.
 11. **Composition boundary.** Confirm host RPC methods and signals should remain
     private to the owning plugin while allowing another daemon subsystem to
-    consume the same `bb.host` artifact through its own bootstrap and lifecycle.
+    consume the same `pult.host` artifact through its own bootstrap and lifecycle.
 12. **Test harness.** Audit both layers. The server harness has the
     `experimental_callHostRpc`, `experimental_hostEntry` and
     `experimental_declaredIconNames` options, the `experimental_hostRpcCalls`
@@ -2150,7 +2150,7 @@ registrations ignore the field.
 Callers: the Git plugin's host `status`, `diff`, `files`, `patches` and
 `branches` (base marked `workspace.status`, `workspace.diff`,
 `workspace.diffFiles`, `workspace.diffPatch` and `host.list_branch_options`
-retryable; its `fileSide` reads through `bb.sdk.files.read`, which still uses
+retryable; its `fileSide` reads through `pult.sdk.files.read`, which still uses
 the retryable `host.read_file`), and the GitHub PR Status plugin's batched
 `views` read (core marked `workspace.pull_request` retryable; `act` is not).
 
@@ -2167,8 +2167,8 @@ cancelled first attempt should count against worker lifetime.
 legacy navigation-page field remains a runtime adapter only. The target trio's
 consumers are the bundled Git plugin's Diff tab (`plugins/git/app.tsx`,
 `plugins/git/ui/diff/DiffTab.tsx`), the `examples/plugins/thread-chat-demo`
-example and about 3 community plugins (danielbachhuber/bb-plugins,
-MateoCerquetella/bb-plugins, nathancolgate/bb-plugin-agent-graph); validator,
+example and about 3 community plugins (danielbachhuber/pult-plugins,
+MateoCerquetella/pult-plugins, nathancolgate/pult-plugin-agent-graph); validator,
 survival and cross-thread items remain.
 
 A fixed tab's `experimental_target` validator owns a JSON-safe target type;
@@ -2206,7 +2206,7 @@ One consumer: the Tasks plugin's open-task count.
 A nav panel hook returning `ExperimentalBadge`
 (`{ count?, text?, tone?, label }`) or `null`. `count` and `text` are
 exclusive; `text` is at most 8 characters; `tone` is `neutral` (the default),
-`warning`, or `critical`, and bb owns the colors. The sidebar navigation model
+`warning`, or `critical`, and Pult owns the colors. The sidebar navigation model
 runs the hook once per registered panel in the plugin's slot scope and crash
 boundary and hands the value to every navigation provider as `item.badge`.
 The bundled Navigation plugin's Rail draws a count (capped at `9+`) or a dot
@@ -2246,7 +2246,7 @@ An optional component receiving `PluginNavPanelProps` (`{ subPath }`).
 page's shared title bar in place of the panel icon, `title` and
 `experimental_usePageTitle` text, in the routed page header (`AppLayout`) and
 in plugin-panel split panes (`SplitThreadArea`). It is wrapped in
-`PluginContext` and a `data-bb-plugin-root` element like `headerContent`, and
+`PluginContext` and a `data-pult-plugin-root` element like `headerContent`, and
 contained by the same error boundary: a throw logs a warning and shows the
 default icon and title. The window title still comes from
 `experimental_usePageTitle` or the panel title. Before the plugin loads, the
@@ -2300,7 +2300,7 @@ Docs: `frontend-core-slots.md`.
 2. **Settings toggle.** Decide whether users can show a hidden page in
    navigation, which would make this a default rather than a rule.
 
-## `app.slots.experimental_sidebarNavigation` (`@get-bb/plugin-sdk/app`)
+## `app.slots.experimental_sidebarNavigation` (`@pult/plugin-sdk/app`)
 
 **Restored 2026-10-15 (SDK 0.6.53) with `placement`.** It was removed in
 #5229 (0.46.0); the names are unchanged so plugins built before 0.46, such as
@@ -2315,7 +2315,7 @@ plugin's key, or `__automatic__` (the default: the first registered provider
 from another plugin, else `navigation/rail`). Legacy `__builtin__` and
 `navigation/navigation` read as `__automatic__`.
 
-The registration declares `placement`, `rail` or `list` (the default). bb lays
+The registration declares `placement`, `rail` or `list` (the default). Pult lays
 the sidebar out from the placement before the provider renders, and keeps the
 layout around it: for `rail`, a fixed-width column that stays when the sidebar
 collapses and Settings at the bottom of the column; for `list`, the area
@@ -2331,7 +2331,7 @@ plugin is disabled.
 
 The optional `headerComponent` renders in the sidebar header row while the
 navigation is active. On wide macOS desktop windows, this row sits below the
-window title bar; elsewhere it sits between the sidebar toggle and bb's back
+window title bar; elsewhere it sits between the sidebar toggle and Pult's back
 and forward buttons. It receives `width`, `controlSize`,
 and `isCompactViewport`. The host clips it to the row, keeps the macOS drag
 region for non-interactive space, aligns it with the macOS window controls,
@@ -2350,7 +2350,7 @@ with no provider at all the sidebar uses the list placement and says no
 navigation plugin is enabled. A crashing provider is replaced by the
 Navigation plugin's provider for its placement, with one toast.
 
-**Core callers on the same path.** bb's Rail and Top list are the bundled,
+**Core callers on the same path.** Pult's Rail and Top list are the bundled,
 default-enabled Navigation plugin (`plugins/navigation`), which is on the
 forkable list. It registers both through this slot with no host-only API:
 the host owns only the placement layout, Settings, the customize editor, and
@@ -2373,7 +2373,7 @@ the navigation model. Rail's header is its New thread button, registered as
 6. **Header alias.** Remove the `experimental_sidebarHeader` alias once
    released plugins pass `headerComponent`.
 
-## `experimental_useSidebarNavigation`, `experimental_useSidebarNavigationSplit`, `experimental_SidebarNavigationIcon` (`@get-bb/plugin-sdk/app`)
+## `experimental_useSidebarNavigation`, `experimental_useSidebarNavigationSplit`, `experimental_SidebarNavigationIcon` (`@pult/plugin-sdk/app`)
 
 **Restored 2026-10-15 (SDK 0.6.53).**
 
@@ -2389,7 +2389,7 @@ their identity while unchanged. `actions` covers
 `activate(id, { target })`, `goHome({ target })`, `setVisible`,
 `setOrder` (unknown
 ids are dropped and omitted ids keep their relative order at the end),
-`openCustomize()` (bb's editor in a popover beside the navigation, after open
+`openCustomize()` (Pult's editor in a popover beside the navigation, after open
 menus close, returning focus to the opener), `openDetails`, and
 `disablePlugin`. `target` is `current`, `split`, or `tab` and the host handles
 the navigation: `split` opens or focuses a pane, replacing the focused pane
@@ -2411,7 +2411,7 @@ sidebar the hook returns no items and inert actions.
 `experimental_useSidebarNavigationSplit(id, options?)` mirrors
 `experimental_useSidebarThreadSplit` and accepts `activation: "distance"` and
 `onDragStart` for rows in menus. `experimental_SidebarNavigationIcon` renders
-bb's glyphs and panel icons with plugin branding as fallback.
+Pult's glyphs and panel icons with plugin branding as fallback.
 
 **Core callers on the same path.** The bundled Navigation plugin's Rail, Top
 list, and header New thread button use these hooks; the app's Settings →
@@ -2455,16 +2455,16 @@ Before stabilization, audit:
   plugin reports (`default | running | success | error`) that the host maps to
   both a color and an animation, so `state` is the candidate rename. Nothing
   under `plugins/*` sets a status today, but about 13 community plugins do
-  (bitcomplete/bb-plugins, brsbl/bb-plugins, IMPOSTOR15/bb-plugin-omp-subagents
+  (bitcomplete/pult-plugins, brsbl/pult-plugins, IMPOSTOR15/pult-plugin-omp-subagents
   among them), so the rename is a breaking change.
 
-## `bb.providers.register` (`experimental_bridgeOptions`, `experimental_visibility`, and the `experimental_providerBridge` artifact export)
+## `pult.providers.register` (`experimental_bridgeOptions`, `experimental_visibility`, and the `experimental_providerBridge` artifact export)
 
-**Kept experimental (2026-08-22).** `bb.providers.register` and the
+**Kept experimental (2026-08-22).** `pult.providers.register` and the
 declaration's target-state fields are stable. `experimental_bridgeOptions` and
 `experimental_visibility` are used by the bundled ACP plugin
 (`plugins/provider-acp/src/declaration.ts`) and by about 21 and 15 community
-plugins (Alg0rix/bb-plugin-devin, aqidd/bb-plugin-command-code among them);
+plugins (Alg0rix/pult-plugin-devin, aqidd/pult-plugin-command-code among them);
 decide whether static options survive beside `deriveProviderOptions` before
 naming them. The
 daemon bootstrap reads the `experimental_providerBridge` export name from
@@ -2476,7 +2476,7 @@ policy exists.
 every bridge launch as provider-scoped static options.
 `experimental_visibility: "installed"` withholds a provider from unscoped
 listings until its `provider/health` is not `not_installed`. The bridge is the
-`experimental_providerBridge` export of the plugin's `bb.host` artifact.
+`experimental_providerBridge` export of the plugin's `pult.host` artifact.
 
 Docs: `providers.md`, [provider-plugin-api.md](provider-plugin-api.md) §1–2.
 
@@ -2504,7 +2504,7 @@ hash>` when the icon has one); a host glyph name
    namespace rule (plugin-scoped id prefixes) is wanted before third-party ids
    proliferate.
 4. **Bridge delivery.** Every provider bridge arrives as the plugin's one
-   `bb.host` artifact. Confirm one artifact per plugin survives (a plugin
+   `pult.host` artifact. Confirm one artifact per plugin survives (a plugin
    declaring several providers ships one bridge for all of them, and there is
    no way to name a second), confirm the single-bundle shape survives
    per-platform needs, and decide whether a router-kind declaration (a picker
@@ -2513,7 +2513,7 @@ hash>` when the icon has one); a host glyph name
 5. **What a capability may be.** Apply this test to every remaining
    capability before stabilizing: a declaration may assert what the provider
    itself implements and an external consumer needs pre-session, never what
-   bb or its daemon can do with it.
+   Pult or its daemon can do with it.
 6. **Static bridge options and visibility.** Confirm 64 KiB remains a suitable
    declaration-time limit, that opaque options should continue to be shared by
    every host rather than resolved per host, and whether deep-frozen plain JSON
@@ -2522,7 +2522,7 @@ hash>` when the icon has one); a host glyph name
    installed-only provider, and that targeted requests may continue resolving
    a registered provider even while discovery says it is absent.
 
-## `@get-bb/plugin-sdk/provider-bridge` (the provider-bridge authoring surface)
+## `@pult/plugin-sdk/provider-bridge` (the provider-bridge authoring surface)
 
 **Kept experimental (2026-08-22).** `experimental_defineProviderBridge` /
 `experimental_apiVersion` are an artifact↔daemon contract (the bootstrap
@@ -2532,7 +2532,7 @@ independently-updating artifacts and daemons (item 2) is undecided.
 The published module a provider bridge compiles against. It holds
 `experimental_defineProviderBridge`, the Provider Bridge Protocol's methods,
 the `thread/delta` grammar and param schemas, the bridge kit's helpers, and
-the `@bb/domain` command-plane vocabulary those params reference. It is
+the `@pult/domain` command-plane vocabulary those params reference. It is
 curated by hand with named exports only, and bundled into the plugin's
 artifact rather than stubbed at runtime.
 
@@ -2540,7 +2540,7 @@ Docs: `providers.md`, [provider-plugin-api.md](provider-plugin-api.md) §2,
 [provider-bridge-protocol.md](provider-bridge-protocol.md).
 
 Decided (Aug 2026): bridges emit the protocol's own `thread/delta` grammar,
-and the `@bb/domain` command-plane, interaction and enum types they reference
+and the `@pult/domain` command-plane, interaction and enum types they reference
 stay re-exported through the facade permanently.
 
 **Audit before stabilizing.**
@@ -2552,13 +2552,13 @@ stay re-exported through the facade permanently.
    bump (a plugin's artifact and the daemon update independently) before the
    first third-party bridge ships.
 
-## `@get-bb/plugin-sdk/provider-bridge/testing` (the provider-bridge testing kit)
+## `@pult/plugin-sdk/provider-bridge/testing` (the provider-bridge testing kit)
 
 **Kept experimental (2026-08-22).** Items 2 and 5 below change the public
 shape (a pluggable replay child, pinning a grammar version in the exports).
 
 The published kit a bridge author proves a bridge with, with no private
-`@bb/*` package in reach. It contains the conformance runner
+`@pult/*` package in reach. It contains the conformance runner
 (`experimental_runBridgeConformance`), the real delta assembler, the
 delta→event collector, the in-process JSON-RPC harness, the calibration
 normalizer, and the recorded-replay harness and readers. It is
@@ -2614,11 +2614,11 @@ Docs: `providers.md`.
    its exports (the assembler already names `ASSEMBLER_GRAMMAR_VERSIONS`)
    before stabilizing.
 
-## `experimental_scanPublicSdkOnly` (`@get-bb/plugin-sdk/testing`)
+## `experimental_scanPublicSdkOnly` (`@pult/plugin-sdk/testing`)
 
 Scans a plugin package for imports outside the public SDK and an allowlist.
-It returns the files read and each offending specifier: a private `@bb/*`
-package, `outside-package`, `dynamic-specifier`, and `@bb/*` package.json
+It returns the files read and each offending specifier: a private `@pult/*`
+package, `outside-package`, `dynamic-specifier`, and `@pult/*` package.json
 dependencies. The suite asserts on the result.
 
 Callers: no first-party plugin. The in-repo caller is the
@@ -2630,7 +2630,7 @@ Docs: `testing.md`.
 
 **Audit before stabilizing.**
 
-1. **The allowlist is bb's.** The default admits every published SDK subpath
+1. **The allowlist is Pult's.** The default admits every published SDK subpath
    and `vitest`; a plugin on another runner or another schema library must
    name it in `allow`. Decide whether the defaults should read the plugin's
    own package.json dependencies instead of a fixed list.
@@ -2643,7 +2643,7 @@ Docs: `testing.md`.
    falls back when no closing tag matches. Decide whether a full parser is
    owed before the scan is a promise.
 
-## `experimental_trackChildProcesses`, `experimental_createProcessLifeline` and `experimental_createDescendantPipe` (`@get-bb/plugin-sdk/testing`)
+## `experimental_trackChildProcesses`, `experimental_createProcessLifeline` and `experimental_createDescendantPipe` (`@pult/plugin-sdk/testing`)
 
 Test fixtures for observing processes by handle instead of by PID. A PID check
 answers for whichever process holds the number now, and Windows reuses PIDs
@@ -2661,7 +2661,7 @@ quickly.
   descendants that cannot run Node. A descendant redirects into it, which
   costs no startup time. `opened` and `closed` follow that write end.
 
-All three are wrappers over `@bb/test-helpers/child-processes`, the module core
+All three are wrappers over `@pult/test-helpers/child-processes`, the module core
 tests use. The repository rule `scripts/check-test-process-identity.mjs`, run
 in CI's plan job, rejects signal-0 probes, PID-argument liveness helpers and
 PID inequality assertions in test code. Forkable first-party plugins call
@@ -2683,7 +2683,7 @@ Docs: `testing.md`.
    spawns made in this process, not `worker_threads` or processes from native
    addons. Confirm that matches what plugin tests need.
 
-## `app.experimental_useProviders` (`@get-bb/plugin-sdk/app`)
+## `app.experimental_useProviders` (`@pult/plugin-sdk/app`)
 
 **Kept experimental (2026-08-22).** The hook returns `ProviderInfo`, which
 carries the unresolved `icon` / `logoUrl` pair and `maintenance`. Stabilizing
@@ -2710,10 +2710,10 @@ Docs: `frontend-registration.md`,
    field when `ProviderInfo` stabilizes, and whether the monochrome mask
    rendering is the contract or a full-color logo path is owed.
 
-## `app.experimental_useCodeTheme` (`@get-bb/plugin-sdk/app`)
+## `app.experimental_useCodeTheme` (`@pult/plugin-sdk/app`)
 
 Returns `{ mode, name, theme }`: the active light/dark mode, the code theme
-name bb renders it with, and the resolved VS Code theme document, for plugins
+name Pult renders it with, and the resolved VS Code theme document, for plugins
 that render code with their own engine.
 
 Docs: `frontend-hooks-and-ui.md`.
@@ -2721,9 +2721,9 @@ Docs: `frontend-hooks-and-ui.md`.
 **Audit before stabilizing.**
 
 1. **Shape of the document.** `PluginCodeThemeData` mirrors Shiki's
-   `ThemeRegistrationResolved` minus the fields bb does not promise. Decide
+   `ThemeRegistrationResolved` minus the fields Pult does not promise. Decide
    whether freezing a Shiki-shaped payload is right, or whether the contract
-   should be bb's own normalized token model; a Shiki major that changes
+   should be Pult's own normalized token model; a Shiki major that changes
    `settings` normalization changes what plugins receive.
 2. **Both modes at once.** The hook serves only the active mode. Decide
    whether the state should carry the light/dark pair.
@@ -2736,10 +2736,10 @@ Docs: `frontend-hooks-and-ui.md`.
    Shiki and terminal renderers. Confirm the payload serves the terminal
    engines before the prefix drops.
 
-## `app.experimental_copyToClipboard` (`@get-bb/plugin-sdk/app`)
+## `app.experimental_copyToClipboard` (`@pult/plugin-sdk/app`)
 
 A plain function, `({ text, html? }) => Promise<boolean>`, over the writer
-bb's own copy actions use: bb Desktop's native clipboard, then the Clipboard
+Pult's own copy actions use: Pult Desktop's native clipboard, then the Clipboard
 API, then `execCommand("copy")`. It resolves true only once a path wrote the
 content and never rejects. The test harness records writes in the most
 recently rendered slot's `inspection.experimental_clipboardWrites` and
@@ -2755,7 +2755,7 @@ Docs: `frontend-hooks-and-ui.md`.
 
 **Audit before stabilizing.**
 
-1. **Content shape.** Only plain text and HTML are supported. bb's message
+1. **Content shape.** Only plain text and HTML are supported. Pult's message
    copy also writes an image, through its own path with Android and browser
    variants. Decide whether images belong in this contract or stay core-only.
 2. **Harness scoping.** The clipboard is global, so the harness routes writes
@@ -2768,11 +2768,11 @@ Docs: `frontend-hooks-and-ui.md`.
 4. **Feedback.** Every caller pairs the result with a toast or a manual-copy
    fallback. Decide whether a shared toast helper belongs in the SDK.
 
-## `app.experimental_saveFile` (`@get-bb/plugin-sdk/app`)
+## `app.experimental_saveFile` (`@pult/plugin-sdk/app`)
 
 `experimental_saveFile({ fileName, url } | { fileName, blob })` starts a
-download through the same function bb's own downloads use. It clicks a
-temporary download anchor, using an object URL for a blob. The bb iOS shell
+download through the same function Pult's own downloads use. It clicks a
+temporary download anchor, using an object URL for a blob. The Pult iOS shell
 downloads through `WKDownload`, keeping the WebView's request context, then
 presents the share sheet; file bytes and cookies do not cross the JavaScript
 bridge. The promise resolves `started` once the link is clicked or `failed`,
@@ -2798,10 +2798,10 @@ Docs: `frontend-hooks-and-ui.md`.
 4. **Link helper.** Decide whether the repeated click handler belongs in a
    shared link component.
 
-## `app.experimental_usePluginId` (`@get-bb/plugin-sdk/app`)
+## `app.experimental_usePluginId` (`@pult/plugin-sdk/app`)
 
 Returns the id of the plugin that owns the calling component, the same value
-as `bb.pluginId`.
+as `pult.pluginId`.
 
 Docs: `frontend-hooks-and-ui.md`.
 
@@ -2817,9 +2817,9 @@ Docs: `frontend-hooks-and-ui.md`.
    Annotations, GitHub Star, Prompt Library, Provider usage, Thread list), and
    the 2026-11-06 marketplace audit found it in 37 repositories.
 
-## `app.experimental_useQuestionFormHost` (`@get-bb/plugin-sdk/app`)
+## `app.experimental_useQuestionFormHost` (`@pult/plugin-sdk/app`)
 
-Returns the remappable answer shortcuts bb binds while a pending interaction is
+Returns the remappable answer shortcuts Pult binds while a pending interaction is
 open, keyed by option index, and `registerChoiceHandler` for a chosen index.
 `actionShortcuts` and `registerActionHandler` do the same for the form actions
 `submit`, `previous`, `next`, and `cancel` (`question.submit`,
@@ -2827,7 +2827,7 @@ open, keyed by option index, and `registerChoiceHandler` for a chosen index.
 fire from text fields inside an element marked `data-question-form`. Core's
 card uses `actionShortcuts` only for `aria-keyshortcuts` and shows no action
 shortcut labels.
-Core's own question card (`@bb/shared-ui/question-form`, rendered by
+Core's own question card (`@pult/shared-ui/question-form`, rendered by
 `UserQuestionAnswerForm`) reads the same host through `ThreadQuestionFormHost`.
 Outside a pending interaction the maps are empty and handlers never run.
 
@@ -2847,13 +2847,13 @@ Docs: `frontend-hooks-and-ui.md`.
    third-party form is koenvg's pi-subagents provider (2026-11-06 marketplace
    audit); audit items 1–3 against it.
 
-## `app.slots.experimental_providerIcon` (`@get-bb/plugin-sdk/app`)
+## `app.slots.experimental_providerIcon` (`@pult/plugin-sdk/app`)
 
 **Kept experimental (2026-08-22).** No first-party plugin registers one,
 because declared glyphs and SVG assets cover every first-party provider
 without a frontend bundle. About 12 community plugins do
-(ai-ecoverse/bb-droid, amrtawfik160/bb-plugin-antigravity,
-hxy91819/bb-plugin-acp-profile-icons among them), so the items below can be
+(ai-ecoverse/pult-droid, amrtawfik160/pult-plugin-antigravity,
+hxy91819/pult-plugin-acp-profile-icons among them), so the items below can be
 audited against them. The remaining questions concern bundle loading cost and
 rendering behavior.
 
@@ -2886,9 +2886,9 @@ Docs: `frontend-renderer-slots.md`, `frontend-components.md`.
    the accessible label story: the host derives `ariaLabel` from its own
    provider data, falling back to the provider id, and the slot supplies none.
 
-## `experimental_ProviderModelPicker` (`@get-bb/plugin-sdk/app`)
+## `experimental_ProviderModelPicker` (`@pult/plugin-sdk/app`)
 
-bb's execution picker as a controlled
+Pult's execution picker as a controlled
 `{ providerId, model, reasoningLevel, serviceTier? }` component. It has
 optional host/environment `routing`, `allowProviderChange`, `align` and
 `disabled`, and the composer's catalog and normalization policy.
@@ -2917,9 +2917,9 @@ Docs: `frontend-components.md`.
    especially whether they need an explicit loading/error callback. Tasks and
    Automations currently rely on the picker-owned loading/error UI.
 
-## `experimental_PermissionModePicker` (`@get-bb/plugin-sdk/app`)
+## `experimental_PermissionModePicker` (`@pult/plugin-sdk/app`)
 
-bb's permission picker as a controlled
+Pult's permission picker as a controlled
 `{ providerId, value, onChange, routing?, align?, disabled?, className? }`
 component. It applies the composer's supported modes, fallback order and the
 routed machine's permission ceiling.
@@ -2943,11 +2943,11 @@ Docs: `frontend-components.md`.
    mode a provider supports and decide whether the picker should render an
    explicit unavailable state instead of the controller's existing fallback.
 
-## `app.slots.experimental_timelineRenderer` (`@get-bb/plugin-sdk/app`)
+## `app.slots.experimental_timelineRenderer` (`@pult/plugin-sdk/app`)
 
 **Kept experimental (2026-08-22).** No first-party plugin registers one. Two
-community plugins do: dpolishuk/bb-zcode renders its `zcode/workflow-graph`
-extension rows, and gpambrozio/bb-plugins' learning-exercises renders a form's
+community plugins do: dpolishuk/pult-zcode renders its `zcode/workflow-graph`
+extension rows, and gpambrozio/pult-plugins' learning-exercises renders a form's
 history. Every item is about the prop shape, so audit it against those
 renderers before stabilization.
 
@@ -2985,7 +2985,7 @@ Docs: `frontend-renderer-slots.md`, `backend-cli-agents.md` (form rows),
 6. **Form rows.** Decide whether form and extension rows need distinct `kind`
    values.
 
-## `experimental_NewThreadComposer` (`@get-bb/plugin-sdk/app`)
+## `experimental_NewThreadComposer` (`@pult/plugin-sdk/app`)
 
 **Kept experimental (2026-08-22).** Items 1 (a newly required create-thread
 field going missing silently) and 6 (projectless switching) were waiting for
@@ -2995,7 +2995,7 @@ both can be validated against them.
 The host-owned new-thread compose surface. It calls `onSubmit` with a
 `NewThreadRequest` carrying every resolved selection (including
 `sessionOptions` when the user changed a provider's agent option), and the plugin then
-creates the thread with `bb.sdk.threads.spawn`, which owns filing and
+creates the thread with `pult.sdk.threads.spawn`, which owns filing and
 attribution.
 
 **Core callers.** The New thread screen (`RootComposeView`) renders the same
@@ -3009,7 +3009,7 @@ Docs: `frontend-components.md`.
 **Audit before stabilizing.**
 
 1. **`NewThreadRequest` vs. what `threads.spawn` accepts.** Confirm every
-   field still round-trips through `bb.sdk.threads.spawn` unchanged, that
+   field still round-trips through `pult.sdk.threads.spawn` unchanged, that
    `executionInputSources` still means the same thing to the server, and that
    no newly required create-thread field is silently missing. The adapter
    stamps `executionInputSources.providerId: "explicit"` on every submit;
@@ -3042,7 +3042,7 @@ Docs: `frontend-components.md`.
    project switching is right for embedded plugin workflows, rather than
    adding an explicit project-locking policy.
 
-## `app.slots.experimental_appOverlay` (`@get-bb/plugin-sdk/app`)
+## `app.slots.experimental_appOverlay` (`@pult/plugin-sdk/app`)
 
 Mounts a no-props plugin component once per app window, outside route-owned
 layout, with app-level SDK hook context. A crash hides only that overlay.
@@ -3066,7 +3066,7 @@ Docs: `frontend-core-slots.md`.
    layouts and document which pane-local capabilities remain unavailable to a
    once-per-window owner, including composer and side-panel hosts.
 3. **Host-owned layer.** Decide whether arbitrary fixed/portalled content is
-   sufficient or bb should provide a named overlay root, z-index band,
+   sufficient or Pult should provide a named overlay root, z-index band,
    collision area, docking, or drag persistence.
 4. **Responsive and accessibility policy.** Audit keyboard access, focus
    restoration, escape behavior, compact drawers, reduced motion, and whether
@@ -3081,7 +3081,7 @@ Docs: `frontend-core-slots.md`.
    standard slot-owned CSS retention are the right failure semantics for UI
    that may have no in-layout representation.
 
-## `app.slots.experimental_newThreadPanelAction` (`@get-bb/plugin-sdk/app`)
+## `app.slots.experimental_newThreadPanelAction` (`@pult/plugin-sdk/app`)
 
 **Kept experimental (2026-08-22).** Item 5 was deferred until an external
 plugin adopted the slot. That has happened: the 2026-11-06 marketplace audit
@@ -3122,7 +3122,7 @@ Before stabilization, audit:
    where a thread-context action reference resolves against this slot on the
    New thread screen. Audit only whether the two contexts should merge.
 
-## `app.experimental_sidebarFooter` (`@get-bb/plugin-sdk/app`)
+## `app.experimental_sidebarFooter` (`@pult/plugin-sdk/app`)
 
 Registers host-rendered icon items in the sidebar footer: an `action` with
 `onActivate`, or a `disclosure` whose component is revealed above the row and
@@ -3155,14 +3155,14 @@ Docs: `frontend-core-slots.md`.
    disclosure replacement, plugin reload, crash isolation, and removal while
    open across desktop and compact sidebar layouts.
 
-## `app.slots.experimental_threadList` (`@get-bb/plugin-sdk/app`)
+## `app.slots.experimental_threadList` (`@pult/plugin-sdk/app`)
 
-**Kept experimental (2026-08-22).** bb's own sidebar list (the bundled
+**Kept experimental (2026-08-22).** Pult's own sidebar list (the bundled
 `thread-list` plugin) and Conductor ship through it, as do the
 replacement-lab examples and about 36 community plugins. No shipped consumer
 has tested the arbitration/fallback model or the accessibility contract.
 
-An exclusive slot that replaces the sidebar's scrolling thread list. bb's own
+An exclusive slot that replaces the sidebar's scrolling thread list. Pult's own
 list is the bundled `thread-list` plugin. Automatic selection prefers another
 registered list, and the user can pin one with `sidebar.threadListProvider`.
 
@@ -3185,7 +3185,7 @@ Docs: `frontend-registration.md`.
    focus order, and the mobile close behavior when a plugin owns the markup;
    `onNavigate` is currently the plugin's responsibility to call.
 
-## AI services (`bb.experimental_aiServices.register`)
+## AI services (`pult.experimental_aiServices.register`)
 
 Registers `{ id, displayName, complete?, transcribe?, status? }`. `complete`
 serves thread titles and commit messages, `transcribe` serves voice input,
@@ -3206,13 +3206,13 @@ Docs: `backend-cli-agents.md`, [provider-plugin-api.md](provider-plugin-api.md) 
    instead of waiting for the next poll.
 3. **Voice payloads.** `transcribe` receives the whole `File` in process
    (25 MB cap). Decide whether streaming matters for long recordings.
-4. **Automatic order as policy.** Core prioritizes bb cloud, then sorts
+4. **Automatic order as policy.** Core prioritizes Pult cloud, then sorts
    by plugin id and service id, including third-party plugins. Decide whether
    this order and automatic inclusion should become user-editable settings.
 5. **Several services per plugin.** Confirm the id-per-registration shape and
    the per-plugin id scope (plugin id plus service id).
 
-## `PluginFileOpenerSource.experimental_hostId` (`@get-bb/plugin-sdk/app`)
+## `PluginFileOpenerSource.experimental_hostId` (`@pult/plugin-sdk/app`)
 
 **Kept experimental (2026-08-22).** It is persisted in opener-tab `paramsJson`,
 so a rename needs a read-compat shim. Items 3–4 decide whether the stable name
@@ -3237,9 +3237,9 @@ Docs: `frontend-core-slots.md`.
    existed, and whether it can become a stable required `hostId` without
    breaking older opener implementations.
 
-## `experimental_VoiceInputTextarea` (`@get-bb/plugin-sdk/app`)
+## `experimental_VoiceInputTextarea` (`@pult/plugin-sdk/app`)
 
-**What it does.** A host-owned controlled textarea with bb's voice input. It
+**What it does.** A host-owned controlled textarea with Pult's voice input. It
 takes `value`, `onValueChange`, and an optional `onVoiceInputActiveChange`;
 every other textarea attribute, including `ref` and `className`, reaches the
 underlying `<textarea>`. The caller styles the textarea; the host wraps it in
@@ -3254,9 +3254,9 @@ and error handling as the prompt box. Without voice support it renders the
 plain textarea; the test harness renders that plain textarea too.
 
 The registry's `voice-input-textarea` item re-exports it, and the registry's
-`question-form` renders its free-text answer with it. Inside bb, the built-in
-Ask User Question and pi plugins and bb's own question form reach the same
-component through the `@bb/shared-ui/voice-input-textarea` module the build
+`question-form` renders its free-text answer with it. Inside Pult, the built-in
+Ask User Question and pi plugins and Pult's own question form reach the same
+component through the `@pult/shared-ui/voice-input-textarea` module the build
 shims.
 
 **Audit before stabilizing.**
@@ -3272,21 +3272,21 @@ shims.
    unsupported, with no reason shown. Decide whether callers need the
    unsupported reason or a way to hide the controls.
 4. **Consumer count.** One in-repo form (the shared question form, used by Ask
-   User Question, pi, and bb's own questions). The 2026-11-06 marketplace
+   User Question, pi, and Pult's own questions). The 2026-11-06 marketplace
    audit found three third-party consumers (pr-xray, shipyard,
    inline-comments).
 
-## `experimental_SourceCode` / `experimental_Diff` (`@get-bb/plugin-sdk/app`)
+## `experimental_SourceCode` / `experimental_Diff` (`@pult/plugin-sdk/app`)
 
 **Kept experimental (2026-08-22).** The GitHub plugin renders `Diff`, and
 about 17 community plugins render `SourceCode` and 32 render `Diff`
-(abdoutelb/bb-plugin-files-editor, ahkohd/bb-box, AdzeB/bb-plugin-pr-notes
+(abdoutelb/pult-plugin-files-editor, ahkohd/pult-box, AdzeB/pult-plugin-pr-notes
 among them). Items 2–4 all change the prop surface.
 
 Host-owned renderers for supplied code. `experimental_SourceCode` takes text
 and a path. `experimental_Diff` takes a single-file patch, a path and
 optional `experimental_fullFileContents` (`{ old, new }`). They are the same
-components bb's own surfaces use, so an active renderer replacement covers
+components Pult's own surfaces use, so an active renderer replacement covers
 both.
 
 Docs: `frontend-components.md`.
@@ -3299,14 +3299,14 @@ loader callback.
 1. **Prop surface.** Confirm content + path + presentation plus optional full
    diff sides is the right minimal contract, and decide whether `className`
    belongs in it at all. A replacement never receives it, so a `className`
-   that only styles bb's renderer is a quiet inconsistency.
+   that only styles Pult's renderer is a quiet inconsistency.
 2. **Diff input shape.** Confirm single-file patch text is the right currency.
    Multi-file patches, pre-parsed input, and per-hunk rendering are all things
    callers have wanted; none are expressible now.
 3. **Language selection.** Highlighting is inferred from `path` only. Confirm
    an explicit language override is not needed before the names freeze, and
    that no implementation-library language union leaks in when it is added.
-4. **Worker pool.** Thread panes and plugin nav panels provide bb's
+4. **Worker pool.** Thread panes and plugin nav panels provide Pult's
    highlighting worker pool; homepage and settings sections do not, so a diff
    rendered there is unhighlighted. Decide whether the host should provide the
    pool at the component instead of the surface.
@@ -3316,15 +3316,15 @@ loader callback.
 6. **Size and virtualization.** Neither component caps input size or
    virtualizes. Audit against a plugin that renders a very large file or patch.
 
-## `experimental_FilePreview` (`@get-bb/plugin-sdk/app`)
+## `experimental_FilePreview` (`@pult/plugin-sdk/app`)
 
-Host-owned side-panel preview of one live file target. bb loads the file and
+Host-owned side-panel preview of one live file target. Pult loads the file and
 draws its usual preview header (path, Preview/Raw toggle, open in browser,
 Open in editor, download, and the file menu with copy and refresh) and its
 loading, empty, missing and error states. `renderPreview({ content, url })`
-draws the Preview body of an HTML, Markdown or CSV file in place of bb's;
+draws the Preview body of an HTML, Markdown or CSV file in place of Pult's;
 `url` is the absolute raw-file URL. Raw mode and every other file type keep
-bb's rendering, and a refresh passes the new text. Inside a panel tab it
+Pult's rendering, and a refresh passes the new text. Inside a panel tab it
 loads only while the tab is showing, the visibility `experimental_useTabVisible`
 reports; elsewhere it loads at once.
 
@@ -3349,9 +3349,9 @@ Docs: `frontend-components.md`.
 3. Decide whether `renderPreview` should receive the line range a file open
    requested.
 
-## `experimental_ImageLightbox` (`@get-bb/plugin-sdk/app`)
+## `experimental_ImageLightbox` (`@pult/plugin-sdk/app`)
 
-bb's full-screen image and video viewer, shipped with the forkable composer
+Pult's full-screen image and video viewer, shipped with the forkable composer
 (#6122). The caller owns the item list and the open state: it passes one
 `imageSrc`, `imageAlt`, a screen-reader `title` for the dialog, and an
 optional `mediaType` (`"image"` by default). The viewer is open while
@@ -3387,23 +3387,23 @@ Docs: `frontend-renderer-slots.md`.
    but is used outside composers. Decide whether it belongs in
    `frontend-components.md`.
 
-## `app.slots.experimental_sourceCodeRenderer` / `app.slots.experimental_diffRenderer` (`@get-bb/plugin-sdk/app`)
+## `app.slots.experimental_sourceCodeRenderer` / `app.slots.experimental_diffRenderer` (`@pult/plugin-sdk/app`)
 
 **Kept experimental (2026-08-22).** `experimental_diffRenderer` has one
 community registration (image-diff); `experimental_sourceCodeRenderer` has
-none, and bb bundles neither. "Two slots or one" changes the registration
+none, and Pult bundles neither. "Two slots or one" changes the registration
 shape.
 
-Exclusive slots that replace bb's source or diff renderer everywhere it draws
+Exclusive slots that replace Pult's source or diff renderer everywhere it draws
 supplied content, including other plugins' calls to the public components.
 Automatic selection prefers a registration from a plugin the user installed
-over one bundled with bb, then the first in slot order, and the user can pin
-bb's renderer or a provider per client in Settings → Appearance. A crash falls
-back to bb's renderer.
+over one bundled with Pult, then the first in slot order, and the user can pin
+Pult's renderer or a provider per client in Settings → Appearance. A crash falls
+back to Pult's renderer.
 
 Docs: `frontend-renderer-slots.md`.
 
-Decided (Aug 2026): the pin stays per client; a crash swaps back to bb's
+Decided (Aug 2026): the pin stays per client; a crash swaps back to Pult's
 renderer silently and disables the slot for the session; the replacement is
 global, other plugins' surfaces included; replacements receive
 `experimental_fullFileContents` like the public component.
@@ -3421,7 +3421,7 @@ global, other plugins' surfaces included; replacements receive
 4. **Two slots or one.** Confirm source and diff should stay separately
    replaceable rather than one "code renderer" registration.
 
-## `app.slots.experimental_codeFenceRenderer` (`@get-bb/plugin-sdk/app`)
+## `app.slots.experimental_codeFenceRenderer` (`@pult/plugin-sdk/app`)
 
 Renders fenced code blocks of the claimed `languages` in assistant and
 nested-agent message Markdown, where `messageDirective` activates. The
@@ -3435,7 +3435,7 @@ exposes `loadPluginApp(...).codeFenceRenderers`.
 **Core callers.** `MarkdownPreview`'s code renderer
 (`markdown-code-fence-renderers.tsx`), the pipeline that also resolves
 `messageDirective`, hosts every claimed fence; the built-in `inline-vis`
-plugin renders through it. BB's `mermaid` diagram stays a core special case
+plugin renders through it. Pult's `mermaid` diagram stays a core special case
 inside `Original`, because it renders on every Markdown surface and this slot
 is scoped to messages.
 
@@ -3444,28 +3444,28 @@ Docs: `frontend-renderer-slots.md`, `testing.md`.
 **Audit before stabilizing.**
 
 1. **Collision model.** Confirm that a contested language falling back to
-   BB's code block is enough, or whether users need a per-language picker
+   Pult's code block is enough, or whether users need a per-language picker
    like the source/diff renderer pin.
 2. **Streaming contract.** Confirm `code`/`status`/`index` cover real
    generative-UI renderers (partial JSON/DSL parsing), and whether the rest
    of the info string should be exposed as `meta`.
 3. **Scope.** Confirm the slot should stay limited to assistant and
    nested-agent Markdown, whether common languages (`json`, `ts`) should be
-   claimable, and whether `mermaid` should be claimable or reserved for BB.
+   claimable, and whether `mermaid` should be claimable or reserved for Pult.
 4. **Identity.** Confirm keying a fence by source offset holds for every
    path that rewrites a message's text, and decide whether iframes must
    survive the tail-to-settled move in browsers without `moveBefore`.
-5. **Source visibility.** Decide whether BB should offer its own "view
+5. **Source visibility.** Decide whether Pult should offer its own "view
    source" control for claimed fences instead of leaving it to each plugin.
 
-## `experimental_useSidebarThreads` / `experimental_useSidebarThreadActions` (`@get-bb/plugin-sdk/app`)
+## `experimental_useSidebarThreads` / `experimental_useSidebarThreadActions` (`@pult/plugin-sdk/app`)
 
 **Kept experimental (2026-08-22).** The hold was for a consumer, so item 4
 (a paged or windowed read at 10k threads) could be resolved against one. The
 read hook now has many: the 2026-11-06 marketplace audit found it in the
 sources of 79 repositories. 29 of them replace the thread list through
 `experimental_threadList`. The rest read it for boards, dashboards and
-switchers, such as bb-office, agent-graph and agent-tv. Item 4 can now
+switchers, such as pult-office, agent-graph and agent-tv. Item 4 can now
 be measured against them, and it changes the contract. Item 5 (the draft
 indicator gap) was closed by `useSidebarThreadDraft` (#4025).
 
@@ -3496,7 +3496,7 @@ Docs: `frontend-registration.md`.
    rule. `host` is resolved to `{ id, name }`; confirm resolution belongs here
    rather than in a separate hosts hook, and that falling back to the id for an
    unknown host is the right failure.
-2. **Indicator coupling.** `indicator` freezes bb's precedence into the
+2. **Indicator coupling.** `indicator` freezes Pult's precedence into the
    contract. Confirm new kinds can ship without breaking plugins, and that the
    documented "treat unknown as none" rule is enough.
 3. **Unread semantics.** `isUnread` is plain read state, so it is true for
@@ -3510,7 +3510,7 @@ Docs: `frontend-registration.md`.
 5. **Draft indicators.** Decided (#4025): `indicator` still never reports
    "draft" or "working-draft". A row composes it with
    `useSidebarThreadDraft(threadId)`, and a collapsed group with
-   `useSidebarThreadDraftIds()`, the client-local state bb's own rows read.
+   `useSidebarThreadDraftIds()`, the client-local state Pult's own rows read.
 6. **Sections.** Section writes are plain public API calls rather than
    actions. Confirm that split holds once a replaced list ships section
    drag-and-drop, where the built-in list's optimistic cache transactions have
@@ -3518,7 +3518,7 @@ Docs: `frontend-registration.md`.
    `hostId` ride on router state; confirm that stays the right transport, and
    audit the `hostId` selection semantics.
 7. **Pull requests on a row.** `experimental_useSidebarThreadPullRequest` was
-   removed; rows render `experimental_ThreadRowMetadata` for bb's badge or read
+   removed; rows render `experimental_ThreadRowMetadata` for Pult's badge or read
    the GitHub PR Status plugin's keyed `pullRequests` method. See
    "Retired `experimental_useSidebarThreadPullRequest` runtime member".
 8. **`experimental_useSidebarThreadSplit`.** Gives a custom row the built-in
@@ -3537,10 +3537,10 @@ Docs: `frontend-registration.md`.
    actions. Audit empty machine sections, machine removal, rename updates, and
    loading behavior for `experimental_hosts`.
 
-## `useSidebarThreadDraft` / `useSidebarThreadDraftIds` / `useSidebarThreadRowStatus` / `useSidebarThreadRowStatuses` / `useSidebarThreadShortcut` (`@get-bb/plugin-sdk/app`)
+## `useSidebarThreadDraft` / `useSidebarThreadDraftIds` / `useSidebarThreadRowStatus` / `useSidebarThreadRowStatuses` / `useSidebarThreadShortcut` (`@pult/plugin-sdk/app`)
 
 **Shipped without the `experimental_` prefix.** These hooks became public
-`@get-bb/plugin-sdk/app` exports under final names in #4025, against the
+`@pult/plugin-sdk/app` exports under final names in #4025, against the
 prefix rule. About ten marketplace plugins import them by these names, so
 Michael decided to keep the names. Do not rename them without
 keeping the current names as runtime aliases. The unprefixed names do not
@@ -3560,15 +3560,15 @@ from `PluginSidebarThread`:
   `useSidebarThreadRowStatuses()` returns every status that is set, by thread
   id, through one subscription.
 - `useSidebarThreadShortcut(threadId)` returns `{ label, ariaKeyshortcuts }`
-  for the jump shortcut bb assigns while the app command modifier is held.
-  bb numbers rows carrying `data-sidebar-thread-shortcut-target` in DOM
+  for the jump shortcut Pult assigns while the app command modifier is held.
+  Pult numbers rows carrying `data-sidebar-thread-shortcut-target` in DOM
   order. The hook returns null when the modifier is up and for rows without
   the attribute.
 
 Docs: `frontend-registration.md`.
 
 Core callers: the bundled Thread list plugin (`plugins/thread-list`) renders
-bb's sidebar through all five. `ThreadRow` reads the draft, row status and
+Pult's sidebar through all five. `ThreadRow` reads the draft, row status and
 shortcut hooks, and the group rollups read `useSidebarThreadDraftIds` and
 `useSidebarThreadRowStatuses`. The app implementations in
 `apps/app/src/lib/plugin-sidebar-hooks.ts` wrap the primitives core's own
@@ -3599,7 +3599,7 @@ shortcut hook.
    `useSidebarThreadDraftIds` and `useSidebarThreadRowStatuses` keep their
    identity while nothing changes, at ten thousand threads.
 
-## `app.slots.experimental_threadInfoRow` / `app.slots.experimental_threadInfoSection` / `experimental_THREAD_INFO_ROW_GROUPS` / `experimental_THREAD_INFO_SECTION_GROUPS` / `experimental_InfoSection` / `experimental_DetailRow` / `experimental_InfoList` / `experimental_InfoListRow` (`@get-bb/plugin-sdk/app`)
+## `app.slots.experimental_threadInfoRow` / `app.slots.experimental_threadInfoSection` / `experimental_THREAD_INFO_ROW_GROUPS` / `experimental_THREAD_INFO_SECTION_GROUPS` / `experimental_InfoSection` / `experimental_DetailRow` / `experimental_InfoList` / `experimental_InfoListRow` (`@pult/plugin-sdk/app`)
 
 A registration is `{ id, group, order?, component }`. The component receives
 `{ threadId, projectId, environment }` and mounts once per visible thread's Info
@@ -3608,7 +3608,7 @@ has no environment; components read its state themselves (the Git plugin's
 status row shows "Workspace not found" for a missing folder). Rows
 render in the details block, sections below it, each sorted the way thread
 actions are: by `group` (string compare), then `order` within the group (unset
-last), then registration order with core first on a tie. bb's groups are the
+last), then registration order with core first on a tie. Pult's groups are the
 two exported tables; core uses orders 10, 20, 30 within each. Groups draw no
 separator. Each plugin
 entry mounts in its own crash boundary keyed by thread, so a crash drops only
@@ -3625,7 +3625,7 @@ card's entry below).
 `ThreadInfoRows` and `ThreadInfoSections`
 (`apps/app/src/components/secondary-panel/info/ThreadInfoSlots.tsx`), which
 merge `CORE_THREAD_INFO_ROWS` and `CORE_THREAD_INFO_SECTIONS` with plugin
-registrations. `experimental_DetailRow` is bb's only label/value row
+registrations. `experimental_DetailRow` is Pult's only label/value row
 (`DetailRow` in `apps/app/src/components/ui/detail-card.tsx`): all seven core
 rows and the Git plugin's commit dialog draw with it, and core's three
 sections draw with `InfoSection` and `InfoList`. The git and pull request
@@ -3657,7 +3657,7 @@ Docs: `frontend-registration.md`, `frontend-components.md`.
    `[data-info-section]`, so a section that renders without
    `experimental_InfoSection` gets no separator. Confirm that is acceptable.
 
-## `app.slots.experimental_threadContextCardRow` / `app.slots.experimental_threadContextCardSection` / `experimental_ThreadContextCardRow` / `experimental_useThreadContextKind` (`@get-bb/plugin-sdk/app`)
+## `app.slots.experimental_threadContextCardRow` / `app.slots.experimental_threadContextCardSection` / `experimental_ThreadContextCardRow` / `experimental_useThreadContextKind` (`@pult/plugin-sdk/app`)
 
 A thread pane shows its thread context one of two ways, its
 `ExperimentalThreadContextKind`: `banner`, the context row above the composer,
@@ -3687,19 +3687,19 @@ null to hide it, with rows inside.
 `ThreadDetailView` wraps each thread page and split pane in
 `ThreadContextCardProvider`
 (`apps/app/src/components/plugin/PluginThreadContextCard.tsx`), enabled only
-where the pane's kind is `card`. Rows and sections each merge bb's with plugin
+where the pane's kind is `card`. Rows and sections each merge Pult's with plugin
 registrations and sort by `group`, `order` (unset last), then
 registration order with core first on a tie. Rows share one block with no
 heading; sections follow, each with a divider above it. In a section,
 `experimental_InfoSection` (`SurfaceInfoSection`) draws the Info tab's
 collapsible heading, open by default. Folds are stored in the synced
 `threadContextCard.collapsedSections` preference under `pluginId/sectionId`, or
-`bb--core/id` for bb's own, shared by every thread and separate from the Info
+`pult--core/id` for Pult's own, shared by every thread and separate from the Info
 tab's. Every plugin row and section mounts in its own crash boundary keyed by
 thread, and CSS `:has` hides a block whose components render no element.
 
 Plugins built before SDK 0.6.163 pass a `title`, which the type no longer has.
-The collector keeps it as `legacyTitle` and warns; bb then draws that title
+The collector keeps it as `legacyTitle` and warns; Pult then draws that title
 itself, keeps the body mounted but `hidden` while folded so `:has` can still
 hide an empty section, and renders an `experimental_InfoSection` inside it as
 its children only. `ThreadContextCard` sits in
@@ -3719,13 +3719,13 @@ Context segments render in both kinds, so a plugin that has not added a card
 row or section keeps its segment above the composer. A segment whose content is also a
 card row or section hides itself in `useVisible` while the kind is `card`.
 
-**Core callers.** bb's parent row (thread group) and its Child threads section
+**Core callers.** Pult's parent row (thread group) and its Child threads section
 (related group) are `CORE_THREAD_CONTEXT_CARD_ROWS` and
 `CORE_THREAD_CONTEXT_CARD_SECTIONS` in
 `apps/app/src/views/thread-detail/ThreadContextCardCore.tsx`, drawn with
 `ThreadContextCardRow` and `SurfaceInfoSection`, the components behind
 `experimental_ThreadContextCardRow` and `experimental_InfoSection`.
-bb's parent segment hides through `useThreadContextKind`, the function behind
+Pult's parent segment hides through `useThreadContextKind`, the function behind
 `experimental_useThreadContextKind`. The Git plugin registers its `changes`
 row (full `+N −M` counts; it opens the Diff tab, where the merge base is
 picked) and GitHub PR Status its `pull-request` row (the banner's own label,
@@ -3745,7 +3745,7 @@ Docs: `frontend-thread-context-card.md`, `frontend-registration.md`,
 
 **Audit before stabilizing.**
 
-1. **Kinds.** Confirm `banner | card` covers the presentations bb plans, and
+1. **Kinds.** Confirm `banner | card` covers the presentations Pult plans, and
    that a pane's kind should not follow the pin or the popover.
 2. **Context segments.** Decide whether `experimental_threadContextSegment`
    becomes the banner's slot under a matching name once the card stabilizes,
@@ -3754,7 +3754,7 @@ Docs: `frontend-thread-context-card.md`, `frontend-registration.md`,
    moves the transcript sideways. Confirm that is acceptable or reserve the
    space permanently.
 4. **Row actions.** `action` takes any node; GitHub PR Status builds its own
-   `…` menu from shared tokens. Decide whether bb ships the menu as a
+   `…` menu from shared tokens. Decide whether Pult ships the menu as a
    component, and whether menus should open beside the card instead of below.
 5. **Emptiness.** When every row and section renders nothing for a thread, the card
    shows an empty state ("Nothing to show yet") instead of hiding, so the
@@ -3769,7 +3769,7 @@ Docs: `frontend-thread-context-card.md`, `frontend-registration.md`,
 8. **Legacy titles.** Once no maintained plugin passes `title`, delete
    `legacyTitle` and the collector's `readLegacyCardSectionTitle`.
 
-## `app.slots.experimental_threadHeaderRow` (`@get-bb/plugin-sdk/app`)
+## `app.slots.experimental_threadHeaderRow` (`@pult/plugin-sdk/app`)
 
 A registration is `{ id, order?, component }`. Every registered row renders
 full width, stacked by `order` ascending (unset last, then registration
@@ -3789,7 +3789,7 @@ row mounts in its own `PluginSlotMount` crash boundary (`crashFallback={null}`),
 keyed by plugin, id, generation and thread, so a crash removes only that row
 for that thread.
 
-**Core callers.** None: bb draws nothing between the thread header and the
+**Core callers.** None: Pult draws nothing between the thread header and the
 timeline, so there is no core path to share. The bundled Conductor plugin
 registers its workspace tab strip (`workspace-tabs`, the threads that share
 the thread's environment) through it.
@@ -3801,17 +3801,17 @@ Docs: `frontend-thread-header-row.md`.
 
 **Audit before stabilizing.**
 
-1. **Callers.** Conductor ships a row. Decide whether bb moves any of its own
+1. **Callers.** Conductor ships a row. Decide whether Pult moves any of its own
    pane chrome (such as banners) into the slot.
 2. **Compact viewports.** Rows take vertical space above the timeline on
-   phones; decide whether bb hides or collapses them in a compact viewport.
+   phones; decide whether Pult hides or collapses them in a compact viewport.
 3. **Ordering across plugins.** `order` is a bare number shared by every
    plugin; confirm that is enough, or add groups as the Info tab has.
 4. **Transcript and panel presentations.** Rows render only on thread
    pages and split panes, not in threads shown inside a panel or as a
    transcript; confirm that scope.
 
-## `app.slots.experimental_threadHeaderTitle` (`@get-bb/plugin-sdk/app`)
+## `app.slots.experimental_threadHeaderTitle` (`@pult/plugin-sdk/app`)
 
 A registration is `{ id, component }`. The component receives
 `ExperimentalThreadHeaderTitleProps`, an alias of
@@ -3860,11 +3860,11 @@ Docs: `frontend-thread-header-row.md`.
 4. **Window title.** Decide whether a plugin should be able to set the window
    title for a thread, or whether it stays core-owned.
 
-## `app.slots.experimental_threadRowMetadata` / `experimental_ThreadRowMetadata` (`@get-bb/plugin-sdk/app`)
+## `app.slots.experimental_threadRowMetadata` / `experimental_ThreadRowMetadata` (`@pult/plugin-sdk/app`)
 
 A registration is `{ id, order?, useData?, component }`. `useData` is a React
 hook the host calls once for the whole app, never per row, with
-`{ threads }`: bb's active sidebar threads in sidebar order, then any other
+`{ threads }`: Pult's active sidebar threads in sidebar order, then any other
 thread whose line is mounted, deduplicated. Rows a windowed list has not
 rendered are included. The component receives `{ thread, data }`, where
 `data` is what `useData` last returned (undefined without `useData`), and
@@ -3887,7 +3887,7 @@ environment in one `experimental_useRpcKeyedQuery`. The plugin answers app
 reads from what it has and refreshes stale rows in the background, so rows
 draw without waiting.
 
-**Core callers.** bb's sidebar (`plugins/thread-list`, `ThreadRow.tsx`) renders
+**Core callers.** Pult's sidebar (`plugins/thread-list`, `ThreadRow.tsx`) renders
 `experimental_ThreadRowMetadata` on a line under each row's title, the same call a
 plugin-built list makes, when the user turns on Organize → Rows → Metadata (`showRowMetadata`); the preference is
 off by default. The row grows to two lines only
@@ -3922,7 +3922,7 @@ Docs: `frontend-registration.md`, `frontend-pull-requests.md`.
 4. **Shape.** `useData` mirrors `experimental_threadAction`'s, but receives
    threads rather than ids. Decide whether the two should match.
 
-## `app.slots.experimental_threadAction` / `PluginThreadActionRegistration.experimental_bulkItem` / `PluginThreadActionRegistration.placement` / `experimental_useThreadActions` / `experimental_useThreadActionRegistrations` / `experimental_ThreadActionsMenu` / `experimental_ThreadActionsContextMenu` (with `experimental_bulkThreads`) / `experimental_THREAD_ACTION_GROUPS` (`@get-bb/plugin-sdk/app`)
+## `app.slots.experimental_threadAction` / `PluginThreadActionRegistration.experimental_bulkItem` / `PluginThreadActionRegistration.placement` / `experimental_useThreadActions` / `experimental_useThreadActionRegistrations` / `experimental_ThreadActionsMenu` / `experimental_ThreadActionsContextMenu` (with `experimental_bulkThreads`) / `experimental_THREAD_ACTION_GROUPS` (`@pult/plugin-sdk/app`)
 
 A registration is `{ id, title, icon, group, order?, placement?, useData?, item }`.
 `useData` runs once per registration for the whole app and receives
@@ -3960,9 +3960,9 @@ thread menu, then `inline`, with every selected id retained in `useData`'s
 a row joining or leaving a selection does not remount. The SDK test fake
 takes `threadBulkActions` for the entries it lists.
 
-**Core callers.** bb's own actions are `CORE_THREAD_ACTIONS`
+**Core callers.** Pult's own actions are `CORE_THREAD_ACTIONS`
 (`apps/app/src/lib/thread-actions/core-thread-actions.ts`), registered under
-the reserved `bb--core` owner. The header menu (`ThreadDetailView` →
+the reserved `pult--core` owner. The header menu (`ThreadDetailView` →
 `ThreadDetailHeader`), `RootComposeMobileRecents`, and
 `PaneThreadActionCommandHandler` read the same registry, and the thread list's
 row menus and quick actions use the SDK exports. The contract table in
@@ -4009,7 +4009,7 @@ Docs: `frontend-registration.md`.
    variant beyond right-click and long-press, and whether a bulk item
    should be able to report per-thread failures instead of one toast.
 
-## `experimental_useArchiveEnvironmentThreads` (`@get-bb/plugin-sdk/app`)
+## `experimental_useArchiveEnvironmentThreads` (`@pult/plugin-sdk/app`)
 
 Returns `(environmentId) => Promise<void>`, core's environment-group archive:
 the optimistic `environments.archiveThreads`, split-pane cleanup, route
@@ -4020,7 +4020,7 @@ toast, and archive failures reject. It replaces
 harness records calls in `inspection.experimental_environmentArchiveCalls`.
 
 **Core callers.** The hook returns `ThreadActionsProvider`'s
-`archiveEnvironmentThreads`, bb's only environment-group archive, which the
+`archiveEnvironmentThreads`, Pult's only environment-group archive, which the
 deprecated sidebar-actions shim also calls. Its callers are the bundled
 thread-list plugin's environment group menu (`ProjectRow.tsx`) and the
 Conductor plugin's workspace sidebar (`WorkspaceSidebar.tsx`).
@@ -4060,7 +4060,7 @@ Both run the same code after the server call: `presentArchivedThreads` in
 `ThreadActionsProvider` closes panes, repairs the route and shows the one
 Undo toast.
 
-## `ExperimentalThreadRequests` / `ExperimentalPluginActionContext.threadRequests` / `experimental_useThreadRequests` (`@get-bb/plugin-sdk/app`)
+## `ExperimentalThreadRequests` / `ExperimentalPluginActionContext.threadRequests` / `experimental_useThreadRequests` (`@pult/plugin-sdk/app`)
 
 Requires SDK 0.6.178.
 
@@ -4072,7 +4072,7 @@ Requires SDK 0.6.178.
   testing harness records hook calls in
   `inspection.experimental_threadRequestCalls` (`ExperimentalThreadRequestCall`
   is `{ method, threadIds }`).
-- **Behavior:** bb's Archive and Delete flows for any ids. Ids are
+- **Behavior:** Pult's Archive and Delete flows for any ids. Ids are
   deduplicated; threads the app has not loaded are fetched with
   `threads.get` (an id that fails to load shows an error toast and nothing
   runs). The selection is planned with `threads.experimental_listCascade`, so
@@ -4082,7 +4082,7 @@ Requires SDK 0.6.178.
   threads. Afterwards both close split panes and repair the route; Archive
   shows one ten-second Undo toast that restores the threads and the route.
   The promise resolves when the flow settles: done, cancelled, or failed
-  after bb's error toast (an archive failure closes the dialog; a delete
+  after Pult's error toast (an archive failure closes the dialog; a delete
   failure keeps it open, so the promise waits for the retry or Cancel). It
   never rejects inside the app.
 - **Core callers:** `ThreadActionsProvider` publishes the flows into
@@ -4100,15 +4100,15 @@ Requires SDK 0.6.178.
   `ThreadActionsProvider.test.tsx`.
 - **Not covered:** environment-group archive stays on
   `experimental_useArchiveEnvironmentThreads` (see its entry). Server code
-  keeps `bb.sdk.threads.archive` / `delete`, which run no confirmation.
+  keeps `pult.sdk.threads.archive` / `delete`, which run no confirmation.
 - **Callers that can migrate:** community rows and lists that rebuild the
-  confirmation or Undo (`wy3z/bb-cursor-suite` cursor-sidebar,
-  `kalindudc/bb-marketplace` switchboard), call raw `threads.archive` from UI
-  (`Johannes-Berggren/bb-plugin-jb-flow`, `ahkohd/bb-plugin-beside`,
-  `cristoslc/bb-plugin-focus-board`, `euanguo/euanguo-plugins` nested-sidebar),
+  confirmation or Undo (`wy3z/pult-cursor-suite` cursor-sidebar,
+  `kalindudc/pult-marketplace` switchboard), call raw `threads.archive` from UI
+  (`Johannes-Berggren/pult-plugin-jb-flow`, `ahkohd/pult-plugin-beside`,
+  `cristoslc/pult-plugin-focus-board`, `euanguo/euanguo-plugins` nested-sidebar),
   or use `experimental_useSidebarThreadActions().archive` / `requestDelete`
-  (about 28 repos, e.g. `joozio/bb-plugin-work-map`, `grrowl/bb-lanes`,
-  `grrowl/bb-tinted-threads`).
+  (about 28 repos, e.g. `joozio/pult-plugin-work-map`, `grrowl/pult-lanes`,
+  `grrowl/pult-tinted-threads`).
 
 **Audit before stabilizing.**
 
@@ -4124,7 +4124,7 @@ Requires SDK 0.6.178.
    panel pages, overlays) once they host threads.
 
 
-## `experimental_makeActionContext` / `ExperimentalActionContextFixture` / `ExperimentalActionContextCall` (`@get-bb/plugin-sdk/testing`)
+## `experimental_makeActionContext` / `ExperimentalActionContextFixture` / `ExperimentalActionContextCall` (`@pult/plugin-sdk/testing`)
 
 Requires SDK 0.6.178.
 
@@ -4148,7 +4148,7 @@ Requires SDK 0.6.178.
   `NavigateCall` shape `renderSlot` uses, and whether composer and message
   contexts need their own builders once their fields grow. Then rename
   project-wide and remove this entry.
-## `app.slots.experimental_browserToolbarAction` (`@get-bb/plugin-sdk/app`)
+## `app.slots.experimental_browserToolbarAction` (`@pult/plugin-sdk/app`)
 
 Renders a plugin component beside the address bar in each Browser tab. It
 receives `threadId`, `tabId`, `url` and a compact-viewport hint, with a crash
@@ -4167,11 +4167,11 @@ owner key here and in the desktop-browser scopes together, and decide whether
 the toolbar should also receive a nullable thread id; thread-scoped plugins
 call `sdk.threads.*` with a panel key today and get a 404.
 
-## `ExperimentalPluginBrowserToolbarActionProps.experimental_page` (`@get-bb/plugin-sdk/app`)
+## `ExperimentalPluginBrowserToolbarActionProps.experimental_page` (`@pult/plugin-sdk/app`)
 
 Gives a Browser toolbar action script access to its tab's top-level document
 without a CDP lease. `evaluate(expression, { world })` runs in the main world
-or bb's isolated world, where `bb.postMessage` reaches the calling plugin's
+or Pult's isolated world, where `pult.postMessage` reaches the calling plugin's
 `onMessage` listeners. The value is `null` outside the desktop app.
 
 Docs: `frontend-registration.md`.
@@ -4182,10 +4182,10 @@ or origin allowlist. Plugins share one isolated world, so a plugin can post on
 another plugin's channel; decide whether per-plugin worlds are required.
 Confirm message size and rate bounds, subframe support, behavior during
 navigation and renderer crashes, whether `evaluate` should time out while a
-page is still loading, and whether an SDK or `bb` CLI surface is needed for
+page is still loading, and whether an SDK or `pult` CLI surface is needed for
 automation outside the toolbar component.
 
-## `PluginMentionProviderRegistration.resolve().experimental_images` (`@get-bb/plugin-sdk`)
+## `PluginMentionProviderRegistration.resolve().experimental_images` (`@pult/plugin-sdk`)
 
 Lets a mention provider resolve a picked mention to agent-only image inputs,
 each optionally preceded by a short agent-only text input. The images are
@@ -4261,7 +4261,7 @@ with a user-presentable reason when it cannot. It requires a draft: where the
 shortcut would steer the next queued message from an empty draft, `submit`
 rejects instead. Without a mode it runs whichever one
 Enter runs for this user; `"queue-if-active"` and `"steer-if-active"`, the
-names `bb.sdk.threads.send` uses, pick one explicitly, and
+names `pult.sdk.threads.send` uses, pick one explicitly, and
 `"steer-if-active"` starts a turn where the composer has nothing to steer. The
 options combine: `sendAt` and the plugin data travel into the same send,
 queue or steer request the shortcuts build, so a scheduled steer steers the
@@ -4363,19 +4363,19 @@ Docs: `frontend-hooks-and-ui.md` (`setSelection` and the `selection` read).
 
 ## Desktop browser control
 
-`bb.sdk.experimental_desktopBrowsers` (`ExperimentalDesktopBrowsersArea` and
+`pult.sdk.experimental_desktopBrowsers` (`ExperimentalDesktopBrowsersArea` and
 its `ExperimentalDesktopBrowser*` types) drives the desktop app's browser. It
-provides explicit host/window/thread discovery, tab creation in the single bb
+provides explicit host/window/thread discovery, tab creation in the single Pult
 browser profile, and expiring control leases with scoped CDP connections. It
 also provides capture, reveal, close and release, plus `subscribe`, which
 polls tab state every two seconds and is not a lossless event log. Cookie
 import from an installed browser uses `listImportSources` and `importCookies`.
 Connection credentials stay private to workers on the browser host. The core
-CLI is `bb browser`.
+CLI is `pult browser`.
 
 Before stabilization, audit control and cookie import authorization. Any
 caller with server access can control tabs carrying the user's logins and copy
-the desktop user's browser sessions into the bb profile. OS consent applies
+the desktop user's browser sessions into the Pult profile. OS consent applies
 only where the platform demands it: macOS Keychain for Chromium, Full Disk
 Access for Safari, and none for Firefox or keyring-free Linux Chromium.
 Decide whether control or import should require a desktop-side confirmation.
@@ -4385,7 +4385,7 @@ generations, expiry and cancellation races, bounded screenshot bytes, and
 cross-platform desktop startup. Cloud browsers and external provider
 registration are outside this surface.
 
-## Environments before threads and user holds (`bb.sdk.environments.experimental_create`, `Environment.heldBy`, `sdk.environments.list({ heldBy })`)
+## Environments before threads and user holds (`pult.sdk.environments.experimental_create`, `Environment.heldBy`, `sdk.environments.list({ heldBy })`)
 
 `experimental_create({ projectId, hostId?, provider?: { id, inputs? }, name?,
 hold: "user" })` creates an environment before any thread. The creation
@@ -4399,9 +4399,9 @@ environment until the user deletes it: both retirement places
 environments. Environment responses carry `heldBy` and `statusMessage`;
 `list` filters by `heldBy`. Composed providers (a new machine per thread),
 version-1 providers and a located path that already has an environment are
-refused. Core's caller is `bb environment create`.
+refused. Core's caller is `pult environment create`.
 
-Docs: `backend-events.md`; CLI: `bb-guide-environments` guide chapter.
+Docs: `backend-events.md`; CLI: `pult-guide-environments` guide chapter.
 
 Before stabilizing, decide whether a hold needs release or re-hold (reuse
 after the last thread, or a UI "New workspace" flow), and whether `hold`
@@ -4409,14 +4409,14 @@ should be optional.
 
 ## Machine paths and environment cleanup
 
-`bb.sdk.hosts.get({ hostId })` includes nullable `threadStorageRootPath` from
+`pult.sdk.hosts.get({ hostId })` includes nullable `threadStorageRootPath` from
 the machine's latest daemon session, without waking the machine (CLI:
-`bb machine show`). `bb.sdk.environments.experimental_cleanup({ environmentId })`
+`pult machine show`). `pult.sdk.environments.experimental_cleanup({ environmentId })`
 requests removal of an unused provider-managed environment, overriding
 retention and bypassing cleanup backoff. It rejects live threads and unmanaged
 environments and succeeds for already-removed ones. Acceptance is not
 completion: read the environment lifecycle fields for progress (CLI:
-`bb environment cleanup`). After five failed attempts, automatic removal stops
+`pult environment cleanup`). After five failed attempts, automatic removal stops
 with a "Needs recovery" message and `lifecycle.teardown.needsRecovery: true`,
 and cleanup without `recover` rejects with `environment_needs_recovery`.
 The additive `recover: true` option acknowledges interrupted hooks and retries
@@ -4432,16 +4432,16 @@ machine re-enrollment, and cleanup retry behavior across unavailable
 providers, concurrent attempts, and environments shared by archived and live
 threads.
 
-## Host process primitives (`@get-bb/plugin-sdk/host`)
+## Host process primitives (`@pult/plugin-sdk/host`)
 
 `experimental_spawnPortableOutputProcess` spawns an output-only child process,
 and `experimental_sanitizeInheritedChildProcessEnv`
 (`ExperimentalSanitizeInheritedChildProcessEnvArgs`) filters the inherited
 environment, for host-local plugin commands.
 
-Callers: the one git runner in `bb-environment-provider-host/workspace-git`,
-which the daemon (`@bb/host-workspace`, `apps/host-daemon`), environment
-providers (`bb-environment-provider-host/git`) and the Git plugin host all call.
+Callers: the one git runner in `pult-environment-provider-host/workspace-git`,
+which the daemon (`@pult/host-workspace`, `apps/host-daemon`), environment
+providers (`pult-environment-provider-host/git`) and the Git plugin host all call.
 Runs that feed git stdin spawn with the provider-bridge entry's
 `experimental_spawnPortableProcess`, the same spawn with piped stdin, and every
 run is admitted through `experimental_runVcsProcess` with an explicit priority.
@@ -4452,10 +4452,10 @@ Before stabilization, audit command cancellation, inherited environment
 filtering, and portable output handling for host-local plugin commands on
 every supported OS.
 
-## `TimelineOutputPreview.experimental_fullOutputAvailability` (`@get-bb/plugin-sdk`)
+## `TimelineOutputPreview.experimental_fullOutputAvailability` (`@pult/plugin-sdk`)
 
 Says why a timeline row holds a preview instead of the full output, as
-returned by `bb.sdk.threads.timeline`. `available` means a detail read can
+returned by `pult.sdk.threads.timeline`. `available` means a detail read can
 still hydrate it. `detail-limit` means that read exceeded its byte budget.
 `retention-expired` means the full value no longer exists.
 
@@ -4507,7 +4507,7 @@ Stabilize after plugin consumers verify streaming text (the host passes
 `streaming: false`), workspace file opening, and fence state keyed by a plugin
 message id across remounts.
 
-## `PluginFileOpenerProps.experimental_lineRange` (`@get-bb/plugin-sdk/app`)
+## `PluginFileOpenerProps.experimental_lineRange` (`@pult/plugin-sdk/app`)
 
 Passes the owning file tab's latest one-based, inclusive
 `{ startLineNumber, endLineNumber }` range to its opener (`null` for no
@@ -4528,7 +4528,7 @@ Docs: `frontend-core-slots.md`.
    reload restoration and cross-client range updates under the existing tab
    policy.
 
-## `bb.experimental_serverAccess.recheck`
+## `pult.experimental_serverAccess.recheck`
 
 Sends a payload-less system `config-changed` notification to connected
 clients, so configuration re-reads every registered provider's availability.
@@ -4542,7 +4542,7 @@ plugin is inert, that a provider cannot use it to force repeated refreshes of
 unrelated configuration, and that pairing, unpairing and credential rejection
 each reach the Machines settings section without a manual reload.
 
-## `bb.experimental_serverAccess.register`
+## `pult.experimental_serverAccess.register`
 
 Registers a server access provider: `availability` (optionally with a public
 `serverUrl`), `acquire({ key, hostId, signal })` returning a grant
@@ -4550,13 +4550,13 @@ Registers a server access provider: `availability` (optionally with a public
 `release({ key, hostId, grantId })`. Machines attach the grant's headers to
 enrollment and runtime traffic. While a provider reports `available` with a
 `serverUrl`, core's Host and Origin guards admit that URL's origin, as they do
-for `BB_APP_URL`; core refreshes the set when configuration is read, on
+for `PULT_APP_URL`; core refreshes the set when configuration is read, on
 `recheck()`, and when plugins change. Core stores the set and restores it at
 startup, before plugins load, so the first request after a restart passes. A
 failed or timed-out check keeps the provider's address; a definite
 `setup-required` or `unavailable` answer, or disabling or removing the
 plugin, drops it. Without a saved default, core uses the
-provider of the earliest-installed plugin. Callers: the bb connect plugin and
+provider of the earliest-installed plugin. Callers: the Pult connect plugin and
 the Tailscale official plugin (`plugins/tailscale`), whose Serve address is
 admitted this way.
 
@@ -4571,7 +4571,7 @@ host. Availability does not prove reachability from a remote machine.
 
 ## Machine enrollment and bootstrap
 
-`bb.experimental_machines.bootstrap` prepares enrollment through the
+`pult.experimental_machines.bootstrap` prepares enrollment through the
 provider's `MachineExecutor` and waits for the daemon connection. Each call
 issues a fresh single-use credential for the same durable host identity. The
 supporting `MachineExecutorRequest`, `MachineExecutor`,
@@ -4583,8 +4583,8 @@ Docs: `backend-machines.md`.
 Callers: the bundled Modal sandbox plugin
 (`plugins/environment-modal-sandbox/providers/register.ts`). Independent
 consumers now exist: about 7 community plugins call `bootstrap`
-(andrewkchan/bb-plugin-cloud-sandbox on Vercel Sandboxes,
-Not-Quite-Unicorns/bb-plugin-boat, sovyn-eu/bb-plugin-skiff among them).
+(andrewkchan/pult-plugin-cloud-sandbox on Vercel Sandboxes,
+Not-Quite-Unicorns/pult-plugin-boat, sovyn-eu/pult-plugin-skiff among them).
 
 Stabilization requires failure verification for expired credentials,
 concurrent retries, interrupted exchange, cancellation, identity mismatch,
@@ -4600,7 +4600,7 @@ integration release gate.
 A required callback on `PluginMachineProviderDefinition`, used only when no
 resource checkpoint exists. It discovers and removes uncertain allocations by
 the durable launch key and must never allocate or bootstrap. Experimental
-through `bb.experimental_machines`.
+through `pult.experimental_machines`.
 
 Docs: `backend-machines.md`.
 
@@ -4617,8 +4617,8 @@ gone, core requests removal regardless of environment retirement policy.
 Docs: `backend-machines.md`.
 
 Callers: the bundled Modal sandbox plugin. Other compute providers now set it:
-about 4 community plugins (ahkohd/bb-box, andrewkchan/bb-plugin-cloud-sandbox,
-Not-Quite-Unicorns/bb-plugin-boat, sovyn-eu/bb-plugin-skiff).
+about 4 community plugins (ahkohd/pult-box, andrewkchan/pult-plugin-cloud-sandbox,
+Not-Quite-Unicorns/pult-plugin-boat, sovyn-eu/pult-plugin-skiff).
 
 Stabilization requires recovery coverage across environment retirement,
 live-work races, provider unavailability, and repeated removal failures.
@@ -4635,7 +4635,7 @@ Audit ownership propagation and recovery before stabilizing.
 
 ## Coordinated machine maintenance
 
-`bb.sdk.hosts.experimental_suspend({ hostId })` drains active work (bounded at
+`pult.sdk.hosts.experimental_suspend({ hostId })` drains active work (bounded at
 five minutes) and invokes the provider's suspend callback. It rejects with
 `machine_busy` while a live launch, provisioning environment or checkout
 preparation ties work to the host. Plugins own idle timing and preservation.
@@ -4667,8 +4667,8 @@ event. Push-notifications uses it to republish the moved subtree's levels.
 Docs: `backend-sdk.md`.
 
 Second consumers exist: about 4 community plugins listen for it
-(gpambrozio/bb-plugins, muhammad-siddeek/bb-plugin-shop-kanban,
-smsunarto/bb-plugins among them).
+(gpambrozio/pult-plugins, muhammad-siddeek/pult-plugin-shop-kanban,
+smsunarto/pult-plugins among them).
 
 Stabilization requires deciding whether a general `thread.updated` event
 should replace it.
@@ -4687,7 +4687,7 @@ notifications from phones and from open web and desktop clients.
 Docs: `backend-sdk.md`, `backend-events.md`.
 
 A second consumer exists: one community plugin,
-neoromantic/bb-plugin-voice-reactions, listens for it.
+neoromantic/pult-plugin-voice-reactions, listens for it.
 
 Stabilization requires deciding whether a general `thread.updated` event
 should replace it.
@@ -4720,9 +4720,9 @@ plugins that send several messages to one thread.
 
 `experimental_host.deleted` delivers the removed host's public DTO once,
 fire-and-forget. A plugin not loaded at removal never sees it, so it must
-also reconcile against a 404 from `bb.sdk.hosts.get`. bb connect
+also reconcile against a 404 from `pult.sdk.hosts.get`. Pult connect
 (`plugins/connect/src/plugin.ts`) listens for it, and so do about 6 community
-plugins (ahkohd/bb-box, kalindudc/burn, SergeyZh/bb-plugin-jetbrains-central
+plugins (ahkohd/pult-box, kalindudc/burn, SergeyZh/pult-plugin-jetbrains-central
 among them).
 
 Docs: `backend-events.md`.
@@ -4743,21 +4743,21 @@ Docs: `backend-events.md`.
 Stabilization requires review of the payload fields, repeat-removal
 semantics, notification timing, and recovery without guaranteed delivery.
 
-## `bb.experimental_machines.getResource`
+## `pult.experimental_machines.getResource`
 
 `getResource(hostId)` returns core's persisted host resource JSON, or null when
 the host or resource is absent. Any plugin can read it, following the host
 access model. It makes no vendor observation, and callers parse the
 provider-specific data. Callers: the bundled Modal sandbox plugin, and about
-6 community plugins, most of them machine providers (ahkohd/bb-box,
-andrewkchan/bb-plugin-cloud-sandbox, sovyn-eu/bb-plugin-skiff among them).
+6 community plugins, most of them machine providers (ahkohd/pult-box,
+andrewkchan/pult-plugin-cloud-sandbox, sovyn-eu/pult-plugin-skiff among them).
 
 Stabilization requires validating missing-resource semantics against those
 providers.
 
 ## Environment compositions
 
-`bb.experimental_environments.register({ id, displayName, description, icon, machineProviderId, environmentProviderId })`
+`pult.experimental_environments.register({ id, displayName, description, icon, machineProviderId, environmentProviderId })`
 declares a new-machine environment option backed by one concrete environment
 provider. It supplies no lifecycle callbacks or inputs.
 
@@ -4769,11 +4769,11 @@ later project-checkout/worktree reuse.
 
 ## Experimental host SDK machine operations
 
-`bb.sdk.hosts.experimental_create`, `experimental_getEnrollmentCommand`,
+`pult.sdk.hosts.experimental_create`, `experimental_getEnrollmentCommand`,
 `experimental_listProviders`, `experimental_reconnect`, `experimental_suspend`,
 `experimental_resume` and `experimental_retryCleanup` have no unprefixed
 aliases. `hosts.delete({ hostId, force: true })` is the path core's machine
-removal dialog and `bb machine remove --force` use to finish a persistent
+removal dialog and `pult machine remove --force` use to finish a persistent
 machine's removal whose environment cleanup failed while the machine is
 disconnected; it skips on-machine environment cleanup, emits
 `experimental_environment.removed` for each environment, and still runs the
@@ -4792,7 +4792,7 @@ same-host restoration, serialized removal, plugin callers and UI/CLI parity.
 The enrollment command requires expiry/removal, credential authorization and
 transcript-redaction coverage.
 
-## Moving the server (`bb.sdk.experimental_server`, `hosts.experimental_deleteOldServerCopy`)
+## Moving the server (`pult.sdk.experimental_server`, `hosts.experimental_deleteOldServerCopy`)
 
 `experimental_server.checkMove({ targetHostId, serverUrl })` returns the
 pre-move checklist (`ServerMoveCheckResponse`).
@@ -4808,18 +4808,18 @@ switch starts, and in `recovery_required` it rolls the switch back.
 copy. All of them refuse machine credentials. Everything except status and
 cancel requires the default-off `serverMove` experiment (403
 `server_move_experiment_disabled`). CLI:
-`bb server move|export|import|unlock|allow-connect|delete-old-copy|install-machine-service`.
+`pult server move|export|import|unlock|allow-connect|delete-old-copy|install-machine-service`.
 
-Before stabilization, audit: authorization for plugin backends (`bb.sdk` runs
+Before stabilization, audit: authorization for plugin backends (`pult.sdk` runs
 with owner access, so a plugin can export every secret or move the server);
-the switch ordering against the bb connect tunnel and daemons that miss
+the switch ordering against the Pult connect tunnel and daemons that miss
 `server.moved`; archive size limits and streaming memory use; cancellation
 and failure recovery at every step, including a server restart mid-move;
 behavior when the target runs a provider-managed machine; and whether
 `startMove` should return immediately or expose progress through a durable
 operation id instead of the in-memory status.
 
-## Server sweep failures (`bb.sdk.experimental_server.sweepFailures`, `retrySweepFailures`)
+## Server sweep failures (`pult.sdk.experimental_server.sweepFailures`, `retrySweepFailures`)
 
 `experimental_server.sweepFailures()` returns every failing item of the
 server's periodic sweeps as `{ sweep, itemKey, attempts, firstFailedAt,
@@ -4829,7 +4829,7 @@ and keeps retrying hourly (`retryAt` is the next probe); its first success
 deletes the record. `retrySweepFailures()` deletes every needs-recovery record
 and returns `{ retried }`, so those items run on the next pass with a fresh
 budget. Backing-off items are listed but not retried early. Both refuse machine credentials. Core's caller is
-`bb server sweeps [retry]`; the delays come from
+`pult server sweeps [retry]`; the delays come from
 `apps/server/src/services/lib/persisted-retry.ts`, the owner every persisted
 retry schedule uses.
 
@@ -4870,9 +4870,9 @@ cross-plugin overrides, reload/error/recursion behavior, accessibility and
 theme rendering on desktop and mobile. Keep metadata fetching and plugin
 branding separate from provider artwork resolution.
 
-## `experimental_ThreadStatusGlyph` (`@get-bb/plugin-sdk/app`)
+## `experimental_ThreadStatusGlyph` (`@pult/plugin-sdk/app`)
 
-Renders bb's thread status glyph from `PluginThreadStatusGlyphProps`
+Renders Pult's thread status glyph from `PluginThreadStatusGlyphProps`
 (`indicator`, `archived?`, `rowStatus`, `hideIdleDraftLabel`, `size`); the
 host owns icons, colors, and labels, and the caller resolves the indicator.
 The SDK test fake exposes the props as `data-*` attributes.
@@ -4894,7 +4894,7 @@ Docs: `frontend-registration.md`.
 1. **Archived rows.** No plugin passes `archived` yet; confirm the archived
    glyph belongs on this component rather than in the archived list.
 
-## `experimental_resolveThreadStatus` (`@get-bb/plugin-sdk/app`)
+## `experimental_resolveThreadStatus` (`@pult/plugin-sdk/app`)
 
 A pure function from `PluginThreadStatusInput` (the row's thread or null for a
 group row, the threads it hides while collapsed, whether any of them holds a
@@ -4932,14 +4932,14 @@ Explicitly reconciles a provider-managed machine with core's recorded state.
 For a suspended machine it starts the provider's suspension operation and
 returns HTTP 202; callers poll host status for completion. Active and
 transitional states are left unchanged. Provider suspend and resume must be
-idempotent. CLI: `bb machine reconcile`.
+idempotent. CLI: `pult machine reconcile`.
 
 Validate concurrent resume/removal, failure reporting, long-running caller
 behavior, and the scope of supported states before stabilizing this API.
 
 ## Lifecycle ownership on thread creation
 
-`bb.sdk.threads.spawn` and `bb.sdk.threads.fork` accept
+`pult.sdk.threads.spawn` and `pult.sdk.threads.fork` accept
 `lifecycleOwnerThreadId`, and thread responses expose its nullable value.
 These are data fields on existing SDK methods, so they carry no prefix.
 
@@ -4989,8 +4989,8 @@ placement it already shows, unless `environmentId` or `hostId` is set, which
 resets it to unpinned and outside sections (`RootComposeView.tsx`). The
 composer sends this placement with normal and scheduled creation. The bundled
 thread-list plugin passes it (`ProjectRow.tsx`, `ProjectList.tsx`), and so do
-about 2 community plugins (Johannes-Berggren/bb-plugin-jb-flow,
-OXI-717/bb-plugins). The older `PluginSidebarThreadActions.openNewThread`
+about 2 community plugins (Johannes-Berggren/pult-plugin-jb-flow,
+OXI-717/pult-plugins). The older `PluginSidebarThreadActions.openNewThread`
 option `experimental_placement` belongs to the superseded sidebar actions
 listed under Scheduled removals.
 
@@ -5000,7 +5000,7 @@ stabilizing this option.
 
 ## Provider discovery metadata
 
-`package.json` → `bb.experimental_providers` statically declares
+`package.json` → `pult.experimental_providers` statically declares
 `{ kind, id, displayName }` provider identities before a plugin runs. Only
 `kind: "agent"` is accepted. It keeps a disabled plugin's agents discoverable
 in Settings → Providers, and grants no runtime capability. Add `"environment"`
@@ -5010,14 +5010,14 @@ Stabilize after validating first-install discovery, shared-plugin enablement,
 dynamic provider removal, plugin upgrades, and duplicate-ID ownership behavior
 with third-party providers.
 
-## Global prompt history (`bb.sdk.experimental_promptHistory`)
+## Global prompt history (`pult.sdk.experimental_promptHistory`)
 
 `list({ cursor?, limit?, signal? })` returns `{ entries, nextCursor }`, every
 accepted user prompt newest first, each with `id`, `createdAt`, `input`,
 `projectId`, `threadId`, and `scope` (`"project"` for a prompt that started
 a top-level thread, `"thread"` for a follow-up). `limit` is a digit string (default 100, max 1000).
 A page can be short while `nextCursor` is set, because unparseable rows are
-skipped. The same route backs `bb prompt-history list`.
+skipped. The same route backs `pult prompt-history list`.
 
 Before stabilization, audit whether `limit` should be a number, whether the cursor format needs versioning, whether project or thread filters belong on this call rather than on `projects.promptHistory` and `threads.promptHistory`, and whether skipped rows should fill the page.
 
@@ -5026,7 +5026,7 @@ Before stabilization, audit whether `limit` should be a number, whether the curs
 The message reference handed to `messageAction` runs, `ThreadChat` consumer
 message actions, and prose selections carries the event sequence that recorded
 the message. It is the `msg` value of a message link and the seq accepted by
-`sdk.threads.message` and `bb thread log --message`, so a plugin can build or
+`sdk.threads.message` and `pult thread log --message`, so a plugin can build or
 resolve a message link without guessing. It equals `sourceSeqEnd` except for a
 steer, which is recorded by its request and shown at its acceptance.
 Stabilize once message links have shipped and the seq has stayed stable across
@@ -5065,8 +5065,8 @@ whose `exitCode` and `signal` are null, instead of the refusal.
 on it. Core callers: the Updates settings section,
 the sidebar updates badge and the setup guide through
 `provider-cli-install-store`, which also follows jobs started elsewhere
-(another device or before a reload), and `bb updates apply` and
-`bb machine` through `installProviderCli`. Stabilize after reload, server
+(another device or before a reload), and `pult updates apply` and
+`pult machine` through `installProviderCli`. Stabilize after reload, server
 restart and multi-device follow have been exercised on released builds, and
 once streaming installer output into the job (which needs a daemon protocol
 change) is settled.
@@ -5080,13 +5080,13 @@ plugin's marketplace entry still lists the same repository or package and its
 current range admits the release, `release` for installs from no marketplace
 or a removed one, which get `^<version>`; none is reported once the plugin's
 marketplace no longer lists it), the `candidate`, `breaking` (caret rule from the installed
-version), and `reasons` when the candidate fails engines on this bb.
+version), and `reasons` when the candidate fails engines on this Pult.
 `applyUpdate` and `experimental_startUpdate` accept `range` to change the
 saved range in the same staged activation (refusing pinned sources, ranges
 with nothing newer, and downgrades) and `expectedVersion` to refuse a
 candidate other than the one reviewed. Core callers: the plugin details
 Review action and `UpdatePluginDialog` through `startPluginUpdate`, and
-`bb plugin update <id> --range`. Stabilize after the rollback of a range
+`pult plugin update <id> --range`. Stabilize after the rollback of a range
 change, catalog-range adoption, and npm range changes have been exercised on
 released builds, and once a later decision on following non-breaking catalog
 range widenings automatically is made.
@@ -5102,7 +5102,7 @@ in `apps/app/src/components/onboarding/onboarding-telemetry.ts`: the setup guide
 (`OnboardingFlow`, `useOnboardingProjectImport`, and agent installs it starts
 through `provider-cli-install-store`), `NewThreadComposer`'s `new_thread_submit` outcomes,
 `PluginCreateButton`'s `plugin_creation_started`, and Settings → Updates'
-changelog (`release_notes_opened`, inline or on the web). `bb plugin new` sends
+changelog (`release_notes_opened`, inline or on the web). `pult plugin new` sends
 `plugin_creation_started` through the same SDK method. The setup guide's
 Plugins step reports `recommendation` `shown`, `selected` and `deselected`
 (a featured plugin switched back off) with a per-visit `recommendation_id`; `selected` also stores that id in server-owned settings
@@ -5136,25 +5136,25 @@ at all and, if so, how they are namespaced and rate limited.
 
 ## `PluginBbSdk.system.experimental_cliCommand`, `experimental_installCliCommand`, and `experimental_removeCliCommand`
 
-`experimental_cliCommand()` reports whether `bb` is on PATH on the server's
-computer: `supported` (false without an installed bb-app launcher),
+`experimental_cliCommand()` reports whether `pult` is on PATH on the server's
+computer: `supported` (false without an installed pult-app launcher),
 `installedPath`, `onPath`, and `shadowedBy` (`source` `npm`, `machine`, or
-`other`). Install links `<dataDir>/bin/bb` into a PATH folder (on Windows,
-adds `<dataDir>\bin` to the user PATH), replaces a bb machine install's
-`~/.local/bin/bb` in place, and refuses to replace another `bb`
+`other`). Install links `<dataDir>/bin/pult` into a PATH folder (on Windows,
+adds `<dataDir>\bin` to the user PATH), replaces a pult machine install's
+`~/.local/bin/pult` in place, and refuses to replace another `pult`
 (`409 cli_command_blocked`); install and remove return the new status, fail
 with `409 cli_command_unsupported` when unsupported, and 403 for machine
 credentials. Core callers: Settings → General → Command line
-(`CliCommandSettingsSection`) and `bb settings cli-command`.
+(`CliCommandSettingsSection`) and `pult settings cli-command`.
 
 Stabilize after deciding whether the command should be installable per
-machine through the host daemon (enrolled machines get `~/.local/bin/bb` from
+machine through the host daemon (enrolled machines get `~/.local/bin/pult` from
 `install-machine.sh` today), and after exercising real Windows and macOS
 installs.
 
 ## `PluginBbSdk.system.experimental_scheduleAppUpdate`, `experimental_cancelScheduledAppUpdate`, and `experimental_setAppUpdateAuto`
 
-`experimental_scheduleAppUpdate()` updates bb once no thread is running
+`experimental_scheduleAppUpdate()` updates Pult once no thread is running
 (`starting` or `active`). With none running it starts the update at once, like
 `applyAppUpdate`; otherwise it returns the status with `scheduled:
 { requestedAt }` and the server starts the update after running threads have
@@ -5182,10 +5182,10 @@ hand also clears a schedule, and schedule, apply, and the
 scheduled start run one at a time. A scheduled start the server refuses ends the
 schedule with only a log line; the status's `blocked`, `support`, or `activity`
 shows why. The schedule lives in server memory and is lost when the server
-restarts. Core callers: Settings → Updates (the "Restart and update bb
+restarts. Core callers: Settings → Updates (the "Restart and update Pult
 automatically" switch, and Skip this version on a waiting update) and
-`bb updates app apply --when-idle` / `bb updates app cancel` /
-`bb updates app auto`.
+`pult updates app apply --when-idle` / `pult updates app cancel` /
+`pult updates app auto`.
 
 Stabilize after deciding whether the schedule should persist across server
 restarts, whether threads waiting on a user decision should count as running,
@@ -5203,14 +5203,14 @@ exhausted three-second walk budget, and `unreadableCount` counts folders the
 scan was not allowed to open (`EACCES`/`EPERM`, such as macOS
 privacy-protected folders). The walk skips dot, build, and scratch
 directories, linked worktrees, and submodules. Core callers: the setup guide
-(`OnboardingFlow`) and `bb project discover`; it rides the
+(`OnboardingFlow`) and `pult project discover`; it rides the
 `host.discover_repos` daemon command.
 
 Stabilize after deciding whether depth, recency window, and limit should be
 caller options, and after exercising slow or network-mounted home directories
 and Windows hosts.
 
-## Shared VCS process admission (`@get-bb/plugin-sdk/host`)
+## Shared VCS process admission (`@pult/plugin-sdk/host`)
 
 `experimental_runVcsProcess(command, args, operation, options)` admits a `git`
 or `gh` operation to the runtime's shared queue before invoking it. `args` are
@@ -5282,28 +5282,28 @@ field introduces no separate backend or headless side effect.
 
 ## Plugin contract live reads and writes
 
-- `experimental_useRpcQuery`, `experimental_useRpcKeyedQuery`, `experimental_useRpcMutation`, and `experimental_useRpcRefresh` use the core `@bb/query-tags` cache mechanism per client. Query state keeps previous data during refresh errors; consumers show an inline Retry using `refetch`. Successful reads clear the error. Keyed calls accept `{ keys }` and return a record containing every requested key; consumers share one observer per plugin/method and requests batch up to 200 keys. Each hook watches a key once while it holds it, so a changing key list subscribes only added keys and releases only removed ones (main re-subscribed every key on each change: 3,100 subscribe and 3,100 unsubscribe frames while scrolling a 70-thread sidebar). A keyed `refetch` refreshes only the calling hook's keys, batched with other hooks refreshing in the same tick. A pure `select` projection retains unchanged JSON subobjects across key and fetch-state changes, so default rows do not republish unchanged notification levels.
+- `experimental_useRpcQuery`, `experimental_useRpcKeyedQuery`, `experimental_useRpcMutation`, and `experimental_useRpcRefresh` use the core `@pult/query-tags` cache mechanism per client. Query state keeps previous data during refresh errors; consumers show an inline Retry using `refetch`. Successful reads clear the error. Keyed calls accept `{ keys }` and return a record containing every requested key; consumers share one observer per plugin/method and requests batch up to 200 keys. Each hook watches a key once while it holds it, so a changing key list subscribes only added keys and releases only removed ones (main re-subscribed every key on each change: 3,100 subscribe and 3,100 unsubscribe frames while scrolling a 70-thread sidebar). A keyed `refetch` refreshes only the calling hook's keys, batched with other hooks refreshing in the same tick. A pure `select` projection retains unchanged JSON subobjects across key and fetch-state changes, so default rows do not republish unchanged notification levels.
 - `ExperimentalRpcMutationState.pendingInputs` contains every in-flight input for that hook instance until the server acknowledges its write. Background rereads are excluded. `isPending` remains true while any input is pending. Core `useTaggedMutation` exposes the same state from TanStack's mutation cache. Stabilization requires hook-instance isolation, concurrent targets, failure cleanup, and pending feedback surviving row moves between groups.
-- `ExperimentalRpcMutationOptions.optimistic(input, cache)` predicts loaded cached values before the write. `cache.update(method, input, updater)` targets a plain read, and `cache.updateKey(method, key, updater)` targets one keyed row. `cache` is an `ExperimentalRpcOptimisticCache`. Pure updaters receive the currently visible value and return its prediction. An absent plain read is skipped; a keyed row that loads while the write is pending shows the prediction. Predictions are shared by every reader on that client. Core thread writes pass the same optimistic descriptors to the same `@bb/query-tags` implementation.
-- Predictions remain over incoming reads until confirmed matched reads arrive, independently of mutation pending state. A rejected write rolls back its layer and surfaces the mutation error. An accepted write whose refresh fails keeps its prediction with the read error and Retry; a successful refresh replaces it. Later predictions and confirmed values are protected from older mutation settles and rollbacks. Inverted completion retains the later confirmed value until a subsequent fresh read can replace it. Keyed rows live in the `@bb/query-tags` keyed store: a row prediction is never written into the stored row, and an accepted one stays until a read of that row that started after acceptance replaces it. Stabilization includes overlapping writes, external invalidation, refresh failures, plain/keyed targets and completion without stale flicker.
-- `defineRpcContract` accepts `tags(input, output)` and `keyTags(key, value)` from `ContractTagDeclarations`; both receive validated values, and the tags travel in the RPC envelope. Writes declare nothing: the server calls `bb.rpc.experimental_invalidate` where the data changes, so a write from the app, the CLI, an agent tool or background work refreshes matching reads once. Tagged mutations resolve at write acknowledgement while matching active reads refresh in the background. Contract `invalidates` is retired (see its Retired entry).
-- `bb.rpc.experimental_invalidate(tags)` requires nonempty tags; `experimental_invalidateAll()` refreshes all reads of that plugin, including untagged reads. Load, reload, disable and reconnect refresh plugin reads through the same cache path. Plugin changed messages are scoped to `{ kind: "plugin", pluginId }` subscribers; reconnect batches subscriptions and unknown targets are ignored.
+- `ExperimentalRpcMutationOptions.optimistic(input, cache)` predicts loaded cached values before the write. `cache.update(method, input, updater)` targets a plain read, and `cache.updateKey(method, key, updater)` targets one keyed row. `cache` is an `ExperimentalRpcOptimisticCache`. Pure updaters receive the currently visible value and return its prediction. An absent plain read is skipped; a keyed row that loads while the write is pending shows the prediction. Predictions are shared by every reader on that client. Core thread writes pass the same optimistic descriptors to the same `@pult/query-tags` implementation.
+- Predictions remain over incoming reads until confirmed matched reads arrive, independently of mutation pending state. A rejected write rolls back its layer and surfaces the mutation error. An accepted write whose refresh fails keeps its prediction with the read error and Retry; a successful refresh replaces it. Later predictions and confirmed values are protected from older mutation settles and rollbacks. Inverted completion retains the later confirmed value until a subsequent fresh read can replace it. Keyed rows live in the `@pult/query-tags` keyed store: a row prediction is never written into the stored row, and an accepted one stays until a read of that row that started after acceptance replaces it. Stabilization includes overlapping writes, external invalidation, refresh failures, plain/keyed targets and completion without stale flicker.
+- `defineRpcContract` accepts `tags(input, output)` and `keyTags(key, value)` from `ContractTagDeclarations`; both receive validated values, and the tags travel in the RPC envelope. Writes declare nothing: the server calls `pult.rpc.experimental_invalidate` where the data changes, so a write from the app, the CLI, an agent tool or background work refreshes matching reads once. Tagged mutations resolve at write acknowledgement while matching active reads refresh in the background. Contract `invalidates` is retired (see its Retired entry).
+- `pult.rpc.experimental_invalidate(tags)` requires nonempty tags; `experimental_invalidateAll()` refreshes all reads of that plugin, including untagged reads. Load, reload, disable and reconnect refresh plugin reads through the same cache path. Plugin changed messages are scoped to `{ kind: "plugin", pluginId }` subscribers; reconnect batches subscriptions and unknown targets are ignored.
 - Test harnesses: the fake host records each `experimental_invalidate(tags)` in `inspection.experimental_rpcInvalidations` (`null` for `experimental_invalidateAll()`) and calls `experimental_onRpcInvalidation` listeners. `renderSlot` drives the client side with `experimental_invalidateRpc(tags | null, pluginId?)`, which refreshes matching reads inside `act`, and its `experimental_rpcContract` option validates each `rpc` handler's input and output against the contract's schemas, like the real client.
-- Tags are plugin-only. Core reads refresh through `changed` messages; UI preferences use the `ui-preferences-changed` system change. Core keeps each thread once, in the same `@bb/query-tags` keyed store as plugin keyed rows, and derives thread detail, every thread list, search and sidebar navigation from it as keyed views. Every core thread write (pin and unpin through one batcher, read state, rename, section and parent moves, archive, unarchive, delete, stop, send status, environment rename) predicts on the entity with `optimisticKeyedUpdate` through `beginOptimisticMutation`, the path `cache.updateKey` uses, and confirms at the server's acknowledgement. One contract table (`@bb/query-tags/testing`) runs against core thread entities and plugin keyed rows; the pin hooks add `useTaggedMutation` with `meta.errorMessage` for core's error toast. Push-notifications thread levels are the first plugin caller; delivery retains `useRealtime`. The GitHub PR Status plugin's composer segment and Info row call `experimental_useRpcKeyedQuery` and `experimental_useRpcMutation` from their own slots. The retired sidebar pull request member calls the keyed read with an explicit `pluginId: "bb--github-pr-status"` outside any plugin slot, the call another plugin makes; the hooks require `pluginId` only when no plugin slot provides one. Stabilization requires additional plugin callers and validation of scoped tags, failures, reconnects, batching and sidebar observer counts. Cache seeding remains outside this API.
+- Tags are plugin-only. Core reads refresh through `changed` messages; UI preferences use the `ui-preferences-changed` system change. Core keeps each thread once, in the same `@pult/query-tags` keyed store as plugin keyed rows, and derives thread detail, every thread list, search and sidebar navigation from it as keyed views. Every core thread write (pin and unpin through one batcher, read state, rename, section and parent moves, archive, unarchive, delete, stop, send status, environment rename) predicts on the entity with `optimisticKeyedUpdate` through `beginOptimisticMutation`, the path `cache.updateKey` uses, and confirms at the server's acknowledgement. One contract table (`@pult/query-tags/testing`) runs against core thread entities and plugin keyed rows; the pin hooks add `useTaggedMutation` with `meta.errorMessage` for core's error toast. Push-notifications thread levels are the first plugin caller; delivery retains `useRealtime`. The GitHub PR Status plugin's composer segment and Info row call `experimental_useRpcKeyedQuery` and `experimental_useRpcMutation` from their own slots. The retired sidebar pull request member calls the keyed read with an explicit `pluginId: "pult--github-pr-status"` outside any plugin slot, the call another plugin makes; the hooks require `pluginId` only when no plugin slot provides one. Stabilization requires additional plugin callers and validation of scoped tags, failures, reconnects, batching and sidebar observer counts. Cache seeding remains outside this API.
 
 ## Typed RPC refusals (`experimental_PluginRpcRefusal`)
 
-- Handlers throw `new experimental_PluginRpcRefusal({ code, message, issues? })` from `@get-bb/plugin-sdk`. Codes map to HTTP statuses: `forbidden` 403, `not_found` 404, `conflict` 409, `invalid` 422. Issues use `PluginRpcValidationIssue[]`. The existing `{ ok: false, error: { code, message, issues? } }` envelope carries the refusal to app hooks, SDK calls and CLI errors.
+- Handlers throw `new experimental_PluginRpcRefusal({ code, message, issues? })` from `@pult/plugin-sdk`. Codes map to HTTP statuses: `forbidden` 403, `not_found` 404, `conflict` 409, `invalid` 422. Issues use `PluginRpcValidationIssue[]`. The existing `{ ok: false, error: { code, message, issues? } }` envelope carries the refusal to app hooks, SDK calls and CLI errors.
 - Refusals count as invocations, but do not increment handler errors or change plugin status detail. Ordinary throws remain `handler_error` / 500. Refused writes reject so shared optimistic updates roll back.
-- Core caller: bb-account's connect-only credential RPC handlers use the same runtime, HTTP route and caller contract as third-party plugins. The fake host and `renderSlot` accept the same thrown refusal.
+- Core caller: pult-account's connect-only credential RPC handlers use the same runtime, HTTP route and caller contract as third-party plugins. The fake host and `renderSlot` accept the same thrown refusal.
 - Stabilize after validating caller-gated refusals and optional issue propagation across HTTP, app queries/mutations, SDK calls and CLI, including rollback and crash accounting. The SDK has no RPC watch, so SDK refusals arrive only through calls.
 
 ## Plugin RPC contract and client-state guarantees
 
 - All three live hooks use `{ contract, method, ... }` with contract/method inference and no explicit generic arguments. Plain reads add `input`, keyed reads add `keys` and optional `select`, and mutations add optional `optimistic`. `experimental_useRpcKeyedQuery({ contract, method, keys, select? })` infers rows and selection results from the contract value. `ExperimentalRpcKeyedMethod` restricts methods to schemas accepting only `{ keys: string[] }` plus optional/defaulted fields and returning string-indexed records; `ExperimentalRpcKeyedValue` derives their row values. The keyed state's `refetchKeys(keys)` reads only the given keys again and keeps the other rows; the Git plugin retries one failed patch or one environment's status with it. `defineRpcContract` rejects `keyTags` unless parsed input has string keys and output is a string-indexed record. Push-notifications is the first caller. Stabilization includes transformed schemas, invalid shapes and projected selections.
-- `experimental_PluginRpcCallError` is exported from the SDK root and app entry and is the error of live read/mutation hooks and every rejected `mutate`. It always has `code: PluginRpcErrorCode`, `message`, optional validated issues and optional HTTP status. `transport_error`, `invalid_response` and `unknown_error` cover client failures. The union may grow: consumers need a fallback; unknown server codes map to `unknown_error` and remain in `serverCode`. CLI output preserves newer codes without assuming an exhaustive list. Core callers use the same HTTP, SDK and command error boundaries; bb-account exercises expected refusals. Stabilize after version-skew, transport, malformed-response and refusal checks.
+- `experimental_PluginRpcCallError` is exported from the SDK root and app entry and is the error of live read/mutation hooks and every rejected `mutate`. It always has `code: PluginRpcErrorCode`, `message`, optional validated issues and optional HTTP status. `transport_error`, `invalid_response` and `unknown_error` cover client failures. The union may grow: consumers need a fallback; unknown server codes map to `unknown_error` and remain in `serverCode`. CLI output preserves newer codes without assuming an exhaustive list. Core callers use the same HTTP, SDK and command error boundaries; pult-account exercises expected refusals. Stabilize after version-skew, transport, malformed-response and refusal checks.
 - `mutate`, `isPending` and `pendingInputs` finish at write acknowledgement. Core thread writes have the same semantics through `useTaggedMutation`. Cache predictions survive background refreshes and failed rereads until fresh confirmed data arrives. Write rejection rolls back. Owner tests cover acknowledgement, held refreshes, reconciliation and concurrent predictions.
-- BB read state means: `data` is the latest successful value plus predictions, retained during refresh errors (plain reads start undefined; keyed selections receive loaded rows, initially an empty record). `isLoading` means an enabled read is fetching never-loaded requested data. `isFetching` includes background attempts; keyed views share method activity. `error` records the completed read failure and clears on success; retrying a first load clears its old error while loading. `refetch` forces a read and waits through retries; failure remains in `error` and its promise resolves. Production freshness is two seconds without polling. Focus does not refetch while BB's realtime connection is healthy; while disconnected, focus/browser-online events recheck stale active reads. BB reconnect invalidates all plugin reads regardless of freshness. Page hiding cancels active attempts and resume restarts cancelled reads. Invalidations refresh immediately. Tags remain plain strings. Network/abort failures retry twice with 250 ms delay, HTTP failures never retry, and writes never retry automatically. No query-library options are exposed.
+- Pult read state means: `data` is the latest successful value plus predictions, retained during refresh errors (plain reads start undefined; keyed selections receive loaded rows, initially an empty record). `isLoading` means an enabled read is fetching never-loaded requested data. `isFetching` includes background attempts; keyed views share method activity. `error` records the completed read failure and clears on success; retrying a first load clears its old error while loading. `refetch` forces a read and waits through retries; failure remains in `error` and its promise resolves. Production freshness is two seconds without polling. Focus does not refetch while Pult's realtime connection is healthy; while disconnected, focus/browser-online events recheck stale active reads. Pult reconnect invalidates all plugin reads regardless of freshness. Page hiding cancels active attempts and resume restarts cancelled reads. Invalidations refresh immediately. Tags remain plain strings. Network/abort failures retry twice with 250 ms delay, HTTP failures never retry, and writes never retry automatically. No query-library options are exposed.
 
 ## Page titles
 
@@ -5335,7 +5335,7 @@ The Tasks plugin's plain `listTaskPullRequests` read is the second: while a watc
 
 The Git plugin and the Docs plugin are producers too. Git watches an environment's workspace while any of its `status`, `files`, `patches`, `branches` or `viewed` reads is watched (`plugins/git/server.ts`). Docs retains a vault watch while its `listNotes` or `readDocument` read is watched (`plugins/docs/server.ts`).
 
-`bb.rpc.experimental_whileWatched(method, handler)` starts one producer for each distinct subscribed `{input}` or `{key}` read, and aborts it when its last client leaves or the plugin unloads. An app tab hidden for five seconds stops counting as a client until it is visible again. Register after the RPC method. Read identity uses canonical JSON and the encoded read is capped at 16 KiB. The server drops an oversized target from a subscribe message and keeps the rest, and the app doesn't send one. Every live app query hook holds a `plugin-read` subscription for its read, whether or not the method has a producer. Producers start and stop through the hub's watched-target registry, the path core uses for daemon git and thread-storage watching, thread timeline pushes and environment pull request checks.
+`pult.rpc.experimental_whileWatched(method, handler)` starts one producer for each distinct subscribed `{input}` or `{key}` read, and aborts it when its last client leaves or the plugin unloads. An app tab hidden for five seconds stops counting as a client until it is visible again. Register after the RPC method. Read identity uses canonical JSON and the encoded read is capped at 16 KiB. The server drops an oversized target from a subscribe message and keeps the rest, and the app doesn't send one. Every live app query hook holds a `plugin-read` subscription for its read, whether or not the method has a producer. Producers start and stop through the hub's watched-target registry, the path core uses for daemon git and thread-storage watching, thread timeline pushes and environment pull request checks.
 
 Stabilize after exercising producer cancellation, reload, reconnect and byte limits across additional consumers. In the app, core and plugin surfaces subscribe through the same `WebSocketManager` (`apps/app/src/lib/ws.ts`). The SDK has no watched-read API yet.
 
@@ -5343,7 +5343,7 @@ Stabilize after exercising producer cancellation, reload, reconnect and byte lim
 
 `app.slots.experimental_threadHeaderAction` and its
 `PluginThreadHeaderActionRegistration` and `PluginThreadHeaderActionProps`
-types are gone from `@get-bb/plugin-sdk/app`, the Plugin Guide and the
+types are gone from `@pult/plugin-sdk/app`, the Plugin Guide and the
 authoring docs. Its replacement is a thread action with
 `placement: "header"` (see the `experimental_threadAction` entry), the path
 the Git plugin's Commit button uses. The collector keeps the method as a
@@ -5353,25 +5353,25 @@ typed by the internal `LegacyThreadHeaderActionRegistration`), so existing
 plugins, including ones that check `typeof app.slots.experimental_threadHeaderAction === "function"`
 first, still register, and `PluginThreadHeaderActions` still renders them in
 the header row before the workspace button, once per pane with
-`{ threadId, projectId, isCompactViewport }`, as before. `bb-plugin-build`
+`{ threadId, projectId, isCompactViewport }`, as before. `pult-plugin-build`
 warns on any `.experimental_threadHeaderAction` reference with the
-replacement call: `bb plugin build` and `bb plugin dev` print it, and the
+replacement call: `pult plugin build` and `pult plugin dev` print it, and the
 server writes it to the plugin's log when it builds the plugin. Callers are
 marketplace plugins written against the old SDK: 105 plugins in the
 October 2026 marketplace scan (account-pool-balanced, advisor, agent-graph, agent-reload, agent-roles, app-preview, asciimoji, auto-compact, autoresearch, backlog, bookmarks, bots-sidebar, branch-pr, browser-copy, burn, calm, chief, claude-account-switcher, claude-design, claude-switcher, code-review, copilot-aic-usage, crew, delegation, desktop, diff-explorer, diff-review, diff-tree, dockside, ds4, fast-archive, file-explorer, file-gateway, file-tree, finder, firstmate, floating-notes, follow-thinking, followups, game-studio, genui, git-history, gitbutler, gtd-sidebar, hands-free, harness, herald, hmm-floating-terminal, ios-simulator, jb-flow, kata, kitchen-sink, linear, loom, model-connections, new-issue, office-viewer, omp-subagents, oxi-projects, pi-services, plan-tab, plannotator, pokecut-theme, pokemon-catcher, presentations, productive, project-colors, project-files, project-folders, recap, references, retitle, rewind, run-commands, saved-prompts, session-log, sessions-switcher, sidebar, sidebar-focus, slack, stelow, subscriptions, superhuman, t3sidebar, tab-manager, tabs, taskboard, tasks-plus, thread-briefs, thread-inbox, thread-namer, thread-overview, timer, tokenomics, treelanes, triage, ultragoal, vantage, vcs-widget, video-markup, visual-workflows, whiteboard, wikilinks, workbench-explorer, xlsx-preview). The November 2026
 scan of 503 community repositories still finds it in about 82 of them (some
-hold several plugins; ahmedhesham6/bb-plugin-treelanes,
-amrtawfik160/bb-plugin-firstmate, architawr/bb-plugin-workbench-explorer among
+hold several plugins; ahmedhesham6/pult-plugin-treelanes,
+amrtawfik160/pult-plugin-firstmate, architawr/pult-plugin-workbench-explorer among
 them). Remove the alias, the slot store entry and `PluginThreadHeaderActions`
 only after those plugins have migrated.
 
 ## Retired RPC contract `invalidates`
 
 `invalidates(input, output)` on `defineRpcContract` methods is gone from
-`PluginRpcMethodContract` in `@get-bb/plugin-sdk`, the Plugin Guide and the
+`PluginRpcMethodContract` in `@pult/plugin-sdk`, the Plugin Guide and the
 authoring docs. It fired only when a write went through that RPC method, so a
 plugin whose CLI commands, agent tools or background work change the same
-data also had to call `bb.rpc.experimental_invalidate` there, and an app-made
+data also had to call `pult.rpc.experimental_invalidate` there, and an app-made
 write then refreshed twice. The replacement is that one call, made in the
 server code that changes the data. The first-party callers already did: the
 Git plugin's `markViewed` and `clearViewed` invalidate its `viewed` tag when
@@ -5381,54 +5381,54 @@ GitHub PR Status plugin's `refresh`, `markReady`, `markDraft` and `merge`
 through its pull request store's `publish` when the row changes, and the push
 notification plugin's `threadNotifications.set` through `publishSubtree`, and
 the Workflows plugin's `workflowStopRun` through `service.stop`, which
-`bb workflows stop` shares; their declarations are deleted. The runtime still reads the field:
+`pult workflows stop` shares; their declarations are deleted. The runtime still reads the field:
 `readRpcMethodContract` in `packages/plugin-sdk/src/internal/host-policy.ts`
 keeps it in the method's declarations, `invokeRpcHandler` broadcasts the tags
 after a successful call, and `rpcResponseTags` returns them as `invalidated`
-so the calling client refreshes them, as before. `bb-plugin-build` warns when
+so the calling client refreshes them, as before. `pult-plugin-build` warns when
 a server source file inside the plugin's own directory declares
 `invalidates` (`retiredRpcInvalidatesWarnings` in
 `packages/plugin-build/src/retired-sdk-members.ts`), with the replacement
-call: `bb plugin build` and `bb plugin dev` print it, and the server writes it
+call: `pult plugin build` and `pult plugin dev` print it, and the server writes it
 to the plugin's log when it builds the plugin. Core HTTP routes declare no
 tags. Callers are marketplace plugins written
 against the old SDK. The November 2026 scan of 503 community repositories
-finds four that still declare it: kalindudc/bb-marketplace's loom
+finds four that still declare it: kalindudc/pult-marketplace's loom
 (`src/rpc-tags.ts`) and forage (`src/contract.ts`), and
-neoromantic/bb-plugin-responsibilities and
-neoromantic/bb-plugin-subthread-columns (`contract.ts`). Shuttle, vantage,
+neoromantic/pult-plugin-responsibilities and
+neoromantic/pult-plugin-subthread-columns (`contract.ts`). Shuttle, vantage,
 gtd-sidebar and kitchen-sink, named by the October scan, have migrated.
 Remove the runtime path and the field from `ContractTagDeclarations`
 consumers in the plugin SDK only after those plugins have migrated.
 
 ## Retired composer renderer `view` and `key` runtime members
 
-`ExperimentalComposerRendererApi.view`, `.key` and the `ExperimentalComposerView` type are gone from `@get-bb/plugin-sdk/app`, the Plugin Guide and the authoring docs: inside a composer box `useComposer().scope` and `.key` are bound to the box's host and carry the same values, and the bundled composer reads them there. `ComposerBox` still puts `view` and `key` on the renderer object (`RetiredComposerRendererMembers`), and `composer-contract.test.tsx` checks that they match `useComposer()` on every surface. The removal gate is met: the named caller, smsunarto/bb-plugins' t3-composer fork, no longer reads `renderer.key` or `renderer.view`, and the November 2026 scan of 503 community repositories finds no other reader. The runtime members can go.
+`ExperimentalComposerRendererApi.view`, `.key` and the `ExperimentalComposerView` type are gone from `@pult/plugin-sdk/app`, the Plugin Guide and the authoring docs: inside a composer box `useComposer().scope` and `.key` are bound to the box's host and carry the same values, and the bundled composer reads them there. `ComposerBox` still puts `view` and `key` on the renderer object (`RetiredComposerRendererMembers`), and `composer-contract.test.tsx` checks that they match `useComposer()` on every surface. The removal gate is met: the named caller, smsunarto/pult-plugins' t3-composer fork, no longer reads `renderer.key` or `renderer.view`, and the November 2026 scan of 503 community repositories finds no other reader. The runtime members can go.
 
 ## Retired `experimental_useSidebarThreadPullRequest` runtime member
 
-`experimental_useSidebarThreadPullRequest(threadId)` and its `PluginSidebarPullRequest` and `PluginSidebarThreadPullRequestState` types are gone from `@get-bb/plugin-sdk/app`, the Plugin Guide and the authoring docs. Published bundles resolve `@get-bb/plugin-sdk/app` exports by name on `globalThis.__bbPluginRuntime.pluginSdkApp`, so the app installs `retiredPluginSdkAppMembers` (`apps/app/src/lib/plugin-sdk-app-impl.tsx`) next to the implementation. The member keeps its old shape, reads the GitHub PR Status plugin's `pullRequests` row for the thread's environment through `useRetiredSidebarEnvironmentPullRequest` (`apps/app/src/lib/retired-sidebar-pull-request.ts`), main's hook kept for it: a cached row refetches on mount and on page show, and the plugin's server decides whether that needs GitHub. It returns `{ isLoading: false, pullRequest: null }` when the plugin is disabled or the read fails. The GitHub PR Status plugin's own segment and Info row use the plugin's copy of that hook. Both copies use `useRefetchOnShowAndFocus` (`plugins/github-pr-status/ui/refetch-on-show.ts`), which refetches a row once when its first view mounts. The name leaves only the typings. `bb-plugin-build` keeps it in the `@get-bb/plugin-sdk/app` runtime shim's export list (`RETIRED_PLUGIN_SDK_APP_EXPORTS` in `packages/plugin-build/src/build-plugin-app.ts`), so plugins that still import it build and run, because git-sourced marketplace plugins are built by bb at install and update and path and builtin plugins rebuild when the SDK version changes. An import of it is a build warning carrying the replacement call: `bb plugin build` and `bb plugin dev` print it, and the server writes it to the plugin's log and the server log when it builds the plugin. Callers are marketplace plugins written against the old SDK (t3sidebar, dockside, gtd-sidebar, thread-inbox, radar-sidebar, bb-sidebar, sidebar-plus, cursor-sidebar, switchboard, vantage, jb-flow, tinted-threads among them). Their migration path is `experimental_ThreadRowMetadata` in the row, which draws the GitHub PR Status badge as bb's sidebar does; the build warning names it. Remove the runtime member and the shim entry only after those plugins have migrated.
+`experimental_useSidebarThreadPullRequest(threadId)` and its `PluginSidebarPullRequest` and `PluginSidebarThreadPullRequestState` types are gone from `@pult/plugin-sdk/app`, the Plugin Guide and the authoring docs. Published bundles resolve `@pult/plugin-sdk/app` exports by name on `globalThis.__bbPluginRuntime.pluginSdkApp`, so the app installs `retiredPluginSdkAppMembers` (`apps/app/src/lib/plugin-sdk-app-impl.tsx`) next to the implementation. The member keeps its old shape, reads the GitHub PR Status plugin's `pullRequests` row for the thread's environment through `useRetiredSidebarEnvironmentPullRequest` (`apps/app/src/lib/retired-sidebar-pull-request.ts`), main's hook kept for it: a cached row refetches on mount and on page show, and the plugin's server decides whether that needs GitHub. It returns `{ isLoading: false, pullRequest: null }` when the plugin is disabled or the read fails. The GitHub PR Status plugin's own segment and Info row use the plugin's copy of that hook. Both copies use `useRefetchOnShowAndFocus` (`plugins/github-pr-status/ui/refetch-on-show.ts`), which refetches a row once when its first view mounts. The name leaves only the typings. `pult-plugin-build` keeps it in the `@pult/plugin-sdk/app` runtime shim's export list (`RETIRED_PLUGIN_SDK_APP_EXPORTS` in `packages/plugin-build/src/build-plugin-app.ts`), so plugins that still import it build and run, because git-sourced marketplace plugins are built by Pult at install and update and path and builtin plugins rebuild when the SDK version changes. An import of it is a build warning carrying the replacement call: `pult plugin build` and `pult plugin dev` print it, and the server writes it to the plugin's log and the server log when it builds the plugin. Callers are marketplace plugins written against the old SDK (t3sidebar, dockside, gtd-sidebar, thread-inbox, radar-sidebar, pult-sidebar, sidebar-plus, cursor-sidebar, switchboard, vantage, jb-flow, tinted-threads among them). Their migration path is `experimental_ThreadRowMetadata` in the row, which draws the GitHub PR Status badge as Pult's sidebar does; the build warning names it. Remove the runtime member and the shim entry only after those plugins have migrated.
 
-## Retired environment git reads (`bb.sdk.environments.status`, `diff`, `diffFiles`, `diffPatch`, `diffFile`, `diffBranches`, `experimental_diffViewed`, `experimental_markDiffViewed`, `experimental_clearDiffViewed`)
+## Retired environment git reads (`pult.sdk.environments.status`, `diff`, `diffFiles`, `diffPatch`, `diffFile`, `diffBranches`, `experimental_diffViewed`, `experimental_markDiffViewed`, `experimental_clearDiffViewed`)
 
-These nine `PluginBbSdk.environments` methods are gone from the public typings, the Plugin Guide and the authoring docs; the Git plugin's RPC contract (`bb--git`: `status`, `diff`, `files`, `patches`, `fileSide`, `branches`, `viewed`, `markViewed`, `clearViewed`) replaces them, and core's HTTP routes are deleted. Viewed marks live in the Git plugin's own database (`plugins/git/server/viewed.ts`), keyed by environment, target (`uncommitted`, `commit:<sha>`, `branch_committed:<branch>`, `all:<branch>`) and path. Migration `0151_hand_diff_viewed_files_to_git_plugin` copies core's `diff_viewed_files` rows into the plugin's KV entry `viewedMarksFromCore` and drops the table; the plugin moves them into its database on its next load and deletes the entry. Marks of environments that no longer exist are deleted when the plugin loads, replacing the old foreign-key cascade. Published and git-sourced plugins keep working: `packages/sdk/src/areas/retired-environment-reads.ts` adds runtime adapters with the old shapes that call `POST /api/v1/plugins/bb--git/rpc/<method>`, so they fail with the RPC error when the Git plugin is disabled. `bb-plugin-build` scans app and server bundles for calls to them (`packages/plugin-build/src/retired-sdk-members.ts`) and prints a warning with the replacement RPC call; `bb plugin build`, `bb plugin dev` and server-side builds at install and update log it, and never fail. Callers are marketplace plugins written against the old SDK (vantage, diff-tree, firstmate, diff-viewed among them; danielbachhuber/bb-plugins' diff-viewed also calls the three Viewed methods). Remove the adapters, and `viewedMarksFromCore` handling in the Git plugin, after those plugins migrate.
+These nine `PluginBbSdk.environments` methods are gone from the public typings, the Plugin Guide and the authoring docs; the Git plugin's RPC contract (`pult--git`: `status`, `diff`, `files`, `patches`, `fileSide`, `branches`, `viewed`, `markViewed`, `clearViewed`) replaces them, and core's HTTP routes are deleted. Viewed marks live in the Git plugin's own database (`plugins/git/server/viewed.ts`), keyed by environment, target (`uncommitted`, `commit:<sha>`, `branch_committed:<branch>`, `all:<branch>`) and path. Migration `0151_hand_diff_viewed_files_to_git_plugin` copies core's `diff_viewed_files` rows into the plugin's KV entry `viewedMarksFromCore` and drops the table; the plugin moves them into its database on its next load and deletes the entry. Marks of environments that no longer exist are deleted when the plugin loads, replacing the old foreign-key cascade. Published and git-sourced plugins keep working: `packages/sdk/src/areas/retired-environment-reads.ts` adds runtime adapters with the old shapes that call `POST /api/v1/plugins/pult--git/rpc/<method>`, so they fail with the RPC error when the Git plugin is disabled. `pult-plugin-build` scans app and server bundles for calls to them (`packages/plugin-build/src/retired-sdk-members.ts`) and prints a warning with the replacement RPC call; `pult plugin build`, `pult plugin dev` and server-side builds at install and update log it, and never fail. Callers are marketplace plugins written against the old SDK (vantage, diff-tree, firstmate, diff-viewed among them; danielbachhuber/pult-plugins' diff-viewed also calls the three Viewed methods). Remove the adapters, and `viewedMarksFromCore` handling in the Git plugin, after those plugins migrate.
 
-`PLUGIN_CLI_OUTPUT_MAX_BYTES` is 32 MiB (was 1 MiB) so `bb git diff` and
-`bb git file` print what `bb environment diff` and `diff-file` printed: a diff
+`PLUGIN_CLI_OUTPUT_MAX_BYTES` is 32 MiB (was 1 MiB) so `pult git diff` and
+`pult git file` print what `pult environment diff` and `diff-file` printed: a diff
 of up to 2 MiB with a 256 KiB file list, and file sides up to the 25 MB
-text and 10 MB image limits of `host.read_file`. The running bb enforces its
+text and 10 MB image limits of `host.read_file`. The running Pult enforces its
 own value, so plugins built against the old constant keep working.
 
-## Retired environment pull request methods (`bb.sdk.environments.pullRequest`, `markPullRequestReady`, `markPullRequestDraft`, `mergePullRequest`)
+## Retired environment pull request methods (`pult.sdk.environments.pullRequest`, `markPullRequestReady`, `markPullRequestDraft`, `mergePullRequest`)
 
-#6125 moved pull requests into the bundled GitHub PR Status plugin (`bb--github-pr-status`) and deleted these four `PluginBbSdk.environments` methods with core's routes, so published plugins that still called them threw a TypeError from bb 0.47.0. They are gone from the public typings, the Plugin Guide and the authoring docs; the plugin's RPC contract (`pullRequests`, `markReady`, `markDraft`, `merge`) replaces them. Published and git-sourced plugins keep working: `packages/sdk/src/areas/retired-environment-pull-requests.ts` adds runtime adapters that call `POST /api/v1/plugins/bb--github-pr-status/rpc/<method>` and return the old shapes. `pullRequest` returns the environment's keyed row (`available` with `pullRequest`, `absent`, or `unavailable` with `message`; the plugin's row schema is the old `ThreadPullRequest`), and `unavailable` when the plugin returns no row. The actions return `{ ok: true, action: "pull_request_ready" | "pull_request_draft" | "pull_request_merge", message }`, plus `method` for merge. A plugin `not_found` refusal becomes 404 `environment_not_found` and a `conflict` refusal becomes 409 `pull_request_action_failed` with the plugin's reason. When the plugin is disabled they fail with the RPC error, as the Git read adapters do. Inside a server plugin, `bb.sdk.environments` builds these adapters, and the Git read adapters, on the plugin's caller-token `plugins.callRpc` (`wrapSdkForPlugin` in `apps/server/src/services/plugins/plugin-api.ts`, through `createRetiredEnvironmentMembers` from `@bb/sdk`). The GitHub PR Status plugin therefore treats a `pullRequest` call as a plugin read and waits for a row fresher than 10 seconds. Without the token it would be an app viewer read, answered from the saved row, which for a merged PR can still say open. `bb-plugin-build` warns on calls to them with the replacement RPC call (`packages/plugin-build/src/retired-sdk-members.ts`), the same scan and log paths as the Git reads, and never fails a build. Callers are marketplace plugins written against the old SDK (genui and linear among them). Remove the adapters after those plugins migrate.
+#6125 moved pull requests into the bundled GitHub PR Status plugin (`pult--github-pr-status`) and deleted these four `PluginBbSdk.environments` methods with core's routes, so published plugins that still called them threw a TypeError from Pult 0.47.0. They are gone from the public typings, the Plugin Guide and the authoring docs; the plugin's RPC contract (`pullRequests`, `markReady`, `markDraft`, `merge`) replaces them. Published and git-sourced plugins keep working: `packages/sdk/src/areas/retired-environment-pull-requests.ts` adds runtime adapters that call `POST /api/v1/plugins/pult--github-pr-status/rpc/<method>` and return the old shapes. `pullRequest` returns the environment's keyed row (`available` with `pullRequest`, `absent`, or `unavailable` with `message`; the plugin's row schema is the old `ThreadPullRequest`), and `unavailable` when the plugin returns no row. The actions return `{ ok: true, action: "pull_request_ready" | "pull_request_draft" | "pull_request_merge", message }`, plus `method` for merge. A plugin `not_found` refusal becomes 404 `environment_not_found` and a `conflict` refusal becomes 409 `pull_request_action_failed` with the plugin's reason. When the plugin is disabled they fail with the RPC error, as the Git read adapters do. Inside a server plugin, `pult.sdk.environments` builds these adapters, and the Git read adapters, on the plugin's caller-token `plugins.callRpc` (`wrapSdkForPlugin` in `apps/server/src/services/plugins/plugin-api.ts`, through `createRetiredEnvironmentMembers` from `@pult/sdk`). The GitHub PR Status plugin therefore treats a `pullRequest` call as a plugin read and waits for a row fresher than 10 seconds. Without the token it would be an app viewer read, answered from the saved row, which for a merged PR can still say open. `pult-plugin-build` warns on calls to them with the replacement RPC call (`packages/plugin-build/src/retired-sdk-members.ts`), the same scan and log paths as the Git reads, and never fails a build. Callers are marketplace plugins written against the old SDK (genui and linear among them). Remove the adapters after those plugins migrate.
 
 ## Panel controller (`experimental_useAppPanel`, `ExperimentalPanelController`, `ExperimentalOpenTabOptions`, `ExperimentalPluginActionContext.panel`)
 
 - **Surface:** `experimental_useAppPanel(): ExperimentalPanelController` for components, and `panel: ExperimentalPanelController` on every callback context through `ExperimentalPluginActionContext`. Contexts still carry the retired name `experimental_panel` at runtime for plugins built against it, and the plugin build warns with the new name. `openTab(options)`, `toggleTab(options)` and `close()` each return host acceptance. `ExperimentalOpenTabOptions` is `{ tab: ExperimentalTabReference, target? }` for fixed tabs (session-only, validated by the tab's `experimental_target`) or `{ tab, params?, title? }` for action tabs (persisted; the same params focus the existing instance). The types reject `target` on action tabs and `params`/`title` on fixed tabs.
 - **Behavior:** components get the controller of the surface they render in (thread view, plugin nav-panel page, New thread screen); commands and thread actions get the focused surface's; message actions get the thread view's; tab and New-thread actions get the surface that launched them. `toggleTab` closes the side panel when a fixed tab is selected with the panel open (target ignored) or the action instance with the same params is selected, and otherwise calls `openTab`. `close()` closes the side panel. Declines: no side panel, a tab not registered by this plugin for the surface or hidden, wrong availability, non-JSON or invalid target/params. On the New thread screen a `{ context: { kind: "thread" }, availability: "action" }` reference resolves against `experimental_newThreadPanelAction` with the same id.
-- **Core callers:** `useAppPanelController` and `createAppPanelController` in `apps/app/src/lib/app-fixed-tab-navigation.tsx` are the one implementation; `ThreadDetailView`, `PluginPanelRightPanelHost` and `RootComposeView` build it from their destinations and route bb's own controls through it: the Git plugin's Mod+D command is `toggleTab` on its Diff tab through `ctx.panel`, `panel.toggle` and the header/page toggle close through `close()` (opening restores the last tab), Info, the fixed-tab strip and Diff file/commit opens use `openTab`, and the panel close/collapse buttons, `panel.close` and the window-close request use `close()`. Plugin calls map through `createPluginPanelController` in `apps/app/src/lib/plugin-panel-controller.ts`. Contract tests: `app-fixed-tab-navigation.test.ts` and the surface tests that run the shared table.
-- **Retired members (2026-10-26):** removed from public typings, the Plugin Guide and the authoring docs; runtime shims call the controller and `bb plugin build` warns with the replacement call (`packages/plugin-build/src/retired-sdk-members.ts`).
+- **Core callers:** `useAppPanelController` and `createAppPanelController` in `apps/app/src/lib/app-fixed-tab-navigation.tsx` are the one implementation; `ThreadDetailView`, `PluginPanelRightPanelHost` and `RootComposeView` build it from their destinations and route Pult's own controls through it: the Git plugin's Mod+D command is `toggleTab` on its Diff tab through `ctx.panel`, `panel.toggle` and the header/page toggle close through `close()` (opening restores the last tab), Info, the fixed-tab strip and Diff file/commit opens use `openTab`, and the panel close/collapse buttons, `panel.close` and the window-close request use `close()`. Plugin calls map through `createPluginPanelController` in `apps/app/src/lib/plugin-panel-controller.ts`. Contract tests: `app-fixed-tab-navigation.test.ts` and the surface tests that run the shared table.
+- **Retired members (2026-10-26):** removed from public typings, the Plugin Guide and the authoring docs; runtime shims call the controller and `pult plugin build` warns with the replacement call (`packages/plugin-build/src/retired-sdk-members.ts`).
 
   | Retired                                                                                                                                                                                                          | Replacement                                                                                                                         |
   | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -5438,72 +5438,72 @@ own value, so plugins built against the old constant keep working.
   | `experimental_useAppPanel().openFixedTab({ surface, tab: { panelId?, id }, target? })`                                                                                                                           | `experimental_useAppPanel().openTab({ tab: { id, context, availability: "fixed" }, target })`                                       |
   | testing `renderSlot` options `openThreadPanel`, `experimental_openTab`, `experimental_openFixedTab`; logs `experimental_tabOpenCalls`, `experimental_fixedTabOpenCalls` and the `openThreadPanel` `NavigateCall` | option `experimental_panel: Partial<ExperimentalPanelController>`; log `experimental_panelCalls`                                    |
 
-  One behaviour narrows: an action tab's or New-thread action's own `ctx.openPanel()` now resolves through the launching surface's registered tabs instead of opening its action directly, so it declines if the action was hidden or unregistered while `run` awaited. The other retired members already resolved against registered tabs. Survey of the 342 bb-community source repositories (shallow clones, 2026-10-26, production sources): `openPanel(` 102 call sites in 47 repos, `openThreadPanel(` 111 in 55, `experimental_openTab(` 3 in 2, `openFixedTab(` 11 in 8. Three repos self-open after an `await` in `run` (bb-plugin-crew, bb-wterm-terminal-plugin, bb-plugin-feed), all through the legacy `threadPanelAction`, which has no `useVisible`; the one tab with `useVisible` (shuttle) self-opens synchronously from its visible launcher. No caller relies on opening an unregistered or hidden action. In-repo callers (side-chat, tasks, workflows, docs, the `examples/plugins/thread-chat-demo` example) moved to the controller.
+  One behaviour narrows: an action tab's or New-thread action's own `ctx.openPanel()` now resolves through the launching surface's registered tabs instead of opening its action directly, so it declines if the action was hidden or unregistered while `run` awaited. The other retired members already resolved against registered tabs. Survey of the 342 bb-community source repositories (shallow clones, 2026-10-26, production sources): `openPanel(` 102 call sites in 47 repos, `openThreadPanel(` 111 in 55, `experimental_openTab(` 3 in 2, `openFixedTab(` 11 in 8. Three repos self-open after an `await` in `run` (pult-plugin-crew, pult-wterm-terminal-plugin, pult-plugin-feed), all through the legacy `threadPanelAction`, which has no `useVisible`; the one tab with `useVisible` (shuttle) self-opens synchronously from its visible launcher. No caller relies on opening an unregistered or hidden action. In-repo callers (side-chat, tasks, workflows, docs, the `examples/plugins/thread-chat-demo` example) moved to the controller.
 
 - **Stabilization:** audit focus resolution for commands and thread actions across split panes and plugin pages, `toggleTab` against compact drawers and plugin-detail overlays, `close()` acceptance when the panel is already closed, and whether a nav-panel action reference should resolve on thread surfaces. Remove the retired shims after published callers migrate, then rename project-wide and remove this entry.
 
 ## Open panel tabs (`experimental_usePanelTabs`, `ExperimentalPanelController.getTabs`/`selectTab`/`closeTab`, `experimental_PanelTabIcon`)
 
-- **Surface:** `experimental_usePanelTabs(): ExperimentalPanelTabs` returns `{ open, selectedKey, tabs }` for the side panel of the surface the component renders in, following live changes. Each `ExperimentalPanelTab` is `{ key, title, status, closable, detail }`; `ExperimentalPanelTabDetail` is `info`, `file` (`path`), `browser` (`url`), `terminal` (`terminalId`), `new-tab`, `plugin` (`pluginId`, the tab's `ExperimentalTabReference`, action `params`) or `plugin-details` (`pluginId`). `ExperimentalPanelController.getTabs()` returns the same list once, for commands, thread actions and other non-component callers (from the focused surface for commands). `selectTab(key)` and `closeTab(key)` act on any listed tab and return false for a key that is not open (and `closeTab` for a tab without a close button). `experimental_PanelTabIcon({ tabKey })` draws the strip's icon for a key. The testing harness takes `experimental_panelTabs` and logs `selectTab`/`closeTab` in `experimental_panelCalls`; `@get-bb/plugin-sdk/testing` exports `experimental_makePanelController(overrides?)`, a controller that declines every call except the overrides, for tests that run a command or action directly.
+- **Surface:** `experimental_usePanelTabs(): ExperimentalPanelTabs` returns `{ open, selectedKey, tabs }` for the side panel of the surface the component renders in, following live changes. Each `ExperimentalPanelTab` is `{ key, title, status, closable, detail }`; `ExperimentalPanelTabDetail` is `info`, `file` (`path`), `browser` (`url`), `terminal` (`terminalId`), `new-tab`, `plugin` (`pluginId`, the tab's `ExperimentalTabReference`, action `params`) or `plugin-details` (`pluginId`). `ExperimentalPanelController.getTabs()` returns the same list once, for commands, thread actions and other non-component callers (from the focused surface for commands). `selectTab(key)` and `closeTab(key)` act on any listed tab and return false for a key that is not open (and `closeTab` for a tab without a close button). `experimental_PanelTabIcon({ tabKey })` draws the strip's icon for a key. The testing harness takes `experimental_panelTabs` and logs `selectTab`/`closeTab` in `experimental_panelCalls`; `@pult/plugin-sdk/testing` exports `experimental_makePanelController(overrides?)`, a controller that declines every call except the overrides, for tests that run a command or action directly.
 - **Behavior:** the list is the tab strip's, in its order: fixed tabs (Info, plugin fixed and page tabs), then content tabs. `title`, `status` and `closable` are what the strip shows; `selectTab` and `closeTab` call the strip's own `onSelect`/`onClose`, so closing a terminal ends it and selecting reveals the panel (the compact drawer on phones). Plugin components re-render only when the listed data changes. Keys are the core tab ids and are documented as valid only while the tab is open. A surface without a side panel reports a closed, empty list.
 - **Core callers:** every surface builds its strip from `usePanelTabPresenter` (`apps/app/src/components/secondary-panel/usePanelTabPresenter.tsx`) and renders `AppPanelTabsPublisher` (`apps/app/src/lib/app-panel-tabs.tsx`) with the same tab objects it hands `ThreadSecondaryPanel`: `ThreadDetailView`, `RootComposeView`, `PluginPanelRightPanelHost`, and the Plugins browse page (`PluginsView`, which now has its own panel controller). The publisher writes into the surface's `useAppPanelController` store in `apps/app/src/lib/app-fixed-tab-navigation.tsx`; the plugin hook, `selectTab`, `closeTab` and the icon read that store. Contract tests: the panel controller contract in `apps/app/src/test/panel-controller-contract.tsx`, run against the thread view, New thread screen and plugin page, plus `app-panel-tabs.test.tsx`.
 - **Stabilization:** audit whether every plugin should see other tabs' URLs and file paths; whether split panes need a per-pane list or `selectedKey` per pane (today it is the focused pane's tab); whether reorder, move between panes or pin should join `selectTab`/`closeTab`; and whether `detail` needs more (a file's source or line range, a terminal's target). Then rename project-wide and remove this entry.
 
 ## Unified tabs (`experimental_tab`)
 
-- **Surface:** `app.slots.experimental_tab`, `ExperimentalTabRegistration`, `ExperimentalTabContext`, `ExperimentalTabReference`, `ExperimentalTabTargetReference`, `ExperimentalThreadActionTabProps`, `ExperimentalThreadTabActionContext`, and `ExperimentalPanelController`. Context is thread (`threadId`, plus `environment: { id } | null` taken straight from the thread, null only without one; `ExperimentalThreadTabProps`) or an owned navigation panel (`panelId`, component `subPath`). Thread tabs read anything else about the environment themselves and own its loading and failure; the Git plugin's Diff tab does both through its `bb--git` status read. Availability is fixed or action. Only actions accept `run`, default `params` and per-open persisted params/title; fixed tabs retain validated session targets. `tooltip` defaults to title and layout is padded or flush.
+- **Surface:** `app.slots.experimental_tab`, `ExperimentalTabRegistration`, `ExperimentalTabContext`, `ExperimentalTabReference`, `ExperimentalTabTargetReference`, `ExperimentalThreadActionTabProps`, `ExperimentalThreadTabActionContext`, and `ExperimentalPanelController`. Context is thread (`threadId`, plus `environment: { id } | null` taken straight from the thread, null only without one; `ExperimentalThreadTabProps`) or an owned navigation panel (`panelId`, component `subPath`). Thread tabs read anything else about the environment themselves and own its loading and failure; the Git plugin's Diff tab does both through its `pult--git` status read. Availability is fixed or action. Only actions accept `run`, default `params` and per-open persisted params/title; fixed tabs retain validated session targets. `tooltip` defaults to title and layout is padded or flush.
 - **Behavior:** one registry and destination dispatcher serve thread fixed, thread action, navigation-page fixed and navigation-page action tabs. `useVisible` runs inside plugin scope/crash isolation for the current context. It hides a destination or launcher without removing saved fixed identity/order or already-open action instances. Action params deduplicate instances; fixed tabs have one identity and cannot close. Every opener goes through the surface's panel controller (see Panel controller), including the retired `openFixedTab`, `experimental_openTab`, action `openPanel` and `openThreadPanel`. New-thread-screen actions retain their project-context API and use the same action-opening implementation.
-- **Compatibility:** `threadPanelAction`, `PluginThreadPanelActionRegistration`, `PluginThreadPanelProps`, `PluginThreadPanelActionContext`, `navPanel.fixedTabs`, `PluginFixedTabRegistration` and `PluginFixedTabDeclaration` are removed from public source typings by explicit product decision. Runtime adapters in the registration collector remain for published bundles and Git-source install/update builds: 92 marketplace repositories use `threadPanelAction`, 15 use `fixedTabs`. Legacy optional icons, unknown fields and older fixed-tab owner shapes are accepted; malformed entries warn/skip rather than crashing the plugin. `bb-plugin-build` emits migration warnings with replacement examples and the authoring migration link. Server install/rebuild paths copy warnings into the plugin log; warnings never block install or update. The runtime export manifest continues to expose existing SDK functions. Remove adapters only after known callers have migrated.
-- **Persistence and automation:** thread fixed entries use `{id, kind: 'plugin-fixed', pluginId, tabId}` through SDK `threads.tabs.get/update` and CLI `bb thread tabs show/set`, with revision checks. Existing `plugin-page-fixed` and `plugin-panel` action entries/params keep their IDs and storage keys. Selection is client-local. Legacy core Info/Diff kinds, active selections and split IDs convert without reordering; server entries rewrite through the revision-checked queue. Split restoration waits for registration/visibility readiness.
+- **Compatibility:** `threadPanelAction`, `PluginThreadPanelActionRegistration`, `PluginThreadPanelProps`, `PluginThreadPanelActionContext`, `navPanel.fixedTabs`, `PluginFixedTabRegistration` and `PluginFixedTabDeclaration` are removed from public source typings by explicit product decision. Runtime adapters in the registration collector remain for published bundles and Git-source install/update builds: 92 marketplace repositories use `threadPanelAction`, 15 use `fixedTabs`. Legacy optional icons, unknown fields and older fixed-tab owner shapes are accepted; malformed entries warn/skip rather than crashing the plugin. `pult-plugin-build` emits migration warnings with replacement examples and the authoring migration link. Server install/rebuild paths copy warnings into the plugin log; warnings never block install or update. The runtime export manifest continues to expose existing SDK functions. Remove adapters only after known callers have migrated.
+- **Persistence and automation:** thread fixed entries use `{id, kind: 'plugin-fixed', pluginId, tabId}` through SDK `threads.tabs.get/update` and CLI `pult thread tabs show/set`, with revision checks. Existing `plugin-page-fixed` and `plugin-panel` action entries/params keep their IDs and storage keys. Selection is client-local. Legacy core Info/Diff kinds, active selections and split IDs convert without reordering; server entries rewrite through the revision-checked queue. Split restoration waits for registration/visibility readiness.
 - **Core callers:** Info registers as thread + fixed (`apps/app/src/components/secondary-panel/thread-info-registration.tsx`) and uses the shared content host, visibility, descriptor and open paths; its metadata remains a pane-owned context, not public plugin API. Diff is the Git plugin's thread + fixed registration (`plugins/git/app.tsx`), which keeps its shortcut, file/commit navigation and review state. Docs, GitHub, Side Chat, Tasks, Workflows and the `examples/plugins/thread-chat-demo` example use the unified registration.
 - **Stabilization:** audit context typing, targets versus persisted inputs, visibility and crash/reload lifecycles, independent panes/threads, startup split restoration, revision conflicts and compact drawers. Keep the shared contract table across contexts and legacy adapters, verify actual published plugin installs, then rename project-wide and remove this entry.
 
 ## Tab visibility (`experimental_useTabVisible`)
 
-- **Surface:** `experimental_useTabVisible(): boolean` on `@get-bb/plugin-sdk/app`, for any panel tab (fixed or action, thread or navigation page).
-- **Behavior:** true when the tab is the selected tab of its pane and the side panel is open; false while the panel is closed or suppressed, while another tab is selected, and outside a panel tab. bb keeps a closed panel's selected tab mounted, so a tab uses this to pause reads that only feed what it draws. The test harness's `renderSlot` answers `tabVisible` (default true).
+- **Surface:** `experimental_useTabVisible(): boolean` on `@pult/plugin-sdk/app`, for any panel tab (fixed or action, thread or navigation page).
+- **Behavior:** true when the tab is the selected tab of its pane and the side panel is open; false while the panel is closed or suppressed, while another tab is selected, and outside a panel tab. Pult keeps a closed panel's selected tab mounted, so a tab uses this to pause reads that only feed what it draws. The test harness's `renderSlot` answers `tabVisible` (default true).
 - **Core callers:** `ThreadSecondaryPanel` provides the value (`TabVisibleContext` in `apps/app/src/components/secondary-panel/tab-visibility.ts`) around every pane's tab content, the one host for thread views, plugin pages and the New thread screen; `experimental_useTabVisible` reads that context. The Git plugin's Diff tab pauses its file list, patch and Viewed reads with it, as core's Diff did on `isDiffPanelLive`. Tests: `ThreadSecondaryPanel.tabVisible.test.tsx` and the panel-controller contract table case "reports the shown tab visible only while the side panel is open".
-- **Other callers:** about 8 community plugins (ahsan7162/bb-plugin-dashboards, AndrewBird81/bb-plugin-code-review-workspace, gpambrozio/bb-plugins among them).
+- **Other callers:** about 8 community plugins (ahsan7162/pult-plugin-dashboards, AndrewBird81/pult-plugin-code-review-workspace, gpambrozio/pult-plugins among them).
 - **Stabilization:** behaviour in split panes and the compact drawer, and whether a not-yet-realized drawer should report false. Then rename project-wide and remove this entry.
 
 ## Thread context segments (`app.slots.experimental_threadContextSegment` / `experimental_THREAD_CONTEXT_SEGMENT_GROUPS`)
 
 - **Surface:** `PluginAppSlots.experimental_threadContextSegment`, `PluginSdkApp.experimental_THREAD_CONTEXT_SEGMENT_GROUPS`, `ExperimentalThreadContextSegmentRegistration`, `ExperimentalThreadContextSegmentProps`, `ExperimentalThreadContextSegmentInput`, `ExperimentalThreadContextSegmentReference` and `ExperimentalThreadEnvironment` (also used by `ExperimentalThreadInfoProps.environment`).
-- **Behavior:** a registration is `{ id, title, group, order?, summary, action?, details?, useVisible? }`. Segments share the context row above an existing thread's composer, and the host mounts each component in its own crash boundary: `summary` in the row (wrapped in a group named by `title`), `action` at the row's end after every summary, and `details` below the row. Segments sort like Info rows and thread actions: by `group` (string compare), then `order` within it (unset last), then registration order, core first on a tie. bb's groups are `experimental_THREAD_CONTEXT_SEGMENT_GROUPS`: `thread` (`1_thread`: core's parent thread) and `git` (`3_git`: the Git plugin's changed files). Any other plugin names its own group, placed where its string sorts. Each entry of `segments` is `{ key, pluginId }` with `key` `<pluginId>/<id>`, the key shape thread actions use; core's segments use `bb--core`. `useVisible(input)` runs in plugin scope per thread; false, or a crash, leaves the segment out of the row and of `segments`. Props carry `threadId`, `projectId`, `environment`, the visible `segments` in row order, and the shared disclosure state: one segment of the row is expanded at a time, keyed by `key`. `environment` is `{ id }`, or null when the thread has no environment, its host is not active, or the environment is not a usable checkout. The row is withheld while core's workspace status loads and while a question is pending, and read-only history (archived thread or gone environment) shows core's parent thread only. The banner renders under every composer plugin, because the host draws it above `ComposerBox`.
+- **Behavior:** a registration is `{ id, title, group, order?, summary, action?, details?, useVisible? }`. Segments share the context row above an existing thread's composer, and the host mounts each component in its own crash boundary: `summary` in the row (wrapped in a group named by `title`), `action` at the row's end after every summary, and `details` below the row. Segments sort like Info rows and thread actions: by `group` (string compare), then `order` within it (unset last), then registration order, core first on a tie. Pult's groups are `experimental_THREAD_CONTEXT_SEGMENT_GROUPS`: `thread` (`1_thread`: core's parent thread) and `git` (`3_git`: the Git plugin's changed files). Any other plugin names its own group, placed where its string sorts. Each entry of `segments` is `{ key, pluginId }` with `key` `<pluginId>/<id>`, the key shape thread actions use; core's segments use `pult--core`. `useVisible(input)` runs in plugin scope per thread; false, or a crash, leaves the segment out of the row and of `segments`. Props carry `threadId`, `projectId`, `environment`, the visible `segments` in row order, and the shared disclosure state: one segment of the row is expanded at a time, keyed by `key`. `environment` is `{ id }`, or null when the thread has no environment, its host is not active, or the environment is not a usable checkout. The row is withheld while core's workspace status loads and while a question is pending, and read-only history (archived thread or gone environment) shows core's parent thread only. The banner renders under every composer plugin, because the host draws it above `ComposerBox`.
 - **Core callers:** `ThreadPromptContextBanner` (`apps/app/src/components/promptbox/banner/ThreadPromptContextBanner.tsx`) registers only the parent thread (summary and details, including read-only history) through `definePluginApp` and the same collector, and renders it with plugin registrations through `useThreadContextSegments` and `ThreadContextSegmentMount` (`apps/app/src/components/plugin/PluginThreadContextSegments.tsx`). Core segments read pane-local data from a React context and render without a plugin crash boundary, as core Info rows do. The Git plugin registers the changed files segment (summary, merge-base action, details) in the `git` group (`plugins/git/app.tsx`). The GitHub PR Status plugin registers the pull request segment in its own group `2_pullRequest`, between the parent thread and changed files, with its Mark ready and merge actions. Active child threads are a separate core row above the context row (`ThreadChildThreadsBanner`), not a segment. Contract tests: `ThreadPromptContextBanner.segments.test.tsx`.
 - **Stabilization:** audit per-component mounts and crash recovery across reloads and plugin disable, `segments` stability while visibility settles, focus handoff between a plugin's summary and details, independent panes, and compact widths with several plugin segments. Then rename project-wide and remove this entry.
 
 ## Collapsible stack card (`experimental_CollapsibleStackCard`)
 
 - **Surface:** `PluginSdkApp.experimental_CollapsibleStackCard`, `ExperimentalCollapsibleStackCardProps` and `ExperimentalCollapsibleStackCardDismiss`.
-- **Behavior:** bb's collapsible card for the stack above a thread's composer. Props are `{ label, title, icon, isActive, dismiss?, children }`. The card and its toggle are named by `label`; the header shows `icon` and `title`, in bb's working style when `isActive` and muted otherwise, and toggles `children`. The card starts collapsed and keeps its expansion while mounted. `dismiss` is `{ label, failureMessage, onDismiss }`: a header button named by `label` that bb disables, with a spinner, until `onDismiss()` settles, and on rejection bb shows its mutation error toast with `failureMessage` as the fallback. A plugin renders it from a thread-scoped composer banner with `chrome: "bare"`, which places it with the other plugin banners above bb's own stacked cards.
-- **Core callers:** bb's Plan mode card (`apps/app/src/components/promptbox/banner/ThreadPromptModeCard.tsx`) renders through the same `CollapsibleStackCard` (`apps/app/src/components/promptbox/banner/CollapsibleStackCard.tsx`). The Codex provider plugin's Goal banner renders it. Tests: `ThreadPromptModeCard.test.tsx` (expansion, pending dismiss, failure toast) and the Codex plugin's `goal-card.test.tsx`.
-- **Stabilization:** decide whether bb's workflow, background command and todo cards should use it too, whether banners need a placement among bb's cards, and whether `dismiss` should support a confirmation. Then rename project-wide and remove this entry.
+- **Behavior:** Pult's collapsible card for the stack above a thread's composer. Props are `{ label, title, icon, isActive, dismiss?, children }`. The card and its toggle are named by `label`; the header shows `icon` and `title`, in Pult's working style when `isActive` and muted otherwise, and toggles `children`. The card starts collapsed and keeps its expansion while mounted. `dismiss` is `{ label, failureMessage, onDismiss }`: a header button named by `label` that Pult disables, with a spinner, until `onDismiss()` settles, and on rejection Pult shows its mutation error toast with `failureMessage` as the fallback. A plugin renders it from a thread-scoped composer banner with `chrome: "bare"`, which places it with the other plugin banners above Pult's own stacked cards.
+- **Core callers:** Pult's Plan mode card (`apps/app/src/components/promptbox/banner/ThreadPromptModeCard.tsx`) renders through the same `CollapsibleStackCard` (`apps/app/src/components/promptbox/banner/CollapsibleStackCard.tsx`). The Codex provider plugin's Goal banner renders it. Tests: `ThreadPromptModeCard.test.tsx` (expansion, pending dismiss, failure toast) and the Codex plugin's `goal-card.test.tsx`.
+- **Stabilization:** decide whether Pult's workflow, background command and todo cards should use it too, whether banners need a placement among Pult's cards, and whether `dismiss` should support a confirmation. Then rename project-wide and remove this entry.
 
 ## Thread extension state (`experimental_useThreadExtensionState`)
 
-- **Surface:** `PluginSdkApp.experimental_useThreadExtensionState(threadId, kind)` and the timeline response's `extensionStates` window field (`@bb/server-contract`).
-- **Behavior:** returns the latest `extension.state` payload the calling plugin's provider bridge emitted for its declared kind `kind` (the local name; the host prefixes the calling plugin's id, so a plugin reads only its own kinds), or null when there is none or the last payload was null. The server fills `extensionStates` on the latest timeline page with the latest state of each kind the thread's provider declares with a `state` schema, keyed by the namespaced kind; older pages carry `{}`. Payloads are JSON that already passed the kind's schema, typed `unknown` for the caller to parse. The hook reads the thread's cached timeline query without refetching on mount, so it follows the timeline's live updates while bb shows the thread and is not a general-purpose read for threads bb is not showing.
-- **Core callers:** none. bb's own state kinds (provider commands, session options, todos) keep their typed timeline fields; the Codex Goal banner is the first caller.
+- **Surface:** `PluginSdkApp.experimental_useThreadExtensionState(threadId, kind)` and the timeline response's `extensionStates` window field (`@pult/server-contract`).
+- **Behavior:** returns the latest `extension.state` payload the calling plugin's provider bridge emitted for its declared kind `kind` (the local name; the host prefixes the calling plugin's id, so a plugin reads only its own kinds), or null when there is none or the last payload was null. The server fills `extensionStates` on the latest timeline page with the latest state of each kind the thread's provider declares with a `state` schema, keyed by the namespaced kind; older pages carry `{}`. Payloads are JSON that already passed the kind's schema, typed `unknown` for the caller to parse. The hook reads the thread's cached timeline query without refetching on mount, so it follows the timeline's live updates while Pult shows the thread and is not a general-purpose read for threads Pult is not showing.
+- **Core callers:** none. Pult's own state kinds (provider commands, session options, todos) keep their typed timeline fields; the Codex Goal banner is the first caller.
 - **Stabilization:** decide whether the hook needs a batched form for thread lists, and whether kinds declared by another installed provider should be readable. Then rename project-wide and remove this entry.
 
 ## Retired Goal activity (`PluginSidebarThreadActivity.goals`, the `goal` sidebar indicator)
 
-bb no longer tracks provider Goals in core: the Codex plugin draws its own Goal card, and the sidebar no longer shows a Goal glyph, so a Goal thread shows bb's ordinary working indicator. `ThreadActivityState.activeGoalCount` is gone from the thread list API, with no runtime shim, so it is silently undefined in about 14 community plugins that still read it (ahkohd/bb-plugin-beside, ahmedhesham6/bb-plugin-treelanes, AndrewBird81/bb-plugin-code-review-workspace among them). `goals` is gone from the `PluginSidebarThreadActivity` typings, but the host still sends `goals: 0` in every thread's `activity` at runtime (`apps/app/src/lib/plugin-sidebar-threads.ts`), so already-built plugins that read it keep running; `"goal"` is gone from `PluginSidebarThreadIndicator` and is never reported. A provider plugin reads its own Goal state with `experimental_useThreadExtensionState`. Stop sending `goals` at the next major.
+Pult no longer tracks provider Goals in core: the Codex plugin draws its own Goal card, and the sidebar no longer shows a Goal glyph, so a Goal thread shows Pult's ordinary working indicator. `ThreadActivityState.activeGoalCount` is gone from the thread list API, with no runtime shim, so it is silently undefined in about 14 community plugins that still read it (ahkohd/pult-plugin-beside, ahmedhesham6/pult-plugin-treelanes, AndrewBird81/pult-plugin-code-review-workspace among them). `goals` is gone from the `PluginSidebarThreadActivity` typings, but the host still sends `goals: 0` in every thread's `activity` at runtime (`apps/app/src/lib/plugin-sidebar-threads.ts`), so already-built plugins that read it keep running; `"goal"` is gone from `PluginSidebarThreadIndicator` and is never reported. A provider plugin reads its own Goal state with `experimental_useThreadExtensionState`. Stop sending `goals` at the next major.
 
 ## Provider skills index
 
-`@get-bb/plugin-sdk/provider-bridge` exports `experimental_scanSkillFiles`,
+`@pult/plugin-sdk/provider-bridge` exports `experimental_scanSkillFiles`,
 `experimental_selectedSkillMentions`, `ExperimentalSkillScanRoot`, and
 `ExperimentalIndexedSkillFile`. The scanner resolves canonical filesystem paths,
 follows user links, bounds project links, enforces traversal limits, and returns
 each `SKILL.md` with its bytes and SHA-256 digest. Selected mentions are
 validated against their exact text ranges before provider translation.
 
-The implementation lives in `@bb/skill-index`. Core daemon command/skill discovery,
+The implementation lives in `@pult/skill-index`. Core daemon command/skill discovery,
 workspace context reads, server/plugin catalogs, listing identity, and staging use
 that same implementation. The SDK exports are direct re-exports; frontmatter
-parsing stays in core (`@bb/skill-index/metadata`). Provider callers are Claude
+parsing stays in core (`@pult/skill-index/metadata`). Provider callers are Claude
 Code (native catalog overlap and selected mentions), Codex (selected mentions and
 structured inputs), and Pi (selected mentions).
 
@@ -5516,12 +5516,12 @@ provider catalogs. Then rename project-wide and remove this entry.
 
 An optional icon on a declared service tier: a host glyph name, drawn filled
 like the default `Zap`, or a declared icon `"<pluginId>/<name>"` from the
-plugin's `bb.branding.experimental_icons`. The model picker trigger and the
+plugin's `pult.branding.experimental_icons`. The model picker trigger and the
 single-tier toggle row show it when that tier is selected; Codex declares
 `"provider-codex/ultrafast"`, a double bolt shipped in its own `icons/`.
 Plugin-relative paths are rejected, and a declared icon must be one of the
 registering plugin's, checked with the provider icon at
-`bb.providers.register`. The server projects it onto
+`pult.providers.register`. The server projects it onto
 `ProviderInfo.serviceTiers[].icon`; reasoning levels ignore it.
 
 Docs: `providers.md`.
@@ -5529,7 +5529,7 @@ Docs: `providers.md`.
 Before stabilization, decide whether `model/list` `supportedServiceTiers` may
 override the icon and whether reasoning levels should render it.
 
-## Host process toolchain (`@get-bb/plugin-sdk/process`)
+## Host process toolchain (`@pult/plugin-sdk/process`)
 
 `experimental_hostToolchain` supplies `resolve`, `command`, `environment`,
 `node`, `npmCli`, `bundledNpmCli`, an asynchronous `refresh`, and

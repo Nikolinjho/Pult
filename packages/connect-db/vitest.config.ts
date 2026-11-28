@@ -7,7 +7,7 @@ export default defineWorkspaceTestConfig({
   test: {
     projects: sharedWorkerProjects({
       pkgDir: __dirname,
-      name: "@bb/connect-db",
+      name: "@pult/connect-db",
       include: ["test/**/*.test.ts"],
     }),
   },

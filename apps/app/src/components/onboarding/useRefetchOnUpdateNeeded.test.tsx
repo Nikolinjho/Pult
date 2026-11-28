@@ -7,8 +7,8 @@ import {
 import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import type { ProviderCliStatus } from "@bb/host-daemon-contract";
-import type { SystemProviderState } from "@bb/server-contract";
+import type { ProviderCliStatus } from "@pult/host-daemon-contract";
+import type { SystemProviderState } from "@pult/server-contract";
 import { resolveAgentSetupState } from "./onboarding-model";
 import { useRefetchOnUpdateNeeded } from "./useRefetchOnUpdateNeeded";
 

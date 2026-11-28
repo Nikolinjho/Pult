@@ -17,7 +17,7 @@ export interface ScriptedEchoRecord {
 }
 
 export async function recordScriptedEchoRequests(): Promise<ScriptedEchoRecord> {
-  const dir = await mkdtemp(path.join(tmpdir(), "bb-scripted-echo-record-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "pult-scripted-echo-record-"));
   const recordPath = path.join(dir, "requests.jsonl");
   const previous = process.env[SCRIPTED_ECHO_RECORD_PATH_ENV];
   process.env[SCRIPTED_ECHO_RECORD_PATH_ENV] = recordPath;
@@ -98,7 +98,7 @@ export interface ScriptedEchoProcessLog {
 }
 
 export async function recordScriptedEchoProcesses(): Promise<ScriptedEchoProcessLog> {
-  const dir = await mkdtemp(path.join(tmpdir(), "bb-scripted-echo-process-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "pult-scripted-echo-process-"));
   const logPath = path.join(dir, "process.log");
   const previous = process.env[SCRIPTED_ECHO_PROCESS_LOG_PATH_ENV];
   process.env[SCRIPTED_ECHO_PROCESS_LOG_PATH_ENV] = logPath;

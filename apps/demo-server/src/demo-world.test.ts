@@ -4,7 +4,7 @@ import {
   resolvedThreadExecutionOptionsSchema,
   threadChangedMessageSchema,
   type ThreadChangedMessage,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   sendQueuedMessageResponseSchema,
   sidebarBootstrapResponseSchema,
@@ -19,7 +19,7 @@ import {
   threadTimelineResponseSchema,
   type SendMessageRequest,
   type ThreadTimelineResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {

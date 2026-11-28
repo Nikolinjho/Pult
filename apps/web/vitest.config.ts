@@ -22,7 +22,7 @@ export default defineWorkspaceTestConfig({
     projects: sharedWorkerProjects({
       pkgDir: __dirname,
       aliases: { "@": srcDir },
-      name: "@bb/web",
+      name: "@pult/web",
       include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
     }),
   },

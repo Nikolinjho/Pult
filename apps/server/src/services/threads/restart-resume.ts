@@ -8,12 +8,12 @@ import {
   listLiveThreadStatusesOnHost,
   listOwnerStoppedBackgroundTaskRowsForHost,
   type DbConnection,
-} from "@bb/db";
+} from "@pult/db";
 import {
   RESTART_RESUME_RETRY_REASON,
   threadEventBackgroundTaskItemSchema,
-} from "@bb/domain";
-import { renderTemplate } from "@bb/templates";
+} from "@pult/domain";
+import { renderTemplate } from "@pult/templates";
 import { ApiError } from "../../errors.js";
 import type { LoggedPendingInteractionWorkSessionDeps } from "../../types.js";
 import { queueChildThreadTurnNotificationBestEffort } from "./child-thread-notifications.js";
@@ -24,7 +24,7 @@ import {
   type FailedTurnRecord,
 } from "./turn-failed.js";
 import { retryTurnAfterRestart } from "./turn-retry.js";
-import { sliceUtf16Head } from "@bb/text-utils";
+import { sliceUtf16Head } from "@pult/text-utils";
 
 type RestartResumeDeps = LoggedPendingInteractionWorkSessionDeps;
 

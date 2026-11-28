@@ -1,21 +1,21 @@
-import { loadCliConfig, type CliConfig } from "@bb/config/cli";
+import { loadCliConfig, type CliConfig } from "@pult/config/cli";
 import {
   createHostDaemonLocalClient,
   DEFAULT_HOST_DAEMON_LOCAL_BIND_HOST,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { createGuideArea } from "./areas/guide.js";
-import { createBbSdk, type BbSdk, type BbSdkAreas } from "./core.js";
+import { createPultSdk, type PultSdk, type PultSdkAreas } from "./core.js";
 import { createNodeWebsocketFactory } from "./node-websocket.js";
 import {
   createRequestTimeoutFetch,
-  DEFAULT_BB_REQUEST_TIMEOUT_MS,
+  DEFAULT_PULT_REQUEST_TIMEOUT_MS,
   type FetchImplementation,
 } from "./response.js";
 import { createHttpTransport } from "./transport-http.js";
 import type {
-  BbRealtimeSocketFactory,
-  BbSdkContext,
-  BbSdkTransport,
+  PultRealtimeSocketFactory,
+  PultSdkContext,
+  PultSdkTransport,
 } from "./transport.js";
 
 export interface CreateNodeTransportArgs {
@@ -24,11 +24,11 @@ export interface CreateNodeTransportArgs {
   fetch?: FetchImplementation;
   realtimeUrl?: string;
   timeoutMs?: number;
-  websocket?: BbRealtimeSocketFactory;
+  websocket?: PultRealtimeSocketFactory;
 }
 
-export interface CreateNodeBbSdkArgs extends CreateNodeTransportArgs {
-  context?: BbSdkContext;
+export interface CreateNodePultSdkArgs extends CreateNodeTransportArgs {
+  context?: PultSdkContext;
 }
 
 export interface FetchLocalHostIdArgs {
@@ -42,18 +42,18 @@ function resolveCliConfig(cliConfig?: CliConfig): CliConfig {
 
 function resolveHostDaemonUrl(cliConfig?: CliConfig): string {
   const config = resolveCliConfig(cliConfig);
-  return `http://${DEFAULT_HOST_DAEMON_LOCAL_BIND_HOST}:${config.BB_HOST_DAEMON_PORT}`;
+  return `http://${DEFAULT_HOST_DAEMON_LOCAL_BIND_HOST}:${config.PULT_HOST_DAEMON_PORT}`;
 }
 
 export function createNodeTransport(
   args: CreateNodeTransportArgs = {},
-): BbSdkTransport {
+): PultSdkTransport {
   return createHttpTransport({
-    baseUrl: args.baseUrl ?? resolveCliConfig(args.cliConfig).BB_SERVER_URL,
+    baseUrl: args.baseUrl ?? resolveCliConfig(args.cliConfig).PULT_SERVER_URL,
     fetch:
       args.fetch ??
       createRequestTimeoutFetch({
-        timeoutMs: args.timeoutMs ?? DEFAULT_BB_REQUEST_TIMEOUT_MS,
+        timeoutMs: args.timeoutMs ?? DEFAULT_PULT_REQUEST_TIMEOUT_MS,
       }),
     realtimeUrl: args.realtimeUrl,
     runtime: "node",
@@ -61,8 +61,8 @@ export function createNodeTransport(
   });
 }
 
-export function createNodeBbSdk(args: CreateNodeBbSdkArgs = {}): BbSdk {
-  return createBbSdk({
+export function createNodePultSdk(args: CreateNodePultSdkArgs = {}): PultSdk {
+  return createPultSdk({
     context: args.context,
     guide: createGuideArea(),
     transport: createNodeTransport(args),
@@ -88,13 +88,13 @@ export async function fetchLocalHostId(
 }
 
 export {
-  createBbSdk,
+  createPultSdk,
   createHttpTransport,
   createRequestTimeoutFetch,
-  DEFAULT_BB_REQUEST_TIMEOUT_MS,
+  DEFAULT_PULT_REQUEST_TIMEOUT_MS,
 };
-export { BbHttpError } from "./http-error.js";
-export { BbRequestTimeoutError } from "./response.js";
+export { PultHttpError } from "./http-error.js";
+export { PultRequestTimeoutError } from "./response.js";
 export {
   pluginMutationResponseSchema,
   type PluginMutationResponse,
@@ -109,17 +109,17 @@ export {
   ThreadWaitUnreachableError,
 } from "./areas/threads.js";
 export type {
-  BbSdk,
-  BbSdkAreas,
-  BbSdkContext,
-  BbSdkTransport,
+  PultSdk,
+  PultSdkAreas,
+  PultSdkContext,
+  PultSdkTransport,
   FetchImplementation,
 };
 export type * from "./areas/skills.js";
 export type {
-  BbRealtimeSocket,
-  BbRealtimeSocketFactory,
-  BbRealtimeSocketMessageEvent,
+  PultRealtimeSocket,
+  PultRealtimeSocketFactory,
+  PultRealtimeSocketMessageEvent,
 } from "./transport.js";
-export type { BbHttpErrorArgs } from "./http-error.js";
+export type { PultHttpErrorArgs } from "./http-error.js";
 export type * from "./public-types.js";

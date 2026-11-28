@@ -4,8 +4,8 @@ import {
   hostDaemonInteractiveWithdrawRequestSchema,
   typedRoutes,
   type HostDaemonInternalSchema,
-} from "@bb/host-daemon-contract";
-import { hasStoredTurnStarted } from "@bb/db";
+} from "@pult/host-daemon-contract";
+import { hasStoredTurnStarted } from "@pult/db";
 import type { Hono } from "hono";
 import type { AppDeps } from "../types.js";
 import { ApiError } from "../errors.js";

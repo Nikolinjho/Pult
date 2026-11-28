@@ -10,7 +10,7 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import { QuestionForm } from "@bb/shared-ui/question-form";
+import { QuestionForm } from "@pult/shared-ui/question-form";
 import {
   ThreadTitleMentionResourcesProvider,
   useSidebarThreadTitleMentionResources,

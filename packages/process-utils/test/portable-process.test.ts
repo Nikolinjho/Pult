@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
-import { createProcessLifeline } from "@bb/test-helpers";
+import { createProcessLifeline } from "@pult/test-helpers";
 import { expect, it, onTestFinished } from "vitest";
 import {
   execPortableFile,
@@ -32,7 +32,7 @@ for (const kind of [
     `preserves cwd, arguments, stdin, output, and exit status through ${kind}`,
     async () => {
       const directory = realpathSync(
-        mkdtempSync(join(tmpdir(), "bb process é-")),
+        mkdtempSync(join(tmpdir(), "Pult process é-")),
       );
       onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
       const scriptPath = join(directory, "probe.cjs");
@@ -50,7 +50,7 @@ for (const kind of [
       mkdirSync(binDirectory, { recursive: true });
       const shimPath = join(
         binDirectory,
-        shebang ? "bb-process-probe" : "bb-process-probe.cmd",
+        shebang ? "pult-process-probe" : "pult-process-probe.cmd",
       );
       if (shebang) {
         writeFileSync(
@@ -82,7 +82,7 @@ for (const kind of [
       const command = native
         ? process.execPath
         : kind === "a Windows .cmd shim on PATH"
-          ? "bb-process-probe"
+          ? "pult-process-probe"
           : shimPath;
       const commandArgs = native ? [scriptPath, ...args] : args;
       const child = spawnPortablePipedProcess({
@@ -139,13 +139,13 @@ it.each(["name", "path"])(
   "reports ENOENT and finishes cleanup when a command %s cannot be resolved",
   async (kind) => {
     const directory = realpathSync(
-      mkdtempSync(join(tmpdir(), "bb-missing-process-")),
+      mkdtempSync(join(tmpdir(), "pult-missing-process-")),
     );
     onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
     const command =
       kind === "path"
         ? join(directory, "missing-agent")
-        : "bb-process-utils-command-that-does-not-exist";
+        : "pult-process-utils-command-that-does-not-exist";
     const managed = spawnManagedProcess({ command, args: [] });
     let spawned = false;
     let stderr = "";
@@ -192,8 +192,8 @@ it.runIf(process.platform === "win32")(
     const env = sanitizeInheritedChildProcessEnv({
       env: {
         ...process.env,
-        bb_data_dir: "parent-data",
-        Bb_HOST_DAEMON_PORT: "12345",
+        pult_data_dir: "parent-data",
+        Pult_HOST_DAEMON_PORT: "12345",
         Node_Env: "development",
         PROVIDER_TOKEN: "preserved-token",
       },
@@ -202,7 +202,7 @@ it.runIf(process.platform === "win32")(
       command: process.execPath,
       args: [
         "-e",
-        "process.stdout.write(JSON.stringify([process.env.BB_DATA_DIR ?? null, process.env.BB_HOST_DAEMON_PORT ?? null, process.env.NODE_ENV ?? null, process.env.PROVIDER_TOKEN]));",
+        "process.stdout.write(JSON.stringify([process.env.PULT_DATA_DIR ?? null, process.env.PULT_HOST_DAEMON_PORT ?? null, process.env.NODE_ENV ?? null, process.env.PROVIDER_TOKEN]));",
       ],
       env,
     });
@@ -227,7 +227,7 @@ it.runIf(process.platform === "win32")(
   "ends the process behind a Windows .cmd shim when the portable child is killed",
   async () => {
     const directory = realpathSync(
-      mkdtempSync(join(tmpdir(), "bb-portable-kill-")),
+      mkdtempSync(join(tmpdir(), "pult-portable-kill-")),
     );
     onTestFinished(() => rmSync(directory, { force: true, recursive: true }));
     const lifeline = await createProcessLifeline();

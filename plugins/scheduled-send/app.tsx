@@ -19,7 +19,7 @@ import {
   useComposer,
   type ComposerSendMenuItem,
   type PluginComposerApi,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import {
   DEFAULT_SCHEDULE_PRESET_ID,
   defaultCustomSchedule,
@@ -70,7 +70,7 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-const SCHEDULE_SELECTION_STORAGE_KEY = "bb:scheduled-send:selection:v1";
+const SCHEDULE_SELECTION_STORAGE_KEY = "pult:scheduled-send:selection:v1";
 
 function readScheduleSelection(now: number): {
   optionId: ScheduleOptionId;

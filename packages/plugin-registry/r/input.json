@@ -3,11 +3,11 @@
   "name": "input",
   "type": "registry:ui",
   "title": "input",
-  "description": "BB ui \"input\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"input\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/coarse-pointer-sizing",
-    "@bb/motion",
-    "@bb/utils"
+    "@pult/coarse-pointer-sizing",
+    "@pult/motion",
+    "@pult/utils"
   ],
   "files": [
     {

@@ -8,8 +8,8 @@ import {
   it,
   vi,
 } from "vitest";
-import { createMigratedConnection } from "@bb/db/testing";
-import { isThreadTimelineDelta } from "@bb/server-contract";
+import { createMigratedConnection } from "@pult/db/testing";
+import { isThreadTimelineDelta } from "@pult/server-contract";
 import { readJson } from "../../helpers/json.js";
 import { createMockHubSocket } from "../../helpers/mock-hub-socket.js";
 import {

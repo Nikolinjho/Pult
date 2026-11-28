@@ -4,8 +4,8 @@ import {
   updateHost,
   upsertHost,
   type EnvironmentRow,
-} from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
+} from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
 import {
   resolveEnvironmentWorkspaceDisplayKind,
   toEnvironmentResponse,

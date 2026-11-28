@@ -7,7 +7,7 @@ import { createLocalViewUrl } from "./local-view.js";
 
 export const RENDERER_RELOAD_DELAYS_MS = [500, 2_000, 8_000] as const;
 export const RENDERER_CRASH_WINDOW_MS = 5 * 60_000;
-export const CRASH_PAGE_RELOAD_URL = "https://reload.bb-desktop.invalid/";
+export const CRASH_PAGE_RELOAD_URL = "https://reload.pult-desktop.invalid/";
 
 type RendererGoneReason = RenderProcessGoneDetails["reason"];
 
@@ -80,7 +80,7 @@ function crashPageUrl(
   const details =
     automaticReloads === 0
       ? `${cause}.`
-      : `${cause} again after bb reloaded it ${automaticReloads === 1 ? "once" : `${automaticReloads} times`}.`;
+      : `${cause} again after Pult reloaded it ${automaticReloads === 1 ? "once" : `${automaticReloads} times`}.`;
   return createLocalViewUrl({
     viewModel: {
       details,

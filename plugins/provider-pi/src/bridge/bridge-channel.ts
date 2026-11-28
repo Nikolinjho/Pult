@@ -3,10 +3,10 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { createServer, type Socket } from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { experimental_readBoundedLines } from "@get-bb/plugin-sdk/provider-bridge";
+import { experimental_readBoundedLines } from "@pult/plugin-sdk/provider-bridge";
 
-export const PI_BRIDGE_CHANNEL_ENV = "BB_PI_BRIDGE_CHANNEL";
-export const PI_BRIDGE_CHANNEL_TOKEN_ENV = "BB_PI_BRIDGE_CHANNEL_TOKEN";
+export const PI_BRIDGE_CHANNEL_ENV = "PULT_PI_BRIDGE_CHANNEL";
+export const PI_BRIDGE_CHANNEL_TOKEN_ENV = "PULT_PI_BRIDGE_CHANNEL_TOKEN";
 
 interface PiBridgeChannelHandlers {
   onLine: (line: string) => void;
@@ -16,9 +16,9 @@ interface PiBridgeChannelHandlers {
 
 function listenAddress(): { address: string; directory: string | null } {
   if (process.platform === "win32") {
-    return { address: `\\\\.\\pipe\\bb-pi-${randomUUID()}`, directory: null };
+    return { address: `\\\\.\\pipe\\pult-pi-${randomUUID()}`, directory: null };
   }
-  const directory = mkdtempSync(path.join(os.tmpdir(), "bb-pi-"));
+  const directory = mkdtempSync(path.join(os.tmpdir(), "pult-pi-"));
   return { address: path.join(directory, "channel.sock"), directory };
 }
 

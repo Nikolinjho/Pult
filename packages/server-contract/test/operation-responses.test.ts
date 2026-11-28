@@ -1,22 +1,22 @@
 import type {
   RouteDefinition,
   RouteResponseDescriptor,
-} from "@bb/hono-typed-routes";
+} from "@pult/hono-typed-routes";
 import { describe, expect, it } from "vitest";
 import type { CarriesFailureState } from "../src/api/operation.js";
 import { publicApiRoutes } from "../src/public-api.js";
 
 const FAILURE_SHAPED_ROUTES = {
   "post /desktop-browsers/import-cookies":
-    "the desktop import dialog renders the typed { ok: false, reason } outcome per reason; bb browser import-cookies exits non-zero on it",
+    "the desktop import dialog renders the typed { ok: false, reason } outcome per reason; pult browser import-cookies exits non-zero on it",
   "post /server/move":
-    "returns the move's state-machine snapshot; bb server move follows it to a terminal state and exits non-zero on failed",
+    "returns the move's state-machine snapshot; pult server move follows it to a terminal state and exits non-zero on failed",
   "post /server/move/cancel":
     "returns the move's state-machine snapshot after requesting the cancel; failed is a state the move can already be in",
   "post /system/ai-services/test":
-    "a diagnostic probe whose answer is the probed service's result; bb settings ai-services test exits non-zero when it failed",
+    "a diagnostic probe whose answer is the probed service's result; pult settings ai-services test exits non-zero when it failed",
   "post /system/cli-skills/install":
-    "a batch over machines that reports each machine's result; bb skill install-cli-skills exits non-zero when any failed",
+    "a batch over machines that reports each machine's result; pult skill install-cli-skills exits non-zero when any failed",
 } as const;
 
 type RouteLeaves<Value> = Value extends RouteDefinition

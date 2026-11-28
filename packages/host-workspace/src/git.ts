@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
 import type { ExecFileException } from "node:child_process";
-import { execHostFileBuffer, runVcsProcess } from "@bb/process-utils";
+import { execHostFileBuffer, runVcsProcess } from "@pult/process-utils";
 import {
   branchRefCandidates,
   createGitCommandFailedError,
@@ -15,7 +15,7 @@ import {
   runGit,
   trimOutput,
   WorkspaceError,
-} from "bb-environment-provider-host/workspace-git";
+} from "pult-environment-provider-host/workspace-git";
 
 function toExecError(error: unknown): ExecFileException | undefined {
   return error instanceof Error ? (error as ExecFileException) : undefined;

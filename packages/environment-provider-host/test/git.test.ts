@@ -15,7 +15,7 @@ afterEach(async () => {
 });
 
 async function makeTempDir() {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "bb-repo-state-"));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "pult-repo-state-"));
   tempDirs.push(dir);
   return dir;
 }
@@ -23,8 +23,8 @@ async function makeTempDir() {
 async function initRepo() {
   const repoPath = await makeTempDir();
   await runGit(["init", "-b", "main"], { cwd: repoPath });
-  await runGit(["config", "user.name", "BB Tests"], { cwd: repoPath });
-  await runGit(["config", "user.email", "bb@example.com"], { cwd: repoPath });
+  await runGit(["config", "user.name", "Pult Tests"], { cwd: repoPath });
+  await runGit(["config", "user.email", "pult@example.com"], { cwd: repoPath });
   return repoPath;
 }
 

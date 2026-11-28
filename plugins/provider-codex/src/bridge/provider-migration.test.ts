@@ -3,8 +3,8 @@ import { CodexAppServerRpcError } from "./app-server-connection.js";
 import { resumeWithProviderMigration } from "./provider-migration.js";
 
 it.each([
-  ["openai", "bb-account-pool"],
-  ["bb-account-pool", "openai"],
+  ["openai", "pult-account-pool"],
+  ["pult-account-pool", "openai"],
 ])(
   "forks the full existing history from %s into %s",
   async (source, target) => {
@@ -52,7 +52,7 @@ it.each([
     {
       type: "modelProviderMismatch",
       modelProvider: "openai",
-      currentModelProvider: "bb-account-pool",
+      currentModelProvider: "pult-account-pool",
     },
   ],
   [
@@ -60,7 +60,7 @@ it.each([
     {
       type: "modelProviderMismatch",
       modelProvider: "other-provider",
-      currentModelProvider: "bb-account-pool",
+      currentModelProvider: "pult-account-pool",
     },
   ],
   [
@@ -97,7 +97,7 @@ it("returns a failed migration without starting an empty session", async () => {
       new CodexAppServerRpcError("mismatch", -32600, {
         type: "modelProviderMismatch",
         modelProvider: "openai",
-        currentModelProvider: "bb-account-pool",
+        currentModelProvider: "pult-account-pool",
       }),
     )
     .mockRejectedValueOnce(new Error("fork unavailable"));
@@ -119,7 +119,7 @@ it("preserves pool history when direct login no longer configures the pool", asy
     .mockRejectedValueOnce(
       new CodexAppServerRpcError("no longer configured", -32600, {
         type: "modelProviderNotConfigured",
-        modelProvider: "bb-account-pool",
+        modelProvider: "pult-account-pool",
       }),
     )
     .mockResolvedValueOnce({
@@ -145,7 +145,7 @@ it("preserves pool history when direct login no longer configures the pool", asy
 it("does not migrate a missing pool to a different custom provider", async () => {
   const error = new CodexAppServerRpcError("no longer configured", -32600, {
     type: "modelProviderNotConfigured",
-    modelProvider: "bb-account-pool",
+    modelProvider: "pult-account-pool",
   });
   const request = vi.fn().mockRejectedValue(error);
   await expect(
@@ -182,7 +182,7 @@ it("propagates a failed effective-config read without forking", async () => {
   const request = vi.fn().mockRejectedValue(
     new CodexAppServerRpcError("missing pool", -32600, {
       type: "modelProviderNotConfigured",
-      modelProvider: "bb-account-pool",
+      modelProvider: "pult-account-pool",
     }),
   );
   await expect(
@@ -228,14 +228,14 @@ it("rejects a fork that returned the original provider", async () => {
       params: { threadId: "original" },
       request,
       poolSelected: true,
-      currentProvider: async () => "bb-account-pool",
+      currentProvider: async () => "pult-account-pool",
     }),
   ).rejects.toThrow("could not switch");
 });
 
 it("reuses an already pooled session", async () => {
   const pooled = {
-    thread: { id: "original", modelProvider: "bb-account-pool" },
+    thread: { id: "original", modelProvider: "pult-account-pool" },
   };
   const request = vi.fn().mockResolvedValueOnce(pooled);
   await expect(
@@ -244,7 +244,7 @@ it("reuses an already pooled session", async () => {
       params: { threadId: "original" },
       request,
       poolSelected: true,
-      currentProvider: async () => "bb-account-pool",
+      currentProvider: async () => "pult-account-pool",
     }),
   ).resolves.toBe(pooled);
   expect(request).toHaveBeenCalledTimes(1);

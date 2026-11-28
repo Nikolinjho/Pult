@@ -10,7 +10,7 @@ import {
   type ConnectDb,
   type TunnelConnectedLookup,
   first,
-} from "@bb/connect-db";
+} from "@pult/connect-db";
 import { openGateDb } from "./connect-db.js";
 import {
   parseCookie,

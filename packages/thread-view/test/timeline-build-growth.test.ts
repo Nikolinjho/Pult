@@ -2,7 +2,7 @@ import {
   threadScope,
   type ThreadEventFileChange,
   type ThreadEventRow,
-} from "@bb/domain";
+} from "@pult/domain";
 import { expect, it } from "vitest";
 import { EMPTY_ACCEPTED_CLIENT_REQUEST_CONTEXT } from "../src/accepted-client-request-context.js";
 import {

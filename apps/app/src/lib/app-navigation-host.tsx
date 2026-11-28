@@ -12,8 +12,8 @@ import {
 import type {
   ExperimentalFileOpenOptions,
   JsonValue,
-} from "@get-bb/plugin-sdk";
-import type { TerminalSession } from "@bb/server-contract";
+} from "@pult/plugin-sdk";
+import type { TerminalSession } from "@pult/server-contract";
 import type { FileOpenerOverride } from "@/lib/plugin-slot-resolvers";
 import {
   UNAVAILABLE_APP_PANEL_CONTROLLER,

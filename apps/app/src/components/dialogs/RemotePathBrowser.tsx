@@ -12,26 +12,26 @@ import {
   joinHostPath,
   normalizeHostPath,
   normalizeProjectPathInput,
-} from "@bb/domain";
-import type { HostDirectoryListing } from "@bb/server-contract";
-import { Button } from "@bb/shared-ui/button";
+} from "@pult/domain";
+import type { HostDirectoryListing } from "@pult/server-contract";
+import { Button } from "@pult/shared-ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@bb/shared-ui/dropdown-menu";
-import { EmptyState } from "@bb/shared-ui/empty-state";
-import { Icon } from "@bb/shared-ui/icon";
-import { usePointerCoarse } from "@bb/shared-ui/hooks/use-pointer-coarse";
-import { Input } from "@bb/shared-ui/input";
+} from "@pult/shared-ui/dropdown-menu";
+import { EmptyState } from "@pult/shared-ui/empty-state";
+import { Icon } from "@pult/shared-ui/icon";
+import { usePointerCoarse } from "@pult/shared-ui/hooks/use-pointer-coarse";
+import { Input } from "@pult/shared-ui/input";
 import { invalidateHostDirectoryListing } from "@/hooks/cache-owners/host-directory-cache-owner";
 import { useHostDirectory } from "@/hooks/queries/host-queries";
 import { useCompilerSafeVirtualizer } from "@/hooks/useCompilerSafeVirtualizer";
 import { sdk } from "@/lib/sdk";
 import { getMutationErrorMessage } from "@/lib/mutation-errors";
-import { cn } from "@bb/shared-ui/lib/utils";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { cn } from "@pult/shared-ui/lib/utils";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 interface Crumb {
   label: string;

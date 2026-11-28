@@ -1,6 +1,6 @@
 ---
 name: github-pr-status
-description: "Inspect an environment's GitHub pull request, mark it ready or draft, or merge it from the bb CLI; read PR status from another plugin."
+description: "Inspect an environment's GitHub pull request, mark it ready or draft, or merge it from the pult CLI; read PR status from another plugin."
 ---
 
 # GitHub PR Status
@@ -13,10 +13,10 @@ sidebars read their PR status from it. Pending checks re-check about every 30
 seconds in one batched GitHub request per machine.
 
 ```sh
-bb pull-request show <environment-id> [--json]
-bb pull-request ready <environment-id> [--json]
-bb pull-request draft <environment-id> [--json]
-bb pull-request merge <environment-id> [--method merge|squash|rebase] [--json]
+pult pull-request show <environment-id> [--json]
+pult pull-request ready <environment-id> [--json]
+pult pull-request draft <environment-id> [--json]
+pult pull-request merge <environment-id> [--method merge|squash|rebase] [--json]
 ```
 
 - `show` prints the PR number, state, branch, attention, checks, review and
@@ -25,15 +25,15 @@ bb pull-request merge <environment-id> [--method merge|squash|rebase] [--json]
 - `ready` needs a draft PR, `draft` needs an open PR and `merge` needs an open
   PR GitHub reports as mergeable. Each re-reads the PR first and fails with
   the reason otherwise.
-- bb never wakes a machine for PR work. When the environment's machine is
-  suspended or offline, `show` reports the last pull request bb saw for
+- Pult never wakes a machine for PR work. When the environment's machine is
+  suspended or offline, `show` reports the last pull request Pult saw for
   the environment, or `unavailable` when it has none, and the actions fail
   with a message naming the machine.
 - `gh` must be installed and logged in on that machine.
 
 The `showPullRequest` setting (default true) shows the pull request segment
 above the composer. Turn it off with
-`bb plugin config bb--github-pr-status set showPullRequest false`; the Info
+`pult plugin config pult--github-pr-status set showPullRequest false`; the Info
 panel's Pull request row stays.
 
 Other plugins read the same data through RPC. `pullRequests` is a keyed read:
@@ -43,12 +43,12 @@ auto-merge is on, the PR is queued or mergeability is unknown, and about every 5
 
 ```ts
 experimental_useRpcKeyedQuery({
-  pluginId: "bb--github-pr-status",
+  pluginId: "pult--github-pr-status",
   contract,
   method: "pullRequests",
   keys: [environmentId],
 });
 ```
 
-`bb plugin rpc inspect bb--github-pr-status` prints the input and output schemas
+`pult plugin rpc inspect pult--github-pr-status` prints the input and output schemas
 for `pullRequests`, `markReady`, `markDraft` and `merge`.

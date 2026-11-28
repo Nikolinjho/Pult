@@ -6,7 +6,7 @@ import type {
   ServerMoveStatusResponse,
   ServerSweepFailuresResponse,
   ServerSweepRetryResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { signalRequestArgs, type CreateSdkAreaArgs } from "./common.js";
 
 export type {
@@ -21,7 +21,7 @@ export type {
   ServerSweepFailure,
   ServerSweepFailuresResponse,
   ServerSweepRetryResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 
 export interface ServerMoveCheckArgs extends ServerMoveCheckRequest {
   signal?: AbortSignal;
@@ -58,7 +58,7 @@ export interface ExperimentalServerArea {
 }
 
 const EXPORT_FILE_NAME_PATTERN = /filename="([^"]+)"/u;
-const EXPORT_SHA256_HEADER = "x-bb-archive-sha256";
+const EXPORT_SHA256_HEADER = "x-pult-archive-sha256";
 const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/u;
 
 function exportFileName(contentDisposition: string | null): string {
@@ -66,7 +66,7 @@ function exportFileName(contentDisposition: string | null): string {
     contentDisposition === null
       ? null
       : EXPORT_FILE_NAME_PATTERN.exec(contentDisposition);
-  return match?.[1] ?? "bb-server-export";
+  return match?.[1] ?? "pult-server-export";
 }
 
 export function createServerArea(

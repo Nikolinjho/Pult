@@ -3,10 +3,10 @@
   "name": "inline-rename",
   "type": "registry:ui",
   "title": "inline-rename",
-  "description": "BB ui \"inline-rename\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"inline-rename\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/use-compact-viewport",
-    "@bb/use-pointer-coarse"
+    "@pult/use-compact-viewport",
+    "@pult/use-pointer-coarse"
   ],
   "files": [
     {

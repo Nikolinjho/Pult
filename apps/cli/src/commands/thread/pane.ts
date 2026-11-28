@@ -1,8 +1,8 @@
 import { outputJson } from "../../command-result.js";
 import { Command } from "commander";
-import { threadPaneActionSchema } from "@bb/server-contract";
+import { threadPaneActionSchema } from "@pult/server-contract";
 import { action } from "../../action.js";
-import { createCliBbSdk } from "../../client.js";
+import { createCliPultSdk } from "../../client.js";
 import {
   resolveContextThreadId,
   resolveExplicitIdFlag,
@@ -53,7 +53,7 @@ export function registerPaneCommand(
         ) => {
           const paneAction = threadPaneActionSchema.parse(actionInput);
           const target = resolveThreadPaneTarget(id);
-          const result = await createCliBbSdk(getUrl()).threads.paneAction({
+          const result = await createCliPultSdk(getUrl()).threads.paneAction({
             action: paneAction,
             threadId: target.id,
           });

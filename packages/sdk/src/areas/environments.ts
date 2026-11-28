@@ -1,7 +1,7 @@
 import {
   operationResponseSchema,
   type OperationResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { createPluginsArea } from "./plugins.js";
 import { createRetiredEnvironmentMembers } from "./retired-environment-members.js";
 import {
@@ -10,7 +10,7 @@ import {
   type EnvironmentHolder,
   type EnvironmentStatus,
   type JsonValue,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   commitActionResponseSchema,
   updateEnvironmentRequestSchema,
@@ -20,7 +20,7 @@ import {
   type UpdateEnvironmentRequest,
   type WorkspacePathListResponse,
   type SystemEnvironmentProvider,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { signalRequestArgs, type CreateSdkAreaArgs } from "./common.js";
 
 export interface EnvironmentActionArgs {

@@ -5,7 +5,7 @@ import { acquireProjectAttachmentOwnership } from "./project-attachments.js";
 import {
   storedAttachmentPaths,
   type ProjectAttachmentOwnershipMode,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   and,
   desc,
@@ -34,7 +34,7 @@ import type {
   ThreadEventScope,
   ThreadEventScopeKind,
   ThreadEventType,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   LOCAL_AGENT_TASK_TYPE,
   LOCAL_BASH_TASK_TYPE,
@@ -45,7 +45,7 @@ import {
   getThreadEventScopeTurnId,
   parseStoredThreadEvent,
   threadEventTypeValues,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   afterCommit,
   prepareCachedQuery,

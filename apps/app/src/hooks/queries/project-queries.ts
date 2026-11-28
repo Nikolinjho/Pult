@@ -6,8 +6,8 @@ import type {
   ProjectWithThreadsResponse,
   PromptHistoryResponse,
   WorkspacePathListResponse,
-} from "@bb/server-contract";
-import type { FilePreview } from "@bb/client-core";
+} from "@pult/server-contract";
+import type { FilePreview } from "@pult/client-core";
 import { loadFilePreview } from "@/lib/api";
 import {
   buildProjectAttachmentContentUrl,

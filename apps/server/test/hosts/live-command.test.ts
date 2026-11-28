@@ -1,4 +1,4 @@
-import { createEnvironment, getEnvironment } from "@bb/db";
+import { createEnvironment, getEnvironment } from "@pult/db";
 import { buildEnvironmentProvisionCommand } from "../../src/services/threads/thread-create-helpers.js";
 import { describe, expect, it, vi } from "vitest";
 import {

@@ -1,5 +1,5 @@
-import type { ProvisioningTranscriptEntry } from "@bb/domain";
-import { pathExists } from "@bb/process-utils";
+import type { ProvisioningTranscriptEntry } from "@pult/domain";
+import { pathExists } from "@pult/process-utils";
 import {
   type CommitOptions,
   type LocalStateSnapshot,
@@ -7,8 +7,8 @@ import {
   Workspace,
 } from "./host-workspace.js";
 import { inspectGitRepository, type SharedGitRefsSnapshot } from "./git.js";
-import { throwIfProvisionAborted } from "bb-environment-provider-host/transcript";
-import { WorkspaceError } from "bb-environment-provider-host/workspace-git";
+import { throwIfProvisionAborted } from "pult-environment-provider-host/transcript";
+import { WorkspaceError } from "pult-environment-provider-host/workspace-git";
 
 type ProvisionProgressCallback = (entry: ProvisioningTranscriptEntry) => void;
 

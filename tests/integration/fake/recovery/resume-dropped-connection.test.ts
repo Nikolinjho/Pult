@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { hostDaemonSessions } from "@bb/db";
+import { hostDaemonSessions } from "@pult/db";
 import { describe, expect, it } from "vitest";
 import { getThread, sendTextMessage } from "../../helpers/api.js";
 import {

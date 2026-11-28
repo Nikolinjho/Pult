@@ -1,10 +1,10 @@
-// Generates the self-contained `.d.ts` bundles that `bb plugin new` ships into
+// Generates the self-contained `.d.ts` bundles that `pult plugin new` ships into
 // a scaffolded plugin's `types/` directory, so authors get real BbPluginApi /
-// @get-bb/plugin-sdk/app types WITHOUT the (unpublished) @bb/* workspace packages
+// @pult/plugin-sdk/app types WITHOUT the (unpublished) @pult/* workspace packages
 // on disk.
 //
-// rollup-plugin-dts flattens @get-bb/plugin-sdk's own contracts plus every @bb/*
-// type it references (BbSdk, PromptInput, ThreadResponse, …) into the root
+// rollup-plugin-dts flattens @pult/plugin-sdk's own contracts plus every @pult/*
+// type it references (PultSdk, PromptInput, ThreadResponse, …) into the root
 // file. Testing subpaths reuse that already-portable root declaration through
 // the package's own public name instead of flattening the same contracts a
 // second time. Genuine npm packages remain external imports and resolve from
@@ -12,7 +12,7 @@
 //
 // The output, bundled-types/*.d.ts, is NOT committed. It is the package's
 // published `types` surface and a build output of the turbo task
-// `@get-bb/plugin-sdk#build:types`; @bb/templates reads it at scaffold-embed
+// `@pult/plugin-sdk#build:types`; @pult/templates reads it at scaffold-embed
 // time by file path (no package edge, to avoid a dependency cycle), and the
 // in-repo plugins typecheck against it. Unchanged files are not rewritten so
 // mtimes stay stable for watchers.
@@ -65,7 +65,7 @@ const outputs = Object.fromEntries(
 // from the scaffold's devDependencies rather than being inlined.
 const EXTERNAL = [
   /^@tanstack\/react-query($|\/)/,
-  /^@get-bb\/plugin-sdk$/,
+  /^@pult\/plugin-sdk$/,
   /^node:/,
   /^@testing-library\/react($|\/)/,
   /^better-sqlite3/,
@@ -75,9 +75,9 @@ const EXTERNAL = [
   /^zod($|\/)/,
 ];
 
-/** Resolve any `@bb/<pkg>[/<sub>]` to its `source` export target on disk. */
-function resolveBbSource(id) {
-  const match = /^@bb\/([^/]+)(\/.*)?$/.exec(id);
+/** Resolve any `@pult/<pkg>[/<sub>]` to its `source` export target on disk. */
+function resolvePultSource(id) {
+  const match = /^@pult\/([^/]+)(\/.*)?$/.exec(id);
   if (!match) return null;
   const pkgDir = path.join(pkgsDir, match[1]);
   const manifestPath = path.join(pkgDir, "package.json");
@@ -93,7 +93,7 @@ function resolveBbSource(id) {
 }
 
 const inlineWorkspace = {
-  name: "inline-bb-workspace",
+  name: "inline-pult-workspace",
   resolveId(id, importer) {
     // Redirect server-contract's non-portable modules to their loose stubs,
     // whether imported by bare specifier or by a sibling's relative path.
@@ -107,7 +107,7 @@ const inlineWorkspace = {
     }
     const stub = STUBBED_MODULES.get(id);
     if (stub) return stub;
-    return resolveBbSource(id);
+    return resolvePultSource(id);
   },
 };
 
@@ -138,11 +138,11 @@ async function bundle(input) {
 }
 
 const HEADER = [
-  "// Portable type declarations for `@get-bb/plugin-sdk`. Unpublished BB",
+  "// Portable type declarations for `@pult/plugin-sdk`. Unpublished Pult",
   "// workspace contracts are flattened; public subpaths may reuse the",
-  "// package root without requiring any other @bb/* package.",
+  "// package root without requiring any other @pult/* package.",
   "//",
-  "// Confused by the API, or need a symbol that isn't here? Clone the BB repo",
+  "// Confused by the API, or need a symbol that isn't here? Clone the Pult repo",
   "// and read the real source: https://github.com/get-bb/bb",
 ].join("\n");
 

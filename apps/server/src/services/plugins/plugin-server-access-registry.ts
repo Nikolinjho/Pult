@@ -1,5 +1,5 @@
-import type { ServerAccessOrigin } from "@bb/domain";
-import type { ServerAccessProviderDeclaration } from "@get-bb/plugin-sdk";
+import type { ServerAccessOrigin } from "@pult/domain";
+import type { ServerAccessProviderDeclaration } from "@pult/plugin-sdk";
 
 export interface ServerAccessProviderRecord {
   pluginId: string;

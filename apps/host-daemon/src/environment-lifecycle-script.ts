@@ -2,9 +2,9 @@ import { StringDecoder } from "node:string_decoder";
 import {
   DEFAULT_ENV_SETUP_SCRIPT_NAME,
   DEFAULT_ENV_TEARDOWN_SCRIPT_NAME,
-} from "@bb/domain";
+} from "@pult/domain";
 import { operationEnvironment } from "./operation-environment.js";
-import type { HostDaemonContributedEnvEntry } from "@bb/host-daemon-contract";
+import type { HostDaemonContributedEnvEntry } from "@pult/host-daemon-contract";
 import {
   deprioritizeAgentWorkload,
   execPortableFile,
@@ -13,7 +13,7 @@ import {
   spawnPortableOutputProcess,
   supportsProcessGroups,
   type ProcessStopResult,
-} from "@bb/process-utils";
+} from "@pult/process-utils";
 import {
   findGitBashProcessGroup,
   stopGitBashProcessGroup,
@@ -21,15 +21,15 @@ import {
 import fs from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import path from "node:path";
-import { WorkspaceError } from "bb-environment-provider-host/git";
-import { createTerminalOutputLineReader } from "bb-environment-provider-host/terminal-output";
+import { WorkspaceError } from "pult-environment-provider-host/git";
+import { createTerminalOutputLineReader } from "pult-environment-provider-host/terminal-output";
 import {
   createProvisionCancelledError,
   emitOutput,
   emitStep,
   throwIfProvisionAborted,
   type ProgressCallback,
-} from "bb-environment-provider-host/transcript";
+} from "pult-environment-provider-host/transcript";
 
 export interface RunSetupScriptArgs {
   workspacePath: string;
@@ -70,7 +70,7 @@ export function buildLifecycleScriptCommand(
     if (args.windowsBashPath === null) {
       throw new WorkspaceError(
         "setup_script_failed",
-        `${args.scriptName} needs Git for Windows: bb runs ${args.kind} scripts with the bash that Git installs, and it could not find one.`,
+        `${args.scriptName} needs Git for Windows: Pult runs ${args.kind} scripts with the bash that Git installs, and it could not find one.`,
       );
     }
     return {
@@ -92,7 +92,7 @@ export function buildLifecycleScriptCommand(
 export class LifecycleScriptTerminationUnverifiedError extends Error {
   constructor(scriptName: string) {
     super(
-      `${scriptName} was stopped, but bb could not confirm that all of its processes exited`,
+      `${scriptName} was stopped, but Pult could not confirm that all of its processes exited`,
     );
     this.name = "LifecycleScriptTerminationUnverifiedError";
   }

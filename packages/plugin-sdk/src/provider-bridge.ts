@@ -1,16 +1,16 @@
 /**
- * `@get-bb/plugin-sdk/provider-bridge` — the published authoring surface for a provider
+ * `@pult/plugin-sdk/provider-bridge` — the published authoring surface for a provider
  * bridge.
  *
- * A provider bridge ships inside its plugin's `bb.host` artifact, and a host
- * artifact may not import private `@bb/*` workspace packages: an external
+ * A provider bridge ships inside its plugin's `pult.host` artifact, and a host
+ * artifact may not import private `@pult/*` workspace packages: an external
  * plugin cannot resolve them. Everything a bridge needs therefore has to be
  * reachable through this package, which is why this module exists — it is the
  * bridge half of the same facade the root export already is for
- * `BbPluginApi`/`@bb/domain` types.
+ * `BbPluginApi`/`@pult/domain` types.
  *
- * Curated by hand, never `export *`. The list below is the surface bb promises
- * bridge authors; a name that is not here is bb-internal and may move. It is
+ * Curated by hand, never `export *`. The list below is the surface Pult promises
+ * bridge authors; a name that is not here is pult-internal and may move. It is
  * grouped the way a bridge consumes it:
  *
  *   1. the bridge entry contract (how a module declares itself a bridge),
@@ -22,17 +22,17 @@
  *
  * On (4): the protocol owns its own timeline vocabulary (the delta grammar in
  * section 2) — bridges no longer construct `ThreadEvent`s, so the domain
- * event vocabulary is NOT re-exported here. What remains from `@bb/domain` is
+ * event vocabulary is NOT re-exported here. What remains from `@pult/domain` is
  * the command-plane and interaction surface the protocol's params are made of
  * (PromptInput, permission/interaction payloads, dynamic tools, rate limits,
  * reasoning levels) plus the enum/status types the delta shapes reference
  * (item status, turn status, plan steps, usage breakdowns). Those live in
- * `@bb/domain` — bb's persisted vocabulary shared by the server, the app and
+ * `@pult/domain` — Pult's persisted vocabulary shared by the server, the app and
  * the runtime — so the SDK names them here and the published bundle inlines
  * them, exactly as the root export already does for `PromptInput` and
  * friends.
  *
- * Runtime, not stubs: unlike `@get-bb/plugin-sdk` and `@get-bb/plugin-sdk/host`
+ * Runtime, not stubs: unlike `@pult/plugin-sdk` and `@pult/plugin-sdk/host`
  * — whose host-artifact members are build-time stubs because their real
  * implementations belong to the server — everything here is pure schema and
  * pure helper code with no daemon-pinned behavior, so a bridge artifact simply
@@ -46,12 +46,12 @@
 export {
   PROVIDER_BRIDGE_EXPORT_NAME,
   experimental_defineProviderBridge,
-} from "@bb/provider-bridge-protocol/bridge-kit";
+} from "@pult/provider-bridge-protocol/bridge-kit";
 export type {
   ProviderBridgeContext,
   ProviderBridgeDefinition,
   ProviderBridgeEntry,
-} from "@bb/provider-bridge-protocol/bridge-kit";
+} from "@pult/provider-bridge-protocol/bridge-kit";
 
 // ---------------------------------------------------------------------------
 // 2. The Provider Bridge Protocol
@@ -120,7 +120,7 @@ export {
   threadUnarchiveParamsSchema,
   turnStartParamsSchema,
   turnSteerParamsSchema,
-} from "@bb/provider-bridge-protocol";
+} from "@pult/provider-bridge-protocol";
 export type {
   BridgeCapabilities,
   BridgeExecutionOptions,
@@ -164,7 +164,7 @@ export type {
   ThreadDelta,
   ThreadDeltaKind,
   ThreadDeltaNotificationParams,
-} from "@bb/provider-bridge-protocol";
+} from "@pult/provider-bridge-protocol";
 
 // ---------------------------------------------------------------------------
 // 3. The bridge kit
@@ -237,7 +237,7 @@ export {
   withoutBridgeRuntimeEnv,
   ProviderRequestDecodeError,
   ProviderResponseEncodeError,
-} from "@bb/provider-bridge-protocol/bridge-kit";
+} from "@pult/provider-bridge-protocol/bridge-kit";
 export type {
   BoundedLineReaderArgs,
   BridgeJsonRpcResponse,
@@ -257,21 +257,21 @@ export type {
   UnansweredInteractionAnswer,
   UnansweredInteractionCause,
   UnansweredInteractionWarningArgs,
-} from "@bb/provider-bridge-protocol/bridge-kit";
+} from "@pult/provider-bridge-protocol/bridge-kit";
 
 /**
  * A bridge that supervises child processes builds their environment with this
  * one allowlist function rather than handing them the daemon's own env
  * (incident rule: ambient env leaks).
  */
-export { sanitizeInheritedChildProcessEnv } from "@bb/process-utils";
+export { sanitizeInheritedChildProcessEnv } from "@pult/process-utils";
 
 /**
  * Spawns a provider CLI by name the way the daemon does: on Windows it resolves
  * PATH and PATHEXT, runs npm `.cmd` shims, and opens no console window. Use it
  * in place of `node:child_process` `spawn` for a provider executable.
  */
-export { spawnPortableProcess as experimental_spawnPortableProcess } from "@bb/process-utils";
+export { spawnPortableProcess as experimental_spawnPortableProcess } from "@pult/process-utils";
 
 /**
  * Ends a child started with `experimental_spawnPortableProcess`. On Windows it
@@ -279,15 +279,15 @@ export { spawnPortableProcess as experimental_spawnPortableProcess } from "@bb/p
  * the child a `cmd.exe` wrapper and Windows delivers no signals; elsewhere it
  * sends `signal` to the child. Use it in place of `child.kill(signal)`.
  */
-export { killPortableProcess as experimental_killPortableProcess } from "@bb/process-utils";
+export { killPortableProcess as experimental_killPortableProcess } from "@pult/process-utils";
 
 /**
- * Serializes one JSON-RPC message for a provider's stdin the way bb's runtime
+ * Serializes one JSON-RPC message for a provider's stdin the way Pult's runtime
  * does, replacing any lone surrogate in a string with U+FFFD so strict JSON
  * parsers such as Codex's accept the line. Experimental: see
  * docs/api_to_audit.md.
  */
-export { serializeJsonRpcLine as experimental_serializeJsonRpcLine } from "@bb/provider-bridge-protocol/bridge-kit";
+export { serializeJsonRpcLine as experimental_serializeJsonRpcLine } from "@pult/provider-bridge-protocol/bridge-kit";
 
 // ---------------------------------------------------------------------------
 // 4. The domain vocabulary the protocol's payloads reference
@@ -344,7 +344,7 @@ export {
   removeCommandMentionsFromPromptInput,
   runtimePermissionScopeValues,
   toPositiveNumber,
-} from "@bb/domain";
+} from "@pult/domain";
 export type {
   ApprovalInteractionOutcome,
   ApprovalPendingInteractionPayload,
@@ -399,7 +399,7 @@ export type {
   WorkflowAgentState,
   WorkflowPhaseSnapshot,
   WorkflowProgressSnapshot,
-} from "@bb/domain";
+} from "@pult/domain";
 
 // ---------------------------------------------------------------------------
 // 5. Scheduled removals (next major)
@@ -416,13 +416,13 @@ export type {
  * The ACP launch spec and its normalizer, once a host-daemon wire shape. The
  * schema now lives with the ACP bridge kit — a plugin that declares an ACP
  * agent reads `experimental_acpLaunchSpecSchema` / `AcpLaunchSpec` from
- * `@get-bb/plugin-sdk/provider-bridge/acp` instead.
+ * `@pult/plugin-sdk/provider-bridge/acp` instead.
  */
 export {
   acpLaunchSpecSchema as hostDaemonAcpLaunchSpecSchema,
   normalizeAcpLaunchSpec as normalizeHostDaemonAcpLaunchSpec,
-} from "@bb/provider-bridge-acp/launch-spec";
-export type { AcpLaunchSpec as HostDaemonAcpLaunchSpec } from "@bb/provider-bridge-acp/launch-spec";
+} from "@pult/provider-bridge-acp/launch-spec";
+export type { AcpLaunchSpec as HostDaemonAcpLaunchSpec } from "@pult/provider-bridge-acp/launch-spec";
 
 /**
  * The Claude Code task-tool names and outputs core once shared with the
@@ -440,11 +440,11 @@ export {
   type ContextSnapshot,
   type ContextCategory,
   type ContextEntry,
-} from "@bb/domain";
+} from "@pult/domain";
 
 export {
   scanSkillFiles as experimental_scanSkillFiles,
   selectedSkillMentions as experimental_selectedSkillMentions,
   type SkillScanRoot as ExperimentalSkillScanRoot,
   type IndexedSkillFile as ExperimentalIndexedSkillFile,
-} from "@bb/skill-index";
+} from "@pult/skill-index";

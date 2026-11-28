@@ -18,13 +18,13 @@ import {
   sha256Hex,
   user,
   first,
-} from "@bb/connect-db";
+} from "@pult/connect-db";
 import type {
   ConnectDb,
   LabelAvailability,
   MachineKind,
   TunnelConnectedLookup,
-} from "@bb/connect-db";
+} from "@pult/connect-db";
 import { generateConnectCode, generateToken } from "./tokens.js";
 
 export interface Deps {

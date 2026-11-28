@@ -1,5 +1,5 @@
-import { getThread, hostDaemonSessions } from "@bb/db";
-import { HOST_DAEMON_PROTOCOL_VERSION } from "@bb/host-daemon-contract";
+import { getThread, hostDaemonSessions } from "@pult/db";
+import { HOST_DAEMON_PROTOCOL_VERSION } from "@pult/host-daemon-contract";
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {

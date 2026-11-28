@@ -1,4 +1,4 @@
-import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import type { BbPluginApi } from "@pult/plugin-sdk";
 
 const FIVE_HOURS = 5 * 60 * 60_000;
 const ONE_WEEK = 7 * 24 * 60 * 60_000;

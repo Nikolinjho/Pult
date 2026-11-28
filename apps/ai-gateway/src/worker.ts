@@ -1,8 +1,8 @@
 import {
   SERVER_CREDENTIAL_CACHE_TTL_MS,
   ServerCredentialCache,
-} from "@bb/connect-db";
-import { openConnectDb } from "@bb/connect-db-pg";
+} from "@pult/connect-db";
+import { openConnectDb } from "@pult/connect-db-pg";
 import { type Env, type GatewayConfig, parseGatewayConfig } from "./config.js";
 import { routeGatewayRequest, unavailableResponse } from "./gateway.js";
 import { pruneAiUsage } from "./metering.js";

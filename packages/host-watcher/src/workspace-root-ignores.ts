@@ -1,7 +1,7 @@
 import {
   execHostFileCallback as execFile,
   runVcsProcess,
-} from "@bb/process-utils";
+} from "@pult/process-utils";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { toWatchErrorMessage } from "./watch-error.js";

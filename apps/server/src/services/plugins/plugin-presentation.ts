@@ -1,6 +1,6 @@
-import type { ThreadEventItemPresentation } from "@bb/domain";
-import { isNamespacedGlyph, isPluginOwnedIconPath } from "@bb/domain";
-import type { PluginRowPresentation } from "@get-bb/plugin-sdk";
+import type { ThreadEventItemPresentation } from "@pult/domain";
+import { isNamespacedGlyph, isPluginOwnedIconPath } from "@pult/domain";
+import type { PluginRowPresentation } from "@pult/plugin-sdk";
 
 export const GENERIC_PLUGIN_GLYPH = "Toolbox";
 

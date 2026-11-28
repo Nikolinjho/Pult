@@ -1,4 +1,4 @@
-import type { HostDaemonDaemonWsMessage } from "@bb/host-daemon-contract";
+import type { HostDaemonDaemonWsMessage } from "@pult/host-daemon-contract";
 
 export interface QueuedSessionPayload {
   bytes: number;

@@ -4,7 +4,7 @@ import {
   deleteThreadEventSuffixInTransaction,
   updateThread,
   type DbConnection,
-} from "@bb/db";
+} from "@pult/db";
 import {
   expectCachedReadsMatchUncachedBuilds,
   fillHistoryGaps,

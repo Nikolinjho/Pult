@@ -1,11 +1,11 @@
-import { getAiServiceSelections } from "@bb/db";
+import { getAiServiceSelections } from "@pult/db";
 import type {
   AiServiceSelection,
   AiServiceStatus,
   AiTask,
   AiTextTask,
   JsonObject,
-} from "@bb/domain";
+} from "@pult/domain";
 import type { LoggedWorkSessionDeps } from "../../types.js";
 import { runtimeErrorLogFields } from "../lib/error-log-fields.js";
 import { cleanGeneratedLine } from "./ai-reply.js";
@@ -77,7 +77,7 @@ export function orderedAiServices(
     .list()
     .sort(
       (a, b) =>
-        Number(b.pluginId === "bb-ai") - Number(a.pluginId === "bb-ai") ||
+        Number(b.pluginId === "pult-ai") - Number(a.pluginId === "pult-ai") ||
         compareIds(a.pluginId, b.pluginId) ||
         compareIds(a.id, b.id),
     );

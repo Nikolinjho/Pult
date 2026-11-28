@@ -6,8 +6,8 @@ import type {
   Thread,
   ThreadEventRow,
   ThreadStatus,
-} from "@bb/domain";
-import { createPublicApiClient } from "@bb/server-contract";
+} from "@pult/domain";
+import { createPublicApiClient } from "@pult/server-contract";
 import {
   previewThreadText,
   stringifyThreadEventData,

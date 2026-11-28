@@ -14,11 +14,11 @@ import {
   listRetryableFailedQueuedThreadMessages,
   listThreadIdsWithAppUpdateQueueWaits,
   listThreadIdsWithHostOfflineQueueWaits,
-} from "@bb/db";
+} from "@pult/db";
 import {
   QUEUED_MESSAGE_PLUGIN_WAIT_HOLDER_PREFIX,
   type QueuedMessageWaitingOnKind,
-} from "@bb/domain";
+} from "@pult/domain";
 import type { LoggedPendingInteractionWorkSessionDeps } from "../../types.js";
 import { deferAfterResponse } from "../lib/response-deferral.js";
 import {

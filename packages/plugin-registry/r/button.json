@@ -3,14 +3,14 @@
   "name": "button",
   "type": "registry:ui",
   "title": "button",
-  "description": "BB ui \"button\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"button\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "dependencies": [
     "@radix-ui/react-slot",
     "class-variance-authority"
   ],
   "registryDependencies": [
-    "@bb/motion",
-    "@bb/utils"
+    "@pult/motion",
+    "@pult/utils"
   ],
   "files": [
     {

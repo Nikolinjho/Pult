@@ -19,8 +19,8 @@ import {
   noopNotifier,
   startWalCheckpointer,
   upsertHost,
-} from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
+} from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
 import type { ServerLogger } from "../../src/types.js";
 import {
   runDatabaseMaintenanceSweep,
@@ -71,12 +71,12 @@ function createCapturingServerLogger() {
 }
 
 function createTempDatabasePath(): TempDatabasePath {
-  const dir = mkdtempSync(join(tmpdir(), "bb-server-db-maintenance-"));
+  const dir = mkdtempSync(join(tmpdir(), "pult-server-db-maintenance-"));
   return {
     cleanup(): void {
       rmSync(dir, { force: true, recursive: true });
     },
-    dbPath: join(dir, "bb.db"),
+    dbPath: join(dir, "pult.db"),
   };
 }
 

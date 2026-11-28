@@ -1,14 +1,14 @@
 {
-  "name": "bb-plugin-bb--provider-usage",
+  "name": "pult-plugin-pult--provider-usage",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "View provider usage in plugin settings and an optional sidebar footer card",
   "engines": {
-    "bb": ">=0.0",
+    "pult": ">=0.0",
     "bbPluginSdk": ">=0.4.90"
   },
-  "bb": {
+  "pult": {
     "name": "Provider usage",
     "description": "View provider usage in plugin settings and an optional sidebar footer card.",
     "branding": {
@@ -18,22 +18,22 @@
     "app": "./app.tsx"
   },
   "keywords": [
-    "bb-plugin"
+    "pult-plugin"
   ],
   "scripts": {
     "test": "vitest run --config vitest.config.ts",
     "typecheck": "tsrs --noEmit",
     "lint:type-aware": "oxlint -c ../../.oxlintrc.type-aware.json",
     "lint": "oxlint --ignore-pattern node_modules --ignore-pattern dist .",
-    "prepare:bundled": "bb-plugin-build prepare-bundled"
+    "prepare:bundled": "pult-plugin-build prepare-bundled"
   },
   "dependencies": {
-    "@bb/shared-ui": "workspace:*",
+    "@pult/shared-ui": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@bb/plugin-build": "workspace:*",
-    "@get-bb/plugin-sdk": "workspace:*",
+    "@pult/plugin-build": "workspace:*",
+    "@pult/plugin-sdk": "workspace:*",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/better-sqlite3": "^7.6.13",

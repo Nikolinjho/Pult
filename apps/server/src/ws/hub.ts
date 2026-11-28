@@ -15,15 +15,15 @@ import {
   type ThreadChangeMetadata,
   type ThreadEventType,
   type ThreadTimelineSubscriptionTarget,
-} from "@bb/domain";
-import type { DbNotifier } from "@bb/db";
+} from "@pult/domain";
+import type { DbNotifier } from "@pult/db";
 import type {
   HostPlatform,
   HostDaemonOnlineRpcRequestMessage,
   HostDaemonOnlineRpcResponseMessage,
   HostDaemonServerWsMessage,
   HostDaemonSessionCloseReason,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import {
   pluginSignalSchema,
   serverMessageSchema,
@@ -35,7 +35,7 @@ import {
   type ThreadOpenFile,
   type ThreadOpenSplit,
   type TerminalServerMessage,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { COMPRESSED_SEND } from "./compression.js";
 import {
   WatchedTargetRegistry,

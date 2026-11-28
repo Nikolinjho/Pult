@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, screen } from "@testing-library/react";
-import { renderSlot } from "@get-bb/plugin-sdk/testing/app";
+import { renderSlot } from "@pult/plugin-sdk/testing/app";
 import { afterEach, describe, expect, it } from "vitest";
 import { CodexGoalBanner } from "./goal-card.js";
 
@@ -36,7 +36,7 @@ function renderGoal(state: unknown) {
 }
 
 describe("Codex Goal banner", () => {
-  it("shows a paused Goal with its usage and clears it through bb", async () => {
+  it("shows a paused Goal with its usage and clears it through Pult", async () => {
     const slot = renderGoal(PAUSED_GOAL);
 
     const card = screen.getByRole("region", { name: "Goal" });

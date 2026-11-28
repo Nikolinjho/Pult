@@ -2,7 +2,7 @@ import type {
   InstalledPlugin,
   PluginInstallJob,
   PluginInstallJobTarget,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { createJobRegistry } from "../lib/job-registry.js";
 import { runCancellableInstall } from "./install-cancellation.js";
 

@@ -119,7 +119,7 @@ jobs:
         if: steps.dependencies.outputs.active == 'true'
         timeout-minutes: 5
         shell: bash
-        run: bash .github/actions/setup-workspace/install-dependencies.sh --ignore-scripts --filter '!@bb/mobile'
+        run: bash .github/actions/setup-workspace/install-dependencies.sh --ignore-scripts --filter '!@pult/mobile'
       - name: Detach populated dependency image
         if: steps.dependencies.outputs.active == 'true'
         timeout-minutes: 1
@@ -129,7 +129,7 @@ jobs:
         timeout-minutes: 1
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          path: ${{ runner.temp }}/bb-dependencies.vhdx
+          path: ${{ runner.temp }}/pult-dependencies.vhdx
           key: ${{ steps.dependencies.outputs.key }}
 
   windows-foundation:
@@ -175,13 +175,13 @@ jobs:
         shell: bash
         env:
           TURBO_CACHE_RESTORE_OUTCOME: ${{ steps.cache.outcome }}
-        run: bash .github/actions/setup-workspace/install-dependencies.sh --ignore-scripts --filter bb --filter "@bb/process-utils..." --filter "@bb/host-workspace..." --filter "@bb/host-watcher..." --filter "@bb/agent-runtime..." --filter "@bb/provider-bridge-protocol..." --filter "@bb/provider-bridge-acp..." --filter "@bb/host-daemon-contract..." --filter "@bb/config..." --filter "@bb/db..." --filter "bb-plugin-provider-acp..." --filter "bb-plugin-provider-codex..." --filter "bb-plugin-provider-claude-code..." --filter "bb-plugin-echo-provider..." --filter "@bb/app..."
+        run: bash .github/actions/setup-workspace/install-dependencies.sh --ignore-scripts --filter pult --filter "@pult/process-utils..." --filter "@pult/host-workspace..." --filter "@pult/host-watcher..." --filter "@pult/agent-runtime..." --filter "@pult/provider-bridge-protocol..." --filter "@pult/provider-bridge-acp..." --filter "@pult/host-daemon-contract..." --filter "@pult/config..." --filter "@pult/db..." --filter "pult-plugin-provider-acp..." --filter "pult-plugin-provider-codex..." --filter "pult-plugin-provider-claude-code..." --filter "pult-plugin-echo-provider..." --filter "@pult/app..."
 
       - name: Lint and test foundation packages
         shell: bash
         env:
-          BB_TEST_DURATIONS_DIR: ${{ github.workspace }}/.test-durations
-        run: pnpm exec turbo run lint test --filter=@bb/process-utils --filter=@bb/host-workspace --filter=@bb/host-watcher --filter=@bb/agent-runtime --filter=@bb/provider-bridge-protocol --filter=@bb/provider-bridge-acp --filter=@bb/host-daemon-contract --filter=@bb/config --filter=@bb/db --cache-dir="${TURBO_CACHE_DIR:-.turbo/cache}" --continue --concurrency=2 --output-logs=new-only --summarize
+          PULT_TEST_DURATIONS_DIR: ${{ github.workspace }}/.test-durations
+        run: pnpm exec turbo run lint test --filter=@pult/process-utils --filter=@pult/host-workspace --filter=@pult/host-watcher --filter=@pult/agent-runtime --filter=@pult/provider-bridge-protocol --filter=@pult/provider-bridge-acp --filter=@pult/host-daemon-contract --filter=@pult/config --filter=@pult/db --cache-dir="${TURBO_CACHE_DIR:-.turbo/cache}" --continue --concurrency=2 --output-logs=new-only --summarize
 
       - name: Upload test timings
         if: ${{ !cancelled() }}
@@ -254,7 +254,7 @@ jobs:
         env:
           TURBO_CACHE_RESTORE_OUTCOME: ${{ steps.cache.outcome }}
           PNPM_CACHE_RESTORE_OUTCOME: ${{ steps.pnpm-cache.outcome }}
-        run: bash .github/actions/setup-workspace/install-dependencies.sh --ignore-scripts --filter '!@bb/mobile'
+        run: bash .github/actions/setup-workspace/install-dependencies.sh --ignore-scripts --filter '!@pult/mobile'
 
       - name: Restore npm package downloads
         id: npm-downloads
@@ -262,9 +262,9 @@ jobs:
         continue-on-error: true
         uses: ./.github/actions/cache-npm-downloads
 
-      - name: Build bb-app and smoke its workspace and tarball
+      - name: Build pult-app and smoke its workspace and tarball
         shell: bash
-        run: pnpm exec turbo run smoke:boot smoke:tarball --filter=bb-app --cache-dir="${TURBO_CACHE_DIR:-.turbo/cache}" --output-logs=new-only --continue=dependencies-successful
+        run: pnpm exec turbo run smoke:boot smoke:tarball --filter=pult-app --cache-dir="${TURBO_CACHE_DIR:-.turbo/cache}" --output-logs=new-only --continue=dependencies-successful
 
       - name: Save newly populated npm downloads
         if: steps.npm-downloads.outcome == 'success' && steps.npm-downloads.outputs.cache-hit != 'true'
@@ -312,7 +312,7 @@ jobs:
         uses: ./.github/actions/windows-dependency-cache
 
       - name: Restore React Compiler cache
-        if: ${{ contains(matrix.filter, '--filter=@bb/demo-server') }}
+        if: ${{ contains(matrix.filter, '--filter=@pult/demo-server') }}
         timeout-minutes: 1
         continue-on-error: true
         uses: ./.github/actions/cache-react-compiler
@@ -350,9 +350,9 @@ jobs:
         run: |
           filters=()
           if [[ "$APP_SHARD" == "true" ]]; then
-            filters=(--filter bb --filter '@bb/app...' --filter '@bb/db...')
+            filters=(--filter pult --filter '@pult/app...' --filter '@pult/db...')
           elif [[ "$SERVER_SHARD" == "true" ]]; then
-            filters=(--filter bb --filter '@bb/server...' --filter '@bb/host-daemon...' --filter '@bb/app...' --filter 'bb-plugin-*...')
+            filters=(--filter pult --filter '@pult/server...' --filter '@pult/host-daemon...' --filter '@pult/app...' --filter 'pult-plugin-*...')
           elif [[ "$PLUGIN_SHARD" == "true" || "$OTHER_PACKAGES_SHARD" == "true" ]]; then
             read -r -a selected_filters <<< "$TEST_FILTERS"
             selection=$(pnpm list "${selected_filters[@]}" --depth -1 --json)
@@ -363,16 +363,16 @@ jobs:
                 console.log(pkg.name);
               }
             ' "$selection")
-            filters=(--filter bb --filter '@bb/app...' --filter '@bb/db...')
+            filters=(--filter pult --filter '@pult/app...' --filter '@pult/db...')
             if [[ "$OTHER_PACKAGES_SHARD" == "true" ]]; then
-              filters+=(--filter '@bb/server...' --filter '@bb/cli...' --filter 'bb-plugin-provider-*...')
+              filters+=(--filter '@pult/server...' --filter '@pult/cli...' --filter 'pult-plugin-provider-*...')
             fi
             while IFS= read -r package; do
               [[ -z "$package" ]] && continue
               filters+=(--filter "$package...")
             done <<< "$packages"
           elif [[ "$MOBILE_TESTS" != "true" ]]; then
-            filters=(--filter '!@bb/mobile')
+            filters=(--filter '!@pult/mobile')
           fi
           bash .github/actions/setup-workspace/install-dependencies.sh --ignore-scripts "${filters[@]}"
 
@@ -384,11 +384,11 @@ jobs:
           version: "1.3.14"
 
       - name: Prepare plugin SDK runtime
-        if: ${{ matrix.shard == 'plugins-2' && contains(matrix.filter, '--filter=bb-plugin-*') }}
+        if: ${{ matrix.shard == 'plugins-2' && contains(matrix.filter, '--filter=pult-plugin-*') }}
         shell: cmd
         run: |
           if not defined TURBO_CACHE_DIR set TURBO_CACHE_DIR=.turbo/cache
-          pnpm exec turbo run build --filter=@get-bb/plugin-sdk --cache-dir="%TURBO_CACHE_DIR%" --output-logs=new-only --summarize --concurrency=2
+          pnpm exec turbo run build --filter=@pult/plugin-sdk --cache-dir="%TURBO_CACHE_DIR%" --output-logs=new-only --summarize --concurrency=2
 
       - name: Test on Windows
         shell: cmd
@@ -396,8 +396,8 @@ jobs:
           VITEST_MAX_WORKERS: ${{ startsWith(matrix.shard, 'app-') && '8' || '' }}
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
-          BB_CI_TEST_SHARD: ${{ matrix.vitestShard }}
-          BB_TEST_DURATIONS_DIR: ${{ github.workspace }}/.test-durations
+          PULT_CI_TEST_SHARD: ${{ matrix.vitestShard }}
+          PULT_TEST_DURATIONS_DIR: ${{ github.workspace }}/.test-durations
         run: |
           if not defined TURBO_CACHE_DIR set TURBO_CACHE_DIR=.turbo/cache
           pnpm exec turbo run test ${{ matrix.filter }} --cache-dir="%TURBO_CACHE_DIR%" --continue --output-logs=new-only --summarize --concurrency=${{ matrix.concurrency }}
@@ -527,7 +527,7 @@ jobs:
       # default vs 90 s / 58 s at four.
       - name: Build plugin SDK for version validation
         if: ${{ fromJSON(needs.plan.outputs.selection).sdkBuild }}
-        run: pnpm exec turbo run build --filter=@get-bb/plugin-sdk --cache-dir="${TURBO_CACHE_DIR:-.turbo/cache}" --output-logs=new-only --concurrency=4
+        run: pnpm exec turbo run build --filter=@pult/plugin-sdk --cache-dir="${TURBO_CACHE_DIR:-.turbo/cache}" --output-logs=new-only --concurrency=4
 
       # A published version whose packed files or consumer-facing manifest
       # fields changed is a hard failure; an unreachable registry or a failed
@@ -594,7 +594,7 @@ jobs:
           pnpm-version: ${{ env.PNPM_VERSION }}
 
       - name: Restore React Compiler cache
-        if: ${{ contains(matrix.filter, '--filter=@bb/demo-server') }}
+        if: ${{ contains(matrix.filter, '--filter=@pult/demo-server') }}
         timeout-minutes: 1
         continue-on-error: true
         uses: ./.github/actions/cache-react-compiler
@@ -622,16 +622,16 @@ jobs:
           TURBO_CACHE_RESTORE_OUTCOME: ${{ steps.cache.outcome }}
           PNPM_CACHE_RESTORE_OUTCOME: ${{ steps.pnpm-cache.outcome }}
           APP_SHARD: ${{ startsWith(matrix.shard, 'app-') }}
-          DEMO_ONLY: ${{ matrix.filter == '--filter=@bb/demo-server' }}
+          DEMO_ONLY: ${{ matrix.filter == '--filter=@pult/demo-server' }}
           MOBILE_TESTS: ${{ matrix.mobile }}
         run: |
           filters=()
           if [[ "$APP_SHARD" == "true" ]]; then
-            filters=(--ignore-scripts --filter bb --filter '@bb/app...' --filter '@bb/db...')
+            filters=(--ignore-scripts --filter pult --filter '@pult/app...' --filter '@pult/db...')
           elif [[ "$DEMO_ONLY" == "true" ]]; then
-            filters=(--ignore-scripts --filter bb --filter '@bb/demo-server...' --filter '@bb/db...')
+            filters=(--ignore-scripts --filter pult --filter '@pult/demo-server...' --filter '@pult/db...')
           elif [[ "$MOBILE_TESTS" != "true" ]]; then
-            filters=(--filter '!@bb/mobile')
+            filters=(--filter '!@pult/mobile')
           fi
           bash .github/actions/setup-workspace/install-dependencies.sh "${filters[@]}"
 
@@ -643,28 +643,28 @@ jobs:
           version: "1.3.14"
 
       - name: Install Electron runtime libraries
-        if: ${{ contains(matrix.filter, '--filter=@bb/desktop') }}
+        if: ${{ contains(matrix.filter, '--filter=@pult/desktop') }}
         run: |
           bash .github/actions/setup-workspace/install-electron-libraries.sh
-          ELECTRON_RUN_AS_NODE=1 pnpm --filter @bb/desktop exec electron --version
+          ELECTRON_RUN_AS_NODE=1 pnpm --filter @pult/desktop exec electron --version
 
       - name: Test
         env:
-          BB_CI_TEST_SHARD: ${{ matrix.vitestShard }}
-          BB_QUERY_PLAN_EXECUTED: .query-plan/executed.jsonl
-          BB_TEST_DURATIONS_DIR: ${{ github.workspace }}/.test-durations
+          PULT_CI_TEST_SHARD: ${{ matrix.vitestShard }}
+          PULT_QUERY_PLAN_EXECUTED: .query-plan/executed.jsonl
+          PULT_TEST_DURATIONS_DIR: ${{ github.workspace }}/.test-durations
           VITEST_MAX_WORKERS: ${{ (startsWith(matrix.shard, 'server-') || matrix.shard == 'integration') && '4' || '2' }}
-        run: ${{ contains(matrix.filter, '--filter=@bb/desktop') && 'xvfb-run -a' || '' }} pnpm exec turbo run test ${{ matrix.filter }} --cache-dir="${TURBO_CACHE_DIR:-.turbo/cache}" --output-logs=new-only --summarize --concurrency=4
+        run: ${{ contains(matrix.filter, '--filter=@pult/desktop') && 'xvfb-run -a' || '' }} pnpm exec turbo run test ${{ matrix.filter }} --cache-dir="${TURBO_CACHE_DIR:-.turbo/cache}" --output-logs=new-only --summarize --concurrency=4
 
       - name: Test native browser address interactions
-        if: ${{ contains(matrix.filter, '--filter=@bb/desktop') }}
-        run: xvfb-run -a pnpm exec turbo run smoke:browser-address --filter=@bb/desktop --output-logs=new-only
+        if: ${{ contains(matrix.filter, '--filter=@pult/desktop') }}
+        run: xvfb-run -a pnpm exec turbo run smoke:browser-address --filter=@pult/desktop --output-logs=new-only
 
       - name: List query functions
-        if: ${{ contains(matrix.filter, '--filter=@bb/db') }}
+        if: ${{ contains(matrix.filter, '--filter=@pult/db') }}
         run: |
           mkdir -p packages/db/.query-plan
-          pnpm --filter @bb/db --silent list:query-functions > packages/db/.query-plan/query-functions.json
+          pnpm --filter @pult/db --silent list:query-functions > packages/db/.query-plan/query-functions.json
 
       - name: Upload executed query functions
         if: ${{ !cancelled() }}
@@ -742,7 +742,7 @@ jobs:
         env:
           TURBO_CACHE_RESTORE_OUTCOME: ${{ steps.cache.outcome }}
           PNPM_CACHE_RESTORE_OUTCOME: ${{ steps.pnpm-cache.outcome }}
-        run: bash .github/actions/setup-workspace/install-dependencies.sh --filter '!@bb/mobile'
+        run: bash .github/actions/setup-workspace/install-dependencies.sh --filter '!@pult/mobile'
 
       - name: Restore Chromium
         id: chromium-cache
@@ -755,10 +755,10 @@ jobs:
 
       - name: Install Chromium
         timeout-minutes: 5
-        run: pnpm --filter @bb/render-invariants exec playwright-core install --with-deps --only-shell chromium
+        run: pnpm --filter @pult/render-invariants exec playwright-core install --with-deps --only-shell chromium
 
       - name: Check render invariants
-        run: pnpm exec turbo run test:render-invariants --filter=@bb/render-invariants --cache-dir="${TURBO_CACHE_DIR:-.turbo/cache}" --output-logs=new-only --summarize --concurrency=4
+        run: pnpm exec turbo run test:render-invariants --filter=@pult/render-invariants --cache-dir="${TURBO_CACHE_DIR:-.turbo/cache}" --output-logs=new-only --summarize --concurrency=4
 
       - name: Bound saved Turbo cache
         run: node scripts/prune-turbo-cache.mjs --dir .turbo/cache --max-size-mb 1024
@@ -893,7 +893,7 @@ jobs:
     timeout-minutes: 20
 
     # Fork pull requests cannot read secrets, so the probe would fail
-    # unauthenticated for reasons unrelated to bb.
+    # unauthenticated for reasons unrelated to Pult.
     if: ${{ fromJSON(needs.plan.outputs.selection).providers && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
 
     steps:
@@ -930,7 +930,7 @@ jobs:
           PNPM_CACHE_RESTORE_OUTCOME: ${{ steps.pnpm-cache.outcome }}
         run: bash .github/actions/setup-workspace/install-dependencies.sh
 
-      # The native build: bb resolves `claude` from PATH and `~/.local/bin`,
+      # The native build: Pult resolves `claude` from PATH and `~/.local/bin`,
       # so this is the binary most users run.
       - name: Install Claude Code CLI
         run: |
@@ -955,7 +955,7 @@ jobs:
       - name: Probe Claude Code model listing
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-        run: pnpm exec turbo run test:integration --filter=@bb/agent-runtime --cache-dir="${TURBO_CACHE_DIR:-.turbo/cache}" --output-logs=new-only --force -- -t "claude-code provider lists models"
+        run: pnpm exec turbo run test:integration --filter=@pult/agent-runtime --cache-dir="${TURBO_CACHE_DIR:-.turbo/cache}" --output-logs=new-only --force -- -t "claude-code provider lists models"
 
       - name: Bound saved Turbo cache
         run: node scripts/prune-turbo-cache.mjs --dir .turbo/cache --max-size-mb 1024
@@ -1013,10 +1013,10 @@ jobs:
         env:
           TURBO_CACHE_RESTORE_OUTCOME: ${{ steps.cache.outcome }}
           PNPM_CACHE_RESTORE_OUTCOME: ${{ steps.pnpm-cache.outcome }}
-        run: bash .github/actions/setup-workspace/install-dependencies.sh --filter '!@bb/mobile'
+        run: bash .github/actions/setup-workspace/install-dependencies.sh --filter '!@pult/mobile'
 
-      - name: Smoke bb-app tarball
-        run: pnpm exec turbo run smoke:tarball --filter=bb-app --cache-dir="${TURBO_CACHE_DIR:-.turbo/cache}" --output-logs=new-only --summarize --concurrency=4
+      - name: Smoke pult-app tarball
+        run: pnpm exec turbo run smoke:tarball --filter=pult-app --cache-dir="${TURBO_CACHE_DIR:-.turbo/cache}" --output-logs=new-only --summarize --concurrency=4
 
       - name: Bound saved Turbo cache
         run: node scripts/prune-turbo-cache.mjs --dir .turbo/cache --max-size-mb ${{ runner.os == 'macOS' && '256' || '1024' }} --keep-run-summaries .turbo/runs
@@ -1076,10 +1076,10 @@ jobs:
         env:
           TURBO_CACHE_RESTORE_OUTCOME: ${{ steps.cache.outcome }}
           PNPM_CACHE_RESTORE_OUTCOME: ${{ steps.pnpm-cache.outcome }}
-        run: bash .github/actions/setup-workspace/install-dependencies.sh --filter '!@bb/mobile'
+        run: bash .github/actions/setup-workspace/install-dependencies.sh --filter '!@pult/mobile'
 
-      - name: Smoke bb-app tarball
-        run: pnpm exec turbo run smoke:tarball --filter=bb-app --cache-dir="${TURBO_CACHE_DIR:-.turbo/cache}" --output-logs=new-only --summarize --concurrency=4
+      - name: Smoke pult-app tarball
+        run: pnpm exec turbo run smoke:tarball --filter=pult-app --cache-dir="${TURBO_CACHE_DIR:-.turbo/cache}" --output-logs=new-only --summarize --concurrency=4
 
       - name: Bound saved Turbo cache
         run: node scripts/prune-turbo-cache.mjs --dir .turbo/cache --max-size-mb ${{ runner.os == 'macOS' && '256' || '1024' }} --keep-run-summaries .turbo/runs

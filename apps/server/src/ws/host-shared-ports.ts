@@ -1,9 +1,9 @@
-import { getNonDestroyedHost, getSessionById, type DbConnection } from "@bb/db";
+import { getNonDestroyedHost, getSessionById, type DbConnection } from "@pult/db";
 import {
   hostDaemonConnectTunnelIdentitySchema,
   type HostDaemonConnectShares,
   type HostDaemonConnectTunnelIdentity,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { ApiError } from "../errors.js";
 import type { NotificationHub } from "./hub.js";
 
@@ -249,7 +249,7 @@ export class HostSharedPortCoordinator {
       throw new ApiError(
         409,
         "connect_transport_unavailable",
-        "BB Connect port sharing is unavailable in Pult",
+        "Pult Connect port sharing is unavailable in Pult",
         false,
       );
     }
@@ -258,7 +258,7 @@ export class HostSharedPortCoordinator {
       throw new ApiError(
         409,
         "connect_host_unenrolled",
-        `cannot share ports from host "${host.name}" (${host.id}) because it has no bb connect machine credential; enroll it via Connect in Settings > Machines`,
+        `cannot share ports from host "${host.name}" (${host.id}) because it has no Pult connect machine credential; enroll it via Connect in Settings > Machines`,
         false,
       );
     }
@@ -322,7 +322,7 @@ export class HostSharedPortCoordinator {
     throw new ApiError(
       409,
       "connect_host_unenrolled",
-      `cannot share ports from host "${host.name}" (${host.id}) because it has no bb connect machine credential; enroll it via Connect in Settings > Machines`,
+      `cannot share ports from host "${host.name}" (${host.id}) because it has no Pult connect machine credential; enroll it via Connect in Settings > Machines`,
       false,
     );
   }

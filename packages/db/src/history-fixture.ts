@@ -4,7 +4,7 @@ import {
   turnScope,
   type ClientTurnRequestId,
   type PromptInput,
-} from "@bb/domain";
+} from "@pult/domain";
 import type { DbConnection } from "./connection.js";
 import { createEnvironment } from "./data/environments.js";
 import {
@@ -185,8 +185,8 @@ function commandEvents(
   const command = {
     type: "commandExecution" as const,
     id: itemId,
-    command: `pnpm exec turbo run test --filter=@bb/db -- test/${index}.test.ts`,
-    cwd: "/workspace/bb",
+    command: `pnpm exec turbo run test --filter=@pult/db -- test/${index}.test.ts`,
+    cwd: "/workspace/pult",
     approvalStatus: null,
   };
   const started: AppendStoredThreadEventArgs = {
@@ -576,7 +576,7 @@ function delegationEvents(
     type: "commandExecution" as const,
     id: `${itemId}-command`,
     command: "git diff --stat",
-    cwd: "/workspace/bb",
+    cwd: "/workspace/pult",
     approvalStatus: null,
     parentToolCallId: itemId,
   };
@@ -885,12 +885,12 @@ export function buildHistoryFixture(
   const host = upsertHost(db, noopNotifier, { name: "query-costs" });
   const { project } = createProject(db, noopNotifier, {
     name: "query-costs",
-    source: { type: "local_path", hostId: host.id, path: "/workspace/bb" },
+    source: { type: "local_path", hostId: host.id, path: "/workspace/pult" },
   });
   const environment = createEnvironment(db, noopNotifier, {
     projectId: project.id,
     hostId: host.id,
-    path: "/workspace/bb",
+    path: "/workspace/pult",
     providerOwnsPath: false,
     status: "ready",
   });

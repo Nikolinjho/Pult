@@ -11,7 +11,7 @@ import {
   type UiPreferenceKey,
   type ThreadChangedMessage,
   type ThreadQueuedMessage,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   createQueuedMessageRequestSchema,
   pingMessageSchema,
@@ -31,7 +31,7 @@ import {
   type ServerMoveStatusResponse,
   type UiPreferencesResponse,
   type ThreadTimelineResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { z } from "zod";
 import configFixture from "./fixtures/system-config.json" with { type: "json" };
 import { PROVIDERS, SYSTEM_EXECUTION_OPTIONS } from "./fixtures/providers.js";
@@ -57,7 +57,7 @@ import {
   threadResponse,
   type DemoThreadView,
 } from "./fixtures/world.js";
-import { sliceUtf16Head } from "@bb/text-utils";
+import { sliceUtf16Head } from "@pult/text-utils";
 
 const SYSTEM_CONFIG = systemConfigResponseSchema.parse({
   ...configFixture,
@@ -118,7 +118,7 @@ function notImplemented(method: string, path: string): Response {
     {
       error: {
         code: "not_implemented",
-        message: `The bb demo server does not implement ${method} ${path}. This server exists for App Store review and product demos; it serves fixed data and runs nothing.`,
+        message: `The Pult demo server does not implement ${method} ${path}. This server exists for App Store review and product demos; it serves fixed data and runs nothing.`,
       },
     },
     501,

@@ -1,8 +1,8 @@
-import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import type { BbPluginApi } from "@pult/plugin-sdk";
 import {
   createFakePluginHost,
   makeHostResponse,
-} from "@get-bb/plugin-sdk/testing";
+} from "@pult/plugin-sdk/testing";
 import { describe, expect, it, vi } from "vitest";
 import plugin from "./server.js";
 
@@ -101,11 +101,11 @@ describe("builtin Keep Awake server entry", () => {
         supported: true,
       }),
     });
-    await host.bb.storage.kv.set("configuration", {
+    await host.pult.storage.kv.set("configuration", {
       enabled: true,
       selection: { mode: "all" },
     });
-    await plugin(host.bb);
+    await plugin(host.pult);
 
     expect(host.harness.registrations.settingsDescriptors).toEqual({});
     const running = host.harness.runService("desired-state-reconciler");
@@ -134,7 +134,7 @@ describe("builtin Keep Awake server entry", () => {
       enabled: true,
       selection: { mode: "selected", hostIds: ["host-2"] },
     });
-    await expect(host.bb.storage.kv.get("configuration")).resolves.toEqual({
+    await expect(host.pult.storage.kv.get("configuration")).resolves.toEqual({
       enabled: true,
       selection: { mode: "selected", hostIds: ["host-2"] },
     });
@@ -179,11 +179,11 @@ describe("builtin Keep Awake server entry", () => {
       },
       experimental_callHostRpc: () => ({ enabled: true, supported: true }),
     });
-    await host.bb.storage.kv.set("configuration", {
+    await host.pult.storage.kv.set("configuration", {
       enabled: true,
       selection: { mode: "all" },
     });
-    await plugin(host.bb);
+    await plugin(host.pult);
     const running = host.harness.runService("desired-state-reconciler");
     await vi.waitFor(() => {
       expect(host.harness.inspection.sdk.callsTo("hosts.list")).toHaveLength(1);
@@ -213,11 +213,11 @@ describe("builtin Keep Awake server entry", () => {
         },
         experimental_callHostRpc: () => ({ enabled: true, supported: true }),
       });
-      await host.bb.storage.kv.set("configuration", {
+      await host.pult.storage.kv.set("configuration", {
         enabled: true,
         selection: { mode: "all" },
       });
-      await plugin(host.bb);
+      await plugin(host.pult);
       const running = host.harness.runService("desired-state-reconciler");
       await vi.advanceTimersByTimeAsync(0);
       expect(host.harness.experimental_hostRpcCalls).toHaveLength(1);
@@ -260,11 +260,11 @@ describe("builtin Keep Awake server entry", () => {
         },
       });
       harness = host.harness;
-      await host.bb.storage.kv.set("configuration", {
+      await host.pult.storage.kv.set("configuration", {
         enabled: true,
         selection: { mode: "all" },
       });
-      await plugin(host.bb);
+      await plugin(host.pult);
       const running = host.harness.runService("desired-state-reconciler");
       await vi.advanceTimersByTimeAsync(0);
       expect(host.harness.experimental_hostRpcCalls).toHaveLength(1);
@@ -307,11 +307,11 @@ describe("builtin Keep Awake server entry", () => {
         },
       },
     });
-    await host.bb.storage.kv.set("configuration", {
+    await host.pult.storage.kv.set("configuration", {
       enabled: true,
       selection: { mode: "selected", hostIds: ["host-2"] },
     });
-    await plugin(host.bb);
+    await plugin(host.pult);
 
     await expect(host.harness.callRpc("getConfiguration")).resolves.toEqual({
       enabled: true,
@@ -334,7 +334,7 @@ describe("builtin Keep Awake server entry", () => {
       exitCode: 0,
       stdout: "Keep Awake disabled",
     });
-    await expect(host.bb.storage.kv.get("configuration")).resolves.toEqual({
+    await expect(host.pult.storage.kv.get("configuration")).resolves.toEqual({
       enabled: false,
       selection: { mode: "selected", hostIds: ["host-2"] },
     });
@@ -348,7 +348,7 @@ describe("builtin Keep Awake server entry", () => {
       exitCode: 0,
       stdout: JSON.stringify({ mode: "all" }),
     });
-    await expect(host.bb.storage.kv.get("configuration")).resolves.toEqual({
+    await expect(host.pult.storage.kv.get("configuration")).resolves.toEqual({
       enabled: true,
       selection: { mode: "all" },
     });
@@ -367,10 +367,10 @@ describe("builtin Keep Awake server entry", () => {
       pluginId: "keep-awake",
       sdk: { hosts: { list: async () => [] } },
     });
-    await plugin(host.bb);
+    await plugin(host.pult);
 
     const help = (await host.harness.runCli(["hosts", "--help"])).stdout;
-    expect(help).toContain("bb keep-awake hosts");
+    expect(help).toContain("Pult keep-awake hosts");
     expect(help).toContain("<host-id...>");
 
     const envelope = await host.harness.runCli([
@@ -388,7 +388,7 @@ describe("builtin Keep Awake server entry", () => {
       '"all" cannot be combined with individual host ids',
     );
     await expect(
-      host.bb.storage.kv.get("configuration"),
+      host.pult.storage.kv.get("configuration"),
     ).resolves.toBeUndefined();
 
     await host.harness.dispose();
@@ -399,11 +399,11 @@ describe("builtin Keep Awake server entry", () => {
       pluginId: "keep-awake",
       sdk: { hosts: { list: async () => [] } },
     });
-    await host.bb.storage.kv.set("configuration", {
+    await host.pult.storage.kv.set("configuration", {
       enabled: true,
       selection: { mode: "selected", hostIds: [] },
     });
-    await plugin(host.bb);
+    await plugin(host.pult);
 
     await expect(host.harness.callRpc("getConfiguration")).resolves.toEqual({
       enabled: false,

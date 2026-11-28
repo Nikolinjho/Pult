@@ -1,6 +1,6 @@
-import type { OpenInTargetContext } from "@bb/host-daemon-contract";
-import { joinHostPath, type Environment } from "@bb/domain";
-import type { ThreadStorageLocationResponse } from "@bb/server-contract";
+import type { OpenInTargetContext } from "@pult/host-daemon-contract";
+import { joinHostPath, type Environment } from "@pult/domain";
+import type { ThreadStorageLocationResponse } from "@pult/server-contract";
 import { useEnvironment } from "@/hooks/queries/environment-queries";
 import { useThreadStorageLocation } from "@/hooks/queries/thread-panel-queries";
 

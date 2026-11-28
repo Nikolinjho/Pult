@@ -28,8 +28,8 @@ import type {
   ThreadSearchSourceKind,
   ThreadStatus,
   ThreadVisibility,
-} from "@bb/domain";
-import { threadSearchSourceKindSchema } from "@bb/domain";
+} from "@pult/domain";
+import { threadSearchSourceKindSchema } from "@pult/domain";
 import type { DbConnection, DbTransaction } from "../connection.js";
 import type { DbQueryConnection } from "../connection.js";
 import type { DbNotifier } from "../notifier.js";
@@ -1428,7 +1428,7 @@ export interface CountThreadsResult {
 }
 
 /**
- * `SELECT count(*)` over threads, optionally grouped. Backs `bb thread count`,
+ * `SELECT count(*)` over threads, optionally grouped. Backs `pult thread count`,
  * which answers "how many" in the database instead of paging threads into
  * memory to count them. The host filter and the `host` grouping both need the
  * environment row, so they join it; every other shape reads `threads` alone.

@@ -3,7 +3,7 @@ import type {
   PluginHomepageSectionProps,
   PluginMessageDirectiveProps,
   PluginNavPanelProps,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import {
   beginPluginSlotBatch,
   getPluginSlotSnapshot,

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { appSettingsUpdateSchema, defaultAppSettings } from "@bb/domain";
-import { getDisabledProviderIds } from "@bb/db";
-import { systemProviderCatalogEntrySchema } from "@bb/server-contract";
+import { appSettingsUpdateSchema, defaultAppSettings } from "@pult/domain";
+import { getDisabledProviderIds } from "@pult/db";
+import { systemProviderCatalogEntrySchema } from "@pult/server-contract";
 import { requireBridgeLaunchForProviderId } from "../../src/services/system/provider-bridge-launch.js";
 import { listSystemProviderInfos } from "../../src/services/system/execution-options.js";
 import { resolveCreateThreadExecutionDefaults } from "../../src/services/threads/thread-default-policy.js";

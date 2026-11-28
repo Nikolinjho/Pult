@@ -1,4 +1,4 @@
-import type { PluginMarketplaceCategory } from "@bb/domain";
+import type { PluginMarketplaceCategory } from "@pult/domain";
 import type {
   PluginCatalogAuthor,
   PluginCatalogCollection,
@@ -8,7 +8,7 @@ import type {
   PluginMarketplace,
   PluginMarketplaceRefreshResult,
   PluginSourceDetail as SdkPluginSourceDetail,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { useQuery } from "@tanstack/react-query";
 import { createPluginsClient } from "./plugin-client";
 import { toEpochMs } from "./plugin-settings-queries";
@@ -26,7 +26,7 @@ interface PluginSourceDetail {
   resolved: string;
   integrity: string | null;
   registry: string | null;
-  engines: { bb: string | null; bbPluginSdk: string | null };
+  engines: { pult: string | null; bbPluginSdk: string | null };
   installedAt: number | null;
   history: { version: string; activatedAt: number | null }[];
 }
@@ -40,7 +40,7 @@ function toPluginSourceDetail(
     integrity: source.integrity ?? null,
     registry: source.registry ?? null,
     engines: {
-      bb: source.engines.bb ?? null,
+      pult: source.engines.pult ?? null,
       bbPluginSdk: source.engines.bbPluginSdk ?? null,
     },
     installedAt: toEpochMs(source.installedAt),

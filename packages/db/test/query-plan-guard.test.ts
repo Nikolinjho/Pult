@@ -54,7 +54,7 @@ describe("query plan auditor", () => {
     "audits a bundled query after it returns and attributes it to its source module",
     async () => {
       const root = realpathSync(
-        mkdtempSync(join(tmpdir(), "bb-query-plan-guard-")),
+        mkdtempSync(join(tmpdir(), "pult-query-plan-guard-")),
       );
       const auditDatabase = createMigratedConnection().$client;
       const findings: QueryPlanFindingReport[] = [];

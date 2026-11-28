@@ -3,7 +3,7 @@ import {
   getThread,
   hasLiveChildThread,
   hasStoredSpawnAgentToolCall,
-} from "@bb/db";
+} from "@pult/db";
 import {
   PromptInput,
   PromptMode,
@@ -14,13 +14,13 @@ import {
   ClientTurnRequestId,
   EnvironmentStatus,
   promptInputHasCommandMention,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   type HostDaemonCommand,
   type ThreadStopAim,
   type ThreadStopIntent,
   type TurnSubmitTarget,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import type { AppDeps, LoggedWorkSessionDeps } from "../../types.js";
 import type { CommandResultSideEffectsDeps } from "../../internal/command-result-side-effects.js";
 import { ApiError } from "../../errors.js";

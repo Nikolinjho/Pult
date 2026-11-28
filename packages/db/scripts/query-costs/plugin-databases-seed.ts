@@ -200,7 +200,7 @@ export function seedAutomations(
         execution: script
           ? {
               mode: "script",
-              script: "pnpm test --filter=@bb/db",
+              script: "pnpm test --filter=@pult/db",
               timeoutMs: 600_000,
               workingDirectory: { type: "automation-storage" },
             }

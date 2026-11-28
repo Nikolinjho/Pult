@@ -4,7 +4,7 @@ import {
   createFakePluginHost,
   type FakePluginHost,
   makePluginAgentConfigurationContext,
-} from "@get-bb/plugin-sdk/testing";
+} from "@pult/plugin-sdk/testing";
 import plugin, { TOOL_NAME } from "./server.js";
 import { TOO_FEW_OPTIONS_MESSAGE } from "./tool-definition.js";
 import {
@@ -16,7 +16,7 @@ import {
 
 function createHost(): FakePluginHost {
   const host = createFakePluginHost({ pluginId: "ask-user-question" });
-  plugin(host.bb as unknown as Parameters<typeof plugin>[0]);
+  plugin(host.pult as unknown as Parameters<typeof plugin>[0]);
   return host;
 }
 
@@ -347,9 +347,9 @@ describe("asking a question", () => {
 
   it("returns the reason when the question cannot be shown", async () => {
     const host = createFakePluginHost({ pluginId: "ask-user-question" });
-    host.bb.ui.requestInput = () =>
+    host.pult.ui.requestInput = () =>
       Promise.reject(new Error("Thread does not exist"));
-    plugin(host.bb as unknown as Parameters<typeof plugin>[0]);
+    plugin(host.pult as unknown as Parameters<typeof plugin>[0]);
 
     const result = await host.harness.callAgentTool(TOOL_NAME, { questions });
 

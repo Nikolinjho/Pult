@@ -3,7 +3,7 @@ import type {
   PluginSidebarSplitPane,
   PluginSidebarThreadSplit,
   PluginSidebarThreadSplitOptions,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { usePaneContentSplitIndicator } from "@/components/sidebar/paneContentSplitIndicator";
 import { useThreadRowSplitDrag } from "@/components/sidebar/useThreadRowSplitDrag";
 import {

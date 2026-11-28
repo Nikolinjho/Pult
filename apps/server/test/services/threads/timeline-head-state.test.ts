@@ -6,8 +6,8 @@ import {
   THREAD_SESSION_OPTION_SELECTIONS_STATE_KIND,
   threadScope,
   turnScope,
-} from "@bb/domain";
-import type { ClientTurnRequestId, Thread } from "@bb/domain";
+} from "@pult/domain";
+import type { ClientTurnRequestId, Thread } from "@pult/domain";
 import {
   createProject,
   createThread,
@@ -15,9 +15,9 @@ import {
   insertEvents,
   noopNotifier,
   upsertHost,
-} from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
-import type { DbConnection } from "@bb/db";
+} from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
+import type { DbConnection } from "@pult/db";
 import { buildThreadTimelineWithProfile } from "../../../src/services/threads/timeline.js";
 import { readThreadHeadState } from "../../../src/services/threads/thread-head-state.js";
 

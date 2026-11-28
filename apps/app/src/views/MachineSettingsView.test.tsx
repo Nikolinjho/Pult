@@ -11,20 +11,20 @@ import {
 import {
   makeHost as makeHostFixture,
   makeThreadListEntry,
-} from "@bb/test-helpers/domain-fixtures";
-import type { SystemConfigResponse } from "@bb/server-contract";
+} from "@pult/test-helpers/domain-fixtures";
+import type { SystemConfigResponse } from "@pult/server-contract";
 import type {
   ProviderCliKey,
   ProviderCliStatus,
   ProviderCliStatusResponse,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { defaultExperiments, type Host } from "@bb/domain";
+import { defaultExperiments, type Host } from "@pult/domain";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sdk } from "@/lib/sdk";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
 import { makeSystemConfig } from "@/test/fixtures/system-config";
-import { makeProviderInfo } from "@bb/test-helpers/domain-fixtures";
+import { makeProviderInfo } from "@pult/test-helpers/domain-fixtures";
 import { MachineSettingsView } from "./MachineSettingsView";
 
 vi.mock("@/lib/sdk", () => ({

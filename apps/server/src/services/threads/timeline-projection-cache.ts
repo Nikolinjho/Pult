@@ -1,9 +1,9 @@
-import type { StoredEventRow } from "@bb/db";
-import type { TimelineRow } from "@bb/server-contract";
+import type { StoredEventRow } from "@pult/db";
+import type { TimelineRow } from "@pult/server-contract";
 import type {
   buildThreadTimelineFromProjection,
   EventProjection,
-} from "@bb/thread-view";
+} from "@pult/thread-view";
 
 export interface TimelineProjection {
   compactedEventCount: number;

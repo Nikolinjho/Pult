@@ -11,7 +11,7 @@ const pluginDir = path
   .replaceAll("\\", "/");
 const sdkManifestPath = path.posix.join(
   pluginDir,
-  "node_modules/@get-bb/plugin-sdk/package.json",
+  "node_modules/@pult/plugin-sdk/package.json",
 );
 const sdkManifest: { exports: Record<string, unknown> } = JSON.parse(
   readFileSync(sdkManifestPath, "utf8"),
@@ -21,8 +21,8 @@ const PUBLIC_SUBPATHS = Object.keys(sdkManifest.exports)
   .filter((subpath) => !subpath.startsWith("./internal/"))
   .map((subpath) =>
     subpath === "."
-      ? "@get-bb/plugin-sdk"
-      : `@get-bb/plugin-sdk/${subpath.slice(2)}`,
+      ? "@pult/plugin-sdk"
+      : `@pult/plugin-sdk/${subpath.slice(2)}`,
   );
 
 function createSdkResolver() {

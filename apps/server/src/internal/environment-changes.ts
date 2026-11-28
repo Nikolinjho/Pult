@@ -1,9 +1,9 @@
 import type {
   HostDaemonEnvironmentChangePayload,
   HostDaemonEnvironmentMetadataChangePayload,
-} from "@bb/host-daemon-contract";
-import { getEnvironment, getThread, type DbNotifier } from "@bb/db";
-import { recordProvisionedEnvironmentWorkspace } from "@bb/db/internal-environment-lifecycle";
+} from "@pult/host-daemon-contract";
+import { getEnvironment, getThread, type DbNotifier } from "@pult/db";
+import { recordProvisionedEnvironmentWorkspace } from "@pult/db/internal-environment-lifecycle";
 import type { AppDeps } from "../types.js";
 
 interface EnvironmentChangeNotificationDeps {

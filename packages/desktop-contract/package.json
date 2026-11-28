@@ -1,5 +1,5 @@
 {
-  "name": "@bb/desktop-contract",
+  "name": "@pult/desktop-contract",
   "version": "0.0.1",
   "type": "module",
   "exports": {
@@ -17,12 +17,12 @@
     "test": "vitest run --config vitest.config.ts"
   },
   "dependencies": {
-    "@bb/domain": "workspace:*",
-    "@bb/host-daemon-contract": "workspace:*",
+    "@pult/domain": "workspace:*",
+    "@pult/host-daemon-contract": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@bb/tsconfig": "workspace:*",
+    "@pult/tsconfig": "workspace:*",
     "tsrs": "0.18.0-ts7.1.0-dev.20260929",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   }

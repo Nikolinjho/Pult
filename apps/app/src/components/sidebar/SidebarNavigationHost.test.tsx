@@ -12,10 +12,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   ExperimentalSidebarNavigationProps,
   PluginAppBuilder,
-} from "@get-bb/plugin-sdk/app";
-import { collectPluginAppRegistrations } from "@get-bb/plugin-sdk/internal/plugin-app-collector";
-import { CompactViewportOverrideProvider } from "@bb/shared-ui/hooks/use-compact-viewport";
-import { TooltipProvider } from "@bb/shared-ui/tooltip";
+} from "@pult/plugin-sdk/app";
+import { collectPluginAppRegistrations } from "@pult/plugin-sdk/internal/plugin-app-collector";
+import { CompactViewportOverrideProvider } from "@pult/shared-ui/hooks/use-compact-viewport";
+import { TooltipProvider } from "@pult/shared-ui/tooltip";
 import { resetAllCrashedPluginSlotsForTest } from "@/components/plugin/PluginSlotMount";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import {
@@ -500,7 +500,7 @@ describe("sidebar navigation providers", () => {
     expect(screen.getByTestId("sidebar-navigation-list")).toBeDefined();
   });
 
-  it("opens bb's customize editor beside a plugin's navigation", async () => {
+  it("opens Pult's customize editor beside a plugin's navigation", async () => {
     registerPlugin((app) =>
       app.slots.experimental_sidebarNavigation({
         id: "nav",
@@ -536,7 +536,7 @@ describe("sidebar navigation providers", () => {
       "Sidebar navigation plugin crashed",
       {
         description:
-          "Broken rail (compact) stopped working, so bb drew Rail instead.",
+          "Broken rail (compact) stopped working, so Pult drew Rail instead.",
       },
     );
   });

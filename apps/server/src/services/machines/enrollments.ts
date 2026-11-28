@@ -9,8 +9,8 @@ import {
   getNonDestroyedHostByLaunchKey,
   hasEnabledAuthApiKeyForHost,
   type DbConnection,
-} from "@bb/db";
-import type { ServerAccessGrant } from "@get-bb/plugin-sdk";
+} from "@pult/db";
+import type { ServerAccessGrant } from "@pult/plugin-sdk";
 import {
   DAEMON_ENROLL_CONFIG_ID,
   DAEMON_HOST_CONFIG_ID,

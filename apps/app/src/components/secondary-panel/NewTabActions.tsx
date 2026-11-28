@@ -5,16 +5,16 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { COARSE_POINTER_COMPACT_ICON_SIZE_CLASS } from "@bb/shared-ui/coarse-pointer-sizing";
-import { Icon, type IconName } from "@bb/shared-ui/icon";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { COARSE_POINTER_COMPACT_ICON_SIZE_CLASS } from "@pult/shared-ui/coarse-pointer-sizing";
+import { Icon, type IconName } from "@pult/shared-ui/icon";
+import { cn } from "@pult/shared-ui/lib/utils";
 import { AppCommandShortcutHint } from "@/components/commands/AppCommandShortcutHint";
 import { useAppCommandShortcut } from "@/components/commands/AppCommandProvider";
 import { PluginItemIcon } from "@/components/plugin/PluginIcon";
 import type { PluginPanelActionEntry } from "@/components/plugin/PluginPanelActions";
-import { useSidebarSortable } from "@bb/shared-ui/sortable-motion";
-import { useReorderDnd } from "@bb/shared-ui/use-reorder-dnd";
-import { isDesktopBrowserAvailable } from "@/lib/bb-desktop";
+import { useSidebarSortable } from "@pult/shared-ui/sortable-motion";
+import { useReorderDnd } from "@pult/shared-ui/use-reorder-dnd";
+import { isDesktopBrowserAvailable } from "@/lib/pult-desktop";
 import { arrangeByStoredOrder, reorderStoredOrder } from "@/lib/stored-order";
 import type { AppShortcutPresentation } from "@/lib/app-keybindings";
 import {

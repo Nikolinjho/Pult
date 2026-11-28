@@ -1,1 +1,1 @@
-export * from "@bb/shared-ui/icon";
+export * from "@pult/shared-ui/icon";

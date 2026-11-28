@@ -3,14 +3,14 @@
   "name": "inline-rename-editor",
   "type": "registry:ui",
   "title": "inline-rename-editor",
-  "description": "BB ui \"inline-rename-editor\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"inline-rename-editor\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/coarse-pointer-sizing",
-    "@bb/icon",
-    "@bb/ime-keyboard",
-    "@bb/inline-rename",
-    "@bb/sidebar-row-classes",
-    "@bb/utils"
+    "@pult/coarse-pointer-sizing",
+    "@pult/icon",
+    "@pult/ime-keyboard",
+    "@pult/inline-rename",
+    "@pult/sidebar-row-classes",
+    "@pult/utils"
   ],
   "files": [
     {

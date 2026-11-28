@@ -9,7 +9,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { APPLICATION_LINK_APPROVALS_STORAGE_KEY } from "@bb/domain/application-link-approvals";
+import { APPLICATION_LINK_APPROVALS_STORAGE_KEY } from "@pult/domain/application-link-approvals";
 import {
   getApplicationUrlConfirmation,
   resolveApplicationUrlConfirmation,
@@ -48,7 +48,7 @@ afterEach(() => {
 
 it("asks before opening application links from plugin navigation", async () => {
   const openApplicationUrl = vi.fn(async () => {});
-  vi.stubGlobal("bbDesktop", { openApplicationUrl });
+  vi.stubGlobal("pultDesktop", { openApplicationUrl });
   render(
     <AppNavigationUrlHost>
       <PluginLink />
@@ -68,13 +68,13 @@ it("asks before opening application links from plugin navigation", async () => {
 
 it("asks to update an older desktop client instead of falling back to browser navigation", async () => {
   const external = vi.fn();
-  vi.stubGlobal("bbDesktop", { openExternalUrl: external });
+  vi.stubGlobal("pultDesktop", { openExternalUrl: external });
   const error = vi.spyOn(appToast, "error").mockImplementation(() => "toast");
   openUrlInExternalBrowser("linear://issue/123");
   resolveApplicationUrlConfirmation("open");
   await waitFor(() =>
     expect(error).toHaveBeenCalledWith("Couldn't open application link", {
-      description: "Update the BB desktop app to open application links.",
+      description: "Update the Pult desktop app to open application links.",
     }),
   );
   expect(external).not.toHaveBeenCalled();
@@ -82,7 +82,7 @@ it("asks to update an older desktop client instead of falling back to browser na
 
 it("owns desktop consent and saved approvals in the web store, including failed launches and revocation", async () => {
   const open = vi.fn(async () => {});
-  vi.stubGlobal("bbDesktop", { openApplicationUrl: open });
+  vi.stubGlobal("pultDesktop", { openApplicationUrl: open });
   const error = vi.spyOn(appToast, "error").mockImplementation(() => "toast");
   openUrlInExternalBrowser("linear://issue/1");
   resolveApplicationUrlConfirmation("cancel");

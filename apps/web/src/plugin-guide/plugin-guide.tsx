@@ -34,8 +34,8 @@ export function pluginSurfaceAgentPrompt(
     `Build a bb plugin that uses ${surface.title}.`,
     plainSurfaceCopy(surface.summary.replace(/ With this, a plugin can:$/, "")),
     `Plugin Guide surface: ${surface.title} (${surface.id}).`,
-    `Relevant @get-bb/plugin-sdk symbols: ${surface.apiSymbols.join(", ")}.`,
-    "Use the bb-plugin-authoring skill and the authoritative @get-bb/plugin-sdk declarations to build it.",
+    `Relevant @pult/plugin-sdk symbols: ${surface.apiSymbols.join(", ")}.`,
+    "Use the bb-plugin-authoring skill and the authoritative @pult/plugin-sdk declarations to build it.",
     `Plugin Guide: ${guideUrl.href}`,
   ].join("\n");
 }

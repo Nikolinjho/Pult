@@ -2,22 +2,22 @@ import { useMemo } from "react";
 import {
   experimental_DetailRow as DetailRow,
   type ExperimentalThreadInfoProps,
-} from "@get-bb/plugin-sdk/app";
-import { BranchPicker } from "@bb/shared-ui/branch-picker";
-import { CopyableInlineLabelView } from "@bb/shared-ui/copy-button";
-import { useSdkClipboardCopy } from "@bb/shared-ui/sdk-clipboard-copy";
+} from "@pult/plugin-sdk/app";
+import { BranchPicker } from "@pult/shared-ui/branch-picker";
+import { CopyableInlineLabelView } from "@pult/shared-ui/copy-button";
+import { useSdkClipboardCopy } from "@pult/shared-ui/sdk-clipboard-copy";
 import {
   getGitStatusDisplay,
   SquashMergeInfo,
 } from "../git-status-display.js";
-import { Icon } from "@bb/shared-ui/icon";
+import { Icon } from "@pult/shared-ui/icon";
 import {
   getMergeBaseBranchCandidateGroups,
 } from "../merge-base-branch-candidates";
 import {
   formatWorkspaceCheckoutDisplay,
-} from "@bb/shared-ui/lib/workspace-checkout-display";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@bb/shared-ui/tooltip";
+} from "@pult/shared-ui/lib/workspace-checkout-display";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@pult/shared-ui/tooltip";
 import {
   useMergeBase,
   type MergeBaseState,
@@ -25,7 +25,7 @@ import {
 import { useGitStatus } from "../queries.js";
 import type {
   WorkspaceResolutionFailure,
-} from "bb-environment-provider-host/git-types";
+} from "pult-environment-provider-host/git-types";
 import type { WorkspaceStatus } from "../../contract.js";
 
 function CopyableValue({

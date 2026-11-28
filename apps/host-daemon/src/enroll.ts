@@ -1,5 +1,5 @@
-import { hostDaemonEnrollResponseSchema } from "@bb/host-daemon-contract";
-import { sliceUtf16Head } from "@bb/text-utils";
+import { hostDaemonEnrollResponseSchema } from "@pult/host-daemon-contract";
+import { sliceUtf16Head } from "@pult/text-utils";
 
 interface EnrollHostArgs {
   fetchFn?: typeof fetch;

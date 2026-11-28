@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, waitFor } from "@testing-library/react";
-import { experimental_makeActionContext } from "@get-bb/plugin-sdk/testing";
+import { experimental_makeActionContext } from "@pult/plugin-sdk/testing";
 import { createStore, Provider } from "jotai";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -10,11 +10,11 @@ import type {
   PluginBrowserBbSdk,
   PluginThreadAction,
   PluginThreadActionTarget,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import {
   installTestPluginRuntime,
   renderSlot,
-} from "@get-bb/plugin-sdk/testing/app";
+} from "@pult/plugin-sdk/testing/app";
 import { makePluginProject, sdkResult } from "../model/fixtures.js";
 import {
   preferenceValueAtom,
@@ -23,7 +23,7 @@ import {
 
 installTestPluginRuntime();
 const { experimental_useAppPanel, useBbNavigate, useSdk } =
-  await import("@get-bb/plugin-sdk/app");
+  await import("@pult/plugin-sdk/app");
 const { moveThreadAction } = await import("./moveThreadAction.js");
 
 afterEach(() => {

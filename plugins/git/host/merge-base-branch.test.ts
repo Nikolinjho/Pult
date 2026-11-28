@@ -4,7 +4,7 @@ import { join } from "node:path";
 import {
   BRANCH_REF_CASES,
   createBranchRefFixture,
-} from "bb-environment-provider-host/testing/branch-ref-cases";
+} from "pult-environment-provider-host/testing/branch-ref-cases";
 import { afterEach, describe, expect, it } from "vitest";
 import { resolveMergeBaseBranch } from "./git.js";
 
@@ -18,7 +18,7 @@ afterEach(async () => {
 
 describe("git merge-base branch resolution", () => {
   it.each(BRANCH_REF_CASES)("$name", async (testCase) => {
-    const root = await mkdtemp(join(tmpdir(), "bb-git-merge-base-ref-"));
+    const root = await mkdtemp(join(tmpdir(), "pult-git-merge-base-ref-"));
     roots.push(root);
     const fixture = await createBranchRefFixture(root, testCase);
     expect(

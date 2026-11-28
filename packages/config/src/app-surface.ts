@@ -1,5 +1,5 @@
-export const APP_SURFACE_HEADER_NAME = "x-bb-app-surface";
-export const APP_SURFACE_ENV_NAME = "BB_APP_SURFACE";
+export const APP_SURFACE_HEADER_NAME = "x-pult-app-surface";
+export const APP_SURFACE_ENV_NAME = "PULT_APP_SURFACE";
 
 export const APP_SURFACE_VALUES = ["desktop", "web"] as const;
 export type AppSurface = (typeof APP_SURFACE_VALUES)[number];
@@ -39,5 +39,5 @@ export function formatAppSurfaceValues(): string {
   return APP_SURFACE_VALUES.join(", ");
 }
 
-export const CLI_REQUEST_HEADER_NAME = "x-bb-cli";
-export const CALLER_THREAD_HEADER_NAME = "x-bb-caller-thread";
+export const CLI_REQUEST_HEADER_NAME = "x-pult-cli";
+export const CALLER_THREAD_HEADER_NAME = "x-pult-caller-thread";

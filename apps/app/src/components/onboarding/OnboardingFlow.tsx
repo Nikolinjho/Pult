@@ -15,10 +15,10 @@ import {
 import {
   findLocalPathProjectSourceForHost,
   isActiveTerminalSessionStatus,
-} from "@bb/domain";
-import type { ProviderCliStatusResponse } from "@bb/host-daemon-contract";
-import type { TerminalOutputChunk, TerminalSession } from "@bb/server-contract";
-import { useMediaQuery } from "@bb/shared-ui/hooks/use-media-query";
+} from "@pult/domain";
+import type { ProviderCliStatusResponse } from "@pult/host-daemon-contract";
+import type { TerminalOutputChunk, TerminalSession } from "@pult/server-contract";
+import { useMediaQuery } from "@pult/shared-ui/hooks/use-media-query";
 import { ProjectPathDialog } from "@/components/dialogs/ProjectPathDialog";
 import {
   buildProviderCliIssue,
@@ -55,9 +55,9 @@ import { useDesktopWindowState } from "@/hooks/useDesktopWindowState";
 import { useHostDaemon } from "@/hooks/useHostDaemon";
 import { useQuickCreateProjectController } from "@/hooks/useQuickCreateProject";
 import {
-  getBbDesktopInfo,
+  getPultDesktopInfo,
   shouldReserveMacosTrafficLights,
-} from "@/lib/bb-desktop";
+} from "@/lib/pult-desktop";
 import { decodeBase64Bytes } from "@/lib/base64-bytes";
 import { copyToClipboardWithToast } from "@/lib/clipboard";
 import { sdk } from "@/lib/sdk";
@@ -481,7 +481,7 @@ function AgentStepContainer({
       signInBrowserIsOnMachine({
         agentOnLocalDaemonHost: isLocalDaemonHost(targetHostId),
         hostname: window.location.hostname,
-        isDesktop: getBbDesktopInfo() !== null,
+        isDesktop: getPultDesktopInfo() !== null,
       }),
     terminals: signInTerminals,
     refetchStates: statesRefresh.refetch,
@@ -1012,7 +1012,7 @@ export function OnboardingFlow({
     onClose(step);
   };
   const compact = useMediaQuery(ONBOARDING_COMPACT_QUERY);
-  const [desktopInfo] = useState(getBbDesktopInfo);
+  const [desktopInfo] = useState(getPultDesktopInfo);
   const windowState = useDesktopWindowState();
   const chrome: StepChrome = {
     compact,

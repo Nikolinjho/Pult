@@ -1,9 +1,9 @@
 import { type ReactNode, useEffect } from "react";
-import type { DiffPresentation } from "@bb/shared-ui/git-diff/renderers";
-import { Skeleton } from "@bb/shared-ui/skeleton";
-import { DiffLoadingSkeleton } from "@bb/shared-ui/diff-loading-skeleton";
-import { EmptyStatePanel } from "@bb/shared-ui/empty-state";
-import { cn } from "@bb/shared-ui/lib/utils";
+import type { DiffPresentation } from "@pult/shared-ui/git-diff/renderers";
+import { Skeleton } from "@pult/shared-ui/skeleton";
+import { DiffLoadingSkeleton } from "@pult/shared-ui/diff-loading-skeleton";
+import { EmptyStatePanel } from "@pult/shared-ui/empty-state";
+import { cn } from "@pult/shared-ui/lib/utils";
 import type { GitFilesResult, WorkspaceDiffTarget } from "../../contract.js";
 import type { DiffFileFilters } from "./diff-file-filters.js";
 import { DiffFilesPanel } from "./DiffFilesPanel.js";

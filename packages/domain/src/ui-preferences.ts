@@ -157,17 +157,17 @@ export const uiPreferenceDefinitions = {
   "sidebar.updates.providerCli": defineUiPreference(
     z.boolean(),
     true,
-    "Whether agent CLI updates appear in the sidebar update button. false leaves them out of its count, card, and the card's update button; Settings → Updates and bb updates still list them.",
+    "Whether agent CLI updates appear in the sidebar update button. false leaves them out of its count, card, and the card's update button; Settings → Updates and pult updates still list them.",
   ),
   "sidebar.updates.skipped": defineUiPreference(
     uiPreferenceStringListSchema,
     [],
-    "Updates skipped from the sidebar update button's card. The button stays hidden while every update it would show is in this list and reappears when a new one arrives; [] shows it again. Settings → Updates and bb updates still list skipped updates.",
+    "Updates skipped from the sidebar update button's card. The button stays hidden while every update it would show is in this list and reappears when a new one arrives; [] shows it again. Settings → Updates and pult updates still list skipped updates.",
   ),
   "composer.provider": defineUiPreference(
     uiPreferenceStringSchema,
     "__automatic__",
-    "Plugin that draws the composer's input box: a plugin key such as bb--composer/composer, or __automatic__ for the first composer from a plugin you installed, then the bundled Composer plugin. A plugin key whose plugin is disabled or uninstalled behaves as __automatic__. With no composer plugin enabled, no composer is shown.",
+    "Plugin that draws the composer's input box: a plugin key such as pult--composer/composer, or __automatic__ for the first composer from a plugin you installed, then the bundled Composer plugin. A plugin key whose plugin is disabled or uninstalled behaves as __automatic__. With no composer plugin enabled, no composer is shown.",
   ),
   "threadContextCard.pinned": defineUiPreference(
     z.boolean(),
@@ -177,7 +177,7 @@ export const uiPreferenceDefinitions = {
   "threadContextCard.collapsedSections": defineUiPreference(
     uiPreferenceStringListSchema.transform((keys) => [...new Set(keys)]),
     [],
-    "Thread context card sections that are folded, as <pluginId>/<sectionId> for plugin sections or bb--core/<sectionId> for bb's own. Sections not listed are open; the list is shared by every thread pane.",
+    "Thread context card sections that are folded, as <pluginId>/<sectionId> for plugin sections or pult--core/<sectionId> for Pult's own. Sections not listed are open; the list is shared by every thread pane.",
   ),
   "infoPanel.collapsedSections": defineUiPreference(
     uiPreferenceStringListSchema.transform((ids) => [
@@ -192,7 +192,7 @@ export const uiPreferenceDefinitions = {
       ),
     ]),
     [],
-    "Thread Info panel section ids that are collapsed, such as forks, threadStorage, or <pluginId>/<sectionId> for plugin sections like bb--git/commits and bb--git/uncommitted-changes. Legacy commits and uncommittedChanges resolve to the Git plugin's sections.",
+    "Thread Info panel section ids that are collapsed, such as forks, threadStorage, or <pluginId>/<sectionId> for plugin sections like pult--git/commits and pult--git/uncommitted-changes. Legacy commits and uncommittedChanges resolve to the Git plugin's sections.",
   ),
 } as const satisfies Record<UiPreferenceKey, UiPreferenceDefinition>;
 

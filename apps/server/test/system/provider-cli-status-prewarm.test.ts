@@ -1,8 +1,8 @@
 import type {
   HostDaemonOnlineRpcRequestMessage,
   ProviderCliStatusResponse,
-} from "@bb/host-daemon-contract";
-import { createDeferredPromise } from "@bb/test-helpers";
+} from "@pult/host-daemon-contract";
+import { createDeferredPromise } from "@pult/test-helpers";
 import { describe, expect, it, vi } from "vitest";
 import { installProviderCliStatusPrewarm } from "../../src/services/system/provider-cli-status-prewarm.js";
 import { PROVIDER_INSTALLATION_STATUS_FRESH_MS } from "../../src/services/system/provider-installations.js";

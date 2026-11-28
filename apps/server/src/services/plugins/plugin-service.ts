@@ -2,11 +2,11 @@ import {
   capturePluginUse,
   forgetPluginRecommendation,
 } from "./plugin-use-telemetry.js";
-import { rpcResponseTags } from "@get-bb/plugin-sdk/internal/rpc-tags";
+import { rpcResponseTags } from "@pult/plugin-sdk/internal/rpc-tags";
 import type {
   PluginRpcDiscoveryQuery,
   PublishedPluginRpcMethod,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type Database from "better-sqlite3";
 import { watch } from "node:fs";
 import { readFile, rm } from "node:fs/promises";
@@ -26,7 +26,7 @@ import {
   type SystemChangeKind,
   type ThreadEventItemPresentation,
   type ToolCallResponse,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   type ExperimentalPluginWebSocketContext,
   type ExperimentalPluginWebSocketHandlers,
@@ -35,7 +35,7 @@ import {
   type ExperimentalPluginProviderEnvHealthContext,
   type PluginRpcError,
   type ExperimentalPluginRpcCaller,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import {
   enforcePluginCliOutputLimit,
   pluginCliFailureResult,
@@ -47,15 +47,15 @@ import {
   validatePluginProviderEnvEntries,
   validateRpcValue,
   validateSettingsUpdate,
-} from "@get-bb/plugin-sdk/internal/host-policy";
-import { buildPluginApp, createPluginDevLoop } from "@bb/plugin-build";
+} from "@pult/plugin-sdk/internal/host-policy";
+import { buildPluginApp, createPluginDevLoop } from "@pult/plugin-build";
 import { getPluginBuildToolchain } from "./build-toolchain.js";
 import { buildMutablePluginHost } from "./mutable-plugin-artifacts.js";
 import {
   marketplacePublisherLabel,
   pluginPublisherLabel,
 } from "../plugin-catalog/marketplace-publishers.js";
-import { deleteSecretFile, readOrCreateSecretFile } from "@bb/secret-storage";
+import { deleteSecretFile, readOrCreateSecretFile } from "@pult/secret-storage";
 import {
   CURATED_PLUGIN_MARKETPLACE_NAME,
   ROOT_PLUGIN_SOURCE_SELECTION,
@@ -66,7 +66,7 @@ import {
   type PluginSourceDetail,
   type PluginSourceSelection,
   type PluginUpdateCheckEntry,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   claimPluginScheduledRun,
   deleteAllPluginKvValues,
@@ -98,7 +98,7 @@ import {
   setPluginSafeMode,
   type InstalledPluginRow,
   type PluginMarketplaceRow,
-} from "@bb/db";
+} from "@pult/db";
 import { toHostRecord } from "../lib/entity-lookup.js";
 import {
   catalogEntryMetadata,
@@ -210,7 +210,7 @@ import type {
 import type { PluginMachineProviderBridge } from "./plugin-machine-provider-registry.js";
 import { fillPluginPresentation } from "./plugin-presentation.js";
 import { defineItemSweep, type ItemSweep } from "../system/item-sweep.js";
-import { sliceUtf16Head } from "@bb/text-utils";
+import { sliceUtf16Head } from "@pult/text-utils";
 export type {
   PluginAgentToolContribution,
   PluginMentionResolveResult,
@@ -279,8 +279,8 @@ export interface PluginService {
   machineProviders: PluginMachineProviderBridge;
   serverAccessProviders: import("./plugin-server-access-registry.js").ServerAccessBridge;
   /**
-   * Bind the in-process BB SDK to the running server. Call once the HTTP
-   * listener is up, before start(): bb.sdk throws until this runs.
+   * Bind the in-process Pult SDK to the running server. Call once the HTTP
+   * listener is up, before start(): pult.sdk throws until this runs.
    */
   bindSdk(args: { baseUrl: string }): void;
   start(options?: PluginStartOptions): Promise<void>;
@@ -424,7 +424,7 @@ export interface PluginService {
   getRpcHandler(id: string, method: string): PluginWireLookup<PluginRpcHandler>;
   /**
    * The caller of a plugin rpc request: a plugin when `token` is the live
-   * per-load token its `bb.sdk.plugins.callRpc` attaches, the client when no
+   * per-load token its `pult.sdk.plugins.callRpc` attaches, the client when no
    * token was sent, and not ok for any other token.
    */
   resolveRpcCaller(token: string | undefined): PluginRpcCallerResolution;
@@ -1410,7 +1410,7 @@ export function createPluginService(deps: PluginServiceDeps): PluginService {
       logger.info(
         row.enabled
           ? `plugin ${row.id} retired; its settings moved to ${retired.successorPluginId}, which is now enabled`
-          : `plugin ${row.id} retired because bb no longer bundles ${row.source}`,
+          : `plugin ${row.id} retired because Pult no longer bundles ${row.source}`,
       );
     }
   }
@@ -1421,7 +1421,7 @@ export function createPluginService(deps: PluginServiceDeps): PluginService {
       await deleteRemovedPluginData(row, pluginProviderIds(row));
       deleteInstalledPlugin(deps.db, row.id);
       logger.info(
-        `plugin ${row.id} removed because bb no longer bundles ${row.source}; its settings, secrets, stored files, and schedules were deleted`,
+        `plugin ${row.id} removed because Pult no longer bundles ${row.source}; its settings, secrets, stored files, and schedules were deleted`,
       );
     }
   }
@@ -1696,7 +1696,7 @@ export function createPluginService(deps: PluginServiceDeps): PluginService {
                   dataDir: deps.dataDir,
                   pluginId: row.id,
                   rootDir: bundled.rootDir,
-                  bbVersion: deps.appVersion,
+                  pultVersion: deps.appVersion,
                   toolchain: await getPluginBuildToolchain(deps),
                 });
                 setDevBuildProblem(row.id, "host", null);
@@ -2445,7 +2445,7 @@ export function createPluginService(deps: PluginServiceDeps): PluginService {
       if (outcome.ok) return outcome.value;
       return fail(
         "command_failed",
-        `bb ${registration.name} failed: ${outcome.error}`,
+        `pult ${registration.name} failed: ${outcome.error}`,
       );
     },
 

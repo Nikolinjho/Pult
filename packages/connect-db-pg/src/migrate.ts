@@ -1,7 +1,7 @@
 import {
   type ConnectDbMigration,
   connectDbMigrations,
-} from "@bb/connect-db/migrations";
+} from "@pult/connect-db/migrations";
 import type { PgQueryable } from "./pg-client.js";
 
 const MIGRATION_LOCK_KEY = 7_204_311;

@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { PluginThreadSettledEvent } from "@get-bb/plugin-sdk";
+import type { PluginThreadSettledEvent } from "@pult/plugin-sdk";
 import { moveThreadStatus } from "../../helpers/thread-status.js";
 import { textInput } from "../../helpers/prompt-input.js";
 import { seedQueuedMessage, seedThreadFixture } from "../../helpers/seed.js";
@@ -20,14 +20,14 @@ interface Recorded {
 const globals = globalThis as Record<string, unknown>;
 
 async function installRecorder(harness: TestAppHarness, workDir: string) {
-  const rootDir = join(workDir, "bb-plugin-settled-recorder");
+  const rootDir = join(workDir, "pult-plugin-settled-recorder");
   await mkdir(rootDir, { recursive: true });
   await writeFile(
     join(rootDir, "package.json"),
     JSON.stringify({
-      name: "bb-plugin-settled-recorder",
+      name: "pult-plugin-settled-recorder",
       version: "0.1.0",
-      bb: {
+      pult: {
         name: "Settled recorder",
         description: "Records thread outcomes.",
         branding: { icon: "Zap" },
@@ -38,8 +38,8 @@ async function installRecorder(harness: TestAppHarness, workDir: string) {
   await writeFile(
     join(rootDir, "server.ts"),
     `
-      export default function plugin(bb: any) {
-        bb.events.on("experimental_thread.settled", (event: any) => {
+      export default function plugin(pult: any) {
+        pult.events.on("experimental_thread.settled", (event: any) => {
           (globalThis as any).__settled.push({
             outcome: event.outcome,
             threadId: event.thread.id,
@@ -147,7 +147,7 @@ describe("experimental_thread.settled", () => {
       const recorded: Recorded[] = [];
       globals.__settled = recorded;
       const harness = await createTestAppHarness();
-      const workDir = await mkdtemp(join(tmpdir(), "bb-plugin-settled-"));
+      const workDir = await mkdtemp(join(tmpdir(), "pult-plugin-settled-"));
       try {
         await installRecorder(harness, workDir);
         const { threadId, entryId } = await trigger(harness);

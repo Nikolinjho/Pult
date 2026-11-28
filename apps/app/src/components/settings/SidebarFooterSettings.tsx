@@ -3,12 +3,12 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { Icon } from "@bb/shared-ui/icon";
-import { Button } from "@bb/shared-ui/button";
-import { Switch } from "@bb/shared-ui/switch";
+import { Icon } from "@pult/shared-ui/icon";
+import { Button } from "@pult/shared-ui/button";
+import { Switch } from "@pult/shared-ui/switch";
 import { SettingsWithControl } from "@/components/ui/settings-section";
-import { useReorderDnd } from "@bb/shared-ui/use-reorder-dnd";
-import { useSidebarSortable } from "@bb/shared-ui/sortable-motion";
+import { useReorderDnd } from "@pult/shared-ui/use-reorder-dnd";
+import { useSidebarSortable } from "@pult/shared-ui/sortable-motion";
 import {
   useSidebarFooterPreferences,
   type FooterItem,

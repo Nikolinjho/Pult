@@ -1,14 +1,14 @@
 import { useEffect, useState, type FormEvent } from "react";
-import type { ThreadQueuedMessage } from "@bb/domain";
-import { Button } from "@bb/shared-ui/button";
+import type { ThreadQueuedMessage } from "@pult/domain";
+import { Button } from "@pult/shared-ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@bb/shared-ui/dialog";
-import { ScheduleTimeFields } from "@bb/shared-ui/schedule-time-fields";
+} from "@pult/shared-ui/dialog";
+import { ScheduleTimeFields } from "@pult/shared-ui/schedule-time-fields";
 import {
   CUSTOM_SCHEDULE_OPTION_ID,
   DEFAULT_SCHEDULE_PRESET_ID,
@@ -18,7 +18,7 @@ import {
   resolveScheduleOption,
   type CustomScheduleFields,
   type ScheduleOptionId,
-} from "@bb/shared-ui/lib/schedule-time";
+} from "@pult/shared-ui/lib/schedule-time";
 import { appToast } from "@/components/ui/app-toast";
 import { getMutationErrorMessage } from "@/lib/mutation-errors";
 import type { QueuedMessageSendTimeRequest } from "@/components/promptbox/banner/LazyQueuedMessagesList";

@@ -8,7 +8,7 @@ import {
   formatPendingInteractionSummary,
   formatPendingInteractionUserQuestionOptionLabel,
   summarizePendingInteractionRequestedPermissions,
-} from "@bb/core-ui";
+} from "@pult/core-ui";
 import {
   isApprovalPendingInteraction,
   isApprovalPendingInteractionPayload,
@@ -31,9 +31,9 @@ import {
   PendingInteractionResolution,
   type UserQuestionPendingInteraction,
   type UserQuestionPendingInteractionPayload,
-} from "@bb/domain";
+} from "@pult/domain";
 import { action } from "../../action.js";
-import { createCliBbSdk } from "../../client.js";
+import { createCliPultSdk } from "../../client.js";
 import { printBorderlessTable } from "../../table.js";
 import {
   collectOption,
@@ -348,7 +348,7 @@ function printPluginRequestInteraction(
 async function fetchInteraction(
   args: FetchInteractionArgs,
 ): Promise<PendingInteraction> {
-  const sdk = createCliBbSdk(args.getUrl());
+  const sdk = createCliPultSdk(args.getUrl());
   return sdk.threads.interactions.get({
     interactionId: args.interactionId,
     threadId: args.threadId,
@@ -563,7 +563,7 @@ async function resolveInteraction(args: ResolveInteractionArgs): Promise<void> {
     threadId: args.threadId,
   });
   const resolution = args.buildResolution(interaction);
-  const sdk = createCliBbSdk(args.getUrl());
+  const sdk = createCliPultSdk(args.getUrl());
   const updated = await sdk.threads.interactions
     .resolve({
       interactionId: args.interactionId,
@@ -692,7 +692,7 @@ function registerBinaryResolutionCommand(
   interactions
     .command(`${name} <interactionId> [id]`)
     .description(description)
-    .option("--self", "Target the current thread (from BB_THREAD_ID)")
+    .option("--self", "Target the current thread (from PULT_THREAD_ID)")
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(
@@ -728,7 +728,7 @@ export function registerInteractionCommands(
   interactions
     .command("list [id]")
     .description("List interactions for a thread")
-    .option("--self", "Target the current thread (from BB_THREAD_ID)")
+    .option("--self", "Target the current thread (from PULT_THREAD_ID)")
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(
@@ -737,7 +737,7 @@ export function registerInteractionCommands(
           opts: ThreadInteractionTargetOptions,
         ) => {
           const threadId = requireThreadIdOrSelf(id, opts);
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
 
           const items = await sdk.threads.interactions.list({
             threadId,
@@ -771,7 +771,7 @@ export function registerInteractionCommands(
   interactions
     .command("show <interactionId> [id]")
     .description("Show an interaction")
-    .option("--self", "Target the current thread (from BB_THREAD_ID)")
+    .option("--self", "Target the current thread (from PULT_THREAD_ID)")
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(
@@ -805,7 +805,7 @@ export function registerInteractionCommands(
   interactions
     .command("grant <interactionId> [id]")
     .description("Grant a permission interaction")
-    .option("--self", "Target the current thread (from BB_THREAD_ID)")
+    .option("--self", "Target the current thread (from PULT_THREAD_ID)")
     .option("--json", "Print machine-readable JSON output")
     .option("--scope <scope>", "Grant scope: turn or session")
     .action(
@@ -834,7 +834,7 @@ export function registerInteractionCommands(
   interactions
     .command("answer <interactionId> [id]")
     .description("Answer a user-question interaction")
-    .option("--self", "Target the current thread (from BB_THREAD_ID)")
+    .option("--self", "Target the current thread (from PULT_THREAD_ID)")
     .option("--json", "Print machine-readable JSON output")
     .option(
       "--choice <questionId=value>",
@@ -879,7 +879,7 @@ export function registerInteractionCommands(
     .description(
       "Answer a plugin form (a plugin's request or a provider's plugin-defined request) with a JSON value",
     )
-    .option("--self", "Target the current thread (from BB_THREAD_ID)")
+    .option("--self", "Target the current thread (from PULT_THREAD_ID)")
     .option("--json", "Print machine-readable JSON output")
     .requiredOption(
       "--value <json>",
@@ -894,7 +894,7 @@ export function registerInteractionCommands(
         ) => {
           const threadId = requireThreadIdOrSelf(id, opts);
           const value = parseRespondValue(opts.value);
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
           const updated = await sdk.threads.interactions
             .respond({ interactionId, threadId, value })
             .catch((error: unknown) => {

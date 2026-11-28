@@ -5,17 +5,17 @@ import {
   getPreparingEnvironment,
   getThread,
   listEnvironments,
-} from "@bb/db";
+} from "@pult/db";
 import {
   validatePluginEnvironmentProviderDeclaration,
   type PluginEnvironmentProviderV1CreateContext,
   type PluginEnvironmentProviderV1Declaration,
-} from "@get-bb/plugin-sdk/internal/host-policy";
+} from "@pult/plugin-sdk/internal/host-policy";
 import type {
   PluginEnvironmentProviderCreateResult,
   PluginEnvironmentProviderRemoveResult,
-} from "@get-bb/plugin-sdk/environment-provider";
-import { createDeferredPromise } from "@bb/test-helpers";
+} from "@pult/plugin-sdk/environment-provider";
+import { createDeferredPromise } from "@pult/test-helpers";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { ApiError } from "../../src/errors.js";
@@ -50,7 +50,7 @@ import {
   seedThread,
 } from "../helpers/seed.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 const PLUGIN_ID = "claim-release";
 const PROVIDER_ID = "shared-checkout";

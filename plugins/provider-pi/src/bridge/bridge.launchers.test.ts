@@ -25,7 +25,7 @@ let nextTurn = 0;
 
 beforeEach(async () => {
   harness = await startFakePiBridge({
-    prefix: "bb-pi-launchers-",
+    prefix: "pult-pi-launchers-",
     initialize: true,
   });
 });
@@ -44,8 +44,8 @@ async function startProbeThread(threadId: string): Promise<string> {
   const started = await harness.startThread(threadId, {
     dynamicTools: [
       {
-        name: "bb_probe",
-        description: "A bb tool.",
+        name: "pult_probe",
+        description: "A Pult tool.",
         inputSchema: {
           type: "object",
           properties: { value: { type: "string" } },
@@ -90,7 +90,7 @@ async function expectToolRoundTrip(
   startTurn(
     threadId,
     providerThreadId,
-    `/tool bb_probe ${JSON.stringify({ value })}`,
+    `/tool pult_probe ${JSON.stringify({ value })}`,
   );
   await harness.waitFor(
     () =>

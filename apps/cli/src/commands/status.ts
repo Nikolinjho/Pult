@@ -2,13 +2,13 @@ import { Command } from "commander";
 import type {
   ThreadParentNotifications,
   ThreadTimelinePendingTodos,
-} from "@bb/domain";
+} from "@pult/domain";
 import { action } from "../action.js";
 import {
   resolveContextSnapshot,
   type ContextSnapshot,
 } from "../context-env.js";
-import { cliFetch, createCliBbSdk } from "../client.js";
+import { cliFetch, createCliPultSdk } from "../client.js";
 import { reportCommandResult } from "../command-result.js";
 import { getErrorMessage } from "./helpers.js";
 import {
@@ -87,7 +87,7 @@ export function registerStatusCommand(
         }
 
         if (serverAvailable) {
-          const { plugins } = await createCliBbSdk(getUrl()).plugins.list();
+          const { plugins } = await createCliPultSdk(getUrl()).plugins.list();
           payload.pluginsNeedingAttention = plugins
             .filter(
               (p) =>
@@ -98,7 +98,7 @@ export function registerStatusCommand(
         }
 
         if (serverError === null && (context.projectId || context.threadId)) {
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
           const status = await sdk.status.get({
             projectId: context.projectId,
             threadId: context.threadId,
@@ -232,7 +232,7 @@ export function registerStatusCommand(
                 ? {
                     message: `The context ${missingContext.join(" and ")} was not found on the server`,
                     code: "context_not_found",
-                    hint: "Check BB_PROJECT_ID and BB_THREAD_ID.",
+                    hint: "Check PULT_PROJECT_ID and PULT_THREAD_ID.",
                   }
                 : null,
         });

@@ -63,14 +63,14 @@ async function installSdk(
 }
 
 it("bundles SDK-owned Zod without requiring the plugin to declare it", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "bb-host-zod-"));
+  const dir = await mkdtemp(join(tmpdir(), "pult-host-zod-"));
   tempDirs.push(dir);
   await writeFile(
     join(dir, "package.json"),
     JSON.stringify({
-      name: "bb-plugin-zodless",
+      name: "pult-plugin-zodless",
       version: "0.0.0",
-      bb: {
+      pult: {
         name: "Zodless",
         description: "Host entry whose plugin never installed zod.",
         branding: { icon: "Zap" },
@@ -85,7 +85,7 @@ it("bundles SDK-owned Zod without requiring the plugin to declare it", async () 
       "import {",
       "  experimental_defineHostEntry,",
       "  experimental_nativeRootsHostContract,",
-      '} from "@get-bb/plugin-sdk/host";',
+      '} from "@pult/plugin-sdk/host";',
       "export default experimental_defineHostEntry({",
       "  contract: experimental_nativeRootsHostContract,",
       "  handlers: { resolveNativeRoots: async () => ({ skills: [], commands: [] }) },",
@@ -112,14 +112,14 @@ it("bundles SDK-owned Zod without requiring the plugin to declare it", async () 
 }, 30_000);
 
 it("reports a broken SDK installation separately from plugin dependencies", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "bb-host-sdk-zodless-"));
+  const dir = await mkdtemp(join(tmpdir(), "pult-host-sdk-zodless-"));
   tempDirs.push(dir);
   await writeFile(
     join(dir, "package.json"),
     JSON.stringify({
-      name: "bb-plugin-broken-sdk",
+      name: "pult-plugin-broken-sdk",
       version: "0.0.0",
-      bb: {
+      pult: {
         name: "Broken SDK",
         description: "Host entry using an incomplete SDK installation.",
         branding: { icon: "Zap" },
@@ -130,7 +130,7 @@ it("reports a broken SDK installation separately from plugin dependencies", asyn
   );
   await writeFile(
     join(dir, "host.ts"),
-    'import { experimental_nativeRootsHostContract } from "@get-bb/plugin-sdk/host";\nexport default experimental_nativeRootsHostContract;\n',
+    'import { experimental_nativeRootsHostContract } from "@pult/plugin-sdk/host";\nexport default experimental_nativeRootsHostContract;\n',
   );
   await installSdk(dir, { omitZod: true });
 
@@ -138,19 +138,19 @@ it("reports a broken SDK installation separately from plugin dependencies", asyn
     join(process.cwd(), ".unused-toolchain"),
   );
   await expect(buildPluginHost(dir, "0.0.0-test", toolchain)).rejects.toThrow(
-    /reinstall @get-bb\/plugin-sdk/,
+    /reinstall @pult\/plugin-sdk/,
   );
 }, 30_000);
 
 it("requires Zod when the plugin imports it directly", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "bb-host-direct-zod-"));
+  const dir = await mkdtemp(join(tmpdir(), "pult-host-direct-zod-"));
   tempDirs.push(dir);
   await writeFile(
     join(dir, "package.json"),
     JSON.stringify({
-      name: "bb-plugin-direct-zod",
+      name: "pult-plugin-direct-zod",
       version: "0.0.0",
-      bb: {
+      pult: {
         name: "Direct Zod",
         description: "Host entry importing Zod directly.",
         branding: { icon: "Zap" },

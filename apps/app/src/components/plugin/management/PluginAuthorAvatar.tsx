@@ -1,5 +1,5 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@bb/shared-ui/avatar";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { Avatar, AvatarFallback, AvatarImage } from "@pult/shared-ui/avatar";
+import { cn } from "@pult/shared-ui/lib/utils";
 import { PultLogo } from "@/components/ui/pult-logo";
 
 function authorInitials(name: string): string {

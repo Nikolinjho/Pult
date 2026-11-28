@@ -9,9 +9,9 @@ import {
   isBuiltInThemeId,
   type AppTheme,
   type FaviconColorPreference,
-} from "@bb/domain";
+} from "@pult/domain";
 import { action } from "../action.js";
-import { createCliBbSdk } from "../client.js";
+import { createCliPultSdk } from "../client.js";
 
 interface ThemeShowCommandOptions extends JsonOutputOptions {
   css?: boolean;
@@ -61,7 +61,7 @@ export function registerThemeCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: JsonOutputOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const catalog = await sdk.theme.catalog();
         if (
           outputJson(opts, {
@@ -119,7 +119,7 @@ export function registerThemeCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (id: string, opts: ThemeSetCommandOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const updated =
           opts.faviconColor === undefined
             ? await sdk.theme.set(id)
@@ -138,7 +138,7 @@ export function registerThemeCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: JsonOutputOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const catalog = await sdk.theme.catalog();
         if (outputJson(opts, { dir: catalog.dir })) return;
         console.log(catalog.dir);
@@ -157,7 +157,7 @@ export function registerThemeCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (color: string, opts: JsonOutputOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const active = await sdk.theme.get();
         const updated = await sdk.theme.set({
           themeId: active.themeId,
@@ -174,7 +174,7 @@ export function registerThemeCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: JsonOutputOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const active = await sdk.theme.get();
         const updated = await sdk.theme.set({
           themeId: active.themeId,
@@ -194,7 +194,7 @@ export function registerThemeCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (id: string | undefined, opts: ThemeShowCommandOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const theme =
           id === undefined
             ? await sdk.theme.get()
@@ -226,7 +226,7 @@ export function registerThemeCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: JsonOutputOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const updated = await sdk.theme.set(defaultAppTheme.themeId);
         if (outputJson(opts, updated)) return;
         console.log(`Theme reset to ${describeTheme(updated)}`);

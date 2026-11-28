@@ -11,10 +11,10 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { PERSONAL_PROJECT_ID } from "@bb/domain";
-import { buildSkillEditThreadPrompt } from "@bb/shared-ui/resource-edit-prompt";
-import type { EditableSkillScope, SkillSummary } from "@bb/server-contract";
-import { ResourceListState } from "@bb/shared-ui/resource-list";
+import { PERSONAL_PROJECT_ID } from "@pult/domain";
+import { buildSkillEditThreadPrompt } from "@pult/shared-ui/resource-edit-prompt";
+import type { EditableSkillScope, SkillSummary } from "@pult/server-contract";
+import { ResourceListState } from "@pult/shared-ui/resource-list";
 import {
   RegistrySkillDetailView,
   RegistrySkillsBrowsePage,
@@ -27,9 +27,9 @@ import {
 } from "@/components/tools/SkillsCollection";
 import { useSystemProviders } from "@/hooks/queries/system-queries";
 import { isSkillEditable } from "@/components/tools/skill-taxonomy";
-import { CREATE_SKILL_PROMPT } from "@bb/client-core";
+import { CREATE_SKILL_PROMPT } from "@pult/client-core";
 import { usePrimaryHost } from "@/hooks/queries/host-queries";
-import { getAbsoluteDirname } from "@bb/shared-ui/lib/absolute-file-path";
+import { getAbsoluteDirname } from "@pult/shared-ui/lib/absolute-file-path";
 import { buildMarkdownFileRouting } from "@/components/ui/markdown-file-routing";
 import { buildHostFileContentUrl } from "@/lib/file-content-urls";
 import {

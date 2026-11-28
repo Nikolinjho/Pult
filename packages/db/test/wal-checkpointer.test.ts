@@ -40,8 +40,8 @@ class CapturingLogger implements WalCheckpointLogger {
 async function withDatabase(
   run: (db: ReturnType<typeof createConnection>, path: string) => Promise<void>,
 ): Promise<void> {
-  const dir = mkdtempSync(join(tmpdir(), "bb-wal-checkpointer-"));
-  const path = join(dir, "bb.db");
+  const dir = mkdtempSync(join(tmpdir(), "pult-wal-checkpointer-"));
+  const path = join(dir, "pult.db");
   const setup = new Database(path);
   setup.pragma(`page_size = ${PAGE_SIZE}`);
   setup.pragma("journal_mode = WAL");

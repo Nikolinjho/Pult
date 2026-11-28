@@ -1,4 +1,4 @@
-import type { ThreadEvent } from "@bb/domain";
+import type { ThreadEvent } from "@pult/domain";
 import { describe, expect, it, vi } from "vitest";
 import { createBridgeProtocolAdapter } from "./bridge-protocol-adapter.js";
 import type { ProviderExecutionContext } from "./provider-adapter.js";
@@ -473,17 +473,17 @@ describe("provider-native id translation", () => {
     const [started] = feedDeltas(adapter, "t_1", [
       { kind: "turn.open", providerTurnId: "codex-turn-1" },
     ]);
-    const bbTurnId =
+    const pultTurnId =
       started?.type === "turn/started" && started.scope.kind === "turn"
         ? started.scope.turnId
         : "";
-    expect(bbTurnId).not.toBe("");
+    expect(pultTurnId).not.toBe("");
 
     const steer = adapter.buildCommandPlan({
       type: "turn/steer",
       threadId: "t_1",
       providerThreadId: "p_1",
-      expectedTurnId: bbTurnId,
+      expectedTurnId: pultTurnId,
       input: [],
       clientRequestId: "creq_abcdefghjk",
       options: fullModeOptions,
@@ -496,7 +496,7 @@ describe("provider-native id translation", () => {
       type: "thread/stop",
       threadId: "t_1",
       providerThreadId: "p_1",
-      activeTurnId: bbTurnId,
+      activeTurnId: pultTurnId,
     });
     expect(stop).toMatchObject({
       params: { intent: "interrupt", activeTurnId: "codex-turn-1" },
@@ -527,9 +527,9 @@ describe("provider-native id translation", () => {
         providerTurnId: "codex-turn-1",
       },
     ]);
-    const bbItemId =
+    const pultItemId =
       events[1]?.type === "item/started" ? events[1].item.id : "";
-    const bbTurnId =
+    const pultTurnId =
       events[0]?.type === "turn/started" && events[0].scope.kind === "turn"
         ? events[0].scope.turnId
         : "";
@@ -558,8 +558,8 @@ describe("provider-native id translation", () => {
       params,
     });
     expect(decoded).toMatchObject({
-      turnId: bbTurnId,
-      payload: { subject: { itemId: bbItemId } },
+      turnId: pultTurnId,
+      payload: { subject: { itemId: pultItemId } },
     });
 
     const unknown = adapter.decodeInteractiveRequest?.({
@@ -587,13 +587,13 @@ describe("provider-native id translation", () => {
       {
         kind: "item.open",
         key: { providerItemId: "dyn-1" },
-        item: { type: "tool", tool: "bb_test_ping" },
+        item: { type: "tool", tool: "pult_test_ping" },
         providerTurnId: "codex-turn-1",
       },
     ]);
-    const bbItemId =
+    const pultItemId =
       events[1]?.type === "item/started" ? events[1].item.id : "";
-    const bbTurnId =
+    const pultTurnId =
       events[0]?.type === "turn/started" && events[0].scope.kind === "turn"
         ? events[0].scope.turnId
         : "";
@@ -606,11 +606,11 @@ describe("provider-native id translation", () => {
         threadId: "t_1",
         turnId: "codex-turn-1",
         callId: "dyn-1",
-        tool: "bb_test_ping",
+        tool: "pult_test_ping",
         arguments: {},
       },
     });
-    expect(decoded).toMatchObject({ turnId: bbTurnId, callId: bbItemId });
+    expect(decoded).toMatchObject({ turnId: pultTurnId, callId: pultItemId });
   });
 });
 

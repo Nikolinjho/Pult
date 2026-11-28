@@ -4,17 +4,17 @@ import {
   getQueuedThreadMessage,
   getThread,
   setQueuedThreadMessageGroupBoundary,
-} from "@bb/db";
+} from "@pult/db";
 import {
   threadQueuedMessageSchema,
   turnRequestEventDataSchema,
   type ThreadQueuedMessage,
   type TurnRequestEventData,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   MessageDispatchHookContext,
   PluginHookName,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   invokePluginInline,
@@ -35,7 +35,7 @@ import {
   seedThreadRuntimeState,
 } from "../helpers/seed.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 const WORKSPACE_PATH = "/tmp/queued-message-update";
 const HOUR_MS = 3_600_000;
@@ -333,7 +333,7 @@ describe("changing when a queued message sends", () => {
   });
 });
 
-describe("a queued bb notice", () => {
+describe("a queued Pult notice", () => {
   it("reports its notice, is not editable, and refuses a rewrite", async () => {
     await withTestHarness(async (harness) => {
       const thread = seedIdleThread(harness, "host-notice-not-editable");
@@ -343,7 +343,7 @@ describe("a queued bb notice", () => {
       };
       const row = createQueuedThreadMessage(harness.db, harness.hub, {
         threadId: thread.id,
-        content: textInput("[bb system]\n\nChild thread updates:"),
+        content: textInput("[Pult system]\n\nChild thread updates:"),
         senderThreadId: null,
         model: "gpt-5",
         reasoningLevel: "medium",
@@ -374,7 +374,7 @@ describe("a queued bb notice", () => {
       });
       expect(rewrite.status).toBe(409);
       await expect(readJson(rewrite)).resolves.toMatchObject({
-        message: "bb system notices cannot be edited",
+        message: "Pult system notices cannot be edited",
       });
       expect(getQueuedThreadMessage(harness.db, row.id)?.content).toBe(
         row.content,

@@ -543,7 +543,7 @@ async function handleRequest(message) {
       if (script?.resumeProviderMissing) {
         respondError(id, -32600, "Pool no longer configured", {
           type: "modelProviderNotConfigured",
-          modelProvider: "bb-account-pool",
+          modelProvider: "pult-account-pool",
         });
         return;
       }

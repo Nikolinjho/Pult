@@ -2,11 +2,11 @@
 import {
   experimental_makeActionContext,
   experimental_makePanelController,
-} from "@get-bb/plugin-sdk/testing";
+} from "@pult/plugin-sdk/testing";
 
 import { expect, it, vi } from "vitest";
-import { loadPluginApp } from "@get-bb/plugin-sdk/testing/app";
-import { collectPluginAppRegistrations } from "@get-bb/plugin-sdk/internal/plugin-app-collector";
+import { loadPluginApp } from "@pult/plugin-sdk/testing/app";
+import { collectPluginAppRegistrations } from "@pult/plugin-sdk/internal/plugin-app-collector";
 import gitApp from "./app.js";
 
 const app = await loadPluginApp(() => import("./app.js"));

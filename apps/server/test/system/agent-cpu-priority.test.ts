@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { hostDaemonServerWsMessageSchema } from "@bb/host-daemon-contract";
-import { readAgentCpuPriority } from "@bb/process-utils";
+import { hostDaemonServerWsMessageSchema } from "@pult/host-daemon-contract";
+import { readAgentCpuPriority } from "@pult/process-utils";
 import { withTestHarness } from "../helpers/test-app.js";
 import { seedHostSession } from "../helpers/seed.js";
 import { createMockHubSocket } from "../helpers/mock-hub-socket.js";

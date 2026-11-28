@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { experimental_PluginRpcCallError } from "@get-bb/plugin-sdk";
+import { experimental_PluginRpcCallError } from "@pult/plugin-sdk";
 import type { WorkspaceStatus } from "../contract.js";
 import {
   makeWorkspaceMergeBase,
@@ -211,7 +211,7 @@ describe("gitStatusErrorMessage", () => {
       gitStatusErrorMessage(
         new experimental_PluginRpcCallError({
           code: "transport_error",
-          message: "bb connect hit a temporary problem",
+          message: "Pult connect hit a temporary problem",
         }),
       ),
     ).toBe("Workspace status unavailable.");

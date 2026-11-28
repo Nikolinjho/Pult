@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
-import { TooltipProvider } from "@bb/shared-ui/tooltip";
+import { TooltipProvider } from "@pult/shared-ui/tooltip";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import { vi } from "vitest";
 import {
@@ -11,12 +11,12 @@ import {
   UI_PREFERENCE_KEYS,
   type ThreadListEntry,
   type ThreadStatus,
-} from "@bb/domain";
-import type { SidebarBootstrapResponse } from "@bb/server-contract";
+} from "@pult/domain";
+import type { SidebarBootstrapResponse } from "@pult/server-contract";
 import {
   makeHost,
   makeThreadListEntry,
-} from "@bb/test-helpers/domain-fixtures";
+} from "@pult/test-helpers/domain-fixtures";
 import { makeProjectWithThreadsResponse } from "@/test/fixtures/projects";
 import {
   hostsQueryKey,
@@ -36,7 +36,7 @@ import {
   type PluginThreadListSlot,
 } from "@/lib/plugin-slots";
 import { makePluginRegistrationSet } from "@/test/fixtures/plugins";
-import { collectPluginAppRegistrations } from "@get-bb/plugin-sdk/internal/plugin-app-collector";
+import { collectPluginAppRegistrations } from "@pult/plugin-sdk/internal/plugin-app-collector";
 
 const PROJECT_COUNT = 40;
 const SECTION_COUNT = 8;

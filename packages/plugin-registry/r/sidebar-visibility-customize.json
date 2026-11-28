@@ -3,19 +3,19 @@
   "name": "sidebar-visibility-customize",
   "type": "registry:ui",
   "title": "sidebar-visibility-customize",
-  "description": "BB ui \"sidebar-visibility-customize\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"sidebar-visibility-customize\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "dependencies": [
     "@dnd-kit/core",
     "@dnd-kit/sortable"
   ],
   "registryDependencies": [
-    "@bb/checkbox",
-    "@bb/coarse-pointer-sizing",
-    "@bb/icon",
-    "@bb/sidebar-customize-panel",
-    "@bb/sortable-motion",
-    "@bb/use-sidebar-reorder-dnd",
-    "@bb/utils"
+    "@pult/checkbox",
+    "@pult/coarse-pointer-sizing",
+    "@pult/icon",
+    "@pult/sidebar-customize-panel",
+    "@pult/sortable-motion",
+    "@pult/use-sidebar-reorder-dnd",
+    "@pult/utils"
   ],
   "files": [
     {

@@ -1,16 +1,16 @@
 {
-  "name": "bb-plugin-keep-awake",
+  "name": "pult-plugin-keep-awake",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Keeps selected macOS and Windows hosts awake while bb is running.",
+  "description": "Keeps selected macOS and Windows hosts awake while Pult is running.",
   "engines": {
-    "bb": ">=0.0",
+    "pult": ">=0.0",
     "bbPluginSdk": ">=0.6.86"
   },
-  "bb": {
+  "pult": {
     "name": "Keep Awake",
-    "description": "Keeps selected macOS and Windows hosts awake while bb is running.",
+    "description": "Keeps selected macOS and Windows hosts awake while Pult is running.",
     "branding": {
       "icon": "Coffee"
     },
@@ -23,15 +23,15 @@
     "lint:type-aware": "oxlint -c ../../.oxlintrc.type-aware.json",
     "lint": "oxlint --ignore-pattern node_modules --ignore-pattern dist .",
     "test": "vitest run --config vitest.config.ts",
-    "prepare:bundled": "bb-plugin-build prepare-bundled"
+    "prepare:bundled": "pult-plugin-build prepare-bundled"
   },
   "dependencies": {
-    "@bb/shared-ui": "workspace:*",
+    "@pult/shared-ui": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@bb/plugin-build": "workspace:*",
-    "@get-bb/plugin-sdk": "workspace:*",
+    "@pult/plugin-build": "workspace:*",
+    "@pult/plugin-sdk": "workspace:*",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/better-sqlite3": "^7.6.13",

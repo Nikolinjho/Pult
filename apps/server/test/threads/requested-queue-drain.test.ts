@@ -4,9 +4,9 @@ import {
   listQueuedThreadMessages,
   setQueuedThreadMessageFailureReason,
   setQueuedThreadMessageGroupBoundary,
-} from "@bb/db";
-import { turnRequestEventDataSchema } from "@bb/domain";
-import type { PluginHookName } from "@get-bb/plugin-sdk";
+} from "@pult/db";
+import { turnRequestEventDataSchema } from "@pult/domain";
+import type { PluginHookName } from "@pult/plugin-sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   setPluginHookProvider,
@@ -34,7 +34,7 @@ import {
   seedTurnStarted,
 } from "../helpers/seed.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 function runTimeWake(harness: TestAppHarness, now: number): Promise<void> {
   return runQueuedMessageDispatch(harness.deps, { kind: "time-reached", now });

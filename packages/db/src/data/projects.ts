@@ -9,7 +9,7 @@ import {
   isNull,
   placeholder,
 } from "drizzle-orm";
-import { PERSONAL_PROJECT_ID } from "@bb/domain";
+import { PERSONAL_PROJECT_ID } from "@pult/domain";
 import type {
   DbConnection,
   DbQueryConnection,

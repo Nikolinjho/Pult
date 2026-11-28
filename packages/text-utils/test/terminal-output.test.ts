@@ -36,9 +36,9 @@ const REAL_CLI_OUTPUT_CASES: TerminalOutputCase[] = [
   {
     name: "vitest cursor visibility and synchronized output modes",
     input:
-      "\u001b[?25l\r\n RUN  v4.1.12 /repo/packages/text-utils\r\n\r\n\u001b[?2026h\r\n Test Files 0 passed (3)\r\n\u001b[?2026l\u001b[K ✓ |@bb/text-utils| test/utf16.test.ts (3 tests) 2ms\r\n\r\n Test Files  3 passed (3)\r\n\u001b[?25h",
+      "\u001b[?25l\r\n RUN  v4.1.12 /repo/packages/text-utils\r\n\r\n\u001b[?2026h\r\n Test Files 0 passed (3)\r\n\u001b[?2026l\u001b[K ✓ |@pult/text-utils| test/utf16.test.ts (3 tests) 2ms\r\n\r\n Test Files  3 passed (3)\r\n\u001b[?25h",
     expected:
-      "\n RUN  v4.1.12 /repo/packages/text-utils\n\n\n Test Files 0 passed (3)\n ✓ |@bb/text-utils| test/utf16.test.ts (3 tests) 2ms\n\n Test Files  3 passed (3)\n",
+      "\n RUN  v4.1.12 /repo/packages/text-utils\n\n\n Test Files 0 passed (3)\n ✓ |@pult/text-utils| test/utf16.test.ts (3 tests) 2ms\n\n Test Files  3 passed (3)\n",
   },
   {
     name: "git log --color under script(1), whose ^D echo is backspaced over",
@@ -57,7 +57,7 @@ const CONTROL_SEQUENCE_CASES: TerminalOutputCase[] = [
   },
   {
     name: "designate-charset escape with an intermediate byte",
-    input: "a\u001b(Bb\u001b)0c\n",
+    input: "a\u001b(Pult\u001b)0c\n",
     expected: "abc\n",
   },
   {

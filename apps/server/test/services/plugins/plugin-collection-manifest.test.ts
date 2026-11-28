@@ -19,7 +19,7 @@ function manifest(plugins: unknown): string {
 }
 
 function parse(plugins: unknown) {
-  return parsePluginCollectionManifest(manifest(plugins), ".bb/plugins.json");
+  return parsePluginCollectionManifest(manifest(plugins), ".pult/plugins.json");
 }
 
 describe("collection manifest schema", () => {
@@ -34,7 +34,7 @@ describe("collection manifest schema", () => {
           { name: "status", source: "./apps/status" },
         ],
       }),
-      ".bb/plugins.json",
+      ".pult/plugins.json",
     );
 
     expect(parsed.plugins).toHaveLength(2);
@@ -59,7 +59,7 @@ describe("collection manifest schema", () => {
       "./plugins\\sidebar",
     ]) {
       expect(() => parse([{ name: "sidebar", source }])).toThrowError(
-        /invalid \.bb\/plugins\.json/,
+        /invalid \.pult\/plugins\.json/,
       );
     }
   });
@@ -73,12 +73,12 @@ describe("collection manifest schema", () => {
     ).toThrowError(/duplicate plugin name "sidebar"/);
     expect(() =>
       parse([{ name: "sidebar", source: "./a", subdir: "./b" }]),
-    ).toThrowError(/invalid \.bb\/plugins\.json/);
+    ).toThrowError(/invalid \.pult\/plugins\.json/);
     expect(() =>
       parse([{ name: "sidebar", source: "./a", description: "Sidebar" }]),
-    ).toThrowError(/invalid \.bb\/plugins\.json/);
+    ).toThrowError(/invalid \.pult\/plugins\.json/);
     expect(() => parse([{ name: "Sidebar", source: "./a" }])).toThrowError(
-      /invalid \.bb\/plugins\.json/,
+      /invalid \.pult\/plugins\.json/,
     );
     expect(() =>
       parsePluginCollectionManifest(
@@ -87,11 +87,11 @@ describe("collection manifest schema", () => {
           name: "acme-plugins",
           plugins: [{ name: "a", source: "./a" }],
         }),
-        ".bb/plugins.json",
+        ".pult/plugins.json",
       ),
-    ).toThrowError(/invalid \.bb\/plugins\.json/);
+    ).toThrowError(/invalid \.pult\/plugins\.json/);
     expect(() =>
-      parsePluginCollectionManifest("{ nope", ".bb/plugins.json"),
+      parsePluginCollectionManifest("{ nope", ".pult/plugins.json"),
     ).toThrowError(/not valid JSON/);
     expect(() =>
       parsePluginCollectionManifest(
@@ -101,9 +101,9 @@ describe("collection manifest schema", () => {
           name: "acme-plugins",
           plugins: [{ name: "a", source: "./a" }],
         }),
-        ".bb/plugins.json",
+        ".pult/plugins.json",
       ),
-    ).toThrowError(/invalid \.bb\/plugins\.json/);
+    ).toThrowError(/invalid \.pult\/plugins\.json/);
   });
 });
 
@@ -112,9 +112,9 @@ describe("collection manifest in a checkout", () => {
   let repoDir: string;
 
   beforeEach(async () => {
-    workDir = await mkdtemp(join(tmpdir(), "bb-collection-"));
+    workDir = await mkdtemp(join(tmpdir(), "pult-collection-"));
     repoDir = join(workDir, "repo");
-    await mkdir(join(repoDir, ".bb"), { recursive: true });
+    await mkdir(join(repoDir, ".pult"), { recursive: true });
   });
 
   afterEach(async () => {
@@ -122,16 +122,16 @@ describe("collection manifest in a checkout", () => {
   });
 
   async function writeCollection(plugins: unknown): Promise<void> {
-    await writeFile(join(repoDir, ".bb", "plugins.json"), manifest(plugins));
+    await writeFile(join(repoDir, ".pult", "plugins.json"), manifest(plugins));
   }
 
   async function writeRootPackage(): Promise<void> {
     await writeFile(
       join(repoDir, "package.json"),
       JSON.stringify({
-        name: "bb-plugin-root",
+        name: "pult-plugin-root",
         version: "0.1.0",
-        bb: {
+        pult: {
           name: "Root",
           description: "Root plugin.",
           branding: { icon: "Zap" },
@@ -143,14 +143,14 @@ describe("collection manifest in a checkout", () => {
   }
 
   it("returns null when the repository has no collection manifest", async () => {
-    await rm(join(repoDir, ".bb"), { recursive: true });
+    await rm(join(repoDir, ".pult"), { recursive: true });
     expect(await readPluginCollectionManifest(repoDir)).toBeNull();
   });
 
   it("refuses a manifest symlinked out of the checkout", async () => {
     const outside = join(workDir, "outside.json");
     await writeFile(outside, manifest([{ name: "a", source: "./a" }]));
-    await symlink(outside, join(repoDir, ".bb", "plugins.json"));
+    await symlink(outside, join(repoDir, ".pult", "plugins.json"));
 
     await expect(readPluginCollectionManifest(repoDir)).rejects.toThrowError(
       /resolves outside its root/,
@@ -180,14 +180,14 @@ describe("collection manifest in a checkout", () => {
       }),
     ).toBe("plugins/sidebar");
 
-    await rm(join(repoDir, ".bb"), { recursive: true });
+    await rm(join(repoDir, ".pult"), { recursive: true });
     await expect(
       resolveSelectedSubdirectory({
         checkoutDir: repoDir,
         selection: { kind: "entry", name: "sidebar" },
         sourceLabel: "repo",
       }),
-    ).rejects.toThrowError(/no \.bb\/plugins\.json collection manifest/);
+    ).rejects.toThrowError(/no \.pult\/plugins\.json collection manifest/);
   });
 
   it("rejects a --subdirectory that escapes the checkout", async () => {

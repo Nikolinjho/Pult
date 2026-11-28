@@ -2,7 +2,7 @@ import {
   experimental_BbHttpError,
   type BbPluginApi,
   type PluginThreadSettledEvent,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
   closeAutomationRun,
@@ -96,7 +96,7 @@ function renderAutomationDueMessage(args: {
   automationId: string;
   prompt: string;
 }): string {
-  return `[bb automation due:${args.automationId}]\n\n${args.prompt}`;
+  return `[Pult automation due:${args.automationId}]\n\n${args.prompt}`;
 }
 
 function unusableThreadReason(thread: SdkThread): string | null {
@@ -122,20 +122,20 @@ interface AgentRunArgs {
 }
 
 export async function executeAgentRun(
-  bb: AgentRunApi,
+  pult: AgentRunApi,
   db: Db,
   args: AgentRunArgs,
 ): Promise<void> {
   try {
     if (args.automation.targetThreadId !== null) {
-      await reuseTargetThreadForRun(bb, db, {
+      await reuseTargetThreadForRun(pult, db, {
         ...args,
         targetThreadId: args.automation.targetThreadId,
       });
       return;
     }
     const thread = sdkThreadSchema.parse(
-      await bb.sdk.threads.spawn({
+      await pult.sdk.threads.spawn({
         projectId: args.automation.projectId,
         environment: args.execution.environment,
         prompt: renderAutomationDueMessage({
@@ -154,9 +154,9 @@ export async function executeAgentRun(
     );
     setAutomationRunThread(db, { runId: args.run.id, threadId: thread.id });
   } catch (error) {
-    settleDispatchFailure(bb, db, args, error);
+    settleDispatchFailure(pult, db, args, error);
   } finally {
-    publishAutomationChange(bb, args.automation.projectId, [
+    publishAutomationChange(pult, args.automation.projectId, [
       "automations-changed",
       "automation-runs-changed",
     ]);
@@ -164,7 +164,7 @@ export async function executeAgentRun(
 }
 
 function settleDispatchFailure(
-  bb: Pick<BbPluginApi, "log">,
+  pult: Pick<BbPluginApi, "log">,
   db: Db,
   args: AgentRunArgs,
   error: unknown,
@@ -187,24 +187,24 @@ function settleDispatchFailure(
   } else {
     args.onFailure(error);
   }
-  bb.log.error(
+  pult.log.error(
     `Failed to dispatch automation ${args.automation.id}: ${message}`,
   );
 }
 
 async function reuseTargetThreadForRun(
-  bb: AgentRunApi,
+  pult: AgentRunApi,
   db: Db,
   args: AgentRunArgs & { targetThreadId: string },
 ): Promise<void> {
   let thread: SdkThread;
   try {
     thread = sdkThreadSchema.parse(
-      await bb.sdk.threads.get({ threadId: args.targetThreadId }),
+      await pult.sdk.threads.get({ threadId: args.targetThreadId }),
     );
   } catch (error) {
     if (!isThreadGoneError(error)) throw error;
-    closeRunForUnusableTargetThread(bb, db, {
+    closeRunForUnusableTargetThread(pult, db, {
       ...args,
       reason: "no longer exists",
     });
@@ -213,7 +213,7 @@ async function reuseTargetThreadForRun(
 
   const unusableReason = unusableThreadReason(thread);
   if (unusableReason !== null) {
-    closeRunForUnusableTargetThread(bb, db, {
+    closeRunForUnusableTargetThread(pult, db, {
       ...args,
       reason: unusableReason,
     });
@@ -224,7 +224,7 @@ async function reuseTargetThreadForRun(
     runId: args.run.id,
     threadId: args.targetThreadId,
   });
-  await bb.sdk.threads.send({
+  await pult.sdk.threads.send({
     threadId: args.targetThreadId,
     mode: "steer-if-active",
     input: [
@@ -242,7 +242,7 @@ async function reuseTargetThreadForRun(
 }
 
 function closeRunForUnusableTargetThread(
-  bb: Pick<BbPluginApi, "log">,
+  pult: Pick<BbPluginApi, "log">,
   db: Db,
   args: AgentRunArgs & { targetThreadId: string; reason: string },
 ): void {
@@ -259,7 +259,7 @@ function closeRunForUnusableTargetThread(
     error,
     now,
   });
-  bb.log.error(`Automation ${args.automation.id} paused: ${error}`);
+  pult.log.error(`Automation ${args.automation.id} paused: ${error}`);
 }
 
 interface ScriptRunArgs {
@@ -273,15 +273,15 @@ interface ScriptRunArgs {
 }
 
 export function executeScriptRun(
-  bb: ScriptRunApi,
+  pult: ScriptRunApi,
   db: Db,
   args: ScriptRunArgs,
 ): Promise<void> {
-  return args.scriptRuns.track(runScript(bb, db, args));
+  return args.scriptRuns.track(runScript(pult, db, args));
 }
 
 async function runScript(
-  bb: ScriptRunApi,
+  pult: ScriptRunApi,
   db: Db,
   args: ScriptRunArgs,
 ): Promise<void> {
@@ -302,7 +302,7 @@ async function runScript(
     );
     if (workingDir === null) {
       throw new Error(
-        `Project ${args.automation.projectId} has no source on the bb server host`,
+        `Project ${args.automation.projectId} has no source on the pult server host`,
       );
     }
     const result = await executeStoredScript({
@@ -314,7 +314,7 @@ async function runScript(
       interpreter: args.execution.interpreter,
       timeoutMs: args.execution.timeoutMs,
       env: args.execution.env,
-      serverUrl: bb.server.loopbackBaseUrl,
+      serverUrl: pult.server.loopbackBaseUrl,
       workingDir,
       signal: args.scriptRuns.signal,
     });
@@ -330,11 +330,11 @@ async function runScript(
     });
   } catch (error) {
     args.onFailure(error);
-    bb.log.error(
+    pult.log.error(
       `Failed to run script for automation ${args.automation.id}: ${errorMessage(error)}`,
     );
   } finally {
-    publishAutomationChange(bb, args.automation.projectId, [
+    publishAutomationChange(pult, args.automation.projectId, [
       "automations-changed",
       "automation-runs-changed",
     ]);
@@ -372,14 +372,14 @@ function settledRunOutcome(
 }
 
 export function settleAutomationRunsForThread(
-  bb: Pick<BbPluginApi, "realtime" | "pluginId">,
+  pult: Pick<BbPluginApi, "realtime" | "pluginId">,
   db: Db,
   event: PluginThreadSettledEvent,
 ): void {
   if (event.outcome === "deleted") {
-    disableAutomationsForDeletedThreadEvent(bb, db, event.thread.id);
+    disableAutomationsForDeletedThreadEvent(pult, db, event.thread.id);
   }
-  const outcome = settledRunOutcome(bb.pluginId, event);
+  const outcome = settledRunOutcome(pult.pluginId, event);
   if (outcome === null) return;
   const threadId = event.thread.id;
   const runs = listRunningAutomationRunsByThread(db, threadId);
@@ -397,7 +397,7 @@ export function settleAutomationRunsForThread(
     if (automation) changedProjects.add(automation.projectId);
   }
   for (const projectId of changedProjects) {
-    publishAutomationChange(bb, projectId, [
+    publishAutomationChange(pult, projectId, [
       "automations-changed",
       "automation-runs-changed",
     ]);
@@ -410,7 +410,7 @@ type ReconcileOutcome =
   | { status: "skipped"; skipReason: string };
 
 export async function reconcileRunningAutomationRuns(
-  bb: ReconcileApi,
+  pult: ReconcileApi,
   db: Db,
   runIds: ReadonlySet<string>,
 ): Promise<Set<string>> {
@@ -418,7 +418,7 @@ export async function reconcileRunningAutomationRuns(
   const unchecked = new Set<string>();
   for (const run of listRunningAutomationRuns(db)) {
     if (!runIds.has(run.id)) continue;
-    const outcome = await reconcileOutcome(bb, run);
+    const outcome = await reconcileOutcome(pult, run);
     if (outcome === "unchecked") {
       unchecked.add(run.id);
       continue;
@@ -432,7 +432,7 @@ export async function reconcileRunningAutomationRuns(
     if (!closed) continue;
     const automation = getAutomation(db, closed.automationId);
     if (automation) changedProjects.add(automation.projectId);
-    bb.log.info(
+    pult.log.info(
       `Automation run ${run.id} settled as ${outcome.status} on startup: ${
         outcome.status === "succeeded"
           ? "its thread is idle"
@@ -443,7 +443,7 @@ export async function reconcileRunningAutomationRuns(
     );
   }
   for (const projectId of changedProjects) {
-    publishAutomationChange(bb, projectId, [
+    publishAutomationChange(pult, projectId, [
       "automations-changed",
       "automation-runs-changed",
     ]);
@@ -452,7 +452,7 @@ export async function reconcileRunningAutomationRuns(
 }
 
 async function reconcileOutcome(
-  bb: ReconcileApi,
+  pult: ReconcileApi,
   run: AutomationRunRow,
 ): Promise<ReconcileOutcome | "unchecked" | null> {
   if (run.runMode === "script") {
@@ -472,7 +472,7 @@ async function reconcileOutcome(
   let thread: SdkThread;
   try {
     thread = sdkThreadSchema.parse(
-      await bb.sdk.threads.get({ threadId: run.threadId }),
+      await pult.sdk.threads.get({ threadId: run.threadId }),
     );
   } catch (error) {
     if (isThreadGoneError(error)) {
@@ -481,7 +481,7 @@ async function reconcileOutcome(
         skipReason: `interrupted: thread ${run.threadId} no longer exists`,
       };
     }
-    bb.log.warn(
+    pult.log.warn(
       `Could not check thread ${run.threadId} for running automation run ${run.id}; checking again on the next sweep: ${errorMessage(error)}`,
     );
     return "unchecked";
@@ -503,7 +503,7 @@ async function reconcileOutcome(
         error: "Turn failed while the automations plugin was not running",
       };
     case "pending":
-      return pendingThreadOutcome(bb, run, run.threadId);
+      return pendingThreadOutcome(pult, run, run.threadId);
     case "starting":
     case "active":
     case "stopping":
@@ -512,15 +512,15 @@ async function reconcileOutcome(
 }
 
 async function pendingThreadOutcome(
-  bb: ReconcileApi,
+  pult: ReconcileApi,
   run: AutomationRunRow,
   threadId: string,
 ): Promise<ReconcileOutcome | "unchecked" | null> {
   let queued: unknown[];
   try {
-    queued = await bb.sdk.threads.queue.list({ threadId });
+    queued = await pult.sdk.threads.queue.list({ threadId });
   } catch (error) {
-    bb.log.warn(
+    pult.log.warn(
       `Could not list queued messages of thread ${threadId} for running automation run ${run.id}; checking again on the next sweep: ${errorMessage(error)}`,
     );
     return "unchecked";
@@ -533,7 +533,7 @@ async function pendingThreadOutcome(
 }
 
 export function disableAutomationsForDeletedThreadEvent(
-  bb: Pick<BbPluginApi, "realtime">,
+  pult: Pick<BbPluginApi, "realtime">,
   db: Db,
   threadId: string,
 ): void {
@@ -543,6 +543,6 @@ export function disableAutomationsForDeletedThreadEvent(
     now: Date.now(),
   });
   for (const automation of disabled) {
-    publishAutomationChange(bb, automation.projectId, "automations-changed");
+    publishAutomationChange(pult, automation.projectId, "automations-changed");
   }
 }

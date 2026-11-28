@@ -6,11 +6,11 @@ import {
   jsonObjectSchema,
   permissionModeSchema,
   providerForkSchema,
-} from "@bb/domain";
+} from "@pult/domain";
 import type { AgentRuntimeBridgeLaunch } from "../types.js";
 
 export function integrationProviderBridgeManifestPath(): string {
-  return join(tmpdir(), "bb-agent-runtime-integration-provider-bridges.json");
+  return join(tmpdir(), "pult-agent-runtime-integration-provider-bridges.json");
 }
 
 const bridgeLaunchSchema = z.object({

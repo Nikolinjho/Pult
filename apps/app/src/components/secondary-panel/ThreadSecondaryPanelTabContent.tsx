@@ -25,7 +25,7 @@ import {
   type EnvironmentFilePreviewSource,
   type FilePreview,
   type FilePreviewLineRange,
-} from "@bb/client-core";
+} from "@pult/client-core";
 import { SecondaryPanelFilePreview } from "./ThreadStorageFilePreview";
 import { buildMarkdownFileRouting } from "@/components/ui/markdown-file-routing";
 import { useAppNavigationHost } from "@/lib/app-navigation-host";
@@ -36,7 +36,7 @@ import {
 import {
   getAbsoluteDirname,
   isAbsoluteFilePathWithinRoot,
-} from "@bb/shared-ui/lib/absolute-file-path";
+} from "@pult/shared-ui/lib/absolute-file-path";
 import { buildHostFileContentUrl } from "@/lib/file-content-urls";
 
 interface WorkspaceFilePreviewTabContentProps {

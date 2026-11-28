@@ -29,8 +29,8 @@ Every script stores `execution.workingDirectory` as one of these policies:
   `<data dir>/plugins/automations/scripts/`. Every automation on this policy
   shares it; each automation's stored script lives in a subdirectory of it,
   not in the working directory itself.
-- `{"type":"project"}` uses the project's source on the bb server host.
-- `{"type":"path","path":"/absolute/path"}` uses that directory on the bb
+- `{"type":"project"}` uses the project's source on the pult server host.
+- `{"type":"path","path":"/absolute/path"}` uses that directory on the Pult
   server host.
 
 New standard-project scripts default to `project` when that project has a
@@ -64,20 +64,20 @@ available unchanged in run output.
 The plugin injects these variables:
 
 ```text
-BB_SERVER_URL          The BB server API base URL
-BB_PROJECT_ID          The automation project
-BB_AUTOMATION_ID       The automation ID
-BB_AUTOMATION_RUN_ID   The run ID
-BB_CLI                 The absolute BB CLI path, when available
+PULT_SERVER_URL          The PULT server API base URL
+PULT_PROJECT_ID          The automation project
+PULT_AUTOMATION_ID       The automation ID
+PULT_AUTOMATION_RUN_ID   The run ID
+PULT_CLI                 The absolute PULT CLI path, when available
 ```
 
-The plugin does not inject `BB_ENVIRONMENT_ID` or `BB_HOST_DAEMON_PORT`.
+The plugin does not inject `PULT_ENVIRONMENT_ID` or `PULT_HOST_DAEMON_PORT`.
 
-The plugin resolves `bb` from `BB_CLI`, `BB_CLI_DIR`, `PATH`, and common macOS
+The plugin resolves `pult` from `PULT_CLI`, `PULT_CLI_DIR`, `PATH`, and common macOS
 install paths. It adds the selected directory to `PATH`.
 
-If the plugin cannot find `bb`, the script still starts. Its output starts with
-a `[bb] warning:` line. A later `bb` call then fails normally.
+If the plugin cannot find `pult`, the script still starts. Its output starts with
+a `[pult] warning:` line. A later `pult` call then fails normally.
 
 ## Execution safety
 
@@ -89,7 +89,7 @@ a `[bb] warning:` line. A later `bb` call then fails normally.
   its latest error stays on the automation until a run succeeds.
 - A failed agent run has one retry owner. Before its quick retry, the
   automation waits up to a minute for the provider retry plugin to decide on
-  the failed turn. When provider retry, or core after a bb restart, has queued
+  the failed turn. When provider retry, or core after a Pult restart, has queued
   or already sent a retry in the run's thread, the automation records the quick
   retry as skipped and waits for its next scheduled run. It runs the quick retry
   itself only when nobody else retries the turn, for example after a failure
@@ -104,7 +104,7 @@ a `[bb] warning:` line. A later `bb` call then fails normally.
 - Run completion, a timeout, or an output limit stops remaining processes in
   the script's process group. Scripts cannot leave background work running in
   that group after a run completes. On Windows, only the direct child is stopped.
-- Stopping bb or reloading, disabling, or updating the automations plugin sends
+- Stopping Pult or reloading, disabling, or updating the automations plugin sends
   `SIGTERM` to each running script's process group, then `SIGKILL` after one
   second. The run becomes skipped with an `interrupted` reason.
 - A process that starts its own session or process group, such as `setsid`,

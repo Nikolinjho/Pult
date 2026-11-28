@@ -1,1 +1,1 @@
-export * from "@bb/shared-ui/switch";
+export * from "@pult/shared-ui/switch";

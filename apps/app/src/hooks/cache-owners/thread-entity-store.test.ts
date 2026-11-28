@@ -1,10 +1,10 @@
-import type { ThreadListEntry } from "@bb/domain";
+import type { ThreadListEntry } from "@pult/domain";
 import {
   keyedStoreContract,
   type KeyedStoreSubject,
-} from "@bb/query-tags/testing";
-import type { SidebarBootstrapResponse } from "@bb/server-contract";
-import { makeThreadListEntry as makeEntry } from "@bb/test-helpers/domain-fixtures";
+} from "@pult/query-tags/testing";
+import type { SidebarBootstrapResponse } from "@pult/server-contract";
+import { makeThreadListEntry as makeEntry } from "@pult/test-helpers/domain-fixtures";
 import { describe, expect, it, vi } from "vitest";
 import {
   makeProjectWithThreadsResponse,

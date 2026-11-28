@@ -19,16 +19,16 @@ import {
   setAppSettings,
   startWalCheckpointer,
   type DbConnection,
-} from "@bb/db";
-import { defaultFeatureFlags } from "@bb/domain";
-import { createMigratedConnection } from "@bb/db/testing";
+} from "@pult/db";
+import { defaultFeatureFlags } from "@pult/domain";
+import { createMigratedConnection } from "@pult/db/testing";
 import { createApp } from "../../src/server.js";
 import { PendingInteractionLifecycle } from "../../src/services/interactions/pending-interactions.js";
 import { createMachineAuthService } from "../../src/services/machine-auth.js";
 import { createProviderRegistryService } from "../../src/services/providers/provider-registry.js";
 import { registerFirstPartyProviders } from "./provider-registry.js";
-import { validatePluginProviderDeclaration } from "@get-bb/plugin-sdk/internal/host-policy";
-import type { PluginProviderDeclaration } from "@get-bb/plugin-sdk";
+import { validatePluginProviderDeclaration } from "@pult/plugin-sdk/internal/host-policy";
+import type { PluginProviderDeclaration } from "@pult/plugin-sdk";
 import { buildPluginProviderRegistration } from "../../src/services/providers/plugin-provider-registration.js";
 import { SkillTreeRegistry } from "../../src/services/skills/injected-skills.js";
 import { PluginHostArtifactRegistry } from "../../src/services/plugins/plugin-host-artifact-registry.js";
@@ -46,7 +46,7 @@ import {
   type CliCommandService,
 } from "../../src/services/system/cli-command.js";
 import { createAppVersionService } from "../../src/services/system/app-version.js";
-import { createBbAppManagedConfigReloader } from "../../src/services/system/bb-app-managed-config.js";
+import { createPultAppManagedConfigReloader } from "../../src/services/system/pult-app-managed-config.js";
 import { createNoopTelemetryService } from "../../src/services/system/telemetry.js";
 import { TerminalSessionLifecycle } from "../../src/services/terminals/terminal-session-lifecycle.js";
 import { createLifecycleDedupers } from "../../src/lifecycle-dedupers.js";
@@ -174,7 +174,7 @@ export async function createTestAppHarness(
     ...configOverrides
   } = overrides;
   const logger = createTestLogger();
-  const dataDir = await mkdtemp(join(tmpdir(), "bb-server-test-"));
+  const dataDir = await mkdtemp(join(tmpdir(), "pult-server-test-"));
   const db = createTestDb();
   setAppSettings(db, {
     ...getAppSettings(db),
@@ -248,7 +248,7 @@ export async function createTestAppHarness(
     isDevelopment: true,
     serverPort: 3334,
     sharedSkillRoots: { user: [], project: [] },
-    appUrl: "https://bb.example.test",
+    appUrl: "https://pult.example.test",
     ...configOverrides,
   };
   const terminalSessions = new TerminalSessionLifecycle({
@@ -262,7 +262,7 @@ export async function createTestAppHarness(
     logger,
     openTimeoutMs: terminalOpenTimeoutMs,
   });
-  const bbAppManagedConfig = await createBbAppManagedConfigReloader({
+  const pultAppManagedConfig = await createPultAppManagedConfigReloader({
     config,
     hub,
     logger,
@@ -345,7 +345,7 @@ export async function createTestAppHarness(
   const deps: ServerAppDeps = {
     appUpdate,
     appVersion,
-    bbAppManagedConfig,
+    pultAppManagedConfig,
     cliCommand:
       cliCommandService ??
       createCliCommandService({

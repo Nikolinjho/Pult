@@ -6,17 +6,17 @@ import {
   isThreadQueueAutoSendPaused,
   listQueuedThreadMessages,
   type QueuedThreadMessageRow,
-} from "@bb/db";
+} from "@pult/db";
 import {
   queuedMessageWaitingOnSchema,
   turnScope,
   type PromptInput,
   type ThreadEvent,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   MessageDispatchHookDecision,
   PluginHookName,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import {
   groupHostDaemonEvents,
   HOST_DAEMON_PROTOCOL_VERSION,
@@ -25,11 +25,11 @@ import {
   hostDaemonSessionOpenResponseSchema,
   type HostDaemonOnlineRpcRequestMessage,
   type HostDaemonOnlineRpcResponseMessage,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import {
   retryTurnRequestSchema,
   type SendMessageRequest,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../../src/errors.js";
 import { requestQueuedMessageDispatch } from "../../../src/services/threads/queued-message-dispatch.js";
@@ -482,7 +482,7 @@ class FakeDaemon {
         hostName: "Test Host",
         hasMachineCredential: false,
         platform: "darwin",
-        dataDir: `/tmp/bb-host-data/${this.hostId}`,
+        dataDir: `/tmp/pult-host-data/${this.hostId}`,
         localApiPort: null,
         protocolVersion: HOST_DAEMON_PROTOCOL_VERSION,
         turnCommandThreadIds: this.held.some(

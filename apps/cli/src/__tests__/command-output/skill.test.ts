@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Host } from "@bb/domain";
+import type { Host } from "@pult/domain";
 import {
   collectLogLines,
   runCommand,
@@ -9,7 +9,7 @@ import {
 } from "../helpers/command-output-harness.js";
 import { registerSkillCommands } from "../../commands/skill.js";
 
-describe("bb skill commands", () => {
+describe("pult skill commands", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>
@@ -48,7 +48,7 @@ describe("bb skill commands", () => {
     );
   });
 
-  it("labels a skill that several providers read as shared, not bb", async () => {
+  it("labels a skill that several providers read as shared, not Pult", async () => {
     const skill = {
       description: null,
       pluginId: null,
@@ -69,10 +69,10 @@ describe("bb skill commands", () => {
           {
             ...skill,
             id: `skill_${"b".repeat(64)}`,
-            name: "bb-owned",
+            name: "pult-owned",
             providers: [],
-            scope: "bb-user",
-            filePath: "/home/user/.bb/skills/bb-owned/SKILL.md",
+            scope: "pult-user",
+            filePath: "/home/user/.pult/skills/pult-owned/SKILL.md",
           },
         ],
       })),
@@ -84,8 +84,8 @@ describe("bb skill commands", () => {
     expect(rows.find((row) => row.includes("multi-provider"))).toMatch(
       /provider-user\s+shared\s/u,
     );
-    expect(rows.find((row) => row.includes("bb-owned"))).toMatch(
-      /bb-user\s+bb\s/u,
+    expect(rows.find((row) => row.includes("pult-owned"))).toMatch(
+      /pult-user\s+pult\s/u,
     );
   });
 
@@ -97,7 +97,7 @@ describe("bb skill commands", () => {
             id: "job_1",
             registrySkillId: "owner/repo/review",
             state: "completed",
-            filePath: "/home/user/.bb/skills/review/SKILL.md",
+            filePath: "/home/user/.pult/skills/review/SKILL.md",
           },
         }),
         { status: 202, headers: { "content-type": "application/json" } },
@@ -413,7 +413,7 @@ describe("bb skill commands", () => {
     );
   });
 
-  it("bb skill install-cli-skills --json exits non-zero when a machine fails", async () => {
+  it("pult skill install-cli-skills --json exits non-zero when a machine fails", async () => {
     const result = {
       results: [
         {

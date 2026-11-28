@@ -10,7 +10,7 @@ import {
   sha256Hex,
   user,
   first,
-} from "@bb/connect-db";
+} from "@pult/connect-db";
 import { type TestConnectDb, createTestConnectDb } from "../src/testing.js";
 
 let database: TestConnectDb;

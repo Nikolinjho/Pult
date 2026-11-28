@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import {
   CONTEXT_CARD_CLASS,
   CONTEXT_CARD_INSET_CLASS,
-} from "@bb/shared-ui/chrome-style-tokens";
-import { cn } from "@bb/shared-ui/lib/utils";
-import type { ExperimentalThreadContextSegmentReference } from "@get-bb/plugin-sdk/app";
+} from "@pult/shared-ui/chrome-style-tokens";
+import { cn } from "@pult/shared-ui/lib/utils";
+import type { ExperimentalThreadContextSegmentReference } from "@pult/plugin-sdk/app";
 import type { PullRequest } from "../contract";
 import {
   PullRequestActionButtons,
@@ -24,9 +24,9 @@ function makePullRequest(overrides: Partial<PullRequest> = {}): PullRequest {
     number: 128,
     title: "Show the branch's GitHub pull request in the Info tab",
     state: "open",
-    url: "https://github.com/acme/bb/pull/128",
+    url: "https://github.com/acme/pult/pull/128",
     baseRefName: "main",
-    headRefName: "bb/pr-info-panel",
+    headRefName: "pult/pr-info-panel",
     updatedAt: "2026-06-16T12:30:00Z",
     autoMerge: false,
     inMergeQueue: false,
@@ -70,11 +70,11 @@ function RowStage({ children }: { children: ReactNode }) {
 }
 
 const SELF = {
-  key: "bb--github-pr-status/pull-request",
-  pluginId: "bb--github-pr-status",
+  key: "pult--github-pr-status/pull-request",
+  pluginId: "pult--github-pr-status",
 };
-const CHANGED_FILES = { key: "bb--git/changed-files", pluginId: "bb--git" };
-const PARENT = { key: "bb--core/parent-thread", pluginId: "bb--core" };
+const CHANGED_FILES = { key: "pult--git/changed-files", pluginId: "pult--git" };
+const PARENT = { key: "pult--core/parent-thread", pluginId: "pult--core" };
 
 function SegmentStage({
   pullRequest,

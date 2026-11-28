@@ -1,12 +1,12 @@
-import { bridgeLaunchProcessKey } from "@bb/agent-runtime";
+import { bridgeLaunchProcessKey } from "@pult/agent-runtime";
 import type {
   HostDaemonBridgeLaunch,
   HostDaemonContributedEnvEntry,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import type {
   ProviderInstallationRequirement,
   ProviderInstallationStatus,
-} from "@bb/provider-bridge-protocol";
+} from "@pult/provider-bridge-protocol";
 
 export const PROVIDER_INSTALLATION_GATE_TTL_MS = 5 * 60_000;
 

@@ -2,7 +2,7 @@ import {
   experimental_normalizeHostPath as normalizeHostPath,
   experimental_resolveHostPath as resolveHostPath,
   experimental_isHostPathWithin as isHostPathWithin,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import type { WorkflowReference } from "./types.js";
 import { MAX_WORKFLOW_SOURCE_BYTES } from "./validation.js";
 
@@ -126,7 +126,7 @@ function workflowNamePath(rootPath: string, name: string): string {
       "Workflow name must be lowercase kebab-case and at most 64 characters",
     );
   }
-  return resolveConfinedWorkflowPath(rootPath, `.bb/workflows/${name}.js`);
+  return resolveConfinedWorkflowPath(rootPath, `.pult/workflows/${name}.js`);
 }
 
 async function readWorkflowFile(

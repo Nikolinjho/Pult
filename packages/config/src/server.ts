@@ -1,4 +1,4 @@
-import type { FeatureFlags } from "@bb/domain";
+import type { FeatureFlags } from "@pult/domain";
 import type { AppInstallKind, AppSourceOrigin } from "./app-install.js";
 import type { AppSurface } from "./app-surface.js";
 import type { AppUpdateMode } from "./app-update.js";
@@ -15,32 +15,32 @@ import {
   resolveEnvLoader,
 } from "./env.js";
 import {
-  BB_APP_INSTALL_KIND_ENV,
-  BB_APP_SOURCE_COMMIT_ENV,
-  BB_APP_SOURCE_ORIGIN_ENV,
-  BB_APP_URL_ENV,
-  BB_APP_SURFACE_ENV,
-  BB_APP_VERSION_ENV,
-  BB_EXTERNAL_URL_ENV,
-  BB_INHERITED_SKILLS_ROOTS_ENV,
-  BB_MARKETPLACE_URL_ENV,
-  BB_POSTHOG_API_KEY_ENV,
-  BB_SERVER_BIND_HOST_ENV,
-  BB_SERVER_LAUNCH_ID_ENV,
-  BB_APP_UPDATE_MODE_ENV,
-  BB_CLI_LAUNCHER_ENV,
-  BB_TELEMETRY_ENV,
-  BB_PERF_DIAGNOSTICS_ENV,
-  BB_QUERY_PLAN_AUDIT_ENV,
-  BB_SKIP_ONBOARDING_ENV,
-  DEFAULT_BB_APP_URL,
-  DEFAULT_BB_APP_SURFACE,
-  DEFAULT_BB_APP_VERSION,
-  DEFAULT_BB_EXTERNAL_URL,
-  DEFAULT_BB_MARKETPLACE_URL,
-  DEFAULT_BB_POSTHOG_API_KEY,
-  DEFAULT_BB_SERVER_BIND_HOST,
-  DEFAULT_BB_TELEMETRY,
+  PULT_APP_INSTALL_KIND_ENV,
+  PULT_APP_SOURCE_COMMIT_ENV,
+  PULT_APP_SOURCE_ORIGIN_ENV,
+  PULT_APP_URL_ENV,
+  PULT_APP_SURFACE_ENV,
+  PULT_APP_VERSION_ENV,
+  PULT_EXTERNAL_URL_ENV,
+  PULT_INHERITED_SKILLS_ROOTS_ENV,
+  PULT_MARKETPLACE_URL_ENV,
+  PULT_POSTHOG_API_KEY_ENV,
+  PULT_SERVER_BIND_HOST_ENV,
+  PULT_SERVER_LAUNCH_ID_ENV,
+  PULT_APP_UPDATE_MODE_ENV,
+  PULT_CLI_LAUNCHER_ENV,
+  PULT_TELEMETRY_ENV,
+  PULT_PERF_DIAGNOSTICS_ENV,
+  PULT_QUERY_PLAN_AUDIT_ENV,
+  PULT_SKIP_ONBOARDING_ENV,
+  DEFAULT_PULT_APP_URL,
+  DEFAULT_PULT_APP_SURFACE,
+  DEFAULT_PULT_APP_VERSION,
+  DEFAULT_PULT_EXTERNAL_URL,
+  DEFAULT_PULT_MARKETPLACE_URL,
+  DEFAULT_PULT_POSTHOG_API_KEY,
+  DEFAULT_PULT_SERVER_BIND_HOST,
+  DEFAULT_PULT_TELEMETRY,
   parseServerBindHost,
   type ServerBindHost,
 } from "./env-vars.js";
@@ -51,26 +51,26 @@ import { loadServerPortConfig, type ServerPortConfig } from "./server-port.js";
 
 export interface ServerConfig
   extends CommonConfig, DatabaseConfig, ServerPortConfig {
-  BB_APP_INSTALL_KIND?: AppInstallKind;
-  BB_APP_SOURCE_COMMIT?: string;
-  BB_APP_SOURCE_ORIGIN?: AppSourceOrigin;
-  BB_APP_URL: string;
-  BB_APP_SURFACE: AppSurface;
-  BB_APP_VERSION: string;
-  BB_DEV_APP_PORT?: number;
-  BB_EXTERNAL_URL: string;
-  BB_HOST_DAEMON_PORT: number;
-  BB_INHERITED_SKILLS_ROOTS: string[];
-  BB_POSTHOG_API_KEY: string;
-  BB_MARKETPLACE_URL: string;
-  BB_SERVER_BIND_HOST: ServerBindHost;
-  BB_SERVER_LAUNCH_ID?: string;
-  BB_APP_UPDATE_MODE?: AppUpdateMode;
-  BB_CLI_LAUNCHER?: string;
-  BB_TELEMETRY: boolean;
-  BB_PERF_DIAGNOSTICS: boolean;
-  BB_QUERY_PLAN_AUDIT: boolean;
-  BB_SKIP_ONBOARDING: boolean;
+  PULT_APP_INSTALL_KIND?: AppInstallKind;
+  PULT_APP_SOURCE_COMMIT?: string;
+  PULT_APP_SOURCE_ORIGIN?: AppSourceOrigin;
+  PULT_APP_URL: string;
+  PULT_APP_SURFACE: AppSurface;
+  PULT_APP_VERSION: string;
+  PULT_DEV_APP_PORT?: number;
+  PULT_EXTERNAL_URL: string;
+  PULT_HOST_DAEMON_PORT: number;
+  PULT_INHERITED_SKILLS_ROOTS: string[];
+  PULT_POSTHOG_API_KEY: string;
+  PULT_MARKETPLACE_URL: string;
+  PULT_SERVER_BIND_HOST: ServerBindHost;
+  PULT_SERVER_LAUNCH_ID?: string;
+  PULT_APP_UPDATE_MODE?: AppUpdateMode;
+  PULT_CLI_LAUNCHER?: string;
+  PULT_TELEMETRY: boolean;
+  PULT_PERF_DIAGNOSTICS: boolean;
+  PULT_QUERY_PLAN_AUDIT: boolean;
+  PULT_SKIP_ONBOARDING: boolean;
   featureFlags: FeatureFlags;
 }
 
@@ -111,82 +111,82 @@ export function loadServerConfig(
     ...commonConfig,
     ...databaseConfig,
     ...serverPortConfig,
-    BB_APP_URL: readEnvVarWithDefault({
+    PULT_APP_URL: readEnvVarWithDefault({
       context: loader.context,
-      defaultValue: DEFAULT_BB_APP_URL,
-      definition: BB_APP_URL_ENV,
+      defaultValue: DEFAULT_PULT_APP_URL,
+      definition: PULT_APP_URL_ENV,
       env: loader.env,
     }),
-    BB_APP_SURFACE: readEnvVarWithDefault({
+    PULT_APP_SURFACE: readEnvVarWithDefault({
       context: loader.context,
-      defaultValue: DEFAULT_BB_APP_SURFACE,
-      definition: BB_APP_SURFACE_ENV,
+      defaultValue: DEFAULT_PULT_APP_SURFACE,
+      definition: PULT_APP_SURFACE_ENV,
       env: loader.env,
     }),
-    BB_APP_VERSION: readEnvVarWithDefault({
+    PULT_APP_VERSION: readEnvVarWithDefault({
       context: loader.context,
-      defaultValue: DEFAULT_BB_APP_VERSION,
-      definition: BB_APP_VERSION_ENV,
+      defaultValue: DEFAULT_PULT_APP_VERSION,
+      definition: PULT_APP_VERSION_ENV,
       env: loader.env,
     }),
-    BB_EXTERNAL_URL: readEnvVarWithDefault({
+    PULT_EXTERNAL_URL: readEnvVarWithDefault({
       context: loader.context,
-      defaultValue: DEFAULT_BB_EXTERNAL_URL,
-      definition: BB_EXTERNAL_URL_ENV,
+      defaultValue: DEFAULT_PULT_EXTERNAL_URL,
+      definition: PULT_EXTERNAL_URL_ENV,
       env: loader.env,
     }),
-    BB_HOST_DAEMON_PORT: loadHostDaemonPortValue({
+    PULT_HOST_DAEMON_PORT: loadHostDaemonPortValue({
       env: loader.env,
       homeDir: loader.context.homeDir,
       mode: loader.mode,
       repoRoot: args.repoRoot,
     }),
-    BB_INHERITED_SKILLS_ROOTS: readEnvVarWithDefault({
+    PULT_INHERITED_SKILLS_ROOTS: readEnvVarWithDefault({
       context: loader.context,
       defaultValue: [],
-      definition: BB_INHERITED_SKILLS_ROOTS_ENV,
+      definition: PULT_INHERITED_SKILLS_ROOTS_ENV,
       env: loader.env,
     }),
-    BB_MARKETPLACE_URL: readEnvVarWithDefault({
+    PULT_MARKETPLACE_URL: readEnvVarWithDefault({
       context: loader.context,
-      defaultValue: DEFAULT_BB_MARKETPLACE_URL,
-      definition: BB_MARKETPLACE_URL_ENV,
+      defaultValue: DEFAULT_PULT_MARKETPLACE_URL,
+      definition: PULT_MARKETPLACE_URL_ENV,
       env: loader.env,
     }),
-    BB_POSTHOG_API_KEY: readEnvVarWithDefault({
+    PULT_POSTHOG_API_KEY: readEnvVarWithDefault({
       context: loader.context,
-      defaultValue: DEFAULT_BB_POSTHOG_API_KEY,
-      definition: BB_POSTHOG_API_KEY_ENV,
+      defaultValue: DEFAULT_PULT_POSTHOG_API_KEY,
+      definition: PULT_POSTHOG_API_KEY_ENV,
       env: loader.env,
     }),
-    BB_SERVER_BIND_HOST: readEnvVarWithDefault({
+    PULT_SERVER_BIND_HOST: readEnvVarWithDefault({
       context: loader.context,
-      defaultValue: DEFAULT_BB_SERVER_BIND_HOST,
-      definition: BB_SERVER_BIND_HOST_ENV,
+      defaultValue: DEFAULT_PULT_SERVER_BIND_HOST,
+      definition: PULT_SERVER_BIND_HOST_ENV,
       env: loader.env,
     }),
-    BB_PERF_DIAGNOSTICS: readEnvVarWithDefault({
+    PULT_PERF_DIAGNOSTICS: readEnvVarWithDefault({
       context: loader.context,
-      definition: BB_PERF_DIAGNOSTICS_ENV,
-      env: loader.env,
-      defaultValue: false,
-    }),
-    BB_QUERY_PLAN_AUDIT: readEnvVarWithDefault({
-      context: loader.context,
-      definition: BB_QUERY_PLAN_AUDIT_ENV,
+      definition: PULT_PERF_DIAGNOSTICS_ENV,
       env: loader.env,
       defaultValue: false,
     }),
-    BB_SKIP_ONBOARDING: readEnvVarWithDefault({
+    PULT_QUERY_PLAN_AUDIT: readEnvVarWithDefault({
       context: loader.context,
-      definition: BB_SKIP_ONBOARDING_ENV,
+      definition: PULT_QUERY_PLAN_AUDIT_ENV,
       env: loader.env,
       defaultValue: false,
     }),
-    BB_TELEMETRY: readEnvVarWithDefault({
+    PULT_SKIP_ONBOARDING: readEnvVarWithDefault({
       context: loader.context,
-      defaultValue: DEFAULT_BB_TELEMETRY,
-      definition: BB_TELEMETRY_ENV,
+      definition: PULT_SKIP_ONBOARDING_ENV,
+      env: loader.env,
+      defaultValue: false,
+    }),
+    PULT_TELEMETRY: readEnvVarWithDefault({
+      context: loader.context,
+      defaultValue: DEFAULT_PULT_TELEMETRY,
+      definition: PULT_TELEMETRY_ENV,
       env: loader.env,
     }),
     featureFlags: loadFeatureFlags({
@@ -197,61 +197,61 @@ export function loadServerConfig(
   };
 
   assignIfDefined({
-    key: "BB_DEV_APP_PORT",
+    key: "PULT_DEV_APP_PORT",
     target: config,
-    value: devAppConfig.BB_DEV_APP_PORT,
+    value: devAppConfig.PULT_DEV_APP_PORT,
   });
   assignIfDefined({
-    key: "BB_APP_UPDATE_MODE",
+    key: "PULT_APP_UPDATE_MODE",
     target: config,
     value: readOptionalEnvVar({
       context: loader.context,
-      definition: BB_APP_UPDATE_MODE_ENV,
+      definition: PULT_APP_UPDATE_MODE_ENV,
       env: loader.env,
     }),
   });
   assignIfDefined({
-    key: "BB_CLI_LAUNCHER",
+    key: "PULT_CLI_LAUNCHER",
     target: config,
     value: readOptionalEnvVar({
       context: loader.context,
-      definition: BB_CLI_LAUNCHER_ENV,
+      definition: PULT_CLI_LAUNCHER_ENV,
       env: loader.env,
     }),
   });
   assignIfDefined({
-    key: "BB_APP_INSTALL_KIND",
+    key: "PULT_APP_INSTALL_KIND",
     target: config,
     value: readOptionalEnvVar({
       context: loader.context,
-      definition: BB_APP_INSTALL_KIND_ENV,
+      definition: PULT_APP_INSTALL_KIND_ENV,
       env: loader.env,
     }),
   });
   assignIfDefined({
-    key: "BB_APP_SOURCE_ORIGIN",
+    key: "PULT_APP_SOURCE_ORIGIN",
     target: config,
     value: readOptionalEnvVar({
       context: loader.context,
-      definition: BB_APP_SOURCE_ORIGIN_ENV,
+      definition: PULT_APP_SOURCE_ORIGIN_ENV,
       env: loader.env,
     }),
   });
   assignIfDefined({
-    key: "BB_APP_SOURCE_COMMIT",
+    key: "PULT_APP_SOURCE_COMMIT",
     target: config,
     value: readOptionalEnvVar({
       context: loader.context,
-      definition: BB_APP_SOURCE_COMMIT_ENV,
+      definition: PULT_APP_SOURCE_COMMIT_ENV,
       env: loader.env,
     }),
   });
   assignIfDefined({
-    key: "BB_SERVER_LAUNCH_ID",
+    key: "PULT_SERVER_LAUNCH_ID",
     target: config,
     value: readOptionalEnvVar({
       context: loader.context,
-      definition: BB_SERVER_LAUNCH_ID_ENV,
+      definition: PULT_SERVER_LAUNCH_ID_ENV,
       env: loader.env,
     }),
   });

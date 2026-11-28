@@ -1,7 +1,7 @@
-import { getThread, readThreadRunState } from "@bb/db";
-import { listEvents } from "@bb/db/testing";
-import { turnScope, type ResolvedThreadExecutionOptions } from "@bb/domain";
-import { groupHostDaemonEvents } from "@bb/host-daemon-contract";
+import { getThread, readThreadRunState } from "@pult/db";
+import { listEvents } from "@pult/db/testing";
+import { turnScope, type ResolvedThreadExecutionOptions } from "@pult/domain";
+import { groupHostDaemonEvents } from "@pult/host-daemon-contract";
 import { describe, expect, it } from "vitest";
 import {
   requestThreadStopForCurrentState,

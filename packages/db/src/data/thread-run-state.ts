@@ -5,7 +5,7 @@ import type {
   ThreadStatus,
   ThreadTurnRequestKind,
   ThreadTurnRequestPhase,
-} from "@bb/domain";
+} from "@pult/domain";
 import type { DbQueryConnection, DbTransaction } from "../connection.js";
 import {
   environments,

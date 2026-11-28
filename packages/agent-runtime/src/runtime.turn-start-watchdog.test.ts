@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ThreadEvent } from "@bb/domain";
+import type { ThreadEvent } from "@pult/domain";
 import {
   createScriptedEchoRequestRecord,
   createScriptedEchoRuntime,
@@ -18,7 +18,7 @@ describe("turn-start watchdog", () => {
   let runtime: LaunchBoundAgentRuntime | null = null;
 
   beforeEach(() => {
-    tmpDir = mkdtempSync(join(tmpdir(), "bb-runtime-watchdog-"));
+    tmpDir = mkdtempSync(join(tmpdir(), "pult-runtime-watchdog-"));
   });
 
   afterEach(async () => {

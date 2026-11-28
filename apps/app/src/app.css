@@ -1,6 +1,6 @@
 @import "@fontsource-variable/inter";
 @import "@/components/ui/theme.css";
-@import "@bb/plugin-build/host-tailwind.css";
+@import "@pult/plugin-build/host-tailwind.css";
 
 [data-sidebar="content"]:has([data-sidebar-thread-list-layout]) {
   overflow: clip;
@@ -33,24 +33,24 @@
    * variable is the single switch both they and the shell root read.
    */
   :root {
-    --bb-app-chrome-row-height: 3rem;
-    --bb-chrome-control-gap: 0.25rem;
-    --bb-panel-chrome-padding: 1rem;
-    --bb-shell-height: 100dvh;
-    --bb-window-frame-top: 0px;
-    --bb-window-frame-lip: 0px;
-    --bb-window-frame-leading-lip: 0px;
+    --pult-app-chrome-row-height: 3rem;
+    --pult-chrome-control-gap: 0.25rem;
+    --pult-panel-chrome-padding: 1rem;
+    --pult-shell-height: 100dvh;
+    --pult-window-frame-top: 0px;
+    --pult-window-frame-lip: 0px;
+    --pult-window-frame-leading-lip: 0px;
     --secondary-panel-width-mobile: min(76vw, 320px);
-    --bb-sidebar-rail-padding: var(--bb-frame-rail-padding);
-    --bb-sidebar-control-size: var(--bb-frame-rail-control-size);
-    --bb-sidebar-control-icon-size: 16px;
+    --pult-sidebar-rail-padding: var(--pult-frame-rail-padding);
+    --pult-sidebar-control-size: var(--pult-frame-rail-control-size);
+    --pult-sidebar-control-icon-size: 16px;
   }
 
   @media (width < 48rem) and (pointer: coarse) {
     :root {
-      --bb-sidebar-rail-padding: 12px;
-      --bb-sidebar-control-size: 36px;
-      --bb-sidebar-control-icon-size: 20px;
+      --pult-sidebar-rail-padding: 12px;
+      --pult-sidebar-control-size: 36px;
+      --pult-sidebar-control-icon-size: 20px;
     }
   }
 
@@ -69,23 +69,23 @@
     app-region: no-drag;
   }
 
-  html.bb-app-shell-root {
-    height: var(--bb-shell-height);
+  html.pult-app-shell-root {
+    height: var(--pult-shell-height);
   }
 
-  body.bb-app-shell,
-  body.bb-app-shell #root {
+  body.pult-app-shell,
+  body.pult-app-shell #root {
     height: 100%;
   }
 
   @media (display-mode: standalone) {
     :root {
-      --bb-shell-height: 100lvh;
+      --pult-shell-height: 100lvh;
     }
   }
 
-  html.bb-app-shell-root,
-  body.bb-app-shell {
+  html.pult-app-shell-root,
+  body.pult-app-shell {
     overflow: hidden;
     /*
      * Suppress vertical rubber-banding without blocking the native horizontal
@@ -455,7 +455,7 @@
   opacity: 0;
 }
 
-.bb-archive-paper-strip {
+.pult-archive-paper-strip {
   position: absolute;
   inset: 0;
   display: flex;
@@ -470,7 +470,7 @@
   box-shadow: inset 0 0 0 1px var(--border);
 }
 
-.bb-archive-paper-strip::before {
+.pult-archive-paper-strip::before {
   content: "";
   inline-size: 7px;
   block-size: 7px;
@@ -480,7 +480,7 @@
   opacity: .55;
 }
 
-.bb-archive-paper-title {
+.pult-archive-paper-title {
   position: relative;
   min-width: 0;
   overflow: hidden;
@@ -488,76 +488,76 @@
   white-space: nowrap;
 }
 
-.bb-archive-paper-folds {
-  --bb-fold-light: color-mix(in oklab, var(--sidebar-foreground) 24%, transparent);
-  --bb-fold-shadow: color-mix(in oklab, var(--canvas) 45%, transparent);
+.pult-archive-paper-folds {
+  --pult-fold-light: color-mix(in oklab, var(--sidebar-foreground) 24%, transparent);
+  --pult-fold-shadow: color-mix(in oklab, var(--canvas) 45%, transparent);
   position: absolute;
   inset: 0;
   border-radius: inherit;
   background: linear-gradient(124deg,
-    transparent 14%, var(--bb-fold-light) 14% 21%, transparent 21% 31%,
-    var(--bb-fold-shadow) 31% 33%, var(--bb-fold-light) 33% 51%,
-    var(--bb-fold-shadow) 51% 54%, transparent 54% 68%,
-    var(--bb-fold-light) 68% 73%, var(--bb-fold-shadow) 73% 82%, transparent 82%);
+    transparent 14%, var(--pult-fold-light) 14% 21%, transparent 21% 31%,
+    var(--pult-fold-shadow) 31% 33%, var(--pult-fold-light) 33% 51%,
+    var(--pult-fold-shadow) 51% 54%, transparent 54% 68%,
+    var(--pult-fold-light) 68% 73%, var(--pult-fold-shadow) 73% 82%, transparent 82%);
   opacity: 0;
 }
 
 [data-thread-archive-flight] {
-  --bb-paper-light: light-dark(var(--popover), var(--popover-foreground));
-  --bb-paper-shadow: light-dark(var(--popover-foreground), var(--canvas));
+  --pult-paper-light: light-dark(var(--popover), var(--popover-foreground));
+  --pult-paper-shadow: light-dark(var(--popover-foreground), var(--canvas));
 }
 
-.bb-archive-paper-ball {
+.pult-archive-paper-ball {
   position: absolute;
   inset-block-start: 50%;
   inset-inline-start: 50%;
   translate: -50% -50%;
   inline-size: 18px;
   block-size: 18px;
-  filter: drop-shadow(0 3px 4px color-mix(in oklab, var(--bb-paper-shadow) 50%, transparent));
+  filter: drop-shadow(0 3px 4px color-mix(in oklab, var(--pult-paper-shadow) 50%, transparent));
   opacity: 0;
 }
 
-.bb-archive-paper-shape {
+.pult-archive-paper-shape {
   position: absolute;
   inset: 0;
   clip-path: polygon(46% 1%, 58% 7%, 71% 4%, 85% 19%, 95% 23%, 91% 40%,
     100% 54%, 92% 70%, 88% 85%, 70% 93%, 58% 90%, 45% 100%, 29% 91%,
     16% 84%, 15% 71%, 5% 63%, 9% 46%, 2% 34%, 15% 29%, 19% 15%, 34% 13%);
-  background: linear-gradient(133deg, color-mix(in oklab, var(--bb-paper-light) 100%, var(--bb-paper-shadow)) 12%, color-mix(in oklab, var(--bb-paper-light) 88%, var(--bb-paper-shadow)) 51%, color-mix(in oklab, var(--bb-paper-light) 60%, var(--bb-paper-shadow)) 98%);
+  background: linear-gradient(133deg, color-mix(in oklab, var(--pult-paper-light) 100%, var(--pult-paper-shadow)) 12%, color-mix(in oklab, var(--pult-paper-light) 88%, var(--pult-paper-shadow)) 51%, color-mix(in oklab, var(--pult-paper-light) 60%, var(--pult-paper-shadow)) 98%);
 }
-.bb-archive-paper-shape span { position: absolute; inset: 0; }
-.bb-archive-paper-shape span:nth-child(1) {
+.pult-archive-paper-shape span { position: absolute; inset: 0; }
+.pult-archive-paper-shape span:nth-child(1) {
   clip-path: polygon(19% 15%, 46% 1%, 61% 32%, 40% 29%, 15% 29%);
-  background: linear-gradient(142deg, color-mix(in oklab, var(--bb-paper-light) 100%, var(--bb-paper-shadow)), color-mix(in oklab, var(--bb-paper-light) 77%, var(--bb-paper-shadow)));
+  background: linear-gradient(142deg, color-mix(in oklab, var(--pult-paper-light) 100%, var(--pult-paper-shadow)), color-mix(in oklab, var(--pult-paper-light) 77%, var(--pult-paper-shadow)));
 }
-.bb-archive-paper-shape span:nth-child(2) {
+.pult-archive-paper-shape span:nth-child(2) {
   clip-path: polygon(40% 29%, 61% 32%, 53% 56%, 26% 58%, 15% 29%);
-  background: linear-gradient(143deg, color-mix(in oklab, var(--bb-paper-light) 72%, var(--bb-paper-shadow)), color-mix(in oklab, var(--bb-paper-light) 97%, var(--bb-paper-shadow)) 76%);
+  background: linear-gradient(143deg, color-mix(in oklab, var(--pult-paper-light) 72%, var(--pult-paper-shadow)), color-mix(in oklab, var(--pult-paper-light) 97%, var(--pult-paper-shadow)) 76%);
 }
-.bb-archive-paper-shape span:nth-child(3) {
+.pult-archive-paper-shape span:nth-child(3) {
   clip-path: polygon(46% 1%, 71% 4%, 95% 23%, 61% 32%);
-  background: linear-gradient(27deg, color-mix(in oklab, var(--bb-paper-light) 70%, var(--bb-paper-shadow)), color-mix(in oklab, var(--bb-paper-light) 94%, var(--bb-paper-shadow)) 85%);
+  background: linear-gradient(27deg, color-mix(in oklab, var(--pult-paper-light) 70%, var(--pult-paper-shadow)), color-mix(in oklab, var(--pult-paper-light) 94%, var(--pult-paper-shadow)) 85%);
 }
-.bb-archive-paper-shape span:nth-child(4) {
+.pult-archive-paper-shape span:nth-child(4) {
   clip-path: polygon(61% 32%, 95% 23%, 85% 53%, 71% 71%, 53% 56%);
-  background: linear-gradient(140deg, color-mix(in oklab, var(--bb-paper-light) 100%, var(--bb-paper-shadow)) 15%, color-mix(in oklab, var(--bb-paper-light) 78%, var(--bb-paper-shadow)) 65%, color-mix(in oklab, var(--bb-paper-light) 49%, var(--bb-paper-shadow)));
+  background: linear-gradient(140deg, color-mix(in oklab, var(--pult-paper-light) 100%, var(--pult-paper-shadow)) 15%, color-mix(in oklab, var(--pult-paper-light) 78%, var(--pult-paper-shadow)) 65%, color-mix(in oklab, var(--pult-paper-light) 49%, var(--pult-paper-shadow)));
 }
-.bb-archive-paper-shape span:nth-child(5) {
+.pult-archive-paper-shape span:nth-child(5) {
   clip-path: polygon(15% 29%, 26% 58%, 53% 56%, 40% 78%, 15% 71%, 5% 63%, 2% 34%);
-  background: linear-gradient(24deg, color-mix(in oklab, var(--bb-paper-light) 56%, var(--bb-paper-shadow)), color-mix(in oklab, var(--bb-paper-light) 87%, var(--bb-paper-shadow)) 60%, color-mix(in oklab, var(--bb-paper-light) 98%, var(--bb-paper-shadow)));
+  background: linear-gradient(24deg, color-mix(in oklab, var(--pult-paper-light) 56%, var(--pult-paper-shadow)), color-mix(in oklab, var(--pult-paper-light) 87%, var(--pult-paper-shadow)) 60%, color-mix(in oklab, var(--pult-paper-light) 98%, var(--pult-paper-shadow)));
 }
-.bb-archive-paper-shape span:nth-child(6) {
+.pult-archive-paper-shape span:nth-child(6) {
   clip-path: polygon(53% 56%, 71% 71%, 100% 54%, 88% 85%, 70% 93%, 58% 90%, 40% 78%);
-  background: linear-gradient(159deg, color-mix(in oklab, var(--bb-paper-light) 61%, var(--bb-paper-shadow)), color-mix(in oklab, var(--bb-paper-light) 86%, var(--bb-paper-shadow)) 77%);
+  background: linear-gradient(159deg, color-mix(in oklab, var(--pult-paper-light) 61%, var(--pult-paper-shadow)), color-mix(in oklab, var(--pult-paper-light) 86%, var(--pult-paper-shadow)) 77%);
 }
-.bb-archive-paper-shape span:nth-child(7) {
+.pult-archive-paper-shape span:nth-child(7) {
   clip-path: polygon(15% 71%, 40% 78%, 58% 90%, 45% 100%, 16% 84%);
-  background: linear-gradient(124deg, color-mix(in oklab, var(--bb-paper-light) 83%, var(--bb-paper-shadow)), color-mix(in oklab, var(--bb-paper-light) 62%, var(--bb-paper-shadow)) 68%);
+  background: linear-gradient(124deg, color-mix(in oklab, var(--pult-paper-light) 83%, var(--pult-paper-shadow)), color-mix(in oklab, var(--pult-paper-light) 62%, var(--pult-paper-shadow)) 68%);
 }
-.bb-archive-paper-shape span:nth-child(8) {
+.pult-archive-paper-shape span:nth-child(8) {
   clip-path: polygon(40% 29%, 61% 32%, 53% 56%, 48% 51%, 57% 34%);
-  background: linear-gradient(125deg, color-mix(in oklab, var(--bb-paper-shadow) 63%, transparent), color-mix(in oklab, var(--bb-paper-shadow) 8%, transparent));
+  background: linear-gradient(125deg, color-mix(in oklab, var(--pult-paper-shadow) 63%, transparent), color-mix(in oklab, var(--pult-paper-shadow) 8%, transparent));
 }
 
 [data-thread-archive-arrival] {
@@ -574,7 +574,7 @@
    * toast in the stack.
    */
   :where(
-    [data-sonner-toast].bb-app-toast[data-expanded="false"][data-front="false"]
+    [data-sonner-toast].pult-app-toast[data-expanded="false"][data-front="false"]
   ) {
     overflow: hidden;
     border-radius: var(--radius-md);
@@ -732,7 +732,7 @@
   }
 }
 
-@keyframes bb-search-flash {
+@keyframes pult-search-flash {
   0%,
   25% {
     background-color: var(--state-hover);
@@ -742,13 +742,13 @@
   }
 }
 
-.bb-search-flash {
+.pult-search-flash {
   border-radius: var(--radius-lg, 0.5rem);
   background-color: var(--state-hover);
-  animation: bb-search-flash 1.6s ease-out forwards;
+  animation: pult-search-flash 1.6s ease-out forwards;
 }
 
-@keyframes bb-settings-search-flash {
+@keyframes pult-settings-search-flash {
   0%,
   25% {
     background-color: var(--state-hover);
@@ -760,18 +760,18 @@
   }
 }
 
-[data-settings-anchor].bb-search-flash {
+[data-settings-anchor].pult-search-flash {
   box-shadow: 0 0 0 0.5rem var(--state-hover);
-  animation-name: bb-settings-search-flash;
+  animation-name: pult-settings-search-flash;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bb-search-flash {
+  .pult-search-flash {
     animation: none;
   }
 }
 
-@keyframes bb-count-flash {
+@keyframes pult-count-flash {
   0%,
   35% {
     background-color: var(--foreground);
@@ -779,48 +779,48 @@
   }
 }
 
-@keyframes bb-count-roll-in {
+@keyframes pult-count-roll-in {
   from {
     opacity: 0;
     transform: translateY(100%);
   }
 }
 
-@keyframes bb-count-roll-out {
+@keyframes pult-count-roll-out {
   to {
     opacity: 0;
     transform: translateY(-100%);
   }
 }
 
-.bb-count-flash {
-  animation: bb-count-flash 1.2s ease-out;
+.pult-count-flash {
+  animation: pult-count-flash 1.2s ease-out;
 }
 
-.bb-count-roll-in {
-  animation: bb-count-roll-in 280ms cubic-bezier(0.16, 1, 0.3, 1);
+.pult-count-roll-in {
+  animation: pult-count-roll-in 280ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.bb-count-roll-out {
-  animation: bb-count-roll-out 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.pult-count-roll-out {
+  animation: pult-count-roll-out 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bb-count-roll-in {
+  .pult-count-roll-in {
     animation: none;
   }
 
-  .bb-count-roll-out {
+  .pult-count-roll-out {
     display: none;
   }
 }
 
-/* Browse hero (Plugins → Browse plugins): the archetype chips orbiting the mini bb
+/* Browse hero (Plugins → Browse plugins): the archetype chips orbiting the mini Pult
  * window drift slowly so the hero reads as alive without competing with the
  * composer sitting in the middle of it. Duration and delay are per-chip custom
  * properties so each chip drifts out of phase with its neighbours from one
  * shared rule. */
-@keyframes bb-hero-drift {
+@keyframes pult-hero-drift {
   0%,
   100% {
     transform: translate3d(0, 0, 0);
@@ -830,16 +830,16 @@
   }
 }
 
-.bb-hero-chip {
-  animation: bb-hero-drift var(--bb-hero-drift-duration, 6s) ease-in-out
+.pult-hero-chip {
+  animation: pult-hero-drift var(--pult-hero-drift-duration, 6s) ease-in-out
     infinite;
-  animation-delay: var(--bb-hero-drift-delay, 0s);
+  animation-delay: var(--pult-hero-drift-delay, 0s);
 }
 
 /* Autoplay progress for the active slide segment. The element is keyed by slide
  * in React, so a slide change remounts it and restarts the animation from zero
  * rather than needing an imperative reset. */
-@keyframes bb-hero-progress {
+@keyframes pult-hero-progress {
   from {
     transform: scaleX(0);
   }
@@ -848,23 +848,23 @@
   }
 }
 
-.bb-hero-progress-fill {
+.pult-hero-progress-fill {
   transform-origin: left center;
-  animation: bb-hero-progress var(--bb-hero-slide-duration, 5s) linear forwards;
+  animation: pult-hero-progress var(--pult-hero-slide-duration, 5s) linear forwards;
 }
 
-.bb-hero-progress-fill[data-paused="true"] {
+.pult-hero-progress-fill[data-paused="true"] {
   animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bb-hero-chip {
+  .pult-hero-chip {
     animation: none;
   }
 
   /* No autoplay under reduced motion, so the segment shows a resting full
    * state instead of an animation frozen at zero width. */
-  .bb-hero-progress-fill {
+  .pult-hero-progress-fill {
     animation: none;
     transform: scaleX(1);
   }

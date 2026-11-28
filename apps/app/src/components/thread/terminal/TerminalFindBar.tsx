@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@bb/shared-ui/button";
-import { Icon } from "@bb/shared-ui/icon";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { Button } from "@pult/shared-ui/button";
+import { Icon } from "@pult/shared-ui/icon";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 export interface TerminalSearchOptions {
   caseSensitive?: boolean;

@@ -29,13 +29,13 @@ const workspacePackageNames = new Set(
     )
     .filter((manifestPath) => existsSync(manifestPath))
     .map((manifestPath) => JSON.parse(readFileSync(manifestPath, "utf8")).name)
-    .filter((name) => name !== "@get-bb/plugin-sdk"),
+    .filter((name) => name !== "@pult/plugin-sdk"),
 );
 
 function isWorkspacePackage(specifier) {
   const segments = specifier.split("/");
   return (
-    specifier.startsWith("@bb/") ||
+    specifier.startsWith("@pult/") ||
     workspacePackageNames.has(
       specifier.startsWith("@") ? segments.slice(0, 2).join("/") : segments[0],
     )
@@ -91,7 +91,7 @@ const noRawChildProcess = {
       if (!rawChildProcessModules.has(node.value)) return;
       context.report({
         node,
-        message: `${node.value} spawns outside the host spawn policy. Use the @bb/process-utils helpers (spawnHostProcess, execHostFile, forkHostProcess, spawnManagedProcess, execPortableFile), or @get-bb/plugin-sdk/process in a plugin, so PATH, proxy, and windowsHide come from one owner.`,
+        message: `${node.value} spawns outside the host spawn policy. Use the @pult/process-utils helpers (spawnHostProcess, execHostFile, forkHostProcess, spawnManagedProcess, execPortableFile), or @pult/plugin-sdk/process in a plugin, so PATH, proxy, and windowsHide come from one owner.`,
       });
     }
     return {
@@ -199,14 +199,14 @@ const forkablePluginImports = {
       if (isWorkspacePackage(specifier)) {
         context.report({
           node,
-          message: `${specifier} is a bb workspace package, which a copy of this plugin cannot install. Forkable plugins import only @get-bb/plugin-sdk, npm packages, their own files, and registry components through @/ (for example @/components/ui/button) (scripts/forkable-plugins.json).`,
+          message: `${specifier} is a pult workspace package, which a copy of this plugin cannot install. Forkable plugins import only @pult/plugin-sdk, npm packages, their own files, and registry components through @/ (for example @/components/ui/button) (scripts/forkable-plugins.json).`,
         });
         return;
       }
-      if (specifier.startsWith("@get-bb/plugin-sdk/internal/")) {
+      if (specifier.startsWith("@pult/plugin-sdk/internal/")) {
         context.report({
           node,
-          message: `${specifier} is an internal SDK module that bb can change in any release. Forkable plugins import only the SDK's public entry points (scripts/forkable-plugins.json).`,
+          message: `${specifier} is an internal SDK module that Pult can change in any release. Forkable plugins import only the SDK's public entry points (scripts/forkable-plugins.json).`,
         });
         return;
       }
@@ -304,7 +304,7 @@ const noComments = {
 };
 
 const resizeObserverMessage =
-  "Observe element sizes with observeSharedResize or useMeasuredValue from @bb/shared-ui. They apply React state in the same frame as the resize; a raw ResizeObserver callback's setState paints one frame late.";
+  "Observe element sizes with observeSharedResize or useMeasuredValue from @pult/shared-ui. They apply React state in the same frame as the resize; a raw ResizeObserver callback's setState paints one frame late.";
 
 function isResizeObserverConstructor(callee) {
   if (callee.type === "Identifier") return callee.name === "ResizeObserver";
@@ -342,7 +342,7 @@ const noRawResizeObserver = {
 
 const imeSensitiveKeys = new Set(["Enter", "Escape"]);
 const imeSafeKeyMessage = (key) =>
-  `Match ${key} with isNonImeKey(event, "${key}") from @bb/shared-ui/lib/ime-keyboard (@/lib/ime-keyboard in plugins). A raw key check fires on the keystroke that confirms or cancels Chinese, Japanese, or Korean input-method composition; Safari reports that keystroke with isComposing false and keyCode 229.`;
+  `Match ${key} with isNonImeKey(event, "${key}") from @pult/shared-ui/lib/ime-keyboard (@/lib/ime-keyboard in plugins). A raw key check fires on the keystroke that confirms or cancels Chinese, Japanese, or Korean input-method composition; Safari reports that keystroke with isComposing false and keyCode 229.`;
 
 function isKeyMember(node) {
   return (
@@ -398,7 +398,7 @@ export const rules = {
 
 export default {
   meta: {
-    name: "bb",
+    name: "pult",
   },
   rules,
 };

@@ -5,7 +5,7 @@ import {
   HEARTBEAT_REQUEST,
   HEARTBEAT_RESPONSE,
   encodeFrame,
-} from "@bb/tunnel-contract";
+} from "@pult/tunnel-contract";
 import { TunnelSession } from "../src/session.js";
 
 class FakeTunnel extends EventEmitter {

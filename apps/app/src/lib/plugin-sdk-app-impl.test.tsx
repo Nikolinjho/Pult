@@ -3,7 +3,7 @@
 import {
   createApplicationLinkApprovals,
   APPLICATION_LINK_APPROVALS_STORAGE_KEY,
-} from "@bb/domain/application-link-approvals";
+} from "@pult/domain/application-link-approvals";
 import { ApplicationLinkApprovalsSettings } from "@/components/settings/ApplicationLinkApprovalsSettings";
 import { appQueryClient as approvalQueryClient } from "./app-query-client";
 

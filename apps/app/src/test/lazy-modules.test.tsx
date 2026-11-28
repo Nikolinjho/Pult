@@ -9,7 +9,7 @@ import { settleLazyModules } from "./lazy-modules";
 afterEach(cleanup);
 
 function trackedImport<T>(value: T, specifier: string): Promise<T> {
-  return globalThis.__bbTrackLazyImport(Promise.resolve(value), specifier);
+  return globalThis.__pultTrackLazyImport(Promise.resolve(value), specifier);
 }
 
 function lazyGreeting(text: string) {
@@ -65,7 +65,7 @@ it("loads imports an awaited operation starts after settling began", async () =>
 it("lets findBy wait for an import that starts a microtask after render and outlasts its deadline", async () => {
   const View = lazy(() =>
     Promise.resolve().then(() =>
-      globalThis.__bbTrackLazyImport(
+      globalThis.__pultTrackLazyImport(
         new Promise<{ default: ComponentType }>((resolve) =>
           setTimeout(() => resolve({ default: () => <p>Slow</p> }), 1_500),
         ),

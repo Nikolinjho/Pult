@@ -14,7 +14,7 @@ import {
   defaultAppSettings,
   type AppCommandId,
   type AppKeybinding,
-} from "@bb/domain";
+} from "@pult/domain";
 import { AppCommandProvider, useAppCommandHandler } from "./AppCommandProvider";
 import { CommandPalette } from "./CommandPalette";
 import { settleLazyModules } from "@/test/lazy-modules";
@@ -63,8 +63,8 @@ vi.mock("@/hooks/queries/system-queries", () => ({
   }),
 }));
 
-vi.mock("@/lib/bb-desktop", () => ({
-  getBbDesktopInfo: () => null,
+vi.mock("@/lib/pult-desktop", () => ({
+  getPultDesktopInfo: () => null,
 }));
 
 vi.mock("@/hooks/useHostDaemon", () => ({

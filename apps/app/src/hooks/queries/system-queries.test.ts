@@ -4,16 +4,16 @@ import {
   type QueryKey,
   type QueryObserverOptions,
 } from "@tanstack/react-query";
-import type { AvailableModel } from "@bb/domain";
+import type { AvailableModel } from "@pult/domain";
 import type {
   SystemExecutionOptionsResponse,
   SystemProviderCatalogEntry,
   SystemProviderStatesResponse,
-} from "@bb/server-contract";
-import type { ProviderInfo } from "@bb/domain";
-import { createMemoryStorage } from "@bb/test-helpers";
-import { makeProviderInfo } from "@bb/test-helpers/domain-fixtures";
-import type { ProviderCliStatusResponse } from "@bb/host-daemon-contract";
+} from "@pult/server-contract";
+import type { ProviderInfo } from "@pult/domain";
+import { createMemoryStorage } from "@pult/test-helpers";
+import { makeProviderInfo } from "@pult/test-helpers/domain-fixtures";
+import type { ProviderCliStatusResponse } from "@pult/host-daemon-contract";
 import {
   afterEach,
   beforeEach,
@@ -43,7 +43,7 @@ import {
 } from "./system-queries";
 
 vi.mock("@/lib/sdk", () => ({
-  BbHttpError: class BbHttpError extends Error {},
+  PultHttpError: class PultHttpError extends Error {},
   sdk: {
     hosts: { providerCliStatus: vi.fn() },
     providers: { catalog: vi.fn(), list: vi.fn() },

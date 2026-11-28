@@ -3,9 +3,9 @@ import {
   getProjectExecutionDefaults,
   listThreadsWithPendingInteractionState,
   upsertProjectExecutionDefaults,
-} from "@bb/db";
-import { threadSchema } from "@bb/domain";
-import { sidebarBootstrapResponseSchema } from "@bb/server-contract";
+} from "@pult/db";
+import { threadSchema } from "@pult/domain";
+import { sidebarBootstrapResponseSchema } from "@pult/server-contract";
 import { waitForQueuedCommand } from "../helpers/commands.js";
 import { seedModelCatalog } from "../helpers/provider-model-catalogs.js";
 import { availableModelFixture } from "../helpers/available-models.js";

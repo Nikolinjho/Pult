@@ -3,11 +3,11 @@
   "name": "textarea",
   "type": "registry:ui",
   "title": "textarea",
-  "description": "BB ui \"textarea\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"textarea\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/coarse-pointer-sizing",
-    "@bb/motion",
-    "@bb/utils"
+    "@pult/coarse-pointer-sizing",
+    "@pult/motion",
+    "@pult/utils"
   ],
   "files": [
     {

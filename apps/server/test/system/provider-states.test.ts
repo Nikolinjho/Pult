@@ -1,5 +1,5 @@
-import type { ProviderHealth } from "@bb/host-daemon-contract";
-import { updateHost } from "@bb/db";
+import type { ProviderHealth } from "@pult/host-daemon-contract";
+import { updateHost } from "@pult/db";
 import { describe, expect, it, vi } from "vitest";
 import { listSystemProviderInfos } from "../../src/services/system/execution-options.js";
 import { getProviderInstallations } from "../../src/services/system/provider-installations.js";
@@ -168,7 +168,7 @@ describe("getProviderStates", () => {
               providerId === "claude-code"
                 ? [
                     {
-                      name: "BB_CLAUDE_CODE_EXECUTABLE",
+                      name: "PULT_CLAUDE_CODE_EXECUTABLE",
                       value: "/opt/plugin/claude",
                       source: { plugin: "claude-bundle" },
                       reason: "plugin ships Claude Code",
@@ -233,10 +233,10 @@ describe("getProviderStates", () => {
         });
 
         expect(probes).toEqual([
-          { type: "provider.health", env: ["BB_CLAUDE_CODE_EXECUTABLE"] },
+          { type: "provider.health", env: ["PULT_CLAUDE_CODE_EXECUTABLE"] },
           {
             type: "provider.installation.status",
-            env: ["BB_CLAUDE_CODE_EXECUTABLE"],
+            env: ["PULT_CLAUDE_CODE_EXECUTABLE"],
           },
         ]);
         expect(contexts).toContainEqual({

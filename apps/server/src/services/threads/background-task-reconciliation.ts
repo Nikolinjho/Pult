@@ -6,15 +6,15 @@ import {
   type DbNotifier,
   type DbTransaction,
   type OpenBackgroundTaskItemRow,
-} from "@bb/db";
+} from "@pult/db";
 import {
   backgroundTaskItemStatus,
   convertLegacyStoredThreadEvent,
   isSettledBackgroundTaskStatus,
   threadEventBackgroundTaskItemSchema,
   threadScope,
-} from "@bb/domain";
-import type { ThreadEventBackgroundTaskItem } from "@bb/domain";
+} from "@pult/domain";
+import type { ThreadEventBackgroundTaskItem } from "@pult/domain";
 import type { AppDeps } from "../../types.js";
 import { appendThreadEventsInTransaction } from "./thread-events.js";
 

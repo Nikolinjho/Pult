@@ -1,7 +1,7 @@
 import { performance } from "node:perf_hooks";
-import { getThread, advanceThreadPruning } from "@bb/db";
-import type { ThreadEventType } from "@bb/domain";
-import { roundDurationMs } from "@bb/process-utils";
+import { getThread, advanceThreadPruning } from "@pult/db";
+import type { ThreadEventType } from "@pult/domain";
+import { roundDurationMs } from "@pult/process-utils";
 import type { AppDeps } from "../../types.js";
 
 type ThreadEventPruningMode = "active" | "archived" | "idle";

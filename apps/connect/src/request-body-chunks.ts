@@ -1,4 +1,4 @@
-import { MAX_CHUNK_BYTES } from "@bb/tunnel-contract";
+import { MAX_CHUNK_BYTES } from "@pult/tunnel-contract";
 
 export async function* requestBodyChunks(
   body: ReadableStream<Uint8Array>,

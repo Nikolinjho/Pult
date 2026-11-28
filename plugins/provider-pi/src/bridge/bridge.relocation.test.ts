@@ -28,7 +28,7 @@ it.each(["retained", "removed before relocation", "removed after relocation"])(
   "relocates a real Pi session with the previous directory %s",
   async (previousState) => {
     harness = await startFakePiBridge({
-      prefix: "bb-pi-relocation-",
+      prefix: "pult-pi-relocation-",
       initialize: true,
     });
     const target = realpathSync(harness.workspaceDir);
@@ -191,7 +191,7 @@ export default function (pi) {
 
 it("keeps the original session and discards an unsuccessful relocation before retrying", async () => {
   harness = await startFakePiBridge({
-    prefix: "bb-pi-relocation-retry-",
+    prefix: "pult-pi-relocation-retry-",
     initialize: true,
   });
   mkdirSync(harness.sessionDir, { recursive: true });

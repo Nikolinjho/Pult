@@ -1,4 +1,4 @@
-import type { ThreadEvent } from "@bb/domain";
+import type { ThreadEvent } from "@pult/domain";
 import { describe, expect, it } from "vitest";
 import {
   checkItemOpensBeforeDelta,
@@ -229,17 +229,17 @@ describe("conformance presentation/icon-namespaced-declared", () => {
     ).toBe("fail");
   });
 
-  it("does not inspect a bb-injected tool row, whose glyph the server checks against the tool's plugin", () => {
+  it("does not inspect a pult-injected tool row, whose glyph the server checks against the tool's plugin", () => {
     expect(
       checkPresentationIconsDeclared(
-        [completed("item_1", "tool-plugin/stamp", "bb")],
+        [completed("item_1", "tool-plugin/stamp", "pult")],
         icons,
       ).status,
     ).toBe("skipped");
     expect(
       checkPresentationIconsDeclared(
         [
-          completed("item_1", "tool-plugin/stamp", "bb"),
+          completed("item_1", "tool-plugin/stamp", "pult"),
           completed("item_2", "echo-provider/receipt"),
         ],
         icons,

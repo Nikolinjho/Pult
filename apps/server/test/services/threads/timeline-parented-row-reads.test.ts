@@ -3,18 +3,18 @@ import {
   encodeClientTurnRequestIdNumber,
   threadScope,
   turnScope,
-} from "@bb/domain";
-import type { Thread } from "@bb/domain";
+} from "@pult/domain";
+import type { Thread } from "@pult/domain";
 import {
   createProject,
   createThread,
   insertEvents,
   noopNotifier,
   upsertHost,
-} from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
-import type { DbConnection } from "@bb/db";
-import type { TimelineRow } from "@bb/server-contract";
+} from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
+import type { DbConnection } from "@pult/db";
+import type { TimelineRow } from "@pult/server-contract";
 import { buildThreadTimelineWithProfile } from "../../../src/services/threads/timeline.js";
 
 const providerThreadId = "provider-root";

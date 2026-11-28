@@ -2,9 +2,9 @@ import { useMemo } from "react";
 import type {
   MarkdownProps,
   PluginMessageDirectiveMessage,
-} from "@get-bb/plugin-sdk";
-import { getEnvironmentFilePreviewSourceAtRef } from "@bb/client-core";
-import { normalizeAbsoluteFilePath } from "@bb/shared-ui/lib/absolute-file-path";
+} from "@pult/plugin-sdk";
+import { getEnvironmentFilePreviewSourceAtRef } from "@pult/client-core";
+import { normalizeAbsoluteFilePath } from "@pult/shared-ui/lib/absolute-file-path";
 import {
   AUTHORED_MARKDOWN_THREAD_MENTIONS,
   MarkdownPreview,

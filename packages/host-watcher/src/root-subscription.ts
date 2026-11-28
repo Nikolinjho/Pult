@@ -1,4 +1,4 @@
-import { calculateExponentialBackoffDelay } from "@bb/domain";
+import { calculateExponentialBackoffDelay } from "@pult/domain";
 import {
   getParcelWatcherBackend,
   type ParcelAsyncSubscription,

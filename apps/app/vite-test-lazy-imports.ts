@@ -50,7 +50,7 @@ function isTrackedModule(id: string): boolean {
 
 export function trackTestLazyImports(): Plugin {
   return {
-    name: "bb:test-lazy-imports",
+    name: "pult:test-lazy-imports",
     enforce: "post",
     transform(code, id) {
       if (!code.includes("import(") || !isTrackedModule(id)) return null;
@@ -65,7 +65,7 @@ export function trackTestLazyImports(): Plugin {
         );
         tracked =
           tracked.slice(0, expression.start) +
-          "globalThis.__bbTrackLazyImport(" +
+          "globalThis.__pultTrackLazyImport(" +
           tracked.slice(expression.start, expression.end) +
           `, ${JSON.stringify(specifier)})` +
           tracked.slice(expression.end);

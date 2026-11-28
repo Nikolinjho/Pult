@@ -1,5 +1,5 @@
-import type { Host } from "@bb/domain";
-import { makeHost } from "@bb/test-helpers/domain-fixtures";
+import type { Host } from "@pult/domain";
+import { makeHost } from "@pult/test-helpers/domain-fixtures";
 import { SettingsStoryFixtures } from "../../../.ladle/settings-story-fixtures";
 import { SettingsStoryChrome } from "../../../.ladle/story-settings-chrome";
 import { MachinesSettingsSection } from "./MachinesSettingsSection";

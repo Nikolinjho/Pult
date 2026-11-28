@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { UrlLink, useBbNavigate, useRpc } from "@get-bb/plugin-sdk/app";
+import { UrlLink, useBbNavigate, useRpc } from "@pult/plugin-sdk/app";
 import type { DelegationRpcContract } from "../../delegate/contract.js";
 import type {
   Preset,
@@ -127,7 +127,7 @@ function ThreadCard({
   );
 }
 
-const LAST_PRESET_STORAGE_KEY = "bb-tasks:last-dispatch-preset";
+const LAST_PRESET_STORAGE_KEY = "pult-tasks:last-dispatch-preset";
 
 function loadLastPresetId(): string | null {
   try {
@@ -340,7 +340,7 @@ export function ThreadsSection({
         {confirm ? (
           <ConfirmDeleteDialogContent
             title="Detach thread?"
-            description={`"${confirm.title}" will no longer be listed on this task. The thread itself is not deleted; re-attach it with bb tasks attach.`}
+            description={`"${confirm.title}" will no longer be listed on this task. The thread itself is not deleted; re-attach it with Pult tasks attach.`}
             confirmLabel="Detach"
             pending={false}
             size="sm"

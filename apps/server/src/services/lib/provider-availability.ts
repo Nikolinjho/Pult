@@ -1,5 +1,5 @@
-import { jsonValueSchema } from "@bb/domain";
-import type { StandardSchemaV1 } from "@get-bb/plugin-sdk";
+import { jsonValueSchema } from "@pult/domain";
+import type { StandardSchemaV1 } from "@pult/plugin-sdk";
 import { z } from "zod";
 import type { PluginHookInvocation } from "../plugins/plugin-hook-registry.js";
 

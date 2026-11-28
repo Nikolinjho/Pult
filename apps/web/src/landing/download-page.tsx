@@ -1,4 +1,4 @@
-import { mobileAppDownloads } from "@bb/domain/mobile-app";
+import { mobileAppDownloads } from "@pult/domain/mobile-app";
 import AndroidIcon from "@hugeicons/core-free-icons/AndroidIcon";
 import AppleIcon from "@hugeicons/core-free-icons/AppleIcon";
 import { HugeiconsIcon } from "@hugeicons/react";

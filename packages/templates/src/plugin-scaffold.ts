@@ -13,8 +13,8 @@ import {
 import { dirname, isAbsolute, join, relative } from "node:path";
 import semverCompare from "semver/functions/compare.js";
 import minVersion from "semver/ranges/min-version.js";
-import { LEGACY_SDK_SPECIFIERS } from "@bb/config/legacy-names";
-import { derivePluginId, PLUGIN_SDK_VERSION } from "@bb/domain";
+import { LEGACY_SDK_SPECIFIERS } from "@pult/config/legacy-names";
+import { derivePluginId, PLUGIN_SDK_VERSION } from "@pult/domain";
 import {
   PLUGIN_SHIMMED_TYPE_DEPENDENCIES,
   PLUGIN_STARTER_DEPENDENCIES,
@@ -24,7 +24,7 @@ import {
 interface ScaffoldPluginArgs {
   targetDir: string;
   packageName: string;
-  bbVersion: string;
+  pultVersion: string;
 }
 
 interface PluginSdkLayout {
@@ -37,8 +37,8 @@ export async function resolvePluginSdkLayout(
 ): Promise<PluginSdkLayout> {
   const pin = await readDeclaredSdkPin(rootDir);
   const hasVendoredTypes =
-    (await pathExists(join(rootDir, "types", "bb-plugin-sdk.d.ts"))) ||
-    (await pathExists(join(rootDir, "types", "bb-plugin-sdk-app.d.ts")));
+    (await pathExists(join(rootDir, "types", "pult-plugin-sdk.d.ts"))) ||
+    (await pathExists(join(rootDir, "types", "pult-plugin-sdk-app.d.ts")));
   const hasPathMap = await tsconfigMapsSdk(rootDir);
   return {
     kind: hasVendoredTypes || hasPathMap ? "vendored" : "package",
@@ -46,7 +46,7 @@ export async function resolvePluginSdkLayout(
   };
 }
 
-const PLUGIN_SDK_PACKAGE_NAME: string = "@get-bb/plugin-sdk";
+const PLUGIN_SDK_PACKAGE_NAME: string = "@pult/plugin-sdk";
 
 export const REWRITTEN_PLUGIN_SDK_SPECIFIERS: readonly string[] =
   LEGACY_SDK_SPECIFIERS.filter(
@@ -59,8 +59,8 @@ const SDK_PATH_MAP_PREFIXES: readonly string[] = [
 ];
 
 const VENDORED_DECLARATIONS = [
-  "bb-plugin-sdk.d.ts",
-  "bb-plugin-sdk-app.d.ts",
+  "pult-plugin-sdk.d.ts",
+  "pult-plugin-sdk-app.d.ts",
 ] as const;
 
 function escapeRegex(value: string): string {
@@ -356,8 +356,8 @@ async function planManifest(
   const otherField: PluginSdkField = options.sdkInDependencies
     ? "devDependencies"
     : "dependencies";
-  const declared = asRecord(manifest[sdkField])["@get-bb/plugin-sdk"];
-  const otherDeclared = asRecord(manifest[otherField])["@get-bb/plugin-sdk"];
+  const declared = asRecord(manifest[sdkField])["@pult/plugin-sdk"];
+  const otherDeclared = asRecord(manifest[otherField])["@pult/plugin-sdk"];
   const sdkRelocation: PluginSdkRelocation =
     typeof otherDeclared !== "string"
       ? "none"
@@ -377,7 +377,7 @@ async function planManifest(
   if (pin !== null || sdkRelocation !== "none") {
     if (sdkRelocation !== "none") {
       const deps = asRecord(manifest[otherField]);
-      delete deps["@get-bb/plugin-sdk"];
+      delete deps["@pult/plugin-sdk"];
       if (Object.keys(deps).length === 0) {
         delete manifest[otherField];
       } else {
@@ -386,7 +386,7 @@ async function planManifest(
     }
     manifest[sdkField] = insertDependency(
       asRecord(manifest[sdkField]),
-      "@get-bb/plugin-sdk",
+      "@pult/plugin-sdk",
       sdkVersion,
     );
   }
@@ -481,7 +481,7 @@ function applyShimmedTypePins(
 
 function readSdkPinFrom(manifest: Record<string, unknown>): string | null {
   for (const field of ["devDependencies", "dependencies"] as const) {
-    const declared = asRecord(manifest[field])["@get-bb/plugin-sdk"];
+    const declared = asRecord(manifest[field])["@pult/plugin-sdk"];
     if (typeof declared === "string") return declared;
   }
   return null;
@@ -564,7 +564,7 @@ async function planTsconfig(
     tsconfig = parsed as Record<string, unknown>;
   } catch {
     throw new Error(
-      "tsconfig.json is not valid JSON — remove the @get-bb/plugin-sdk paths entry by hand",
+      "tsconfig.json is not valid JSON — remove the @pult/plugin-sdk paths entry by hand",
     );
   }
 
@@ -730,7 +730,7 @@ async function writeFileAtomically(
   label: string,
   content: string,
 ): Promise<void> {
-  const suffix = `${process.pid}-${randomBytes(6).toString("hex")}.bb-tmp`;
+  const suffix = `${process.pid}-${randomBytes(6).toString("hex")}.pult-tmp`;
   const tempPath = `${filePath}.${suffix}`;
   if (await pathExists(tempPath)) {
     throw new Error(
@@ -753,16 +753,16 @@ function pluginNameOf(packageName: string): string {
     .join(" ");
 }
 
-function enginesRange(bbVersion: string): string {
-  const match = /^(\d+)\.(\d+)/.exec(bbVersion);
+function enginesRange(pultVersion: string): string {
+  const match = /^(\d+)\.(\d+)/.exec(pultVersion);
   return match ? `>=${match[1]}.${match[2]}` : ">=0.0";
 }
 
-function registryRef(bbVersion: string): string {
-  return bbVersion === "0.0.0" ? "main" : `desktop-v${bbVersion}`;
+function registryRef(pultVersion: string): string {
+  return pultVersion === "0.0.0" ? "main" : `desktop-v${pultVersion}`;
 }
 
-function componentsJsonSource(bbVersion: string): string {
+function componentsJsonSource(pultVersion: string): string {
   return `${JSON.stringify(
     {
       $schema: "https://ui.shadcn.com/schema.json",
@@ -782,7 +782,7 @@ function componentsJsonSource(bbVersion: string): string {
         hooks: "@/hooks",
       },
       registries: {
-        "@bb": `https://raw.githubusercontent.com/get-bb/bb/${registryRef(bbVersion)}/packages/plugin-registry/r/{name}.json`,
+        "@pult": `https://raw.githubusercontent.com/get-bb/bb/${registryRef(bbVersion)}/packages/plugin-registry/r/{name}.json`,
       },
     },
     null,
@@ -793,18 +793,18 @@ function componentsJsonSource(bbVersion: string): string {
 function serverEntrySource(packageName: string): string {
   const id = derivePluginId(packageName);
   const name = pluginNameOf(packageName);
-  return `// ${packageName} — a BB plugin backend entry.
+  return `// ${packageName} — a Pult plugin backend entry.
 //
-// The default export is a factory that receives the plugin API. BB supplies
+// The default export is a factory that receives the plugin API. Pult supplies
 // the tiny defineRpcContract runtime helper; the API type remains type-only.
 //
-// The example is a todo list. One store in bb.storage.kv serves three
-// surfaces: the Example todos page (app.tsx, over RPC), the \`bb ${id}\` CLI
+// The example is a todo list. One store in pult.storage.kv serves three
+// surfaces: the Example todos page (app.tsx, over RPC), the \`pult ${id}\` CLI
 // command (below), and the skill in skills/example-todos/SKILL.md that tells
 // agents how to use that command. A write from any surface publishes a realtime signal so
 // every open page refetches.
 import { randomUUID } from "node:crypto";
-import { defineRpcContract, type BbPluginApi } from "@get-bb/plugin-sdk";
+import { defineRpcContract, type BbPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 
 const todoSchema = z.object({
@@ -839,13 +839,13 @@ export const rpcContract = defineRpcContract({
 /** Realtime channel app.tsx listens on; the payload is the todo count. */
 const TODOS_CHANGED = "todos-changed";
 
-export default async function plugin(bb: BbPluginApi) {
-  bb.log.info("loaded");
+export default async function plugin(pult: BbPluginApi) {
+  pult.log.info("loaded");
 
-  // Declarative settings — rendered in BB's settings UI and editable with
-  // \`bb plugin config ${id}\`. Add \`secret: true\` for values like API keys.
+  // Declarative settings — rendered in Pult's settings UI and editable with
+  // \`pult plugin config ${id}\`. Add \`secret: true\` for values like API keys.
   // Settings are read once per load: reload the plugin after changing one.
-  const settings = bb.settings.define({
+  const settings = pult.settings.define({
     showDone: {
       type: "boolean",
       label: "Show completed todos",
@@ -854,15 +854,15 @@ export default async function plugin(bb: BbPluginApi) {
   });
   const { showDone } = await settings.get();
 
-  // Namespaced key-value storage in bb.db (JSON values, up to 256KB each).
-  // For bigger or relational data use bb.storage.database().
+  // Namespaced key-value storage in pult.db (JSON values, up to 256KB each).
+  // For bigger or relational data use pult.storage.database().
   async function readTodos(): Promise<Todo[]> {
-    return (await bb.storage.kv.get<Todo[]>("todos")) ?? [];
+    return (await pult.storage.kv.get<Todo[]>("todos")) ?? [];
   }
   async function writeTodos(todos: Todo[]): Promise<void> {
-    await bb.storage.kv.set("todos", todos);
+    await pult.storage.kv.set("todos", todos);
     // Ephemeral broadcast to every connected client; nothing is persisted.
-    bb.realtime.publish(TODOS_CHANGED, { count: todos.length });
+    pult.realtime.publish(TODOS_CHANGED, { count: todos.length });
   }
 
   async function listTodos(): Promise<Todo[]> {
@@ -895,7 +895,7 @@ export default async function plugin(bb: BbPluginApi) {
     return true;
   }
 
-  bb.rpc.register(rpcContract, {
+  pult.rpc.register(rpcContract, {
     todos_list: async () => ({ todos: await listTodos() }),
     todos_add: ({ title }) => addTodo(title),
     todos_set_done: async ({ id, done }) => {
@@ -906,44 +906,44 @@ export default async function plugin(bb: BbPluginApi) {
     todos_remove: async ({ id }) => ({ removed: await removeTodo(id) }),
   });
 
-  // The \`bb ${id}\` command: what agents (and you) use from a shell. Parsing
-  // argv is plugin-owned; \`commands\` is metadata BB renders into help and
+  // The \`pult ${id}\` command: what agents (and you) use from a shell. Parsing
+  // argv is plugin-owned; \`commands\` is metadata Pult renders into help and
   // the generated plugin-commands skill without running plugin code.
   const usage = [
     "Usage:",
-    "  bb ${id} list [--json]",
-    "  bb ${id} add <title> [--json]",
-    "  bb ${id} done <todo-id> [--json]",
-    "  bb ${id} undo <todo-id> [--json]",
-    "  bb ${id} remove <todo-id> [--json]",
+    "  pult ${id} list [--json]",
+    "  pult ${id} add <title> [--json]",
+    "  pult ${id} done <todo-id> [--json]",
+    "  pult ${id} undo <todo-id> [--json]",
+    "  pult ${id} remove <todo-id> [--json]",
   ].join("\\n");
   function formatTodo(todo: Todo): string {
     return \`[\${todo.done ? "x" : " "}] \${todo.id}  \${todo.title}\`;
   }
-  bb.cli.register({
+  pult.cli.register({
     name: "${id}",
     summary: "Manage the ${name} plugin's example todo list",
     commands: [
-      { name: "list", summary: "List todos", usage: "bb ${id} list [--json]" },
+      { name: "list", summary: "List todos", usage: "pult ${id} list [--json]" },
       {
         name: "add",
         summary: "Add a todo",
-        usage: "bb ${id} add <title> [--json]",
+        usage: "pult ${id} add <title> [--json]",
       },
       {
         name: "done",
         summary: "Mark a todo done",
-        usage: "bb ${id} done <todo-id> [--json]",
+        usage: "pult ${id} done <todo-id> [--json]",
       },
       {
         name: "undo",
         summary: "Mark a todo not done",
-        usage: "bb ${id} undo <todo-id> [--json]",
+        usage: "pult ${id} undo <todo-id> [--json]",
       },
       {
         name: "remove",
         summary: "Remove a todo",
-        usage: "bb ${id} remove <todo-id> [--json]",
+        usage: "pult ${id} remove <todo-id> [--json]",
       },
     ],
     async run(argv) {
@@ -955,7 +955,7 @@ export default async function plugin(bb: BbPluginApi) {
       });
       const notFound = (missingId: string) => ({
         exitCode: 1,
-        stderr: \`No todo with id \${missingId}. Run "bb ${id} list" to see ids.\`,
+        stderr: \`No todo with id \${missingId}. Run "pult ${id} list" to see ids.\`,
       });
       const todoId = args[0];
       switch (command) {
@@ -995,15 +995,15 @@ export default async function plugin(bb: BbPluginApi) {
 
   // Cleanup on reload/disable/shutdown; hooks run LIFO. The sanctioned place
   // to clear timers and close connections.
-  bb.onDispose(() => {
-    bb.log.info("disposed");
+  pult.onDispose(() => {
+    pult.log.info("disposed");
   });
 
   // Long-lived background work: starts after load, gets an AbortSignal on
   // reload/disable/shutdown, and restarts with backoff if it crashes. Sleeps
   // must wake on abort — a plain setTimeout sleeps through the stop window
   // and the plugin reports "degraded (service did not stop)" on reload.
-  // bb.background.service("worker", {
+  // pult.background.service("worker", {
   //   async start(signal) {
   //     while (!signal.aborted) {
   //       await new Promise((resolve) => {
@@ -1023,20 +1023,20 @@ export default async function plugin(bb: BbPluginApi) {
 
 function appEntrySource(packageName: string): string {
   const id = derivePluginId(packageName);
-  return `// ${packageName} — a BB plugin frontend entry.
+  return `// ${packageName} — a Pult plugin frontend entry.
 //
-// Compiled by \`bb plugin build\` into dist/app.js + dist/app.css. React and
-// @get-bb/plugin-sdk/app are provided by the BB app at load time (never bundled),
-// so this file must be loaded by BB, not imported directly.
+// Compiled by \`pult plugin build\` into dist/app.js + dist/app.css. React and
+// @pult/plugin-sdk/app are provided by the Pult app at load time (never bundled),
+// so this file must be loaded by Pult, not imported directly.
 //
 // The components under components/ui/ are YOURS: vendored source (shadcn
-// model), edit freely. Add more from the BB registry with
-// \`npx shadcn add @bb/<name>\` (see components.json) — dropdowns, tables,
-// the full shadcn set, version-matched to this BB install. Run
-// \`npm install\` once before \`bb plugin build\`.
+// model), edit freely. Add more from the Pult registry with
+// \`npx shadcn add @pult/<name>\` (see components.json) — dropdowns, tables,
+// the full shadcn set, version-matched to this Pult install. Run
+// \`npm install\` once before \`pult plugin build\`.
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { definePluginApp, useRealtime, useRpc } from "@get-bb/plugin-sdk/app";
+import { definePluginApp, useRealtime, useRpc } from "@pult/plugin-sdk/app";
 import type { rpcContract, Todo } from "./server";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -1062,7 +1062,7 @@ function useTodos() {
     refetch();
   }, [refetch]);
   // server.ts publishes after every write — from this page, another window,
-  // or \`bb ${id} add\` run by an agent — so the list never goes stale.
+  // or \`pult ${id} add\` run by an agent — so the list never goes stale.
   useRealtime("todos-changed", refetch);
   return { rpc, todos, error, report, refetch };
 }
@@ -1107,7 +1107,7 @@ function TodoRow({
   );
 }
 
-/** The dashed box BB's own list pages use for loading and empty states. */
+/** The dashed box Pult's own list pages use for loading and empty states. */
 function EmptyState({ children }: { children: ReactNode }) {
   return (
     <div
@@ -1121,7 +1121,7 @@ function EmptyState({ children }: { children: ReactNode }) {
 
 // Tailwind classes compile against the host theme's live CSS variables —
 // derive colors from the theme tokens, never hardcoded grays. The frame
-// (scrolling page, centered column) matches BB's own nav-panel pages.
+// (scrolling page, centered column) matches Pult's own nav-panel pages.
 function TodosPage() {
   const { rpc, todos, error, report, refetch } = useTodos();
   const [title, setTitle] = useState("");
@@ -1146,7 +1146,7 @@ function TodosPage() {
     <div className="h-full min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto box-border w-full max-w-3xl px-4 pb-4 pt-3 md:px-5 md:pt-4">
         <p className="text-sm text-muted-foreground">
-          Agents keep this list with <code>bb ${id}</code>; the skill in{" "}
+          Agents keep this list with <code>pult ${id}</code>; the skill in{" "}
           <code>skills/example-todos</code> tells them how.
         </p>
         <form onSubmit={add} className="mt-4 flex items-center gap-2">
@@ -1172,7 +1172,7 @@ function TodosPage() {
           ) : todos.length === 0 ? (
             <EmptyState>
               Nothing to do. Add one above, or run{" "}
-              <code>bb ${id} add "Ship it"</code>.
+              <code>pult ${id} add "Ship it"</code>.
             </EmptyState>
           ) : (
             <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card px-4">
@@ -1205,10 +1205,10 @@ function TodosPage() {
   );
 }
 
-// The default export must be definePluginApp(...); BB interprets it after
+// The default export must be definePluginApp(...); Pult interprets it after
 // loading the bundle. navPanel adds a page to the left sidebar; register
 // other UI under app.slots and composer actions, plus-menu rows, banners, or
-// rich-text rules with app.composer.customize(...) (see the bb guide's
+// rich-text rules with app.composer.customize(...) (see the pult guide's
 // plugins chapter).
 export default definePluginApp((app) => {
   app.slots.navPanel({
@@ -1251,34 +1251,34 @@ function skillSource(packageName: string): string {
   const name = pluginNameOf(packageName);
   return `---
 name: example-todos
-description: Read and update the ${name} plugin's example todo list with the \`bb ${id}\` CLI. Use when the user asks to add, complete, reopen, remove, or review todos, or when the steps of a task should be tracked as todos.
+description: Read and update the ${name} plugin's example todo list with the \`pult ${id}\` CLI. Use when the user asks to add, complete, reopen, remove, or review todos, or when the steps of a task should be tracked as todos.
 ---
 
 # Example todos
 
-The ${name} plugin keeps one todo list. The Example todos page in the BB sidebar and
-the \`bb ${id}\` command read and write the same list, so a change from either
+The ${name} plugin keeps one todo list. The Example todos page in the Pult sidebar and
+the \`pult ${id}\` command read and write the same list, so a change from either
 side shows in the other at once.
 
 ## Commands
 
 | Command | Effect |
 | --- | --- |
-| \`bb ${id} list\` | Show every todo with its id. \`[x]\` marks a done todo. |
-| \`bb ${id} add <title>\` | Add a todo. Quote a title that has spaces. |
-| \`bb ${id} done <todo-id>\` | Mark a todo done. |
-| \`bb ${id} undo <todo-id>\` | Mark a todo not done. |
-| \`bb ${id} remove <todo-id>\` | Delete a todo. |
+| \`pult ${id} list\` | Show every todo with its id. \`[x]\` marks a done todo. |
+| \`pult ${id} add <title>\` | Add a todo. Quote a title that has spaces. |
+| \`pult ${id} done <todo-id>\` | Mark a todo done. |
+| \`pult ${id} undo <todo-id>\` | Mark a todo not done. |
+| \`pult ${id} remove <todo-id>\` | Delete a todo. |
 
 Add \`--json\` to any command when the output drives code.
 
 ## Procedure
 
-1. Run \`bb ${id} list\` before you change the list. Use the ids it prints;
+1. Run \`pult ${id} list\` before you change the list. Use the ids it prints;
    never guess an id.
 2. Add todos one at a time with a short title that starts with a verb:
-   \`bb ${id} add "Write the release notes"\`.
-3. When you finish a todo, mark it done: \`bb ${id} done <todo-id>\`. Do not
+   \`pult ${id} add "Write the release notes"\`.
+3. When you finish a todo, mark it done: \`pult ${id} done <todo-id>\`. Do not
    remove a todo to mark it done.
 4. Remove a todo only when the user asks for it or when it duplicates
    another todo.
@@ -1286,10 +1286,10 @@ Add \`--json\` to any command when the output drives code.
 
 ## Rules
 
-- Change the list only through \`bb ${id}\`. Do not edit bb.db or the plugin's
+- Change the list only through \`pult ${id}\`. Do not edit pult.db or the plugin's
   storage directly.
 - A non-zero exit with "No todo with id" means the id is stale: run
-  \`bb ${id} list\` again.
+  \`pult ${id} list\` again.
 `;
 }
 
@@ -1302,20 +1302,20 @@ your agent threads.
 
 - An **Example todos** page in the left sidebar that adds, completes, and
   removes todos.
-- A \`bb ${id}\` command that does the same from a terminal.
+- A \`pult ${id}\` command that does the same from a terminal.
 - Live updates, so a change made in one place reaches every open page at once.
 
 ## How it works
 
-The todos live in this plugin's own storage on the BB server, one list per
+The todos live in this plugin's own storage on the Pult server, one list per
 installation. Nothing leaves the machine, and the plugin needs no account, API
 key, or external service.
 
 ## For agents
 
-The bundled skill tells an agent to read the list with \`bb ${id} list\`, add
-one todo at a time with \`bb ${id} add\`, and close finished work with
-\`bb ${id} done\`.
+The bundled skill tells an agent to read the list with \`pult ${id} list\`, add
+one todo at a time with \`pult ${id} add\`, and close finished work with
+\`pult ${id} done\`.
 `;
 }
 
@@ -1323,40 +1323,40 @@ function readmeSource(packageName: string): string {
   const id = derivePluginId(packageName);
   return `# ${packageName}
 
-A BB plugin that keeps a todo list. It shows every surface a plugin can own:
+A Pult plugin that keeps a todo list. It shows every surface a plugin can own:
 
-- \`server.ts\` — the backend: a todo store in \`bb.storage.kv\`, RPC methods
-  for the page, a \`bb ${id}\` CLI command, a setting, and a realtime signal
+- \`server.ts\` — the backend: a todo store in \`pult.storage.kv\`, RPC methods
+  for the page, a \`pult ${id}\` CLI command, a setting, and a realtime signal
   that keeps every open page current.
 - \`app.tsx\` — the frontend: an **Example todos** page in the left sidebar
   (\`app.slots.navPanel\`) built from the vendored components.
 - \`skills/example-todos/SKILL.md\` — a skill that tells agents how to keep the list
-  with \`bb ${id}\`. BB imports it into agent threads automatically.
+  with \`pult ${id}\`. PULT imports it into agent threads automatically.
 - \`PLUGIN_OVERVIEW.md\` — the store listing text: a longer version of
-  \`bb.description\` that the plugin detail page shows under it. See
+  \`pult.description\` that the plugin detail page shows under it. See
   [Store listing](#store-listing).
 
 Try it: install the plugin, open **Example todos** in the sidebar, then run
-\`bb ${id} add "Ship it"\` in a terminal. The page updates at once.
+\`pult ${id} add "Ship it"\` in a terminal. The page updates at once.
 
 ## UI components
 
 \`components/ui/\` is vendored source you own (the shadcn model): edit the
-files freely — they never update out from under you. Add more from the BB
-component registry (the full shadcn set, version-matched to your BB install
+files freely — they never update out from under you. Add more from the Pult
+component registry (the full shadcn set, version-matched to your Pult install
 via the pinned ref in \`components.json\`):
 
 \`\`\`
-npx shadcn add @bb/select @bb/table
+npx shadcn add @pult/select @pult/table
 \`\`\`
 
-Run \`npm install\` once before \`bb plugin build\` — the vendored components'
-npm deps bundle into your dist. React, and BB-shimmed packages like the
+Run \`npm install\` once before \`pult plugin build\` — the vendored components'
+npm deps bundle into your dist. React, and Pult-shimmed packages like the
 radix portal primitives and \`sonner\` (\`import { toast } from "sonner"\`
-reaches BB's own toaster), are provided by the BB app at runtime and never
+reaches Pult's own toaster), are provided by the Pult app at runtime and never
 bundled. Every shimmed package is declared in \`devDependencies\` at the
 host's version so those imports typecheck; keep them there (never in
-\`dependencies\`, which would bundle a second copy), and \`bb plugin types\`
+\`dependencies\`, which would bundle a second copy), and \`pult plugin types\`
 repins declared packages alongside the SDK; unused packages may be removed. Ship \`dist/\` (npm tarball or committed for
 git installs) so people installing your plugin never need npm.
 
@@ -1364,28 +1364,28 @@ git installs) so people installing your plugin never need npm.
 
 \`package.json\` is the plugin manifest. Notable fields:
 
-- \`bb.server\` — backend entry (required).
-- \`bb.app\` — frontend entry. Delete it, \`app.tsx\`, \`components/\`,
+- \`pult.server\` — backend entry (required).
+- \`pult.app\` — frontend entry. Delete it, \`app.tsx\`, \`components/\`,
   \`hooks/\`, and \`lib/\` for a headless plugin.
-- \`bb.skills\` — skill roots; omitted here, so BB reads \`skills/\`. Each
+- \`pult.skills\` — skill roots; omitted here, so Pult reads \`skills/\`. Each
   directory with a \`SKILL.md\` is one skill, named after the directory.
-- \`bb.name\` and \`bb.description\` — required human-facing identity.
-- \`bb.branding\` — required; declare \`icon\` as a BB icon name or a
+- \`pult.name\` and \`pult.description\` — required human-facing identity.
+- \`pult.branding\` — required; declare \`icon\` as a Pult icon name or a
   plugin-relative compact SVG, or declare \`logo.light\` (with optional
   \`logo.dark\`). Logo assets must be relative \`.svg\`, \`.png\`, or
   \`.webp\` files.
-- \`engines.bb\` — supported bb app version range.
+- \`engines.pult\` — supported Pult app version range.
 - \`engines.bbPluginSdk\` — the lowest plugin SDK you need (scaffold:
-  \`>=${PLUGIN_SDK_VERSION}\`). BB reads this as a floor, not a ceiling: a later
+  \`>=${PLUGIN_SDK_VERSION}\`). PULT reads this as a floor, not a ceiling: a later
   SDK in the same major still loads your plugin.
-- \`dependencies\` — every package your source imports that BB does not provide.
-  \`bb plugin build\` inlines them into \`dist/\`, and git installs resolve this
+- \`dependencies\` — every package your source imports that Pult does not provide.
+  \`pult plugin build\` inlines them into \`dist/\`, and git installs resolve this
   list alone, so a build-required package here rather than in
   \`devDependencies\` is what keeps your plugin installable. \`devDependencies\`
-  is for types and tooling only (BB shims React, the portal primitives, and
-  \`@get-bb/plugin-sdk\` at runtime — never bundle them).
+  is for types and tooling only (Pult shims React, the portal primitives, and
+  \`@pult/plugin-sdk\` at runtime — never bundle them).
 
-Run \`bb plugin build\` before publishing git/npm installs. It writes
+Run \`pult plugin build\` before publishing git/npm installs. It writes
 \`dist/server.js\` + \`server.meta.json\` and \`app.js\` / \`app.css\` /
 \`app.meta.json\`. Each \`*.meta.json\` stamps SDK major/version,
 \`artifactFormatVersion\`, \`pluginId\`, \`pluginVersion\`, and
@@ -1394,80 +1394,80 @@ also lists \`runtimeSlots\`, the shimmed host modules the bundle imports.
 
 ## Store listing
 
-Two texts describe the plugin in the store. \`bb.description\` in package.json
+Two texts describe the plugin in the store. \`pult.description\` in package.json
 is the one-sentence hook on every browse card and the lead paragraph on the
 detail page; keep it under about 140 characters. \`PLUGIN_OVERVIEW.md\` is the
 same claim at length, shown in an Overview section under that paragraph.
 Rewrite the scaffold's copy for your plugin, and update it whenever
-\`bb.description\` changes, so the two never disagree.
+\`pult.description\` changes, so the two never disagree.
 
-The submission to the public BB Community marketplace requires the file. Keep
+The submission to the public Pult Community marketplace requires the file. Keep
 it under 4000 characters (aim for 700 to 1800) and use headings, paragraphs,
 emphasis, code, blockquotes, lists, thematic breaks, and absolute https links
 only — raw HTML, images, tables, footnotes, and task lists are rejected. Do
-not open with a \`#\` title or repeat \`bb.description\` verbatim; the page
+not open with a \`#\` title or repeat \`pult.description\` verbatim; the page
 shows both directly above.
 
 ## Install
 
-From this directory (\`bb plugin new\` already ran the install; a fresh clone
+From this directory (\`pult plugin new\` already ran the install; a fresh clone
 needs it):
 
 \`\`\`
 npm install
-bb plugin install .
+pult plugin install .
 \`\`\`
 
 After editing sources, reload:
 
 \`\`\`
-bb plugin reload ${id}
+pult plugin reload ${id}
 \`\`\`
 
-Or let \`bb plugin dev\` rebuild and reload on every save.
+Or let \`pult plugin dev\` rebuild and reload on every save.
 
 ## Configure
 
 \`\`\`
-bb plugin config ${id}
-bb plugin config ${id} set showDone false
-bb plugin reload ${id}
+pult plugin config ${id}
+pult plugin config ${id} set showDone false
+pult plugin reload ${id}
 \`\`\`
 
 ## Types & API reference
 
-The plugin API ships as the npm package \`@get-bb/plugin-sdk\`, pinned to an
-exact version in \`devDependencies\` (\`${PLUGIN_SDK_VERSION}\` — the SDK of the BB
+The plugin API ships as the npm package \`@pult/plugin-sdk\`, pinned to an
+exact version in \`devDependencies\` (\`${PLUGIN_SDK_VERSION}\` — the SDK of the PULT
 that scaffolded this plugin). After \`npm install\`, the full surface is on disk
 at:
 
 \`\`\`
-node_modules/@get-bb/plugin-sdk/bundled-types/bb-plugin-sdk.d.ts      # backend
-node_modules/@get-bb/plugin-sdk/bundled-types/bb-plugin-sdk-app.d.ts  # frontend
+node_modules/@pult/plugin-sdk/bundled-types/pult-plugin-sdk.d.ts      # backend
+node_modules/@pult/plugin-sdk/bundled-types/pult-plugin-sdk-app.d.ts  # frontend
 \`\`\`
 
-Your editor and \`tsc\` resolve \`@get-bb/plugin-sdk\` there through ordinary node
+Your editor and \`tsc\` resolve \`@pult/plugin-sdk\` there through ordinary node
 resolution — no path mapping. These are readable declarations: open them for an
 exact signature.
 
-The SDK surface grows with every BB release, so the pin has to track the BB you
+The SDK surface grows with every Pult release, so the pin has to track the Pult you
 actually run:
 
 \`\`\`
-bb plugin types          # sync this plugin's SDK surface to the running BB
-bb plugin types --check  # CI: fail when it does not match
+pult plugin types          # sync this plugin's SDK surface to the running Pult
+pult plugin types --check  # CI: fail when it does not match
 \`\`\`
 
-Ask BB to write plugins for you: the \`bb-plugin-authoring\` skill documents
+Ask Pult to write plugins for you: the \`pult-plugin-authoring\` skill documents
 the whole surface with examples.
 
-Confused by the API, or need something the types don't explain? Clone the BB
+Confused by the API, or need something the types don't explain? Clone the Pult
 repo and read the source: <https://github.com/get-bb/bb>.
 `;
 }
 
 export async function scaffoldPlugin(args: ScaffoldPluginArgs): Promise<void> {
-  const { targetDir, packageName, bbVersion } = args;
+  const { targetDir, packageName, pultVersion } = args;
   try {
     await mkdir(targetDir, { recursive: false });
   } catch (error) {
@@ -1484,12 +1484,12 @@ export async function scaffoldPlugin(args: ScaffoldPluginArgs): Promise<void> {
         version: "0.1.0",
         type: "module",
         engines: {
-          bb: enginesRange(bbVersion),
+          pult: enginesRange(pultVersion),
           bbPluginSdk: `>=${PLUGIN_SDK_VERSION}`,
         },
-        bb: {
+        pult: {
           name: pluginNameOf(packageName),
-          description: "A BB plugin with an example todo list.",
+          description: "A Pult plugin with an example todo list.",
           branding: { icon: "ListTodo" },
           server: "./server.ts",
           app: "./app.tsx",
@@ -1499,7 +1499,7 @@ export async function scaffoldPlugin(args: ScaffoldPluginArgs): Promise<void> {
           zod: "^4.6.5",
         },
         devDependencies: {
-          "@get-bb/plugin-sdk": PLUGIN_SDK_VERSION,
+          "@pult/plugin-sdk": PLUGIN_SDK_VERSION,
           "@types/better-sqlite3": "^7.6.12",
           "@types/node": "^22.0.0",
           "@types/react": "^19.0.0",
@@ -1525,7 +1525,7 @@ export async function scaffoldPlugin(args: ScaffoldPluginArgs): Promise<void> {
   }
   await writeFile(
     join(targetDir, "components.json"),
-    componentsJsonSource(bbVersion),
+    componentsJsonSource(pultVersion),
   );
   const skillDir = join(targetDir, "skills", "example-todos");
   await mkdir(skillDir, { recursive: true });

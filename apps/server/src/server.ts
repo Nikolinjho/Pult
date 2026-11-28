@@ -35,7 +35,7 @@ import {
   APP_SHELL_PLUGIN_LIST_ELEMENT_ID,
   terminalWebSocketQuerySchema,
   type PluginListResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { compress } from "hono/compress";
 import { cors } from "hono/cors";
 import type { ServerAppDeps } from "./types.js";
@@ -106,20 +106,20 @@ import {
   endDaemonSessionChannels,
   validateDaemonWebSocket,
 } from "./ws/daemon-protocol.js";
-import { roundDurationMs } from "@bb/process-utils";
+import { roundDurationMs } from "@pult/process-utils";
 import {
   onTerminalSocketClose,
   onTerminalSocketMessage,
   onTerminalSocketOpen,
 } from "./ws/terminal-protocol.js";
 import {
-  createBbAppArtifactService,
-  type BbAppArtifactService,
-} from "./services/install/bb-app-artifact.js";
+  createPultAppArtifactService,
+  type PultAppArtifactService,
+} from "./services/install/pult-app-artifact.js";
 import {
   HOST_DAEMON_PROTOCOL_VERSION,
   HOST_DAEMON_WS_RESUME_FROM_QUERY_PARAM,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import {
   createPluginCatalogService,
   type PluginCatalogService,
@@ -139,8 +139,8 @@ import {
 const PLUGIN_WIRE_HTTP_PATH = /^\/api\/v1\/plugins\/[^/]+\/http(?:\/|$)/u;
 import { rankAcceptedAssetEncodings } from "./asset-content-encoding.js";
 import { apiJsonCompression } from "./api-response-compression.js";
-import { APP_SURFACE_WEB, type AppSurface } from "@bb/config/app-surface";
-import type { ServerBindHost } from "@bb/config/server";
+import { APP_SURFACE_WEB, type AppSurface } from "@pult/config/app-surface";
+import type { ServerBindHost } from "@pult/config/server";
 import {
   registerServerExportRoute,
   registerServerMoveRoutes,
@@ -214,7 +214,7 @@ export interface ServerMoveAppOptions {
 
 interface CreateAppOptions {
   localOnly?: boolean;
-  bbAppArtifactService?: BbAppArtifactService;
+  pultAppArtifactService?: PultAppArtifactService;
   serverMove?: ServerMoveAppOptions;
   slowApiRequestLogThresholdMs?: number;
   performanceDiagnosticsEnabled?: () => boolean;
@@ -470,9 +470,9 @@ export function createApp(
   wss.options.perMessageDeflate = WEB_SOCKET_COMPRESSION;
   const slowApiRequestLogThresholdMs =
     options?.slowApiRequestLogThresholdMs ?? SLOW_API_REQUEST_LOG_THRESHOLD_MS;
-  const bbAppArtifactService =
-    options?.bbAppArtifactService ??
-    createBbAppArtifactService({
+  const pultAppArtifactService =
+    options?.pultAppArtifactService ??
+    createPultAppArtifactService({
       dataDir: deps.config.dataDir,
       serverEntryUrl: import.meta.url,
     });
@@ -562,7 +562,7 @@ export function createApp(
   });
   app.get("/install.sh", async (context) => {
     const script = await readFile(INSTALL_MACHINE_SCRIPT_PATH, "utf8");
-    const credential = context.req.header("X-BB-Enrollment");
+    const credential = context.req.header("X-Pult-Enrollment");
     let bootstrap =
       credential === undefined
         ? null
@@ -575,7 +575,7 @@ export function createApp(
       } catch (error) {
         deps.logger.warn({ error }, "Could not refresh machine access");
         return new Response(
-          "echo 'Could not refresh machine access. Run the command again, or generate a new one in bb.' >&2\nexit 1\n",
+          "echo 'Could not refresh machine access. Run the command again, or generate a new one in Pult.' >&2\nexit 1\n",
           {
             status: 503,
             headers: {
@@ -588,7 +588,7 @@ export function createApp(
     }
     if (credential !== undefined && bootstrap === null) {
       return new Response(
-        "echo 'This enrollment command has already been used, replaced, or expired. Generate a new command in bb.' >&2\nexit 1\n",
+        "echo 'This enrollment command has already been used, replaced, or expired. Generate a new command in Pult.' >&2\nexit 1\n",
         {
           status: 403,
           headers: {
@@ -613,11 +613,11 @@ export function createApp(
       "cache-control": "no-store",
       "content-type": "text/plain; charset=utf-8",
     };
-    const credential = context.req.header("X-BB-Enrollment");
+    const credential = context.req.header("X-Pult-Enrollment");
     if (credential === undefined) {
       return new Response(
         windowsInstallerFailureScript(
-          "This installer needs an enrollment command. Generate one in bb under Settings, Machines.",
+          "This installer needs an enrollment command. Generate one in Pult under Settings, Machines.",
         ),
         { headers },
       );
@@ -633,7 +633,7 @@ export function createApp(
         deps.logger.warn({ error }, "Could not refresh machine access");
         return new Response(
           windowsInstallerFailureScript(
-            "Could not refresh machine access. Run the command again, or generate a new one in bb.",
+            "Could not refresh machine access. Run the command again, or generate a new one in Pult.",
           ),
           { headers },
         );
@@ -642,7 +642,7 @@ export function createApp(
     if (bootstrap === null) {
       return new Response(
         windowsInstallerFailureScript(
-          "This enrollment command has already been used, replaced, or expired. Generate a new command in bb.",
+          "This enrollment command has already been used, replaced, or expired. Generate a new command in Pult.",
         ),
         { headers },
       );
@@ -657,19 +657,19 @@ export function createApp(
   });
   app.get("/install/version", async (context) => {
     return context.json({
-      version: await bbAppArtifactService.getVersion(),
+      version: await pultAppArtifactService.getVersion(),
       protocolVersion: HOST_DAEMON_PROTOCOL_VERSION,
     });
   });
-  app.get("/install/bb-app.tgz", async (context) => {
+  app.get("/install/pult-app.tgz", async (context) => {
     try {
-      const artifact = await bbAppArtifactService.getArtifact();
+      const artifact = await pultAppArtifactService.getArtifact();
       const etag = `"sha256-${artifact.digest}"`;
       const headers = {
         "cache-control": "public, max-age=300",
         "content-type": "application/gzip",
         etag,
-        "x-bb-artifact-sha256": artifact.digest,
+        "x-pult-artifact-sha256": artifact.digest,
       };
       if (context.req.header("if-none-match") === etag) {
         return new Response(null, { headers, status: 304 });
@@ -803,7 +803,7 @@ export function createApp(
         pluginId,
       });
     },
-    // `bb.experimental_hooks.recheck()`: a plugin whose wait condition
+    // `pult.experimental_hooks.recheck()`: a plugin whose wait condition
     // may have changed asks core to re-attempt the plugin-queued rows. Core
     // owns the walk, the coalescing and the pacing; the plugin owns knowing
     // when to ask.
@@ -811,7 +811,7 @@ export function createApp(
       requestQueuedMessageDispatch(deps, { kind: "plugin-recheck" });
     },
     watchBuiltinPluginSources:
-      process.env.BB_MANAGED_DEV_BUILTIN_PLUGIN_HOT_RELOAD === "1",
+      process.env.PULT_MANAGED_DEV_BUILTIN_PLUGIN_HOT_RELOAD === "1",
   });
   // Messages queued while a thread awaited user interaction stop waiting once
   // that interaction settles (#1650); the idle drain then delivers them.
@@ -1084,7 +1084,7 @@ export function createApp(
       } satisfies PluginListResponse),
     );
   } else {
-    app.get("/", (context) => context.text("bb server"));
+    app.get("/", (context) => context.text("pult server"));
   }
 
   return {

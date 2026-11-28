@@ -8,8 +8,8 @@ import {
 import {
   observeSharedResize,
   settleAfterSharedResizeWrites,
-} from "@bb/shared-ui/lib/shared-resize-observer";
-import { cn } from "@bb/shared-ui/lib/utils";
+} from "@pult/shared-ui/lib/shared-resize-observer";
+import { cn } from "@pult/shared-ui/lib/utils";
 import { useBottomAnchoredScroll } from "@/components/ui/bottom-anchored-scroll-body";
 import { useTimelinePositionKeeper } from "./TimelineWindowedItems.js";
 

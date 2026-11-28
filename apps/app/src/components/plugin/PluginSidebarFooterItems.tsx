@@ -7,11 +7,11 @@ import {
   useState,
 } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import type { ExperimentalSidebarFooterCommandKind } from "@get-bb/plugin-sdk/internal/plugin-app-collector";
-import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
-import { cn } from "@bb/shared-ui/lib/utils";
-import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
-import { Icon } from "@bb/shared-ui/icon";
+import type { ExperimentalSidebarFooterCommandKind } from "@pult/plugin-sdk/internal/plugin-app-collector";
+import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
+import { cn } from "@pult/shared-ui/lib/utils";
+import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
+import { Icon } from "@pult/shared-ui/icon";
 import {
   SidebarMenu,
   SidebarMenuButton,
@@ -36,14 +36,14 @@ import {
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuTrigger,
-} from "@bb/shared-ui/context-menu";
+} from "@pult/shared-ui/context-menu";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@bb/shared-ui/dropdown-menu";
+} from "@pult/shared-ui/dropdown-menu";
 import {
   useSidebarFooterPreferences,
   useMeasureSidebarFooterCapacity,
@@ -51,8 +51,8 @@ import {
   type FooterItem,
   type BuiltinFooterId,
 } from "@/components/sidebar/sidebarFooterPreferences";
-import { SIDEBAR_FOOTER_ACTION_CLASS } from "@bb/shared-ui/sidebar-row-classes";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { SIDEBAR_FOOTER_ACTION_CLASS } from "@pult/shared-ui/sidebar-row-classes";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 function footerItemKey(item: PluginSidebarFooterItemSlot): string {
   return `${item.pluginId}/${item.id}/${item.generation}`;

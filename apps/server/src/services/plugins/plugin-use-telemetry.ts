@@ -5,7 +5,7 @@ import {
   setPluginRecommendationId,
   type DbConnection,
   type InstalledPluginRow,
-} from "@bb/db";
+} from "@pult/db";
 import { isPublicPluginProvenance } from "./plugin-registration.js";
 import type { PluginServiceDeps } from "./plugin-service-internal.js";
 

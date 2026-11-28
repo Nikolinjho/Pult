@@ -1,4 +1,4 @@
-import { rewriteLocalhostLinkHref } from "@bb/client-core";
+import { rewriteLocalhostLinkHref } from "@pult/client-core";
 
 const EXAMPLE_HREF = "http://localhost:3000/";
 

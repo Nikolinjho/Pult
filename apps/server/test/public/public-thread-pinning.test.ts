@@ -1,6 +1,6 @@
-import { getThread, markThreadDeleted, pinThread } from "@bb/db";
-import { threadSchema } from "@bb/domain";
-import { apiErrorSchema, threadListResponseSchema } from "@bb/server-contract";
+import { getThread, markThreadDeleted, pinThread } from "@pult/db";
+import { threadSchema } from "@pult/domain";
+import { apiErrorSchema, threadListResponseSchema } from "@pult/server-contract";
 import { describe, expect, it } from "vitest";
 import { readJson } from "../helpers/json.js";
 import {

@@ -87,7 +87,7 @@ describe("sqlite constraint errors raised through drizzle", () => {
   });
 
   it("recognizes a write blocked by another connection's lock as busy", () => {
-    const directory = mkdtempSync(join(tmpdir(), "bb-sqlite-busy-"));
+    const directory = mkdtempSync(join(tmpdir(), "pult-sqlite-busy-"));
     const path = join(directory, "busy.db");
     const holder = new Database(path);
     const blocked = new Database(path, { timeout: 0 });

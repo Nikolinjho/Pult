@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
+import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
 
 const KEPT_TAIL_SEGMENTS = 2;
 const ELLIPSIS = "…";

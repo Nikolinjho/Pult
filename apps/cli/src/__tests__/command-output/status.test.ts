@@ -10,15 +10,15 @@ import type { CommandRegistrar } from "../helpers/command-output-harness.js";
 import * as fixtures from "../helpers/command-output-fixtures.js";
 import { registerStatusCommand } from "../../commands/status.js";
 
-describe("bb status command output", () => {
+describe("pult status command output", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>
     registerStatusCommand(program, () => "http://server");
 
-  it("bb status prints the context it has and fails when the server does not know it", async () => {
-    vi.stubEnv("BB_PROJECT_ID", "proj-1");
-    vi.stubEnv("BB_THREAD_ID", "thread-1");
+  it("pult status prints the context it has and fails when the server does not know it", async () => {
+    vi.stubEnv("PULT_PROJECT_ID", "proj-1");
+    vi.stubEnv("PULT_THREAD_ID", "thread-1");
     const missing = async () =>
       new Response(JSON.stringify({ code: "not_found", error: "Not found" }), {
         status: 404,
@@ -41,9 +41,9 @@ describe("bb status command output", () => {
     );
   });
 
-  it("bb status prints environment without fetching hosts", async () => {
-    vi.stubEnv("BB_PROJECT_ID", "proj-1");
-    vi.stubEnv("BB_THREAD_ID", "thread-1");
+  it("pult status prints environment without fetching hosts", async () => {
+    vi.stubEnv("PULT_PROJECT_ID", "proj-1");
+    vi.stubEnv("PULT_THREAD_ID", "thread-1");
 
     const getProject = vi.fn(async () => ({
       id: "proj-1",
@@ -81,9 +81,9 @@ describe("bb status command output", () => {
     );
   });
 
-  it("bb status prints pinned state for pinned thread context", async () => {
-    vi.stubEnv("BB_PROJECT_ID", "proj-1");
-    vi.stubEnv("BB_THREAD_ID", "thread-pinned-1");
+  it("pult status prints pinned state for pinned thread context", async () => {
+    vi.stubEnv("PULT_PROJECT_ID", "proj-1");
+    vi.stubEnv("PULT_THREAD_ID", "thread-pinned-1");
 
     const getProject = vi.fn(async () => ({
       id: "proj-1",
@@ -117,7 +117,7 @@ function stubServer(plugins: Array<{ id: string; status: string }>): void {
   vi.mocked(fetch).mockImplementation(async (input) => {
     const url = String(input instanceof Request ? input.url : input);
     const body = url.endsWith("/api/v1/system/config")
-      ? { dataDir: "/data/bb" }
+      ? { dataDir: "/data/pult" }
       : {
           plugins: plugins.map(({ id, status }) => ({
             id,
@@ -153,7 +153,7 @@ function stubServer(plugins: Array<{ id: string; status: string }>): void {
   });
 }
 
-describe("bb status plugin attention", () => {
+describe("pult status plugin attention", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>

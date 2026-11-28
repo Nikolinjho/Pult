@@ -1,4 +1,4 @@
-import { signalDescendantProcesses } from "@bb/test-helpers";
+import { signalDescendantProcesses } from "@pult/test-helpers";
 import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -10,8 +10,8 @@ import type {
   ReasoningLevel,
   RuntimePermissionPolicy,
   ThreadEvent,
-} from "@bb/domain";
-import { getThreadEventScopeTurnId } from "@bb/domain";
+} from "@pult/domain";
+import { getThreadEventScopeTurnId } from "@pult/domain";
 import { createAgentRuntime } from "./runtime.js";
 import type {
   AgentRuntimeContributedEnvEntry,
@@ -22,15 +22,15 @@ import { withBridgeLaunch } from "./test/runtime-test-harness.js";
 import { createApprovalResolution } from "./test/runtime-integration-harness.js";
 import { promptTextInput } from "./test/prompt-input.js";
 
-const RECORD_ROOT = process.env.BB_SCENARIO_RECORD_DIR;
-const RECORD_PROVIDER = process.env.BB_SCENARIO_RECORD_PROVIDER ?? "";
-const RECORD_CELL = process.env.BB_SCENARIO_RECORD_CELL ?? "";
+const RECORD_ROOT = process.env.PULT_SCENARIO_RECORD_DIR;
+const RECORD_PROVIDER = process.env.PULT_SCENARIO_RECORD_PROVIDER ?? "";
+const RECORD_CELL = process.env.PULT_SCENARIO_RECORD_CELL ?? "";
 
 const RACE_TRIGGERS: Record<string, string> = {
   codex: "after-message:provider/unhandled",
 };
 
-const PROBE_ENV = "BB_CONFORMANCE_PROBE";
+const PROBE_ENV = "PULT_CONFORMANCE_PROBE";
 
 const CLI_PATTERNS: Record<string, RegExp> = {
   codex: /codex.*app-server/,
@@ -58,19 +58,19 @@ function note(ctx: Ctx, text: string): void {
 
 function createCtx(providerId: string, cell: string): Ctx {
   if (RECORD_ROOT === undefined) throw new Error("no record root");
-  const workspace = process.env.BB_SCENARIO_RECORD_WORKSPACE;
+  const workspace = process.env.PULT_SCENARIO_RECORD_WORKSPACE;
   if (workspace === undefined) throw new Error("no record workspace");
   const recordDir = join(RECORD_ROOT, cell);
   mkdirSync(recordDir, { recursive: true });
   const events: ThreadEvent[] = [];
   const hooks: Array<(event: ThreadEvent) => void> = [];
   const env: Record<string, string> = {
-    BB_PROVIDER_BRIDGE_RECORD_DIR: recordDir,
+    PULT_PROVIDER_BRIDGE_RECORD_DIR: recordDir,
   };
   if (providerId === "pi") {
-    const sessionDir = join(workspace, ".bb-pi-bridge-sessions");
+    const sessionDir = join(workspace, ".pult-pi-bridge-sessions");
     mkdirSync(sessionDir, { recursive: true });
-    env.BB_PI_BRIDGE_SESSION_DIR = sessionDir;
+    env.PULT_PI_BRIDGE_SESSION_DIR = sessionDir;
   }
   const runtime = createAgentRuntime({
     env,
@@ -215,7 +215,7 @@ async function pickModels(
     providerId: ctx.providerId,
     contributedEnv: [],
   });
-  const preferred = process.env.BB_SCENARIO_RECORD_MODELS?.split(",");
+  const preferred = process.env.PULT_SCENARIO_RECORD_MODELS?.split(",");
   const byModel = (id: string) => models.find((model) => model.model === id);
   if (preferred !== undefined && preferred.length === 2) {
     const first = byModel(preferred[0]!);
@@ -530,7 +530,7 @@ const SCENARIOS: Record<
     };
     const threadId = await startThread(ctx, settings);
     const trigger =
-      process.env.BB_SCENARIO_RECORD_RACE_TRIGGER ??
+      process.env.PULT_SCENARIO_RECORD_RACE_TRIGGER ??
       RACE_TRIGGERS[ctx.providerId] ??
       "message-completed";
     const race: { steering: Promise<void> | null } = { steering: null };

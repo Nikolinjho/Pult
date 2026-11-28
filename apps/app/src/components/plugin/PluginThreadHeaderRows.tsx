@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { ExperimentalThreadHeaderRowProps } from "@get-bb/plugin-sdk";
+import type { ExperimentalThreadHeaderRowProps } from "@pult/plugin-sdk";
 import { PluginSlotMount } from "@/components/plugin/PluginSlotMount";
 import { compareGroupedPlacement } from "@/lib/grouped-placement";
 import {

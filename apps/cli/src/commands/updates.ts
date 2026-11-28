@@ -1,19 +1,19 @@
 import { Command } from "commander";
-import type { Host } from "@bb/domain";
+import type { Host } from "@pult/domain";
 import {
   UPDATE_STATE_PRESENTATION,
   type UpdateState,
-} from "@bb/domain/update-state";
+} from "@pult/domain/update-state";
 import type {
   HostProviderCliStatusResponse,
   SystemAppUpdateResult,
   SystemAppUpdateRevision,
   SystemAppUpdateStatus,
   SystemVersionResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { action, CliExitError } from "../action.js";
 import { CliUsageError } from "../cli-usage-error.js";
-import { createCliBbSdk } from "../client.js";
+import { createCliPultSdk } from "../client.js";
 import { outputJson, reportCommandResult } from "../command-result.js";
 import { columnWidths, printBorderlessTable } from "../table.js";
 import { confirmDestructiveAction } from "./helpers.js";
@@ -47,7 +47,7 @@ interface AppUpdateApplyOptions {
   yes?: boolean;
 }
 
-type CliSdk = ReturnType<typeof createCliBbSdk>;
+type CliSdk = ReturnType<typeof createCliPultSdk>;
 
 interface ProviderUpdateTarget {
   host: Host;
@@ -102,7 +102,7 @@ function selectUpdateHosts(
 }
 
 async function collectMachineUpdates(
-  sdk: ReturnType<typeof createCliBbSdk>,
+  sdk: ReturnType<typeof createCliPultSdk>,
   hosts: readonly Host[],
 ): Promise<MachineUpdatesEntry[]> {
   return Promise.all(
@@ -236,19 +236,19 @@ function describeScheduledUpdate(status: SystemAppUpdateStatus): string {
     const minutes = Math.round(requiredIdleMs / 60_000);
     const idle = `${String(minutes)} minute${minutes === 1 ? "" : "s"}`;
     return count === 0
-      ? `bb will update to ${target} once no thread has run for ${idle}.`
-      : `bb will update to ${target} once no thread has run for ${idle} (${String(count)} running).`;
+      ? `Pult will update to ${target} once no thread has run for ${idle}.`
+      : `Pult will update to ${target} once no thread has run for ${idle} (${String(count)} running).`;
   }
   return count === 0
-    ? `All threads are idle; bb will update to ${target} shortly.`
-    : `bb will update to ${target} when all threads are idle (${String(count)} running).`;
+    ? `All threads are idle; Pult will update to ${target} shortly.`
+    : `Pult will update to ${target} when all threads are idle (${String(count)} running).`;
 }
 
 function describeAppUpdateResult(result: SystemAppUpdateResult): string {
   const target = formatRevision(result.to);
   switch (result.outcome) {
     case "updated":
-      return `Updated bb to ${target}.`;
+      return `Updated Pult to ${target}.`;
     case "failed":
       return `Update to ${target} failed: ${result.message ?? "unknown error"}`;
   }
@@ -296,14 +296,14 @@ function appRowFromStatus(args: {
               ? `${UPDATE_STATE_PRESENTATION["update-available"].label} (blocked: ${appUpdate.blocked.message})`
               : `${UPDATE_STATE_PRESENTATION["update-available"].label} (run: pult updates app apply)`;
     return [
-      "bb-app",
+      "pult-app",
       target === null ? current : `${current} -> ${target}`,
       state,
     ];
   }
   if (version.installKind === "source" && version.latestVersion === null) {
     return [
-      "bb-app",
+      "pult-app",
       `source checkout ${version.currentCommit === null ? `build ${version.currentVersion}` : version.currentCommit.slice(0, 10)}`,
       "Latest unknown (update this checkout with Git)",
     ];
@@ -320,7 +320,7 @@ function appRowFromStatus(args: {
     version.latestVersion !== version.currentVersion
       ? `${version.currentVersion} -> ${version.latestVersion}`
       : version.currentVersion;
-  return ["bb-app", appVersionLabel, appState];
+  return ["pult-app", appVersionLabel, appState];
 }
 
 function printAppUpdateStatus(status: SystemAppUpdateStatus): void {
@@ -329,7 +329,7 @@ function printAppUpdateStatus(status: SystemAppUpdateStatus): void {
     status.support.kind !== "supported" &&
     status.desktopUpdateSupported !== true
   ) {
-    console.log(`bb-app ${current}`);
+    console.log(`pult-app ${current}`);
     console.log(unsupportedAppUpdateMessage(status));
     return;
   }
@@ -341,9 +341,9 @@ function printAppUpdateStatus(status: SystemAppUpdateStatus): void {
         (status.lastResult !== null &&
           !status.lastResult.acknowledged &&
           status.lastResult.outcome === "failed")
-        ? `bb-app ${current}`
-        : `bb-app ${current} is up to date.`
-      : `bb-app ${current} -> ${target}`,
+        ? `pult-app ${current}`
+        : `pult-app ${current} is up to date.`
+      : `pult-app ${current} -> ${target}`,
   );
   if (status.available?.behindSince != null) {
     console.log(`Behind origin/main since ${status.available.behindSince}`);
@@ -375,7 +375,7 @@ function printAppUpdateStatus(status: SystemAppUpdateStatus): void {
   } else if (isWaitingForThreads(status)) {
     printScheduledUpdate(status);
   } else if (target !== null && status.activity.phase === "idle") {
-    console.log("Run pult updates app apply to update and restart bb.");
+    console.log("Run pult updates app apply to update and restart Pult.");
   }
   if (status.lastResult !== null && !status.lastResult.acknowledged) {
     console.log(describeAppUpdateResult(status.lastResult));
@@ -402,7 +402,7 @@ async function waitForAppUpdate(args: {
     await delay(APP_UPDATE_POLL_INTERVAL_MS);
     const status = await readAppUpdateStatus(args.sdk, false);
     if (status === null) {
-      report("Restarting bb…");
+      report("Restarting Pult…");
       continue;
     }
     const result = status.lastResult;
@@ -413,11 +413,11 @@ async function waitForAppUpdate(args: {
     if (status.activity.phase === "preparing") {
       report(`${status.activity.step}…`);
     } else if (status.activity.phase === "restarting") {
-      report("Restarting bb…");
+      report("Restarting Pult…");
     }
   }
   throw new CliExitError(
-    "Timed out waiting for the update to finish. Run pult updates app to check on it; if bb did not come back, check the terminal running it.",
+    "Timed out waiting for the update to finish. Run pult updates app to check on it; if Pult did not come back, check the terminal running it.",
     1,
   );
 }
@@ -428,15 +428,15 @@ function registerAppUpdateCommands(
 ): void {
   const app = updates
     .command("app")
-    .description("Inspect and apply in-app updates to bb itself");
+    .description("Inspect and apply in-app updates to Pult itself");
 
   app
     .command("status", { isDefault: true })
-    .description("Show whether bb can update itself and what is available")
+    .description("Show whether Pult can update itself and what is available")
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: AppUpdateStatusOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const status = await sdk.system.appUpdate({ force: true });
         if (outputJson(opts, status)) return;
         printAppUpdateStatus(status);
@@ -445,7 +445,7 @@ function registerAppUpdateCommands(
 
   app
     .command("apply")
-    .description("Download the available bb update and restart bb into it")
+    .description("Download the available Pult update and restart Pult into it")
     .option("--yes", "Update without asking about running threads")
     .option(
       "--when-idle",
@@ -465,7 +465,7 @@ function registerAppUpdateCommands(
             message: "Use either --when-idle or --yes, not both.",
           });
         }
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const status = await sdk.system.appUpdate({ force: true });
         if (
           status.support.kind !== "supported" &&
@@ -479,7 +479,7 @@ function registerAppUpdateCommands(
         if (status.available === null) {
           if (outputJson(opts, status)) return;
           console.log(
-            `bb-app ${formatRevision(status.current)} is up to date.`,
+            `pult-app ${formatRevision(status.current)} is up to date.`,
           );
           return;
         }
@@ -500,8 +500,8 @@ function registerAppUpdateCommands(
             const threadsResume = generalSettings.resumeThreadsAfterRestart;
             const running = `${String(count)} thread${count === 1 ? " is" : "s are"} running.`;
             const warning = threadsResume
-              ? `${running} Updating restarts bb, and ${count === 1 ? "it resumes" : "they resume"} after the update.`
-              : `${running} Updating restarts bb and interrupts ${count === 1 ? "it" : "them"}.`;
+              ? `${running} Updating restarts Pult, and ${count === 1 ? "it resumes" : "they resume"} after the update.`
+              : `${running} Updating restarts Pult and interrupts ${count === 1 ? "it" : "them"}.`;
             if (!process.stdin.isTTY || !process.stdout.isTTY) {
               throw new CliExitError(
                 `${warning} Re-run with --when-idle to update once they finish, or --yes to ${threadsResume ? "update now" : "interrupt them"}.`,
@@ -525,12 +525,12 @@ function registerAppUpdateCommands(
         if (!opts.wait) {
           if (outputJson(opts, started)) return;
           console.log(
-            `Updating bb to ${status.available.version}. Run pult updates app to follow it.`,
+            `Updating Pult to ${status.available.version}. Run pult updates app to follow it.`,
           );
           return;
         }
         if (!opts.json) {
-          console.log(`Updating bb to ${status.available.version}`);
+          console.log(`Updating Pult to ${status.available.version}`);
         }
         const finished = await waitForAppUpdate({
           json: opts.json === true,
@@ -545,7 +545,7 @@ function registerAppUpdateCommands(
         const result = finished.lastResult;
         const summary =
           result === null
-            ? "bb did not report an update result. Run pult updates app to check on it."
+            ? "Pult did not report an update result. Run pult updates app to check on it."
             : describeAppUpdateResult(result);
         reportCommandResult(
           opts,
@@ -566,7 +566,7 @@ function registerAppUpdateCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: AppUpdateStatusOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const before = await sdk.system.appUpdate();
         const status = await sdk.system.experimental_cancelScheduledAppUpdate();
         if (outputJson(opts, status)) return;
@@ -581,7 +581,7 @@ function registerAppUpdateCommands(
   app
     .command("auto [state]")
     .description(
-      "Show whether pult updates itself automatically, or turn it on or off. `on` checks every hour and restarts bb into a new version once no thread has run for 15 minutes; `off` stops checking and drops a waiting update",
+      "Show whether pult updates itself automatically, or turn it on or off. `on` checks every hour and restarts Pult into a new version once no thread has run for 15 minutes; `off` stops checking and drops a waiting update",
     )
     .option("--json", "Print machine-readable JSON output")
     .action(
@@ -594,7 +594,7 @@ function registerAppUpdateCommands(
               message: `Expected "on" or "off", got "${state}".`,
             });
           }
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
           const status =
             state === undefined
               ? await sdk.system.appUpdate()
@@ -604,7 +604,7 @@ function registerAppUpdateCommands(
           if (outputJson(opts, status)) return;
           console.log(
             status.autoUpdate
-              ? "Automatic updates are on: bb checks every hour and restarts into a new version once no thread has run for 15 minutes."
+              ? "Automatic updates are on: Pult checks every hour and restarts into a new version once no thread has run for 15 minutes."
               : "Automatic updates are off.",
           );
         },
@@ -617,7 +617,7 @@ function registerAppUpdateCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: AppUpdateStatusOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const status = await sdk.system.appUpdate();
         const result = status.lastResult;
         if (result === null || result.acknowledged) {
@@ -642,7 +642,7 @@ export function registerUpdatesCommands(
     .description(
       localOnly
         ? "Inspect and apply provider CLI updates"
-        : "Inspect and apply bb and provider CLI updates",
+        : "Inspect and apply Pult and provider CLI updates",
     );
   if (!localOnly) registerAppUpdateCommands(updates, getUrl);
 
@@ -651,13 +651,13 @@ export function registerUpdatesCommands(
     .description(
       localOnly
         ? "Show provider CLI update status across machines"
-        : "Show bb and provider CLI update status across machines",
+        : "Show Pult and provider CLI update status across machines",
     )
     .option("--machine <id-or-name>", "Limit to one machine")
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: UpdatesCommandOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const [version, appUpdate, hosts] = await Promise.all([
           sdk.system.version(),
           localOnly ? null : readAppUpdateStatus(sdk, false),
@@ -695,7 +695,7 @@ export function registerUpdatesCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: UpdatesCommandOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const hosts = await sdk.hosts.list();
         const entries = await collectMachineUpdates(
           sdk,
@@ -728,10 +728,10 @@ export function registerUpdatesCommands(
             {
               text: [
                 hasManualUpdates
-                  ? "No updates bb can apply. Run pult updates status for manual updates."
+                  ? "No updates Pult can apply. Run pult updates status for manual updates."
                   : uncheckedFailure === null
                     ? "Everything is up to date."
-                    : "No updates bb can apply on the machines it could check.",
+                    : "No updates Pult can apply on the machines it could check.",
               ],
               failure:
                 uncheckedFailure === null

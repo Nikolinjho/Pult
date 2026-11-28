@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { serverCredentialFromHeaders } from "@bb/connect-db";
+import { serverCredentialFromHeaders } from "@pult/connect-db";
 import { readJsonObject } from "@/server/account";
 import { lookupMachineCodeForServerCredential } from "@/server/api";
 import { depsFromEnv } from "@/server/deps";

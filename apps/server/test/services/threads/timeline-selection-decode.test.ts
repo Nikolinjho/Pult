@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   encodeClientTurnRequestIdNumber,
   type ThreadEventItemType,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   createThread,
   deleteThreadEventSuffixInTransaction,
@@ -10,7 +10,7 @@ import {
   listStoredEventRows,
   noopNotifier,
   type DbConnection,
-} from "@bb/db";
+} from "@pult/db";
 import { parseStoredEvent } from "../../../src/services/threads/thread-data.js";
 import {
   byteLengthOfStoredEventRows,

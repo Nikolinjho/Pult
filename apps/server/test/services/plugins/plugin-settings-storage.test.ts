@@ -19,9 +19,9 @@ import {
   startWalCheckpointer,
   type DbConnection,
   type WalCheckpointer,
-} from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
-import type { Logger } from "@bb/logger";
+} from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
+import type { Logger } from "@pult/logger";
 import { registerPluginRoutes } from "../../../src/routes/plugins.js";
 import { createPluginInstallJobs } from "../../../src/services/plugins/plugin-install-jobs.js";
 import { createAiServiceRegistry } from "../../../src/services/ai/ai-service-registry.js";
@@ -61,7 +61,7 @@ async function writePlugin(
       name: options.name,
       version: "0.1.0",
       dependencies: options.dependencies,
-      bb: {
+      pult: {
         name: "Settings storage fixture",
         description: "Settings and storage plugin fixture.",
         branding: { icon: "Zap" },
@@ -82,7 +82,7 @@ describe("plugin settings + storage", () => {
 
   beforeEach(async () => {
     db = createMigratedConnection();
-    workDir = await mkdtemp(join(tmpdir(), "bb-plugin-storage-test-"));
+    workDir = await mkdtemp(join(tmpdir(), "pult-plugin-storage-test-"));
     dataDir = join(workDir, "data");
     systemBroadcasts = [];
     service = createService(dataDir);
@@ -121,10 +121,10 @@ describe("plugin settings + storage", () => {
   describe("settings", () => {
     async function installConfigurable(): Promise<void> {
       const rootDir = await writePlugin(workDir, {
-        name: "bb-plugin-configurable",
+        name: "pult-plugin-configurable",
         serverSource: `
-          export default async function plugin(bb: any) {
-            const settings = bb.settings.define({
+          export default async function plugin(pult: any) {
+            const settings = pult.settings.define({
               apiKey: { type: "string", label: "API key", secret: true },
               teamKey: { type: "string", label: "Team key", default: "ENG" },
               mode: { type: "select", label: "Mode", options: ["fast", "slow"], default: "fast" },
@@ -255,13 +255,13 @@ describe("plugin settings + storage", () => {
 
     it("lets plugin server code validate and persist its own settings", async () => {
       const rootDir = await writePlugin(workDir, {
-        name: "bb-plugin-self-configuring",
+        name: "pult-plugin-self-configuring",
         dependencies: { zod: "^4.3.6" },
         serverSource: `
           import { z } from "zod";
 
-          export default async function plugin(bb: any) {
-            const settings = bb.settings.define({
+          export default async function plugin(pult: any) {
+            const settings = pult.settings.define({
               notes: {
                 type: "string",
                 label: "Notes",
@@ -461,10 +461,10 @@ describe("plugin settings + storage", () => {
 
     it("marks a plugin error when it defines an invalid descriptor", async () => {
       const rootDir = await writePlugin(workDir, {
-        name: "bb-plugin-bad-schema",
+        name: "pult-plugin-bad-schema",
         serverSource: `
-          export default function plugin(bb: any) {
-            bb.settings.define({ broken: { type: "select", label: "Broken", options: [] } });
+          export default function plugin(pult: any) {
+            pult.settings.define({ broken: { type: "select", label: "Broken", options: [] } });
           }
         `,
       });
@@ -478,7 +478,7 @@ describe("plugin settings + storage", () => {
   describe("kv storage", () => {
     it("round-trips JSON values, lists by prefix, and caps value size", async () => {
       const rootDir = await writePlugin(workDir, {
-        name: "bb-plugin-kver",
+        name: "pult-plugin-kver",
         serverSource: `export default function plugin() {}`,
       });
       await service.installPath(rootDir);
@@ -511,9 +511,9 @@ describe("plugin settings + storage", () => {
 
   describe("database + migrate", () => {
     const sqlerSource = `
-      export default function plugin(bb: any) {
-        const db = bb.storage.database();
-        bb.storage.migrate(db, [
+      export default function plugin(pult: any) {
+        const db = pult.storage.database();
+        pult.storage.migrate(db, [
           "CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL)",
           "INSERT INTO items (name) VALUES ('seed')",
         ]);
@@ -538,7 +538,7 @@ describe("plugin settings + storage", () => {
 
     it("vends an incremental WAL handle, applies migrations once, and closes handles on reload", async () => {
       const rootDir = await writePlugin(workDir, {
-        name: "bb-plugin-sqler",
+        name: "pult-plugin-sqler",
         serverSource: sqlerSource,
       });
       await service.installPath(rootDir);
@@ -572,7 +572,7 @@ describe("plugin settings + storage", () => {
       const checkpointed = createService(checkpointedDataDir, walCheckpointer);
       try {
         const rootDir = await writePlugin(workDir, {
-          name: "bb-plugin-sqler",
+          name: "pult-plugin-sqler",
           serverSource: sqlerSource,
         });
         await checkpointed.installPath(rootDir);
@@ -595,11 +595,11 @@ describe("plugin settings + storage", () => {
 
     it("rejects a changed migration statement at an applied index", async () => {
       const rootDir = await writePlugin(workDir, {
-        name: "bb-plugin-migration-collision",
+        name: "pult-plugin-migration-collision",
         serverSource: `
-          export default function plugin(bb: any) {
-            const db = bb.storage.database();
-            bb.storage.migrate(db, [
+          export default function plugin(pult: any) {
+            const db = pult.storage.database();
+            pult.storage.migrate(db, [
               "CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL)",
             ]);
           }
@@ -620,7 +620,7 @@ describe("plugin settings + storage", () => {
 
     it("reserves unknown legacy indexes before later statements can reuse them", async () => {
       const rootDir = await writePlugin(workDir, {
-        name: "bb-plugin-legacy-migrations",
+        name: "pult-plugin-legacy-migrations",
         serverSource: `export default function plugin() {}`,
       });
       await service.installPath(rootDir);
@@ -655,22 +655,22 @@ describe("plugin settings + storage", () => {
     it("returns one reused handle per plugin load instead of a connection per call", async () => {
       const CALLS = 200;
       const rootDir = await writePlugin(workDir, {
-        name: "bb-plugin-chatty",
+        name: "pult-plugin-chatty",
         serverSource: `
-          export default function plugin(bb: any) {
+          export default function plugin(pult: any) {
             const g = globalThis as any;
             g.__chatty = { handles: [] as unknown[], reopened: [] as unknown[] };
             for (let i = 0; i < ${CALLS}; i++) {
-              const db = bb.storage.database();
+              const db = pult.storage.database();
               db.prepare("SELECT 1").get();
               g.__chatty.handles.push(db);
             }
             for (let i = 0; i < 3; i++) {
-              const db = bb.storage.database();
+              const db = pult.storage.database();
               db.close();
               g.__chatty.reopened.push(db);
             }
-            g.__chatty.final = bb.storage.database();
+            g.__chatty.final = pult.storage.database();
           }
         `,
       });
@@ -700,20 +700,20 @@ describe("plugin settings + storage", () => {
   describe("files directory", () => {
     it("creates the plugin's files directory, keeps it across reloads, and deletes only it on remove", async () => {
       const rootDir = await writePlugin(workDir, {
-        name: "bb-plugin-filer",
+        name: "pult-plugin-filer",
         serverSource: `
           import { readFileSync, writeFileSync } from "node:fs";
           import { join } from "node:path";
-          export default function plugin(bb: any) {
-            const directory = bb.storage.experimental_directory();
+          export default function plugin(pult: any) {
+            const directory = pult.storage.experimental_directory();
             const file = join(directory, "state.txt");
             const g = globalThis as any;
             let previous = null;
             try { previous = readFileSync(file, "utf8"); } catch {}
             g.__filer = { directory, previous };
             writeFileSync(file, "kept");
-            bb.storage.database();
-            bb.log.info("filer loaded");
+            pult.storage.database();
+            pult.log.info("filer loaded");
           }
         `,
       });
@@ -744,17 +744,17 @@ describe("plugin settings + storage", () => {
 
   it("saving settings auto-reloads a needs-configuration plugin (regression: pasting the key in Settings must take effect)", async () => {
     const rootDir = await writePlugin(workDir, {
-      name: "bb-plugin-needs-key",
+      name: "pult-plugin-needs-key",
       serverSource: `
-        export default async function plugin(bb: any) {
+        export default async function plugin(pult: any) {
           const g = globalThis as any;
           g.__needsKeyLoads = (g.__needsKeyLoads ?? 0) + 1;
-          const settings = bb.settings.define({
+          const settings = pult.settings.define({
             apiKey: { type: "string", label: "API key", secret: true },
           });
           const values = await settings.get();
           if (!values.apiKey) {
-            bb.status.needsConfiguration("set apiKey first");
+            pult.status.needsConfiguration("set apiKey first");
           }
         }
       `,
@@ -776,12 +776,12 @@ describe("plugin settings + storage", () => {
 
   it("saving settings does NOT reload a healthy running plugin", async () => {
     const rootDir = await writePlugin(workDir, {
-      name: "bb-plugin-healthy",
+      name: "pult-plugin-healthy",
       serverSource: `
-        export default function plugin(bb: any) {
+        export default function plugin(pult: any) {
           const g = globalThis as any;
           g.__healthyLoads = (g.__healthyLoads ?? 0) + 1;
-          bb.settings.define({
+          pult.settings.define({
             note: { type: "string", label: "Note" },
           });
         }

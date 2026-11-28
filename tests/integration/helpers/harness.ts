@@ -17,9 +17,9 @@ import {
   listRunningThreads,
   startWalCheckpointer,
   type DbConnection,
-} from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
-import { defaultFeatureFlags, type ExperimentUpdates } from "@bb/domain";
+} from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
+import { defaultFeatureFlags, type ExperimentUpdates } from "@pult/domain";
 import {
   acquireDaemonLock,
   createHostDaemonApp,
@@ -27,7 +27,7 @@ import {
   persistHostId,
   type HostDaemon,
   type HostDaemonApp,
-} from "@bb/host-daemon/test";
+} from "@pult/host-daemon/test";
 import { createLifecycleDedupers } from "../../../apps/server/src/lifecycle-dedupers.js";
 import { createApp } from "../../../apps/server/src/server.js";
 import { createAiServiceRegistry } from "../../../apps/server/src/services/ai/ai-service-registry.js";
@@ -55,7 +55,7 @@ import { createCliCommandService } from "../../../apps/server/src/services/syste
 import { createAppVersionService } from "../../../apps/server/src/services/system/app-version.js";
 import { createProviderNativeRootsCache } from "../../../apps/server/src/services/providers/native-roots.js";
 import { createProviderLiveCommandsCache } from "../../../apps/server/src/services/providers/provider-live-commands.js";
-import { createBbAppManagedConfigReloader } from "../../../apps/server/src/services/system/bb-app-managed-config.js";
+import { createPultAppManagedConfigReloader } from "../../../apps/server/src/services/system/pult-app-managed-config.js";
 import { createNoopTelemetryService } from "../../../apps/server/src/services/system/telemetry.js";
 import { TerminalSessionLifecycle } from "../../../apps/server/src/services/terminals/terminal-session-lifecycle.js";
 import type {
@@ -65,11 +65,11 @@ import type {
 import { HostSharedPortCoordinator } from "../../../apps/server/src/ws/host-shared-ports.js";
 import { NotificationHub } from "../../../apps/server/src/ws/hub.js";
 import { WatchInterestCoordinator } from "../../../apps/server/src/ws/watch-interests.js";
-import { createPublicApiClient } from "@bb/server-contract";
+import { createPublicApiClient } from "@pult/server-contract";
 import {
   killProcessesReferencingPath,
   resolveProjectEnvCandidates,
-} from "@bb/test-helpers";
+} from "@pult/test-helpers";
 import { waitForHostConnected } from "./assertions.js";
 import { createIntegrationFetch } from "./fetch.js";
 import { isNodeError, removePathWithRetry } from "./remove-path.js";
@@ -225,7 +225,7 @@ async function startIntegrationServer(
     hostDaemonPort: 3001,
     inheritedSkillsRootPaths: [],
     marketplaceUrl: "https://marketplace.invalid/marketplace.json",
-    appUrl: "https://bb.example.test",
+    appUrl: "https://pult.example.test",
     serverPort: 0,
     sharedSkillRoots: { user: [], project: [] },
     isDevelopment: false,
@@ -246,7 +246,7 @@ async function startIntegrationServer(
   });
   await machineAuth.ensureReady();
   const lifecycleDedupers = createLifecycleDedupers();
-  const bbAppManagedConfig = await createBbAppManagedConfigReloader({
+  const pultAppManagedConfig = await createPultAppManagedConfigReloader({
     config,
     hub,
     logger: testLogger,
@@ -340,7 +340,7 @@ async function startIntegrationServer(
       },
     }),
     appVersion,
-    bbAppManagedConfig,
+    pultAppManagedConfig,
     providerRegistry,
     providerNativeRoots: createProviderNativeRootsCache(),
     providerLiveCommands: createProviderLiveCommandsCache(),
@@ -535,7 +535,7 @@ export async function createIntegrationHarness(
   options: CreateHarnessOptions = {},
 ): Promise<IntegrationHarness> {
   await loadProjectEnvFile();
-  const tmpRoot = await fs.mkdtemp(path.join(tmpdir(), "bb-integration-"));
+  const tmpRoot = await fs.mkdtemp(path.join(tmpdir(), "pult-integration-"));
   await fs.writeFile(
     path.join(tmpRoot, "parent.pid"),
     `${process.pid}\n`,

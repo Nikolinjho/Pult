@@ -5,8 +5,8 @@ import {
   resolveDevInstanceConfig,
   resolveInheritedDevSkillsRootPaths,
   toDevProcessEnv,
-} from "@bb/config/runtime";
-import { makeTempDir } from "@bb/test-helpers";
+} from "@pult/config/runtime";
+import { makeTempDir } from "@pult/test-helpers";
 import {
   createStartWorktreeCommand,
   resolveDevCloud,
@@ -41,7 +41,7 @@ afterEach(() => {
 describe("run-dev", () => {
   it("derives stable data and ports from a managed checkout", () => {
     const homeDir = "/Users/tester";
-    const repoRoot = "/Users/tester/.bb-dev/projects/env_q7e5i54kxt/bb";
+    const repoRoot = "/Users/tester/.bb-dev/projects/env_q7e5i54kxt/pult";
     const config = resolveDevInstanceConfig({ homeDir, repoRoot });
 
     expect(config.instanceId).toBe(
@@ -91,7 +91,7 @@ describe("run-dev", () => {
 
   it("uses the home-relative checkout path for non-managed checkout paths", () => {
     const homeDir = "/Users/tester";
-    const repoRoot = "/Users/tester/src/work/bb-feature-copy";
+    const repoRoot = "/Users/tester/src/work/pult-feature-copy";
 
     const config = resolveDevInstanceConfig({ homeDir, repoRoot });
 
@@ -103,11 +103,11 @@ describe("run-dev", () => {
   it("overrides instance selectors while preserving unrelated environment", () => {
     const config = resolveDevInstanceConfig({
       homeDir: "/Users/tester",
-      repoRoot: "/Users/tester/.bb-dev/projects/env_q7e5i54kxt/bb",
+      repoRoot: "/Users/tester/.bb-dev/projects/env_q7e5i54kxt/pult",
     });
     const baseEnv: NodeJS.ProcessEnv = {
-      BB_DATA_DIR: "/Users/tester/.bb-dev",
-      BB_SERVER_PORT: "3334",
+      PULT_DATA_DIR: "/Users/tester/.bb-dev",
+      PULT_SERVER_PORT: "3334",
       NODE_ENV: "production",
       OPENAI_API_KEY: "test-key",
     };
@@ -116,21 +116,21 @@ describe("run-dev", () => {
 
     expect(env.OPENAI_API_KEY).toBe("test-key");
     expect(env.NODE_ENV).toBe("development");
-    expect(env.BB_DATA_DIR).toBe(config.dataDir);
-    expect(env.BB_SERVER_PORT).toBe(String(config.ports.serverPort));
-    expect(env.BB_SERVER_URL).toBe(config.serverUrl);
-    expect(env.BB_HOST_DAEMON_PORT).toBe(String(config.ports.hostDaemonPort));
-    expect(env.BB_DEV_APP_PORT).toBe(String(config.ports.appPort));
-    expect(env.BB_DEV_CONNECT_BASE_URL).toBe(
-      `http://bb.localhost:${config.ports.cloudPort}`,
+    expect(env.PULT_DATA_DIR).toBe(config.dataDir);
+    expect(env.PULT_SERVER_PORT).toBe(String(config.ports.serverPort));
+    expect(env.PULT_SERVER_URL).toBe(config.serverUrl);
+    expect(env.PULT_HOST_DAEMON_PORT).toBe(String(config.ports.hostDaemonPort));
+    expect(env.PULT_DEV_APP_PORT).toBe(String(config.ports.appPort));
+    expect(env.PULT_DEV_CONNECT_BASE_URL).toBe(
+      `http://pult.localhost:${config.ports.cloudPort}`,
     );
   });
 
-  it("inherits parent bb skills for managed worktree dev apps", () => {
+  it("inherits parent Pult skills for managed worktree dev apps", () => {
     const homeDir = path.resolve("/Users/tester");
     const repoRoot = path.join(
       homeDir,
-      ".bb-dev/code-bb-abc123/worktrees/env_feature/bb",
+      ".bb-dev/code-pult-abc123/worktrees/env_feature/pult",
     );
     const config = resolveDevInstanceConfig({
       homeDir,
@@ -138,78 +138,78 @@ describe("run-dev", () => {
     });
 
     const inheritedSkillsRootPaths = [
-      path.join(homeDir, ".bb-dev", "code-bb-abc123", "skills"),
-      path.join(homeDir, ".bb", "skills"),
+      path.join(homeDir, ".bb-dev", "code-pult-abc123", "skills"),
+      path.join(homeDir, ".pult", "skills"),
     ];
     expect(resolveInheritedDevSkillsRootPaths({ homeDir, repoRoot })).toEqual(
       inheritedSkillsRootPaths,
     );
     expect(toDevProcessEnv({ baseEnv: {}, config })).toMatchObject({
-      BB_INHERITED_SKILLS_ROOTS: inheritedSkillsRootPaths.join(path.delimiter),
+      PULT_INHERITED_SKILLS_ROOTS: inheritedSkillsRootPaths.join(path.delimiter),
     });
   });
 
-  it("dedupes inherited bb skills for prod-managed worktree dev apps", () => {
+  it("dedupes inherited Pult skills for prod-managed worktree dev apps", () => {
     const homeDir = path.resolve("/Users/tester");
-    const repoRoot = path.join(homeDir, ".bb/worktrees/env_feature/bb");
+    const repoRoot = path.join(homeDir, ".pult/worktrees/env_feature/pult");
     const config = resolveDevInstanceConfig({
       homeDir,
       repoRoot,
     });
 
     expect(resolveInheritedDevSkillsRootPaths({ homeDir, repoRoot })).toEqual([
-      path.join(homeDir, ".bb", "skills"),
+      path.join(homeDir, ".pult", "skills"),
     ]);
     expect(toDevProcessEnv({ baseEnv: {}, config })).toMatchObject({
-      BB_INHERITED_SKILLS_ROOTS: path.join(homeDir, ".bb", "skills"),
+      PULT_INHERITED_SKILLS_ROOTS: path.join(homeDir, ".pult", "skills"),
     });
   });
 
-  it("inherits prod bb skills for ordinary checkout dev apps", () => {
+  it("inherits prod Pult skills for ordinary checkout dev apps", () => {
     const homeDir = path.resolve("/Users/tester");
-    const repoRoot = path.join(homeDir, "src", "bb");
+    const repoRoot = path.join(homeDir, "src", "pult");
     const config = resolveDevInstanceConfig({
       homeDir,
       repoRoot,
     });
 
     expect(resolveInheritedDevSkillsRootPaths({ homeDir, repoRoot })).toEqual([
-      path.join(homeDir, ".bb", "skills"),
+      path.join(homeDir, ".pult", "skills"),
     ]);
     expect(toDevProcessEnv({ baseEnv: {}, config })).toMatchObject({
-      BB_INHERITED_SKILLS_ROOTS: path.join(homeDir, ".bb", "skills"),
+      PULT_INHERITED_SKILLS_ROOTS: path.join(homeDir, ".pult", "skills"),
     });
   });
 
   it("strips parent thread context from dev child processes", () => {
     const config = resolveDevInstanceConfig({
       homeDir: "/Users/tester",
-      repoRoot: "/Users/tester/src/bb",
+      repoRoot: "/Users/tester/src/pult",
     });
     const baseEnv: NodeJS.ProcessEnv = {
-      BB_ENVIRONMENT_ID: "env_parent",
-      BB_PROJECT_ID: "proj_parent",
-      BB_THREAD_ID: "thr_parent",
-      BB_THREAD_STORAGE: "/Users/tester/.bb/thread-storage/thr_parent",
+      PULT_ENVIRONMENT_ID: "env_parent",
+      PULT_PROJECT_ID: "proj_parent",
+      PULT_THREAD_ID: "thr_parent",
+      PULT_THREAD_STORAGE: "/Users/tester/.pult/thread-storage/thr_parent",
     };
 
     const env = toDevProcessEnv({ baseEnv, config });
 
-    expect(env.BB_ENVIRONMENT_ID).toBeUndefined();
-    expect(env.BB_THREAD_ID).toBeUndefined();
-    expect(env.BB_THREAD_STORAGE).toBeUndefined();
-    expect(env.BB_PROJECT_ID).toBe("proj_parent");
+    expect(env.PULT_ENVIRONMENT_ID).toBeUndefined();
+    expect(env.PULT_THREAD_ID).toBeUndefined();
+    expect(env.PULT_THREAD_STORAGE).toBeUndefined();
+    expect(env.PULT_PROJECT_ID).toBe("proj_parent");
   });
 
   it("passes the account pool marker to a nested dev server", () => {
     const config = resolveDevInstanceConfig({
       homeDir: "/Users/tester",
-      repoRoot: "/Users/tester/src/bb",
+      repoRoot: "/Users/tester/src/pult",
     });
     const baseEnv: NodeJS.ProcessEnv = {
-      BB_ACCOUNT_POOL_PARENT_URL:
+      PULT_ACCOUNT_POOL_PARENT_URL:
         "http://127.0.0.1:38886/api/v1/plugins/account-pool/http",
-      BB_ACCOUNT_POOL_PARENT_TOKEN: "parent-hub-token",
+      PULT_ACCOUNT_POOL_PARENT_TOKEN: "parent-hub-token",
       ANTHROPIC_BASE_URL:
         "http://127.0.0.1:38886/api/v1/plugins/account-pool/http",
       ANTHROPIC_AUTH_TOKEN: "parent-hub-token",
@@ -217,12 +217,12 @@ describe("run-dev", () => {
 
     const env = toDevProcessEnv({ baseEnv, config });
 
-    expect(env.BB_ACCOUNT_POOL_PARENT_URL).toBe(
+    expect(env.PULT_ACCOUNT_POOL_PARENT_URL).toBe(
       "http://127.0.0.1:38886/api/v1/plugins/account-pool/http",
     );
-    expect(env.BB_ACCOUNT_POOL_PARENT_TOKEN).toBe("parent-hub-token");
+    expect(env.PULT_ACCOUNT_POOL_PARENT_TOKEN).toBe("parent-hub-token");
     expect(env.ANTHROPIC_AUTH_TOKEN).toBe("parent-hub-token");
-    expect(env.BB_SERVER_URL).toBe(config.serverUrl);
+    expect(env.PULT_SERVER_URL).toBe(config.serverUrl);
   });
 
   it("runs the production-style source launcher for worktree start", () => {
@@ -236,7 +236,7 @@ describe("run-dev", () => {
       "--conditions=source",
       "--import",
       "tsx",
-      path.resolve(import.meta.dirname, "../../..", "scripts/start-bb.mjs"),
+      path.resolve(import.meta.dirname, "../../..", "scripts/start-pult.mjs"),
       "--worktree-runtime-policy",
     ]);
   });
@@ -249,10 +249,10 @@ describe("run-dev", () => {
     );
   });
 
-  it("points bb account and Connect at staging only for pnpm dev --staging", () => {
+  it("points Pult account and Connect at staging only for pnpm dev --staging", () => {
     const config = resolveDevInstanceConfig({
       homeDir: "/Users/tester",
-      repoRoot: "/Users/tester/src/bb",
+      repoRoot: "/Users/tester/src/pult",
     });
 
     expect(resolveDevCloud({ staging: false, mode: "vite" })).toBe("local");
@@ -266,16 +266,16 @@ describe("run-dev", () => {
         cloud: "staging",
         config,
         mode: "vite",
-      }).BB_DEV_CONNECT_BASE_URL,
+      }).PULT_DEV_CONNECT_BASE_URL,
     ).toBe(STAGING_CLOUD_URL);
     expect(
       toDevLaunchProcessEnv({
-        baseEnv: { BB_DEV_CONNECT_BASE_URL: STAGING_CLOUD_URL },
+        baseEnv: { PULT_DEV_CONNECT_BASE_URL: STAGING_CLOUD_URL },
         cloud: "local",
         config,
         mode: "vite",
-      }).BB_DEV_CONNECT_BASE_URL,
-    ).toBe(`http://bb.localhost:${config.ports.cloudPort}`);
+      }).PULT_DEV_CONNECT_BASE_URL,
+    ).toBe(`http://pult.localhost:${config.ports.cloudPort}`);
   });
 
   it.each(["vite", "worktree"] as const)(
@@ -283,30 +283,30 @@ describe("run-dev", () => {
     (mode) => {
       const config = resolveDevInstanceConfig({
         homeDir: "/Users/tester",
-        repoRoot: "/Users/tester/src/bb",
+        repoRoot: "/Users/tester/src/pult",
       });
       const env = toDevLaunchProcessEnv({
-        baseEnv: { BB_SKIP_ONBOARDING: "0" },
+        baseEnv: { PULT_SKIP_ONBOARDING: "0" },
         cloud: "local",
         config,
         mode,
       });
 
-      expect(env.BB_SKIP_ONBOARDING).toBe("0");
+      expect(env.PULT_SKIP_ONBOARDING).toBe("0");
     },
   );
 
   it("uses production serving with checkout-specific dev selectors", () => {
     const config = resolveDevInstanceConfig({
       homeDir: "/Users/tester",
-      repoRoot: "/Users/tester/src/bb",
+      repoRoot: "/Users/tester/src/pult",
     });
 
     const env = toDevLaunchProcessEnv({
       baseEnv: {
-        BB_DATA_DIR: "/Users/tester/.bb",
-        BB_DEV_APP_PORT: "5173",
-        BB_TELEMETRY: "true",
+        PULT_DATA_DIR: "/Users/tester/.pult",
+        PULT_DEV_APP_PORT: "5173",
+        PULT_TELEMETRY: "true",
         NODE_ENV: "development",
         OPENAI_API_KEY: "test-key",
       },
@@ -316,39 +316,39 @@ describe("run-dev", () => {
     });
 
     expect(env).toMatchObject({
-      BB_DATA_DIR: config.dataDir,
-      BB_HOST_DAEMON_PORT: String(config.ports.hostDaemonPort),
-      BB_SERVER_PORT: String(config.ports.serverPort),
-      BB_SERVER_URL: config.serverUrl,
-      BB_QUERY_PLAN_AUDIT: "1",
-      BB_SKIP_ONBOARDING: "1",
-      BB_TELEMETRY: "false",
+      PULT_DATA_DIR: config.dataDir,
+      PULT_HOST_DAEMON_PORT: String(config.ports.hostDaemonPort),
+      PULT_SERVER_PORT: String(config.ports.serverPort),
+      PULT_SERVER_URL: config.serverUrl,
+      PULT_QUERY_PLAN_AUDIT: "1",
+      PULT_SKIP_ONBOARDING: "1",
+      PULT_TELEMETRY: "false",
       NODE_ENV: "production",
       OPENAI_API_KEY: "test-key",
     });
-    expect(env.BB_DEV_APP_PORT).toBeUndefined();
+    expect(env.PULT_DEV_APP_PORT).toBeUndefined();
   });
 
   it("migrates legacy flat dev data into the checkout instance", async () => {
-    const homeDir = await makeTempDir("bb-dev-home-");
+    const homeDir = await makeTempDir("pult-dev-home-");
     const legacyDataDir = path.join(homeDir, ".bb-dev");
     const config = resolveDevInstanceConfig({
       homeDir,
-      repoRoot: path.join(homeDir, "src", "bb"),
+      repoRoot: path.join(homeDir, "src", "pult"),
     });
     await fs.mkdir(path.join(legacyDataDir, "logs"), { recursive: true });
     await fs.mkdir(path.join(legacyDataDir, "attachments", "proj_test"), {
       recursive: true,
     });
-    await fs.mkdir(path.join(legacyDataDir, "worktrees", "env_old", "bb"), {
+    await fs.mkdir(path.join(legacyDataDir, "worktrees", "env_old", "pult"), {
       recursive: true,
     });
     await fs.mkdir(path.join(legacyDataDir, "dev-supervisors"), {
       recursive: true,
     });
-    await fs.writeFile(path.join(legacyDataDir, "bb.db"), "db", "utf8");
+    await fs.writeFile(path.join(legacyDataDir, "pult.db"), "db", "utf8");
     await fs.writeFile(
-      path.join(legacyDataDir, "bb.db.backup-20260515-160305"),
+      path.join(legacyDataDir, "pult.db.backup-20260515-160305"),
       "backup",
       "utf8",
     );
@@ -376,13 +376,13 @@ describe("run-dev", () => {
       migratedEntries: [
         "attachments",
         "auth-secret",
-        "bb.db",
-        "bb.db.backup-20260515-160305",
+        "pult.db",
+        "pult.db.backup-20260515-160305",
         "logs",
       ],
     });
     await expect(
-      fs.readFile(path.join(config.dataDir, "bb.db"), "utf8"),
+      fs.readFile(path.join(config.dataDir, "pult.db"), "utf8"),
     ).resolves.toBe("db");
     await expect(
       fs.readFile(path.join(config.dataDir, "auth-secret"), "utf8"),
@@ -394,7 +394,7 @@ describe("run-dev", () => {
       ),
     ).resolves.toBe("image");
     await expect(
-      fs.access(path.join(legacyDataDir, "worktrees", "env_old", "bb")),
+      fs.access(path.join(legacyDataDir, "worktrees", "env_old", "pult")),
     ).resolves.toBeUndefined();
     await expect(
       fs.access(path.join(legacyDataDir, "dev-supervisors", "server.pid")),
@@ -410,34 +410,34 @@ describe("run-dev", () => {
   });
 
   it("skips migration when the target instance already has data", async () => {
-    const homeDir = await makeTempDir("bb-dev-home-");
+    const homeDir = await makeTempDir("pult-dev-home-");
     const legacyDataDir = path.join(homeDir, ".bb-dev");
     const config = resolveDevInstanceConfig({
       homeDir,
-      repoRoot: path.join(homeDir, "src", "bb"),
+      repoRoot: path.join(homeDir, "src", "pult"),
     });
     await fs.mkdir(legacyDataDir, { recursive: true });
     await fs.mkdir(config.dataDir, { recursive: true });
-    await fs.writeFile(path.join(legacyDataDir, "bb.db"), "legacy", "utf8");
-    await fs.writeFile(path.join(config.dataDir, "bb.db"), "target", "utf8");
+    await fs.writeFile(path.join(legacyDataDir, "pult.db"), "legacy", "utf8");
+    await fs.writeFile(path.join(config.dataDir, "pult.db"), "target", "utf8");
 
     await expect(migrateLegacyDevData({ config })).resolves.toEqual({
       migratedEntries: [],
       skippedReason: "target-exists",
     });
     await expect(
-      fs.readFile(path.join(legacyDataDir, "bb.db"), "utf8"),
+      fs.readFile(path.join(legacyDataDir, "pult.db"), "utf8"),
     ).resolves.toBe("legacy");
     await expect(
-      fs.readFile(path.join(config.dataDir, "bb.db"), "utf8"),
+      fs.readFile(path.join(config.dataDir, "pult.db"), "utf8"),
     ).resolves.toBe("target");
   });
 
   it("skips migration when legacy dev data is absent", async () => {
-    const homeDir = await makeTempDir("bb-dev-home-");
+    const homeDir = await makeTempDir("pult-dev-home-");
     const config = resolveDevInstanceConfig({
       homeDir,
-      repoRoot: path.join(homeDir, "src", "bb"),
+      repoRoot: path.join(homeDir, "src", "pult"),
     });
 
     await expect(migrateLegacyDevData({ config })).resolves.toEqual({
@@ -448,11 +448,11 @@ describe("run-dev", () => {
   });
 
   it("skips migration when legacy dev data has no migratable entries", async () => {
-    const homeDir = await makeTempDir("bb-dev-home-");
+    const homeDir = await makeTempDir("pult-dev-home-");
     const legacyDataDir = path.join(homeDir, ".bb-dev");
     const config = resolveDevInstanceConfig({
       homeDir,
-      repoRoot: path.join(homeDir, "src", "bb"),
+      repoRoot: path.join(homeDir, "src", "pult"),
     });
     await fs.mkdir(legacyDataDir, { recursive: true });
     await fs.writeFile(path.join(legacyDataDir, "daemon.lock"), "lock", "utf8");
@@ -465,11 +465,11 @@ describe("run-dev", () => {
   });
 
   it("rolls back already moved entries when migration rename fails", async () => {
-    const homeDir = await makeTempDir("bb-dev-home-");
+    const homeDir = await makeTempDir("pult-dev-home-");
     const legacyDataDir = path.join(homeDir, ".bb-dev");
     const config = resolveDevInstanceConfig({
       homeDir,
-      repoRoot: path.join(homeDir, "src", "bb"),
+      repoRoot: path.join(homeDir, "src", "pult"),
     });
     await fs.mkdir(legacyDataDir, { recursive: true });
     await fs.writeFile(
@@ -477,7 +477,7 @@ describe("run-dev", () => {
       "secret",
       "utf8",
     );
-    await fs.writeFile(path.join(legacyDataDir, "bb.db"), "db", "utf8");
+    await fs.writeFile(path.join(legacyDataDir, "pult.db"), "db", "utf8");
     const renameCalls: string[] = [];
     const renameWithInjectedFailure = vi.fn(
       async (sourcePath: string, targetPath: string): Promise<void> => {
@@ -500,27 +500,27 @@ describe("run-dev", () => {
       }),
     ).rejects.toThrow("injected rename failure");
 
-    expect(renameCalls).toEqual(["auth-secret", "bb.db"]);
+    expect(renameCalls).toEqual(["auth-secret", "pult.db"]);
     await expect(
       fs.readFile(path.join(legacyDataDir, "auth-secret"), "utf8"),
     ).resolves.toBe("secret");
     await expect(
-      fs.readFile(path.join(legacyDataDir, "bb.db"), "utf8"),
+      fs.readFile(path.join(legacyDataDir, "pult.db"), "utf8"),
     ).resolves.toBe("db");
     expect(await pathExists(config.dataDir)).toBe(false);
   });
 
   it("does not migrate legacy data while a legacy dev supervisor is running", async () => {
-    const homeDir = await makeTempDir("bb-dev-home-");
+    const homeDir = await makeTempDir("pult-dev-home-");
     const legacyDataDir = path.join(homeDir, ".bb-dev");
     const config = resolveDevInstanceConfig({
       homeDir,
-      repoRoot: path.join(homeDir, "src", "bb"),
+      repoRoot: path.join(homeDir, "src", "pult"),
     });
     await fs.mkdir(path.join(legacyDataDir, "dev-supervisors"), {
       recursive: true,
     });
-    await fs.writeFile(path.join(legacyDataDir, "bb.db"), "db", "utf8");
+    await fs.writeFile(path.join(legacyDataDir, "pult.db"), "db", "utf8");
     await fs.writeFile(
       path.join(legacyDataDir, "dev-supervisors", "server.pid"),
       `${process.pid}\n`,
@@ -532,7 +532,7 @@ describe("run-dev", () => {
       skippedReason: "legacy-dev-process-running",
     });
     await expect(
-      fs.readFile(path.join(legacyDataDir, "bb.db"), "utf8"),
+      fs.readFile(path.join(legacyDataDir, "pult.db"), "utf8"),
     ).resolves.toBe("db");
     expect(await pathExists(config.dataDir)).toBe(false);
   });

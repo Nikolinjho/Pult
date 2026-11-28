@@ -3,10 +3,10 @@
   "name": "confirm-delete-dialog",
   "type": "registry:ui",
   "title": "confirm-delete-dialog",
-  "description": "BB ui \"confirm-delete-dialog\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"confirm-delete-dialog\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/button",
-    "@bb/dialog"
+    "@pult/button",
+    "@pult/dialog"
   ],
   "files": [
     {

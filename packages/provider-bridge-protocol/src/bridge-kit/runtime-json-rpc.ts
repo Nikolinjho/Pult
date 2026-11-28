@@ -1,5 +1,5 @@
-import { isClosedProcessStdinError } from "@bb/process-utils";
-import { toWellFormedUtf16 } from "@bb/text-utils";
+import { isClosedProcessStdinError } from "@pult/process-utils";
+import { toWellFormedUtf16 } from "@pult/text-utils";
 import type { ChildProcess } from "node:child_process";
 import type { Writable } from "node:stream";
 import { z } from "zod";

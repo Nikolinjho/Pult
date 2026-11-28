@@ -5,9 +5,9 @@ import {
   type SystemMessageSubject,
   type ThreadEventTurnStatus,
   type ChildThreadOutcome,
-} from "@bb/domain";
-import { getThread, listActiveBackgroundTaskCountsByThreadIds } from "@bb/db";
-import { renderTemplate } from "@bb/templates";
+} from "@pult/domain";
+import { getThread, listActiveBackgroundTaskCountsByThreadIds } from "@pult/db";
+import { renderTemplate } from "@pult/templates";
 import { z } from "zod";
 import type { LoggedPendingInteractionWorkSessionDeps } from "../../types.js";
 import { requestQueuedMessageDispatchAt } from "./queued-message-dispatch.js";
@@ -28,7 +28,7 @@ import {
   systemMessageKindForTemplate,
 } from "./system-message-kind.js";
 import { getTurnFinalOutput } from "./thread-data.js";
-import { sliceUtf16Head } from "@bb/text-utils";
+import { sliceUtf16Head } from "@pult/text-utils";
 
 export type ChildThreadNotificationSource = ParentSystemThreadMentionSource;
 
@@ -91,8 +91,8 @@ interface QueueChildThreadNeedsAttentionNotificationArgs {
 const CHILD_THREAD_TURN_NOTIFICATION_BATCH_DELAY_MS = 2_000;
 const CHILD_THREAD_TURN_NOTIFICATION_COALESCE_KEY = "child-outcomes";
 const CHILD_THREAD_OUTCOME_BATCH_UPDATES_SLOT =
-  "__BB_CHILD_THREAD_OUTCOME_BATCH_UPDATES__";
-const CHILD_THREAD_MENTION_SLOT = "__BB_CHILD_THREAD_MENTION__";
+  "__PULT_CHILD_THREAD_OUTCOME_BATCH_UPDATES__";
+const CHILD_THREAD_MENTION_SLOT = "__PULT_CHILD_THREAD_MENTION__";
 const CHILD_THREAD_TERMINAL_OUTPUT_EXCERPT_CHAR_LIMIT = 4_000;
 const CHILD_THREAD_OUTPUT_TRUNCATION_MARKER = "\n\n[... output truncated ...]";
 const CHILD_THREAD_INSPECTION_GUIDANCE =

@@ -1,5 +1,5 @@
-import { getEnvironment, getThread } from "@bb/db";
-import type { PromptInput } from "@bb/domain";
+import { getEnvironment, getThread } from "@pult/db";
+import type { PromptInput } from "@pult/domain";
 import type { LoggedPendingInteractionWorkSessionDeps } from "../../types.js";
 import {
   applyGeneratedThreadTitle,

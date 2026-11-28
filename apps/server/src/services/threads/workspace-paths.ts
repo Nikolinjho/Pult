@@ -2,8 +2,8 @@ import {
   getHostPathSegments,
   isHostPathWithin,
   joinHostPath,
-} from "@bb/domain";
-import { PLUGIN_PROCESS_DATA_KINDS } from "@bb/process-utils";
+} from "@pult/domain";
+import { PLUGIN_PROCESS_DATA_KINDS } from "@pult/process-utils";
 
 const LEGACY_WORKSPACE_ROOT_NAMES = ["worktrees", "personal-workspaces"];
 
@@ -33,7 +33,7 @@ export function isThreadStoragePath(args: {
   });
 }
 
-export function isBbManagedWorkspacePath(args: {
+export function isPultManagedWorkspacePath(args: {
   dataDir: string;
   path: string;
 }): boolean {

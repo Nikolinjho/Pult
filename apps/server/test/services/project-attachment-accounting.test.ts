@@ -20,14 +20,14 @@ import {
   threads,
   updateQueuedThreadMessage,
   listSweepItemFailures,
-} from "@bb/db";
+} from "@pult/db";
 import {
   encodeClientTurnRequestIdNumber,
   canonicalProjectAttachmentPath,
   projectAttachmentPaths,
   threadScope,
   type PromptInput,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   copyProjectAttachments,
   storeAttachment,

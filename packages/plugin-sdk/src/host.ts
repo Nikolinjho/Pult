@@ -45,7 +45,7 @@ export { experimental_killProcessesWithCwdUnder } from "./kill-processes.js";
 export {
   sliceUtf16Head as experimental_sliceUtf16Head,
   sliceUtf16Tail as experimental_sliceUtf16Tail,
-} from "@bb/text-utils";
+} from "@pult/text-utils";
 
 export {
   experimental_readProcessIdentity,
@@ -60,11 +60,11 @@ export {
 export {
   sanitizeInheritedChildProcessEnv as experimental_sanitizeInheritedChildProcessEnv,
   spawnPortableOutputProcess as experimental_spawnPortableOutputProcess,
-} from "@bb/process-utils";
-export type { SanitizeInheritedChildProcessEnvArgs as ExperimentalSanitizeInheritedChildProcessEnvArgs } from "@bb/process-utils";
+} from "@pult/process-utils";
+export type { SanitizeInheritedChildProcessEnvArgs as ExperimentalSanitizeInheritedChildProcessEnvArgs } from "@pult/process-utils";
 
-export { runVcsProcess as experimental_runVcsProcess } from "@bb/process-utils";
+export { runVcsProcess as experimental_runVcsProcess } from "@pult/process-utils";
 export type {
   VcsProcessOptions as ExperimentalVcsProcessOptions,
   VcsProcessPriority as ExperimentalVcsProcessPriority,
-} from "@bb/process-utils";
+} from "@pult/process-utils";

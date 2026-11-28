@@ -1,4 +1,4 @@
-import { getAppSettings, setAppSettings } from "@bb/db";
+import { getAppSettings, setAppSettings } from "@pult/db";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { summarize } from "./render-session.js";

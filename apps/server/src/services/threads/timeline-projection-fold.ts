@@ -2,13 +2,13 @@ import {
   resumeEventProjectionFold,
   type EventProjectionFold,
   type ThreadEventWithMeta,
-} from "@bb/thread-view";
+} from "@pult/thread-view";
 import {
   getDatabaseDataVersion,
   getThreadEventRewriteGeneration,
   type DbConnection,
   type StoredEventRow,
-} from "@bb/db";
+} from "@pult/db";
 
 interface KeptTimelineProjectionFold {
   dataVersion: number;

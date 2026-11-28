@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { eq } from "drizzle-orm";
-import { environments, hasThreadStartTurnRequest } from "@bb/db";
-import { createDeferredPromise } from "@bb/test-helpers";
+import { environments, hasThreadStartTurnRequest } from "@pult/db";
+import { createDeferredPromise } from "@pult/test-helpers";
 import { describe, expect, it, vi } from "vitest";
 import {
   createHostThread,

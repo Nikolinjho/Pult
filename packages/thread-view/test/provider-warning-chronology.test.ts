@@ -1,4 +1,4 @@
-import { threadScope, turnScope } from "@bb/domain";
+import { threadScope, turnScope } from "@pult/domain";
 import { describe, expect, it } from "vitest";
 import {
   createTimelineEventFactory,

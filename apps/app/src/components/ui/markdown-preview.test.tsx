@@ -441,7 +441,7 @@ describe("MarkdownPreview", () => {
     );
     render(
       <MarkdownPreview
-        content="Edit `src/app.ts:4`, `scheduler.py`, `thread.idle`, and `bb.app`."
+        content="Edit `src/app.ts:4`, `scheduler.py`, `thread.idle`, and `pult.app`."
         linkRouting={inlineCodeLinkRouting}
       />,
       { wrapper },
@@ -452,13 +452,13 @@ describe("MarkdownPreview", () => {
         "href",
       ),
     ).toBe("file:///workspace/src/app.ts#L4");
-    for (const reference of ["scheduler.py", "thread.idle", "bb.app"]) {
+    for (const reference of ["scheduler.py", "thread.idle", "pult.app"]) {
       expect(screen.queryByRole("link", { name: reference })).toBeNull();
       expect(screen.getByText(reference).tagName).toBe("CODE");
     }
     expect(pathsExist).toHaveBeenCalledOnce();
     expect([...pathsExist.mock.calls[0]![0].paths].sort()).toEqual([
-      "/workspace/bb.app",
+      "/workspace/pult.app",
       "/workspace/scheduler.py",
       "/workspace/src/app.ts",
       "/workspace/thread.idle",
@@ -828,7 +828,7 @@ describe("MarkdownPreview", () => {
 
     render(
       <MarkdownPreview
-        content="Open [review](devin://file/Users/me/.bb/artifacts/thr_1/review.diff) or [cursor](Cursor://file/workspace/My%20App.ts:12:3)."
+        content="Open [review](devin://file/Users/me/.pult/artifacts/thr_1/review.diff) or [cursor](Cursor://file/workspace/My%20App.ts:12:3)."
         linkRouting={{
           localFile: {
             hostId: null,
@@ -842,7 +842,7 @@ describe("MarkdownPreview", () => {
 
     const review = screen.getByRole("link", { name: "review" });
     expect(review.getAttribute("href")).toBe(
-      "file:///Users/me/.bb/artifacts/thr_1/review.diff",
+      "file:///Users/me/.pult/artifacts/thr_1/review.diff",
     );
     fireEvent.click(review);
     fireEvent.click(screen.getByRole("link", { name: "cursor" }));
@@ -852,7 +852,7 @@ describe("MarkdownPreview", () => {
         {
           lineRange: null,
           openTargetId: "devin-desktop",
-          path: "/Users/me/.bb/artifacts/thr_1/review.diff",
+          path: "/Users/me/.pult/artifacts/thr_1/review.diff",
         },
       ],
       [
@@ -1254,7 +1254,7 @@ describe("application links", () => {
     "preserves explicit links without launching during rendering (HTML: %s)",
     async (allowHtml) => {
       const openApplicationUrl = vi.fn(async () => {});
-      vi.stubGlobal("bbDesktop", { openApplicationUrl });
+      vi.stubGlobal("pultDesktop", { openApplicationUrl });
       const url = "reflect://note/Project%20X?tag=a%2Fb";
       render(
         <MarkdownPreview

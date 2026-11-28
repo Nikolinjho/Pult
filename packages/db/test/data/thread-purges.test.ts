@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
-import { threadScope } from "@bb/domain";
+import { threadScope } from "@pult/domain";
 import { createEnvironment } from "../../src/data/environments.js";
 import { insertEvents } from "../../src/data/events.js";
 import { upsertHost } from "../../src/data/hosts.js";

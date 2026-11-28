@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import type { HostDirectoryListing } from "@bb/server-contract";
+import type { HostDirectoryListing } from "@pult/server-contract";
 import {
   ProjectPathDialogContent,
   type ProjectPathDialogTarget,
@@ -27,17 +27,17 @@ const createTarget: ProjectPathDialogTarget = { kind: "create" };
 
 const updateTarget: ProjectPathDialogTarget = {
   kind: "update",
-  projectId: PROJECT_IDS.bb,
-  projectName: PROJECT_NAMES.bb,
-  currentPath: "/Users/michael/Projects/bb",
+  projectId: PROJECT_IDS.pult,
+  projectName: PROJECT_NAMES.pult,
+  currentPath: "/Users/michael/Projects/pult",
   hostId: HOST_IDS.local,
   hostName: HOST_NAMES.local,
 };
 
 const addSourceTarget: ProjectPathDialogTarget = {
   kind: "add-source",
-  projectId: PROJECT_IDS.bb,
-  projectName: PROJECT_NAMES.bb,
+  projectId: PROJECT_IDS.pult,
+  projectName: PROJECT_NAMES.pult,
 };
 
 const connectedMachine = makeHost();
@@ -100,20 +100,20 @@ function createBrowsedFoldersQueryClient() {
     },
   );
   queryClient.setQueryData<HostDirectoryListing>(
-    hostDirectoryQueryKey(HOST_IDS.local, "/Users/michael/Projects/bb"),
+    hostDirectoryQueryKey(HOST_IDS.local, "/Users/michael/Projects/pult"),
     {
-      directory: "/Users/michael/Projects/bb",
+      directory: "/Users/michael/Projects/pult",
       parent: "/Users/michael/Projects",
       entries: [
         {
           kind: "directory",
           name: "apps",
-          path: "/Users/michael/Projects/bb/apps",
+          path: "/Users/michael/Projects/pult/apps",
         },
         {
           kind: "directory",
           name: "packages",
-          path: "/Users/michael/Projects/bb/packages",
+          path: "/Users/michael/Projects/pult/packages",
         },
       ],
       roots: ["/"],

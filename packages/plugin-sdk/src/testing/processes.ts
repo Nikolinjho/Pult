@@ -6,7 +6,7 @@ import {
   type DescendantPipe,
   type LifelineHolder,
   type ProcessLifeline,
-} from "@bb/test-helpers/child-processes";
+} from "@pult/test-helpers/child-processes";
 
 /**
  * Every `ChildProcess` spawned anywhere in this process (Node's

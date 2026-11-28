@@ -4,8 +4,8 @@ import { join } from "node:path";
 import {
   BRANCH_REF_CASES,
   createBranchRefFixture,
-} from "bb-environment-provider-host/testing/branch-ref-cases";
-import { runGit } from "bb-environment-provider-host/workspace-git";
+} from "pult-environment-provider-host/testing/branch-ref-cases";
+import { runGit } from "pult-environment-provider-host/workspace-git";
 import { afterEach, describe, expect, it } from "vitest";
 import { readSharedGitRefsSnapshot } from "../src/git.js";
 
@@ -27,7 +27,7 @@ describe("shared refs fingerprint for a merge-base branch", () => {
   it.each(
     BRANCH_REF_CASES.filter((testCase) => testCase.expected.commit !== null),
   )("changes when the resolved ref moves: $name", async (testCase) => {
-    const root = await mkdtemp(join(tmpdir(), "bb-shared-refs-base-ref-"));
+    const root = await mkdtemp(join(tmpdir(), "pult-shared-refs-base-ref-"));
     roots.push(root);
     const fixture = await createBranchRefFixture(root, testCase);
     const refs = { branchName: null, mergeBaseBranch: testCase.requested };
@@ -37,9 +37,9 @@ describe("shared refs fingerprint for a merge-base branch", () => {
     const moved = await runGit(
       [
         "-c",
-        "user.name=bb",
+        "user.name=pult",
         "-c",
-        "user.email=bb@example.com",
+        "user.email=pult@example.com",
         "commit-tree",
         `${resolvedCommit}^{tree}`,
         "-p",

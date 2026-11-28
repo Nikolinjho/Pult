@@ -3,7 +3,7 @@
   "name": "shared-resize-observer",
   "type": "registry:lib",
   "title": "shared-resize-observer",
-  "description": "BB lib \"shared-resize-observer\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult lib \"shared-resize-observer\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "files": [
     {
       "path": "registry/lib/shared-resize-observer.ts",

@@ -1,13 +1,13 @@
-import { getThread } from "@bb/db";
-import type { ExtensionKind, JsonValue, ThreadEvent } from "@bb/domain";
-import { coreThreadStateSchema, parseExtensionKind } from "@bb/domain";
-import type { HostDaemonEventEnvelope } from "@bb/host-daemon-contract";
+import { getThread } from "@pult/db";
+import type { ExtensionKind, JsonValue, ThreadEvent } from "@pult/domain";
+import { coreThreadStateSchema, parseExtensionKind } from "@pult/domain";
+import type { HostDaemonEventEnvelope } from "@pult/host-daemon-contract";
 import type {
   StandardSchemaV1,
   StandardSchemaV1Issue,
   StandardSchemaV1Result,
-} from "@get-bb/plugin-sdk";
-import { sliceUtf16Head } from "@bb/text-utils";
+} from "@pult/plugin-sdk";
+import { sliceUtf16Head } from "@pult/text-utils";
 import type { AppDeps } from "../types.js";
 
 export const EXTENSION_PAYLOAD_MAX_BYTES = 64 * 1024;

@@ -1,142 +1,142 @@
 import {
   MACOS_TRAFFIC_LIGHT_INSET_PX,
   MACOS_TRAFFIC_LIGHT_TOP_INSET_PX,
-} from "@bb/desktop-contract";
+} from "@pult/desktop-contract";
 import { contextBridge, ipcRenderer, webFrame } from "electron";
-import { appCommandIdSchema, type AppCommandId } from "@bb/domain";
+import { appCommandIdSchema, type AppCommandId } from "@pult/domain";
 import {
   desktopBrowserImportOutcomeSchema,
   desktopBrowserImportSourceSchema,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { z } from "zod";
 import {
-  bbDesktopBrowserEvaluateResultSchema,
-  bbDesktopBrowserFindResultSchema,
-  bbDesktopBrowserOpenTabRequestSchema,
-  bbDesktopBrowserPageMessageSchema,
-  bbDesktopBrowserScopedOpenTabRequestSchema,
-  bbDesktopBrowserTabRefSchema,
-  bbDesktopBrowserSnapshotSchema,
-  bbDesktopBrowserStateSchema,
-  bbDesktopBrowserTargetSchema,
-  bbDesktopBrowserControlStateSchema,
-  bbDesktopBrowserRevealRequestSchema,
-  type BbDesktopBrowserControlState,
-  type BbDesktopClipboardContent,
-  type BbDesktopBrowserRevealRequest,
-  bbDesktopInfoSchema,
-  bbDesktopWindowStateSchema,
-  type BbDesktopApi,
-  type BbDesktopAppCommandHandler,
-  type BbDesktopBrowserApi,
-  type BbDesktopBrowserFindResultHandler,
-  type BbDesktopWindowFindRequest,
-  type BbDesktopBrowserPageMessageHandler,
-  type BbDesktopBrowserOpenTabHandler,
-  type BbDesktopBrowserScopedOpenTabHandler,
-  type BbDesktopBrowserFocusHandler,
-  type BbDesktopBrowserSnapshotHandler,
-  type BbDesktopBrowserStateHandler,
-  type BbDesktopBrowserState,
-  type BbDesktopBrowserUnsubscribe,
-  type BbDesktopBrowserViewBounds,
-  type BbDesktopCloseWindowRequestHandler,
-  type BbDesktopInfo,
-  type BbDesktopInfoChangeHandler,
-  type BbDesktopInfoUnsubscribe,
-  type BbDesktopOpenNewTabHandler,
-  type BbDesktopTheme,
-  type BbDesktopWindowState,
-  type BbDesktopWindowStateChangeHandler,
-  type BbDesktopZoomChangeHandler,
-} from "@bb/desktop-contract";
+  pultDesktopBrowserEvaluateResultSchema,
+  pultDesktopBrowserFindResultSchema,
+  pultDesktopBrowserOpenTabRequestSchema,
+  pultDesktopBrowserPageMessageSchema,
+  pultDesktopBrowserScopedOpenTabRequestSchema,
+  pultDesktopBrowserTabRefSchema,
+  pultDesktopBrowserSnapshotSchema,
+  pultDesktopBrowserStateSchema,
+  pultDesktopBrowserTargetSchema,
+  pultDesktopBrowserControlStateSchema,
+  pultDesktopBrowserRevealRequestSchema,
+  type PultDesktopBrowserControlState,
+  type PultDesktopClipboardContent,
+  type PultDesktopBrowserRevealRequest,
+  pultDesktopInfoSchema,
+  pultDesktopWindowStateSchema,
+  type PultDesktopApi,
+  type PultDesktopAppCommandHandler,
+  type PultDesktopBrowserApi,
+  type PultDesktopBrowserFindResultHandler,
+  type PultDesktopWindowFindRequest,
+  type PultDesktopBrowserPageMessageHandler,
+  type PultDesktopBrowserOpenTabHandler,
+  type PultDesktopBrowserScopedOpenTabHandler,
+  type PultDesktopBrowserFocusHandler,
+  type PultDesktopBrowserSnapshotHandler,
+  type PultDesktopBrowserStateHandler,
+  type PultDesktopBrowserState,
+  type PultDesktopBrowserUnsubscribe,
+  type PultDesktopBrowserViewBounds,
+  type PultDesktopCloseWindowRequestHandler,
+  type PultDesktopInfo,
+  type PultDesktopInfoChangeHandler,
+  type PultDesktopInfoUnsubscribe,
+  type PultDesktopOpenNewTabHandler,
+  type PultDesktopTheme,
+  type PultDesktopWindowState,
+  type PultDesktopWindowStateChangeHandler,
+  type PultDesktopZoomChangeHandler,
+} from "@pult/desktop-contract";
 import {
-  BB_DESKTOP_GET_INFO_CHANNEL,
-  BB_DESKTOP_INFO_CHANGED_CHANNEL,
-  BB_DESKTOP_OPEN_EXTERNAL_URL_CHANNEL,
-  BB_DESKTOP_OPEN_APPLICATION_URL_CHANNEL,
-  BB_DESKTOP_SET_THEME_CHANNEL,
-  BB_DESKTOP_ZOOM_CHANGED_CHANNEL,
-  BB_DESKTOP_ZOOM_COMMAND_CHANNEL,
+  PULT_DESKTOP_GET_INFO_CHANNEL,
+  PULT_DESKTOP_INFO_CHANGED_CHANNEL,
+  PULT_DESKTOP_OPEN_EXTERNAL_URL_CHANNEL,
+  PULT_DESKTOP_OPEN_APPLICATION_URL_CHANNEL,
+  PULT_DESKTOP_SET_THEME_CHANNEL,
+  PULT_DESKTOP_ZOOM_CHANGED_CHANNEL,
+  PULT_DESKTOP_ZOOM_COMMAND_CHANNEL,
 } from "./desktop-update-ipc.js";
 import {
-  BB_DESKTOP_BROWSER_ATTACH_CHANNEL,
-  BB_DESKTOP_BROWSER_TARGET_CHANNEL,
-  BB_DESKTOP_BROWSER_GET_CONTROL_CHANNEL,
-  BB_DESKTOP_BROWSER_CONTROL_CHANNEL,
-  BB_DESKTOP_BROWSER_RELEASE_CONTROL_CHANNEL,
-  BB_DESKTOP_BROWSER_REVEAL_CHANNEL,
-  BB_DESKTOP_BROWSER_DETACH_CHANNEL,
-  BB_DESKTOP_BROWSER_LIST_THREADS_WITH_TABS_CHANNEL,
-  BB_DESKTOP_BROWSER_SET_THREAD_DISCARDED_CHANNEL,
-  BB_DESKTOP_BROWSER_FOCUS_CHANNEL,
-  BB_DESKTOP_BROWSER_FOCUSED_CHANNEL,
-  BB_DESKTOP_BROWSER_FIND_IN_PAGE_CHANNEL,
-  BB_DESKTOP_BROWSER_FIND_RESULT_CHANNEL,
-  BB_DESKTOP_BROWSER_GO_BACK_CHANNEL,
-  BB_DESKTOP_BROWSER_GO_FORWARD_CHANNEL,
-  BB_DESKTOP_BROWSER_NAVIGATE_CHANNEL,
-  BB_DESKTOP_BROWSER_OPEN_TAB_CHANNEL,
-  BB_DESKTOP_BROWSER_RELOAD_CHANNEL,
-  BB_DESKTOP_BROWSER_CHROME_FOCUS_CHANNEL,
-  BB_DESKTOP_BROWSER_SCOPED_OPEN_TAB_CHANNEL,
-  BB_DESKTOP_BROWSER_SET_BOUNDS_CHANNEL,
-  BB_DESKTOP_BROWSER_SET_VISIBLE_CHANNEL,
-  BB_DESKTOP_BROWSER_SET_VISIBLE_WITHOUT_FOCUS_CHANNEL,
-  BB_DESKTOP_BROWSER_SNAPSHOT_CHANNEL,
-  BB_DESKTOP_BROWSER_STATE_CHANNEL,
-  BB_DESKTOP_BROWSER_STOP_CHANNEL,
-  BB_DESKTOP_BROWSER_STOP_FIND_IN_PAGE_CHANNEL,
-  BB_DESKTOP_BROWSER_LIST_IMPORT_SOURCES_CHANNEL,
-  BB_DESKTOP_BROWSER_IMPORT_COOKIES_CHANNEL,
-  BB_DESKTOP_BROWSER_OPEN_FULL_DISK_ACCESS_SETTINGS_CHANNEL,
-  BB_DESKTOP_BROWSER_EVALUATE_CHANNEL,
-  BB_DESKTOP_BROWSER_PAGE_MESSAGE_CHANNEL,
+  PULT_DESKTOP_BROWSER_ATTACH_CHANNEL,
+  PULT_DESKTOP_BROWSER_TARGET_CHANNEL,
+  PULT_DESKTOP_BROWSER_GET_CONTROL_CHANNEL,
+  PULT_DESKTOP_BROWSER_CONTROL_CHANNEL,
+  PULT_DESKTOP_BROWSER_RELEASE_CONTROL_CHANNEL,
+  PULT_DESKTOP_BROWSER_REVEAL_CHANNEL,
+  PULT_DESKTOP_BROWSER_DETACH_CHANNEL,
+  PULT_DESKTOP_BROWSER_LIST_THREADS_WITH_TABS_CHANNEL,
+  PULT_DESKTOP_BROWSER_SET_THREAD_DISCARDED_CHANNEL,
+  PULT_DESKTOP_BROWSER_FOCUS_CHANNEL,
+  PULT_DESKTOP_BROWSER_FOCUSED_CHANNEL,
+  PULT_DESKTOP_BROWSER_FIND_IN_PAGE_CHANNEL,
+  PULT_DESKTOP_BROWSER_FIND_RESULT_CHANNEL,
+  PULT_DESKTOP_BROWSER_GO_BACK_CHANNEL,
+  PULT_DESKTOP_BROWSER_GO_FORWARD_CHANNEL,
+  PULT_DESKTOP_BROWSER_NAVIGATE_CHANNEL,
+  PULT_DESKTOP_BROWSER_OPEN_TAB_CHANNEL,
+  PULT_DESKTOP_BROWSER_RELOAD_CHANNEL,
+  PULT_DESKTOP_BROWSER_CHROME_FOCUS_CHANNEL,
+  PULT_DESKTOP_BROWSER_SCOPED_OPEN_TAB_CHANNEL,
+  PULT_DESKTOP_BROWSER_SET_BOUNDS_CHANNEL,
+  PULT_DESKTOP_BROWSER_SET_VISIBLE_CHANNEL,
+  PULT_DESKTOP_BROWSER_SET_VISIBLE_WITHOUT_FOCUS_CHANNEL,
+  PULT_DESKTOP_BROWSER_SNAPSHOT_CHANNEL,
+  PULT_DESKTOP_BROWSER_STATE_CHANNEL,
+  PULT_DESKTOP_BROWSER_STOP_CHANNEL,
+  PULT_DESKTOP_BROWSER_STOP_FIND_IN_PAGE_CHANNEL,
+  PULT_DESKTOP_BROWSER_LIST_IMPORT_SOURCES_CHANNEL,
+  PULT_DESKTOP_BROWSER_IMPORT_COOKIES_CHANNEL,
+  PULT_DESKTOP_BROWSER_OPEN_FULL_DISK_ACCESS_SETTINGS_CHANNEL,
+  PULT_DESKTOP_BROWSER_EVALUATE_CHANNEL,
+  PULT_DESKTOP_BROWSER_PAGE_MESSAGE_CHANNEL,
 } from "./desktop-browser-ipc.js";
 import {
-  BB_DESKTOP_APP_COMMAND_CHANNEL,
-  BB_DESKTOP_OPEN_WINDOW_FIND_CHANNEL,
-  BB_DESKTOP_RELOAD_WINDOW_CHANNEL,
-  BB_DESKTOP_SET_SPLIT_NAVIGATION_ENABLED_CHANNEL,
-  BB_DESKTOP_CLOSE_WINDOW_REQUEST_CHANNEL,
-  BB_DESKTOP_CLOSE_WINDOW_RESPONSE_CHANNEL,
-  BB_DESKTOP_FOCUS_WINDOW_CHANNEL,
-  BB_DESKTOP_SET_ATTENTION_THREADS_CHANNEL,
-  BB_DESKTOP_GET_WINDOW_STATE_CHANNEL,
-  BB_DESKTOP_OPEN_NEW_TAB_CHANNEL,
-  BB_DESKTOP_OPEN_DATA_DIRECTORY_CHANNEL,
-  BB_DESKTOP_OPEN_SERVER_DAEMON_LOGS_CHANNEL,
-  BB_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
-  BB_DESKTOP_WRITE_CLIPBOARD_CHANNEL,
+  PULT_DESKTOP_APP_COMMAND_CHANNEL,
+  PULT_DESKTOP_OPEN_WINDOW_FIND_CHANNEL,
+  PULT_DESKTOP_RELOAD_WINDOW_CHANNEL,
+  PULT_DESKTOP_SET_SPLIT_NAVIGATION_ENABLED_CHANNEL,
+  PULT_DESKTOP_CLOSE_WINDOW_REQUEST_CHANNEL,
+  PULT_DESKTOP_CLOSE_WINDOW_RESPONSE_CHANNEL,
+  PULT_DESKTOP_FOCUS_WINDOW_CHANNEL,
+  PULT_DESKTOP_SET_ATTENTION_THREADS_CHANNEL,
+  PULT_DESKTOP_GET_WINDOW_STATE_CHANNEL,
+  PULT_DESKTOP_OPEN_NEW_TAB_CHANNEL,
+  PULT_DESKTOP_OPEN_DATA_DIRECTORY_CHANNEL,
+  PULT_DESKTOP_OPEN_SERVER_DAEMON_LOGS_CHANNEL,
+  PULT_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
+  PULT_DESKTOP_WRITE_CLIPBOARD_CHANNEL,
 } from "./desktop-window-command-ipc.js";
 import {
   getDesktopVersion,
-  resolveBbDesktopPlatform,
+  resolvePultDesktopPlatform,
 } from "./desktop-platform.js";
 import { STARTUP_ACTION_CHANNEL } from "./local-view.js";
 
-function createInitialDesktopInfo(): BbDesktopInfo {
+function createInitialDesktopInfo(): PultDesktopInfo {
   return {
     downloadState: "idle",
     lastCheckedAt: null,
     latestVersion: null,
     pendingVersion: null,
-    platform: resolveBbDesktopPlatform(process.platform),
+    platform: resolvePultDesktopPlatform(process.platform),
     updateAvailable: false,
     updateDownloaded: false,
-    version: getDesktopVersion(process.env.BB_DESKTOP_VERSION),
+    version: getDesktopVersion(process.env.PULT_DESKTOP_VERSION),
   };
 }
 
-function createInitialDesktopWindowState(): BbDesktopWindowState {
+function createInitialDesktopWindowState(): PultDesktopWindowState {
   return {
     isFullScreen: false,
   };
 }
 
-const listeners = new Set<BbDesktopInfoChangeHandler>();
-const appCommandListeners = new Set<BbDesktopAppCommandHandler>();
-const windowStateListeners = new Set<BbDesktopWindowStateChangeHandler>();
+const listeners = new Set<PultDesktopInfoChangeHandler>();
+const appCommandListeners = new Set<PultDesktopAppCommandHandler>();
+const windowStateListeners = new Set<PultDesktopWindowStateChangeHandler>();
 let currentInfo = createInitialDesktopInfo();
 let currentWindowState = createInitialDesktopWindowState();
 
@@ -152,8 +152,8 @@ function notifyWindowStateListeners(): void {
   }
 }
 
-function applyDesktopInfoPayload(payload: unknown): BbDesktopInfo | null {
-  const parsed = bbDesktopInfoSchema.safeParse(payload);
+function applyDesktopInfoPayload(payload: unknown): PultDesktopInfo | null {
+  const parsed = pultDesktopInfoSchema.safeParse(payload);
   if (!parsed.success) {
     return null;
   }
@@ -164,8 +164,8 @@ function applyDesktopInfoPayload(payload: unknown): BbDesktopInfo | null {
 
 function applyDesktopWindowStatePayload(
   payload: unknown,
-): BbDesktopWindowState | null {
-  const parsed = bbDesktopWindowStateSchema.safeParse(payload);
+): PultDesktopWindowState | null {
+  const parsed = pultDesktopWindowStateSchema.safeParse(payload);
   if (!parsed.success) {
     return null;
   }
@@ -174,7 +174,7 @@ function applyDesktopWindowStatePayload(
   return currentWindowState;
 }
 
-async function invokeDesktopInfo(channel: string): Promise<BbDesktopInfo> {
+async function invokeDesktopInfo(channel: string): Promise<PultDesktopInfo> {
   try {
     const payload: unknown = await ipcRenderer.invoke(channel);
     return applyDesktopInfoPayload(payload) ?? currentInfo;
@@ -183,10 +183,10 @@ async function invokeDesktopInfo(channel: string): Promise<BbDesktopInfo> {
   }
 }
 
-async function invokeDesktopWindowState(): Promise<BbDesktopWindowState> {
+async function invokeDesktopWindowState(): Promise<PultDesktopWindowState> {
   try {
     const payload: unknown = await ipcRenderer.invoke(
-      BB_DESKTOP_GET_WINDOW_STATE_CHANNEL,
+      PULT_DESKTOP_GET_WINDOW_STATE_CHANNEL,
     );
     return applyDesktopWindowStatePayload(payload) ?? currentWindowState;
   } catch {
@@ -194,8 +194,8 @@ async function invokeDesktopWindowState(): Promise<BbDesktopWindowState> {
   }
 }
 
-const browserStateListeners = new Set<BbDesktopBrowserStateHandler>();
-const browserStates = new Map<string, BbDesktopBrowserState>();
+const browserStateListeners = new Set<PultDesktopBrowserStateHandler>();
+const browserStates = new Map<string, PultDesktopBrowserState>();
 browserStateListeners.add((state) => {
   browserStates.delete(state.tabId);
   browserStates.set(state.tabId, state);
@@ -205,28 +205,28 @@ browserStateListeners.add((state) => {
   }
 });
 const browserControlListeners = new Set<
-  (state: BbDesktopBrowserControlState) => void
+  (state: PultDesktopBrowserControlState) => void
 >();
 const browserRevealListeners = new Set<
-  (request: BbDesktopBrowserRevealRequest) => void
+  (request: PultDesktopBrowserRevealRequest) => void
 >();
-const browserOpenTabListeners = new Set<BbDesktopBrowserOpenTabHandler>();
+const browserOpenTabListeners = new Set<PultDesktopBrowserOpenTabHandler>();
 const browserScopedOpenTabListeners =
-  new Set<BbDesktopBrowserScopedOpenTabHandler>();
-const browserFocusListeners = new Set<BbDesktopBrowserFocusHandler>();
+  new Set<PultDesktopBrowserScopedOpenTabHandler>();
+const browserFocusListeners = new Set<PultDesktopBrowserFocusHandler>();
 const browserPageMessageListeners =
-  new Set<BbDesktopBrowserPageMessageHandler>();
-const browserSnapshotListeners = new Set<BbDesktopBrowserSnapshotHandler>();
-const browserFindResultListeners = new Set<BbDesktopBrowserFindResultHandler>();
+  new Set<PultDesktopBrowserPageMessageHandler>();
+const browserSnapshotListeners = new Set<PultDesktopBrowserSnapshotHandler>();
+const browserFindResultListeners = new Set<PultDesktopBrowserFindResultHandler>();
 const closeWindowRequestListeners =
-  new Set<BbDesktopCloseWindowRequestHandler>();
-const openNewTabListeners = new Set<BbDesktopOpenNewTabHandler>();
-const zoomListeners = new Set<BbDesktopZoomChangeHandler>();
+  new Set<PultDesktopCloseWindowRequestHandler>();
+const openNewTabListeners = new Set<PultDesktopOpenNewTabHandler>();
+const zoomListeners = new Set<PultDesktopZoomChangeHandler>();
 let lastZoomFactor = webFrame.getZoomFactor();
 
 function publishZoomFactor(factor: number): void {
-  document.documentElement.style.setProperty("--bb-zoom", String(factor));
-  ipcRenderer.send(BB_DESKTOP_ZOOM_CHANGED_CHANNEL);
+  document.documentElement.style.setProperty("--pult-zoom", String(factor));
+  ipcRenderer.send(PULT_DESKTOP_ZOOM_CHANGED_CHANNEL);
 }
 
 function notifyZoomChangeIfChanged(): void {
@@ -265,8 +265,8 @@ function forwardParsed<T>(
 }
 
 function browserViewBoundsAtWindowScale(
-  bounds: BbDesktopBrowserViewBounds,
-): BbDesktopBrowserViewBounds {
+  bounds: PultDesktopBrowserViewBounds,
+): PultDesktopBrowserViewBounds {
   const zoomFactor = webFrame.getZoomFactor();
   if (zoomFactor === 1) {
     return bounds;
@@ -284,21 +284,21 @@ function browserViewBoundsAtWindowScale(
   };
 }
 
-const bbBrowserApi: BbDesktopBrowserApi = {
+const pultBrowserApi: PultDesktopBrowserApi = {
   async getTarget() {
-    return bbDesktopBrowserTargetSchema
+    return pultDesktopBrowserTargetSchema
       .nullable()
-      .parse(await ipcRenderer.invoke(BB_DESKTOP_BROWSER_TARGET_CHANNEL));
+      .parse(await ipcRenderer.invoke(PULT_DESKTOP_BROWSER_TARGET_CHANNEL));
   },
   async getControl(tabId) {
-    return bbDesktopBrowserControlStateSchema.nullable().parse(
-      await ipcRenderer.invoke(BB_DESKTOP_BROWSER_GET_CONTROL_CHANNEL, {
+    return pultDesktopBrowserControlStateSchema.nullable().parse(
+      await ipcRenderer.invoke(PULT_DESKTOP_BROWSER_GET_CONTROL_CHANNEL, {
         tabId,
       }),
     );
   },
   releaseControl(tabId) {
-    ipcRenderer.send(BB_DESKTOP_BROWSER_RELEASE_CONTROL_CHANNEL, { tabId });
+    ipcRenderer.send(PULT_DESKTOP_BROWSER_RELEASE_CONTROL_CHANNEL, { tabId });
   },
   onControl(listener) {
     return addListener(browserControlListeners, listener);
@@ -307,102 +307,102 @@ const bbBrowserApi: BbDesktopBrowserApi = {
     return addListener(browserRevealListeners, listener);
   },
   async evaluate(request) {
-    return bbDesktopBrowserEvaluateResultSchema.parse(
-      await ipcRenderer.invoke(BB_DESKTOP_BROWSER_EVALUATE_CHANNEL, request),
+    return pultDesktopBrowserEvaluateResultSchema.parse(
+      await ipcRenderer.invoke(PULT_DESKTOP_BROWSER_EVALUATE_CHANNEL, request),
     );
   },
   onPageMessage(listener) {
     return addListener(browserPageMessageListeners, listener);
   },
   attach(request): void {
-    ipcRenderer.send(BB_DESKTOP_BROWSER_ATTACH_CHANNEL, {
+    ipcRenderer.send(PULT_DESKTOP_BROWSER_ATTACH_CHANNEL, {
       ...request,
       bounds: browserViewBoundsAtWindowScale(request.bounds),
     });
   },
   detach(tabId): void {
-    ipcRenderer.send(BB_DESKTOP_BROWSER_DETACH_CHANNEL, { tabId });
+    ipcRenderer.send(PULT_DESKTOP_BROWSER_DETACH_CHANNEL, { tabId });
   },
   setThreadDiscarded(request): void {
-    ipcRenderer.send(BB_DESKTOP_BROWSER_SET_THREAD_DISCARDED_CHANNEL, request);
+    ipcRenderer.send(PULT_DESKTOP_BROWSER_SET_THREAD_DISCARDED_CHANNEL, request);
   },
   async listThreadIdsWithTabs() {
     return z
       .array(z.string().min(1))
       .parse(
         await ipcRenderer.invoke(
-          BB_DESKTOP_BROWSER_LIST_THREADS_WITH_TABS_CHANNEL,
+          PULT_DESKTOP_BROWSER_LIST_THREADS_WITH_TABS_CHANNEL,
         ),
       );
   },
   navigate(request): void {
-    ipcRenderer.send(BB_DESKTOP_BROWSER_NAVIGATE_CHANNEL, request);
+    ipcRenderer.send(PULT_DESKTOP_BROWSER_NAVIGATE_CHANNEL, request);
   },
   goBack(tabId): void {
-    ipcRenderer.send(BB_DESKTOP_BROWSER_GO_BACK_CHANNEL, { tabId });
+    ipcRenderer.send(PULT_DESKTOP_BROWSER_GO_BACK_CHANNEL, { tabId });
   },
   goForward(tabId): void {
-    ipcRenderer.send(BB_DESKTOP_BROWSER_GO_FORWARD_CHANNEL, { tabId });
+    ipcRenderer.send(PULT_DESKTOP_BROWSER_GO_FORWARD_CHANNEL, { tabId });
   },
   reload(tabId): void {
-    ipcRenderer.send(BB_DESKTOP_BROWSER_RELOAD_CHANNEL, { tabId });
+    ipcRenderer.send(PULT_DESKTOP_BROWSER_RELOAD_CHANNEL, { tabId });
   },
   setChromeFocus(tabId, focused): void {
-    ipcRenderer.send(BB_DESKTOP_BROWSER_CHROME_FOCUS_CHANNEL, {
+    ipcRenderer.send(PULT_DESKTOP_BROWSER_CHROME_FOCUS_CHANNEL, {
       tabId,
       focused,
     });
   },
   stop(tabId): void {
-    ipcRenderer.send(BB_DESKTOP_BROWSER_STOP_CHANNEL, { tabId });
+    ipcRenderer.send(PULT_DESKTOP_BROWSER_STOP_CHANNEL, { tabId });
   },
   focus(tabId): void {
-    ipcRenderer.send(BB_DESKTOP_BROWSER_FOCUS_CHANNEL, { tabId });
+    ipcRenderer.send(PULT_DESKTOP_BROWSER_FOCUS_CHANNEL, { tabId });
   },
   setBounds(request): void {
-    ipcRenderer.send(BB_DESKTOP_BROWSER_SET_BOUNDS_CHANNEL, {
+    ipcRenderer.send(PULT_DESKTOP_BROWSER_SET_BOUNDS_CHANNEL, {
       ...request,
       bounds: browserViewBoundsAtWindowScale(request.bounds),
     });
   },
   setVisible(request): void {
-    ipcRenderer.send(BB_DESKTOP_BROWSER_SET_VISIBLE_CHANNEL, request);
+    ipcRenderer.send(PULT_DESKTOP_BROWSER_SET_VISIBLE_CHANNEL, request);
   },
   setVisibleWithoutFocus(request): void {
     ipcRenderer.send(
-      BB_DESKTOP_BROWSER_SET_VISIBLE_WITHOUT_FOCUS_CHANNEL,
+      PULT_DESKTOP_BROWSER_SET_VISIBLE_WITHOUT_FOCUS_CHANNEL,
       request,
     );
   },
-  onState(listener): BbDesktopBrowserUnsubscribe {
+  onState(listener): PultDesktopBrowserUnsubscribe {
     const unsubscribe = addListener(browserStateListeners, listener);
     for (const state of browserStates.values()) listener(state);
     return unsubscribe;
   },
-  onOpenTab(listener): BbDesktopBrowserUnsubscribe {
+  onOpenTab(listener): PultDesktopBrowserUnsubscribe {
     return addListener(browserOpenTabListeners, listener);
   },
-  onScopedOpenTab(listener): BbDesktopBrowserUnsubscribe {
+  onScopedOpenTab(listener): PultDesktopBrowserUnsubscribe {
     return addListener(browserScopedOpenTabListeners, listener);
   },
-  onFocus(listener): BbDesktopBrowserUnsubscribe {
+  onFocus(listener): PultDesktopBrowserUnsubscribe {
     return addListener(browserFocusListeners, listener);
   },
-  onSnapshot(listener): BbDesktopBrowserUnsubscribe {
+  onSnapshot(listener): PultDesktopBrowserUnsubscribe {
     return addListener(browserSnapshotListeners, listener);
   },
   findInPage(request): void {
-    ipcRenderer.send(BB_DESKTOP_BROWSER_FIND_IN_PAGE_CHANNEL, request);
+    ipcRenderer.send(PULT_DESKTOP_BROWSER_FIND_IN_PAGE_CHANNEL, request);
   },
   stopFindInPage(request): void {
-    ipcRenderer.send(BB_DESKTOP_BROWSER_STOP_FIND_IN_PAGE_CHANNEL, request);
+    ipcRenderer.send(PULT_DESKTOP_BROWSER_STOP_FIND_IN_PAGE_CHANNEL, request);
   },
-  onFindResult(listener): BbDesktopBrowserUnsubscribe {
+  onFindResult(listener): PultDesktopBrowserUnsubscribe {
     return addListener(browserFindResultListeners, listener);
   },
   async listImportSources() {
     const payload: unknown = await ipcRenderer.invoke(
-      BB_DESKTOP_BROWSER_LIST_IMPORT_SOURCES_CHANNEL,
+      PULT_DESKTOP_BROWSER_LIST_IMPORT_SOURCES_CHANNEL,
     );
     return z
       .object({ sources: z.array(desktopBrowserImportSourceSchema) })
@@ -410,18 +410,18 @@ const bbBrowserApi: BbDesktopBrowserApi = {
   },
   async importCookies(request) {
     const payload: unknown = await ipcRenderer.invoke(
-      BB_DESKTOP_BROWSER_IMPORT_COOKIES_CHANNEL,
+      PULT_DESKTOP_BROWSER_IMPORT_COOKIES_CHANNEL,
       request,
     );
     return desktopBrowserImportOutcomeSchema.parse(payload);
   },
   openFullDiskAccessSettings() {
-    ipcRenderer.send(BB_DESKTOP_BROWSER_OPEN_FULL_DISK_ACCESS_SETTINGS_CHANNEL);
+    ipcRenderer.send(PULT_DESKTOP_BROWSER_OPEN_FULL_DISK_ACCESS_SETTINGS_CHANNEL);
   },
 };
 
-const bbDesktopApi: BbDesktopApi = {
-  browser: bbBrowserApi,
+const pultDesktopApi: PultDesktopApi = {
+  browser: pultBrowserApi,
   get lastCheckedAt() {
     return currentInfo.lastCheckedAt;
   },
@@ -433,7 +433,7 @@ const bbDesktopApi: BbDesktopApi = {
   },
   macosTrafficLightInset: MACOS_TRAFFIC_LIGHT_INSET_PX,
   macosTrafficLightTopInset: MACOS_TRAFFIC_LIGHT_TOP_INSET_PX,
-  platform: resolveBbDesktopPlatform(process.platform),
+  platform: resolvePultDesktopPlatform(process.platform),
   get serverDaemonLogsAvailable() {
     return currentInfo.serverDaemonLogsAvailable;
   },
@@ -448,13 +448,13 @@ const bbDesktopApi: BbDesktopApi = {
     return Promise.resolve(currentInfo);
   },
   getInfo() {
-    return invokeDesktopInfo(BB_DESKTOP_GET_INFO_CHANNEL);
+    return invokeDesktopInfo(PULT_DESKTOP_GET_INFO_CHANNEL);
   },
   setAttentionThreads(threads) {
-    ipcRenderer.send(BB_DESKTOP_SET_ATTENTION_THREADS_CHANNEL, threads);
+    ipcRenderer.send(PULT_DESKTOP_SET_ATTENTION_THREADS_CHANNEL, threads);
   },
   focusWindow() {
-    ipcRenderer.send(BB_DESKTOP_FOCUS_WINDOW_CHANNEL);
+    ipcRenderer.send(PULT_DESKTOP_FOCUS_WINDOW_CHANNEL);
   },
   getWindowState() {
     return invokeDesktopWindowState();
@@ -462,120 +462,120 @@ const bbDesktopApi: BbDesktopApi = {
   installUpdate() {
     return Promise.resolve();
   },
-  onChange(listener: BbDesktopInfoChangeHandler): BbDesktopInfoUnsubscribe {
+  onChange(listener: PultDesktopInfoChangeHandler): PultDesktopInfoUnsubscribe {
     return addListener(listeners, listener);
   },
   onWindowStateChange(
-    listener: BbDesktopWindowStateChangeHandler,
-  ): BbDesktopInfoUnsubscribe {
+    listener: PultDesktopWindowStateChangeHandler,
+  ): PultDesktopInfoUnsubscribe {
     return addListener(windowStateListeners, listener);
   },
-  onZoomChange(listener): BbDesktopInfoUnsubscribe {
+  onZoomChange(listener): PultDesktopInfoUnsubscribe {
     return addListener(zoomListeners, listener);
   },
   zoom(command): void {
-    ipcRenderer.send(BB_DESKTOP_ZOOM_COMMAND_CHANNEL, command);
+    ipcRenderer.send(PULT_DESKTOP_ZOOM_COMMAND_CHANNEL, command);
   },
-  onOpenNewTab(listener): BbDesktopInfoUnsubscribe {
+  onOpenNewTab(listener): PultDesktopInfoUnsubscribe {
     return addListener(openNewTabListeners, listener);
   },
-  onAppCommand(listener): BbDesktopInfoUnsubscribe {
+  onAppCommand(listener): PultDesktopInfoUnsubscribe {
     return addListener(appCommandListeners, listener);
   },
-  onCloseWindowRequest(listener): BbDesktopInfoUnsubscribe {
+  onCloseWindowRequest(listener): PultDesktopInfoUnsubscribe {
     return addListener(closeWindowRequestListeners, listener);
   },
   openWindowFind(request): void {
-    ipcRenderer.send(BB_DESKTOP_OPEN_WINDOW_FIND_CHANNEL, {
+    ipcRenderer.send(PULT_DESKTOP_OPEN_WINDOW_FIND_CHANNEL, {
       topOffset: Math.round(request.topOffset * webFrame.getZoomFactor()),
-    } satisfies BbDesktopWindowFindRequest);
+    } satisfies PultDesktopWindowFindRequest);
   },
   async openDataDirectory(): Promise<void> {
-    await ipcRenderer.invoke(BB_DESKTOP_OPEN_DATA_DIRECTORY_CHANNEL);
+    await ipcRenderer.invoke(PULT_DESKTOP_OPEN_DATA_DIRECTORY_CHANNEL);
   },
   async openApplicationUrl(url: string): Promise<void> {
-    await ipcRenderer.invoke(BB_DESKTOP_OPEN_APPLICATION_URL_CHANNEL, url);
+    await ipcRenderer.invoke(PULT_DESKTOP_OPEN_APPLICATION_URL_CHANNEL, url);
   },
   openExternalUrl(url: string): void {
-    ipcRenderer.send(BB_DESKTOP_OPEN_EXTERNAL_URL_CHANNEL, url);
+    ipcRenderer.send(PULT_DESKTOP_OPEN_EXTERNAL_URL_CHANNEL, url);
   },
   async openServerDaemonLogs(): Promise<void> {
-    await ipcRenderer.invoke(BB_DESKTOP_OPEN_SERVER_DAEMON_LOGS_CHANNEL);
+    await ipcRenderer.invoke(PULT_DESKTOP_OPEN_SERVER_DAEMON_LOGS_CHANNEL);
   },
   reloadWindow(): void {
-    ipcRenderer.send(BB_DESKTOP_RELOAD_WINDOW_CHANNEL);
+    ipcRenderer.send(PULT_DESKTOP_RELOAD_WINDOW_CHANNEL);
   },
   setSplitNavigationEnabled(
     enabled: boolean,
     directionalCommands?: readonly AppCommandId[],
   ): void {
     ipcRenderer.send(
-      BB_DESKTOP_SET_SPLIT_NAVIGATION_ENABLED_CHANNEL,
+      PULT_DESKTOP_SET_SPLIT_NAVIGATION_ENABLED_CHANNEL,
       enabled,
       directionalCommands,
     );
   },
-  setTheme(theme: BbDesktopTheme): void {
-    ipcRenderer.send(BB_DESKTOP_SET_THEME_CHANNEL, theme);
+  setTheme(theme: PultDesktopTheme): void {
+    ipcRenderer.send(PULT_DESKTOP_SET_THEME_CHANNEL, theme);
   },
-  async writeClipboard(content: BbDesktopClipboardContent): Promise<void> {
-    await ipcRenderer.invoke(BB_DESKTOP_WRITE_CLIPBOARD_CHANNEL, content);
+  async writeClipboard(content: PultDesktopClipboardContent): Promise<void> {
+    await ipcRenderer.invoke(PULT_DESKTOP_WRITE_CLIPBOARD_CHANNEL, content);
   },
 };
 
-ipcRenderer.on(BB_DESKTOP_INFO_CHANGED_CHANNEL, (_event, payload: unknown) => {
+ipcRenderer.on(PULT_DESKTOP_INFO_CHANGED_CHANNEL, (_event, payload: unknown) => {
   applyDesktopInfoPayload(payload);
 });
 
 ipcRenderer.on(
-  BB_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
+  PULT_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
   (_event, payload: unknown) => {
     applyDesktopWindowStatePayload(payload);
   },
 );
 
-ipcRenderer.on(BB_DESKTOP_OPEN_NEW_TAB_CHANNEL, () => {
+ipcRenderer.on(PULT_DESKTOP_OPEN_NEW_TAB_CHANNEL, () => {
   for (const listener of openNewTabListeners) {
     listener();
   }
 });
 
 forwardParsed(
-  BB_DESKTOP_APP_COMMAND_CHANNEL,
+  PULT_DESKTOP_APP_COMMAND_CHANNEL,
   appCommandIdSchema,
   appCommandListeners,
 );
 
-ipcRenderer.on(BB_DESKTOP_CLOSE_WINDOW_REQUEST_CHANNEL, () => {
+ipcRenderer.on(PULT_DESKTOP_CLOSE_WINDOW_REQUEST_CHANNEL, () => {
   let handled = false;
   for (const listener of closeWindowRequestListeners) {
     handled = listener() || handled;
   }
-  ipcRenderer.send(BB_DESKTOP_CLOSE_WINDOW_RESPONSE_CHANNEL, handled);
+  ipcRenderer.send(PULT_DESKTOP_CLOSE_WINDOW_RESPONSE_CHANNEL, handled);
 });
 
 forwardParsed(
-  BB_DESKTOP_BROWSER_STATE_CHANNEL,
-  bbDesktopBrowserStateSchema,
+  PULT_DESKTOP_BROWSER_STATE_CHANNEL,
+  pultDesktopBrowserStateSchema,
   browserStateListeners,
 );
 
 forwardParsed(
-  BB_DESKTOP_BROWSER_CONTROL_CHANNEL,
-  bbDesktopBrowserControlStateSchema,
+  PULT_DESKTOP_BROWSER_CONTROL_CHANNEL,
+  pultDesktopBrowserControlStateSchema,
   browserControlListeners,
 );
 
 forwardParsed(
-  BB_DESKTOP_BROWSER_REVEAL_CHANNEL,
-  bbDesktopBrowserRevealRequestSchema,
+  PULT_DESKTOP_BROWSER_REVEAL_CHANNEL,
+  pultDesktopBrowserRevealRequestSchema,
   browserRevealListeners,
 );
 
 ipcRenderer.on(
-  BB_DESKTOP_BROWSER_FOCUSED_CHANNEL,
+  PULT_DESKTOP_BROWSER_FOCUSED_CHANNEL,
   (_event, payload: unknown) => {
-    const parsed = bbDesktopBrowserTabRefSchema.safeParse(payload);
+    const parsed = pultDesktopBrowserTabRefSchema.safeParse(payload);
     if (!parsed.success) {
       return;
     }
@@ -586,32 +586,32 @@ ipcRenderer.on(
 );
 
 forwardParsed(
-  BB_DESKTOP_BROWSER_OPEN_TAB_CHANNEL,
-  bbDesktopBrowserOpenTabRequestSchema,
+  PULT_DESKTOP_BROWSER_OPEN_TAB_CHANNEL,
+  pultDesktopBrowserOpenTabRequestSchema,
   browserOpenTabListeners,
 );
 
 forwardParsed(
-  BB_DESKTOP_BROWSER_SCOPED_OPEN_TAB_CHANNEL,
-  bbDesktopBrowserScopedOpenTabRequestSchema,
+  PULT_DESKTOP_BROWSER_SCOPED_OPEN_TAB_CHANNEL,
+  pultDesktopBrowserScopedOpenTabRequestSchema,
   browserScopedOpenTabListeners,
 );
 
 forwardParsed(
-  BB_DESKTOP_BROWSER_SNAPSHOT_CHANNEL,
-  bbDesktopBrowserSnapshotSchema,
+  PULT_DESKTOP_BROWSER_SNAPSHOT_CHANNEL,
+  pultDesktopBrowserSnapshotSchema,
   browserSnapshotListeners,
 );
 
 forwardParsed(
-  BB_DESKTOP_BROWSER_PAGE_MESSAGE_CHANNEL,
-  bbDesktopBrowserPageMessageSchema,
+  PULT_DESKTOP_BROWSER_PAGE_MESSAGE_CHANNEL,
+  pultDesktopBrowserPageMessageSchema,
   browserPageMessageListeners,
 );
 
 forwardParsed(
-  BB_DESKTOP_BROWSER_FIND_RESULT_CHANNEL,
-  bbDesktopBrowserFindResultSchema,
+  PULT_DESKTOP_BROWSER_FIND_RESULT_CHANNEL,
+  pultDesktopBrowserFindResultSchema,
   browserFindResultListeners,
 );
 
@@ -629,7 +629,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
   });
 }
 
-void invokeDesktopInfo(BB_DESKTOP_GET_INFO_CHANNEL);
+void invokeDesktopInfo(PULT_DESKTOP_GET_INFO_CHANNEL);
 void invokeDesktopWindowState();
 
-contextBridge.exposeInMainWorld("bbDesktop", bbDesktopApi);
+contextBridge.exposeInMainWorld("pultDesktop", pultDesktopApi);

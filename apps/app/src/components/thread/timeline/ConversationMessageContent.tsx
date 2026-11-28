@@ -10,10 +10,10 @@ import type {
   TimelineConversationAttachments,
   TimelineRowBase,
   TimelineUserConversationRow,
-} from "@bb/server-contract";
-import type { PromptTextMention } from "@bb/domain";
-import { fileNameFromPath } from "@bb/thread-view";
-import { cn } from "@bb/shared-ui/lib/utils";
+} from "@pult/server-contract";
+import type { PromptTextMention } from "@pult/domain";
+import { fileNameFromPath } from "@pult/thread-view";
+import { cn } from "@pult/shared-ui/lib/utils";
 import {
   AUTHORED_MARKDOWN_THREAD_MENTIONS,
   MarkdownPreview,
@@ -24,11 +24,11 @@ import {
   parseLocalFileHref,
   resolveRelativeLocalFileHref,
 } from "@/components/ui/markdown-local-file-link.js";
-import type { PromptMentionLinkResolver } from "@bb/client-core";
+import type { PromptMentionLinkResolver } from "@pult/client-core";
 import {
   computeMutedPrefixLength,
   parseAutomationDueMessage,
-} from "@bb/client-core";
+} from "@pult/client-core";
 import type { TimelineTitleActionResolver } from "./TimelineTitleView.js";
 import type {
   ThreadTimelineAddToChatHandler,
@@ -57,8 +57,8 @@ import {
   boundedMarkdownPreview,
   closeUnterminatedMarkdownCodeSpan,
   USER_MESSAGE_CHAR_CAP,
-} from "@bb/client-core";
-import { turnRequestLabel } from "@bb/client-core";
+} from "@pult/client-core";
+import { turnRequestLabel } from "@pult/client-core";
 import { resolveStreamingMarkdown } from "./streaming-markdown-split.js";
 import { TurnRequestLabel } from "./TurnRequestLabel.js";
 import {
@@ -74,7 +74,7 @@ import {
   type MessageProseSelection,
 } from "./SelectableMessageProse.js";
 import type { ThreadTimelinePluginMessageAction } from "./types.js";
-import type { PromptDraftAttachment } from "@bb/client-core";
+import type { PromptDraftAttachment } from "@pult/client-core";
 import {
   useMessageLinkRouting,
   useThreadTimelineNavigation,
@@ -365,7 +365,7 @@ function UserConversationMessage({
       : initiator === "system"
         ? {
             sourceKind: "system" as const,
-            sourceName: "BB",
+            sourceName: "Pult",
             sourceProjectId: null,
             sourceThreadId: null,
             sourceIsPluginSideChat: false,
@@ -496,7 +496,7 @@ function AssistantConversationMessage({
 }: AssistantConversationMessageProps) {
   useLayoutEffect(() => {
     if (streaming) {
-      markStreamTrace("bb:stream-row-commit", {
+      markStreamTrace("pult:stream-row-commit", {
         rowId: id,
         threadId: threadId ?? null,
         textLength: text.length,

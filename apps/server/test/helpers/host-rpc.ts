@@ -6,8 +6,8 @@ import {
   type HostDaemonOnlineRpcResult,
   type HostDaemonRpcResultForCommand,
   type HostDaemonServerWsMessage,
-} from "@bb/host-daemon-contract";
-import type { AvailableModel } from "@bb/domain";
+} from "@pult/host-daemon-contract";
+import type { AvailableModel } from "@pult/domain";
 import type { TestAppHarness } from "./test-app.js";
 import {
   registerTestHostRpcCapture,

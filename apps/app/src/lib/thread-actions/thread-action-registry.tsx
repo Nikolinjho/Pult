@@ -20,7 +20,7 @@ import type {
   PluginThreadActionRegistrationInfo,
   PluginThreadActionTarget,
   PluginThreadActionsOptions,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { PluginContext } from "@/components/plugin/plugin-context";
 import {
   FocusedAppNavigationSurfaceProvider,

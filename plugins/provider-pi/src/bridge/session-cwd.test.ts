@@ -15,7 +15,7 @@ import {
 } from "./session-cwd.js";
 
 it("does not modify a session when its requested directory or header is invalid", () => {
-  const root = mkdtempSync(join(tmpdir(), "bb-pi-relocation-invalid-"));
+  const root = mkdtempSync(join(tmpdir(), "pult-pi-relocation-invalid-"));
   const file = join(root, "session.jsonl");
   try {
     const contents = JSON.stringify({ type: "session", cwd: root }) + "\n";
@@ -40,7 +40,7 @@ it("does not modify a session when its requested directory or header is invalid"
 });
 
 it("requires relocation only for a different directory", () => {
-  const root = mkdtempSync(join(tmpdir(), "bb-pi-relocation-file-"));
+  const root = mkdtempSync(join(tmpdir(), "pult-pi-relocation-file-"));
   const file = join(root, "session.jsonl");
   try {
     expect(piSessionNeedsRelocation(file, root)).toBe(false);
@@ -63,7 +63,7 @@ it("requires relocation only for a different directory", () => {
 });
 
 it("judges a session file the way pi does when it opens one", () => {
-  const root = mkdtempSync(join(tmpdir(), "bb-pi-session-state-"));
+  const root = mkdtempSync(join(tmpdir(), "pult-pi-session-state-"));
   const file = join(root, "session.jsonl");
   const header = JSON.stringify({ type: "session", id: "abc", cwd: root });
   try {

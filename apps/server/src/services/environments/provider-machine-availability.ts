@@ -1,6 +1,6 @@
-import { getProjectSourceByHost } from "@bb/db";
-import { isLocalPathProjectSource } from "@bb/domain";
-import type { SystemEnvironmentProvider } from "@bb/server-contract";
+import { getProjectSourceByHost } from "@pult/db";
+import { isLocalPathProjectSource } from "@pult/domain";
+import type { SystemEnvironmentProvider } from "@pult/server-contract";
 import type { WorkSessionDeps } from "../../types.js";
 import {
   getNonDestroyedHostWithStatus,

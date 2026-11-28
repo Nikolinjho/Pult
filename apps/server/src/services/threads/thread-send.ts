@@ -1,5 +1,5 @@
-import { getEnvironment, getThread } from "@bb/db";
-import type { DbConnection, DbTransaction, EnvironmentRow } from "@bb/db";
+import { getEnvironment, getThread } from "@pult/db";
+import type { DbConnection, DbTransaction, EnvironmentRow } from "@pult/db";
 import type {
   ClientTurnRequestId,
   ThreadTurnRequestKind,
@@ -9,13 +9,13 @@ import type {
   Thread,
   ThreadTurnInitiator,
   TurnRequestTarget,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   flattenPromptInputGroups,
   isStandaloneBuiltinClearCommand,
-} from "@bb/domain";
-import type { SendMessageRequest } from "@bb/server-contract";
-import { renderTemplate } from "@bb/templates";
+} from "@pult/domain";
+import type { SendMessageRequest } from "@pult/server-contract";
+import { renderTemplate } from "@pult/templates";
 import type {
   AppDeps,
   LoggedPendingInteractionWorkSessionDeps,

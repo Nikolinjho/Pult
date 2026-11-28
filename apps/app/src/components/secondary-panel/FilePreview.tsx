@@ -11,7 +11,7 @@ import {
 } from "react";
 import { FilePreviewScrollPositionContext } from "./filePreviewScrollPositionContext";
 import { FilePreviewRenderPreviewContext } from "./filePreviewRenderPreviewContext";
-import { Button } from "@bb/shared-ui/button";
+import { Button } from "@pult/shared-ui/button";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -20,19 +20,19 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-} from "@bb/shared-ui/dropdown-menu";
-import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
+} from "@pult/shared-ui/dropdown-menu";
+import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { useElementWidth } from "@/hooks/useElementWidth";
 import { useCompilerSafeVirtualizer } from "@/hooks/useCompilerSafeVirtualizer";
 import { SourceCodeHost } from "@/components/code/SourceCodeHost";
 import {
   COARSE_POINTER_COMPACT_ICON_SIZE_SHRINK_CLASS,
   COARSE_POINTER_TEXT_SM_CLASS,
-} from "@bb/shared-ui/coarse-pointer-sizing";
-import { EmptyStatePanel } from "@bb/shared-ui/empty-state";
+} from "@pult/shared-ui/coarse-pointer-sizing";
+import { EmptyStatePanel } from "@pult/shared-ui/empty-state";
 import { CopyButton } from "@/components/ui/copy-button.js";
-import { Icon } from "@bb/shared-ui/icon";
-import { OpenInEditorButton } from "@bb/shared-ui/open-in-editor-button";
+import { Icon } from "@pult/shared-ui/icon";
+import { OpenInEditorButton } from "@pult/shared-ui/open-in-editor-button";
 import {
   useAppCommandHandler,
   useAppCommandShortcut,
@@ -48,22 +48,22 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@bb/shared-ui/tooltip";
+} from "@pult/shared-ui/tooltip";
 import { copyToClipboardWithToast } from "@/lib/clipboard";
-import { formatByteSize } from "@bb/shared-ui/lib/format-byte-size";
+import { formatByteSize } from "@pult/shared-ui/lib/format-byte-size";
 import { saveFile } from "@/lib/save-file";
 import { openUrlInExternalBrowser } from "@/lib/url-open-routing";
 import type {
   FilePreviewLineRange,
   UnsupportedFilePreviewReason,
-} from "@bb/client-core";
+} from "@pult/client-core";
 import {
   DEFAULT_CODE_OVERFLOW_MODE,
   LINE_WRAP_LABEL,
   type CodeOverflowMode,
   type CodeOverflowModeChangeHandler,
 } from "@/lib/code-overflow-mode";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { cn } from "@pult/shared-ui/lib/utils";
 import { SecondaryPanelSelectionActions } from "./SecondaryPanelSelectionActions.js";
 import {
   FILE_PREVIEW_WRAPPER_STYLE,

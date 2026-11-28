@@ -1,4 +1,4 @@
-import { isImeComposing } from "@bb/shared-ui/lib/ime-keyboard";
+import { isImeComposing } from "@pult/shared-ui/lib/ime-keyboard";
 import {
   createContext,
   useCallback,
@@ -22,10 +22,10 @@ import {
   type AppCommandContextKey,
   type KeyboardCommandId,
   type AppShortcut,
-} from "@bb/domain";
+} from "@pult/domain";
 import { usePluginCommandBindings } from "@/hooks/usePluginCommandBindings";
 import { useSystemConfig } from "@/hooks/queries/system-queries";
-import { getBbDesktopInfo } from "@/lib/bb-desktop";
+import { getPultDesktopInfo } from "@/lib/pult-desktop";
 import {
   browserPlatform,
   isEditableKeyboardTarget,
@@ -112,7 +112,7 @@ export function AppCommandProvider({ children }: { children: ReactNode }) {
   const showKeyboardHints =
     systemConfig.data?.generalSettings?.showKeyboardHints ??
     defaultAppSettings.showKeyboardHints;
-  const isDesktop = getBbDesktopInfo() !== null;
+  const isDesktop = getPultDesktopInfo() !== null;
   const [isShortcutHintModifierHeld, setIsShortcutHintModifierHeld] =
     useState(false);
   const modifierHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
@@ -243,7 +243,7 @@ export function AppCommandProvider({ children }: { children: ReactNode }) {
         }
       }
       if (key === "splitActive") {
-        getBbDesktopInfo()?.setSplitNavigationEnabled?.(sources.size > 0);
+        getPultDesktopInfo()?.setSplitNavigationEnabled?.(sources.size > 0);
       }
       notifyAvailabilityChanged();
     },
@@ -436,7 +436,7 @@ export function AppCommandProvider({ children }: { children: ReactNode }) {
   }, [getShortcutCommand, handleKeyboardEvent]);
 
   useEffect(() => {
-    const desktop = getBbDesktopInfo();
+    const desktop = getPultDesktopInfo();
     if (!desktop?.onAppCommand) return;
     return desktop.onAppCommand((command) => {
       dispatch(command, null);

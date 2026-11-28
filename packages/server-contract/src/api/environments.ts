@@ -5,13 +5,13 @@ import {
   FILE_LIST_QUERY_MAX_LENGTH,
   gitBranchNameSchema,
   jsonValueSchema,
-} from "@bb/domain";
+} from "@pult/domain";
 import { apiErrorSchema } from "../errors.js";
 import {
   environmentProviderInstanceKeySchema,
   pathListIncludeQueryValueSchema,
 } from "./shared.js";
-import { workspaceResolutionFailureSchema } from "@bb/host-daemon-contract/workspace";
+import { workspaceResolutionFailureSchema } from "@pult/host-daemon-contract/workspace";
 
 export const environmentCleanupQuerySchema = z.object({
   recover: z.enum(["true", "false"]).default("false"),

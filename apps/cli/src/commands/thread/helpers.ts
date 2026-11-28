@@ -10,12 +10,12 @@ import {
   type ServiceTier,
   threadParentNotificationsSchema,
   type ThreadParentNotifications,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   DEFAULT_THREAD_WAIT_POLL_INTERVAL_MS,
   DEFAULT_THREAD_WAIT_TIMEOUT_MS,
-} from "@bb/sdk";
-import type { BbSdk } from "@bb/sdk/node";
+} from "@pult/sdk";
+import type { PultSdk } from "@pult/sdk/node";
 import { parseDurationMs } from "../../duration.js";
 
 export const THREAD_WAIT_EXIT_CODE_TIMEOUT = 2;
@@ -114,7 +114,7 @@ async function clientAttachmentMimeType(
 export async function uploadClientAttachmentInputs(args: {
   input: PromptInput[];
   resolveProjectId: () => Promise<string>;
-  sdk: BbSdk;
+  sdk: PultSdk;
 }): Promise<PromptInput[]> {
   const clientPaths = args.input.map((item) =>
     item.type === "localImage" || item.type === "localFile"

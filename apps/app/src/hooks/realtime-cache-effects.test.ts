@@ -2,7 +2,7 @@ import {
   pluginTagScope,
   runTaggedRead,
   taggedQueryOptions,
-} from "@bb/query-tags";
+} from "@pult/query-tags";
 import {
   machineEnvironmentQueryKey,
   archivedThreadsListQueryKey,
@@ -43,8 +43,8 @@ import {
 } from "./queries/query-keys";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryObserver, type QueryClient } from "@tanstack/react-query";
-import { SYSTEM_CHANGE_KINDS } from "@bb/domain";
-import { makeEnvironment } from "@bb/test-helpers/domain-fixtures";
+import { SYSTEM_CHANGE_KINDS } from "@pult/domain";
+import { makeEnvironment } from "@pult/test-helpers/domain-fixtures";
 import { createAppQueryClient } from "@/lib/query-client";
 import { makeSystemConfig } from "@/test/fixtures/system-config";
 import { hasThreadTimelineUnseenEvents } from "./cache-owners/thread-timeline-unseen-events";

@@ -8,7 +8,7 @@ import {
   experimental_getRelativeHostPath as getRelativeHostPath,
   defineRpcContract,
   type BbPluginApi,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { z } from "zod";
 
 const MAX_EDITABLE_BYTES = 8 * 1024 * 1024;
@@ -126,13 +126,13 @@ async function ensureMonacoBundleDir(
   );
   if (staged === undefined) {
     throw new Error(
-      "could not build the Monaco bundle; run `pnpm --filter bb-plugin-monaco-editor build:monaco`",
+      "could not build the Monaco bundle; run `pnpm --filter pult-plugin-monaco-editor build:monaco`",
     );
   }
   return staged;
 }
 
-export default async function plugin(bb: BbPluginApi) {
+export default async function plugin(pult: BbPluginApi) {
   let assetLease: { baseUrl: string; expiresAtMs: number } | null = null;
 
   async function assets() {
@@ -142,9 +142,9 @@ export default async function plugin(bb: BbPluginApi) {
       assetLease.expiresAtMs - now < ASSET_LEASE_REFRESH_MARGIN_MS
     ) {
       const bundleDir = await ensureMonacoBundleDir((message) =>
-        bb.log.info(message),
+        pult.log.info(message),
       );
-      assetLease = await bb.sdk.files.createPreview({
+      assetLease = await pult.sdk.files.createPreview({
         rootPath: bundleDir,
         ttlMs: ASSET_LEASE_TTL_MS,
       });
@@ -160,7 +160,7 @@ export default async function plugin(bb: BbPluginApi) {
       if (source.threadId === null) {
         throw new Error("This thread-storage file has no thread");
       }
-      const { hostId, storageRootPath } = await bb.sdk.threads.storageLocation({
+      const { hostId, storageRootPath } = await pult.sdk.threads.storageLocation({
         threadId: source.threadId,
       });
       return {
@@ -173,7 +173,7 @@ export default async function plugin(bb: BbPluginApi) {
       if (source.projectId === null) {
         throw new Error("This file has no environment or project");
       }
-      const project = await bb.sdk.projects.get({
+      const project = await pult.sdk.projects.get({
         projectId: source.projectId,
       });
       const sources = project.sources;
@@ -195,7 +195,7 @@ export default async function plugin(bb: BbPluginApi) {
     if (source.environmentId === null) {
       throw new Error("This file has no environment to resolve it against");
     }
-    const environment = await bb.sdk.environments.get({
+    const environment = await pult.sdk.environments.get({
       environmentId: source.environmentId,
     });
 
@@ -230,12 +230,12 @@ export default async function plugin(bb: BbPluginApi) {
     return name;
   }
 
-  bb.rpc.register(rpcContract, {
+  pult.rpc.register(rpcContract, {
     assets: () => assets(),
 
     async read({ path: filePath, source }) {
       const target = await resolveTarget(source, filePath);
-      const file = await bb.sdk.files.read(target);
+      const file = await pult.sdk.files.read(target);
 
       if (file.contentEncoding !== "utf8") {
         return {
@@ -260,7 +260,7 @@ export default async function plugin(bb: BbPluginApi) {
 
     async tree({ source }) {
       const target = await resolveTarget(source, ".");
-      const result = await bb.sdk.files.listPaths({
+      const result = await pult.sdk.files.listPaths({
         path: target.rootPath,
         includeFiles: true,
         includeDirectories: true,
@@ -280,14 +280,14 @@ export default async function plugin(bb: BbPluginApi) {
 
     async write({ path: filePath, source, content, expectedSha256 }) {
       const target = await resolveTarget(source, filePath);
-      const result = await bb.sdk.files.write({
+      const result = await pult.sdk.files.write({
         ...target,
         content,
         contentEncoding: "utf8",
         expectedSha256,
       });
       if (result.outcome === "written")
-        bb.internal_DO_NOT_USE_recordPluginUse();
+        pult.internal_DO_NOT_USE_recordPluginUse();
       return result.outcome === "written"
         ? { outcome: "written" as const, sha256: result.sha256 }
         : { outcome: "conflict" as const, currentSha256: result.currentSha256 };

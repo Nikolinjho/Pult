@@ -51,8 +51,8 @@ it("bounds intent parsing work after a script's disqualifying write", () => {
   expect(writeFirstCpuUs).toBeLessThan(readOnlyCpuUs! / 8);
 });
 
-it("keeps bb thread tell parsing linear on unterminated heredocs", () => {
-  const command = `bb thread tell thr_wrkr234567 --message-file - <<'EOF'\n${"x <<a\n".repeat(16_000)}`;
+it("keeps pult thread tell parsing linear on unterminated heredocs", () => {
+  const command = `pult thread tell thr_wrkr234567 --message-file - <<'EOF'\n${"x <<a\n".repeat(16_000)}`;
   const call = (repeat: number) =>
     ({
       command: `${command}${repeat}`,
@@ -96,8 +96,8 @@ it("reuses shell summaries across repeated timeline builds", () => {
 
 it("scans long quoted thread messages in chunks", () => {
   const message = Array.from({ length: 4_000 }, () => "payload").join(" ");
-  const quoted = `bb thread tell thr_wrkr234567 '${message}'`;
-  const escaped = `bb thread tell thr_wrkr234567 ${message.replaceAll(" ", "\\ ")}`;
+  const quoted = `pult thread tell thr_wrkr234567 '${message}'`;
+  const escaped = `pult thread tell thr_wrkr234567 ${message.replaceAll(" ", "\\ ")}`;
   const parse = (command: string) =>
     parseSentThreadMessage({ command, exitCode: 0, status: "completed" });
   for (const command of [quoted, escaped]) {
@@ -116,7 +116,7 @@ it("scans long quoted thread messages in chunks", () => {
   expect(quotedCpuUs).toBeLessThan(escapedCpuUs! / 4);
 });
 
-it("reuses bb thread tell parses across repeated timeline builds", () => {
+it("reuses pult thread tell parses across repeated timeline builds", () => {
   const payload = Array.from({ length: 4_000 }, () => "payload").join(" ");
   const commands = Array.from(
     { length: 64 },

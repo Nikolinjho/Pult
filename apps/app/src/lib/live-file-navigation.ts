@@ -1,10 +1,10 @@
-import type { ExperimentalFileLocation } from "@get-bb/plugin-sdk";
+import type { ExperimentalFileLocation } from "@pult/plugin-sdk";
 export {
   normalizeExperimentalFileOpenOptions,
   normalizeExperimentalFilePreviewOptions,
   normalizeExperimentalLiveFileTarget,
-} from "@get-bb/plugin-sdk/internal/file-navigation-validation";
-import type { FilePreviewLineRange } from "@bb/client-core";
+} from "@pult/plugin-sdk/internal/file-navigation-validation";
+import type { FilePreviewLineRange } from "@pult/client-core";
 
 export function getExperimentalFileLocationStart(
   location: ExperimentalFileLocation | null,

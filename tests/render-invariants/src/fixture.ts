@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { getAppSettings, setAppSettings } from "@bb/db";
+import { getAppSettings, setAppSettings } from "@pult/db";
 import {
   createReuseThread,
   listThreadInteractions,
@@ -115,7 +115,7 @@ export async function startRenderFixture(
 ): Promise<RenderFixture> {
   if (!existsSync(resolve(PROFILING_APP_DIST, "index.html"))) {
     throw new Error(
-      `${PROFILING_APP_DIST}/index.html is missing. Run: pnpm exec turbo run build:profiling --filter=@bb/app`,
+      `${PROFILING_APP_DIST}/index.html is missing. Run: pnpm exec turbo run build:profiling --filter=@pult/app`,
     );
   }
   const harness = await createIntegrationHarness({

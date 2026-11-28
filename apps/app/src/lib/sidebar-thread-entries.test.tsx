@@ -8,8 +8,8 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { makeThreadListEntry } from "@bb/test-helpers/domain-fixtures";
-import type { ThreadListEntry } from "@bb/domain";
+import { makeThreadListEntry } from "@pult/test-helpers/domain-fixtures";
+import type { ThreadListEntry } from "@pult/domain";
 import {
   archivedThreadsListQueryKey,
   sidebarNavigationQueryKey,

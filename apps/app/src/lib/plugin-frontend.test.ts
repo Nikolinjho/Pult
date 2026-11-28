@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as react from "react";
 import * as jsxRuntime from "react/jsx-runtime";
 import clsx from "clsx";
-import { Icon } from "@bb/shared-ui/icon";
-import { RUNTIME_SLOT_BY_SPECIFIER } from "@bb/plugin-build/runtime-shims";
+import { Icon } from "@pult/shared-ui/icon";
+import { RUNTIME_SLOT_BY_SPECIFIER } from "@pult/plugin-build/runtime-shims";
 import {
   createPluginFrontendPageLifecycle,
   installPluginRuntime,

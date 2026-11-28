@@ -7,10 +7,10 @@ import {
   getInstalledPluginRegistration,
   upsertInstalledPlugin,
   type DbConnection,
-} from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
-import type { Logger } from "@bb/logger";
-import { derivePluginId } from "@bb/domain";
+} from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
+import type { Logger } from "@pult/logger";
+import { derivePluginId } from "@pult/domain";
 import { createAiServiceRegistry } from "../../../src/services/ai/ai-service-registry.js";
 import {
   createPluginService,
@@ -33,7 +33,7 @@ const fixtureRoot = resolve(
   "..",
   "fixtures",
   "plugins",
-  "bb-plugin-builtin-fixture",
+  "pult-plugin-builtin-fixture",
 );
 const globals = globalThis as Record<string, unknown>;
 
@@ -162,7 +162,7 @@ describe("store-installed official plugins", () => {
   });
 
   it.each([true, false])(
-    "moves old BB Community provenance to BB Official when autoInstall is %s",
+    "moves old Pult Community provenance to Pult Official when autoInstall is %s",
     async (autoInstall) => {
       upsertInstalledPlugin(db, {
         id: "builtin-fixture",
@@ -199,15 +199,15 @@ describe("store-installed official plugins", () => {
       ).toMatchObject({
         provenance: "catalog",
         catalogEntryId: "fixture",
-        catalogMarketplaceName: "bb-official",
+        catalogMarketplaceName: "pult-official",
       });
       expect(service.list()).toMatchObject([
         {
           id: "builtin-fixture",
           provenance: "catalog",
           catalogEntryId: "fixture",
-          catalogMarketplaceName: "bb-official",
-          publisherLabel: "BB Official",
+          catalogMarketplaceName: "pult-official",
+          publisherLabel: "Pult Official",
           status: "running",
         },
       ]);

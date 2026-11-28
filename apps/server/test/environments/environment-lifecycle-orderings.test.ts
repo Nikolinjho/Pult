@@ -13,9 +13,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
-import { createProjectSource, environments, threads } from "@bb/db";
-import { listEvents } from "@bb/db/testing";
-import { jsonValueSchema, turnScope, type ThreadEvent } from "@bb/domain";
+import { createProjectSource, environments, threads } from "@pult/db";
+import { listEvents } from "@pult/db/testing";
+import { jsonValueSchema, turnScope, type ThreadEvent } from "@pult/domain";
 import {
   HOST_DAEMON_PROTOCOL_VERSION,
   groupHostDaemonEvents,
@@ -23,20 +23,20 @@ import {
   hostDaemonRpcCommandSchema,
   hostDaemonServerWsMessageSchema,
   type HostDaemonRpcCommand,
-} from "@bb/host-daemon-contract";
-import { createBbSdk } from "@bb/sdk/core";
-import { createHttpTransport } from "@bb/sdk/node";
+} from "@pult/host-daemon-contract";
+import { createPultSdk } from "@pult/sdk/core";
+import { createHttpTransport } from "@pult/sdk/node";
 import type {
   BbPluginApi,
   ExperimentalHostSignals,
   PluginRpcContract,
-} from "@get-bb/plugin-sdk";
-import type { ExperimentalHostEntry } from "@get-bb/plugin-sdk/host";
-import { createFakePluginHost } from "@get-bb/plugin-sdk/testing";
+} from "@pult/plugin-sdk";
+import type { ExperimentalHostEntry } from "@pult/plugin-sdk/host";
+import { createFakePluginHost } from "@pult/plugin-sdk/testing";
 import {
   experimental_createHostEntryHarness,
   type ExperimentalHostEntryHarness,
-} from "@get-bb/plugin-sdk/testing/host";
+} from "@pult/plugin-sdk/testing/host";
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -69,10 +69,10 @@ const SETTLE_MAX_TICKS = 16;
 const ORDERING_TIMEOUT_MS = 60_000;
 const QUIESCE_LIMIT_MS = 15_000;
 const GIT_ENV = {
-  GIT_AUTHOR_NAME: "bb",
-  GIT_AUTHOR_EMAIL: "bb@example.com",
-  GIT_COMMITTER_NAME: "bb",
-  GIT_COMMITTER_EMAIL: "bb@example.com",
+  GIT_AUTHOR_NAME: "pult",
+  GIT_AUTHOR_EMAIL: "pult@example.com",
+  GIT_COMMITTER_NAME: "pult",
+  GIT_COMMITTER_EMAIL: "pult@example.com",
   GIT_CONFIG_GLOBAL: "/dev/null",
   GIT_CONFIG_NOSYSTEM: "1",
 };
@@ -136,7 +136,7 @@ interface ThreadSnapshot {
 }
 
 const pluginModuleSchema = z.object({
-  default: z.custom<(bb: BbPluginApi) => Promise<void>>(
+  default: z.custom<(pult: BbPluginApi) => Promise<void>>(
     (value) => typeof value === "function",
   ),
 });
@@ -538,7 +538,7 @@ class Machine {
         requestId,
         command,
         "provision_cancelled",
-        ".bb-env-setup.sh cancelled",
+        ".pult-env-setup.sh cancelled",
       );
     else
       this.reject(
@@ -747,7 +747,7 @@ class World {
   ): Promise<World> {
     const world = new World(harness);
     world.root = await realpath(
-      await mkdtemp(join(tmpdir(), "bb-env-orderings-")),
+      await mkdtemp(join(tmpdir(), "pult-env-orderings-")),
     );
     cleanup(() => rm(world.root, { recursive: true, force: true }));
     for (const name of machineNames) {
@@ -775,7 +775,7 @@ class World {
 
   private async installProviders(): Promise<void> {
     const harness = this.harness;
-    const sdk = createBbSdk({
+    const sdk = createPultSdk({
       transport: createHttpTransport({
         baseUrl: "http://localhost",
         runtime: "node",
@@ -811,7 +811,7 @@ class World {
       });
       await (
         await plugin.server
-      )(fake.bb);
+      )(fake.pult);
       const provider = fake.harness.registrations.environmentProviders.get(
         plugin.providerId,
       );

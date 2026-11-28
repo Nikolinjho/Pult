@@ -5,14 +5,14 @@ import {
   BRANCH_REF_CASES,
   DEFAULT_BRANCH_REF_CASES,
   createBranchRefFixture,
-} from "bb-environment-provider-host/testing/branch-ref-cases";
+} from "pult-environment-provider-host/testing/branch-ref-cases";
 import { afterEach, describe, expect, it } from "vitest";
 import { resolveWorktreeBaseBranch } from "./base-branch.js";
 
 const roots: string[] = [];
 
 async function fixtureRoot(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "bb-worktree-base-ref-"));
+  const root = await mkdtemp(join(tmpdir(), "pult-worktree-base-ref-"));
   roots.push(root);
   return root;
 }

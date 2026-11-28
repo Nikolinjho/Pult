@@ -17,11 +17,11 @@ import {
   useNavigate,
 } from "react-router-dom";
 import { focusManager } from "@tanstack/react-query";
-import type { ProviderInfo } from "@bb/domain";
-import type { SkillSummary } from "@bb/server-contract";
+import type { ProviderInfo } from "@pult/domain";
+import type { SkillSummary } from "@pult/server-contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
-import { makeProviderInfo } from "@bb/test-helpers/domain-fixtures";
+import { makeProviderInfo } from "@pult/test-helpers/domain-fixtures";
 import { sdk } from "@/lib/sdk";
 import {
   buildRegistrySkillReferencePrompt,
@@ -288,12 +288,12 @@ describe("SkillsOverview", () => {
         makeSkill({
           name: "aa-user-skill",
           providers: [],
-          scope: "bb-user",
+          scope: "pult-user",
         }),
         makeSkill({
           name: "zz-official-skill",
           providers: [],
-          scope: "bb-builtin",
+          scope: "pult-builtin",
           manageable: false,
         }),
       ],
@@ -322,7 +322,7 @@ describe("SkillsOverview", () => {
           makeSkill({
             name: "official-skill",
             providers: [],
-            scope: "bb-builtin",
+            scope: "pult-builtin",
             manageable: false,
           }),
           makeSkill({
@@ -335,7 +335,7 @@ describe("SkillsOverview", () => {
           makeSkill({
             name: "user-skill",
             providers: [],
-            scope: "bb-user",
+            scope: "pult-user",
           }),
         ]}
         isLoading={false}
@@ -404,7 +404,7 @@ describe("SkillsOverview", () => {
           makeSkill({
             name: "official-skill",
             providers: [],
-            scope: "bb-builtin",
+            scope: "pult-builtin",
             manageable: false,
           }),
         ]}
@@ -443,7 +443,7 @@ describe("SkillsOverview", () => {
           makeSkill({
             name: "official-skill",
             providers: [],
-            scope: "bb-builtin",
+            scope: "pult-builtin",
             manageable: false,
           }),
           makeSkill({
@@ -495,7 +495,7 @@ describe("SkillsOverview", () => {
           makeSkill({
             name: "official-skill",
             providers: [],
-            scope: "bb-builtin",
+            scope: "pult-builtin",
             manageable: false,
           }),
         ]}
@@ -659,9 +659,9 @@ describe("SkillsOverview", () => {
           }),
           makeSkill({
             id: `skill_${"b".repeat(64)}`,
-            name: "bb-skill",
+            name: "pult-skill",
             providers: [],
-            scope: "bb-user",
+            scope: "pult-user",
           }),
           makeSkill({
             id: `skill_${"c".repeat(64)}`,
@@ -679,17 +679,17 @@ describe("SkillsOverview", () => {
     fireEvent.pointerDown(screen.getByRole("button", { name: /^Filters/ }));
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Shared" }));
     expect(await screen.findByText("shared-skill")).toBeTruthy();
-    expect(screen.queryByText("bb-skill")).toBeNull();
+    expect(screen.queryByText("pult-skill")).toBeNull();
     expect(screen.queryByText("cursor-skill")).toBeNull();
 
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Shared" }));
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Codex" }));
     expect(await screen.findByText("shared-skill")).toBeTruthy();
-    expect(screen.queryByText("bb-skill")).toBeNull();
+    expect(screen.queryByText("pult-skill")).toBeNull();
     expect(screen.queryByText("cursor-skill")).toBeNull();
   });
 
-  it("shows provider skills when the library has no bb skills", async () => {
+  it("shows provider skills when the library has no Pult skills", async () => {
     renderDom(
       <SkillsOverview
         providerRoster={NO_PROVIDER_ROSTER}
@@ -721,9 +721,9 @@ describe("SkillsOverview", () => {
     const initialSkills = [
       makeSkill({
         id: `skill_${"b".repeat(64)}`,
-        name: "bb-skill",
+        name: "pult-skill",
         providers: [],
-        scope: "bb-user",
+        scope: "pult-user",
       }),
       makeSkill({ name: "claude-skill", providers: ["claude-code"] }),
     ];
@@ -746,7 +746,7 @@ describe("SkillsOverview", () => {
 
     await waitFor(() => {
       expect(screen.getByText("claude-skill")).toBeTruthy();
-      expect(screen.queryByText("bb-skill")).toBeNull();
+      expect(screen.queryByText("pult-skill")).toBeNull();
       expect(
         screen.getByRole("button", { name: /Provider: Claude Code/ }),
       ).toBeTruthy();
@@ -759,9 +759,9 @@ describe("SkillsOverview", () => {
           ...initialSkills,
           makeSkill({
             id: `skill_${"c".repeat(64)}`,
-            name: "new-bb-skill",
+            name: "new-pult-skill",
             providers: [],
-            scope: "bb-user",
+            scope: "pult-user",
           }),
         ]}
         isLoading={false}
@@ -772,23 +772,23 @@ describe("SkillsOverview", () => {
     );
 
     expect(screen.getByText("claude-skill")).toBeTruthy();
-    expect(screen.queryByText("new-bb-skill")).toBeNull();
+    expect(screen.queryByText("new-pult-skill")).toBeNull();
   });
 
   it("keeps edit and delete actions in detail rather than overview rows", () => {
     const markup = render({
       skills: [
         makeSkill({
-          name: "bb-skill",
+          name: "pult-skill",
           providers: [],
-          scope: "bb-user",
+          scope: "pult-user",
           manageable: true,
         }),
         makeSkill({ name: "provider-skill" }),
       ],
     });
-    expect(markup).not.toContain('aria-label="Edit bb-skill"');
-    expect(markup).not.toContain('aria-label="Delete bb-skill"');
+    expect(markup).not.toContain('aria-label="Edit pult-skill"');
+    expect(markup).not.toContain('aria-label="Delete pult-skill"');
     expect(markup).not.toContain('aria-label="Edit provider-skill"');
     expect(markup).not.toContain('aria-label="Delete provider-skill"');
   });
@@ -800,7 +800,7 @@ describe("SkillsOverview", () => {
       renderDom(
         <SkillsOverview
           providerRoster={NO_PROVIDER_ROSTER}
-          skills={[makeSkill({ providers: [], scope: "bb-user" })]}
+          skills={[makeSkill({ providers: [], scope: "pult-user" })]}
           isLoading={false}
           hasError={false}
           onCreateSkill={() => {}}
@@ -1239,7 +1239,7 @@ describe("RegistrySkillsBrowsePage", () => {
     });
     fireEvent.click(zuluCreate);
     expect(onFork).toHaveBeenCalledWith(zulu);
-    expect(screen.queryByRole("button", { name: /Save .* to bb/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Save .* to pult/ })).toBeNull();
 
     expect(screen.queryByRole("button", { name: "Sort" })).toBeNull();
     const alphaTitle = screen.getByText("Alpha");
@@ -1436,7 +1436,7 @@ describe("RegistrySkillDetailView reference creation", () => {
     expect(forkButton.textContent).toContain("Fork");
     fireEvent.click(forkButton);
     expect(onFork).toHaveBeenCalledWith(registrySkill);
-    expect(screen.queryByRole("button", { name: /Save .* to bb/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Save .* to pult/ })).toBeNull();
 
     view.rerender(
       <RegistrySkillDetailView
@@ -1444,10 +1444,10 @@ describe("RegistrySkillDetailView reference creation", () => {
         localSkill={makeSkill({
           name: registrySkill.skillId,
           providers: [],
-          scope: "bb-user",
+          scope: "pult-user",
           registrySkillId: registrySkill.id,
         })}
-        localPath="/home/u/.bb/skills/useful-skill/SKILL.md"
+        localPath="/home/u/.pult/skills/useful-skill/SKILL.md"
       />,
     );
     fireEvent.click(
@@ -1462,16 +1462,16 @@ describe("RegistrySkillDetailView reference creation", () => {
 describe("SkillDetailDialogView", () => {
   it("presents a built-in skill as Bundled with Pult without an actions menu", async () => {
     const skill = makeSkill({
-      name: "bb-cli",
+      name: "pult-cli",
       providers: [],
-      scope: "bb-builtin",
+      scope: "pult-builtin",
       manageable: false,
     });
     renderSkillDetailDialog(skill);
 
-    const official = screen.getByLabelText("bb-cli is bundled with Pult");
+    const official = screen.getByLabelText("pult-cli is bundled with Pult");
     expect(official.textContent).toBe("Bundled with Pult");
-    expect(screen.queryByRole("button", { name: "bb-cli actions" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "pult-cli actions" })).toBeNull();
     fireEvent.pointerMove(official);
     expect((await screen.findByRole("tooltip")).textContent).toBe(
       "Ships with Pult",
@@ -1502,7 +1502,7 @@ describe("SkillDetailDialogView", () => {
       accessibleLabel:
         "plugin-notes is included with Skill catalog fixture (Pult plugin)",
       tooltipName: "Skill catalog fixture plugin.",
-      providerIcon: "bb",
+      providerIcon: "pult",
     },
     {
       skill: makeSkill({
@@ -1564,11 +1564,11 @@ describe("SkillDetailDialogView", () => {
 
   it("uses a hoverable copy target and delegates editing to the thread flow", () => {
     const skill = makeSkill({
-      name: "bb-skill",
+      name: "pult-skill",
       providers: [],
-      scope: "bb-user",
+      scope: "pult-user",
       manageable: true,
-      filePath: "/home/u/.bb/skills/bb-skill/SKILL.md",
+      filePath: "/home/u/.pult/skills/pult-skill/SKILL.md",
     });
     const onEdit = vi.fn();
     renderSkillDetailDialog(skill, {
@@ -1578,15 +1578,15 @@ describe("SkillDetailDialogView", () => {
     });
 
     screen.getByRole("button", {
-      name: "Copy skill path: /home/u/.bb/skills/bb-skill",
+      name: "Copy skill path: /home/u/.pult/skills/pult-skill",
     });
-    expect(screen.getByText("~/.bb/skills/bb-skill")).toBeTruthy();
+    expect(screen.getByText("~/.pult/skills/pult-skill")).toBeTruthy();
     expect(screen.queryByText("Bundled with Pult", { exact: true })).toBeNull();
     expect(screen.queryByText("Included", { exact: true })).toBeNull();
     expect(screen.queryByText("Imported", { exact: true })).toBeNull();
     expect(screen.queryByText("Editable", { exact: true })).toBeNull();
     fireEvent.pointerDown(
-      screen.getByRole("button", { name: "bb-skill actions" }),
+      screen.getByRole("button", { name: "pult-skill actions" }),
     );
     fireEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
     expect(onEdit).toHaveBeenCalledOnce();

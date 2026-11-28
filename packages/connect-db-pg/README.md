@@ -7,7 +7,7 @@ binding.
 
 `openConnectDb(env)` returns `{ db, close }`. `db` is a Drizzle node-postgres
 database over one `pg` client on `env.HYPERDRIVE.connectionString`, typed as
-`ConnectDb` from `@bb/connect-db`. The client connects on the first query.
+`ConnectDb` from `@pult/connect-db`. The client connects on the first query.
 Long-lived callers (the TunnelDO presence write, the AI gateway cron) call
 `close()` when done; request handlers leave the socket to the Workers runtime,
 which closes it when the invocation ends.
@@ -18,7 +18,7 @@ which closes it when the invocation ends.
 Timestamps are `bigint` epoch milliseconds in SQL and `Date` in TypeScript.
 `packages/connect-db/migrations/` holds the migrations; see its README.
 
-`pnpm --filter @bb/connect-db-pg run db:migrate` applies pending migrations
+`pnpm --filter @pult/connect-db-pg run db:migrate` applies pending migrations
 with `CONNECT_DB_PG_MIGRATOR_URL` (a direct admin connection, not Hyperdrive)
 and records them in `connect_db_migrations` under an advisory lock.
 `deploy-connect` and `deploy-web` run it before deploying.
@@ -28,17 +28,17 @@ Keep the Hyperdrive origin connection limit below the database's
 
 ## Local development
 
-`pnpm cloud:dev` calls `startCloudDevDatabase()` from `@bb/connect-db-pg/dev`
-unless `BB_CLOUD_DEV_DATABASE_URL` is set. It opens a persistent PGlite data
+`pnpm cloud:dev` calls `startCloudDevDatabase()` from `@pult/connect-db-pg/dev`
+unless `PULT_CLOUD_DEV_DATABASE_URL` is set. It opens a persistent PGlite data
 directory, applies the migrations in process, and serves it over the Postgres
 wire protocol on a fixed loopback port; the workers' Hyperdrive bindings
-connect there as they would to Postgres. With `BB_CLOUD_DEV_DATABASE_URL` it
+connect there as they would to Postgres. With `PULT_CLOUD_DEV_DATABASE_URL` it
 runs `db:migrate` against that database instead. See
 [debugging-and-qa.md](../../docs/debugging-and-qa.md#local-cloud).
 
 A plain `wrangler dev` in `apps/connect` or `apps/ai-gateway` uses the
 binding's `localConnectionString`,
-`postgresql://bb:bb@localhost:5432/bb_connect`; run `db:migrate` against it
+`postgresql://pult:pult@localhost:5432/pult_connect`; run `db:migrate` against it
 first.
 
 ### PGlite wire server
@@ -65,7 +65,7 @@ connection, and two connections preparing the same statement name collide.
 
 ## Tests
 
-`@bb/connect-db-pg/testing` runs the real migrations in PGlite:
+`@pult/connect-db-pg/testing` runs the real migrations in PGlite:
 
 - `createTestConnectDb()` returns a migrated, empty database. The migrated
   data directory is built once per test run (`test/setup/connect-db-template.ts`

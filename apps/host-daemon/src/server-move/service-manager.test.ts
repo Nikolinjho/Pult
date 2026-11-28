@@ -29,8 +29,8 @@ function definition(
     manager,
     path: `/services/${unitName}`,
     unitName,
-    programArguments: ["node", "bb-app", "start"],
-    environment: { BB_DATA_DIR: "/data" },
+    programArguments: ["node", "pult-app", "start"],
+    environment: { PULT_DATA_DIR: "/data" },
     content: "",
   };
 }
@@ -117,7 +117,7 @@ describe("restartService", () => {
         args: [
           "-c",
           LAUNCHD_RESTART_SCRIPT,
-          "bb-server-move-restart",
+          "pult-server-move-restart",
           "gui/501",
           "/Users/me/Library/LaunchAgents/app.getbb.host-daemon.old-me.plist",
         ],
@@ -130,7 +130,7 @@ describe("restartService", () => {
   it.skipIf(process.platform === "win32")(
     "runs launchctl bootout before bootstrap in the helper script",
     async () => {
-      const root = await mkdtemp(join(tmpdir(), "bb-launchd-helper-test-"));
+      const root = await mkdtemp(join(tmpdir(), "pult-launchd-helper-test-"));
       roots.push(root);
       const callsPath = join(root, "calls.log");
       const launchctlPath = join(root, "launchctl");
@@ -145,7 +145,7 @@ describe("restartService", () => {
         [
           "-c",
           LAUNCHD_RESTART_SCRIPT,
-          "bb-server-move-restart",
+          "pult-server-move-restart",
           "gui/501",
           "/Users/me/Library/LaunchAgents/app.plist",
         ],

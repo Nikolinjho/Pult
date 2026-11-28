@@ -5,14 +5,14 @@ import {
 import {
   createApplicationLinkApprovals,
   APPLICATION_LINK_APPROVALS_STORAGE_KEY,
-} from "@bb/domain/application-link-approvals";
+} from "@pult/domain/application-link-approvals";
 import { appQueryClient } from "./app-query-client";
 import {
   createApplicationUrlOpener,
   type ApplicationUrl,
   type ApplicationUrlDecision,
-} from "@bb/domain/application-url";
-import { getBbDesktopInfo } from "./bb-desktop";
+} from "@pult/domain/application-url";
+import { getPultDesktopInfo } from "./pult-desktop";
 import { getNativeShell } from "./native-shell";
 import { appToast } from "@/components/ui/app-toast";
 
@@ -82,17 +82,17 @@ export function openApplicationUrl(url: string): void {
 }
 
 async function dispatchApplicationUrl(url: string): Promise<void> {
-  const desktop = getBbDesktopInfo();
+  const desktop = getPultDesktopInfo();
   if (desktop !== null) {
     if (!desktop.openApplicationUrl)
-      throw new Error("Update the BB desktop app to open application links.");
+      throw new Error("Update the Pult desktop app to open application links.");
     await desktop.openApplicationUrl(url);
     return;
   }
   const native = getNativeShell();
   if (native !== null) {
     if (native.handshake.bridgeVersion < 3)
-      throw new Error("Update the BB mobile app to open application links.");
+      throw new Error("Update the Pult mobile app to open application links.");
     await native.request("open-application", { url });
     return;
   }

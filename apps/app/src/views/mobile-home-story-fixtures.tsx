@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { ThreadListEntry } from "@bb/domain";
+import type { ThreadListEntry } from "@pult/domain";
 import {
   NewThreadPromptBoxUI,
   type NewThreadEnvironmentConfig,
@@ -30,7 +30,7 @@ import { ThreadActionsProvider } from "@/components/thread/ThreadActionsProvider
 import { useComposerDraftFixture } from "@/test/fixtures/composer-draft";
 
 export const projectNamesById = new Map<string, string>([
-  [PROJECT_IDS.bb, PROJECT_NAMES.bb],
+  [PROJECT_IDS.pult, PROJECT_NAMES.pult],
   [PROJECT_IDS.pierre, PROJECT_NAMES.pierre],
 ]);
 
@@ -108,7 +108,7 @@ export const HOME_THREADS: ThreadListEntry[] = [
   }),
 ];
 
-export const MOBILE_RECENTS_VISIBILITY_CLASS = "bb-mobile-story-stage";
+export const MOBILE_RECENTS_VISIBILITY_CLASS = "pult-mobile-story-stage";
 
 const noop = () => {};
 
@@ -127,7 +127,7 @@ const storyWorktree: NewThreadWorktreeConfig = {
 
 const storyProject: NewThreadProjectConfig = {
   projects: STORY_PROJECTS,
-  value: PROJECT_IDS.bb,
+  value: PROJECT_IDS.pult,
   onChange: noop,
 };
 

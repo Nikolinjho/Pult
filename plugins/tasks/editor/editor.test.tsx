@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactElement } from "react";
 import { cleanup, fireEvent, waitFor } from "@testing-library/react";
-import { renderSlot } from "@get-bb/plugin-sdk/testing/app";
+import { renderSlot } from "@pult/plugin-sdk/testing/app";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Editor } from "@tiptap/core";
 import { POINTER_COARSE_QUERY } from "@/components/ui/hooks/use-pointer-coarse";
@@ -62,7 +62,7 @@ describe("markdown round-trip", () => {
     ["task list", "- [ ] open task\n- [x] done task"],
     ["code block", "```ts\nconst answer = 42;\n```"],
     ["blockquote", "> quoted wisdom"],
-    ["link", "Read the [bb guide](https://example.com/guide)."],
+    ["link", "Read the [pult guide](https://example.com/guide)."],
     ["folder link", "Follow [setup](docs/setup.md) first."],
     ["link without a scheme", "See [the repo](github.com/get-bb/bb)."],
     ["image", "![diagram](https://example.com/diagram.png)"],
@@ -163,7 +163,7 @@ describe("links", () => {
   });
 
   it.each([false, true])(
-    "opens web links through the bb URL handler (read-only: %s)",
+    "opens web links through the Pult URL handler (read-only: %s)",
     async (readOnly) => {
       const slot = renderSlot(
         { component: TasksEditor },
@@ -220,7 +220,7 @@ describe("mention extension", () => {
       const pill = editor.view.dom.querySelector(
         '[data-task-mention="TSK-42"]',
       );
-      expect(pill?.classList.contains("bb-tasks-mention")).toBe(true);
+      expect(pill?.classList.contains("pult-tasks-mention")).toBe(true);
       expect(pill?.textContent).toBe("TSK-42");
       editor.commands.setContent("[docs](https://example.com)");
       expect(findMentions()).toEqual([]);
@@ -344,9 +344,9 @@ describe("thread mention extension", () => {
       const pill = editor.view.dom.querySelector(
         '[data-thread-mention="thr_a82u8wp8qq"]',
       );
-      expect(pill?.classList.contains("bb-tasks-thread-mention")).toBe(true);
+      expect(pill?.classList.contains("pult-tasks-thread-mention")).toBe(true);
       expect(pill?.textContent).toBe("Fix login flow");
-      expect(pill?.querySelector("svg.bb-tasks-mention-icon")).toBeTruthy();
+      expect(pill?.querySelector("svg.pult-tasks-mention-icon")).toBeTruthy();
       expect(editor.storage.markdown.getMarkdown()).toBe(
         "See [Fix login flow](bbthread://thr_a82u8wp8qq).",
       );

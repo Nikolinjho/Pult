@@ -1,11 +1,11 @@
 import type {
   SystemExecutionOptionsQuery,
   SystemExecutionOptionsResponse,
-} from "@bb/server-contract";
-import type { BbSdkTransport } from "../transport.js";
+} from "@pult/server-contract";
+import type { PultSdkTransport } from "../transport.js";
 
 export interface CreateSdkAreaArgs {
-  transport: BbSdkTransport;
+  transport: PultSdkTransport;
 }
 
 type SignalRequestOptions = { init: { signal: AbortSignal } };
@@ -17,7 +17,7 @@ export function signalRequestArgs(
 }
 
 export async function readExecutionOptions(
-  transport: BbSdkTransport,
+  transport: PultSdkTransport,
   input: Omit<SystemExecutionOptionsQuery, "preferCached"> & {
     preferCached?: boolean;
     signal?: AbortSignal;

@@ -2,7 +2,7 @@ import type {
   SystemAppUpdateAvailable,
   SystemAppUpdateRevision,
   SystemAppUpdateStatus,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { ApiError } from "../../errors.js";
 import type { ServerLogger } from "../../types.js";
 import type { ServerChangedMessage } from "../../ws/hub.js";
@@ -178,7 +178,7 @@ export function createScheduledAppUpdateService(args: {
       if (!startInFlight) {
         args.logger.info(
           { runningThreadCount },
-          "Deferred the scheduled bb update until threads finish again",
+          "Deferred the scheduled Pult update until threads finish again",
         );
       }
       starting = null;
@@ -223,13 +223,13 @@ export function createScheduledAppUpdateService(args: {
         if (starting === schedule) {
           args.logger.info(
             { requestedAt: schedule.requestedAt },
-            "Starting the bb update scheduled for when threads finish",
+            "Starting the Pult update scheduled for when threads finish",
           );
         }
       } catch (error) {
         args.logger.warn(
           { error: errorMessage(error) },
-          "Could not start the scheduled bb update",
+          "Could not start the scheduled Pult update",
         );
       }
       args.notifyChanged();
@@ -285,7 +285,7 @@ export function createScheduledAppUpdateService(args: {
         checkIdle(runningThreadCount);
         args.logger.info(
           { requiredIdleMs: autoIdleMs },
-          "Scheduled the automatic bb update for when bb has been idle long enough",
+          "Scheduled the automatic Pult update for when Pult has been idle long enough",
         );
         args.notifyChanged();
         return withSchedule(current);
@@ -295,7 +295,7 @@ export function createScheduledAppUpdateService(args: {
     if (waiting === schedule) {
       args.logger.info(
         { runningThreadCount: status.runningThreadCount },
-        "Scheduled the bb update for when threads finish",
+        "Scheduled the Pult update for when threads finish",
       );
     }
     args.notifyChanged();
@@ -317,13 +317,13 @@ export function createScheduledAppUpdateService(args: {
       if (skipReason !== null) {
         args.logger.debug(
           { reason: skipReason },
-          "Not starting an automatic bb update",
+          "Not starting an automatic Pult update",
         );
         return;
       }
       args.logger.info(
         { targetVersion: status.available?.version ?? null },
-        "Found a bb update; updating once bb has been idle long enough",
+        "Found a Pult update; updating once Pult has been idle long enough",
       );
       await scheduleNow("automatic");
     });
@@ -332,7 +332,7 @@ export function createScheduledAppUpdateService(args: {
     void checkForUpdate().catch((error: unknown) => {
       args.logger.warn(
         { error: errorMessage(error) },
-        "Could not start an automatic bb update",
+        "Could not start an automatic Pult update",
       );
     });
   };
@@ -392,7 +392,7 @@ export function createScheduledAppUpdateService(args: {
         }
         args.logger.info(
           { skippedVersion: status.available?.version ?? null },
-          "Cancelled the scheduled bb update",
+          "Cancelled the scheduled Pult update",
         );
         args.notifyChanged();
       }
@@ -418,14 +418,14 @@ export function createScheduledAppUpdateService(args: {
       args.logger.info(
         { autoUpdate },
         autoUpdate
-          ? "Turned on automatic bb updates"
-          : "Turned off automatic bb updates",
+          ? "Turned on automatic pult updates"
+          : "Turned off automatic pult updates",
       );
       if (!autoUpdate && waiting !== null) {
         waiting = null;
         clearSettleTimer();
         args.logger.info(
-          "Dropped the waiting bb update because automatic updates are off",
+          "Dropped the waiting Pult update because automatic updates are off",
         );
       }
       args.notifyChanged();

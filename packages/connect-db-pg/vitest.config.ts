@@ -9,7 +9,7 @@ export default defineWorkspaceTestConfig({
     globalSetup: ["test/setup/connect-db-template.ts"],
     projects: sharedWorkerProjects({
       pkgDir: __dirname,
-      name: "@bb/connect-db-pg",
+      name: "@pult/connect-db-pg",
       include: ["test/**/*.test.ts"],
     }),
   },

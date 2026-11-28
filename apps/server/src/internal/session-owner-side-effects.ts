@@ -4,13 +4,13 @@ import {
   listActiveHostThreads,
   listHostThreadIdsWithInterruptiblePendingInteractions,
   type HostDaemonSessionRow,
-} from "@bb/db";
+} from "@pult/db";
 import type {
   HostDaemonActiveThread,
   HostDaemonInteractiveRequestKey,
   HostDaemonOpenThreadWork,
   HostDaemonSessionCloseReason,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { HOST_RECONNECT_GRACE_MS, LEASE_TIMEOUT_MS } from "../constants.js";
 import type {
   AppDeps,

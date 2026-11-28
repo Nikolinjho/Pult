@@ -5,12 +5,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   renderSlot,
   type PluginRpcTestHandlers,
-} from "@get-bb/plugin-sdk/testing/app";
+} from "@pult/plugin-sdk/testing/app";
 import type {
   ExperimentalLiveFileTarget,
   ExperimentalThreadTabProps,
-} from "@get-bb/plugin-sdk/app";
-import type { JsonValue } from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk/app";
+import type { JsonValue } from "@pult/plugin-sdk";
 import { makeWorkspaceStatus } from "../../testing.js";
 import { gitRpcContract } from "../../rpc-contract.js";
 import type { GitStatusRow } from "../../contract.js";
@@ -89,7 +89,7 @@ function renderTab(
     {
       rpc: { ...RPC, ...rpc } as PluginRpcTestHandlers<typeof gitRpcContract>,
       experimental_rpcContract: gitRpcContract,
-      pluginId: "bb--git",
+      pluginId: "pult--git",
       sdk: SDK as never,
       ...slotOptions,
     },
@@ -139,7 +139,7 @@ describe("useDiffTabVisible", () => {
           typeof gitRpcContract
         >,
         experimental_rpcContract: gitRpcContract,
-        pluginId: "bb--git",
+        pluginId: "pult--git",
       },
     );
     await waitFor(() =>

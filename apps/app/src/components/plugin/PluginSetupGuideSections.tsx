@@ -1,7 +1,7 @@
 import type {
   InternalDoNotUseSetupFailureDetail,
   InternalDoNotUseSetupFailureStage,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import { usePluginSlotKind } from "@/lib/plugin-slots";
 import { PluginSlotMount } from "./PluginSlotMount";
 

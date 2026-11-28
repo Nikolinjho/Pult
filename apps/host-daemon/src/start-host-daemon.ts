@@ -1,13 +1,13 @@
-import { hostToolchain } from "@bb/process-utils";
+import { hostToolchain } from "@pult/process-utils";
 import { randomUUID } from "node:crypto";
 import { dirname } from "node:path";
-import { loadHostDaemonStartConfig } from "@bb/config/host-daemon";
+import { loadHostDaemonStartConfig } from "@pult/config/host-daemon";
 import {
   createHostWatcher,
   createSubprocessParcelWatcherBackend,
   setParcelWatcherBackend,
-} from "@bb/host-watcher";
-import { createLogger } from "@bb/logger";
+} from "@pult/host-watcher";
+import { createLogger } from "@pult/logger";
 import { createHostDaemonApp } from "./app.js";
 import {
   readHostAuthState,
@@ -24,8 +24,8 @@ import { ServerResponseError } from "./server-client.js";
 import {
   prepareRuntimeShellEnv,
   resolvePowerShellExecutionPolicyDefault,
-  resolveBbExecutablePathInDirectory,
-  resolveLocalBbExecutablePath,
+  resolvePultExecutablePathInDirectory,
+  resolveLocalPultExecutablePath,
 } from "./runtime-shell-env.js";
 import type { HostDaemonLogger } from "./logger.js";
 import {
@@ -36,7 +36,7 @@ import {
 interface StartHostDaemonOptions {
   enrollKey?: string;
   hostId?: string;
-  bbExecutableDirectory?: string;
+  pultExecutableDirectory?: string;
   bridgeBundleDir?: string;
   serverHeaders?: Record<string, string>;
   autoUpdate?: boolean;
@@ -81,7 +81,7 @@ export async function startHostDaemon(
     });
     const instanceId = randomUUID();
     const serverUrl = resolveServerUrl({
-      providedServerUrl: hostDaemonConfig.BB_SERVER_URL,
+      providedServerUrl: hostDaemonConfig.PULT_SERVER_URL,
     });
     if (!serverUrl) {
       throw new Error("Host daemon server URL is required");
@@ -105,7 +105,7 @@ export async function startHostDaemon(
             options.enrollKey ??
             (() => {
               throw new Error(
-                `Missing host bootstrap material. Provide BB_HOST_ENROLL_KEY or populate ${dataDir}/auth.json first.`,
+                `Missing host bootstrap material. Provide PULT_HOST_ENROLL_KEY or populate ${dataDir}/auth.json first.`,
               );
             })(),
         })
@@ -120,13 +120,13 @@ export async function startHostDaemon(
     }
 
     const localApiConfig = resolveHostDaemonLocalApiConfig({
-      hostDaemonPort: hostDaemonConfig.BB_HOST_DAEMON_PORT,
+      hostDaemonPort: hostDaemonConfig.PULT_HOST_DAEMON_PORT,
     });
-    const bbExecutablePath =
-      options.bbExecutableDirectory !== undefined
-        ? resolveBbExecutablePathInDirectory(options.bbExecutableDirectory)
-        : await resolveLocalBbExecutablePath();
-    const bbExecutableDirectory = dirname(bbExecutablePath);
+    const pultExecutablePath =
+      options.pultExecutableDirectory !== undefined
+        ? resolvePultExecutablePathInDirectory(options.pultExecutableDirectory)
+        : await resolveLocalPultExecutablePath();
+    const pultExecutableDirectory = dirname(pultExecutablePath);
     const logger = createLogger({
       component: "host-daemon",
       base: { serverUrl },
@@ -156,8 +156,8 @@ export async function startHostDaemon(
     const resolveRuntimeShellEnv = async () => {
       await hostToolchain.refresh();
       return prepareRuntimeShellEnv({
-        bbExecutableDirectory,
-        bbExecutablePath,
+        pultExecutableDirectory,
+        pultExecutablePath,
         hostDaemonPort: localApiConfig.port,
         inheritedPath: hostToolchain.environment().PATH,
         powershellExecutionPolicy:
@@ -179,10 +179,10 @@ export async function startHostDaemon(
       hostName: identity.hostName,
       instanceId,
       appUrl:
-        hostDaemonConfig.BB_APP_URL === ""
+        hostDaemonConfig.PULT_APP_URL === ""
           ? undefined
-          : hostDaemonConfig.BB_APP_URL,
-      devAppPort: hostDaemonConfig.BB_DEV_APP_PORT,
+          : hostDaemonConfig.PULT_APP_URL,
+      devAppPort: hostDaemonConfig.PULT_DEV_APP_PORT,
       logger,
       releaseLock,
       localApiConfig,

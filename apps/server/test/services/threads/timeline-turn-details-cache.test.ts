@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildThreadTimelineTurnDetailsFromEvents } from "@bb/thread-view";
-import { turnScope } from "@bb/domain";
-import { getLatestThreadSequence, insertEvents, noopNotifier } from "@bb/db";
-import type { TimelineRow } from "@bb/server-contract";
+import { buildThreadTimelineTurnDetailsFromEvents } from "@pult/thread-view";
+import { turnScope } from "@pult/domain";
+import { getLatestThreadSequence, insertEvents, noopNotifier } from "@pult/db";
+import type { TimelineRow } from "@pult/server-contract";
 import { buildTimelineTurnSummaryDetails } from "../../../src/services/threads/timeline.js";
 import {
   appendRows,
@@ -12,8 +12,8 @@ import {
   type TestThread,
 } from "../../helpers/timeline-cache-fixture.js";
 
-vi.mock("@bb/thread-view", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@bb/thread-view")>();
+vi.mock("@pult/thread-view", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@pult/thread-view")>();
   return {
     ...original,
     buildThreadTimelineTurnDetailsFromEvents: vi.fn(

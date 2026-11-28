@@ -1,4 +1,4 @@
-import { getAppSettings, getQueuedThreadStartMessage, getThread } from "@bb/db";
+import { getAppSettings, getQueuedThreadStartMessage, getThread } from "@pult/db";
 import {
   DEFAULT_SERVICE_TIER,
   isStandardReasoningLevel,
@@ -12,7 +12,7 @@ import {
   type ServiceTier,
   type ThreadExecutionSource,
   type Thread,
-} from "@bb/domain";
+} from "@pult/domain";
 import { ApiError } from "../../errors.js";
 import type { AppDeps } from "../../types.js";
 import type { ProviderRegistryService } from "../providers/provider-registry.js";

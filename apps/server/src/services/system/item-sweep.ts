@@ -4,7 +4,7 @@ import {
   listSweepItemFailures,
   persistedRetryExhausted,
   upsertSweepItemFailure,
-} from "@bb/db";
+} from "@pult/db";
 import type { AppDeps } from "../../types.js";
 import {
   SWEEP_ITEM_RETRY_DELAYS_MS,
@@ -93,7 +93,7 @@ function recordSweepFailure(
   if (attempts === SWEEP_ITEM_RETRY_DELAYS_MS.length + 1) {
     deps.logger.error(
       log,
-      "Sweep item needs recovery; retrying hourly until it succeeds or bb server sweeps retry",
+      "Sweep item needs recovery; retrying hourly until it succeeds or pult server sweeps retry",
     );
   } else if (persistedRetryExhausted(SWEEP_ITEM_RETRY_DELAYS_MS, attempts)) {
     deps.logger.warn(log, "Sweep item still needs recovery; retrying hourly");

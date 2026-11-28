@@ -5,23 +5,23 @@ import {
   type TextFilePreviewKind,
 } from "./FilePreview";
 import { useEffect, useMemo } from "react";
-import { BbSourceCodeSplit } from "@/components/code/BbSourceCodeSplit";
+import { PultSourceCodeSplit } from "@/components/code/PultSourceCodeSplit";
 import { hashSourceContents } from "@/components/code/source-code-budget";
 import { useRequestPierreWorkerPool } from "@/lib/pierre-worker-pool-gate";
 import type { MarkdownLinkRouting } from "@/components/ui/markdown-link-routing.js";
 import { asHttpError, getHttpErrorMessage } from "@/lib/http-error";
-import { extractErrorMessage } from "@bb/core-ui";
+import { extractErrorMessage } from "@pult/core-ui";
 import type {
   FilePreview,
   FilePreviewLineRange,
   TextFilePreview,
-} from "@bb/client-core";
+} from "@pult/client-core";
 import {
   FILE_PREVIEW_HTML_AUTO_RENDER_MAX_BYTES,
   isCsvFilePreview,
   isHtmlFilePreviewPath,
   isMarkdownFilePreview,
-} from "@bb/client-core";
+} from "@pult/client-core";
 
 const GENERIC_HTML_IFRAME_SANDBOX = "allow-scripts";
 
@@ -190,7 +190,7 @@ export function SecondaryPanelFilePreview({
 }: SecondaryPanelFilePreviewProps) {
   const requestCodeWorkers = useRequestPierreWorkerPool();
   useEffect(() => {
-    void BbSourceCodeSplit.preload();
+    void PultSourceCodeSplit.preload();
     requestCodeWorkers();
   }, [requestCodeWorkers]);
   const state = useMemo(

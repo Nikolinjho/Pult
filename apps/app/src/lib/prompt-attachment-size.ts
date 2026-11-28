@@ -1,5 +1,5 @@
-import { PROMPT_ATTACHMENT_MAX_BYTES } from "@bb/domain";
-import { BbHttpError } from "@/lib/sdk";
+import { PROMPT_ATTACHMENT_MAX_BYTES } from "@pult/domain";
+import { PultHttpError } from "@/lib/sdk";
 
 export class PromptAttachmentSizeError extends Error {
   constructor(message: string) {
@@ -27,7 +27,7 @@ export async function uploadWithinPromptAttachmentLimit<T>(
     return await upload();
   } catch (error) {
     if (
-      error instanceof BbHttpError &&
+      error instanceof PultHttpError &&
       error.status === 413 &&
       error.body === null
     ) {

@@ -3,13 +3,13 @@
   "name": "breadcrumb",
   "type": "registry:ui",
   "title": "breadcrumb",
-  "description": "BB ui \"breadcrumb\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"breadcrumb\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "dependencies": [
     "@radix-ui/react-slot"
   ],
   "registryDependencies": [
-    "@bb/icon",
-    "@bb/utils"
+    "@pult/icon",
+    "@pult/utils"
   ],
   "files": [
     {

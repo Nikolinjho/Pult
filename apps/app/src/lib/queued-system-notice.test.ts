@@ -1,4 +1,4 @@
-import { makeThreadQueuedMessage } from "@bb/test-helpers/domain-fixtures";
+import { makeThreadQueuedMessage } from "@pult/test-helpers/domain-fixtures";
 import { describe, expect, it } from "vitest";
 import {
   isTransientSystemNotice,
@@ -8,7 +8,7 @@ import {
 const notice = { kind: "child-completed" as const, subject: null };
 
 describe("visibleQueuedMessages", () => {
-  it("hides bb notices that are still collecting or being delivered", () => {
+  it("hides Pult notices that are still collecting or being delivered", () => {
     const collecting = makeThreadQueuedMessage({
       id: "collecting",
       systemNotice: notice,
@@ -30,7 +30,7 @@ describe("visibleQueuedMessages", () => {
     ).toEqual(["user"]);
   });
 
-  it("keeps bb notices that are stuck or failed", () => {
+  it("keeps Pult notices that are stuck or failed", () => {
     expect(
       isTransientSystemNotice(
         makeThreadQueuedMessage({

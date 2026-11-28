@@ -1,4 +1,4 @@
-import type { BbDesktopInfo } from "@bb/desktop-contract";
+import type { PultDesktopInfo } from "@pult/desktop-contract";
 
 export function getDesktopVersion(version: string | undefined): string {
   if (version === undefined || version.length === 0) {
@@ -7,9 +7,9 @@ export function getDesktopVersion(version: string | undefined): string {
   return version;
 }
 
-export function resolveBbDesktopPlatform(
+export function resolvePultDesktopPlatform(
   platform: NodeJS.Platform,
-): BbDesktopInfo["platform"] {
+): PultDesktopInfo["platform"] {
   if (platform === "darwin") {
     return "macos";
   }

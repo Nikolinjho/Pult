@@ -1,4 +1,4 @@
-import { LEGACY_SDK_SPECIFIERS } from "@bb/config/legacy-names";
+import { LEGACY_SDK_SPECIFIERS } from "@pult/config/legacy-names";
 import { PLUGIN_SDK_PACKAGE_NAME } from "./plugin-sdk-install.js";
 import { RUNTIME_SLOT_BY_SPECIFIER } from "./runtime-shims.mjs";
 
@@ -29,7 +29,7 @@ export const PLUGIN_SDK_INSTALL_PATH_PATTERN = new RegExp(
   ).join("|")})[\\\\/]`,
 );
 
-export const PLUGIN_SDK_HOST_FALLBACK_SPECIFIER = "@get-bb/plugin-sdk/host";
+export const PLUGIN_SDK_HOST_FALLBACK_SPECIFIER = "@pult/plugin-sdk/host";
 
 const PLUGIN_SDK_HOST_FALLBACK_EXPORTS: ReadonlySet<string> = new Set([
   "experimental_defineHostEntry",

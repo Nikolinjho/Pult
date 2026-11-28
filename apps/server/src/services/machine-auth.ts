@@ -9,8 +9,8 @@ import {
   disableEnabledAuthApiKeysForHost,
   insertAuthUserIfMissing,
   type DbConnection,
-} from "@bb/db";
-import { readOrCreateSecretFile } from "@bb/secret-storage";
+} from "@pult/db";
+import { readOrCreateSecretFile } from "@pult/secret-storage";
 import { z } from "zod";
 import type { ServerLogger } from "../types.js";
 import { runSerialized } from "./lib/async-deduper.js";
@@ -21,8 +21,8 @@ export const DAEMON_HOST_CONFIG_ID = "daemon-host";
 const ENROLL_KEY_TTL_SECONDS = 60 * 15;
 const DAEMON_KEY_CACHE_TTL_MS = 30_000;
 const DAEMON_KEY_CACHE_MAX_ENTRIES = 1024;
-const MACHINE_AUTH_SYSTEM_USER_ID = "bb-machine-auth-system-user";
-const MACHINE_AUTH_SYSTEM_USER_EMAIL = "machine-auth@bb.internal";
+const MACHINE_AUTH_SYSTEM_USER_ID = "pult-machine-auth-system-user";
+const MACHINE_AUTH_SYSTEM_USER_EMAIL = "machine-auth@pult.internal";
 const MACHINE_AUTH_SYSTEM_USER_NAME = "Machine Auth System";
 
 const machineAuthSchema = {

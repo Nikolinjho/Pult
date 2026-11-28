@@ -3,7 +3,7 @@ import {
   experimental_unansweredInteractionWarning,
   type ThreadDelta,
   type UnansweredInteractionCause,
-} from "@get-bb/plugin-sdk/provider-bridge";
+} from "@pult/plugin-sdk/provider-bridge";
 import type { z } from "zod";
 import {
   PI_EXTENSION_UI_KIND,

@@ -5,13 +5,13 @@ import type {
   UiPreferenceEntry,
   UiPreferenceKey,
   UiPreferenceValue,
-} from "@bb/domain";
-import type { UiPreferencesResponse } from "@bb/server-contract";
+} from "@pult/domain";
+import type { UiPreferencesResponse } from "@pult/server-contract";
 import { appToast } from "@/components/ui/app-toast";
 import { invalidateUiPreferences } from "@/hooks/cache-owners/system-cache-effects";
 import { uiPreferencesQueryOptions } from "@/hooks/queries/system-queries";
 import { getMutationErrorMessage } from "@/lib/mutation-errors";
-import { BbHttpError, sdk } from "../sdk";
+import { PultHttpError, sdk } from "../sdk";
 
 type JotaiStore = ReturnType<typeof getDefaultStore>;
 
@@ -187,7 +187,7 @@ function refetchUiPreferences(
 }
 
 function isUiPreferenceConflict(error: unknown): boolean {
-  return error instanceof BbHttpError && error.status === 409;
+  return error instanceof PultHttpError && error.status === 409;
 }
 
 async function writeUiPreference<Key extends UiPreferenceKey>(

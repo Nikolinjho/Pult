@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { CompactViewportOverrideProvider } from "@bb/shared-ui/hooks/use-compact-viewport";
+import { CompactViewportOverrideProvider } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { createStore, Provider } from "jotai";
 import { splitLayoutAtom, maximizedPaneIdAtom } from "@/lib/split-layout/atoms";
 import type { QueryClient } from "@tanstack/react-query";
@@ -27,7 +27,7 @@ import {
   type PluginListItem,
 } from "@/hooks/queries/plugin-settings-queries";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
-import { TooltipProvider } from "@bb/shared-ui/tooltip";
+import { TooltipProvider } from "@pult/shared-ui/tooltip";
 import {
   resetPluginSlotStoreForTest,
   setPluginSlotRegistrations,
@@ -57,20 +57,20 @@ import {
   AppCommandProvider,
   useAppCommandRunner,
 } from "@/components/commands/AppCommandProvider";
-import { getFixedPanelTabsStateStorageKey } from "@bb/client-core";
+import { getFixedPanelTabsStateStorageKey } from "@pult/client-core";
 import { resetFixedPanelTabsStateForTest } from "@/lib/fixed-panel-tabs";
 import { getFocusedAppPanelController } from "@/lib/app-navigation-host";
 import { createPluginPanelController } from "@/lib/plugin-panel-controller";
-import type { ExperimentalOpenTabOptions } from "@get-bb/plugin-sdk";
-import { createBbDesktopApi } from "@/test/bb-desktop-test-utils";
-import type { BbDesktopCloseWindowRequestHandler } from "@bb/desktop-contract";
+import type { ExperimentalOpenTabOptions } from "@pult/plugin-sdk";
+import { createPultDesktopApi } from "@/test/pult-desktop-test-utils";
+import type { PultDesktopCloseWindowRequestHandler } from "@pult/desktop-contract";
 
 function seedBrowseTabs(
   tabs: readonly string[],
   activePluginId: string | null,
 ) {
   window.localStorage.setItem(
-    "bb.plugins.workspace.tabs",
+    "pult.plugins.workspace.tabs",
     JSON.stringify({ tabs, activePluginId }),
   );
 }
@@ -113,8 +113,8 @@ vi.mock(
 const GITHUB_PLUGIN = makePluginListItem({
   id: "github",
   source: "builtin:github",
-  rootDir: "/Users/you/.bb/plugins/github",
-  description: "Browse GitHub issues and pull requests in BB.",
+  rootDir: "/Users/you/.pult/plugins/github",
+  description: "Browse GitHub issues and pull requests in Pult.",
   name: "GitHub",
   icon: "Github",
   app: { hasApp: true, bundle: null },
@@ -126,10 +126,10 @@ const GITHUB_PLUGIN = makePluginListItem({
 
 const GITHUB_CATALOG_ENTRY = {
   entryId: "github",
-  marketplace: "bb-official",
+  marketplace: "pult-official",
   pluginId: "github",
   displayName: "GitHub",
-  description: "Browse GitHub issues and pull requests in BB.",
+  description: "Browse GitHub issues and pull requests in Pult.",
   icon: "Github",
   iconUrl: null,
   iconTinted: false,
@@ -139,7 +139,7 @@ const GITHUB_CATALOG_ENTRY = {
   source: "builtin:github",
   repositoryUrl: null,
   marketplaceDisplayName: "Bundled with Pult",
-  publisherKey: "bb-official",
+  publisherKey: "pult-official",
   publisherLabel: "Bundled with Pult",
   official: true,
   listings: [],
@@ -238,7 +238,7 @@ afterEach(() => {
   resetPluginSlotStoreForTest();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  delete window.bbDesktop;
+  delete window.pultDesktop;
 });
 
 function ClosePluginCommand({
@@ -263,9 +263,9 @@ describe("Installed plugin close arbitration", () => {
   ] as const)(
     "closes active details before window fallback via %s (compact: %s)",
     async (entryPoint, compact) => {
-      const handlers = new Set<BbDesktopCloseWindowRequestHandler>();
-      window.bbDesktop = {
-        ...createBbDesktopApi({
+      const handlers = new Set<PultDesktopCloseWindowRequestHandler>();
+      window.pultDesktop = {
+        ...createPultDesktopApi({
           platform: "macos",
           version: "0.0.0-test",
           lastCheckedAt: null,
@@ -326,7 +326,7 @@ describe("Installed plugin close arbitration", () => {
         return handled;
       };
       expect(
-        window.localStorage.getItem("bb.plugins.workspace.tabs"),
+        window.localStorage.getItem("pult.plugins.workspace.tabs"),
       ).toBeNull();
       expect(getFocusedAppPanelController()?.getTabs()).toMatchObject({
         open: true,
@@ -370,7 +370,7 @@ describe("PluginDetail official catalog lifecycle", () => {
     expect(screen.getAllByText("Bundled with Pult").length).toBeGreaterThan(0);
     expect(screen.queryByText("Developer tools")).toBeNull();
     expect(
-      screen.getByText("Browse GitHub issues and pull requests in BB."),
+      screen.getByText("Browse GitHub issues and pull requests in Pult."),
     ).toBeTruthy();
     expect(screen.queryByText("Capabilities")).toBeNull();
     expect(container.querySelector('[data-icon="Github"]')).not.toBeNull();
@@ -384,7 +384,7 @@ describe("PluginDetail official catalog lifecycle", () => {
       <CatalogPluginDetail
         entry={{
           ...GITHUB_CATALOG_ENTRY,
-          repositoryUrl: "https://github.com/acme/bb-github",
+          repositoryUrl: "https://github.com/acme/pult-github",
         }}
         onInstall={() => {}}
         catalogEntries={[]}
@@ -393,9 +393,9 @@ describe("PluginDetail official catalog lifecycle", () => {
     );
 
     const link = screen.getByRole("link", {
-      name: /github\.com\/acme\/bb-github/u,
+      name: /github\.com\/acme\/pult-github/u,
     });
-    expect(link.getAttribute("href")).toBe("https://github.com/acme/bb-github");
+    expect(link.getAttribute("href")).toBe("https://github.com/acme/pult-github");
     expect(link.getAttribute("target")).toBe("_blank");
   });
 
@@ -455,7 +455,7 @@ describe("PluginDetail official catalog lifecycle", () => {
     const incompatibleEntry = {
       ...GITHUB_CATALOG_ENTRY,
       compatible: false,
-      incompatibleReason: "Requires bb 0.20 or newer.",
+      incompatibleReason: "Requires Pult 0.20 or newer.",
     };
     renderWithQueryClient(
       <>
@@ -482,7 +482,7 @@ describe("PluginDetail official catalog lifecycle", () => {
       "This plugin needs a newer version of Pult",
     );
     expect(compatibilityStatus.textContent).toContain(
-      "Requires bb 0.20 or newer.",
+      "Requires Pult 0.20 or newer.",
     );
     expect(
       screen
@@ -507,7 +507,7 @@ describe("PluginDetail official catalog lifecycle", () => {
 
     expect(screen.getByRole("heading", { name: "Details" })).toBeTruthy();
     expect(
-      screen.getByText("Browse GitHub issues and pull requests in BB."),
+      screen.getByText("Browse GitHub issues and pull requests in Pult."),
     ).toBeTruthy();
     const meta = screen.getByText("0.1.0");
     expect(
@@ -515,7 +515,7 @@ describe("PluginDetail official catalog lifecycle", () => {
         .closest("[data-resource-detail-section]")
         ?.getAttribute("data-resource-detail-section"),
     ).toBe("release");
-    expect(screen.queryByText("~/.bb/plugins/github")).toBeNull();
+    expect(screen.queryByText("~/.pult/plugins/github")).toBeNull();
     expect(
       screen.queryByRole("button", { name: /Copy plugin path/u }),
     ).toBeNull();
@@ -552,7 +552,7 @@ describe("PluginDetail official catalog lifecycle", () => {
 
     expect(screen.getByText("Installed", { selector: "dt" })).toBeTruthy();
     expect(screen.getByText("Install date unavailable")).toBeTruthy();
-    expect(screen.queryByText("Updates with bb")).toBeNull();
+    expect(screen.queryByText("Updates with Pult")).toBeNull();
   });
 
   it("loads the install date for a local plugin", async () => {
@@ -562,7 +562,7 @@ describe("PluginDetail official catalog lifecycle", () => {
       vi.fn(async (input: RequestInfo | URL) =>
         String(input) === "/api/v1/plugins/github/source"
           ? Response.json({
-              requested: "path:/Users/you/src/bb-plugin-github",
+              requested: "path:/Users/you/src/pult-plugin-github",
               resolved: "0.1.0",
               engines: {},
               installedAt,
@@ -573,8 +573,8 @@ describe("PluginDetail official catalog lifecycle", () => {
     );
     const plugin: PluginListItem = {
       ...GITHUB_PLUGIN,
-      source: "path:/Users/you/src/bb-plugin-github",
-      rootDir: "/Users/you/src/bb-plugin-github",
+      source: "path:/Users/you/src/pult-plugin-github",
+      rootDir: "/Users/you/src/pult-plugin-github",
       provenance: "direct",
       catalogEntryId: null,
       publisherLabel: null,
@@ -616,7 +616,7 @@ describe("PluginDetail official catalog lifecycle", () => {
       source: "builtin:automations",
       provenance: "builtin" as const,
       catalogEntryId: null,
-      publisherKey: "bb-official",
+      publisherKey: "pult-official",
       publisherLabel: "Bundled with Pult",
     };
     renderPluginDetail(builtinPlugin, { onDelete });
@@ -647,22 +647,22 @@ describe("PluginDetail official catalog lifecycle", () => {
     const onInstall = vi.fn();
     const listing = {
       entryId: "acme-github",
-      source: "git:https://github.com/acme/bb-github.git@^1.0.0",
+      source: "git:https://github.com/acme/pult-github.git@^1.0.0",
     };
     const entry = {
       ...GITHUB_CATALOG_ENTRY,
       ...listing,
       pluginId: "acme-github",
       marketplace: "bb-community",
-      marketplaceDisplayName: "BB Community",
-      publisherLabel: "BB Community",
+      marketplaceDisplayName: "Pult Community",
+      publisherLabel: "Pult Community",
       official: true,
       listings: [
         {
           ...listing,
           marketplace: "bb-community",
-          marketplaceDisplayName: "BB Community",
-          publisherLabel: "BB Community",
+          marketplaceDisplayName: "Pult Community",
+          publisherLabel: "Pult Community",
           official: true,
         },
         {
@@ -695,13 +695,13 @@ describe("PluginDetail official catalog lifecycle", () => {
     );
   });
 
-  it("не показывает публичную ссылку в карточке плагина BB Community", () => {
+  it("не показывает публичную ссылку в карточке плагина Pult Community", () => {
     const entry = {
       ...GITHUB_CATALOG_ENTRY,
       entryId: "acme github",
       pluginId: "acme-github",
       marketplace: "bb-community",
-      marketplaceDisplayName: "BB Community",
+      marketplaceDisplayName: "Pult Community",
       official: false,
     } satisfies PluginCatalogSearchEntry;
     renderWithQueryClient(
@@ -719,7 +719,7 @@ describe("PluginDetail official catalog lifecycle", () => {
     expect(screen.queryByRole("button", { name: "GitHub actions" })).toBeNull();
   });
 
-  it("offers no marketplace link for plugins outside BB Community", async () => {
+  it("offers no marketplace link for plugins outside Pult Community", async () => {
     renderPluginDetail(GITHUB_PLUGIN, {
       catalogEntry: GITHUB_CATALOG_ENTRY,
       catalogEntries: [GITHUB_CATALOG_ENTRY],
@@ -868,9 +868,9 @@ describe("Installed plugin detail routing", () => {
     const unrelatedCatalogEntry = {
       ...GITHUB_CATALOG_ENTRY,
       marketplace: "bb-community",
-      marketplaceDisplayName: "BB Community",
+      marketplaceDisplayName: "Pult Community",
       publisherKey: "bb-community:example",
-      publisherLabel: "BB Community",
+      publisherLabel: "Pult Community",
       description: "Description from an unrelated catalog entry.",
       repositoryUrl: "https://github.com/example/unrelated-catalog-plugin",
       author: {
@@ -1100,16 +1100,16 @@ describe("plugin removal confirmation", () => {
   it("warns that removing a local plugin deletes its settings, secrets, stored files, and schedules and names the move path", async () => {
     const localPlugin = {
       id: "github",
-      source: "path:/Users/you/src/bb-plugin-github",
-      rootDir: "/Users/you/src/bb-plugin-github",
+      source: "path:/Users/you/src/pult-plugin-github",
+      rootDir: "/Users/you/src/pult-plugin-github",
       version: "0.1.0",
       provenance: "direct",
       isOrphanedBuiltin: false,
       publisherLabel: null,
-      sourceDisplay: "path · /Users/you/src/bb-plugin-github",
+      sourceDisplay: "path · /Users/you/src/pult-plugin-github",
       updateState: {},
       enabled: true,
-      description: "Browse GitHub issues and pull requests in BB.",
+      description: "Browse GitHub issues and pull requests in Pult.",
       name: "GitHub",
       icon: "Github",
       iconUrl: null,
@@ -1200,7 +1200,7 @@ describe("PluginDetail banner precedence", () => {
       availableLabel: "1.5.0",
       blockedVersion: "2.0.0",
       blockedLabel: "2.0.0",
-      blockedReasons: ["Requires a newer bb."],
+      blockedReasons: ["Requires a newer Pult."],
       lastFailure: {
         version: "1.4.5",
         label: "1.4.5",
@@ -1229,7 +1229,7 @@ describe("PluginDetail banner precedence", () => {
     expect(alerts[0]?.textContent).toContain("Wait, then reload.");
     expect(alerts[0]?.textContent).not.toContain("issue-sync");
     expect(alerts[0]?.textContent).not.toContain("handler");
-    expect(alerts[0]?.textContent).not.toContain("Restart bb");
+    expect(alerts[0]?.textContent).not.toContain("Restart Pult");
     expect(screen.getByRole("button", { name: "Reload" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Update" })).toBeNull();
   });
@@ -1237,7 +1237,7 @@ describe("PluginDetail banner precedence", () => {
   it("names the other marketplaces that list an installed plugin's source", () => {
     const listing = {
       entryId: "acme-github",
-      source: "git:https://github.com/acme/bb-github.git@^1.0.0",
+      source: "git:https://github.com/acme/pult-github.git@^1.0.0",
       official: false,
     };
     const entry = {
@@ -1251,8 +1251,8 @@ describe("PluginDetail banner precedence", () => {
         {
           ...listing,
           marketplace: "bb-community",
-          marketplaceDisplayName: "BB Community",
-          publisherLabel: "BB Community",
+          marketplaceDisplayName: "Pult Community",
+          publisherLabel: "Pult Community",
           official: true,
         },
         {
@@ -1274,7 +1274,7 @@ describe("PluginDetail banner precedence", () => {
       { wrapper },
     );
 
-    expect(screen.getByText("Also listed in BB Community")).toBeTruthy();
+    expect(screen.getByText("Also listed in Pult Community")).toBeTruthy();
     expect(screen.queryByText(/Acme Plugins/u)).toBeNull();
   });
 
@@ -1663,7 +1663,7 @@ describe("PluginDetail capability inventory", () => {
       "Adds a page to the app sidebar.",
       "enhance-prompt",
       "Adds an action beside the thread composer.",
-      "bb capability",
+      "Pult capability",
       "Inspect contributed capabilities.",
       "review",
       "Review repository changes.",
@@ -1903,8 +1903,8 @@ describe("plugin detail source and settings", () => {
     const onOpenSource = vi.fn();
     const plugin: PluginListItem = {
       ...GITHUB_PLUGIN,
-      source: "path:/Users/you/src/bb-plugin-github",
-      rootDir: "/Users/you/src/bb-plugin-github",
+      source: "path:/Users/you/src/pult-plugin-github",
+      rootDir: "/Users/you/src/pult-plugin-github",
       provenance: "direct",
       catalogEntryId: null,
       publisherLabel: null,
@@ -1917,7 +1917,7 @@ describe("plugin detail source and settings", () => {
     expect(source).not.toBeNull();
     if (source === null) return;
     expect(
-      within(source as HTMLElement).getByText("~/src/bb-plugin-github"),
+      within(source as HTMLElement).getByText("~/src/pult-plugin-github"),
     ).toBeTruthy();
     fireEvent.click(
       within(source as HTMLElement).getByRole("button", {
@@ -1927,11 +1927,11 @@ describe("plugin detail source and settings", () => {
     expect(onOpenSource).toHaveBeenCalledWith(plugin);
     fireEvent.click(
       within(source as HTMLElement).getByRole("button", {
-        name: "Copy plugin path: /Users/you/src/bb-plugin-github",
+        name: "Copy plugin path: /Users/you/src/pult-plugin-github",
       }),
     );
     await waitFor(() => {
-      expect(writeText).toHaveBeenCalledWith("/Users/you/src/bb-plugin-github");
+      expect(writeText).toHaveBeenCalledWith("/Users/you/src/pult-plugin-github");
     });
 
     fireEvent.pointerDown(

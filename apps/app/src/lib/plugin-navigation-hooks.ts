@@ -10,9 +10,9 @@ import type {
   BbNavigate,
   ExperimentalPluginActionContext,
   PluginBrowserBbSdk,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { usePluginId } from "@/components/plugin/plugin-context";
-import { BbHttpError, sdk } from "@/lib/sdk";
+import { PultHttpError, sdk } from "@/lib/sdk";
 import { getPluginBoundSdk } from "@/lib/plugin-bound-sdk";
 import {
   AUTOMATIONS_PLUGIN_ID,
@@ -24,7 +24,7 @@ import {
 } from "@/lib/route-paths";
 import { RouteNavigationCallbackContext } from "@/components/ui/app-route-anchor";
 import { useStore } from "jotai";
-import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
+import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { getThreadConversationCollapsedAtom } from "@/components/secondary-panel/threadSecondaryPanelAtoms";
 import { lookupCachedThread } from "@/lib/cached-thread";
 import { useSetRootComposeProjectId } from "@/lib/root-compose-selection";
@@ -63,7 +63,7 @@ export type BindPluginActionContext = (
   host: () => ResolvedAppNavigationHostCapabilities,
 ) => ExperimentalPluginActionContext;
 
-interface BbNavigateDeps {
+interface PultNavigateDeps {
   navigate: NavigateFunction;
   onNavigate: (() => void) | null;
   pathname: string;
@@ -73,10 +73,10 @@ interface BbNavigateDeps {
   setRootComposeProjectId: (projectId: string) => void;
 }
 
-function createBbNavigate(
+function createPultNavigate(
   pluginId: string,
   host: () => ResolvedAppNavigationHostCapabilities,
-  latest: () => BbNavigateDeps,
+  latest: () => PultNavigateDeps,
 ): BbNavigate & {
   openThreadPanel: ReturnType<typeof createRetiredOpenPanel>;
 } {
@@ -178,7 +178,7 @@ function createBbNavigate(
       const session = await sdk.terminals
         .get({ terminalId })
         .catch((error: unknown) => {
-          if (error instanceof BbHttpError && error.status === 404) return null;
+          if (error instanceof PultHttpError && error.status === 404) return null;
           throw error;
         });
       return session !== null && host().openTerminal(session);
@@ -187,7 +187,7 @@ function createBbNavigate(
 }
 
 export function usePluginActionContextBinder(): BindPluginActionContext {
-  const deps: BbNavigateDeps = {
+  const deps: PultNavigateDeps = {
     navigate: useNavigate(),
     onNavigate: useContext(RouteNavigationCallbackContext),
     pathname: useLocation().pathname,
@@ -204,7 +204,7 @@ export function usePluginActionContextBinder(): BindPluginActionContext {
     const bindContext: BindPluginActionContext = (pluginId, host) =>
       withRetiredPanelAlias({
         sdk: getPluginBoundSdk(sdk, pluginId, latest.current.queryClient),
-        navigate: createBbNavigate(pluginId, host, () => latest.current),
+        navigate: createPultNavigate(pluginId, host, () => latest.current),
         panel: createPluginPanelController(pluginId, () => host().panel),
         composer: getActiveComposerHandle(pluginId),
         threadRequests: bindThreadRequests(() => latest.current.store),

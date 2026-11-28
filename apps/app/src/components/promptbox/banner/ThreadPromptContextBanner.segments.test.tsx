@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen } from "@testing-library/react";
-import type { ExperimentalThreadContextSegmentProps } from "@get-bb/plugin-sdk";
+import type { ExperimentalThreadContextSegmentProps } from "@pult/plugin-sdk";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -206,7 +206,7 @@ describe("thread context segments", () => {
     );
     expect(
       screen.getByText(
-        "Plugin summary bb--core/parent-thread,demo/status,bb--git/changed-files",
+        "Plugin summary pult--core/parent-thread,demo/status,pult--git/changed-files",
       ),
     ).toBeTruthy();
     expect(seenProps.at(-1)).toMatchObject({
@@ -224,7 +224,7 @@ describe("thread context segments", () => {
 
     expect(
       screen.getByText(
-        "Plugin summary bb--core/parent-thread,bb--git/changed-files,demo/status",
+        "Plugin summary pult--core/parent-thread,pult--git/changed-files,demo/status",
       ),
     ).toBeTruthy();
   });

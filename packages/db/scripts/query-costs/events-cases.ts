@@ -4,7 +4,7 @@ import {
   threadScope,
   turnScope,
   type ThreadEventType,
-} from "@bb/domain";
+} from "@pult/domain";
 import type { DbConnection } from "../../src/connection.js";
 import {
   isThreadAwaitingTurnStartPastDeadline,
@@ -327,8 +327,8 @@ function daemonBacklog(fixture: HistoryFixture): AppendDaemonEventInput[] {
     const command = {
       type: "commandExecution",
       id: itemId,
-      command: `pnpm exec turbo run test --filter=@bb/db -- test/${index}.test.ts`,
-      cwd: "/workspace/bb",
+      command: `pnpm exec turbo run test --filter=@pult/db -- test/${index}.test.ts`,
+      cwd: "/workspace/pult",
       approvalStatus: null,
     };
     const item = { itemId, itemKind: "commandExecution" as const };

@@ -1,7 +1,7 @@
-import { DiffStatsTally } from "@bb/shared-ui/diff-stats-tally";
-import { EmptyState } from "@bb/shared-ui/empty-state";
-import { FilePathLink } from "@bb/shared-ui/file-path-link";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { DiffStatsTally } from "@pult/shared-ui/diff-stats-tally";
+import { EmptyState } from "@pult/shared-ui/empty-state";
+import { FilePathLink } from "@pult/shared-ui/file-path-link";
+import { cn } from "@pult/shared-ui/lib/utils";
 import {
   formatOmittedChangedFilesLabel,
   formatWorkspaceFileStatus,

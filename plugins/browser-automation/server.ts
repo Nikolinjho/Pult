@@ -1,10 +1,10 @@
-import { experimental_resolveHostPath as resolveHostPath } from "@get-bb/plugin-sdk";
+import { experimental_resolveHostPath as resolveHostPath } from "@pult/plugin-sdk";
 import { randomUUID } from "node:crypto";
 import type {
   BbPluginApi,
   PluginCliContext,
   PluginRpcHandlers,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
   hostContract,
@@ -55,9 +55,9 @@ const runCallGraceMs = 10_000;
 const keyFor = (threadId: string, sessionId: string) =>
   `sessions/${encodeURIComponent(threadId)}/${sessionId}`;
 
-export default async function browserAutomationPlugin(bb: BbPluginApi) {
-  const host = bb.hosts.experimental_client({ contract: hostContract });
-  const desktop = bb.sdk.experimental_desktopBrowsers;
+export default async function browserAutomationPlugin(pult: BbPluginApi) {
+  const host = pult.hosts.experimental_client({ contract: hostContract });
+  const desktop = pult.sdk.experimental_desktopBrowsers;
   const active = new Map<string, RecordEntry>();
   const busy = new Map<string, number>();
   const pending = new Set<Promise<void>>();
@@ -70,7 +70,7 @@ export default async function browserAutomationPlugin(bb: BbPluginApi) {
   const lifecycle = new AbortController();
   const threadLifecycles = new Map<string, AbortController>();
   const save = (record: RecordEntry) =>
-    bb.storage.kv.set(
+    pult.storage.kv.set(
       keyFor(record.session.threadId, record.session.id),
       record,
     );
@@ -88,7 +88,7 @@ export default async function browserAutomationPlugin(bb: BbPluginApi) {
   }
   async function owned(threadId: string, sessionId: string) {
     const record = recordSchema.parse(
-      await bb.storage.kv.get(keyFor(threadId, sessionId)),
+      await pult.storage.kv.get(keyFor(threadId, sessionId)),
     );
     if (record.session.threadId !== threadId || record.session.id !== sessionId)
       throw new Error("Session does not belong to this thread");
@@ -140,7 +140,7 @@ export default async function browserAutomationPlugin(bb: BbPluginApi) {
       return finish(record, requested);
     }
     const previous = recordSchema.safeParse(
-      await bb.storage.kv.get(
+      await pult.storage.kv.get(
         keyFor(record.session.threadId, record.session.id),
       ),
     );
@@ -188,7 +188,7 @@ export default async function browserAutomationPlugin(bb: BbPluginApi) {
             reason instanceof Error ? reason.message : String(reason),
           )
           .join("; ");
-        bb.log.warn(
+        pult.log.warn(
           `Browser Automation cleanup on host ${session.hostId} failed: ${reasons}`,
         );
         throw new Error(
@@ -205,18 +205,18 @@ export default async function browserAutomationPlugin(bb: BbPluginApi) {
     }
   }
   const unfinished: RecordEntry[] = [];
-  for (const key of await bb.storage.kv.list("sessions/")) {
-    const parsed = recordSchema.safeParse(await bb.storage.kv.get(key));
+  for (const key of await pult.storage.kv.list("sessions/")) {
+    const parsed = recordSchema.safeParse(await pult.storage.kv.get(key));
     if (!parsed.success) continue;
     if (parsed.data.session.state === "closed" && !parsed.data.cleanupPending)
       continue;
     unfinished.push(parsed.data);
   }
-  bb.background.service("restart-cleanup", {
+  pult.background.service("restart-cleanup", {
     async start() {
       for (const record of unfinished.splice(0))
         await finish(record, "closed").catch(() =>
-          bb.log.warn(
+          pult.log.warn(
             "Browser Automation restart cleanup will need the owning desktop to reconnect",
           ),
         );
@@ -233,7 +233,7 @@ export default async function browserAutomationPlugin(bb: BbPluginApi) {
     }
     signal = AbortSignal.any([signal, threadLifecycle.signal]);
     signal.throwIfAborted();
-    await bb.sdk.threads.get({ threadId: input.threadId });
+    await pult.sdk.threads.get({ threadId: input.threadId });
     if (active.size >= 64)
       throw new Error(
         "Browser session limit reached; close an existing session",
@@ -331,7 +331,7 @@ export default async function browserAutomationPlugin(bb: BbPluginApi) {
           { hostId: session.hostId, signal },
         );
         if (runtime.status === "ready") break;
-        bb.log.info(
+        pult.log.info(
           `DevBrowser runtime on host ${session.hostId}: ${runtime.detail}`,
         );
       }
@@ -390,7 +390,7 @@ export default async function browserAutomationPlugin(bb: BbPluginApi) {
     try {
       await save(record);
     } catch (error) {
-      bb.log.warn(
+      pult.log.warn(
         `Browser Automation could not persist session activity: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
@@ -467,14 +467,14 @@ export default async function browserAutomationPlugin(bb: BbPluginApi) {
       async list({ threadId }) {
         const records = await Promise.all(
           (
-            await bb.storage.kv.list(
+            await pult.storage.kv.list(
               `sessions/${encodeURIComponent(threadId)}/`,
             )
           )
             .slice(-64)
             .map(
               async (key) =>
-                recordSchema.parse(await bb.storage.kv.get(key)).session,
+                recordSchema.parse(await pult.storage.kv.get(key)).session,
             ),
         );
         return records;
@@ -501,7 +501,7 @@ export default async function browserAutomationPlugin(bb: BbPluginApi) {
         finish(await owned(input.threadId, input.sessionId), "closed"),
     };
   }
-  bb.rpc.register(rpcContract, handlers(lifecycle.signal));
+  pult.rpc.register(rpcContract, handlers(lifecycle.signal));
   function dispatch(
     method: BrowserCliMethod,
     input: unknown,
@@ -527,11 +527,11 @@ export default async function browserAutomationPlugin(bb: BbPluginApi) {
         return h.close(rpcContract.close.input.parse(input));
     }
   }
-  bb.agents.configure(() => ({
+  pult.agents.configure(() => ({
     tools: [],
     skills: ["browser-automation"],
     instructions:
-      "When `bb browser-automation open` returns a previewDirective, copy it into your next response exactly once as a standalone line before you continue working. Do not wrap it in backticks or a code fence, and do not invent or edit the session ID. The directive shows the user a live view of that headless browser in BB chat. Desktop sessions return no directive.",
+      "When `pult browser-automation open` returns a previewDirective, copy it into your next response exactly once as a standalone line before you continue working. Do not wrap it in backticks or a code fence, and do not invent or edit the session ID. The directive shows the user a live view of that headless browser in Pult chat. Desktop sessions return no directive.",
   }));
   async function executeCli(
     request: BrowserCliRequest,
@@ -541,7 +541,7 @@ export default async function browserAutomationPlugin(bb: BbPluginApi) {
       const input = { ...request.input };
       if (request.method === "open" && input.selection) {
         const target = input.selection.hostId.trim();
-        const hosts = await bb.sdk.hosts.list({ signal: context.signal });
+        const hosts = await pult.sdk.hosts.list({ signal: context.signal });
         const idMatch = hosts.find((candidate) => candidate.id === target);
         const matches = idMatch
           ? [idMatch]
@@ -565,7 +565,7 @@ export default async function browserAutomationPlugin(bb: BbPluginApi) {
           throw new Error(
             "Invalid script file path; relative paths require the invoking CLI working directory",
           );
-        const file = await bb.sdk.files.read({
+        const file = await pult.sdk.files.read({
           hostId: request.scriptHost,
           path,
           signal: context.signal,
@@ -623,13 +623,13 @@ export default async function browserAutomationPlugin(bb: BbPluginApi) {
       throw browserCliFailure(error);
     }
   }
-  bb.cli.register(createBrowserAutomationCli({ execute: executeCli }));
+  pult.cli.register(createBrowserAutomationCli({ execute: executeCli }));
   for (const event of [
     "thread.archived",
     "thread.deleted",
     "thread.failed",
   ] as const) {
-    bb.events.on(event, async ({ thread }) => {
+    pult.events.on(event, async ({ thread }) => {
       threadLifecycles.get(thread.id)?.abort();
       threadLifecycles.delete(thread.id);
       const results = await Promise.allSettled(
@@ -638,7 +638,7 @@ export default async function browserAutomationPlugin(bb: BbPluginApi) {
           .map((record) => finish(record, "closed")),
       );
       if (results.some((result) => result.status === "rejected")) {
-        bb.log.warn(
+        pult.log.warn(
           `Browser Automation cleanup for thread ${thread.id} needs its host to reconnect`,
         );
       }
@@ -668,7 +668,7 @@ export default async function browserAutomationPlugin(bb: BbPluginApi) {
         .map((record) => finish(record, "closed")),
     );
   });
-  bb.onDispose(async () => {
+  pult.onDispose(async () => {
     lifecycle.abort();
     clearInterval(timer);
     await Promise.allSettled(

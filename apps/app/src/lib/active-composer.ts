@@ -1,8 +1,8 @@
-import type { PluginComposerApi } from "@get-bb/plugin-sdk";
+import type { PluginComposerApi } from "@pult/plugin-sdk";
 import {
   createComposerHandleBinding,
   type ComposerHandleBinding,
-} from "@get-bb/plugin-sdk/internal/composer-handle";
+} from "@pult/plugin-sdk/internal/composer-handle";
 import type { PluginComposerHost } from "@/components/plugin/plugin-composer-host";
 import {
   getFocusedAppNavigationSurfaceId,

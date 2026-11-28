@@ -15,7 +15,7 @@ import type {
   PluginProviderIconRegistration,
 } from "../app-contract.js";
 
-type ExpectedBbPluginApiKey =
+type ExpectedPultPluginApiKey =
   | "internal_DO_NOT_USE_recordPluginUse"
   | "agents"
   | "background"
@@ -248,7 +248,7 @@ function rootExportNames(
 
 describe("backend plugin SDK public surface", () => {
   it("snapshots every BbPluginApi root member", () => {
-    expectTypeOf<keyof BbPluginApi>().toEqualTypeOf<ExpectedBbPluginApiKey>();
+    expectTypeOf<keyof BbPluginApi>().toEqualTypeOf<ExpectedPultPluginApiKey>();
   });
 
   it("types configure plugin metadata as deep-readonly JSON", () => {
@@ -277,7 +277,7 @@ describe("backend plugin SDK public surface", () => {
     const [backendContract, declarations] = await Promise.all([
       readFile(new URL("../backend-contract.ts", import.meta.url), "utf8"),
       readFile(
-        new URL("../../bundled-types/bb-plugin-sdk.d.ts", import.meta.url),
+        new URL("../../bundled-types/pult-plugin-sdk.d.ts", import.meta.url),
         "utf8",
       ),
     ]);
@@ -308,7 +308,7 @@ describe("backend plugin SDK public surface", () => {
     const [rpcContract, declarations] = await Promise.all([
       readFile(new URL("../rpc-contract.ts", import.meta.url), "utf8"),
       readFile(
-        new URL("../../bundled-types/bb-plugin-sdk.d.ts", import.meta.url),
+        new URL("../../bundled-types/pult-plugin-sdk.d.ts", import.meta.url),
         "utf8",
       ),
     ]);
@@ -337,7 +337,7 @@ describe("backend plugin SDK public surface", () => {
     const [cliSpec, declarations] = await Promise.all([
       readFile(new URL("../cli-spec.ts", import.meta.url), "utf8"),
       readFile(
-        new URL("../../bundled-types/bb-plugin-sdk.d.ts", import.meta.url),
+        new URL("../../bundled-types/pult-plugin-sdk.d.ts", import.meta.url),
         "utf8",
       ),
     ]);
@@ -370,7 +370,7 @@ describe("backend plugin SDK public surface", () => {
     const [hostContract, declarations] = await Promise.all([
       readFile(new URL("../host-contract.ts", import.meta.url), "utf8"),
       readFile(
-        new URL("../../bundled-types/bb-plugin-sdk.d.ts", import.meta.url),
+        new URL("../../bundled-types/pult-plugin-sdk.d.ts", import.meta.url),
         "utf8",
       ),
     ]);

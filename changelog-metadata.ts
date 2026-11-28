@@ -10,7 +10,7 @@ export const RELEASE_META: Record<string, ReleaseMeta> = {
   },
   "0.49.0": {
     date: "November 6, 2026",
-    headline: "A more reliable bb",
+    headline: "A more reliable Pult",
   },
   "0.48.0": {
     date: "October 28, 2026",
@@ -23,7 +23,7 @@ export const RELEASE_META: Record<string, ReleaseMeta> = {
   },
   "0.46.1": {
     date: "October 15, 2026",
-    headline: "MCP server, bb CLI install, and Settings search",
+    headline: "MCP server, pult CLI install, and Settings search",
   },
   "0.46.0": {
     date: "October 9, 2026",
@@ -91,7 +91,7 @@ export const RELEASE_META: Record<string, ReleaseMeta> = {
   },
   "0.0.30": {
     date: "July 14, 2026",
-    headline: "Multi-machine workflows and bb Connect",
+    headline: "Multi-machine workflows and Pult Connect",
   },
   "0.0.29": {
     date: "July 9, 2026",

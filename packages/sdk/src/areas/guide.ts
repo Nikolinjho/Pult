@@ -1,4 +1,4 @@
-import { templateDefinitions, type TemplateId } from "@bb/templates/generated";
+import { templateDefinitions, type TemplateId } from "@pult/templates/generated";
 
 export interface GuideRenderArgs {
   chapter?: string;
@@ -14,20 +14,20 @@ export interface GuideArea {
 }
 
 const guideChapters: Record<string, TemplateId> = {
-  threads: "bbGuideThreads",
-  "thread-inspection": "bbGuideThreadInspection",
-  "thread-messaging": "bbGuideThreadMessaging",
-  "thread-lifecycle": "bbGuideThreadLifecycle",
-  environments: "bbGuideEnvironments",
-  "agent-configuration": "bbGuideAgentConfiguration",
-  providers: "bbGuideProviders",
-  projects: "bbGuideProjects",
-  machines: "bbGuideMachines",
-  terminals: "bbGuideTerminals",
-  browser: "bbGuideBrowser",
-  customization: "bbGuideCustomization",
-  plugins: "bbGuidePlugins",
-  json: "bbGuideJson",
+  threads: "pultGuideThreads",
+  "thread-inspection": "pultGuideThreadInspection",
+  "thread-messaging": "pultGuideThreadMessaging",
+  "thread-lifecycle": "pultGuideThreadLifecycle",
+  environments: "pultGuideEnvironments",
+  "agent-configuration": "pultGuideAgentConfiguration",
+  providers: "pultGuideProviders",
+  projects: "pultGuideProjects",
+  machines: "pultGuideMachines",
+  terminals: "pultGuideTerminals",
+  browser: "pultGuideBrowser",
+  customization: "pultGuideCustomization",
+  plugins: "pultGuidePlugins",
+  json: "pultGuideJson",
 };
 
 const guideChapterAliases: Record<string, string> = {
@@ -100,7 +100,7 @@ export function createGuideArea(): GuideArea {
   return {
     render(input = {}) {
       if (!input.chapter) {
-        return { content: renderStaticTemplate("bbGuideOverview") };
+        return { content: renderStaticTemplate("pultGuideOverview") };
       }
       const chapter = resolveGuideChapter(input.chapter);
       const templateId = guideChapters[chapter];

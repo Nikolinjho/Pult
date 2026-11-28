@@ -4,7 +4,7 @@ import {
   pluginMarketplaceNameSchema,
   pluginMarketplaceRefreshRequestSchema,
   pluginMarketplaceSetEnabledRequestSchema,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type { Hono } from "hono";
 import type {
   PluginCatalogEntrySelector,

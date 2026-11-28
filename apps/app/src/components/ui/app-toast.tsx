@@ -8,10 +8,10 @@ import {
   type RefObject,
 } from "react";
 import type { Action, ExternalToast } from "sonner";
-import { Button } from "@bb/shared-ui/button";
-import { Icon, type IconName } from "@bb/shared-ui/icon";
-import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { Button } from "@pult/shared-ui/button";
+import { Icon, type IconName } from "@pult/shared-ui/icon";
+import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
+import { cn } from "@pult/shared-ui/lib/utils";
 import {
   openNotificationCenter,
   recordNotification,
@@ -422,7 +422,7 @@ function showAppToast({
         {
           ...sonnerOptions,
           id: toastId,
-          className: cn("bb-app-toast", className),
+          className: cn("pult-app-toast", className),
           dismissible,
           duration: countdownMs === undefined ? nextDuration : Infinity,
         },

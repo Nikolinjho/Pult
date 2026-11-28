@@ -6,7 +6,7 @@ import {
   type ExperimentalThreadHeaderRowProps,
   type PluginNavPanelProps,
   type PluginThreadListProps,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { forkToNewWorkspace } from "./app/fork.js";
 import { WorkspaceBreadcrumb } from "./app/header/WorkspaceBreadcrumb.js";

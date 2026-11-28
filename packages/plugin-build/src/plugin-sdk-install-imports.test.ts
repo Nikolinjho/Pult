@@ -12,12 +12,12 @@ afterEach(async () => {
 });
 
 async function writePlugin(files: Record<string, string>): Promise<string> {
-  rootDir = await mkdtemp(join(tmpdir(), "bb-plugin-sdk-install-imports-"));
+  rootDir = await mkdtemp(join(tmpdir(), "pult-plugin-sdk-install-imports-"));
   await writeFile(
     join(rootDir, "package.json"),
     JSON.stringify({
-      name: "bb-plugin-fixture",
-      bb: { server: "./server.ts", host: "./host.ts", app: "./app.tsx" },
+      name: "pult-plugin-fixture",
+      pult: { server: "./server.ts", host: "./host.ts", app: "./app.tsx" },
     }),
   );
   for (const [path, contents] of Object.entries(files)) {
@@ -34,21 +34,21 @@ describe("findPluginSdkInstallImports", () => {
         'import type { Only } from "./types.js";',
         'export type { Only } from "./types.js";',
         'import { type Only as Other } from "./types.js";',
-        'const dynamic = import("@get-bb/plugin-sdk/" + subpath);',
-        'const required = require("@get-bb/plugin-sdk/" + subpath);',
+        'const dynamic = import("@pult/plugin-sdk/" + subpath);',
+        'const required = require("@pult/plugin-sdk/" + subpath);',
         'export { helper } from "./runtime.js";',
       ].join("\n"),
       "types.ts":
-        'import { bridge } from "@get-bb/plugin-sdk/provider-bridge";\nexport type Only = typeof bridge;',
+        'import { bridge } from "@pult/plugin-sdk/provider-bridge";\nexport type Only = typeof bridge;',
       "runtime.ts":
-        'import "./server.js";\nexport { helper } from "@get-bb/plugin-sdk/process";',
+        'import "./server.js";\nexport { helper } from "@pult/plugin-sdk/process";',
     });
 
     await expect(findPluginSdkInstallImports(dir)).resolves.toEqual([
       {
         entry: "server",
         file: "runtime.ts",
-        specifier: "@get-bb/plugin-sdk/process",
+        specifier: "@pult/plugin-sdk/process",
       },
     ]);
   });
@@ -58,19 +58,19 @@ describe("findPluginSdkInstallImports", () => {
       "server.ts": 'export { bridge } from "./shared.js";',
       "host.ts": 'export { bridge } from "./shared.js";',
       "shared.ts":
-        'export const bridge = require("@get-bb/plugin-sdk/provider-bridge");',
+        'export const bridge = require("@pult/plugin-sdk/provider-bridge");',
     });
 
     await expect(findPluginSdkInstallImports(dir)).resolves.toEqual([
       {
         entry: "server",
         file: "shared.ts",
-        specifier: "@get-bb/plugin-sdk/provider-bridge",
+        specifier: "@pult/plugin-sdk/provider-bridge",
       },
       {
         entry: "host",
         file: "shared.ts",
-        specifier: "@get-bb/plugin-sdk/provider-bridge",
+        specifier: "@pult/plugin-sdk/provider-bridge",
       },
     ]);
   });
@@ -78,13 +78,13 @@ describe("findPluginSdkInstallImports", () => {
   it("does not follow relative imports outside the plugin root, including symlinks", async () => {
     const dir = await writePlugin({
       "server.ts":
-        'import "./linked.js";\nimport "../package.json";\nexport { helper } from "@get-bb/plugin-sdk/process";',
+        'import "./linked.js";\nimport "../package.json";\nexport { helper } from "@pult/plugin-sdk/process";',
     });
-    const outsideDir = await mkdtemp(join(tmpdir(), "bb-plugin-sdk-outside-"));
+    const outsideDir = await mkdtemp(join(tmpdir(), "pult-plugin-sdk-outside-"));
     try {
       await writeFile(
         join(outsideDir, "outside.ts"),
-        'export { bridge } from "@get-bb/plugin-sdk/provider-bridge";',
+        'export { bridge } from "@pult/plugin-sdk/provider-bridge";',
       );
       await symlink(join(outsideDir, "outside.ts"), join(dir, "linked.js"));
 
@@ -92,7 +92,7 @@ describe("findPluginSdkInstallImports", () => {
         {
           entry: "server",
           file: "server.ts",
-          specifier: "@get-bb/plugin-sdk/process",
+          specifier: "@pult/plugin-sdk/process",
         },
       ]);
     } finally {
@@ -100,45 +100,45 @@ describe("findPluginSdkInstallImports", () => {
     }
   });
 
-  it("reports each entry's runtime SDK imports that bb does not provide, following relative imports", async () => {
+  it("reports each entry's runtime SDK imports that Pult does not provide, following relative imports", async () => {
     const dir = await writePlugin({
       "server.ts": [
-        'import type { BbPluginApi } from "@get-bb/plugin-sdk";',
+        'import type { BbPluginApi } from "@pult/plugin-sdk";',
         'import { helper } from "./lib/helper.js";',
         'import "./missing.js";',
         "export default (api: BbPluginApi) => helper(api);",
       ].join("\n"),
       "lib/helper.ts":
-        'import { experimental_hostToolchain } from "@get-bb/plugin-sdk/process";\nexport const helper = experimental_hostToolchain;\n',
+        'import { experimental_hostToolchain } from "@pult/plugin-sdk/process";\nexport const helper = experimental_hostToolchain;\n',
       "host.ts": [
-        'import { experimental_defineHostEntry } from "@get-bb/plugin-sdk/host";',
-        'import type { ProviderBridge } from "@get-bb/plugin-sdk/provider-bridge";',
+        'import { experimental_defineHostEntry } from "@pult/plugin-sdk/host";',
+        'import type { ProviderBridge } from "@pult/plugin-sdk/provider-bridge";',
         'const contract = await import("./contract");',
         "export default experimental_defineHostEntry(contract);",
       ].join("\n"),
       "contract/index.ts":
-        'export { experimental_nativeRootsHostContract } from "@get-bb/plugin-sdk/host";\n',
+        'export { experimental_nativeRootsHostContract } from "@pult/plugin-sdk/host";\n',
       "app.tsx":
-        'import { definePluginApp } from "@get-bb/plugin-sdk/app";\nimport { createTestApp } from "./panel.js";\nexport default definePluginApp(createTestApp);\n',
+        'import { definePluginApp } from "@pult/plugin-sdk/app";\nimport { createTestApp } from "./panel.js";\nexport default definePluginApp(createTestApp);\n',
       "panel.tsx":
-        'export { createTestApp } from "@get-bb/plugin-sdk/testing/app";\n',
+        'export { createTestApp } from "@pult/plugin-sdk/testing/app";\n',
     });
 
     await expect(findPluginSdkInstallImports(dir)).resolves.toEqual([
       {
         entry: "server",
         file: "lib/helper.ts",
-        specifier: "@get-bb/plugin-sdk/process",
+        specifier: "@pult/plugin-sdk/process",
       },
       {
         entry: "host",
         file: "contract/index.ts",
-        specifier: "@get-bb/plugin-sdk/host",
+        specifier: "@pult/plugin-sdk/host",
       },
       {
         entry: "app",
         file: "panel.tsx",
-        specifier: "@get-bb/plugin-sdk/testing/app",
+        specifier: "@pult/plugin-sdk/testing/app",
       },
     ]);
   });

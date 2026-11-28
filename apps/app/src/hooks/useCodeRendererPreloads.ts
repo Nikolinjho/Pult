@@ -1,5 +1,5 @@
-import { BbDiffSplit } from "@/components/code/BbDiffSplit";
-import { BbSourceCodeSplit } from "@/components/code/BbSourceCodeSplit";
+import { PultDiffSplit } from "@/components/code/PultDiffSplit";
+import { PultSourceCodeSplit } from "@/components/code/PultSourceCodeSplit";
 import { useEffect } from "react";
 import {
   useDiffRendererReplacement,
@@ -19,8 +19,8 @@ export function useCodeRendererPreloads(): void {
     queueSplitPreload(async () => {
       if (cancelled) return;
       await Promise.all([
-        warmDiff ? BbDiffSplit.preload() : undefined,
-        warmSource ? BbSourceCodeSplit.preload() : undefined,
+        warmDiff ? PultDiffSplit.preload() : undefined,
+        warmSource ? PultSourceCodeSplit.preload() : undefined,
       ]).catch(() => undefined);
     });
     return () => {

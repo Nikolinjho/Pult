@@ -12,7 +12,7 @@ let dumpPath: string;
 
 beforeEach(async () => {
   harness = await startFakePiBridge({
-    prefix: "bb-pi-tool-schema-",
+    prefix: "pult-pi-tool-schema-",
     initialize: true,
   });
   dumpPath = join(harness.workspaceDir, "tools.ndjson");
@@ -31,8 +31,8 @@ it("carries descriptions, unions, constants, integers, and closed objects into t
     options: FULL_PERMISSION_OPTIONS,
     dynamicTools: [
       {
-        name: "bb_rich",
-        description: "A richly typed bb tool.",
+        name: "pult_rich",
+        description: "A richly typed Pult tool.",
         inputSchema: {
           type: "object",
           description: "The call.",
@@ -82,9 +82,9 @@ it("carries descriptions, unions, constants, integers, and closed objects into t
           parameters: Record<string, unknown>;
         },
     );
-  const tool = registered.find((entry) => entry.name === "bb_rich");
+  const tool = registered.find((entry) => entry.name === "pult_rich");
   expect(tool).toBeDefined();
-  expect(tool!.description).toBe("A richly typed bb tool.");
+  expect(tool!.description).toBe("A richly typed Pult tool.");
   const parameters = tool!.parameters as {
     description?: string;
     additionalProperties?: boolean;

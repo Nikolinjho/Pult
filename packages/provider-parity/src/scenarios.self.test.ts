@@ -1,13 +1,13 @@
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { formatConformanceReport } from "@bb/provider-bridge-protocol/conformance";
-import { readBridgeRecording } from "@bb/provider-bridge-protocol/testing";
+import { formatConformanceReport } from "@pult/provider-bridge-protocol/conformance";
+import { readBridgeRecording } from "@pult/provider-bridge-protocol/testing";
 import {
   checkRecordedScenarioReplay,
   listScenarioCells,
   readScenarioKnownGaps,
   replayScenarioCell,
-} from "@bb/provider-bridge-protocol/scenarios";
+} from "@pult/provider-bridge-protocol/scenarios";
 import { cellKey, createParityAssembler } from "./index.js";
 
 const checkoutRoot = fileURLToPath(new URL("../../..", import.meta.url));

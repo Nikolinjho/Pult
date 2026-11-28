@@ -3,9 +3,9 @@
   "name": "shortcut-pill",
   "type": "registry:ui",
   "title": "shortcut-pill",
-  "description": "BB ui \"shortcut-pill\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"shortcut-pill\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/utils"
+    "@pult/utils"
   ],
   "files": [
     {

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { ThreadTimelineResponse } from "@bb/server-contract";
+import type { ThreadTimelineResponse } from "@pult/server-contract";
 import { createThreadTimelineWindowCache } from "../../../src/services/threads/timeline-cache.js";
 import { timelineWindowJsonLength } from "../../../src/services/threads/timeline-window-tag.js";
 

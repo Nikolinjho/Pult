@@ -69,7 +69,7 @@ describe("rewriteLocalhostLinkHref", () => {
       "notgetbb.app",
       "sawyer.localhost",
       "sawyer--8000.localhost",
-      "sawyer.bb.localhost",
+      "sawyer.pult.localhost",
     ]) {
       expect(
         rewriteLocalhostLinkHref({
@@ -81,7 +81,7 @@ describe("rewriteLocalhostLinkHref", () => {
     }
   });
 
-  it("preserves bb Connect share links", () => {
+  it("preserves Pult Connect share links", () => {
     for (const href of [
       "https://sawyer--5173.getbb.app/app",
       "http://sawyer--5173.localhost:59332/app",

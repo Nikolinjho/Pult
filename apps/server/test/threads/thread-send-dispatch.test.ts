@@ -11,8 +11,8 @@ import {
   setAppSettings,
   setQueuedThreadMessageFailureReason,
   setQueuedThreadMessageGroupBoundary,
-} from "@bb/db";
-import type { EnvironmentRow } from "@bb/db";
+} from "@pult/db";
+import type { EnvironmentRow } from "@pult/db";
 import {
   changedMessageSchema,
   threadScope,
@@ -22,13 +22,13 @@ import {
   type Thread,
   type ThreadChangedMessage,
   type ThreadEvent,
-} from "@bb/domain";
-import { groupHostDaemonEvents } from "@bb/host-daemon-contract";
+} from "@pult/domain";
+import { groupHostDaemonEvents } from "@pult/host-daemon-contract";
 import {
   retryTurnRequestSchema,
   type SendMessageRequest,
-} from "@bb/server-contract";
-import { createDeferredPromise } from "@bb/test-helpers";
+} from "@pult/server-contract";
+import { createDeferredPromise } from "@pult/test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TelemetryService } from "../../src/services/system/telemetry.js";
 import * as queuedDispatch from "../../src/services/threads/queued-message-dispatch.js";
@@ -71,7 +71,7 @@ import {
   seedTurnStarted,
 } from "../helpers/seed.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 interface IdleThreadFixture {
   environment: EnvironmentRow;
@@ -1776,7 +1776,7 @@ describe("session option selection dispatch", () => {
       scope: threadScope(),
       data: {
         providerThreadId: `provider-send-dispatch-${value}`,
-        kind: "bb/session-options",
+        kind: "pult/session-options",
         payload: {
           options: [
             {

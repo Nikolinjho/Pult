@@ -8,20 +8,20 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import type { ThreadWorkspaceFolder } from "@bb/server-contract";
-import { directoryFromPath } from "@bb/thread-view";
+import type { ThreadWorkspaceFolder } from "@pult/server-contract";
+import { directoryFromPath } from "@pult/thread-view";
 import {
   COARSE_POINTER_COMPACT_ICON_SIZE_CLASS,
   COARSE_POINTER_COMPACT_ICON_SIZE_SHRINK_CLASS,
   COARSE_POINTER_ICON_SIZE_CLASS,
   COARSE_POINTER_TEXT_SM_CLASS,
-} from "@bb/shared-ui/coarse-pointer-sizing";
-import { Icon } from "@bb/shared-ui/icon";
-import { EmptyStatePanel } from "@bb/shared-ui/empty-state";
-import { LIST_HOVER_TRANSITION } from "@bb/shared-ui/motion";
-import { usePointerCoarse } from "@bb/shared-ui/hooks/use-pointer-coarse";
-import { Input } from "@bb/shared-ui/input";
-import { TruncateStart } from "@bb/shared-ui/truncate-start";
+} from "@pult/shared-ui/coarse-pointer-sizing";
+import { Icon } from "@pult/shared-ui/icon";
+import { EmptyStatePanel } from "@pult/shared-ui/empty-state";
+import { LIST_HOVER_TRANSITION } from "@pult/shared-ui/motion";
+import { usePointerCoarse } from "@pult/shared-ui/hooks/use-pointer-coarse";
+import { Input } from "@pult/shared-ui/input";
+import { TruncateStart } from "@pult/shared-ui/truncate-start";
 import {
   useFileSearchSuggestions,
   type FilePathSearchSuggestion,
@@ -36,7 +36,7 @@ import {
   getFileNameFromPath,
   resolveRightPanelFileIconName,
 } from "./rightPanelFileVisuals";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { cn } from "@pult/shared-ui/lib/utils";
 import { AppCommandShortcutHint } from "@/components/commands/AppCommandShortcutHint";
 import { useAppCommandShortcut } from "@/components/commands/AppCommandProvider";
 import { formatRelativeTime } from "@/lib/relative-time";
@@ -51,7 +51,7 @@ import {
   NewTabActions,
   type NewTabAction,
 } from "./NewTabActions";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 export interface NewTabFileSearchProps {
   projectId: string | undefined;

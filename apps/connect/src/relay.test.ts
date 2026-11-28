@@ -4,7 +4,7 @@ import {
   decodeFrame,
   encodeFrame,
   type Frame,
-} from "@bb/tunnel-contract";
+} from "@pult/tunnel-contract";
 
 import type { GateProgress } from "./gate-deadline.js";
 import {

@@ -1,14 +1,14 @@
 import { readFile } from "node:fs/promises";
 import { Command } from "commander";
-import { PERSONAL_PROJECT_ID } from "@bb/domain";
+import { PERSONAL_PROJECT_ID } from "@pult/domain";
 import type {
   RegistryRanking,
   RegistrySkill,
   SkillSummary,
-} from "@bb/server-contract";
-import type { SkillsRegistryArea } from "@bb/sdk";
+} from "@pult/server-contract";
+import type { SkillsRegistryArea } from "@pult/sdk";
 import { action } from "../action.js";
-import { createCliBbSdk } from "../client.js";
+import { createCliPultSdk } from "../client.js";
 import {
   outputJson,
   reportCommandResult,
@@ -66,7 +66,7 @@ function addWorkspaceOptions(command: Command): Command {
   return command
     .option(
       "--project <id>",
-      "Project ID (defaults to BB_PROJECT_ID or personal)",
+      "Project ID (defaults to PULT_PROJECT_ID or personal)",
     )
     .option("--environment <id>", "Project environment workspace")
     .option("--json", "Print machine-readable JSON output");
@@ -165,7 +165,7 @@ async function enrichRegistryEntries(
 
 function skillProviderLabel(providers: SkillSummary["providers"]): string {
   if (providers.length > 1) return "shared";
-  return providers[0] ?? "bb";
+  return providers[0] ?? "pult";
 }
 
 export function registerSkillCommands(
@@ -182,7 +182,7 @@ export function registerSkillCommands(
     .description("List installed and discovered skills")
     .action(
       action(async (options: SkillWorkspaceOptions) => {
-        const result = await createCliBbSdk(getUrl()).skills.list({
+        const result = await createCliPultSdk(getUrl()).skills.list({
           projectId: projectId(options, getContext()),
           environmentId: environmentId(options),
         });
@@ -216,7 +216,7 @@ export function registerSkillCommands(
           skillId: string,
           options: SkillWorkspaceOptions & { path: string },
         ) => {
-          const result = await createCliBbSdk(getUrl()).skills.getContent({
+          const result = await createCliPultSdk(getUrl()).skills.getContent({
             projectId: projectId(options, getContext()),
             environmentId: environmentId(options),
             skillId,
@@ -233,7 +233,7 @@ export function registerSkillCommands(
     .description("List files included in an installed skill")
     .action(
       action(async (skillId: string, options: SkillWorkspaceOptions) => {
-        const result = await createCliBbSdk(getUrl()).skills.listFiles({
+        const result = await createCliPultSdk(getUrl()).skills.listFiles({
           projectId: projectId(options, getContext()),
           environmentId: environmentId(options),
           skillId,
@@ -253,7 +253,7 @@ export function registerSkillCommands(
     )
     .action(
       action(async (skillId: string, options: SkillUpdateOptions) => {
-        const result = await createCliBbSdk(getUrl()).skills.update({
+        const result = await createCliPultSdk(getUrl()).skills.update({
           projectId: projectId(options, getContext()),
           environmentId: environmentId(options),
           skillId,
@@ -279,7 +279,7 @@ export function registerSkillCommands(
           console.log("Aborted.");
           return;
         }
-        const result = await createCliBbSdk(getUrl()).skills.remove({
+        const result = await createCliPultSdk(getUrl()).skills.remove({
           projectId: projectId(options, getContext()),
           environmentId: environmentId(options),
           skillId,
@@ -303,7 +303,7 @@ export function registerSkillCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (query: string | undefined, options: SkillSearchOptions) => {
-        const registry = createCliBbSdk(getUrl()).skills.registry;
+        const registry = createCliPultSdk(getUrl()).skills.registry;
         const result = await registry.search({
           query,
           page: parseNonnegativeInteger(options.page, 0),
@@ -356,7 +356,7 @@ export function registerSkillCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (registrySkillId: string, options: JsonOutputOptions) => {
-        const registry = createCliBbSdk(getUrl()).skills.registry;
+        const registry = createCliPultSdk(getUrl()).skills.registry;
         const skillEntry = await registry.get({ registrySkillId });
         const [detail, [enrichedSkillEntry]] = await Promise.all([
           registry.detail({
@@ -390,11 +390,11 @@ export function registerSkillCommands(
 
   skill
     .command("install <registry-skill-id>")
-    .description("Install a canonical skills.sh entry into bb user skills")
+    .description("Install a canonical skills.sh entry into Pult user skills")
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (registrySkillId: string, options: JsonOutputOptions) => {
-        const result = await createCliBbSdk(getUrl()).skills.registry.install({
+        const result = await createCliPultSdk(getUrl()).skills.registry.install({
           registrySkillId,
         });
         if (outputJson(options, result)) return;
@@ -407,7 +407,7 @@ export function registerSkillCommands(
   skill
     .command("cli-skills-status")
     .description(
-      "Show whether each machine has bb's built-in CLI skills installed",
+      "Show whether each machine has Pult's built-in CLI skills installed",
     )
     .option(
       "--machine <id-or-name>",
@@ -418,7 +418,7 @@ export function registerSkillCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (options: SkillInstallCliSkillsOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const hosts = options.machine.length > 0 ? await sdk.hosts.list() : [];
         const hostIds =
           options.machine.length > 0
@@ -447,7 +447,7 @@ export function registerSkillCommands(
   skill
     .command("install-cli-skills")
     .description(
-      "Install bb's built-in CLI skills into ~/.agents/skills and ~/.claude/skills on a machine",
+      "Install Pult's built-in CLI skills into ~/.agents/skills and ~/.claude/skills on a machine",
     )
     .option(
       "--machine <id-or-name>",
@@ -458,7 +458,7 @@ export function registerSkillCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (options: SkillInstallCliSkillsOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const hosts = await sdk.hosts.list();
         const hostIds =
           options.machine.length > 0

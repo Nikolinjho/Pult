@@ -9,7 +9,7 @@ import { createTestAppHarness } from "../helpers/test-app.js";
 
 describe("production static cache headers", () => {
   it("revalidates index.html on every navigation while allowing immutable hashed assets", async () => {
-    const staticDir = await mkdtemp(join(tmpdir(), "bb-server-static-"));
+    const staticDir = await mkdtemp(join(tmpdir(), "pult-server-static-"));
     await mkdir(join(staticDir, "assets"), { recursive: true });
     await writeFile(
       join(staticDir, "index.html"),
@@ -28,7 +28,7 @@ describe("production static cache headers", () => {
     );
     await writeFile(
       join(staticDir, "manifest.webmanifest"),
-      JSON.stringify({ name: "bb", icons: [] }),
+      JSON.stringify({ name: "pult", icons: [] }),
     );
     await writeFile(
       join(staticDir, "favicon-32x32.png"),
@@ -144,10 +144,10 @@ describe("production static cache headers", () => {
   });
 
   it("embeds the plugin list the API serves in the shell so plugin boot never waits on it", async () => {
-    const staticDir = await mkdtemp(join(tmpdir(), "bb-server-shell-"));
+    const staticDir = await mkdtemp(join(tmpdir(), "pult-server-shell-"));
     await writeFile(
       join(staticDir, "index.html"),
-      '<!doctype html><html><head><title>bb</title></head><body><script type="module" src="/assets/index-test.js"></script></body></html>',
+      '<!doctype html><html><head><title>pult</title></head><body><script type="module" src="/assets/index-test.js"></script></body></html>',
     );
     const harness = await createTestAppHarness();
     const serverApp = createApp(harness.deps, { staticDir });
@@ -163,7 +163,7 @@ describe("production static cache headers", () => {
         shellResponse.body?.pipeThrough(new DecompressionStream("gzip")),
       ).text();
       const embedded =
-        /<script type="application\/json" id="bb-plugin-list">(.*?)<\/script><\/head>/su.exec(
+        /<script type="application\/json" id="pult-plugin-list">(.*?)<\/script><\/head>/su.exec(
           shell,
         )?.[1];
       expect(embedded).toBeDefined();

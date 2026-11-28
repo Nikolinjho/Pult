@@ -9,7 +9,7 @@
     "builtin": true
   },
   "rules": {
-    "bb/no-comments": "error"
+    "pult/no-comments": "error"
   },
   "ignorePatterns": [
     "**/node_modules/**",
@@ -32,7 +32,7 @@
         "packages/plugin-sdk/src/testing/*.{ts,tsx}"
       ],
       "rules": {
-        "bb/no-comments": "off"
+        "pult/no-comments": "off"
       }
     },
     {
@@ -89,7 +89,7 @@
             ]
           }
         ],
-        "bb/no-blocking-child-process-call": "error"
+        "pult/no-blocking-child-process-call": "error"
       }
     },
     {
@@ -99,7 +99,7 @@
         "plugins/**/*.{ts,tsx,mts,cts}"
       ],
       "rules": {
-        "bb/no-raw-child-process": "error"
+        "pult/no-raw-child-process": "error"
       }
     },
     {
@@ -116,10 +116,10 @@
         "**/*test-support.ts",
         "**/test-fixture.ts",
         "**/scripts/**",
-        "apps/desktop/src/bb-process.ts"
+        "apps/desktop/src/pult-process.ts"
       ],
       "rules": {
-        "bb/no-raw-child-process": "off"
+        "pult/no-raw-child-process": "off"
       }
     },
     {
@@ -137,20 +137,20 @@
               {
                 "name": "node:child_process",
                 "allowTypeImports": true,
-                "message": "Use @bb/process-utils managed processes or buffered commands so launch and termination share one owner."
+                "message": "Use @pult/process-utils managed processes or buffered commands so launch and termination share one owner."
               },
               {
                 "name": "child_process",
                 "allowTypeImports": true,
-                "message": "Use @bb/process-utils managed processes or buffered commands so launch and termination share one owner."
+                "message": "Use @pult/process-utils managed processes or buffered commands so launch and termination share one owner."
               },
               {
                 "name": "cross-spawn",
                 "allowTypeImports": true,
-                "message": "Use @bb/process-utils managed processes or buffered commands so launch and termination share one owner."
+                "message": "Use @pult/process-utils managed processes or buffered commands so launch and termination share one owner."
               },
               {
-                "name": "@bb/process-utils",
+                "name": "@pult/process-utils",
                 "importNames": [
                   "spawnPortableProcess",
                   "spawnPortablePipedProcess",
@@ -170,7 +170,7 @@
       "files": ["packages/process-utils/src/host-toolchain.ts"],
       "rules": {
         "no-restricted-imports": "off",
-        "bb/no-blocking-child-process-call": "off"
+        "pult/no-blocking-child-process-call": "off"
       }
     },
     {
@@ -182,7 +182,7 @@
       ],
       "rules": {
         "no-restricted-imports": "off",
-        "bb/no-blocking-child-process-call": "off"
+        "pult/no-blocking-child-process-call": "off"
       }
     },
     {
@@ -193,11 +193,11 @@
           {
             "paths": [
               {
-                "name": "@bb/host-workspace",
+                "name": "@pult/host-workspace",
                 "message": "Server must not access workspaces directly. Use daemon commands instead."
               },
               {
-                "name": "@bb/host-watcher",
+                "name": "@pult/host-watcher",
                 "message": "Server must not access host watchers directly. Use daemon commands instead."
               },
               {
@@ -230,14 +230,14 @@
           {
             "paths": [
               {
-                "name": "@bb/sdk",
-                "message": "Import @bb/sdk/browser: the root entry resolves to the Node SDK under Metro's source condition."
+                "name": "@pult/sdk",
+                "message": "Import @pult/sdk/browser: the root entry resolves to the Node SDK under Metro's source condition."
               }
             ],
             "patterns": [
               {
-                "group": ["@bb/shared-ui", "@bb/shared-ui/*"],
-                "message": "@bb/shared-ui is React DOM + Radix. Use the mobile primitives instead."
+                "group": ["@pult/shared-ui", "@pult/shared-ui/*"],
+                "message": "@pult/shared-ui is React DOM + Radix. Use the mobile primitives instead."
               }
             ]
           }
@@ -247,8 +247,8 @@
     {
       "files": ["apps/app/src/**/*.{ts,tsx}"],
       "rules": {
-        "bb/no-native-title-with-aria-label": "error",
-        "bb/no-native-title-on-button": "error"
+        "pult/no-native-title-with-aria-label": "error",
+        "pult/no-native-title-on-button": "error"
       }
     },
     {
@@ -258,14 +258,14 @@
         "apps/app/src/**/*.stories.tsx"
       ],
       "rules": {
-        "bb/no-native-title-with-aria-label": "off",
-        "bb/no-native-title-on-button": "off"
+        "pult/no-native-title-with-aria-label": "off",
+        "pult/no-native-title-on-button": "off"
       }
     },
     {
       "files": ["plugins/**/*.{ts,tsx,mts,cts,js,mjs,cjs}"],
       "rules": {
-        "bb/forkable-plugin-imports": "error"
+        "pult/forkable-plugin-imports": "error"
       }
     },
     {
@@ -275,7 +275,7 @@
         "plugins/**/*.{ts,tsx}"
       ],
       "rules": {
-        "bb/no-raw-resize-observer": "error"
+        "pult/no-raw-resize-observer": "error"
       }
     },
     {
@@ -286,7 +286,7 @@
         "plugins/**/*.{ts,tsx}"
       ],
       "rules": {
-        "bb/ime-safe-key-handlers": "error"
+        "pult/ime-safe-key-handlers": "error"
       }
     },
     {
@@ -297,7 +297,7 @@
         "**/__tests__/**"
       ],
       "rules": {
-        "bb/ime-safe-key-handlers": "off"
+        "pult/ime-safe-key-handlers": "off"
       }
     },
     {
@@ -310,7 +310,7 @@
         "**/*.stories.tsx"
       ],
       "rules": {
-        "bb/no-raw-resize-observer": "off"
+        "pult/no-raw-resize-observer": "off"
       }
     }
   ]

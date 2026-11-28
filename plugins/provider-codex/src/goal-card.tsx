@@ -3,7 +3,7 @@ import {
   experimental_useThreadExtensionState,
   useComposer,
   useSdk,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import { Icon } from "@/components/ui/icon";
 import {
   codexGoalStateSchema,

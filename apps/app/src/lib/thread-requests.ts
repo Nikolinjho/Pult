@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { atom, useStore } from "jotai";
-import type { ExperimentalThreadRequests } from "@get-bb/plugin-sdk";
+import type { ExperimentalThreadRequests } from "@pult/plugin-sdk";
 
 export const threadRequestsAtom = atom<ExperimentalThreadRequests | null>(null);
 

@@ -28,7 +28,7 @@ export interface PluginNavPanelChromeEntry {
 }
 
 const chromeCache = createLastKnownCache({
-  prefix: "bb.plugin-nav-panels",
+  prefix: "pult.plugin-nav-panels",
   version: "2",
   schema: z.array(pluginNavPanelChromeSchema),
 });

@@ -1,20 +1,20 @@
 /**
- * `@get-bb/plugin-sdk/provider-bridge/acp` — the published ACP bridge kit.
+ * `@pult/plugin-sdk/provider-bridge/acp` — the published ACP bridge kit.
  *
  * The Agent Client Protocol (https://agentclientprotocol.com) is one wire
- * protocol spoken by many agents, so bb runs all of them through one generic
+ * protocol spoken by many agents, so Pult runs all of them through one generic
  * bridge: the agent to launch arrives per command in the provider options,
- * and nothing in the bridge is bb-first-party. A plugin that wants to add an
- * ACP agent re-exports the bridge from its `bb.host` artifact and registers
+ * and nothing in the bridge is pult-first-party. A plugin that wants to add an
+ * ACP agent re-exports the bridge from its `pult.host` artifact and registers
  * its providers as any other plugin does:
  *
  * ```ts
- * // host.ts (the plugin's `bb.host` entry)
+ * // host.ts (the plugin's `pult.host` entry)
  * export { experimental_acpProviderBridge as experimental_providerBridge }
- *   from "@get-bb/plugin-sdk/provider-bridge/acp";
+ *   from "@pult/plugin-sdk/provider-bridge/acp";
  *
  * // server.ts
- * bb.providers.register({
+ * pult.providers.register({
  *   id: "amp",
  *   displayName: "Amp",
  *   experimental_bridgeOptions: {
@@ -34,13 +34,13 @@
  * `grok`, `omp` and `opencode`, named by id in the registration's bridge
  * options (`acpDialect`). A plugin supplies its own with
  * `experimental_registerAcpDialect`, called at module load in the same
- * `bb.host` artifact that re-exports the bridge:
+ * `pult.host` artifact that re-exports the bridge:
  *
  * ```ts
  * // host.ts
  * import {
  *   experimental_registerAcpDialect,
- * } from "@get-bb/plugin-sdk/provider-bridge/acp";
+ * } from "@pult/plugin-sdk/provider-bridge/acp";
  *
  * experimental_registerAcpDialect({
  *   id: "amp",
@@ -49,7 +49,7 @@
  * ```
  *
  * `normalizeCommandEvent` and `normalizeToolCallEvent` rewrite a tool call
- * update before bb reads its output: command output and exit code for the
+ * update before Pult reads its output: command output and exit code for the
  * first, progress and result text for every other tool. Each receives the
  * update and the call: everything the agent has reported for that tool call
  * so far, this update included. A dialect can therefore judge an update by
@@ -67,35 +67,35 @@
  * consumes are not published: the surface grows with a consumer, not ahead
  * of one.
  */
-import type { AcpLaunchSpec } from "@bb/provider-bridge-acp";
+import type { AcpLaunchSpec } from "@pult/provider-bridge-acp";
 
-export { acpProviderBridge as experimental_acpProviderBridge } from "@bb/provider-bridge-acp";
+export { acpProviderBridge as experimental_acpProviderBridge } from "@pult/provider-bridge-acp";
 /**
  * Add an agent dialect to the bridge in this host artifact. Call it at
  * module load, before the bridge handles a command. Throws for an empty id
  * and for the id of a dialect the bridge ships; registering the same id
  * again replaces the earlier registration.
  */
-export { registerAcpDialect as experimental_registerAcpDialect } from "@bb/provider-bridge-acp";
+export { registerAcpDialect as experimental_registerAcpDialect } from "@pult/provider-bridge-acp";
 export type {
   AcpClassifiedToolCall,
   AcpClientRequestOutcome,
   AcpDelegationReport,
   AcpDialect,
   AcpToolIdentity,
-} from "@bb/provider-bridge-acp";
+} from "@pult/provider-bridge-acp";
 
 export {
   acpAgentProbeSchema as experimental_acpAgentProbeSchema,
   probeAcpAgent as experimental_probeAcpAgent,
-} from "@bb/provider-bridge-acp";
+} from "@pult/provider-bridge-acp";
 export type {
   AcpAgentProbe,
   AcpAgentProbeRequest,
-} from "@bb/provider-bridge-acp";
+} from "@pult/provider-bridge-acp";
 
-export { acpLaunchSpecSchema as experimental_acpLaunchSpecSchema } from "@bb/provider-bridge-acp";
-export type { AcpLaunchSpec } from "@bb/provider-bridge-acp";
+export { acpLaunchSpecSchema as experimental_acpLaunchSpecSchema } from "@pult/provider-bridge-acp";
+export type { AcpLaunchSpec } from "@pult/provider-bridge-acp";
 /**
  * @deprecated The bridge reads the parsed `AcpLaunchSpec` directly; the
  * profile it used to derive from the spec carried the same fields under
@@ -110,5 +110,5 @@ export type {
   AcpToolCallStatus,
   AcpToolCallUpdateEvent,
   AcpToolKind,
-} from "@bb/provider-bridge-acp";
-export type { AgentModelCatalog as AcpAgentModelCatalog } from "@bb/provider-bridge-acp";
+} from "@pult/provider-bridge-acp";
+export type { AgentModelCatalog as AcpAgentModelCatalog } from "@pult/provider-bridge-acp";

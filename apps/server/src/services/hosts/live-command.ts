@@ -3,7 +3,7 @@ import {
   type HostDaemonCommand,
   type HostDaemonCommandResult,
   type HostDaemonSettledCommandType,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { ApiError, HostConnectionLostApiError } from "../../errors.js";
 import {
   buildCommandResultSettlementDeps,

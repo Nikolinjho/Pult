@@ -8,8 +8,8 @@ import {
 
 const BASE = "http://127.0.0.1:3334";
 
-const HEALTHY_SOURCE = `export default function plugin(bb: any) {
-  bb.cli.register({ name: "keeper", summary: "keeper", run() { return { exitCode: 0, stdout: "ok" }; } });
+const HEALTHY_SOURCE = `export default function plugin(pult: any) {
+  pult.cli.register({ name: "keeper", summary: "keeper", run() { return { exitCode: 0, stdout: "ok" }; } });
 }
 `;
 const BROKEN_SOURCE = `export default function plugin() { throw new Error("boom on load"); }
@@ -21,14 +21,14 @@ describe("POST /plugins/reload outcome", () => {
 
   beforeEach(async () => {
     harness = await createTestAppHarness();
-    rootDir = join(harness.config.dataDir, "fixtures", "bb-plugin-keeper");
+    rootDir = join(harness.config.dataDir, "fixtures", "pult-plugin-keeper");
     await mkdir(rootDir, { recursive: true });
     await writeFile(
       join(rootDir, "package.json"),
       JSON.stringify({
-        name: "bb-plugin-keeper",
+        name: "pult-plugin-keeper",
         version: "0.1.0",
-        bb: {
+        pult: {
           name: "Keeper",
           description: "Reload outcome fixture.",
           branding: { icon: "Zap" },
@@ -83,13 +83,13 @@ describe("POST /plugins/reload outcome", () => {
   });
 });
 
-const NEEDS_KEY_THEN_BROKEN_SOURCE = `export default async function plugin(bb: any) {
-  const settings = bb.settings.define({
+const NEEDS_KEY_THEN_BROKEN_SOURCE = `export default async function plugin(pult: any) {
+  const settings = pult.settings.define({
     apiKey: { type: "string", label: "API key", secret: true },
   });
   const values = await settings.get();
   if (!values.apiKey) {
-    bb.status.needsConfiguration("set apiKey first");
+    pult.status.needsConfiguration("set apiKey first");
     return;
   }
   throw new Error("boom on load");
@@ -102,14 +102,14 @@ describe("plugin lifecycle routes report a plugin that did not load", () => {
 
   beforeEach(async () => {
     harness = await createTestAppHarness();
-    rootDir = join(harness.config.dataDir, "fixtures", "bb-plugin-keeper");
+    rootDir = join(harness.config.dataDir, "fixtures", "pult-plugin-keeper");
     await mkdir(rootDir, { recursive: true });
     await writeFile(
       join(rootDir, "package.json"),
       JSON.stringify({
-        name: "bb-plugin-keeper",
+        name: "pult-plugin-keeper",
         version: "0.1.0",
-        bb: {
+        pult: {
           name: "Keeper",
           description: "Lifecycle outcome fixture.",
           branding: { icon: "Zap" },

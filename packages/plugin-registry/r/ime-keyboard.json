@@ -3,7 +3,7 @@
   "name": "ime-keyboard",
   "type": "registry:lib",
   "title": "ime-keyboard",
-  "description": "BB lib \"ime-keyboard\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult lib \"ime-keyboard\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "files": [
     {
       "path": "registry/lib/ime-keyboard.ts",

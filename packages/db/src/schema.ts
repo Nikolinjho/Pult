@@ -13,18 +13,18 @@ import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import {
   queuedMessageDeliveryModeValues,
   queuedMessageStateValues,
-} from "@bb/domain/queued-message-lifecycle";
-import { threadStatusValues } from "@bb/domain/thread-status";
+} from "@pult/domain/queued-message-lifecycle";
+import { threadStatusValues } from "@pult/domain/thread-status";
 import {
   heldTurnCompletionStatusValues,
   threadTurnRequestKindValues,
   threadTurnRequestPhaseValues,
-} from "@bb/domain/thread-run-state";
-import { startedOnBehalfOfInitiatorValues } from "@bb/domain/started-on-behalf-of";
-import { threadCreateOriginValues } from "@bb/domain/thread-create-origin";
-import { threadOriginKindValues } from "@bb/domain/thread-origin-kind";
-import { threadParentNotificationsValues } from "@bb/domain/thread-parent-notifications";
-import { threadVisibilityValues } from "@bb/domain/thread-visibility";
+} from "@pult/domain/thread-run-state";
+import { startedOnBehalfOfInitiatorValues } from "@pult/domain/started-on-behalf-of";
+import { threadCreateOriginValues } from "@pult/domain/thread-create-origin";
+import { threadOriginKindValues } from "@pult/domain/thread-origin-kind";
+import { threadParentNotificationsValues } from "@pult/domain/thread-parent-notifications";
+import { threadVisibilityValues } from "@pult/domain/thread-visibility";
 import type {
   EnvironmentHolder,
   EnvironmentProviderSelection,
@@ -48,7 +48,7 @@ import type {
   ThreadEventScopeKind,
   ThreadEventType,
   ProjectKind,
-} from "@bb/domain";
+} from "@pult/domain";
 import type { RetainedEventOutputPath } from "./retained-event-output.js";
 
 export const authUsers = sqliteTable(
@@ -435,7 +435,7 @@ export const pluginStateSnapshots = sqliteTable(
     rollbackCandidateVersion: text("rollback_candidate_version"),
     rollbackCandidateLabel: text("rollback_candidate_label"),
     rollbackSourceFingerprint: text("rollback_source_fingerprint"),
-    rollbackBbVersion: text("rollback_bb_version"),
+    rollbackPultVersion: text("rollback_bb_version"),
     rollbackSdkVersion: text("rollback_sdk_version"),
     rollbackDetail: text("rollback_detail"),
     createdAt: integer("created_at").notNull(),

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { TooltipProvider } from "@bb/shared-ui/tooltip";
-import type { SystemProviderState } from "@bb/server-contract";
+import { TooltipProvider } from "@pult/shared-ui/tooltip";
+import type { SystemProviderState } from "@pult/server-contract";
 import {
   AgentInstallErrorDetails,
   AgentSignInInstruction,
@@ -71,9 +71,9 @@ const CODEX_SIGN_IN_URL = "https://auth.openai.com/codex/device";
 
 const REPOS: readonly OnboardingRepo[] = [
   {
-    id: "bb",
-    name: "bb",
-    path: "/Users/sawyer/projects/bb",
+    id: "pult",
+    name: "pult",
+    path: "/Users/sawyer/projects/pult",
     lastActive: "12m ago",
     remote: "get-bb/bb",
     added: false,
@@ -111,7 +111,7 @@ const REPOS: readonly OnboardingRepo[] = [
     added: false,
   },
 ];
-const DEFAULT_REPO_IDS = ["bb", "acme-web", "dotfiles"];
+const DEFAULT_REPO_IDS = ["pult", "acme-web", "dotfiles"];
 
 const PLUGINS: readonly {
   id: string;
@@ -124,7 +124,7 @@ const PLUGINS: readonly {
     name: "Browser Automation",
     icon: "Globe",
     description:
-      "Let BB control the in-app browser and browsers on connected machines, with inline previews for headless sessions.",
+      "Let Pult control the in-app browser and browsers on connected machines, with inline previews for headless sessions.",
   },
   {
     id: "workflows",
@@ -137,7 +137,7 @@ const PLUGINS: readonly {
     name: "File Editor",
     icon: "Code",
     description:
-      "Edit files in BB with the Monaco editor instead of the read-only preview.",
+      "Edit files in Pult with the Monaco editor instead of the read-only preview.",
   },
   {
     id: "prompt-library",

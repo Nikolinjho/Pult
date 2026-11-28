@@ -2,7 +2,7 @@ import { isIP } from "node:net";
 import {
   buildLocalAppOrigins,
   type BuildLocalAppOriginsArgs,
-} from "@bb/config/local-app-origins";
+} from "@pult/config/local-app-origins";
 import { availableServerAccessOrigins } from "./services/plugins/plugin-server-access-registry.js";
 import type { ServerRuntimeConfig } from "./types.js";
 
@@ -112,7 +112,7 @@ export function requestHostProblem(
   return {
     status: 403,
     error:
-      "Host must be localhost, an IP address, the address of an available machine access provider such as Tailscale, or the hostname configured in BB_APP_URL. To allow your custom hostname, set BB_APP_URL to https://bb.example.com in the environment of the Pult server (including the desktop app), replacing https://bb.example.com with your app URL, then restart Pult and reload this page.",
+      "Host must be localhost, an IP address, the address of an available machine access provider such as Tailscale, or the hostname configured in PULT_APP_URL. To allow your custom hostname, set PULT_APP_URL to https://pult.example.com in the environment of the Pult server (including the desktop app), replacing https://pult.example.com with your app URL, then restart Pult and reload this page.",
   };
 }
 
@@ -190,7 +190,7 @@ export function browserRequestProblem(
   if (origin !== undefined && !isTrustedOrigin(context, deps, origin)) {
     return {
       status: 403,
-      error: `origin "${origin}" is not a local BB app origin`,
+      error: `origin "${origin}" is not a local Pult app origin`,
     };
   }
 

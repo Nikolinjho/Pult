@@ -1,5 +1,5 @@
-import { createBbSdk } from "@bb/sdk/core";
-import { createHttpTransport } from "@bb/sdk/node";
+import { createPultSdk } from "@pult/sdk/core";
+import { createHttpTransport } from "@pult/sdk/node";
 import { spawnSync } from "node:child_process";
 import {
   getEnvironment,
@@ -12,15 +12,15 @@ import {
   listStoredTurnCompletedKeys,
   replaceStoredProviderModelCatalog,
   updateHost,
-} from "@bb/db";
+} from "@pult/db";
 import {
   createHostJoinCodeResponseSchema,
   type CreateHostJoinCodeResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   HOST_DAEMON_PROTOCOL_VERSION,
   hostDaemonSessionOpenResponseSchema,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -98,7 +98,7 @@ describe("public host management", () => {
         })
         .where(eq(hostDaemonSessions.id, latest.id))
         .run();
-      const sdk = createBbSdk({
+      const sdk = createPultSdk({
         transport: createHttpTransport({
           baseUrl: "http://localhost",
           runtime: "node",
@@ -175,13 +175,13 @@ describe("public host management", () => {
       );
       expect(release).not.toHaveBeenCalled();
       const credentialOf = (command: string) =>
-        /X-BB-Enrollment: ([^']+)/u.exec(command)?.[1] ?? "";
+        /X-PULT-Enrollment: ([^']+)/u.exec(command)?.[1] ?? "";
       const credential = credentialOf(prepared.command);
       expect(credential).toMatch(/^bbde_/u);
 
       const superseded = await harness.app.request("/install.sh", {
         headers: {
-          "X-BB-Enrollment": credentialOf(
+          "X-Pult-Enrollment": credentialOf(
             ((await readJson(stale)) as { command: string }).command,
           ),
         },
@@ -190,13 +190,13 @@ describe("public host management", () => {
       expect(release).not.toHaveBeenCalled();
 
       const installer = await harness.app.request("/install.sh", {
-        headers: { "X-BB-Enrollment": credential },
+        headers: { "X-Pult-Enrollment": credential },
       });
       expect(installer.status).toBe(200);
       const script = await installer.text();
-      expect(script).toContain("--bootstrap-env BB_ENROLLMENT");
+      expect(script).toContain("--bootstrap-env PULT_ENROLLMENT");
       expect(script).toContain('"reconnect":true');
-      expect(script).toContain(`"dataDir":"/tmp/bb-host-data/${host.id}"`);
+      expect(script).toContain(`"dataDir":"/tmp/pult-host-data/${host.id}"`);
       expect(script).toContain("new-access");
       expect(script).not.toContain("old-access");
       expect(release).toHaveBeenCalledOnce();
@@ -216,7 +216,7 @@ describe("public host management", () => {
         destroyedAt: null,
       });
       const reused = await harness.app.request("/install.sh", {
-        headers: { "X-BB-Enrollment": credential },
+        headers: { "X-Pult-Enrollment": credential },
       });
       expect(reused.status).toBe(403);
       expect(reused.headers.get("content-type")).toContain(
@@ -302,8 +302,8 @@ describe("public host management", () => {
           headers: {
             authorization: `Bearer ${issued.joinCode}`,
             "content-type": "application/json",
-            "x-bb-gate-auth": "machine",
-            "x-bb-gate-machine-id": "machine-cloud-1",
+            "x-pult-gate-auth": "machine",
+            "x-pult-gate-machine-id": "machine-cloud-1",
           },
           body: JSON.stringify({
             hostId: issued.hostId,
@@ -340,13 +340,13 @@ describe("public host management", () => {
           headers: {
             authorization: `Bearer ${enrolled.hostKey}`,
             "content-type": "application/json",
-            "x-bb-gate-auth": "machine",
-            "x-bb-gate-machine-id": "machine-cloud-2",
+            "x-pult-gate-auth": "machine",
+            "x-pult-gate-machine-id": "machine-cloud-2",
           },
           body: JSON.stringify({
             activeThreads: [],
             openThreadWork: [],
-            dataDir: "/tmp/remote-bb",
+            dataDir: "/tmp/remote-pult",
             hasMachineCredential: true,
             hostId: issued.hostId,
             hostName: "Build Machine",
@@ -389,8 +389,8 @@ describe("public host management", () => {
         headers: {
           authorization: `Bearer ${issued.joinCode}`,
           "content-type": "application/json",
-          "x-bb-gate-auth": "machine",
-          "x-bb-gate-machine-id": "machine-authenticated",
+          "x-pult-gate-auth": "machine",
+          "x-pult-gate-machine-id": "machine-authenticated",
         },
         body: JSON.stringify({
           connectMachineId: "machine-forged",
@@ -414,7 +414,7 @@ describe("public host management", () => {
           method: "POST",
           headers: {
             "content-type": "application/json",
-            "x-bb-gate-auth": "machine",
+            "x-pult-gate-auth": "machine",
           },
           body: JSON.stringify({}),
         }),
@@ -422,43 +422,43 @@ describe("public host management", () => {
           method: "PATCH",
           headers: {
             "content-type": "application/json",
-            "x-bb-gate-auth": "machine",
+            "x-pult-gate-auth": "machine",
           },
           body: JSON.stringify({ name: "forbidden" }),
         }),
         harness.app.request(`${API}/hosts/${host.id}`, {
           method: "DELETE",
-          headers: { "x-bb-gate-auth": "machine" },
+          headers: { "x-pult-gate-auth": "machine" },
         }),
         harness.app.request(`${API}/hosts/${host.id}/retry-update`, {
           method: "POST",
-          headers: { "x-bb-gate-auth": "machine" },
+          headers: { "x-pult-gate-auth": "machine" },
         }),
         harness.app.request(`${API}/hosts/${host.id}/reconnect-commands`, {
           method: "POST",
-          headers: { "x-bb-gate-auth": "machine" },
+          headers: { "x-pult-gate-auth": "machine" },
         }),
         harness.app.request(`${API}/hosts/${host.id}/suspend`, {
           method: "POST",
-          headers: { "x-bb-gate-auth": "machine" },
+          headers: { "x-pult-gate-auth": "machine" },
         }),
         harness.app.request(`${API}/hosts/${host.id}/resume`, {
           method: "POST",
-          headers: { "x-bb-gate-auth": "machine" },
+          headers: { "x-pult-gate-auth": "machine" },
         }),
         harness.app.request(`${API}/hosts/${host.id}/retry-cleanup`, {
           method: "POST",
-          headers: { "x-bb-gate-auth": "machine" },
+          headers: { "x-pult-gate-auth": "machine" },
         }),
         harness.app.request(`${API}/hosts/${host.id}?force=true`, {
           method: "DELETE",
-          headers: { "x-bb-gate-auth": "machine" },
+          headers: { "x-pult-gate-auth": "machine" },
         }),
         harness.app.request(`${API}/hosts/${host.id}/permission-ceiling`, {
           method: "PATCH",
           headers: {
             "content-type": "application/json",
-            "x-bb-gate-auth": "machine",
+            "x-pult-gate-auth": "machine",
           },
           body: JSON.stringify({ maxPermissionMode: "full" }),
         }),
@@ -512,7 +512,7 @@ describe("public host management", () => {
           method: "PATCH",
           headers: {
             "content-type": "application/json",
-            "x-bb-gate-auth": "session",
+            "x-pult-gate-auth": "session",
           },
           body: JSON.stringify({ maxPermissionMode: "accept-edits" }),
         },
@@ -958,7 +958,7 @@ describe("public host management", () => {
     });
   }, 30_000);
 
-  it("completes a removal whose bb connect credential cannot be revoked, with a warning", async () => {
+  it("completes a removal whose Pult connect credential cannot be revoked, with a warning", async () => {
     await withTestHarness(async (harness) => {
       const primary = seedHost(harness.deps, { id: "host_primary" });
       seedPrimaryHost(harness.deps, primary.id);

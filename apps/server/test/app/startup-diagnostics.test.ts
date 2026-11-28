@@ -2,7 +2,7 @@ import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadServerConfig } from "@bb/config/server";
+import { loadServerConfig } from "@pult/config/server";
 import { describe, expect, it } from "vitest";
 import { runServer, startHttpListener } from "../../src/start-server.js";
 
@@ -39,10 +39,10 @@ describe("server startup diagnostics", () => {
   it("отклоняет wildcard-адрес до запуска локального сервера", async () => {
     const serverConfig = loadServerConfig({
       env: {
-        BB_DATA_DIR: "/tmp/bb-server-listener-test",
-        BB_HOST_DAEMON_PORT: "49162",
-        BB_SERVER_BIND_HOST: "0.0.0.0",
-        BB_SERVER_PORT: "49161",
+        PULT_DATA_DIR: "/tmp/pult-server-listener-test",
+        PULT_HOST_DAEMON_PORT: "49162",
+        PULT_SERVER_BIND_HOST: "0.0.0.0",
+        PULT_SERVER_PORT: "49161",
         NODE_ENV: "development",
       },
     });
@@ -55,15 +55,15 @@ describe("server startup diagnostics", () => {
   it("binds the default server listener to IPv4 loopback", async () => {
     const serverConfig = loadServerConfig({
       env: {
-        BB_DATA_DIR: "/tmp/bb-server-listener-test",
-        BB_HOST_DAEMON_PORT: "49162",
-        BB_SERVER_PORT: "49161",
+        PULT_DATA_DIR: "/tmp/pult-server-listener-test",
+        PULT_HOST_DAEMON_PORT: "49162",
+        PULT_SERVER_PORT: "49161",
         NODE_ENV: "development",
       },
     });
     const server = startHttpListener({
       fetch: () => new Response("ok"),
-      serverConfig: { ...serverConfig, BB_SERVER_PORT: 0 },
+      serverConfig: { ...serverConfig, PULT_SERVER_PORT: 0 },
     });
 
     try {

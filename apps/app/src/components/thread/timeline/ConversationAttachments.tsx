@@ -1,17 +1,17 @@
 import { isVideoAttachment } from "@/lib/video-attachments";
-import { VideoThumbnail } from "@bb/shared-ui/video-thumbnail";
+import { VideoThumbnail } from "@pult/shared-ui/video-thumbnail";
 import { useState } from "react";
-import type { TimelineConversationAttachments } from "@bb/server-contract";
-import { fileNameFromPath } from "@bb/thread-view";
+import type { TimelineConversationAttachments } from "@pult/server-contract";
+import { fileNameFromPath } from "@pult/thread-view";
 import { ImageLightbox } from "../../ui/image-lightbox.js";
-import { getWrappedImageIndex } from "@bb/shared-ui/lib/image-preview";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { getWrappedImageIndex } from "@pult/shared-ui/lib/image-preview";
+import { cn } from "@pult/shared-ui/lib/utils";
 import {
   buildProjectAttachmentContentUrl,
   isAbsoluteLocalPath,
   isProjectAttachmentPath,
 } from "@/lib/file-content-urls";
-import { formatByteSize } from "@bb/shared-ui/lib/format-byte-size";
+import { formatByteSize } from "@pult/shared-ui/lib/format-byte-size";
 import { canSaveFileNatively, saveFile } from "@/lib/save-file";
 import { useAttachmentOpener } from "@/components/secondary-panel/AttachmentOpenerContext";
 import type { UserAttachmentImageSrcResolver } from "./types.js";

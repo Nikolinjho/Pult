@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { upsertInstalledPlugin, type PluginProvenance } from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
+import { upsertInstalledPlugin, type PluginProvenance } from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
 import {
   capturePluginUse,
   forgetPluginRecommendation,
@@ -31,7 +31,7 @@ function arrange(enabled = true) {
     });
   install("workflows", {
     kind: "catalog",
-    marketplace: "bb-official",
+    marketplace: "pult-official",
     entryId: "workflows",
   });
   install("private-tool", { kind: "direct" });

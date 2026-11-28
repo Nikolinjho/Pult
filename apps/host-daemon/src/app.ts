@@ -1,9 +1,9 @@
-import { HOST_DAEMON_RESTART_EXIT_CODE } from "@bb/config/machine-service";
+import { HOST_DAEMON_RESTART_EXIT_CODE } from "@pult/config/machine-service";
 import {
   readAgentCpuPriority,
   setAgentWorkloadsLowered,
   writeAgentCpuPriority,
-} from "@bb/process-utils";
+} from "@pult/process-utils";
 import { startDesktopBrowserBroker } from "./desktop-browser-broker.js";
 import { MachineEnvironment } from "./machine-environment.js";
 import { CommandRouter } from "./command-router.js";
@@ -27,7 +27,7 @@ import type {
   HostDaemonDaemonWsMessage,
   HostDaemonInteractiveRequestKey,
   HostDaemonOpenThreadWork,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import {
   RuntimeManager,
   type RuntimeManagerReapIdleProviderSessionsArgs,
@@ -62,12 +62,12 @@ import type {
   AgentRuntime,
   AgentRuntimeOptions,
   RuntimeOpenBackgroundWork,
-} from "@bb/agent-runtime";
+} from "@pult/agent-runtime";
 import { createProtocolSelfUpdater } from "./protocol-self-update.js";
 import {
   disposeParcelWatcherBackend,
   type HostWatcher,
-} from "@bb/host-watcher";
+} from "@pult/host-watcher";
 import { PluginHostManager } from "./plugin-host-manager.js";
 import type { SkillTreeTransport } from "./skill-trees.js";
 import { writeMachineSuspensionMarker } from "./suspension-marker.js";
@@ -583,7 +583,7 @@ export async function createHostDaemonApp(
   const connectTunnel = new ConnectTunnelClient({
     serverUrl: options.serverUrl,
     hostName: options.hostName,
-    machineCredential: options.serverHeaders?.["x-bb-connect-machine"],
+    machineCredential: options.serverHeaders?.["x-pult-connect-machine"],
     fetchFn: options.fetchFn,
     logger: options.logger,
     onIdentity: (identity) => {

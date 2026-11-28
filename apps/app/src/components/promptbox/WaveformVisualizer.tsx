@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
-import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
+import { cn } from "@pult/shared-ui/lib/utils";
 
 interface WaveformVisualizerProps {
   stream: MediaStream | null;

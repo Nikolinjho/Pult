@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import {
   type TestConnectDb,
   createTestConnectDb,
-} from "@bb/connect-db-pg/testing";
+} from "@pult/connect-db-pg/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CONNECT_CODE_TTL_MS,
@@ -14,7 +14,7 @@ import {
   sha256Hex,
   user,
   first,
-} from "@bb/connect-db";
+} from "@pult/connect-db";
 import {
   LINK_EXPIRED_ROW_PRUNE_LIMIT,
   LINK_DELIVERY_GRACE_MS,

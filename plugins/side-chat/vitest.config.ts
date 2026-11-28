@@ -4,7 +4,7 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
     silent: "passed-only",
-    name: "bb-plugin-side-chat",
+    name: "pult-plugin-side-chat",
     include: ["**/*.test.{ts,tsx}"],
     exclude: ["node_modules/**"],
   },

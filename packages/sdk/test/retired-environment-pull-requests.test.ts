@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { BbHttpError } from "../src/http-error.js";
-import { createBbSdk } from "../src/core.js";
+import { PultHttpError } from "../src/http-error.js";
+import { createPultSdk } from "../src/core.js";
 import { createHttpTransport } from "../src/transport-http.js";
 
 interface Call {
@@ -10,9 +10,9 @@ interface Call {
 
 function sdkWith(respond: (method: string, body: unknown) => Response) {
   const calls: Call[] = [];
-  const sdk = createBbSdk({
+  const sdk = createPultSdk({
     transport: createHttpTransport({
-      baseUrl: "http://bb.test",
+      baseUrl: "http://pult.test",
       runtime: "node",
       fetch: async (input, init) => {
         const url = String(input);
@@ -70,7 +70,7 @@ it("returns the environment's row from the GitHub PR Status plugin as the old pu
   ).resolves.toEqual({ outcome: "available", pullRequest });
   expect(calls).toEqual([
     {
-      url: "http://bb.test/api/v1/plugins/bb--github-pr-status/rpc/pullRequests",
+      url: "http://pult.test/api/v1/plugins/pult--github-pr-status/rpc/pullRequests",
       body: { keys: ["env_1"] },
     },
   ]);
@@ -115,7 +115,7 @@ it.each([
     await expect(retired(name)(args)).resolves.toEqual({ ...shape, message });
     expect(calls).toEqual([
       {
-        url: `http://bb.test/api/v1/plugins/bb--github-pr-status/rpc/${method}`,
+        url: `http://pult.test/api/v1/plugins/pult--github-pr-status/rpc/${method}`,
         body: input,
       },
     ]);
@@ -129,7 +129,7 @@ it("maps the plugin's refusals to the old action errors", async () => {
   const notReady = notDraft.retired("markPullRequestReady")({
     environmentId: "env_1",
   });
-  await expect(notReady).rejects.toBeInstanceOf(BbHttpError);
+  await expect(notReady).rejects.toBeInstanceOf(PultHttpError);
   await expect(notReady).rejects.toMatchObject({
     status: 409,
     code: "pull_request_action_failed",

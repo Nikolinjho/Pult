@@ -9,10 +9,10 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { BbRequestTimeoutError } from "@bb/sdk/browser";
+import { PultRequestTimeoutError } from "@pult/sdk/browser";
 import { MemoryRouter } from "react-router-dom";
-import { TooltipProvider } from "@bb/shared-ui/tooltip";
-import { makeHost } from "@bb/test-helpers/domain-fixtures";
+import { TooltipProvider } from "@pult/shared-ui/tooltip";
+import { makeHost } from "@pult/test-helpers/domain-fixtures";
 import { toast } from "sonner";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { AppToasterView } from "@/components/AppToasterView";
@@ -28,7 +28,7 @@ import {
 import type {
   SystemProviderCatalogEntry,
   SystemProviderState,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type { OnboardingStepId } from "./onboarding-model";
 import { recordTelemetryEvent } from "./onboarding-telemetry";
 import { OnboardingFlow } from "./OnboardingFlow";
@@ -314,7 +314,7 @@ describe("OnboardingFlow", () => {
       Promise.resolve({ providers: [providerState("claude-code")] }),
     );
     providerStateAnswers.set("codex", () =>
-      Promise.reject(new BbRequestTimeoutError(75_000)),
+      Promise.reject(new PultRequestTimeoutError(75_000)),
     );
     renderFlow({ initialStep: "agent", catalog: ["claude-code", "codex"] });
 

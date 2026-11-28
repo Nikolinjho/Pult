@@ -5,7 +5,7 @@ import {
 import { cancelProviderEnvironmentCreation } from "../../src/services/environments/environment-engine.js";
 import { sweepProviderMachine } from "../../src/services/machines/provider-orchestration.js";
 import { stopThreadForCurrentState } from "../../src/services/threads/thread-lifecycle.js";
-import { createDeferredPromise } from "@bb/test-helpers";
+import { createDeferredPromise } from "@pult/test-helpers";
 import { resolveGitCheckoutAvailability } from "../../src/services/environments/provider-availability.js";
 import { invalidateEnvironmentProviderMachineAvailability } from "../../src/services/environments/provider-machine-availability.js";
 import {
@@ -28,20 +28,20 @@ import {
   listProjectSourcesByProjectIds,
   setProjectGitRemoteUrlIfMissing,
   updateHost,
-} from "@bb/db";
-import { PERSONAL_PROJECT_ID, type JsonValue } from "@bb/domain";
+} from "@pult/db";
+import { PERSONAL_PROJECT_ID, type JsonValue } from "@pult/domain";
 import type {
   PluginDispatchEnvironmentIntent,
   PluginEnvironmentValidateDecision,
   PluginHookName,
-} from "@get-bb/plugin-sdk";
-import type { PluginMachineProviderCreateContext } from "@get-bb/plugin-sdk/machine-provider";
+} from "@pult/plugin-sdk";
+import type { PluginMachineProviderCreateContext } from "@pult/plugin-sdk/machine-provider";
 import {
   validatePluginEnvironmentProviderDeclaration,
   validatePluginMachineProviderDeclaration,
   type PluginEnvironmentProviderV1Declaration,
   type PluginEnvironmentProviderV1ValidateContext,
-} from "@get-bb/plugin-sdk/internal/host-policy";
+} from "@pult/plugin-sdk/internal/host-policy";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { ApiError } from "../../src/errors.js";
@@ -91,7 +91,7 @@ import {
   seedThreadRuntimeState,
 } from "../helpers/seed.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 const WORKSPACE_PATH = "/tmp/environment-providers-project";
 const PLUGIN_ID = "sandbox";
@@ -293,8 +293,8 @@ describe("machine and environment provider composition", () => {
         "Machine bootstrap command failed:\nbb-machine-install: 9: node: not found\nbb-machine-install: 9: curl: not found";
       installCompositionMachine(async ({ report }) => {
         report.step("Bootstrapping machine");
-        report.log("bb-machine-install: 9: node: not found\n");
-        report.log("bb-machine-install: 9: curl: not found\n");
+        report.log("pult-machine-install: 9: node: not found\n");
+        report.log("pult-machine-install: 9: curl: not found\n");
         return { status: "failed", message };
       });
 
@@ -1131,7 +1131,7 @@ describe("environment providers are asked inside provisioning", () => {
             entry: {
               type: "step",
               key: "setup-started",
-              text: "Running .bb-env-setup.sh",
+              text: "Running .pult-env-setup.sh",
               status: "started",
               startedAt: 1,
               metadata: null,
@@ -1205,7 +1205,7 @@ describe("environment providers are asked inside provisioning", () => {
         hostId: host.id,
         sessionId: session.id,
         onEnvironmentHook: async () => {
-          throw new Error(".bb-env-setup.sh failed with exit code 7");
+          throw new Error(".pult-env-setup.sh failed with exit code 7");
         },
       });
       installTarget({
@@ -1240,7 +1240,7 @@ describe("environment providers are asked inside provisioning", () => {
           .get(),
       ).toMatchObject({
         finishedAt: expect.any(Number),
-        error: ".bb-env-setup.sh failed with exit code 7",
+        error: ".pult-env-setup.sh failed with exit code 7",
       });
       expect(listQueuedCommands(harness, "environment.attach")).toEqual([]);
       await vi.waitFor(() => {
@@ -1613,7 +1613,7 @@ describe("environment providers are asked inside provisioning", () => {
           gitCheckoutInspectionResult: {
             checkout: {
               kind: "branch",
-              branchName: "bb/next-thread",
+              branchName: "pult/next-thread",
               headSha: "def456",
             },
           },
@@ -1635,7 +1635,7 @@ describe("environment providers are asked inside provisioning", () => {
         });
         await vi.waitFor(() => {
           expect(getEnvironment(harness.db, attached.id)?.branchName).toBe(
-            "bb/next-thread",
+            "pult/next-thread",
           );
         });
         expect(getThread(harness.db, created.id)?.environmentId).toBe(

@@ -17,19 +17,19 @@ import {
   upsertHost,
   type DbConnection,
   type ThreadWithPendingInteractionState,
-} from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
+} from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
 import {
   formatClientTurnRequestIdSuffix,
   threadScope,
   turnScope,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   ClientTurnRequestId,
   PromptInput,
   Thread,
   ThreadRuntimeState,
-} from "@bb/domain";
+} from "@pult/domain";
 import { HOST_RECONNECT_GRACE_MS } from "../../../src/constants.js";
 import {
   resolveThreadRuntimeState,
@@ -511,7 +511,7 @@ describe("thread runtime display", () => {
     ] satisfies ThreadRuntimeState[]);
   });
 
-  it("reports each thread's queued work, with a failure outranking a wait and bb notices alone not counting as a wait", () => {
+  it("reports each thread's queued work, with a failure outranking a wait and Pult notices alone not counting as a wait", () => {
     const { db, hostId, hub } = setup();
     const empty = createThreadWithEnvironment({ db, hostId, status: "idle" });
     const waiting = createThreadWithEnvironment({ db, hostId, status: "idle" });

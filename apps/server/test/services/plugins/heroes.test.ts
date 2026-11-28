@@ -2,8 +2,8 @@ import { createHmac } from "node:crypto";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getLatestThreadSequence, getThread } from "@bb/db";
-import { turnScope } from "@bb/domain";
+import { getLatestThreadSequence, getThread } from "@pult/db";
+import { turnScope } from "@pult/domain";
 import { moveThreadStatus } from "../../helpers/thread-status.js";
 import {
   seedEvent,
@@ -139,7 +139,7 @@ describe("hero plugin: slack-bot", () => {
       );
       expect(entry.id).toBe("slack-bot");
       expect(entry.status).toBe("needs-configuration");
-      expect(entry.statusDetail).toContain("bb plugin config slack-bot");
+      expect(entry.statusDetail).toContain("pult plugin config slack-bot");
 
       const signingSecret = "test-signing-secret";
       await server.pluginService.updateSettings("slack-bot", {

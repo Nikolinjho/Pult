@@ -1,12 +1,12 @@
-import { createAsyncTtlMemo, type AsyncTtlMemo } from "@bb/async-cache";
+import { createAsyncTtlMemo, type AsyncTtlMemo } from "@pult/async-cache";
 import type {
   HostDaemonBridgeLaunch,
   ProviderCliInstallActionKind,
   ProviderCliInstallEvent,
   ProviderCliStatus,
   ProviderCliStatusResponse,
-} from "@bb/host-daemon-contract";
-import type { ProviderInfo } from "@bb/domain";
+} from "@pult/host-daemon-contract";
+import type { ProviderInfo } from "@pult/domain";
 import { isDeepStrictEqual } from "node:util";
 import { ZodError } from "zod";
 import type { WorkSessionDeps } from "../../types.js";

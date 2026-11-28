@@ -1,6 +1,6 @@
-import type { ThreadListEntry } from "@bb/domain";
-import type { PluginThreadStatus } from "@get-bb/plugin-sdk";
-import { experimental_resolveThreadStatus } from "@get-bb/plugin-sdk/internal/thread-status";
+import type { ThreadListEntry } from "@pult/domain";
+import type { PluginThreadStatus } from "@pult/plugin-sdk";
+import { experimental_resolveThreadStatus } from "@pult/plugin-sdk/internal/thread-status";
 import { usePromptDraftHasInput } from "@/hooks/usePromptDraftStorage";
 import { toThreadStatusThread } from "@/lib/plugin-sidebar-threads";
 import { usePluginThreadRowStatus } from "@/lib/plugin-thread-row-status";

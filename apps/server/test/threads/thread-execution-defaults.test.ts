@@ -2,12 +2,12 @@ import {
   markThreadDeleted,
   setDisabledProviderIds,
   upsertProjectExecutionDefaults,
-} from "@bb/db";
+} from "@pult/db";
 import type {
   PermissionMode,
   ReasoningLevel,
   RecordedPermissionMode,
-} from "@bb/domain";
+} from "@pult/domain";
 import { describe, expect, it } from "vitest";
 import { buildExecutionOptions } from "../../src/services/threads/thread-commands.js";
 import type { ThreadCreateServiceRequestInput } from "../../src/services/threads/thread-create-request.js";

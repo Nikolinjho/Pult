@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { SystemProviderState } from "@bb/server-contract";
+import type { SystemProviderState } from "@pult/server-contract";
 import { agentStateTelemetryProperties } from "./onboarding-model";
 import {
   recordTelemetryEvent,

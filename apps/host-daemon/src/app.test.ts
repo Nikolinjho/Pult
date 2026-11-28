@@ -2,13 +2,13 @@ import fs from "node:fs/promises";
 import { execFileSync, spawn } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
-import type { AgentRuntime, AgentRuntimeOptions } from "@bb/agent-runtime";
+import type { AgentRuntime, AgentRuntimeOptions } from "@pult/agent-runtime";
 import {
   threadScope,
   turnScope,
   type PendingInteractionCreate,
   type ToolCallRequest,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   hostDaemonEventBatchRequestSchema,
   hostDaemonInteractiveInterruptRequestSchema,
@@ -17,16 +17,16 @@ import {
   type HostDaemonInteractiveRequestResponse,
   type HostDaemonContributedEnvEntry,
   type HostDaemonOnlineRpcCommand,
-} from "@bb/host-daemon-contract";
-import type { HostWatcher } from "@bb/host-watcher";
+} from "@pult/host-daemon-contract";
+import type { HostWatcher } from "@pult/host-watcher";
 import {
   AGENT_WORKLOAD_NICE,
   deprioritizeAgentWorkload,
   readAgentCpuPriority,
   setAgentWorkloadsLowered,
   writeAgentCpuPriority,
-} from "@bb/process-utils";
-import { createDeferredPromise, makeTempDir } from "@bb/test-helpers";
+} from "@pult/process-utils";
+import { createDeferredPromise, makeTempDir } from "@pult/test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DISPATCH_TEST_BRIDGE_LAUNCH,
@@ -652,7 +652,7 @@ describe("createHostDaemonApp", () => {
     }));
     const resolveRuntimeShellEnv = vi.fn(async () => ({
       PATH: "/shell/bin:/usr/bin",
-      BB_SERVER_URL: "http://127.0.0.1:3334",
+      PULT_SERVER_URL: "http://127.0.0.1:3334",
     }));
     const app = await createHostDaemonApp({
       dataDir,
@@ -704,7 +704,7 @@ describe("createHostDaemonApp", () => {
           },
           shellEnv: {
             PATH: "/shell/bin:/usr/bin",
-            BB_SERVER_URL: "http://127.0.0.1:3334",
+            PULT_SERVER_URL: "http://127.0.0.1:3334",
           },
         }),
       );
@@ -759,7 +759,7 @@ describe("createHostDaemonApp", () => {
     }));
     const resolveRuntimeShellEnv = vi.fn(async () => ({
       PATH: "/slow-shell/bin:/usr/bin",
-      BB_SERVER_URL: "http://127.0.0.1:3334",
+      PULT_SERVER_URL: "http://127.0.0.1:3334",
     }));
     const app = await createHostDaemonApp({
       dataDir,
@@ -773,7 +773,7 @@ describe("createHostDaemonApp", () => {
       localApiConfig: null,
       runtimeShellEnv: {
         PATH: "/startup/bin:/usr/bin",
-        BB_SERVER_URL: "http://127.0.0.1:3334",
+        PULT_SERVER_URL: "http://127.0.0.1:3334",
       },
       runtimeShellEnvResolvedAtMs: 1_000,
       resolveRuntimeShellEnv,

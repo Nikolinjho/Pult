@@ -33,7 +33,7 @@ function ContextProbe() {
   );
 }
 
-describe("@get-bb/plugin-sdk/app without a runtime at import time", () => {
+describe("@pult/plugin-sdk/app without a runtime at import time", () => {
   it("loaded before any runtime was installed", () => {
     expect(runtimeAtImport).toBeUndefined();
   });
@@ -70,7 +70,7 @@ describe("@get-bb/plugin-sdk/app without a runtime at import time", () => {
   it("names the missing runtime when a hook runs without one", () => {
     host.__bbPluginRuntime = undefined;
     expect(() => render(<ContextProbe />)).toThrow(
-      /useBbContext needs the bb app's plugin runtime/,
+      /useBbContext needs the Pult app's plugin runtime/,
     );
   });
 

@@ -15,7 +15,7 @@ function settleMutations(): Promise<void> {
 function scopeAttributes(element: Element): string[] {
   return element
     .getAttributeNames()
-    .filter((name) => name.startsWith("data-bb-plugin-scope-"));
+    .filter((name) => name.startsWith("data-pult-plugin-scope-"));
 }
 
 describe("keepPluginScopeAttributes", () => {
@@ -25,47 +25,47 @@ describe("keepPluginScopeAttributes", () => {
 
   it("gives every element a plugin labels the old way its scope attribute", async () => {
     const existing = document.createElement("div");
-    existing.setAttribute("data-bb-plugin", "early");
+    existing.setAttribute("data-pult-plugin", "early");
     document.body.append(existing);
 
     const keepPluginScopeAttributes = await freshKeepPluginScopeAttributes();
     keepPluginScopeAttributes();
-    expect(scopeAttributes(existing)).toEqual(["data-bb-plugin-scope-early"]);
+    expect(scopeAttributes(existing)).toEqual(["data-pult-plugin-scope-early"]);
 
     const slot = document.createElement("div");
-    slot.dataset.bbPluginRoot = "";
-    slot.dataset.bbPlugin = "gone-fishing";
+    slot.dataset.pultPluginRoot = "";
+    slot.dataset.pultPlugin = "gone-fishing";
     const nested = document.createElement("section");
-    nested.setAttribute("data-bb-plugin", "nested");
+    nested.setAttribute("data-pult-plugin", "nested");
     slot.append(nested);
     document.body.append(slot);
     const later = document.createElement("div");
     document.body.append(later);
     await settleMutations();
-    later.dataset.bbPlugin = "later";
+    later.dataset.pultPlugin = "later";
     await settleMutations();
 
     expect(scopeAttributes(slot)).toEqual([
-      "data-bb-plugin-scope-gone-fishing",
+      "data-pult-plugin-scope-gone-fishing",
     ]);
-    expect(scopeAttributes(nested)).toEqual(["data-bb-plugin-scope-nested"]);
-    expect(scopeAttributes(later)).toEqual(["data-bb-plugin-scope-later"]);
+    expect(scopeAttributes(nested)).toEqual(["data-pult-plugin-scope-nested"]);
+    expect(scopeAttributes(later)).toEqual(["data-pult-plugin-scope-later"]);
   });
 
   it("moves the scope attribute when an element changes plugin and skips invalid ids", async () => {
     const keepPluginScopeAttributes = await freshKeepPluginScopeAttributes();
     keepPluginScopeAttributes();
     const element = document.createElement("div");
-    element.setAttribute("data-bb-plugin", "first");
+    element.setAttribute("data-pult-plugin", "first");
     const invalid = document.createElement("div");
-    invalid.setAttribute("data-bb-plugin", "Not A Plugin");
+    invalid.setAttribute("data-pult-plugin", "Not A Plugin");
     document.body.append(element, invalid);
     await settleMutations();
 
-    element.setAttribute("data-bb-plugin", "second");
+    element.setAttribute("data-pult-plugin", "second");
     await settleMutations();
 
-    expect(scopeAttributes(element)).toEqual(["data-bb-plugin-scope-second"]);
+    expect(scopeAttributes(element)).toEqual(["data-pult-plugin-scope-second"]);
     expect(scopeAttributes(invalid)).toEqual([]);
   });
 });

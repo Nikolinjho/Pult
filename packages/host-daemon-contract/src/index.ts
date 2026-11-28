@@ -5,7 +5,7 @@ export * from "./server-move.js";
 export * from "./session.js";
 export * from "./ws-channel.js";
 
-export { typedRoutes } from "@bb/hono-typed-routes";
+export { typedRoutes } from "@pult/hono-typed-routes";
 
 export * from "./desktop-browser.js";
 export * from "./desktop-browser-import.js";

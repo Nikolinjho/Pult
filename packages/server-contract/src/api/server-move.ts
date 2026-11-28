@@ -2,7 +2,7 @@ import {
   lastServerMoveSchema,
   serverMoveModeSchema,
   serverMoveStepIdSchema,
-} from "@bb/domain";
+} from "@pult/domain";
 import { z } from "zod";
 
 export const serverMoveStepStatusSchema = z.enum([

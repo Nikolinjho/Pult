@@ -1,10 +1,10 @@
-import { APP_SURFACE_HEADER_NAME } from "@bb/config/app-surface";
+import { APP_SURFACE_HEADER_NAME } from "@pult/config/app-surface";
 import {
   buildBridgeInjectionScript,
   type NativeShellHandshake,
-} from "@bb/mobile-bridge";
+} from "@pult/mobile-bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createBbDesktopApi } from "@/test/bb-desktop-test-utils";
+import { createPultDesktopApi } from "@/test/pult-desktop-test-utils";
 import { resetNativeShellForTests } from "@/lib/native-shell";
 import { appSurfaceRequestInit, getAppSurface } from "./app-surface";
 
@@ -54,7 +54,7 @@ describe("app surface request metadata", () => {
 
   it("marks Electron preload requests as desktop", () => {
     vi.stubGlobal("window", {
-      bbDesktop: createBbDesktopApi(desktopInfo),
+      pultDesktop: createPultDesktopApi(desktopInfo),
     });
 
     const init = appSurfaceRequestInit();
@@ -65,7 +65,7 @@ describe("app surface request metadata", () => {
     );
   });
 
-  it("marks requests from the bb mobile shell as mobile", () => {
+  it("marks requests from the Pult mobile shell as mobile", () => {
     const fakeWindow: Record<string, unknown> = {
       ReactNativeWebView: { postMessage: () => {} },
     };

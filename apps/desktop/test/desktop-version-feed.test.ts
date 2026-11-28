@@ -22,7 +22,7 @@ describe("desktop release compatibility metadata", () => {
   ])(
     "publishes the OS requirement for $platform $channel without losing update fields",
     async ({ platform, channel, suffix, minimum }) => {
-      const root = await mkdtemp(join(tmpdir(), "bb-version-feed-test-"));
+      const root = await mkdtemp(join(tmpdir(), "pult-version-feed-test-"));
       try {
         const release = join(root, "release");
         await mkdir(release);
@@ -30,9 +30,9 @@ describe("desktop release compatibility metadata", () => {
         const metadata = {
           version: "0.43.1",
           files: [
-            { url: "bb.zip", sha512: "checksum", size: 123, blockMapSize: 42 },
+            { url: "pult.zip", sha512: "checksum", size: 123, blockMapSize: 42 },
           ],
-          path: "bb.zip",
+          path: "pult.zip",
           sha512: "checksum",
           releaseDate: "2026-09-15T00:00:00.000Z",
           stagingPercentage: 25,
@@ -54,7 +54,7 @@ describe("desktop release compatibility metadata", () => {
         });
         await execFileAsync(process.execPath, [script], {
           cwd: root,
-          env: { ...process.env, BB_DESKTOP_RELEASE_CHANNEL: channel },
+          env: { ...process.env, PULT_DESKTOP_RELEASE_CHANNEL: channel },
         });
         const updated: unknown = parse(await readFile(metadataPath, "utf8"));
         expect(updated).toEqual(
@@ -72,7 +72,7 @@ describe("desktop release compatibility metadata", () => {
         expect(feed).toMatchObject({
           channel,
           minimumSystemVersion: minimum,
-          files: [{ url: "bb.zip", sha512: "checksum", size: 123 }],
+          files: [{ url: "pult.zip", sha512: "checksum", size: 123 }],
           version: metadata.version,
         });
         if (platform === "darwin") {

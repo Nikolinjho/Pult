@@ -1,4 +1,4 @@
-import { closeSession, getSessionById, noopNotifier } from "@bb/db";
+import { closeSession, getSessionById, noopNotifier } from "@pult/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   HEARTBEAT_INTERVAL_MS,

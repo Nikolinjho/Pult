@@ -7,8 +7,8 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
-import { BbHttpError } from "@bb/sdk/browser";
-import type { SystemProviderState } from "@bb/server-contract";
+import { PultHttpError } from "@pult/sdk/browser";
+import type { SystemProviderState } from "@pult/server-contract";
 import { useCallback, type ReactNode } from "react";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { makeTerminalSession } from "@/test/fixtures/terminal-sessions";
@@ -295,7 +295,7 @@ describe("useAgentSignIns", () => {
     it("records why the sign-in terminal could not be created", async () => {
       const { result, terminals } = renderSignIns();
       vi.mocked(terminals.create).mockRejectedValueOnce(
-        new BbHttpError({
+        new PultHttpError({
           body: null,
           code: "host_unavailable",
           message: "Host is not connected",

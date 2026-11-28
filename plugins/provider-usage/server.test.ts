@@ -4,7 +4,7 @@ import {
   makeHostResponse,
   makeQueueEntry,
   makeTurnFailedEvent,
-} from "@get-bb/plugin-sdk/testing";
+} from "@pult/plugin-sdk/testing";
 import plugin from "./server.js";
 import { usageListMethod, usageFetchMethod } from "./usage-source-contract.js";
 
@@ -127,7 +127,7 @@ it("lists cheaply, fetches only the selected source/provider, preserves failed m
       },
     },
   });
-  plugin(host.bb);
+  plugin(host.pult);
   const request = {
     force: false,
     machineIds: null,
@@ -258,7 +258,7 @@ it("keeps an unconfigured shared group without hosts or measurement requests", a
       },
     },
   });
-  plugin(host.bb);
+  plugin(host.pult);
   try {
     await expect(
       host.harness.behavior.callRpc("getUsage", {
@@ -285,7 +285,7 @@ it("keeps an unconfigured shared group without hosts or measurement requests", a
 });
 
 it("collapses known account observations per machine, preserves unknown identities, and normalizes display labels", async () => {
-  const { bb, harness } = createFakePluginHost({
+  const { pult, harness } = createFakePluginHost({
     sdk: {
       system: { config: async () => ({ primaryHostId: null }) },
       hosts: {
@@ -344,7 +344,7 @@ it("collapses known account observations per machine, preserves unknown identiti
     },
   });
   try {
-    plugin(bb);
+    plugin(pult);
     const snapshot = await harness.behavior.callRpc("getUsage", {
       force: false,
       machineIds: ["host"],
@@ -381,7 +381,7 @@ it.each([
   "показывает исчерпанный лимит %s один раз для нескольких тредов",
   async (reportedLabel, expectedLabel) => {
     const host = createFakePluginHost({ pluginId: "provider-usage" });
-    plugin(host.bb);
+    plugin(host.pult);
     const resetsAt = Date.now() + 10_000;
     try {
       for (const threadId of ["thread-one", "thread-two"]) {
@@ -476,7 +476,7 @@ it("показывает наибольшую пройденную ступен�
       },
     },
   });
-  plugin(host.bb);
+  plugin(host.pult);
   const refresh = () =>
     host.harness.behavior.callRpc("getUsage", {
       force: true,
@@ -621,7 +621,7 @@ it("сохраняет порог после перезапуска, разли�
       },
     },
   });
-  plugin(host.bb);
+  plugin(host.pult);
   const refresh = () =>
     host.harness.behavior.callRpc("getUsage", {
       force: true,
@@ -686,7 +686,7 @@ it("сохраняет исчерпанный недельный лимит бе
   const now = Date.now();
   const clock = vi.spyOn(Date, "now").mockReturnValue(now);
   const host = createFakePluginHost({ pluginId: "provider-usage" });
-  plugin(host.bb);
+  plugin(host.pult);
   const fail = () =>
     host.harness.behavior.emitThreadEvent(
       "turn.failed",

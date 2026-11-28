@@ -19,9 +19,9 @@ import {
 const spec = {
   month: "November 2026",
   ym: "2026_11",
-  from: "bb <updates@mail.getbb.app>",
+  from: "pult <updates@mail.getbb.app>",
   reply_to: "support@terragonlabs.com",
-  subject: "New in bb in November: one theme and another",
+  subject: "New in Pult in November: one theme and another",
   preview: "Plus: a third theme.",
   opening: "You can now <do> things & more.",
   themes: [
@@ -35,12 +35,12 @@ const spec = {
           versions: "0.49.0",
         },
       ],
-      try: { label: "Try it in bb", prompt: "Do the thing" },
+      try: { label: "Try it in Pult", prompt: "Do the thing" },
     },
   ],
   cta: {
     text: "Read the full release notes",
-    download_prefix: "New to bb?",
+    download_prefix: "New to Pult?",
     download_text: "Download it",
   },
   address: "1 Example St",
@@ -51,7 +51,7 @@ const fields = {
   replyTo: spec.reply_to,
   subject: spec.subject,
   preview: spec.preview,
-  name: "What's new in bb · November 2026",
+  name: "What's new in Pult · November 2026",
 };
 
 const dirs = [];
@@ -73,7 +73,7 @@ describe("renderEmail", () => {
   it("escapes copy, tags links and hosts the logo with the graphics", () => {
     expect(html).toContain("You can now &lt;do&gt; things &amp; more.");
     expect(html).toContain("utm_campaign=monthly_releases_2026_11");
-    expect(html).toContain("changelog?utm_source=bb&amp;utm_medium=email");
+    expect(html).toContain("changelog?utm_source=pult&amp;utm_medium=email");
     expect(html).toContain('#0-49-0"');
     expect(html).toContain(`src="https://cdn.test/${LOGO}"`);
     expect(html).toContain('src="https://cdn.test/a.png"');

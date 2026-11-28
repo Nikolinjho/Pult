@@ -3,7 +3,7 @@ import {
   deleteThreadPurgeBatch,
   listRunningThreads,
   nextThreadPurge,
-} from "@bb/db";
+} from "@pult/db";
 import type { AppDeps } from "../../types.js";
 import { NotificationBuffer } from "../lib/notification-buffer.js";
 import { isServerMoveFrozen } from "../server-move/freeze-state.js";

@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { Host } from "@bb/domain";
-import { makeHost } from "@bb/test-helpers/domain-fixtures";
+import type { Host } from "@pult/domain";
+import { makeHost } from "@pult/test-helpers/domain-fixtures";
 import { describe, expect, it } from "vitest";
 import {
   resolveTerminalHost,

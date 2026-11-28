@@ -167,7 +167,7 @@ export async function replayScenarioCell(
   cell: RecordedCell,
   options: ReplayScenarioCellOptions,
 ): Promise<ScenarioReplay> {
-  const logDir = mkdtempSync(join(tmpdir(), "bb-scenario-probe-"));
+  const logDir = mkdtempSync(join(tmpdir(), "pult-scenario-probe-"));
   try {
     const bridge = firstPartyReplayBridge(cell.provider, options.checkoutRoot);
     const run = await replayRecording({

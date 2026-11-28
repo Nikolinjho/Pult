@@ -3,8 +3,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PluginComposerApi } from "@get-bb/plugin-sdk";
-import { defaultAppSettings } from "@bb/domain";
+import type { PluginComposerApi } from "@pult/plugin-sdk";
+import { defaultAppSettings } from "@pult/domain";
 import {
   AppCommandProvider,
   useAppCommandContext,
@@ -55,8 +55,8 @@ vi.mock("@/hooks/queries/system-queries", () => ({
   }),
 }));
 
-vi.mock("@/lib/bb-desktop", () => ({
-  getBbDesktopInfo: () => null,
+vi.mock("@/lib/pult-desktop", () => ({
+  getPultDesktopInfo: () => null,
 }));
 
 const EMPTY_DRAFT = { text: "", mentions: [], attachments: [] };

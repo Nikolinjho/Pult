@@ -6,7 +6,7 @@ import {
   type PluginSidebarSplitPane,
   type PluginSidebarThreadRowStatus,
   type PluginThreadStatus,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import type { SidebarThread } from "../model/sidebar-thread.js";
 import { useThreadsHaveDraft } from "./sidebarDraftPresence.js";
 

@@ -4,7 +4,7 @@ import {
   decodeFrame,
   encodeFrame,
   type Frame,
-} from "@bb/tunnel-contract";
+} from "@pult/tunnel-contract";
 import {
   GATE_OAUTH_CLIENT_HEADER,
   GATE_OAUTH_GRANT_HEADER,
@@ -13,7 +13,7 @@ import {
   MCP_PUBLIC_PATH,
   machine,
   sha256Hex,
-} from "@bb/connect-db";
+} from "@pult/connect-db";
 
 import { cacheKey } from "./cache";
 import { parseClientProtocolVersion } from "./tunnel-do";
@@ -179,14 +179,14 @@ vi.mock("./cache.js", async () => {
   };
 });
 
-vi.mock("@bb/connect-db-pg", () => ({
+vi.mock("@pult/connect-db-pg", () => ({
   openConnectDb: vi.fn(() => ({
     db: {},
     close: async () => {},
   })),
 }));
 
-import { openConnectDb } from "@bb/connect-db-pg";
+import { openConnectDb } from "@pult/connect-db-pg";
 
 function mockConnectDb(db: unknown): void {
   vi.mocked(openConnectDb).mockReturnValue({

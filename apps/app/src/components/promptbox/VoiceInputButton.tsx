@@ -1,9 +1,9 @@
 import { useRef, useState, type ComponentProps } from "react";
-import { cn } from "@bb/shared-ui/lib/utils";
-import { Button } from "@bb/shared-ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@bb/shared-ui/tooltip";
-import { Icon } from "@bb/shared-ui/icon";
-import { Popover, PopoverAnchor } from "@bb/shared-ui/popover";
+import { cn } from "@pult/shared-ui/lib/utils";
+import { Button } from "@pult/shared-ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@pult/shared-ui/tooltip";
+import { Icon } from "@pult/shared-ui/icon";
+import { Popover, PopoverAnchor } from "@pult/shared-ui/popover";
 import { MicrophonePreferencesSplit } from "./MicrophonePreferencesSplit";
 import { MicrophonePreferencesPopoverContent } from "./MicrophonePreferencesPopoverContent";
 

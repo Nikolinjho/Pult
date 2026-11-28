@@ -14,7 +14,7 @@ import {
   stat,
 } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
-import { CORE_PLUGIN_DIRECTORIES } from "@bb/domain";
+import { CORE_PLUGIN_DIRECTORIES } from "@pult/domain";
 import semver from "semver";
 import {
   hostToolchain,
@@ -23,12 +23,12 @@ import {
   omitNpmScriptPolicyEnv,
   spawnPortableOutputProcess,
   supportsProcessGroups,
-} from "@bb/process-utils";
+} from "@pult/process-utils";
 import {
   installCancellationSignal,
   PluginInstallCancelledError,
 } from "./install-cancellation.js";
-import { sliceUtf16Tail } from "@bb/text-utils";
+import { sliceUtf16Tail } from "@pult/text-utils";
 
 type ParsedGitSelector =
   | { kind: "ref"; ref: string }

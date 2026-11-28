@@ -19,13 +19,13 @@ import type {
   ThreadEvent,
   ToolCallRequest,
   ToolCallResponse,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   getThreadEventScopeTurnId,
   isApprovalPendingInteractionPayload,
   isUserQuestionPendingInteractionPayload,
-} from "@bb/domain";
-import { resolvePreferredTestModel } from "@bb/test-helpers";
+} from "@pult/domain";
+import { resolvePreferredTestModel } from "@pult/test-helpers";
 import { createAgentRuntime } from "../runtime.js";
 import type {
   AgentRuntimeExecutionOptions,
@@ -162,7 +162,7 @@ const runtimeOptionsTemplates = {
 
 const INTEGRATION_REASONING_LEVEL = "low" satisfies ReasoningLevel;
 const PI_CODING_AGENT_DIR_ENV = "PI_CODING_AGENT_DIR";
-const PI_BRIDGE_SESSION_DIR_ENV = "BB_PI_BRIDGE_SESSION_DIR";
+const PI_BRIDGE_SESSION_DIR_ENV = "PULT_PI_BRIDGE_SESSION_DIR";
 
 function piAgentDir(): string {
   return (
@@ -819,7 +819,7 @@ function copyPiAgentFileIfPresent(args: CopyPiAgentFileIfPresentArgs): void {
 }
 
 function preparePiAgentDir(args: PreparePiAgentDirArgs): string {
-  const targetAgentDir = join(args.tmpDir, ".bb-pi-agent");
+  const targetAgentDir = join(args.tmpDir, ".pult-pi-agent");
   mkdirSync(targetAgentDir, { recursive: true });
 
   const sourceAgentDir = piAgentDir();
@@ -841,7 +841,7 @@ function createRuntimeProcessEnv(
     return undefined;
   }
 
-  const sessionDir = join(args.tmpDir, ".bb-pi-bridge-sessions");
+  const sessionDir = join(args.tmpDir, ".pult-pi-bridge-sessions");
   mkdirSync(sessionDir, { recursive: true });
   return {
     [PI_BRIDGE_SESSION_DIR_ENV]: sessionDir,
@@ -855,7 +855,7 @@ export function createTestRuntime(
 ): TestContext {
   const tmpDir =
     opts?.workspacePath ??
-    mkdtempSync(join(tmpdir(), `bb-integ-${providerId}-`));
+    mkdtempSync(join(tmpdir(), `pult-integ-${providerId}-`));
   const ownsTmpDir = !opts?.workspacePath;
   const events: ThreadEvent[] = [];
   const toolCalls: ToolCallRequest[] = [];

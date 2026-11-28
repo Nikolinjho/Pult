@@ -31,9 +31,9 @@ import {
   type HostDaemonToolCallResponse,
   type HostDaemonSkillTreeContentRequest,
   type HostDaemonSkillTreeManifest,
-} from "@bb/host-daemon-contract";
-import { HOST_ARTIFACT_MAX_BYTES } from "@bb/host-daemon-contract/protocol";
-import type { PendingInteractionCreate, ToolCallRequest } from "@bb/domain";
+} from "@pult/host-daemon-contract";
+import { HOST_ARTIFACT_MAX_BYTES } from "@pult/host-daemon-contract/protocol";
+import type { PendingInteractionCreate, ToolCallRequest } from "@pult/domain";
 import type { HostDaemonLogger } from "./logger.js";
 import type { EventPostResult } from "./event-sink.js";
 import { runtimeErrorLogFields } from "./error-utils.js";
@@ -382,7 +382,7 @@ export function createServerClient(
         instanceId: args.instanceId,
         hostName: args.hostName,
         hasMachineCredential: Boolean(
-          options.serverHeaders?.["x-bb-connect-machine"]?.trim(),
+          options.serverHeaders?.["x-pult-connect-machine"]?.trim(),
         ),
         platform: resolveHostPlatform(),
         dataDir: args.dataDir,

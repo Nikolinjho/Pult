@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
-import { TooltipProvider } from "@bb/shared-ui/tooltip";
+import { TooltipProvider } from "@pult/shared-ui/tooltip";
 import { ScreenPaintSignal } from "@/components/ScreenPaintSignal";
 import { useUpdateGeneralSettings } from "@/hooks/mutations/settings-mutations";
 import { usePrimaryHost } from "@/hooks/queries/host-queries";
@@ -17,7 +17,7 @@ const OnboardingFlow = lazy(() =>
   })),
 );
 
-const ONBOARDING_SEEN_STORAGE_KEY = "bb.onboarding.seen";
+const ONBOARDING_SEEN_STORAGE_KEY = "pult.onboarding.seen";
 
 function readOnboardingSeen(): boolean {
   try {
@@ -77,7 +77,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
       <TooltipProvider delayDuration={300} disableHoverableContent>
         <div
           hidden={firstRunClosed}
-          className="flex h-dvh w-full flex-col bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[var(--bb-safe-area-bottom,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)]"
+          className="flex h-dvh w-full flex-col bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[var(--pult-safe-area-bottom,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)]"
         >
           <OnboardingErrorTelemetry
             entry={entry}

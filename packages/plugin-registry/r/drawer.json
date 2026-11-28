@@ -3,14 +3,14 @@
   "name": "drawer",
   "type": "registry:ui",
   "title": "drawer",
-  "description": "BB ui \"drawer\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"drawer\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "dependencies": [
     "vaul"
   ],
   "registryDependencies": [
-    "@bb/overlay-trigger",
-    "@bb/portal-scope",
-    "@bb/utils"
+    "@pult/overlay-trigger",
+    "@pult/portal-scope",
+    "@pult/utils"
   ],
   "files": [
     {

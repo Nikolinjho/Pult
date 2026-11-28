@@ -1,8 +1,8 @@
 import { outputJson } from "../../command-result.js";
 import { Command } from "commander";
-import { PERSONAL_PROJECT_ID, type Thread } from "@bb/domain";
+import { PERSONAL_PROJECT_ID, type Thread } from "@pult/domain";
 import { action } from "../../action.js";
-import { createCliBbSdk } from "../../client.js";
+import { createCliPultSdk } from "../../client.js";
 import { resolveExplicitIdFlag } from "../../context-env.js";
 import {
   columnWidths,
@@ -75,7 +75,7 @@ export function registerListCommand(
           parseNonNegativeIntegerOption(opts.limit, "--limit") ??
           LIST_COMMAND_DEFAULT_LIMIT;
         const offset = parseNonNegativeIntegerOption(opts.offset, "--offset");
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const projectId = resolveExplicitIdFlag({
           flagName: "--project flag",
           value: opts.project,

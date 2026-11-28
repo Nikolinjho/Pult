@@ -1,13 +1,13 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { createStore } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BbHttpError } from "@bb/sdk/browser";
+import { PultHttpError } from "@pult/sdk/browser";
 import {
   defaultUiPreferences,
   type UiPreferenceKey,
   type UiPreferenceValue,
-} from "@bb/domain";
-import type { UiPreferencesResponse } from "@bb/server-contract";
+} from "@pult/domain";
+import type { UiPreferencesResponse } from "@pult/server-contract";
 import { invalidateUiPreferences } from "@/hooks/cache-owners/system-cache-effects";
 import { uiPreferencesQueryOptions } from "@/hooks/queries/system-queries";
 import { createSyncedPreferenceAtom } from "./synced-preference-atom";
@@ -26,9 +26,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/sdk", async () => {
-  const actual = await import("@bb/sdk/browser");
+  const actual = await import("@pult/sdk/browser");
   return {
-    BbHttpError: actual.BbHttpError,
+    PultHttpError: actual.PultHttpError,
     sdk: {
       system: {
         uiPreferences: {
@@ -81,8 +81,8 @@ function responseWithout(key: UiPreferenceKey): UiPreferencesResponse {
   return response;
 }
 
-function conflict(currentRevision: number): BbHttpError {
-  return new BbHttpError({
+function conflict(currentRevision: number): PultHttpError {
+  return new PultHttpError({
     body: { code: "ui_preference_conflict", details: { currentRevision } },
     code: "ui_preference_conflict",
     message: "UI preference changed on another client",
@@ -509,7 +509,7 @@ describe("ui preferences sync", () => {
       }),
     );
     mocks.set.mockRejectedValueOnce(
-      new BbHttpError({
+      new PultHttpError({
         status: 500,
         code: "internal_error",
         message: "Database is locked",

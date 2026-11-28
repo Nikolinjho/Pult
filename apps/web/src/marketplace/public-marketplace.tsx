@@ -6,7 +6,7 @@ import GithubIcon from "@hugeicons/core-free-icons/GithubIcon";
 import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { splitPluginDisplayName } from "@bb/domain/plugin-display-name";
+import { splitPluginDisplayName } from "@pult/domain/plugin-display-name";
 import {
   createContext,
   type ReactNode,
@@ -57,7 +57,7 @@ import {
   type MarketplaceShelf,
   type MarketplaceSort,
 } from "./marketplace-view-model.js";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 const SORT_LABELS: Record<MarketplaceSort, string> = {
   "recently-added": "New",

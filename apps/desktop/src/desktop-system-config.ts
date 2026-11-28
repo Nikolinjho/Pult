@@ -4,7 +4,7 @@ import {
   appShortcutSchema,
   type AppKeybinding,
   type AppKeybindings,
-} from "@bb/domain";
+} from "@pult/domain";
 import { z } from "zod";
 import { STARTUP_RELOAD_KEYBINDINGS } from "./desktop-reload-shortcut.js";
 

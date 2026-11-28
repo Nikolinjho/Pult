@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen } from "@testing-library/react";
-import { PERSONAL_PROJECT_ID, type ThreadListEntry } from "@bb/domain";
-import { makeThreadListEntry } from "@bb/test-helpers/domain-fixtures";
+import { PERSONAL_PROJECT_ID, type ThreadListEntry } from "@pult/domain";
+import { makeThreadListEntry } from "@pult/test-helpers/domain-fixtures";
 import { afterEach, describe, expect, it } from "vitest";
 import { ThreadTitleMentionResourcesProvider } from "@/components/thread/ThreadTitleMentions";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";

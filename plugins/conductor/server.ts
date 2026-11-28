@@ -1,3 +1,3 @@
-import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import type { BbPluginApi } from "@pult/plugin-sdk";
 
-export default function conductorPlugin(_bb: BbPluginApi): void {}
+export default function conductorPlugin(_pult: BbPluginApi): void {}

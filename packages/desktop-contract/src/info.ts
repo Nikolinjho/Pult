@@ -1,106 +1,106 @@
-import type { BbDesktopServerChoice, BbDesktopServerList } from "./servers.js";
+import type { PultDesktopServerChoice, PultDesktopServerList } from "./servers.js";
 import { z } from "zod";
-import type { BbDesktopBrowserApi } from "./browser.js";
-import type { BbDesktopWindowFindRequest } from "./find.js";
-import { bbDesktopVersionFeedPlatformSchema } from "./version-feed.js";
-import type { AppCommandId } from "@bb/domain";
+import type { PultDesktopBrowserApi } from "./browser.js";
+import type { PultDesktopWindowFindRequest } from "./find.js";
+import { pultDesktopVersionFeedPlatformSchema } from "./version-feed.js";
+import type { AppCommandId } from "@pult/domain";
 
 const isoUtcDateTimeSchema = z.iso.datetime();
 
-const bbDesktopDownloadStateSchema = z.enum([
+const pultDesktopDownloadStateSchema = z.enum([
   "idle",
   "downloading",
   "downloaded",
   "failed",
 ]);
 
-export const bbDesktopInfoSchema = z.object({
-  downloadState: bbDesktopDownloadStateSchema.optional(),
+export const pultDesktopInfoSchema = z.object({
+  downloadState: pultDesktopDownloadStateSchema.optional(),
   lastCheckedAt: isoUtcDateTimeSchema.nullable(),
   latestVersion: z.string().min(1).nullable(),
   pendingVersion: z.string().min(1).nullable(),
-  platform: bbDesktopVersionFeedPlatformSchema,
+  platform: pultDesktopVersionFeedPlatformSchema,
   serverDaemonLogsAvailable: z.boolean().optional(),
   updateAvailable: z.boolean(),
   updateDownloaded: z.boolean(),
   version: z.string().min(1),
 });
-export type BbDesktopInfo = z.infer<typeof bbDesktopInfoSchema>;
+export type PultDesktopInfo = z.infer<typeof pultDesktopInfoSchema>;
 
-export const bbDesktopWindowStateSchema = z
+export const pultDesktopWindowStateSchema = z
   .object({
     isFullScreen: z.boolean(),
   })
   .strict();
-export type BbDesktopWindowState = z.infer<typeof bbDesktopWindowStateSchema>;
+export type PultDesktopWindowState = z.infer<typeof pultDesktopWindowStateSchema>;
 
-export const bbDesktopThemeSchema = z.enum(["system", "light", "dark"]);
-export type BbDesktopTheme = z.infer<typeof bbDesktopThemeSchema>;
+export const pultDesktopThemeSchema = z.enum(["system", "light", "dark"]);
+export type PultDesktopTheme = z.infer<typeof pultDesktopThemeSchema>;
 
-export const bbDesktopClipboardContentSchema = z
+export const pultDesktopClipboardContentSchema = z
   .object({
     text: z.string(),
     html: z.string().optional(),
   })
   .strict();
-export type BbDesktopClipboardContent = z.infer<
-  typeof bbDesktopClipboardContentSchema
+export type PultDesktopClipboardContent = z.infer<
+  typeof pultDesktopClipboardContentSchema
 >;
 
-export const bbDesktopZoomCommandSchema = z.enum(["in", "out", "reset"]);
-export type BbDesktopZoomCommand = z.infer<typeof bbDesktopZoomCommandSchema>;
-export const BB_DESKTOP_MIN_ZOOM_PERCENT = 50;
-export const BB_DESKTOP_MAX_ZOOM_PERCENT = 300;
+export const pultDesktopZoomCommandSchema = z.enum(["in", "out", "reset"]);
+export type PultDesktopZoomCommand = z.infer<typeof pultDesktopZoomCommandSchema>;
+export const PULT_DESKTOP_MIN_ZOOM_PERCENT = 50;
+export const PULT_DESKTOP_MAX_ZOOM_PERCENT = 300;
 
-export type BbDesktopInfoChangeHandler = (info: BbDesktopInfo) => void;
-export type BbDesktopInfoUnsubscribe = () => void;
-export type BbDesktopWindowStateChangeHandler = (
-  state: BbDesktopWindowState,
+export type PultDesktopInfoChangeHandler = (info: PultDesktopInfo) => void;
+export type PultDesktopInfoUnsubscribe = () => void;
+export type PultDesktopWindowStateChangeHandler = (
+  state: PultDesktopWindowState,
 ) => void;
-export type BbDesktopZoomChangeHandler = (zoomFactor: number) => void;
-export type BbDesktopOpenNewTabHandler = () => void;
-export type BbDesktopAppCommandHandler = (command: AppCommandId) => void;
-export type BbDesktopCloseWindowRequestHandler = () => boolean;
+export type PultDesktopZoomChangeHandler = (zoomFactor: number) => void;
+export type PultDesktopOpenNewTabHandler = () => void;
+export type PultDesktopAppCommandHandler = (command: AppCommandId) => void;
+export type PultDesktopCloseWindowRequestHandler = () => boolean;
 
-export interface BbDesktopAttentionThreads {
+export interface PultDesktopAttentionThreads {
   pendingThreadIds: string[];
   unreadThreadIds: string[];
 }
 
-export interface BbDesktopApi extends BbDesktopInfo {
-  browser: BbDesktopBrowserApi;
-  getServerChoices?(): Promise<BbDesktopServerChoice[]>;
-  listServerChoices?(): Promise<BbDesktopServerChoice[]>;
+export interface PultDesktopApi extends PultDesktopInfo {
+  browser: PultDesktopBrowserApi;
+  getServerChoices?(): Promise<PultDesktopServerChoice[]>;
+  listServerChoices?(): Promise<PultDesktopServerChoice[]>;
   onServerChoicesChange?(
-    listener: (choices: BbDesktopServerChoice[]) => void,
+    listener: (choices: PultDesktopServerChoice[]) => void,
   ): () => void;
-  getServerList?(): Promise<BbDesktopServerList>;
+  getServerList?(): Promise<PultDesktopServerList>;
   onServerListChange?(
-    listener: (list: BbDesktopServerList) => void,
+    listener: (list: PultDesktopServerList) => void,
   ): () => void;
   selectServer?(id: string): void;
   addServer?(): void;
   signInToConnect?(): void;
-  checkForUpdates(): Promise<BbDesktopInfo>;
-  getInfo(): Promise<BbDesktopInfo>;
+  checkForUpdates(): Promise<PultDesktopInfo>;
+  getInfo(): Promise<PultDesktopInfo>;
   focusWindow?(): void;
-  setAttentionThreads?(threads: BbDesktopAttentionThreads): void;
-  getWindowState?(): Promise<BbDesktopWindowState>;
+  setAttentionThreads?(threads: PultDesktopAttentionThreads): void;
+  getWindowState?(): Promise<PultDesktopWindowState>;
   installUpdate(): Promise<void>;
   macosTrafficLightInset?: number;
   macosTrafficLightTopInset?: number;
-  onChange(listener: BbDesktopInfoChangeHandler): BbDesktopInfoUnsubscribe;
+  onChange(listener: PultDesktopInfoChangeHandler): PultDesktopInfoUnsubscribe;
   onWindowStateChange?(
-    listener: BbDesktopWindowStateChangeHandler,
-  ): BbDesktopInfoUnsubscribe;
-  onZoomChange?(listener: BbDesktopZoomChangeHandler): BbDesktopInfoUnsubscribe;
-  zoom?(command: BbDesktopZoomCommand): void;
-  onOpenNewTab?(listener: BbDesktopOpenNewTabHandler): BbDesktopInfoUnsubscribe;
-  onAppCommand?(listener: BbDesktopAppCommandHandler): BbDesktopInfoUnsubscribe;
+    listener: PultDesktopWindowStateChangeHandler,
+  ): PultDesktopInfoUnsubscribe;
+  onZoomChange?(listener: PultDesktopZoomChangeHandler): PultDesktopInfoUnsubscribe;
+  zoom?(command: PultDesktopZoomCommand): void;
+  onOpenNewTab?(listener: PultDesktopOpenNewTabHandler): PultDesktopInfoUnsubscribe;
+  onAppCommand?(listener: PultDesktopAppCommandHandler): PultDesktopInfoUnsubscribe;
   onCloseWindowRequest?(
-    listener: BbDesktopCloseWindowRequestHandler,
-  ): BbDesktopInfoUnsubscribe;
-  openWindowFind?(request: BbDesktopWindowFindRequest): void;
+    listener: PultDesktopCloseWindowRequestHandler,
+  ): PultDesktopInfoUnsubscribe;
+  openWindowFind?(request: PultDesktopWindowFindRequest): void;
   openDataDirectory?(): Promise<void>;
   openExternalUrl(url: string): void;
   openApplicationUrl?(url: string): Promise<void>;
@@ -110,6 +110,6 @@ export interface BbDesktopApi extends BbDesktopInfo {
     enabled: boolean,
     directionalCommands?: readonly AppCommandId[],
   ): void;
-  setTheme(theme: BbDesktopTheme): void;
-  writeClipboard?(content: BbDesktopClipboardContent): Promise<void>;
+  setTheme(theme: PultDesktopTheme): void;
+  writeClipboard?(content: PultDesktopClipboardContent): Promise<void>;
 }

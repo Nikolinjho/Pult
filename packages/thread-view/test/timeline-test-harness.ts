@@ -5,7 +5,7 @@ import {
   encodeClientTurnRequestIdNumber,
   threadScope,
   turnScope,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   ApprovalPendingInteractionResolution,
   ClientTurnRequestId,
@@ -26,8 +26,8 @@ import type {
   TurnRequestTarget,
   SystemMessageKind,
   SystemMessageSubject,
-} from "@bb/domain";
-import type { TimelineRow } from "@bb/server-contract";
+} from "@pult/domain";
+import type { TimelineRow } from "@pult/server-contract";
 import type {
   BuildEventProjectionOptions,
   EventProjection,

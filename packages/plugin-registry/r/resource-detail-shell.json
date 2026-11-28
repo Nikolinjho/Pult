@@ -3,10 +3,10 @@
   "name": "resource-detail-shell",
   "type": "registry:ui",
   "title": "resource-detail-shell",
-  "description": "BB ui \"resource-detail-shell\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"resource-detail-shell\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/icon",
-    "@bb/utils"
+    "@pult/icon",
+    "@pult/utils"
   ],
   "files": [
     {

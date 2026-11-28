@@ -134,11 +134,11 @@ export function proxiesTo(proxy: string, target: string): boolean {
 }
 
 export function servePortCandidates(target: string): number[] {
-  const bbPort = Number(new URL(target).port);
-  return [...new Set([443, bbPort])];
+  const pultPort = Number(new URL(target).port);
+  return [...new Set([443, pultPort])];
 }
 
-export function findBbMapping(
+export function findPultMapping(
   config: ServeConfig,
   dnsName: string,
   target: string,

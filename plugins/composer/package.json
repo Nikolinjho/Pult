@@ -1,16 +1,16 @@
 {
-  "name": "bb-plugin-bb--composer",
+  "name": "pult-plugin-pult--composer",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "bb's composer: the prompt box with rich text, @-mentions, slash commands, voice and attachments.",
+  "description": "Pult's composer: the prompt box with rich text, @-mentions, slash commands, voice and attachments.",
   "engines": {
-    "bb": ">=0.0",
+    "pult": ">=0.0",
     "bbPluginSdk": ">=0.6.160"
   },
-  "bb": {
+  "pult": {
     "name": "Composer",
-    "description": "bb's composer: the prompt box with rich text, @-mentions, slash commands, voice and attachments.",
+    "description": "Pult's composer: the prompt box with rich text, @-mentions, slash commands, voice and attachments.",
     "branding": {
       "icon": "MessageSquare"
     },
@@ -18,7 +18,7 @@
     "app": "./app.tsx"
   },
   "keywords": [
-    "bb-plugin"
+    "pult-plugin"
   ],
   "scripts": {
     "test": "vitest run --config vitest.config.ts",
@@ -26,10 +26,10 @@
     "typecheck": "tsrs --noEmit",
     "lint:type-aware": "oxlint -c ../../.oxlintrc.type-aware.json",
     "lint": "oxlint --ignore-pattern node_modules --ignore-pattern dist .",
-    "prepare:bundled": "bb-plugin-build prepare-bundled"
+    "prepare:bundled": "pult-plugin-build prepare-bundled"
   },
   "dependencies": {
-    "@bb/shared-ui": "workspace:*",
+    "@pult/shared-ui": "workspace:*",
     "@tiptap/core": "^3.32.3",
     "@tiptap/extension-blockquote": "^3.32.3",
     "@tiptap/extension-document": "^3.32.3",
@@ -47,8 +47,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@bb/plugin-build": "workspace:*",
-    "@get-bb/plugin-sdk": "workspace:*",
+    "@pult/plugin-build": "workspace:*",
+    "@pult/plugin-sdk": "workspace:*",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/mdast": "^4.0.4",

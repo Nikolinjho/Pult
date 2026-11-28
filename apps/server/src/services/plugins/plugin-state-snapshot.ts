@@ -13,9 +13,9 @@ import {
 } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
-import { CORE_PLUGIN_DIRECTORIES } from "@bb/domain";
+import { CORE_PLUGIN_DIRECTORIES } from "@pult/domain";
 import { z } from "zod";
-import { CURATED_PLUGIN_MARKETPLACE_NAME } from "@bb/server-contract";
+import { CURATED_PLUGIN_MARKETPLACE_NAME } from "@pult/server-contract";
 import {
   createPluginStateSnapshot,
   getInstalledPlugin,
@@ -28,7 +28,7 @@ import {
   type DbConnection,
   type InstalledPluginRow,
   type PluginStateSnapshotRow,
-} from "@bb/db";
+} from "@pult/db";
 import { pluginDirectory } from "./plugin-directory.js";
 
 const kvRowSchema = z.object({
@@ -191,7 +191,7 @@ export async function createPluginStateSnapshotOnDisk(args: {
     rollbackCandidateVersion: null,
     rollbackCandidateLabel: null,
     rollbackSourceFingerprint: null,
-    rollbackBbVersion: null,
+    rollbackPultVersion: null,
     rollbackSdkVersion: null,
     rollbackDetail: null,
     createdAt: args.now,

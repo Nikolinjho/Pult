@@ -3,12 +3,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
 import { describe, expect, it } from "vitest";
-import type { Thread } from "@bb/domain";
+import type { Thread } from "@pult/domain";
 import {
   advanceThreadPruning,
   getLatestStoredConversationOutlineSequence,
   getLatestThreadSequence,
-} from "@bb/db";
+} from "@pult/db";
 import {
   buildThreadConversationOutline,
   loadThreadConversationOutline,
@@ -20,8 +20,8 @@ import {
   withTestThread,
 } from "../helpers/timeline-cache-fixture.js";
 
-const SOURCE_DB = process.env.BB_TIMELINE_HISTORY_DB;
-const THREAD_FILTER = process.env.BB_TIMELINE_HISTORY_THREADS?.split(",");
+const SOURCE_DB = process.env.PULT_TIMELINE_HISTORY_DB;
+const THREAD_FILTER = process.env.PULT_TIMELINE_HISTORY_THREADS?.split(",");
 const LARGEST_THREADS = 5;
 const STATUSES: readonly Thread["status"][] = [
   "active",
@@ -37,7 +37,7 @@ const OPTIONS = {
 } as const;
 
 function copyDatabase(source: string, directory: string): string {
-  const target = join(directory, "bb.db");
+  const target = join(directory, "pult.db");
   const sourceDb = new Database(source, {
     readonly: true,
     fileMustExist: true,
@@ -139,7 +139,7 @@ describe.skipIf(SOURCE_DB === undefined)(
   "incremental conversation outlines over real history",
   () => {
     it("match a full build after every replayed append", () => {
-      const directory = mkdtempSync(join(tmpdir(), "bb-outline-history-"));
+      const directory = mkdtempSync(join(tmpdir(), "pult-outline-history-"));
       try {
         const sourcePath = copyDatabase(SOURCE_DB!, directory);
         const source = new Database(sourcePath, { readonly: true });

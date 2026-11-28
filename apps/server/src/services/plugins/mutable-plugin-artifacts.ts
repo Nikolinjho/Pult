@@ -9,17 +9,17 @@ import {
 } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { z } from "zod";
-import { CORE_PLUGIN_DIRECTORIES, PLUGIN_SDK_VERSION } from "@bb/domain";
+import { CORE_PLUGIN_DIRECTORIES, PLUGIN_SDK_VERSION } from "@pult/domain";
 import {
   buildPluginHost,
   isIgnoredPluginDevPath,
   type PluginBuildToolchain,
-} from "@bb/plugin-build";
+} from "@pult/plugin-build";
 import { validatePluginArtifactMeta } from "./app-bundle.js";
 
 const hostBuildRecordSchema = z.object({
   rootDir: z.string(),
-  bbVersion: z.string(),
+  pultVersion: z.string(),
   artifactDigest: z.string(),
   inputs: z.array(z.string()),
 });
@@ -81,12 +81,12 @@ export async function buildMutablePluginHost(args: {
   dataDir: string;
   pluginId: string;
   rootDir: string;
-  bbVersion: string;
+  pultVersion: string;
   toolchain: PluginBuildToolchain;
 }): Promise<void> {
   const result = await buildPluginHost(
     args.rootDir,
-    args.bbVersion,
+    args.pultVersion,
     args.toolchain,
   );
   const recordPath = hostBuildRecordPath(args.dataDir, args.pluginId);
@@ -96,7 +96,7 @@ export async function buildMutablePluginHost(args: {
     stagedPath,
     JSON.stringify({
       rootDir: args.rootDir,
-      bbVersion: args.bbVersion,
+      pultVersion: args.pultVersion,
       artifactDigest: result.artifactDigest,
       inputs: result.inputs,
     } satisfies z.infer<typeof hostBuildRecordSchema>),
@@ -109,7 +109,7 @@ export async function isMutablePluginHostReusable(args: {
   pluginId: string;
   pluginVersion: string;
   rootDir: string;
-  bbVersion: string;
+  pultVersion: string;
 }): Promise<boolean> {
   const distDir = join(args.rootDir, "dist");
   let record: z.infer<typeof hostBuildRecordSchema>;
@@ -133,7 +133,7 @@ export async function isMutablePluginHostReusable(args: {
   }
   if (
     record.rootDir !== args.rootDir ||
-    record.bbVersion !== args.bbVersion ||
+    record.pultVersion !== args.pultVersion ||
     validatePluginArtifactMeta({
       artifact: "host",
       raw: rawMeta,

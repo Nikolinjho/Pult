@@ -3,8 +3,8 @@ import type {
   ProviderCapabilities,
   ProviderFork,
   ThreadEvent,
-} from "@bb/domain";
-import { PROVIDER_FORK_VALUES } from "@bb/domain";
+} from "@pult/domain";
+import { PROVIDER_FORK_VALUES } from "@pult/domain";
 import {
   BRIDGE_INBOUND_REQUEST_METHODS,
   BRIDGE_NOTIFICATION_METHODS,
@@ -21,11 +21,11 @@ import {
   threadDeltaNotificationParamsSchema,
   threadIdentityNotificationSchema,
   type BridgeCapabilities,
-} from "@bb/provider-bridge-protocol";
+} from "@pult/provider-bridge-protocol";
 import {
   ASSEMBLER_GRAMMAR_VERSIONS,
   createDeltaAssembler,
-} from "@bb/provider-bridge-protocol/assembler";
+} from "@pult/provider-bridge-protocol/assembler";
 import type {
   AdapterCommand,
   ProviderExecutionContext,
@@ -39,8 +39,8 @@ import type {
   ProviderPostInitializeRequest,
   ProviderRuntimeEvent,
   BuildInteractiveResponseArgs,
-} from "@bb/provider-bridge-protocol/bridge-kit";
-import { decodeNormalizedProviderToolCallRequest } from "@bb/provider-bridge-protocol/bridge-kit";
+} from "@pult/provider-bridge-protocol/bridge-kit";
+import { decodeNormalizedProviderToolCallRequest } from "@pult/provider-bridge-protocol/bridge-kit";
 import { parseAvailableModelList } from "./shared/available-models.js";
 import type { AgentRuntimeProviderRecoveryHint } from "./types.js";
 
@@ -453,7 +453,7 @@ export function createBridgeProtocolAdapter(
             method: BRIDGE_REQUEST_METHODS.initialize,
             params: {
               protocolVersion: PROVIDER_BRIDGE_PROTOCOL_VERSION,
-              client: { name: "bb", version: "1.0.0" },
+              client: { name: "pult", version: "1.0.0" },
               grammarVersions: ASSEMBLER_GRAMMAR_VERSIONS,
             },
           },
@@ -484,7 +484,7 @@ export function createBridgeProtocolAdapter(
                 parsed.data.capabilities.grammarVersions;
               const [runtimeMin, runtimeMax] = ASSEMBLER_GRAMMAR_VERSIONS;
               throw new Error(
-                `Provider bridge "${options.id}" speaks thread/delta grammar versions ${bridgeMin}-${bridgeMax}, but this runtime assembles versions ${runtimeMin}-${runtimeMax}. Update the "${options.id}" provider plugin or bb so the two ranges overlap.`,
+                `Provider bridge "${options.id}" speaks thread/delta grammar versions ${bridgeMin}-${bridgeMax}, but this runtime assembles versions ${runtimeMin}-${runtimeMax}. Update the "${options.id}" provider plugin or Pult so the two ranges overlap.`,
               );
             }
             handshake = parsed.data.capabilities;
@@ -625,10 +625,10 @@ export function createBridgeProtocolAdapter(
         turnId:
           decoded.turnId === null
             ? null
-            : (deltaAssembler.getBbTurnId(decoded.threadId, decoded.turnId) ??
+            : (deltaAssembler.getPultTurnId(decoded.threadId, decoded.turnId) ??
               decoded.turnId),
         callId:
-          deltaAssembler.getBbItemId(decoded.threadId, decoded.callId) ??
+          deltaAssembler.getPultItemId(decoded.threadId, decoded.callId) ??
           decoded.callId,
       };
     },
@@ -653,14 +653,14 @@ export function createBridgeProtocolAdapter(
         turnId =
           turnId === null
             ? null
-            : (deltaAssembler.getBbTurnId(threadId, turnId) ?? turnId);
+            : (deltaAssembler.getPultTurnId(threadId, turnId) ?? turnId);
         if (payload.kind === "approval") {
           payload = {
             ...payload,
             subject: {
               ...payload.subject,
               itemId:
-                deltaAssembler.getBbItemId(threadId, payload.subject.itemId) ??
+                deltaAssembler.getPultItemId(threadId, payload.subject.itemId) ??
                 payload.subject.itemId,
             },
           };

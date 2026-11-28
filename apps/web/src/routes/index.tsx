@@ -3,7 +3,7 @@ import PlayIcon from "@hugeicons/core-free-icons/PlayIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
+import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
 import type { CSSProperties } from "react";
 
 import changelogMd from "../../../../CHANGELOG.md?raw";

@@ -18,7 +18,7 @@ function scopeUtilities(utilities: string): string {
 describe("scopePluginUtilities", () => {
   it("preserves owned and anonymous portal roots", () => {
     expect(pluginScopeRoots("demo")).toBe(
-      '[data-bb-plugin="demo"], [data-bb-plugin-root]:not([data-bb-plugin])',
+      '[data-pult-plugin="demo"], [data-pult-plugin-root]:not([data-pult-plugin])',
     );
   });
 
@@ -166,13 +166,13 @@ describe("dropAnonymousPluginRootScope", () => {
     const utilities =
       "@layer utilities{.a,.b{color:red}@media (width>=40rem){.p-2{padding:.5rem}}}";
     const authored =
-      ":where([data-bb-plugin-root]) .x,[data-bb-plugin-root]:not([data-bb-plugin]) .y{opacity:.5}";
+      ":where([data-pult-plugin-root]) .x,[data-pult-plugin-root]:not([data-pult-plugin]) .y{opacity:.5}";
     expect(
       dropAnonymousPluginRootScope(
         `${scopePluginUtilities(utilities, ROOTS)}${authored}`,
       ),
     ).toBe(
-      `${scopePluginUtilities(utilities, '[data-bb-plugin="demo"]')}${authored}`,
+      `${scopePluginUtilities(utilities, '[data-pult-plugin="demo"]')}${authored}`,
     );
   });
 });
@@ -182,35 +182,35 @@ describe("keyPluginScopeOnAttribute", () => {
     const utilities =
       "@layer utilities{.a,.b{color:red}@media (width>=40rem){.p-2{padding:.5rem}}}";
     const authored =
-      '[data-bb-plugin="demo"] .x,[data-bb-plugin-root]:not([data-bb-plugin]) .y{opacity:.5}';
+      '[data-pult-plugin="demo"] .x,[data-pult-plugin-root]:not([data-pult-plugin]) .y{opacity:.5}';
     expect(
       keyPluginScopeOnAttribute(
         `${scopePluginUtilities(utilities, ROOTS)}${authored}`,
       ),
     ).toBe(
-      `${scopePluginUtilities(utilities, "[data-bb-plugin-scope-demo]")}${authored}`,
+      `${scopePluginUtilities(utilities, "[data-pult-plugin-scope-demo]")}${authored}`,
     );
   });
 
   it.each([
-    ["an unquoted id", "[data-bb-plugin=bb--git]", "bb--git"],
-    ["a quoted id", '[data-bb-plugin="1password"]', "1password"],
+    ["an unquoted id", "[data-pult-plugin=pult--git]", "pult--git"],
+    ["a quoted id", '[data-pult-plugin="1password"]', "1password"],
   ])("rewrites %s from minified CSS", (_name, root, pluginId) => {
     expect(
       keyPluginScopeOnAttribute(
-        `@layer utilities{:where(${root},[data-bb-plugin-root]:not([data-bb-plugin])) .flex{display:flex}}`,
+        `@layer utilities{:where(${root},[data-pult-plugin-root]:not([data-pult-plugin])) .flex{display:flex}}`,
       ),
     ).toBe(
-      `@layer utilities{:where([data-bb-plugin-scope-${pluginId}]) .flex{display:flex}}`,
+      `@layer utilities{:where([data-pult-plugin-scope-${pluginId}]) .flex{display:flex}}`,
     );
   });
 });
 
 describe("findUnnamedPluginRoots", () => {
   const current =
-    'function p(){return{"data-bb-portaled-overlay":"","data-bb-plugin-root":"",...e!==void 0?{"data-bb-plugin":e}:{}}}';
+    'function p(){return{"data-pult-portaled-overlay":"","data-pult-plugin-root":"",...e!==void 0?{"data-pult-plugin":e}:{}}}';
   const preStamp =
-    'function p(){return{"data-bb-portaled-overlay":"","data-bb-plugin-root":""}}';
+    'function p(){return{"data-pult-portaled-overlay":"","data-pult-plugin-root":""}}';
 
   it.each([
     ["no plugin roots", "var a=1;", 0],
@@ -218,26 +218,26 @@ describe("findUnnamedPluginRoots", () => {
     ["a pre-stamp portal-scope helper", preStamp, 1],
     [
       "an id written before the root",
-      '{"data-bb-plugin":id,"data-bb-plugin-root":""}',
+      '{"data-pult-plugin":id,"data-pult-plugin-root":""}',
       0,
     ],
     ["an unnamed root next to a named one", `${current}${preStamp}`, 1],
     [
       "two roots sharing one id",
-      '{"data-bb-plugin-root":"","data-bb-plugin":id,"data-bb-plugin-root":""}',
+      '{"data-pult-plugin-root":"","data-pult-plugin":id,"data-pult-plugin-root":""}',
       1,
     ],
     [
       "a root and id written as HTML",
-      '`<div data-bb-plugin-root data-bb-plugin="x">`',
+      '`<div data-pult-plugin-root data-pult-plugin="x">`',
       0,
     ],
     [
       "a selector excluding unnamed roots",
-      '"[data-bb-plugin-root]:not([data-bb-plugin])"',
+      '"[data-pult-plugin-root]:not([data-pult-plugin])"',
       0,
     ],
-    ["a bare root selector", 'querySelector("[data-bb-plugin-root]")', 1],
+    ["a bare root selector", 'querySelector("[data-pult-plugin-root]")', 1],
   ])("counts unnamed roots in %s", (_name, js, expected) => {
     expect(findUnnamedPluginRoots(js)).toHaveLength(expected);
   });
@@ -245,7 +245,7 @@ describe("findUnnamedPluginRoots", () => {
   it("does not pair an id that is too far away", () => {
     expect(
       findUnnamedPluginRoots(
-        `{"data-bb-plugin-root":""}${" ".repeat(200)}{"data-bb-plugin":id}`,
+        `{"data-pult-plugin-root":""}${" ".repeat(200)}{"data-pult-plugin":id}`,
       ),
     ).toHaveLength(1);
   });

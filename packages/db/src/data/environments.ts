@@ -3,8 +3,8 @@ import type {
   EnvironmentHolder,
   EnvironmentProviderSelection,
   EnvironmentStatus,
-} from "@bb/domain";
-import { areHostPathsEqual } from "@bb/domain";
+} from "@pult/domain";
+import { areHostPathsEqual } from "@pult/domain";
 import type {
   DbConnection,
   DbQueryConnection,

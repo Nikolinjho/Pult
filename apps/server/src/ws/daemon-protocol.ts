@@ -1,6 +1,6 @@
 import { reportEnvironmentHookProgress } from "../services/environments/environment-hooks.js";
 import { syncDesktopBrowserTabs } from "../services/desktop-browsers.js";
-import { getExperiments, heartbeatSession } from "@bb/db";
+import { getExperiments, heartbeatSession } from "@pult/db";
 import {
   HOST_DAEMON_WS_RESUME_REJECTED_CLOSE_CODE,
   HOST_DAEMON_WS_SHUTDOWN_CLOSE_REASON,
@@ -8,7 +8,7 @@ import {
   hostDaemonDaemonWsMessageSchema,
   hostDaemonWsResumeFromSchema,
   type HostDaemonDaemonWsMessage,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { ApiError } from "../errors.js";
 import { verifyAuthenticatedDaemon } from "../internal/auth.js";
 import type {

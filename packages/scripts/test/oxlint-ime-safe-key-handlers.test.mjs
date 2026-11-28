@@ -12,14 +12,14 @@ const run = promisify(execFile);
 let dir;
 
 beforeAll(async () => {
-  dir = await mkdtemp(join(tmpdir(), "bb-ime-lint-"));
+  dir = await mkdtemp(join(tmpdir(), "pult-ime-lint-"));
   await writeFile(
     join(dir, "oxlintrc.json"),
     JSON.stringify({
       plugins: [],
       jsPlugins: [join(ROOT, "scripts", "oxlint-plugin.mjs")],
       categories: { correctness: "off" },
-      rules: { "bb/ime-safe-key-handlers": "error" },
+      rules: { "pult/ime-safe-key-handlers": "error" },
     }),
   );
 });
@@ -47,7 +47,7 @@ async function lintLines(source) {
   };
 }
 
-describe("bb/ime-safe-key-handlers", () => {
+describe("pult/ime-safe-key-handlers", () => {
   it("flags raw Enter and Escape key checks in every comparison form", async () => {
     const { lines, output } = await lintLines(
       [

@@ -6,7 +6,7 @@ import {
   validateLabel,
   type ConnectDb,
   first,
-} from "@bb/connect-db";
+} from "@pult/connect-db";
 import { openGateDb } from "./connect-db.js";
 import { verifyMachineCredentialDetails } from "./session.js";
 import { methodNotAllowed } from "./json-response.js";

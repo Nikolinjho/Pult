@@ -13,14 +13,14 @@ import {
 import fs from "node:fs/promises";
 import { createHash } from "node:crypto";
 import path from "node:path";
-import { createDeferredPromise, makeTempDir } from "@bb/test-helpers";
+import { createDeferredPromise, makeTempDir } from "@pult/test-helpers";
 import { describe, expect, it, vi } from "vitest";
-import type { AgentRuntimeSkillRoot } from "@bb/agent-runtime";
+import type { AgentRuntimeSkillRoot } from "@pult/agent-runtime";
 import type {
   HostDaemonInjectedSkillSource,
   HostDaemonSkillTreeManifest,
-} from "@bb/host-daemon-contract";
-import { hashSkillTreeFiles } from "@bb/host-daemon-contract/skill-tree";
+} from "@pult/host-daemon-contract";
+import { hashSkillTreeFiles } from "@pult/host-daemon-contract/skill-tree";
 import type { SkillTreeTransport } from "./skill-trees.js";
 import {
   cleanupInjectedSkillStagingDirs,

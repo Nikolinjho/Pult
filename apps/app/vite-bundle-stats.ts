@@ -167,7 +167,7 @@ export function computeBundleStats(
 
 export function bundleStats(): Plugin {
   return {
-    name: "bb:bundle-stats",
+    name: "pult:bundle-stats",
     apply: "build",
     async writeBundle(_options, bundle) {
       const chunks: BundleStatsChunkInput[] = [];

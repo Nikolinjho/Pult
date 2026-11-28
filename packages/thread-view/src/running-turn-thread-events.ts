@@ -1,4 +1,4 @@
-import type { ThreadEvent } from "@bb/domain";
+import type { ThreadEvent } from "@pult/domain";
 import { getProviderModelFallbackData } from "./model-fallback-extraction.js";
 
 export function threadEventJoinsRunningTurn(event: ThreadEvent): boolean {

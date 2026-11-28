@@ -1,8 +1,8 @@
 import {
   PLUGIN_CATALOG_CATEGORIES,
   type PluginMarketplaceCategory,
-} from "@bb/domain";
-import type { PluginCatalogCollection } from "@bb/server-contract";
+} from "@pult/domain";
+import type { PluginCatalogCollection } from "@pult/server-contract";
 import type {
   PluginCatalogSearchEntry,
   PluginCatalogSearchData,

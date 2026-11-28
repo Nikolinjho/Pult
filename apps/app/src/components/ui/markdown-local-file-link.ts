@@ -1,13 +1,13 @@
-import { isWindowsHostPath, isWindowsUncHostPath } from "@bb/domain";
+import { isWindowsHostPath, isWindowsUncHostPath } from "@pult/domain";
 import {
   isAbsoluteFilePathWithinRoot,
   normalizeAbsoluteFilePath,
-} from "@bb/shared-ui/lib/absolute-file-path";
+} from "@pult/shared-ui/lib/absolute-file-path";
 import {
   createFilePreviewLineRange,
   type FilePreviewLineRange,
-} from "@bb/client-core";
-import type { WorkspaceOpenTargetId } from "@bb/host-daemon-contract";
+} from "@pult/client-core";
+import type { WorkspaceOpenTargetId } from "@pult/host-daemon-contract";
 
 export interface MarkdownPreviewLocalFileLink {
   lineRange: FilePreviewLineRange | null;

@@ -7,7 +7,7 @@ import {
   createComposerDraftStore,
   type ComposerDraftStore,
 } from "@/components/plugin/plugin-composer-host";
-import { appendQuoteToDraftText, emptyPromptDraftState } from "@bb/client-core";
+import { appendQuoteToDraftText, emptyPromptDraftState } from "@pult/client-core";
 import {
   makeAttachmentsConfig,
   makeTypeaheadConfig,

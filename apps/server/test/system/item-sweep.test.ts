@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { listSweepItemFailures } from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
+import { listSweepItemFailures } from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
 import { defineItemSweep } from "../../src/services/system/item-sweep.js";
 import { testLogger } from "../helpers/test-app.js";
 
@@ -86,7 +86,7 @@ describe("item sweeps", () => {
     );
     expect(error).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ attempts: 8, itemKey: "a" }),
-      "Sweep item needs recovery; retrying hourly until it succeeds or bb server sweeps retry",
+      "Sweep item needs recovery; retrying hourly until it succeeds or pult server sweeps retry",
     );
     await sweep.run(deps, now - 1);
     expect(calls).toBe(10);

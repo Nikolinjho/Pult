@@ -3,17 +3,17 @@
   "name": "popover",
   "type": "registry:ui",
   "title": "popover",
-  "description": "BB ui \"popover\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"popover\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "dependencies": [
     "@radix-ui/react-popover"
   ],
   "registryDependencies": [
-    "@bb/overlay-anchor",
-    "@bb/overlay-trigger",
-    "@bb/portal-scope",
-    "@bb/responsive-overlay",
-    "@bb/use-pointer-coarse",
-    "@bb/utils"
+    "@pult/overlay-anchor",
+    "@pult/overlay-trigger",
+    "@pult/portal-scope",
+    "@pult/responsive-overlay",
+    "@pult/use-pointer-coarse",
+    "@pult/utils"
   ],
   "files": [
     {

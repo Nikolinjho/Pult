@@ -4,15 +4,15 @@ import {
   threadStatusSchema,
   threadStatusValues,
   type ThreadStatus,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   threadCountGroupBySchema,
   THREAD_COUNT_ROOT_PARENT,
   type ThreadCountGroupBy,
-} from "@bb/server-contract";
-import type { ThreadCountResult } from "@bb/sdk";
+} from "@pult/server-contract";
+import type { ThreadCountResult } from "@pult/sdk";
 import { action } from "../../action.js";
-import { createCliBbSdk } from "../../client.js";
+import { createCliPultSdk } from "../../client.js";
 import { columnWidths, printBorderlessTable } from "../../table.js";
 import { joinValues } from "../helpers.js";
 
@@ -57,7 +57,7 @@ export function registerCountCommand(
     .action(
       action(async (opts: ThreadCountCommandOptions) => {
         const groupBy = parseGroupBy(opts.by);
-        const result = await createCliBbSdk(getUrl()).threads.count({
+        const result = await createCliPultSdk(getUrl()).threads.count({
           ...(opts.status ? { status: parseStatus(opts.status) } : {}),
           ...(opts.host ? { hostId: opts.host } : {}),
           ...(opts.provider ? { providerId: opts.provider } : {}),

@@ -3,7 +3,7 @@ import {
   getAbsoluteGitDir,
   getGitCommonDir,
   type GitProcessOptions,
-} from "bb-environment-provider-host/workspace-git";
+} from "pult-environment-provider-host/workspace-git";
 
 function isSamePathOrNestedUnder(
   childPath: string,

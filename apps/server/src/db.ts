@@ -1,11 +1,11 @@
-import { createConnection, ensurePersonalProject, migrate } from "@bb/db";
+import { createConnection, ensurePersonalProject, migrate } from "@pult/db";
 import type {
   DbConnection,
   MigrationWarningLogger,
   QueryPlanExecutionObserver,
   SlowDbQueryLogger,
-} from "@bb/db";
-import type { Logger } from "@bb/logger";
+} from "@pult/db";
+import type { Logger } from "@pult/logger";
 import {
   recordCompletedEventLoopWork,
   runEventLoopWorkSync,

@@ -28,7 +28,7 @@ async function writeIconPluginFixture(
     JSON.stringify({
       name: options.name,
       version: "0.1.0",
-      bb: {
+      pult: {
         name: "Icons fixture",
         description: "Declares icons.",
         branding: {
@@ -60,8 +60,8 @@ async function writeIconPluginFixture(
 }
 
 const PROVIDER_SOURCE = (icon: string, tierIcon?: string): string => `
-  export default function plugin(bb: any) {
-    bb.providers.register({
+  export default function plugin(pult: any) {
+    pult.providers.register({
       id: "marked-agent",
       displayName: "Marked Agent",
       icon: ${JSON.stringify(icon)},
@@ -102,10 +102,10 @@ describe("plugin-declared icons", () => {
     const rootDir = join(
       harness.config.dataDir,
       "fixtures",
-      "bb-plugin-iconed",
+      "pult-plugin-iconed",
     );
     await writeIconPluginFixture(rootDir, {
-      name: "bb-plugin-iconed",
+      name: "pult-plugin-iconed",
       icons: { receipt: "./icons/receipt.svg", mark: "./icons/mark.svg" },
       files: { "icons/receipt.svg": SVG, "icons/mark.svg": OTHER_SVG },
     });
@@ -202,10 +202,10 @@ describe("plugin-declared icons", () => {
       const rootDir = join(
         harness.config.dataDir,
         "fixtures",
-        "bb-plugin-badicon",
+        "pult-plugin-badicon",
       );
       await writeIconPluginFixture(rootDir, {
-        name: "bb-plugin-badicon",
+        name: "pult-plugin-badicon",
         icons,
         files,
       });
@@ -215,14 +215,14 @@ describe("plugin-declared icons", () => {
     },
   );
 
-  it("fails the load when bb.branding.icon is a namespaced glyph, even the plugin's own", async () => {
+  it("fails the load when pult.branding.icon is a namespaced glyph, even the plugin's own", async () => {
     const rootDir = join(
       harness.config.dataDir,
       "fixtures",
-      "bb-plugin-branded",
+      "pult-plugin-branded",
     );
     await writeIconPluginFixture(rootDir, {
-      name: "bb-plugin-branded",
+      name: "pult-plugin-branded",
       brandingIcon: "branded/logo",
       icons: { logo: "./icons/logo.svg" },
       files: { "icons/logo.svg": SVG },
@@ -230,22 +230,22 @@ describe("plugin-declared icons", () => {
     await expect(
       harness.pluginService.installPath(rootDir),
     ).rejects.toThrowError(
-      /\(bb\.branding\.icon\): "branded\/logo" is a namespaced glyph/,
+      /\(pult\.branding\.icon\): "branded\/logo" is a namespaced glyph/,
     );
     expect(harness.pluginService.getApi("branded")).toBeUndefined();
   });
 
   it("fails the load for an icon reached through a symlink outside the plugin", async () => {
-    const outside = join(tmpdir(), `bb-plugin-icon-outside-${Date.now()}`);
+    const outside = join(tmpdir(), `pult-plugin-icon-outside-${Date.now()}`);
     await mkdir(outside, { recursive: true });
     await writeFile(join(outside, "receipt.svg"), SVG);
     const rootDir = join(
       harness.config.dataDir,
       "fixtures",
-      "bb-plugin-linked",
+      "pult-plugin-linked",
     );
     await writeIconPluginFixture(rootDir, {
-      name: "bb-plugin-linked",
+      name: "pult-plugin-linked",
       icons: { receipt: "./icons/receipt.svg" },
     });
     await mkdir(join(rootDir, "icons"), { recursive: true });
@@ -264,10 +264,10 @@ describe("plugin-declared icons", () => {
     const rootDir = join(
       harness.config.dataDir,
       "fixtures",
-      "bb-plugin-tooled",
+      "pult-plugin-tooled",
     );
     await writeIconPluginFixture(rootDir, {
-      name: "bb-plugin-tooled",
+      name: "pult-plugin-tooled",
       icons: { stamp: "./icons/stamp.svg" },
       files: { "icons/stamp.svg": SVG },
     });
@@ -316,10 +316,10 @@ describe("plugin-declared icons", () => {
     const rootDir = join(
       harness.config.dataDir,
       "fixtures",
-      "bb-plugin-marked",
+      "pult-plugin-marked",
     );
     await writeIconPluginFixture(rootDir, {
-      name: "bb-plugin-marked",
+      name: "pult-plugin-marked",
       icons: { agent: "./icons/agent.svg" },
       files: { "icons/agent.svg": SVG },
       serverSource: PROVIDER_SOURCE("marked/agent"),
@@ -368,10 +368,10 @@ describe("plugin-declared icons", () => {
     const rootDir = join(
       harness.config.dataDir,
       "fixtures",
-      "bb-plugin-unmarked",
+      "pult-plugin-unmarked",
     );
     await writeIconPluginFixture(rootDir, {
-      name: "bb-plugin-unmarked",
+      name: "pult-plugin-unmarked",
       icons: { agent: "./icons/agent.svg" },
       files: { "icons/agent.svg": SVG },
       serverSource: PROVIDER_SOURCE("unmarked/badge"),
@@ -394,10 +394,10 @@ describe("plugin-declared icons", () => {
       const rootDir = join(
         harness.config.dataDir,
         "fixtures",
-        "bb-plugin-unmarked",
+        "pult-plugin-unmarked",
       );
       await writeIconPluginFixture(rootDir, {
-        name: "bb-plugin-unmarked",
+        name: "pult-plugin-unmarked",
         icons: { agent: "./icons/agent.svg" },
         files: { "icons/agent.svg": SVG },
         serverSource: PROVIDER_SOURCE("unmarked/agent", tierIcon),

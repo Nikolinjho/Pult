@@ -5,14 +5,14 @@ import {
   HOST_DAEMON_PROTOCOL_VERSION,
   type HostDaemonOnlineRpcRequestMessage,
   type HostDaemonRpcCommand,
-} from "@bb/host-daemon-contract";
-import { openSession, upsertHost } from "@bb/db";
+} from "@pult/host-daemon-contract";
+import { openSession, upsertHost } from "@pult/db";
 import {
   listServerOwnedEntries,
   readServerMovedFile,
-} from "@bb/server-archive";
-import type { ServerMoveStatus } from "@bb/server-contract";
-import { createDeferredPromise } from "@bb/test-helpers";
+} from "@pult/server-archive";
+import type { ServerMoveStatus } from "@pult/server-contract";
+import { createDeferredPromise } from "@pult/test-helpers";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import { createServerErrorHandler } from "../../src/errors.js";
@@ -172,11 +172,11 @@ describe("server move coordinator", () => {
     withTestHarness(async (harness) => {
       seedTopology(harness);
       const config = await writeConfig(harness, {
-        config: { BB_LOG_LEVEL: "debug" },
+        config: { PULT_LOG_LEVEL: "debug" },
         machineCredential: "stale-credential",
         serverHeaders: { "x-stale": "1" },
       });
-      await writeFile(join(harness.config.dataDir, "bb.db"), "");
+      await writeFile(join(harness.config.dataDir, "pult.db"), "");
       const { environment, events, plugins, retired } =
         createTestServerMoveEnvironment(harness);
       const coordinator = createServerMoveCoordinator(environment);
@@ -221,7 +221,7 @@ describe("server move coordinator", () => {
               type: "server_move.progress",
               moveId: request.command.moveId,
               step: "update-target",
-              message: "Installing bb",
+              message: "Installing Pult",
             });
             progressSnapshots.push(coordinator.getStatus());
             coordinator.handleProgress(NEW, {
@@ -285,7 +285,7 @@ describe("server move coordinator", () => {
         ["verify-address", "pending"],
         ["switch", "pending"],
       ]);
-      expect(progressSnapshots[1]?.steps[1]?.message).toBe("Installing bb");
+      expect(progressSnapshots[1]?.steps[1]?.message).toBe("Installing Pult");
       expect(progressSnapshots[2]?.steps.slice(3, 5)).toEqual([
         { id: "transfer", status: "done", message: "Downloading the export" },
         {
@@ -336,7 +336,7 @@ describe("server move coordinator", () => {
           downloadPath: `/internal/server-move/${started.moveId}/archive`,
           sha256: expect.stringMatching(/^[0-9a-f]{64}$/u),
         },
-        bbApp: null,
+        pultApp: null,
         serverPort: 39_101,
         bindHost: null,
         sourceDataDir: harness.config.dataDir,
@@ -380,9 +380,9 @@ describe("server move coordinator", () => {
         mode: "direct",
         connectHandle: null,
       });
-      expect(moved?.oldCopyEntries).toEqual(["auth-secret", "bb.db"]);
+      expect(moved?.oldCopyEntries).toEqual(["auth-secret", "pult.db"]);
       expect(JSON.parse(await readFile(config.path, "utf8"))).toEqual({
-        config: { BB_LOG_LEVEL: "debug" },
+        config: { PULT_LOG_LEVEL: "debug" },
         serverUrl: DIRECT_URL,
       });
       expect(old.movedMessages).toEqual([
@@ -429,7 +429,7 @@ describe("server move coordinator", () => {
     withTestHarness(async (harness) => {
       seedTopology(harness);
       const config = await writeConfig(harness, {
-        config: { BB_LOG_LEVEL: "info" },
+        config: { PULT_LOG_LEVEL: "info" },
       });
       const { environment, events, retired } =
         createTestServerMoveEnvironment(harness);
@@ -559,15 +559,15 @@ describe("server move coordinator", () => {
       await retired;
     }));
 
-  it("moves a bb connect server whose source grant requires a writable account RPC", () =>
+  it("moves a Pult connect server whose source grant requires a writable account RPC", () =>
     withTestHarness(async (harness) => {
       seedTopology(harness);
       const base = createTestServerMoveEnvironment(harness);
       const { events, retired } = base;
-      const grantHeaders = { "x-bb-connect-machine": "bbcm_laptop" };
+      const grantHeaders = { "x-pult-connect-machine": "bbcm_laptop" };
       const accountRpcStatuses: number[] = [];
       const accountRpcPath =
-        "/api/v1/plugins/bb-account/rpc/bb-account.v1.fetch";
+        "/api/v1/plugins/pult-account/rpc/pult-account.v1.fetch";
       const accountRpc = new Hono();
       accountRpc.onError(createServerErrorHandler(testLogger));
       accountRpc.use(
@@ -721,7 +721,7 @@ describe("server move coordinator", () => {
     withTestHarness(async (harness) => {
       seedTopology(harness);
       const config = await writeConfig(harness, {
-        config: { BB_LOG_LEVEL: "info" },
+        config: { PULT_LOG_LEVEL: "info" },
       });
       const { environment, events, plugins } =
         createTestServerMoveEnvironment(harness);
@@ -983,7 +983,7 @@ describe("server move coordinator", () => {
         hostId: NEW,
         instanceId: "instance-new",
         hostName: "Desktop",
-        dataDir: "/home/me/.bb-machines/laptop",
+        dataDir: "/home/me/.pult-machines/laptop",
         protocolVersion: HOST_DAEMON_PROTOCOL_VERSION,
         heartbeatIntervalMs: 5_000,
         leaseTimeoutMs: 30_000,
@@ -1124,7 +1124,7 @@ describe("server move coordinator", () => {
     withTestHarness(async (harness) => {
       seedTopology(harness);
       const config = await writeConfig(harness, {
-        config: { BB_LOG_LEVEL: "info" },
+        config: { PULT_LOG_LEVEL: "info" },
       });
       const { environment, events, plugins, retired } =
         createTestServerMoveEnvironment(harness, { timings: RECOVERY_TIMINGS });
@@ -1218,14 +1218,14 @@ describe("server move coordinator", () => {
       }
     }));
 
-  it("keeps a bb connect move in recovery_required with the tunnel up and retries activation when the target reconnects", () =>
+  it("keeps a Pult connect move in recovery_required with the tunnel up and retries activation when the target reconnects", () =>
     withTestHarness(async (harness) => {
       seedTopology(harness);
       const base = createTestServerMoveEnvironment(harness, {
         timings: RECOVERY_TIMINGS,
       });
       const { events, plugins, retired } = base;
-      const grantHeaders = { "x-bb-connect-machine": "bbcm_laptop" };
+      const grantHeaders = { "x-pult-connect-machine": "bbcm_laptop" };
       const coordinator = createServerMoveCoordinator({
         ...base.environment,
         resolveMode: async () => ({
@@ -1314,7 +1314,7 @@ describe("server move coordinator", () => {
     withTestHarness(async (harness) => {
       seedTopology(harness);
       const config = await writeConfig(harness, {
-        config: { BB_LOG_LEVEL: "info" },
+        config: { PULT_LOG_LEVEL: "info" },
       });
       const { environment, events, plugins } = createTestServerMoveEnvironment(
         harness,
@@ -1396,7 +1396,7 @@ describe("server move coordinator", () => {
     withTestHarness(async (harness) => {
       seedTopology(harness);
       const config = await writeConfig(harness, {
-        config: { BB_LOG_LEVEL: "info" },
+        config: { PULT_LOG_LEVEL: "info" },
       });
       const { environment, events, plugins } = createTestServerMoveEnvironment(
         harness,
@@ -1679,7 +1679,7 @@ describe("server move coordinator", () => {
             ? ok(
                 inspectResult({
                   existingServerData: {
-                    path: "/home/me/.bb",
+                    path: "/home/me/.pult",
                     sizeBytes: 1_024,
                   },
                 }),

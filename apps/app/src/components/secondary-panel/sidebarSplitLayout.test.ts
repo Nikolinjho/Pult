@@ -106,18 +106,18 @@ describe("sidebar split layout", () => {
       serializeSidebarSplitState(saved),
       [
         "terminal:keep:none",
-        "plugin-fixed:bb--git:diff",
-        "plugin-fixed:bb--core:info",
+        "plugin-fixed:pult--git:diff",
+        "plugin-fixed:pult--core:info",
       ],
-      "plugin-fixed:bb--git:diff",
+      "plugin-fixed:pult--git:diff",
     );
     const group = Object.values(restored.groups)[0];
     expect(group?.tabIds).toEqual([
       "terminal:keep:none",
-      "plugin-fixed:bb--git:diff",
-      "plugin-fixed:bb--core:info",
+      "plugin-fixed:pult--git:diff",
+      "plugin-fixed:pult--core:info",
     ]);
-    expect(group?.activeTabId).toBe("plugin-fixed:bb--git:diff");
+    expect(group?.activeTabId).toBe("plugin-fixed:pult--git:diff");
     expect(restored.layout).toEqual(saved.layout);
   });
 

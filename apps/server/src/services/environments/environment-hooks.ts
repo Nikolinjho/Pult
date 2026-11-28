@@ -3,10 +3,10 @@ import {
   getEnvironmentHookOperation,
   insertEnvironmentHookOperation,
   restartEnvironmentHookOperation,
-} from "@bb/db";
-import type { ProvisioningTranscriptEntry } from "@bb/domain";
-import type { EnvironmentHookProgressMessage } from "@bb/host-daemon-contract";
-import type { PluginEnvironmentProviderProgress } from "@get-bb/plugin-sdk/environment-provider";
+} from "@pult/db";
+import type { ProvisioningTranscriptEntry } from "@pult/domain";
+import type { EnvironmentHookProgressMessage } from "@pult/host-daemon-contract";
+import type { PluginEnvironmentProviderProgress } from "@pult/plugin-sdk/environment-provider";
 import type { WorkSessionDeps } from "../../types.js";
 import { ApiError } from "../../errors.js";
 import { resolveHostEnvironment } from "../hosts/host-environment.js";

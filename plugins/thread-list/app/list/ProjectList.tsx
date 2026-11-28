@@ -26,7 +26,7 @@ import {
   experimental_useThreadRequests,
   useBbNavigate,
   useSdk,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import {
   SidebarRenameProvider,
   useSidebarRename,

@@ -1,5 +1,5 @@
-import { createBbSdk } from "@bb/sdk/core";
-import { createHttpTransport } from "@bb/sdk/node";
+import { createPultSdk } from "@pult/sdk/core";
+import { createHttpTransport } from "@pult/sdk/node";
 import { appendThreadProvisioningEvent } from "../../../src/services/threads/thread-events.js";
 import { requestThreadStopForCurrentState } from "../../../src/services/threads/thread-lifecycle.js";
 import {
@@ -10,12 +10,12 @@ import { withEnvironmentCleanupSlot } from "../../../src/services/environments/c
 import { reportEnvironmentHookProgress } from "../../../src/services/environments/environment-hooks.js";
 import { registerHostRpcResponder } from "../../helpers/host-rpc.js";
 import { registerTestHostRpcCapture } from "../../helpers/commands.js";
-import { recordProvisionedEnvironmentWorkspace } from "@bb/db/internal-environment-lifecycle";
+import { recordProvisionedEnvironmentWorkspace } from "@pult/db/internal-environment-lifecycle";
 import { createThreadFromRequest } from "../../../src/services/threads/thread-create.js";
 import {
   encodeClientTurnRequestIdNumber,
   systemThreadProvisioningEventDataSchema,
-} from "@bb/domain";
+} from "@pult/domain";
 import { requireThreadCommandEnvironment } from "../../../src/services/threads/thread-command-environment.js";
 import { ensureThreadProvisionEnvironmentReady } from "../../../src/services/threads/thread-provisioning-environment.js";
 import {
@@ -23,8 +23,8 @@ import {
   createThreadStartup,
 } from "../../../src/services/threads/thread-startup-store.js";
 import { z } from "zod";
-import type { BbPluginApi } from "@get-bb/plugin-sdk";
-import { createFakePluginHost } from "@get-bb/plugin-sdk/testing";
+import type { BbPluginApi } from "@pult/plugin-sdk";
+import { createFakePluginHost } from "@pult/plugin-sdk/testing";
 import { handleUpdateEnvironmentDirectoryToolCall } from "../../../src/services/threads/thread-environment-directory.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -46,13 +46,13 @@ import {
   updatePreparingEnvironment,
   threads,
   updateThread,
-} from "@bb/db";
-import type { JsonValue } from "@bb/domain";
-import { makeHost } from "@bb/test-helpers/domain-fixtures";
+} from "@pult/db";
+import type { JsonValue } from "@pult/domain";
+import { makeHost } from "@pult/test-helpers/domain-fixtures";
 import {
   validatePluginEnvironmentProviderDeclaration,
   type PluginEnvironmentProviderV1Declaration,
-} from "@get-bb/plugin-sdk/internal/host-policy";
+} from "@pult/plugin-sdk/internal/host-policy";
 import {
   markProviderEnvironmentAttached,
   cancelProviderEnvironmentCreation,
@@ -83,7 +83,7 @@ import {
   type TestAppHarness,
 } from "../../helpers/test-app.js";
 import { runThreadPurges } from "../../helpers/thread-purges.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 function setup(
   harness: TestAppHarness,
@@ -132,7 +132,7 @@ function setup(
     projectCheckout: null,
     gitRemote: null,
     inputs: null,
-    branchName: async () => "bb/test",
+    branchName: async () => "pult/test",
     previous: null,
   };
   let lastEnvironmentId: string | null = null;
@@ -525,7 +525,7 @@ describe("core environment orchestration", () => {
         policy: { retireGraceMs: 0 },
         remove: async (context) => {
           context.report.step("Removing worktree");
-          context.report.log("Kept branch bb/work because it has commits");
+          context.report.log("Kept branch pult/work because it has commits");
           return { status: "removed" };
         },
       });
@@ -544,7 +544,7 @@ describe("core environment orchestration", () => {
         [
           {
             environmentId,
-            text: "Kept branch bb/work because it has commits",
+            text: "Kept branch pult/work because it has commits",
           },
           "Environment removal",
         ],
@@ -553,16 +553,16 @@ describe("core environment orchestration", () => {
 
   it("copies a path plugin out of a workspace before removing it", async () =>
     withTestHarness(async (harness) => {
-      const workspace = await mkdtemp(join(tmpdir(), "bb-env-plugin-"));
+      const workspace = await mkdtemp(join(tmpdir(), "pult-env-plugin-"));
       try {
-        const pluginDir = join(workspace, "bb-plugin-inworkspace");
+        const pluginDir = join(workspace, "pult-plugin-inworkspace");
         await mkdir(pluginDir);
         await writeFile(
           join(pluginDir, "package.json"),
           JSON.stringify({
-            name: "bb-plugin-inworkspace",
+            name: "pult-plugin-inworkspace",
             version: "0.1.0",
-            bb: {
+            pult: {
               name: "In workspace",
               description: "Installed from a workspace.",
               branding: { icon: "Zap" },
@@ -603,7 +603,7 @@ describe("core environment orchestration", () => {
         );
         const installed = await harness.pluginService.installPath(pluginDir);
         expect(installed.sourceNotice).toBe(
-          `Installed from a bb-managed workspace. When bb removes that workspace, it copies this plugin to ${preserved} and runs it from there.`,
+          `Installed from a pult-managed workspace. When Pult removes that workspace, it copies this plugin to ${preserved} and runs it from there.`,
         );
 
         await sweepProviderEnvironment(harness.deps, environmentId);
@@ -980,7 +980,7 @@ describe("core environment orchestration", () => {
       });
       const module = z
         .object({
-          default: z.custom<(bb: BbPluginApi) => Promise<void>>(
+          default: z.custom<(pult: BbPluginApi) => Promise<void>>(
             (value) => typeof value === "function",
           ),
         })
@@ -992,7 +992,7 @@ describe("core environment orchestration", () => {
             ).href
           ),
         );
-      await module.default(fake.bb);
+      await module.default(fake.pult);
       const provider =
         fake.harness.registrations.environmentProviders.get("project-checkout");
       if (provider?.apiVersion !== 2 || provider.validate === null)
@@ -1487,7 +1487,7 @@ describe("core environment orchestration", () => {
             .set({ archivedAt: Date.now() })
             .where(eq(threads.id, fixture.thread.id))
             .run();
-          const sdk = createBbSdk({
+          const sdk = createPultSdk({
             transport: createHttpTransport({
               baseUrl: "http://localhost",
               runtime: "node",
@@ -1545,7 +1545,7 @@ describe("core environment orchestration", () => {
       });
       const module = z
         .object({
-          default: z.custom<(bb: BbPluginApi) => Promise<void>>(
+          default: z.custom<(pult: BbPluginApi) => Promise<void>>(
             (value) => typeof value === "function",
           ),
         })
@@ -1557,7 +1557,7 @@ describe("core environment orchestration", () => {
             ).href
           ),
         );
-      await module.default(fake.bb);
+      await module.default(fake.pult);
       const provider =
         fake.harness.registrations.environmentProviders.get("project-checkout");
       if (provider === undefined) throw new Error("Missing checkout provider");
@@ -2325,7 +2325,7 @@ describe("existing-path provider selection", () => {
     ["cleanup", "Environment unavailable"],
     [
       "foreign",
-      "Workspace path is a bb-managed workspace owned by another project",
+      "Workspace path is a pult-managed workspace owned by another project",
     ],
   ] as const)("refuses an existing path in %s state", async (state, refusal) =>
     withTestHarness(async (harness) => {
@@ -2614,7 +2614,7 @@ describe("worktree adoption cleanup", () => {
         });
         const module = z
           .object({
-            default: z.custom<(bb: BbPluginApi) => Promise<void>>(
+            default: z.custom<(pult: BbPluginApi) => Promise<void>>(
               (value) => typeof value === "function",
             ),
           })
@@ -2626,7 +2626,7 @@ describe("worktree adoption cleanup", () => {
               ).href
             ),
           );
-        await module.default(fake.bb);
+        await module.default(fake.pult);
         const provider =
           fake.harness.registrations.environmentProviders.get("git-worktree");
         if (provider === undefined)

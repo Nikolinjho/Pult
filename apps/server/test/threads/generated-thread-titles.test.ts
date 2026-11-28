@@ -4,14 +4,14 @@ import {
   getThread,
   setAiServiceSelection,
   setAppSettings,
-} from "@bb/db";
+} from "@pult/db";
 import {
   type ResolvedThreadExecutionOptions,
   systemThreadProvisioningEventDataSchema,
   threadSchema,
   turnScope,
-} from "@bb/domain";
-import { groupHostDaemonEvents } from "@bb/host-daemon-contract";
+} from "@pult/domain";
+import { groupHostDaemonEvents } from "@pult/host-daemon-contract";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   internalAuthHeaders,
@@ -45,7 +45,7 @@ import {
   requestThreadProvision,
 } from "../../src/services/threads/thread-provisioning.js";
 import { generateThreadMetadataWithOutcome } from "../../src/services/threads/title-generation.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 interface MockThreadMetadata {
   title?: string;
@@ -339,11 +339,11 @@ describe("generated thread titles", () => {
     completeTitle.mockResolvedValueOnce("Recovered Managed Metadata");
     await withTestHarness(async (harness) => {
       const cloud = registerFakeAiService(harness.deps.aiServices, {
-        id: "bb",
-        pluginId: "bb-ai",
+        id: "pult",
+        pluginId: "pult-ai",
         builtin: true,
         complete: async () => {
-          throw new Error("bb cloud is overloaded");
+          throw new Error("Pult cloud is overloaded");
         },
       });
       const provider = installFakeGitWorktreeProvider();

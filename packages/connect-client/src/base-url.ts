@@ -3,10 +3,10 @@ export const DEFAULT_CONNECT_BASE_URL = "https://getbb.app";
 const STAGING_BASE_URL = "https://vibecodethis.site";
 
 const DEV_BASE_URL_ERROR =
-  "BB_DEV_CONNECT_BASE_URL must be an http://bb.localhost:<port> origin or https://vibecodethis.site";
+  "PULT_DEV_CONNECT_BASE_URL must be an http://pult.localhost:<port> origin or https://vibecodethis.site";
 
 export function resolveDefaultConnectBaseUrl(env: NodeJS.ProcessEnv): string {
-  const configured = env.BB_DEV_CONNECT_BASE_URL?.trim();
+  const configured = env.PULT_DEV_CONNECT_BASE_URL?.trim();
   if (env.NODE_ENV !== "development" || !configured) {
     return DEFAULT_CONNECT_BASE_URL;
   }
@@ -29,7 +29,7 @@ export function resolveDefaultConnectBaseUrl(env: NodeJS.ProcessEnv): string {
   if (
     !bareOrigin ||
     url.protocol !== "http:" ||
-    url.hostname !== "bb.localhost" ||
+    url.hostname !== "pult.localhost" ||
     url.port.length === 0
   ) {
     throw new Error(DEV_BASE_URL_ERROR);

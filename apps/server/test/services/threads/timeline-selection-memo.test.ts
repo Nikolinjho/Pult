@@ -7,7 +7,7 @@ import {
   THREAD_CONTEXT_CLEAR_OPERATION,
   type ThreadEventItemType,
   type ThreadEventType,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   advanceThreadPruning,
   createThread,
@@ -15,7 +15,7 @@ import {
   getLatestThreadSequence,
   noopNotifier,
   threads,
-} from "@bb/db";
+} from "@pult/db";
 import { pruneThreadEventHistory } from "../../../src/services/system/event-pruning.js";
 import { clearTimelineOrderingContextCache } from "../../../src/services/threads/timeline-context-order.js";
 import type { ThreadTimelinePageRequest } from "../../../src/services/threads/timeline-pagination.js";

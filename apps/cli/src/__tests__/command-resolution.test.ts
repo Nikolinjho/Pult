@@ -10,7 +10,7 @@ import {
 } from "../command-resolution.js";
 
 function buildProgram(): Command {
-  const program = new Command().name("bb");
+  const program = new Command().name("pult");
   const thread = program.command("thread");
   thread.command("show [id]").aliases(["get"]).option("--json");
   thread.command("tell <id> [message]").option("--mode <mode>");
@@ -31,7 +31,7 @@ function buildProgram(): Command {
 }
 
 function argv(...args: string[]): string[] {
-  return ["node", "bb", ...args];
+  return ["node", "pult", ...args];
 }
 
 describe("resolveInvocation", () => {

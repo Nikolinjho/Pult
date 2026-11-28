@@ -8,25 +8,25 @@ import {
   type MouseEvent,
 } from "react";
 import { generatePath } from "react-router-dom";
-import type { TimelineUserConversationRow } from "@bb/server-contract";
+import type { TimelineUserConversationRow } from "@pult/server-contract";
 import type {
   PromptTextMention,
   SystemMessageKind,
   SystemMessageSubject,
-} from "@bb/domain";
-import type { TimelineTitle, TimelineTitleSegment } from "@bb/thread-view";
-import { type IconName } from "@bb/shared-ui/icon";
+} from "@pult/domain";
+import type { TimelineTitle, TimelineTitleSegment } from "@pult/thread-view";
+import { type IconName } from "@pult/shared-ui/icon";
 import { MarkdownPreview } from "@/components/ui/markdown-preview.js";
 import { RouteAnchor } from "@/components/ui/app-route-anchor.js";
 import { AUTOMATION_DETAIL_ROUTE_PATH } from "@/lib/route-paths";
 import { useMessageLinkRouting } from "./ThreadTimelineNavigationContext";
-import { cn } from "@bb/shared-ui/lib/utils";
-import type { PromptMentionLinkResolver } from "@bb/client-core";
+import { cn } from "@pult/shared-ui/lib/utils";
+import type { PromptMentionLinkResolver } from "@pult/client-core";
 import {
   ConversationAttachments,
   type ConversationAttachmentItems,
 } from "./ConversationAttachments.js";
-import { computeMutedPrefixLength } from "@bb/client-core";
+import { computeMutedPrefixLength } from "@pult/client-core";
 import {
   clipMentionTextToVisibleRange,
   shiftMentionsToTextRange,
@@ -35,7 +35,7 @@ import { ExpandableTimelineRow } from "./ExpandableTimelineRow.js";
 import { NESTED_TIMELINE_GROUP_LINE_CLASS_NAME } from "./timeline-nested-group-line.js";
 import type { TimelineTitleActionResolver } from "./TimelineTitleView.js";
 import type {} from "./types.js";
-import { turnRequestLabel } from "@bb/client-core";
+import { turnRequestLabel } from "@pult/client-core";
 import { TurnRequestLabel } from "./TurnRequestLabel.js";
 import { formatShortMessageTime, MessageTime } from "./message-time.js";
 import { useIsOverflowing } from "./conversation-message-overflow.js";
@@ -46,9 +46,9 @@ import {
   closeUnterminatedMarkdownCodeSpan,
   endsInsideExactRawThreadIdCodeSpan,
   GENERATED_MESSAGE_COLLAPSED_PREVIEW_CHAR_CAP,
-} from "@bb/client-core";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
-import { sliceUtf16Head } from "@bb/text-utils";
+} from "@pult/client-core";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
+import { sliceUtf16Head } from "@pult/text-utils";
 
 interface AutomationLink {
   automationId: string;
@@ -329,7 +329,7 @@ function generatedConversationEmptyText(
     case "automation":
       return "Ran an automation";
     case "system":
-      return "Sent a BB system message";
+      return "Sent a Pult system message";
   }
 }
 

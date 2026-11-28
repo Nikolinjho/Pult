@@ -1,5 +1,5 @@
 import { createCloneProgressReporter } from "./clone-progress.js";
-import type { PluginEnvironmentProviderProgress } from "@get-bb/plugin-sdk/environment-provider";
+import type { PluginEnvironmentProviderProgress } from "@pult/plugin-sdk/environment-provider";
 import {
   progressSinkForReport,
   registerEnvironmentProgressReport,
@@ -10,7 +10,7 @@ import {
   getProjectSourceByHost,
   isSqliteUniqueConstraintOnColumns,
   setProjectGitRemoteUrlIfMissing,
-} from "@bb/db";
+} from "@pult/db";
 import type { CommandResultSideEffectsDeps } from "../../internal/command-result-side-effects.js";
 import { ApiError } from "../../errors.js";
 import { COMMAND_TIMEOUT_MS } from "../../constants.js";

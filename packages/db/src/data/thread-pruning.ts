@@ -8,7 +8,7 @@ import {
 } from "./resolved-item-pruning.js";
 import { pruneRateLimitSnapshotWindow } from "./rate-limit-pruning.js";
 import { and, eq, gt, gte, inArray, lt, notInArray, sql, type SQLWrapper } from "drizzle-orm";
-import type { ThreadEventType } from "@bb/domain";
+import type { ThreadEventType } from "@pult/domain";
 import type { DbConnection, DbQueryConnection, DbTransaction } from "../connection.js";
 import {
   events,

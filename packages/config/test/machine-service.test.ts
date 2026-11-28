@@ -7,7 +7,7 @@ import { findMachineServiceFile } from "../src/machine-service.js";
 const tempDirs: string[] = [];
 
 async function createRoot(): Promise<{ dataDir: string; homeDir: string }> {
-  const root = await mkdtemp(join(tmpdir(), "bb-machine-service-"));
+  const root = await mkdtemp(join(tmpdir(), "pult-machine-service-"));
   tempDirs.push(root);
   const homeDir = join(root, "home");
   const dataDir = join(root, "data & more");
@@ -46,8 +46,8 @@ async function writeLaunchAgent(args: {
 <dict>
   <key>EnvironmentVariables</key>
   <dict>
-    <key>BB_APP_NPM_PREFIX</key><string>${xmlEscape(args.dataDir)}/npm</string>
-    <key>BB_DATA_DIR</key><string>${xmlEscape(args.dataDir)}</string>
+    <key>PULT_APP_NPM_PREFIX</key><string>${xmlEscape(args.dataDir)}/npm</string>
+    <key>PULT_DATA_DIR</key><string>${xmlEscape(args.dataDir)}</string>
   </dict>
 </dict>
 </plist>
@@ -66,9 +66,9 @@ async function writeSystemdUnit(args: {
   await writeFile(
     path,
     `[Service]
-ExecStart="/usr/bin/node" "/opt/bb-app" host-daemon --auto-update
-Environment="BB_APP_NPM_PREFIX=${systemdEscape(args.dataDir)}/npm"
-Environment="BB_DATA_DIR=${systemdEscape(args.dataDir)}"
+ExecStart="/usr/bin/node" "/opt/pult-app" host-daemon --auto-update
+Environment="PULT_APP_NPM_PREFIX=${systemdEscape(args.dataDir)}/npm"
+Environment="PULT_DATA_DIR=${systemdEscape(args.dataDir)}"
 `,
   );
   return path;

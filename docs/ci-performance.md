@@ -31,8 +31,8 @@ packaged-app, SDK, template, or plugin-bundling code retain package smokes on
 PRs. Provider changes retain the live provider listing check. App/web-only
 changes skip standalone plugin fork checks; shared UI and plugin changes can
 still select them through the task graph. After the Linux test shards finish,
-`Query functions run in tests` reads the query functions `@bb/db` and
-`@bb/server` tests recorded and checks the ones in data files the PR changed;
+`Query functions run in tests` reads the query functions `@pult/db` and
+`@pult/server` tests recorded and checks the ones in data files the PR changed;
 it installs nothing and runs only on pull requests. Selected checks remain
 blocking.
 
@@ -146,8 +146,8 @@ cache. Runner provisioning and fleet capacity remain external limits.
 Jobs install only the dependency closures their selected work needs, with the
 same frozen lockfile, test commands, and sharding:
 
-- Linux and Windows app shards install the root tools, `@bb/app` and its
-  transitive dependencies, and `@bb/db` with its dependencies so
+- Linux and Windows app shards install the root tools, `@pult/app` and its
+  transitive dependencies, and `@pult/db` with its dependencies so
   `ensure-native-modules` can prepare `better-sqlite3`.
 - Windows server shards install the server, host daemon, app, and plugin
   closures; see [windows-ci.md](windows-ci.md#full-test-suite).
@@ -157,11 +157,11 @@ same frozen lockfile, test commands, and sharding:
   exclusions cannot remove another package's dependencies.
 - Demo-server-only Linux test jobs use a scoped install and omit Electron
   runtime setup.
-- Test matrices carry whether their selected packages include `@bb/mobile`.
+- Test matrices carry whether their selected packages include `@pult/mobile`.
   Other broad test installs omit mobile unless it is tested, so full runs and
   mobile changes keep mobile coverage.
 - Package smokes, Node compatibility smokes, and the Windows app and desktop
-  packaging smokes omit `@bb/mobile`, which is outside the desktop and launcher
+  packaging smokes omit `@pult/mobile`, which is outside the desktop and launcher
   dependency chain. Desktop and native dependencies and every Turbo build and
   smoke dependency still run.
 
@@ -174,7 +174,7 @@ outside their declared closures.
 
 Server tests split by file into two Vitest shards and app tests into eight. App
 shards keep app-only PR latency low and preserve cache reuse between PRs and
-main. Shard selection uses the `BB_CI_TEST_SHARD` variable, which Turbo hashes
+main. Shard selection uses the `PULT_CI_TEST_SHARD` variable, which Turbo hashes
 only for those test tasks, so one shard's result cannot satisfy another; see
 [windows-ci.md](windows-ci.md#full-test-suite) for why it is not passed after
 Turbo's `--`.
@@ -183,7 +183,7 @@ Package tests split by package, because some packages use Bun or Node test
 runners that do not accept Vitest's shard arguments:
 
 - `packages-host`: host daemon, CLI, agent runtime, provider parity, and database.
-- `packages-build`: templates, bb-app, demo server, desktop, and plugin build.
+- `packages-build`: templates, pult-app, demo server, desktop, and plugin build.
 - `packages-other`: every remaining non-plugin package outside app, server, and
   integration. Negative filters automatically include new packages.
 
@@ -193,7 +193,7 @@ All Linux groups run four concurrent
 Turbo tasks. The two server shards and integration group use four Vitest workers each; other groups
 cap Vitest at two workers with `VITEST_MAX_WORKERS`, which Turbo hashes for
 test tasks. Electron's runtime libraries and Xvfb are set up
-only when the selected tests include `@bb/desktop`. Electron setup queries
+only when the selected tests include `@pult/desktop`. Electron setup queries
 dpkg first and runs apt only for missing packages, then starts Electron to
 verify the runtime.
 
@@ -215,7 +215,7 @@ Vitest workers each and keep process-heavy packages in separate groups. Windows 
 roughly twice as long as Linux, and test files run about half as fast.
 
 Windows server and other-package shards build SDK declarations
-(`@get-bb/plugin-sdk#build:types`) as a prerequisite. The shared declaration
+(`@pult/plugin-sdk#build:types`) as a prerequisite. The shared declaration
 emitter in `packages/plugin-sdk/scripts/shared-declaration-emit.mjs` resolves
 TypeScript's forward-slash filenames and the workspace prefix to the same form
 before selecting roots; a separator mismatch selects no roots and rebuilds the
@@ -315,7 +315,7 @@ extraction took about 1.3 seconds in one consumer.
 [Broad-install benchmark 40065673929](https://github.com/get-bb/bb/actions/runs/40065673929)
 used the normal non-mobile install scope (1,697 packages), with two fresh
 runners per strategy. Each consumer ran the complete Windows `packages-build`
-test group through Turbo with `--force --concurrency=2`: templates, bb-app,
+test group through Turbo with `--force --concurrency=2`: templates, pult-app,
 demo server, desktop, and plugin build.
 
 | Strategy               | Restore seconds | Mount seconds | Frozen-install seconds | Detach seconds | Total dependency setup/cleanup seconds |
@@ -424,13 +424,13 @@ use it for Windows ReFS Dev Drives; these workflows do not establish that they
 cache the entire VHDX. Oxc explicitly copies the workspace before installing
 because the copy operation does not preserve pnpm directory links.
 
-Host-only dependency selection was also tested with BB's current pnpm: the
+Host-only dependency selection was also tested with Pult's current pnpm: the
 installs took 29 and 31 seconds versus 31 and 50 seconds in the controls, but
 failed the desktop contract requiring both x64 and arm64 plugin-build packages.
 CI retains both targets and the current pnpm version. A newer pnpm and
 sharing platform-independent release JavaScript remain separate optimizations.
 Copying T3 Code's or Orca's Linux-first test allocation would change coverage;
-the dependency image preserves BB's existing blocking Windows matrix.
+the dependency image preserves Pult's existing blocking Windows matrix.
 
 ## Test runtime and parallelism measurements
 
@@ -625,7 +625,7 @@ logs for task cache hits.
 
 ### Tests near their time limit
 
-CI test jobs set `BB_TEST_DURATIONS_DIR`. The shared Vitest config then adds the
+CI test jobs set `PULT_TEST_DURATIONS_DIR`. The shared Vitest config then adds the
 reporter in `vitest.test-durations.ts`, which records each test that used at
 least a quarter of its own timeout (`testCase.options.timeout`, else the
 project's `testTimeout`). The records are uploaded in the `test-timings-*`
@@ -662,7 +662,7 @@ alive after cleanup.
 ## Per-file test setup
 
 Server tests that need a database copy a migrated template instead of running
-every migration. `@bb/db/testing` builds the template once per run in the
+every migration. `@pult/db/testing` builds the template once per run in the
 server's Vitest `globalSetup`, and `createMigratedConnection()` copies it. A
 server test rejects new `createConnection(":memory:")` setups. Only the template
 build, on-disk databases, and migration tests run migrations directly.
@@ -682,7 +682,7 @@ DOM tests run isolated.
 
 ## React Compiler cache measurements
 
-App-building jobs preserve `.git/bb-cache/react-compiler` independently of
+App-building jobs preserve `.git/pult-cache/react-compiler` independently of
 Turbo task outputs. A changed app build can reuse content-addressed transforms
 for unchanged modules. The compiler validates source, configuration, toolchain,
 and environment identity and rebuilds corrupt entries. Cache restoration is
@@ -898,7 +898,7 @@ from 8.13 to 0.22 seconds and the hanging refresh from 5.21 to 0.26 seconds.
 
 ## Linux packaging critical path
 
-Linux runs the bb-app tarball smoke and AppImage packaging in one Turbo graph.
+Linux runs the pult-app tarball smoke and AppImage packaging in one Turbo graph.
 Their shared build prerequisites complete once, then the two checks can overlap.
 `--continue=dependencies-successful` lets an independent successful branch finish
 when the other fails, while still failing CI and blocking tasks with failed

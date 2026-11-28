@@ -1,16 +1,16 @@
 {
-  "name": "bb-plugin-browser-automation",
+  "name": "pult-plugin-browser-automation",
   "version": "0.1.1",
   "private": true,
   "type": "module",
-  "description": "Let BB control the in-app browser and browsers on connected machines, with inline previews for headless sessions.",
+  "description": "Let Pult control the in-app browser and browsers on connected machines, with inline previews for headless sessions.",
   "engines": {
-    "bb": ">=0.41",
+    "pult": ">=0.41",
     "bbPluginSdk": ">=0.6.161"
   },
-  "bb": {
+  "pult": {
     "name": "Browser Automation",
-    "description": "Let BB control the in-app browser and browsers on connected machines, with inline previews for headless sessions.",
+    "description": "Let Pult control the in-app browser and browsers on connected machines, with inline previews for headless sessions.",
     "branding": {
       "icon": "Globe"
     },
@@ -29,15 +29,15 @@
     "test": "vitest run --config vitest.config.ts",
     "smoke": "tsx --tsconfig tsconfig.smoke.json smoke.ts",
     "smoke:install": "tsx --tsconfig tsconfig.smoke.json smoke-install.ts",
-    "prepare:bundled": "bb-plugin-build prepare-bundled"
+    "prepare:bundled": "pult-plugin-build prepare-bundled"
   },
   "dependencies": {
-    "@bb/shared-ui": "workspace:*",
+    "@pult/shared-ui": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@bb/plugin-build": "workspace:*",
-    "@get-bb/plugin-sdk": "workspace:*",
+    "@pult/plugin-build": "workspace:*",
+    "@pult/plugin-sdk": "workspace:*",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/better-sqlite3": "^7.6.13",

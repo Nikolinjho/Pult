@@ -29,7 +29,7 @@ import {
   useBbNavigate,
   useRealtime,
   useRpc,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,

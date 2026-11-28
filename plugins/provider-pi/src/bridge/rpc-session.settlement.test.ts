@@ -18,7 +18,7 @@ import {
   VERSION,
   type ExtensionFactory,
 } from "@earendil-works/pi-coding-agent";
-import { BB_PI_EXTENSION_SOURCE } from "./bb-pi-extension.js";
+import { PULT_PI_EXTENSION_SOURCE } from "./pult-pi-extension.js";
 import { createPiDeltaTranslator } from "../delta-translation.js";
 import { PiRpcSession, type PiRpcEvent } from "./rpc-session.js";
 
@@ -457,21 +457,21 @@ it("ignores duplicate authoritative settlement without duplicate delivery", asyn
   expect(h.kill).not.toHaveBeenCalled();
 });
 
-it.each(["bb-first", "bb-last"])(
+it.each(["pult-first", "pult-last"])(
   "real Pi 0.84 starts B inside an async settlement handler before A stdout (%s)",
   async (order) => {
     expect(VERSION).toBe("0.84.4");
     const h = harness();
-    const dir = mkdtempSync(join(tmpdir(), "bb-pi-real-settlement-"));
+    const dir = mkdtempSync(join(tmpdir(), "pult-pi-real-settlement-"));
     const settingsManager = SettingsManager.inMemory({
       compaction: { enabled: false },
       retry: { enabled: false },
     });
     const sessionManager = SessionManager.inMemory(dir);
     const wireOrder: string[] = [];
-    const source = BB_PI_EXTENSION_SOURCE.replace(/^import .*;$/gm, "").replace(
-      "export default async function bbExtension",
-      "async function bbExtension",
+    const source = PULT_PI_EXTENSION_SOURCE.replace(/^import .*;$/gm, "").replace(
+      "export default async function pultExtension",
+      "async function pultExtension",
     );
     class ChannelSocket extends EventEmitter {
       readonly writable = true;
@@ -484,15 +484,15 @@ it.each(["bb-first", "bb-last"])(
       }
       unref(): void {}
     }
-    const bbFactory: ExtensionFactory = runInNewContext(
-      `${source}; bbExtension`,
+    const pultFactory: ExtensionFactory = runInNewContext(
+      `${source}; pultExtension`,
       {
         PiRuntime: { VERSION, SessionManager },
         StringDecoder,
         process: {
           env: {
-            BB_PI_BRIDGE_CHANNEL: "settlement",
-            BB_PI_BRIDGE_CHANNEL_TOKEN: "token",
+            PULT_PI_BRIDGE_CHANNEL: "settlement",
+            PULT_PI_BRIDGE_CHANNEL_TOKEN: "token",
           },
         },
         connect: () => {
@@ -530,7 +530,7 @@ it.each(["bb-first", "bb-last"])(
       noThemes: true,
       agentsFilesOverride: () => ({ agentsFiles: [] }),
       extensionFactories:
-        order === "bb-first" ? [bbFactory, startB] : [startB, bbFactory],
+        order === "pult-first" ? [pultFactory, startB] : [startB, pultFactory],
     });
     let session:
       | Awaited<ReturnType<typeof createAgentSession>>["session"]
@@ -602,7 +602,7 @@ it.each(["bb-first", "bb-last"])(
         "B started inside A extension settlement",
         "agent_settled",
       ]);
-      if (order === "bb-last") {
+      if (order === "pult-last") {
         expect((await a.settled)?.error).toEqual(
           new Error("Pi extension settlement identity is missing or invalid"),
         );

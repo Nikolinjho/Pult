@@ -1,6 +1,6 @@
 import { IncomingMessage } from "node:http";
 import { constants } from "node:zlib";
-import { isLoopbackAddress } from "@bb/config/loopback";
+import { isLoopbackAddress } from "@pult/config/loopback";
 import type { Context } from "hono";
 import type { PerMessageDeflateOptions } from "ws";
 import { getTrustedRemoteAddress } from "../request-context.js";

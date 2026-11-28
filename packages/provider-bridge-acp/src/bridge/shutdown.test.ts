@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
-import { createProcessLifeline } from "@bb/test-helpers";
+import { createProcessLifeline } from "@pult/test-helpers";
 import { expect, it, onTestFinished } from "vitest";
 
 const workerEntry = fileURLToPath(
@@ -36,7 +36,7 @@ it.each(
 )(
   "reaps $connection agents on $shutdown and refuses new agents during shutdown",
   async ({ connection, shutdown }) => {
-    const dir = mkdtempSync(join(tmpdir(), "bb-acp-shutdown-"));
+    const dir = mkdtempSync(join(tmpdir(), "pult-acp-shutdown-"));
     const readyFile = join(dir, "ready");
     const stoppingFile = join(dir, "stopping");
     const lateFile = join(dir, "late");
@@ -183,7 +183,7 @@ input.on("line", (line) => {
 it.each(shutdowns)(
   "cancels an active turn on %s so the agent ends the commands it started",
   async (shutdown) => {
-    const dir = mkdtempSync(join(tmpdir(), "bb-acp-shutdown-turn-"));
+    const dir = mkdtempSync(join(tmpdir(), "pult-acp-shutdown-turn-"));
     const agentFile = join(dir, "agent.mjs");
     const lifeline = await createProcessLifeline();
     onTestFinished(() => lifeline.close());

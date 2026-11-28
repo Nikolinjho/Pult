@@ -19,7 +19,7 @@ import {
   trackChildProcesses,
   waitForExit,
   type ChildProcessTracker,
-} from "@bb/test-helpers";
+} from "@pult/test-helpers";
 import {
   afterEach,
   beforeEach,
@@ -33,24 +33,24 @@ import { z } from "zod";
 import {
   availableModelSchema,
   createStandaloneBuiltinCompactCommandInput,
-} from "@bb/domain";
-import type { DynamicTool, ReasoningLevel } from "@bb/domain";
+} from "@pult/domain";
+import type { DynamicTool, ReasoningLevel } from "@pult/domain";
 import {
   BRIDGE_JSON_RPC_ERRORS,
   PROVIDER_BRIDGE_PROTOCOL_VERSION,
   THREAD_DELTA_NOTIFICATION_METHOD,
-} from "@bb/provider-bridge-protocol";
+} from "@pult/provider-bridge-protocol";
 import {
   assembleCapturedThreadEvents,
   captureBridgeJsonRpcOutput,
   createBridgeDeltaEventCollector,
   permissionChangeCases,
   runPermissionChangeCase,
-} from "@bb/provider-bridge-protocol/testing";
+} from "@pult/provider-bridge-protocol/testing";
 import type {
   BridgeJsonRpcOutputMessage,
   CapturedBridgeJsonRpcOutput,
-} from "@bb/provider-bridge-protocol/testing";
+} from "@pult/provider-bridge-protocol/testing";
 
 import { handleLine } from "./bridge.js";
 import { ACP_BRIDGE_MCP_SERVER_NAME } from "./tool-proxy-mcp.js";
@@ -161,10 +161,10 @@ function threadEventsOfType(type: string): Record<string, unknown>[] {
   return threadEvents().filter((event) => event.type === type);
 }
 
-const bbThreadIdByProviderThreadId = new Map<string, string>();
+const pultThreadIdByProviderThreadId = new Map<string, string>();
 
-function bbThreadIdFor(providerThreadId: string): string {
-  const recorded = bbThreadIdByProviderThreadId.get(providerThreadId);
+function pultThreadIdFor(providerThreadId: string): string {
+  const recorded = pultThreadIdByProviderThreadId.get(providerThreadId);
   if (recorded !== undefined) {
     return recorded;
   }
@@ -180,7 +180,7 @@ function bbThreadIdFor(providerThreadId: string): string {
       return params.threadId;
     }
   }
-  throw new Error(`No bb thread id recorded for ${providerThreadId}`);
+  throw new Error(`No pult thread id recorded for ${providerThreadId}`);
 }
 
 const CLIENT_REQUEST_ID = "creq_abcdefghjk";
@@ -298,13 +298,13 @@ interface StartThreadArgs extends AgentLaunchArgs {
 }
 
 async function startThread(args?: StartThreadArgs): Promise<{
-  bbThreadId: string;
+  pultThreadId: string;
   providerThreadId: string;
 }> {
   nextThreadSerial += 1;
-  const bbThreadId = `thread-${nextThreadSerial}`;
+  const pultThreadId = `thread-${nextThreadSerial}`;
   const id = sendRequest("thread/start", {
-    threadId: bbThreadId,
+    threadId: pultThreadId,
     cwd: workspaceDir,
     instructionMode: "append",
     options: executionOptions({
@@ -333,13 +333,13 @@ async function startThread(args?: StartThreadArgs): Promise<{
   ) {
     throw new Error("thread/start did not return a providerThreadId");
   }
-  bbThreadIdByProviderThreadId.set(result.providerThreadId, bbThreadId);
-  return { bbThreadId, providerThreadId: result.providerThreadId };
+  pultThreadIdByProviderThreadId.set(result.providerThreadId, pultThreadId);
+  return { pultThreadId, providerThreadId: result.providerThreadId };
 }
 
 async function stopThread(providerThreadId: string): Promise<void> {
   const id = sendRequest("thread/stop", {
-    threadId: bbThreadIdFor(providerThreadId),
+    threadId: pultThreadIdFor(providerThreadId),
     providerThreadId,
     intent: "interrupt",
     activeTurnId: null,
@@ -476,7 +476,7 @@ function sendTurnRequest(
   params: Record<string, unknown>,
 ): number {
   return sendRequest(method, {
-    threadId: bbThreadIdFor(providerThreadId),
+    threadId: pultThreadIdFor(providerThreadId),
     providerThreadId,
     clientRequestId: CLIENT_REQUEST_ID,
     options: executionOptions({}),
@@ -678,8 +678,8 @@ async function waitForAgentExit(readyFile: string): Promise<void> {
 beforeEach(({ signal }) => {
   childProcesses = trackChildProcesses();
   testSignal = signal;
-  bbThreadIdByProviderThreadId.clear();
-  workspaceDir = mkdtempSync(join(tmpdir(), "bb-acp-bridge-test-"));
+  pultThreadIdByProviderThreadId.clear();
+  workspaceDir = mkdtempSync(join(tmpdir(), "pult-acp-bridge-test-"));
   output = captureBridgeJsonRpcOutput();
 });
 
@@ -737,7 +737,7 @@ describe("acp bridge", () => {
   it("answers initialize and lists grouped models without spawning an agent", async () => {
     const initializeId = sendRequest("initialize", {
       protocolVersion: PROVIDER_BRIDGE_PROTOCOL_VERSION,
-      client: { name: "bb", version: "1.0.0" },
+      client: { name: "pult", version: "1.0.0" },
     });
     expect((await waitForResponse(initializeId)).result).toMatchObject({
       protocolVersion: PROVIDER_BRIDGE_PROTOCOL_VERSION,
@@ -1141,7 +1141,7 @@ describe("acp bridge", () => {
   it("omits additionalDirectories for agents without the capability", async () => {
     const requestLog = join(workspaceDir, "no-additional-directories.jsonl");
     await startThread({
-      additionalWorkspaceWriteRoots: ["/tmp/bb-extra-root"],
+      additionalWorkspaceWriteRoots: ["/tmp/pult-extra-root"],
       envVars: { FAKE_ACP_REQUEST_LOG: requestLog },
     });
 
@@ -1201,7 +1201,7 @@ describe("acp bridge", () => {
                 FAKE_ACP_REQUEST_LOG: requestLog,
               },
             }),
-            additionalWorkspaceWriteRoots: ["/tmp/bb-extra-root"],
+            additionalWorkspaceWriteRoots: ["/tmp/pult-extra-root"],
           },
         }),
         ...sourceSession,
@@ -1213,7 +1213,7 @@ describe("acp bridge", () => {
       );
       expect(forwarded?.params).toMatchObject({
         cwd: workspaceDir,
-        additionalDirectories: ["/tmp/bb-extra-root"],
+        additionalDirectories: ["/tmp/pult-extra-root"],
       });
     },
   );
@@ -1235,7 +1235,7 @@ describe("acp bridge", () => {
     const { providerThreadId } = await startThread({
       ...launch,
       model: "pinme",
-      additionalWorkspaceWriteRoots: ["/tmp/bb-extra-root-a"],
+      additionalWorkspaceWriteRoots: ["/tmp/pult-extra-root-a"],
     });
 
     await completeTurnWith(
@@ -1245,7 +1245,7 @@ describe("acp bridge", () => {
         model: "other",
         providerOptions: {
           ...launchProviderOptions(launch),
-          additionalWorkspaceWriteRoots: ["/tmp/bb-extra-root-b"],
+          additionalWorkspaceWriteRoots: ["/tmp/pult-extra-root-b"],
         },
       }),
     );
@@ -1256,7 +1256,7 @@ describe("acp bridge", () => {
     );
     expect(restores.length).toBeGreaterThan(1);
     expect(restores.at(-1)?.params).toMatchObject({
-      additionalDirectories: ["/tmp/bb-extra-root-b"],
+      additionalDirectories: ["/tmp/pult-extra-root-b"],
     });
   });
 
@@ -1311,7 +1311,7 @@ describe("acp bridge", () => {
         selectedModel === "default" ? [] : [selectedModel, "high", "true"],
       );
       const providerThreadId = providerThreadIdOf(response);
-      bbThreadIdByProviderThreadId.set(providerThreadId, threadId);
+      pultThreadIdByProviderThreadId.set(providerThreadId, threadId);
     },
   );
 
@@ -1531,7 +1531,7 @@ describe("acp bridge", () => {
     const response = await waitForResponse(modelListId!);
     expect(response.result).toBeUndefined();
     expect(response.error?.message).toBe(
-      "The agent did not answer within 30 seconds while bb asked it for its models",
+      "The agent did not answer within 30 seconds while Pult asked it for its models",
     );
     await waitForAgentExit(readyFile);
   });
@@ -1908,7 +1908,7 @@ describe("acp bridge", () => {
     });
   });
 
-  it("fails the start when the OpenCode 2 agent exits while bb applies its rules", async () => {
+  it("fails the start when the OpenCode 2 agent exits while Pult applies its rules", async () => {
     const permissionsFile = join(workspaceDir, "opencode-permissions.json");
     const apiLog = join(workspaceDir, "opencode-api.log");
     writeFileSync(permissionsFile, "[]");
@@ -2696,12 +2696,12 @@ describe("acp bridge", () => {
   }, 20_000);
 
   it("starts a session and runs a prompt turn end to end", async () => {
-    const { bbThreadId, providerThreadId } = await startThread();
+    const { pultThreadId, providerThreadId } = await startThread();
     expect(providerThreadId).toMatch(/^fake-sess-\d+$/);
 
     const identity = notifications("thread/identity").at(-1);
     expect(identity?.params).toEqual({
-      threadId: bbThreadId,
+      threadId: pultThreadId,
       providerThreadId,
       sessionRestorable: false,
     });
@@ -2820,7 +2820,7 @@ describe("acp bridge", () => {
     });
   });
 
-  it("keeps a non-auth session failure untyped when the agent advertises a login bb cannot perform", async () => {
+  it("keeps a non-auth session failure untyped when the agent advertises a login Pult cannot perform", async () => {
     const response = await startThreadResponse({
       FAKE_ACP_AUTH_METHODS: "agent.login",
       FAKE_ACP_AUTH_OPTIONAL: "1",
@@ -2834,7 +2834,7 @@ describe("acp bridge", () => {
     expect(response.error?.data).toBeUndefined();
   });
 
-  it("keeps an agent exit during session/new untyped when the agent advertises a login bb cannot perform", async () => {
+  it("keeps an agent exit during session/new untyped when the agent advertises a login Pult cannot perform", async () => {
     const response = await startThreadResponse({
       FAKE_ACP_AUTH_METHODS: "agent.login",
       FAKE_ACP_AUTH_OPTIONAL: "1",
@@ -2885,7 +2885,7 @@ describe("acp bridge", () => {
   });
 
   it("forwards ACP dynamic tool calls through the runtime tool-call contract", async () => {
-    const { bbThreadId, providerThreadId } = await startThread({
+    const { pultThreadId, providerThreadId } = await startThread({
       dynamicTools: [
         {
           name: "update_environment_directory",
@@ -2924,10 +2924,10 @@ describe("acp bridge", () => {
     const env = new Map(
       mcpServerConfig.env.map(({ name, value }) => [name, value]),
     );
-    const host = env.get("BB_ACP_DYNAMIC_TOOL_HOST");
-    const port = Number(env.get("BB_ACP_DYNAMIC_TOOL_PORT"));
-    const threadId = env.get("BB_ACP_DYNAMIC_TOOL_THREAD_ID");
-    const token = env.get("BB_ACP_DYNAMIC_TOOL_TOKEN");
+    const host = env.get("PULT_ACP_DYNAMIC_TOOL_HOST");
+    const port = Number(env.get("PULT_ACP_DYNAMIC_TOOL_PORT"));
+    const threadId = env.get("PULT_ACP_DYNAMIC_TOOL_THREAD_ID");
+    const token = env.get("PULT_ACP_DYNAMIC_TOOL_TOKEN");
     if (!host || !Number.isInteger(port) || !threadId || !token) {
       throw new Error("MCP server config is missing dynamic tool bridge env");
     }
@@ -2952,7 +2952,7 @@ describe("acp bridge", () => {
     expect(forwarded.params).toMatchObject({
       arguments: { path: "/tmp/next-worktree" },
       providerThreadId,
-      threadId: bbThreadId,
+      threadId: pultThreadId,
       tool: "update_environment_directory",
       turnId: null,
     });
@@ -3019,10 +3019,10 @@ describe("acp bridge", () => {
       const env = new Map(
         mcpServerConfig.env.map(({ name, value }) => [name, value]),
       );
-      const host = env.get("BB_ACP_DYNAMIC_TOOL_HOST");
-      const port = Number(env.get("BB_ACP_DYNAMIC_TOOL_PORT"));
-      const threadId = env.get("BB_ACP_DYNAMIC_TOOL_THREAD_ID");
-      const token = env.get("BB_ACP_DYNAMIC_TOOL_TOKEN");
+      const host = env.get("PULT_ACP_DYNAMIC_TOOL_HOST");
+      const port = Number(env.get("PULT_ACP_DYNAMIC_TOOL_PORT"));
+      const threadId = env.get("PULT_ACP_DYNAMIC_TOOL_THREAD_ID");
+      const token = env.get("PULT_ACP_DYNAMIC_TOOL_TOKEN");
       if (!host || !Number.isInteger(port) || !threadId || !token) {
         throw new Error("MCP server config is missing dynamic tool bridge env");
       }
@@ -3088,7 +3088,7 @@ describe("acp bridge", () => {
   );
 
   it("keeps the dynamic-tool TCP server alive after a client reset on initialize", async () => {
-    const { bbThreadId, providerThreadId } = await startThread({
+    const { pultThreadId, providerThreadId } = await startThread({
       dynamicTools: [
         {
           name: "update_environment_directory",
@@ -3124,10 +3124,10 @@ describe("acp bridge", () => {
     const env = new Map(
       mcpServerConfig.env.map(({ name, value }) => [name, value]),
     );
-    const host = env.get("BB_ACP_DYNAMIC_TOOL_HOST");
-    const port = Number(env.get("BB_ACP_DYNAMIC_TOOL_PORT"));
-    const threadId = env.get("BB_ACP_DYNAMIC_TOOL_THREAD_ID");
-    const token = env.get("BB_ACP_DYNAMIC_TOOL_TOKEN");
+    const host = env.get("PULT_ACP_DYNAMIC_TOOL_HOST");
+    const port = Number(env.get("PULT_ACP_DYNAMIC_TOOL_PORT"));
+    const threadId = env.get("PULT_ACP_DYNAMIC_TOOL_THREAD_ID");
+    const token = env.get("PULT_ACP_DYNAMIC_TOOL_TOKEN");
     if (!host || !Number.isInteger(port) || !threadId || !token) {
       throw new Error("MCP server config is missing dynamic tool bridge env");
     }
@@ -3188,7 +3188,7 @@ describe("acp bridge", () => {
       arguments: { path: "/tmp/next-worktree" },
       callId: "test-dynamic-tool-call-after-reset",
       providerThreadId,
-      threadId: bbThreadId,
+      threadId: pultThreadId,
       tool: "update_environment_directory",
       turnId: null,
     });
@@ -3278,7 +3278,7 @@ describe("acp bridge", () => {
     const prompt: unknown = JSON.parse(
       readFileSync(promptLog, "utf8").trim().split("\n")[0] ?? "null",
     );
-    expect(prompt).toContain("Available bb skills:");
+    expect(prompt).toContain("Available Pult skills:");
     expect(prompt).toContain(
       `- deploy: Ship the app. (SKILL.md: ${join("/staged/acp-skills", "deploy", "SKILL.md")})`,
     );
@@ -3318,7 +3318,7 @@ describe("acp bridge", () => {
   });
 
   it("forwards permission requests to the runtime in ask mode", async () => {
-    const { bbThreadId, providerThreadId } = await startThread({
+    const { pultThreadId, providerThreadId } = await startThread({
       permissionMode: "accept-edits",
       permissionEscalation: "ask",
     });
@@ -3338,7 +3338,7 @@ describe("acp bridge", () => {
       "forwarded permission request",
     );
     expect(forwarded.params).toMatchObject({
-      threadId: bbThreadId,
+      threadId: pultThreadId,
       providerThreadId,
       turnId: null,
       payload: {
@@ -3391,7 +3391,7 @@ describe("acp bridge", () => {
   });
 
   it("presents an external-directory write permission as a file-change approval", async () => {
-    const { bbThreadId, providerThreadId } = await startThread({
+    const { pultThreadId, providerThreadId } = await startThread({
       permissionMode: "accept-edits",
       permissionEscalation: "ask",
     });
@@ -3434,7 +3434,7 @@ describe("acp bridge", () => {
           : [],
       );
     expect(fileChangeItemIds).toHaveLength(1);
-    expect(collector.assembler.getBbItemId(bbThreadId, "write-tool-1")).toBe(
+    expect(collector.assembler.getPultItemId(pultThreadId, "write-tool-1")).toBe(
       fileChangeItemIds[0],
     );
     handleLine(
@@ -3570,7 +3570,7 @@ describe("acp bridge", () => {
     "reconciles $before -> $after on $method (CLI: $cli, load: $load)",
     async (scenario) => {
       const outsideDir = mkdtempSync(
-        join(tmpdir(), "bb-acp-permission-probe-"),
+        join(tmpdir(), "pult-acp-permission-probe-"),
       );
       const targetPath = join(outsideDir, "probe.txt");
       let providerThreadId = "";
@@ -3802,7 +3802,7 @@ describe("acp bridge", () => {
   });
 
   it("denies client fs writes outside the workspace in accept-edits mode", async () => {
-    const outsideDir = mkdtempSync(join(tmpdir(), "bb-acp-outside-"));
+    const outsideDir = mkdtempSync(join(tmpdir(), "pult-acp-outside-"));
     const targetPath = join(outsideDir, "outside.txt");
     try {
       const { providerThreadId } = await startThread({
@@ -3825,7 +3825,7 @@ describe("acp bridge", () => {
   });
 
   it("allows canonical accept-edits writes into a configured extra write root", async () => {
-    const outsideDir = mkdtempSync(join(tmpdir(), "bb-acp-extra-root-"));
+    const outsideDir = mkdtempSync(join(tmpdir(), "pult-acp-extra-root-"));
     const targetPath = join(outsideDir, "outside.txt");
     try {
       const threadId = "thread-canonical-extra-root";
@@ -4268,7 +4268,7 @@ describe("acp bridge", () => {
     });
     await waitForResponse(steerId);
     const stopId = sendRequest("thread/stop", {
-      threadId: bbThreadIdFor(providerThreadId),
+      threadId: pultThreadIdFor(providerThreadId),
       providerThreadId,
       intent: "interrupt",
       activeTurnId: null,
@@ -4298,7 +4298,7 @@ describe("acp bridge", () => {
     await waitForResponse(turnId);
 
     const stopId = sendRequest("thread/stop", {
-      threadId: bbThreadIdFor(providerThreadId),
+      threadId: pultThreadIdFor(providerThreadId),
       providerThreadId,
       intent: "interrupt",
       activeTurnId: null,
@@ -4311,7 +4311,7 @@ describe("acp bridge", () => {
   });
 
   it("settles the interrupted turn itself when the agent ignores session/cancel", async () => {
-    const { bbThreadId, providerThreadId } = await startThread({
+    const { pultThreadId, providerThreadId } = await startThread({
       envVars: { FAKE_ACP_IGNORE_CANCEL: "1" },
     });
     const turnId = sendTurnRequest("turn/start", providerThreadId, {
@@ -4320,7 +4320,7 @@ describe("acp bridge", () => {
     await waitForResponse(turnId);
 
     const stopId = sendRequest("thread/stop", {
-      threadId: bbThreadId,
+      threadId: pultThreadId,
       providerThreadId,
       intent: "interrupt",
       activeTurnId: null,
@@ -4402,7 +4402,7 @@ describe("acp bridge", () => {
     });
     expect((await waitForResponse(forkId)).error).toBeUndefined();
     expect(
-      extensionStatePayloadsFor(source.bbThreadId, "bb/session-options").at(-1),
+      extensionStatePayloadsFor(source.pultThreadId, "pult/session-options").at(-1),
     ).toMatchObject({
       options: expect.arrayContaining([
         expect.objectContaining({ id: "approach" }),
@@ -4458,7 +4458,7 @@ describe("acp bridge", () => {
     const forkedProviderThreadId = providerThreadIdOf(
       await waitForResponse(forkId),
     );
-    bbThreadIdByProviderThreadId.set(forkedProviderThreadId, forkThreadId);
+    pultThreadIdByProviderThreadId.set(forkedProviderThreadId, forkThreadId);
     await expect(
       completeTurnWith(
         forkedProviderThreadId,
@@ -4694,11 +4694,11 @@ describe("acp bridge", () => {
     const first = await startThread({
       envVars: { FAKE_ACP_LOAD_SESSION: "1" },
     });
-    expect(resetIndexesFor(first.bbThreadId)).toHaveLength(1);
+    expect(resetIndexesFor(first.pultThreadId)).toHaveLength(1);
 
     await stopThread(first.providerThreadId);
     const resumeId = sendRequest("thread/resume", {
-      threadId: first.bbThreadId,
+      threadId: first.pultThreadId,
       cwd: workspaceDir,
       instructionMode: "append",
       options: executionOptions({
@@ -4712,8 +4712,8 @@ describe("acp bridge", () => {
     });
     const resumeResponse = await waitForResponse(resumeId);
     expect(resumeResponse.error).toBeUndefined();
-    const resets = resetIndexesFor(first.bbThreadId);
-    const identities = identityIndexesFor(first.bbThreadId);
+    const resets = resetIndexesFor(first.pultThreadId);
+    const identities = identityIndexesFor(first.pultThreadId);
     expect(resets).toHaveLength(2);
     expect(identities).toHaveLength(2);
     expect(resets[0]).toBeGreaterThan(identities[0] ?? Infinity);
@@ -4742,7 +4742,7 @@ describe("acp bridge", () => {
     ) {
       throw new Error("thread/fork did not return a providerThreadId");
     }
-    bbThreadIdByProviderThreadId.set(
+    pultThreadIdByProviderThreadId.set(
       forkResult.providerThreadId,
       "thread-fork-reset",
     );
@@ -4753,12 +4753,12 @@ describe("acp bridge", () => {
   });
 
   it("surfaces Grok context window size and prompt usage from session _meta", async () => {
-    const { bbThreadId, providerThreadId } = await startThread({
+    const { pultThreadId, providerThreadId } = await startThread({
       dialectId: "grok",
       envVars: { FAKE_ACP_GROK_CONTEXT: "1" },
     });
 
-    expect(contextWindowDeltasFor(bbThreadId)).toEqual([
+    expect(contextWindowDeltasFor(pultThreadId)).toEqual([
       { used: 0, size: 500_000 },
     ]);
 
@@ -4767,33 +4767,33 @@ describe("acp bridge", () => {
     });
     await waitForTurnCompleted();
 
-    expect(contextWindowDeltasFor(bbThreadId)).toEqual([
+    expect(contextWindowDeltasFor(pultThreadId)).toEqual([
       { used: 0, size: 500_000 },
       { used: 17_504, size: 500_000 },
     ]);
   });
 
   it("ignores Grok-shaped session _meta on other ACP dialects", async () => {
-    const { bbThreadId, providerThreadId } = await startThread({
+    const { pultThreadId, providerThreadId } = await startThread({
       envVars: { FAKE_ACP_GROK_CONTEXT: "1" },
     });
 
-    expect(contextWindowDeltasFor(bbThreadId)).toEqual([]);
+    expect(contextWindowDeltasFor(pultThreadId)).toEqual([]);
 
     sendTurnRequest("turn/start", providerThreadId, {
       input: [{ type: "text", text: "hello", mentions: [] }],
     });
     await waitForTurnCompleted();
 
-    expect(contextWindowDeltasFor(bbThreadId)).toEqual([]);
+    expect(contextWindowDeltasFor(pultThreadId)).toEqual([]);
   });
 
   it("holds an agent update written with the session/new response until thread/identity is out, and leaves out what the agent said before any prompt", async () => {
-    const { bbThreadId } = await startThread({
+    const { pultThreadId } = await startThread({
       envVars: { FAKE_ACP_UPDATES_WITH_SESSION_RESPONSE: "1" },
     });
 
-    const wire = messagesForThread(bbThreadId);
+    const wire = messagesForThread(pultThreadId);
     const identityIndex = wire.findIndex(
       (message) => message.method === "thread/identity",
     );
@@ -4806,7 +4806,7 @@ describe("acp bridge", () => {
     expect(kinds[0]).toBe("session.reset");
     expect(kinds).not.toContain("item.textDelta");
     expect(kinds).not.toContain("turn.open");
-    expect(contextWindowDeltasFor(bbThreadId)).toEqual([
+    expect(contextWindowDeltasFor(pultThreadId)).toEqual([
       { used: 12_345, size: 200_000 },
     ]);
   });
@@ -4835,7 +4835,7 @@ describe("acp bridge", () => {
     const forkedProviderThreadId = providerThreadIdOf(
       await waitForResponse(forkId),
     );
-    bbThreadIdByProviderThreadId.set(forkedProviderThreadId, forkThreadId);
+    pultThreadIdByProviderThreadId.set(forkedProviderThreadId, forkThreadId);
 
     const wire = messagesForThread(forkThreadId);
     const identityIndex = wire.findIndex(
@@ -4858,7 +4858,7 @@ describe("acp bridge", () => {
     await stopThread(first.providerThreadId);
 
     const resumeId = sendRequest("thread/resume", {
-      threadId: first.bbThreadId,
+      threadId: first.pultThreadId,
       cwd: workspaceDir,
       instructionMode: "append",
       options: executionOptions({
@@ -4897,7 +4897,7 @@ describe("acp bridge", () => {
     await stopThread(first.providerThreadId);
 
     const resumeId = sendRequest("thread/resume", {
-      threadId: first.bbThreadId,
+      threadId: first.pultThreadId,
       cwd: workspaceDir,
       instructionMode: "append",
       options: executionOptions({
@@ -4928,7 +4928,7 @@ describe("acp bridge", () => {
     await stopThread(first.providerThreadId);
 
     const resumeId = sendRequest("thread/resume", {
-      threadId: first.bbThreadId,
+      threadId: first.pultThreadId,
       cwd: workspaceDir,
       instructionMode: "append",
       options: executionOptions({
@@ -4969,7 +4969,7 @@ describe("acp bridge", () => {
     await stopThread(first.providerThreadId);
 
     const resumeId = sendRequest("thread/resume", {
-      threadId: first.bbThreadId,
+      threadId: first.pultThreadId,
       cwd: workspaceDir,
       instructionMode: "append",
       options: executionOptions({
@@ -5029,7 +5029,7 @@ describe("acp bridge", () => {
   });
 
   it("reports unexpected agent exits as a single provider error", async () => {
-    const { bbThreadId, providerThreadId } = await startThread();
+    const { pultThreadId, providerThreadId } = await startThread();
     const turnId = sendTurnRequest("turn/start", providerThreadId, {
       input: [{ type: "text", text: "die", mentions: [] }],
     });
@@ -5040,7 +5040,7 @@ describe("acp bridge", () => {
       return errorNotifications.length > 0 ? errorNotifications : undefined;
     }, "agent exit error notification");
     expect(errors).toHaveLength(1);
-    expect(errors[0]?.params).toMatchObject({ threadId: bbThreadId });
+    expect(errors[0]?.params).toMatchObject({ threadId: pultThreadId });
     expect(threadEventsOfType("turn/completed").at(-1)).toMatchObject({
       status: "failed",
     });
@@ -5073,7 +5073,7 @@ describe("acp bridge", () => {
       const readyFile = join(workspaceDir, "agent-ready");
       const promptLog = join(workspaceDir, "prompts.jsonl");
       const requestLog = join(workspaceDir, "requests.jsonl");
-      const { bbThreadId, providerThreadId } = await startThread({
+      const { pultThreadId, providerThreadId } = await startThread({
         envVars: {
           FAKE_ACP_LOAD_SESSION: loadSession,
           FAKE_ACP_FAIL_LOAD: failLoad,
@@ -5110,7 +5110,7 @@ describe("acp bridge", () => {
         "external agent exit notification",
       );
       expect(error.params).toMatchObject({
-        threadId: bbThreadId,
+        threadId: pultThreadId,
         message: expect.stringContaining("exited unexpectedly"),
       });
       expect(notifications("error")).toHaveLength(1);
@@ -5134,7 +5134,7 @@ describe("acp bridge", () => {
       expect(agentMessageTexts()).toContain("echo:after");
       const contextLost = loadSession === "0" || failLoad === "1";
       expect(notifications("session/replaced").at(-1)?.params).toMatchObject({
-        threadId: bbThreadId,
+        threadId: pultThreadId,
         contextLost,
       });
       expect(
@@ -5144,7 +5144,7 @@ describe("acp bridge", () => {
       ).toHaveLength(loadSession === "1" ? 1 : 0);
       if (!contextLost) {
         expect(notifications("thread/identity").at(-1)?.params).toMatchObject({
-          threadId: bbThreadId,
+          threadId: pultThreadId,
           providerThreadId,
         });
       }
@@ -5303,7 +5303,7 @@ describe("acp bridge", () => {
     const liveProviderThreadId = providerThreadIdOf(
       await waitForResponse(secondStartId),
     );
-    bbThreadIdByProviderThreadId.set(liveProviderThreadId, threadId);
+    pultThreadIdByProviderThreadId.set(liveProviderThreadId, threadId);
 
     const first = await waitForResponse(firstStartId);
     expect(first.result).toBeUndefined();
@@ -5334,13 +5334,13 @@ describe("acp bridge", () => {
       options: executionOptions({
         providerOptions: {
           acpLaunchSpec: acpLaunchSpec({
-            agent: { command: "definitely-not-a-real-binary-bb", args: [] },
+            agent: { command: "definitely-not-a-real-binary-pult", args: [] },
           }),
         },
       }),
     });
     const response = await waitForResponse(id);
-    expect(response.error?.message).toMatch(/definitely-not-a-real-binary-bb/);
+    expect(response.error?.message).toMatch(/definitely-not-a-real-binary-pult/);
   });
 
   it("rejects thread/start without an ACP launch spec", async () => {
@@ -5567,7 +5567,7 @@ describe("acp bridge: work the agent starts on its own", () => {
   });
 
   it("shows a permission request the agent raises with no prompt in flight instead of cancelling it", async () => {
-    const { bbThreadId, providerThreadId } = await startThread({
+    const { pultThreadId, providerThreadId } = await startThread({
       permissionMode: "accept-edits",
       permissionEscalation: "ask",
     });
@@ -5587,7 +5587,7 @@ describe("acp bridge: work the agent starts on its own", () => {
       "forwarded unprompted permission request",
     );
     expect(forwarded.params).toMatchObject({
-      threadId: bbThreadId,
+      threadId: pultThreadId,
       payload: { kind: "approval" },
     });
     expect(threadEventsOfType("turn/started")).toHaveLength(2);
@@ -5847,7 +5847,7 @@ describe("acp bridge: busy agents, restored sessions and stop reasons", () => {
     await stopThread(first.providerThreadId);
 
     const resumeId = sendRequest("thread/resume", {
-      threadId: first.bbThreadId,
+      threadId: first.pultThreadId,
       cwd: workspaceDir,
       instructionMode: "append",
       options: executionOptions({
@@ -5890,7 +5890,7 @@ describe("acp bridge: busy agents, restored sessions and stop reasons", () => {
     await stopThread(first.providerThreadId);
 
     const resumeId = sendRequest("thread/resume", {
-      threadId: first.bbThreadId,
+      threadId: first.pultThreadId,
       cwd: workspaceDir,
       instructionMode: "append",
       options: executionOptions({
@@ -5919,7 +5919,7 @@ describe("acp bridge: busy agents, restored sessions and stop reasons", () => {
     await stopThread(first.providerThreadId);
 
     const resumeId = sendRequest("thread/resume", {
-      threadId: first.bbThreadId,
+      threadId: first.pultThreadId,
       cwd: workspaceDir,
       instructionMode: "append",
       options: executionOptions({
@@ -5930,7 +5930,7 @@ describe("acp bridge: busy agents, restored sessions and stop reasons", () => {
     });
     const resumed = await waitForResponse(resumeId);
     const resumedProviderThreadId = providerThreadIdOf(resumed);
-    bbThreadIdByProviderThreadId.set(resumedProviderThreadId, first.bbThreadId);
+    pultThreadIdByProviderThreadId.set(resumedProviderThreadId, first.pultThreadId);
     await completeTurnWith(
       resumedProviderThreadId,
       "second",
@@ -5990,7 +5990,7 @@ describe("acp bridge: questions the agent asks", () => {
   });
 
   it("shows a form question as a user question and returns typed answers to the agent", async () => {
-    const { bbThreadId, providerThreadId } = await startThread();
+    const { pultThreadId, providerThreadId } = await startThread();
     const turnId = sendTurnRequest("turn/start", providerThreadId, {
       input: [{ type: "text", text: "ask-form", mentions: [] }],
     });
@@ -6006,7 +6006,7 @@ describe("acp bridge: questions the agent asks", () => {
       "forwarded question",
     );
     expect(forwarded.params).toMatchObject({
-      threadId: bbThreadId,
+      threadId: pultThreadId,
       payload: {
         kind: "user_question",
         questions: [
@@ -6107,12 +6107,12 @@ describe("acp bridge: questions the agent asks", () => {
     await waitForTurnCompleted();
 
     expect(agentMessageTexts()).toContain(
-      'elicitation:{"error":"Error: The user did not answer: bb could not show the question (bb shows at most 10 questions and this form has 11)."}',
+      'elicitation:{"error":"Error: The user did not answer: Pult could not show the question (Pult shows at most 10 questions and this form has 11)."}',
     );
     expect(threadEventsOfType("provider/warning").at(-1)).toMatchObject({
-      summary: "bb answered the agent without you",
+      summary: "Pult answered the agent without you",
       details:
-        "bb answered the agent with an error because it could not show the question: bb shows at most 10 questions and this form has 11.",
+        "Pult answered the agent with an error because it could not show the question: Pult shows at most 10 questions and this form has 11.",
     });
     expect(
       output.messages.filter(
@@ -6165,7 +6165,7 @@ describe("acp bridge: live session state", () => {
       "advertise-commands",
       executionOptions({}),
     );
-    expect(threadStates("bb/provider-commands")).toEqual([
+    expect(threadStates("pult/provider-commands")).toEqual([
       {
         commands: [
           { name: "review", description: "Review the current diff" },
@@ -6181,9 +6181,9 @@ describe("acp bridge: live session state", () => {
       .map((request) => request.params);
   }
 
-  it("publishes the session's own options and leaves the model and reasoning to bb's pickers", async () => {
+  it("publishes the session's own options and leaves the model and reasoning to Pult's pickers", async () => {
     await startThread({ envVars: { FAKE_ACP_SESSION_OPTIONS: "1" } });
-    expect(threadStates("bb/session-options")).toEqual([
+    expect(threadStates("pult/session-options")).toEqual([
       {
         options: [
           {
@@ -6244,8 +6244,8 @@ describe("acp bridge: live session state", () => {
     expect(none).toEqual([undefined]);
   }, 20_000);
 
-  it("asks the agent for its models and options in the workspace bb names", async () => {
-    const projectDir = mkdtempSync(join(tmpdir(), "bb-acp-project-"));
+  it("asks the agent for its models and options in the workspace Pult names", async () => {
+    const projectDir = mkdtempSync(join(tmpdir(), "pult-acp-project-"));
     try {
       const sessionCwds = async (
         requestLog: string,
@@ -6394,7 +6394,7 @@ describe("acp bridge: live session state", () => {
       model: "fake/strong",
       reasoningLevel: "high",
     });
-    expect(threadStates("bb/session-options")).toEqual([]);
+    expect(threadStates("pult/session-options")).toEqual([]);
   });
 
   it("applies requested session options before the prompt and does not repeat a value the session already has", async () => {
@@ -6427,7 +6427,7 @@ describe("acp bridge: live session state", () => {
     expect(requests.lastIndexOf("session/set_config_option")).toBeLessThan(
       requests.indexOf("session/prompt"),
     );
-    expect(threadStates("bb/session-options").at(-1)).toMatchObject({
+    expect(threadStates("pult/session-options").at(-1)).toMatchObject({
       options: [
         { id: "approach", value: "plan" },
         { id: "web", value: true },
@@ -6475,24 +6475,24 @@ describe("acp bridge: live session state", () => {
       summary: "The agent did not apply Approach",
       details: expect.stringContaining("approach unavailable: plan"),
     });
-    expect(threadStates("bb/session-options").at(-1)).toMatchObject({
+    expect(threadStates("pult/session-options").at(-1)).toMatchObject({
       options: [{ id: "approach", value: "build" }, { id: "web" }],
     });
   });
 
-  it("spells out bb skill commands the agent did not advertise, wherever they appear, so the agent does not swallow them as unknown commands", async () => {
+  it("spells out pult skill commands the agent did not advertise, wherever they appear, so the agent does not swallow them as unknown commands", async () => {
     expect(
       (
         await waitForResponse(
           sendRequest("skills/configure", {
             roots: [
               {
-                id: "root_bb",
+                id: "root_pult",
                 path: "/staged/acp-skills",
                 skills: [
                   { name: "example-skill", description: "Example." },
                   { name: "deploy", description: "Ship the app." },
-                  { name: "review", description: "bb review." },
+                  { name: "review", description: "Pult review." },
                 ],
               },
             ],
@@ -6569,12 +6569,12 @@ describe("acp bridge: live session state", () => {
           ),
         ),
       ).toEqual([
-        'Use the bb skill "example-skill": summarize the repo',
-        'first Use the bb skill "deploy", then Use the bb skill "example-skill"',
-        '/native-only go\nand Use the bb skill "deploy"',
+        'Use the pult skill "example-skill": summarize the repo',
+        'first Use the pult skill "deploy", then Use the pult skill "example-skill"',
+        '/native-only go\nand Use the pult skill "deploy"',
         "/deploy",
         "advertise-commands",
-        '/review this and Use the bb skill "deploy"',
+        '/review this and Use the pult skill "deploy"',
       ]);
     } finally {
       await waitForResponse(sendRequest("skills/configure", { roots: [] }));

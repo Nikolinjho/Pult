@@ -1,4 +1,4 @@
-import { Video } from "@bb/shared-ui/video";
+import { Video } from "@pult/shared-ui/video";
 import {
   useCallback,
   useEffect,
@@ -8,13 +8,13 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { Button } from "@bb/shared-ui/button";
-import { usePersistentOverlayFocus } from "@bb/shared-ui/responsive-overlay";
+import { Button } from "@pult/shared-ui/button";
+import { usePersistentOverlayFocus } from "@pult/shared-ui/responsive-overlay";
 import { usePortalScopeProps } from "@/lib/portal-scope";
 import { useBrowserDimmingOverlay } from "@/hooks/useBrowserDimmingModal";
-import { Icon } from "@bb/shared-ui/icon";
-import { cn } from "@bb/shared-ui/lib/utils";
-import { IMAGE_TRANSPARENCY_CHECKER_STYLE } from "@bb/shared-ui/lib/image-preview";
+import { Icon } from "@pult/shared-ui/icon";
+import { cn } from "@pult/shared-ui/lib/utils";
+import { IMAGE_TRANSPARENCY_CHECKER_STYLE } from "@pult/shared-ui/lib/image-preview";
 import {
   constrainPanZoomOffset,
   createPanZoomTransform,
@@ -22,7 +22,7 @@ import {
   type PanZoomScaleLimits,
   type PanZoomView,
 } from "./pan-zoom.js";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 type ImageLightboxKeyAction = "close" | "next" | "previous";
 

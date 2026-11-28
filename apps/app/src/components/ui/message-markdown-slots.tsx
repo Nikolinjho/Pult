@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from "react";
-import type { PluginMessageDirectiveMessage } from "@get-bb/plugin-sdk";
+import type { PluginMessageDirectiveMessage } from "@pult/plugin-sdk";
 import { usePluginFrontendsSettled } from "@/lib/plugin-frontend-boot-state";
 import { usePluginSlotKind } from "@/lib/plugin-slots";
 import {

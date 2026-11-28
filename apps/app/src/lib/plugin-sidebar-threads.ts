@@ -1,11 +1,11 @@
-import type { ThreadListEntry } from "@bb/domain";
+import type { ThreadListEntry } from "@pult/domain";
 import type {
   PluginSidebarThread,
   PluginSidebarThreadActivity,
   PluginThreadStatusThread,
-} from "@get-bb/plugin-sdk";
-import { experimental_resolveThreadStatus } from "@get-bb/plugin-sdk/internal/thread-status";
-import { isThreadRead } from "@bb/client-core";
+} from "@pult/plugin-sdk";
+import { experimental_resolveThreadStatus } from "@pult/plugin-sdk/internal/thread-status";
+import { isThreadRead } from "@pult/client-core";
 import {
   EMPTY_TITLE_MENTION_RESOURCES,
   resolveThreadTitleDisplayText,

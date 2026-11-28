@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
-import { cn } from "@bb/shared-ui/lib/utils";
-import { Icon } from "@bb/shared-ui/icon";
-import { getDesktopBrowserApi } from "@/lib/bb-desktop";
+import { cn } from "@pult/shared-ui/lib/utils";
+import { Icon } from "@pult/shared-ui/icon";
+import { getDesktopBrowserApi } from "@/lib/pult-desktop";
 
 interface TabFaviconUrls {
   tabId: string;

@@ -1,12 +1,12 @@
 import type {
   ExperimentalFileLocation,
   ExperimentalFileOpenOptions,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import type { ThreadTimelineLocalFileLink } from "@/components/thread/timeline";
-import type { FilePreviewLineRange } from "@bb/client-core";
-import { areHostPathsEqual, getRelativeHostPath } from "@bb/domain";
-import type { WorkspaceOpenTargetId } from "@bb/host-daemon-contract";
-import { normalizeAbsoluteFilePath } from "@bb/shared-ui/lib/absolute-file-path";
+import type { FilePreviewLineRange } from "@pult/client-core";
+import { areHostPathsEqual, getRelativeHostPath } from "@pult/domain";
+import type { WorkspaceOpenTargetId } from "@pult/host-daemon-contract";
+import { normalizeAbsoluteFilePath } from "@pult/shared-ui/lib/absolute-file-path";
 import { isRoutePath } from "./route-paths";
 
 const THREAD_LOCAL_FILE_LINK_UNAVAILABLE_DESCRIPTION =

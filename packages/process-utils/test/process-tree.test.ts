@@ -16,7 +16,7 @@ import {
   waitForExit,
   type ChildProcessTracker,
   type ProcessLifeline,
-} from "@bb/test-helpers";
+} from "@pult/test-helpers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   isProcessGroupAlive,
@@ -84,7 +84,7 @@ posixOnly("process tree helpers", () => {
   }
 
   it("kills the grandchild when the leader is signalled by process group", async () => {
-    const holder = writeHolder(tempDir("bb-group-kill-"), "grandchild");
+    const holder = writeHolder(tempDir("pult-group-kill-"), "grandchild");
     const child = spawnPortablePipedProcess({
       command: "sh",
       args: ["-c", `${holder} & wait`],
@@ -101,7 +101,7 @@ posixOnly("process tree helpers", () => {
   });
 
   it("finds and kills processes whose cwd is inside a directory", async () => {
-    const dir = tempDir("bb-cwd-sweep-");
+    const dir = tempDir("pult-cwd-sweep-");
     const child = spawn(
       "sh",
       ["-c", `${writeHolder(dir, "grandchild")} & wait`],
@@ -136,7 +136,7 @@ posixOnly("process tree helpers", () => {
   });
 
   it("reports a live group after the leader exits and an empty one after the members die", async () => {
-    const holder = writeHolder(tempDir("bb-group-alive-"), "member");
+    const holder = writeHolder(tempDir("pult-group-alive-"), "member");
     const child = spawnPortablePipedProcess({
       command: "sh",
       args: ["-c", `${holder} &`],
@@ -152,7 +152,7 @@ posixOnly("process tree helpers", () => {
   });
 
   it("rescans and kills processes that appear while the first targets shut down", async () => {
-    const dir = tempDir("bb-cwd-respawn-");
+    const dir = tempDir("pult-cwd-respawn-");
     const respawnerPath = join(dir, "respawner.cjs");
     writeFileSync(
       respawnerPath,
@@ -195,8 +195,8 @@ posixOnly("process tree helpers", () => {
   });
 
   it("does not follow a symlinked workspace root", async () => {
-    const target = realpathSync(mkdtempSync(join(tmpdir(), "bb-cwd-target-")));
-    const linkParent = mkdtempSync(join(tmpdir(), "bb-cwd-link-"));
+    const target = realpathSync(mkdtempSync(join(tmpdir(), "pult-cwd-target-")));
+    const linkParent = mkdtempSync(join(tmpdir(), "pult-cwd-link-"));
     cleanupDirs.push(target, linkParent);
     const link = join(linkParent, "workspace");
     symlinkSync(target, link);
@@ -212,7 +212,7 @@ posixOnly("process tree helpers", () => {
   });
 
   it("stops the leader first so it can shut its own child down", async () => {
-    const dir = tempDir("bb-leader-first-");
+    const dir = tempDir("pult-leader-first-");
     const log = join(dir, "log");
     writeFileSync(
       join(dir, "child.cjs"),
@@ -262,7 +262,7 @@ posixOnly("process tree helpers", () => {
   });
 
   it("escalates to the group when a member outlives the leader", async () => {
-    const holder = writeHolder(tempDir("bb-group-escalate-"), "member", {
+    const holder = writeHolder(tempDir("pult-group-escalate-"), "member", {
       ignoreTerm: true,
     });
     const child = spawnPortablePipedProcess({

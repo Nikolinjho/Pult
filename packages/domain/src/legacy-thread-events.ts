@@ -1,6 +1,6 @@
 import type { ThreadEventItemPresentation } from "./item-presentation.js";
 import type { ThreadEventType } from "./provider-event.js";
-import { sliceUtf16Head } from "@bb/text-utils";
+import { sliceUtf16Head } from "@pult/text-utils";
 
 export const LEGACY_CODEX_GOAL_EXTENSION_KIND = "provider-codex/goal";
 

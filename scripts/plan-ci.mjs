@@ -14,13 +14,13 @@ const full = {
   tests: {
     include: shards.tests.map((entry) => ({
       ...entry,
-      mobile: matchesFilter("@bb/mobile", entry.filter),
+      mobile: matchesFilter("@pult/mobile", entry.filter),
     })),
   },
   "windows-tests": {
     include: shards["windows-tests"].map((entry) => ({
       ...entry,
-      mobile: matchesFilter("@bb/mobile", entry.filter),
+      mobile: matchesFilter("@pult/mobile", entry.filter),
     })),
   },
   foundation: true,
@@ -63,7 +63,7 @@ function pluginHasApp(name) {
   const manifest = `plugins/${name}/package.json`;
   if (!existsSync(manifest)) return true;
   const parsed = JSON.parse(readFileSync(manifest, "utf8"));
-  return typeof parsed?.bb?.app === "string";
+  return typeof parsed?.pult?.app === "string";
 }
 
 function touchesRenderedClient(path) {
@@ -158,7 +158,7 @@ function select() {
     /^apps\/(?:app|web)\/(?:src|public)\//u.test(path),
   );
   const packaging = paths.some((path) =>
-    /^(?:apps\/(?:desktop\/|app\/(?:vite\.config|scripts\/|package\.json))|packages\/(?:bb-app|server-archive|plugin-build|bundled-plugins|plugin-sdk|sdk|templates)\/)/u.test(
+    /^(?:apps\/(?:desktop\/|app\/(?:vite\.config|scripts\/|package\.json))|packages\/(?:pult-app|server-archive|plugin-build|bundled-plugins|plugin-sdk|sdk|templates)\/)/u.test(
       path,
     ),
   );
@@ -172,7 +172,7 @@ function select() {
         : [
             {
               ...entry,
-              mobile: selected.includes("@bb/mobile"),
+              mobile: selected.includes("@pult/mobile"),
               filter: selected
                 .sort()
                 .map((name) => `--filter=${name}`)
@@ -196,14 +196,14 @@ function select() {
       ),
     ),
     forks:
-      !appOnly && tasks.some((task) => task.package.startsWith("bb-plugin-")),
+      !appOnly && tasks.some((task) => task.package.startsWith("pult-plugin-")),
     buildNeeded: buildPackages.length > 0,
     staticNeeded: staticPackages.length > 0,
     appBuild: tasks.some(
-      (task) => task.package === "@bb/app" && task.name === "build",
+      (task) => task.package === "@pult/app" && task.name === "build",
     ),
     sdkBuild: tasks.some(
-      (task) => task.package === "@get-bb/plugin-sdk" && task.name === "build",
+      (task) => task.package === "@pult/plugin-sdk" && task.name === "build",
     ),
     renderInvariants: paths.some(touchesRenderedClient),
     buildFilters: filtersFor(buildPackages),

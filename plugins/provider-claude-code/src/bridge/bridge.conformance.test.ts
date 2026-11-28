@@ -10,8 +10,8 @@ import {
   experimental_captureBridgeJsonRpcOutput as captureBridgeJsonRpcOutput,
   experimental_formatConformanceReport as formatConformanceReport,
   experimental_runBridgeConformance as runBridgeConformance,
-} from "@get-bb/plugin-sdk/provider-bridge/testing";
-import type { CapturedBridgeJsonRpcOutput } from "@get-bb/plugin-sdk/provider-bridge/testing";
+} from "@pult/plugin-sdk/provider-bridge/testing";
+import type { CapturedBridgeJsonRpcOutput } from "@pult/plugin-sdk/provider-bridge/testing";
 
 const { forkClaudeSessionMock, queryMock } = vi.hoisted(() => ({
   forkClaudeSessionMock: vi.fn(),
@@ -163,7 +163,7 @@ let workspaceDir: string;
 beforeEach(() => {
   vi.clearAllMocks();
   scriptedTurnCounter = 0;
-  workspaceDir = mkdtempSync(join(tmpdir(), "bb-claude-conformance-ws-"));
+  workspaceDir = mkdtempSync(join(tmpdir(), "pult-claude-conformance-ws-"));
   queryMock.mockImplementation((call: ScriptedClaudeQueryCall) =>
     createScriptedClaudeQuery(call),
   );

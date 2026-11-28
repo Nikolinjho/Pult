@@ -10,7 +10,7 @@ import {
   startAttachmentBackfillPhase,
   updateAttachmentBackfill,
   type DbConnection,
-} from "@bb/db";
+} from "@pult/db";
 import type { AppDeps } from "../../types.js";
 import { defineItemSweep, type ItemSweep } from "../system/item-sweep.js";
 import {

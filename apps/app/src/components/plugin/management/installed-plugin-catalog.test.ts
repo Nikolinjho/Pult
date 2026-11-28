@@ -14,7 +14,7 @@ const community = {
 };
 const official = {
   ...community,
-  marketplace: "bb-official",
+  marketplace: "pult-official",
   source: "builtin:notes",
 };
 

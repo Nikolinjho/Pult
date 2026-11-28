@@ -1,4 +1,4 @@
-import type { ThreadQueuedMessage } from "@bb/domain";
+import type { ThreadQueuedMessage } from "@pult/domain";
 
 export function isTransientSystemNotice(
   queuedMessage: Pick<

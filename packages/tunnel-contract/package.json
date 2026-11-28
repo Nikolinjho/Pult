@@ -1,5 +1,5 @@
 {
-  "name": "@bb/tunnel-contract",
+  "name": "@pult/tunnel-contract",
   "version": "0.0.1",
   "type": "module",
   "private": true,
@@ -16,7 +16,7 @@
     "test": "vitest run --config vitest.config.ts"
   },
   "devDependencies": {
-    "@bb/tsconfig": "workspace:*",
+    "@pult/tsconfig": "workspace:*",
     "tsrs": "0.18.0-ts7.1.0-dev.20260929",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vitest": "^4.1.12"

@@ -136,15 +136,15 @@ function withLivePromptIds(line) {
   return aligned;
 }
 
-const CHANNEL_ENV = "BB_PI_BRIDGE_CHANNEL";
+const CHANNEL_ENV = "PULT_PI_BRIDGE_CHANNEL";
 const upstreamChannel = process.env[CHANNEL_ENV];
 const channelOnDisk = process.platform !== "win32";
 const channelPath =
   upstreamChannel === undefined
     ? undefined
     : channelOnDisk
-      ? join(tmpdir(), `bb-probe-${process.pid}.sock`)
-      : `\\\\.\\pipe\\bb-probe-${process.pid}`;
+      ? join(tmpdir(), `pult-probe-${process.pid}.sock`)
+      : `\\\\.\\pipe\\pult-probe-${process.pid}`;
 if (channelPath !== undefined) {
   if (channelOnDisk) rmSync(channelPath, { force: true });
   const server = createServer((downstream) => {
@@ -156,7 +156,7 @@ if (channelPath !== undefined) {
       const message = parseJson(line);
       log({
         kind: "line",
-        line: JSON.stringify({ bbChannel: message ?? line }),
+        line: JSON.stringify({ pultChannel: message ?? line }),
       });
       if (message?.kind === "request" && message.method === "refresh-models") {
         upstream.write(

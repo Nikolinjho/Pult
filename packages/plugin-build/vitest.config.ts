@@ -15,7 +15,7 @@ export default defineWorkspaceTestConfig({
     },
     projects: sharedWorkerProjects({
       pkgDir: __dirname,
-      name: "@bb/plugin-build",
+      name: "@pult/plugin-build",
       include: ["src/**/*.test.ts"],
     }),
   },

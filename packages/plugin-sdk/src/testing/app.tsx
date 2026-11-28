@@ -1,5 +1,5 @@
 import { experimental_PluginRpcCallError } from "../rpc-contract.js";
-import { invalidateTags, pluginTagScope } from "@bb/query-tags";
+import { invalidateTags, pluginTagScope } from "@pult/query-tags";
 import { QueryClient } from "@tanstack/react-query";
 import {
   createRpcQueryHooks,
@@ -164,9 +164,9 @@ import {
   type DiffProps,
   type SourceCodeProps,
   type JsonValue,
-} from "@get-bb/plugin-sdk";
-import { matchesAppShortcutKey } from "@bb/domain";
-import { sliceUtf16Head } from "@bb/text-utils";
+} from "@pult/plugin-sdk";
+import { matchesAppShortcutKey } from "@pult/domain";
+import { sliceUtf16Head } from "@pult/text-utils";
 import { isComposerDraftEmpty } from "../internal/composer-view.js";
 import {
   appendComposerDraft,
@@ -190,19 +190,19 @@ import {
 } from "../internal/plugin-app-collector.js";
 
 /**
- * `@get-bb/plugin-sdk/testing/app` — the frontend plugin test harness. Tests a
- * plugin's `app.tsx` source directly under vitest + jsdom, without the bb
+ * `@pult/plugin-sdk/testing/app` — the frontend plugin test harness. Tests a
+ * plugin's `app.tsx` source directly under vitest + jsdom, without the Pult
  * host or the esbuild bundle:
  *
  * - {@link installTestPluginRuntime} fills `globalThis.__bbPluginRuntime.
- *   pluginSdkApp` with a test implementation of the `@get-bb/plugin-sdk/app`
- *   surface (the same seam `bb plugin build` shims to the real app). The
- *   `@get-bb/plugin-sdk/app` exports look the runtime up when they are called
+ *   pluginSdkApp` with a test implementation of the `@pult/plugin-sdk/app`
+ *   surface (the same seam `pult plugin build` shims to the real app). The
+ *   `@pult/plugin-sdk/app` exports look the runtime up when they are called
  *   or rendered, so import order does not matter: install the runtime any time
  *   before the first hook runs ({@link loadPluginApp} and {@link renderSlot}
  *   install it for you).
  * - {@link loadPluginApp} runs the definition's setup against a validating
- *   collector (ported from the BB app's interpreter, same error messages)
+ *   collector (ported from the Pult app's interpreter, same error messages)
  *   and returns the typed slot registrations.
  * - {@link renderSlot} mounts one registration's component with mock hook
  *   backends: rpc as a method→handler map with a call log, realtime as a
@@ -361,7 +361,7 @@ interface SlotEnv {
   realtimeHandlers: Map<string, Set<(payload: unknown) => void>>;
   realtimeConnection: TestRealtimeConnectionStore;
   settingsState: PluginSettingsState;
-  bbContext: BbContext;
+  pultContext: BbContext;
   pluginId: string;
   questionFormHost: ExperimentalQuestionFormHost;
   navigate: BbNavigate;
@@ -741,7 +741,7 @@ function useTestMenuOpenState({
   };
 }
 
-const TEST_TRIGGER_HOST_CLASS = "bb-test-thread-actions-trigger";
+const TEST_TRIGGER_HOST_CLASS = "pult-test-thread-actions-trigger";
 
 function TestThreadActionsMenu({
   thread,
@@ -767,7 +767,7 @@ function TestThreadActionsMenu({
     }
   });
   return (
-    <span data-testid="bb-thread-actions-menu" data-thread-id={thread.id}>
+    <span data-testid="pult-thread-actions-menu" data-thread-id={thread.id}>
       {trigger({
         ref: triggerElement,
         type: "button",
@@ -817,7 +817,7 @@ function TestThreadActionsContextMenu({
   };
   return (
     <div
-      data-testid="bb-thread-actions-context-menu"
+      data-testid="pult-thread-actions-context-menu"
       data-thread-id={thread.id}
       data-selection-thread-ids={
         selection === null
@@ -861,17 +861,17 @@ function useSlotEnv(hook: string): SlotEnv {
   const env = useContext(SlotEnvContext);
   if (!env) {
     throw new Error(
-      `${hook}() needs the test slot environment — mount the component via renderSlot(...) from @get-bb/plugin-sdk/testing/app`,
+      `${hook}() needs the test slot environment — mount the component via renderSlot(...) from @pult/plugin-sdk/testing/app`,
     );
   }
   return env;
 }
 
 // ---------------------------------------------------------------------------
-// The fake @get-bb/plugin-sdk/app runtime.
+// The fake @pult/plugin-sdk/app runtime.
 // ---------------------------------------------------------------------------
 
-/** Same shape (and checks) as the BB app's real definePluginApp. */
+/** Same shape (and checks) as the Pult app's real definePluginApp. */
 function definePluginApp(setup: PluginAppSetup): PluginAppDefinition {
   if (typeof setup !== "function") {
     throw new Error("definePluginApp expects a setup function");
@@ -893,7 +893,7 @@ function isPluginAppDefinition(value: unknown): value is PluginAppDefinition {
  * records every public prop as a data attribute so plugin tests can assert
  * what their slot component passed without the real chat engine.
  * `leadingContent` renders inside the stub; each `messageActions` entry
- * renders as a button (`data-testid="bb-thread-chat-action-<id>"`) that
+ * renders as a button (`data-testid="pult-thread-chat-action-<id>"`) that
  * invokes its `run` with a synthetic assistant message reference, so plugin
  * tests can drive the action without the real timeline.
  */
@@ -909,7 +909,7 @@ function TestThreadChat({
 }: ThreadChatProps) {
   return (
     <div
-      data-testid="bb-thread-chat"
+      data-testid="pult-thread-chat"
       data-thread-id={threadId}
       data-variant={variant}
       data-layout={layout}
@@ -921,14 +921,14 @@ function TestThreadChat({
       className={className}
     >
       {leadingContent === undefined ? null : (
-        <div data-testid="bb-thread-chat-leading-content">{leadingContent}</div>
+        <div data-testid="pult-thread-chat-leading-content">{leadingContent}</div>
       )}
       ThreadChat stub ({threadId})
       {(messageActions ?? []).map((action) => (
         <button
           key={action.id}
           type="button"
-          data-testid={`bb-thread-chat-action-${action.id}`}
+          data-testid={`pult-thread-chat-action-${action.id}`}
           data-roles={action.roles === undefined ? "" : action.roles.join(" ")}
           onClick={() => {
             void action.run({
@@ -955,7 +955,7 @@ function TestThreadChat({
  */
 function TestMarkdown({ content, className }: MarkdownProps) {
   return (
-    <div data-testid="bb-markdown" className={className}>
+    <div data-testid="pult-markdown" className={className}>
       {content}
     </div>
   );
@@ -1076,7 +1076,7 @@ function TestNewThreadComposer({
   const [text, setText] = useState(initialPrompt ?? "");
   return (
     <div
-      data-testid="bb-new-thread-composer"
+      data-testid="pult-new-thread-composer"
       data-default-project-id={defaultProjectId ?? ""}
       data-default-provider-id={defaultProviderId ?? ""}
       data-default-model={defaultModel ?? ""}
@@ -1094,14 +1094,14 @@ function TestNewThreadComposer({
       className={className}
     >
       <textarea
-        data-testid="bb-new-thread-composer-input"
+        data-testid="pult-new-thread-composer-input"
         placeholder={placeholder}
         value={text}
         onChange={(event) => setText(event.target.value)}
       />
       <button
         type="button"
-        data-testid="bb-new-thread-composer-submit"
+        data-testid="pult-new-thread-composer-submit"
         onClick={() => {
           // Untouched submits echo the `default*` seeds back, mirroring the
           // real composer's round-trip guarantee so plugin tests can cover
@@ -1161,7 +1161,7 @@ function TestProviderModelPicker({
 
   return (
     <div
-      data-testid="bb-provider-model-picker"
+      data-testid="pult-provider-model-picker"
       data-routing-kind={routing?.kind ?? "primary"}
       data-routing-id={
         routing === undefined
@@ -1244,7 +1244,7 @@ function TestBranchPicker({
   const inert = hostId === null || projectId === null || disabled === true;
   return (
     <div
-      data-testid="bb-branch-picker"
+      data-testid="pult-branch-picker"
       data-host-id={hostId ?? ""}
       data-project-id={projectId ?? ""}
       data-disabled={inert ? "true" : "false"}
@@ -1281,7 +1281,7 @@ function TestPermissionModePicker({
       aria-label="Permission mode"
       value={value}
       disabled={disabled}
-      data-testid="bb-permission-mode-picker"
+      data-testid="pult-permission-mode-picker"
       data-provider-id={providerId}
       data-align={align}
       data-routing-kind={routing?.kind ?? "primary"}
@@ -1477,7 +1477,7 @@ function TestFilePreview({
 }: ExperimentalFilePreviewProps) {
   const file = useSlotEnv("experimental_FilePreview").filePreview(target);
   return (
-    <div data-testid="bb-file-preview" data-path={target.path}>
+    <div data-testid="pult-file-preview" data-path={target.path}>
       {file === null ? null : renderPreview(file)}
     </div>
   );
@@ -1497,7 +1497,7 @@ function TestSourceCode({
 }: SourceCodeProps) {
   return (
     <pre
-      data-testid="bb-source-code"
+      data-testid="pult-source-code"
       data-path={path}
       data-overflow={overflow}
       data-highlighted-lines={
@@ -1527,7 +1527,7 @@ function TestDiff({
 }: DiffProps) {
   return (
     <pre
-      data-testid="bb-diff"
+      data-testid="pult-diff"
       data-path={path}
       data-view={view}
       data-overflow={overflow}
@@ -1551,7 +1551,7 @@ function TestInfoSection({
   children,
 }: ExperimentalInfoSectionProps) {
   return (
-    <section aria-label={label} data-testid="bb-info-section">
+    <section aria-label={label} data-testid="pult-info-section">
       <h3>
         {label}
         {count === undefined ? null : <span>{count}</span>}
@@ -1563,7 +1563,7 @@ function TestInfoSection({
   );
 }
 
-/** Stand-in for bb's collapsible stack card; always shows its body. */
+/** Stand-in for Pult's collapsible stack card; always shows its body. */
 function TestCollapsibleStackCard({
   label,
   title,
@@ -1575,7 +1575,7 @@ function TestCollapsibleStackCard({
   return (
     <section
       aria-label={label}
-      data-testid="bb-collapsible-stack-card"
+      data-testid="pult-collapsible-stack-card"
       data-icon={icon}
       data-active={isActive ? "true" : "false"}
     >
@@ -1593,7 +1593,7 @@ function TestCollapsibleStackCard({
 /** Stand-in for the Info tab label and value row. */
 function TestDetailRow({ label, icon, children }: ExperimentalDetailRowProps) {
   return (
-    <div data-testid="bb-detail-row" data-icon={icon}>
+    <div data-testid="pult-detail-row" data-icon={icon}>
       <dt>{label}</dt>
       <dd>{children}</dd>
     </div>
@@ -1625,7 +1625,7 @@ function TestThreadContextCardRow(
     props.onClick !== undefined ? (
       <button
         type="button"
-        data-testid="bb-thread-context-card-row"
+        data-testid="pult-thread-context-card-row"
         data-icon={icon}
         title={title}
         disabled={disabled}
@@ -1635,7 +1635,7 @@ function TestThreadContextCardRow(
       </button>
     ) : (
       <div
-        data-testid="bb-thread-context-card-row"
+        data-testid="pult-thread-context-card-row"
         data-icon={icon}
         title={title}
       >
@@ -1768,7 +1768,7 @@ const testPluginSdkApp = {
     );
   },
   useBbContext(): BbContext {
-    return useSlotEnv("useBbContext").bbContext;
+    return useSlotEnv("useBbContext").pultContext;
   },
   experimental_usePluginId(): string {
     return useSlotEnv("experimental_usePluginId").pluginId;
@@ -1787,7 +1787,7 @@ const testPluginSdkApp = {
   },
   experimental_useFixedTabTarget<Target extends JsonValue>(
     tab:
-      | import("@get-bb/plugin-sdk").ExperimentalTabTargetReference<Target>
+      | import("@pult/plugin-sdk").ExperimentalTabTargetReference<Target>
       | ExperimentalPluginFixedTabReference<Target>,
   ): ExperimentalFixedTabTargetState<Target> | null {
     const store = useSlotEnv("experimental_useFixedTabTarget").fixedTabTarget;
@@ -2157,7 +2157,7 @@ interface PluginRuntimeHost {
 
 /**
  * Install the test runtime at `globalThis.__bbPluginRuntime.pluginSdkApp`,
- * plus the React the `@get-bb/plugin-sdk/app` components render through.
+ * plus the React the `@pult/plugin-sdk/app` components render through.
  * Idempotent per module instance. Call it before the first SDK hook runs or
  * SDK component renders; when the plugin's modules are imported does not
  * matter.
@@ -2248,7 +2248,7 @@ export async function loadPluginApp(
     : (resolved as PluginAppModule).default;
   if (!isPluginAppDefinition(definition)) {
     throw new Error(
-      "the bundle's default export is not definePluginApp(...) from @get-bb/plugin-sdk/app",
+      "the bundle's default export is not definePluginApp(...) from @pult/plugin-sdk/app",
     );
   }
   loadingWithServers = options.hasServers ?? false;
@@ -2323,13 +2323,13 @@ export async function mountPluginContentScripts(
     if (controller.signal.aborted) return;
     if (typeof threadId !== "string" || threadId.trim().length === 0) {
       console.warn(
-        `bb plugin "${options.pluginId}": contentScript.experimental_setThreadRowStatus: "threadId" must be a non-empty string`,
+        `pult plugin "${options.pluginId}": contentScript.experimental_setThreadRowStatus: "threadId" must be a non-empty string`,
       );
       return;
     }
     const normalizedThreadId = threadId.trim();
     const normalizedStatus = normalizePluginThreadRowStatus(status, (reason) =>
-      console.warn(`bb plugin "${options.pluginId}": ${reason}`),
+      console.warn(`pult plugin "${options.pluginId}": ${reason}`),
     );
     if (normalizedStatus === undefined) return;
     const recordedStatus =
@@ -2588,7 +2588,7 @@ export interface RenderSlotOptions<
   /**
    * Answer for `experimental_useServers()`. Omitted → null, as in a web
    * browser. Pass `{ status, servers, switchTo, addServer, accountSignIn }` to
-   * act as bb Desktop or the mobile app.
+   * act as Pult Desktop or the mobile app.
    */
   servers?: ExperimentalServers | null;
   /** Host acceptance for `useBbNavigate().experimental_openTerminal`. */
@@ -2621,7 +2621,7 @@ export interface RenderSlotOptions<
 export interface RenderedSlotBehaviorDrivers {
   /**
    * Invalidate the plugin's cached `useRpc` reads carrying any of `tags`, as a
-   * backend `bb.rpc.experimental_invalidate` does, wrapped in act. `null`
+   * backend `pult.rpc.experimental_invalidate` does, wrapped in act. `null`
    * invalidates every read, like `experimental_invalidateAll`. `pluginId`
    * defaults to the rendered plugin.
    */
@@ -2631,7 +2631,7 @@ export interface RenderedSlotBehaviorDrivers {
   ): Promise<void>;
   /**
    * Push a realtime event to `useRealtime(channel, …)` subscribers, wrapped
-   * in act. The payload is JSON-round-tripped like `bb.realtime.publish`.
+   * in act. The payload is JSON-round-tripped like `pult.realtime.publish`.
    */
   emitRealtime(channel: string, payload: unknown): Promise<void>;
   /** Drive the lifecycle of the same connection used by realtime events. */
@@ -2683,7 +2683,7 @@ export interface RenderedSlotLifecycleControls {
 }
 
 /**
- * Testing Library result plus BB-specific helpers. Direct members are
+ * Testing Library result plus Pult-specific helpers. Direct members are
  * retained for compatibility; named views make intent explicit in new tests.
  */
 export interface RenderedSlot
@@ -3491,7 +3491,7 @@ export function renderSlot<
     realtimeHandlers,
     realtimeConnection,
     settingsState: { values: options.settings, isLoading: false },
-    bbContext: {
+    pultContext: {
       projectId,
       threadId,
       experimental_pluginPanel:

@@ -8,7 +8,7 @@ import { runInstallCommand } from "../../../src/services/plugins/install-sources
 let rootDir: string;
 
 beforeEach(async () => {
-  rootDir = await mkdtemp(join(tmpdir(), "bb-git-dependencies-"));
+  rootDir = await mkdtemp(join(tmpdir(), "pult-git-dependencies-"));
 });
 
 afterEach(async () => {
@@ -22,9 +22,9 @@ function manifest(
 ): string {
   return JSON.stringify(
     {
-      name: "bb-plugin-runtime-only",
+      name: "pult-plugin-runtime-only",
       version: "1.0.0",
-      bb: {
+      pult: {
         name: "Runtime only",
         description: "Runtime dependency fixture",
         branding: { icon: "Zap" },
@@ -79,7 +79,7 @@ it("installs runtime dependencies with development dependencies present and life
   await writeFile(
     join(rootDir, "package.json"),
     JSON.stringify({
-      name: "bb-plugin-runtime-only",
+      name: "pult-plugin-runtime-only",
       version: "1.0.0",
       dependencies,
       devDependencies,
@@ -140,7 +140,7 @@ it("uses the shipped npm and Node runtime when PATH contains no executables", as
 
 it("skips npm when the plugin declares nothing npm would install", async () => {
   const original = JSON.stringify({
-    name: "bb-plugin-no-runtime-dependencies",
+    name: "pult-plugin-no-runtime-dependencies",
     version: "1.0.0",
     dependencies: {},
     devDependencies: { "never-installed": "file:./missing.tgz" },
@@ -167,7 +167,7 @@ it("still runs npm for a plugin whose only runtime requirement is a peer depende
   await writeFile(
     join(rootDir, "package.json"),
     JSON.stringify({
-      name: "bb-plugin-peer-only",
+      name: "pult-plugin-peer-only",
       version: "1.0.0",
       peerDependencies: { "missing-peer": "file:./missing-peer.tgz" },
     }),

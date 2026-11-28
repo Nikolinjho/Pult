@@ -1,24 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { prependOlderTimelineRows } from "@bb/client-core";
+import { prependOlderTimelineRows } from "@pult/client-core";
 import {
   applyThreadTimelineDelta,
   isThreadTimelineDelta,
   threadTimelineReadResponseSchema,
   threadTimelineResponseSchema,
   type TimelineRow,
-} from "@bb/server-contract";
-import { defaultFeatureFlags } from "@bb/domain";
+} from "@pult/server-contract";
+import { defaultFeatureFlags } from "@pult/domain";
 import { createTestAppHarness } from "../../helpers/test-app.js";
 import {
   mergeLoadedTimelineWithLatest,
   buildLoadedTimelineState,
-} from "@bb/client-core";
+} from "@pult/client-core";
 import {
   encodeClientTurnRequestIdNumber,
   threadScope,
   turnScope,
-} from "@bb/domain";
-import type { ClientTurnRequestId, Thread } from "@bb/domain";
+} from "@pult/domain";
+import type { ClientTurnRequestId, Thread } from "@pult/domain";
 import {
   createConnection,
   createProject,
@@ -26,13 +26,13 @@ import {
   insertEvents,
   noopNotifier,
   upsertHost,
-} from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
-import type { DbConnection } from "@bb/db";
+} from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
+import type { DbConnection } from "@pult/db";
 import type {
   ThreadTimelineResponse,
   TimelinePaginationCursor,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   buildThreadTimelineWithProfile,
   type ThreadTimelineWindow,

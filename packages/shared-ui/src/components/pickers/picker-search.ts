@@ -1,4 +1,4 @@
-import { fuzzyMatchText } from "@bb/fuzzy-match";
+import { fuzzyMatchText } from "@pult/fuzzy-match";
 
 interface SearchPickerOptionsArgs<T> {
   options: readonly T[];

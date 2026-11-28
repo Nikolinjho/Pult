@@ -3,14 +3,14 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import GithubIcon from "@hugeicons/core-free-icons/GithubIcon";
 import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
 import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
-import { MAX_PER_ACCOUNT } from "@bb/connect-db";
-import type { HandleValidationError, LabelAvailability } from "@bb/connect-db";
+import { MAX_PER_ACCOUNT } from "@pult/connect-db";
+import type { HandleValidationError, LabelAvailability } from "@pult/connect-db";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { checkAvailabilityFn } from "@/server/fns";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 function BrandRow({ title, tagline }: { title: string; tagline: string }) {
   return (

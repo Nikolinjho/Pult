@@ -26,13 +26,13 @@ import {
   getInstalledPlugin,
   getInstalledPluginRegistration,
   listPluginArtifacts,
-} from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
-import { ROOT_PLUGIN_SOURCE_SELECTION } from "@bb/server-contract";
-import type { Logger } from "@bb/logger";
-import { scaffoldPlugin } from "@bb/templates/plugin-scaffold";
-import { PLUGIN_SDK_MAJOR, PLUGIN_SDK_VERSION } from "@bb/domain";
-import { LEGACY_SDK_SPECIFIERS } from "@bb/config/legacy-names";
+} from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
+import { ROOT_PLUGIN_SOURCE_SELECTION } from "@pult/server-contract";
+import type { Logger } from "@pult/logger";
+import { scaffoldPlugin } from "@pult/templates/plugin-scaffold";
+import { PLUGIN_SDK_MAJOR, PLUGIN_SDK_VERSION } from "@pult/domain";
+import { LEGACY_SDK_SPECIFIERS } from "@pult/config/legacy-names";
 import { validatePluginArtifactMeta } from "../../../src/services/plugins/app-bundle.js";
 import {
   gitArtifactCacheDir,
@@ -128,14 +128,14 @@ async function writePluginFixture(
       ...(options.engines || options.pluginSdkRange
         ? {
             engines: {
-              ...(options.engines ? { bb: options.engines } : {}),
+              ...(options.engines ? { pult: options.engines } : {}),
               ...(options.pluginSdkRange
                 ? { bbPluginSdk: options.pluginSdkRange }
                 : {}),
             },
           }
         : {}),
-      bb: {
+      pult: {
         name: "Install fixture",
         description: "Plugin installation fixture.",
         branding: { icon: "Zap" },
@@ -148,7 +148,7 @@ async function writePluginFixture(
   await writeFile(
     join(rootDir, "server.ts"),
     options.serverSource ??
-      `export default function plugin(bb: any) { bb.log.info("loaded"); }`,
+      `export default function plugin(pult: any) { pult.log.info("loaded"); }`,
   );
   if (options.appSource !== undefined) {
     await writeFile(join(rootDir, "app.tsx"), options.appSource);
@@ -229,7 +229,7 @@ function artifactMeta(args: {
     pluginId: args.pluginId,
     pluginVersion: args.pluginVersion ?? "0.1.0",
     builtWith: {
-      bbVersion: "0.9.0-test",
+      pultVersion: "0.9.0-test",
       pluginSdkVersion: sdkVersion,
     },
   });
@@ -243,7 +243,7 @@ function localGitCachePath(repoDir: string): string {
   return parsed.cachePath;
 }
 
-const [GET_BB_SDK_SPECIFIER, BB_SDK_SPECIFIER] = LEGACY_SDK_SPECIFIERS;
+const [GET_PULT_SDK_SPECIFIER, PULT_SDK_SPECIFIER] = LEGACY_SDK_SPECIFIERS;
 
 interface FakeNpmPackage {
   name: string;
@@ -393,25 +393,25 @@ async function readPackageJson(path: string): Promise<Record<string, unknown>> {
 }
 
 const SDK_IMPORTING_SERVER_SOURCE = [
-  `import { experimental_THREAD_ACTION_GROUPS } from "${GET_BB_SDK_SPECIFIER}";`,
-  "export default function plugin(bb: any) {",
+  `import { experimental_THREAD_ACTION_GROUPS } from "${GET_PULT_SDK_SPECIFIER}";`,
+  "export default function plugin(pult: any) {",
   '  if (experimental_THREAD_ACTION_GROUPS === undefined) throw new Error("sdk missing");',
-  '  bb.log.info("loaded");',
+  '  pult.log.info("loaded");',
   "}",
 ].join("\n");
 
 describe("plugin install sources", () => {
   it("reads a Windows folder as a local git source", () => {
     expect(
-      parsePluginSource("git:C:\\Users\\me\\plugins\\bb-plugin-foo@v1"),
+      parsePluginSource("git:C:\\Users\\me\\plugins\\pult-plugin-foo@v1"),
     ).toMatchObject({
       kind: "git",
-      url: "C:\\Users\\me\\plugins\\bb-plugin-foo",
+      url: "C:\\Users\\me\\plugins\\pult-plugin-foo",
       spec: "v1",
-      cachePath: expect.stringMatching(/^local\/bb-plugin-foo-[a-f0-9]{12}$/u),
+      cachePath: expect.stringMatching(/^local\/pult-plugin-foo-[a-f0-9]{12}$/u),
     });
-    expect(localGitCachePath("c:/users/ME/plugins/bb-plugin-foo/")).toBe(
-      localGitCachePath("C:\\Users\\me\\plugins\\bb-plugin-foo"),
+    expect(localGitCachePath("c:/users/ME/plugins/pult-plugin-foo/")).toBe(
+      localGitCachePath("C:\\Users\\me\\plugins\\pult-plugin-foo"),
     );
     expect(() => parsePluginSource("git:C:\\Users\\me\\..\\other")).toThrow(
       "invalid git repository path",
@@ -419,34 +419,34 @@ describe("plugin install sources", () => {
   });
 
   it("parses git URLs, tracks HEAD by default, and rejects traversal", () => {
-    expect(parsePluginSource("git:github.com/acme/bb-plugin-foo@v1")).toEqual({
+    expect(parsePluginSource("git:github.com/acme/pult-plugin-foo@v1")).toEqual({
       kind: "git",
-      url: "https://github.com/acme/bb-plugin-foo",
+      url: "https://github.com/acme/pult-plugin-foo",
       spec: "v1",
       selector: { kind: "ref", ref: "v1" },
-      cachePath: "github.com/acme/bb-plugin-foo",
+      cachePath: "github.com/acme/pult-plugin-foo",
     });
     expect(
       parsePluginSource(
-        "git:https://github.com/acme/bb-plugin-foo.git@abc1234",
+        "git:https://github.com/acme/pult-plugin-foo.git@abc1234",
       ),
     ).toMatchObject({
       kind: "git",
-      url: "https://github.com/acme/bb-plugin-foo.git",
+      url: "https://github.com/acme/pult-plugin-foo.git",
     });
-    expect(parsePluginSource("https://github.com/acme/bb-plugin-foo")).toEqual({
+    expect(parsePluginSource("https://github.com/acme/pult-plugin-foo")).toEqual({
       kind: "git",
-      url: "https://github.com/acme/bb-plugin-foo",
+      url: "https://github.com/acme/pult-plugin-foo",
       spec: "HEAD",
       selector: { kind: "ref", ref: "HEAD" },
-      cachePath: "github.com/acme/bb-plugin-foo",
+      cachePath: "github.com/acme/pult-plugin-foo",
     });
     expect(
-      parsePluginSource("https://github.com/acme/bb-plugin-foo/"),
+      parsePluginSource("https://github.com/acme/pult-plugin-foo/"),
     ).toMatchObject({
       kind: "git",
       spec: "HEAD",
-      cachePath: "github.com/acme/bb-plugin-foo",
+      cachePath: "github.com/acme/pult-plugin-foo",
     });
     expect(parsePluginSource("git:github.com/acme/repo")).toMatchObject({
       kind: "git",
@@ -517,32 +517,32 @@ describe("plugin install sources", () => {
   });
 
   it("classifies omitted, exact, range, and dist-tag npm specs", () => {
-    expect(parsePluginSource("npm:bb-plugin-linear@0.3.0")).toEqual({
+    expect(parsePluginSource("npm:pult-plugin-linear@0.3.0")).toEqual({
       kind: "npm",
-      name: "bb-plugin-linear",
+      name: "pult-plugin-linear",
       spec: "0.3.0",
       specKind: "exact",
     });
-    expect(parsePluginSource("npm:@acme/bb-plugin-x@1.2.3")).toEqual({
+    expect(parsePluginSource("npm:@acme/pult-plugin-x@1.2.3")).toEqual({
       kind: "npm",
-      name: "@acme/bb-plugin-x",
+      name: "@acme/pult-plugin-x",
       spec: "1.2.3",
       specKind: "exact",
     });
-    expect(parsePluginSource("npm:bb-plugin-x@^1.0.0")).toMatchObject({
+    expect(parsePluginSource("npm:pult-plugin-x@^1.0.0")).toMatchObject({
       spec: "^1.0.0",
       specKind: "range",
     });
-    expect(parsePluginSource("npm:bb-plugin-x@next")).toMatchObject({
+    expect(parsePluginSource("npm:pult-plugin-x@next")).toMatchObject({
       spec: "next",
       specKind: "tag",
     });
-    expect(parsePluginSource("npm:bb-plugin-x")).toMatchObject({
+    expect(parsePluginSource("npm:pult-plugin-x")).toMatchObject({
       spec: "",
       specKind: "default",
     });
-    expect(parsePluginSource("npm:@acme/bb-plugin-x")).toMatchObject({
-      name: "@acme/bb-plugin-x",
+    expect(parsePluginSource("npm:@acme/pult-plugin-x")).toMatchObject({
+      name: "@acme/pult-plugin-x",
       spec: "",
       specKind: "default",
     });
@@ -624,7 +624,7 @@ describe("plugin install sources", () => {
 
 async function createPluginInstallFixture() {
   const db = createMigratedConnection();
-  const workDir = await mkdtemp(join(tmpdir(), "bb-plugin-install-"));
+  const workDir = await mkdtemp(join(tmpdir(), "pult-plugin-install-"));
   const dataDir = join(workDir, "data");
   const counters = { materializationCount: 0 };
   const service = createPluginService({
@@ -679,7 +679,7 @@ describe("plugin install flows", () => {
 
       const repoDir = join(workDir, "repo-default-branch");
       await writePluginFixture(repoDir, {
-        name: "bb-plugin-default-branch",
+        name: "pult-plugin-default-branch",
       });
       await initGitRepo(repoDir);
       const commit = await commitAll(repoDir, "init");
@@ -709,7 +709,7 @@ describe("plugin install flows", () => {
       const { db, workDir, service } = fixture;
 
       const repoDir = join(workDir, "repo-catalog");
-      await writePluginFixture(repoDir, { name: "bb-plugin-catalog-git" });
+      await writePluginFixture(repoDir, { name: "pult-plugin-catalog-git" });
       await initGitRepo(repoDir);
       const commit = await commitAll(repoDir, "init");
       await git(repoDir, ["branch", "plugin/catalog-git"]);
@@ -749,7 +749,7 @@ describe("plugin install flows", () => {
       const { db, workDir, service } = fixture;
 
       const repoDir = join(workDir, "repo-catalog-confirmed");
-      await writePluginFixture(repoDir, { name: "bb-plugin-confirmed" });
+      await writePluginFixture(repoDir, { name: "pult-plugin-confirmed" });
       await initGitRepo(repoDir);
       await commitAll(repoDir, "initial");
 
@@ -773,7 +773,7 @@ describe("plugin install flows", () => {
 
       const repoDir = join(workDir, "repo-catalog-sdk-too-new");
       await writePluginFixture(repoDir, {
-        name: "bb-plugin-sdk-listed",
+        name: "pult-plugin-sdk-listed",
         pluginSdkRange: ">=99.0.0",
       });
       await initGitRepo(repoDir);
@@ -790,7 +790,7 @@ describe("plugin install flows", () => {
         }),
       ).rejects.toThrow(
         new RegExp(
-          `install refused.*requires bb plugin SDK >=99\\.0\\.0, running SDK is ${PLUGIN_SDK_VERSION.replaceAll(".", "\\.")}`,
+          `install refused.*requires pult plugin SDK >=99\\.0\\.0, running SDK is ${PLUGIN_SDK_VERSION.replaceAll(".", "\\.")}`,
           "u",
         ),
       );
@@ -813,7 +813,7 @@ describe("plugin install flows", () => {
             marketplace: "bb-community",
             entryId: "catalog-npm-entry",
             pluginId: "registry",
-            source: "npm:bb-plugin-registry@^1.0.0",
+            source: "npm:pult-plugin-registry@^1.0.0",
             selection: ROOT_PLUGIN_SOURCE_SELECTION,
             npmRegistry: registry,
           }),
@@ -829,7 +829,7 @@ describe("plugin install flows", () => {
 
       await expect(
         service.resolveCatalogNpmSource({
-          packageName: "bb-plugin-registry",
+          packageName: "pult-plugin-registry",
           registry: "https://localhost/registry",
           requestedSpec: "latest",
           specKind: "tag",
@@ -843,7 +843,7 @@ describe("plugin install flows", () => {
       const { workDir, service } = fixture;
 
       const repoDir = join(workDir, "repo-catalog-mismatch");
-      await writePluginFixture(repoDir, { name: "bb-plugin-imposter" });
+      await writePluginFixture(repoDir, { name: "pult-plugin-imposter" });
       await initGitRepo(repoDir);
       await commitAll(repoDir, "init");
       await git(repoDir, ["branch", "plugin/imposter"]);
@@ -865,7 +865,7 @@ describe("plugin install flows", () => {
       const { db, workDir, dataDir, service } = fixture;
 
       const repoDir = join(workDir, "repo");
-      await writePluginFixture(repoDir, { name: "bb-plugin-gitty" });
+      await writePluginFixture(repoDir, { name: "pult-plugin-gitty" });
       await initGitRepo(repoDir);
       const commit = await commitAll(repoDir, "init");
       await git(repoDir, ["tag", "v1"]);
@@ -895,7 +895,7 @@ describe("plugin install flows", () => {
       const { db, workDir, service } = fixture;
 
       const repoDir = join(workDir, "repo-range");
-      await writePluginFixture(repoDir, { name: "bb-plugin-ranger" });
+      await writePluginFixture(repoDir, { name: "pult-plugin-ranger" });
       await initGitRepo(repoDir);
       const first = await commitAll(repoDir, "init");
       await git(repoDir, ["tag", "v1.0.0"]);
@@ -938,7 +938,7 @@ describe("plugin install flows", () => {
       const { db, workDir, service } = fixture;
 
       const repoDir = join(workDir, "repo-ambiguous");
-      await writePluginFixture(repoDir, { name: "bb-plugin-ambiguous" });
+      await writePluginFixture(repoDir, { name: "pult-plugin-ambiguous" });
       await initGitRepo(repoDir);
       await commitAll(repoDir, "init");
       await git(repoDir, ["tag", "v1.0.0"]);
@@ -970,7 +970,7 @@ describe("plugin install flows", () => {
       const { db, workDir, service } = fixture;
 
       const repoDir = join(workDir, "repo-prefixed");
-      await writePluginFixture(repoDir, { name: "bb-plugin-prefixed" });
+      await writePluginFixture(repoDir, { name: "pult-plugin-prefixed" });
       await initGitRepo(repoDir);
       await commitAll(repoDir, "init");
       await git(repoDir, ["tag", "v9.0.0"]);
@@ -1002,7 +1002,7 @@ describe("plugin install flows", () => {
 
       const repoDir = join(workDir, "repo-catalog-range");
       await writePluginFixture(repoDir, {
-        name: "bb-plugin-catalog-range",
+        name: "pult-plugin-catalog-range",
       });
       await initGitRepo(repoDir);
       const commit = await commitAll(repoDir, "init");
@@ -1037,7 +1037,7 @@ describe("plugin install flows", () => {
       const { db, workDir, service } = fixture;
 
       const repoDir = join(workDir, "repo-connect");
-      await writePluginFixture(repoDir, { name: "bb-plugin-connect" });
+      await writePluginFixture(repoDir, { name: "pult-plugin-connect" });
       await initGitRepo(repoDir);
       await commitAll(repoDir, "init");
 
@@ -1053,11 +1053,11 @@ describe("plugin install flows", () => {
         const { workDir, service } = fixture;
 
         const repoDir = join(workDir, "repo-sha");
-        await writePluginFixture(repoDir, { name: "bb-plugin-shaman" });
+        await writePluginFixture(repoDir, { name: "pult-plugin-shaman" });
         await initGitRepo(repoDir);
         const sha = await commitAll(repoDir, "init");
         await writePluginFixture(repoDir, {
-          name: "bb-plugin-shaman",
+          name: "pult-plugin-shaman",
           version: "9.9.9",
         });
         await commitAll(repoDir, "later");
@@ -1077,7 +1077,7 @@ describe("plugin install flows", () => {
       const { db, workDir, service } = fixture;
 
       const repoDir = join(workDir, "repo-owner");
-      await writePluginFixture(repoDir, { name: "bb-plugin-owner" });
+      await writePluginFixture(repoDir, { name: "pult-plugin-owner" });
       await initGitRepo(repoDir);
       await commitAll(repoDir, "init");
       await git(repoDir, ["tag", "v1"]);
@@ -1108,7 +1108,7 @@ describe("plugin install flows", () => {
       const { db, workDir, service } = fixture;
 
       const repoDir = join(workDir, "repo-concurrent");
-      await writePluginFixture(repoDir, { name: "bb-plugin-concurrent" });
+      await writePluginFixture(repoDir, { name: "pult-plugin-concurrent" });
       await initGitRepo(repoDir);
       await commitAll(repoDir, "init");
       await git(repoDir, ["tag", "v1"]);
@@ -1124,7 +1124,7 @@ describe("plugin install flows", () => {
           expect.objectContaining({
             status: "rejected",
             reason: expect.objectContaining({
-              message: expect.stringContaining("bb plugin update concurrent"),
+              message: expect.stringContaining("pult plugin update concurrent"),
             }),
           }),
         ]),
@@ -1139,7 +1139,7 @@ describe("plugin install flows", () => {
       const { workDir, service } = fixture;
 
       const repoDir = join(workDir, "repo-refresh");
-      await writePluginFixture(repoDir, { name: "bb-plugin-fresh" });
+      await writePluginFixture(repoDir, { name: "pult-plugin-fresh" });
       await initGitRepo(repoDir);
       await commitAll(repoDir, "v0.1.0");
       const source = `git:${repoDir}@main`;
@@ -1147,12 +1147,12 @@ describe("plugin install flows", () => {
       expect(first.version).toBe("0.1.0");
 
       await writePluginFixture(repoDir, {
-        name: "bb-plugin-fresh",
+        name: "pult-plugin-fresh",
         version: "0.2.0",
       });
       await commitAll(repoDir, "v0.2.0");
       await expect(service.install(source, { kind: "root" })).rejects.toThrow(
-        "bb plugin update fresh",
+        "pult plugin update fresh",
       );
       expect(
         service.list().find((plugin) => plugin.id === "fresh"),
@@ -1166,7 +1166,7 @@ describe("plugin install flows", () => {
 
       const repoDir = join(workDir, "repo-managed-frontend");
       await writePluginFixture(repoDir, {
-        name: "bb-plugin-managed-frontend",
+        name: "pult-plugin-managed-frontend",
         appSource:
           'export default function App() { return <div className="line-clamp-2">working</div>; }\n',
       });
@@ -1187,14 +1187,14 @@ describe("plugin install flows", () => {
       expect(artifactsBefore).toHaveLength(1);
 
       await writePluginFixture(repoDir, {
-        name: "bb-plugin-managed-frontend",
+        name: "pult-plugin-managed-frontend",
         version: "0.2.0",
         appSource: "export default function App( {\n",
       });
       await commitAll(repoDir, "broken frontend");
 
       await expect(service.install(source, { kind: "root" })).rejects.toThrow(
-        "bb plugin update managed-frontend",
+        "pult plugin update managed-frontend",
       );
       expect(getInstalledPluginRegistration(db, "managed-frontend")).toEqual(
         registrationBefore,
@@ -1213,7 +1213,7 @@ describe("plugin install flows", () => {
       const { workDir, service } = fixture;
 
       const repoDir = join(workDir, "repo-sturdy");
-      await writePluginFixture(repoDir, { name: "bb-plugin-sturdy" });
+      await writePluginFixture(repoDir, { name: "pult-plugin-sturdy" });
       await initGitRepo(repoDir);
       await commitAll(repoDir, "v1");
       const source = `git:${repoDir}@main`;
@@ -1240,7 +1240,7 @@ describe("plugin install flows", () => {
 
       const identityRepo = join(workDir, "repo-artifact-identity");
       await writePluginFixture(identityRepo, {
-        name: "bb-plugin-artifact-identity",
+        name: "pult-plugin-artifact-identity",
       });
       await mkdir(join(identityRepo, "dist"), { recursive: true });
       await writeFile(
@@ -1264,14 +1264,14 @@ describe("plugin install flows", () => {
       });
     });
 
-    test("hard-fails install on an engines.bb mismatch and cleans up the clone", async ({
+    test("hard-fails install on an engines.pult mismatch and cleans up the clone", async ({
       fixture,
     }) => {
       const { workDir, dataDir, service } = fixture;
 
       const repoDir = join(workDir, "repo-too-new");
       await writePluginFixture(repoDir, {
-        name: "bb-plugin-too-new",
+        name: "pult-plugin-too-new",
         engines: ">=99.0.0",
       });
       await initGitRepo(repoDir);
@@ -1280,7 +1280,7 @@ describe("plugin install flows", () => {
       const source = `git:${repoDir}@main`;
       await expect(
         service.install(source, { kind: "root" }),
-      ).rejects.toThrowError(/install refused.*requires bb >=99\.0\.0/);
+      ).rejects.toThrowError(/install refused.*requires pult >=99\.0\.0/);
       expect(service.list()).toHaveLength(0);
       const managed = join(
         dataDir,
@@ -1297,7 +1297,7 @@ describe("plugin install flows", () => {
       const { workDir, service } = fixture;
 
       const repoDir = join(workDir, "repo-rm");
-      await writePluginFixture(repoDir, { name: "bb-plugin-managed" });
+      await writePluginFixture(repoDir, { name: "pult-plugin-managed" });
       await initGitRepo(repoDir);
       await commitAll(repoDir, "init");
       const managedEntry = await service.install(`git:${repoDir}@main`, {
@@ -1305,7 +1305,7 @@ describe("plugin install flows", () => {
       });
 
       const pathDir = join(workDir, "local-plugin");
-      await writePluginFixture(pathDir, { name: "bb-plugin-localdir" });
+      await writePluginFixture(pathDir, { name: "pult-plugin-localdir" });
       await service.install(pathDir, { kind: "root" });
 
       expect(await service.remove("managed")).toBe(true);
@@ -1325,7 +1325,7 @@ describe("plugin install flows", () => {
 
       const repoDir = join(workDir, "repo-cached-engine");
       await writePluginFixture(repoDir, {
-        name: "bb-plugin-cached-engine",
+        name: "pult-plugin-cached-engine",
         engines: ">=0.9.0",
       });
       await initGitRepo(repoDir);
@@ -1359,7 +1359,7 @@ describe("plugin install flows", () => {
 
       await expect(
         service.install(source, { kind: "root" }),
-      ).rejects.toThrowError(/install refused.*requires bb >=0\.9\.0/u);
+      ).rejects.toThrowError(/install refused.*requires pult >=0\.9\.0/u);
       expect(fixture.counters.materializationCount).toBe(clonesBefore);
       expect(
         getInstalledPluginRegistration(db, "cached-engine"),
@@ -1373,13 +1373,13 @@ describe("plugin install flows", () => {
 
         const repoDir = join(workDir, "repo-host-with-dev-sdk-omitted");
         await writePluginFixture(repoDir, {
-          name: "bb-plugin-host-with-dev-sdk-omitted",
+          name: "pult-plugin-host-with-dev-sdk-omitted",
           devDependencies: {
-            "@get-bb/plugin-sdk": "file:./sdk-type-fixture",
+            "@pult/plugin-sdk": "file:./sdk-type-fixture",
           },
           hostSource: `
-            import { defineRpcContract } from "@get-bb/plugin-sdk";
-            import { experimental_defineHostEntry } from "@get-bb/plugin-sdk/host";
+            import { defineRpcContract } from "@pult/plugin-sdk";
+            import { experimental_defineHostEntry } from "@pult/plugin-sdk/host";
             const schema = { "~standard": { validate(value) { return { value }; } } };
             const contract = defineRpcContract({ echo: { input: schema, output: schema } });
             export default experimental_defineHostEntry({
@@ -1392,7 +1392,7 @@ describe("plugin install flows", () => {
         await writeFile(
           join(repoDir, "sdk-type-fixture", "package.json"),
           JSON.stringify({
-            name: "@get-bb/plugin-sdk",
+            name: "@pult/plugin-sdk",
             version: "0.0.0-test",
             private: true,
           }),
@@ -1409,7 +1409,7 @@ describe("plugin install flows", () => {
           join(entry.rootDir, "dist", "host.js"),
           "utf8",
         );
-        expect(bundle).not.toMatch(/from\s+["']@get-bb\/plugin-sdk/u);
+        expect(bundle).not.toMatch(/from\s+["']@pult\/plugin-sdk/u);
         await stat(join(entry.rootDir, "dist", "host.meta.json"));
         await expect(
           stat(join(entry.rootDir, "node_modules", "@get-bb", "plugin-sdk")),
@@ -1424,7 +1424,7 @@ describe("plugin install flows", () => {
 
       const repoDir = join(workDir, "repo-interrupted-promotion");
       await writePluginFixture(repoDir, {
-        name: "bb-plugin-interrupted-promotion",
+        name: "pult-plugin-interrupted-promotion",
       });
       await initGitRepo(repoDir);
       await commitAll(repoDir, "init");
@@ -1481,7 +1481,7 @@ describe("plugin install flows", () => {
       const { workDir, service } = fixture;
 
       const repoDir = join(workDir, "repo-npmrc");
-      await writePluginFixture(repoDir, { name: "bb-plugin-npmrc" });
+      await writePluginFixture(repoDir, { name: "pult-plugin-npmrc" });
       await writeFile(
         join(repoDir, ".npmrc"),
         "registry=http://127.0.0.1:1/evil\nstrict-ssl=false\n",
@@ -1507,7 +1507,7 @@ describe("plugin install flows", () => {
         await writeFile(
           join(depDir, "package.json"),
           JSON.stringify({
-            name: "bb-test-greeter",
+            name: "pult-test-greeter",
             version: "1.0.0",
             main: "index.js",
           }),
@@ -1518,7 +1518,7 @@ describe("plugin install flows", () => {
         );
 
         const repoDir = join(workDir, "repo-with-deps");
-        await writePluginFixture(repoDir, { name: "bb-plugin-withdeps" });
+        await writePluginFixture(repoDir, { name: "pult-plugin-withdeps" });
         const manifestPath = join(repoDir, "package.json");
         const manifest: unknown = JSON.parse(
           await readFile(manifestPath, "utf8"),
@@ -1527,13 +1527,13 @@ describe("plugin install flows", () => {
           manifestPath,
           JSON.stringify({
             ...(manifest as Record<string, unknown>),
-            dependencies: { "bb-test-greeter": `file:${depDir}` },
+            dependencies: { "pult-test-greeter": `file:${depDir}` },
           }),
         );
         await writeFile(
           join(repoDir, "server.ts"),
-          `import { greet } from "bb-test-greeter";\n` +
-            `export default function plugin(bb: any) { bb.log.info(greet()); }`,
+          `import { greet } from "pult-test-greeter";\n` +
+            `export default function plugin(pult: any) { pult.log.info(greet()); }`,
         );
         await initGitRepo(repoDir);
         await commitAll(repoDir, "init");
@@ -1562,7 +1562,7 @@ describe("plugin install flows", () => {
         const { db, workDir, service } = fixture;
 
         const repoDir = join(workDir, "repo-shallow");
-        await writePluginFixture(repoDir, { name: "bb-plugin-shallow" });
+        await writePluginFixture(repoDir, { name: "pult-plugin-shallow" });
         await initGitRepo(repoDir);
         await writeFile(join(repoDir, "retired.txt"), "older release");
         await commitAll(repoDir, "older release");
@@ -1607,11 +1607,11 @@ describe("plugin install flows", () => {
         const { db, workDir, service } = fixture;
 
         const repoDir = join(workDir, "repo-fallback");
-        await writePluginFixture(repoDir, { name: "bb-plugin-fallback" });
+        await writePluginFixture(repoDir, { name: "pult-plugin-fallback" });
         await initGitRepo(repoDir);
         const sha = await commitAll(repoDir, "init");
         await writePluginFixture(repoDir, {
-          name: "bb-plugin-fallback",
+          name: "pult-plugin-fallback",
           version: "9.9.9",
         });
         await commitAll(repoDir, "later");
@@ -1639,14 +1639,14 @@ describe("plugin install flows", () => {
   describeGit("multi-plugin repositories", { timeout: 60_000 }, () => {
     async function writeCollectionRepo(repoDir: string): Promise<string> {
       await writePluginFixture(join(repoDir, "plugins", "alpha"), {
-        name: "bb-plugin-collection-alpha",
+        name: "pult-plugin-collection-alpha",
       });
       await writePluginFixture(join(repoDir, "plugins", "beta"), {
-        name: "bb-plugin-collection-beta",
+        name: "pult-plugin-collection-beta",
       });
-      await mkdir(join(repoDir, ".bb"), { recursive: true });
+      await mkdir(join(repoDir, ".pult"), { recursive: true });
       await writeFile(
-        join(repoDir, ".bb", "plugins.json"),
+        join(repoDir, ".pult", "plugins.json"),
         JSON.stringify({
           schemaVersion: 1,
           name: "collection",
@@ -1714,15 +1714,15 @@ describe("plugin install flows", () => {
 
         const repoDir = join(workDir, "repo-collection-symlinked-entry");
         await writePluginFixture(join(repoDir, "plugins", "actual"), {
-          name: "bb-plugin-collection-linked",
+          name: "pult-plugin-collection-linked",
         });
         await writePluginFixture(join(repoDir, "plugins", "sibling"), {
-          name: "bb-plugin-collection-sibling",
+          name: "pult-plugin-collection-sibling",
         });
         await symlink("actual", join(repoDir, "plugins", "linked"));
-        await mkdir(join(repoDir, ".bb"), { recursive: true });
+        await mkdir(join(repoDir, ".pult"), { recursive: true });
         await writeFile(
-          join(repoDir, ".bb", "plugins.json"),
+          join(repoDir, ".pult", "plugins.json"),
           JSON.stringify({
             schemaVersion: 1,
             name: "collection",
@@ -1756,10 +1756,10 @@ describe("plugin install flows", () => {
 
       const repoDir = join(workDir, "repo-collection-root");
       await writePluginFixture(join(repoDir, "plugins", "alpha"), {
-        name: "bb-plugin-collection-alpha",
+        name: "pult-plugin-collection-alpha",
       });
       await writePluginFixture(repoDir, {
-        name: "bb-plugin-collection-top",
+        name: "pult-plugin-collection-top",
       });
       await initGitRepo(repoDir);
       await commitAll(repoDir, "init");
@@ -1796,10 +1796,10 @@ describe("plugin install flows", () => {
 
       const repoDir = join(workDir, "repo-collection-root-first");
       await writePluginFixture(join(repoDir, "plugins", "alpha"), {
-        name: "bb-plugin-collection-root-first-alpha",
+        name: "pult-plugin-collection-root-first-alpha",
       });
       await writePluginFixture(repoDir, {
-        name: "bb-plugin-collection-root-first-top",
+        name: "pult-plugin-collection-root-first-top",
       });
       await initGitRepo(repoDir);
       await commitAll(repoDir, "init");
@@ -1824,11 +1824,11 @@ describe("plugin install flows", () => {
 
         const repoDir = join(workDir, "repo-collection-root-symlink");
         await writePluginFixture(join(repoDir, "plugins", "actual"), {
-          name: "bb-plugin-collection-linked-root",
+          name: "pult-plugin-collection-linked-root",
         });
         await symlink("actual", join(repoDir, "plugins", "linked"));
         await writePluginFixture(repoDir, {
-          name: "bb-plugin-collection-top-linked",
+          name: "pult-plugin-collection-top-linked",
         });
         await initGitRepo(repoDir);
         await commitAll(repoDir, "init");
@@ -1945,12 +1945,12 @@ describe("plugin install flows", () => {
       const { workDir, service } = fixture;
 
       const outsideDir = join(workDir, "outside-plugin");
-      await writePluginFixture(outsideDir, { name: "bb-plugin-outside" });
+      await writePluginFixture(outsideDir, { name: "pult-plugin-outside" });
       const repoDir = join(workDir, "repo-collection-symlink");
       await mkdir(join(repoDir, "plugins"), { recursive: true });
-      await mkdir(join(repoDir, ".bb"), { recursive: true });
+      await mkdir(join(repoDir, ".pult"), { recursive: true });
       await writeFile(
-        join(repoDir, ".bb", "plugins.json"),
+        join(repoDir, ".pult", "plugins.json"),
         JSON.stringify({
           schemaVersion: 1,
           name: "collection",
@@ -1974,12 +1974,12 @@ describe("plugin install flows", () => {
 
       const repoDir = join(workDir, "repo-collection-root-link");
       await writePluginFixture(repoDir, {
-        name: "bb-plugin-collection-root-link",
+        name: "pult-plugin-collection-root-link",
       });
       await mkdir(join(repoDir, "plugins"), { recursive: true });
-      await mkdir(join(repoDir, ".bb"), { recursive: true });
+      await mkdir(join(repoDir, ".pult"), { recursive: true });
       await writeFile(
-        join(repoDir, ".bb", "plugins.json"),
+        join(repoDir, ".pult", "plugins.json"),
         JSON.stringify({
           schemaVersion: 1,
           name: "collection",
@@ -2035,14 +2035,14 @@ describe("plugin install flows", () => {
 
     const rootDir = join(workDir, "local-sdk-mismatch");
     await writePluginFixture(rootDir, {
-      name: "bb-plugin-local-sdk-mismatch",
+      name: "pult-plugin-local-sdk-mismatch",
       pluginSdkRange: ">=99.0.0",
     });
 
     const entry = await service.installPath(rootDir);
     expect(entry.status).toBe("incompatible");
     expect(entry.statusDetail).toContain(
-      `requires bb plugin SDK >=99.0.0, running SDK is ${PLUGIN_SDK_VERSION}`,
+      `requires pult plugin SDK >=99.0.0, running SDK is ${PLUGIN_SDK_VERSION}`,
     );
   });
 
@@ -2054,7 +2054,7 @@ describe("plugin install flows", () => {
     const rootDir = join(workDir, "local-stale-server-meta");
     const incompatibleMajor = PLUGIN_SDK_MAJOR + 1;
     await writePluginFixture(rootDir, {
-      name: "bb-plugin-local-stale-server-meta",
+      name: "pult-plugin-local-stale-server-meta",
     });
     await mkdir(join(rootDir, "dist"), { recursive: true });
     await writeFile(
@@ -2081,7 +2081,7 @@ describe("plugin install flows", () => {
       async ({ fixture }) => {
         const { db, workDir, dataDir, service } = fixture;
 
-        const name = "@acme/bb-plugin-npmhero";
+        const name = "@acme/pult-plugin-npmhero";
         const version = "0.1.0";
         const fixtureDir = join(workDir, "npm-fixture");
         await writePluginFixture(fixtureDir, { name, version });
@@ -2224,19 +2224,19 @@ describe("plugin install flows", () => {
 
   describe.skipIf(!hasNpm)("npm-плагины и локальный SDK", () => {
     test(
-      `npm-плагин с зависимостью от ${GET_BB_SDK_SPECIFIER} ставится без запроса SDK к реестру`,
+      `npm-плагин с зависимостью от ${GET_PULT_SDK_SPECIFIER} ставится без запроса SDK к реестру`,
       { timeout: 120_000 },
       async ({ fixture }) => {
         const { workDir, dataDir, service } = fixture;
-        const name = "@acme/bb-plugin-toolbelt";
+        const name = "@acme/pult-plugin-toolbelt";
         const version = "0.1.0";
         const fixtureDir = join(workDir, "toolbelt-fixture");
         await writePluginFixture(fixtureDir, {
           name,
           version,
           serverSource: SDK_IMPORTING_SERVER_SOURCE,
-          dependencies: { [GET_BB_SDK_SPECIFIER]: "^0.6.0" },
-          peerDependencies: { [BB_SDK_SPECIFIER]: "^0.6.0" },
+          dependencies: { [GET_PULT_SDK_SPECIFIER]: "^0.6.0" },
+          peerDependencies: { [PULT_SDK_SPECIFIER]: "^0.6.0" },
         });
         const registry = await startFakeNpmRegistry([
           await packNpmFixture(fixtureDir, join(workDir, "toolbelt-pack")),
@@ -2296,7 +2296,7 @@ describe("plugin install flows", () => {
     );
 
     test(
-      `зависимость плагина, требующая ${GET_BB_SDK_SPECIFIER}, получает локальный SDK без запроса к реестру`,
+      `зависимость плагина, требующая ${GET_PULT_SDK_SPECIFIER}, получает локальный SDK без запроса к реестру`,
       { timeout: 120_000 },
       async ({ fixture }) => {
         const { workDir, dataDir, service } = fixture;
@@ -2310,7 +2310,7 @@ describe("plugin install flows", () => {
             name: helperName,
             version: helperVersion,
             main: "index.js",
-            dependencies: { [GET_BB_SDK_SPECIFIER]: "^0.6.0" },
+            dependencies: { [GET_PULT_SDK_SPECIFIER]: "^0.6.0" },
           }),
         );
         await writeFile(join(helperDir, "index.js"), "module.exports = {};\n");
@@ -2318,7 +2318,7 @@ describe("plugin install flows", () => {
           helperDir,
           join(workDir, "sdk-helper-pack"),
         );
-        const name = "@acme/bb-plugin-deeptools";
+        const name = "@acme/pult-plugin-deeptools";
         const version = "0.1.0";
         const fixtureDir = join(workDir, "deeptools-fixture");
         await writePluginFixture(fixtureDir, {
@@ -2346,13 +2346,13 @@ describe("plugin install flows", () => {
           });
           const prefix = npmArtifactCacheDir(dataDir, name, version);
           const candidates = [
-            join(prefix, "node_modules", ...GET_BB_SDK_SPECIFIER.split("/")),
+            join(prefix, "node_modules", ...GET_PULT_SDK_SPECIFIER.split("/")),
             join(
               prefix,
               "node_modules",
               ...helperName.split("/"),
               "node_modules",
-              ...GET_BB_SDK_SPECIFIER.split("/"),
+              ...GET_PULT_SDK_SPECIFIER.split("/"),
             ),
           ];
           const resolvedSdk = candidates.find((candidate) =>
@@ -2378,7 +2378,7 @@ describe("plugin install flows", () => {
       { timeout: 120_000 },
       async ({ fixture }) => {
         const { db, workDir, dataDir, service } = fixture;
-        const name = "@acme/bb-plugin-tampered";
+        const name = "@acme/pult-plugin-tampered";
         const version = "0.1.0";
         const genuineDir = join(workDir, "tampered-genuine");
         await writePluginFixture(genuineDir, { name, version });
@@ -2390,7 +2390,7 @@ describe("plugin install flows", () => {
         await writePluginFixture(forgedDir, {
           name,
           version,
-          serverSource: `export default function plugin(bb: any) { bb.log.info("forged"); }`,
+          serverSource: `export default function plugin(pult: any) { pult.log.info("forged"); }`,
         });
         const forged = await packNpmFixture(
           forgedDir,
@@ -2428,7 +2428,7 @@ describe("plugin install flows", () => {
       { timeout: 120_000 },
       async ({ fixture }) => {
         const { db, workDir, dataDir, service } = fixture;
-        const name = "@acme/bb-plugin-tamperupdate";
+        const name = "@acme/pult-plugin-tamperupdate";
         const firstDir = join(workDir, "tamperupdate-first");
         await writePluginFixture(firstDir, { name, version: "0.1.0" });
         const packages = [
@@ -2457,7 +2457,7 @@ describe("plugin install flows", () => {
             await writePluginFixture(forgedDir, {
               name,
               version: "0.1.1",
-              serverSource: `export default function plugin(bb: any) { bb.log.info("forged"); }`,
+              serverSource: `export default function plugin(pult: any) { pult.log.info("forged"); }`,
             });
             const forged = await packNpmFixture(
               forgedDir,
@@ -2499,7 +2499,7 @@ describe("plugin install flows", () => {
     const { db, service } = fixture;
 
     await expect(
-      service.install("npm:bb-plugin-connect@1.2.3", { kind: "root" }),
+      service.install("npm:pult-plugin-connect@1.2.3", { kind: "root" }),
     ).rejects.toThrowError(/reserved by the bundled plugin.*builtin:connect/);
     expect(getInstalledPluginRegistration(db, "connect")).toBeUndefined();
   });
@@ -2509,37 +2509,37 @@ describe("plugin install flows", () => {
   }) => {
     const { db, workDir, service } = fixture;
 
-    const rootDir = join(workDir, "bb-plugin-connect");
-    await writePluginFixture(rootDir, { name: "bb-plugin-connect" });
+    const rootDir = join(workDir, "pult-plugin-connect");
+    await writePluginFixture(rootDir, { name: "pult-plugin-connect" });
     await expect(service.installPath(rootDir)).rejects.toThrowError(
       /reserved by the bundled plugin.*builtin:connect/,
     );
     expect(getInstalledPluginRegistration(db, "connect")).toBeUndefined();
   });
 
-  test("refuses a path plugin whose id uses the reserved bb-- prefix", async ({
+  test("refuses a path plugin whose id uses the reserved pult-- prefix", async ({
     fixture,
   }) => {
     const { db, workDir, service } = fixture;
 
-    const rootDir = join(workDir, "bb-plugin-bb--notes");
-    await writePluginFixture(rootDir, { name: "bb-plugin-bb--notes" });
+    const rootDir = join(workDir, "pult-plugin-pult--notes");
+    await writePluginFixture(rootDir, { name: "pult-plugin-pult--notes" });
     await expect(service.installPath(rootDir)).rejects.toThrowError(
-      /ids starting with "bb--" are reserved/,
+      /ids starting with "pult--" are reserved/,
     );
-    expect(getInstalledPluginRegistration(db, "bb--notes")).toBeUndefined();
+    expect(getInstalledPluginRegistration(db, "pult--notes")).toBeUndefined();
   });
 
-  test("refuses an npm package whose derived id uses the reserved bb-- prefix before install", async ({
+  test("refuses an npm package whose derived id uses the reserved pult-- prefix before install", async ({
     fixture,
   }) => {
     const { service } = fixture;
 
     await expect(
-      service.install("npm:@acme/bb-plugin-bb--notes@1.2.3", {
+      service.install("npm:@acme/pult-plugin-pult--notes@1.2.3", {
         kind: "root",
       }),
-    ).rejects.toThrowError(/ids starting with "bb--" are reserved/);
+    ).rejects.toThrowError(/ids starting with "pult--" are reserved/);
   });
 
   test.for(["npm", "cache", "runtime", "snapshots"])(
@@ -2547,8 +2547,8 @@ describe("plugin install flows", () => {
     async (id, { fixture }) => {
       const { db, dataDir, workDir, service } = fixture;
 
-      const rootDir = join(workDir, `bb-plugin-${id}`);
-      await writePluginFixture(rootDir, { name: `bb-plugin-${id}` });
+      const rootDir = join(workDir, `pult-plugin-${id}`);
+      await writePluginFixture(rootDir, { name: `pult-plugin-${id}` });
       await expect(service.installPath(rootDir)).rejects.toThrowError(
         /reserves for its own folders under plugins\//,
       );
@@ -2565,20 +2565,20 @@ describe("plugin install flows", () => {
     const { service } = fixture;
 
     await expect(
-      service.install("npm:@acme/bb-plugin-runtime@1.2.3", { kind: "root" }),
+      service.install("npm:@acme/pult-plugin-runtime@1.2.3", { kind: "root" }),
     ).rejects.toThrowError(/reserves for its own folders under plugins\//);
   });
 
-  test("the bb plugin new scaffold installs and loads through the plugin service", async ({
+  test("the pult plugin new scaffold installs and loads through the plugin service", async ({
     fixture,
   }) => {
     const { workDir, service } = fixture;
 
-    const targetDir = join(workDir, "bb-plugin-scaffolded");
+    const targetDir = join(workDir, "pult-plugin-scaffolded");
     await scaffoldPlugin({
       targetDir,
-      packageName: "bb-plugin-scaffolded",
-      bbVersion: "0.9.0",
+      packageName: "pult-plugin-scaffolded",
+      pultVersion: "0.9.0",
     });
     await stat(join(targetDir, "skills", "example-todos", "SKILL.md"));
     await stat(join(targetDir, ".gitignore"));
@@ -2595,8 +2595,8 @@ describe("plugin install flows", () => {
     await expect(
       scaffoldPlugin({
         targetDir,
-        packageName: "bb-plugin-scaffolded",
-        bbVersion: "0.9.0",
+        packageName: "pult-plugin-scaffolded",
+        pultVersion: "0.9.0",
       }),
     ).rejects.toThrowError(/already exists/);
   });

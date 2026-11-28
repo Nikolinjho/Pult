@@ -230,7 +230,7 @@ const ENVIRONMENT_CASES: readonly Case[] = [
         db,
         noopNotifier,
         seed.readyEnvironmentId,
-        { branchName: "bb/fix-flaky-deploy" },
+        { branchName: "pult/fix-flaky-deploy" },
       ),
   },
   {
@@ -244,7 +244,7 @@ const ENVIRONMENT_CASES: readonly Case[] = [
         noopNotifier,
         requirePreparedEnvironment().id,
         {
-          path: "/Users/dev/.bb/checkouts/provisioned",
+          path: "/Users/dev/.pult/checkouts/provisioned",
           isGitRepo: true,
           isWorktree: false,
           branchName: "main",
@@ -270,7 +270,7 @@ const ENVIRONMENT_CASES: readonly Case[] = [
       claimEnvironmentPath(
         db,
         requirePreparedEnvironment(),
-        "/Users/dev/.bb/checkouts/claimed",
+        "/Users/dev/.pult/checkouts/claimed",
       ),
   },
   {
@@ -303,7 +303,7 @@ const ENVIRONMENT_CASES: readonly Case[] = [
     run: (db) =>
       findProviderEnvironmentContainingPath(
         db,
-        "/Users/dev/.bb/plugins/github-pr-status",
+        "/Users/dev/.pult/plugins/github-pr-status",
       ),
   },
   {
@@ -799,7 +799,7 @@ const ATTACHMENT_CASES: readonly Case[] = [
       const now = Date.now();
       return recordProjectAttachment(db, {
         projectId: fixture.projectId,
-        storedPath: `.bb/attachments/${fixture.projectId}/new/screenshot.png`,
+        storedPath: `.pult/attachments/${fixture.projectId}/new/screenshot.png`,
         originalName: "screenshot.png",
         mimeType: "image/png",
         sizeBytes: 240_000,
@@ -868,7 +868,7 @@ const SOURCE_CASES: readonly Case[] = [
         projectId: fixture.projectId,
         type: "local_path",
         hostId: seed.freeSourceHostId,
-        path: "/home/dev/code/bb",
+        path: "/home/dev/code/pult",
         isDefault: true,
       }),
   },
@@ -991,7 +991,7 @@ const PROJECT_CASES: readonly Case[] = [
   {
     name: `${PROJECTS}#updateProject`,
     run: (db, fixture) =>
-      updateProject(db, noopNotifier, fixture.projectId, { name: "bb" }),
+      updateProject(db, noopNotifier, fixture.projectId, { name: "pult" }),
   },
   {
     name: `${PROJECTS}#markProjectDeleted`,
@@ -1038,8 +1038,8 @@ const SERVER_MOVE_CASES: readonly Case[] = [
     name: `${SERVER_MOVE}#rerootServerOwnedPluginPaths`,
     run: (db) =>
       rerootServerOwnedPluginPaths(db, {
-        fromRoot: "/Users/dev/.bb",
-        toRoot: "/Volumes/next/.bb",
+        fromRoot: "/Users/dev/.pult",
+        toRoot: "/Volumes/next/.pult",
       }),
   },
   {
@@ -1065,7 +1065,7 @@ const SESSION_CASES: readonly Case[] = [
         hostId: seed.busyHostId,
         instanceId: "instance-reconnected",
         hostName: "query-costs",
-        dataDir: "/Users/dev/.bb",
+        dataDir: "/Users/dev/.pult",
         protocolVersion: 60,
         heartbeatIntervalMs: 10_000,
         leaseTimeoutMs: 30_000,

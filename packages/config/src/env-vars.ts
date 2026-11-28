@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { delimiter } from "node:path";
-import { defaultFeatureFlags } from "@bb/domain";
+import { defaultFeatureFlags } from "@pult/domain";
 import { DEFAULTS } from "./defaults.js";
 import {
   APP_UPDATE_MODE_ENV_NAME,
@@ -27,7 +27,7 @@ import {
 } from "./app-surface.js";
 import { validateLogLevel } from "./log-level.js";
 import { validateOptionalUrl, validateRequiredUrl } from "./public-url.js";
-import { BB_LOOPBACK_HOST, parsePortValue } from "./runtime.js";
+import { PULT_LOOPBACK_HOST, parsePortValue } from "./runtime.js";
 import { toOptionalString } from "./strings.js";
 
 export type ServerBindHost = "127.0.0.1" | "0.0.0.0";
@@ -141,7 +141,7 @@ export function parseServerBindHost(value: string): ServerBindHost {
     return trimmedValue;
   }
 
-  throw new Error('BB_SERVER_BIND_HOST must be "127.0.0.1" or "0.0.0.0"');
+  throw new Error('PULT_SERVER_BIND_HOST must be "127.0.0.1" or "0.0.0.0"');
 }
 
 function parseServerBindHostEnvValue(args: EnvVarParseArgs): ServerBindHost {
@@ -168,267 +168,267 @@ function parseLogLevelValue(args: EnvVarParseArgs): string {
   return validateLogLevel(args.value);
 }
 
-export const BB_LOG_LEVEL_ENV = defineEnvVar<string>({
+export const PULT_LOG_LEVEL_ENV = defineEnvVar<string>({
   description: "Log level: trace, debug, info, warn, error, fatal",
-  name: "BB_LOG_LEVEL",
+  name: "PULT_LOG_LEVEL",
   parse: parseLogLevelValue,
 });
 
-export const BB_SERVER_PORT_ENV = defineEnvVar<number>({
+export const PULT_SERVER_PORT_ENV = defineEnvVar<number>({
   description: "HTTP port for the server",
-  name: "BB_SERVER_PORT",
+  name: "PULT_SERVER_PORT",
   parse: parsePortEnvValue,
 });
 
-export const BB_SERVER_BIND_HOST_ENV = defineEnvVar<ServerBindHost>({
+export const PULT_SERVER_BIND_HOST_ENV = defineEnvVar<ServerBindHost>({
   description: "HTTP bind host for the server",
-  name: "BB_SERVER_BIND_HOST",
+  name: "PULT_SERVER_BIND_HOST",
   parse: parseServerBindHostEnvValue,
 });
 
-export const BB_HOST_DAEMON_PORT_ENV = defineEnvVar<number>({
+export const PULT_HOST_DAEMON_PORT_ENV = defineEnvVar<number>({
   description: "Port the host daemon listens on for local API requests",
-  name: "BB_HOST_DAEMON_PORT",
+  name: "PULT_HOST_DAEMON_PORT",
   parse: parsePortEnvValue,
 });
 
-export const BB_SERVER_URL_ENV = defineEnvVar<string>({
-  description: "URL of the bb server",
-  name: "BB_SERVER_URL",
+export const PULT_SERVER_URL_ENV = defineEnvVar<string>({
+  description: "URL of the pult server",
+  name: "PULT_SERVER_URL",
   parse: parseRequiredUrlEnvValue,
 });
 
-export const BB_APP_VERSION_ENV = defineEnvVar<string>({
+export const PULT_APP_VERSION_ENV = defineEnvVar<string>({
   description:
-    "Version of the running bb-app package. The bb-app launcher sets this from packages/bb-app/package.json; defaults to a sentinel for dev/source runs.",
-  name: "BB_APP_VERSION",
+    "Version of the running pult-app package. The pult-app launcher sets this from packages/pult-app/package.json; defaults to a sentinel for dev/source runs.",
+  name: "PULT_APP_VERSION",
   parse: parseNonEmptyStringEnvValue,
 });
 
-export const BB_SERVER_LAUNCH_ID_ENV = defineEnvVar<string>({
+export const PULT_SERVER_LAUNCH_ID_ENV = defineEnvVar<string>({
   description:
-    "Internal per-spawn identity the bb-app launcher hands its server child. The server echoes it on /health so the launcher can tell its own child apart from another bb server that already owns the port.",
-  name: "BB_SERVER_LAUNCH_ID",
+    "Internal per-spawn identity the pult-app launcher hands its server child. The server echoes it on /health so the launcher can tell its own child apart from another pult server that already owns the port.",
+  name: "PULT_SERVER_LAUNCH_ID",
   parse: parseNonEmptyStringEnvValue,
 });
 
-export const BB_APP_UPDATE_MODE_ENV = defineEnvVar<AppUpdateMode>({
+export const PULT_APP_UPDATE_MODE_ENV = defineEnvVar<AppUpdateMode>({
   description:
-    "Internal marker the bb-app launcher hands its server child when it runs under the in-app update shim: npm for package installs, source for pnpm start checkouts. The server offers in-app updates only when it is set.",
+    "Internal marker the pult-app launcher hands its server child when it runs under the in-app update shim: npm for package installs, source for pnpm start checkouts. The server offers in-app updates only when it is set.",
   name: APP_UPDATE_MODE_ENV_NAME,
   parse: parseAppUpdateModeEnvValue,
 });
 
-export const BB_CLI_LAUNCHER_ENV = defineEnvVar<string>({
+export const PULT_CLI_LAUNCHER_ENV = defineEnvVar<string>({
   description:
-    "Internal path the bb-app launcher hands its server child: the bb command launcher it wrote in the data directory for this install. The server offers to put the bb command on PATH only when it is set.",
+    "Internal path the pult-app launcher hands its server child: the pult command launcher it wrote in the data directory for this install. The server offers to put the pult command on PATH only when it is set.",
   name: CLI_LAUNCHER_ENV_NAME,
   parse: parseNonEmptyStringEnvValue,
 });
 
-export const BB_APP_INSTALL_KIND_ENV = defineEnvVar<AppInstallKind>({
+export const PULT_APP_INSTALL_KIND_ENV = defineEnvVar<AppInstallKind>({
   description:
-    "Internal marker the bb-app launcher hands its server child for telemetry attribution: desktop for the desktop app, npm for package installs, source for pnpm start checkouts. Absent when the server runs without the launcher.",
+    "Internal marker the pult-app launcher hands its server child for telemetry attribution: desktop for the desktop app, npm for package installs, source for pnpm start checkouts. Absent when the server runs without the launcher.",
   name: APP_INSTALL_KIND_ENV_NAME,
   parse: parseAppInstallKindEnvValue,
 });
 
-export const BB_APP_SOURCE_ORIGIN_ENV = defineEnvVar<AppSourceOrigin>({
+export const PULT_APP_SOURCE_ORIGIN_ENV = defineEnvVar<AppSourceOrigin>({
   description:
-    "Internal marker the bb-app launcher hands its server child for source checkouts: official when the origin remote is github.com/get-bb/bb or github.com/ymichael/bb, fork for any other origin, none without one.",
+    "Internal marker the pult-app launcher hands its server child for source checkouts: official when the origin remote is github.com/get-bb/bb or github.com/ymichael/pult, fork for any other origin, none without one.",
   name: APP_SOURCE_ORIGIN_ENV_NAME,
   parse: parseAppSourceOriginEnvValue,
 });
 
-export const BB_APP_SOURCE_COMMIT_ENV = defineEnvVar<string>({
+export const PULT_APP_SOURCE_COMMIT_ENV = defineEnvVar<string>({
   description:
-    "Internal marker the bb-app launcher hands its server child with the HEAD commit of an official source checkout. Never set for forks.",
+    "Internal marker the pult-app launcher hands its server child with the HEAD commit of an official source checkout. Never set for forks.",
   name: APP_SOURCE_COMMIT_ENV_NAME,
   parse: parseNonEmptyStringEnvValue,
 });
 
-export const BB_APP_SURFACE_ENV = defineEnvVar<AppSurface>({
+export const PULT_APP_SURFACE_ENV = defineEnvVar<AppSurface>({
   description:
-    "Internal launcher marker for telemetry attribution. Set by bb-app and desktop launchers.",
+    "Internal launcher marker for telemetry attribution. Set by pult-app and desktop launchers.",
   name: APP_SURFACE_ENV_NAME,
   parse: parseAppSurfaceEnvValue,
 });
 
-export const BB_APP_URL_ENV = defineEnvVar<string>({
+export const PULT_APP_URL_ENV = defineEnvVar<string>({
   description:
     "Human-facing app/server base URL used for generated links, allowed browser origins, and the allowed DNS hostname for incoming requests. Does not control which host or port the server binds to.",
-  name: "BB_APP_URL",
+  name: "PULT_APP_URL",
   parse: parseOptionalUrlEnvValue,
 });
 
-export const BB_EXTERNAL_URL_ENV = defineEnvVar<string>({
+export const PULT_EXTERNAL_URL_ENV = defineEnvVar<string>({
   description:
     "Internet-facing HTTPS base URL used for generated public links. Does not control which host or port the server binds to.",
-  name: "BB_EXTERNAL_URL",
+  name: "PULT_EXTERNAL_URL",
   parse: parseOptionalUrlEnvValue,
 });
 
-export const BB_MARKETPLACE_URL_ENV = defineEnvVar<string>({
+export const PULT_MARKETPLACE_URL_ENV = defineEnvVar<string>({
   description:
-    "Manifest URL of the reserved bb-community plugin marketplace, which lists as BB Community. Point it at a local file server to test catalog refreshes.",
-  name: "BB_MARKETPLACE_URL",
+    "Manifest URL of the reserved bb-community plugin marketplace, which lists as Pult Community. Point it at a local file server to test catalog refreshes.",
+  name: "PULT_MARKETPLACE_URL",
   parse: parseOptionalUrlEnvValue,
 });
 
-export const BB_POSTHOG_API_KEY_ENV = defineEnvVar<string>({
+export const PULT_POSTHOG_API_KEY_ENV = defineEnvVar<string>({
   description:
     "PostHog project API key for anonymous usage telemetry. Telemetry is disabled when empty.",
-  name: "BB_POSTHOG_API_KEY",
+  name: "PULT_POSTHOG_API_KEY",
   parse: parseStringEnvValue,
 });
 
-export const BB_PERF_DIAGNOSTICS_ENV = defineEnvVar<boolean>({
+export const PULT_PERF_DIAGNOSTICS_ENV = defineEnvVar<boolean>({
   description:
     "Permit server performance diagnostics when the performanceDiagnostics experiment is on. Requires restart.",
-  name: "BB_PERF_DIAGNOSTICS",
+  name: "PULT_PERF_DIAGNOSTICS",
   parse: parseBooleanEnvValue,
 });
 
-export const BB_QUERY_PLAN_AUDIT_ENV = defineEnvVar<boolean>({
+export const PULT_QUERY_PLAN_AUDIT_ENV = defineEnvVar<boolean>({
   description:
     "Log a warning when the server runs a SQLite query whose plan walks a large table or uses a weaker index than one that exists. pnpm dev and pnpm start:worktree set it; the performanceDiagnostics experiment also turns it on. Requires restart.",
-  name: "BB_QUERY_PLAN_AUDIT",
+  name: "PULT_QUERY_PLAN_AUDIT",
   parse: parseBooleanEnvValue,
 });
 
-export const BB_SKIP_ONBOARDING_ENV = defineEnvVar<boolean>({
+export const PULT_SKIP_ONBOARDING_ENV = defineEnvVar<boolean>({
   description:
     "Mark first-run setup as completed at server startup so the setup screen is skipped. Settings can still replay it.",
-  name: "BB_SKIP_ONBOARDING",
+  name: "PULT_SKIP_ONBOARDING",
   parse: parseBooleanEnvValue,
 });
 
-export const BB_TELEMETRY_ENV = defineEnvVar<boolean>({
+export const PULT_TELEMETRY_ENV = defineEnvVar<boolean>({
   description:
     "Anonymous usage telemetry (app starts, thread creation counts, user message counts, and plugin installs, tagged with app version, install kind, and OS and Node versions). Set to false to opt out.",
-  name: "BB_TELEMETRY",
+  name: "PULT_TELEMETRY",
   parse: parseBooleanEnvValue,
 });
 
-export const BB_FF_PLACEHOLDER_ENV = defineEnvVar<boolean>({
+export const PULT_FF_PLACEHOLDER_ENV = defineEnvVar<boolean>({
   description:
     "Permanent placeholder feature flag. Non-functional keep-alive so the flag system has at least one entry; do not gate behavior on it.",
-  name: "BB_FF_PLACEHOLDER",
+  name: "PULT_FF_PLACEHOLDER",
   parse: parseBooleanEnvValue,
 });
 
-export const BB_FF_INITIATOR_TELEMETRY_ENV = defineEnvVar<boolean>({
+export const PULT_FF_INITIATOR_TELEMETRY_ENV = defineEnvVar<boolean>({
   description:
     "Adds a fixed initiator value (user, agent, automation, plugin or system) to anonymous thread_created and user_message_sent telemetry. On by default; set false to omit it.",
-  name: "BB_FF_INITIATOR_TELEMETRY",
+  name: "PULT_FF_INITIATOR_TELEMETRY",
   parse: parseBooleanEnvValue,
 });
 
-export const BB_FF_TIMELINE_WINDOW_EVENT_BUDGET_ENV = defineEnvVar<number>({
+export const PULT_FF_TIMELINE_WINDOW_EVENT_BUDGET_ENV = defineEnvVar<number>({
   description:
     "Max events one thread-timeline window may span. Raise far above the default to restore unbounded windows.",
-  name: "BB_FF_TIMELINE_WINDOW_EVENT_BUDGET",
+  name: "PULT_FF_TIMELINE_WINDOW_EVENT_BUDGET",
   parse: parsePositiveIntegerEnvValue,
 });
 
-export const BB_DEV_APP_HOST_ENV = defineEnvVar<string>({
+export const PULT_DEV_APP_HOST_ENV = defineEnvVar<string>({
   description:
     "Development-only Vite bind host override for apps/app. Defaults to 127.0.0.1 when unset.",
-  name: "BB_DEV_APP_HOST",
+  name: "PULT_DEV_APP_HOST",
   parse: parseStringEnvValue,
 });
 
-export const BB_DEV_APP_PORT_ENV = defineEnvVar<number | undefined>({
+export const PULT_DEV_APP_PORT_ENV = defineEnvVar<number | undefined>({
   description: "Development-only Vite port for apps/app.",
-  name: "BB_DEV_APP_PORT",
+  name: "PULT_DEV_APP_PORT",
   parse: parseOptionalPortEnvValue,
 });
 
-export const BB_CLI_DIR_ENV = defineEnvVar<string | undefined>({
+export const PULT_CLI_DIR_ENV = defineEnvVar<string | undefined>({
   description:
-    "Directory containing the bb CLI executable to inject into runtime shells",
-  name: "BB_CLI_DIR",
+    "Directory containing the pult CLI executable to inject into runtime shells",
+  name: "PULT_CLI_DIR",
   parse: parseOptionalTrimmedStringEnvValue,
 });
 
-export const BB_INHERITED_SKILLS_ROOTS_ENV = defineEnvVar<string[]>({
+export const PULT_INHERITED_SKILLS_ROOTS_ENV = defineEnvVar<string[]>({
   description:
-    "Development-only path list of lower-priority inherited bb skill roots",
-  name: "BB_INHERITED_SKILLS_ROOTS",
+    "Development-only path list of lower-priority inherited pult skill roots",
+  name: "PULT_INHERITED_SKILLS_ROOTS",
   parse: parsePathListEnvValue,
 });
 
-export const BB_BRIDGE_DIR_ENV = defineEnvVar<string | undefined>({
+export const PULT_BRIDGE_DIR_ENV = defineEnvVar<string | undefined>({
   description:
     "Directory containing provider bridge bundles for the host daemon runtime",
-  name: "BB_BRIDGE_DIR",
+  name: "PULT_BRIDGE_DIR",
   parse: parseOptionalTrimmedStringEnvValue,
 });
 
-export const BB_SERVER_HEADERS_ENV = defineEnvVar<Record<string, string>>({
+export const PULT_SERVER_HEADERS_ENV = defineEnvVar<Record<string, string>>({
   description: "Private JSON headers attached to machine server requests",
-  name: "BB_SERVER_HEADERS",
+  name: "PULT_SERVER_HEADERS",
   parse: ({ value }) => {
     try {
       return z.record(z.string(), z.string()).parse(JSON.parse(value));
     } catch {
       throw new Error(
-        "BB_SERVER_HEADERS must be a JSON object with string values",
+        "PULT_SERVER_HEADERS must be a JSON object with string values",
       );
     }
   },
 });
 
-export const BB_CONNECT_MACHINE_CREDENTIAL_ENV = defineEnvVar<
+export const PULT_CONNECT_MACHINE_CREDENTIAL_ENV = defineEnvVar<
   string | undefined
 >({
   description:
-    "Daemon-managed bb connect credential for traversing the public machine gate",
-  name: "BB_CONNECT_MACHINE_CREDENTIAL",
+    "Daemon-managed Pult connect credential for traversing the public machine gate",
+  name: "PULT_CONNECT_MACHINE_CREDENTIAL",
   parse: parseOptionalTrimmedStringEnvValue,
 });
 
-export const BB_HOST_ENROLL_KEY_ENV = defineEnvVar<string | undefined>({
+export const PULT_HOST_ENROLL_KEY_ENV = defineEnvVar<string | undefined>({
   description:
-    "One-time enrollment token used to bootstrap a host daemon with the bb server",
-  name: "BB_HOST_ENROLL_KEY",
+    "One-time enrollment token used to bootstrap a host daemon with the pult server",
+  name: "PULT_HOST_ENROLL_KEY",
   parse: parseOptionalTrimmedStringEnvValue,
 });
 
-export const BB_HOST_DAEMON_AUTO_UPDATE_ENV = defineEnvVar<boolean>({
+export const PULT_HOST_DAEMON_AUTO_UPDATE_ENV = defineEnvVar<boolean>({
   description:
-    "Allow a remote host daemon to install the exact bb-app package served by its server on a newer protocol mismatch",
-  name: "BB_HOST_DAEMON_AUTO_UPDATE",
+    "Allow a remote host daemon to install the exact pult-app package served by its server on a newer protocol mismatch",
+  name: "PULT_HOST_DAEMON_AUTO_UPDATE",
   parse: parseBooleanEnvValue,
 });
 
-export const BB_HOST_DAEMON_SUPERVISED_ENV = defineEnvVar<boolean>({
+export const PULT_HOST_DAEMON_SUPERVISED_ENV = defineEnvVar<boolean>({
   description:
-    "Set by bb-app host-daemon --supervise so a daemon that relaunches itself after a server move keeps its launcher restarting it",
-  name: "BB_HOST_DAEMON_SUPERVISED",
+    "Set by pult-app host-daemon --supervise so a daemon that relaunches itself after a server move keeps its launcher restarting it",
+  name: "PULT_HOST_DAEMON_SUPERVISED",
   parse: parseBooleanEnvValue,
 });
 
-export const BB_HOST_ID_ENV = defineEnvVar<string | undefined>({
+export const PULT_HOST_ID_ENV = defineEnvVar<string | undefined>({
   description:
     "Preferred host ID to persist for the daemon instead of generating one locally",
-  name: "BB_HOST_ID",
+  name: "PULT_HOST_ID",
   parse: parseOptionalTrimmedStringEnvValue,
 });
 
-export const DEFAULT_BB_APP_VERSION = DEFAULTS.appVersion;
-export const DEFAULT_BB_APP_SURFACE = APP_SURFACE_WEB;
-export const DEFAULT_BB_APP_URL = "";
-export const DEFAULT_BB_SERVER_BIND_HOST: ServerBindHost = BB_LOOPBACK_HOST;
-export const DEFAULT_BB_EXTERNAL_URL = "";
-export const DEFAULT_BB_POSTHOG_API_KEY =
+export const DEFAULT_PULT_APP_VERSION = DEFAULTS.appVersion;
+export const DEFAULT_PULT_APP_SURFACE = APP_SURFACE_WEB;
+export const DEFAULT_PULT_APP_URL = "";
+export const DEFAULT_PULT_SERVER_BIND_HOST: ServerBindHost = PULT_LOOPBACK_HOST;
+export const DEFAULT_PULT_EXTERNAL_URL = "";
+export const DEFAULT_PULT_POSTHOG_API_KEY =
   "phc_tejoYoNLV6vG8QAd5eYXXvcsENFYnP4brpZDGqG7zvpy";
-export const DEFAULT_BB_TELEMETRY = true;
-export const DEFAULT_BB_DEV_APP_HOST = "";
-export const DEFAULT_BB_MARKETPLACE_URL =
+export const DEFAULT_PULT_TELEMETRY = true;
+export const DEFAULT_PULT_DEV_APP_HOST = "";
+export const DEFAULT_PULT_MARKETPLACE_URL =
   "https://getbb.app/marketplace/v2/marketplace.json";
-export const DEFAULT_BB_FF_PLACEHOLDER = defaultFeatureFlags.placeholder;
-export const DEFAULT_BB_FF_INITIATOR_TELEMETRY =
+export const DEFAULT_PULT_FF_PLACEHOLDER = defaultFeatureFlags.placeholder;
+export const DEFAULT_PULT_FF_INITIATOR_TELEMETRY =
   defaultFeatureFlags.initiatorTelemetry;
-export const DEFAULT_BB_FF_TIMELINE_WINDOW_EVENT_BUDGET =
+export const DEFAULT_PULT_FF_TIMELINE_WINDOW_EVENT_BUDGET =
   defaultFeatureFlags.timelineWindowEventBudget;

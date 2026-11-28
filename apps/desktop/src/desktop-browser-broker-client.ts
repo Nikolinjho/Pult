@@ -9,9 +9,9 @@ import {
   desktopBrowserBrokerDescriptorSchema,
   desktopBrowserBrokerRequestSchema,
   desktopBrowserResultSchemas,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import type { DesktopBrowserBroker } from "./desktop-browser-broker.js";
-import { sliceUtf16Head } from "@bb/text-utils";
+import { sliceUtf16Head } from "@pult/text-utils";
 
 export function isTrustedBrokerDescriptorFile(args: {
   isFile: boolean;
@@ -72,7 +72,7 @@ async function readServerBrokerDescriptor(args: {
   );
   const dataDirs = new Set([
     args.dataDir,
-    join(args.homeDir, ".bb-machines", serverHost),
+    join(args.homeDir, ".pult-machines", serverHost),
   ]);
   for (const dataDir of dataDirs) {
     const descriptor = await readBrokerDescriptor(dataDir).catch(() => null);
@@ -82,7 +82,7 @@ async function readServerBrokerDescriptor(args: {
     )
       return descriptor;
   }
-  const machinesDir = join(args.homeDir, ".bb-machines");
+  const machinesDir = join(args.homeDir, ".pult-machines");
   const entries = await readdir(machinesDir, { withFileTypes: true }).catch(
     () => [],
   );
@@ -122,7 +122,7 @@ async function readServerBrokerDescriptor(args: {
         );
         signal.throwIfAborted();
         const expected = createHmac("sha256", descriptor.token)
-          .update(`bb-desktop-broker:${challenge}`)
+          .update(`pult-desktop-broker:${challenge}`)
           .digest();
         if (!timingSafeEqual(expected, Buffer.from(proof, "hex")))
           throw new Error("Invalid desktop broker proof");

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import {
   type TestConnectDb,
   createTestConnectDb,
-} from "@bb/connect-db-pg/testing";
+} from "@pult/connect-db-pg/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   SERVER_OFFLINE_AFTER_MS,
@@ -15,7 +15,7 @@ import {
   sha256Hex,
   user,
   first,
-} from "@bb/connect-db";
+} from "@pult/connect-db";
 
 import {
   listAccountServers,

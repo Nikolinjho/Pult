@@ -3,7 +3,7 @@ import {
   getEnvironmentFilePreviewSourceAtRef,
   type ThreadStorageFileTabState,
   type WorkspaceFileTabState,
-} from "@bb/client-core";
+} from "@pult/client-core";
 import type { AppFilePreviewIntent } from "@/lib/app-navigation-host";
 import {
   normalizeExperimentalFileOpenOptions,

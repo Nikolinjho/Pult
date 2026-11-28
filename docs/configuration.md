@@ -1,26 +1,26 @@
 # Configuration
 
-The packaged `npx bb-app` flow stores persistent package settings under
-`~/.bb/config.json`, provider environment values under `~/.bb/env.json`, and
-client SSH target mappings under `~/.bb/client.json`.
+The packaged `npx pult-app` flow stores persistent package settings under
+`~/.pult/config.json`, provider environment values under `~/.pult/env.json`, and
+client SSH target mappings under `~/.pult/client.json`.
 
-Use `bb-app config` for non-secret bb settings and `bb-app env` for provider
+Use `pult-app config` for non-secret pult settings and `pult-app env` for provider
 credentials and provider-specific environment:
 
 ```bash
-npx bb-app config set BB_APP_URL https://<machine>.<tailnet>.ts.net
-npx bb-app config list
-npx bb-app config unset BB_APP_URL
-npx bb-app config refresh
-npx bb-app env set OPENAI_API_KEY <key>
-npx bb-app env list
-npx bb-app env unset OPENAI_API_KEY
+npx pult-app config set PULT_APP_URL https://<machine>.<tailnet>.ts.net
+npx pult-app config list
+npx pult-app config unset PULT_APP_URL
+npx pult-app config refresh
+npx pult-app env set OPENAI_API_KEY <key>
+npx pult-app env list
+npx pult-app env unset OPENAI_API_KEY
 ```
 
-`bb-app config list` shows non-secret values. `bb-app env list` redacts every
+`pult-app config list` shows non-secret values. `pult-app env list` redacts every
 value and only shows whether a key is set. When targeting a non-default
 running instance, pass the same `--data-dir` and `--server-port` to
-`bb-app config` or `bb-app env` so they write the right file and refresh the
+`pult-app config` or `pult-app env` so they write the right file and refresh the
 right server.
 
 Launcher status output is plain when stdout is redirected, including in CI.
@@ -29,8 +29,8 @@ takes precedence. In-place progress updates require a stdout TTY.
 
 ## Outbound proxies and trusted certificates
 
-The packaged server and daemon launchers start bb's own Node processes with
-`--use-system-ca` and `--use-env-proxy`, and bb's forked workers and provider
+The packaged server and daemon launchers start Pult's own Node processes with
+`--use-system-ca` and `--use-env-proxy`, and Pult's forked workers and provider
 bridge workers inherit them.
 The flags are not exported as environment variables, so terminals, provider
 CLIs, and agent shells keep the Node networking defaults of the user's
@@ -39,21 +39,21 @@ bundled roots; `NODE_EXTRA_CA_CERTS` still adds a PEM bundle. Set
 `NODE_USE_SYSTEM_CA=0` or `NODE_USE_ENV_PROXY=0` before launch to opt out.
 
 Set `HTTP_PROXY`, `HTTPS_PROXY`, and `NO_PROXY` (or their lowercase forms) in the
-launch environment or with `bb-app env set`. Proxy URLs need an `http://` or
+launch environment or with `pult-app env set`. Proxy URLs need an `http://` or
 `https://` scheme: when any `HTTP_PROXY`/`HTTPS_PROXY` variable (either case)
-lacks one, such as `proxy.corp:3128`, bb starts that Node process without
-`--use-env-proxy` and prints a `BB_INVALID_PROXY_ENV` warning instead of letting
-Node fail at startup. bb checks this against each process's final environment,
+lacks one, such as `proxy.corp:3128`, Pult starts that Node process without
+`--use-env-proxy` and prints a `PULT_INVALID_PROXY_ENV` warning instead of letting
+Node fail at startup. Pult checks this against each process's final environment,
 including forked and provider bridge workers that inherit the flag. When a
-process keeps `--use-env-proxy` with a proxy set, bb appends
+process keeps `--use-env-proxy` with a proxy set, Pult appends
 `localhost,127.0.0.1,::1,[::1]` to its existing `NO_PROXY`/`no_proxy` values
-(a `*` entry is left as is), so local bb connections stay direct; that process's
-children inherit those entries. Restart bb after changing these settings;
+(a `*` entry is left as is), so local Pult connections stay direct; that process's
+children inherit those entries. Restart Pult after changing these settings;
 existing sockets and workers keep their startup configuration.
 
 Built-in proxy support requires Node 22.21+ or 24.5+ (or Node 26); on older
 supported Node releases the launcher omits `--use-env-proxy`. The daemon's
-server WebSocket and bb connect tunnel use Node's global agents, so they follow
+server WebSocket and Pult connect tunnel use Node's global agents, so they follow
 the same proxy and `NO_PROXY` settings. Libraries that create their own agents
 or sockets can still bypass Node's global proxy support; these launch defaults
 do not configure those libraries or the OS proxy settings.
@@ -63,7 +63,7 @@ do not configure those libraries or the OS proxy settings.
 Core process launches and the Plugin SDK process helpers share one resolver.
 It reads the user's login-shell PATH (or Windows user/machine registry PATH),
 and adds the running Node's directory and standard user tool directories to
-every child PATH. When the PATH is the one bb started with, the login-shell
+every child PATH. When the PATH is the one Pult started with, the login-shell
 PATH comes first; when a caller passes a different PATH, its entries come first
 and the login-shell PATH and standard directories follow. Native provider
 installs in `~/.local/bin` and
@@ -72,7 +72,7 @@ Shell network settings are read alongside PATH; unrelated shell variables are
 not copied into child environments. Discovery runs in the background, bounded to
 three seconds per probe; launches use the latest completed snapshot and never
 wait for a probe. The server, daemon, and packaged desktop app start discovery
-at launch; the `bb` CLI does not.
+at launch; the `pult` CLI does not.
 
 Missing-command errors and exit 127 start a background refresh, and later
 launches use its result; commands are never replayed automatically because an
@@ -82,7 +82,7 @@ replacement runtimes must match its native-module ABI and Electron/Node family.
 Scripts with a `#!/usr/bin/env node` line run with the `node` found on PATH.
 `npm` and `npx` run as found on PATH. Daemon self-update instead runs npm's
 JavaScript entry point with the Node installation that owns it, which avoids
-version-manager wrapper post-hooks; inside the Electron desktop runtime, bb
+version-manager wrapper post-hooks; inside the Electron desktop runtime, Pult
 never substitutes its own runtime for npm.
 
 Standalone machine bootstrap installers run before the shared runtime is
@@ -90,8 +90,8 @@ installed, so their initial Node/package acquisition remains self-contained.
 
 ## Repository worktree hooks
 
-Commit `.bb-env-setup.sh` when a managed worktree needs repository setup.
-Commit `.bb-env-teardown.sh` when bb must release external resources before it
+Commit `.pult-env-setup.sh` when a managed worktree needs repository setup.
+Commit `.pult-env-teardown.sh` when Pult must release external resources before it
 removes that worktree. See [Worktrees, setup scripts, and teardown
 scripts](worktrees.md) for the lifecycle, environment, timeout, and failure
 contracts.
@@ -102,134 +102,134 @@ Configuration is resolved in this order:
 
 1. Explicit launcher flags, such as `--data-dir`, `--server-port`, or
    `--server-bind-host`.
-2. Persistent `bb-app config`, `bb-app env`, and client values.
+2. Persistent `pult-app config`, `pult-app env`, and client values.
 3. Ambient shell environment.
 4. Built-in defaults.
 
-For the packaged app, prefer `bb-app config`, `bb-app env`, and launcher flags
+For the packaged app, prefer `pult-app config`, `pult-app env`, and launcher flags
 over shell variables. Source-development commands still load `.env` files
 (see [Source Development](#source-development)).
 
-After `bb-app config` writes `~/.bb/config.json` or `bb-app env` writes
-`~/.bb/env.json`, it asks the running local server to reload. If bb is not
+After `pult-app config` writes `~/.pult/config.json` or `pult-app env` writes
+`~/.pult/env.json`, it asks the running local server to reload. If Pult is not
 running, the new values apply on the next start. If you edit either file by
-hand, run `npx bb-app config refresh` to apply it to a running server.
+hand, run `npx pult-app config refresh` to apply it to a running server.
 
-The live reload applies the `BB_APP_URL` config key, `customModels`,
-`sharedSkillRoots`, and provider env values. `BB_APP_URL` stored with
-`bb-app env` instead of `bb-app config` is startup-only.
+The live reload applies the `PULT_APP_URL` config key, `customModels`,
+`sharedSkillRoots`, and provider env values. `PULT_APP_URL` stored with
+`pult-app env` instead of `pult-app config` is startup-only.
 
 These entries are startup-only:
 
-- `BB_APP_SURFACE`, `BB_APP_URL` (when set through `bb-app env`),
-  `BB_DATA_DIR`, `BB_DEV_APP_PORT`, and `BB_EXTERNAL_URL`
-- `BB_HOST_DAEMON_PORT` and `BB_INHERITED_SKILLS_ROOTS`
-- `BB_LOG_LEVEL`,
-  `BB_MANAGED_DEV_BUILTIN_PLUGIN_HOT_RELOAD`, `BB_MARKETPLACE_URL`,
-  `BB_PERF_DIAGNOSTICS`, `BB_POSTHOG_API_KEY`, `BB_QUERY_PLAN_AUDIT`, and
-  `BB_TELEMETRY`
-- `BB_SERVER_BIND_HOST`, `BB_SERVER_PORT`, and all `BB_FF_*` feature flags
+- `PULT_APP_SURFACE`, `PULT_APP_URL` (when set through `pult-app env`),
+  `PULT_DATA_DIR`, `PULT_DEV_APP_PORT`, and `PULT_EXTERNAL_URL`
+- `PULT_HOST_DAEMON_PORT` and `PULT_INHERITED_SKILLS_ROOTS`
+- `PULT_LOG_LEVEL`,
+  `PULT_MANAGED_DEV_BUILTIN_PLUGIN_HOT_RELOAD`, `PULT_MARKETPLACE_URL`,
+  `PULT_PERF_DIAGNOSTICS`, `PULT_POSTHOG_API_KEY`, `PULT_QUERY_PLAN_AUDIT`, and
+  `PULT_TELEMETRY`
+- `PULT_SERVER_BIND_HOST`, `PULT_SERVER_PORT`, and all `PULT_FF_*` feature flags
 
 Setting or unsetting one still reloads any other pending changes, but running
 processes keep their current values until a full launcher restart
-(`bb-app stop && bb-app start`) or a desktop app restart. In particular,
-changing or unsetting `BB_SERVER_BIND_HOST` does not close an existing
-`0.0.0.0` listener until that restart. `bb-app config refresh` names any
+(`pult-app stop && pult-app start`) or a desktop app restart. In particular,
+changing or unsetting `PULT_SERVER_BIND_HOST` does not close an existing
+`0.0.0.0` listener until that restart. `pult-app config refresh` names any
 startup-only keys present in `config.json` or `env.json`.
 
-## Stopping A Running bb
+## Stopping A Running Pult
 
-A running `bb-app start` writes `<dataDir>/bb-app-runtime.json` (launcher
+A running `pult-app start` writes `<dataDir>/pult-app-runtime.json` (launcher
 process id, server URL, version, start time, and launch mode) and removes it on
-exit. Do not edit it. `npx bb-app stop` uses it to stop the bb that owns the
+exit. Do not edit it. `npx pult-app stop` uses it to stop the Pult that owns the
 data directory; pass the same `--data-dir` you started with when it is not the
-default `~/.bb/`. The macOS desktop app uses it to offer stopping a bb it did
-not start. Both verify the recorded process is a bb launcher before signalling
+default `~/.pult/`. The macOS desktop app uses it to offer stopping a Pult it did
+not start. Both verify the recorded process is a Pult launcher before signalling
 it, so a stale file cannot stop an unrelated process.
 
-## The bb Command On PATH
+## The Pult Command On PATH
 
 Settings → General → Command line has an **Install** button that installs the
-bb CLI for use outside bb: it puts the `bb` command on your PATH, so you, a
-script, or an agent running outside bb (such as Claude Code or Codex) can
-control bb with `bb thread list` and every other CLI command. Threads in bb
-already have `bb` on their PATH and need nothing. **Remove** takes it off again. Nothing changes your PATH until
-you choose Install. The CLI equivalent is `bb settings cli-command` (show),
-`bb settings cli-command install`, and `bb settings cli-command remove`; the
+pult CLI for use outside Pult: it puts the `pult` command on your PATH, so you, a
+script, or an agent running outside Pult (such as Claude Code or Codex) can
+control Pult with `pult thread list` and every other CLI command. Threads in Pult
+already have `pult` on their PATH and need nothing. **Remove** takes it off again. Nothing changes your PATH until
+you choose Install. The CLI equivalent is `pult settings cli-command` (show),
+`pult settings cli-command install`, and `pult settings cli-command remove`; the
 SDK methods are `system.experimental_cliCommand()`,
 `system.experimental_installCliCommand()`, and
 `system.experimental_removeCliCommand()`, over
 `GET /api/v1/system/cli-command` and `POST .../install` and `.../remove`.
 
-- Every start of an installed bb (`npx bb-app` or the desktop app) writes a
-  small launcher to `<dataDir>/bin/bb` (`bb.cmd` on Windows). It runs the bb
+- Every start of an installed Pult (`npx pult-app` or the desktop app) writes a
+  small launcher to `<dataDir>/bin/pult` (`pult.cmd` on Windows). It runs the Pult
   CLI of the install that started last, with that install's own Node runtime,
-  so the desktop app needs no separate Node. After bb moves or updates, start
+  so the desktop app needs no separate Node. After Pult moves or updates, start
   it once to refresh the launcher. Source checkouts (`pnpm start`, `pnpm dev`)
   write no launcher and do not show the setting.
-- Install acts on the computer that runs the bb server. On macOS and Linux it
+- Install acts on the computer that runs the pult server. On macOS and Linux it
   links the launcher into the first usable folder of `/opt/homebrew/bin` and
   `/usr/local/bin` (macOS only), `~/.local/bin`, and `~/bin`, preferring one
   already on your PATH. If the folder is not on your PATH, the setting says so.
   On Windows it appends `<dataDir>\bin` to your user PATH.
-- bb never replaces another `bb`. If one already comes first on your PATH
-  (for example a global `npm install -g bb-app` or Babashka), the setting
+- Pult never replaces another `pult`. If one already comes first on your PATH
+  (for example a global `npm install -g pult-app` or Babashka), the setting
   names it and Install is refused with `409 cli_command_blocked`.
-- A bb machine install adds its own `~/.local/bin/bb`, which runs the data
-  dir's `<dataDir>/bin/bb` launcher (or the machine's npm install when the
+- A pult machine install adds its own `~/.local/bin/pult`, which runs the data
+  dir's `<dataDir>/bin/pult` launcher (or the machine's npm install when the
   data dir has none). The machine install writes that launcher pointing at
   its npm install, which the daemon keeps updated, unless the data dir already
-  has one. Once the data dir runs a bb server, each start points the launcher
-  at that bb instead. After the server moves away,
-  `bb server install-machine-service` reinstalls the machine and points the
+  has one. Once the data dir runs a pult server, each start points the launcher
+  at that Pult instead. After the server moves away,
+  `pult server install-machine-service` reinstalls the machine and points the
   launcher back at the npm install. Older machine installs wrote a
-  `~/.local/bin/bb` that always runs the npm install from enrollment, which
+  `~/.local/bin/pult` that always runs the npm install from enrollment, which
   goes stale after in-app updates. Install replaces either kind with a link
-  to this bb's launcher, in the same place.
-- Remove deletes only links that point at a bb launcher, or the
+  to this Pult's launcher, in the same place.
+- Remove deletes only links that point at a Pult launcher, or the
   `<dataDir>\bin` PATH entry on Windows.
 - Machine credentials cannot install or remove the command.
 
-`BB_CLI_LAUNCHER` is an internal path the launcher passes to its server child;
+`PULT_CLI_LAUNCHER` is an internal path the launcher passes to its server child;
 do not set it yourself.
 
 ## In-App Updates
 
-In-app updates are on when you start bb with `npx bb-app start` (or a global
-`bb-app`) or with `pnpm start` from a source checkout. bb runs under a small
-update shim, so Settings → Updates and `bb updates app apply` can update bb
-without a terminal. Pass `--no-in-app-updates` to turn them off: bb then starts
+In-app updates are on when you start Pult with `npx pult-app start` (or a global
+`pult-app`) or with `pnpm start` from a source checkout. Pult runs under a small
+update shim, so Settings → Updates and `pult updates app apply` can update Pult
+without a terminal. Pass `--no-in-app-updates` to turn them off: Pult then starts
 without the shim and Settings → Updates shows the npm upgrade command for
 release installs. `--in-app-updates`, which earlier releases needed, is still
 accepted and changes nothing. Source checkouts show their
 Git revision, or a labeled build version when unavailable, and are never compared
 with npm releases. Without the update shim, no freshness indicator is shown.
 Failed checks report “Latest unknown”; release checks can be retried in the UI,
-with `sdk.system.version({ force: true })`, or by rerunning `bb updates`.
+with `sdk.system.version({ force: true })`, or by rerunning `pult updates`.
 `GET /api/v1/system/version` and `sdk.system.version()` expose nullable
 `installKind` (`desktop`, `npm`, or `source`) and `currentCommit` fields.
 
 - **npm installs** download the release into
   `<dataDir>/app-versions/<version>/` and restart into it. The shim runs
   whichever is newer, that install or the launched `npx` copy; `--bundled`
-  always runs the launched copy. bb keeps the running and previous versions.
+  always runs the launched copy. Pult keeps the running and previous versions.
   Stable installs follow the `latest` dist-tag and nightly builds `nightly`.
 - **Source checkouts** update only from a clean `main` that fast-forwards to
-  `origin/main`; bb fast-forwards, runs `pnpm install --frozen-lockfile`,
+  `origin/main`; Pult fast-forwards, runs `pnpm install --frozen-lockfile`,
   rebuilds, and restarts. The sidebar badges a source update once the server
   is more than 30 commits behind `origin/main`, or six hours after the oldest
   missing commit was committed. `available.behindSince` in
-  `GET /api/v1/system/app-update` and `bb updates app` report that commit time.
+  `GET /api/v1/system/app-update` and `pult updates app` report that commit time.
 
-bb does not roll back an update; a version that fails to start runs again on
+Pult does not roll back an update; a version that fails to start runs again on
 the next start, and an older release may not open a database the new version
-migrated. The outcome is recorded in `<dataDir>/bb-app-update.json` (do not
+migrated. The outcome is recorded in `<dataDir>/pult-app-update.json` (do not
 edit it). Only one launcher manages updates for a data directory; a second
-`bb-app start` on it runs with in-app updates off. `pnpm dev`, `bb-server`, and a standalone
-`bb-host-daemon` do not offer in-app updates. `BB_APP_UPDATE_MODE`,
-`BB_APP_INSTALL_KIND`, `BB_APP_SOURCE_ORIGIN`, and `BB_APP_SOURCE_COMMIT` are
+`pult-app start` on it runs with in-app updates off. `pnpm dev`, `pult-server`, and a standalone
+`pult-host-daemon` do not offer in-app updates. `PULT_APP_UPDATE_MODE`,
+`PULT_APP_INSTALL_KIND`, `PULT_APP_SOURCE_ORIGIN`, and `PULT_APP_SOURCE_COMMIT` are
 internal markers the launcher passes to its server child; do not set them. See
-`bb guide machines` for the `bb updates` commands.
+`pult guide machines` for the `pult updates` commands.
 
 Settings → Updates shows the **Server** row for both standalone servers and servers
 hosted by the desktop app. **Update** downloads the release and restarts the
@@ -237,7 +237,7 @@ server, using the hosting desktop's native updater when applicable. It asks
 before interrupting running threads and checks again when the download finishes.
 A separate **Desktop** row appears when the viewing desktop needs attention and
 is not the desktop hosting the server. The same server update is available with
-`bb updates app apply` and `sdk.system.applyAppUpdate`.
+`pult updates app apply` and `sdk.system.applyAppUpdate`.
 
 Desktop update capability is an additive `desktopUpdateSupported: true` field in
 `SystemAppUpdateStatus`. The legacy `support` value remains
@@ -252,56 +252,56 @@ change the host-daemon protocol.
 
 | Key                            | Set with                                           | When to set             | Used for                                                                                                                                                                                                                                                                                                                            |
 | ------------------------------ | -------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BB_APP_URL`                   | `bb-app config`                                    | Optional for remote use | Human-facing app URL used for generated links, allowed browser origins, and the allowed DNS hostname for requests. Leave empty for local-only use. Live when set with `bb-app config`.                                                                                                                                              |
-| `BB_EXTERNAL_URL`              | `bb-app env`, or environment                       | Startup-only            | Internet-facing HTTPS base URL for generated public links; the fallback for `machineServerUrl`.                                                                                                                                                                                                                                     |
-| `BB_MARKETPLACE_URL`           | `bb-app env`, or environment                       | Startup-only testing    | Manifest URL of the reserved `bb-community` marketplace. Default `https://getbb.app/marketplace/v2/marketplace.json` (falls back to v1 on 404); a custom URL is requested without fallback. Changes only `bb-community`.                                                                                                            |
-| `BB_SERVER_URL`                | `bb-app config`                                    | Remote CLI/host use     | Server targeted by the standalone `bb` CLI and `host-daemon` commands on this machine. Defaults to `http://127.0.0.1:38886`. It does not change where `npx bb-app` binds.                                                                                                                                                           |
-| `BB_SERVER_BIND_HOST`          | `bb-app env`, environment, or `--server-bind-host` | Startup-only            | Server listener host: `127.0.0.1` (default) or `0.0.0.0`. Not a `bb-app config` key. See [Startup Flags](#startup-flags).                                                                                                                                                                                                           |
-| `BB_SERVER_PORT`               | `bb-app env`, environment, or `--server-port`      | Startup-only            | HTTP listener port. Defaults to `38886`.                                                                                                                                                                                                                                                                                            |
-| `BB_HOST_DAEMON_PORT`          | `bb-app env`, environment, or `--host-daemon-port` | Startup-only            | Local host-daemon API port. Defaults to `38887`.                                                                                                                                                                                                                                                                                    |
-| `BB_LOG_LEVEL`                 | `bb-app config`                                    | Startup-only debugging  | `trace`, `debug`, `info`, `warn`, `error`, or `fatal`.                                                                                                                                                                                                                                                                              |
-| `BB_TELEMETRY`                 | `bb-app env`, or environment                       | Startup-only            | `false` always disables anonymous usage telemetry, overriding the `telemetryEnabled` setting.                                                                                                                                                                                                                                       |
-| `BB_SKIP_ONBOARDING`           | Environment                                        | Startup-only            | Default false. `1` marks first-run setup completed at startup when it is not yet, so the setup screen is skipped. Settings → General can still replay it. `pnpm dev`, `pnpm start:worktree`, and `pnpm desktop:worktree` default it to `1`; an explicit `0` retains setup.                                                          |
-| `BB_PERF_DIAGNOSTICS`          | `bb-app env`, environment, or `--perf-diagnostics` | Startup-only            | Default false. Permits the `performanceDiagnostics` experiment; see [Experiments](#experiments).                                                                                                                                                                                                                                    |
-| `BB_QUERY_PLAN_AUDIT`          | Environment                                        | Startup-only debugging  | Default false. `1` logs `Slow SQLite query plan` for each query whose plan walks a large table or picks a weaker index; see [diagnostics](debugging-and-qa.md#slow-sqlite-query-plans). `pnpm dev`, `pnpm start:worktree`, and `pnpm desktop:worktree` default it to `1`. The `performanceDiagnostics` experiment also turns it on. |
-| `BB_CLI_ERROR_LOG`             | Environment of the `bb` process                    | Optional                | `0` stops the CLI recording failed invocations (command path, error code, no argument values) to `<dataDir>/logs/cli-errors.jsonl`. See `bb guide overview`.                                                                                                                                                                        |
-| `BB_ACCOUNT_POOL_PARENT_URL`   | Set automatically by a parent bb server            | Nested bb servers       | Account Pooler hub of the bb server whose thread launched this one. When present the Account Pooler plugin is enabled on first run and proxies to that parent; `bb pool parent isolate` opts out. Not a `bb-app config` key.                                                                                                        |
-| `BB_ACCOUNT_POOL_PARENT_TOKEN` | Set automatically by a parent bb server            | Nested bb servers       | Machine token this nested server presents to the parent hub. Both parent variables must be well formed or proxying stays off.                                                                                                                                                                                                       |
+| `PULT_APP_URL`                   | `pult-app config`                                    | Optional for remote use | Human-facing app URL used for generated links, allowed browser origins, and the allowed DNS hostname for requests. Leave empty for local-only use. Live when set with `pult-app config`.                                                                                                                                              |
+| `PULT_EXTERNAL_URL`              | `pult-app env`, or environment                       | Startup-only            | Internet-facing HTTPS base URL for generated public links; the fallback for `machineServerUrl`.                                                                                                                                                                                                                                     |
+| `PULT_MARKETPLACE_URL`           | `pult-app env`, or environment                       | Startup-only testing    | Manifest URL of the reserved `bb-community` marketplace. Default `https://getbb.app/marketplace/v2/marketplace.json` (falls back to v1 on 404); a custom URL is requested without fallback. Changes only `bb-community`.                                                                                                            |
+| `PULT_SERVER_URL`                | `pult-app config`                                    | Remote CLI/host use     | Server targeted by the standalone `pult` CLI and `host-daemon` commands on this machine. Defaults to `http://127.0.0.1:38886`. It does not change where `npx pult-app` binds.                                                                                                                                                           |
+| `PULT_SERVER_BIND_HOST`          | `pult-app env`, environment, or `--server-bind-host` | Startup-only            | Server listener host: `127.0.0.1` (default) or `0.0.0.0`. Not a `pult-app config` key. See [Startup Flags](#startup-flags).                                                                                                                                                                                                           |
+| `PULT_SERVER_PORT`               | `pult-app env`, environment, or `--server-port`      | Startup-only            | HTTP listener port. Defaults to `38886`.                                                                                                                                                                                                                                                                                            |
+| `PULT_HOST_DAEMON_PORT`          | `pult-app env`, environment, or `--host-daemon-port` | Startup-only            | Local host-daemon API port. Defaults to `38887`.                                                                                                                                                                                                                                                                                    |
+| `PULT_LOG_LEVEL`                 | `pult-app config`                                    | Startup-only debugging  | `trace`, `debug`, `info`, `warn`, `error`, or `fatal`.                                                                                                                                                                                                                                                                              |
+| `PULT_TELEMETRY`                 | `pult-app env`, or environment                       | Startup-only            | `false` always disables anonymous usage telemetry, overriding the `telemetryEnabled` setting.                                                                                                                                                                                                                                       |
+| `PULT_SKIP_ONBOARDING`           | Environment                                        | Startup-only            | Default false. `1` marks first-run setup completed at startup when it is not yet, so the setup screen is skipped. Settings → General can still replay it. `pnpm dev`, `pnpm start:worktree`, and `pnpm desktop:worktree` default it to `1`; an explicit `0` retains setup.                                                          |
+| `PULT_PERF_DIAGNOSTICS`          | `pult-app env`, environment, or `--perf-diagnostics` | Startup-only            | Default false. Permits the `performanceDiagnostics` experiment; see [Experiments](#experiments).                                                                                                                                                                                                                                    |
+| `PULT_QUERY_PLAN_AUDIT`          | Environment                                        | Startup-only debugging  | Default false. `1` logs `Slow SQLite query plan` for each query whose plan walks a large table or picks a weaker index; see [diagnostics](debugging-and-qa.md#slow-sqlite-query-plans). `pnpm dev`, `pnpm start:worktree`, and `pnpm desktop:worktree` default it to `1`. The `performanceDiagnostics` experiment also turns it on. |
+| `PULT_CLI_ERROR_LOG`             | Environment of the `pult` process                    | Optional                | `0` stops the CLI recording failed invocations (command path, error code, no argument values) to `<dataDir>/logs/cli-errors.jsonl`. See `pult guide overview`.                                                                                                                                                                        |
+| `PULT_ACCOUNT_POOL_PARENT_URL`   | Set automatically by a parent pult server            | Nested Pult servers       | Account Pooler hub of the pult server whose thread launched this one. When present the Account Pooler plugin is enabled on first run and proxies to that parent; `pult pool parent isolate` opts out. Not a `pult-app config` key.                                                                                                        |
+| `PULT_ACCOUNT_POOL_PARENT_TOKEN` | Set automatically by a parent pult server            | Nested Pult servers       | Machine token this nested server presents to the parent hub. Both parent variables must be well formed or proxying stays off.                                                                                                                                                                                                       |
 
-BB accepts request hosts that are `localhost`, IP addresses (including LAN and
+Pult accepts request hosts that are `localhost`, IP addresses (including LAN and
 Tailscale IPs), the address of an available machine access provider (such as
 the Tailscale plugin's `https://<machine>.<tailnet>.ts.net` once Serve is set
-up), or the hostname in `BB_APP_URL`. For a custom DNS name or
-reverse proxy, set `BB_APP_URL` (for example `https://bb.example.com`) before
+up), or the hostname in `PULT_APP_URL`. For a custom DNS name or
+reverse proxy, set `PULT_APP_URL` (for example `https://pult.example.com`) before
 connecting, including from the CLI or SDK; a matching `Host`/`Origin` or
 `X-Forwarded-Host` cannot authorize an unconfigured name. A proxy can preserve
-the configured host or forward to localhost. bb connect needs no additional
+the configured host or forward to localhost. Pult connect needs no additional
 configuration.
 
 ## General settings
 
-`idleProviderSessionTimeoutMinutes` (default `30`) sets how long an agent can sit idle after its last turn before every machine stops its provider process to free memory. Allowed values are `0` (ASAP), `5`, `10`, `30`, and `60`. Use Settings → Providers → Configuration → Release idle agent sessions, `bb settings general idleProviderSessionTimeoutMinutes 5`, or SDK `system.updateGeneralSettings({ ...config.generalSettings, idleProviderSessionTimeoutMinutes: 5 })`. Read `config` with `system.config()` or inspect the value with `bb settings show`. Changes apply live and on reconnect. Machines check every five minutes, so release can take up to five minutes beyond the timeout. Only restorable sessions without active, pending, or background work are eligible; threads keep their history and resume on the next message. Manual `bb thread stop` still works. This is not a memory or loaded-process limit.
+`idleProviderSessionTimeoutMinutes` (default `30`) sets how long an agent can sit idle after its last turn before every machine stops its provider process to free memory. Allowed values are `0` (ASAP), `5`, `10`, `30`, and `60`. Use Settings → Providers → Configuration → Release idle agent sessions, `pult settings general idleProviderSessionTimeoutMinutes 5`, or SDK `system.updateGeneralSettings({ ...config.generalSettings, idleProviderSessionTimeoutMinutes: 5 })`. Read `config` with `system.config()` or inspect the value with `pult settings show`. Changes apply live and on reconnect. Machines check every five minutes, so release can take up to five minutes beyond the timeout. Only restorable sessions without active, pending, or background work are eligible; threads keep their history and resume on the next message. Manual `pult thread stop` still works. This is not a memory or loaded-process limit.
 
-Server-wide preferences, stored in the bb database and applied live to every
-client. Set them in Settings, with `bb settings general <key> <value>`, or with
+Server-wide preferences, stored in the Pult database and applied live to every
+client. Set them in Settings, with `pult settings general <key> <value>`, or with
 SDK `system.updateGeneralSettings`, which takes the full settings object (read
-the current `generalSettings` and change one key). See `bb guide customization`
+the current `generalSettings` and change one key). See `pult guide customization`
 for the command surface.
 
 | Key                                                                        | Default                             | Effect                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | -------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `showDiagnosticEvents`                                                     | `false` in all builds               | Settings → General → Privacy & diagnostics → Show diagnostic events. Shows provider environment resolution and raw provider events bb does not yet understand in the timeline. Warnings, errors, and model fallback stay visible. Hidden diagnostics do not count toward timeline event or byte limits.                                                                                                                                                                                                                                        |
+| `showDiagnosticEvents`                                                     | `false` in all builds               | Settings → General → Privacy & diagnostics → Show diagnostic events. Shows provider environment resolution and raw provider events Pult does not yet understand in the timeline. Warnings, errors, and model fallback stay visible. Hidden diagnostics do not count toward timeline event or byte limits.                                                                                                                                                                                                                                        |
 | `steerActiveThreadOnEnter`                                                 | `true`                              | Settings → General → Default thread followup behavior, when no typeahead suggestion is active. `true` ("Steer"): Enter sends to the agent during its current run and Mod+Enter queues the message until the agent stops; `false` ("Queue") swaps them. Installs with saved settings or work from before the setting were migrated once to `false`.                                                                                                                                                                                             |
 | `confirmThreadArchive`                                                     | `true`                              | Settings → General → Thread archive confirmation. `false` archives a thread and its children in the app without a confirmation popup; the toast still offers Undo. CLI and SDK archives never prompt.                                                                                                                                                                                                                                                                                                                                          |
-| `keepHistoryAfterContextClear`                                             | `false`                             | Settings → General → Show messages from before a context clear. When `false`, a thread's timeline, conversation outline, and message lookup start at its latest `Context cleared` boundary; `true` keeps earlier messages, which load on scroll and appear in the outline and `bb thread log --message`. Clearing always starts a fresh provider conversation and resets the context meter.                                                                                                                                                    |
+| `keepHistoryAfterContextClear`                                             | `false`                             | Settings → General → Show messages from before a context clear. When `false`, a thread's timeline, conversation outline, and message lookup start at its latest `Context cleared` boundary; `true` keeps earlier messages, which load on scroll and appear in the outline and `pult thread log --message`. Clearing always starts a fresh provider conversation and resets the context meter.                                                                                                                                                    |
 | `summarizeShellCommands`                                                   | `true`                              | Settings → General → Summarize shell commands. `true` titles a shell command that runs `ls`, `find`, `grep`, `rg`, `cat`, `head`, `tail`, `nl`, or `sed -n` with a summary such as `Searched for X`, and the row does not expand. `false` titles every shell command row with its command (`Running …`, `Ran …`), expands it to the command and its output, and counts it as a command in step summaries. Native read and search tool rows keep their titles.                                                                                  |
-| `streamerMode`                                                             | `false`                             | Settings → General. Hides every `customModels` entry from the web and mobile pickers, `bb provider models`, and `sdk.providers.models`, for example before a screen share. Entries stay in `config.json`; a thread that names a hidden model still runs, and default model resolution keeps the full list, so a provider whose only models are custom still starts. A composer whose stored selection is hidden falls back to the provider default and records it on the next send; reselect the custom model after turning streamer mode off. |
+| `streamerMode`                                                             | `false`                             | Settings → General. Hides every `customModels` entry from the web and mobile pickers, `pult provider models`, and `sdk.providers.models`, for example before a screen share. Entries stay in `config.json`; a thread that names a hidden model still runs, and default model resolution keeps the full list, so a provider whose only models are custom still starts. A composer whose stored selection is hidden falls back to the provider default and records it on the next send; reselect the custom model after turning streamer mode off. |
 | `allowFastServiceTier`                                                     | `true`                              | Settings → Providers. `false` hides the service tier control and runs every new turn at the default tier, including explicit requests for another tier (`fast`, Codex `ultrafast`, or any tier a provider lists), automations, and queued messages. Completed turns and project defaults saved while off keep the default tier.                                                                                                                                                                                                                |
-| `managedBranchPrefix`                                                      | `bb/`                               | Settings → General → New branch prefix. Prefix for branches bb creates for worktrees and new checkout branches (`bb/fix-login-flow-thr_ab12cd34ef`); empty for none. At most 64 characters and must start a valid git branch name (no space or leading `-`). Existing branches and worktrees keep their names.                                                                                                                                                                                                                                 |
+| `managedBranchPrefix`                                                      | `pult/`                               | Settings → General → New branch prefix. Prefix for branches Pult creates for worktrees and new checkout branches (`pult/fix-login-flow-thr_ab12cd34ef`); empty for none. At most 64 characters and must start a valid git branch name (no space or leading `-`). Existing branches and worktrees keep their names.                                                                                                                                                                                                                                 |
 | `threadTitleInstructions`                                                  | `""`                                | Settings → AI services → Thread title rules. Naming rules added to the thread title prompt, such as `<project> · <task in 2–5 words>`; they override the default style, length, and language guidance. At most 2000 characters. Empty keeps the default style.                                                                                                                                                                                                                                                                                 |
 | `providerOrder`                                                            | `[]`                                | Settings → Providers (move a provider up or down). JSON list of provider ids that lead the picker, such as `'["claude-code","codex"]'`; unlisted ids follow in plugin install order and unknown ids are ignored.                                                                                                                                                                                                                                                                                                                               |
 | `defaultProviderId`                                                        | `null`                              | Settings → Providers. Provider for new threads when neither caller nor project chose one; `null` means the first available provider in picker order.                                                                                                                                                                                                                                                                                                                                                                                           |
-| `telemetryEnabled`                                                         | `true`                              | Settings → General → Privacy & diagnostics → Share anonymous usage data. Takes effect immediately; `BB_TELEMETRY=false` overrides it.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `telemetryEnabled`                                                         | `true`                              | Settings → General → Privacy & diagnostics → Share anonymous usage data. Takes effect immediately; `PULT_TELEMETRY=false` overrides it.                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `earlyAdopter`                                                             | `false`                             | Settings → Experiments → Become an early adopter. Turns on experiments marked Early adopter unless you set them yourself; see [Experiments](#experiments).                                                                                                                                                                                                                                                                                                                                                                                     |
 | `machineServerUrl`, `defaultMachineAccess`, `machineGitCredentialsEnabled` | See [Multi-machine](#multi-machine) | Machine access and credential forwarding.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
@@ -318,7 +318,7 @@ setting and attaches to its running shell. Other clients always use xterm.js.
 (`terminalCopyOnSelect`, default `true`) copies completed terminal selections
 exactly and shows a "Selection copied" notification. Selections in messages,
 files, and prompt editors are unchanged. Disable it with
-`bb settings general terminalCopyOnSelect off` or SDK
+`pult settings general terminalCopyOnSelect off` or SDK
 `system.updateGeneralSettings`, preserving the other general settings.
 The server persists it across windows and restarts; older clients that omit it
 preserve the saved value. Explicit Copy/Paste remain available when it is off.
@@ -350,17 +350,17 @@ shortcuts for a connected Magic Keyboard.
 stays visible) or `flat` (every step stays visible, as while the turn ran). A
 provider without an entry uses its registration's `completedTurnDisplay`
 default: Claude Code is `flat`, other first-party providers `collapse`. It
-applies to existing threads, the outline, and `bb thread log`. Set it with
-`bb settings completed-turns <provider-id> <collapse|flat|default>`, where
-`default` removes the entry; `bb settings completed-turns` lists every
+applies to existing threads, the outline, and `pult thread log`. Set it with
+`pult settings completed-turns <provider-id> <collapse|flat|default>`, where
+`default` removes the entry; `pult settings completed-turns` lists every
 provider's current display.
 
 **Setup guide.** A new install opens a first-run setup guide (connect an agent,
 add projects, pick plugins, set up devices). `onboardingCompletedAt` records
-when it was finished or skipped; `bb settings replay-onboarding`, or Settings →
+when it was finished or skipped; `pult settings replay-onboarding`, or Settings →
 General → Setup guide, clears it so the guide shows again. The projects step
-lists what `bb project discover` and
-`bb.sdk.hosts.experimental_discoverRepos({ hostId })` return.
+lists what `pult project discover` and
+`pult.sdk.hosts.experimental_discoverRepos({ hostId })` return.
 Every install gets the same guide. `GET /api/v1/system/setup-guide` stays for
 older apps and always returns `{ "variant": "new" }`.
 
@@ -377,14 +377,14 @@ first-send events through `POST /api/v1/system/telemetry/events`
 `onboarding_sign_in`, `onboarding_left`, `onboarding_error`, `new_thread_submit` (started,
 accepted, or failed),
 `plugin_creation_started` (no properties; sent when you choose New plugin in
-the app or run `bb plugin new`, so it records intent, not a finished plugin),
+the app or run `pult plugin new`, so it records intent, not a finished plugin),
 and `release_notes_opened` from Settings → Updates (`view` `inline` when the
-notes open under the bb row, `web` for the full notes on getbb.app).
+notes open under the Pult row, `web` for the full notes on getbb.app).
 `onboarding_operation` records setup-guide work by `operation`: `import`
 (selected repos imported together, or one folder added through "Add a folder
 that isn't listed", with `item_count` 1), `remote_access` (`started` when
 getbb.app sign-in starts, a pairing code is submitted, or Turn on is pressed,
-not when the bb connect panel is merely opened), and `add_machine` (`started`
+not when the Pult connect panel is merely opened), and `add_machine` (`started`
 when the machine setup command is shown). Continue on the projects
 step counts as completed only when a project was selected or added during the
 guide (by either route), and Continue on the plugins step only when a featured
@@ -443,7 +443,7 @@ once per guide, in either guide, when the page unloads (the browser's
 guide is open and before `onboarding_finished`; switching tabs or apps doesn't
 count. It goes as a keepalive request so it survives the unload. In the
 desktop app, closing the window sends it, but quitting the app while a guide
-is open may not when the app runs its own bb server, which stops before the
+is open may not when the app runs its own pult server, which stops before the
 window unloads.
 `onboarding_error` (`step`, the step on screen, `entry`, and `kind`) is sent
 while a guide is open, in either guide, when the app hits an error: `render`
@@ -451,7 +451,7 @@ while a guide is open, in either guide, when the app hits an error: `render`
 uncaught error anywhere in the app window), or `unhandled_rejection` (an
 unhandled promise rejection). It is sent at most once per `kind` and step and
 at most five times per guide, and carries no error message, stack, or file
-name. Crashes of the desktop app's main process, the bb server, or a machine's
+name. Crashes of the desktop app's main process, the pult server, or a machine's
 host daemon aren't reported.
 A failed `new_thread_submit` adds `failure_reason` (`host_unavailable`,
 `timed_out`, `not_found`, `permission`, or `other`), from the same mapping as
@@ -474,40 +474,40 @@ sign-in failed, with `failure_detail` `login_failed`), `no_host`, `not_found`
 `host_unavailable`, `timed_out`, `not_found`, `permission`, or `other` when
 its terminal couldn't be created. A sign-in that couldn't start records only
 `failed`, without `started`.
-`bb plugin new` sends `plugin_creation_started` with `app_surface` `api`, skips
-it inside a bb agent thread (so an agent acting on New plugin isn't counted
-twice), and skips it silently when no bb server answers within 2 seconds. The
+`pult plugin new` sends `plugin_creation_started` with `app_surface` `api`, skips
+it inside a Pult agent thread (so an agent acting on New plugin isn't counted
+twice), and skips it silently when no pult server answers within 2 seconds. The
 route accepts only allow-listed events and values, plus a
 `release_version` of digits and dots (such as `0.47.0`): no custom provider ids,
 account details, prompts, release-note text, project or file names, terminal
 output, error messages, or session ids. Sign-in `exited` means the command exited before
 readiness was observed, not that authentication succeeded; `new_thread_submit`
 `accepted` means the thread was created, not that the provider answered.
-By default (`BB_FF_INITIATOR_TELEMETRY=false` turns it off), `thread_created` and `user_message_sent` also carry
+By default (`PULT_FF_INITIATOR_TELEMETRY=false` turns it off), `thread_created` and `user_message_sent` also carry
 `initiator`: `user`, `agent`, `automation` (started by the automations
-plugin), `plugin` (any other plugin), or `system` (bb's own retries and follow-ups). Sends from a plugin carry its ID (the plugin SDK adds `originPluginId`), so automation
-runs into an existing thread report `automation`. `bb thread spawn` run inside a thread
+plugin), `plugin` (any other plugin), or `system` (Pult's own retries and follow-ups). Sends from a plugin carry its ID (the plugin SDK adds `originPluginId`), so automation
+runs into an existing thread report `automation`. `pult thread spawn` run inside a thread
 sends that thread as `senderThreadId`; the new thread reports `agent` when the sender has a
 turn running, and `user` otherwise.
 
-Resume interrupted threads after a restart is available in Settings → General (default off). Toggle it with `bb settings general resumeThreadsAfterRestart true` or `false`, or through the SDK’s `system.updateGeneralSettings`. Existing experiment opt-ins are preserved.
+Resume interrupted threads after a restart is available in Settings → General (default off). Toggle it with `pult settings general resumeThreadsAfterRestart true` or `false`, or through the SDK’s `system.updateGeneralSettings`. Existing experiment opt-ins are preserved.
 
 - `resumeThreadsAfterRestart` resumes threads a
-  restart cut off. When a machine's daemon comes back as a new process (bb
+  restart cut off. When a machine's daemon comes back as a new process (pult
   quit, crashed, or updated, or the machine restarted), the server marks the
   turns it was running as interrupted (`host-daemon-restarted`) and the
   background tasks it was tracking as stopped, as before, and then queues a
-  retry with reason "bb restarted", scheduled 5 seconds out (the queue sweep
+  retry with reason "Pult restarted", scheduled 5 seconds out (the queue sweep
   sends it on its next pass after that), for:
   - each running turn it cut off;
   - each idle thread with background work the restart stopped, such as a
     background command its agent was waiting on (the retry re-runs the
     thread's latest turn).
 
-  The retry is the same row as `bb thread retry`, titled "Resume after bb
-  restarted" in the app's queue and in `bb thread queue list`. When the provider had
+  The retry is the same row as `pult thread retry`, titled "Resume after Pult
+  restarted" in the app's queue and in `pult thread queue list`. When the provider had
   accepted the turn's input, it sends an agent-only message instead of
-  "Please continue.": it says bb restarted, names the command the turn was
+  "Please continue.": it says Pult restarted, names the command the turn was
   running and any background work the restart stopped (command and
   description, one per line when there are several, up to ten), says the
   restart, not the user, cut them off, and asks the agent to check their
@@ -517,13 +517,13 @@ Resume interrupted threads after a restart is available in Settings → General 
   resumed, and a turn is not retried again once its retry chain reaches
   attempt 4 (three restarts in a row). A child thread that resumes does not notify its parent
   that it was interrupted; the parent hears when the child finishes.
-  `bb thread wait` keeps waiting on a thread whose resume is queued.
-  Updating bb counts as a restart, so threads that Update now (or
-  `bb updates app apply --yes`) cuts resume after the update. With the
+  `pult thread wait` keeps waiting on a thread whose resume is queued.
+  Updating Pult counts as a restart, so threads that Update now (or
+  `pult updates app apply --yes`) cuts resume after the update. With the
   setting on, the Update now dialog, the CLI prompt, and the
-  `threads_running` error say "Updating restarts bb, and they resume after
+  `threads_running` error say "Updating restarts Pult, and they resume after
   the update" instead of "interrupts them".
-  The setting also makes every queued retry, including `bb thread retry` and
+  The setting also makes every queued retry, including `pult thread retry` and
   provider-retry ones, go first: a new retry row is placed at the front of the
   thread's queue, and while a live retry (not Not sent, not exhausted) is
   queued, the queue does not automatically send the thread's other rows; one
@@ -540,21 +540,21 @@ Thread titles (and the branch names built from them), commit messages, and
 voice transcripts come from AI services that plugins register. Each task
 (`thread-title`, `commit-message`, `voice`) is `automatic` (default), `off`,
 or a service id; set it in Settings → AI services or with
-`bb settings ai-services set <task> <value> [--plugin <plugin-id>]` (see
-`bb guide customization`). Automatic tries bb cloud (the `bb-ai` plugin, for a
-signed-in bb account) first, then every other registered service supporting
+`pult settings ai-services set <task> <value> [--plugin <plugin-id>]` (see
+`pult guide customization`). Automatic tries Pult cloud (the `pult-ai` plugin, for a
+signed-in Pult account) first, then every other registered service supporting
 the task in lexicographic order of plugin id and service id; unavailable
 services and failed requests fall through. A picked service is used alone; if
 it fails, titles fall back to the start of the prompt and commits to
-`bb: automated commit`. `bb ai off|on` turns bb cloud off and on; see the
-`bb-cloud-ai` skill.
+`pult: automated commit`. `pult ai off|on` turns Pult cloud off and on; see the
+`pult-cloud-ai` skill.
 
-The removed `BB_INFERENCE`, `BB_INFERENCE_FALLBACK`, and `BB_TRANSCRIPTION`
-keys are ignored with a warning in `~/.bb/config.json`, and `bb-app config set`
+The removed `PULT_INFERENCE`, `PULT_INFERENCE_FALLBACK`, and `PULT_TRANSCRIPTION`
+keys are ignored with a warning in `~/.pult/config.json`, and `pult-app config set`
 refuses them.
 
-bb accepts voice recordings up to 25 MB; a service may set a lower limit, and
-Codex transcribes up to 20 MB and bb cloud up to 10 MB. With a ChatGPT
+Pult accepts voice recordings up to 25 MB; a service may set a lower limit, and
+Codex transcribes up to 20 MB and Pult cloud up to 10 MB. With a ChatGPT
 subscription login, Codex transcription can be blocked by Cloudflare bot
 protection on some networks; run `codex login --with-api-key` on the primary
 machine or pick another voice service.
@@ -568,7 +568,7 @@ recording waveform and a list of inputs; the preview is not saved or
 transcribed, and closing preferences releases it.
 
 The microphone preference is client-local: localStorage
-`bb.voiceInput.audioInputDeviceId` holds the selected browser `MediaDevices`
+`pult.voiceInput.audioInputDeviceId` holds the selected browser `MediaDevices`
 device id. Select System default to follow system microphone changes; the
 choice does not change which service transcribes. Recording tries the
 preferred device, then the system default, then other available inputs for
@@ -588,9 +588,9 @@ never stop recording or switch microphones automatically.
 
 ## Themes
 
-`bb theme` controls CSS-variable overrides for the app palette and typography
-(see `bb guide customization`). Custom themes live at
-`<bb-data-dir>/theme/<name>/theme.css`, with optional `pierre-dark.json` and
+`pult theme` controls CSS-variable overrides for the app palette and typography
+(see `pult guide customization`). Custom themes live at
+`<pult-data-dir>/theme/<name>/theme.css`, with optional `pierre-dark.json` and
 `pierre-light.json` code themes.
 
 The typography tokens are mode-independent and belong in the `:root, .light`
@@ -607,13 +607,13 @@ Always end font stacks with a generic fallback such as `sans-serif` or
 
 ## Keyboard Shortcuts
 
-Settings → Keyboard, `bb settings keyboard set|reset`, and SDK
+Settings → Keyboard, `pult settings keyboard set|reset`, and SDK
 `system.updateKeyboardSettings` store per-command overrides in the server
 database, applied live to every window, including desktop menu accelerators.
 Reset removes an override so future releases can update the default; `disabled`
 unbinds a command. Overrides may be scoped to `mac`, `windows`, or `linux`. Plugin
 commands bind as `plugin:<plugin-id>/<command-id>`. See
-`bb guide customization` for scoping and plugin-binding rules.
+`pult guide customization` for scoping and plugin-binding rules.
 
 A focused terminal keeps the keys a shell reads: keys without Ctrl, Alt or
 Cmd (Escape, Enter, arrows, typing) and plain Ctrl+letter, Ctrl+Space, Ctrl+[,
@@ -623,7 +623,7 @@ reach the shell even when a command is bound to them, so on Windows and Linux
 other bound shortcut, including function keys and Ctrl+Shift, Alt or Cmd
 chords, runs its command from the terminal.
 
-`showKeyboardHints` (default `true`; `bb settings keyboard hints <true|false>`)
+`showKeyboardHints` (default `true`; `pult settings keyboard hints <true|false>`)
 shows delayed shortcut badges while the modifier is held; shortcuts work
 either way.
 
@@ -637,7 +637,7 @@ untouched. Previous and next thread use `Mod+Shift+[/]` on desktop and
 `history.back` / `history.forward` (Go back / Go forward) do the same thing
 as the sidebar's back and forward arrows: they move through the pages opened
 in the current window, like browser history. They use `Mod+[` / `Mod+]` on
-desktop and the web; in the browser, bb handles the key instead of the
+desktop and the web; in the browser, Pult handles the key instead of the
 browser's own Back while it has somewhere to go. At either end the desktop app
 does nothing, while the web app leaves the key to the browser's own Back or
 Forward. The commands appear in the command palette only when there is
@@ -710,26 +710,26 @@ the current model's supported efforts from low to high.
 
 ## Client SSH Targets
 
-`~/.bb/client.json` is local to the machine showing the UI; the remote server
+`~/.pult/client.json` is local to the machine showing the UI; the remote server
 does not read it. It maps a server and work host to an SSH target (the value
 that works after `ssh`, such as `devbox`, `user@devbox`, or a `Host` entry in
 `~/.ssh/config`) so the local helper can open remote paths in local editors and
 terminals. Without a helper, local editor actions are unavailable.
 
 ```bash
-npx bb-app client ssh-target set https://bb.example.test devbox --host-id host_abc
-npx bb-app client ssh-target list
-npx bb-app client ssh-target remove https://bb.example.test --host-id host_abc
+npx pult-app client ssh-target set https://pult.example.test devbox --host-id host_abc
+npx pult-app client ssh-target list
+npx pult-app client ssh-target remove https://pult.example.test --host-id host_abc
 ```
 
-Use `--host-id` (from `bb machine list`) when the server has more than one
+Use `--host-id` (from `pult machine list`) when the server has more than one
 machine. Without it, `set` auto-selects the single machine and `remove` removes
 every mapping for that server.
 
 ```json
 {
   "servers": {
-    "https://bb.example.test": {
+    "https://pult.example.test": {
       "hosts": {
         "host_abc": {
           "sshAuthority": "devbox"
@@ -743,14 +743,14 @@ every mapping for that server.
 ## Provider availability
 
 The core `disabledProviderIds` list disables individual providers by id. Change
-it from a provider row's menu in Settings → Providers, `bb provider
+it from a provider row's menu in Settings → Providers, `pult provider
 disable|enable <id>`, or `sdk.providers.setEnabled`; a general-settings save
 cannot change it. A disabled provider is hidden from pickers and
-`bb provider list`, and new turns, sessions, queued messages, and automations
+`pult provider list`, and new turns, sessions, queued messages, and automations
 on it are rejected; its plugin, sibling providers, CLI, and threads are kept.
 Enable removes the id, restoring automatic discovery, and enables the
 supplying plugin if needed. Uninstalling a plugin forgets its providers'
-disabled state. See `bb guide providers`.
+disabled state. See `pult guide providers`.
 
 ## Custom ACP Agents
 
@@ -758,14 +758,14 @@ Add your own ACP agent through the ACP providers plugin's `customAgents`
 setting, a JSON array, in Settings → Plugins → ACP providers or:
 
 ```bash
-bb plugin config provider-acp set customAgents '[
+pult plugin config provider-acp set customAgents '[
   {"id": "amp", "displayName": "Amp", "command": "amp", "args": ["acp"]}
 ]'
 ```
 
 Each entry needs `id` (lowercase letters, digits, and dashes), `displayName`,
-and `command`. bb derives the provider id `acp-<id>`, which never changes once
-a thread has used it. `cursor` is reserved; an entry with an id bb lists only
+and `command`. Pult derives the provider id `acp-<id>`, which never changes once
+a thread has used it. `cursor` is reserved; an entry with an id Pult lists only
 where the agent is installed (`opencode`, `omp`, `grok`, `hermes-agent`)
 replaces the shipped agent and keeps its `nativeSkillRoots` unless it sets its
 own. Optional fields: `args`, `env`, `cwd`, `modelCli` (CLI model listing and
@@ -773,7 +773,7 @@ selection), `reasoningCli` (launch-time reasoning flags), `nativeReasoning`
 (ACP `session/set_config_option` reasoning), `nativeSkillRoots`
 (`{"user": [...], "project": [...]}` relative paths; an entry is a path or
 `{"path": ..., "recursive": true, "ancestors": true}`), `permissionCli`
-(permission-mode launch flags), `supportsManualCompaction` (bb hides
+(permission-mode launch flags), `supportsManualCompaction` (Pult hides
 `/compact` otherwise), `providerUsage`, and `dialect` (`cursor`, `opencode`,
 `omp`, or `grok`).
 
@@ -783,16 +783,16 @@ key in `config.json` is no longer read. Known agents, OpenCode launch settings,
 and OpenCode Go usage are covered by the `acp-provider` skill.
 
 Agents from the official ACP registry can be added in the same settings
-section or with `bb acp registry`, `bb acp add <agent-id>`, and
-`bb acp remove <agent-id>`. An added agent is a `customAgents` entry running
+section or with `pult acp registry`, `pult acp add <agent-id>`, and
+`pult acp remove <agent-id>`. An added agent is a `customAgents` entry running
 the registry's `npx` or `uvx` package on the thread's host.
 
 ## Custom Models
 
 Register extra picker models with top-level `customModels` in
-`~/.bb/config.json`, for a model the provider accepts but does not list. There
-is no set/unset CLI: edit the JSON, then run `npx bb-app config refresh` or
-restart bb. `bb-app config list` prints the entries.
+`~/.pult/config.json`, for a model the provider accepts but does not list. There
+is no set/unset CLI: edit the JSON, then run `npx pult-app config refresh` or
+restart Pult. `pult-app config list` prints the entries.
 
 ```json
 {
@@ -808,9 +808,9 @@ restart bb. `bb-app config list` prints the entries.
 ```
 
 `providerId` accepts `codex`, `claude-code`, `pi`, `acp-cursor`, or any
-`acp-*` provider id. `displayName` is optional. bb skips an invalid entry with
+`acp-*` provider id. `displayName` is optional. Pult skips an invalid entry with
 a warning. Entries appear after the provider's own catalog in the model picker
-and `bb provider models`; the provider catalog wins on an id collision, and
+and `pult provider models`; the provider catalog wins on an id collision, and
 `streamerMode` hides them. An entry only makes the id selectable:
 `claude-code` and `codex` accept unlisted ids, an ACP agent can reject one at
 session start, and OpenCode rejects ids outside its own catalog, so add
@@ -818,23 +818,23 @@ OpenCode models (and default agents) to the OpenCode config instead.
 
 ## Agent Instructions
 
-bb appends user-level and workspace-level instructions to every
+Pult appends user-level and workspace-level instructions to every
 provider-backed thread's system prompt when a provider session starts:
 
 - `<dataDir>/AGENTS.md` for defaults across projects.
-- `<workspace>/.bb/AGENTS.md` for repo-specific guidance.
+- `<workspace>/.pult/AGENTS.md` for repo-specific guidance.
 
 When both exist, the data-dir file comes first. An empty or whitespace-only
-file is treated as absent. bb injects these itself, so they apply to every
+file is treated as absent. Pult injects these itself, so they apply to every
 provider; provider-native files such as a repo-root `AGENTS.md` or `CLAUDE.md`
-remain separate. See `bb guide agent-configuration`.
+remain separate. See `pult guide agent-configuration`.
 
 ## Skills
 
 User-level skills live under `<dataDir>/skills/<name>/SKILL.md` (usually
-`~/.bb/skills`). Project skills live under
-`<workspace>/.bb/skills/<name>/SKILL.md`. Enabled plugins contribute
-`skills/<name>/SKILL.md` (relocatable with the manifest's `bb.skills` field).
+`~/.pult/skills`). Project skills live under
+`<workspace>/.pult/skills/<name>/SKILL.md`. Enabled plugins contribute
+`skills/<name>/SKILL.md` (relocatable with the manifest's `pult.skills` field).
 Project skills override user skills, which override plugin skills, by name.
 
 All skill discovery uses the shared skills index. User roots, skill directories,
@@ -846,11 +846,11 @@ entries; files inside skill folders do not count. Supporting files in an
 injected skill tree must remain ordinary files and directories; linking the root
 or `SKILL.md` is supported.
 
-`bb skill list`, the SDK, and the Skills page collapse registrations that share a
+`pult skill list`, the SDK, and the Skills page collapse registrations that share a
 name and identical `SKILL.md` bytes, preferring provider-neutral and user-wide
 registrations. Different contents with the same name, and identical contents under
 different names, remain distinct. Previously issued registration IDs still address
-their original registration. Linked registrations are read-only in bb. Runtime
+their original registration. Linked registrations are read-only in Pult. Runtime
 catalogs collapse skills with the same name and identical trees, and Claude Code
 omits injected copies already visible under the same name in its native user or
 project roots. Selected Codex skills are sent as structured skill inputs with the
@@ -858,14 +858,14 @@ path from Codex's active catalog, matched by catalog name or skill directory nam
 for both starting and steering a turn; a selected skill missing from that
 catalog is sent as plain text only.
 
-Top-level `sharedSkillRoots` in `~/.bb/config.json` adds one provider-neutral
+Top-level `sharedSkillRoots` in `~/.pult/config.json` adds one provider-neutral
 skill collection: `{"user": [...], "project": [...]}` relative paths, resolved
-from the home directory and the workspace. bb indexes them read-only and
-injects selected skills into every provider; bb user and project skills win on
-a name collision. Apply edits with `npx bb-app config refresh`.
+from the home directory and the workspace. Pult indexes them read-only and
+injects selected skills into every provider; Pult user and project skills win on
+a name collision. Apply edits with `npx pult-app config refresh`.
 
-bb also indexes each provider's native skill roots for that provider's `/`
-menu, the Skills page, and `bb skill list`. The shipped provider plugins
+Pult also indexes each provider's native skill roots for that provider's `/`
+menu, the Skills page, and `pult skill list`. The shipped provider plugins
 declare:
 
 | Provider     | User roots                                                                                               | Project roots                                                                                                |
@@ -888,41 +888,41 @@ and Grok's `[skills].paths` in `config.toml` add paths; Grok also reads enabled
 Grok and Claude-compatible plugin skills.
 
 Only providers that are enabled and installed on the host are indexed, the
-same set `bb provider list` shows. Each listed skill's `providers` names every
+same set `pult provider list` shows. Each listed skill's `providers` names every
 one of them that reads its file. Several providers can read the same file, for
 example one under `~/.agents/skills` or `~/.claude/skills`, or a Claude Code
 plugin skill that Grok also loads. The Skills page lists such a skill once as
-Shared, and under each of those providers in the Provider filter; `bb skill
-list` prints `shared`. bb skills and configured shared roots have an empty
-`providers` list and are listed as bb.
+Shared, and under each of those providers in the Provider filter; `pult skill
+list` prints `shared`. pult skills and configured shared roots have an empty
+`providers` list and are listed as Pult.
 
 ## Multi-machine
 
 Multi-machine execution lets this server dispatch work to host daemons on
-other machines; it is independent of browser access (Tailscale, bb connect).
+other machines; it is independent of browser access (Tailscale, Pult connect).
 Add, rename, and remove machines in Settings → Machines; see
-`bb guide machines` for the CLI.
+`pult guide machines` for the CLI.
 
 **Permission ceiling.** Each machine has `maxPermissionMode` (default `full`).
 Every thread on that machine is resolved down to the ceiling, and a provider
 that supports no mode under it is refused there. Only an owner session sets it,
 on the machine's page in Settings → Machines; it is deliberately absent from
 the SDK and CLI, and machine credentials cannot change it. Read it with
-`bb machine list --json`.
+`pult machine list --json`.
 
 **Machine server access.** `machineServerUrl` (Settings → Machines → Server URL
 reachable by machines; HTTP or HTTPS without embedded credentials) falls back
-to `BB_EXTERNAL_URL` when unset. `defaultMachineAccess` selects the access
-provider; unset selects the provider of the earliest-installed plugin (bb
+to `PULT_EXTERNAL_URL` when unset. `defaultMachineAccess` selects the access
+provider; unset selects the provider of the earliest-installed plugin (pult
 connect unless it was removed), `tailscale` uses the Tailscale plugin's Serve
 address, and `direct` (Manual) uses your own URL.
 An explicit provider must be installed and available. Set them with
-`bb settings general machineServerUrl <url-or-null>` and
-`bb settings general defaultMachineAccess <provider-id-or-null>`.
+`pult settings general machineServerUrl <url-or-null>` and
+`pult settings general defaultMachineAccess <provider-id-or-null>`.
 
 **Daemon updates.** Machines install the host package from the owning server
 (falling back to npm only when the server has no package route) under the
-machine's bb data directory, so enrollment needs no `sudo`. Installed services
+machine's Pult data directory, so enrollment needs no `sudo`. Installed services
 run with `--auto-update`: daemons follow newer server protocols, never
 downgrade, and retry failures with backoff from 5 seconds to 5 minutes. Remove
 the flag from the launchd plist or systemd user unit and reload the service to
@@ -930,29 +930,29 @@ opt out.
 
 ### Machine installer
 
-`BB_DATA_DIR` on the installer selects the machine's state directory instead of
-`~/.bb-machines/<server-host>`. Enrollment refuses the default `~/.bb` unless its
+`PULT_DATA_DIR` on the installer selects the machine's state directory instead of
+`~/.pult-machines/<server-host>`. Enrollment refuses the default `~/.pult` unless its
 `host-id` already names this machine.
 
 On Linux the installer installs a persistent systemd user service, retrying with
 the runtime path from `loginctl` when the user bus is unavailable and failing
 before enrollment if it still cannot reach it. In containers and on machines
 without systemd as init it runs a detached daemon instead. Set
-`BB_INSTALL_SKIP_SERVICE=1` on the installer command only when running without a
+`PULT_INSTALL_SKIP_SERVICE=1` on the installer command only when running without a
 service is intentional; nothing then restarts the daemon after a reboot.
 
-The installer writes these `config.json` fields; they are managed by bb, not
+The installer writes these `config.json` fields; they are managed by Pult, not
 user knobs. Do not copy, edit, or commit them, and re-add the machine instead of
 changing them:
 
 - `serverUrl`: the server this machine belongs to.
 - `serverHeaders`: private request headers from the access provider, passed to
-  the daemon and its bundled `bb` CLI through `BB_SERVER_HEADERS` (a JSON
+  the daemon and its bundled `pult` CLI through `PULT_SERVER_HEADERS` (a JSON
   string map) for enrollment, HTTP, WebSocket, and proxy requests.
-- `machineCredential` and `connectMachineId`: the legacy bb connect form;
-  `machineCredential` is sent as the `x-bb-connect-machine` header.
+- `machineCredential` and `connectMachineId`: the legacy Pult connect form;
+  `machineCredential` is sent as the `x-pult-connect-machine` header.
 
-These secret fields are omitted from `bb-app config list`.
+These secret fields are omitted from `pult-app config list`.
 
 The Settings → Machines installer assigns each standalone daemon a stable local
 API port, persisted in the machine data directory; its command accepts
@@ -976,9 +976,9 @@ up changes on their next turn.
 
 Values are encrypted with the key in `<dataDir>/machine-environment-key`; back
 it up with the database. Names and notes are public metadata, and settings
-APIs never return values. CLI: `bb machine env list|set|unset [--project <id>]`
+APIs never return values. CLI: `pult machine env list|set|unset [--project <id>]`
 (set reads the value from stdin); SDK: `sdk.system.machineEnvironment` and the
-matching `sdk.projects` methods. See `bb guide machines`.
+matching `sdk.projects` methods. See `pult guide machines`.
 
 **GitHub credential forwarding.** `machineGitCredentialsEnabled` (default
 `true`; the automatic GH_TOKEN switch in Settings → Environment variables)
@@ -995,9 +995,9 @@ setup commands, and terminals.
 Core sidebar and Info panel layout preferences live in a server-side keyed registry shared by every
 window, device, and the CLI. Each key has a typed schema, a default, and a
 revision; a write that names a stale revision gets `409
-ui_preference_conflict`. Read and write them with `bb settings ui
+ui_preference_conflict`. Read and write them with `pult settings ui
 list|get|set|reset` or `sdk.system.uiPreferences` (see
-`bb guide customization`).
+`pult guide customization`).
 
 | Key                                   | Value                                                                                                                                                                                                         |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1007,10 +1007,10 @@ list|get|set|reset` or `sdk.system.uiPreferences` (see
 | `sidebar.visiblePluginPanels`         | Navigation destinations shown, or `null` for every destination                                                                                                                                                |
 | `sidebar.footerOrder`                 | Footer action order                                                                                                                                                                                           |
 | `sidebar.hiddenFooterItems`           | Footer actions moved into More                                                                                                                                                                                |
-| `sidebar.updates.providerCli`         | `true` (default) counts provider CLI updates in the sidebar update button; `false` leaves them out of its count, card, and the card's update button (Settings → Updates and `bb updates` still list them)     |
-| `sidebar.updates.skipped`             | Updates hidden by Skip on the sidebar update card; the button stays hidden until an update outside this list arrives, and `[]` (default) shows it again (Settings → Updates and `bb updates` still list them) |
+| `sidebar.updates.providerCli`         | `true` (default) counts provider CLI updates in the sidebar update button; `false` leaves them out of its count, card, and the card's update button (Settings → Updates and `pult updates` still list them)     |
+| `sidebar.updates.skipped`             | Updates hidden by Skip on the sidebar update card; the button stays hidden until an update outside this list arrives, and `[]` (default) shows it again (Settings → Updates and `pult updates` still list them) |
 | `threadContextCard.pinned`            | `true` (default) keeps a thread pane's thread context card open beside the transcript when the pane is wide enough; `false` opens it only from the header                                                     |
-| `threadContextCard.collapsedSections` | Folded thread context card sections (`<pluginId>/<sectionId>`, or `bb--core/<sectionId>` for bb's own); sections start open and the list is shared by every thread                                            |
+| `threadContextCard.collapsedSections` | Folded thread context card sections (`<pluginId>/<sectionId>`, or `pult--core/<sectionId>` for Pult's own); sections start open and the list is shared by every thread                                            |
 | `infoPanel.collapsedSections`         | Collapsed thread Info panel sections (`commits`, `uncommittedChanges`, `childThreads`, `forks`, `threadStorage`, or `<pluginId>/<sectionId>`)                                                                 |
 
 A legacy `__builtin__` thread list selection resolves to the bundled plugin.
@@ -1074,41 +1074,41 @@ Thread row metadata adds Metadata to the built-in
 thread list's Organize → Rows menu. With it checked (`showRowMetadata`), plugins draw details such as
 GitHub PR Status's pull request number on a line under each thread title.
 
-Updating when idle lets bb update itself once no
+Updating when idle lets Pult update itself once no
 thread is running instead of interrupting them. Settings → Updates gains an
-"Restart and update bb automatically" switch ("Restart and update the server
+"Restart and update Pult automatically" switch ("Restart and update the server
 automatically" when the desktop app talks to a separate server), saved as the `autoAppUpdate` app
-setting and off until you turn it on; `bb updates app auto on|off` does the
-same. While it is on, bb checks for an update right away, 30 seconds after the
+setting and off until you turn it on; `pult updates app auto on|off` does the
+same. While it is on, Pult checks for an update right away, 30 seconds after the
 server starts, and every hour (a `git fetch` of origin/main in source
 mode, the npm registry, or the desktop updater) and installs what it finds
 once no thread is running; turning it off stops the checks and drops a
 waiting update. The Server row then reads "Updates when all threads are
 idle", with Update now (which still asks before interrupting) and Skip this
-version in its menu. Skip this version (or `bb updates app cancel`) skips that
+version in its menu. Skip this version (or `pult updates app cancel`) skips that
 version (stored as the `skippedAppUpdate` app setting) until a newer one
 appears, and the automatic check also skips a version whose last update
 attempt failed; Update still installs a skipped version.
-`bb updates app apply --when-idle` waits for threads once, without the
-switch, so an agent can update bb from its own thread. bb starts a waiting
+`pult updates app apply --when-idle` waits for threads once, without the
+switch, so an agent can update Pult from its own thread. Pult starts a waiting
 update after running threads stay at zero for five seconds and waits again if
-a thread starts before it restarts. From the moment bb decides to restart
+a thread starts before it restarts. From the moment Pult decides to restart
 into an update (Update, Update now, a waiting update, or
-`bb updates app apply`) until it
+`pult updates app apply`) until it
 stops, new sends, including Send now and retries, wait in the thread's queue
-as "Sending after bb restarts to update" (`app-update` in `bb thread queue`)
-instead of starting turns the restart would cut. bb sends them when it starts
+as "Sending after Pult restarts to update" (`app-update` in `pult thread queue`)
+instead of starting turns the restart would cut. Pult sends them when it starts
 again, after any resume `resumeThreadsAfterRestart` queues, in order; if the
-update is deferred, cancelled, or fails, it sends them at once. See `bb guide machines`.
+update is deferred, cancelled, or fails, it sends them at once. See `pult guide machines`.
 
 ## Experiments
 
 Experimental surfaces are changed in Settings → Experiments or with
-`bb settings experiment <key> <true|false>`. All experiments start off.
-bb stores only the experiments you set; the others follow the shipped default.
+`pult settings experiment <key> <true|false>`. All experiments start off.
+Pult stores only the experiments you set; the others follow the shipped default.
 
 The `earlyAdopter` general setting (the Become an early adopter banner on
-Settings → Experiments, `bb settings general earlyAdopter on`) switches the
+Settings → Experiments, `pult settings general earlyAdopter on`) switches the
 shipped default to the early adopter default: experiments marked Early adopter
 (currently `agentCpuPriority`, `compactExpiredCache`, `keyedPluginCss`,
 `pluginUpdates`, `resumeDaemonSessions`, `skipFocusedThreadNotifications`,
@@ -1117,17 +1117,17 @@ either way.
 `/system/config` and `sdk.system.config()` return the resolved values in
 `experiments`.
 
-- `agentCpuPriority` (on for early adopters) keeps bb responsive when agents saturate the CPU. The
+- `agentCpuPriority` (on for early adopters) keeps Pult responsive when agents saturate the CPU. The
   host daemon starts provider processes and environment setup and teardown
   scripts at nice 10 (below-normal on Windows), inherited by
   the builds and tests they run; terminals keep normal priority. On macOS the
   launcher also starts the server and daemon with application scheduling
-  (`taskpolicy -a`). Turning it on or off takes effect after restarting bb,
+  (`taskpolicy -a`). Turning it on or off takes effect after restarting Pult,
   including the restart an update performs: running provider processes serve
   new threads too, and a lowered process cannot be raised again. See
   [slow database operations](debugging-and-qa.md#slow-database-operations).
 - `compactExpiredCache` (on for early adopters) reports `compactionOfferAt` on a thread's context
-  usage (timeline `contextWindowUsage` and `bb thread context`) once the
+  usage (timeline `contextWindowUsage` and `pult thread context`) once the
   provider has reported a prompt-cache lifetime, the provider supports manual
   compaction, and the context holds at least 100k tokens. After that time the
   composer shows a Compact chip beside the context meter; while it is on, the
@@ -1136,26 +1136,26 @@ either way.
   send.
 
 - `keyedPluginCss` (on for early adopters) makes the app request each plugin's
-  stylesheet with `css-scope=plugin-attribute-v1`. bb then keys the plugin's
+  stylesheet with `css-scope=plugin-attribute-v1`. Pult then keys the plugin's
   utilities on an attribute named after the plugin,
-  `data-bb-plugin-scope-<id>`, so style updates inside other plugins' UI, such
+  `data-pult-plugin-scope-<id>`, so style updates inside other plugins' UI, such
   as the sidebar and composer, skip that plugin's rules. The app adds the
-  attribute to every element labeled `data-bb-plugin`, including ones a plugin
+  attribute to every element labeled `data-pult-plugin`, including ones a plugin
   creates itself. The app reads the experiment when it loads a plugin's
   stylesheet, so a toggle applies after a reload. See
   [Plugin Stylesheet Version Skew](debugging-and-qa.md#plugin-stylesheet-version-skew).
 - `serverMove` enables Move server here in Settings → Machines,
-  `bb server move`, `bb server export`, and old server copy deletion; while off
+  `pult server move`, `pult server export`, and old server copy deletion; while off
   those routes return 403 `server_move_experiment_disabled` (status and cancel
-  stay available). See `bb guide machines`.
+  stay available). See `pult guide machines`.
 - `performanceDiagnostics` turns on server performance diagnostics: slow
   database, API, and event-loop logging, slow SQLite query plan warnings,
   periodic performance samples, and continuous V8 CPU profiles written every
   30 seconds to
   `<dataDir>/logs/performance/`. Profiles are kept for 12 hours with a 1 GB
   total cap (oldest first), and a profile over 12 MiB is discarded. It needs
-  startup permission from `BB_PERF_DIAGNOSTICS=1` or the launcher flag
-  `--perf-diagnostics` (`pnpm start`, `pnpm start:worktree`, `bb-app`), which
+  startup permission from `PULT_PERF_DIAGNOSTICS=1` or the launcher flag
+  `--perf-diagnostics` (`pnpm start`, `pnpm start:worktree`, `pult-app`), which
   requires a restart; without it the toggle is hidden and cannot start
   collection. The experiment itself applies live; turning it off restores
   normal logging and flushes the in-flight profile, keeping saved files. See
@@ -1163,10 +1163,10 @@ either way.
 - `pluginUpdates` (on for early adopters) adds a Plugins section to
   Settings → Updates: one row per tracking plugin with an update (installed →
   candidate version and an Update button), Update all for compatible updates,
-  and candidates blocked by `engines.bb` or `engines.bbPluginSdk` with the
+  and candidates blocked by `engines.pult` or `engines.bbPluginSdk` with the
   reason. Opening the page re-checks tracking sources, and the sidebar updates
   badge counts plugin updates. While it is off, the six-hourly background check,
-  `bb plugin outdated`, `bb plugin update`, and Settings → Installed plugins
+  `pult plugin outdated`, `pult plugin update`, and Settings → Installed plugins
   work as before.
 - `resumeDaemonSessions` (on for early adopters) lets a machine's daemon
   session outlive a dropped WebSocket. When the socket closes for any reason
@@ -1182,7 +1182,7 @@ either way.
   drop. It applies from the next disconnect.
 
 - `threadContextCard` (on for early adopters) moves a running thread's
-  details into the thread context card at the upper-right of its pane: bb's parent
+  details into the thread context card at the upper-right of its pane: Pult's parent
   thread and child threads, the Git plugin's changes, which open the Diff tab,
   and GitHub PR Status's pull request. The context row above the
   composer drops those segments and keeps other plugins' segments; the
@@ -1197,7 +1197,7 @@ either way.
 
 - `skipFocusedThreadNotifications` (on for early adopters) makes the
   push-notifications plugin skip the web and desktop system notification for a
-  thread that is open in a visible, focused bb window or browser tab of the same
+  thread that is open in a visible, focused Pult window or browser tab of the same
   origin. Each such window holds a shared Web Lock for its thread, so the window
   that claims a notification also sees threads focused in other windows. Other
   threads, notifications without a thread, and mobile push are unaffected. The
@@ -1205,7 +1205,7 @@ either way.
   `experimental_useExperiment("skipFocusedThreadNotifications")` and follows a
   toggle live.
 
-- `walCheckpointWorker` (on for early adopters) moves SQLite WAL checkpoints for `bb.db` and plugin
+- `walCheckpointWorker` (on for early adopters) moves SQLite WAL checkpoints for `pult.db` and plugin
   `data.db` files off the server's main thread. A background worker thread
   opens its own connection to each database and runs `wal_checkpoint(PASSIVE)`
   every 100 ms, and right away again while the WAL holds 4,096 frames or more
@@ -1217,13 +1217,13 @@ either way.
   checkpoint worker". The hourly incremental vacuum waits for a worker pass
   around each chunk instead of checkpointing inline. If the worker exits or
   cannot open a database, those connections go back to checkpointing on
-  commit and bb logs a warning; a worker that had started restarts after
+  commit and Pult logs a warning; a worker that had started restarts after
   10 seconds. The experiment applies live: turning it off stops the worker
   after a final checkpoint and restores `wal_autocheckpoint=1000`.
 
 ## Thread Timeline Window
 
-`BB_FF_TIMELINE_WINDOW_EVENT_BUDGET` (default 1500) guides how many
+`PULT_FF_TIMELINE_WINDOW_EVENT_BUDGET` (default 1500) guides how many
 conversation groups a timeline page selects and caps the content leaves it
 returns. It is a server-start operator setting, not a hard limit on query
 bytes, events, or CPU: one large turn can need substantially more work. Pages
@@ -1243,27 +1243,27 @@ stalls over 500 ms log `Event loop stalled`, both at `info`.
 
 ## Plugins
 
-Plugins are on by default. Builtin plugins ship with bb; the official plugins
+Plugins are on by default. Builtin plugins ship with Pult; the official plugins
 (GitHub, Docs, Memory, Tasks) ship bundled in the app, install from that copy
-without network access, and update with bb releases. See `bb guide plugins` for
-installing, sources, updates, and marketplaces, and the `bb-plugin-authoring`
+without network access, and update with Pult releases. See `pult guide plugins` for
+installing, sources, updates, and marketplaces, and the `pult-plugin-authoring`
 skill for manifests and `engines` ranges. Plugins are full-trust code running
-inside the bb server process.
+inside the pult server process.
 
 Plugin state lives under the data dir:
 
 ```
 <dataDir>/plugins/<id>/data.db     Per-plugin SQLite database (when it uses
-                                   incremental auto-vacuum, bb returns its
+                                   incremental auto-vacuum, pult returns its
                                    free pages to disk hourly)
 <dataDir>/plugins/snapshots/<id>/  Rollback copy of a plugin's state taken
                                    before an update; deleted once the update
                                    settles, or at the next restart after a
                                    rollback
 <dataDir>/plugins/<id>/secrets/    Secret settings and the plugin HTTP token
-<dataDir>/plugins/<id>/logs/       bb.log output and the plugin's failures
+<dataDir>/plugins/<id>/logs/       pult.log output and the plugin's failures
                                    (plugin.log, JSONL, rotated at 5MB; read
-                                   with `bb plugin logs <id>`)
+                                   with `pult plugin logs <id>`)
 <dataDir>/plugins/git/, npm/       Managed installs for git:/npm: sources
 <dataDir>/marketplaces/staging/    Throwaway checkouts for git: marketplace
                                    refreshes
@@ -1271,21 +1271,21 @@ Plugin state lives under the data dir:
                                    plugin-commands skill)
 ```
 
-Marketplace catalogs live in the bb database. The reserved `bb-community`
-marketplace comes from `BB_MARKETPLACE_URL`. A `git:` marketplace reads
+Marketplace catalogs live in the Pult database. The reserved `bb-community`
+marketplace comes from `PULT_MARKETPLACE_URL`. A `git:` marketplace reads
 `marketplace.json` from the repository root, or from the directory saved with
-`bb marketplace add --subdirectory <relative-path>`. The server checks installed
+`pult marketplace add --subdirectory <relative-path>`. The server checks installed
 plugins for updates every 6 hours but never applies them.
 
 Plugin settings are changed on the plugin's page under Settings → Installed
-plugins, with `bb plugin config <id> set <key> <value>`, or with SDK
+plugins, with `pult plugin config <id> set <key> <value>`, or with SDK
 `plugins.updateSettings({ pluginId, values })`. Running plugins receive changes
 live.
 
 ### Multi-plugin repositories
 
-An optional `.bb/plugins.json` collection manifest at a repository root
-indexes several plugins, each a directory with its own `package.json` and `bb`
+An optional `.pult/plugins.json` collection manifest at a repository root
+indexes several plugins, each a directory with its own `package.json` and `pult`
 manifest:
 
 ```json
@@ -1306,13 +1306,13 @@ each `source` is a repository-relative directory starting with `./` (absolute
 paths, `..`, empty segments, and the repository root are refused). An invalid
 file is rejected whole. It is an index only and never overrides a plugin's
 identity, branding, entry points, or engine ranges. Select an entry with
-`bb plugin install … --plugin <name>`.
+`pult plugin install … --plugin <name>`.
 
-### BB guide
+### Pult guide
 
-BB guide is installed and enabled by default. Its boolean settings, all
-default `true`, are `introduction` (the BB introduction), `skills` (all four
-bundled skills), and `bbCli`, `pluginAuthoring`, `skillCreator`, and
+Pult guide is installed and enabled by default. Its boolean settings, all
+default `true`, are `introduction` (the Pult introduction), `skills` (all four
+bundled skills), and `pultCli`, `pluginAuthoring`, `skillCreator`, and
 `submitPlugin` (individual skills). They apply the next time agent
 configuration is assembled. Disabling the plugin removes its introduction and
 skills.
@@ -1323,30 +1323,30 @@ skills.
 | ---------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `subagentsDisabled`          | `false` | Removes native Agent, Task, and ListAgents tools from the model context. Changes restart Claude before the next turn, preserving the conversation.                                                                                                                    |
 | `disable1MContext`           | `false` | Sets `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` (`0` when off).                                                                                                                                                                                                               |
-| `chromeEnabled`              | `false` | Starts Claude Code with `--chrome` for Claude in Chrome tools, which bb otherwise leaves off even when the interactive `claude` CLI enables them; the host needs the extension and a claude.ai login (API-key sessions stay off).                                     |
-| `artifactsEnabled`           | `false` | Sets `CLAUDE_CODE_ARTIFACT=1` so Claude Code loads its Artifact tools (read, publish, and edit claude.ai artifacts), which it withholds from SDK sessions by default; when off, bb leaves any inherited value alone. Claude may publish private pages without asking. |
+| `chromeEnabled`              | `false` | Starts Claude Code with `--chrome` for Claude in Chrome tools, which Pult otherwise leaves off even when the interactive `claude` CLI enables them; the host needs the extension and a claude.ai login (API-key sessions stay off).                                     |
+| `artifactsEnabled`           | `false` | Sets `CLAUDE_CODE_ARTIFACT=1` so Claude Code loads its Artifact tools (read, publish, and edit claude.ai artifacts), which it withholds from SDK sessions by default; when off, Pult leaves any inherited value alone. Claude may publish private pages without asking. |
 | `sandboxEnabled`             | `true`  | Runs Bash in Claude Code's sandbox in Accept Edits and Approve for me modes; `false` uses Claude Code's own approvals and sandbox settings.                                                                                                                           |
 | `fullAccessApprovalsEnabled` | `false` | Shows Claude Code's own prompts in Full Access (`permissions.ask` rules, PreToolUse hooks that answer `ask`, and built-in safety checks); `false` approves every request. Applies from the next turn without a restart.                                               |
 | `commandDescriptionsEnabled` | `false` | Titles Bash command rows with Claude's short description of the command instead of the command itself; approval prompts and the expanded row still show the command. Takes effect from each thread's next message; existing rows keep their titles.                   |
 
-Set them with `bb plugin config provider-claude-code set <key> <value>`. Unless
+Set them with `pult plugin config provider-claude-code set <key> <value>`. Unless
 noted, a change restarts the thread's Claude process before its next turn,
 keeping the conversation. Memory, native subagents, and the Workflow tool are toggled on
-the plugin's page in Settings → Plugins → Claude Code provider (see `bb guide providers`).
+the plugin's page in Settings → Plugins → Claude Code provider (see `pult guide providers`).
 
 Two host-daemon environment variables reach the Claude Code bridge:
-`BB_CLAUDE_CODE_EXECUTABLE` picks the `claude` binary, and
+`PULT_CLAUDE_CODE_EXECUTABLE` picks the `claude` binary, and
 `CLAUDE_CODE_OAUTH_TOKEN` authenticates a machine with no interactive login,
 such as a CI runner (mint it with `claude setup-token`). See the
 `claude-code-provider` skill.
 
 ### Account Pooler [Experimental]
 
-The builtin Account Pooler plugin pools Claude and Codex accounts behind the bb
-server. It is disabled on fresh installations (`bb plugin enable
-account-pool`), except that a nested server with `BB_ACCOUNT_POOL_PARENT_URL`
+The builtin Account Pooler plugin pools Claude and Codex accounts behind the Pult
+server. It is disabled on fresh installations (`pult plugin enable
+account-pool`), except that a nested server with `PULT_ACCOUNT_POOL_PARENT_URL`
 enables it. Account tokens and per-machine hub tokens are 0600 files under
-`<dataDir>/plugins/account-pool/files/accounts/`. A pool from an earlier bb
+`<dataDir>/plugins/account-pool/files/accounts/`. A pool from an earlier Pult
 keeps them in `secrets/accounts/`; the plugin moves them on its next load.
 
 | Setting                    | Default                                 | Effect                                                                                                                                             |
@@ -1355,10 +1355,10 @@ keeps them in `secrets/accounts/`; the plugin moves them on its next load.
 | `anthropicUpstreamBaseUrl` | `https://api.anthropic.com`             | Upstream for Claude traffic; only for tests and QA with a fake upstream                                                                            |
 | `codexUpstreamBaseUrl`     | `https://chatgpt.com/backend-api/codex` | Upstream for Codex traffic; only for tests and QA with a fake upstream                                                                             |
 
-Inspect and change them with `bb pool config` and
-`bb pool config set <key> <value>`. Values stored through `bb.settings` by
+Inspect and change them with `pult pool config` and
+`pult pool config set <key> <value>`. Values stored through `pult.settings` by
 older builds are not migrated. Provider routing is persisted per provider and
-defaults on; `bb pool routing <claude|codex> --off` stops it. See the
+defaults on; `pult pool routing <claude|codex> --off` stops it. See the
 `account-pool` skill for accounts, ordering, and routing.
 
 ### Concurrency limit
@@ -1367,35 +1367,35 @@ The builtin Concurrency limit plugin caps running threads. The overall limit is
 unlimited by default; each host defaults to Auto (one thread per available
 processor), a blank host field restores Auto, and `0` pauses new work for that
 scope. Configure it on its autosaving plugin page or with
-`bb concurrency-limit status|global|host`; see the `concurrency-limit` skill.
+`pult concurrency-limit status|global|host`; see the `concurrency-limit` skill.
 
 ### GitHub Star
 
-The builtin GitHub Star plugin (`bb--github-star`) asks once for a star on
+The builtin GitHub Star plugin (`pult--github-star`) asks once for a star on
 GitHub after more than five prompts, when the window has been idle for 30
 seconds. The server records that it asked, so no other window or device asks
 again. Disable the plugin to never be asked.
 
 ### Server switcher
 
-The builtin Server switcher plugin (`bb--server-switcher`) is off by default.
-Enable it in Settings › Plugins or with `bb plugin enable bb--server-switcher`
-to add a **Servers** item to the sidebar footer in bb Desktop and the mobile
+The builtin Server switcher plugin (`pult--server-switcher`) is off by default.
+Enable it in Settings › Plugins or with `pult plugin enable pult--server-switcher`
+to add a **Servers** item to the sidebar footer in Pult Desktop and the mobile
 app. It lists the servers the app keeps, with a check on the current one;
-choosing another moves the window to it. **Add server…** opens bb Desktop's Add Server dialog or the
-mobile app's Settings › Servers › Add, and **Sign in to bb Connect…** appears
-whenever bb Desktop's Server menu offers the same sign-in. A web browser keeps
+choosing another moves the window to it. **Add server…** opens Pult Desktop's Add Server dialog or the
+mobile app's Settings › Servers › Add, and **Sign in to Pult Connect…** appears
+whenever Pult Desktop's Server menu offers the same sign-in. A web browser keeps
 no server list, so the item is absent there. Hide it from the footer like any
 other item, or disable the plugin again to remove it.
 
 ### Keep Awake
 
 The builtin Keep Awake plugin prevents idle system sleep on selected macOS and
-Windows hosts while bb runs; on macOS it runs
+Windows hosts while Pult runs; on macOS it runs
 `/usr/bin/caffeinate -i -w <worker-pid>`. Closing the lid or choosing Sleep
 still sleeps the machine. Its settings are an enable switch and an
 all-or-selected host list, set on its autosaving plugin page or with
-`bb keep-awake status|enable|disable` and `bb keep-awake hosts all|<host-id>...`
+`pult keep-awake status|enable|disable` and `pult keep-awake hosts all|<host-id>...`
 (each accepts `--json`).
 
 ### Push notifications
@@ -1405,17 +1405,17 @@ The builtin Push notifications plugin's `mobileEnabled`, `webEnabled`, and
 `https://exp.host/--/api/v2/push/send`) is the relay URL, read on every send.
 `defaultLevel` (default `all`) and `childLevel` (default `input-only`) set
 top-level and child thread levels. Set them with
-`bb plugin config push-notifications set <key> <value>`. Web and desktop
-notifications need an open bb tab or window, HTTPS or localhost, and
+`pult plugin config push-notifications set <key> <value>`. Web and desktop
+notifications need an open Pult tab or window, HTTPS or localhost, and
 per-device permission; the plugin's settings page offers permission and test
 controls. See the `push-notifications` skill for levels, devices, and
-`bb push-notifications test|thread`.
+`pult push-notifications test|thread`.
 
 ### Storage & retention
 
 The bundled Storage & retention plugin is disabled by default
-(`bb plugin enable bb--storage-retention`). Configure it in its sidebar panel,
-where every setting saves immediately, or with `bb storage retention`, which
+(`pult plugin enable pult--storage-retention`). Configure it in its sidebar panel,
+where every setting saves immediately, or with `pult storage retention`, which
 previews until `--save --yes`. It keeps its policy and latest run in its own
 storage; there are no general app settings for retention.
 
@@ -1431,7 +1431,7 @@ the SDK thread listing and archive/delete APIs, accepting changes between
 inspection and mutation, and disabling it stops retention without losing the
 saved policy. Development-data cleanup stores no removal history in the core
 database. The plugin owns the disk scanner, cached reports, classification,
-and host-worker file operations behind `bb storage usage` and the cleanup
+and host-worker file operations behind `pult storage usage` and the cleanup
 commands; background cleanup started from the page survives navigation and
 reconnects. See the
 [plugin skill](../plugins/storage-retention/skills/storage-retention/SKILL.md).
@@ -1454,9 +1454,9 @@ Info tab's Pull request row stays. Thread relationships and workspace warnings
 stay visible either way.
 
 ```bash
-bb plugin config bb--git set showGitChanges false
-bb plugin config bb--git set showCommitButton true
-bb plugin config bb--github-pr-status set showPullRequest false
+pult plugin config pult--git set showGitChanges false
+pult plugin config pult--git set showCommitButton true
+pult plugin config pult--github-pr-status set showPullRequest false
 ```
 
 Upgrading copies the former Settings → General switch's saved value into
@@ -1471,7 +1471,7 @@ the card closes. Choose `1 hour`, `4 hours`, `8 hours`, `24 hours`, `3 days`, or
 `7 days` under the plugin settings, or configure it from the CLI:
 
 ```bash
-bb plugin config ask-user-question set questionTimeout "24 hours"
+pult plugin config ask-user-question set questionTimeout "24 hours"
 ```
 
 The setting applies to questions asked after it changes. A server restart still
@@ -1486,7 +1486,7 @@ reset time, and retries provider overloads with backoff. `maximumWait`
 that horizon:
 
 ```bash
-bb plugin config provider-retry set maximumWait "24 hours"
+pult plugin config provider-retry set maximumWait "24 hours"
 ```
 
 `maximumContextTokens` (default `250000`) asks before scheduling a rate-limit
@@ -1497,13 +1497,13 @@ Set it to `0` to turn off confirmation.
 pult plugin config provider-retry set maximumContextTokens 250000
 ```
 
-Disable it with `bb plugin disable provider-retry`. See the `provider-retry`
+Disable it with `pult plugin disable provider-retry`. See the `provider-retry`
 skill.
 
 ### Workflows plugin
 
 The builtin Workflows plugin is disabled on fresh installations
-(`bb plugin enable workflows`). Its settings are bounded integers:
+(`pult plugin enable workflows`). Its settings are bounded integers:
 
 | Key                    |    Default |       Allowed range | Behavior                                               |
 | ---------------------- | ---------: | ------------------: | ------------------------------------------------------ |
@@ -1521,7 +1521,7 @@ the `workflows` skill.
 
 The bundled Thread list plugin owns the sidebar thread list layout, synced to
 every window. Change it from the list header's Organize and Filter menus, a
-row's Customize actions, or `bb thread-list prefs get|set|reset <key>`
+row's Customize actions, or `pult thread-list prefs get|set|reset <key>`
 (`set` takes JSON; a bare word is a string). See the `thread-list` skill.
 
 | Key                   | Default                           | Values                                                                                                                                      |
@@ -1534,13 +1534,13 @@ row's Customize actions, or `bb thread-list prefs get|set|reset <key>`
 | `sectionOrder`        | `["pinned","projects","threads"]` | Top-level order by project; `manualSectionOrder` and `machineSectionOrder` cover the other modes                                            |
 | `hiddenGroups`        | `[]`                              | Groups moved into More: `threads`, `project:<id>`, `section:<id>`, `machine:<hostId>` (`machine:no-machine`); `set` replaces the whole list |
 | `threadLifecycles`    | `["active","archived"]`           | `["active"]`, `["archived"]`, or both; archived rows appear at the bottom of the list                                                       |
-| `rowActions`          | `["bb--core/archive"]`            | Up to three thread action keys in display order; see below                                                                                  |
+| `rowActions`          | `["pult--core/archive"]`            | Up to three thread action keys in display order; see below                                                                                  |
 | `showProviderIcons`   | `false`                           | Shows the provider icon before each thread title                                                                                            |
 | `showRowMetadata`     | `false`                           | Shows plugins' metadata on a line under each thread title                                                                                   |
 | `showEmptyProjects`   | `true`                            | `false` hides project groups with no visible threads when organized by project                                                              |
 | `collapsed*`          | `[]`                              | Collapsed sections, projects, threads, environments, custom sections, and machines                                                          |
 
-`rowActions` keys are `bb--core/<id>` (`split`, `newThreadInEnvironment`,
+`rowActions` keys are `pult--core/<id>` (`split`, `newThreadInEnvironment`,
 `copyLink`, `read`, `pin`, `rename`, `archive`, `delete`), `thread-list/move`,
 or a plugin's `<pluginId>/<actionId>`. Bare legacy ids and `core/<id>` keys
 migrate to current keys. A key whose action is hidden for a row, or whose
@@ -1563,33 +1563,33 @@ Drop a thread or a selection onto **Archived** to archive it with the same
 confirmation and Undo as the row menu. Drag an archived thread onto **Threads**
 to restore it to the active list.
 
-### Connect and bb account
+### Connect and Pult account
 
 Remote access makes this server reachable at `https://<handle>.getbb.app` once
-it is signed in to a getbb.app account. The builtin bb account plugin holds the
-server credential in its plugin KV (in `bb.db`); the builtin connect plugin
-holds the tunnel while the server runs. See the `bb-account` skill for signing
-in and the `share-server-links` skill for `bb connect` and port shares.
+it is signed in to a getbb.app account. The builtin Pult account plugin holds the
+server credential in its plugin KV (in `pult.db`); the builtin connect plugin
+holds the tunnel while the server runs. See the `pult-account` skill for signing
+in and the `share-server-links` skill for `pult connect` and port shares.
 
 | Connect setting          | Default | Effect                                                                                                                 |
 | ------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `remoteAccess`           | `true`  | The Remote access switch; `false` closes the tunnel and machine shares without signing out. Also `bb connect off\|on`. |
+| `remoteAccess`           | `true`  | The Remote access switch; `false` closes the tunnel and machine shares without signing out. Also `pult connect off\|on`. |
 | `sendRemoteInstructions` | `true`  | "Tell agents about remote access"; `false` suppresses Connect's remote-use agent message without disabling sharing.    |
 
-`bb plugin disable connect` cuts off all remote access. `--server` and
-`--base-url` on `bb connect` and `bb account login` accept only
+`pult plugin disable connect` cuts off all remote access. `--server` and
+`--base-url` on `pult connect` and `pult account login` accept only
 `https://getbb.app` and `https://vibecodethis.site` (plus
-`http://bb.localhost:<port>` in a development build).
+`http://pult.localhost:<port>` in a development build).
 
 Settings → Mobile links the iOS TestFlight and Android APK downloads and pairs
-the bb mobile app (`bb connect machine-code`, see `bb guide machines`). Mobile
+the Pult mobile app (`pult connect machine-code`, see `pult guide machines`). Mobile
 builds, the optional `GOOGLE_SERVICES_JSON` Firebase config, and publishing
 are documented in [`apps/mobile/README.md`](../apps/mobile/README.md).
 
 The realtime client WebSocket (`/ws`) negotiates `permessage-deflate`, so
 messages of 1 KB or more, such as timeline pushes, are compressed (about 4x for
 timeline JSON). It helps clients that reach the server over a network;
-the bb connect relay re-frames messages and does not carry it. Terminal
+the Pult connect relay re-frames messages and does not carry it. Terminal
 (`/ws/terminals/:id`) and host daemon (`/internal/ws`) WebSockets negotiate the
 same compression only when the peer is on another machine: a non-loopback
 address, or a request that arrived through a proxy such as Tailscale Serve
@@ -1603,7 +1603,7 @@ compressed. Plugin WebSockets are never compressed.
 
 The Modal sandbox plugin creates machines on Modal. Its settings:
 `tokenId` and `tokenSecret` (secret; a Modal API token), `appName` (default
-`bb-sandboxes`), and `idleMinutes` (default 15; `0` disables idle suspension,
+`pult-sandboxes`), and `idleMinutes` (default 15; `0` disables idle suspension,
 maximum 1440). Sandboxes run for at most Modal's 24-hour sandbox lifetime.
 Without a size preset, a new machine reserves 1 CPU and 2 GiB. The plugin page
 also holds named image definitions (the bundled Standard Dockerfile, extra
@@ -1621,32 +1621,32 @@ isolated development smoke tests only, `DEV_BROWSER_SMOKE_BINARY` and
 
 ### Tailscale
 
-The official Tailscale plugin (`bb plugin install tailscale`, plugin id
-`bb--tailscale`) makes this server reachable at
+The official Tailscale plugin (`pult plugin install tailscale`, plugin id
+`pult--tailscale`) makes this server reachable at
 `https://<machine>.<tailnet>.ts.net` through Tailscale Serve. Settings →
-Tailscale → **Set up** or `bb tailscale setup` runs
-`tailscale serve --bg --yes --https=443 <loopback URL>`, or uses bb's own port
+Tailscale → **Set up** or `pult tailscale setup` runs
+`tailscale serve --bg --yes --https=443 <loopback URL>`, or uses Pult's own port
 (for example `:38886`) when another service has 443 or already listens on the
-tailnet address at that port; a Serve mapping to bb made by hand is adopted
-unchanged. bb changes Serve only on setup and on **Remove** (`bb tailscale
-teardown`), which removes only the mapping bb created; stopping bb or
-disabling the plugin leaves it in place. Once Serve reaches bb, the address is
-the `tailscale` machine access provider, and bb accepts it as a request host
-without `BB_APP_URL`. See the `tailscale` skill.
+tailnet address at that port; a Serve mapping to Pult made by hand is adopted
+unchanged. Pult changes Serve only on setup and on **Remove** (`pult tailscale
+teardown`), which removes only the mapping pult created; stopping pult or
+disabling the plugin leaves it in place. Once Serve reaches Pult, the address is
+the `tailscale` machine access provider, and Pult accepts it as a request host
+without `PULT_APP_URL`. See the `tailscale` skill.
 
 | Variable           | Effect                                                                                 |
 | ------------------ | -------------------------------------------------------------------------------------- |
-| `BB_TAILSCALE_CLI` | Path of the `tailscale` binary to run instead of the platform's standard install path. |
+| `PULT_TAILSCALE_CLI` | Path of the `tailscale` binary to run instead of the platform's standard install path. |
 
 ### MCP server
 
 The bundled MCP server plugin is disabled by default; enable it with
-`bb plugin enable bb--mcp`. It serves a Model Context Protocol endpoint at
-`/mcp` on the bb connect address and at `/api/v1/plugins/bb--mcp/http/mcp` on
-loopback (`bb mcp status` prints both). Remote apps sign in through the bb
-account, and an approved app can run any `bb` command; `bb mcp clients` lists
-them and `bb mcp revoke <grant-id>` disconnects one. The loopback address needs
-no sign-in and has the same trust as the local `bb` CLI. See the `mcp` skill.
+`pult plugin enable pult--mcp`. It serves a Model Context Protocol endpoint at
+`/mcp` on the Pult connect address and at `/api/v1/plugins/pult--mcp/http/mcp` on
+loopback (`pult mcp status` prints both). Remote apps sign in through the Pult
+account, and an approved app can run any `pult` command; `pult mcp clients` lists
+them and `pult mcp revoke <grant-id>` disconnects one. The loopback address needs
+no sign-in and has the same trust as the local `pult` CLI. See the `mcp` skill.
 
 ## Desktop browser cookie discovery
 
@@ -1654,26 +1654,26 @@ The desktop app discovers Chromium and Firefox cookie stores of registered web
 browsers with no setting. On Linux, an absolute `XDG_CONFIG_HOME` in the
 desktop process environment replaces `~/.config` for discovery (relative values
 are ignored), and Flatpak and Snap data directories are also searched. See
-`bb guide browser` for the import commands.
+`pult guide browser` for the import commands.
 
 ## Startup Flags
 
 Use launcher flags for per-run startup details:
 
 ```bash
-npx bb-app --data-dir ~/.bb-test --server-port 48886 --host-daemon-port 48887
+npx pult-app --data-dir ~/.pult-test --server-port 48886 --host-daemon-port 48887
 ```
 
 The server listens on `127.0.0.1` by default. Set
-`--server-bind-host 0.0.0.0` (or `BB_SERVER_BIND_HOST=0.0.0.0`) only when a
+`--server-bind-host 0.0.0.0` (or `PULT_SERVER_BIND_HOST=0.0.0.0`) only when a
 trusted network boundary must reach the listener directly: the public API is
 unauthenticated and permits command execution and file reads. The only
 accepted bind hosts are `127.0.0.1` and `0.0.0.0` (IPv4 only); containers must
 also publish the port. With wildcard binding the startup `Server listening`
 and `app` lines show `http://0.0.0.0:<port>`.
 
-The data directory holds all bb-managed state: the SQLite database, logs, host
-identity, thread storage, custom themes, and plugins. It defaults to `~/.bb/`
+The data directory holds all pult-managed state: the SQLite database, logs, host
+identity, thread storage, custom themes, and plugins. It defaults to `~/.pult/`
 for the packaged app. Use `--data-dir` for fully isolated instances.
 
 Other launcher flags: `--no-in-app-updates` ([In-App Updates](#in-app-updates))
@@ -1681,11 +1681,11 @@ and `--perf-diagnostics` ([Experiments](#experiments)).
 
 ## Source Development
 
-`pnpm mobile:apk:dev` builds the standalone Android development app, **bb dev**,
+`pnpm mobile:apk:dev` builds the standalone Android development app, **Pult dev**,
 with orange icons and package `app.getbb.mobile.dev`. Output is
-`apps/mobile/build-output/bb-dev.apk`; append `-- x86_64` for an Intel emulator.
-The build command sets `BB_MOBILE_VARIANT=dev` for Expo configuration. Direct
-Expo commands accept `BB_MOBILE_VARIANT=production` (the default) or `dev`;
+`apps/mobile/build-output/pult-dev.apk`; append `-- x86_64` for an Intel emulator.
+The build command sets `PULT_MOBILE_VARIANT=dev` for Expo configuration. Direct
+Expo commands accept `PULT_MOBILE_VARIANT=production` (the default) or `dev`;
 other values fail validation. The dev variant omits production Firebase and
 HTTPS app-link registration. See [mobile build instructions](../apps/mobile/README.md#android-local-apk-and-verification).
 
@@ -1695,15 +1695,15 @@ For source development only, `pnpm dev`, `pnpm start:worktree`,
 `.env` only to override the defaults above.
 
 - `pnpm dev` loads `.env`, `.env.local`, `.env.development`, and
-  `.env.development.local`, then overrides `BB_DATA_DIR`, the server URL and
+  `.env.development.local`, then overrides `PULT_DATA_DIR`, the server URL and
   port, the host-daemon port, and the Vite port with values derived from the
   checkout path. The data directory is `~/.bb-dev/<checkout-instance>/`, where
   the instance id is the sanitized checkout path relative to your home
   directory plus a short hash. The server and Vite bind to loopback; an
-  explicit `BB_DEV_APP_HOST` overrides the Vite listener, and remote HTTP dev
-  through it also needs `BB_SERVER_BIND_HOST=0.0.0.0` for realtime updates.
-  It defaults `BB_SKIP_ONBOARDING` to `1`, so new instances skip the first-run
-  setup screen; set `BB_SKIP_ONBOARDING=0` to retain setup or replay it from Settings.
+  explicit `PULT_DEV_APP_HOST` overrides the Vite listener, and remote HTTP dev
+  through it also needs `PULT_SERVER_BIND_HOST=0.0.0.0` for realtime updates.
+  It defaults `PULT_SKIP_ONBOARDING` to `1`, so new instances skip the first-run
+  setup screen; set `PULT_SKIP_ONBOARDING=0` to retain setup or replay it from Settings.
 - `pnpm start:worktree` loads the same cascade and checkout-specific data
   directory and ports, builds production artifacts, and serves the bundle from
   the main server (no Vite or hot reload). Telemetry stays disabled and
@@ -1720,18 +1720,18 @@ For source development only, `pnpm dev`, `pnpm start:worktree`,
   migrating data. See [Prepared Worktree
   Restarts](debugging-and-qa.md#prepared-worktree-restarts).
 
-`pnpm dev` injects `BB_DEV_CONNECT_BASE_URL=http://bb.localhost:<worktree-cloud-port>`
+`pnpm dev` injects `PULT_DEV_CONNECT_BASE_URL=http://pult.localhost:<worktree-cloud-port>`
 (`pnpm dev --staging` injects `https://vibecodethis.site`). With
-`NODE_ENV=development`, the bb account plugin uses it as the sign-in default
+`NODE_ENV=development`, the Pult account plugin uses it as the sign-in default
 and the connect plugin for its signed-out dashboard link. It is
-launcher-managed, not a `bb-app config` setting, and packaged builds keep
+launcher-managed, not a `pult-app config` setting, and packaged builds keep
 `https://getbb.app`.
 
-`pnpm bb`, `pnpm bb:dev`, and `pnpm reset` wrap `@bb/scripts` and force
+`pnpm pult`, `pnpm pult:dev`, and `pnpm reset` wrap `@pult/scripts` and force
 `NODE_ENV` to the intended mode. `pnpm reset` and `pnpm reset:dev` clear
-bb-managed state in a data directory, not provider credentials.
+pult-managed state in a data directory, not provider credentials.
 
-`BB_PROVIDER_BRIDGE_RECORD_DIR=<dir>` in the host daemon's environment records
+`PULT_PROVIDER_BRIDGE_RECORD_DIR=<dir>` in the host daemon's environment records
 every provider bridge's wire traffic as NDJSON under
 `<dir>/<providerId>/<threadId>/`; it is off by default and never reaches a
 provider child. Recordings can contain secrets; redact them with
@@ -1740,7 +1740,7 @@ provider child. Recordings can contain secrets; redact them with
 [debugging-and-qa.md](debugging-and-qa.md).
 
 App production builds cache React Compiler output at
-`<git-common-dir>/bb-cache/react-compiler`; it has no configuration and can be
+`<git-common-dir>/pult-cache/react-compiler`; it has no configuration and can be
 deleted while no build runs.
 
 Desktop Settings → Server → **Show This Mac** (or **Show This Computer** off macOS)
@@ -1764,7 +1764,7 @@ and links plugins open through `navigate.openUrl` open in their apps, for
 example `linear://` and `slack://`. Bare custom-scheme text is not auto-linked.
 The shared web UI asks before opening an app on the viewing device; choose
 Always allow to remember that URL scheme. All clients save approvals in
-localStorage for this BB site on this device. They do not sync between devices,
+localStorage for this Pult site on this device. They do not sync between devices,
 browsers, app profiles, or server addresses. Settings → General → Links → App links lists
 saved schemes; the trash button next to a scheme revokes it.
 The Plugin SDK can list and revoke through the same implementation; it cannot
@@ -1775,6 +1775,6 @@ UI approves it. Native code does not show a second confirmation or store
 permissions. Failed native launches do not save new approvals. Resetting
 approvals invalidates pending remember choices. Old native clients show an
 update message. Web browsers control their own handoff and may show a second
-prompt; BB cannot reliably detect missing apps in a browser. Executable web
+prompt; Pult cannot reliably detect missing apps in a browser. Executable web
 schemes, local-file launch schemes, and reserved editor-action schemes remain
 blocked.

@@ -13,8 +13,8 @@ export default {
 const noop = () => {};
 
 const target: ProjectDeleteDialogTarget = {
-  id: PROJECT_IDS.bb,
-  name: PROJECT_NAMES.bb,
+  id: PROJECT_IDS.pult,
+  name: PROJECT_NAMES.pult,
 };
 
 const longName: ProjectDeleteDialogTarget = {

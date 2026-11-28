@@ -7,7 +7,7 @@ export default defineWorkspaceTestConfig({
   test: {
     projects: sharedWorkerProjects({
       pkgDir: __dirname,
-      name: "bb-plugin-bb--storage-retention",
+      name: "pult-plugin-pult--storage-retention",
       include: ["src/**/*.test.ts", "app.test.tsx"],
     }),
   },

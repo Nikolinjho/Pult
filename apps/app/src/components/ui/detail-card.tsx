@@ -1,9 +1,9 @@
 import { type CSSProperties, type ReactNode, type UIEventHandler } from "react";
-import { Icon, type IconName } from "@bb/shared-ui/icon";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { Icon, type IconName } from "@pult/shared-ui/icon";
+import { cn } from "@pult/shared-ui/lib/utils";
 
 export const DETAIL_ROW_ICON_CLASS =
-  "size-(--bb-detail-row-icon-size) min-h-0 min-w-0 shrink-0 text-subtle-foreground";
+  "size-(--pult-detail-row-icon-size) min-h-0 min-w-0 shrink-0 text-subtle-foreground";
 
 function DetailRowIconLabel({
   icon,

@@ -4,7 +4,7 @@ import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import { createServer, type Server, type Socket } from "node:net";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import type { DynamicTool } from "@bb/domain";
+import type { DynamicTool } from "@pult/domain";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
@@ -139,7 +139,7 @@ function testMcpConfig(
 
 function toolsFilePath(config: AcpMcpServerConfig): string {
   const path = config.env.find(
-    ({ name }) => name === "BB_ACP_DYNAMIC_TOOLS_FILE",
+    ({ name }) => name === "PULT_ACP_DYNAMIC_TOOLS_FILE",
   )?.value;
   if (path === undefined) throw new Error("Missing tools file");
   return path;
@@ -161,7 +161,7 @@ async function connectLikeOpenCode(
     if (value !== undefined) env[key] = value;
   }
   for (const { name, value } of config.env) env[name] = value;
-  env.BB_ACP_DYNAMIC_TOOL_PROGRESS_INTERVAL_MS = "200";
+  env.PULT_ACP_DYNAMIC_TOOL_PROGRESS_INTERVAL_MS = "200";
   const transport = new StdioClientTransport({
     command: config.command,
     args: config.args,
@@ -171,13 +171,13 @@ async function connectLikeOpenCode(
   const client = new Client({ name: "opencode-like", version: "0" });
   await client.connect(transport);
   transport.stderr?.on("data", (chunk: Buffer) => {
-    process.stderr.write(`[bb-bridge mcp] ${chunk.toString()}`);
+    process.stderr.write(`[pult-bridge mcp] ${chunk.toString()}`);
   });
   cleanups.push(() => client.close());
   return client;
 }
 
-describe("bb-bridge MCP server keeps long tool calls alive", () => {
+describe("pult-bridge MCP server keeps long tool calls alive", () => {
   it("starts with tool definitions larger than the Linux environment entry limit and supports reconnect", async () => {
     const fakeBridge = await listenFakeBridge({ responseDelayMs: 0 });
     const tools = Array.from({ length: 160 }, (_, i) => ({
@@ -188,7 +188,7 @@ describe("bb-bridge MCP server keeps long tool calls alive", () => {
     expect(Buffer.byteLength(JSON.stringify(tools))).toBeGreaterThan(131_072);
     const config = testMcpConfig(fakeBridge.port, tools);
     const client = await connectLikeOpenCode(fakeBridge.port, tools, config);
-    expect(config.env.some(({ name }) => name === "BB_ACP_DYNAMIC_TOOLS")).toBe(
+    expect(config.env.some(({ name }) => name === "PULT_ACP_DYNAMIC_TOOLS")).toBe(
       false,
     );
     expect((await client.listTools()).tools).toEqual(tools);
@@ -225,7 +225,7 @@ describe("bb-bridge MCP server keeps long tool calls alive", () => {
       const config = buildAcpMcpServerConfig({ command: process.execPath,
         bridgeArgs: [], dynamicTools: [], host: "127.0.0.1", port: 1,
         runtimeEnv: [], threadId: "cleanup-test", token: "test-token" });
-      console.log(config.env.find(({ name }) => name === "BB_ACP_DYNAMIC_TOOLS_FILE").value);
+      console.log(config.env.find(({ name }) => name === "PULT_ACP_DYNAMIC_TOOLS_FILE").value);
     `;
     const result = spawnSync(
       process.execPath,
@@ -241,7 +241,7 @@ describe("bb-bridge MCP server keeps long tool calls alive", () => {
     );
     expect(result.status, result.stderr).toBe(0);
     const file = result.stdout.trim();
-    expect(file).toContain("bb-acp-tools-");
+    expect(file).toContain("pult-acp-tools-");
     expect(existsSync(dirname(file))).toBe(false);
   });
 
@@ -300,7 +300,7 @@ describe("bb-bridge MCP server keeps long tool calls alive", () => {
   }, 20_000);
 });
 
-describe("bb-bridge MCP cancellation", () => {
+describe("pult-bridge MCP cancellation", () => {
   it.each(["timeout", "abort", "disconnect"] as const)(
     "closes the bridge call on %s without a late MCP reply",
     async (kind) => {

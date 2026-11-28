@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import semver from "semver";
 import { z } from "zod";
-import { PLUGIN_SDK_VERSION } from "@bb/domain";
+import { PLUGIN_SDK_VERSION } from "@pult/domain";
 import { isPluginSdkRangeSatisfied } from "../../../src/services/plugins/sdk-compat.js";
 
 const major = semver.major(PLUGIN_SDK_VERSION);

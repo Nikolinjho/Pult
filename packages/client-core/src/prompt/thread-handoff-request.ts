@@ -3,7 +3,7 @@ import type {
   PromptTextMention,
   ReasoningLevel,
   ServiceTier,
-} from "@bb/domain";
+} from "@pult/domain";
 import type { AppCreateThreadRequest } from "../api-types.js";
 import type { ProviderCommandSuggestion } from "./mentions/types.js";
 import { promptDraftToInput, type PromptDraftState } from "./prompt-draft.js";

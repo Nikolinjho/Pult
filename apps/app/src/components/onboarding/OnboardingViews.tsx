@@ -1,39 +1,39 @@
-import { ExpandableText } from "@bb/shared-ui/expandable-text";
+import { ExpandableText } from "@pult/shared-ui/expandable-text";
 import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
 import { useState, type ReactNode } from "react";
-import type { ExperimentalProviderIconProps } from "@get-bb/plugin-sdk/app";
-import { Button } from "@bb/shared-ui/button";
-import { Checkbox } from "@bb/shared-ui/checkbox";
-import { Icon } from "@bb/shared-ui/icon";
-import { CONTROL_HOVER_TRANSITION } from "@bb/shared-ui/motion";
-import { ResourceBrowseGrid } from "@bb/shared-ui/resource-list";
+import type { ExperimentalProviderIconProps } from "@pult/plugin-sdk/app";
+import { Button } from "@pult/shared-ui/button";
+import { Checkbox } from "@pult/shared-ui/checkbox";
+import { Icon } from "@pult/shared-ui/icon";
+import { CONTROL_HOVER_TRANSITION } from "@pult/shared-ui/motion";
+import { ResourceBrowseGrid } from "@pult/shared-ui/resource-list";
 import {
   DisclosureToggle,
   InlinePanel,
   InlineTextLink,
   SignInPanel,
   type SignInPanelVariant,
-} from "@bb/shared-ui/sign-in-panel";
+} from "@pult/shared-ui/sign-in-panel";
 import {
   SETUP_GUIDE_CONTAINER_CLASS,
   SetupOptionGroup,
   SetupOptionRow,
-} from "@bb/shared-ui/setup-option-row";
-import { Switch } from "@bb/shared-ui/switch";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@bb/shared-ui/tooltip";
-import { cn } from "@bb/shared-ui/lib/utils";
+} from "@pult/shared-ui/setup-option-row";
+import { Switch } from "@pult/shared-ui/switch";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@pult/shared-ui/tooltip";
+import { cn } from "@pult/shared-ui/lib/utils";
 import {
   PluginAuthorByline,
   PluginCard,
 } from "@/components/plugin/management/PluginCard";
 import { CatalogEntryIconChip } from "@/components/plugin/management/plugin-ui";
-import { terminalOutputToPlainText } from "@bb/text-utils";
+import { terminalOutputToPlainText } from "@pult/text-utils";
 import { ProviderIcon } from "@/components/plugin/ProviderIcon";
 import {
   MACOS_APP_REGION_NO_DRAG_CLASS,
   MACOS_TRAFFIC_LIGHT_RESERVE_PADDING_CLASS,
   MACOS_WINDOW_DRAG_CLASS,
-} from "@/lib/bb-desktop";
+} from "@/lib/pult-desktop";
 import {
   ONBOARDING_STEPS,
   signInSiteName,

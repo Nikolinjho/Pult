@@ -8,13 +8,13 @@ import {
   upsertHost,
   upsertInstalledPlugin,
   upsertPluginSchedule,
-} from "@bb/db";
-import type { ServerMoveInspectResult } from "@bb/host-daemon-contract";
+} from "@pult/db";
+import type { ServerMoveInspectResult } from "@pult/host-daemon-contract";
 import {
   listServerOwnedEntries,
   writeLastServerMoveFile,
-} from "@bb/server-archive";
-import type { ServerMoveCheckRequest } from "@bb/server-contract";
+} from "@pult/server-archive";
+import type { ServerMoveCheckRequest } from "@pult/server-contract";
 import { describe, expect, it } from "vitest";
 import {
   runServerMoveCheck,
@@ -118,7 +118,7 @@ function builtinPlugin(id: string): UpsertInstalledPluginInput {
       statusDetail: null,
     },
     activeArtifactId: null,
-    rootDir: `/opt/bb-app/plugins/${id}`,
+    rootDir: `/opt/pult-app/plugins/${id}`,
     version: "1.0.0",
     enabled: true,
     enabledFollowsDefault: false,
@@ -250,7 +250,7 @@ describe("server move checks", () => {
         severity: "info",
         title: "Laptop will keep running as a machine in the background",
         detail:
-          "This server runs in the bb desktop app. After the move, the app installs a background service that keeps this computer connected to the new server and updates it with the server, even while the app is closed. The service needs Node.js 22.19 or newer on this computer; without it, the computer stays connected only while the app is open.",
+          "This server runs in the Pult desktop app. After the move, the app installs a background service that keeps this computer connected to the new server and updates it with the server, even while the app is closed. The service needs Node.js 22.19 or newer on this computer; without it, the computer stays connected only while the app is open.",
       });
       expect(desktop.response.canMove).toBe(web.response.canMove);
       expect(itemIds(web.response.items)).not.toContain(
@@ -311,7 +311,7 @@ describe("server move checks", () => {
         afterDelete.response.items.find(
           (item) => item.id === "target-has-server-data",
         )?.title,
-      ).toBe("Desktop already has bb server data");
+      ).toBe("Desktop already has pult server data");
     }));
 
   it("requires an address other machines can reach in direct mode", () => {
@@ -387,11 +387,11 @@ describe("server move checks", () => {
         NEW,
         inspectResult({
           platform: "unknown",
-          dataDir: "/home/me/.bb-machines/laptop",
+          dataDir: "/home/me/.pult-machines/laptop",
           dataDirHasServerData: true,
           portAvailable: false,
           serverEntryAvailable: false,
-          existingServerData: { path: "/home/me/.bb", sizeBytes: 2_048 },
+          existingServerData: { path: "/home/me/.pult", sizeBytes: 2_048 },
           pathsExist: { "/home/me/code/local-plugin": false },
           ghAuthenticated: false,
           codexCredentialsPresent: false,
@@ -413,8 +413,8 @@ describe("server move checks", () => {
         mode: "direct",
         requiresServerUrl: true,
         serverUrl: DIRECT_URL,
-        targetDataDir: "/home/me/.bb-machines/laptop",
-        existingTargetServerData: { path: "/home/me/.bb", sizeBytes: 2_048 },
+        targetDataDir: "/home/me/.pult-machines/laptop",
+        existingTargetServerData: { path: "/home/me/.pult", sizeBytes: 2_048 },
         canMove: false,
       });
       expect(itemIds(result.response.items)).toEqual([
@@ -447,7 +447,7 @@ describe("server move checks", () => {
       ).toContain("Studio");
     }));
 
-  it("offers the full bb-app artifact to an out-of-date target and blocks without one", () =>
+  it("offers the full pult-app artifact to an out-of-date target and blocks without one", () =>
     withTestHarness(async (harness) => {
       seedHost(harness.deps, { id: OLD, name: "Laptop" });
       seedPrimaryHost(harness.deps, OLD);
@@ -455,7 +455,7 @@ describe("server move checks", () => {
       registerInspectingDaemon(
         harness,
         NEW,
-        inspectResult({ bbAppVersion: "0.0.0-alpha.1" }),
+        inspectResult({ pultAppVersion: "0.0.0-alpha.1" }),
       );
 
       const withArtifact = await runServerMoveCheck(
@@ -473,14 +473,14 @@ describe("server move checks", () => {
       expect(byId.get("target-update")).toEqual({
         id: "target-update",
         severity: "info",
-        title: "bb 0.0.0-test will be installed on Desktop",
+        title: "pult 0.0.0-test will be installed on Desktop",
         detail: "The update stays on Desktop even if the move is cancelled.",
       });
       expect(byId.get("managed-config-replaced")).toEqual({
         id: "managed-config-replaced",
         severity: "info",
         title:
-          "This server's bb skill settings and other configuration will replace matching settings on Desktop",
+          "This server's pult skill settings and other configuration will replace matching settings on Desktop",
         detail: null,
       });
 
@@ -494,7 +494,7 @@ describe("server move checks", () => {
       ]);
     }));
 
-  it("blocks a target that runs a newer bb than this server", () =>
+  it("blocks a target that runs a newer Pult than this server", () =>
     withTestHarness(async (harness) => {
       seedHost(harness.deps, { id: OLD, name: "Laptop" });
       seedPrimaryHost(harness.deps, OLD);
@@ -502,7 +502,7 @@ describe("server move checks", () => {
       registerInspectingDaemon(
         harness,
         NEW,
-        inspectResult({ bbAppVersion: "0.0.1" }),
+        inspectResult({ pultAppVersion: "0.0.1" }),
       );
 
       const result = await runServerMoveCheck(
@@ -522,9 +522,9 @@ describe("server move checks", () => {
       ).toEqual({
         id: "target-newer-version",
         severity: "blocker",
-        title: "Desktop runs a newer bb than this server",
+        title: "Desktop runs a newer Pult than this server",
         detail:
-          "Desktop runs bb 0.0.1 and this server runs bb 0.0.0-test. Update the server to bb 0.0.1 first, then check again.",
+          "Desktop runs Pult 0.0.1 and this server runs Pult 0.0.0-test. Update the server to Pult 0.0.1 first, then check again.",
       });
     }));
 
@@ -574,7 +574,7 @@ describe("server move checks", () => {
             severity: "blocker",
             title: "Desktop doesn't have room for the server data",
             detail:
-              "The move needs about 1.0 GB free in /home/me/.bb-machines/laptop, but only 1.0 GB is available. Free up space on Desktop, then check again.",
+              "The move needs about 1.0 GB free in /home/me/.pult-machines/laptop, but only 1.0 GB is available. Free up space on Desktop, then check again.",
           },
         ],
       });
@@ -588,7 +588,7 @@ describe("server move checks", () => {
             severity: "warning",
             title: "Space is tight on Desktop",
             detail:
-              "The move needs about 1.0 GB of the 1.0 GB free in /home/me/.bb-machines/laptop, which leaves little room for the server to grow.",
+              "The move needs about 1.0 GB of the 1.0 GB free in /home/me/.pult-machines/laptop, which leaves little room for the server to grow.",
           },
         ],
       });
@@ -600,7 +600,7 @@ describe("server move checks", () => {
       expect(await diskItems()).toEqual({ canMove: true, items: [] });
 
       inspect = inspectResult({
-        bbAppVersion: "0.0.0-alpha.1",
+        pultAppVersion: "0.0.0-alpha.1",
         diskFreeBytes: 10 * GIB,
       });
       expect(await diskItems()).toMatchObject({
@@ -622,7 +622,7 @@ describe("server move checks", () => {
       registerInspectingDaemon(
         harness,
         NEW,
-        inspectResult({ bbAppVersion: "0.0.0-alpha.1" }),
+        inspectResult({ pultAppVersion: "0.0.0-alpha.1" }),
       );
       const dataDir = harness.config.dataDir;
       let serverDiskFreeBytes: number | null = 4 * GIB;
@@ -713,21 +713,21 @@ describe("server move checks", () => {
       await writeFile(
         join(dataDir, "config.json"),
         JSON.stringify({
-          config: { BB_APP_URL: "http://laptop.lan.test:38887" },
+          config: { PULT_APP_URL: "http://laptop.lan.test:38887" },
         }),
       );
       await writeFile(
         join(dataDir, "env.json"),
         JSON.stringify({
           env: {
-            BB_EXTERNAL_URL: "http://127.0.0.1:5173",
+            PULT_EXTERNAL_URL: "http://127.0.0.1:5173",
             CACHE_DIR: "~/tool-cache",
             NAME: "plain value",
             TOOL_HOME: "/opt/tools",
           },
         }),
       );
-      const outside = await mkdtemp(join(tmpdir(), "bb-server-move-link-"));
+      const outside = await mkdtemp(join(tmpdir(), "pult-server-move-link-"));
       try {
         await mkdir(join(dataDir, "skills"), { recursive: true });
         await symlink(outside, join(dataDir, "skills", "linked-skill"));
@@ -768,10 +768,10 @@ describe("server move checks", () => {
           "skills/linked-skill",
         );
         expect(byId.get("app-url-rewrite")?.title).toBe(
-          `BB_APP_URL in config.json will change to ${DIRECT_URL}`,
+          `PULT_APP_URL in config.json will change to ${DIRECT_URL}`,
         );
         expect(byId.get("external-url-address")?.title).toBe(
-          "BB_EXTERNAL_URL in env.json points at http://127.0.0.1:5173",
+          "PULT_EXTERNAL_URL in env.json points at http://127.0.0.1:5173",
         );
         expect(byId.get("env-paths-missing")?.detail).toContain(
           "TOOL_HOME (/opt/tools)",
@@ -815,7 +815,7 @@ describe("server move checks", () => {
       }
     }));
 
-  it("keeps the bb connect address and blocks when connect status is unavailable", () =>
+  it("keeps the Pult connect address and blocks when connect status is unavailable", () =>
     withTestHarness(async (harness) => {
       seedHost(harness.deps, { id: OLD, name: "Laptop" });
       seedPrimaryHost(harness.deps, OLD);
@@ -847,13 +847,13 @@ describe("server move checks", () => {
       expect(
         connect.response.items.find((item) => item.id === "offline-machines")
           ?.detail,
-      ).toContain("bb connect");
+      ).toContain("Pult connect");
 
       const unavailable = await runServerMoveCheck(
         checkEnvironment(harness, {
           resolveMode: async () => ({
             mode: "unavailable",
-            message: "bb connect isn't running",
+            message: "Pult connect isn't running",
           }),
         }),
         { moveInProgress: false, request: request({ serverUrl: null }) },

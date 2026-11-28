@@ -5,18 +5,18 @@ import {
   getStoredProviderModelCatalog,
   replaceStoredProviderModelCatalog,
   type ProviderModelCatalogRowKey,
-} from "@bb/db";
+} from "@pult/db";
 import {
   availableModelSchema,
   providerModelCatalogDependsOnWorkspace,
   type AvailableModel,
   type ProviderInfo,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   HostDaemonBridgeLaunch,
   HostDaemonContributedEnvEntry,
-} from "@bb/host-daemon-contract";
-import type { SystemExecutionOptionsModelLoadErrorCode } from "@bb/server-contract";
+} from "@pult/host-daemon-contract";
+import type { SystemExecutionOptionsModelLoadErrorCode } from "@pult/server-contract";
 import { z } from "zod";
 import { COMMAND_TIMEOUT_MS } from "../../constants.js";
 import { ApiError } from "../../errors.js";
@@ -35,7 +35,7 @@ import {
   requireBridgeLaunchForProviderId,
   resolveBridgeLaunchForProviderId,
 } from "../system/provider-bridge-launch.js";
-import { sliceUtf16Head } from "@bb/text-utils";
+import { sliceUtf16Head } from "@pult/text-utils";
 
 export const PROVIDER_MODEL_CATALOG_PUSH_COALESCE_MS = 250;
 export const PROVIDER_MODEL_CATALOG_MEMORY_ENTRY_LIMIT = 256;

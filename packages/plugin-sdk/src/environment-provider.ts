@@ -1,18 +1,18 @@
-import type { Environment, Host, Project } from "@bb/domain";
+import type { Environment, Host, Project } from "@pult/domain";
 import type {
   JsonValue,
   PluginEnvironmentProviderRequirements,
   PluginEnvironmentValidateDecision,
   StandardSchemaV1,
   StandardSchemaV1InferOutput,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 
 export type PluginEnvironmentProviderInputsSchema =
   | StandardSchemaV1
   | undefined;
 type Fact<R, K extends PropertyKey, T> =
   R extends Record<K, true> ? T : T | null;
-/** `ownsPath`: bb cloned this checkout, so a provider may own work there. */
+/** `ownsPath`: Pult cloned this checkout, so a provider may own work there. */
 interface ProjectCheckout {
   path: string;
   ownsPath: boolean;
@@ -177,7 +177,7 @@ export interface PluginEnvironmentProviderDefinition<
     PluginEnvironmentProviderInputsSchema,
 > {
   /**
-   * The context shape `create` and `restore` receive. Required: bb still runs
+   * The context shape `create` and `restore` receive. Required: Pult still runs
    * providers built before it with the earlier, thread-based contexts.
    */
   apiVersion: 2;

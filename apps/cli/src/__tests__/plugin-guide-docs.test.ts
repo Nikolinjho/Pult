@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Command } from "commander";
-import { renderTemplate } from "@bb/templates";
+import { renderTemplate } from "@pult/templates";
 import { registerMarketplaceCommands } from "../commands/marketplace.js";
 import { registerPluginCommands } from "../commands/plugin.js";
 
@@ -24,19 +24,19 @@ describe("plugins guide chapter", () => {
     const names = plugin.commands.map((command) => command.name());
     expect(names.length).toBeGreaterThan(0);
 
-    const guide = renderTemplate("bbGuidePlugins", {});
+    const guide = renderTemplate("pultGuidePlugins", {});
     for (const name of names) {
       const pattern = new RegExp(`pult plugin (?:[a-z-]+\\|)*${name}\\b`);
       expect(
         guide,
-        `"pult plugin ${name}" is not documented in bb-guide-plugins.md`,
+        `"pult plugin ${name}" is not documented in pult-guide-plugins.md`,
       ).toMatch(pattern);
     }
   });
 
   it("mentions every declared pult plugin option flag", () => {
     const plugin = buildPluginCommand();
-    const guide = renderTemplate("bbGuidePlugins", {});
+    const guide = renderTemplate("pultGuidePlugins", {});
     let optionCount = 0;
     for (const command of plugin.commands) {
       for (const option of command.options) {
@@ -47,7 +47,7 @@ describe("plugins guide chapter", () => {
         expect(forms.length).toBeGreaterThan(0);
         expect(
           forms.some((form) => guide.includes(form)),
-          `"pult plugin ${command.name()}" flag "${option.flags}" is not documented in bb-guide-plugins.md`,
+          `"pult plugin ${command.name()}" flag "${option.flags}" is not documented in pult-guide-plugins.md`,
         ).toBe(true);
       }
     }
@@ -59,11 +59,11 @@ describe("plugins guide chapter", () => {
     const names = marketplace.commands.map((command) => command.name());
     expect(names.length).toBeGreaterThan(0);
 
-    const guide = renderTemplate("bbGuidePlugins", {});
+    const guide = renderTemplate("pultGuidePlugins", {});
     for (const name of names) {
       expect(
         guide,
-        `"pult marketplace ${name}" is not documented in bb-guide-plugins.md`,
+        `"pult marketplace ${name}" is not documented in pult-guide-plugins.md`,
       ).toMatch(new RegExp(`pult marketplace ${name}\\b`));
     }
   });

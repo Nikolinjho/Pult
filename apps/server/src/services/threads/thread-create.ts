@@ -10,7 +10,7 @@ import {
   getThread,
   listThreadIdsCopyingForkHistory,
   markThreadDeleted,
-} from "@bb/db";
+} from "@pult/db";
 import {
   describeSessionOptionConflict,
   modelSessionOptionConflict,
@@ -19,7 +19,7 @@ import {
   type Thread,
   type ThreadOriginKind,
   type ThreadVisibility,
-} from "@bb/domain";
+} from "@pult/domain";
 import type { LoggedPendingInteractionWorkSessionDeps } from "../../types.js";
 import { assertProviderAcceptsPromptActions } from "../providers/provider-plan-command.js";
 import { ApiError } from "../../errors.js";

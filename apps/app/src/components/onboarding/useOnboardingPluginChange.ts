@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import type { PluginInstallJob } from "@bb/server-contract";
+import type { PluginInstallJob } from "@pult/server-contract";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSetPluginEnabled } from "@/components/plugin/useSetPluginEnabled";
 import { applyPluginInstallJob } from "@/hooks/cache-owners/plugin-cache-owner";

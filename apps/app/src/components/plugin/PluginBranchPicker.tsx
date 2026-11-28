@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
-import type { BranchPickerProps } from "@get-bb/plugin-sdk";
-import { BranchPicker } from "@bb/shared-ui/branch-picker";
+import type { BranchPickerProps } from "@pult/plugin-sdk";
+import { BranchPicker } from "@pult/shared-ui/branch-picker";
 import { usePluginBranches } from "./usePluginBranchPickerState";
 
 export function PluginBranchPicker({

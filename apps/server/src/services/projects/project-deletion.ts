@@ -14,8 +14,8 @@ import {
   markProjectDeleted,
   markThreadDeleted,
   type ProjectDeletionThreadRow,
-} from "@bb/db";
-import type { Thread } from "@bb/domain";
+} from "@pult/db";
+import type { Thread } from "@pult/domain";
 import type {
   AppDeps,
   LoggedPendingInteractionWorkSessionDeps,

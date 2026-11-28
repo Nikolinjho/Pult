@@ -2,9 +2,9 @@ import {
   type JsonValue,
   threadSchema,
   type GitSourceInspection,
-} from "@bb/domain";
-import type { HostDaemonRpcCommand } from "@bb/host-daemon-contract";
-import { threadResponseSchema } from "@bb/server-contract";
+} from "@pult/domain";
+import type { HostDaemonRpcCommand } from "@pult/host-daemon-contract";
+import { threadResponseSchema } from "@pult/server-contract";
 import { describe, expect, it, vi } from "vitest";
 import { registerTestHostRpcCapture } from "../helpers/commands.js";
 import { readJson } from "../helpers/json.js";

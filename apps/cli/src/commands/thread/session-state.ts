@@ -2,10 +2,10 @@ import { outputJson } from "../../command-result.js";
 import type {
   ProviderCommand,
   ThreadTimelineSessionOption,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { Command } from "commander";
 import { action } from "../../action.js";
-import { createCliBbSdk } from "../../client.js";
+import { createCliPultSdk } from "../../client.js";
 import { requireThreadIdOrSelf } from "../helpers.js";
 
 interface SessionStateCommandOptions {
@@ -132,7 +132,7 @@ export function registerSessionStateCommands(
       action(
         async (id: string | undefined, opts: SessionStateCommandOptions) => {
           const threadId = requireThreadIdOrSelf(id, opts);
-          const { providerCommands: commands } = await createCliBbSdk(
+          const { providerCommands: commands } = await createCliPultSdk(
             getUrl(),
           ).threads.experimental_headState({ threadId });
           if (outputJson(opts, { commands })) return;
@@ -164,7 +164,7 @@ export function registerSessionStateCommands(
       action(
         async (id: string | undefined, opts: SessionOptionsCommandOptions) => {
           const threadId = requireThreadIdOrSelf(id, opts);
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
           const readOptions = async () =>
             (await sdk.threads.experimental_headState({ threadId }))
               .sessionOptions;

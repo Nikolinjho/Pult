@@ -151,16 +151,16 @@ function piLineOwners(entries) {
     if (entry.dir !== "bridge→provider" && entry.dir !== "provider→bridge")
       return;
     const message = parse(entry.line);
-    const channel = message?.bbChannel ?? null;
+    const channel = message?.pultChannel ?? null;
     if (
       entry.dir === "bridge→provider" &&
       channel === null &&
       message?.type === "get_state" &&
-      message.id === "bb-1"
+      message.id === "pult-1"
     ) {
       children.push({
         last: 1,
-        pending: new Set(["bb-1"]),
+        pending: new Set(["pult-1"]),
         aborted: false,
         leafAsked: false,
         channel: new Set(),
@@ -173,7 +173,7 @@ function piLineOwners(entries) {
     if (
       entry.dir === "bridge→provider" &&
       channel === null &&
-      /^bb-\d+$/.test(message.id ?? "")
+      /^pult-\d+$/.test(message.id ?? "")
     ) {
       const counter = Number(message.id.slice(3));
       const match = children.findLastIndex(
@@ -333,7 +333,7 @@ const scenariosRoot = join(
   repoRoot,
   "packages/provider-bridge-protocol/recordings/scenarios",
 );
-const staging = mkdtempSync(join(tmpdir(), "bb-scenario-cells-"));
+const staging = mkdtempSync(join(tmpdir(), "pult-scenario-cells-"));
 const cells = [];
 for (const cell of readdirSync(args.raw)) {
   if (!SCENARIO_CELLS.includes(cell)) continue;

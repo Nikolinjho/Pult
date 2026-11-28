@@ -1,8 +1,8 @@
-import { getThread, listQueuedThreadMessages, updateThread } from "@bb/db";
+import { getThread, listQueuedThreadMessages, updateThread } from "@pult/db";
 import {
   turnRequestEventDataSchema,
   type ThreadParentNotifications,
-} from "@bb/domain";
+} from "@pult/domain";
 import { describe, expect, it } from "vitest";
 import { runQueuedMessageDispatch } from "../../src/services/threads/queued-message-dispatch.js";
 import { handleThreadOwnershipChange } from "../../src/services/threads/thread-ownership.js";
@@ -14,7 +14,7 @@ import {
   seedThreadRuntimeState,
 } from "../helpers/seed.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 const WORKSPACE_PATH = "/tmp/thread-ownership-notices";
 
@@ -151,7 +151,7 @@ describe("ownership notices", () => {
       });
       expect(promptText(delivered[0]!)).toBe(
         [
-          "[bb system]",
+          "[Pult system]",
           "",
           "These threads are no longer children of this thread:",
           "",
@@ -183,10 +183,10 @@ describe("ownership notices", () => {
         }),
       ]);
       expect(promptText(deliveredSystemTurns(fixture.harness, b!)[0]!)).toBe(
-        `[bb system]\n\n@thread:${child} is now a child of this thread.`,
+        `[Pult system]\n\n@thread:${child} is now a child of this thread.`,
       );
       expect(promptText(deliveredSystemTurns(fixture.harness, a!)[0]!)).toBe(
-        `[bb system]\n\n@thread:${child} is no longer a child of this thread.`,
+        `[Pult system]\n\n@thread:${child} is no longer a child of this thread.`,
       );
     });
   });

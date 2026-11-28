@@ -56,16 +56,16 @@ jobs:
         env:
           TURBO_CACHE_RESTORE_OUTCOME: ${{ steps.cache.outcome }}
           PNPM_CACHE_RESTORE_OUTCOME: ${{ steps.pnpm-cache.outcome }}
-        run: bash .github/actions/setup-workspace/install-dependencies.sh --filter '!@bb/mobile'
+        run: bash .github/actions/setup-workspace/install-dependencies.sh --filter '!@pult/mobile'
 
       - name: Run db and server tests in report mode
         env:
-          BB_QUERY_PLAN_REPORT: ${{ runner.temp }}/query-plans-${{ github.run_id }}-${{ github.run_attempt }}.jsonl
+          PULT_QUERY_PLAN_REPORT: ${{ runner.temp }}/query-plans-${{ github.run_id }}-${{ github.run_attempt }}.jsonl
           VITEST_MAX_WORKERS: "4"
-        run: pnpm exec turbo run test --filter=@bb/db --filter=@bb/server --cache-dir="${TURBO_CACHE_DIR:-.turbo/cache}" --output-logs=new-only --summarize --concurrency=1
+        run: pnpm exec turbo run test --filter=@pult/db --filter=@pult/server --cache-dir="${TURBO_CACHE_DIR:-.turbo/cache}" --output-logs=new-only --summarize --concurrency=1
 
       - name: Check the query plan report
-        run: pnpm --filter @bb/db check:query-plan-report "${{ runner.temp }}/query-plans-${{ github.run_id }}-${{ github.run_attempt }}.jsonl"
+        run: pnpm --filter @pult/db check:query-plan-report "${{ runner.temp }}/query-plans-${{ github.run_id }}-${{ github.run_attempt }}.jsonl"
 
       - name: Bound saved Turbo cache
         run: node scripts/prune-turbo-cache.mjs --dir .turbo/cache --max-size-mb 1024
@@ -96,7 +96,7 @@ jobs:
         timeout-minutes: 5
         env:
           PNPM_CACHE_RESTORE_OUTCOME: ${{ steps.pnpm-cache.outcome }}
-        run: bash .github/actions/setup-workspace/install-dependencies.sh --ignore-scripts --filter bb --filter '@bb/db...' --filter bb-plugin-account-pool --filter bb-plugin-automations --filter bb-plugin-workflows
+        run: bash .github/actions/setup-workspace/install-dependencies.sh --ignore-scripts --filter pult --filter '@pult/db...' --filter pult-plugin-account-pool --filter pult-plugin-automations --filter pult-plugin-workflows
 
       - name: Time query functions against the fixture
-        run: pnpm exec turbo run check:query-costs --filter=@bb/db --output-logs=new-only
+        run: pnpm exec turbo run check:query-costs --filter=@pult/db --output-logs=new-only

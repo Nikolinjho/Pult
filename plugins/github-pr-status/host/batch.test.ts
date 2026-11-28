@@ -16,7 +16,7 @@ function raw(number: number) {
     number,
     title: `PR ${number}`,
     state: "OPEN",
-    url: `https://github.com/acme/bb/pull/${number}`,
+    url: `https://github.com/acme/pult/pull/${number}`,
     isDraft: false,
     autoMergeRequest: null,
     isInMergeQueue: false,
@@ -54,7 +54,7 @@ function raw(number: number) {
 afterEach(() => vi.unstubAllEnvs());
 
 async function installRateLimitedGh() {
-  const binPath = await makeTempDir("bb-rate-limited-gh-");
+  const binPath = await makeTempDir("pult-rate-limited-gh-");
   const logPath = join(binPath, "calls.log");
   await writeFile(logPath, "");
   await writeFile(
@@ -129,7 +129,7 @@ describe("host GraphQL batching", () => {
         },
       },
     });
-    const cwd = await makeTempDir("bb-pr-batch-");
+    const cwd = await makeTempDir("pult-pr-batch-");
     const [first, duplicate, second] = await Promise.all([
       getPullRequestByUrl(raw(1).url, cwd),
       getPullRequestByUrl(raw(1).url, cwd),
@@ -153,7 +153,7 @@ describe("host GraphQL batching", () => {
 
   it("separates credentials and pauses only the credential that hit a rate limit", async () => {
     const readCallCount = await installRateLimitedGh();
-    const cwd = await makeTempDir("bb-pr-rate-");
+    const cwd = await makeTempDir("pult-pr-rate-");
     vi.stubEnv("GH_TOKEN", "credential-one");
     await expect(getPullRequestByUrl(raw(1).url, cwd)).resolves.toMatchObject({
       outcome: "unavailable",
@@ -172,7 +172,7 @@ describe("host GraphQL batching", () => {
     const readCallCount = await installRateLimitedGh();
     vi.stubEnv("GH_TOKEN", undefined);
     vi.stubEnv("GITHUB_TOKEN", undefined);
-    const cwd = await makeTempDir("bb-pr-account-");
+    const cwd = await makeTempDir("pult-pr-account-");
     await getPullRequestByUrl(raw(1).url, cwd);
     await getPullRequestByUrl(raw(2).url, cwd);
     expect(await readCallCount()).toBe(1);
@@ -201,7 +201,7 @@ describe("host GraphQL batching", () => {
           },
         },
       });
-      const cwd = await makeTempDir("bb-pr-partial-");
+      const cwd = await makeTempDir("pult-pr-partial-");
       const results = await Promise.all([
         getPullRequestByUrl(raw(firstNumber).url, cwd),
         getPullRequestByUrl(raw(secondNumber).url, cwd),
@@ -243,7 +243,7 @@ describe("host GraphQL batching", () => {
         },
       },
     });
-    const cwd = await makeTempDir("bb-pr-ghes-");
+    const cwd = await makeTempDir("pult-pr-ghes-");
     await expect(getPullRequestByUrl(raw(3).url, cwd)).resolves.toMatchObject({
       outcome: "found",
       pullRequest: { number: 3, inMergeQueue: null },
@@ -265,7 +265,7 @@ describe("host GraphQL batching", () => {
         ),
       },
     });
-    const cwd = await makeTempDir("bb-pr-cap-");
+    const cwd = await makeTempDir("pult-pr-cap-");
     const results = await Promise.all(
       Array.from({ length: 26 }, (_, index) =>
         getPullRequestByUrl(raw(index + 1).url, cwd),
@@ -299,17 +299,17 @@ describe("host GraphQL batching", () => {
         }),
       },
     });
-    const cwd = await makeTempDir("bb-pr-branches-");
+    const cwd = await makeTempDir("pult-pr-branches-");
     const git = promisify(execFile);
     await git("git", ["init", "-q"], { cwd });
     await git(
       "git",
-      ["remote", "add", "origin", "https://github.com/acme/bb.git"],
+      ["remote", "add", "origin", "https://github.com/acme/pult.git"],
       { cwd },
     );
     const prepared = await prepareCurrentBranchRead({
       cwd,
-      localBranch: "bb/branch-0",
+      localBranch: "pult/branch-0",
       refresh: false,
     });
     if (prepared.kind !== "batched" || prepared.target.kind !== "branch")
@@ -319,7 +319,7 @@ describe("host GraphQL batching", () => {
       Array.from({ length: 25 }, (_, index) =>
         Promise.resolve({
           ...prepared,
-          target: { ...target, branch: `bb/branch-${index}` },
+          target: { ...target, branch: `pult/branch-${index}` },
         }),
       ),
     );
@@ -335,7 +335,7 @@ describe("host GraphQL batching", () => {
         ),
       },
     });
-    const cwd = await makeTempDir("bb-pr-prepared-");
+    const cwd = await makeTempDir("pult-pr-prepared-");
     const later = (delay: number, url: string) =>
       new Promise<void>((resolve) => setTimeout(resolve, delay)).then(() =>
         prepareUrlRead(url, cwd),
@@ -380,7 +380,7 @@ describe("host GraphQL batching", () => {
     });
     const result = await getPullRequestByUrl(
       pr.url,
-      await makeTempDir("bb-pr-superseded-"),
+      await makeTempDir("pult-pr-superseded-"),
     );
     expect(result.outcome === "found" && result.pullRequest.checks).toEqual([
       expect.objectContaining({
@@ -417,7 +417,7 @@ describe("host GraphQL batching", () => {
     });
     const result = await getPullRequestByUrl(
       firstPage.url,
-      await makeTempDir("bb-pr-superseded-pages-"),
+      await makeTempDir("pult-pr-superseded-pages-"),
     );
     expect(result.outcome === "found" && result.pullRequest.checks).toEqual([
       expect.objectContaining({

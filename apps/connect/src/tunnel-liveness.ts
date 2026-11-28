@@ -1,4 +1,4 @@
-import { TUNNEL_STATUS_HEADER, TUNNEL_STATUS_URL } from "@bb/connect-db";
+import { TUNNEL_STATUS_HEADER, TUNNEL_STATUS_URL } from "@pult/connect-db";
 
 export type TunnelLiveness =
   | { state: "connected"; lastHeartbeatAgeMs: number | null }

@@ -1,16 +1,16 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { setExperiments, setThreadExecutionOverride } from "@bb/db";
+import { setExperiments, setThreadExecutionOverride } from "@pult/db";
 import {
   defaultExperiments,
   encodeClientTurnRequestIdNumber,
   normalizeProviderNativeRoots,
-} from "@bb/domain";
-import { validatePluginProviderDeclaration } from "@get-bb/plugin-sdk/internal/host-policy";
-import type { PluginAgentConfigurationContext } from "@get-bb/plugin-sdk";
+} from "@pult/domain";
+import { validatePluginProviderDeclaration } from "@pult/plugin-sdk/internal/host-policy";
+import type { PluginAgentConfigurationContext } from "@pult/plugin-sdk";
 import { buildPluginProviderRegistration } from "../../src/services/providers/plugin-provider-registration.js";
-import type { DiscoveredSkill } from "@bb/host-daemon-contract";
+import type { DiscoveredSkill } from "@pult/host-daemon-contract";
 import { setPluginAgentContributions } from "../../src/services/plugins/plugin-agent-contributions.js";
 import { SkillTreeRegistry } from "../../src/services/skills/injected-skills.js";
 import type { PluginAgentToolContribution } from "../../src/services/plugins/plugin-service.js";
@@ -83,9 +83,9 @@ async function writeDataDirAgentInstructions(
 async function writeWorkspaceAgentInstructions(
   args: WriteWorkspaceAgentInstructionsArgs,
 ): Promise<void> {
-  const bbDir = path.join(args.workspacePath, ".bb");
-  await mkdir(bbDir, { recursive: true });
-  await writeFile(path.join(bbDir, "AGENTS.md"), args.content, "utf8");
+  const pultDir = path.join(args.workspacePath, ".pult");
+  await mkdir(pultDir, { recursive: true });
+  await writeFile(path.join(pultDir, "AGENTS.md"), args.content, "utf8");
 }
 
 function registerRemoteRuntimeFileResponder(
@@ -104,7 +104,7 @@ function registerRemoteRuntimeFileResponder(
       if (command.type === "host.read_workspace_agent_context") {
         const skillsRootPath = path.posix.join(
           command.rootPath,
-          ".bb",
+          ".pult",
           "skills",
         );
         const projectSkills = [...args.files.entries()]
@@ -130,7 +130,7 @@ function registerRemoteRuntimeFileResponder(
           );
         const agentInstructions =
           args.files
-            .get(path.posix.join(command.rootPath, ".bb", "AGENTS.md"))
+            .get(path.posix.join(command.rootPath, ".pult", "AGENTS.md"))
             ?.trim() || null;
         return {
           ok: true,
@@ -476,7 +476,7 @@ describe("thread runtime config", () => {
         rootPath: path.join(harness.config.dataDir, "skills"),
       });
       await writeRuntimeSkill({
-        name: "bb-cli",
+        name: "pult-cli",
         rootPath: harness.config.builtinSkillsRootPath,
       });
       const workspacePath = path.join(
@@ -485,7 +485,7 @@ describe("thread runtime config", () => {
       );
       const projectSourceRootPath = await writeRuntimeSkill({
         name: "project-helper",
-        rootPath: path.join(workspacePath, ".bb", "skills"),
+        rootPath: path.join(workspacePath, ".pult", "skills"),
       });
       const { host } = seedHostSession(harness.deps, {
         id: "host-runtime-injected-skills",
@@ -899,7 +899,7 @@ describe("thread runtime config", () => {
 
       expect(runtimeConfig.workspacePath).toBe("/tmp/runtime-project-root");
       expect(runtimeConfig.threadStoragePath).toBe(
-        `/tmp/bb-host-data/${hostId}/thread-storage/${thread.id}`,
+        `/tmp/pult-host-data/${hostId}/thread-storage/${thread.id}`,
       );
       expect(runtimeConfig.dynamicTools).toEqual([
         expect.objectContaining({
@@ -910,10 +910,10 @@ describe("thread runtime config", () => {
         }),
       ]);
       expect(runtimeConfig.instructions).not.toContain(
-        "You are working inside bb, an agentic IDE",
+        "You are working inside Pult, an agentic IDE",
       );
-      expect(runtimeConfig.instructions).not.toContain("bb status");
-      expect(runtimeConfig.instructions).not.toContain("bb guide");
+      expect(runtimeConfig.instructions).not.toContain("pult status");
+      expect(runtimeConfig.instructions).not.toContain("pult guide");
       expect(runtimeConfig.instructions).not.toContain("Markdown links");
       expect(runtimeConfig.instructions).toContain(
         "update_environment_directory",
@@ -924,7 +924,7 @@ describe("thread runtime config", () => {
     });
   });
 
-  it("reads workspace .bb/AGENTS.md from a non-primary host", async () => {
+  it("reads workspace .pult/AGENTS.md from a non-primary host", async () => {
     await withTestHarness(async (harness) => {
       const { host: primary } = seedHostSession(harness.deps, {
         id: "host-runtime-agents-primary",
@@ -939,7 +939,7 @@ describe("thread runtime config", () => {
       const workspacePath = "/remote/runtime-agents-workspace";
       const agentInstructionsPath = path.posix.join(
         workspacePath,
-        ".bb",
+        ".pult",
         "AGENTS.md",
       );
       const responder = registerRemoteRuntimeFileResponder(harness, {
@@ -992,7 +992,7 @@ describe("thread runtime config", () => {
     });
   });
 
-  it("treats a missing remote workspace .bb/AGENTS.md as null", async () => {
+  it("treats a missing remote workspace .pult/AGENTS.md as null", async () => {
     await withTestHarness(async (harness) => {
       const { host: primary } = seedHostSession(harness.deps, {
         id: "host-runtime-missing-agents-primary",
@@ -1030,7 +1030,7 @@ describe("thread runtime config", () => {
       );
 
       expect(runtimeConfig.instructions).not.toContain(
-        "The following workspace instructions come from .bb/AGENTS.md:",
+        "The following workspace instructions come from .pult/AGENTS.md:",
       );
     });
   });
@@ -1050,7 +1050,7 @@ describe("thread runtime config", () => {
       const workspacePath = "/remote/runtime-skills-workspace";
       const skillRootPath = path.posix.join(
         workspacePath,
-        ".bb",
+        ".pult",
         "skills",
         "remote-review",
       );
@@ -1244,7 +1244,7 @@ describe("thread runtime config", () => {
       const userSource =
         "The following user instructions come from <dataDir>/AGENTS.md:";
       const workspaceSource =
-        "The following workspace instructions come from .bb/AGENTS.md:";
+        "The following workspace instructions come from .pult/AGENTS.md:";
       expect(runtimeConfig.instructions).toContain(userSource);
       expect(runtimeConfig.instructions).toContain(
         "Prefer concise progress updates.",
@@ -1353,9 +1353,9 @@ describe("thread runtime config", () => {
         );
 
         const toolHeader =
-          'The following instructions come from the BB plugin "tooldemo" for its tool "demo_lookup":';
+          'The following instructions come from the Pult plugin "tooldemo" for its tool "demo_lookup":';
         const pluginHeader =
-          'The following instructions come from the BB plugin "connect":';
+          'The following instructions come from the Pult plugin "connect":';
         const dataDirHeader =
           "The following user instructions come from <dataDir>/AGENTS.md:";
         const instructions = runtimeConfig.instructions;
@@ -1436,16 +1436,16 @@ describe("thread runtime config", () => {
 
         const instructions = runtimeConfig.instructions;
         expect(instructions).not.toContain(
-          'The following instructions come from the BB plugin "nuller":',
+          'The following instructions come from the Pult plugin "nuller":',
         );
         expect(instructions).not.toContain(
-          'The following instructions come from the BB plugin "blank":',
+          'The following instructions come from the Pult plugin "blank":',
         );
         expect(instructions).toContain(
-          'The following instructions come from the BB plugin "verbose":',
+          'The following instructions come from the Pult plugin "verbose":',
         );
         expect(instructions).toContain(
-          'The following instructions come from the BB plugin "ok":',
+          'The following instructions come from the Pult plugin "ok":',
         );
         expect(instructions).toContain("still contributes");
         expect(instructions).not.toContain(longBody);

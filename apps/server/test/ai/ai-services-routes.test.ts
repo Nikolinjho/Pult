@@ -1,8 +1,8 @@
-import { getAiServiceSelections, setAiServiceSelection } from "@bb/db";
+import { getAiServiceSelections, setAiServiceSelection } from "@pult/db";
 import {
   systemAiServicesResponseSchema,
   testAiServiceResponseSchema,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { describe, expect, it } from "vitest";
 import { registerFakeAiService } from "../helpers/ai-services.js";
 import { readJson } from "../helpers/json.js";
@@ -46,8 +46,8 @@ describe("AI services routes", () => {
     await withTestHarness({}, async (harness) => {
       registerServices(harness);
       registerFakeAiService(harness.deps.aiServices, {
-        pluginId: "bb-ai",
-        id: "bb",
+        pluginId: "pult-ai",
+        id: "pult",
         builtin: true,
       });
       const response = await harness.app.request("/api/v1/system/ai-services");
@@ -62,7 +62,7 @@ describe("AI services routes", () => {
           automaticRank,
         })),
       ).toEqual([
-        { pluginId: "bb-ai", id: "bb", automaticRank: 0 },
+        { pluginId: "pult-ai", id: "pult", automaticRank: 0 },
         { pluginId: "helper-plugin", id: "helper", automaticRank: 1 },
         { pluginId: "listener-plugin", id: "listener", automaticRank: 2 },
       ]);
@@ -71,8 +71,8 @@ describe("AI services routes", () => {
         testAiServiceResponseSchema.parse(await readJson(test)),
       ).toMatchObject({
         ok: true,
-        pluginId: "bb-ai",
-        serviceId: "bb",
+        pluginId: "pult-ai",
+        serviceId: "pult",
       });
     });
   });

@@ -12,7 +12,7 @@ import {
 import {
   ProjectAttachmentError,
   type ProjectAttachmentOwnershipMode,
-} from "@bb/domain";
+} from "@pult/domain";
 import type { DbConnection, DbQueryConnection } from "../connection.js";
 import {
   projectAttachments,

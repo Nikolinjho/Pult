@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import type { ProviderCliStatusResponse } from "@bb/host-daemon-contract";
-import type { SystemProviderState } from "@bb/server-contract";
+import type { ProviderCliStatusResponse } from "@pult/host-daemon-contract";
+import type { SystemProviderState } from "@pult/server-contract";
 
 export function useRefetchOnUpdateNeeded({
   states,

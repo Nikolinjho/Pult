@@ -48,7 +48,7 @@ import {
   useBbNavigate,
   useEnvironmentProviders,
   useSdk,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import { NO_HIDDEN_THREADS, useHiddenThreadsStatus } from "./groupRollups.js";
 import {
   findEnvironmentDisplayProvider,
@@ -2271,7 +2271,7 @@ function ProjectRowComponent({
       >
         <ConfirmDeleteDialogContent
           title={`Remove ${project.name}?`}
-          description="The project and its threads are removed from bb. This cannot be undone."
+          description="The project and its threads are removed from Pult. This cannot be undone."
           confirmLabel="Remove project"
           pending={isRemovePending}
           onConfirm={confirmRemove}

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import Convert from "ansi-to-html";
-import { cn } from "@bb/shared-ui/lib/utils";
-import { sanitizeTerminalOutput } from "@bb/text-utils";
+import { cn } from "@pult/shared-ui/lib/utils";
+import { sanitizeTerminalOutput } from "@pult/text-utils";
 import { getDetailScrollMaxHeightClass } from "../../ui/detail-scroll-size.js";
 import { TimelineDetailScroll } from "./TimelineDetailScroll.js";
 

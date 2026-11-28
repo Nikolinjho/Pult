@@ -1,5 +1,5 @@
 {
-  "name": "@bb/plugin-build",
+  "name": "@pult/plugin-build",
   "version": "0.0.1",
   "type": "module",
   "exports": {
@@ -25,16 +25,16 @@
     "build": "node ../../scripts/build-node-entry.mjs src/cli.ts dist/cli.js --clean-dist"
   },
   "dependencies": {
-    "@bb/config": "workspace:*",
-    "@bb/domain": "workspace:*",
-    "@bb/process-utils": "workspace:*",
-    "@get-bb/plugin-sdk": "workspace:*",
+    "@pult/config": "workspace:*",
+    "@pult/domain": "workspace:*",
+    "@pult/process-utils": "workspace:*",
+    "@pult/plugin-sdk": "workspace:*",
     "es-module-lexer": "^2.3.2",
     "npm": "11.21.2",
     "saxes": "^6.0.0"
   },
   "devDependencies": {
-    "@bb/tsconfig": "workspace:*",
+    "@pult/tsconfig": "workspace:*",
     "@tailwindcss/node": "4.3.0",
     "@tailwindcss/oxide": "4.3.0",
     "@types/node": "^22.20.5",
@@ -45,6 +45,6 @@
     "vitest": "^4.1.12"
   },
   "bin": {
-    "bb-plugin-build": "./bin/bb-plugin-build.mjs"
+    "pult-plugin-build": "./bin/pult-plugin-build.mjs"
   }
 }

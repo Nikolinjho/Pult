@@ -7,7 +7,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import type { ExperimentalMessageActionSurface } from "@get-bb/plugin-sdk";
+import type { ExperimentalMessageActionSurface } from "@pult/plugin-sdk";
 import { Provider } from "jotai";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -20,7 +20,7 @@ import {
   vi,
   type Mock,
 } from "vitest";
-import { makeEnvironment } from "@bb/test-helpers/domain-fixtures";
+import { makeEnvironment } from "@pult/test-helpers/domain-fixtures";
 import type { UseThreadTimelineControllerResult } from "@/components/thread/timeline";
 import { LazyPluginThreadChat } from "@/components/plugin/LazyPluginThreadChat";
 import { PluginSlotMount } from "@/components/plugin/PluginSlotMount";
@@ -161,9 +161,9 @@ vi.mock("@/components/commands/AppCommandProvider", async (importOriginal) => ({
   useAppCommandShortcut: () => null,
 }));
 
-vi.mock("@bb/shared-ui/hooks/use-compact-viewport", async (importOriginal) => ({
+vi.mock("@pult/shared-ui/hooks/use-compact-viewport", async (importOriginal) => ({
   ...(await importOriginal<
-    typeof import("@bb/shared-ui/hooks/use-compact-viewport")
+    typeof import("@pult/shared-ui/hooks/use-compact-viewport")
   >()),
   useIsCompactViewport: () => false,
 }));

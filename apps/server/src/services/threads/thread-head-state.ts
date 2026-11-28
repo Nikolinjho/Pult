@@ -9,14 +9,14 @@ import {
   type DbConnection,
   type StoredEventRow,
   type ThreadClientTurnRequestKey,
-} from "@bb/db";
+} from "@pult/db";
 import {
   THREAD_PROVIDER_COMMANDS_STATE_KIND,
   THREAD_SESSION_OPTION_SELECTIONS_STATE_KIND,
   THREAD_SESSION_OPTIONS_STATE_KIND,
   type ProviderComposerCommand,
   type Thread,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   extractThreadContextWindowUsage,
   extractThreadExtensionStates,
@@ -26,11 +26,11 @@ import {
   extractThreadTimelineModelFallback,
   extractThreadTimelinePendingTodos,
   type ThreadEventWithMeta,
-} from "@bb/thread-view";
+} from "@pult/thread-view";
 import type {
   ThreadContextWindowUsage,
   ThreadHeadStateResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type { AppDeps } from "../../types.js";
 import { resolveProviderPlanCommand } from "../providers/provider-plan-command.js";
 import {

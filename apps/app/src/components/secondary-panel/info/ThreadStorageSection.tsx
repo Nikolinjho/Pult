@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
-import { COARSE_POINTER_TEXT_SM_CLASS } from "@bb/shared-ui/coarse-pointer-sizing";
-import { EmptyState } from "@bb/shared-ui/empty-state";
-import { Icon } from "@bb/shared-ui/icon";
-import { Input } from "@bb/shared-ui/input";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { COARSE_POINTER_TEXT_SM_CLASS } from "@pult/shared-ui/coarse-pointer-sizing";
+import { EmptyState } from "@pult/shared-ui/empty-state";
+import { Icon } from "@pult/shared-ui/icon";
+import { Input } from "@pult/shared-ui/input";
+import { cn } from "@pult/shared-ui/lib/utils";
 import {
   describeLifecycleError,
   formatLifecycleErrorDescription,
@@ -18,14 +18,14 @@ import {
   InfoListMoreRow,
   InfoSection,
 } from "./info-list";
-import { InfoListRow } from "@bb/shared-ui/info-list-row";
+import { InfoListRow } from "@pult/shared-ui/info-list-row";
 import {
   buildThreadStorageTree,
   flattenThreadStorageNode,
   type ThreadStorageFlattenOptions,
   type ThreadStorageTreeRow,
 } from "./thread-storage-tree";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 const THREAD_STORAGE_FOLDER_CHILD_LIMIT = 5;
 

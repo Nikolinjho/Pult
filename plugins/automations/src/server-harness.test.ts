@@ -1,14 +1,14 @@
 import { unlink } from "node:fs/promises";
 import { dirname, join, sep } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { PluginThreadSettledEvent } from "@get-bb/plugin-sdk";
+import type { PluginThreadSettledEvent } from "@pult/plugin-sdk";
 import {
   createFakePluginHost,
   makeQueueEntry,
   makeThreadResponse,
   PluginContextStaleError,
   type FakePluginHost,
-} from "@get-bb/plugin-sdk/testing";
+} from "@pult/plugin-sdk/testing";
 import { createScriptRunScope } from "./script-runner.js";
 import plugin from "./server.js";
 import { createAutomationService } from "./service.js";
@@ -24,8 +24,8 @@ import {
 
 function observeCompletedRun(host: FakePluginHost, automationId: string) {
   const { harness } = host;
-  const publish = host.bb.realtime.publish.bind(host.bb.realtime);
-  const publishSpy = vi.spyOn(host.bb.realtime, "publish");
+  const publish = host.pult.realtime.publish.bind(host.pult.realtime);
+  const publishSpy = vi.spyOn(host.pult.realtime, "publish");
   const completedRun = new Promise<AutomationRunResponse>((resolve, reject) => {
     publishSpy.mockImplementation((...args) => {
       publish(...args);
@@ -262,7 +262,7 @@ async function bootAutomationsPlugin(
       },
     },
   });
-  await plugin(host.bb as unknown as Parameters<typeof plugin>[0]);
+  await plugin(host.pult as unknown as Parameters<typeof plugin>[0]);
   return host;
 }
 
@@ -717,17 +717,17 @@ describe("automations server plugin harness", () => {
 
     const topLevel = await harness.runCli(["--help"]);
     expect(topLevel.exitCode, topLevel.stderr).toBe(0);
-    expect(topLevel.stdout).toContain("bb automation list");
-    expect(topLevel.stdout).toContain("bb automation delete");
+    expect(topLevel.stdout).toContain("Pult automation list");
+    expect(topLevel.stdout).toContain("Pult automation delete");
 
     const perCommand = await harness.runCli(["runs", "--help"]);
     expect(perCommand.exitCode, perCommand.stderr).toBe(0);
-    expect(perCommand.stdout).toContain("bb automation runs <automationId>");
+    expect(perCommand.stdout).toContain("Pult automation runs <automationId>");
     expect(perCommand.stdout).toContain("--limit <1-200>");
 
     const bare = await harness.runCli([]);
     expect(bare.exitCode, bare.stderr).toBe(0);
-    expect(bare.stdout).toContain("bb automation <command> [options]");
+    expect(bare.stdout).toContain("Pult automation <command> [options]");
 
     await harness.dispose();
   });
@@ -763,7 +763,7 @@ describe("automations server plugin harness", () => {
     const noContext = await harness.runCli(["list"]);
     expect(noContext.exitCode).toBe(1);
     expect(noContext.stderr).toContain("missing required option --project");
-    expect(noContext.stderr).toContain("bb project list");
+    expect(noContext.stderr).toContain("pult project list");
 
     const withContext = await harness.runCli(["list"], {
       projectId: PROJECT_ID,
@@ -1338,7 +1338,7 @@ describe("automations server plugin harness", () => {
     await createAgentAutomation(harness, { name: "Hidden legacy row" });
     await createAgentAutomation(harness, { name: "Invalid stored row" });
     const healthy = await createAgentAutomation(harness, { name: "Healthy" });
-    const database = host.bb.storage.database();
+    const database = host.pult.storage.database();
     database
       .prepare("UPDATE automations SET execution = ? WHERE name = ?")
       .run(
@@ -1522,9 +1522,9 @@ describe("automations server plugin harness", () => {
     expect(fullResult.exitCode).toBe(1);
 
     const service = createAutomationService({
-      bb: host.bb as never,
-      db: host.bb.storage.database(),
-      pluginDataDir: "/tmp/bb-automations-test",
+      pult: host.pult as never,
+      db: host.pult.storage.database(),
+      pluginDataDir: "/tmp/pult-automations-test",
       scriptRuns: createScriptRunScope(),
     });
     await expect(
@@ -1794,7 +1794,7 @@ describe("automations server plugin harness", () => {
     const host = await bootAutomationsPlugin();
     const { harness } = host;
     const source = project();
-    source.sources[0]!.path = dirname(host.bb.storage.database().name);
+    source.sources[0]!.path = dirname(host.pult.storage.database().name);
     harness.sdk.stub("projects.get", async () => source);
     const created = await harness.runCli([
       "create",
@@ -1846,7 +1846,7 @@ describe("automations server plugin harness", () => {
     }
   });
 
-  it("points a script's bb calls at the server the plugin runs in", async () => {
+  it("points a script's Pult calls at the server the plugin runs in", async () => {
     const host = await bootAutomationsPlugin(
       undefined,
       undefined,
@@ -1862,7 +1862,7 @@ describe("automations server plugin harness", () => {
       "--in",
       "1h",
       "--script",
-      'printf "%s" "$BB_SERVER_URL"',
+      'printf "%s" "$PULT_SERVER_URL"',
       "--interpreter",
       "sh",
       "--working-directory",
@@ -1914,7 +1914,7 @@ describe("automations server plugin harness", () => {
     expect(harness.sdk.callsTo("threads.spawn")).toHaveLength(1);
     expect(harness.sdk.callsTo("threads.spawn")[0]?.[0]).toMatchObject({
       projectId: PROJECT_ID,
-      prompt: `[bb automation due:${automation.id}]\n\nsummarize the inbox`,
+      prompt: `[Pult automation due:${automation.id}]\n\nsummarize the inbox`,
       title: "Sweep",
       origin: "plugin",
       originPluginId: "automations",
@@ -2246,12 +2246,12 @@ describe("automations server plugin harness", () => {
       name: "core queued a restart resume",
       thread: {
         status: "error",
-        queuedRetryReason: "bb restarted",
+        queuedRetryReason: "Pult restarted",
         latestRequest: { requestId: FAILED_REQUEST_ID },
         providerRetry: "absent",
       },
       reRuns: false,
-      reason: "a retry (bb restarted) is queued in thread thr_spawned",
+      reason: "a retry (Pult restarted) is queued in thread thr_spawned",
     },
     {
       name: "a retry already ran",
@@ -2461,13 +2461,13 @@ describe("automations server plugin harness", () => {
     await harness.dispose();
   });
 
-  it("dispose aborts the sweep service and poisons stale bb handles", async () => {
-    const { bb, harness } = await bootAutomationsPlugin();
+  it("dispose aborts the sweep service and poisons stale Pult handles", async () => {
+    const { pult, harness } = await bootAutomationsPlugin();
     const service = harness.runService("automation-sweep");
 
     await harness.dispose();
     await service.done;
-    await expect(bb.storage.kv.get("after-dispose")).rejects.toThrow(
+    await expect(pult.storage.kv.get("after-dispose")).rejects.toThrow(
       PluginContextStaleError,
     );
   });

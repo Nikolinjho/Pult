@@ -1,9 +1,9 @@
-import { execPortableFile } from "@bb/process-utils";
+import { execPortableFile } from "@pult/process-utils";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 
 const OPENCODE_API_TIMEOUT_MS = 15_000;
-const BB_MANAGED_ACTIONS = [
+const PULT_MANAGED_ACTIONS = [
   "edit",
   "shell",
   "webfetch",
@@ -32,11 +32,11 @@ export function openCodeUsesSessionPermissions(
   return Number.isInteger(major) && major >= 2;
 }
 
-export function bbOpenCodePermissionRules(
+export function pultOpenCodePermissionRules(
   permissionMode: "accept-edits" | "full",
 ): OpenCodePermissionRule[] {
   const effect = permissionMode === "full" ? "allow" : "ask";
-  return BB_MANAGED_ACTIONS.map((action) => ({
+  return PULT_MANAGED_ACTIONS.map((action) => ({
     action,
     resource: "*",
     effect: action === "edit" ? "allow" : effect,
@@ -47,10 +47,10 @@ export function mergeOpenCodePermissionRules(
   current: readonly OpenCodePermissionRule[],
   permissionMode: "accept-edits" | "full",
 ): OpenCodePermissionRule[] {
-  const managed = bbOpenCodePermissionRules(permissionMode);
+  const managed = pultOpenCodePermissionRules(permissionMode);
   const isManaged = (rule: OpenCodePermissionRule): boolean =>
     rule.resource === "*" &&
-    BB_MANAGED_ACTIONS.some((action) => action === rule.action);
+    PULT_MANAGED_ACTIONS.some((action) => action === rule.action);
   return [...managed, ...current.filter((rule) => !isManaged(rule))];
 }
 
@@ -66,14 +66,14 @@ export async function applyOpenCodeSessionPermissions(args: {
 }): Promise<void> {
   const sessionPath = `/api/session/${encodeURIComponent(args.sessionId)}`;
   if (args.agentArgs.at(-1) !== "acp") {
-    const problem = `bb cannot apply its permission mode to OpenCode ${args.agentCommand} ${args.agentArgs.join(" ")}: the launch command must end with "acp".`;
+    const problem = `Pult cannot apply its permission mode to OpenCode ${args.agentCommand} ${args.agentArgs.join(" ")}: the launch command must end with "acp".`;
     if (args.permissionMode !== "full") {
       throw new Error(problem);
     }
     if (!reportedUnmanagedLaunch) {
       reportedUnmanagedLaunch = true;
       process.stderr.write(
-        `acp bridge: ${problem} Full Access has nothing to enforce, so the session continues without bb's rules.\n`,
+        `acp bridge: ${problem} Full Access has nothing to enforce, so the session continues without Pult's rules.\n`,
       );
     }
     return;

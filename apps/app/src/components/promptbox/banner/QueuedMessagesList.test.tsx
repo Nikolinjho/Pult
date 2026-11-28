@@ -12,11 +12,11 @@ import { useContext, useLayoutEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { threadsQueryKey } from "@/hooks/queries/query-keys";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ThreadQueuedMessage } from "@bb/domain";
+import type { ThreadQueuedMessage } from "@pult/domain";
 import {
   makeThreadListEntry,
   makeThreadQueuedMessage,
-} from "@bb/test-helpers/domain-fixtures";
+} from "@pult/test-helpers/domain-fixtures";
 import type { Active, DroppableContainer } from "@dnd-kit/core";
 import { focusWithKeyboard } from "@/test/keyboard-focus";
 import {
@@ -502,7 +502,7 @@ describe("QueuedMessagesList", () => {
 
     const count = () =>
       container.querySelector<HTMLElement>("[data-queued-messages-count]");
-    expect(count()?.classList.contains("bb-count-flash")).toBe(false);
+    expect(count()?.classList.contains("pult-count-flash")).toBe(false);
 
     const secondMessage = makeQueuedMessage("q_two", "Second queued message");
     rerender(
@@ -522,7 +522,7 @@ describe("QueuedMessagesList", () => {
         'section[aria-label="Queued messages"]',
       )?.style.height,
     ).toBe("44px");
-    expect(count()?.classList.contains("bb-count-flash")).toBe(true);
+    expect(count()?.classList.contains("pult-count-flash")).toBe(true);
     const previousCount = container.querySelector<HTMLElement>(
       "[data-queued-messages-previous-count]",
     );
@@ -573,7 +573,7 @@ describe("QueuedMessagesList", () => {
       />,
     );
     expect(count()).toBe(restingPill);
-    expect(count()?.classList.contains("bb-count-flash")).toBe(false);
+    expect(count()?.classList.contains("pult-count-flash")).toBe(false);
 
     rerender(
       <QueuedMessagesList
@@ -586,7 +586,7 @@ describe("QueuedMessagesList", () => {
       />,
     );
     const bumpedPill = count();
-    expect(bumpedPill?.classList.contains("bb-count-flash")).toBe(true);
+    expect(bumpedPill?.classList.contains("pult-count-flash")).toBe(true);
 
     rerender(
       <QueuedMessagesList
@@ -2354,7 +2354,7 @@ describe("queued row affordances", () => {
     expect(queryByLabelText("Delete queued message 1")).not.toBeNull();
   });
 
-  it("shows a bb notice by its title and offers only send and delete", () => {
+  it("shows a Pult notice by its title and offers only send and delete", () => {
     const { container, getByText, queryByLabelText } = renderQueuedMessages([
       makeThreadQueuedMessage({
         id: "q_notice",
@@ -2362,7 +2362,7 @@ describe("queued row affordances", () => {
         content: [
           {
             type: "text",
-            text: "[bb system]\n\nChild thread updates:\n\n- @thread:thr_a completed.",
+            text: "[Pult system]\n\nChild thread updates:\n\n- @thread:thr_a completed.",
             mentions: [],
           },
         ],
@@ -2379,7 +2379,7 @@ describe("queued row affordances", () => {
     ]);
     expandQueue();
     expect(getByText("2 threads updated")).toBeDefined();
-    expect(container.textContent).not.toContain("[bb system]");
+    expect(container.textContent).not.toContain("[Pult system]");
     expect(container.textContent).not.toContain("From");
     expect(queryByLabelText("Send queued message 1 now")).not.toBeNull();
     expect(queryByLabelText("Delete queued message 1")).not.toBeNull();
@@ -2393,7 +2393,7 @@ describe("queued row affordances", () => {
     ).toBe(false);
   });
 
-  it("summarizes bb notices when collapsed and leads with the user's own wait", () => {
+  it("summarizes Pult notices when collapsed and leads with the user's own wait", () => {
     const { container } = renderQueuedMessages([
       makeThreadQueuedMessage({
         id: "q_user_scheduled",
@@ -2413,7 +2413,7 @@ describe("queued row affordances", () => {
     const header = container.querySelector("header");
     expect(
       header?.querySelector("[data-queued-messages-system-count]")?.textContent,
-    ).toBe("· 1 from bb");
+    ).toBe("· 1 from Pult");
     expect(
       header?.querySelector("[data-queued-message-wait]")?.textContent,
     ).toMatch(/^Scheduled for /u);

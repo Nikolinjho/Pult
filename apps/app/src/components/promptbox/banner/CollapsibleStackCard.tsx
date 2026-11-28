@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import type { ExperimentalCollapsibleStackCardProps } from "@get-bb/plugin-sdk";
+import type { ExperimentalCollapsibleStackCardProps } from "@pult/plugin-sdk";
 import { pluginIconName } from "@/components/plugin/PluginIcon";
 import { CollapsibleActiveStackCard } from "@/components/promptbox/banner/CollapsibleActiveStackCard";
 import { showMutationErrorToast } from "@/lib/mutation-errors";

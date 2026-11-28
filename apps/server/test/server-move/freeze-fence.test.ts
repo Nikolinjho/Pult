@@ -6,14 +6,14 @@ import {
   listPendingInteractionsByThread,
   updateTerminalSession,
   type DbConnection,
-} from "@bb/db";
-import { threadScope } from "@bb/domain";
+} from "@pult/db";
+import { threadScope } from "@pult/domain";
 import {
   groupHostDaemonEvents,
   hostDaemonServerWsMessageSchema,
   type HostDaemonServerWsMessage,
-} from "@bb/host-daemon-contract";
-import { createDeferredPromise } from "@bb/test-helpers";
+} from "@pult/host-daemon-contract";
+import { createDeferredPromise } from "@pult/test-helpers";
 import { describe, expect, it, vi, type Mock } from "vitest";
 import { callHostOnlineRpc } from "../../src/services/hosts/online-rpc.js";
 import { createServerMoveCoordinator } from "../../src/services/server-move/coordinator.js";
@@ -47,7 +47,7 @@ import {
   type FakeDaemonReply,
 } from "../helpers/server-move.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 const MOVE_SOURCE_HOST_ID = "host-fence-source";
 const MOVE_TARGET_HOST_ID = "host-fence-target";

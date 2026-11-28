@@ -6,13 +6,13 @@ import type {
   ThreadOriginKind,
   ThreadParentNotifications,
   ThreadVisibility,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   CreateThreadEnvironmentArgs,
   CreateThreadRequest,
   EnvironmentArgs,
   ProviderEnvironmentArgs,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 
 export interface ThreadCreateServiceRequestInput {
   environment: CreateThreadEnvironmentArgs;

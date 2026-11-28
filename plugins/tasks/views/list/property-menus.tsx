@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import {
   experimental_matchesShortcutKey as matchesShortcutKey,
   type ExperimentalShortcutKeyEvent,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import {
   TASK_STATUSES,
   type Label,

@@ -1,5 +1,5 @@
-import { isRawThreadId } from "@bb/domain";
-import { sliceUtf16Head } from "@bb/text-utils";
+import { isRawThreadId } from "@pult/domain";
+import { sliceUtf16Head } from "@pult/text-utils";
 
 export const USER_MESSAGE_CHAR_CAP = 4096;
 

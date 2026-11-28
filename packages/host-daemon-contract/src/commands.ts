@@ -34,7 +34,7 @@ import {
   gitBranchOptionsSchema,
   gitCheckoutRefSchema,
   gitSourceInspectionSchema,
-} from "@bb/domain";
+} from "@pult/domain";
 import { z } from "zod";
 import {
   pathsExistRequestSchema,
@@ -51,7 +51,7 @@ import {
   providerUsageResultSchema,
   providerUsageSchema,
   providerUsageWindowSchema,
-} from "@bb/provider-bridge-protocol";
+} from "@pult/provider-bridge-protocol";
 
 export {
   HOST_ARTIFACT_MAX_BYTES,
@@ -68,7 +68,7 @@ export {
   FILE_LIST_EXCLUDE_NAMES_MAX,
   FILE_LIST_LIMIT_MAX,
   FILE_LIST_QUERY_MAX_LENGTH,
-} from "@bb/domain";
+} from "@pult/domain";
 const INJECTED_SKILL_NAME_PATTERN =
   /^(?!.*--)[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/u;
 
@@ -732,9 +732,9 @@ const hostListCommandsCommandSchema = z
   .strict();
 
 const skillRootKindSchema = z.enum([
-  "bb-project",
-  "bb-data-dir",
-  "bb-builtin",
+  "pult-project",
+  "pult-data-dir",
+  "pult-builtin",
   "provider-project",
   "provider-user",
   "shared-project",
@@ -809,8 +809,8 @@ export type WorkspaceProjectSkillFile = z.infer<
 >;
 
 export const deletableSkillScopeSchema = z.enum([
-  "bb-user",
-  "bb-project",
+  "pult-user",
+  "pult-project",
   "provider-user",
   "provider-project",
 ]);
@@ -825,23 +825,23 @@ const hostDeleteSkillCommandSchema = z
   })
   .strict()
   .superRefine((command, context) => {
-    if (command.scope === "bb-project" && command.cwd === null) {
+    if (command.scope === "pult-project" && command.cwd === null) {
       context.addIssue({
         code: "custom",
         path: ["cwd"],
-        message: "cwd is required to delete a bb-project skill",
+        message: "cwd is required to delete a pult-project skill",
       });
     }
-    const isBbScope =
-      command.scope === "bb-user" || command.scope === "bb-project";
-    if (isBbScope && command.rootPath !== null) {
+    const isPultScope =
+      command.scope === "pult-user" || command.scope === "pult-project";
+    if (isPultScope && command.rootPath !== null) {
       context.addIssue({
         code: "custom",
         path: ["rootPath"],
-        message: "rootPath must be null for a bb skill",
+        message: "rootPath must be null for a pult skill",
       });
     }
-    if (!isBbScope && command.rootPath === null) {
+    if (!isPultScope && command.rootPath === null) {
       context.addIssue({
         code: "custom",
         path: ["rootPath"],
@@ -850,12 +850,12 @@ const hostDeleteSkillCommandSchema = z
     }
   });
 
-const writableBbSkillScopeSchema = z.enum(["bb-user", "bb-project"]);
+const writablePultSkillScopeSchema = z.enum(["pult-user", "pult-project"]);
 
 const hostWriteSkillCommandSchema = z
   .object({
     type: z.literal("host.write_skill"),
-    scope: writableBbSkillScopeSchema,
+    scope: writablePultSkillScopeSchema,
     name: z.string().min(1),
     cwd: z.string().min(1).nullable(),
     content: z.string().min(1).max(1_000_000),
@@ -863,11 +863,11 @@ const hostWriteSkillCommandSchema = z
   })
   .strict()
   .superRefine((command, context) => {
-    if (command.scope === "bb-project" && command.cwd === null) {
+    if (command.scope === "pult-project" && command.cwd === null) {
       context.addIssue({
         code: "custom",
         path: ["cwd"],
-        message: "cwd is required to edit a bb-project skill",
+        message: "cwd is required to edit a pult-project skill",
       });
     }
   });
@@ -981,7 +981,7 @@ const providerInstallationRunCommandSchema = z
 export type {
   ProviderHealth,
   ProviderHealthResult,
-} from "@bb/provider-bridge-protocol";
+} from "@pult/provider-bridge-protocol";
 
 const provisionInitiatorSchema = z
   .object({
@@ -1219,7 +1219,7 @@ export { providerUsageWindowSchema };
 export type {
   ProviderUsage,
   ProviderUsageResult,
-} from "@bb/provider-bridge-protocol";
+} from "@pult/provider-bridge-protocol";
 
 export const providerUsageResponseSchema = z.record(
   z.string().min(1),

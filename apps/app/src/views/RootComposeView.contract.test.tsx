@@ -6,8 +6,8 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { defaultAppSettings } from "@bb/domain";
-import type { PluginHomepageSectionProps } from "@get-bb/plugin-sdk/app";
+import { defaultAppSettings } from "@pult/domain";
+import type { PluginHomepageSectionProps } from "@pult/plugin-sdk/app";
 import { makeProjectWithThreadsResponse } from "@/test/fixtures/projects";
 import { resetFixedPanelTabsStateForTest } from "@/lib/fixed-panel-tabs";
 import {
@@ -56,7 +56,7 @@ vi.mock("@/components/commands/AppCommandProvider", async (importOriginal) => ({
   },
   useAppCommandShortcut: () => null,
 }));
-vi.mock("@bb/shared-ui/hooks/use-compact-viewport", () => ({
+vi.mock("@pult/shared-ui/hooks/use-compact-viewport", () => ({
   useIsCompactViewport: () => false,
 }));
 vi.mock("@/components/secondary-panel/SecondaryPanelLayout", () => ({
@@ -126,8 +126,8 @@ vi.mock("@/lib/sdk", async (importOriginal) => ({
     terminals: { get: vi.fn() },
   },
 }));
-vi.mock("@/lib/bb-desktop", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/bb-desktop")>()),
+vi.mock("@/lib/pult-desktop", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/pult-desktop")>()),
   isDesktopBrowserAvailable: () => true,
 }));
 vi.mock("@/hooks/queries/sidebar-navigation-query", () => ({
@@ -328,7 +328,7 @@ describe("New thread screen homepage sections", () => {
     "receive the composer's project when it starts on $stored",
     async ({ stored, expected }) => {
       if (stored !== null) {
-        window.sessionStorage.setItem("bb.root-compose.project-id", stored);
+        window.sessionStorage.setItem("pult.root-compose.project-id", stored);
       }
       renderNewThreadScreen({ current: null });
       expect((await screen.findByTestId("homepage-project")).textContent).toBe(

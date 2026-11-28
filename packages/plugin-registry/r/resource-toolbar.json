@@ -3,17 +3,17 @@
   "name": "resource-toolbar",
   "type": "registry:ui",
   "title": "resource-toolbar",
-  "description": "BB ui \"resource-toolbar\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"resource-toolbar\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/button",
-    "@bb/dropdown-menu",
-    "@bb/icon",
-    "@bb/ime-keyboard",
-    "@bb/input",
-    "@bb/shared-resize-observer",
-    "@bb/tooltip",
-    "@bb/use-compact-viewport",
-    "@bb/utils"
+    "@pult/button",
+    "@pult/dropdown-menu",
+    "@pult/icon",
+    "@pult/ime-keyboard",
+    "@pult/input",
+    "@pult/shared-resize-observer",
+    "@pult/tooltip",
+    "@pult/use-compact-viewport",
+    "@pult/utils"
   ],
   "files": [
     {

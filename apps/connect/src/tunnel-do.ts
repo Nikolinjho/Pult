@@ -4,8 +4,8 @@ import {
   machine,
   presenceWritesOnChange,
   server,
-} from "@bb/connect-db";
-import { type OpenConnectDb, openConnectDb } from "@bb/connect-db-pg";
+} from "@pult/connect-db";
+import { type OpenConnectDb, openConnectDb } from "@pult/connect-db-pg";
 import {
   HEARTBEAT_REQUEST,
   HEARTBEAT_RESPONSE,
@@ -17,7 +17,7 @@ import {
   setFrameStreamId,
   type Frame,
   type HeaderPair,
-} from "@bb/tunnel-contract";
+} from "@pult/tunnel-contract";
 import { requestBodyChunks } from "./request-body-chunks.js";
 import { relayedResponse } from "./response-encoding.js";
 import { RESP_HEAD_TIMEOUT_MS } from "./response-head-timeout.js";

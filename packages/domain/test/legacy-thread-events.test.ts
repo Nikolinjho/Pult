@@ -386,7 +386,7 @@ describe("legacy tool-item adapter", () => {
       "Task",
       "spawnAgent",
       "resumeAgent",
-      "bb:spawnAgent",
+      "pult:spawnAgent",
     ]) {
       expect(isLegacyDelegationToolCall({ tool }), tool).toBe(true);
     }

@@ -3,7 +3,7 @@ import {
   HostDaemonWsSequencer,
   decodeHostDaemonDaemonWsMessage,
   type HostDaemonWsFrame,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { COMPRESSED_SEND } from "./compression.js";
 import { decodeSocketPayload } from "./decode-payload.js";
 

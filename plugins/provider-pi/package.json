@@ -1,16 +1,16 @@
 {
-  "name": "bb-plugin-provider-pi",
+  "name": "pult-plugin-provider-pi",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Run bb threads with Pi.",
+  "description": "Run Pult threads with Pi.",
   "engines": {
-    "bb": ">=0.0",
+    "pult": ">=0.0",
     "bbPluginSdk": ">=0.6.86"
   },
-  "bb": {
+  "pult": {
     "name": "Pi provider",
-    "description": "Run bb threads with Pi.",
+    "description": "Run Pult threads with Pi.",
     "branding": {
       "icon": "./icons/pi.svg"
     },
@@ -26,22 +26,22 @@
     ]
   },
   "keywords": [
-    "bb-plugin"
+    "pult-plugin"
   ],
   "scripts": {
     "test": "vitest run --config vitest.config.ts",
     "typecheck": "tsrs --noEmit",
     "lint:type-aware": "oxlint -c ../../.oxlintrc.type-aware.json",
     "lint": "oxlint --ignore-pattern node_modules --ignore-pattern dist .",
-    "prepare:bundled": "bb-plugin-build prepare-bundled"
+    "prepare:bundled": "pult-plugin-build prepare-bundled"
   },
   "dependencies": {
-    "@bb/shared-ui": "workspace:*",
-    "@get-bb/plugin-sdk": "workspace:*",
+    "@pult/shared-ui": "workspace:*",
+    "@pult/plugin-sdk": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@bb/plugin-build": "workspace:*",
+    "@pult/plugin-build": "workspace:*",
     "@earendil-works/pi-ai": "0.84.4",
     "@earendil-works/pi-coding-agent": "0.84.4",
     "@testing-library/dom": "^10.4.2",

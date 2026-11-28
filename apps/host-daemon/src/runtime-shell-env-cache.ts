@@ -1,5 +1,5 @@
-import { createAsyncTtlMemo } from "@bb/async-cache";
-import type { AgentRuntimeOptions } from "@bb/agent-runtime";
+import { createAsyncTtlMemo } from "@pult/async-cache";
+import type { AgentRuntimeOptions } from "@pult/agent-runtime";
 
 export type RuntimeShellEnv = NonNullable<AgentRuntimeOptions["shellEnv"]>;
 

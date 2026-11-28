@@ -63,9 +63,9 @@ async function writePlugin(
   await writeFile(
     join(rootDir, "package.json"),
     JSON.stringify({
-      name: `bb-plugin-${name}`,
+      name: `pult-plugin-${name}`,
       version: "0.1.0",
-      bb: {
+      pult: {
         name: "Failure fixture",
         description: "Fails in one plugin callback.",
         branding: { icon: "Zap" },
@@ -103,8 +103,8 @@ const FAILURES: FailureCase[] = [
   },
   {
     name: "install-throw",
-    serverSource: `export default function plugin(bb: any) {
-      bb.onInstall(() => { throw new Error("install exploded"); });
+    serverSource: `export default function plugin(pult: any) {
+      pult.onInstall(() => { throw new Error("install exploded"); });
     }`,
     trigger: async () => {},
     expected: {
@@ -115,8 +115,8 @@ const FAILURES: FailureCase[] = [
   },
   {
     name: "service-crash",
-    serverSource: `export default function plugin(bb: any) {
-      bb.background.service("sync", {
+    serverSource: `export default function plugin(pult: any) {
+      pult.background.service("sync", {
         async start() { throw new Error("service exploded"); },
       });
     }`,
@@ -139,9 +139,9 @@ const FAILURES: FailureCase[] = [
   },
   {
     name: "rpc-throw",
-    serverSource: `export default function plugin(bb: any) {
+    serverSource: `export default function plugin(pult: any) {
       const schema = { "~standard": { version: 1, vendor: "test", validate(value: unknown) { return { value }; } } };
-      bb.rpc.register(
+      pult.rpc.register(
         { boom: { input: schema, output: schema } },
         { boom() { throw new Error("rpc exploded"); } },
       );
@@ -161,8 +161,8 @@ const FAILURES: FailureCase[] = [
   },
   {
     name: "cli-throw",
-    serverSource: `export default function plugin(bb: any) {
-      bb.cli.register({
+    serverSource: `export default function plugin(pult: any) {
+      pult.cli.register({
         name: "failcli",
         summary: "Fails",
         run() { throw new Error("cli exploded"); },
@@ -183,8 +183,8 @@ const FAILURES: FailureCase[] = [
   },
   {
     name: "instructions-throw",
-    serverSource: `export default function plugin(bb: any) {
-      bb.agents.contributeInstructions(() => { throw new Error("instructions exploded"); });
+    serverSource: `export default function plugin(pult: any) {
+      pult.agents.contributeInstructions(() => { throw new Error("instructions exploded"); });
     }`,
     trigger: async (harness, pluginId) => {
       const contribution = harness.pluginService
@@ -203,8 +203,8 @@ const FAILURES: FailureCase[] = [
   },
   {
     name: "provider-options-throw",
-    serverSource: `export default function plugin(bb: any) {
-      bb.providers.register(${PROVIDER_DECLARATION});
+    serverSource: `export default function plugin(pult: any) {
+      pult.providers.register(${PROVIDER_DECLARATION});
     }`,
     hostSource: HOST_SOURCE,
     manifest: {
@@ -307,7 +307,7 @@ describe("plugin failures reach the plugin's own log", () => {
     await harness.cleanup();
   });
 
-  it.each(FAILURES)("$name is written to bb plugin logs", async (failure) => {
+  it.each(FAILURES)("$name is written to pult plugin logs", async (failure) => {
     const { name, trigger, expected } = failure;
     const rootDir = await writePlugin(
       join(harness.config.dataDir, "fixtures"),

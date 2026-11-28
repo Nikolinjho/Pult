@@ -2,12 +2,12 @@ import { useCallback } from "react";
 import type {
   PluginMessageDirectiveProps,
   ExperimentalThreadActionTabProps,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import {
   experimental_useAppPanel,
   experimental_useRpcQuery,
   useBbNavigate,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Skeleton } from "@/components/ui/skeleton";

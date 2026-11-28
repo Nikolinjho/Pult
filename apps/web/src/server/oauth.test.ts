@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import {
   type TestConnectDb,
   createTestConnectDb,
-} from "@bb/connect-db-pg/testing";
+} from "@pult/connect-db-pg/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   OAUTH_ACCESS_TOKEN_TTL_MS,
@@ -21,7 +21,7 @@ import {
   sha256Hex,
   user,
   verifyMcpAccessToken,
-} from "@bb/connect-db";
+} from "@pult/connect-db";
 import {
   type OAuthEnv,
   completeOAuthAuthorization,

@@ -3,9 +3,9 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { promisify } from "node:util";
-import { experimental_hostToolchain as hostToolchain } from "@get-bb/plugin-sdk/process";
-import { experimental_createHostEntryHarness } from "@get-bb/plugin-sdk/testing/host";
-import { runGit } from "bb-environment-provider-host/git";
+import { experimental_hostToolchain as hostToolchain } from "@pult/plugin-sdk/process";
+import { experimental_createHostEntryHarness } from "@pult/plugin-sdk/testing/host";
+import { runGit } from "pult-environment-provider-host/git";
 import {
   afterAll,
   afterEach,
@@ -20,17 +20,17 @@ import { installFakeGh, makeTempDir } from "./test/fake-gh.js";
 
 const execFileAsync = promisify(execFile);
 
-const localBranch = "bb/review-github-issue-1235-thr_test";
+const localBranch = "pult/review-github-issue-1235-thr_test";
 const forkRemote = "review-fork";
 const upstreamBranch = "per-turn-permission-escalation";
-const forkRemoteUrl = "git@github.com:fork-owner/bb.git";
+const forkRemoteUrl = "git@github.com:fork-owner/pult.git";
 
 function pullRequestJson(): string {
   return JSON.stringify({
     number: 1236,
     title: "Apply execution settings without replacing sessions",
     state: "OPEN",
-    url: "https://github.com/acme/bb/pull/1236",
+    url: "https://github.com/acme/pult/pull/1236",
     isDraft: false,
     baseRefName: "main",
     headRefName: upstreamBranch,
@@ -50,21 +50,21 @@ let managedBaseRepositoryTemplate: string;
 let untrackedRepositoryTemplate: string;
 
 beforeAll(async () => {
-  repositoryTemplate = await fs.mkdtemp(path.join(tmpdir(), "bb-pr-template-"));
+  repositoryTemplate = await fs.mkdtemp(path.join(tmpdir(), "pult-pr-template-"));
   const workspacePath = repositoryTemplate;
   await runGit(["init", "-b", localBranch], { cwd: workspacePath });
-  await runGit(["config", "user.name", "BB Tests"], { cwd: workspacePath });
-  await runGit(["config", "user.email", "bb@example.com"], {
+  await runGit(["config", "user.name", "Pult Tests"], { cwd: workspacePath });
+  await runGit(["config", "user.email", "pult@example.com"], {
     cwd: workspacePath,
   });
   await fs.writeFile(path.join(workspacePath, "README.md"), "test\n", "utf8");
   await runGit(["add", "README.md"], { cwd: workspacePath });
   await runGit(["commit", "-m", "Initial commit"], { cwd: workspacePath });
-  await runGit(["remote", "add", "origin", "git@github.com:acme/bb.git"], {
+  await runGit(["remote", "add", "origin", "git@github.com:acme/pult.git"], {
     cwd: workspacePath,
   });
   trackedForkRepositoryTemplate = await fs.mkdtemp(
-    path.join(tmpdir(), "bb-pr-fork-template-"),
+    path.join(tmpdir(), "pult-pr-fork-template-"),
   );
   await fs.cp(repositoryTemplate, trackedForkRepositoryTemplate, {
     recursive: true,
@@ -86,7 +86,7 @@ beforeAll(async () => {
     { cwd: trackedForkRepositoryTemplate },
   );
   managedBaseRepositoryTemplate = await fs.mkdtemp(
-    path.join(tmpdir(), "bb-pr-base-template-"),
+    path.join(tmpdir(), "pult-pr-base-template-"),
   );
   await fs.cp(repositoryTemplate, managedBaseRepositoryTemplate, {
     recursive: true,
@@ -98,7 +98,7 @@ beforeAll(async () => {
     cwd: managedBaseRepositoryTemplate,
   });
   untrackedRepositoryTemplate = await fs.mkdtemp(
-    path.join(tmpdir(), "bb-pr-untracked-template-"),
+    path.join(tmpdir(), "pult-pr-untracked-template-"),
   );
   await fs.cp(managedBaseRepositoryTemplate, untrackedRepositoryTemplate, {
     recursive: true,
@@ -132,7 +132,7 @@ async function createTrackedForkWorkspace(
   remoteUrl = forkRemoteUrl,
 ): Promise<string> {
   const workspacePath = await createRepository(
-    "bb-pr-upstream-workspace-",
+    "pult-pr-upstream-workspace-",
     trackedForkRepositoryTemplate,
   );
   if (remoteUrl !== forkRemoteUrl) {
@@ -145,7 +145,7 @@ async function createTrackedForkWorkspace(
 
 async function createManagedBaseTrackedWorkspace(): Promise<string> {
   return createRepository(
-    "bb-pr-base-upstream-workspace-",
+    "pult-pr-base-upstream-workspace-",
     managedBaseRepositoryTemplate,
   );
 }
@@ -213,7 +213,7 @@ describe("pull request lookup for differently named upstream branches", () => {
       const workspacePath =
         upstream === "none"
           ? await createRepository(
-              "bb-pr-no-upstream-workspace-",
+              "pult-pr-no-upstream-workspace-",
               untrackedRepositoryTemplate,
             )
           : await createManagedBaseTrackedWorkspace();
@@ -239,7 +239,7 @@ describe("pull request lookup for differently named upstream branches", () => {
   it("reads a known PR by URL only on the branch it was found on, and returns the branch and upstream", async () => {
     const workspacePath = await createManagedBaseTrackedWorkspace();
     const gh = await installFakeGh(sameRepository);
-    const url = "https://github.com/acme/bb/pull/1236";
+    const url = "https://github.com/acme/pult/pull/1236";
     const read = async (branchName: string) =>
       (
         await harness.experimental_call("views", {
@@ -252,7 +252,7 @@ describe("pull request lookup for differently named upstream branches", () => {
     const refs = { oid: head.stdout.trim(), branchName: localBranch };
 
     await expect(read(localBranch)).resolves.toEqual(refs);
-    await expect(read("bb/previous-branch")).resolves.toEqual(refs);
+    await expect(read("pult/previous-branch")).resolves.toEqual(refs);
 
     const queries = await gh.readQueries();
     expect(queries).toHaveLength(2);
@@ -263,7 +263,7 @@ describe("pull request lookup for differently named upstream branches", () => {
 
   it("uses the local branch when a differently named remote aliases origin", async () => {
     const workspacePath = await createTrackedForkWorkspace(
-      "git@github.com:acme/bb.git",
+      "git@github.com:acme/pult.git",
     );
     const gh = await installFakeGh(sameRepository);
 
@@ -336,11 +336,11 @@ describe("pull request lookup for differently named upstream branches", () => {
   });
 
   it("looks up a fork clone's branch in the upstream repository, as gh does", async () => {
-    const workspacePath = await createRepository("bb-pr-fork-clone-");
+    const workspacePath = await createRepository("pult-pr-fork-clone-");
     await runGit(["remote", "set-url", "origin", forkRemoteUrl], {
       cwd: workspacePath,
     });
-    await runGit(["remote", "add", "upstream", "git@github.com:acme/bb.git"], {
+    await runGit(["remote", "add", "upstream", "git@github.com:acme/pult.git"], {
       cwd: workspacePath,
     });
     await runGit(["update-ref", `refs/remotes/origin/${localBranch}`, "HEAD"], {
@@ -362,7 +362,7 @@ describe("pull request lookup for differently named upstream branches", () => {
       pullRequest: { number: 1236 },
     });
     const query = (await gh.readQueries())[0]!;
-    expect(query).toContain('repository(owner: "acme", name: "bb")');
+    expect(query).toContain('repository(owner: "acme", name: "pult")');
     expect(query).toContain(`headRefName: "${localBranch}"`);
   });
 
@@ -378,13 +378,13 @@ describe("pull request lookup for differently named upstream branches", () => {
       refresh: true,
     });
     expect((await gh.readQueries())[0]).toContain(
-      'repository(owner: "fork-owner", name: "bb")',
+      'repository(owner: "fork-owner", name: "pult")',
     );
   });
 
   it("never passes an untrusted upstream URL to gh", async () => {
     const workspacePath = await createTrackedForkWorkspace(
-      "https://httpbin.org/fork-owner/bb.git",
+      "https://httpbin.org/fork-owner/pult.git",
     );
     const gh = await installFakeGh(found);
     vi.stubEnv("GH_ENTERPRISE_TOKEN", "dummy-enterprise-token");
@@ -411,7 +411,7 @@ describe("pull request lookup for differently named upstream branches", () => {
       refresh: false,
     });
     await runGit(
-      ["remote", "set-url", forkRemote, "git@github.com:other-owner/bb.git"],
+      ["remote", "set-url", forkRemote, "git@github.com:other-owner/pult.git"],
       { cwd: workspacePath },
     );
     const second = await view({
@@ -443,7 +443,7 @@ describe("pull request lookup for differently named upstream branches", () => {
     async (_label, action, command, flags) => {
       const workspacePath = await createTrackedForkWorkspace();
       const gh = await installFakeGh({});
-      const url = "https://github.com/upstream-owner/bb/pull/1236";
+      const url = "https://github.com/upstream-owner/pult/pull/1236";
 
       await expect(
         harness.experimental_call("act", { path: workspacePath, url, action }),
@@ -473,7 +473,7 @@ describe("pull request lookup for differently named upstream branches", () => {
 
   it("returns unavailable when gh is not installed", async () => {
     const workspacePath = await createTrackedForkWorkspace();
-    const binPath = await makeTempDir("bb-pr-upstream-no-gh-");
+    const binPath = await makeTempDir("pult-pr-upstream-no-gh-");
     const { stdout } = await execFileAsync(
       process.platform === "win32" ? "where.exe" : "which",
       ["git"],
@@ -528,7 +528,7 @@ describe("workspace state", () => {
   });
 
   it("reports a missing workspace path as unavailable", async () => {
-    const missing = path.join(await makeTempDir("bb-pr-missing-"), "gone");
+    const missing = path.join(await makeTempDir("pult-pr-missing-"), "gone");
     await expect(
       view({
         path: missing,
@@ -541,7 +541,7 @@ describe("workspace state", () => {
   });
 
   it("finds no pull request from a detached workspace", async () => {
-    const workspacePath = await createRepository("bb-pr-detached-");
+    const workspacePath = await createRepository("pult-pr-detached-");
     await runGit(["checkout", "--detach"], { cwd: workspacePath });
     const gh = await installFakeGh({});
 

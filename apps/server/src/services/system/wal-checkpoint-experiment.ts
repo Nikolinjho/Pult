@@ -5,7 +5,7 @@ import {
   type DbConnection,
   type WalCheckpointer,
   type WalCheckpointLogger,
-} from "@bb/db";
+} from "@pult/db";
 import type { NotificationHub } from "../../ws/hub.js";
 
 export function startGatedWalCheckpointer(options: {

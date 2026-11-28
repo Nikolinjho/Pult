@@ -8,7 +8,7 @@ export default defineWorkspaceTestConfig({
     },
   },
   test: {
-    name: "bb-plugin-bb--tailscale",
+    name: "pult-plugin-pult--tailscale",
     environment: "node",
     include: ["**/*.test.{ts,tsx}"],
     exclude: ["node_modules/**"],

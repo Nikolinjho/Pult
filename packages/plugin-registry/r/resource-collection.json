@@ -3,15 +3,15 @@
   "name": "resource-collection",
   "type": "registry:ui",
   "title": "resource-collection",
-  "description": "BB ui \"resource-collection\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"resource-collection\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/button",
-    "@bb/expandable-text",
-    "@bb/resource-detail-shell",
-    "@bb/resource-row",
-    "@bb/resource-toolbar",
-    "@bb/scroll-area",
-    "@bb/utils"
+    "@pult/button",
+    "@pult/expandable-text",
+    "@pult/resource-detail-shell",
+    "@pult/resource-row",
+    "@pult/resource-toolbar",
+    "@pult/scroll-area",
+    "@pult/utils"
   ],
   "files": [
     {

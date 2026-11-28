@@ -1,7 +1,7 @@
 import { useLayoutEffect, useSyncExternalStore } from "react";
 
-const countKey = Symbol.for("bb.browser-dimming-modal-count.v1");
-const changeEvent = "bb:browser-dimming-modal-change";
+const countKey = Symbol.for("pult.browser-dimming-modal-count.v1");
+const changeEvent = "pult:browser-dimming-modal-change";
 
 function changeCount(delta: number): void {
   const owner: Window & { [countKey]?: number } = window;

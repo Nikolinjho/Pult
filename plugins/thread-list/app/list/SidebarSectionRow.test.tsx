@@ -6,11 +6,11 @@ import { makeSidebarThread } from "../model/fixtures.js";
 import type {
   PluginSidebarSplitLayout,
   PluginSidebarThreadRowStatus,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import {
   installTestPluginRuntime,
   renderSlot,
-} from "@get-bb/plugin-sdk/testing/app";
+} from "@pult/plugin-sdk/testing/app";
 import {
   SIDEBAR_CONTROL_STATE_CLASS,
   SIDEBAR_GROUP_TEXT_CLASS,

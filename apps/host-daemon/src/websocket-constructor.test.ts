@@ -40,7 +40,7 @@ async function startFixture(): Promise<Fixture> {
   const websocketServer = new WebSocketServer({ noServer: true });
   target.on("upgrade", (request, socket, head) => {
     websocketServer.handleUpgrade(request, socket, head, (websocket) => {
-      websocket.send(`header=${request.headers["x-bb-test"] ?? "none"}`);
+      websocket.send(`header=${request.headers["x-pult-test"] ?? "none"}`);
     });
   });
   const targetPort = await listen(target);
@@ -180,7 +180,7 @@ describe.skipIf(!envProxySupported)("createNodeWebSocketConstructor", () => {
       {
         name: "proxied",
         url: `ws://proxy-only.invalid:${targetPort}/socket`,
-        headers: { "x-bb-test": "sent" },
+        headers: { "x-pult-test": "sent" },
       },
       {
         name: "proxiedWithoutHeaders",

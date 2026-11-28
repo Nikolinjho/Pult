@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  selectBbProjects,
+  selectPultProjects,
   useFolders,
   useProjects,
   useTasksQuery,
@@ -35,7 +35,7 @@ import {
   derivePrefix,
   Field,
 } from "./shared.js";
-import { BbProjectLinkPicker } from "./bb-project-link.js";
+import { PultProjectLinkPicker } from "./pult-project-link.js";
 import { isNonImeKey } from "@/lib/ime-keyboard";
 
 const NO_FOLDER = "__none__";
@@ -62,14 +62,14 @@ export function NewProjectDialog({
   const [folderId, setFolderId] = useState<string | null>(null);
   const [newFolderMode, setNewFolderMode] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
-  const [linkedBbProjectId, setLinkedBbProjectId] = useState<string | null>(
+  const [linkedPultProjectId, setLinkedPultProjectId] = useState<string | null>(
     null,
   );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const bbProjects = useTasksQuery("listBbProjects", null, selectBbProjects);
-  const bbProjectList = bbProjects.data ?? [];
+  const pultProjects = useTasksQuery("listPultProjects", null, selectPultProjects);
+  const pultProjectList = pultProjects.data ?? [];
 
   useEffect(() => {
     if (!open) return;
@@ -80,7 +80,7 @@ export function NewProjectDialog({
     setFolderId(null);
     setNewFolderMode(false);
     setNewFolderName("");
-    setLinkedBbProjectId(null);
+    setLinkedPultProjectId(null);
     setError(null);
   }, [open]);
 
@@ -138,7 +138,7 @@ export function NewProjectDialog({
         prefix,
         color,
         folderId,
-        linkedBbProjectId,
+        linkedPultProjectId,
       });
       onOpenChange(false);
       navigation.go({ kind: "project", projectId: project.id, view: null });
@@ -265,13 +265,13 @@ export function NewProjectDialog({
             ) : null}
           </Field>
           <Field
-            label="Linked bb project"
-            hint="Optional. Linking a bb project enables dispatching to agents."
+            label="Linked pult project"
+            hint="Optional. Linking a pult project enables dispatching to agents."
           >
-            <BbProjectLinkPicker
-              value={linkedBbProjectId}
-              onChange={setLinkedBbProjectId}
-              bbProjects={bbProjectList}
+            <PultProjectLinkPicker
+              value={linkedPultProjectId}
+              onChange={setLinkedPultProjectId}
+              pultProjects={pultProjectList}
             />
           </Field>
         </div>

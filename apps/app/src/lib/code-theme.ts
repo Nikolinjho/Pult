@@ -3,10 +3,10 @@ import {
   defaultResolvedCodeTheme,
   type JsonObject,
   type ResolvedCodeTheme,
-} from "@bb/domain";
+} from "@pult/domain";
 
-const CODE_THEME_DARK_DATASET = "bbCodeThemeDark";
-const CODE_THEME_LIGHT_DATASET = "bbCodeThemeLight";
+const CODE_THEME_DARK_DATASET = "pultCodeThemeDark";
+const CODE_THEME_LIGHT_DATASET = "pultCodeThemeLight";
 
 let currentResolvedCodeTheme: ResolvedCodeTheme = defaultResolvedCodeTheme;
 const subscribers = new Set<() => void>();

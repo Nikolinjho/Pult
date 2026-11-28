@@ -1,5 +1,5 @@
-import type { AppCommandContext, AppKeybinding, AppShortcut } from "@bb/domain";
-import { isMacKeyboardPlatform } from "@bb/domain";
+import type { AppCommandContext, AppKeybinding, AppShortcut } from "@pult/domain";
+import { isMacKeyboardPlatform } from "@pult/domain";
 
 export interface AppShortcutPresentation {
   ariaKeyshortcuts: string;

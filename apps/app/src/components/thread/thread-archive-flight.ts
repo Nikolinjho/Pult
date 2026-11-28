@@ -82,18 +82,18 @@ function createPaper(title: string, bounds: DOMRect) {
   positionOverlay(traveler, bounds);
 
   const strip = document.createElement("div");
-  strip.className = "bb-archive-paper-strip";
+  strip.className = "pult-archive-paper-strip";
   const folds = document.createElement("span");
-  folds.className = "bb-archive-paper-folds";
+  folds.className = "pult-archive-paper-folds";
   const text = document.createElement("span");
-  text.className = "bb-archive-paper-title";
+  text.className = "pult-archive-paper-title";
   text.textContent = title;
   strip.append(folds, text);
 
   const ball = document.createElement("div");
-  ball.className = "bb-archive-paper-ball";
+  ball.className = "pult-archive-paper-ball";
   const shape = document.createElement("span");
-  shape.className = "bb-archive-paper-shape";
+  shape.className = "pult-archive-paper-shape";
   for (let index = 0; index < 8; index += 1)
     shape.append(document.createElement("span"));
   ball.append(shape);
@@ -134,7 +134,7 @@ export function startThreadArchiveFlight(
     if (position) neighbors.set(row, position.top);
   }
   const title =
-    source.querySelector(".bb-thread-title")?.textContent?.trim() ||
+    source.querySelector(".pult-thread-title")?.textContent?.trim() ||
     fallbackTitle ||
     link?.getAttribute("aria-label") ||
     `Thread ${threadId.slice(0, 8)}`;

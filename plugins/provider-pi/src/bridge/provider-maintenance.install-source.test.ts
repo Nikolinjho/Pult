@@ -8,7 +8,7 @@ import {
 } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { experimental_npmGlobalInstallCommand as npmGlobalInstallCommand } from "@get-bb/plugin-sdk/provider-bridge";
+import { experimental_npmGlobalInstallCommand as npmGlobalInstallCommand } from "@pult/plugin-sdk/provider-bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const probeState = vi.hoisted(() => ({
@@ -17,9 +17,9 @@ const probeState = vi.hoisted(() => ({
   version: "1.4.0",
 }));
 
-vi.mock("@get-bb/plugin-sdk/provider-bridge", async (importOriginal) => {
+vi.mock("@pult/plugin-sdk/provider-bridge", async (importOriginal) => {
   const original =
-    await importOriginal<typeof import("@get-bb/plugin-sdk/provider-bridge")>();
+    await importOriginal<typeof import("@pult/plugin-sdk/provider-bridge")>();
   return {
     ...original,
     experimental_commandOutput: vi.fn(async () => null),
@@ -34,8 +34,8 @@ vi.mock("@get-bb/plugin-sdk/provider-bridge", async (importOriginal) => {
   };
 });
 
-vi.mock("@get-bb/plugin-sdk/process", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@get-bb/plugin-sdk/process")>()),
+vi.mock("@pult/plugin-sdk/process", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@pult/plugin-sdk/process")>()),
   experimental_execHostFile: vi.fn(async () => ({
     stdout: `${probeState.version}\n`,
     stderr: "",
@@ -69,7 +69,7 @@ afterEach(async () => {
 
 async function managedInstall(layout = "releases-v1") {
   const root = await realpath(
-    await mkdtemp(path.join(os.tmpdir(), "bb-pi-managed-")),
+    await mkdtemp(path.join(os.tmpdir(), "pult-pi-managed-")),
   );
   temporaryDirectories.push(root);
   const agentBin = path.join(root, ".pi", "agent", "bin");
@@ -151,7 +151,7 @@ describe("Pi provider update command by install source", () => {
     expect(await offeredUpdate()).toMatchObject(npmUpdate);
   });
 
-  it("lets Pi update an install bb cannot classify instead of adding an npm copy", async () => {
+  it("lets Pi update an install Pult cannot classify instead of adding an npm copy", async () => {
     const install = await managedInstall("releases-v2");
     probeState.executablePath = install.launcher;
     probeState.npmBin = path.join(install.root, "npm", "bin");

@@ -1,7 +1,7 @@
 import {
   pluginInstallBadge,
   type PluginInstallBadge,
-} from "@bb/domain/plugin-install-badge";
+} from "@pult/domain/plugin-install-badge";
 
 import type { MarketplaceV2Entry } from "./marketplace-v2.js";
 

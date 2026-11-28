@@ -3,9 +3,9 @@ import type {
   PluginComposerApi,
   PluginMessageActionContext,
   ThreadChatMessageReference,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import type { PluginComposerHost } from "@/components/plugin/plugin-composer-host";
-import { createComposerHandleBinding } from "@get-bb/plugin-sdk/internal/composer-handle";
+import { createComposerHandleBinding } from "@pult/plugin-sdk/internal/composer-handle";
 import { detachedComposerController } from "./plugin-composer-handle";
 import type { PluginMessageActionSlot } from "./plugin-slots";
 import { createRetiredOpenPanel } from "./plugin-panel-controller";

@@ -1,4 +1,4 @@
-import { formatPendingInteractionSubjectDetailLines } from "@bb/core-ui";
+import { formatPendingInteractionSubjectDetailLines } from "@pult/core-ui";
 import {
   isApprovalPendingInteractionPayload,
   isPluginExtensionInteractionRequestPayload,
@@ -8,8 +8,8 @@ import {
   type PendingInteraction,
   type ProviderPendingInteraction,
   type Thread,
-} from "@bb/domain";
-import { sliceUtf16Head } from "@bb/text-utils";
+} from "@pult/domain";
+import { sliceUtf16Head } from "@pult/text-utils";
 import type { LoggedPendingInteractionWorkSessionDeps } from "../../types.js";
 import { deferAfterResponse } from "../lib/response-deferral.js";
 import { queueChildThreadNeedsAttentionNotificationBestEffort } from "../threads/child-thread-notifications.js";

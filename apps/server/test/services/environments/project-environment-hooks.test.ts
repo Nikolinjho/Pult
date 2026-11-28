@@ -1,4 +1,4 @@
-import { environmentHookOperations, projects, updateHost } from "@bb/db";
+import { environmentHookOperations, projects, updateHost } from "@pult/db";
 import { expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import {

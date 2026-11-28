@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import type { DiskUsageInput } from "./host-contract.js";
-import { experimental_trackChildProcesses } from "@get-bb/plugin-sdk/testing";
+import { experimental_trackChildProcesses } from "@pult/plugin-sdk/testing";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { DiskUsageError } from "./fs-errors.js";
 import { measureDiskUsage, type DiskUsageOptions } from "./disk-usage.js";
@@ -32,7 +32,7 @@ const walkerOptions: DiskUsageOptions = {
 
 async function makeTempDir(): Promise<string> {
   const dir = await fs.realpath(
-    await fs.mkdtemp(path.join(os.tmpdir(), "bb-disk-usage-test-")),
+    await fs.mkdtemp(path.join(os.tmpdir(), "pult-disk-usage-test-")),
   );
   tempDirs.push(dir);
   return dir;
@@ -96,7 +96,7 @@ describe.each([
   },
   {
     strategy: "walker after du is not found",
-    options: { ...duOptions, duCommand: "/nonexistent/bb-test/du" },
+    options: { ...duOptions, duCommand: "/nonexistent/pult-test/du" },
     enabled: isPosix,
     hardLinksSpanChildren: true,
   },

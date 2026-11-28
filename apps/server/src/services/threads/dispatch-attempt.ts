@@ -19,7 +19,7 @@ import {
   type ClaimedQueuedThreadMessageRow,
   type RunningThreadRow,
   FORK_HISTORY_COPY_MARK,
-} from "@bb/db";
+} from "@pult/db";
 import {
   createStandaloneBuiltinCompactCommandInput,
   promptInputSchema,
@@ -34,12 +34,12 @@ import {
   type Thread,
   type ThreadCreateOrigin,
   type ThreadQueuedMessage,
-} from "@bb/domain";
-import type { SendMessageRequest } from "@bb/server-contract";
+} from "@pult/domain";
+import type { SendMessageRequest } from "@pult/server-contract";
 import type {
   MessageDispatchHookContext,
   PluginDispatchEnvironmentIntent,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { z } from "zod";
 import { ApiError } from "../../errors.js";
 import type { LoggedPendingInteractionWorkSessionDeps } from "../../types.js";

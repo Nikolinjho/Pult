@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { PLUGIN_SDK_VERSION } from "@bb/domain";
+import { PLUGIN_SDK_VERSION } from "@pult/domain";
 import {
   createNpmResolverRun,
   listGitSemverTags,
@@ -31,7 +31,7 @@ afterEach(async () => {
 });
 
 function packumentFetch(
-  versions: Record<string, { bb?: string; sdk?: string; integrity?: string }>,
+  versions: Record<string, { pult?: string; sdk?: string; integrity?: string }>,
   tags: Record<string, string> = {},
 ): typeof fetch {
   return async () =>
@@ -43,7 +43,7 @@ function packumentFetch(
             {
               version,
               engines: {
-                ...(metadata.bb ? { bb: metadata.bb } : {}),
+                ...(metadata.pult ? { pult: metadata.pult } : {}),
                 ...(metadata.sdk ? { bbPluginSdk: metadata.sdk } : {}),
               },
               dist: {
@@ -63,7 +63,7 @@ function npmIntent(
   specKind: "default" | "exact" | "tag" | "range",
 ) {
   return {
-    packageName: "bb-plugin-matrix",
+    packageName: "pult-plugin-matrix",
     registry: "http://registry.test",
     requestedSpec,
     specKind,
@@ -78,15 +78,15 @@ describe("npm update candidate selection", () => {
       current: {
         version: "1.0.0",
         label: "1.0.0",
-        display: "bb-plugin-matrix@1.0.0",
+        display: "pult-plugin-matrix@1.0.0",
       },
       appVersion: "1.5.0",
       run: createNpmResolverRun({
         fetch: packumentFetch({
-          "1.3.0": { bb: ">=2" },
-          "1.2.0": { bb: ">=1" },
-          "1.1.0-beta.1": { bb: ">=1" },
-          "1.0.0": { bb: ">=1" },
+          "1.3.0": { pult: ">=2" },
+          "1.2.0": { pult: ">=1" },
+          "1.1.0-beta.1": { pult: ">=1" },
+          "1.0.0": { pult: ">=1" },
         }),
       }),
     });
@@ -96,7 +96,7 @@ describe("npm update candidate selection", () => {
       candidate: { version: "1.2.0" },
       blocked: {
         version: { version: "1.3.0" },
-        reasons: [{ engine: "bb", required: ">=2" }],
+        reasons: [{ engine: "pult", required: ">=2" }],
       },
     });
   });
@@ -108,15 +108,15 @@ describe("npm update candidate selection", () => {
       current: {
         version: "1.2.0",
         label: "1.2.0",
-        display: "bb-plugin-matrix@1.2.0",
+        display: "pult-plugin-matrix@1.2.0",
       },
       appVersion: "1.5.0",
       run: createNpmResolverRun({
         fetch: packumentFetch({
-          "2.1.0": { bb: ">=2" },
-          "2.0.0": { bb: ">=1" },
-          "3.0.0-beta.1": { bb: ">=1" },
-          "1.2.0": { bb: ">=1" },
+          "2.1.0": { pult: ">=2" },
+          "2.0.0": { pult: ">=1" },
+          "3.0.0-beta.1": { pult: ">=1" },
+          "1.2.0": { pult: ">=1" },
         }),
       }),
     });
@@ -126,7 +126,7 @@ describe("npm update candidate selection", () => {
       rangeUpgrade: {
         range: "^2.0.0",
         basis: "release",
-        candidate: { version: "2.0.0", display: "bb-plugin-matrix@2.0.0" },
+        candidate: { version: "2.0.0", display: "pult-plugin-matrix@2.0.0" },
         breaking: true,
         reasons: [],
       },
@@ -140,7 +140,7 @@ describe("npm update candidate selection", () => {
       current: {
         version: "1.0.0",
         label: "1.0.0",
-        display: "bb-plugin-matrix@1.0.0",
+        display: "pult-plugin-matrix@1.0.0",
       },
       appVersion: "1.5.0",
       run: createNpmResolverRun({
@@ -175,7 +175,7 @@ describe("npm update candidate selection", () => {
       current: {
         version: "1.0.0",
         label: "1.0.0",
-        display: "bb-plugin-matrix@1.0.0",
+        display: "pult-plugin-matrix@1.0.0",
       },
       appVersion: "1.0.0",
       run: createNpmResolverRun({ fetch }),
@@ -186,7 +186,7 @@ describe("npm update candidate selection", () => {
       current: {
         version: "1.0.0-alpha.1",
         label: "1.0.0-alpha.1",
-        display: "bb-plugin-matrix@1.0.0-alpha.1",
+        display: "pult-plugin-matrix@1.0.0-alpha.1",
       },
       appVersion: "1.0.0",
       run: createNpmResolverRun({ fetch }),
@@ -202,20 +202,20 @@ describe("npm update candidate selection", () => {
     });
   });
 
-  it("labels dev mode, ignores engines.bb for selection, and still enforces SDK", async () => {
+  it("labels dev mode, ignores engines.pult for selection, and still enforces SDK", async () => {
     const resolution = await resolveNpmUpdate({
       rangeUpgradeBasis: { kind: "none" },
       intent: npmIntent("", "default"),
       current: {
         version: "1.0.0",
         label: "1.0.0",
-        display: "bb-plugin-matrix@1.0.0",
+        display: "pult-plugin-matrix@1.0.0",
       },
       appVersion: "0.0.0",
       run: createNpmResolverRun({
         fetch: packumentFetch({
-          "3.0.0": { bb: ">=99", sdk: ">=99" },
-          "2.0.0": { bb: ">=99", sdk: `^${PLUGIN_SDK_VERSION}` },
+          "3.0.0": { pult: ">=99", sdk: ">=99" },
+          "2.0.0": { pult: ">=99", sdk: `^${PLUGIN_SDK_VERSION}` },
           "1.0.0": {},
         }),
       }),
@@ -226,7 +226,7 @@ describe("npm update candidate selection", () => {
       devMode: true,
       candidate: { version: "2.0.0" },
       blocked: { version: { version: "3.0.0" } },
-      packagedBuildProblems: [{ engine: "bb", required: ">=99" }],
+      packagedBuildProblems: [{ engine: "pult", required: ">=99" }],
     });
   });
 
@@ -240,7 +240,7 @@ describe("npm update candidate selection", () => {
       current: {
         version: "1.0.0",
         label: "1.0.0",
-        display: "bb-plugin-matrix@1.0.0",
+        display: "pult-plugin-matrix@1.0.0",
       },
       appVersion: "1.0.0",
       run,
@@ -251,7 +251,7 @@ describe("npm update candidate selection", () => {
       current: {
         version: "1.0.0",
         label: "1.0.0",
-        display: "bb-plugin-matrix@1.0.0",
+        display: "pult-plugin-matrix@1.0.0",
       },
       appVersion: "1.0.0",
       run,
@@ -265,7 +265,7 @@ describe("npm update candidate selection", () => {
       current: {
         version: "1.0.0",
         label: "1.0.0",
-        display: "bb-plugin-matrix@1.0.0",
+        display: "pult-plugin-matrix@1.0.0",
       },
     });
   });
@@ -277,7 +277,7 @@ describe("npm update candidate selection", () => {
       current: {
         version: "1.0.0",
         label: "1.0.0",
-        display: "bb-plugin-matrix@1.0.0",
+        display: "pult-plugin-matrix@1.0.0",
       },
       appVersion: "1.0.0",
       run: createNpmResolverRun({
@@ -300,7 +300,7 @@ describe("npm update candidate selection", () => {
 
 describe("git update resolution", () => {
   it("classifies tags and branches, detects a moved branch, and reports current", async () => {
-    const repo = await mkdtemp(join(tmpdir(), "bb-update-resolver-git-"));
+    const repo = await mkdtemp(join(tmpdir(), "pult-update-resolver-git-"));
     cleanup.push(repo);
     await mkdir(repo, { recursive: true });
     await run("git", ["init", "-q", "-b", "main"], { cwd: repo });
@@ -384,7 +384,7 @@ describe("git semver tag resolution", () => {
   const commitOf = new Map<string, string>();
 
   beforeAll(async () => {
-    template = await mkdtemp(join(tmpdir(), "bb-git-tags-template-"));
+    template = await mkdtemp(join(tmpdir(), "pult-git-tags-template-"));
     const repo = template;
     await run("git", ["init", "-q", "-b", "main"], { cwd: repo });
     await run("git", ["config", "user.email", "test@example.com"], {
@@ -424,7 +424,7 @@ describe("git semver tag resolution", () => {
   });
 
   async function tagRepo() {
-    const repo = await mkdtemp(join(tmpdir(), "bb-git-tags-"));
+    const repo = await mkdtemp(join(tmpdir(), "pult-git-tags-"));
     cleanup.push(repo);
     await cp(template, repo, { recursive: true });
     return { repo, commitOf: new Map(commitOf) };
@@ -464,7 +464,7 @@ describe("git semver tag resolution", () => {
   });
 
   it("asks the remote for release tags only, so unrelated tags cost nothing", async () => {
-    const repo = await mkdtemp(join(tmpdir(), "bb-git-many-tags-"));
+    const repo = await mkdtemp(join(tmpdir(), "pult-git-many-tags-"));
     cleanup.push(repo);
     await run("git", ["init", "-q", "-b", "main"], { cwd: repo });
     await run("git", ["config", "user.email", "test@example.com"], {
@@ -608,7 +608,7 @@ describe("git semver tag resolution", () => {
     }
   });
 
-  it("walks down to the newest release this bb can run", async () => {
+  it("walks down to the newest release this Pult can run", async () => {
     const { repo, commitOf } = await tagRepo();
     const probed: string[] = [];
 
@@ -630,10 +630,10 @@ describe("git semver tag resolution", () => {
               devMode: false,
               reasons: [
                 {
-                  engine: "bb",
+                  engine: "pult",
                   required: ">=99.0.0",
                   actual: "1.0.0",
-                  message: "requires bb >=99.0.0, running bb is 1.0.0",
+                  message: "requires Pult >=99.0.0, running Pult is 1.0.0",
                 },
               ],
             }
@@ -652,7 +652,7 @@ describe("git semver tag resolution", () => {
       candidate: { version: commitOf.get("v1.1.0") },
       blocked: {
         version: { version: commitOf.get("v2.0.0") },
-        reasons: [{ engine: "bb" }],
+        reasons: [{ engine: "pult" }],
       },
     });
   });
@@ -676,10 +676,10 @@ describe("git semver tag resolution", () => {
           devMode: false,
           reasons: [
             {
-              engine: "bb",
+              engine: "pult",
               required: ">=99.0.0",
               actual: "1.0.0",
-              message: "requires bb >=99.0.0, running bb is 1.0.0",
+              message: "requires Pult >=99.0.0, running Pult is 1.0.0",
             },
           ],
         }),
@@ -688,7 +688,7 @@ describe("git semver tag resolution", () => {
       outcome: "current",
       blocked: {
         version: { version: commitOf.get("v1.1.0") },
-        reasons: [{ engine: "bb" }],
+        reasons: [{ engine: "pult" }],
       },
     });
   });
@@ -758,7 +758,7 @@ describe("git semver tag resolution", () => {
     expect(unchangedCatalog.rangeUpgrade).toBeUndefined();
   });
 
-  it("falls back to an older out-of-range release when the newest does not run on this bb", async () => {
+  it("falls back to an older out-of-range release when the newest does not run on this Pult", async () => {
     const { repo, commitOf } = await tagRepo();
     const blockedNewest: GitCandidateProbe = async (candidate) =>
       candidate.tag === "v2.0.0"
@@ -767,10 +767,10 @@ describe("git semver tag resolution", () => {
             devMode: false,
             reasons: [
               {
-                engine: "bb",
+                engine: "pult",
                 required: ">=99.0.0",
                 actual: "1.0.0",
-                message: "requires bb >=99.0.0, running bb is 1.0.0",
+                message: "requires Pult >=99.0.0, running Pult is 1.0.0",
               },
             ],
           }
@@ -805,7 +805,7 @@ describe("git semver tag resolution", () => {
       rangeUpgrade: {
         range: "^2.0.0",
         candidate: { label: "2.0.0" },
-        reasons: [{ engine: "bb", required: ">=99.0.0" }],
+        reasons: [{ engine: "pult", required: ">=99.0.0" }],
       },
     });
   });

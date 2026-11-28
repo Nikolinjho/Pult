@@ -1,5 +1,5 @@
-import type { ThreadEvent } from "@bb/domain";
-import { turnScope } from "@bb/domain";
+import type { ThreadEvent } from "@pult/domain";
+import { turnScope } from "@pult/domain";
 import { describe, expect, it } from "vitest";
 import {
   RuntimeThreadIdentityRegistry,
@@ -25,7 +25,7 @@ describe("RuntimeThreadIdentityRegistry", () => {
     expect(registry.resolveProviderForThread("thread-1")).toBe("codex");
     expect(registry.getProviderThreadId("thread-1")).toBe("provider-thread-1");
     expect(
-      registry.resolveBbThreadIdForProviderThread({
+      registry.resolvePultThreadIdForProviderThread({
         providerState,
         providerThreadId: "provider-thread-1",
       }),

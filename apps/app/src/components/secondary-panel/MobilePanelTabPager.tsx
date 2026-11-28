@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Button } from "@bb/shared-ui/button";
-import { Icon } from "@bb/shared-ui/icon";
-import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
+import { Button } from "@pult/shared-ui/button";
+import { Icon } from "@pult/shared-ui/icon";
+import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
 import { TabPill } from "@/components/ui/tab-pill";
-import { MACOS_APP_REGION_NO_DRAG_CLASS } from "@/lib/bb-desktop";
+import { MACOS_APP_REGION_NO_DRAG_CLASS } from "@/lib/pult-desktop";
 import { PANEL_TAB_CONTROL_CLASS } from "./panelChromeClasses";
 
 const MAX_TAB_WIDTH_PX = 144;

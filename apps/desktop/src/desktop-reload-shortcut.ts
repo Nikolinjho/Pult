@@ -4,7 +4,7 @@ import {
   matchesAppShortcut,
   type AppKeybinding,
   type AppKeybindings,
-} from "@bb/domain";
+} from "@pult/domain";
 
 interface DesktopReloadShortcutInput {
   alt: boolean;

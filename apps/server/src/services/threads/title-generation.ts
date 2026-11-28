@@ -1,23 +1,23 @@
-import { renderTemplate } from "@bb/templates";
+import { renderTemplate } from "@pult/templates";
 import {
   getAppSettings,
   getThread,
   listStoredTaskTurnRequestEvents,
   updateThread,
   type DbConnection,
-} from "@bb/db";
+} from "@pult/db";
 import {
   removeCommandMentionsFromPromptInput,
   type PromptInput,
   type PromptMentionCommandTrigger,
   type Thread,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   countWords,
   displayWidth,
   truncateToWidth,
   truncateToWidthAtWordBoundary,
-} from "@bb/text-utils";
+} from "@pult/text-utils";
 import type { AppDeps, LoggedWorkSessionDeps } from "../../types.js";
 import { ApiError } from "../../errors.js";
 import { runTextAiTask, type AiTaskFailureReason } from "../ai/ai-tasks.js";

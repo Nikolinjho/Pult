@@ -1,10 +1,10 @@
-import { jsonValueSchema, type JsonValue } from "@bb/domain";
+import { jsonValueSchema, type JsonValue } from "@pult/domain";
 import type {
   PluginEnvironmentProviderV1CreateContext,
   PluginEnvironmentProviderV1Declaration,
   PluginEnvironmentProviderV1RestoreContext,
-} from "@get-bb/plugin-sdk/internal/host-policy";
-import type { ProviderReadyEnvironmentInput } from "@bb/server-contract";
+} from "@pult/plugin-sdk/internal/host-policy";
+import type { ProviderReadyEnvironmentInput } from "@pult/server-contract";
 
 type TestReadyEnvironment =
   | Exclude<ProviderReadyEnvironmentInput, { type: "host" }>
@@ -26,7 +26,7 @@ export type TestEnvironmentProviderContext = Pick<
   PluginEnvironmentProviderV1CreateContext,
   "thread" | "project" | "host" | "projectCheckout" | "gitRemote"
 > & {
-  machine: import("@bb/domain").EnvironmentMachineSelection;
+  machine: import("@pult/domain").EnvironmentMachineSelection;
   inputs: JsonValue | null;
   environment:
     | PluginEnvironmentProviderV1RestoreContext["previous"]["environment"]

@@ -13,8 +13,8 @@ import type {
   ExperimentalFixedTabTargetContract,
   ExperimentalPanelTabs,
   JsonValue,
-} from "@get-bb/plugin-sdk";
-import { jsonValueSchema } from "@bb/domain";
+} from "@pult/plugin-sdk";
+import { jsonValueSchema } from "@pult/domain";
 import type {
   AppTabOpenIntent,
   AppFixedTabReference,

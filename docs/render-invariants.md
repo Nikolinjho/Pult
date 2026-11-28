@@ -1,6 +1,6 @@
 # Render invariants
 
-`tests/render-invariants` (`@bb/render-invariants`) drives the compiled web app
+`tests/render-invariants` (`@pult/render-invariants`) drives the compiled web app
 in headless Chromium and checks which React components render when something
 happens. It asserts invariants, never budgets: each test names a set of renders
 that must be empty, such as "sidebar rows other than X's" after a push for
@@ -9,7 +9,7 @@ work happens that should not happen at all.
 
 ## What runs
 
-- **App build.** `@bb/app#build:profiling` builds `apps/app` with the normal
+- **App build.** `@pult/app#build:profiling` builds `apps/app` with the normal
   Vite configuration, including the React Compiler, into
   `apps/app/dist-profiling`. It aliases `react-dom/client` to
   `react-dom/profiling` and skips minification so failures name components.
@@ -37,7 +37,7 @@ work happens that should not happen at all.
 
 - **Settling.** A page counts as loaded once no commit has happened for 3
   seconds. That outlasts the startup probe of the local host daemon helper,
-  which the in-process fixture does not serve (like a browser reaching bb over
+  which the in-process fixture does not serve (like a browser reaching Pult over
   Connect) and which retries twice at 1-second intervals. After an action, the
   test waits for 1 second without commits. A page that never settles fails with
   the list of components that kept rendering.
@@ -59,9 +59,9 @@ invariants skip the first keystroke, which legitimately toggles controls such
 as the send button.
 
 Pending invariants describe behavior main does not meet yet. Declare one with
-`it.skipIf(process.env.BB_RENDER_INVARIANTS_PENDING !== "1")`, mark it
+`it.skipIf(process.env.PULT_RENDER_INVARIANTS_PENDING !== "1")`, mark it
 "pending" in the table above and record why main fails it here; it runs only
-when `BB_RENDER_INVARIANTS_PENDING=1`. None are pending now. A change that
+when `PULT_RENDER_INVARIANTS_PENDING=1`. None are pending now. A change that
 fixes a pending invariant turns its test on by declaring it with `it` and
 removing its "pending" mark.
 
@@ -70,40 +70,40 @@ removing its "pending" mark.
 Install the pinned headless Chromium once:
 
 ```sh
-pnpm --filter @bb/render-invariants exec playwright-core install --only-shell chromium
+pnpm --filter @pult/render-invariants exec playwright-core install --only-shell chromium
 ```
 
-Run the suite. Turbo builds `@bb/app#build:profiling` first:
+Run the suite. Turbo builds `@pult/app#build:profiling` first:
 
 ```sh
-pnpm exec turbo run test:render-invariants --filter=@bb/render-invariants
+pnpm exec turbo run test:render-invariants --filter=@pult/render-invariants
 ```
 
 Include the pending invariants:
 
 ```sh
-BB_RENDER_INVARIANTS_PENDING=1 pnpm exec turbo run test:render-invariants --filter=@bb/render-invariants
+PULT_RENDER_INVARIANTS_PENDING=1 pnpm exec turbo run test:render-invariants --filter=@pult/render-invariants
 ```
 
 Run one test against an existing profiling build:
 
 ```sh
 cd tests/render-invariants
-BB_RENDER_INVARIANTS_PENDING=1 pnpm exec vitest run --config vitest.render-invariants.config.ts -t "streaming"
+PULT_RENDER_INVARIANTS_PENDING=1 pnpm exec vitest run --config vitest.render-invariants.config.ts -t "streaming"
 ```
 
-From inside a bb thread, unset the thread's `BB_*` variables first (for
-example `env -u BB_SERVER_URL -u BB_DATA_DIR -u BB_THREAD_ID ...`) so the
+From inside a pult thread, unset the thread's `PULT_*` variables first (for
+example `env -u PULT_SERVER_URL -u PULT_DATA_DIR -u PULT_THREAD_ID ...`) so the
 fixture does not inherit the parent instance's settings.
 
 To explore the fixture by hand, start it and open the printed URLs in a
 browser:
 
 ```sh
-pnpm exec turbo run serve --filter=@bb/render-invariants
+pnpm exec turbo run serve --filter=@pult/render-invariants
 ```
 
-It listens on port 41997 (`BB_RENDER_INVARIANTS_PORT` overrides it) and prints
+It listens on port 41997 (`PULT_RENDER_INVARIANTS_PORT` overrides it) and prints
 the timeline, question and sidebar thread URLs. The React DevTools Profiler
 works against this build.
 
@@ -126,7 +126,7 @@ works against this build.
    rendered or the input holds the typed text, so a broken selector cannot
    pass silently.
 6. Prove it fails on the bug it guards: revert the past fix or inject the
-   regression, run `pnpm exec turbo run build:profiling --filter=@bb/app`,
+   regression, run `pnpm exec turbo run build:profiling --filter=@pult/app`,
    and run the test. Then restore the source and run the suite several times
    to show it passes reliably.
 
@@ -138,7 +138,7 @@ the invariant, add it as a pending invariant and record the cause above.
 The `Render invariants` job runs on main pushes, manual runs and pull requests
 that change `apps/app`, `packages/client-core`, `packages/core-ui`,
 `packages/plugin-sdk`, `packages/shared-ui`, `packages/thread-view`, a plugin
-whose `package.json` declares `bb.app`, the suite itself, the scripted echo
+whose `package.json` declares `pult.app`, the suite itself, the scripted echo
 provider, or the integration harness helpers. Selection lives in
 `scripts/plan-ci.mjs`. The job installs the Chromium headless shell pinned by
 `playwright-core` and runs the Turbo task above.

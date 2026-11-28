@@ -7,22 +7,22 @@ import {
   type ProviderInfo,
   type ReasoningLevel,
   type Thread,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   ProviderCliKey,
   ProviderCliStatus,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import type {
   ProjectResponse,
   SystemEnvironmentProvider,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   makeEnvironment as makeEnvironmentFixture,
   makeHost as makeHostFixture,
   makeProviderInfo,
   makeThread as makeThreadFixture,
   makeThreadListEntry as makeThreadListEntryFixture,
-} from "@bb/test-helpers/domain-fixtures";
+} from "@pult/test-helpers/domain-fixtures";
 import { makeProjectResponse } from "../src/test/fixtures/projects";
 import { getProviderIconInfo } from "../src/lib/provider-icon";
 import type { PickerOption } from "../src/components/pickers/OptionPicker";
@@ -34,11 +34,11 @@ import type {
   AttachmentsConfig,
   TypeaheadConfig,
 } from "../src/components/promptbox/ComposerBox";
-import type { WorkspaceStatus } from "bb-plugin-bb--git/contract";
+import type { WorkspaceStatus } from "pult-plugin-pult--git/contract";
 import {
   makeWorkspaceMergeBase,
   makeWorkspaceStatus as makeGitWorkspaceStatus,
-} from "bb-plugin-bb--git/testing";
+} from "pult-plugin-pult--git/testing";
 
 const noop = () => {};
 
@@ -53,13 +53,13 @@ export const HOST_NAMES = {
 } as const;
 
 export const PROJECT_IDS = {
-  bb: "proj_bb",
+  pult: "proj_pult",
   pierre: "proj_pierre",
   ingest: "proj_ingest_pipeline",
 } as const;
 
 export const PROJECT_NAMES = {
-  bb: "bb",
+  pult: "pult",
   pierre: "pierre",
   ingest: "ingest-pipeline",
 } as const;
@@ -92,7 +92,7 @@ export function makeAttachmentsConfig(
   overrides: Partial<AttachmentsConfig> = {},
 ): AttachmentsConfig {
   const base: AttachmentsConfig = {
-    projectId: PROJECT_IDS.bb,
+    projectId: PROJECT_IDS.pult,
     onAttachFiles: async () => [],
     onUpdate: noop,
     isAttaching: false,
@@ -271,20 +271,20 @@ export const STORY_SERVICE_TIER_SUPPORT: Record<string, boolean> = {
 export const STORY_PROJECT_SOURCES: readonly ProjectSource[] = [
   {
     id: "src_local",
-    projectId: PROJECT_IDS.bb,
+    projectId: PROJECT_IDS.pult,
     type: "local_path",
     hostId: HOST_IDS.local,
-    path: "/Users/michael/Projects/bb",
+    path: "/Users/michael/Projects/pult",
     isDefault: true,
     createdAt: 0,
     updatedAt: 0,
   },
   {
     id: "src_remote",
-    projectId: PROJECT_IDS.bb,
+    projectId: PROJECT_IDS.pult,
     type: "local_path",
     hostId: HOST_IDS.remote,
-    path: "/home/michael/bb",
+    path: "/home/michael/pult",
     isDefault: false,
     createdAt: 0,
     updatedAt: 0,
@@ -296,13 +296,13 @@ export const STORY_BRANCH_OPTIONS: readonly string[] = [
   "release/1.2",
   "feat/sidebar-rail",
   "fix/timeline-pagination",
-  "bb/refactor-project-creation-thr_jj65bdsiwa",
+  "pult/refactor-project-creation-thr_jj65bdsiwa",
 ];
 
 export const STORY_WORKTREE_OPTIONS: readonly ReuseThreadOption[] = [
   {
     environmentId: "env_review_flow",
-    branchName: "bb/review-flow-thr_4hge9xn14m",
+    branchName: "pult/review-flow-thr_4hge9xn14m",
     name: null,
     path: null,
     environmentProviderId: "git-worktree",
@@ -313,7 +313,7 @@ export const STORY_WORKTREE_OPTIONS: readonly ReuseThreadOption[] = [
   },
   {
     environmentId: "env_timeline",
-    branchName: "bb/timeline-pagination-thr_qfk8ksbxkk",
+    branchName: "pult/timeline-pagination-thr_qfk8ksbxkk",
     name: "Timeline workspace",
     path: null,
     environmentProviderId: "git-worktree",
@@ -383,7 +383,7 @@ export const STORY_ENVIRONMENT_PROVIDERS: readonly SystemEnvironmentProvider[] =
   ];
 
 export const STORY_PROJECTS: readonly ProjectSelectorOption[] = [
-  { id: PROJECT_IDS.bb, name: PROJECT_NAMES.bb },
+  { id: PROJECT_IDS.pult, name: PROJECT_NAMES.pult },
   { id: PROJECT_IDS.pierre, name: PROJECT_NAMES.pierre },
 ];
 
@@ -519,7 +519,7 @@ export function useInteractiveExecutionControls(
 export function makeThread(overrides: Partial<Thread> = {}): Thread {
   return makeThreadFixture({
     id: "thr_demo",
-    projectId: PROJECT_IDS.bb,
+    projectId: PROJECT_IDS.pult,
     environmentId: "env_demo",
     title: "Audit recurring permission failures",
     titleFallback: "Audit recurring permission failures",
@@ -532,7 +532,7 @@ export function makeThreadListEntry(
 ) {
   return makeThreadListEntryFixture({
     id: "thr_demo",
-    projectId: PROJECT_IDS.bb,
+    projectId: PROJECT_IDS.pult,
     title: "Audit recurring permission failures",
     titleFallback: "Audit recurring permission failures",
     ...overrides,
@@ -543,8 +543,8 @@ export function makeProject(
   overrides: Partial<ProjectResponse> = {},
 ): ProjectResponse {
   return makeProjectResponse({
-    id: PROJECT_IDS.bb,
-    name: PROJECT_NAMES.bb,
+    id: PROJECT_IDS.pult,
+    name: PROJECT_NAMES.pult,
     createdAt: 1,
     updatedAt: 2,
     ...overrides,
@@ -594,9 +594,9 @@ export function makeEnvironment(
 ) {
   return makeEnvironmentFixture({
     id: "env_demo",
-    projectId: PROJECT_IDS.bb,
+    projectId: PROJECT_IDS.pult,
     hostId: HOST_IDS.local,
-    path: "/Users/michael/Projects/bb",
+    path: "/Users/michael/Projects/pult",
     branchName: BRANCH_NAMES.feature,
     baseBranch: BRANCH_NAMES.default,
     defaultBranch: BRANCH_NAMES.default,

@@ -1,7 +1,7 @@
 import { join, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
-import { LEGACY_ENV_PREFIX } from "@bb/config/legacy-names";
-import { resolveDevInstanceConfig } from "@bb/config/runtime";
+import { LEGACY_ENV_PREFIX } from "@pult/config/legacy-names";
+import { resolveDevInstanceConfig } from "@pult/config/runtime";
 import {
   createDesktopPackageCommand,
   createDesktopRunCommand,
@@ -13,7 +13,7 @@ import {
 
 const config = resolveDevInstanceConfig({
   homeDir: "/Users/tester",
-  repoRoot: "/Users/tester/checkouts/bb",
+  repoRoot: "/Users/tester/checkouts/pult",
 });
 
 describe("desktop launch mode", () => {
@@ -42,7 +42,7 @@ describe("desktop packaging task", () => {
       /supported on macOS/u,
     );
     expect(createDesktopPackageCommand("darwin").args).toEqual(
-      expect.arrayContaining(["run", "package", "--filter=@bb/desktop"]),
+      expect.arrayContaining(["run", "package", "--filter=@pult/desktop"]),
     );
   });
 
@@ -61,9 +61,9 @@ describe("desktop launch environment", () => {
   it("isolates the worktree launch onto this checkout's data directory and ports", () => {
     const env = toDesktopLaunchProcessEnv({
       baseEnv: {
-        BB_DATA_DIR: "/Users/tester/.bb",
-        BB_DEV_APP_PORT: "5173",
-        BB_TELEMETRY: "true",
+        PULT_DATA_DIR: "/Users/tester/.pult",
+        PULT_DEV_APP_PORT: "5173",
+        PULT_TELEMETRY: "true",
         NODE_ENV: "development",
         OPENAI_API_KEY: "test-key",
       },
@@ -72,9 +72,9 @@ describe("desktop launch environment", () => {
     });
 
     expect(env).toMatchObject({
-      BB_DATA_DIR: config.dataDir,
-      BB_DESKTOP_DEV_ICON: "1",
-      BB_DESKTOP_OPEN_DEVTOOLS: "0",
+      PULT_DATA_DIR: config.dataDir,
+      PULT_DESKTOP_DEV_ICON: "1",
+      PULT_DESKTOP_OPEN_DEVTOOLS: "0",
       PULT_DESKTOP_USER_DATA_DIR: join(config.dataDir, "desktop"),
       [`${LEGACY_ENV_PREFIX}HOST_DAEMON_PORT`]: String(
         config.ports.hostDaemonPort,
@@ -82,19 +82,19 @@ describe("desktop launch environment", () => {
       PULT_HOST_DAEMON_PORT: String(config.ports.hostDaemonPort),
       [`${LEGACY_ENV_PREFIX}SERVER_PORT`]: String(config.ports.serverPort),
       PULT_SERVER_PORT: String(config.ports.serverPort),
-      BB_QUERY_PLAN_AUDIT: "1",
-      BB_SKIP_ONBOARDING: "1",
-      BB_TELEMETRY: "false",
+      PULT_QUERY_PLAN_AUDIT: "1",
+      PULT_SKIP_ONBOARDING: "1",
+      PULT_TELEMETRY: "false",
       NODE_ENV: "production",
       OPENAI_API_KEY: "test-key",
     });
-    expect(env.BB_DATA_DIR).not.toBe("/Users/tester/.bb");
-    expect(env.BB_SERVER_PORT).not.toBe("38886");
-    expect(env.BB_DEV_APP_PORT).toBeUndefined();
+    expect(env.PULT_DATA_DIR).not.toBe("/Users/tester/.pult");
+    expect(env.PULT_SERVER_PORT).not.toBe("38886");
+    expect(env.PULT_DEV_APP_PORT).toBeUndefined();
   });
 
   it("preserves an explicit Electron user data directory", () => {
-    const userDataDir = "/tmp/bb-desktop-profile";
+    const userDataDir = "/tmp/pult-desktop-profile";
     const env = toDesktopLaunchProcessEnv({
       baseEnv: { PULT_DESKTOP_USER_DATA_DIR: ` ${userDataDir} ` },
       config,
@@ -112,22 +112,22 @@ describe("desktop launch environment", () => {
 
   it("lets an explicit onboarding choice survive the worktree default", () => {
     const env = toDesktopLaunchProcessEnv({
-      baseEnv: { BB_SKIP_ONBOARDING: "0" },
+      baseEnv: { PULT_SKIP_ONBOARDING: "0" },
       config,
       mode: "worktree",
     });
 
-    expect(env.BB_SKIP_ONBOARDING).toBe("0");
+    expect(env.PULT_SKIP_ONBOARDING).toBe("0");
   });
 
   it("lets an explicit devtools choice survive the worktree default", () => {
     const env = toDesktopLaunchProcessEnv({
-      baseEnv: { BB_DESKTOP_OPEN_DEVTOOLS: "1" },
+      baseEnv: { PULT_DESKTOP_OPEN_DEVTOOLS: "1" },
       config,
       mode: "worktree",
     });
 
-    expect(env.BB_DESKTOP_OPEN_DEVTOOLS).toBe("1");
+    expect(env.PULT_DESKTOP_OPEN_DEVTOOLS).toBe("1");
   });
 
   it("leaves the installed data directory and ports alone without --worktree", () => {
@@ -137,13 +137,13 @@ describe("desktop launch environment", () => {
       mode: "prod",
     });
 
-    expect(env.BB_DATA_DIR).toBeUndefined();
-    expect(env.BB_SERVER_PORT).toBeUndefined();
-    expect(env.BB_HOST_DAEMON_PORT).toBeUndefined();
+    expect(env.PULT_DATA_DIR).toBeUndefined();
+    expect(env.PULT_SERVER_PORT).toBeUndefined();
+    expect(env.PULT_HOST_DAEMON_PORT).toBeUndefined();
     expect(env.PULT_DESKTOP_USER_DATA_DIR).toBeUndefined();
-    expect(env.BB_SKIP_ONBOARDING).toBeUndefined();
+    expect(env.PULT_SKIP_ONBOARDING).toBeUndefined();
     expect(env).toMatchObject({
-      BB_DESKTOP_OPEN_DEVTOOLS: "0",
+      PULT_DESKTOP_OPEN_DEVTOOLS: "0",
       NODE_ENV: "production",
       OPENAI_API_KEY: "test-key",
     });

@@ -19,7 +19,7 @@ import {
   setPluginSlotRegistrations,
 } from "@/lib/plugin-slots";
 import { pluginSdkAppImplementation } from "@/lib/plugin-sdk-app-impl";
-import { useBbContext } from "@/lib/plugin-bb-context";
+import { useBbContext } from "@/lib/plugin-pult-context";
 import { useBbNavigate, useRpc, useSettings } from "@/lib/plugin-sdk-hooks";
 import { resetAllCrashedPluginSlotsForTest } from "./PluginSlotMount";
 import { PluginAppOverlays } from "./PluginAppOverlays";

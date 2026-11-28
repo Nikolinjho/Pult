@@ -1,8 +1,8 @@
-import { pluginCommandId } from "@bb/domain";
+import { pluginCommandId } from "@pult/domain";
 import type {
   ExperimentalPluginActionContext,
   PluginComposerApi,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { useAppNavigationHost } from "@/lib/app-navigation-host";
 import { useBindPluginActionContext } from "@/lib/plugin-action-context-provider";
 import { useComposerCommand } from "@/components/promptbox/composer-commands";

@@ -1,4 +1,4 @@
-import { threadScope, turnScope } from "@bb/domain";
+import { threadScope, turnScope } from "@pult/domain";
 import type {
   ApprovalPendingInteractionResolution,
   JsonObject,
@@ -9,7 +9,7 @@ import type {
   ThreadEventFileChange,
   ThreadEventItemStatus,
   UserQuestionPendingInteractionResolution,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   TimelineApprovalWorkRow,
   ThreadContextWindowUsage,
@@ -21,7 +21,7 @@ import type {
   TimelineRow,
   TimelineSystemRow,
   TimelineToolWorkRow,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { describe, expect, it } from "vitest";
 import {
   buildTimelineRowTitle,
@@ -1602,7 +1602,7 @@ describe("buildThreadTimelineFromEvents", () => {
               type: "output",
               key: "git-worktree-output-1",
               text: [
-                "Preparing worktree (new branch 'bb/example')\n",
+                "Preparing worktree (new branch 'pult/example')\n",
                 "Updating files:  44% (1017/2287)\r",
                 "Updating files:  45% (1030/2287)\r",
                 "Updating files: 100% (2287/2287), done.",
@@ -1620,7 +1620,7 @@ describe("buildThreadTimelineFromEvents", () => {
 
     expect(row.detail).toBe(
       [
-        "Preparing worktree (new branch 'bb/example')",
+        "Preparing worktree (new branch 'pult/example')",
         "Updating files: 100% (2287/2287), done.",
       ].join("\n"),
     );
@@ -1933,7 +1933,7 @@ describe("buildThreadTimelineFromEvents", () => {
     ).toHaveLength(0);
   });
 
-  it("renders a steer the provider accepted after bb marked it unconfirmed as accepted only", () => {
+  it("renders a steer the provider accepted after Pult marked it unconfirmed as accepted only", () => {
     const event = createTimelineEventFactory({ threadId: "thread-1" });
     const steerRequest = event.clientTurnRequested({
       target: { kind: "steer", expectedTurnId: "turn-1" },
@@ -3309,7 +3309,7 @@ describe("buildThreadTimelineFromEvents", () => {
   });
 
   it("relativizes absolute file-change paths against the workspace root", () => {
-    const workspaceRoot = "/Users/dev/worktrees/env_x/bb";
+    const workspaceRoot = "/Users/dev/worktrees/env_x/pult";
     const rows = collectFileChangeRows(
       buildTimelineRows(
         [
@@ -3357,7 +3357,7 @@ describe("buildThreadTimelineFromEvents", () => {
           }),
         ],
         "idle",
-        "/Users/dev/worktrees/env_x/bb",
+        "/Users/dev/worktrees/env_x/pult",
       ),
     );
 

@@ -4,9 +4,9 @@ import type {
   WatchThreadStorageArgs,
   WatchWorkspaceArgs,
   WorkspaceWatchError,
-} from "@bb/host-watcher";
-import type { HostWorkspace } from "@bb/host-workspace";
-import { createDeferredPromise } from "@bb/test-helpers";
+} from "@pult/host-watcher";
+import type { HostWorkspace } from "@pult/host-workspace";
+import { createDeferredPromise } from "@pult/test-helpers";
 import { describe, expect, it, vi } from "vitest";
 import { WatchManager, type WatchManagerOptions } from "./watch-manager.js";
 
@@ -1402,7 +1402,7 @@ describe("WatchManager", () => {
     const manager = new WatchManager({
       hostWatcher,
       onThreadStorageChanged,
-      threadStorageRootPath: "/tmp/bb-data/thread-storage",
+      threadStorageRootPath: "/tmp/pult-data/thread-storage",
     });
 
     await manager.replaceWatchSet({
@@ -1419,7 +1419,7 @@ describe("WatchManager", () => {
 
     expect(watchThreadStorage).toHaveBeenCalledTimes(1);
     expect(watchThreadStorageArgs?.threadStoragePath).toBe(
-      path.resolve("/tmp/bb-data/thread-storage", "thread-1"),
+      path.resolve("/tmp/pult-data/thread-storage", "thread-1"),
     );
     expect(onThreadStorageChanged).toHaveBeenCalledWith({
       threadId: "thread-1",
@@ -1447,7 +1447,7 @@ describe("WatchManager", () => {
     });
     const manager = new WatchManager({
       hostWatcher,
-      threadStorageRootPath: "/tmp/bb-data/thread-storage",
+      threadStorageRootPath: "/tmp/pult-data/thread-storage",
     });
 
     await manager.replaceWatchSet({
@@ -1466,12 +1466,12 @@ describe("WatchManager", () => {
 
     expect(
       stopWatchingByPath.get(
-        path.resolve("/tmp/bb-data/thread-storage", "thread-a"),
+        path.resolve("/tmp/pult-data/thread-storage", "thread-a"),
       ),
     ).toHaveBeenCalledTimes(1);
     expect(
       stopWatchingByPath.get(
-        path.resolve("/tmp/bb-data/thread-storage", "thread-b"),
+        path.resolve("/tmp/pult-data/thread-storage", "thread-b"),
       ),
     ).not.toHaveBeenCalled();
     expect(manager.threadStorageWatchTargetCount()).toBe(1);
@@ -1481,7 +1481,7 @@ describe("WatchManager", () => {
     const { hostWatcher, watchThreadStorage } = createFakeHostWatcher();
     const manager = new WatchManager({
       hostWatcher,
-      threadStorageRootPath: "/tmp/bb-data/thread-storage",
+      threadStorageRootPath: "/tmp/pult-data/thread-storage",
     });
 
     await manager.replaceWatchSet({

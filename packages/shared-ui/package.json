@@ -1,5 +1,5 @@
 {
-  "name": "@bb/shared-ui",
+  "name": "@pult/shared-ui",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -567,16 +567,16 @@
     "lint:type-aware": "oxlint -c ../../.oxlintrc.type-aware.json",
     "test": "vitest run --config vitest.config.ts"
   },
-  "bb": {
+  "pult": {
     "pluginTailwindContent": [
       "src/**/*"
     ]
   },
   "dependencies": {
-    "@bb/domain": "workspace:*",
-    "@bb/fuzzy-match": "workspace:*",
-    "@bb/thread-view": "workspace:*",
-    "@get-bb/plugin-sdk": "workspace:*",
+    "@pult/domain": "workspace:*",
+    "@pult/fuzzy-match": "workspace:*",
+    "@pult/thread-view": "workspace:*",
+    "@pult/plugin-sdk": "workspace:*",
     "@hugeicons/core-free-icons": "~4.3.4",
     "@hugeicons/react": "^1.1.10",
     "@pierre/diffs": "~1.2.12",
@@ -598,8 +598,8 @@
     "vaul": "^1.1.2"
   },
   "devDependencies": {
-    "@bb/test-helpers": "workspace:*",
-    "@bb/tsconfig": "workspace:*",
+    "@pult/test-helpers": "workspace:*",
+    "@pult/tsconfig": "workspace:*",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",

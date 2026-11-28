@@ -3,11 +3,11 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { experimental_createHostEntryHarness } from "@get-bb/plugin-sdk/testing/host";
+import { experimental_createHostEntryHarness } from "@pult/plugin-sdk/testing/host";
 import {
   BRANCH_REF_CASES,
   createBranchRefFixture,
-} from "bb-environment-provider-host/testing/branch-ref-cases";
+} from "pult-environment-provider-host/testing/branch-ref-cases";
 import { afterEach, describe, expect, it } from "vitest";
 import { createCheckoutHostEntry } from "./host.js";
 
@@ -19,17 +19,17 @@ async function git(cwd: string, ...args: string[]): Promise<string> {
     cwd,
     env: {
       ...process.env,
-      GIT_AUTHOR_NAME: "bb",
-      GIT_AUTHOR_EMAIL: "bb@example.com",
-      GIT_COMMITTER_NAME: "bb",
-      GIT_COMMITTER_EMAIL: "bb@example.com",
+      GIT_AUTHOR_NAME: "pult",
+      GIT_AUTHOR_EMAIL: "pult@example.com",
+      GIT_COMMITTER_NAME: "pult",
+      GIT_COMMITTER_EMAIL: "pult@example.com",
     },
   });
   return result.stdout;
 }
 
 async function createRepository(): Promise<{ repo: string; dataDir: string }> {
-  const root = await mkdtemp(join(tmpdir(), "bb-checkout-plugin-"));
+  const root = await mkdtemp(join(tmpdir(), "pult-checkout-plugin-"));
   temporaryRoots.push(root);
   const repo = join(root, "repo");
   const dataDir = join(root, "plugin-data");
@@ -105,17 +105,17 @@ describe("checkout host entry", () => {
     const created = await harness.experimental_call("attach", {
       operationId: "new",
       path: repo,
-      branch: { kind: "new", name: "bb/feature-thr_1", baseBranch: "main" },
+      branch: { kind: "new", name: "pult/feature-thr_1", baseBranch: "main" },
     });
     expect(created).toMatchObject({
       status: "attached",
-      branchName: "bb/feature-thr_1",
+      branchName: "pult/feature-thr_1",
       mergeBaseBranch: "main",
     });
     expect((await git(repo, "rev-parse", "--abbrev-ref", "HEAD")).trim()).toBe(
-      "bb/feature-thr_1",
+      "pult/feature-thr_1",
     );
-    expect(progressText(harness)).toContain("Created branch bb/feature-thr_1");
+    expect(progressText(harness)).toContain("Created branch pult/feature-thr_1");
     await harness.experimental_dispose();
   });
 
@@ -134,11 +134,11 @@ describe("checkout host entry", () => {
     const created = await harness.experimental_call("attach", {
       operationId: "new-from-origin",
       path: clone,
-      branch: { kind: "new", name: "bb/feature-thr_2", baseBranch: "dev" },
+      branch: { kind: "new", name: "pult/feature-thr_2", baseBranch: "dev" },
     });
     expect(created).toMatchObject({
       status: "attached",
-      branchName: "bb/feature-thr_2",
+      branchName: "pult/feature-thr_2",
       mergeBaseBranch: "origin/dev",
     });
     await expect(git(clone, "rev-parse", "--verify", "dev")).rejects.toThrow();
@@ -146,7 +146,7 @@ describe("checkout host entry", () => {
       (await git(clone, "rev-parse", "origin/dev")).trim(),
     );
     await expect(
-      git(clone, "rev-parse", "--abbrev-ref", "bb/feature-thr_2@{upstream}"),
+      git(clone, "rev-parse", "--abbrev-ref", "pult/feature-thr_2@{upstream}"),
     ).rejects.toThrow();
 
     const existing = await harness.experimental_call("attach", {
@@ -350,7 +350,7 @@ describe("checkout host entry", () => {
 
 describe("new branch base resolution", () => {
   it.each(BRANCH_REF_CASES)("$name", async (testCase) => {
-    const root = await mkdtemp(join(tmpdir(), "bb-checkout-base-ref-"));
+    const root = await mkdtemp(join(tmpdir(), "pult-checkout-base-ref-"));
     temporaryRoots.push(root);
     const repo = join(root, "repo");
     const dataDir = join(root, "plugin-data");
@@ -363,7 +363,7 @@ describe("new branch base resolution", () => {
       path: repo,
       branch: {
         kind: "new",
-        name: "bb/new-thr_1",
+        name: "pult/new-thr_1",
         baseBranch: testCase.requested,
       },
     });
@@ -374,7 +374,7 @@ describe("new branch base resolution", () => {
     }
     expect(result).toMatchObject({
       status: "attached",
-      branchName: "bb/new-thr_1",
+      branchName: "pult/new-thr_1",
       mergeBaseBranch: testCase.expected.ref,
     });
     expect((await git(repo, "rev-parse", "HEAD")).trim()).toBe(

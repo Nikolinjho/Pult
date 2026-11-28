@@ -329,10 +329,10 @@ describe("spawnLoggedProcess", () => {
     expect(spawnMockState.invocations[0]?.options.detached).toBe(true);
   });
 
-  it("keeps standalone server runtime env isolated from inherited bb and ambient OpenAI env", async () => {
-    vi.stubEnv("BB_APP_URL", "https://inherited-app.example.test");
-    vi.stubEnv("BB_DATA_DIR", "/Users/example/.bb-dev");
-    vi.stubEnv("BB_SERVER_PORT", "3334");
+  it("keeps standalone server runtime env isolated from inherited Pult and ambient OpenAI env", async () => {
+    vi.stubEnv("PULT_APP_URL", "https://inherited-app.example.test");
+    vi.stubEnv("PULT_DATA_DIR", "/Users/example/.bb-dev");
+    vi.stubEnv("PULT_SERVER_PORT", "3334");
     vi.stubEnv("OPENAI_API_KEY", "ambient-openai-key");
     vi.stubGlobal(
       "fetch",
@@ -346,8 +346,8 @@ describe("spawnLoggedProcess", () => {
       env: buildStandaloneRuntimeEnv({
         baseEnv: process.env,
         overrides: {
-          BB_DATA_DIR: "/tmp/leaked-data-dir",
-          BB_SERVER_PORT: "9999",
+          PULT_DATA_DIR: "/tmp/leaked-data-dir",
+          PULT_SERVER_PORT: "9999",
         },
       }),
       logPath: path.join(tempDir, "standalone-server.log"),
@@ -355,17 +355,17 @@ describe("spawnLoggedProcess", () => {
     });
 
     expect(spawnMockState.invocations[0]?.options.env).toMatchObject({
-      BB_DATA_DIR: "/tmp/standalone-server-data",
-      BB_SERVER_PORT: "4567",
+      PULT_DATA_DIR: "/tmp/standalone-server-data",
+      PULT_SERVER_PORT: "4567",
     });
     expect(
       spawnMockState.invocations[0]?.options.env?.OPENAI_API_KEY,
     ).toBeUndefined();
     expect(
-      spawnMockState.invocations[0]?.options.env?.BB_APP_URL,
+      spawnMockState.invocations[0]?.options.env?.PULT_APP_URL,
     ).toBeUndefined();
     expect(
-      spawnMockState.invocations[0]?.options.env?.BB_EXTERNAL_URL,
+      spawnMockState.invocations[0]?.options.env?.PULT_EXTERNAL_URL,
     ).toBeUndefined();
   });
 
@@ -436,7 +436,7 @@ describe("cleanupStandaloneOrphans", () => {
   it("skips a standalone root whose parent process started before the root", async () => {
     const tmpDir = useIsolatedStandaloneTmpDir();
     const tmpRoot = createStandaloneRoot({
-      name: "bb-standalone-owned-live",
+      name: "pult-standalone-owned-live",
       state: {
         daemon: { pid: 1111 },
         parentPid: 4242,
@@ -462,7 +462,7 @@ describe("cleanupStandaloneOrphans", () => {
   it("skips a standalone root whose parent process cannot be inspected", async () => {
     const tmpDir = useIsolatedStandaloneTmpDir();
     const tmpRoot = createStandaloneRoot({
-      name: "bb-standalone-unowned",
+      name: "pult-standalone-unowned",
       state: {
         daemon: { pid: 1111 },
         parentPid: 1,
@@ -497,7 +497,7 @@ describe("cleanupStandaloneOrphans", () => {
     async (_case, parentStart) => {
       const tmpDir = useIsolatedStandaloneTmpDir();
       const tmpRoot = createStandaloneRoot({
-        name: "bb-standalone-owned-stale",
+        name: "pult-standalone-owned-stale",
         state: {
           daemon: { pid: 1111 },
           parentPid: 4242,
@@ -522,7 +522,7 @@ describe("cleanupStandaloneOrphans", () => {
     const restartPidPath = path.join(tmpDir, "daemon-restart.pid");
     writeFileSync(restartPidPath, "3333\n", "utf8");
     const tmpRoot = createStandaloneRoot({
-      name: "bb-standalone-restarted-stale",
+      name: "pult-standalone-restarted-stale",
       state: {
         daemon: { pid: 1111 },
         parentPid: 4242,

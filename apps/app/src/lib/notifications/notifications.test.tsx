@@ -52,7 +52,7 @@ describe("toast history", () => {
     expect(title.dataset.testid).toBe("app-toast-title");
     expect(
       title
-        .closest(".bb-app-toast")
+        .closest(".pult-app-toast")
         ?.querySelector('[aria-label="Dismiss notification"]'),
     ).not.toBeNull();
     expect(getNotifications()[0]).toMatchObject({

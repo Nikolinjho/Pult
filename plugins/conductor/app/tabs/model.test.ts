@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ExperimentalPanelTab } from "@get-bb/plugin-sdk/app";
+import type { ExperimentalPanelTab } from "@pult/plugin-sdk/app";
 import { testThread as thread } from "../testing/thread.js";
 import { findDiffTabKey, tabAfterClose, workspaceChats } from "./model.js";
 
@@ -39,20 +39,20 @@ describe("findDiffTabKey", () => {
     detail: { kind: "info" },
   };
   const diff: ExperimentalPanelTab = {
-    key: "plugin-fixed:bb--git:diff",
+    key: "plugin-fixed:pult--git:diff",
     title: "Diff",
     status: null,
     closable: false,
     detail: {
       kind: "plugin",
-      pluginId: "bb--git",
+      pluginId: "pult--git",
       tab: { id: "diff", context: { kind: "thread" }, availability: "fixed" },
       params: null,
     },
   };
 
   it("finds the Git plugin's Diff tab by plugin and tab id", () => {
-    expect(findDiffTabKey([info, diff])).toBe("plugin-fixed:bb--git:diff");
+    expect(findDiffTabKey([info, diff])).toBe("plugin-fixed:pult--git:diff");
   });
 
   it("returns null when the Git plugin is off", () => {

@@ -3,20 +3,20 @@
   "name": "select",
   "type": "registry:ui",
   "title": "select",
-  "description": "BB ui \"select\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"select\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "dependencies": [
     "@radix-ui/react-select"
   ],
   "registryDependencies": [
-    "@bb/coarse-pointer-sizing",
-    "@bb/icon",
-    "@bb/ime-keyboard",
-    "@bb/motion",
-    "@bb/overlay-anchor",
-    "@bb/overlay-trigger",
-    "@bb/portal-scope",
-    "@bb/responsive-overlay",
-    "@bb/utils"
+    "@pult/coarse-pointer-sizing",
+    "@pult/icon",
+    "@pult/ime-keyboard",
+    "@pult/motion",
+    "@pult/overlay-anchor",
+    "@pult/overlay-trigger",
+    "@pult/portal-scope",
+    "@pult/responsive-overlay",
+    "@pult/utils"
   ],
   "files": [
     {

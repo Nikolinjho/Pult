@@ -1,11 +1,11 @@
 import {
-  bbDesktopConnectSignInLabel,
-  type BbDesktopServerChoice,
-  type BbDesktopServerList,
-} from "@bb/desktop-contract";
+  pultDesktopConnectSignInLabel,
+  type PultDesktopServerChoice,
+  type PultDesktopServerList,
+} from "@pult/desktop-contract";
 import { getNativeShell } from "./native-shell";
 
-export type ServerChoice = BbDesktopServerChoice;
+export type ServerChoice = PultDesktopServerChoice;
 
 export interface AccountSignIn {
   label: string;
@@ -28,7 +28,7 @@ export interface ServerChoices {
 
 interface ServerList {
   servers: readonly ServerChoice[];
-  connectServersSkipReason: BbDesktopServerList["connectServersSkipReason"];
+  connectServersSkipReason: PultDesktopServerList["connectServersSkipReason"];
 }
 
 interface ServerChoiceSource {
@@ -48,7 +48,7 @@ function createServerChoices(source: ServerChoiceSource): ServerChoices {
   const toSnapshot = (list: ServerList | null): ServerChoicesSnapshot => {
     if (list === null)
       return { status: "loading", servers: [], accountSignIn: null };
-    const label = bbDesktopConnectSignInLabel(list.connectServersSkipReason);
+    const label = pultDesktopConnectSignInLabel(list.connectServersSkipReason);
     return {
       status: "ready",
       servers: list.servers,
@@ -98,7 +98,7 @@ function createServerChoices(source: ServerChoiceSource): ServerChoices {
 }
 
 function desktopSource(): ServerChoiceSource | null {
-  const desktop = typeof window === "undefined" ? undefined : window.bbDesktop;
+  const desktop = typeof window === "undefined" ? undefined : window.pultDesktop;
   const listServerChoices = desktop?.listServerChoices?.bind(desktop);
   const onServerChoicesChange = desktop?.onServerChoicesChange?.bind(desktop);
   const selectServer = desktop?.selectServer?.bind(desktop);

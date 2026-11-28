@@ -5,7 +5,7 @@ import {
   aiRequestLog,
   serverCredentialFromHeaders,
   sha256Hex,
-} from "@bb/connect-db";
+} from "@pult/connect-db";
 import type { GatewayConfig } from "./config.js";
 import {
   type BudgetKey,

@@ -1,4 +1,4 @@
-import { makeThreadQueuedMessage } from "@bb/test-helpers/domain-fixtures";
+import { makeThreadQueuedMessage } from "@pult/test-helpers/domain-fixtures";
 import { describe, expect, it } from "vitest";
 import { getQueuedMessagesDrawerHeight } from "@/components/promptbox/banner/queued-messages-layout";
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AppKeybinding } from "@bb/domain";
+import type { AppKeybinding } from "@pult/domain";
 import { STARTUP_RELOAD_KEYBINDINGS } from "../src/desktop-reload-shortcut.js";
 import { parseDesktopSystemConfig } from "../src/desktop-system-config.js";
 

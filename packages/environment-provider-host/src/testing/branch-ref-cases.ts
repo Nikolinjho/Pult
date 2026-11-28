@@ -97,9 +97,9 @@ async function git(cwd: string, args: string[], input?: string) {
   const result = await runGit(
     [
       "-c",
-      "user.name=bb",
+      "user.name=pult",
       "-c",
-      "user.email=bb@example.com",
+      "user.email=pult@example.com",
       "-c",
       "commit.gpgsign=false",
       ...args,

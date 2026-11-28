@@ -9,7 +9,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
-import { HOST_DAEMON_PROTOCOL_VERSION } from "@bb/host-daemon-contract";
+import { HOST_DAEMON_PROTOCOL_VERSION } from "@pult/host-daemon-contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HostDaemonLogger } from "./logger.js";
 import {
@@ -34,7 +34,7 @@ function tarballResponse(
         ? {}
         : {
             "content-length": String(bytes.byteLength),
-            "x-bb-artifact-sha256": createHash("sha256")
+            "x-pult-artifact-sha256": createHash("sha256")
               .update(bytes)
               .digest("hex"),
           }),
@@ -78,7 +78,7 @@ async function createFixture(
     useDefaultInstaller?: boolean;
   } = {},
 ) {
-  const dataDir = await mkdtemp(join(tmpdir(), "bb-self-update-test-"));
+  const dataDir = await mkdtemp(join(tmpdir(), "pult-self-update-test-"));
   roots.push(dataDir);
   const installedTarballs: { bytes: string; path: string }[] = [];
   const installTarball = vi.fn(async (tarballPath: string) => {
@@ -98,7 +98,7 @@ async function createFixture(
           args.protocolVersion ?? HOST_DAEMON_PROTOCOL_VERSION + 1,
       });
     }
-    if (url.endsWith("/install/bb-app.tgz")) {
+    if (url.endsWith("/install/pult-app.tgz")) {
       return tarballResponse("tarball");
     }
     throw new Error(`Unexpected URL: ${url}`);
@@ -160,7 +160,7 @@ describe("protocol self-update", () => {
     expect(test.installedTarballs).toEqual([
       {
         bytes: "verified-tarball",
-        path: join(test.dataDir, "host-package-download", "bb-app.tgz"),
+        path: join(test.dataDir, "host-package-download", "pult-app.tgz"),
       },
     ]);
     await expect(readdir(test.dataDir)).resolves.toEqual(
@@ -173,7 +173,7 @@ describe("protocol self-update", () => {
       name: "a digest mismatch",
       response: () =>
         tarballResponse("tampered", {
-          "x-bb-artifact-sha256": "a".repeat(64),
+          "x-pult-artifact-sha256": "a".repeat(64),
         }),
       error: /content hash mismatch/u,
     },
@@ -183,7 +183,7 @@ describe("protocol self-update", () => {
         new Response(TARBALL_BYTES, {
           headers: { "content-length": String(TARBALL_BYTES.byteLength) },
         }),
-      error: /x-bb-artifact-sha256/u,
+      error: /x-pult-artifact-sha256/u,
     },
     {
       name: "a body longer than its content-length",
@@ -208,7 +208,7 @@ describe("protocol self-update", () => {
               controller.error(new Error("connection reset"));
             },
           }),
-          { "x-bb-artifact-sha256": digest },
+          { "x-pult-artifact-sha256": digest },
         );
       },
       error: /connection reset/u,
@@ -249,7 +249,7 @@ describe("protocol self-update", () => {
         }),
         {
           "content-length": String(2 * 1024 * 1024 * 1024),
-          "x-bb-artifact-sha256": "d".repeat(64),
+          "x-pult-artifact-sha256": "d".repeat(64),
         },
       );
     });
@@ -265,7 +265,7 @@ describe("protocol self-update", () => {
     const test = await createFixture();
     const staleDir = join(test.dataDir, "host-package-download");
     await mkdir(staleDir);
-    await writeFile(join(staleDir, "bb-app.tgz.partial"), "stale");
+    await writeFile(join(staleDir, "pult-app.tgz.partial"), "stale");
 
     await expect(test.updater.handleProtocolMismatch()).resolves.toBe(
       "updated",
@@ -294,7 +294,7 @@ describe("protocol self-update", () => {
           "if-none-match": `"sha256-${digest}"`,
         });
         return new Response(null, {
-          headers: { "x-bb-artifact-sha256": digest },
+          headers: { "x-pult-artifact-sha256": digest },
           status: 304,
         });
       },
@@ -361,7 +361,7 @@ describe("protocol self-update", () => {
         "install",
         "-g",
         "--allow-scripts=better-sqlite3,node-pty,@parcel/watcher",
-        expect.stringMatching(/host-package-download[/\\]bb-app\.tgz$/u),
+        expect.stringMatching(/host-package-download[/\\]pult-app\.tgz$/u),
       ],
       {
         env: expect.objectContaining({
@@ -373,8 +373,8 @@ describe("protocol self-update", () => {
     );
   });
 
-  it("updates an installer-managed bb-app inside its machine-specific prefix", async () => {
-    vi.stubEnv("BB_APP_NPM_PREFIX", "/machine-data/npm");
+  it("updates an installer-managed pult-app inside its machine-specific prefix", async () => {
+    vi.stubEnv("PULT_APP_NPM_PREFIX", "/machine-data/npm");
     const test = await createFixture({ useDefaultInstaller: true });
 
     await expect(test.updater.handleProtocolMismatch()).resolves.toBe(
@@ -390,14 +390,14 @@ describe("protocol self-update", () => {
         "--allow-scripts=better-sqlite3,node-pty,@parcel/watcher",
         "--prefix",
         "/machine-data/npm",
-        expect.stringMatching(/host-package-download[/\\]bb-app\.tgz$/u),
+        expect.stringMatching(/host-package-download[/\\]pult-app\.tgz$/u),
       ],
       expect.any(Object),
     );
   });
 
   it("keeps legacy global updates when the installer prefix is blank", async () => {
-    vi.stubEnv("BB_APP_NPM_PREFIX", " ");
+    vi.stubEnv("PULT_APP_NPM_PREFIX", " ");
     const test = await createFixture({ useDefaultInstaller: true });
 
     await expect(test.updater.handleProtocolMismatch()).resolves.toBe(
@@ -411,7 +411,7 @@ describe("protocol self-update", () => {
         "install",
         "-g",
         "--allow-scripts=better-sqlite3,node-pty,@parcel/watcher",
-        expect.stringMatching(/host-package-download[/\\]bb-app\.tgz$/u),
+        expect.stringMatching(/host-package-download[/\\]pult-app\.tgz$/u),
       ],
       expect.any(Object),
     );

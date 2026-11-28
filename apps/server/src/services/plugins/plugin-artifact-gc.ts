@@ -1,6 +1,6 @@
 import { lstat, readdir, rm, rmdir } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
-import { CORE_PLUGIN_DIRECTORIES } from "@bb/domain";
+import { CORE_PLUGIN_DIRECTORIES } from "@pult/domain";
 import {
   deletePluginArtifact,
   deletePluginStateSnapshot,
@@ -13,11 +13,11 @@ import {
   type DbConnection,
   type PluginArtifactRow,
   type PluginStateSnapshotRow,
-} from "@bb/db";
+} from "@pult/db";
 import type {
   PluginCachePruneEntry,
   PluginCachePruneResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 
 const GIT_CHECKOUT_DIR_PATTERN = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const GIT_TEMPORARY_DIR_PATTERN = /^(?:[0-9a-f]{40}|[0-9a-f]{64})\./;

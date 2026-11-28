@@ -5,17 +5,17 @@ import { open, rename, rm, stat } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import type { Command } from "commander";
-import { formatServerDataSize } from "@bb/domain";
+import { formatServerDataSize } from "@pult/domain";
 import {
   deleteOldServerCopy,
   readServerMovedFile,
   removeServerConnectHoldFile,
   SERVER_CONNECT_HOLD_FILE_NAME,
-} from "@bb/server-archive";
-import type { ServerMoveStatus } from "@bb/server-contract";
+} from "@pult/server-archive";
+import type { ServerMoveStatus } from "@pult/server-contract";
 import { action, CliExitError } from "../action.js";
-import { createCliBbSdk } from "../client.js";
-import { resolveBbCliVersion } from "../version.js";
+import { createCliPultSdk } from "../client.js";
+import { resolvePultCliVersion } from "../version.js";
 import { confirmDestructiveAction } from "./helpers.js";
 import { resolveMachineHostId } from "./machine.js";
 import {
@@ -78,7 +78,7 @@ interface UnlockCommandOptions extends LocalServerCommandOptions {
 }
 
 const SERVER_EXPORT_UNENCRYPTED_WARNING =
-  "This export is not encrypted and holds the server's credentials and plugin secrets. Keep it private; bb wrote it with mode 0600.";
+  "This export is not encrypted and holds the server's credentials and plugin secrets. Keep it private; Pult wrote it with mode 0600.";
 
 function startServerHint(dataDir: string): string {
   return isDefaultDataDir(dataDir)
@@ -195,7 +195,7 @@ async function runServerMove(
     );
   }
   const serverUrl = parseAddress(opts.address);
-  const sdk = createCliBbSdk(getUrl());
+  const sdk = createCliPultSdk(getUrl());
   const targetHostId = await resolveMachineHostId({
     serverUrl: getUrl(),
     target: opts.to,
@@ -312,7 +312,7 @@ export function registerServerCommands(
         await assertWritableOutPath(outPath);
         const exported = await withSigint(async (signal) => {
           const response = await callServerMoveRoute(() =>
-            createCliBbSdk(getUrl()).experimental_server.export({ signal }),
+            createCliPultSdk(getUrl()).experimental_server.export({ signal }),
           );
           const sizeBytes = await writeExportFile({
             body: response.body,
@@ -344,7 +344,7 @@ export function registerServerCommands(
       "--data-dir <dir>",
       localOnly
         ? "Data directory to import into (default: PULT_DATA_DIR or ~/.local/share/pult)"
-        : "Data directory to import into (default: BB_DATA_DIR or ~/.bb)",
+        : "Data directory to import into (default: PULT_DATA_DIR or ~/.pult)",
     )
     .option("--yes", "Skip the confirmation prompt")
     .option("--json", "Print machine-readable JSON output")
@@ -359,7 +359,7 @@ export function registerServerCommands(
               ? Promise.resolve(true)
               : confirmDestructiveAction(message),
           now: () => Date.now(),
-          cliVersion: resolveBbCliVersion(),
+          cliVersion: resolvePultCliVersion(),
           requireServerMoveExperiment: !localOnly,
         });
         if (result === null) return;
@@ -368,7 +368,7 @@ export function registerServerCommands(
           console.log(`Rolled back an interrupted import in ${dataDir}.`);
         }
         console.log(
-          `Imported the Pult server into ${dataDir} (${String(result.importedEntries.length)} files from ${result.sourceDataDir}, exported by bb ${result.bbVersion}).`,
+          `Imported the Pult server into ${dataDir} (${String(result.importedEntries.length)} files from ${result.sourceDataDir}, exported by Pult ${result.pultVersion}).`,
         );
         console.log("");
         if (localOnly) {
@@ -376,10 +376,10 @@ export function registerServerCommands(
           return;
         }
         console.log(
-          "Stop the original Pult server before you start this one. Two servers holding the same bb connect credential take each other's tunnel.",
+          "Stop the original Pult server before you start this one. Two servers holding the same Pult connect credential take each other's tunnel.",
         );
         console.log(
-          `bb connect stays off in this copy until you run ${allowConnectCommand(dataDir)}.`,
+          `Pult connect stays off in this copy until you run ${allowConnectCommand(dataDir)}.`,
         );
         console.log(`${startServerHint(dataDir)} to start it.`);
       }),
@@ -394,7 +394,7 @@ export function registerServerCommands(
     .action(
       action(async (opts: JsonCommandOptions) => {
         const response =
-          await createCliBbSdk(getUrl()).experimental_server.sweepFailures();
+          await createCliPultSdk(getUrl()).experimental_server.sweepFailures();
         if (outputJson(opts, response)) return;
         if (response.failures.length === 0) {
           console.log("No sweep items are failing.");
@@ -426,7 +426,7 @@ export function registerServerCommands(
     .action(
       action(async (opts: JsonCommandOptions) => {
         const response =
-          await createCliBbSdk(
+          await createCliPultSdk(
             getUrl(),
           ).experimental_server.retrySweepFailures();
         if (outputJson(opts, response)) return;
@@ -471,7 +471,7 @@ function registerServerMoveCommands(
     .action(
       action(async (opts: JsonCommandOptions) => {
         const response =
-          await createCliBbSdk(getUrl()).experimental_server.moveStatus();
+          await createCliPultSdk(getUrl()).experimental_server.moveStatus();
         if (!outputJson(opts, response)) {
           printServerMoveStatusResponse(response);
         }
@@ -496,7 +496,7 @@ function registerServerMoveCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: ServerMoveCancelCommandOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const { move: current } = await sdk.experimental_server.moveStatus();
         if (current?.state === "recovery_required") {
           for (const line of serverMoveAbandonWarning(current)) {
@@ -536,7 +536,7 @@ function registerServerMoveCommands(
     )
     .option(
       "--data-dir <dir>",
-      "Data directory of the old server copy (default: BB_DATA_DIR or ~/.bb)",
+      "Data directory of the old server copy (default: PULT_DATA_DIR or ~/.pult)",
     )
     .option(
       "--force",
@@ -570,7 +570,7 @@ function registerServerMoveCommands(
           const probe = await probeMovedServer({ dataDir, lock });
           if (probe.kind === "running") {
             throw new Error(
-              `The server at ${lock.serverUrl} is running. Unlocking now would run two servers with the same data and bb connect credential. Stop it first, or pass --force.`,
+              `The server at ${lock.serverUrl} is running. Unlocking now would run two servers with the same data and Pult connect credential. Stop it first, or pass --force.`,
             );
           }
           if (probe.kind === "unconfirmed") {
@@ -586,7 +586,7 @@ function registerServerMoveCommands(
           `Unlocking starts this old copy again. Everything since the move is lost here: threads, settings, and plugin data changed on ${lock.toHostName} stay there.`,
         );
         console.error(
-          `Stop the Pult server on ${lock.toHostName} first. Two servers holding the same bb connect credential take each other's tunnel.`,
+          `Stop the Pult server on ${lock.toHostName} first. Two servers holding the same Pult connect credential take each other's tunnel.`,
         );
         if (
           !opts.yes &&
@@ -605,7 +605,7 @@ function registerServerMoveCommands(
           );
         }
         console.log(
-          `Unlocked ${dataDir}. bb on this computer starts the old server again within a few seconds; if bb isn't running: ${startServerHint(dataDir)}.`,
+          `Unlocked ${dataDir}. Pult on this computer starts the old server again within a few seconds; if Pult isn't running: ${startServerHint(dataDir)}.`,
         );
       }),
     );
@@ -617,7 +617,7 @@ function registerServerMoveCommands(
     )
     .option(
       "--data-dir <dir>",
-      "Data directory the server moved away from (default: BB_DATA_DIR or ~/.bb)",
+      "Data directory the server moved away from (default: PULT_DATA_DIR or ~/.pult)",
     )
     .option("--yes", "Skip the confirmation prompt")
     .option("--json", "Print machine-readable JSON output")
@@ -635,7 +635,7 @@ function registerServerMoveCommands(
         if (result === null) return;
         if (outputJson(opts, result)) return;
         console.log(
-          `This computer now stays connected to ${result.toHostName} as a machine, even when bb is closed. The service updates bb whenever the server does.`,
+          `This computer now stays connected to ${result.toHostName} as a machine, even when Pult is closed. The service updates Pult whenever the server does.`,
         );
       }),
     );
@@ -643,11 +643,11 @@ function registerServerMoveCommands(
   server
     .command("allow-connect")
     .description(
-      "Let bb account and bb connect start from an imported server copy (does not call a server)",
+      "Let Pult account and Pult connect start from an imported server copy (does not call a server)",
     )
     .option(
       "--data-dir <dir>",
-      "Data directory of the imported server (default: BB_DATA_DIR or ~/.bb)",
+      "Data directory of the imported server (default: PULT_DATA_DIR or ~/.pult)",
     )
     .option("--yes", "Skip the confirmation prompt")
     .option("--json", "Print machine-readable JSON output")
@@ -656,17 +656,17 @@ function registerServerMoveCommands(
         const dataDir = resolveLocalDataDir(opts.dataDir);
         if (!existsSync(join(dataDir, SERVER_CONNECT_HOLD_FILE_NAME))) {
           if (!outputJson(opts, { dataDir, connectHoldRemoved: false })) {
-            console.log(`${dataDir} has no bb connect hold.`);
+            console.log(`${dataDir} has no Pult connect hold.`);
           }
           return;
         }
         console.error(
-          "Stop the original Pult server first. Two servers holding the same bb account credential take each other's tunnel and spend the same hosted quota.",
+          "Stop the original Pult server first. Two servers holding the same Pult account credential take each other's tunnel and spend the same hosted quota.",
         );
         if (
           !opts.yes &&
           !(await confirmDestructiveAction(
-            `Let bb account and bb connect start from the imported Pult server in ${dataDir}?`,
+            `Let Pult account and Pult connect start from the imported Pult server in ${dataDir}?`,
           ))
         ) {
           return;
@@ -674,7 +674,7 @@ function registerServerMoveCommands(
         const connectHoldRemoved = await removeServerConnectHoldFile(dataDir);
         if (outputJson(opts, { dataDir, connectHoldRemoved })) return;
         console.log(
-          `Removed the bb connect hold from ${dataDir}. bb account and bb connect start the next time this server starts; restart bb if it's already running.`,
+          `Removed the Pult connect hold from ${dataDir}. Pult account and Pult connect start the next time this server starts; restart Pult if it's already running.`,
         );
       }),
     );
@@ -686,7 +686,7 @@ function registerServerMoveCommands(
     )
     .option(
       "--data-dir <dir>",
-      "Data directory of the old server copy (default: BB_DATA_DIR or ~/.bb)",
+      "Data directory of the old server copy (default: PULT_DATA_DIR or ~/.pult)",
     )
     .option("--yes", "Skip the confirmation prompt")
     .option("--json", "Print machine-readable JSON output")

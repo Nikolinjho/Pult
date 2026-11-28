@@ -7,8 +7,8 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import type { ThreadQueuedMessage } from "@bb/domain";
-import { makeThreadQueuedMessage } from "@bb/test-helpers/domain-fixtures";
+import type { ThreadQueuedMessage } from "@pult/domain";
+import { makeThreadQueuedMessage } from "@pult/test-helpers/domain-fixtures";
 import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import {

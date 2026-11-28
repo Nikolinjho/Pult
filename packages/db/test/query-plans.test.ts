@@ -6,7 +6,7 @@ import {
 } from "../src/data/environments.js";
 import { performance } from "node:perf_hooks";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { threadScope, turnScope } from "@bb/domain";
+import { threadScope, turnScope } from "@pult/domain";
 import {
   type DbConnection,
   type SlowDbQueryLogger,

@@ -2,8 +2,8 @@ import {
   createQueuedThreadMessage,
   getLastStoredProviderThreadId,
   listQueuedThreadMessages,
-} from "@bb/db";
-import { createDeferredPromise } from "@bb/test-helpers";
+} from "@pult/db";
+import { createDeferredPromise } from "@pult/test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as mentions from "../../src/services/plugins/plugin-mentions.js";
 import { queueParentSystemMessage } from "../../src/services/threads/parent-system-messages.js";

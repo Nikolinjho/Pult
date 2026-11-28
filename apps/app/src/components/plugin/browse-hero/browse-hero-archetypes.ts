@@ -1,6 +1,6 @@
-import type { IconName } from "@bb/shared-ui/icon";
+import type { IconName } from "@pult/shared-ui/icon";
 import type { ShowcaseArchetype } from "@/components/showcase-hero/showcase-archetype";
-import { CREATE_PLUGIN_PROMPT } from "@bb/client-core";
+import { CREATE_PLUGIN_PROMPT } from "@pult/client-core";
 
 const ARCHETYPE_SOURCE: readonly Omit<ShowcaseArchetype, "id">[] = [
   {
@@ -109,7 +109,7 @@ export const UTILITY_EXAMPLES: readonly UtilityExample[] = [
     label: "CLI command",
     icon: "Terminal",
     brief:
-      "adds a bb CLI command that deploys the current branch to staging and reports status",
+      "adds a pult CLI command that deploys the current branch to staging and reports status",
   },
   {
     id: "background-service",
@@ -126,7 +126,7 @@ export const UTILITY_EXAMPLES: readonly UtilityExample[] = [
   },
 ];
 
-const COMPOSER_REQUEST_NONCE_KEY = "__bbBrowseComposerRequestNonce";
+const COMPOSER_REQUEST_NONCE_KEY = "__pultBrowseComposerRequestNonce";
 export function nextComposerRequestNonce(): number {
   const holder = globalThis as typeof globalThis & {
     [COMPOSER_REQUEST_NONCE_KEY]?: number;

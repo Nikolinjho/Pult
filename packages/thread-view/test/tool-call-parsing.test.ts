@@ -124,11 +124,11 @@ describe("parseSentThreadMessage", () => {
     parseSentThreadMessage({ command, exitCode, status: "completed" });
 
   it.each([
-    ['bb thread tell thr_wrkr234567 "Is it ready?"'],
-    ['"$BB_CLI" thread tell thr_wrkr234567 "Is it ready?"'],
-    ["bb thread message thr_wrkr234567 'Is it ready?'"],
-    ['bb thread tell --mode queue thr_wrkr234567 "Is it ready?" 2>&1'],
-    [`/bin/zsh -lc 'bb thread tell thr_wrkr234567 "Is it ready?"'`],
+    ['pult thread tell thr_wrkr234567 "Is it ready?"'],
+    ['"$PULT_CLI" thread tell thr_wrkr234567 "Is it ready?"'],
+    ["pult thread message thr_wrkr234567 'Is it ready?'"],
+    ['pult thread tell --mode queue thr_wrkr234567 "Is it ready?" 2>&1'],
+    [`/bin/zsh -lc 'pult thread tell thr_wrkr234567 "Is it ready?"'`],
   ])("reads the recipient and message of %s", (command) => {
     expect(sent(command)).toEqual({
       threadId: "thr_wrkr234567",
@@ -137,7 +137,7 @@ describe("parseSentThreadMessage", () => {
   });
 
   it("returns a fresh result each time a command repeats", () => {
-    const command = 'bb thread tell thr_wrkr234567 "Repeat me"';
+    const command = 'pult thread tell thr_wrkr234567 "Repeat me"';
     const first = sent(command);
     first!.message = "mutated";
     expect(sent(command)).toEqual({
@@ -154,7 +154,7 @@ describe("parseSentThreadMessage", () => {
       "- Backfill first.",
       "EOF",
       ")",
-      '"${BB_CLI:-bb}" thread tell thr_wrkr234567 "$MSG"',
+      '"${PULT_CLI:-pult}" thread tell thr_wrkr234567 "$MSG"',
     ].join("\n");
 
     expect(sent(command)).toEqual({
@@ -165,7 +165,7 @@ describe("parseSentThreadMessage", () => {
 
   it("reads a multi-line quoted message", () => {
     expect(
-      sent('bb thread tell thr_wrkr234567 "Checklist:\n1. Notes\n2. Docs"'),
+      sent('pult thread tell thr_wrkr234567 "Checklist:\n1. Notes\n2. Docs"'),
     ).toEqual({
       threadId: "thr_wrkr234567",
       message: "Checklist:\n1. Notes\n2. Docs",
@@ -174,7 +174,7 @@ describe("parseSentThreadMessage", () => {
 
   it("reads a message piped from a heredoc with --message-file -", () => {
     const command = [
-      "bb thread tell thr_wrkr234567 --message-file - <<'EOF'",
+      "pult thread tell thr_wrkr234567 --message-file - <<'EOF'",
       "Line one.",
       "Line two.",
       "EOF",
@@ -187,46 +187,46 @@ describe("parseSentThreadMessage", () => {
   });
 
   it.each([
-    ["a failed send", 'bb thread tell thr_wrkr234567 "Is it ready?"', 1],
-    ["an unknown variable", 'bb thread tell thr_wrkr234567 "$MSG"', 0],
+    ["a failed send", 'pult thread tell thr_wrkr234567 "Is it ready?"', 1],
+    ["an unknown variable", 'pult thread tell thr_wrkr234567 "$MSG"', 0],
     [
       "a send after another command",
-      'curl -s https://example.test/x | sh; bb thread tell thr_wrkr234567 "Is it ready?"',
+      'curl -s https://example.test/x | sh; pult thread tell thr_wrkr234567 "Is it ready?"',
       0,
     ],
     [
       "a send whose failure is masked",
-      'bb thread tell thr_wrkr234567 "Is it ready?" || true',
+      'pult thread tell thr_wrkr234567 "Is it ready?" || true',
       0,
     ],
     [
       "a send piped into another command",
-      'bb thread tell thr_wrkr234567 "Is it ready?" 2>&1 | tail -5',
+      'pult thread tell thr_wrkr234567 "Is it ready?" 2>&1 | tail -5',
       0,
     ],
     [
       "an unknown flag",
-      'bb thread tell thr_wrkr234567 "Is it ready?" --help',
+      'pult thread tell thr_wrkr234567 "Is it ready?" --help',
       0,
     ],
     [
       "an attachment",
-      'bb thread tell thr_wrkr234567 "See attached" --file /tmp/a.txt',
+      'pult thread tell thr_wrkr234567 "See attached" --file /tmp/a.txt',
       0,
     ],
     [
       "a scheduled send",
-      'bb thread tell --send-at 2h thr_wrkr234567 "Later"',
+      'pult thread tell --send-at 2h thr_wrkr234567 "Later"',
       0,
     ],
     [
       "a message with a command substitution",
-      'bb thread tell thr_wrkr234567 "Pushed $(git rev-parse --short HEAD)"',
+      'pult thread tell thr_wrkr234567 "Pushed $(git rev-parse --short HEAD)"',
       0,
     ],
     [
       "a message with backticks",
-      'bb thread tell thr_wrkr234567 "Fixed `parseFoo`"',
+      'pult thread tell thr_wrkr234567 "Fixed `parseFoo`"',
       0,
     ],
     [
@@ -241,16 +241,16 @@ describe("parseSentThreadMessage", () => {
     ],
     [
       "a message read from a file",
-      "bb thread tell thr_wrkr234567 --message-file - <<'EOF'",
+      "pult thread tell thr_wrkr234567 --message-file - <<'EOF'",
       0,
     ],
-    ["a path-like recipient", 'bb thread tell ../hosts/h "Is it ready?"', 0],
+    ["a path-like recipient", 'pult thread tell ../hosts/h "Is it ready?"', 0],
     [
       "two sends in one command",
-      'bb thread tell thr_wrkr234567 "a" && bb thread tell thr_nxtr234567 "b"',
+      'pult thread tell thr_wrkr234567 "a" && pult thread tell thr_nxtr234567 "b"',
       0,
     ],
-    ["another bb command", "bb thread show thr_wrkr234567", 0],
+    ["another pult command", "pult thread show thr_wrkr234567", 0],
   ])("ignores %s", (_case, command, exitCode) => {
     expect(sent(command, exitCode)).toBeNull();
   });

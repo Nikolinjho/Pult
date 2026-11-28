@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import type {
   ThreadStorageFileTabState,
   WorkspaceFileTabState,
-} from "@bb/client-core";
+} from "@pult/client-core";
 import type { ThreadSecondaryPanel } from "@/lib/thread-secondary-panel";
 import type { FileOpenerOverride } from "@/lib/plugin-slot-resolvers";
 

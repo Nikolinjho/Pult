@@ -9,7 +9,7 @@ import {
 } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { dirname, extname, join, resolve } from "node:path";
-import { derivePluginId } from "@bb/domain";
+import { derivePluginId } from "@pult/domain";
 import type { Metafile, Plugin } from "esbuild";
 import {
   PLUGIN_THEME_CSS,
@@ -85,7 +85,7 @@ let freshFacadeImportSequence = 0;
 async function freshModuleExports(moduleUrl: string): Promise<string[]> {
   const freshUrl = new URL(moduleUrl);
   freshUrl.searchParams.set(
-    "bb-plugin-build",
+    "pult-plugin-build",
     String(++freshFacadeImportSequence),
   );
   const moduleNamespace = await import(freshUrl.href);
@@ -146,7 +146,7 @@ async function shimModuleSource(
     `const runtime = globalThis.__bbPluginRuntime;`,
     `if (runtime == null || runtime.${slot} == null) {`,
     `  throw new Error(${JSON.stringify(
-      `Cannot load "${specifier}": this bundle must be loaded by the BB app, which provides the shared plugin runtime (globalThis.__bbPluginRuntime).`,
+      `Cannot load "${specifier}": this bundle must be loaded by the Pult app, which provides the shared plugin runtime (globalThis.__bbPluginRuntime).`,
     )});`,
     `}`,
     `const mod = runtime.${slot};`,
@@ -158,11 +158,11 @@ async function shimModuleSource(
   ].join("\n");
 }
 
-const SHIM_NAMESPACE = "bb-plugin-runtime-shim";
+const SHIM_NAMESPACE = "pult-plugin-runtime-shim";
 
 const RETIRED_PLUGIN_SDK_APP_EXPORTS: Readonly<Record<string, string>> = {
   experimental_useSidebarThreadPullRequest:
-    'Render <experimental_ThreadRowMetadata thread={thread} /> in the row to draw bb\'s pull request badge, or read pull requests from the GitHub PR Status plugin: experimental_useRpcKeyedQuery({ pluginId: "bb--github-pr-status", contract, method: "pullRequests", keys: [thread.environment.id] }). See "Migrating from experimental_useSidebarThreadPullRequest" in the bb-plugin-authoring skill.',
+    'Render <experimental_ThreadRowMetadata thread={thread} /> in the row to draw pult\'s pull request badge, or read pull requests from the GitHub PR Status plugin: experimental_useRpcKeyedQuery({ pluginId: "pult--github-pr-status", contract, method: "pullRequests", keys: [thread.environment.id] }). See "Migrating from experimental_useSidebarThreadPullRequest" in the pult-plugin-authoring skill.',
 };
 
 const NAMED_IMPORT_PATTERN =
@@ -203,7 +203,7 @@ const SHIM_FILTER = exactSpecifierFilter(
 const VERSIONED_SHIM_FILTER = exactSpecifierFilter(
   Object.keys(VERSIONED_RUNTIME_SLOT_BY_SPECIFIER),
 );
-const VERSIONED_RESOLVE_MARK = "bb-plugin-versioned-runtime-resolve";
+const VERSIONED_RESOLVE_MARK = "pult-plugin-versioned-runtime-resolve";
 
 function runtimeSlotOf(specifier: string): string | undefined {
   return (
@@ -262,7 +262,7 @@ export function runtimeShimPlugin(
   },
 ): Plugin {
   return {
-    name: "bb-plugin-runtime-shims",
+    name: "pult-plugin-runtime-shims",
     setup(build) {
       build.onLoad(
         { filter: /\.[cm]?[jt]sx?$/, namespace: "file" },
@@ -275,7 +275,7 @@ export function runtimeShimPlugin(
           const source = await readFile(args.path, "utf8");
           const warnings = [];
           const migration =
-            "See bb-plugin-authoring, frontend-registration.md#tab-api-migration.";
+            "See pult-plugin-authoring, frontend-registration.md#tab-api-migration.";
           if (/\.\s*threadPanelAction\s*\(/u.test(source)) {
             warnings.push({
               text: `threadPanelAction is retired from SDK typings. Use app.slots.experimental_tab({ context: { kind: "thread" }, availability: "action", id, title, icon, component, run }). Existing bundles remain supported. ${migration}`,
@@ -291,7 +291,7 @@ export function runtimeShimPlugin(
           }
           if (/\.\s*experimental_threadHeaderAction\b/u.test(source)) {
             warnings.push({
-              text: `experimental_threadHeaderAction is retired from SDK typings. Register a thread action with placement "header" instead: app.slots.experimental_threadAction({ id, title, icon, group, placement: "header", item }). Existing plugins remain supported. See bb-plugin-authoring, frontend-registration.md#a-button-in-the-thread-header.`,
+              text: `experimental_threadHeaderAction is retired from SDK typings. Register a thread action with placement "header" instead: app.slots.experimental_threadAction({ id, title, icon, group, placement: "header", item }). Existing plugins remain supported. See pult-plugin-authoring, frontend-registration.md#a-button-in-the-thread-header.`,
             });
           }
           for (const text of retiredSdkMemberWarnings(source)) {
@@ -425,17 +425,17 @@ function readTailwindContentPatterns(
   pkg: Record<string, unknown>,
   packageJsonPath: string,
 ): string[] {
-  const bb = pkg.bb;
-  if (!isRecord(bb) || bb.pluginTailwindContent === undefined) {
+  const pult = pkg.pult;
+  if (!isRecord(pult) || pult.pluginTailwindContent === undefined) {
     return [];
   }
-  const patterns = bb.pluginTailwindContent;
+  const patterns = pult.pluginTailwindContent;
   if (
     !Array.isArray(patterns) ||
     !patterns.every((pattern) => typeof pattern === "string")
   ) {
     throw new Error(
-      `bb.pluginTailwindContent must be an array of strings in ${packageJsonPath}`,
+      `pult.pluginTailwindContent must be an array of strings in ${packageJsonPath}`,
     );
   }
   return patterns;
@@ -495,13 +495,13 @@ async function readPluginAppConfig(rootDir: string): Promise<PluginAppConfig> {
     rootDir,
     packageJsonPath,
   );
-  const app = manifest.bb.app;
+  const app = manifest.pult.app;
   if (app === undefined) {
     throw new Error(
-      `no frontend entry: ${packageJsonPath} has no "bb": { "app": "./app.tsx" } field (only plugins with an app entry can be built)`,
+      `no frontend entry: ${packageJsonPath} has no "pult": { "app": "./app.tsx" } field (only plugins with an app entry can be built)`,
     );
   }
-  const appEntry = await resolveManifestEntryFile(rootDir, app, "bb.app");
+  const appEntry = await resolveManifestEntryFile(rootDir, app, "pult.app");
   return {
     appEntry,
     packageName: manifest.name,
@@ -629,7 +629,7 @@ interface PluginAppBuildOptions {
 
 export async function buildPluginApp(
   rootDir: string,
-  bbVersion: string,
+  pultVersion: string,
   toolchain: PluginBuildToolchain,
   options: PluginAppBuildOptions = { minify: true, hostProvidedZod: false },
 ): Promise<PluginAppBuildResult> {
@@ -668,7 +668,7 @@ export async function buildPluginApp(
       jsxDev: false,
       define: {
         "process.env.NODE_ENV": '"production"',
-        __BB_PLUGIN_ID__: JSON.stringify(pluginId),
+        __PULT_PLUGIN_ID__: JSON.stringify(pluginId),
       },
       logLevel: "error",
       plugins: [
@@ -680,7 +680,7 @@ export async function buildPluginApp(
     });
 
     migrationWarnings = bundle.warnings
-      .filter((warning) => warning.pluginName === "bb-plugin-runtime-shims")
+      .filter((warning) => warning.pluginName === "pult-plugin-runtime-shims")
       .map((warning) =>
         warning.location === null
           ? warning.text
@@ -691,7 +691,7 @@ export async function buildPluginApp(
     const [first] = unnamedRoots;
     if (first !== undefined) {
       migrationWarnings.push(
-        `app.js sets data-bb-plugin-root without data-bb-plugin ${unnamedRoots.length} time(s), so bb serves this plugin's utilities with the slower legacy scope. Refresh lib/portal-scope with "npx shadcn add @bb/portal-scope", or set data-bb-plugin="${pluginId}" next to data-bb-plugin-root. First match: ${builtJs.slice(Math.max(0, first - 40), first + 60)}`,
+        `app.js sets data-pult-plugin-root without data-pult-plugin ${unnamedRoots.length} time(s), so Pult serves this plugin's utilities with the slower legacy scope. Refresh lib/portal-scope with "npx shadcn add @pult/portal-scope", or set data-pult-plugin="${pluginId}" next to data-pult-plugin-root. First match: ${builtJs.slice(Math.max(0, first - 40), first + 60)}`,
       );
     }
 
@@ -729,7 +729,7 @@ export async function buildPluginApp(
           ...createPluginArtifactMeta({
             packageName,
             pluginVersion,
-            bbVersion,
+            pultVersion,
           }),
           runtimeSlots,
         },

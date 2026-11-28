@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import type { PromptDraftAttachment } from "@bb/client-core";
-import { BbHttpError } from "@bb/sdk/browser";
+import type { PromptDraftAttachment } from "@pult/client-core";
+import { PultHttpError } from "@pult/sdk/browser";
 import { PromptAttachmentSizeError } from "@/lib/prompt-attachment-size";
 import { uploadDraftAttachments } from "./useComposerAttachmentUploads";
 
@@ -61,7 +61,7 @@ describe("uploadDraftAttachments", () => {
     const upload = vi
       .fn<(file: File) => Promise<PromptDraftAttachment>>()
       .mockRejectedValueOnce(
-        new BbHttpError({
+        new PultHttpError({
           body: { code: "invalid_request", message },
           code: "invalid_request",
           message,

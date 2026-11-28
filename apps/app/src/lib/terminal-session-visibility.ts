@@ -1,5 +1,5 @@
-import { isActiveTerminalSessionStatus } from "@bb/domain";
-import type { TerminalSession } from "@bb/server-contract";
+import { isActiveTerminalSessionStatus } from "@pult/domain";
+import type { TerminalSession } from "@pult/server-contract";
 
 export function isVisibleTerminalSession(session: TerminalSession): boolean {
   return (

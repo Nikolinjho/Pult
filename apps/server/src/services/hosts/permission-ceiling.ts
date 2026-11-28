@@ -1,5 +1,5 @@
-import { getEnvironment, getHost } from "@bb/db";
-import { clampPermissionModeToCeiling, type PermissionMode } from "@bb/domain";
+import { getEnvironment, getHost } from "@pult/db";
+import { clampPermissionModeToCeiling, type PermissionMode } from "@pult/domain";
 import { ApiError } from "../../errors.js";
 import type { AppDeps } from "../../types.js";
 

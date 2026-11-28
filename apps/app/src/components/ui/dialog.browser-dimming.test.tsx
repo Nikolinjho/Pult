@@ -2,7 +2,7 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { Dialog, DialogContent, DialogTitle } from "@bb/shared-ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@pult/shared-ui/dialog";
 import { useIsBrowserDimmingModalOpen } from "@/hooks/useBrowserDimmingModal";
 
 function DimProbe() {
@@ -17,7 +17,7 @@ afterEach(cleanup);
 
 it("keeps the browser hidden until both app and plugin dialogs close", async () => {
   vi.resetModules();
-  const plugin = await import("@bb/shared-ui/hooks/use-browser-dimming-modal");
+  const plugin = await import("@pult/shared-ui/hooks/use-browser-dimming-modal");
 
   function PluginOverlay() {
     plugin.useBrowserDimmingModal(true);

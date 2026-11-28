@@ -1,5 +1,5 @@
-import type { Environment } from "@bb/domain";
-import { makeEnvironment } from "@bb/test-helpers/domain-fixtures";
+import type { Environment } from "@pult/domain";
+import { makeEnvironment } from "@pult/test-helpers/domain-fixtures";
 import { describe, expect, it } from "vitest";
 import { resolveThreadWorkspaceOpenPath } from "./threadWorkspaceOpenPath";
 

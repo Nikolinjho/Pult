@@ -12,13 +12,13 @@ import {
 import { useLocation } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSetAtom, useStore } from "jotai";
-import type { ExperimentalThreadRequests } from "@get-bb/plugin-sdk";
+import type { ExperimentalThreadRequests } from "@pult/plugin-sdk";
 import { appToast } from "@/components/ui/app-toast";
 import {
   closePanesForThreadsAtom,
   type ClosePanesForThreadsResult,
 } from "@/lib/split-layout/atoms";
-import type { Thread } from "@bb/domain";
+import type { Thread } from "@pult/domain";
 import {
   useArchiveThreadAndChildren,
   useDeleteThread,
@@ -33,10 +33,10 @@ import { sdk } from "@/lib/sdk";
 import { getPluginBoundSdk } from "@/lib/plugin-bound-sdk";
 import { useSystemConfig } from "@/hooks/queries/system-queries";
 import { useRouteState } from "@/hooks/useRouteState";
-import { useDialogState } from "@bb/shared-ui/use-dialog-state";
+import { useDialogState } from "@pult/shared-ui/use-dialog-state";
 import { showMutationErrorToast } from "@/lib/mutation-errors";
 import { getThreadDisplayTitle } from "@/lib/thread-title";
-import { useRenameController } from "@bb/shared-ui/inline-rename";
+import { useRenameController } from "@pult/shared-ui/inline-rename";
 import { RenameControllerProvider } from "@/components/sidebar/SidebarInlineRename";
 import type {
   ThreadDeleteDialogProps,
@@ -49,15 +49,15 @@ import type {
 import { defineSplit } from "@/lib/define-split";
 import { ArchivedThreadToastDescription } from "@/components/thread/ArchivedThreadToastDescription";
 import { destroyPersistedBrowserViewsForThread } from "@/components/secondary-panel/browserViewVisibilityCoordinator";
-import { getThreadReadToggleAction } from "@bb/client-core";
+import { getThreadReadToggleAction } from "@pult/client-core";
 import { getRootComposeRoutePath, getThreadRoutePath } from "@/lib/route-paths";
-import { getDesktopBrowserApi } from "@/lib/bb-desktop";
+import { getDesktopBrowserApi } from "@/lib/pult-desktop";
 import { useRouteNavigate } from "@/components/ui/app-route-anchor";
 import { lookupCachedThread, resolveThread } from "@/lib/cached-thread";
 import { CORE_THREAD_ACTIONS } from "@/lib/thread-actions/core-thread-actions";
 import { ThreadActionCollectors } from "@/lib/thread-actions/thread-action-registry";
 import { planThreadSelection } from "@/lib/thread-selection-plan";
-import type { ThreadCascadeAction } from "@bb/server-contract";
+import type { ThreadCascadeAction } from "@pult/server-contract";
 import { threadRequestsAtom } from "@/lib/thread-requests";
 import {
   restoreWithThreadArchiveFlight,

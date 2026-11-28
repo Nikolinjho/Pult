@@ -3,14 +3,14 @@ import fs from "node:fs";
 import fsPromises from "node:fs/promises";
 import { createHash } from "node:crypto";
 import path from "node:path";
-import { scanSkillFiles, SKILL_FILE_NAME } from "@bb/skill-index";
-import { parseSkillMetadata } from "@bb/skill-index/metadata";
-import { resolveDataDirSkillsRootPath } from "@bb/config/skill-storage-paths";
+import { scanSkillFiles, SKILL_FILE_NAME } from "@pult/skill-index";
+import { parseSkillMetadata } from "@pult/skill-index/metadata";
+import { resolveDataDirSkillsRootPath } from "@pult/config/skill-storage-paths";
 import type {
   HostDaemonInjectedSkillSource,
   HostDaemonSkillTreeFile,
-} from "@bb/host-daemon-contract";
-import { hashSkillTreeFiles } from "@bb/host-daemon-contract/skill-tree";
+} from "@pult/host-daemon-contract";
+import { hashSkillTreeFiles } from "@pult/host-daemon-contract/skill-tree";
 import { z } from "zod";
 import type { ServerLogger } from "../../types.js";
 import { joinHostPathSegments } from "../lib/host-path.js";

@@ -11,7 +11,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import {
   renderSlot,
   type PluginRpcTestHandlers,
-} from "@get-bb/plugin-sdk/testing/app";
+} from "@pult/plugin-sdk/testing/app";
 import {
   gitPatchKey,
   type DiffFileEntry,
@@ -136,7 +136,7 @@ function renderPanel(
     {
       rpc: rpc as PluginRpcTestHandlers<typeof gitRpcContract>,
       experimental_rpcContract: gitRpcContract,
-      pluginId: "bb--git",
+      pluginId: "pult--git",
     },
   );
   return {
@@ -424,7 +424,7 @@ it("requests an edited file and a newly added file in one batch", async () => {
     {
       rpc: rpc as PluginRpcTestHandlers<typeof gitRpcContract>,
       experimental_rpcContract: gitRpcContract,
-      pluginId: "bb--git",
+      pluginId: "pult--git",
     },
   );
   await waitFor(() => expect(patchOf("a.ts").textContent).toBe("patch:a.ts"));

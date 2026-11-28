@@ -1,6 +1,6 @@
 import { useCallback } from "react";
-import type { Environment } from "@bb/domain";
-import { getFilePreviewLineRangeStart } from "@bb/client-core";
+import type { Environment } from "@pult/domain";
+import { getFilePreviewLineRangeStart } from "@pult/client-core";
 import { appToast } from "@/components/ui/app-toast";
 import type { ThreadTimelineLocalFileLink } from "@/components/thread/timeline";
 import { useThreadStorageLocation } from "@/hooks/queries/thread-panel-queries";

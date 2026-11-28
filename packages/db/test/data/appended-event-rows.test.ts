@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { threadScope, turnScope, type ThreadEventType } from "@bb/domain";
+import { threadScope, turnScope, type ThreadEventType } from "@pult/domain";
 import type { DbConnection } from "../../src/connection.js";
 import {
   appendDaemonEventsInTransaction,

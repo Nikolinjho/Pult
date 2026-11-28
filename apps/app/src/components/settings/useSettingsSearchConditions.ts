@@ -4,7 +4,7 @@ import { useLocalHostDaemonAccess } from "@/hooks/useHostDaemon";
 import {
   isDesktopBrowserAvailable,
   isGhosttyTerminalAvailable,
-} from "@/lib/bb-desktop";
+} from "@/lib/pult-desktop";
 import { localhostLinkRewriteDescription } from "@/lib/localhost-link-rewrite-description";
 import { usePluginSlotKind } from "@/lib/plugin-slots";
 import type { SettingsSearchCondition } from "./settings-search";

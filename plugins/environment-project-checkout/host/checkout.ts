@@ -9,13 +9,13 @@ import {
   runGit,
   WorkspaceError,
   type GitRepo,
-} from "bb-environment-provider-host/git";
-import { tryWithCheckoutMutationLock } from "bb-environment-provider-host/locks";
+} from "pult-environment-provider-host/git";
+import { tryWithCheckoutMutationLock } from "pult-environment-provider-host/locks";
 import {
   emitStep,
   throwIfProvisionAborted,
   type ProgressCallback,
-} from "bb-environment-provider-host/transcript";
+} from "pult-environment-provider-host/transcript";
 import type { CheckoutBranch, CheckoutInspection } from "../contract.js";
 
 interface AttachCheckoutArgs {

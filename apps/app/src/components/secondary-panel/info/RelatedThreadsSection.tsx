@@ -1,11 +1,11 @@
-import type { Thread, ThreadListEntry } from "@bb/domain";
-import { Icon, type IconName } from "@bb/shared-ui/icon";
+import type { Thread, ThreadListEntry } from "@pult/domain";
+import { Icon, type IconName } from "@pult/shared-ui/icon";
 import { ThreadListEntryStatusGlyph } from "@/components/thread/ThreadListEntryStatusGlyph";
 import { ThreadTitle } from "@/components/thread/ThreadTitleMentions";
 import { useChildThreads, useThreads } from "@/hooks/queries/thread-queries";
 import { getThreadRoutePath } from "@/lib/route-paths";
 import { getThreadDisplayTitle } from "@/lib/thread-title";
-import { InfoListRow, InfoRowTime } from "@bb/shared-ui/info-list-row";
+import { InfoListRow, InfoRowTime } from "@pult/shared-ui/info-list-row";
 import { Link } from "react-router-dom";
 import { InfoList, InfoSection } from "./info-list";
 

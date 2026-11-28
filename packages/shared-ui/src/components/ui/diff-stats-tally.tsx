@@ -1,4 +1,4 @@
-import { formatDiffCount } from "@bb/thread-view";
+import { formatDiffCount } from "@pult/thread-view";
 import { cn } from "../../lib/utils";
 
 interface DiffStatsTallyProps {

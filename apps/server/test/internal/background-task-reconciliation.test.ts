@@ -3,7 +3,7 @@ import {
   getThread,
   hostDaemonSessions,
   listQueuedThreadMessages,
-} from "@bb/db";
+} from "@pult/db";
 import { eq } from "drizzle-orm";
 import { HOST_RECONNECT_GRACE_MS } from "../../src/constants.js";
 import {
@@ -12,13 +12,13 @@ import {
   hostDaemonOnlineRpcResponseMessageSchema,
   hostDaemonServerWsMessageSchema,
   type HostDaemonOnlineRpcRequestMessage,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import {
   encodeClientTurnRequestIdNumber,
   threadScope,
   turnRequestEventDataSchema,
   turnScope,
-} from "@bb/domain";
+} from "@pult/domain";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { settleDanglingBackgroundTasks } from "../../src/services/threads/background-task-reconciliation.js";
 import { handleDaemonSocketClosed } from "../../src/internal/session-owner-side-effects.js";
@@ -43,7 +43,7 @@ import {
 } from "../helpers/seed.js";
 import { createMockHubSocket } from "../helpers/mock-hub-socket.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 const HOST_DISCONNECTED_FOR_MS = 10 * 60_000;
 

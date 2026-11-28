@@ -1,7 +1,7 @@
 import {
   experimental_hostToolchain as hostToolchain,
   experimental_spawnHostProcess as spawn,
-} from "@get-bb/plugin-sdk/process";
+} from "@pult/plugin-sdk/process";
 import { createHash, randomBytes } from "node:crypto";
 import {
   constants,
@@ -29,7 +29,7 @@ import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
-import { experimental_sliceUtf16Tail as sliceUtf16Tail } from "@get-bb/plugin-sdk/host";
+import { experimental_sliceUtf16Tail as sliceUtf16Tail } from "@pult/plugin-sdk/host";
 
 export const runtimePlatforms = [
   "linux-x64",
@@ -398,7 +398,7 @@ async function downloadTo(
   const response = await fetch(url, {
     signal,
     redirect: "follow",
-    headers: { "user-agent": "bb-plugin-browser-automation" },
+    headers: { "user-agent": "pult-plugin-browser-automation" },
   });
   if (!response.ok || !response.body)
     throw new Error(`HTTP ${response.status} while downloading ${url}`);
@@ -432,7 +432,7 @@ async function fetchText(url: string, signal: AbortSignal): Promise<string> {
   const response = await fetch(url, {
     signal,
     redirect: "follow",
-    headers: { "user-agent": "bb-plugin-browser-automation" },
+    headers: { "user-agent": "pult-plugin-browser-automation" },
   });
   if (!response.ok)
     throw new Error(`HTTP ${response.status} while downloading ${url}`);
@@ -579,7 +579,7 @@ export async function installRuntime(
         join(staging, "package.json"),
         JSON.stringify(
           {
-            name: "bb-dev-browser-runtime",
+            name: "pult-dev-browser-runtime",
             private: true,
             dependencies: { [release.package]: release.version },
           },

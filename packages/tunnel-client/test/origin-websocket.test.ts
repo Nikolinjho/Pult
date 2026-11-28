@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import type { IncomingMessage } from "node:http";
 import { describe, expect, it, vi } from "vitest";
 import { WebSocketServer, type WebSocket as NodeWebSocket } from "ws";
-import { decodeFrame, encodeFrame, type Frame } from "@bb/tunnel-contract";
+import { decodeFrame, encodeFrame, type Frame } from "@pult/tunnel-contract";
 import { TunnelSession } from "../src/session.js";
 
 class FakeTunnel extends EventEmitter {

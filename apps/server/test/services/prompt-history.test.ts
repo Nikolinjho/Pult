@@ -10,9 +10,9 @@ import {
   promptHistoryEntries,
   upsertHost,
   type DbConnection,
-} from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
-import type { PromptHistoryScope, PromptInput } from "@bb/domain";
+} from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
+import type { PromptHistoryScope, PromptInput } from "@pult/domain";
 import {
   listProjectPromptHistory,
   listThreadPromptHistory,

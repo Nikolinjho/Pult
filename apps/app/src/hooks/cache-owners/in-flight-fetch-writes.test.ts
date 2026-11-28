@@ -8,7 +8,7 @@ import type {
   PluginInstallJob,
   SystemAiServicesResponse,
   SystemVersionResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type { PluginSettingsView } from "../queries/plugin-settings-queries";
 import {
   pluginInstallJobsQueryKey,
@@ -103,8 +103,8 @@ function aiServices(
 const forcedVersion = systemVersion("1.2.0");
 const selectedService = aiServices({
   mode: "service",
-  pluginId: "bb-ai",
-  serviceId: "bb",
+  pluginId: "pult-ai",
+  serviceId: "pult",
 });
 
 const cases: WriteCase[] = [

@@ -5,7 +5,7 @@ import {
   defineCli,
   type BbPluginApi,
   type PluginCliResult,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { policySchema } from "./contract.js";
 import type { Service } from "./service.js";
 
@@ -49,11 +49,11 @@ async function output(work: () => Promise<unknown>): Promise<PluginCliResult> {
   }
 }
 export function registerCli(
-  bb: BbPluginApi,
+  pult: BbPluginApi,
   service: Service,
   storage: Storage,
 ) {
-  bb.cli.register(
+  pult.cli.register(
     defineCli({
       name: "storage",
       summary: "Inspect storage and manage thread retention (JSON output)",
@@ -292,13 +292,13 @@ export function registerCli(
         }),
         "remove-external-worktrees": cliCommand({
           summary:
-            "Remove git worktrees of project repositories that BB did not create, keeping branches and skipping worktrees with uncommitted changes, locked worktrees, or commits on no branch",
+            "Remove git worktrees of project repositories that Pult did not create, keeping branches and skipping worktrees with uncommitted changes, locked worktrees, or commits on no branch",
           options: {
             machine: MACHINE,
             path: {
               type: "string",
               description:
-                "Remove only this worktree path from the last scan (default: every worktree created outside BB)",
+                "Remove only this worktree path from the last scan (default: every worktree created outside Pult)",
             },
             force: {
               type: "boolean",

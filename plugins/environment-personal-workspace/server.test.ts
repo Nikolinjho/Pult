@@ -1,14 +1,14 @@
-import type { PluginEnvironmentProviderRequirements } from "@get-bb/plugin-sdk";
+import type { PluginEnvironmentProviderRequirements } from "@pult/plugin-sdk";
 import type {
   PluginEnvironmentProviderCreateContext,
   PluginEnvironmentProviderInputsSchema,
   PluginEnvironmentProviderProgress,
-} from "@get-bb/plugin-sdk/environment-provider";
+} from "@pult/plugin-sdk/environment-provider";
 import {
   createFakePluginHost,
   makeHostResponse,
   type FakePluginHarness,
-} from "@get-bb/plugin-sdk/testing";
+} from "@pult/plugin-sdk/testing";
 import { describe, expect, it } from "vitest";
 import plugin from "./server.js";
 type Project = PluginEnvironmentProviderCreateContext["project"];
@@ -72,10 +72,10 @@ function createFakeWorkspaceHost() {
 
 async function setup() {
   const host = createFakeWorkspaceHost();
-  const { bb, harness } = createFakePluginHost({
+  const { pult, harness } = createFakePluginHost({
     experimental_callHostRpc: (call) => host.call(call),
   });
-  await plugin(bb);
+  await plugin(pult);
   const provider = harness.registrations.environmentProviders.get(
     PERSONAL_WORKSPACE_ENVIRONMENT_PROVIDER_ID,
   );
@@ -96,7 +96,7 @@ async function setup() {
     projectCheckout: null,
     gitRemote: null,
     inputs: null,
-    branchName: async () => "bb/test",
+    branchName: async () => "pult/test",
     setup: async () => {},
     attempt: 1,
     pathKey: THREAD_ID,

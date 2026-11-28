@@ -37,7 +37,7 @@ const DATA_FILE = /^packages\/db\/src\/data\//;
 const DEFAULT_STACK_DEPTH = 10;
 const REPORT_STACK_DEPTH = 40;
 const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
-const INSTALLED = Symbol.for("bb.queryPlanTestGuard");
+const INSTALLED = Symbol.for("pult.queryPlanTestGuard");
 
 type GuardedDatabaseConstructor = typeof Database & {
   [INSTALLED]?: TestQueryPlanGuard;

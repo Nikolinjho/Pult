@@ -1,9 +1,9 @@
-import { mobileAppDownloads } from "@bb/domain";
+import { mobileAppDownloads } from "@pult/domain";
 import type {
   MachineEnvironmentReplace,
   MachineEnvironmentSet,
   MachineEnvironmentList,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type {
   AppKeybindingOverrides,
   AppSettings,
@@ -12,8 +12,8 @@ import type {
   Experiments,
   UiPreferenceKey,
   UiPreferenceValue,
-} from "@bb/domain";
-import type { ProviderUsageResponse } from "@bb/host-daemon-contract";
+} from "@pult/domain";
+import type { ProviderUsageResponse } from "@pult/host-daemon-contract";
 import type {
   SetAiServiceSelectionRequest,
   SystemAiServicesResponse,
@@ -42,8 +42,8 @@ import type {
   TestAiServiceResponse,
   UiPreferenceResponse,
   UiPreferencesResponse,
-} from "@bb/server-contract";
-import { systemVoiceTranscriptionResponseSchema } from "@bb/server-contract";
+} from "@pult/server-contract";
+import { systemVoiceTranscriptionResponseSchema } from "@pult/server-contract";
 import {
   readExecutionOptions,
   signalRequestArgs,

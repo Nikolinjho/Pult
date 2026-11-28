@@ -11,7 +11,7 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { makeEnvironment } from "@bb/test-helpers/domain-fixtures";
+import { makeEnvironment } from "@pult/test-helpers/domain-fixtures";
 import { threadTimelineQueryKey } from "@/hooks/queries/query-keys";
 import { conversationRow } from "@/test/fixtures/thread-timeline-rows";
 import {

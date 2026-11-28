@@ -3,13 +3,13 @@ import { Buffer } from "node:buffer";
 import { stripVTControlCharacters } from "node:util";
 import { z } from "zod";
 import {
-  BbHttpError,
-  type BbSdk,
+  PultHttpError,
+  type PultSdk,
   type TerminalOutputArgs,
   type TerminalOutputResult,
   type TerminalGetResult,
-} from "@bb/sdk";
-import type { TerminalSession } from "@bb/server-contract";
+} from "@pult/sdk";
+import type { TerminalSession } from "@pult/server-contract";
 import { CliExitError, CliUsageError } from "../action.js";
 
 const MATCH_WINDOW_CHARS = 256 * 1024;
@@ -135,7 +135,7 @@ function terminalOutputConditionMatches(
 
 export async function observeTerminal(args: {
   plan: TerminalObservePlan;
-  sdk: BbSdk;
+  sdk: PultSdk;
   terminalId: string;
 }): Promise<TerminalObservationReport> {
   const { condition } = args.plan;
@@ -320,7 +320,7 @@ function describeTerminalState(
 
 async function readTerminalOutputTail(args: {
   maxOutputBytes: number;
-  sdk: BbSdk;
+  sdk: PultSdk;
   sinceSeq: number;
   terminalId: string;
 }): Promise<TerminalOutputRead> {
@@ -345,7 +345,7 @@ async function readTerminalOutputTail(args: {
     };
   } catch (error) {
     if (
-      error instanceof BbHttpError &&
+      error instanceof PultHttpError &&
       error.code === "terminal_output_unavailable"
     ) {
       return { kind: "unavailable", message: serverErrorMessage(error) };
@@ -365,14 +365,14 @@ function lastUtf8Bytes(bytes: Buffer, maxBytes: number): Buffer {
   return bytes.subarray(start);
 }
 
-function serverErrorMessage(error: BbHttpError): string {
+function serverErrorMessage(error: PultHttpError): string {
   const body = httpErrorMessageBodySchema.safeParse(error.body);
   return body.success ? body.data.message : error.message;
 }
 
 interface WaitArgs {
   plan: TerminalObservePlan;
-  sdk: BbSdk;
+  sdk: PultSdk;
   terminalId: string;
 }
 
@@ -465,7 +465,7 @@ async function readOutputOrSession(
     };
   } catch (error) {
     if (
-      !(error instanceof BbHttpError) ||
+      !(error instanceof PultHttpError) ||
       error.code === null ||
       !UNREADABLE_OUTPUT_ERROR_CODES.has(error.code)
     ) {

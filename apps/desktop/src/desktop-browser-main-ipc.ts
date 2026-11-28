@@ -1,35 +1,35 @@
 import { BrowserWindow, ipcMain, type IpcMainEvent } from "electron";
 import { z } from "zod";
 import {
-  bbDesktopBrowserAttachRequestSchema,
-  bbDesktopBrowserEvaluateRequestSchema,
-  bbDesktopBrowserFindInPageRequestSchema,
-  bbDesktopBrowserNavigateRequestSchema,
-  bbDesktopBrowserSetBoundsRequestSchema,
-  bbDesktopBrowserSetThreadDiscardedRequestSchema,
-  bbDesktopBrowserSetVisibleRequestSchema,
-  bbDesktopBrowserStopFindInPageRequestSchema,
-  bbDesktopBrowserTabRefSchema,
-  type BbDesktopBrowserEvaluateResult,
-} from "@bb/desktop-contract";
+  pultDesktopBrowserAttachRequestSchema,
+  pultDesktopBrowserEvaluateRequestSchema,
+  pultDesktopBrowserFindInPageRequestSchema,
+  pultDesktopBrowserNavigateRequestSchema,
+  pultDesktopBrowserSetBoundsRequestSchema,
+  pultDesktopBrowserSetThreadDiscardedRequestSchema,
+  pultDesktopBrowserSetVisibleRequestSchema,
+  pultDesktopBrowserStopFindInPageRequestSchema,
+  pultDesktopBrowserTabRefSchema,
+  type PultDesktopBrowserEvaluateResult,
+} from "@pult/desktop-contract";
 import {
-  BB_DESKTOP_BROWSER_ATTACH_CHANNEL,
-  BB_DESKTOP_BROWSER_CHROME_FOCUS_CHANNEL,
-  BB_DESKTOP_BROWSER_DETACH_CHANNEL,
-  BB_DESKTOP_BROWSER_EVALUATE_CHANNEL,
-  BB_DESKTOP_BROWSER_FOCUS_CHANNEL,
-  BB_DESKTOP_BROWSER_FIND_IN_PAGE_CHANNEL,
-  BB_DESKTOP_BROWSER_GO_BACK_CHANNEL,
-  BB_DESKTOP_BROWSER_GO_FORWARD_CHANNEL,
-  BB_DESKTOP_BROWSER_NAVIGATE_CHANNEL,
-  BB_DESKTOP_BROWSER_RELOAD_CHANNEL,
-  BB_DESKTOP_BROWSER_SET_BOUNDS_CHANNEL,
-  BB_DESKTOP_BROWSER_LIST_THREADS_WITH_TABS_CHANNEL,
-  BB_DESKTOP_BROWSER_SET_THREAD_DISCARDED_CHANNEL,
-  BB_DESKTOP_BROWSER_SET_VISIBLE_CHANNEL,
-  BB_DESKTOP_BROWSER_SET_VISIBLE_WITHOUT_FOCUS_CHANNEL,
-  BB_DESKTOP_BROWSER_STOP_CHANNEL,
-  BB_DESKTOP_BROWSER_STOP_FIND_IN_PAGE_CHANNEL,
+  PULT_DESKTOP_BROWSER_ATTACH_CHANNEL,
+  PULT_DESKTOP_BROWSER_CHROME_FOCUS_CHANNEL,
+  PULT_DESKTOP_BROWSER_DETACH_CHANNEL,
+  PULT_DESKTOP_BROWSER_EVALUATE_CHANNEL,
+  PULT_DESKTOP_BROWSER_FOCUS_CHANNEL,
+  PULT_DESKTOP_BROWSER_FIND_IN_PAGE_CHANNEL,
+  PULT_DESKTOP_BROWSER_GO_BACK_CHANNEL,
+  PULT_DESKTOP_BROWSER_GO_FORWARD_CHANNEL,
+  PULT_DESKTOP_BROWSER_NAVIGATE_CHANNEL,
+  PULT_DESKTOP_BROWSER_RELOAD_CHANNEL,
+  PULT_DESKTOP_BROWSER_SET_BOUNDS_CHANNEL,
+  PULT_DESKTOP_BROWSER_LIST_THREADS_WITH_TABS_CHANNEL,
+  PULT_DESKTOP_BROWSER_SET_THREAD_DISCARDED_CHANNEL,
+  PULT_DESKTOP_BROWSER_SET_VISIBLE_CHANNEL,
+  PULT_DESKTOP_BROWSER_SET_VISIBLE_WITHOUT_FOCUS_CHANNEL,
+  PULT_DESKTOP_BROWSER_STOP_CHANNEL,
+  PULT_DESKTOP_BROWSER_STOP_FIND_IN_PAGE_CHANNEL,
 } from "./desktop-browser-ipc.js";
 import type { DesktopBrowserViewManager } from "./desktop-browser-view.js";
 
@@ -61,52 +61,52 @@ export function registerDesktopBrowserIpc(
   manager: DesktopBrowserViewManager,
 ): void {
   registerRequestCommand(
-    BB_DESKTOP_BROWSER_ATTACH_CHANNEL,
-    bbDesktopBrowserAttachRequestSchema,
+    PULT_DESKTOP_BROWSER_ATTACH_CHANNEL,
+    pultDesktopBrowserAttachRequestSchema,
     (args) => manager.attach(args),
   );
   registerRequestCommand(
-    BB_DESKTOP_BROWSER_NAVIGATE_CHANNEL,
-    bbDesktopBrowserNavigateRequestSchema,
+    PULT_DESKTOP_BROWSER_NAVIGATE_CHANNEL,
+    pultDesktopBrowserNavigateRequestSchema,
     (args) => manager.navigate(args),
   );
   registerRequestCommand(
-    BB_DESKTOP_BROWSER_SET_BOUNDS_CHANNEL,
-    bbDesktopBrowserSetBoundsRequestSchema,
+    PULT_DESKTOP_BROWSER_SET_BOUNDS_CHANNEL,
+    pultDesktopBrowserSetBoundsRequestSchema,
     (args) => manager.setBounds(args),
   );
   registerRequestCommand(
-    BB_DESKTOP_BROWSER_SET_VISIBLE_CHANNEL,
-    bbDesktopBrowserSetVisibleRequestSchema,
+    PULT_DESKTOP_BROWSER_SET_VISIBLE_CHANNEL,
+    pultDesktopBrowserSetVisibleRequestSchema,
     (args) => manager.setVisible(args),
   );
   registerRequestCommand(
-    BB_DESKTOP_BROWSER_SET_VISIBLE_WITHOUT_FOCUS_CHANNEL,
-    bbDesktopBrowserSetVisibleRequestSchema,
+    PULT_DESKTOP_BROWSER_SET_VISIBLE_WITHOUT_FOCUS_CHANNEL,
+    pultDesktopBrowserSetVisibleRequestSchema,
     (args) => manager.setVisibleWithoutFocus(args),
   );
   registerRequestCommand(
-    BB_DESKTOP_BROWSER_FIND_IN_PAGE_CHANNEL,
-    bbDesktopBrowserFindInPageRequestSchema,
+    PULT_DESKTOP_BROWSER_FIND_IN_PAGE_CHANNEL,
+    pultDesktopBrowserFindInPageRequestSchema,
     (args) => manager.findInPage(args),
   );
   registerRequestCommand(
-    BB_DESKTOP_BROWSER_STOP_FIND_IN_PAGE_CHANNEL,
-    bbDesktopBrowserStopFindInPageRequestSchema,
+    PULT_DESKTOP_BROWSER_STOP_FIND_IN_PAGE_CHANNEL,
+    pultDesktopBrowserStopFindInPageRequestSchema,
     (args) => manager.stopFindInPage(args),
   );
   registerRequestCommand(
-    BB_DESKTOP_BROWSER_DETACH_CHANNEL,
-    bbDesktopBrowserTabRefSchema,
+    PULT_DESKTOP_BROWSER_DETACH_CHANNEL,
+    pultDesktopBrowserTabRefSchema,
     ({ hostWindow, request }) =>
       manager.detach({ hostWindow, tabId: request.tabId }),
   );
   registerRequestCommand(
-    BB_DESKTOP_BROWSER_SET_THREAD_DISCARDED_CHANNEL,
-    bbDesktopBrowserSetThreadDiscardedRequestSchema,
+    PULT_DESKTOP_BROWSER_SET_THREAD_DISCARDED_CHANNEL,
+    pultDesktopBrowserSetThreadDiscardedRequestSchema,
     (args) => manager.setThreadDiscarded(args),
   );
-  ipcMain.handle(BB_DESKTOP_BROWSER_LIST_THREADS_WITH_TABS_CHANNEL, (event) => {
+  ipcMain.handle(PULT_DESKTOP_BROWSER_LIST_THREADS_WITH_TABS_CHANNEL, (event) => {
     if (BrowserWindow.fromWebContents(event.sender) === null) return [];
     const tabs = manager.listTabs({
       hostWebContentsId: event.sender.id,
@@ -115,52 +115,52 @@ export function registerDesktopBrowserIpc(
     return [...new Set(tabs.map((tab) => tab.threadId))];
   });
   registerRequestCommand(
-    BB_DESKTOP_BROWSER_FOCUS_CHANNEL,
-    bbDesktopBrowserTabRefSchema,
+    PULT_DESKTOP_BROWSER_FOCUS_CHANNEL,
+    pultDesktopBrowserTabRefSchema,
     ({ hostWindow, request }) =>
       manager.focus({ hostWindow, tabId: request.tabId }),
   );
   registerRequestCommand(
-    BB_DESKTOP_BROWSER_GO_BACK_CHANNEL,
-    bbDesktopBrowserTabRefSchema,
+    PULT_DESKTOP_BROWSER_GO_BACK_CHANNEL,
+    pultDesktopBrowserTabRefSchema,
     ({ hostWindow, request }) =>
       manager.goBack({ hostWindow, tabId: request.tabId }),
   );
   registerRequestCommand(
-    BB_DESKTOP_BROWSER_GO_FORWARD_CHANNEL,
-    bbDesktopBrowserTabRefSchema,
+    PULT_DESKTOP_BROWSER_GO_FORWARD_CHANNEL,
+    pultDesktopBrowserTabRefSchema,
     ({ hostWindow, request }) =>
       manager.goForward({ hostWindow, tabId: request.tabId }),
   );
   registerRequestCommand(
-    BB_DESKTOP_BROWSER_RELOAD_CHANNEL,
-    bbDesktopBrowserTabRefSchema,
+    PULT_DESKTOP_BROWSER_RELOAD_CHANNEL,
+    pultDesktopBrowserTabRefSchema,
     ({ hostWindow, request }) =>
       manager.reload({ hostWindow, tabId: request.tabId }),
   );
   registerRequestCommand(
-    BB_DESKTOP_BROWSER_CHROME_FOCUS_CHANNEL,
-    bbDesktopBrowserTabRefSchema.extend({ focused: z.boolean() }),
+    PULT_DESKTOP_BROWSER_CHROME_FOCUS_CHANNEL,
+    pultDesktopBrowserTabRefSchema.extend({ focused: z.boolean() }),
     ({ hostWindow, request }) =>
       manager.setChromeFocus({ hostWindow, ...request }),
   );
   registerRequestCommand(
-    BB_DESKTOP_BROWSER_STOP_CHANNEL,
-    bbDesktopBrowserTabRefSchema,
+    PULT_DESKTOP_BROWSER_STOP_CHANNEL,
+    pultDesktopBrowserTabRefSchema,
     ({ hostWindow, request }) =>
       manager.stop({ hostWindow, tabId: request.tabId }),
   );
   ipcMain.handle(
-    BB_DESKTOP_BROWSER_EVALUATE_CHANNEL,
+    PULT_DESKTOP_BROWSER_EVALUATE_CHANNEL,
     async (
       event,
       payload: unknown,
-    ): Promise<BbDesktopBrowserEvaluateResult> => {
+    ): Promise<PultDesktopBrowserEvaluateResult> => {
       const hostWindow = BrowserWindow.fromWebContents(event.sender);
       if (hostWindow === null) {
         return { ok: false, error: "Browser host window is not available" };
       }
-      const parsed = bbDesktopBrowserEvaluateRequestSchema.safeParse(payload);
+      const parsed = pultDesktopBrowserEvaluateRequestSchema.safeParse(payload);
       if (!parsed.success) {
         return { ok: false, error: "Invalid browser page evaluation request" };
       }

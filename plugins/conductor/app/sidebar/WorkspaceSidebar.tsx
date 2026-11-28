@@ -14,7 +14,7 @@ import {
   type PluginSidebarProject,
   type PluginSidebarThread,
   type PluginThreadListProps,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import { Icon } from "@/components/ui/icon";
 import {
   Tooltip,

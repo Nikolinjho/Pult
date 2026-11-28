@@ -3,15 +3,15 @@ import {
   listQueuedThreadMessages,
   setThreadExecutionOverride,
   updateQueuedThreadMessage,
-} from "@bb/db";
+} from "@pult/db";
 import {
   turnRequestEventDataSchema,
   type TurnRequestEventData,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   MessageDispatchHookContext,
   PluginHookName,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { handleDaemonSocketClosed } from "../../src/internal/session-owner-side-effects.js";
 import {
@@ -51,7 +51,7 @@ import {
   seedTurnStarted,
 } from "../helpers/seed.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 const WORKSPACE_PATH = "/tmp/system-notice-project";
 

@@ -6,14 +6,14 @@ import {
   experimental_readBoundedLines,
   experimental_recordProviderChildIo,
   experimental_spawnPortableProcess,
-} from "@get-bb/plugin-sdk/provider-bridge";
+} from "@pult/plugin-sdk/provider-bridge";
 
 import { PiBridgeChannel } from "./bridge-channel.js";
 
-export const PI_BRIDGE_COMMAND_ENV = "BB_PI_BRIDGE_COMMAND";
-export const PI_BRIDGE_ARGS_ENV = "BB_PI_BRIDGE_ARGS";
+export const PI_BRIDGE_COMMAND_ENV = "PULT_PI_BRIDGE_COMMAND";
+export const PI_BRIDGE_ARGS_ENV = "PULT_PI_BRIDGE_ARGS";
 
-export const PI_CHANNEL_RECORDING_KEY = "bbChannel";
+export const PI_CHANNEL_RECORDING_KEY = "pultChannel";
 
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
 export const NO_REQUEST_TIMEOUT = 0;
@@ -201,7 +201,7 @@ export class PiRpcChild {
       return Promise.reject(new PiRpcChildExitedError(this.exitInfo));
     }
     this.nextRequestId += 1;
-    const id = `bb-${this.nextRequestId}`;
+    const id = `pult-${this.nextRequestId}`;
     return new Promise<PiRpcResponse>((resolve, reject) => {
       const timer =
         timeoutMs === NO_REQUEST_TIMEOUT

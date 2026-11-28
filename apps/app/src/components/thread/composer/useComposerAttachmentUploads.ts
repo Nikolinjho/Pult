@@ -7,8 +7,8 @@ import {
 import { useUploadPromptAttachment } from "@/hooks/mutations/project-mutations";
 import { getMutationErrorMessage } from "@/lib/mutation-errors";
 import { PromptAttachmentSizeError } from "@/lib/prompt-attachment-size";
-import { BbHttpError } from "@/lib/sdk";
-import type { PromptDraftAttachment } from "@bb/client-core";
+import { PultHttpError } from "@/lib/sdk";
+import type { PromptDraftAttachment } from "@pult/client-core";
 import type { InlineComposerDraftSession } from "./useActiveComposerDraft";
 
 interface UseComposerAttachmentUploadsArgs {
@@ -56,7 +56,7 @@ interface UseDraftAttachmentUploadsResult {
 }
 
 function uploadRejectionReason(error: unknown): string | null {
-  return error instanceof BbHttpError ||
+  return error instanceof PultHttpError ||
     error instanceof PromptAttachmentSizeError
     ? getMutationErrorMessage({ error, fallbackMessage: "Request failed" })
     : null;

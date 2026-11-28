@@ -1,26 +1,26 @@
 import {
   execHostFileCallback as execFile,
   spawnHostProcess as spawn,
-} from "@bb/process-utils";
+} from "@pult/process-utils";
 import { access, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import {
-  bbAppRuntimeVerifyTokens,
-  clearOwnBbAppRuntimeFile,
-  readBbAppRuntimeFile,
-} from "@bb/config/app-runtime-file";
+  pultAppRuntimeVerifyTokens,
+  clearOwnPultAppRuntimeFile,
+  readPultAppRuntimeFile,
+} from "@pult/config/app-runtime-file";
 import {
-  formatBbAppConfigPath,
-  parseBbAppManagedConfig,
-} from "@bb/config/bb-app-managed-config";
-import { waitForProcessExit } from "@bb/config/child-process-exit";
+  formatPultAppConfigPath,
+  parsePultAppManagedConfig,
+} from "@pult/config/pult-app-managed-config";
+import { waitForProcessExit } from "@pult/config/child-process-exit";
 import {
   findMachineServiceFile,
   MACHINE_INSTALLER_ENV_NAME,
-} from "@bb/config/machine-service";
-import { stopVerifiedProcess } from "@bb/config/verified-process-stop";
-import { readServerMovedFile } from "@bb/server-archive";
+} from "@pult/config/machine-service";
+import { stopVerifiedProcess } from "@pult/config/verified-process-stop";
+import { readServerMovedFile } from "@pult/server-archive";
 
 const NODE_REQUIREMENT = "Node.js 22.19 or newer";
 const NODE_VERSION_TIMEOUT_MS = 10_000;
@@ -56,7 +56,7 @@ async function assertMachineIdentity(dataDir: string): Promise<void> {
       `${dataDir} has no machine credentials (auth.json), so there is no machine to keep connected.`,
     );
   }
-  const configPath = formatBbAppConfigPath(dataDir);
+  const configPath = formatPultAppConfigPath(dataDir);
   let text: string;
   try {
     text = await readFile(configPath, "utf8");
@@ -65,7 +65,7 @@ async function assertMachineIdentity(dataDir: string): Promise<void> {
       `${dataDir} has no server address (${configPath} is missing).`,
     );
   }
-  if (parseBbAppManagedConfig(JSON.parse(text)).serverUrl === undefined) {
+  if (parsePultAppManagedConfig(JSON.parse(text)).serverUrl === undefined) {
     throw new Error(`${configPath} has no server address.`);
   }
 }
@@ -74,7 +74,7 @@ async function resolveInstallerPath(): Promise<string> {
   const installerPath = process.env[MACHINE_INSTALLER_ENV_NAME]?.trim() ?? "";
   if (installerPath.length === 0 || !(await pathExists(installerPath))) {
     throw new Error(
-      `This bb installation doesn't include the machine installer. Open the Pult desktop app instead.`,
+      `This Pult installation doesn't include the machine installer. Open the Pult desktop app instead.`,
     );
   }
   return installerPath;
@@ -102,21 +102,21 @@ async function assertServiceNode(): Promise<void> {
   const version = await readPathNodeVersion();
   if (version === null) {
     throw new Error(
-      `The background service runs bb with the node on your PATH, and none was found. Install ${NODE_REQUIREMENT}, then run this command again.`,
+      `The background service runs Pult with the node on your PATH, and none was found. Install ${NODE_REQUIREMENT}, then run this command again.`,
     );
   }
   if (!supportsServiceNode(version)) {
     throw new Error(
-      `The background service runs bb with the node on your PATH, which is Node.js ${version}. Install ${NODE_REQUIREMENT}, then run this command again.`,
+      `The background service runs Pult with the node on your PATH, which is Node.js ${version}. Install ${NODE_REQUIREMENT}, then run this command again.`,
     );
   }
 }
 
-async function stopLocalBb(
+async function stopLocalPult(
   dataDir: string,
   report: (line: string) => void,
 ): Promise<void> {
-  const runtime = await readBbAppRuntimeFile(dataDir);
+  const runtime = await readPultAppRuntimeFile(dataDir);
   if (runtime === null) {
     return;
   }
@@ -126,21 +126,21 @@ async function stopLocalBb(
     signal: "SIGTERM",
     startedAt: runtime.startedAt,
     timeoutMs: RUNTIME_STOP_TIMEOUT_MS,
-    verifyTokens: bbAppRuntimeVerifyTokens(runtime.entryPath),
+    verifyTokens: pultAppRuntimeVerifyTokens(runtime.entryPath),
   });
   if (result.kind === "unverified") {
     throw new Error(
-      `bb on this computer is recorded as pid ${String(runtime.pid)}, but that process doesn't look like it, so it was left alone. Quit the bb desktop app or stop bb, then run this command again.`,
+      `Pult on this computer is recorded as pid ${String(runtime.pid)}, but that process doesn't look like it, so it was left alone. Quit the Pult desktop app or stop Pult, then run this command again.`,
     );
   }
   if (result.kind === "still-running") {
     throw new Error(
-      `bb (pid ${String(runtime.pid)}) did not stop, even after SIGKILL.`,
+      `pult (pid ${String(runtime.pid)}) did not stop, even after SIGKILL.`,
     );
   }
-  await clearOwnBbAppRuntimeFile({ dataDir, pid: runtime.pid });
+  await clearOwnPultAppRuntimeFile({ dataDir, pid: runtime.pid });
   if (result.kind === "stopped") {
-    report(`Stopped bb on this computer (pid ${String(runtime.pid)}).`);
+    report(`Stopped Pult on this computer (pid ${String(runtime.pid)}).`);
   }
 }
 
@@ -186,7 +186,7 @@ export async function installMachineService(
   }
   if (process.platform === "win32") {
     throw new Error(
-      "bb cannot install the background machine service on Windows. It is available on macOS and Linux.",
+      "Pult cannot install the background machine service on Windows. It is available on macOS and Linux.",
     );
   }
   await assertMachineIdentity(dataDir);
@@ -194,12 +194,12 @@ export async function installMachineService(
   await assertServiceNode();
   if (
     !(await args.confirm(
-      `Stop bb on this computer and install a background service that keeps it connected to ${lock.toHostName}?`,
+      `Stop Pult on this computer and install a background service that keeps it connected to ${lock.toHostName}?`,
     ))
   ) {
     return null;
   }
-  await stopLocalBb(dataDir, args.report);
+  await stopLocalPult(dataDir, args.report);
   if (
     !(await runInstaller({
       dataDir,

@@ -1,19 +1,19 @@
 import { useEffect, useState } from "react";
-import type { BbDesktopApi, BbDesktopInfo } from "@bb/desktop-contract";
-import { getBbDesktopInfo } from "@/lib/bb-desktop";
+import type { PultDesktopApi, PultDesktopInfo } from "@pult/desktop-contract";
+import { getPultDesktopInfo } from "@/lib/pult-desktop";
 
 interface DesktopUpdateInfo {
-  desktopApi: BbDesktopApi | null;
-  desktopInfo: BbDesktopInfo | null;
+  desktopApi: PultDesktopApi | null;
+  desktopInfo: PultDesktopInfo | null;
   isDesktop: boolean;
 }
 
 export function useDesktopUpdateInfo(): DesktopUpdateInfo {
-  const [desktopApi] = useState<BbDesktopApi | null>(() => getBbDesktopInfo());
-  const [desktopInfo, setDesktopInfo] = useState<BbDesktopInfo | null>(null);
+  const [desktopApi] = useState<PultDesktopApi | null>(() => getPultDesktopInfo());
+  const [desktopInfo, setDesktopInfo] = useState<PultDesktopInfo | null>(null);
 
   useEffect(() => {
-    const api = getBbDesktopInfo();
+    const api = getPultDesktopInfo();
     if (api === null) {
       return;
     }

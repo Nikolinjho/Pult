@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import type { PluginProviderDeclaration } from "@get-bb/plugin-sdk";
+import type { PluginProviderDeclaration } from "@pult/plugin-sdk";
 import {
   BASE_PROVIDER_DECLARATION,
   booleanKeysOf,

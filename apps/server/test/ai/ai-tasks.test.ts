@@ -1,4 +1,4 @@
-import { setAiServiceSelection } from "@bb/db";
+import { setAiServiceSelection } from "@pult/db";
 import { describe, expect, it } from "vitest";
 import { createAiServiceRegistry } from "../../src/services/ai/ai-service-registry.js";
 import {
@@ -21,8 +21,8 @@ describe("AI task routing", () => {
         status: async () => ({ ready: false, message: "Sign in to Codex" }),
       });
       registerFakeAiService(harness.deps.aiServices, {
-        id: "bb",
-        pluginId: "bb-ai",
+        id: "pult",
+        pluginId: "pult-ai",
         builtin: true,
         complete: async () => {
           throw new Error("upstream down");
@@ -157,7 +157,7 @@ describe("AI task routing", () => {
           },
           { pluginId: "a-plugin", id: "a-service", ready: true, reply: null },
           { pluginId: "0-plugin", id: "helper", ready: false, reply: "Unused" },
-          { pluginId: "bb-ai", id: "bb", ready: true, reply: null },
+          { pluginId: "pult-ai", id: "pult", ready: true, reply: null },
         ];
         for (const registration of registrations) {
           const answer = async () => {
@@ -167,7 +167,7 @@ describe("AI task routing", () => {
           };
           registerFakeAiService(harness.deps.aiServices, {
             ...registration,
-            builtin: registration.pluginId === "bb-ai",
+            builtin: registration.pluginId === "pult-ai",
             complete: answer,
             transcribe: answer,
             status: async () =>
@@ -195,7 +195,7 @@ describe("AI task routing", () => {
         });
         expect(outcome).toMatchObject({ ok: true, value: "Third-party reply" });
         expect(calls).toEqual([
-          "bb-ai/bb",
+          "pult-ai/pult",
           "a-plugin/a-service",
           "a-plugin/z-service",
         ]);
@@ -352,8 +352,8 @@ describe("AI task routing", () => {
         status: async () => ({ ready: true }),
       });
       registerFakeAiService(harness.deps.aiServices, {
-        id: "bb",
-        pluginId: "bb-ai",
+        id: "pult",
+        pluginId: "pult-ai",
         builtin: true,
         complete: null,
         transcribe: async () => "hello",
@@ -366,15 +366,15 @@ describe("AI task routing", () => {
         serviceId: "codex",
       });
       await harness.deps.aiServices.status({
-        pluginId: "bb-ai",
-        serviceId: "bb",
+        pluginId: "pult-ai",
+        serviceId: "pult",
       });
       expect(isAiTaskAvailable(harness.deps, "voice")).toBe(true);
 
       setAiServiceSelection(harness.deps.db, "voice", {
         mode: "service",
-        pluginId: "bb-ai",
-        serviceId: "bb",
+        pluginId: "pult-ai",
+        serviceId: "pult",
       });
       expect(isAiTaskAvailable(harness.deps, "voice")).toBe(false);
     });

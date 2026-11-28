@@ -1,5 +1,5 @@
 import { useEffect, useState, type RefObject } from "react";
-import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
+import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
 import { useBottomAnchoredScroll } from "@/components/ui/bottom-anchored-scroll-body";
 
 export const SCROLL_FOOTER_ATTRIBUTE = "data-scroll-footer";

@@ -20,18 +20,18 @@ interface LazyImportState {
   renderGates: Map<unknown, React.ElementType>;
 }
 
-const SETTLING_WRAPPER = Symbol.for("bb.settleLazyModulesBeforeWaiting");
+const SETTLING_WRAPPER = Symbol.for("pult.settleLazyModulesBeforeWaiting");
 
 declare global {
-  var __bbLazyImportState: LazyImportState | undefined;
-  var __bbTrackLazyImport: <T>(
+  var __pultLazyImportState: LazyImportState | undefined;
+  var __pultTrackLazyImport: <T>(
     load: Promise<T>,
     specifier: string,
   ) => Promise<T>;
 }
 
 function lazyImportState(): LazyImportState {
-  globalThis.__bbLazyImportState ??= {
+  globalThis.__pultLazyImportState ??= {
     holding: false,
     held: [],
     inFlight: new Map(),
@@ -42,7 +42,7 @@ function lazyImportState(): LazyImportState {
     prepared: new Set(),
     renderGates: new Map(),
   };
-  return globalThis.__bbLazyImportState;
+  return globalThis.__pultLazyImportState;
 }
 
 function trackLazyImport<T>(load: Promise<T>, specifier: string): Promise<T> {
@@ -159,7 +159,7 @@ export async function settleLazyModules<T>(
 }
 
 function installLazyImportTracking(): void {
-  globalThis.__bbTrackLazyImport = trackLazyImport;
+  globalThis.__pultTrackLazyImport = trackLazyImport;
 }
 
 async function settleLazyModulesBeforeWaiting(): Promise<void> {

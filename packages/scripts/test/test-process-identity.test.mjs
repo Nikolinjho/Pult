@@ -52,7 +52,7 @@ describe("isTestSource", () => {
     "apps/host-daemon/src/server-move/test-fixture.ts",
     "tests/integration/global-setup.ts",
     "tests/qa/src/shared.ts",
-    "packages/scripts/test/start-bb.test.mjs",
+    "packages/scripts/test/start-pult.test.mjs",
   ])("treats %s as test code", (path) => {
     expect(isTestSource(path)).toBe(true);
   });

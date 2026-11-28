@@ -11,15 +11,15 @@ import {
 } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { readBbAppRuntimeFile } from "@bb/config/app-runtime-file";
+import { readPultAppRuntimeFile } from "@pult/config/app-runtime-file";
 import {
-  type BbAppManagedConfig,
-  formatBbAppConfigPath,
-  parseBbAppManagedConfig,
-} from "@bb/config/bb-app-managed-config";
-import { parseDataDirEnvValue, resolveProdDataDir } from "@bb/config/runtime";
-import { isProcessRunning } from "@bb/config/verified-process-stop";
-import { fetchServerHealth, serverHealthUrl } from "@bb/host-daemon-contract";
+  type PultAppManagedConfig,
+  formatPultAppConfigPath,
+  parsePultAppManagedConfig,
+} from "@pult/config/pult-app-managed-config";
+import { parseDataDirEnvValue, resolveProdDataDir } from "@pult/config/runtime";
+import { isProcessRunning } from "@pult/config/verified-process-stop";
+import { fetchServerHealth, serverHealthUrl } from "@pult/host-daemon-contract";
 import {
   assertServerArchiveFormat,
   extractServerArchive,
@@ -36,10 +36,10 @@ import {
   type ServerMovedFile,
   writeServerConnectHoldFile,
   writeServerImportFile,
-} from "@bb/server-archive";
+} from "@pult/server-archive";
 import { z } from "zod";
 
-const SERVER_DATABASE_FILE_NAME = "bb.db";
+const SERVER_DATABASE_FILE_NAME = "pult.db";
 const MOVED_DAEMON_CONFIG_KEYS: readonly string[] = [
   "serverUrl",
   "serverHeaders",
@@ -97,7 +97,7 @@ function comparePrerelease(left: string[], right: string[]): number {
   return 0;
 }
 
-export function isNewerBbVersion(candidate: string, current: string): boolean {
+export function isNewerPultVersion(candidate: string, current: string): boolean {
   const a = parseVersion(candidate);
   const b = parseVersion(current);
   if (a === null || b === null) return false;
@@ -129,7 +129,7 @@ async function isHealthyServer(serverUrl: string): Promise<boolean> {
 async function readMovedServerHeaders(
   dataDir: string,
 ): Promise<Record<string, string> | null> {
-  const configPath = formatBbAppConfigPath(dataDir);
+  const configPath = formatPultAppConfigPath(dataDir);
   const text = await readOptionalText(configPath);
   if (text === null) return null;
   const headers = parseManagedConfigText(configPath, text).config.serverHeaders;
@@ -169,7 +169,7 @@ export async function probeMovedServer(
 export interface ServerImportResult {
   dataDir: string;
   archivePath: string;
-  bbVersion: string;
+  pultVersion: string;
   sourceDataDir: string;
   sourceServerHostId: string | null;
   importedEntries: string[];
@@ -208,7 +208,7 @@ export function resolveLocalDataDir(
     );
   }
   const configured = (
-    localOnly ? process.env.PULT_DATA_DIR : process.env.BB_DATA_DIR
+    localOnly ? process.env.PULT_DATA_DIR : process.env.PULT_DATA_DIR
   )?.trim();
   return resolve(
     configured
@@ -222,16 +222,16 @@ export function resolveLocalDataDir(
 async function assertNoServerDatabase(dataDir: string): Promise<void> {
   if (await pathExists(join(dataDir, SERVER_DATABASE_FILE_NAME))) {
     throw new Error(
-      `${dataDir} already has a Pult server database (${SERVER_DATABASE_FILE_NAME}). Import into a data directory without a server, such as --data-dir ~/.bb-imported.`,
+      `${dataDir} already has a Pult server database (${SERVER_DATABASE_FILE_NAME}). Import into a data directory without a server, such as --data-dir ~/.pult-imported.`,
     );
   }
 }
 
-async function assertNoRunningBb(dataDir: string): Promise<void> {
-  const runtime = await readBbAppRuntimeFile(dataDir);
+async function assertNoRunningPult(dataDir: string): Promise<void> {
+  const runtime = await readPultAppRuntimeFile(dataDir);
   if (runtime !== null && isProcessRunning(runtime.pid)) {
     throw new Error(
-      `bb is running from ${dataDir} (pid ${String(runtime.pid)}). Stop it with bb-app stop or quit the desktop app, then try again.`,
+      `Pult is running from ${dataDir} (pid ${String(runtime.pid)}). Stop it with pult-app stop or quit the desktop app, then try again.`,
     );
   }
 }
@@ -277,7 +277,7 @@ export async function importServerArchive(
   if (!interruptedImport) {
     await assertNoServerDatabase(dataDir);
   }
-  await assertNoRunningBb(dataDir);
+  await assertNoRunningPult(dataDir);
   await assertServerArchiveFormat(archivePath);
   if (
     !(await args.confirm(
@@ -309,9 +309,9 @@ export async function importServerArchive(
         'This export came from a server with the "Server move" experiment off. Turn on the "Server move" experiment in Settings → Experiments, or run pult settings experiment serverMove true, on that server, then export again.',
       );
     }
-    if (isNewerBbVersion(manifest.bbVersion, args.cliVersion)) {
+    if (isNewerPultVersion(manifest.pultVersion, args.cliVersion)) {
       throw new Error(
-        `This export came from bb ${manifest.bbVersion}; install that version or newer before importing.`,
+        `This export came from Pult ${manifest.pultVersion}; install that version or newer before importing.`,
       );
     }
     const installed = await installImportedServerFiles({
@@ -351,7 +351,7 @@ export async function importServerArchive(
     return {
       dataDir,
       archivePath,
-      bbVersion: manifest.bbVersion,
+      pultVersion: manifest.pultVersion,
       sourceDataDir: manifest.sourceDataDir,
       sourceServerHostId: manifest.sourceServerHostId,
       importedEntries: installed.importedEntries,
@@ -384,7 +384,7 @@ async function writeTextAtomically(path: string, text: string): Promise<void> {
 
 interface ParsedManagedConfig {
   raw: Record<string, unknown>;
-  config: BbAppManagedConfig;
+  config: PultAppManagedConfig;
 }
 
 function parseManagedConfigText(
@@ -399,14 +399,14 @@ function parseManagedConfigText(
       cause: error,
     });
   }
-  let config: BbAppManagedConfig;
+  let config: PultAppManagedConfig;
   try {
-    config = parseBbAppManagedConfig(raw);
+    config = parsePultAppManagedConfig(raw);
   } catch (error) {
     const detail =
       error instanceof z.ZodError ? z.prettifyError(error) : String(error);
     throw new Error(
-      `${path} is not a valid bb-app config. Fix it, then unlock again.\n${detail}`,
+      `${path} is not a valid pult-app config. Fix it, then unlock again.\n${detail}`,
     );
   }
   return { raw: managedConfigObjectSchema.parse(raw), config };
@@ -414,7 +414,7 @@ function parseManagedConfigText(
 
 export async function unlockServerCopy(dataDir: string): Promise<string[]> {
   const lockPath = join(dataDir, SERVER_MOVED_FILE_NAME);
-  const configPath = formatBbAppConfigPath(dataDir);
+  const configPath = formatPultAppConfigPath(dataDir);
   const originalText = await readOptionalText(configPath);
   if (originalText === null) {
     await rm(lockPath, { force: true });
@@ -433,7 +433,7 @@ export async function unlockServerCopy(dataDir: string): Promise<string[]> {
       ([key]) => !MOVED_DAEMON_CONFIG_KEYS.includes(key),
     ),
   );
-  parseBbAppManagedConfig(next);
+  parsePultAppManagedConfig(next);
   await writeTextAtomically(configPath, `${JSON.stringify(next, null, 2)}\n`);
   try {
     await rm(lockPath, { force: true });

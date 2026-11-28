@@ -1,17 +1,17 @@
 import { memo, useMemo } from "react";
 import { useIntersectionObserver } from "usehooks-ts";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { cn } from "@pult/shared-ui/lib/utils";
 import { CoreGitDiffRendererProvider } from "./CoreGitDiffRendererProvider";
-import type { DiffPresentation } from "@bb/shared-ui/git-diff/renderers";
+import type { DiffPresentation } from "@pult/shared-ui/git-diff/renderers";
 import {
   GitDiffCardBody,
   useGitDiffCardBody,
-} from "@bb/shared-ui/git-diff/card-body";
+} from "@pult/shared-ui/git-diff/card-body";
 import {
   GitDiffCardHeader,
   gitDiffCardHeaderWrapperClass,
   type GitDiffCardHeaderModel,
-} from "@bb/shared-ui/git-diff/card-header";
+} from "@pult/shared-ui/git-diff/card-header";
 import {
   formatGitDiffFileLabel,
   getGitDiffFileChangeKind,
@@ -19,7 +19,7 @@ import {
   normalizeGitDiffPath,
   summarizeGitDiffFile,
   type ParsedGitDiffFile,
-} from "@bb/shared-ui/git-diff/parsing";
+} from "@pult/shared-ui/git-diff/parsing";
 
 interface GitDiffCardProps {
   fileDiff: ParsedGitDiffFile;

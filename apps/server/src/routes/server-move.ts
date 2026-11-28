@@ -3,18 +3,18 @@ import { createReadStream } from "node:fs";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
-import { getExperiments } from "@bb/db";
-import type { LastServerMove } from "@bb/domain";
+import { getExperiments } from "@pult/db";
+import type { LastServerMove } from "@pult/domain";
 import {
   readLastServerMoveFile,
   writeLastServerMoveFile,
-} from "@bb/server-archive";
+} from "@pult/server-archive";
 import {
   publicApiRoutes,
   typedRoutes,
   type OldServerCopyDeleteJob,
   type PublicApiSchema,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import type { Hono } from "hono";
 import { ApiError } from "../errors.js";
 import { createJobRegistry } from "../services/lib/job-registry.js";
@@ -48,7 +48,7 @@ function assertServerManagementAllowed(context: RequestHeaderReader): void {
 }
 
 export const SERVER_MOVE_EXPERIMENT_DISABLED_MESSAGE =
-  'Moving the server is off. Turn on the "Server move" experiment in Settings → Experiments, or run bb settings experiment serverMove true, then try again.';
+  'Moving the server is off. Turn on the "Server move" experiment in Settings → Experiments, or run pult settings experiment serverMove true, then try again.';
 
 function assertServerMoveExperimentEnabled(deps: AppDeps): void {
   if (!getExperiments(deps.db).serverMove) {
@@ -72,7 +72,7 @@ export async function readLastServerMove(
 }
 
 function serverExportFileName(now: Date): string {
-  return `bb-server-${now.toISOString().slice(0, 10)}.tar.gz`;
+  return `pult-server-${now.toISOString().slice(0, 10)}.tar.gz`;
 }
 
 export function registerServerMoveRoutes(
@@ -246,7 +246,7 @@ export function registerServerExportRoute(
         "content-disposition": `attachment; filename="${fileName}"`,
         "content-length": String(archive.sizeBytes),
         "content-type": "application/gzip",
-        "x-bb-archive-sha256": archive.sha256,
+        "x-pult-archive-sha256": archive.sha256,
       },
     });
   });

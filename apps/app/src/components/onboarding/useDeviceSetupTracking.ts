@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import type {
   InternalDoNotUseSetupFailureDetail,
   InternalDoNotUseSetupFailureStage,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import { MachineEnrollmentEndedError } from "@/components/dialogs/AddMachineDialog";
 import { operationFailureReason } from "./onboarding-model";
 import {

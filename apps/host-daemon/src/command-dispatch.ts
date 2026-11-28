@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { withVcsProcessPriority } from "@bb/process-utils";
+import { withVcsProcessPriority } from "@pult/process-utils";
 import { operationEnvironment } from "./operation-environment.js";
 import {
   runEnvironmentHook,
@@ -20,8 +20,8 @@ import {
   type HostDaemonSettledCommandType,
   type ProviderCliInstallEvent,
   type ThreadStopAim,
-} from "@bb/host-daemon-contract";
-import type { AgentRuntime, AgentRuntimeBridgeLaunch } from "@bb/agent-runtime";
+} from "@pult/host-daemon-contract";
+import type { AgentRuntime, AgentRuntimeBridgeLaunch } from "@pult/agent-runtime";
 import semver from "semver";
 import {
   ExpectedCommandDispatchError,
@@ -72,7 +72,7 @@ import {
 import type {
   ProviderInstallationStatus,
   ProviderInstallationVerification,
-} from "@bb/provider-bridge-protocol";
+} from "@pult/provider-bridge-protocol";
 import {
   discardThreadRewind,
   deleteThreadStorage,
@@ -90,7 +90,7 @@ import { requireResolvedWorkspaceForCommand } from "./workspace-resolution.js";
 import { userExecutableProcessOptions } from "./user-executable-env.js";
 import type { ServerMoveService } from "./server-move/service.js";
 import { readWorkspaceAgentContext } from "./command-handlers/workspace-agent-context.js";
-import { WorkspaceError } from "bb-environment-provider-host/workspace-git";
+import { WorkspaceError } from "pult-environment-provider-host/workspace-git";
 
 const THREAD_STOP_ACTIVE_TURN_WAIT_MS = 5_000;
 
@@ -606,7 +606,7 @@ const onlineRpcHandlers: OnlineRpcHandlerMap = {
   "desktop.browser.import_cookies": forwardDesktopBrowserCommand,
   "connect-tunnel.ensure-identity": async (_command, options) => {
     if (!options.ensureConnectTunnelIdentity) {
-      throw new Error("bb connect tunnel identity is unavailable");
+      throw new Error("Pult connect tunnel identity is unavailable");
     }
     return options.ensureConnectTunnelIdentity();
   },

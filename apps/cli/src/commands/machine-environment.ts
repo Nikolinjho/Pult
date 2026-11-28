@@ -1,8 +1,8 @@
 import { outputJson } from "../command-result.js";
 import type { Command } from "commander";
-import type { MachineEnvironmentList } from "@bb/server-contract";
+import type { MachineEnvironmentList } from "@pult/server-contract";
 import { action } from "../action.js";
-import { createCliBbSdk } from "../client.js";
+import { createCliPultSdk } from "../client.js";
 
 function printEnvironment(
   result: MachineEnvironmentList,
@@ -53,7 +53,7 @@ export function registerMachineEnvironmentCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (options: { project?: string; json?: boolean }) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const result = options.project
           ? await sdk.projects.machineEnvironment({
               projectId: options.project,
@@ -87,7 +87,7 @@ export function registerMachineEnvironmentCommands(
           name: string,
           options: { project?: string; note?: string; json?: boolean },
         ) => {
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
           const input = {
             name,
             value: await readValue(),
@@ -115,7 +115,7 @@ export function registerMachineEnvironmentCommands(
     .action(
       action(
         async (name: string, options: { project?: string; json?: boolean }) => {
-          const sdk = createCliBbSdk(getUrl());
+          const sdk = createCliPultSdk(getUrl());
           printEnvironment(
             options.project
               ? await sdk.projects.deleteMachineEnvironmentVariable({

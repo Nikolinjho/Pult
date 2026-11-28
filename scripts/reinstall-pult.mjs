@@ -278,7 +278,7 @@ async function main(args) {
     );
   if (process.platform !== "darwin")
     throw new Error("Pult installation requires macOS.");
-  if (process.env.BB_THREAD_ID)
+  if (process.env.PULT_THREAD_ID)
     throw new Error("Run the Pult installer from a terminal outside Pult.");
 
   const apps = join(homedir(), "Applications");

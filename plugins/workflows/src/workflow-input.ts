@@ -1,4 +1,4 @@
-import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import type { BbPluginApi } from "@pult/plugin-sdk";
 import {
   resolveWorkflowSource,
   type ResolvedWorkflowSource,
@@ -15,17 +15,17 @@ interface PreparedWorkflowSource extends ResolvedWorkflowSource {
 }
 
 export async function prepareWorkflowSource(
-  bb: BbPluginApi,
+  pult: BbPluginApi,
   context: WorkflowSourceContext,
   input: WorkflowSourceInput,
 ): Promise<PreparedWorkflowSource> {
   const resolved = await resolveWorkflowSource(input, context, {
     async getThreadEnvironmentId(threadId) {
-      const thread = await bb.sdk.threads.get({ threadId });
+      const thread = await pult.sdk.threads.get({ threadId });
       return thread.environmentId;
     },
     async getEnvironment(environmentId) {
-      const environment = await bb.sdk.environments.get({ environmentId });
+      const environment = await pult.sdk.environments.get({ environmentId });
       return {
         id: environment.id,
         projectId: environment.projectId,
@@ -34,7 +34,7 @@ export async function prepareWorkflowSource(
       };
     },
     readFile(input) {
-      return bb.sdk.files.read(input);
+      return pult.sdk.files.read(input);
     },
   });
   const validation = await validateWorkflowSource(
@@ -42,10 +42,10 @@ export async function prepareWorkflowSource(
     resolved.environmentId,
     {
       listProviders(environmentId) {
-        return bb.sdk.providers.list({ environmentId });
+        return pult.sdk.providers.list({ environmentId });
       },
       loadModels(environmentId, providerId) {
-        return bb.sdk.providers.models({ environmentId, providerId });
+        return pult.sdk.providers.models({ environmentId, providerId });
       },
     },
   );

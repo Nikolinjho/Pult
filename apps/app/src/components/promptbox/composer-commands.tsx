@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { KeyboardCommandId } from "@bb/domain";
+import type { KeyboardCommandId } from "@pult/domain";
 import { useAppCommandHandler } from "@/components/commands/AppCommandProvider";
 
 type OwnsCommand = (target: EventTarget | null) => boolean;

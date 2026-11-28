@@ -1,4 +1,4 @@
-import { experimental_killProcessesWithCwdUnder } from "@get-bb/plugin-sdk/host";
+import { experimental_killProcessesWithCwdUnder } from "@pult/plugin-sdk/host";
 import {
   findWorktreeEntry,
   parseWorktreeListPorcelain,
@@ -19,14 +19,14 @@ import {
   WorkspaceError,
   type GitProcessOptions,
   type RunGitOptions,
-} from "bb-environment-provider-host/git";
+} from "pult-environment-provider-host/git";
 import {
   ProcessLocalQueuedLockTimeoutError,
   runGitWithWorktreeMetadataLock,
   tryWithCheckoutMutationLock,
   withGitRefMutationLock,
   withWorktreeMetadataLock,
-} from "bb-environment-provider-host/locks";
+} from "pult-environment-provider-host/locks";
 import {
   createProvisionCancelledError,
   emitCwd,
@@ -36,7 +36,7 @@ import {
   isProvisionAbortError,
   throwIfProvisionAborted,
   type ProgressCallback,
-} from "bb-environment-provider-host/transcript";
+} from "pult-environment-provider-host/transcript";
 import {
   copyWorktreeIncludeFiles,
   WORKTREE_INCLUDE_FILE_NAME,
@@ -901,7 +901,7 @@ export async function removeWorktree(args: RemoveWorktreeArgs): Promise<void> {
 }
 
 function keptOwnedBranchConfigKey(branchName: string): string {
-  return `branch.${branchName}.bbOwned`;
+  return `branch.${branchName}.pultOwned`;
 }
 
 async function isKeptOwnedBranch(
@@ -1184,7 +1184,7 @@ async function cleanUpOwnedBranch(args: {
       if (deleted.exitCode !== 0) {
         throw new WorkspaceError(
           "git_command_failed",
-          `Branch ${args.branchName} changed while bb was checking it: ${deleted.stderr.trim()}`,
+          `Branch ${args.branchName} changed while Pult was checking it: ${deleted.stderr.trim()}`,
         );
       }
       await runGit(
@@ -1237,7 +1237,7 @@ export async function resolveAdoptableWorktree(args: {
   if (entry === null) {
     return {
       status: "failed",
-      message: `${args.path} is not a worktree of this repository that bb can adopt.`,
+      message: `${args.path} is not a worktree of this repository that Pult can adopt.`,
     };
   }
   if (entry.prunable) {

@@ -3,7 +3,7 @@
   "name": "inline-rename-presentation-cases",
   "type": "registry:ui",
   "title": "inline-rename-presentation-cases",
-  "description": "BB ui \"inline-rename-presentation-cases\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"inline-rename-presentation-cases\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "files": [
     {
       "path": "registry/components/ui/inline-rename-presentation-cases.ts",

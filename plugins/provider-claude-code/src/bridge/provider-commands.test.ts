@@ -5,14 +5,14 @@ import {
 } from "./provider-commands.js";
 
 describe("toProviderCommandsState", () => {
-  it("hides bb-managed, terminal-only, internal, and bb-injected commands", () => {
+  it("hides pult-managed, terminal-only, internal, and pult-injected commands", () => {
     const state = toProviderCommandsState(
       [
         "model",
         "doctor",
         "__remote-workflow",
-        "bb-global-skills:bb-cli",
-        "bb-global-skills-1a2b3c4d:secrets",
+        "pult-global-skills:pult-cli",
+        "pult-global-skills-1a2b3c4d:secrets",
         "frontend-design:frontend-design",
         "simplify",
         "init",
@@ -83,12 +83,12 @@ describe("createClaudeCodeBridgeCommandListMemo", () => {
     await expect(memo("/b", {})).resolves.toEqual({
       commands: [{ name: "/b", description: "" }],
     });
-    await memo("/a", { BB_CLAUDE_CODE_EXECUTABLE: "/opt/claude" });
+    await memo("/a", { PULT_CLAUDE_CODE_EXECUTABLE: "/opt/claude" });
     expect(list.mock.calls).toEqual([
       ["/a", {}],
       ["/a", {}],
       ["/b", {}],
-      ["/a", { BB_CLAUDE_CODE_EXECUTABLE: "/opt/claude" }],
+      ["/a", { PULT_CLAUDE_CODE_EXECUTABLE: "/opt/claude" }],
     ]);
   });
 });

@@ -48,7 +48,7 @@ async function loadInstaller(): Promise<WindowsInstallerModule> {
 }
 
 describe("Windows machine installer", () => {
-  it("падает с адресом пакета сервера, если сервер отвечает 404, и не ставит bb-app из реестра", async () => {
+  it("падает с адресом пакета сервера, если сервер отвечает 404, и не ставит pult-app из реестра", async () => {
     const { downloadPackage } = await loadInstaller();
     const requested: string[] = [];
     const server = createServer((request, response) => {
@@ -76,9 +76,9 @@ describe("Windows machine installer", () => {
         (error: unknown) => error,
       );
       expect(failure).toBeInstanceOf(Error);
-      expect((failure as Error).message).toContain("/install/bb-app.tgz");
+      expect((failure as Error).message).toContain("/install/pult-app.tgz");
       expect((failure as Error).message).toContain("HTTP 404");
-      expect(requested).toEqual(["/install/bb-app.tgz"]);
+      expect(requested).toEqual(["/install/pult-app.tgz"]);
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
@@ -91,9 +91,9 @@ describe("Windows machine installer", () => {
 
   it("accepts an install or one lifecycle action and refuses mixed arguments", async () => {
     const { parseArguments } = await loadInstaller();
-    expect(parseArguments(["--bootstrap-env", "BB_ENROLLMENT"])).toMatchObject({
+    expect(parseArguments(["--bootstrap-env", "PULT_ENROLLMENT"])).toMatchObject({
       action: null,
-      bootstrapEnv: "BB_ENROLLMENT",
+      bootstrapEnv: "PULT_ENROLLMENT",
     });
     expect(
       parseArguments(["--uninstall", "--host-id", "host_1"]),
@@ -104,7 +104,7 @@ describe("Windows machine installer", () => {
       parseArguments(["--start", "--stop", "--host-id", "host_1"]),
     ).toThrow("Usage:");
     expect(() =>
-      parseArguments(["--bootstrap-env", "BB_ENROLLMENT", "--host-id", "x"]),
+      parseArguments(["--bootstrap-env", "PULT_ENROLLMENT", "--host-id", "x"]),
     ).toThrow("Usage:");
   });
 
@@ -114,24 +114,24 @@ describe("Windows machine installer", () => {
       parseBootstrap(
         JSON.stringify({
           hostId: "host_1",
-          serverUrl: "https://bb.example.com/",
+          serverUrl: "https://pult.example.com/",
           headers: { "x-access": "token", ignored: 1 },
           reconnect: true,
-          dataDir: "C:\\Users\\me\\.bb-machines\\bb.example.com",
+          dataDir: "C:\\Users\\me\\.pult-machines\\pult.example.com",
         }),
       ),
     ).toEqual({
-      dataDir: "C:\\Users\\me\\.bb-machines\\bb.example.com",
+      dataDir: "C:\\Users\\me\\.pult-machines\\pult.example.com",
       headers: { "x-access": "token" },
       hostId: "host_1",
       reconnect: true,
-      serverUrl: "https://bb.example.com",
+      serverUrl: "https://pult.example.com",
     });
     expect(() =>
       parseBootstrap(
         JSON.stringify({
           hostId: "host_1",
-          serverUrl: "https://user:secret@bb.example.com",
+          serverUrl: "https://user:secret@pult.example.com",
         }),
       ),
     ).toThrow("invalid server URL");
@@ -148,7 +148,7 @@ describe("Windows machine installer", () => {
   it("starts the daemon at sign-in through a hidden PowerShell with quoted paths", async () => {
     const { startupCommand } = await loadInstaller();
     const command = startupCommand({
-      dataDir: "C:\\Users\\O'Brien\\.bb-machines\\bb",
+      dataDir: "C:\\Users\\O'Brien\\.pult-machines\\pult",
       hostId: "host_1",
       nodePath: "C:\\Program Files\\nodejs\\node.exe",
     });
@@ -170,7 +170,7 @@ describe("Windows machine installer", () => {
       expect(await anonymous.text()).toMatch(/^throw 'This installer needs/u);
 
       const unknown = await harness.app.request("/install.ps1", {
-        headers: { "X-BB-Enrollment": "bbde_unknown" },
+        headers: { "X-Pult-Enrollment": "bbde_unknown" },
       });
       expect(unknown.status).toBe(200);
       expect(await unknown.text()).toMatch(

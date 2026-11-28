@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
-import { authApiKeys, authUsers } from "@bb/db";
-import { makeTempDir } from "@bb/test-helpers";
+import { authApiKeys, authUsers } from "@pult/db";
+import { makeTempDir } from "@pult/test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createMigratedConnection } from "@bb/db/testing";
+import { createMigratedConnection } from "@pult/db/testing";
 import { createMachineAuthService } from "../src/services/machine-auth.js";
 
 const testLogger = {

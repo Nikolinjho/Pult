@@ -1,7 +1,7 @@
-import type { AppInstallKind } from "@bb/config/app-install";
+import type { AppInstallKind } from "@pult/config/app-install";
 import semver from "semver";
 import { z } from "zod";
-import type { SystemVersionResponse } from "@bb/server-contract";
+import type { SystemVersionResponse } from "@pult/server-contract";
 import type { GithubRepository } from "./app-repository.js";
 import type { ServerLogger, ServerRuntimeConfig } from "../../types.js";
 

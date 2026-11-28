@@ -15,7 +15,7 @@ import {
   type HeaderPair,
   type OpenHttpFrame,
   type OpenWsFrame,
-} from "@bb/tunnel-contract";
+} from "@pult/tunnel-contract";
 import { headersForLoopbackRequest } from "./headers.js";
 import type { TunnelClientLogger } from "./logger.js";
 
@@ -80,14 +80,14 @@ function isInitialThreadLoad(path: string): boolean {
   if (!INITIAL_THREAD_LOAD_PATH.test(path)) {
     return false;
   }
-  return !new URL(path, "http://bb.local").searchParams.has("afterSequence");
+  return !new URL(path, "http://pult.local").searchParams.has("afterSequence");
 }
 
 function roundDurationMs(durationMs: number): number {
   return Math.round(durationMs * 10) / 10;
 }
 
-export function isBareBbRealtimeWs(
+export function isBarePultRealtimeWs(
   path: string,
   target: string | undefined,
 ): boolean {
@@ -442,7 +442,7 @@ export class TunnelSession {
       if (initialThreadLoad) {
         respHeaders.push([
           "server-timing",
-          `bb_connect_origin;dur=${roundDurationMs(originTtfbMs)}`,
+          `pult_connect_origin;dur=${roundDurationMs(originTtfbMs)}`,
         ]);
       }
       this.send({
@@ -464,7 +464,7 @@ export class TunnelSession {
         const totalMs = performance.now() - startedAt;
         this.options.log.info?.(
           [
-            "bb connect thread load",
+            "Pult connect thread load",
             `path=${meta.path}`,
             `status=${res.statusCode ?? 502}`,
             `originTtfbMs=${roundDurationMs(originTtfbMs)}`,
@@ -479,7 +479,7 @@ export class TunnelSession {
       if (!stream.abort.signal.aborted) {
         if (!this.recordOriginFailure(meta.target, resolved.origin, e))
           this.options.log.warn(
-            `origin http error on ${meta.method} ${new URL(meta.path, "http://bb.local").pathname}: ${String(e)}`,
+            `origin http error on ${meta.method} ${new URL(meta.path, "http://pult.local").pathname}: ${String(e)}`,
           );
         this.send({
           type: "close-stream",
@@ -512,7 +512,7 @@ export class TunnelSession {
       loopbackOrigin: new URL(resolved.origin).origin,
       ...(resolved.host !== undefined ? { host: resolved.host } : {}),
     });
-    const countsAsRemoteClient = isBareBbRealtimeWs(frame.path, frame.target);
+    const countsAsRemoteClient = isBarePultRealtimeWs(frame.path, frame.target);
     let socket: NodeWebSocket;
     try {
       socket = new NodeWebSocket(`${wsOrigin}${frame.path}`, frame.protocols, {

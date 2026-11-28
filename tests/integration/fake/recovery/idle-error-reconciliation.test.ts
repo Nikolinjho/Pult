@@ -6,7 +6,7 @@ import {
   waitForThreadStatus,
 } from "../../helpers/assertions.js";
 import { withHarness } from "../../helpers/harness.js";
-import { threads } from "@bb/db";
+import { threads } from "@pult/db";
 import { eq } from "drizzle-orm";
 import {
   createRecoveryThread,

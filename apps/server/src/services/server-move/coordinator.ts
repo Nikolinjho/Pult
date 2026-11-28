@@ -2,20 +2,20 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { rm, rmdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import type { AppSurface } from "@bb/config/app-surface";
-import type { ServerBindHost } from "@bb/config/server";
-import { listNonDestroyedHostsByIds } from "@bb/db";
+import type { AppSurface } from "@pult/config/app-surface";
+import type { ServerBindHost } from "@pult/config/server";
+import { listNonDestroyedHostsByIds } from "@pult/db";
 import {
   formatServerDataSize,
   SERVER_MOVE_STEP_IDS,
   type ServerMoveStepId,
-} from "@bb/domain";
-import { writeServerMovedFile } from "@bb/server-archive";
+} from "@pult/domain";
+import { writeServerMovedFile } from "@pult/server-archive";
 import {
   serverHealthUrl,
   type ServerMovedErrorDetails,
   type ServerMoveProgressMessage,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import type {
   ServerMoveCheckItem,
   ServerMoveCheckRequest,
@@ -24,7 +24,7 @@ import type {
   ServerMoveStatus,
   ServerMoveStep,
   ServerMoveStepStatus,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { ApiError } from "../../errors.js";
 import type { AppDeps } from "../../types.js";
 import { callHostOnlineRpc } from "../hosts/online-rpc.js";
@@ -35,8 +35,8 @@ import {
 } from "./checks.js";
 import type { ServerArchiveExport } from "./export.js";
 import type {
-  FullBbAppArtifact,
-  FullBbAppArtifactService,
+  FullPultAppArtifact,
+  FullPultAppArtifactService,
 } from "./full-artifact.js";
 import {
   setServerMoveFrozen,
@@ -101,7 +101,7 @@ export interface ServerMoveEnvironment {
   bindHost: ServerBindHost | null;
   deps: AppDeps;
   exportArchive(args: ServerMoveExportArgs): Promise<ServerArchiveExport>;
-  fullArtifact: FullBbAppArtifactService;
+  fullArtifact: FullPultAppArtifactService;
   now(): number;
   plugins: ServerMovePluginControl;
   readServerDiskFreeBytes(): Promise<number | null>;
@@ -119,7 +119,7 @@ export interface ServerMoveEnvironment {
   timings: ServerMoveTimings;
 }
 
-export type ServerMoveDownloadKind = "archive" | "bb-app";
+export type ServerMoveDownloadKind = "archive" | "pult-app";
 
 export interface ServerMoveDownload {
   path: string;
@@ -166,7 +166,7 @@ interface MoveRun {
   activationToken: string;
   archive: ServerArchiveExport | null;
   archiveExistingTargetServerData: boolean;
-  bbApp: FullBbAppArtifact | null;
+  pultApp: FullPultAppArtifact | null;
   configBackup: OldServerDaemonConfigBackup | null;
   connectHandle: string | null;
   finished: boolean;
@@ -202,9 +202,9 @@ const DAEMON_ERROR_SUMMARIES: Record<string, string> = {
   server_move_cancelled: "The machine cancelled the move",
   server_move_digest_mismatch: "The export was damaged in transit",
   server_move_download_failed: "The machine couldn't download the export",
-  server_move_install_failed: "Installing bb on the machine failed",
+  server_move_install_failed: "Installing Pult on the machine failed",
   server_move_rejected: "The machine rejected the move",
-  server_move_server_entry_unavailable: "The machine can't run the bb server",
+  server_move_server_entry_unavailable: "The machine can't run the pult server",
   server_move_start_failed: "The new server didn't start",
 };
 
@@ -219,8 +219,8 @@ export function serverMoveArchiveDownloadPath(moveId: string): string {
   return `/internal/server-move/${encodeURIComponent(moveId)}/archive`;
 }
 
-export function serverMoveBbAppDownloadPath(moveId: string): string {
-  return `/internal/server-move/${encodeURIComponent(moveId)}/bb-app.tgz`;
+export function serverMovePultAppDownloadPath(moveId: string): string {
+  return `/internal/server-move/${encodeURIComponent(moveId)}/pult-app.tgz`;
 }
 
 function errorMessage(error: unknown): string {
@@ -296,7 +296,7 @@ function moveFromRunFile(run: ServerMoveRunFile): MoveRun {
     activationToken: run.activationToken,
     archive: null,
     archiveExistingTargetServerData: run.archiveExistingTargetServerData,
-    bbApp: null,
+    pultApp: null,
     configBackup: run.configBackup,
     connectHandle: run.connectHandle,
     finished: true,
@@ -592,7 +592,7 @@ export function createServerMoveCoordinator(
     );
     if (inspect.dataDirHasServerData) {
       throw new Error(
-        `${targetName} already has bb server data in ${inspect.dataDir}`,
+        `${targetName} already has pult server data in ${inspect.dataDir}`,
       );
     }
     if (!inspect.portAvailable) {
@@ -605,16 +605,16 @@ export function createServerMoveCoordinator(
       !move.archiveExistingTargetServerData
     ) {
       throw new Error(
-        `${targetName} has its own bb data at ${inspect.existingServerData.path}. Confirm archiving it, then start the move again.`,
+        `${targetName} has its own Pult data at ${inspect.existingServerData.path}. Confirm archiving it, then start the move again.`,
       );
     }
     const appVersion = deps.config.appVersion;
-    if (inspect.serverEntryAvailable && inspect.bbAppVersion === appVersion) {
+    if (inspect.serverEntryAvailable && inspect.pultAppVersion === appVersion) {
       setStep(
         move,
         "update-target",
         "skipped",
-        `${targetName} already runs bb ${appVersion}`,
+        `${targetName} already runs Pult ${appVersion}`,
       );
       return;
     }
@@ -622,15 +622,15 @@ export function createServerMoveCoordinator(
       move,
       "update-target",
       "running",
-      `Packing bb ${appVersion} for ${targetName}`,
+      `Packing Pult ${appVersion} for ${targetName}`,
     );
-    const bbApp = await untilCancelled(move, environment.fullArtifact.build());
-    move.bbApp = bbApp;
+    const pultApp = await untilCancelled(move, environment.fullArtifact.build());
+    move.pultApp = pultApp;
     setStep(
       move,
       "update-target",
       "done",
-      `bb ${bbApp.version} will be installed on ${targetName}`,
+      `pult ${pultApp.version} will be installed on ${targetName}`,
     );
   }
 
@@ -674,14 +674,14 @@ export function createServerMoveCoordinator(
             sha256: archive.sha256,
             sizeBytes: archive.sizeBytes,
           },
-          bbApp:
-            move.bbApp === null
+          pultApp:
+            move.pultApp === null
               ? null
               : {
-                  downloadPath: serverMoveBbAppDownloadPath(move.status.moveId),
-                  sha256: move.bbApp.sha256,
-                  sizeBytes: move.bbApp.sizeBytes,
-                  version: move.bbApp.version,
+                  downloadPath: serverMovePultAppDownloadPath(move.status.moveId),
+                  sha256: move.pultApp.sha256,
+                  sizeBytes: move.pultApp.sizeBytes,
+                  version: move.pultApp.version,
                 },
           serverPort: environment.targetServerPort(),
           bindHost: environment.bindHost === "0.0.0.0" ? "0.0.0.0" : null,
@@ -1412,7 +1412,7 @@ export function createServerMoveCoordinator(
       if (move.status.targetHostId !== args.hostId) {
         return { outcome: "forbidden" };
       }
-      const artifact = args.kind === "archive" ? move.archive : move.bbApp;
+      const artifact = args.kind === "archive" ? move.archive : move.pultApp;
       if (artifact === null) {
         return { outcome: "not_found" };
       }
@@ -1458,7 +1458,7 @@ export function createServerMoveCoordinator(
             blockers.push({
               id: "archive-existing-data-required",
               severity: "blocker",
-              title: `Confirm archiving the existing bb data on ${check.response.targetHostName}`,
+              title: `Confirm archiving the existing Pult data on ${check.response.targetHostName}`,
               detail: existingData.path,
             });
           }
@@ -1490,7 +1490,7 @@ export function createServerMoveCoordinator(
             archive: null,
             archiveExistingTargetServerData:
               request.archiveExistingTargetServerData,
-            bbApp: null,
+            pultApp: null,
             configBackup: null,
             connectHandle: mode.mode === "connect" ? mode.connectHandle : null,
             finished: false,

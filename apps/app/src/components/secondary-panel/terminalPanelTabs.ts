@@ -1,5 +1,5 @@
-import { closeSecondaryPanelTabInState } from "@bb/client-core";
-import type { TerminalSession } from "@bb/server-contract";
+import { closeSecondaryPanelTabInState } from "@pult/client-core";
+import type { TerminalSession } from "@pult/server-contract";
 import {
   createTerminalFixedPanelTab,
   type FixedPanelTabsState,

@@ -1,4 +1,4 @@
-import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import type { BbPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 import { pullRequestSchema, type PullRequest } from "./contract.js";
 

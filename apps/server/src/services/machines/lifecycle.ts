@@ -6,7 +6,7 @@ import {
   listRunningTurnThreadsOnHost,
   listUnfinishedEnvironmentHookOperationIdsOnHost,
   updateHost,
-} from "@bb/db";
+} from "@pult/db";
 import type {
   WorkSessionDeps,
   LoggedPendingInteractionWorkSessionDeps,
@@ -18,7 +18,7 @@ import {
 } from "../server-move/freeze-state.js";
 
 import { appendSystemErrorEvent } from "../threads/thread-events.js";
-import { threadScope } from "@bb/domain";
+import { threadScope } from "@pult/domain";
 import { stopThreadForCurrentState } from "../threads/thread-lifecycle.js";
 
 const preparingPauses = new WeakMap<

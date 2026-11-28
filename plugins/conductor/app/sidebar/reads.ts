@@ -1,9 +1,9 @@
-import { defineRpcContract } from "@get-bb/plugin-sdk";
-import { experimental_useRpcKeyedQuery } from "@get-bb/plugin-sdk/app";
+import { defineRpcContract } from "@pult/plugin-sdk";
+import { experimental_useRpcKeyedQuery } from "@pult/plugin-sdk/app";
 import { z } from "zod";
 
-const GIT_PLUGIN_ID = "bb--git";
-const PULL_REQUEST_PLUGIN_ID = "bb--github-pr-status";
+const GIT_PLUGIN_ID = "pult--git";
+const PULL_REQUEST_PLUGIN_ID = "pult--github-pr-status";
 const MAX_KEYS = 200;
 
 const keysInput = z.object({ keys: z.array(z.string().min(1)) });

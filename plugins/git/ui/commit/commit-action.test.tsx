@@ -6,7 +6,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { experimental_makeActionContext } from "@get-bb/plugin-sdk/testing";
+import { experimental_makeActionContext } from "@pult/plugin-sdk/testing";
 import { useLayoutEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -15,11 +15,11 @@ import {
   useSdk,
   type PluginThreadAction,
   type PluginThreadActionTarget,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 import {
   renderSlot,
   type PluginRpcTestHandlers,
-} from "@get-bb/plugin-sdk/testing/app";
+} from "@pult/plugin-sdk/testing/app";
 import { gitRpcContract } from "../../rpc-contract.js";
 import type { WorkspaceStatus } from "../../contract.js";
 import {
@@ -119,7 +119,7 @@ function renderAction({
     {
       rpc: statusFor(workspace) as PluginRpcTestHandlers<typeof gitRpcContract>,
       experimental_rpcContract: gitRpcContract,
-      pluginId: "bb--git",
+      pluginId: "pult--git",
       settings,
       sdk: {
         threads: { get: async () => ({ environmentId: "env-1" }) },
@@ -278,7 +278,7 @@ describe("commit dialog", () => {
       {
         rpc: statusFor(DIRTY) as PluginRpcTestHandlers<typeof gitRpcContract>,
         experimental_rpcContract: gitRpcContract,
-        pluginId: "bb--git",
+        pluginId: "pult--git",
         sdk: { environments: { commit: commitEnvironment } } as never,
       },
     );

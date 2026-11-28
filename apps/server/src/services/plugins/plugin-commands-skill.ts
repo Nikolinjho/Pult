@@ -1,7 +1,7 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { pluginCliCall } from "@bb/domain/plugin-cli";
-import { PLUGIN_CLI_OUTPUT_MAX_BYTES } from "@get-bb/plugin-sdk";
+import { pluginCliCall } from "@pult/domain/plugin-cli";
+import { PLUGIN_CLI_OUTPUT_MAX_BYTES } from "@pult/plugin-sdk";
 import type { PluginCliCommandInfo } from "./plugin-api.js";
 
 export interface PluginCliContribution {
@@ -27,7 +27,7 @@ function renderPluginCommandsSkill(
 ): string {
   const sections = contributions.map((contribution) => {
     const direct = `pult ${contribution.name}`;
-    const legacy = `bb ${contribution.name}`;
+    const legacy = `pult ${contribution.name}`;
     const invocation = pluginCliCall(contribution.pluginId, contribution.name);
     const lines = [
       `## ${invocation} — ${contribution.summary}`,

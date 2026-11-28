@@ -1,15 +1,15 @@
-import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import type { BbPluginApi } from "@pult/plugin-sdk";
 import { personalWorkspaceHostContract } from "./contract.js";
 import { PERSONAL_WORKSPACE_ENVIRONMENT_PROVIDER_ID } from "./provider-id.js";
 
 export default async function personalWorkspacePlugin(
-  bb: BbPluginApi,
+  pult: BbPluginApi,
 ): Promise<void> {
-  const host = bb.hosts.experimental_client({
+  const host = pult.hosts.experimental_client({
     contract: personalWorkspaceHostContract,
   });
 
-  bb.experimental_environments.register({
+  pult.experimental_environments.register({
     apiVersion: 2,
     id: PERSONAL_WORKSPACE_ENVIRONMENT_PROVIDER_ID,
     displayName: "Personal workspace",

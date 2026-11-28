@@ -1,7 +1,7 @@
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { BRIDGE_JSON_RPC_ERRORS } from "@get-bb/plugin-sdk/provider-bridge";
+import { BRIDGE_JSON_RPC_ERRORS } from "@pult/plugin-sdk/provider-bridge";
 import { handleLine } from "./bridge.js";
 import { PI_BRIDGE_ARGS_ENV, PI_BRIDGE_COMMAND_ENV } from "./rpc-child.js";
 import {
@@ -15,7 +15,7 @@ let nextId = 1000;
 
 beforeEach(async () => {
   harness = await startFakePiBridge({
-    prefix: "bb-pi-round2-",
+    prefix: "pult-pi-round2-",
     initialize: true,
     processLog: true,
   });
@@ -484,7 +484,7 @@ it("recovers from one transient login miss by respawning", async () => {
 
 it("a child whose extension never reports ready is a construction error, not a hung tool call", async () => {
   vi.stubEnv("FAKE_PI_NO_SESSION_START", "1");
-  vi.stubEnv("BB_PI_BRIDGE_READINESS_TIMEOUT_MS", "1500");
+  vi.stubEnv("PULT_PI_BRIDGE_READINESS_TIMEOUT_MS", "1500");
   const response = await harness.startThread("thr_r2_noready");
   expect(response.error).toMatchObject({
     message: expect.stringContaining("did not report ready"),
@@ -504,7 +504,7 @@ it("a child whose extension never reports ready is a construction error, not a h
 }, 60_000);
 
 it("evicts an idle catalog child", async () => {
-  vi.stubEnv("BB_PI_CATALOG_IDLE_MS", "300");
+  vi.stubEnv("PULT_PI_CATALOG_IDLE_MS", "300");
   const models = await harness.request((nextId += 1), "model/list", {
     envVars: {},
     cwd: harness.workspaceDir,

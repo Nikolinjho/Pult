@@ -1,7 +1,7 @@
 import type {
   PluginSidebarThread,
   PluginThreadActionTarget,
-} from "@get-bb/plugin-sdk/app";
+} from "@pult/plugin-sdk/app";
 
 export function toActionTarget(
   thread: PluginSidebarThread,

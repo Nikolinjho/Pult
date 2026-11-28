@@ -1,4 +1,4 @@
-import { tunnelConnectedLookup } from "@bb/connect-db";
+import { tunnelConnectedLookup } from "@pult/connect-db";
 import { resolveServerUrlTemplate, type Deps } from "./api.js";
 import { connectDbFromEnv } from "./connect-db.js";
 import type { Env } from "./env.js";

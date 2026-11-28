@@ -2,14 +2,14 @@ import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { normalizePath, type Plugin } from "vite";
 
-export const PLUGIN_ZOD_RUNTIME_ID = "virtual:bb-plugin-zod";
+export const PLUGIN_ZOD_RUNTIME_ID = "virtual:pult-plugin-zod";
 const COPY_PREFIX = "\0bb-plugin-zod:";
 const LOCALE_BARREL = /[\\/]zod[\\/].*[\\/]locales[\\/]index\.js$/;
 
 export function pluginZodRuntime(): Plugin {
   let isolate = false;
   return {
-    name: "bb:plugin-zod-runtime",
+    name: "pult:plugin-zod-runtime",
     enforce: "pre",
     configResolved(config) {
       isolate = config.command === "build";

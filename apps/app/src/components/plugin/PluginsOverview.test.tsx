@@ -68,7 +68,7 @@ const AUTOMATIONS_PLUGIN = {
   logoDarkUrl: null,
   hasSettings: false,
   provenance: "builtin",
-  publisherKey: "bb-official",
+  publisherKey: "pult-official",
   publisherLabel: "Bundled with Pult",
   isOrphanedBuiltin: false,
   sourceDisplay: "builtin · automations",
@@ -84,15 +84,15 @@ const GITHUB_CATALOG_ENTRY = {
   entryId: "github",
   pluginId: "github",
   displayName: "GitHub",
-  description: "Browse GitHub issues and pull requests in BB.",
+  description: "Browse GitHub issues and pull requests in Pult.",
   icon: "Github",
   iconUrl: null,
   categoryId: "code-and-reviews",
   category: "Developer tools",
   source: "builtin:github",
-  marketplace: "bb-official",
+  marketplace: "pult-official",
   marketplaceDisplayName: "Bundled with Pult",
-  publisherKey: "bb-official",
+  publisherKey: "pult-official",
   publisherLabel: "Bundled with Pult",
   official: true,
   author: null,
@@ -550,7 +550,7 @@ describe("PluginsOverview", () => {
         status: "disabled",
         provenance: "catalog",
         publisherKey: "bb-community",
-        publisherLabel: "BB Community",
+        publisherLabel: "Pult Community",
         catalogEntryId: "inactive-official",
       },
       {
@@ -602,7 +602,7 @@ describe("PluginsOverview", () => {
     ]);
     const officialPills = screen.getAllByText("Bundled with Pult");
     expect(officialPills).toHaveLength(2);
-    expect(screen.getAllByText("BB Community")).toHaveLength(1);
+    expect(screen.getAllByText("Pult Community")).toHaveLength(1);
 
     const sortTrigger = screen.getByRole("button", { name: "Sort: Default" });
     fireEvent.pointerDown(sortTrigger);
@@ -736,7 +736,7 @@ describe("PluginsOverview", () => {
         status: "disabled",
         provenance: "catalog",
         publisherKey: "bb-community",
-        publisherLabel: "BB Community",
+        publisherLabel: "Pult Community",
         catalogEntryId: "inactive-catalog",
       },
       {
@@ -779,7 +779,7 @@ describe("PluginsOverview", () => {
         source: GITHUB_CATALOG_ENTRY.source,
         provenance: "catalog",
         publisherKey: "bb-community",
-        publisherLabel: "BB Community",
+        publisherLabel: "Pult Community",
         catalogEntryId: GITHUB_CATALOG_ENTRY.entryId,
         catalogMarketplaceName: "bb-community",
         sourceDisplay: "Bundled with Pult · GitHub",
@@ -798,7 +798,7 @@ describe("PluginsOverview", () => {
 
     const official = await screen.findAllByText("Bundled with Pult");
     expect(official).toHaveLength(1);
-    const community = screen.getAllByText("BB Community");
+    const community = screen.getAllByText("Pult Community");
     expect(community).toHaveLength(1);
     expect(official[0]?.parentElement?.className).toBe(
       community[0]?.parentElement?.className,

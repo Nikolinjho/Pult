@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import type { ThreadTimelinePendingTodos } from "@bb/domain";
-import type { ThreadHeadStateResponse } from "@bb/server-contract";
+import type { ThreadTimelinePendingTodos } from "@pult/domain";
+import type { ThreadHeadStateResponse } from "@pult/server-contract";
 import {
-  createNodeBbSdk,
-  type BbSdk,
+  createNodePultSdk,
+  type PultSdk,
   type FetchImplementation,
-} from "@bb/sdk/node";
+} from "@pult/sdk/node";
 
 import { fetchThreadPendingTodos, printPendingTodos } from "./pending-todos.js";
 
@@ -117,7 +117,7 @@ describe("fetchThreadPendingTodos", () => {
 
   interface SdkOverHttpBoundary {
     requestUrls: string[];
-    sdk: BbSdk;
+    sdk: PultSdk;
   }
 
   function makeSdkOverHttpBoundary(
@@ -131,7 +131,7 @@ describe("fetchThreadPendingTodos", () => {
     };
     return {
       requestUrls,
-      sdk: createNodeBbSdk({ baseUrl: "http://bb.test", fetch: fetchMock }),
+      sdk: createNodePultSdk({ baseUrl: "http://pult.test", fetch: fetchMock }),
     };
   }
 
@@ -150,7 +150,7 @@ describe("fetchThreadPendingTodos", () => {
     });
     expect(result).toEqual(snapshot);
     expect(requestUrls).toEqual([
-      "http://bb.test/api/v1/threads/thread-1/head-state",
+      "http://pult.test/api/v1/threads/thread-1/head-state",
     ]);
   });
 

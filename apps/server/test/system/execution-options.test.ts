@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { getAppSettings, setAppSettings, updateHost } from "@bb/db";
-import { createDeferredPromise } from "@bb/test-helpers";
+import { getAppSettings, setAppSettings, updateHost } from "@pult/db";
+import { createDeferredPromise } from "@pult/test-helpers";
 import {
   hostDaemonServerWsMessageSchema,
   type HostDaemonOnlineRpcRequestMessage,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import {
   appendCustomModels,
   listSystemProviderInfos,

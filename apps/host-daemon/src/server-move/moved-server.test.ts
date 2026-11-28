@@ -42,14 +42,14 @@ describe("normalizeMovedServerUrl", () => {
 describe("validateServerHeaders", () => {
   it("accepts token names and printable values", () => {
     expect(
-      validateServerHeaders({ "x-bb-connect-machine": "bbcm_abc 123" }),
-    ).toEqual({ "x-bb-connect-machine": "bbcm_abc 123" });
+      validateServerHeaders({ "x-pult-connect-machine": "bbcm_abc 123" }),
+    ).toEqual({ "x-pult-connect-machine": "bbcm_abc 123" });
   });
 
   it.each<Record<string, string>>([
     { "bad header": "value" },
-    { "x-bb": "line\nbreak" },
-    { "x-bb": "carriage\rreturn" },
+    { "x-pult": "line\nbreak" },
+    { "x-pult": "carriage\rreturn" },
   ])("rejects %j", (headers) => {
     expect(() => validateServerHeaders(headers)).toThrow(
       expect.objectContaining({ code: "server_move_invalid_address" }),
@@ -59,7 +59,7 @@ describe("validateServerHeaders", () => {
 
 describe("detectUnrecognizedSupervisor", () => {
   it("detects systemd and launchd jobs but not terminal shells or installer-owned daemons", async () => {
-    const dataDir = await mkdtemp(join(tmpdir(), "bb-supervisor-test-"));
+    const dataDir = await mkdtemp(join(tmpdir(), "pult-supervisor-test-"));
     roots.push(dataDir);
     const detect = (env: NodeJS.ProcessEnv) =>
       detectUnrecognizedSupervisor({ env, dataDir, parentPid: 4242 });

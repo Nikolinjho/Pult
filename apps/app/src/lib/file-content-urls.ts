@@ -1,8 +1,8 @@
-import { isAbsoluteHostPath, isWindowsUncHostPath } from "@bb/domain";
+import { isAbsoluteHostPath, isWindowsUncHostPath } from "@pult/domain";
 import {
   getEnvironmentFilePreviewSourceRef,
   type EnvironmentFilePreviewSource,
-} from "@bb/client-core";
+} from "@pult/client-core";
 import { apiClient, toRelativeUrl } from "./api-server";
 
 function encodePathSegments(path: string): string {

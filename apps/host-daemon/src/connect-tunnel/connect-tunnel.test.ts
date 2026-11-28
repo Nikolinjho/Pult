@@ -6,10 +6,10 @@ import {
   encodeFrame,
   type Frame,
   type OpenHttpFrame,
-} from "@bb/tunnel-contract";
+} from "@pult/tunnel-contract";
 import { afterEach, describe, expect, it } from "vitest";
 import { WebSocket, WebSocketServer, type RawData } from "ws";
-import type { HostDaemonConnectTunnelIdentity } from "@bb/host-daemon-contract";
+import type { HostDaemonConnectTunnelIdentity } from "@pult/host-daemon-contract";
 import type { HostDaemonLogger } from "../logger.js";
 import {
   buildMachineSharePublicOrigin,
@@ -97,7 +97,7 @@ function labelFetch(
   return async (input, init) => {
     requests.push({
       body: JSON.parse(String(init?.body ?? "null")),
-      credential: new Headers(init?.headers).get("x-bb-connect-machine"),
+      credential: new Headers(init?.headers).get("x-pult-connect-machine"),
       url: input.toString(),
     });
     return Response.json({ label });
@@ -123,28 +123,28 @@ afterEach(async () => {
 describe("ConnectTunnelClient", () => {
   it("allows HTTP only for a local machine gate and derives ws URLs", () => {
     expect(
-      resolveTrustedConnectGate("http://owner.bb.localhost:42745"),
+      resolveTrustedConnectGate("http://owner.pult.localhost:42745"),
     ).toEqual({
-      apiOrigin: "http://owner.bb.localhost:42745",
-      baseDomain: "bb.localhost:42745",
+      apiOrigin: "http://owner.pult.localhost:42745",
+      baseDomain: "pult.localhost:42745",
     });
     expect(
       buildMachineTunnelUrl({
         label: "sawyer-air",
-        baseDomain: "bb.localhost:42745",
+        baseDomain: "pult.localhost:42745",
       }),
-    ).toBe("ws://sawyer-air.bb.localhost:42745/__tunnel?v=1");
+    ).toBe("ws://sawyer-air.pult.localhost:42745/__tunnel?v=1");
     expect(
       buildMachineSharePublicOrigin(
-        { label: "sawyer-air", baseDomain: "bb.localhost:42745" },
+        { label: "sawyer-air", baseDomain: "pult.localhost:42745" },
         4173,
       ),
-    ).toBe("http://sawyer-air--4173.bb.localhost:42745");
+    ).toBe("http://sawyer-air--4173.pult.localhost:42745");
     expect(() => resolveTrustedConnectGate("http://owner.getbb.app")).toThrow(
       "require HTTPS",
     );
     expect(() =>
-      resolveTrustedConnectGate("https://owner.bb.localhost:42745"),
+      resolveTrustedConnectGate("https://owner.pult.localhost:42745"),
     ).toThrow("HTTP for a local *.localhost");
   });
 

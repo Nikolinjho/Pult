@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useId } from "react";
 import { useAtom } from "jotai";
-import type { ExperimentalInfoSectionProps } from "@get-bb/plugin-sdk";
+import type { ExperimentalInfoSectionProps } from "@pult/plugin-sdk";
 import {
   InfoSection,
   InfoSectionHeading,

@@ -13,7 +13,7 @@ import {
   terminalClientMessageSchema,
   type TerminalClientMessage,
   type TerminalServerMessage,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { Terminal as Xterm } from "@xterm/xterm";
 import { appToast } from "@/components/ui/app-toast";
 import { makeTerminalSession } from "@/test/fixtures/terminal-sessions";
@@ -81,7 +81,7 @@ const session = makeTerminalSession({
 
 beforeEach(() => {
   vi.stubGlobal("WebSocket", TerminalSocket);
-  vi.stubGlobal("bbDesktop", { platform: "macos" });
+  vi.stubGlobal("pultDesktop", { platform: "macos" });
   vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
   const ctx = new Proxy(
     {
@@ -158,7 +158,7 @@ it("ждёт настройки macOS, сохраняет движок откр�
 it.each([null, "windows", "linux"])(
   "открывает xterm при выборе Ghostty на клиенте %s",
   async (platform) => {
-    vi.stubGlobal("bbDesktop", platform && { platform });
+    vi.stubGlobal("pultDesktop", platform && { platform });
     state.settings = { terminalRenderer: "ghostty" };
     const load = vi.spyOn(modules, "loadGhosttyRuntime");
     const view = render(pane());

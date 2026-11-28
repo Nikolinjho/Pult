@@ -1,6 +1,6 @@
 import { useStore } from "jotai";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { cn } from "@pult/shared-ui/lib/utils";
 import {
   isDocumentVisible,
   subscribeToDocumentVisibility,
@@ -8,7 +8,7 @@ import {
 import {
   observedBorderBoxBlockSize,
   observeSharedResize,
-} from "@bb/shared-ui/lib/shared-resize-observer";
+} from "@pult/shared-ui/lib/shared-resize-observer";
 import { layoutAnimationInFlightCountAtom } from "./layoutAnimationAtoms.js";
 
 const HEIGHT_TRANSITION_DURATION_MS = 180;

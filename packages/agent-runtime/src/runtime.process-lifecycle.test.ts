@@ -18,14 +18,14 @@ import {
   onTestFinished,
   vi,
 } from "vitest";
-import type { ThreadEvent } from "@bb/domain";
+import type { ThreadEvent } from "@pult/domain";
 import {
   createProcessLifeline,
   hasExited,
   trackChildProcesses,
   type ChildProcessTracker,
   type ProcessLifeline,
-} from "@bb/test-helpers";
+} from "@pult/test-helpers";
 import { createAgentRuntime } from "./runtime.js";
 import { createProviderForId } from "./provider-registry.js";
 import { RuntimeProviderProcessManager } from "./runtime-provider-process.js";
@@ -34,7 +34,7 @@ import type { BridgeProtocolAdapter } from "./bridge-protocol-adapter.js";
 import {
   parseJsonRpcLine,
   settleJsonRpcResponse,
-} from "@bb/provider-bridge-protocol/bridge-kit";
+} from "@pult/provider-bridge-protocol/bridge-kit";
 import {
   createScriptedEchoLaunch,
   scriptedEchoBridgeModulePath,
@@ -111,7 +111,7 @@ describe("createAgentRuntime process lifecycle", () => {
   beforeEach(async () => {
     tracker = trackChildProcesses();
     lifeline = await createProcessLifeline();
-    tmpDir = mkdtempSync(join(tmpdir(), "bb-runtime-test-"));
+    tmpDir = mkdtempSync(join(tmpdir(), "pult-runtime-test-"));
   });
 
   afterEach(async () => {
@@ -254,7 +254,7 @@ describe("createAgentRuntime process lifecycle", () => {
   });
 
   it.runIf(process.platform === "linux")(
-    "ranks provider processes ahead of bb for the out-of-memory killer",
+    "ranks provider processes ahead of Pult for the out-of-memory killer",
     async () => {
       const reportPath = join(tmpDir, "provider-oom-score-adj");
       const reportingBridgePath = join(tmpDir, "oom-reporting-bridge.mjs");
@@ -1317,20 +1317,20 @@ describe("createAgentRuntime process lifecycle", () => {
     }
   });
 
-  it("scrubs inherited bb runtime env vars before spawning provider processes", async () => {
-    vi.stubEnv("BB_DATA_DIR", "/tmp/leaked-bb-data");
-    vi.stubEnv("BB_SERVER_PORT", "38886");
+  it("scrubs inherited Pult runtime env vars before spawning provider processes", async () => {
+    vi.stubEnv("PULT_DATA_DIR", "/tmp/leaked-pult-data");
+    vi.stubEnv("PULT_SERVER_PORT", "38886");
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("OPENAI_API_KEY", "external-secret");
     const envScript = join(tmpDir, "env-provider.cjs");
     writeFileSync(
       envScript,
       `const values = [
-        process.env.BB_DATA_DIR ?? "missing",
-        process.env.BB_SERVER_PORT ?? "missing",
+        process.env.PULT_DATA_DIR ?? "missing",
+        process.env.PULT_SERVER_PORT ?? "missing",
         process.env.NODE_ENV ?? "missing",
         process.env.OPENAI_API_KEY ?? "missing",
-        process.env.BB_THREAD_ID ?? "missing"
+        process.env.PULT_THREAD_ID ?? "missing"
       ];
       process.stderr.write(values.join("|") + "\\n");
       setInterval(() => {}, 1000);`,
@@ -1338,7 +1338,7 @@ describe("createAgentRuntime process lifecycle", () => {
     const stderrLines: string[] = [];
     const manager = createProviderProcessManager({
       env: {
-        BB_THREAD_ID: "thr_explicit",
+        PULT_THREAD_ID: "thr_explicit",
       },
       onProcessExit: vi.fn(),
       onStderr: (line) => {
@@ -1392,7 +1392,7 @@ describe("createAgentRuntime process lifecycle", () => {
       `const values = [
         process.env.ELECTRON_RUN_AS_NODE ?? "missing",
         process.env.BRIDGE_ONLY ?? "missing",
-        process.env.BB_THREAD_ID ?? "missing"
+        process.env.PULT_THREAD_ID ?? "missing"
       ];
       process.stderr.write(values.join("|") + "\\n");
       setInterval(() => {}, 1000);`,
@@ -1404,7 +1404,7 @@ describe("createAgentRuntime process lifecycle", () => {
         ELECTRON_RUN_AS_NODE: "1",
       },
       env: {
-        BB_THREAD_ID: "thr_explicit",
+        PULT_THREAD_ID: "thr_explicit",
         ELECTRON_RUN_AS_NODE: "runtime",
       },
       onProcessExit: vi.fn(),

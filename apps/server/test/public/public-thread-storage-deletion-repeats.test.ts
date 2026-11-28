@@ -4,7 +4,7 @@ import {
   markThreadStorageDeleted,
   requestThreadPurge,
   threadPurges,
-} from "@bb/db";
+} from "@pult/db";
 import { expect, it } from "vitest";
 import {
   advanceProjectDeletion,

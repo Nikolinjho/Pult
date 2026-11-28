@@ -12,13 +12,13 @@ import {
   type EnvironmentHolder,
   type EnvironmentStatus,
   type JsonValue,
-} from "@bb/domain";
+} from "@pult/domain";
 import { Command } from "commander";
-import type { CommitActionResponse } from "@bb/server-contract";
-import type { EnvironmentUpdateArgs } from "@bb/sdk";
+import type { CommitActionResponse } from "@pult/server-contract";
+import type { EnvironmentUpdateArgs } from "@pult/sdk";
 import { action } from "../action.js";
 import { runPluginCliCommand } from "../plugin-cli-proxy.js";
-import { createCliBbSdk } from "../client.js";
+import { createCliPultSdk } from "../client.js";
 import { resolveMachineHostId, resolveMachineTargetOption } from "./machine.js";
 import {
   LIST_COMMAND_DEFAULT_LIMIT,
@@ -202,7 +202,7 @@ export function registerEnvironmentCommands(
     .action(
       action(
         async (id: string, opts: { json?: boolean; recover?: boolean }) => {
-          const result = await createCliBbSdk(
+          const result = await createCliPultSdk(
             getUrl(),
           ).environments.experimental_cleanup({
             environmentId: id,
@@ -239,7 +239,7 @@ export function registerEnvironmentCommands(
                 serverUrl: getUrl(),
                 target: machineTarget,
               });
-        const providers = await createCliBbSdk(
+        const providers = await createCliPultSdk(
           getUrl(),
         ).environments.listProviders({
           ...(opts.project === undefined ? {} : { projectId: opts.project }),
@@ -305,7 +305,7 @@ export function registerEnvironmentCommands(
           parseNonNegativeIntegerOption(opts.limit, "--limit") ??
           LIST_COMMAND_DEFAULT_LIMIT;
         const offset = parseNonNegativeIntegerOption(opts.offset, "--offset");
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const hostId =
           opts.host === undefined
             ? undefined
@@ -365,7 +365,7 @@ export function registerEnvironmentCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: EnvironmentCreateCommandOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const target = resolveMachineTargetOption(opts);
         const hostId =
           target === undefined
@@ -403,7 +403,7 @@ export function registerEnvironmentCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (id: string, opts: { json?: boolean }) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const result = await sdk.environments.delete({ environmentId: id });
         if (result.progress === "complete" || opts.json) {
           reportOperation(opts, result, {
@@ -430,7 +430,7 @@ export function registerEnvironmentCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (id: string, opts: EnvironmentShowCommandOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const env = await sdk.environments.get({ environmentId: id });
         if (outputJson(opts, env)) return;
         console.log(`Environment: ${env.id}`);
@@ -491,7 +491,7 @@ export function registerEnvironmentCommands(
         const includeFiles = opts.files === true || opts.directories !== true;
         const includeDirectories =
           opts.directories === true || opts.files !== true;
-        const result = await createCliBbSdk(getUrl()).environments.paths({
+        const result = await createCliPultSdk(getUrl()).environments.paths({
           environmentId: id,
           includeFiles: booleanQueryValue(includeFiles),
           includeDirectories: booleanQueryValue(includeDirectories),
@@ -564,7 +564,7 @@ export function registerEnvironmentCommands(
           );
         }
 
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const environment = await sdk.environments.update(
           buildEnvironmentUpdateArgs({ id, opts }),
         );
@@ -592,7 +592,7 @@ export function registerEnvironmentCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (id: string, opts: EnvironmentCommitCommandOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         let result: CommitActionResponse;
         try {
           result = await sdk.environments.commit({ environmentId: id });
@@ -613,7 +613,7 @@ export function registerEnvironmentCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (id: string, opts: EnvironmentCommitCommandOptions) => {
-        const result = await createCliBbSdk(
+        const result = await createCliPultSdk(
           getUrl(),
         ).environments.archiveThreads({
           environmentId: id,

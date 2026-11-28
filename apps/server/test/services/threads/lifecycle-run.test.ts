@@ -1,4 +1,4 @@
-import { getThread, markThreadDeleted, readThreadRunState } from "@bb/db";
+import { getThread, markThreadDeleted, readThreadRunState } from "@pult/db";
 import { describe, expect, it } from "vitest";
 import { runThreadLifecycleTransaction } from "../../../src/services/threads/lifecycle/run.js";
 import {

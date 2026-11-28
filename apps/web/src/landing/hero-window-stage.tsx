@@ -9,7 +9,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
+import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
 import linearLogo from "../assets/company-logos/linear.svg";
 import { ClaudeIcon, OpenAiIcon } from "./icons";
 import {

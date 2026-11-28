@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import {
   type TestConnectDb,
   createTestConnectDb,
-} from "@bb/connect-db-pg/testing";
+} from "@pult/connect-db-pg/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   machine,
@@ -11,7 +11,7 @@ import {
   session,
   sha256Hex,
   user,
-} from "@bb/connect-db";
+} from "@pult/connect-db";
 
 import {
   DESKTOP_SESSION_TTL_MS,

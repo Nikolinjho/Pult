@@ -1,8 +1,8 @@
 import { useAppCommandHandler } from "@/components/commands/AppCommandProvider";
-import { getBbDesktopInfo } from "@/lib/bb-desktop";
+import { getPultDesktopInfo } from "@/lib/pult-desktop";
 
 export function useWindowReloadCommand(): void {
-  const desktopApi = getBbDesktopInfo();
+  const desktopApi = getPultDesktopInfo();
   const reloadWindow = desktopApi?.reloadWindow;
 
   useAppCommandHandler(

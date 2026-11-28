@@ -2,18 +2,18 @@ import {
   getQueuedThreadMessage,
   listQueuedThreadMessages,
   setQueuedThreadMessageGroupBoundary,
-} from "@bb/db";
+} from "@pult/db";
 import {
   THREAD_CONTEXT_CLEAR_OPERATION,
   turnRequestEventDataSchema,
   turnScope,
   type PromptInput,
   type TurnRequestEventData,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   MessageDispatchHookContext,
   PluginHookName,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   invokePluginInline,
@@ -47,7 +47,7 @@ import {
   seedTurnStarted,
 } from "../helpers/seed.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 const WORKSPACE_PATH = "/tmp/dispatcher-paths-project";
 

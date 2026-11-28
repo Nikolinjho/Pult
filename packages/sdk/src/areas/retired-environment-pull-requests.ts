@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { jsonValueSchema, type JsonValue } from "@bb/domain";
-import { BbHttpError } from "../http-error.js";
+import { jsonValueSchema, type JsonValue } from "@pult/domain";
+import { PultHttpError } from "../http-error.js";
 import type { PluginsArea } from "./plugins.js";
 
-const GITHUB_PR_STATUS_PLUGIN_ID = "bb--github-pr-status";
+const GITHUB_PR_STATUS_PLUGIN_ID = "pult--github-pr-status";
 
 type EnvironmentArgs = { environmentId: string; signal?: AbortSignal };
 type MergeMethod = "merge" | "squash" | "rebase";
@@ -14,12 +14,12 @@ const refusalBodySchema = z.object({
   error: z.object({ message: z.string().min(1) }),
 });
 
-function httpError(status: number, code: string, message: string): BbHttpError {
-  return new BbHttpError({ body: { code, message }, code, message, status });
+function httpError(status: number, code: string, message: string): PultHttpError {
+  return new PultHttpError({ body: { code, message }, code, message, status });
 }
 
 function retiredActionError(error: unknown): never {
-  if (!(error instanceof BbHttpError)) throw error;
+  if (!(error instanceof PultHttpError)) throw error;
   if (error.code === "not_found") {
     throw httpError(404, "environment_not_found", "Environment not found");
   }

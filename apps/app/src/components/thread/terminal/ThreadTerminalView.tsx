@@ -19,14 +19,14 @@ import {
   ContextMenuItem,
   ContextMenuSeparator,
   ContextMenuTrigger,
-} from "@bb/shared-ui/context-menu";
-import { TERMINAL_DATA_MAX_BYTES, type TerminalRenderer } from "@bb/domain";
-import { useMediaQuery } from "@bb/shared-ui/hooks/use-media-query";
+} from "@pult/shared-ui/context-menu";
+import { TERMINAL_DATA_MAX_BYTES, type TerminalRenderer } from "@pult/domain";
+import { useMediaQuery } from "@pult/shared-ui/hooks/use-media-query";
 import { appToast } from "@/components/ui/app-toast";
 import type {
   TerminalServerMessage,
   TerminalSession,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { useAppThemeEpoch } from "@/hooks/useAppTheme";
 import { useSystemConfig } from "@/hooks/queries/system-queries";
 import { usePreferredTheme } from "@/hooks/useTheme";
@@ -34,7 +34,7 @@ import type { MarkdownPreviewLinkHandler } from "@/components/ui/markdown-link";
 import { openUrlInExternalBrowser } from "@/lib/url-open-routing";
 import { decodeBase64Bytes } from "@/lib/base64-bytes";
 import { useAppNavigationHost } from "@/lib/app-navigation-host";
-import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
+import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
 import { copyToClipboardWithToast } from "@/lib/clipboard";
 import {
   anchorPointFromMouseEvent,
@@ -57,7 +57,7 @@ export {
   loadOptionalTerminalWebglAddon,
   loadTerminalWebglRenderer,
 } from "./terminal-emulator";
-import { TerminalWebSocketTransport } from "@bb/client-core";
+import { TerminalWebSocketTransport } from "@pult/client-core";
 import {
   useAppCommandHandler,
   useAppCommandKeyDispatch,

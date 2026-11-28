@@ -3,7 +3,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
 import ArrowUpRight01Icon from "@hugeicons/core-free-icons/ArrowUpRight01Icon";
 import PlusSignIcon from "@hugeicons/core-free-icons/PlusSignIcon";
-import { MAX_PER_ACCOUNT } from "@bb/connect-db";
+import { MAX_PER_ACCOUNT } from "@pult/connect-db";
 import appCss from "../styles.css?url";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,7 +40,7 @@ import {
   visibleServerPanel,
   type ServerPanel,
 } from "@/lib/dashboard-live-state";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 interface DashboardSearch {
   returnTo?: string;

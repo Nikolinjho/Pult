@@ -3,11 +3,11 @@
   "name": "resource-pagination",
   "type": "registry:ui",
   "title": "resource-pagination",
-  "description": "BB ui \"resource-pagination\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"resource-pagination\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/button",
-    "@bb/icon",
-    "@bb/shared-resize-observer"
+    "@pult/button",
+    "@pult/icon",
+    "@pult/shared-resize-observer"
   ],
   "files": [
     {

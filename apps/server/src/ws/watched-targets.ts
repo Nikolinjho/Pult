@@ -1,4 +1,4 @@
-import type { RealtimeSubscriptionTarget } from "@bb/domain";
+import type { RealtimeSubscriptionTarget } from "@pult/domain";
 
 export type WatchedTargetKind = RealtimeSubscriptionTarget["kind"];
 

@@ -1,10 +1,10 @@
-import type { ThreadEvent } from "@bb/domain";
-import { TEXT_DELTA_FLUSH_MS } from "@bb/provider-bridge-protocol/assembler";
+import type { ThreadEvent } from "@pult/domain";
+import { TEXT_DELTA_FLUSH_MS } from "@pult/provider-bridge-protocol/assembler";
 import type {
   HostDaemonEventBatchResponse,
   HostDaemonEventEnvelope,
   HostDaemonRejectedEvent,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { normalizeCaughtError, runtimeErrorLogFields } from "./error-utils.js";
 import type { HostDaemonLogger } from "./logger.js";
 import { ServerResponseError } from "./server-client.js";

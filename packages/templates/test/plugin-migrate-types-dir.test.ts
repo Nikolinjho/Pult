@@ -42,7 +42,7 @@ describe("migratePluginToPackageLayout when types/ survives the rmdir", () => {
   let rootDir: string;
 
   beforeEach(async () => {
-    rootDir = await mkdtemp(join(tmpdir(), "bb-plugin-types-dir-"));
+    rootDir = await mkdtemp(join(tmpdir(), "pult-plugin-types-dir-"));
     race.armed = false;
   });
 
@@ -56,8 +56,8 @@ describe("migratePluginToPackageLayout when types/ survives the rmdir", () => {
       join(rootDir, "package.json"),
       `${JSON.stringify(
         {
-          name: "bb-plugin-legacy",
-          bb: { server: "./server.ts" },
+          name: "pult-plugin-legacy",
+          pult: { server: "./server.ts" },
         },
         null,
         2,
@@ -68,7 +68,7 @@ describe("migratePluginToPackageLayout when types/ survives the rmdir", () => {
       `${JSON.stringify(
         {
           compilerOptions: {
-            paths: { "@get-bb/plugin-sdk": ["./types/bb-plugin-sdk.d.ts"] },
+            paths: { "@pult/plugin-sdk": ["./types/pult-plugin-sdk.d.ts"] },
           },
           include: ["server.ts", "types"],
         },
@@ -77,7 +77,7 @@ describe("migratePluginToPackageLayout when types/ survives the rmdir", () => {
       )}\n`,
     );
     await mkdir(join(rootDir, "types"), { recursive: true });
-    await writeFile(join(rootDir, "types", "bb-plugin-sdk.d.ts"), "// old\n");
+    await writeFile(join(rootDir, "types", "pult-plugin-sdk.d.ts"), "// old\n");
     race.armed = true;
 
     const result = await migratePluginToPackageLayout({
@@ -86,7 +86,7 @@ describe("migratePluginToPackageLayout when types/ survives the rmdir", () => {
       sdkInDependencies: false,
     });
 
-    expect(result.deletedFiles).toEqual(["types/bb-plugin-sdk.d.ts"]);
+    expect(result.deletedFiles).toEqual(["types/pult-plugin-sdk.d.ts"]);
     expect(result.removedTypesDir).toBe(false);
     expect(
       await stat(join(rootDir, "types")).then((s) => s.isDirectory()),

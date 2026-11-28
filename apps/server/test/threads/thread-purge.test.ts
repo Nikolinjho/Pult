@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
-import { getThread, listSweepItemFailures } from "@bb/db";
-import { threadScope } from "@bb/domain";
+import { getThread, listSweepItemFailures } from "@pult/db";
+import { threadScope } from "@pult/domain";
 import { threadPurgeSweep } from "../../src/services/threads/thread-purge.js";
 import {
   seedHostSession,

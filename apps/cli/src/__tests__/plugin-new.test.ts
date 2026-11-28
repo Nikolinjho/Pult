@@ -1,9 +1,9 @@
 import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PLUGIN_SDK_VERSION } from "@bb/domain";
-import { RESERVED_BB_CLI_COMMANDS } from "@bb/domain/plugin-cli";
-import { hostToolchain } from "@bb/process-utils";
+import { PLUGIN_SDK_VERSION } from "@pult/domain";
+import { RESERVED_PULT_CLI_COMMANDS } from "@pult/domain/plugin-cli";
+import { hostToolchain } from "@pult/process-utils";
 import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -14,9 +14,9 @@ import { installFakeNpm } from "./helpers/fake-npm.js";
 
 describe("resolveNewPluginTarget", () => {
   it.each([
-    ["hello", "bb-plugin-hello", "bb-plugin-hello"],
-    ["bb-plugin-hello", "bb-plugin-hello", "bb-plugin-hello"],
-    ["@acme/bb-plugin-hello", "@acme/bb-plugin-hello", "bb-plugin-hello"],
+    ["hello", "pult-plugin-hello", "pult-plugin-hello"],
+    ["pult-plugin-hello", "pult-plugin-hello", "pult-plugin-hello"],
+    ["@acme/pult-plugin-hello", "@acme/pult-plugin-hello", "pult-plugin-hello"],
   ])("resolves %s", (name, expectedPackageName, expectedDirectoryName) => {
     expect(resolveNewPluginTarget(name)).toEqual({
       packageName: expectedPackageName,
@@ -26,33 +26,33 @@ describe("resolveNewPluginTarget", () => {
 
   it.each([
     "Hello",
-    "bb-plugin-",
+    "pult-plugin-",
     "@acme/hello",
-    "@acme/bb-plugin-Hello",
-    "@acme/team/bb-plugin-hello",
+    "@acme/pult-plugin-Hello",
+    "@acme/team/pult-plugin-hello",
   ])("rejects %s", (name) => {
     expect(resolveNewPluginTarget(name)).toBeNull();
   });
 
-  it.each(RESERVED_BB_CLI_COMMANDS)("rejects reserved id %s", (id) => {
+  it.each(RESERVED_PULT_CLI_COMMANDS)("rejects reserved id %s", (id) => {
     expect(resolveNewPluginTarget(id)).toBeNull();
-    expect(resolveNewPluginTarget(`bb-plugin-${id}`)).toBeNull();
-    expect(resolveNewPluginTarget(`@acme/bb-plugin-${id}`)).toBeNull();
+    expect(resolveNewPluginTarget(`pult-plugin-${id}`)).toBeNull();
+    expect(resolveNewPluginTarget(`@acme/pult-plugin-${id}`)).toBeNull();
   });
 });
 
-describe.sequential("bb plugin new dependency install", () => {
+describe.sequential("pult plugin new dependency install", () => {
   const originalCwd = process.cwd();
   let workDir: string;
   let logged: string[];
   let warned: string[];
 
   beforeEach(async () => {
-    workDir = await mkdtemp(join(tmpdir(), "bb-plugin-new-"));
+    workDir = await mkdtemp(join(tmpdir(), "pult-plugin-new-"));
     process.chdir(workDir);
     await installFakeNpm(workDir);
     vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("BB_THREAD_ID", "");
+    vi.stubEnv("PULT_THREAD_ID", "");
     logged = [];
     warned = [];
     vi.spyOn(console, "log").mockImplementation((line: unknown) => {
@@ -75,7 +75,7 @@ describe.sequential("bb plugin new dependency install", () => {
     const program = new Command();
     program.exitOverride();
     registerPluginCommands(program, () => "http://localhost");
-    await program.parseAsync(["node", "bb", "plugin", "new", ...args]);
+    await program.parseAsync(["node", "pult", "plugin", "new", ...args]);
   }
 
   async function isInstalled(
@@ -90,9 +90,9 @@ describe.sequential("bb plugin new dependency install", () => {
   it("installs the packages the plugin needs to build under NODE_ENV=production", async () => {
     await runPluginNew(["prod-env"]);
 
-    expect(await isInstalled("bb-plugin-prod-env", "zod")).toBe(true);
-    expect(await isInstalled("bb-plugin-prod-env", "typescript")).toBe(true);
-    expect(await isInstalled("bb-plugin-prod-env", "clsx")).toBe(true);
+    expect(await isInstalled("pult-plugin-prod-env", "zod")).toBe(true);
+    expect(await isInstalled("pult-plugin-prod-env", "typescript")).toBe(true);
+    expect(await isInstalled("pult-plugin-prod-env", "clsx")).toBe(true);
     expect(warned).toEqual([]);
     expect(logged).toContain("Installed dependencies (npm install).");
     expect(logged).not.toContain("  npm install --include=dev");
@@ -103,21 +103,21 @@ describe.sequential("bb plugin new dependency install", () => {
       join(workDir, "package.json"),
       JSON.stringify({ name: "host", private: true, workspaces: ["*"] }),
     );
-    vi.stubEnv("BB_TEST_NPM_HOIST_TO", workDir);
+    vi.stubEnv("PULT_TEST_NPM_HOIST_TO", workDir);
 
     await runPluginNew(["hoisted"]);
 
-    expect(await isInstalled("bb-plugin-hoisted", "zod")).toBe(false);
+    expect(await isInstalled("pult-plugin-hoisted", "zod")).toBe(false);
     expect(warned).toEqual([]);
     expect(logged).toContain("Installed dependencies (npm install).");
   });
 
   it("does not report success when npm exits 0 without installing the tree", async () => {
-    vi.stubEnv("BB_TEST_NPM_ALWAYS_OMIT_DEV", "1");
+    vi.stubEnv("PULT_TEST_NPM_ALWAYS_OMIT_DEV", "1");
 
     await runPluginNew(["silent-omit"]);
 
-    expect(await isInstalled("bb-plugin-silent-omit", "typescript")).toBe(
+    expect(await isInstalled("pult-plugin-silent-omit", "typescript")).toBe(
       false,
     );
     expect(logged).not.toContain("Installed dependencies (npm install).");
@@ -127,58 +127,58 @@ describe.sequential("bb plugin new dependency install", () => {
     expect(logged).toContain("  npm install --include=dev");
   });
 
-  it("pins the scaffold to this bb's SDK version", async () => {
+  it("pins the scaffold to this Pult's SDK version", async () => {
     await runPluginNew(["pinned"]);
 
     const manifest: { devDependencies: Record<string, string> } = JSON.parse(
-      await readFile(join(workDir, "bb-plugin-pinned", "package.json"), "utf8"),
+      await readFile(join(workDir, "pult-plugin-pinned", "package.json"), "utf8"),
     );
-    expect(manifest.devDependencies["@get-bb/plugin-sdk"]).toBe(
+    expect(manifest.devDependencies["@pult/plugin-sdk"]).toBe(
       PLUGIN_SDK_VERSION,
     );
-    expect(await isInstalled("bb-plugin-pinned", "@get-bb/plugin-sdk")).toBe(
+    expect(await isInstalled("pult-plugin-pinned", "@pult/plugin-sdk")).toBe(
       true,
     );
     expect(warned).toEqual([]);
   });
 
-  it("warns, without failing, when this bb's SDK version is not on npm yet", async () => {
-    vi.stubEnv("BB_TEST_NPM_VIEW", "missing");
+  it("warns, without failing, when this Pult's SDK version is not on npm yet", async () => {
+    vi.stubEnv("PULT_TEST_NPM_VIEW", "missing");
 
     await runPluginNew(["unpublished"]);
 
     expect(logged).toContain(
-      "Created bb-plugin-unpublished/ (bb-plugin-unpublished).",
+      "Created pult-plugin-unpublished/ (pult-plugin-unpublished).",
     );
     const warnings = warned.join("\n");
     expect(warnings).toContain(
-      `@get-bb/plugin-sdk ${PLUGIN_SDK_VERSION} — this bb's SDK version — was not found on npm`,
+      `@pult/plugin-sdk ${PLUGIN_SDK_VERSION} — this Pult's SDK version — was not found on npm`,
     );
     expect(warnings).toContain("npm pack");
   });
 
   it("treats a 404 for the package itself as a positive miss", async () => {
-    vi.stubEnv("BB_TEST_NPM_VIEW", "e404");
+    vi.stubEnv("PULT_TEST_NPM_VIEW", "e404");
 
     await runPluginNew(["missing-package"]);
 
     expect(warned.join("\n")).toContain(
-      `@get-bb/plugin-sdk ${PLUGIN_SDK_VERSION} — this bb's SDK version — was not found on npm`,
+      `@pult/plugin-sdk ${PLUGIN_SDK_VERSION} — this Pult's SDK version — was not found on npm`,
     );
   });
 
   it("warns rather than failing when the registry cannot be reached", async () => {
-    vi.stubEnv("BB_TEST_NPM_VIEW", "error");
+    vi.stubEnv("PULT_TEST_NPM_VIEW", "error");
 
     await runPluginNew(["offline"]);
 
-    expect(logged).toContain("Created bb-plugin-offline/ (bb-plugin-offline).");
+    expect(logged).toContain("Created pult-plugin-offline/ (pult-plugin-offline).");
     expect(warned.join("\n")).toContain("could not reach the npm registry");
     expect(warned.join("\n")).not.toContain("was not found on npm");
   });
 
   it("passes npm's own reason through when the install fails", async () => {
-    vi.stubEnv("BB_TEST_NPM_INSTALL", "fail");
+    vi.stubEnv("PULT_TEST_NPM_INSTALL", "fail");
 
     await runPluginNew(["npm-broken"]);
 
@@ -189,7 +189,7 @@ describe.sequential("bb plugin new dependency install", () => {
   });
 
   it("keeps stderr details when a failed install also writes stdout", async () => {
-    vi.stubEnv("BB_TEST_NPM_INSTALL", "fail-noisy-stdout");
+    vi.stubEnv("PULT_TEST_NPM_INSTALL", "fail-noisy-stdout");
 
     await runPluginNew(["npm-noisy"]);
 
@@ -232,14 +232,14 @@ describe.sequential("bb plugin new dependency install", () => {
     await runPluginNew(["untracked"]);
 
     expect(logged).toContain(
-      "Created bb-plugin-untracked/ (bb-plugin-untracked).",
+      "Created pult-plugin-untracked/ (pult-plugin-untracked).",
     );
     expect(warned).toEqual([]);
     expect(errors).not.toHaveBeenCalled();
   });
 
   it("does not record plugin_creation_started inside an agent thread", async () => {
-    vi.stubEnv("BB_THREAD_ID", "thr_agent123");
+    vi.stubEnv("PULT_THREAD_ID", "thr_agent123");
     const telemetryFetch = vi.fn(async () => Response.json({ ok: true }));
     vi.stubGlobal("fetch", telemetryFetch);
 
@@ -249,7 +249,7 @@ describe.sequential("bb plugin new dependency install", () => {
     expect(telemetryFetch).not.toHaveBeenCalled();
   });
 
-  it("gives up on a bb server that never answers", async () => {
+  it("gives up on a pult server that never answers", async () => {
     let aborted = false;
     vi.stubGlobal(
       "fetch",

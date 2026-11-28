@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { createConnection, migrate, setExperiments } from "@bb/db";
+import { createConnection, migrate, setExperiments } from "@pult/db";
 import { startGatedWalCheckpointer } from "../../src/services/system/wal-checkpoint-experiment.js";
 import { NotificationHub } from "../../src/ws/hub.js";
 import { testLogger } from "../helpers/test-app.js";
@@ -19,9 +19,9 @@ async function waitForAutocheckpoint(
 }
 
 describe("startGatedWalCheckpointer", () => {
-  it("hands bb.db to the checkpoint worker only while walCheckpointWorker is on", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "bb-wal-checkpoint-experiment-"));
-    const db = createConnection(join(dir, "bb.db"));
+  it("hands pult.db to the checkpoint worker only while walCheckpointWorker is on", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "pult-wal-checkpoint-experiment-"));
+    const db = createConnection(join(dir, "pult.db"));
     migrate(db);
     const hub = new NotificationHub();
     const checkpointer = startGatedWalCheckpointer({

@@ -3,9 +3,9 @@
   "name": "pill",
   "type": "registry:ui",
   "title": "pill",
-  "description": "BB ui \"pill\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"pill\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/utils"
+    "@pult/utils"
   ],
   "files": [
     {

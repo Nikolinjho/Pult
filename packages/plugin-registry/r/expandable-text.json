@@ -3,10 +3,10 @@
   "name": "expandable-text",
   "type": "registry:ui",
   "title": "expandable-text",
-  "description": "BB ui \"expandable-text\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult ui \"expandable-text\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "registryDependencies": [
-    "@bb/shared-resize-observer",
-    "@bb/utils"
+    "@pult/shared-resize-observer",
+    "@pult/utils"
   ],
   "files": [
     {

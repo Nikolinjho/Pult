@@ -1,7 +1,7 @@
 import type {
   HostDaemonOnlineRpcRequestMessage,
   ProviderCliStatusResponse,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { describe, expect, it, vi } from "vitest";
 import {
   installHostDerivedStateBaseline,
@@ -153,7 +153,7 @@ describe("host-derived state owner", () => {
             providerId === "claude-code"
               ? [
                   {
-                    name: "BB_CLAUDE_CODE_EXECUTABLE",
+                    name: "PULT_CLAUDE_CODE_EXECUTABLE",
                     value: executable,
                     source: { plugin: "claude-pack" },
                     reason: "bundled",

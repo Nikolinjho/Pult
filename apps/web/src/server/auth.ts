@@ -7,7 +7,7 @@ import {
   session,
   user,
   verification,
-} from "@bb/connect-db";
+} from "@pult/connect-db";
 import { connectDbFromEnv } from "./connect-db.js";
 import type { Env } from "./env.js";
 import { resolveDevEmailPasswordEnabled } from "./local-auth.js";

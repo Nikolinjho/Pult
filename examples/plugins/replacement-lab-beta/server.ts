@@ -1,5 +1,5 @@
-import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import type { BbPluginApi } from "@pult/plugin-sdk";
 
-export default function replacementLabBeta(bb: BbPluginApi) {
-  bb.log.info("Replacement Lab Beta loaded");
+export default function replacementLabBeta(pult: BbPluginApi) {
+  pult.log.info("Replacement Lab Beta loaded");
 }

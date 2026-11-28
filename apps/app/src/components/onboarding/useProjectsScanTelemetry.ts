@@ -1,4 +1,4 @@
-import type { HostDiscoveredReposResponse } from "@bb/server-contract";
+import type { HostDiscoveredReposResponse } from "@pult/server-contract";
 import { isCancelledError } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { operationFailureReason } from "./onboarding-model";

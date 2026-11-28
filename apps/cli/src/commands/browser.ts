@@ -4,13 +4,13 @@ import type {
   ExperimentalDesktopBrowserImportOutcome,
   ExperimentalDesktopBrowserImportSources,
   ExperimentalDesktopBrowserScope,
-} from "@bb/sdk";
+} from "@pult/sdk";
 import {
   DESKTOP_BROWSER_IMPORT_FAILURE_COPY,
   desktopBrowserImportSourceIdSchema,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { action } from "../action.js";
-import { createCliBbSdk } from "../client.js";
+import { createCliPultSdk } from "../client.js";
 import {
   printJsonLine,
   reportCommandResult,
@@ -101,7 +101,7 @@ export function registerBrowserCommands(
   const browser = program
     .command("browser")
     .description("Experimental built-in desktop browser control");
-  const api = () => createCliBbSdk(getUrl()).experimental_desktopBrowsers;
+  const api = () => createCliPultSdk(getUrl()).experimental_desktopBrowsers;
   browser
     .command("instances")
     .description("List connected desktop windows on a host")

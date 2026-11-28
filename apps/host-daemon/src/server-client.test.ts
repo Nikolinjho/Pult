@@ -1,7 +1,7 @@
 import { AbortError } from "p-retry";
 import { describe, expect, it, vi } from "vitest";
-import type { PendingInteractionCreate } from "@bb/domain";
-import { HOST_ARTIFACT_MAX_BYTES } from "@bb/host-daemon-contract/protocol";
+import type { PendingInteractionCreate } from "@pult/domain";
+import { HOST_ARTIFACT_MAX_BYTES } from "@pult/host-daemon-contract/protocol";
 import {
   createServerClient,
   ServerResponseError,
@@ -63,13 +63,13 @@ describe("createServerClient", () => {
       getSessionId: () => "session-1",
       hostKey: "host-key",
       logger: createLogger(),
-      serverUrl: "https://bb.example.test",
+      serverUrl: "https://pult.example.test",
     });
 
     const result = client.openSession({
       hostId: "host-1",
       hostName: "Host",
-      dataDir: "/tmp/bb",
+      dataDir: "/tmp/pult",
       instanceId: "instance-1",
       localApiPort: null,
       turnCommandThreadIds: [],
@@ -92,13 +92,13 @@ describe("createServerClient", () => {
         serverUrl: "https://studio.example.test",
         toHostName: "studio",
         movedAt: 1_700_000_000_000,
-        headers: { "x-bb-connect-machine": "bbcm_new" },
+        headers: { "x-pult-connect-machine": "bbcm_new" },
       },
       expected: {
         serverUrl: "https://studio.example.test",
         toHostName: "studio",
         movedAt: 1_700_000_000_000,
-        headers: { "x-bb-connect-machine": "bbcm_new" },
+        headers: { "x-pult-connect-machine": "bbcm_new" },
       },
     },
     {
@@ -126,7 +126,7 @@ describe("createServerClient", () => {
         Response.json(
           {
             code: "server_moved",
-            message: "This bb server moved to studio",
+            message: "This pult server moved to studio",
             details,
           },
           { status: 410 },
@@ -144,7 +144,7 @@ describe("createServerClient", () => {
         client.openSession({
           hostId: "host-1",
           hostName: "Host",
-          dataDir: "/tmp/bb",
+          dataDir: "/tmp/pult",
           instanceId: "instance-1",
           localApiPort: null,
           turnCommandThreadIds: [],
@@ -164,7 +164,7 @@ describe("createServerClient", () => {
 
   it.each([
     {
-      serverHeaders: { "x-bb-connect-machine": "bbcm_machine" },
+      serverHeaders: { "x-pult-connect-machine": "bbcm_machine" },
       hasMachineCredential: true,
     },
     { serverHeaders: undefined, hasMachineCredential: false },
@@ -196,13 +196,13 @@ describe("createServerClient", () => {
         hostKey: "host-key",
         logger: createLogger(),
         ...(serverHeaders !== undefined ? { serverHeaders } : {}),
-        serverUrl: "https://bb.example.test",
+        serverUrl: "https://pult.example.test",
       });
 
       await client.openSession({
         hostId: "host-1",
         hostName: "Host",
-        dataDir: "/tmp/bb",
+        dataDir: "/tmp/pult",
         instanceId: "instance-1",
         localApiPort: 38_888,
         turnCommandThreadIds: [],
@@ -222,7 +222,7 @@ describe("createServerClient", () => {
       getSessionId: () => "session-1",
       hostKey: "host-key",
       logger: createLogger(),
-      serverUrl: "http://bb.example.test",
+      serverUrl: "http://pult.example.test",
     });
 
     await expect(
@@ -277,7 +277,7 @@ describe("createServerClient", () => {
       getSessionId: () => "session-1",
       hostKey: "host-key",
       logger: createLogger(),
-      serverUrl: "https://bb.example.test",
+      serverUrl: "https://pult.example.test",
     });
 
     const attachment = await client.fetchProjectAttachment({
@@ -305,7 +305,7 @@ describe("createServerClient", () => {
       expect(new Headers(init?.headers).get("authorization")).toBe(
         "Bearer host-key",
       );
-      expect(new Headers(init?.headers).get("x-bb-connect-machine")).toBeNull();
+      expect(new Headers(init?.headers).get("x-pult-connect-machine")).toBeNull();
       if (url.pathname === `/internal/skills/tree/${treeHash}`) {
         return new Response(JSON.stringify(manifest), { status: 200 });
       }
@@ -337,7 +337,7 @@ describe("createServerClient", () => {
       getSessionId: () => "session-1",
       hostKey: "host-key",
       logger: createLogger(),
-      serverUrl: "https://bb.example.test",
+      serverUrl: "https://pult.example.test",
     });
 
     await expect(
@@ -355,7 +355,7 @@ describe("createServerClient", () => {
     const fetchFn = vi.fn<FetchFn>(async (_input, init) => {
       const headers = new Headers(init?.headers);
       expect(headers.get("authorization")).toBe("Bearer host-key");
-      expect(headers.get("x-bb-connect-machine")).toBe("bbcm_machine");
+      expect(headers.get("x-pult-connect-machine")).toBe("bbcm_machine");
       return new Response(JSON.stringify({ treeHash, files: [] }), {
         status: 200,
       });
@@ -365,8 +365,8 @@ describe("createServerClient", () => {
       getSessionId: () => "session-1",
       hostKey: "host-key",
       logger: createLogger(),
-      serverHeaders: { "x-bb-connect-machine": "bbcm_machine" },
-      serverUrl: "https://bb.example.test",
+      serverHeaders: { "x-pult-connect-machine": "bbcm_machine" },
+      serverUrl: "https://pult.example.test",
     });
 
     await client.fetchSkillTreeManifest(treeHash);
@@ -387,7 +387,7 @@ describe("createServerClient", () => {
       getSessionId: () => "session-1",
       hostKey: "host-key",
       logger: createLogger(),
-      serverUrl: "https://bb.example.test",
+      serverUrl: "https://pult.example.test",
     });
 
     await expect(
@@ -472,7 +472,7 @@ describe("createServerClient", () => {
       getSessionId: () => "session-1",
       hostKey: "host-key",
       logger: createLogger(),
-      serverUrl: "https://bb.example.test",
+      serverUrl: "https://pult.example.test",
     });
 
     await expect(
@@ -542,7 +542,7 @@ describe("createServerClient", () => {
       getSessionId: () => "session-1",
       hostKey: "host-key",
       logger,
-      serverUrl: "https://bb.example.test",
+      serverUrl: "https://pult.example.test",
     });
 
     await expect(
@@ -586,7 +586,7 @@ describe("createServerClient", () => {
       getSessionId: () => "session-1",
       hostKey: "host-key",
       logger,
-      serverUrl: "https://bb.example.test",
+      serverUrl: "https://pult.example.test",
     });
 
     const result = client.registerInteractiveRequest(

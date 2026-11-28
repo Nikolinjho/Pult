@@ -1,5 +1,5 @@
 {
-  "name": "@bb/agent-runtime",
+  "name": "@pult/agent-runtime",
   "version": "0.0.1",
   "type": "module",
   "exports": {
@@ -25,19 +25,19 @@
     "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
-    "@bb/domain": "workspace:*",
-    "@bb/process-utils": "workspace:*",
-    "@bb/provider-bridge-protocol": "workspace:*",
-    "@bb/text-utils": "workspace:*",
+    "@pult/domain": "workspace:*",
+    "@pult/process-utils": "workspace:*",
+    "@pult/provider-bridge-protocol": "workspace:*",
+    "@pult/text-utils": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@bb/plugin-build": "workspace:*",
-    "@bb/test-helpers": "workspace:*",
-    "@bb/tsconfig": "workspace:*",
-    "@get-bb/plugin-sdk": "workspace:*",
+    "@pult/plugin-build": "workspace:*",
+    "@pult/test-helpers": "workspace:*",
+    "@pult/tsconfig": "workspace:*",
+    "@pult/plugin-sdk": "workspace:*",
     "@types/node": "^22.20.5",
-    "bb-plugin-scripted-echo-provider": "workspace:*",
+    "pult-plugin-scripted-echo-provider": "workspace:*",
     "tsrs": "0.18.0-ts7.1.0-dev.20260929",
     "tsx": "^4.23.15",
     "typescript": "npm:@typescript/typescript6@^6.0.2",

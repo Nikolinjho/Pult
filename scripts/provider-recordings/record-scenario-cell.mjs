@@ -40,12 +40,12 @@ function providerEnv(args) {
         delete env[name];
     }
   }
-  env.BB_SCENARIO_RECORD_DIR = resolve(args.raw);
-  env.BB_SCENARIO_RECORD_PROVIDER = args.provider;
-  env.BB_SCENARIO_RECORD_CELL = args.cell;
-  if (args.models) env.BB_SCENARIO_RECORD_MODELS = args.models;
+  env.PULT_SCENARIO_RECORD_DIR = resolve(args.raw);
+  env.PULT_SCENARIO_RECORD_PROVIDER = args.provider;
+  env.PULT_SCENARIO_RECORD_CELL = args.cell;
+  if (args.models) env.PULT_SCENARIO_RECORD_MODELS = args.models;
   if (args["race-trigger"])
-    env.BB_SCENARIO_RECORD_RACE_TRIGGER = args["race-trigger"];
+    env.PULT_SCENARIO_RECORD_RACE_TRIGGER = args["race-trigger"];
   return env;
 }
 
@@ -59,17 +59,17 @@ execFileSync(
     "turbo",
     "run",
     "//#ensure-native-modules",
-    "@get-bb/plugin-sdk#build",
+    "@pult/plugin-sdk#build",
     "--output-logs=errors-only",
   ],
   { cwd: repoRoot, stdio: "inherit" },
 );
 const runtimeDir = join(repoRoot, "packages/agent-runtime");
 const workspace = realpathSync(
-  mkdtempSync(join(tmpdir(), `bb-conf-${args.cell}-`)),
+  mkdtempSync(join(tmpdir(), `pult-conf-${args.cell}-`)),
 );
 const env = providerEnv(args);
-env.BB_SCENARIO_RECORD_WORKSPACE = workspace;
+env.PULT_SCENARIO_RECORD_WORKSPACE = workspace;
 const isolation = await isolateAgentState(args.provider, env, [
   workspace,
   runtimeDir,

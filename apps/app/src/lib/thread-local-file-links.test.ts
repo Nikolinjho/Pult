@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { FilePreviewLineRange } from "@bb/client-core";
-import type { WorkspaceOpenTargetId } from "@bb/host-daemon-contract";
+import type { FilePreviewLineRange } from "@pult/client-core";
+import type { WorkspaceOpenTargetId } from "@pult/host-daemon-contract";
 import { resolveThreadLocalFileLink } from "./thread-local-file-links";
 
 const WORKSPACE = { environmentId: "env_one", rootPath: "/Users/me/project" };
 const STORAGE = {
   threadId: "thr_one",
-  rootPath: "/Users/me/.bb/thread-storage/thr_one",
+  rootPath: "/Users/me/.pult/thread-storage/thr_one",
 };
 
 function resolve(

@@ -21,7 +21,7 @@ import {
   experimental_readCliVersion as readCliVersion,
   experimental_resolveExecutablePath as resolveExecutablePath,
   experimental_versionFrom as versionFrom,
-} from "@get-bb/plugin-sdk/provider-bridge";
+} from "@pult/plugin-sdk/provider-bridge";
 import { z } from "zod";
 import {
   probeClaudeInitialization,
@@ -43,7 +43,7 @@ const claudeAccountFileSchema = z.object({
 });
 
 async function claudeExecutable(env: NodeJS.ProcessEnv): Promise<string> {
-  const explicit = env.BB_CLAUDE_CODE_EXECUTABLE?.trim();
+  const explicit = env.PULT_CLAUDE_CODE_EXECUTABLE?.trim();
   if (explicit) return explicit;
   return (await resolveExecutablePath("claude", env)) ?? "claude";
 }

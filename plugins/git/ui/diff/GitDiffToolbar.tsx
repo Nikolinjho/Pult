@@ -4,14 +4,14 @@ import {
   type DiffFileFilters,
 } from "./diff-file-filters.js";
 import { useEffect, useRef } from "react";
-import { Button } from "@bb/shared-ui/button";
-import { useMeasuredValue } from "@bb/shared-ui/hooks/use-measured-value";
+import { Button } from "@pult/shared-ui/button";
+import { useMeasuredValue } from "@pult/shared-ui/hooks/use-measured-value";
 import {
   COARSE_POINTER_COMPACT_ICON_BUTTON_CLASS,
   COARSE_POINTER_COMPACT_ICON_SIZE_CLASS,
   COARSE_POINTER_COMPACT_ICON_SIZE_SHRINK_CLASS,
   COARSE_POINTER_TEXT_SM_CLASS,
-} from "@bb/shared-ui/coarse-pointer-sizing";
+} from "@pult/shared-ui/coarse-pointer-sizing";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,30 +20,30 @@ import {
   DropdownMenuLabel,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@bb/shared-ui/dropdown-menu";
-import { Icon } from "@bb/shared-ui/icon";
-import { usePointerCoarse } from "@bb/shared-ui/hooks/use-pointer-coarse";
-import { Input } from "@bb/shared-ui/input";
-import { Skeleton } from "@bb/shared-ui/skeleton";
+} from "@pult/shared-ui/dropdown-menu";
+import { Icon } from "@pult/shared-ui/icon";
+import { usePointerCoarse } from "@pult/shared-ui/hooks/use-pointer-coarse";
+import { Input } from "@pult/shared-ui/input";
+import { Skeleton } from "@pult/shared-ui/skeleton";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@bb/shared-ui/tooltip";
-import { DiffStatsTally } from "@bb/shared-ui/diff-stats-tally";
+} from "@pult/shared-ui/tooltip";
+import { DiffStatsTally } from "@pult/shared-ui/diff-stats-tally";
 import {
   formatChangeSummary,
   renderChangeSummary,
 } from "../workspace-change-summary.js";
-import type { CodeOverflowMode } from "@get-bb/plugin-sdk";
+import type { CodeOverflowMode } from "@pult/plugin-sdk";
 import type {
   CodeOverflowModeChangeHandler,
   GitDiffDisplayMode,
   GitDiffDisplayModeChangeHandler,
 } from "./git-diff-view-preferences.js";
-import { cn } from "@bb/shared-ui/lib/utils";
-import type { GitDiffStats } from "@bb/shared-ui/git-diff/parsing";
+import { cn } from "@pult/shared-ui/lib/utils";
+import type { GitDiffStats } from "@pult/shared-ui/git-diff/parsing";
 import { isNonImeKey } from "@/lib/ime-keyboard";
 
 const GIT_DIFF_SELECTOR_MENU_MIN_WIDTH = "20rem";

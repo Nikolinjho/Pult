@@ -1,6 +1,6 @@
-import { resolveBbAppRuntimeState } from "../../../packages/bb-app/src/launcher.js";
+import { resolvePultAppRuntimeState } from "../../../packages/pult-app/src/launcher.js";
 import { pathToFileURL } from "node:url";
-import { hostToolchain } from "@bb/process-utils";
+import { hostToolchain } from "@pult/process-utils";
 import { openApplicationUrl } from "./application-url.js";
 import { createDesktopLogger } from "./desktop-logger.js";
 import { randomUUID } from "node:crypto";
@@ -26,22 +26,22 @@ import {
 import {
   APP_SURFACE_DESKTOP,
   APP_SURFACE_ENV_NAME,
-} from "@bb/config/app-surface";
+} from "@pult/config/app-surface";
 import {
   appCommandIdSchema,
   type AppCommandId,
   type AppKeybindings,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
-  bbDesktopBrowserImportCookiesRequestSchema,
-  bbDesktopThemeSchema,
-  type BbDesktopInfo,
-  type BbDesktopWindowState,
-} from "@bb/desktop-contract";
+  pultDesktopBrowserImportCookiesRequestSchema,
+  pultDesktopThemeSchema,
+  type PultDesktopInfo,
+  type PultDesktopWindowState,
+} from "@pult/desktop-contract";
 import {
   serverMessageLenientSchema,
   type ClientMessage,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { z } from "zod";
 import { registerDesktopClipboardIpc } from "./desktop-clipboard.js";
 import { registerDesktopAttentionIpc } from "./desktop-attention.js";
@@ -53,11 +53,11 @@ import {
   type DesktopPathContext,
 } from "./app-paths.js";
 import {
-  resolveBbAppProcessRuntime,
-  type BbAppProcess,
-  type BbAppProcessExit,
-  startBbAppProcess,
-} from "./bb-process.js";
+  resolvePultAppProcessRuntime,
+  type PultAppProcess,
+  type PultAppProcessExit,
+  startPultAppProcess,
+} from "./pult-process.js";
 import {
   createLocalViewUrl,
   STARTUP_ACTION_CHANNEL,
@@ -76,7 +76,7 @@ import {
   writeOwnedRuntimePidFile,
 } from "./owned-runtime-supervisor.js";
 import {
-  probeBbServer,
+  probePultServer,
   waitForCompatibleServer,
   type ServerProbeResult,
 } from "./server-probe.js";
@@ -100,7 +100,7 @@ import {
 import { registerDesktopContextMenu } from "./desktop-context-menu.js";
 import {
   getDesktopVersion,
-  resolveBbDesktopPlatform,
+  resolvePultDesktopPlatform,
 } from "./desktop-platform.js";
 import {
   createPultDesktopEnvironment,
@@ -108,25 +108,25 @@ import {
   PULT_DESKTOP_NAME,
 } from "./pult-runtime.js";
 import {
-  BB_DESKTOP_GET_INFO_CHANNEL,
-  BB_DESKTOP_INFO_CHANGED_CHANNEL,
-  BB_DESKTOP_OPEN_EXTERNAL_URL_CHANNEL,
-  BB_DESKTOP_OPEN_APPLICATION_URL_CHANNEL,
-  BB_DESKTOP_SET_THEME_CHANNEL,
-  BB_DESKTOP_ZOOM_COMMAND_CHANNEL,
+  PULT_DESKTOP_GET_INFO_CHANNEL,
+  PULT_DESKTOP_INFO_CHANGED_CHANNEL,
+  PULT_DESKTOP_OPEN_EXTERNAL_URL_CHANNEL,
+  PULT_DESKTOP_OPEN_APPLICATION_URL_CHANNEL,
+  PULT_DESKTOP_SET_THEME_CHANNEL,
+  PULT_DESKTOP_ZOOM_COMMAND_CHANNEL,
 } from "./desktop-update-ipc.js";
 import {
-  BB_DESKTOP_APP_COMMAND_CHANNEL,
-  BB_DESKTOP_OPEN_WINDOW_FIND_CHANNEL,
-  BB_DESKTOP_RELOAD_WINDOW_CHANNEL,
-  BB_DESKTOP_SET_SPLIT_NAVIGATION_ENABLED_CHANNEL,
-  BB_DESKTOP_CLOSE_WINDOW_REQUEST_CHANNEL,
-  BB_DESKTOP_CLOSE_WINDOW_RESPONSE_CHANNEL,
-  BB_DESKTOP_GET_WINDOW_STATE_CHANNEL,
-  BB_DESKTOP_OPEN_NEW_TAB_CHANNEL,
-  BB_DESKTOP_OPEN_DATA_DIRECTORY_CHANNEL,
-  BB_DESKTOP_OPEN_SERVER_DAEMON_LOGS_CHANNEL,
-  BB_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
+  PULT_DESKTOP_APP_COMMAND_CHANNEL,
+  PULT_DESKTOP_OPEN_WINDOW_FIND_CHANNEL,
+  PULT_DESKTOP_RELOAD_WINDOW_CHANNEL,
+  PULT_DESKTOP_SET_SPLIT_NAVIGATION_ENABLED_CHANNEL,
+  PULT_DESKTOP_CLOSE_WINDOW_REQUEST_CHANNEL,
+  PULT_DESKTOP_CLOSE_WINDOW_RESPONSE_CHANNEL,
+  PULT_DESKTOP_GET_WINDOW_STATE_CHANNEL,
+  PULT_DESKTOP_OPEN_NEW_TAB_CHANNEL,
+  PULT_DESKTOP_OPEN_DATA_DIRECTORY_CHANNEL,
+  PULT_DESKTOP_OPEN_SERVER_DAEMON_LOGS_CHANNEL,
+  PULT_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
   CLOSE_WINDOW_REQUEST_TIMEOUT_MS,
 } from "./desktop-window-command-ipc.js";
 import {
@@ -149,19 +149,19 @@ import {
 } from "./desktop-browser-broker.js";
 import { createDesktopBrowserBrokerClient } from "./desktop-browser-broker-client.js";
 import {
-  bbDesktopBrowserTabRefSchema,
-  bbDesktopZoomCommandSchema,
-  bbDesktopWindowFindRequestSchema,
-  type BbDesktopZoomCommand,
-} from "@bb/desktop-contract";
+  pultDesktopBrowserTabRefSchema,
+  pultDesktopZoomCommandSchema,
+  pultDesktopWindowFindRequestSchema,
+  type PultDesktopZoomCommand,
+} from "@pult/desktop-contract";
 import { nextZoomFactor } from "./desktop-zoom.js";
 import {
-  BB_DESKTOP_BROWSER_TARGET_CHANNEL,
-  BB_DESKTOP_BROWSER_GET_CONTROL_CHANNEL,
-  BB_DESKTOP_BROWSER_RELEASE_CONTROL_CHANNEL,
-  BB_DESKTOP_BROWSER_LIST_IMPORT_SOURCES_CHANNEL,
-  BB_DESKTOP_BROWSER_IMPORT_COOKIES_CHANNEL,
-  BB_DESKTOP_BROWSER_OPEN_FULL_DISK_ACCESS_SETTINGS_CHANNEL,
+  PULT_DESKTOP_BROWSER_TARGET_CHANNEL,
+  PULT_DESKTOP_BROWSER_GET_CONTROL_CHANNEL,
+  PULT_DESKTOP_BROWSER_RELEASE_CONTROL_CHANNEL,
+  PULT_DESKTOP_BROWSER_LIST_IMPORT_SOURCES_CHANNEL,
+  PULT_DESKTOP_BROWSER_IMPORT_COOKIES_CHANNEL,
+  PULT_DESKTOP_BROWSER_OPEN_FULL_DISK_ACCESS_SETTINGS_CHANNEL,
 } from "./desktop-browser-ipc.js";
 import { parseDesktopSystemConfig } from "./desktop-system-config.js";
 import {
@@ -208,7 +208,7 @@ Object.assign(process.env, pultDesktopEnvironment.env);
 const OWNED_RUNTIME_STOP_TIMEOUT_MS = 6_000;
 const OWNED_RUNTIME_KILL_TIMEOUT_MS = 1_000;
 interface DesktopRuntime {
-  bbProcess: BbAppProcess | null;
+  pultProcess: PultAppProcess | null;
   ownership: RuntimeOwnership;
   serverUrl: string;
   userDataPath: string | null;
@@ -242,7 +242,7 @@ interface StartOwnedRuntimeArgs {
 }
 
 interface OwnedRuntime {
-  bbProcess: BbAppProcess;
+  pultProcess: PultAppProcess;
   runtime: DesktopRuntime;
 }
 
@@ -262,7 +262,7 @@ type StartupRaceResult =
   | ServerProbeStartupRaceResult;
 
 interface ProcessExitedStartupRaceResult {
-  exit: BbAppProcessExit;
+  exit: PultAppProcessExit;
   kind: "process-exited";
 }
 
@@ -320,7 +320,7 @@ const splitNavigationCommandsByWebContentsId = new Map<
   number,
   readonly AppCommandId[]
 >();
-let bbAppLoaded = false;
+let pultAppLoaded = false;
 let startupErrorPage: StartupErrorPage | null = null;
 let startupActionPending = false;
 let stoppingForQuit = false;
@@ -330,7 +330,7 @@ let desktopRuntimeArgs: InitializeRuntimeArgs | null = null;
 function resolveDesktopWindowUrl(args: ResolveDesktopWindowUrlArgs): string {
   const rawAppUrl = app.isPackaged
     ? undefined
-    : args.env.BB_DESKTOP_APP_URL?.trim();
+    : args.env.PULT_DESKTOP_APP_URL?.trim();
   if (rawAppUrl === undefined || rawAppUrl.length === 0) {
     return args.serverUrl;
   }
@@ -338,10 +338,10 @@ function resolveDesktopWindowUrl(args: ResolveDesktopWindowUrlArgs): string {
   try {
     parsedAppUrl = new URL(rawAppUrl);
   } catch {
-    throw new Error("BB_DESKTOP_APP_URL must be a valid URL");
+    throw new Error("PULT_DESKTOP_APP_URL must be a valid URL");
   }
   if (parsedAppUrl.protocol !== "http:" && parsedAppUrl.protocol !== "https:") {
-    throw new Error("BB_DESKTOP_APP_URL must be an http(s) URL");
+    throw new Error("PULT_DESKTOP_APP_URL must be an http(s) URL");
   }
   if (!["localhost", "127.0.0.1", "[::1]"].includes(parsedAppUrl.hostname)) {
     throw new Error("The Pult renderer must be served over loopback");
@@ -352,16 +352,16 @@ function resolveDesktopWindowUrl(args: ResolveDesktopWindowUrlArgs): string {
 function readDesktopAboutFacts(applicationName: string): DesktopAboutFacts {
   return {
     applicationName,
-    buildDate: process.env.BB_DESKTOP_BUILD_DATE ?? "",
+    buildDate: process.env.PULT_DESKTOP_BUILD_DATE ?? "",
     channel: "latest",
-    commit: process.env.BB_DESKTOP_COMMIT ?? "",
+    commit: process.env.PULT_DESKTOP_COMMIT ?? "",
     electronVersion: process.versions.electron,
     osArch: arch(),
     osRelease: release(),
     osType: osType(),
     platform: process.platform,
-    pluginSdkVersion: process.env.BB_DESKTOP_PLUGIN_SDK_VERSION ?? "",
-    version: getDesktopVersion(process.env.BB_DESKTOP_VERSION),
+    pluginSdkVersion: process.env.PULT_DESKTOP_PLUGIN_SDK_VERSION ?? "",
+    version: getDesktopVersion(process.env.PULT_DESKTOP_VERSION),
   };
 }
 
@@ -387,16 +387,16 @@ async function showAboutDialog(): Promise<void> {
   }
 }
 
-function getCurrentDesktopInfo(): BbDesktopInfo {
+function getCurrentDesktopInfo(): PultDesktopInfo {
   return {
     lastCheckedAt: null,
     latestVersion: null,
     pendingVersion: null,
-    platform: resolveBbDesktopPlatform(process.platform),
+    platform: resolvePultDesktopPlatform(process.platform),
     serverDaemonLogsAvailable: true,
     updateAvailable: false,
     updateDownloaded: false,
-    version: getDesktopVersion(process.env.BB_DESKTOP_VERSION),
+    version: getDesktopVersion(process.env.PULT_DESKTOP_VERSION),
   };
 }
 
@@ -408,7 +408,7 @@ function resolveApplicationWindow(
 
 function zoomWebContents(
   target: WebContents | null | undefined,
-  command: BbDesktopZoomCommand,
+  command: PultDesktopZoomCommand,
 ): void {
   if (!target) {
     return;
@@ -480,18 +480,18 @@ function sendDesktopInfoChanged(): void {
     if (applicationWindowWebContentsIds.has(browserWindow.webContents.id)) {
       sendToApplicationRenderer(
         browserWindow,
-        BB_DESKTOP_INFO_CHANGED_CHANNEL,
+        PULT_DESKTOP_INFO_CHANGED_CHANNEL,
         info,
       );
     } else {
-      browserWindow.webContents.send(BB_DESKTOP_INFO_CHANGED_CHANNEL, info);
+      browserWindow.webContents.send(PULT_DESKTOP_INFO_CHANGED_CHANNEL, info);
     }
   }
 }
 
 function getDesktopWindowState(
   browserWindow: Pick<DesktopBrowserWindow, "isFullScreen"> | null,
-): BbDesktopWindowState {
+): PultDesktopWindowState {
   return {
     isFullScreen: browserWindow?.isFullScreen() ?? false,
   };
@@ -499,7 +499,7 @@ function getDesktopWindowState(
 
 function getSenderDesktopWindowState(
   event: IpcMainInvokeEvent,
-): BbDesktopWindowState {
+): PultDesktopWindowState {
   return getDesktopWindowState(resolveApplicationWindow(event.sender));
 }
 
@@ -508,7 +508,7 @@ function sendDesktopWindowStateChanged(
 ): void {
   sendToApplicationRenderer(
     browserWindow as BrowserWindow,
-    BB_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
+    PULT_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
     getDesktopWindowState(browserWindow),
   );
 }
@@ -516,9 +516,9 @@ function sendDesktopWindowStateChanged(
 const desktopLogger = createDesktopLogger({ logDir: formatLogDirectory() });
 
 function resolveDataDirFromEnv(args: ResolveDataDirFromEnvArgs): string {
-  const rawDataDir = args.env.BB_DATA_DIR?.trim();
+  const rawDataDir = args.env.PULT_DATA_DIR?.trim();
   if (rawDataDir === undefined || rawDataDir.length === 0) {
-    return join(args.homeDir, ".bb");
+    return join(args.homeDir, ".pult");
   }
   if (rawDataDir === "~") {
     return args.homeDir;
@@ -539,7 +539,7 @@ function formatLogDirectory(): string {
   );
 }
 
-function formatExitResult(result: BbAppProcessExit): string {
+function formatExitResult(result: PultAppProcessExit): string {
   if (result.code !== null) {
     return `exit code ${result.code}`;
   }
@@ -575,7 +575,7 @@ function requestRendererWindowClose(browserWindow: BrowserWindow): void {
   );
   sendToApplicationRenderer(
     browserWindow,
-    BB_DESKTOP_CLOSE_WINDOW_REQUEST_CHANNEL,
+    PULT_DESKTOP_CLOSE_WINDOW_REQUEST_CHANNEL,
     null,
   );
 }
@@ -627,12 +627,12 @@ function refreshApplicationMenu(): void {
       if (browserWindow !== null) {
         sendToApplicationRenderer(
           browserWindow,
-          BB_DESKTOP_OPEN_NEW_TAB_CHANNEL,
+          PULT_DESKTOP_OPEN_NEW_TAB_CHANNEL,
           null,
         );
         sendToApplicationRenderer(
           browserWindow,
-          BB_DESKTOP_APP_COMMAND_CHANNEL,
+          PULT_DESKTOP_APP_COMMAND_CHANNEL,
           "panel.newTab",
         );
       }
@@ -642,7 +642,7 @@ function refreshApplicationMenu(): void {
       if (browserWindow !== null) {
         sendToApplicationRenderer(
           browserWindow,
-          BB_DESKTOP_APP_COMMAND_CHANNEL,
+          PULT_DESKTOP_APP_COMMAND_CHANNEL,
           "thread.new",
         );
       }
@@ -652,7 +652,7 @@ function refreshApplicationMenu(): void {
       if (browserWindow !== null) {
         sendToApplicationRenderer(
           browserWindow,
-          BB_DESKTOP_APP_COMMAND_CHANNEL,
+          PULT_DESKTOP_APP_COMMAND_CHANNEL,
           "panel.reopenClosedTab",
         );
       }
@@ -662,7 +662,7 @@ function refreshApplicationMenu(): void {
       if (browserWindow !== null) {
         sendToApplicationRenderer(
           browserWindow,
-          BB_DESKTOP_APP_COMMAND_CHANNEL,
+          PULT_DESKTOP_APP_COMMAND_CHANNEL,
           "settings.open",
         );
       }
@@ -1056,7 +1056,7 @@ async function loadWindowUrl(args: LoadWindowUrlArgs): Promise<void> {
 }
 
 async function loadLoadingView(): Promise<void> {
-  bbAppLoaded = false;
+  pultAppLoaded = false;
   await loadWindowUrl({
     url: createLocalViewUrl({
       viewModel: {
@@ -1084,7 +1084,7 @@ async function loadStartupError(args: LoadStartupErrorArgs): Promise<void> {
 }
 
 async function loadActionView(args: LoadStartupErrorArgs): Promise<void> {
-  bbAppLoaded = false;
+  pultAppLoaded = false;
   const url = createLocalViewUrl({
     viewModel: {
       actions: args.actions,
@@ -1102,8 +1102,8 @@ async function loadActionView(args: LoadStartupErrorArgs): Promise<void> {
   await loading;
 }
 
-async function loadBbApp(serverUrl: string): Promise<void> {
-  bbAppLoaded = true;
+async function loadPultApp(serverUrl: string): Promise<void> {
+  pultAppLoaded = true;
   await loadWindowUrl({ url: serverUrl });
   if (shouldOpenDevTools()) {
     desktopWindowFactory?.openDevTools();
@@ -1111,7 +1111,7 @@ async function loadBbApp(serverUrl: string): Promise<void> {
 }
 
 function shouldOpenDevTools(): boolean {
-  return process.env.BB_DESKTOP_OPEN_DEVTOOLS === "1";
+  return process.env.PULT_DESKTOP_OPEN_DEVTOOLS === "1";
 }
 
 async function createApplicationWindow(
@@ -1125,7 +1125,7 @@ async function createApplicationWindow(
     initialUrl: args.initialUrl,
     stateKey: args.stateKey,
   });
-  if (bbAppLoaded && shouldOpenDevTools()) {
+  if (pultAppLoaded && shouldOpenDevTools()) {
     browserWindow.webContents.openDevTools({ mode: "detach" });
   }
   return browserWindow;
@@ -1140,7 +1140,7 @@ async function stopOwnedRuntime(): Promise<void> {
 
   setCurrentRuntime(null);
   try {
-    await runtime.bbProcess?.stop({
+    await runtime.pultProcess?.stop({
       killSignal: "SIGKILL",
       killTimeoutMs: OWNED_RUNTIME_KILL_TIMEOUT_MS,
       signal: "SIGTERM",
@@ -1187,8 +1187,8 @@ function registerDesktopIpc(): void {
   registerDesktopWindowFocusIpc(applicationWindowWebContentsIds);
   registerDesktopAttentionIpc(applicationWindowWebContentsIds);
   registerDesktopClipboardIpc(applicationWindowWebContentsIds);
-  ipcMain.on(BB_DESKTOP_ZOOM_COMMAND_CHANNEL, (event, payload: unknown) => {
-    const parsed = bbDesktopZoomCommandSchema.safeParse(payload);
+  ipcMain.on(PULT_DESKTOP_ZOOM_COMMAND_CHANNEL, (event, payload: unknown) => {
+    const parsed = pultDesktopZoomCommandSchema.safeParse(payload);
     if (parsed.success) {
       zoomWebContents(
         resolveApplicationWindow(event.sender)?.webContents,
@@ -1196,20 +1196,20 @@ function registerDesktopIpc(): void {
       );
     }
   });
-  ipcMain.handle(BB_DESKTOP_GET_INFO_CHANNEL, () => {
+  ipcMain.handle(PULT_DESKTOP_GET_INFO_CHANNEL, () => {
     return getCurrentDesktopInfo();
   });
-  ipcMain.handle(BB_DESKTOP_GET_WINDOW_STATE_CHANNEL, (event) => {
+  ipcMain.handle(PULT_DESKTOP_GET_WINDOW_STATE_CHANNEL, (event) => {
     return getSenderDesktopWindowState(event);
   });
-  ipcMain.handle(BB_DESKTOP_OPEN_SERVER_DAEMON_LOGS_CHANNEL, async () => {
+  ipcMain.handle(PULT_DESKTOP_OPEN_SERVER_DAEMON_LOGS_CHANNEL, async () => {
     await openLocalLogs();
   });
-  ipcMain.handle(BB_DESKTOP_OPEN_DATA_DIRECTORY_CHANNEL, async () => {
+  ipcMain.handle(PULT_DESKTOP_OPEN_DATA_DIRECTORY_CHANNEL, async () => {
     await openDataDirectory();
   });
   ipcMain.on(
-    BB_DESKTOP_SET_SPLIT_NAVIGATION_ENABLED_CHANNEL,
+    PULT_DESKTOP_SET_SPLIT_NAVIGATION_ENABLED_CHANNEL,
     (event, enabled: unknown, directionalCommands: unknown) => {
       if (
         !applicationWindowWebContentsIds.has(event.sender.id) ||
@@ -1236,8 +1236,8 @@ function registerDesktopIpc(): void {
       }
     },
   );
-  ipcMain.on(BB_DESKTOP_SET_THEME_CHANNEL, (_event, payload: unknown) => {
-    const parsed = bbDesktopThemeSchema.safeParse(payload);
+  ipcMain.on(PULT_DESKTOP_SET_THEME_CHANNEL, (_event, payload: unknown) => {
+    const parsed = pultDesktopThemeSchema.safeParse(payload);
     if (!parsed.success) {
       return;
     }
@@ -1260,7 +1260,7 @@ function registerDesktopIpc(): void {
     void runStartupAction(action.data);
   });
 
-  ipcMain.on(BB_DESKTOP_CLOSE_WINDOW_RESPONSE_CHANNEL, (event, payload) => {
+  ipcMain.on(PULT_DESKTOP_CLOSE_WINDOW_RESPONSE_CHANNEL, (event, payload) => {
     const pending = pendingCloseWindowRequests.get(event.sender.id);
     if (pending !== undefined) {
       clearTimeout(pending);
@@ -1271,7 +1271,7 @@ function registerDesktopIpc(): void {
     }
   });
   ipcMain.handle(
-    BB_DESKTOP_OPEN_APPLICATION_URL_CHANNEL,
+    PULT_DESKTOP_OPEN_APPLICATION_URL_CHANNEL,
     async (event, value: unknown) => {
       const owner = resolveApplicationWindow(event.sender);
       if (
@@ -1285,7 +1285,7 @@ function registerDesktopIpc(): void {
   );
 
   ipcMain.on(
-    BB_DESKTOP_OPEN_EXTERNAL_URL_CHANNEL,
+    PULT_DESKTOP_OPEN_EXTERNAL_URL_CHANNEL,
     (_event, payload: unknown) => {
       const url = resolveDesktopExternalUrl(payload);
       if (url !== null) {
@@ -1337,7 +1337,7 @@ function registerDesktopBrowserWindowLifecycle({
 async function spawnOwnedRuntime(
   args: StartOwnedRuntimeArgs,
 ): Promise<OwnedRuntime> {
-  const bbProcess = startBbAppProcess({
+  const pultProcess = startPultAppProcess({
     bridgePath: args.bridgePath,
     cwd: homedir(),
     env: {
@@ -1345,7 +1345,7 @@ async function spawnOwnedRuntime(
       [APP_SURFACE_ENV_NAME]: APP_SURFACE_DESKTOP,
     },
     logLineLimit: PROCESS_LOG_LINE_LIMIT,
-    runtime: resolveBbAppProcessRuntime({
+    runtime: resolvePultAppProcessRuntime({
       env: process.env,
       isPackaged: app.isPackaged,
       platform: process.platform,
@@ -1353,35 +1353,35 @@ async function spawnOwnedRuntime(
     }),
   });
   const runtime: DesktopRuntime = {
-    bbProcess,
+    pultProcess,
     ownership: "spawned",
     serverUrl: args.serverUrl,
     userDataPath: args.userDataPath,
   };
   await writeOwnedRuntimePidFile({
     bridgePath: args.bridgePath,
-    pid: bbProcess.pid,
+    pid: pultProcess.pid,
     serverUrl: args.serverUrl,
     userDataPath: args.userDataPath,
   });
   setCurrentRuntime(runtime);
-  void bbProcess.exit.then(() => {
+  void pultProcess.exit.then(() => {
     void clearOwnedRuntimePidFile({ userDataPath: args.userDataPath });
   });
-  return { bbProcess, runtime };
+  return { pultProcess, runtime };
 }
 
-function reportOwnedRuntimeExit({ bbProcess, runtime }: OwnedRuntime): void {
-  void bbProcess.exit.then((exit) => {
+function reportOwnedRuntimeExit({ pultProcess, runtime }: OwnedRuntime): void {
+  void pultProcess.exit.then((exit) => {
     if (quitting || currentRuntime !== runtime) {
       return;
     }
     setCurrentRuntime(null);
     void loadStartupError({
-      details: `The Electron-owned bb-app process stopped with ${formatExitResult(
+      details: `The Electron-owned pult-app process stopped with ${formatExitResult(
         exit,
       )}.`,
-      logs: bbProcess.logs.text(),
+      logs: pultProcess.logs.text(),
       actions: [],
       title: "Pult stopped",
     });
@@ -1389,11 +1389,11 @@ function reportOwnedRuntimeExit({ bbProcess, runtime }: OwnedRuntime): void {
 }
 
 async function waitForOwnedRuntimeReady(
-  bbProcess: BbAppProcess,
+  pultProcess: PultAppProcess,
 ): Promise<void> {
   let timer: NodeJS.Timeout | undefined;
   const result = await Promise.race([
-    bbProcess.ready.then(() => "ready" as const),
+    pultProcess.ready.then(() => "ready" as const),
     new Promise<"timed-out">((resolveTimeout) => {
       timer = setTimeout(() => resolveTimeout("timed-out"), STARTUP_TIMEOUT_MS);
     }),
@@ -1401,7 +1401,7 @@ async function waitForOwnedRuntimeReady(
   clearTimeout(timer);
   if (result === "timed-out") {
     desktopLogger.warn(
-      `[desktop] bb-app did not report this computer connected within ${STARTUP_TIMEOUT_MS}ms; opening bb anyway`,
+      `[desktop] pult-app did not report this computer connected within ${STARTUP_TIMEOUT_MS}ms; opening Pult anyway`,
     );
   }
 }
@@ -1410,7 +1410,7 @@ async function startOwnedRuntime(
   args: StartOwnedRuntimeArgs,
 ): Promise<DesktopRuntime | null> {
   const ownedRuntime = await spawnOwnedRuntime(args);
-  const { bbProcess, runtime } = ownedRuntime;
+  const { pultProcess, runtime } = ownedRuntime;
 
   const raceResult = await Promise.race<StartupRaceResult>([
     waitForCompatibleServer({
@@ -1419,11 +1419,11 @@ async function startOwnedRuntime(
       timeoutMs: STARTUP_TIMEOUT_MS,
     }).then(async (result) => {
       if (result.kind === "compatible") {
-        await waitForOwnedRuntimeReady(bbProcess);
+        await waitForOwnedRuntimeReady(pultProcess);
       }
       return { kind: "server-probe", result };
     }),
-    bbProcess.exit.then((exit) => ({
+    pultProcess.exit.then((exit) => ({
       exit,
       kind: "process-exited",
     })),
@@ -1432,10 +1432,10 @@ async function startOwnedRuntime(
   if (raceResult.kind === "process-exited") {
     setCurrentRuntime(null);
     await loadStartupError({
-      details: `bb-app exited before the server was ready with ${formatExitResult(
+      details: `pult-app exited before the server was ready with ${formatExitResult(
         raceResult.exit,
       )}.`,
-      logs: bbProcess.logs.text(),
+      logs: pultProcess.logs.text(),
       actions: [{ id: "retry", label: "Try again" }],
       title: "Could not start Pult",
     });
@@ -1450,9 +1450,9 @@ async function startOwnedRuntime(
   await loadStartupError({
     details:
       raceResult.result.kind === "incompatible"
-        ? `Port ${args.serverUrl} is responding, but it does not look like bb: ${raceResult.result.reason}.`
-        : `Timed out waiting for bb at ${args.serverUrl}: ${raceResult.result.reason}.`,
-    logs: bbProcess.logs.text(),
+        ? `Port ${args.serverUrl} is responding, but it does not look like Pult: ${raceResult.result.reason}.`
+        : `Timed out waiting for Pult at ${args.serverUrl}: ${raceResult.result.reason}.`,
+    logs: pultProcess.logs.text(),
     actions: [{ id: "retry", label: "Try again" }],
     title: "Could not start Pult",
   });
@@ -1467,7 +1467,7 @@ interface InitializeRuntimeArgs {
 }
 
 async function initializeRuntime(args: InitializeRuntimeArgs): Promise<void> {
-  const existingProbe = await probeBbServer({
+  const existingProbe = await probePultServer({
     serverUrl: args.serverUrl,
     timeoutMs: ATTACH_PROBE_TIMEOUT_MS,
   });
@@ -1490,12 +1490,12 @@ async function initializeRuntime(args: InitializeRuntimeArgs): Promise<void> {
       return;
     }
     setCurrentRuntime({
-      bbProcess: null,
+      pultProcess: null,
       ownership: "attached",
       serverUrl: existingProbe.serverUrl,
       userDataPath: null,
     });
-    await loadBbApp(
+    await loadPultApp(
       resolveDesktopWindowUrl({
         env: process.env,
         serverUrl: existingProbe.serverUrl,
@@ -1508,7 +1508,7 @@ async function initializeRuntime(args: InitializeRuntimeArgs): Promise<void> {
 
   if (existingProbe.kind === "incompatible") {
     await loadStartupError({
-      details: `Port ${args.serverUrl} is already in use, but it is not a compatible bb server: ${existingProbe.reason}.`,
+      details: `Port ${args.serverUrl} is already in use, but it is not a compatible pult server: ${existingProbe.reason}.`,
       logs: "",
       actions: [{ id: "retry", label: "Try again" }],
       title: "Port conflict",
@@ -1522,7 +1522,7 @@ async function initializeRuntime(args: InitializeRuntimeArgs): Promise<void> {
     userDataPath: args.userDataPath,
   });
   if (runtime !== null) {
-    await loadBbApp(
+    await loadPultApp(
       resolveDesktopWindowUrl({
         env: process.env,
         serverUrl: runtime.serverUrl,
@@ -1639,14 +1639,14 @@ async function runDesktopApp(): Promise<void> {
   );
   const {
     context: { serverUrl },
-  } = await resolveBbAppRuntimeState({
+  } = await resolvePultAppRuntimeState({
     entrypointUrl: pathToFileURL(bridgePath).href,
     env: process.env,
     homeDir: homedir(),
     options: { help: false },
     serverUrlMode: "local",
   });
-  assertPathExists({ label: "bb-app bridge", path: bridgePath });
+  assertPathExists({ label: "pult-app bridge", path: bridgePath });
   assertPathExists({
     label: "log viewer preload script",
     path: resolvedLogViewerPreloadPath,
@@ -1680,21 +1680,21 @@ async function runDesktopApp(): Promise<void> {
     logger: desktopLogger,
     preloadPath: findBarPreloadPath,
   });
-  ipcMain.on(BB_DESKTOP_OPEN_WINDOW_FIND_CHANNEL, (event, payload: unknown) => {
+  ipcMain.on(PULT_DESKTOP_OPEN_WINDOW_FIND_CHANNEL, (event, payload: unknown) => {
     if (
       !applicationWindowWebContentsIds.has(event.sender.id) ||
       event.senderFrame !== event.sender.mainFrame
     ) {
       return;
     }
-    const parsed = bbDesktopWindowFindRequestSchema.safeParse(payload);
+    const parsed = pultDesktopWindowFindRequestSchema.safeParse(payload);
     const browserWindow = resolveApplicationWindow(event.sender);
     if (!parsed.success || browserWindow === null) {
       return;
     }
     desktopFindViewManager?.open(browserWindow, parsed.data);
   });
-  ipcMain.on(BB_DESKTOP_RELOAD_WINDOW_CHANNEL, (event) => {
+  ipcMain.on(PULT_DESKTOP_RELOAD_WINDOW_CHANNEL, (event) => {
     if (
       !applicationWindowWebContentsIds.has(event.sender.id) ||
       event.senderFrame !== event.sender.mainFrame
@@ -1718,7 +1718,7 @@ async function runDesktopApp(): Promise<void> {
       }
       sendToApplicationRenderer(
         browserWindow,
-        BB_DESKTOP_APP_COMMAND_CHANNEL,
+        PULT_DESKTOP_APP_COMMAND_CHANNEL,
         command,
       );
     },
@@ -1763,17 +1763,17 @@ async function runDesktopApp(): Promise<void> {
     browserImport: browserImportService,
   });
   ipcMain.handle(
-    BB_DESKTOP_BROWSER_LIST_IMPORT_SOURCES_CHANNEL,
+    PULT_DESKTOP_BROWSER_LIST_IMPORT_SOURCES_CHANNEL,
     async (event) => {
       if (!applicationWindowWebContentsIds.has(event.sender.id)) return null;
       return { sources: await browserImportService.listSources() };
     },
   );
   ipcMain.handle(
-    BB_DESKTOP_BROWSER_IMPORT_COOKIES_CHANNEL,
+    PULT_DESKTOP_BROWSER_IMPORT_COOKIES_CHANNEL,
     async (event, payload: unknown) => {
       const parsed =
-        bbDesktopBrowserImportCookiesRequestSchema.safeParse(payload);
+        pultDesktopBrowserImportCookiesRequestSchema.safeParse(payload);
       if (
         !parsed.success ||
         !applicationWindowWebContentsIds.has(event.sender.id)
@@ -1791,7 +1791,7 @@ async function runDesktopApp(): Promise<void> {
     },
   );
   ipcMain.on(
-    BB_DESKTOP_BROWSER_OPEN_FULL_DISK_ACCESS_SETTINGS_CHANNEL,
+    PULT_DESKTOP_BROWSER_OPEN_FULL_DISK_ACCESS_SETTINGS_CHANNEL,
     (event) => {
       if (
         !applicationWindowWebContentsIds.has(event.sender.id) ||
@@ -1803,15 +1803,15 @@ async function runDesktopApp(): Promise<void> {
       );
     },
   );
-  ipcMain.handle(BB_DESKTOP_BROWSER_TARGET_CHANNEL, (event) => {
+  ipcMain.handle(PULT_DESKTOP_BROWSER_TARGET_CHANNEL, (event) => {
     return applicationWindowWebContentsIds.has(event.sender.id)
       ? (desktopBrowserBroker?.getTarget(event.sender.id) ?? null)
       : null;
   });
   ipcMain.handle(
-    BB_DESKTOP_BROWSER_GET_CONTROL_CHANNEL,
+    PULT_DESKTOP_BROWSER_GET_CONTROL_CHANNEL,
     (event, payload: unknown) => {
-      const parsed = bbDesktopBrowserTabRefSchema.safeParse(payload);
+      const parsed = pultDesktopBrowserTabRefSchema.safeParse(payload);
       return parsed.success &&
         applicationWindowWebContentsIds.has(event.sender.id)
         ? (desktopBrowserBroker?.getControl(
@@ -1822,9 +1822,9 @@ async function runDesktopApp(): Promise<void> {
     },
   );
   ipcMain.on(
-    BB_DESKTOP_BROWSER_RELEASE_CONTROL_CHANNEL,
+    PULT_DESKTOP_BROWSER_RELEASE_CONTROL_CHANNEL,
     (event, payload: unknown) => {
-      const parsed = bbDesktopBrowserTabRefSchema.safeParse(payload);
+      const parsed = pultDesktopBrowserTabRefSchema.safeParse(payload);
       if (
         parsed.success &&
         applicationWindowWebContentsIds.has(event.sender.id)

@@ -1,10 +1,10 @@
-import { changedMessageSchema, type ThreadChangedMessage } from "@bb/domain";
+import { changedMessageSchema, type ThreadChangedMessage } from "@pult/domain";
 import {
   archiveThread,
   getSessionById,
   getThread,
   markThreadDeleted,
-} from "@bb/db";
+} from "@pult/db";
 import { HOST_RECONNECT_GRACE_MS } from "../../src/constants.js";
 import { describe, expect, it, vi } from "vitest";
 import {

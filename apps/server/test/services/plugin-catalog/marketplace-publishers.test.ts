@@ -19,7 +19,7 @@ function publisherLabels(
 describe("marketplace publisher labels", () => {
   it("names each marketplace by its own display name", () => {
     const labels = publisherLabels([
-      { marketplaceName: "bb-community", displayName: "BB Community" },
+      { marketplaceName: "bb-community", displayName: "Pult Community" },
       { marketplaceName: "acme", displayName: "Acme Plugins" },
     ]);
 
@@ -30,7 +30,7 @@ describe("marketplace publisher labels", () => {
         catalogMarketplaceName: "bb-community",
         labels,
       }),
-    ).toBe("BB Community");
+    ).toBe("Pult Community");
     expect(
       pluginPublisherLabel({
         sourceKind: "npm",
@@ -41,9 +41,9 @@ describe("marketplace publisher labels", () => {
     ).toBe("Acme Plugins");
   });
 
-  it("refuses a reserved label to a marketplace that is not BB's", () => {
+  it("refuses a reserved label to a marketplace that is not Pult's", () => {
     const labels = publisherLabels([
-      { marketplaceName: "acme", displayName: "BB Official" },
+      { marketplaceName: "acme", displayName: "Pult Official" },
     ]);
 
     expect(
@@ -57,20 +57,20 @@ describe("marketplace publisher labels", () => {
     expect(
       marketplacePublisherLabel({
         marketplaceName: "acme",
-        displayName: "BB Community",
+        displayName: "Pult Community",
       }),
     ).toBe("acme");
     expect(
       marketplacePublisherLabel({
         marketplaceName: "bb-community",
-        displayName: "BB Community",
+        displayName: "Pult Community",
       }),
-    ).toBe("BB Community");
+    ).toBe("Pult Community");
   });
 
   it("указывает Пульт для встроенного плагина, установленного из каталога", () => {
     const labels = publisherLabels([
-      { marketplaceName: "bb-community", displayName: "BB Community" },
+      { marketplaceName: "bb-community", displayName: "Pult Community" },
     ]);
 
     expect(
@@ -104,7 +104,7 @@ describe("marketplace publisher labels", () => {
     ).toBeNull();
   });
 
-  it("does not reuse BB Official for the marketplace bb curates", () => {
-    expect(BUNDLED_CURATED_MARKETPLACE.displayName).toBe("BB Community");
+  it("does not reuse Pult Official for the marketplace Pult curates", () => {
+    expect(BUNDLED_CURATED_MARKETPLACE.displayName).toBe("Pult Community");
   });
 });

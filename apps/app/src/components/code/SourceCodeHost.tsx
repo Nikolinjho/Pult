@@ -1,19 +1,19 @@
 import { PluginReplacementSlot } from "@/components/plugin/PluginReplacementSlot";
-import { BbSourceCodeSplit } from "./BbSourceCodeSplit";
+import { PultSourceCodeSplit } from "./PultSourceCodeSplit";
 import { useSourceCodeRendererReplacement } from "./codeRendererProvider";
 import {
   DEFAULT_CODE_OVERFLOW,
-  type BbSourceCodeProps,
+  type PultSourceCodeProps,
 } from "./code-rendering";
 
 const SOURCE_CODE_RENDERER_SLOT_KIND = "sourceCodeRenderer";
 
 interface SourceCodeHostProps extends Omit<
-  BbSourceCodeProps,
+  PultSourceCodeProps,
   "overflow" | "highlightedLines"
 > {
-  overflow?: BbSourceCodeProps["overflow"];
-  highlightedLines?: BbSourceCodeProps["highlightedLines"];
+  overflow?: PultSourceCodeProps["overflow"];
+  highlightedLines?: PultSourceCodeProps["highlightedLines"];
 }
 
 export function SourceCodeHost({
@@ -29,7 +29,7 @@ export function SourceCodeHost({
   const replacement = useSourceCodeRendererReplacement();
 
   const original = (
-    <BbSourceCodeSplit
+    <PultSourceCodeSplit
       content={content}
       path={path}
       cacheKey={cacheKey}

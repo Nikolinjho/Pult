@@ -1,4 +1,4 @@
-import type { TimelineRow } from "@bb/server-contract";
+import type { TimelineRow } from "@pult/server-contract";
 import { describe, expect, it } from "vitest";
 import {
   getThreadTimeline,

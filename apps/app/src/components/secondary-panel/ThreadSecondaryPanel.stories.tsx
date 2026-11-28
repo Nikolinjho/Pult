@@ -6,8 +6,8 @@ import {
   type SecondaryPanelFixedTab,
   type SecondaryPanelRenderableTab,
 } from "./ThreadSecondaryPanel";
-import { Icon } from "@bb/shared-ui/icon";
-import { TooltipProvider } from "@bb/shared-ui/tooltip";
+import { Icon } from "@pult/shared-ui/icon";
+import { TooltipProvider } from "@pult/shared-ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import {
@@ -24,7 +24,7 @@ import {
   serializeSidebarSplitState,
   sidebarSplitStorageKey,
 } from "./sidebarSplitLayout";
-import type { WorkspaceFile } from "@bb/server-contract";
+import type { WorkspaceFile } from "@pult/server-contract";
 import { StoryCard, StoryRow } from "../../../.ladle/story-card";
 import {
   ThreadMetadataContent,

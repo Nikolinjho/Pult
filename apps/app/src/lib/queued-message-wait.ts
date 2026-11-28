@@ -3,8 +3,8 @@ import {
   type QueuedMessagePayload,
   type QueuedMessageWaitingOn,
   type ThreadStatus,
-} from "@bb/domain";
-import type { IconName } from "@bb/shared-ui/icon";
+} from "@pult/domain";
+import type { IconName } from "@pult/shared-ui/icon";
 import { formatScheduledTime } from "@/lib/relative-time";
 
 const SUPERSEDED_WAIT_LINE = "Not sent · a newer message was sent after it";
@@ -165,7 +165,7 @@ export function describeQueuedMessageWait(
     case "interaction":
       return "Waiting for your reply";
     case "app-update":
-      return "Sending after bb restarts to update";
+      return "Sending after Pult restarts to update";
     case "plugin":
       return `Held by ${args.pluginDisplayName ?? args.waitingOn.pluginId} · ${args.waitingOn.reason}`;
   }

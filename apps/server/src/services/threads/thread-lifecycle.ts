@@ -30,17 +30,17 @@ import {
   markThreadStorageDeleted,
   requestThreadPurge,
   type TurnStartDeadlineCandidate,
-} from "@bb/db";
+} from "@pult/db";
 import {
   STALE_TURN_ERROR_CODE,
   STEER_UNCONFIRMED_ERROR_CODE,
   TURN_START_UNCONFIRMED_ERROR_CODE,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import type {
   ProvisioningTranscriptEntry,
   Thread,
   ThreadStatus,
-} from "@bb/domain";
+} from "@pult/domain";
 import type {
   LoggedPendingInteractionWorkSessionDeps,
   LoggedWorkSessionDeps,

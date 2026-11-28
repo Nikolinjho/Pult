@@ -1,4 +1,4 @@
-import { getThread } from "@bb/db";
+import { getThread } from "@pult/db";
 import { afterEach, expect, it, vi } from "vitest";
 import { dispatchTurnDuringReprovision } from "../../src/services/threads/thread-turn-dispatch.js";
 import { readThreadProvisionContext } from "../../src/services/threads/thread-startup-store.js";
@@ -11,7 +11,7 @@ import {
   seedThread,
 } from "../helpers/seed.js";
 import { withTestHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -27,7 +27,7 @@ it("leaves reprovision unstarted when dispatch admission rejects the request", a
       status: "error",
       path: "/tmp/rejected-reprovision",
       environmentProviderId: "personal-workspace",
-      environmentProviderPluginId: "bb-plugin-environment-personal-workspace",
+      environmentProviderPluginId: "pult-plugin-environment-personal-workspace",
       isGitRepo: false,
     });
     const thread = seedThread(harness.deps, {

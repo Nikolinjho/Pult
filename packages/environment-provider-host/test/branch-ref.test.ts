@@ -16,7 +16,7 @@ import {
 const roots: string[] = [];
 
 async function fixtureRoot(): Promise<string> {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "bb-branch-ref-"));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "pult-branch-ref-"));
   roots.push(root);
   return root;
 }

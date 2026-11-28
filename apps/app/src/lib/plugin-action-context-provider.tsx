@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
-import type { ExperimentalPluginActionContext } from "@get-bb/plugin-sdk";
+import type { ExperimentalPluginActionContext } from "@pult/plugin-sdk";
 import {
   getFocusedAppNavigationSurface,
   type ResolvedAppNavigationHostCapabilities,

@@ -1,9 +1,9 @@
-import { experimental_sliceUtf16Head as sliceUtf16Head } from "@get-bb/plugin-sdk";
+import { experimental_sliceUtf16Head as sliceUtf16Head } from "@pult/plugin-sdk";
 import {
   experimental_hostToolchain as hostToolchain,
   experimental_execHostFile,
   experimental_spawnHostProcess as spawn,
-} from "@get-bb/plugin-sdk/process";
+} from "@pult/plugin-sdk/process";
 import type { ChildProcess } from "node:child_process";
 import { delimiter, dirname, isAbsolute, join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
@@ -26,10 +26,10 @@ const SCRIPT_STOP_WAIT_MS = 3_000;
 const SCRIPT_INTERRUPTED_REASON =
   "interrupted: the automations plugin stopped before the script finished";
 
-let verifiedBbPath: string | null = null;
+let verifiedPultPath: string | null = null;
 
-const BB_NOT_INJECTED_WARNING =
-  "[bb] warning: could not locate the bb CLI, so `bb` is not on PATH for this script.";
+const PULT_NOT_INJECTED_WARNING =
+  "[pult] warning: could not locate the pult CLI, so `pult` is not on PATH for this script.";
 
 async function commandWorks(command: string, args: string[]): Promise<boolean> {
   try {
@@ -48,27 +48,27 @@ async function isDirectory(candidate: string): Promise<boolean> {
   }
 }
 
-async function resolveBbBinary(
+async function resolvePultBinary(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<string | null> {
-  const candidate = hostToolchain.resolve("bb", { env });
+  const candidate = hostToolchain.resolve("pult", { env });
   if (candidate === null) return null;
-  if (candidate === verifiedBbPath) return candidate;
+  if (candidate === verifiedPultPath) return candidate;
   if (!(await commandWorks(candidate, ["--version"]))) return null;
-  verifiedBbPath = candidate;
+  verifiedPultPath = candidate;
   return candidate;
 }
 
 export function scriptPathEnv(
-  bbPath: string | null,
+  pultPath: string | null,
   inheritedPath: string | undefined,
 ): string {
   const basePath = inheritedPath ?? "";
-  if (bbPath === null || !isAbsolute(bbPath)) {
+  if (pultPath === null || !isAbsolute(pultPath)) {
     return basePath;
   }
-  const bbDir = dirname(bbPath);
-  return basePath.length > 0 ? `${bbDir}${delimiter}${basePath}` : bbDir;
+  const pultDir = dirname(pultPath);
+  return basePath.length > 0 ? `${pultDir}${delimiter}${basePath}` : pultDir;
 }
 
 export function isWakeAgentSuppressed(output: string): boolean {
@@ -347,19 +347,19 @@ export async function executeStoredScript(args: {
   });
   const interpreter =
     args.interpreter ?? resolveDefaultInterpreter(args.scriptFile);
-  const bbPath = await resolveBbBinary();
-  const warning = bbPath === null ? `${BB_NOT_INJECTED_WARNING}\n` : "";
+  const pultPath = await resolvePultBinary();
+  const warning = pultPath === null ? `${PULT_NOT_INJECTED_WARNING}\n` : "";
   const scriptEnv: NodeJS.ProcessEnv = {
     ...process.env,
     ...(args.env ?? {}),
-    PATH: scriptPathEnv(bbPath, process.env.PATH),
-    BB_SERVER_URL: args.serverUrl,
-    BB_PROJECT_ID: args.projectId,
-    BB_AUTOMATION_ID: args.automationId,
-    BB_AUTOMATION_RUN_ID: args.runId,
+    PATH: scriptPathEnv(pultPath, process.env.PATH),
+    PULT_SERVER_URL: args.serverUrl,
+    PULT_PROJECT_ID: args.projectId,
+    PULT_AUTOMATION_ID: args.automationId,
+    PULT_AUTOMATION_RUN_ID: args.runId,
   };
-  if (bbPath !== null) {
-    scriptEnv.BB_CLI = bbPath;
+  if (pultPath !== null) {
+    scriptEnv.PULT_CLI = pultPath;
   }
   await mkdir(scriptsRoot(args.pluginDataDir), { recursive: true });
   if (!(await isDirectory(args.workingDir))) {

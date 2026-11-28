@@ -19,7 +19,7 @@ import {
   type PendingInteractionRow,
   type DbNotifier,
   type DbTransaction,
-} from "@bb/db";
+} from "@pult/db";
 import { NotificationBuffer } from "../lib/notification-buffer.js";
 import {
   isApprovalPendingInteractionPayload,
@@ -37,8 +37,8 @@ import {
   type PendingInteractionResolution,
   type Thread,
   type ThreadChangeMetadata,
-} from "@bb/domain";
-import type { HostDaemonCommand } from "@bb/host-daemon-contract";
+} from "@pult/domain";
+import type { HostDaemonCommand } from "@pult/host-daemon-contract";
 import type { CommandResultReportForType } from "../../internal/command-result-side-effects.js";
 import { ApiError } from "../../errors.js";
 import type {
@@ -46,7 +46,7 @@ import type {
   LoggedWorkSessionDeps,
   ServerLogger,
 } from "../../types.js";
-import type { PluginInteractionRequest } from "@get-bb/plugin-sdk";
+import type { PluginInteractionRequest } from "@pult/plugin-sdk";
 import { productionErrorLogFields } from "../lib/error-log-fields.js";
 import {
   threadEnvironmentUnavailableDetails,

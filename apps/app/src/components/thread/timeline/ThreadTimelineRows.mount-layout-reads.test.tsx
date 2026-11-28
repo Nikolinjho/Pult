@@ -4,7 +4,7 @@ import { act, cleanup, render } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
-import type { TimelineRow } from "@bb/server-contract";
+import type { TimelineRow } from "@pult/server-contract";
 import { BottomAnchoredScrollBody } from "@/components/ui/bottom-anchored-scroll-body";
 import { installFakeFlowLayout } from "@/test/fake-flow-layout";
 import { conversationRow, toolRow } from "@/test/fixtures/thread-timeline-rows";

@@ -3,7 +3,7 @@ import type {
   OnboardingFailureDetail,
   SystemProviderState,
   TerminalSession,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   operationFailureReason,
   resolveSignInCommand,

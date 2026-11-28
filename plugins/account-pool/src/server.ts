@@ -12,7 +12,7 @@ import {
 } from "./upstream-transport.js";
 import path from "node:path";
 import { z } from "zod";
-import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import type { BbPluginApi } from "@pult/plugin-sdk";
 import { registerPoolCli } from "./cli.js";
 import {
   accountPoolConfigSchema,
@@ -77,7 +77,7 @@ const PROVIDER_ROUTING_ENV: Record<PoolProvider, readonly string[]> = {
     "ANTHROPIC_BASE_URL",
     "ANTHROPIC_AUTH_TOKEN",
     "CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST",
-    "BB_CLAUDE_MODELS_URL",
+    "PULT_CLAUDE_MODELS_URL",
   ],
   codex: ["CODEX_OPENAI_BASE_URL", "CODEX_POOL_AUTH_TOKEN"],
 };
@@ -95,17 +95,17 @@ export function helloResponse(): Response {
 export function createAccountPoolPlugin(
   options: AccountPoolPluginOptions = {},
 ) {
-  return async function accountPoolPlugin(bb: BbPluginApi): Promise<void> {
+  return async function accountPoolPlugin(pult: BbPluginApi): Promise<void> {
     const storedConfig = z
       .record(z.string(), z.unknown())
-      .parse((await bb.storage.kv.get("config")) ?? {});
+      .parse((await pult.storage.kv.get("config")) ?? {});
     const hasRemovedSettings =
       "cacheMissDebug" in storedConfig || "cacheMissMinTokens" in storedConfig;
     delete storedConfig.cacheMissDebug;
     delete storedConfig.cacheMissMinTokens;
     let currentSettings = accountPoolConfigSchema.parse(storedConfig);
     if (hasRemovedSettings) {
-      await bb.storage.kv.set("config", currentSettings);
+      await pult.storage.kv.set("config", currentSettings);
     }
     const config: AccountPoolConfigController = {
       get: () => currentSettings,
@@ -115,41 +115,41 @@ export function createAccountPoolPlugin(
           ...currentSettings,
           ...update,
         });
-        await bb.storage.kv.set("config", next);
+        await pult.storage.kv.set("config", next);
         currentSettings = next;
-        bb.realtime.publish(ACCOUNT_POOL_CONFIG_CHANGED, {});
+        pult.realtime.publish(ACCOUNT_POOL_CONFIG_CHANGED, {});
         return next;
       },
     };
     const secretDir = path.join(
-      bb.storage.experimental_directory(),
+      pult.storage.experimental_directory(),
       "accounts",
     );
     await moveAccountSecretFiles(
       path.join(
-        bb.server.experimental_dataDir,
+        pult.server.experimental_dataDir,
         "plugins",
-        bb.pluginId,
+        pult.pluginId,
         "secrets",
         "accounts",
       ),
       secretDir,
     );
-    const accounts = new AccountStore(bb.storage.kv, secretDir);
+    const accounts = new AccountStore(pult.storage.kv, secretDir);
     await accounts.initialize();
     const now = options.now ?? Date.now;
     const hubTokens = new HubTokenStore(secretDir, now);
     await hubTokens.initialize();
-    const enrolledHosts = await bb.sdk.hosts.list();
+    const enrolledHosts = await pult.sdk.hosts.list();
     await hubTokens.prune(enrolledHosts.map((host) => host.id));
-    const routing = new RoutingStore(bb.storage.kv, now);
+    const routing = new RoutingStore(pult.storage.kv, now);
     const parentPool = readParentPool(options.env ?? process.env);
     const proxyingParent = (): ParentPool | null =>
       parentPool !== null && currentSettings.parentMode === "proxy"
         ? parentPool
         : null;
-    const db = bb.storage.database();
-    bb.storage.migrate(db, QUOTA_MIGRATIONS);
+    const db = pult.storage.database();
+    pult.storage.migrate(db, QUOTA_MIGRATIONS);
     const quotas = new QuotaStore(db);
     const transport =
       options.fetch === undefined ? createUpstreamTransport() : null;
@@ -171,19 +171,19 @@ export function createAccountPoolPlugin(
       maxAffinityBindings: options.maxAffinityBindings,
       getParentRoute: proxyingParent,
       onUpstreamError: (provider, error) =>
-        bb.log.warn(
+        pult.log.warn(
           `Account Pooler ${provider} transport failed: ${transportErrorCode(error)}.`,
         ),
       onAccountsChanged: () =>
-        bb.realtime.publish(ACCOUNT_POOL_ACCOUNTS_CHANGED, {}),
+        pult.realtime.publish(ACCOUNT_POOL_ACCOUNTS_CHANGED, {}),
       onOAuthRefresh: (provider, accountId, outcome, detail) => {
         const message = `Account Pooler ${provider} account ${accountId} OAuth refresh ${outcome}: ${detail}`;
-        if (outcome === "succeeded") bb.log.info(message);
-        else bb.log.warn(message);
+        if (outcome === "succeeded") pult.log.info(message);
+        else pult.log.warn(message);
       },
     });
     if (transport !== null) {
-      bb.onDispose(async () => {
+      pult.onDispose(async () => {
         await hub.stop();
         await transport.destroy();
       });
@@ -199,7 +199,7 @@ export function createAccountPoolPlugin(
               ? {}
               : { ttlMs: options.availabilityTtlMs }),
             onError: (error) =>
-              bb.log.warn(
+              pult.log.warn(
                 `Account Pooler could not read parent availability: ${error instanceof Error ? error.message : String(error)}.`,
               ),
           });
@@ -217,11 +217,11 @@ export function createAccountPoolPlugin(
       hub,
       hubTokens,
       routing,
-      () => bb.sdk.hosts.list(),
+      () => pult.sdk.hosts.list(),
       async (hostId) =>
-        (await bb.sdk.system.providerStates({ hostId })).providers,
+        (await pult.sdk.system.providerStates({ hostId })).providers,
       now,
-      () => bb.realtime.publish(ACCOUNT_POOL_ACCOUNTS_CHANGED, {}),
+      () => pult.realtime.publish(ACCOUNT_POOL_ACCOUNTS_CHANGED, {}),
       (accountId) => hub.refreshUsage(accountId, true),
       parentStatus,
     );
@@ -246,8 +246,8 @@ export function createAccountPoolPlugin(
         operations.addCodexOAuth(authenticated, target),
     });
     if ((await accounts.list()).every((account) => !account.enabled)) {
-      bb.status.needsConfiguration(
-        "Add and enable a Claude or Codex account with `bb pool account add`.",
+      pult.status.needsConfiguration(
+        "Add and enable a Claude or Codex account with `pult pool account add`.",
       );
     }
     const routedProviderSchema = z.enum(["claude", "codex"]);
@@ -260,10 +260,10 @@ export function createAccountPoolPlugin(
       requestId: string;
     }): Promise<RetryAvailability> => {
       const provider = routedProviderSchema.safeParse(
-        await bb.storage.kv.get(`retry-route:${input.threadId}`),
+        await pult.storage.kv.get(`retry-route:${input.threadId}`),
       );
       if (!provider.success) return { kind: "not-routed" };
-      const events = await bb.sdk.threads.events.list({
+      const events = await pult.sdk.threads.events.list({
         threadId: input.threadId,
         types: ["client/turn/requested"],
         order: "desc",
@@ -277,7 +277,7 @@ export function createAccountPoolPlugin(
         modelFamily(request.data.execution.model),
       );
     };
-    bb.rpc.register(
+    pult.rpc.register(
       retryAvailabilityContract,
       { [retryAvailabilityMethod]: retryAvailability },
       {
@@ -286,12 +286,12 @@ export function createAccountPoolPlugin(
           "Account Pooler retry availability for routed failed turns.",
       },
     );
-    registerUsageSource(bb, hub);
-    bb.rpc.register(
+    registerUsageSource(pult, hub);
+    pult.rpc.register(
       accountPoolRpcContract,
       createRpcHandlers(operations, login, codexLogin, config),
     );
-    registerPoolCli(bb, operations, login, codexLogin, config);
+    registerPoolCli(pult, operations, login, codexLogin, config);
     const canServe = async (provider: PoolProvider): Promise<boolean> => {
       if (!(await operations.isRoutingEnabled(provider))) return false;
       if (proxyingParent() !== null && availability !== null) {
@@ -303,7 +303,7 @@ export function createAccountPoolPlugin(
       {
         name: PARENT_URL_ENV,
         value: { serverPath: HUB_BASE_PATH },
-        reason: "Account Pooler hub for nested bb servers on this machine",
+        reason: "Account Pooler hub for nested Pult servers on this machine",
       },
       {
         name: PARENT_TOKEN_ENV,
@@ -316,7 +316,7 @@ export function createAccountPoolPlugin(
         name,
         value: "",
         reason:
-          "Account Pooler is isolated from the parent bb server's pool on this instance",
+          "Account Pooler is isolated from the parent pult server's pool on this instance",
       }));
     const contributeFor =
       (
@@ -330,7 +330,7 @@ export function createAccountPoolPlugin(
         if (!bypassed && (await canServe(provider))) {
           const token = await hubTokens.forHost(context.hostId);
           if (threadId !== null) {
-            await bb.storage.kv.set(`retry-route:${threadId}`, provider);
+            await pult.storage.kv.set(`retry-route:${threadId}`, provider);
             if (provider === "claude") {
               await routing.recordRouted(threadId, context.hostId);
             }
@@ -338,7 +338,7 @@ export function createAccountPoolPlugin(
           return [...(await serving(token)), ...markerEntries(token)];
         }
         if (threadId !== null) {
-          await bb.storage.kv.delete(`retry-route:${threadId}`);
+          await pult.storage.kv.delete(`retry-route:${threadId}`);
         }
         return parentPool === null ? [] : neutralized(provider);
       };
@@ -361,10 +361,10 @@ export function createAccountPoolPlugin(
             statusMessage:
               proxyingParent() === null
                 ? "Credentials are provided by the Account Pooler hub."
-                : "Credentials are proxied to the parent bb server's Account Pooler.",
+                : "Credentials are proxied to the parent pult server's Account Pooler.",
           }
         : null;
-    bb.providers.experimental_contributeEnv(
+    pult.providers.experimental_contributeEnv(
       "claude-code",
       contributeFor("claude", async (token) => [
         {
@@ -396,18 +396,18 @@ export function createAccountPoolPlugin(
             "Claude Code limits Opus to a 200k context window behind a custom base URL; the hub forwards to Anthropic's API",
         },
         {
-          name: "BB_CLAUDE_MODELS_URL",
+          name: "PULT_CLAUDE_MODELS_URL",
           value: { serverPath: `${HUB_BASE_PATH}${CLAUDE_MODELS_ROUTE}` },
           reason:
-            "Claude Code lists only its cached models behind a custom base URL; bb lists the pooled accounts' models from the hub",
+            "Claude Code lists only its cached models behind a custom base URL; Pult lists the pooled accounts' models from the hub",
         },
         ...(await subscriptionCacheEntries()),
       ]),
     );
-    bb.providers.experimental_contributeEnvHealth("claude-code", () =>
+    pult.providers.experimental_contributeEnvHealth("claude-code", () =>
       proxiedHealth("claude"),
     );
-    bb.providers.experimental_contributeEnv(
+    pult.providers.experimental_contributeEnv(
       "codex",
       contributeFor("codex", async (token) => [
         {
@@ -422,14 +422,14 @@ export function createAccountPoolPlugin(
         },
       ]),
     );
-    bb.providers.experimental_contributeEnvHealth("codex", () =>
+    pult.providers.experimental_contributeEnvHealth("codex", () =>
       proxiedHealth("codex"),
     );
-    bb.onDispose(async () => {
+    pult.onDispose(async () => {
       codexLogin.dispose();
       let timer: ReturnType<typeof setTimeout> | null = null;
       try {
-        const inspection = inspectDisableState(bb, operations);
+        const inspection = inspectDisableState(pult, operations);
         const timeout = new Promise<typeof DISPOSE_INSPECTION_TIMEOUT>(
           (resolve) => {
             timer = setTimeout(
@@ -441,12 +441,12 @@ export function createAccountPoolPlugin(
         );
         const result = await Promise.race([inspection, timeout]);
         if (result === DISPOSE_INSPECTION_TIMEOUT) {
-          bb.log.debug("Account Pooler disable inspection timed out.");
+          pult.log.debug("Account Pooler disable inspection timed out.");
           return;
         }
-        if (result !== null) bb.log.warn(result);
+        if (result !== null) pult.log.warn(result);
       } catch (error) {
-        bb.log.debug(
+        pult.log.debug(
           `Account Pooler disable inspection skipped: ${error instanceof Error ? error.message : String(error)}`,
         );
       } finally {
@@ -454,7 +454,7 @@ export function createAccountPoolPlugin(
       }
     });
     for (const route of ["/v1/messages", "/v1/messages/count_tokens"]) {
-      bb.http.route(
+      pult.http.route(
         "POST",
         route,
         (context) => hub.handle(context.req.raw, "claude", route),
@@ -467,26 +467,26 @@ export function createAccountPoolPlugin(
       "/v1/images/edits",
       "/v1/alpha/search",
     ]) {
-      bb.http.route(
+      pult.http.route(
         "POST",
         route,
         (context) => hub.handle(context.req.raw, "codex", route),
         { auth: "none" },
       );
     }
-    bb.http.route(
+    pult.http.route(
       "GET",
       CLAUDE_MODELS_ROUTE,
       (context) => hub.handle(context.req.raw, "claude", CLAUDE_MODELS_ROUTE),
       { auth: "none" },
     );
-    bb.http.route(
+    pult.http.route(
       "GET",
       "/v1/models",
       (context) => hub.handle(context.req.raw, "codex", "/v1/models"),
       { auth: "none" },
     );
-    bb.http.route(
+    pult.http.route(
       "GET",
       AVAILABILITY_PATH,
       async (context) => {
@@ -502,7 +502,7 @@ export function createAccountPoolPlugin(
       },
       { auth: "none" },
     );
-    bb.http.route(
+    pult.http.route(
       "GET",
       "/retry-availability",
       async (context) => {
@@ -520,27 +520,27 @@ export function createAccountPoolPlugin(
       },
       { auth: "none" },
     );
-    bb.http.route("HEAD", "/api/hello", () => helloResponse(), {
+    pult.http.route("HEAD", "/api/hello", () => helloResponse(), {
       auth: "none",
     });
-    bb.background.service("hub", {
+    pult.background.service("hub", {
       start: (signal) => hub.start(signal),
     });
   };
 }
 
 async function inspectDisableState(
-  bb: BbPluginApi,
+  pult: BbPluginApi,
   operations: PoolOperations,
 ): Promise<string | null> {
-  const installed = await bb.sdk.plugins.list();
+  const installed = await pult.sdk.plugins.list();
   const disabled =
-    installed.plugins.find((plugin) => plugin.id === bb.pluginId)?.enabled ===
+    installed.plugins.find((plugin) => plugin.id === pult.pluginId)?.enabled ===
     false;
   if (!disabled) return null;
   const warnings = await operations.routedThreadsWithoutLocalLogin();
   if (warnings.length === 0) return null;
-  return `Account Pooler disabled with ${warnings.length} recently routed thread${warnings.length === 1 ? "" : "s"} on machines without a local Claude login. Run bb pool status before disabling to inspect them.`;
+  return `Account Pooler disabled with ${warnings.length} recently routed thread${warnings.length === 1 ? "" : "s"} on machines without a local Claude login. Run Pult pool status before disabling to inspect them.`;
 }
 
 export default createAccountPoolPlugin();

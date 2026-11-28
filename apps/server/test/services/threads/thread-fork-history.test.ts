@@ -11,13 +11,13 @@ import {
   noopNotifier,
   upsertHost,
   type DbConnection,
-} from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
+} from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
 import {
   encodeClientTurnRequestIdNumber,
   threadScope,
   turnScope,
-} from "@bb/domain";
+} from "@pult/domain";
 import { copyForkSourceHistory } from "../../../src/services/threads/thread-fork-history.js";
 import { discardInterruptedForkHistoryCopies } from "../../../src/services/threads/thread-create.js";
 import { withTestHarness } from "../../helpers/test-app.js";

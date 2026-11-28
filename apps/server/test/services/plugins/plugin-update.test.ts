@@ -1,5 +1,5 @@
 import { registerPluginUpdateRoutes } from "../../../src/routes/plugin-update-jobs.js";
-import { pluginUpdateJobResponseSchema } from "@bb/server-contract";
+import { pluginUpdateJobResponseSchema } from "@pult/server-contract";
 import { createPluginUpdateJobs } from "../../../src/services/plugins/plugin-update-jobs.js";
 import { execFile } from "node:child_process";
 import { cpSync } from "node:fs";
@@ -41,9 +41,9 @@ import {
   upsertInstalledPlugin,
   upsertPluginMarketplace,
   type DbConnection,
-} from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
-import type { Logger } from "@bb/logger";
+} from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
+import type { Logger } from "@pult/logger";
 import { registerPluginRoutes } from "../../../src/routes/plugins.js";
 import { createPluginInstallJobs } from "../../../src/services/plugins/plugin-install-jobs.js";
 import { createPluginCatalogService } from "../../../src/services/plugin-catalog/plugin-catalog-service.js";
@@ -70,17 +70,17 @@ async function git(cwd: string, args: string[]): Promise<string> {
 async function commitPlugin(
   repo: string,
   version: string,
-  engines?: { bb?: string; bbPluginSdk?: string },
+  engines?: { pult?: string; bbPluginSdk?: string },
   serverSource?: string,
 ): Promise<string> {
   await mkdir(repo, { recursive: true });
   await writeFile(
     join(repo, "package.json"),
     JSON.stringify({
-      name: "bb-plugin-updater",
+      name: "pult-plugin-updater",
       version,
       ...(engines ? { engines } : {}),
-      bb: {
+      pult: {
         name: "Updater fixture",
         description: "Plugin update fixture.",
         branding: { icon: "Zap" },
@@ -91,7 +91,7 @@ async function commitPlugin(
   await writeFile(
     join(repo, "server.ts"),
     serverSource ??
-      `export default function plugin(bb: any) { bb.log.info(${JSON.stringify(version)}); }`,
+      `export default function plugin(pult: any) { pult.log.info(${JSON.stringify(version)}); }`,
   );
   await git(repo, ["add", "-A"]);
   await git(repo, ["commit", "-qm", version]);
@@ -101,7 +101,7 @@ async function commitPlugin(
 let seedDir: string;
 
 beforeAll(async () => {
-  seedDir = await mkdtemp(join(tmpdir(), "bb-plugin-update-seeds-"));
+  seedDir = await mkdtemp(join(tmpdir(), "pult-plugin-update-seeds-"));
   const seedRepo = join(seedDir, "repo");
   await mkdir(seedRepo, { recursive: true });
   await git(seedRepo, ["init", "-q", "-b", "main"]);
@@ -117,9 +117,9 @@ beforeAll(async () => {
   await writeFile(
     join(tagged, "package.json"),
     JSON.stringify({
-      name: "bb-plugin-tagged",
+      name: "pult-plugin-tagged",
       version: "1.0.0",
-      bb: {
+      pult: {
         name: "Tagged fixture",
         description: "Tagged release fixture.",
         branding: { icon: "Zap" },
@@ -129,7 +129,7 @@ beforeAll(async () => {
   );
   await writeFile(
     join(tagged, "server.ts"),
-    `export default function plugin(bb: any) { bb.log.info("tagged"); }`,
+    `export default function plugin(pult: any) { pult.log.info("tagged"); }`,
   );
   await git(tagged, ["add", "-A"]);
   await git(tagged, ["commit", "-qm", "1.0.0"]);
@@ -151,7 +151,7 @@ async function createPluginUpdateFixture(
   } = {},
 ) {
   const db = createMigratedConnection();
-  const workDir = await mkdtemp(join(tmpdir(), "bb-plugin-update-"));
+  const workDir = await mkdtemp(join(tmpdir(), "pult-plugin-update-"));
   const repo = join(workDir, "repo");
   cpSync(join(seedDir, "repo"), repo, { recursive: true });
   let materializationCount = 0;
@@ -265,7 +265,7 @@ describe("plugin update scheduling", () => {
         notifySystem: () => {},
       },
       logger,
-      dataDir: join(tmpdir(), "bb-plugin-update-empty-test"),
+      dataDir: join(tmpdir(), "pult-plugin-update-empty-test"),
       appVersion: "1.0.0",
       stabilizationWindowMs: 0,
       scheduleUpdateCheck: (delayMs) => {
@@ -300,7 +300,7 @@ describe("plugin update scheduling", () => {
         notifySystem,
       },
       logger,
-      dataDir: join(tmpdir(), "bb-plugin-update-frozen-test"),
+      dataDir: join(tmpdir(), "pult-plugin-update-frozen-test"),
       appVersion: "1.0.0",
       stabilizationWindowMs: 0,
       scheduleUpdateCheck: (delayMs, onElapsed) => {
@@ -338,7 +338,7 @@ describe("plugin update scheduling", () => {
     const HOUR = 60 * 60 * 1_000;
     const schedulingDb = createMigratedConnection();
     const schedulingWorkDir = await mkdtemp(
-      join(tmpdir(), "bb-plugin-update-scheduling-"),
+      join(tmpdir(), "pult-plugin-update-scheduling-"),
     );
     let clock = Date.now();
     let service: PluginService | undefined;
@@ -375,7 +375,7 @@ describe("plugin update scheduling", () => {
     });
 
     const upsertNpmRow = (id: string) => {
-      const packageName = `bb-plugin-${id}`;
+      const packageName = `pult-plugin-${id}`;
       upsertInstalledPlugin(schedulingDb, {
         id,
         source: `npm:${packageName}`,
@@ -654,10 +654,10 @@ describe("plugin update service and routes", () => {
       statusDetail: null,
     };
     for (const packageName of [
-      "bb-plugin-offline-registry",
-      "bb-plugin-healthy-registry",
+      "pult-plugin-offline-registry",
+      "pult-plugin-healthy-registry",
     ]) {
-      const id = packageName.replace("bb-plugin-", "");
+      const id = packageName.replace("pult-plugin-", "");
       upsertInstalledPlugin(db, {
         id,
         source: `npm:${packageName}`,
@@ -743,7 +743,7 @@ describe("plugin update service and routes", () => {
   it("reports legacy retired-marketplace installs as unavailable without fetching", async () => {
     upsertInstalledPlugin(db, {
       id: "legacy-marketplace",
-      source: "npm:bb-plugin-legacy-marketplace@^0.2.0",
+      source: "npm:pult-plugin-legacy-marketplace@^0.2.0",
       provenance: {
         kind: "catalog",
         marketplace: "bb-community",
@@ -751,9 +751,9 @@ describe("plugin update service and routes", () => {
       },
       sourceIntent: {
         kind: "npm",
-        packageName: "bb-plugin-legacy-marketplace",
+        packageName: "pult-plugin-legacy-marketplace",
         registry:
-          "https://api.github.com/repos/ymichael/bb/releases?bb-source=github-release&tag-template=plugin-legacy-v%7Bversion%7D&asset-template=bb-plugin-legacy-%7Bversion%7D.tgz",
+          "https://api.github.com/repos/ymichael/pult/releases?pult-source=github-release&tag-template=plugin-legacy-v%7Bversion%7D&asset-template=pult-plugin-legacy-%7Bversion%7D.tgz",
         requestedSpec: "^0.2.0",
         specKind: "range",
       },
@@ -851,7 +851,7 @@ describe("plugin update service and routes", () => {
     const serviceCrash = new Promise<void>((_resolve, reject) => {
       rejectService = reject;
     });
-    vi.stubGlobal("__bbPluginStabilizationCrash", serviceCrash);
+    vi.stubGlobal("__pultPluginStabilizationCrash", serviceCrash);
     await service.stop();
     service = createPluginService({
       bundledPlugins: [],
@@ -881,9 +881,9 @@ describe("plugin update service and routes", () => {
       repo,
       "1.1.0",
       undefined,
-      `export default function plugin(bb: any) {
-        bb.background.service("unstable", { async start() {
-          await (globalThis as any).__bbPluginStabilizationCrash;
+      `export default function plugin(pult: any) {
+        pult.background.service("unstable", { async start() {
+          await (globalThis as any).__pultPluginStabilizationCrash;
         }});
       }`,
     );
@@ -949,10 +949,10 @@ describe("plugin update service and routes", () => {
       undefined,
       `
         import { writeFileSync } from "node:fs";
-        export default async function plugin(bb: any) {
-          const database = bb.storage.database();
+        export default async function plugin(pult: any) {
+          const database = pult.storage.database();
           database.prepare("UPDATE restart_state SET value = ?").run("new-db");
-          await bb.storage.kv.set("restart-cursor", "new-kv");
+          await pult.storage.kv.set("restart-cursor", "new-kv");
           writeFileSync(${JSON.stringify(secretPath)}, "changed-secret");
           throw new Error("restart rollback candidate failed");
         }
@@ -1055,7 +1055,7 @@ describe("plugin update service and routes", () => {
       kind: "direct",
     },
   ): void {
-    const packageName = `bb-plugin-${id}`;
+    const packageName = `pult-plugin-${id}`;
     upsertInstalledPlugin(db, {
       id,
       source: `npm:${packageName}`,
@@ -1350,7 +1350,7 @@ describe.concurrent("independent plugin update contracts", () => {
         service.applyUpdate("tagged", { range: "^1.0.0" }),
       ).resolves.toMatchObject({
         ok: false,
-        error: expect.stringContaining("bb does not downgrade plugins"),
+        error: expect.stringContaining("Pult does not downgrade plugins"),
       });
       expect(getInstalledPluginRegistration(db, "tagged")).toMatchObject({
         sourceGitRange: "^2.0.0",
@@ -1406,7 +1406,7 @@ describe.concurrent("independent plugin update contracts", () => {
       ).resolves.toEqual({
         ok: false,
         error:
-          "update refused: the release changed after you reviewed it; you reviewed 2.0.0, and bb now resolves 2.1.0. Review 2.1.0 before updating",
+          "update refused: the release changed after you reviewed it; you reviewed 2.0.0, and Pult now resolves 2.1.0. Review 2.1.0 before updating",
       });
       expect(getInstalledPluginRegistration(db, "tagged")).toMatchObject({
         sourceGitRange: "^1.0.0",
@@ -1509,7 +1509,7 @@ describe.concurrent("independent plugin update contracts", () => {
       });
       await writeFile(
         join(tagged, "server.ts"),
-        'export default function plugin(bb: any) { bb.log.info("fixed"); }',
+        'export default function plugin(pult: any) { pult.log.info("fixed"); }',
       );
       const fixedCommit = await releaseTag(tagged, "v2.1.0");
 
@@ -1693,10 +1693,10 @@ describe.concurrent("independent plugin update contracts", () => {
       await writeFile(
         join(tagged, "package.json"),
         JSON.stringify({
-          name: "bb-plugin-tagged",
+          name: "pult-plugin-tagged",
           version: "1.2.0",
-          engines: { bb: ">=99.0.0" },
-          bb: {
+          engines: { pult: ">=99.0.0" },
+          pult: {
             name: "Tagged fixture",
             description: "Tagged release fixture.",
             branding: { icon: "Zap" },
@@ -1741,10 +1741,10 @@ describe.concurrent("independent plugin update contracts", () => {
       await writeFile(
         join(tagged, "package.json"),
         JSON.stringify({
-          name: "bb-plugin-tagged",
+          name: "pult-plugin-tagged",
           version: "1.1.0",
-          engines: { bb: ">=99.0.0" },
-          bb: {
+          engines: { pult: ">=99.0.0" },
+          pult: {
             name: "Tagged fixture",
             description: "Tagged release fixture.",
             branding: { icon: "Zap" },
@@ -1856,7 +1856,7 @@ describe.concurrent("independent plugin update contracts", () => {
         repo,
         "1.2.0",
         undefined,
-        "export default function plugin(bb: any) { this is not valid typescript",
+        "export default function plugin(pult: any) { this is not valid typescript",
       );
 
       const results = await service.checkForUpdates("updater");
@@ -1941,7 +1941,7 @@ describe.concurrent("independent plugin update contracts", () => {
       await installUpdater();
       const installedCommit = await git(repo, ["rev-parse", "HEAD"]);
       const incompatibleCommit = await commitPlugin(repo, "2.0.0", {
-        bb: ">=99.0.0",
+        pult: ">=99.0.0",
       });
       const checkResponse = await app.request("/plugins/updates/check", {
         method: "POST",
@@ -1955,7 +1955,7 @@ describe.concurrent("independent plugin update contracts", () => {
             outcome: "incompatible",
             blocked: {
               version: incompatibleCommit,
-              reasons: [expect.stringContaining("requires bb >=99.0.0")],
+              reasons: [expect.stringContaining("requires Pult >=99.0.0")],
             },
           },
         ],
@@ -2077,9 +2077,9 @@ describe.concurrent("independent plugin update contracts", () => {
         await writeFile(
           join(nestedRoot, "package.json"),
           JSON.stringify({
-            name: "bb-plugin-nested-updater",
+            name: "pult-plugin-nested-updater",
             version,
-            bb: {
+            pult: {
               name: "Nested updater fixture",
               description: "Nested plugin update fixture.",
               branding: { icon: "Zap" },
@@ -2090,7 +2090,7 @@ describe.concurrent("independent plugin update contracts", () => {
         await writeFile(
           join(nestedRoot, "server.ts"),
           serverSource ??
-            `export default function plugin(bb: any) { bb.log.info(${JSON.stringify(version)}); }`,
+            `export default function plugin(pult: any) { pult.log.info(${JSON.stringify(version)}); }`,
         );
         await git(repo, ["add", "-A"]);
         await git(repo, ["commit", "-qm", `nested ${version}`]);

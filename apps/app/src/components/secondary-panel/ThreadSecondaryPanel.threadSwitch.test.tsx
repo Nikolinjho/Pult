@@ -4,8 +4,8 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PanelGroup } from "react-resizable-panels";
-import { TooltipProvider } from "@bb/shared-ui/tooltip";
-import type { ThreadTabsResponse } from "@bb/server-contract";
+import { TooltipProvider } from "@pult/shared-ui/tooltip";
+import type { ThreadTabsResponse } from "@pult/server-contract";
 import {
   createPluginFixedPanelTab,
   createThreadInfoFixedPanelTab,

@@ -6,14 +6,14 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ThreadQueuedMessage } from "@bb/domain";
+import type { ThreadQueuedMessage } from "@pult/domain";
 import type { QueuedMessageEditRequest } from "@/components/promptbox/banner/LazyQueuedMessagesList";
-import type { PromptDraftState } from "@bb/client-core";
+import type { PromptDraftState } from "@pult/client-core";
 import {
   arePromptDraftStatesEqual,
   isPromptDraftEmpty,
   queuedInputToDraft,
-} from "@bb/client-core";
+} from "@pult/client-core";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import type { InlineComposerDraftSession } from "./useActiveComposerDraft";
 import { useQueuedMessageEditHold } from "./useQueuedMessageEditHold";

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { formatDiffStatsText } from "@bb/thread-view";
-import { DiffStatsTally } from "@bb/shared-ui/diff-stats-tally";
+import { formatDiffStatsText } from "@pult/thread-view";
+import { DiffStatsTally } from "@pult/shared-ui/diff-stats-tally";
 
 export interface WorkspaceChangedFileStatus {
   path: string;

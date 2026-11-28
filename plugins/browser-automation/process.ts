@@ -4,7 +4,7 @@ import { join } from "node:path";
 import {
   experimental_hostToolchain as hostToolchain,
   experimental_spawnHostProcess as spawn,
-} from "@get-bb/plugin-sdk/process";
+} from "@pult/plugin-sdk/process";
 
 const supervisor = `
 const { spawn } = require('node:child_process');
@@ -84,7 +84,7 @@ export async function execute(
   signal: AbortSignal,
 ): Promise<string> {
   signal.throwIfAborted();
-  const dir = await mkdtemp(join(tmpdir(), "bb-devbrowser-"));
+  const dir = await mkdtemp(join(tmpdir(), "pult-devbrowser-"));
   const path = join(dir, "stdout");
   const file = await open(path, "w", 0o600);
   let stdoutBytes = 0;

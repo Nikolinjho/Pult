@@ -1,6 +1,6 @@
-import { experimental_BbHttpError } from "@get-bb/plugin-sdk";
+import { experimental_BbHttpError } from "@pult/plugin-sdk";
 import { describe, expect, it, vi } from "vitest";
-import { createFakePluginHost } from "@get-bb/plugin-sdk/testing";
+import { createFakePluginHost } from "@pult/plugin-sdk/testing";
 import { createScriptRunScope } from "./script-runner.js";
 import plugin from "./server.js";
 import { createAutomationService } from "./service.js";
@@ -70,15 +70,15 @@ async function createHost(
       },
     },
   });
-  await plugin(host.bb as unknown as Parameters<typeof plugin>[0]);
+  await plugin(host.pult as unknown as Parameters<typeof plugin>[0]);
   return host;
 }
 
 function createService(host: Awaited<ReturnType<typeof createHost>>) {
   return createAutomationService({
-    bb: host.bb as never,
-    db: host.bb.storage.database(),
-    pluginDataDir: "/tmp/bb-automations-read-failure-test",
+    pult: host.pult as never,
+    db: host.pult.storage.database(),
+    pluginDataDir: "/tmp/pult-automations-read-failure-test",
     scriptRuns: createScriptRunScope(),
   });
 }
@@ -239,7 +239,7 @@ describe("target threads whose last turn failed", () => {
       input: [
         {
           type: "text",
-          text: `[bb automation due:${first.id}]\n\nrun the check`,
+          text: `[Pult automation due:${first.id}]\n\nrun the check`,
         },
       ],
     });

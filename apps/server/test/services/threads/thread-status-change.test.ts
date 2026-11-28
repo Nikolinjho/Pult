@@ -10,8 +10,8 @@ import {
   openSession,
   upsertHost,
   type DbConnection,
-} from "@bb/db";
-import { createMigratedConnection } from "@bb/db/testing";
+} from "@pult/db";
+import { createMigratedConnection } from "@pult/db/testing";
 import {
   changedMessageSchema,
   formatClientTurnRequestIdSuffix,
@@ -20,7 +20,7 @@ import {
   type PromptInput,
   type ThreadChangedMessage,
   type ThreadStatus,
-} from "@bb/domain";
+} from "@pult/domain";
 import { moveThreadStatus } from "../../helpers/thread-status.js";
 import { NotificationHub } from "../../../src/ws/hub.js";
 import { createMockHubSocket } from "../../helpers/mock-hub-socket.js";

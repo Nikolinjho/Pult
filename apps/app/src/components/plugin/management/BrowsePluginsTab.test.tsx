@@ -21,7 +21,7 @@ import { LocationProbe } from "@/test/location-probe";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
 import { makeInstalledPlugin } from "@/test/fixtures/plugins";
 import { BrowsePluginsTab } from "./BrowsePluginsTab";
-import { CompactViewportOverrideProvider } from "@bb/shared-ui/hooks/use-compact-viewport";
+import { CompactViewportOverrideProvider } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { PLUGINS_BROWSE_DESCRIPTION } from "../plugins-collection-copy";
 
 vi.mock("@/components/plugin/PluginNewThreadComposer", () => ({
@@ -45,14 +45,14 @@ const MEMORY_ENTRY: PluginCatalogSearchEntry = {
   publishedAt: "2026-08-20T00:00:00Z",
   source: "builtin:memory",
   repositoryUrl: null,
-  marketplace: "bb-official",
+  marketplace: "pult-official",
   marketplaceDisplayName: "Bundled with Pult",
-  publisherKey: "bb-official",
+  publisherKey: "pult-official",
   publisherLabel: "Bundled with Pult",
   official: true,
   listings: [],
   author: {
-    name: "BB",
+    name: "Pult",
     github: "get-bb",
     url: "https://github.com/get-bb",
   },
@@ -676,7 +676,7 @@ describe("BrowsePluginsTab", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "New plugin" }));
     expect((await screen.findByTestId("inline-composer")).textContent).toBe(
-      "Create a new bb plugin that ",
+      "Create a new pult plugin that ",
     );
     fireEvent.click(
       screen.getByText(
@@ -711,7 +711,7 @@ describe("BrowsePluginsTab", () => {
       expect.objectContaining({
         entryId: "memory",
         pluginId: "memory",
-        marketplace: "bb-official",
+        marketplace: "pult-official",
         publisherLabel: "Bundled with Pult",
         displayName: "Memory",
         icon: "Brain",

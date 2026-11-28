@@ -7,6 +7,6 @@ editingNotes: Keep this concise. The updates variable is a server-formatted list
 variables:
   updates: "Rendered list of ownership changes."
 ---
-[bb system]
+[Pult system]
 
 {{updates}}

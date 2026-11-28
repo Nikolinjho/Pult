@@ -14,11 +14,11 @@ import {
 } from "@/test/fixtures/composer-search";
 import { resolveThreadMentionDropTarget } from "@/lib/thread-mention-drop";
 import { sdk } from "@/lib/sdk";
-import type { PromptTextMention } from "@bb/domain";
-import { createDeferredPromise } from "@bb/test-helpers";
+import type { PromptTextMention } from "@pult/domain";
+import { createDeferredPromise } from "@pult/test-helpers";
 import type { TiptapEditorHTMLElement } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
-import { CompactViewportOverrideProvider } from "@bb/shared-ui/hooks/use-compact-viewport";
+import { CompactViewportOverrideProvider } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { EditorView } from "@tiptap/pm/view";
 import {
   createRef,
@@ -60,8 +60,8 @@ import {
   emptyPromptDraftState,
   promptInputToDraft,
   type PromptDraftState,
-} from "@bb/client-core";
-import type { ComposerSubmitOptions } from "@get-bb/plugin-sdk/app";
+} from "@pult/client-core";
+import type { ComposerSubmitOptions } from "@pult/plugin-sdk/app";
 import { createCoreComposerActions } from "@/lib/plugin-composer-handle";
 import {
   PaneContext,
@@ -117,12 +117,12 @@ import type { ComposerDraftStore } from "@/components/plugin/plugin-composer-hos
 import {
   promptMentionClipboardDataAttributes,
   serializedTextForPromptMentionResource,
-} from "@bb/client-core";
+} from "@pult/client-core";
 import type {
   PromptDraftAttachment,
   PromptMentionSuggestion,
   ProviderCommandSuggestion,
-} from "@bb/client-core";
+} from "@pult/client-core";
 
 vi.mock("@/hooks/usePromptMentions", async () =>
   (await import("@/test/fixtures/composer-search")).fakePromptMentionsModule(),
@@ -2696,11 +2696,11 @@ describe("ComposerBox size controls", () => {
   it.each([
     [
       "thread",
-      "min(calc(var(--bb-shell-height) * 0.5 - 3rem), var(--composer-editor-available-height, 100dvh))",
+      "min(calc(var(--pult-shell-height) * 0.5 - 3rem), var(--composer-editor-available-height, 100dvh))",
     ],
     [
       "new-thread",
-      "min(calc(var(--bb-shell-height) * 0.7 - 3rem), var(--composer-editor-available-height, 100dvh))",
+      "min(calc(var(--pult-shell-height) * 0.7 - 3rem), var(--composer-editor-available-height, 100dvh))",
     ],
   ] as const)(
     "caps the %s editor at its share of the visible shell height or the host's available space",
@@ -5837,8 +5837,8 @@ describe("ComposerBox prompt actions", () => {
       }
       pill.textContent = serializedText;
       return {
-        text: `Build a plugin capability like ${serializedText} using bb's Plugin Guide. `,
-        html: `Build a plugin capability like ${pill.outerHTML} using bb's Plugin Guide. `,
+        text: `Build a plugin capability like ${serializedText} using Pult's Plugin Guide. `,
+        html: `Build a plugin capability like ${pill.outerHTML} using Pult's Plugin Guide. `,
       };
     };
 
@@ -5865,8 +5865,8 @@ describe("ComposerBox prompt actions", () => {
       getPromptEditorElement().querySelectorAll(".prompt-mention-pill"),
     ).toHaveLength(2);
     expect(latestValue(changes)).toBe(
-      "Build a plugin capability like @Inline actions using bb's Plugin Guide. " +
-        "Build a plugin capability like @Thread side-panel tabs using bb's Plugin Guide. ",
+      "Build a plugin capability like @Inline actions using Pult's Plugin Guide. " +
+        "Build a plugin capability like @Thread side-panel tabs using Pult's Plugin Guide. ",
     );
   });
 
@@ -5951,7 +5951,7 @@ describe("ComposerBox prompt actions", () => {
     await selectPromptAction("Automation");
 
     await waitFor(() =>
-      expect(latestValue(changes)).toBe("Create a new bb automation to "),
+      expect(latestValue(changes)).toBe("Create a new Pult automation to "),
     );
     expect(latestChange(changes)?.mentions).toEqual([]);
   });
@@ -5960,16 +5960,16 @@ describe("ComposerBox prompt actions", () => {
     const project = {
       kind: "project",
       projectId: "proj_1",
-      label: "bb",
+      label: "pult",
     } as const;
-    const { changes, promptBoxRef } = renderPromptBox("fix @bb", {
+    const { changes, promptBoxRef } = renderPromptBox("fix @pult", {
       initialMentionRanges: [{ start: 4, end: 7, resource: project }],
     });
 
     await focusPromptEnd(promptBoxRef);
     await selectPromptAction("Plan");
 
-    await waitFor(() => expect(latestValue(changes)).toBe("/plan fix @bb"));
+    await waitFor(() => expect(latestValue(changes)).toBe("/plan fix @pult"));
     expect(latestChange(changes)?.mentions).toEqual([
       {
         start: 0,
@@ -5986,7 +5986,7 @@ describe("ComposerBox prompt actions", () => {
       },
       {
         start: "/plan fix ".length,
-        end: "/plan fix @bb".length,
+        end: "/plan fix @pult".length,
         resource: project,
       },
     ]);
@@ -6006,13 +6006,13 @@ describe("ComposerBox prompt actions", () => {
 
     await selectPromptAction("Plugin");
     await waitFor(() =>
-      expect(latestValue(changes)).toBe("Create a new bb plugin that wraps CI"),
+      expect(latestValue(changes)).toBe("Create a new pult plugin that wraps CI"),
     );
     expect(latestChange(changes)?.mentions).toEqual([]);
 
     await selectPromptAction("Plugin");
 
-    expect(latestValue(changes)).toBe("Create a new bb plugin that wraps CI");
+    expect(latestValue(changes)).toBe("Create a new pult plugin that wraps CI");
   });
 
   it("pastes prompt action command tokens as plan and goal pills", async () => {

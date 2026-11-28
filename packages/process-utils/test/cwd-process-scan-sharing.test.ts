@@ -43,7 +43,7 @@ afterEach(async () => {
 
 async function makeBase(): Promise<string> {
   const base = await realpath(
-    await mkdtemp(join(tmpdir(), "bb-cwd-scan-sharing-")),
+    await mkdtemp(join(tmpdir(), "pult-cwd-scan-sharing-")),
   );
   cleanups.push(() => rm(base, { recursive: true, force: true }));
   return base;

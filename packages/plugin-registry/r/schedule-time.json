@@ -3,7 +3,7 @@
   "name": "schedule-time",
   "type": "registry:lib",
   "title": "schedule-time",
-  "description": "BB lib \"schedule-time\" — vendored from the BB app's own source (version-matched to this BB release).",
+  "description": "Pult lib \"schedule-time\" — vendored from the Pult app's own source (version-matched to this Pult release).",
   "files": [
     {
       "path": "registry/lib/schedule-time.ts",

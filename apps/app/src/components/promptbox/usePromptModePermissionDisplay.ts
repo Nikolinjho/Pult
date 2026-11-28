@@ -1,12 +1,12 @@
 import { useCallback, useMemo } from "react";
-import type { ThreadTimelineActivePromptMode } from "@bb/domain";
+import type { ThreadTimelineActivePromptMode } from "@pult/domain";
 import {
   isPlanModePrompt,
   permissionDisplayForActivePromptMode,
   planPermissionDisplay,
   shouldDisablePermissionPickerForActivePromptMode,
   type PromptDraftState,
-} from "@bb/client-core";
+} from "@pult/client-core";
 import type { ExecutionControlsProps } from "@/components/promptbox/ExecutionControls";
 import {
   useComposerDraftSelector,

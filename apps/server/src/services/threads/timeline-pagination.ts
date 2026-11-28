@@ -8,7 +8,7 @@ import {
   withTimelineRowChildren,
   type TimelinePaginationCursor,
   type TimelineRow,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 
 export type ThreadTimelinePageKind = "latest" | "older";
 

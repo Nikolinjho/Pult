@@ -479,7 +479,7 @@ describe("readAppRepository", () => {
       writeFileSync(
         join(dir, "package.json"),
         JSON.stringify({
-          name: "bb-app",
+          name: "pult-app",
           repository: {
             type: "git",
             url: "git+https://github.com/example-owner/example-app.git",
@@ -501,7 +501,7 @@ describe("readAppRepository", () => {
       expect(readAppRepository(dir)).toBeNull();
       writeFileSync(
         join(dir, "package.json"),
-        JSON.stringify({ name: "bb-app", repository: { url: "nope" } }),
+        JSON.stringify({ name: "pult-app", repository: { url: "nope" } }),
       );
       expect(readAppRepository(dir)).toBeNull();
       writeFileSync(join(dir, "package.json"), "{broken");
@@ -525,13 +525,13 @@ describe("resolveAppRepository", () => {
     }
   }
 
-  it("находит репозиторий в упакованной установке node_modules/bb-app", () => {
+  it("находит репозиторий в упакованной установке node_modules/pult-app", () => {
     withTmp((dir) => {
-      const root = join(dir, "node_modules", "bb-app");
+      const root = join(dir, "node_modules", "pult-app");
       mkdirSync(join(root, "server", "dist"), { recursive: true });
       writeFileSync(
         join(root, "package.json"),
-        pkg("bb-app", "git+https://github.com/example-owner/example-app.git"),
+        pkg("pult-app", "git+https://github.com/example-owner/example-app.git"),
       );
       expect(resolveAppRepository(join(root, "server", "dist"))).toEqual({
         owner: "example-owner",
@@ -540,13 +540,13 @@ describe("resolveAppRepository", () => {
     });
   });
 
-  it("находит репозиторий в исходниках по packages/bb-app", () => {
+  it("находит репозиторий в исходниках по packages/pult-app", () => {
     withTmp((dir) => {
-      mkdirSync(join(dir, "packages", "bb-app"), { recursive: true });
+      mkdirSync(join(dir, "packages", "pult-app"), { recursive: true });
       mkdirSync(join(dir, "apps", "server", "src"), { recursive: true });
       writeFileSync(
-        join(dir, "packages", "bb-app", "package.json"),
-        pkg("bb-app", "https://github.com/example-owner/example-app"),
+        join(dir, "packages", "pult-app", "package.json"),
+        pkg("pult-app", "https://github.com/example-owner/example-app"),
       );
       expect(resolveAppRepository(join(dir, "apps", "server", "src"))).toEqual({
         owner: "example-owner",
@@ -557,7 +557,7 @@ describe("resolveAppRepository", () => {
 
   it("пропускает package.json предка с другим именем", () => {
     withTmp((dir) => {
-      const root = join(dir, "node_modules", "bb-app");
+      const root = join(dir, "node_modules", "pult-app");
       mkdirSync(join(root, "server", "dist"), { recursive: true });
       writeFileSync(
         join(root, "server", "package.json"),
@@ -565,7 +565,7 @@ describe("resolveAppRepository", () => {
       );
       writeFileSync(
         join(root, "package.json"),
-        pkg("bb-app", "https://github.com/example-owner/example-app"),
+        pkg("pult-app", "https://github.com/example-owner/example-app"),
       );
       expect(resolveAppRepository(join(root, "server", "dist"))).toEqual({
         owner: "example-owner",

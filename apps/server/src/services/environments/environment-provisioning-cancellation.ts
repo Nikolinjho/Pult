@@ -4,7 +4,7 @@ import {
   setEnvironmentColumns,
   type DbQueryConnection,
   type DbTransaction,
-} from "@bb/db";
+} from "@pult/db";
 
 interface EnvironmentProvisionCancellationReadDeps {
   db: DbQueryConnection;

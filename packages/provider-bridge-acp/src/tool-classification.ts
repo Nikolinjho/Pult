@@ -2,7 +2,7 @@ import type {
   DeltaFileChange,
   DeltaItemShape,
   DeltaPresentation,
-} from "@bb/provider-bridge-protocol";
+} from "@pult/provider-bridge-protocol";
 import {
   REASONING_PRESENTATION,
   extractResultText,
@@ -11,7 +11,7 @@ import {
   toOptionalString,
   toolPresentation,
   webFetchPresentation,
-} from "@bb/provider-bridge-protocol/bridge-kit";
+} from "@pult/provider-bridge-protocol/bridge-kit";
 import { z } from "zod";
 import {
   commandPresentation,
@@ -27,7 +27,7 @@ import {
   type AcpToolCallPathOptions,
 } from "./tool-call-operation.js";
 import { extractAcpContentText, type AcpToolCallUpdateEvent } from "./wire.js";
-import { sliceUtf16Head } from "@bb/text-utils";
+import { sliceUtf16Head } from "@pult/text-utils";
 
 export interface AcpClassifiedToolCall {
   item: DeltaItemShape;
@@ -39,7 +39,7 @@ export interface AcpInjectedTool {
   presentation?: DeltaPresentation;
 }
 
-const BB_TOOL_SERVER = "bb";
+const PULT_TOOL_SERVER = "pult";
 
 export function isInjectedToolCandidate(
   event: AcpToolCallUpdateEvent,
@@ -487,7 +487,7 @@ function genericToolItem(
   };
 }
 
-function bbToolItem(
+function pultToolItem(
   event: AcpToolCallUpdateEvent,
   injected: AcpInjectedTool,
 ): AcpClassifiedToolCall {
@@ -495,7 +495,7 @@ function bbToolItem(
     item: {
       type: "tool",
       tool: injected.name,
-      server: BB_TOOL_SERVER,
+      server: PULT_TOOL_SERVER,
       ...genericToolFields(event),
     },
     presentation: injected.presentation ?? toolPresentation(injected.name),
@@ -508,7 +508,7 @@ export function classifyAcpToolCall(
   options?: AcpToolCallPathOptions,
 ): AcpClassifiedToolCall {
   if (injected !== undefined && isInjectedToolCandidate(event)) {
-    return bbToolItem(event, injected);
+    return pultToolItem(event, injected);
   }
   const operation = classifyAcpToolCallOperation(event, options);
   if (operation.kind === "command") {

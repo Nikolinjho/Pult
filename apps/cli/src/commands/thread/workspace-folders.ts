@@ -1,6 +1,6 @@
 import type { Command } from "commander";
 import { action } from "../../action.js";
-import { createCliBbSdk } from "../../client.js";
+import { createCliPultSdk } from "../../client.js";
 import { outputJson } from "../../command-result.js";
 import { requireThreadIdOrSelf } from "../helpers.js";
 
@@ -22,7 +22,7 @@ export function registerWorkspaceFoldersCommand(
           options: { self?: boolean; json?: boolean },
         ) => {
           const threadId = requireThreadIdOrSelf(id, options);
-          const folders = await createCliBbSdk(
+          const folders = await createCliPultSdk(
             getUrl(),
           ).threads.workspaceFolders({
             threadId,

@@ -12,7 +12,7 @@ import {
   updatePreparingEnvironment,
   getProjectSourceByHost,
   type EnvironmentRow,
-} from "@bb/db";
+} from "@pult/db";
 import {
   type Environment,
   type ProjectSource,
@@ -24,7 +24,7 @@ import {
   type EnvironmentMachineSelection,
   type JsonValue,
   type GitBranchSelection,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   type ThreadProvisionContext,
   getThreadProvisionContext,
@@ -62,8 +62,8 @@ import type {
   EnvironmentArgs,
   ProviderEnvironmentArgs,
   UnmanagedBranchSpec,
-} from "@bb/server-contract";
-import { summarizeStandardIssues } from "@get-bb/plugin-sdk/internal/host-policy";
+} from "@pult/server-contract";
+import { summarizeStandardIssues } from "@pult/plugin-sdk/internal/host-policy";
 import type { LoggedPendingInteractionWorkSessionDeps } from "../../types.js";
 import { ApiError } from "../../errors.js";
 import {

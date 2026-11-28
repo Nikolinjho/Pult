@@ -13,18 +13,18 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { PLUGIN_SDK_MAJOR, PLUGIN_SDK_VERSION } from "@bb/domain";
-import { scaffoldPlugin } from "@bb/templates/plugin-scaffold";
+import { PLUGIN_SDK_MAJOR, PLUGIN_SDK_VERSION } from "@pult/domain";
+import { scaffoldPlugin } from "@pult/templates/plugin-scaffold";
 import {
   buildPluginApp,
   resolvePluginBuildToolchain,
   type PluginBuildToolchain,
-} from "@bb/plugin-build";
+} from "@pult/plugin-build";
 function testToolchain() {
-  return resolvePluginBuildToolchain(join(tmpdir(), "bb-toolchain-unused"));
+  return resolvePluginBuildToolchain(join(tmpdir(), "pult-toolchain-unused"));
 }
 
-const TEST_BB_VERSION = "0.9.0-test";
+const TEST_PULT_VERSION = "0.9.0-test";
 
 async function failingTailwindToolchain(
   dir: string,
@@ -42,10 +42,10 @@ async function failingTailwindToolchain(
 
 const FIXTURE_PACKAGE_JSON = JSON.stringify(
   {
-    name: "bb-plugin-fixture",
+    name: "pult-plugin-fixture",
     version: "0.1.0",
     type: "module",
-    bb: {
+    pult: {
       name: "Build fixture",
       description: "Plugin app build fixture.",
       branding: { icon: "Zap" },
@@ -60,7 +60,7 @@ const FIXTURE_PACKAGE_JSON = JSON.stringify(
 const FIXTURE_APP_TSX = `
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { definePluginApp } from "@get-bb/plugin-sdk/app";
+import { definePluginApp } from "@pult/plugin-sdk/app";
 
 void createRoot;
 
@@ -80,7 +80,7 @@ describe("buildPluginApp", () => {
   let root: string;
 
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), "bb-plugin-build-"));
+    root = await mkdtemp(join(tmpdir(), "pult-plugin-build-"));
   });
 
   afterEach(async () => {
@@ -97,7 +97,7 @@ describe("buildPluginApp", () => {
     await writeFixture();
     const result = await buildPluginApp(
       root,
-      TEST_BB_VERSION,
+      TEST_PULT_VERSION,
       await testToolchain(),
     );
 
@@ -129,7 +129,7 @@ describe("buildPluginApp", () => {
     expect(css).toContain(".animate-in");
     expect(css).toContain(".fade-in-0");
     const scope =
-      ":where([data-bb-plugin=fixture],[data-bb-plugin-root]:not([data-bb-plugin]))";
+      ":where([data-pult-plugin=fixture],[data-pult-plugin-root]:not([data-pult-plugin]))";
     expect(css).toContain(`${scope} .animate-in`);
     expect(css).toContain(`${scope}.animate-in`);
     expect(css).not.toContain("@scope");
@@ -143,23 +143,23 @@ describe("buildPluginApp", () => {
       pluginVersion: "0.1.0",
       runtimeSlots: ["jsxRuntime", "pluginSdkApp", "react", "reactDomClient"],
       builtWith: {
-        bbVersion: TEST_BB_VERSION,
+        pultVersion: TEST_PULT_VERSION,
         pluginSdkVersion: PLUGIN_SDK_VERSION,
       },
     });
   });
 
-  it("throws at import time without the BB runtime and loads once slots are set", async () => {
+  it("throws at import time without the Pult runtime and loads once slots are set", async () => {
     await writeFixture();
     const { jsPath } = await buildPluginApp(
       root,
-      TEST_BB_VERSION,
+      TEST_PULT_VERSION,
       await testToolchain(),
     );
     const url = pathToFileURL(jsPath).href;
 
     await expect(import(/* @vite-ignore */ url)).rejects.toThrow(
-      /must be loaded by the BB app/,
+      /must be loaded by the PULT app/,
     );
 
     (globalThis as { __bbPluginRuntime?: unknown }).__bbPluginRuntime = {
@@ -192,7 +192,7 @@ describe("buildPluginApp", () => {
     );
     const { jsPath } = await buildPluginApp(
       root,
-      TEST_BB_VERSION,
+      TEST_PULT_VERSION,
       await testToolchain(),
     );
     const js = await readFile(jsPath, "utf8");
@@ -221,7 +221,7 @@ describe("buildPluginApp", () => {
     );
     const { jsPath } = await buildPluginApp(
       root,
-      TEST_BB_VERSION,
+      TEST_PULT_VERSION,
       await testToolchain(),
     );
     const js = await readFile(jsPath, "utf8");
@@ -233,7 +233,7 @@ describe("buildPluginApp", () => {
     await writeFixture();
     const first = await buildPluginApp(
       root,
-      TEST_BB_VERSION,
+      TEST_PULT_VERSION,
       await testToolchain(),
     );
     const originalJs = await readFile(first.jsPath, "utf8");
@@ -247,7 +247,7 @@ describe("buildPluginApp", () => {
     await expect(
       buildPluginApp(
         root,
-        TEST_BB_VERSION,
+        TEST_PULT_VERSION,
         await failingTailwindToolchain(root, "tailwind exploded"),
       ),
     ).rejects.toThrow("tailwind exploded");
@@ -262,13 +262,13 @@ describe("buildPluginApp", () => {
     ]);
   });
 
-  it("errors clearly when the plugin has no bb.app entry", async () => {
+  it("errors clearly when the plugin has no pult.app entry", async () => {
     await writeFile(
       join(root, "package.json"),
       JSON.stringify({
-        name: "bb-plugin-headless",
+        name: "pult-plugin-headless",
         version: "0.1.0",
-        bb: {
+        pult: {
           name: "Headless fixture",
           description: "Headless plugin build fixture.",
           branding: { icon: "Zap" },
@@ -277,48 +277,48 @@ describe("buildPluginApp", () => {
       }),
     );
     await expect(
-      buildPluginApp(root, TEST_BB_VERSION, await testToolchain()),
+      buildPluginApp(root, TEST_PULT_VERSION, await testToolchain()),
     ).rejects.toThrow(/no frontend entry/);
   });
 
-  it("errors when bb.app points at a missing file", async () => {
+  it("errors when pult.app points at a missing file", async () => {
     await writeFile(join(root, "package.json"), FIXTURE_PACKAGE_JSON);
     await expect(
-      buildPluginApp(root, TEST_BB_VERSION, await testToolchain()),
+      buildPluginApp(root, TEST_PULT_VERSION, await testToolchain()),
     ).rejects.toThrow(/missing file/);
   });
 
   it("validates a path-shaped branding.icon before building", async () => {
     await writeFixture();
     const packageJson = JSON.parse(FIXTURE_PACKAGE_JSON) as {
-      bb: { branding: { icon: string } };
+      pult: { branding: { icon: string } };
     };
-    packageJson.bb.branding.icon = "./assets/icon.svg";
+    packageJson.pult.branding.icon = "./assets/icon.svg";
     await writeFile(
       join(root, "package.json"),
       JSON.stringify(packageJson, null, 2),
     );
 
     await expect(
-      buildPluginApp(root, TEST_BB_VERSION, await testToolchain()),
-    ).rejects.toThrow(/bb\.branding\.icon points at a missing file/);
+      buildPluginApp(root, TEST_PULT_VERSION, await testToolchain()),
+    ).rejects.toThrow(/pult\.branding\.icon points at a missing file/);
 
     await mkdir(join(root, "assets"));
     await writeFile(join(root, "assets", "icon.svg"), "<svg/>");
     const result = await buildPluginApp(
       root,
-      TEST_BB_VERSION,
+      TEST_PULT_VERSION,
       await testToolchain(),
     );
     expect(result.jsPath).toBe(join(root, "dist", "app.js"));
   });
 
-  it("builds the `bb plugin new` scaffold end to end", async () => {
-    const targetDir = join(root, "bb-plugin-scaffolded");
+  it("builds the `pult plugin new` scaffold end to end", async () => {
+    const targetDir = join(root, "pult-plugin-scaffolded");
     await scaffoldPlugin({
       targetDir,
-      packageName: "bb-plugin-scaffolded",
-      bbVersion: "0.9.0",
+      packageName: "pult-plugin-scaffolded",
+      pultVersion: "0.9.0",
     });
     await linkScaffoldDeps(targetDir, [
       "@radix-ui/react-checkbox",
@@ -326,7 +326,7 @@ describe("buildPluginApp", () => {
     ]);
     const result = await buildPluginApp(
       targetDir,
-      TEST_BB_VERSION,
+      TEST_PULT_VERSION,
       await testToolchain(),
     );
     const js = await readFile(result.jsPath, "utf8");

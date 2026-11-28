@@ -23,10 +23,10 @@ const searchResult = {
   collections: [],
   source: "builtin:linear",
   repositoryUrl: null,
-  marketplace: "bb-official",
-  marketplaceDisplayName: "BB Official",
-  publisherKey: "bb-official",
-  publisherLabel: "BB Official",
+  marketplace: "pult-official",
+  marketplaceDisplayName: "Pult Official",
+  publisherKey: "pult-official",
+  publisherLabel: "Pult Official",
   official: true,
   listings: [],
   author: null,
@@ -81,7 +81,7 @@ const installedPlugin = {
   provenance: "catalog",
   isOrphanedBuiltin: false,
   catalogEntryId: "linear",
-  publisherLabel: "BB Community",
+  publisherLabel: "Pult Community",
   sourceDisplay: "builtin · linear",
   sourceNotice: null,
   updateState: {},
@@ -114,7 +114,7 @@ function json(value: object, status = 200): Response {
   });
 }
 
-describe("bb plugin catalog", () => {
+describe("pult plugin catalog", () => {
   setupCommandOutputTestEnvironment();
   const register: CommandRegistrar = (program) =>
     registerPluginCommands(program, () => "http://server");
@@ -177,7 +177,7 @@ describe("bb plugin catalog", () => {
     const output = collectLogPayloads(vi.mocked(console.log)).join("\n");
     expect(output).toContain("Marketplace");
     expect(output).toContain("Acme Plugins");
-    expect(output).toContain("BB Official");
+    expect(output).toContain("Pult Official");
   });
 
   it("names every marketplace that lists the same plugin source", async () => {
@@ -187,15 +187,15 @@ describe("bb plugin catalog", () => {
           {
             ...searchResult,
             marketplace: "bb-community",
-            marketplaceDisplayName: "BB Community",
+            marketplaceDisplayName: "Pult Community",
             listings: [
               {
                 marketplace: "bb-community",
-                marketplaceDisplayName: "BB Community",
-                publisherLabel: "BB Community",
+                marketplaceDisplayName: "Pult Community",
+                publisherLabel: "Pult Community",
                 entryId: "linear",
                 official: true,
-                source: "npm:bb-plugin-linear",
+                source: "npm:pult-plugin-linear",
               },
               {
                 marketplace: "acme-plugins",
@@ -203,7 +203,7 @@ describe("bb plugin catalog", () => {
                 publisherLabel: "Acme Plugins",
                 entryId: "linear",
                 official: false,
-                source: "npm:bb-plugin-linear",
+                source: "npm:pult-plugin-linear",
               },
             ],
           },
@@ -215,7 +215,7 @@ describe("bb plugin catalog", () => {
 
     const output = collectLogPayloads(vi.mocked(console.log)).join("\n");
     expect(output).toContain("Marketplace");
-    expect(output).toContain("BB Community, Acme");
+    expect(output).toContain("Pult Community, Acme");
   });
 
   it("adds an Installs column only once a listing reports counts", async () => {
@@ -286,7 +286,7 @@ describe("bb plugin catalog", () => {
     vi.mocked(fetch).mockResolvedValueOnce(
       json({ ok: true, plugin: installedPlugin }),
     );
-    const source = "https://github.com/acme/bb-plugin-linear";
+    const source = "https://github.com/acme/pult-plugin-linear";
 
     await runCommand(["plugin", "install", source, "--yes"], register);
 
@@ -303,7 +303,7 @@ describe("bb plugin catalog", () => {
     vi.mocked(fetch).mockImplementation(async () =>
       json({ ok: true, plugin: installedPlugin }),
     );
-    const source = "git:github.com/acme/bb-plugins@main";
+    const source = "git:github.com/acme/pult-plugins@main";
 
     await runCommand(
       ["plugin", "install", source, "--plugin", "linear", "--yes"],
@@ -343,7 +343,7 @@ describe("bb plugin catalog", () => {
       [
         "plugin",
         "install",
-        "git:github.com/acme/bb-plugins@^1.2.0",
+        "git:github.com/acme/pult-plugins@^1.2.0",
         "--tag-prefix",
         "linear/",
         "--yes",
@@ -357,15 +357,15 @@ describe("bb plugin catalog", () => {
           (call) =>
             (JSON.parse(String(call[1]?.body)) as { source: string }).source,
         ),
-    ).toEqual(["git:github.com/acme/bb-plugins@semver:linear/:^1.2.0"]);
+    ).toEqual(["git:github.com/acme/pult-plugins@semver:linear/:^1.2.0"]);
 
     const errorSpy = vi.mocked(console.error);
     for (const args of [
-      ["plugin", "install", "git:github.com/acme/bb-plugins", "--yes"],
+      ["plugin", "install", "git:github.com/acme/pult-plugins", "--yes"],
       [
         "plugin",
         "install",
-        "git:github.com/acme/bb-plugins@semver:^1.2.0",
+        "git:github.com/acme/pult-plugins@semver:^1.2.0",
         "--yes",
       ],
     ]) {
@@ -386,7 +386,7 @@ describe("bb plugin catalog", () => {
         [
           "plugin",
           "install",
-          "git:github.com/acme/bb-plugins@main",
+          "git:github.com/acme/pult-plugins@main",
           "--plugin",
           "linear",
           "--subdirectory",
@@ -479,7 +479,7 @@ describe("bb plugin catalog", () => {
       entryId: "linear",
     });
     expect(collectLogPayloads(vi.mocked(console.log)).join("\n")).toContain(
-      "bundled with BB",
+      "bundled with Pult",
     );
   });
 
@@ -521,10 +521,10 @@ describe("bb plugin catalog", () => {
         json({
           plan: {
             ...thirdPartyPlan,
-            source: "npm:bb-plugin-notes@beta",
+            source: "npm:pult-plugin-notes@beta",
             resolvedSource: {
               kind: "npm",
-              package: "bb-plugin-notes",
+              package: "pult-plugin-notes",
               tag: "beta",
               registry: "https://npm.acme.test",
             },
@@ -539,7 +539,7 @@ describe("bb plugin catalog", () => {
     );
 
     const output = collectLogPayloads(vi.mocked(console.log)).join("\n");
-    expect(output).toContain("npm package: bb-plugin-notes@beta");
+    expect(output).toContain("npm package: pult-plugin-notes@beta");
     expect(output).toContain("registry: https://npm.acme.test");
   });
 

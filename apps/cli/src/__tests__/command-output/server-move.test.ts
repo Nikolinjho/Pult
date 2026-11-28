@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Host } from "@bb/domain";
+import type { Host } from "@pult/domain";
 import type {
   ServerMoveCheckResponse,
   ServerMoveStatus,
   ServerMoveStatusResponse,
   ServerMoveStep,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import {
   collectLogPayloads,
   readlineMocks,
@@ -49,7 +49,7 @@ function check(
     mode: "connect",
     serverUrl: null,
     requiresServerUrl: false,
-    targetDataDir: "/home/me/.bb-machines/laptop",
+    targetDataDir: "/home/me/.pult-machines/laptop",
     existingTargetServerData: null,
     items: [
       {
@@ -140,8 +140,8 @@ function recovering(): ServerMoveStatus {
 }
 
 const RECOVERY_GUIDANCE = [
-  "bb couldn't confirm that desktop took over (desktop disconnected before confirming).",
-  "This server stays up but read-only, and bb finishes the move on its own as soon as desktop answers.",
+  "Pult couldn't confirm that desktop took over (desktop disconnected before confirming).",
+  "This server stays up but read-only, and Pult finishes the move on its own as soon as desktop answers.",
   "If desktop isn't running the server, run pult server move cancel --yes to abandon the move and keep the server here.",
   "If this server stops, run pult server unlock on this computer.",
 ];
@@ -160,7 +160,7 @@ function errorResponse(status: number, body: object): Response {
   });
 }
 
-describe("bb server move", () => {
+describe("pult server move", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>
@@ -188,8 +188,8 @@ describe("bb server move", () => {
     });
     expect(startMove).not.toHaveBeenCalled();
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
-      "Moving the Pult server to desktop (bb connect)",
-      "Target data directory: /home/me/.bb-machines/laptop",
+      "Moving the Pult server to desktop (Pult connect)",
+      "Target data directory: /home/me/.pult-machines/laptop",
       "",
       "Warnings",
       "  - 2 turns are running",
@@ -267,7 +267,7 @@ describe("bb server move", () => {
 
     expect(startMove).not.toHaveBeenCalled();
     expect(collectLogPayloads(vi.mocked(console.error))).toEqual([
-      "Error: This Pult server uses a direct address, so the new server needs one too. Re-run with --address <url>: the URL every machine and app will use to reach bb on desktop, such as a Tailscale Serve URL.",
+      "Error: This Pult server uses a direct address, so the new server needs one too. Re-run with --address <url>: the URL every machine and app will use to reach Pult on desktop, such as a Tailscale Serve URL.",
     ]);
   });
 
@@ -278,7 +278,7 @@ describe("bb server move", () => {
       "v1.server.move.check.$post": vi.fn(async () =>
         check({
           existingTargetServerData: {
-            path: "/home/me/.bb",
+            path: "/home/me/.pult",
             sizeBytes: 5 * 1024 * 1024,
           },
         }),
@@ -292,7 +292,7 @@ describe("bb server move", () => {
 
     expect(startMove).not.toHaveBeenCalled();
     expect(collectLogPayloads(vi.mocked(console.error))).toEqual([
-      "Error: desktop already has Pult server data at /home/me/.bb (5.0 MB). Re-run with --archive-existing-data to move it aside to a .before-move-<date> directory; it is never merged.",
+      "Error: desktop already has Pult server data at /home/me/.pult (5.0 MB). Re-run with --archive-existing-data to move it aside to a .before-move-<date> directory; it is never merged.",
     ]);
   });
 
@@ -362,7 +362,7 @@ describe("bb server move", () => {
           mode: "direct",
           requiresServerUrl: true,
           serverUrl: direct.serverUrl,
-          existingTargetServerData: { path: "/home/me/.bb", sizeBytes: 10 },
+          existingTargetServerData: { path: "/home/me/.pult", sizeBytes: 10 },
         }),
       ),
       "v1.server.move.$post": startMove,
@@ -401,7 +401,7 @@ describe("bb server move", () => {
     expect(collectLogPayloads(vi.mocked(console.error))).toEqual([
       "[running] Stop running work",
       "[done] Stop running work",
-      "[skipped] Update bb on desktop",
+      "[skipped] Update Pult on desktop",
       "[done] Export server data",
       "[running] Send data to desktop: Sent 212 MB of 480 MB",
       "[done] Send data to desktop",
@@ -737,7 +737,7 @@ describe("bb server move", () => {
   });
 });
 
-describe("bb server move status and cancel", () => {
+describe("pult server move status and cancel", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>
@@ -752,7 +752,7 @@ describe("bb server move status and cancel", () => {
         statusResponse(
           moveStatus("preparing", {
             "stop-work": step("stop-work", "done"),
-            export: step("export", "running", "Snapshotting bb.db"),
+            export: step("export", "running", "Snapshotting pult.db"),
           }),
         ),
       ),
@@ -764,7 +764,7 @@ describe("bb server move status and cancel", () => {
     expect(payloads[0]).toBe("Moving the Pult server to desktop (preparing)");
     expect(payloads).toContain("  done     Stop running work");
     expect(payloads).toContain(
-      "  running  Export server data: Snapshotting bb.db",
+      "  running  Export server data: Snapshotting pult.db",
     );
     expect(payloads).toContain("  pending  Switch machines over");
     expect(payloads.at(-1)).toBe("Cancel it with pult server move cancel.");
@@ -879,7 +879,7 @@ describe("bb server move status and cancel", () => {
     );
     expect(collectLogPayloads(vi.mocked(console.error))).toEqual([
       "The move to desktop wasn't confirmed. Abandoning rolls back the switch and keeps the server on this computer.",
-      "If desktop already took over, two servers will run with the same data and bb connect credential. Stop the server on desktop first.",
+      "If desktop already took over, two servers will run with the same data and Pult connect credential. Stop the server on desktop first.",
     ]);
   });
 

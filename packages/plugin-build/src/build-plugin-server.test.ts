@@ -16,7 +16,7 @@ import { buildPluginServer } from "./build-plugin-server.js";
 import { resolvePluginBuildToolchain } from "./toolchain.js";
 
 function testToolchain() {
-  return resolvePluginBuildToolchain(join(tmpdir(), "bb-toolchain-unused"));
+  return resolvePluginBuildToolchain(join(tmpdir(), "pult-toolchain-unused"));
 }
 
 describe("plugin server build", () => {
@@ -30,16 +30,16 @@ describe("plugin server build", () => {
     );
   });
 
-  it("builds a pre-rename source importing bare @bb/plugin-sdk", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "bb-plugin-server-legacy-"));
+  it("builds a pre-rename source importing bare @pult/plugin-sdk", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "pult-plugin-server-legacy-"));
     tempDirs.push(dir);
     await mkdir(join(dir, "dist"), { recursive: true });
     await writeFile(
       join(dir, "package.json"),
       JSON.stringify({
-        name: "bb-plugin-legacy-sdk-fixture",
+        name: "pult-plugin-legacy-sdk-fixture",
         version: "0.0.0",
-        bb: {
+        pult: {
           name: "Legacy SDK fixture",
           description: "Verifies the pre-rename SDK specifier stays external.",
           branding: { icon: "Zap" },
@@ -50,11 +50,11 @@ describe("plugin server build", () => {
     await writeFile(
       join(dir, "server.ts"),
       [
-        'import type { BbPluginApi } from "@bb/plugin-sdk";',
-        'import { defineRpcContract } from "@bb/plugin-sdk";',
-        "export default function plugin(bb: BbPluginApi) {",
+        'import type { BbPluginApi } from "@pult/plugin-sdk";',
+        'import { defineRpcContract } from "@pult/plugin-sdk";',
+        "export default function plugin(pult: BbPluginApi) {",
         "  void defineRpcContract;",
-        "  void bb;",
+        "  void Pult;",
         "}",
         "",
       ].join("\n"),
@@ -67,14 +67,14 @@ describe("plugin server build", () => {
     );
 
     const bundle = await readFile(jsPath, "utf8");
-    expect(bundle).toMatch(/from\s*"@bb\/plugin-sdk"/);
+    expect(bundle).toMatch(/from\s*"@pult\/plugin-sdk"/);
   });
 
   describe("host-provided zod", () => {
     const manifest = {
-      name: "bb-plugin-zod-host",
+      name: "pult-plugin-zod-host",
       version: "0.0.0",
-      bb: {
+      pult: {
         name: "Zod host fixture",
         description: "Server entry importing zod and zod/mini.",
         branding: { icon: "Zap" },
@@ -91,7 +91,7 @@ describe("plugin server build", () => {
     ].join("\n");
 
     async function buildFixture(options?: { hostProvidedZod: boolean }) {
-      const dir = await mkdtemp(join(tmpdir(), "bb-plugin-server-zod-"));
+      const dir = await mkdtemp(join(tmpdir(), "pult-plugin-server-zod-"));
       tempDirs.push(dir);
       await writeFile(join(dir, "package.json"), JSON.stringify(manifest));
       await writeFile(join(dir, "server.ts"), serverSource);
@@ -129,14 +129,14 @@ describe("plugin server build", () => {
 
   describe("runtime dependency resolution", () => {
     async function fixture(source: string) {
-      const dir = await mkdtemp(join(tmpdir(), "bb-plugin-runtime-resolve-"));
+      const dir = await mkdtemp(join(tmpdir(), "pult-plugin-runtime-resolve-"));
       tempDirs.push(dir);
       await writeFile(
         join(dir, "package.json"),
         JSON.stringify({
-          name: "bb-plugin-runtime-resolution",
+          name: "pult-plugin-runtime-resolution",
           version: "0.0.0",
-          bb: {
+          pult: {
             name: "Runtime resolution",
             description: "Exercises runtime dependency resolution.",
             branding: { icon: "Zap" },
@@ -225,15 +225,15 @@ export default () => [z.string().parse("full"), mini.string().parse("mini")];
   });
 
   it("accepts runtime-validated server config without applying release asset validation", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "bb-plugin-server-runtime-"));
+    const dir = await mkdtemp(join(tmpdir(), "pult-plugin-server-runtime-"));
     tempDirs.push(dir);
     const serverEntry = join(dir, "server.ts");
     await writeFile(
       join(dir, "package.json"),
       JSON.stringify({
-        name: "bb-plugin-runtime-fixture",
+        name: "pult-plugin-runtime-fixture",
         version: "1.0.0",
-        bb: {
+        pult: {
           name: "Runtime fixture",
           description: "Uses runtime branding validation.",
           branding: { logo: { light: "./logo.svg" } },
@@ -254,7 +254,7 @@ export default () => [z.string().parse("full"), mini.string().parse("mini")];
       {
         validatedConfig: {
           serverEntry,
-          packageName: "bb-plugin-runtime-fixture",
+          packageName: "pult-plugin-runtime-fixture",
           pluginVersion: "1.0.0",
         },
       },
@@ -266,15 +266,15 @@ export default () => [z.string().parse("full"), mini.string().parse("mini")];
   });
 
   it("places release ESM in an explicit module package scope", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "bb-plugin-server-commonjs-"));
+    const dir = await mkdtemp(join(tmpdir(), "pult-plugin-server-commonjs-"));
     tempDirs.push(dir);
     await writeFile(
       join(dir, "package.json"),
       JSON.stringify({
-        name: "bb-plugin-commonjs-fixture",
+        name: "pult-plugin-commonjs-fixture",
         version: "1.0.0",
         type: "commonjs",
-        bb: {
+        pult: {
           name: "CommonJS fixture",
           description: "Builds an ESM server inside a CommonJS package.",
           branding: { icon: "Zap" },
@@ -299,7 +299,7 @@ export default () => [z.string().parse("full"), mini.string().parse("mini")];
   });
 
   it("preserves module locations without rewriting source text", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "bb-plugin-server-location-"));
+    const dir = await mkdtemp(join(tmpdir(), "pult-plugin-server-location-"));
     tempDirs.push(dir);
     const serverEntry = join(dir, "server.ts");
     await writeFile(
@@ -334,7 +334,7 @@ export default async function plugin() {
         externalizeSourceOutsideRoot: true,
         validatedConfig: {
           serverEntry,
-          packageName: "bb-plugin-location-fixture",
+          packageName: "pult-plugin-location-fixture",
           pluginVersion: "1.0.0",
         },
       },
@@ -358,7 +358,7 @@ export default async function plugin() {
   });
 
   it("keeps named exports of CommonJS dependencies when preserving module locations", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "bb-plugin-server-cjs-dep-"));
+    const dir = await mkdtemp(join(tmpdir(), "pult-plugin-server-cjs-dep-"));
     tempDirs.push(dir);
     const serverEntry = join(dir, "server.ts");
     const dependencyDir = join(dir, "node_modules", "cjs-dependency");
@@ -386,7 +386,7 @@ export default async function plugin() {
         externalizeSourceOutsideRoot: true,
         validatedConfig: {
           serverEntry,
-          packageName: "bb-plugin-cjs-dependency-fixture",
+          packageName: "pult-plugin-cjs-dependency-fixture",
           pluginVersion: "1.0.0",
         },
       },
@@ -400,7 +400,7 @@ export default async function plugin() {
 
   it("resolves CommonJS module paths against their original files", async () => {
     const dir = await realpath(
-      await mkdtemp(join(tmpdir(), "bb-plugin-server-cjs-paths-")),
+      await mkdtemp(join(tmpdir(), "pult-plugin-server-cjs-paths-")),
     );
     tempDirs.push(dir);
     const serverEntry = join(dir, "server.ts");
@@ -441,7 +441,7 @@ export default () => ({
         externalizeSourceOutsideRoot: true,
         validatedConfig: {
           serverEntry,
-          packageName: "bb-plugin-cjs-paths-fixture",
+          packageName: "pult-plugin-cjs-paths-fixture",
           pluginVersion: "1.0.0",
         },
       },
@@ -459,7 +459,7 @@ export default () => ({
 
   it("compiles Zod installed inside the plugin root when preserving module locations", async () => {
     const dir = await realpath(
-      await mkdtemp(join(tmpdir(), "bb-plugin-server-inroot-zod-")),
+      await mkdtemp(join(tmpdir(), "pult-plugin-server-inroot-zod-")),
     );
     tempDirs.push(dir);
     const serverEntry = join(dir, "server.ts");
@@ -505,7 +505,7 @@ export default () => ({
         externalizeSourceOutsideRoot: true,
         validatedConfig: {
           serverEntry,
-          packageName: "bb-plugin-inroot-zod-fixture",
+          packageName: "pult-plugin-inroot-zod-fixture",
           pluginVersion: "1.0.0",
         },
       },
@@ -518,7 +518,7 @@ export default () => ({
   });
 
   it("rejects static source imports outside the plugin tree", async () => {
-    const workDir = await mkdtemp(join(tmpdir(), "bb-plugin-server-boundary-"));
+    const workDir = await mkdtemp(join(tmpdir(), "pult-plugin-server-boundary-"));
     tempDirs.push(workDir);
     const dir = join(workDir, "plugin");
     await mkdir(dir);
@@ -535,7 +535,7 @@ export default () => ({
         externalizeSourceOutsideRoot: true,
         validatedConfig: {
           serverEntry,
-          packageName: "bb-plugin-boundary-fixture",
+          packageName: "pult-plugin-boundary-fixture",
           pluginVersion: "1.0.0",
         },
       }),
@@ -546,10 +546,10 @@ export default () => ({
 
   describe("SDK subpath imports", () => {
     const manifest = {
-      name: "bb-plugin-server-subpath-fixture",
+      name: "pult-plugin-server-subpath-fixture",
       version: "1.0.0",
-      engines: { bb: ">=0.0" },
-      bb: {
+      engines: { pult: ">=0.0" },
+      pult: {
         name: "Server subpath fixture",
         description: "Imports a host contract from the SDK in server code.",
         branding: { icon: "Cpu" },
@@ -557,11 +557,11 @@ export default () => ({
       },
     };
     const serverSource = [
-      'import { defineRpcContract, type BbPluginApi } from "@get-bb/plugin-sdk";',
-      'import { experimental_nativeRootsHostContract } from "@get-bb/plugin-sdk/host";',
+      'import { defineRpcContract, type BbPluginApi } from "@pult/plugin-sdk";',
+      'import { experimental_nativeRootsHostContract } from "@pult/plugin-sdk/host";',
       "export const contract = defineRpcContract(experimental_nativeRootsHostContract);",
-      "export default function plugin(bb: BbPluginApi) {",
-      "  void bb;",
+      "export default function plugin(pult: BbPluginApi) {",
+      "  void Pult;",
       "}",
       "",
     ].join("\n");
@@ -572,7 +572,7 @@ export default () => ({
     }
 
     it("keeps the bare specifier external and bundles the subpath from the plugin's SDK", async () => {
-      const dir = await mkdtemp(join(tmpdir(), "bb-plugin-server-subpath-"));
+      const dir = await mkdtemp(join(tmpdir(), "pult-plugin-server-subpath-"));
       tempDirs.push(dir);
       await writeFixture(dir);
       await mkdir(join(dir, "node_modules", "@get-bb"), { recursive: true });
@@ -590,26 +590,26 @@ export default () => ({
       );
 
       const bundle = await readFile(jsPath, "utf8");
-      expect(bundle).toMatch(/from\s*"@get-bb\/plugin-sdk"/);
-      expect(bundle).not.toContain('"@get-bb/plugin-sdk/host"');
+      expect(bundle).toMatch(/from\s*"@pult\/plugin-sdk"/);
+      expect(bundle).not.toContain('"@pult/plugin-sdk/host"');
       expect(bundle).toContain("resolveNativeRoots:");
     });
 
     it("names the missing SDK dependency when the plugin has no node_modules", async () => {
-      const dir = await mkdtemp(join(tmpdir(), "bb-plugin-server-no-sdk-"));
+      const dir = await mkdtemp(join(tmpdir(), "pult-plugin-server-no-sdk-"));
       tempDirs.push(dir);
       await writeFixture(dir);
 
       await expect(
         buildPluginServer(dir, "0.0.0-test", await testToolchain()),
       ).rejects.toThrow(
-        '"@get-bb/plugin-sdk/host" is not installed for this plugin (no node_modules/@get-bb/plugin-sdk); a server entry\'s "@get-bb/plugin-sdk/host" import is bundled from the plugin\'s own SDK install (bb serves only the bare "@get-bb/plugin-sdk" at load time), so the plugin needs the SDK as a dependency',
+        '"@pult/plugin-sdk/host" is not installed for this plugin (no node_modules/@pult/plugin-sdk); a server entry\'s "@pult/plugin-sdk/host" import is bundled from the plugin\'s own SDK install (Pult serves only the bare "@pult/plugin-sdk" at load time), so the plugin needs the SDK as a dependency',
       );
     });
 
     it("names the unbuilt SDK dist when the package is installed without it", async () => {
       const dir = await mkdtemp(
-        join(tmpdir(), "bb-plugin-server-unbuilt-sdk-"),
+        join(tmpdir(), "pult-plugin-server-unbuilt-sdk-"),
       );
       tempDirs.push(dir);
       await writeFixture(dir);
@@ -618,7 +618,7 @@ export default () => ({
       await writeFile(
         join(sdkDir, "package.json"),
         JSON.stringify({
-          name: "@get-bb/plugin-sdk",
+          name: "@pult/plugin-sdk",
           version: "0.0.0-test",
           type: "module",
           exports: {
@@ -631,7 +631,7 @@ export default () => ({
       await expect(
         buildPluginServer(dir, "0.0.0-test", await testToolchain()),
       ).rejects.toThrow(
-        `"@get-bb/plugin-sdk/host" is installed for this plugin but its dist is not built: run the SDK build (${join(await realpath(sdkDir), "dist", "host.js")} is missing)`,
+        `"@pult/plugin-sdk/host" is installed for this plugin but its dist is not built: run the SDK build (${join(await realpath(sdkDir), "dist", "host.js")} is missing)`,
       );
     });
   });

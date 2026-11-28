@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { ExperimentalFileOpenOptions } from "@get-bb/plugin-sdk";
+import type { ExperimentalFileOpenOptions } from "@pult/plugin-sdk";
 import { appToast } from "@/components/ui/app-toast";
 import { useLiveFileOpenTargets } from "@/hooks/useLiveFileOpenTargets";
 import { resolveLiveFilePath } from "@/hooks/useResolvedLiveFileTarget";

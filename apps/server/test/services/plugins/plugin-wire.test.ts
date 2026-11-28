@@ -23,7 +23,7 @@ const BASE = "http://127.0.0.1:3334";
 const EVIL_ORIGIN = "https://evil.example";
 
 const WIRE_SOURCE = `
-  import { defineRpcContract, experimental_PluginRpcRefusal } from "@get-bb/plugin-sdk";
+  import { defineRpcContract, experimental_PluginRpcRefusal } from "@pult/plugin-sdk";
   import { z } from "zod";
   const rpcContract = defineRpcContract({
     echo: {
@@ -54,22 +54,22 @@ const WIRE_SOURCE = `
       invalidates: (input: any) => ["item:" + input.id],
     },
   });
-  export default function plugin(bb: any) {
-    bb.http.route("GET", "/hello", (c: any) => c.json({ message: "hello v1" }));
-    bb.http.route("POST", "/echo", async (c: any) =>
+  export default function plugin(pult: any) {
+    pult.http.route("GET", "/hello", (c: any) => c.json({ message: "hello v1" }));
+    pult.http.route("POST", "/echo", async (c: any) =>
       c.json({ echoed: await c.req.json() }));
-    bb.http.route("POST", "/socket", async (c: any) =>
+    pult.http.route("POST", "/socket", async (c: any) =>
       c.json({ http: await c.req.json() }));
-    bb.http.route("GET", "/guarded", (c: any) => c.json({ guarded: true }), {
+    pult.http.route("GET", "/guarded", (c: any) => c.json({ guarded: true }), {
       auth: "token",
     });
-    bb.http.route("GET", "/open", (c: any) => c.json({ open: true }), {
+    pult.http.route("GET", "/open", (c: any) => c.json({ open: true }), {
       auth: "none",
     });
-    bb.http.route("GET", "/boom", () => {
+    pult.http.route("GET", "/boom", () => {
       throw new Error("route boom");
     });
-    bb.http.route("GET", "/foreign", () => {
+    pult.http.route("GET", "/foreign", () => {
       const real = new Response(JSON.stringify({ foreign: true }), {
         status: 201,
         statusText: "Created",
@@ -84,7 +84,7 @@ const WIRE_SOURCE = `
         clone: () => real.clone(),
       };
     });
-    bb.http.route("GET", "/foreign-stream", () => {
+    pult.http.route("GET", "/foreign-stream", () => {
       const encoder = new TextEncoder();
       const stream = new ReadableStream({
         async start(controller) {
@@ -104,8 +104,8 @@ const WIRE_SOURCE = `
         clone: () => real.clone(),
       };
     });
-    bb.http.route("GET", "/not-a-response", () => ({ status: 200 }));
-    bb.http.experimental_websocket("/socket", (context: any) => ({
+    pult.http.route("GET", "/not-a-response", () => ({ status: 200 }));
+    pult.http.experimental_websocket("/socket", (context: any) => ({
       onOpen(socket: any) {
         socket.send(JSON.stringify({
           marker: context.headers.get("x-test-marker"),
@@ -116,26 +116,26 @@ const WIRE_SOURCE = `
         socket.send(data);
       },
     }));
-    bb.http.experimental_websocket("/guarded-socket", () => ({
+    pult.http.experimental_websocket("/guarded-socket", () => ({
       onOpen(socket: any) {
         socket.send("guarded");
       },
     }), { auth: "token" });
-    bb.http.experimental_websocket("/open-socket", () => ({
+    pult.http.experimental_websocket("/open-socket", () => ({
       onOpen(socket: any) {
         socket.send("open");
       },
     }), { auth: "none" });
-    bb.http.experimental_websocket("/boom-socket", () => {
+    pult.http.experimental_websocket("/boom-socket", () => {
       throw new Error("socket factory boom");
     }, { auth: "none" });
-    bb.http.experimental_websocket("/event-boom", () => ({
+    pult.http.experimental_websocket("/event-boom", () => ({
       onMessage(socket: any, data: any) {
         if (data === "boom") throw new Error("socket message boom");
         socket.send(data);
       },
     }), { auth: "none" });
-    bb.rpc.register(rpcContract, {
+    pult.rpc.register(rpcContract, {
       refuse: async (code: any) => {
         throw new experimental_PluginRpcRefusal({ code, message: "Cannot change this item", issues: [{ path: ["id"], message: "Unavailable" }] });
       },
@@ -145,11 +145,11 @@ const WIRE_SOURCE = `
         throw new Error("rpc boom");
       },
       publish: async (input: any) => {
-        bb.realtime.publish(input.channel, input.payload);
+        pult.realtime.publish(input.channel, input.payload);
         return "published";
       },
       publishBad: async () => {
-        bb.realtime.publish("bad", { n: BigInt(1) });
+        pult.realtime.publish("bad", { n: BigInt(1) });
       },
       invalidOutput: () => 42,
       bigintResult: () => BigInt(1),
@@ -178,7 +178,7 @@ async function writePlugin(
     JSON.stringify({
       name: options.name,
       version: "0.1.0",
-      bb: {
+      pult: {
         name: "Wire fixture",
         description: "Plugin wire fixture.",
         branding: { icon: "Zap" },
@@ -196,7 +196,7 @@ let wireRoot: string;
 beforeAll(async () => {
   wireFixture = await createTestAppHarness({ devAppPort: 5173 });
   wireRoot = await writePlugin(join(wireFixture.config.dataDir, "fixtures"), {
-    name: "bb-plugin-wire",
+    name: "pult-plugin-wire",
     serverSource: WIRE_SOURCE,
   });
   const entry = await wireFixture.pluginService.installPath(wireRoot);
@@ -273,7 +273,7 @@ describe("plugin wire surfaces (http/rpc dispatcher + realtime)", () => {
 
     const appOrigin = await harness.app.request(
       `${BASE}/api/v1/plugins/wire/http/hello`,
-      { headers: { origin: "https://bb.example.test" } },
+      { headers: { origin: "https://pult.example.test" } },
     );
     expect(appOrigin.status).toBe(200);
   });
@@ -286,7 +286,7 @@ describe("plugin wire surfaces (http/rpc dispatcher + realtime)", () => {
     expect(foreignOrigin.status).toBe(403);
     expect(await foreignOrigin.json()).toMatchObject({
       ok: false,
-      error: expect.stringContaining("not a local BB app origin"),
+      error: expect.stringContaining("not a local Pult app origin"),
     });
 
     const copiedPort = await harness.app.request(
@@ -302,8 +302,8 @@ describe("plugin wire surfaces (http/rpc dispatcher + realtime)", () => {
     expect(sameOriginLan.status).toBe(200);
 
     const sameOriginReverseProxy = await harness.app.request(
-      "https://bb.example.test/api/v1/plugins/wire/http/hello",
-      { headers: { origin: "https://bb.example.test" } },
+      "https://pult.example.test/api/v1/plugins/wire/http/hello",
+      { headers: { origin: "https://pult.example.test" } },
     );
     expect(sameOriginReverseProxy.status).toBe(200);
 
@@ -417,7 +417,7 @@ describe("plugin wire surfaces (http/rpc dispatcher + realtime)", () => {
 
     const viaHeader = await harness.app.request(
       `${BASE}/api/v1/plugins/wire/http/guarded`,
-      { headers: { "x-bb-plugin-token": token, origin: EVIL_ORIGIN } },
+      { headers: { "x-pult-plugin-token": token, origin: EVIL_ORIGIN } },
     );
     expect(viaHeader.status).toBe(200);
     expect(await viaHeader.json()).toEqual({ guarded: true });
@@ -440,13 +440,13 @@ describe("plugin wire surfaces (http/rpc dispatcher + realtime)", () => {
 
     const staleToken = await harness.app.request(
       `${BASE}/api/v1/plugins/wire/http/guarded`,
-      { headers: { "x-bb-plugin-token": token } },
+      { headers: { "x-pult-plugin-token": token } },
     );
     expect(staleToken.status).toBe(401);
 
     const freshToken = await harness.app.request(
       `${BASE}/api/v1/plugins/wire/http/guarded`,
-      { headers: { "x-bb-plugin-token": nextToken } },
+      { headers: { "x-pult-plugin-token": nextToken } },
     );
     expect(freshToken.status).toBe(200);
 
@@ -562,8 +562,8 @@ describe("plugin wire surfaces (http/rpc dispatcher + realtime)", () => {
     await writeFile(
       join(rootDir, "server.ts"),
       `
-        export default function plugin(bb: any) {
-          bb.http.route("GET", "/hello", (c: any) => c.json({ message: "hello v2" }));
+        export default function plugin(pult: any) {
+          pult.http.route("GET", "/hello", (c: any) => c.json({ message: "hello v2" }));
         }
       `,
     );
@@ -583,10 +583,10 @@ describe("plugin wire surfaces (http/rpc dispatcher + realtime)", () => {
     await writeFile(
       join(rootDir, "server.ts"),
       `
-        export default function plugin(bb: any) {
+        export default function plugin(pult: any) {
           const schema = { "~standard": { version: 1, vendor: "test", validate: (value: any) => ({ value }) } };
-          bb.http.route("GET", "/candidate", (c: any) => c.json({ candidate: true }));
-          bb.rpc.register({ candidate: { input: schema, output: schema } }, { candidate: () => ({ candidate: true }) });
+          pult.http.route("GET", "/candidate", (c: any) => c.json({ candidate: true }));
+          pult.rpc.register({ candidate: { input: schema, output: schema } }, { candidate: () => ({ candidate: true }) });
           throw new Error("candidate failed");
         }
       `,
@@ -758,7 +758,7 @@ describe("plugin wire surfaces (http/rpc dispatcher + realtime)", () => {
     });
   });
 
-  it("bb.realtime.publish broadcasts a plugin-signal WS frame to connected clients", async () => {
+  it("pult.realtime.publish broadcasts a plugin-signal WS frame to connected clients", async () => {
     const systemSocket = createMockHubSocket();
     const threadSocket = createMockHubSocket();
     harness.hub.subscribe(systemSocket, { kind: "system" });
@@ -788,7 +788,7 @@ describe("plugin wire surfaces (http/rpc dispatcher + realtime)", () => {
     }
   });
 
-  it("bb.realtime.publish rejects payloads that do not survive JSON", async () => {
+  it("pult.realtime.publish rejects payloads that do not survive JSON", async () => {
     const response = await rpc(harness, "publishBad", {});
     expect(response.status).toBe(500);
     expect(await response.json()).toMatchObject({
@@ -802,16 +802,16 @@ describe("plugin wire surfaces (http/rpc dispatcher + realtime)", () => {
 
   it("rpc resolves the handler after the body arrives, so a reload during the body read never runs a stale handler", async () => {
     const genDir = await writePlugin(join(harness.config.dataDir, "fixtures"), {
-      name: "bb-plugin-gen",
+      name: "pult-plugin-gen",
       serverSource: `
-        import { defineRpcContract } from "@get-bb/plugin-sdk";
+        import { defineRpcContract } from "@pult/plugin-sdk";
         import { z } from "zod";
         const rpcContract = defineRpcContract({ gen: { input: z.record(z.string(), z.unknown()), output: z.object({ gen: z.number() }) } });
-        export default function plugin(bb: any) {
+        export default function plugin(pult: any) {
           const g = globalThis as any;
           g.__wireGen = (g.__wireGen ?? 0) + 1;
           const gen = g.__wireGen;
-          bb.rpc.register(rpcContract, { gen: async () => ({ gen }) });
+          pult.rpc.register(rpcContract, { gen: async () => ({ gen }) });
         }
       `,
     });
@@ -1001,7 +1001,7 @@ describe("plugin WebSocket routes", () => {
     const guardedConnection = await openPluginWebSocketWithFirstMessage(
       guardedUrl,
       {
-        headers: { "x-bb-plugin-token": token ?? "" },
+        headers: { "x-pult-plugin-token": token ?? "" },
       },
     );
     const { socket: guarded } = guardedConnection;

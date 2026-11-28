@@ -4,15 +4,15 @@ import {
   getPluginSettingsValues,
   setPluginSettingsValues,
   type DbConnection,
-} from "@bb/db";
+} from "@pult/db";
 import type {
   PluginSettingDescriptor,
   PluginSettingDescriptors,
   PluginSettingValue,
-} from "@get-bb/plugin-sdk";
-import { coerceStoredPluginSettingValue } from "@get-bb/plugin-sdk/internal/host-policy";
-import type { PluginSettingDescriptor as PublicPluginSettingDescriptor } from "@bb/server-contract";
-import { deleteSecretFile, writeSecretFile } from "@bb/secret-storage";
+} from "@pult/plugin-sdk";
+import { coerceStoredPluginSettingValue } from "@pult/plugin-sdk/internal/host-policy";
+import type { PluginSettingDescriptor as PublicPluginSettingDescriptor } from "@pult/server-contract";
+import { deleteSecretFile, writeSecretFile } from "@pult/secret-storage";
 import { pluginDirectory } from "./plugin-directory.js";
 
 export class PluginSettingsValidationError extends Error {

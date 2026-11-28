@@ -1,21 +1,21 @@
-import { Icon, type IconName } from "@bb/shared-ui/icon";
-import { cn } from "@bb/shared-ui/lib/utils";
+import { Icon, type IconName } from "@pult/shared-ui/icon";
+import { cn } from "@pult/shared-ui/lib/utils";
 import type {
   PluginComposerThreadRowStatus,
   PluginSidebarThreadIndicator,
   PluginThreadStatusGlyphProps,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import {
   threadIndicatorLabel,
   visibleThreadRowStatus,
-} from "@get-bb/plugin-sdk/internal/thread-status";
+} from "@pult/plugin-sdk/internal/thread-status";
 import { pluginIconName } from "@/components/plugin/PluginIcon";
 import {
   SIDEBAR_STATUS_ICON_CLASS,
   SIDEBAR_SUCCESS_STATUS_COLOR_CLASS,
   SIDEBAR_SUCCESS_STATUS_DOT_CLASS,
   SIDEBAR_WORKING_STATUS_COLOR_CLASS,
-} from "@bb/shared-ui/sidebar-row-classes";
+} from "@pult/shared-ui/sidebar-row-classes";
 
 const WORKING_ACTIVITY_ICONS = {
   workflow: "Workflow",

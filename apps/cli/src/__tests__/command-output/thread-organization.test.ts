@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import type { ThreadQueuedMessage } from "@bb/domain";
+import type { ThreadQueuedMessage } from "@pult/domain";
 import {
   runCommand,
   setupCommandOutputTestEnvironment,
@@ -41,7 +41,7 @@ function queuedMessage(
   };
 }
 
-describe("bb thread organization commands", () => {
+describe("pult thread organization commands", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>
@@ -132,7 +132,7 @@ describe("bb thread organization commands", () => {
   ] as const)(
     "uploads CLI-local %s bytes to the thread project before queueing",
     async (flag, type, filename, mimeType) => {
-      const dir = await mkdtemp(join(tmpdir(), "bb-queue-attachment-"));
+      const dir = await mkdtemp(join(tmpdir(), "pult-queue-attachment-"));
       try {
         const path = join(dir, filename);
         const bytes = new Uint8Array([137, 80, 78, 71]);
@@ -205,7 +205,7 @@ describe("bb thread organization commands", () => {
   );
 
   it("does not enqueue the text when an attachment upload fails", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "bb-queue-rejected-"));
+    const dir = await mkdtemp(join(tmpdir(), "pult-queue-rejected-"));
     try {
       const path = join(dir, "blue.png");
       await writeFile(path, new Uint8Array([137, 80, 78, 71]));
@@ -275,7 +275,7 @@ describe("bb thread organization commands", () => {
         content: [
           {
             type: "text",
-            text: "[bb system] bb restarted while you were working",
+            text: "[Pult system] Pult restarted while you were working",
             mentions: [],
             visibility: "agent-only",
           },
@@ -284,7 +284,7 @@ describe("bb thread organization commands", () => {
           kind: "retry",
           retryOfTurnRequestId: "creq_resume",
           attempt: 2,
-          reason: "bb restarted",
+          reason: "Pult restarted",
         },
       }),
       queuedMessage({
@@ -316,8 +316,8 @@ describe("bb thread organization commands", () => {
       .join("\n")
       .split("\n");
     const resumeRow = lines.find((line) => line.includes("queued-resume"));
-    expect(resumeRow).toContain("Resume after bb restarted");
-    expect(resumeRow).not.toContain("[bb system]");
+    expect(resumeRow).toContain("Resume after Pult restarted");
+    expect(resumeRow).not.toContain("[Pult system]");
     expect(lines.find((line) => line.includes("queued-retry"))).toContain(
       "Please continue.",
     );

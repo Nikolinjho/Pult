@@ -8,15 +8,15 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { makeHost } from "@bb/test-helpers/domain-fixtures";
-import { RETRY_ACTION_ICON } from "@bb/domain/update-state";
-import { HOST_DAEMON_PROTOCOL_VERSION } from "@bb/host-daemon-contract";
+import { makeHost } from "@pult/test-helpers/domain-fixtures";
+import { RETRY_ACTION_ICON } from "@pult/domain/update-state";
+import { HOST_DAEMON_PROTOCOL_VERSION } from "@pult/host-daemon-contract";
 import type {
   SystemConfigResponse,
   SystemMachineProvider,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { MemoryRouter } from "react-router-dom";
-import { defaultExperiments, type Host } from "@bb/domain";
+import { defaultExperiments, type Host } from "@pult/domain";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sdk } from "@/lib/sdk";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
@@ -779,9 +779,9 @@ describe("MachinesSettingsSection", () => {
     vi.mocked(sdk.hosts.list).mockResolvedValue([primaryHost, offlineHost]);
     vi.mocked(sdk.hosts.experimental_reconnect).mockResolvedValue({
       command:
-        "curl -fsSL -H 'X-BB-Enrollment: bbde_test' 'https://bb.example.com/install.sh' | sh",
+        "curl -fsSL -H 'X-Pult-Enrollment: bbde_test' 'https://pult.example.com/install.sh' | sh",
       windowsCommand:
-        "irm -Headers @{ 'X-BB-Enrollment' = 'bbde_test' } 'https://bb.example.com/install.ps1' | iex",
+        "irm -Headers @{ 'X-Pult-Enrollment' = 'bbde_test' } 'https://pult.example.com/install.ps1' | iex",
       expiresAt: NOW + 15 * 60 * 1000,
       hostId: offlineHost.id,
     });
@@ -798,7 +798,7 @@ describe("MachinesSettingsSection", () => {
         hostId: offlineHost.id,
       });
     });
-    expect(await screen.findByText(/X-BB-Enrollment: bbde_test/)).toBeDefined();
+    expect(await screen.findByText(/X-PULT-Enrollment: bbde_test/)).toBeDefined();
     expect(
       await screen.findByText("Waiting for the machine to reconnect…"),
     ).toBeDefined();

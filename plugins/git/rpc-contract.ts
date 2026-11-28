@@ -1,6 +1,6 @@
-import { defineRpcContract } from "@get-bb/plugin-sdk";
+import { defineRpcContract } from "@pult/plugin-sdk";
 import { z } from "zod";
-import { gitBranchNameSchema, isValidGitBranchName } from "@bb/domain";
+import { gitBranchNameSchema, isValidGitBranchName } from "@pult/domain";
 import {
   GIT_DIFF_MAX_DIFF_BYTES,
   GIT_DIFF_MAX_FILE_LIST_BYTES,
@@ -25,7 +25,7 @@ import {
   BRANCH_LIST_LIMIT_MAX,
   BRANCH_LIST_QUERY_MAX_LENGTH,
   gitBranchOptionsSchema,
-} from "bb-environment-provider-host/git-types";
+} from "pult-environment-provider-host/git-types";
 
 const gitDiffQuerySchema = workspaceDiffTargetSchema.refine(
   (target) =>

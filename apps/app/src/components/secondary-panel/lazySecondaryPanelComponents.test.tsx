@@ -125,9 +125,9 @@ describe("LazyThreadSecondaryPanel thread info placeholder", () => {
       renderLoadingPanel({
         renderAsDrawer,
         activeTab: {
-          id: "plugin-fixed:bb--core:info",
+          id: "plugin-fixed:pult--core:info",
           kind: "plugin-fixed",
-          pluginId: "bb--core",
+          pluginId: "pult--core",
           tabId: "info",
         },
         metadataContent: <p>Thread details</p>,

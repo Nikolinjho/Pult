@@ -1,5 +1,5 @@
-import { assertNever } from "@bb/core-ui";
-import type { ThreadRuntimeDisplayStatus } from "@bb/domain";
+import { assertNever } from "@pult/core-ui";
+import type { ThreadRuntimeDisplayStatus } from "@pult/domain";
 
 export function isRunningThreadRuntimeDisplayStatus(
   status: ThreadRuntimeDisplayStatus,

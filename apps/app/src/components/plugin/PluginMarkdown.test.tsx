@@ -9,7 +9,7 @@ import type {
   MarkdownProps,
   PluginMessageDirectiveMessage,
   PluginMessageDirectiveProps,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { LazyPluginMarkdown } from "@/components/plugin/lazy-plugin-renderers";
 import { resetAllCrashedPluginSlotsForTest } from "@/components/plugin/PluginSlotMount";
 import { LazyMarkdownHtml } from "@/components/ui/lazy-markdown-html";

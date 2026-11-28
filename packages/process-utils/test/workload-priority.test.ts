@@ -22,7 +22,7 @@ afterEach(() => {
 });
 
 function scratchDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "bb-agent-cpu-priority-"));
+  const dir = mkdtempSync(join(tmpdir(), "pult-agent-cpu-priority-"));
   scratchDirs.push(dir);
   return dir;
 }

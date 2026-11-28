@@ -1,9 +1,9 @@
-import { experimental_execHostFileCallback as execHostFile } from "@get-bb/plugin-sdk/process";
+import { experimental_execHostFileCallback as execHostFile } from "@pult/plugin-sdk/process";
 import { access, constants, stat } from "node:fs/promises";
 import path from "node:path";
 
-export const TAILSCALE_CLI_ENV = "BB_TAILSCALE_CLI";
-const TAILSCALE_SOCKET_ENV = "BB_TAILSCALE_SOCKET";
+export const TAILSCALE_CLI_ENV = "PULT_TAILSCALE_CLI";
+const TAILSCALE_SOCKET_ENV = "PULT_TAILSCALE_SOCKET";
 
 export interface TailscaleRunResult {
   exitCode: number;
@@ -114,7 +114,7 @@ export function systemTailscale(
   const env = options.env ?? process.env;
   return async () => {
     let socket = env[TAILSCALE_SOCKET_ENV]?.trim();
-    const dataDir = env.BB_DATA_DIR?.trim();
+    const dataDir = env.PULT_DATA_DIR?.trim();
     if (!socket && platform === "darwin" && dataDir) {
       const localSocket = path.join(dataDir, "tailscale", "tailscaled.sock");
       const file = await stat(localSocket).catch(() => null);

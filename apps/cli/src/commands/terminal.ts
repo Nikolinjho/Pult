@@ -1,19 +1,19 @@
 import { Buffer } from "node:buffer";
 import { Command, Option } from "commander";
-import { TERMINAL_DATA_MAX_BYTES } from "@bb/domain";
+import { TERMINAL_DATA_MAX_BYTES } from "@pult/domain";
 import {
-  BbHttpError,
-  type BbSdk,
+  PultHttpError,
+  type PultSdk,
   type TerminalCreateScope,
   type TerminalListScope,
-} from "@bb/sdk";
-import { createNodeWebsocketFactory } from "@bb/sdk/node-websocket";
+} from "@pult/sdk";
+import { createNodeWebsocketFactory } from "@pult/sdk/node-websocket";
 import {
   terminalServerMessageSchema,
   type TerminalSession,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 import { action, CliExitError, CliUsageError } from "../action.js";
-import { createCliBbSdk } from "../client.js";
+import { createCliPultSdk } from "../client.js";
 import {
   outputJson,
   printJsonResult,
@@ -133,7 +133,7 @@ export function registerTerminalCommands(
       .option("--json", "Print machine-readable JSON output"),
   ).action(
     action(async (opts: TerminalListOptions) => {
-      const sdk = createCliBbSdk(getUrl());
+      const sdk = createCliPultSdk(getUrl());
       const result = await sdk.terminals.list({
         scope: await resolveTerminalListScope(opts, getUrl()),
       });
@@ -165,7 +165,7 @@ export function registerTerminalCommands(
       .option("--json", "Print machine-readable JSON output"),
   ).action(
     action(async (commandParts: string[], opts: TerminalStartOptions) => {
-      const sdk = createCliBbSdk(getUrl());
+      const sdk = createCliPultSdk(getUrl());
       const resolvedStart = resolveTerminalStart({
         commandOption: opts.command,
         commandParts,
@@ -243,7 +243,7 @@ export function registerTerminalCommands(
       };
       const cols = parsePositiveInteger(opts.cols, DEFAULT_COLS, "--cols");
       const rows = parsePositiveInteger(opts.rows, DEFAULT_ROWS, "--rows");
-      const sdk = createCliBbSdk(getUrl());
+      const sdk = createCliPultSdk(getUrl());
       const session = await createRunTerminal({
         argv: commandParts,
         cols,
@@ -266,7 +266,7 @@ export function registerTerminalCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (terminalId: string, opts: TerminalJsonOptions) => {
-        const session = await createCliBbSdk(getUrl()).terminals.get({
+        const session = await createCliPultSdk(getUrl()).terminals.get({
           terminalId,
         });
         printJsonResult(session);
@@ -280,7 +280,7 @@ export function registerTerminalCommands(
     .action(
       action(async (terminalId: string, opts: TerminalJsonOptions) => {
         if (opts.json) {
-          const session = await createCliBbSdk(getUrl()).terminals.get({
+          const session = await createCliPultSdk(getUrl()).terminals.get({
             terminalId,
           });
           outputJson(opts, session);
@@ -303,7 +303,7 @@ export function registerTerminalCommands(
     .action(
       action(async (terminalId: string, opts: TerminalSendOptions) => {
         const data = await resolveSendData(opts);
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         let session: TerminalSession | null = null;
         for (const chunk of chunkTerminalInput(data)) {
           session = await sdk.terminals.input({
@@ -327,7 +327,7 @@ export function registerTerminalCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (terminalId: string, opts: TerminalResizeOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const session = await sdk.terminals.resize({
           terminalId,
           cols: parseRequiredPositiveInteger(opts.cols, "--cols"),
@@ -361,7 +361,7 @@ export function registerTerminalCommands(
             message: "Provide only one of --plain or --json",
           });
         }
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const output = await sdk.terminals.output({
           terminalId,
           ...terminalOutputQuery(opts),
@@ -424,7 +424,7 @@ export function registerTerminalCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (terminalId: string, opts: TerminalWaitOptions) => {
-        const sdk = createCliBbSdk(getUrl());
+        const sdk = createCliPultSdk(getUrl());
         const plan = await resolveTerminalWaitPlan({ opts, sdk, terminalId });
         reportTerminalObservation({
           json: opts.json === true,
@@ -444,7 +444,7 @@ export function registerTerminalCommands(
           title: string,
           opts: TerminalJsonOptions,
         ) => {
-          const session = await createCliBbSdk(getUrl()).terminals.rename({
+          const session = await createCliPultSdk(getUrl()).terminals.rename({
             terminalId,
             title,
           });
@@ -460,7 +460,7 @@ export function registerTerminalCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (terminalId: string, opts: TerminalJsonOptions) => {
-        const session = await createCliBbSdk(getUrl()).terminals.restart({
+        const session = await createCliPultSdk(getUrl()).terminals.restart({
           terminalId,
         });
         if (outputJson(opts, session)) return;
@@ -476,7 +476,7 @@ export function registerTerminalCommands(
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (terminalId: string, opts: TerminalCloseOptions) => {
-        const session = await createCliBbSdk(getUrl()).terminals.close({
+        const session = await createCliPultSdk(getUrl()).terminals.close({
           terminalId,
           mode: opts.ifClean ? "if-clean" : "force",
         });
@@ -860,7 +860,7 @@ async function createRunTerminal(args: {
   id: string | undefined;
   rows: number;
   scope: TerminalCreateScope;
-  sdk: BbSdk;
+  sdk: PultSdk;
   title: string | undefined;
 }): Promise<TerminalSession> {
   try {
@@ -875,7 +875,7 @@ async function createRunTerminal(args: {
   } catch (error) {
     if (
       args.id !== undefined &&
-      error instanceof BbHttpError &&
+      error instanceof PultHttpError &&
       error.code === "terminal_id_conflict"
     ) {
       throw new CliExitError(
@@ -893,7 +893,7 @@ async function createRunTerminal(args: {
 
 async function resolveTerminalWaitPlan(args: {
   opts: TerminalWaitOptions;
-  sdk: BbSdk;
+  sdk: PultSdk;
   terminalId: string;
 }): Promise<TerminalObservePlan> {
   const { opts } = args;

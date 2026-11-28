@@ -10,7 +10,7 @@ import {
   parseMcpScopes,
   verifyMcpAccessToken,
   first,
-} from "@bb/connect-db";
+} from "@pult/connect-db";
 import { SettledLookupCache } from "./session.js";
 
 export const MCP_GRANT_CACHE_TTL_MS = 30_000;

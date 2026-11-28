@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ThreadEvent } from "@bb/domain";
+import type { ThreadEvent } from "@pult/domain";
 import { promptTextInput } from "./test/prompt-input.js";
 import {
   createScriptedEchoLaunch,
@@ -45,7 +45,7 @@ describe("createAgentRuntime command contracts", () => {
   let tmpDir: string;
 
   beforeEach(() => {
-    tmpDir = mkdtempSync(join(tmpdir(), "bb-runtime-test-"));
+    tmpDir = mkdtempSync(join(tmpdir(), "pult-runtime-test-"));
   });
 
   afterEach(() => {
@@ -134,7 +134,7 @@ describe("createAgentRuntime command contracts", () => {
 
   it("expands contributed provider environment for model list against the server URL", async () => {
     const { record, runtime } = createContractRuntime({
-      shellEnv: { BB_SERVER_URL: "http://server.test" },
+      shellEnv: { PULT_SERVER_URL: "http://server.test" },
     });
 
     try {
@@ -287,11 +287,11 @@ describe("createAgentRuntime command contracts", () => {
       expect(record.last("thread/name/set")?.params).toEqual({
         threadId: "t1",
         providerThreadId: "prov-1",
-        title: "[bb] New Title",
+        title: "[pult] New Title",
       });
       expect(events).not.toContainEqual(
         expect.objectContaining({
-          threadName: "[bb] New Title",
+          threadName: "[pult] New Title",
           type: "thread/name/updated",
         }),
       );

@@ -1,6 +1,6 @@
-import type { ProviderCliStatus } from "@bb/host-daemon-contract";
-import { BbRequestTimeoutError } from "@bb/sdk/browser";
-import { terminalOutputToPlainText } from "@bb/text-utils";
+import type { ProviderCliStatus } from "@pult/host-daemon-contract";
+import { PultRequestTimeoutError } from "@pult/sdk/browser";
+import { terminalOutputToPlainText } from "@pult/text-utils";
 import type { HostProviderCheck } from "@/hooks/queries/system-queries";
 import { asHttpError } from "@/lib/http-error";
 import { viewerIsOnThisComputer } from "@/lib/local-host-daemon-access";
@@ -9,7 +9,7 @@ import type {
   RecordTelemetryEventRequest,
   ServerAccessStatus,
   SystemProviderState,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 
 export type OnboardingStepId = "agent" | "projects" | "plugins" | "devices";
 
@@ -21,7 +21,7 @@ export const ONBOARDING_STEPS: readonly {
   { id: "projects", label: "Projects" },
 ];
 
-export const ONBOARDING_PLUGIN_MARKETPLACE = "bb-official";
+export const ONBOARDING_PLUGIN_MARKETPLACE = "pult-official";
 
 export const ONBOARDING_PLUGIN_ENTRY_IDS: readonly string[] = [
   "browser-automation",
@@ -460,7 +460,7 @@ export type OperationFailureReason =
   | "other";
 
 export function operationFailureReason(error: unknown): OperationFailureReason {
-  if (error instanceof BbRequestTimeoutError) return "timed_out";
+  if (error instanceof PultRequestTimeoutError) return "timed_out";
   const httpError = asHttpError(error);
   if (httpError === null) return "other";
   if (httpError.code === "host_unavailable") return "host_unavailable";

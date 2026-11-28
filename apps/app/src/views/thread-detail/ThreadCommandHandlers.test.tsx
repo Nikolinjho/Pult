@@ -4,9 +4,9 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { createStore, Provider } from "jotai";
-import type { Thread } from "@bb/domain";
-import { makeThread as makeThreadFixture } from "@bb/test-helpers/domain-fixtures";
-import { defaultAppSettings } from "@bb/domain";
+import type { Thread } from "@pult/domain";
+import { makeThread as makeThreadFixture } from "@pult/test-helpers/domain-fixtures";
+import { defaultAppSettings } from "@pult/domain";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppCommandProvider } from "@/components/commands/AppCommandProvider";
 import { PaneContext, type PaneContextValue } from "./PaneContext";
@@ -70,8 +70,8 @@ vi.mock("@/hooks/queries/system-queries", () => ({
   }),
 }));
 
-vi.mock("@/lib/bb-desktop", () => ({
-  getBbDesktopInfo: () => null,
+vi.mock("@/lib/pult-desktop", () => ({
+  getPultDesktopInfo: () => null,
 }));
 
 function makeThread(id: string, title: string): Thread {

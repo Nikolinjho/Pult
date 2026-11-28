@@ -1,5 +1,5 @@
-import { archiveThread, getThread, markThreadDeleted } from "@bb/db";
-import { threadSchema } from "@bb/domain";
+import { archiveThread, getThread, markThreadDeleted } from "@pult/db";
+import { threadSchema } from "@pult/domain";
 import { describe, expect, it } from "vitest";
 import {
   seedEnvironment,

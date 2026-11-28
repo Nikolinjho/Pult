@@ -3,7 +3,7 @@ import {
   turnScope,
   type ThreadEventItemType,
   type ThreadEventType,
-} from "@bb/domain";
+} from "@pult/domain";
 import {
   type InsertEventInput,
   insertEvents,

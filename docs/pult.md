@@ -10,7 +10,7 @@
 
 ```sh
 corepack pnpm install --frozen-lockfile
-corepack pnpm exec turbo run desktop:build --filter=@bb/desktop
+corepack pnpm exec turbo run desktop:build --filter=@pult/desktop
 ```
 
 Открой `apps/desktop/release/mac-arm64/Pult.app`. Данные по умолчанию лежат в `~/.local/share/pult`. Сервер слушает `127.0.0.1:38986`, daemon — `127.0.0.1:38987`. Для отдельного экземпляра можно задать `PULT_DATA_DIR`, `PULT_SERVER_PORT`, `PULT_HOST_DAEMON_PORT` и `PULT_DESKTOP_USER_DATA_DIR` при запуске.
@@ -41,7 +41,7 @@ corepack pnpm pult:phone status
 На macOS Пульт автоматически находит отдельную службу userspace Tailscale, если её сокет лежит в `tailscale/tailscaled.sock` внутри каталога данных Пульта. Для службы с другим путём укажи сокет явно:
 
 ```sh
-BB_TAILSCALE_SOCKET="/path/to/tailscaled.sock" "$HOME/Applications/Pult.app/Contents/MacOS/Pult"
+PULT_TAILSCALE_SOCKET="/path/to/tailscaled.sock" "$HOME/Applications/Pult.app/Contents/MacOS/Pult"
 ```
 
 Открывай тот же разговор на iPhone и Mac. Сервер хранит историю и очередь, а CLI провайдера выполняется на Mac. Закрытие окна на Mac оставляет приложение запущенным. Выход из приложения останавливает принадлежащий ему сервер. `corepack pnpm pult:phone teardown` отключает маршрут, который создал Пульт.
@@ -52,7 +52,7 @@ BB_TAILSCALE_SOCKET="/path/to/tailscaled.sock" "$HOME/Applications/Pult.app/Cont
 исполняемый файл из установленного приложения:
 
 ```sh
-pult_cli="$HOME/Applications/Pult.app/Contents/Resources/app.asar.unpacked/node_modules/bb-app/host-daemon/dist/pult"
+pult_cli="$HOME/Applications/Pult.app/Contents/Resources/app.asar.unpacked/node_modules/pult-app/host-daemon/dist/pult"
 "$pult_cli" status
 ```
 
@@ -64,7 +64,7 @@ ln -s "$pult_cli" "$HOME/.local/bin/pult"
 pult guide
 ```
 
-`bb` из Pult.app поддерживает прежние вызовы. `pult settings mobile-app`
+`pult` из Pult.app поддерживает прежние вызовы. `pult settings mobile-app`
 показывает шаги доступа с iPhone, а `pult tailscale status` выводит состояние
 и адрес приватного доступа.
 
@@ -90,6 +90,6 @@ pult server import "$HOME/pult-backup.tar.gz" --data-dir "$HOME/pult-restored"
 
 Архив хранит данные в открытом виде. Чтобы открыть восстановленный профиль, закрой Пульт и запусти его с `PULT_DATA_DIR="$HOME/pult-restored"`.
 
-CloudCLI и установленный BB используют собственные профили данных. История CloudCLI требует отдельного переноса.
+CloudCLI и установленный Pult используют собственные профили данных. История CloudCLI требует отдельного переноса.
 
-Исходники BB распространяются по MIT. См. [LICENSE](../LICENSE).
+Исходники Pult распространяются по MIT. См. [LICENSE](../LICENSE).

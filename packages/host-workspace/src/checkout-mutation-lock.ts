@@ -1,12 +1,12 @@
-import { withCheckoutMutationAdmission } from "bb-environment-provider-host/locks";
+import { withCheckoutMutationAdmission } from "pult-environment-provider-host/locks";
 import {
   withProcessLocalQueuedLocks,
   type ProcessLocalQueuedLockWork,
-} from "bb-environment-provider-host/process-local-lock";
+} from "pult-environment-provider-host/process-local-lock";
 import {
   getAbsoluteGitDir,
   type GitProcessOptions,
-} from "bb-environment-provider-host/workspace-git";
+} from "pult-environment-provider-host/workspace-git";
 
 export async function withCheckoutMutationLock<T>(
   checkoutPath: string,

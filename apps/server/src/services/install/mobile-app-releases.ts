@@ -2,7 +2,7 @@ import { z } from "zod";
 import {
   androidAppArtifactSchema,
   type SystemMobileAppReleasesResponse,
-} from "@bb/server-contract";
+} from "@pult/server-contract";
 
 const releaseSchema = z.object({
   assets: z.array(
@@ -28,7 +28,7 @@ async function readReleases(): Promise<SystemMobileAppReleasesResponse> {
         signal,
         headers: {
           accept: "application/vnd.github+json",
-          "user-agent": "bb-mobile-downloads",
+          "user-agent": "pult-mobile-downloads",
         },
       },
     ),

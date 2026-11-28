@@ -1,6 +1,6 @@
 import path from "node:path";
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { ExperimentalVcsProcessPriority } from "@get-bb/plugin-sdk/host";
+import type { ExperimentalVcsProcessPriority } from "@pult/plugin-sdk/host";
 import {
   type GitCommandResult,
   type GitTimeoutOptions,
@@ -9,7 +9,7 @@ import {
   resolveBranchRef,
   trimOutput,
   WorkspaceError,
-} from "bb-environment-provider-host/workspace-git";
+} from "pult-environment-provider-host/workspace-git";
 
 const priorityStore = new AsyncLocalStorage<ExperimentalVcsProcessPriority>();
 

@@ -1,6 +1,6 @@
 import { useCallback } from "react";
-import type { Environment } from "@bb/domain";
-import { assertNever } from "@bb/thread-view";
+import type { Environment } from "@pult/domain";
+import { assertNever } from "@pult/thread-view";
 import type { TimelineTitleActionResolver } from "@/components/thread/timeline/TimelineTitleView";
 import type { ThreadTimelineLocalFileLinkHandler } from "@/components/thread/timeline/types";
 import { resolveGitDiffTabStatus } from "@/components/secondary-panel/gitDiffTabEligibility";

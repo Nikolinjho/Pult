@@ -13,15 +13,15 @@ function scriptJson(html: string): unknown {
 
 describe("app shell serving", () => {
   const shellHtml =
-    "<!doctype html><html><head><title>bb</title></head><body><p>build-a</p></body></html>";
+    "<!doctype html><html><head><title>pult</title></head><body><p>build-a</p></body></html>";
   let dir: string;
   let app: Hono;
   let shellHead: string;
 
   beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), "bb-static-shell-"));
+    dir = await mkdtemp(join(tmpdir(), "pult-static-shell-"));
     await writeFile(join(dir, "index.html"), shellHtml);
-    shellHead = '<meta name="bb-test" content="one">';
+    shellHead = '<meta name="pult-test" content="one">';
     app = new Hono();
     registerStaticAppRoutes(app, dir, () => shellHead);
   });
@@ -34,7 +34,7 @@ describe("app shell serving", () => {
       expect(res.headers.get("cache-control")).toBe("no-cache");
       expect(res.headers.get("etag")).toMatch(/^W\/"[0-9a-f]{32}"$/u);
       expect(await res.text()).toBe(
-        '<!doctype html><html><head><title>bb</title><meta name="bb-test" content="one"></head><body><p>build-a</p></body></html>',
+        '<!doctype html><html><head><title>pult</title><meta name="pult-test" content="one"></head><body><p>build-a</p></body></html>',
       );
     }
   });
@@ -80,7 +80,7 @@ describe("app shell serving", () => {
     const oldEtag = first.headers.get("etag") ?? "";
 
     const nextBuild =
-      "<!doctype html><html><head><title>bb</title></head><body><p>build-b</p></body></html>";
+      "<!doctype html><html><head><title>pult</title></head><body><p>build-b</p></body></html>";
     await writeFile(join(dir, "index.html"), nextBuild);
 
     const res = await app.request("/", {
@@ -95,7 +95,7 @@ describe("app shell serving", () => {
     const first = await app.request("/threads/t");
     const oldEtag = first.headers.get("etag") ?? "";
 
-    shellHead = '<meta name="bb-test" content="two">';
+    shellHead = '<meta name="pult-test" content="two">';
     const res = await app.request("/threads/t", {
       headers: { "if-none-match": oldEtag },
     });
@@ -112,7 +112,7 @@ describe("app shell serving", () => {
     const html = await (await app.request("/")).text();
 
     expect(html).toBe(
-      `<!doctype html><html><head><title>bb</title>${shellHead}</head><body><p>build-a</p></body></html>`,
+      `<!doctype html><html><head><title>pult</title>${shellHead}</head><body><p>build-a</p></body></html>`,
     );
     expect(scriptJson(html)).toEqual({
       plugins: [{ id: "p", name: "$' $& $$ $` cost" }],

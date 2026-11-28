@@ -9,14 +9,14 @@ import {
   makeThread,
 } from "./helpers/command-output-fixtures.js";
 
-vi.mock("@bb/process-utils", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@bb/process-utils")>()),
+vi.mock("@pult/process-utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@pult/process-utils")>()),
   execHostFile: vi.fn(async () => {
     throw new Error("The guard does not start processes");
   }),
 }));
-vi.mock("@bb/process-utils/host-process", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@bb/process-utils/host-process")>()),
+vi.mock("@pult/process-utils/host-process", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@pult/process-utils/host-process")>()),
   execHostFileCallback: vi.fn(() => {
     throw new Error("The guard does not start processes");
   }),
@@ -327,7 +327,7 @@ const SUCCESS_BODIES: Record<string, unknown> = {
     projectId: IDS.project,
     hostId: IDS.host,
   }),
-  "GET /api/v1/system/config": { dataDir: "/tmp/bb", primaryHostId: IDS.host },
+  "GET /api/v1/system/config": { dataDir: "/tmp/pult", primaryHostId: IDS.host },
   "GET /api/v1/plugins": { plugins: [installedPlugin] },
   "POST /api/v1/plugins/updates/check": {
     results: [
@@ -498,7 +498,7 @@ async function run(
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([
-      program.parseAsync(["node", "bb", ...argv]),
+      program.parseAsync(["node", "pult", ...argv]),
       new Promise((_, reject) => {
         timer = setTimeout(
           () => reject(new Error("guard:hung")),
@@ -559,7 +559,7 @@ describe("every command against failing server responses", () => {
 
   beforeAll(() => {
     previousCwd = process.cwd();
-    scratch = mkdtempSync(join(tmpdir(), "bb-cli-failing-server-"));
+    scratch = mkdtempSync(join(tmpdir(), "pult-cli-failing-server-"));
     process.chdir(scratch);
   });
 
@@ -570,17 +570,17 @@ describe("every command against failing server responses", () => {
   });
 
   it.each(invocations.map((entry) => [entry.argv.join(" "), entry] as const))(
-    "bb %s fails at every failed request",
+    "pult %s fails at every failed request",
     async (_label, { name, argv }) => {
       vi.stubEnv("HOME", scratch);
-      vi.stubEnv("BB_DATA_DIR", join(scratch, "data"));
-      vi.stubEnv("BB_SERVER_URL", SERVER_URL);
-      vi.stubEnv("BB_THREAD_ID", undefined);
-      vi.stubEnv("BB_PROJECT_ID", undefined);
-      vi.stubEnv("BB_ENVIRONMENT_ID", undefined);
-      vi.stubEnv("BB_THREAD_STORAGE", undefined);
-      vi.stubEnv("BB_CLI", undefined);
-      vi.stubEnv("BB_CLI_REEXEC", undefined);
+      vi.stubEnv("PULT_DATA_DIR", join(scratch, "data"));
+      vi.stubEnv("PULT_SERVER_URL", SERVER_URL);
+      vi.stubEnv("PULT_THREAD_ID", undefined);
+      vi.stubEnv("PULT_PROJECT_ID", undefined);
+      vi.stubEnv("PULT_ENVIRONMENT_ID", undefined);
+      vi.stubEnv("PULT_THREAD_STORAGE", undefined);
+      vi.stubEnv("PULT_CLI", undefined);
+      vi.stubEnv("PULT_CLI_REEXEC", undefined);
 
       const local =
         COMMANDS_THAT_NEED_NO_SERVER.has(name) ||

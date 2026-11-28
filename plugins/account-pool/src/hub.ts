@@ -1,4 +1,4 @@
-import { experimental_sliceUtf16Head as sliceUtf16Head } from "@get-bb/plugin-sdk";
+import { experimental_sliceUtf16Head as sliceUtf16Head } from "@pult/plugin-sdk";
 import {
   retryAvailabilitySchema,
   type RetryAvailability,
@@ -175,7 +175,7 @@ export class AccountPoolHub {
 
   async authenticate(request: Request): Promise<string | null> {
     const token =
-      request.headers.get("x-bb-account-pool-token") ??
+      request.headers.get("x-pult-account-pool-token") ??
       readBearer(request.headers.get("authorization"));
     return this.options.hubTokens.authenticate(token);
   }

@@ -1,8 +1,8 @@
-import type { ChangedMessage } from "@bb/domain";
+import type { ChangedMessage } from "@pult/domain";
 
-export type BbRealtimeUnsubscribe = () => void;
+export type PultRealtimeUnsubscribe = () => void;
 
-export type BbRealtimeEventName =
+export type PultRealtimeEventName =
   | "thread:changed"
   | "project:changed"
   | "environment:changed"
@@ -23,71 +23,71 @@ export type EnvironmentRealtimeEvent = Extract<
 export type HostRealtimeEvent = Extract<ChangedMessage, { entity: "host" }>;
 export type SystemRealtimeEvent = Extract<ChangedMessage, { entity: "system" }>;
 
-export type BbRealtimeConnectionState =
+export type PultRealtimeConnectionState =
   | "connecting"
   | "connected"
   | "disconnected";
 
-export interface BbRealtimeConnectionEvent {
+export interface PultRealtimeConnectionEvent {
   reconnectDelayMs: number | null;
   reconnected: boolean;
-  state: BbRealtimeConnectionState;
+  state: PultRealtimeConnectionState;
 }
 
-export interface BbRealtimeEventMap {
+export interface PultRealtimeEventMap {
   "thread:changed": ThreadRealtimeEvent;
   "project:changed": ProjectRealtimeEvent;
   "environment:changed": EnvironmentRealtimeEvent;
   "host:changed": HostRealtimeEvent;
   "system:changed": SystemRealtimeEvent;
   "system:config-changed": SystemRealtimeEvent;
-  "realtime:connection": BbRealtimeConnectionEvent;
+  "realtime:connection": PultRealtimeConnectionEvent;
 }
 
-export type BbRealtimeCallback<TEventName extends BbRealtimeEventName> = (
-  event: BbRealtimeEventMap[TEventName],
+export type PultRealtimeCallback<TEventName extends PultRealtimeEventName> = (
+  event: PultRealtimeEventMap[TEventName],
 ) => void;
 
 export interface ThreadRealtimeSubscribeArgs {
-  callback: BbRealtimeCallback<"thread:changed">;
+  callback: PultRealtimeCallback<"thread:changed">;
   event: "thread:changed";
   threadId?: string;
 }
 
 export interface ProjectRealtimeSubscribeArgs {
-  callback: BbRealtimeCallback<"project:changed">;
+  callback: PultRealtimeCallback<"project:changed">;
   event: "project:changed";
   projectId?: string;
 }
 
 export interface EnvironmentRealtimeSubscribeArgs {
-  callback: BbRealtimeCallback<"environment:changed">;
+  callback: PultRealtimeCallback<"environment:changed">;
   environmentId?: string;
   event: "environment:changed";
 }
 
 export interface HostRealtimeSubscribeArgs {
-  callback: BbRealtimeCallback<"host:changed">;
+  callback: PultRealtimeCallback<"host:changed">;
   event: "host:changed";
   hostId?: string;
 }
 
 export interface SystemRealtimeSubscribeArgs {
-  callback: BbRealtimeCallback<"system:changed">;
+  callback: PultRealtimeCallback<"system:changed">;
   event: "system:changed";
 }
 
 export interface SystemConfigRealtimeSubscribeArgs {
-  callback: BbRealtimeCallback<"system:config-changed">;
+  callback: PultRealtimeCallback<"system:config-changed">;
   event: "system:config-changed";
 }
 
 export interface RealtimeConnectionSubscribeArgs {
-  callback: BbRealtimeCallback<"realtime:connection">;
+  callback: PultRealtimeCallback<"realtime:connection">;
   event: "realtime:connection";
 }
 
-export type BbRealtimeSubscribeArgsUnion =
+export type PultRealtimeSubscribeArgsUnion =
   | ThreadRealtimeSubscribeArgs
   | ProjectRealtimeSubscribeArgs
   | EnvironmentRealtimeSubscribeArgs
@@ -96,12 +96,12 @@ export type BbRealtimeSubscribeArgsUnion =
   | SystemConfigRealtimeSubscribeArgs
   | RealtimeConnectionSubscribeArgs;
 
-export type BbRealtimeSubscribeArgs<
-  TEventName extends BbRealtimeEventName = BbRealtimeEventName,
-> = Extract<BbRealtimeSubscribeArgsUnion, { event: TEventName }>;
+export type PultRealtimeSubscribeArgs<
+  TEventName extends PultRealtimeEventName = PultRealtimeEventName,
+> = Extract<PultRealtimeSubscribeArgsUnion, { event: TEventName }>;
 
-export interface BbRealtime {
-  subscribe<TEventName extends BbRealtimeEventName>(
-    args: BbRealtimeSubscribeArgs<TEventName>,
-  ): BbRealtimeUnsubscribe;
+export interface PultRealtime {
+  subscribe<TEventName extends PultRealtimeEventName>(
+    args: PultRealtimeSubscribeArgs<TEventName>,
+  ): PultRealtimeUnsubscribe;
 }

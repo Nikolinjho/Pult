@@ -1,22 +1,22 @@
 import {
   hostToolchain,
   sanitizeInheritedChildProcessEnv,
-} from "@bb/process-utils";
+} from "@pult/process-utils";
 import { timingSafeEqual } from "node:crypto";
 import { mkdir, rename, rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { readBbAppRuntimeFile } from "@bb/config/app-runtime-file";
-import { resolveCodexHome } from "@bb/config/codex-home";
-import { isLoopbackHostname } from "@bb/config/loopback";
-import { createNodeVerifiedProcessOps } from "@bb/config/verified-process-stop";
-import type { ServerMoveStepId } from "@bb/domain";
+import { readPultAppRuntimeFile } from "@pult/config/app-runtime-file";
+import { resolveCodexHome } from "@pult/config/codex-home";
+import { isLoopbackHostname } from "@pult/config/loopback";
+import { createNodeVerifiedProcessOps } from "@pult/config/verified-process-stop";
+import type { ServerMoveStepId } from "@pult/domain";
 import type {
   HostDaemonOnlineRpcResult,
   HostPlatform,
   ServerMoveProgressMessage,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import {
   archiveExistingServerData,
   discardImportBackups,
@@ -36,7 +36,7 @@ import {
   ServerArchiveError,
   writeLastServerMoveFile,
   writeServerImportFile,
-} from "@bb/server-archive";
+} from "@pult/server-archive";
 import {
   CommandDispatchError,
   ExpectedCommandDispatchError,
@@ -68,7 +68,7 @@ import {
 } from "./host-probes.js";
 import {
   detectLauncherMovedMode,
-  isLiveBbAppRuntime,
+  isLivePultAppRuntime,
   serverUrlPort,
   type LauncherMovedMode,
   type LauncherProcessOps,
@@ -95,11 +95,11 @@ import {
   validateServerHeaders,
 } from "./moved-server.js";
 import {
-  npmPrefixBbAppRoot,
-  readBbAppVersion,
-  resolveBbAppLauncherEntry,
-  resolveBbServerEntry,
-  resolvePackagedBbAppRoot,
+  npmPrefixPultAppRoot,
+  readPultAppVersion,
+  resolvePultAppLauncherEntry,
+  resolvePultServerEntry,
+  resolvePackagedPultAppRoot,
 } from "./package-layout.js";
 import {
   createDefaultPendingServerLauncher,
@@ -141,11 +141,11 @@ const ACTIVATION_SESSION_CLOSE_TIMEOUT_MS = 90_000;
 const SESSION_CLOSE_POLL_INTERVAL_MS = 250;
 const PROBE_TIMEOUT_MS = 10_000;
 const PROGRESS_INTERVAL_MS = 1_000;
-const BB_APP_MAX_DOWNLOAD_BYTES = 2 * 1024 * 1024 * 1024;
-const SERVER_DATABASE_PATHS = ["bb.db", "bb.db-wal", "bb.db-shm"] as const;
+const PULT_APP_MAX_DOWNLOAD_BYTES = 2 * 1024 * 1024 * 1024;
+const SERVER_DATABASE_PATHS = ["pult.db", "pult.db-wal", "pult.db-shm"] as const;
 const HOST_ARTIFACT_DIGEST_FILE_NAME = "host-artifact.sha256";
-const STANDALONE_DATA_DIR_NAME = ".bb";
-const SERVER_DATABASE_FILE_NAME = "bb.db";
+const STANDALONE_DATA_DIR_NAME = ".pult";
+const SERVER_DATABASE_FILE_NAME = "pult.db";
 const SERVER_MOVE_LOG_FILE_NAME = "server-move.log";
 const INSTALL_DAEMON_PID_FILE_NAME = "install-daemon.pid";
 const PENDING_SERVER_LOG_FILE_NAME = "server-move-pending-server.log";
@@ -176,7 +176,7 @@ export interface ServerMoveServiceOptions {
   runCommand: ServerMoveCommandRunner;
   spawnDetached: DetachedProcessSpawner;
   launchPendingServer: PendingServerLauncher;
-  installBbApp: (tarballPath: string) => Promise<void>;
+  installPultApp: (tarballPath: string) => Promise<void>;
   checkGhAuthenticated: GhAuthenticationCheck;
   checkPortAvailable: PortAvailabilityCheck;
   processOps: LauncherProcessOps;
@@ -205,7 +205,7 @@ export function defaultServerMoveServiceOptions() {
     launchPendingServer: createDefaultPendingServerLauncher(
       defaultDetachedProcessSpawner,
     ),
-    installBbApp: (tarballPath: string) =>
+    installPultApp: (tarballPath: string) =>
       defaultInstallTarball(tarballPath, defaultRunProcess),
     checkGhAuthenticated: defaultGhAuthenticationCheck,
     checkPortAvailable: defaultPortAvailabilityCheck,
@@ -331,7 +331,7 @@ export class ServerMoveService {
         );
     const [
       serverEntry,
-      bbAppVersion,
+      pultAppVersion,
       dataDirHasDatabase,
       oldServerCopyPending,
       importBackupPresent,
@@ -342,9 +342,9 @@ export class ServerMoveService {
       diskFreeBytes,
     ] = await Promise.all([
       this.resolveServerEntry(),
-      readBbAppVersion({
+      readPultAppVersion({
         env: this.options.env,
-        packageRoot: resolvePackagedBbAppRoot(this.options.daemonEntryPath),
+        packageRoot: resolvePackagedPultAppRoot(this.options.daemonEntryPath),
       }),
       this.dataDirHasDatabase(),
       this.oldServerCopyPending(),
@@ -371,7 +371,7 @@ export class ServerMoveService {
       dataDir,
       platform: this.options.platform,
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
-      bbAppVersion,
+      pultAppVersion,
       serverEntryAvailable: serverEntry !== null,
       existingServerData:
         standaloneDatabaseSize === null
@@ -406,7 +406,7 @@ export class ServerMoveService {
         reachable: false,
         message:
           health === null
-            ? `${command.url} answered, but it is not the new bb server`
+            ? `${command.url} answered, but it is not the new pult server`
             : `${command.url} answered for a different server move`,
         state: null,
       };
@@ -572,7 +572,7 @@ export class ServerMoveService {
     });
     this.options.logger.info(
       { moveId: marker.moveId, entries: marker.oldCopyEntries.length },
-      "Deleted the old bb server copy",
+      "Deleted the old pult server copy",
     );
     return { deleted: true };
   }
@@ -676,7 +676,7 @@ export class ServerMoveService {
     await rm(join(dataDir, SERVER_IMPORT_FILE_NAME), { force: true });
     this.options.logger.info(
       { moveId: state.moveId, plan: plan.kind },
-      "Activated the imported bb server; switching this machine to run it",
+      "Activated the imported pult server; switching this machine to run it",
     );
     if (plan.kind === "launcher") {
       await rm(join(dataDir, SERVER_MOVED_FILE_NAME), { force: true });
@@ -708,7 +708,7 @@ export class ServerMoveService {
     const { dataDir } = this.options;
     if ((await this.resolveServerEntry()) === null) {
       throw rejectActivation(
-        "This machine's bb installation does not include the bb server",
+        "This machine's Pult installation does not include the pult server",
       );
     }
     if (fixedKind === "launcher") {
@@ -719,7 +719,7 @@ export class ServerMoveService {
       if (movedMode !== null) {
         if (movedMode.serverPort !== state.serverPort) {
           throw rejectActivation(
-            `The bb launcher on this machine serves port ${String(movedMode.serverPort)}, but the move expects port ${state.serverPort}`,
+            `The Pult launcher on this machine serves port ${String(movedMode.serverPort)}, but the move expects port ${state.serverPort}`,
           );
         }
         return { kind: "launcher" };
@@ -730,7 +730,7 @@ export class ServerMoveService {
       definition = await this.findServiceDefinition();
     } catch (error) {
       throw rejectActivation(
-        `Could not read this machine's bb service definition: ${errorMessage(error)}`,
+        `Could not read this machine's Pult service definition: ${errorMessage(error)}`,
       );
     }
     if (definition !== null && fixedKind !== "replacement") {
@@ -754,20 +754,20 @@ export class ServerMoveService {
         return { kind: "service", definition, programArguments };
       } catch (error) {
         throw rejectActivation(
-          `Cannot switch ${definition.path} to run the bb server: ${errorMessage(error)}`,
+          `Cannot switch ${definition.path} to run the pult server: ${errorMessage(error)}`,
         );
       }
     }
     if (fixedKind === "service") {
       throw new Error(
-        `The bb service definition for ${dataDir} disappeared during activation`,
+        `The Pult service definition for ${dataDir} disappeared during activation`,
       );
     }
     if (fixedKind === null) {
       const supervisor = await this.detectUnrecognizedSupervisor();
       if (supervisor !== null) {
         throw rejectActivation(
-          `This machine's bb runs under ${supervisor}, but no bb service definition for ${dataDir} was found`,
+          `This machine's Pult runs under ${supervisor}, but no Pult service definition for ${dataDir} was found`,
         );
       }
     }
@@ -776,7 +776,7 @@ export class ServerMoveService {
     }
     const launcherEntry = await this.resolveLauncherEntry();
     if (launcherEntry === null) {
-      throw rejectActivation("No bb-app launcher was found on this machine");
+      throw rejectActivation("No pult-app launcher was found on this machine");
     }
     return {
       kind: "replacement",
@@ -865,7 +865,7 @@ export class ServerMoveService {
     } catch (error) {
       this.options.logger.error(
         { err: error, moveId: state.moveId },
-        "The old bb server moved to this machine, but this machine cannot start the server",
+        "The old pult server moved to this machine, but this machine cannot start the server",
       );
       return true;
     }
@@ -888,7 +888,7 @@ export class ServerMoveService {
     await writeIncomingMoveState(dataDir, activatingState);
     this.options.logger.warn(
       { moveId: state.moveId, serverUrl },
-      "The old bb server committed the move to this machine without confirming; finishing activation",
+      "The old pult server committed the move to this machine without confirming; finishing activation",
     );
     void this.startActivation(activatingState, false);
     return true;
@@ -952,16 +952,16 @@ export class ServerMoveService {
     ) {
       return;
     }
-    const runtime = await readBbAppRuntimeFile(standaloneDataDir);
+    const runtime = await readPultAppRuntimeFile(standaloneDataDir);
     if (
       runtime === null ||
-      !(await isLiveBbAppRuntime(runtime, this.options.processOps))
+      !(await isLivePultAppRuntime(runtime, this.options.processOps))
     ) {
       return;
     }
     throw new ExpectedCommandDispatchError(
       "server_move_rejected",
-      `bb is running from ${standaloneDataDir} on this machine (pid ${runtime.pid}). Quit bb there first, then start the move again.`,
+      `Pult is running from ${standaloneDataDir} on this machine (pid ${runtime.pid}). Quit Pult there first, then start the move again.`,
     );
   }
 
@@ -1029,7 +1029,7 @@ export class ServerMoveService {
       if (this.options.now() >= deadline) {
         throw new CommandDispatchError(
           SERVER_MOVE_START_FAILED,
-          `Port ${port} is still in use on this machine after ${Math.round(this.options.portReleaseTimeoutMs / 1000)}s. Stop whatever answers on that port (for bb, restart bb on this machine), then start the move again.`,
+          `Port ${port} is still in use on this machine after ${Math.round(this.options.portReleaseTimeoutMs / 1000)}s. Stop whatever answers on that port (for Pult, restart Pult on this machine), then start the move again.`,
         );
       }
       await this.options.sleep(PORT_RELEASE_POLL_INTERVAL_MS);
@@ -1048,9 +1048,9 @@ export class ServerMoveService {
     const roots = new Set<string>();
     const npmPrefix = this.npmPrefix();
     if (npmPrefix !== null) {
-      roots.add(npmPrefixBbAppRoot(npmPrefix));
+      roots.add(npmPrefixPultAppRoot(npmPrefix));
     }
-    const packagedRoot = resolvePackagedBbAppRoot(this.options.daemonEntryPath);
+    const packagedRoot = resolvePackagedPultAppRoot(this.options.daemonEntryPath);
     if (packagedRoot !== null) {
       roots.add(packagedRoot);
     }
@@ -1058,7 +1058,7 @@ export class ServerMoveService {
   }
 
   private npmPrefix(): string | null {
-    const npmPrefix = this.options.env.BB_APP_NPM_PREFIX?.trim();
+    const npmPrefix = this.options.env.PULT_APP_NPM_PREFIX?.trim();
     return npmPrefix !== undefined && npmPrefix !== "" && isAbsolute(npmPrefix)
       ? npmPrefix
       : null;
@@ -1066,7 +1066,7 @@ export class ServerMoveService {
 
   private async resolveServerEntry(): Promise<string | null> {
     for (const root of this.packageRoots()) {
-      const entry = await resolveBbServerEntry(root);
+      const entry = await resolvePultServerEntry(root);
       if (entry !== null) {
         return entry;
       }
@@ -1077,13 +1077,13 @@ export class ServerMoveService {
   private async resolveLauncherEntry(): Promise<string | null> {
     const npmPrefix = this.npmPrefix();
     if (npmPrefix !== null) {
-      const npmBin = join(npmPrefix, "bin", "bb-app");
+      const npmBin = join(npmPrefix, "bin", "pult-app");
       if (await pathExists(npmBin)) {
         return npmBin;
       }
     }
     for (const root of this.packageRoots()) {
-      const entry = await resolveBbAppLauncherEntry(root);
+      const entry = await resolvePultAppLauncherEntry(root);
       if (entry !== null) {
         return entry;
       }
@@ -1095,12 +1095,12 @@ export class ServerMoveService {
     const sanitized = sanitizeInheritedChildProcessEnv({
       env: this.options.env,
     });
-    const npmPrefix = this.options.env.BB_APP_NPM_PREFIX;
+    const npmPrefix = this.options.env.PULT_APP_NPM_PREFIX;
     return {
       ...sanitized,
       PATH: hostToolchain.environment(sanitized).PATH,
-      BB_DATA_DIR: this.options.dataDir,
-      ...(npmPrefix === undefined ? {} : { BB_APP_NPM_PREFIX: npmPrefix }),
+      PULT_DATA_DIR: this.options.dataDir,
+      ...(npmPrefix === undefined ? {} : { PULT_APP_NPM_PREFIX: npmPrefix }),
       ...(forcesNoServiceManager(this.options.env)
         ? { [SERVER_MOVE_SERVICE_MANAGER_ENV]: "none" }
         : {}),
@@ -1225,14 +1225,14 @@ export class ServerMoveService {
     try {
       await mkdir(moveDir, { recursive: true, mode: 0o700 });
       await updateState({});
-      if (command.bbApp !== null) {
-        await this.installBbApp(command, moveDir, signal);
+      if (command.pultApp !== null) {
+        await this.installPultApp(command, moveDir, signal);
       }
       const serverEntry = await this.resolveServerEntry();
       if (serverEntry === null) {
         throw new CommandDispatchError(
           "server_move_server_entry_unavailable",
-          "This machine's bb installation does not include the bb server",
+          "This machine's Pult installation does not include the pult server",
         );
       }
       const archivePath = join(moveDir, ARCHIVE_FILE_NAME);
@@ -1316,7 +1316,7 @@ export class ServerMoveService {
       );
       const logPath = this.logPath(PENDING_SERVER_LOG_FILE_NAME);
       const pid = await this.options.launchPendingServer({
-        bbServerEntry: serverEntry,
+        pultServerEntry: serverEntry,
         dataDir,
         serverPort: command.serverPort,
         bindHost: command.bindHost,
@@ -1364,39 +1364,39 @@ export class ServerMoveService {
     }
   }
 
-  private async installBbApp(
+  private async installPultApp(
     command: CommandOf<"server_move.prepare">,
     moveDir: string,
     signal: AbortSignal,
   ): Promise<void> {
-    const bbApp = command.bbApp;
-    if (bbApp === null) {
+    const pultApp = command.pultApp;
+    if (pultApp === null) {
       return;
     }
-    const tarballPath = join(moveDir, `bb-app-${bbApp.sha256}.tgz`);
+    const tarballPath = join(moveDir, `pult-app-${pultApp.sha256}.tgz`);
     await this.download({
       moveId: command.moveId,
       step: "update-target",
-      label: `bb ${bbApp.version}`,
-      downloadPath: bbApp.downloadPath,
+      label: `pult ${pultApp.version}`,
+      downloadPath: pultApp.downloadPath,
       destinationPath: tarballPath,
-      sha256: bbApp.sha256,
-      sizeBytes: bbApp.sizeBytes,
-      maxSizeBytes: BB_APP_MAX_DOWNLOAD_BYTES,
+      sha256: pultApp.sha256,
+      sizeBytes: pultApp.sizeBytes,
+      maxSizeBytes: PULT_APP_MAX_DOWNLOAD_BYTES,
       signal,
     });
     signal.throwIfAborted();
     this.emitProgress(
       command.moveId,
       "update-target",
-      `Installing bb ${bbApp.version}`,
+      `Installing Pult ${pultApp.version}`,
     );
     try {
-      await this.options.installBbApp(tarballPath);
+      await this.options.installPultApp(tarballPath);
     } catch (error) {
       throw new CommandDispatchError(
         "server_move_install_failed",
-        `Could not install bb ${bbApp.version}: ${errorMessage(error)}`,
+        `Could not install Pult ${pultApp.version}: ${errorMessage(error)}`,
       );
     }
     await rm(join(this.options.dataDir, HOST_ARTIFACT_DIGEST_FILE_NAME), {
@@ -1406,7 +1406,7 @@ export class ServerMoveService {
     this.emitProgress(
       command.moveId,
       "update-target",
-      `Installed bb ${bbApp.version}`,
+      `Installed Pult ${pultApp.version}`,
     );
   }
 
@@ -1467,7 +1467,7 @@ export class ServerMoveService {
     this.emitProgress(
       moveId,
       "start-target",
-      `Archiving the existing bb server data in ${originalPath}`,
+      `Archiving the existing pult server data in ${originalPath}`,
     );
     const archivedPath = await archiveExistingServerData({
       dataDir: originalPath,
@@ -1538,7 +1538,7 @@ export class ServerMoveService {
   ): Promise<boolean> {
     this.options.logger.info(
       { manager: definition.manager, path: definition.path, reason },
-      "Restarting the bb service with its updated definition",
+      "Restarting the Pult service with its updated definition",
     );
     try {
       await restartService({
@@ -1553,7 +1553,7 @@ export class ServerMoveService {
     } catch (error) {
       this.options.logger.error(
         { err: error, manager: definition.manager, path: definition.path },
-        "The service manager could not restart bb; exiting so it restarts the daemon",
+        "The service manager could not restart Pult; exiting so it restarts the daemon",
       );
       await this.options.requestShutdown(`${reason}-restart-failed`, 1);
       return false;
@@ -1593,7 +1593,7 @@ export class ServerMoveService {
     ) {
       this.options.logger.info(
         { serverUrl },
-        "The bb server moved; exiting so the bb-app launcher reconnects to the new server",
+        "The pult server moved; exiting so the pult-app launcher reconnects to the new server",
       );
       await this.options.requestShutdown("server-moved", 0);
       return;
@@ -1602,7 +1602,7 @@ export class ServerMoveService {
     if (supervisor !== null) {
       this.options.logger.warn(
         { serverUrl, supervisor },
-        "The bb server moved, but this daemon runs under a service bb does not manage; updated config.json and exiting instead of starting a second daemon",
+        "The pult server moved, but this daemon runs under a service Pult does not manage; updated config.json and exiting instead of starting a second daemon",
       );
       await this.options.requestShutdown("server-moved", 0);
       return;
@@ -1611,7 +1611,7 @@ export class ServerMoveService {
     if (launcherEntry === null) {
       this.options.logger.warn(
         { serverUrl },
-        "The bb server moved, but this daemon has no bb-app launcher to restart through; exiting",
+        "The pult server moved, but this daemon has no pult-app launcher to restart through; exiting",
       );
       await this.options.requestShutdown("server-moved", 0);
       return;
@@ -1650,7 +1650,7 @@ export class ServerMoveService {
     }
     this.options.logger.info(
       { pid, args },
-      "Started a replacement bb-app process for this machine",
+      "Started a replacement pult-app process for this machine",
     );
   }
 }

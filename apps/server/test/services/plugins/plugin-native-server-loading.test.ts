@@ -2,7 +2,7 @@ import { fork } from "node:child_process";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { PLUGIN_SDK_MAJOR, PLUGIN_SDK_VERSION } from "@bb/domain";
+import { PLUGIN_SDK_MAJOR, PLUGIN_SDK_VERSION } from "@pult/domain";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   nativePluginMessageSchema,
@@ -131,19 +131,19 @@ describe("native plugin server loading", () => {
     );
   });
 
-  it("resolves BB-provided externals in a native Node import", async ({
+  it("resolves Pult-provided externals in a native Node import", async ({
     signal,
   }) => {
-    const workDir = await mkdtemp(join(tmpdir(), "bb-native-plugin-load-"));
+    const workDir = await mkdtemp(join(tmpdir(), "pult-native-plugin-load-"));
     tempDirs.push(workDir);
     const rootDir = join(workDir, "plugin");
     await mkdir(join(rootDir, "dist"), { recursive: true });
     await writeFile(
       join(rootDir, "package.json"),
       JSON.stringify({
-        name: "bb-plugin-native-externals",
+        name: "pult-plugin-native-externals",
         version: "0.1.0",
-        bb: {
+        pult: {
           name: "Native externals fixture",
           description: "Exercises native plugin server loading.",
           branding: { icon: "Zap" },
@@ -154,7 +154,7 @@ describe("native plugin server loading", () => {
     await writeFile(join(rootDir, "server.ts"), "throw new Error('source');");
     await writeFile(
       join(rootDir, "dist", "server.js"),
-      `import { defineRpcContract } from "@get-bb/plugin-sdk";
+      `import { defineRpcContract } from "@pult/plugin-sdk";
 import Database from "better-sqlite3";
 export default function plugin() {
   const database = new Database(":memory:");
@@ -185,16 +185,16 @@ export default function plugin() {
   it("loads a TypeScript source plugin through the cache in native Node", async ({
     signal,
   }) => {
-    const workDir = await mkdtemp(join(tmpdir(), "bb-native-source-load-"));
+    const workDir = await mkdtemp(join(tmpdir(), "pult-native-source-load-"));
     tempDirs.push(workDir);
     const rootDir = join(workDir, "plugin");
     await mkdir(rootDir, { recursive: true });
     await writeFile(
       join(rootDir, "package.json"),
       JSON.stringify({
-        name: "bb-plugin-native-source",
+        name: "pult-plugin-native-source",
         version: "0.1.0",
-        bb: {
+        pult: {
           name: "Native source fixture",
           description: "Exercises cached source plugin loading.",
           branding: { icon: "Zap" },
@@ -204,10 +204,10 @@ export default function plugin() {
     );
     await writeFile(
       join(rootDir, "server.ts"),
-      `import { defineRpcContract, type BbPluginApi } from "@get-bb/plugin-sdk";
+      `import { defineRpcContract, type BbPluginApi } from "@pult/plugin-sdk";
 const value: string = "loaded";
-export default function plugin(bb: BbPluginApi) {
-  void bb;
+export default function plugin(pult: BbPluginApi) {
+  void Pult;
   globalThis.__nativeSourceResult = [value, typeof defineRpcContract];
 }
 `,
@@ -227,22 +227,22 @@ export default function plugin(bb: BbPluginApi) {
   it("preserves cross-plugin dynamic imports across source reloads", async ({
     signal,
   }) => {
-    const workDir = await mkdtemp(join(tmpdir(), "bb-native-source-reload-"));
+    const workDir = await mkdtemp(join(tmpdir(), "pult-native-source-reload-"));
     tempDirs.push(workDir);
-    const importedDir = join(workDir, "bb-plugin-imported");
-    const importerDir = join(workDir, "bb-plugin-importer");
+    const importedDir = join(workDir, "pult-plugin-imported");
+    const importerDir = join(workDir, "pult-plugin-importer");
     await mkdir(importedDir, { recursive: true });
     await mkdir(importerDir, { recursive: true });
     const importedSharedSpecifier =
       process.platform === "win32"
-        ? "../bb-plugin-imported/shared.js"
+        ? "../pult-plugin-imported/shared.js"
         : join(importedDir, "shared.js");
     const packageJson = (name: string) =>
       JSON.stringify({
         name,
         version: "0.1.0",
         type: "module",
-        bb: {
+        pult: {
           name,
           description: "Native reload fixture.",
           branding: { icon: "Zap" },
@@ -251,11 +251,11 @@ export default function plugin(bb: BbPluginApi) {
       });
     await writeFile(
       join(importedDir, "package.json"),
-      packageJson("bb-plugin-imported"),
+      packageJson("pult-plugin-imported"),
     );
     await writeFile(
       join(importerDir, "package.json"),
-      packageJson("bb-plugin-importer"),
+      packageJson("pult-plugin-importer"),
     );
     await writeFile(
       join(importedDir, "server.js"),

@@ -10,7 +10,7 @@ import {
 import { MemoryRouter } from "react-router-dom";
 import { defaultScheduler, notifyManager } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { InstalledPlugin } from "@bb/server-contract";
+import type { InstalledPlugin } from "@pult/server-contract";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
 import {
   systemMachineProvidersQueryKey,
@@ -31,7 +31,7 @@ import {
   makePluginListItem,
   makePluginRegistrationSet,
 } from "@/test/fixtures/plugins";
-import { createDeferredPromise } from "@bb/test-helpers";
+import { createDeferredPromise } from "@pult/test-helpers";
 
 interface RecordedRequest {
   url: string;

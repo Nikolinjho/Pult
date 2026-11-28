@@ -1,17 +1,17 @@
 # Debugging And QA
 
-- `pnpm dev` and `pnpm start:worktree` save the absolute source checkout path in `<data dir>/bb-dev-instance.json`. Storage reports use this record to identify development data even after the checkout is removed. Older instances can be identified from `bb-app-runtime.json` or hash-verified path matches; unknown source paths are reported explicitly.
+- `pnpm dev` and `pnpm start:worktree` save the absolute source checkout path in `<data dir>/bb-dev-instance.json`. Storage reports use this record to identify development data even after the checkout is removed. Older instances can be identified from `pult-app-runtime.json` or hash-verified path matches; unknown source paths are reported explicitly.
 - `pnpm dev` prints the active frontend URL, server API URL, host daemon port, data dir, and logs dir. Do not assume fixed dev ports.
-- `pnpm mobile:apk:dev` builds a standalone ARM64 Android APK at `apps/mobile/build-output/bb-dev.apk`, named **bb dev** with an orange icon and separate package/data from the installed app. Append `-- x86_64` for an Intel emulator. See [the mobile build instructions](../apps/mobile/README.md#android-local-apk-and-verification) for prerequisites, installation, and per-thread delivery.
+- `pnpm mobile:apk:dev` builds a standalone ARM64 Android APK at `apps/mobile/build-output/pult-dev.apk`, named **Pult dev** with an orange icon and separate package/data from the installed app. Append `-- x86_64` for an Intel emulator. See [the mobile build instructions](../apps/mobile/README.md#android-local-apk-and-verification) for prerequisites, installation, and per-thread delivery.
 - `pnpm start:worktree` builds production artifacts and serves the optimized app bundle from the checkout-specific dev server URL, while keeping the same dev data directory and deterministic server/host-daemon ports. It has no Vite dev server or hot reload.
 - `pnpm start:worktree-remote` is the trusted-network variant of `pnpm start:worktree`; it binds that server to all IPv4 interfaces.
-- `pnpm desktop` packages the Electron app and launches it against the installed data directory, ports and Electron user-data directory, the same targets a released build uses. It shares the single-instance lock with an installed bb: quit that first, or the launch focuses it instead of starting your build.
-- `pnpm desktop:worktree` packages and launches it against this checkout's data directory and deterministic ports, the same instance `pnpm start:worktree` uses, with Electron's user-data directory at `$BB_DATA_DIR/desktop` (override with `BB_DESKTOP_USER_DATA_DIR`). Like `pnpm start:worktree`, it skips first-run setup unless `BB_SKIP_ONBOARDING=0`. It refuses to start when the server or host-daemon port is busy, so a stale server cannot answer for your build. It shows the dev Dock icon while running (`BB_DESKTOP_DEV_ICON=1`). Set `BB_DESKTOP_OPEN_DEVTOOLS=1` to open DevTools. Both desktop commands always repackage first; machines without a Developer ID identity produce unsigned artifacts.
-- The packaged app defaults to server/frontend `:38886`, host daemon `:38887`, data dir `~/.bb/`, and logs under `~/.bb/logs/`.
-- `bb-app` (including `pnpm start`), `bb-server`, and `bb-host-daemon` capture service stdout and stderr in `logs/server-stdio.log` and `logs/host-daemon-stdio.log` under the selected data directory. These append across restarts; a file over 10 MB is renamed to `<name>-stdio.1.log` (replacing the previous one) when its service starts. They hold early startup errors, crashes, and other output that bypasses the logger. Application log lines go only to the rotating `<component>.N.log` files, which keep the five newest per component; the logger skips its pretty console copy when stdout is a plain file, so `pnpm dev` terminals still show it. Service output is not forwarded to the launcher's terminal.
-- Entity IDs in URLs (`proj_*`, `thr_*`) are primary keys. Query them directly against the active data dir: `sqlite3 <data>/bb.db "SELECT * FROM threads WHERE id = 'thr_xxx';"`.
+- `pnpm desktop` packages the Electron app and launches it against the installed data directory, ports and Electron user-data directory, the same targets a released build uses. It shares the single-instance lock with an installed Pult: quit that first, or the launch focuses it instead of starting your build.
+- `pnpm desktop:worktree` packages and launches it against this checkout's data directory and deterministic ports, the same instance `pnpm start:worktree` uses, with Electron's user-data directory at `$PULT_DATA_DIR/desktop` (override with `PULT_DESKTOP_USER_DATA_DIR`). Like `pnpm start:worktree`, it skips first-run setup unless `PULT_SKIP_ONBOARDING=0`. It refuses to start when the server or host-daemon port is busy, so a stale server cannot answer for your build. It shows the dev Dock icon while running (`PULT_DESKTOP_DEV_ICON=1`). Set `PULT_DESKTOP_OPEN_DEVTOOLS=1` to open DevTools. Both desktop commands always repackage first; machines without a Developer ID identity produce unsigned artifacts.
+- The packaged app defaults to server/frontend `:38886`, host daemon `:38887`, data dir `~/.pult/`, and logs under `~/.pult/logs/`.
+- `pult-app` (including `pnpm start`), `pult-server`, and `pult-host-daemon` capture service stdout and stderr in `logs/server-stdio.log` and `logs/host-daemon-stdio.log` under the selected data directory. These append across restarts; a file over 10 MB is renamed to `<name>-stdio.1.log` (replacing the previous one) when its service starts. They hold early startup errors, crashes, and other output that bypasses the logger. Application log lines go only to the rotating `<component>.N.log` files, which keep the five newest per component; the logger skips its pretty console copy when stdout is a plain file, so `pnpm dev` terminals still show it. Service output is not forwarded to the launcher's terminal.
+- Entity IDs in URLs (`proj_*`, `thr_*`) are primary keys. Query them directly against the active data dir: `sqlite3 <data>/pult.db "SELECT * FROM threads WHERE id = 'thr_xxx';"`.
 - API routes are under `/api/v1/`, for example `GET /api/v1/threads/:id`. Use `curl` against the server API to isolate frontend issues from server behavior.
-- Use the CLI to inspect state: `pnpm bb thread show <id>`, `pnpm bb project list`, `pnpm bb status`. From source, use `pnpm bb:dev`.
+- Use the CLI to inspect state: `pnpm pult thread show <id>`, `pnpm pult project list`, `pnpm pult status`. From source, use `pnpm pult:dev`.
 
 The desktop main process also writes rotating `logs/desktop.log` immediately,
 including updater, Connect, and startup errors. View → Local Logs is available
@@ -19,19 +19,19 @@ on every desktop platform and when attached to an existing server; it follows
 local desktop, server, and daemon files in the selected data directory.
 
 When the renderer of any desktop window (app windows, dialogs, Local Logs,
-bb Connect sign-in, browser popups) goes away, `desktop.log` records
+Pult Connect sign-in, browser popups) goes away, `desktop.log` records
 `renderer gone (reason …, exit code …)` with the window title. The desktop
 reloads the page after 500 ms, 2 s and 8 s; a fourth crash within five minutes,
 or a renderer that cannot launch, shows a "This window stopped working" page
 whose Reload button (or Cmd+R in app windows) restores the crashed URL with a
 fresh retry budget. A crashed find bar is dropped and recreated on the next
 find. To reproduce, attach to the main process with
-`BB_DESKTOP_ELECTRON_ARGS="--inspect=<port>"` and call
+`PULT_DESKTOP_ELECTRON_ARGS="--inspect=<port>"` and call
 `webContents.forcefullyCrashRenderer()` on a window.
 
 ## Desktop Browser Tab Recovery
 
-When the desktop app connects to a BB Connect server, it installs and renews
+When the desktop app connects to a Pult Connect server, it installs and renews
 the Connect desktop session in both the app and embedded browser cookie stores.
 This also authenticates shared-port links under the same Connect domain. The
 browser keeps its separate profile; unrelated site cookies are not copied.
@@ -102,8 +102,8 @@ Open in browser accepts only HTTP(S) URLs. The panel's tab close control also
 works in this state. Selecting another saved tab rechecks its owning window;
 Try again also rechecks a window previously reported as live after it closes.
 Inspect the persisted owner with
-`bb thread tabs show <threadId> --json` or `sdk.threads.tabs.get`, and compare it
-with `bb browser instances --host <hostId> --json` or
+`pult thread tabs show <threadId> --json` or `sdk.threads.tabs.get`, and compare it
+with `pult browser instances --host <hostId> --json` or
 `sdk.experimental_desktopBrowsers.listInstances`. Recovery uses the existing
 native snapshot and browser APIs; no daemon wire fields change.
 
@@ -145,7 +145,7 @@ embedded browser session is not implemented by this cache.
   `upgradeMs` reached Cloudflare and was waiting on the gate. They appear in the
   server logs and `<dataDir>/plugins/connect/logs/plugin.log`.
 
-## bb Connect Gate Events
+## Pult Connect Gate Events
 
 The gate answers every proxied request within the response-head timeout (30 s)
 from when the Worker receives it; a miss gets a 504 naming the stuck stage:
@@ -154,7 +154,7 @@ A relayed request still waiting in `response-head` at the deadline gets another
 30 s while the tunnel object reports a heartbeat under 45 s old, up to 10
 minutes from arrival. Workers Logs keeps only about 1% of gate
 requests, so the gate also writes these to the Analytics Engine dataset
-`bb_connect_gate_events` (`bb_connect_gate_events_staging` on staging):
+`pult_connect_gate_events` (`pult_connect_gate_events_staging` on staging):
 
 - `blob1` `stall` (a 504) or `slow` (a tunnel dial unanswered after 3 s, or a
   relayed request first extended past the response-head timeout);
@@ -164,21 +164,21 @@ requests, so the gate also writes these to the Analytics Engine dataset
 - For a stall that reached the tunnel object, `blob6` is the tunnel state
   (`connected`, `disconnected`, or `unknown` when the object did not answer
   within 2 s) and `double3` the age in ms of the last answered heartbeat, or
-  -1. A bb heartbeats every 20 s, so an age of minutes means a dead tunnel the
-  object still holds; a recent age means the bb's server did not answer.
+  -1. A Pult heartbeats every 20 s, so an age of minutes means a dead tunnel the
+  object still holds; a recent age means the Pult's server did not answer.
   Routing stalls and `slow` events leave `blob6` empty and `double3` at -1.
 - `blob1` `tunnel-gap` is written when a server's tunnel opens after a period
   with none: `blob2` is how the previous tunnel ended (`closed`, `lost`, or
   `unreported`), `blob3` is `replaced-live` when that tunnel had replaced a
   working one, `blob4` host, `double1` ms without a tunnel, and `double2` the
   previous tunnel's lifetime (-1 when unreported). `replaced-live` with a short
-  or unreported previous tunnel is a bb whose abandoned dial replaced its
+  or unreported previous tunnel is a Pult whose abandoned dial replaced its
   working tunnel; `double1 + double2` near 300,000 means it then waited out the
   five-minute takeover backoff.
 
 Query with the Analytics Engine SQL API and an Account Analytics Read token,
 for example `SELECT timestamp, blob1, blob2, blob5, double2 FROM
-bb_connect_gate_events WHERE blob4 = '<handle>.getbb.app' ORDER BY timestamp
+pult_connect_gate_events WHERE blob4 = '<handle>.getbb.app' ORDER BY timestamp
 DESC`.
 
 ## Observing Processes in Tests
@@ -197,15 +197,15 @@ rejects these in test code:
 
 The process's own `process.pid` is allowed, and so is a `ps` call that reads a
 start time (`lstart`, `etime`) to compare a recorded identity. Use the fixtures
-in `@bb/test-helpers/child-processes`, the module that owns guarded signalling;
+in `@pult/test-helpers/child-processes`, the module that owns guarded signalling;
 forkable plugins get the same ones as `experimental_` exports of
-`@get-bb/plugin-sdk/testing`.
+`@pult/plugin-sdk/testing`.
 
 - **Direct children:** `trackChildProcesses()` records every `ChildProcess`
   spawned in the test process, including ones production code spawns
   internally. Use `running()`, `waitForExit()`, `waitForClose()` and
   `killRunning()`. Signal an owned child with `child.kill()` or
-  `killProcessGroup({ child })` from `@bb/process-utils`.
+  `killProcessGroup({ child })` from `@pult/process-utils`.
 - **Node descendants and fake daemons:** `createProcessLifeline()` gives a
   socket they join with `holdSource(label, onHeld?)`. Await `holder.exited`;
   `holder.kill()` never signals a reused PID.
@@ -213,8 +213,8 @@ forkable plugins get the same ones as `experimental_` exports of
   `path` and await `opened`, then `closed`. Shell code that must wait for a
   process compares its recorded `ps -o lstart= -p` start time.
 - **Real processes found through PID files or listings:** compare
-  `readProcessIdentity()` from `@bb/process-utils`, or stop them with
-  `stopVerifiedProcess()` from `@bb/config`.
+  `readProcessIdentity()` from `@pult/process-utils`, or stop them with
+  `stopVerifiedProcess()` from `@pult/config`.
 - **Restarted processes:** compare an identity the process reports itself, such
   as a boot id.
 
@@ -228,7 +228,7 @@ runs that execute; unchanged Turbo tasks can still reuse cached results.
 Reproduce a failing package with its logged seed:
 
 ```bash
-pnpm exec turbo run test --filter=@bb/app -- --sequence.shuffle --sequence.seed=4721 --maxWorkers=2
+pnpm exec turbo run test --filter=@pult/app -- --sequence.shuffle --sequence.seed=4721 --maxWorkers=2
 ```
 
 For a repository-wide order audit, omit the filter and use `--concurrency=4`
@@ -244,7 +244,7 @@ process objects or cancel resources that a test leaves running.
 ## ACP Steer Cancellation Failures
 
 ACP steering cancels the active prompt before submitting the follow-up. If that
-prompt returns an error during cancellation, BB marks the session for rebuilding
+prompt returns an error during cancellation, Pult marks the session for rebuilding
 before the next turn. The replacement process attempts `session/load`; providers
 without working session restoration start fresh and report the loss of in-agent
 history. The failed turn stays failed, and an unsent steer is not acknowledged as
@@ -254,8 +254,8 @@ Older Hermes adapters can throw `NoneType.startswith` during cancellation and
 leave their internal session marked running. Update Hermes to include
 [the null-response fix](https://github.com/NousResearch/hermes-agent/commit/8f0322da5b82029f3bc4d16fbaa2c986299abfc6)
 and [the running-state cleanup](https://github.com/NousResearch/hermes-agent/commit/bccd45618c16b605822dd179cd0399abdecaf698),
-then restart its retained process with `bb thread stop <thread-id>` before sending
-a new message. BB's recovery prevents reuse after a cancellation error; it does
+then restart its retained process with `pult thread stop <thread-id>` before sending
+a new message. Pult's recovery prevents reuse after a cancellation error; it does
 not repair the older adapter's failing turn.
 
 ## Machine Authentication Cache
@@ -316,7 +316,7 @@ checkpoint progress. Resource sampling is also disabled with the live gate.
 
 ### Slow SQLite query plans
 
-With `BB_QUERY_PLAN_AUDIT=1` (the default for `pnpm dev`, `pnpm start:worktree`,
+With `PULT_QUERY_PLAN_AUDIT=1` (the default for `pnpm dev`, `pnpm start:worktree`,
 and `pnpm desktop:worktree`) or the `performanceDiagnostics` experiment on, the
 server runs `EXPLAIN QUERY PLAN` once for each distinct statement and parameter
 shape it executes, after the statement returns, against a read-only connection
@@ -347,7 +347,7 @@ from POSIX stack paths, so the audit logs nothing on Windows. Findings listed in
 `packages/db/src/query-plan-allowlist.ts` are not logged. The tests apply the
 same rules and fail on findings missing from the allowlist; see
 `packages/db/src/query-plan-guard.ts`. On pull requests, the Linux test shards
-set `BB_QUERY_PLAN_EXECUTED`, so `@bb/db` and `@bb/server` record the query
+set `PULT_QUERY_PLAN_EXECUTED`, so `@pult/db` and `@pult/server` record the query
 functions they run in `.query-plan/executed.jsonl` (a Turbo test output, so
 cached runs restore it). The `Query functions run in tests` job then fails when
 an exported query function in a `packages/db/src/data` file the PR changed never
@@ -355,13 +355,13 @@ ran. The `Query Plan Audit` workflow
 (`.github/workflows/query-plan-audit.yml`) runs nightly on main, on pull
 requests that change `packages/db`, and by hand. Its audit job checks for
 allowlist entries no test reports and for exported query functions in
-`packages/db/src/data` that no `@bb/db` or `@bb/server` test runs; reproduce it
+`packages/db/src/data` that no `@pult/db` or `@pult/server` test runs; reproduce it
 with
-`BB_QUERY_PLAN_REPORT=<file> pnpm exec turbo run test --filter=@bb/db --filter=@bb/server`
-followed by `pnpm --filter @bb/db check:query-plan-report <file>`.
+`PULT_QUERY_PLAN_REPORT=<file> pnpm exec turbo run test --filter=@pult/db --filter=@pult/server`
+followed by `pnpm --filter @pult/db check:query-plan-report <file>`.
 
 Plans cannot show what a query costs once data grows, so the workflow's cost
-job runs `pnpm exec turbo run check:query-costs --filter=@bb/db`. It builds
+job runs `pnpm exec turbo run check:query-costs --filter=@pult/db`. It builds
 worlds through the real write paths and compares them along two axes:
 
 - Thread history: a thread with 625 or 10,000 turns (about 250,000 events in
@@ -436,7 +436,7 @@ request-path statement-count test below is exact, so it stays blocking.
 The check also fails when an exported query function in `packages/db/src/data`
 has no case. A query function is an exported function that builds a query
 itself or calls a function in the same file that does, so wrappers around a
-private query helper count too (`pnpm --filter @bb/db list:query-functions`
+private query helper count too (`pnpm --filter @pult/db list:query-functions`
 lists them; the same list drives the "query functions run in tests" checks). `--group <name>[,<name>]` runs only those case groups and skips
 the coverage check.
 
@@ -448,7 +448,7 @@ and pass it to query functions, and pass `$client` to connection-level
 helpers (backup, checkpointing, vacuum).
 
 Plugins that keep their own SQLite file run it on the same main thread, but a
-forkable plugin cannot load `@bb/db`, so its test guard never sees them. The
+forkable plugin cannot load `@pult/db`, so its test guard never sees them. The
 check therefore also covers the plugin database modules listed in
 `PLUGIN_QUERY_MODULES` (`packages/db/scripts/query-functions.ts`): the
 account-pool, automations and workflows stores. Their cases live in
@@ -465,16 +465,16 @@ query-plan guard's rules for the tables the group lists in
 caller and a reason; an allowed finding no case reports is a warning. The
 workflow runs on pull requests that change these modules as well as
 `packages/db`. To time the cases against real data shapes, make a copy
-with `sqlite3 ~/.bb/bb.db "VACUUM INTO '/tmp/bb-copy.db'"` and run
-`pnpm --filter @bb/db check:query-costs --db /tmp/bb-copy.db`: it migrates the
+with `sqlite3 ~/.pult/pult.db "VACUUM INTO '/tmp/pult-copy.db'"` and run
+`pnpm --filter @pult/db check:query-costs --db /tmp/pult-copy.db`: it migrates the
 copy, seeds a world with 10,000 turns and 1,500-step long turns into it, and fails only on the ceiling, the
 plugin plan audit and the 5-second kill, since there is no second size to compare. The copy is written to;
-never point `--db` at `~/.bb/bb.db` (the check refuses), and never start a bb
+never point `--db` at `~/.pult/pult.db` (the check refuses), and never start a Pult
 server on the copy.
 
 Both checks time single functions, so neither sees a request that calls a cheap
 query once per turn. `apps/server/test/perf/request-path-statements.test.ts`
-covers that: it builds the same fixture (`@bb/db/history-fixture`) in pairs of
+covers that: it builds the same fixture (`@pult/db/history-fixture`) in pairs of
 test servers, one pair per axis. On the history axis one server has 100 turns
 and 20 other threads and the other twice both; on the turn-size axis both have
 100 turns, with 750-step or 1,500-step long turns, large enough that the
@@ -490,7 +490,7 @@ are exact, so the test does not depend on machine speed. A path that grows by
 design, such as fork copying history or turn details returning the whole turn,
 declares it per axis and may grow at most linearly.
 
-The `agentCpuPriority` experiment (Settings → Experiments) keeps bb responsive
+The `agentCpuPriority` experiment (Settings → Experiments) keeps Pult responsive
 when agents saturate the CPU:
 
 - While it is on, the host daemon sets nice 10 (the below-normal priority
@@ -498,14 +498,14 @@ when agents saturate the CPU:
   they start, and the builds and tests they launch inherit it. The server
   sends the value in the session handshake and in
   `provider-session-policy.replace`, but a toggle takes effect only after
-  restarting bb: a running provider bridge worker keeps the priority it started
+  restarting Pult: a running provider bridge worker keeps the priority it started
   with while it serves new threads, and a lowered process cannot be raised
   again. Terminals keep normal priority.
 - On macOS, where the scheduler ignores nice between processes, the launcher
   spawns the server and daemon through `/usr/sbin/taskpolicy -a` (application
   scheduling, not inherited by their children). The launcher reads the value
   from `<data dir>/agent-cpu-priority.json` at each spawn, so this half takes
-  effect after restarting bb. The server and the daemon both rewrite that file
+  effect after restarting Pult. The server and the daemon both rewrite that file
   when the value changes; a missing or unreadable file means off. Check with
   `ps -axo pid,ppid,pri,ni,command`: the server and daemon show `PRI` 46,
   their children 31.
@@ -519,7 +519,7 @@ a CPU rather than working; on Linux check that agent processes show `NI` 10 in
 
 Native provider questions and Ask User Question plugin forms save partial
 selections, free text, and the current question in browser-local storage under
-`bb.question-draft.v1:<threadId>:<interactionId>`. These drafts survive thread
+`pult.question-draft.v1:<threadId>:<interactionId>`. These drafts survive thread
 navigation and page reloads on the same browser/device. They are cleared after
 successful submission or cancellation and retained if either request fails.
 When local storage is unavailable, an in-memory fallback preserves drafts
@@ -657,7 +657,7 @@ Streamed reads bypass the whole-file size caps (including the 25 MiB
 non-image cap); each chunk stays bounded regardless of file size. `host.read_file`
 consumers such as `POST /files/read` and revision routes keep their
 whole-file limits and SHA-256 validators. `sdk.projects.fileContent` (and
-`bb project content`) reads through the project file routes and decides utf8 versus
+`pult project content`) reads through the project file routes and decides utf8 versus
 base64 from the returned bytes. Host-daemon protocol 219 introduced the chunk
 RPC; older enrolled daemons cannot serve streamed reads until updated.
 
@@ -690,17 +690,17 @@ whose setup is still running joins that setup instead of running it again.
 Run `pnpm dev` from this checkout and keep it running in a terminal. It prints
 the checkout-specific URLs, data directory, and logs directory. Stop it with
 Ctrl-C. For desktop-only changes, start
-`pnpm exec turbo run dev --filter=@bb/desktop` in a second terminal.
+`pnpm exec turbo run dev --filter=@pult/desktop` in a second terminal.
 
 Use the Node version in `.nvmrc` (22.19.0). Desktop development requires
 Node 22.19 or newer in the Node 22 release line.
 
-A bb connect shared-port URL is a different browser origin from localhost. If
+A Pult connect shared-port URL is a different browser origin from localhost. If
 QA through that URL needs the browser-local host daemon, restart the dev app
 with the share origin configured after exposing its app port:
 
 ```bash
-BB_APP_URL=https://<handle>--<app-port>.getbb.app pnpm dev
+PULT_APP_URL=https://<handle>--<app-port>.getbb.app pnpm dev
 ```
 
 The port remains stable for the checkout, so the existing share continues to
@@ -708,15 +708,15 @@ work after the restart. The host daemon intentionally rejects remote origins
 that are not configured; otherwise any webpage could drive its local editor
 API.
 
-For CLI QA, `pnpm bb:dev` derives this checkout's server and daemon endpoints.
+For CLI QA, `pnpm pult:dev` derives this checkout's server and daemon endpoints.
 In the test shell, clear inherited endpoint and thread context overrides first
 so commands target the dev instance. Keep these changes inside that shell.
 
 Test agents with:
 
 ```bash
-unset BB_SERVER_URL BB_HOST_DAEMON_PORT BB_THREAD_ID BB_ENVIRONMENT_ID BB_THREAD_STORAGE BB_PROJECT_ID BB_CLI BB_CLI_REEXEC
-pnpm bb:dev thread spawn --project proj_personal --provider codex --permission-mode accept-edits --title "Smoke test" --prompt "Reply only with ok." --json
+unset PULT_SERVER_URL PULT_HOST_DAEMON_PORT PULT_THREAD_ID PULT_ENVIRONMENT_ID PULT_THREAD_STORAGE PULT_PROJECT_ID PULT_CLI PULT_CLI_REEXEC
+pnpm pult:dev thread spawn --project proj_personal --provider codex --permission-mode accept-edits --title "Smoke test" --prompt "Reply only with ok." --json
 ```
 
 ## Local Cloud
@@ -730,7 +730,7 @@ pnpm cloud:dev
 
 Nothing needs to be installed first. The command opens a PGlite database in
 `connect-db-pglite` under the state directory (`.wrangler/cloud-dev`, or
-`BB_CLOUD_DEV_STATE_DIR`), applies the migrations, serves it over the Postgres
+`PULT_CLOUD_DEV_STATE_DIR`), applies the migrations, serves it over the Postgres
 wire protocol on a loopback port derived from the worktree's dev ports, and
 points the three workers' `HYPERDRIVE` binding at it. The startup log prints
 the connection string, so `psql` or a `pg` script can inspect the data while it
@@ -738,44 +738,44 @@ runs. The PGlite server
 runs one statement batch at a time; a client's open transaction holds the
 database until it commits, rolls back, disconnects, or idles for 60 seconds.
 
-`BB_CLOUD_DEV_DATABASE_URL` uses another Postgres instead, for example a
+`PULT_CLOUD_DEV_DATABASE_URL` uses another Postgres instead, for example a
 container:
 
 ```bash
-docker run -d --name bb-connect-pg -p 5432:5432 \
-  -e POSTGRES_USER=bb -e POSTGRES_PASSWORD=bb -e POSTGRES_DB=bb_connect \
+docker run -d --name pult-connect-pg -p 5432:5432 \
+  -e POSTGRES_USER=pult -e POSTGRES_PASSWORD=pult -e POSTGRES_DB=pult_connect \
   postgres:17
-BB_CLOUD_DEV_DATABASE_URL=postgresql://bb:bb@localhost:5432/bb_connect pnpm cloud:dev
+PULT_CLOUD_DEV_DATABASE_URL=postgresql://pult:pult@localhost:5432/pult_connect pnpm cloud:dev
 ```
 
 The command prints the dashboard URL when it is ready. Create a local
 email/password account, claim a handle, create a pairing code, and run the
-displayed `bb account login --code` command against a bb started with
-`pnpm dev` (`bb connect --code` does the same and also turns remote access
+displayed `pult account login --code` command against a Pult started with
+`pnpm dev` (`pult connect --code` does the same and also turns remote access
 back on). A browser sign-in started with
-`bb account login` opens `<local origin>/link?code=…` on the same origin. The
-same worktree-specific local origin serves the dashboard at `bb.localhost`,
-sends `bb.localhost/api/ai/*` to the AI gateway worker, and routes
-`<handle>.bb.localhost` through the Connect worker. Email/password auth
+`pult account login` opens `<local origin>/link?code=…` on the same origin. The
+same worktree-specific local origin serves the dashboard at `pult.localhost`,
+sends `pult.localhost/api/ai/*` to the AI gateway worker, and routes
+`<handle>.pult.localhost` through the Connect worker. Email/password auth
 is enabled only for this loopback workflow; production remains GitHub-only.
-`pnpm dev` automatically sets `BB_DEV_CONNECT_BASE_URL` to that worktree's
-local Cloud origin. While the bb is signed out, Settings → bb account and
+`pnpm dev` automatically sets `PULT_DEV_CONNECT_BASE_URL` to that worktree's
+local Cloud origin. While the Pult is signed out, Settings → Pult account and
 Settings → Installed plugins → Connect therefore sign in against the local
 Cloud, and a pasted code redeems locally. An explicit `--base-url ...` (or
-`bb connect --server ...`) still wins, so the dev bb can still sign in to
+`pult connect --server ...`) still wins, so the dev Pult can still sign in to
 getbb.app.
 Local machine enrollment follows the same origin: local `http:` server URLs
 produce `ws:` machine tunnels and `http:` share URLs, while non-local machine
 enrollment remains HTTPS-only.
 
-`BB_CLOUD_DEV_STATE_DIR` moves the local Durable Object state away from
+`PULT_CLOUD_DEV_STATE_DIR` moves the local Durable Object state away from
 `.wrangler/cloud-dev`.
 
 The AI gateway answers `503 unavailable` until an OpenRouter key is present.
 Export `OPENROUTER_API_KEY` in the shell before `pnpm cloud:dev` to pass it
 through to the local worker; the startup banner says which mode is active.
 To exercise the whole chain without OpenRouter, export
-`BB_CLOUD_DEV_AI_UPSTREAM_BASE_URL` (for example `http://127.0.0.1:4599/api/v1`)
+`PULT_CLOUD_DEV_AI_UPSTREAM_BASE_URL` (for example `http://127.0.0.1:4599/api/v1`)
 pointing at a local OpenAI-compatible fake, plus any non-empty
 `OPENROUTER_API_KEY`.
 The production gateway gets the key from the repository's `OPENROUTER_API_KEY`
@@ -785,32 +785,32 @@ staging key with `wrangler secret put OPENROUTER_API_KEY --env staging` from
 retention and a daily credit limit.
 
 Ctrl-C stops the local services. Account data and Durable Object state are
-kept under `.wrangler/cloud-dev` (or `BB_CLOUD_DEV_STATE_DIR`); delete that
-directory to start over. With `BB_CLOUD_DEV_DATABASE_URL`, account data stays
+kept under `.wrangler/cloud-dev` (or `PULT_CLOUD_DEV_STATE_DIR`); delete that
+directory to start over. With `PULT_CLOUD_DEV_DATABASE_URL`, account data stays
 in that database.
 
-To test a source bb against the deployed staging Cloud instead, start it with
-`pnpm dev --staging`. bb account and Connect then sign in, redeem codes, open
+To test a source Pult against the deployed staging Cloud instead, start it with
+`pnpm dev --staging`. Pult account and Connect then sign in, redeem codes, open
 tunnels, and call the AI gateway at `https://vibecodethis.site`; no
 `pnpm cloud:dev` is needed. The flag only changes the default origin, so a
 dev data dir already signed in elsewhere keeps its account until
-`bb account logout`.
+`pult account logout`.
 
 ## Record Provider Bridge Traffic
 
-Export `BB_PROVIDER_BRIDGE_RECORD_DIR` before you start the dev app and every
+Export `PULT_PROVIDER_BRIDGE_RECORD_DIR` before you start the dev app and every
 provider bridge records its runtime and provider wires as NDJSON:
 
 ```bash
-BB_PROVIDER_BRIDGE_RECORD_DIR=$HOME/.bb/provider-recordings/raw pnpm dev
+PULT_PROVIDER_BRIDGE_RECORD_DIR=$HOME/.pult/provider-recordings/raw pnpm dev
 ```
 
 In a second terminal, run:
 
 ```bash
-unset BB_SERVER_URL BB_HOST_DAEMON_PORT BB_THREAD_ID BB_ENVIRONMENT_ID BB_THREAD_STORAGE BB_PROJECT_ID BB_CLI BB_CLI_REEXEC
-pnpm bb:dev thread spawn --project proj_personal --provider codex --prompt "Run git status." --json
-ls ~/.bb/provider-recordings/raw/codex/
+unset PULT_SERVER_URL PULT_HOST_DAEMON_PORT PULT_THREAD_ID PULT_ENVIRONMENT_ID PULT_THREAD_STORAGE PULT_PROJECT_ID PULT_CLI PULT_CLI_REEXEC
+pnpm pult:dev thread spawn --project proj_personal --provider codex --prompt "Run git status." --json
+ls ~/.pult/provider-recordings/raw/codex/
 ```
 
 The layout is `<dir>/<providerId>/<threadId>/<direction>.ndjson`, plus a
@@ -836,7 +836,7 @@ payloads. Use it to reproduce performance problems that only appear at scale.
 - Start the dev app once first (`pnpm dev`), then stop it and
   seed. The fixture then attaches to the real local host, so agents still run.
 - By default the command seeds this checkout's dev data dir. Pass
-  `--data-dir <path>` for another target. The command refuses to touch `~/.bb`.
+  `--data-dir <path>` for another target. The command refuses to touch `~/.pult`.
 - Scale flags: `--projects`, `--threads`, `--events`, `--seed`. `--reset`
   deletes the database file first. Without `--reset` the fixture appends.
 - Example: `pnpm seed:perf -- --reset --events 400000`.
@@ -846,36 +846,36 @@ payloads. Use it to reproduce performance problems that only appear at scale.
 `pnpm exec turbo run bench` runs the benchmarks that `turbo run test` skips. The
 task is uncached, and each package's `bench` script turns its benchmark on:
 
-- `@bb/app`: the sidebar thread list mount and update benchmark
-  (`sidebar.bench.test.tsx`). `BB_SIDEBAR_BENCH_THREADS` sets the thread
-  count (default 3000) and `BB_SIDEBAR_BENCH_OUT` writes the results as JSON.
-- `bb-plugin-bb--composer`: the composer large-paste benchmark
+- `@pult/app`: the sidebar thread list mount and update benchmark
+  (`sidebar.bench.test.tsx`). `PULT_SIDEBAR_BENCH_THREADS` sets the thread
+  count (default 3000) and `PULT_SIDEBAR_BENCH_OUT` writes the results as JSON.
+- `pult-plugin-pult--composer`: the composer large-paste benchmark
   (`prompt-paste-performance.test.ts`). `PROMPTBOX_PERF_FIXTURE_OUT` saves the
   paste fixture.
-- `@bb/host-watcher`: the root watcher recovery benchmark
-  (`root-recovery-benchmark.test.ts`). `BB_WATCHER_BENCHMARK_OUTPUT` writes its
+- `@pult/host-watcher`: the root watcher recovery benchmark
+  (`root-recovery-benchmark.test.ts`). `PULT_WATCHER_BENCHMARK_OUTPUT` writes its
   report.
 
 Filter to one package, e.g.
-`BB_SIDEBAR_BENCH_OUT=/tmp/sidebar.json pnpm exec turbo run bench --filter=@bb/app`.
+`PULT_SIDEBAR_BENCH_OUT=/tmp/sidebar.json pnpm exec turbo run bench --filter=@pult/app`.
 Compare runs on an idle machine; the numbers are wall-clock timings.
 
 ## Provider Corpus
 
 The provider corpus is a private set of real production threads extracted from
-a personal `~/.bb/bb.db`. It is the regression oracle for timeline projection:
+a personal `~/.pult/pult.db`. It is the regression oracle for timeline projection:
 every change must project the same rows and build timelines at the same speed.
 The corpus contains real prompts, code, and paths, so it is **never
 committed**; `.gitignore` blocks every `provider-corpus/` directory except the
 in-repo harness and scripts.
 
-- Location: `~/.bb/provider-corpus/` by default. Tests read it through
-  `BB_PROVIDER_CORPUS_DIR` and skip when the variable is unset or the directory
+- Location: `~/.pult/provider-corpus/` by default. Tests read it through
+  `PULT_PROVIDER_CORPUS_DIR` and skip when the variable is unset or the directory
   has no `manifest.json`, so CI and fresh checkouts stay green.
 - Layout: `manifest.json` (thread selection and reasons), `profile.json`,
   `threads/<provider>/<threadId>/{meta.json,events.ndjson}`, and the generated
   `snapshots/` directory described below.
-- Reader: `@bb/test-helpers` exports `corpusAvailable()`,
+- Reader: `@pult/test-helpers` exports `corpusAvailable()`,
   `listCorpusThreads({ provider?, reasons? })`, and `loadCorpusThread(id)`.
   Event rows decode through the same `parseStoredThreadEvent` the server uses.
 
@@ -900,8 +900,8 @@ scripts/provider-corpus/snapshot-rows.sh compare   # default mode, fails on diff
 scripts/provider-corpus/snapshot-rows.sh write     # refresh the baseline
 ```
 
-The script wraps `pnpm exec turbo run test:provider-corpus --filter=@bb/server`
-with `BB_PROVIDER_CORPUS_SNAPSHOT=write|compare`. Turbo strips undeclared
+The script wraps `pnpm exec turbo run test:provider-corpus --filter=@pult/server`
+with `PULT_PROVIDER_CORPUS_SNAPSHOT=write|compare`. Turbo strips undeclared
 variables, so use that task (not the package `test` task) when you set the
 corpus variables. Each run writes `snapshots/rows-last-run.json` and
 `snapshots/perf-last-run.md` with totals and the perf table.
@@ -936,8 +936,8 @@ workstream, so never run `write` against it from a feature branch. A PR that
 intentionally changes rows carries its own allowlist in the repository
 (`apps/server/test/provider-corpus/allowlists/<ws>.json`, same schema, merged
 after the shared file) and compares with
-`BB_PROVIDER_CORPUS_ALLOWLIST=<that file>`. A snapshot of the branch's own
-rows goes to a shadow directory: `BB_PROVIDER_CORPUS_SNAPSHOT_DIR=<dir>`
+`PULT_PROVIDER_CORPUS_ALLOWLIST=<that file>`. A snapshot of the branch's own
+rows goes to a shadow directory: `PULT_PROVIDER_CORPUS_SNAPSHOT_DIR=<dir>`
 redirects both `write` and `compare`. Re-mint `snapshots/rows` from `main`
 after such a PR merges and delete the allowlist file it carried.
 
@@ -945,7 +945,7 @@ A pointer allowlist cannot describe a change that adds or removes rows: every
 later sibling shifts and the diff reports the whole turn. For such a change,
 carry a row-class file instead
 (`apps/server/test/provider-corpus/allowlists/<ws>-row-classes.json`) and set
-`BB_PROVIDER_CORPUS_ROW_CLASSES=<that file>` on the compare run. The gate then
+`PULT_PROVIDER_CORPUS_ROW_CLASSES=<that file>` on the compare run. The gate then
 matches rows by identity (`callId`, `itemId`, `interactionId`, turn id, or row
 id), buckets every change into the first class whose matcher fits, and fails
 on a change no class claims or an entry that claims nothing (judged per
@@ -962,7 +962,7 @@ two directories offline:
 
 ```bash
 pnpm exec tsx scripts/provider-corpus/classify-row-diff.ts \
-  ~/.bb/provider-corpus/snapshots/rows ~/.bb/provider-corpus/snapshots/rows.<ws> \
+  ~/.pult/provider-corpus/snapshots/rows ~/.pult/provider-corpus/snapshots/rows.<ws> \
   --classes apps/server/test/provider-corpus/allowlists/<ws>-row-classes.json --verbose
 ```
 
@@ -977,17 +977,17 @@ the table header warns when the machine is oversubscribed.
 
 `apps/server/test/timeline-history/paged-walk.test.ts` checks the paging
 contract in `docs/timeline-pagination.md` against a whole real database. It
-copies the database named by `BB_TIMELINE_HISTORY_DB` with `VACUUM INTO`
+copies the database named by `PULT_TIMELINE_HISTORY_DB` with `VACUUM INTO`
 (opening the source read-only, so a running server is unaffected), migrates the
 copy, and for every thread compares a paged walk at the default window budget
 and at 120 events with one full build. It fails with the threads and budgets
 that differ and deletes the copy afterwards. It starts no server, so it cannot
-take over the bb Connect tunnel. Without the variable the suite skips.
+take over the Pult Connect tunnel. Without the variable the suite skips.
 
 ```bash
-BB_TIMELINE_HISTORY_DB=~/.bb/bb.db pnpm exec turbo run test:timeline-history --filter=@bb/server
-BB_TIMELINE_HISTORY_DB=~/.bb/bb.db BB_TIMELINE_HISTORY_THREADS=thr_a,thr_b \
-  pnpm exec turbo run test:timeline-history --filter=@bb/server
+PULT_TIMELINE_HISTORY_DB=~/.pult/pult.db pnpm exec turbo run test:timeline-history --filter=@pult/server
+PULT_TIMELINE_HISTORY_DB=~/.pult/pult.db PULT_TIMELINE_HISTORY_THREADS=thr_a,thr_b \
+  pnpm exec turbo run test:timeline-history --filter=@pult/server
 ```
 
 Run it on changes to timeline selection, ownership, or projection. A full run
@@ -1000,15 +1000,15 @@ only the event kinds the generator produces;
 ## Desktop Browser Smoke Tests
 
 ```bash
-pnpm exec turbo run smoke:browser-cdp --filter=@bb/desktop > /tmp/browser-cdp-smoke.log 2>&1
-pnpm exec turbo run smoke:browser-cdp --filter=@bb/desktop -- --dev-browser /absolute/path/to/dev-browser > /tmp/browser-cdp-local-smoke.log 2>&1
-pnpm exec turbo run smoke:browser-broker --filter=@bb/desktop -- --dev-browser /absolute/path/to/dev-browser > /tmp/browser-broker-smoke.log 2>&1
+pnpm exec turbo run smoke:browser-cdp --filter=@pult/desktop > /tmp/browser-cdp-smoke.log 2>&1
+pnpm exec turbo run smoke:browser-cdp --filter=@pult/desktop -- --dev-browser /absolute/path/to/dev-browser > /tmp/browser-cdp-local-smoke.log 2>&1
+pnpm exec turbo run smoke:browser-broker --filter=@pult/desktop -- --dev-browser /absolute/path/to/dev-browser > /tmp/browser-broker-smoke.log 2>&1
 ```
 
 `smoke:browser-cdp` drives real Electron `WebContentsView` tabs through the
 production CDP bridge with checksum-pinned DevBrowser and agent-browser
 releases, a local fixture site, and a separate Electron profile; it starts no
-BB core and reads no existing store. It requires Linux x64, `xvfb-run`, and
+Pult core and reads no existing store. It requires Linux x64, `xvfb-run`, and
 network access to GitHub releases. The command prints its artifact directory
 (screenshots, protocol traces, result summary); credentials are redacted.
 `--dev-browser` tests a local DevBrowser build instead, records its SHA256, and
@@ -1021,7 +1021,7 @@ graceful shutdown was not proven.
 `smoke:browser-broker` runs the actual SDK and CLI against an in-memory
 migrated test server, an authenticated host broker, the desktop broker client,
 and real Electron tabs. The harness supplies the server-to-host RPC responder,
-so it does not prove remote-machine transport. It uses no existing BB store or
+so it does not prove remote-machine transport. It uses no existing Pult store or
 browser profile.
 
 ## Provider-literal ratchet (G1)
@@ -1105,7 +1105,7 @@ their owning host. The server opts into `followRootSymlink` for `host.read_file`
 and `host.list_files`; other callers pass `false`. The server rejects absolute,
 `..`, and dotfile skill paths before reading, the host confines reads to the
 resolved directory, and listings skip nested symlinks. Linked skills remain
-read-only in bb.
+read-only in Pult.
 
 ## Prepared Worktree Restarts
 
@@ -1129,14 +1129,14 @@ Cache hits restore cached files but can leave extra files from an earlier
 build. Built source servers load bundled plugins from
 `packages/bundled-plugins/dist`; see
 [official-plugin-release-process.md](official-plugin-release-process.md) for
-adding a bundled plugin. The launcher sets `BB_BUILD_TOOLCHAIN` (Node, OS, and
+adding a bundled plugin. The launcher sets `PULT_BUILD_TOOLCHAIN` (Node, OS, and
 architecture) to partition Turbo cache entries; do not set it yourself.
 
 App production builds cache React Compiler transforms under
-`<git-common-dir>/bb-cache/react-compiler`, shared across worktrees; delete it
+`<git-common-dir>/pult-cache/react-compiler`, shared across worktrees; delete it
 while no build runs to clear it. `BABEL_SHOW_CONFIG_FOR` and
 `ENABLE_REACT_COMPILER_TIMINGS=1` bypass that cache. Use
-`pnpm exec turbo run build --filter=@bb/app --force` to rebuild without Turbo's
+`pnpm exec turbo run build --filter=@pult/app --force` to rebuild without Turbo's
 whole-task cache.
 
 ## Reviewing UI Code Splits
@@ -1149,12 +1149,12 @@ behavior. Keep temporary review stories and fixtures out of the final diff.
 
 ## Server Move Markers
 
-A server move or `bb server import` leaves JSON markers in the data
+A server move or `pult server import` leaves JSON markers in the data
 directory; check them when a server refuses to start or keeps redirecting:
 
 - `server-import-journal.json`: an import is installing files. Without a
   matching `server-import.json` the import was interrupted, and the server
-  refuses to start; rerunning `bb server import` into that directory rolls it
+  refuses to start; rerunning `pult server import` into that directory rolls it
   back from `server-import-backup/`.
 - `server-import.json`: the imported server on the target is waiting for
   activation (no plugins, sweeps, or daemon sessions run).
@@ -1164,19 +1164,19 @@ directory; check them when a server refuses to start or keeps redirecting:
 - `server-move-run.json`: the old server's durable move state, reconciled at
   boot.
 - `last-server-move.json`: the new server's record of the move.
-- `server-connect-hold.json`: an imported server starts without bb connect
-  until `bb server allow-connect`.
+- `server-connect-hold.json`: an imported server starts without Pult connect
+  until `pult server allow-connect`.
 
 During a move, `/health` on the new server reports
 `serverMove: { moveId, state }` with `pending`, `activating`, or `ready`.
-Usage is in `bb guide machines`.
+Usage is in `pult guide machines`.
 
 ## Daemon Protocol Mismatch
 
 The server checks the daemon's protocol version before parsing session
 payloads. A daemon on another `HOST_DAEMON_PROTOCOL_VERSION` is rejected with
 `protocol_version_mismatch` and cannot serve workspace RPCs until it updates and
-reconnects. Auto-update-enabled daemons install the server's matching `bb-app`
+reconnects. Auto-update-enabled daemons install the server's matching `pult-app`
 artifact; disabled or failed updates leave the machine disconnected until a
 manual update succeeds. The commit that bumps the version records what changed.
 
@@ -1212,7 +1212,7 @@ utilization and delay, GC, and memory; CPU values are interval totals, not
 per-request attribution. Its `maxDelayMs` and `p99DelayMs` are gaps of the
 shared 50 ms event-loop timer (`delayResolutionMs`), so an idle loop reports
 about 50 ms. A V8 CPU profile sampled every 10 ms is saved every 30 seconds to
-`$BB_DATA_DIR/logs/performance/` (`Server CPU profile saved` logs its path,
+`$PULT_DATA_DIR/logs/performance/` (`Server CPU profile saved` logs its path,
 PID, and UTC window). Profiles are kept for up to 12 hours and 1 GB total,
 oldest first, so copy the ones you need. They use private permissions and
 contain local paths and function names; inspect before sharing.
@@ -1257,15 +1257,15 @@ milliseconds; `events`, `textEvents`, and `textChars` size the batch;
 `refetch` otherwise. The
 intervals between consecutive lines for a thread are the chunk cadence the
 server sees. The host daemon logs `Posted daemon event batch` at debug level
-(`BB_LOG_LEVEL=debug`) for every POST: `eventBatch.events`, `textChars`,
+(`PULT_LOG_LEVEL=debug`) for every POST: `eventBatch.events`, `textChars`,
 `oldestQueuedMs` (how long the oldest event waited), `sincePreviousPostMs`,
 `postMs`, and `postedAt`. Each timeline push to a subscribed thread view writes
 a `Timeline push trace` line: `timelinePushTrace.maxSeq`, `withDelta` (false
 when the subscriber had no base and received the full window), `bytes`,
 `buildMs`, and `sentAt`. In the browser, the same gates add
-`performance.mark` entries: `bb:timeline-applied` (`threadId`, `maxSeq`,
+`performance.mark` entries: `pult:timeline-applied` (`threadId`, `maxSeq`,
 `source`: `fetch`, `fetch-delta`, `push`, or `push-delta`) when timeline data
-is applied, and `bb:stream-row-commit` (`rowId`,
+is applied, and `pult:stream-row-commit` (`rowId`,
 `threadId`, `textLength`) when a streaming assistant row commits. Read them with
 `performance.getEntriesByType("mark")`. Streaming assistant text is revealed a
 complete line at a time, so row commits follow line completion, not every
@@ -1279,7 +1279,7 @@ applied chunk.
    `inFlightWorkAtObservation` can name an unrelated long poll; compare
    `longestSynchronousWork` and its wall/CPU times with the profile instead.
    Measured synchronous work includes daemon WebSocket messages, timeline
-   builds, sweep steps, every transaction on bb.db (`db:transaction <mode>:`
+   builds, sweep steps, every transaction on pult.db (`db:transaction <mode>:`
    followed by the first write statement, or the first statement when it only
    reads), single statements that take at least 1 ms (`db:all`, `db:get`,
    `db:run`, `db:exec` with redacted SQL), and the synchronous part of each API
@@ -1360,7 +1360,7 @@ limit are skipped with server warnings; smaller later files can still fit, and
 count truncation is reported separately. Only exact-case `SKILL.md` files are
 read; symlinked skill directories or files and roots escaping the workspace are
 skipped before reading. Command lookup sets `includeAgentInstructions: false`,
-so an invalid `.bb/AGENTS.md` cannot break the command catalog; turn
+so an invalid `.pult/AGENTS.md` cannot break the command catalog; turn
 preparation sets it to `true` and reports instruction-read errors.
 
 ## Interrupted Optimistic Query Refreshes
@@ -1387,7 +1387,7 @@ isolated rollback helper test does not exercise mutation settlement.
 
 ## Shared Async Caches
 
-The server and daemon share `createAsyncTtlMemo` from `@bb/async-cache` for
+The server and daemon share `createAsyncTtlMemo` from `@pult/async-cache` for
 keyed asynchronous reads. It shares pending work, starts TTLs at completion,
 retries rejected reads, and prevents invalidated work from repopulating the
 cache. Callers own keys, lifetimes, invalidation, and stale-result policy;
@@ -1455,22 +1455,22 @@ keeps working with its old host styles. Compressed responses are cached
 separately for the original and stripped variants.
 
 The app also adds `css-scope=owned-root-v1`. When a plugin's `app.js` never
-sets `data-bb-plugin-root` without a nearby `data-bb-plugin`, both routes drop
-the `[data-bb-plugin-root]:not([data-bb-plugin])` alternative from that
+sets `data-pult-plugin-root` without a nearby `data-pult-plugin`, both routes drop
+the `[data-pult-plugin-root]:not([data-pult-plugin])` alternative from that
 plugin's utility selectors; otherwise the plugin keeps the original CSS, and
-`bb plugin build` warns. Authored CSS is never rewritten.
+`pult plugin build` warns. Authored CSS is never rewritten.
 
 With the `keyedPluginCss` experiment on, the app sends
 `css-scope=plugin-attribute-v1` instead. For the same bundles, the routes also
-key utility selectors on `[data-bb-plugin-scope-<id>]` instead of
-`[data-bb-plugin=<id>]`. Browsers' ancestor filters hash attribute names but
+key utility selectors on `[data-pult-plugin-scope-<id>]` instead of
+`[data-pult-plugin=<id>]`. Browsers' ancestor filters hash attribute names but
 not values, so only a per-plugin attribute name lets the browser skip another
 plugin's copy of `.flex` without walking every ancestor of each element inside
 the sidebar, composer, or any other plugin root. Plugin roots the host renders
 (slot mounts, panel header content, and portaled overlays) carry
-`data-bb-plugin-scope-<id>=""` next to `data-bb-plugin`. For elements a plugin
+`data-pult-plugin-scope-<id>=""` next to `data-pult-plugin`. For elements a plugin
 labels itself, including old `portal-scope` copies and
-`element.dataset.bbPlugin = id`, the app watches the document
+`element.dataset.pultPlugin = id`, the app watches the document
 (`apps/app/src/lib/plugin-scope-attributes.ts`) and adds the attribute before
 the element is styled. Tabs that send `owned-root-v1` or no scope get the
 variants above.
@@ -1495,8 +1495,8 @@ For a static preview, run these commands from the checkout and select the
 story in an embedded Pult browser tab.
 
 ```sh
-corepack pnpm --filter @bb/app exec ladle build --stories src/components/thread/terminal/ThreadTerminalPanel.stories.tsx
-corepack pnpm --filter @bb/app exec ladle preview --host 127.0.0.1
+corepack pnpm --filter @pult/app exec ladle build --stories src/components/thread/terminal/ThreadTerminalPanel.stories.tsx
+corepack pnpm --filter @pult/app exec ladle preview --host 127.0.0.1
 ```
 
 To try a real shell, run the Ladle dev server with the matching isolated Pult

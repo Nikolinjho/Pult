@@ -1,6 +1,6 @@
 import { isUtf8 } from "node:buffer";
 import path from "node:path";
-import type { HostPathEntry } from "@bb/host-daemon-contract";
+import type { HostPathEntry } from "@pult/host-daemon-contract";
 import { readFileChunkForTransport } from "./file-read.js";
 
 const MAX_SEARCHABLE_BYTES = 2 * 1024 * 1024;

@@ -6,12 +6,12 @@ import {
   getAppSettings,
   setAppSettings,
   threads,
-} from "@bb/db";
-import { threadScope, turnRequestEventDataSchema, turnScope } from "@bb/domain";
+} from "@pult/db";
+import { threadScope, turnRequestEventDataSchema, turnScope } from "@pult/domain";
 import {
   HOST_DAEMON_PROTOCOL_VERSION,
   groupHostDaemonEvents,
-} from "@bb/host-daemon-contract";
+} from "@pult/host-daemon-contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { handleDaemonSocketClosed } from "../../src/internal/session-owner-side-effects.js";
 import {
@@ -39,11 +39,11 @@ import {
   seedTurnStarted,
 } from "../helpers/seed.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
-import { listEvents } from "@bb/db/testing";
+import { listEvents } from "@pult/db/testing";
 
 const HOST_ID = "host-restart";
 const RESUMED_WHILE_WORKING = expect.stringContaining(
-  "bb restarted while you were working. The restart cut off your turn, not the user, even if your history says the user rejected it.",
+  "Pult restarted while you were working. The restart cut off your turn, not the user, even if your history says the user rejected it.",
 );
 const WORKSPACE_PATH = "/tmp/restart-resume-project";
 
@@ -253,7 +253,7 @@ async function restartDaemon(
       hostName: "Test Host",
       hasMachineCredential: false,
       platform: "darwin",
-      dataDir: `/tmp/bb-host-data/${fixture.host.id}`,
+      dataDir: `/tmp/pult-host-data/${fixture.host.id}`,
       localApiPort: null,
       protocolVersion: HOST_DAEMON_PROTOCOL_VERSION,
       activeThreads: [],
@@ -454,8 +454,8 @@ describe("resuming threads after a restart", () => {
       expect(threadStatus(harness, thread.id)).toBe("error");
       expect(interruptionErrors(harness, thread.id)).toEqual([
         {
-          message: "Thread interrupted because bb restarted",
-          detail: "bb will resume the thread shortly.",
+          message: "Thread interrupted because Pult restarted",
+          detail: "Pult will resume the thread shortly.",
         },
       ]);
       const [resume, ...rest] = queue(harness, thread.id);
@@ -464,7 +464,7 @@ describe("resuming threads after a restart", () => {
         kind: "retry",
         retryOfTurnRequestId: requestId,
         attempt: 2,
-        reason: "bb restarted",
+        reason: "Pult restarted",
       });
       expect(resume?.waitingOn).toEqual({ kind: "time" });
       expect(resume?.sendAt).toBeGreaterThan(Date.now());
@@ -646,7 +646,7 @@ describe("resuming threads after a restart", () => {
           kind: "retry",
           retryOfTurnRequestId: waiting.requestId,
           attempt: 2,
-          reason: "bb restarted",
+          reason: "Pult restarted",
         },
       );
       expect(interruptionErrors(harness, waiting.thread.id)).toEqual([]);
@@ -662,9 +662,9 @@ describe("resuming threads after a restart", () => {
             type: "text",
             visibility: "agent-only",
             text: [
-              "[bb system]",
+              "[Pult system]",
               "",
-              "bb restarted and may have stopped this background work: `./migrate.sh` (Run database migration). The user didn't stop it. Check whether it's still running and how far it got, then restart it only if that is safe.",
+              "Pult restarted and may have stopped this background work: `./migrate.sh` (Run database migration). The user didn't stop it. Check whether it's still running and how far it got, then restart it only if that is safe.",
             ].join("\n"),
           },
         ],
@@ -721,9 +721,9 @@ describe("resuming threads after a restart", () => {
 
       expect(requestTexts(harness, waiting.thread.id).at(-1)).toBe(
         [
-          "[bb system]",
+          "[Pult system]",
           "",
-          "bb restarted and may have stopped this background work: `gh pr checks 7131 --watch` (Wait for CI). The user didn't stop it. Check whether it's still running and how far it got, then restart it only if that is safe.",
+          "Pult restarted and may have stopped this background work: `gh pr checks 7131 --watch` (Wait for CI). The user didn't stop it. Check whether it's still running and how far it got, then restart it only if that is safe.",
         ].join("\n"),
       );
 
@@ -780,9 +780,9 @@ describe("resuming threads after a restart", () => {
 
       expect(requestTexts(harness, waiting.thread.id).at(-1)).toBe(
         [
-          "[bb system]",
+          "[Pult system]",
           "",
-          "bb restarted and may have stopped this background work:",
+          "Pult restarted and may have stopped this background work:",
           ...Array.from(
             { length: 10 },
             (_, index) => `- \`./job-${index + 1}.sh\` (Job ${index + 1})`,
@@ -842,9 +842,9 @@ describe("resuming threads after a restart", () => {
 
       expect(requestTexts(harness, running.thread.id).at(-1)).toBe(
         [
-          "[bb system]",
+          "[Pult system]",
           "",
-          "bb restarted while you were running `pnpm db:migrate`. The restart cut it off, not the user, even if your history says the user rejected it. Check what it finished, then continue the task, rerunning it only if that is safe. It also stopped this background work: `pnpm dev` (Start the dev server). Check how far it got, and restart it only if that is safe.",
+          "Pult restarted while you were running `pnpm db:migrate`. The restart cut it off, not the user, even if your history says the user rejected it. Check what it finished, then continue the task, rerunning it only if that is safe. It also stopped this background work: `pnpm dev` (Start the dev server). Check how far it got, and restart it only if that is safe.",
         ].join("\n"),
       );
     });
@@ -978,7 +978,7 @@ describe("resuming threads after a restart", () => {
   });
 });
 
-describe("holding sends while bb restarts to update", () => {
+describe("holding sends while Pult restarts to update", () => {
   function seedIdleThread(harness: TestAppHarness, fixture: HostFixture) {
     const seeded = seedRunningThread(harness, fixture);
     moveThreadStatus(harness.deps, {

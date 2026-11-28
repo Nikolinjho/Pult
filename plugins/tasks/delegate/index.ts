@@ -2,7 +2,7 @@ import {
   experimental_BbHttpError,
   type BbPluginApi,
   type PluginRpcHandlers,
-} from "@get-bb/plugin-sdk";
+} from "@pult/plugin-sdk";
 import { z } from "zod";
 import type {
   Attachment,
@@ -82,7 +82,7 @@ function formatAttachments(
     .map(
       (attachment) =>
         `- ${attachment.fileName} · ${attachment.id}\n` +
-        `  Fetch with: bb tasks attachment get ${attachment.id} --out <path>`,
+        `  Fetch with: pult tasks attachment get ${attachment.id} --out <path>`,
     )
     .join("\n");
 }
@@ -106,14 +106,14 @@ export function buildSeedPrompt(input: SeedPromptInput): string {
     ),
     markdownSection(
       "Project context",
-      `- Name: ${input.project.name}\n- Linked bb project: ${input.project.linkedBbProjectId ?? "Not linked"}`,
+      `- Name: ${input.project.name}\n- Linked pult project: ${input.project.linkedPultProjectId ?? "Not linked"}`,
     ),
     markdownSection("Sub-tasks", formatSubtasks(input.subtasks)),
     markdownSection("Attachments", formatAttachments(input.attachments)),
     markdownSection("Recent comments", formatComments(input.recentComments)),
     markdownSection(
       "Report-back contract",
-      `You are working on task ${input.task.key}. Use the bb tasks CLI: comment substantive updates (bb tasks comment ${input.task.key} --body ...), attach result artifacts, set status when done (bb tasks update ${input.task.key} --status in_review) or explain blockage in a comment. Your thread is already attached to the task.`,
+      `You are working on task ${input.task.key}. Use the Pult tasks CLI: comment substantive updates (pult tasks comment ${input.task.key} --body ...), attach result artifacts, set status when done (pult tasks update ${input.task.key} --status in_review) or explain blockage in a comment. Your thread is already attached to the task.`,
     ),
   ];
 
@@ -159,11 +159,11 @@ function requirePreset(store: TasksStore, presetId: string): Preset {
   return preset;
 }
 
-function requireLinkedBbProject(project: Project): string {
-  if (project.linkedBbProjectId) return project.linkedBbProjectId;
+function requireLinkedPultProject(project: Project): string {
+  if (project.linkedPultProjectId) return project.linkedPultProjectId;
   throw new DelegationError(
     "project_not_linked",
-    `Task project "${project.name}" is not linked to a bb project`,
+    `Task project "${project.name}" is not linked to a pult project`,
   );
 }
 
@@ -189,7 +189,7 @@ type SpawnEnvironment = Parameters<
 >[0]["environment"];
 
 async function presetSpawnEnvironment(
-  bb: BbPluginApi,
+  pult: BbPluginApi,
   preset: Preset,
 ): Promise<SpawnEnvironment> {
   if (preset.environmentKind === "project-default") {
@@ -197,11 +197,11 @@ async function presetSpawnEnvironment(
   }
 
   const hostId =
-    preset.machineId ?? (await bb.sdk.system.config()).primaryHostId;
+    preset.machineId ?? (await pult.sdk.system.config()).primaryHostId;
   if (hostId === null) {
     throw new DelegationError(
       "spawn_target_invalid",
-      "Could not create a worktree because BB has no default machine",
+      "Could not create a worktree because Pult has no default machine",
     );
   }
   return {
@@ -282,14 +282,14 @@ function taskThreadLiveStatus(thread: SdkThread): TaskThreadLiveStatus {
 }
 
 export function handlers(
-  bb: BbPluginApi,
+  pult: BbPluginApi,
   store: TasksApiStore,
 ): PluginRpcHandlers<typeof delegationRpcContract> {
   return {
     async delegate(input) {
       const task = requireTask(store.tasks, input.taskId);
       const project = requireProject(store.tasks, task.projectId);
-      const linkedBbProjectId = requireLinkedBbProject(project);
+      const linkedPultProjectId = requireLinkedPultProject(project);
       const preset = requirePreset(store.tasks, input.presetId);
       const comments = store.tasks.listComments(task.id);
       const recentComments = comments.slice(-5);
@@ -311,10 +311,10 @@ export function handlers(
         extraInstructions: input.extraInstructions,
       });
 
-      const environment = await presetSpawnEnvironment(bb, preset);
-      const thread = await bb.sdk.threads
+      const environment = await presetSpawnEnvironment(pult, preset);
+      const thread = await pult.sdk.threads
         .spawn({
-          projectId: linkedBbProjectId,
+          projectId: linkedPultProjectId,
           environment,
           providerId: execution.providerId,
           model: execution.model,
@@ -355,15 +355,15 @@ export function handlers(
         });
       });
 
-      invalidateThreads(bb, task.id);
-      invalidateTaskChanged(bb, task);
-      invalidateComments(bb, task.id);
+      invalidateThreads(pult, task.id);
+      invalidateTaskChanged(pult, task);
+      invalidateComments(pult, task.id);
       return { threadId: thread.id };
     },
 
     async taskThreadsAttach(input) {
       const task = requireTask(store.tasks, input.taskId);
-      const thread = await bb.sdk.threads.get({ threadId: input.threadId });
+      const thread = await pult.sdk.threads.get({ threadId: input.threadId });
       const title = truncateToWidth(
         thread.title ?? thread.titleFallback ?? delegatedThreadTitle(task),
         MAX_DELEGATED_THREAD_TITLE_WIDTH,
@@ -377,8 +377,8 @@ export function handlers(
         liveStatus: taskThreadLiveStatus(thread),
       });
 
-      invalidateThreads(bb, task.id);
-      invalidateTaskChanged(bb, task);
+      invalidateThreads(pult, task.id);
+      invalidateTaskChanged(pult, task);
       return { threadId: thread.id };
     },
 
@@ -395,16 +395,16 @@ export function handlers(
       }
       store.tasks.deleteTaskThread(taskThread.id);
 
-      invalidateThreads(bb, task.id);
-      invalidateTaskChanged(bb, task);
+      invalidateThreads(pult, task.id);
+      invalidateTaskChanged(pult, task);
       return { threadId: taskThread.threadId };
     },
   };
 }
 
 export function registerDelegation(
-  bb: BbPluginApi,
+  pult: BbPluginApi,
   store: TasksApiStore,
 ): void {
-  bb.rpc.register(delegationRpcContract, handlers(bb, store));
+  pult.rpc.register(delegationRpcContract, handlers(pult, store));
 }
