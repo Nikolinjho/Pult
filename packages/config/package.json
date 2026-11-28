@@ -153,6 +153,11 @@
       "types": "./src/desktop-app-update.ts",
       "default": "./src/desktop-app-update.ts"
     },
+    "./legacy-names": {
+      "source": "./src/legacy-names.ts",
+      "types": "./src/legacy-names.ts",
+      "default": "./src/legacy-names.ts"
+    },
     "./desktop-runtime-ready": {
       "source": "./src/desktop-runtime-ready.ts",
       "types": "./src/desktop-runtime-ready.ts",
