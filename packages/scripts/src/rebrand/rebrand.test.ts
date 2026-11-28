@@ -230,6 +230,29 @@ describe("applyRebrand на дереве-фикстуре", () => {
     );
   });
 
+  it("сайт apps/web переименовывает только имена пакетов, а CHANGELOG.md не трогает", async () => {
+    const changelog = "## 1.0\n\n- bb now ships `@bb/db` and BB_HOME.\n";
+    const root = await createFixture({
+      "CHANGELOG.md": changelog,
+      "apps/web/src/page.ts": [
+        'import { render } from "@bb/shared-ui";',
+        'export const title = "Run bb anywhere";',
+        "",
+      ].join("\n"),
+    });
+
+    await applyRebrand(root, { dryRun: false });
+
+    expect(await read(root, "CHANGELOG.md")).toBe(changelog);
+    expect(await read(root, "apps/web/src/page.ts")).toBe(
+      [
+        'import { render } from "@pult/shared-ui";',
+        'export const title = "Run bb anywhere";',
+        "",
+      ].join("\n"),
+    );
+  });
+
   it("сохраняет имена таблиц и колонок из схемы базы", async () => {
     const root = await createFixture({
       "packages/db/src/schema.ts": [
@@ -287,6 +310,42 @@ describe("applyRebrand на дереве-фикстуре", () => {
 });
 
 describe("reportLeftovers", () => {
+  it("находит списки, чьи элементы совпадут после переименования", async () => {
+    const root = await createFixture({
+      "src/sdk-names.ts": [
+        'export const SDK_NAMES = ["@get-bb/plugin-sdk", "@bb/plugin-sdk"];',
+        'export const PACKAGES = ["@bb/db", "@bb/domain"];',
+        "export const IDS = {",
+        '  "bb-notes": 1,',
+        '  "pult-notes": 2,',
+        "};",
+        "export const FILTER = /^@get-bb\\/plugin-sdk$|^@bb\\/plugin-sdk$/;",
+        "",
+      ].join("\n"),
+    });
+
+    const collapses = (await reportLeftovers(root)).filter((item) =>
+      item.reason.startsWith("alias-collapse"),
+    );
+
+    expect(collapses.map((item) => [item.file, item.line])).toEqual([
+      ["src/sdk-names.ts", 1],
+      ["src/sdk-names.ts", 3],
+      ["src/sdk-names.ts", 7],
+    ]);
+    expect(collapses[0]?.reason).toContain('"@pult/plugin-sdk"');
+  });
+
+  it("после применения не находит схлопнувшихся списков", async () => {
+    const root = await createFixture({
+      "src/sdk-names.ts":
+        'export const SDK_NAMES = ["@get-bb/plugin-sdk", "@bb/plugin-sdk"];\n',
+    });
+    await applyRebrand(root, { dryRun: false });
+
+    await expect(reportLeftovers(root)).resolves.toEqual([]);
+  });
+
   it("перечисляет токены и пути с файлом, строкой и причиной", async () => {
     const root = await createFixture(BASE_FIXTURE);
 
@@ -386,6 +445,22 @@ describe("регистр bb в прозе и коде", () => {
       "Cookies live in persist:bb-browser.",
       "Cookies live in persist:bb-browser.",
     ],
+    [
+      "Markers __bbPluginApp and __bbPluginRuntime stay.",
+      "Markers __bbPluginApp and __bbPluginRuntime stay.",
+    ],
+    [
+      'Brand Symbol.for("@get-bb/plugin-sdk/rpc-refusal") stays, @get-bb/plugin-sdk moves.',
+      'Brand Symbol.for("@get-bb/plugin-sdk/rpc-refusal") stays, @pult/plugin-sdk moves.',
+    ],
+    [
+      "Dev record bb-dev-instance.json and unit bb-host-daemon-laptop.service stay.",
+      "Dev record bb-dev-instance.json and unit bb-host-daemon-laptop.service stay.",
+    ],
+    [
+      "Marketplace bb-community and @bb-community/notes stay, bb-builtin moves.",
+      "Marketplace bb-community and @bb-community/notes stay, pult-builtin moves.",
+    ],
     ["This is where **bb** shines.", "This is where **Pult** shines."],
     ["# bb", "# Pult"],
     ["| BB PROJECT | ID |", "| PULT PROJECT | ID |"],
@@ -477,6 +552,22 @@ describe("регистр bb в прозе и коде", () => {
         (change) => change.casing,
       );
       expect(casings).toEqual(["code"]);
+    },
+  );
+
+  it.each([
+    [
+      'console.error("[bb] the app crashed");',
+      'console.error("[pult] the app crashed");',
+    ],
+    ["const name = `[bb] ${title}`;", "const name = `[pult] ${title}`;"],
+  ])(
+    "префикс [bb] переименовывается без ручной проверки: %j",
+    async (input, expected) => {
+      const rules = await loadRebrandRules(await makeTempDir("rebrand-rules-"));
+      const result = rebrandText(input, { file: "src/log.ts", rules });
+      expect(result.text).toBe(expected);
+      expect(result.changes.map((change) => change.casing)).toEqual(["code"]);
     },
   );
 

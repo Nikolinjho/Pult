@@ -55,6 +55,18 @@
       "reason": "Upstream AI gateway service, not shipped by Pult; only @bb/* workspace package names are renamed so pnpm can still resolve its workspace dependencies."
     },
     {
+      "glob": "apps/web/**",
+      "mode": "package-names-only",
+      "category": "upstream-app",
+      "reason": "The getbb.app website is an upstream service Pult does not ship; only @bb/* workspace package names are renamed so pnpm can still resolve its workspace dependencies."
+    },
+    {
+      "glob": "CHANGELOG.md",
+      "mode": "skip",
+      "category": "history",
+      "reason": "Historical release entries stay as they were written."
+    },
+    {
       "glob": "packages/db/drizzle/**",
       "mode": "skip",
       "category": "db-history",
@@ -135,6 +147,30 @@
     {
       "pattern": "__bb__",
       "reason": "Core plugin id in sidebar arrangement keys (__bb__/new-thread): documented in the public SDK app contract and persisted in saved arrangements."
+    },
+    {
+      "pattern": "(?<![\\w$])__bbPluginApp(?![\\w$])",
+      "reason": "Public plugin ABI: marker property on plugin app definitions (readonly __bbPluginApp in the SDK app contract)."
+    },
+    {
+      "pattern": "(?<![\\w$])__bbPluginRuntime(?![\\w$])",
+      "reason": "Public plugin ABI: global through which plugin bundles reach the host runtime."
+    },
+    {
+      "pattern": "Symbol\\.for\\(\\s*([\"'`])@get-bb/plugin-sdk/[^\"'`]*\\1\\s*\\)",
+      "reason": "Public plugin ABI: global symbol brands keyed by the published SDK name must match across SDK copies."
+    },
+    {
+      "pattern": "\\bbb-dev-instance\\.json\\b",
+      "reason": "Dev data record in existing dev data directories, kept like .bb-dev."
+    },
+    {
+      "pattern": "\\bbb-host-daemon-",
+      "reason": "systemd unit name prefix of host-daemon services installed on remote machines, kept like the launchd label."
+    },
+    {
+      "pattern": "@?\\bbb-community\\b",
+      "reason": "Curated marketplace key from outside Pult: the manifest fetched from getbb.app must declare this name (plugin-catalog-service rejects a mismatch), it is stored in plugin_marketplaces and plugins rows, and @bb-community is the npm scope of its plugins."
     },
     {
       "pattern": "(?:форк|основан[аоы]? на) BB\\b",

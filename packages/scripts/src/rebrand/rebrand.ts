@@ -2,9 +2,11 @@ import { execFile } from "node:child_process";
 import { lstat, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
+import { findAliasCollapses } from "./alias-collapse.js";
 import exceptionsJson from "./exceptions.json" with { type: "json" };
 import {
   computeRegions,
+  fileSyntax,
   isJsxFile,
   regionAt,
   type RegionMap,
@@ -698,13 +700,25 @@ function applyEdits(text: string, edits: readonly Edit[]): string {
   return output + text.slice(cursor);
 }
 
+interface DetailedRewrite {
+  readonly result: RebrandTextResult;
+  readonly edits: readonly Edit[];
+}
+
 function rewrite(text: string, options: RewriteOptions): RebrandTextResult {
+  return rewriteDetailed(text, options).result;
+}
+
+function rewriteDetailed(
+  text: string,
+  options: RewriteOptions,
+): DetailedRewrite {
   if (!/bb/iu.test(text)) {
-    return { text, changes: [] };
+    return { result: { text, changes: [] }, edits: [] };
   }
   const edits = collectEdits(text, options);
   if (edits.length === 0) {
-    return { text, changes: [] };
+    return { result: { text, changes: [] }, edits };
   }
   const starts = lineStarts(text);
   const changes = edits.map((edit): TokenChange => {
@@ -736,7 +750,25 @@ function rewrite(text: string, options: RewriteOptions): RebrandTextResult {
       renamedContext,
     };
   });
-  return { text: applyEdits(text, edits), changes };
+  return { result: { text: applyEdits(text, edits), changes }, edits };
+}
+
+function rewriteRange(
+  text: string,
+  edits: readonly Edit[],
+  start: number,
+  end: number,
+): string {
+  return applyEdits(
+    text.slice(start, end),
+    edits
+      .filter((edit) => edit.start >= start && edit.end <= end)
+      .map((edit) => ({
+        ...edit,
+        start: edit.start - start,
+        end: edit.end - start,
+      })),
+  );
 }
 
 export function rebrandText(
@@ -947,6 +979,8 @@ async function readEditableText(path: string): Promise<string | null> {
 interface FilePass {
   readonly original: string;
   readonly final: string;
+  readonly text: string;
+  readonly edits: readonly Edit[];
   readonly result: RebrandTextResult;
 }
 
@@ -967,16 +1001,37 @@ async function rewriteFiles(
     if (text === null) {
       continue;
     }
-    const result = rebrandText(text, {
+    const { result, edits } = rewriteDetailed(text, {
       file,
       rules,
       mode: mode === "package-names-only" ? "package-names-only" : "full",
+      forcedRegion: null,
     });
     if (result.changes.length > 0) {
-      passes.push({ original: file, final, result });
+      passes.push({ original: file, final, text, edits, result });
     }
   }
   return passes;
+}
+
+function aliasCollapseLeftovers(pass: FilePass): Leftover[] {
+  if (fileSyntax(pass.original) !== "script") {
+    return [];
+  }
+  const starts = lineStarts(pass.text);
+  return findAliasCollapses(
+    pass.text,
+    pass.edits.map((edit) => [edit.start, edit.end] as const),
+    (start, end) => rewriteRange(pass.text, pass.edits, start, end),
+  ).map((collapse) => {
+    const line = lineOf(starts, collapse.offset);
+    return {
+      file: pass.original,
+      line,
+      token: (pass.text.split("\n")[line - 1] ?? "").trim().slice(0, 120),
+      reason: `alias-collapse: ${collapse.first} and ${collapse.second} both become ${collapse.renamed}`,
+    };
+  });
 }
 
 function casingLeftover(file: string, change: TokenChange): Leftover {
@@ -1047,6 +1102,9 @@ export async function reportLeftovers(root: string): Promise<Leftover[]> {
     });
   }
   const passes = await rewriteFiles(root, files, rules, (file) => file);
+  for (const pass of passes) {
+    leftovers.push(...aliasCollapseLeftovers(pass));
+  }
   for (const pass of passes) {
     for (const change of pass.result.changes) {
       leftovers.push(

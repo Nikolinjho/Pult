@@ -109,7 +109,7 @@ const PACKAGE_RUNNER_BEFORE =
   /\b(?:pnpm|npm|yarn)(?:[ \t]+(?:run|exec|dlx))?[ \t]+$/u;
 const COMMAND_WITH_FLAGS_AFTER =
   /^(?:[ \t]+[\w${}<>.-]+){0,4}?[ \t]+(?:--?[A-Za-z]|\[--?[A-Za-z])/u;
-const PARAMETER_SHAPE = /^\(\|[:),]/u;
+const PARAMETER_SHAPE = /^(?:\(\|[:),]|\[\|\])/u;
 const MARKDOWN_HEADING_BEFORE = /^[ \t]*#{1,6}[ \t]+$/u;
 const SENTENCE_BREAK_BEFORE = /(?:^|[.!?,;:>])\s*$/u;
 const ALL_CAPS_WORD_BEFORE = /\b[A-Z]{4,}[ \t]+$/u;
