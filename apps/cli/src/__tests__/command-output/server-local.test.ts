@@ -40,6 +40,7 @@ import {
   runCommand,
   setupCommandOutputTestEnvironment,
 } from "../helpers/command-output-harness.js";
+import { LEGACY_DB_FILE_NAMES } from "@pult/config/legacy-names";
 import type { CommandRegistrar } from "../helpers/command-output-harness.js";
 import { registerServerCommands } from "../../commands/server.js";
 import {
@@ -319,6 +320,23 @@ describe("pult server import", () => {
       pultVersion: "0.50.0",
       sourceServerHostId: "host-old-server",
     });
+  });
+
+  it("не импортирует в каталог со старой базой данных", async () => {
+    const dataDir = join(await makeDataDirParent(), "pult-data");
+    await writeDataFile(dataDir, LEGACY_DB_FILE_NAMES[0], "existing server");
+
+    await expect(
+      runCommand(
+        ["server", "import", plainArchive, "--data-dir", dataDir, "--yes"],
+        register,
+      ),
+    ).rejects.toThrow("process.exit:1");
+
+    expect(collectLogPayloads(vi.mocked(console.error))[0]).toBe(
+      `Error: ${dataDir} already has a Pult server database (${LEGACY_DB_FILE_NAMES[0]}). Import into a data directory without a server, such as --data-dir ~/.pult-imported.`,
+    );
+    expect(await readServerImportFile(dataDir)).toBeNull();
   });
 
   it("refuses a data directory that already has a server database", async () => {

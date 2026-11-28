@@ -12,6 +12,7 @@ import {
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { readPultAppRuntimeFile } from "@pult/config/app-runtime-file";
+import { LEGACY_DB_FILE_NAMES } from "@pult/config/legacy-names";
 import {
   type PultAppManagedConfig,
   formatPultAppConfigPath,
@@ -216,10 +217,12 @@ export function resolveLocalDataDir(dataDirOption: string | undefined): string {
 }
 
 async function assertNoServerDatabase(dataDir: string): Promise<void> {
-  if (await pathExists(join(dataDir, PULT_DATABASE_FILE_NAME))) {
-    throw new Error(
-      `${dataDir} already has a Pult server database (${PULT_DATABASE_FILE_NAME}). Import into a data directory without a server, such as --data-dir ~/.pult-imported.`,
-    );
+  for (const name of [PULT_DATABASE_FILE_NAME, LEGACY_DB_FILE_NAMES[0]]) {
+    if (await pathExists(join(dataDir, name))) {
+      throw new Error(
+        `${dataDir} already has a Pult server database (${name}). Import into a data directory without a server, such as --data-dir ~/.pult-imported.`,
+      );
+    }
   }
 }
 

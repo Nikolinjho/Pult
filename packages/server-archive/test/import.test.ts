@@ -9,6 +9,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import path from "node:path";
+import { LEGACY_DB_FILE_NAMES } from "@pult/config/legacy-names";
 import { makeTempDir } from "@pult/test-helpers";
 import { describe, expect, it } from "vitest";
 import {
@@ -126,6 +127,43 @@ async function stageImport(): Promise<{
         sourcePath: file.absolutePath,
         archivePath: file.path,
       })),
+    manifest: {
+      createdAt: 1,
+      pultVersion: "0.43.1",
+      protocolVersion: 209,
+      migrationCount: 142,
+      sourceDataDir,
+      sourceServerHostId: "host-old",
+      serverMoveExperiment: true,
+    },
+  });
+  const stagingDir = path.join(workDir, "staging");
+  const manifest = await extractServerArchive({
+    archivePath,
+    destinationDir: stagingDir,
+  });
+  return { stagingDir, manifest };
+}
+
+async function stageLegacyDatabaseImport(): Promise<{
+  stagingDir: string;
+  manifest: ServerArchiveManifest;
+}> {
+  const sourceDataDir = await makeTempDir();
+  await writeDataFile(
+    sourceDataDir,
+    LEGACY_DB_FILE_NAMES[0],
+    "legacy database",
+  );
+  await writeDataFile(sourceDataDir, "auth-secret", "secret");
+  const workDir = await makeTempDir();
+  const archivePath = path.join(workDir, "server.tar.gz");
+  await writeServerArchive({
+    outPath: archivePath,
+    files: [LEGACY_DB_FILE_NAMES[0], "auth-secret"].map((archivePath) => ({
+      sourcePath: path.join(sourceDataDir, archivePath),
+      archivePath,
+    })),
     manifest: {
       createdAt: 1,
       pultVersion: "0.43.1",
@@ -304,6 +342,41 @@ describe("installImportedServerFiles and removeImportedServerFiles", () => {
     expect(await readdir(path.join(dataDir, "plugins", "docs"))).toEqual([
       "host-data",
     ]);
+  });
+
+  it("импорт архива с bb.db в корне", async () => {
+    const { stagingDir, manifest } = await stageLegacyDatabaseImport();
+    const dataDir = await createTargetDataDir();
+
+    const result = await installImportedServerFiles({
+      stagingDir,
+      dataDir,
+      manifest,
+      localServerUrl: "http://127.0.0.1:39886",
+    });
+
+    expect(result.importedEntries).toContain("pult.db");
+    expect(result.importedEntries).not.toContain(LEGACY_DB_FILE_NAMES[0]);
+    expect(await readDataFile(dataDir, "pult.db")).toBe("legacy database");
+    expect(await readdir(dataDir)).not.toContain(LEGACY_DB_FILE_NAMES[0]);
+    expect(await readDataFile(dataDir, "auth-secret")).toBe("secret");
+  });
+
+  it("не импортирует поверх старой базы данных", async () => {
+    const { stagingDir, manifest } = await stageImport();
+    const dataDir = await createTargetDataDir();
+    await writeDataFile(dataDir, LEGACY_DB_FILE_NAMES[0], "existing");
+
+    await expectArchiveError(
+      installImportedServerFiles({
+        stagingDir,
+        dataDir,
+        manifest,
+        localServerUrl: "http://127.0.0.1:39886",
+      }),
+      "server_data_exists",
+    );
+    expect(await readdir(dataDir)).not.toContain("pult.db");
   });
 
   it("refuses to import over existing server data without touching the target", async () => {

@@ -16,6 +16,11 @@ import {
   parsePultAppManagedConfig,
 } from "@pult/config/pult-app-managed-config";
 import { mutateManagedJsonFile } from "@pult/config/managed-json-file";
+import { LEGACY_DB_FILE_NAMES } from "@pult/config/legacy-names";
+import {
+  PULT_DATABASE_FILE_NAME,
+  PULT_DATABASE_FILE_NAMES,
+} from "@pult/config/runtime";
 import { hasErrorCode, ServerArchiveError } from "./errors.js";
 import { lstatOrNull, moveFile } from "./fs-utils.js";
 import { parseJsonText, readJsonFileText } from "./json-file.js";
@@ -32,14 +37,16 @@ import {
   writeServerImportJournalFile,
 } from "./markers.js";
 import { resolveRelativePath } from "./relative-path.js";
-import { isServerOwnedPath } from "./server-owned-paths.js";
+import {
+  isServerOwnedPath,
+  LEGACY_SERVER_DATABASE_PATH,
+} from "./server-owned-paths.js";
 
 export const SERVER_IMPORT_BACKUP_DIR_NAME = "server-import-backup";
 
 const MANAGED_CONFIG_PATH = "config.json";
 const MANAGED_ENV_PATH = "env.json";
-const SERVER_DATABASE_PATH = "pult.db";
-const SERVER_DATABASE_PATHS = ["pult.db", "pult.db-wal", "pult.db-shm"] as const;
+const SERVER_DATABASE_PATH = PULT_DATABASE_FILE_NAME;
 const SQLITE_SIDECAR_SUFFIXES = ["-wal", "-shm", "-journal"] as const;
 const MAX_ARCHIVE_NAME_ATTEMPTS = 100;
 
@@ -143,7 +150,8 @@ async function readManagedJsonFile<T>(
 
 async function assertNoServerData(dataDir: string): Promise<void> {
   for (const relativePath of [
-    ...SERVER_DATABASE_PATHS,
+    ...PULT_DATABASE_FILE_NAMES,
+    ...LEGACY_DB_FILE_NAMES,
     SERVER_IMPORT_BACKUP_DIR_NAME,
     SERVER_IMPORT_JOURNAL_FILE_NAME,
   ]) {
@@ -155,6 +163,37 @@ async function assertNoServerData(dataDir: string): Promise<void> {
       );
     }
   }
+}
+
+async function adoptLegacyDatabaseEntry(
+  filesDir: string,
+  manifest: ServerArchiveManifest,
+): Promise<ServerArchiveManifest> {
+  const paths = new Set(manifest.entries.map((entry) => entry.path));
+  if (!paths.has(LEGACY_SERVER_DATABASE_PATH)) {
+    return manifest;
+  }
+  if (paths.has(SERVER_DATABASE_PATH)) {
+    throw new ServerArchiveError(
+      "corrupt",
+      `Archive lists both ${LEGACY_SERVER_DATABASE_PATH} and ${SERVER_DATABASE_PATH}`,
+    );
+  }
+  const legacyPath = resolveRelativePath(filesDir, LEGACY_SERVER_DATABASE_PATH);
+  if ((await lstatOrNull(legacyPath)) !== null) {
+    await rename(
+      legacyPath,
+      resolveRelativePath(filesDir, SERVER_DATABASE_PATH),
+    );
+  }
+  return {
+    ...manifest,
+    entries: manifest.entries.map((entry) =>
+      entry.path === LEGACY_SERVER_DATABASE_PATH
+        ? { ...entry, path: SERVER_DATABASE_PATH }
+        : entry,
+    ),
+  };
 }
 
 async function assertStagedFiles(
@@ -325,10 +364,11 @@ export async function installImportedServerFiles(
   );
   await mkdir(dataDir, { recursive: true });
   await assertNoServerData(dataDir);
-  await assertStagedFiles(filesDir, args.manifest);
+  const manifest = await adoptLegacyDatabaseEntry(filesDir, args.manifest);
+  await assertStagedFiles(filesDir, manifest);
   const verifiedDirectories = new Set<string>();
   for (const relativePath of [
-    ...args.manifest.entries.map((entry) => entry.path),
+    ...manifest.entries.map((entry) => entry.path),
     MANAGED_CONFIG_PATH,
     MANAGED_ENV_PATH,
   ]) {
@@ -339,9 +379,7 @@ export async function installImportedServerFiles(
     );
   }
 
-  const manifestPaths = new Set(
-    args.manifest.entries.map((entry) => entry.path),
-  );
+  const manifestPaths = new Set(manifest.entries.map((entry) => entry.path));
   const importedConfig = manifestPaths.has(MANAGED_CONFIG_PATH)
     ? await readManagedJsonFile(
         resolveRelativePath(filesDir, MANAGED_CONFIG_PATH),

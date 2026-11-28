@@ -1,8 +1,11 @@
+import { LEGACY_DB_FILE_NAMES } from "@pult/config/legacy-names";
+import { PULT_DATABASE_FILE_NAME } from "@pult/config/runtime";
 import { CORE_PLUGIN_DIRECTORIES, pluginIdSchema } from "@pult/domain";
 import { isSafeRelativePath } from "./relative-path.js";
 
+export const LEGACY_SERVER_DATABASE_PATH = LEGACY_DB_FILE_NAMES[0];
 export const SERVER_OWNED_TOP_LEVEL_FILES: readonly string[] = [
-  "pult.db",
+  PULT_DATABASE_FILE_NAME,
   "config.json",
   "env.json",
   "auth-secret",
@@ -17,9 +20,10 @@ export const SERVER_OWNED_TOP_LEVEL_DIRECTORIES: readonly string[] = [
 ];
 export const PLUGINS_DIR_NAME = "plugins";
 
-const TOP_LEVEL_FILE_NAMES: ReadonlySet<string> = new Set(
-  SERVER_OWNED_TOP_LEVEL_FILES,
-);
+const TOP_LEVEL_FILE_NAMES: ReadonlySet<string> = new Set([
+  ...SERVER_OWNED_TOP_LEVEL_FILES,
+  LEGACY_SERVER_DATABASE_PATH,
+]);
 const TOP_LEVEL_DIRECTORY_NAMES: ReadonlySet<string> = new Set(
   SERVER_OWNED_TOP_LEVEL_DIRECTORIES,
 );
@@ -35,7 +39,6 @@ const HOST_OWNED_PLUGIN_CHILDREN: ReadonlySet<string> = new Set([
   "data.db-journal",
 ]);
 const TOOLCHAIN_PLUGIN_DIR_PREFIX = "toolchain-";
-const SERVER_DATABASE_PATH = "pult.db";
 const PLUGIN_DATABASE_FILE_NAME = "data.db";
 
 export interface ServerOwnedRoot {
@@ -89,7 +92,7 @@ export function isServerOwnedPath(relativePath: string): boolean {
 }
 
 export function isServerSqliteDatabasePath(relativePath: string): boolean {
-  if (relativePath === SERVER_DATABASE_PATH) {
+  if (relativePath === PULT_DATABASE_FILE_NAME) {
     return true;
   }
   const segments = relativePath.split("/");

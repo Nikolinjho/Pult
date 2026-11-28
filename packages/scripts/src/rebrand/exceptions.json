@@ -274,6 +274,11 @@
       "reason": "The machine installer is a plain shell script served as is: it writes the legacy BB_* twins into launchd and systemd service definitions and still recognizes services that earlier builds wrote with BB_DATA_DIR."
     },
     {
+      "pattern": "импорт архива с bb\\.db в корне",
+      "files": "packages/server-archive/test/import.test.ts",
+      "reason": "Acceptance test title of the archive import compatibility (Task 8): archives written by older builds hold bb.db at the root and import as pult.db."
+    },
+    {
       "pattern": "\\.pult/ важнее \\.bb/|только \\.bb/ — читается",
       "reason": "Acceptance test titles of the workspace directory compatibility (Task 7): every reader prefers .pult/ and falls back to .bb/."
     },
