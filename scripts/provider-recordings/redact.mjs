@@ -46,7 +46,7 @@ const TOKEN_PATTERNS = [
   /xox[abprs]-[A-Za-z0-9-]{20,}/g,
   /bbcm_[A-Za-z0-9_-]{16,}/g,
   /eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g,
-  /(?<=[Pult]earer\s+)[A-Za-z0-9._~+/-]{20,}=*/g,
+  /(?<=[Bb]earer\s+)[A-Za-z0-9._~+/-]{20,}=*/g,
 ];
 /** `"Authorization": "<value>"` in JSON, with or without JSON escaping. */
 const AUTHORIZATION_PATTERN =

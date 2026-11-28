@@ -502,6 +502,12 @@ describe("границы исключений", () => {
     expect(await rewrite("packages/db/src/migrate.ts", source)).toBe(source);
   });
 
+  it("не трогает класс символов [Bb] в регулярных выражениях", async () => {
+    const source =
+      "const IMAGE = /\\.(?:[Ww][Ee][Bb][Pp])$/u;\nconst TOKEN = /(?<=[Bb]earer\\s+)\\S+/g;\n";
+    expect(await rewrite("src/patterns.ts", source)).toBe(source);
+  });
+
   it("ссылки на каталог старой фикстуры сохраняют его имя", async () => {
     expect(
       await rewrite(

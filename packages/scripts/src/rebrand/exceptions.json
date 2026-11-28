@@ -153,6 +153,10 @@
       "reason": "Staged column names that migrate.ts leaves in a database whose migration was interrupted (DB schema identifier)."
     },
     {
+      "pattern": "\\[Bb\\]",
+      "reason": "A case-insensitive regex character class for the letter b (as in [Ww][Ee][Bb][Pp] or [Bb]earer), not a name."
+    },
+    {
       "pattern": "__bb__",
       "reason": "Core plugin id in sidebar arrangement keys (__bb__/new-thread): documented in the public SDK app contract and persisted in saved arrangements."
     },
