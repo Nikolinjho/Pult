@@ -77,7 +77,7 @@ export function PluginsOverview({
   const sourceFilters = searchParams
     .getAll("source")
     .map((value) =>
-      value === "publisher:PULT Official" ? "publisher:Bundled with Pult" : value,
+      value === "publisher:BB Official" ? "publisher:Bundled with Pult" : value,
     );
   const activeSourceFilters = sourceFilters.filter((value) =>
     sourceFilterOptions.some((option) => option.id === value),
