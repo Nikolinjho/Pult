@@ -18,7 +18,10 @@ import type {
   ProviderNativeRoots,
 } from "@pult/domain";
 import type { DiscoveredSkill } from "@pult/host-daemon-contract";
-import { LEGACY_WORKSPACE_DIR } from "@pult/config/legacy-names";
+import {
+  LEGACY_WORKSPACE_DIR,
+  setLegacyNameUsageListener,
+} from "@pult/config/legacy-names";
 import { discoverSkills, type SkillScanRoot } from "../command-discovery.js";
 import { CommandDispatchError } from "../command-dispatch-support.js";
 import {
@@ -222,6 +225,35 @@ describe("resolveSkillScanRoots + discoverSkills", () => {
     );
 
     expect(await stat(skillDir).catch(() => null)).toBeNull();
+  });
+
+  it("отмечает легаси-каталог навыков одним ключом, не по имени навыка", async () => {
+    const fixture = await makeWorkspaceFixture();
+    const reported: string[] = [];
+    setLegacyNameUsageListener((name) => reported.push(name));
+    try {
+      for (const name of ["legacy-one", "legacy-two", "legacy-three"]) {
+        await writeSkill(
+          path.join(fixture.cwd, LEGACY_WORKSPACE_DIR, "skills", name, "SKILL.md"),
+          name,
+        );
+        await deleteHostSkill(
+          {
+            type: "host.delete_skill",
+            scope: "pult-project",
+            name,
+            cwd: fixture.cwd,
+            rootPath: null,
+          },
+          { dataDir: fixture.dataDir },
+        );
+      }
+      expect(
+        reported.filter((name) => name.startsWith(`${LEGACY_WORKSPACE_DIR}/`)),
+      ).toEqual([`${LEGACY_WORKSPACE_DIR}/skills`]);
+    } finally {
+      setLegacyNameUsageListener(null);
+    }
   });
 
   it("keeps a declared provider skill's ID stable when the workspace root moves", async () => {

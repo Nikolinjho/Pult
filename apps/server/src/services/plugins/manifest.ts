@@ -225,7 +225,7 @@ export async function readPluginManifest(
       LEGACY_PLUGIN_PACKAGE_PREFIX,
     )
   ) {
-    reportLegacyNameUsed(packageName);
+    reportLegacyNameUsed(LEGACY_PLUGIN_PACKAGE_PREFIX);
   }
   return {
     id: derivePluginId(packageName),

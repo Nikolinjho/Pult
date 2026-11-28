@@ -73,7 +73,8 @@ describe("plugin manifest", () => {
     setLegacyNameUsageListener((name) => seen.push(name));
     try {
       expect((await readPluginManifest(rootDir)).id).toBe("manifest-legacy");
-      expect(seen).toContain(packageName);
+      expect(seen).toContain(LEGACY_PLUGIN_PACKAGE_PREFIX);
+      expect(seen).not.toContain(packageName);
     } finally {
       setLegacyNameUsageListener(null);
     }

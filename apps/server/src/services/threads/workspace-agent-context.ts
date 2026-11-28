@@ -52,12 +52,12 @@ export async function readWorkspaceAgentContext(
       sharedSkillRoots: sharedSkillNativeRoots(deps),
     },
   });
-  for (const relativePath of [
-    result.agentInstructionsRelativePath,
-    result.projectSkillsRelativePath,
-  ]) {
+  for (const [relativePath, entry] of [
+    [result.agentInstructionsRelativePath, "AGENTS.md"],
+    [result.projectSkillsRelativePath, "skills"],
+  ] as const) {
     if (relativePath.startsWith(`${LEGACY_WORKSPACE_DIR}/`)) {
-      reportLegacyNameUsed(relativePath);
+      reportLegacyNameUsed(`${LEGACY_WORKSPACE_DIR}/${entry}`);
     }
   }
   const skillsRootPath = joinHostPathSegments(

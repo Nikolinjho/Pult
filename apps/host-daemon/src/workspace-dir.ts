@@ -28,7 +28,9 @@ export async function resolveWorkspaceEntry(
     const absolutePath = path.join(rootPath, directory, ...segments);
     if (!(await pathExists(absolutePath))) continue;
     const relativePath = [directory, ...segments].join("/");
-    if (directory === LEGACY_WORKSPACE_DIR) reportLegacyNameUsed(relativePath);
+    if (directory === LEGACY_WORKSPACE_DIR) {
+      reportLegacyNameUsed(`${LEGACY_WORKSPACE_DIR}/${segments[0] ?? ""}`);
+    }
     return { absolutePath, relativePath };
   }
   const [current] = WORKSPACE_DIR_CANDIDATES;
