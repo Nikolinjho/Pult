@@ -8,11 +8,13 @@ export interface GithubRepository {
   name: string;
 }
 
-const APP_PACKAGE_RELATIVE_PATH = join("packages", "bb-app", "package.json");
+const APP_PACKAGE_NAME = "bb-app";
+const SOURCE_PACKAGE_RELATIVE_DIR = join("packages", "bb-app");
 const MAX_ANCESTOR_DEPTH = 8;
 
 const appPackageRepositorySchema = z
   .object({
+    name: z.string(),
     repository: z.object({ url: z.string() }).passthrough(),
   })
   .passthrough();
@@ -41,7 +43,7 @@ export function readAppRepository(packageDir: string): GithubRepository | null {
     const parsed = appPackageRepositorySchema.safeParse(
       JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8")),
     );
-    if (!parsed.success) return null;
+    if (!parsed.success || parsed.data.name !== APP_PACKAGE_NAME) return null;
     return parseGithubRepository(parsed.data.repository.url);
   } catch {
     return null;
@@ -53,8 +55,9 @@ export function resolveAppRepository(
 ): GithubRepository | null {
   let current = resolve(startDir);
   for (let depth = 0; depth < MAX_ANCESTOR_DEPTH; depth += 1) {
-    const packageDir = dirname(join(current, APP_PACKAGE_RELATIVE_PATH));
-    const repository = readAppRepository(packageDir);
+    const repository =
+      readAppRepository(current) ??
+      readAppRepository(join(current, SOURCE_PACKAGE_RELATIVE_DIR));
     if (repository !== null) return repository;
     const parent = dirname(current);
     if (parent === current) return null;

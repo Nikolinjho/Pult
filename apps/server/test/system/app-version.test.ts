@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -6,6 +6,7 @@ import { createAppVersionService } from "../../src/services/system/app-version.j
 import {
   parseGithubRepository,
   readAppRepository,
+  resolveAppRepository,
 } from "../../src/services/system/app-repository.js";
 import { testLogger } from "../helpers/test-app.js";
 
@@ -478,7 +479,7 @@ describe("readAppRepository", () => {
       writeFileSync(
         join(dir, "package.json"),
         JSON.stringify({
-          name: "example",
+          name: "bb-app",
           repository: {
             type: "git",
             url: "git+https://github.com/example-owner/example-app.git",
@@ -500,7 +501,7 @@ describe("readAppRepository", () => {
       expect(readAppRepository(dir)).toBeNull();
       writeFileSync(
         join(dir, "package.json"),
-        JSON.stringify({ repository: { url: "nope" } }),
+        JSON.stringify({ name: "bb-app", repository: { url: "nope" } }),
       );
       expect(readAppRepository(dir)).toBeNull();
       writeFileSync(join(dir, "package.json"), "{broken");
@@ -508,5 +509,68 @@ describe("readAppRepository", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("resolveAppRepository", () => {
+  const pkg = (name: string, repo: string): string =>
+    JSON.stringify({ name, repository: { url: repo } });
+
+  function withTmp(run: (dir: string) => void): void {
+    const dir = mkdtempSync(join(tmpdir(), "app-repository-"));
+    try {
+      run(dir);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it("находит репозиторий в упакованной установке node_modules/bb-app", () => {
+    withTmp((dir) => {
+      const root = join(dir, "node_modules", "bb-app");
+      mkdirSync(join(root, "server", "dist"), { recursive: true });
+      writeFileSync(
+        join(root, "package.json"),
+        pkg("bb-app", "git+https://github.com/example-owner/example-app.git"),
+      );
+      expect(resolveAppRepository(join(root, "server", "dist"))).toEqual({
+        owner: "example-owner",
+        name: "example-app",
+      });
+    });
+  });
+
+  it("находит репозиторий в исходниках по packages/bb-app", () => {
+    withTmp((dir) => {
+      mkdirSync(join(dir, "packages", "bb-app"), { recursive: true });
+      mkdirSync(join(dir, "apps", "server", "src"), { recursive: true });
+      writeFileSync(
+        join(dir, "packages", "bb-app", "package.json"),
+        pkg("bb-app", "https://github.com/example-owner/example-app"),
+      );
+      expect(resolveAppRepository(join(dir, "apps", "server", "src"))).toEqual({
+        owner: "example-owner",
+        name: "example-app",
+      });
+    });
+  });
+
+  it("пропускает package.json предка с другим именем", () => {
+    withTmp((dir) => {
+      const root = join(dir, "node_modules", "bb-app");
+      mkdirSync(join(root, "server", "dist"), { recursive: true });
+      writeFileSync(
+        join(root, "server", "package.json"),
+        pkg("other", "https://github.com/wrong-owner/wrong-app"),
+      );
+      writeFileSync(
+        join(root, "package.json"),
+        pkg("bb-app", "https://github.com/example-owner/example-app"),
+      );
+      expect(resolveAppRepository(join(root, "server", "dist"))).toEqual({
+        owner: "example-owner",
+        name: "example-app",
+      });
+    });
   });
 });
