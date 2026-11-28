@@ -209,10 +209,14 @@ async function main(): Promise<void> {
     return;
   }
 
-  const [contextEnv, ...registrars] = await Promise.all([
+  const [legacyNameLog, contextEnv, ...registrars] = await Promise.all([
+    import("./legacy-name-log.js"),
     import("./context-env.js"),
     ...groups.map((group) => group.load()),
   ]);
+  legacyNameLog.installLegacyNameUsageLog(process.env, (line) =>
+    process.stderr.write(line),
+  );
   const deps = createCommandGroupDeps(contextEnv);
 
   program.addHelpText("after", () => {

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import type { ServerConfig } from "@pult/config/server";
 import { isLoopbackHostname } from "@pult/config/loopback";
 import { toOptionalString } from "@pult/config/strings";
-import { createLogger } from "@pult/logger";
+import { createLogger, logLegacyNameUsage } from "@pult/logger";
 import {
   getAppSettings,
   getDisabledProviderIds,
@@ -119,6 +119,7 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
     component: "server",
     dataDir: serverConfig.PULT_DATA_DIR,
   });
+  logLegacyNameUsage(logger);
   await refuseInterruptedServerImport({
     dataDir: serverConfig.PULT_DATA_DIR,
     logger,

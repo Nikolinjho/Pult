@@ -10,6 +10,17 @@ Agent configuration
 Pult reads agent configuration from the app data dir and from a project's .pult/
 directory. These files shape how agents behave in provider-backed threads.
 
+Legacy .bb/ directory:
+
+  Repositories set up before the rename may still keep these files in a
+  legacy .bb/ directory. For each file or folder below (AGENTS.md, skills/,
+  plugins.json, workflows/) Pult reads the .pult/ entry and falls back to the
+  legacy .bb/ entry when the .pult/ one is missing. Pult never moves or
+  rewrites files in a repository on its own. Run `pult workspace migrate
+  [path]` to move the legacy .bb/ directory to .pult/; it refuses when .pult/
+  already exists and leaves staging the move in git to you
+  (`git add -A .bb .pult`).
+
 User instructions (<dataDir>/AGENTS.md):
 
   Add an AGENTS.md file to the Pult data dir (usually ~/.pult/AGENTS.md) to give

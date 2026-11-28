@@ -825,9 +825,14 @@ provider-backed thread's system prompt when a provider session starts:
 - `<workspace>/.pult/AGENTS.md` for repo-specific guidance.
 
 When both exist, the data-dir file comes first. An empty or whitespace-only
-file is treated as absent. Pult injects these itself, so they apply to every
-provider; provider-native files such as a repo-root `AGENTS.md` or `CLAUDE.md`
-remain separate. See `pult guide agent-configuration`.
+file is treated as absent. A repository that still keeps its files in the
+legacy `.bb/` directory keeps working: every workspace reader (`AGENTS.md`,
+`skills/`, `plugins.json`, `workflows/`) takes the `.pult/` entry and falls back
+to the legacy `.bb/` entry. `pult workspace migrate [path]` moves the directory
+to `.pult/`; it refuses when `.pult/` exists and does not stage the move in
+git. Pult injects these itself, so they apply to every provider;
+provider-native files such as a repo-root `AGENTS.md` or `CLAUDE.md` remain
+separate. See `pult guide agent-configuration`.
 
 ## Skills
 

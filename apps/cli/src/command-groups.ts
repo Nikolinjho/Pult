@@ -129,6 +129,11 @@ export const CORE_COMMAND_GROUPS: readonly CommandGroup[] = [
     (m) => (program) => m.registerDiagnosticsCommands(program),
   ),
   group(
+    "workspace",
+    () => import("./commands/workspace-migrate.js"),
+    (m) => (program) => m.registerWorkspaceCommands(program),
+  ),
+  group(
     "voice",
     () => import("./commands/voice.js"),
     (m) => (program, deps) => m.registerVoiceCommands(program, deps.getUrl),

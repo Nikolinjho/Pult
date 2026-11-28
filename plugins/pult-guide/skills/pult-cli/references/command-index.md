@@ -299,6 +299,13 @@ Use `--selected-model <model-id>` to discover its reasoning choices and include 
 - `pult diagnostics`
 - `pult diagnostics cli-errors`
 
+## workspace
+
+- `pult workspace`
+- `pult workspace migrate`
+
+`pult workspace migrate [path]` moves a repository's legacy `.bb/` directory to `.pult/` and refuses when `.pult/` exists. It does not stage the move in git.
+
 ## voice
 
 - `pult voice`

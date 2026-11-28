@@ -132,6 +132,7 @@ const COMMANDS_THAT_NEED_NO_SERVER = new Map([
   ["plugin types", "rewrites a local plugin directory's package.json"],
   ["server import", "reads a local archive before it calls the server"],
   ["settings mobile-app", "prints the Pult setup steps"],
+  ["workspace migrate", "moves a local repository directory"],
   [
     "terminal attach term_aaaaaaaaaa",
     "without --json it needs an interactive terminal before it calls the server",
