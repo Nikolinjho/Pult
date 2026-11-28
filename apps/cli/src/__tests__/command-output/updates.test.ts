@@ -60,11 +60,13 @@ const version = {
   latestVersion: "0.0.33",
   currentCommit: null,
   installKind: "npm" as const,
-  source: "npm" as const,
+  source: "github" as const,
+  releaseUrl:
+    "https://github.com/example-owner/example-app/releases/tag/v0.0.33",
   updateAvailable: true,
   isDevelopment: false,
   upgradeCommand:
-    "git fetch --tags && git checkout v0.40.0 && node scripts/reinstall-pult.mjs",
+    "git fetch --tags && git checkout v0.0.33 && node scripts/reinstall-pult.mjs",
 };
 
 function providerStatus(args: {
@@ -138,7 +140,7 @@ describe("bb updates command output", () => {
     expect(output).toContain("bb-app");
     expect(output).toContain("0.0.32 -> 0.0.33");
     expect(output).toContain(
-      "Update available (run: git fetch --tags && git checkout v0.40.0 && node scripts/reinstall-pult.mjs)",
+      "Update available (run: git fetch --tags && git checkout v0.0.33 && node scripts/reinstall-pult.mjs)",
     );
     expect(output).toContain("workstation · Codex");
     expect(output).toContain("0.140.0 -> 0.141.0");
@@ -146,6 +148,24 @@ describe("bb updates command output", () => {
     expect(output).toContain("Up to date");
     expect(output).toContain("laptop");
     expect(output).toContain("offline");
+  });
+
+  it("показывает результат проверки релизов для установки из исходников", async () => {
+    stubServerApi({
+      "v1.system.version.$get": vi.fn(async () => ({
+        ...version,
+        installKind: "source" as const,
+        currentCommit: "a".repeat(40),
+      })),
+      "v1.hosts.$get": vi.fn(async () => []),
+    });
+    await runCommand(["updates"], register);
+    const output = collectLogPayloads(vi.mocked(console.log)).join("\n");
+    expect(output).toContain("0.0.32 -> 0.0.33");
+    expect(output).toContain(
+      "Update available (run: git fetch --tags && git checkout v0.0.33 && node scripts/reinstall-pult.mjs)",
+    );
+    expect(output).not.toContain("automatic update checks are off");
   });
 
   it.each(["source", "npm"] as const)(
@@ -166,7 +186,7 @@ describe("bb updates command output", () => {
       expect(output).toContain("Latest unknown");
       expect(output).not.toContain("Up to date");
       expect(output).not.toContain(
-        "git fetch --tags && git checkout v0.40.0 && node scripts/reinstall-pult.mjs",
+        "git fetch --tags && git checkout v0.0.33 && node scripts/reinstall-pult.mjs",
       );
       if (installKind === "source") {
         expect(output).toContain("source checkout aaaaaaaaaa");

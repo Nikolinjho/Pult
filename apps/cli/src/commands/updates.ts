@@ -301,11 +301,11 @@ function appRowFromStatus(args: {
       state,
     ];
   }
-  if (version.installKind === "source") {
+  if (version.installKind === "source" && version.latestVersion === null) {
     return [
       "bb-app",
       `source checkout ${version.currentCommit === null ? `build ${version.currentVersion}` : version.currentCommit.slice(0, 10)}`,
-      "Latest unknown (update this checkout with Git; automatic update checks are off)",
+      "Latest unknown (update this checkout with Git)",
     ];
   }
   const appState = version.isDevelopment
