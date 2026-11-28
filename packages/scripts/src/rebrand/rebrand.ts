@@ -160,7 +160,7 @@ const BINARY_EXTENSIONS = new Set([
 const TOKEN_PROBE = /bb/giu;
 const HUMP = /[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+/gu;
 const HEX_RUN = /^[0-9a-fA-F]+$/u;
-const OPAQUE_SPAN_CHAR = /[A-Za-z0-9+/=_-]/u;
+const OPAQUE_SPAN_CHAR = /[A-Za-z0-9+=]/u;
 const WORD_CHAR = /[A-Za-z0-9_$]/u;
 const ALNUM = /[A-Za-z0-9]/u;
 const CONTEXT_CHAR = /[A-Za-z0-9_$@./:-]/u;

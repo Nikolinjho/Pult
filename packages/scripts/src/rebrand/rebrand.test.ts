@@ -571,6 +571,27 @@ describe("регистр bb в прозе и коде", () => {
     },
   );
 
+  it.each([
+    [
+      '{"cwd":"/private/var/folders/lr/f3ynv4xj6p77kvx_rz7zgzg00000gn/T/bb-vt-F6j6n2/bb-cli"}',
+      '{"cwd":"/private/var/folders/lr/f3ynv4xj6p77kvx_rz7zgzg00000gn/T/pult-vt-F6j6n2/pult-cli"}',
+    ],
+    [
+      '{"cmd":"history --limit 10 > \\"$BB_THREAD_STORAGE/workflows/wfr_5ee797de-e0b2-4f6b-b2fd-b258811035e2.jsonl\\""}',
+      '{"cmd":"history --limit 10 > \\"$PULT_THREAD_STORAGE/workflows/wfr_5ee797de-e0b2-4f6b-b2fd-b258811035e2.jsonl\\""}',
+    ],
+    [
+      '{"icon":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABbCdQ9zXyK2pLmN3oPqRsTuVwX="}',
+      '{"icon":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABbCdQ9zXyK2pLmN3oPqRsTuVwX="}',
+    ],
+    [
+      '{"dir":"/home/user/.cursor/projects/var-folders-lr-f3ynv4xj6p77kvx-rz7zgzg00000gn-T-bb-vt-464OmD-bb-conf-settings-steer-Ob9gNz/terminals"}',
+      '{"dir":"/home/user/.cursor/projects/var-folders-lr-f3ynv4xj6p77kvx-rz7zgzg00000gn-T-pult-vt-464OmD-pult-conf-settings-steer-Ob9gNz/terminals"}',
+    ],
+  ])("отличает длинные пути от base64: %j", async (input, expected) => {
+    await expect(rewrite("fixtures/run.ndjson", input)).resolves.toBe(expected);
+  });
+
   it("читает ndjson как JSON", async () => {
     await expect(
       rewrite("fixtures/run.ndjson", '{"line":"bb isn\'t running","cmd":"bb"}'),
