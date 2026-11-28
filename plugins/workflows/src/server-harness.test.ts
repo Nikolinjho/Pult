@@ -347,7 +347,7 @@ describe("workflows plugin", () => {
           {
             type: "text",
             text: expect.stringContaining(
-              `[Pult workflow finished · ${started.runId}]`,
+              `[pult workflow finished · ${started.runId}]`,
             ),
             visibility: "agent-only",
           },

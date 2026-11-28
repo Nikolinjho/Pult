@@ -151,7 +151,7 @@ describe("ownership notices", () => {
       });
       expect(promptText(delivered[0]!)).toBe(
         [
-          "[Pult system]",
+          "[pult system]",
           "",
           "These threads are no longer children of this thread:",
           "",
@@ -183,10 +183,10 @@ describe("ownership notices", () => {
         }),
       ]);
       expect(promptText(deliveredSystemTurns(fixture.harness, b!)[0]!)).toBe(
-        `[Pult system]\n\n@thread:${child} is now a child of this thread.`,
+        `[pult system]\n\n@thread:${child} is now a child of this thread.`,
       );
       expect(promptText(deliveredSystemTurns(fixture.harness, a!)[0]!)).toBe(
-        `[Pult system]\n\n@thread:${child} is no longer a child of this thread.`,
+        `[pult system]\n\n@thread:${child} is no longer a child of this thread.`,
       );
     });
   });

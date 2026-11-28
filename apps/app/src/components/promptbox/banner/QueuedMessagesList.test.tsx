@@ -2362,7 +2362,7 @@ describe("queued row affordances", () => {
         content: [
           {
             type: "text",
-            text: "[Pult system]\n\nChild thread updates:\n\n- @thread:thr_a completed.",
+            text: "[pult system]\n\nChild thread updates:\n\n- @thread:thr_a completed.",
             mentions: [],
           },
         ],
@@ -2379,7 +2379,7 @@ describe("queued row affordances", () => {
     ]);
     expandQueue();
     expect(getByText("2 threads updated")).toBeDefined();
-    expect(container.textContent).not.toContain("[Pult system]");
+    expect(container.textContent).not.toContain("[pult system]");
     expect(container.textContent).not.toContain("From");
     expect(queryByLabelText("Send queued message 1 now")).not.toBeNull();
     expect(queryByLabelText("Delete queued message 1")).not.toBeNull();

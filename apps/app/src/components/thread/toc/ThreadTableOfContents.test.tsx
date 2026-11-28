@@ -893,7 +893,7 @@ describe("ThreadTableOfContents", () => {
         id: "u2",
         role: "user",
         preview:
-          "[Pult message from thread:thr_worker] Release bug report: the calendar is stale.",
+          "[pult message from thread:thr_worker] Release bug report: the calendar is stale.",
         attachmentSummary: null,
       },
       {
@@ -946,7 +946,7 @@ describe("ThreadTableOfContents", () => {
         id: "u2",
         role: "user",
         preview:
-          "[Pult message from thread:thr_worker] Release bug report: the calendar is stale.",
+          "[pult message from thread:thr_worker] Release bug report: the calendar is stale.",
         attachmentSummary: null,
       },
       {

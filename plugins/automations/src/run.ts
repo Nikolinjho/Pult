@@ -96,7 +96,7 @@ function renderAutomationDueMessage(args: {
   automationId: string;
   prompt: string;
 }): string {
-  return `[Pult automation due:${args.automationId}]\n\n${args.prompt}`;
+  return `[pult automation due:${args.automationId}]\n\n${args.prompt}`;
 }
 
 function unusableThreadReason(thread: SdkThread): string | null {

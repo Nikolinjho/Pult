@@ -662,7 +662,7 @@ describe("resuming threads after a restart", () => {
             type: "text",
             visibility: "agent-only",
             text: [
-              "[Pult system]",
+              "[pult system]",
               "",
               "Pult restarted and may have stopped this background work: `./migrate.sh` (Run database migration). The user didn't stop it. Check whether it's still running and how far it got, then restart it only if that is safe.",
             ].join("\n"),
@@ -721,7 +721,7 @@ describe("resuming threads after a restart", () => {
 
       expect(requestTexts(harness, waiting.thread.id).at(-1)).toBe(
         [
-          "[Pult system]",
+          "[pult system]",
           "",
           "Pult restarted and may have stopped this background work: `gh pr checks 7131 --watch` (Wait for CI). The user didn't stop it. Check whether it's still running and how far it got, then restart it only if that is safe.",
         ].join("\n"),
@@ -780,7 +780,7 @@ describe("resuming threads after a restart", () => {
 
       expect(requestTexts(harness, waiting.thread.id).at(-1)).toBe(
         [
-          "[Pult system]",
+          "[pult system]",
           "",
           "Pult restarted and may have stopped this background work:",
           ...Array.from(
@@ -842,7 +842,7 @@ describe("resuming threads after a restart", () => {
 
       expect(requestTexts(harness, running.thread.id).at(-1)).toBe(
         [
-          "[Pult system]",
+          "[pult system]",
           "",
           "Pult restarted while you were running `pnpm db:migrate`. The restart cut it off, not the user, even if your history says the user rejected it. Check what it finished, then continue the task, rerunning it only if that is safe. It also stopped this background work: `pnpm dev` (Start the dev server). Check how far it got, and restart it only if that is safe.",
         ].join("\n"),

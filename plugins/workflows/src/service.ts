@@ -146,7 +146,7 @@ export function formatWorkflowNotification(
   run: WorkflowRunRow,
   maximumBytes: number,
 ): string {
-  const prefix = `[Pult workflow finished · ${run.id}]\n\nRun ${run.id} (${run.name}) ${run.status}.\n`;
+  const prefix = `[pult workflow finished · ${run.id}]\n\nRun ${run.id} (${run.name}) ${run.status}.\n`;
   const suffix = `\nRun \`pult workflows status ${run.id}\` for authoritative details.`;
   const detail =
     run.status === "succeeded"
@@ -164,7 +164,7 @@ export function formatWorkflowNotification(
     return `${prefix}${utf8Prefix(detail, available)}${marker}${suffix}`;
   }
   return utf8Prefix(
-    `[Pult workflow ${run.id}] ${run.status} — run Pult workflows status ${run.id}`,
+    `[pult workflow ${run.id}] ${run.status} — run pult workflows status ${run.id}`,
     maximumBytes,
   );
 }
@@ -807,7 +807,7 @@ export function createWorkflowService(
     prompt: string,
     options: WorkflowAgentOptions,
   ) {
-    const header = `[Pult workflow ${run.name} · run ${run.id}]`;
+    const header = `[pult workflow ${run.name} · run ${run.id}]`;
     if (options.outputSchema === null) {
       return `${header}\n\n${prompt}\n\nYour final text IS the return value (not a human-facing message), so return raw data.`;
     }

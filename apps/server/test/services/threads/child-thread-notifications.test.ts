@@ -153,7 +153,7 @@ describe("child thread notifications", () => {
 
     expect(message).toContain(
       [
-        "[Pult system]",
+        "[pult system]",
         "",
         "Child thread updates:",
         "",

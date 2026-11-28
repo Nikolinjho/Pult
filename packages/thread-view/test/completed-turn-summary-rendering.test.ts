@@ -538,7 +538,7 @@ describe("completed turn summary rendering", () => {
     {
       initiator: "system",
       senderThreadId: null,
-      text: "[Pult system] Continue after reconnect.",
+      text: "[pult system] Continue after reconnect.",
     },
   ] as const)(
     "does not split completed turn summaries around accepted $initiator steers",

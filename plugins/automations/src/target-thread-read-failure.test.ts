@@ -239,7 +239,7 @@ describe("target threads whose last turn failed", () => {
       input: [
         {
           type: "text",
-          text: `[Pult automation due:${first.id}]\n\nrun the check`,
+          text: `[pult automation due:${first.id}]\n\nrun the check`,
         },
       ],
     });

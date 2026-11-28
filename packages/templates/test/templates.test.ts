@@ -31,7 +31,7 @@ describe("@pult/templates", () => {
 
     expect(rendered).toBe(
       [
-        "[Pult message from thread:thr_sender]",
+        "[pult message from thread:thr_sender]",
         "",
         "Please check the failing test.",
       ].join("\n"),
@@ -49,7 +49,7 @@ describe("@pult/templates", () => {
 
     expect(rendered).toBe(
       [
-        "[Pult system]",
+        "[pult system]",
         "",
         "@thread:thr_child needs help.",
         "Blocked on command approval:",
@@ -67,7 +67,7 @@ describe("@pult/templates", () => {
       }),
     ).toBe(
       [
-        "[Pult system]",
+        "[pult system]",
         "",
         "@thread:thr_child is now a child of this thread.",
       ].join("\n"),
@@ -78,7 +78,7 @@ describe("@pult/templates", () => {
       }),
     ).toBe(
       [
-        "[Pult system]",
+        "[pult system]",
         "",
         "@thread:thr_child is no longer a child of this thread.",
       ].join("\n"),

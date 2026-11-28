@@ -343,7 +343,7 @@ describe("a queued Pult notice", () => {
       };
       const row = createQueuedThreadMessage(harness.db, harness.hub, {
         threadId: thread.id,
-        content: textInput("[Pult system]\n\nChild thread updates:"),
+        content: textInput("[pult system]\n\nChild thread updates:"),
         senderThreadId: null,
         model: "gpt-5",
         reasoningLevel: "medium",

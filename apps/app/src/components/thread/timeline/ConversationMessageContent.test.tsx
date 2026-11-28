@@ -516,7 +516,7 @@ describe("ConversationMessageContent automation messages", () => {
             systemMessageKind="unlabeled"
             systemMessageSubject={null}
             text={
-              "[Pult automation due:auto_zto0dtbcxme]\n\nWeekday unread digest.\n\nSearch Gmail for AUTOMATION_PROMPT_TAIL."
+              "[pult automation due:auto_zto0dtbcxme]\n\nWeekday unread digest.\n\nSearch Gmail for AUTOMATION_PROMPT_TAIL."
             }
             projectId="proj_automation"
             timestamp={0}
@@ -531,7 +531,7 @@ describe("ConversationMessageContent automation messages", () => {
       </MemoryRouter>,
     );
 
-    expect(container.textContent).not.toContain("[Pult automation due:");
+    expect(container.textContent).not.toContain("[pult automation due:");
     expect(
       screen.getByRole("link", { name: "Automation" }).getAttribute("href"),
     ).toBe("/plugins/automations/automations/proj_automation/auto_zto0dtbcxme");
@@ -544,7 +544,7 @@ describe("ConversationMessageContent automation messages", () => {
     fireEvent.click(screen.getByRole("button", { name: /Automation/u }));
 
     expect(container.textContent).toContain("AUTOMATION_PROMPT_TAIL");
-    expect(container.textContent).not.toContain("[Pult automation due:");
+    expect(container.textContent).not.toContain("[pult automation due:");
   });
 });
 
@@ -564,7 +564,7 @@ describe("ConversationMessageContent undelivered automation messages", () => {
             systemMessageKind="unlabeled"
             systemMessageSubject={null}
             text={
-              "[Pult automation due:auto_zto0dtbcxme]\n\nWeekday unread digest."
+              "[pult automation due:auto_zto0dtbcxme]\n\nWeekday unread digest."
             }
             timestamp={0}
             threadId="thr_automation"

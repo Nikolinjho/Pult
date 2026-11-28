@@ -8,6 +8,6 @@ variables:
   senderThreadId: The thread ID that sent the message.
   messageText: The original message text sent by the agent.
 ---
-[Pult message from thread:{{senderThreadId}}]
+[pult message from thread:{{senderThreadId}}]
 
 {{messageText}}

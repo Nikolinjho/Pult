@@ -7,6 +7,6 @@ editingNotes: The thread's timeline already holds every finished step, so the me
 variables:
   details: Everything after "Pult restarted", already phrased, such as "while you were running `pnpm test`. The restart cut it off, …".
 ---
-[Pult system]
+[pult system]
 
 Pult restarted {{details}}

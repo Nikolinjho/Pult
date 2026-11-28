@@ -275,7 +275,7 @@ describe("pult thread organization commands", () => {
         content: [
           {
             type: "text",
-            text: "[Pult system] Pult restarted while you were working",
+            text: "[pult system] Pult restarted while you were working",
             mentions: [],
             visibility: "agent-only",
           },
@@ -317,7 +317,7 @@ describe("pult thread organization commands", () => {
       .split("\n");
     const resumeRow = lines.find((line) => line.includes("queued-resume"));
     expect(resumeRow).toContain("Resume after Pult restarted");
-    expect(resumeRow).not.toContain("[Pult system]");
+    expect(resumeRow).not.toContain("[pult system]");
     expect(lines.find((line) => line.includes("queued-retry"))).toContain(
       "Please continue.",
     );
