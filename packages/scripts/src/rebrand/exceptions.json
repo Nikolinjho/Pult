@@ -61,6 +61,12 @@
       "reason": "The getbb.app website is an upstream service Pult does not ship; only @bb/* workspace package names are renamed so pnpm can still resolve its workspace dependencies."
     },
     {
+      "glob": "packages/connect-db{,-pg}/**",
+      "mode": "package-names-only",
+      "category": "upstream-app",
+      "reason": "Database and OAuth package of the upstream connect service, used only by apps/connect, apps/web and apps/ai-gateway; its scope, header names and plugin route are protocol values of the hosted gate, so only @bb/* workspace package names are renamed."
+    },
+    {
       "glob": "CHANGELOG.md",
       "mode": "skip",
       "category": "history",

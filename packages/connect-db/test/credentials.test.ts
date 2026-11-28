@@ -10,14 +10,14 @@ describe("serverCredentialFromHeaders", () => {
     ).toBe("bbcred_a");
     expect(
       serverCredentialFromHeaders(
-        new Headers({ "x-pult-connect-machine": "bbcred_b" }),
+        new Headers({ "x-bb-connect-machine": "bbcred_b" }),
       ),
     ).toBe("bbcred_b");
     expect(
       serverCredentialFromHeaders(
         new Headers({
           authorization: "Bearer bbcred_a",
-          "x-pult-connect-machine": "bbcred_a",
+          "x-bb-connect-machine": "bbcred_a",
         }),
       ),
     ).toBe("bbcred_a");

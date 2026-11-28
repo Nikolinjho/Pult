@@ -39,7 +39,7 @@ export async function startCloudDevDatabase(
     }).catch((error: unknown) => {
       if (!addressInUse(error)) throw error;
       throw new Error(
-        `local Postgres port ${host}:${options.port} is already in use; stop whatever holds it or set PULT_CLOUD_DEV_DATABASE_URL to use another database`,
+        `local Postgres port ${host}:${options.port} is already in use; stop whatever holds it or set BB_CLOUD_DEV_DATABASE_URL to use another database`,
         { cause: error },
       );
     });

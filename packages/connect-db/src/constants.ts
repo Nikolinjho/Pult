@@ -8,7 +8,7 @@ export const RESERVED_HANDLES: ReadonlySet<string> = new Set([
   "default",
   "api",
   "app",
-  "pult",
+  "bb",
   "connect",
   "dashboard",
   "getbb",

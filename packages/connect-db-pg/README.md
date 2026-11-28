@@ -29,16 +29,16 @@ Keep the Hyperdrive origin connection limit below the database's
 ## Local development
 
 `pnpm cloud:dev` calls `startCloudDevDatabase()` from `@pult/connect-db-pg/dev`
-unless `PULT_CLOUD_DEV_DATABASE_URL` is set. It opens a persistent PGlite data
+unless `BB_CLOUD_DEV_DATABASE_URL` is set. It opens a persistent PGlite data
 directory, applies the migrations in process, and serves it over the Postgres
 wire protocol on a fixed loopback port; the workers' Hyperdrive bindings
-connect there as they would to Postgres. With `PULT_CLOUD_DEV_DATABASE_URL` it
+connect there as they would to Postgres. With `BB_CLOUD_DEV_DATABASE_URL` it
 runs `db:migrate` against that database instead. See
 [debugging-and-qa.md](../../docs/debugging-and-qa.md#local-cloud).
 
 A plain `wrangler dev` in `apps/connect` or `apps/ai-gateway` uses the
 binding's `localConnectionString`,
-`postgresql://pult:pult@localhost:5432/pult_connect`; run `db:migrate` against it
+`postgresql://bb:bb@localhost:5432/bb_connect`; run `db:migrate` against it
 first.
 
 ### PGlite wire server

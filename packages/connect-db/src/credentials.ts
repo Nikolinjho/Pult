@@ -4,7 +4,7 @@ import { sha256Hex } from "./crypto.js";
 import { first } from "./query.js";
 import { server } from "./schema.js";
 
-export const SERVER_CREDENTIAL_HEADER = "x-pult-connect-machine";
+export const SERVER_CREDENTIAL_HEADER = "x-bb-connect-machine";
 export const SERVER_CREDENTIAL_CACHE_TTL_MS = 20_000;
 
 export type ServerRow = typeof server.$inferSelect;

@@ -1,5 +1,5 @@
 export const TUNNEL_STATUS_URL = "https://tunnel/__control/status";
-export const TUNNEL_STATUS_HEADER = "x-pult-tunnel-status";
+export const TUNNEL_STATUS_HEADER = "x-bb-tunnel-status";
 
 export type TunnelConnectedLookup = (
   routingKey: string,
