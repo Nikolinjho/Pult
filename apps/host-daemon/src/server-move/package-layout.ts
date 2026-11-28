@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { z } from "zod";
+import { LEGACY_APP_PACKAGE_NAME } from "@pult/config/legacy-names";
 import { pathExists } from "./fs.js";
 
 const PULT_APP_VERSION_DEV_FALLBACK = "0.0.0-dev";
@@ -26,8 +27,10 @@ export function resolvePackagedPultAppRoot(
   return dirname(hostDaemonDir);
 }
 
-export function npmPrefixPultAppRoot(npmPrefix: string): string {
-  return join(npmPrefix, "lib", "node_modules", PULT_APP_PACKAGE_NAME);
+export function npmPrefixPultAppRoots(npmPrefix: string): string[] {
+  return [PULT_APP_PACKAGE_NAME, LEGACY_APP_PACKAGE_NAME].map((name) =>
+    join(npmPrefix, "lib", "node_modules", name),
+  );
 }
 
 export async function resolvePultServerEntry(

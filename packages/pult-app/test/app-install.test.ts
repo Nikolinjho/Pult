@@ -45,42 +45,32 @@ async function checkoutWithOrigin(url: string): Promise<string> {
 }
 
 describe("app install resolution", { timeout: 30_000 }, () => {
-  it("recognizes current and legacy official remotes over https and ssh", () => {
-    expect(isOfficialSourceRemote("https://github.com/get-bb/bb.git")).toBe(
-      true,
-    );
-    expect(isOfficialSourceRemote("https://github.com/get-bb/bb")).toBe(true);
-    expect(isOfficialSourceRemote("git@github.com:get-bb/bb.git")).toBe(true);
-    expect(isOfficialSourceRemote("ssh://git@github.com/get-bb/bb.git")).toBe(
-      true,
-    );
-    expect(
-      isOfficialSourceRemote("https://x-access-token@github.com/get-bb/bb.git"),
-    ).toBe(true);
-    expect(isOfficialSourceRemote("https://github.com/ymichael/bb.git")).toBe(
-      true,
-    );
-    expect(isOfficialSourceRemote("git@github.com:ymichael/bb.git")).toBe(true);
-    expect(isOfficialSourceRemote("ssh://git@github.com/ymichael/bb.git")).toBe(
-      true,
-    );
-    expect(isOfficialSourceRemote("https://github.com/ymichael/bb-fork")).toBe(
-      false,
-    );
-    expect(isOfficialSourceRemote("https://gitlab.com/ymichael/bb.git")).toBe(
-      false,
-    );
-    expect(isOfficialSourceRemote("git@github.com:someone/pult.git")).toBe(false);
-    expect(isOfficialSourceRemote("https://github.com/get-bb/bb-fork")).toBe(
-      false,
-    );
-    expect(isOfficialSourceRemote("https://gitlab.com/get-bb/bb.git")).toBe(
-      false,
-    );
+  it("считает официальным только origin репозитория Pult по https и ssh", () => {
+    for (const remote of [
+      "https://github.com/Nikolinjho/Pult.git",
+      "https://github.com/Nikolinjho/Pult",
+      "https://github.com/nikolinjho/pult/",
+      "git@github.com:Nikolinjho/Pult.git",
+      "ssh://git@github.com/Nikolinjho/Pult.git",
+      "https://x-access-token@github.com/Nikolinjho/Pult.git",
+    ]) {
+      expect(isOfficialSourceRemote(remote), remote).toBe(true);
+    }
+    for (const remote of [
+      "https://github.com/get-bb/bb.git",
+      "git@github.com:ymichael/bb.git",
+      "https://github.com/Nikolinjho/Pult-fork",
+      "https://gitlab.com/Nikolinjho/Pult.git",
+      "git@github.com:someone/pult.git",
+    ]) {
+      expect(isOfficialSourceRemote(remote), remote).toBe(false);
+    }
   });
 
   it("reports the HEAD commit only for official checkouts", async () => {
-    const official = await checkoutWithOrigin("git@github.com:get-bb/bb.git");
+    const official = await checkoutWithOrigin(
+      "git@github.com:Nikolinjho/Pult.git",
+    );
     const fork = await checkoutWithOrigin("git@github.com:someone/pult.git");
 
     expect(

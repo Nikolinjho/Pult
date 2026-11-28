@@ -1,3 +1,4 @@
+import { isAppPackageName } from "@pult/config/legacy-names";
 import {
   execHostFile,
   hostToolchain,
@@ -54,6 +55,8 @@ export interface PultAppArtifactCommandRunner {
   (command: string, args: readonly string[], cwd: string): Promise<string>;
 }
 
+const HOST_PACKAGE_NAME = "pult-app";
+
 interface CreatePultAppArtifactServiceOptions {
   dataDir: string;
   commandRunner?: PultAppArtifactCommandRunner;
@@ -64,7 +67,6 @@ interface CreatePultAppArtifactServiceOptions {
 interface PultAppPackageJson {
   dependencies: Record<string, string>;
   engines: { node: string };
-  name: "pult-app";
   os: string[];
   version: string;
 }
@@ -105,7 +107,8 @@ async function readPultAppPackageJson(
     parsed === null ||
     typeof parsed !== "object" ||
     !("name" in parsed) ||
-    parsed.name !== "pult-app" ||
+    typeof parsed.name !== "string" ||
+    !isAppPackageName(parsed.name) ||
     !("version" in parsed) ||
     typeof parsed.version !== "string" ||
     !("dependencies" in parsed) ||
@@ -124,7 +127,6 @@ async function readPultAppPackageJson(
   return {
     dependencies: parsed.dependencies,
     engines: { node: parsed.engines.node },
-    name: parsed.name,
     os: parsed.os,
     version: parsed.version,
   };
@@ -171,7 +173,7 @@ function hostPackageJson(packageJson: PultAppPackageJson): object {
     }),
   );
   return {
-    name: packageJson.name,
+    name: HOST_PACKAGE_NAME,
     version: packageJson.version,
     description: "Pult enrolled host runtime",
     type: "module",

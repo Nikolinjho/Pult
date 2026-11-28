@@ -14,6 +14,11 @@ import { promisify } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
 import { CLI_LAUNCHER_MARKER } from "@pult/config/cli-command";
 import {
+  LEGACY_CLI_COMMAND_NAME,
+  LEGACY_CLI_SHIM_MARKER,
+} from "@pult/config/legacy-names";
+import {
+  formatCliLauncherAliasPath,
   formatCliLauncherPath,
   renderCliLauncher,
   resolveCliLauncherTarget,
@@ -260,5 +265,36 @@ describe("pult command launcher", () => {
       writeCliLauncher({ content: second, launcherPath }),
     ).resolves.toBe("written");
     expect(readFileSync(launcherPath, "utf8")).toBe(second);
+  });
+
+  it("переписывает шим, записанный прежней сборкой со старым маркером", async () => {
+    const root = scratchDir();
+    const launcherPath = formatCliLauncherAliasPath({
+      dataDir: root,
+      platform: "linux",
+    });
+    mkdirSync(dirname(launcherPath), { recursive: true });
+    writeFileSync(
+      launcherPath,
+      `#!/bin/sh\n# ${LEGACY_CLI_SHIM_MARKER}\nold\n`,
+    );
+    const content = `# ${CLI_LAUNCHER_MARKER}\nnew\n`;
+
+    await expect(writeCliLauncher({ content, launcherPath })).resolves.toBe(
+      "written",
+    );
+    expect(readFileSync(launcherPath, "utf8")).toBe(content);
+  });
+
+  it("держит легаси-алиас рядом с командой pult", () => {
+    expect(
+      formatCliLauncherAliasPath({ dataDir: "/data", platform: "linux" }),
+    ).toBe(join("/data", "bin", LEGACY_CLI_COMMAND_NAME));
+    expect(
+      formatCliLauncherAliasPath({ dataDir: "C:\\data", platform: "win32" }),
+    ).toBe(join("C:\\data", "bin", `${LEGACY_CLI_COMMAND_NAME}.cmd`));
+    expect(formatCliLauncherPath({ dataDir: "/data", platform: "linux" })).toBe(
+      join("/data", "bin", "pult"),
+    );
   });
 });

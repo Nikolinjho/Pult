@@ -114,6 +114,7 @@ import {
 import { z } from "zod";
 import { resolveAppInstall } from "./app-install.js";
 import {
+  formatCliLauncherAliasPath,
   formatCliLauncherPath,
   renderCliLauncher,
   resolveCliLauncherTarget,
@@ -2046,24 +2047,23 @@ async function runEnvCommand(args: RunEnvCommandArgs): Promise<void> {
 async function writeOwnCliLauncher(
   context: PultAppStartContext,
 ): Promise<string | null> {
-  const launcherPath = formatCliLauncherPath({
-    dataDir: context.dataDir,
-    platform: process.platform,
-  });
+  const paths = { dataDir: context.dataDir, platform: process.platform };
+  const launcherPath = formatCliLauncherPath(paths);
   try {
-    const written = await writeCliLauncher({
-      content: renderCliLauncher({
-        dataDir: context.dataDir,
+    const content = renderCliLauncher({
+      ...paths,
+      target: resolveCliLauncherTarget({
+        electron: process.versions.electron !== undefined,
+        env: process.env,
+        execPath: process.execPath,
+        packageRoot: context.packageRoot,
         platform: process.platform,
-        target: resolveCliLauncherTarget({
-          electron: process.versions.electron !== undefined,
-          env: process.env,
-          execPath: process.execPath,
-          packageRoot: context.packageRoot,
-          platform: process.platform,
-        }),
       }),
-      launcherPath,
+    });
+    const written = await writeCliLauncher({ content, launcherPath });
+    await writeCliLauncher({
+      content,
+      launcherPath: formatCliLauncherAliasPath(paths),
     });
     return written === "foreign" ? null : launcherPath;
   } catch (error) {

@@ -95,7 +95,7 @@ import {
   validateServerHeaders,
 } from "./moved-server.js";
 import {
-  npmPrefixPultAppRoot,
+  npmPrefixPultAppRoots,
   readPultAppVersion,
   resolvePultAppLauncherEntry,
   resolvePultServerEntry,
@@ -1048,7 +1048,7 @@ export class ServerMoveService {
     const roots = new Set<string>();
     const npmPrefix = this.npmPrefix();
     if (npmPrefix !== null) {
-      roots.add(npmPrefixPultAppRoot(npmPrefix));
+      for (const root of npmPrefixPultAppRoots(npmPrefix)) roots.add(root);
     }
     const packagedRoot = resolvePackagedPultAppRoot(this.options.daemonEntryPath);
     if (packagedRoot !== null) {

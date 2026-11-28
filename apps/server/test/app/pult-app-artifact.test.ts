@@ -14,6 +14,7 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { describe, expect, it, type TestContext } from "vitest";
+import { LEGACY_APP_PACKAGE_NAME } from "@pult/config/legacy-names";
 import {
   createPultAppArtifactService,
   defaultCommandRunner,
@@ -479,4 +480,23 @@ describe.concurrent.each(MODES)("pult-app artifact service (%s)", (mode) => {
     },
     ARTIFACT_LIFECYCLE_TIMEOUT_MS,
   );
+});
+
+describe("пакет приложения под легаси-именем", () => {
+  it("находит упакованный пакет с легаси-именем", async () => {
+    const root = await mkdtemp(join(tmpdir(), "pult-app-legacy-package-"));
+    try {
+      await mkdir(join(root, "server", "dist"), { recursive: true });
+      await writeFile(
+        join(root, "package.json"),
+        JSON.stringify({ ...packageJson, name: LEGACY_APP_PACKAGE_NAME }),
+      );
+      const resolved = await resolvePultAppPackage(
+        pathToFileURL(join(root, "server", "dist", "index.js")).href,
+      );
+      expect(resolved).toMatchObject({ layout: "packaged", root });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 });

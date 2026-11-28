@@ -17,6 +17,10 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { CLI_LAUNCHER_MARKER } from "@pult/config/cli-command";
 import {
+  LEGACY_APP_PACKAGE_NAME,
+  LEGACY_CLI_SHIM_MARKER,
+} from "@pult/config/legacy-names";
+import {
   createCliCommandService,
   MACHINE_CLI_SHIM_MARKER,
   type CliCommandService,
@@ -168,6 +172,51 @@ describe("pult command on PATH", () => {
       body: {
         message: `Pult is already on your PATH at ${npmBin}, installed by npm.`,
       },
+    });
+  });
+
+  posixIt(
+    "узнаёт Pult, поставленный npm под легаси-именем пакета",
+    async () => {
+      const fixture = createUnixFixture({
+        pathDirectories: (home) => [join(home, "npm", "bin")],
+      });
+      const packageRoot = join(
+        fixture.home,
+        "npm",
+        "lib",
+        LEGACY_APP_PACKAGE_NAME,
+      );
+      writeExecutable(join(packageRoot, "dist", "pult.js"), "");
+      writeFileSync(
+        join(packageRoot, "package.json"),
+        JSON.stringify({ name: LEGACY_APP_PACKAGE_NAME }),
+      );
+      const npmBin = join(fixture.home, "npm", "bin", "pult");
+      mkdirSync(dirname(npmBin));
+      symlinkSync(join(packageRoot, "dist", "pult.js"), npmBin);
+
+      await expect(fixture.service.getStatus()).resolves.toEqual({
+        ...NOT_INSTALLED,
+        shadowedBy: { path: npmBin, source: "npm" },
+      });
+    },
+  );
+
+  posixIt("считает своей ссылку на шим со старым маркером", async () => {
+    const fixture = createUnixFixture();
+    writeExecutable(
+      fixture.launcherPath,
+      `#!/bin/sh\n# ${LEGACY_CLI_SHIM_MARKER}\n`,
+    );
+    const link = join(fixture.localBin, "pult");
+    mkdirSync(fixture.localBin, { recursive: true });
+    symlinkSync(fixture.launcherPath, link);
+
+    await expect(fixture.service.getStatus()).resolves.toEqual({
+      ...NOT_INSTALLED,
+      installedPath: link,
+      onPath: true,
     });
   });
 

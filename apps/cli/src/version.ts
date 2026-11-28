@@ -15,6 +15,12 @@ interface PultAppPackageJson {
   version: string;
 }
 
+const APP_PACKAGE_NAMES: ReadonlySet<string> = new Set(["pult-app", "bb-app"]);
+const SOURCE_PACKAGE_DIRS = [
+  join("packages", "pult-app"),
+  join("packages", "bb-app"),
+];
+
 function isPultAppPackageJson(value: unknown): value is PultAppPackageJson {
   return (
     typeof value === "object" &&
@@ -30,7 +36,7 @@ function isPultAppPackageJson(value: unknown): value is PultAppPackageJson {
 function readPultAppVersionAt(packageJsonPath: string): string | null {
   try {
     const parsed: unknown = JSON.parse(readFileSync(packageJsonPath, "utf8"));
-    if (!isPultAppPackageJson(parsed) || parsed.name !== "pult-app") {
+    if (!isPultAppPackageJson(parsed) || !APP_PACKAGE_NAMES.has(parsed.name)) {
       return null;
     }
     return parsed.version;
@@ -60,17 +66,13 @@ export function resolvePultAppVersion(args: ResolvePultAppVersionArgs): string {
     if (candidateVersion !== null) {
       return candidateVersion;
     }
-    const workspaceCandidatePath = join(
-      currentDir,
-      "packages",
-      "pult-app",
-      "package.json",
-    );
-    const workspaceCandidateVersion = readPultAppVersionAt(
-      workspaceCandidatePath,
-    );
-    if (workspaceCandidateVersion !== null) {
-      return workspaceCandidateVersion;
+    for (const sourcePackageDir of SOURCE_PACKAGE_DIRS) {
+      const workspaceCandidateVersion = readPultAppVersionAt(
+        join(currentDir, sourcePackageDir, "package.json"),
+      );
+      if (workspaceCandidateVersion !== null) {
+        return workspaceCandidateVersion;
+      }
     }
     const parentDir = dirname(currentDir);
     if (parentDir === currentDir) {

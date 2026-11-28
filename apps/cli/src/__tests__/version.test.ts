@@ -2,6 +2,10 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  LEGACY_APP_PACKAGE_NAME,
+  LEGACY_APP_SOURCE_PACKAGE_DIR,
+} from "@pult/config/legacy-names";
 import { resolvePultAppVersion } from "../version.js";
 
 describe("resolvePultAppVersion", () => {
@@ -38,6 +42,32 @@ describe("resolvePultAppVersion", () => {
         fromDir: binDir,
       }),
     ).toBe("0.0.7");
+  });
+
+  it("читает версию пакета с легаси-именем", async () => {
+    const packageRoot = join(tempRoot, "legacy-package-root");
+    const binDir = join(packageRoot, "host-daemon", "dist");
+    await mkdir(binDir, { recursive: true });
+    await writeFile(
+      join(packageRoot, "package.json"),
+      JSON.stringify({ name: LEGACY_APP_PACKAGE_NAME, version: "0.0.8" }),
+    );
+    expect(resolvePultAppVersion({ env: {}, fromDir: binDir })).toBe("0.0.8");
+  });
+
+  it("находит версию в легаси-каталоге пакета в исходниках", async () => {
+    const repoRoot = join(tempRoot, "legacy-repo");
+    const cliDistDir = join(repoRoot, "apps", "cli", "dist");
+    await mkdir(cliDistDir, { recursive: true });
+    const legacyDir = join(repoRoot, LEGACY_APP_SOURCE_PACKAGE_DIR);
+    await mkdir(legacyDir, { recursive: true });
+    await writeFile(
+      join(legacyDir, "package.json"),
+      JSON.stringify({ name: LEGACY_APP_PACKAGE_NAME, version: "0.1.3" }),
+    );
+    expect(resolvePultAppVersion({ env: {}, fromDir: cliDistDir })).toBe(
+      "0.1.3",
+    );
   });
 
   it("ignores adjacent package.json files that are not pult-app", async () => {

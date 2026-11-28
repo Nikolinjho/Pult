@@ -2,6 +2,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import {
+  LEGACY_APP_PACKAGE_NAME,
+  LEGACY_APP_SOURCE_PACKAGE_DIR,
+} from "@pult/config/legacy-names";
 import { createAppVersionService } from "../../src/services/system/app-version.js";
 import {
   parseGithubRepository,
@@ -547,6 +551,42 @@ describe("resolveAppRepository", () => {
       writeFileSync(
         join(dir, "packages", "pult-app", "package.json"),
         pkg("pult-app", "https://github.com/example-owner/example-app"),
+      );
+      expect(resolveAppRepository(join(dir, "apps", "server", "src"))).toEqual({
+        owner: "example-owner",
+        name: "example-app",
+      });
+    });
+  });
+
+  it("принимает легаси-имя пакета в упакованной установке", () => {
+    withTmp((dir) => {
+      const root = join(dir, "node_modules", LEGACY_APP_PACKAGE_NAME);
+      mkdirSync(join(root, "server", "dist"), { recursive: true });
+      writeFileSync(
+        join(root, "package.json"),
+        pkg(
+          LEGACY_APP_PACKAGE_NAME,
+          "git+https://github.com/example-owner/example-app.git",
+        ),
+      );
+      expect(resolveAppRepository(join(root, "server", "dist"))).toEqual({
+        owner: "example-owner",
+        name: "example-app",
+      });
+    });
+  });
+
+  it("принимает легаси-каталог пакета в исходниках", () => {
+    withTmp((dir) => {
+      mkdirSync(join(dir, LEGACY_APP_SOURCE_PACKAGE_DIR), { recursive: true });
+      mkdirSync(join(dir, "apps", "server", "src"), { recursive: true });
+      writeFileSync(
+        join(dir, LEGACY_APP_SOURCE_PACKAGE_DIR, "package.json"),
+        pkg(
+          LEGACY_APP_PACKAGE_NAME,
+          "https://github.com/example-owner/example-app",
+        ),
       );
       expect(resolveAppRepository(join(dir, "apps", "server", "src"))).toEqual({
         owner: "example-owner",
