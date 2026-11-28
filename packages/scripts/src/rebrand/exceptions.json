@@ -133,6 +133,11 @@
       "reason": "Electron cannot rename a session partition; renaming it wipes cookies and storage of the built-in browser."
     },
     {
+      "pattern": "\\bbb-browser(?:-automation-[0-9a-z]*)?(?=\")",
+      "files": "apps/desktop/{src,test}/desktop-browser-legacy-partitions*.ts",
+      "reason": "Electron partition directories on disk keep the names of the persist:bb-browser partitions, including the retired bb-browser-automation-* ones this cleanup removes."
+    },
+    {
       "pattern": "\\.bb-dev\\b",
       "reason": "The dev data directory ~/.bb-dev keeps its name (controller ruling); the rest of the line is still renamed."
     },

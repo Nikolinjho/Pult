@@ -17,9 +17,9 @@ describe("removeLegacyAutomationPartitions", () => {
     userDataPath = await mkdtemp(join(tmpdir(), "pult-desktop-partitions-"));
     const partitions = join(userDataPath, "Partitions");
     for (const name of [
-      "pult-browser",
-      "pult-browser-automation-3f2a",
-      "pult-browser-automation-9c1d",
+      "bb-browser",
+      "bb-browser-automation-3f2a",
+      "bb-browser-automation-9c1d",
       "other-app",
     ])
       await mkdir(join(partitions, name, "Cookies"), { recursive: true });
@@ -27,7 +27,7 @@ describe("removeLegacyAutomationPartitions", () => {
     await removeLegacyAutomationPartitions(userDataPath);
 
     expect((await readdir(partitions)).sort()).toEqual([
-      "pult-browser",
+      "bb-browser",
       "other-app",
     ]);
   });

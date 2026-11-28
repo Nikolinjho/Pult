@@ -508,6 +508,17 @@ describe("границы исключений", () => {
     expect(await rewrite("src/patterns.ts", source)).toBe(source);
   });
 
+  it("сохраняет имена каталогов разделов Electron в очистке старых разделов", async () => {
+    const source =
+      'const PREFIX = "bb-browser-automation-";\nconst KEEP = "bb-browser";\n';
+    expect(
+      await rewrite(
+        "apps/desktop/src/desktop-browser-legacy-partitions.ts",
+        source,
+      ),
+    ).toBe(source);
+  });
+
   it("ссылки на каталог старой фикстуры сохраняют его имя", async () => {
     expect(
       await rewrite(
