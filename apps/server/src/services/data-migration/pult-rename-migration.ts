@@ -15,8 +15,7 @@ import {
   readPultAppRuntimeFiles,
 } from "@pult/config/app-runtime-file";
 import {
-  currentBuiltinPluginId,
-  LEGACY_BUILTIN_PLUGIN_PREFIX,
+  currentPluginIdForLegacy,
   LEGACY_DB_FILE_NAMES,
   LEGACY_RUNTIME_FILE_NAME,
 } from "@pult/config/legacy-names";
@@ -287,13 +286,11 @@ async function renamePluginDirs(
     return result;
   }
   for (const entry of await readdir(pluginsDir, { withFileTypes: true })) {
-    if (
-      !entry.isDirectory() ||
-      !entry.name.startsWith(LEGACY_BUILTIN_PLUGIN_PREFIX)
-    ) {
+    const currentName = currentPluginIdForLegacy(entry.name);
+    if (!entry.isDirectory() || currentName === null) {
       continue;
     }
-    const target = join(pluginsDir, currentBuiltinPluginId(entry.name));
+    const target = join(pluginsDir, currentName);
     if (await pathExists(target)) {
       result.skipped.push(entry.name);
       continue;

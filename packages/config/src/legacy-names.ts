@@ -38,6 +38,7 @@ export const LEGACY_APP_SOURCE_PACKAGE_DIR = "packages/bb-app";
 const PLUGIN_MANIFEST_KEY = "pult";
 const WORKSPACE_DIR = ".pult";
 const BUILTIN_PLUGIN_PREFIX = "pult--";
+const GUIDE_PLUGIN_ID = "pult-guide";
 
 export const WORKSPACE_DIR_CANDIDATES = [
   WORKSPACE_DIR,
@@ -73,6 +74,15 @@ export function currentBuiltinPluginId(pluginId: string): string {
   return pluginId.startsWith(LEGACY_BUILTIN_PLUGIN_PREFIX)
     ? `${BUILTIN_PLUGIN_PREFIX}${pluginId.slice(LEGACY_BUILTIN_PLUGIN_PREFIX.length)}`
     : pluginId;
+}
+
+export function currentPluginIdForLegacy(pluginId: string): string | null {
+  if (pluginId === LEGACY_GUIDE_PLUGIN_ID) {
+    return GUIDE_PLUGIN_ID;
+  }
+  return pluginId.startsWith(LEGACY_BUILTIN_PLUGIN_PREFIX)
+    ? currentBuiltinPluginId(pluginId)
+    : null;
 }
 
 export function isOwnCliShim(content: string, currentMarker: string): boolean {

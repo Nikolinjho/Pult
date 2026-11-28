@@ -11,6 +11,7 @@ import { existsSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import {
   LEGACY_BUILTIN_PLUGIN_PREFIX,
+  LEGACY_GUIDE_PLUGIN_ID,
   LEGACY_DB_FILE_NAMES,
   LEGACY_RUNTIME_FILE_NAME,
 } from "@pult/config/legacy-names";
@@ -239,6 +240,31 @@ describe("перенос каталога данных на имена Pult", ()
     expect(messages(logger.warn.mock.calls)).toEqual([
       "Could not clone the data directory; backing up the database, plugins and root JSON files only",
     ]);
+  });
+
+  it("переносит plugins/bb-guide в plugins/pult-guide", async () => {
+    const dataDir = await createLegacyDataDir();
+    await writeDataFile(
+      dataDir,
+      `plugins/${LEGACY_GUIDE_PLUGIN_ID}/data.db`,
+      "guide",
+    );
+    await runPreDbRenameSteps({
+      dataDir,
+      logger: createLogger(),
+      isOtherProcessAlive: noOtherProcess,
+    });
+
+    await runPostDbRenameSteps({ dataDir, logger: createLogger() });
+
+    expect(await readdir(join(dataDir, "plugins"))).toEqual([
+      "cache",
+      CURRENT_PLUGIN_DIR,
+      "pult-guide",
+    ]);
+    expect(
+      await readFile(join(dataDir, "plugins", "pult-guide", "data.db"), "utf8"),
+    ).toBe("guide");
   });
 
   it("откатывает переименованные файлы базы при сбое и продолжает со старой копией", async () => {

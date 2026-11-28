@@ -17,6 +17,7 @@ import {
   ENV_PREFIX,
   LEGACY_APP_PACKAGE_NAME,
   LEGACY_BUILTIN_PLUGIN_PREFIX,
+  LEGACY_GUIDE_PLUGIN_ID,
   LEGACY_CLI_SHIM_MARKER,
   LEGACY_DB_FILE_NAMES,
   LEGACY_ENV_PREFIX,
@@ -31,6 +32,7 @@ import {
   LEGACY_WORKSPACE_DIR,
   WORKSPACE_DIR_CANDIDATES,
   currentBuiltinPluginId,
+  currentPluginIdForLegacy,
   isAppPackageName,
   legacyEnvName,
   mergeEnvWithLegacyTwins,
@@ -200,6 +202,13 @@ describe("легаси-идентификаторы и маркеры", () => {
     expect(currentBuiltinPluginId("bb--mcp")).toBe("pult--mcp");
     expect(currentBuiltinPluginId("pult--mcp")).toBe("pult--mcp");
     expect(currentBuiltinPluginId("notes")).toBe("notes");
+  });
+
+  it("переводит старый id плагина в текущий или возвращает null", () => {
+    expect(currentPluginIdForLegacy("bb--mcp")).toBe("pult--mcp");
+    expect(currentPluginIdForLegacy(LEGACY_GUIDE_PLUGIN_ID)).toBe("pult-guide");
+    expect(currentPluginIdForLegacy("pult--mcp")).toBeNull();
+    expect(currentPluginIdForLegacy("cache")).toBeNull();
   });
 
   it("принимает оба имени пакета приложения", () => {
