@@ -1076,7 +1076,7 @@ function applyManagedConfigEnv(
       ? {
           PULT_SERVER_HEADERS: JSON.stringify(
             args.config.serverHeaders ?? {
-              "x-pult-connect-machine": args.config.machineCredential,
+              "x-bb-connect-machine": args.config.machineCredential,
             },
           ),
         }

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const CONNECT_MACHINE_CREDENTIAL_HEADER = "x-bb-connect-machine";
+
 export const connectCredentialSchema = z.object({
   serverUrl: z.string().min(1),
   handle: z.string().min(1),

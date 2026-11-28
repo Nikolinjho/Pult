@@ -126,7 +126,7 @@ describe("host enroll routes", () => {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "x-pult-gate-auth": "machine",
+          "x-bb-gate-auth": "machine",
         },
         body: JSON.stringify({ hostId: "host_forbidden_machine" }),
       });

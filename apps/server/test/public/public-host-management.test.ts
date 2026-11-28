@@ -302,8 +302,8 @@ describe("public host management", () => {
           headers: {
             authorization: `Bearer ${issued.joinCode}`,
             "content-type": "application/json",
-            "x-pult-gate-auth": "machine",
-            "x-pult-gate-machine-id": "machine-cloud-1",
+            "x-bb-gate-auth": "machine",
+            "x-bb-gate-machine-id": "machine-cloud-1",
           },
           body: JSON.stringify({
             hostId: issued.hostId,
@@ -340,8 +340,8 @@ describe("public host management", () => {
           headers: {
             authorization: `Bearer ${enrolled.hostKey}`,
             "content-type": "application/json",
-            "x-pult-gate-auth": "machine",
-            "x-pult-gate-machine-id": "machine-cloud-2",
+            "x-bb-gate-auth": "machine",
+            "x-bb-gate-machine-id": "machine-cloud-2",
           },
           body: JSON.stringify({
             activeThreads: [],
@@ -389,8 +389,8 @@ describe("public host management", () => {
         headers: {
           authorization: `Bearer ${issued.joinCode}`,
           "content-type": "application/json",
-          "x-pult-gate-auth": "machine",
-          "x-pult-gate-machine-id": "machine-authenticated",
+          "x-bb-gate-auth": "machine",
+          "x-bb-gate-machine-id": "machine-authenticated",
         },
         body: JSON.stringify({
           connectMachineId: "machine-forged",
@@ -414,7 +414,7 @@ describe("public host management", () => {
           method: "POST",
           headers: {
             "content-type": "application/json",
-            "x-pult-gate-auth": "machine",
+            "x-bb-gate-auth": "machine",
           },
           body: JSON.stringify({}),
         }),
@@ -422,43 +422,43 @@ describe("public host management", () => {
           method: "PATCH",
           headers: {
             "content-type": "application/json",
-            "x-pult-gate-auth": "machine",
+            "x-bb-gate-auth": "machine",
           },
           body: JSON.stringify({ name: "forbidden" }),
         }),
         harness.app.request(`${API}/hosts/${host.id}`, {
           method: "DELETE",
-          headers: { "x-pult-gate-auth": "machine" },
+          headers: { "x-bb-gate-auth": "machine" },
         }),
         harness.app.request(`${API}/hosts/${host.id}/retry-update`, {
           method: "POST",
-          headers: { "x-pult-gate-auth": "machine" },
+          headers: { "x-bb-gate-auth": "machine" },
         }),
         harness.app.request(`${API}/hosts/${host.id}/reconnect-commands`, {
           method: "POST",
-          headers: { "x-pult-gate-auth": "machine" },
+          headers: { "x-bb-gate-auth": "machine" },
         }),
         harness.app.request(`${API}/hosts/${host.id}/suspend`, {
           method: "POST",
-          headers: { "x-pult-gate-auth": "machine" },
+          headers: { "x-bb-gate-auth": "machine" },
         }),
         harness.app.request(`${API}/hosts/${host.id}/resume`, {
           method: "POST",
-          headers: { "x-pult-gate-auth": "machine" },
+          headers: { "x-bb-gate-auth": "machine" },
         }),
         harness.app.request(`${API}/hosts/${host.id}/retry-cleanup`, {
           method: "POST",
-          headers: { "x-pult-gate-auth": "machine" },
+          headers: { "x-bb-gate-auth": "machine" },
         }),
         harness.app.request(`${API}/hosts/${host.id}?force=true`, {
           method: "DELETE",
-          headers: { "x-pult-gate-auth": "machine" },
+          headers: { "x-bb-gate-auth": "machine" },
         }),
         harness.app.request(`${API}/hosts/${host.id}/permission-ceiling`, {
           method: "PATCH",
           headers: {
             "content-type": "application/json",
-            "x-pult-gate-auth": "machine",
+            "x-bb-gate-auth": "machine",
           },
           body: JSON.stringify({ maxPermissionMode: "full" }),
         }),
@@ -512,7 +512,7 @@ describe("public host management", () => {
           method: "PATCH",
           headers: {
             "content-type": "application/json",
-            "x-pult-gate-auth": "session",
+            "x-bb-gate-auth": "session",
           },
           body: JSON.stringify({ maxPermissionMode: "accept-edits" }),
         },

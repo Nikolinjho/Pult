@@ -18,7 +18,7 @@ it("strips daemon-private inherited variables and returns clone failures as-is",
   );
   vi.stubEnv(
     "PULT_SERVER_HEADERS",
-    JSON.stringify({ "x-pult-connect-machine": "private-daemon-token" }),
+    JSON.stringify({ "x-bb-connect-machine": "private-daemon-token" }),
   );
   vi.stubEnv("PULT_PRIVATE_TEST", "other-daemon-private");
   const contributedEnv = Object.entries({

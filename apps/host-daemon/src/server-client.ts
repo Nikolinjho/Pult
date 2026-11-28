@@ -382,7 +382,7 @@ export function createServerClient(
         instanceId: args.instanceId,
         hostName: args.hostName,
         hasMachineCredential: Boolean(
-          options.serverHeaders?.["x-pult-connect-machine"]?.trim(),
+          options.serverHeaders?.["x-bb-connect-machine"]?.trim(),
         ),
         platform: resolveHostPlatform(),
         dataDir: args.dataDir,

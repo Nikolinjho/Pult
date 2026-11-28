@@ -950,7 +950,7 @@ changing them:
   the daemon and its bundled `pult` CLI through `PULT_SERVER_HEADERS` (a JSON
   string map) for enrollment, HTTP, WebSocket, and proxy requests.
 - `machineCredential` and `connectMachineId`: the legacy Pult connect form;
-  `machineCredential` is sent as the `x-pult-connect-machine` header.
+  `machineCredential` is sent as the `x-bb-connect-machine` header.
 
 These secret fields are omitted from `pult-app config list`.
 

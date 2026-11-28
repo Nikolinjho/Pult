@@ -755,7 +755,7 @@ describe("pult-app start after the server moved", () => {
     writeFileSync(
       join(dataDir, "config.json"),
       JSON.stringify({
-        serverHeaders: { "x-pult-connect-machine": "bbcm_laptop" },
+        serverHeaders: { "x-bb-connect-machine": "bbcm_laptop" },
         serverUrl: "https://pult.example.com/desk",
       }),
     );
@@ -771,14 +771,14 @@ describe("pult-app start after the server moved", () => {
       PULT_SERVER_URL: "https://pult.example.com/desk",
     });
     expect(JSON.parse(connectLaunch.env.PULT_SERVER_HEADERS ?? "null")).toEqual({
-      "x-pult-connect-machine": "bbcm_laptop",
+      "x-bb-connect-machine": "bbcm_laptop",
     });
     expect(connectLaunch.env.PULT_THREAD_ID).toBeUndefined();
 
     writeFileSync(
       join(dataDir, "config.json"),
       JSON.stringify({
-        serverHeaders: { "x-pult-connect-machine": "bbcm_rotated" },
+        serverHeaders: { "x-bb-connect-machine": "bbcm_rotated" },
         serverUrl: "https://desk.tailnet.example",
       }),
     );
@@ -789,7 +789,7 @@ describe("pult-app start after the server moved", () => {
       "https://desk.tailnet.example",
     );
     expect(JSON.parse(rewrittenLaunch.env.PULT_SERVER_HEADERS ?? "null")).toEqual(
-      { "x-pult-connect-machine": "bbcm_rotated" },
+      { "x-bb-connect-machine": "bbcm_rotated" },
     );
 
     writeFileSync(join(dataDir, "config.json"), JSON.stringify({}));

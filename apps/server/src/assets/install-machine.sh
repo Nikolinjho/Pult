@@ -485,7 +485,7 @@ if [ "$adopt" = yes ]; then
     try { url = new URL(config?.serverUrl); }
     catch { fail(`${configFile} has no server address.`); }
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) fail(`${configFile} has an unusable server address.`);
-    const headers = config.serverHeaders ?? (typeof config.machineCredential === "string" ? { "x-pult-connect-machine": config.machineCredential } : {});
+    const headers = config.serverHeaders ?? (typeof config.machineCredential === "string" ? { "x-bb-connect-machine": config.machineCredential } : {});
     if (typeof headers !== "object" || headers === null || Array.isArray(headers) || !Object.values(headers).every((value) => typeof value === "string")) fail(`${configFile} has invalid server headers.`);
     process.stdout.write(JSON.stringify({ dataDir, hostId: auth.hostId, serverUrl: url.href.replace(/\/$/u, ""), headers }));
   ' "$requested_data_dir"); then

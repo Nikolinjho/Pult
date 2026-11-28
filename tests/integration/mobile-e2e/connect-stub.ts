@@ -16,9 +16,9 @@ const DEFAULT_HANDLE = "stub";
 const OTHER_HANDLE = "other";
 const DEFAULT_SESSION_TTL_MS = 60 * 60 * 1000;
 const DESKTOP_SESSION_COOKIE = "__Secure-pult-connect.desktop_session";
-const MACHINE_CREDENTIAL_HEADER = "x-pult-connect-machine";
-const GATE_AUTH_HEADER = "x-pult-gate-auth";
-const GATE_MACHINE_ID_HEADER = "x-pult-gate-machine-id";
+const MACHINE_CREDENTIAL_HEADER = "x-bb-connect-machine";
+const GATE_AUTH_HEADER = "x-bb-gate-auth";
+const GATE_MACHINE_ID_HEADER = "x-bb-gate-machine-id";
 
 function readPort(name: string, fallback: number): number {
   const raw = process.env[name];

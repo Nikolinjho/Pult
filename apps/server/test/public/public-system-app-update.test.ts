@@ -5,7 +5,7 @@ import { readJson } from "../helpers/json.js";
 import { withTestHarness } from "../helpers/test-app.js";
 
 const API = "/api/v1/system/app-update";
-const MACHINE_HEADERS = { "x-pult-gate-auth": "machine" };
+const MACHINE_HEADERS = { "x-bb-gate-auth": "machine" };
 
 describe("/api/v1/system/app-update", () => {
   it("reports in-app updates as unavailable when Pult runs without the launcher shim", () =>

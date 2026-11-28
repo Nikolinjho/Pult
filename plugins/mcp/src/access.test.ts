@@ -23,27 +23,27 @@ describe("mcpAccessProblem", () => {
     "refuses a gate request authenticated as %j",
     (kind) => {
       expect(
-        problem({ "x-pult-gate-auth": kind, "x-pult-gate-oauth-scope": "pult" }),
+        problem({ "x-bb-gate-auth": kind, "x-bb-gate-oauth-scope": "bb" }),
       ).toMatchObject({ status: 403 });
     },
   );
 
   it("lets a gate request with an OAuth token for Pult through", () => {
     expect(
-      problem({ "x-pult-gate-auth": "oauth", "x-pult-gate-oauth-scope": "pult" }),
+      problem({ "x-bb-gate-auth": "oauth", "x-bb-gate-oauth-scope": "bb" }),
     ).toBeNull();
     expect(
       problem({
-        "x-pult-gate-auth": "oauth",
-        "x-pult-gate-oauth-scope": "openid Pult",
+        "x-bb-gate-auth": "oauth",
+        "x-bb-gate-oauth-scope": "openid bb",
       }),
     ).toBeNull();
   });
 
   it("refuses an OAuth request without the Pult scope", () => {
-    for (const scope of ["", "openid", "bbx", "pult:all"]) {
+    for (const scope of ["", "openid", "bbx", "bb:all"]) {
       expect(
-        problem({ "x-pult-gate-auth": "oauth", "x-pult-gate-oauth-scope": scope }),
+        problem({ "x-bb-gate-auth": "oauth", "x-bb-gate-oauth-scope": scope }),
       ).toMatchObject({ status: 403 });
     }
   });

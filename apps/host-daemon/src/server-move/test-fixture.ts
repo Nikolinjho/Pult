@@ -203,7 +203,7 @@ async function createSourceServer(root: string): Promise<SourceServer> {
     JSON.stringify({
       config: { PULT_LOG_LEVEL: "info" },
       serverUrl: "https://pult.example.test",
-      serverHeaders: { "x-pult-connect-machine": "bbcm_source" },
+      serverHeaders: { "x-bb-connect-machine": "bbcm_source" },
     }),
   );
   await writeFileWithDirs(

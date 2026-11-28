@@ -1,4 +1,5 @@
 export {
+  CONNECT_MACHINE_CREDENTIAL_HEADER,
   connectCredentialSchema,
   type ConnectCredential,
 } from "./credential.js";

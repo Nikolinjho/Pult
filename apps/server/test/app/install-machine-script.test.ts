@@ -1246,7 +1246,7 @@ fs.writeFileSync(path.join(process.env.PULT_DATA_DIR, "config.json"), JSON.strin
       join(fixture.dataDir, "config.json"),
       JSON.stringify({
         serverUrl: "https://machine.getbb.app/",
-        serverHeaders: { "x-pult-connect-machine": "machine-credential" },
+        serverHeaders: { "x-bb-connect-machine": "machine-credential" },
       }),
     );
     writeServerInstallTools(fixture, 200);
@@ -1277,7 +1277,7 @@ fi
     expect(existsSync(join(fixture.dataDir, "enrollment-argv"))).toBe(false);
     expect(
       readFileSync(join(fixture.dataDir, "curl-config.log"), "utf8"),
-    ).toContain('header = "x-pult-connect-machine: machine-credential"');
+    ).toContain('header = "x-bb-connect-machine: machine-credential"');
     const plist = readFileSync(
       join(
         fixture.homeDir,
@@ -1316,7 +1316,7 @@ fi
     expect(result.status, result.stderr).toBe(0);
     expect(
       readFileSync(join(fixture.dataDir, "curl-config.log"), "utf8"),
-    ).toContain('header = "x-pult-connect-machine: legacy-credential"');
+    ).toContain('header = "x-bb-connect-machine: legacy-credential"');
   });
 
   it.each([

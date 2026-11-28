@@ -259,7 +259,7 @@ it("accepts delivered direct and Connect bundles from file and environment", asy
       const h = await harness();
       const headers =
         kind === "connect"
-          ? { "x-pult-connect-machine": "private-connect" }
+          ? { "x-bb-connect-machine": "private-connect" }
           : undefined;
       const value = {
         ...bundle(),
@@ -287,7 +287,7 @@ it("accepts delivered direct and Connect bundles from file and environment", asy
         String(url).includes("/internal/hosts/enroll"),
       );
       expect(
-        new Headers(enroll?.[1]?.headers).get("x-pult-connect-machine"),
+        new Headers(enroll?.[1]?.headers).get("x-bb-connect-machine"),
       ).toBe(kind === "connect" ? "private-connect" : null);
       expect(h.fetchFn).toHaveBeenCalledOnce();
     }

@@ -206,7 +206,7 @@ export class ConnectTunnelClient {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        "x-pult-connect-machine": credential,
+        "x-bb-connect-machine": credential,
       },
       body: JSON.stringify({ desiredName: this.options.hostName }),
     })

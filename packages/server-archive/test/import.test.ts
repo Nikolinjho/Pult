@@ -79,7 +79,7 @@ const SOURCE_CONFIG = {
 const TARGET_CONFIG = {
   config: { PULT_LOG_LEVEL: "debug", PULT_APP_URL: "https://target.example" },
   serverUrl: "https://old-server.example",
-  serverHeaders: { "x-pult-connect-machine": "credential" },
+  serverHeaders: { "x-bb-connect-machine": "credential" },
   machineCredential: "credential",
   connectMachineId: "machine-1",
 };
@@ -171,7 +171,7 @@ describe("mergeImportedManagedConfig", () => {
       existingConfig: {
         config: { PULT_LOG_LEVEL: "debug", PULT_APP_URL: "https://target.example" },
         customModels: [{ providerId: "codex", model: "gpt-5.4" }],
-        serverHeaders: { "x-pult-connect-machine": "target-credential" },
+        serverHeaders: { "x-bb-connect-machine": "target-credential" },
         machineCredential: "target-credential",
         connectMachineId: "machine-1",
       },

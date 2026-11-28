@@ -1,7 +1,7 @@
-export const GATE_AUTH_HEADER = "x-pult-gate-auth";
+export const GATE_AUTH_HEADER = "x-bb-gate-auth";
 export const GATE_OAUTH_AUTH_KIND = "oauth";
-export const GATE_OAUTH_SCOPE_HEADER = "x-pult-gate-oauth-scope";
-export const MCP_SCOPE = "pult";
+export const GATE_OAUTH_SCOPE_HEADER = "x-bb-gate-oauth-scope";
+export const MCP_SCOPE = "bb";
 
 export interface McpAccessProblem {
   status: 403;

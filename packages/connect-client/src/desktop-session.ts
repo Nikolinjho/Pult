@@ -1,5 +1,8 @@
 import { z } from "zod";
-import type { ConnectCredential } from "./credential.js";
+import {
+  CONNECT_MACHINE_CREDENTIAL_HEADER,
+  type ConnectCredential,
+} from "./credential.js";
 import { ConnectListError } from "./errors.js";
 
 const desktopSessionResponseSchema = z.object({
@@ -22,7 +25,7 @@ export async function fetchDesktopSession(
   try {
     response = await fetchImpl(url, {
       method: "POST",
-      headers: { "x-pult-connect-machine": credential.credential },
+      headers: { [CONNECT_MACHINE_CREDENTIAL_HEADER]: credential.credential },
     });
   } catch (error) {
     throw new ConnectListError(

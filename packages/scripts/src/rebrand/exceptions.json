@@ -208,6 +208,20 @@
       "reason": "systemd unit name prefix of host-daemon services installed on remote machines, kept like the launchd label."
     },
     {
+      "pattern": "\\bx-bb-(?:connect-machine|gate-(?:auth|machine-id|oauth-scope|oauth-client|oauth-grant|owner)|tunnel-offline)\\b",
+      "flags": "i",
+      "reason": "wire contract with apps/connect (package-names-only) and the hosted gate: machine credential, gate identity and tunnel headers."
+    },
+    {
+      "pattern": "(?<=MCP_SCOPE = |\"x-bb-gate-oauth-scope\": |scope: )\"(?:openid )?bb\"|\"bb:all\"",
+      "files": "plugins/mcp/src/*.ts",
+      "reason": "wire contract with apps/connect (package-names-only) and the hosted gate: the OAuth scope bb that the gate puts in x-bb-gate-oauth-scope and the account service returns for grants."
+    },
+    {
+      "pattern": "(?<=/api/v1/plugins/)bb--mcp(?=/http/mcp)",
+      "reason": "wire contract with apps/connect (package-names-only) and the hosted gate: the plugin route the gate forwards MCP requests to."
+    },
+    {
       "pattern": "@?\\bbb-community\\b",
       "reason": "Curated marketplace key from outside Pult: the manifest fetched from getbb.app must declare this name (plugin-catalog-service rejects a mismatch), it is stored in plugin_marketplaces and plugins rows, and @bb-community is the npm scope of its plugins."
     },

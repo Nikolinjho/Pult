@@ -2285,7 +2285,7 @@ it("preserves machine identity and access headers through real config set and un
   const dataDir = mkdtempSync(join(tmpdir(), "pult-app-config-machine-"));
   const identity = {
     serverUrl: "https://machine.example",
-    serverHeaders: { "x-pult-connect-machine": "private-machine-access" },
+    serverHeaders: { "x-bb-connect-machine": "private-machine-access" },
     machineCredential: "legacy-private",
     connectMachineId: "cloud-device",
   };

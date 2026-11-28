@@ -365,7 +365,7 @@ describe("server move routes", () => {
   it("refuses machine credentials on every server move route", () =>
     withTestHarness(async (harness) => {
       seedTopology(harness);
-      const machine = { "x-pult-gate-auth": "machine" };
+      const machine = { "x-bb-gate-auth": "machine" };
       const responses = await Promise.all([
         postJson(
           harness,

@@ -88,7 +88,7 @@ async function createFixture(): Promise<Fixture> {
     join(dataDir, "config.json"),
     JSON.stringify({
       serverUrl: "https://me.getbb.app",
-      serverHeaders: { "x-pult-connect-machine": "grant-secret" },
+      serverHeaders: { "x-bb-connect-machine": "grant-secret" },
     }),
   );
   const installerPath = join(root, "install-machine.sh");

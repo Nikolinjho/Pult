@@ -1,5 +1,8 @@
 import { z } from "zod";
-import type { ConnectCredential } from "./credential.js";
+import {
+  CONNECT_MACHINE_CREDENTIAL_HEADER,
+  type ConnectCredential,
+} from "./credential.js";
 import { deriveConnectBaseUrl, serverUrlForHandle } from "./urls.js";
 import { ConnectListError } from "./errors.js";
 
@@ -86,7 +89,7 @@ export async function listAccountServers(
 ): Promise<ListAccountServersResult> {
   const servers = await fetchAccountServers(
     credential.serverUrl,
-    { "x-pult-connect-machine": credential.credential },
+    { [CONNECT_MACHINE_CREDENTIAL_HEADER]: credential.credential },
     fetchImpl,
   );
   return { servers, selfHandle: credential.handle };
