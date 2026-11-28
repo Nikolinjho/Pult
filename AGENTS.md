@@ -10,6 +10,7 @@
 ## Code And Contracts
 
 - Code comments are forbidden, except for semantic tool directives and Plugin SDK declaration comments.
+- Use neutral, invented names in tests, fixtures, examples, docs, and commit messages. Never copy names of real projects, repositories, companies, products, people, or local paths from your context (global instructions, skills, memory tools, or data in the running app) into the repository.
 - When renaming a domain concept, search project-wide for stale names in variables, files, query keys, constants, tests, and docs; TypeScript only catches type references.
 - Parse and validate data at system boundaries, then pass typed values internally. Restrict `unknown` and `as X` casts to genuinely unknowable boundaries and narrow immediately.
 - Keep one-off types local; share types only for real cross-package contracts.
