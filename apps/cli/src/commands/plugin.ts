@@ -52,6 +52,7 @@ import {
   findPluginSdkInstallImports,
   type PluginSdkInstallImport,
   PLUGIN_TOOLCHAIN_PINS,
+  readPluginPackageJsonFile,
   resolvePluginBuildToolchain,
   type PluginBuildToolchain,
 } from "@pult/plugin-build";
@@ -182,10 +183,9 @@ async function readPluginManifest(
   rootDir: string,
 ): Promise<z.infer<typeof pluginManifestSchema> | null> {
   try {
-    const raw: unknown = JSON.parse(
-      await readFile(join(rootDir, "package.json"), "utf8"),
+    return pluginManifestSchema.parse(
+      await readPluginPackageJsonFile(join(rootDir, "package.json")),
     );
-    return pluginManifestSchema.parse(raw);
   } catch {
     return null;
   }
@@ -298,7 +298,7 @@ function samePlan(
   return JSON.stringify(approved) === JSON.stringify(current);
 }
 
-async function requirePluginManifest(
+export async function requirePluginManifest(
   rootDir: string,
 ): Promise<z.infer<typeof pluginManifestSchema>> {
   const manifest = await readPluginManifest(rootDir);
