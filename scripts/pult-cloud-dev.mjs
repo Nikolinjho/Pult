@@ -10,6 +10,11 @@ import { fileURLToPath } from "node:url";
 import { resolveCurrentDevInstanceConfig } from "../packages/config/src/runtime.ts";
 import { CLOUD_DEV_HOST_HEADER } from "../apps/connect/src/cloud-dev.ts";
 import { startCloudDevDatabase } from "../packages/connect-db-pg/src/dev.ts";
+import {
+  cloudDevChildEnv,
+  cloudDevWebEnv,
+  readCloudDevSetting,
+} from "./lib/cloud-dev-env.mjs";
 import { createCloudDevProxy } from "./lib/cloud-dev-proxy.mjs";
 import { waitForCloudService } from "./lib/cloud-dev-readiness.mjs";
 
@@ -18,9 +23,16 @@ const REPO_ROOT = path.resolve(
   "..",
 );
 const STATE_DIR =
-  process.env.PULT_CLOUD_DEV_STATE_DIR?.trim() ||
+  readCloudDevSetting(process.env, "PULT_CLOUD_DEV_STATE_DIR") ||
   path.join(REPO_ROOT, ".wrangler", "cloud-dev");
-const EXTERNAL_DATABASE_URL = process.env.PULT_CLOUD_DEV_DATABASE_URL?.trim();
+const EXTERNAL_DATABASE_URL = readCloudDevSetting(
+  process.env,
+  "PULT_CLOUD_DEV_DATABASE_URL",
+);
+const AI_UPSTREAM_BASE_URL = readCloudDevSetting(
+  process.env,
+  "PULT_CLOUD_DEV_AI_UPSTREAM_BASE_URL",
+);
 const PGLITE_DIR = path.join(STATE_DIR, "connect-db-pglite");
 const DEV_SECRET =
   "6c9e2f41a7d58b30c4e918f267bd5a0c3f1468e2d9a57b04c8f31a6d72e95b40";
@@ -51,7 +63,7 @@ function fail(message) {
 function run(args, env = {}, hint = "") {
   const result = spawnSync("pnpm", args, {
     cwd: REPO_ROOT,
-    env: { ...process.env, CI: "1", ...env },
+    env: cloudDevChildEnv(process.env, { CI: "1", ...env }),
     stdio: "inherit",
   });
   if (result.error) fail(result.error.message);
@@ -74,7 +86,7 @@ function spawnService(args, env = {}) {
   const child = spawn("pnpm", args, {
     cwd: REPO_ROOT,
     detached: process.platform !== "win32",
-    env: { ...process.env, ...env },
+    env: cloudDevChildEnv(process.env, env),
     stdio: "inherit",
   });
   services.add(child);
@@ -309,11 +321,8 @@ const aiGateway = spawnService(
     String(aiGatewayInspectorPort),
     "--persist-to",
     STATE_DIR,
-    ...(process.env.PULT_CLOUD_DEV_AI_UPSTREAM_BASE_URL
-      ? [
-          "--var",
-          `AI_UPSTREAM_BASE_URL:${process.env.PULT_CLOUD_DEV_AI_UPSTREAM_BASE_URL}`,
-        ]
+    ...(AI_UPSTREAM_BASE_URL
+      ? ["--var", `AI_UPSTREAM_BASE_URL:${AI_UPSTREAM_BASE_URL}`]
       : []),
     "--show-interactive-dev-session=false",
   ],
@@ -333,9 +342,11 @@ const web = spawnService(
     String(webPort),
   ],
   {
-    PULT_CLOUD_DEV_APP_URL: CLOUD_URL,
-    PULT_CLOUD_DEV_SERVER_URL_TEMPLATE: `http://{label}.${DEV_BASE_DOMAIN}:${ports.cloudPort}`,
-    PULT_CLOUD_DEV_STATE_PATH: STATE_DIR,
+    ...cloudDevWebEnv({
+      cloudUrl: CLOUD_URL,
+      serverUrlTemplate: `http://{label}.${DEV_BASE_DOMAIN}:${ports.cloudPort}`,
+      statePath: STATE_DIR,
+    }),
     BETTER_AUTH_SECRET: DEV_SECRET,
     CLOUDFLARE_ENV: "production",
     CLOUDFLARE_INCLUDE_PROCESS_ENV: "true",
