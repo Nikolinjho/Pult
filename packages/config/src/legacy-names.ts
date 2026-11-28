@@ -31,6 +31,7 @@ export const LEGACY_PLUGIN_SOURCE_FILTERS: ReadonlyMap<string, string> =
   new Map([["publisher:BB Official", "publisher:Bundled with Pult"]]);
 export const LEGACY_THREAD_NAME_PREFIX = "[bb] ";
 export const LEGACY_MESSAGE_MARKER_TAG = "bb";
+export const LEGACY_PLUGIN_TOKEN_HEADER = "x-bb-plugin-token";
 export const LEGACY_PLUGIN_SDK_APP_SPECIFIERS = LEGACY_SDK_SPECIFIERS.map(
   (specifier) => `${specifier}/app`,
 );

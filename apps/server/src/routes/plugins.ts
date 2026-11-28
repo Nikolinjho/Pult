@@ -1,5 +1,6 @@
 import {
   currentBuiltinPluginId,
+  LEGACY_PLUGIN_TOKEN_HEADER,
   reportLegacyNameUsed,
 } from "@pult/config/legacy-names";
 import { HOST_TAILWIND_VERSION } from "@pult/plugin-build/host-tailwind-version";
@@ -225,13 +226,21 @@ function timingSafeEqualStrings(a: string, b: string): boolean {
   return bufferA.length === bufferB.length && timingSafeEqual(bufferA, bufferB);
 }
 
+function legacyPluginTokenHeader(context: Context): string | undefined {
+  const token = context.req.header(LEGACY_PLUGIN_TOKEN_HEADER);
+  if (token !== undefined) reportLegacyNameUsed(LEGACY_PLUGIN_TOKEN_HEADER);
+  return token;
+}
+
 async function tokenAuthProblem(
   context: Context,
   plugins: PluginService,
   id: string,
 ): Promise<WireAuthProblem | null> {
   const presented =
-    context.req.header("x-pult-plugin-token") ?? context.req.query("token");
+    context.req.header("x-pult-plugin-token") ??
+    legacyPluginTokenHeader(context) ??
+    context.req.query("token");
   const expected = await plugins.httpToken(id);
   if (
     expected === undefined ||

@@ -26,6 +26,7 @@ import {
   LEGACY_PLUGIN_MANIFEST_KEY,
   LEGACY_PLUGIN_PACKAGE_PREFIX,
   LEGACY_PLUGIN_SOURCE_FILTERS,
+  LEGACY_PLUGIN_TOKEN_HEADER,
   LEGACY_RUNTIME_FILE_NAME,
   LEGACY_SDK_SPECIFIERS,
   LEGACY_THREAD_NAME_PREFIX,
@@ -431,6 +432,7 @@ describe("константы легаси-имён", () => {
     expect(LEGACY_APP_PACKAGE_NAME).toBe("bb-app");
     expect(LEGACY_LOCAL_STORAGE_PREFIXES).toEqual(["bb.", "bb:"]);
     expect(LEGACY_PLUGIN_MANIFEST_KEY).toBe("bb");
+    expect(LEGACY_PLUGIN_TOKEN_HEADER).toBe("x-bb-plugin-token");
     expect([...LEGACY_PLUGIN_SOURCE_FILTERS]).toEqual([
       ["publisher:BB Official", "publisher:Bundled with Pult"],
     ]);

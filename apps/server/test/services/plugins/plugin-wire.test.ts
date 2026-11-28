@@ -8,9 +8,14 @@ import {
   describe,
   expect,
   it,
+  onTestFinished,
   vi,
 } from "vitest";
 import WebSocket, { type ClientOptions, type RawData } from "ws";
+import {
+  LEGACY_PLUGIN_TOKEN_HEADER,
+  setLegacyNameUsageListener,
+} from "@pult/config/legacy-names";
 import {
   createTestAppHarness,
   startTestServer,
@@ -455,6 +460,35 @@ describe("plugin wire surfaces (http/rpc dispatcher + realtime)", () => {
       { method: "POST" },
     );
     expect(unknownPlugin.status).toBe(404);
+  });
+
+  it("принимает легаси-заголовок токена, но текущий заголовок важнее", async () => {
+    const usedLegacyNames: string[] = [];
+    setLegacyNameUsageListener((name) => usedLegacyNames.push(name));
+    onTestFinished(() => setLegacyNameUsageListener(null));
+    const issued = await harness.app.request(
+      `${BASE}/api/v1/plugins/wire/token`,
+      { method: "POST" },
+    );
+    const { token } = (await issued.json()) as { token: string };
+
+    const viaLegacyHeader = await harness.app.request(
+      `${BASE}/api/v1/plugins/wire/http/guarded`,
+      { headers: { [LEGACY_PLUGIN_TOKEN_HEADER]: token } },
+    );
+    expect(viaLegacyHeader.status).toBe(200);
+    expect(usedLegacyNames).toContain(LEGACY_PLUGIN_TOKEN_HEADER);
+
+    const currentWins = await harness.app.request(
+      `${BASE}/api/v1/plugins/wire/http/guarded`,
+      {
+        headers: {
+          "x-pult-plugin-token": "wrong-token",
+          [LEGACY_PLUGIN_TOKEN_HEADER]: token,
+        },
+      },
+    );
+    expect(currentWins.status).toBe(401);
   });
 
   it('auth "none" passes foreign origins through', async () => {
