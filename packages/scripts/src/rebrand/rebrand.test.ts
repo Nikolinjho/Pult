@@ -535,6 +535,18 @@ describe("границы исключений", () => {
     ).toBe(source);
   });
 
+  it("не трогает ссылки на репозиторий Pult в метаданных pult-app", async () => {
+    const source = [
+      '  "homepage": "https://github.com/Nikolinjho/Pult#readme",',
+      '  "bugs": { "url": "https://github.com/Nikolinjho/Pult/issues" },',
+      '  "repository": { "url": "git+https://github.com/Nikolinjho/Pult.git" },',
+      "",
+    ].join("\n");
+    expect(await rewrite("packages/pult-app/package.json", source)).toBe(
+      source,
+    );
+  });
+
   it("сохраняет прежний адрес апстрима ymichael/bb в ссылках и в шаблоне", async () => {
     const source =
       'const URL = "https://github.com/YMichael/bb.git";\nconst REMOTE = /github\\.com[:/](?:get-bb|ymichael)\\/bb(?:\\.git)?$/iu;\n';
