@@ -13,6 +13,7 @@ import {
 import { dirname, isAbsolute, join, relative } from "node:path";
 import semverCompare from "semver/functions/compare.js";
 import minVersion from "semver/ranges/min-version.js";
+import { LEGACY_SDK_SPECIFIERS } from "@bb/config/legacy-names";
 import { derivePluginId, PLUGIN_SDK_VERSION } from "@bb/domain";
 import {
   PLUGIN_SHIMMED_TYPE_DEPENDENCIES,
@@ -45,15 +46,31 @@ export async function resolvePluginSdkLayout(
   };
 }
 
-const SDK_PATH_MAP_PREFIXES = ["@get-bb/plugin-sdk", "@bb/plugin-sdk"] as const;
+const PLUGIN_SDK_PACKAGE_NAME: string = "@get-bb/plugin-sdk";
+
+export const REWRITTEN_PLUGIN_SDK_SPECIFIERS: readonly string[] =
+  LEGACY_SDK_SPECIFIERS.filter(
+    (specifier) => specifier !== PLUGIN_SDK_PACKAGE_NAME,
+  );
+
+const SDK_PATH_MAP_PREFIXES: readonly string[] = [
+  PLUGIN_SDK_PACKAGE_NAME,
+  ...REWRITTEN_PLUGIN_SDK_SPECIFIERS,
+];
 
 const VENDORED_DECLARATIONS = [
   "bb-plugin-sdk.d.ts",
   "bb-plugin-sdk-app.d.ts",
 ] as const;
 
-const LEGACY_SDK_SPECIFIER_PATTERN =
-  /(["'])@bb\/plugin-sdk((?:\/[^"'\n]*)?)\1/g;
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+const LEGACY_SDK_SPECIFIER_PATTERN = new RegExp(
+  `(["'])(?:${REWRITTEN_PLUGIN_SDK_SPECIFIERS.map(escapeRegex).join("|")})((?:/[^"'\\n]*)?)\\1`,
+  "g",
+);
 
 const PLUGIN_SOURCE_EXTENSIONS = [".ts", ".tsx"] as const;
 const UNSCANNED_DIRECTORIES = new Set([
@@ -184,7 +201,7 @@ function rewriteLegacySdkSpecifiers(content: string): {
     LEGACY_SDK_SPECIFIER_PATTERN,
     (_match, quote: string, subpath: string) => {
       imports += 1;
-      return `${quote}@get-bb/plugin-sdk${subpath}${quote}`;
+      return `${quote}${PLUGIN_SDK_PACKAGE_NAME}${subpath}${quote}`;
     },
   );
   return { text, imports };
@@ -650,9 +667,7 @@ async function tsconfigMapsSdk(rootDir: string): Promise<boolean> {
     } catch {
       return false;
     }
-    return (
-      raw.includes('"@get-bb/plugin-sdk') || raw.includes('"@bb/plugin-sdk')
-    );
+    return SDK_PATH_MAP_PREFIXES.some((prefix) => raw.includes(`"${prefix}`));
   }
   const compilerOptions = tsconfig.compilerOptions;
   if (typeof compilerOptions !== "object" || compilerOptions === null) {

@@ -2334,6 +2334,9 @@ importers:
 
   packages/plugin-build:
     dependencies:
+      '@bb/config':
+        specifier: workspace:*
+        version: link:../config
       '@bb/domain':
         specifier: workspace:*
         version: link:../domain
@@ -3192,6 +3195,9 @@ importers:
 
   packages/templates:
     dependencies:
+      '@bb/config':
+        specifier: workspace:*
+        version: link:../config
       '@bb/domain':
         specifier: workspace:*
         version: link:../domain

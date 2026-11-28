@@ -1,5 +1,6 @@
 import { join, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
+import { LEGACY_ENV_PREFIX } from "@bb/config/legacy-names";
 import { resolveDevInstanceConfig } from "@bb/config/runtime";
 import {
   createDesktopPackageCommand,
@@ -75,9 +76,11 @@ describe("desktop launch environment", () => {
       BB_DESKTOP_DEV_ICON: "1",
       BB_DESKTOP_OPEN_DEVTOOLS: "0",
       PULT_DESKTOP_USER_DATA_DIR: join(config.dataDir, "desktop"),
-      BB_HOST_DAEMON_PORT: String(config.ports.hostDaemonPort),
+      [`${LEGACY_ENV_PREFIX}HOST_DAEMON_PORT`]: String(
+        config.ports.hostDaemonPort,
+      ),
       PULT_HOST_DAEMON_PORT: String(config.ports.hostDaemonPort),
-      BB_SERVER_PORT: String(config.ports.serverPort),
+      [`${LEGACY_ENV_PREFIX}SERVER_PORT`]: String(config.ports.serverPort),
       PULT_SERVER_PORT: String(config.ports.serverPort),
       BB_QUERY_PLAN_AUDIT: "1",
       BB_SKIP_ONBOARDING: "1",

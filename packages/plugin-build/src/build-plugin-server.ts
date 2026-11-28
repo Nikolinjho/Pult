@@ -14,6 +14,8 @@ import { renameIntoPlace } from "./rename-into-place.js";
 import {
   isPluginSdkImportProvided,
   PLUGIN_SDK_ROOT_FILTER,
+  PLUGIN_SDK_ROOT_SPECIFIERS,
+  PLUGIN_SDK_SUBPATH_FILTER,
 } from "./plugin-sdk-runtime.js";
 import { createPluginArtifactMeta } from "./plugin-artifact-meta.js";
 import { zodLocaleStubPlugin } from "./zod-locale-stub.mjs";
@@ -33,15 +35,11 @@ import {
   type PluginBuildToolchain,
 } from "./toolchain.js";
 
-const LEGACY_PLUGIN_SDK_SPECIFIER = "@bb/plugin-sdk";
-
 export const PLUGIN_SERVER_EXTERNALS: readonly string[] = [
-  PLUGIN_SDK_PACKAGE_NAME,
-  LEGACY_PLUGIN_SDK_SPECIFIER,
+  ...PLUGIN_SDK_ROOT_SPECIFIERS,
   "better-sqlite3",
 ];
 
-const PLUGIN_SDK_SUBPATH_FILTER = /^@get-bb\/plugin-sdk\//;
 const PLUGIN_SDK_SUBPATH_RESOLVE_MARK = "bb-server-sdk-subpath";
 const PLUGIN_RUNTIME_FALLBACK_RESOLVE_MARK = "bb-server-runtime-fallback";
 const PLUGIN_SOURCE_BOUNDARY_RESOLVE_MARK = "bb-server-source-boundary";

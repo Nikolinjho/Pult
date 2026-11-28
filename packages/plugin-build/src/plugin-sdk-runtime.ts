@@ -1,9 +1,34 @@
+import { LEGACY_SDK_SPECIFIERS } from "@bb/config/legacy-names";
 import { PLUGIN_SDK_PACKAGE_NAME } from "./plugin-sdk-install.js";
 import { RUNTIME_SLOT_BY_SPECIFIER } from "./runtime-shims.mjs";
 
 export type PluginEntryKind = "server" | "host" | "app";
 
-export const PLUGIN_SDK_ROOT_FILTER = /^@get-bb\/plugin-sdk$|^@bb\/plugin-sdk$/;
+export const PLUGIN_SDK_ROOT_SPECIFIERS: readonly string[] = [
+  ...new Set([PLUGIN_SDK_PACKAGE_NAME, ...LEGACY_SDK_SPECIFIERS]),
+];
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+const PLUGIN_SDK_ROOT_ALTERNATION =
+  PLUGIN_SDK_ROOT_SPECIFIERS.map(escapeRegex).join("|");
+
+export const PLUGIN_SDK_ROOT_FILTER = new RegExp(
+  `^(?:${PLUGIN_SDK_ROOT_ALTERNATION})$`,
+);
+
+export const PLUGIN_SDK_SUBPATH_FILTER = new RegExp(
+  `^(?:${PLUGIN_SDK_ROOT_ALTERNATION})/`,
+);
+
+export const PLUGIN_SDK_INSTALL_PATH_PATTERN = new RegExp(
+  `[\\\\/](?:${PLUGIN_SDK_ROOT_SPECIFIERS.map((specifier) =>
+    specifier.split("/").map(escapeRegex).join("[\\\\/]"),
+  ).join("|")})[\\\\/]`,
+);
+
 export const PLUGIN_SDK_HOST_FALLBACK_SPECIFIER = "@get-bb/plugin-sdk/host";
 
 const PLUGIN_SDK_HOST_FALLBACK_EXPORTS: ReadonlySet<string> = new Set([

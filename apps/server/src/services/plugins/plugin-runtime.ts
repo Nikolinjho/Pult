@@ -113,12 +113,13 @@ import { buildCachedPluginServer } from "./plugin-server-cache.js";
 import { createPluginRpcCallerRegistry } from "./plugin-rpc-caller.js";
 import { ApiError } from "../../errors.js";
 import { pluginSdkRuntimeEntry } from "./plugin-sdk-local-package.js";
+import { LEGACY_SDK_SPECIFIERS } from "@bb/config/legacy-names";
 
 const serverRuntimeDir = dirname(fileURLToPath(import.meta.url));
 const zodRuntimePath = join(serverRuntimeDir, "zod-runtime.js");
-const PLUGIN_SDK_SPECIFIER = "@get-bb/plugin-sdk";
-
-const LEGACY_PLUGIN_SDK_SPECIFIER = "@bb/plugin-sdk";
+const PLUGIN_SDK_SPECIFIERS: readonly string[] = [
+  ...new Set(["@get-bb/plugin-sdk", ...LEGACY_SDK_SPECIFIERS]),
+];
 const ZOD_SPECIFIER = "zod";
 
 async function hashFile(
@@ -136,8 +137,12 @@ async function hashFile(
 const runtimeRequire = createRequire(import.meta.url);
 const pluginRuntimeExternalUrls = new Map(
   Object.entries({
-    [PLUGIN_SDK_SPECIFIER]: pluginSdkRuntimeEntry,
-    [LEGACY_PLUGIN_SDK_SPECIFIER]: pluginSdkRuntimeEntry,
+    ...Object.fromEntries(
+      PLUGIN_SDK_SPECIFIERS.map((specifier) => [
+        specifier,
+        pluginSdkRuntimeEntry,
+      ]),
+    ),
     "better-sqlite3": runtimeRequire.resolve("better-sqlite3"),
   }).map(([specifier, path]) => [specifier, pathToFileURL(path).href]),
 );
@@ -1343,12 +1348,12 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
           },
           toolchain: () => getPluginBuildToolchain(deps),
           runtimeImports: {
-            [PLUGIN_SDK_SPECIFIER]: {
-              path: pluginSdkRuntimeEntry,
-            },
-            [LEGACY_PLUGIN_SDK_SPECIFIER]: {
-              path: pluginSdkRuntimeEntry,
-            },
+            ...Object.fromEntries(
+              PLUGIN_SDK_SPECIFIERS.map((specifier) => [
+                specifier,
+                { path: pluginSdkRuntimeEntry },
+              ]),
+            ),
             "better-sqlite3": {
               path: runtimeRequire.resolve("better-sqlite3"),
               external: true,

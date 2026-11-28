@@ -25,6 +25,7 @@
     "build": "node ../../scripts/build-node-entry.mjs src/cli.ts dist/cli.js --clean-dist"
   },
   "dependencies": {
+    "@bb/config": "workspace:*",
     "@bb/domain": "workspace:*",
     "@bb/process-utils": "workspace:*",
     "@get-bb/plugin-sdk": "workspace:*",

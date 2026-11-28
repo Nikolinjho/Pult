@@ -29,6 +29,7 @@
     "test": "vitest run --config vitest.config.ts"
   },
   "dependencies": {
+    "@bb/config": "workspace:*",
     "@bb/domain": "workspace:*",
     "gray-matter": "^4.0.3",
     "handlebars": "^4.7.10",

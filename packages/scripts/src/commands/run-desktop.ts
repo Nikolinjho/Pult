@@ -6,6 +6,7 @@ import {
   toDevProcessEnv,
   type DevInstanceConfig,
 } from "@bb/config/runtime";
+import { withLegacyEnvTwins } from "@bb/config/legacy-names";
 import { runScriptProcess } from "../lib/process-helpers.js";
 import { repoRoot, runMainIfEntrypoint } from "../lib/script-entry.js";
 
@@ -112,7 +113,7 @@ export function toDesktopLaunchProcessEnv(args: {
   env.BB_QUERY_PLAN_AUDIT ??= "1";
   env.BB_TELEMETRY = "false";
   env.NODE_ENV = "production";
-  return env;
+  return withLegacyEnvTwins(env);
 }
 
 function formatConfig(

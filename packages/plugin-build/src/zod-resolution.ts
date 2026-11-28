@@ -1,16 +1,16 @@
 import type { Plugin } from "esbuild";
 import { PLUGIN_SDK_PACKAGE_NAME } from "./plugin-sdk-install.js";
+import { PLUGIN_SDK_INSTALL_PATH_PATTERN } from "./plugin-sdk-runtime.js";
 
 const ZOD_FILTER = /^zod($|\/)/;
 const RESOLVED_MARK = "bb-zod-resolution-resolved";
-const SDK_IMPORTER = /[\\/]@get-bb[\\/]plugin-sdk[\\/]/;
 
 export function describeUnresolvedZod(args: {
   specifier: string;
   importer: string;
   entryKind: "host" | "server";
 }): string {
-  const viaSdk = SDK_IMPORTER.test(args.importer);
+  const viaSdk = PLUGIN_SDK_INSTALL_PATH_PATTERN.test(args.importer);
   const cause = viaSdk
     ? `the ${PLUGIN_SDK_PACKAGE_NAME} installation is missing its required zod dependency`
     : `this ${args.entryKind} entry imports it`;

@@ -29,6 +29,7 @@ import { parseDataDirEnvValue, resolveProdDataDir } from "@bb/config/runtime";
 import {
   migratePluginToPackageLayout,
   resolvePluginSdkLayout,
+  REWRITTEN_PLUGIN_SDK_SPECIFIERS,
   scaffoldPlugin,
   setPluginSdkPin,
   type PluginPackageLayoutMigration,
@@ -190,6 +191,10 @@ async function readPluginManifest(
   }
 }
 
+const REWRITTEN_SDK_SPECIFIER_LIST = REWRITTEN_PLUGIN_SDK_SPECIFIERS.map(
+  (specifier) => `"${specifier}"`,
+).join(" or ");
+
 const LEGACY_PLUGIN_SDK_LAYOUT_MESSAGE =
   "This plugin uses the legacy vendored SDK layout. Its SDK types will not be updated.\n" +
   "Please run `pult plugin migrate` to update to the latest SDK types.";
@@ -247,7 +252,7 @@ function printMigrationPlan(plan: PluginPackageLayoutMigration): void {
   }
   for (const file of plan.rewrittenImports) {
     console.log(
-      `  rewrite        ${file.path} (${file.imports} import${file.imports === 1 ? "" : "s"} of "@bb/plugin-sdk" → "@get-bb/plugin-sdk")`,
+      `  rewrite        ${file.path} (${file.imports} import${file.imports === 1 ? "" : "s"} of ${REWRITTEN_SDK_SPECIFIER_LIST} → "@get-bb/plugin-sdk")`,
     );
   }
 }
@@ -1823,7 +1828,7 @@ export function registerPluginCommands(
   plugin
     .command("migrate [path]")
     .description(
-      "Switch a plugin that vendors types/ to the @get-bb/plugin-sdk npm package (default: cwd): pin the SDK where `pult plugin types` would, drop the tsconfig path map, delete the vendored declarations, and rewrite pre-rename @bb/plugin-sdk imports in the plugin's sources; prints the plan and asks first",
+      `Switch a plugin that vendors types/ to the @get-bb/plugin-sdk npm package (default: cwd): pin the SDK where \`pult plugin types\` would, drop the tsconfig path map, delete the vendored declarations, and rewrite pre-rename ${REWRITTEN_PLUGIN_SDK_SPECIFIERS.join(" and ")} imports in the plugin's sources; prints the plan and asks first`,
     )
     .option("--yes", "Skip the confirmation prompt")
     .action(
