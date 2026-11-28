@@ -2,10 +2,16 @@ export const ENV_PREFIX = "PULT_";
 export const LEGACY_ENV_PREFIX = "BB_";
 
 export const LEGACY_WORKSPACE_DIR = ".bb";
-export const LEGACY_DB_FILE_NAMES = ["bb.db", "bb.db-wal", "bb.db-shm"] as const;
+export const LEGACY_DB_FILE_NAMES = [
+  "bb.db",
+  "bb.db-wal",
+  "bb.db-shm",
+] as const;
 export const LEGACY_RUNTIME_FILE_NAME = "bb-app-runtime.json";
 export const LEGACY_BUILTIN_PLUGIN_PREFIX = "bb--";
 export const LEGACY_EXTENSION_KIND_PREFIX = "bb/";
+export const LEGACY_GUIDE_PLUGIN_ID = "bb-guide";
+export const LEGACY_OFFICIAL_MARKETPLACE_NAME = "bb-official";
 export const LEGACY_PLUGIN_PACKAGE_PREFIX = "bb-plugin-";
 export const LEGACY_SDK_SPECIFIERS = [
   "@get-bb/plugin-sdk",

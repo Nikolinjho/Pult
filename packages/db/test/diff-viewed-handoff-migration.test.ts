@@ -43,7 +43,7 @@ function databaseBeforeHandoff(
 function gitPluginRows(db: ReturnType<typeof createConnection>) {
   return db.$client
     .prepare<[], { key: string; value: string; updatedAt: number }>(
-      "SELECT key, value, updated_at AS updatedAt FROM plugin_kv WHERE plugin_id = 'bb--git'",
+      "SELECT key, value, updated_at AS updatedAt FROM plugin_kv WHERE plugin_id = 'pult--git'",
     )
     .all();
 }
