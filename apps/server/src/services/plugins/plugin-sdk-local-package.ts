@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import {
   mkdir,
@@ -12,7 +13,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { LEGACY_SDK_SPECIFIERS } from "@bb/config/legacy-names";
-import { PLUGIN_SDK_VERSION } from "@bb/domain";
+import { CORE_PLUGIN_DIRECTORIES, PLUGIN_SDK_VERSION } from "@bb/domain";
 import { runInstallCommand } from "./install-sources.js";
 
 const PULT_PLUGIN_SDK_PACKAGE_NAME = "@pult/plugin-sdk";
@@ -37,33 +38,55 @@ export const pluginSdkRuntimeEntry = existsSync(bundledPluginSdkRuntimePath)
   ? bundledPluginSdkRuntimePath
   : createRequire(import.meta.url).resolve(LEGACY_SDK_SPECIFIERS[0]);
 
-function localPluginSdkTarballPath(dataDir: string): string {
+function localPluginSdkTarballPath(
+  dataDir: string,
+  runtimeEntryUrl: string,
+): string {
+  const entryKey = createHash("sha256")
+    .update(runtimeEntryUrl)
+    .digest("hex")
+    .slice(0, 16);
   return join(
     dataDir,
     "plugins",
-    ".cache",
-    `plugin-sdk-${PLUGIN_SDK_VERSION}.tgz`,
+    CORE_PLUGIN_DIRECTORIES.cache,
+    "plugin-sdk",
+    `plugin-sdk-${PLUGIN_SDK_VERSION}-${entryKey}.tgz`,
   );
 }
 
 const pendingTarballs = new Map<string, Promise<string>>();
 
-export async function ensureLocalPluginSdkTarball(
-  dataDir: string,
-): Promise<string> {
-  const target = localPluginSdkTarballPath(dataDir);
+export function ensureLocalPluginSdkTarball(dataDir: string): Promise<string> {
+  return ensureLocalPluginSdkTarballFor({
+    dataDir,
+    runtimeEntry: pluginSdkRuntimeEntry,
+  });
+}
+
+export async function ensureLocalPluginSdkTarballFor(args: {
+  dataDir: string;
+  runtimeEntry: string;
+}): Promise<string> {
+  const runtimeEntryUrl = pathToFileURL(args.runtimeEntry).href;
+  const target = localPluginSdkTarballPath(args.dataDir, runtimeEntryUrl);
   const existing = await stat(target).catch(() => null);
   if (existing?.isFile()) return target;
   const pending = pendingTarballs.get(target);
   if (pending !== undefined) return pending;
-  const building = buildLocalPluginSdkTarball(target).finally(() => {
-    pendingTarballs.delete(target);
-  });
+  const building = buildLocalPluginSdkTarball(target, runtimeEntryUrl).finally(
+    () => {
+      pendingTarballs.delete(target);
+    },
+  );
   pendingTarballs.set(target, building);
   return building;
 }
 
-async function buildLocalPluginSdkTarball(target: string): Promise<string> {
+async function buildLocalPluginSdkTarball(
+  target: string,
+  runtimeEntryUrl: string,
+): Promise<string> {
   const cacheDir = dirname(target);
   await mkdir(cacheDir, { recursive: true });
   const workDir = await mkdtemp(join(cacheDir, "plugin-sdk-build-"));
@@ -86,7 +109,7 @@ async function buildLocalPluginSdkTarball(target: string): Promise<string> {
     );
     await writeFile(
       join(packageDir, "index.js"),
-      `export * from ${JSON.stringify(pathToFileURL(pluginSdkRuntimeEntry).href)};\n`,
+      `export * from ${JSON.stringify(runtimeEntryUrl)};\n`,
     );
     const packed = await packNpmDirectory(packageDir, join(workDir, "out"));
     await rename(packed, target);

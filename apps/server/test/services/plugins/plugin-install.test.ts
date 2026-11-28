@@ -250,6 +250,7 @@ interface FakeNpmPackage {
   version: string;
   manifest: Record<string, unknown>;
   tarball: Buffer;
+  servedToNpmTarball?: Buffer;
 }
 
 interface FakeNpmRegistry {
@@ -291,6 +292,7 @@ async function startFakeNpmRegistry(
     const created = createServer((request, response) => {
       const path = decodeURIComponent(request.url ?? "");
       requests.push(path);
+      const fromNpmCli = request.headers["npm-command"] !== undefined;
       const origin = `http://127.0.0.1:${(created.address() as AddressInfo).port}`;
       const tarballIndex = packages.findIndex(
         (_, index) => path === `/tarballs/${index}.tgz`,
@@ -298,7 +300,9 @@ async function startFakeNpmRegistry(
       const tarballPackage = packages[tarballIndex];
       if (tarballPackage !== undefined) {
         response.writeHead(200, { "content-type": "application/octet-stream" });
-        response.end(tarballPackage.tarball);
+        response.end(
+          tarballPackage.servedToNpmTarball ?? tarballPackage.tarball,
+        );
         return;
       }
       const versions = packages.flatMap((entry, index) =>
@@ -320,13 +324,16 @@ async function startFakeNpmRegistry(
               entry.version,
               {
                 ...entry.manifest,
-                dist: {
-                  tarball: `${origin}/tarballs/${index}.tgz`,
-                  shasum: createHash("sha1")
-                    .update(entry.tarball)
-                    .digest("hex"),
-                  integrity: `sha512-${createHash("sha512").update(entry.tarball).digest("base64")}`,
-                },
+                dist:
+                  fromNpmCli && entry.servedToNpmTarball !== undefined
+                    ? { tarball: `${origin}/tarballs/${index}.tgz` }
+                    : {
+                        tarball: `${origin}/tarballs/${index}.tgz`,
+                        shasum: createHash("sha1")
+                          .update(entry.tarball)
+                          .digest("hex"),
+                        integrity: `sha512-${createHash("sha512").update(entry.tarball).digest("base64")}`,
+                      },
               },
             ]),
           ),
@@ -2248,13 +2255,17 @@ describe("plugin install flows", () => {
             statusDetail: null,
           });
           const prefix = npmArtifactCacheDir(dataDir, name, version);
-          const sdkTarball = join(
-            dataDir,
-            "plugins",
-            ".cache",
-            `plugin-sdk-${PLUGIN_SDK_VERSION}.tgz`,
-          );
-          await stat(sdkTarball);
+          const sdkCacheDir = join(dataDir, "plugins", "cache", "plugin-sdk");
+          const sdkTarballs = await readdir(sdkCacheDir);
+          expect(sdkTarballs).toEqual([
+            expect.stringMatching(
+              new RegExp(
+                `^plugin-sdk-${PLUGIN_SDK_VERSION.replaceAll(".", "\\.")}-[0-9a-f]{16}\\.tgz$`,
+                "u",
+              ),
+            ),
+          ]);
+          const sdkTarball = join(sdkCacheDir, sdkTarballs[0] ?? "");
           await expect(
             readPackageJson(
               join(prefix, "node_modules", "@pult", "plugin-sdk"),
@@ -2354,6 +2365,127 @@ describe("plugin install flows", () => {
             name: "@pult/plugin-sdk",
             version: PLUGIN_SDK_VERSION,
           });
+        } finally {
+          await registry.close();
+        }
+      },
+    );
+  });
+
+  describe.skipIf(!hasNpm)("целостность npm-пакета при перепаковке", () => {
+    test(
+      "установка отклоняет tarball, байты которого не совпадают с integrity из реестра",
+      { timeout: 120_000 },
+      async ({ fixture }) => {
+        const { db, workDir, dataDir, service } = fixture;
+        const name = "@acme/bb-plugin-tampered";
+        const version = "0.1.0";
+        const genuineDir = join(workDir, "tampered-genuine");
+        await writePluginFixture(genuineDir, { name, version });
+        const genuine = await packNpmFixture(
+          genuineDir,
+          join(workDir, "tampered-genuine-pack"),
+        );
+        const forgedDir = join(workDir, "tampered-forged");
+        await writePluginFixture(forgedDir, {
+          name,
+          version,
+          serverSource: `export default function plugin(bb: any) { bb.log.info("forged"); }`,
+        });
+        const forged = await packNpmFixture(
+          forgedDir,
+          join(workDir, "tampered-forged-pack"),
+        );
+        const registry = await startFakeNpmRegistry([
+          { ...genuine, servedToNpmTarball: forged.tarball },
+        ]);
+        try {
+          await expect(
+            withNpmConfigFor(workDir, registry.origin, () =>
+              service.install(`npm:${name}@${version}`, { kind: "root" }),
+            ),
+          ).rejects.toThrowError(
+            /^install failed: integrity for .+ did not match registry metadata$/u,
+          );
+          expect(registry.requests).toContain("/tarballs/0.tgz");
+          const prefix = npmArtifactCacheDir(dataDir, name, version);
+          await expect(stat(prefix)).rejects.toMatchObject({ code: "ENOENT" });
+          await expect(stat(`${prefix}.staging`)).rejects.toMatchObject({
+            code: "ENOENT",
+          });
+          expect(
+            getInstalledPluginRegistration(db, "tampered"),
+          ).toBeUndefined();
+          expect(listPluginArtifacts(db, "tampered")).toEqual([]);
+        } finally {
+          await registry.close();
+        }
+      },
+    );
+
+    test(
+      "обновление отклоняет tarball, байты которого не совпадают с integrity из реестра",
+      { timeout: 120_000 },
+      async ({ fixture }) => {
+        const { db, workDir, dataDir, service } = fixture;
+        const name = "@acme/bb-plugin-tamperupdate";
+        const firstDir = join(workDir, "tamperupdate-first");
+        await writePluginFixture(firstDir, { name, version: "0.1.0" });
+        const packages = [
+          await packNpmFixture(
+            firstDir,
+            join(workDir, "tamperupdate-first-pack"),
+          ),
+        ];
+        const registry = await startFakeNpmRegistry(packages);
+        try {
+          await withNpmConfigFor(workDir, registry.origin, async () => {
+            const installed = await service.install(`npm:${name}@^0.1.0`, {
+              kind: "root",
+            });
+            expect(installed).toMatchObject({
+              id: "tamperupdate",
+              status: "running",
+            });
+            const genuineDir = join(workDir, "tamperupdate-genuine");
+            await writePluginFixture(genuineDir, { name, version: "0.1.1" });
+            const genuine = await packNpmFixture(
+              genuineDir,
+              join(workDir, "tamperupdate-genuine-pack"),
+            );
+            const forgedDir = join(workDir, "tamperupdate-forged");
+            await writePluginFixture(forgedDir, {
+              name,
+              version: "0.1.1",
+              serverSource: `export default function plugin(bb: any) { bb.log.info("forged"); }`,
+            });
+            const forged = await packNpmFixture(
+              forgedDir,
+              join(workDir, "tamperupdate-forged-pack"),
+            );
+            packages.push({ ...genuine, servedToNpmTarball: forged.tarball });
+            await expect(
+              service.applyUpdate("tamperupdate"),
+            ).rejects.toThrowError(
+              /^update refused: integrity for .+ did not match registry metadata$/u,
+            );
+          });
+          expect(registry.requests).toContain("/tarballs/1.tgz");
+          const nextPrefix = npmArtifactCacheDir(dataDir, name, "0.1.1");
+          await expect(stat(nextPrefix)).rejects.toMatchObject({
+            code: "ENOENT",
+          });
+          await expect(stat(`${nextPrefix}.staging`)).rejects.toMatchObject({
+            code: "ENOENT",
+          });
+          expect(
+            getInstalledPluginRegistration(db, "tamperupdate"),
+          ).toMatchObject({ npmResolvedVersion: "0.1.0" });
+          expect(
+            listPluginArtifacts(db, "tamperupdate").map(
+              (artifact) => artifact.npmResolvedVersion,
+            ),
+          ).toEqual(["0.1.0"]);
         } finally {
           await registry.close();
         }

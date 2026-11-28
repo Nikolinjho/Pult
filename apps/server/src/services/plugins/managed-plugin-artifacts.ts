@@ -17,6 +17,7 @@ import {
   type PluginProvenance,
   type PluginSourceIntent,
 } from "@bb/db";
+import { extract as extractTarball } from "tar";
 import {
   buildPluginApp,
   buildPluginHost,
@@ -166,7 +167,7 @@ async function installNpmCandidate(args: {
     }
     const extractDir = join(packDir, "extract");
     await mkdir(extractDir, { recursive: true });
-    await runInstallCommand("tar", ["-xzf", downloaded, "-C", extractDir]);
+    await extractTarball({ file: downloaded, cwd: extractDir });
     const extractedRoot = join(extractDir, "package");
     const extractedManifestPath = join(extractedRoot, "package.json");
     const extractedManifest = parsePackageManifest(
