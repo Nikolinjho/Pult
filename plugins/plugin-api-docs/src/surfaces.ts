@@ -159,7 +159,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
         bullets: [
           "Group, sort, and draw every row your own way",
           "Read live threads, sections, projects, and run status",
-          "Use optimistic SDK writes and Pult's actions to move, pin, rename, restore, archive, and split threads",
+          "Use optimistic SDK writes and Pult's actions to move, pin, rename, restore, archive or split threads",
           "Keep Pult's New thread button, search, and footer around it",
         ],
         apiSymbols: [

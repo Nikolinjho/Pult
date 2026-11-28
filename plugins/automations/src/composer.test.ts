@@ -27,7 +27,7 @@ describe("withCreateAutomationPrompt", () => {
 
     expect(next.text).toBe("Create a new Pult automation to check @spec daily");
     expect(next.mentions).toEqual([
-      { kind: "project", projectId: "p", label: "spec", from: 36, to: 41 },
+      { kind: "project", projectId: "p", label: "spec", from: 38, to: 43 },
     ]);
     expect(withCreateAutomationPrompt({ ...draft, ...next })).toEqual(next);
   });

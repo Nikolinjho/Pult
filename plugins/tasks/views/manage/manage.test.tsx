@@ -1183,7 +1183,7 @@ describe("Manage folders", () => {
     });
     fireEvent.mouseDown(await slot.findByRole("tab", { name: "Folders" }));
     fireEvent.click(
-      await slot.findByRole("button", { name: "Delete folder Pult" }),
+      await slot.findByRole("button", { name: "Delete folder pult" }),
     );
 
     await slot.findByText(
@@ -1216,7 +1216,7 @@ describe("Manage folders", () => {
     });
     fireEvent.mouseDown(await slot.findByRole("tab", { name: "Folders" }));
     fireEvent.click(
-      await slot.findByRole("button", { name: "Delete folder Pult" }),
+      await slot.findByRole("button", { name: "Delete folder pult" }),
     );
 
     await slot.findByText("Checking what the folder contains…");
@@ -1247,7 +1247,7 @@ describe("Manage folders", () => {
     });
     fireEvent.mouseDown(await slot.findByRole("tab", { name: "Folders" }));
     fireEvent.click(
-      await slot.findByRole("button", { name: "Delete folder Pult" }),
+      await slot.findByRole("button", { name: "Delete folder pult" }),
     );
     await slot.findByText(
       "Could not load the folder's contents: projects unavailable",
@@ -1273,7 +1273,7 @@ describe("Manage folders", () => {
     });
     fireEvent.mouseDown(await slot.findByRole("tab", { name: "Folders" }));
     fireEvent.click(
-      await slot.findByRole("button", { name: "Delete folder Pult" }),
+      await slot.findByRole("button", { name: "Delete folder pult" }),
     );
     await slot.findByText(
       "1 project and 1 subfolder move to the top level. No tasks are deleted.",
@@ -1283,7 +1283,7 @@ describe("Manage folders", () => {
     projectsUnavailable = true;
     await slot.behavior.experimental_invalidateRpc([PROJECTS_TAG]);
     fireEvent.click(
-      await slot.findByRole("button", { name: "Delete folder Pult" }),
+      await slot.findByRole("button", { name: "Delete folder pult" }),
     );
     await slot.findByText(
       "Could not load the folder's contents: projects unavailable",
