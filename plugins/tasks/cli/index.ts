@@ -74,7 +74,7 @@ const PROJECT_OPTION = {
   type: "string",
   placeholder: "prefix-or-id",
   description:
-    "Tracker project prefix or id such as ABC, never a pult project id (proj_...); run Pult tasks project list",
+    "Tracker project prefix or id such as ABC, never a pult project id (proj_...); run pult tasks project list",
 } as const;
 
 const REQUIRED_PROJECT_OPTION = {
@@ -280,7 +280,7 @@ function pultProjectIdHint(
   if (linked.length === 1 && first) {
     return `${address} is a pult project id; its tracker project is ${first.prefix} — re-run with --project ${first.prefix}`;
   }
-  return `${address} is a pult project id, but --project takes a tracker project prefix or id; run Pult tasks project list`;
+  return `${address} is a pult project id, but --project takes a tracker project prefix or id; run pult tasks project list`;
 }
 
 async function resolveProject(
@@ -324,7 +324,7 @@ async function defaultProject(
   );
   if (matches.length === 0) {
     throw new CliError(
-      `no tracker project is linked to Pult project ${ctx.projectId}; pass --project or link one with Pult tasks project update`,
+      `no tracker project is linked to Pult project ${ctx.projectId}; pass --project or link one with pult tasks project update`,
       { code: "project_not_linked" },
     );
   }
@@ -364,7 +364,7 @@ async function requiredProject(
     code: "missing_required",
     hint: suggestion
       ? `this thread's pult project ${ctx.projectId} is linked to tracker project ${suggestion.prefix}; re-run with --project ${suggestion.prefix}`
-      : "pass a tracker project prefix or id; run Pult tasks project list to see them",
+      : "pass a tracker project prefix or id; run pult tasks project list to see them",
   });
 }
 
@@ -652,7 +652,7 @@ function groupCommand(
     description: [
       "Subcommands:",
       ...subcommands.map(
-        ([name, text]) => `  Pult tasks ${group} ${name.padEnd(width)}  ${text}`,
+        ([name, text]) => `  pult tasks ${group} ${name.padEnd(width)}  ${text}`,
       ),
     ].join("\n"),
     positionals: [
@@ -2111,7 +2111,7 @@ export function registerTasksCli(
           positionals: [
             {
               name: "attachment-id",
-              description: "Attachment ULID from Pult tasks attachment list",
+              description: "Attachment ULID from pult tasks attachment list",
               required: true,
             },
           ],
@@ -2193,7 +2193,7 @@ export function registerTasksCli(
           positionals: [
             {
               name: "attachment-id",
-              description: "Attachment ULID from Pult tasks attachment list",
+              description: "Attachment ULID from pult tasks attachment list",
               required: true,
             },
           ],
@@ -2589,7 +2589,7 @@ export function registerTasksCli(
               required: true,
               placeholder: "name-or-id",
               description:
-                "Dispatch preset name or id; run Pult tasks preset list to see them",
+                "Dispatch preset name or id; run pult tasks preset list to see them",
             },
             instructions: {
               type: "string",

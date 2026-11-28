@@ -8,8 +8,8 @@ const docsDir = join(dirname(fileURLToPath(import.meta.url)), "docs");
 
 const USAGE = [
   "Usage:",
-  "  Pult docs search <query...>   Search the bundled docs and print matching lines",
-  "  Pult docs last                Show the cached last search",
+  "  pult docs search <query...>   Search the bundled docs and print matching lines",
+  "  pult docs last                Show the cached last search",
 ].join("\n");
 
 const DOC_FILE_PATTERN = /^[a-z0-9-]+\.md$/;
@@ -78,12 +78,12 @@ export default async function plugin(pult: BbPluginApi) {
       {
         name: "search",
         summary: "Search the docs and print matching lines",
-        usage: "Pult docs search <query...>",
+        usage: "pult docs search <query...>",
       },
       {
         name: "last",
         summary: "Show the cached last search",
-        usage: "Pult docs last",
+        usage: "pult docs last",
       },
     ],
     async run(argv) {

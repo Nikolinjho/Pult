@@ -2490,7 +2490,7 @@ describe("workflow service policy integration", () => {
     expect(text).toContain(run.id);
     expect(text).toContain("failed");
     expect(text).toContain("[truncated]");
-    expect(text).toContain(`Pult workflows status ${run.id}`);
+    expect(text).toContain(`pult workflows status ${run.id}`);
     expect(text).not.toContain("�");
   });
 });

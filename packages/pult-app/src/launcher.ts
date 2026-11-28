@@ -3904,7 +3904,7 @@ async function runStopCommand(args: { dataDir: string }): Promise<void> {
 
   if (result.kind === "still-running") {
     process.stderr.write(
-      `pult (pid ${String(runtimeFile.pid)}) did not stop, even after SIGKILL.\n`,
+      `Pult (pid ${String(runtimeFile.pid)}) did not stop, even after SIGKILL.\n`,
     );
     process.exitCode = 1;
     return;

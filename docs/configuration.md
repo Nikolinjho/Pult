@@ -493,7 +493,7 @@ turn running, and `user` otherwise.
 Resume interrupted threads after a restart is available in Settings → General (default off). Toggle it with `pult settings general resumeThreadsAfterRestart true` or `false`, or through the SDK’s `system.updateGeneralSettings`. Existing experiment opt-ins are preserved.
 
 - `resumeThreadsAfterRestart` resumes threads a
-  restart cut off. When a machine's daemon comes back as a new process (pult
+  restart cut off. When a machine's daemon comes back as a new process (Pult
   quit, crashed, or updated, or the machine restarted), the server marks the
   turns it was running as interrupted (`host-daemon-restarted`) and the
   background tasks it was tracking as stopped, as before, and then queues a
@@ -913,7 +913,7 @@ the SDK and CLI, and machine credentials cannot change it. Read it with
 **Machine server access.** `machineServerUrl` (Settings → Machines → Server URL
 reachable by machines; HTTP or HTTPS without embedded credentials) falls back
 to `PULT_EXTERNAL_URL` when unset. `defaultMachineAccess` selects the access
-provider; unset selects the provider of the earliest-installed plugin (pult
+provider; unset selects the provider of the earliest-installed plugin (Pult
 connect unless it was removed), `tailscale` uses the Tailscale plugin's Serve
 address, and `direct` (Manual) uses your own URL.
 An explicit provider must be installed and available. Set them with

@@ -283,8 +283,8 @@ describe("github plugin RPC behavior", () => {
 
     const help = await harness.runCli(["--help"]);
     expect(help.exitCode).toBe(0);
-    expect(help.stdout).toContain("Pult github issues");
-    expect(help.stdout).toContain("Pult github sync");
+    expect(help.stdout).toContain("pult github issues");
+    expect(help.stdout).toContain("pult github sync");
   });
 
   it("rejects a malformed repository or item number when starting work", async () => {

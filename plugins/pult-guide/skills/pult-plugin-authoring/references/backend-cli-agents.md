@@ -190,7 +190,7 @@ pult.agents.registerTool({
 });
 
 // All tools and manifest skills are static registrations. configure() only
-// selects this plugin's own ids when PULT resolves a thread/session config.
+// selects this plugin's own ids when Pult resolves a thread/session config.
 pult.agents.configure((context) => ({
   tools: context.provider.id === "codex" ? ["docs_search"] : [],
   skills: context.project.kind === "standard" ? ["repo-conventions"] : [],

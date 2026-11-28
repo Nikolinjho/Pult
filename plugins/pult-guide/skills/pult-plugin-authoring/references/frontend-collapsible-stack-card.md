@@ -8,7 +8,7 @@ Pult's own cards.
 Props are `{ label, title, icon, isActive, dismiss?, children }`. `label`
 names the card and its toggle; the header shows `icon` and `title` and toggles
 `children`, and the card starts collapsed. `isActive` picks Pult's working style
-over the muted one. `dismiss` is `{ label, failureMessage, onDismiss }`: pult
+over the muted one. `dismiss` is `{ label, failureMessage, onDismiss }`: Pult
 disables the button with a spinner until `onDismiss()` settles and toasts the
 error, falling back to `failureMessage`.
 

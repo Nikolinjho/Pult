@@ -630,7 +630,7 @@ export function createServerMoveCoordinator(
       move,
       "update-target",
       "done",
-      `pult ${pultApp.version} will be installed on ${targetName}`,
+      `Pult ${pultApp.version} will be installed on ${targetName}`,
     );
   }
 

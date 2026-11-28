@@ -13,7 +13,7 @@ function scriptJson(html: string): unknown {
 
 describe("app shell serving", () => {
   const shellHtml =
-    "<!doctype html><html><head><title>pult</title></head><body><p>build-a</p></body></html>";
+    "<!doctype html><html><head><title>Pult</title></head><body><p>build-a</p></body></html>";
   let dir: string;
   let app: Hono;
   let shellHead: string;
@@ -34,7 +34,7 @@ describe("app shell serving", () => {
       expect(res.headers.get("cache-control")).toBe("no-cache");
       expect(res.headers.get("etag")).toMatch(/^W\/"[0-9a-f]{32}"$/u);
       expect(await res.text()).toBe(
-        '<!doctype html><html><head><title>pult</title><meta name="pult-test" content="one"></head><body><p>build-a</p></body></html>',
+        '<!doctype html><html><head><title>Pult</title><meta name="pult-test" content="one"></head><body><p>build-a</p></body></html>',
       );
     }
   });
@@ -80,7 +80,7 @@ describe("app shell serving", () => {
     const oldEtag = first.headers.get("etag") ?? "";
 
     const nextBuild =
-      "<!doctype html><html><head><title>pult</title></head><body><p>build-b</p></body></html>";
+      "<!doctype html><html><head><title>Pult</title></head><body><p>build-b</p></body></html>";
     await writeFile(join(dir, "index.html"), nextBuild);
 
     const res = await app.request("/", {
@@ -112,7 +112,7 @@ describe("app shell serving", () => {
     const html = await (await app.request("/")).text();
 
     expect(html).toBe(
-      `<!doctype html><html><head><title>pult</title>${shellHead}</head><body><p>build-a</p></body></html>`,
+      `<!doctype html><html><head><title>Pult</title>${shellHead}</head><body><p>build-a</p></body></html>`,
     );
     expect(scriptJson(html)).toEqual({
       plugins: [{ id: "p", name: "$' $& $$ $` cost" }],

@@ -30,7 +30,7 @@ reservation and bills whichever is higher. One or zero choices use the
 default without adding a composer chip; multiple choices share one chip. Agents
 can run
 `pult modal image show > Dockerfile`, edit the file, then run `pult modal image set
---file ./Dockerfile`. `Pult modal image reset` restores the bundled default.
+--file ./Dockerfile`. `pult modal image reset` restores the bundled default.
 Append `--json` for structured output. File paths resolve from the CLI directory
 on the current thread's host, or the server machine without thread context.
 Typed RPCs `image.definition`, `image.set({dockerfile})`, and `image.reset`

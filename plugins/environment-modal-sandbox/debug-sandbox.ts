@@ -59,7 +59,7 @@ export function debugSandbox(
     const stored = await pult.storage.kv.get<unknown>(`debug/${sandboxId}`);
     if (stored === undefined)
       throw new Error(
-        "Unknown debug sandbox; use an ID returned by Pult modal sandbox run",
+        "Unknown debug sandbox; use an ID returned by pult modal sandbox run",
       );
     const record = recordSchema.parse(stored);
     const { client } = await resolve();

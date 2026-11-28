@@ -193,7 +193,7 @@ when it sees them.
 
 `pult pool parent` reports the detected parent, the current mode, and which
 providers the parent can serve. `pult pool parent proxy` and `pult pool parent
-isolate` set the mode; `Pult pool config` shows it as `parentMode`.
+isolate` set the mode; `pult pool config` shows it as `parentMode`.
 
 In `proxy` mode the nested server runs its own hub and mints its own machine
 tokens, forwarding pooled traffic upstream with the parent's token, so the

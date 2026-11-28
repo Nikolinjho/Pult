@@ -798,7 +798,7 @@ describe("MachinesSettingsSection", () => {
         hostId: offlineHost.id,
       });
     });
-    expect(await screen.findByText(/X-PULT-Enrollment: bbde_test/)).toBeDefined();
+    expect(await screen.findByText(/X-Pult-Enrollment: bbde_test/)).toBeDefined();
     expect(
       await screen.findByText("Waiting for the machine to reconnect…"),
     ).toBeDefined();

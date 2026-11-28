@@ -804,7 +804,7 @@ describe("provider retry plugin", () => {
     const missing = await host.harness.runCli(["cancel"]);
     expect(missing.exitCode).toBe(2);
     expect(missing.stderr).toContain(
-      "A thread id is required: Pult provider-retry cancel <thread-id>",
+      "A thread id is required: pult provider-retry cancel <thread-id>",
     );
     await host.harness.dispose();
   });
@@ -814,7 +814,7 @@ describe("provider retry plugin", () => {
     await plugin(host.pult);
 
     const help = (await host.harness.runCli(["retry", "--help"])).stdout;
-    expect(help).toContain("Pult provider-retry retry");
+    expect(help).toContain("pult provider-retry retry");
     expect(help).toContain("[<thread-id>]");
 
     const stray = await host.harness.runCli(["retry", THREAD_ID, "extra"]);

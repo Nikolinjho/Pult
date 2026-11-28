@@ -276,14 +276,14 @@ describe("plugin CLI commands (pult.cli.register + endpoints + skill + logs)", (
         id: "acme",
         argv: ["throw"],
         code: "command_failed",
-        message: "Pult acme failed: kaboom",
+        message: "pult acme failed: kaboom",
       },
       {
         id: "acme",
         argv: ["malformed"],
         code: "command_failed",
         message:
-          "Pult acme failed: cli run() must return { exitCode: number, stdout?, stderr? }",
+          "pult acme failed: cli run() must return { exitCode: number, stdout?, stderr? }",
       },
       {
         id: "bare",

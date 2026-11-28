@@ -36,4 +36,4 @@ External account changes use authorized disposable targets.
 
 ## Maintenance notes
 
-- Use Pult instructions get|set|clear, or explicit pult plugin run custom-instructions get|set|clear. Settings route is /settings/plugins/custom-instructions. Source: `plugins/custom-instructions/server.ts:73`.
+- Use pult instructions get|set|clear, or explicit pult plugin run custom-instructions get|set|clear. Settings route is /settings/plugins/custom-instructions. Source: `plugins/custom-instructions/server.ts:73`.

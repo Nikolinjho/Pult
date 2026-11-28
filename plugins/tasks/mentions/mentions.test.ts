@@ -172,14 +172,14 @@ describe("@task mention provider", () => {
       );
       expect(context).toContain("MEN-2 · Verify mention output — Done");
       expect(context).toMatch(/- 01[0-9A-HJKMNP-TV-Z]{24} · acceptance\.md/);
-      expect(context).toContain("Fetch with: Pult tasks attachment get ");
+      expect(context).toContain("Fetch with: pult tasks attachment get ");
       expect(context).toContain("Sawyer · User");
       expect(context).toContain("thr_worker · Mention worker · Working");
       expect(context).toContain(
         "You can act on this task with the Pult tasks CLI.",
       );
       expect(context).toContain(
-        "first run: Pult tasks attach MEN-1 (attaches THIS thread so the task shows you as working)",
+        "first run: pult tasks attach MEN-1 (attaches THIS thread so the task shows you as working)",
       );
       expect(context).toContain("pult tasks comment MEN-1 --body ...");
       expect(context).toContain("pult tasks update MEN-1 --status ...");

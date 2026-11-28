@@ -19,7 +19,7 @@ body:
       label: Versions and environment
       description: Pult version and install method (desktop app, npx, install.sh, source commit); OS; Node if from source; provider + provider CLI version if an agent is involved; anything unusual (remote machine, Connect, worktree env, custom ports/data dir).
       placeholder: |
-        - pult 0.38.0 (desktop app), macOS 26
+        - Pult 0.38.0 (desktop app), macOS 26
         - claude-code, claude 2.1.x
         - worktree environment, Pult Connect paired
     validations:

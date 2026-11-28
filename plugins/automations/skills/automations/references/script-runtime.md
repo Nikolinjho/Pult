@@ -64,11 +64,11 @@ available unchanged in run output.
 The plugin injects these variables:
 
 ```text
-PULT_SERVER_URL          The PULT server API base URL
+PULT_SERVER_URL          The Pult server API base URL
 PULT_PROJECT_ID          The automation project
 PULT_AUTOMATION_ID       The automation ID
 PULT_AUTOMATION_RUN_ID   The run ID
-PULT_CLI                 The absolute PULT CLI path, when available
+PULT_CLI                 The absolute Pult CLI path, when available
 ```
 
 The plugin does not inject `PULT_ENVIRONMENT_ID` or `PULT_HOST_DAEMON_PORT`.

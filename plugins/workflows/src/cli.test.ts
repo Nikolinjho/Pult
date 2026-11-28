@@ -99,7 +99,7 @@ describe("workflows CLI argument validation", () => {
       const result = await harness.runCli(argv);
 
       expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain("Pult workflows history");
+      expect(result.stdout).toContain("pult workflows history");
       expect(result.stderr).toBe("");
     },
   );

@@ -223,7 +223,7 @@ focusing a composer costs no request. A character is a mention trigger or a comm
 when a plugin mention provider claims `$`, `$` opens the mention menu.
 Every type in the contract is public: mentions, attachments and history use
 the `useComposer()` shapes, and suggestions carry the mention to insert plus
-per-kind display fields. Pult's composer works in these types throughout. pult
+per-kind display fields. Pult's composer works in these types throughout. Pult
 reaches a composer only through the editor it hands to
 `experimental_ComposerRoot`.
 

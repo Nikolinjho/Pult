@@ -19,7 +19,7 @@ import {
 const spec = {
   month: "November 2026",
   ym: "2026_11",
-  from: "pult <updates@mail.getbb.app>",
+  from: "Pult <updates@mail.getbb.app>",
   reply_to: "support@terragonlabs.com",
   subject: "New in Pult in November: one theme and another",
   preview: "Plus: a third theme.",

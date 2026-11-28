@@ -272,7 +272,7 @@ const JSON_OPTION_DESCRIPTION =
   "Report failures as a JSON envelope on stdout; command output is always JSON";
 const RUN_ID_POSITIONAL = {
   name: "run-id",
-  description: "Workflow run ID returned by Pult workflows run",
+  description: "Workflow run ID returned by pult workflows run",
   required: true,
 } as const;
 const SOURCE_OPTIONS = {

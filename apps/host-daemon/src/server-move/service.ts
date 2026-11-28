@@ -1377,7 +1377,7 @@ export class ServerMoveService {
     await this.download({
       moveId: command.moveId,
       step: "update-target",
-      label: `pult ${pultApp.version}`,
+      label: `Pult ${pultApp.version}`,
       downloadPath: pultApp.downloadPath,
       destinationPath: tarballPath,
       sha256: pultApp.sha256,

@@ -175,7 +175,7 @@ describe("public host management", () => {
       );
       expect(release).not.toHaveBeenCalled();
       const credentialOf = (command: string) =>
-        /X-PULT-Enrollment: ([^']+)/u.exec(command)?.[1] ?? "";
+        /X-Pult-Enrollment: ([^']+)/u.exec(command)?.[1] ?? "";
       const credential = credentialOf(prepared.command);
       expect(credential).toMatch(/^bbde_/u);
 

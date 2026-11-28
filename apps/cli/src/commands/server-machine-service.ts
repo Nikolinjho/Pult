@@ -135,7 +135,7 @@ async function stopLocalPult(
   }
   if (result.kind === "still-running") {
     throw new Error(
-      `pult (pid ${String(runtime.pid)}) did not stop, even after SIGKILL.`,
+      `Pult (pid ${String(runtime.pid)}) did not stop, even after SIGKILL.`,
     );
   }
   await clearOwnPultAppRuntimeFile({ dataDir, pid: runtime.pid });

@@ -97,7 +97,7 @@ describe("custom instructions plugin", () => {
     await plugin(pult);
 
     const help = (await harness.runCli(["set", "--help"])).stdout;
-    expect(help).toContain("Pult instructions set");
+    expect(help).toContain("pult instructions set");
     expect(help).toContain("at most 4096 characters");
 
     const dashed = await harness.runCli(["set", "--", "-n", "no flags here"]);

@@ -88,7 +88,7 @@ describe("Pult tasks CLI", () => {
     await plugin(pult);
 
     expect(stdout(await harness.runCli(["--help"]))).toContain(
-      "Pult tasks seed-demo          Create sample folders, projects, labels, tasks, and comments",
+      "pult tasks seed-demo          Create sample folders, projects, labels, tasks, and comments",
     );
     await expect(harness.runCli(["seed-demo"])).resolves.toMatchObject({
       exitCode: 1,
@@ -462,7 +462,7 @@ describe("Pult tasks CLI", () => {
       "--parent and --no-parent cannot be combined",
     );
     expect(conflicting.stderr).toContain(
-      "Usage:\n  Pult tasks update <key-or-id>",
+      "Usage:\n  pult tasks update <key-or-id>",
     );
     await expect(harness.runCli(["update", "REL-3"])).resolves.toEqual({
       exitCode: 1,
@@ -743,7 +743,7 @@ describe("Pult tasks CLI", () => {
       exitCode: 1,
       stdout: "",
       stderr:
-        "no tracker project is linked to Pult project proj_missing; pass --project or link one with Pult tasks project update\n",
+        "no tracker project is linked to Pult project proj_missing; pass --project or link one with pult tasks project update\n",
     });
 
     await harness.dispose();
@@ -1309,7 +1309,7 @@ describe("Pult tasks CLI", () => {
     );
 
     expect(stdout(await harness.runCli(["--help"]))).toContain(
-      "Pult tasks detach             Detach an agent thread from a task",
+      "pult tasks detach             Detach an agent thread from a task",
     );
 
     stdout(
@@ -2157,7 +2157,7 @@ describe("Pult tasks CLI", () => {
 
     const top = await harness.runCli(["--help"]);
     expect(top).toMatchObject({ exitCode: 0, stderr: "" });
-    expect(top.stdout).toContain("Pult tasks list               List and filter");
+    expect(top.stdout).toContain("pult tasks list               List and filter");
 
     const statusHelp = stdout(await harness.runCli(["status", "--help"]));
     expect(statusHelp).toContain("Plugin health only");
@@ -2177,8 +2177,8 @@ describe("Pult tasks CLI", () => {
     expect(createHelp).toContain("At most one of:");
 
     const groupHelp = stdout(await harness.runCli(["preset", "--help"]));
-    expect(groupHelp).toContain("Pult tasks preset list");
-    expect(groupHelp).toContain("Pult tasks preset delete");
+    expect(groupHelp).toContain("pult tasks preset list");
+    expect(groupHelp).toContain("pult tasks preset delete");
 
     for (const group of [
       "project",
@@ -2189,12 +2189,12 @@ describe("Pult tasks CLI", () => {
     ]) {
       const help = await harness.runCli([group, "--help"]);
       expect(help.exitCode, group).toBe(0);
-      expect(help.stdout, group).toContain(`Pult tasks ${group} `);
+      expect(help.stdout, group).toContain(`pult tasks ${group} `);
     }
 
     const bareGroup = await harness.runCli(["preset"]);
     expect(bareGroup.exitCode).toBe(1);
-    expect(bareGroup.stdout).toContain("Pult tasks preset show");
+    expect(bareGroup.stdout).toContain("pult tasks preset show");
 
     const unknownSubcommand = await harness.runCli(["preset", "bogus"]);
     expect(unknownSubcommand.exitCode).toBe(1);
@@ -2226,7 +2226,7 @@ describe("Pult tasks CLI", () => {
     expect(unknownOption).toMatchObject({ exitCode: 1, stdout: "" });
     expect(unknownOption.stderr).toContain("unknown option '--lim'");
     expect(unknownOption.stderr).toContain("(Did you mean --limit?)");
-    expect(unknownOption.stderr).toContain("Usage:\n  Pult tasks list");
+    expect(unknownOption.stderr).toContain("Usage:\n  pult tasks list");
 
     const strayTitle = await harness.runCli([
       "create",
@@ -2280,9 +2280,9 @@ describe("Pult tasks CLI", () => {
       "missing required arguments: <key-or-id>",
     );
     expect(missingKey.stderr).toContain(
-      "Usage:\n  Pult tasks attach <key-or-id>",
+      "Usage:\n  pult tasks attach <key-or-id>",
     );
-    expect(missingKey.stderr).not.toContain("Pult tasks project create");
+    expect(missingKey.stderr).not.toContain("pult tasks project create");
 
     await harness.dispose();
   });
@@ -2330,7 +2330,7 @@ describe("Pult tasks CLI", () => {
       "project not found: proj_unknown",
     );
     expect(unknownPultProject.stderr).toContain("is a pult project id");
-    expect(unknownPultProject.stderr).toContain("Pult tasks project list");
+    expect(unknownPultProject.stderr).toContain("pult tasks project list");
 
     const linkedPultProject = await harness.runCli([
       "list",

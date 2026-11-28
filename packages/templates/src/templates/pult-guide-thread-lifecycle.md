@@ -59,7 +59,7 @@ Lifecycle:
 
   With the `resumeThreadsAfterRestart` general setting, a
   turn cut off because a machine's daemon came back as a new process (Pult quit,
-  crashed, updated, or the machine restarted) gets a retry with reason "pult
+  crashed, updated, or the machine restarted) gets a retry with reason "Pult
   restarted", sent a few seconds later. So does an idle thread whose
   background work, such as a background command it was waiting on, the
   restart stopped. Its queue row reads "Resume after Pult restarted". The retry
@@ -88,7 +88,7 @@ Lifecycle:
   place. Use `thread stop` to end a run now.
 
   `thread stop` preserves the thread history, metadata, environment, and future
-  resume behavior. It stops active work and releases an idle agent runtime (pult
+  resume behavior. It stops active work and releases an idle agent runtime (Pult
   also releases a runtime on its own after 30 idle minutes).
   The command succeeds when no runtime is loaded. Archive a finished hidden
   worker first, then stop it to release memory promptly. A stop that only

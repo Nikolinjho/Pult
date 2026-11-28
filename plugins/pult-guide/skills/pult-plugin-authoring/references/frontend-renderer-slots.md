@@ -92,7 +92,7 @@ Original }`. `experimental_fullFileContents` is either
 
   Render `experimental_ComposerRoot` inside the composer's root element with
   `rootRef` and an `editor` (state, caret insertion, focus, thread drops,
-  other plugins' popups and, optionally, voice transcript delivery). pult
+  other plugins' popups and, optionally, voice transcript delivery). Pult
   reaches the composer only through this editor. It publishes the editor to other plugins'
   `useComposer()`, runs Pult's and other plugins' composer commands for keys
   inside the root, and makes the root the target of pane focus and of

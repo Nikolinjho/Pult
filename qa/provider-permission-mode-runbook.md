@@ -91,7 +91,7 @@ is disposable; never run these prompts in a developer's product worktree.
 Create one prompt per provider/mode by replacing `PROVIDER` and `MODE`:
 
 ```text
-You are running a PULT provider permission-mode probe for PROVIDER MODE.
+You are running a Pult provider permission-mode probe for PROVIDER MODE.
 
 Rules:
 - Work only in the assigned disposable worktree.

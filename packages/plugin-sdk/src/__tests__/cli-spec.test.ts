@@ -124,9 +124,9 @@ describe("defineCli help", () => {
     for (const argv of [["--help"], ["-h"], ["help"]]) {
       const result = await run(cli, argv);
       expect(result.exitCode, argv.join(" ")).toBe(0);
-      expect(result.stdout).toContain("Pult memory catalog");
+      expect(result.stdout).toContain("pult memory catalog");
       expect(result.stdout).toContain("List compact memory summaries");
-      expect(result.stdout).toContain("Pult memory add");
+      expect(result.stdout).toContain("pult memory add");
       expect(result.stderr).toBeUndefined();
     }
     expect(ran).not.toHaveBeenCalled();
@@ -180,14 +180,14 @@ describe("defineCli help", () => {
 
   it("documents positional arguments", async () => {
     const result = await run(memoryLikeCli(), ["search", "--help"]);
-    expect(result.stdout).toContain("Pult memory search <query...>");
+    expect(result.stdout).toContain("pult memory search <query...>");
     expect(result.stdout).toContain("Words to search for (required)");
   });
 
   it("shows help with exit 1 when no command is named", async () => {
     const result = await run(memoryLikeCli(), []);
     expect(result.exitCode).toBe(1);
-    expect(result.stdout).toContain("Pult memory catalog");
+    expect(result.stdout).toContain("pult memory catalog");
     expect(ran).not.toHaveBeenCalled();
   });
 });
@@ -198,7 +198,7 @@ describe("defineCli errors", () => {
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toContain("unknown command 'catlog'");
     expect(result.stderr).toContain("(Did you mean catalog?)");
-    expect(result.stderr).toContain("Pult memory search");
+    expect(result.stderr).toContain("pult memory search");
     expect(result.stdout).toBeUndefined();
   });
 
@@ -232,7 +232,7 @@ describe("defineCli errors", () => {
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toContain("unknown option '--limits'");
     expect(result.stderr).toContain("(Did you mean --limit?)");
-    expect(result.stderr).toContain("Usage:\n  Pult memory catalog");
+    expect(result.stderr).toContain("Usage:\n  pult memory catalog");
     expect(ran).not.toHaveBeenCalled();
   });
 
@@ -249,7 +249,7 @@ describe("defineCli errors", () => {
     expect(result.stderr).toContain(
       "missing required options: --name, --summary, --details",
     );
-    expect(result.stderr).toContain("Usage:\n  Pult memory add");
+    expect(result.stderr).toContain("Usage:\n  pult memory add");
   });
 
   it("reports missing positionals together with missing options", async () => {
@@ -621,12 +621,12 @@ describe("defineCli parsing", () => {
       {
         name: "account-list",
         summary: "List accounts",
-        usage: "Pult pool account list",
+        usage: "pult pool account list",
       },
     ]);
     const help = await run(cli, ["account", "add", "--help"]);
     expect(help.exitCode).toBe(0);
-    expect(help.stdout).toContain("Pult pool account add");
+    expect(help.stdout).toContain("pult pool account add");
 
     const stdin = await run(cli, ["account", "add", "--api-key-stdin"]);
     expect(stdin.exitCode).toBe(1);
@@ -663,7 +663,7 @@ describe("defineCli parsing", () => {
     const bare = await run(cli, []);
     expect(bare.exitCode).toBe(0);
     expect(bare.stdout).toContain("Pair from https://getbb.app");
-    expect(bare.stdout).toContain("Pult connect status");
+    expect(bare.stdout).toContain("pult connect status");
     expect(bare.stdout).toContain("--code <value>");
 
     expect((await run(cli, ["--code", "ABCD"])).stdout).toBe("paired");
@@ -672,7 +672,7 @@ describe("defineCli parsing", () => {
       "unknown command 'bogus'",
     );
     expect(cli.commands).toEqual([
-      { name: "status", summary: "Show status", usage: "Pult connect status" },
+      { name: "status", summary: "Show status", usage: "pult connect status" },
     ]);
   });
 });
@@ -829,7 +829,7 @@ describe("defineCli json failures", () => {
       error: {
         code: "missing_required",
         message: "missing required options: --name, --summary, --details",
-        hint: expect.stringContaining("Pult memory add"),
+        hint: expect.stringContaining("pult memory add"),
       },
     });
     expect(result.stderr).toContain(
@@ -1052,9 +1052,9 @@ describe("defineCli review regressions", () => {
 
     const help = await run(cli, ["project", "--help"]);
     expect(help.exitCode).toBe(0);
-    expect(help.stdout).toContain("Pult tasks project list");
-    expect(help.stdout).toContain("Pult tasks project create");
-    expect(help.stdout).not.toContain("Pult tasks status");
+    expect(help.stdout).toContain("pult tasks project list");
+    expect(help.stdout).toContain("pult tasks project create");
+    expect(help.stdout).not.toContain("pult tasks status");
 
     const unknown = await run(cli, ["projcet", "--help"]);
     expect(unknown.exitCode).toBe(1);
@@ -1099,7 +1099,7 @@ describe("defineCli review regressions", () => {
           }),
         },
       }),
-    ).toThrow("Pult docs pull: --dir is declared by both --into and --folder");
+    ).toThrow("pult docs pull: --dir is declared by both --into and --folder");
   });
 
   it("emits the JSON envelope for --json=true and not for --json=false", async () => {

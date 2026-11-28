@@ -717,17 +717,17 @@ describe("automations server plugin harness", () => {
 
     const topLevel = await harness.runCli(["--help"]);
     expect(topLevel.exitCode, topLevel.stderr).toBe(0);
-    expect(topLevel.stdout).toContain("Pult automation list");
-    expect(topLevel.stdout).toContain("Pult automation delete");
+    expect(topLevel.stdout).toContain("pult automation list");
+    expect(topLevel.stdout).toContain("pult automation delete");
 
     const perCommand = await harness.runCli(["runs", "--help"]);
     expect(perCommand.exitCode, perCommand.stderr).toBe(0);
-    expect(perCommand.stdout).toContain("Pult automation runs <automationId>");
+    expect(perCommand.stdout).toContain("pult automation runs <automationId>");
     expect(perCommand.stdout).toContain("--limit <1-200>");
 
     const bare = await harness.runCli([]);
     expect(bare.exitCode, bare.stderr).toBe(0);
-    expect(bare.stdout).toContain("Pult automation <command> [options]");
+    expect(bare.stdout).toContain("pult automation <command> [options]");
 
     await harness.dispose();
   });

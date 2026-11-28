@@ -489,7 +489,7 @@ function appendVersionItems(args: {
     args.items.push({
       id: "target-update",
       severity: "info",
-      title: `pult ${availability.version} will be installed on ${args.targetName}`,
+      title: `Pult ${availability.version} will be installed on ${args.targetName}`,
       detail: `The update stays on ${args.targetName} even if the move is cancelled.`,
     });
     return;

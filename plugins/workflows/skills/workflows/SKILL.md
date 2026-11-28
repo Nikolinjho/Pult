@@ -89,14 +89,14 @@ The agent tool accepts script, scriptPath, or name. The CLI accepts --script,
 After a successful agent-tool call, copy its previewDirective into the
 assistant response as one standalone line. Do not edit or repeat it.
 
-Use Pult workflows status for compact progress. Redirect bounded history pages
+Use pult workflows status for compact progress. Redirect bounded history pages
 into PULT_THREAD_STORAGE before inspection because history can contain full
 prompts and results.
 
 ## Quality check
 
 - The user explicitly requested workflow orchestration.
-- The source passes Pult workflows validate.
+- The source passes pult workflows validate.
 - Every explicit provider tuple exists in the live catalog.
 - Each phase name matches its meta entry.
 - Independent items use pipeline without an unnecessary barrier.

@@ -140,7 +140,7 @@ describe("AiServicesSettingsSection", () => {
     expect(
       await screen.findByRole("menuitem", { name: /^Codex/u }),
     ).toBeTruthy();
-    expect(screen.queryByRole("menuitem", { name: /^pult cloud/u })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: /^Pult cloud/u })).toBeNull();
     expect(screen.queryByRole("menuitem", { name: /^OpenRouter/u })).toBeNull();
     fireEvent.click(screen.getByRole("menuitem", { name: /^Off/u }));
 
@@ -166,7 +166,7 @@ describe("AiServicesSettingsSection", () => {
     );
     expect(
       await screen.findByText(
-        /Test: “Add a dark mode toggle” from pult cloud in 412 ms\./u,
+        /Test: “Add a dark mode toggle” from Pult cloud in 412 ms\./u,
       ),
     ).toBeTruthy();
   });

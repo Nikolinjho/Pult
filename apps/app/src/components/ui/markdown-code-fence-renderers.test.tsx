@@ -422,7 +422,7 @@ describe("code fence renderers in assistant messages", () => {
     expect(screen.getAllByTestId("zeta-fence")).toHaveLength(1);
     expect(view.container.textContent).toContain("{ contested }");
     expect(console.warn).toHaveBeenCalledWith(
-      '[plugin] code fence language "ui" claimed by multiple plugins (alpha, zeta); rendering PULT\'s code block',
+      '[plugin] code fence language "ui" claimed by multiple plugins (alpha, zeta); rendering Pult\'s code block',
     );
   });
 });
@@ -499,7 +499,7 @@ describe("buildCodeFenceRendererRegistry", () => {
     expect(registry.get("app")).toBe(alpha);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(
-      '[plugin] code fence language "ui" claimed by multiple plugins (alpha, zeta); rendering PULT\'s code block',
+      '[plugin] code fence language "ui" claimed by multiple plugins (alpha, zeta); rendering Pult\'s code block',
     );
   });
 });

@@ -1403,15 +1403,15 @@ describe("Account Pool plugin", () => {
     expect(loginCompleteHelp.stdout).toContain("--code-stdin");
     const topLevelHelp = await fixture.host.harness.behavior.runCli(["--help"]);
     expect(topLevelHelp.exitCode).toBe(0);
-    expect(topLevelHelp.stdout).toContain("Pult pool account refresh");
-    expect(topLevelHelp.stdout).toContain("Pult pool account login-poll");
+    expect(topLevelHelp.stdout).toContain("pult pool account refresh");
+    expect(topLevelHelp.stdout).toContain("pult pool account login-poll");
     const refreshHelp = await fixture.host.harness.behavior.runCli([
       "account",
       "refresh",
       "--help",
     ]);
     expect(refreshHelp.exitCode).toBe(0);
-    expect(refreshHelp.stdout).toContain("Pult pool account refresh <id>");
+    expect(refreshHelp.stdout).toContain("pult pool account refresh <id>");
     const list = await fixture.host.harness.behavior.runCli([
       "account",
       "list",
@@ -1595,7 +1595,7 @@ describe("Account Pool plugin", () => {
       error: {
         code: "missing_required",
         message: "missing required options: one of --login, --api-key",
-        hint: expect.stringContaining("Pult pool account add"),
+        hint: expect.stringContaining("pult pool account add"),
       },
     });
     expect(jsonEnvelope.stderr).toContain(
@@ -1607,7 +1607,7 @@ describe("Account Pool plugin", () => {
     });
     expect(bypassWithoutThread.exitCode).toBe(1);
     expect(bypassWithoutThread.stderr).toContain(
-      "This thread is thread-seven; re-run with Pult pool bypass thread-seven",
+      "This thread is thread-seven; re-run with pult pool bypass thread-seven",
     );
   });
 
@@ -2291,7 +2291,7 @@ describe("Account Pool plugin", () => {
     expect(fixture.host.harness.inspection.logEntries).toContainEqual({
       level: "warn",
       message:
-        "Account Pooler disabled with 1 recently routed thread on machines without a local Claude login. Run Pult pool status before disabling to inspect them.",
+        "Account Pooler disabled with 1 recently routed thread on machines without a local Claude login. Run pult pool status before disabling to inspect them.",
     });
   });
 

@@ -75,14 +75,14 @@ const DOCS_STATUS_DESCRIPTION = [
   "Exit 3: local and remote changes conflict.",
   "Exit 4: changes present.",
   "",
-  "Exit 4 is a successful status result. Review the output, then run Pult docs push separately.",
+  "Exit 4 is a successful status result. Review the output, then run pult docs push separately.",
 ].join("\n");
 
 const DEPRECATED_MUTATION_WARNING =
-  "Deprecated: direct Docs mutations will be removed; use Pult docs pull, edit local files, then Pult docs push.";
+  "Deprecated: direct Docs mutations will be removed; use pult docs pull, edit local files, then pult docs push.";
 
 const DEPRECATED_DELETION_WARNING =
-  "Deprecated: direct Docs mutations will be removed; use Pult docs pull, edit local files, then pult docs push --delete.";
+  "Deprecated: direct Docs mutations will be removed; use pult docs pull, edit local files, then pult docs push --delete.";
 
 const VAULT_OPTION = {
   type: "string",
@@ -2251,7 +2251,7 @@ export default async function plugin(
     const existing = await readSyncState(rootPath, hostId);
     if (!existing) {
       throw new Error(
-        `${SYNC_STATE_FILE} was not found; run Pult docs pull first`,
+        `${SYNC_STATE_FILE} was not found; run pult docs pull first`,
       );
     }
     if (args.vaultId && args.vaultId !== existing.state.vault.id) {
@@ -2919,7 +2919,7 @@ export default async function plugin(
         pull: cliCommand({
           summary: "Pull one file, a folder subtree, or a whole vault",
           description:
-            "Writes the scope into a workspace directory with a .pult-docs-state.json manifest. Edit the files with ordinary tools, then run Pult docs status and Pult docs push.",
+            "Writes the scope into a workspace directory with a .pult-docs-state.json manifest. Edit the files with ordinary tools, then run pult docs status and pult docs push.",
           suggestFor: ["fetch", "clone", "checkout"],
           positionals: [
             {
@@ -3065,7 +3065,7 @@ export default async function plugin(
         write: cliCommand({
           summary: "Deprecated: write a UTF-8 file directly",
           description:
-            "Use Pult docs pull, edit the files, then Pult docs push instead.",
+            "Use pult docs pull, edit the files, then pult docs push instead.",
           positionals: [
             {
               name: "path",
@@ -3101,7 +3101,7 @@ export default async function plugin(
         mkdir: cliCommand({
           summary: "Deprecated: create a folder directly",
           description:
-            "Use Pult docs pull, create the directory locally, then Pult docs push instead.",
+            "Use pult docs pull, create the directory locally, then pult docs push instead.",
           positionals: [
             {
               name: "path",
@@ -3126,7 +3126,7 @@ export default async function plugin(
         move: cliCommand({
           summary: "Deprecated: move a path directly",
           description:
-            "Use Pult docs pull, move the file locally, then pult docs push --delete instead.",
+            "Use pult docs pull, move the file locally, then pult docs push --delete instead.",
           positionals: [
             {
               name: "from",
@@ -3157,7 +3157,7 @@ export default async function plugin(
         remove: cliCommand({
           summary: "Deprecated: remove a file or directory directly",
           description:
-            "Use Pult docs pull, delete the file locally, then pult docs push --delete instead.",
+            "Use pult docs pull, delete the file locally, then pult docs push --delete instead.",
           aliases: ["rm"],
           positionals: [
             {
@@ -3229,8 +3229,8 @@ export default async function plugin(
         context:
           `Docs document (${vaultId}/${relativePath}):\nSHA-256: ${file.sha256}\n\n${file.content}` +
           (proposal
-            ? `\n\nDocs proposal metadata:\n${JSON.stringify(proposal)}\nUse Pult docs propose with this version and current document hash to propose a revision; do not push over the user's document.`
-            : "\n\nProposal version: none. Use Pult docs propose to suggest changes for approval."),
+            ? `\n\nDocs proposal metadata:\n${JSON.stringify(proposal)}\nUse pult docs propose with this version and current document hash to propose a revision; do not push over the user's document.`
+            : "\n\nProposal version: none. Use pult docs propose to suggest changes for approval."),
       };
     },
   });

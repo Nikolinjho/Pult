@@ -333,7 +333,7 @@ describe("configuration", () => {
     });
 
     const help = (await harness.behavior.runCli(["host", "--help"])).stdout;
-    expect(help).toContain("Pult concurrency-limit host");
+    expect(help).toContain("pult concurrency-limit host");
     expect(help).toContain("0 to 10000");
 
     const envelope = await harness.behavior.runCli([

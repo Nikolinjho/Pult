@@ -100,7 +100,7 @@ describe("scaffoldPlugin SDK dependency", () => {
       join(targetDir, "PLUGIN_OVERVIEW.md"),
       "utf8",
     );
-    expect(overview).toContain("Pult todo list");
+    expect(overview).toContain("pult todo list");
     expect(overview).toMatch(/^[^#]/u);
     expect([...overview].length).toBeGreaterThan(700);
     expect([...overview].length).toBeLessThanOrEqual(4000);
@@ -136,14 +136,14 @@ describe("scaffoldPlugin SDK dependency", () => {
     expect(server).toContain("pult plugin config scoped");
     expect(server).not.toContain("pult plugin config @acme/");
     expect(server).toContain('name: "scoped"');
-    expect(server).toContain("Pult scoped list");
+    expect(server).toContain("pult scoped list");
     const app = await readFile(join(targetDir, "app.tsx"), "utf8");
-    expect(app).toContain("Pult scoped add");
+    expect(app).toContain("pult scoped add");
     const skill = await readFile(
       join(targetDir, "skills", "example-todos", "SKILL.md"),
       "utf8",
     );
-    expect(skill).toContain("Pult scoped list");
+    expect(skill).toContain("pult scoped list");
     expect(skill).not.toContain("@acme/");
   });
 });

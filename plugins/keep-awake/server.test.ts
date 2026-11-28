@@ -370,7 +370,7 @@ describe("builtin Keep Awake server entry", () => {
     await plugin(host.pult);
 
     const help = (await host.harness.runCli(["hosts", "--help"])).stdout;
-    expect(help).toContain("Pult keep-awake hosts");
+    expect(help).toContain("pult keep-awake hosts");
     expect(help).toContain("<host-id...>");
 
     const envelope = await host.harness.runCli([

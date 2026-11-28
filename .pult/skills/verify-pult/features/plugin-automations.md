@@ -42,5 +42,5 @@ External account changes use authorized disposable targets.
 
 ## Maintenance notes
 
-- New automation and normal Edit with chat seed a thread composer. Use the chat workflow or Pult automation create/update for name/script/schedule/execution changes; do not require a general name/script/schedule form that this revision does not expose. Source: `plugins/automations/app.tsx:416; plugins/automations/app.tsx:464`.
+- New automation and normal Edit with chat seed a thread composer. Use the chat workflow or pult automation create/update for name/script/schedule/execution changes; do not require a general name/script/schedule form that this revision does not expose. Source: `plugins/automations/app.tsx:416; plugins/automations/app.tsx:464`.
 - Use --interpreter python3 (not python). Successful scripts with no output are recorded skipped with skipReason empty output and exitCode 0; they do not fabricate assistant messages. Source: `plugins/automations/src/cli.ts:219`.

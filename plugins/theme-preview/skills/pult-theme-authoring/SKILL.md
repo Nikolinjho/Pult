@@ -5,7 +5,7 @@ description: "Create or edit Pult color themes and inspect them in the Theme Pre
 
 # Authoring a pult theme
 
-A pult theme is one CSS file that overrides the app's CSS custom properties. pult
+A Pult theme is one CSS file that overrides the app's CSS custom properties. Pult
 discovers custom themes on disk and the **Theme Preview** panel shows every
 resolved token, its validation state, and an app mock that repaints as you
 edit. Work in a split: your agent thread on one side, Theme Preview on the

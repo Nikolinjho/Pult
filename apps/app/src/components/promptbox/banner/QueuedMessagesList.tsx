@@ -1744,7 +1744,7 @@ export function QueuedMessagesList({
               data-queued-messages-system-count=""
               className="shrink-0 text-2xs text-subtle-foreground"
             >
-              · {systemNoticeCount} from pult
+              · {systemNoticeCount} from Pult
             </span>
           )}
           {isExpanded ? null : (

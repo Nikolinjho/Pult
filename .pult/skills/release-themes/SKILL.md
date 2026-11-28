@@ -72,7 +72,7 @@ Read these fresh every run.
      reference](../monthly-release-email/references/graphics.md) describes. An
      off-by-default feature may be shown turned on, as a user who turned it on
      sees it; say so to the reviewer. Never use a screenshot of a real user's
-     pult.
+     Pult.
 5. **Opening** (if the caller needs one): one or two sentences saying directly
    what you can now do. They should read naturally, grouping related themes
    rather than listing one clause per theme. No lead-in like "Here's what

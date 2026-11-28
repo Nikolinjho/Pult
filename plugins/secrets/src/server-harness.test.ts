@@ -327,11 +327,11 @@ describe("secrets plugin server", () => {
       ok: false,
       error: {
         code: "missing_thread",
-        message: "Pult secret request must run from a pult thread.",
+        message: "pult secret request must run from a pult thread.",
       },
     });
     expect(result.stderr).toBe(
-      "Pult secret request must run from a pult thread.\n",
+      "pult secret request must run from a pult thread.\n",
     );
     expect(host.harness.pendingInteractions).toEqual([]);
   });
@@ -348,7 +348,7 @@ describe("secrets plugin server", () => {
       });
 
       expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain("Pult secret request");
+      expect(result.stdout).toContain("pult secret request");
       expect(host.harness.pendingInteractions).toEqual([]);
     },
   );

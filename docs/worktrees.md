@@ -92,7 +92,7 @@ Contract:
 ## Run setup with `.pult-env-setup.sh`
 
 Drop a file named `.pult-env-setup.sh` at the root of your project. If Pult finds
-one after an environment provider creates a path it owns (`ownsPath: true`), pult
+one after an environment provider creates a path it owns (`ownsPath: true`), Pult
 runs the script inside that path before handing the thread to the agent. Core
 owns this policy for every provider. Attaching a project checkout or personal
 workspace (`ownsPath: false`) does not run either hook. Provider-specific

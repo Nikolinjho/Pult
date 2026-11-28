@@ -159,7 +159,7 @@ describe("buildPluginApp", () => {
     const url = pathToFileURL(jsPath).href;
 
     await expect(import(/* @vite-ignore */ url)).rejects.toThrow(
-      /must be loaded by the PULT app/,
+      /must be loaded by the Pult app/,
     );
 
     (globalThis as { __bbPluginRuntime?: unknown }).__bbPluginRuntime = {

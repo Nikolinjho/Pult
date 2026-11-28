@@ -184,7 +184,7 @@ ${formatThreads(store.tasks.listTaskThreads(task.id))}
 
 ## Action contract
 
-You can act on this task with the Pult tasks CLI. If you begin working on it, first run: Pult tasks attach ${task.key} (attaches THIS thread so the task shows you as working). Comment substantive updates via pult tasks comment ${task.key} --body ... and set status via pult tasks update ${task.key} --status ...
+You can act on this task with the Pult tasks CLI. If you begin working on it, first run: pult tasks attach ${task.key} (attaches THIS thread so the task shows you as working). Comment substantive updates via pult tasks comment ${task.key} --body ... and set status via pult tasks update ${task.key} --status ...
 `;
 }
 

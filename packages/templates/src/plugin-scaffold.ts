@@ -1331,7 +1331,7 @@ A Pult plugin that keeps a todo list. It shows every surface a plugin can own:
 - \`app.tsx\` — the frontend: an **Example todos** page in the left sidebar
   (\`app.slots.navPanel\`) built from the vendored components.
 - \`skills/example-todos/SKILL.md\` — a skill that tells agents how to keep the list
-  with \`pult ${id}\`. PULT imports it into agent threads automatically.
+  with \`pult ${id}\`. Pult imports it into agent threads automatically.
 - \`PLUGIN_OVERVIEW.md\` — the store listing text: a longer version of
   \`pult.description\` that the plugin detail page shows under it. See
   [Store listing](#store-listing).
@@ -1376,7 +1376,7 @@ git installs) so people installing your plugin never need npm.
   \`.webp\` files.
 - \`engines.pult\` — supported Pult app version range.
 - \`engines.bbPluginSdk\` — the lowest plugin SDK you need (scaffold:
-  \`>=${PLUGIN_SDK_VERSION}\`). PULT reads this as a floor, not a ceiling: a later
+  \`>=${PLUGIN_SDK_VERSION}\`). Pult reads this as a floor, not a ceiling: a later
   SDK in the same major still loads your plugin.
 - \`dependencies\` — every package your source imports that Pult does not provide.
   \`pult plugin build\` inlines them into \`dist/\`, and git installs resolve this
@@ -1437,7 +1437,7 @@ pult plugin reload ${id}
 ## Types & API reference
 
 The plugin API ships as the npm package \`@pult/plugin-sdk\`, pinned to an
-exact version in \`devDependencies\` (\`${PLUGIN_SDK_VERSION}\` — the SDK of the PULT
+exact version in \`devDependencies\` (\`${PLUGIN_SDK_VERSION}\` — the SDK of the Pult
 that scaffolded this plugin). After \`npm install\`, the full surface is on disk
 at:
 

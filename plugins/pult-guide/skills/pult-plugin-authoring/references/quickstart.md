@@ -16,7 +16,7 @@ package out, it prints the manual `npm install --include=dev` step to run
 before `pult plugin build`.
 
 A plugin installed from `$PULT_THREAD_STORAGE` or from a pult-managed workspace
-(such as a thread's worktree) keeps working after Pult deletes that folder: pult
+(such as a thread's worktree) keeps working after Pult deletes that folder: Pult
 first copies it to `<dataDir>/plugins/<id>/preserved-source` and moves the
 install there. `pult plugin install` prints a `note:` line when this applies.
 Later edits belong in that copy.
@@ -118,7 +118,7 @@ the current engine values and the entries for its generated surfaces.
   persisted row's glyph is checked and what it falls back to is the
   presentation contract in `docs/provider-plugin-api.md` §3.
 - `engines.pult` — optional compatibility range checked at load and during
-  update selection against the Pult app version. Dev builds (pult `0.0.0`) skip
+  update selection against the Pult app version. Dev builds (Pult `0.0.0`) skip
   enforcing it and annotate that on check results.
 - `engines.bbPluginSdk` — optional SDK compatibility range. The scaffold uses
   the repository SDK version. Absent means a legacy manifest. Managed

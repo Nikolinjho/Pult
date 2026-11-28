@@ -919,16 +919,16 @@ describe("cli", () => {
     expect(await harness.runCli(["crash"])).toEqual({
       exitCode: 1,
       stdout: "",
-      stderr: "Pult docs failed: bad flag",
+      stderr: "pult docs failed: bad flag",
     });
     const machine = await harness.runCli(["crash", "--json"]);
     expect(machine).toMatchObject({
       exitCode: 1,
-      stderr: "Pult docs failed: bad flag",
+      stderr: "pult docs failed: bad flag",
     });
     expect(JSON.parse(machine.stdout)).toEqual({
       ok: false,
-      error: { code: "command_failed", message: "Pult docs failed: bad flag" },
+      error: { code: "command_failed", message: "pult docs failed: bad flag" },
     });
   });
 

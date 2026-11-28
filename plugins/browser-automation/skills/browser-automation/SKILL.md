@@ -11,7 +11,7 @@ take precedence over names; unknown or ambiguous names fail before opening a ses
 
 Choose `--backend local --headless --machine <host-id>` for headless Chrome on
 an enrolled host. Choose `--backend desktop --machine <host-id> --desktop
-<instance-id>` for a new desktop automation tab. Desktop tabs use the PULT
+<instance-id>` for a new desktop automation tab. Desktop tabs use the Pult
 browser's profile, including the user's signed-in cookies. Starting desktop
 control opens the side panel and selects the browser tab only if its thread is
 already focused. New or activated controller pages follow the same rule;

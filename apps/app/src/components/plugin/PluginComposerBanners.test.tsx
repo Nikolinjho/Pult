@@ -268,6 +268,6 @@ describe("ComposerBannersSlot", () => {
         draft,
       ),
     );
-    expect(view.container.textContent).toBe("Plugin rowPULT row");
+    expect(view.container.textContent).toBe("Plugin rowPult row");
   });
 });

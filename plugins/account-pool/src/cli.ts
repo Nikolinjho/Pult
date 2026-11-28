@@ -837,7 +837,7 @@ export function registerPoolCli(
                   ...(ctx.threadId === undefined
                     ? {}
                     : {
-                        hint: `This thread is ${ctx.threadId}; re-run with Pult pool bypass ${ctx.threadId}`,
+                        hint: `This thread is ${ctx.threadId}; re-run with pult pool bypass ${ctx.threadId}`,
                       }),
                 },
               );

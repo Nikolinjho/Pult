@@ -1137,7 +1137,7 @@ it("does not allocate debug compute when the image fails to build", async () => 
   test.backend.image.mockRejectedValueOnce(new Error("RUN command failed"));
   expect(await test.harness.behavior.runCli(["sandbox", "run"])).toMatchObject({
     exitCode: 1,
-    stderr: "Pult modal failed: RUN command failed",
+    stderr: "pult modal failed: RUN command failed",
   });
   expect(test.backend.creates).toHaveLength(0);
 });
@@ -1148,8 +1148,8 @@ describe("modal CLI surface", () => {
 
     const help = await test.harness.behavior.runCli(["--help"]);
     expect(help.exitCode).toBe(0);
-    expect(help.stdout).toContain("Pult modal machine inspect");
-    expect(help.stdout).toContain("Pult modal sandbox exec");
+    expect(help.stdout).toContain("pult modal machine inspect");
+    expect(help.stdout).toContain("pult modal sandbox exec");
 
     const commandHelp = await test.harness.behavior.runCli([
       "image",
@@ -1164,7 +1164,7 @@ describe("modal CLI surface", () => {
     ).toMatchObject({
       exitCode: 1,
       stderr: expect.stringContaining(
-        "Pult modal sandbox exec requires a command after --",
+        "pult modal sandbox exec requires a command after --",
       ),
     });
   });

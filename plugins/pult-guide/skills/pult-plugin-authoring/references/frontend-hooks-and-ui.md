@@ -260,7 +260,7 @@ composer.
   Pult. Import via the `@/*` alias: `import { Button } from
 "@/components/ui/button"` (tsconfig maps it; `pult plugin build` reads it).
 - Add more with stock shadcn tooling: `npx shadcn add @pult/select
-@pult/table` — the PULT registry carries the full stock set (~46 items:
+@pult/table` — the Pult registry carries the full stock set (~46 items:
   accordion, alert-dialog, calendar, chart, command, form, sheet, table,
   …), generated from the Pult app's own component source, so vendored code is
   version-matched to your Pult by construction. Edit the copies freely; they

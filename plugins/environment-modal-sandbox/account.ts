@@ -181,7 +181,7 @@ export function registerRpcAndCli(
           positionals: [
             {
               name: "sandbox-id",
-              description: "Debug sandbox started by Pult modal sandbox run",
+              description: "Debug sandbox started by pult modal sandbox run",
               required: true,
             },
           ],
@@ -190,10 +190,10 @@ export function registerRpcAndCli(
           async run(input, context) {
             if (input.passthrough.length === 0) {
               throw new PluginCliError(
-                "Pult modal sandbox exec requires a command after --",
+                "pult modal sandbox exec requires a command after --",
                 {
                   code: "missing_command",
-                  hint: "Write Pult modal sandbox exec <sandbox-id> -- bash -lc 'echo hi'.",
+                  hint: "Write pult modal sandbox exec <sandbox-id> -- bash -lc 'echo hi'.",
                 },
               );
             }
@@ -218,7 +218,7 @@ export function registerRpcAndCli(
           positionals: [
             {
               name: "sandbox-id",
-              description: "Debug sandbox started by Pult modal sandbox run",
+              description: "Debug sandbox started by pult modal sandbox run",
               required: true,
             },
           ],

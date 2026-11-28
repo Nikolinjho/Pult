@@ -473,7 +473,7 @@ describe("server move checks", () => {
       expect(byId.get("target-update")).toEqual({
         id: "target-update",
         severity: "info",
-        title: "pult 0.0.0-test will be installed on Desktop",
+        title: "Pult 0.0.0-test will be installed on Desktop",
         detail: "The update stays on Desktop even if the move is cancelled.",
       });
       expect(byId.get("managed-config-replaced")).toEqual({

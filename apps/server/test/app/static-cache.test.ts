@@ -147,7 +147,7 @@ describe("production static cache headers", () => {
     const staticDir = await mkdtemp(join(tmpdir(), "pult-server-shell-"));
     await writeFile(
       join(staticDir, "index.html"),
-      '<!doctype html><html><head><title>pult</title></head><body><script type="module" src="/assets/index-test.js"></script></body></html>',
+      '<!doctype html><html><head><title>Pult</title></head><body><script type="module" src="/assets/index-test.js"></script></body></html>',
     );
     const harness = await createTestAppHarness();
     const serverApp = createApp(harness.deps, { staticDir });

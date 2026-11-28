@@ -26,7 +26,7 @@ from a created thread row.
    compose `[role="textbox"]` with:
 
    ```text
-   Reply exactly: PULT verification complete. Do not use tools or change files.
+   Reply exactly: Pult verification complete. Do not use tools or change files.
    ```
 
 2. Capture the filled prompt and click **Submit (Enter)**. Wait for the URL
