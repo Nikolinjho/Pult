@@ -78,7 +78,7 @@ describe("workflow parser", () => {
   });
 
   it("rejects hidden controls and oversized UTF-8 source", () => {
-    expect(() => parseWorkflowSource(`${META}\nreturn "a\u200Pult";`)).toThrow(
+    expect(() => parseWorkflowSource(`${META}\nreturn "a\u200Bc";`)).toThrow(
       "hidden control character U+200B",
     );
     expect(() =>
