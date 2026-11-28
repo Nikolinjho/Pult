@@ -1,0 +1,306 @@
+{
+  "scenario": "p07-checkpoint-after-compact",
+  "transport": "cli",
+  "cliVersion": "2.1.332",
+  "events": [
+    {
+      "source": "hook",
+      "ms": -2490,
+      "event": "SessionStart",
+      "sessionId": "id-29",
+      "startSource": "resume"
+    },
+    {
+      "source": "hook",
+      "ms": 0,
+      "event": "UserPromptSubmit",
+      "sessionId": "id-29",
+      "promptId": "id-30",
+      "permissionMode": "auto",
+      "prompt": "List every code word I asked you to remember, comma separated, nothing else."
+    },
+    {
+      "source": "transcript",
+      "ms": 109,
+      "type": "file-history-snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 109,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-29",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "List every code word I asked you to remember, comma separated, nothing else."
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 109,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-29",
+      "attachmentType": "environment"
+    },
+    {
+      "source": "transcript",
+      "ms": 109,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-29",
+      "attachmentType": "deferred_tools_delta"
+    },
+    {
+      "source": "transcript",
+      "ms": 109,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-29",
+      "attachmentType": "mcp_instructions_delta"
+    },
+    {
+      "source": "transcript",
+      "ms": 109,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-29",
+      "attachmentType": "total_tokens_reminder"
+    },
+    {
+      "source": "transcript",
+      "ms": 109,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-29",
+      "attachmentType": "session_context"
+    },
+    {
+      "source": "transcript",
+      "ms": 109,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-29",
+      "attachmentType": "date"
+    },
+    {
+      "source": "transcript",
+      "ms": 109,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-29",
+      "attachmentType": "credential_org"
+    },
+    {
+      "source": "transcript",
+      "ms": 109,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-29",
+      "attachmentType": "remote_session_change"
+    },
+    {
+      "source": "transcript",
+      "ms": 109,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-29",
+      "attachmentType": "prompt_snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 109,
+      "type": "last-prompt",
+      "sessionId": "id-29"
+    },
+    {
+      "source": "transcript",
+      "ms": 109,
+      "type": "ai-title",
+      "sessionId": "id-29"
+    },
+    {
+      "source": "transcript",
+      "ms": 109,
+      "type": "mode",
+      "sessionId": "id-29"
+    },
+    {
+      "source": "transcript",
+      "ms": 109,
+      "type": "permission-mode",
+      "sessionId": "id-29"
+    },
+    {
+      "source": "transcript",
+      "ms": 109,
+      "type": "session-owner",
+      "sessionId": "id-29"
+    },
+    {
+      "source": "transcript",
+      "ms": 109,
+      "type": "atis-latch",
+      "sessionId": "id-29"
+    },
+    {
+      "source": "hook",
+      "ms": 1399,
+      "event": "Stop",
+      "sessionId": "id-29",
+      "promptId": "id-30",
+      "permissionMode": "auto",
+      "lastAssistantMessage": "PELICAN, WALRUS"
+    },
+    {
+      "source": "hook",
+      "ms": 1399,
+      "event": "MessageDisplay",
+      "sessionId": "id-29",
+      "promptId": "id-30",
+      "turnId": "id-31",
+      "messageId": "id-32",
+      "index": 0,
+      "final": true,
+      "delta": "PELICAN, WALRUS"
+    },
+    {
+      "source": "transcript",
+      "ms": 1484,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-29",
+      "messageId": "id-34",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "PELICAN, WALRUS"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 1484,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-29",
+      "attachmentType": "prompt_snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 1484,
+      "type": "system",
+      "subtype": "stop_hook_summary",
+      "entrypoint": "cli",
+      "sessionId": "id-29"
+    },
+    {
+      "source": "transcript",
+      "ms": 1484,
+      "type": "system",
+      "subtype": "turn_duration",
+      "entrypoint": "cli",
+      "sessionId": "id-29"
+    },
+    {
+      "source": "transcript",
+      "ms": 1484,
+      "type": "last-prompt",
+      "sessionId": "id-29"
+    },
+    {
+      "source": "transcript",
+      "ms": 1484,
+      "type": "ai-title",
+      "sessionId": "id-29"
+    },
+    {
+      "source": "transcript",
+      "ms": 1484,
+      "type": "mode",
+      "sessionId": "id-29"
+    },
+    {
+      "source": "transcript",
+      "ms": 1484,
+      "type": "permission-mode",
+      "sessionId": "id-29"
+    },
+    {
+      "source": "transcript",
+      "ms": 1484,
+      "type": "session-owner",
+      "sessionId": "id-29"
+    },
+    {
+      "source": "transcript",
+      "ms": 1484,
+      "type": "atis-latch",
+      "sessionId": "id-29"
+    },
+    {
+      "source": "transcript",
+      "ms": 2335,
+      "type": "file-history-snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 2335,
+      "type": "cost-state",
+      "sessionId": "id-29"
+    },
+    {
+      "source": "hook",
+      "ms": 2363,
+      "event": "SessionEnd",
+      "sessionId": "id-29",
+      "promptId": "id-33"
+    },
+    {
+      "source": "transcript",
+      "ms": 2442,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-29",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<local-command-caveat>The command below was run directly in Claude Code, not sent to you as a request, and its output goes straight to the user. It's recorded here as context for later messages.</local-command-caveat>"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 2442,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-29",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<command-name>/exit</command-name>\n            <command-message>exit</command-message>\n            <command-args></command-args>"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 2442,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-29",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<local-command-stdout>Bye!</local-command-stdout>"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "args": [
+      "--resume"
+    ]
+  }
+}

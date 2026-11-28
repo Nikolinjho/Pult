@@ -1,0 +1,26 @@
+{
+  "name": "p09-plan-mode",
+  "workspace": "p09-plan",
+  "acceptTrust": true,
+  "args": ["--model", "haiku", "--permission-mode", "plan"],
+  "responder": [
+    { "event": "PreToolUse", "tool": "ExitPlanMode", "occurrence": 1, "delayMs": 1000, "respond": "pre-deny", "message": "Revise the plan: the file content must be bye instead of hi." },
+    { "event": "PermissionRequest", "tool": "ExitPlanMode", "delayMs": 1000, "respond": "permission-allow", "echoInput": true, "updatedPermissions": [{ "type": "setMode", "mode": "acceptEdits", "destination": "session" }] }
+  ],
+  "steps": [
+    { "do": "waitHook", "event": "SessionStart", "timeoutMs": 30000 },
+    { "do": "sleep", "ms": 1500 },
+    { "do": "paste", "text": "Make a one-step plan to create the file hello.txt containing the word hi, and present it with ExitPlanMode right away without exploring or asking questions. Once approved, create the file." },
+    { "do": "sleep", "ms": 400 },
+    { "do": "key", "key": "enter" },
+    { "do": "waitHook", "event": "Stop", "timeoutMs": 180000 },
+    { "do": "sleep", "ms": 1000 },
+    { "do": "key", "key": "shift-tab" },
+    { "do": "sleep", "ms": 800 },
+    { "do": "paste", "text": "Reply with only the word ok." },
+    { "do": "sleep", "ms": 400 },
+    { "do": "key", "key": "enter" },
+    { "do": "waitHook", "event": "Stop", "count": 2, "timeoutMs": 120000 },
+    { "do": "exit" }
+  ]
+}

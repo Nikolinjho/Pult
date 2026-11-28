@@ -1,0 +1,63 @@
+{
+  "scenario": "p07-sdk-source",
+  "transport": "sdk",
+  "cliVersion": "2.1.332",
+  "events": [
+    {
+      "source": "transcript",
+      "ms": 0,
+      "type": "user",
+      "entrypoint": "sdk-cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Remember this first code word: PELICAN. Reply with only ok."
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 0,
+      "type": "assistant",
+      "entrypoint": "sdk-cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "ok"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 0,
+      "type": "user",
+      "entrypoint": "sdk-cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Remember this second code word: WALRUS. Reply with only ok."
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 0,
+      "type": "assistant",
+      "entrypoint": "sdk-cli",
+      "sessionId": "id-1",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "ok"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "sha256AtCreation": "3967e9d323b3824a7a47ed00520801da975e13cca1ccf1830f5f6ff384c89550",
+    "sha256AfterCliForks": "3967e9d323b3824a7a47ed00520801da975e13cca1ccf1830f5f6ff384c89550"
+  }
+}

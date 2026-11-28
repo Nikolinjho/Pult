@@ -1,0 +1,11 @@
+{
+  "name": "p07-sdk-source",
+  "workspace": "p07",
+  "sdk": {
+    "model": "haiku",
+    "prompts": [
+      "Remember this first code word: PELICAN. Reply with only ok.",
+      "Remember this second code word: WALRUS. Reply with only ok."
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "p02-tool-only",
+  "workspace": "p02-tool-only",
+  "acceptTrust": true,
+  "args": ["--model", "haiku"],
+  "files": { "a.txt": "alpha bravo charlie delta echo\n", "b.txt": "foxtrot golf hotel india juliet\n" },
+  "steps": [
+    { "do": "waitHook", "event": "SessionStart", "timeoutMs": 30000 },
+    { "do": "sleep", "ms": 1500 },
+    { "do": "paste", "text": "Without writing any text first, read a.txt and b.txt with two parallel Read tool calls in the same message. Then write ten lines, one word from the files per line, numbered 1 to 10." },
+    { "do": "sleep", "ms": 400 },
+    { "do": "key", "key": "enter" },
+    { "do": "waitHook", "event": "Stop", "timeoutMs": 120000 },
+    { "do": "exit" }
+  ],
+  "sdk": {
+    "model": "haiku",
+    "prompt": "Without writing any text first, read a.txt and b.txt with two parallel Read tool calls in the same message. Then write ten lines, one word from the files per line, numbered 1 to 10."
+  }
+}

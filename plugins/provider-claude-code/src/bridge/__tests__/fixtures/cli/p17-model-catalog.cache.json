@@ -1,0 +1,356 @@
+{
+  "scenario": "p17-model-catalog",
+  "transport": "cli",
+  "cliVersion": "2.1.332",
+  "events": [],
+  "meta": {
+    "takenAt": 1795811367903,
+    "version": 2,
+    "fetchedAt": 1795809796826,
+    "staleAt": 1795813622590,
+    "surface": "cc",
+    "stateModel": "claude-opus-5-5",
+    "aliasTargets": {
+      "fable": "claude-fable-5-2",
+      "haiku": "claude-haiku-5-5",
+      "opus": "claude-opus-5-5",
+      "sonnet": "claude-sonnet-5-5"
+    },
+    "models": [
+      {
+        "id": "claude-opus-5-5",
+        "name": "Opus 5.5",
+        "description": "For complex work and everyday tasks",
+        "section": "main",
+        "thinkingType": "effort",
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "defaultEffort": "medium",
+        "fastMode": true,
+        "runtimeCapabilities": [
+          "compass",
+          "gsuite_tools",
+          "mm_images",
+          "mm_pdf",
+          "web_search"
+        ],
+        "autoPermissionMode": null,
+        "maxInputTokens": 1000000,
+        "minClaudeCodeVersion": "2.1.280"
+      },
+      {
+        "id": "claude-fable-5-2",
+        "name": "Fable 5.2",
+        "description": "For your toughest challenges",
+        "section": "main",
+        "thinkingType": "effort",
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "defaultEffort": "medium",
+        "fastMode": true,
+        "runtimeCapabilities": [
+          "compass",
+          "gsuite_tools",
+          "mm_images",
+          "mm_pdf",
+          "org_locked_thinking",
+          "per_turn_effort",
+          "refusal_fallback",
+          "rejects_disabled_thinking",
+          "web_search"
+        ],
+        "autoPermissionMode": null,
+        "maxInputTokens": 1000000,
+        "minClaudeCodeVersion": "2.1.290"
+      },
+      {
+        "id": "claude-sonnet-5-5",
+        "name": "Sonnet 5.5",
+        "description": "Most efficient for simpler tasks",
+        "section": "main",
+        "thinkingType": "effort",
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "defaultEffort": "medium",
+        "fastMode": false,
+        "runtimeCapabilities": [
+          "compass",
+          "gsuite_tools",
+          "mm_images",
+          "mm_pdf",
+          "web_search"
+        ],
+        "autoPermissionMode": null,
+        "maxInputTokens": 1000000,
+        "minClaudeCodeVersion": null
+      },
+      {
+        "id": "claude-haiku-5-5",
+        "name": "Haiku 5.5",
+        "description": "Fastest for quick answers",
+        "section": "main",
+        "thinkingType": "effort",
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "defaultEffort": "medium",
+        "fastMode": false,
+        "runtimeCapabilities": [
+          "compass",
+          "gsuite_tools",
+          "mm_images",
+          "mm_pdf",
+          "web_search"
+        ],
+        "autoPermissionMode": null,
+        "maxInputTokens": 1000000,
+        "minClaudeCodeVersion": null
+      },
+      {
+        "id": "claude-fable-5-1",
+        "name": "Fable 5.1",
+        "description": null,
+        "section": "overflow",
+        "thinkingType": "effort",
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "defaultEffort": "high",
+        "fastMode": false,
+        "runtimeCapabilities": [
+          "compass",
+          "gsuite_tools",
+          "mm_images",
+          "mm_pdf",
+          "web_search"
+        ],
+        "autoPermissionMode": null,
+        "maxInputTokens": 1000000,
+        "minClaudeCodeVersion": "2.1.251"
+      },
+      {
+        "id": "claude-haiku-4-5-20251001",
+        "name": "Haiku 4.5",
+        "description": null,
+        "section": "overflow",
+        "thinkingType": "none",
+        "effortLevels": null,
+        "defaultEffort": null,
+        "fastMode": false,
+        "runtimeCapabilities": [
+          "compass",
+          "gsuite_tools",
+          "mm_images",
+          "mm_pdf",
+          "web_search"
+        ],
+        "autoPermissionMode": "unavailable",
+        "maxInputTokens": 200000,
+        "minClaudeCodeVersion": null
+      },
+      {
+        "id": "claude-sonnet-5",
+        "name": "Sonnet 5",
+        "description": null,
+        "section": "overflow",
+        "thinkingType": "effort",
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "defaultEffort": "high",
+        "fastMode": false,
+        "runtimeCapabilities": [
+          "compass",
+          "gsuite_tools",
+          "mm_images",
+          "mm_pdf",
+          "web_search"
+        ],
+        "autoPermissionMode": null,
+        "maxInputTokens": 1000000,
+        "minClaudeCodeVersion": null
+      },
+      {
+        "id": "claude-opus-5",
+        "name": "Opus 5",
+        "description": null,
+        "section": "overflow",
+        "thinkingType": "effort",
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "defaultEffort": "high",
+        "fastMode": true,
+        "runtimeCapabilities": [
+          "compass",
+          "gsuite_tools",
+          "mm_images",
+          "mm_pdf",
+          "web_search"
+        ],
+        "autoPermissionMode": null,
+        "maxInputTokens": 1000000,
+        "minClaudeCodeVersion": null
+      },
+      {
+        "id": "claude-fable-5",
+        "name": "Fable 5",
+        "description": null,
+        "section": "overflow",
+        "thinkingType": "effort",
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "defaultEffort": "high",
+        "fastMode": false,
+        "runtimeCapabilities": [
+          "compass",
+          "gsuite_tools",
+          "mm_images",
+          "mm_pdf",
+          "web_search"
+        ],
+        "autoPermissionMode": null,
+        "maxInputTokens": 1000000,
+        "minClaudeCodeVersion": null
+      },
+      {
+        "id": "claude-opus-4-8",
+        "name": "Opus 4.8",
+        "description": null,
+        "section": "overflow",
+        "thinkingType": "effort",
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "defaultEffort": "high",
+        "fastMode": true,
+        "runtimeCapabilities": [
+          "compass",
+          "gsuite_tools",
+          "mm_images",
+          "mm_pdf",
+          "web_search"
+        ],
+        "autoPermissionMode": null,
+        "maxInputTokens": 1000000,
+        "minClaudeCodeVersion": null
+      },
+      {
+        "id": "claude-opus-4-7",
+        "name": "Opus 4.7",
+        "description": null,
+        "section": "overflow",
+        "thinkingType": "effort",
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "defaultEffort": "xhigh",
+        "fastMode": false,
+        "runtimeCapabilities": [
+          "compass",
+          "gsuite_tools",
+          "mm_images",
+          "mm_pdf",
+          "web_search"
+        ],
+        "autoPermissionMode": null,
+        "maxInputTokens": 1000000,
+        "minClaudeCodeVersion": null
+      },
+      {
+        "id": "claude-opus-4-6",
+        "name": "Opus 4.6",
+        "description": null,
+        "section": "overflow",
+        "thinkingType": "effort",
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "max"
+        ],
+        "defaultEffort": "high",
+        "fastMode": true,
+        "runtimeCapabilities": [
+          "compass",
+          "gsuite_tools",
+          "mm_images",
+          "mm_pdf",
+          "web_search"
+        ],
+        "autoPermissionMode": null,
+        "maxInputTokens": 1000000,
+        "minClaudeCodeVersion": null
+      },
+      {
+        "id": "claude-sonnet-4-6",
+        "name": "Sonnet 4.6",
+        "description": null,
+        "section": "overflow",
+        "thinkingType": "effort",
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "max"
+        ],
+        "defaultEffort": "high",
+        "fastMode": false,
+        "runtimeCapabilities": [
+          "compass",
+          "gsuite_tools",
+          "mm_images",
+          "mm_pdf",
+          "web_search"
+        ],
+        "autoPermissionMode": null,
+        "maxInputTokens": 1000000,
+        "minClaudeCodeVersion": null
+      }
+    ]
+  }
+}

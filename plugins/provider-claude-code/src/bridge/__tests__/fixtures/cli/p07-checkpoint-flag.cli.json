@@ -1,0 +1,454 @@
+{
+  "scenario": "p07-checkpoint-flag",
+  "transport": "cli",
+  "cliVersion": "2.1.332",
+  "events": [
+    {
+      "source": "hook",
+      "ms": -2490,
+      "event": "SessionStart",
+      "sessionId": "id-17",
+      "startSource": "fork"
+    },
+    {
+      "source": "hook",
+      "ms": 0,
+      "event": "UserPromptSubmit",
+      "sessionId": "id-17",
+      "promptId": "id-18",
+      "permissionMode": "auto",
+      "prompt": "List every code word I asked you to remember, comma separated, nothing else."
+    },
+    {
+      "source": "transcript",
+      "ms": 45,
+      "type": "ai-title",
+      "sessionId": "id-17"
+    },
+    {
+      "source": "transcript",
+      "ms": 45,
+      "type": "mode",
+      "sessionId": "id-17"
+    },
+    {
+      "source": "transcript",
+      "ms": 45,
+      "type": "permission-mode",
+      "sessionId": "id-17"
+    },
+    {
+      "source": "transcript",
+      "ms": 45,
+      "type": "session-owner",
+      "sessionId": "id-17"
+    },
+    {
+      "source": "transcript",
+      "ms": 45,
+      "type": "atis-latch",
+      "sessionId": "id-17"
+    },
+    {
+      "source": "transcript",
+      "ms": 45,
+      "type": "derived-from",
+      "sessionId": "id-17"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "file-history-snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Remember this first code word: PELICAN. Reply with only ok."
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "attachmentType": "environment"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "attachmentType": "model"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "attachmentType": "deferred_tools_delta"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "attachmentType": "agent_listing_delta"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "attachmentType": "skill_listing"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "attachmentType": "total_tokens_reminder"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "attachmentType": "session_context"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "attachmentType": "date"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "attachmentType": "credential_org"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "attachmentType": "remote_session_change"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "attachmentType": "prompt_snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "messageId": "id-8",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "ok"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "attachmentType": "prompt_snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Remember this second code word: WALRUS. Reply with only ok."
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "attachmentType": "total_tokens_reminder"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "messageId": "id-9",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "ok"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "List every code word I asked you to remember, comma separated, nothing else."
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "attachmentType": "environment"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "attachmentType": "deferred_tools_delta"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "attachmentType": "agent_listing_delta"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "attachmentType": "mcp_instructions_delta"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "attachmentType": "skill_listing"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "attachment",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "attachmentType": "total_tokens_reminder"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "last-prompt",
+      "sessionId": "id-17"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "ai-title",
+      "sessionId": "id-17"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "mode",
+      "sessionId": "id-17"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "permission-mode",
+      "sessionId": "id-17"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "session-owner",
+      "sessionId": "id-17"
+    },
+    {
+      "source": "transcript",
+      "ms": 149,
+      "type": "atis-latch",
+      "sessionId": "id-17"
+    },
+    {
+      "source": "hook",
+      "ms": 1539,
+      "event": "MessageDisplay",
+      "sessionId": "id-17",
+      "promptId": "id-18",
+      "turnId": "id-19",
+      "messageId": "id-20",
+      "index": 0,
+      "final": true,
+      "delta": "PELICAN, WALRUS"
+    },
+    {
+      "source": "hook",
+      "ms": 1539,
+      "event": "Stop",
+      "sessionId": "id-17",
+      "promptId": "id-18",
+      "permissionMode": "auto",
+      "lastAssistantMessage": "PELICAN, WALRUS"
+    },
+    {
+      "source": "transcript",
+      "ms": 1631,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "messageId": "id-22",
+      "blocks": [
+        {
+          "type": "thinking",
+          "thinkingLength": 0
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 1631,
+      "type": "assistant",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "messageId": "id-22",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "PELICAN, WALRUS"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 1631,
+      "type": "system",
+      "subtype": "stop_hook_summary",
+      "entrypoint": "cli",
+      "sessionId": "id-17"
+    },
+    {
+      "source": "transcript",
+      "ms": 1631,
+      "type": "system",
+      "subtype": "turn_duration",
+      "entrypoint": "cli",
+      "sessionId": "id-17"
+    },
+    {
+      "source": "transcript",
+      "ms": 2455,
+      "type": "file-history-snapshot"
+    },
+    {
+      "source": "transcript",
+      "ms": 2455,
+      "type": "last-prompt",
+      "sessionId": "id-17"
+    },
+    {
+      "source": "transcript",
+      "ms": 2455,
+      "type": "cost-state",
+      "sessionId": "id-17"
+    },
+    {
+      "source": "hook",
+      "ms": 2472,
+      "event": "SessionEnd",
+      "sessionId": "id-17",
+      "promptId": "id-21"
+    },
+    {
+      "source": "transcript",
+      "ms": 2562,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<local-command-caveat>The command below was run directly in Claude Code, not sent to you as a request, and its output goes straight to the user. It's recorded here as context for later messages.</local-command-caveat>"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 2562,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<command-name>/exit</command-name>\n            <command-message>exit</command-message>\n            <command-args></command-args>"
+        }
+      ]
+    },
+    {
+      "source": "transcript",
+      "ms": 2562,
+      "type": "user",
+      "entrypoint": "cli",
+      "sessionId": "id-17",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<local-command-stdout>Goodbye!</local-command-stdout>"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "args": [
+      "--resume",
+      "--fork-session",
+      "--resume-session-at"
+    ]
+  }
+}

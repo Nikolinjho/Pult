@@ -1,0 +1,340 @@
+{
+  "scenario": "p17-maintenance",
+  "transport": "sdk",
+  "cliVersion": "2.1.332",
+  "events": [],
+  "meta": {
+    "initializationKeys": [
+      "account",
+      "agents",
+      "analytics_disabled",
+      "available_output_styles",
+      "capabilities",
+      "claude_code_version",
+      "commands",
+      "current_permission_mode",
+      "fast_mode_disabled_reason",
+      "fast_mode_state",
+      "feedback_mode",
+      "hook_on_failure_supported",
+      "hooks_when_unanswered_kept",
+      "ide_rc_auto_enable_gate",
+      "models",
+      "other_hook_ask_outranks_host",
+      "output_style",
+      "pid",
+      "remote_control_auto_connect_default",
+      "remote_control_auto_enable",
+      "remote_control_auto_on_by_default",
+      "remote_control_available",
+      "sandbox_enabled",
+      "session_state",
+      "user_output_styles_dir"
+    ],
+    "models": [
+      {
+        "value": "default",
+        "resolvedModel": "claude-opus-5-5",
+        "displayName": "Default (recommended)",
+        "description": "Opus 5.5 · Best for everyday, complex tasks",
+        "supportsEffort": true,
+        "supportedEffortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "supportsAdaptiveThinking": true,
+        "supportsFastMode": true,
+        "supportsAutoMode": true,
+        "supportsThinkingOff": false
+      },
+      {
+        "value": "opus",
+        "resolvedModel": "claude-opus-5-5",
+        "displayName": "Opus 5.5",
+        "description": "For complex work and everyday tasks",
+        "supportsEffort": true,
+        "supportedEffortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "supportsAdaptiveThinking": true,
+        "supportsFastMode": true,
+        "supportsAutoMode": true,
+        "supportsThinkingOff": false
+      },
+      {
+        "value": "fable",
+        "resolvedModel": "claude-fable-5-2",
+        "displayName": "Fable 5.2",
+        "description": "For your toughest challenges",
+        "supportsEffort": true,
+        "supportedEffortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "supportsAdaptiveThinking": true,
+        "supportsFastMode": true,
+        "supportsAutoMode": true,
+        "supportsThinkingOff": false
+      },
+      {
+        "value": "sonnet",
+        "resolvedModel": "claude-sonnet-5-5",
+        "displayName": "Sonnet 5.5",
+        "description": "Most efficient for simpler tasks",
+        "supportsEffort": true,
+        "supportedEffortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "supportsAdaptiveThinking": true,
+        "supportsAutoMode": true,
+        "supportsThinkingOff": false
+      },
+      {
+        "value": "haiku",
+        "resolvedModel": "claude-haiku-5-5",
+        "displayName": "Haiku 5.5",
+        "description": "Fastest for quick answers",
+        "supportsEffort": true,
+        "supportedEffortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "supportsAdaptiveThinking": true,
+        "supportsAutoMode": true,
+        "supportsThinkingOff": false
+      },
+      {
+        "value": "claude-fable-5-1",
+        "resolvedModel": "claude-fable-5-1",
+        "displayName": "Fable 5.1",
+        "description": "Most capable for your hardest and longest-running tasks",
+        "supportsEffort": true,
+        "supportedEffortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "supportsAdaptiveThinking": true,
+        "supportsAutoMode": true,
+        "supportsThinkingOff": false
+      },
+      {
+        "value": "claude-haiku-4-5-20251001",
+        "resolvedModel": "claude-haiku-4-5-20251001",
+        "displayName": "Haiku 4.5",
+        "description": "Fastest for quick answers",
+        "supportsThinkingOff": true
+      },
+      {
+        "value": "claude-sonnet-5",
+        "resolvedModel": "claude-sonnet-5",
+        "displayName": "Sonnet 5",
+        "description": "Efficient for routine tasks",
+        "supportsEffort": true,
+        "supportedEffortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "supportsAdaptiveThinking": true,
+        "supportsAutoMode": true,
+        "supportsThinkingOff": true
+      },
+      {
+        "value": "claude-opus-5",
+        "resolvedModel": "claude-opus-5",
+        "displayName": "Opus 5",
+        "description": "Best for everyday, complex tasks",
+        "supportsEffort": true,
+        "supportedEffortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "supportsAdaptiveThinking": true,
+        "supportsFastMode": true,
+        "supportsAutoMode": true,
+        "supportsThinkingOff": true
+      },
+      {
+        "value": "claude-fable-5",
+        "resolvedModel": "claude-fable-5",
+        "displayName": "Fable 5",
+        "description": "Most capable for your hardest and longest-running tasks",
+        "supportsEffort": true,
+        "supportedEffortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "supportsAdaptiveThinking": true,
+        "supportsAutoMode": true,
+        "supportsThinkingOff": false
+      },
+      {
+        "value": "claude-opus-4-8",
+        "resolvedModel": "claude-opus-4-8",
+        "displayName": "Opus 4.8",
+        "description": "Best for everyday, complex tasks",
+        "supportsEffort": true,
+        "supportedEffortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "supportsAdaptiveThinking": true,
+        "supportsFastMode": true,
+        "supportsAutoMode": true,
+        "supportsThinkingOff": true
+      },
+      {
+        "value": "claude-opus-4-7",
+        "resolvedModel": "claude-opus-4-7",
+        "displayName": "Opus 4.7",
+        "description": "Best for everyday, complex tasks",
+        "supportsEffort": true,
+        "supportedEffortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "supportsAdaptiveThinking": true,
+        "supportsAutoMode": true,
+        "supportsThinkingOff": true
+      },
+      {
+        "value": "claude-opus-4-6",
+        "resolvedModel": "claude-opus-4-6",
+        "displayName": "Opus 4.6",
+        "description": "Best for everyday, complex tasks",
+        "supportsEffort": true,
+        "supportedEffortLevels": [
+          "low",
+          "medium",
+          "high",
+          "max"
+        ],
+        "supportsAdaptiveThinking": true,
+        "supportsAutoMode": true,
+        "supportsThinkingOff": true
+      },
+      {
+        "value": "claude-sonnet-4-6",
+        "resolvedModel": "claude-sonnet-4-6",
+        "displayName": "Sonnet 4.6",
+        "description": "Efficient for routine tasks",
+        "supportsEffort": true,
+        "supportedEffortLevels": [
+          "low",
+          "medium",
+          "high",
+          "max"
+        ],
+        "supportsAdaptiveThinking": true,
+        "supportsAutoMode": true,
+        "supportsThinkingOff": true
+      }
+    ],
+    "commandCount": 56,
+    "commandNames": [
+      "deep-research",
+      "design",
+      "design-sync",
+      "dataviz",
+      "update-config",
+      "verify",
+      "debug",
+      "code-review",
+      "simplify",
+      "batch",
+      "fewer-permission-prompts",
+      "doctor",
+      "claude-approvals",
+      "loop",
+      "schedule",
+      "claude-api",
+      "workflow-authoring",
+      "run",
+      "run-skill-generator",
+      "plugin-authoring",
+      "advisor",
+      "agents",
+      "auto-mode-setup",
+      "autocompact",
+      "clear",
+      "color",
+      "compact",
+      "config",
+      "output-style",
+      "context",
+      "effort",
+      "fast",
+      "focus",
+      "heapdump",
+      "init",
+      "mcp",
+      "import",
+      "model",
+      "__remote-workflow",
+      "workflow-launch-exec",
+      "reload-plugins",
+      "reload-skills",
+      "rename",
+      "ultrareview",
+      "security-review",
+      "usage-credits",
+      "extra-usage",
+      "usage",
+      "insights",
+      "recap",
+      "skill-doctor",
+      "goal",
+      "design-consent",
+      "design-revoke",
+      "list-agents",
+      "team-onboarding"
+    ],
+    "accountKeys": [
+      "email",
+      "organization",
+      "subscriptionType",
+      "apiProvider"
+    ],
+    "usageKeys": [
+      "behaviors",
+      "rate_limits",
+      "rate_limits_available",
+      "session",
+      "subscription_type"
+    ]
+  }
+}
