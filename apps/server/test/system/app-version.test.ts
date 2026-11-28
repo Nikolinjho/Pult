@@ -83,21 +83,21 @@ describe("createAppVersionService", () => {
     },
   );
 
-  it("сообщает коммит сборки из исходников без запроса релизов", async () => {
+  it("сообщает коммит сборки из исходников и проверяет релизы", async () => {
     const calls: FetchCall[] = [];
     const service = createAppVersionService({
       sourceCommit: "a".repeat(40),
       installKind: "source",
       config: { appVersion: "0.0.5", isDevelopment: false },
-      fetchImpl: createStubFetch([{ body: release("v9.9.9") }], calls),
+      fetchImpl: createStubFetch([{ body: release("v0.0.6") }], calls),
       logger: testLogger,
       repository: REPOSITORY,
     });
     const response = await service.getSystemVersion();
     expect(response.currentCommit).toBe("a".repeat(40));
-    expect(response.latestVersion).toBeNull();
-    expect(response.updateAvailable).toBe(false);
-    expect(calls).toEqual([]);
+    expect(response.latestVersion).toBe("0.0.6");
+    expect(response.updateAvailable).toBe(true);
+    expect(calls).toHaveLength(1);
   });
 
   it("не ходит за релизами в режиме разработки", async () => {

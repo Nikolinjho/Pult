@@ -160,11 +160,7 @@ export function createAppVersionService(
         upgradeCommand: "",
       };
 
-      if (
-        config.isDevelopment ||
-        installKind === "source" ||
-        repository === null
-      ) {
+      if (config.isDevelopment || repository === null) {
         return baseResponse;
       }
 
