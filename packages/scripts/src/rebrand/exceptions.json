@@ -173,6 +173,31 @@
       "reason": "Curated marketplace key from outside Pult: the manifest fetched from getbb.app must declare this name (plugin-catalog-service rejects a mismatch), it is stored in plugin_marketplaces and plugins rows, and @bb-community is the npm scope of its plugins."
     },
     {
+      "pattern": "\"bb\": \"\\./bin/bb\"",
+      "files": "apps/cli/package.json",
+      "reason": "CLI alias `bb` kept per spec: the bin entry that installs the bb command next to pult."
+    },
+    {
+      "pattern": "\"bb\"(?=: \"dist/(?:bb|pult)\\.js\")",
+      "files": "packages/bb-app/package.json",
+      "reason": "CLI alias `bb` kept per spec: the bin key of the bb command; its target follows the renamed entry."
+    },
+    {
+      "pattern": "\"host-daemon/dist/bb(?:\\.cmd)?\"",
+      "files": "packages/bb-app/package.json",
+      "reason": "CLI alias `bb` kept per spec: the packaged bb and bb.cmd launchers next to pult."
+    },
+    {
+      "pattern": "\\bCLI_COMMANDS = \\[\"pult\", \"bb\"\\]",
+      "files": "{apps/host-daemon/scripts/build-bundles.mjs,packages/bb-app/scripts/build-host.mjs}",
+      "reason": "CLI alias `bb` kept per spec: the command names the build writes and ships."
+    },
+    {
+      "pattern": "The `bb` executable and `BB_CLI` environment variable remain compatible",
+      "files": "plugins/bb-guide/introduction.ts",
+      "reason": "CLI alias `bb` kept per spec: the agent guide tells agents the legacy command and variable still work."
+    },
+    {
       "pattern": "(?:форк|основан[аоы]? на) BB\\b",
       "files": "{README.md,docs/pult.md}",
       "reason": "Fork base note: Pult is a fork of BB."

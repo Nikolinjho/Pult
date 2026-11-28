@@ -20,6 +20,7 @@ const workspaceRoot = resolve(packageRoot, "..", "..");
 const hostPackageRoot = resolve(packageRoot, "host-package");
 const hostDaemonSource = resolve(workspaceRoot, "apps", "host-daemon", "dist");
 const hostDaemonTarget = resolve(hostPackageRoot, "host-daemon", "dist");
+const CLI_COMMANDS = ["pult", "bb"];
 const dependencyNames = [
   "@parcel/watcher",
   "fs-native-extensions",
@@ -75,24 +76,17 @@ await buildNodeEsmEntry({
 });
 
 await mkdir(hostDaemonTarget, { recursive: true });
-await copyFile(
-  resolve(hostDaemonSource, "bb"),
-  resolve(hostDaemonTarget, "bb"),
-);
-await chmod(resolve(hostDaemonTarget, "bb"), 0o755);
-await copyFile(
-  resolve(hostDaemonSource, "pult"),
-  resolve(hostDaemonTarget, "pult"),
-);
-await chmod(resolve(hostDaemonTarget, "pult"), 0o755);
-await copyFile(
-  resolve(hostDaemonSource, "pult.cmd"),
-  resolve(hostDaemonTarget, "pult.cmd"),
-);
-await copyFile(
-  resolve(hostDaemonSource, "bb.cmd"),
-  resolve(hostDaemonTarget, "bb.cmd"),
-);
+for (const command of CLI_COMMANDS) {
+  await copyFile(
+    resolve(hostDaemonSource, command),
+    resolve(hostDaemonTarget, command),
+  );
+  await chmod(resolve(hostDaemonTarget, command), 0o755);
+  await copyFile(
+    resolve(hostDaemonSource, `${command}.cmd`),
+    resolve(hostDaemonTarget, `${command}.cmd`),
+  );
+}
 await copyDirectory({
   from: resolve(hostDaemonSource, "bb-chunks"),
   to: resolve(hostDaemonTarget, "bb-chunks"),
@@ -122,8 +116,9 @@ await writeFile(
       type: "module",
       os: [...new Set([...sourcePackageJson.os, "win32"])],
       bin: {
-        pult: "dist/bb.js",
-        bb: "dist/bb.js",
+        ...Object.fromEntries(
+          CLI_COMMANDS.map((command) => [command, "dist/bb.js"]),
+        ),
         "bb-app": "dist/bb-app.js",
         "bb-host-daemon": "dist/bb-host-daemon.js",
       },

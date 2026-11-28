@@ -309,6 +309,86 @@ describe("applyRebrand на дереве-фикстуре", () => {
   });
 });
 
+describe("алиас bb у CLI", () => {
+  const ALIAS_FIXTURE: FixtureFiles = {
+    "apps/cli/package.json": [
+      "{",
+      '  "name": "@bb/cli",',
+      '  "bin": {',
+      '    "pult": "./bin/bb",',
+      '    "bb": "./bin/bb"',
+      "  }",
+      "}",
+      "",
+    ].join("\n"),
+    "packages/bb-app/package.json": [
+      "{",
+      '  "name": "bb-app",',
+      '  "bin": {',
+      '    "pult": "dist/bb.js",',
+      '    "bb": "dist/bb.js"',
+      "  },",
+      '  "files": [',
+      '    "host-daemon/dist/bb",',
+      '    "host-daemon/dist/bb.cmd",',
+      '    "host-daemon/dist/bb-chunks",',
+      '    "host-daemon/dist/pult",',
+      '    "host-daemon/dist/pult.cmd"',
+      "  ]",
+      "}",
+      "",
+    ].join("\n"),
+    "packages/bb-app/scripts/build-host.mjs":
+      'const CLI_COMMANDS = ["pult", "bb"];\nconst entry = "bb";\n',
+    "apps/host-daemon/scripts/build-bundles.mjs":
+      'const CLI_COMMANDS = ["pult", "bb"];\nconst builtCliName = "bb";\n',
+  };
+
+  it("строки с алиасом bb переживают переименование, а соседние имена переименовываются", async () => {
+    const root = await createFixture(ALIAS_FIXTURE);
+
+    await applyRebrand(root, { dryRun: false });
+
+    expect(await read(root, "apps/cli/package.json")).toContain(
+      ['    "pult": "./bin/pult",', '    "bb": "./bin/bb"'].join("\n"),
+    );
+    const appManifest = await read(root, "packages/pult-app/package.json");
+    expect(appManifest).toContain(
+      ['    "pult": "dist/pult.js",', '    "bb": "dist/pult.js"'].join("\n"),
+    );
+    expect(appManifest).toContain(
+      [
+        '    "host-daemon/dist/bb",',
+        '    "host-daemon/dist/bb.cmd",',
+        '    "host-daemon/dist/pult-chunks",',
+      ].join("\n"),
+    );
+    expect(await read(root, "packages/pult-app/scripts/build-host.mjs")).toBe(
+      'const CLI_COMMANDS = ["pult", "bb"];\nconst entry = "pult";\n',
+    );
+    expect(await read(root, "apps/host-daemon/scripts/build-bundles.mjs")).toBe(
+      'const CLI_COMMANDS = ["pult", "bb"];\nconst builtCliName = "pult";\n',
+    );
+  });
+
+  it("не считает алиас схлопнувшимся и повторно ничего не меняет", async () => {
+    const root = await createFixture(ALIAS_FIXTURE);
+
+    const before = await reportLeftovers(root);
+    expect(
+      before.filter((item) => item.reason.startsWith("alias-collapse")),
+    ).toEqual([]);
+
+    await applyRebrand(root, { dryRun: false });
+
+    await expect(applyRebrand(root, { dryRun: false })).resolves.toMatchObject({
+      renamedPaths: 0,
+      editedFiles: 0,
+    });
+    await expect(reportLeftovers(root)).resolves.toEqual([]);
+  });
+});
+
 describe("reportLeftovers", () => {
   it("находит списки, чьи элементы совпадут после переименования", async () => {
     const root = await createFixture({

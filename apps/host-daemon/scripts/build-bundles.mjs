@@ -14,6 +14,7 @@ import { zodLocaleStubPlugin } from "../../../packages/plugin-build/src/zod-loca
 const scriptsDir = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(scriptsDir, "..");
 const workspaceRoot = resolve(packageRoot, "..", "..");
+const CLI_COMMANDS = ["pult", "bb"];
 
 async function main() {
   for (const target of bundleTargets) {
@@ -65,14 +66,17 @@ async function main() {
   const outputTitleCommandPath = resolve(packageRoot, "dist", "title");
   await copyFile(titleCommandPath, outputTitleCommandPath);
   await chmod(outputTitleCommandPath, 0o755);
-  const builtCli = resolve(packageRoot, "dist", "bb");
-  const pultCli = resolve(packageRoot, "dist", "pult");
-  await copyFile(builtCli, pultCli);
-  await chmod(pultCli, 0o755);
-  for (const command of ["pult", "bb"]) {
+  const builtCliName = "bb";
+  const builtCli = resolve(packageRoot, "dist", builtCliName);
+  for (const command of CLI_COMMANDS) {
+    if (command !== builtCliName) {
+      const aliasCli = resolve(packageRoot, "dist", command);
+      await copyFile(builtCli, aliasCli);
+      await chmod(aliasCli, 0o755);
+    }
     await writeFile(
       resolve(packageRoot, "dist", `${command}.cmd`),
-      '@echo off\r\nnode "%~dp0bb" %*\r\n',
+      `@echo off\r\nnode "%~dp0${builtCliName}" %*\r\n`,
     );
   }
 }
