@@ -3,6 +3,7 @@ import {
   pluginSourceFilterOptions,
 } from "./plugin-provenance";
 import { usePluginCollectionParams } from "./management/usePluginCollectionParams";
+import { LEGACY_PLUGIN_SOURCE_FILTERS } from "@pult/config/legacy-names";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -76,9 +77,7 @@ export function PluginsOverview({
   );
   const sourceFilters = searchParams
     .getAll("source")
-    .map((value) =>
-      value === "publisher:BB Official" ? "publisher:Bundled with Pult" : value,
-    );
+    .map((value) => LEGACY_PLUGIN_SOURCE_FILTERS.get(value) ?? value);
   const activeSourceFilters = sourceFilters.filter((value) =>
     sourceFilterOptions.some((option) => option.id === value),
   );

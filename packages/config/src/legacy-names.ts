@@ -16,6 +16,8 @@ export const LEGACY_CLI_SHIM_MARKER =
   "Written by bb: runs the bb command of the bb installed on this computer.";
 export const LEGACY_LOCAL_STORAGE_PREFIXES = ["bb.", "bb:"] as const;
 export const LEGACY_PLUGIN_MANIFEST_KEY = "bb";
+export const LEGACY_PLUGIN_SOURCE_FILTERS: ReadonlyMap<string, string> =
+  new Map([["publisher:BB Official", "publisher:Bundled with Pult"]]);
 const PLUGIN_MANIFEST_KEY = "pult";
 
 export function legacyEnvName(name: string): string | null {

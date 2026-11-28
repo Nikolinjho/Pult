@@ -155,11 +155,6 @@
       "reason": "Electron partition directories on disk keep the names of the persist:bb-browser partitions, including the retired bb-browser-automation-* ones this cleanup removes."
     },
     {
-      "pattern": "publisher:BB Official",
-      "files": "apps/app/src/components/plugin/PluginsOverview.tsx",
-      "reason": "Source filter value of plugin page URLs saved before the publisher was renamed; the page maps it to the current publisher."
-    },
-    {
       "pattern": "\\.bb-dev\\b",
       "reason": "The dev data directory ~/.bb-dev keeps its name (controller ruling); the rest of the line is still renamed."
     },

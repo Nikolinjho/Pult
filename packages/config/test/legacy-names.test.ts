@@ -17,6 +17,7 @@ import {
   LEGACY_LOCAL_STORAGE_PREFIXES,
   LEGACY_PLUGIN_MANIFEST_KEY,
   LEGACY_PLUGIN_PACKAGE_PREFIX,
+  LEGACY_PLUGIN_SOURCE_FILTERS,
   LEGACY_RUNTIME_FILE_NAME,
   LEGACY_SDK_SPECIFIERS,
   LEGACY_WORKSPACE_DIR,
@@ -225,6 +226,9 @@ describe("константы легаси-имён", () => {
     expect(LEGACY_APP_PACKAGE_NAME).toBe("bb-app");
     expect(LEGACY_LOCAL_STORAGE_PREFIXES).toEqual(["bb.", "bb:"]);
     expect(LEGACY_PLUGIN_MANIFEST_KEY).toBe("bb");
+    expect([...LEGACY_PLUGIN_SOURCE_FILTERS]).toEqual([
+      ["publisher:BB Official", "publisher:Bundled with Pult"],
+    ]);
   });
 
   it("легаси-маркер шима сохраняет прежний текст и отличается от текущего маркера", () => {
