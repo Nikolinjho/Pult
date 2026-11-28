@@ -192,7 +192,10 @@ describe("константы легаси-имён", () => {
     expect(LEGACY_LOCAL_STORAGE_PREFIXES).toEqual(["bb.", "bb:"]);
   });
 
-  it("снимок до переименования: легаси-маркер шима совпадает с текущим маркером", () => {
-    expect(LEGACY_CLI_SHIM_MARKER).toBe(CLI_LAUNCHER_MARKER);
+  it("легаси-маркер шима сохраняет прежний текст и отличается от текущего маркера", () => {
+    expect(LEGACY_CLI_SHIM_MARKER).toBe(
+      "Written by bb: runs the bb command of the bb installed on this computer.",
+    );
+    expect(LEGACY_CLI_SHIM_MARKER).not.toBe(CLI_LAUNCHER_MARKER);
   });
 });
