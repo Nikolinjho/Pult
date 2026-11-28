@@ -1,5 +1,6 @@
 import { join, resolve } from "node:path";
 import { mergeEnvWithLegacyTwins } from "@pult/config/legacy-names";
+import { resolveProdDataDir } from "@pult/config/runtime";
 
 export const PULT_DESKTOP_APP_ID = "dev.pult.desktop";
 export const PULT_DESKTOP_NAME = "Pult";
@@ -10,7 +11,7 @@ export function createPultDesktopEnvironment(args: {
 }): { env: NodeJS.ProcessEnv; userDataPath: string } {
   const dataDir =
     args.env.PULT_DATA_DIR?.trim() ||
-    join(args.homeDir, ".local", "share", "pult");
+    resolveProdDataDir({ homeDir: args.homeDir });
   const resolvedDataDir = dataDir.startsWith("~/")
     ? resolve(args.homeDir, dataDir.slice(2))
     : resolve(dataDir);

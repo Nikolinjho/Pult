@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { resourceUsage, threadCpuUsage } from "node:process";
 import { drizzle } from "drizzle-orm/better-sqlite3";
+import { PULT_DATABASE_FILE_NAME } from "@pult/config/runtime";
 import { registerHostPathSqlFunctions } from "./data/host-path-sql.js";
 import {
   createWalSampler,
@@ -418,7 +419,7 @@ function instrumentSqliteClient(
 }
 
 export function createConnection(
-  source: string | Buffer = "pult.db",
+  source: string | Buffer = PULT_DATABASE_FILE_NAME,
   options: CreateConnectionOptions = {},
 ) {
   const sqlite = new Database(source);

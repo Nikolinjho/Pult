@@ -461,15 +461,12 @@ describe("pult server import", () => {
 
   it("выбирает данные Пульта при унаследованном каталоге Pult", async () => {
     const parent = await makeDataDirParent();
-    vi.stubEnv("PULT_DATA_DIR", join(parent, "pult-data"));
     vi.stubEnv("PULT_DATA_DIR", undefined);
-    expect(resolveLocalDataDir(undefined, true)).toBe(
+    expect(resolveLocalDataDir(undefined)).toBe(
       join(homedir(), ".local", "share", "pult"),
     );
     vi.stubEnv("PULT_DATA_DIR", join(parent, "pult-data"));
-    expect(resolveLocalDataDir(undefined, true)).toBe(
-      join(parent, "pult-data"),
-    );
+    expect(resolveLocalDataDir(undefined)).toBe(join(parent, "pult-data"));
   });
 
   it("rolls back an interrupted import before importing again", async () => {

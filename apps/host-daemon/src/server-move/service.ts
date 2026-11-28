@@ -10,6 +10,11 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { readPultAppRuntimeFile } from "@pult/config/app-runtime-file";
 import { resolveCodexHome } from "@pult/config/codex-home";
 import { isLoopbackHostname } from "@pult/config/loopback";
+import {
+  PULT_DATABASE_FILE_NAME,
+  PULT_DATABASE_FILE_NAMES,
+  resolveProdDataDir,
+} from "@pult/config/runtime";
 import { createNodeVerifiedProcessOps } from "@pult/config/verified-process-stop";
 import type { ServerMoveStepId } from "@pult/domain";
 import type {
@@ -142,10 +147,7 @@ const SESSION_CLOSE_POLL_INTERVAL_MS = 250;
 const PROBE_TIMEOUT_MS = 10_000;
 const PROGRESS_INTERVAL_MS = 1_000;
 const PULT_APP_MAX_DOWNLOAD_BYTES = 2 * 1024 * 1024 * 1024;
-const SERVER_DATABASE_PATHS = ["pult.db", "pult.db-wal", "pult.db-shm"] as const;
 const HOST_ARTIFACT_DIGEST_FILE_NAME = "host-artifact.sha256";
-const STANDALONE_DATA_DIR_NAME = ".pult";
-const SERVER_DATABASE_FILE_NAME = "pult.db";
 const SERVER_MOVE_LOG_FILE_NAME = "server-move.log";
 const INSTALL_DAEMON_PID_FILE_NAME = "install-daemon.pid";
 const PENDING_SERVER_LOG_FILE_NAME = "server-move-pending-server.log";
@@ -305,7 +307,7 @@ export class ServerMoveService {
   ): Promise<HostDaemonOnlineRpcResult<"server_move.inspect">> {
     const { dataDir, homeDir } = this.options;
     const shellEnv = this.options.getShellEnv();
-    const standaloneDataDir = join(homeDir, STANDALONE_DATA_DIR_NAME);
+    const standaloneDataDir = resolveProdDataDir({ homeDir });
     const incomingMoveIds = await listIncomingMoveIds(dataDir);
     const staleMoves = await this.listStaleMoves(incomingMoveIds);
     const journalStatus = await readServerImportJournalStatus(dataDir).catch(
@@ -314,10 +316,10 @@ export class ServerMoveService {
     const interruptedImport =
       journalStatus?.kind === "interrupted" ? journalStatus.journal : null;
     const staleImport =
-      interruptedImport?.entries.includes(SERVER_DATABASE_FILE_NAME) === true ||
+      interruptedImport?.entries.includes(PULT_DATABASE_FILE_NAME) === true ||
       staleMoves.some(
         (state) =>
-          state.importedEntries?.includes(SERVER_DATABASE_FILE_NAME) === true,
+          state.importedEntries?.includes(PULT_DATABASE_FILE_NAME) === true,
       );
     const stalePendingPort = staleMoves.some(
       (state) =>
@@ -327,7 +329,7 @@ export class ServerMoveService {
     const standaloneDatabaseSize = (await this.standaloneDataDirIsOwnDataDir())
       ? null
       : await readFileSizeBytes(
-          join(standaloneDataDir, SERVER_DATABASE_FILE_NAME),
+          join(standaloneDataDir, PULT_DATABASE_FILE_NAME),
         );
     const [
       serverEntry,
@@ -938,18 +940,15 @@ export class ServerMoveService {
   private standaloneDataDirIsOwnDataDir(): Promise<boolean> {
     return isSameOrInsidePath(
       this.options.dataDir,
-      join(this.options.homeDir, STANDALONE_DATA_DIR_NAME),
+      resolveProdDataDir({ homeDir: this.options.homeDir }),
     );
   }
 
   private async assertStandaloneDataDirNotRunning(): Promise<void> {
-    const standaloneDataDir = join(
-      this.options.homeDir,
-      STANDALONE_DATA_DIR_NAME,
-    );
-    if (
-      !(await pathExists(join(standaloneDataDir, SERVER_DATABASE_FILE_NAME)))
-    ) {
+    const standaloneDataDir = resolveProdDataDir({
+      homeDir: this.options.homeDir,
+    });
+    if (!(await pathExists(join(standaloneDataDir, PULT_DATABASE_FILE_NAME)))) {
       return;
     }
     const runtime = await readPultAppRuntimeFile(standaloneDataDir);
@@ -967,7 +966,7 @@ export class ServerMoveService {
 
   private async dataDirHasDatabase(): Promise<boolean> {
     const present = await Promise.all(
-      SERVER_DATABASE_PATHS.map((path) =>
+      PULT_DATABASE_FILE_NAMES.map((path) =>
         pathExists(join(this.options.dataDir, path)),
       ),
     );
@@ -1457,10 +1456,9 @@ export class ServerMoveService {
     moveId: string,
   ): Promise<IncomingMoveState["archivedServerData"]> {
     const originalPath = resolve(
-      this.options.homeDir,
-      STANDALONE_DATA_DIR_NAME,
+      resolveProdDataDir({ homeDir: this.options.homeDir }),
     );
-    if (!(await pathExists(join(originalPath, SERVER_DATABASE_FILE_NAME)))) {
+    if (!(await pathExists(join(originalPath, PULT_DATABASE_FILE_NAME)))) {
       return null;
     }
     await this.assertStandaloneDataDirNotRunning();

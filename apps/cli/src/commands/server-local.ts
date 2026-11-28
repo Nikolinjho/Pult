@@ -17,7 +17,11 @@ import {
   formatPultAppConfigPath,
   parsePultAppManagedConfig,
 } from "@pult/config/pult-app-managed-config";
-import { parseDataDirEnvValue, resolveProdDataDir } from "@pult/config/runtime";
+import {
+  parseDataDirEnvValue,
+  PULT_DATABASE_FILE_NAME,
+  resolveProdDataDir,
+} from "@pult/config/runtime";
 import { isProcessRunning } from "@pult/config/verified-process-stop";
 import { fetchServerHealth, serverHealthUrl } from "@pult/host-daemon-contract";
 import {
@@ -39,7 +43,6 @@ import {
 } from "@pult/server-archive";
 import { z } from "zod";
 
-const SERVER_DATABASE_FILE_NAME = "pult.db";
 const MOVED_DAEMON_CONFIG_KEYS: readonly string[] = [
   "serverUrl",
   "serverHeaders",
@@ -194,10 +197,7 @@ export function isDefaultDataDir(dataDir: string): boolean {
   return dataDir === resolve(resolveProdDataDir({ homeDir: homedir() }));
 }
 
-export function resolveLocalDataDir(
-  dataDirOption: string | undefined,
-  localOnly = false,
-): string {
+export function resolveLocalDataDir(dataDirOption: string | undefined): string {
   const homeDir = homedir();
   if (dataDirOption !== undefined) {
     if (dataDirOption.trim().length === 0) {
@@ -207,22 +207,18 @@ export function resolveLocalDataDir(
       parseDataDirEnvValue({ homeDir, rawDataDir: dataDirOption }),
     );
   }
-  const configured = (
-    localOnly ? process.env.PULT_DATA_DIR : process.env.PULT_DATA_DIR
-  )?.trim();
+  const configured = process.env.PULT_DATA_DIR?.trim();
   return resolve(
     configured
       ? parseDataDirEnvValue({ homeDir, rawDataDir: configured })
-      : localOnly
-        ? join(homeDir, ".local", "share", "pult")
-        : resolveProdDataDir({ homeDir }),
+      : resolveProdDataDir({ homeDir }),
   );
 }
 
 async function assertNoServerDatabase(dataDir: string): Promise<void> {
-  if (await pathExists(join(dataDir, SERVER_DATABASE_FILE_NAME))) {
+  if (await pathExists(join(dataDir, PULT_DATABASE_FILE_NAME))) {
     throw new Error(
-      `${dataDir} already has a Pult server database (${SERVER_DATABASE_FILE_NAME}). Import into a data directory without a server, such as --data-dir ~/.pult-imported.`,
+      `${dataDir} already has a Pult server database (${PULT_DATABASE_FILE_NAME}). Import into a data directory without a server, such as --data-dir ~/.pult-imported.`,
     );
   }
 }

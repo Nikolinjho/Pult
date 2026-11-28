@@ -20,7 +20,7 @@ results, but it never changes authored values.
 ## Where themes live
 
 ```sh
-pult theme dir          # the custom-theme directory, e.g. ~/.pult/theme
+pult theme dir          # the custom-theme directory, e.g. ~/.local/share/pult/theme
 ```
 
 One directory per theme, one file inside it:

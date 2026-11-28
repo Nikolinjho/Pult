@@ -7,7 +7,7 @@
 - `pnpm start:worktree-remote` is the trusted-network variant of `pnpm start:worktree`; it binds that server to all IPv4 interfaces.
 - `pnpm desktop` packages the Electron app and launches it against the installed data directory, ports and Electron user-data directory, the same targets a released build uses. It shares the single-instance lock with an installed Pult: quit that first, or the launch focuses it instead of starting your build.
 - `pnpm desktop:worktree` packages and launches it against this checkout's data directory and deterministic ports, the same instance `pnpm start:worktree` uses, with Electron's user-data directory at `$PULT_DATA_DIR/desktop` (override with `PULT_DESKTOP_USER_DATA_DIR`). Like `pnpm start:worktree`, it skips first-run setup unless `PULT_SKIP_ONBOARDING=0`. It refuses to start when the server or host-daemon port is busy, so a stale server cannot answer for your build. It shows the dev Dock icon while running (`PULT_DESKTOP_DEV_ICON=1`). Set `PULT_DESKTOP_OPEN_DEVTOOLS=1` to open DevTools. Both desktop commands always repackage first; machines without a Developer ID identity produce unsigned artifacts.
-- The packaged app defaults to server/frontend `:38886`, host daemon `:38887`, data dir `~/.pult/`, and logs under `~/.pult/logs/`.
+- The packaged app defaults to server/frontend `:38886`, host daemon `:38887`, data dir `~/.local/share/pult/`, and logs under `~/.local/share/pult/logs/`.
 - `pult-app` (including `pnpm start`), `pult-server`, and `pult-host-daemon` capture service stdout and stderr in `logs/server-stdio.log` and `logs/host-daemon-stdio.log` under the selected data directory. These append across restarts; a file over 10 MB is renamed to `<name>-stdio.1.log` (replacing the previous one) when its service starts. They hold early startup errors, crashes, and other output that bypasses the logger. Application log lines go only to the rotating `<component>.N.log` files, which keep the five newest per component; the logger skips its pretty console copy when stdout is a plain file, so `pnpm dev` terminals still show it. Service output is not forwarded to the launcher's terminal.
 - Entity IDs in URLs (`proj_*`, `thr_*`) are primary keys. Query them directly against the active data dir: `sqlite3 <data>/pult.db "SELECT * FROM threads WHERE id = 'thr_xxx';"`.
 - API routes are under `/api/v1/`, for example `GET /api/v1/threads/:id`. Use `curl` against the server API to isolate frontend issues from server behavior.
@@ -465,11 +465,11 @@ query-plan guard's rules for the tables the group lists in
 caller and a reason; an allowed finding no case reports is a warning. The
 workflow runs on pull requests that change these modules as well as
 `packages/db`. To time the cases against real data shapes, make a copy
-with `sqlite3 ~/.pult/pult.db "VACUUM INTO '/tmp/pult-copy.db'"` and run
+with `sqlite3 ~/.local/share/pult/pult.db "VACUUM INTO '/tmp/pult-copy.db'"` and run
 `pnpm --filter @pult/db check:query-costs --db /tmp/pult-copy.db`: it migrates the
 copy, seeds a world with 10,000 turns and 1,500-step long turns into it, and fails only on the ceiling, the
 plugin plan audit and the 5-second kill, since there is no second size to compare. The copy is written to;
-never point `--db` at `~/.pult/pult.db` (the check refuses), and never start a Pult
+never point `--db` at `~/.local/share/pult/pult.db` (the check refuses), and never start a Pult
 server on the copy.
 
 Both checks time single functions, so neither sees a request that calls a cheap
@@ -863,7 +863,7 @@ Compare runs on an idle machine; the numbers are wall-clock timings.
 ## Provider Corpus
 
 The provider corpus is a private set of real production threads extracted from
-a personal `~/.pult/pult.db`. It is the regression oracle for timeline projection:
+a personal `~/.local/share/pult/pult.db`. It is the regression oracle for timeline projection:
 every change must project the same rows and build timelines at the same speed.
 The corpus contains real prompts, code, and paths, so it is **never
 committed**; `.gitignore` blocks every `provider-corpus/` directory except the
@@ -985,8 +985,8 @@ that differ and deletes the copy afterwards. It starts no server, so it cannot
 take over the Pult Connect tunnel. Without the variable the suite skips.
 
 ```bash
-PULT_TIMELINE_HISTORY_DB=~/.pult/pult.db pnpm exec turbo run test:timeline-history --filter=@pult/server
-PULT_TIMELINE_HISTORY_DB=~/.pult/pult.db PULT_TIMELINE_HISTORY_THREADS=thr_a,thr_b \
+PULT_TIMELINE_HISTORY_DB=~/.local/share/pult/pult.db pnpm exec turbo run test:timeline-history --filter=@pult/server
+PULT_TIMELINE_HISTORY_DB=~/.local/share/pult/pult.db PULT_TIMELINE_HISTORY_THREADS=thr_a,thr_b \
   pnpm exec turbo run test:timeline-history --filter=@pult/server
 ```
 

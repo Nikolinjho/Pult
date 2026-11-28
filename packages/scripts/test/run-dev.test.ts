@@ -142,7 +142,7 @@ describe("run-dev", () => {
 
     const inheritedSkillsRootPaths = [
       path.join(homeDir, ".bb-dev", "code-pult-abc123", "skills"),
-      path.join(homeDir, ".pult", "skills"),
+      path.join(homeDir, ".local", "share", "pult", "skills"),
     ];
     expect(resolveInheritedDevSkillsRootPaths({ homeDir, repoRoot })).toEqual(
       inheritedSkillsRootPaths,
@@ -156,17 +156,26 @@ describe("run-dev", () => {
 
   it("dedupes inherited Pult skills for prod-managed worktree dev apps", () => {
     const homeDir = path.resolve("/Users/tester");
-    const repoRoot = path.join(homeDir, ".pult/worktrees/env_feature/pult");
+    const repoRoot = path.join(
+      homeDir,
+      ".local/share/pult/worktrees/env_feature/pult",
+    );
     const config = resolveDevInstanceConfig({
       homeDir,
       repoRoot,
     });
 
     expect(resolveInheritedDevSkillsRootPaths({ homeDir, repoRoot })).toEqual([
-      path.join(homeDir, ".pult", "skills"),
+      path.join(homeDir, ".local", "share", "pult", "skills"),
     ]);
     expect(toDevProcessEnv({ baseEnv: {}, config })).toMatchObject({
-      PULT_INHERITED_SKILLS_ROOTS: path.join(homeDir, ".pult", "skills"),
+      PULT_INHERITED_SKILLS_ROOTS: path.join(
+        homeDir,
+        ".local",
+        "share",
+        "pult",
+        "skills",
+      ),
     });
   });
 
@@ -179,10 +188,16 @@ describe("run-dev", () => {
     });
 
     expect(resolveInheritedDevSkillsRootPaths({ homeDir, repoRoot })).toEqual([
-      path.join(homeDir, ".pult", "skills"),
+      path.join(homeDir, ".local", "share", "pult", "skills"),
     ]);
     expect(toDevProcessEnv({ baseEnv: {}, config })).toMatchObject({
-      PULT_INHERITED_SKILLS_ROOTS: path.join(homeDir, ".pult", "skills"),
+      PULT_INHERITED_SKILLS_ROOTS: path.join(
+        homeDir,
+        ".local",
+        "share",
+        "pult",
+        "skills",
+      ),
     });
   });
 

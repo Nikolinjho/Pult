@@ -1,4 +1,11 @@
-import { readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  readdir,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
 import {
   readServerConnectHoldFile,
@@ -190,7 +197,7 @@ describe("ServerMoveService.prepare", () => {
       JSON.stringify(originalConfig),
     );
     await writeFileWithDirs(
-      join(fixture.homeDir, ".pult", "pult.db"),
+      join(fixture.homeDir, ".local", "share", "pult", "pult.db"),
       "standalone server",
     );
     const command = await prepareCommand(fixture, {
@@ -198,10 +205,12 @@ describe("ServerMoveService.prepare", () => {
     });
 
     const result = await fixture.service.prepare(command);
-    expect(await exists(join(fixture.homeDir, ".pult"))).toBe(false);
+    expect(await exists(join(fixture.homeDir, ".local", "share", "pult"))).toBe(
+      false,
+    );
     expect(
-      (await readdir(fixture.homeDir)).some((name) =>
-        name.startsWith(".pult.before-move-"),
+      (await readdir(join(fixture.homeDir, ".local", "share"))).some((name) =>
+        name.startsWith("pult.before-move-"),
       ),
     ).toBe(true);
 
@@ -224,9 +233,12 @@ describe("ServerMoveService.prepare", () => {
     expect(await exists(join(fixture.dataDir, "server-move-incoming"))).toBe(
       false,
     );
-    expect(await readFile(join(fixture.homeDir, ".pult", "pult.db"), "utf8")).toBe(
-      "standalone server",
-    );
+    expect(
+      await readFile(
+        join(fixture.homeDir, ".local", "share", "pult", "pult.db"),
+        "utf8",
+      ),
+    ).toBe("standalone server");
     await expect(
       fixture.service.abort({ type: "server_move.abort", moveId: MOVE_ID }),
     ).resolves.toEqual({ ok: true });
@@ -249,14 +261,14 @@ describe("ServerMoveService.prepare", () => {
     expect(await readServerConnectHoldFile(fixture.dataDir)).toBeNull();
   });
 
-  it("refuses to archive ~/.pult while Pult is running from it", async () => {
+  it("refuses to archive ~/.local/share/pult while Pult is running from it", async () => {
     const fixture = await createFixture();
     await writeFileWithDirs(
-      join(fixture.homeDir, ".pult", "pult.db"),
+      join(fixture.homeDir, ".local", "share", "pult", "pult.db"),
       "standalone server",
     );
     await writePultAppRuntime({
-      dataDir: join(fixture.homeDir, ".pult"),
+      dataDir: join(fixture.homeDir, ".local", "share", "pult"),
       serverPort: 38_886,
     });
     const command = await prepareCommand(fixture, {
@@ -265,12 +277,15 @@ describe("ServerMoveService.prepare", () => {
 
     await expect(fixture.service.prepare(command)).rejects.toMatchObject({
       code: "server_move_rejected",
-      message: `Pult is running from ${join(fixture.homeDir, ".pult")} on this machine (pid ${process.pid}). Quit Pult there first, then start the move again.`,
+      message: `Pult is running from ${join(fixture.homeDir, ".local", "share", "pult")} on this machine (pid ${process.pid}). Quit Pult there first, then start the move again.`,
     });
     expect(fixture.source.archiveRequests).toEqual([]);
-    expect(await readFile(join(fixture.homeDir, ".pult", "pult.db"), "utf8")).toBe(
-      "standalone server",
-    );
+    expect(
+      await readFile(
+        join(fixture.homeDir, ".local", "share", "pult", "pult.db"),
+        "utf8",
+      ),
+    ).toBe("standalone server");
 
     const stopped = await createFixture({
       processOps: {
@@ -282,11 +297,11 @@ describe("ServerMoveService.prepare", () => {
       },
     });
     await writeFileWithDirs(
-      join(stopped.homeDir, ".pult", "pult.db"),
+      join(stopped.homeDir, ".local", "share", "pult", "pult.db"),
       "standalone server",
     );
     await writePultAppRuntime({
-      dataDir: join(stopped.homeDir, ".pult"),
+      dataDir: join(stopped.homeDir, ".local", "share", "pult"),
       serverPort: 38_886,
     });
     await expect(
@@ -294,7 +309,9 @@ describe("ServerMoveService.prepare", () => {
         await prepareCommand(stopped, { archiveExistingServerData: true }),
       ),
     ).resolves.toMatchObject({ pid: expect.any(Number) });
-    expect(await exists(join(stopped.homeDir, ".pult"))).toBe(false);
+    expect(await exists(join(stopped.homeDir, ".local", "share", "pult"))).toBe(
+      false,
+    );
   });
 });
 
@@ -691,10 +708,14 @@ describe("ServerMoveService own data dir guards", () => {
     expect(fixture.launches).toEqual([]);
   });
 
-  it("hides ~/.pult when it is this daemon's data dir and refuses to archive it", async () => {
+  it("hides ~/.local/share/pult when it is this daemon's data dir and refuses to archive it", async () => {
     const fixture = await createFixture();
     await writeFile(join(fixture.dataDir, "pult.db"), "old server");
-    await symlink(fixture.dataDir, join(fixture.homeDir, ".pult"));
+    await mkdir(join(fixture.homeDir, ".local", "share"), { recursive: true });
+    await symlink(
+      fixture.dataDir,
+      join(fixture.homeDir, ".local", "share", "pult"),
+    );
 
     const result = await fixture.service.inspect({
       type: "server_move.inspect",
@@ -716,8 +737,8 @@ describe("ServerMoveService own data dir guards", () => {
       false,
     );
     expect(
-      (await readdir(fixture.homeDir)).filter((name) =>
-        name.startsWith(".pult.before-move-"),
+      (await readdir(join(fixture.homeDir, ".local", "share"))).filter((name) =>
+        name.startsWith("pult.before-move-"),
       ),
     ).toEqual([]);
     expect(await readFile(join(fixture.dataDir, "pult.db"), "utf8")).toBe(
@@ -808,7 +829,10 @@ describe("ServerMoveService.inspect and probe", () => {
     const fixture = await createFixture({
       env: { PULT_SERVER_MOVE_SERVICE_MANAGER: "none", PULT_APP_VERSION: "1.2.3" },
     });
-    await writeFileWithDirs(join(fixture.homeDir, ".pult", "pult.db"), "12345");
+    await writeFileWithDirs(
+      join(fixture.homeDir, ".local", "share", "pult", "pult.db"),
+      "12345",
+    );
     await writeFileWithDirs(join(fixture.homeDir, ".codex", "auth.json"), "{}");
     await writeFileWithDirs(join(fixture.homeDir, "tools", "bin", "gh"), "");
 
@@ -831,7 +855,10 @@ describe("ServerMoveService.inspect and probe", () => {
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       pultAppVersion: "1.2.3",
       serverEntryAvailable: true,
-      existingServerData: { path: join(fixture.homeDir, ".pult"), sizeBytes: 5 },
+      existingServerData: {
+        path: join(fixture.homeDir, ".local", "share", "pult"),
+        sizeBytes: 5,
+      },
       dataDirHasServerData: false,
       portAvailable: true,
       ghAuthenticated: null,

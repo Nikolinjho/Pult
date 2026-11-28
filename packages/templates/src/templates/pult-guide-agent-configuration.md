@@ -23,7 +23,7 @@ Legacy .bb/ directory:
 
 User instructions (<dataDir>/AGENTS.md):
 
-  Add an AGENTS.md file to the Pult data dir (usually ~/.pult/AGENTS.md) to give
+  Add an AGENTS.md file to the Pult data dir (usually ~/.local/share/pult/AGENTS.md) to give
   every provider-backed thread across all projects default user-level
   instructions. Pult reads <dataDir>/AGENTS.md and appends its contents to the
   thread system prompt for all providers when a provider session starts.
@@ -56,7 +56,7 @@ Skills (.pult/skills/):
   Pult resolves skills from three sources, in increasing precedence:
 
     plugin     Skills from enabled plugins, including the bundled Pult guide.
-    user       <dataDir>/skills (e.g. ~/.pult/skills).
+    user       <dataDir>/skills (e.g. ~/.local/share/pult/skills).
     project    <workspace>/.pult/skills.
 
   A project skill overrides a user or plugin skill with the same name. Two

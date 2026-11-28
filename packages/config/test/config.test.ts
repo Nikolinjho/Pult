@@ -15,7 +15,9 @@ import { loadLoggerConfig } from "../src/logger.js";
 import {
   resolveConfiguredDataDir,
   parsePortValue,
+  resolveDataDirDatabasePath,
   resolvePortFromEnv,
+  resolveProdDataDir,
   resolveRuntimeDataDir,
 } from "../src/runtime.js";
 import { loadServerPortConfig } from "../src/server-port.js";
@@ -78,7 +80,7 @@ describe("common config", () => {
         },
         homeDir: "/Users/tester",
       }).PULT_DATA_DIR,
-    ).toBe(path.normalize("/Users/tester/.pult"));
+    ).toBe(path.normalize("/Users/tester/.local/share/pult"));
   });
 
   it("requires repoRoot or PULT_DATA_DIR for development data dir resolution", () => {
@@ -156,6 +158,19 @@ describe("common config", () => {
 });
 
 describe("data-dir helpers", () => {
+  it("каталог по умолчанию — ~/.local/share/pult", () => {
+    const homeDir = "/Users/tester";
+    const expected = path.join(homeDir, ".local", "share", "pult");
+
+    expect(resolveProdDataDir({ homeDir })).toBe(expected);
+    expect(resolveRuntimeDataDir({ env: {}, homeDir, mode: "prod" })).toBe(
+      expected,
+    );
+    expect(resolveDataDirDatabasePath({ dataDir: expected })).toBe(
+      path.join(expected, "pult.db"),
+    );
+  });
+
   it("expands a bare home-directory override", () => {
     expect(
       resolveConfiguredDataDir({

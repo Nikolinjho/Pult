@@ -27,6 +27,7 @@ import {
   APP_SURFACE_DESKTOP,
   APP_SURFACE_ENV_NAME,
 } from "@pult/config/app-surface";
+import { resolveProdDataDir } from "@pult/config/runtime";
 import {
   appCommandIdSchema,
   type AppCommandId,
@@ -518,7 +519,7 @@ const desktopLogger = createDesktopLogger({ logDir: formatLogDirectory() });
 function resolveDataDirFromEnv(args: ResolveDataDirFromEnvArgs): string {
   const rawDataDir = args.env.PULT_DATA_DIR?.trim();
   if (rawDataDir === undefined || rawDataDir.length === 0) {
-    return join(args.homeDir, ".pult");
+    return resolveProdDataDir({ homeDir: args.homeDir });
   }
   if (rawDataDir === "~") {
     return args.homeDir;

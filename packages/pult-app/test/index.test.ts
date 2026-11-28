@@ -578,9 +578,15 @@ describe("pult-app launcher", () => {
       homeDir: "/home/tester",
     });
 
-    expect(context.dataDir).toBe(join("/home/tester", ".pult"));
-    expect(context.configFile).toBe(join("/home/tester", ".pult", "config.json"));
-    expect(context.envFile).toBe(join("/home/tester", ".pult", "env.json"));
+    expect(context.dataDir).toBe(
+      join("/home/tester", ".local", "share", "pult"),
+    );
+    expect(context.configFile).toBe(
+      join("/home/tester", ".local", "share", "pult", "config.json"),
+    );
+    expect(context.envFile).toBe(
+      join("/home/tester", ".local", "share", "pult", "env.json"),
+    );
     expect(context.serverPort).toBe(38886);
     expect(context.daemonPort).toBe(38887);
     expect(context.serverUrl).toBe("http://127.0.0.1:38886");

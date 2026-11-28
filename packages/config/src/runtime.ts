@@ -79,12 +79,17 @@ interface ResolvePortFromEnvArgs {
   name: string;
 }
 
-const PULT_PROD_DATA_DIR_NAME = ".pult";
+const PULT_PROD_DATA_DIR_SEGMENTS = [".local", "share", "pult"] as const;
 const PULT_DEV_DATA_ROOT_DIR = ".bb-dev";
 export const PULT_PROD_SERVER_PORT = 38886;
 export const PULT_PROD_HOST_DAEMON_PORT = 38887;
 export const PULT_LOOPBACK_HOST = "127.0.0.1";
-const PULT_SQLITE_DATABASE_FILE_NAME = "pult.db";
+export const PULT_DATABASE_FILE_NAME = "pult.db";
+export const PULT_DATABASE_FILE_NAMES = [
+  PULT_DATABASE_FILE_NAME,
+  `${PULT_DATABASE_FILE_NAME}-wal`,
+  `${PULT_DATABASE_FILE_NAME}-shm`,
+] as const;
 
 const DEV_HASH_LENGTH = 12;
 const DEV_PORT_BUCKETS = 8_000;
@@ -178,7 +183,7 @@ export function resolveRuntimeMode(
 }
 
 export function resolveProdDataDir(args: ResolveProdDataDirArgs): string {
-  return join(args.homeDir, PULT_PROD_DATA_DIR_NAME);
+  return join(args.homeDir, ...PULT_PROD_DATA_DIR_SEGMENTS);
 }
 
 export function parseDataDirEnvValue(args: ParseDataDirEnvValueArgs): string {
@@ -273,7 +278,7 @@ export function resolveRuntimeDataDir(args: ResolveRuntimeDataDirArgs): string {
 export function resolveDataDirDatabasePath(
   args: ResolveDataDirDatabasePathArgs,
 ): string {
-  return join(args.dataDir, PULT_SQLITE_DATABASE_FILE_NAME);
+  return join(args.dataDir, PULT_DATABASE_FILE_NAME);
 }
 
 export function parsePortValue(args: ParsePortValueArgs): number {

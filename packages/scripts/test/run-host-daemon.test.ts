@@ -66,7 +66,9 @@ describe("run-host-daemon auto join", () => {
 
     const env = runHostDaemon.resolveHostDaemonRuntimeEnvironment("prod");
 
-    expect(env.PULT_DATA_DIR).toBe(path.join(os.homedir(), ".pult"));
+    expect(env.PULT_DATA_DIR).toBe(
+      path.join(os.homedir(), ".local", "share", "pult"),
+    );
     expect(env.NODE_ENV).toBe("production");
   });
 

@@ -81,7 +81,7 @@ identified by its plugin and its id, so two plugins may use the same id; pass
 message through the current choice. Settings → AI services has the same
 controls. Each plugin chooses its own model. The removed `PULT_INFERENCE`,
 `PULT_INFERENCE_FALLBACK`, and `PULT_TRANSCRIPTION` variables are ignored with a
-warning in `~/.pult/config.json`, and `pult-app config set` refuses them.
+warning in `~/.local/share/pult/config.json`, and `pult-app config set` refuses them.
 
 General keys: `pult settings general` accepts any key from `generalSettings` in
 `pult settings show`; an unknown key or wrongly shaped value is rejected with the
@@ -132,7 +132,7 @@ General. Machine-related keys (`machineServerUrl`, `defaultMachineAccess`,
   Linux browsers use native primary selection for middle-click paste,
   independently of this preference, never the regular clipboard as a fallback.
 - `streamerMode` (default false) hides every `customModels` entry from
-  `~/.pult/config.json` in all model lists (pickers, `pult provider models`, and
+  `~/.local/share/pult/config.json` in all model lists (pickers, `pult provider models`, and
   the SDK) during a screen share. The entries stay in the config file; a
   request that names a hidden model still runs with it, and default model
   resolution still sees the full list.

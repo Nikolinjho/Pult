@@ -5,6 +5,10 @@ import { join, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import {
+  resolveDataDirDatabasePath,
+  resolveProdDataDir,
+} from "@pult/config/runtime";
 import { createConnection, type DbConnection } from "../src/connection.js";
 import { migrate } from "../src/migrate.js";
 import { createMigratedConnection } from "../src/testing.js";
@@ -317,9 +321,12 @@ function buildHistory(directory: string, size: WorldSize): HistoryFiles {
 
 function seedRealDatabaseCopy(directory: string, path: string): HistoryFiles {
   const databasePath = resolve(path);
-  if (databasePath === resolve(homedir(), ".pult", "pult.db")) {
+  const liveDatabasePath = resolveDataDirDatabasePath({
+    dataDir: resolveProdDataDir({ homeDir: homedir() }),
+  });
+  if (databasePath === liveDatabasePath) {
     throw new Error(
-      "--db writes to the database; pass a copy made with VACUUM INTO, never ~/.pult/pult.db",
+      `--db writes to the database; pass a copy made with VACUUM INTO, never ${liveDatabasePath}`,
     );
   }
   const started = performance.now();

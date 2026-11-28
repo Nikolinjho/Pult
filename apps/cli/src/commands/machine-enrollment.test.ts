@@ -188,12 +188,12 @@ describe("machine enroll", () => {
 
   it("uses the default Pult data directory only when it already holds this machine", async () => {
     const h = await harness();
-    const defaultDir = join(h.dir, ".pult");
+    const defaultDir = join(h.dir, ".local", "share", "pult");
     h.env.PULT_DATA_DIR = defaultDir;
     await expect(h.run()).rejects.toThrow(
       "cannot use the default Pult data directory",
     );
-    await mkdir(defaultDir);
+    await mkdir(defaultDir, { recursive: true });
     await writeFile(join(defaultDir, "host-id"), "host_other\n");
     h.env.PULT_ENROLLMENT = JSON.stringify({ ...bundle(), reconnect: true });
     await expect(h.run()).rejects.toThrow(

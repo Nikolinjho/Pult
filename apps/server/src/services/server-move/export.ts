@@ -12,10 +12,10 @@ import {
   writeServerArchive,
   type ServerArchiveSourceFile,
 } from "@pult/server-archive";
+import { PULT_DATABASE_FILE_NAME } from "@pult/config/runtime";
 import type { ServerLogger } from "../../types.js";
 import { listOldCopyEntries } from "./switch.js";
 
-const SERVER_DATABASE_ARCHIVE_PATH = "pult.db";
 const SNAPSHOT_DIR_NAME = "snapshot";
 
 export interface ExportServerArchiveArgs {
@@ -60,10 +60,7 @@ export async function exportServerArchive(
   await rm(snapshotDir, { force: true, recursive: true });
   await mkdir(snapshotDir, { recursive: true });
   try {
-    const databaseSnapshotPath = join(
-      snapshotDir,
-      SERVER_DATABASE_ARCHIVE_PATH,
-    );
+    const databaseSnapshotPath = join(snapshotDir, PULT_DATABASE_FILE_NAME);
     await args.db.$client.backup(databaseSnapshotPath);
     const migrationCount = countAppliedMigrations(args.db);
     const inventory = await listServerOwnedEntries(args.dataDir);
@@ -75,13 +72,13 @@ export async function exportServerArchive(
     }
     const files: ServerArchiveSourceFile[] = [
       {
-        archivePath: SERVER_DATABASE_ARCHIVE_PATH,
+        archivePath: PULT_DATABASE_FILE_NAME,
         sourcePath: databaseSnapshotPath,
       },
     ];
     for (const entry of inventory.entries) {
       for (const file of entry.files) {
-        if (file.path === SERVER_DATABASE_ARCHIVE_PATH) {
+        if (file.path === PULT_DATABASE_FILE_NAME) {
           continue;
         }
         if (!file.sqliteDatabase) {

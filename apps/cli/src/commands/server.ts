@@ -342,15 +342,13 @@ export function registerServerCommands(
     )
     .option(
       "--data-dir <dir>",
-      localOnly
-        ? "Data directory to import into (default: PULT_DATA_DIR or ~/.local/share/pult)"
-        : "Data directory to import into (default: PULT_DATA_DIR or ~/.pult)",
+      "Data directory to import into (default: PULT_DATA_DIR or ~/.local/share/pult)",
     )
     .option("--yes", "Skip the confirmation prompt")
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (file: string, opts: LocalServerCommandOptions) => {
-        const dataDir = resolveLocalDataDir(opts.dataDir, localOnly);
+        const dataDir = resolveLocalDataDir(opts.dataDir);
         const result = await importServerArchive({
           archivePath: resolve(file),
           dataDir,
@@ -536,7 +534,7 @@ function registerServerMoveCommands(
     )
     .option(
       "--data-dir <dir>",
-      "Data directory of the old server copy (default: PULT_DATA_DIR or ~/.pult)",
+      "Data directory of the old server copy (default: PULT_DATA_DIR or ~/.local/share/pult)",
     )
     .option(
       "--force",
@@ -617,7 +615,7 @@ function registerServerMoveCommands(
     )
     .option(
       "--data-dir <dir>",
-      "Data directory the server moved away from (default: PULT_DATA_DIR or ~/.pult)",
+      "Data directory the server moved away from (default: PULT_DATA_DIR or ~/.local/share/pult)",
     )
     .option("--yes", "Skip the confirmation prompt")
     .option("--json", "Print machine-readable JSON output")
@@ -647,7 +645,7 @@ function registerServerMoveCommands(
     )
     .option(
       "--data-dir <dir>",
-      "Data directory of the imported server (default: PULT_DATA_DIR or ~/.pult)",
+      "Data directory of the imported server (default: PULT_DATA_DIR or ~/.local/share/pult)",
     )
     .option("--yes", "Skip the confirmation prompt")
     .option("--json", "Print machine-readable JSON output")
@@ -686,7 +684,7 @@ function registerServerMoveCommands(
     )
     .option(
       "--data-dir <dir>",
-      "Data directory of the old server copy (default: PULT_DATA_DIR or ~/.pult)",
+      "Data directory of the old server copy (default: PULT_DATA_DIR or ~/.local/share/pult)",
     )
     .option("--yes", "Skip the confirmation prompt")
     .option("--json", "Print machine-readable JSON output")

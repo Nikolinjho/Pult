@@ -54,7 +54,7 @@ describe("reset-pult-data", () => {
     const targets = resolveResetTargets(new Set(["--all"]));
 
     expect(targets).toEqual([
-      join(os.homedir(), ".pult"),
+      join(os.homedir(), ".local", "share", "pult"),
       expectedDevDataDir({
         homeDir: os.homedir(),
         repoRoot,

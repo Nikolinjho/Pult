@@ -87,7 +87,7 @@ npm config set allow-scripts=better-sqlite3,node-pty,@parcel/watcher --location=
 
 `npx pult-app@latest` downloads the published `pult-app` package, starts the server and
 local host daemon, and serves the web app. It stores pult-managed state under
-`~/.pult/` by default. If either managed child process exits unexpectedly, the
+`~/.local/share/pult/` by default. If either managed child process exits unexpectedly, the
 launcher restarts that child without stopping the other one. Press `Ctrl+C` in
 the terminal to stop both processes and exit with status `0`.
 
@@ -107,7 +107,7 @@ terminal cannot block service logging. To follow everything with the default
 data directory:
 
 ```bash
-tail -F ~/.pult/logs/*.log
+tail -F ~/.local/share/pult/logs/*.log
 ```
 
 Launcher status output is plain when stdout is redirected, including in CI.
@@ -124,16 +124,16 @@ npx pult-app stop
 
 `stop` reads `pult-app-runtime.json` from the data directory, confirms that the
 recorded process really is that launcher, then stops it. Pass `--data-dir` when
-the Pult you want to stop does not use the default `~/.pult/`.
+the Pult you want to stop does not use the default `~/.local/share/pult/`.
 
 ### The `pult` command
 
 To control Pult from outside Pult, open **Settings → General → Command line** and
 choose **Install** next to **pult CLI**. Threads in Pult already have `pult`; this
 is for your own terminals, scripts, and agents running outside Pult, such as
-Claude Code or Codex. Pult links a launcher from `~/.pult/bin/pult` into a folder on
+Claude Code or Codex. Pult links a launcher from `~/.local/share/pult/bin/pult` into a folder on
 your PATH (`~/.local/bin` on Linux; `/opt/homebrew/bin`, `/usr/local/bin`, or
-`~/.local/bin` on macOS). On Windows it adds `~/.pult/bin` to your user PATH;
+`~/.local/bin` on macOS). On Windows it adds `~/.local/share/pult/bin` to your user PATH;
 open a new terminal afterwards. **Remove** takes it off again. Pult leaves any
 other `pult` you already have in place.
 
@@ -147,7 +147,7 @@ npx --package pult-app pult settings cli-command install
 
 When Pult has an update, Settings → Updates shows an **Update** button (or run
 `pult updates app apply`). Pult downloads the new version into
-`~/.pult/app-versions/`, restarts into it, and reconnects the page. Pult does not
+`~/.local/share/pult/app-versions/`, restarts into it, and reconnects the page. Pult does not
 roll back: if the new version fails to start, run a newer release
 (`npx pult-app@latest`) or fix the cause. Later `npx pult-app` runs use the newer
 installed version; pass `--bundled` to run the copy npx downloaded instead.
@@ -248,7 +248,7 @@ standalone provider CLI.
 ## Configuration
 
 Use `pult-app config` for persistent non-secret package settings under
-`~/.pult/config.json`:
+`~/.local/share/pult/config.json`:
 
 ```bash
 npx pult-app config set PULT_APP_URL https://<machine>.<tailnet>.ts.net
@@ -262,7 +262,7 @@ explicit, security-sensitive `--server-bind-host 0.0.0.0` compatibility option;
 see the multiple-devices guide.
 
 Use `pult-app client ssh-target` to configure local editor opens for remote
-Pult servers under `~/.pult/client.json`. The target is the value that works after
+Pult servers under `~/.local/share/pult/client.json`. The target is the value that works after
 `ssh`, such as `devbox` or `user@devbox`:
 
 ```bash
@@ -270,7 +270,7 @@ npx pult-app client ssh-target set https://pult.example.test devbox --host-id ho
 npx pult-app client ssh-target list
 ```
 
-Use `pult-app env` for provider credentials under `~/.pult/env.json`:
+Use `pult-app env` for provider credentials under `~/.local/share/pult/env.json`:
 
 ```bash
 npx pult-app env set OPENAI_API_KEY <key>

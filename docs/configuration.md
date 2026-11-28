@@ -1,8 +1,8 @@
 # Configuration
 
 The packaged `npx pult-app` flow stores persistent package settings under
-`~/.pult/config.json`, provider environment values under `~/.pult/env.json`, and
-client SSH target mappings under `~/.pult/client.json`.
+`~/.local/share/pult/config.json`, provider environment values under `~/.local/share/pult/env.json`, and
+client SSH target mappings under `~/.local/share/pult/client.json`.
 
 Use `pult-app config` for non-secret pult settings and `pult-app env` for provider
 credentials and provider-specific environment:
@@ -110,8 +110,8 @@ For the packaged app, prefer `pult-app config`, `pult-app env`, and launcher fla
 over shell variables. Source-development commands still load `.env` files
 (see [Source Development](#source-development)).
 
-After `pult-app config` writes `~/.pult/config.json` or `pult-app env` writes
-`~/.pult/env.json`, it asks the running local server to reload. If Pult is not
+After `pult-app config` writes `~/.local/share/pult/config.json` or `pult-app env` writes
+`~/.local/share/pult/env.json`, it asks the running local server to reload. If Pult is not
 running, the new values apply on the next start. If you edit either file by
 hand, run `npx pult-app config refresh` to apply it to a running server.
 
@@ -143,7 +143,7 @@ A running `pult-app start` writes `<dataDir>/pult-app-runtime.json` (launcher
 process id, server URL, version, start time, and launch mode) and removes it on
 exit. Do not edit it. `npx pult-app stop` uses it to stop the Pult that owns the
 data directory; pass the same `--data-dir` you started with when it is not the
-default `~/.pult/`. The macOS desktop app uses it to offer stopping a Pult it did
+default `~/.local/share/pult/`. The macOS desktop app uses it to offer stopping a Pult it did
 not start. Both verify the recorded process is a Pult launcher before signalling
 it, so a stale file cannot stop an unrelated process.
 
@@ -550,7 +550,7 @@ it fails, titles fall back to the start of the prompt and commits to
 `pult-cloud-ai` skill.
 
 The removed `PULT_INFERENCE`, `PULT_INFERENCE_FALLBACK`, and `PULT_TRANSCRIPTION`
-keys are ignored with a warning in `~/.pult/config.json`, and `pult-app config set`
+keys are ignored with a warning in `~/.local/share/pult/config.json`, and `pult-app config set`
 refuses them.
 
 Pult accepts voice recordings up to 25 MB; a service may set a lower limit, and
@@ -710,7 +710,7 @@ the current model's supported efforts from low to high.
 
 ## Client SSH Targets
 
-`~/.pult/client.json` is local to the machine showing the UI; the remote server
+`~/.local/share/pult/client.json` is local to the machine showing the UI; the remote server
 does not read it. It maps a server and work host to an SSH target (the value
 that works after `ssh`, such as `devbox`, `user@devbox`, or a `Host` entry in
 `~/.ssh/config`) so the local helper can open remote paths in local editors and
@@ -790,7 +790,7 @@ the registry's `npx` or `uvx` package on the thread's host.
 ## Custom Models
 
 Register extra picker models with top-level `customModels` in
-`~/.pult/config.json`, for a model the provider accepts but does not list. There
+`~/.local/share/pult/config.json`, for a model the provider accepts but does not list. There
 is no set/unset CLI: edit the JSON, then run `npx pult-app config refresh` or
 restart Pult. `pult-app config list` prints the entries.
 
@@ -837,7 +837,7 @@ separate. See `pult guide agent-configuration`.
 ## Skills
 
 User-level skills live under `<dataDir>/skills/<name>/SKILL.md` (usually
-`~/.pult/skills`). Project skills live under
+`~/.local/share/pult/skills`). Project skills live under
 `<workspace>/.pult/skills/<name>/SKILL.md`. Enabled plugins contribute
 `skills/<name>/SKILL.md` (relocatable with the manifest's `pult.skills` field).
 Project skills override user skills, which override plugin skills, by name.
@@ -863,7 +863,7 @@ path from Codex's active catalog, matched by catalog name or skill directory nam
 for both starting and steering a turn; a selected skill missing from that
 catalog is sent as plain text only.
 
-Top-level `sharedSkillRoots` in `~/.pult/config.json` adds one provider-neutral
+Top-level `sharedSkillRoots` in `~/.local/share/pult/config.json` adds one provider-neutral
 skill collection: `{"user": [...], "project": [...]}` relative paths, resolved
 from the home directory and the workspace. Pult indexes them read-only and
 injects selected skills into every provider; Pult user and project skills win on
@@ -936,7 +936,7 @@ opt out.
 ### Machine installer
 
 `PULT_DATA_DIR` on the installer selects the machine's state directory instead of
-`~/.pult-machines/<server-host>`. Enrollment refuses the default `~/.pult` unless its
+`~/.pult-machines/<server-host>`. Enrollment refuses the default `~/.local/share/pult` unless its
 `host-id` already names this machine.
 
 On Linux the installer installs a persistent systemd user service, retrying with
@@ -1678,7 +1678,7 @@ also publish the port. With wildcard binding the startup `Server listening`
 and `app` lines show `http://0.0.0.0:<port>`.
 
 The data directory holds all pult-managed state: the SQLite database, logs, host
-identity, thread storage, custom themes, and plugins. It defaults to `~/.pult/`
+identity, thread storage, custom themes, and plugins. It defaults to `~/.local/share/pult/`
 for the packaged app. Use `--data-dir` for fully isolated instances.
 
 Other launcher flags: `--no-in-app-updates` ([In-App Updates](#in-app-updates))
