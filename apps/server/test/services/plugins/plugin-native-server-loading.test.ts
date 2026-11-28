@@ -207,7 +207,7 @@ export default function plugin() {
       `import { defineRpcContract, type BbPluginApi } from "@pult/plugin-sdk";
 const value: string = "loaded";
 export default function plugin(pult: BbPluginApi) {
-  void Pult;
+  void pult;
   globalThis.__nativeSourceResult = [value, typeof defineRpcContract];
 }
 `,

@@ -142,9 +142,9 @@ describe("old copy entries", () => {
 
     expect(entries).toEqual([
       "attachments",
-      "pult.db",
       "plugins/tasks/data.db",
       "plugins/tasks/secrets",
+      "pult.db",
     ]);
     expect(
       serverMovedFileSchema.parse({
