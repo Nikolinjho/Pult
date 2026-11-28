@@ -32,6 +32,7 @@ import {
   LEGACY_WORKSPACE_DIR,
   WORKSPACE_DIR_CANDIDATES,
   currentBuiltinPluginId,
+  currentEnvNameForLegacy,
   currentPluginIdForLegacy,
   isAppPackageName,
   legacyEnvName,
@@ -40,6 +41,8 @@ import {
   readEnvWithLegacy,
   reportLegacyNameUsed,
   setLegacyNameUsageListener,
+  withCurrentEnvTwinsForLegacy,
+  withLegacyEnvNamesRenamed,
   withLegacyEnvTwins,
   withLegacyPluginManifestKeys,
 } from "../src/legacy-names.js";
@@ -125,6 +128,44 @@ describe("withLegacyEnvTwins", () => {
   it("не добавляет двойников для BB_-ключей", () => {
     expect(withLegacyEnvTwins({ BB_EXAMPLE_FLAG: "old" })).toEqual({
       BB_EXAMPLE_FLAG: "old",
+    });
+  });
+});
+
+describe("currentEnvNameForLegacy", () => {
+  it("переводит BB_-имя в PULT_ и возвращает null для прочих имён", () => {
+    expect(currentEnvNameForLegacy("BB_APP_URL")).toBe("PULT_APP_URL");
+    expect(currentEnvNameForLegacy("PULT_APP_URL")).toBeNull();
+    expect(currentEnvNameForLegacy("PATH")).toBeNull();
+  });
+});
+
+describe("withLegacyEnvNamesRenamed", () => {
+  it("заменяет BB_-ключи на PULT_, текущий ключ выигрывает", () => {
+    expect(
+      withLegacyEnvNamesRenamed({
+        BB_APP_URL: "old",
+        PULT_APP_URL: "new",
+        BB_LOG_LEVEL: "debug",
+        OTHER: "1",
+      }),
+    ).toEqual({ PULT_APP_URL: "new", PULT_LOG_LEVEL: "debug", OTHER: "1" });
+  });
+});
+
+describe("withCurrentEnvTwinsForLegacy", () => {
+  it("добавляет PULT_-копию к BB_-ключу, не перезаписывая текущий", () => {
+    expect(
+      withCurrentEnvTwinsForLegacy({
+        BB_EXTERNAL_URL: "old",
+        BB_EXAMPLE_FLAG: "1",
+        PULT_EXAMPLE_FLAG: "2",
+      }),
+    ).toEqual({
+      BB_EXTERNAL_URL: "old",
+      PULT_EXTERNAL_URL: "old",
+      BB_EXAMPLE_FLAG: "1",
+      PULT_EXAMPLE_FLAG: "2",
     });
   });
 });

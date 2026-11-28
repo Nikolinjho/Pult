@@ -1,3 +1,4 @@
+import { legacyEnvName } from "@pult/config/legacy-names";
 import { createDeferredPromise } from "@pult/test-helpers";
 import { createFakePluginHost } from "@pult/plugin-sdk/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -293,6 +294,21 @@ describe("machine server access", () => {
       setAppSettings(deps.db, defaultAppSettings);
       expect(await serverAccessStatus(deps)).toMatchObject({
         effectiveUrl: "https://fallback.example.com",
+        urlSource: "PULT_EXTERNAL_URL",
+      });
+    });
+  });
+
+  it("берёт адрес из легаси-двойника, если PULT_EXTERNAL_URL не задан", async () => {
+    const legacyName = legacyEnvName("PULT_EXTERNAL_URL");
+    if (legacyName === null) {
+      throw new Error("PULT_EXTERNAL_URL has no legacy twin");
+    }
+    vi.stubEnv("PULT_EXTERNAL_URL", undefined);
+    vi.stubEnv(legacyName, "https://legacy.example.com");
+    await withTestHarness(async ({ deps }) => {
+      expect(await serverAccessStatus(deps)).toMatchObject({
+        effectiveUrl: "https://legacy.example.com",
         urlSource: "PULT_EXTERNAL_URL",
       });
     });

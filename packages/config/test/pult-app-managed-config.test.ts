@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { parsePultAppManagedConfig } from "../src/pult-app-managed-config.js";
+import {
+  parsePultAppManagedConfig,
+  pultAppManagedEnvFileSchema,
+} from "../src/pult-app-managed-config.js";
+import { legacyEnvName } from "../src/legacy-names.js";
+
+function legacy(name: string): string {
+  const legacyName = legacyEnvName(name);
+  if (legacyName === null) {
+    throw new Error(`${name} has no legacy twin`);
+  }
+  return legacyName;
+}
 
 function parseWithWarnings(rawConfig: unknown) {
   const warnings: Record<string, unknown>[] = [];
@@ -23,8 +35,12 @@ describe("parsePultAppManagedConfig", () => {
       },
     });
 
-    expect(parsed.config).toEqual({ PULT_APP_URL: "https://pult.example.test" });
-    expect(warnings).toEqual([{ keys: ["PULT_INFERENCE", "PULT_TRANSCRIPTION"] }]);
+    expect(parsed.config).toEqual({
+      PULT_APP_URL: "https://pult.example.test",
+    });
+    expect(warnings).toEqual([
+      { keys: ["PULT_INFERENCE", "PULT_TRANSCRIPTION"] },
+    ]);
   });
 
   it("parses shared user and project skill roots", () => {
@@ -119,5 +135,90 @@ describe("parsePultAppManagedConfig", () => {
         sharedSkillRoots: { user: [], project: [], absolute: ["/srv/skills"] },
       }),
     ).toThrow(/Unrecognized key/u);
+  });
+
+  it.each([
+    {
+      name: "старый URL приложения",
+      config: { [legacy("PULT_APP_URL")]: "https://pult.example.test" },
+      expected: { PULT_APP_URL: "https://pult.example.test" },
+    },
+    {
+      name: "старый уровень логов",
+      config: { [legacy("PULT_LOG_LEVEL")]: "debug" },
+      expected: { PULT_LOG_LEVEL: "debug" },
+    },
+    {
+      name: "текущий ключ выигрывает у легаси-ключа",
+      config: {
+        [legacy("PULT_APP_URL")]: "https://old.example.test",
+        PULT_APP_URL: "https://pult.example.test",
+        [legacy("PULT_LOG_LEVEL")]: "debug",
+      },
+      expected: {
+        PULT_APP_URL: "https://pult.example.test",
+        PULT_LOG_LEVEL: "debug",
+      },
+    },
+  ])("принимает легаси-ключи config.json: $name", ({ config, expected }) => {
+    const { parsed, warnings } = parseWithWarnings({ config });
+
+    expect(parsed.config).toEqual(expected);
+    expect(warnings).toEqual([]);
+  });
+
+  it("отбрасывает удалённые легаси-ключи AI-сервисов с предупреждением", () => {
+    const { parsed, warnings } = parseWithWarnings({
+      config: {
+        [legacy("PULT_APP_URL")]: "https://pult.example.test",
+        [legacy("PULT_INFERENCE")]: "codex/gpt-5.6-luna",
+        [legacy("PULT_INFERENCE_FALLBACK")]: "codex/gpt-5.4",
+      },
+    });
+
+    expect(parsed.config).toEqual({
+      PULT_APP_URL: "https://pult.example.test",
+    });
+    expect(warnings).toEqual([
+      { keys: [legacy("PULT_INFERENCE"), legacy("PULT_INFERENCE_FALLBACK")] },
+    ]);
+  });
+
+  it("по-прежнему отвергает неизвестный легаси-ключ в config", () => {
+    expect(() =>
+      parsePultAppManagedConfig({
+        config: { [legacy("PULT_UNKNOWN_SETTING")]: "x" },
+      }),
+    ).toThrow(/Unrecognized key/u);
+  });
+});
+
+describe("pultAppManagedEnvFileSchema", () => {
+  it("добавляет текущее имя для легаси-записи env.json и сохраняет её", () => {
+    expect(
+      pultAppManagedEnvFileSchema.parse({
+        env: {
+          [legacy("PULT_EXTERNAL_URL")]: "https://pult.example.test",
+          OTHER: "1",
+        },
+      }),
+    ).toEqual({
+      env: {
+        [legacy("PULT_EXTERNAL_URL")]: "https://pult.example.test",
+        PULT_EXTERNAL_URL: "https://pult.example.test",
+        OTHER: "1",
+      },
+    });
+  });
+
+  it("текущая запись env.json выигрывает у легаси-записи", () => {
+    expect(
+      pultAppManagedEnvFileSchema.parse({
+        env: {
+          [legacy("PULT_EXTERNAL_URL")]: "https://old.example.test",
+          PULT_EXTERNAL_URL: "https://pult.example.test",
+        },
+      }).env?.PULT_EXTERNAL_URL,
+    ).toBe("https://pult.example.test");
   });
 });

@@ -106,6 +106,48 @@ export function legacyEnvName(name: string): string | null {
   return `${LEGACY_ENV_PREFIX}${name.slice(ENV_PREFIX.length)}`;
 }
 
+export function currentEnvNameForLegacy(name: string): string | null {
+  if (!name.startsWith(LEGACY_ENV_PREFIX)) {
+    return null;
+  }
+  return `${ENV_PREFIX}${name.slice(LEGACY_ENV_PREFIX.length)}`;
+}
+
+export function withLegacyEnvNamesRenamed<TValue>(
+  values: Readonly<Record<string, TValue>>,
+): Record<string, TValue> {
+  const result: Record<string, TValue> = {};
+  for (const [name, value] of Object.entries(values)) {
+    const currentName = currentEnvNameForLegacy(name);
+    if (currentName === null) {
+      result[name] = value;
+      continue;
+    }
+    reportLegacyNameUsed(name);
+    if (!Object.hasOwn(values, currentName)) {
+      result[currentName] = value;
+    }
+  }
+  return result;
+}
+
+export function withCurrentEnvTwinsForLegacy<TValue>(
+  values: Readonly<Record<string, TValue>>,
+): Record<string, TValue> {
+  const result: Record<string, TValue> = { ...values };
+  for (const [name, value] of Object.entries(values)) {
+    const currentName = currentEnvNameForLegacy(name);
+    if (currentName === null) {
+      continue;
+    }
+    reportLegacyNameUsed(name);
+    if (!Object.hasOwn(values, currentName)) {
+      result[currentName] = value;
+    }
+  }
+  return result;
+}
+
 export function readEnvWithLegacy(
   env: NodeJS.ProcessEnv,
   name: string,

@@ -105,15 +105,11 @@ async function readManagedEnv(
 }
 
 function configAppUrl(config: Record<string, unknown> | null): string | null {
-  const values = config?.config;
-  if (values === null || typeof values !== "object") {
+  if (config === null) {
     return null;
   }
-  const parsed = z
-    .object({ PULT_APP_URL: z.string().min(1).optional() })
-    .passthrough()
-    .safeParse(values);
-  return parsed.success ? (parsed.data.PULT_APP_URL ?? null) : null;
+  const appUrl = parsePultAppManagedConfig(config).config?.PULT_APP_URL;
+  return appUrl !== undefined && appUrl.length > 0 ? appUrl : null;
 }
 
 export async function readServerManagedFiles(
@@ -165,7 +161,9 @@ export function oldServerAddress(
   managed: ServerManagedFiles,
 ): URL | null {
   return parseHttpUrl(
-    getAppSettings(db).machineServerUrl ?? managed.env.PULT_EXTERNAL_URL ?? null,
+    getAppSettings(db).machineServerUrl ??
+      managed.env.PULT_EXTERNAL_URL ??
+      null,
   );
 }
 
@@ -217,7 +215,10 @@ export async function rewriteManagedAddresses(args: {
       read: readEnvFile,
       mutate: (current) => {
         if (
-          !originMatches(current.env?.PULT_EXTERNAL_URL ?? null, args.fromOrigin)
+          !originMatches(
+            current.env?.PULT_EXTERNAL_URL ?? null,
+            args.fromOrigin,
+          )
         ) {
           return current;
         }
