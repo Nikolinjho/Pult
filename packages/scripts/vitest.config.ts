@@ -9,7 +9,7 @@ export default defineWorkspaceTestConfig({
     projects: sharedWorkerProjects({
       pkgDir: __dirname,
       name: "@bb/scripts",
-      include: ["test/**/*.test.ts", "test/**/*.test.mjs"],
+      include: ["test/**/*.test.ts", "test/**/*.test.mjs", "src/**/*.test.ts"],
     }),
   },
 });

@@ -6,6 +6,7 @@
   "bin": {
     "bb-script-archive-codex-tmp-bb-sessions": "./dist/commands/archive-codex-tmp-bb-sessions.js",
     "bb-script-reset-bb-data": "./dist/commands/reset-bb-data.js",
+    "bb-script-rebrand": "./dist/commands/rebrand.js",
     "bb-script-run-cli": "./dist/commands/run-cli.js"
   },
   "exports": {

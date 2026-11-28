@@ -5,6 +5,7 @@
   ],
   "compilerOptions": {
     "rootDir": ".",
+    "resolveJsonModule": true,
     "types": ["node"]
   },
   "include": ["src", "test", "tests", "fixtures", "stories"]
