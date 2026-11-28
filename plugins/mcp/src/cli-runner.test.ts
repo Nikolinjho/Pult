@@ -1,6 +1,7 @@
 import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { legacyEnvName } from "@pult/config/legacy-names";
 import { experimental_createDescendantPipe } from "@pult/plugin-sdk/testing";
 import {
   afterEach,
@@ -163,5 +164,33 @@ describe("cliEnvironment", () => {
     expect(env.PULT_PROJECT_ID).toBeUndefined();
     expect(env.PULT_ENVIRONMENT_ID).toBeUndefined();
     expect(env.PULT_THREAD_STORAGE).toBeUndefined();
+  });
+
+  it("не передаёт CLI легаси-двойники контекста треда и заголовков сервера", () => {
+    const inherited: NodeJS.ProcessEnv = { HOME: "/home/me" };
+    const strippedNames = [
+      "PULT_THREAD_ID",
+      "PULT_PROJECT_ID",
+      "PULT_ENVIRONMENT_ID",
+      "PULT_THREAD_STORAGE",
+      "PULT_SERVER_HEADERS",
+    ];
+    const legacyNames = strippedNames.map((name) => {
+      const legacyName = legacyEnvName(name);
+      if (legacyName === null) {
+        throw new Error(`${name} has no legacy twin`);
+      }
+      return legacyName;
+    });
+    for (const name of legacyNames) {
+      inherited[name] = `inherited ${name}`;
+    }
+
+    const env = cliEnvironment(inherited, "http://127.0.0.1:9");
+
+    for (const name of legacyNames) {
+      expect(env[name]).toBeUndefined();
+    }
+    expect(env.HOME).toBe("/home/me");
   });
 });

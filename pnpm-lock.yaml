@@ -4642,6 +4642,9 @@ importers:
       '@modelcontextprotocol/server':
         specifier: ^2.4.0
         version: 2.4.0
+      '@pult/config':
+        specifier: workspace:^
+        version: link:../../packages/config
       quickjs-emscripten-core:
         specifier: ^0.32.0
         version: 0.32.0
