@@ -592,6 +592,14 @@ describe("границы исключений", () => {
     );
   });
 
+  it("docs/pult.md сохраняет легаси-имена, на которые ссылается раздел совместимости", async () => {
+    const doc =
+      "Читаются `BB_*`, `.bb/` и `bb-plugin-*`; `bb.db` становится `pult.db`.\n";
+    const root = await createFixture({ "docs/pult.md": doc });
+    await applyRebrand(root, { dryRun: false });
+    expect(await read(root, "docs/pult.md")).toBe(doc);
+  });
+
   it("ссылки на каталог старой фикстуры сохраняют его имя", async () => {
     expect(
       await rewrite(

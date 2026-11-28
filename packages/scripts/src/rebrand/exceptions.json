@@ -125,6 +125,12 @@
       "mode": "skip",
       "category": "old-format-fixture",
       "reason": "Snapshot of a plugin scaffolded by an old published SDK; it must keep its original names."
+    },
+    {
+      "glob": "docs/pult.md",
+      "mode": "skip",
+      "category": "compat-doc",
+      "reason": "Pult-authored maintainer doc: it describes the legacy bb names Pult still accepts, the data migration from bb.db and how to port a bb snapshot, so it must name them literally."
     }
   ],
   "tokens": [
