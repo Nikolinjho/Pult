@@ -123,7 +123,7 @@
     {
       "pattern": "\\bymichael\\)?\\\\?/bb\\b",
       "flags": "i",
-      "reason": "The upstream repository's earlier home ymichael/bb stays as the source reference, in links and in the official-remote pattern."
+      "reason": "The upstream repository's earlier home ymichael/bb stays as the source reference in links."
     },
     {
       "pattern": "(?:https?://)?raw\\.githubusercontent\\.com/get-bb(?:/[^\\s\"'`)<>\\]$]*)?",
@@ -258,6 +258,54 @@
       "pattern": "^.*\\bCopyright\\b.*$",
       "flags": "mi",
       "reason": "Copyright notices are never rewritten."
+    },
+    {
+      "pattern": "дочернее окружение содержит PULT_\\* и BB_\\*",
+      "reason": "Acceptance test title of the env-twin compatibility (Task 7): children receive both the PULT_* names and their legacy BB_* twins."
+    },
+    {
+      "pattern": "(?<=\\[\"PULT_\", )\"BB_\"(?=\\] as const)",
+      "files": "packages/process-utils/src/environment.ts",
+      "reason": "process-utils cannot import @pult/config (config depends on it); children must still drop legacy BB_* runtime variables inherited from a bb install, so the legacy prefix sits next to PULT_ here. packages/config/test/legacy-names.test.ts checks it against LEGACY_ENV_PREFIX."
+    },
+    {
+      "pattern": "\\bBB_(?:DATA_DIR|APP_NPM_PREFIX)\\b",
+      "files": "apps/server/src/assets/install-machine.sh",
+      "reason": "The machine installer is a plain shell script served as is: it writes the legacy BB_* twins into launchd and systemd service definitions and still recognizes services that earlier builds wrote with BB_DATA_DIR."
+    },
+    {
+      "pattern": "\\.pult/ важнее \\.bb/|только \\.bb/ — читается",
+      "reason": "Acceptance test titles of the workspace directory compatibility (Task 7): every reader prefers .pult/ and falls back to .bb/."
+    },
+    {
+      "pattern": "(?<=\\[\".pult\", )\"\\.bb\"(?=\\] as const)",
+      "files": "plugins/workflows/src/source-resolution.ts",
+      "reason": "The workflows plugin builds against the plugin SDK only and cannot import @pult/config; it reads named workflows from .pult/workflows, then from the legacy .bb/workflows of repositories that were not migrated."
+    },
+    {
+      "pattern": "(?<![\\w-])\\.bb(?=/| \\.pult)",
+      "files": "{docs/configuration.md,packages/templates/src/templates/pult-guide-agent-configuration.md,plugins/pult-guide/skills/pult-cli/references/command-index.md}",
+      "reason": "User docs for the legacy workspace directory: they name the .bb/ directory that Pult still reads and that pult workspace migrate moves to .pult/."
+    },
+    {
+      "pattern": "(?<=\\.replace\\(/\\^\\(\\?:pult\\|)bb(?=\\)-plugin-/)",
+      "files": "packages/domain/src/plugin-id.ts",
+      "reason": "@pult/domain cannot import @pult/config (config depends on domain); derivePluginId strips the legacy bb-plugin- package prefix next to pult-plugin- so published plugins keep their ids. packages/config/test/legacy-names.test.ts checks it against LEGACY_PLUGIN_PACKAGE_PREFIX."
+    },
+    {
+      "pattern": "(?<=THREAD_NAME_PREFIXES = \\[PULT_THREAD_NAME_PREFIX, )\"\\[bb\\] \"",
+      "files": "packages/domain/src/thread-name-tags.ts",
+      "reason": "@pult/domain cannot import @pult/config; provider thread names stored by older builds start with the legacy [bb] prefix and are still read. packages/config/test/legacy-names.test.ts checks it against LEGACY_THREAD_NAME_PREFIX."
+    },
+    {
+      "pattern": "\\(messages saved by older versions begin with `\\[bb message from thread:<thread id>\\]`\\)",
+      "files": "plugins/pult-guide/introduction.ts",
+      "reason": "Agents still find the legacy [bb message from thread:...] envelope in threads saved before the rename; the guide tells them it means the same as the [pult ...] one."
+    },
+    {
+      "pattern": "(?<=new Set\\(\\[\"pult-app\", )\"bb-app\"(?=\\]\\))|(?<=join\\(\"packages\", )\"bb-app\"(?=\\))",
+      "files": "apps/cli/src/version.ts",
+      "reason": "pult --version must not load @pult/config (startup-graph.test.ts), so the CLI's version lookup names the legacy bb-app package and its source directory itself. apps/cli/src/__tests__/version.test.ts checks both against the compatibility module."
     }
   ],
   "sdkPublicExports": {

@@ -2,9 +2,18 @@ import { fstatSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import pino from "pino";
 import type { Logger } from "pino";
+import { setLegacyNameUsageListener } from "@pult/config/legacy-names";
 import { loadLoggerConfig } from "@pult/config/logger";
 
 export type { Logger };
+
+export function logLegacyNameUsage(logger: {
+  debug(fields: { legacyName: string }, message: string): void;
+}): void {
+  setLegacyNameUsageListener((legacyName) =>
+    logger.debug({ legacyName }, "Legacy pre-rename name in use"),
+  );
+}
 
 const ROTATED_LOG_FILE_COUNT = 5;
 

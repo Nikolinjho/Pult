@@ -1549,6 +1549,9 @@ importers:
 
   packages/agent-runtime:
     dependencies:
+      '@pult/config':
+        specifier: workspace:*
+        version: link:../config
       '@pult/domain':
         specifier: workspace:*
         version: link:../domain
@@ -1727,6 +1730,9 @@ importers:
 
   packages/client-core:
     dependencies:
+      '@pult/config':
+        specifier: workspace:*
+        version: link:../config
       '@pult/core-ui':
         specifier: workspace:*
         version: link:../core-ui
@@ -2622,6 +2628,9 @@ importers:
 
   packages/provider-bridge-protocol:
     dependencies:
+      '@pult/config':
+        specifier: workspace:*
+        version: link:../config
       '@pult/domain':
         specifier: workspace:*
         version: link:../domain
@@ -3275,6 +3284,9 @@ importers:
 
   packages/thread-view:
     dependencies:
+      '@pult/config':
+        specifier: workspace:*
+        version: link:../config
       '@pult/domain':
         specifier: workspace:*
         version: link:../domain

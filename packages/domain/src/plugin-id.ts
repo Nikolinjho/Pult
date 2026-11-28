@@ -33,7 +33,7 @@ export function derivePluginId(packageName: string): string {
     ? (packageName.split("/").at(-1) ?? packageName)
     : packageName;
   const id = base
-    .replace(/^pult-plugin-/, "")
+    .replace(/^(?:pult|bb)-plugin-/, "")
     .toLowerCase()
     .replace(/[^a-z0-9-]/g, "-")
     .replace(/^-+|-+$/g, "");

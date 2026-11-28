@@ -541,6 +541,57 @@ describe("границы исключений", () => {
     expect(await rewrite("src/app-install.ts", source)).toBe(source);
   });
 
+  it.each([
+    [
+      "packages/process-utils/src/environment.ts",
+      'const INHERITED_RUNTIME_ENV_PREFIXES = ["PULT_", "BB_"] as const;\n',
+    ],
+    [
+      "plugins/workflows/src/source-resolution.ts",
+      'export const WORKFLOW_WORKSPACE_DIRS = [".pult", ".bb"] as const;\n',
+    ],
+    [
+      "packages/domain/src/plugin-id.ts",
+      '    .replace(/^(?:pult|bb)-plugin-/, "")\n',
+    ],
+    [
+      "packages/domain/src/thread-name-tags.ts",
+      'const THREAD_NAME_PREFIXES = [PULT_THREAD_NAME_PREFIX, "[bb] "] as const;\n',
+    ],
+    [
+      "apps/cli/src/version.ts",
+      'const APP_PACKAGE_NAMES = new Set(["pult-app", "bb-app"]);\nconst DIRS = [join("packages", "bb-app")];\n',
+    ],
+    [
+      "src/compat.test.ts",
+      'it("дочернее окружение содержит PULT_* и BB_*", () => {});\nit(".pult/ важнее .bb/", () => {});\nit("только .bb/ — читается", () => {});\n',
+    ],
+  ])("сохраняет легаси-имена совместимости в %s", async (file, source) => {
+    expect(await rewrite(file, source)).toBe(source);
+  });
+
+  it("в установщике машин сохраняет только легаси-двойников каталога данных", async () => {
+    expect(
+      await rewrite(
+        "apps/server/src/assets/install-machine.sh",
+        '<key>BB_DATA_DIR</key>\nEnvironment="BB_APP_NPM_PREFIX=$p"\nBB_SERVER_URL=x\n',
+      ),
+    ).toBe(
+      '<key>BB_DATA_DIR</key>\nEnvironment="BB_APP_NPM_PREFIX=$p"\nPULT_SERVER_URL=x\n',
+    );
+  });
+
+  it("в документах сохраняет легаси-каталог .bb/ и подсказку для агентов", async () => {
+    const doc =
+      "Pult falls back to the legacy .bb/ entry; run `git add -A .bb .pult`.\n";
+    expect(await rewrite("docs/configuration.md", doc)).toBe(doc);
+    const intro =
+      '"(messages saved by older versions begin with `[bb message from thread:<thread id>]`). "\n';
+    expect(await rewrite("plugins/pult-guide/introduction.ts", intro)).toBe(
+      intro,
+    );
+  });
+
   it("ссылки на каталог старой фикстуры сохраняют его имя", async () => {
     expect(
       await rewrite(

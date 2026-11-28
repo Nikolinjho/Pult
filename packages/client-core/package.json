@@ -20,6 +20,7 @@
   "dependencies": {
     "@pult/core-ui": "workspace:*",
     "@pult/desktop-contract": "workspace:*",
+    "@pult/config": "workspace:*",
     "@pult/domain": "workspace:*",
     "@pult/fuzzy-match": "workspace:*",
     "@pult/server-contract": "workspace:*",

@@ -18,6 +18,7 @@
     "test": "vitest run --config vitest.config.ts"
   },
   "dependencies": {
+    "@pult/config": "workspace:*",
     "@pult/domain": "workspace:*",
     "@pult/server-contract": "workspace:*",
     "@pult/text-utils": "workspace:*",

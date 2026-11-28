@@ -1,5 +1,12 @@
+import {
+  derivePluginId,
+  toProviderExternalThreadName,
+  fromProviderExternalThreadName,
+} from "@pult/domain";
+import { sanitizeInheritedChildProcessEnv } from "@pult/process-utils";
 import { describe, expect, it } from "vitest";
 import { CLI_LAUNCHER_MARKER } from "../src/cli-command.js";
+import { stripThreadContextEnv } from "../src/runtime.js";
 import {
   defineEnvVar,
   readEnvVarWithDefault,
@@ -20,9 +27,17 @@ import {
   LEGACY_PLUGIN_SOURCE_FILTERS,
   LEGACY_RUNTIME_FILE_NAME,
   LEGACY_SDK_SPECIFIERS,
+  LEGACY_THREAD_NAME_PREFIX,
   LEGACY_WORKSPACE_DIR,
+  WORKSPACE_DIR_CANDIDATES,
+  currentBuiltinPluginId,
+  isAppPackageName,
   legacyEnvName,
+  mergeEnvWithLegacyTwins,
+  messageMarkerPattern,
   readEnvWithLegacy,
+  reportLegacyNameUsed,
+  setLegacyNameUsageListener,
   withLegacyEnvTwins,
   withLegacyPluginManifestKeys,
 } from "../src/legacy-names.js";
@@ -109,6 +124,146 @@ describe("withLegacyEnvTwins", () => {
     expect(withLegacyEnvTwins({ BB_EXAMPLE_FLAG: "old" })).toEqual({
       BB_EXAMPLE_FLAG: "old",
     });
+  });
+});
+
+describe("mergeEnvWithLegacyTwins", () => {
+  it("явное PULT_-переопределение обновляет унаследованный BB_-двойник", () => {
+    expect(
+      mergeEnvWithLegacyTwins(
+        { BB_EXAMPLE_FLAG: "old", PATH: "/bin" },
+        { PULT_EXAMPLE_FLAG: "new" },
+      ),
+    ).toEqual({
+      BB_EXAMPLE_FLAG: "new",
+      PATH: "/bin",
+      PULT_EXAMPLE_FLAG: "new",
+    });
+  });
+
+  it("добавляет двойников для унаследованных PULT_-ключей", () => {
+    expect(
+      mergeEnvWithLegacyTwins({ PULT_EXAMPLE_BASE: "1" }, { OTHER: "2" }),
+    ).toEqual({ OTHER: "2", PULT_EXAMPLE_BASE: "1", BB_EXAMPLE_BASE: "1" });
+  });
+
+  it("явный BB_-ключ в переопределениях сохраняется", () => {
+    expect(
+      mergeEnvWithLegacyTwins(
+        {},
+        { PULT_EXAMPLE_FLAG: "new", BB_EXAMPLE_FLAG: "explicit" },
+      ),
+    ).toEqual({ PULT_EXAMPLE_FLAG: "new", BB_EXAMPLE_FLAG: "explicit" });
+  });
+});
+
+describe("отметка об использовании легаси-имени", () => {
+  it("сообщает о каждом имени один раз, включая сообщённые до подписки", () => {
+    const seen: string[] = [];
+    reportLegacyNameUsed("legacy-usage-early");
+    setLegacyNameUsageListener((name) => seen.push(name));
+    try {
+      reportLegacyNameUsed("legacy-usage-late");
+      reportLegacyNameUsed("legacy-usage-late");
+      reportLegacyNameUsed("legacy-usage-early");
+      expect(seen.filter((name) => name.startsWith("legacy-usage-"))).toEqual([
+        "legacy-usage-early",
+        "legacy-usage-late",
+      ]);
+    } finally {
+      setLegacyNameUsageListener(null);
+    }
+  });
+
+  it("readEnvWithLegacy сообщает о прочитанном BB_-имени", () => {
+    const seen: string[] = [];
+    setLegacyNameUsageListener((name) => seen.push(name));
+    try {
+      readEnvWithLegacy(
+        { BB_EXAMPLE_REPORTED: "old" },
+        "PULT_EXAMPLE_REPORTED",
+      );
+      readEnvWithLegacy(
+        { PULT_EXAMPLE_UNREPORTED: "new", BB_EXAMPLE_UNREPORTED: "old" },
+        "PULT_EXAMPLE_UNREPORTED",
+      );
+      expect(seen).toContain("BB_EXAMPLE_REPORTED");
+      expect(seen).not.toContain("BB_EXAMPLE_UNREPORTED");
+    } finally {
+      setLegacyNameUsageListener(null);
+    }
+  });
+});
+
+describe("легаси-идентификаторы и маркеры", () => {
+  it("переводит bb---id встроенного плагина в pult--", () => {
+    expect(currentBuiltinPluginId("bb--mcp")).toBe("pult--mcp");
+    expect(currentBuiltinPluginId("pult--mcp")).toBe("pult--mcp");
+    expect(currentBuiltinPluginId("notes")).toBe("notes");
+  });
+
+  it("принимает оба имени пакета приложения", () => {
+    expect(isAppPackageName("pult-app")).toBe(true);
+    expect(isAppPackageName(LEGACY_APP_PACKAGE_NAME)).toBe(true);
+    expect(isAppPackageName("other-app")).toBe(false);
+  });
+
+  it("каталог рабочего пространства: сначала .pult, затем .bb", () => {
+    expect(WORKSPACE_DIR_CANDIDATES).toEqual([".pult", ".bb"]);
+  });
+
+  it("шаблон маркера принимает обе формы", () => {
+    const pattern = messageMarkerPattern("system\\]");
+    expect(pattern.test("[pult system]")).toBe(true);
+    expect(pattern.test("[bb system]")).toBe(true);
+    expect(pattern.test("[other system]")).toBe(false);
+    expect(LEGACY_THREAD_NAME_PREFIX).toBe("[bb] ");
+  });
+});
+
+describe("stripThreadContextEnv", () => {
+  it("убирает контекст треда вместе с BB_-двойниками", () => {
+    expect(
+      stripThreadContextEnv({
+        PULT_THREAD_ID: "thr_1",
+        BB_THREAD_ID: "thr_1",
+        BB_ENVIRONMENT_ID: "env_1",
+        BB_THREAD_STORAGE: "/tmp/thr_1",
+        BB_PROJECT_ID: "proj_1",
+      }),
+    ).toEqual({ BB_PROJECT_ID: "proj_1" });
+  });
+});
+
+describe("копии легаси-имён вне модуля совместимости", () => {
+  it('derivePluginId("bb-plugin-linear") === derivePluginId("pult-plugin-linear") === "linear"', () => {
+    expect(derivePluginId("bb-plugin-linear")).toBe("linear");
+    expect(derivePluginId("pult-plugin-linear")).toBe("linear");
+    expect(derivePluginId(`@acme/${LEGACY_PLUGIN_PACKAGE_PREFIX}linear`)).toBe(
+      "linear",
+    );
+  });
+
+  it("имя треда у провайдера читается с текущим и легаси-префиксом", () => {
+    expect(
+      fromProviderExternalThreadName(toProviderExternalThreadName("Notes")),
+    ).toBe("Notes");
+    expect(
+      fromProviderExternalThreadName(`${LEGACY_THREAD_NAME_PREFIX}Notes`),
+    ).toBe("Notes");
+    expect(toProviderExternalThreadName("Notes")).toBe("[pult] Notes");
+  });
+
+  it("process-utils отбрасывает унаследованные BB_-переменные", () => {
+    expect(
+      sanitizeInheritedChildProcessEnv({
+        env: {
+          [`${LEGACY_ENV_PREFIX}DATA_DIR`]: "/tmp/legacy",
+          PULT_DATA_DIR: "/tmp/current",
+          HOME: "/home/test",
+        },
+      }),
+    ).toEqual({ HOME: "/home/test" });
   });
 });
 

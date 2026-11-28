@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { LEGACY_ENV_PREFIX } from "@pult/config/legacy-names";
 import {
   buildProviderCliEnv,
   withoutBridgeRuntimeEnv,
+  withoutThreadIdentityEnv,
 } from "./bridge-runtime-env.js";
 
 const platform = process.platform;
@@ -46,5 +48,22 @@ describe("buildProviderCliEnv", () => {
     expect(
       Object.entries(env).filter(([name]) => name.toUpperCase() === "PATH"),
     ).toEqual([["PATH", "C:\\thread\\bin"]]);
+  });
+});
+
+describe("withoutThreadIdentityEnv", () => {
+  it("убирает идентичность треда вместе с легаси-двойниками", () => {
+    expect(
+      withoutThreadIdentityEnv({
+        PATH: "/usr/bin",
+        PULT_THREAD_ID: "thr_1",
+        [`${LEGACY_ENV_PREFIX}THREAD_ID`]: "thr_1",
+        [`${LEGACY_ENV_PREFIX}THREAD_STORAGE`]: "/tmp/thr_1",
+        [`${LEGACY_ENV_PREFIX}SERVER_URL`]: "http://127.0.0.1:3334",
+      }),
+    ).toEqual({
+      PATH: "/usr/bin",
+      [`${LEGACY_ENV_PREFIX}SERVER_URL`]: "http://127.0.0.1:3334",
+    });
   });
 });

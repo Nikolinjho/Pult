@@ -1,3 +1,4 @@
+import { legacyEnvName } from "./legacy-names.js";
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import { delimiter, isAbsolute, join, relative, resolve } from "node:path";
@@ -313,6 +314,8 @@ export function stripThreadContextEnv(
   const env = { ...baseEnv };
   for (const key of THREAD_CONTEXT_ENV_KEYS) {
     delete env[key];
+    const legacyKey = legacyEnvName(key);
+    if (legacyKey !== null) delete env[legacyKey];
   }
   return env;
 }

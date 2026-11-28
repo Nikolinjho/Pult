@@ -1,16 +1,17 @@
 import type { ThreadEvent } from "./provider-event.js";
 
 const PULT_THREAD_NAME_PREFIX = "[pult] ";
+const THREAD_NAME_PREFIXES = [PULT_THREAD_NAME_PREFIX, "[bb] "] as const;
 
 export function toProviderExternalThreadName(title: string): string {
   return `${PULT_THREAD_NAME_PREFIX}${title}`;
 }
 
 export function fromProviderExternalThreadName(name: string): string {
-  if (!name.startsWith(PULT_THREAD_NAME_PREFIX)) {
-    return name;
-  }
-  return name.slice(PULT_THREAD_NAME_PREFIX.length);
+  const prefix = THREAD_NAME_PREFIXES.find((candidate) =>
+    name.startsWith(candidate),
+  );
+  return prefix === undefined ? name : name.slice(prefix.length);
 }
 
 export function normalizeProviderThreadNameEvent(

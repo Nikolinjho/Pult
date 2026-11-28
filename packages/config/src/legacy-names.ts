@@ -11,14 +11,77 @@ export const LEGACY_SDK_SPECIFIERS = [
   "@get-bb/plugin-sdk",
   "@bb/plugin-sdk",
 ] as const;
+export const LEGACY_VENDORED_SDK_DECLARATIONS = [
+  "bb-plugin-sdk.d.ts",
+  "bb-plugin-sdk-app.d.ts",
+] as const;
 export const LEGACY_APP_PACKAGE_NAME = "bb-app";
+export const LEGACY_CLI_COMMAND_NAME = "bb";
 export const LEGACY_CLI_SHIM_MARKER =
   "Written by bb: runs the bb command of the bb installed on this computer.";
 export const LEGACY_LOCAL_STORAGE_PREFIXES = ["bb.", "bb:"] as const;
 export const LEGACY_PLUGIN_MANIFEST_KEY = "bb";
 export const LEGACY_PLUGIN_SOURCE_FILTERS: ReadonlyMap<string, string> =
   new Map([["publisher:BB Official", "publisher:Bundled with Pult"]]);
+export const LEGACY_THREAD_NAME_PREFIX = "[bb] ";
+export const LEGACY_MESSAGE_MARKER_TAG = "bb";
+export const LEGACY_PLUGIN_SDK_APP_SPECIFIERS = LEGACY_SDK_SPECIFIERS.map(
+  (specifier) => `${specifier}/app`,
+);
+export const LEGACY_APP_SOURCE_PACKAGE_DIR = "packages/bb-app";
 const PLUGIN_MANIFEST_KEY = "pult";
+const WORKSPACE_DIR = ".pult";
+const BUILTIN_PLUGIN_PREFIX = "pult--";
+
+export const WORKSPACE_DIR_CANDIDATES = [
+  WORKSPACE_DIR,
+  LEGACY_WORKSPACE_DIR,
+] as const;
+
+export type LegacyNameUsageListener = (legacyName: string) => void;
+
+const reportedLegacyNames = new Set<string>();
+let legacyNameUsageListener: LegacyNameUsageListener | null = null;
+
+export function setLegacyNameUsageListener(
+  listener: LegacyNameUsageListener | null,
+): void {
+  legacyNameUsageListener = listener;
+  if (listener === null) {
+    return;
+  }
+  for (const name of reportedLegacyNames) {
+    listener(name);
+  }
+}
+
+export function reportLegacyNameUsed(legacyName: string): void {
+  if (reportedLegacyNames.has(legacyName)) {
+    return;
+  }
+  reportedLegacyNames.add(legacyName);
+  legacyNameUsageListener?.(legacyName);
+}
+
+export function currentBuiltinPluginId(pluginId: string): string {
+  return pluginId.startsWith(LEGACY_BUILTIN_PLUGIN_PREFIX)
+    ? `${BUILTIN_PLUGIN_PREFIX}${pluginId.slice(LEGACY_BUILTIN_PLUGIN_PREFIX.length)}`
+    : pluginId;
+}
+
+export function isOwnCliShim(content: string, currentMarker: string): boolean {
+  return (
+    content.includes(currentMarker) || content.includes(LEGACY_CLI_SHIM_MARKER)
+  );
+}
+
+export function isAppPackageName(name: string): boolean {
+  return name === "pult-app" || name === LEGACY_APP_PACKAGE_NAME;
+}
+
+export function messageMarkerPattern(body: string, flags = ""): RegExp {
+  return new RegExp(`^\\[(?:pult|${LEGACY_MESSAGE_MARKER_TAG}) ${body}`, flags);
+}
 
 export function legacyEnvName(name: string): string | null {
   if (!name.startsWith(ENV_PREFIX)) {
@@ -36,12 +99,19 @@ export function readEnvWithLegacy(
     return current;
   }
   const legacyName = legacyEnvName(name);
-  return legacyName === null ? undefined : env[legacyName];
+  if (legacyName === null) {
+    return undefined;
+  }
+  const legacyValue = env[legacyName];
+  if (legacyValue !== undefined) {
+    reportLegacyNameUsed(legacyName);
+  }
+  return legacyValue;
 }
 
-export function withLegacyEnvTwins(
-  env: Record<string, string | undefined>,
-): Record<string, string | undefined> {
+export function withLegacyEnvTwins<TValue extends string | undefined>(
+  env: Readonly<Record<string, TValue>>,
+): Record<string, TValue> {
   const result = { ...env };
   for (const [name, value] of Object.entries(env)) {
     if (value === undefined) {
@@ -54,6 +124,13 @@ export function withLegacyEnvTwins(
     result[legacyName] = value;
   }
   return result;
+}
+
+export function mergeEnvWithLegacyTwins<TValue extends string | undefined>(
+  base: Readonly<Record<string, TValue>>,
+  overrides: Readonly<Record<string, TValue>>,
+): Record<string, TValue> {
+  return withLegacyEnvTwins({ ...base, ...withLegacyEnvTwins(overrides) });
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

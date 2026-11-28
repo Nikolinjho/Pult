@@ -3,6 +3,8 @@ export interface SanitizeInheritedChildProcessEnvArgs {
   shellPath?: string;
 }
 
+const INHERITED_RUNTIME_ENV_PREFIXES = ["PULT_", "BB_"] as const;
+
 export function sanitizeInheritedChildProcessEnv(
   args: SanitizeInheritedChildProcessEnvArgs,
 ): NodeJS.ProcessEnv {
@@ -13,7 +15,12 @@ export function sanitizeInheritedChildProcessEnv(
     }
     const normalizedKey =
       process.platform === "win32" ? key.toUpperCase() : key;
-    if (normalizedKey === "NODE_ENV" || normalizedKey.startsWith("PULT_")) {
+    if (
+      normalizedKey === "NODE_ENV" ||
+      INHERITED_RUNTIME_ENV_PREFIXES.some((prefix) =>
+        normalizedKey.startsWith(prefix),
+      )
+    ) {
       continue;
     }
     sanitizedEnv[normalizedKey === "PATH" ? "PATH" : key] = value;
