@@ -13,6 +13,12 @@
       "reason": "Tests the compatibility module against the real legacy names."
     },
     {
+      "glob": "apps/app/src/lib/legacy-storage-migration.test.ts",
+      "mode": "skip",
+      "category": "compat-test",
+      "reason": "Tests the localStorage migration against real bb.* and bb:* keys written by earlier builds."
+    },
+    {
       "glob": "packages/scripts/src/rebrand/**",
       "mode": "skip",
       "category": "codemod",

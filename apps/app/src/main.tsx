@@ -16,11 +16,15 @@ import { appQueryClient } from "./lib/app-query-client";
 import { seedPluginListFromAppShell } from "./lib/app-shell-plugin-list";
 import { applyAppFrameGeometry, getPultDesktopInfo } from "./lib/pult-desktop";
 import { applyCachedAppThemeCss } from "./lib/themes";
+import { migrateLegacyLocalStorage } from "./lib/legacy-storage-migration";
 import { installStaleChunkRecovery } from "./lib/stale-chunk-recovery";
 import { moveStylesheetPropertiesToRegistry } from "./lib/stylesheet-property-registry";
 import { installTouchSelectionPassthrough } from "./lib/touch-selection-passthrough";
 import "./app.css";
 
+try {
+  migrateLegacyLocalStorage(localStorage);
+} catch {}
 installStaleChunkRecovery();
 installForeignDomMutationGuard();
 installTouchSelectionPassthrough(document);

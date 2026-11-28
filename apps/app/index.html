@@ -61,9 +61,17 @@
           mq.addEventListener("change", function (e) {
             setFavicon(e.matches);
           });
+        var legacyPrefixes = __LEGACY_LOCAL_STORAGE_PREFIXES__;
+        function readPreference(name) {
+          var value = localStorage.getItem("pult." + name);
+          for (var i = 0; value === null && i < legacyPrefixes.length; i++) {
+            value = localStorage.getItem(legacyPrefixes[i] + name);
+          }
+          return value;
+        }
         function getFaviconColorSuffix() {
           try {
-            var color = localStorage.getItem("pult.faviconColor");
+            var color = readPreference("faviconColor");
             return /^(red|orange|yellow|green|teal|blue|purple|pink)$/.test(
               color,
             )
@@ -84,7 +92,7 @@
         // the --canvas values in theme.css (#151515 = oklch(0.195 0 0)).
         var theme = null;
         try {
-          theme = localStorage.getItem("pult.theme");
+          theme = readPreference("theme");
         } catch {}
         var darkTheme = theme === "dark" || (theme !== "light" && mq.matches);
         document.getElementById("theme-color").content = darkTheme
@@ -110,9 +118,13 @@
       // applyCachedAppThemeCss reuses this element by id and re-appends it if
       // anything (dev-mode style tags) got inserted after it.
       (function () {
+        var legacyPrefixes = __LEGACY_LOCAL_STORAGE_PREFIXES__;
         var css = null;
         try {
           css = localStorage.getItem("pult.appThemeCss");
+          for (var i = 0; css === null && i < legacyPrefixes.length; i++) {
+            css = localStorage.getItem(legacyPrefixes[i] + "appThemeCss");
+          }
         } catch {}
         if (!css) return;
         var style = document.createElement("style");
