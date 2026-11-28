@@ -196,6 +196,42 @@ process.on("SIGTERM", () => server.close(() => process.exit(0)));
 `;
 }
 
+function writeFakeNpm(
+  fixture: ReturnType<typeof createFixture>,
+  bbAppScript: string,
+  bbScript = bbAppScript,
+): void {
+  const npmLog = join(fixture.dataDir, "npm.log");
+  const bbAppTemplatePath = join(fixture.dataDir, "bb-app-template");
+  const bbTemplatePath = join(fixture.dataDir, "bb-template");
+  writeExecutable(bbAppTemplatePath, bbAppScript);
+  writeExecutable(bbTemplatePath, bbScript);
+  writeExecutable(
+    join(fixture.binDir, "npm"),
+    `#!/bin/sh
+printf '%s\n' "$*" >>"${npmLog}"
+prefix=
+while [ "$#" -gt 0 ]; do
+  if [ "$1" = --prefix ]; then prefix=$2; shift 2; else shift; fi
+done
+[ -n "$prefix" ] || exit 2
+mkdir -p "$prefix/bin"
+cp "${bbAppTemplatePath}" "$prefix/bin/bb-app"
+chmod +x "$prefix/bin/bb-app"
+cp "${bbTemplatePath}" "$prefix/bin/bb"
+chmod +x "$prefix/bin/bb"
+mkdir -p "$prefix/lib/node_modules/bb-app/host-daemon/dist"
+printf '%s\n' 'fixture' >"$prefix/lib/node_modules/bb-app/host-daemon/dist/daemon-bundle.mjs"
+for module in node-pty @parcel/watcher; do
+  mkdir -p "$prefix/lib/node_modules/bb-app/node_modules/$module"
+  if [ -z "$FAKE_NPM_SKIP_NATIVE_MODULES" ]; then
+    printf '%s\n' 'module.exports = {};' >"$prefix/lib/node_modules/bb-app/node_modules/$module/index.js"
+  fi
+done
+`,
+  );
+}
+
 function writeServerInstallTools(
   fixture: ReturnType<typeof createFixture>,
   artifactStatus: 200 | 404 | 500,
@@ -206,7 +242,6 @@ function writeServerInstallTools(
   const curlLog = join(fixture.dataDir, "curl.log");
   const curlConfigLog = join(fixture.dataDir, "curl-config.log");
   const curlAttemptsLog = join(fixture.dataDir, "curl-attempts.log");
-  const npmLog = join(fixture.dataDir, "npm.log");
   writeExecutable(
     join(fixture.binDir, "curl"),
     `#!/bin/sh
@@ -247,35 +282,7 @@ case "$*" in
 esac
 `,
   );
-  const bbAppTemplatePath = join(fixture.dataDir, "bb-app-template");
-  writeExecutable(
-    bbAppTemplatePath,
-    createEnrollingBbAppScript({ hostId: "host-test" }),
-  );
-  writeExecutable(
-    join(fixture.binDir, "npm"),
-    `#!/bin/sh
-printf '%s\n' "$*" >>"${npmLog}"
-prefix=
-while [ "$#" -gt 0 ]; do
-  if [ "$1" = --prefix ]; then prefix=$2; shift 2; else shift; fi
-done
-[ -n "$prefix" ] || exit 2
-mkdir -p "$prefix/bin"
-cp "${bbAppTemplatePath}" "$prefix/bin/bb-app"
-chmod +x "$prefix/bin/bb-app"
-cp "${bbAppTemplatePath}" "$prefix/bin/bb"
-chmod +x "$prefix/bin/bb"
-mkdir -p "$prefix/lib/node_modules/bb-app/host-daemon/dist"
-printf '%s\n' 'fixture' >"$prefix/lib/node_modules/bb-app/host-daemon/dist/daemon-bundle.mjs"
-for module in node-pty @parcel/watcher; do
-  mkdir -p "$prefix/lib/node_modules/bb-app/node_modules/$module"
-  if [ -z "$FAKE_NPM_SKIP_NATIVE_MODULES" ]; then
-    printf '%s\n' 'module.exports = {};' >"$prefix/lib/node_modules/bb-app/node_modules/$module/index.js"
-  fi
-done
-`,
-  );
+  writeFakeNpm(fixture, createEnrollingBbAppScript({ hostId: "host-test" }));
 }
 
 function writeEnrollingBbApp(
@@ -285,15 +292,14 @@ function writeEnrollingBbApp(
   statusServerUrl?: string,
   daemonHoldSource?: string,
 ): void {
-  writeExecutable(
-    join(fixture.binDir, "bb-app"),
-    createEnrollingBbAppScript({
-      hostId,
-      invocationPath,
-      statusServerUrl,
-      daemonHoldSource,
-    }),
-  );
+  const script = createEnrollingBbAppScript({
+    hostId,
+    invocationPath,
+    statusServerUrl,
+    daemonHoldSource,
+  });
+  writeExecutable(join(fixture.binDir, "bb-app"), script);
+  writeFakeNpm(fixture, script);
   writeEnrollingBb(fixture, hostId);
 }
 
@@ -370,7 +376,7 @@ exec '${process.execPath}' "$@"
       );
       writeExecutable(join(fixture.binDir, "id"), `#!/bin/sh\necho ${uid}\n`);
       writeExecutable(join(fixture.binDir, "npm"), "#!/bin/sh\nexit 19\n");
-      writeCurlArtifactMock(fixture, 404);
+      writeCurlArtifactMock(fixture, 200);
       const result = runScript(BOOTSTRAP_ARGS, fixture, {
         HOME: unset ? undefined : fixture.homeDir,
       });
@@ -792,7 +798,7 @@ exec '${process.execPath}' "$@"
     "enrolls privately with portable service selection (%j)",
     ({ container }) => {
       const fixture = createFixture();
-      writeCurlArtifactMock(fixture, 404);
+      writeCurlArtifactMock(fixture, 200);
       writeEnrollingBbApp(
         fixture,
         join(fixture.dataDir, "daemon-invocation"),
@@ -855,7 +861,7 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
   it("uses bb-app from PATH and enrolls from the private bootstrap bundle", () => {
     const fixture = createFixture();
     const invocationPath = join(fixture.dataDir, "invocation");
-    writeCurlArtifactMock(fixture, 404);
+    writeCurlArtifactMock(fixture, 200);
     writeEnrollingBbApp(fixture, invocationPath);
     const result = runScript(BOOTSTRAP_ARGS, fixture, {
       BB_INSTALL_SKIP_SERVICE: "1",
@@ -890,7 +896,7 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
     const fixture = createFixture();
     const invocationPath = join(fixture.dataDir, "invocation");
     const daemonPidPath = join(fixture.dataDir, "install-daemon.pid");
-    writeCurlArtifactMock(fixture, 404);
+    writeCurlArtifactMock(fixture, 200);
     writeEnrollingBbApp(fixture, invocationPath);
     writeJoinedState(fixture);
 
@@ -917,7 +923,7 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
     const invocationPath = join(fixture.dataDir, "invocation");
     const daemonPidPath = join(fixture.dataDir, "install-daemon.pid");
     const lifeline = await createProcessLifeline();
-    writeCurlArtifactMock(fixture, 404);
+    writeCurlArtifactMock(fixture, 200);
     writeEnrollingBbApp(
       fixture,
       invocationPath,
@@ -973,7 +979,7 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
   it("accepts the daemon's normalized loopback server URL", () => {
     const fixture = createFixture();
     const invocationPath = join(fixture.dataDir, "invocation");
-    writeCurlArtifactMock(fixture, 404);
+    writeCurlArtifactMock(fixture, 200);
     writeEnrollingBbApp(
       fixture,
       invocationPath,
@@ -1140,17 +1146,19 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
     );
   });
 
-  it("falls back to npm only when the server artifact returns 404", () => {
+  it("не ставит bb-app из реестра npm, когда сервер отвечает 404 на пакет", () => {
     const fixture = createFixture();
     writeServerInstallTools(fixture, 404);
+    writeExecutable(join(fixture.binDir, "bb-app"), "#!/bin/sh\nexit 99\n");
     const result = runScript(BOOTSTRAP_ARGS, fixture, {
       BB_INSTALL_SKIP_SERVICE: "1",
     });
 
-    expect(result.status, result.stderr).toBe(0);
-    expect(readFileSync(join(fixture.dataDir, "npm.log"), "utf8")).toMatch(
-      /^install -g --allow-scripts=better-sqlite3,node-pty,@parcel\/watcher --prefix \/.*\/data\/npm bb-app\n$/u,
-    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("/install/bb-app.tgz");
+    expect(result.stderr).toContain("HTTP 404");
+    expect(existsSync(join(fixture.dataDir, "npm.log"))).toBe(false);
+    expect(existsSync(join(fixture.dataDir, "auth.json"))).toBe(false);
   });
 
   it("fails loudly when npm skipped the native add-on install scripts", () => {
@@ -1191,7 +1199,7 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
 
   it("refuses a data dir enrolled for a different host instead of faking success", () => {
     const fixture = createFixture();
-    writeCurlArtifactMock(fixture, 404);
+    writeCurlArtifactMock(fixture, 200);
     writeExecutable(join(fixture.binDir, "bb-app"), "#!/bin/sh\nexit 99\n");
     writeEnrollingBb(fixture);
     writeJoinedState(fixture, "https://machine.getbb.app", "host-other");
@@ -1372,7 +1380,7 @@ fi
     });
     const fixture = createFixture();
     const invocationPath = join(fixture.dataDir, "invocation");
-    writeCurlArtifactMock(fixture, 404);
+    writeCurlArtifactMock(fixture, 200);
     writeEnrollingBbApp(fixture, invocationPath);
 
     try {
@@ -1400,12 +1408,13 @@ fi
 
   it("reports periodic progress while a host daemon is still joining", () => {
     const fixture = createFixture();
-    writeCurlArtifactMock(fixture, 404);
-    writeExecutable(
-      join(fixture.binDir, "bb-app"),
+    writeCurlArtifactMock(fixture, 200);
+    writeFakeNpm(
+      fixture,
       `#!/usr/bin/env node
 setInterval(() => {}, 1000);
 `,
+      createEnrollingBbAppScript({ hostId: "host-test" }),
     );
     writeEnrollingBb(fixture);
     writeExecutable(join(fixture.binDir, "sleep"), "#!/bin/sh\nexit 0\n");
@@ -1823,7 +1832,7 @@ fi
   it("fails before joining when the systemd user bus is unavailable on a systemd host", () => {
     const fixture = createFixture();
     const invocationPath = join(fixture.dataDir, "invocation");
-    writeCurlArtifactMock(fixture, 404);
+    writeCurlArtifactMock(fixture, 200);
     writeEnrollingBbApp(fixture, invocationPath);
     writeUnreachableUserBus(fixture, "systemd");
 
@@ -1843,7 +1852,7 @@ fi
   it("runs a detached daemon on Linux without systemd as init", () => {
     const fixture = createFixture();
     const invocationPath = join(fixture.dataDir, "invocation");
-    writeCurlArtifactMock(fixture, 404);
+    writeCurlArtifactMock(fixture, 200);
     writeEnrollingBbApp(fixture, invocationPath);
     writeUnreachableUserBus(fixture, "tini");
 

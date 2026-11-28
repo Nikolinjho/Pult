@@ -1,4 +1,7 @@
 import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
 import { describe, expect, it } from "vitest";
 import { INSTALL_MACHINE_WINDOWS_SCRIPT_PATH } from "../../src/install-machine-asset.js";
 import { withTestHarness } from "../helpers/test-app.js";
@@ -20,6 +23,11 @@ interface WindowsInstallerBootstrap {
 }
 
 interface WindowsInstallerModule {
+  downloadPackage(args: {
+    bootstrap: WindowsInstallerBootstrap;
+    dataDir: string;
+    npmPrefix: string;
+  }): Promise<void>;
   packageRoot(npmPrefix: string): string;
   parseArguments(argv: string[]): WindowsInstallerOptions;
   parseBootstrap(raw: string): WindowsInstallerBootstrap;
@@ -40,6 +48,42 @@ async function loadInstaller(): Promise<WindowsInstallerModule> {
 }
 
 describe("Windows machine installer", () => {
+  it("падает с адресом пакета сервера, если сервер отвечает 404, и не ставит bb-app из реестра", async () => {
+    const { downloadPackage } = await loadInstaller();
+    const requested: string[] = [];
+    const server = createServer((request, response) => {
+      requested.push(request.url ?? "");
+      response.writeHead(404, { "content-type": "application/json" });
+      response.end(JSON.stringify({ message: "missing" }));
+    });
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
+    const { port } = server.address() as AddressInfo;
+    try {
+      const failure = await downloadPackage({
+        bootstrap: {
+          dataDir: null,
+          headers: {},
+          hostId: "host_1",
+          reconnect: false,
+          serverUrl: `http://127.0.0.1:${port}`,
+        },
+        dataDir: tmpdir(),
+        npmPrefix: tmpdir(),
+      }).then(
+        () => null,
+        (error: unknown) => error,
+      );
+      expect(failure).toBeInstanceOf(Error);
+      expect((failure as Error).message).toContain("/install/bb-app.tgz");
+      expect((failure as Error).message).toContain("HTTP 404");
+      expect(requested).toEqual(["/install/bb-app.tgz"]);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
   it("contains no line that would end the PowerShell here-string it is served in", () => {
     const source = readFileSync(INSTALL_MACHINE_WINDOWS_SCRIPT_PATH, "utf8");
     expect(/^'@/mu.test(source)).toBe(false);

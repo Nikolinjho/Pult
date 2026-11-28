@@ -82,8 +82,8 @@ const SERVER_EXPORT_UNENCRYPTED_WARNING =
 
 function startServerHint(dataDir: string): string {
   return isDefaultDataDir(dataDir)
-    ? "npx bb-app or the desktop app"
-    : `npx bb-app --data-dir ${dataDir}`;
+    ? "Open the Pult desktop app"
+    : `Open the Pult desktop app with PULT_DATA_DIR=${dataDir}`;
 }
 
 function allowConnectCommand(dataDir: string): string {
@@ -381,7 +381,7 @@ export function registerServerCommands(
         console.log(
           `bb connect stays off in this copy until you run ${allowConnectCommand(dataDir)}.`,
         );
-        console.log(`Then start it with ${startServerHint(dataDir)}.`);
+        console.log(`${startServerHint(dataDir)} to start it.`);
       }),
     );
 
@@ -605,7 +605,7 @@ function registerServerMoveCommands(
           );
         }
         console.log(
-          `Unlocked ${dataDir}. bb on this computer starts the old server again within a few seconds; if bb isn't running, start it with ${startServerHint(dataDir)}.`,
+          `Unlocked ${dataDir}. bb on this computer starts the old server again within a few seconds; if bb isn't running: ${startServerHint(dataDir)}.`,
         );
       }),
     );

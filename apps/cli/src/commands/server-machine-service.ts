@@ -26,8 +26,6 @@ const NODE_REQUIREMENT = "Node.js 22.19 or newer";
 const NODE_VERSION_TIMEOUT_MS = 10_000;
 const RUNTIME_STOP_TIMEOUT_MS = 15_000;
 const RUNTIME_STOP_KILL_TIMEOUT_MS = 3_000;
-const INSTALL_COMMAND =
-  "npx -y --package bb-app pult server install-machine-service";
 
 export interface InstallMachineServiceArgs {
   confirm(message: string): Promise<boolean>;
@@ -76,7 +74,7 @@ async function resolveInstallerPath(): Promise<string> {
   const installerPath = process.env[MACHINE_INSTALLER_ENV_NAME]?.trim() ?? "";
   if (installerPath.length === 0 || !(await pathExists(installerPath))) {
     throw new Error(
-      `This bb installation doesn't include the machine installer. Run ${INSTALL_COMMAND} instead.`,
+      `This bb installation doesn't include the machine installer. Open the Pult desktop app instead.`,
     );
   }
   return installerPath;
@@ -210,7 +208,7 @@ export async function installMachineService(
     }))
   ) {
     throw new Error(
-      "The background service install failed; see the installer output above. Until it succeeds, this computer stays connected only while the bb desktop app or npx bb-app runs, so start one of them to reconnect it now.",
+      "The background service install failed; see the installer output above. Until it succeeds, this computer stays connected only while the Pult desktop app runs. Open the Pult desktop app to reconnect it now.",
     );
   }
   return {

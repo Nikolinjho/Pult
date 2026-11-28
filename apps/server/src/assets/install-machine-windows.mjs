@@ -365,7 +365,7 @@ export function packageRoot(npmPrefix) {
   return join(npmPrefix, "node_modules", "bb-app");
 }
 
-async function downloadPackage({ bootstrap, dataDir, npmPrefix }) {
+export async function downloadPackage({ bootstrap, dataDir, npmPrefix }) {
   const root = packageRoot(npmPrefix);
   const digestFile = join(dataDir, "host-artifact.sha256");
   const installedDigest =
@@ -397,13 +397,6 @@ async function downloadPackage({ bootstrap, dataDir, npmPrefix }) {
   }
   if (response.status === 304 && knownDigest !== "") {
     done("The identical server host artifact is already installed");
-    return;
-  }
-  if (response.status === 404) {
-    warn("The server does not provide its bb-app package");
-    step("Installing bb-app from the npm registry");
-    await installPackage({ dataDir, npmPrefix, source: "bb-app" });
-    done("Installed bb-app from the npm registry");
     return;
   }
   if (!response.ok) {
