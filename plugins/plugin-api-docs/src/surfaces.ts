@@ -243,7 +243,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
           "Replace the thread title text in the header of every thread pane. With this, a plugin can:",
         bullets: [
           "Show a project › workspace breadcrumb when a [header row](thread-header-row) shows the title",
-          "Put links and buttons in the title while Pult keeps the thread menu, header buttons and pane controls",
+          "Put links and buttons in the title; Pult keeps the thread menu, header buttons and pane controls",
           "Step aside for Pult's rename field while the user renames the thread",
           "Fall back to Pult's title on a crash; the first plugin in plugin order wins",
         ],
@@ -277,7 +277,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
           "Appear in every thread menu, the long-press drawer, and the menu for several selected threads",
           "Offer a list of choices that Pult renders as a submenu, a drawer step, or a popover",
           "Read app-wide data once and derive each thread's entry from it",
-          "Render Pult's thread menus in your own list, or run its Archive and Delete with confirmation and Undo",
+          "Render Pult's thread menus in your list, or run its Archive and Delete with confirmation and Undo",
         ],
         apiSymbols: [
           "PluginThreadActionRegistration",
