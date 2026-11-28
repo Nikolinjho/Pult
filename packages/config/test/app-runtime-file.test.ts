@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -6,7 +6,10 @@ import {
   claimPultAppRuntimeFile,
   clearOwnPultAppRuntimeFile,
   readPultAppRuntimeFile,
+  readPultAppRuntimeFiles,
+  writePultAppRuntimeFile,
 } from "../src/app-runtime-file.js";
+import { LEGACY_RUNTIME_FILE_NAME } from "../src/legacy-names.js";
 import {
   stopVerifiedProcess,
   type VerifiedProcessOps,
@@ -104,6 +107,95 @@ describe("clearOwnPultAppRuntimeFile", () => {
       clearOwnPultAppRuntimeFile({ dataDir, pid: 1_111 }),
     ).resolves.toBe(true);
     await expect(readPultAppRuntimeFile(dataDir)).resolves.toBeNull();
+  });
+});
+
+async function writeRecordFile(dataDir: string, name: string, pid: number) {
+  await writeFile(
+    join(dataDir, name),
+    JSON.stringify({ ...recordFor(dataDir, pid), dataDir: undefined }),
+    "utf8",
+  );
+}
+
+function writeLegacyRecord(dataDir: string, pid: number) {
+  return writeRecordFile(dataDir, LEGACY_RUNTIME_FILE_NAME, pid);
+}
+
+describe("старое имя файла запуска", () => {
+  it("читает старый файл, если нового нет", async () => {
+    const dataDir = await createDataDir();
+    await writeLegacyRecord(dataDir, 3_333);
+
+    await expect(readPultAppRuntimeFile(dataDir)).resolves.toMatchObject({
+      pid: 3_333,
+    });
+  });
+
+  it("предпочитает новый файл старому и отдаёт записи обоих", async () => {
+    const dataDir = await createDataDir();
+    await writeLegacyRecord(dataDir, 3_333);
+    await writeRecordFile(dataDir, "pult-app-runtime.json", 4_444);
+
+    await expect(readPultAppRuntimeFile(dataDir)).resolves.toMatchObject({
+      pid: 4_444,
+    });
+    await expect(readPultAppRuntimeFiles(dataDir)).resolves.toMatchObject([
+      { pid: 4_444 },
+      { pid: 3_333 },
+    ]);
+  });
+
+  it("пишет новый файл и удаляет старый после записи", async () => {
+    const dataDir = await createDataDir();
+    await writeLegacyRecord(dataDir, 3_333);
+
+    await writePultAppRuntimeFile(recordFor(dataDir, 4_444));
+
+    expect(await readdir(dataDir)).toEqual(["pult-app-runtime.json"]);
+    await expect(readPultAppRuntimeFile(dataDir)).resolves.toMatchObject({
+      pid: 4_444,
+    });
+  });
+
+  it("не перехватывает запись живого процесса из старого файла", async () => {
+    const dataDir = await createDataDir();
+    await writeLegacyRecord(dataDir, 3_333);
+
+    await expect(
+      claimPultAppRuntimeFile({
+        ...recordFor(dataDir, 4_444),
+        isRunning: (pid) => pid === 3_333,
+      }),
+    ).resolves.toBe(false);
+    expect(await readdir(dataDir)).toEqual([LEGACY_RUNTIME_FILE_NAME]);
+  });
+
+  it("не перехватывает живую запись старого файла рядом с устаревшим новым", async () => {
+    const dataDir = await createDataDir();
+    await writeLegacyRecord(dataDir, 3_333);
+    await writeRecordFile(dataDir, "pult-app-runtime.json", 2_222);
+
+    await expect(
+      claimPultAppRuntimeFile({
+        ...recordFor(dataDir, 4_444),
+        isRunning: (pid) => pid === 3_333,
+      }),
+    ).resolves.toBe(false);
+    expect((await readdir(dataDir)).sort()).toEqual([
+      LEGACY_RUNTIME_FILE_NAME,
+      "pult-app-runtime.json",
+    ]);
+  });
+
+  it("удаляет свою запись из старого файла", async () => {
+    const dataDir = await createDataDir();
+    await writeLegacyRecord(dataDir, 3_333);
+
+    await expect(
+      clearOwnPultAppRuntimeFile({ dataDir, pid: 3_333 }),
+    ).resolves.toBe(true);
+    expect(await readdir(dataDir)).toEqual([]);
   });
 });
 
