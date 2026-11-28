@@ -57,8 +57,8 @@ const CONTROL_SEQUENCE_CASES: TerminalOutputCase[] = [
   },
   {
     name: "designate-charset escape with an intermediate byte",
-    input: "a\u001b(Pult\u001b)0c\n",
-    expected: "abc\n",
+    input: "a\u001b(Bx\u001b)0c\n",
+    expected: "axc\n",
   },
   {
     name: "CSI with an intermediate byte drops its final byte",
