@@ -319,7 +319,7 @@ describe("ProjectsSettingsSection", () => {
       expect(
         (
           screen.getByRole("button", {
-            name: "Reorder Pult",
+            name: "Reorder pult",
           }) as HTMLButtonElement
         ).disabled,
       ).toBe(true),

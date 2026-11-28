@@ -5963,7 +5963,7 @@ describe("ComposerBox prompt actions", () => {
       label: "pult",
     } as const;
     const { changes, promptBoxRef } = renderPromptBox("fix @pult", {
-      initialMentionRanges: [{ start: 4, end: 7, resource: project }],
+      initialMentionRanges: [{ start: 4, end: 9, resource: project }],
     });
 
     await focusPromptEnd(promptBoxRef);

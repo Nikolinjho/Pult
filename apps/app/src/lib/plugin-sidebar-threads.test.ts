@@ -42,7 +42,7 @@ describe("toPluginSidebarThread", () => {
         new Map(),
         resources,
       ).displayTitle,
-    ).toBe("Review Slop Cop in Pult");
+    ).toBe("Review Slop Cop in pult");
   });
 
   it("maps activity counts onto the plugin-facing names and keeps the retired goals count at 0", () => {

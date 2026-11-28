@@ -173,7 +173,7 @@ describe("MarketplacesSettingsSection", () => {
 
     expect(
       await screen.findByText(
-        "git:https://acme.test/repo.git@main · subdirectory Pult",
+        "git:https://acme.test/repo.git@main · subdirectory pult",
       ),
     ).toBeTruthy();
   });

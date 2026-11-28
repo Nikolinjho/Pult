@@ -228,7 +228,7 @@ describe("ProjectDetailSettingsView", () => {
     renderView();
     fireEvent.click(await screen.findByRole("button", { name: "Set up" }));
 
-    expect(await screen.findByText("Set up Pult on dev-vm")).toBeDefined();
+    expect(await screen.findByText("Set up pult on dev-vm")).toBeDefined();
   });
 
   it("opens the path dialog when the local machine has no checkout", async () => {

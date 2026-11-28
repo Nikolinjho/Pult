@@ -78,7 +78,7 @@ describe("plugin marketplace author identity", () => {
     );
     const key = pluginMarketplaceAuthorKey(selected);
 
-    expect(key).toBe("5:first:name:PULT");
+    expect(key).toBe("5:first:name:Pult");
     if (key === null) throw new Error("Expected an author key");
     expect(
       entriesByMarketplaceAuthor(
