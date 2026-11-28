@@ -79,6 +79,12 @@
       "reason": "Applied Drizzle migrations and snapshots are history; editing them breaks migration hashes and replays."
     },
     {
+      "glob": "packages/db/test/{migrate,diff-viewed-handoff-migration}.test.ts",
+      "mode": "package-names-only",
+      "category": "compat-test",
+      "reason": "Tests of the applied Drizzle migrations, which write bb--* plugin ids and the bb-official marketplace into old databases; only @bb/* workspace package names are renamed."
+    },
+    {
       "glob": "packages/connect-db/migrations/**",
       "mode": "skip",
       "category": "db-history",
