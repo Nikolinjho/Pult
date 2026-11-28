@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LEGACY_ENV_PREFIX } from "@pult/config/legacy-names";
 import { createPultDesktopEnvironment } from "../src/pult-runtime.js";
 
 describe("локальный профиль Pult", () => {
@@ -19,13 +20,13 @@ describe("локальный профиль Pult", () => {
     });
   });
 
-  it("игнорирует порты и профиль обычного Pult, унаследованные из launchctl", () => {
+  it("игнорирует легаси-порты и профиль, унаследованные из launchctl", () => {
     const result = createPultDesktopEnvironment({
       env: {
-        PULT_DATA_DIR: "/tmp/pult",
-        PULT_DESKTOP_USER_DATA_DIR: "/tmp/pult/profile",
-        PULT_SERVER_PORT: "38886",
-        PULT_HOST_DAEMON_PORT: "38887",
+        [`${LEGACY_ENV_PREFIX}DATA_DIR`]: "/tmp/legacy",
+        [`${LEGACY_ENV_PREFIX}DESKTOP_USER_DATA_DIR`]: "/tmp/legacy/profile",
+        [`${LEGACY_ENV_PREFIX}SERVER_PORT`]: "38886",
+        [`${LEGACY_ENV_PREFIX}HOST_DAEMON_PORT`]: "38887",
       },
       homeDir: "/home/user",
     });

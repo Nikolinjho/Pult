@@ -515,10 +515,10 @@ describe("pult server import", () => {
       ".config.json.lock",
       "attachments",
       "auth-secret",
-      "pult.db",
       "config.json",
       "host-id",
       "plugins",
+      "pult.db",
       "server-connect-hold.json",
       "server-import.json",
     ]);

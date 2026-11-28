@@ -42,7 +42,7 @@ describe("Cursor ACP session MCP approvals", () => {
         config: mcpConfig(),
         projectRoot: "/workspace/project",
       }),
-    ).toBe("pult-bridge-d4709a3db84ddb48");
+    ).toBe("pult-bridge-fb2591a57f95ca2c");
   });
 
   it("does not touch Cursor data for other ACP agents", async () => {

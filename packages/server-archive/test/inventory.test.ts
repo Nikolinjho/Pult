@@ -30,7 +30,6 @@ describe("listServerOwnedEntries", () => {
       "AGENTS.md",
       "attachments",
       "auth-secret",
-      "pult.db",
       "config.json",
       "env.json",
       "machine-environment-key",
@@ -42,6 +41,7 @@ describe("listServerOwnedEntries", () => {
       "plugins/npm",
       "plugins/runtime",
       "plugins/snapshots",
+      "pult.db",
       "skills",
       "telemetry-id",
       "theme",
@@ -51,7 +51,7 @@ describe("listServerOwnedEntries", () => {
         .filter((file) => file.sqliteDatabase)
         .map((file) => file.path)
         .sort(),
-    ).toEqual(["pult.db", "plugins/docs/data.db"]);
+    ).toEqual(["plugins/docs/data.db", "pult.db"]);
     const database = files.find((file) => file.path === "pult.db");
     expect(database?.absolutePath).toBe(path.join(dataDir, "pult.db"));
     expect(database?.sizeBytes).toBe(fixtureBody("pult.db").length);
@@ -99,8 +99,8 @@ describe("listServerOwnedEntries", () => {
     expect(inventory.skippedPaths).toEqual([
       "attachments/linked.png",
       "auth-secret",
-      "pult.db",
       "plugins/dev-plugin",
+      "pult.db",
       "skills",
     ]);
   });

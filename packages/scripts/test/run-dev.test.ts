@@ -15,6 +15,7 @@ import {
   toDevLaunchProcessEnv,
 } from "../src/commands/run-dev.js";
 import { migrateLegacyDevData } from "../src/lib/legacy-dev-data-migration.js";
+import { LEGACY_DB_FILE_NAMES } from "@pult/config/legacy-names";
 import {
   expectedDevDataDir,
   expectedDevInstanceId,
@@ -37,6 +38,8 @@ async function pathExists(pathToCheck: string): Promise<boolean> {
 afterEach(() => {
   vi.restoreAllMocks();
 });
+
+const [LEGACY_DB_FILE] = LEGACY_DB_FILE_NAMES;
 
 describe("run-dev", () => {
   it("derives stable data and ports from a managed checkout", () => {
@@ -145,7 +148,9 @@ describe("run-dev", () => {
       inheritedSkillsRootPaths,
     );
     expect(toDevProcessEnv({ baseEnv: {}, config })).toMatchObject({
-      PULT_INHERITED_SKILLS_ROOTS: inheritedSkillsRootPaths.join(path.delimiter),
+      PULT_INHERITED_SKILLS_ROOTS: inheritedSkillsRootPaths.join(
+        path.delimiter,
+      ),
     });
   });
 
@@ -346,9 +351,9 @@ describe("run-dev", () => {
     await fs.mkdir(path.join(legacyDataDir, "dev-supervisors"), {
       recursive: true,
     });
-    await fs.writeFile(path.join(legacyDataDir, "pult.db"), "db", "utf8");
+    await fs.writeFile(path.join(legacyDataDir, LEGACY_DB_FILE), "db", "utf8");
     await fs.writeFile(
-      path.join(legacyDataDir, "pult.db.backup-20260515-160305"),
+      path.join(legacyDataDir, `${LEGACY_DB_FILE}.backup-20260515-160305`),
       "backup",
       "utf8",
     );
@@ -376,13 +381,13 @@ describe("run-dev", () => {
       migratedEntries: [
         "attachments",
         "auth-secret",
-        "pult.db",
-        "pult.db.backup-20260515-160305",
+        LEGACY_DB_FILE,
+        `${LEGACY_DB_FILE}.backup-20260515-160305`,
         "logs",
       ],
     });
     await expect(
-      fs.readFile(path.join(config.dataDir, "pult.db"), "utf8"),
+      fs.readFile(path.join(config.dataDir, LEGACY_DB_FILE), "utf8"),
     ).resolves.toBe("db");
     await expect(
       fs.readFile(path.join(config.dataDir, "auth-secret"), "utf8"),
@@ -418,18 +423,26 @@ describe("run-dev", () => {
     });
     await fs.mkdir(legacyDataDir, { recursive: true });
     await fs.mkdir(config.dataDir, { recursive: true });
-    await fs.writeFile(path.join(legacyDataDir, "pult.db"), "legacy", "utf8");
-    await fs.writeFile(path.join(config.dataDir, "pult.db"), "target", "utf8");
+    await fs.writeFile(
+      path.join(legacyDataDir, LEGACY_DB_FILE),
+      "legacy",
+      "utf8",
+    );
+    await fs.writeFile(
+      path.join(config.dataDir, LEGACY_DB_FILE),
+      "target",
+      "utf8",
+    );
 
     await expect(migrateLegacyDevData({ config })).resolves.toEqual({
       migratedEntries: [],
       skippedReason: "target-exists",
     });
     await expect(
-      fs.readFile(path.join(legacyDataDir, "pult.db"), "utf8"),
+      fs.readFile(path.join(legacyDataDir, LEGACY_DB_FILE), "utf8"),
     ).resolves.toBe("legacy");
     await expect(
-      fs.readFile(path.join(config.dataDir, "pult.db"), "utf8"),
+      fs.readFile(path.join(config.dataDir, LEGACY_DB_FILE), "utf8"),
     ).resolves.toBe("target");
   });
 
@@ -477,7 +490,7 @@ describe("run-dev", () => {
       "secret",
       "utf8",
     );
-    await fs.writeFile(path.join(legacyDataDir, "pult.db"), "db", "utf8");
+    await fs.writeFile(path.join(legacyDataDir, LEGACY_DB_FILE), "db", "utf8");
     const renameCalls: string[] = [];
     const renameWithInjectedFailure = vi.fn(
       async (sourcePath: string, targetPath: string): Promise<void> => {
@@ -500,12 +513,12 @@ describe("run-dev", () => {
       }),
     ).rejects.toThrow("injected rename failure");
 
-    expect(renameCalls).toEqual(["auth-secret", "pult.db"]);
+    expect(renameCalls).toEqual(["auth-secret", LEGACY_DB_FILE]);
     await expect(
       fs.readFile(path.join(legacyDataDir, "auth-secret"), "utf8"),
     ).resolves.toBe("secret");
     await expect(
-      fs.readFile(path.join(legacyDataDir, "pult.db"), "utf8"),
+      fs.readFile(path.join(legacyDataDir, LEGACY_DB_FILE), "utf8"),
     ).resolves.toBe("db");
     expect(await pathExists(config.dataDir)).toBe(false);
   });
@@ -520,7 +533,7 @@ describe("run-dev", () => {
     await fs.mkdir(path.join(legacyDataDir, "dev-supervisors"), {
       recursive: true,
     });
-    await fs.writeFile(path.join(legacyDataDir, "pult.db"), "db", "utf8");
+    await fs.writeFile(path.join(legacyDataDir, LEGACY_DB_FILE), "db", "utf8");
     await fs.writeFile(
       path.join(legacyDataDir, "dev-supervisors", "server.pid"),
       `${process.pid}\n`,
@@ -532,7 +545,7 @@ describe("run-dev", () => {
       skippedReason: "legacy-dev-process-running",
     });
     await expect(
-      fs.readFile(path.join(legacyDataDir, "pult.db"), "utf8"),
+      fs.readFile(path.join(legacyDataDir, LEGACY_DB_FILE), "utf8"),
     ).resolves.toBe("db");
     expect(await pathExists(config.dataDir)).toBe(false);
   });
