@@ -2,7 +2,11 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { validatePluginBuildManifest } from "./plugin-manifest.js";
+import { LEGACY_PLUGIN_MANIFEST_KEY } from "@pult/config/legacy-names";
+import {
+  readPluginPackageJsonFile,
+  validatePluginBuildManifest,
+} from "./plugin-manifest.js";
 
 const SVG =
   '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h4v4z"/></svg>';
@@ -229,5 +233,72 @@ describe("validatePluginBuildManifest: pult.branding assets", () => {
     await expect(
       validatePluginBuildManifest(manifest, dir, join(dir, "package.json")),
     ).rejects.toThrow(/pult\.branding\.experimental_icons\.Receipt/);
+  });
+});
+
+describe("readPluginPackageJsonFile: легаси-ключ манифеста", () => {
+  const tempDirs: string[] = [];
+
+  afterEach(async () => {
+    await Promise.all(
+      tempDirs
+        .splice(0)
+        .map((dir) => rm(dir, { recursive: true, force: true })),
+    );
+  });
+
+  async function readManifest(packageJson: Record<string, unknown>) {
+    const dir = await mkdtemp(join(tmpdir(), "pult-plugin-manifest-keys-"));
+    tempDirs.push(dir);
+    await writeFile(join(dir, "server.ts"), "export default () => {};\n");
+    await writeFile(join(dir, "old.ts"), "export default () => {};\n");
+    const packageJsonPath = join(dir, "package.json");
+    await writeFile(packageJsonPath, JSON.stringify(packageJson));
+    return validatePluginBuildManifest(
+      await readPluginPackageJsonFile(packageJsonPath),
+      dir,
+      packageJsonPath,
+    );
+  }
+
+  it("при обоих ключах берёт значения pult", async () => {
+    const manifest = await readManifest({
+      name: "pult-plugin-both-keys",
+      version: "0.1.0",
+      engines: { pult: ">=1.0.0", [LEGACY_PLUGIN_MANIFEST_KEY]: ">=0.39.0" },
+      pult: {
+        name: "Current",
+        description: "Current manifest.",
+        branding: { icon: "Zap" },
+        server: "./server.ts",
+      },
+      [LEGACY_PLUGIN_MANIFEST_KEY]: {
+        name: "Legacy",
+        description: "Legacy manifest.",
+        branding: { icon: "Zap" },
+        server: "./old.ts",
+      },
+    });
+
+    expect(manifest.pult.name).toBe("Current");
+    expect(manifest.pult.server).toBe("./server.ts");
+    expect(manifest.engines?.pult).toBe(">=1.0.0");
+  });
+
+  it("читает манифест, где есть только легаси-ключ", async () => {
+    const manifest = await readManifest({
+      name: "pult-plugin-legacy-key",
+      version: "0.1.0",
+      engines: { [LEGACY_PLUGIN_MANIFEST_KEY]: ">=0.39.0" },
+      [LEGACY_PLUGIN_MANIFEST_KEY]: {
+        name: "Legacy",
+        description: "Legacy manifest.",
+        branding: { icon: "Zap" },
+        server: "./old.ts",
+      },
+    });
+
+    expect(manifest.pult.name).toBe("Legacy");
+    expect(manifest.engines?.pult).toBe(">=0.39.0");
   });
 });
