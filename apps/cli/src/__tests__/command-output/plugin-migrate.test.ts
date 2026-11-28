@@ -9,6 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LEGACY_SDK_SPECIFIERS } from "@pult/config/legacy-names";
 import { PLUGIN_SDK_VERSION } from "@pult/domain";
 import {
   collectLogPayloads,
@@ -18,6 +19,8 @@ import {
 } from "../helpers/command-output-harness.js";
 import { installFakeNpm } from "../helpers/fake-npm.js";
 import { registerPluginCommands } from "../../commands/plugin.js";
+
+const [PUBLISHED_LEGACY_SDK, PRE_RENAME_SDK] = LEGACY_SDK_SPECIFIERS;
 
 const register = (program: Parameters<typeof registerPluginCommands>[0]) => {
   registerPluginCommands(program, () => "http://server");
@@ -140,7 +143,7 @@ describe("pult plugin migrate", () => {
     await writeVendoredPlugin();
     await writeFile(
       join(rootDir, "server.ts"),
-      'import type { BbPluginApi } from "@pult/plugin-sdk";\nimport "@pult/plugin-sdk/testing";\n',
+      `import type { BbPluginApi } from "${PRE_RENAME_SDK}";\nimport "${PUBLISHED_LEGACY_SDK}/testing";\n`,
     );
     setTty(false);
 
@@ -148,7 +151,7 @@ describe("pult plugin migrate", () => {
 
     const logged = collectLogPayloads(vi.mocked(console.log)).join("\n");
     expect(logged).toContain(
-      'rewrite        server.ts (2 imports of "@pult/plugin-sdk" → "@pult/plugin-sdk")',
+      `rewrite        server.ts (2 imports of "${PUBLISHED_LEGACY_SDK}" or "${PRE_RENAME_SDK}" → "@pult/plugin-sdk")`,
     );
     expect(await readFile(join(rootDir, "server.ts"), "utf8")).toBe(
       'import type { BbPluginApi } from "@pult/plugin-sdk";\nimport "@pult/plugin-sdk/testing";\n',

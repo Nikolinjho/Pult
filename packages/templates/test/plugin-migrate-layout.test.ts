@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { LEGACY_SDK_SPECIFIERS } from "@pult/config/legacy-names";
 import {
   migratePluginToPackageLayout,
   resolvePluginSdkLayout,
@@ -18,6 +19,7 @@ import {
 import { PLUGIN_SHIMMED_TYPE_DEPENDENCIES } from "../src/generated/plugin-starter-files.generated.js";
 
 const SDK_VERSION = "0.4.3";
+const [PUBLISHED_LEGACY_SDK, PRE_RENAME_SDK] = LEGACY_SDK_SPECIFIERS;
 
 async function writeVendoredPlugin(
   rootDir: string,
@@ -296,13 +298,13 @@ describe("migratePluginToPackageLayout", () => {
     expect(tsconfig.include).toEqual(["server.ts", "app.tsx", "types"]);
   });
 
-  it("removes the pre-rename @pult/plugin-sdk path maps too", async () => {
+  it("removes the legacy SDK path maps too", async () => {
     await writeVendoredPlugin(rootDir, {
       tsconfig: {
         compilerOptions: {
           paths: {
-            "@pult/plugin-sdk": ["./types/pult-plugin-sdk.d.ts"],
-            "@pult/plugin-sdk/app": ["./types/pult-plugin-sdk-app.d.ts"],
+            [PUBLISHED_LEGACY_SDK]: ["./types/pult-plugin-sdk.d.ts"],
+            [`${PRE_RENAME_SDK}/app`]: ["./types/pult-plugin-sdk-app.d.ts"],
             "@/*": ["./*"],
           },
         },
@@ -317,8 +319,8 @@ describe("migratePluginToPackageLayout", () => {
     });
 
     expect(result.removedPathMaps).toEqual([
-      "@pult/plugin-sdk",
-      "@pult/plugin-sdk/app",
+      PUBLISHED_LEGACY_SDK,
+      `${PRE_RENAME_SDK}/app`,
     ]);
     const tsconfig = await readJson(join(rootDir, "tsconfig.json"));
     expect((tsconfig.compilerOptions as Record<string, unknown>).paths).toEqual(
@@ -377,9 +379,7 @@ describe("migratePluginToPackageLayout", () => {
     expect(result.enginesFloor).toEqual({ from: null, to: `>=${SDK_VERSION}` });
     const manifest = await readJson(join(rootDir, "package.json"));
     expect(
-      (manifest.devDependencies as Record<string, string>)[
-        "@pult/plugin-sdk"
-      ],
+      (manifest.devDependencies as Record<string, string>)["@pult/plugin-sdk"],
     ).toBe(SDK_VERSION);
   });
 
@@ -388,31 +388,31 @@ describe("migratePluginToPackageLayout", () => {
     await writeFile(
       join(rootDir, "server.ts"),
       [
-        'import { defineRpcContract, type BbPluginApi } from "@pult/plugin-sdk";',
-        "import type { Something } from '@pult/plugin-sdk/testing';",
-        'import { helper } from "@pult/plugin-sdk-extras";',
-        "// The @pult/plugin-sdk types are unquoted prose and stay as written.",
+        `import { defineRpcContract, type BbPluginApi } from "${PRE_RENAME_SDK}";`,
+        `import type { Something } from '${PUBLISHED_LEGACY_SDK}/testing';`,
+        `import { helper } from "${PRE_RENAME_SDK}-extras";`,
+        `// The ${PRE_RENAME_SDK} types are unquoted prose and stay as written.`,
         "export const contract = defineRpcContract({});",
       ].join("\n") + "\n",
     );
     await writeFile(
       join(rootDir, "app.tsx"),
-      'import { definePluginApp } from "@pult/plugin-sdk/app";\n',
+      `import { definePluginApp } from "${PRE_RENAME_SDK}/app";\n`,
     );
     await mkdir(join(rootDir, "lib"), { recursive: true });
     await writeFile(
       join(rootDir, "lib", "rpc.ts"),
-      'export type { RpcContract } from "@pult/plugin-sdk";\n',
+      `export type { RpcContract } from "${PUBLISHED_LEGACY_SDK}";\n`,
     );
     await mkdir(join(rootDir, "dist"), { recursive: true });
     await writeFile(
       join(rootDir, "dist", "server.ts"),
-      'import "@pult/plugin-sdk";\n',
+      `import "${PRE_RENAME_SDK}";\n`,
     );
     await mkdir(join(rootDir, "node_modules", "dep"), { recursive: true });
     await writeFile(
       join(rootDir, "node_modules", "dep", "index.ts"),
-      'import "@pult/plugin-sdk";\n',
+      `import "${PRE_RENAME_SDK}";\n`,
     );
 
     const result = await migratePluginToPackageLayout({
@@ -431,8 +431,10 @@ describe("migratePluginToPackageLayout", () => {
       'import { defineRpcContract, type BbPluginApi } from "@pult/plugin-sdk";',
     );
     expect(server).toContain("from '@pult/plugin-sdk/testing';");
-    expect(server).toContain('from "@pult/plugin-sdk-extras";');
-    expect(server).toContain("// The @pult/plugin-sdk types are unquoted prose");
+    expect(server).toContain(`from "${PRE_RENAME_SDK}-extras";`);
+    expect(server).toContain(
+      `// The ${PRE_RENAME_SDK} types are unquoted prose`,
+    );
     expect(await readFile(join(rootDir, "app.tsx"), "utf8")).toBe(
       'import { definePluginApp } from "@pult/plugin-sdk/app";\n',
     );
@@ -440,11 +442,11 @@ describe("migratePluginToPackageLayout", () => {
       'export type { RpcContract } from "@pult/plugin-sdk";\n',
     );
     expect(await readFile(join(rootDir, "dist", "server.ts"), "utf8")).toBe(
-      'import "@pult/plugin-sdk";\n',
+      `import "${PRE_RENAME_SDK}";\n`,
     );
     expect(
       await readFile(join(rootDir, "node_modules", "dep", "index.ts"), "utf8"),
-    ).toBe('import "@pult/plugin-sdk";\n');
+    ).toBe(`import "${PRE_RENAME_SDK}";\n`);
 
     const second = await migratePluginToPackageLayout({
       rootDir,
@@ -457,7 +459,7 @@ describe("migratePluginToPackageLayout", () => {
 
   it("reports the import rewrites in a dry run without writing them", async () => {
     await writeVendoredPlugin(rootDir);
-    const source = 'import type { BbPluginApi } from "@pult/plugin-sdk";\n';
+    const source = `import type { BbPluginApi } from "${PRE_RENAME_SDK}";\n`;
     await writeFile(join(rootDir, "server.ts"), source);
 
     const plan = await migratePluginToPackageLayout({
@@ -482,7 +484,10 @@ describe("migratePluginToPackageLayout", () => {
       },
       tsconfig: { compilerOptions: { strict: true }, include: ["server.ts"] },
     });
-    await writeFile(join(rootDir, "server.ts"), 'import "@pult/plugin-sdk";\n');
+    await writeFile(
+      join(rootDir, "server.ts"),
+      `import "${PRE_RENAME_SDK}";\n`,
+    );
 
     const result = await migratePluginToPackageLayout({
       rootDir,
@@ -537,9 +542,9 @@ describe("migratePluginToPackageLayout", () => {
         }),
       ).rejects.toThrow(/symbolic link/);
 
-      expect(await readFile(join(outside, "pult-plugin-sdk.d.ts"), "utf8")).toBe(
-        "PRECIOUS\n",
-      );
+      expect(
+        await readFile(join(outside, "pult-plugin-sdk.d.ts"), "utf8"),
+      ).toBe("PRECIOUS\n");
       expect(await readFile(join(rootDir, "package.json"), "utf8")).toBe(
         manifestBefore,
       );
@@ -619,9 +624,7 @@ describe("setPluginSdkPin", () => {
     });
     const manifest = await readJson(join(rootDir, "package.json"));
     expect(
-      (manifest.devDependencies as Record<string, string>)[
-        "@pult/plugin-sdk"
-      ],
+      (manifest.devDependencies as Record<string, string>)["@pult/plugin-sdk"],
     ).toBe(SDK_VERSION);
     expect((manifest.engines as Record<string, string>).bbPluginSdk).toBe(
       ">=0.2.0",
