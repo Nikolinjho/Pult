@@ -32,6 +32,7 @@ import { ROOT_PLUGIN_SOURCE_SELECTION } from "@bb/server-contract";
 import type { Logger } from "@bb/logger";
 import { scaffoldPlugin } from "@bb/templates/plugin-scaffold";
 import { PLUGIN_SDK_MAJOR, PLUGIN_SDK_VERSION } from "@bb/domain";
+import { LEGACY_SDK_SPECIFIERS } from "@bb/config/legacy-names";
 import { validatePluginArtifactMeta } from "../../../src/services/plugins/app-bundle.js";
 import {
   gitArtifactCacheDir,
@@ -103,6 +104,9 @@ async function writePluginFixture(
     pluginSdkRange?: string;
     appSource?: string;
     hostSource?: string;
+    serverSource?: string;
+    dependencies?: Record<string, string>;
+    peerDependencies?: Record<string, string>;
     devDependencies?: Record<string, string>;
   },
 ): Promise<void> {
@@ -112,6 +116,12 @@ async function writePluginFixture(
     JSON.stringify({
       name: options.name,
       version: options.version ?? "0.1.0",
+      ...(options.dependencies === undefined
+        ? {}
+        : { dependencies: options.dependencies }),
+      ...(options.peerDependencies === undefined
+        ? {}
+        : { peerDependencies: options.peerDependencies }),
       ...(options.devDependencies === undefined
         ? {}
         : { devDependencies: options.devDependencies }),
@@ -137,7 +147,8 @@ async function writePluginFixture(
   );
   await writeFile(
     join(rootDir, "server.ts"),
-    `export default function plugin(bb: any) { bb.log.info("loaded"); }`,
+    options.serverSource ??
+      `export default function plugin(bb: any) { bb.log.info("loaded"); }`,
   );
   if (options.appSource !== undefined) {
     await writeFile(join(rootDir, "app.tsx"), options.appSource);
@@ -231,6 +242,156 @@ function localGitCachePath(repoDir: string): string {
   }
   return parsed.cachePath;
 }
+
+const [GET_BB_SDK_SPECIFIER, BB_SDK_SPECIFIER] = LEGACY_SDK_SPECIFIERS;
+
+interface FakeNpmPackage {
+  name: string;
+  version: string;
+  manifest: Record<string, unknown>;
+  tarball: Buffer;
+}
+
+interface FakeNpmRegistry {
+  origin: string;
+  requests: string[];
+  close: () => Promise<void>;
+}
+
+async function packNpmFixture(
+  fixtureDir: string,
+  packDir: string,
+): Promise<FakeNpmPackage> {
+  await mkdir(packDir, { recursive: true });
+  const { stdout } = await run(
+    "npm",
+    ["pack", "--json", "--pack-destination", packDir],
+    { cwd: fixtureDir },
+  );
+  const [packed] = JSON.parse(stdout) as Array<{ filename: string }>;
+  if (packed === undefined) throw new Error("npm pack produced no tarball");
+  const manifest = await readPackageJson(fixtureDir);
+  const { name, version } = manifest;
+  if (typeof name !== "string" || typeof version !== "string") {
+    throw new Error(`fixture ${fixtureDir} has no name or version`);
+  }
+  return {
+    name,
+    version,
+    manifest,
+    tarball: await readFile(join(packDir, packed.filename)),
+  };
+}
+
+async function startFakeNpmRegistry(
+  packages: FakeNpmPackage[],
+): Promise<FakeNpmRegistry> {
+  const requests: string[] = [];
+  const server = await new Promise<Server>((resolvePromise) => {
+    const created = createServer((request, response) => {
+      const path = decodeURIComponent(request.url ?? "");
+      requests.push(path);
+      const origin = `http://127.0.0.1:${(created.address() as AddressInfo).port}`;
+      const tarballIndex = packages.findIndex(
+        (_, index) => path === `/tarballs/${index}.tgz`,
+      );
+      const tarballPackage = packages[tarballIndex];
+      if (tarballPackage !== undefined) {
+        response.writeHead(200, { "content-type": "application/octet-stream" });
+        response.end(tarballPackage.tarball);
+        return;
+      }
+      const versions = packages.flatMap((entry, index) =>
+        path === `/${entry.name}` ? [{ entry, index }] : [],
+      );
+      const latest = versions.at(-1);
+      if (latest === undefined) {
+        response.writeHead(404, { "content-type": "application/json" });
+        response.end(JSON.stringify({ error: "Not found" }));
+        return;
+      }
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(
+        JSON.stringify({
+          name: latest.entry.name,
+          "dist-tags": { latest: latest.entry.version },
+          versions: Object.fromEntries(
+            versions.map(({ entry, index }) => [
+              entry.version,
+              {
+                ...entry.manifest,
+                dist: {
+                  tarball: `${origin}/tarballs/${index}.tgz`,
+                  shasum: createHash("sha1")
+                    .update(entry.tarball)
+                    .digest("hex"),
+                  integrity: `sha512-${createHash("sha512").update(entry.tarball).digest("base64")}`,
+                },
+              },
+            ]),
+          ),
+        }),
+      );
+    });
+    created.listen(0, "127.0.0.1", () => resolvePromise(created));
+  });
+  return {
+    origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    requests,
+    close: () =>
+      new Promise<void>((resolvePromise) =>
+        server.close(() => resolvePromise()),
+      ),
+  };
+}
+
+async function withNpmConfigFor<T>(
+  workDir: string,
+  registryOrigin: string,
+  body: () => Promise<T>,
+): Promise<T> {
+  const scopes = [
+    "@acme",
+    ...LEGACY_SDK_SPECIFIERS.map((name) => name.split("/")[0]),
+  ];
+  const userConfig = join(workDir, "npmrc-local-sdk");
+  await writeFile(
+    userConfig,
+    [
+      ...scopes.map((scope) => `${scope}:registry=${registryOrigin}`),
+      `registry=${registryOrigin}`,
+      "",
+    ].join("\n"),
+  );
+  const previous = {
+    NPM_CONFIG_USERCONFIG: process.env.NPM_CONFIG_USERCONFIG,
+    npm_config_cache: process.env.npm_config_cache,
+  };
+  process.env.NPM_CONFIG_USERCONFIG = userConfig;
+  process.env.npm_config_cache = join(workDir, "npm-cache-local-sdk");
+  try {
+    return await body();
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
+
+async function readPackageJson(path: string): Promise<Record<string, unknown>> {
+  return JSON.parse(
+    await readFile(join(path, "package.json"), "utf8"),
+  ) as Record<string, unknown>;
+}
+
+const SDK_IMPORTING_SERVER_SOURCE = [
+  `import { experimental_THREAD_ACTION_GROUPS } from "${GET_BB_SDK_SPECIFIER}";`,
+  "export default function plugin(bb: any) {",
+  '  if (experimental_THREAD_ACTION_GROUPS === undefined) throw new Error("sdk missing");',
+  '  bb.log.info("loaded");',
+  "}",
+].join("\n");
 
 describe("plugin install sources", () => {
   it("reads a Windows folder as a local git source", () => {
@@ -2049,6 +2210,152 @@ describe("plugin install flows", () => {
           await new Promise<void>((resolvePromise) =>
             registry.close(() => resolvePromise()),
           );
+        }
+      },
+    );
+  });
+
+  describe.skipIf(!hasNpm)("npm-плагины и локальный SDK", () => {
+    test(
+      `npm-плагин с зависимостью от ${GET_BB_SDK_SPECIFIER} ставится без запроса SDK к реестру`,
+      { timeout: 120_000 },
+      async ({ fixture }) => {
+        const { workDir, dataDir, service } = fixture;
+        const name = "@acme/bb-plugin-toolbelt";
+        const version = "0.1.0";
+        const fixtureDir = join(workDir, "toolbelt-fixture");
+        await writePluginFixture(fixtureDir, {
+          name,
+          version,
+          serverSource: SDK_IMPORTING_SERVER_SOURCE,
+          dependencies: { [GET_BB_SDK_SPECIFIER]: "^0.6.0" },
+          peerDependencies: { [BB_SDK_SPECIFIER]: "^0.6.0" },
+        });
+        const registry = await startFakeNpmRegistry([
+          await packNpmFixture(fixtureDir, join(workDir, "toolbelt-pack")),
+        ]);
+        try {
+          const entry = await withNpmConfigFor(workDir, registry.origin, () =>
+            service.install(`npm:${name}@${version}`, { kind: "root" }),
+          );
+          expect(
+            registry.requests.filter((path) => path.includes("plugin-sdk")),
+          ).toEqual([]);
+          expect(registry.requests).toContain(`/${name}`);
+          expect(entry).toMatchObject({
+            id: "toolbelt",
+            status: "running",
+            statusDetail: null,
+          });
+          const prefix = npmArtifactCacheDir(dataDir, name, version);
+          const sdkTarball = join(
+            dataDir,
+            "plugins",
+            ".cache",
+            `plugin-sdk-${PLUGIN_SDK_VERSION}.tgz`,
+          );
+          await stat(sdkTarball);
+          await expect(
+            readPackageJson(
+              join(prefix, "node_modules", "@pult", "plugin-sdk"),
+            ),
+          ).resolves.toMatchObject({
+            name: "@pult/plugin-sdk",
+            version: PLUGIN_SDK_VERSION,
+          });
+          const installed = await readPackageJson(entry.rootDir);
+          expect(installed.dependencies).toEqual({
+            "@pult/plugin-sdk": `file:${sdkTarball}`,
+          });
+          expect(installed.peerDependencies).toEqual({
+            "@pult/plugin-sdk": `file:${sdkTarball}`,
+          });
+          for (const legacy of LEGACY_SDK_SPECIFIERS) {
+            await expect(
+              stat(join(prefix, "node_modules", ...legacy.split("/"))),
+            ).rejects.toMatchObject({ code: "ENOENT" });
+          }
+          await expect(stat(join(prefix, "pack"))).rejects.toMatchObject({
+            code: "ENOENT",
+          });
+        } finally {
+          await registry.close();
+        }
+      },
+    );
+
+    test(
+      `зависимость плагина, требующая ${GET_BB_SDK_SPECIFIER}, получает локальный SDK без запроса к реестру`,
+      { timeout: 120_000 },
+      async ({ fixture }) => {
+        const { workDir, dataDir, service } = fixture;
+        const helperName = "@acme/sdk-helper";
+        const helperVersion = "1.0.0";
+        const helperDir = join(workDir, "sdk-helper-fixture");
+        await mkdir(helperDir, { recursive: true });
+        await writeFile(
+          join(helperDir, "package.json"),
+          JSON.stringify({
+            name: helperName,
+            version: helperVersion,
+            main: "index.js",
+            dependencies: { [GET_BB_SDK_SPECIFIER]: "^0.6.0" },
+          }),
+        );
+        await writeFile(join(helperDir, "index.js"), "module.exports = {};\n");
+        const helperPackage = await packNpmFixture(
+          helperDir,
+          join(workDir, "sdk-helper-pack"),
+        );
+        const name = "@acme/bb-plugin-deeptools";
+        const version = "0.1.0";
+        const fixtureDir = join(workDir, "deeptools-fixture");
+        await writePluginFixture(fixtureDir, {
+          name,
+          version,
+          serverSource: SDK_IMPORTING_SERVER_SOURCE,
+          dependencies: { [helperName]: helperVersion },
+        });
+        const registry = await startFakeNpmRegistry([
+          helperPackage,
+          await packNpmFixture(fixtureDir, join(workDir, "deeptools-pack")),
+        ]);
+        try {
+          const entry = await withNpmConfigFor(workDir, registry.origin, () =>
+            service.install(`npm:${name}@${version}`, { kind: "root" }),
+          );
+          expect(
+            registry.requests.filter((path) => path.includes("plugin-sdk")),
+          ).toEqual([]);
+          expect(registry.requests).toContain(`/${helperName}`);
+          expect(entry).toMatchObject({
+            id: "deeptools",
+            status: "running",
+            statusDetail: null,
+          });
+          const prefix = npmArtifactCacheDir(dataDir, name, version);
+          const candidates = [
+            join(prefix, "node_modules", ...GET_BB_SDK_SPECIFIER.split("/")),
+            join(
+              prefix,
+              "node_modules",
+              ...helperName.split("/"),
+              "node_modules",
+              ...GET_BB_SDK_SPECIFIER.split("/"),
+            ),
+          ];
+          const resolvedSdk = candidates.find((candidate) =>
+            existsSync(join(candidate, "package.json")),
+          );
+          if (resolvedSdk === undefined) {
+            throw new Error(`no SDK installed for ${helperName}`);
+          }
+          await expect(readPackageJson(resolvedSdk)).resolves.toMatchObject({
+            name: "@pult/plugin-sdk",
+            version: PLUGIN_SDK_VERSION,
+          });
+        } finally {
+          await registry.close();
         }
       },
     );

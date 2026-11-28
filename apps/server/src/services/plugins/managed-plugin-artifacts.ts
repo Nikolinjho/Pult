@@ -1,5 +1,5 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rm, stat } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 import { CORE_PLUGIN_DIRECTORIES, derivePluginId } from "@bb/domain";
 import {
@@ -51,6 +51,13 @@ import {
   runInstallCommand,
 } from "./install-sources.js";
 import { readPluginManifest, type PluginManifest } from "./manifest.js";
+import {
+  ensureLocalPluginSdkTarball,
+  localPluginSdkOverrides,
+  packNpmDirectory,
+  singleTarballIn,
+  withLocalPluginSdk,
+} from "./plugin-sdk-local-package.js";
 import type { PluginServiceDeps } from "./plugin-service-internal.js";
 import { logPluginBuildWarnings, type PluginEventLog } from "./plugin-log.js";
 import {
@@ -127,24 +134,111 @@ interface ManagedPluginArtifactsContext {
 }
 
 async function installNpmCandidate(args: {
+  dataDir: string;
   stagingPrefix: string;
   registry: string;
   packageName: string;
   candidate: NpmResolvedCandidate;
+  integrityMismatchPrefix: string;
 }): Promise<void> {
-  await runInstallCommand("npm", [
-    "install",
-    "--prefix",
-    args.stagingPrefix,
-    "--ignore-scripts",
-    "--omit=optional",
-    "--no-audit",
-    "--no-fund",
-    "--registry",
-    args.registry,
-    "--",
-    `${args.packageName}@${args.candidate.version}`,
-  ]);
+  const packDir = join(args.stagingPrefix, "pack");
+  try {
+    const downloadDir = join(packDir, "download");
+    await mkdir(downloadDir, { recursive: true });
+    await runInstallCommand("npm", [
+      "pack",
+      "--ignore-scripts",
+      "--pack-destination",
+      downloadDir,
+      "--registry",
+      args.registry,
+      "--",
+      `${args.packageName}@${args.candidate.version}`,
+    ]);
+    const downloaded = await singleTarballIn(downloadDir);
+    if (
+      args.candidate.integrity.length > 0 &&
+      !(await tarballMatchesIntegrity(downloaded, args.candidate.integrity))
+    ) {
+      throw new Error(
+        `${args.integrityMismatchPrefix}: integrity for ${args.candidate.display} did not match registry metadata`,
+      );
+    }
+    const extractDir = join(packDir, "extract");
+    await mkdir(extractDir, { recursive: true });
+    await runInstallCommand("tar", ["-xzf", downloaded, "-C", extractDir]);
+    const extractedRoot = join(extractDir, "package");
+    const extractedManifestPath = join(extractedRoot, "package.json");
+    const extractedManifest = parsePackageManifest(
+      await readFile(extractedManifestPath, "utf8"),
+      args.candidate.display,
+    );
+    const sdkTarball = await ensureLocalPluginSdkTarball(args.dataDir);
+    await writeFile(
+      extractedManifestPath,
+      `${JSON.stringify(withLocalPluginSdk(extractedManifest, sdkTarball), null, 2)}\n`,
+    );
+    const repacked = await packNpmDirectory(
+      extractedRoot,
+      join(packDir, "repacked"),
+    );
+    await writeFile(
+      join(args.stagingPrefix, "package.json"),
+      `${JSON.stringify({ private: true, overrides: localPluginSdkOverrides(sdkTarball) }, null, 2)}\n`,
+    );
+    await runInstallCommand("npm", [
+      "install",
+      "--prefix",
+      args.stagingPrefix,
+      "--ignore-scripts",
+      "--omit=optional",
+      "--no-audit",
+      "--no-fund",
+      "--registry",
+      args.registry,
+      "--",
+      repacked,
+    ]);
+  } finally {
+    await rm(packDir, { recursive: true, force: true });
+  }
+}
+
+function parsePackageManifest(
+  text: string,
+  display: string,
+): Record<string, unknown> {
+  const parsed: unknown = JSON.parse(text);
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error(`npm package ${display} has no package.json object`);
+  }
+  return { ...parsed };
+}
+
+const SUBRESOURCE_INTEGRITY_ALGORITHMS: ReadonlySet<string> = new Set([
+  "sha512",
+  "sha384",
+  "sha256",
+  "sha1",
+]);
+
+async function tarballMatchesIntegrity(
+  tarball: string,
+  integrity: string,
+): Promise<boolean> {
+  const bytes = await readFile(tarball);
+  return integrity
+    .trim()
+    .split(/\s+/u)
+    .some((token) => {
+      const separator = token.indexOf("-");
+      const algorithm = token.slice(0, separator);
+      if (separator <= 0 || !SUBRESOURCE_INTEGRITY_ALGORITHMS.has(algorithm)) {
+        return false;
+      }
+      const expected = token.slice(separator + 1).split("?")[0];
+      return createHash(algorithm).update(bytes).digest("base64") === expected;
+    });
 }
 
 async function fetchGitCommitShallow(
@@ -424,44 +518,6 @@ export function createManagedPluginArtifacts(
       }
     }
     return manifest;
-  }
-
-  async function readNpmIntegrity(
-    prefix: string,
-    packageName: string,
-  ): Promise<string | null> {
-    let value: unknown;
-    try {
-      value = JSON.parse(
-        await readFile(join(prefix, "package-lock.json"), "utf8"),
-      );
-    } catch {
-      return null;
-    }
-    if (typeof value !== "object" || value === null) return null;
-    const lock = value as Record<string, unknown>;
-    const packages = lock.packages;
-    if (typeof packages === "object" && packages !== null) {
-      const entry = (packages as Record<string, unknown>)[
-        `node_modules/${packageName}`
-      ];
-      if (typeof entry === "object" && entry !== null && "integrity" in entry) {
-        if (typeof entry.integrity === "string") return entry.integrity;
-      }
-    }
-    const dependencies = lock.dependencies;
-    if (typeof dependencies !== "object" || dependencies === null) return null;
-    const dependency = (dependencies as Record<string, unknown>)[packageName];
-    if (
-      typeof dependency !== "object" ||
-      dependency === null ||
-      !("integrity" in dependency)
-    ) {
-      return null;
-    }
-    return typeof dependency.integrity === "string"
-      ? dependency.integrity
-      : null;
   }
 
   async function resolveNpmRegistry(
@@ -1067,10 +1123,12 @@ export function createManagedPluginArtifacts(
       try {
         deps.onArtifactMaterialize?.({ path: rootDir });
         await installNpmCandidate({
+          dataDir: deps.dataDir,
           stagingPrefix,
           registry,
           packageName: parsed.name,
           candidate,
+          integrityMismatchPrefix: "install failed",
         });
         const stagedRoot = npmPackageRoot(stagingPrefix, parsed.name);
         await validateInstallDir({
@@ -1078,19 +1136,6 @@ export function createManagedPluginArtifacts(
           source,
           refuseEngineMismatch: true,
         });
-        const installedIntegrity = await readNpmIntegrity(
-          stagingPrefix,
-          parsed.name,
-        );
-        if (
-          candidate.integrity.length > 0 &&
-          installedIntegrity !== null &&
-          installedIntegrity !== candidate.integrity
-        ) {
-          throw new Error(
-            `install failed: integrity for ${candidate.display} did not match registry metadata`,
-          );
-        }
         const manifest = await readPluginManifest(stagedRoot);
         const contentHash = await hashInstallDir(stagingPrefix);
         const artifact = ownedOrCreatedArtifact({
@@ -1446,10 +1491,12 @@ export function createManagedPluginArtifacts(
       try {
         deps.onArtifactMaterialize?.({ path: targetRoot });
         await installNpmCandidate({
+          dataDir: deps.dataDir,
           stagingPrefix,
           registry: args.selectionIntent.registry,
           packageName: args.selectionIntent.packageName,
           candidate: args.candidate,
+          integrityMismatchPrefix: "update refused",
         });
         const stagedRoot = npmPackageRoot(
           stagingPrefix,
@@ -1463,19 +1510,6 @@ export function createManagedPluginArtifacts(
         if (manifest.id !== args.row.id) {
           throw new Error(
             `update refused: candidate manifest id changed from "${args.row.id}" to "${manifest.id}"`,
-          );
-        }
-        const installedIntegrity = await readNpmIntegrity(
-          stagingPrefix,
-          args.selectionIntent.packageName,
-        );
-        if (
-          args.candidate.integrity.length > 0 &&
-          installedIntegrity !== null &&
-          installedIntegrity !== args.candidate.integrity
-        ) {
-          throw new Error(
-            `update refused: integrity for ${args.candidate.display} did not match registry metadata`,
           );
         }
         const contentHash = await hashInstallDir(stagingPrefix);

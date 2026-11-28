@@ -112,9 +112,9 @@ import { abortPluginToolCallsForPlugin } from "./plugin-tool-calls.js";
 import { buildCachedPluginServer } from "./plugin-server-cache.js";
 import { createPluginRpcCallerRegistry } from "./plugin-rpc-caller.js";
 import { ApiError } from "../../errors.js";
+import { pluginSdkRuntimeEntry } from "./plugin-sdk-local-package.js";
 
 const serverRuntimeDir = dirname(fileURLToPath(import.meta.url));
-const pluginSdkRuntimePath = join(serverRuntimeDir, "plugin-sdk-runtime.js");
 const zodRuntimePath = join(serverRuntimeDir, "zod-runtime.js");
 const PLUGIN_SDK_SPECIFIER = "@get-bb/plugin-sdk";
 
@@ -134,9 +134,6 @@ async function hashFile(
 }
 
 const runtimeRequire = createRequire(import.meta.url);
-const pluginSdkRuntimeEntry = existsSync(pluginSdkRuntimePath)
-  ? pluginSdkRuntimePath
-  : runtimeRequire.resolve(PLUGIN_SDK_SPECIFIER);
 const pluginRuntimeExternalUrls = new Map(
   Object.entries({
     [PLUGIN_SDK_SPECIFIER]: pluginSdkRuntimeEntry,
