@@ -22,6 +22,7 @@ import {
   upsertPluginMarketplace,
   type DbConnection,
 } from "@pult/db";
+import { LEGACY_SDK_SPECIFIERS } from "@pult/config/legacy-names";
 import { createMigratedConnection } from "@pult/db/testing";
 import { PLUGIN_SDK_VERSION, type SystemChangeKind } from "@pult/domain";
 import type { Logger } from "@pult/logger";
@@ -38,6 +39,7 @@ import { createNoopTelemetryService } from "../../../src/services/system/telemet
 import { createProviderRegistryService } from "../../../src/services/providers/provider-registry.js";
 
 const logger = testLogger as unknown as Logger;
+const [PUBLISHED_LEGACY_SDK] = LEGACY_SDK_SPECIFIERS;
 
 async function writePlugin(
   dir: string,
@@ -762,7 +764,7 @@ describe("plugin service", () => {
       devDependencies: Record<string, string>;
     };
     expect(manifest.engines.bbPluginSdk).toBe(">=0.4.8");
-    expect(manifest.devDependencies["@pult/plugin-sdk"]).toBe("0.4.8");
+    expect(manifest.devDependencies[PUBLISHED_LEGACY_SDK]).toBe("0.4.8");
     expect(semver.gt(PLUGIN_SDK_VERSION, "0.4.8")).toBe(true);
 
     upsertInstalledPlugin(db, {

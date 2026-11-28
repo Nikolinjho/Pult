@@ -15,6 +15,7 @@ import {
   LEGACY_ENV_PREFIX,
   LEGACY_EXTENSION_KIND_PREFIX,
   LEGACY_LOCAL_STORAGE_PREFIXES,
+  LEGACY_PLUGIN_MANIFEST_KEY,
   LEGACY_PLUGIN_PACKAGE_PREFIX,
   LEGACY_RUNTIME_FILE_NAME,
   LEGACY_SDK_SPECIFIERS,
@@ -22,6 +23,7 @@ import {
   legacyEnvName,
   readEnvWithLegacy,
   withLegacyEnvTwins,
+  withLegacyPluginManifestKeys,
 } from "../src/legacy-names.js";
 
 const stringDefinition = (name: string) =>
@@ -109,6 +111,38 @@ describe("withLegacyEnvTwins", () => {
   });
 });
 
+describe("withLegacyPluginManifestKeys", () => {
+  it("читает манифест и engines старого плагина под ключом bb", () => {
+    expect(
+      withLegacyPluginManifestKeys({
+        name: "bb-plugin-notes",
+        engines: { bb: ">=0.39", bbPluginSdk: ">=0.4.8" },
+        bb: { server: "./server.ts" },
+      }),
+    ).toEqual({
+      name: "bb-plugin-notes",
+      engines: { bb: ">=0.39", bbPluginSdk: ">=0.4.8", pult: ">=0.39" },
+      bb: { server: "./server.ts" },
+      pult: { server: "./server.ts" },
+    });
+  });
+
+  it("текущий ключ pult важнее легаси-ключа и вход не мутируется", () => {
+    const input = {
+      engines: { pult: ">=1.0", bb: ">=0.39" },
+      pult: { server: "./new.ts" },
+      bb: { server: "./old.ts" },
+    };
+    expect(withLegacyPluginManifestKeys(input)).toEqual(input);
+    expect(input.pult).toEqual({ server: "./new.ts" });
+  });
+
+  it("оставляет не-объекты как есть", () => {
+    expect(withLegacyPluginManifestKeys(null)).toBeNull();
+    expect(withLegacyPluginManifestKeys([1])).toEqual([1]);
+  });
+});
+
 describe("хелперы чтения EnvVarDefinition", () => {
   const definition = stringDefinition("PULT_EXAMPLE_FLAG");
 
@@ -190,6 +224,7 @@ describe("константы легаси-имён", () => {
     ]);
     expect(LEGACY_APP_PACKAGE_NAME).toBe("bb-app");
     expect(LEGACY_LOCAL_STORAGE_PREFIXES).toEqual(["bb.", "bb:"]);
+    expect(LEGACY_PLUGIN_MANIFEST_KEY).toBe("bb");
   });
 
   it("легаси-маркер шима сохраняет прежний текст и отличается от текущего маркера", () => {

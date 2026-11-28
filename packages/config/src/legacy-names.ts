@@ -15,6 +15,8 @@ export const LEGACY_APP_PACKAGE_NAME = "bb-app";
 export const LEGACY_CLI_SHIM_MARKER =
   "Written by bb: runs the bb command of the bb installed on this computer.";
 export const LEGACY_LOCAL_STORAGE_PREFIXES = ["bb.", "bb:"] as const;
+export const LEGACY_PLUGIN_MANIFEST_KEY = "bb";
+const PLUGIN_MANIFEST_KEY = "pult";
 
 export function legacyEnvName(name: string): string | null {
   if (!name.startsWith(ENV_PREFIX)) {
@@ -48,6 +50,35 @@ export function withLegacyEnvTwins(
       continue;
     }
     result[legacyName] = value;
+  }
+  return result;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function withLegacyPluginManifestKeys(packageJson: unknown): unknown {
+  if (!isPlainObject(packageJson)) {
+    return packageJson;
+  }
+  const result: Record<string, unknown> = { ...packageJson };
+  if (
+    result[PLUGIN_MANIFEST_KEY] === undefined &&
+    result[LEGACY_PLUGIN_MANIFEST_KEY] !== undefined
+  ) {
+    result[PLUGIN_MANIFEST_KEY] = result[LEGACY_PLUGIN_MANIFEST_KEY];
+  }
+  const engines = result.engines;
+  if (
+    isPlainObject(engines) &&
+    engines[PLUGIN_MANIFEST_KEY] === undefined &&
+    engines[LEGACY_PLUGIN_MANIFEST_KEY] !== undefined
+  ) {
+    result.engines = {
+      ...engines,
+      [PLUGIN_MANIFEST_KEY]: engines[LEGACY_PLUGIN_MANIFEST_KEY],
+    };
   }
   return result;
 }
