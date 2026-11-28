@@ -230,6 +230,22 @@ describe("applyRebrand на дереве-фикстуре", () => {
     );
   });
 
+  it("в исключённых приложениях переименовывает и голый scope пакетов", async () => {
+    const root = await createFixture({
+      "apps/mobile/metro.config.js":
+        'const WORKSPACE_SCOPES = ["@bb/"];\n// resolves `@bb/*` sources for bb\n',
+    });
+
+    await applyRebrand(root, { dryRun: false });
+
+    expect(await read(root, "apps/mobile/metro.config.js")).toBe(
+      'const WORKSPACE_SCOPES = ["@pult/"];\n// resolves `@pult/*` sources for bb\n',
+    );
+    await expect(applyRebrand(root, { dryRun: false })).resolves.toMatchObject({
+      editedFiles: 0,
+    });
+  });
+
   it("сайт apps/web переименовывает только имена пакетов, а CHANGELOG.md не трогает", async () => {
     const changelog = "## 1.0\n\n- bb now ships `@bb/db` and BB_HOME.\n";
     const root = await createFixture({

@@ -83,7 +83,7 @@ export const LITERAL_RENAMES: readonly LiteralRename[] = [
   },
 ];
 
-export const PACKAGE_SCOPE_PATTERN = /@bb(?=\/[a-z0-9])/gu;
+export const PACKAGE_SCOPE_PATTERN = /@bb(?=\/(?:[a-z0-9*]|["'`]))/gu;
 
 export const PACKAGE_SCOPE_REPLACEMENT = "@pult";
 

@@ -795,7 +795,7 @@ palette, run `pnpm --filter @pult/mobile theme:generate` and commit the result;
 ## Notes
 
 - Workspace packages resolve from TypeScript source through `metro.config.js`
-  (`source` export condition for `@bb/*` only, `./x.js` → `./x.ts`).
+  (`source` export condition for `@pult/*` only, `./x.js` → `./x.ts`).
 - Import `@pult/sdk/browser`, never `@pult/sdk` (lint-enforced).
 - Never spread a `Headers` instance into a fetch init on React Native.
 - `lightningcss` is pinned to 1.30.1 for `@expo/metro-config` (NativeWind v5).
