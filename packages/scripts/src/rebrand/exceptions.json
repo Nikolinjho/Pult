@@ -115,6 +115,11 @@
       "reason": "Links to the upstream get-bb repositories stay as the source reference."
     },
     {
+      "pattern": "\\bymichael\\)?\\\\?/bb\\b",
+      "flags": "i",
+      "reason": "The upstream repository's earlier home ymichael/bb stays as the source reference, in links and in the official-remote pattern."
+    },
+    {
       "pattern": "(?:https?://)?raw\\.githubusercontent\\.com/get-bb(?:/[^\\s\"'`)<>\\]$]*)?",
       "reason": "Raw links to upstream get-bb files stay as the source reference."
     },

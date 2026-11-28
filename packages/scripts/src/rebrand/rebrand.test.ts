@@ -519,6 +519,12 @@ describe("границы исключений", () => {
     ).toBe(source);
   });
 
+  it("сохраняет прежний адрес апстрима ymichael/bb в ссылках и в шаблоне", async () => {
+    const source =
+      'const URL = "https://github.com/YMichael/bb.git";\nconst REMOTE = /github\\.com[:/](?:get-bb|ymichael)\\/bb(?:\\.git)?$/iu;\n';
+    expect(await rewrite("src/app-install.ts", source)).toBe(source);
+  });
+
   it("ссылки на каталог старой фикстуры сохраняют его имя", async () => {
     expect(
       await rewrite(

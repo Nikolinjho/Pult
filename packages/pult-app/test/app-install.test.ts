@@ -57,17 +57,17 @@ describe("app install resolution", { timeout: 30_000 }, () => {
     expect(
       isOfficialSourceRemote("https://x-access-token@github.com/get-bb/bb.git"),
     ).toBe(true);
-    expect(isOfficialSourceRemote("https://github.com/ymichael/pult.git")).toBe(
+    expect(isOfficialSourceRemote("https://github.com/ymichael/bb.git")).toBe(
       true,
     );
-    expect(isOfficialSourceRemote("git@github.com:YMichael/pult.git")).toBe(true);
-    expect(isOfficialSourceRemote("ssh://git@github.com/ymichael/pult.git")).toBe(
+    expect(isOfficialSourceRemote("git@github.com:ymichael/bb.git")).toBe(true);
+    expect(isOfficialSourceRemote("ssh://git@github.com/ymichael/bb.git")).toBe(
       true,
     );
-    expect(isOfficialSourceRemote("https://github.com/ymichael/pult-fork")).toBe(
+    expect(isOfficialSourceRemote("https://github.com/ymichael/bb-fork")).toBe(
       false,
     );
-    expect(isOfficialSourceRemote("https://gitlab.com/ymichael/pult.git")).toBe(
+    expect(isOfficialSourceRemote("https://gitlab.com/ymichael/bb.git")).toBe(
       false,
     );
     expect(isOfficialSourceRemote("git@github.com:someone/pult.git")).toBe(false);

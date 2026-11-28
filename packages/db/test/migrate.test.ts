@@ -4347,7 +4347,7 @@ describe("migrate", () => {
           updated_at integer NOT NULL
         );
         INSERT INTO marketplaces VALUES
-          ('pult-official', 'git', 'https://github.com/ymichael/pult.git', 'main', '{"schemaVersion":1,"name":"pult-official","displayName":"Pult Official","plugins":[]}', 10, 20, NULL, 1, 20),
+          ('pult-official', 'git', 'https://github.com/ymichael/bb.git', 'main', '{"schemaVersion":1,"name":"pult-official","displayName":"Pult Official","plugins":[]}', 10, 20, NULL, 1, 20),
           ('other', 'git', 'https://example.test/catalog.git', 'main', '{"schemaVersion":1}', 30, 40, NULL, 2, 40);
         INSERT INTO plugins VALUES
           ('official', 'marketplace', 'pult-official', 'notes', 'npm:notes@^1'),
