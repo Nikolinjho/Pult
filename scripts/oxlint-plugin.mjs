@@ -20,6 +20,7 @@ const registryAliases = new Set(
     )
     .map((file) => `@/${file.target.replace(/\.(?:tsx?|jsx?)$/u, "")}`),
 );
+const PLUGIN_SDK_PACKAGE_NAME = "@pult/plugin-sdk";
 const workspacePackageNames = new Set(
   ["apps", "packages", "plugins", "tests", "examples/plugins"]
     .flatMap((dir) =>
@@ -29,16 +30,17 @@ const workspacePackageNames = new Set(
     )
     .filter((manifestPath) => existsSync(manifestPath))
     .map((manifestPath) => JSON.parse(readFileSync(manifestPath, "utf8")).name)
-    .filter((name) => name !== "@pult/plugin-sdk"),
+    .filter((name) => name !== PLUGIN_SDK_PACKAGE_NAME),
 );
 
 function isWorkspacePackage(specifier) {
   const segments = specifier.split("/");
+  const packageName = specifier.startsWith("@")
+    ? segments.slice(0, 2).join("/")
+    : segments[0];
+  if (packageName === PLUGIN_SDK_PACKAGE_NAME) return false;
   return (
-    specifier.startsWith("@pult/") ||
-    workspacePackageNames.has(
-      specifier.startsWith("@") ? segments.slice(0, 2).join("/") : segments[0],
-    )
+    specifier.startsWith("@pult/") || workspacePackageNames.has(packageName)
   );
 }
 
