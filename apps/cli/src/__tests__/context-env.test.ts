@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LEGACY_ENV_PREFIX } from "@pult/config/legacy-names";
 import {
   createCliRuntimeContext,
   requireThreadId,
@@ -18,6 +19,27 @@ describe("context-env", () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
+  });
+
+  it("читает легаси-переменные контекста, если текущих нет", () => {
+    vi.stubEnv("PULT_SERVER_URL", undefined);
+    vi.stubEnv("PULT_SERVER_PORT", undefined);
+    vi.stubEnv(`${LEGACY_ENV_PREFIX}PROJECT_ID`, "project-legacy");
+    vi.stubEnv(`${LEGACY_ENV_PREFIX}THREAD_ID`, "thread-legacy");
+    vi.stubEnv(`${LEGACY_ENV_PREFIX}SERVER_URL`, "http://127.0.0.1:41000");
+
+    expect(resolveContextProjectId()).toBe("project-legacy");
+    expect(resolveContextThreadId()).toBe("thread-legacy");
+    expect(resolveServerUrl(createCliRuntimeContext())).toBe(
+      "http://127.0.0.1:41000",
+    );
+  });
+
+  it("текущие переменные контекста важнее легаси", () => {
+    vi.stubEnv("PULT_THREAD_ID", "thread-current");
+    vi.stubEnv(`${LEGACY_ENV_PREFIX}THREAD_ID`, "thread-legacy");
+
+    expect(resolveContextThreadId()).toBe("thread-current");
   });
 
   it("requires project and thread context when missing", () => {

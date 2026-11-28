@@ -196,7 +196,7 @@ run_lifecycle() {
           const candidate = path.join(directory, name);
           if (!fs.statSync(candidate, { throwIfNoEntry: false })?.isFile()) continue;
           const service = fs.readFileSync(candidate, "utf8");
-          if (service.includes(`<key>PULT_DATA_DIR</key><string>${escaped}</string>`) || service.includes(`Environment="PULT_DATA_DIR=${systemd}"`)) matches.push(candidate);
+          if (["PULT_DATA_DIR", "BB_DATA_DIR"].some((key) => service.includes(`<key>${key}</key><string>${escaped}</string>`) || service.includes(`Environment="${key}=${systemd}"`))) matches.push(candidate);
         }
       }
       if (matches.length > 1) {
@@ -231,7 +231,7 @@ run_lifecycle() {
       const dataDir = process.env.PULT_LIFECYCLE_DATA_DIR;
       const escaped = dataDir.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;").replaceAll("'"'"'", "&apos;");
       const systemd = dataDir.replaceAll("\\", "\\\\").replaceAll("\"", "\\\"").replaceAll("%", "%%");
-      if (!service.includes(`<key>PULT_DATA_DIR</key><string>${escaped}</string>`) && !service.includes(`Environment="PULT_DATA_DIR=${systemd}"`)) {
+      if (!["PULT_DATA_DIR", "BB_DATA_DIR"].some((key) => service.includes(`<key>${key}</key><string>${escaped}</string>`) || service.includes(`Environment="${key}=${systemd}"`))) {
         process.stderr.write(`Machine service does not reference ${dataDir}.\n`);
         process.exit(1);
       }
@@ -1068,7 +1068,7 @@ if [ "$platform" = darwin ]; then
   for existing_service_file in "$service_dir"/app.getbb.host-daemon.*.plist; do
     [ -e "$existing_service_file" ] || continue
     [ "$existing_service_file" != "$service_file" ] || continue
-    if grep -F -- "<key>PULT_DATA_DIR</key><string>$escaped_data_dir</string>" "$existing_service_file" >/dev/null 2>&1; then
+    if grep -F -e "<key>PULT_DATA_DIR</key><string>$escaped_data_dir</string>" -e "<key>BB_DATA_DIR</key><string>$escaped_data_dir</string>" -- "$existing_service_file" >/dev/null 2>&1; then
       if [ -L "$existing_service_file" ]; then
         fail_step "Refusing to replace a symlinked Pult launch agent: $existing_service_file"
         exit 1
@@ -1113,6 +1113,8 @@ if [ "$platform" = darwin ]; then
   <dict>
     <key>PULT_APP_NPM_PREFIX</key><string>$escaped_pult_app_npm_prefix</string>
     <key>PULT_DATA_DIR</key><string>$escaped_data_dir</string>
+    <key>BB_APP_NPM_PREFIX</key><string>$escaped_pult_app_npm_prefix</string>
+    <key>BB_DATA_DIR</key><string>$escaped_data_dir</string>
   </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
@@ -1170,7 +1172,7 @@ else
   legacy_service_file="$service_dir/$legacy_service_name.service"
   if [ -f "$legacy_service_file" ] && \
      grep -F -- "--host-daemon-port \"$host_daemon_port\"" "$legacy_service_file" >/dev/null 2>&1 && \
-     grep -F -- "Environment=\"PULT_DATA_DIR=$escaped_data_dir\"" "$legacy_service_file" >/dev/null 2>&1; then
+     grep -F -e "Environment=\"PULT_DATA_DIR=$escaped_data_dir\"" -e "Environment=\"BB_DATA_DIR=$escaped_data_dir\"" -- "$legacy_service_file" >/dev/null 2>&1; then
     systemctl "$systemd_scope" disable --now "$legacy_service_name.service" >/dev/null 2>&1 || true
     rm -f "$legacy_service_file"
   fi
@@ -1184,6 +1186,8 @@ Wants=network-online.target
 ExecStart="$escaped_node_bin" "$escaped_pult_app" host-daemon --auto-update --host-daemon-port "$host_daemon_port" --server-url "$escaped_server"
 Environment="PULT_APP_NPM_PREFIX=$escaped_pult_app_npm_prefix"
 Environment="PULT_DATA_DIR=$escaped_data_dir"
+Environment="BB_APP_NPM_PREFIX=$escaped_pult_app_npm_prefix"
+Environment="BB_DATA_DIR=$escaped_data_dir"
 Restart=always
 RestartSec=2
 OOMPolicy=continue

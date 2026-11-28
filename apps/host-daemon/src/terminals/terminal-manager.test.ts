@@ -1,3 +1,4 @@
+import { LEGACY_ENV_PREFIX } from "@pult/config/legacy-names";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -904,6 +905,23 @@ describe("TerminalManager", () => {
           "Loaded environment env-1 is bound to /tmp/terminal-workspace, not /tmp/stale-terminal-workspace",
       },
     ]);
+  });
+
+  it("дочернее окружение содержит PULT_* и BB_*", async () => {
+    vi.stubEnv(`${LEGACY_ENV_PREFIX}TERMINAL_SESSION_ID`, "stale-term");
+    vi.stubEnv(`${LEGACY_ENV_PREFIX}DATA_DIR`, "/tmp/leaked-legacy-data");
+
+    const harness = createHarness();
+    await openTerminal(harness);
+
+    const env = harness.adapter.spawned[0]?.args.env;
+    expect(env).toMatchObject({
+      PULT_BASE_ENV: "1",
+      [`${LEGACY_ENV_PREFIX}BASE_ENV`]: "1",
+      PULT_TERMINAL_SESSION_ID: "term-1",
+      [`${LEGACY_ENV_PREFIX}TERMINAL_SESSION_ID`]: "term-1",
+    });
+    expect(env?.[`${LEGACY_ENV_PREFIX}DATA_DIR`]).toBeUndefined();
   });
 
   it("scrubs inherited Pult runtime env vars before spawning a terminal", async () => {

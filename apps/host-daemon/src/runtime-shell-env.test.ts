@@ -1,3 +1,7 @@
+import {
+  LEGACY_ENV_PREFIX,
+  withLegacyEnvTwins,
+} from "@pult/config/legacy-names";
 import fs from "node:fs/promises";
 import path, { delimiter } from "node:path";
 import { makeTempDir } from "@pult/test-helpers";
@@ -225,11 +229,29 @@ describe("prepareRuntimeShellEnv", () => {
         inheritedPath: "/usr/bin",
         serverUrl: "http://127.0.0.1:3334",
       }),
-    ).toEqual({
-      PATH: `/tmp/pult-bin${delimiter}/usr/bin`,
+    ).toEqual(
+      withLegacyEnvTwins({
+        PATH: `/tmp/pult-bin${delimiter}/usr/bin`,
+        PULT_CLI: path.resolve("/tmp/pult-bin", "pult"),
+        PULT_SERVER_URL: "http://127.0.0.1:3334",
+        PULT_HOST_DAEMON_PORT: "3002",
+      }),
+    );
+  });
+
+  it("выставляет легаси-двойников для PULT_-переменных", () => {
+    expect(
+      prepareRuntimeShellEnv({
+        pultExecutableDirectory: "/tmp/pult-bin",
+        hostDaemonPort: 3002,
+        inheritedPath: "/usr/bin",
+        serverUrl: "http://127.0.0.1:3334",
+      }),
+    ).toMatchObject({
       PULT_CLI: path.resolve("/tmp/pult-bin", "pult"),
-      PULT_SERVER_URL: "http://127.0.0.1:3334",
-      PULT_HOST_DAEMON_PORT: "3002",
+      [`${LEGACY_ENV_PREFIX}CLI`]: path.resolve("/tmp/pult-bin", "pult"),
+      [`${LEGACY_ENV_PREFIX}SERVER_URL`]: "http://127.0.0.1:3334",
+      [`${LEGACY_ENV_PREFIX}HOST_DAEMON_PORT`]: "3002",
     });
   });
 
@@ -277,12 +299,14 @@ describe("prepareRuntimeShellEnv", () => {
         hostDaemonPort: 3002,
         serverUrl: "http://127.0.0.1:3334",
       }),
-    ).toEqual({
-      PATH: `/tmp/pult-bin${delimiter}/usr/local/bin:/usr/bin`,
-      PULT_CLI: path.resolve("/tmp/pult-bin", "pult"),
-      PULT_SERVER_URL: "http://127.0.0.1:3334",
-      PULT_HOST_DAEMON_PORT: "3002",
-    });
+    ).toEqual(
+      withLegacyEnvTwins({
+        PATH: `/tmp/pult-bin${delimiter}/usr/local/bin:/usr/bin`,
+        PULT_CLI: path.resolve("/tmp/pult-bin", "pult"),
+        PULT_SERVER_URL: "http://127.0.0.1:3334",
+        PULT_HOST_DAEMON_PORT: "3002",
+      }),
+    );
   });
 
   it("omits the host daemon port when the local API is disabled", () => {
@@ -292,11 +316,13 @@ describe("prepareRuntimeShellEnv", () => {
         inheritedPath: "/usr/bin",
         serverUrl: "http://127.0.0.1:3334",
       }),
-    ).toEqual({
-      PATH: `/tmp/pult-bin${delimiter}/usr/bin`,
-      PULT_CLI: path.resolve("/tmp/pult-bin", "pult"),
-      PULT_SERVER_URL: "http://127.0.0.1:3334",
-    });
+    ).toEqual(
+      withLegacyEnvTwins({
+        PATH: `/tmp/pult-bin${delimiter}/usr/bin`,
+        PULT_CLI: path.resolve("/tmp/pult-bin", "pult"),
+        PULT_SERVER_URL: "http://127.0.0.1:3334",
+      }),
+    );
   });
 });
 
