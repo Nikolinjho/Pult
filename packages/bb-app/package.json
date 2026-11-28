@@ -18,7 +18,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/get-bb/bb.git",
+    "url": "git+https://github.com/Nikolinjho/Pult.git",
     "directory": "packages/bb-app"
   },
   "type": "module",

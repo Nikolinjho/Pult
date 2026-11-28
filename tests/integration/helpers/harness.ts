@@ -279,6 +279,7 @@ async function startIntegrationServer(
     sourceCommit: null,
     config,
     logger: testLogger,
+    repository: null,
   });
   const countRunningThreads = (): number => listRunningThreads(db).length;
   const notifyAppUpdateChanged = (): void =>

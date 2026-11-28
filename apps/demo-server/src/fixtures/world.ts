@@ -190,10 +190,13 @@ export const SYSTEM_VERSION: SystemVersionResponse = {
   latestVersion: "0.39.0",
   currentCommit: null,
   installKind: "npm",
-  source: "npm",
+  source: "github",
+  releaseUrl:
+    "https://github.com/example-owner/example-app/releases/tag/v0.39.0",
   updateAvailable: false,
   isDevelopment: false,
-  upgradeCommand: "npx bb-app@latest",
+  upgradeCommand:
+    "git fetch --tags && git checkout v0.39.0 && node scripts/reinstall-pult.mjs",
 };
 
 export const PLUGIN_CONTRIBUTIONS = { cliCommands: [], mentionProviders: [] };

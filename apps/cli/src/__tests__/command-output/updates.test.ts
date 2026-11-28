@@ -63,7 +63,8 @@ const version = {
   source: "npm" as const,
   updateAvailable: true,
   isDevelopment: false,
-  upgradeCommand: "npx bb-app@latest",
+  upgradeCommand:
+    "git fetch --tags && git checkout v0.40.0 && node scripts/reinstall-pult.mjs",
 };
 
 function providerStatus(args: {
@@ -136,7 +137,9 @@ describe("bb updates command output", () => {
     const output = collectLogPayloads(vi.mocked(console.log)).join("\n");
     expect(output).toContain("bb-app");
     expect(output).toContain("0.0.32 -> 0.0.33");
-    expect(output).toContain("Update available (run: npx bb-app@latest)");
+    expect(output).toContain(
+      "Update available (run: git fetch --tags && git checkout v0.40.0 && node scripts/reinstall-pult.mjs)",
+    );
     expect(output).toContain("workstation · Codex");
     expect(output).toContain("0.140.0 -> 0.141.0");
     expect(output).toContain("workstation · Claude Code");
@@ -162,7 +165,9 @@ describe("bb updates command output", () => {
       const output = collectLogPayloads(vi.mocked(console.log)).join("\n");
       expect(output).toContain("Latest unknown");
       expect(output).not.toContain("Up to date");
-      expect(output).not.toContain("npx bb-app@latest");
+      expect(output).not.toContain(
+        "git fetch --tags && git checkout v0.40.0 && node scripts/reinstall-pult.mjs",
+      );
       if (installKind === "source") {
         expect(output).toContain("source checkout aaaaaaaaaa");
         expect(output).toContain("update this checkout with Git");
@@ -816,7 +821,7 @@ describe("bb updates app command output", () => {
       runCommand(["updates", "app", "apply"], register),
     ).rejects.toThrow("process.exit:1");
     expect(vi.mocked(console.error)).toHaveBeenCalledWith(
-      "Error: In-app updates are off. Start bb with `npx bb-app start` or `pnpm start`, without `--no-in-app-updates`, to turn them on.",
+      "Error: In-app updates are off. Open the Pult desktop app or start Pult with `pnpm start`, without `--no-in-app-updates`, to turn them on.",
     );
   });
 

@@ -209,10 +209,12 @@ describe("system cache effects", () => {
       latestVersion: "0.0.6",
       currentCommit: null,
       installKind: "npm",
-      source: "npm",
+      source: "github",
+      releaseUrl: null,
       updateAvailable: true,
       isDevelopment: false,
-      upgradeCommand: "npx bb-app@latest",
+      upgradeCommand:
+        "git fetch --tags && git checkout v0.40.0 && node scripts/reinstall-pult.mjs",
     });
 
     invalidateRealtimeQueriesAfterServerReconnect({
@@ -374,5 +376,4 @@ describe("system cache effects", () => {
     expect(queryClient.getQueryState(providersKey)?.isInvalidated).toBe(false);
     expect(queryClient.getQueryState(neverFetchedKey)).toBeUndefined();
   });
-
 });

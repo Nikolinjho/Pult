@@ -1,5 +1,12 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { createAppVersionService } from "../../src/services/system/app-version.js";
+import {
+  parseGithubRepository,
+  readAppRepository,
+} from "../../src/services/system/app-repository.js";
 import { testLogger } from "../helpers/test-app.js";
 
 interface StubFetchOptions {
@@ -12,6 +19,18 @@ interface StubFetchOptions {
 interface FetchCall {
   url: string;
   signal: AbortSignal | null;
+  accept: string | null;
+}
+
+const REPOSITORY = { owner: "example-owner", name: "example-app" };
+const RELEASES_URL =
+  "https://api.github.com/repos/example-owner/example-app/releases/latest";
+
+function release(tag: string): { tag_name: string; html_url: string } {
+  return {
+    tag_name: tag,
+    html_url: `https://github.com/example-owner/example-app/releases/tag/${tag}`,
+  };
 }
 
 function createStubFetch(
@@ -26,7 +45,12 @@ function createStubFetch(
         : input instanceof URL
           ? input.toString()
           : String(input);
-    calls.push({ url, signal: init?.signal ?? null });
+    const headers = new Headers(init?.headers);
+    calls.push({
+      url,
+      signal: init?.signal ?? null,
+      accept: headers.get("accept"),
+    });
     const response = responses[Math.min(index, responses.length - 1)];
     index += 1;
     if (response.throwError) {
@@ -44,7 +68,7 @@ function createStubFetch(
 
 describe("createAppVersionService", () => {
   it.each(["source", "desktop", "npm", null] as const)(
-    "reports install kind %s independently of npm lookup failure",
+    "сообщает вид установки %s независимо от сбоя запроса релизов",
     async (installKind) => {
       const service = createAppVersionService({
         sourceCommit: null,
@@ -52,19 +76,21 @@ describe("createAppVersionService", () => {
         config: { appVersion: "0.0.5", isDevelopment: false },
         fetchImpl: createStubFetch([{ throwError: new Error("offline") }], []),
         logger: testLogger,
+        repository: REPOSITORY,
       });
       expect((await service.getSystemVersion()).installKind).toBe(installKind);
     },
   );
 
-  it("reports the source commit without comparing the checkout to npm", async () => {
+  it("сообщает коммит сборки из исходников без запроса релизов", async () => {
     const calls: FetchCall[] = [];
     const service = createAppVersionService({
       sourceCommit: "a".repeat(40),
       installKind: "source",
       config: { appVersion: "0.0.5", isDevelopment: false },
-      fetchImpl: createStubFetch([{ body: { version: "9.9.9" } }], calls),
+      fetchImpl: createStubFetch([{ body: release("v9.9.9") }], calls),
       logger: testLogger,
+      repository: REPOSITORY,
     });
     const response = await service.getSystemVersion();
     expect(response.currentCommit).toBe("a".repeat(40));
@@ -73,14 +99,15 @@ describe("createAppVersionService", () => {
     expect(calls).toEqual([]);
   });
 
-  it("skips the npm lookup in development mode", async () => {
+  it("не ходит за релизами в режиме разработки", async () => {
     const calls: FetchCall[] = [];
     const service = createAppVersionService({
       sourceCommit: null,
       installKind: "npm",
       config: { appVersion: "0.0.5", isDevelopment: true },
-      fetchImpl: createStubFetch([{ body: { version: "0.0.6" } }], calls),
+      fetchImpl: createStubFetch([{ body: release("v0.0.6") }], calls),
       logger: testLogger,
+      repository: REPOSITORY,
     });
     const response = await service.getSystemVersion();
     expect(response).toEqual({
@@ -89,105 +116,100 @@ describe("createAppVersionService", () => {
       isDevelopment: true,
       latestVersion: null,
       installKind: "npm",
-      source: "npm",
+      source: "github",
+      releaseUrl: null,
       updateAvailable: false,
-      upgradeCommand: "npx bb-app@latest",
+      upgradeCommand: "",
     });
     expect(calls).toEqual([]);
   });
 
-  it("reports updateAvailable=true when npm latest is greater", async () => {
+  it("находит обновление в последнем релизе GitHub и отдаёт ссылку на него", async () => {
     const calls: FetchCall[] = [];
     const service = createAppVersionService({
       sourceCommit: null,
       installKind: "npm",
-      config: { appVersion: "0.0.5", isDevelopment: false },
-      fetchImpl: createStubFetch([{ body: { version: "0.0.6" } }], calls),
+      config: { appVersion: "0.50.1", isDevelopment: false },
+      fetchImpl: createStubFetch([{ body: release("v0.51.0") }], calls),
       logger: testLogger,
+      repository: REPOSITORY,
     });
     const response = await service.getSystemVersion();
-    expect(response.latestVersion).toBe("0.0.6");
+    expect(response.source).toBe("github");
+    expect(response.latestVersion).toBe("0.51.0");
     expect(response.updateAvailable).toBe(true);
+    expect(response.releaseUrl).toBe(
+      "https://github.com/example-owner/example-app/releases/tag/v0.51.0",
+    );
+    expect(response.upgradeCommand).toBe(
+      "git fetch --tags && git checkout v0.51.0 && node scripts/reinstall-pult.mjs",
+    );
     expect(calls).toHaveLength(1);
-    expect(calls[0]?.url).toBe("https://registry.npmjs.org/bb-app/latest");
+    expect(calls[0]?.url).toBe(RELEASES_URL);
+    expect(calls[0]?.accept).toBe("application/vnd.github+json");
+    expect(calls[0]?.signal).not.toBeNull();
   });
 
-  it("checks the nightly dist-tag when running a nightly build", async () => {
-    const calls: FetchCall[] = [];
+  it("принимает тег без префикса v", async () => {
     const service = createAppVersionService({
       sourceCommit: null,
       installKind: "npm",
-      config: { appVersion: "0.43.5-nightly.100.1", isDevelopment: false },
-      fetchImpl: createStubFetch(
-        [{ body: { version: "0.43.5-nightly.101.1" } }],
-        calls,
-      ),
+      config: { appVersion: "0.50.1", isDevelopment: false },
+      fetchImpl: createStubFetch([{ body: release("0.51.0") }], []),
       logger: testLogger,
+      repository: REPOSITORY,
     });
     const response = await service.getSystemVersion();
-    expect(calls[0]?.url).toBe("https://registry.npmjs.org/bb-app/nightly");
+    expect(response.latestVersion).toBe("0.51.0");
     expect(response.updateAvailable).toBe(true);
-    expect(response.upgradeCommand).toBe("npx bb-app@nightly");
   });
 
-  it("offers a newer stable release to a nightly build when nightly lags behind", async () => {
+  it("не проверяет обновления без репозитория", async () => {
     const calls: FetchCall[] = [];
-    const fetchImpl = (async (input: RequestInfo | URL) => {
-      const url = String(input);
-      calls.push({ url, signal: null });
-      const version = url.endsWith("/nightly")
-        ? "0.43.5-nightly.100.1"
-        : "0.44.0";
-      return new Response(JSON.stringify({ version }), {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      });
-    }) as typeof fetch;
     const service = createAppVersionService({
       sourceCommit: null,
       installKind: "npm",
-      config: { appVersion: "0.43.5-nightly.100.1", isDevelopment: false },
-      fetchImpl,
+      config: { appVersion: "0.50.1", isDevelopment: false },
+      fetchImpl: createStubFetch([{ body: release("v0.51.0") }], calls),
       logger: testLogger,
+      repository: null,
     });
-
     const response = await service.getSystemVersion();
-
-    expect(calls.map((call) => call.url).sort()).toEqual([
-      "https://registry.npmjs.org/bb-app/latest",
-      "https://registry.npmjs.org/bb-app/nightly",
-    ]);
-    expect(response.latestVersion).toBe("0.44.0");
-    expect(response.upgradeCommand).toBe("npx bb-app@latest");
+    expect(response.latestVersion).toBeNull();
+    expect(response.updateAvailable).toBe(false);
+    expect(response.releaseUrl).toBeNull();
+    expect(calls).toEqual([]);
   });
 
-  it("reports updateAvailable=false when versions are equal", async () => {
+  it("сообщает, что обновления нет, при равных версиях", async () => {
     const service = createAppVersionService({
       sourceCommit: null,
       installKind: "npm",
       config: { appVersion: "0.0.6", isDevelopment: false },
-      fetchImpl: createStubFetch([{ body: { version: "0.0.6" } }], []),
+      fetchImpl: createStubFetch([{ body: release("v0.0.6") }], []),
       logger: testLogger,
+      repository: REPOSITORY,
     });
     const response = await service.getSystemVersion();
     expect(response.latestVersion).toBe("0.0.6");
     expect(response.updateAvailable).toBe(false);
   });
 
-  it("reports updateAvailable=false when local is ahead of npm latest", async () => {
+  it("сообщает, что обновления нет, когда локальная версия новее релиза", async () => {
     const service = createAppVersionService({
       sourceCommit: null,
       installKind: "npm",
       config: { appVersion: "9.9.9", isDevelopment: false },
-      fetchImpl: createStubFetch([{ body: { version: "0.0.6" } }], []),
+      fetchImpl: createStubFetch([{ body: release("v0.0.6") }], []),
       logger: testLogger,
+      repository: REPOSITORY,
     });
     const response = await service.getSystemVersion();
     expect(response.latestVersion).toBe("0.0.6");
     expect(response.updateAvailable).toBe(false);
   });
 
-  it("returns latestVersion=null when npm fails and there is no cache", async () => {
+  it("возвращает latestVersion=null при сетевой ошибке без кэша", async () => {
     const warn = vi.fn();
     const service = createAppVersionService({
       sourceCommit: null,
@@ -198,6 +220,7 @@ describe("createAppVersionService", () => {
         [],
       ),
       logger: { ...testLogger, warn },
+      repository: REPOSITORY,
     });
     const response = await service.getSystemVersion();
     expect(response).toEqual({
@@ -206,62 +229,83 @@ describe("createAppVersionService", () => {
       isDevelopment: false,
       latestVersion: null,
       installKind: "npm",
-      source: "npm",
+      source: "github",
+      releaseUrl: null,
       updateAvailable: false,
-      upgradeCommand: "npx bb-app@latest",
+      upgradeCommand: "",
     });
     expect(warn).toHaveBeenCalled();
   });
 
-  it("returns latestVersion=null when npm returns a non-200 status", async () => {
+  it("возвращает latestVersion=null на ответ 404", async () => {
     const service = createAppVersionService({
       sourceCommit: null,
       installKind: "npm",
       config: { appVersion: "0.0.5", isDevelopment: false },
-      fetchImpl: createStubFetch([{ ok: false, status: 429, body: {} }], []),
+      fetchImpl: createStubFetch([{ status: 404, body: {} }], []),
       logger: testLogger,
+      repository: REPOSITORY,
     });
     const response = await service.getSystemVersion();
     expect(response.latestVersion).toBeNull();
     expect(response.updateAvailable).toBe(false);
+    expect(response.releaseUrl).toBeNull();
   });
 
-  it("returns latestVersion=null when npm returns an unexpected payload", async () => {
+  it("возвращает latestVersion=null на неожиданный ответ", async () => {
     const service = createAppVersionService({
       sourceCommit: null,
       installKind: "npm",
       config: { appVersion: "0.0.5", isDevelopment: false },
       fetchImpl: createStubFetch([{ body: { unexpected: true } }], []),
       logger: testLogger,
+      repository: REPOSITORY,
     });
     const response = await service.getSystemVersion();
     expect(response.latestVersion).toBeNull();
   });
 
-  it("returns latestVersion but updateAvailable=false when current version is not semver", async () => {
+  it("возвращает latestVersion=null на тег, который не semver", async () => {
+    const service = createAppVersionService({
+      sourceCommit: null,
+      installKind: "npm",
+      config: { appVersion: "0.0.5", isDevelopment: false },
+      fetchImpl: createStubFetch([{ body: release("nightly-latest") }], []),
+      logger: testLogger,
+      repository: REPOSITORY,
+    });
+    const response = await service.getSystemVersion();
+    expect(response.latestVersion).toBeNull();
+    expect(response.updateAvailable).toBe(false);
+    expect(response.releaseUrl).toBeNull();
+  });
+
+  it("отдаёт latestVersion, но updateAvailable=false, если текущая версия не semver", async () => {
     const service = createAppVersionService({
       sourceCommit: null,
       installKind: "npm",
       config: { appVersion: "totally-not-semver", isDevelopment: false },
-      fetchImpl: createStubFetch([{ body: { version: "0.0.6" } }], []),
+      fetchImpl: createStubFetch([{ body: release("v0.0.6") }], []),
       logger: testLogger,
+      repository: REPOSITORY,
     });
     const response = await service.getSystemVersion();
     expect(response.latestVersion).toBe("0.0.6");
     expect(response.updateAvailable).toBe(false);
   });
 
-  it("caches the npm result and avoids repeat fetches inside the TTL", async () => {
+  it("кэширует результат и не повторяет запрос в пределах TTL", async () => {
     const calls: FetchCall[] = [];
     const service = createAppVersionService({
       sourceCommit: null,
       installKind: "npm",
       config: { appVersion: "0.0.5", isDevelopment: false },
       fetchImpl: createStubFetch(
-        [{ body: { version: "0.0.6" } }, { body: { version: "0.0.7" } }],
+        [{ body: release("v0.0.6") }, { body: release("v0.0.7") }],
         calls,
       ),
       logger: testLogger,
+      repository: REPOSITORY,
     });
     const first = await service.getSystemVersion();
     const second = await service.getSystemVersion();
@@ -270,17 +314,43 @@ describe("createAppVersionService", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("bypasses the npm cache for a forced check", async () => {
+  it("по умолчанию держит кэш шесть часов", async () => {
+    const calls: FetchCall[] = [];
+    let currentTime = 1_000;
+    const service = createAppVersionService({
+      sourceCommit: null,
+      installKind: "npm",
+      config: { appVersion: "0.0.5", isDevelopment: false },
+      fetchImpl: createStubFetch(
+        [{ body: release("v0.0.6") }, { body: release("v0.0.7") }],
+        calls,
+      ),
+      logger: testLogger,
+      now: () => currentTime,
+      repository: REPOSITORY,
+    });
+    await service.getSystemVersion();
+    currentTime += 6 * 60 * 60 * 1000 - 1;
+    await service.getSystemVersion();
+    expect(calls).toHaveLength(1);
+    currentTime += 2;
+    const refreshed = await service.getSystemVersion();
+    expect(calls).toHaveLength(2);
+    expect(refreshed.latestVersion).toBe("0.0.7");
+  });
+
+  it("обходит кэш при принудительной проверке", async () => {
     const calls: FetchCall[] = [];
     const service = createAppVersionService({
       sourceCommit: null,
       installKind: "npm",
       config: { appVersion: "0.0.5", isDevelopment: false },
       fetchImpl: createStubFetch(
-        [{ body: { version: "0.0.6" } }, { body: { version: "0.0.7" } }],
+        [{ body: release("v0.0.6") }, { body: release("v0.0.7") }],
         calls,
       ),
       logger: testLogger,
+      repository: REPOSITORY,
     });
     const first = await service.getSystemVersion();
     const second = await service.getSystemVersion({ forceRefresh: true });
@@ -289,14 +359,15 @@ describe("createAppVersionService", () => {
     expect(calls).toHaveLength(2);
   });
 
-  it("dedupes concurrent inflight requests", async () => {
+  it("склеивает параллельные запросы", async () => {
     const calls: FetchCall[] = [];
     const service = createAppVersionService({
       sourceCommit: null,
       installKind: "npm",
       config: { appVersion: "0.0.5", isDevelopment: false },
-      fetchImpl: createStubFetch([{ body: { version: "0.0.6" } }], calls),
+      fetchImpl: createStubFetch([{ body: release("v0.0.6") }], calls),
       logger: testLogger,
+      repository: REPOSITORY,
     });
     const [first, second] = await Promise.all([
       service.getSystemVersion(),
@@ -307,7 +378,7 @@ describe("createAppVersionService", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("returns latestVersion=null after TTL expiry even if the prior cache held a value (no stale fallback)", async () => {
+  it("возвращает latestVersion=null после истечения TTL, если новый запрос упал", async () => {
     const calls: FetchCall[] = [];
     let currentTime = 1_000;
     const service = createAppVersionService({
@@ -316,14 +387,12 @@ describe("createAppVersionService", () => {
       cacheTtlMs: 100,
       config: { appVersion: "0.0.5", isDevelopment: false },
       fetchImpl: createStubFetch(
-        [
-          { body: { version: "0.0.6" } },
-          { throwError: new Error("npm down later") },
-        ],
+        [{ body: release("v0.0.6") }, { throwError: new Error("down later") }],
         calls,
       ),
       logger: testLogger,
       now: () => currentTime,
+      repository: REPOSITORY,
     });
     const first = await service.getSystemVersion();
     expect(first.latestVersion).toBe("0.0.6");
@@ -334,42 +403,110 @@ describe("createAppVersionService", () => {
     expect(calls).toHaveLength(2);
   });
 
-  it("treats a published prerelease latest as an update when local is the stable predecessor", async () => {
+  it("считает опубликованный пререлиз обновлением для предшествующей стабильной версии", async () => {
     const service = createAppVersionService({
       sourceCommit: null,
       installKind: "npm",
       config: { appVersion: "0.0.5", isDevelopment: false },
-      fetchImpl: createStubFetch([{ body: { version: "0.0.6-alpha.1" } }], []),
+      fetchImpl: createStubFetch([{ body: release("v0.0.6-alpha.1") }], []),
       logger: testLogger,
+      repository: REPOSITORY,
     });
     const response = await service.getSystemVersion();
     expect(response.latestVersion).toBe("0.0.6-alpha.1");
     expect(response.updateAvailable).toBe(true);
   });
 
-  it("does not flag updateAvailable when local is the stable that follows a published prerelease", async () => {
+  it("не считает обновлением пререлиз ниже текущей стабильной версии", async () => {
     const service = createAppVersionService({
       sourceCommit: null,
       installKind: "npm",
       config: { appVersion: "0.0.5", isDevelopment: false },
-      fetchImpl: createStubFetch([{ body: { version: "0.0.5-alpha.1" } }], []),
+      fetchImpl: createStubFetch([{ body: release("v0.0.5-alpha.1") }], []),
       logger: testLogger,
+      repository: REPOSITORY,
     });
     const response = await service.getSystemVersion();
     expect(response.latestVersion).toBe("0.0.5-alpha.1");
     expect(response.updateAvailable).toBe(false);
   });
 
-  it("ignores semver build metadata when comparing equal versions", async () => {
+  it("игнорирует build metadata при сравнении равных версий", async () => {
     const service = createAppVersionService({
       sourceCommit: null,
       installKind: "npm",
       config: { appVersion: "0.0.5", isDevelopment: false },
-      fetchImpl: createStubFetch([{ body: { version: "0.0.5+build.1" } }], []),
+      fetchImpl: createStubFetch([{ body: release("v0.0.5+build.1") }], []),
       logger: testLogger,
+      repository: REPOSITORY,
     });
     const response = await service.getSystemVersion();
     expect(response.latestVersion).toBe("0.0.5+build.1");
     expect(response.updateAvailable).toBe(false);
+  });
+});
+
+describe("parseGithubRepository", () => {
+  it.each([
+    ["https://github.com/example-owner/example-app", "example-app"],
+    ["https://github.com/example-owner/example-app.git", "example-app"],
+    ["git+https://github.com/example-owner/example-app.git", "example-app"],
+    ["https://github.com/example-owner/example-app/", "example-app"],
+  ])("разбирает %s", (url, name) => {
+    expect(parseGithubRepository(url)).toEqual({
+      owner: "example-owner",
+      name,
+    });
+  });
+
+  it.each([
+    "",
+    "not a url",
+    "https://gitlab.com/example-owner/example-app.git",
+    "git@github.com:example-owner/example-app.git",
+    "https://github.com/example-owner",
+    "http://github.com/example-owner/example-app",
+  ])("отклоняет %s", (url) => {
+    expect(parseGithubRepository(url)).toBeNull();
+  });
+});
+
+describe("readAppRepository", () => {
+  it("читает репозиторий из repository.url пакета приложения", () => {
+    const dir = mkdtempSync(join(tmpdir(), "app-repository-"));
+    try {
+      writeFileSync(
+        join(dir, "package.json"),
+        JSON.stringify({
+          name: "example",
+          repository: {
+            type: "git",
+            url: "git+https://github.com/example-owner/example-app.git",
+          },
+        }),
+      );
+      expect(readAppRepository(dir)).toEqual({
+        owner: "example-owner",
+        name: "example-app",
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("возвращает null, если package.json нет или url не разбирается", () => {
+    const dir = mkdtempSync(join(tmpdir(), "app-repository-"));
+    try {
+      expect(readAppRepository(dir)).toBeNull();
+      writeFileSync(
+        join(dir, "package.json"),
+        JSON.stringify({ repository: { url: "nope" } }),
+      );
+      expect(readAppRepository(dir)).toBeNull();
+      writeFileSync(join(dir, "package.json"), "{broken");
+      expect(readAppRepository(dir)).toBeNull();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

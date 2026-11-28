@@ -1,21 +1,17 @@
 import type { AppInstallKind } from "@bb/config/app-install";
 import semver from "semver";
 import { z } from "zod";
-import { isNightlyAppVersion } from "@bb/config/app-update";
 import type { SystemVersionResponse } from "@bb/server-contract";
+import type { GithubRepository } from "./app-repository.js";
 import type { ServerLogger, ServerRuntimeConfig } from "../../types.js";
 
-const NPM_REGISTRY_PACKAGE_URL = "https://registry.npmjs.org/bb-app";
-const NPM_LATEST_TIMEOUT_MS = 5_000;
-const NPM_LATEST_CACHE_TTL_MS = 60 * 60 * 1000;
+const RELEASE_TIMEOUT_MS = 5_000;
+const RELEASE_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 
-function resolveDistTag(appVersion: string): "latest" | "nightly" {
-  return isNightlyAppVersion(appVersion) ? "nightly" : "latest";
-}
-
-const npmLatestResponseSchema = z
+const githubReleaseResponseSchema = z
   .object({
-    version: z.string().min(1),
+    tag_name: z.string().min(1),
+    html_url: z.string().min(1),
   })
   .passthrough();
 
@@ -37,16 +33,15 @@ interface CreateAppVersionServiceArgs {
   logger: ServerLogger;
   cacheTtlMs?: number;
   now?: () => number;
+  repository: GithubRepository | null;
 }
 
-type NpmDistTag = "latest" | "nightly";
-
-interface NpmLatestRelease {
-  distTag: NpmDistTag;
+interface LatestRelease {
   version: string;
+  url: string;
 }
 
-interface NpmLatestCacheEntry extends NpmLatestRelease {
+interface LatestReleaseCacheEntry extends LatestRelease {
   cachedAt: number;
 }
 
@@ -54,51 +49,62 @@ export function createAppVersionService(
   args: CreateAppVersionServiceArgs,
 ): AppVersionService {
   const fetchImpl = args.fetchImpl ?? fetch;
-  const cacheTtlMs = args.cacheTtlMs ?? NPM_LATEST_CACHE_TTL_MS;
+  const cacheTtlMs = args.cacheTtlMs ?? RELEASE_CACHE_TTL_MS;
   const now = args.now ?? (() => Date.now());
   const logger = args.logger;
   const config = args.config;
   const installKind = args.installKind;
   const sourceCommit = args.sourceCommit;
-  const distTag = resolveDistTag(config.appVersion);
+  const repository = args.repository;
 
-  let cache: NpmLatestCacheEntry | null = null;
-  let inflight: Promise<NpmLatestRelease | null> | null = null;
+  let cache: LatestReleaseCacheEntry | null = null;
+  let inflight: Promise<LatestRelease | null> | null = null;
 
-  async function fetchNpmDistTag(tag: NpmDistTag): Promise<string | null> {
-    const npmDistTagUrl = `${NPM_REGISTRY_PACKAGE_URL}/${tag}`;
+  async function fetchLatestRelease(
+    target: GithubRepository,
+  ): Promise<LatestRelease | null> {
+    const releaseUrl = `https://api.github.com/repos/${target.owner}/${target.name}/releases/latest`;
     const controller = new AbortController();
     const timeoutHandle = setTimeout(
       () => controller.abort(),
-      NPM_LATEST_TIMEOUT_MS,
+      RELEASE_TIMEOUT_MS,
     );
     try {
-      const response = await fetchImpl(npmDistTagUrl, {
-        headers: { accept: "application/json" },
+      const response = await fetchImpl(releaseUrl, {
+        headers: { accept: "application/vnd.github+json" },
         signal: controller.signal,
       });
       if (!response.ok) {
         logger.warn(
-          { status: response.status, url: npmDistTagUrl },
-          "Failed to fetch latest bb-app version from npm",
+          { status: response.status, url: releaseUrl },
+          "Failed to fetch the latest GitHub release",
         );
         return null;
       }
-      const json = await response.json();
-      const parsed = npmLatestResponseSchema.safeParse(json);
+      const parsed = githubReleaseResponseSchema.safeParse(
+        await response.json(),
+      );
       if (!parsed.success) {
         logger.warn(
-          { url: npmDistTagUrl, issue: parsed.error.message },
-          "npm latest response did not match expected shape",
+          { url: releaseUrl, issue: parsed.error.message },
+          "GitHub release response did not match expected shape",
         );
         return null;
       }
-      return parsed.data.version;
+      const version = parsed.data.tag_name.replace(/^v/u, "");
+      if (semver.valid(version) === null) {
+        logger.warn(
+          { url: releaseUrl, tag: parsed.data.tag_name },
+          "GitHub release tag is not a valid semver version",
+        );
+        return null;
+      }
+      return { version, url: parsed.data.html_url };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       logger.warn(
-        { url: npmDistTagUrl, error: message },
-        "npm latest lookup failed",
+        { url: releaseUrl, error: message },
+        "GitHub release lookup failed",
       );
       return null;
     } finally {
@@ -106,33 +112,13 @@ export function createAppVersionService(
     }
   }
 
-  async function fetchNpmLatest(): Promise<NpmLatestRelease | null> {
-    if (distTag === "latest") {
-      const version = await fetchNpmDistTag("latest");
-      return version === null ? null : { distTag: "latest", version };
-    }
-    const [nightly, latest] = await Promise.all([
-      fetchNpmDistTag("nightly"),
-      fetchNpmDistTag("latest"),
-    ]);
-    if (
-      latest !== null &&
-      semver.valid(latest) !== null &&
-      (nightly === null ||
-        semver.valid(nightly) === null ||
-        semver.gt(latest, nightly))
-    ) {
-      return { distTag: "latest", version: latest };
-    }
-    return nightly === null ? null : { distTag: "nightly", version: nightly };
-  }
-
-  async function getLatestVersion(args?: {
-    forceRefresh?: boolean;
-  }): Promise<NpmLatestRelease | null> {
+  async function getLatestRelease(
+    target: GithubRepository,
+    options?: { forceRefresh?: boolean },
+  ): Promise<LatestRelease | null> {
     const currentTime = now();
     if (
-      args?.forceRefresh !== true &&
+      options?.forceRefresh !== true &&
       cache !== null &&
       currentTime - cache.cachedAt < cacheTtlMs
     ) {
@@ -142,7 +128,7 @@ export function createAppVersionService(
       return inflight;
     }
     const requestPromise = (async () => {
-      const result = await fetchNpmLatest();
+      const result = await fetchLatestRelease(target);
       if (result !== null) {
         cache = { ...result, cachedAt: now() };
       }
@@ -167,17 +153,22 @@ export function createAppVersionService(
         installKind,
         currentVersion: config.appVersion,
         latestVersion: null,
-        source: "npm",
+        source: "github",
+        releaseUrl: null,
         updateAvailable: false,
         isDevelopment: config.isDevelopment,
-        upgradeCommand: `npx bb-app@${distTag}`,
+        upgradeCommand: "",
       };
 
-      if (config.isDevelopment || installKind === "source") {
+      if (
+        config.isDevelopment ||
+        installKind === "source" ||
+        repository === null
+      ) {
         return baseResponse;
       }
 
-      const release = await getLatestVersion({
+      const release = await getLatestRelease(repository, {
         forceRefresh: args.forceRefresh,
       });
       if (release === null) {
@@ -187,7 +178,8 @@ export function createAppVersionService(
       const releaseResponse: SystemVersionResponse = {
         ...baseResponse,
         latestVersion,
-        upgradeCommand: `npx bb-app@${release.distTag}`,
+        releaseUrl: release.url,
+        upgradeCommand: `git fetch --tags && git checkout v${latestVersion} && node scripts/reinstall-pult.mjs`,
       };
 
       const parsedCurrent = semver.parse(config.appVersion);

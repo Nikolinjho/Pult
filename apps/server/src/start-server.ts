@@ -25,7 +25,11 @@ import { createProviderLiveCommandsCache } from "./services/providers/provider-l
 import { createAiServiceRegistry } from "./services/ai/ai-service-registry.js";
 import { createNoopTelemetryService } from "./services/system/telemetry.js";
 import type { ScheduledAppUpdateService } from "./services/system/app-update-schedule.js";
-import type { AppVersionService } from "./services/system/app-version.js";
+import {
+  createAppVersionService,
+  type AppVersionService,
+} from "./services/system/app-version.js";
+import { resolveAppRepository } from "./services/system/app-repository.js";
 import { releaseSendsHeldAcrossRestart } from "./services/system/app-update-send-hold.js";
 import { createBbAppManagedConfigReloader } from "./services/system/bb-app-managed-config.js";
 import { startGatedPerformanceDiagnostics } from "./services/system/performance-diagnostics.js";
@@ -260,20 +264,13 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
   pendingInteractions.start();
   setPluginToolCallRegistry(new PluginToolCallRegistry({ logger }));
 
-  const appVersion: AppVersionService = {
-    async getSystemVersion() {
-      return {
-        currentCommit: serverConfig.BB_APP_SOURCE_COMMIT ?? null,
-        installKind: serverConfig.BB_APP_INSTALL_KIND ?? null,
-        currentVersion: runtimeConfig.appVersion,
-        latestVersion: null,
-        source: "npm",
-        updateAvailable: false,
-        isDevelopment: runtimeConfig.isDevelopment,
-        upgradeCommand: "",
-      };
-    },
-  };
+  const appVersion: AppVersionService = createAppVersionService({
+    config: runtimeConfig,
+    installKind: serverConfig.BB_APP_INSTALL_KIND ?? null,
+    logger,
+    repository: resolveAppRepository(),
+    sourceCommit: serverConfig.BB_APP_SOURCE_COMMIT ?? null,
+  });
   const noAppUpdate = async (): Promise<never> => {
     throw new ApiError(
       409,

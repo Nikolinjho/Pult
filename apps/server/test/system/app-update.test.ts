@@ -36,9 +36,11 @@ function appVersion(
         latestVersion: "1.1.0",
         currentCommit: null,
         installKind: "npm",
-        source: "npm",
+        source: "github",
+        releaseUrl: null,
         updateAvailable: true,
-        upgradeCommand: "npx bb-app@latest",
+        upgradeCommand:
+          "git fetch --tags && git checkout v0.40.0 && node scripts/reinstall-pult.mjs",
         ...response,
       };
     },

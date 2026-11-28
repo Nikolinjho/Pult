@@ -392,7 +392,7 @@ export function createCliCommandService(
       throw new ApiError(
         409,
         "cli_command_unsupported",
-        "The bb command needs an installed bb. Start bb with npx bb-app or the desktop app.",
+        "The bb command needs an installed bb. Open the Pult desktop app.",
       );
     };
     return {

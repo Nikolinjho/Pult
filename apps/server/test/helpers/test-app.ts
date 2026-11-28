@@ -291,6 +291,7 @@ export async function createTestAppHarness(
     installKind: null,
     config,
     logger,
+    repository: null,
   });
   const countRunningThreads = (): number => listRunningThreads(db).length;
   const notifyAppUpdateChanged = (): void =>
@@ -415,8 +416,7 @@ export async function withTestHarness<T>(
 ): Promise<T>;
 export async function withTestHarness<T>(
   overridesOrRun:
-    | TestAppHarnessConfigOverrides
-    | ((harness: TestAppHarness) => Promise<T>),
+    TestAppHarnessConfigOverrides | ((harness: TestAppHarness) => Promise<T>),
   maybeRun?: (harness: TestAppHarness) => Promise<T>,
 ): Promise<T> {
   const overrides: TestAppHarnessConfigOverrides =

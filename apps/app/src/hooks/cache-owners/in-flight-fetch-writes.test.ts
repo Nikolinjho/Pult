@@ -78,10 +78,12 @@ function systemVersion(latestVersion: string): SystemVersionResponse {
     installKind: "npm",
     currentVersion: "1.0.0",
     latestVersion,
-    source: "npm",
+    source: "github",
+    releaseUrl: null,
     updateAvailable: true,
     isDevelopment: false,
-    upgradeCommand: "npm install -g @get-bb/bb",
+    upgradeCommand:
+      "git fetch --tags && git checkout v0.40.0 && node scripts/reinstall-pult.mjs",
   };
 }
 
