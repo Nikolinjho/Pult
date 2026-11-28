@@ -432,4 +432,68 @@ describe("перенос каталога данных на имена Pult", ()
       ),
     ).toMatchObject({ pid: 6_161 });
   });
+
+  it("без журнала переносит оставшиеся каталоги плагинов рядом с pult.db", async () => {
+    const dataDir = await createDataDir();
+    await writeDataFile(dataDir, "pult.db", "imported database");
+    await writeDataFile(
+      dataDir,
+      `plugins/${LEGACY_PLUGIN_DIR}/data.db`,
+      "docs",
+    );
+    await writeDataFile(
+      dataDir,
+      `plugins/${LEGACY_GUIDE_PLUGIN_ID}/data.db`,
+      "guide",
+    );
+    await writeDataFile(
+      dataDir,
+      `plugins/${LEGACY_BUILTIN_PLUGIN_PREFIX}notes/data.db`,
+      "legacy notes",
+    );
+    await writeDataFile(dataDir, "plugins/pult--notes/data.db", "notes");
+    await writeDataFile(dataDir, "plugins/cache/plugin-sdk/sdk.tgz", "sdk");
+    const logger = createLogger();
+
+    await runPostDbRenameSteps({ dataDir, logger });
+
+    expect((await readdir(join(dataDir, "plugins"))).sort()).toEqual([
+      `${LEGACY_BUILTIN_PLUGIN_PREFIX}notes`,
+      "cache",
+      CURRENT_PLUGIN_DIR,
+      "pult--notes",
+      "pult-guide",
+    ]);
+    expect(
+      await readFile(
+        join(dataDir, "plugins", CURRENT_PLUGIN_DIR, "data.db"),
+        "utf8",
+      ),
+    ).toBe("docs");
+    expect(
+      await readFile(
+        join(dataDir, "plugins", "pult--notes", "data.db"),
+        "utf8",
+      ),
+    ).toBe("notes");
+    expect(
+      await readFile(
+        join(dataDir, "plugins", "cache", "plugin-sdk", "sdk.tgz"),
+        "utf8",
+      ),
+    ).toBe("sdk");
+    expect(existsSync(join(dataDir, PULT_RENAME_JOURNAL_FILE_NAME))).toBe(
+      false,
+    );
+    expect(await listBackups(dataDir)).toEqual([]);
+    expect(messages(logger.info.mock.calls)).toEqual([
+      "Renamed legacy builtin plugin directories",
+    ]);
+
+    const afterFirstRun = (await readdir(dataDir, { recursive: true })).sort();
+    await runPostDbRenameSteps({ dataDir, logger: createLogger() });
+    expect((await readdir(dataDir, { recursive: true })).sort()).toEqual(
+      afterFirstRun,
+    );
+  });
 });

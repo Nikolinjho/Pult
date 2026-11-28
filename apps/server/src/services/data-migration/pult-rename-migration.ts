@@ -317,11 +317,33 @@ async function moveRuntimeFile(
   return "renamed";
 }
 
+async function renameLeftoverPluginDirs(
+  args: RunPostDbRenameStepsArgs,
+): Promise<void> {
+  const hasCurrentDatabase = await pathExists(
+    join(args.dataDir, PULT_DATABASE_FILE_NAME),
+  );
+  const hasLegacyDatabase = await pathExists(
+    join(args.dataDir, LEGACY_DATABASE_FILE_NAME),
+  );
+  if (!hasCurrentDatabase || hasLegacyDatabase) {
+    return;
+  }
+  const pluginDirs = await renamePluginDirs(args.dataDir);
+  if (pluginDirs.renamed.length > 0) {
+    args.logger.info(pluginDirs, "Renamed legacy builtin plugin directories");
+  }
+}
+
 export async function runPostDbRenameSteps(
   args: RunPostDbRenameStepsArgs,
 ): Promise<void> {
   const journal = await readJournal(args.dataDir);
-  if (journal === null || journal.steps.dbFiles !== true) {
+  if (journal === null) {
+    await renameLeftoverPluginDirs(args);
+    return;
+  }
+  if (journal.steps.dbFiles !== true) {
     return;
   }
   const steps: PultRenameJournal["steps"] = { ...journal.steps };
