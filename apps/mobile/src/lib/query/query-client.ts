@@ -1,5 +1,5 @@
 import { toRecord } from "@pult/core-ui";
-import { BbHttpError } from "@pult/sdk/browser";
+import { PultHttpError as BbHttpError } from "@pult/sdk/browser";
 import { QueryClient } from "@tanstack/react-query";
 
 const TRANSIENT_READ_RETRY_COUNT = 2;

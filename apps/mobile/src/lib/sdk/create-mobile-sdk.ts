@@ -1,4 +1,7 @@
-import { createBrowserBbSdk, type BrowserBbSdk } from "@pult/sdk/browser";
+import {
+  createBrowserPultSdk as createBrowserBbSdk,
+  type BrowserPultSdk as BrowserBbSdk,
+} from "@pult/sdk/browser";
 import type { ServerProfile } from "../profiles/profile";
 import {
   createMobileRealtime,

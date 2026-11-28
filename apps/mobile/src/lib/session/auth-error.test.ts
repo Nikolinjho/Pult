@@ -1,5 +1,5 @@
 import { ConnectListError } from "@pult/connect-client";
-import { BbHttpError } from "@pult/sdk/browser";
+import { PultHttpError as BbHttpError } from "@pult/sdk/browser";
 import { describe, expect, it } from "vitest";
 import { mapAuthError } from "./auth-error";
 

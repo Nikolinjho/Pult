@@ -1,4 +1,7 @@
-import { BbHttpError, createBrowserBbSdk } from "@pult/sdk/browser";
+import {
+  createBrowserPultSdk as createBrowserBbSdk,
+  PultHttpError as BbHttpError,
+} from "@pult/sdk/browser";
 import { z } from "zod";
 import {
   pushSubscriptionsAddOutputSchema,

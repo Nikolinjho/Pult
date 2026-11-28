@@ -1,6 +1,6 @@
 import { ConnectListError } from "@pult/connect-client";
 import { toRecord } from "@pult/core-ui";
-import { BbHttpError } from "@pult/sdk/browser";
+import { PultHttpError as BbHttpError } from "@pult/sdk/browser";
 
 export type AuthErrorKind = "auth-required" | "network" | "http" | "unknown";
 
