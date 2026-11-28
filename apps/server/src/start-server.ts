@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import type { ServerConfig } from "@pult/config/server";
 import { isLoopbackHostname } from "@pult/config/loopback";
 import { toOptionalString } from "@pult/config/strings";
+import { isProcessRunning } from "@pult/config/verified-process-stop";
 import { createLogger, logLegacyNameUsage } from "@pult/logger";
 import {
   getAppSettings,
@@ -14,6 +15,10 @@ import {
   setAppSettings,
 } from "@pult/db";
 import { initDb } from "./db.js";
+import {
+  runPostDbRenameSteps,
+  runPreDbRenameSteps,
+} from "./services/data-migration/pult-rename-migration.js";
 import { createApp } from "./server.js";
 import { PendingInteractionLifecycle } from "./services/interactions/pending-interactions.js";
 import { createMachineAuthService } from "./services/machine-auth.js";
@@ -124,6 +129,12 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
     dataDir: serverConfig.PULT_DATA_DIR,
     logger,
   });
+  await runPreDbRenameSteps({
+    dataDir: serverConfig.PULT_DATA_DIR,
+    logger,
+    isOtherProcessAlive: (pid) =>
+      pid !== process.pid && pid !== process.ppid && isProcessRunning(pid),
+  });
   let diagnosticsEnabled = () => false;
   const db = initDb(serverConfig.databasePath, {
     slowQueryThresholdMs: () => (diagnosticsEnabled() ? 25 : 100),
@@ -136,6 +147,7 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
     dataDir: serverConfig.PULT_DATA_DIR,
     logger,
   });
+  await runPostDbRenameSteps({ dataDir: serverConfig.PULT_DATA_DIR, logger });
   const serverImport = await applyServerImportAtBoot({
     dataDir: serverConfig.PULT_DATA_DIR,
     db,

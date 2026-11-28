@@ -109,6 +109,12 @@
       "reason": "The bb CLI shim stays as an alias next to pult, and apps/cli/bin/pult already exists as a symlink to it."
     },
     {
+      "glob": "apps/server/test/data-migration/**",
+      "mode": "skip",
+      "category": "compat-test",
+      "reason": "Tests of the data-dir migration (Task 8) build legacy data directories with bb.db*, plugins/bb--* and bb-app-runtime.json and check that they move to the Pult names."
+    },
+    {
       "glob": "apps/server/test/fixtures/plugins/bb-plugin-sdk-0.4.8-scaffold/**",
       "mode": "skip",
       "category": "old-format-fixture",
