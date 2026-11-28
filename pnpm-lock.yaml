@@ -103,22 +103,22 @@ importers:
 
   apps/ai-gateway:
     dependencies:
-      '@bb/connect-db':
+      '@pult/connect-db':
         specifier: workspace:*
         version: link:../../packages/connect-db
-      '@bb/connect-db-pg':
+      '@pult/connect-db-pg':
         specifier: workspace:*
         version: link:../../packages/connect-db-pg
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@cloudflare/workers-types@5.20261104.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.10.0)(@types/better-sqlite3@7.6.13)(@types/pg@8.23.1)(better-sqlite3@12.11.1)(gel@2.2.1)(kysely@0.29.8)(pg@8.23.1)
     devDependencies:
-      '@bb/tsconfig':
-        specifier: workspace:*
-        version: link:../../packages/tsconfig
       '@cloudflare/workers-types':
         specifier: ^5.20261104.1
         version: 5.20261104.1
+      '@pult/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
       '@types/node':
         specifier: ^22.20.5
         version: 22.20.5
@@ -143,51 +143,6 @@ importers:
 
   apps/app:
     dependencies:
-      '@bb/client-core':
-        specifier: workspace:*
-        version: link:../../packages/client-core
-      '@bb/config':
-        specifier: workspace:*
-        version: link:../../packages/config
-      '@bb/core-ui':
-        specifier: workspace:*
-        version: link:../../packages/core-ui
-      '@bb/desktop-contract':
-        specifier: workspace:*
-        version: link:../../packages/desktop-contract
-      '@bb/domain':
-        specifier: workspace:*
-        version: link:../../packages/domain
-      '@bb/fuzzy-match':
-        specifier: workspace:*
-        version: link:../../packages/fuzzy-match
-      '@bb/host-daemon-contract':
-        specifier: workspace:*
-        version: link:../../packages/host-daemon-contract
-      '@bb/mobile-bridge':
-        specifier: workspace:*
-        version: link:../../packages/mobile-bridge
-      '@bb/query-tags':
-        specifier: workspace:*
-        version: link:../../packages/query-tags
-      '@bb/sdk':
-        specifier: workspace:*
-        version: link:../../packages/sdk
-      '@bb/server-contract':
-        specifier: workspace:*
-        version: link:../../packages/server-contract
-      '@bb/shared-ui':
-        specifier: workspace:*
-        version: link:../../packages/shared-ui
-      '@bb/templates':
-        specifier: workspace:*
-        version: link:../../packages/templates
-      '@bb/text-utils':
-        specifier: workspace:*
-        version: link:../../packages/text-utils
-      '@bb/thread-view':
-        specifier: workspace:*
-        version: link:../../packages/thread-view
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(patch_hash=qw3asnk7ibbhyy46aayp6jxhwi)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -200,12 +155,57 @@ importers:
       '@fontsource-variable/inter':
         specifier: ^5.3.0
         version: 5.3.0
-      '@get-bb/plugin-sdk':
-        specifier: workspace:*
-        version: link:../../packages/plugin-sdk
       '@pierre/diffs':
         specifier: ~1.2.12
         version: 1.2.12(@shikijs/themes@4.6.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@pult/client-core':
+        specifier: workspace:*
+        version: link:../../packages/client-core
+      '@pult/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@pult/core-ui':
+        specifier: workspace:*
+        version: link:../../packages/core-ui
+      '@pult/desktop-contract':
+        specifier: workspace:*
+        version: link:../../packages/desktop-contract
+      '@pult/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@pult/fuzzy-match':
+        specifier: workspace:*
+        version: link:../../packages/fuzzy-match
+      '@pult/host-daemon-contract':
+        specifier: workspace:*
+        version: link:../../packages/host-daemon-contract
+      '@pult/mobile-bridge':
+        specifier: workspace:*
+        version: link:../../packages/mobile-bridge
+      '@pult/plugin-sdk':
+        specifier: workspace:*
+        version: link:../../packages/plugin-sdk
+      '@pult/query-tags':
+        specifier: workspace:*
+        version: link:../../packages/query-tags
+      '@pult/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@pult/server-contract':
+        specifier: workspace:*
+        version: link:../../packages/server-contract
+      '@pult/shared-ui':
+        specifier: workspace:*
+        version: link:../../packages/shared-ui
+      '@pult/templates':
+        specifier: workspace:*
+        version: link:../../packages/templates
+      '@pult/text-utils':
+        specifier: workspace:*
+        version: link:../../packages/text-utils
+      '@pult/thread-view':
+        specifier: workspace:*
+        version: link:../../packages/thread-view
       '@radix-ui/react-alert-dialog':
         specifier: ^1.2.1
         version: 1.2.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -375,21 +375,21 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
-        specifier: workspace:*
-        version: link:../../packages/plugin-build
-      '@bb/plugin-registry':
-        specifier: workspace:*
-        version: link:../../packages/plugin-registry
-      '@bb/test-helpers':
-        specifier: workspace:*
-        version: link:../../packages/test-helpers
-      '@bb/tsconfig':
-        specifier: workspace:*
-        version: link:../../packages/tsconfig
       '@ladle/react':
         specifier: ^5.1.1
         version: 5.1.1(@types/node@22.20.5)(@types/react@19.3.0)(@typescript/typescript6@6.0.2)(jiti@2.7.0)(lightningcss@1.33.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
+      '@pult/plugin-build':
+        specifier: workspace:*
+        version: link:../../packages/plugin-build
+      '@pult/plugin-registry':
+        specifier: workspace:*
+        version: link:../../packages/plugin-registry
+      '@pult/test-helpers':
+        specifier: workspace:*
+        version: link:../../packages/test-helpers
+      '@pult/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
       '@rolldown/plugin-babel':
         specifier: ^0.2.4
         version: 0.2.4(@babel/core@7.29.13)(@babel/plugin-transform-runtime@7.29.7(@babel/core@7.29.13))(@babel/runtime@7.29.13)(rolldown@1.2.16)(vite@8.3.6(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
@@ -429,39 +429,6 @@ importers:
       babel-plugin-react-compiler:
         specifier: ^1.0.0
         version: 1.0.0
-      bb-plugin-ask-user-question:
-        specifier: workspace:*
-        version: link:../../plugins/ask-user-question
-      bb-plugin-automations:
-        specifier: workspace:*
-        version: link:../../plugins/automations
-      bb-plugin-bb--composer:
-        specifier: workspace:*
-        version: link:../../plugins/composer
-      bb-plugin-bb--git:
-        specifier: workspace:*
-        version: link:../../plugins/git
-      bb-plugin-bb--github-pr-status:
-        specifier: workspace:*
-        version: link:../../plugins/github-pr-status
-      bb-plugin-bb-guide:
-        specifier: workspace:*
-        version: link:../../plugins/bb-guide
-      bb-plugin-environment-modal-sandbox:
-        specifier: workspace:*
-        version: link:../../plugins/environment-modal-sandbox
-      bb-plugin-navigation:
-        specifier: workspace:*
-        version: link:../../plugins/navigation
-      bb-plugin-provider-pi:
-        specifier: workspace:*
-        version: link:../../plugins/provider-pi
-      bb-plugin-secrets:
-        specifier: workspace:*
-        version: link:../../plugins/secrets
-      bb-plugin-thread-list:
-        specifier: workspace:*
-        version: link:../../plugins/thread-list
       cacache:
         specifier: ^20.0.4
         version: 20.0.4
@@ -480,6 +447,39 @@ importers:
       oniguruma-to-es:
         specifier: ^4.3.6
         version: 4.3.6
+      pult-plugin-ask-user-question:
+        specifier: workspace:*
+        version: link:../../plugins/ask-user-question
+      pult-plugin-automations:
+        specifier: workspace:*
+        version: link:../../plugins/automations
+      pult-plugin-environment-modal-sandbox:
+        specifier: workspace:*
+        version: link:../../plugins/environment-modal-sandbox
+      pult-plugin-navigation:
+        specifier: workspace:*
+        version: link:../../plugins/navigation
+      pult-plugin-provider-pi:
+        specifier: workspace:*
+        version: link:../../plugins/provider-pi
+      pult-plugin-pult--composer:
+        specifier: workspace:*
+        version: link:../../plugins/composer
+      pult-plugin-pult--git:
+        specifier: workspace:*
+        version: link:../../plugins/git
+      pult-plugin-pult--github-pr-status:
+        specifier: workspace:*
+        version: link:../../plugins/github-pr-status
+      pult-plugin-pult-guide:
+        specifier: workspace:*
+        version: link:../../plugins/pult-guide
+      pult-plugin-secrets:
+        specifier: workspace:*
+        version: link:../../plugins/secrets
+      pult-plugin-thread-list:
+        specifier: workspace:*
+        version: link:../../plugins/thread-list
       remark-parse:
         specifier: ^11.0.0
         version: 11.0.0
@@ -504,51 +504,45 @@ importers:
 
   apps/cli:
     dependencies:
-      '@bb/client-core':
+      '@pult/client-core':
         specifier: workspace:*
         version: link:../../packages/client-core
-      '@bb/config':
+      '@pult/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@bb/core-ui':
+      '@pult/core-ui':
         specifier: workspace:*
         version: link:../../packages/core-ui
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../../packages/domain
-      '@bb/host-daemon-contract':
+      '@pult/host-daemon-contract':
         specifier: workspace:*
         version: link:../../packages/host-daemon-contract
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@bb/process-utils':
+      '@pult/process-utils':
         specifier: workspace:*
         version: link:../../packages/process-utils
-      '@bb/sdk':
+      '@pult/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
-      '@bb/server-archive':
+      '@pult/server-archive':
         specifier: workspace:*
         version: link:../../packages/server-archive
-      '@bb/server-contract':
+      '@pult/server-contract':
         specifier: workspace:*
         version: link:../../packages/server-contract
-      '@bb/templates':
+      '@pult/templates':
         specifier: workspace:*
         version: link:../../packages/templates
-      '@bb/text-utils':
+      '@pult/text-utils':
         specifier: workspace:*
         version: link:../../packages/text-utils
-      '@bb/thread-view':
+      '@pult/thread-view':
         specifier: workspace:*
         version: link:../../packages/thread-view
-      bb-plugin-bb--git:
-        specifier: workspace:*
-        version: link:../../plugins/git
-      bb-plugin-bb--github-pr-status:
-        specifier: workspace:*
-        version: link:../../plugins/github-pr-status
       cli-table3:
         specifier: ^0.6.5
         version: 0.6.5
@@ -558,6 +552,12 @@ importers:
       mime-types:
         specifier: ^3.0.2
         version: 3.0.2
+      pult-plugin-pult--git:
+        specifier: workspace:*
+        version: link:../../plugins/git
+      pult-plugin-pult--github-pr-status:
+        specifier: workspace:*
+        version: link:../../plugins/github-pr-status
       undici:
         specifier: ^7.30.2
         version: 7.30.2
@@ -565,10 +565,10 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/test-helpers':
+      '@pult/test-helpers':
         specifier: workspace:*
         version: link:../../packages/test-helpers
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
       '@tailwindcss/node':
@@ -598,31 +598,31 @@ importers:
 
   apps/connect:
     dependencies:
-      '@bb/connect-db':
+      '@pult/connect-db':
         specifier: workspace:*
         version: link:../../packages/connect-db
-      '@bb/connect-db-pg':
+      '@pult/connect-db-pg':
         specifier: workspace:*
         version: link:../../packages/connect-db-pg
-      '@bb/text-utils':
+      '@pult/text-utils':
         specifier: workspace:*
         version: link:../../packages/text-utils
-      '@bb/tunnel-contract':
+      '@pult/tunnel-contract':
         specifier: workspace:*
         version: link:../../packages/tunnel-contract
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@cloudflare/workers-types@5.20261104.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.10.0)(@types/better-sqlite3@7.6.13)(@types/pg@8.23.1)(better-sqlite3@12.11.1)(gel@2.2.1)(kysely@0.29.8)(pg@8.23.1)
     devDependencies:
-      '@bb/tsconfig':
-        specifier: workspace:*
-        version: link:../../packages/tsconfig
       '@better-auth/drizzle-adapter':
         specifier: ^1.7.18
         version: 1.7.18(@better-auth/core@1.7.18(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.5(zod@4.6.7))(jose@6.2.15)(kysely@0.29.8)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261104.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.10.0)(@types/better-sqlite3@7.6.13)(@types/pg@8.23.1)(better-sqlite3@12.11.1)(gel@2.2.1)(kysely@0.29.8)(pg@8.23.1))
       '@cloudflare/workers-types':
         specifier: ^5.20261104.1
         version: 5.20261104.1
+      '@pult/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
       '@types/node':
         specifier: ^22.20.5
         version: 22.20.5
@@ -647,35 +647,35 @@ importers:
 
   apps/demo-server:
     dependencies:
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../../packages/domain
-      '@bb/server-contract':
+      '@pult/server-contract':
         specifier: workspace:*
         version: link:../../packages/server-contract
-      '@bb/text-utils':
+      '@pult/text-utils':
         specifier: workspace:*
         version: link:../../packages/text-utils
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/app':
-        specifier: workspace:*
-        version: link:../app
-      '@bb/tsconfig':
-        specifier: workspace:*
-        version: link:../../packages/tsconfig
       '@cloudflare/workers-types':
         specifier: ^5.20261104.1
         version: 5.20261104.1
+      '@pult/app':
+        specifier: workspace:*
+        version: link:../app
+      '@pult/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
       '@types/node':
         specifier: ^22.20.5
         version: 22.20.5
-      bb-plugin-navigation:
+      pult-plugin-navigation:
         specifier: workspace:*
         version: link:../../plugins/navigation
-      bb-plugin-thread-list:
+      pult-plugin-thread-list:
         specifier: workspace:*
         version: link:../../plugins/thread-list
       tsrs:
@@ -696,15 +696,15 @@ importers:
 
   apps/desktop:
     dependencies:
-      '@bb/host-daemon-contract':
+      '@pult/host-daemon-contract':
         specifier: workspace:*
         version: link:../../packages/host-daemon-contract
-      '@bb/process-utils':
+      '@pult/process-utils':
         specifier: workspace:*
         version: link:../../packages/process-utils
-      bb-app:
+      pult-app:
         specifier: workspace:*
-        version: link:../../packages/bb-app
+        version: link:../../packages/pult-app
       ws:
         specifier: ^8.22.1
         version: 8.22.1
@@ -712,25 +712,25 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/config':
+      '@pult/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@bb/desktop-contract':
+      '@pult/desktop-contract':
         specifier: workspace:*
         version: link:../../packages/desktop-contract
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../../packages/domain
-      '@bb/server-contract':
+      '@pult/server-contract':
         specifier: workspace:*
         version: link:../../packages/server-contract
-      '@bb/test-helpers':
+      '@pult/test-helpers':
         specifier: workspace:*
         version: link:../../packages/test-helpers
-      '@bb/text-utils':
+      '@pult/text-utils':
         specifier: workspace:*
         version: link:../../packages/text-utils
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
       '@types/node':
@@ -769,75 +769,72 @@ importers:
 
   apps/host-daemon:
     dependencies:
-      '@bb/agent-runtime':
-        specifier: workspace:*
-        version: link:../../packages/agent-runtime
-      '@bb/async-cache':
-        specifier: workspace:*
-        version: link:../../packages/async-cache
-      '@bb/cli':
-        specifier: workspace:*
-        version: link:../cli
-      '@bb/config':
-        specifier: workspace:*
-        version: link:../../packages/config
-      '@bb/connect-client':
-        specifier: workspace:*
-        version: link:../../packages/connect-client
-      '@bb/domain':
-        specifier: workspace:*
-        version: link:../../packages/domain
-      '@bb/file-transfer':
-        specifier: workspace:*
-        version: link:../../packages/file-transfer
-      '@bb/fuzzy-match':
-        specifier: workspace:*
-        version: link:../../packages/fuzzy-match
-      '@bb/host-daemon-contract':
-        specifier: workspace:*
-        version: link:../../packages/host-daemon-contract
-      '@bb/host-watcher':
-        specifier: workspace:*
-        version: link:../../packages/host-watcher
-      '@bb/host-workspace':
-        specifier: workspace:*
-        version: link:../../packages/host-workspace
-      '@bb/local-open-targets':
-        specifier: workspace:*
-        version: link:../../packages/local-open-targets
-      '@bb/logger':
-        specifier: workspace:*
-        version: link:../../packages/logger
-      '@bb/process-utils':
-        specifier: workspace:*
-        version: link:../../packages/process-utils
-      '@bb/provider-bridge-protocol':
-        specifier: workspace:*
-        version: link:../../packages/provider-bridge-protocol
-      '@bb/server-archive':
-        specifier: workspace:*
-        version: link:../../packages/server-archive
-      '@bb/skill-index':
-        specifier: workspace:*
-        version: link:../../packages/skill-index
-      '@bb/text-utils':
-        specifier: workspace:*
-        version: link:../../packages/text-utils
-      '@bb/tunnel-client':
-        specifier: workspace:*
-        version: link:../../packages/tunnel-client
-      '@bb/tunnel-contract':
-        specifier: workspace:*
-        version: link:../../packages/tunnel-contract
       '@hono/node-server':
         specifier: ^1.19.18
         version: 1.19.18(hono@4.13.16)
       '@parcel/watcher':
         specifier: 2.6.0
         version: 2.6.0
-      bb-environment-provider-host:
+      '@pult/agent-runtime':
         specifier: workspace:*
-        version: link:../../packages/environment-provider-host
+        version: link:../../packages/agent-runtime
+      '@pult/async-cache':
+        specifier: workspace:*
+        version: link:../../packages/async-cache
+      '@pult/cli':
+        specifier: workspace:*
+        version: link:../cli
+      '@pult/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@pult/connect-client':
+        specifier: workspace:*
+        version: link:../../packages/connect-client
+      '@pult/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@pult/file-transfer':
+        specifier: workspace:*
+        version: link:../../packages/file-transfer
+      '@pult/fuzzy-match':
+        specifier: workspace:*
+        version: link:../../packages/fuzzy-match
+      '@pult/host-daemon-contract':
+        specifier: workspace:*
+        version: link:../../packages/host-daemon-contract
+      '@pult/host-watcher':
+        specifier: workspace:*
+        version: link:../../packages/host-watcher
+      '@pult/host-workspace':
+        specifier: workspace:*
+        version: link:../../packages/host-workspace
+      '@pult/local-open-targets':
+        specifier: workspace:*
+        version: link:../../packages/local-open-targets
+      '@pult/logger':
+        specifier: workspace:*
+        version: link:../../packages/logger
+      '@pult/process-utils':
+        specifier: workspace:*
+        version: link:../../packages/process-utils
+      '@pult/provider-bridge-protocol':
+        specifier: workspace:*
+        version: link:../../packages/provider-bridge-protocol
+      '@pult/server-archive':
+        specifier: workspace:*
+        version: link:../../packages/server-archive
+      '@pult/skill-index':
+        specifier: workspace:*
+        version: link:../../packages/skill-index
+      '@pult/text-utils':
+        specifier: workspace:*
+        version: link:../../packages/text-utils
+      '@pult/tunnel-client':
+        specifier: workspace:*
+        version: link:../../packages/tunnel-client
+      '@pult/tunnel-contract':
+        specifier: workspace:*
+        version: link:../../packages/tunnel-contract
       mime-types:
         specifier: ^3.0.2
         version: 3.0.2
@@ -862,6 +859,9 @@ importers:
       proper-lockfile:
         specifier: ^4.1.2
         version: 4.1.2
+      pult-environment-provider-host:
+        specifier: workspace:*
+        version: link:../../packages/environment-provider-host
       semver:
         specifier: ^7.8.6
         version: 7.8.6
@@ -872,16 +872,16 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@bb/scripts':
+      '@pult/scripts':
         specifier: workspace:*
         version: link:../../packages/scripts
-      '@bb/test-helpers':
+      '@pult/test-helpers':
         specifier: workspace:*
         version: link:../../packages/test-helpers
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
       '@types/mime-types':
@@ -911,30 +911,6 @@ importers:
 
   apps/mobile:
     dependencies:
-      '@bb/client-core':
-        specifier: workspace:*
-        version: link:../../packages/client-core
-      '@bb/connect-client':
-        specifier: workspace:*
-        version: link:../../packages/connect-client
-      '@bb/core-ui':
-        specifier: workspace:*
-        version: link:../../packages/core-ui
-      '@bb/domain':
-        specifier: workspace:*
-        version: link:../../packages/domain
-      '@bb/mobile-bridge':
-        specifier: workspace:*
-        version: link:../../packages/mobile-bridge
-      '@bb/sdk':
-        specifier: workspace:*
-        version: link:../../packages/sdk
-      '@bb/server-contract':
-        specifier: workspace:*
-        version: link:../../packages/server-contract
-      '@bb/text-utils':
-        specifier: workspace:*
-        version: link:../../packages/text-utils
       '@expo/ui':
         specifier: 58.0.27
         version: 58.0.27(@babel/core@7.29.13)(expo@58.0.23)(react-dom@19.3.1(react@19.3.1))(react-native-worklets@0.13.0(@babel/core@7.29.13)(@react-native/metro-config@0.88.1(@babel/core@7.29.13))(react-native@0.88.1(@babel/core@7.29.13)(@react-native/metro-config@0.88.1(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@react-native/metro-config@0.88.1(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
@@ -947,6 +923,30 @@ importers:
       '@hugeicons/react-native':
         specifier: ^1.0.16
         version: 1.0.16(patch_hash=jgndgzeuneyijh7hqrjlaypsmi)(react-native-svg@15.16.0(react-native@0.88.1(@babel/core@7.29.13)(@react-native/metro-config@0.88.1(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@react-native/metro-config@0.88.1(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
+      '@pult/client-core':
+        specifier: workspace:*
+        version: link:../../packages/client-core
+      '@pult/connect-client':
+        specifier: workspace:*
+        version: link:../../packages/connect-client
+      '@pult/core-ui':
+        specifier: workspace:*
+        version: link:../../packages/core-ui
+      '@pult/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@pult/mobile-bridge':
+        specifier: workspace:*
+        version: link:../../packages/mobile-bridge
+      '@pult/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@pult/server-contract':
+        specifier: workspace:*
+        version: link:../../packages/server-contract
+      '@pult/text-utils':
+        specifier: workspace:*
+        version: link:../../packages/text-utils
       '@react-native-cookies/cookies':
         specifier: ^6.2.1
         version: 6.2.1(patch_hash=ujy2rsr7cvytwrazuebhhzq3zu)(react-native@0.88.1(@babel/core@7.29.13)(@react-native/metro-config@0.88.1(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.1))
@@ -1065,10 +1065,10 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/test-helpers':
+      '@pult/test-helpers':
         specifier: workspace:*
         version: link:../../packages/test-helpers
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
       '@tailwindcss/postcss':
@@ -1113,69 +1113,12 @@ importers:
 
   apps/server:
     dependencies:
-      '@bb/async-cache':
-        specifier: workspace:*
-        version: link:../../packages/async-cache
-      '@bb/config':
-        specifier: workspace:*
-        version: link:../../packages/config
-      '@bb/core-ui':
-        specifier: workspace:*
-        version: link:../../packages/core-ui
-      '@bb/db':
-        specifier: workspace:*
-        version: link:../../packages/db
-      '@bb/domain':
-        specifier: workspace:*
-        version: link:../../packages/domain
-      '@bb/file-transfer':
-        specifier: workspace:*
-        version: link:../../packages/file-transfer
-      '@bb/host-daemon-contract':
-        specifier: workspace:*
-        version: link:../../packages/host-daemon-contract
-      '@bb/logger':
-        specifier: workspace:*
-        version: link:../../packages/logger
-      '@bb/plugin-build':
-        specifier: workspace:*
-        version: link:../../packages/plugin-build
-      '@bb/process-utils':
-        specifier: workspace:*
-        version: link:../../packages/process-utils
-      '@bb/sdk':
-        specifier: workspace:*
-        version: link:../../packages/sdk
-      '@bb/secret-storage':
-        specifier: workspace:*
-        version: link:../../packages/secret-storage
-      '@bb/server-archive':
-        specifier: workspace:*
-        version: link:../../packages/server-archive
-      '@bb/server-contract':
-        specifier: workspace:*
-        version: link:../../packages/server-contract
-      '@bb/skill-index':
-        specifier: workspace:*
-        version: link:../../packages/skill-index
-      '@bb/templates':
-        specifier: workspace:*
-        version: link:../../packages/templates
-      '@bb/text-utils':
-        specifier: workspace:*
-        version: link:../../packages/text-utils
-      '@bb/thread-view':
-        specifier: workspace:*
-        version: link:../../packages/thread-view
       '@better-auth/api-key':
         specifier: ^1.7.18
         version: 1.7.18(patch_hash=w26hvrurjlxxmb4zpvo3ax3e2e)(@better-auth/core@1.7.18(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.5(zod@4.6.7))(jose@6.2.15)(kysely@0.29.8)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(better-auth@1.7.18(@opentelemetry/api@1.10.0)(@tanstack/react-start@1.169.4(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.16)(rollup@4.67.5)(vite@8.3.6(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261104.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.10.0)(@types/better-sqlite3@7.6.13)(@types/pg@8.23.1)(better-sqlite3@12.11.1)(gel@2.2.1)(kysely@0.29.8)(pg@8.23.1))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12))(better-call@1.4.5(zod@4.6.7))
       '@better-auth/drizzle-adapter':
         specifier: ^1.7.18
         version: 1.7.18(@better-auth/core@1.7.18(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.5(zod@4.6.7))(jose@6.2.15)(kysely@0.29.8)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261104.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.10.0)(@types/better-sqlite3@7.6.13)(@types/pg@8.23.1)(better-sqlite3@12.11.1)(gel@2.2.1)(kysely@0.29.8)(pg@8.23.1))
-      '@get-bb/plugin-sdk':
-        specifier: workspace:*
-        version: link:../../packages/plugin-sdk
       '@hono/node-server':
         specifier: ^1.19.18
         version: 1.19.18(hono@4.13.16)
@@ -1185,9 +1128,63 @@ importers:
       '@opentelemetry/api':
         specifier: 1.10.0
         version: 1.10.0
-      bb-plugin-bb--git:
+      '@pult/async-cache':
         specifier: workspace:*
-        version: link:../../plugins/git
+        version: link:../../packages/async-cache
+      '@pult/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@pult/core-ui':
+        specifier: workspace:*
+        version: link:../../packages/core-ui
+      '@pult/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pult/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@pult/file-transfer':
+        specifier: workspace:*
+        version: link:../../packages/file-transfer
+      '@pult/host-daemon-contract':
+        specifier: workspace:*
+        version: link:../../packages/host-daemon-contract
+      '@pult/logger':
+        specifier: workspace:*
+        version: link:../../packages/logger
+      '@pult/plugin-build':
+        specifier: workspace:*
+        version: link:../../packages/plugin-build
+      '@pult/plugin-sdk':
+        specifier: workspace:*
+        version: link:../../packages/plugin-sdk
+      '@pult/process-utils':
+        specifier: workspace:*
+        version: link:../../packages/process-utils
+      '@pult/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@pult/secret-storage':
+        specifier: workspace:*
+        version: link:../../packages/secret-storage
+      '@pult/server-archive':
+        specifier: workspace:*
+        version: link:../../packages/server-archive
+      '@pult/server-contract':
+        specifier: workspace:*
+        version: link:../../packages/server-contract
+      '@pult/skill-index':
+        specifier: workspace:*
+        version: link:../../packages/skill-index
+      '@pult/templates':
+        specifier: workspace:*
+        version: link:../../packages/templates
+      '@pult/text-utils':
+        specifier: workspace:*
+        version: link:../../packages/text-utils
+      '@pult/thread-view':
+        specifier: workspace:*
+        version: link:../../packages/thread-view
       better-auth:
         specifier: ^1.7.18
         version: 1.7.18(@opentelemetry/api@1.10.0)(@tanstack/react-start@1.169.4(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.16)(rollup@4.67.5)(vite@8.3.6(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261104.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.10.0)(@types/better-sqlite3@7.6.13)(@types/pg@8.23.1)(better-sqlite3@12.11.1)(gel@2.2.1)(kysely@0.29.8)(pg@8.23.1))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12)
@@ -1221,6 +1218,9 @@ importers:
       pino-roll:
         specifier: ^4.0.0
         version: 4.0.0
+      pult-plugin-pult--git:
+        specifier: workspace:*
+        version: link:../../plugins/git
       semver:
         specifier: ^7.8.6
         version: 7.8.6
@@ -1234,25 +1234,25 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/agent-runtime':
+      '@pult/agent-runtime':
         specifier: workspace:*
         version: link:../../packages/agent-runtime
-      '@bb/client-core':
+      '@pult/client-core':
         specifier: workspace:*
         version: link:../../packages/client-core
-      '@bb/scripts':
+      '@pult/scripts':
         specifier: workspace:*
         version: link:../../packages/scripts
-      '@bb/test-helpers':
+      '@pult/test-helpers':
         specifier: workspace:*
         version: link:../../packages/test-helpers
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
-      '@bb/tunnel-client':
+      '@pult/tunnel-client':
         specifier: workspace:*
         version: link:../../packages/tunnel-client
-      '@bb/tunnel-contract':
+      '@pult/tunnel-contract':
         specifier: workspace:*
         version: link:../../packages/tunnel-contract
       '@types/better-sqlite3':
@@ -1288,24 +1288,6 @@ importers:
 
   apps/web:
     dependencies:
-      '@bb/connect-db':
-        specifier: workspace:*
-        version: link:../../packages/connect-db
-      '@bb/connect-db-pg':
-        specifier: workspace:*
-        version: link:../../packages/connect-db-pg
-      '@bb/domain':
-        specifier: workspace:*
-        version: link:../../packages/domain
-      '@bb/shared-ui':
-        specifier: workspace:*
-        version: link:../../packages/shared-ui
-      '@bb/text-utils':
-        specifier: workspace:*
-        version: link:../../packages/text-utils
-      '@bb/tunnel-contract':
-        specifier: workspace:*
-        version: link:../../packages/tunnel-contract
       '@better-auth/drizzle-adapter':
         specifier: ^1.7.18
         version: 1.7.18(@better-auth/core@1.7.18(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.5(zod@4.6.7))(jose@6.2.15)(kysely@0.29.8)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261104.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.10.0)(@types/better-sqlite3@7.6.13)(@types/pg@8.23.1)(better-sqlite3@12.11.1)(gel@2.2.1)(kysely@0.29.8)(pg@8.23.1))
@@ -1318,6 +1300,24 @@ importers:
       '@hugeicons/react':
         specifier: ^1.1.10
         version: 1.1.10(react@19.3.1)
+      '@pult/connect-db':
+        specifier: workspace:*
+        version: link:../../packages/connect-db
+      '@pult/connect-db-pg':
+        specifier: workspace:*
+        version: link:../../packages/connect-db-pg
+      '@pult/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@pult/shared-ui':
+        specifier: workspace:*
+        version: link:../../packages/shared-ui
+      '@pult/text-utils':
+        specifier: workspace:*
+        version: link:../../packages/text-utils
+      '@pult/tunnel-contract':
+        specifier: workspace:*
+        version: link:../../packages/tunnel-contract
       '@radix-ui/react-label':
         specifier: ^2.1.17
         version: 2.1.17(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1364,15 +1364,15 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/tsconfig':
-        specifier: workspace:*
-        version: link:../../packages/tsconfig
       '@cloudflare/vite-plugin':
         specifier: ^1.67.0
         version: 1.67.0(@types/node@24.19.2)(vite@8.3.6(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(workerd@1.20261104.1)(wrangler@4.158.0(@cloudflare/workers-types@5.20261104.1)(@types/node@24.19.2))
       '@cloudflare/workers-types':
         specifier: ^5.20261104.1
         version: 5.20261104.1
+      '@pult/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
       '@tailwindcss/vite':
         specifier: 4.3.0
         version: 4.3.0(vite@8.3.6(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
@@ -1407,7 +1407,7 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../../packages/plugin-sdk
       '@types/node':
@@ -1422,7 +1422,7 @@ importers:
 
   examples/plugins/composer-customization:
     devDependencies:
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../../packages/plugin-sdk
       '@types/react':
@@ -1440,12 +1440,12 @@ importers:
 
   examples/plugins/content-script:
     devDependencies:
-      '@bb/tsconfig':
-        specifier: workspace:*
-        version: link:../../../packages/tsconfig
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../../packages/plugin-sdk
+      '@pult/tsconfig':
+        specifier: workspace:*
+        version: link:../../../packages/tsconfig
       tsrs:
         specifier: 0.18.0-ts7.1.0-dev.20260929
         version: 0.18.0-ts7.1.0-dev.20260929
@@ -1455,7 +1455,7 @@ importers:
 
   examples/plugins/echo-provider:
     dependencies:
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../../packages/plugin-sdk
       zod:
@@ -1477,7 +1477,7 @@ importers:
 
   examples/plugins/replacement-lab-alpha:
     devDependencies:
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../../packages/plugin-sdk
       '@types/react':
@@ -1495,7 +1495,7 @@ importers:
 
   examples/plugins/replacement-lab-beta:
     devDependencies:
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../../packages/plugin-sdk
       '@types/react':
@@ -1513,7 +1513,7 @@ importers:
 
   examples/plugins/slack-bot:
     devDependencies:
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../../packages/plugin-sdk
       '@types/node':
@@ -1531,7 +1531,7 @@ importers:
 
   examples/plugins/thread-chat-demo:
     devDependencies:
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../../packages/plugin-sdk
       '@types/react':
@@ -1549,38 +1549,38 @@ importers:
 
   packages/agent-runtime:
     dependencies:
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../domain
-      '@bb/process-utils':
+      '@pult/process-utils':
         specifier: workspace:*
         version: link:../process-utils
-      '@bb/provider-bridge-protocol':
+      '@pult/provider-bridge-protocol':
         specifier: workspace:*
         version: link:../provider-bridge-protocol
-      '@bb/text-utils':
+      '@pult/text-utils':
         specifier: workspace:*
         version: link:../text-utils
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../plugin-build
-      '@bb/test-helpers':
-        specifier: workspace:*
-        version: link:../test-helpers
-      '@bb/tsconfig':
-        specifier: workspace:*
-        version: link:../tsconfig
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../plugin-sdk
+      '@pult/test-helpers':
+        specifier: workspace:*
+        version: link:../test-helpers
+      '@pult/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
       '@types/node':
         specifier: ^22.20.5
         version: 22.20.5
-      bb-plugin-scripted-echo-provider:
+      pult-plugin-scripted-echo-provider:
         specifier: workspace:*
         version: link:../../tests/scripted-echo-provider
       tsrs:
@@ -1598,100 +1598,15 @@ importers:
 
   packages/async-cache:
     devDependencies:
-      '@bb/test-helpers':
+      '@pult/test-helpers':
         specifier: workspace:*
         version: link:../test-helpers
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
         specifier: ^22.20.5
         version: 22.20.5
-      tsrs:
-        specifier: 0.18.0-ts7.1.0-dev.20260929
-        version: 0.18.0-ts7.1.0-dev.20260929
-      typescript:
-        specifier: npm:@typescript/typescript6@^6.0.2
-        version: '@typescript/typescript6@6.0.2'
-      vitest:
-        specifier: ^4.1.12
-        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.5)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1(@noble/hashes@2.4.0))(msw@2.15.0(@types/node@22.20.5)(@typescript/typescript6@6.0.2))(vite@8.3.6(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/bb-app:
-    dependencies:
-      '@parcel/watcher':
-        specifier: 2.6.0
-        version: 2.6.0
-      better-sqlite3:
-        specifier: 13.0.3
-        version: 13.0.3
-      fs-native-extensions:
-        specifier: 1.5.0
-        version: 1.5.0
-      hono:
-        specifier: ^4.13.16
-        version: 4.13.16
-      node-pty:
-        specifier: 1.2.0-beta.15
-        version: 1.2.0-beta.15
-      npm:
-        specifier: 11.21.2
-        version: 11.21.2
-      picocolors:
-        specifier: ^1.1.1
-        version: 1.1.1
-      pino:
-        specifier: ^9.14.0
-        version: 9.14.0
-      pino-pretty:
-        specifier: ^13.2.0
-        version: 13.2.0
-      pino-roll:
-        specifier: ^4.0.0
-        version: 4.0.0
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
-    devDependencies:
-      '@bb/config':
-        specifier: workspace:*
-        version: link:../config
-      '@bb/host-daemon-contract':
-        specifier: workspace:*
-        version: link:../host-daemon-contract
-      '@bb/process-utils':
-        specifier: workspace:*
-        version: link:../process-utils
-      '@bb/sdk':
-        specifier: workspace:*
-        version: link:../sdk
-      '@bb/server-archive':
-        specifier: workspace:*
-        version: link:../server-archive
-      '@bb/test-helpers':
-        specifier: workspace:*
-        version: link:../test-helpers
-      '@bb/tsconfig':
-        specifier: workspace:*
-        version: link:../tsconfig
-      '@types/node':
-        specifier: ^22.20.5
-        version: 22.20.5
-      '@types/semver':
-        specifier: ^7.8.0
-        version: 7.8.0
-      rimraf:
-        specifier: ^6.1.4
-        version: 6.1.4
-      rollup:
-        specifier: ^4.67.5
-        version: 4.67.5
-      rollup-plugin-dts:
-        specifier: ^6.5.1
-        version: 6.5.1(@typescript/typescript6@6.0.2)(@typescript/typescript6@6.0.2)(rollup@4.67.5)
-      semver:
-        specifier: ^7.8.6
-        version: 7.8.6
       tsrs:
         specifier: 0.18.0-ts7.1.0-dev.20260929
         version: 0.18.0-ts7.1.0-dev.20260929
@@ -1704,143 +1619,143 @@ importers:
 
   packages/bundled-plugins:
     dependencies:
-      bb-plugin-agent-annotations:
+      pult-plugin-agent-annotations:
         specifier: workspace:*
         version: link:../../plugins/agent-annotations
-      bb-plugin-ask-user-question:
+      pult-plugin-ask-user-question:
         specifier: workspace:*
         version: link:../../plugins/ask-user-question
-      bb-plugin-automations:
+      pult-plugin-automations:
         specifier: workspace:*
         version: link:../../plugins/automations
-      bb-plugin-bb--composer:
-        specifier: workspace:*
-        version: link:../../plugins/composer
-      bb-plugin-bb--git:
-        specifier: workspace:*
-        version: link:../../plugins/git
-      bb-plugin-bb--github-pr-status:
-        specifier: workspace:*
-        version: link:../../plugins/github-pr-status
-      bb-plugin-bb--mcp:
-        specifier: workspace:*
-        version: link:../../plugins/mcp
-      bb-plugin-bb--prompt-library:
-        specifier: workspace:*
-        version: link:../../plugins/prompt-library
-      bb-plugin-bb--provider-usage:
-        specifier: workspace:*
-        version: link:../../plugins/provider-usage
-      bb-plugin-bb--storage-retention:
-        specifier: workspace:*
-        version: link:../../plugins/storage-retention
-      bb-plugin-bb--tailscale:
-        specifier: workspace:*
-        version: link:../../plugins/tailscale
-      bb-plugin-bb-guide:
-        specifier: workspace:*
-        version: link:../../plugins/bb-guide
-      bb-plugin-browser-automation:
+      pult-plugin-browser-automation:
         specifier: workspace:*
         version: link:../../plugins/browser-automation
-      bb-plugin-concurrency-limit:
+      pult-plugin-concurrency-limit:
         specifier: workspace:*
         version: link:../../plugins/concurrency-limit
-      bb-plugin-custom-instructions:
+      pult-plugin-custom-instructions:
         specifier: workspace:*
         version: link:../../plugins/custom-instructions
-      bb-plugin-drafts:
+      pult-plugin-drafts:
         specifier: workspace:*
         version: link:../../plugins/drafts
-      bb-plugin-environment-git-worktree:
+      pult-plugin-environment-git-worktree:
         specifier: workspace:*
         version: link:../../plugins/environment-git-worktree
-      bb-plugin-environment-personal-workspace:
+      pult-plugin-environment-personal-workspace:
         specifier: workspace:*
         version: link:../../plugins/environment-personal-workspace
-      bb-plugin-environment-project-checkout:
+      pult-plugin-environment-project-checkout:
         specifier: workspace:*
         version: link:../../plugins/environment-project-checkout
-      bb-plugin-github:
+      pult-plugin-github:
         specifier: workspace:*
         version: link:../../plugins/github
-      bb-plugin-inline-vis:
+      pult-plugin-inline-vis:
         specifier: workspace:*
         version: link:../../plugins/inline-vis
-      bb-plugin-keep-awake:
+      pult-plugin-keep-awake:
         specifier: workspace:*
         version: link:../../plugins/keep-awake
-      bb-plugin-memory:
+      pult-plugin-memory:
         specifier: workspace:*
         version: link:../../plugins/memory
-      bb-plugin-navigation:
+      pult-plugin-navigation:
         specifier: workspace:*
         version: link:../../plugins/navigation
-      bb-plugin-pdf-preview:
+      pult-plugin-pdf-preview:
         specifier: workspace:*
         version: link:../../plugins/pdf-preview
-      bb-plugin-provider-claude-code:
+      pult-plugin-provider-claude-code:
         specifier: workspace:*
         version: link:../../plugins/provider-claude-code
-      bb-plugin-provider-codex:
+      pult-plugin-provider-codex:
         specifier: workspace:*
         version: link:../../plugins/provider-codex
-      bb-plugin-provider-retry:
+      pult-plugin-provider-retry:
         specifier: workspace:*
         version: link:../../plugins/provider-retry
-      bb-plugin-scheduled-send:
+      pult-plugin-pult--composer:
+        specifier: workspace:*
+        version: link:../../plugins/composer
+      pult-plugin-pult--git:
+        specifier: workspace:*
+        version: link:../../plugins/git
+      pult-plugin-pult--github-pr-status:
+        specifier: workspace:*
+        version: link:../../plugins/github-pr-status
+      pult-plugin-pult--mcp:
+        specifier: workspace:*
+        version: link:../../plugins/mcp
+      pult-plugin-pult--prompt-library:
+        specifier: workspace:*
+        version: link:../../plugins/prompt-library
+      pult-plugin-pult--provider-usage:
+        specifier: workspace:*
+        version: link:../../plugins/provider-usage
+      pult-plugin-pult--storage-retention:
+        specifier: workspace:*
+        version: link:../../plugins/storage-retention
+      pult-plugin-pult--tailscale:
+        specifier: workspace:*
+        version: link:../../plugins/tailscale
+      pult-plugin-pult-guide:
+        specifier: workspace:*
+        version: link:../../plugins/pult-guide
+      pult-plugin-scheduled-send:
         specifier: workspace:*
         version: link:../../plugins/scheduled-send
-      bb-plugin-secrets:
+      pult-plugin-secrets:
         specifier: workspace:*
         version: link:../../plugins/secrets
-      bb-plugin-side-chat:
+      pult-plugin-side-chat:
         specifier: workspace:*
         version: link:../../plugins/side-chat
-      bb-plugin-simple-notes:
+      pult-plugin-simple-notes:
         specifier: workspace:*
         version: link:../../plugins/docs
-      bb-plugin-tasks:
+      pult-plugin-tasks:
         specifier: workspace:*
         version: link:../../plugins/tasks
-      bb-plugin-theme-preview:
+      pult-plugin-theme-preview:
         specifier: workspace:*
         version: link:../../plugins/theme-preview
-      bb-plugin-thread-list:
+      pult-plugin-thread-list:
         specifier: workspace:*
         version: link:../../plugins/thread-list
 
   packages/client-core:
     dependencies:
-      '@bb/core-ui':
+      '@pult/core-ui':
         specifier: workspace:*
         version: link:../core-ui
-      '@bb/desktop-contract':
+      '@pult/desktop-contract':
         specifier: workspace:*
         version: link:../desktop-contract
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../domain
-      '@bb/fuzzy-match':
+      '@pult/fuzzy-match':
         specifier: workspace:*
         version: link:../fuzzy-match
-      '@bb/server-contract':
+      '@pult/server-contract':
         specifier: workspace:*
         version: link:../server-contract
-      '@bb/text-utils':
+      '@pult/text-utils':
         specifier: workspace:*
         version: link:../text-utils
-      '@bb/thread-view':
+      '@pult/thread-view':
         specifier: workspace:*
         version: link:../thread-view
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/test-helpers':
+      '@pult/test-helpers':
         specifier: workspace:*
         version: link:../test-helpers
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -1855,10 +1770,10 @@ importers:
 
   packages/config:
     dependencies:
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../domain
-      '@bb/process-utils':
+      '@pult/process-utils':
         specifier: workspace:*
         version: link:../process-utils
       fs-native-extensions:
@@ -1868,10 +1783,10 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/test-helpers':
+      '@pult/test-helpers':
         specifier: workspace:*
         version: link:../test-helpers
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -1890,7 +1805,7 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -1912,7 +1827,7 @@ importers:
         specifier: ^0.45.4
         version: 0.45.4(@cloudflare/workers-types@5.20261104.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.10.0)(@types/better-sqlite3@7.6.13)(@types/pg@8.23.1)(better-sqlite3@12.11.1)(gel@2.2.1)(kysely@0.29.8)(pg@8.23.1)
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -1933,12 +1848,12 @@ importers:
 
   packages/connect-db-pg:
     dependencies:
-      '@bb/connect-db':
-        specifier: workspace:*
-        version: link:../connect-db
       '@electric-sql/pglite':
         specifier: ^0.5.15
         version: 0.5.15
+      '@pult/connect-db':
+        specifier: workspace:*
+        version: link:../connect-db
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@cloudflare/workers-types@5.20261104.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.10.0)(@types/better-sqlite3@7.6.13)(@types/pg@8.23.1)(better-sqlite3@12.11.1)(gel@2.2.1)(kysely@0.29.8)(pg@8.23.1)
@@ -1946,7 +1861,7 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -1970,11 +1885,11 @@ importers:
 
   packages/core-ui:
     dependencies:
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../domain
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -1989,13 +1904,13 @@ importers:
 
   packages/db:
     dependencies:
-      '@bb/config':
+      '@pult/config':
         specifier: workspace:*
         version: link:../config
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../domain
-      '@bb/text-utils':
+      '@pult/text-utils':
         specifier: workspace:*
         version: link:../text-utils
       better-sqlite3:
@@ -2008,7 +1923,7 @@ importers:
         specifier: ^5.1.16
         version: 5.1.16
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/better-sqlite3':
@@ -2035,17 +1950,17 @@ importers:
 
   packages/desktop-contract:
     dependencies:
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../domain
-      '@bb/host-daemon-contract':
+      '@pult/host-daemon-contract':
         specifier: workspace:*
         version: link:../host-daemon-contract
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       tsrs:
@@ -2057,14 +1972,14 @@ importers:
 
   packages/domain:
     dependencies:
-      '@bb/text-utils':
+      '@pult/text-utils':
         specifier: workspace:*
         version: link:../text-utils
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -2079,17 +1994,17 @@ importers:
 
   packages/environment-provider-host:
     dependencies:
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../plugin-sdk
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/test-helpers':
+      '@pult/test-helpers':
         specifier: workspace:*
         version: link:../test-helpers
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -2107,10 +2022,10 @@ importers:
 
   packages/file-transfer:
     devDependencies:
-      '@bb/test-helpers':
+      '@pult/test-helpers':
         specifier: workspace:*
         version: link:../test-helpers
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -2132,7 +2047,7 @@ importers:
         specifier: ^0.5.2
         version: 0.5.2
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       tsrs:
@@ -2154,7 +2069,7 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       tsrs:
@@ -2166,13 +2081,13 @@ importers:
 
   packages/host-daemon-contract:
     dependencies:
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../domain
-      '@bb/hono-typed-routes':
+      '@pult/hono-typed-routes':
         specifier: workspace:*
         version: link:../hono-typed-routes
-      '@bb/provider-bridge-protocol':
+      '@pult/provider-bridge-protocol':
         specifier: workspace:*
         version: link:../provider-bridge-protocol
       hono:
@@ -2182,10 +2097,10 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/test-helpers':
+      '@pult/test-helpers':
         specifier: workspace:*
         version: link:../test-helpers
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -2200,20 +2115,20 @@ importers:
 
   packages/host-watcher:
     dependencies:
-      '@bb/domain':
-        specifier: workspace:*
-        version: link:../domain
-      '@bb/process-utils':
-        specifier: workspace:*
-        version: link:../process-utils
       '@parcel/watcher':
         specifier: 2.6.0
         version: 2.6.0
+      '@pult/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@pult/process-utils':
+        specifier: workspace:*
+        version: link:../process-utils
     devDependencies:
-      '@bb/test-helpers':
+      '@pult/test-helpers':
         specifier: workspace:*
         version: link:../test-helpers
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -2228,20 +2143,20 @@ importers:
 
   packages/host-workspace:
     dependencies:
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../domain
-      '@bb/process-utils':
+      '@pult/process-utils':
         specifier: workspace:*
         version: link:../process-utils
-      bb-environment-provider-host:
+      pult-environment-provider-host:
         specifier: workspace:*
         version: link:../environment-provider-host
     devDependencies:
-      '@bb/test-helpers':
+      '@pult/test-helpers':
         specifier: workspace:*
         version: link:../test-helpers
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -2256,17 +2171,17 @@ importers:
 
   packages/local-open-targets:
     dependencies:
-      '@bb/host-daemon-contract':
+      '@pult/host-daemon-contract':
         specifier: workspace:*
         version: link:../host-daemon-contract
-      '@bb/process-utils':
+      '@pult/process-utils':
         specifier: workspace:*
         version: link:../process-utils
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -2284,7 +2199,7 @@ importers:
 
   packages/logger:
     dependencies:
-      '@bb/config':
+      '@pult/config':
         specifier: workspace:*
         version: link:../config
       pino:
@@ -2297,7 +2212,7 @@ importers:
         specifier: ^4.0.0
         version: 4.0.0
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -2319,7 +2234,7 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       tsrs:
@@ -2334,18 +2249,18 @@ importers:
 
   packages/plugin-build:
     dependencies:
-      '@bb/config':
+      '@pult/config':
         specifier: workspace:*
         version: link:../config
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../domain
-      '@bb/process-utils':
-        specifier: workspace:*
-        version: link:../process-utils
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../plugin-sdk
+      '@pult/process-utils':
+        specifier: workspace:*
+        version: link:../process-utils
       es-module-lexer:
         specifier: ^2.3.2
         version: 2.3.2
@@ -2356,7 +2271,7 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@tailwindcss/node':
@@ -2386,12 +2301,6 @@ importers:
 
   packages/plugin-registry:
     devDependencies:
-      '@bb/plugin-build':
-        specifier: workspace:*
-        version: link:../plugin-build
-      '@bb/tsconfig':
-        specifier: workspace:*
-        version: link:../tsconfig
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(patch_hash=qw3asnk7ibbhyy46aayp6jxhwi)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2401,9 +2310,15 @@ importers:
       '@dnd-kit/utilities':
         specifier: ^3.2.2
         version: 3.2.2(react@19.3.1)
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-build':
+        specifier: workspace:*
+        version: link:../plugin-build
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../plugin-sdk
+      '@pult/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
       '@radix-ui/react-accordion':
         specifier: ^1.3.1
         version: 1.3.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2540,37 +2455,37 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../domain
-      '@bb/process-utils':
+      '@pult/process-utils':
         specifier: workspace:*
         version: link:../process-utils
-      '@bb/provider-bridge-acp':
+      '@pult/provider-bridge-acp':
         specifier: workspace:*
         version: link:../provider-bridge-acp
-      '@bb/provider-bridge-protocol':
+      '@pult/provider-bridge-protocol':
         specifier: workspace:*
         version: link:../provider-bridge-protocol
-      '@bb/query-tags':
+      '@pult/query-tags':
         specifier: workspace:*
         version: link:../query-tags
-      '@bb/sdk':
+      '@pult/sdk':
         specifier: workspace:*
         version: link:../sdk
-      '@bb/server-contract':
+      '@pult/server-contract':
         specifier: workspace:*
         version: link:../server-contract
-      '@bb/skill-index':
+      '@pult/skill-index':
         specifier: workspace:*
         version: link:../skill-index
-      '@bb/test-helpers':
+      '@pult/test-helpers':
         specifier: workspace:*
         version: link:../test-helpers
-      '@bb/text-utils':
+      '@pult/text-utils':
         specifier: workspace:*
         version: link:../text-utils
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@testing-library/react':
@@ -2637,10 +2552,10 @@ importers:
         specifier: 0.1.0
         version: 0.1.0
     devDependencies:
-      '@bb/test-helpers':
+      '@pult/test-helpers':
         specifier: workspace:*
         version: link:../test-helpers
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/cross-spawn':
@@ -2664,31 +2579,31 @@ importers:
       '@agentclientprotocol/sdk':
         specifier: 1.9.0
         version: 1.9.0(zod@4.6.7)
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../domain
-      '@bb/process-utils':
+      '@pult/process-utils':
         specifier: workspace:*
         version: link:../process-utils
-      '@bb/provider-bridge-protocol':
+      '@pult/provider-bridge-protocol':
         specifier: workspace:*
         version: link:../provider-bridge-protocol
-      '@bb/text-utils':
+      '@pult/text-utils':
         specifier: workspace:*
         version: link:../text-utils
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/test-helpers':
-        specifier: workspace:*
-        version: link:../test-helpers
-      '@bb/tsconfig':
-        specifier: workspace:*
-        version: link:../tsconfig
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
         version: 1.32.2(zod@4.6.7)
+      '@pult/test-helpers':
+        specifier: workspace:*
+        version: link:../test-helpers
+      '@pult/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
       '@types/node':
         specifier: ^22.20.5
         version: 22.20.5
@@ -2704,13 +2619,13 @@ importers:
 
   packages/provider-bridge-protocol:
     dependencies:
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../domain
-      '@bb/process-utils':
+      '@pult/process-utils':
         specifier: workspace:*
         version: link:../process-utils
-      '@bb/text-utils':
+      '@pult/text-utils':
         specifier: workspace:*
         version: link:../text-utils
       semver:
@@ -2720,10 +2635,10 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/test-helpers':
+      '@pult/test-helpers':
         specifier: workspace:*
         version: link:../test-helpers
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -2741,17 +2656,17 @@ importers:
 
   packages/provider-parity:
     dependencies:
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../domain
-      '@bb/provider-bridge-protocol':
+      '@pult/provider-bridge-protocol':
         specifier: workspace:*
         version: link:../provider-bridge-protocol
-      '@bb/thread-view':
+      '@pult/thread-view':
         specifier: workspace:*
         version: link:../thread-view
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -2767,9 +2682,94 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.5)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1(@noble/hashes@2.4.0))(msw@2.15.0(@types/node@22.20.5)(@typescript/typescript6@6.0.2))(vite@8.3.6(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
 
+  packages/pult-app:
+    dependencies:
+      '@parcel/watcher':
+        specifier: 2.6.0
+        version: 2.6.0
+      better-sqlite3:
+        specifier: 13.0.3
+        version: 13.0.3
+      fs-native-extensions:
+        specifier: 1.5.0
+        version: 1.5.0
+      hono:
+        specifier: ^4.13.16
+        version: 4.13.16
+      node-pty:
+        specifier: 1.2.0-beta.15
+        version: 1.2.0-beta.15
+      npm:
+        specifier: 11.21.2
+        version: 11.21.2
+      picocolors:
+        specifier: ^1.1.1
+        version: 1.1.1
+      pino:
+        specifier: ^9.14.0
+        version: 9.14.0
+      pino-pretty:
+        specifier: ^13.2.0
+        version: 13.2.0
+      pino-roll:
+        specifier: ^4.0.0
+        version: 4.0.0
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@pult/config':
+        specifier: workspace:*
+        version: link:../config
+      '@pult/host-daemon-contract':
+        specifier: workspace:*
+        version: link:../host-daemon-contract
+      '@pult/process-utils':
+        specifier: workspace:*
+        version: link:../process-utils
+      '@pult/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+      '@pult/server-archive':
+        specifier: workspace:*
+        version: link:../server-archive
+      '@pult/test-helpers':
+        specifier: workspace:*
+        version: link:../test-helpers
+      '@pult/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      '@types/node':
+        specifier: ^22.20.5
+        version: 22.20.5
+      '@types/semver':
+        specifier: ^7.8.0
+        version: 7.8.0
+      rimraf:
+        specifier: ^6.1.4
+        version: 6.1.4
+      rollup:
+        specifier: ^4.67.5
+        version: 4.67.5
+      rollup-plugin-dts:
+        specifier: ^6.5.1
+        version: 6.5.1(@typescript/typescript6@6.0.2)(@typescript/typescript6@6.0.2)(rollup@4.67.5)
+      semver:
+        specifier: ^7.8.6
+        version: 7.8.6
+      tsrs:
+        specifier: 0.18.0-ts7.1.0-dev.20260929
+        version: 0.18.0-ts7.1.0-dev.20260929
+      typescript:
+        specifier: npm:@typescript/typescript6@^6.0.2
+        version: '@typescript/typescript6@6.0.2'
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.5)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1(@noble/hashes@2.4.0))(msw@2.15.0(@types/node@22.20.5)(@typescript/typescript6@6.0.2))(vite@8.3.6(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+
   packages/query-tags:
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@tanstack/react-query':
@@ -2799,29 +2799,29 @@ importers:
 
   packages/scripts:
     dependencies:
-      '@bb/config':
+      '@pult/config':
         specifier: workspace:*
         version: link:../config
-      '@bb/db':
+      '@pult/db':
         specifier: workspace:*
         version: link:../db
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../domain
-      '@bb/host-daemon-contract':
+      '@pult/host-daemon-contract':
         specifier: workspace:*
         version: link:../host-daemon-contract
-      '@bb/process-utils':
+      '@pult/process-utils':
         specifier: workspace:*
         version: link:../process-utils
       picocolors:
         specifier: ^1.1.1
         version: 1.1.1
     devDependencies:
-      '@bb/test-helpers':
+      '@pult/test-helpers':
         specifier: workspace:*
         version: link:../test-helpers
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -2842,22 +2842,22 @@ importers:
 
   packages/sdk:
     dependencies:
-      '@bb/config':
+      '@pult/config':
         specifier: workspace:*
         version: link:../config
-      '@bb/core-ui':
+      '@pult/core-ui':
         specifier: workspace:*
         version: link:../core-ui
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../domain
-      '@bb/host-daemon-contract':
+      '@pult/host-daemon-contract':
         specifier: workspace:*
         version: link:../host-daemon-contract
-      '@bb/server-contract':
+      '@pult/server-contract':
         specifier: workspace:*
         version: link:../server-contract
-      '@bb/templates':
+      '@pult/templates':
         specifier: workspace:*
         version: link:../templates
       ws:
@@ -2867,7 +2867,7 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -2888,10 +2888,10 @@ importers:
 
   packages/secret-storage:
     devDependencies:
-      '@bb/test-helpers':
+      '@pult/test-helpers':
         specifier: workspace:*
         version: link:../test-helpers
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -2909,10 +2909,10 @@ importers:
 
   packages/server-archive:
     dependencies:
-      '@bb/config':
+      '@pult/config':
         specifier: workspace:*
         version: link:../config
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../domain
       tar:
@@ -2922,10 +2922,10 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/test-helpers':
+      '@pult/test-helpers':
         specifier: workspace:*
         version: link:../test-helpers
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -2943,16 +2943,16 @@ importers:
 
   packages/server-contract:
     dependencies:
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../domain
-      '@bb/hono-typed-routes':
+      '@pult/hono-typed-routes':
         specifier: workspace:*
         version: link:../hono-typed-routes
-      '@bb/host-daemon-contract':
+      '@pult/host-daemon-contract':
         specifier: workspace:*
         version: link:../host-daemon-contract
-      '@bb/provider-bridge-protocol':
+      '@pult/provider-bridge-protocol':
         specifier: workspace:*
         version: link:../provider-bridge-protocol
       hono:
@@ -2962,10 +2962,10 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/test-helpers':
+      '@pult/test-helpers':
         specifier: workspace:*
         version: link:../test-helpers
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -2980,18 +2980,6 @@ importers:
 
   packages/shared-ui:
     dependencies:
-      '@bb/domain':
-        specifier: workspace:*
-        version: link:../domain
-      '@bb/fuzzy-match':
-        specifier: workspace:*
-        version: link:../fuzzy-match
-      '@bb/thread-view':
-        specifier: workspace:*
-        version: link:../thread-view
-      '@get-bb/plugin-sdk':
-        specifier: workspace:*
-        version: link:../plugin-sdk
       '@hugeicons/core-free-icons':
         specifier: ~4.3.4
         version: 4.3.5
@@ -3001,6 +2989,18 @@ importers:
       '@pierre/diffs':
         specifier: ~1.2.12
         version: 1.2.12(@shikijs/themes@4.6.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@pult/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@pult/fuzzy-match':
+        specifier: workspace:*
+        version: link:../fuzzy-match
+      '@pult/plugin-sdk':
+        specifier: workspace:*
+        version: link:../plugin-sdk
+      '@pult/thread-view':
+        specifier: workspace:*
+        version: link:../thread-view
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -3014,12 +3014,6 @@ importers:
         specifier: ^3.1.1
         version: 3.1.1(react@19.3.1)
     devDependencies:
-      '@bb/test-helpers':
-        specifier: workspace:*
-        version: link:../test-helpers
-      '@bb/tsconfig':
-        specifier: workspace:*
-        version: link:../tsconfig
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(patch_hash=qw3asnk7ibbhyy46aayp6jxhwi)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -3029,6 +3023,12 @@ importers:
       '@dnd-kit/utilities':
         specifier: ^3.2.2
         version: 3.2.2(react@19.3.1)
+      '@pult/test-helpers':
+        specifier: workspace:*
+        version: link:../test-helpers
+      '@pult/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
       '@radix-ui/react-accordion':
         specifier: ^1.3.1
         version: 1.3.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -3177,7 +3177,7 @@ importers:
         specifier: ^4.0.3
         version: 4.0.3
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -3195,10 +3195,10 @@ importers:
 
   packages/templates:
     dependencies:
-      '@bb/config':
+      '@pult/config':
         specifier: workspace:*
         version: link:../config
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../domain
       gray-matter:
@@ -3211,7 +3211,7 @@ importers:
         specifier: ^7.8.6
         version: 7.8.6
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -3232,14 +3232,14 @@ importers:
 
   packages/test-helpers:
     dependencies:
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../domain
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -3257,7 +3257,7 @@ importers:
 
   packages/text-utils:
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       tsrs:
@@ -3272,20 +3272,20 @@ importers:
 
   packages/thread-view:
     dependencies:
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../domain
-      '@bb/server-contract':
+      '@pult/server-contract':
         specifier: workspace:*
         version: link:../server-contract
-      '@bb/text-utils':
+      '@pult/text-utils':
         specifier: workspace:*
         version: link:../text-utils
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -3302,14 +3302,14 @@ importers:
 
   packages/tunnel-client:
     dependencies:
-      '@bb/tunnel-contract':
+      '@pult/tunnel-contract':
         specifier: workspace:*
         version: link:../tunnel-contract
       ws:
         specifier: ^8.22.1
         version: 8.22.1
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -3330,7 +3330,7 @@ importers:
 
   packages/tunnel-contract:
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       tsrs:
@@ -3345,9 +3345,6 @@ importers:
 
   plugins/account-pool:
     dependencies:
-      '@bb/shared-ui':
-        specifier: workspace:*
-        version: link:../../packages/shared-ui
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(patch_hash=qw3asnk7ibbhyy46aayp6jxhwi)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -3357,6 +3354,9 @@ importers:
       '@dnd-kit/utilities':
         specifier: ^3.2.2
         version: 3.2.2(react@19.3.1)
+      '@pult/shared-ui':
+        specifier: workspace:*
+        version: link:../../packages/shared-ui
       undici:
         specifier: ^7.30.2
         version: 7.30.2
@@ -3364,10 +3364,10 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -3421,17 +3421,17 @@ importers:
 
   plugins/agent-annotations:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -3482,17 +3482,17 @@ importers:
 
   plugins/ask-user-question:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -3543,7 +3543,7 @@ importers:
 
   plugins/automations:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
       '@tanstack/react-query':
@@ -3559,10 +3559,10 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -3611,64 +3611,19 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.5)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1(@noble/hashes@2.4.0))(msw@2.15.0(@types/node@22.20.5)(@typescript/typescript6@6.0.2))(vite@8.3.6(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
 
-  plugins/bb-guide:
-    devDependencies:
-      '@bb/plugin-build':
-        specifier: workspace:*
-        version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
-        specifier: workspace:*
-        version: link:../../packages/plugin-sdk
-      '@testing-library/dom':
-        specifier: ^10.4.2
-        version: 10.4.2
-      '@testing-library/react':
-        specifier: ^16.3.3
-        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@types/better-sqlite3':
-        specifier: ^7.6.13
-        version: 7.6.13
-      '@types/node':
-        specifier: ^22.20.5
-        version: 22.20.5
-      '@types/react':
-        specifier: ^19.3.0
-        version: 19.3.0
-      '@types/react-dom':
-        specifier: ^19.3.0
-        version: 19.3.0(@types/react@19.3.0)
-      better-sqlite3:
-        specifier: 12.11.1
-        version: 12.11.1
-      cron-parser:
-        specifier: ^5.10.3
-        version: 5.10.3
-      hono:
-        specifier: 4.13.16
-        version: 4.13.16
-      tsrs:
-        specifier: 0.18.0-ts7.1.0-dev.20260929
-        version: 0.18.0-ts7.1.0-dev.20260929
-      typescript:
-        specifier: npm:@typescript/typescript6@^6.0.2
-        version: '@typescript/typescript6@6.0.2'
-      vitest:
-        specifier: ^4.1.12
-        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.5)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1(@noble/hashes@2.4.0))(msw@2.15.0(@types/node@22.20.5)(@typescript/typescript6@6.0.2))(vite@8.3.6(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
-
   plugins/browser-automation:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -3722,7 +3677,7 @@ importers:
 
   plugins/composer:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
       '@tiptap/core':
@@ -3771,10 +3726,10 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -3819,17 +3774,17 @@ importers:
 
   plugins/concurrency-limit:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -3880,7 +3835,7 @@ importers:
 
   plugins/conductor:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
       sonner:
@@ -3890,10 +3845,10 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -3942,10 +3897,10 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@types/better-sqlite3':
@@ -3975,15 +3930,15 @@ importers:
 
   plugins/docs:
     dependencies:
-      '@bb/shared-ui':
-        specifier: workspace:*
-        version: link:../../packages/shared-ui
       '@hugeicons/core-free-icons':
         specifier: ~4.3.4
         version: 4.3.5
       '@hugeicons/react':
         specifier: ^1.1.10
         version: 1.1.10(react@19.3.1)
+      '@pult/shared-ui':
+        specifier: workspace:*
+        version: link:../../packages/shared-ui
       '@radix-ui/react-context-menu':
         specifier: ^2.4.1
         version: 2.4.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -4036,10 +3991,10 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -4093,10 +4048,10 @@ importers:
 
   plugins/drafts:
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -4150,20 +4105,20 @@ importers:
 
   plugins/environment-git-worktree:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
-      bb-environment-provider-host:
+      pult-environment-provider-host:
         specifier: workspace:*
         version: link:../../packages/environment-provider-host
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/react':
@@ -4196,7 +4151,7 @@ importers:
 
   plugins/environment-modal-sandbox:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
       modal:
@@ -4209,10 +4164,10 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@types/better-sqlite3':
@@ -4258,10 +4213,10 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@types/better-sqlite3':
@@ -4291,20 +4246,20 @@ importers:
 
   plugins/environment-project-checkout:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
-      bb-environment-provider-host:
+      pult-environment-provider-host:
         specifier: workspace:*
         version: link:../../packages/environment-provider-host
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/react':
@@ -4337,33 +4292,33 @@ importers:
 
   plugins/git:
     dependencies:
-      '@bb/async-cache':
+      '@pult/async-cache':
         specifier: workspace:*
         version: link:../../packages/async-cache
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../../packages/domain
-      '@bb/server-contract':
+      '@pult/server-contract':
         specifier: workspace:*
         version: link:../../packages/server-contract
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
-      '@bb/thread-view':
+      '@pult/thread-view':
         specifier: workspace:*
         version: link:../../packages/thread-view
       '@tanstack/react-virtual':
         specifier: 3.14.20
         version: 3.14.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      bb-environment-provider-host:
-        specifier: workspace:*
-        version: link:../../packages/environment-provider-host
       mime-types:
         specifier: ^3.0.2
         version: 3.0.2
       picomatch:
         specifier: ^4.0.7
         version: 4.0.7
+      pult-environment-provider-host:
+        specifier: workspace:*
+        version: link:../../packages/environment-provider-host
       usehooks-ts:
         specifier: ^3.1.1
         version: 3.1.1(react@19.3.1)
@@ -4371,18 +4326,18 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/host-daemon-contract':
+      '@pult/host-daemon-contract':
         specifier: workspace:*
         version: link:../../packages/host-daemon-contract
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@bb/test-helpers':
-        specifier: workspace:*
-        version: link:../../packages/test-helpers
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
+      '@pult/test-helpers':
+        specifier: workspace:*
+        version: link:../../packages/test-helpers
       '@testing-library/react':
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -4425,17 +4380,17 @@ importers:
 
   plugins/github:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -4489,20 +4444,20 @@ importers:
 
   plugins/github-pr-status:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
-      bb-environment-provider-host:
+      pult-environment-provider-host:
         specifier: workspace:*
         version: link:../../packages/environment-provider-host
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -4544,17 +4499,17 @@ importers:
 
   plugins/inline-vis:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -4605,17 +4560,17 @@ importers:
 
   plugins/keep-awake:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -4679,15 +4634,15 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
-        specifier: workspace:*
-        version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
-        specifier: workspace:*
-        version: link:../../packages/plugin-sdk
       '@modelcontextprotocol/client':
         specifier: ^2.4.0
         version: 2.4.0
+      '@pult/plugin-build':
+        specifier: workspace:*
+        version: link:../../packages/plugin-build
+      '@pult/plugin-sdk':
+        specifier: workspace:*
+        version: link:../../packages/plugin-sdk
       '@types/better-sqlite3':
         specifier: ^7.6.13
         version: 7.6.13
@@ -4715,17 +4670,17 @@ importers:
 
   plugins/memory:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -4776,7 +4731,7 @@ importers:
 
   plugins/monaco-editor:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
       monaco-editor:
@@ -4786,10 +4741,10 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -4846,14 +4801,14 @@ importers:
 
   plugins/navigation:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -4898,10 +4853,10 @@ importers:
 
   plugins/pdf-preview:
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -4940,20 +4895,20 @@ importers:
 
   plugins/plugin-api-docs:
     dependencies:
-      '@bb/shared-ui':
-        specifier: workspace:*
-        version: link:../../packages/shared-ui
       '@hugeicons/core-free-icons':
         specifier: ~4.3.4
         version: 4.3.5
       '@hugeicons/react':
         specifier: ^1.1.10
         version: 1.1.10(react@19.3.1)
+      '@pult/shared-ui':
+        specifier: workspace:*
+        version: link:../../packages/shared-ui
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -4992,10 +4947,10 @@ importers:
 
   plugins/plugin-api-tester:
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -5034,17 +4989,17 @@ importers:
 
   plugins/prompt-library:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -5095,12 +5050,12 @@ importers:
 
   plugins/provider-acp:
     dependencies:
-      '@bb/shared-ui':
-        specifier: workspace:*
-        version: link:../../packages/shared-ui
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
+      '@pult/shared-ui':
+        specifier: workspace:*
+        version: link:../../packages/shared-ui
       smol-toml:
         specifier: ^1.9.1
         version: 1.9.1
@@ -5111,7 +5066,7 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
       '@testing-library/dom':
@@ -5165,12 +5120,12 @@ importers:
       '@anthropic-ai/claude-agent-sdk':
         specifier: ^0.3.318
         version: 0.3.318(@anthropic-ai/sdk@0.93.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(zod@4.6.7)
-      '@get-bb/plugin-sdk':
-        specifier: workspace:*
-        version: link:../../packages/plugin-sdk
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
         version: 1.32.2(zod@4.6.7)
+      '@pult/plugin-sdk':
+        specifier: workspace:*
+        version: link:../../packages/plugin-sdk
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -5178,7 +5133,7 @@ importers:
       '@anthropic-ai/sdk':
         specifier: ^0.93.0
         version: 0.93.0(zod@4.6.7)
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
       '@types/better-sqlite3':
@@ -5208,17 +5163,17 @@ importers:
 
   plugins/provider-codex:
     dependencies:
-      '@bb/shared-ui':
-        specifier: workspace:*
-        version: link:../../packages/shared-ui
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
+      '@pult/shared-ui':
+        specifier: workspace:*
+        version: link:../../packages/shared-ui
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
       '@testing-library/dom':
@@ -5269,25 +5224,25 @@ importers:
 
   plugins/provider-pi:
     dependencies:
-      '@bb/shared-ui':
-        specifier: workspace:*
-        version: link:../../packages/shared-ui
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
+      '@pult/shared-ui':
+        specifier: workspace:*
+        version: link:../../packages/shared-ui
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
-        specifier: workspace:*
-        version: link:../../packages/plugin-build
       '@earendil-works/pi-ai':
         specifier: 0.84.4
         version: 0.84.4(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(ws@8.22.1)(zod@4.6.7)
       '@earendil-works/pi-coding-agent':
         specifier: 0.84.4
         version: 0.84.4(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(ws@8.22.1)(zod@4.6.7)
+      '@pult/plugin-build':
+        specifier: workspace:*
+        version: link:../../packages/plugin-build
       '@testing-library/dom':
         specifier: ^10.4.2
         version: 10.4.2
@@ -5339,17 +5294,17 @@ importers:
 
   plugins/provider-retry:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@types/better-sqlite3':
@@ -5385,17 +5340,17 @@ importers:
 
   plugins/provider-usage:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -5444,16 +5399,61 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.5)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1(@noble/hashes@2.4.0))(msw@2.15.0(@types/node@22.20.5)(@typescript/typescript6@6.0.2))(vite@8.3.6(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
 
+  plugins/pult-guide:
+    devDependencies:
+      '@pult/plugin-build':
+        specifier: workspace:*
+        version: link:../../packages/plugin-build
+      '@pult/plugin-sdk':
+        specifier: workspace:*
+        version: link:../../packages/plugin-sdk
+      '@testing-library/dom':
+        specifier: ^10.4.2
+        version: 10.4.2
+      '@testing-library/react':
+        specifier: ^16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@types/better-sqlite3':
+        specifier: ^7.6.13
+        version: 7.6.13
+      '@types/node':
+        specifier: ^22.20.5
+        version: 22.20.5
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      better-sqlite3:
+        specifier: 12.11.1
+        version: 12.11.1
+      cron-parser:
+        specifier: ^5.10.3
+        version: 5.10.3
+      hono:
+        specifier: 4.13.16
+        version: 4.13.16
+      tsrs:
+        specifier: 0.18.0-ts7.1.0-dev.20260929
+        version: 0.18.0-ts7.1.0-dev.20260929
+      typescript:
+        specifier: npm:@typescript/typescript6@^6.0.2
+        version: '@typescript/typescript6@6.0.2'
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.5)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1(@noble/hashes@2.4.0))(msw@2.15.0(@types/node@22.20.5)(@typescript/typescript6@6.0.2))(vite@8.3.6(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+
   plugins/scheduled-send:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -5495,23 +5495,23 @@ importers:
 
   plugins/secrets:
     dependencies:
-      '@bb/shared-ui':
-        specifier: workspace:*
-        version: link:../../packages/shared-ui
       '@hugeicons/core-free-icons':
         specifier: ~4.3.4
         version: 4.3.5
       '@hugeicons/react':
         specifier: ^1.1.10
         version: 1.1.10(react@19.3.1)
+      '@pult/shared-ui':
+        specifier: workspace:*
+        version: link:../../packages/shared-ui
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@types/better-sqlite3':
@@ -5550,17 +5550,17 @@ importers:
 
   plugins/side-chat:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -5614,20 +5614,20 @@ importers:
 
   plugins/storage-retention:
     dependencies:
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:^
         version: link:../../packages/domain
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/react':
@@ -5666,17 +5666,17 @@ importers:
 
   plugins/tailscale:
     dependencies:
-      '@bb/shared-ui':
+      '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/react':
@@ -5712,15 +5712,15 @@ importers:
 
   plugins/tasks:
     dependencies:
-      '@bb/shared-ui':
-        specifier: workspace:*
-        version: link:../../packages/shared-ui
       '@hugeicons/core-free-icons':
         specifier: ~4.3.4
         version: 4.3.5
       '@hugeicons/react':
         specifier: ^1.1.10
         version: 1.1.10(react@19.3.1)
+      '@pult/shared-ui':
+        specifier: workspace:*
+        version: link:../../packages/shared-ui
       '@tiptap/core':
         specifier: ^2.27.3
         version: 2.27.3(@tiptap/pm@2.27.3)
@@ -5770,10 +5770,10 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -5824,23 +5824,23 @@ importers:
 
   plugins/theme-preview:
     dependencies:
-      '@bb/shared-ui':
-        specifier: workspace:*
-        version: link:../../packages/shared-ui
       '@hugeicons/core-free-icons':
         specifier: ~4.3.4
         version: 4.3.5
       '@hugeicons/react':
         specifier: ^1.1.10
         version: 1.1.10(react@19.3.1)
+      '@pult/shared-ui':
+        specifier: workspace:*
+        version: link:../../packages/shared-ui
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -5894,9 +5894,6 @@ importers:
 
   plugins/thread-list:
     dependencies:
-      '@bb/shared-ui':
-        specifier: workspace:*
-        version: link:../../packages/shared-ui
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(patch_hash=qw3asnk7ibbhyy46aayp6jxhwi)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -5906,6 +5903,9 @@ importers:
       '@dnd-kit/utilities':
         specifier: ^3.2.2
         version: 3.2.2(react@19.3.1)
+      '@pult/shared-ui':
+        specifier: workspace:*
+        version: link:../../packages/shared-ui
       '@radix-ui/react-compose-refs':
         specifier: ^1.1.5
         version: 1.1.5(@types/react@19.3.0)(react@19.3.1)
@@ -5919,10 +5919,10 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -5982,12 +5982,12 @@ importers:
 
   plugins/workflows:
     dependencies:
-      '@bb/shared-ui':
-        specifier: workspace:*
-        version: link:../../packages/shared-ui
       '@jitl/quickjs-singlefile-cjs-release-sync':
         specifier: ^0.32.0
         version: 0.32.0
+      '@pult/shared-ui':
+        specifier: workspace:*
+        version: link:../../packages/shared-ui
       acorn:
         specifier: 8.19.0
         version: 8.19.0
@@ -6004,10 +6004,10 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/plugin-build':
+      '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       '@testing-library/dom':
@@ -6058,50 +6058,50 @@ importers:
 
   tests/integration:
     dependencies:
-      '@bb/config':
-        specifier: workspace:*
-        version: link:../../packages/config
-      '@bb/db':
-        specifier: workspace:*
-        version: link:../../packages/db
-      '@bb/domain':
-        specifier: workspace:*
-        version: link:../../packages/domain
-      '@bb/host-daemon':
-        specifier: workspace:*
-        version: link:../../apps/host-daemon
-      '@bb/host-daemon-contract':
-        specifier: workspace:*
-        version: link:../../packages/host-daemon-contract
-      '@bb/process-utils':
-        specifier: workspace:*
-        version: link:../../packages/process-utils
-      '@bb/sdk':
-        specifier: workspace:*
-        version: link:../../packages/sdk
-      '@bb/server':
-        specifier: workspace:*
-        version: link:../../apps/server
-      '@bb/server-contract':
-        specifier: workspace:*
-        version: link:../../packages/server-contract
-      '@bb/test-helpers':
-        specifier: workspace:*
-        version: link:../../packages/test-helpers
       '@hono/node-server':
         specifier: ^1.19.18
         version: 1.19.18(hono@4.13.16)
-      bb-plugin-bb--git:
+      '@pult/config':
         specifier: workspace:*
-        version: link:../../plugins/git
+        version: link:../../packages/config
+      '@pult/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pult/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@pult/host-daemon':
+        specifier: workspace:*
+        version: link:../../apps/host-daemon
+      '@pult/host-daemon-contract':
+        specifier: workspace:*
+        version: link:../../packages/host-daemon-contract
+      '@pult/process-utils':
+        specifier: workspace:*
+        version: link:../../packages/process-utils
+      '@pult/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@pult/server':
+        specifier: workspace:*
+        version: link:../../apps/server
+      '@pult/server-contract':
+        specifier: workspace:*
+        version: link:../../packages/server-contract
+      '@pult/test-helpers':
+        specifier: workspace:*
+        version: link:../../packages/test-helpers
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@cloudflare/workers-types@5.20261104.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.10.0)(@types/better-sqlite3@7.6.13)(@types/pg@8.23.1)(better-sqlite3@12.11.1)(gel@2.2.1)(kysely@0.29.8)(pg@8.23.1)
+      pult-plugin-pult--git:
+        specifier: workspace:*
+        version: link:../../plugins/git
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
       '@types/node':
@@ -6122,29 +6122,29 @@ importers:
 
   tests/qa:
     dependencies:
-      '@bb/config':
+      '@pult/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@bb/domain':
+      '@pult/domain':
         specifier: workspace:*
         version: link:../../packages/domain
-      '@bb/host-daemon-contract':
+      '@pult/host-daemon-contract':
         specifier: workspace:*
         version: link:../../packages/host-daemon-contract
-      '@bb/process-utils':
+      '@pult/process-utils':
         specifier: workspace:*
         version: link:../../packages/process-utils
-      '@bb/server-contract':
+      '@pult/server-contract':
         specifier: workspace:*
         version: link:../../packages/server-contract
-      '@bb/test-helpers':
+      '@pult/test-helpers':
         specifier: workspace:*
         version: link:../../packages/test-helpers
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
       '@types/node':
@@ -6168,20 +6168,20 @@ importers:
 
   tests/render-invariants:
     dependencies:
-      '@bb/db':
+      '@pult/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@bb/integration-tests':
+      '@pult/integration-tests':
         specifier: workspace:*
         version: link:../integration
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bb/app':
+      '@pult/app':
         specifier: workspace:*
         version: link:../../apps/app
-      '@bb/tsconfig':
+      '@pult/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
       '@types/node':
@@ -6208,7 +6208,7 @@ importers:
 
   tests/scripted-echo-provider:
     dependencies:
-      '@get-bb/plugin-sdk':
+      '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       zod:
