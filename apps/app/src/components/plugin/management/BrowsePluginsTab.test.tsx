@@ -676,7 +676,7 @@ describe("BrowsePluginsTab", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "New plugin" }));
     expect((await screen.findByTestId("inline-composer")).textContent).toBe(
-      "Create a new pult plugin that ",
+      "Create a new Pult plugin that ",
     );
     fireEvent.click(
       screen.getByText(

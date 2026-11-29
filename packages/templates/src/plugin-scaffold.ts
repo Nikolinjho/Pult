@@ -1245,7 +1245,7 @@ function TodosPage() {
 // The default export must be definePluginApp(...); Pult interprets it after
 // loading the bundle. navPanel adds a page to the left sidebar; register
 // other UI under app.slots and composer actions, plus-menu rows, banners, or
-// rich-text rules with app.composer.customize(...) (see the pult guide's
+// rich-text rules with app.composer.customize(...) (see the Pult guide's
 // plugins chapter).
 export default definePluginApp((app) => {
   app.slots.navPanel({

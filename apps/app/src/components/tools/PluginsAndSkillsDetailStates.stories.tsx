@@ -212,7 +212,7 @@ export function SkillDetailStates() {
 
       <State
         name="Provider-owned"
-        note="A skill discovered under Claude Code or Codex carries that provider's logo where a pult-owned skill carries the Pult mark."
+        note="A skill discovered under Claude Code or Codex carries that provider's logo where a Pult-owned skill carries the Pult mark."
       >
         <Skill provider="claude-code" />
       </State>
@@ -994,7 +994,7 @@ export function ResourceControlStates() {
                 onAction={noop}
               />
             }
-            meaning="Creates a new pult-owned skill from a registry source on the skill detail page."
+            meaning="Creates a new Pult-owned skill from a registry source on the skill detail page."
           />
           <ControlRow
             state="Skill · forking"
@@ -1158,7 +1158,7 @@ export function ResourceControlStates() {
                 items={skillLocalItems}
               />
             }
-            meaning="A pult-owned skill can be edited, opened, or deleted."
+            meaning="A Pult-owned skill can be edited, opened, or deleted."
           />
           <ControlRow
             state="Read-only actions"

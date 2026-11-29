@@ -24,7 +24,7 @@ export function seedPluginListFromAppShell(
   element.remove();
   const plugins = parseShellPluginList(element.textContent ?? "");
   if (plugins === null) {
-    console.warn("pult: ignoring an unreadable plugin list in the app shell");
+    console.warn("Pult: ignoring an unreadable plugin list in the app shell");
     return;
   }
   applyAppShellPluginList({ queryClient, plugins, servedAt });

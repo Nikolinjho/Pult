@@ -85,7 +85,7 @@ export function createPultMcpServer(
     {
       title: "Inspect Pult",
       description: [
-        "Run a JavaScript snippet on the pult server that can only inspect Pult: list and read threads, projects, environments, diffs, files, terminal output, machines, providers, settings, plugins, skills, and the pult guide. Commands that change anything are refused; use `run` for those.",
+        "Run a JavaScript snippet on the Pult server that can only inspect Pult: list and read threads, projects, environments, diffs, files, terminal output, machines, providers, settings, plugins, skills, and the Pult guide. Commands that change anything are refused; use `run` for those.",
         SCRIPT_API,
         "Example: `const threads = await pult.json(['thread', 'list']); return threads.slice(0, 20).map((t) => ({ id: t.id, title: t.title, status: t.status }));`",
       ].join("\n\n"),
@@ -106,7 +106,7 @@ export function createPultMcpServer(
     {
       title: "Control Pult",
       description: [
-        "Run a JavaScript snippet on the pult server that can call any pult command: start and message agent threads, answer their questions, manage projects, environments, terminals, files, plugins and settings. Agents and terminals run commands and change files on the user's machines, so do only what the user asked for.",
+        "Run a JavaScript snippet on the Pult server that can call any pult command: start and message agent threads, answer their questions, manage projects, environments, terminals, files, plugins and settings. Agents and terminals run commands and change files on the user's machines, so do only what the user asked for.",
         SCRIPT_API,
         "Example: `const thread = await pult.json(['thread', 'spawn', '--project', projectId, '--prompt-file', '-'], { stdin: 'Fix the failing test in src/app.test.ts' }); return thread;`",
         "Pass long text through `stdin` with the command's `--prompt-file -` or `--message-file -` option. Commands that need an interactive terminal or never exit (`pult terminal attach`, `pult plugin dev`, `pult browser watch`) cannot run here.",

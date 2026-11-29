@@ -112,7 +112,7 @@ describe("project rail control", () => {
 });
 
 describe("dispatch target rail control", () => {
-  it("links a discovered pult project", async () => {
+  it("links a discovered Pult project", async () => {
     const updateCalls: Array<Record<string, unknown>> = [];
     const slot = renderSlot({ component: RailHarness }, railProps(null), {
       rpc: {
@@ -131,7 +131,7 @@ describe("dispatch target rail control", () => {
       },
     });
     fireEvent.click(slot.getByRole("button", { name: "Edit dispatch target" }));
-    fireEvent.click(await slot.findByLabelText("Linked pult project"));
+    fireEvent.click(await slot.findByLabelText("Linked Pult project"));
     fireEvent.click(await slot.findByRole("option", { name: "Pult monorepo" }));
     fireEvent.click(slot.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(updateCalls).toHaveLength(1));
@@ -141,7 +141,7 @@ describe("dispatch target rail control", () => {
     });
   });
 
-  it("shows the linked pult project's name and unlinks it", async () => {
+  it("shows the linked Pult project's name and unlinks it", async () => {
     const updateCalls: Array<Record<string, unknown>> = [];
     const slot = renderSlot(
       { component: RailHarness },

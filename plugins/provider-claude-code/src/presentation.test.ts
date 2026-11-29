@@ -280,7 +280,7 @@ describe("claude item presentation", () => {
     ]);
   });
 
-  it("emits a pult-injected tool call as server:pult with the definition's presentation", () => {
+  it("emits a Pult-injected tool call as server:pult with the definition's presentation", () => {
     const translator = createClaudeDeltaTranslator({
       sandboxEnabled: false,
       commandDescriptionsEnabled: false,

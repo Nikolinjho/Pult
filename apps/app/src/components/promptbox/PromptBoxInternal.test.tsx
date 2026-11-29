@@ -6006,13 +6006,13 @@ describe("ComposerBox prompt actions", () => {
 
     await selectPromptAction("Plugin");
     await waitFor(() =>
-      expect(latestValue(changes)).toBe("Create a new pult plugin that wraps CI"),
+      expect(latestValue(changes)).toBe("Create a new Pult plugin that wraps CI"),
     );
     expect(latestChange(changes)?.mentions).toEqual([]);
 
     await selectPromptAction("Plugin");
 
-    expect(latestValue(changes)).toBe("Create a new pult plugin that wraps CI");
+    expect(latestValue(changes)).toBe("Create a new Pult plugin that wraps CI");
   });
 
   it("pastes prompt action command tokens as plan and goal pills", async () => {

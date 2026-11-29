@@ -2135,7 +2135,7 @@ describe("Pult tasks CLI", () => {
     expect(result).toEqual({
       exitCode: 1,
       stdout: "",
-      stderr: 'Task project "Unlinked CLI" is not linked to a pult project\n',
+      stderr: 'Task project "Unlinked CLI" is not linked to a Pult project\n',
     });
     const aliased = await harness.runCli([
       "delegate",
@@ -2144,7 +2144,7 @@ describe("Pult tasks CLI", () => {
       "CLI worker",
     ]);
     expect(aliased.stderr).toBe(
-      'Task project "Unlinked CLI" is not linked to a pult project\n',
+      'Task project "Unlinked CLI" is not linked to a Pult project\n',
     );
     expect(harness.sdk.callsTo("threads.spawn")).toEqual([]);
 
@@ -2329,7 +2329,7 @@ describe("Pult tasks CLI", () => {
     expect(unknownPultProject.stderr).toContain(
       "project not found: proj_unknown",
     );
-    expect(unknownPultProject.stderr).toContain("is a pult project id");
+    expect(unknownPultProject.stderr).toContain("is a Pult project id");
     expect(unknownPultProject.stderr).toContain("pult tasks project list");
 
     const linkedPultProject = await harness.runCli([
@@ -2343,7 +2343,7 @@ describe("Pult tasks CLI", () => {
       ok: false,
       error: {
         code: "project_not_found",
-        hint: "proj_linked is a pult project id; its tracker project is LINK — re-run with --project LINK",
+        hint: "proj_linked is a Pult project id; its tracker project is LINK — re-run with --project LINK",
       },
     });
 

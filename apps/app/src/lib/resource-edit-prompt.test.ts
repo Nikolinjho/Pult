@@ -12,7 +12,7 @@ describe("resource edit thread prompts", () => {
         path: "/Users/me/plugins/pattern-atlas",
       }),
     ).toBe(
-      'Edit the pult plugin "Pattern Atlas" at /Users/me/plugins/pattern-atlas. I want to ',
+      'Edit the Pult plugin "Pattern Atlas" at /Users/me/plugins/pattern-atlas. I want to ',
     );
     expect(
       buildSkillEditThreadPrompt({
@@ -21,7 +21,7 @@ describe("resource edit thread prompts", () => {
         path: "/Users/me/.pult/skills/review-pr/SKILL.md",
       }),
     ).toBe(
-      'Edit the pult skill "Review PR" (ID skill_abc123) at /Users/me/.pult/skills/review-pr/SKILL.md. Inspect it with pult skill show skill_abc123 --json and pass that revision to pult skill update when saving. I want to ',
+      'Edit the Pult skill "Review PR" (ID skill_abc123) at /Users/me/.pult/skills/review-pr/SKILL.md. Inspect it with pult skill show skill_abc123 --json and pass that revision to pult skill update when saving. I want to ',
     );
   });
 });

@@ -584,7 +584,7 @@ describe("delegation seed prompt", () => {
       ## Project context
 
       - Name: Tasks plugin
-      - Linked pult project: proj_tasks
+      - Linked Pult project: proj_tasks
 
       ## Sub-tasks
 

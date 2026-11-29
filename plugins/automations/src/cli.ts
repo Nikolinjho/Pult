@@ -51,7 +51,7 @@ const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
 
 const DESCRIPTION = `Automations run agent prompts or server-side scripts on a schedule.
 
-Scripts run on the pult server host. New standard-project scripts use the
+Scripts run on the Pult server host. New standard-project scripts use the
 project source on that host when one exists; Personal and projects without a
 server-host source run in the plugin's shared script storage directory.
 Existing scripts without a saved policy also run there. Select
@@ -204,7 +204,7 @@ const SCRIPT_OPTIONS = {
     type: "string",
     placeholder: "automation-storage|project|path",
     description:
-      "Where the script runs: automation-storage, project, or an absolute path on the pult server host",
+      "Where the script runs: automation-storage, project, or an absolute path on the Pult server host",
   },
 } as const;
 
@@ -366,7 +366,7 @@ function parseScriptWorkingDirectory(
   }
   if (isAbsolute(value)) return { type: "path", path: value };
   throw cliError(
-    "Invalid --working-directory. Expected automation-storage, project, or an absolute path on the pult server host.",
+    "Invalid --working-directory. Expected automation-storage, project, or an absolute path on the Pult server host.",
     "invalid_value",
   );
 }

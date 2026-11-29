@@ -5,7 +5,7 @@ import {
 } from "./provider-commands.js";
 
 describe("toProviderCommandsState", () => {
-  it("hides pult-managed, terminal-only, internal, and pult-injected commands", () => {
+  it("hides Pult-managed, terminal-only, internal, and Pult-injected commands", () => {
     const state = toProviderCommandsState(
       [
         "model",

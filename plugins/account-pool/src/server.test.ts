@@ -7892,7 +7892,7 @@ describe("Account Pool nested proxy", () => {
       name,
       value: "",
       reason:
-        "Account Pooler is isolated from the parent pult server's pool on this instance",
+        "Account Pooler is isolated from the parent Pult server's pool on this instance",
     }));
 
   it.each([

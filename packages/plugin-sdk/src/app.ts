@@ -94,7 +94,7 @@ function runtimeComponent<Name extends keyof PluginSdkApp>(
     const react = runtimeHost()?.react;
     if (react === undefined) {
       throw new Error(
-        `@pult/plugin-sdk/app: ${name} needs React on the pult plugin runtime. In tests, call installTestPluginRuntime() from @pult/plugin-sdk/testing/app first.`,
+        `@pult/plugin-sdk/app: ${name} needs React on the Pult plugin runtime. In tests, call installTestPluginRuntime() from @pult/plugin-sdk/testing/app first.`,
       );
     }
     return react.createElement(runtimeMember(name), props);

@@ -38,7 +38,7 @@ import type { CodexDeviceLogin } from "./codex-device-login.js";
 const DESCRIPTION = [
   "Accounts run sequentially by priority, then order added. The current fallback stays active until unavailable.",
   "switchThreshold is a preference, not a cutoff: new conversations go to accounts below it first, existing conversations keep their account past it, and accounts at or above it keep serving until the provider refuses them. Status shows exhausted only for an account the provider refused.",
-  "When this pult server runs inside another pult server's thread, parent proxy routes its pooled traffic through that parent; isolate neutralises the inherited routing.",
+  "When this Pult server runs inside another Pult server's thread, parent proxy routes its pooled traffic through that parent; isolate neutralises the inherited routing.",
   "Reorder includes every account for the provider and changes the next failover sequence; existing conversations stay pinned.",
 ].join("\n");
 
@@ -187,7 +187,7 @@ function formatConfig(config: AccountPoolConfig): string {
 
 function formatParent(parent: PoolStatus["parent"]): string {
   if (parent === null) {
-    return "No parent pult server Account Pooler was detected for this instance.";
+    return "No parent Pult server Account Pooler was detected for this instance.";
   }
   return [
     `parent: ${parent.baseUrl}`,
@@ -751,7 +751,7 @@ export function registerPoolCli(
         }),
         parent: cliCommand({
           summary:
-            "Show or set how this instance uses a parent pult server's Account Pooler",
+            "Show or set how this instance uses a parent Pult server's Account Pooler",
           positionals: [
             {
               name: "mode",

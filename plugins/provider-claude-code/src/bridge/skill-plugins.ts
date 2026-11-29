@@ -76,7 +76,7 @@ export function ensureClaudeSkillPlugin(args: {
     name,
     version: "0.1.0",
     description: `Skills injected by Pult (${args.root.id}).`,
-    author: { name: "pult" },
+    author: { name: "Pult" },
     skills: "./skills",
   };
   writeFileSync(

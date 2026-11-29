@@ -3292,13 +3292,13 @@ export interface ExperimentalComposerRootProps {
   menuOpen?: boolean;
 }
 
-/** The thread a pult thread link names, before it is resolved. */
+/** The thread a Pult thread link names, before it is resolved. */
 export interface ExperimentalComposerThreadLinkTarget {
   threadId: string;
   projectId: string;
 }
 
-/** A thread a pasted pult thread link resolved to. */
+/** A thread a pasted Pult thread link resolved to. */
 export interface ExperimentalComposerThreadLink extends ExperimentalComposerThreadLinkTarget {
   label: string;
 }
@@ -3321,7 +3321,7 @@ export interface ExperimentalMessageClipboardPayload {
   imageUrl: string;
 }
 
-/** pult thread links in the composer, from `experimental_useComposerRenderer().threadLinks`. */
+/** Pult thread links in the composer, from `experimental_useComposerRenderer().threadLinks`. */
 export interface ExperimentalComposerThreadLinks {
   /**
    * The thread `url` links to when it is a thread link of this Pult, or null.
@@ -4381,7 +4381,7 @@ export interface PluginSettingsState {
   isLoading: boolean;
 }
 
-/** State of the app's shared realtime connection to the pult server. */
+/** State of the app's shared realtime connection to the Pult server. */
 export type PluginRealtimeConnectionState =
   | "connecting"
   | "connected"
@@ -5752,7 +5752,7 @@ export interface ExperimentalRpcMutationState<
 }
 
 /**
- * A pult server this client can switch to (see
+ * A Pult server this client can switch to (see
  * {@link PluginSdkApp.experimental_useServers}).
  */
 export interface ExperimentalServer {

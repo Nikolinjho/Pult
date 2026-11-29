@@ -10,7 +10,7 @@
  * `BbPluginApi`/`@pult/domain` types.
  *
  * Curated by hand, never `export *`. The list below is the surface Pult promises
- * bridge authors; a name that is not here is pult-internal and may move. It is
+ * bridge authors; a name that is not here is Pult-internal and may move. It is
  * grouped the way a bridge consumes it:
  *
  *   1. the bridge entry contract (how a module declares itself a bridge),

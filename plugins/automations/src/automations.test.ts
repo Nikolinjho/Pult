@@ -1309,7 +1309,7 @@ describe("automation service", () => {
             workingDirectory: { type: "path", path: "relative/path" },
           },
         }),
-      ).rejects.toThrow("absolute path on the pult server host");
+      ).rejects.toThrow("absolute path on the Pult server host");
       await expect(
         service.update({
           projectId: "proj_test",
@@ -2602,7 +2602,7 @@ describe("script project context", () => {
       });
       expect(result.closed).toMatchObject({
         status: "failed",
-        error: "Project proj_test has no source on the pult server host",
+        error: "Project proj_test has no source on the Pult server host",
       });
     } finally {
       await rm(remoteProjectDir, { recursive: true, force: true });
@@ -2618,7 +2618,7 @@ describe("script project context", () => {
     });
     expect(result.closed).toMatchObject({
       status: "failed",
-      error: "Project proj_test has no source on the pult server host",
+      error: "Project proj_test has no source on the Pult server host",
     });
   });
 

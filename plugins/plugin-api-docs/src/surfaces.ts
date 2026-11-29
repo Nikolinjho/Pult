@@ -471,7 +471,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
           "Add a row to a thread's Info tab details, or a section below them. With this, a plugin can:",
         bullets: [
           "Show plugin state for the thread beside Project, Environment, Branch, and Pull request",
-          'List related items in a section with pult\'s heading, count, collapse, and "N more" list',
+          'List related items in a section with Pult\'s heading, count, collapse, and "N more" list',
           "Sit at any position among Pult's own rows and sections, which use the same slots",
         ],
         apiSymbols: [
@@ -1163,7 +1163,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
         tagline: "Supervised services and cron schedules",
         title: "Background work",
         summary:
-          "Run code on the pult server when no window is open. With this, a plugin can:",
+          "Run code on the Pult server when no window is open. With this, a plugin can:",
         bullets: [
           "Keep services running, with automatic restarts after a failure",
           "Run jobs on a cron schedule",
@@ -1438,7 +1438,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
         tagline: "Connect machines to their server",
         title: "Machine server access",
         summary:
-          "Provide the connection machines use to reach their pult server. With this, a plugin can:",
+          "Provide the connection machines use to reach their Pult server. With this, a plugin can:",
         bullets: [
           "Give new machines what they need to enroll, such as a tunnel URL",
           "Appear as a choice in Machines settings and manual setup",
@@ -1620,7 +1620,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
         tagline: "Namespaced KV plus your own SQLite",
         title: "Storage",
         summary:
-          "Use storage on the pult server that only your plugin can see. With this, a plugin can:",
+          "Use storage on the Pult server that only your plugin can see. With this, a plugin can:",
         bullets: [
           "Keep small values such as flags and cursors in a key-value store",
           "Get its own SQLite database with migrations",
@@ -1879,7 +1879,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
         summary:
           "Use test harnesses that run without Pult. With this, a plugin can:",
         bullets: [
-          "Test server code against an in-process fake pult server",
+          "Test server code against an in-process fake Pult server",
           "Render UI slots under vitest",
           "Drive host workers without a machine",
         ],

@@ -302,7 +302,7 @@ async function runScript(
     );
     if (workingDir === null) {
       throw new Error(
-        `Project ${args.automation.projectId} has no source on the pult server host`,
+        `Project ${args.automation.projectId} has no source on the Pult server host`,
       );
     }
     const result = await executeStoredScript({

@@ -316,7 +316,7 @@ export function createAccountPoolPlugin(
         name,
         value: "",
         reason:
-          "Account Pooler is isolated from the parent pult server's pool on this instance",
+          "Account Pooler is isolated from the parent Pult server's pool on this instance",
       }));
     const contributeFor =
       (
@@ -361,7 +361,7 @@ export function createAccountPoolPlugin(
             statusMessage:
               proxyingParent() === null
                 ? "Credentials are provided by the Account Pooler hub."
-                : "Credentials are proxied to the parent pult server's Account Pooler.",
+                : "Credentials are proxied to the parent Pult server's Account Pooler.",
           }
         : null;
     pult.providers.experimental_contributeEnv(

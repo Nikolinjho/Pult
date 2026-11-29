@@ -4,7 +4,7 @@
  * The Agent Client Protocol (https://agentclientprotocol.com) is one wire
  * protocol spoken by many agents, so Pult runs all of them through one generic
  * bridge: the agent to launch arrives per command in the provider options,
- * and nothing in the bridge is pult-first-party. A plugin that wants to add an
+ * and nothing in the bridge is Pult-first-party. A plugin that wants to add an
  * ACP agent re-exports the bridge from its `pult.host` artifact and registers
  * its providers as any other plugin does:
  *

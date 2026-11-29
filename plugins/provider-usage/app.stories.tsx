@@ -386,7 +386,7 @@ function FooterPreview({ scenario }: { scenario: ScenarioName }) {
 
 const descriptions: Record<ScenarioName, string> = {
   healthy: "Multiple pooled accounts with provider grouping and quota badges.",
-  live: "Usage captured from a real pult server, with emails anonymized.",
+  live: "Usage captured from a real Pult server, with emails anonymized.",
   mixedPool:
     "Six pooled accounts across providers with two windows and sign-in states.",
   emptyPool: "Account Pooler is enabled and selectable but has no accounts.",

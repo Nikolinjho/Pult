@@ -37,7 +37,7 @@ export interface CommandSearchMatch {
 export class CommandIndexUnavailableError extends Error {
   constructor() {
     super(
-      "The pult CLI on this pult server did not return its command index (`pult guide commands --json`), so the `read` and `search` tools are unavailable. Update Pult on that machine.",
+      "The pult CLI on this Pult server did not return its command index (`pult guide commands --json`), so the `read` and `search` tools are unavailable. Update Pult on that machine.",
     );
     this.name = "CommandIndexUnavailableError";
   }

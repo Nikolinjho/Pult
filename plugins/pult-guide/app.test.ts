@@ -25,7 +25,7 @@ describe("withCreatePluginPrompt", () => {
 
     const next = withCreatePluginPrompt(draft);
 
-    expect(next.text).toBe("Create a new pult plugin that wraps @spec");
+    expect(next.text).toBe("Create a new Pult plugin that wraps @spec");
     expect(next.mentions).toEqual([
       { kind: "project", projectId: "p", label: "spec", from: 36, to: 41 },
     ]);

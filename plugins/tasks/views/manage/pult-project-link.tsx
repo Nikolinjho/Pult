@@ -29,7 +29,7 @@ export function PultProjectLinkPicker({
       value={value ?? NO_LINK}
       onValueChange={(next) => onChange(next === NO_LINK ? null : next)}
     >
-      <SelectTrigger aria-label="Linked pult project" className="h-8">
+      <SelectTrigger aria-label="Linked Pult project" className="h-8">
         <SelectValue>
           {pultProjects.find((project) => project.id === value)?.name ??
             unavailableSelection ??

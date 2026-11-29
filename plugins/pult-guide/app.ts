@@ -4,7 +4,7 @@ import {
   type ComposerDraftSnapshot,
 } from "@pult/plugin-sdk/app";
 
-const CREATE_PLUGIN_PROMPT = "Create a new pult plugin that ";
+const CREATE_PLUGIN_PROMPT = "Create a new Pult plugin that ";
 
 export function withCreatePluginPrompt(
   draft: ComposerDraftSnapshot,

@@ -640,7 +640,7 @@ function SlideTitle({
       {parts.map((part, index) => (
         <Fragment key={index}>
           {index > 0
-            ? (brandMark ?? <span className="font-bold italic">pult</span>)
+            ? (brandMark ?? <span className="font-bold italic">Pult</span>)
             : null}
           {part}
         </Fragment>

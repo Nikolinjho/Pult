@@ -74,7 +74,7 @@ describe("uploadWithinPromptAttachmentLimit", () => {
   it.each([
     [400, "HEIC images are not supported."],
     [413, "Request body exceeds the server limit"],
-  ])("keeps the pult server's own %s reason", async (status, message) => {
+  ])("keeps the Pult server's own %s reason", async (status, message) => {
     const { result } = uploadThrough(sizedFile("clip.mp4", 4), () =>
       Response.json({ code: "invalid_request", message }, { status }),
     );

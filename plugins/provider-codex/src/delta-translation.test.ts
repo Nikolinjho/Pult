@@ -908,7 +908,7 @@ describe("codex item translation", () => {
     );
   });
 
-  it("stamps pult-injected tool calls with server Pult and the definition's presentation", () => {
+  it("stamps Pult-injected tool calls with server Pult and the definition's presentation", () => {
     const harness = createHarness();
     harness.translator.configureInjectedTools([
       {

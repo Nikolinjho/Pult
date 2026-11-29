@@ -190,7 +190,7 @@ async function runRequest(
   ctx: PluginCliContext,
 ): Promise<PluginCliResult> {
   if (!ctx.threadId)
-    cliError("pult secret request must run from a pult thread.", "missing_thread");
+    cliError("pult secret request must run from a Pult thread.", "missing_thread");
   if (!ctx.cwd) {
     cliError(
       "pult secret request requires the invoking working directory.",

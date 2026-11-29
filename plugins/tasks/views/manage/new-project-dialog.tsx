@@ -265,8 +265,8 @@ export function NewProjectDialog({
             ) : null}
           </Field>
           <Field
-            label="Linked pult project"
-            hint="Optional. Linking a pult project enables dispatching to agents."
+            label="Linked Pult project"
+            hint="Optional. Linking a Pult project enables dispatching to agents."
           >
             <PultProjectLinkPicker
               value={linkedPultProjectId}

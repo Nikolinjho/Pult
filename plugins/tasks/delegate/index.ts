@@ -106,7 +106,7 @@ export function buildSeedPrompt(input: SeedPromptInput): string {
     ),
     markdownSection(
       "Project context",
-      `- Name: ${input.project.name}\n- Linked pult project: ${input.project.linkedPultProjectId ?? "Not linked"}`,
+      `- Name: ${input.project.name}\n- Linked Pult project: ${input.project.linkedPultProjectId ?? "Not linked"}`,
     ),
     markdownSection("Sub-tasks", formatSubtasks(input.subtasks)),
     markdownSection("Attachments", formatAttachments(input.attachments)),
@@ -163,7 +163,7 @@ function requireLinkedPultProject(project: Project): string {
   if (project.linkedPultProjectId) return project.linkedPultProjectId;
   throw new DelegationError(
     "project_not_linked",
-    `Task project "${project.name}" is not linked to a pult project`,
+    `Task project "${project.name}" is not linked to a Pult project`,
   );
 }
 

@@ -162,7 +162,7 @@ const SHIM_NAMESPACE = "pult-plugin-runtime-shim";
 
 const RETIRED_PLUGIN_SDK_APP_EXPORTS: Readonly<Record<string, string>> = {
   experimental_useSidebarThreadPullRequest:
-    'Render <experimental_ThreadRowMetadata thread={thread} /> in the row to draw pult\'s pull request badge, or read pull requests from the GitHub PR Status plugin: experimental_useRpcKeyedQuery({ pluginId: "pult--github-pr-status", contract, method: "pullRequests", keys: [thread.environment.id] }). See "Migrating from experimental_useSidebarThreadPullRequest" in the pult-plugin-authoring skill.',
+    'Render <experimental_ThreadRowMetadata thread={thread} /> in the row to draw Pult\'s pull request badge, or read pull requests from the GitHub PR Status plugin: experimental_useRpcKeyedQuery({ pluginId: "pult--github-pr-status", contract, method: "pullRequests", keys: [thread.environment.id] }). See "Migrating from experimental_useSidebarThreadPullRequest" in the pult-plugin-authoring skill.',
 };
 
 const NAMED_IMPORT_PATTERN =

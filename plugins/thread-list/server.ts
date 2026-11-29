@@ -310,7 +310,7 @@ export default async function threadListPlugin(pult: BbPluginApi) {
   const { migrated } = await migrateFromUiPreferences(pult);
   if (migrated.length > 0) {
     pult.log.info(
-      `migrated sidebar preferences from pult settings: ${migrated.join(", ")}`,
+      `migrated sidebar preferences from Pult settings: ${migrated.join(", ")}`,
     );
   }
 }

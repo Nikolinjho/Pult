@@ -532,7 +532,7 @@ describe("Tasks RPC domain API", () => {
     await harness.dispose();
   });
 
-  it("lists pult workspace projects as id/name options", async () => {
+  it("lists Pult workspace projects as id/name options", async () => {
     const { pult, harness } = createFakePluginHost({
       pluginId: "tasks",
       sdk: {

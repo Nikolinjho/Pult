@@ -74,7 +74,7 @@ const PROJECT_OPTION = {
   type: "string",
   placeholder: "prefix-or-id",
   description:
-    "Tracker project prefix or id such as ABC, never a pult project id (proj_...); run pult tasks project list",
+    "Tracker project prefix or id such as ABC, never a Pult project id (proj_...); run pult tasks project list",
 } as const;
 
 const REQUIRED_PROJECT_OPTION = {
@@ -278,9 +278,9 @@ function pultProjectIdHint(
   );
   const first = linked[0];
   if (linked.length === 1 && first) {
-    return `${address} is a pult project id; its tracker project is ${first.prefix} — re-run with --project ${first.prefix}`;
+    return `${address} is a Pult project id; its tracker project is ${first.prefix} — re-run with --project ${first.prefix}`;
   }
-  return `${address} is a pult project id, but --project takes a tracker project prefix or id; run pult tasks project list`;
+  return `${address} is a Pult project id, but --project takes a tracker project prefix or id; run pult tasks project list`;
 }
 
 async function resolveProject(
@@ -686,7 +686,7 @@ export function registerTasksCli(
       summary:
         "Create and manage task-tracker projects, tasks, labels, and comments",
       description:
-        "Tasks are addressed by key (ABC-12) or ULID. --project takes a tracker project prefix or id, never a pult project id (proj_...).",
+        "Tasks are addressed by key (ABC-12) or ULID. --project takes a tracker project prefix or id, never a Pult project id (proj_...).",
       commands: {
         status: cliCommand({
           summary: "Show the Tasks plugin name and version",
@@ -737,7 +737,7 @@ export function registerTasksCli(
               placeholder: "proj_id",
               aliases: ["pult-project", "link-project"],
               description:
-                "pult project id (proj_...) whose threads track this tracker project",
+                "Pult project id (proj_...) whose threads track this tracker project",
             },
             color: {
               type: "string",
@@ -851,11 +851,11 @@ export function registerTasksCli(
               type: "string",
               placeholder: "proj_id",
               aliases: ["pult-project", "link-project"],
-              description: "pult project id (proj_...) to link",
+              description: "Pult project id (proj_...) to link",
             },
             "unlink-pult-project": {
               type: "boolean",
-              description: "Remove the pult project link",
+              description: "Remove the Pult project link",
             },
             "rename-prefix": {
               type: "string",

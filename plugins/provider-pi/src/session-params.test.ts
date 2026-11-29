@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildPiSessionParams } from "./session-params.js";
 
 describe("buildPiSessionParams", () => {
-  it("injects the pult thread id into the shell env and drops invalid keys", () => {
+  it("injects the Pult thread id into the shell env and drops invalid keys", () => {
     expect(
       buildPiSessionParams({
         threadId: "pult-thread-1",
