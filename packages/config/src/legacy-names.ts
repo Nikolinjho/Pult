@@ -8,6 +8,9 @@ export const LEGACY_DB_FILE_NAMES = [
   "bb.db-shm",
 ] as const;
 export const LEGACY_RUNTIME_FILE_NAME = "bb-app-runtime.json";
+export const LEGACY_PLUGIN_TOOLCHAIN_MARKER_FILE_NAME = ".bb-toolchain.json";
+export const LEGACY_REGISTRY_SKILL_PROVENANCE_FILE_NAME =
+  ".bb-registry-skill.json";
 export const LEGACY_BUILTIN_PLUGIN_PREFIX = "bb--";
 export const LEGACY_EXTENSION_KIND_PREFIX = "bb/";
 export const LEGACY_GUIDE_PLUGIN_ID = "bb-guide";

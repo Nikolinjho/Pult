@@ -1,8 +1,16 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { tmpdir } from "node:os";
 import { basename, join, sep } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { LEGACY_PLUGIN_TOOLCHAIN_MARKER_FILE_NAME } from "@pult/config/legacy-names";
 import { buildPluginApp } from "./build-plugin-app.js";
 import {
   PLUGIN_TOOLCHAIN_PINS,
@@ -46,6 +54,71 @@ describe("plugin build toolchain", () => {
         () => false,
       ),
     ).toBe(false);
+  });
+
+  describe("каталог тулчейна от прошлой версии", () => {
+    const legacyPins = Object.entries(PLUGIN_TOOLCHAIN_PINS)
+      .map(([name, version]) => `${name}@${version}`)
+      .sort()
+      .join(",");
+
+    async function writeInstalledToolchain(
+      dir: string,
+      marker: { fileName: string; pins: string },
+    ): Promise<void> {
+      for (const [name, version] of Object.entries(PLUGIN_TOOLCHAIN_PINS)) {
+        const packageDir = join(dir, "node_modules", name);
+        await mkdir(packageDir, { recursive: true });
+        await writeFile(
+          join(packageDir, "package.json"),
+          JSON.stringify({ name, version, main: "index.js" }),
+        );
+        await writeFile(join(packageDir, "index.js"), "module.exports = {};\n");
+      }
+      await writeFile(
+        join(dir, marker.fileName),
+        `${JSON.stringify({ pins: marker.pins })}\n`,
+      );
+    }
+
+    it("считает установленным каталог только со старым маркером и верными пинами, не запуская npm install", async () => {
+      const realBaseDir = await realpath(baseDir);
+      const dir = toolchainCacheDir(realBaseDir);
+      await writeInstalledToolchain(dir, {
+        fileName: LEGACY_PLUGIN_TOOLCHAIN_MARKER_FILE_NAME,
+        pins: legacyPins,
+      });
+
+      const toolchain = await resolvePluginBuildToolchain(realBaseDir, {
+        ignoreLocal: true,
+        onFetchStart: () => {
+          throw new Error("npm install started for an installed toolchain");
+        },
+      });
+
+      expect(toolchain.esbuild).toBe(
+        pathToFileURL(join(dir, "node_modules", "esbuild", "index.js")).href,
+      );
+      expect(toolchain.tailwindCssDir).toBe(
+        join(dir, "node_modules", "tailwindcss"),
+      );
+    });
+
+    it("не доверяет старому маркеру с чужими пинами", async () => {
+      await writeInstalledToolchain(toolchainCacheDir(baseDir), {
+        fileName: LEGACY_PLUGIN_TOOLCHAIN_MARKER_FILE_NAME,
+        pins: "esbuild@0.0.0",
+      });
+
+      await expect(
+        resolvePluginBuildToolchain(baseDir, {
+          ignoreLocal: true,
+          onFetchStart: () => {
+            throw new Error("fetch requested");
+          },
+        }),
+      ).rejects.toThrow("fetch requested");
+    });
   });
 
   describe("fetched toolchain", () => {

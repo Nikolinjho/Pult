@@ -1,3 +1,4 @@
+import { LEGACY_PLUGIN_TOOLCHAIN_MARKER_FILE_NAME } from "@pult/config/legacy-names";
 import {
   execHostFile,
   omitNpmScriptPolicyEnv,
@@ -11,6 +12,12 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const run = execHostFile;
+
+const TOOLCHAIN_MARKER_FILE_NAME = ".pult-toolchain.json";
+const TOOLCHAIN_MARKER_FILE_NAMES = [
+  TOOLCHAIN_MARKER_FILE_NAME,
+  LEGACY_PLUGIN_TOOLCHAIN_MARKER_FILE_NAME,
+] as const;
 
 export const NODE_ESM_REQUIRE_BANNER = [
   'import { createRequire as __createRequire } from "node:module";',
@@ -116,21 +123,30 @@ function resolveLocalToolchain(): PluginBuildToolchain | null {
   return toolchainFrom(createRequire(import.meta.url));
 }
 
-async function isInstalled(dir: string): Promise<boolean> {
+async function hasMarkerForPins(
+  dir: string,
+  markerFileName: string,
+): Promise<boolean> {
   try {
-    const raw = await readFile(join(dir, ".pult-toolchain.json"), "utf8");
+    const raw = await readFile(join(dir, markerFileName), "utf8");
     const parsed: unknown = JSON.parse(raw);
-    if (
-      typeof parsed !== "object" ||
-      parsed === null ||
-      (parsed as { pins?: unknown }).pins !== pinKey()
-    ) {
-      return false;
-    }
+    return (
+      typeof parsed === "object" &&
+      parsed !== null &&
+      (parsed as { pins?: unknown }).pins === pinKey()
+    );
   } catch {
     return false;
   }
-  return toolchainFrom(createRequire(join(dir, "noop.js"))) !== null;
+}
+
+async function isInstalled(dir: string): Promise<boolean> {
+  for (const markerFileName of TOOLCHAIN_MARKER_FILE_NAMES) {
+    if (await hasMarkerForPins(dir, markerFileName)) {
+      return toolchainFrom(createRequire(join(dir, "noop.js"))) !== null;
+    }
+  }
+  return false;
 }
 
 export async function resolvePluginBuildToolchain(
@@ -188,7 +204,7 @@ export async function resolvePluginBuildToolchain(
       );
     }
     await writeFile(
-      join(staging, ".pult-toolchain.json"),
+      join(staging, TOOLCHAIN_MARKER_FILE_NAME),
       `${JSON.stringify({ pins: pinKey() }, null, 2)}\n`,
     );
     await mkdir(dirname(dir), { recursive: true });
