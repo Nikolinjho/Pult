@@ -8,7 +8,10 @@ import {
   SidebarMenu,
   SidebarProvider,
 } from "@/components/ui/sidebar";
-import { systemVersionQueryKey } from "@/hooks/queries/query-keys";
+import {
+  systemVersionQueryKey,
+  uiPreferencesQueryKey,
+} from "@/hooks/queries/query-keys";
 import { appUpdateToastShownVersionAtom } from "./app-update-notice-preferences";
 import { AppUpdateToastHost } from "./AppUpdateToastHost";
 import { SidebarUpdateNotice } from "./SidebarUpdateNotice";
@@ -18,26 +21,27 @@ export default { title: "sidebar/Update notice" };
 function makeVersion(latest: string): SystemVersionResponse {
   return {
     currentCommit: null,
-    installKind: "npm",
-    currentVersion: "0.40.0",
+    installKind: "source",
+    currentVersion: "0.51.0",
     latestVersion: latest,
     source: "github",
-    releaseUrl: `https://github.com/pult/releases/tag/v${latest}`,
+    releaseUrl: `https://github.com/get-pult/pult/releases/tag/v${latest}`,
     updateAvailable: true,
     isDevelopment: false,
-    upgradeCommand: `npm install -g @get-pult/pult@${latest}`,
+    upgradeCommand: `git fetch --tags && git checkout v${latest} && node scripts/reinstall-pult.mjs`,
   };
 }
 
 function UpdateNoticeStage({ withToast }: { withToast: boolean }) {
   const queryClient = useQueryClient();
   const setShown = useSetAtom(appUpdateToastShownVersionAtom);
-  const [latest, setLatest] = useState("0.41.0");
+  const [latest, setLatest] = useState("0.52.0");
   const [seededVersion, setSeededVersion] = useState<string | null>(null);
   const ready = seededVersion === latest;
 
   useEffect(() => {
     setShown(null);
+    queryClient.setQueryData(uiPreferencesQueryKey(), { preferences: {} });
     queryClient.setQueryData(systemVersionQueryKey(), makeVersion(latest));
     queueMicrotask(() => setSeededVersion(latest));
   }, [latest, queryClient, setShown]);
@@ -55,8 +59,8 @@ function UpdateNoticeStage({ withToast }: { withToast: boolean }) {
         {ready && withToast ? <AppUpdateToastHost /> : null}
       </SidebarProvider>
       <div className="flex gap-2">
-        <Button variant="outline" onClick={() => setLatest("0.42.0")}>
-          Выйдет 0.42.0
+        <Button variant="outline" onClick={() => setLatest("0.53.0")}>
+          Выйдет 0.53.0
         </Button>
       </div>
     </div>

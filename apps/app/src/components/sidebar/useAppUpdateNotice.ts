@@ -1,7 +1,10 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useAtom } from "jotai";
 import { appToast } from "@/components/ui/app-toast";
-import { useSystemVersion } from "@/hooks/queries/system-queries";
+import {
+  useSystemVersion,
+  useUiPreferences,
+} from "@/hooks/queries/system-queries";
 import {
   appUpdateToastId,
   resolveAppUpdateNotice,
@@ -16,8 +19,18 @@ export interface AppUpdateNoticeState {
 
 export function useAppUpdateNotice(): AppUpdateNoticeState {
   const systemVersion = useSystemVersion().data;
-  const [skipped, setSkipped] = useAtom(skippedAppUpdatesAtom);
-  const notice = resolveAppUpdateNotice(systemVersion, skipped);
+  const uiPreferences = useUiPreferences().data;
+  const [localSkipped, setSkipped] = useAtom(skippedAppUpdatesAtom);
+  const loaded = uiPreferences !== undefined;
+  const serverSkipped = uiPreferences?.preferences["sidebar.updates.skipped"];
+  const skipped = useMemo(
+    () => [...new Set([...localSkipped, ...(serverSkipped?.value ?? [])])],
+    [localSkipped, serverSkipped],
+  );
+  const notice = useMemo(
+    () => (loaded ? resolveAppUpdateNotice(systemVersion, skipped) : null),
+    [loaded, systemVersion, skipped],
+  );
   const fingerprint = notice?.fingerprint ?? null;
   const version = notice?.version ?? null;
 

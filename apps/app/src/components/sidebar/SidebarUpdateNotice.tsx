@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@pult/shared-ui/button";
 import { Icon } from "@pult/shared-ui/icon";
 import { cn } from "@pult/shared-ui/lib/utils";
@@ -49,6 +49,7 @@ export function SidebarUpdateBadge({
   onSkip,
 }: SidebarUpdateBadgeProps) {
   const [open, setOpen] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
   const label = appUpdateBadgeLabel(notice);
   const { releaseUrl } = notice;
   return (
@@ -69,50 +70,53 @@ export function SidebarUpdateBadge({
           align="end"
           sideOffset={8}
           mobileTitle="Обновление"
+          autoFocusRef={cardRef}
           data-testid="sidebar-update-card"
           className={UPDATE_CARD_CLASS}
         >
-          <div className="flex items-center gap-3">
-            <span className="min-w-0 flex-1 truncate text-sm font-medium">
-              {`Pult ${notice.version}`}
-              <span className="font-normal text-muted-foreground">
-                {` · у тебя ${notice.currentVersion}`}
+          <div ref={cardRef} tabIndex={-1} className="outline-none">
+            <div className="flex items-center gap-3">
+              <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                {`Pult ${notice.version}`}
+                <span className="font-normal text-muted-foreground">
+                  {` · у тебя ${notice.currentVersion}`}
+                </span>
               </span>
-            </span>
-            {releaseUrl === null ? null : (
-              <button
-                type="button"
-                className={UPDATE_CARD_LINK_CLASS}
-                onClick={() => openUrlInExternalBrowser(releaseUrl)}
-              >
-                Что нового
-              </button>
-            )}
-          </div>
-          {notice.upgradeCommand === "" ? null : (
-            <div className="relative mt-3">
-              <EventCodeBlock className="pr-9">
-                {notice.upgradeCommand}
-              </EventCodeBlock>
-              <CopyButton
-                text={notice.upgradeCommand}
-                successMessage="Команда скопирована"
-                label="Скопировать команду"
-                className="absolute top-1 right-1"
-              />
+              {releaseUrl === null ? null : (
+                <button
+                  type="button"
+                  className={UPDATE_CARD_LINK_CLASS}
+                  onClick={() => openUrlInExternalBrowser(releaseUrl)}
+                >
+                  Что нового
+                </button>
+              )}
             </div>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-3 h-7 w-full max-md:pointer-coarse:mt-4 max-md:pointer-coarse:h-9"
-            onClick={() => {
-              setOpen(false);
-              onSkip();
-            }}
-          >
-            Пропустить версию
-          </Button>
+            {notice.upgradeCommand === "" ? null : (
+              <div className="relative mt-3">
+                <EventCodeBlock className="pr-9">
+                  {notice.upgradeCommand}
+                </EventCodeBlock>
+                <CopyButton
+                  text={notice.upgradeCommand}
+                  successMessage="Команда скопирована"
+                  label="Скопировать команду"
+                  className="absolute top-1 right-1"
+                />
+              </div>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-3 h-7 w-full max-md:pointer-coarse:mt-4 max-md:pointer-coarse:h-9"
+              onClick={() => {
+                setOpen(false);
+                onSkip();
+              }}
+            >
+              Пропустить версию
+            </Button>
+          </div>
         </PopoverContent>
       </Popover>
     </SidebarMenuItem>

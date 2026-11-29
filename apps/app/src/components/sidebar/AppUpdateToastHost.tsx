@@ -1,9 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useAtom } from "jotai";
 import { appToast } from "@/components/ui/app-toast";
 import { copyToClipboardWithToast } from "@/lib/clipboard";
 import { openUrlInExternalBrowser } from "@/lib/url-open-routing";
 import {
+  appUpdateFingerprint,
   appUpdateToastId,
   type AppUpdateNotice,
 } from "./app-update-notice-model";
@@ -35,30 +36,65 @@ export function AppUpdateToastHost() {
   const [shownVersion, setShownVersion] = useAtom(
     appUpdateToastShownVersionAtom,
   );
+  const toastedVersionRef = useRef<string | null>(null);
   const version = notice?.version ?? null;
+  const currentVersion = notice?.currentVersion ?? null;
+  const releaseUrl = notice?.releaseUrl ?? null;
+  const upgradeCommand = notice?.upgradeCommand ?? null;
   const alreadyShown = shownVersion === version;
 
   useEffect(() => {
-    if (notice === null || alreadyShown) return;
-    setShownVersion(notice.version);
-    appToast.message(`Вышел Pult ${notice.version}`, {
-      id: appUpdateToastId(notice.version),
+    if (version !== null || toastedVersionRef.current === null) {
+      return;
+    }
+    appToast.dismiss(appUpdateToastId(toastedVersionRef.current));
+    toastedVersionRef.current = null;
+  }, [version]);
+
+  useEffect(() => {
+    if (
+      version === null ||
+      currentVersion === null ||
+      upgradeCommand === null ||
+      alreadyShown
+    ) {
+      return;
+    }
+    const notice: AppUpdateNotice = {
+      version,
+      currentVersion,
+      releaseUrl,
+      upgradeCommand,
+      fingerprint: appUpdateFingerprint(version),
+    };
+    toastedVersionRef.current = version;
+    setShownVersion(version);
+    appToast.message(`Вышел Pult ${version}`, {
+      id: appUpdateToastId(version),
       duration: Infinity,
       description: <AppUpdateToastDescription notice={notice} />,
       action:
-        notice.upgradeCommand === ""
+        upgradeCommand === ""
           ? undefined
           : {
               label: "Скопировать команду",
               onClick: () => {
-                void copyToClipboardWithToast(notice.upgradeCommand, {
+                void copyToClipboardWithToast(upgradeCommand, {
                   successMessage: APP_UPDATE_COPIED_MESSAGE,
                 });
               },
             },
       cancel: { label: "Пропустить версию", onClick: skip },
     });
-  }, [notice, alreadyShown, setShownVersion, skip]);
+  }, [
+    version,
+    currentVersion,
+    releaseUrl,
+    upgradeCommand,
+    alreadyShown,
+    setShownVersion,
+    skip,
+  ]);
 
   return null;
 }

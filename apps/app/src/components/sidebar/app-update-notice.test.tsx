@@ -21,6 +21,7 @@ import { SidebarUpdateNotice } from "./SidebarUpdateNotice";
 
 const mocks = vi.hoisted(() => ({
   version: vi.fn(),
+  preferences: vi.fn(),
   message: vi.fn(),
   dismiss: vi.fn(),
   copy: vi.fn(),
@@ -29,6 +30,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/hooks/queries/system-queries", () => ({
   useSystemVersion: mocks.version,
+  useUiPreferences: mocks.preferences,
 }));
 vi.mock("@/components/ui/app-toast", () => ({
   appToast: { message: mocks.message, dismiss: mocks.dismiss },
@@ -41,7 +43,7 @@ vi.mock("@/lib/url-open-routing", () => ({
   openUrlInExternalBrowser: mocks.openExternal,
 }));
 
-const COMMAND = "pult upgrade --to 0.41.0";
+const COMMAND = "pult upgrade --to 0.52.0";
 
 function versionResponse(
   overrides: Partial<SystemVersionResponse> = {},
@@ -50,9 +52,9 @@ function versionResponse(
     currentCommit: null,
     installKind: "npm",
     currentVersion: "0.40.0",
-    latestVersion: "0.41.0",
+    latestVersion: "0.52.0",
     source: "github",
-    releaseUrl: "https://github.com/pult/releases/tag/v0.41.0",
+    releaseUrl: "https://github.com/pult/releases/tag/v0.52.0",
     updateAvailable: true,
     isDevelopment: false,
     upgradeCommand: COMMAND,
@@ -89,6 +91,7 @@ const badge = () => screen.queryByTestId("sidebar-update-badge");
 beforeEach(() => {
   window.localStorage.clear();
   vi.clearAllMocks();
+  mocks.preferences.mockReturnValue({ data: { preferences: {} } });
 });
 
 afterEach(() => {
@@ -109,8 +112,8 @@ describe("тост о новой версии", () => {
         cancel: { label: string };
       },
     ];
-    expect(title).toBe("Вышел Pult 0.41.0");
-    expect(options.id).toBe("app-update-0.41.0");
+    expect(title).toBe("Вышел Pult 0.52.0");
+    expect(options.id).toBe("app-update-0.52.0");
     expect(options.duration).toBe(Infinity);
     expect(options.action.label).toBe("Скопировать команду");
     expect(options.cancel.label).toBe("Пропустить версию");
@@ -130,7 +133,7 @@ describe("тост о новой версии", () => {
   it("не показывается, если версия уже была пропущена", () => {
     setVersion(versionResponse());
     const store = createStore();
-    store.set(skippedAppUpdatesAtom, ["pult:0.41.0"]);
+    store.set(skippedAppUpdatesAtom, ["pult:0.52.0"]);
     renderNotice(store);
     expect(mocks.message).not.toHaveBeenCalled();
   });
@@ -138,7 +141,7 @@ describe("тост о новой версии", () => {
   it("не показывается, если тост для этой версии уже был показан", () => {
     setVersion(versionResponse());
     const store = createStore();
-    store.set(appUpdateToastShownVersionAtom, "0.41.0");
+    store.set(appUpdateToastShownVersionAtom, "0.52.0");
     renderNotice(store);
     expect(mocks.message).not.toHaveBeenCalled();
     expect(badge()).not.toBeNull();
@@ -149,7 +152,7 @@ describe("тост о новой версии", () => {
     renderNotice();
     expect(
       window.localStorage.getItem("pult.appUpdate.toastShownVersion"),
-    ).toBe('"0.41.0"');
+    ).toBe('"0.52.0"');
   });
 
   it("показывается заново для более новой версии", () => {
@@ -193,13 +196,13 @@ describe("тост о новой версии", () => {
     };
     act(() => options.cancel.onClick());
     expect(badge()).toBeNull();
-    expect(store.get(skippedAppUpdatesAtom)).toEqual(["pult:0.41.0"]);
+    expect(store.get(skippedAppUpdatesAtom)).toEqual(["pult:0.52.0"]);
   });
 
   it("запоминает версию, для которой тост уже показан", () => {
     setVersion(versionResponse());
     const { store } = renderNotice();
-    expect(store.get(appUpdateToastShownVersionAtom)).toBe("0.41.0");
+    expect(store.get(appUpdateToastShownVersionAtom)).toBe("0.52.0");
   });
 });
 
@@ -208,15 +211,15 @@ describe("значок в футере сайдбара", () => {
     setVersion(versionResponse());
     renderNotice();
     const trigger = screen.getByTestId("sidebar-update-badge");
-    expect(trigger.textContent).toContain("Обновление 0.41.0");
+    expect(trigger.textContent).toContain("Обновление 0.52.0");
     fireEvent.click(trigger);
     const card = screen.getByTestId("sidebar-update-card");
-    expect(card.textContent).toContain("Pult 0.41.0");
+    expect(card.textContent).toContain("Pult 0.52.0");
     expect(card.textContent).toContain("у тебя 0.40.0");
     expect(card.textContent).toContain(COMMAND);
     fireEvent.click(screen.getByText("Что нового"));
     expect(mocks.openExternal).toHaveBeenCalledWith(
-      "https://github.com/pult/releases/tag/v0.41.0",
+      "https://github.com/pult/releases/tag/v0.52.0",
     );
   });
 
@@ -243,7 +246,7 @@ describe("значок в футере сайдбара", () => {
     fireEvent.click(screen.getByTestId("sidebar-update-badge"));
     fireEvent.click(screen.getByText("Пропустить версию"));
     expect(badge()).toBeNull();
-    expect(mocks.dismiss).toHaveBeenCalledWith("app-update-0.41.0");
+    expect(mocks.dismiss).toHaveBeenCalledWith("app-update-0.52.0");
   });
 
   it("появляется снова, когда выходит версия новее пропущенной", () => {
@@ -257,5 +260,45 @@ describe("значок в футере сайдбара", () => {
     setVersion(versionResponse({ latestVersion: "0.42.0" }));
     renderNotice(store);
     expect(badge()?.textContent).toContain("Обновление 0.42.0");
+  });
+});
+
+describe("гидратация синхронизированных настроек", () => {
+  const skippedOnServer = {
+    data: {
+      preferences: {
+        "sidebar.updates.skipped": { revision: 1, value: ["pult:0.52.0"] },
+      },
+    },
+  };
+
+  it("не показывает ни тост, ни значок, пока настройки не загружены", () => {
+    setVersion(versionResponse());
+    mocks.preferences.mockReturnValue({ data: undefined });
+    renderNotice();
+    expect(mocks.message).not.toHaveBeenCalled();
+    expect(badge()).toBeNull();
+  });
+
+  it("пропущенная версия остаётся скрытой после поздней гидратации", () => {
+    setVersion(versionResponse());
+    mocks.preferences.mockReturnValue({ data: undefined });
+    const store = createStore();
+    const { view } = renderNotice(store);
+    mocks.preferences.mockReturnValue(skippedOnServer);
+    view.rerender(tree(store));
+    expect(mocks.message).not.toHaveBeenCalled();
+    expect(badge()).toBeNull();
+  });
+
+  it("закрывает тост, когда уведомление пропадает из-за пропуска в другом окне", () => {
+    setVersion(versionResponse());
+    const store = createStore();
+    const { view } = renderNotice(store);
+    expect(mocks.message).toHaveBeenCalledTimes(1);
+    mocks.preferences.mockReturnValue(skippedOnServer);
+    view.rerender(tree(store));
+    expect(mocks.dismiss).toHaveBeenCalledWith("app-update-0.52.0");
+    expect(badge()).toBeNull();
   });
 });

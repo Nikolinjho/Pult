@@ -162,7 +162,7 @@ export const uiPreferenceDefinitions = {
   "sidebar.updates.skipped": defineUiPreference(
     uiPreferenceStringListSchema,
     [],
-    "Updates skipped from the sidebar update button's card. The button stays hidden while every update it would show is in this list and reappears when a new one arrives; [] shows it again. Settings → Updates and pult updates still list skipped updates.",
+    "Pult app updates skipped from the sidebar update badge and toast, stored as pult:<version> fingerprints. A skipped version stays hidden and a newer release shows again; [] shows the current one again. Settings → Updates and pult updates still list skipped updates.",
   ),
   "composer.provider": defineUiPreference(
     uiPreferenceStringSchema,
