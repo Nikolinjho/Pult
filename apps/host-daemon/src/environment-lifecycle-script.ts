@@ -3,6 +3,11 @@ import {
   DEFAULT_ENV_SETUP_SCRIPT_NAME,
   DEFAULT_ENV_TEARDOWN_SCRIPT_NAME,
 } from "@pult/domain";
+import {
+  LEGACY_ENV_SETUP_SCRIPT_NAME,
+  LEGACY_ENV_TEARDOWN_SCRIPT_NAME,
+  reportLegacyNameUsed,
+} from "@pult/config/legacy-names";
 import { operationEnvironment } from "./operation-environment.js";
 import type { HostDaemonContributedEnvEntry } from "@pult/host-daemon-contract";
 import {
@@ -61,6 +66,7 @@ interface BuildLifecycleScriptCommandArgs {
 interface RunLifecycleScriptArgs extends RunSetupScriptArgs {
   kind: "setup" | "teardown";
   scriptName: string;
+  legacyScriptName: string;
 }
 
 export function buildLifecycleScriptCommand(
@@ -146,7 +152,7 @@ export async function resolveWindowsBashPath(
   }
 }
 
-async function resolveLifecycleScriptPath(
+async function existingScriptPath(
   workspacePath: string,
   scriptName: string,
 ): Promise<string | null> {
@@ -159,17 +165,33 @@ async function resolveLifecycleScriptPath(
   return scriptPath;
 }
 
+async function resolveLifecycleScript(
+  args: RunLifecycleScriptArgs,
+): Promise<{ scriptPath: string; scriptName: string } | null> {
+  const current = await existingScriptPath(args.workspacePath, args.scriptName);
+  if (current !== null) {
+    return { scriptPath: current, scriptName: args.scriptName };
+  }
+  const legacy = await existingScriptPath(
+    args.workspacePath,
+    args.legacyScriptName,
+  );
+  if (legacy === null) {
+    return null;
+  }
+  reportLegacyNameUsed(args.legacyScriptName);
+  return { scriptPath: legacy, scriptName: args.legacyScriptName };
+}
+
 async function runLifecycleScript(
   args: RunLifecycleScriptArgs,
 ): Promise<{ ran: boolean }> {
   throwIfProvisionAborted(args.signal);
-  const scriptPath = await resolveLifecycleScriptPath(
-    args.workspacePath,
-    args.scriptName,
-  );
-  if (!scriptPath) {
+  const resolved = await resolveLifecycleScript(args);
+  if (resolved === null) {
     return { ran: false };
   }
+  const { scriptPath, scriptName } = resolved;
 
   throwIfProvisionAborted(args.signal);
   const { timeoutMs } = args;
@@ -188,7 +210,7 @@ async function runLifecycleScript(
   throwIfProvisionAborted(args.signal);
   const command = buildLifecycleScriptCommand({
     kind: args.kind,
-    scriptName: args.scriptName,
+    scriptName,
     platform: process.platform,
     scriptPath,
     windowsBashPath,
@@ -197,7 +219,7 @@ async function runLifecycleScript(
   emitStep({
     onProgress: args.onProgress,
     key: `${args.kind}-started`,
-    text: `Running ${args.scriptName}`,
+    text: `Running ${scriptName}`,
     status: "started",
     startedAt,
   });
@@ -297,12 +319,12 @@ async function runLifecycleScript(
     if (result === null) {
       child.stdout.destroy();
       child.stderr.destroy();
-      throw new LifecycleScriptTerminationUnverifiedError(args.scriptName);
+      throw new LifecycleScriptTerminationUnverifiedError(scriptName);
     }
 
     if (abortRequested || timedOut) {
       while (isProcessGroupAlive(child)) await delay(25);
-      await assertScriptProcessTreeStopped(windowsTreeStop, args.scriptName);
+      await assertScriptProcessTreeStopped(windowsTreeStop, scriptName);
     }
 
     for (const flush of readers) flush();
@@ -312,7 +334,7 @@ async function runLifecycleScript(
       emitStep({
         onProgress: args.onProgress,
         key: `${args.kind}-cancelled`,
-        text: `${args.scriptName} cancelled`,
+        text: `${scriptName} cancelled`,
         status: "failed",
         startedAt,
         metadata: { durationMs },
@@ -324,7 +346,7 @@ async function runLifecycleScript(
       emitStep({
         onProgress: args.onProgress,
         key: `${args.kind}-failed`,
-        text: `${args.scriptName} failed`,
+        text: `${scriptName} failed`,
         status: "failed",
         startedAt,
         metadata: { durationMs },
@@ -350,7 +372,7 @@ async function runLifecycleScript(
     emitStep({
       onProgress: args.onProgress,
       key: `${args.kind}-completed`,
-      text: `${args.scriptName} finished`,
+      text: `${scriptName} finished`,
       status: "completed",
       startedAt,
       metadata: { durationMs },
@@ -369,6 +391,7 @@ export function runSetupScript(
     ...args,
     kind: "setup",
     scriptName: DEFAULT_ENV_SETUP_SCRIPT_NAME,
+    legacyScriptName: LEGACY_ENV_SETUP_SCRIPT_NAME,
   });
 }
 
@@ -389,6 +412,7 @@ export async function runTeardownScript(
       onProgress,
       kind: "teardown",
       scriptName: DEFAULT_ENV_TEARDOWN_SCRIPT_NAME,
+      legacyScriptName: LEGACY_ENV_TEARDOWN_SCRIPT_NAME,
     });
   } catch (error) {
     if (args.signal?.aborted) throw error;

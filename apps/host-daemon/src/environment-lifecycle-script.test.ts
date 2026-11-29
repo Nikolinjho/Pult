@@ -5,6 +5,11 @@ import { join, sep } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readProcessIdentity, type ProcessIdentity } from "@pult/process-utils";
 import {
+  LEGACY_ENV_SETUP_SCRIPT_NAME,
+  LEGACY_ENV_TEARDOWN_SCRIPT_NAME,
+  setLegacyNameUsageListener,
+} from "@pult/config/legacy-names";
+import {
   assertScriptProcessTreeStopped,
   buildLifecycleScriptCommand,
   LifecycleScriptTerminationUnverifiedError,
@@ -24,12 +29,72 @@ async function workspace(
 }
 
 afterEach(async () => {
+  setLegacyNameUsageListener(null);
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   await Promise.all(
     directories
       .splice(0)
       .map((directory) => rm(directory, { recursive: true, force: true })),
+  );
+});
+
+describe("скрипты окружения со старым именем", () => {
+  const legacyNames = {
+    setup: LEGACY_ENV_SETUP_SCRIPT_NAME,
+    teardown: LEGACY_ENV_TEARDOWN_SCRIPT_NAME,
+  } as const;
+
+  async function emptyWorkspace(): Promise<string> {
+    const directory = await mkdtemp(join(tmpdir(), "pult-legacy-hooks-"));
+    directories.push(directory);
+    return directory;
+  }
+
+  it.each(["setup", "teardown"] as const)(
+    "запускает %s по старому имени, если нового файла нет, и сообщает об этом",
+    async (kind) => {
+      const workspacePath = await emptyWorkspace();
+      await writeFile(
+        join(workspacePath, legacyNames[kind]),
+        "printf legacy > marker\n",
+      );
+      const reported: string[] = [];
+      setLegacyNameUsageListener((name) => reported.push(name));
+      const output: string[] = [];
+      const run = kind === "setup" ? runSetupScript : runTeardownScript;
+
+      const result = await run({
+        workspacePath,
+        timeoutMs: 5000,
+        onProgress: (entry) => output.push(entry.text),
+      });
+
+      expect(result).toEqual({ ran: true });
+      expect(await readFile(join(workspacePath, "marker"), "utf8")).toBe(
+        "legacy",
+      );
+      expect(output).toContain(`Running ${legacyNames[kind]}`);
+      expect(reported).toContain(legacyNames[kind]);
+    },
+  );
+
+  it.each(["setup", "teardown"] as const)(
+    "при обоих файлах запускает %s по новому имени",
+    async (kind) => {
+      const workspacePath = await workspace(kind, "printf current > marker\n");
+      await writeFile(
+        join(workspacePath, legacyNames[kind]),
+        "printf legacy > marker\n",
+      );
+      const run = kind === "setup" ? runSetupScript : runTeardownScript;
+
+      await run({ workspacePath, timeoutMs: 5000 });
+
+      expect(await readFile(join(workspacePath, "marker"), "utf8")).toBe(
+        "current",
+      );
+    },
   );
 });
 

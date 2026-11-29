@@ -11,6 +11,10 @@ export const LEGACY_RUNTIME_FILE_NAME = "bb-app-runtime.json";
 export const LEGACY_PLUGIN_TOOLCHAIN_MARKER_FILE_NAME = ".bb-toolchain.json";
 export const LEGACY_REGISTRY_SKILL_PROVENANCE_FILE_NAME =
   ".bb-registry-skill.json";
+export const LEGACY_ENV_SETUP_SCRIPT_NAME = ".bb-env-setup.sh";
+export const LEGACY_ENV_TEARDOWN_SCRIPT_NAME = ".bb-env-teardown.sh";
+export const LEGACY_KEPT_OWNED_BRANCH_CONFIG_SUFFIX = "bbOwned";
+export const LEGACY_DOCS_SYNC_STATE_FILE_NAME = ".bb-docs-state.json";
 export const LEGACY_BUILTIN_PLUGIN_PREFIX = "bb--";
 export const LEGACY_EXTENSION_KIND_PREFIX = "bb/";
 export const LEGACY_GUIDE_PLUGIN_ID = "bb-guide";
