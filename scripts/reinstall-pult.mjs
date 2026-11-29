@@ -21,6 +21,7 @@ const START_TIMEOUT_MS = 45_000;
 const QUIT_TIMEOUT_MS = 25_000;
 const VERIFY_MS = 30_000;
 const POLL_MS = 1_000;
+const QUERY_TIMEOUT_MS = 10_000;
 const HEALTH_URL = "http://127.0.0.1:38986/health";
 const DEFAULT_BUILD = fileURLToPath(
   new URL("../apps/desktop/release/mac-arm64/Pult.app", import.meta.url),
@@ -39,10 +40,38 @@ function run([path, quitPid]) {
     if (target && !target.terminate) throw new Error("macOS rejected the quit request");
     return "";
   }
-  if (apps.length > 1) throw new Error("More than one Pult process is running from this bundle");
-  return apps.length ? String(apps[0].processIdentifier) : "";
+  return JSON.stringify(apps.map((app) => Number(app.processIdentifier)));
 }
 `;
+
+export function selectPultInstance(pids, parents) {
+  const candidates = new Set(pids);
+  const instances = pids.filter((pid) => {
+    const seen = new Set([pid]);
+    for (
+      let parent = parents.get(pid);
+      parent !== undefined && parent > 1 && !seen.has(parent);
+      parent = parents.get(parent)
+    ) {
+      if (candidates.has(parent)) return false;
+      seen.add(parent);
+    }
+    return true;
+  });
+  if (instances.length > 1)
+    throw new Error("More than one Pult process is running from this bundle");
+  return instances[0] ?? null;
+}
+
+async function processParents() {
+  const { stdout } = await run("/bin/ps", ["-A", "-o", "pid=,ppid="]);
+  const parents = new Map();
+  for (const line of stdout.split("\n")) {
+    const [pid, ppid] = line.trim().split(/\s+/).map(Number);
+    if (Number.isInteger(pid) && Number.isInteger(ppid)) parents.set(pid, ppid);
+  }
+  return parents;
+}
 
 async function queryApplication(bundle, quitPid) {
   const args = ["-l", "JavaScript", "-e", MAC_APPLICATION_QUERY, bundle];
@@ -83,8 +112,9 @@ export function createMacInstallSystem(healthUrl = HEALTH_URL) {
     },
     copy: (source, target) => run("/usr/bin/ditto", [source, target]),
     async pid(bundle) {
-      const pid = await queryApplication(bundle);
-      return pid ? Number(pid) : null;
+      const pids = JSON.parse(await queryApplication(bundle));
+      if (pids.length <= 1) return pids[0] ?? null;
+      return selectPultInstance(pids, await processParents());
     },
     quit: (pid, bundle) => queryApplication(bundle, pid),
     open: (bundle) => run("/usr/bin/open", ["-n", "-a", bundle]),
@@ -131,13 +161,31 @@ export async function withInstallLock(destination, action) {
 
 async function waitFor(system, timeoutMs, check, signal) {
   const deadline = system.now() + timeoutMs;
+  let failure = null;
+  let answered = false;
   do {
     signal?.throwIfAborted();
-    const result = await check();
-    if (result) return result;
+    try {
+      const result = await check();
+      answered = true;
+      if (result) return result;
+    } catch (error) {
+      failure = error;
+    }
     await system.sleep(POLL_MS);
   } while (system.now() <= deadline);
+  if (!answered) throw failure;
   return null;
+}
+
+async function currentPid(system, destination, signal) {
+  const found = await waitFor(
+    system,
+    QUERY_TIMEOUT_MS,
+    async () => ({ pid: await system.pid(destination) }),
+    signal,
+  );
+  return found.pid;
 }
 
 async function stopPult(system, destination, pid) {
@@ -178,7 +226,7 @@ async function verifyPult(system, destination, previousLaunch, signal) {
   do {
     await system.sleep(POLL_MS);
     signal?.throwIfAborted();
-    if ((await system.pid(destination)) !== started.pid) {
+    if ((await currentPid(system, destination, signal)) !== started.pid) {
       throw new Error(
         `Pult changed PID during verification (expected ${started.pid}).`,
       );
@@ -216,7 +264,7 @@ export async function reinstallPult({ source, destination, system, signal }) {
     if ((await system.inspect(staged)) !== candidate)
       throw new Error("Staged Pult signature differs from the source.");
     signal?.throwIfAborted();
-    originalPid = await system.pid(destination);
+    originalPid = await currentPid(system, destination, signal);
     const previousLaunch = await system.health();
     if (originalPid === null && previousLaunch !== null) {
       throw new Error(
@@ -243,12 +291,12 @@ export async function reinstallPult({ source, destination, system, signal }) {
   } catch (error) {
     try {
       if (swapped) {
-        const pid = await system.pid(destination);
+        const pid = await currentPid(system, destination);
         if (pid !== null) await stopPult(system, destination, pid);
         await rename(destination, staged);
       }
       if (backedUp) await rename(backup, destination);
-      if (quitRequested && (await system.pid(destination)) === null) {
+      if (quitRequested && (await currentPid(system, destination)) === null) {
         const previousLaunch = await system.health();
         await system.open(destination);
         await waitForHealthyPult(system, destination, previousLaunch);

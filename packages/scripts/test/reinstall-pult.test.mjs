@@ -7,10 +7,15 @@ import { legacyEnvName } from "@pult/config/legacy-names";
 import {
   assertOutsidePultThread,
   reinstallPult,
+  selectPultInstance,
   withInstallLock,
 } from "../../../scripts/reinstall-pult.mjs";
 
-async function fixture({ installed = "previous", staged = "next" } = {}) {
+async function fixture({
+  installed = "previous",
+  staged = "next",
+  running = installed !== null,
+} = {}) {
   const root = await mkdtemp(join(tmpdir(), "pult-reinstall-test-"));
   onTestFinished(() => rm(root, { force: true, recursive: true }));
   const source = join(root, "build", "Pult.app");
@@ -26,8 +31,8 @@ async function fixture({ installed = "previous", staged = "next" } = {}) {
   }
   await mkdir(dirname(destination), { recursive: true });
   const actions = [];
-  let pid = installed === null ? null : 1;
-  let launchId = installed === null ? null : "launch-1";
+  let pid = running ? 1 : null;
+  let launchId = running ? "launch-1" : null;
   let nextPid = 1;
   let clock = 0;
 
@@ -135,6 +140,74 @@ test("сообщает о сбое отката, если восстановле
     /installation and rollback failed/i,
   );
   assert.equal(await readBundle(args.destination), "previous");
+});
+
+function failPidQueries(system, { after, count, every = 1 }) {
+  const pid = system.pid;
+  let calls = 0;
+  let failures = 0;
+  system.pid = async () => {
+    const current = await pid();
+    if (current === null || current < after) return current;
+    calls++;
+    if (failures < count && calls % every === 0) {
+      failures++;
+      throw new Error("More than one Pult process is running from this bundle");
+    }
+    return current;
+  };
+}
+
+test("переживает кратковременный второй процесс Pult при первом запуске новой сборки", async () => {
+  const { actions, args, readBundle } = await fixture({ running: false });
+  failPidQueries(args.system, { after: 2, count: 3 });
+  const result = await reinstallPult(args);
+  assert.equal(result.status, "installed");
+  assert.equal(result.pid, 2);
+  assert.equal(await readBundle(args.destination), "next");
+  assert.equal(await readBundle(result.backup), "previous");
+  assert.deepEqual(actions, ["stage", "open next"]);
+});
+
+test("доводит откат до конца, если запрос процессов временно падает во время отката", async () => {
+  const { actions, args, readBundle } = await fixture();
+  const health = args.system.health;
+  args.system.health = async () => {
+    const launchId = await health();
+    return launchId === "launch-2" ? null : launchId;
+  };
+  failPidQueries(args.system, { after: 2, count: 50, every: 2 });
+  const failure = await reinstallPult(args).then(
+    () => null,
+    (error) => error,
+  );
+  assert.ok(failure instanceof Error);
+  assert.ok(!(failure instanceof AggregateError), failure.message);
+  assert.match(failure.message, /did not start/);
+  assert.equal(await readBundle(args.destination), "previous");
+  assert.deepEqual(actions, [
+    "stage",
+    "quit 1",
+    "open next",
+    "quit 2",
+    "open previous",
+  ]);
+});
+
+test("не считает дочерний процесс Pult вторым экземпляром", () => {
+  const parents = new Map([
+    [71144, 1],
+    [71375, 71144],
+    [71376, 71375],
+    [72010, 71376],
+  ]);
+  assert.equal(selectPultInstance([], parents), null);
+  assert.equal(selectPultInstance([71144], parents), 71144);
+  assert.equal(selectPultInstance([72010, 71144], parents), 71144);
+  assert.throws(
+    () => selectPultInstance([71144, 80000], new Map([...parents, [80000, 1]])),
+    /More than one Pult process/,
+  );
 });
 
 test.skipIf(process.platform !== "darwin")(
