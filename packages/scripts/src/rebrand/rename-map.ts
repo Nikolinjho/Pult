@@ -30,10 +30,6 @@ export const CLI_SUBCOMMANDS: ReadonlySet<string> = new Set([
 ]);
 
 export const CODE_FOLLOWER_WORDS: ReadonlySet<string> = new Set([
-  "command",
-  "commands",
-  "CLI",
-  "cli",
   "shim",
   "binary",
 ]);

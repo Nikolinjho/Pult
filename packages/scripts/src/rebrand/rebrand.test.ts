@@ -629,8 +629,9 @@ describe("регистр bb в прозе и коде", () => {
     ],
     [
       "The bb command needs an installed bb",
-      "The pult command needs an installed Pult",
+      "The Pult command needs an installed Pult",
     ],
+    ["Install the bb CLI first.", "Install the Pult CLI first."],
     ["bb isn't running", "Pult isn't running"],
     ["Run `bb thread list` first.", "Run `pult thread list` first."],
     [
