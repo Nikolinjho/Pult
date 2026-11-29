@@ -2,6 +2,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LEGACY_LOCAL_STORAGE_PREFIXES } from "@pult/config/legacy-names";
+import { injectLegacyStoragePrefixes } from "../vite-legacy-storage-prefixes";
 import { THEME_STORAGE_KEY } from "./hooks/useTheme";
 import {
   APP_THEME_CSS_STORAGE_KEY,
@@ -9,9 +11,8 @@ import {
   applyCachedAppThemeCss,
 } from "./lib/themes";
 
-const indexHtml = readFileSync(
-  resolve(import.meta.dirname, "../index.html"),
-  "utf8",
+const indexHtml = injectLegacyStoragePrefixes(
+  readFileSync(resolve(import.meta.dirname, "../index.html"), "utf8"),
 );
 
 function extractInlineScripts(html: string): string[] {
@@ -64,6 +65,16 @@ describe("index.html pre-paint script", () => {
     document.documentElement.className = "";
     document.head.innerHTML = "";
     document.body.innerHTML = "";
+  });
+
+  it("берёт тему из легаси-ключа, если текущего ключа нет", () => {
+    const legacyThemeKey = `${LEGACY_LOCAL_STORAGE_PREFIXES[0]}${THEME_STORAGE_KEY.slice("pult.".length)}`;
+    localStorage.setItem(legacyThemeKey, "dark");
+
+    runInlineScripts();
+
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
   it("adds the dark class before paint when the stored preference is dark", () => {
