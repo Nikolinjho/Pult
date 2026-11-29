@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { LEGACY_DOCS_SYNC_STATE_FILE_NAME } from "@pult/config/legacy-names";
 import {
   createFakePluginHost,
   makeHostResponse,
@@ -782,6 +783,38 @@ describe("Docs vault operations", () => {
       "# Plan\n\nEdited locally\n",
     );
     expect(files.get("/vault/plans/image.bin")?.content).toBe("AP+AQA==");
+  });
+
+  it("читает состояние синхронизации из старого файла и пишет только новый", async () => {
+    const { harness, files, setUtf8 } = await loadVirtualSyncVault({
+      "/vault/plans/plan.md": {
+        content: "# Plan\n\nOriginal\n",
+        contentEncoding: "utf8",
+        modifiedAtMs: 1,
+      },
+    });
+    await harness.runCli(
+      ["pull", "plans", "--folder", "--into", "sync", "--json"],
+      { cwd: "/work" },
+    );
+    const currentStatePath = "/work/sync/.pult-docs-state.json";
+    const legacyStatePath = `/work/sync/${LEGACY_DOCS_SYNC_STATE_FILE_NAME}`;
+    const pulledState = files.get(currentStatePath);
+    if (!pulledState) throw new Error("pull wrote no sync state");
+    files.set(legacyStatePath, pulledState);
+    files.delete(currentStatePath);
+
+    setUtf8("/work/sync/plans/plan.md", "# Plan\n\nEdited locally\n");
+    const pushed = await harness.runCli(["push", "sync", "--json"], {
+      cwd: "/work",
+    });
+
+    expect(pushed.exitCode).toBe(0);
+    expect(files.get("/vault/plans/plan.md")?.content).toBe(
+      "# Plan\n\nEdited locally\n",
+    );
+    expect(files.has(currentStatePath)).toBe(true);
+    expect(files.get(legacyStatePath)).toBe(pulledState);
   });
 
   it("pushes newly created local files with create-only semantics", async () => {

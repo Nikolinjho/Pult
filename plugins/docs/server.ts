@@ -6,6 +6,7 @@ import {
   experimental_getRelativeHostPath as getRelativeHostPath,
   experimental_sliceUtf16Head as sliceUtf16Head,
 } from "@pult/plugin-sdk";
+import { LEGACY_DOCS_SYNC_STATE_FILE_NAME } from "@pult/config/legacy-names";
 import { proposalSchema, type Proposal } from "./proposals.js";
 import os from "node:os";
 import path from "node:path";
@@ -52,6 +53,10 @@ const DEFAULT_DIR = "~/Notes";
 const PREVIEW_LENGTH = 100;
 const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
 const SYNC_STATE_FILE = ".pult-docs-state.json";
+const SYNC_STATE_FILE_NAMES: readonly string[] = [
+  SYNC_STATE_FILE,
+  LEGACY_DOCS_SYNC_STATE_FILE_NAME,
+];
 const SYNC_STATE_VERSION = 1;
 const MENTION_SUMMARY_TTL_MS = 10_000;
 const PREVIEW_RENEW_BEFORE_MS = 2 * 60_000;
@@ -1893,30 +1898,42 @@ export default async function plugin(
     }
   }
 
+  async function readSyncStateFile(
+    rootPath: string,
+    hostId: string | undefined,
+  ) {
+    for (const fileName of SYNC_STATE_FILE_NAMES) {
+      const file = await readWorkspaceFile(rootPath, hostId, fileName);
+      if (file) return { file, fileName };
+    }
+    return null;
+  }
+
   async function readSyncState(
     rootPath: string,
     hostId: string | undefined,
   ): Promise<{
     state: SyncState;
-    sha256: string;
+    sha256: string | null;
   } | null> {
-    const file = await readWorkspaceFile(rootPath, hostId, SYNC_STATE_FILE);
-    if (!file) return null;
+    const found = await readSyncStateFile(rootPath, hostId);
+    if (!found) return null;
+    const { file, fileName } = found;
     if (file.contentEncoding !== "utf8") {
-      throw new Error(`${SYNC_STATE_FILE} must be UTF-8 JSON`);
+      throw new Error(`${fileName} must be UTF-8 JSON`);
     }
     let parsed: unknown;
     try {
       parsed = JSON.parse(file.content);
     } catch {
       throw new Error(
-        `${SYNC_STATE_FILE} is malformed; move this workspace aside and pull into a clean directory`,
+        `${fileName} is malformed; move this workspace aside and pull into a clean directory`,
       );
     }
     const result = syncStateSchema.safeParse(parsed);
     if (!result.success) {
       throw new Error(
-        `${SYNC_STATE_FILE} is invalid: ${z.prettifyError(result.error)}. Move this workspace aside and pull into a clean directory`,
+        `${fileName} is invalid: ${z.prettifyError(result.error)}. Move this workspace aside and pull into a clean directory`,
       );
     }
     const remotePaths = result.data.entries.map((entry) => entry.remotePath);
@@ -1925,7 +1942,7 @@ export default async function plugin(
       new Set(remotePaths).size !== remotePaths.length ||
       new Set(localPaths).size !== localPaths.length
     ) {
-      throw new Error(`${SYNC_STATE_FILE} contains duplicate identities`);
+      throw new Error(`${fileName} contains duplicate identities`);
     }
     if (
       result.data.entries.some(
@@ -1938,10 +1955,13 @@ export default async function plugin(
       )
     ) {
       throw new Error(
-        `${SYNC_STATE_FILE} contains an identity outside its declared scope`,
+        `${fileName} contains an identity outside its declared scope`,
       );
     }
-    return { state: result.data, sha256: file.sha256 };
+    return {
+      state: result.data,
+      sha256: fileName === SYNC_STATE_FILE ? file.sha256 : null,
+    };
   }
 
   async function writeSyncState(
@@ -2281,7 +2301,7 @@ export default async function plugin(
         kind: entry.kind,
         path: entry.path.replace(/\\/g, "/"),
       }))
-      .filter((entry) => entry.path !== SYNC_STATE_FILE)
+      .filter((entry) => !SYNC_STATE_FILE_NAMES.includes(entry.path))
       .filter((entry) => {
         try {
           requireVaultPath(entry.path);

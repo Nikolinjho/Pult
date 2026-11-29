@@ -3951,6 +3951,9 @@ importers:
       '@hugeicons/react':
         specifier: ^1.1.10
         version: 1.1.10(react@19.3.1)
+      '@pult/config':
+        specifier: workspace:^
+        version: link:../../packages/config
       '@pult/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
@@ -4130,6 +4133,9 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
+      '@pult/config':
+        specifier: workspace:^
+        version: link:../../packages/config
       '@pult/plugin-build':
         specifier: workspace:*
         version: link:../../packages/plugin-build
