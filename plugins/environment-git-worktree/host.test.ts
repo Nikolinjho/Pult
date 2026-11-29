@@ -15,6 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { promisify } from "node:util";
+import { LEGACY_KEPT_OWNED_BRANCH_CONFIG_SUFFIX } from "@pult/config/legacy-names";
 import { experimental_createProcessLifeline } from "@pult/plugin-sdk/testing";
 import { experimental_createHostEntryHarness } from "@pult/plugin-sdk/testing/host";
 import {
@@ -1539,6 +1540,33 @@ describe.concurrent("worktree host entry", () => {
       expect(restored.ownsBranch).toBe(true);
       expect((await git(restored.path, "rev-parse", "HEAD")).trim()).toBe(head);
       await owned.harness.experimental_dispose();
+    });
+
+    it("считает своей ветку, которую прошлая версия пометила старым ключом", async ({
+      onTestFinished,
+    }) => {
+      const { sourcePath, dataDir } =
+        await createSourceRepository(onTestFinished);
+      await git(sourcePath, "branch", "pult/legacy-kept-thr_9");
+      await git(
+        sourcePath,
+        "config",
+        `branch.pult/legacy-kept-thr_9.${LEGACY_KEPT_OWNED_BRANCH_CONFIG_SUFFIX}`,
+        "true",
+      );
+      const harness = createHarness(dataDir);
+      const restored = await harness.experimental_call("create", {
+        ...createInput({
+          operationId: "restore",
+          sourcePath,
+          pathKey: "legacy-kept",
+          branchName: "pult/legacy-kept-thr_9",
+        }),
+        branchMode: "reuse-existing",
+      });
+      if (restored.status !== "created") throw new Error(restored.message);
+      expect(restored.ownsBranch).toBe(true);
+      await harness.experimental_dispose();
     });
 
     it("does not claim a branch it never kept when a restore reuses it", async ({

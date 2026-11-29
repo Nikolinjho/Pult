@@ -311,6 +311,11 @@
       "reason": "User docs for the legacy workspace directory: they name the .bb/ directory that Pult still reads and that pult workspace migrate moves to .pult/."
     },
     {
+      "pattern": "(?<=KEPT_OWNED_BRANCH_CONFIG_SUFFIXES = \\[\"pultOwned\", )\"bbOwned\"(?=\\] as const)",
+      "files": "plugins/environment-git-worktree/host/worktree.ts",
+      "reason": "Host entries cannot import @pult/config; branches kept by older builds carry git config branch.<name>.bbOwned and must still count as Pult-owned. host.test.ts writes the key from LEGACY_KEPT_OWNED_BRANCH_CONFIG_SUFFIX."
+    },
+    {
       "pattern": "(?<=\\.replace\\(/\\^\\(\\?:pult\\|)bb(?=\\)-plugin-/)",
       "files": "packages/domain/src/plugin-id.ts",
       "reason": "@pult/domain cannot import @pult/config (config depends on domain); derivePluginId strips the legacy bb-plugin- package prefix next to pult-plugin- so published plugins keep their ids. packages/config/test/legacy-names.test.ts checks it against LEGACY_PLUGIN_PACKAGE_PREFIX."

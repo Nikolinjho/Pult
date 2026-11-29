@@ -32,6 +32,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@pult/config": "workspace:^",
     "@pult/plugin-build": "workspace:*",
     "@pult/plugin-sdk": "workspace:*",
     "@testing-library/react": "^16.3.3",

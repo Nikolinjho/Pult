@@ -900,19 +900,33 @@ export async function removeWorktree(args: RemoveWorktreeArgs): Promise<void> {
   await removeDirectoryIfEmpty(parentPath);
 }
 
-function keptOwnedBranchConfigKey(branchName: string): string {
-  return `branch.${branchName}.pultOwned`;
+const KEPT_OWNED_BRANCH_CONFIG_SUFFIXES = ["pultOwned", "bbOwned"] as const;
+const KEPT_OWNED_BRANCH_CONFIG_SUFFIX = KEPT_OWNED_BRANCH_CONFIG_SUFFIXES[0];
+
+function keptOwnedBranchConfigKey(
+  branchName: string,
+  suffix: string = KEPT_OWNED_BRANCH_CONFIG_SUFFIX,
+): string {
+  return `branch.${branchName}.${suffix}`;
 }
 
 async function isKeptOwnedBranch(
   sourcePath: string,
   branchName: string,
 ): Promise<boolean> {
-  const result = await runGit(
-    ["config", "--type=bool", "--get", keptOwnedBranchConfigKey(branchName)],
-    { cwd: sourcePath, allowFailure: true },
-  );
-  return result.exitCode === 0 && result.stdout.trim() === "true";
+  for (const suffix of KEPT_OWNED_BRANCH_CONFIG_SUFFIXES) {
+    const result = await runGit(
+      [
+        "config",
+        "--type=bool",
+        "--get",
+        keptOwnedBranchConfigKey(branchName, suffix),
+      ],
+      { cwd: sourcePath, allowFailure: true },
+    );
+    if (result.exitCode === 0 && result.stdout.trim() === "true") return true;
+  }
+  return false;
 }
 
 async function markKeptOwnedBranch(
