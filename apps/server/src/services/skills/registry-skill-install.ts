@@ -8,7 +8,7 @@ import matter from "gray-matter";
 import { ApiError } from "../../errors.js";
 import { REGISTRY_SKILL_NAME_PATTERN } from "./registry-parse.js";
 import {
-  REGISTRY_SKILL_PROVENANCE_FILE_NAME,
+  REGISTRY_SKILL_PROVENANCE_FILE_NAMES,
   writeRegistrySkillProvenance,
 } from "./registry-skill-provenance.js";
 import { sliceUtf16Head } from "@pult/text-utils";
@@ -314,19 +314,20 @@ export async function installServerRegistrySkill(args: {
   );
   try {
     const existingTarget = await fs.lstat(finalSkillPath).catch(() => null);
-    const existingProvenanceFile =
-      existingTarget === null
-        ? null
-        : await fs
-            .lstat(
-              path.join(finalSkillPath, REGISTRY_SKILL_PROVENANCE_FILE_NAME),
-            )
-            .catch(() => null);
+    const hasExistingProvenanceFile =
+      existingTarget !== null &&
+      (
+        await Promise.all(
+          REGISTRY_SKILL_PROVENANCE_FILE_NAMES.map((fileName) =>
+            fs.lstat(path.join(finalSkillPath, fileName)).catch(() => null),
+          ),
+        )
+      ).some((provenanceFile) => provenanceFile !== null);
     if (
       existingTarget !== null &&
       (!existingTarget.isDirectory() ||
         existingTarget.isSymbolicLink() ||
-        existingProvenanceFile !== null)
+        hasExistingProvenanceFile)
     ) {
       throw new ApiError(
         409,

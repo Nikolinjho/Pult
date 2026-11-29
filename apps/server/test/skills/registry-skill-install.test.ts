@@ -12,6 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { LEGACY_REGISTRY_SKILL_PROVENANCE_FILE_NAME } from "@pult/config/legacy-names";
 
 const spawnMock = vi.hoisted(() => vi.fn());
 vi.mock("@pult/process-utils", async (importOriginal) => ({
@@ -298,6 +299,59 @@ describe("installServerRegistrySkill", () => {
       expect(
         readRegistrySkillProvenance(join(dataDir, "skills", "find-skills")),
       ).toBeNull();
+    } finally {
+      await rm(dataDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("навык из реестра со старым файлом происхождения", () => {
+  async function writeLegacyRegistrySkill(dataDir: string): Promise<string> {
+    const skillDirectory = await writeUntaggedSkill({
+      dataDir,
+      skillId: "find-skills",
+    });
+    await writeFile(
+      join(skillDirectory, LEGACY_REGISTRY_SKILL_PROVENANCE_FILE_NAME),
+      `${JSON.stringify({ version: 1, registrySkillId: "github.com/vercel-labs/skills/find-skills" })}\n`,
+    );
+    return skillDirectory;
+  }
+
+  it("читает происхождение из старого файла и не отдаёт его агенту", async () => {
+    const dataDir = await mkdtemp(join(tmpdir(), "pult-registry-legacy-test-"));
+    try {
+      const skillDirectory = await writeLegacyRegistrySkill(dataDir);
+
+      expect(readRegistrySkillProvenance(skillDirectory)).toBe(
+        "github.com/vercel-labs/skills/find-skills",
+      );
+      expect(
+        (await new SkillTreeRegistry().readTree(skillDirectory)).files,
+      ).toEqual([expect.objectContaining({ path: "SKILL.md" })]);
+    } finally {
+      await rm(dataDir, { recursive: true, force: true });
+    }
+  });
+
+  it("сообщает, что навык уже установлен, а не о конфликте", async () => {
+    const dataDir = await mkdtemp(join(tmpdir(), "pult-registry-legacy-test-"));
+    try {
+      await writeLegacyRegistrySkill(dataDir);
+      stubDownloadedSkill("find-skills");
+
+      await expect(
+        installServerRegistrySkill({
+          dataDir,
+          packageRef: "vercel-labs/skills",
+          registrySkillId: "github.com/vercel-labs/skills/find-skills",
+          skillId: "find-skills",
+        }),
+      ).rejects.toMatchObject({
+        status: 409,
+        body: { code: "skill_already_installed" },
+      });
+      expect(spawnMock).not.toHaveBeenCalled();
     } finally {
       await rm(dataDir, { recursive: true, force: true });
     }

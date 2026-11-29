@@ -14,7 +14,7 @@ import { hashSkillTreeFiles } from "@pult/host-daemon-contract/skill-tree";
 import { z } from "zod";
 import type { ServerLogger } from "../../types.js";
 import { joinHostPathSegments } from "../lib/host-path.js";
-import { REGISTRY_SKILL_PROVENANCE_FILE_NAME } from "./registry-skill-provenance.js";
+import { REGISTRY_SKILL_PROVENANCE_FILE_NAMES } from "./registry-skill-provenance.js";
 
 const SKILL_NAME_PATTERN = /^(?!.*--)[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/u;
 
@@ -191,7 +191,7 @@ export class SkillTreeRegistry {
     ).sort(sortDirentsByName)) {
       if (
         currentPath === rootPath &&
-        entry.name === REGISTRY_SKILL_PROVENANCE_FILE_NAME
+        REGISTRY_SKILL_PROVENANCE_FILE_NAMES.includes(entry.name)
       ) {
         continue;
       }
