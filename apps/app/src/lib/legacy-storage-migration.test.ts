@@ -50,6 +50,23 @@ describe("migrateLegacyLocalStorage", () => {
     expect(localStorage.getItem("pult.other.key")).toBeNull();
   });
 
+  it("переводит старый id плагина в ключе на текущий", () => {
+    localStorage.setItem("bb.bb--provider-usage.selected-machine.v1", "host_a");
+    localStorage.setItem("bb.bb-guide.preferences.v1", "{}");
+    localStorage.setItem("bb.third-party.preferences.v1", "[]");
+
+    migrateLegacyLocalStorage(localStorage);
+
+    expect(
+      localStorage.getItem("pult.pult--provider-usage.selected-machine.v1"),
+    ).toBe("host_a");
+    expect(localStorage.getItem("pult.pult-guide.preferences.v1")).toBe("{}");
+    expect(localStorage.getItem("pult.third-party.preferences.v1")).toBe("[]");
+    expect(
+      localStorage.getItem("pult.bb--provider-usage.selected-machine.v1"),
+    ).toBeNull();
+  });
+
   it("не падает, когда хранилище недоступно", () => {
     const blocked = {
       get length(): number {

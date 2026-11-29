@@ -1,4 +1,7 @@
-import { LEGACY_LOCAL_STORAGE_PREFIXES } from "@pult/config/legacy-names";
+import {
+  currentPluginIdForLegacy,
+  LEGACY_LOCAL_STORAGE_PREFIXES,
+} from "@pult/config/legacy-names";
 
 const CURRENT_PREFIX_BY_LEGACY_SEPARATOR: Record<string, string> = {
   ".": "pult.",
@@ -10,9 +13,16 @@ function currentKeyFor(legacyKey: string): string | null {
     if (!legacyKey.startsWith(prefix)) continue;
     const current = CURRENT_PREFIX_BY_LEGACY_SEPARATOR[prefix.slice(-1)];
     if (current === undefined) return null;
-    return current + legacyKey.slice(prefix.length);
+    return current + withCurrentPluginId(legacyKey.slice(prefix.length));
   }
   return null;
+}
+
+function withCurrentPluginId(rest: string): string {
+  const segment = /^[^.:]+/u.exec(rest)?.[0];
+  if (segment === undefined) return rest;
+  const currentId = currentPluginIdForLegacy(segment);
+  return currentId === null ? rest : currentId + rest.slice(segment.length);
 }
 
 export function migrateLegacyLocalStorage(storage: Storage): number {
