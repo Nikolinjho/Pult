@@ -38,7 +38,7 @@ then exits. Pipe the manual callback code to `account login-complete` with that
 session ID within ten minutes. Codex `--login` prints a device verification
 URL, one-time code, session ID, and an `account login-poll` command that waits
 for authorization. The Claude code stays out of process arguments, and either
-browser may be on a different machine from the pult server. The plugin settings
+browser may be on a different machine from the Pult server. The plugin settings
 page offers the same flows as **Sign in to Claude** and **Sign in to Codex**.
 
 Each account holds its own login. Anthropic and OpenAI refresh tokens are single
@@ -185,7 +185,7 @@ sets an individual priority; the same operations are available through the
 
 ## Nested Pult servers
 
-A pult server started from inside another pult server's thread inherits that parent's
+A Pult server started from inside another Pult server's thread inherits that parent's
 pooler routing through its environment. The parent contributes
 `PULT_ACCOUNT_POOL_PARENT_URL` and `PULT_ACCOUNT_POOL_PARENT_TOKEN` alongside the
 provider routing variables, and the nested server enables the pooler on first run

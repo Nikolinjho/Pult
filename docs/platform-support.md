@@ -44,7 +44,7 @@ The native Windows host is alpha. It runs from the Windows desktop installer or
 
 ## Mobile app
 
-[`apps/mobile`](../apps/mobile) is the iOS and Android client for a pult server.
+[`apps/mobile`](../apps/mobile) is the iOS and Android client for a Pult server.
 It runs no agents, host daemon, or plugins itself: it loads the server's web
 app and adds native screens for pairing, saved servers, device settings, and
 push registration. Install it from Settings → Mobile (iOS TestFlight or the

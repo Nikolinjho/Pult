@@ -265,7 +265,7 @@ arbitration. Use a live loop for those host boundaries.
 application/json" -d '{}' <server>/api/v1/plugins/<id>/rpc/<method>`,
   `pult <command> …` for the CLI, `pult plugin run <id> …` as the explicit form.
 - Keep pure logic in plain functions/modules so it is unit-testable without
-  a pult server; the factory file should mostly wire registrations.
+  a Pult server; the factory file should mostly wire registrations.
 
 Pult Official plugins in `plugins/` (a Pult checkout):
 

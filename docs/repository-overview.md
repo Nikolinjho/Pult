@@ -7,7 +7,7 @@ This monorepo contains the packaged app plus the runtime services it bundles:
 | [`packages/pult-app`](../packages/pult-app)                             | Published npm package, `npx pult-app@latest` launcher, bundled `pult` CLI entry, and public SDK export. |
 | [`apps/desktop`](../apps/desktop)                                   | macOS/Linux/Windows Electron shell that supervises the packaged runtime and loads the Pult web UI.    |
 | [`apps/app`](../apps/app)                                           | Web UI for inspecting projects, threads, environments, and running work.                            |
-| [`apps/mobile`](../apps/mobile)                                     | iOS and Android client (Expo) for a pult server over Direct URLs or Pult connect.                       |
+| [`apps/mobile`](../apps/mobile)                                     | iOS and Android client (Expo) for a Pult server over Direct URLs or Pult connect.                       |
 | [`apps/server`](../apps/server)                                     | HTTP API, WebSocket notifications, state management, and server-owned product policy.               |
 | [`apps/host-daemon`](../apps/host-daemon)                           | Host-local runtime that provisions workspaces and runs provider processes.                          |
 | [`apps/cli`](../apps/cli)                                           | Scriptable `pult` CLI for users and agents.                                                           |

@@ -7,7 +7,7 @@ Edit a file in Pult instead of only reading it. It applies to every place where 
 - Syntax highlighting for about 86 common file types.
 - A file tree that you toggle from the file bar. Filter by path, expand directories, and open another file. Right-click a row to copy its absolute path, relative path, or filename.
 - Command palette actions for fold, unfold, sort selected lines, and copy the path of the current file.
-- Colors that follow your pult theme, including light and dark switches and custom palettes.
+- Colors that follow your Pult theme, including light and dark switches and custom palettes.
 
 ## How it works
 

@@ -92,7 +92,7 @@ cd tests/render-invariants
 PULT_RENDER_INVARIANTS_PENDING=1 pnpm exec vitest run --config vitest.render-invariants.config.ts -t "streaming"
 ```
 
-From inside a pult thread, unset the thread's `PULT_*` variables first (for
+From inside a Pult thread, unset the thread's `PULT_*` variables first (for
 example `env -u PULT_SERVER_URL -u PULT_DATA_DIR -u PULT_THREAD_ID ...`) so the
 fixture does not inherit the parent instance's settings.
 

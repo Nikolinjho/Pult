@@ -18,7 +18,7 @@ the access boundary; there is no Pult sign-in on this route.
   `owner` `pult` | `adopted`, `funnel`) and `https` (`ok`, `error`).
 - `pult tailscale setup [--json]` runs
   `tailscale serve --bg --yes --https=443 <Pult's loopback URL>` on the server's
-  machine, or `--https=<pult's port>` (for example 38886) when 443 is taken. A
+  machine, or `--https=<Pult's port>` (for example 38886) when 443 is taken. A
   port counts as taken when Tailscale Serve already uses it or something
   already listens on this machine's tailnet address at that port, so it never
   replaces another service's mapping or shadows Pult bound to every interface.

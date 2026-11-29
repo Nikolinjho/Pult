@@ -15,7 +15,7 @@ The plugin has no bridge of its own. Every agent it registers runs on the
 published ACP kit, `@pult/plugin-sdk/provider-bridge/acp`, which its
 `pult.host` entry re-exports (`src/host.ts`). That is the whole
 point of the kit: a third-party plugin adds an ACP agent exactly the way this
-one does, with no pult-side code. The plugin is forkable
+one does, with no Pult-side code. The plugin is forkable
 (`docs/forkable-plugins.md`): its lint rule and the fork check prove it takes
 no shortcut — no file here may import a workspace package.
 

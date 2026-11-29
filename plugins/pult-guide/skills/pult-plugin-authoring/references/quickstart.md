@@ -15,7 +15,7 @@ version, and warns when that SDK version is not on npm yet. When npm leaves a
 package out, it prints the manual `npm install --include=dev` step to run
 before `pult plugin build`.
 
-A plugin installed from `$PULT_THREAD_STORAGE` or from a pult-managed workspace
+A plugin installed from `$PULT_THREAD_STORAGE` or from a Pult-managed workspace
 (such as a thread's worktree) keeps working after Pult deletes that folder: Pult
 first copies it to `<dataDir>/plugins/<id>/preserved-source` and moves the
 install there. `pult plugin install` prints a `note:` line when this applies.

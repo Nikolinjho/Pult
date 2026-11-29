@@ -390,15 +390,15 @@ await sdk.threads.update({ threadId: thread.id, sectionId });
 // displayTitle, parentThreadId, parentNotifications ("auto" | "stuck" | "off"),
 // lifecycleOwnerThreadId, sourceThreadId, sectionId,
 // originKind, originPluginId, providerId, status (execution status; busy
-// threads sort first in pult's list), runtimeStatus (status refined by host
+// threads sort first in Pult's list), runtimeStatus (status refined by host
 // readiness), queuedWork ("none" | "waiting" | "failed"), hasPendingInteraction,
 // activity, isUnread/isPinned/pinnedAt/isArchived/archivedAt, pinSortKey
 // (manual pin order),
-// isHidden (pult's list filters these out; the array keeps them),
+// isHidden (Pult's list filters these out; the array keeps them),
 // environment { id, name, branchName, path, isWorktree, providerId,
 // workspaceDisplayKind }, where workspaceDisplayKind is deprecated
 // compatibility data; host { id, name }, createdAt, updatedAt, lastReadAt,
-// latestAttentionAt, and `indicator` (pult's resolved status kind) +
+// latestAttentionAt, and `indicator` (Pult's resolved status kind) +
 // `indicatorLabel` (its a11y string). Draw it with `experimental_ThreadStatusGlyph`
 // or your own glyph. Treat an unknown indicator, status, or runtimeStatus
 // value as its documented fallback — pult adds kinds over time.
@@ -419,12 +419,12 @@ const splitLayout = useSidebarSplitLayout(); // { panes: [{ paneId, rect, thread
 
 // Titles can contain @project:, @section:, and @thread: mentions. `displayTitle`
 // is the resolved plain text (sort on it, use it for aria-label); <ThreadTitle>
-// renders the same text with pult's mention chips:
+// renders the same text with Pult's mention chips:
 <span className="truncate">
   <ThreadTitle threadId={thread.id} />
 </span>;
 
-// `environment.providerId` names an entry in pult's environment provider
+// `environment.providerId` names an entry in Pult's environment provider
 // catalog; resolve it for a display name, and draw it with a capitalized
 // `experimental_ProviderIcon` alias (`providerKind="environment"`, `provider={entry}`):
 const { providers: environmentProviders } = useEnvironmentProviders();
@@ -432,11 +432,11 @@ const { providers: environmentProviders } = useEnvironmentProviders();
 // Pull requests: read the GitHub PR Status plugin by thread.environment?.id
 // (references/frontend-pull-requests.md).
 
-navigate.toThread(id, { split: true }); // pult's split placement rules
+navigate.toThread(id, { split: true }); // Pult's split placement rules
 navigate.toCompose({ projectId, focusPrompt: true });
 navigate.toCompose({ projectId, placement: { sectionId, pinned: false } }); // file it under a section
 navigate.toCompose({ projectId, environmentId }); // reuse an environment
-await sdk.threads.pin({ threadId: id }); // optimistic in pult's surfaces
+await sdk.threads.pin({ threadId: id }); // optimistic in Pult's surfaces
 await sdk.threads.markUnread({ threadId: id });
 await sdk.threads.update({ threadId: id, title: "New title" }); // silent; for inline editing
 ```

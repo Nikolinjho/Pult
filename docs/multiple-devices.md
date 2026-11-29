@@ -2,14 +2,14 @@
 
 There are two separate ways to use more than one device with Pult:
 
-- A browser device is a control surface for one pult server. It can view projects,
+- A browser device is a control surface for one Pult server. It can view projects,
   send prompts, and manage threads, but it does not execute them.
-- An execution machine runs a host daemon. One pult server can dispatch project
+- An execution machine runs a host daemon. One Pult server can dispatch project
   sources and thread environments across several enrolled machines.
 
 You can use either story independently or combine them.
 
-In both stories one computer runs the pult server. It stores your threads, the
+In both stories one computer runs the Pult server. It stores your threads, the
 database, and settings, and every browser and execution machine connects to it.
 Pick a computer that stays on, such as a desktop, home server, or VM: while the
 server machine is asleep or off, nothing can reach Pult and running threads may
@@ -102,13 +102,13 @@ Phones and tablets need no helper; editor-launch actions are simply unavailable.
 
 ## Use the Pult mobile app
 
-The Pult mobile app is a client for a pult server; it runs nothing itself. Over
+The Pult mobile app is a client for a Pult server; it runs nothing itself. Over
 Pult connect it pairs the same way the desktop app does: the phone enrolls as a
 connect machine with its own credential, which works for every Pult on the
 account. The getbb.app dashboard lists the phone under Devices, where you
 can remove it.
 
-1. Sign the pult server in to your Pult account first (Settings → Pult account, `pult account login`, or `pult connect --code …`).
+1. Sign the Pult server in to your Pult account first (Settings → Pult account, `pult account login`, or `pult connect --code …`).
 2. Mint a pairing code for the phone: Settings → Mobile → **Add mobile device** (QR code plus the code as text, with a countdown), or run
    `pult connect machine-code` (`--json` prints
    `{code, serverUrl, apex, expiresAt}`).
@@ -143,7 +143,7 @@ settings are in [configuration.md](configuration.md).
 
 The desktop app's Server menu lists "This Mac", every Pult connect server on the
 account, and a custom URL. When you select a remote server, the app stops
-starting a pult server on this Mac. It starts one again only when you select
+starting a Pult server on this Mac. It starts one again only when you select
 "This Mac".
 
 To reach Pult connect without a local server, the app enrolls itself once as a

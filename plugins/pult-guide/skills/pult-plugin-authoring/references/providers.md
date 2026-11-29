@@ -66,7 +66,7 @@ provider-specific item or state payloads (your app reads the latest state with
 when your agent narrates its work in text the user should keep reading. Each
 field's contract and limits are in `docs/provider-plugin-api.md` §1.
 
-Bridges that reconcile pult-injected skills with the agent's own catalog use the
+Bridges that reconcile Pult-injected skills with the agent's own catalog use the
 same skills index as core. `experimental_scanSkillFiles` walks one root (links
 followed for user roots, bounded by `boundaryPath` for project roots) and
 returns each `SKILL.md` with its bytes and SHA-256 digest.
@@ -84,7 +84,7 @@ served as declared behind `nosniff` and a `default-src 'none'` CSP; it is
 not in the manifest, so `pult plugin build` cannot check it — keep it free of
 the script vectors the build refuses in a logo. A path or a declared icon is
 served to clients as a `logoUrl` and drawn as a `currentColor` mask, so a
-monochrome mark follows the pult theme (and the declared `strings.iconTint`)
+monochrome mark follows the Pult theme (and the declared `strings.iconTint`)
 with no frontend bundle; a full-colour logo renders as a silhouette. A glyph
 name carries no bytes, so there is no `logoUrl` and clients draw the glyph
 from the shared icon set. For custom inline React, register

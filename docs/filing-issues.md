@@ -61,7 +61,7 @@ Agents file many issues in this repo. The same bar applies, plus:
 - Reproduce before you file. A log line or a symptom in one thread is not a bug report. If a live repro is impossible, write the closest faithful repro (for example a unit test at the exact code path) and mark the issue as unverified.
 - Question the report you were handed. If a user's stated cause is wrong, say what you actually observed and what you refuted.
 - Include the base commit you tested against and permalinks to the code you cite.
-- Link the pult thread or the investigation report that produced the finding.
+- Link the Pult thread or the investigation report that produced the finding.
 - Do not open duplicates: search first, and if you find the same root cause under a different symptom, comment on the existing issue with the new evidence.
 - End the body with `> AGENT GENERATED` (see [AGENTS.md](../AGENTS.md)).
 

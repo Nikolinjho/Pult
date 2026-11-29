@@ -182,7 +182,7 @@ reasoningLevel?, serviceTier?, permissionMode? })` sets the pickers as if
   `Promise<"started" | "failed">` — saves a file
   through Pult's own download path. Browsers and Pult Desktop start an ordinary
   download; the Pult iOS app, where a download link would replace the app,
-  opens the share sheet instead. Pass a URL on the pult server (your plugin's
+  opens the share sheet instead. Pass a URL on the Pult server (your plugin's
   HTTP route works) or bytes you already hold. Keep `href` and `download` on
   your link and call it from `onClick` after `event.preventDefault()`. It
   never rejects; Pult shows the error toast on `failed`. `started` means the

@@ -21,4 +21,4 @@ The bundled `secrets` skill tells agents to batch known variables into one reque
 
 ## Requirements
 
-The command must run from a pult thread with a live host.
+The command must run from a Pult thread with a live host.

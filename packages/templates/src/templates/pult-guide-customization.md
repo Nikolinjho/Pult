@@ -69,7 +69,7 @@ pult settings experiment <key> <value>
 pult settings usage [--machine <id-or-name>] [--refresh]
 pult settings mobile-app [--json]
 pult settings version [--force]
-pult settings reload Reload pult-managed configuration
+pult settings reload Reload Pult-managed configuration
 
 AI services: `pult settings ai-services` shows which AI service writes thread
 titles (and so branch names), commit messages, and voice transcripts, plus

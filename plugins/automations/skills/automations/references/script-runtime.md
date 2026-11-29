@@ -29,7 +29,7 @@ Every script stores `execution.workingDirectory` as one of these policies:
   `<data dir>/plugins/automations/scripts/`. Every automation on this policy
   shares it; each automation's stored script lives in a subdirectory of it,
   not in the working directory itself.
-- `{"type":"project"}` uses the project's source on the pult server host.
+- `{"type":"project"}` uses the project's source on the Pult server host.
 - `{"type":"path","path":"/absolute/path"}` uses that directory on the Pult
   server host.
 

@@ -19,7 +19,7 @@ skill that teaches workers how to report progress back to tasks.
 ## Quick start
 
 Install the plugin with `pult plugin install tasks`. Then use the `pult tasks` CLI
-to create a tracker project. Link it to the pult project where delegated agents
+to create a tracker project. Link it to the Pult project where delegated agents
 will run:
 
 ```sh
@@ -40,7 +40,7 @@ pult tasks preset list
 pult tasks delegate PROD-1 --preset "GPT-5.6 · high"
 ```
 
-When the CLI runs inside a linked pult project, `create` and `list` infer the
+When the CLI runs inside a linked Pult project, `create` and `list` infer the
 tracker project, so `--project` can be omitted. Task keys are case-insensitive
 at the CLI boundary. You can also delegate from a task's **Delegate** menu,
 choose or create presets under **Manage → Presets**, and type `@` in the Pult
@@ -91,8 +91,8 @@ machine; pass `--machine <id-or-name>` to target another enrolled machine.
 | `pult tasks attachment add\|get\|list\|remove`   | Add, fetch, list, or remove attachments. Referenced attachments require `remove --remove-references`.                                      |
 | `pult tasks preset list\|create\|update\|delete` | Manage reusable agent execution presets.                                                                                                   |
 | `pult tasks delegate <key>`                      | Start and attach a new agent thread using a preset.                                                                                        |
-| `pult tasks attach <key-or-id>`                  | Attach the current pult thread to a task when it was not delegated from Tasks.                                                               |
-| `pult tasks detach <key-or-id>`                  | Detach the current pult thread (or `--thread <id>`) from a task, for example a dead predecessor after a respawn.                             |
+| `pult tasks attach <key-or-id>`                  | Attach the current Pult thread to a task when it was not delegated from Tasks.                                                               |
+| `pult tasks detach <key-or-id>`                  | Detach the current Pult thread (or `--thread <id>`) from a task, for example a dead predecessor after a respawn.                             |
 | `pult tasks threads <key>`                       | List the Pult threads attached to a task: live threads first, newest first.                                                                  |
 | `pult tasks label create\|list\|delete`          | Manage project-scoped labels.                                                                                                              |
 | `pult tasks seed-demo --yes`                     | Create sample folders, projects, labels, tasks, and comments for evaluation.                                                               |
@@ -110,13 +110,13 @@ than traversing an inconsistent snapshot.
 
 ## Agents, delegation, and presets
 
-Linking a Tasks project to a pult project enables delegation. Open a task, choose
+Linking a Tasks project to a Pult project enables delegation. Open a task, choose
 **Delegate**, select a preset, and optionally add instructions. A preset
 defines the provider, model, reasoning level, optional service tier, permission
 mode, and reusable instructions. Presets are user-defined, so create the worker profiles your team
 uses repeatedly before dispatching work.
 
-Delegation creates a worker thread in the linked pult project, attaches that
+Delegation creates a worker thread in the linked Pult project, attaches that
 thread to the task, and advances a `backlog` or `todo` task to `in_progress`.
 The worker receives the task description, subtasks, attachments, recent
 comments, preset instructions, and a report-back contract. Its installed Tasks
@@ -135,7 +135,7 @@ newest first.
 Type `@` in the Pult composer and select **Tasks** to search by task key or title.
 Sending the mention gives the agent the task's description, status, priority,
 labels, subtasks, attachments, recent comments, attached threads, and CLI
-action contract as context. Tasks linked to the current pult project rank first.
+action contract as context. Tasks linked to the current Pult project rank first.
 
 Inside a task description or comment, `@` also inserts a task pill. These
 references are stored in Markdown as `[PROD-1](bbtask://PROD-1)`, so they remain

@@ -95,7 +95,7 @@ pult.providers.register({
 ```
 
 Each `model/list` entry may carry `supportedServiceTiers: [{ id, label?,
-description? }]`, the tiers that model accepts besides `default`. pult offers
+description? }]`, the tiers that model accepts besides `default`. Pult offers
 only the ids the declaration also lists, preferring the entry's label and
 description; an empty array hides the tier picker for that model, and an entry
 without the field accepts every declared tier. The server rejects an explicit

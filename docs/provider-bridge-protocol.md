@@ -273,7 +273,7 @@ The current grammar (`grammarVersions: [3, 3]`) includes:
   checks the namespaced glyph form for bridges that opt in with an
   `icons: { pluginId, names }` fixture field; a `server: "pult"` tool row is
   exempt, its glyph being checked against the tool's own plugin.
-- **pult-injected tools carry their presentation.** Every `dynamicTools[]`
+- **Pult-injected tools carry their presentation.** Every `dynamicTools[]`
   definition on `thread/start`, `thread/resume` and `thread/fork` may carry
   the `presentation` the server resolved for it (from the owning plugin's
   `presentation`, or a generic label and the plugin's glyph). A bridge stamps
@@ -289,7 +289,7 @@ The current grammar (`grammarVersions: [3, 3]`) includes:
   plugin owns, an undeclared kind, or a schema miss is persisted as a
   `provider/unhandled` in the same batch slot, never dropped and never
   stored unvalidated.
-- **pult thread state kinds** `"pult/<name>"`: `extension.state` kinds owned by
+- **Pult thread state kinds** `"pult/<name>"`: `extension.state` kinds owned by
   Pult, which any bridge may emit and the server validates against
   `packages/domain/src/thread-provider-state.ts`. `pult/provider-commands`
   carries `{ commands: [{ name, description, inputHint? }] }`, the slash
@@ -433,7 +433,7 @@ Three identifier families, three owners:
 
 | Identifier                              | Minted by                   | Notes                                                                                                                                                                                                |
 | --------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `threadId`                              | pult server                   | Opaque to the provider; echoed verbatim.                                                                                                                                                             |
+| `threadId`                              | Pult server                   | Opaque to the provider; echoed verbatim.                                                                                                                                                             |
 | `providerThreadId`                      | the provider                | Its session handle (rollout id, session id). Returned on the `thread/start`/`thread/resume`/`thread/fork` result (required) and echoed by `thread/identity`; never used to scope Pult events directly. |
 | turn ids and item ids on `ThreadEvent`s | **the runtime's assembler** | Never the provider, never the bridge.                                                                                                                                                                |
 
@@ -444,7 +444,7 @@ mint it from a per-process counter. Pult refuses to resume a handle that another
 thread announced first, or announced in the same millisecond.
 
 A provider can inject arbitrary identifiers on its own wire, but the ids that
-reach Pult's persistence are always minted by pult-owned assembler code. Bridges
+reach Pult's persistence are always minted by Pult-owned assembler code. Bridges
 forward provider-native ids as vouched join keys on deltas; the assembler
 translates in both directions, so a bridge does zero id translation —
 including for a provider that mints its own turn ids (codex).

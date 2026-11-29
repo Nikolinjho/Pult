@@ -3,7 +3,7 @@ name: pult-theme-authoring
 description: "Create or edit Pult color themes and inspect them in the Theme Preview panel."
 ---
 
-# Authoring a pult theme
+# Authoring a Pult theme
 
 A Pult theme is one CSS file that overrides the app's CSS custom properties. Pult
 discovers custom themes on disk and the **Theme Preview** panel shows every

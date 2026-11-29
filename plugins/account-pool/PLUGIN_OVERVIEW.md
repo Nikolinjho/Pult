@@ -18,7 +18,7 @@ The pool uses HTTP/1.1 and honors standard proxy environment variables. Connecti
 
 ## Nested Pult servers
 
-A pult server started inside another pult server's thread detects the parent's pooler and enables this plugin. Choose in settings or with `pult pool parent`:
+A Pult server started inside another Pult server's thread detects the parent's pooler and enables this plugin. Choose in settings or with `pult pool parent`:
 
 - **proxy** (default): keep a local hub with its own machine tokens and forward pooled traffic to the parent, so the parent's token never reaches this server's agents. Routing is contributed only for providers the parent can serve.
 - **isolate**: neutralise the inherited routing and use this instance's own accounts, or each provider's own credentials.

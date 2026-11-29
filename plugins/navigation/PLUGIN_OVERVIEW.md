@@ -9,4 +9,4 @@ Pult's sidebar navigation, as a plugin.
 
 ## How it works
 
-Both layouts draw Pult's navigation model through the plugin SDK. Order and visibility are pult settings (`sidebar.pluginPanelOrder` and `sidebar.visiblePluginPanels`), so they carry over when you switch layouts or install another navigation plugin. **Customize navigation** opens Pult's own editor. Pick a layout under Settings → Appearance → Navigation, or with `pult settings ui set sidebar.navigationProvider navigation/top-list`.
+Both layouts draw Pult's navigation model through the plugin SDK. Order and visibility are Pult settings (`sidebar.pluginPanelOrder` and `sidebar.visiblePluginPanels`), so they carry over when you switch layouts or install another navigation plugin. **Customize navigation** opens Pult's own editor. Pick a layout under Settings → Appearance → Navigation, or with `pult settings ui set sidebar.navigationProvider navigation/top-list`.

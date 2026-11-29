@@ -1,4 +1,4 @@
-Use one pult workspace with the coding agents you already run on your machine. This plugin connects Pult to agents that speak the Agent Client Protocol (ACP). Each agent appears as a provider in the thread composer.
+Use one Pult workspace with the coding agents you already run on your machine. This plugin connects Pult to agents that speak the Agent Client Protocol (ACP). Each agent appears as a provider in the thread composer.
 
 ## What you get
 

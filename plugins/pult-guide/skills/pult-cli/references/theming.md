@@ -1,4 +1,4 @@
-# pult theme authoring reference
+# Pult theme authoring reference
 
 How to write a good Pult theme: the design model, the full design-token
 reference (what every CSS variable drives), and how to set colors and fonts.

@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/e40bda56-54a4-47f8-a417-6bbadf2e5b40">
     <source media="(prefers-color-scheme: light)" srcset="https://github.com/user-attachments/assets/4d9d02fb-c179-449b-a38a-041955143232">
-    <img alt="pult" src="https://github.com/user-attachments/assets/4d9d02fb-c179-449b-a38a-041955143232" width="128">
+    <img alt="Pult" src="https://github.com/user-attachments/assets/4d9d02fb-c179-449b-a38a-041955143232" width="128">
   </picture>
 </p>
 
@@ -86,7 +86,7 @@ npm config set allow-scripts=better-sqlite3,node-pty,@parcel/watcher --location=
 ```
 
 `npx pult-app@latest` downloads the published `pult-app` package, starts the server and
-local host daemon, and serves the web app. It stores pult-managed state under
+local host daemon, and serves the web app. It stores Pult-managed state under
 `~/.local/share/pult/` by default. If either managed child process exits unexpectedly, the
 launcher restarts that child without stopping the other one. Press `Ctrl+C` in
 the terminal to stop both processes and exit with status `0`.
@@ -169,7 +169,7 @@ you want that thread to use.
 
 ## CLI
 
-The package also exposes the `pult` CLI for an already-running pult server:
+The package also exposes the `pult` CLI for an already-running Pult server:
 
 ```bash
 npx --package pult-app pult --help
@@ -182,7 +182,7 @@ unset, it targets the default local packaged server at
 ## Scripting with the SDK
 
 The package also exposes a Node SDK for scripts that drive an already-running
-pult server:
+Pult server:
 
 ```ts
 import { PULTSdk } from "pult-app";

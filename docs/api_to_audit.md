@@ -105,7 +105,7 @@ callers are `ApplicationLinkApprovalsSettings` and the URL confirmation dispatch
 ## Server list (`experimental_useServers`, `experimental_hasServers`, `@pult/plugin-sdk/app`)
 
 `experimental_useServers()` returns `{ status, servers, switchTo, addServer,
-accountSignIn }` on pult Desktop and the mobile app, and null in a web browser,
+accountSignIn }` on Pult Desktop and the mobile app, and null in a web browser,
 whose server list would be scoped to one origin. Each `ExperimentalServer` has an `id`, `name`, `origin` (scheme,
 host and port only; desktop custom URLs can embed login details and paths),
 `kind` (`local`, `account` or `custom`) and `active`. On desktop, `status` is
@@ -233,7 +233,7 @@ reaches a composer only through the editor it hands to
 Pult's classes, tooltip and text and its copy format, so pills copied between
 any composer and Pult's messages paste back as pills. The timeline's pills use
 the same implementation. `threadLinks.parse`, `.cached` and `.resolve` turn
-pasted pult thread links into thread pills; Pult owns
+pasted Pult thread links into thread pills; Pult owns
 its route shapes, id format and lookup batching, and core's initial-draft
 mention resolution shares the batching.
 
@@ -1242,7 +1242,7 @@ question below. The kit grows with a consumer, not ahead of one.
 `experimental_acpProviderBridge` is the generic Agent Client Protocol bridge a
 plugin re-exports, backed by `packages/provider-bridge-acp` (the official
 `@agentclientprotocol/sdk` transport, turns for agent-started work, slash
-commands and session options as pult thread state, elicitation forms as
+commands and session options as Pult thread state, elicitation forms as
 question cards, sign-in guidance from advertised auth methods). It launches
 the agent named by `providerOptions.acpLaunchSpec` with the dialect named by
 `acpDialect` in bridge options. `experimental_probeAcpAgent` asks an installed
@@ -1608,7 +1608,7 @@ smsunarto agent-instructions among them); those can move to
 Docs: `backend-foundation.md`.
 
 **Audit before stabilizing.** Decide whether the remaining community readers
-need a bare path or named read-only accessors for the pult-managed files they
+need a bare path or named read-only accessors for the Pult-managed files they
 migrate from (several read core's `pult.db`, which needs its own SDK reads).
 Retiring the member is a breaking change for them.
 
@@ -5140,7 +5140,7 @@ at all and, if so, how they are namespaced and rate limited.
 computer: `supported` (false without an installed pult-app launcher),
 `installedPath`, `onPath`, and `shadowedBy` (`source` `npm`, `machine`, or
 `other`). Install links `<dataDir>/bin/pult` into a PATH folder (on Windows,
-adds `<dataDir>\bin` to the user PATH), replaces a pult machine install's
+adds `<dataDir>\bin` to the user PATH), replaces a Pult machine install's
 `~/.local/bin/pult` in place, and refuses to replace another `pult`
 (`409 cli_command_blocked`); install and remove return the new status, fail
 with `409 cli_command_unsupported` when unsupported, and 403 for machine

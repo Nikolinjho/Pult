@@ -20,4 +20,4 @@ Agents start runs with the `pult_workflow_run` tool and inspect them with the `p
 
 ## Requirements
 
-The plugin is off by default. Commands must run inside a pult project thread.
+The plugin is off by default. Commands must run inside a Pult project thread.

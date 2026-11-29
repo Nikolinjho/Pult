@@ -4,7 +4,7 @@ The packaged `npx pult-app` flow stores persistent package settings under
 `~/.local/share/pult/config.json`, provider environment values under `~/.local/share/pult/env.json`, and
 client SSH target mappings under `~/.local/share/pult/client.json`.
 
-Use `pult-app config` for non-secret pult settings and `pult-app env` for provider
+Use `pult-app config` for non-secret Pult settings and `pult-app env` for provider
 credentials and provider-specific environment:
 
 ```bash
@@ -167,7 +167,7 @@ SDK methods are `system.experimental_cliCommand()`,
   so the desktop app needs no separate Node. After Pult moves or updates, start
   it once to refresh the launcher. Source checkouts (`pnpm start`, `pnpm dev`)
   write no launcher and do not show the setting.
-- Install acts on the computer that runs the pult server. On macOS and Linux it
+- Install acts on the computer that runs the Pult server. On macOS and Linux it
   links the launcher into the first usable folder of `/opt/homebrew/bin` and
   `/usr/local/bin` (macOS only), `~/.local/bin`, and `~/bin`, preferring one
   already on your PATH. If the folder is not on your PATH, the setting says so.
@@ -175,11 +175,11 @@ SDK methods are `system.experimental_cliCommand()`,
 - Pult never replaces another `pult`. If one already comes first on your PATH
   (for example a global `npm install -g pult-app` or Babashka), the setting
   names it and Install is refused with `409 cli_command_blocked`.
-- A pult machine install adds its own `~/.local/bin/pult`, which runs the data
+- A Pult machine install adds its own `~/.local/bin/pult`, which runs the data
   dir's `<dataDir>/bin/pult` launcher (or the machine's npm install when the
   data dir has none). The machine install writes that launcher pointing at
   its npm install, which the daemon keeps updated, unless the data dir already
-  has one. Once the data dir runs a pult server, each start points the launcher
+  has one. Once the data dir runs a Pult server, each start points the launcher
   at that Pult instead. After the server moves away,
   `pult server install-machine-service` reinstalls the machine and points the
   launcher back at the npm install. Older machine installs wrote a
@@ -265,8 +265,8 @@ change the host-daemon protocol.
 | `PULT_PERF_DIAGNOSTICS`          | `pult-app env`, environment, or `--perf-diagnostics` | Startup-only            | Default false. Permits the `performanceDiagnostics` experiment; see [Experiments](#experiments).                                                                                                                                                                                                                                    |
 | `PULT_QUERY_PLAN_AUDIT`          | Environment                                          | Startup-only debugging  | Default false. `1` logs `Slow SQLite query plan` for each query whose plan walks a large table or picks a weaker index; see [diagnostics](debugging-and-qa.md#slow-sqlite-query-plans). `pnpm dev`, `pnpm start:worktree`, and `pnpm desktop:worktree` default it to `1`. The `performanceDiagnostics` experiment also turns it on. |
 | `PULT_CLI_ERROR_LOG`             | Environment of the `pult` process                    | Optional                | `0` stops the CLI recording failed invocations (command path, error code, no argument values) to `<dataDir>/logs/cli-errors.jsonl`. See `pult guide overview`.                                                                                                                                                                      |
-| `PULT_ACCOUNT_POOL_PARENT_URL`   | Set automatically by a parent pult server            | Nested Pult servers     | Account Pooler hub of the pult server whose thread launched this one. When present the Account Pooler plugin is enabled on first run and proxies to that parent; `pult pool parent isolate` opts out. Not a `pult-app config` key.                                                                                                  |
-| `PULT_ACCOUNT_POOL_PARENT_TOKEN` | Set automatically by a parent pult server            | Nested Pult servers     | Machine token this nested server presents to the parent hub. Both parent variables must be well formed or proxying stays off.                                                                                                                                                                                                       |
+| `PULT_ACCOUNT_POOL_PARENT_URL`   | Set automatically by a parent Pult server            | Nested Pult servers     | Account Pooler hub of the Pult server whose thread launched this one. When present the Account Pooler plugin is enabled on first run and proxies to that parent; `pult pool parent isolate` opts out. Not a `pult-app config` key.                                                                                                  |
+| `PULT_ACCOUNT_POOL_PARENT_TOKEN` | Set automatically by a parent Pult server            | Nested Pult servers     | Machine token this nested server presents to the parent hub. Both parent variables must be well formed or proxying stays off.                                                                                                                                                                                                       |
 
 Pult accepts request hosts that are `localhost`, IP addresses (including LAN and
 Tailscale IPs), the address of an available machine access provider (such as
@@ -443,7 +443,7 @@ once per guide, in either guide, when the page unloads (the browser's
 guide is open and before `onboarding_finished`; switching tabs or apps doesn't
 count. It goes as a keepalive request so it survives the unload. In the
 desktop app, closing the window sends it, but quitting the app while a guide
-is open may not when the app runs its own pult server, which stops before the
+is open may not when the app runs its own Pult server, which stops before the
 window unloads.
 `onboarding_error` (`step`, the step on screen, `entry`, and `kind`) is sent
 while a guide is open, in either guide, when the app hits an error: `render`
@@ -451,7 +451,7 @@ while a guide is open, in either guide, when the app hits an error: `render`
 uncaught error anywhere in the app window), or `unhandled_rejection` (an
 unhandled promise rejection). It is sent at most once per `kind` and step and
 at most five times per guide, and carries no error message, stack, or file
-name. Crashes of the desktop app's main process, the pult server, or a machine's
+name. Crashes of the desktop app's main process, the Pult server, or a machine's
 host daemon aren't reported.
 A failed `new_thread_submit` adds `failure_reason` (`host_unavailable`,
 `timed_out`, `not_found`, `permission`, or `other`), from the same mapping as
@@ -476,7 +476,7 @@ its terminal couldn't be created. A sign-in that couldn't start records only
 `failed`, without `started`.
 `pult plugin new` sends `plugin_creation_started` with `app_surface` `api`, skips
 it inside a Pult agent thread (so an agent acting on New plugin isn't counted
-twice), and skips it silently when no pult server answers within 2 seconds. The
+twice), and skips it silently when no Pult server answers within 2 seconds. The
 route accepts only allow-listed events and values, plus a
 `release_version` of digits and dots (such as `0.47.0`): no custom provider ids,
 account details, prompts, release-note text, project or file names, terminal
@@ -898,7 +898,7 @@ one of them that reads its file. Several providers can read the same file, for
 example one under `~/.agents/skills` or `~/.claude/skills`, or a Claude Code
 plugin skill that Grok also loads. The Skills page lists such a skill once as
 Shared, and under each of those providers in the Provider filter; `pult skill
-list` prints `shared`. pult skills and configured shared roots have an empty
+list` prints `shared`. Pult skills and configured shared roots have an empty
 `providers` list and are listed as Pult.
 
 ## Multi-machine
@@ -1253,7 +1253,7 @@ Plugins are on by default. Builtin plugins ship with Pult; the official plugins
 without network access, and update with Pult releases. See `pult guide plugins` for
 installing, sources, updates, and marketplaces, and the `pult-plugin-authoring`
 skill for manifests and `engines` ranges. Plugins are full-trust code running
-inside the pult server process.
+inside the Pult server process.
 
 Plugin state lives under the data dir:
 
@@ -1634,7 +1634,7 @@ Tailscale → **Set up** or `pult tailscale setup` runs
 (for example `:38886`) when another service has 443 or already listens on the
 tailnet address at that port; a Serve mapping to Pult made by hand is adopted
 unchanged. Pult changes Serve only on setup and on **Remove** (`pult tailscale
-teardown`), which removes only the mapping pult created; stopping pult or
+teardown`), which removes only the mapping Pult created; stopping Pult or
 disabling the plugin leaves it in place. Once Serve reaches Pult, the address is
 the `tailscale` machine access provider, and Pult accepts it as a request host
 without `PULT_APP_URL`. See the `tailscale` skill.
@@ -1677,7 +1677,7 @@ accepted bind hosts are `127.0.0.1` and `0.0.0.0` (IPv4 only); containers must
 also publish the port. With wildcard binding the startup `Server listening`
 and `app` lines show `http://0.0.0.0:<port>`.
 
-The data directory holds all pult-managed state: the SQLite database, logs, host
+The data directory holds all Pult-managed state: the SQLite database, logs, host
 identity, thread storage, custom themes, and plugins. It defaults to `~/.local/share/pult/`
 for the packaged app. Use `--data-dir` for fully isolated instances.
 
@@ -1734,7 +1734,7 @@ launcher-managed, not a `pult-app config` setting, and packaged builds keep
 
 `pnpm pult`, `pnpm pult:dev`, and `pnpm reset` wrap `@pult/scripts` and force
 `NODE_ENV` to the intended mode. `pnpm reset` and `pnpm reset:dev` clear
-pult-managed state in a data directory, not provider credentials.
+Pult-managed state in a data directory, not provider credentials.
 
 `PULT_PROVIDER_BRIDGE_RECORD_DIR=<dir>` in the host daemon's environment records
 every provider bridge's wire traffic as NDJSON under

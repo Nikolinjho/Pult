@@ -11,7 +11,7 @@ The MCP server plugin lets an MCP client control this Pult. It is off by default
 
 `pult mcp status [--json]` prints both addresses.
 
-- **Remote**: `https://<your pult connect address>/mcp`. This needs a signed-in Pult account (`pult account login`) and Pult connect. Add it as a custom connector in ChatGPT or Claude. The app sends you to a Pult account page where you approve access for this Pult.
+- **Remote**: `https://<your Pult connect address>/mcp`. This needs a signed-in Pult account (`pult account login`) and Pult connect. Add it as a custom connector in ChatGPT or Claude. The app sends you to a Pult account page where you approve access for this Pult.
 - **Local**: `http://127.0.0.1:<port>/api/v1/plugins/pult--mcp/http/mcp`. Apps on the same machine can use it without signing in. It has the same trust as the `pult` CLI on that machine. Requests from web pages are refused.
 
 ## What approving an app grants
@@ -31,7 +31,7 @@ The Pult account dashboard lists the same apps under Connected apps.
 - `read` runs a JavaScript snippet that can call only commands that inspect Pult. It is marked read-only so the app can run it without asking you each time; it is not a separate permission.
 - `run` runs a JavaScript snippet that can call any `pult` command.
 
-Snippets call `pult.cli([...argv])` or `pult.json([...argv])` and run in a sandbox on the pult server with no network or file access. A snippet is stopped after 25 seconds, after 3 seconds of computation, or when it runs out of its 64 MB of memory, and runs at most 4 `pult` commands at a time.
+Snippets call `pult.cli([...argv])` or `pult.json([...argv])` and run in a sandbox on the Pult server with no network or file access. A snippet is stopped after 25 seconds, after 3 seconds of computation, or when it runs out of its 64 MB of memory, and runs at most 4 `pult` commands at a time.
 
 Three commands cannot run over MCP because they need an interactive terminal or never exit: `pult terminal attach`, `pult plugin dev`, and `pult browser watch`.
 

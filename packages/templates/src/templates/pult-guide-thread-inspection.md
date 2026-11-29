@@ -139,7 +139,7 @@ Opening threads and files in the app:
 
   In chat, reference a thread as @thread:thr_abc123, substituting its actual ID.
   Pult renders the correct project-aware link; do not construct thread URLs manually.
-  (Pasting a pult thread URL into the app composer converts it to the same mention;
+  (Pasting a Pult thread URL into the app composer converts it to the same mention;
   CLI prompts are not converted, so use @thread:<id>.)
   Reference one message as @thread:thr_abc123#msg=42, taking the number from
   sourceSeq in `pult thread search --json`. Read it, or a copied message link
