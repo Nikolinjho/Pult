@@ -579,7 +579,7 @@ describe("createAgentRuntime lifecycle", () => {
             {
               id: "pult-cli",
               path: skillRootPath,
-              skills: [{ name: "pult-cli", description: "Use the pult CLI." }],
+              skills: [{ name: "pult-cli", description: "Use the Pult CLI." }],
             },
           ],
           onEvent: () => undefined,
@@ -599,7 +599,7 @@ describe("createAgentRuntime lifecycle", () => {
           {
             id: "pult-cli",
             path: skillRootPath,
-            skills: [{ name: "pult-cli", description: "Use the pult CLI." }],
+            skills: [{ name: "pult-cli", description: "Use the Pult CLI." }],
           },
         ],
       });

@@ -109,7 +109,7 @@ export const UTILITY_EXAMPLES: readonly UtilityExample[] = [
     label: "CLI command",
     icon: "Terminal",
     brief:
-      "adds a pult CLI command that deploys the current branch to staging and reports status",
+      "adds a Pult CLI command that deploys the current branch to staging and reports status",
   },
   {
     id: "background-service",

@@ -129,7 +129,7 @@ the Pult you want to stop does not use the default `~/.local/share/pult/`.
 ### The `pult` command
 
 To control Pult from outside Pult, open **Settings → General → Command line** and
-choose **Install** next to **pult CLI**. Threads in Pult already have `pult`; this
+choose **Install** next to **Pult CLI**. Threads in Pult already have `pult`; this
 is for your own terminals, scripts, and agents running outside Pult, such as
 Claude Code or Codex. Pult links a launcher from `~/.local/share/pult/bin/pult` into a folder on
 your PATH (`~/.local/bin` on Linux; `/opt/homebrew/bin`, `/usr/local/bin`, or
@@ -191,7 +191,7 @@ const pult = new PULTSdk();
 const thread = await pult.threads.spawn({
   projectId: "proj_personal",
   environment: { type: "host", workspace: { type: "personal" } },
-  prompt: "Summarize my active pult work.",
+  prompt: "Summarize my active Pult work.",
 });
 await pult.threads.wait({ threadId: String(thread.id), status: "idle" });
 console.log(await pult.threads.output({ threadId: String(thread.id) }));

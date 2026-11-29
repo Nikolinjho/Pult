@@ -221,7 +221,7 @@ export const PULT_APP_UPDATE_MODE_ENV = defineEnvVar<AppUpdateMode>({
 
 export const PULT_CLI_LAUNCHER_ENV = defineEnvVar<string>({
   description:
-    "Internal path the pult-app launcher hands its server child: the pult command launcher it wrote in the data directory for this install. The server offers to put the pult command on PATH only when it is set.",
+    "Internal path the pult-app launcher hands its server child: the Pult command launcher it wrote in the data directory for this install. The server offers to put the Pult command on PATH only when it is set.",
   name: CLI_LAUNCHER_ENV_NAME,
   parse: parseNonEmptyStringEnvValue,
 });
@@ -346,7 +346,7 @@ export const PULT_DEV_APP_PORT_ENV = defineEnvVar<number | undefined>({
 
 export const PULT_CLI_DIR_ENV = defineEnvVar<string | undefined>({
   description:
-    "Directory containing the pult CLI executable to inject into runtime shells",
+    "Directory containing the Pult CLI executable to inject into runtime shells",
   name: "PULT_CLI_DIR",
   parse: parseOptionalTrimmedStringEnvValue,
 });

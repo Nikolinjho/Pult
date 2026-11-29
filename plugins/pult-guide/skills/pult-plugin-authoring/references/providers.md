@@ -39,8 +39,8 @@ pult.providers.register({
     supportsNativeUserQuestion: false,
     fork: "none", // "none" | "tip" | "checkpoint"
     supportsManualCompaction: false,
-    supportsThreadArchive: false, // pult mirrors archive/unarchive onto it
-    supportsThreadRename: false, // pult forwards renames to it
+    supportsThreadArchive: false, // Pult mirrors archive/unarchive onto it
+    supportsThreadRename: false, // Pult forwards renames to it
     permissionModes: ["full"], // non-empty, no duplicates
     reasoningLevels: ["medium"], // coarse fallback ladder
   },

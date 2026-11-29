@@ -1139,7 +1139,7 @@ export interface PluginCliRegistration {
 export interface PluginCli {
   /**
    * Register this plugin's `pult` subcommand. One registration per factory
-   * execution; a repeated call is rejected. Core pult commands always win
+   * execution; a repeated call is rejected. Core Pult commands always win
    * name collisions; the plugin is warned and remains explicitly callable by id.
    */
   register(registration: PluginCliRegistration): void;

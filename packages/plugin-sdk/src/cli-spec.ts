@@ -440,7 +440,7 @@ function optionHelpRow(
   if (isRepeatable(option)) markers.push("repeatable");
   const fallback = defaultOf(option);
   if (fallback !== undefined) markers.push(`default: ${fallback}`);
-  if (option.stdin === true) markers.push(`or --${name}-stdin from the pult CLI`);
+  if (option.stdin === true) markers.push(`or --${name}-stdin from the Pult CLI`);
   const suffix = markers.length > 0 ? ` (${markers.join(", ")})` : "";
   return [optionSignature(name, option), `${option.description}${suffix}`];
 }
@@ -773,8 +773,8 @@ function tokenize(
       if (stdinTarget !== undefined && options[stdinTarget]?.stdin === true) {
         throw fail({
           code: "invalid_value",
-          message: `--${spelled} is read by the pult CLI, which rewrites it to --${stdinTarget} <value> before this command runs`,
-          hint: `Pass --${stdinTarget} <value> here, or run this through the pult CLI.`,
+          message: `--${spelled} is read by the Pult CLI, which rewrites it to --${stdinTarget} <value> before this command runs`,
+          hint: `Pass --${stdinTarget} <value> here, or run this through the Pult CLI.`,
         });
       }
       const suggestion = nearest(

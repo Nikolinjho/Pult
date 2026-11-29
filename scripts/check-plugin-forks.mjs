@@ -331,7 +331,7 @@ try {
   const printLog = { push: (line) => console.log(line) };
   await step(
     printLog,
-    "Build @pult/plugin-sdk and the pult CLI",
+    "Build @pult/plugin-sdk and the Pult CLI",
     "pnpm",
     [
       "exec",

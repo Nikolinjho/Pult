@@ -87,12 +87,12 @@ await copyBuildOutput({
   label: "@pult/host-daemon dist",
   to: resolve(packageRoot, "host-daemon", "dist"),
 });
-// The pult CLI is code-split into host-daemon/dist/pult-chunks. A turbo cache hit
+// The Pult CLI is code-split into host-daemon/dist/pult-chunks. A turbo cache hit
 // restores apps/host-daemon/dist without clearing it first, so the copy can
 // carry an earlier build's hashed chunks; ship only the ones `pult` reaches.
 await assertPathExists(
   resolve(packageRoot, "host-daemon", "dist", "pult-chunks"),
-  "bundled pult CLI chunks",
+  "bundled Pult CLI chunks",
 );
 const pruneRun = await execFileAsync(
   "node",

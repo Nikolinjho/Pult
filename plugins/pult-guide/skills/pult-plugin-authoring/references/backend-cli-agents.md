@@ -4,7 +4,7 @@
 
 One top-level command per plugin; a second `register` in one factory
 execution is rejected.
-Users and agents run `pult <name> …` like any core command; the pult CLI
+Users and agents run `pult <name> …` like any core command; the Pult CLI
 proxies it to the server, where `run` executes. Core collisions log an
 activation warning and appear in `pult plugin list` as `pult plugin run <id>`.
 
@@ -200,7 +200,7 @@ pult.agents.configure((context) => ({
 // Return null to contribute nothing for that resolution.
 pult.agents.contributeInstructions(({ threadId, projectId }) => {
   if (!shouldAdviseRemoteUrls()) return null;
-  return "The user is viewing pult remotely — share tunnel URLs, not localhost.";
+  return "The user is viewing Pult remotely — share tunnel URLs, not localhost.";
 });
 ```
 

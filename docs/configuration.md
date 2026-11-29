@@ -150,7 +150,7 @@ it, so a stale file cannot stop an unrelated process.
 ## The Pult Command On PATH
 
 Settings → General → Command line has an **Install** button that installs the
-pult CLI for use outside Pult: it puts the `pult` command on your PATH, so you, a
+Pult CLI for use outside Pult: it puts the `pult` command on your PATH, so you, a
 script, or an agent running outside Pult (such as Claude Code or Codex) can
 control Pult with `pult thread list` and every other CLI command. Threads in Pult
 already have `pult` on their PATH and need nothing. **Remove** takes it off again. Nothing changes your PATH until
@@ -1259,7 +1259,7 @@ Plugin state lives under the data dir:
 
 ```
 <dataDir>/plugins/<id>/data.db     Per-plugin SQLite database (when it uses
-                                   incremental auto-vacuum, pult returns its
+                                   incremental auto-vacuum, Pult returns its
                                    free pages to disk hourly)
 <dataDir>/plugins/snapshots/<id>/  Rollback copy of a plugin's state taken
                                    before an update; deleted once the update

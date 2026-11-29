@@ -153,7 +153,7 @@ describe("resolveLocalPultExecutablePath", () => {
         cliRuntimePath,
       }),
     ).rejects.toThrow(
-      `Missing built pult CLI runtime at ${cliRuntimePath}. Build @pult/cli before starting the host daemon.`,
+      `Missing built Pult CLI runtime at ${cliRuntimePath}. Build @pult/cli before starting the host daemon.`,
     );
   });
 
@@ -167,7 +167,7 @@ describe("resolveLocalPultExecutablePath", () => {
         cliExecutablePath: cliEntryPath,
       }),
     ).rejects.toThrow(
-      `Missing built pult CLI entry at ${cliEntryPath}. Build @pult/cli before starting the host daemon.`,
+      `Missing built Pult CLI entry at ${cliEntryPath}. Build @pult/cli before starting the host daemon.`,
     );
   });
 
@@ -183,7 +183,7 @@ describe("resolveLocalPultExecutablePath", () => {
           cliExecutablePath: cliEntryPath,
         }),
       ).rejects.toThrow(
-        `Resolved pult CLI entry is not executable: ${cliEntryPath}. Build @pult/cli before starting the host daemon.`,
+        `Resolved Pult CLI entry is not executable: ${cliEntryPath}. Build @pult/cli before starting the host daemon.`,
       );
     },
   );

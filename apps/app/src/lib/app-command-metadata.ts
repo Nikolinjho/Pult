@@ -88,7 +88,7 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
       paletteHiddenCommand(
         "palette.open",
         "Open quick palette",
-        "Search and run pult commands from the keyboard.",
+        "Search and run Pult commands from the keyboard.",
       ),
       command("window.new", "New window", "Open another Pult desktop window."),
       command(

@@ -50,7 +50,7 @@ function writeExecutable(path: string, content: string): void {
   chmodSync(path, 0o755);
 }
 
-describe("pult command launcher", () => {
+describe("Pult command launcher", () => {
   posixIt(
     "runs the Pult entry with the install's runtime and passes arguments through unchanged",
     async () => {

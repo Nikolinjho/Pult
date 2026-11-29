@@ -888,7 +888,7 @@ async function smokeHelpCommands(binDir) {
   });
   await runCommand({
     ...createInstalledBinInvocation(binDir, "pult", ["--help"]),
-    label: "pult cli help",
+    label: "Pult CLI help",
   });
   await runCommand({
     ...createInstalledBinInvocation(binDir, "pult-server", ["--help"]),
@@ -1167,7 +1167,7 @@ async function smokeFullStackAttempt(binDir, sdkDir, attempt) {
     await runCommand({
       ...createInstalledBinInvocation(binDir, "pult", ["status"]),
       env: cliEnv,
-      label: "pult cli status",
+      label: "Pult CLI status",
     });
     await smokeBuiltinPluginsRunning({ binDir, cliEnv });
     // Keep Awake reconciles even its default disabled state, so reaching this

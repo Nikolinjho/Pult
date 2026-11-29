@@ -749,7 +749,7 @@ describe("decodeCodexInteractiveRequest", () => {
 });
 
 describe("buildCodexInteractiveResponse", () => {
-  it("maps pult command approvals back to Codex responses", () => {
+  it("maps Pult command approvals back to Codex responses", () => {
     expect(
       buildCodexInteractiveResponse({
         payload: {

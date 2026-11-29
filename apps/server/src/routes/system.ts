@@ -799,7 +799,7 @@ function assertCliCommandChangeAllowed(
     throw new ApiError(
       403,
       "forbidden",
-      "Machine credentials cannot change the pult command on the Pult server's computer",
+      "Machine credentials cannot change the Pult command on the Pult server's computer",
     );
   }
 }

@@ -127,7 +127,7 @@ async function holdLock(
 }
 
 describe("installImportedServerFiles managed file locks", () => {
-  it("waits for another pult command's config.json lock and merges what that command wrote", async () => {
+  it("waits for another Pult command's config.json lock and merges what that command wrote", async () => {
     const { stagingDir, manifest } = await stageImport();
     const dataDir = await makeTempDir();
     await writeDataFile(
@@ -171,7 +171,7 @@ describe("installImportedServerFiles managed file locks", () => {
     expect(await readdir(dataDir)).toContain("pult.db");
   });
 
-  it("waits for another pult command's env.json lock and merges what that command wrote", async () => {
+  it("waits for another Pult command's env.json lock and merges what that command wrote", async () => {
     const { stagingDir, manifest } = await stageImport();
     const dataDir = await makeTempDir();
     await writeDataFile(

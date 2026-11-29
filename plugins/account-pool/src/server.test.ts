@@ -1543,7 +1543,7 @@ describe("Account Pool plugin", () => {
     ]);
     expect(stdinFlag.exitCode).toBe(1);
     expect(stdinFlag.stderr).toContain(
-      "--code-stdin is read by the pult CLI, which rewrites it to --code <value>",
+      "--code-stdin is read by the Pult CLI, which rewrites it to --code <value>",
     );
 
     const badProvider = await run([

@@ -19,7 +19,7 @@ const runtime = createAgentRuntime({
   env: { OPENAI_API_KEY: "..." },       // passed to all provider processes
   bridgeBundleDir: "/path/to/bundled-bridges", // optional; used when bridges are packaged outside src/dist
   onEvent: (event) => {
-    // Every event has event.threadId (pult ID) and event.providerThreadId (provider's internal ID)
+    // Every event has event.threadId (Pult ID) and event.providerThreadId (provider's internal ID)
     // See ThreadEvent in @pult/domain for the full type
   },
   onToolCall: async (req) => { /* ToolCallRequest → ToolCallResponse */ },

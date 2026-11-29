@@ -198,7 +198,7 @@ try {
   if (!status.includes(dataDir)) {
     throw new Error(`pult status did not report the data dir:\n${status}`);
   }
-  process.stdout.write("pult-app boot smoke: bundled pult CLI answered status\n");
+  process.stdout.write("pult-app boot smoke: bundled Pult CLI answered status\n");
 
   const pluginCount = await waitForBuiltinPlugins(cliEnv);
   process.stdout.write(

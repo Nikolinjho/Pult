@@ -29,7 +29,7 @@ const SCRIPT_INTERRUPTED_REASON =
 let verifiedPultPath: string | null = null;
 
 const PULT_NOT_INJECTED_WARNING =
-  "[pult] warning: could not locate the pult CLI, so `pult` is not on PATH for this script.";
+  "[pult] warning: could not locate the Pult CLI, so `pult` is not on PATH for this script.";
 
 async function commandWorks(command: string, args: string[]): Promise<boolean> {
   try {

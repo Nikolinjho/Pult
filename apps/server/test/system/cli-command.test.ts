@@ -92,7 +92,7 @@ const NOT_INSTALLED = {
   supported: true,
 };
 
-describe("pult command on PATH", () => {
+describe("Pult command on PATH", () => {
   posixIt(
     "links the launcher into a PATH folder and removes it again",
     async () => {
@@ -297,7 +297,7 @@ describe("pult command on PATH", () => {
 
     await expect(fixture.service.install()).rejects.toMatchObject({
       body: {
-        message: `The pult command launcher at ${fixture.launcherPath} is missing. Restart Pult, then try again.`,
+        message: `The Pult command launcher at ${fixture.launcherPath} is missing. Restart Pult, then try again.`,
       },
     });
     expect(existsSync(join(fixture.localBin, "pult"))).toBe(false);
@@ -323,7 +323,7 @@ describe("pult command on PATH", () => {
   });
 });
 
-describe("pult command on the Windows PATH", () => {
+describe("Pult command on the Windows PATH", () => {
   function createWindowsFixture(initialPath: string | Error): {
     service: CliCommandService;
     userPath: () => string;

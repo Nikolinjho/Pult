@@ -250,7 +250,7 @@ describe("parseSentThreadMessage", () => {
       'pult thread tell thr_wrkr234567 "a" && pult thread tell thr_nxtr234567 "b"',
       0,
     ],
-    ["another pult command", "pult thread show thr_wrkr234567", 0],
+    ["another Pult command", "pult thread show thr_wrkr234567", 0],
   ])("ignores %s", (_case, command, exitCode) => {
     expect(sent(command, exitCode)).toBeNull();
   });

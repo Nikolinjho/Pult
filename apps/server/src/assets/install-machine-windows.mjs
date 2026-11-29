@@ -1031,7 +1031,7 @@ async function runInstall(options) {
   await startService(canonicalDataDir, service);
   await registerStartup(canonicalDataDir, service);
   done("The host daemon starts when you sign in to Windows");
-  detail(`pult CLI for this machine: ${join(npmPrefix, "pult.cmd")}`);
+  detail(`Pult CLI for this machine: ${join(npmPrefix, "pult.cmd")}`);
   detail(
     `To remove this machine: node "${installerCopy}" --uninstall --host-id ${bootstrap.hostId}`,
   );

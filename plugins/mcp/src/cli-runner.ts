@@ -39,7 +39,7 @@ export type CliRunner = (
 export class CliUnavailableError extends Error {
   constructor() {
     super(
-      "The pult CLI could not be found on the Pult server's machine, so MCP calls cannot run commands.",
+      "The Pult CLI could not be found on the Pult server's machine, so MCP calls cannot run commands.",
     );
     this.name = "CliUnavailableError";
   }

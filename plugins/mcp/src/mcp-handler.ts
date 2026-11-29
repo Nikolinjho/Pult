@@ -12,9 +12,9 @@ import {
 const SERVER_INSTRUCTIONS = [
   "Pult is an agentic IDE: it runs coding agents (threads) inside projects, on environments and machines the user controls.",
   "This server exposes the whole `pult` command line through three tools.",
-  "1. `search` finds pult commands for a task.",
+  "1. `search` finds Pult commands for a task.",
   "2. `read` runs a JavaScript snippet that may only call commands that inspect Pult. It never changes anything.",
-  "3. `run` runs a JavaScript snippet that may call any pult command, including ones that start agents, send them messages, or change settings. Use it only for what the user asked for.",
+  "3. `run` runs a JavaScript snippet that may call any Pult command, including ones that start agents, send them messages, or change settings. Use it only for what the user asked for.",
   "Snippets call `await pult.cli([...argv])` or `await pult.json([...argv])` and `return` a JSON-serialisable value. Do several steps in one snippet and return only what you need.",
   "A snippet is stopped after 25 seconds. For long waits, return and call again later: `pult thread wait <id> --timeout 15s` reports whether the thread finished.",
 ].join("\n");
@@ -57,9 +57,9 @@ export function createPultMcpServer(
   server.registerTool(
     "search",
     {
-      title: "Find pult commands",
+      title: "Find Pult commands",
       description:
-        "Search the pult command line for commands that do a task. Returns each match's usage, description, options, and whether the `read` tool may call it. Call this before writing a snippet when you do not know the command.",
+        "Search the Pult command line for commands that do a task. Returns each match's usage, description, options, and whether the `read` tool may call it. Call this before writing a snippet when you do not know the command.",
       inputSchema: z.object({
         query: z
           .string()
@@ -106,7 +106,7 @@ export function createPultMcpServer(
     {
       title: "Control Pult",
       description: [
-        "Run a JavaScript snippet on the Pult server that can call any pult command: start and message agent threads, answer their questions, manage projects, environments, terminals, files, plugins and settings. Agents and terminals run commands and change files on the user's machines, so do only what the user asked for.",
+        "Run a JavaScript snippet on the Pult server that can call any Pult command: start and message agent threads, answer their questions, manage projects, environments, terminals, files, plugins and settings. Agents and terminals run commands and change files on the user's machines, so do only what the user asked for.",
         SCRIPT_API,
         "Example: `const thread = await pult.json(['thread', 'spawn', '--project', projectId, '--prompt-file', '-'], { stdin: 'Fix the failing test in src/app.test.ts' }); return thread;`",
         "Pass long text through `stdin` with the command's `--prompt-file -` or `--message-file -` option. Commands that need an interactive terminal or never exit (`pult terminal attach`, `pult plugin dev`, `pult browser watch`) cannot run here.",

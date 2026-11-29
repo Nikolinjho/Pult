@@ -87,7 +87,7 @@ async function resolveCliEntryPath(cliExecutablePath: string): Promise<string> {
   try {
     const stats = await fs.stat(cliEntryPath);
     if (!stats.isFile()) {
-      throw new Error(`Resolved pult CLI entry is not a file: ${cliEntryPath}`);
+      throw new Error(`Resolved Pult CLI entry is not a file: ${cliEntryPath}`);
     }
     if (process.platform !== "win32") {
       try {
@@ -95,7 +95,7 @@ async function resolveCliEntryPath(cliExecutablePath: string): Promise<string> {
       } catch (error) {
         if (getErrorCode(error) === "EACCES") {
           throw new Error(
-            `Resolved pult CLI entry is not executable: ${cliEntryPath}. Build @pult/cli before starting the host daemon.`,
+            `Resolved Pult CLI entry is not executable: ${cliEntryPath}. Build @pult/cli before starting the host daemon.`,
           );
         }
         throw error;
@@ -104,7 +104,7 @@ async function resolveCliEntryPath(cliExecutablePath: string): Promise<string> {
   } catch (error) {
     if (getErrorCode(error) === "ENOENT") {
       throw new Error(
-        `Missing built pult CLI entry at ${cliEntryPath}. Build @pult/cli before starting the host daemon.`,
+        `Missing built Pult CLI entry at ${cliEntryPath}. Build @pult/cli before starting the host daemon.`,
       );
     }
     throw error;
@@ -120,13 +120,13 @@ async function requireCliRuntimePath(cliRuntimePath: string): Promise<void> {
     const stats = await fs.stat(resolvedCliRuntimePath);
     if (!stats.isFile()) {
       throw new Error(
-        `Resolved pult CLI runtime is not a file: ${resolvedCliRuntimePath}`,
+        `Resolved Pult CLI runtime is not a file: ${resolvedCliRuntimePath}`,
       );
     }
   } catch (error) {
     if (getErrorCode(error) === "ENOENT") {
       throw new Error(
-        `Missing built pult CLI runtime at ${resolvedCliRuntimePath}. Build @pult/cli before starting the host daemon.`,
+        `Missing built Pult CLI runtime at ${resolvedCliRuntimePath}. Build @pult/cli before starting the host daemon.`,
       );
     }
     throw error;

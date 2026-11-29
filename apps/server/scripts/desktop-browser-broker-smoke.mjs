@@ -263,7 +263,7 @@ try {
     .object({ wsEndpoint: z.string() })
     .parse(JSON.parse(await readFile(credentialFile, "utf8")));
   assert.equal(cliConnection.wsEndpoint, connection.wsEndpoint);
-  steps.push("actual pult CLI tabs and private connection file");
+  steps.push("actual Pult CLI tabs and private connection file");
   const diagnosticScript = `
     const pages = await browser.listPages();
     const page = await browser.getPage(pages[0].id);

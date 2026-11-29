@@ -169,7 +169,7 @@ export async function readGlobalCliSkillStatus(
       } catch (error) {
         deps.logger.debug(
           { hostId: host.id, err: error },
-          "Could not read the pult CLI skill status from a machine",
+          "Could not read the Pult CLI skill status from a machine",
         );
         return { ...base, status: "unknown" as const };
       }
@@ -204,7 +204,7 @@ export async function installGlobalCliSkills(
     throw new ApiError(
       500,
       "cli_skill_unavailable",
-      "The built-in pult CLI skill is unavailable on this server",
+      "The built-in Pult CLI skill is unavailable on this server",
     );
   }
 
@@ -228,7 +228,7 @@ export async function installGlobalCliSkills(
       } catch (error) {
         deps.logger.warn(
           { hostId: host.id, err: error },
-          "Failed to install the pult CLI skills on a machine",
+          "Failed to install the Pult CLI skills on a machine",
         );
         return {
           ok: false as const,

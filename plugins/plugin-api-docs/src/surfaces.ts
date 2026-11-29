@@ -1071,7 +1071,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
       {
         id: "cli",
         tagline: "Your own `pult <name>` command",
-        title: "pult CLI commands",
+        title: "Pult CLI commands",
         summary:
           "Add a `pult <name>` command for people and agents. With this, a plugin can:",
         bullets: [

@@ -49,7 +49,7 @@ export const bundleTargets = [
     banner: NODE_ESM_REQUIRE_BANNER,
     entryPoint: resolve(workspaceRoot, "apps", "cli", "src", "index.ts"),
     executable: true,
-    label: "pult cli",
+    label: "Pult CLI",
     outfile: resolve(packageRoot, "dist", "pult"),
     // The CLI `import()`s each command group on demand; chunks land in
     // dist/pult-chunks, which packages/pult-app ships next to this entry.

@@ -165,7 +165,7 @@ export function renderCliLauncher(args: {
   const { target } = args;
   if (args.platform === "win32") {
     if (target.kind !== "direct") {
-      throw new Error("An AppImage pult command launcher is Linux only.");
+      throw new Error("An AppImage Pult command launcher is Linux only.");
     }
     return renderWindowsCliLauncher({ dataDir: args.dataDir, target });
   }

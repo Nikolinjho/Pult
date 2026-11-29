@@ -2072,7 +2072,7 @@ async function writeOwnCliLauncher(
   } catch (error) {
     log(
       yellow("!"),
-      `Could not write the pult command launcher at ${launcherPath}: ${error instanceof Error ? error.message : String(error)}`,
+      `Could not write the Pult command launcher at ${launcherPath}: ${error instanceof Error ? error.message : String(error)}`,
     );
     return null;
   }
@@ -2157,12 +2157,12 @@ function requiredHostArtifactPaths(context: PultAppStartContext): ArtifactPath[]
     { kind: "file", label: "host daemon entry", path: context.daemonEntry },
     {
       kind: "file",
-      label: "bundled pult CLI",
+      label: "bundled Pult CLI",
       path: join(context.daemonBundleDir, "pult"),
     },
     {
       kind: "chunk-dir",
-      label: "bundled pult CLI chunks",
+      label: "bundled Pult CLI chunks",
       path: join(context.daemonBundleDir, "pult-chunks"),
     },
     {
@@ -3175,8 +3175,8 @@ Usage:
 
 CLI:
   npx --package pult-app Pult <command>
-  Settings → General → pult CLI, or pult settings cli-command install,
-  installs the pult CLI for use outside Pult.
+  Settings → General → Pult CLI, or pult settings cli-command install,
+  installs the Pult CLI for use outside Pult.
 `);
 }
 

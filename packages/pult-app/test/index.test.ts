@@ -2167,7 +2167,7 @@ describe("pult-app launcher", () => {
         writeFileSync(artifact, "");
       }
 
-      const missingChunks = `Missing bundled pult CLI chunks at ${join(packageRoot, "host-daemon", "dist", "pult-chunks")}. Rebuild pult-app`;
+      const missingChunks = `Missing bundled Pult CLI chunks at ${join(packageRoot, "host-daemon", "dist", "pult-chunks")}. Rebuild pult-app`;
       expect(() => assertPultAppArtifacts(context)).toThrow(missingChunks);
 
       const chunkDir = join(context.daemonBundleDir, "pult-chunks");
@@ -2188,7 +2188,7 @@ describe("pult-app launcher", () => {
     }
   });
 
-  it("prunes stale pult CLI chunks from package build output", () => {
+  it("prunes stale Pult CLI chunks from package build output", () => {
     const pruneScript = resolve(
       dirname(fileURLToPath(import.meta.url)),
       "..",
@@ -2265,7 +2265,7 @@ describe("pult-app launcher", () => {
     expect(serverEnv).not.toHaveProperty("PULT_APP_SOURCE_COMMIT");
   });
 
-  it("tells the server about the pult command launcher only when this start wrote one", () => {
+  it("tells the server about the Pult command launcher only when this start wrote one", () => {
     const context = createTestStartContext();
 
     expect(

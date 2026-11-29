@@ -401,13 +401,13 @@ await sdk.threads.update({ threadId: thread.id, sectionId });
 // latestAttentionAt, and `indicator` (Pult's resolved status kind) +
 // `indicatorLabel` (its a11y string). Draw it with `experimental_ThreadStatusGlyph`
 // or your own glyph. Treat an unknown indicator, status, or runtimeStatus
-// value as its documented fallback — pult adds kinds over time.
+// value as its documented fallback — Pult adds kinds over time.
 
 // Three more per-row facts are client-local, so they are hooks rather than
-// fields on the thread: an unsent composer draft (pult paints a pencil, or a
+// fields on the thread: an unsent composer draft (Pult paints a pencil, or a
 // "working-draft" glyph when the thread is busy), a row status another
-// plugin's app-wide script set (pult draws it in place of the draft glyph), and
-// the jump shortcut pult assigns while the app command modifier is held (pult
+// plugin's app-wide script set (Pult draws it in place of the draft glyph), and
+// the jump shortcut Pult assigns while the app command modifier is held (Pult
 // shows a key pill). Compose them with `indicator` yourself:
 const { hasUnsubmittedDraft } = useSidebarThreadDraft(thread.id);
 const rowStatus = useSidebarThreadRowStatus(thread.id); // { icon, label, tone? } | null

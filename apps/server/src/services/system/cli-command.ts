@@ -351,7 +351,7 @@ async function installUnix(context: CliCommandContext): Promise<void> {
     }
   }
   throw blocked(
-    `Another pult command is already installed, or no folder on your PATH is writable. Run Pult's command directly at ${context.launcherPath}.`,
+    `Another Pult command is already installed, or no folder on your PATH is writable. Run Pult's command directly at ${context.launcherPath}.`,
   );
 }
 
@@ -394,7 +394,7 @@ export function createCliCommandService(
       throw new ApiError(
         409,
         "cli_command_unsupported",
-        "The pult command needs an installed Pult. Open the Pult desktop app.",
+        "The Pult command needs an installed Pult. Open the Pult desktop app.",
       );
     };
     return {
@@ -412,7 +412,7 @@ export function createCliCommandService(
     async install() {
       if (!(await isPultLauncher(launcherPath))) {
         throw blocked(
-          `The pult command launcher at ${launcherPath} is missing. Restart Pult, then try again.`,
+          `The Pult command launcher at ${launcherPath} is missing. Restart Pult, then try again.`,
         );
       }
       await (windows ? installWindows(context) : installUnix(context));

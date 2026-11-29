@@ -20,7 +20,7 @@ import {
   type PluginCliContributionEntry,
 } from "../plugin-cli-proxy.js";
 
-describe("reserved pult CLI command names", () => {
+describe("reserved Pult CLI command names", () => {
   it("matches the complete core command-group registry plus help", () => {
     expect([...RESERVED_PULT_CLI_COMMANDS].sort()).toEqual(
       [...CORE_COMMAND_GROUPS.map((group) => group.name), "help"].sort(),

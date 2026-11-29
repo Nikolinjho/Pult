@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { pruneUnreferencedChunks } from "../../../scripts/build-utils.mjs";
 
 /**
- * Delete the pult CLI chunks that host-daemon/dist/pult does not reach.
+ * Delete the Pult CLI chunks that host-daemon/dist/pult does not reach.
  *
  * Bundled into dist/prune-pult-chunks.mjs: the build runs that copy after
  * assembling the package, and npm prepack runs it again at the pack boundary.
@@ -16,8 +16,8 @@ const entry = resolve(distDir, "pult");
 const chunkDir = resolve(distDir, "pult-chunks");
 
 for (const [label, pathToCheck] of [
-  ["bundled pult CLI", entry],
-  ["bundled pult CLI chunks", chunkDir],
+  ["bundled Pult CLI", entry],
+  ["bundled Pult CLI chunks", chunkDir],
 ]) {
   try {
     await access(pathToCheck);
@@ -34,6 +34,6 @@ if (removed.length > 0) {
   // own, and `npm pack --json` (which scripts/smoke-tarball.mjs parses)
   // must stay pure JSON.
   process.stderr.write(
-    `pult-app: pruned ${removed.length} stale pult CLI chunk file(s)\n`,
+    `pult-app: pruned ${removed.length} stale Pult CLI chunk file(s)\n`,
   );
 }

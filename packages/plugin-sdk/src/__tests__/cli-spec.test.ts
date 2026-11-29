@@ -630,7 +630,7 @@ describe("defineCli parsing", () => {
 
     const stdin = await run(cli, ["account", "add", "--api-key-stdin"]);
     expect(stdin.exitCode).toBe(1);
-    expect(stdin.stderr).toContain("--api-key-stdin is read by the pult CLI");
+    expect(stdin.stderr).toContain("--api-key-stdin is read by the Pult CLI");
   });
 
   it("runs a root command when no command word is given", async () => {

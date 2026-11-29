@@ -54,7 +54,7 @@ Play testing build for the final submission rehearsal.
 Copy this into Google Play app access instructions or App Store review notes:
 
 ```text
-pult is a client for a pult server that a developer runs on their own computer.
+Pult is a client for a Pult server that a developer runs on their own computer.
 For review, use our demo server. It serves sample conversations and scripted
 replies and does not run a real coding agent. No sign-in, credentials, pairing
 code, or subscription is needed.

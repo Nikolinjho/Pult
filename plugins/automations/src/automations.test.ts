@@ -2133,7 +2133,7 @@ describe("automation CLI --script-file", () => {
   });
 });
 
-describe("pult CLI injection for script runs", () => {
+describe("Pult CLI injection for script runs", () => {
   it("prepends Pult's directory to PATH only when it is absolute", () => {
     expect(scriptPathEnv("/daemon/bundle/pult", "/usr/bin:/bin")).toBe(
       `${dirname("/daemon/bundle/pult")}${delimiter}/usr/bin:/bin`,
@@ -2351,7 +2351,7 @@ describe("script project context", () => {
     output: string | null | undefined,
   ): string | null | undefined {
     return output?.replace(
-      /^\[pult\] warning: could not locate the pult CLI, so `pult` is not on PATH for this script\.\n/u,
+      /^\[pult\] warning: could not locate the Pult CLI, so `pult` is not on PATH for this script\.\n/u,
       "",
     );
   }

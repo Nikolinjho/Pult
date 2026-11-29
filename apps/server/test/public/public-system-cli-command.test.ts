@@ -38,7 +38,7 @@ function recordingService(): {
 }
 
 describe("/api/v1/system/cli-command", () => {
-  it("reports the pult command as unavailable when Pult runs without the launcher", () =>
+  it("reports the Pult command as unavailable when Pult runs without the launcher", () =>
     withTestHarness(async (harness) => {
       const response = await harness.app.request(API);
 
