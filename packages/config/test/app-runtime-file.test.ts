@@ -27,6 +27,7 @@ function recordFor(dataDir: string, pid: number) {
   return {
     dataDir,
     entryPath: "/opt/pult/pult-app.js",
+    hostDaemonPort: 38887,
     pid,
     serverUrl: "http://127.0.0.1:38886",
     startedAt: "2026-08-03T10:00:00.000Z",

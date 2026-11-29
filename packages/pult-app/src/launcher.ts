@@ -4237,6 +4237,7 @@ export async function runPultApp(
   const runtimeRecordOwned = await claimPultAppRuntimeFile({
     dataDir: context.dataDir,
     entryPath: resolveLauncherEntryPath(),
+    hostDaemonPort: context.daemonPort,
     pid: process.pid,
     serverUrl: context.serverUrl,
     startedAt: new Date().toISOString(),

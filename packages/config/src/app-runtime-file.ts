@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { z } from "zod";
@@ -12,6 +13,7 @@ const RUNTIME_FILE_NAMES = [
 
 const pultAppRuntimeFileSchema = z.object({
   entryPath: z.string().min(1),
+  hostDaemonPort: z.number().int().positive().optional(),
   pid: z.number().int().positive(),
   surface: z.string().min(1),
   serverUrl: z.string().min(1),
@@ -24,6 +26,7 @@ export type PultAppRuntimeFile = z.infer<typeof pultAppRuntimeFileSchema>;
 interface WritePultAppRuntimeFileArgs {
   dataDir: string;
   entryPath: string;
+  hostDaemonPort: number;
   pid: number;
   serverUrl: string;
   startedAt: string;
@@ -40,6 +43,7 @@ export async function writePultAppRuntimeFile(
 ): Promise<void> {
   const runtimeFile: PultAppRuntimeFile = {
     entryPath: args.entryPath,
+    hostDaemonPort: args.hostDaemonPort,
     pid: args.pid,
     serverUrl: args.serverUrl,
     startedAt: args.startedAt,
@@ -85,19 +89,28 @@ export function pultAppRuntimeVerifyTokens(entryPath: string): string[] {
   return [entryPath, basename(entryPath)];
 }
 
-async function readRuntimeFileAt(
-  path: string,
-): Promise<PultAppRuntimeFile | null> {
-  let rawContents: string;
-  try {
-    rawContents = await readFile(path, "utf8");
-  } catch {
-    return null;
-  }
-
+function parseRuntimeFile(rawContents: string): PultAppRuntimeFile | null {
   try {
     const parsed = pultAppRuntimeFileSchema.safeParse(JSON.parse(rawContents));
     return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+async function readRuntimeFileAt(
+  path: string,
+): Promise<PultAppRuntimeFile | null> {
+  try {
+    return parseRuntimeFile(await readFile(path, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function readRuntimeFileAtSync(path: string): PultAppRuntimeFile | null {
+  try {
+    return parseRuntimeFile(readFileSync(path, "utf8"));
   } catch {
     return null;
   }
@@ -129,4 +142,18 @@ export async function readPultAppRuntimeFiles(
     RUNTIME_FILE_NAMES.map((name) => readRuntimeFileAt(join(dataDir, name))),
   );
   return records.filter((record) => record !== null);
+}
+
+export function readRunningPultAppRuntimeFileSync(args: {
+  dataDir: string;
+  isRunning?: (pid: number) => boolean;
+}): PultAppRuntimeFile | null {
+  const isRunning = args.isRunning ?? isProcessRunning;
+  for (const name of RUNTIME_FILE_NAMES) {
+    const record = readRuntimeFileAtSync(join(args.dataDir, name));
+    if (record !== null && isRunning(record.pid)) {
+      return record;
+    }
+  }
+  return null;
 }

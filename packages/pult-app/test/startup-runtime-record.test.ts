@@ -62,6 +62,7 @@ it.each([
         await writePultAppRuntimeFile({
           dataDir,
           entryPath: process.execPath,
+          hostDaemonPort: address.port,
           pid: process.ppid,
           serverUrl: `http://127.0.0.1:${address.port}`,
           startedAt: new Date().toISOString(),
