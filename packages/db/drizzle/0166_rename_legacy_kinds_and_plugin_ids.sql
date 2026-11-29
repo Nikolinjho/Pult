@@ -88,6 +88,28 @@ UPDATE `plugins`
 SET `source_builtin_name` = 'pult-guide'
 WHERE `source_builtin_name` = 'bb-guide';
 --> statement-breakpoint
+UPDATE `plugins`
+SET `source` = 'builtin:pult-guide'
+WHERE `source` = 'builtin:bb-guide';
+--> statement-breakpoint
+UPDATE OR IGNORE `app_settings_values`
+SET `key` = 'pluginProviders:' || CASE WHEN `key` = 'pluginProviders:bb-guide' THEN 'pult-guide' ELSE 'pult--' || substr(`key`, 21) END
+WHERE (substr(`key`, 1, 20) = 'pluginProviders:bb--' OR `key` = 'pluginProviders:bb-guide');
+--> statement-breakpoint
+DELETE FROM `app_settings_values`
+WHERE (substr(`key`, 1, 20) = 'pluginProviders:bb--' OR `key` = 'pluginProviders:bb-guide');
+--> statement-breakpoint
+UPDATE `app_settings_values`
+SET `value` = replace(replace(`value`, '"pluginId":"bb--', '"pluginId":"pult--'), '"pluginId":"bb-guide"', '"pluginId":"pult-guide"')
+WHERE `key` IN ('serverAccessOrigins', 'aiServiceSelections')
+  AND (instr(`value`, '"pluginId":"bb--') > 0 OR instr(`value`, '"pluginId":"bb-guide"') > 0);
+--> statement-breakpoint
+UPDATE `events`
+SET `data` = json_set(`data`, '$.originPluginId', CASE WHEN json_extract(`data`, '$.originPluginId') = 'bb-guide' THEN 'pult-guide' ELSE 'pult--' || substr(json_extract(`data`, '$.originPluginId'), 5) END)
+WHERE `type` = 'client/turn/requested'
+  AND json_valid(`data`)
+  AND (substr(json_extract(`data`, '$.originPluginId'), 1, 4) = 'bb--' OR json_extract(`data`, '$.originPluginId') = 'bb-guide');
+--> statement-breakpoint
 UPDATE OR IGNORE `plugin_marketplace_icons`
 SET `marketplace_name` = 'pult-official'
 WHERE `marketplace_name` = 'bb-official';
