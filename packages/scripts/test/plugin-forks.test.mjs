@@ -221,7 +221,7 @@ describe("pult/forkable-plugin-imports", () => {
     "x.ts",
   );
 
-  it("rejects pult workspace packages in every module position", () => {
+  it("rejects Pult workspace packages in every module position", () => {
     const reports = lint(pluginFile, (visitors) => {
       visitors.ImportDeclaration({ source: literal("@pult/shared-ui/button") });
       visitors.ExportAllDeclaration({ source: literal("@pult/client-core") });
@@ -239,7 +239,7 @@ describe("pult/forkable-plugin-imports", () => {
 
     expect(reports).toHaveLength(5);
     expect(reports[0]).toContain(
-      "@pult/shared-ui/button is a pult workspace package",
+      "@pult/shared-ui/button is a Pult workspace package",
     );
   });
 
@@ -257,9 +257,9 @@ describe("pult/forkable-plugin-imports", () => {
 
     expect(reports).toEqual([
       expect.stringContaining(
-        "pult-environment-provider-host/git is a pult workspace package",
+        "pult-environment-provider-host/git is a Pult workspace package",
       ),
-      expect.stringContaining("pult-plugin-tasks is a pult workspace package"),
+      expect.stringContaining("pult-plugin-tasks is a Pult workspace package"),
     ]);
   });
 

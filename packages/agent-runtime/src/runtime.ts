@@ -1267,7 +1267,7 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
 
       if (!resolvedPultThreadId) {
         options.onStderr?.(
-          `Dropping unscoped provider event ${event.type}; no pult thread could be resolved`,
+          `Dropping unscoped provider event ${event.type}; no Pult thread could be resolved`,
         );
         continue;
       }

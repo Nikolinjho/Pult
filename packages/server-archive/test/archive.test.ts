@@ -351,7 +351,7 @@ describe("archive format sniffing", () => {
     await expect(readdir(destinationDir)).rejects.toThrow(/ENOENT/u);
   });
 
-  it("says a file that is neither gzip nor an old encrypted archive is not a pult server archive", async () => {
+  it("says a file that is neither gzip nor an old encrypted archive is not a Pult server archive", async () => {
     const root = await makeTempDir();
     for (const [name, bytes] of [
       ["junk.bin", Buffer.from("not an archive at all")],
@@ -367,7 +367,7 @@ describe("archive format sniffing", () => {
         ["corrupt"],
       );
 
-      expect(error.message).toBe("File is not a pult server archive");
+      expect(error.message).toBe("File is not a Pult server archive");
       await expect(readdir(destinationDir)).rejects.toThrow(/ENOENT/u);
     }
   });
@@ -535,7 +535,7 @@ describe("extracting crafted archives", () => {
       "unsupported_version",
     ]);
 
-    expect(error.message).toBe("Unsupported pult server archive version 1");
+    expect(error.message).toBe("Unsupported Pult server archive version 1");
     expect(await readdir(older.destinationDir)).toEqual([]);
   });
 });

@@ -603,7 +603,7 @@ describe("core environment orchestration", () => {
         );
         const installed = await harness.pluginService.installPath(pluginDir);
         expect(installed.sourceNotice).toBe(
-          `Installed from a pult-managed workspace. When Pult removes that workspace, it copies this plugin to ${preserved} and runs it from there.`,
+          `Installed from a Pult-managed workspace. When Pult removes that workspace, it copies this plugin to ${preserved} and runs it from there.`,
         );
 
         await sweepProviderEnvironment(harness.deps, environmentId);
@@ -2325,7 +2325,7 @@ describe("existing-path provider selection", () => {
     ["cleanup", "Environment unavailable"],
     [
       "foreign",
-      "Workspace path is a pult-managed workspace owned by another project",
+      "Workspace path is a Pult-managed workspace owned by another project",
     ],
   ] as const)("refuses an existing path in %s state", async (state, refusal) =>
     withTestHarness(async (harness) => {

@@ -16,10 +16,10 @@ interface SuppliedWorkspacePathCheckArgs extends ForeignProjectPathCheckArgs {
 }
 
 const FOREIGN_PROJECT_REFUSAL =
-  "Workspace path is a pult-managed workspace owned by another project";
+  "Workspace path is a Pult-managed workspace owned by another project";
 
 const UNRECORDED_MANAGED_REFUSAL =
-  "Workspace path is inside pult-managed storage but is not a workspace of this project";
+  "Workspace path is inside Pult-managed storage but is not a workspace of this project";
 
 export function foreignProjectOwnedPathRefusal(
   db: DbConnection,

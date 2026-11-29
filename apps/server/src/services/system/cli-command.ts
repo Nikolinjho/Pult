@@ -23,7 +23,7 @@ import { z } from "zod";
 import { ApiError } from "../../errors.js";
 
 export const MACHINE_CLI_SHIM_MARKER =
-  "No installed pult machine CLI is available.";
+  "No installed Pult machine CLI is available.";
 const CLI_LAUNCHER_MAX_BYTES = 16_384;
 const CLI_COMMAND_NAME = "pult";
 const WINDOWS_USER_PATH_SCRIPT = `

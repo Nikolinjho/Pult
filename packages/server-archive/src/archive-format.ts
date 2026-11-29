@@ -29,6 +29,6 @@ export async function assertServerArchiveFormat(
     prefix.length < GZIP_MAGIC.length ||
     !prefix.subarray(0, GZIP_MAGIC.length).equals(GZIP_MAGIC)
   ) {
-    throw new ServerArchiveError("corrupt", "File is not a pult server archive");
+    throw new ServerArchiveError("corrupt", "File is not a Pult server archive");
   }
 }

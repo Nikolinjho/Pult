@@ -418,8 +418,8 @@ export function createScheduledAppUpdateService(args: {
       args.logger.info(
         { autoUpdate },
         autoUpdate
-          ? "Turned on automatic pult updates"
-          : "Turned off automatic pult updates",
+          ? "Turned on automatic Pult updates"
+          : "Turned off automatic Pult updates",
       );
       if (!autoUpdate && waiting !== null) {
         waiting = null;

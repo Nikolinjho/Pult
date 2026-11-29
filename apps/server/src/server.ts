@@ -1084,7 +1084,7 @@ export function createApp(
       } satisfies PluginListResponse),
     );
   } else {
-    app.get("/", (context) => context.text("pult server"));
+    app.get("/", (context) => context.text("Pult server"));
   }
 
   return {

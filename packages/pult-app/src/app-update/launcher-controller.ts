@@ -316,7 +316,7 @@ export function createLauncherAppUpdateController(
       case "apply": {
         if (request.target.kind !== args.mode) {
           throw new Error(
-            `This pult updates through ${args.mode}, not ${request.target.kind}.`,
+            `This Pult updates through ${args.mode}, not ${request.target.kind}.`,
           );
         }
         if (activity.phase !== "idle" || restartPending !== null) {

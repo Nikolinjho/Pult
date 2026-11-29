@@ -117,7 +117,7 @@ afterEach(async () => {
 });
 
 describe("resolveSkillScanRoots + discoverSkills", () => {
-  it("classifies the host-owned pult project root and the declared provider roots only", async () => {
+  it("classifies the host-owned Pult project root and the declared provider roots only", async () => {
     const fixture = await makeWorkspaceFixture();
     const files = {
       "proj-pult": path.join(fixture.cwd, ".pult", "skills", "proj-pult", "SKILL.md"),
@@ -406,7 +406,7 @@ describe("resolveSkillScanRoots + discoverSkills", () => {
     });
   });
 
-  it("classifies configured shared user and project roots without the pult project root", async () => {
+  it("classifies configured shared user and project roots without the Pult project root", async () => {
     const fixture = await makeWorkspaceFixture();
     await writeSkill(
       path.join(fixture.cwd, ".pult", "skills", "pult-project-skill", "SKILL.md"),
@@ -832,7 +832,7 @@ describe("deleteHostSkill", () => {
 });
 
 describe("writeHostSkill", () => {
-  it("atomically replaces a pult skill only at the expected revision", async () => {
+  it("atomically replaces a Pult skill only at the expected revision", async () => {
     const fixture = await makeWorkspaceFixture();
     const filePath = path.join(fixture.dataDir, "skills", "review", "SKILL.md");
     const original = "---\nname: review\ndescription: Review\n---\n";

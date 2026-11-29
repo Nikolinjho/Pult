@@ -47,7 +47,7 @@ export function enrolledWindowsInstallerScript(
     `$env:PULT_ENROLLMENT = ${quotePowerShell(JSON.stringify(bootstrap))}`,
     "try {",
     "  & $pultNode.Source $pultInstaller --bootstrap-env PULT_ENROLLMENT",
-    '  if ($LASTEXITCODE -ne 0) { throw "pult machine setup failed with exit code $LASTEXITCODE." }',
+    '  if ($LASTEXITCODE -ne 0) { throw "Pult machine setup failed with exit code $LASTEXITCODE." }',
     "} finally {",
     "  Remove-Item Env:PULT_ENROLLMENT -ErrorAction SilentlyContinue",
     "  Remove-Item -LiteralPath $pultInstaller -Force -ErrorAction SilentlyContinue",

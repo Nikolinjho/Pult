@@ -286,7 +286,7 @@ describe("app update service", () => {
   it("surfaces launcher rejections as conflicts", async () => {
     const launcher = new FakeLauncher();
     launcher.respond = async () => {
-      throw new Error("This pult updates through npm, not source.");
+      throw new Error("This Pult updates through npm, not source.");
     };
     const { service } = createService({ launcher });
 
@@ -739,7 +739,7 @@ function failedResult(version: string): Partial<LauncherAppUpdateStatus> {
   };
 }
 
-describe("checking for pult updates automatically", () => {
+describe("checking for Pult updates automatically", () => {
   const { first, interval } = AUTO_UPDATE_CHECK_MS;
   beforeEach(() => {
     vi.useFakeTimers({

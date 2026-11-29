@@ -82,7 +82,7 @@ export function renderHelpText(): string {
     --yes   Skip the interactive confirmation prompt
 
   ${dim("Notes")}
-    Removes pult-managed state directories (${dim("~/.pult")}, ${dim("~/.bb-dev/<checkout-instance>")}).
+    Removes Pult-managed state directories (${dim("~/.pult")}, ${dim("~/.bb-dev/<checkout-instance>")}).
     Does not touch external provider config managed by other tools.
     Production resets respect PULT_DATA_DIR. Development resets always target this checkout's dev data directory.
 \n`;
@@ -94,7 +94,7 @@ async function confirmReset(targets: string[]): Promise<boolean> {
       process.stdout.write("\n");
       log(
         yellow("!"),
-        "This will permanently delete pult-managed local data at:",
+        "This will permanently delete Pult-managed local data at:",
       );
       for (const target of targets) {
         log(" ", dim(target));
@@ -152,7 +152,7 @@ async function main(argv: string[] = process.argv.slice(2)): Promise<void> {
   process.stdout.write("\n");
 
   if (removedCount === 0) {
-    log(dim("●"), "No pult-managed data directories were present");
+    log(dim("●"), "No Pult-managed data directories were present");
   } else {
     log(green("●"), bold("Reset complete"));
   }

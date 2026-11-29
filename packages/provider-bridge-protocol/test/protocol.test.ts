@@ -229,7 +229,7 @@ describe("conformance presentation/icon-namespaced-declared", () => {
     ).toBe("fail");
   });
 
-  it("does not inspect a pult-injected tool row, whose glyph the server checks against the tool's plugin", () => {
+  it("does not inspect a Pult-injected tool row, whose glyph the server checks against the tool's plugin", () => {
     expect(
       checkPresentationIconsDeclared(
         [completed("item_1", "tool-plugin/stamp", "pult")],

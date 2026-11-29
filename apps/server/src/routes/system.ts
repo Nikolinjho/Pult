@@ -799,7 +799,7 @@ function assertCliCommandChangeAllowed(
     throw new ApiError(
       403,
       "forbidden",
-      "Machine credentials cannot change the pult command on the pult server's computer",
+      "Machine credentials cannot change the pult command on the Pult server's computer",
     );
   }
 }
@@ -811,7 +811,7 @@ function assertAppUpdateAllowed(
     throw new ApiError(
       403,
       "forbidden",
-      "Machine credentials cannot update the pult server",
+      "Machine credentials cannot update the Pult server",
     );
   }
 }

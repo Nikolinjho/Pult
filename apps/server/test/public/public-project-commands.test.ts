@@ -642,7 +642,7 @@ describe("public project command typeahead route", () => {
     });
   });
 
-  it("keeps inherited pult skill roots out of provider-native discovery", async () => {
+  it("keeps inherited Pult skill roots out of provider-native discovery", async () => {
     await withTestHarness(
       {
         inheritedSkillsRootPaths: ["/tmp/pult-parent-skills"],

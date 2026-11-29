@@ -1817,7 +1817,7 @@ function textWithPultSkillCommandsSpelledOut(
     const leadsText =
       mention.start === firstCharacter &&
       text.slice(mention.end).trim().length > 0;
-    text = `${text.slice(0, mention.start)}Use the pult skill "${mention.name}"${leadsText ? ":" : ""}${text.slice(mention.end)}`;
+    text = `${text.slice(0, mention.start)}Use the Pult skill "${mention.name}"${leadsText ? ":" : ""}${text.slice(mention.end)}`;
     nextStart = mention.start;
   }
   return text;

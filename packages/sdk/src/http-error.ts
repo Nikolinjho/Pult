@@ -8,7 +8,7 @@ export interface PultHttpErrorArgs {
 const httpErrorBrand = Symbol.for("@pult/sdk/http-error");
 
 /**
- * A non-2xx response from the pult server API. `status` is the HTTP status,
+ * A non-2xx response from the Pult server API. `status` is the HTTP status,
  * `code` the server's error code (`thread_not_found`, `forbidden`, ...) when
  * the body carried one, and `body` the parsed response body. `instanceof`
  * recognizes errors thrown by any copy of the SDK, so a plugin's bundled copy

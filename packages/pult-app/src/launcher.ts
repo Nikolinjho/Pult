@@ -1851,7 +1851,7 @@ async function refreshRunningServerConfig(
     response = await fetch(reloadUrl, { method: "POST" });
   } catch {
     if (args.required) {
-      throw new Error(`Could not reach pult server at ${args.serverUrl}`);
+      throw new Error(`Could not reach Pult server at ${args.serverUrl}`);
     }
     return false;
   }
@@ -1925,12 +1925,12 @@ async function refreshRunningServerConfigAfterWrite(
     if (isStartupOnlyManagedKey(source, key)) {
       printStartupOnlyChangeNotice(key);
     } else {
-      process.stdout.write("Reloaded running pult server config.\n");
+      process.stdout.write("Reloaded running Pult server config.\n");
     }
     return;
   }
   process.stdout.write(
-    `No running pult server found at ${serverUrl}; config will apply on next start.\n`,
+    `No running Pult server found at ${serverUrl}; config will apply on next start.\n`,
   );
 }
 
@@ -1954,7 +1954,7 @@ async function runConfigCommand(args: RunConfigCommandArgs): Promise<void> {
       required: true,
       serverUrl: args.serverUrl,
     });
-    process.stdout.write("Reloaded running pult server config.\n");
+    process.stdout.write("Reloaded running Pult server config.\n");
     const startupOnlyKeys = await readConfiguredStartupOnlyManagedKeys(
       args.dataDir,
     );
@@ -3758,7 +3758,7 @@ export async function runMovedMode(
   }
   log(
     yellow("!"),
-    "The server lock was removed - starting the pult server on this computer",
+    "The server lock was removed - starting the Pult server on this computer",
   );
   return "unlocked";
 }

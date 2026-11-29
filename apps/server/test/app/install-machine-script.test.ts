@@ -1046,7 +1046,7 @@ fs.writeFileSync(path.join(process.env.PULT_DATA_DIR, "config.json"), JSON.strin
     expect(result.stdout).toContain(
       "Setting up this machine as host-test for https://machine.getbb.app",
     );
-    expect(result.stdout).toContain("\n  pult machine setup\n\n");
+    expect(result.stdout).toContain("\n  Pult machine setup\n\n");
     expect(result.stdout).toContain(
       "  ○  Setting up this machine as host-test for https://machine.getbb.app",
     );
@@ -1274,7 +1274,7 @@ fi
       "Setting up this machine as host-test for https://machine.getbb.app",
     );
     expect(result.stdout).toContain("already joined");
-    expect(result.stdout).toContain("  ●  pult machine is ready");
+    expect(result.stdout).toContain("  ●  Pult machine is ready");
     expect(existsSync(join(fixture.dataDir, "enrollment-argv"))).toBe(false);
     expect(
       readFileSync(join(fixture.dataDir, "curl-config.log"), "utf8"),
@@ -1479,10 +1479,10 @@ fi
     expect(firstResult.stdout).toContain(
       "Waiting for the launch agent to connect",
     );
-    expect(firstResult.stdout).toContain("  ●  pult machine is ready");
+    expect(firstResult.stdout).toContain("  ●  Pult machine is ready");
     expect(secondResult.status, secondResult.stderr).toBe(0);
     expect(secondResult.stdout).toContain("already joined");
-    expect(secondResult.stdout).toContain("  ●  pult machine is ready");
+    expect(secondResult.stdout).toContain("  ●  Pult machine is ready");
     expect(secondResult.stdout).toContain("server  https://machine.getbb.app");
     expect(secondResult.stdout).toContain(
       "service " +

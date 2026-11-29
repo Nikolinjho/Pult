@@ -1671,7 +1671,7 @@ describe("internal event and tool-call routes", () => {
           {
             type: "inputText",
             text: expect.stringContaining(
-              "pult-managed workspace owned by another project",
+              "Pult-managed workspace owned by another project",
             ),
           },
         ],

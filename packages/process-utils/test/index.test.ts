@@ -301,7 +301,7 @@ describe("process utils", () => {
     expect("SKIP_ME" in sanitizedEnv).toBe(false);
   });
 
-  it("keeps provider credentials a nested pult server needs and drops the pool marker", () => {
+  it("keeps provider credentials a nested Pult server needs and drops the pool marker", () => {
     const env: NodeJS.ProcessEnv = {
       ANTHROPIC_BASE_URL: "http://127.0.0.1:38886/pool/http",
       ANTHROPIC_AUTH_TOKEN: "parent-hub-token",

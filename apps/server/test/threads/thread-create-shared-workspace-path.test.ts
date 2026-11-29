@@ -191,7 +191,7 @@ describe("thread creation on a path another project already uses", () => {
           providerId: "codex",
           startedOnBehalfOf: null,
         }),
-      ).rejects.toThrow("pult-managed workspace owned by another project");
+      ).rejects.toThrow("Pult-managed workspace owned by another project");
 
       expect(
         listEnvironments(harness.deps.db, { projectId: project.id }),
@@ -239,7 +239,7 @@ describe("thread creation on a path another project already uses", () => {
           providerId: "codex",
           startedOnBehalfOf: null,
         }),
-      ).rejects.toThrow("inside pult-managed storage");
+      ).rejects.toThrow("inside Pult-managed storage");
 
       expect(
         listEnvironments(harness.deps.db, { projectId: project.id }),

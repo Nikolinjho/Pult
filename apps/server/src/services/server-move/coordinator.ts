@@ -204,7 +204,7 @@ const DAEMON_ERROR_SUMMARIES: Record<string, string> = {
   server_move_download_failed: "The machine couldn't download the export",
   server_move_install_failed: "Installing Pult on the machine failed",
   server_move_rejected: "The machine rejected the move",
-  server_move_server_entry_unavailable: "The machine can't run the pult server",
+  server_move_server_entry_unavailable: "The machine can't run the Pult server",
   server_move_start_failed: "The new server didn't start",
 };
 
@@ -592,7 +592,7 @@ export function createServerMoveCoordinator(
     );
     if (inspect.dataDirHasServerData) {
       throw new Error(
-        `${targetName} already has pult server data in ${inspect.dataDir}`,
+        `${targetName} already has Pult server data in ${inspect.dataDir}`,
       );
     }
     if (!inspect.portAvailable) {

@@ -126,7 +126,7 @@ describe("createServerClient", () => {
         Response.json(
           {
             code: "server_moved",
-            message: "This pult server moved to studio",
+            message: "This Pult server moved to studio",
             details,
           },
           { status: 410 },

@@ -34,7 +34,7 @@ interface ServerMovedErrorBody {
 }
 
 export function formatServerMovedNotice(movedFile: ServerMovedFile): string {
-  return `This pult server moved to ${movedFile.toHostName} (${movedFile.serverUrl}). This computer now runs as a regular machine.`;
+  return `This Pult server moved to ${movedFile.toHostName} (${movedFile.serverUrl}). This computer now runs as a regular machine.`;
 }
 
 function createServerMovedErrorBody(
@@ -42,7 +42,7 @@ function createServerMovedErrorBody(
 ): ServerMovedErrorBody {
   return {
     code: MOVED_ERROR_CODE,
-    message: `This pult server moved to ${movedFile.toHostName} (${movedFile.serverUrl}).`,
+    message: `This Pult server moved to ${movedFile.toHostName} (${movedFile.serverUrl}).`,
     details: {
       serverUrl: movedFile.serverUrl,
       toHostName: movedFile.toHostName,
@@ -114,7 +114,7 @@ function renderMovedPage(movedFile: ServerMovedFile, serverUrl: URL): string {
     "<title>Pult moved</title>",
     "</head>",
     "<body>",
-    `<h1>This pult server moved to ${hostName}</h1>`,
+    `<h1>This Pult server moved to ${hostName}</h1>`,
     `<p><a href="${href}">Open Pult at ${href}</a></p>`,
     "</body>",
     "</html>",

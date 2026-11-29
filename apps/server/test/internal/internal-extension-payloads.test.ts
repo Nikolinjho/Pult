@@ -837,7 +837,7 @@ describe("extension kind ownership at ingest", () => {
     }
   });
 
-  it("replaces a pult thread state whose payload does not match Pult's schema with provider/unhandled", async () => {
+  it("replaces a Pult thread state whose payload does not match Pult's schema with provider/unhandled", async () => {
     const { harness, session, thread } = await setup();
     try {
       const response = await post(harness, session.id, [

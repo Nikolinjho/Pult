@@ -408,7 +408,7 @@ export class ServerMoveService {
         reachable: false,
         message:
           health === null
-            ? `${command.url} answered, but it is not the new pult server`
+            ? `${command.url} answered, but it is not the new Pult server`
             : `${command.url} answered for a different server move`,
         state: null,
       };
@@ -574,7 +574,7 @@ export class ServerMoveService {
     });
     this.options.logger.info(
       { moveId: marker.moveId, entries: marker.oldCopyEntries.length },
-      "Deleted the old pult server copy",
+      "Deleted the old Pult server copy",
     );
     return { deleted: true };
   }
@@ -678,7 +678,7 @@ export class ServerMoveService {
     await rm(join(dataDir, SERVER_IMPORT_FILE_NAME), { force: true });
     this.options.logger.info(
       { moveId: state.moveId, plan: plan.kind },
-      "Activated the imported pult server; switching this machine to run it",
+      "Activated the imported Pult server; switching this machine to run it",
     );
     if (plan.kind === "launcher") {
       await rm(join(dataDir, SERVER_MOVED_FILE_NAME), { force: true });
@@ -710,7 +710,7 @@ export class ServerMoveService {
     const { dataDir } = this.options;
     if ((await this.resolveServerEntry()) === null) {
       throw rejectActivation(
-        "This machine's Pult installation does not include the pult server",
+        "This machine's Pult installation does not include the Pult server",
       );
     }
     if (fixedKind === "launcher") {
@@ -756,7 +756,7 @@ export class ServerMoveService {
         return { kind: "service", definition, programArguments };
       } catch (error) {
         throw rejectActivation(
-          `Cannot switch ${definition.path} to run the pult server: ${errorMessage(error)}`,
+          `Cannot switch ${definition.path} to run the Pult server: ${errorMessage(error)}`,
         );
       }
     }
@@ -867,7 +867,7 @@ export class ServerMoveService {
     } catch (error) {
       this.options.logger.error(
         { err: error, moveId: state.moveId },
-        "The old pult server moved to this machine, but this machine cannot start the server",
+        "The old Pult server moved to this machine, but this machine cannot start the server",
       );
       return true;
     }
@@ -890,7 +890,7 @@ export class ServerMoveService {
     await writeIncomingMoveState(dataDir, activatingState);
     this.options.logger.warn(
       { moveId: state.moveId, serverUrl },
-      "The old pult server committed the move to this machine without confirming; finishing activation",
+      "The old Pult server committed the move to this machine without confirming; finishing activation",
     );
     void this.startActivation(activatingState, false);
     return true;
@@ -1231,7 +1231,7 @@ export class ServerMoveService {
       if (serverEntry === null) {
         throw new CommandDispatchError(
           "server_move_server_entry_unavailable",
-          "This machine's Pult installation does not include the pult server",
+          "This machine's Pult installation does not include the Pult server",
         );
       }
       const archivePath = join(moveDir, ARCHIVE_FILE_NAME);
@@ -1465,7 +1465,7 @@ export class ServerMoveService {
     this.emitProgress(
       moveId,
       "start-target",
-      `Archiving the existing pult server data in ${originalPath}`,
+      `Archiving the existing Pult server data in ${originalPath}`,
     );
     const archivedPath = await archiveExistingServerData({
       dataDir: originalPath,
@@ -1591,7 +1591,7 @@ export class ServerMoveService {
     ) {
       this.options.logger.info(
         { serverUrl },
-        "The pult server moved; exiting so the pult-app launcher reconnects to the new server",
+        "The Pult server moved; exiting so the pult-app launcher reconnects to the new server",
       );
       await this.options.requestShutdown("server-moved", 0);
       return;
@@ -1600,7 +1600,7 @@ export class ServerMoveService {
     if (supervisor !== null) {
       this.options.logger.warn(
         { serverUrl, supervisor },
-        "The pult server moved, but this daemon runs under a service Pult does not manage; updated config.json and exiting instead of starting a second daemon",
+        "The Pult server moved, but this daemon runs under a service Pult does not manage; updated config.json and exiting instead of starting a second daemon",
       );
       await this.options.requestShutdown("server-moved", 0);
       return;
@@ -1609,7 +1609,7 @@ export class ServerMoveService {
     if (launcherEntry === null) {
       this.options.logger.warn(
         { serverUrl },
-        "The pult server moved, but this daemon has no pult-app launcher to restart through; exiting",
+        "The Pult server moved, but this daemon has no pult-app launcher to restart through; exiting",
       );
       await this.options.requestShutdown("server-moved", 0);
       return;

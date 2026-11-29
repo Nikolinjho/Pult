@@ -188,7 +188,7 @@ try {
       throw new Error(`pult-app exited with ${launcher.exitCode} before /health`);
     }
     if (Date.now() > healthDeadline) {
-      throw new Error("Timed out waiting for the pult server /health");
+      throw new Error("Timed out waiting for the Pult server /health");
     }
     await delay(POLL_INTERVAL_MS);
   }
@@ -232,6 +232,6 @@ try {
 }
 
 if (await isHealthy(serverUrl)) {
-  throw new Error("The pult server kept answering after pult-app was stopped");
+  throw new Error("The Pult server kept answering after pult-app was stopped");
 }
 process.stdout.write("pult-app boot smoke: passed\n");

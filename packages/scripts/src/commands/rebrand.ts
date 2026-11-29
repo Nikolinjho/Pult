@@ -8,7 +8,7 @@ import { repoRoot, runMainIfEntrypoint } from "../lib/script-entry.js";
 
 const USAGE = [
   "Usage:",
-  "  rebrand apply [root] [--dry-run]   rename bb paths and tokens to pult",
+  "  rebrand apply [root] [--dry-run]   rename bb paths and tokens to Pult",
   "  rebrand report [root] [--json]     list remaining bb tokens with reasons",
   "",
   "root defaults to the repository root. The file set is git ls-files",

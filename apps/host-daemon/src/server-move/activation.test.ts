@@ -73,7 +73,7 @@ describe("server_move.activate pre-validation", () => {
         });
       },
       fixtureArgs: { env: {} },
-      message: "to run the pult server",
+      message: "to run the Pult server",
     },
     {
       name: "the host daemon port is unknown",
@@ -82,12 +82,12 @@ describe("server_move.activate pre-validation", () => {
       message: "host daemon port is unknown",
     },
     {
-      name: "the pult server package is missing",
+      name: "the Pult server package is missing",
       setup: async (fixture: Fixture) => {
         await rm(join(fixture.packageRoot, "server", "dist", "index.js"));
       },
       fixtureArgs: {},
-      message: "does not include the pult server",
+      message: "does not include the Pult server",
     },
     {
       name: "an unrecognized supervisor runs the daemon",

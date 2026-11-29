@@ -201,7 +201,7 @@ const forkablePluginImports = {
       if (isWorkspacePackage(specifier)) {
         context.report({
           node,
-          message: `${specifier} is a pult workspace package, which a copy of this plugin cannot install. Forkable plugins import only @pult/plugin-sdk, npm packages, their own files, and registry components through @/ (for example @/components/ui/button) (scripts/forkable-plugins.json).`,
+          message: `${specifier} is a Pult workspace package, which a copy of this plugin cannot install. Forkable plugins import only @pult/plugin-sdk, npm packages, their own files, and registry components through @/ (for example @/components/ui/button) (scripts/forkable-plugins.json).`,
         });
         return;
       }

@@ -3126,7 +3126,7 @@ describe("acp delta translation (dialects)", () => {
     });
   });
 
-  it("keeps a pult-injected tool binding ahead of the dialect", () => {
+  it("keeps a Pult-injected tool binding ahead of the dialect", () => {
     const harness = dialectHarness("cursor");
     harness.translator.configureInjectedTools([{ name: "AskUserQuestion" }]);
     harness.translator.noteInjectedToolCall(THREAD_ID, "AskUserQuestion");
@@ -3148,7 +3148,7 @@ describe("acp delta translation (dialects)", () => {
   });
 });
 
-describe("acp delta translation (pult-injected tools)", () => {
+describe("acp delta translation (Pult-injected tools)", () => {
   const ASK_PRESENTATION = {
     label: { pending: "Asking a question", completed: "Asked a question" },
     icon: { glyph: "MessageQuestion" },

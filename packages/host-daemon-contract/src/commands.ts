@@ -838,7 +838,7 @@ const hostDeleteSkillCommandSchema = z
       context.addIssue({
         code: "custom",
         path: ["rootPath"],
-        message: "rootPath must be null for a pult skill",
+        message: "rootPath must be null for a Pult skill",
       });
     }
     if (!isPultScope && command.rootPath === null) {

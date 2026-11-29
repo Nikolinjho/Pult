@@ -193,7 +193,7 @@ export const PULT_HOST_DAEMON_PORT_ENV = defineEnvVar<number>({
 });
 
 export const PULT_SERVER_URL_ENV = defineEnvVar<string>({
-  description: "URL of the pult server",
+  description: "URL of the Pult server",
   name: "PULT_SERVER_URL",
   parse: parseRequiredUrlEnvValue,
 });
@@ -207,7 +207,7 @@ export const PULT_APP_VERSION_ENV = defineEnvVar<string>({
 
 export const PULT_SERVER_LAUNCH_ID_ENV = defineEnvVar<string>({
   description:
-    "Internal per-spawn identity the pult-app launcher hands its server child. The server echoes it on /health so the launcher can tell its own child apart from another pult server that already owns the port.",
+    "Internal per-spawn identity the pult-app launcher hands its server child. The server echoes it on /health so the launcher can tell its own child apart from another Pult server that already owns the port.",
   name: "PULT_SERVER_LAUNCH_ID",
   parse: parseNonEmptyStringEnvValue,
 });
@@ -353,7 +353,7 @@ export const PULT_CLI_DIR_ENV = defineEnvVar<string | undefined>({
 
 export const PULT_INHERITED_SKILLS_ROOTS_ENV = defineEnvVar<string[]>({
   description:
-    "Development-only path list of lower-priority inherited pult skill roots",
+    "Development-only path list of lower-priority inherited Pult skill roots",
   name: "PULT_INHERITED_SKILLS_ROOTS",
   parse: parsePathListEnvValue,
 });
@@ -390,7 +390,7 @@ export const PULT_CONNECT_MACHINE_CREDENTIAL_ENV = defineEnvVar<
 
 export const PULT_HOST_ENROLL_KEY_ENV = defineEnvVar<string | undefined>({
   description:
-    "One-time enrollment token used to bootstrap a host daemon with the pult server",
+    "One-time enrollment token used to bootstrap a host daemon with the Pult server",
   name: "PULT_HOST_ENROLL_KEY",
   parse: parseOptionalTrimmedStringEnvValue,
 });

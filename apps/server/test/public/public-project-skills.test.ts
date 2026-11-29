@@ -1587,7 +1587,7 @@ describe("public project skills route", () => {
     });
   });
 
-  it("lists and reads a pult plugin skill from the authoritative runtime catalog", async () => {
+  it("lists and reads a Pult plugin skill from the authoritative runtime catalog", async () => {
     const workDir = await mkdtemp(join(tmpdir(), "pult-plugin-skill-route-"));
     try {
       await withTestHarness(async (harness) => {
@@ -1654,7 +1654,7 @@ describe("public project skills route", () => {
     }
   });
 
-  it("deletes a pult skill via the confined daemon primitive", async () => {
+  it("deletes a Pult skill via the confined daemon primitive", async () => {
     await withTestHarness(async (harness) => {
       const { host, session } = seedHostSession(harness.deps, {
         id: "host-skill-delete",

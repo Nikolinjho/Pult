@@ -221,7 +221,7 @@ describe("pult command on PATH", () => {
   });
 
   posixIt(
-    "replaces the command a pult machine install added with the launcher",
+    "replaces the command a Pult machine install added with the launcher",
     async () => {
       const fixture = createUnixFixture();
       const machineShim = join(fixture.localBin, "pult");

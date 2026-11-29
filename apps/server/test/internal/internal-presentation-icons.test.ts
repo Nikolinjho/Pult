@@ -459,7 +459,7 @@ function storedGlyph(row: { data: unknown }): string | undefined {
     .item?.presentation?.icon.glyph;
 }
 
-describe("presentation icon ingest validation for pult-injected tool rows", () => {
+describe("presentation icon ingest validation for Pult-injected tool rows", () => {
   it("keeps the tool plugin's declared icon on a thread of another provider plugin, and refuses any other glyph on a Pult tool row", async () => {
     const { harness, session, thread } = await setup();
     try {

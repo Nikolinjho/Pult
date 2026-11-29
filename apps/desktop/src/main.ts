@@ -1509,7 +1509,7 @@ async function initializeRuntime(args: InitializeRuntimeArgs): Promise<void> {
 
   if (existingProbe.kind === "incompatible") {
     await loadStartupError({
-      details: `Port ${args.serverUrl} is already in use, but it is not a compatible pult server: ${existingProbe.reason}.`,
+      details: `Port ${args.serverUrl} is already in use, but it is not a compatible Pult server: ${existingProbe.reason}.`,
       logs: "",
       actions: [{ id: "retry", label: "Try again" }],
       title: "Port conflict",

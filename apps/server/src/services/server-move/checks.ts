@@ -349,7 +349,7 @@ function appendTargetInspectItems(args: {
     items.push({
       id: "unsupported-platform",
       severity: "blocker",
-      title: `${targetName} can't run the pult server`,
+      title: `${targetName} can't run the Pult server`,
       detail: "The server runs on macOS and Linux.",
     });
   }
@@ -365,7 +365,7 @@ function appendTargetInspectItems(args: {
         : {
             id: "target-has-server-data",
             severity: "blocker",
-            title: `${targetName} already has pult server data`,
+            title: `${targetName} already has Pult server data`,
             detail: `${inspect.dataDir} already contains a Pult database.`,
           },
     );
@@ -459,7 +459,7 @@ function appendTargetInspectItems(args: {
   items.push({
     id: "managed-config-replaced",
     severity: "info",
-    title: `This server's pult skill settings and other configuration will replace matching settings on ${targetName}`,
+    title: `This server's Pult skill settings and other configuration will replace matching settings on ${targetName}`,
     detail: null,
   });
 }
@@ -505,7 +505,7 @@ function appendVersionItems(args: {
       : {
           id: "server-entry-unavailable",
           severity: "blocker",
-          title: `${args.targetName} doesn't have the pult server installed`,
+          title: `${args.targetName} doesn't have the Pult server installed`,
           detail: availability.reason,
         },
   );

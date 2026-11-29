@@ -112,7 +112,7 @@ describe("assembleSkillList", () => {
     };
   }
 
-  it("de-dupes a pult skill discovered under both providers", () => {
+  it("de-dupes a Pult skill discovered under both providers", () => {
     const pult = discovered(
       "shared",
       "pult-data-dir",

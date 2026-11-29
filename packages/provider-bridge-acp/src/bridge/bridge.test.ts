@@ -180,7 +180,7 @@ function pultThreadIdFor(providerThreadId: string): string {
       return params.threadId;
     }
   }
-  throw new Error(`No pult thread id recorded for ${providerThreadId}`);
+  throw new Error(`No Pult thread id recorded for ${providerThreadId}`);
 }
 
 const CLIENT_REQUEST_ID = "creq_abcdefghjk";
@@ -6480,7 +6480,7 @@ describe("acp bridge: live session state", () => {
     });
   });
 
-  it("spells out pult skill commands the agent did not advertise, wherever they appear, so the agent does not swallow them as unknown commands", async () => {
+  it("spells out Pult skill commands the agent did not advertise, wherever they appear, so the agent does not swallow them as unknown commands", async () => {
     expect(
       (
         await waitForResponse(
@@ -6569,12 +6569,12 @@ describe("acp bridge: live session state", () => {
           ),
         ),
       ).toEqual([
-        'Use the pult skill "example-skill": summarize the repo',
-        'first Use the pult skill "deploy", then Use the pult skill "example-skill"',
-        '/native-only go\nand Use the pult skill "deploy"',
+        'Use the Pult skill "example-skill": summarize the repo',
+        'first Use the Pult skill "deploy", then Use the Pult skill "example-skill"',
+        '/native-only go\nand Use the Pult skill "deploy"',
         "/deploy",
         "advertise-commands",
-        '/review this and Use the pult skill "deploy"',
+        '/review this and Use the Pult skill "deploy"',
       ]);
     } finally {
       await waitForResponse(sendRequest("skills/configure", { roots: [] }));

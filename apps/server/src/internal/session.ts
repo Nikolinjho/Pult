@@ -124,7 +124,7 @@ export function registerInternalSessionRoutes(
       throw new ApiError(
         410,
         SERVER_MOVED_ERROR_CODE,
-        `This pult server moved to ${movedTo.toHostName} (${movedTo.serverUrl})`,
+        `This Pult server moved to ${movedTo.toHostName} (${movedTo.serverUrl})`,
         { details: movedTo, retryable: false },
       );
     }

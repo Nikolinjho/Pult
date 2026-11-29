@@ -1601,7 +1601,7 @@ describe("pult-app launcher", () => {
       expect(output).toContain(
         "PULT_LOG_LEVEL is startup-only. The running process keeps its current value; a full pult-app restart is required to apply this change. Run `pult-app stop && pult-app start`, or restart the desktop app.",
       );
-      expect(output).not.toContain("Reloaded running pult server config.");
+      expect(output).not.toContain("Reloaded running Pult server config.");
       expect(server.reloadRequests()).toEqual([
         expectedConfigReloadRequest(server),
       ]);
@@ -1632,7 +1632,7 @@ describe("pult-app launcher", () => {
         expect(output).toContain(
           `${testCase.key} is startup-only. The running process keeps its current value; a full pult-app restart is required to apply this change.`,
         );
-        expect(output).not.toContain("Reloaded running pult server config.");
+        expect(output).not.toContain("Reloaded running Pult server config.");
       }
       expect(server.reloadCount()).toBe(startupOnlyManagedEnvCases.length);
     } finally {
@@ -1668,7 +1668,7 @@ describe("pult-app launcher", () => {
       expect(output).toContain(
         "Until then, the server keeps its previous bind address. If it was bound to 0.0.0.0, that network exposure remains open.",
       );
-      expect(output).not.toContain("Reloaded running pult server config.");
+      expect(output).not.toContain("Reloaded running Pult server config.");
       expect(server.reloadRequests()).toEqual([
         expectedConfigReloadRequest(server),
       ]);
@@ -1695,7 +1695,7 @@ describe("pult-app launcher", () => {
         ]),
       );
 
-      expect(output).toContain("Reloaded running pult server config.");
+      expect(output).toContain("Reloaded running Pult server config.");
       expect(output).not.toContain("is startup-only");
     } finally {
       await server.close();
@@ -1758,7 +1758,7 @@ describe("pult-app launcher", () => {
         ]),
       );
 
-      expect(output).toContain("Reloaded running pult server config.");
+      expect(output).toContain("Reloaded running Pult server config.");
       expect(output).toContain(
         "Startup-only settings currently configured (PULT_FF_PLACEHOLDER, PULT_LOG_LEVEL, PULT_SERVER_BIND_HOST, PULT_SERVER_PORT, PULT_TELEMETRY) apply on the next full pult-app restart.",
       );

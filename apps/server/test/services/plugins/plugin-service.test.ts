@@ -1665,7 +1665,7 @@ describe("plugin service", () => {
 
     await service.installPath(ownedRoot);
     expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining("pult-managed workspace"),
+      expect.stringContaining("Pult-managed workspace"),
     );
   });
 });

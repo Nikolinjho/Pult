@@ -514,7 +514,7 @@ export function createPluginRegistration(context: PluginRegistrationContext) {
     if (
       findProviderEnvironmentContainingPath(deps.db, plugin.rootDir) !== null
     ) {
-      return `Installed from a pult-managed workspace. When Pult removes that workspace, it copies this plugin to ${copy} and runs it from there.`;
+      return `Installed from a Pult-managed workspace. When Pult removes that workspace, it copies this plugin to ${copy} and runs it from there.`;
     }
     if (
       isPultManagedWorkspacePath({ dataDir: deps.dataDir, path: plugin.rootDir })

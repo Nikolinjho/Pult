@@ -53,7 +53,7 @@ interface FakeResponders {
 type ResolveExit = (result: NamedProcessExitResult) => void;
 
 const MOVED_NOTICE =
-  "This pult server moved to desk (https://desk.example.com). This computer now runs as a regular machine.";
+  "This Pult server moved to desk (https://desk.example.com). This computer now runs as a regular machine.";
 
 const scratchDirs: string[] = [];
 
@@ -695,7 +695,7 @@ describe("pult-app start after the server moved", () => {
     expect(responders.opens).toHaveLength(1);
     expect(responders.closes).toBe(1);
     expect(output).toContain(
-      "The server lock was removed - starting the pult server on this computer",
+      "The server lock was removed - starting the Pult server on this computer",
     );
     expect(output).toContain("Pult is ready");
   });

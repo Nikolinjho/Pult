@@ -10,7 +10,7 @@ Usage: install.sh --bootstrap-env <NAME> [--host-daemon-port <port>]
 
 Machines enroll from a private bootstrap bundle. Get the one-line command that
 carries it from Settings -> Machines -> Add a machine, or from
-`pult machine create --provider manual`. That command works through pult connect,
+`pult machine create --provider manual`. That command works through Pult connect,
 Tailscale, and any other address machines can reach.
 --adopt installs the service for a data directory that is already enrolled,
 such as the one a server move leaves behind, reading its machine ID from
@@ -376,7 +376,7 @@ if [ "$adopt" = no ]; then
   [ -n "$host_id" ] || usage
   if [ -z "$lifecycle_action" ]; then [ -n "$server_url" ] || usage; fi
 fi
-printf '\n  %s\n\n' "$(bold "pult machine setup")"
+printf '\n  %s\n\n' "$(bold "Pult machine setup")"
 if [ "$adopt" = no ]; then
   active_step "Setting up this machine as $host_id for $server_url"
 fi
@@ -385,7 +385,7 @@ case "$(uname -s)" in
   Darwin) platform=darwin ;;
   Linux) platform=linux ;;
   *)
-    fail_step "pult machine installation supports macOS and Linux only."
+    fail_step "Pult machine installation supports macOS and Linux only."
     exit 1
     ;;
 esac
@@ -576,7 +576,7 @@ for machine_dir in "$HOME"/.pult-machines/*; do
   run_machine_cli "$machine_dir" "$@"
 done
 if [ "${1:-}" = machine ] && [ "${2:-}" = uninstall ]; then exit 0; fi
-printf '%s\n' 'No installed pult machine CLI is available.' >&2
+printf '%s\n' 'No installed Pult machine CLI is available.' >&2
 exit 1
 PULT_MACHINE_CLI
   chmod 755 "$shim_file"
@@ -878,7 +878,7 @@ if [ -n "$pult_app_npm_prefix" ]; then
       printf 'cli=\047%s\047\n' "$machine_cli_quoted"
       cat <<'PULT_MACHINE_LAUNCHER'
 if [ ! -x "$cli" ]; then
-  echo "This pult machine's package is missing. Rerun the machine install command." >&2
+  echo "This Pult machine's package is missing. Rerun the machine install command." >&2
   exit 127
 fi
 exec "$cli" "$@"
@@ -1137,7 +1137,7 @@ EOF
   fi
   complete_step "Installed and started the launch agent"
   printf '\n'
-  log "$(green "●")" "$(bold "pult machine is ready")"
+  log "$(green "●")" "$(bold "Pult machine is ready")"
   printf '\n'
   ready_row "server" "$(cyan "$server_url")"
   ready_row "daemon" "http://127.0.0.1:$host_daemon_port"
@@ -1214,7 +1214,7 @@ EOF
   fi
   complete_step "Installed and started the systemd service ($systemd_scope)"
   printf '\n'
-  log "$(green "●")" "$(bold "pult machine is ready")"
+  log "$(green "●")" "$(bold "Pult machine is ready")"
   printf '\n'
   ready_row "server" "$(cyan "$server_url")"
   ready_row "daemon" "http://127.0.0.1:$host_daemon_port"
