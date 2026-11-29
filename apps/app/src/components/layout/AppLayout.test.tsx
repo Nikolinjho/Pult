@@ -11,8 +11,16 @@ import {
 import { makeThreadListEntry } from "@pult/test-helpers/domain-fixtures";
 import { buildBridgeInjectionScript } from "@pult/mobile-bridge";
 import { defaultAppSettings } from "@pult/domain";
-import { Popover, PopoverContent, PopoverTrigger } from "@pult/shared-ui/popover";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@pult/shared-ui/tooltip";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@pult/shared-ui/popover";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@pult/shared-ui/tooltip";
 import { createPortal } from "react-dom";
 import {
   resetPluginSlotStoreForTest,
@@ -61,6 +69,10 @@ const APP_ROUTE = "/projects/proj_one/threads/thr_one?message=12#event-12";
 const SETTINGS_ROUTE = "/settings/providers/codex?tab=models#preferred";
 const PLUGINS_ROUTE = "/plugins/ui-patterns?tab=settings#source";
 const SECONDARY_ROUTES = [SETTINGS_ROUTE, PLUGINS_ROUTE];
+
+vi.mock("@/components/sidebar/AppUpdateToastHost", () => ({
+  AppUpdateToastHost: () => null,
+}));
 
 vi.mock("./AppLayoutSidebar", async () => {
   const { Sidebar } = await vi.importActual<
@@ -779,7 +791,10 @@ it("badges the phone app with the number of threads waiting for input", async ()
       expect(badges().at(-1)).toEqual({ type: "badge", count: 0 }),
     );
   } finally {
-    Reflect.deleteProperty(window as unknown as Record<string, unknown>, "pult");
+    Reflect.deleteProperty(
+      window as unknown as Record<string, unknown>,
+      "pult",
+    );
     resetNativeShellForTests();
   }
 });

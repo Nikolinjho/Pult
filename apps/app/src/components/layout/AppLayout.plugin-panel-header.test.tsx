@@ -43,6 +43,10 @@ vi.mock("@pult/shared-ui/hooks/use-compact-viewport", () => ({
   ),
 }));
 
+vi.mock("@/components/sidebar/AppUpdateToastHost", () => ({
+  AppUpdateToastHost: () => null,
+}));
+
 vi.mock("@/components/sidebar/AppSidebar", () => ({
   AppSidebar: () => <aside data-testid="app-sidebar" />,
 }));

@@ -134,6 +134,7 @@ import { useAppSettingsRouteMemory } from "@/hooks/useAppSettingsRouteMemory";
 import { useSetRootComposeProjectId } from "@/lib/root-compose-selection";
 import { BackToAppCommandHandler } from "./BackToAppCommandHandler";
 import { HistoryCommandHandlers } from "./HistoryCommandHandlers";
+import { AppUpdateToastHost } from "@/components/sidebar/AppUpdateToastHost";
 import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 const SIDEBAR_WIDTH_KEY = "pult.sidebar.width";
@@ -843,6 +844,7 @@ function AppLayoutContent({ children }: AppLayoutProps) {
                 <BackToAppCommandHandler routePath={backToAppRoutePath} />
               ) : null}
               <HistoryCommandHandlers />
+              <AppUpdateToastHost />
               <AppLayoutSidebar
                 routeSidebar={routeSidebar}
                 isSettingsActive={isGlobalSettingsView}

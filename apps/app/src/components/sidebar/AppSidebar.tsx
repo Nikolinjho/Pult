@@ -29,6 +29,7 @@ import {
   usePluginSidebarFooterDisclosure,
 } from "@/components/plugin/PluginSidebarFooterItems";
 import { SidebarPluginAttentionGlyph } from "./SidebarPluginAttentionGlyph";
+import { SidebarUpdateNotice } from "./SidebarUpdateNotice";
 import { SidebarResizeHandle, SidebarTopReserveRow } from "./SidebarChrome";
 import { SIDEBAR_FOOTER_ACTION_CLASS } from "@pult/shared-ui/sidebar-row-classes";
 import { getRootComposeRoutePath, getThreadRoutePath } from "@/lib/route-paths";
@@ -322,6 +323,7 @@ export function AppSidebar({
           className={SIDEBAR_FOOTER_ACTION_CLASS}
           onNavigate={closeOnMobile}
         />
+        <SidebarUpdateNotice />
       </SidebarMenu>
     </SidebarFooter>
   );

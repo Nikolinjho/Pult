@@ -38,6 +38,10 @@ vi.mock("@/components/commands/AppCommandProvider", () => ({
   useIsAppCommandModifierHeld: () => false,
 }));
 
+vi.mock("@/components/sidebar/AppUpdateToastHost", () => ({
+  AppUpdateToastHost: () => null,
+}));
+
 vi.mock("@/components/sidebar/AppSidebar", () => ({
   AppSidebar: () => <aside data-testid="app-sidebar" />,
 }));
