@@ -470,7 +470,7 @@ describe("reportLeftovers", () => {
     ).toEqual([]);
   });
 
-  it("помечает неоднозначный регистр и apply возвращает его по новому пути", async () => {
+  it("пишет неоднозначный регистр как Pult, помечает его и apply возвращает его по новому пути", async () => {
     const root = await createFixture({
       "docs/bb-table.md": "| Tool | Owner |\n| --- | --- |\n| bb | core |\n",
     });
@@ -493,7 +493,7 @@ describe("reportLeftovers", () => {
         token: "bb",
       }),
     ]);
-    expect(await read(root, "docs/pult-table.md")).toContain("| pult | core |");
+    expect(await read(root, "docs/pult-table.md")).toContain("| Pult | core |");
   });
 });
 

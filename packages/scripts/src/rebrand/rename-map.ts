@@ -91,7 +91,7 @@ export function renameSpelling(
   spelling: TokenSpelling,
   casing: TokenCasing,
 ): string {
-  if (casing === "prose" || spelling === "Bb") {
+  if (casing !== "code" || spelling === "Bb") {
     return "Pult";
   }
   return spelling === "BB" ? "PULT" : "pult";
