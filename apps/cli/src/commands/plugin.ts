@@ -1351,7 +1351,7 @@ export function registerPluginCommands(
           result.installed
             ? "✓ installed"
             : !result.compatible
-              ? `requires newer pult${result.incompatibleReason ? `: ${result.incompatibleReason}` : ""}`
+              ? `requires newer Pult${result.incompatibleReason ? `: ${result.incompatibleReason}` : ""}`
               : result.conflictingInstallSource !== null
                 ? `id in use by ${result.conflictingInstallSource}`
                 : "compatible",

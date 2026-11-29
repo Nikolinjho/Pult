@@ -249,7 +249,7 @@ describe.sequential("pult plugin new dependency install", () => {
     expect(telemetryFetch).not.toHaveBeenCalled();
   });
 
-  it("gives up on a pult server that never answers", async () => {
+  it("gives up on a Pult server that never answers", async () => {
     let aborted = false;
     vi.stubGlobal(
       "fetch",

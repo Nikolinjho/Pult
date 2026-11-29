@@ -581,7 +581,7 @@ function registerAppUpdateCommands(
   app
     .command("auto [state]")
     .description(
-      "Show whether pult updates itself automatically, or turn it on or off. `on` checks every hour and restarts Pult into a new version once no thread has run for 15 minutes; `off` stops checking and drops a waiting update",
+      "Show whether Pult updates itself automatically, or turn it on or off. `on` checks every hour and restarts Pult into a new version once no thread has run for 15 minutes; `off` stops checking and drops a waiting update",
     )
     .option("--json", "Print machine-readable JSON output")
     .action(

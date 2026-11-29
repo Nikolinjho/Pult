@@ -86,7 +86,7 @@ export function maybeReexecViaPultCli(
   });
   if (result.error) {
     process.stderr.write(
-      `pult: failed to re-exec PULT_CLI=${target}: ${result.error.message}\n`,
+      `Pult: failed to re-exec PULT_CLI=${target}: ${result.error.message}\n`,
     );
     process.exitCode = 1;
     return;
