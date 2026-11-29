@@ -186,7 +186,7 @@ describe("findServiceDefinition", () => {
     );
   });
 
-  it("находит сервис, записанный прежней сборкой с легаси-именем каталога данных", async () => {
+  it("не считает своим сервис, где каталог данных указан только легаси-именем", async () => {
     const homeDir = await createRoot();
     const dataDir = join(homeDir, "machine-data");
     await mkdir(dataDir, { recursive: true });
@@ -199,16 +199,14 @@ describe("findServiceDefinition", () => {
         .replace("PULT_APP_NPM_PREFIX=", `${LEGACY_ENV_PREFIX}APP_NPM_PREFIX=`),
     );
 
-    const definition = await findServiceDefinition({
-      dataDir,
-      homeDir,
-      platform: "linux",
-      env: {},
-    });
-
-    expect(definition?.environment).toMatchObject({
-      [`${LEGACY_ENV_PREFIX}DATA_DIR`]: dataDir,
-    });
+    await expect(
+      findServiceDefinition({
+        dataDir,
+        homeDir,
+        platform: "linux",
+        env: {},
+      }),
+    ).resolves.toBeNull();
   });
 
   it("reports no definition when PULT_SERVER_MOVE_SERVICE_MANAGER=none", async () => {

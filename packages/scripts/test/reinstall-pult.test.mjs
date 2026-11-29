@@ -3,7 +3,7 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { onTestFinished, test } from "vitest";
-import { legacyEnvName } from "@pult/config/legacy-names";
+import { LEGACY_ENV_PREFIX } from "@pult/config/legacy-names";
 import {
   assertOutsidePultThread,
   reinstallPult,
@@ -231,16 +231,15 @@ test.skipIf(process.platform !== "darwin")(
   },
 );
 
-test("отказывается запускаться внутри треда Pult по текущему и легаси-имени", () => {
-  const legacyThreadId = legacyEnvName("PULT_THREAD_ID");
-  assert.notEqual(legacyThreadId, null);
+test("отказывается запускаться внутри треда Pult только по PULT_THREAD_ID", () => {
   assert.throws(
     () => assertOutsidePultThread({ PULT_THREAD_ID: "thr_sample" }),
     /outside Pult/,
   );
-  assert.throws(
-    () => assertOutsidePultThread({ [legacyThreadId]: "thr_sample" }),
-    /outside Pult/,
+  assert.doesNotThrow(() =>
+    assertOutsidePultThread({
+      [`${LEGACY_ENV_PREFIX}THREAD_ID`]: "thr_sample",
+    }),
   );
   assert.doesNotThrow(() => assertOutsidePultThread({ HOME: "/home/me" }));
 });

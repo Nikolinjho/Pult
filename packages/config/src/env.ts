@@ -1,5 +1,4 @@
 import { homedir } from "node:os";
-import { readEnvWithLegacy } from "./legacy-names.js";
 import { resolveRuntimeMode, type PultRuntimeMode } from "./runtime.js";
 
 interface EnvReaderContext {
@@ -60,7 +59,7 @@ export function resolveEnvLoader(args: EnvLoaderArgs = {}): ResolvedEnvLoader {
 export function readRequiredEnvVar<TValue>(
   args: ReadEnvVarArgs<TValue>,
 ): TValue {
-  const rawValue = readEnvWithLegacy(args.env, args.definition.name);
+  const rawValue = args.env[args.definition.name];
   if (rawValue === undefined) {
     throw new Error(`${args.definition.name} is required`);
   }
@@ -75,7 +74,7 @@ export function readRequiredEnvVar<TValue>(
 export function readOptionalEnvVar<TValue>(
   args: ReadEnvVarArgs<TValue>,
 ): TValue | undefined {
-  const rawValue = readEnvWithLegacy(args.env, args.definition.name);
+  const rawValue = args.env[args.definition.name];
   if (rawValue === undefined) {
     return undefined;
   }
@@ -90,7 +89,7 @@ export function readOptionalEnvVar<TValue>(
 export function readEnvVarWithDefault<TValue>(
   args: ReadEnvVarWithDefaultArgs<TValue>,
 ): TValue {
-  const rawValue = readEnvWithLegacy(args.env, args.definition.name);
+  const rawValue = args.env[args.definition.name];
   if (rawValue === undefined) {
     return args.defaultValue;
   }

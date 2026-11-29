@@ -9,18 +9,13 @@ const OUTPUT_MAX_BYTES = 512 * 1024;
 const KILL_GRACE_MS = 2_000;
 const CLOSE_GRACE_MS = 1_000;
 export const MAX_CONCURRENT_CLI_PROCESSES = 8;
-const ENV_PREFIX = "PULT_";
-const LEGACY_ENV_PREFIX = "BB_";
-const STRIPPED_CURRENT_ENVIRONMENT_KEYS = [
+const STRIPPED_ENVIRONMENT_KEYS = [
   "PULT_THREAD_ID",
   "PULT_PROJECT_ID",
   "PULT_ENVIRONMENT_ID",
   "PULT_THREAD_STORAGE",
   "PULT_SERVER_HEADERS",
 ];
-const STRIPPED_ENVIRONMENT_KEYS = STRIPPED_CURRENT_ENVIRONMENT_KEYS.flatMap(
-  (key) => [key, `${LEGACY_ENV_PREFIX}${key.slice(ENV_PREFIX.length)}`],
-);
 
 export interface CliRunResult {
   exitCode: number | null;

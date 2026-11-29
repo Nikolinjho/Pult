@@ -76,11 +76,7 @@ describe("desktop launch environment", () => {
       PULT_DESKTOP_DEV_ICON: "1",
       PULT_DESKTOP_OPEN_DEVTOOLS: "0",
       PULT_DESKTOP_USER_DATA_DIR: join(config.dataDir, "desktop"),
-      [`${LEGACY_ENV_PREFIX}HOST_DAEMON_PORT`]: String(
-        config.ports.hostDaemonPort,
-      ),
       PULT_HOST_DAEMON_PORT: String(config.ports.hostDaemonPort),
-      [`${LEGACY_ENV_PREFIX}SERVER_PORT`]: String(config.ports.serverPort),
       PULT_SERVER_PORT: String(config.ports.serverPort),
       PULT_QUERY_PLAN_AUDIT: "1",
       PULT_SKIP_ONBOARDING: "1",
@@ -91,6 +87,9 @@ describe("desktop launch environment", () => {
     expect(env.PULT_DATA_DIR).not.toBe("/Users/tester/.pult");
     expect(env.PULT_SERVER_PORT).not.toBe("38886");
     expect(env.PULT_DEV_APP_PORT).toBeUndefined();
+    expect(
+      Object.keys(env).filter((name) => name.startsWith(LEGACY_ENV_PREFIX)),
+    ).toEqual([]);
   });
 
   it("preserves an explicit Electron user data directory", () => {

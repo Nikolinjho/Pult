@@ -1,4 +1,3 @@
-import { mergeEnvWithLegacyTwins } from "@pult/config/legacy-names";
 import {
   prepareHostPtyCommand,
   hostToolchain,
@@ -416,18 +415,16 @@ async function resolveDefaultTerminalShell(): Promise<string> {
 }
 
 function buildTerminalEnv(args: BuildTerminalEnvArgs): NodeJS.ProcessEnv {
-  return mergeEnvWithLegacyTwins(
-    sanitizeInheritedChildProcessEnv({ env: process.env }),
-    {
-      ...args.shellEnv,
-      PULT_TERMINAL_SESSION_ID: args.terminalId,
-      COLORTERM: "truecolor",
-      DISABLE_AUTO_TITLE: "true",
-      FORCE_HYPERLINK: "1",
-      PROMPT_EOL_MARK: "",
-      TERM: "xterm-256color",
-    },
-  );
+  return {
+    ...sanitizeInheritedChildProcessEnv({ env: process.env }),
+    ...args.shellEnv,
+    PULT_TERMINAL_SESSION_ID: args.terminalId,
+    COLORTERM: "truecolor",
+    DISABLE_AUTO_TITLE: "true",
+    FORCE_HYPERLINK: "1",
+    PROMPT_EOL_MARK: "",
+    TERM: "xterm-256color",
+  };
 }
 
 function terminalTitleFromCommand(command: string): string {

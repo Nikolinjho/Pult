@@ -1,5 +1,4 @@
 import { loadCliConfig, type CliConfig } from "@pult/config/cli";
-import { readEnvWithLegacy } from "@pult/config/legacy-names";
 import { toOptionalString } from "@pult/config/strings";
 import { CliUsageError } from "./cli-usage-error.js";
 import { missingThreadIdHint } from "./context-hints.js";
@@ -19,10 +18,6 @@ interface ResolveExplicitIdFlagArgs {
   value?: string;
 }
 
-function readContextEnv(name: string): string | undefined {
-  return toOptionalString(readEnvWithLegacy(process.env, name));
-}
-
 export function createCliRuntimeContext(
   args: CreateCliRuntimeContextArgs = {},
 ): CliRuntimeContext {
@@ -33,10 +28,12 @@ export function createCliRuntimeContext(
         env: {
           ...process.env,
           PULT_SERVER_URL:
-            readContextEnv("PULT_SERVER_URL") ??
-            `http://127.0.0.1:${readContextEnv("PULT_SERVER_PORT") ?? "38986"}`,
+            toOptionalString(process.env.PULT_SERVER_URL) ??
+            `http://127.0.0.1:${toOptionalString(process.env.PULT_SERVER_PORT) ?? "38986"}`,
           PULT_HOST_DAEMON_PORT:
-            readContextEnv("PULT_HOST_DAEMON_PORT") ?? "38987",
+            toOptionalString(process.env.PULT_HOST_DAEMON_PORT) ??
+            toOptionalString(process.env.PULT_HOST_DAEMON_PORT) ??
+            "38987",
         },
       }),
   };
@@ -56,13 +53,13 @@ export function resolveServerUrl(context: CliRuntimeContext): string {
 }
 
 export function resolveContextProjectId(): string | undefined {
-  const fromEnv = readContextEnv("PULT_PROJECT_ID");
+  const fromEnv = toOptionalString(process.env.PULT_PROJECT_ID);
   if (fromEnv) return validateId(fromEnv, "PULT_PROJECT_ID");
   return undefined;
 }
 
 export function resolveContextThreadId(): string | undefined {
-  const fromEnv = readContextEnv("PULT_THREAD_ID");
+  const fromEnv = toOptionalString(process.env.PULT_THREAD_ID);
   if (fromEnv) return validateId(fromEnv, "PULT_THREAD_ID");
   return undefined;
 }

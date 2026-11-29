@@ -263,9 +263,9 @@
       "reason": "CLI alias `bb` kept per spec: the command names the build writes and ships."
     },
     {
-      "pattern": "The `bb` executable and `BB_CLI` environment variable remain compatible",
+      "pattern": "The `bb` executable remains compatible",
       "files": "plugins/bb-guide/introduction.ts",
-      "reason": "CLI alias `bb` kept per spec: the agent guide tells agents the legacy command and variable still work."
+      "reason": "CLI alias `bb` kept per spec: the agent guide tells agents the legacy command still works."
     },
     {
       "pattern": "(?:форк|основан[аоы]? на) BB\\b",
@@ -276,20 +276,6 @@
       "pattern": "^.*\\bCopyright\\b.*$",
       "flags": "mi",
       "reason": "Copyright notices are never rewritten."
-    },
-    {
-      "pattern": "дочернее окружение содержит PULT_\\* и BB_\\*",
-      "reason": "Acceptance test title of the env-twin compatibility (Task 7): children receive both the PULT_* names and their legacy BB_* twins."
-    },
-    {
-      "pattern": "(?<=\\[\"PULT_\", )\"BB_\"(?=\\] as const)",
-      "files": "packages/process-utils/src/environment.ts",
-      "reason": "process-utils cannot import @pult/config (config depends on it); children must still drop legacy BB_* runtime variables inherited from a bb install, so the legacy prefix sits next to PULT_ here. packages/config/test/legacy-names.test.ts checks it against LEGACY_ENV_PREFIX."
-    },
-    {
-      "pattern": "\\bBB_(?:DATA_DIR|APP_NPM_PREFIX)\\b",
-      "files": "apps/server/src/assets/install-machine.sh",
-      "reason": "The machine installer is a plain shell script served as is: it writes the legacy BB_* twins into launchd and systemd service definitions and still recognizes services that earlier builds wrote with BB_DATA_DIR."
     },
     {
       "pattern": "импорт архива с bb\\.db в корне",
@@ -314,11 +300,6 @@
       "pattern": "(?<=KEPT_OWNED_BRANCH_CONFIG_SUFFIXES = \\[\"pultOwned\", )\"bbOwned\"(?=\\] as const)",
       "files": "plugins/environment-git-worktree/host/worktree.ts",
       "reason": "Host entries cannot import @pult/config; branches kept by older builds carry git config branch.<name>.bbOwned and must still count as Pult-owned. host.test.ts writes the key from LEGACY_KEPT_OWNED_BRANCH_CONFIG_SUFFIX."
-    },
-    {
-      "pattern": "(?<=const LEGACY_ENV_PREFIX = )\"BB_\"(?=;)",
-      "files": "plugins/mcp/src/{cli-runner,cli-runner.test}.ts",
-      "reason": "Forkable plugins cannot import @pult/config; the mcp plugin derives the legacy BB_ twin of each stripped PULT_ key with a local prefix swap. packages/config/test/legacy-names.test.ts asserts the literal matches LEGACY_ENV_PREFIX."
     },
     {
       "pattern": "(?<=const LEGACY_SYNC_STATE_FILE = )\"\\.bb-docs-state\\.json\"(?=;)",

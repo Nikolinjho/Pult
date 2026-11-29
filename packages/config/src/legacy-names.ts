@@ -1,4 +1,3 @@
-export const ENV_PREFIX = "PULT_";
 export const LEGACY_ENV_PREFIX = "BB_";
 
 export const LEGACY_WORKSPACE_DIR = ".bb";
@@ -105,98 +104,6 @@ export function isAppPackageName(name: string): boolean {
 
 export function messageMarkerPattern(body: string, flags = ""): RegExp {
   return new RegExp(`^\\[(?:pult|${LEGACY_MESSAGE_MARKER_TAG}) ${body}`, flags);
-}
-
-export function legacyEnvName(name: string): string | null {
-  if (!name.startsWith(ENV_PREFIX)) {
-    return null;
-  }
-  return `${LEGACY_ENV_PREFIX}${name.slice(ENV_PREFIX.length)}`;
-}
-
-export function currentEnvNameForLegacy(name: string): string | null {
-  if (!name.startsWith(LEGACY_ENV_PREFIX)) {
-    return null;
-  }
-  return `${ENV_PREFIX}${name.slice(LEGACY_ENV_PREFIX.length)}`;
-}
-
-export function withLegacyEnvNamesRenamed<TValue>(
-  values: Readonly<Record<string, TValue>>,
-): Record<string, TValue> {
-  const result: Record<string, TValue> = {};
-  for (const [name, value] of Object.entries(values)) {
-    const currentName = currentEnvNameForLegacy(name);
-    if (currentName === null) {
-      result[name] = value;
-      continue;
-    }
-    reportLegacyNameUsed(name);
-    if (!Object.hasOwn(values, currentName)) {
-      result[currentName] = value;
-    }
-  }
-  return result;
-}
-
-export function withCurrentEnvTwinsForLegacy<TValue>(
-  values: Readonly<Record<string, TValue>>,
-): Record<string, TValue> {
-  const result: Record<string, TValue> = { ...values };
-  for (const [name, value] of Object.entries(values)) {
-    const currentName = currentEnvNameForLegacy(name);
-    if (currentName === null) {
-      continue;
-    }
-    reportLegacyNameUsed(name);
-    if (!Object.hasOwn(values, currentName)) {
-      result[currentName] = value;
-    }
-  }
-  return result;
-}
-
-export function readEnvWithLegacy(
-  env: NodeJS.ProcessEnv,
-  name: string,
-): string | undefined {
-  const current = env[name];
-  if (current !== undefined) {
-    return current;
-  }
-  const legacyName = legacyEnvName(name);
-  if (legacyName === null) {
-    return undefined;
-  }
-  const legacyValue = env[legacyName];
-  if (legacyValue !== undefined) {
-    reportLegacyNameUsed(legacyName);
-  }
-  return legacyValue;
-}
-
-export function withLegacyEnvTwins<TValue extends string | undefined>(
-  env: Readonly<Record<string, TValue>>,
-): Record<string, TValue> {
-  const result = { ...env };
-  for (const [name, value] of Object.entries(env)) {
-    if (value === undefined) {
-      continue;
-    }
-    const legacyName = legacyEnvName(name);
-    if (legacyName === null || result[legacyName] !== undefined) {
-      continue;
-    }
-    result[legacyName] = value;
-  }
-  return result;
-}
-
-export function mergeEnvWithLegacyTwins<TValue extends string | undefined>(
-  base: Readonly<Record<string, TValue>>,
-  overrides: Readonly<Record<string, TValue>>,
-): Record<string, TValue> {
-  return withLegacyEnvTwins({ ...base, ...withLegacyEnvTwins(overrides) });
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

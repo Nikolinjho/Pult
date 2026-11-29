@@ -25,7 +25,6 @@
     "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
-    "@pult/config": "workspace:*",
     "@pult/domain": "workspace:*",
     "@pult/process-utils": "workspace:*",
     "@pult/provider-bridge-protocol": "workspace:*",

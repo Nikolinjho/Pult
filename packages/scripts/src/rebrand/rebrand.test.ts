@@ -555,24 +555,12 @@ describe("границы исключений", () => {
 
   it.each([
     [
-      "packages/process-utils/src/environment.ts",
-      'const INHERITED_RUNTIME_ENV_PREFIXES = ["PULT_", "BB_"] as const;\n',
-    ],
-    [
       "plugins/workflows/src/source-resolution.ts",
       'export const WORKFLOW_WORKSPACE_DIRS = [".pult", ".bb"] as const;\n',
     ],
     [
       "plugins/environment-git-worktree/host/worktree.ts",
       'const KEPT_OWNED_BRANCH_CONFIG_SUFFIXES = ["pultOwned", "bbOwned"] as const;\n',
-    ],
-    [
-      "plugins/mcp/src/cli-runner.ts",
-      'const LEGACY_ENV_PREFIX = "BB_";\n',
-    ],
-    [
-      "plugins/mcp/src/cli-runner.test.ts",
-      '    const LEGACY_ENV_PREFIX = "BB_";\n',
     ],
     [
       "plugins/docs/server.ts",
@@ -596,21 +584,10 @@ describe("границы исключений", () => {
     ],
     [
       "src/compat.test.ts",
-      'it("дочернее окружение содержит PULT_* и BB_*", () => {});\nit(".pult/ важнее .bb/", () => {});\nit("только .bb/ — читается", () => {});\n',
+      'it(".pult/ важнее .bb/", () => {});\nit("только .bb/ — читается", () => {});\n',
     ],
   ])("сохраняет легаси-имена совместимости в %s", async (file, source) => {
     expect(await rewrite(file, source)).toBe(source);
-  });
-
-  it("в установщике машин сохраняет только легаси-двойников каталога данных", async () => {
-    expect(
-      await rewrite(
-        "apps/server/src/assets/install-machine.sh",
-        '<key>BB_DATA_DIR</key>\nEnvironment="BB_APP_NPM_PREFIX=$p"\nBB_SERVER_URL=x\n',
-      ),
-    ).toBe(
-      '<key>BB_DATA_DIR</key>\nEnvironment="BB_APP_NPM_PREFIX=$p"\nPULT_SERVER_URL=x\n',
-    );
   });
 
   it("в документах сохраняет легаси-каталог .bb/ и подсказку для агентов", async () => {

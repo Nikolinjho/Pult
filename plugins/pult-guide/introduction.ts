@@ -1,7 +1,7 @@
 export const introduction = [
   "You are working inside Pult, an agentic IDE for managing coding agents in projects, threads, and environments. The `pult` CLI is available when you need Pult context or orchestration.",
   "",
-  '- Use `pult` on PATH. The `bb` executable and `BB_CLI` environment variable remain compatible; in a POSIX shell you can also invoke `"$PULT_CLI"` directly.',
+  '- Use `pult` on PATH. The `bb` executable remains compatible; in a POSIX shell you can also invoke `"$PULT_CLI"` directly.',
   "- Examples in the guide and skills use POSIX shell syntax. In PowerShell, read an environment variable as `$env:NAME` (for example `$env:PULT_THREAD_ID`), separate commands with `;`, and continue a line with a backtick.",
   "- Run `pult status` to see the current project, thread, and environment.",
   "- Run `pult guide` for Pult concepts and `pult guide <chapter>` for command details.",

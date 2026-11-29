@@ -6,7 +6,6 @@ import {
   toDevProcessEnv,
   type DevInstanceConfig,
 } from "@pult/config/runtime";
-import { withLegacyEnvTwins } from "@pult/config/legacy-names";
 import { runScriptProcess } from "../lib/process-helpers.js";
 import { repoRoot, runMainIfEntrypoint } from "../lib/script-entry.js";
 
@@ -113,7 +112,7 @@ export function toDesktopLaunchProcessEnv(args: {
   env.PULT_QUERY_PLAN_AUDIT ??= "1";
   env.PULT_TELEMETRY = "false";
   env.NODE_ENV = "production";
-  return withLegacyEnvTwins(env);
+  return env;
 }
 
 function formatConfig(

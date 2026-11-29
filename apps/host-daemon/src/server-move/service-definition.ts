@@ -1,6 +1,5 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { readEnvWithLegacy } from "@pult/config/legacy-names";
 import type { HostPlatform } from "@pult/host-daemon-contract";
 import {
   canonicalPath,
@@ -139,10 +138,7 @@ export async function findServiceDefinition(
       candidate.manager === "launchd"
         ? parseLaunchdPlist(content)
         : parseSystemdUnit(content, basename(candidate.path));
-    const definitionDataDir =
-      parsed === null
-        ? undefined
-        : readEnvWithLegacy(parsed.environment, "PULT_DATA_DIR");
+    const definitionDataDir = parsed?.environment.PULT_DATA_DIR;
     if (
       parsed === null ||
       definitionDataDir === undefined ||

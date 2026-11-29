@@ -1549,9 +1549,6 @@ importers:
 
   packages/agent-runtime:
     dependencies:
-      '@pult/config':
-        specifier: workspace:*
-        version: link:../config
       '@pult/domain':
         specifier: workspace:*
         version: link:../domain
@@ -2628,9 +2625,6 @@ importers:
 
   packages/provider-bridge-protocol:
     dependencies:
-      '@pult/config':
-        specifier: workspace:*
-        version: link:../config
       '@pult/domain':
         specifier: workspace:*
         version: link:../domain

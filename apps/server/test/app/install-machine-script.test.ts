@@ -493,42 +493,6 @@ exec '${process.execPath}' "$@"
     );
   });
 
-  it("останавливает сервис Linux, записанный прежней сборкой с легаси-именем каталога данных", () => {
-    const fixture = createFixture();
-    mkdirSync(join(fixture.homeDir, ".pult-machines", "owned-legacy"), {
-      recursive: true,
-    });
-    const dataDir = realpathSync(
-      join(fixture.homeDir, ".pult-machines", "owned-legacy"),
-    );
-    writeJoinedState({ ...fixture, dataDir });
-    writeFileSync(join(dataDir, "host-daemon-port"), "40000\n");
-    const serviceDir = join(fixture.homeDir, ".config", "systemd", "user");
-    const serviceName = "bb-host-daemon-legacy-unit-name.service";
-    mkdirSync(serviceDir, { recursive: true });
-    writeFileSync(
-      join(serviceDir, serviceName),
-      `[Service]\nEnvironment="${LEGACY_ENV_PREFIX}DATA_DIR=${dataDir}"\n`,
-    );
-    writeExecutable(
-      join(fixture.binDir, "uname"),
-      "#!/bin/sh\nprintf '%s\\n' Linux\n",
-    );
-    const systemctlLog = join(fixture.homeDir, "systemctl.log");
-    writeExecutable(
-      join(fixture.binDir, "systemctl"),
-      `#!/bin/sh\nprintf '%s\\n' "$*" >>${JSON.stringify(systemctlLog)}\n`,
-    );
-    const stopped = runScript(
-      ["--stop", "--host-id", "host-test", "--data-dir", dataDir],
-      fixture,
-    );
-    expect(stopped.status, stopped.stderr).toBe(0);
-    expect(readFileSync(systemctlLog, "utf8")).toContain(
-      `--user stop ${serviceName}`,
-    );
-  });
-
   it("stops and uninstalls a Linux service after a server move rewrote its server URL", () => {
     const fixture = createFixture();
     mkdirSync(join(fixture.homeDir, ".pult-machines", "machine.getbb.app"), {
@@ -1325,10 +1289,7 @@ fi
     expect(plist).toContain(
       `<key>PULT_DATA_DIR</key><string>${fixture.dataDir}</string>`,
     );
-    expect(plist).toContain(
-      `<key>${LEGACY_ENV_PREFIX}DATA_DIR</key><string>${fixture.dataDir}</string>`,
-    );
-    expect(plist).toContain(`<key>${LEGACY_ENV_PREFIX}APP_NPM_PREFIX</key>`);
+    expect(plist).not.toContain(`<key>${LEGACY_ENV_PREFIX}`);
     expect(plist).toContain("<string>--auto-update</string>");
     expect(plist).toContain("<string>https://machine.getbb.app</string>");
   });
@@ -1754,6 +1715,7 @@ printf '%s\n' "$*" >>"${join(fixture.dataDir, "launchctl.log")}"
     expect(unit).toContain(
       `Environment="PULT_APP_NPM_PREFIX=${realpathSync(fixture.dataDir)}/npm"`,
     );
+    expect(unit).not.toContain(`Environment="${LEGACY_ENV_PREFIX}`);
     expect(unit).toContain("After=network-online.target");
     expect(unit).toContain("Wants=network-online.target");
     expect(unit).toContain("Restart=always");

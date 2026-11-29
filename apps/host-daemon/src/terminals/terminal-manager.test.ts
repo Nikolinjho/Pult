@@ -907,21 +907,18 @@ describe("TerminalManager", () => {
     ]);
   });
 
-  it("дочернее окружение содержит PULT_* и BB_*", async () => {
-    vi.stubEnv(`${LEGACY_ENV_PREFIX}TERMINAL_SESSION_ID`, "stale-term");
-    vi.stubEnv(`${LEGACY_ENV_PREFIX}DATA_DIR`, "/tmp/leaked-legacy-data");
-
+  it("дочернее окружение терминала не получает легаси-двойников", async () => {
     const harness = createHarness();
     await openTerminal(harness);
 
-    const env = harness.adapter.spawned[0]?.args.env;
+    const env = harness.adapter.spawned[0]?.args.env ?? {};
     expect(env).toMatchObject({
       PULT_BASE_ENV: "1",
-      [`${LEGACY_ENV_PREFIX}BASE_ENV`]: "1",
       PULT_TERMINAL_SESSION_ID: "term-1",
-      [`${LEGACY_ENV_PREFIX}TERMINAL_SESSION_ID`]: "term-1",
     });
-    expect(env?.[`${LEGACY_ENV_PREFIX}DATA_DIR`]).toBeUndefined();
+    expect(
+      Object.keys(env).filter((name) => name.startsWith(LEGACY_ENV_PREFIX)),
+    ).toEqual([]);
   });
 
   it("scrubs inherited Pult runtime env vars before spawning a terminal", async () => {

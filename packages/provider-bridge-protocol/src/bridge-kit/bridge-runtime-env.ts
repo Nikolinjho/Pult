@@ -1,4 +1,3 @@
-import { legacyEnvName } from "@pult/config/legacy-names";
 import { buildShellEnvOverrides } from "./adapter-utils.js";
 import { PROVIDER_BRIDGE_RECORD_DIR_ENV } from "./bridge-recorder.js";
 
@@ -38,10 +37,6 @@ export function withoutThreadIdentityEnv(
   envVars: Readonly<Record<string, string>>,
 ): Record<string, string> {
   const shared = { ...envVars };
-  for (const name of THREAD_IDENTITY_ENV_NAMES) {
-    delete shared[name];
-    const legacyName = legacyEnvName(name);
-    if (legacyName !== null) delete shared[legacyName];
-  }
+  for (const name of THREAD_IDENTITY_ENV_NAMES) delete shared[name];
   return shared;
 }

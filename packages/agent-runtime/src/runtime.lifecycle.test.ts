@@ -1,4 +1,3 @@
-import { withLegacyEnvTwins } from "@pult/config/legacy-names";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -301,7 +300,7 @@ describe("createAgentRuntime lifecycle", () => {
           threadId: "t1",
           cwd: tmpDir,
           options: expect.objectContaining({
-            envVars: withLegacyEnvTwins({
+            envVars: {
               PATH: "/plugin/bin",
               AUTH_PROXY_URL: "http://127.0.0.1:3334/plugins/env-test/auth",
               PULT_HOST_DAEMON_PORT: "3002",
@@ -310,7 +309,7 @@ describe("createAgentRuntime lifecycle", () => {
               PULT_THREAD_STORAGE: join(threadStorageRootPath, "t1"),
               PULT_THREAD_ID: "t1",
               PULT_ENVIRONMENT_ID: "env-1",
-            }),
+            },
           }),
         }),
       );
@@ -736,14 +735,14 @@ describe("createAgentRuntime lifecycle", () => {
           providerThreadId: "prov-1",
           cwd: tmpDir,
           options: expect.objectContaining({
-            envVars: withLegacyEnvTwins({
+            envVars: {
               PATH: "/tmp/pult-bin:/usr/bin",
               PULT_HOST_DAEMON_PORT: "3002",
               PULT_SERVER_URL: "http://127.0.0.1:3334",
               PULT_PROJECT_ID: "p1",
               PULT_THREAD_ID: "t1",
               PULT_ENVIRONMENT_ID: "env-1",
-            }),
+            },
           }),
         }),
       );

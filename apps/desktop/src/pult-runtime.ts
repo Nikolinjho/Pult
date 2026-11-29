@@ -1,5 +1,4 @@
 import { join, resolve } from "node:path";
-import { mergeEnvWithLegacyTwins } from "@pult/config/legacy-names";
 import { resolveProdDataDir } from "@pult/config/runtime";
 
 export const PULT_DESKTOP_APP_ID = "dev.pult.desktop";
@@ -19,7 +18,8 @@ export function createPultDesktopEnvironment(args: {
     args.env.PULT_DESKTOP_USER_DATA_DIR?.trim() ||
     join(resolvedDataDir, "desktop");
   return {
-    env: mergeEnvWithLegacyTwins(args.env, {
+    env: {
+      ...args.env,
       PULT_DATA_DIR: resolvedDataDir,
       PULT_DESKTOP_USER_DATA_DIR: userDataPath,
       PULT_HOST_DAEMON_AUTO_UPDATE: "0",
@@ -27,7 +27,7 @@ export function createPultDesktopEnvironment(args: {
       PULT_SERVER_BIND_HOST: "127.0.0.1",
       PULT_SERVER_PORT: args.env.PULT_SERVER_PORT?.trim() || "38986",
       PULT_TELEMETRY: "false",
-    }),
+    },
     userDataPath,
   };
 }

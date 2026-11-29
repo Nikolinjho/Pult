@@ -4,7 +4,6 @@ import fs from "node:fs/promises";
 import { delimiter, resolve, win32 } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AgentRuntimeOptions } from "@pult/agent-runtime";
-import { withLegacyEnvTwins } from "@pult/config/legacy-names";
 import { assignIfDefined } from "@pult/config/objects";
 
 interface ResolveLocalPultExecutablePathOptions {
@@ -416,5 +415,5 @@ export function prepareRuntimeShellEnv(
     shellEnv[POWERSHELL_EXECUTION_POLICY_VARIABLE] =
       options.powershellExecutionPolicy;
   }
-  return withLegacyEnvTwins(shellEnv);
+  return shellEnv;
 }

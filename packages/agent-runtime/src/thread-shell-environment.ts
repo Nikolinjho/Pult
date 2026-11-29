@@ -1,7 +1,3 @@
-import {
-  legacyEnvName,
-  mergeEnvWithLegacyTwins,
-} from "@pult/config/legacy-names";
 import type {
   AgentRuntimeContributedEnvEntry,
   AgentRuntimeShellEnvironment,
@@ -21,14 +17,15 @@ interface BuildThreadShellEnvironmentArgs extends ThreadShellEnvironmentArgs {
 export function buildThreadShellEnvironment(
   args: BuildThreadShellEnvironmentArgs,
 ): Record<string, string> {
-  return mergeEnvWithLegacyTwins(args.baseShellEnv ?? {}, {
+  return {
+    ...(args.baseShellEnv ?? {}),
     ...(args.projectId ? { PULT_PROJECT_ID: args.projectId } : {}),
     ...(args.threadStoragePath
       ? { PULT_THREAD_STORAGE: args.threadStoragePath }
       : {}),
     PULT_THREAD_ID: args.threadId,
     PULT_ENVIRONMENT_ID: args.environmentId,
-  });
+  };
 }
 
 function resolveContributedEnvValue(
@@ -103,8 +100,6 @@ export function resolveThreadEnvironment(args: ResolveThreadEnvironmentArgs): {
       continue;
     }
     envVars[contribution.name] = value;
-    const legacyName = legacyEnvName(contribution.name);
-    if (legacyName !== null) envVars[legacyName] = value;
     const existingIndex = entries.findIndex(
       (entry) => entry.name === contribution.name,
     );
