@@ -13,6 +13,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { readEnvWithLegacy } from "../packages/config/src/legacy-names.ts";
 
 const run = promisify(execFile);
 const BUNDLE_ID = "dev.pult.desktop";
@@ -265,6 +266,11 @@ export async function reinstallPult({ source, destination, system, signal }) {
   }
 }
 
+export function assertOutsidePultThread(env) {
+  if (readEnvWithLegacy(env, "PULT_THREAD_ID"))
+    throw new Error("Run the Pult installer from a terminal outside Pult.");
+}
+
 async function main(args) {
   if (args.length === 1 && args[0] === "--help") {
     process.stdout.write(
@@ -278,8 +284,7 @@ async function main(args) {
     );
   if (process.platform !== "darwin")
     throw new Error("Pult installation requires macOS.");
-  if (process.env.PULT_THREAD_ID)
-    throw new Error("Run the Pult installer from a terminal outside Pult.");
+  assertOutsidePultThread(process.env);
 
   const apps = join(homedir(), "Applications");
   await mkdir(apps, { recursive: true });

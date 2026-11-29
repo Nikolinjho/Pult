@@ -3,7 +3,9 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { onTestFinished, test } from "vitest";
+import { legacyEnvName } from "@pult/config/legacy-names";
 import {
+  assertOutsidePultThread,
   reinstallPult,
   withInstallLock,
 } from "../../../scripts/reinstall-pult.mjs";
@@ -155,3 +157,17 @@ test.skipIf(process.platform !== "darwin")(
     assert.equal(runs, 2);
   },
 );
+
+test("отказывается запускаться внутри треда Pult по текущему и легаси-имени", () => {
+  const legacyThreadId = legacyEnvName("PULT_THREAD_ID");
+  assert.notEqual(legacyThreadId, null);
+  assert.throws(
+    () => assertOutsidePultThread({ PULT_THREAD_ID: "thr_sample" }),
+    /outside Pult/,
+  );
+  assert.throws(
+    () => assertOutsidePultThread({ [legacyThreadId]: "thr_sample" }),
+    /outside Pult/,
+  );
+  assert.doesNotThrow(() => assertOutsidePultThread({ HOME: "/home/me" }));
+});
