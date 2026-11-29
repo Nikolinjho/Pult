@@ -1,11 +1,7 @@
 import { join } from "node:path";
 import { providerNativeSkillRootsSchema } from "@pult/domain";
 import { z } from "zod";
-import {
-  legacyEnvName,
-  withCurrentEnvTwinsForLegacy,
-  withLegacyEnvNamesRenamed,
-} from "./legacy-names.js";
+import { LEGACY_ENV_PREFIX } from "./legacy-names.js";
 
 const BUNDLED_PROVIDER_IDS = ["codex", "claude-code"] as const;
 
@@ -32,6 +28,7 @@ export const PORTABLE_ENV_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/u;
 const REMOVED_CUSTOM_ACP_AGENTS_CONFIG_KEY = "customAcpAgents";
 const REMOVED_CUSTOM_ACP_AGENTS_MESSAGE =
   "customAcpAgents in config.json is no longer read. Pult bundles Claude Code and Codex.";
+const LEGACY_CONFIG_VALUE_KEYS_MESSAGE = `config.json keys with the ${LEGACY_ENV_PREFIX} prefix are no longer read. Rename them to PULT_, for example PULT_APP_URL.`;
 
 interface PultAppManagedConfigWarningLogger {
   warn(fields: Record<string, unknown>, message: string): void;
@@ -58,9 +55,10 @@ export const customProviderModelSchema = z
 
 const pultAppManagedEnvNameSchema = z.string().regex(PORTABLE_ENV_NAME_PATTERN);
 
-const pultAppManagedEnvConfigSchema = z
-  .record(pultAppManagedEnvNameSchema, z.string())
-  .transform((env) => withCurrentEnvTwinsForLegacy(env));
+const pultAppManagedEnvConfigSchema = z.record(
+  pultAppManagedEnvNameSchema,
+  z.string(),
+);
 
 const pultAppManagedConfigBoundarySchema = z
   .object({
@@ -126,12 +124,8 @@ function withoutRemovedAiServiceConfig(
   if (typeof rawConfig !== "object" || rawConfig === null) return rawConfig;
   const values: unknown = Reflect.get(rawConfig, "config");
   if (typeof values !== "object" || values === null) return rawConfig;
-  const removedNames = REMOVED_AI_SERVICE_CONFIG_KEYS.flatMap((key) => {
-    const legacyName = legacyEnvName(key);
-    return legacyName === null ? [key] : [key, legacyName];
-  });
   const removed = Object.keys(values).filter((key) =>
-    removedNames.includes(key),
+    REMOVED_AI_SERVICE_CONFIG_KEYS.includes(key),
   );
   if (removed.length === 0) return rawConfig;
   options.logger?.warn({ keys: removed }, REMOVED_AI_SERVICE_CONFIG_MESSAGE);
@@ -143,16 +137,24 @@ function withoutRemovedAiServiceConfig(
   };
 }
 
-function withLegacyConfigValueNames(rawConfig: unknown): unknown {
+function withoutLegacyConfigValueNames(
+  rawConfig: unknown,
+  options: ParsePultAppManagedConfigOptions,
+): unknown {
   if (typeof rawConfig !== "object" || rawConfig === null) return rawConfig;
   const values: unknown = Reflect.get(rawConfig, "config");
   if (typeof values !== "object" || values === null || Array.isArray(values)) {
     return rawConfig;
   }
+  const legacy = Object.keys(values).filter((key) =>
+    key.startsWith(LEGACY_ENV_PREFIX),
+  );
+  if (legacy.length === 0) return rawConfig;
+  options.logger?.warn({ keys: legacy }, LEGACY_CONFIG_VALUE_KEYS_MESSAGE);
   return {
     ...rawConfig,
-    config: withLegacyEnvNamesRenamed(
-      Object.fromEntries(Object.entries(values)),
+    config: Object.fromEntries(
+      Object.entries(values).filter(([key]) => !legacy.includes(key)),
     ),
   };
 }
@@ -185,8 +187,9 @@ export function parsePultAppManagedConfig(
 ): PultAppManagedConfig {
   const parsed = pultAppManagedConfigBoundarySchema.parse(
     withoutRemovedCustomAcpAgents(
-      withLegacyConfigValueNames(
-        withoutRemovedAiServiceConfig(rawConfig, options),
+      withoutRemovedAiServiceConfig(
+        withoutLegacyConfigValueNames(rawConfig, options),
+        options,
       ),
       options,
     ),
