@@ -71,11 +71,14 @@ import {
   parseClientConfig,
   type ClientConfig,
 } from "@pult/config/client-config";
+import { resolveLocalAppEndpoint } from "@pult/config/cli";
 import { validateLogLevel } from "@pult/config/log-level";
 import { validateOptionalUrl } from "@pult/config/public-url";
 import { parseServerBindHost, type ServerBindHost } from "@pult/config/server";
 import { toOptionalString } from "@pult/config/strings";
 import {
+  PULT_DESKTOP_HOST_DAEMON_PORT,
+  PULT_DESKTOP_SERVER_PORT,
   PULT_PROD_HOST_DAEMON_PORT,
   PULT_LOOPBACK_HOST,
   PULT_PROD_SERVER_PORT,
@@ -2782,15 +2785,45 @@ export async function runBundledCliCommand(
   return toExitCode(await waitForProcessExit(childProcess));
 }
 
+export function resolvePultCliRuntimeState(args: {
+  desktop: boolean;
+  entrypointUrl: string;
+  env: NodeJS.ProcessEnv;
+  homeDir: string;
+  isRunning?: (pid: number) => boolean;
+}): Promise<PultAppRuntimeState> {
+  const endpoint = resolveLocalAppEndpoint({
+    dataDir: resolveDataDir({ env: args.env, homeDir: args.homeDir }),
+    defaultHostDaemonPort: args.desktop
+      ? PULT_DESKTOP_HOST_DAEMON_PORT
+      : PULT_PROD_HOST_DAEMON_PORT,
+    defaultServerPort: args.desktop
+      ? PULT_DESKTOP_SERVER_PORT
+      : PULT_PROD_SERVER_PORT,
+    env: args.env,
+    ...(args.isRunning === undefined ? {} : { isRunning: args.isRunning }),
+  });
+  return resolvePultAppRuntimeState({
+    entrypointUrl: args.entrypointUrl,
+    env: {
+      ...args.env,
+      PULT_SERVER_URL: endpoint.serverUrl,
+      PULT_HOST_DAEMON_PORT: String(endpoint.hostDaemonPort),
+    },
+    homeDir: args.homeDir,
+    options: createDefaultLauncherOptions(),
+    serverUrlMode: "managed",
+  });
+}
+
 export async function runPultCli(
   cliArgs: string[] = process.argv.slice(2),
 ): Promise<void> {
-  const runtime = await resolvePultAppRuntimeState({
+  const runtime = await resolvePultCliRuntimeState({
+    desktop: process.versions.electron !== undefined,
     entrypointUrl: import.meta.url,
     env: process.env,
     homeDir: homedir(),
-    options: createDefaultLauncherOptions(),
-    serverUrlMode: "managed",
   });
   assertPultHostArtifacts(runtime.context);
   process.exitCode = await runBundledCliCommand({

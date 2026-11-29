@@ -1,4 +1,15 @@
-import { loadCliConfig, type CliConfig } from "@pult/config/cli";
+import { homedir } from "node:os";
+import {
+  loadCliConfig,
+  resolveLocalAppEndpoint,
+  type CliConfig,
+} from "@pult/config/cli";
+import {
+  PULT_DESKTOP_HOST_DAEMON_PORT,
+  PULT_DESKTOP_SERVER_PORT,
+  resolveConfiguredDataDir,
+  resolveProdDataDir,
+} from "@pult/config/runtime";
 import { toOptionalString } from "@pult/config/strings";
 import { CliUsageError } from "./cli-usage-error.js";
 import { missingThreadIdHint } from "./context-hints.js";
@@ -18,25 +29,31 @@ interface ResolveExplicitIdFlagArgs {
   value?: string;
 }
 
+function loadLocalCliConfig(): CliConfig {
+  const homeDir = homedir();
+  const endpoint = resolveLocalAppEndpoint({
+    dataDir: resolveConfiguredDataDir({
+      defaultDataDir: resolveProdDataDir({ homeDir }),
+      env: process.env,
+      homeDir,
+    }),
+    defaultHostDaemonPort: PULT_DESKTOP_HOST_DAEMON_PORT,
+    defaultServerPort: PULT_DESKTOP_SERVER_PORT,
+    env: process.env,
+  });
+  return loadCliConfig({
+    env: {
+      ...process.env,
+      PULT_SERVER_URL: endpoint.serverUrl,
+      PULT_HOST_DAEMON_PORT: String(endpoint.hostDaemonPort),
+    },
+  });
+}
+
 export function createCliRuntimeContext(
   args: CreateCliRuntimeContextArgs = {},
 ): CliRuntimeContext {
-  return {
-    cliConfig:
-      args.cliConfig ??
-      loadCliConfig({
-        env: {
-          ...process.env,
-          PULT_SERVER_URL:
-            toOptionalString(process.env.PULT_SERVER_URL) ??
-            `http://127.0.0.1:${toOptionalString(process.env.PULT_SERVER_PORT) ?? "38986"}`,
-          PULT_HOST_DAEMON_PORT:
-            toOptionalString(process.env.PULT_HOST_DAEMON_PORT) ??
-            toOptionalString(process.env.PULT_HOST_DAEMON_PORT) ??
-            "38987",
-        },
-      }),
-  };
+  return { cliConfig: args.cliConfig ?? loadLocalCliConfig() };
 }
 
 function validateId(value: string, source: string): string {

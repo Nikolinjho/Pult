@@ -1,4 +1,8 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { writePultAppRuntimeFile } from "@pult/config/app-runtime-file";
 import { LEGACY_ENV_PREFIX } from "@pult/config/legacy-names";
 import {
   createCliRuntimeContext,
@@ -12,13 +16,18 @@ import {
 } from "../context-env.js";
 
 describe("context-env", () => {
+  let dataDir: string;
+
   beforeEach(() => {
+    dataDir = mkdtempSync(join(tmpdir(), "pult-cli-context-"));
+    vi.stubEnv("PULT_DATA_DIR", dataDir);
     vi.stubEnv("PULT_PROJECT_ID", undefined);
     vi.stubEnv("PULT_THREAD_ID", undefined);
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
+    rmSync(dataDir, { force: true, recursive: true });
   });
 
   it("не читает легаси-переменные контекста", () => {
@@ -107,6 +116,27 @@ describe("context-env", () => {
     expect(resolveServerUrl(createCliRuntimeContext())).toBe(
       "https://server.test",
     );
+  });
+
+  it("вне треда подключается к работающему приложению из runtime-файла", async () => {
+    vi.stubEnv("PULT_SERVER_URL", undefined);
+    vi.stubEnv("PULT_SERVER_PORT", undefined);
+    vi.stubEnv("PULT_HOST_DAEMON_PORT", undefined);
+    await writePultAppRuntimeFile({
+      dataDir,
+      entryPath: "/opt/pult/pult-app-bridge.mjs",
+      hostDaemonPort: 44987,
+      pid: process.pid,
+      serverUrl: "http://127.0.0.1:44986",
+      startedAt: "2026-11-29T08:00:00.000Z",
+      surface: "desktop",
+      version: "0.51.0",
+    });
+
+    expect(createCliRuntimeContext().cliConfig).toEqual({
+      PULT_HOST_DAEMON_PORT: 44987,
+      PULT_SERVER_URL: "http://127.0.0.1:44986",
+    });
   });
 
   it("resolves --self from PULT_THREAD_ID for thread commands", () => {

@@ -26,8 +26,11 @@ Context variables set automatically inside a thread environment:
 - PULT_CLI — absolute path to the daemon-managed `pult` executable (prefer this if bare `pult` is wrong; official entrypoints also re-exec to it)
 
 `pult` is the CLI. Existing `pult` invocations are compatible.
-Outside a thread the CLI targets http://127.0.0.1:38986; set PULT_SERVER_URL (and
-PULT_HOST_DAEMON_PORT) only for a deliberate non-default target.
+Outside a thread the CLI targets the running Pult app recorded in
+`<data dir>/pult-app-runtime.json`; without a running app it falls back to
+http://127.0.0.1:38986 and host daemon port 38987. Set PULT_SERVER_URL (or
+PULT_SERVER_PORT) and PULT_HOST_DAEMON_PORT only for a deliberate non-default
+target; explicit values always win.
 
 Run `pult status` to see your current context (resolved project and thread IDs).
 It exits non-zero when the Pult server does not answer (`server_unreachable`) or
