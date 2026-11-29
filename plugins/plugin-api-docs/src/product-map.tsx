@@ -624,14 +624,14 @@ function Slide({
   );
 }
 
-function SlideTitle({
+export function SlideTitle({
   title,
   brandMark,
 }: {
   title: string;
   brandMark?: ReactNode;
 }) {
-  const parts = title.split(/\bbb\b/);
+  const parts = title.split(/\bPult\b/);
   if (parts.length === 1) {
     return <>{title}</>;
   }
