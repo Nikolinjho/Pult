@@ -1,7 +1,6 @@
 import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { legacyEnvName } from "@pult/config/legacy-names";
 import { experimental_createDescendantPipe } from "@pult/plugin-sdk/testing";
 import {
   afterEach,
@@ -175,13 +174,10 @@ describe("cliEnvironment", () => {
       "PULT_THREAD_STORAGE",
       "PULT_SERVER_HEADERS",
     ];
-    const legacyNames = strippedNames.map((name) => {
-      const legacyName = legacyEnvName(name);
-      if (legacyName === null) {
-        throw new Error(`${name} has no legacy twin`);
-      }
-      return legacyName;
-    });
+    const LEGACY_ENV_PREFIX = "BB_";
+    const legacyNames = strippedNames.map(
+      (name) => `${LEGACY_ENV_PREFIX}${name.slice("PULT_".length)}`,
+    );
     for (const name of legacyNames) {
       inherited[name] = `inherited ${name}`;
     }

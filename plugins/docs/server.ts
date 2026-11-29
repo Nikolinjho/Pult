@@ -6,7 +6,6 @@ import {
   experimental_getRelativeHostPath as getRelativeHostPath,
   experimental_sliceUtf16Head as sliceUtf16Head,
 } from "@pult/plugin-sdk";
-import { LEGACY_DOCS_SYNC_STATE_FILE_NAME } from "@pult/config/legacy-names";
 import { proposalSchema, type Proposal } from "./proposals.js";
 import os from "node:os";
 import path from "node:path";
@@ -53,9 +52,10 @@ const DEFAULT_DIR = "~/Notes";
 const PREVIEW_LENGTH = 100;
 const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
 const SYNC_STATE_FILE = ".pult-docs-state.json";
+const LEGACY_SYNC_STATE_FILE = ".bb-docs-state.json";
 const SYNC_STATE_FILE_NAMES: readonly string[] = [
   SYNC_STATE_FILE,
-  LEGACY_DOCS_SYNC_STATE_FILE_NAME,
+  LEGACY_SYNC_STATE_FILE,
 ];
 const SYNC_STATE_VERSION = 1;
 const MENTION_SUMMARY_TTL_MS = 10_000;

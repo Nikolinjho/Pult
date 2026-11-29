@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LEGACY_DOCS_SYNC_STATE_FILE_NAME } from "@pult/config/legacy-names";
 import {
   createFakePluginHost,
   makeHostResponse,
@@ -798,7 +797,8 @@ describe("Docs vault operations", () => {
       { cwd: "/work" },
     );
     const currentStatePath = "/work/sync/.pult-docs-state.json";
-    const legacyStatePath = `/work/sync/${LEGACY_DOCS_SYNC_STATE_FILE_NAME}`;
+    const LEGACY_SYNC_STATE_FILE = ".bb-docs-state.json";
+    const legacyStatePath = `/work/sync/${LEGACY_SYNC_STATE_FILE}`;
     const pulledState = files.get(currentStatePath);
     if (!pulledState) throw new Error("pull wrote no sync state");
     files.set(legacyStatePath, pulledState);

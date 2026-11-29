@@ -4,6 +4,7 @@ import {
   fromProviderExternalThreadName,
 } from "@pult/domain";
 import { sanitizeInheritedChildProcessEnv } from "@pult/process-utils";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CLI_LAUNCHER_MARKER } from "../src/cli-command.js";
 import { stripThreadContextEnv } from "../src/runtime.js";
@@ -20,6 +21,7 @@ import {
   LEGACY_GUIDE_PLUGIN_ID,
   LEGACY_CLI_SHIM_MARKER,
   LEGACY_DB_FILE_NAMES,
+  LEGACY_DOCS_SYNC_STATE_FILE_NAME,
   LEGACY_ENV_PREFIX,
   LEGACY_EXTENSION_KIND_PREFIX,
   LEGACY_LOCAL_STORAGE_PREFIXES,
@@ -443,5 +445,28 @@ describe("константы легаси-имён", () => {
       "Written by bb: runs the bb command of the bb installed on this computer.",
     );
     expect(LEGACY_CLI_SHIM_MARKER).not.toBe(CLI_LAUNCHER_MARKER);
+  });
+});
+
+describe("литералы легаси-имён в форкаемых плагинах", () => {
+  const readPluginSource = (relativePath: string) =>
+    readFileSync(new URL(`../../../${relativePath}`, import.meta.url), "utf8");
+
+  it("плагин mcp держит текущий легаси-префикс переменных окружения", () => {
+    const expected = `const LEGACY_ENV_PREFIX = ${JSON.stringify(LEGACY_ENV_PREFIX)};`;
+    expect(readPluginSource("plugins/mcp/src/cli-runner.ts")).toContain(
+      expected,
+    );
+    expect(readPluginSource("plugins/mcp/src/cli-runner.test.ts")).toContain(
+      expected,
+    );
+  });
+
+  it("плагин docs держит текущее легаси-имя файла состояния синхронизации", () => {
+    const expected = `const LEGACY_SYNC_STATE_FILE = ${JSON.stringify(LEGACY_DOCS_SYNC_STATE_FILE_NAME)};`;
+    expect(readPluginSource("plugins/docs/server.ts")).toContain(expected);
+    expect(readPluginSource("plugins/docs/server.test.ts")).toContain(
+      expected,
+    );
   });
 });

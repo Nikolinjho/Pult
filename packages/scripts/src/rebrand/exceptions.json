@@ -316,6 +316,16 @@
       "reason": "Host entries cannot import @pult/config; branches kept by older builds carry git config branch.<name>.bbOwned and must still count as Pult-owned. host.test.ts writes the key from LEGACY_KEPT_OWNED_BRANCH_CONFIG_SUFFIX."
     },
     {
+      "pattern": "(?<=const LEGACY_ENV_PREFIX = )\"BB_\"(?=;)",
+      "files": "plugins/mcp/src/{cli-runner,cli-runner.test}.ts",
+      "reason": "Forkable plugins cannot import @pult/config; the mcp plugin derives the legacy BB_ twin of each stripped PULT_ key with a local prefix swap. packages/config/test/legacy-names.test.ts asserts the literal matches LEGACY_ENV_PREFIX."
+    },
+    {
+      "pattern": "(?<=const LEGACY_SYNC_STATE_FILE = )\"\\.bb-docs-state\\.json\"(?=;)",
+      "files": "plugins/docs/{server,server.test}.ts",
+      "reason": "Forkable plugins cannot import @pult/config; the docs plugin reads the legacy .bb-docs-state.json when .pult-docs-state.json is absent. packages/config/test/legacy-names.test.ts asserts the literal matches LEGACY_DOCS_SYNC_STATE_FILE_NAME."
+    },
+    {
       "pattern": "(?<=\\.replace\\(/\\^\\(\\?:pult\\|)bb(?=\\)-plugin-/)",
       "files": "packages/domain/src/plugin-id.ts",
       "reason": "@pult/domain cannot import @pult/config (config depends on domain); derivePluginId strips the legacy bb-plugin- package prefix next to pult-plugin- so published plugins keep their ids. packages/config/test/legacy-names.test.ts checks it against LEGACY_PLUGIN_PACKAGE_PREFIX."

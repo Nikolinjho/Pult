@@ -563,6 +563,26 @@ describe("границы исключений", () => {
       'export const WORKFLOW_WORKSPACE_DIRS = [".pult", ".bb"] as const;\n',
     ],
     [
+      "plugins/environment-git-worktree/host/worktree.ts",
+      'const KEPT_OWNED_BRANCH_CONFIG_SUFFIXES = ["pultOwned", "bbOwned"] as const;\n',
+    ],
+    [
+      "plugins/mcp/src/cli-runner.ts",
+      'const LEGACY_ENV_PREFIX = "BB_";\n',
+    ],
+    [
+      "plugins/mcp/src/cli-runner.test.ts",
+      '    const LEGACY_ENV_PREFIX = "BB_";\n',
+    ],
+    [
+      "plugins/docs/server.ts",
+      'const LEGACY_SYNC_STATE_FILE = ".bb-docs-state.json";\n',
+    ],
+    [
+      "plugins/docs/server.test.ts",
+      '    const LEGACY_SYNC_STATE_FILE = ".bb-docs-state.json";\n',
+    ],
+    [
       "packages/domain/src/plugin-id.ts",
       '    .replace(/^(?:pult|bb)-plugin-/, "")\n',
     ],
