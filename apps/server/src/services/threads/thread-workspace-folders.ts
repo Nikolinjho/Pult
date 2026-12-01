@@ -240,6 +240,7 @@ export async function listThreadWorkspaceFolders(
     (folder) =>
       !workspacePath || !areHostPathsEqual(workspacePath, folder.path),
   );
+  if (folders.length === 0) return [];
 
   return matchWorkspaceFolders(folders, [
     ...listThreadContextTexts(deps, threadId),

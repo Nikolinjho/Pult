@@ -5700,6 +5700,65 @@ export function hasStoredThreadCommandFailureSystemErrorForTurn(
   );
 }
 
+export function getLatestNonContextUpdateTurnRequest(
+  db: DbQueryConnection,
+  args: { threadId: string; turnId: string },
+) {
+  const { threadId, turnId } = args;
+  const requestFields = {
+    data: events.data,
+    sequence: events.sequence,
+    threadId: events.threadId,
+  };
+  const requestFilter = and(
+    eq(events.threadId, threadId),
+    eq(events.type, "client/turn/requested"),
+    sql`COALESCE(json_extract(${events.data}, '$.systemMessageKind'), '') <> 'project-context-updated'`,
+  );
+  const accepted = alias(events, "project_context_accepted");
+  const acceptedRequest = db
+    .select(requestFields)
+    .from(accepted)
+    .innerJoin(
+      events,
+      and(
+        eq(events.threadId, accepted.threadId),
+        sql`json_extract(${events.data}, '$.requestId') = json_extract(${accepted.data}, '$.clientRequestId')`,
+      ),
+    )
+    .where(
+      and(
+        requestFilter,
+        eq(accepted.threadId, threadId),
+        isNull(accepted.parentToolCallId),
+        eq(accepted.type, "turn/input/accepted"),
+        isNull(accepted.itemKind),
+      ),
+    )
+    .orderBy(desc(accepted.sequence))
+    .limit(1)
+    .get();
+  return (
+    acceptedRequest ??
+    db
+      .select(requestFields)
+      .from(events)
+      .where(
+        and(
+          requestFilter,
+          lte(
+            events.sequence,
+            getStoredTurnStartedSequence(db, { threadId, turnId }) ?? 0,
+          ),
+        ),
+      )
+      .orderBy(desc(events.sequence))
+      .limit(1)
+      .get() ??
+    null
+  );
+}
+
 export function getStoredTurnStartedSequence(
   db: DbQueryConnection,
   args: { threadId: string; turnId: string },

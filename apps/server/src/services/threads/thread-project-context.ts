@@ -1,11 +1,8 @@
 import {
-  events,
   getEnvironment,
   getThread,
-  getStoredTurnStartedSequence,
+  getLatestNonContextUpdateTurnRequest,
 } from "@pult/db";
-import { and, desc, eq, isNull, lte, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/sqlite-core";
 import { ApiError } from "../../errors.js";
 import type { LoggedPendingInteractionWorkSessionDeps } from "../../types.js";
 import { deferAfterResponse } from "../lib/response-deferral.js";
@@ -53,59 +50,13 @@ async function refreshThreadProjectContext(
   const folders = await listThreadWorkspaceFolders(deps, threadId);
   const added = folders.filter((folder) => !known.has(folder.path));
   if (added.length === 0 || getActiveTurnId(deps, threadId) !== turnId) return;
-  const requestFields = {
-    data: events.data,
-    sequence: events.sequence,
-    threadId: events.threadId,
-  };
-  const requestFilter = and(
-    eq(events.threadId, threadId),
-    eq(events.type, "client/turn/requested"),
-    sql`COALESCE(json_extract(${events.data}, '$.systemMessageKind'), '') <> 'project-context-updated'`,
-  );
-  const accepted = alias(events, "project_context_accepted");
-  const acceptedRequest = deps.db
-    .select(requestFields)
-    .from(accepted)
-    .innerJoin(
-      events,
-      and(
-        eq(events.threadId, accepted.threadId),
-        sql`json_extract(${events.data}, '$.requestId') = json_extract(${accepted.data}, '$.clientRequestId')`,
-      ),
-    )
-    .where(
-      and(
-        requestFilter,
-        eq(accepted.threadId, threadId),
-        isNull(accepted.parentToolCallId),
-        eq(accepted.type, "turn/input/accepted"),
-        isNull(accepted.itemKind),
-      ),
-    )
-    .orderBy(desc(accepted.sequence))
-    .limit(1)
-    .get();
-  const request =
-    acceptedRequest ??
-    deps.db
-      .select(requestFields)
-      .from(events)
-      .where(
-        and(
-          requestFilter,
-          lte(
-            events.sequence,
-            getStoredTurnStartedSequence(deps.db, { threadId, turnId }) ?? 0,
-          ),
-        ),
-      )
-      .orderBy(desc(events.sequence))
-      .limit(1)
-      .get();
+  const request = getLatestNonContextUpdateTurnRequest(deps.db, {
+    threadId,
+    turnId,
+  });
   const permissionEscalation = resolvePermissionEscalation({
     initiator:
-      request === undefined
+      request === null
         ? "system"
         : parseStoredTurnRequestEvent({
             ...request,

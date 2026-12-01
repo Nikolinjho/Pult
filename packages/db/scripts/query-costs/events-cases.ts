@@ -35,6 +35,7 @@ import {
   getHighWaterMarks,
   getLastStoredProviderThreadId,
   getLastStoredTurnRequestEvent,
+  getLatestNonContextUpdateTurnRequest,
   getLatestCompletedThreadContextClearSequence,
   getLatestModelFallbackRowSinceTurnRequest,
   getLatestStoredConversationOutlineSequence,
@@ -65,6 +66,7 @@ import {
   listAppendedEventRows,
   listCommandItemDataByItemIds,
   listContextWindowUsageRows,
+  listCompletedItemEventRows,
   listItemEventSpansByItems,
   listLatestBackgroundTaskStateRowsByItemIds,
   listLatestOpenBackgroundTaskStateRowsForThread,
@@ -1756,6 +1758,23 @@ export const EVENTS_COST_CASES: readonly QueryCostCase[] = [
       getStoredTurnStartedSequence(db, {
         threadId: fixture.threadId,
         turnId: lastTurn(fixture).turnId,
+      }),
+  },
+  {
+    name: `${EVENTS}#getLatestNonContextUpdateTurnRequest`,
+    run: (db, fixture) =>
+      getLatestNonContextUpdateTurnRequest(db, {
+        threadId: fixture.threadId,
+        turnId: lastTurn(fixture).turnId,
+      }),
+  },
+  {
+    name: `${EVENTS}#listCompletedItemEventRows`,
+    run: (db, fixture) =>
+      listCompletedItemEventRows(db, {
+        threadId: fixture.threadId,
+        itemKind: "agentMessage",
+        limit: 100,
       }),
   },
   {

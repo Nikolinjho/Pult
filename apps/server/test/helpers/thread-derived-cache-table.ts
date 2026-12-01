@@ -177,6 +177,10 @@ export const THREAD_DATA_ROUTE_SURFACES: Record<
   "GET /threads/:id/thread-storage/files": {
     excluded: "lists files on the thread's host over RPC; no derived cache",
   },
+  "GET /threads/:id/workspace-folders": {
+    excluded:
+      "discovers project worktrees on the thread's host over RPC; no derived cache",
+  },
   "GET /threads/:id/thread-storage/location": {
     excluded: "resolves a path on the thread's host over RPC; no derived cache",
   },
