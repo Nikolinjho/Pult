@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { verifyPultStorage } from "../../../scripts/reinstall-pult.mjs";
 import { forwardSignalsAndMirrorExit } from "./child-process-helpers.mjs";
 
 const packageRoot = fileURLToPath(new URL("../", import.meta.url));
@@ -37,4 +38,10 @@ if (args.length === 1 && args[0] === "--print-config") {
     },
   );
   await forwardSignalsAndMirrorExit(child);
+  if (process.exitCode === 0) {
+    await verifyPultStorage(
+      fileURLToPath(new URL("../release/mac-arm64/Pult.app", import.meta.url)),
+    );
+    process.stdout.write("Pult storage preflight: pult.db\n");
+  }
 }

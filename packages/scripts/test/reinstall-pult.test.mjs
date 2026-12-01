@@ -1,5 +1,13 @@
 import assert from "node:assert/strict";
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { onTestFinished, test } from "vitest";
@@ -8,6 +16,7 @@ import {
   assertOutsidePultThread,
   reinstallPult,
   selectPultInstance,
+  verifyPultStorage,
   withInstallLock,
 } from "../../../scripts/reinstall-pult.mjs";
 
@@ -38,6 +47,7 @@ async function fixture({
 
   const system = {
     inspect: (bundle) => readFile(bundleStamp(bundle), "utf8"),
+    async verifyStorage() {},
     async copy(sourceBundle, targetBundle) {
       actions.push("stage");
       await cp(sourceBundle, targetBundle, { recursive: true });
@@ -242,4 +252,79 @@ test("отказывается запускаться внутри треда Pu
     }),
   );
   assert.doesNotThrow(() => assertOutsidePultThread({ HOME: "/home/me" }));
+});
+
+test("отклоняет сборку с bb.db до остановки рабочего Pult", async () => {
+  const { actions, args, readBundle } = await fixture();
+  args.system.verifyStorage = async () => {
+    throw new Error("Pult must use pult.db; candidate selects bb.db.");
+  };
+
+  await assert.rejects(reinstallPult(args), /pult\.db.*bb\.db/i);
+
+  assert.equal(await readBundle(args.destination), "previous");
+  assert.equal(await args.system.pid(), 1);
+  assert.ok(!actions.some((action) => action.startsWith("quit")));
+});
+
+test("повторная установка тоже отклоняет несовместимую сборку", async () => {
+  const { actions, args } = await fixture({
+    installed: "same",
+    staged: "same",
+  });
+  args.system.verifyStorage = async () => {
+    throw new Error("Pult must use pult.db; candidate selects bb.db.");
+  };
+
+  await assert.rejects(reinstallPult(args), /pult\.db.*bb\.db/i);
+
+  assert.deepEqual(actions, []);
+});
+
+test("проверяет путь базы исполняемого приложения и отклоняет bb.db", async () => {
+  const { args } = await fixture();
+  const binary = join(args.source, "Contents/MacOS/Pult");
+  const entry = join(
+    args.source,
+    "Contents/Resources/app.asar.unpacked/node_modules/pult-app/server/dist/index.js",
+  );
+  await mkdir(dirname(binary), { recursive: true });
+  await mkdir(dirname(entry), { recursive: true });
+  await symlink(process.execPath, binary);
+  const body = (name) =>
+    `if (process.argv.includes("--print-storage-config")) process.stdout.write(JSON.stringify({dataDir: process.env.PULT_DATA_DIR, databasePath: process.env.PULT_DATA_DIR + "/${name}"}));`;
+  await writeFile(entry, body("bb.db"));
+
+  await assert.rejects(
+    verifyPultStorage(args.source),
+    /pult\.db.*incompatible/i,
+  );
+
+  await writeFile(entry, body("pult.db"));
+  await verifyPultStorage(args.source);
+});
+
+test("не запускает старую сборку без диагностики хранилища", async () => {
+  const { args } = await fixture();
+  const entry = join(
+    args.source,
+    "Contents/Resources/app.asar.unpacked/node_modules/pult-app/server/dist/index.js",
+  );
+  await mkdir(dirname(entry), { recursive: true });
+  await writeFile(entry, "throw new Error('must not launch');");
+
+  await assert.rejects(verifyPultStorage(args.source), /storage preflight/i);
+});
+
+test("отклоняет повреждённую конфигурацию подготовленной копии до остановки Pult", async () => {
+  const { args, actions } = await fixture();
+  args.system.verifyStorage = async (bundle) => {
+    if (bundle !== args.source)
+      throw new Error("Staged storage is incompatible with pult.db.");
+  };
+
+  await assert.rejects(reinstallPult(args), /storage.*pult\.db/i);
+
+  assert.deepEqual(actions, ["stage"]);
+  assert.equal(await args.system.pid(), 1);
 });

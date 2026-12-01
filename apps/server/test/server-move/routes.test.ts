@@ -394,10 +394,10 @@ describe("server move routes", () => {
           method: "DELETE",
           headers: machine,
         }),
-        harness.app.request(
-          `${API}/hosts/${OLD}/old-server-copy/delete-jobs`,
-          { method: "POST", headers: machine },
-        ),
+        harness.app.request(`${API}/hosts/${OLD}/old-server-copy/delete-jobs`, {
+          method: "POST",
+          headers: machine,
+        }),
       ]);
       for (const response of responses) {
         expect(response.status).toBe(403);

@@ -29,6 +29,8 @@ find. To reproduce, attach to the main process with
 `PULT_DESKTOP_ELECTRON_ARGS="--inspect=<port>"` and call
 `webContents.forcefullyCrashRenderer()` on a window.
 
+Для проверки пути базы без запуска сервера выполните `server/dist/index.js --print-storage-config` через Node из собранного приложения. Команда печатает JSON с `dataDir` и `databasePath`, не открывает SQLite и не запускает очистку. Упаковка и `scripts/reinstall-pult.mjs` проверяют, что сервер выбирает `pult.db`, на отдельном временном каталоге.
+
 ## Desktop Browser Tab Recovery
 
 When the desktop app connects to a Pult Connect server, it installs and renews

@@ -5,10 +5,11 @@ import {
   mkdtemp,
   open,
   realpath,
+  readFile,
   rename,
   rm,
 } from "node:fs/promises";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -79,8 +80,50 @@ async function queryApplication(bundle, quitPid) {
   return stdout.trim();
 }
 
+export async function verifyPultStorage(bundle) {
+  const entry = join(
+    bundle,
+    "Contents/Resources/app.asar.unpacked/node_modules/pult-app/server/dist/index.js",
+  );
+  if (!(await readFile(entry, "utf8")).includes("--print-storage-config")) {
+    throw new Error(
+      "Pult build has no storage preflight. Rebuild before installing; pult.db is required.",
+    );
+  }
+  const probeDir = await mkdtemp(join(tmpdir(), "pult-storage-preflight-"));
+  try {
+    const { stdout } = await run(
+      join(bundle, "Contents/MacOS/Pult"),
+      [entry, "--print-storage-config"],
+      {
+        env: {
+          ...process.env,
+          ELECTRON_RUN_AS_NODE: "1",
+          NODE_OPTIONS: "",
+          PULT_DATA_DIR: probeDir,
+          PULT_SERVER_PORT: "38986",
+        },
+        timeout: 15_000,
+        maxBuffer: 64 * 1024,
+      },
+    );
+    const storage = JSON.parse(stdout);
+    if (
+      storage?.dataDir !== probeDir ||
+      storage?.databasePath !== join(probeDir, "pult.db")
+    ) {
+      throw new Error(
+        "Pult must use pult.db; candidate storage configuration is incompatible.",
+      );
+    }
+  } finally {
+    await rm(probeDir, { recursive: true, force: true });
+  }
+}
+
 export function createMacInstallSystem(healthUrl = HEALTH_URL) {
   return {
+    verifyStorage: verifyPultStorage,
     async inspect(bundle) {
       const { stdout } = await run("/usr/libexec/PlistBuddy", [
         "-c",
@@ -240,6 +283,7 @@ async function verifyPult(system, destination, previousLaunch, signal) {
 export async function reinstallPult({ source, destination, system, signal }) {
   signal?.throwIfAborted();
   const candidate = await system.inspect(source);
+  await system.verifyStorage(source);
   const current = await lstat(destination).catch((error) => {
     if (error.code !== "ENOENT") throw error;
     return null;
@@ -262,6 +306,7 @@ export async function reinstallPult({ source, destination, system, signal }) {
     await system.copy(source, staged);
     if ((await system.inspect(staged)) !== candidate)
       throw new Error("Staged Pult signature differs from the source.");
+    await system.verifyStorage(staged);
     signal?.throwIfAborted();
     originalPid = await currentPid(system, destination, signal);
     const previousLaunch = await system.health();

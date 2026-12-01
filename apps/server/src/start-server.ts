@@ -19,6 +19,7 @@ import {
   runPostDbRenameSteps,
   runPreDbRenameSteps,
 } from "./services/data-migration/pult-rename-migration.js";
+import { assertServerDatabaseSelection } from "./database-selection.js";
 import { createApp } from "./server.js";
 import { PendingInteractionLifecycle } from "./services/interactions/pending-interactions.js";
 import { createMachineAuthService } from "./services/machine-auth.js";
@@ -120,6 +121,10 @@ export function startServerPlugins(
 
 export async function runServer(serverConfig: ServerConfig): Promise<void> {
   assertLocalBindHost(serverConfig.PULT_SERVER_BIND_HOST);
+  assertServerDatabaseSelection(
+    serverConfig.PULT_DATA_DIR,
+    serverConfig.databasePath,
+  );
   const logger = createLogger({
     component: "server",
     dataDir: serverConfig.PULT_DATA_DIR,

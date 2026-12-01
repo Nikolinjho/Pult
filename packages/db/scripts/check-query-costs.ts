@@ -324,7 +324,7 @@ function seedRealDatabaseCopy(directory: string, path: string): HistoryFiles {
   const liveDatabasePath = resolveDataDirDatabasePath({
     dataDir: resolveProdDataDir({ homeDir: homedir() }),
   });
-  if (databasePath === liveDatabasePath) {
+  if ([liveDatabasePath, resolve(homedir(), ".bb", "bb.db"), resolve(homedir(), ".bb", "pult.db")].includes(databasePath)) {
     throw new Error(
       `--db writes to the database; pass a copy made with VACUUM INTO, never ${liveDatabasePath}`,
     );

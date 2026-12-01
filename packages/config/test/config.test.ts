@@ -522,7 +522,7 @@ describe("consumer-specific config", () => {
     ).toThrow(/PULT_SERVER_PORT/u);
   });
 
-  it("derives the database path from data dir without validating unrelated server env", () => {
+  it("выбирает pult.db в каталоге данных независимо от остальных настроек сервера", () => {
     const databaseConfig = loadDatabaseConfig({
       env: {
         PULT_DATA_DIR: "/tmp/pult-data",
