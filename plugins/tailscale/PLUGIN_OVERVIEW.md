@@ -3,7 +3,7 @@ Reach this Pult privately at `https://<machine>.<tailnet>.ts.net` through Tailsc
 ## What you get
 
 - **Connect from Pult.** Settings → Tailscale → **Connect** (or `pult tailscale connect`) starts sign-in and completes Serve after authorization. On macOS with the Homebrew CLI, it can start a separate userspace daemon, compatible with the Tunnelblick route. It needs no administrator command. Follow **Sign in** to authorize in your browser.
-- **Managed session lifetime.** This daemon's authentication lives in memory. It stops on Pult exit or plugin reload/disable, and its temporary files are removed. Sign in again after restarting. Closing the window keeps the application running. Existing system or CloudCLI services remain externally managed.
+- **Managed session lifetime.** This daemon's authentication lives in memory. It stops on Pult exit or plugin reload/disable, and its temporary files are removed. Sign in again after restarting. Closing the window keeps the application running. Existing system or other userspace services remain externally managed.
 
 - **One-click setup.** Settings → Tailscale → **Set up** (or `pult tailscale setup`) runs `tailscale serve --bg --https=443 <Pult's loopback address>` on the server's machine. When another service already uses port 443, Pult uses its own port instead (for example `https://<machine>.<tailnet>.ts.net:38986`). It never replaces a Serve mapping it didn't create.
 - **Adopts what you already have.** If you set up Tailscale Serve for Pult by hand, the plugin finds that mapping and uses it as it is.

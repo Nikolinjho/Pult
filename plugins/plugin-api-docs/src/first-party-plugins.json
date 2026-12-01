@@ -20,11 +20,6 @@
     "icon": "MessageSquare"
   },
   {
-    "id": "pult-ai",
-    "name": "Pult cloud AI",
-    "icon": "AiBrain01"
-  },
-  {
     "id": "browser-automation",
     "name": "Browser Automation",
     "icon": "Globe"
@@ -80,16 +75,6 @@
     "icon": "Coffee"
   },
   {
-    "id": "pult--github-star",
-    "name": "GitHub Star",
-    "icon": "Star"
-  },
-  {
-    "id": "pult--server-switcher",
-    "name": "Server switcher",
-    "icon": "ComputerCloud"
-  },
-  {
     "id": "memory",
     "name": "Memory",
     "icon": "Brain"
@@ -123,16 +108,6 @@
     "id": "provider-retry",
     "name": "Provider retry",
     "icon": "ArrowReloadHorizontal"
-  },
-  {
-    "id": "push-notifications",
-    "name": "Push notifications",
-    "icon": "BellDot"
-  },
-  {
-    "id": "connect",
-    "name": "Pult connect",
-    "icon": "ComputerCloud"
   },
   {
     "id": "secrets",
@@ -195,11 +170,6 @@
     "icon": "MessageSquarePlus"
   },
   {
-    "id": "pult-account",
-    "name": "Pult account",
-    "icon": "UserRound"
-  },
-  {
     "id": "pult-guide",
     "name": "Pult guide",
     "icon": "Explore"
@@ -218,5 +188,10 @@
     "id": "thread-list",
     "name": "Thread list",
     "icon": "ListView"
+  },
+  {
+    "id": "pult--browser-tools",
+    "name": "Browser Tools",
+    "icon": "Globe"
   }
 ]

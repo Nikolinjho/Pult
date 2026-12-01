@@ -1099,12 +1099,12 @@ describe("host-daemon command schemas", () => {
     ).toBe(false);
   });
 
-  it("uses the current host-daemon protocol version", () => {
-    expect(HOST_DAEMON_PROTOCOL_VERSION).toBe(280);
+  it("использует текущую версию протокола daemon", () => {
+    expect(HOST_DAEMON_PROTOCOL_VERSION).toBe(282);
     expect(HOST_ARTIFACT_MAX_BYTES).toBe(256 * 1024 * 1024);
   });
 
-  it("accepts only daemons that preserve optional user questions", () => {
+  it("принимает только совместимую версию daemon", () => {
     expect(contract.isCompatibleHostDaemonProtocolVersion(245)).toBe(false);
     expect(contract.isCompatibleHostDaemonProtocolVersion(246)).toBe(false);
     expect(contract.isCompatibleHostDaemonProtocolVersion(247)).toBe(false);
@@ -1140,7 +1140,9 @@ describe("host-daemon command schemas", () => {
     expect(contract.isCompatibleHostDaemonProtocolVersion(277)).toBe(false);
     expect(contract.isCompatibleHostDaemonProtocolVersion(278)).toBe(false);
     expect(contract.isCompatibleHostDaemonProtocolVersion(279)).toBe(false);
-    expect(contract.isCompatibleHostDaemonProtocolVersion(280)).toBe(true);
+    expect(contract.isCompatibleHostDaemonProtocolVersion(280)).toBe(false);
+    expect(contract.isCompatibleHostDaemonProtocolVersion(281)).toBe(false);
+    expect(contract.isCompatibleHostDaemonProtocolVersion(282)).toBe(true);
     expect(contract.hostDaemonSupportsDesktopBrokerProof(247)).toBe(false);
     expect(contract.hostDaemonSupportsDesktopBrokerProof(248)).toBe(true);
   });
