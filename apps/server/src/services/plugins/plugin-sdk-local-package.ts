@@ -36,7 +36,7 @@ const bundledPluginSdkRuntimePath = join(
 
 export const pluginSdkRuntimeEntry = existsSync(bundledPluginSdkRuntimePath)
   ? bundledPluginSdkRuntimePath
-  : createRequire(import.meta.url).resolve(LEGACY_SDK_SPECIFIERS[0]);
+  : createRequire(import.meta.url).resolve(PULT_PLUGIN_SDK_PACKAGE_NAME);
 
 function localPluginSdkTarballPath(
   dataDir: string,
