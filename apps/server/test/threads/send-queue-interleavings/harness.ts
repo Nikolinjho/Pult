@@ -275,6 +275,19 @@ class FakeDaemon {
       case "thread.stop":
         this.hold(message);
         return;
+      case "host.list_git_worktrees":
+        this.respond(message, this.sessionId, {
+          ok: true,
+          result: { worktrees: [] },
+        });
+        return;
+      case "host.read_file":
+        this.respond(message, this.sessionId, {
+          ok: false,
+          errorCode: "file_not_found",
+          errorMessage: "No instructions file",
+        });
+        return;
       case "host.read_workspace_agent_context":
         if (this.holdPreparation) {
           this.hold(message);

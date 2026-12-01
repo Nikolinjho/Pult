@@ -217,6 +217,8 @@ describe("thread runtime config", () => {
               ok: true,
               result: {
                 agentInstructions: null,
+                agentInstructionsRelativePath: ".pult/AGENTS.md",
+                projectSkillsRelativePath: ".pult/skills",
                 projectSkills: [],
                 projectSkillsTruncated: false,
                 sharedSkills: [],
