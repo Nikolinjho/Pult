@@ -336,7 +336,7 @@ test("проверяет хранилище вне Pult без унаследо�
   const binary = join(args.source, "Contents/MacOS/Pult");
   const entry = join(
     args.source,
-    "Contents/Resources/app.asar.unpacked/node_modules/bb-app/server/dist/index.js",
+    "Contents/Resources/app.asar.unpacked/node_modules/pult-app/server/dist/index.js",
   );
   await mkdir(dirname(binary), { recursive: true });
   await mkdir(dirname(entry), { recursive: true });
@@ -344,9 +344,9 @@ test("проверяет хранилище вне Pult без унаследо�
   await writeFile(
     entry,
     `
-    if (!process.env.BB_HOST_DAEMON_PORT) throw new Error("BB_HOST_DAEMON_PORT is required");
+    if (!process.env.PULT_HOST_DAEMON_PORT) throw new Error("PULT_HOST_DAEMON_PORT is required");
     if (process.env.NODE_ENV !== "production") throw new Error("Production mode is required");
-    if (process.argv.includes("--print-storage-config")) process.stdout.write(JSON.stringify({dataDir: process.env.BB_DATA_DIR, databasePath: process.env.BB_DATA_DIR + "/pult.db"}));
+    if (process.argv.includes("--print-storage-config")) process.stdout.write(JSON.stringify({dataDir: process.env.PULT_DATA_DIR, databasePath: process.env.PULT_DATA_DIR + "/pult.db"}));
   `,
   );
   const moduleUrl = new URL(
