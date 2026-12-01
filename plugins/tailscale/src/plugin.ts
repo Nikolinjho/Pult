@@ -1,6 +1,7 @@
 import type { BbPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 import { registerTailscaleCli } from "./cli.js";
+import { ManagedTailscale, type TailscaleConnection } from "./connection.js";
 import { createRpcHandlers, tailscaleRpcContract } from "./rpc.js";
 import { systemTailscale, type LocateTailscale } from "./tailscale-cli.js";
 import {
@@ -22,6 +23,7 @@ const ownedMappingSchema = z
   .strict();
 
 export interface TailscalePluginOptions {
+  connection?: TailscaleConnection;
   locate?: LocateTailscale;
   fetch?: typeof fetch;
   now?: () => number;
@@ -65,8 +67,16 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
 
 export function createTailscalePlugin(options: TailscalePluginOptions = {}) {
   return async function plugin(pult: BbPluginApi): Promise<void> {
+    const connection =
+      options.connection ??
+      (options.locate
+        ? null
+        : new ManagedTailscale({ locate: systemTailscale() }));
+    if (connection !== null) pult.onDispose(() => connection.dispose());
+    let monitorWake = new AbortController();
     const tailscale = new Tailscale({
-      locate: options.locate ?? systemTailscale(),
+      locate: connection?.locate ?? options.locate ?? systemTailscale(),
+      connection,
       target: () => pult.server.loopbackBaseUrl,
       ownership: kvOwnership(pult),
       fetch: options.fetch ?? fetch,
@@ -100,6 +110,14 @@ export function createTailscalePlugin(options: TailscalePluginOptions = {}) {
 
     const controls = {
       status: () => tailscale.status({ maxAgeMs: 0 }),
+      connect: async () => {
+        try {
+          return await tailscale.connect();
+        } finally {
+          monitorWake.abort();
+          monitorWake = new AbortController();
+        }
+      },
       setup: () => tailscale.setup(),
       teardown: () => tailscale.teardown(),
     };
@@ -109,10 +127,16 @@ export function createTailscalePlugin(options: TailscalePluginOptions = {}) {
     pult.background.service("monitor", {
       async start(signal) {
         while (!signal.aborted) {
-          await tailscale.refresh().catch((error: unknown) => {
+          const wakeSignal = monitorWake.signal;
+          await tailscale.reconcileConnection().catch((error: unknown) => {
             pult.log.warn(`Couldn't read Tailscale status: ${errorText(error)}`);
           });
-          await sleep(options.pollIntervalMs ?? POLL_INTERVAL_MS, signal);
+          await sleep(
+            tailscale.connecting
+              ? 1_000
+              : (options.pollIntervalMs ?? POLL_INTERVAL_MS),
+            AbortSignal.any([signal, wakeSignal]),
+          );
         }
       },
     });

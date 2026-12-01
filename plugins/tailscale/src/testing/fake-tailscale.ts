@@ -28,6 +28,9 @@ export class FakeTailscale implements TailscaleCli {
   readonly calls: string[][] = [];
   daemonDown = false;
   denyWrites = false;
+  authUrl: string | null = null;
+  upFails = false;
+  upConnects = false;
 
   map(port: number, proxy: string, options: { funnel?: boolean } = {}) {
     this.web.set(port, { proxy, funnel: options.funnel ?? false });
@@ -50,6 +53,16 @@ export class FakeTailscale implements TailscaleCli {
       };
     }
     const [command, ...rest] = args;
+    if (command === "up") {
+      if (this.upFails) return fail("private authentication output");
+      if (this.upConnects) {
+        this.node.backendState = "Running";
+        this.authUrl = null;
+        return ok("");
+      }
+      this.authUrl = "https://login.tailscale.com/a/example";
+      return fail("timeout waiting for login");
+    }
     if (command === "status" && rest.join(" ") === "--json") {
       return ok(JSON.stringify(this.statusJson()));
     }
@@ -92,6 +105,7 @@ export class FakeTailscale implements TailscaleCli {
     return {
       Version: "1.104.7-tfb3b9b296-g0651cc45e",
       BackendState: this.node.backendState,
+      AuthURL: this.authUrl ?? "",
       MagicDNSSuffix: this.node.tailnet,
       CurrentTailnet: signedIn
         ? {

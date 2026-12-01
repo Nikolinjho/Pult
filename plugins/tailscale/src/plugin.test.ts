@@ -12,6 +12,8 @@ import { execTailscale } from "./tailscale-cli.js";
 import { listeningOn } from "./tailscale.js";
 import { FakeTailscale } from "./testing/fake-tailscale.js";
 import type { TailscaleStatus } from "./types.js";
+import type { TailscaleConnection } from "./connection.js";
+import { parseNodeStatus } from "./serve-config.js";
 
 const TARGET = "http://127.0.0.1:38886";
 const URL_443 = "https://mini.tail1234.ts.net";
@@ -47,9 +49,14 @@ afterEach(() => {
   listeners.clear();
 });
 
-function plugin(cli: FakeTailscale | null, fetchImpl = SAME_SERVER) {
+function plugin(
+  cli: FakeTailscale | null,
+  fetchImpl = SAME_SERVER,
+  connection?: TailscaleConnection,
+) {
   return createTailscalePlugin({
     locate: async () => cli,
+    ...(connection === undefined ? {} : { connection }),
     fetch: fetchImpl,
     listening: async (address, port) => listeners.has(`${address}:${port}`),
     timing: { freshMs: 0, probeRetryMs: 1 },
@@ -59,14 +66,14 @@ function plugin(cli: FakeTailscale | null, fetchImpl = SAME_SERVER) {
 
 async function load(
   cli: FakeTailscale | null,
-  options: { fetch?: typeof fetch } = {},
+  options: { fetch?: typeof fetch; connection?: TailscaleConnection } = {},
 ) {
   const host = createFakePluginHost({
     pluginId: "pult--tailscale",
     loopbackBaseUrl: TARGET,
   });
   hosts.push(host);
-  await plugin(cli, options.fetch)(host.pult);
+  await plugin(cli, options.fetch, options.connection)(host.pult);
   const provider =
     host.harness.registrations.serverAccessProviders.get("tailscale");
   if (provider === undefined) throw new Error("provider not registered");
@@ -454,6 +461,155 @@ describe("Pult tailscale", () => {
     const result = await host.harness.runCli(["setup"]);
     expect(result.exitCode).not.toBe(0);
     expect(result.stderr).toContain("Install Tailscale");
+  });
+});
+
+describe.each(["rpc", "cli"] as const)(
+  "подключение Tailscale через %s",
+  (surface) => {
+    async function connect(host: FakePluginHost): Promise<TailscaleStatus> {
+      if (surface === "rpc")
+        return (await host.harness.callRpc("connect", null)) as TailscaleStatus;
+      const result = await host.harness.runCli(["connect", "--json"]);
+      expect(result.exitCode, result.stderr).toBe(0);
+      return JSON.parse(result.stdout) as TailscaleStatus;
+    }
+
+    it("запускает отсутствующую службу и завершает Serve после авторизации", async () => {
+      const cli = new FakeTailscale();
+      cli.daemonDown = true;
+      cli.node.backendState = "NeedsLogin";
+      let starts = 0;
+      let owned = false;
+      const connection: TailscaleConnection = {
+        get managed() {
+          return owned;
+        },
+        locate: async () => cli,
+        canStart: async () => true,
+        start: async () => {
+          starts++;
+          owned = true;
+          cli.daemonDown = false;
+        },
+        dispose: async () => {
+          owned = false;
+        },
+      };
+      const { host } = await load(cli, { connection });
+      expect(await status(host)).toMatchObject({
+        state: "not-running",
+        canConnect: true,
+      });
+      expect(await connect(host)).toMatchObject({
+        state: "logged-out",
+        managed: true,
+        adminUrl: "https://login.tailscale.com/a/example",
+      });
+      expect(starts).toBe(1);
+      expect(cli.mutations).toHaveLength(0);
+      cli.node.backendState = "Running";
+      const monitor = host.harness.runService("monitor");
+      await expect.poll(async () => (await status(host)).state).toBe("served");
+      monitor.controller.abort();
+      await monitor.done;
+      expect((await status(host)).serve).toMatchObject({
+        owner: "pult",
+        funnel: false,
+      });
+    });
+
+    it("подключает остановленную внешнюю службу без запуска нового процесса", async () => {
+      const cli = new FakeTailscale();
+      cli.node.backendState = "Stopped";
+      cli.upConnects = true;
+      const { host } = await load(cli);
+      expect(await connect(host)).toMatchObject({
+        state: "served",
+        managed: false,
+      });
+      expect(cli.calls.filter((args) => args[0] === "up")).toHaveLength(1);
+    });
+
+    it("повторное подключение готового адреса не меняет настройки", async () => {
+      const cli = new FakeTailscale();
+      cli.map(443, TARGET);
+      const { host } = await load(cli);
+      expect(await connect(host)).toMatchObject({ state: "served" });
+      expect(cli.mutations).toHaveLength(0);
+      expect(cli.calls.some((args) => args[0] === "up")).toBe(false);
+    });
+  },
+);
+
+describe("ошибки подключения Tailscale", () => {
+  it("не восстанавливает Serve после отмены подключения во время входа", async () => {
+    let releaseUp: () => void = () => undefined;
+    let enteredUp: () => void = () => undefined;
+    const waiting = new Promise<void>((resolve) => {
+      releaseUp = resolve;
+    });
+    const entered = new Promise<void>((resolve) => {
+      enteredUp = resolve;
+    });
+    class DelayedTailscale extends FakeTailscale {
+      override async run(args: readonly string[]) {
+        if (args[0] === "up") {
+          enteredUp();
+          await waiting;
+        }
+        return super.run(args);
+      }
+    }
+    const cli = new DelayedTailscale();
+    cli.node.backendState = "NeedsLogin";
+    const { host } = await load(cli);
+    const connecting = host.harness.callRpc("connect", null);
+    await entered;
+    const removing = host.harness.callRpc("teardown", null);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    const monitor = host.harness.runService("monitor");
+    cli.node.backendState = "Running";
+    releaseUp();
+    await connecting;
+    await removing;
+    monitor.controller.abort();
+    await monitor.done;
+    expect(cli.mutations.map((args) => args.at(-1))).toEqual([TARGET, "off"]);
+  });
+
+  it("не выдаёт ошибку авторизации за успех и не возвращает приватный вывод CLI", async () => {
+    const cli = new FakeTailscale();
+    cli.node.backendState = "NeedsLogin";
+    cli.upFails = true;
+    const { host } = await load(cli);
+    const result = await host.harness.runCli(["connect"]);
+    expect(result.exitCode).not.toBe(0);
+    expect(result.stderr).toContain("Couldn't connect to Tailscale");
+    expect(result.stderr).not.toContain("private authentication output");
+  });
+
+  it("не повторяет запуск и вход при одновременных запросах", async () => {
+    const cli = new FakeTailscale();
+    cli.node.backendState = "NeedsLogin";
+    const { host } = await load(cli);
+    await Promise.all([
+      host.harness.callRpc("connect", null),
+      host.harness.callRpc("connect", null),
+    ]);
+    expect(cli.calls.filter((args) => args[0] === "up")).toHaveLength(1);
+  });
+
+  it.each([
+    "javascript:alert(1)",
+    "http://login.tailscale.com/a/example",
+    "not a URL",
+  ])("не показывает небезопасную ссылку авторизации %s", (authUrl) => {
+    expect(
+      parseNodeStatus(
+        JSON.stringify({ BackendState: "NeedsLogin", AuthURL: authUrl }),
+      ).authUrl,
+    ).toBeNull();
   });
 });
 

@@ -44,6 +44,8 @@ export const tailscaleStatusSchema = z
     message: z.string().nullable(),
     adminUrl: z.string().nullable(),
     cliPath: z.string().nullable(),
+    canConnect: z.boolean(),
+    managed: z.boolean(),
     version: z.string().nullable(),
     tailnet: z.string().nullable(),
     dnsName: z.string().nullable(),

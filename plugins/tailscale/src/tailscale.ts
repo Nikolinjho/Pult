@@ -11,6 +11,7 @@ import {
   type TailscaleNode,
 } from "./serve-config.js";
 import type { LocateTailscale, TailscaleCli } from "./tailscale-cli.js";
+import type { TailscaleConnection } from "./connection.js";
 import type {
   TailscaleProbe,
   TailscaleServe,
@@ -46,6 +47,7 @@ const DEFAULT_TIMING: TailscaleTiming = {
 };
 
 export interface TailscaleOptions {
+  connection: TailscaleConnection | null;
   locate: LocateTailscale;
   target: () => string;
   ownership: OwnershipStore;
@@ -127,6 +129,12 @@ export class Tailscale {
   private snapshot: Snapshot | null = null;
   private inflight: Read | null = null;
   private queue: Promise<unknown> = Promise.resolve();
+  private autoSetupPending = false;
+  private connectRequest: Promise<TailscaleStatus> | null = null;
+
+  get connecting(): boolean {
+    return this.autoSetupPending;
+  }
 
   constructor(options: TailscaleOptions) {
     this.options = options;
@@ -162,6 +170,84 @@ export class Tailscale {
     return this.start().probed;
   }
 
+  connect(): Promise<TailscaleStatus> {
+    if (this.connectRequest !== null) return this.connectRequest;
+    const request = this.serialized(async () => {
+      let snapshot = await this.fresh();
+      if (snapshot.cli === null)
+        throw new Error(snapshot.status.message ?? "Install Tailscale first");
+      if (snapshot.status.state === "error")
+        throw new Error(snapshot.status.message ?? "Couldn't read Tailscale");
+      if (snapshot.status.state === "served") return this.setupReady(snapshot);
+      this.autoSetupPending = true;
+      if (snapshot.status.state === "not-running" && snapshot.node === null) {
+        if (this.options.connection === null)
+          throw new Error(snapshot.status.message ?? "Start Tailscale first");
+        await this.options.connection.start(snapshot.cli);
+        snapshot = await this.fresh();
+      }
+      if (
+        snapshot.status.state === "logged-out" ||
+        snapshot.status.state === "not-running"
+      ) {
+        if (snapshot.cli === null)
+          throw new Error("Tailscale CLI is unavailable");
+        const result = await snapshot.cli.run(
+          ["up", "--json", "--timeout=5s"],
+          {
+            timeoutMs: this.timing.writeMs,
+          },
+        );
+        snapshot = await this.fresh();
+        if (
+          result.exitCode !== 0 &&
+          snapshot.node?.authUrl == null &&
+          (snapshot.status.state === "logged-out" ||
+            snapshot.status.state === "not-running" ||
+            snapshot.status.state === "error")
+        ) {
+          throw new Error(
+            "Couldn't connect to Tailscale. Check the Tailscale installation and try again.",
+          );
+        }
+      }
+      return this.finishConnection(snapshot);
+    })
+      .catch((error: unknown) => {
+        this.autoSetupPending = false;
+        throw error;
+      })
+      .finally(() => {
+        if (this.connectRequest === request) this.connectRequest = null;
+      });
+    this.connectRequest = request;
+    return request;
+  }
+
+  async reconcileConnection(): Promise<void> {
+    if (!this.autoSetupPending) {
+      await this.refresh();
+      return;
+    }
+    await this.serialized(async () => {
+      if (!this.autoSetupPending) return;
+      await this.finishConnection(await this.fresh());
+    });
+  }
+
+  private async finishConnection(snapshot: Snapshot): Promise<TailscaleStatus> {
+    if (snapshot.status.state === "not-served") {
+      try {
+        return await this.setupReady(snapshot);
+      } catch (error) {
+        this.autoSetupPending = false;
+        throw error;
+      }
+    }
+    if (snapshot.status.state === "served") this.autoSetupPending = false;
+    return snapshot.status;
+  }
+
   private start(): Read {
     if (this.inflight !== null) return this.inflight;
     const state = this.read().finally(() => {
@@ -186,40 +272,43 @@ export class Tailscale {
   }
 
   setup(): Promise<TailscaleStatus> {
-    return this.serialized(async () => {
-      const snapshot = await this.fresh();
-      const { status, cli, node, config } = snapshot;
-      if (status.state === "served") {
-        if (status.serve?.funnel)
-          throw new Error("Pult requires a private Tailscale Serve address.");
-        return status;
-      }
-      if (
-        status.state !== "not-served" ||
-        cli === null ||
-        node?.dnsName == null ||
-        config === null
-      ) {
-        throw new Error(status.message ?? "Tailscale is not ready");
-      }
-      const target = this.options.target();
-      const port = await this.pickPort(node, config, target);
-      if (port === null) throw new Error(conflictMessage(target));
-      await this.serve(cli, port, target);
-      await this.options.ownership.set({ port, target });
-      const after = await this.fresh();
-      if (after.status.state !== "served") {
-        throw new Error(
-          after.status.message ??
-            "Tailscale accepted the Serve command but Pult's mapping is not listed",
-        );
-      }
-      return after.status;
-    });
+    return this.serialized(async () => this.setupReady(await this.fresh()));
+  }
+
+  private async setupReady(snapshot: Snapshot): Promise<TailscaleStatus> {
+    const { status, cli, node, config } = snapshot;
+    if (status.state === "served") {
+      if (status.serve?.funnel)
+        throw new Error("Pult requires a private Tailscale Serve address.");
+      return status;
+    }
+    if (
+      status.state !== "not-served" ||
+      cli === null ||
+      node?.dnsName == null ||
+      config === null
+    ) {
+      throw new Error(status.message ?? "Tailscale is not ready");
+    }
+    const target = this.options.target();
+    const port = await this.pickPort(node, config, target);
+    if (port === null) throw new Error(conflictMessage(target));
+    await this.serve(cli, port, target);
+    await this.options.ownership.set({ port, target });
+    const after = await this.fresh();
+    if (after.status.state !== "served") {
+      throw new Error(
+        after.status.message ??
+          "Tailscale accepted the Serve command but Pult's mapping is not listed",
+      );
+    }
+    this.autoSetupPending = false;
+    return after.status;
   }
 
   teardown(): Promise<TailscaleStatus> {
     return this.serialized(async () => {
+      this.autoSetupPending = false;
       const owned = await this.options.ownership.get();
       const snapshot = await this.fresh();
       if (owned === null) {
@@ -302,6 +391,8 @@ export class Tailscale {
     const base = {
       target,
       cliPath: null,
+      canConnect: false,
+      managed: this.options.connection?.managed ?? false,
       version: null,
       tailnet: null,
       dnsName: null,
@@ -326,7 +417,11 @@ export class Tailscale {
         },
       };
     } else {
-      snapshot = await this.readNode(cli, { ...base, cliPath: cli.path });
+      snapshot = await this.readNode(cli, {
+        ...base,
+        cliPath: cli.path,
+        canConnect: (await this.options.connection?.canStart(cli)) ?? false,
+      });
     }
     this.publish(snapshot);
     return snapshot;
@@ -379,6 +474,7 @@ export class Tailscale {
       );
     }
     const nodeFields = {
+      canConnect: true,
       version: node.version,
       tailnet: node.tailnet,
       dnsName: node.dnsName,
@@ -391,7 +487,7 @@ export class Tailscale {
           "logged-out",
           "Sign in to Tailscale on this server's machine",
           node,
-          nodeFields,
+          { ...nodeFields, adminUrl: node.authUrl },
         );
       case "NeedsMachineAuth":
         return failed(

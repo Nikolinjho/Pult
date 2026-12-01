@@ -9,20 +9,37 @@ Serve, and offers that address as the `tailscale` server access provider.
 - `src/tailscale-cli.ts` finds the `tailscale` CLI by absolute path (plugin
   workers don't get the launcher's PATH) and runs it with `execFile`.
   `PULT_TAILSCALE_CLI` names a binary to use instead.
+- `src/connection.ts` starts an owned macOS userspace daemon when the CLI has
+  a sibling `tailscaled`. It keeps authentication in memory, uses a private
+  temporary directory and socket, and sets `TS_BIND_TO_INTERFACE_BY_ROUTE=1`.
+  Dispose terminates only this child and removes its temporary files.
+  Explicit `PULT_TAILSCALE_SOCKET` connections remain externally managed.
 - `src/serve-config.ts` parses `tailscale status --json` (BackendState,
   `Self.DNSName`, `CurrentTailnet.MagicDNSEnabled`, `CertDomains`) and
   `tailscale serve status --json`, and finds an HTTPS mapping whose `/`
   handler proxies to Pult's loopback port.
 - `src/tailscale.ts` holds the state machine: status (cached for 5 s for
   `availability()`, which never waits for the HTTPS probe), setup, and
-  teardown, the only two Serve writes; stopping or disabling the plugin
-  changes nothing. Writes are serialized. It records the mapping it created in
+  teardown, and connection reconciliation. Connect starts sign-in with
+  `tailscale up --json --timeout=5s`; `AuthURL` is validated as HTTPS at the
+  CLI boundary. The monitor completes Serve after login, including after
+  DNS/HTTPS prerequisites are enabled. Writes are serialized and concurrent
+  Connect calls are deduplicated. It records the mapping it created in
   `pult.storage.kv` (`owned-serve-mapping`: `{ port, target }`) and only ever
   turns off a mapping that still matches that record.
-- `src/plugin.ts` registers the provider, the RPC (`status`, `setup`,
+- `src/plugin.ts` registers the provider, the RPC (`connect`, `status`, `setup`,
   `teardown`), the CLI, a 30 s poll that publishes changes on the `tailscale`
   realtime channel and calls `pult.experimental_serverAccess.recheck()` when
   availability changes.
+
+The monitor checks once per second during a requested connection. `status`
+never initiates login or starts processes. Stopping/disabling the plugin
+stops its own daemon; external services and their mappings remain untouched.
+Managed sessions need sign-in again after plugin reload or application exit.
+
+SDK callers use `sdk.plugins.callRpc({ pluginId: "pult--tailscale", method:
+"connect", input: null, outputSchema })`. The same controller handles UI,
+CLI, and RPC; `canConnect` and `managed` are explicit status booleans.
 
 ## Tests
 

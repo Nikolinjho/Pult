@@ -17,6 +17,8 @@ function status(overrides: Partial<TailscaleStatus> = {}): TailscaleStatus {
       "Set up Tailscale Serve for Pult in Settings → Tailscale, or run pult tailscale setup",
     adminUrl: null,
     cliPath: "/Applications/Tailscale.app/Contents/MacOS/Tailscale",
+    canConnect: false,
+    managed: false,
     version: "1.104.7",
     tailnet: "tail1234.ts.net",
     dnsName: "mini.tail1234.ts.net",
@@ -42,7 +44,86 @@ const served = (owner: "pult" | "adopted") =>
   });
 
 describe("tailscale settings section", () => {
-  it("sets up Serve and then offers to remove Pult's own mapping", async () => {
+  it("запускает подключение и показывает ссылку для входа без ручных команд", async () => {
+    const slot = renderSlot(
+      app.settingsSections[0]!,
+      {},
+      {
+        openUrl: () => true,
+        rpc: {
+          status: () => status({ state: "not-running", canConnect: true }),
+          connect: () =>
+            status({
+              state: "logged-out",
+              managed: true,
+              canConnect: true,
+              adminUrl: "https://login.tailscale.com/a/example",
+            }),
+        },
+      },
+    );
+    fireEvent.click(await slot.findByRole("button", { name: "Connect" }));
+    const link = await slot.findByRole("link", { name: "Sign in" });
+    expect(link.getAttribute("href")).toBe(
+      "https://login.tailscale.com/a/example",
+    );
+    expect(slot.rpcCalls.map((call) => call.method)).toContain("connect");
+    expect(slot.getByText(/Sign in again after quitting Pult/u)).toBeTruthy();
+  });
+
+  it("блокирует повторное подключение до завершения запроса", async () => {
+    let finish: (value: TailscaleStatus) => void = () => undefined;
+    const result = new Promise<TailscaleStatus>((resolve) => {
+      finish = resolve;
+    });
+    const slot = renderSlot(
+      app.settingsSections[0]!,
+      {},
+      {
+        openUrl: () => true,
+        rpc: {
+          status: () => status({ state: "not-running", canConnect: true }),
+          connect: () => result,
+        },
+      },
+    );
+    const button = await slot.findByRole("button", { name: "Connect" });
+    fireEvent.click(button);
+    expect(button.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(button);
+    expect(
+      slot.rpcCalls.filter((call) => call.method === "connect"),
+    ).toHaveLength(1);
+    finish(served("pult"));
+    await slot.findByText("Reachable on your tailnet");
+  });
+
+  it("показывает ошибку запуска и позволяет повторить подключение", async () => {
+    const slot = renderSlot(
+      app.settingsSections[0]!,
+      {},
+      {
+        openUrl: () => true,
+        rpc: {
+          status: () => status({ state: "not-running", canConnect: true }),
+          connect: () => {
+            throw new Error("Tailscale service did not become ready");
+          },
+        },
+      },
+    );
+    fireEvent.click(await slot.findByRole("button", { name: "Connect" }));
+    expect((await slot.findByRole("alert")).textContent).toContain(
+      "did not become ready",
+    );
+    expect(
+      (await slot.findByRole("button", { name: "Connect" })).hasAttribute(
+        "disabled",
+      ),
+    ).toBe(false);
+  });
+
+  it("sets up Serve and then offers to remove pult's own mapping", async () => {
     const slot = renderSlot(
       app.settingsSections[0]!,
       {},

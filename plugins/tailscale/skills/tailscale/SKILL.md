@@ -1,6 +1,6 @@
 ---
 name: tailscale
-description: "Check, set up, or remove Tailscale Serve access to Pult (https://<machine>.<tailnet>.ts.net) with pult tailscale."
+description: "Connect Tailscale, check, set up, or remove private Tailscale Serve access to Pult with pult tailscale."
 ---
 
 # Tailscale
@@ -8,6 +8,18 @@ description: "Check, set up, or remove Tailscale Serve access to Pult (https://<
 The tailscale plugin makes this Pult reachable at
 `https://<machine>.<tailnet>.ts.net` through Tailscale Serve. The tailnet is
 the access boundary; there is no Pult sign-in on this route.
+
+- `pult tailscale connect [--json]` connects Tailscale and sets up Serve after
+  sign-in. On macOS, when the Homebrew `tailscale` CLI has a sibling
+  `tailscaled`, Pult can start a private userspace service itself. It uses
+  `TS_BIND_TO_INTERFACE_BY_ROUTE=1`, a separate socket, and `--state=mem:`.
+  An explicit `PULT_TAILSCALE_SOCKET` remains externally managed. It never
+  starts the GUI or changes a system or another userspace service. While logged out,
+  `adminUrl` is the HTTPS sign-in link. Open it for user authentication;
+  never request an auth key in chat. The running plugin completes Serve
+  after authentication. Managed sessions end on Pult exit or plugin
+  reload/disable; sign in again after restarting. Closing a window keeps
+  Pult running. Status adds explicit `canConnect` and `managed` booleans.
 
 - `pult tailscale status [--json]` prints the state, the address, the tailnet,
   whether `https://<address>/health` answers from this Pult, and what to fix.
@@ -27,12 +39,18 @@ the access boundary; there is no Pult sign-in on this route.
   refuses to remove an adopted one and prints the `tailscale serve` command
   that would.
 
-Only run `setup` or `teardown` when the user asks: both change the server
+Only run `connect`, `setup`, or `teardown` when the user asks: these change the server
 machine's Tailscale configuration.
 
-The plugin changes Serve only on `setup` and `teardown`. Stopping Pult or
-disabling the plugin (`pult plugin disable pult--tailscale`) leaves the mapping in
-place; `teardown` (Settings → Tailscale → Remove) is how to turn it off.
+Status only reads; it never starts a service or initiates sign-in. The plugin
+changes Serve on `setup`, `teardown`, or after an explicit `connect`.
+Stopping/disabling it leaves external services and their mappings in place.
+It stops its own daemon and removes its temporary files. Remove also cancels
+a pending connection's automatic Serve setup.
+
+SDK callers use `sdk.plugins.callRpc({ pluginId: "pult--tailscale", method:
+"connect", input: null, outputSchema })`, with the status schema from RPC
+discovery. UI, CLI, and SDK calls share the same operation.
 
 On Linux, a `setup` that fails with an operator message needs
 `sudo tailscale set --operator=$USER` on the server's machine first. Never turn

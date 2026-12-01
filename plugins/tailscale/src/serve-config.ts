@@ -5,6 +5,7 @@ export const TAILSCALE_ADMIN_DNS_URL = "https://login.tailscale.com/admin/dns";
 const nodeStatusSchema = z.object({
   Version: z.string().optional(),
   BackendState: z.string(),
+  AuthURL: z.string().optional(),
   MagicDNSSuffix: z.string().optional(),
   CertDomains: z.array(z.string()).nullish(),
   Self: z
@@ -25,6 +26,7 @@ const nodeStatusSchema = z.object({
 export interface TailscaleNode {
   version: string | null;
   backendState: string;
+  authUrl: string | null;
   dnsName: string | null;
   tailnet: string | null;
   magicDns: boolean;
@@ -44,6 +46,12 @@ export function parseNodeStatus(stdout: string): TailscaleNode {
   return {
     version: raw.Version?.split("-")[0] ?? null,
     backendState: raw.BackendState,
+    authUrl:
+      raw.AuthURL &&
+      URL.canParse(raw.AuthURL) &&
+      new URL(raw.AuthURL).protocol === "https:"
+        ? raw.AuthURL
+        : null,
     dnsName: dnsName === "" ? null : dnsName,
     tailnet,
     magicDns: raw.CurrentTailnet?.MagicDNSEnabled ?? dnsName !== "",

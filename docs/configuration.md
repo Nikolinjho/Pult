@@ -1627,17 +1627,29 @@ isolated development smoke tests only, `DEV_BROWSER_SMOKE_BINARY` and
 
 ### Tailscale
 
+Settings → Tailscale → **Connect**, or `pult tailscale connect`, starts
+sign-in and completes Serve after authentication. On macOS with a Homebrew
+`tailscale` CLI and sibling `tailscaled`, Pult can start a separate userspace
+service. Its session stays in memory; quitting Pult or reloading/disabling
+the plugin stops it and removes its temporary files. Sign in again after
+restarting. Closing a window keeps Pult running. An explicit
+`PULT_TAILSCALE_SOCKET` remains external and is never started or stopped by Pult.
+`status --json` includes `canConnect` and `managed` booleans. SDK callers use
+the plugin's `connect` RPC through `sdk.plugins.callRpc` with the discovered
+output schema. The same operation serves UI, CLI, and SDK callers.
+
 The official Tailscale plugin (`pult plugin install tailscale`, plugin id
 `pult--tailscale`) makes this server reachable at
 `https://<machine>.<tailnet>.ts.net` through Tailscale Serve. Settings →
 Tailscale → **Set up** or `pult tailscale setup` runs
 `tailscale serve --bg --yes --https=443 <loopback URL>`, or uses Pult's own port
 (for example `:38886`) when another service has 443 or already listens on the
-tailnet address at that port; a Serve mapping to Pult made by hand is adopted
-unchanged. Pult changes Serve only on setup and on **Remove** (`pult tailscale
-teardown`), which removes only the mapping Pult created; stopping Pult or
-disabling the plugin leaves it in place. Once Serve reaches Pult, the address is
-the `tailscale` machine access provider, and Pult accepts it as a request host
+tailnet address at that port; a Serve mapping to pult made by hand is adopted
+unchanged. Serve changes follow an explicit Connect, setup, or **Remove**
+(`pult tailscale teardown`), which removes only the mapping pult created.
+Stopping pult or disabling the plugin leaves external service mappings in
+place. Once Serve reaches pult, the address is
+the `tailscale` machine access provider, and pult accepts it as a request host
 without `PULT_APP_URL`. See the `tailscale` skill.
 
 | Variable             | Effect                                                                                 |

@@ -37,6 +37,7 @@ function asStatus(value: unknown): TailscaleStatus | null {
 type Tone = "ok" | "warn" | "bad" | "muted";
 
 type PrimaryAction =
+  | { kind: "connect" }
   | { kind: "setup" }
   | { kind: "remove" }
   | { kind: "link"; label: string; href: string }
@@ -111,15 +112,23 @@ function viewOf(status: TailscaleStatus): View {
       return {
         tone: "muted",
         title: "Connect Tailscale",
-        body: status.message,
-        primary: null,
+        body: status.canConnect
+          ? "Connect this server to your private Tailscale network."
+          : status.message,
+        primary: status.canConnect ? { kind: "connect" } : null,
       };
     case "logged-out":
       return {
         tone: "muted",
         title: "Sign in to Tailscale",
-        body: "Sign in to Tailscale on the machine running this Pult server.",
-        primary: null,
+        body:
+          status.adminUrl === null
+            ? "Connect to get a sign-in link for this server."
+            : "Continue in your browser to sign in to this server.",
+        primary:
+          status.adminUrl === null
+            ? { kind: "connect" }
+            : adminLink(status, "Sign in"),
       };
     case "needs-approval":
       return {
@@ -166,7 +175,7 @@ function viewOf(status: TailscaleStatus): View {
         tone: "bad",
         title: "Couldn't read Tailscale",
         body: status.message,
-        primary: null,
+        primary: status.canConnect ? { kind: "connect" } : null,
       };
   }
 }
@@ -192,6 +201,9 @@ function useTailscaleStatus() {
   const [status, setStatus] = useState<TailscaleStatus | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const latest = useRef(0);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const pending = useRef(false);
 
   const accept = useCallback((value: unknown) => {
     const next = asStatus(value);
@@ -236,53 +248,72 @@ function useTailscaleStatus() {
   useRealtime(TAILSCALE_REALTIME_CHANNEL, accept);
 
   const run = useCallback(
-    (method: "setup" | "teardown") => {
+    (method: "connect" | "setup" | "teardown") => {
+      if (pending.current) return;
+      pending.current = true;
+      setBusy(true);
+      setActionError(null);
       const id = toast.loading(
-        method === "setup"
-          ? "Setting up Tailscale Serve…"
-          : "Removing Pult's Tailscale Serve mapping…",
+        method === "connect"
+          ? "Connecting Tailscale…"
+          : method === "setup"
+            ? "Setting up Tailscale Serve…"
+            : "Removing Pult's Tailscale Serve mapping…",
       );
-      rpc.call(method).then(
-        (result) => {
-          accept(result);
-          const next = asStatus(result);
-          const probe = method === "setup" ? (next?.https ?? null) : null;
-          if (probe !== null && probe.result !== "ok") {
-            toast.warning(
-              probe.result === "other-server"
-                ? "Tailscale Serve is set up, but the address reaches a different Pult server"
-                : "Tailscale Serve is set up, but the address isn't answering yet",
-              { id, description: probe.error ?? undefined },
+      rpc
+        .call(method)
+        .then(
+          (result) => {
+            accept(result);
+            const next = asStatus(result);
+            if (method === "connect" && next?.state !== "served") {
+              toast.success("Tailscale connection started", { id });
+              return;
+            }
+            const probe = method !== "teardown" ? (next?.https ?? null) : null;
+            if (probe !== null && probe.result !== "ok") {
+              toast.warning(
+                probe.result === "other-server"
+                  ? "Tailscale Serve is set up, but the address reaches a different Pult server"
+                  : "Tailscale Serve is set up, but the address isn't answering yet",
+                { id, description: probe.error ?? undefined },
+              );
+              return;
+            }
+            toast.success(
+              method !== "teardown"
+                ? "Pult is reachable on your tailnet"
+                : "Tailscale Serve mapping removed",
+              {
+                id,
+                ...(method !== "teardown" && next?.serve
+                  ? { description: next.serve.url }
+                  : {}),
+              },
             );
-            return;
-          }
-          toast.success(
-            method === "setup"
-              ? "Pult is reachable on your tailnet"
-              : "Tailscale Serve mapping removed",
-            {
-              id,
-              ...(method === "setup" && next?.serve
-                ? { description: next.serve.url }
-                : {}),
-            },
-          );
-        },
-        (error: unknown) => {
-          toast.error(
-            method === "setup"
-              ? "Couldn't set up Tailscale Serve"
-              : "Couldn't remove the Tailscale Serve mapping",
-            { id, description: errorText(error) },
-          );
-          refetch();
-        },
-      );
+          },
+          (error: unknown) => {
+            setActionError(errorText(error));
+            toast.error(
+              method === "connect"
+                ? "Couldn't connect Tailscale"
+                : method === "setup"
+                  ? "Couldn't set up Tailscale Serve"
+                  : "Couldn't remove the Tailscale Serve mapping",
+              { id, description: errorText(error) },
+            );
+            refetch();
+          },
+        )
+        .finally(() => {
+          pending.current = false;
+          setBusy(false);
+        });
     },
     [accept, refetch, rpc],
   );
 
-  return { status, loadError, run, refetch };
+  return { status, loadError, actionError, busy, run, refetch };
 }
 
 function CheckAgainButton({ onClick }: { onClick: () => void }) {
@@ -309,21 +340,39 @@ function CheckAgainButton({ onClick }: { onClick: () => void }) {
 function PrimaryButton({
   action,
   run,
+  busy,
 }: {
   action: PrimaryAction;
-  run: (method: "setup" | "teardown") => void;
+  run: (method: "connect" | "setup" | "teardown") => void;
+  busy: boolean;
 }) {
   if (action === null) return null;
   switch (action.kind) {
+    case "connect":
+      return (
+        <Button
+          size="sm"
+          disabled={busy}
+          aria-busy={busy}
+          onClick={() => run("connect")}
+        >
+          {busy ? "Connecting…" : "Connect"}
+        </Button>
+      );
     case "setup":
       return (
-        <Button size="sm" onClick={() => run("setup")}>
+        <Button size="sm" disabled={busy} onClick={() => run("setup")}>
           Set up
         </Button>
       );
     case "remove":
       return (
-        <Button size="sm" variant="outline" onClick={() => run("teardown")}>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={busy}
+          onClick={() => run("teardown")}
+        >
           Remove
         </Button>
       );
@@ -352,7 +401,8 @@ function CopyAddressButton({ url }: { url: string }) {
 }
 
 function TailscaleSettingsSection() {
-  const { status, loadError, run, refetch } = useTailscaleStatus();
+  const { status, loadError, actionError, busy, run, refetch } =
+    useTailscaleStatus();
 
   if (loadError !== null) {
     return (
@@ -412,11 +462,22 @@ function TailscaleSettingsSection() {
         ) : null}
         {view.primary !== null ? (
           <div className="pt-1.5">
-            <PrimaryButton action={view.primary} run={run} />
+            <PrimaryButton action={view.primary} run={run} busy={busy} />
           </div>
         ) : null}
       </div>
-      {serve?.owner === "pult" ? (
+      {actionError !== null ? (
+        <p role="alert" className="text-xs text-destructive-text">
+          {actionError}
+        </p>
+      ) : null}
+      {status.managed ? (
+        <p className="text-xs text-subtle-foreground">
+          Runs while Pult is open. Sign in again after quitting Pult or
+          reloading this plugin.
+        </p>
+      ) : null}
+      {serve?.owner === "pult" && !status.managed ? (
         <p className="text-xs text-subtle-foreground">
           Stays on if Pult stops or this plugin is turned off. Remove turns it
           off.

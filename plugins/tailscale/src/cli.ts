@@ -12,6 +12,8 @@ const DESCRIPTION = [
   "Reach Pult privately at https://<machine>.<tailnet>.ts.net through Tailscale Serve.",
   "The tailnet is the access boundary: only devices on your tailnet that its ACLs allow can reach the address.",
   "",
+  "`pult tailscale connect` connects Tailscale and sets up Serve after sign-in. On macOS with the Homebrew CLI, Pult can start a private userspace service.",
+  "The managed service keeps its session in memory. Sign in again after quitting Pult or reloading this plugin.",
   "`pult tailscale setup` runs `tailscale serve --bg --https=443 <Pult's loopback URL>` on the server's machine,",
   "or uses Pult's own port (https://<machine>.<tailnet>.ts.net:<Pult port>) when another service already has 443.",
   "It never replaces someone else's Serve mapping or shadows a service already listening on the tailnet address.",
@@ -67,6 +69,10 @@ export function formatStatus(status: TailscaleStatus): string {
   }
   if (status.dnsName !== null) lines.push(`  machine: ${status.dnsName}`);
   if (status.tailnet !== null) lines.push(`  tailnet: ${status.tailnet}`);
+  if (status.managed)
+    lines.push(
+      "  Runs while Pult is open. Sign in again after quitting Pult or reloading this plugin.",
+    );
   lines.push(`  forwards to: ${status.target}`);
   if (status.cliPath !== null) {
     lines.push(
@@ -105,6 +111,21 @@ export function registerTailscaleCli(
         "Reach Pult privately at https://<machine>.<tailnet>.ts.net through Tailscale Serve",
       description: DESCRIPTION,
       commands: {
+        connect: cliCommand({
+          summary:
+            "Start Tailscale, sign in, and prepare Pult's private address",
+          options: { json: JSON_OPTION },
+          run: (input) =>
+            attempt(async () => {
+              const status = await controls.connect();
+              return {
+                exitCode: 0,
+                stdout: input.options.json
+                  ? asJson(status)
+                  : `${formatStatus(status)}\n`,
+              };
+            }),
+        }),
         status: cliCommand({
           summary: "Show whether Tailscale Serve reaches Pult, and its address",
           options: { json: JSON_OPTION },

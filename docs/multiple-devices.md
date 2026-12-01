@@ -33,10 +33,18 @@ pult plugin install tailscale
 pult tailscale setup
 ```
 
-Setup publishes Pult through Tailscale Serve at
-`https://<machine>.<tailnet>.ts.net` (on Pult's own port, such as `:38886`, when
-another service already uses 443), and Pult accepts that address without
-`PULT_APP_URL`. A Serve mapping to Pult that you made by hand is adopted unchanged. Tailscale must be installed
+If the service is stopped or signed out, choose **Connect** (or run
+`pult tailscale connect`) and follow **Sign in**. On macOS with the Homebrew
+CLI, Pult can start a separate userspace service itself. After authentication,
+it sets up the private address automatically. This managed session stays in
+memory and ends when Pult exits or the plugin reloads; sign in again after
+restarting. Closing the window keeps the application running. Existing
+system and other userspace services are left externally managed.
+
+Setup publishes pult through Tailscale Serve at
+`https://<machine>.<tailnet>.ts.net` (on pult's own port, such as `:38886`, when
+another service already uses 443), and pult accepts that address without
+`PULT_APP_URL`. A Serve mapping to pult that you made by hand is adopted unchanged. Tailscale must be installed
 and signed in on the server's machine, with MagicDNS and HTTPS certificates on
 in the tailnet; `pult tailscale status` says what is missing. **Remove** (or
 `pult tailscale teardown`) turns off only the mapping Pult created. Tailscale ACLs
@@ -214,7 +222,7 @@ exponential retry backoff from 5 seconds to 5 minutes. Settings → Machines and
 never downgrades itself to an older server protocol. To opt out, remove
 `--auto-update` from
 `~/Library/LaunchAgents/app.getbb.host-daemon.<server>.plist` or
-`~/.config/systemd/user/bb-host-daemon-<server>.service`, then reload the
+`~/.config/systemd/user/pult-host-daemon-<server>.service`, then reload the
 service.
 
 After it connects:

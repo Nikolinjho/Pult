@@ -2,16 +2,19 @@ Reach this Pult privately at `https://<machine>.<tailnet>.ts.net` through Tailsc
 
 ## What you get
 
+- **Connect from Pult.** Settings → Tailscale → **Connect** (or `pult tailscale connect`) starts sign-in and completes Serve after authorization. On macOS with the Homebrew CLI, it can start a separate userspace daemon, compatible with the Tunnelblick route. It needs no administrator command. Follow **Sign in** to authorize in your browser.
+- **Managed session lifetime.** This daemon's authentication lives in memory. It stops on Pult exit or plugin reload/disable, and its temporary files are removed. Sign in again after restarting. Closing the window keeps the application running. Existing system or CloudCLI services remain externally managed.
+
 - **One-click setup.** Settings → Tailscale → **Set up** (or `pult tailscale setup`) runs `tailscale serve --bg --https=443 <Pult's loopback address>` on the server's machine. When another service already uses port 443, Pult uses its own port instead (for example `https://<machine>.<tailnet>.ts.net:38986`). It never replaces a Serve mapping it didn't create.
 - **Adopts what you already have.** If you set up Tailscale Serve for Pult by hand, the plugin finds that mapping and uses it as it is.
 - **Status** in Settings and `pult tailscale status`: the address, your tailnet, whether the address answers over HTTPS, and what to fix when it doesn't (install or sign in to Tailscale, turn on MagicDNS or HTTPS certificates).
 - **No `PULT_APP_URL` needed.** Once Serve reaches Pult, Pult accepts the address as its own, so browsers on your tailnet can open it right away.
 - **A machine access route.** Choose Tailscale as the connection method in Settings → Machines, and new execution machines on the same tailnet enroll over this address.
-- `pult tailscale status`, `pult tailscale setup`, and `pult tailscale teardown`. Add `--json` for machine-readable output.
+- `pult tailscale connect`, `pult tailscale status`, `pult tailscale setup`, and `pult tailscale teardown`. Add `--json` for machine-readable output. SDK clients call the plugin's `connect` RPC through `sdk.plugins.callRpc` with the discovered output schema.
 
 ## How it works
 
-The plugin runs the `tailscale` CLI by its absolute path (the Tailscale app on macOS, `/usr/bin/tailscale` on Linux, `C:\Program Files\Tailscale\tailscale.exe` on Windows) and reads `tailscale status --json` and `tailscale serve status --json` every 30 seconds. It changes Serve only when you set up or remove. It remembers the mapping it created, and **Remove** in Settings or `pult tailscale teardown` removes only that one. Stopping Pult or disabling the plugin leaves the mapping in place; use **Remove** to turn it off. Mappings you made yourself are never changed.
+The plugin runs the `tailscale` CLI by its absolute path and normally checks status every 30 seconds. During a requested connection it checks once per second and finishes Serve after sign-in. It remembers the mapping it created, and **Remove** or `pult tailscale teardown` removes only that one and cancels pending automatic setup. External mappings stay in place when Pult stops; a managed daemon stops with Pult. Mappings you made yourself are never changed.
 
 ## Requirements
 
