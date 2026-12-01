@@ -214,14 +214,19 @@ function AppToastCountdown({
       { duration, fill: "forwards" },
     );
     if (animation) void animation.finished.then(expire, () => {});
-    let remaining = duration;
-    let startedAt = 0;
-    let timeout: ReturnType<typeof setTimeout> | null = null;
+    const clock: {
+      remaining: number;
+      startedAt: number;
+      timeout: ReturnType<typeof setTimeout> | null;
+    } = { remaining: duration, startedAt: 0, timeout: null };
     const stopClock = () => {
-      if (timeout === null) return;
-      clearTimeout(timeout);
-      timeout = null;
-      remaining = Math.max(0, remaining - (Date.now() - startedAt));
+      if (clock.timeout === null) return;
+      clearTimeout(clock.timeout);
+      clock.timeout = null;
+      clock.remaining = Math.max(
+        0,
+        clock.remaining - (Date.now() - clock.startedAt),
+      );
     };
     const update = () => {
       if (signal.aborted) return;
@@ -234,9 +239,9 @@ function AppToastCountdown({
         else if (animation.playState === "paused") animation.play();
       } else if (paused) {
         stopClock();
-      } else if (timeout === null) {
-        startedAt = Date.now();
-        timeout = setTimeout(expire, remaining);
+      } else if (clock.timeout === null) {
+        clock.startedAt = Date.now();
+        clock.timeout = setTimeout(expire, clock.remaining);
       }
     };
     card.addEventListener("pointerenter", update, { signal });
