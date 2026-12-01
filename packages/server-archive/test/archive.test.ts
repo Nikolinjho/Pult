@@ -44,7 +44,7 @@ async function createSourceTree(): Promise<SourceTree> {
   const root = await makeTempDir();
   const longSegment = "a-very-long-directory-name-that-forces-pax-headers";
   const sources: Array<{ archivePath: string; body: Buffer; mode: number }> = [
-    { archivePath: "bb.db", body: randomBytes(300 * 1024), mode: 0o644 },
+    { archivePath: "pult.db", body: randomBytes(300 * 1024), mode: 0o644 },
     {
       archivePath: "config.json",
       body: Buffer.from(JSON.stringify({ config: { BB_LOG_LEVEL: "debug" } })),
@@ -256,7 +256,7 @@ describe("writeServerArchive and extractServerArchive", () => {
     const sourcePath = tree.files[0]?.sourcePath ?? "";
 
     await expectArchiveError(
-      write([{ sourcePath: linkPath, archivePath: "bb.db" }]),
+      write([{ sourcePath: linkPath, archivePath: "pult.db" }]),
       ["unsafe_entry"],
     );
     for (const archivePath of [
@@ -380,9 +380,9 @@ describe("extracting crafted archives", () => {
     const { result, destinationDir } = await extractCrafted([
       {
         path: "manifest.json",
-        body: craftedManifest([{ path: "bb.db", body }]),
+        body: craftedManifest([{ path: "pult.db", body }]),
       },
-      { path: "files/bb.db", body: Buffer.from("SERVER DATA") },
+      { path: "files/pult.db", body: Buffer.from("SERVER DATA") },
     ]);
     await expectArchiveError(result, ["digest_mismatch"]);
     expect(await readdir(destinationDir)).toEqual([]);
@@ -392,9 +392,9 @@ describe("extracting crafted archives", () => {
     const { result, destinationDir } = await extractCrafted([
       {
         path: "manifest.json",
-        body: craftedManifest([{ path: "bb.db", body }]),
+        body: craftedManifest([{ path: "pult.db", body }]),
       },
-      { path: "files/bb.db", body: Buffer.alloc(4 * 1024 * 1024) },
+      { path: "files/pult.db", body: Buffer.alloc(4 * 1024 * 1024) },
     ]);
     const error = await expectArchiveError(result, ["digest_mismatch"]);
     expect(error.message).toMatch(/manifest lists 11/u);
@@ -445,9 +445,9 @@ describe("extracting crafted archives", () => {
     const extra = await extractCrafted([
       {
         path: "manifest.json",
-        body: craftedManifest([{ path: "bb.db", body }]),
+        body: craftedManifest([{ path: "pult.db", body }]),
       },
-      { path: "files/bb.db", body },
+      { path: "files/pult.db", body },
       { path: "files/extra", body },
     ]);
     await expectArchiveError(extra.result, ["unsafe_entry"]);
@@ -455,10 +455,10 @@ describe("extracting crafted archives", () => {
     const duplicate = await extractCrafted([
       {
         path: "manifest.json",
-        body: craftedManifest([{ path: "bb.db", body }]),
+        body: craftedManifest([{ path: "pult.db", body }]),
       },
-      { path: "files/bb.db", body },
-      { path: "files/bb.db", body },
+      { path: "files/pult.db", body },
+      { path: "files/pult.db", body },
     ]);
     await expectArchiveError(duplicate.result, ["unsafe_entry"]);
 
@@ -466,11 +466,11 @@ describe("extracting crafted archives", () => {
       {
         path: "manifest.json",
         body: craftedManifest([
-          { path: "bb.db", body },
+          { path: "pult.db", body },
           { path: "env.json", body },
         ]),
       },
-      { path: "files/bb.db", body },
+      { path: "files/pult.db", body },
     ]);
     await expectArchiveError(missing.result, ["corrupt"]);
   });
@@ -482,10 +482,10 @@ describe("extracting crafted archives", () => {
     await expectArchiveError(misplacedManifest.result, ["corrupt"]);
 
     const notFirst = await extractCrafted([
-      { path: "files/bb.db", body },
+      { path: "files/pult.db", body },
       {
         path: "manifest.json",
-        body: craftedManifest([{ path: "bb.db", body }]),
+        body: craftedManifest([{ path: "pult.db", body }]),
       },
     ]);
     await expectArchiveError(notFirst.result, ["corrupt"]);
@@ -493,7 +493,7 @@ describe("extracting crafted archives", () => {
     const traversingManifest = await extractCrafted([
       {
         path: "manifest.json",
-        body: craftedManifest([{ path: "../bb.db", body }]),
+        body: craftedManifest([{ path: "../pult.db", body }]),
       },
     ]);
     await expectArchiveError(traversingManifest.result, ["corrupt"]);
@@ -523,12 +523,12 @@ describe("extracting crafted archives", () => {
         migrationCount: MANIFEST_INPUT.migrationCount,
         sourceDataDir: MANIFEST_INPUT.sourceDataDir,
         sourceServerHostId: MANIFEST_INPUT.sourceServerHostId,
-        entries: [{ path: "bb.db", size: body.length, sha256: sha256(body) }],
+        entries: [{ path: "pult.db", size: body.length, sha256: sha256(body) }],
       }),
     );
     const older = await extractCrafted([
       { path: "manifest.json", body: olderManifest },
-      { path: "files/bb.db", body },
+      { path: "files/pult.db", body },
     ]);
 
     const error = await expectArchiveError(older.result, [

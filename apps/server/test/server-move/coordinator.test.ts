@@ -176,7 +176,7 @@ describe("server move coordinator", () => {
         machineCredential: "stale-credential",
         serverHeaders: { "x-stale": "1" },
       });
-      await writeFile(join(harness.config.dataDir, "bb.db"), "");
+      await writeFile(join(harness.config.dataDir, "pult.db"), "");
       const { environment, events, plugins, retired } =
         createTestServerMoveEnvironment(harness);
       const coordinator = createServerMoveCoordinator(environment);
@@ -380,7 +380,7 @@ describe("server move coordinator", () => {
         mode: "direct",
         connectHandle: null,
       });
-      expect(moved?.oldCopyEntries).toEqual(["auth-secret", "bb.db"]);
+      expect(moved?.oldCopyEntries).toEqual(["auth-secret", "pult.db"]);
       expect(JSON.parse(await readFile(config.path, "utf8"))).toEqual({
         config: { BB_LOG_LEVEL: "debug" },
         serverUrl: DIRECT_URL,

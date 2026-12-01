@@ -132,7 +132,7 @@ describe("server moved targets", () => {
 describe("old copy entries", () => {
   it("keeps the daemon's config and env and passes the lock file schema", () => {
     const entries = listOldCopyEntries([
-      { path: "bb.db" },
+      { path: "pult.db" },
       { path: "config.json" },
       { path: "env.json" },
       { path: "attachments" },
@@ -142,9 +142,9 @@ describe("old copy entries", () => {
 
     expect(entries).toEqual([
       "attachments",
-      "bb.db",
       "plugins/tasks/data.db",
       "plugins/tasks/secrets",
+      "pult.db",
     ]);
     expect(
       serverMovedFileSchema.parse({

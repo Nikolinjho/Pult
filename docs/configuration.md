@@ -1205,7 +1205,7 @@ either way.
   `experimental_useExperiment("skipFocusedThreadNotifications")` and follows a
   toggle live.
 
-- `walCheckpointWorker` (on for early adopters) moves SQLite WAL checkpoints for `bb.db` and plugin
+- `walCheckpointWorker` (on for early adopters) moves SQLite WAL checkpoints for `pult.db` and plugin
   `data.db` files off the server's main thread. A background worker thread
   opens its own connection to each database and runs `wal_checkpoint(PASSIVE)`
   every 100 ms, and right away again while the WAL holds 4,096 frames or more
@@ -1567,7 +1567,7 @@ to restore it to the active list.
 
 Remote access makes this server reachable at `https://<handle>.getbb.app` once
 it is signed in to a getbb.app account. The builtin bb account plugin holds the
-server credential in its plugin KV (in `bb.db`); the builtin connect plugin
+server credential in its plugin KV (in `pult.db`); the builtin connect plugin
 holds the tunnel while the server runs. See the `bb-account` skill for signing
 in and the `share-server-links` skill for `bb connect` and port shares.
 

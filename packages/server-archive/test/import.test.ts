@@ -89,7 +89,7 @@ async function stageImport(): Promise<{
   manifest: ServerArchiveManifest;
 }> {
   const sourceDataDir = await makeTempDir();
-  await writeDataFile(sourceDataDir, "bb.db", "server database");
+  await writeDataFile(sourceDataDir, "pult.db", "server database");
   await writeDataFile(
     sourceDataDir,
     "config.json",
@@ -228,20 +228,20 @@ describe("installImportedServerFiles and removeImportedServerFiles", () => {
     expect([...result.importedEntries].sort()).toEqual([
       "attachments/thr_1/image.png",
       "auth-secret",
-      "bb.db",
       "config.json",
       "env.json",
       "plugins/docs/data.db",
       "plugins/docs/secrets/token",
+      "pult.db",
       "skills/review/SKILL.md",
     ]);
-    expect(result.importedEntries.at(-1)).toBe("bb.db");
+    expect(result.importedEntries.at(-1)).toBe("pult.db");
     expect([...result.backups].sort()).toEqual([
       "config.json",
       "env.json",
       "skills/review/SKILL.md",
     ]);
-    expect(await readDataFile(dataDir, "bb.db")).toBe("server database");
+    expect(await readDataFile(dataDir, "pult.db")).toBe("server database");
     expect(await readDataFile(dataDir, "skills/review/SKILL.md")).toBe(
       "imported skill",
     );
@@ -279,7 +279,7 @@ describe("installImportedServerFiles and removeImportedServerFiles", () => {
       ),
     ).toBe(originalConfig);
 
-    await writeDataFile(dataDir, "bb.db-wal", "pending server wal");
+    await writeDataFile(dataDir, "pult.db-wal", "pending server wal");
     await removeImportedServerFiles({
       dataDir,
       importedEntries: result.importedEntries,
@@ -309,8 +309,8 @@ describe("installImportedServerFiles and removeImportedServerFiles", () => {
   it("refuses to import over existing server data without touching the target", async () => {
     const { stagingDir, manifest } = await stageImport();
     for (const existing of [
-      "bb.db",
-      "bb.db-wal",
+      "pult.db",
+      "pult.db-wal",
       SERVER_IMPORT_BACKUP_DIR_NAME,
     ]) {
       const dataDir = await createTargetDataDir();
@@ -356,7 +356,7 @@ describe("installImportedServerFiles and removeImportedServerFiles", () => {
     );
 
     expect(await readdir(outside)).toEqual([]);
-    expect(await readdir(dataDir)).not.toContain("bb.db");
+    expect(await readdir(dataDir)).not.toContain("pult.db");
   });
 
   it("rejects an invalid imported config before changing the target", async () => {
@@ -476,7 +476,7 @@ describe("server-owned allowlist on import", () => {
 
   it.each([
     ...HOST_OWNED_FIXTURE_PATHS,
-    "bb.db/nested",
+    "pult.db/nested",
     "plugins/docs",
     "plugins/docs/host-data",
   ])(
@@ -521,17 +521,17 @@ describe("server-owned allowlist on import", () => {
 
   it("refuses to remove host-owned entries", async () => {
     const dataDir = await createTargetDataDir();
-    await writeDataFile(dataDir, "bb.db", "imported database");
+    await writeDataFile(dataDir, "pult.db", "imported database");
 
     await expectArchiveError(
       removeImportedServerFiles({
         dataDir,
-        importedEntries: ["bb.db", "auth.json"],
+        importedEntries: ["pult.db", "auth.json"],
       }),
       "unsafe_entry",
     );
 
-    expect(await readDataFile(dataDir, "bb.db")).toBe("imported database");
+    expect(await readDataFile(dataDir, "pult.db")).toBe("imported database");
     expect(await readDataFile(dataDir, "auth.json")).toBe("{}");
   });
 });
@@ -594,7 +594,7 @@ describe("discardImportBackups", () => {
       localServerUrl: null,
     });
 
-    expect(result.importedEntries).toContain("bb.db");
+    expect(result.importedEntries).toContain("pult.db");
   });
 });
 
@@ -602,7 +602,7 @@ describe("archiveExistingServerData", () => {
   it("renames the data directory with a local timestamp suffix and avoids collisions", async () => {
     const parent = await makeTempDir();
     const dataDir = path.join(parent, ".bb");
-    await writeDataFile(dataDir, "bb.db", "standalone");
+    await writeDataFile(dataDir, "pult.db", "standalone");
     const now = new Date(2026, 8, 15, 9, 5, 7).getTime();
 
     const archivedPath = await archiveExistingServerData({
@@ -611,19 +611,19 @@ describe("archiveExistingServerData", () => {
     });
 
     expect(archivedPath).toBe(`${dataDir}.before-move-20260915-090507`);
-    expect(await readDataFile(archivedPath, "bb.db")).toBe("standalone");
+    expect(await readDataFile(archivedPath, "pult.db")).toBe("standalone");
     expect(await readdir(parent)).toEqual([".bb.before-move-20260915-090507"]);
 
-    await writeDataFile(dataDir, "bb.db", "second standalone");
+    await writeDataFile(dataDir, "pult.db", "second standalone");
     const secondArchivedPath = await archiveExistingServerData({
       dataDir,
       now,
     });
 
     expect(secondArchivedPath).toBe(`${dataDir}.before-move-20260915-090507-2`);
-    expect(await readDataFile(secondArchivedPath, "bb.db")).toBe(
+    expect(await readDataFile(secondArchivedPath, "pult.db")).toBe(
       "second standalone",
     );
-    expect(await readDataFile(archivedPath, "bb.db")).toBe("standalone");
+    expect(await readDataFile(archivedPath, "pult.db")).toBe("standalone");
   });
 });

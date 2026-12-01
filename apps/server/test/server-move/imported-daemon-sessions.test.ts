@@ -34,7 +34,7 @@ const MANUAL_IMPORT: ServerImportFile = {
   sourceServerHostId: null,
   targetHostId: null,
   serverUrl: null,
-  importedEntries: ["bb.db"],
+  importedEntries: ["pult.db"],
   createdAt: 1,
   fixupsAppliedAt: null,
 };

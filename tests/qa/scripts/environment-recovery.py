@@ -100,7 +100,7 @@ def wait_for(predicate, timeout=120):
 
 
 def database():
-    db = sqlite3.connect(f"file:{DATA / 'bb.db'}?mode=rw", uri=True)
+    db = sqlite3.connect(f"file:{DATA / 'pult.db'}?mode=rw", uri=True)
     db.row_factory = sqlite3.Row
     return db
 

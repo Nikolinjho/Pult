@@ -62,7 +62,7 @@ async function stageImport(): Promise<{
   manifest: ServerArchiveManifest;
 }> {
   const sourceDataDir = await makeTempDir();
-  await writeDataFile(sourceDataDir, "bb.db", "server database");
+  await writeDataFile(sourceDataDir, "pult.db", "server database");
   await writeDataFile(
     sourceDataDir,
     "config.json",
@@ -164,11 +164,11 @@ describe("installImportedServerFiles managed file locks", () => {
     expect(configWhileLocked).toEqual({
       config: { BB_APP_URL: "https://target.example" },
     });
-    expect(entriesWhileLocked).not.toContain("bb.db");
+    expect(entriesWhileLocked).not.toContain("pult.db");
     expect(await readDataJson(dataDir, "config.json")).toEqual({
       config: { BB_APP_URL: "https://changed.example", BB_LOG_LEVEL: "info" },
     });
-    expect(await readdir(dataDir)).toContain("bb.db");
+    expect(await readdir(dataDir)).toContain("pult.db");
   });
 
   it("waits for another bb command's env.json lock and merges what that command wrote", async () => {
@@ -208,10 +208,10 @@ describe("installImportedServerFiles managed file locks", () => {
     expect(firstOutcome).toBe("waiting on the lock");
     expect(envWhileLocked).toEqual({ env: { TARGET_ONLY: "1" } });
     expect(configWhileLocked).toEqual({ config: { BB_LOG_LEVEL: "info" } });
-    expect(entriesWhileLocked).not.toContain("bb.db");
+    expect(entriesWhileLocked).not.toContain("pult.db");
     expect(await readDataJson(dataDir, "env.json")).toEqual({
       env: { SOURCE_ONLY: "1", TARGET_ONLY: "2" },
     });
-    expect(await readdir(dataDir)).toContain("bb.db");
+    expect(await readdir(dataDir)).toContain("pult.db");
   });
 });

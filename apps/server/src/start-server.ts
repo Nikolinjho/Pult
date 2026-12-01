@@ -14,6 +14,7 @@ import {
   setAppSettings,
 } from "@bb/db";
 import { initDb } from "./db.js";
+import { assertServerDatabaseSelection } from "./database-selection.js";
 import { createApp } from "./server.js";
 import { PendingInteractionLifecycle } from "./services/interactions/pending-interactions.js";
 import { createMachineAuthService } from "./services/machine-auth.js";
@@ -111,6 +112,10 @@ export function startServerPlugins(
 
 export async function runServer(serverConfig: ServerConfig): Promise<void> {
   assertLocalBindHost(serverConfig.BB_SERVER_BIND_HOST);
+  assertServerDatabaseSelection(
+    serverConfig.BB_DATA_DIR,
+    serverConfig.databasePath,
+  );
   const logger = createLogger({
     component: "server",
     dataDir: serverConfig.BB_DATA_DIR,

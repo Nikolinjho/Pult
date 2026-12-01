@@ -72,7 +72,7 @@ async function buildArchive(
 ): Promise<string> {
   const sourceDataDir = await makeTempDir("bb-cli-server-source-");
   const files = [
-    { archivePath: "bb.db", body: "sqlite database" },
+    { archivePath: "pult.db", body: "sqlite database" },
     {
       archivePath: "config.json",
       body: JSON.stringify({ config: { BB_LOG_LEVEL: "debug" } }),
@@ -190,7 +190,7 @@ function movedLock(overrides: Partial<ServerMovedFile> = {}): ServerMovedFile {
     serverUrl: "https://me.getbb.app",
     mode: "connect",
     connectHandle: "me",
-    oldCopyEntries: ["bb.db", "attachments", "plugins/tasks/data.db"],
+    oldCopyEntries: ["pult.db", "attachments", "plugins/tasks/data.db"],
     ...overrides,
   };
 }
@@ -246,7 +246,7 @@ describe("bb server import", () => {
       register,
     );
 
-    expect(await readFile(join(dataDir, "bb.db"), "utf8")).toBe(
+    expect(await readFile(join(dataDir, "pult.db"), "utf8")).toBe(
       "sqlite database",
     );
     expect(
@@ -269,7 +269,7 @@ describe("bb server import", () => {
       targetHostId: null,
       serverUrl: null,
       importedEntries: expect.arrayContaining([
-        "bb.db",
+        "pult.db",
         "config.json",
         "auth-secret",
         "attachments/thr_1/image.png",
@@ -323,7 +323,7 @@ describe("bb server import", () => {
 
   it("refuses a data directory that already has a server database", async () => {
     const dataDir = join(await makeDataDirParent(), "bb-data");
-    await writeDataFile(dataDir, "bb.db", "existing server");
+    await writeDataFile(dataDir, "pult.db", "existing server");
 
     await expect(
       runCommand(
@@ -333,9 +333,9 @@ describe("bb server import", () => {
     ).rejects.toThrow("process.exit:1");
 
     expect(collectLogPayloads(vi.mocked(console.error))[0]).toBe(
-      `Error: ${dataDir} already has a Pult server database (bb.db). Import into a data directory without a server, such as --data-dir ~/.bb-imported.`,
+      `Error: ${dataDir} already has a Pult server database (pult.db). Import into a data directory without a server, such as --data-dir ~/.bb-imported.`,
     );
-    expect(await readFile(join(dataDir, "bb.db"), "utf8")).toBe(
+    expect(await readFile(join(dataDir, "pult.db"), "utf8")).toBe(
       "existing server",
     );
     expect(await readServerImportFile(dataDir)).toBeNull();
@@ -366,7 +366,7 @@ describe("bb server import", () => {
     expect(collectLogPayloads(vi.mocked(console.error))[0]).toBe(
       `Error: bb is running from ${dataDir} (pid ${String(process.pid)}). Stop it with bb-app stop or quit the desktop app, then try again.`,
     );
-    await expect(stat(join(dataDir, "bb.db"))).rejects.toThrow();
+    await expect(stat(join(dataDir, "pult.db"))).rejects.toThrow();
   });
 
   it("imports past a stale runtime record whose process has exited", async () => {
@@ -453,7 +453,7 @@ describe("bb server import", () => {
       (program) => registerServerCommands(program, () => "http://server", true),
     );
 
-    expect(await readFile(join(dataDir, "bb.db"))).toBeInstanceOf(Buffer);
+    expect(await readFile(join(dataDir, "pult.db"))).toBeInstanceOf(Buffer);
     expect(collectLogPayloads(vi.mocked(console.log)).join("\n")).toContain(
       "Pult.app",
     );
@@ -487,7 +487,7 @@ describe("bb server import", () => {
       "server-import-backup/config.json",
       JSON.stringify({ config: { BB_APP_URL: "https://desktop.ts.net" } }),
     );
-    await writeDataFile(dataDir, "bb.db", "interrupted import database");
+    await writeDataFile(dataDir, "pult.db", "interrupted import database");
     await writeDataFile(
       dataDir,
       "skills/interrupted/SKILL.md",
@@ -498,7 +498,7 @@ describe("bb server import", () => {
       "server-import-journal.json",
       JSON.stringify({
         version: 1,
-        entries: ["skills/interrupted/SKILL.md", "config.json", "bb.db"],
+        entries: ["skills/interrupted/SKILL.md", "config.json", "pult.db"],
         preexistingEntries: ["config.json"],
       }),
     );
@@ -508,17 +508,17 @@ describe("bb server import", () => {
       register,
     );
 
-    expect(await readFile(join(dataDir, "bb.db"), "utf8")).toBe(
+    expect(await readFile(join(dataDir, "pult.db"), "utf8")).toBe(
       "sqlite database",
     );
     expect((await readdir(dataDir)).sort()).toEqual([
       ".config.json.lock",
       "attachments",
       "auth-secret",
-      "bb.db",
       "config.json",
       "host-id",
       "plugins",
+      "pult.db",
       "server-connect-hold.json",
       "server-import.json",
     ]);
@@ -529,7 +529,7 @@ describe("bb server import", () => {
     });
     expect(await readServerImportFile(dataDir)).toMatchObject({
       kind: "manual",
-      importedEntries: expect.arrayContaining(["bb.db", "config.json"]),
+      importedEntries: expect.arrayContaining(["pult.db", "config.json"]),
     });
     expect(collectLogPayloads(vi.mocked(console.log))[0]).toBe(
       `Rolled back an interrupted import in ${dataDir}.`,
@@ -538,8 +538,8 @@ describe("bb server import", () => {
 
   it("refuses to import over a finished import whose journal was left behind", async () => {
     const dataDir = join(await makeDataDirParent(), "bb-data");
-    const importedEntries = ["attachments/thr_1/image.png", "bb.db"];
-    await writeDataFile(dataDir, "bb.db", "imported database");
+    const importedEntries = ["attachments/thr_1/image.png", "pult.db"];
+    await writeDataFile(dataDir, "pult.db", "imported database");
     await writeDataFile(dataDir, "attachments/thr_1/image.png", "imported png");
     await writeDataFile(
       dataDir,
@@ -577,9 +577,9 @@ describe("bb server import", () => {
     ).rejects.toThrow("process.exit:1");
 
     expect(collectLogPayloads(vi.mocked(console.error))[0]).toBe(
-      `Error: ${dataDir} already has a Pult server database (bb.db). Import into a data directory without a server, such as --data-dir ~/.bb-imported.`,
+      `Error: ${dataDir} already has a Pult server database (pult.db). Import into a data directory without a server, such as --data-dir ~/.bb-imported.`,
     );
-    expect(await readFile(join(dataDir, "bb.db"), "utf8")).toBe(
+    expect(await readFile(join(dataDir, "pult.db"), "utf8")).toBe(
       "imported database",
     );
     expect(
@@ -619,7 +619,7 @@ describe("bb server import", () => {
 
   it("refuses an archive that carries host-owned files", async () => {
     const hostileArchive = await writeCraftedArchive([
-      { path: "bb.db", body: "sqlite database" },
+      { path: "pult.db", body: "sqlite database" },
       { path: "host-id", body: "host-attacker" },
     ]);
     const parent = await makeDataDirParent();
@@ -950,14 +950,14 @@ describe("bb server unlock", () => {
 
   it("warns, confirms, and removes the lock", async () => {
     const dataDir = await makeTempDir("bb-cli-server-lock-");
-    await writeDataFile(dataDir, "bb.db", "old server");
+    await writeDataFile(dataDir, "pult.db", "old server");
     await writeServerMovedFile(dataDir, movedLock());
     readlineMocks.question.mockResolvedValue("yes");
 
     await runCommand(["server", "unlock", "--data-dir", dataDir], register);
 
     expect(await readServerMovedFile(dataDir)).toBeNull();
-    expect(await readFile(join(dataDir, "bb.db"), "utf8")).toBe("old server");
+    expect(await readFile(join(dataDir, "pult.db"), "utf8")).toBe("old server");
     const warnings = collectLogPayloads(vi.mocked(console.error));
     expect(warnings[0]).toMatch(
       /^This Pult server moved to desktop \(https:\/\/me\.getbb\.app\) on /u,
@@ -1138,7 +1138,7 @@ describe("bb server allow-connect", () => {
 
   it("warns, confirms, and removes the bb connect hold", async () => {
     const dataDir = await makeTempDir("bb-cli-server-hold-");
-    await writeDataFile(dataDir, "bb.db", "imported server");
+    await writeDataFile(dataDir, "pult.db", "imported server");
     await writeServerConnectHoldFile(dataDir, hold());
     readlineMocks.question.mockResolvedValue("yes");
 
@@ -1148,7 +1148,7 @@ describe("bb server allow-connect", () => {
     );
 
     expect(await readServerConnectHoldFile(dataDir)).toBeNull();
-    expect(await readFile(join(dataDir, "bb.db"), "utf8")).toBe(
+    expect(await readFile(join(dataDir, "pult.db"), "utf8")).toBe(
       "imported server",
     );
     expect(collectLogPayloads(vi.mocked(console.error))).toEqual([
@@ -1213,9 +1213,9 @@ describe("bb server delete-old-copy", () => {
   it("deletes the listed server entries and sidecars but keeps the lock and host-owned files", async () => {
     const dataDir = await makeTempDir("bb-cli-server-old-copy-");
     for (const path of [
-      "bb.db",
-      "bb.db-wal",
-      "bb.db-shm",
+      "pult.db",
+      "pult.db-wal",
+      "pult.db-shm",
       "attachments/thr_1/image.png",
       "plugins/tasks/data.db",
       "plugins/tasks/data.db-wal",
@@ -1232,7 +1232,7 @@ describe("bb server delete-old-copy", () => {
       dataDir,
       movedLock({
         oldCopyEntries: [
-          "bb.db",
+          "pult.db",
           "attachments",
           "plugins/tasks/data.db",
           "config.json",
@@ -1272,14 +1272,14 @@ describe("bb server delete-old-copy", () => {
 
   it("reports that there is no old copy when the data directory is not locked", async () => {
     const dataDir = await makeTempDir("bb-cli-server-old-copy-");
-    await writeDataFile(dataDir, "bb.db", "this machine's server");
+    await writeDataFile(dataDir, "pult.db", "this machine's server");
 
     await runCommand(
       ["server", "delete-old-copy", "--data-dir", dataDir, "--yes"],
       register,
     );
 
-    expect(await readFile(join(dataDir, "bb.db"), "utf8")).toBe(
+    expect(await readFile(join(dataDir, "pult.db"), "utf8")).toBe(
       "this machine's server",
     );
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
@@ -1307,7 +1307,7 @@ describe("bb server delete-old-copy", () => {
 
   it("keeps everything when the confirmation is declined", async () => {
     const dataDir = await makeTempDir("bb-cli-server-old-copy-");
-    await writeDataFile(dataDir, "bb.db", "old server");
+    await writeDataFile(dataDir, "pult.db", "old server");
     await writeServerMovedFile(dataDir, movedLock());
     readlineMocks.question.mockResolvedValue("n");
 
@@ -1316,7 +1316,7 @@ describe("bb server delete-old-copy", () => {
       register,
     );
 
-    expect(await readFile(join(dataDir, "bb.db"), "utf8")).toBe("old server");
+    expect(await readFile(join(dataDir, "pult.db"), "utf8")).toBe("old server");
     expect((await readServerMovedFile(dataDir))?.oldCopyEntries).toEqual(
       movedLock().oldCopyEntries,
     );

@@ -182,7 +182,7 @@ export interface PluginKvStorage {
 }
 
 export interface PluginStorage {
-  /** Namespaced JSON key-value rows in bb.db; values ≤256KB each. */
+  /** Namespaced JSON key-value rows in pult.db; values ≤256KB each. */
   kv: PluginKvStorage;
   /**
    * The plugin's own SQLite database at <dataDir>/plugins/<id>/data.db — the
@@ -1997,7 +1997,7 @@ export interface PluginServerApi {
   readonly loopbackBaseUrl: string;
 
   /**
-   * This server's data directory — the one holding `config.json`, `bb.db` and
+   * This server's data directory — the one holding `config.json`, `pult.db` and
    * `plugins/<id>/`. A plugin cannot compute it: a dev server derives it from
    * its repo root and instance id, so a plugin that guesses `~/.bb` reads the
    * production file while the dev server reads another one.

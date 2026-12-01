@@ -280,7 +280,7 @@ describe("server move routes", () => {
         archivePath: downloaded,
         destinationDir: await makeTempDir(),
       });
-      expect(manifest.entries.map((entry) => entry.path)).toContain("bb.db");
+      expect(manifest.entries.map((entry) => entry.path)).toContain("pult.db");
 
       releasePrepare.resolve();
       await expect
@@ -394,10 +394,10 @@ describe("server move routes", () => {
           method: "DELETE",
           headers: machine,
         }),
-        harness.app.request(
-          `${API}/hosts/${OLD}/old-server-copy/delete-jobs`,
-          { method: "POST", headers: machine },
-        ),
+        harness.app.request(`${API}/hosts/${OLD}/old-server-copy/delete-jobs`, {
+          method: "POST",
+          headers: machine,
+        }),
       ]);
       for (const response of responses) {
         expect(response.status).toBe(403);
@@ -507,7 +507,7 @@ describe("server move routes", () => {
         sourceDataDir: harness.config.dataDir,
         sourceServerHostId: OLD,
       });
-      expect(manifest.entries.map((entry) => entry.path)).toContain("bb.db");
+      expect(manifest.entries.map((entry) => entry.path)).toContain("pult.db");
       await expect
         .poll(
           async () =>

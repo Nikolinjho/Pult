@@ -146,7 +146,7 @@ async function lockDataDir(harness: TestAppHarness): Promise<void> {
     serverUrl: DIRECT_URL,
     mode: "direct",
     connectHandle: null,
-    oldCopyEntries: ["bb.db"],
+    oldCopyEntries: ["pult.db"],
   });
 }
 

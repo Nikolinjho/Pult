@@ -1,3 +1,4 @@
+import { PULT_DATABASE_FILE_NAME } from "@bb/config/runtime";
 import Database from "better-sqlite3";
 import { resolve } from "node:path";
 import { performance } from "node:perf_hooks";
@@ -418,7 +419,7 @@ function instrumentSqliteClient(
 }
 
 export function createConnection(
-  source: string | Buffer = "bb.db",
+  source: string | Buffer = PULT_DATABASE_FILE_NAME,
   options: CreateConnectionOptions = {},
 ) {
   const sqlite = new Database(source);

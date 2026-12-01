@@ -1,3 +1,7 @@
+import {
+  PULT_DATABASE_FILE_NAME,
+  PULT_DATABASE_FILE_NAMES,
+} from "@bb/config/runtime";
 import { randomBytes } from "node:crypto";
 import {
   copyFile,
@@ -38,8 +42,8 @@ export const SERVER_IMPORT_BACKUP_DIR_NAME = "server-import-backup";
 
 const MANAGED_CONFIG_PATH = "config.json";
 const MANAGED_ENV_PATH = "env.json";
-const SERVER_DATABASE_PATH = "bb.db";
-const SERVER_DATABASE_PATHS = ["bb.db", "bb.db-wal", "bb.db-shm"] as const;
+const SERVER_DATABASE_PATH = PULT_DATABASE_FILE_NAME;
+const SERVER_DATABASE_PATHS = PULT_DATABASE_FILE_NAMES;
 const SQLITE_SIDECAR_SUFFIXES = ["-wal", "-shm", "-journal"] as const;
 const MAX_ARCHIVE_NAME_ATTEMPTS = 100;
 

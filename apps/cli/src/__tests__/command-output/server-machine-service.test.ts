@@ -68,7 +68,7 @@ function movedLock(): ServerMovedFile {
     serverUrl: "https://me.getbb.app",
     mode: "connect",
     connectHandle: "me",
-    oldCopyEntries: ["bb.db"],
+    oldCopyEntries: ["pult.db"],
   };
 }
 

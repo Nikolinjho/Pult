@@ -38,7 +38,7 @@ const PLANNED_ENTRIES = [
   "skills/review/SKILL.md",
   "config.json",
   "env.json",
-  "bb.db",
+  "pult.db",
 ];
 const PREEXISTING_ENTRIES = [
   "skills/review/SKILL.md",
@@ -58,7 +58,7 @@ async function stageImport(): Promise<{
   manifest: ServerArchiveManifest;
 }> {
   const sourceDataDir = await makeTempDir();
-  await writeDataFile(sourceDataDir, "bb.db", "server database");
+  await writeDataFile(sourceDataDir, "pult.db", "server database");
   await writeDataFile(
     sourceDataDir,
     "config.json",
@@ -170,7 +170,7 @@ describe("server import journal", () => {
       manifest,
       localServerUrl: "http://127.0.0.1:39886",
     });
-    await writeDataFile(dataDir, "bb.db-wal", "pending server wal");
+    await writeDataFile(dataDir, "pult.db-wal", "pending server wal");
 
     const rolledBack = await rollBackServerImport(dataDir);
 
@@ -204,7 +204,7 @@ describe("server import journal", () => {
     expect(await rollBackServerImport(dataDir)).toBeNull();
 
     expect(await readServerImportJournalFile(dataDir)).toBeNull();
-    expect(await readDataFile(dataDir, "bb.db")).toBe("server database");
+    expect(await readDataFile(dataDir, "pult.db")).toBe("server database");
     expect(await readDataFile(dataDir, "auth-secret")).toBe("secret");
     expect(await readDataFile(dataDir, "skills/review/SKILL.md")).toBe(
       "imported skill",
@@ -226,7 +226,7 @@ describe("server import journal", () => {
     await writeServerImportFile(
       dataDir,
       manualImportMarker(
-        installed.importedEntries.filter((entry) => entry !== "bb.db"),
+        installed.importedEntries.filter((entry) => entry !== "pult.db"),
       ),
     );
 
@@ -234,7 +234,7 @@ describe("server import journal", () => {
       PLANNED_ENTRIES,
     );
 
-    expect(await readdir(dataDir)).not.toContain("bb.db");
+    expect(await readdir(dataDir)).not.toContain("pult.db");
     expect(await readDataFile(dataDir, "skills/review/SKILL.md")).toBe(
       "target skill",
     );
@@ -256,7 +256,7 @@ describe("server import journal", () => {
     expect((await rollBackServerImport(dataDir))?.entries).toEqual(
       PLANNED_ENTRIES,
     );
-    expect(await readdir(dataDir)).not.toContain("bb.db");
+    expect(await readdir(dataDir)).not.toContain("pult.db");
   });
 
   it("rolls back an install interrupted partway without touching entries it never reached", async () => {
@@ -315,7 +315,7 @@ describe("server import journal", () => {
       SERVER_IMPORT_JOURNAL_FILE_NAME,
       JSON.stringify({
         version: 1,
-        entries: ["bb.db"],
+        entries: ["pult.db"],
         preexistingEntries: [],
       }),
     );
@@ -334,7 +334,7 @@ describe("server import journal", () => {
     expect(error instanceof ServerArchiveError ? error.code : null).toBe(
       "server_data_exists",
     );
-    expect(await readdir(dataDir)).not.toContain("bb.db");
+    expect(await readdir(dataDir)).not.toContain("pult.db");
     expect(await readdir(dataDir)).not.toContain(SERVER_IMPORT_BACKUP_DIR_NAME);
   });
 });

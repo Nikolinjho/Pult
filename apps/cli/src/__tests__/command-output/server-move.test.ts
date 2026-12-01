@@ -752,7 +752,7 @@ describe("bb server move status and cancel", () => {
         statusResponse(
           moveStatus("preparing", {
             "stop-work": step("stop-work", "done"),
-            export: step("export", "running", "Snapshotting bb.db"),
+            export: step("export", "running", "Snapshotting pult.db"),
           }),
         ),
       ),
@@ -764,7 +764,7 @@ describe("bb server move status and cancel", () => {
     expect(payloads[0]).toBe("Moving the Pult server to desktop (preparing)");
     expect(payloads).toContain("  done     Stop running work");
     expect(payloads).toContain(
-      "  running  Export server data: Snapshotting bb.db",
+      "  running  Export server data: Snapshotting pult.db",
     );
     expect(payloads).toContain("  pending  Switch machines over");
     expect(payloads.at(-1)).toBe("Cancel it with pult server move cancel.");

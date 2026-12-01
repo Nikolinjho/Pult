@@ -1609,7 +1609,7 @@ Docs: `backend-foundation.md`.
 
 **Audit before stabilizing.** Decide whether the remaining community readers
 need a bare path or named read-only accessors for the bb-managed files they
-migrate from (several read core's `bb.db`, which needs its own SDK reads).
+migrate from (several read core's `pult.db`, which needs its own SDK reads).
 Retiring the member is a breaking change for them.
 
 ## `bb.storage.experimental_directory()`

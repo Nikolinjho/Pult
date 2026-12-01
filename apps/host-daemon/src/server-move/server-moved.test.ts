@@ -274,7 +274,7 @@ describe("ServerMoveService.handleServerMoved", () => {
       serverUrl: "http://studio.example.test:38886",
       mode: "direct",
       connectHandle: null,
-      oldCopyEntries: ["bb.db"],
+      oldCopyEntries: ["pult.db"],
     });
 
     await fixture.service.handleServerMoved({

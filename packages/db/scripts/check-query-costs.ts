@@ -317,9 +317,15 @@ function buildHistory(directory: string, size: WorldSize): HistoryFiles {
 
 function seedRealDatabaseCopy(directory: string, path: string): HistoryFiles {
   const databasePath = resolve(path);
-  if (databasePath === resolve(homedir(), ".bb", "bb.db")) {
+  if (
+    [
+      resolve(homedir(), ".bb", "bb.db"),
+      resolve(homedir(), ".bb", "pult.db"),
+      resolve(homedir(), ".local", "share", "pult", "pult.db"),
+    ].includes(databasePath)
+  ) {
     throw new Error(
-      "--db writes to the database; pass a copy made with VACUUM INTO, never ~/.bb/bb.db",
+      "--db writes to the database; pass a copy made with VACUUM INTO, never the live Pult database",
     );
   }
   const started = performance.now();

@@ -68,7 +68,7 @@ const server = createServer((request, response) => {
     return;
   }
   if (request.url === "/internal/server-move/pending") {
-    response.end(JSON.stringify({ moveId: importFile.moveId, verified: existsSync(join(dataDir, "bb.db")), message: null }));
+    response.end(JSON.stringify({ moveId: importFile.moveId, verified: existsSync(join(dataDir, "pult.db")), message: null }));
     return;
   }
   response.statusCode = 404;
@@ -197,7 +197,7 @@ interface SourceServer {
 
 async function createSourceServer(root: string): Promise<SourceServer> {
   const sourceDir = join(root, "source-data");
-  await writeFileWithDirs(join(sourceDir, "bb.db"), "sqlite database bytes");
+  await writeFileWithDirs(join(sourceDir, "pult.db"), "sqlite database bytes");
   await writeFileWithDirs(
     join(sourceDir, "config.json"),
     JSON.stringify({
@@ -218,7 +218,7 @@ async function createSourceServer(root: string): Promise<SourceServer> {
   const archive = await writeServerArchive({
     outPath: archivePath,
     files: [
-      "bb.db",
+      "pult.db",
       "config.json",
       "attachments/project/a.txt",
       "plugins/tasks/data.db",

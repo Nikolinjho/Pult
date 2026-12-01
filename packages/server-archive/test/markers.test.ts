@@ -31,7 +31,7 @@ const MOVED_FILE: ServerMovedFile = {
   serverUrl: "https://bb.example",
   mode: "connect",
   connectHandle: "sawyer",
-  oldCopyEntries: ["bb.db", "attachments", "plugins/docs/data.db"],
+  oldCopyEntries: ["pult.db", "attachments", "plugins/docs/data.db"],
 };
 
 const IMPORT_FILE: ServerImportFile = {
@@ -43,7 +43,7 @@ const IMPORT_FILE: ServerImportFile = {
   sourceServerHostId: "host-old",
   targetHostId: "host-new",
   serverUrl: null,
-  importedEntries: ["bb.db", "config.json"],
+  importedEntries: ["pult.db", "config.json"],
   createdAt: 1_757_000_000_000,
   fixupsAppliedAt: null,
 };

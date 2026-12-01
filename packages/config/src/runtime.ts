@@ -83,7 +83,12 @@ const BB_DEV_DATA_ROOT_DIR = ".bb-dev";
 export const BB_PROD_SERVER_PORT = 38886;
 export const BB_PROD_HOST_DAEMON_PORT = 38887;
 export const BB_LOOPBACK_HOST = "127.0.0.1";
-const BB_SQLITE_DATABASE_FILE_NAME = "bb.db";
+export const PULT_DATABASE_FILE_NAME = "pult.db";
+export const PULT_DATABASE_FILE_NAMES = [
+  PULT_DATABASE_FILE_NAME,
+  `${PULT_DATABASE_FILE_NAME}-wal`,
+  `${PULT_DATABASE_FILE_NAME}-shm`,
+] as const;
 
 const DEV_HASH_LENGTH = 12;
 const DEV_PORT_BUCKETS = 8_000;
@@ -272,7 +277,7 @@ export function resolveRuntimeDataDir(args: ResolveRuntimeDataDirArgs): string {
 export function resolveDataDirDatabasePath(
   args: ResolveDataDirDatabasePathArgs,
 ): string {
-  return join(args.dataDir, BB_SQLITE_DATABASE_FILE_NAME);
+  return join(args.dataDir, PULT_DATABASE_FILE_NAME);
 }
 
 export function parsePortValue(args: ParsePortValueArgs): number {

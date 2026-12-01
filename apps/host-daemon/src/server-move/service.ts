@@ -1,4 +1,8 @@
 import {
+  PULT_DATABASE_FILE_NAME,
+  PULT_DATABASE_FILE_NAMES,
+} from "@bb/config/runtime";
+import {
   hostToolchain,
   sanitizeInheritedChildProcessEnv,
 } from "@bb/process-utils";
@@ -142,10 +146,10 @@ const SESSION_CLOSE_POLL_INTERVAL_MS = 250;
 const PROBE_TIMEOUT_MS = 10_000;
 const PROGRESS_INTERVAL_MS = 1_000;
 const BB_APP_MAX_DOWNLOAD_BYTES = 2 * 1024 * 1024 * 1024;
-const SERVER_DATABASE_PATHS = ["bb.db", "bb.db-wal", "bb.db-shm"] as const;
+const SERVER_DATABASE_PATHS = PULT_DATABASE_FILE_NAMES;
 const HOST_ARTIFACT_DIGEST_FILE_NAME = "host-artifact.sha256";
 const STANDALONE_DATA_DIR_NAME = ".bb";
-const SERVER_DATABASE_FILE_NAME = "bb.db";
+const SERVER_DATABASE_FILE_NAME = PULT_DATABASE_FILE_NAME;
 const SERVER_MOVE_LOG_FILE_NAME = "server-move.log";
 const INSTALL_DAEMON_PID_FILE_NAME = "install-daemon.pid";
 const PENDING_SERVER_LOG_FILE_NAME = "server-move-pending-server.log";

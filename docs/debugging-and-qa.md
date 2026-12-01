@@ -9,7 +9,7 @@
 - `pnpm desktop:worktree` packages and launches it against this checkout's data directory and deterministic ports, the same instance `pnpm start:worktree` uses, with Electron's user-data directory at `$BB_DATA_DIR/desktop` (override with `BB_DESKTOP_USER_DATA_DIR`). Like `pnpm start:worktree`, it skips first-run setup unless `BB_SKIP_ONBOARDING=0`. It refuses to start when the server or host-daemon port is busy, so a stale server cannot answer for your build. It shows the dev Dock icon while running (`BB_DESKTOP_DEV_ICON=1`). Set `BB_DESKTOP_OPEN_DEVTOOLS=1` to open DevTools. Both desktop commands always repackage first; machines without a Developer ID identity produce unsigned artifacts.
 - The packaged app defaults to server/frontend `:38886`, host daemon `:38887`, data dir `~/.bb/`, and logs under `~/.bb/logs/`.
 - `bb-app` (including `pnpm start`), `bb-server`, and `bb-host-daemon` capture service stdout and stderr in `logs/server-stdio.log` and `logs/host-daemon-stdio.log` under the selected data directory. These append across restarts; a file over 10 MB is renamed to `<name>-stdio.1.log` (replacing the previous one) when its service starts. They hold early startup errors, crashes, and other output that bypasses the logger. Application log lines go only to the rotating `<component>.N.log` files, which keep the five newest per component; the logger skips its pretty console copy when stdout is a plain file, so `pnpm dev` terminals still show it. Service output is not forwarded to the launcher's terminal.
-- Entity IDs in URLs (`proj_*`, `thr_*`) are primary keys. Query them directly against the active data dir: `sqlite3 <data>/bb.db "SELECT * FROM threads WHERE id = 'thr_xxx';"`.
+- Entity IDs in URLs (`proj_*`, `thr_*`) are primary keys. Query them directly against the active data dir: `sqlite3 <data>/pult.db "SELECT * FROM threads WHERE id = 'thr_xxx';"`.
 - API routes are under `/api/v1/`, for example `GET /api/v1/threads/:id`. Use `curl` against the server API to isolate frontend issues from server behavior.
 - Use the CLI to inspect state: `pnpm bb thread show <id>`, `pnpm bb project list`, `pnpm bb status`. From source, use `pnpm bb:dev`.
 
@@ -28,6 +28,8 @@ fresh retry budget. A crashed find bar is dropped and recreated on the next
 find. To reproduce, attach to the main process with
 `BB_DESKTOP_ELECTRON_ARGS="--inspect=<port>"` and call
 `webContents.forcefullyCrashRenderer()` on a window.
+
+Для проверки пути базы без запуска сервера выполните `server/dist/index.js --print-storage-config` через Node из собранного приложения. Команда печатает JSON с `dataDir` и `databasePath`, не открывает SQLite и не запускает очистку. Упаковка и `scripts/reinstall-pult.mjs` проверяют, что сервер выбирает `pult.db`, на отдельном временном каталоге.
 
 ## Desktop Browser Tab Recovery
 
@@ -465,11 +467,11 @@ query-plan guard's rules for the tables the group lists in
 caller and a reason; an allowed finding no case reports is a warning. The
 workflow runs on pull requests that change these modules as well as
 `packages/db`. To time the cases against real data shapes, make a copy
-with `sqlite3 ~/.bb/bb.db "VACUUM INTO '/tmp/bb-copy.db'"` and run
+with `sqlite3 ~/.local/share/pult/pult.db "VACUUM INTO '/tmp/bb-copy.db'"` and run
 `pnpm --filter @bb/db check:query-costs --db /tmp/bb-copy.db`: it migrates the
 copy, seeds a world with 10,000 turns and 1,500-step long turns into it, and fails only on the ceiling, the
 plugin plan audit and the 5-second kill, since there is no second size to compare. The copy is written to;
-never point `--db` at `~/.bb/bb.db` (the check refuses), and never start a bb
+never point `--db` at `~/.local/share/pult/pult.db` (the check refuses), and never start a bb
 server on the copy.
 
 Both checks time single functions, so neither sees a request that calls a cheap
@@ -863,7 +865,7 @@ Compare runs on an idle machine; the numbers are wall-clock timings.
 ## Provider Corpus
 
 The provider corpus is a private set of real production threads extracted from
-a personal `~/.bb/bb.db`. It is the regression oracle for timeline projection:
+a personal `~/.local/share/pult/pult.db`. It is the regression oracle for timeline projection:
 every change must project the same rows and build timelines at the same speed.
 The corpus contains real prompts, code, and paths, so it is **never
 committed**; `.gitignore` blocks every `provider-corpus/` directory except the
@@ -985,8 +987,8 @@ that differ and deletes the copy afterwards. It starts no server, so it cannot
 take over the bb Connect tunnel. Without the variable the suite skips.
 
 ```bash
-BB_TIMELINE_HISTORY_DB=~/.bb/bb.db pnpm exec turbo run test:timeline-history --filter=@bb/server
-BB_TIMELINE_HISTORY_DB=~/.bb/bb.db BB_TIMELINE_HISTORY_THREADS=thr_a,thr_b \
+BB_TIMELINE_HISTORY_DB=~/.local/share/pult/pult.db pnpm exec turbo run test:timeline-history --filter=@bb/server
+BB_TIMELINE_HISTORY_DB=~/.local/share/pult/pult.db BB_TIMELINE_HISTORY_THREADS=thr_a,thr_b \
   pnpm exec turbo run test:timeline-history --filter=@bb/server
 ```
 
@@ -1279,7 +1281,7 @@ applied chunk.
    `inFlightWorkAtObservation` can name an unrelated long poll; compare
    `longestSynchronousWork` and its wall/CPU times with the profile instead.
    Measured synchronous work includes daemon WebSocket messages, timeline
-   builds, sweep steps, every transaction on bb.db (`db:transaction <mode>:`
+   builds, sweep steps, every transaction on pult.db (`db:transaction <mode>:`
    followed by the first write statement, or the first statement when it only
    reads), single statements that take at least 1 ms (`db:all`, `db:get`,
    `db:run`, `db:exec` with redacted SQL), and the synchronous part of each API

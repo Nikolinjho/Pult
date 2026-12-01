@@ -42,7 +42,7 @@ source, and every workflow worker attempt by its origin.
   remains until every lifecycle dependent finishes storage cleanup on its own
   host; failures are retried. Once its cleanup is done, a deleted thread is
   queued in `thread_purges`, and the `thread-purge` sweep removes its rows from
-  `bb.db` in small batches: 10 ms slices, resting nine times as long while a
+  `pult.db` in small batches: 10 ms slices, resting nine times as long while a
   client is connected or a thread is running, and as long otherwise. Each run
   stops after 30 seconds and the next pass carries on. The thread stays hidden
   throughout, and a restart resumes the queue.

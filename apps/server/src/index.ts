@@ -10,12 +10,6 @@ import { loadServerConfig } from "@bb/config/server";
 const serverConfig = loadServerConfig();
 const diagnosticsLogsDir = join(serverConfig.BB_DATA_DIR, "logs");
 
-installSafeProcessDiagnostics({
-  logsDir: diagnosticsLogsDir,
-  processName: "server",
-});
-installSocketTypeOfServiceGuard();
-
 function reportStartupFailure(error: unknown): void {
   try {
     writeSafeProcessDiagnosticReport({
@@ -33,6 +27,20 @@ function reportStartupFailure(error: unknown): void {
 }
 
 async function main(): Promise<void> {
+  if (process.argv.includes("--print-storage-config")) {
+    process.stdout.write(
+      `${JSON.stringify({
+        dataDir: serverConfig.BB_DATA_DIR,
+        databasePath: serverConfig.databasePath,
+      })}\n`,
+    );
+    return;
+  }
+  installSafeProcessDiagnostics({
+    logsDir: diagnosticsLogsDir,
+    processName: "server",
+  });
+  installSocketTypeOfServiceGuard();
   void hostToolchain.refresh();
   const serverModule = await import("./start-server.js");
   await serverModule.runServer(serverConfig);

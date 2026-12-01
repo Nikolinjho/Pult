@@ -1,3 +1,4 @@
+import { PULT_DATABASE_FILE_NAME } from "@bb/config/runtime";
 import Database from "better-sqlite3";
 import { mkdir, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -15,7 +16,7 @@ import {
 import type { ServerLogger } from "../../types.js";
 import { listOldCopyEntries } from "./switch.js";
 
-const SERVER_DATABASE_ARCHIVE_PATH = "bb.db";
+const SERVER_DATABASE_ARCHIVE_PATH = PULT_DATABASE_FILE_NAME;
 const SNAPSHOT_DIR_NAME = "snapshot";
 
 export interface ExportServerArchiveArgs {

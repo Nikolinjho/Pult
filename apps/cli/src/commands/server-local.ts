@@ -17,7 +17,11 @@ import {
   formatBbAppConfigPath,
   parseBbAppManagedConfig,
 } from "@bb/config/bb-app-managed-config";
-import { parseDataDirEnvValue, resolveProdDataDir } from "@bb/config/runtime";
+import {
+  PULT_DATABASE_FILE_NAME,
+  parseDataDirEnvValue,
+  resolveProdDataDir,
+} from "@bb/config/runtime";
 import { isProcessRunning } from "@bb/config/verified-process-stop";
 import { fetchServerHealth, serverHealthUrl } from "@bb/host-daemon-contract";
 import {
@@ -39,7 +43,7 @@ import {
 } from "@bb/server-archive";
 import { z } from "zod";
 
-const SERVER_DATABASE_FILE_NAME = "bb.db";
+const SERVER_DATABASE_FILE_NAME = PULT_DATABASE_FILE_NAME;
 const MOVED_DAEMON_CONFIG_KEYS: readonly string[] = [
   "serverUrl",
   "serverHeaders",

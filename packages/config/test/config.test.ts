@@ -309,7 +309,9 @@ describe("consumer-specific config", () => {
     expect(serverConfig.BB_PERF_DIAGNOSTICS).toBe(false);
     expect(serverConfig.BB_SERVER_PORT).toBe(4444);
     expect(serverConfig.BB_HOST_DAEMON_PORT).toBe(5555);
-    expect(serverConfig.databasePath).toBe(path.resolve("/tmp/bb-data/bb.db"));
+    expect(serverConfig.databasePath).toBe(
+      path.resolve("/tmp/bb-data/pult.db"),
+    );
     expect(serverConfig.BB_APP_URL).toBe("");
     expect(serverConfig.BB_APP_SURFACE).toBe("web");
     expect(serverConfig.BB_APP_VERSION).toBe("0.0.0-dev");
@@ -507,7 +509,7 @@ describe("consumer-specific config", () => {
     ).toThrow(/BB_SERVER_PORT/u);
   });
 
-  it("derives the database path from data dir without validating unrelated server env", () => {
+  it("выбирает pult.db в каталоге данных независимо от остальных настроек сервера", () => {
     const databaseConfig = loadDatabaseConfig({
       env: {
         BB_DATA_DIR: "/tmp/bb-data",
@@ -517,7 +519,7 @@ describe("consumer-specific config", () => {
     });
 
     expect(databaseConfig.databasePath).toBe(
-      path.resolve("/tmp/bb-data/bb.db"),
+      path.resolve("/tmp/bb-data/pult.db"),
     );
   });
 

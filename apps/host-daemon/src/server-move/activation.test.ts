@@ -236,7 +236,7 @@ describe("server_move.activate sequencing", () => {
       config: { BB_LOG_LEVEL: "info" },
       serverUrl: `http://127.0.0.1:${command.serverPort}`,
     });
-    expect(await exists(join(fixture.dataDir, "bb.db"))).toBe(true);
+    expect(await exists(join(fixture.dataDir, "pult.db"))).toBe(true);
     expect(fixture.shutdownRequests).toEqual([]);
   });
 
@@ -374,7 +374,7 @@ describe("server_move.activate sequencing", () => {
       false,
     );
     await expectMarkersRemoved(fixture);
-    expect(await exists(join(fixture.dataDir, "bb.db"))).toBe(true);
+    expect(await exists(join(fixture.dataDir, "pult.db"))).toBe(true);
     expect(await readFile(unitPath, "utf8")).toBe(unit);
     expect(fixture.commands).toEqual([]);
     expect(fixture.detachedRequests).toEqual([]);
@@ -444,7 +444,7 @@ describe("activation resume", () => {
       activationToken: "activation-token-0123456789",
       serverPort,
       bindHost: null,
-      importedEntries: ["bb.db"],
+      importedEntries: ["pult.db"],
       archivedServerData: null,
       pendingServer: { pid: 999_998, localServerUrl: "http://127.0.0.1:1" },
       preparedAt: 1,

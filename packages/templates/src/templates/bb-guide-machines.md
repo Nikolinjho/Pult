@@ -230,7 +230,7 @@ attachments, credentials, and plugin secrets. Keep the file private. It is
 unencrypted and saved with mode 0600. Export is also available through
 `sdk.experimental_server.export`.
 
-Import runs offline. Use a data directory without `bb.db` or a running server.
+Import runs offline. Use a data directory without `pult.db` or a running server.
 The default is `PULT_DATA_DIR` or `~/.local/share/pult`. Start Pult.app with `PULT_DATA_DIR` set to the restored
 directory. An archive made by a newer server requires that version or newer.
 Retrying an interrupted import rolls back the partial copy first.
