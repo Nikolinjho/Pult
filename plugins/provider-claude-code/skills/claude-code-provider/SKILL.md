@@ -10,9 +10,20 @@ with `pult plugin config provider-claude-code set <key> <value>`.
 
 - `subagentsDisabled` defaults to `false`. Enable with
   `pult plugin config provider-claude-code set subagentsDisabled true` to remove
-  native Agent, Task, and ListAgents tools from the model context. Changes
+  native Agent, Task, and ListAgents tools from the model context and disable
+  native Workflow, even when `workflowsDisabled` is `false`. Authorized
+  delegation uses Pult child threads: read `pult guide threads`, spawn with
+  `pult thread spawn --parent-self` and an explicit project and environment,
+  then coordinate with `pult thread tell` and `pult thread wait`. Choosing
+  Subagent-Driven execution already authorizes those child threads for that
+  work; do not ask again because Agent is hidden. The setting itself does not
+  authorize unsolicited delegation. Changes
   restart Claude before the next turn, preserving the conversation. A deny hook
   also blocks native delegation during an active turn after disabling it.
+- `workflowsDisabled` defaults to `false`. Enable with
+  `pult plugin config provider-claude-code set workflowsDisabled true` to
+  disable native Workflow independently. Workflow is available only when both
+  `subagentsDisabled` and `workflowsDisabled` are `false`.
 - `disable1MContext` defaults to `false`. Enable with
   `pult plugin config provider-claude-code set disable1MContext true` to set
   `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` (`0` when off). Changes restart the

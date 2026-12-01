@@ -254,7 +254,7 @@ change the host-daemon protocol.
 | -------------------------------- | ---------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PULT_APP_URL`                   | `pult-app config`                                    | Optional for remote use | Human-facing app URL used for generated links, allowed browser origins, and the allowed DNS hostname for requests. Leave empty for local-only use. Live when set with `pult-app config`.                                                                                                                                            |
 | `PULT_EXTERNAL_URL`              | `pult-app env`, or environment                       | Startup-only            | Internet-facing HTTPS base URL for generated public links; the fallback for `machineServerUrl`.                                                                                                                                                                                                                                     |
-| `PULT_MARKETPLACE_URL`           | `pult-app env`, or environment                       | Startup-only testing    | Manifest URL of the reserved `bb-community` marketplace. Default `https://getbb.app/marketplace/v2/marketplace.json` (falls back to v1 on 404); a custom URL is requested without fallback. Changes only `bb-community`.                                                                                                            |
+| `PULT_MARKETPLACE_URL`           | `pult-app env`, or environment                       | Startup-only testing    | Manifest URL of the reserved `pult-community` marketplace. Default `https://getbb.app/marketplace/v2/marketplace.json` (falls back to v1 on 404); a custom URL is requested without fallback. Changes only `pult-community`.                                                                                                            |
 | `PULT_SERVER_URL`                | `pult-app config`                                    | Remote CLI/host use     | Server targeted by the standalone `pult` CLI and `host-daemon` commands on this machine. Without it the CLI targets the running app recorded in `<data dir>/pult-app-runtime.json`, then `http://127.0.0.1:38986` under the desktop app or `http://127.0.0.1:38886` otherwise. It does not change where `npx pult-app` binds.       |
 | `PULT_SERVER_BIND_HOST`          | `pult-app env`, environment, or `--server-bind-host` | Startup-only            | Server listener host: `127.0.0.1` (default) or `0.0.0.0`. Not a `pult-app config` key. See [Startup Flags](#startup-flags).                                                                                                                                                                                                         |
 | `PULT_SERVER_PORT`               | `pult-app env`, environment, or `--server-port`      | Startup-only            | HTTP listener port. Defaults to `38886`.                                                                                                                                                                                                                                                                                            |
@@ -826,9 +826,9 @@ provider-backed thread's system prompt when a provider session starts:
 
 When both exist, the data-dir file comes first. An empty or whitespace-only
 file is treated as absent. A repository that still keeps its files in the
-legacy `.bb/` directory keeps working: every workspace reader (`AGENTS.md`,
+legacy `.pult/` directory keeps working: every workspace reader (`AGENTS.md`,
 `skills/`, `plugins.json`, `workflows/`) takes the `.pult/` entry and falls back
-to the legacy `.bb/` entry. `pult workspace migrate [path]` moves the directory
+to the legacy `.pult/` entry. `pult workspace migrate [path]` moves the directory
 to `.pult/`; it refuses when `.pult/` exists and does not stage the move in
 git. Pult injects these itself, so they apply to every provider;
 provider-native files such as a repo-root `AGENTS.md` or `CLAUDE.md` remain
@@ -955,7 +955,7 @@ changing them:
   the daemon and its bundled `pult` CLI through `PULT_SERVER_HEADERS` (a JSON
   string map) for enrollment, HTTP, WebSocket, and proxy requests.
 - `machineCredential` and `connectMachineId`: the legacy Pult connect form;
-  `machineCredential` is sent as the `x-bb-connect-machine` header.
+  `machineCredential` is sent as the `x-pult-connect-machine` header.
 
 These secret fields are omitted from `pult-app config list`.
 
@@ -1276,7 +1276,7 @@ Plugin state lives under the data dir:
                                    plugin-commands skill)
 ```
 
-Marketplace catalogs live in the Pult database. The reserved `bb-community`
+Marketplace catalogs live in the Pult database. The reserved `pult-community`
 marketplace comes from `PULT_MARKETPLACE_URL`. A `git:` marketplace reads
 `marketplace.json` from the repository root, or from the directory saved with
 `pult marketplace add --subdirectory <relative-path>`. The server checks installed
@@ -1324,15 +1324,16 @@ skills.
 
 ### Claude Code provider
 
-| Setting                      | Default | Effect                                                                                                                                                                                                                                                                  |
-| ---------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `subagentsDisabled`          | `false` | Removes native Agent, Task, and ListAgents tools from the model context. Changes restart Claude before the next turn, preserving the conversation.                                                                                                                      |
-| `disable1MContext`           | `false` | Sets `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` (`0` when off).                                                                                                                                                                                                                 |
-| `chromeEnabled`              | `false` | Starts Claude Code with `--chrome` for Claude in Chrome tools, which Pult otherwise leaves off even when the interactive `claude` CLI enables them; the host needs the extension and a claude.ai login (API-key sessions stay off).                                     |
-| `artifactsEnabled`           | `false` | Sets `CLAUDE_CODE_ARTIFACT=1` so Claude Code loads its Artifact tools (read, publish, and edit claude.ai artifacts), which it withholds from SDK sessions by default; when off, Pult leaves any inherited value alone. Claude may publish private pages without asking. |
-| `sandboxEnabled`             | `true`  | Runs Bash in Claude Code's sandbox in Accept Edits and Approve for me modes; `false` uses Claude Code's own approvals and sandbox settings.                                                                                                                             |
-| `fullAccessApprovalsEnabled` | `false` | Shows Claude Code's own prompts in Full Access (`permissions.ask` rules, PreToolUse hooks that answer `ask`, and built-in safety checks); `false` approves every request. Applies from the next turn without a restart.                                                 |
-| `commandDescriptionsEnabled` | `false` | Titles Bash command rows with Claude's short description of the command instead of the command itself; approval prompts and the expanded row still show the command. Takes effect from each thread's next message; existing rows keep their titles.                     |
+| Setting                      | Default | Effect                                                                                                                                                                                                                                                                   |
+| ---------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `subagentsDisabled`          | `false` | Removes native Agent, Task, and ListAgents tools and disables native Workflow regardless of `workflowsDisabled`. Instructs Claude to use Pult child threads for authorized delegation, including Subagent-Driven execution choices, without asking for permission again. |
+| `workflowsDisabled`          | `false` | Disables native Workflow independently. Workflow is available only when both `subagentsDisabled` and `workflowsDisabled` are `false`.                                                                                                                                    |
+| `disable1MContext`           | `false` | Sets `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` (`0` when off).                                                                                                                                                                                                                  |
+| `chromeEnabled`              | `false` | Starts Claude Code with `--chrome` for Claude in Chrome tools, which pult otherwise leaves off even when the interactive `claude` CLI enables them; the host needs the extension and a claude.ai login (API-key sessions stay off).                                        |
+| `artifactsEnabled`           | `false` | Sets `CLAUDE_CODE_ARTIFACT=1` so Claude Code loads its Artifact tools (read, publish, and edit claude.ai artifacts), which it withholds from SDK sessions by default; when off, pult leaves any inherited value alone. Claude may publish private pages without asking.    |
+| `sandboxEnabled`             | `true`  | Runs Bash in Claude Code's sandbox in Accept Edits and Approve for me modes; `false` uses Claude Code's own approvals and sandbox settings.                                                                                                                              |
+| `fullAccessApprovalsEnabled` | `false` | Shows Claude Code's own prompts in Full Access (`permissions.ask` rules, PreToolUse hooks that answer `ask`, and built-in safety checks); `false` approves every request. Applies from the next turn without a restart.                                                  |
+| `commandDescriptionsEnabled` | `false` | Titles Bash command rows with Claude's short description of the command instead of the command itself; approval prompts and the expanded row still show the command. Takes effect from each thread's next message; existing rows keep their titles.                      |
 
 Set them with `pult plugin config provider-claude-code set <key> <value>`. Unless
 noted, a change restarts the thread's Claude process before its next turn,
@@ -1702,7 +1703,7 @@ For source development only, `pnpm dev`, `pnpm start:worktree`,
 - `pnpm dev` loads `.env`, `.env.local`, `.env.development`, and
   `.env.development.local`, then overrides `PULT_DATA_DIR`, the server URL and
   port, the host-daemon port, and the Vite port with values derived from the
-  checkout path. The data directory is `~/.bb-dev/<checkout-instance>/`, where
+  checkout path. The data directory is `~/.pult-dev/<checkout-instance>/`, where
   the instance id is the sanitized checkout path relative to your home
   directory plus a short hash. The server and Vite bind to loopback; an
   explicit `PULT_DEV_APP_HOST` overrides the Vite listener, and remote HTTP dev

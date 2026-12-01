@@ -95,12 +95,17 @@ an active turn. These settings are separate from Pult's optional Memory plugin,
 an official plugin bundled with the app.
 
 Provider-native subagents can also be disabled on those provider pages: Codex
-loses its native multi-agent feature and Claude Code its native Task tool. The preferences default off and apply
+loses its native multi-agent feature and Claude Code its native Agent, Task,
+ListAgents, and Workflow tools. Claude uses Pult child threads for authorized
+delegation, including a Subagent-Driven execution choice, without asking for
+permission again. Disabling native subagents alone does not authorize delegation.
+The preferences default off and apply
 when a provider thread is started, resumed, or forked; they do not modify the
 provider's global configuration.
 
 Claude Code's native Workflow tool can be disabled separately on its provider
-page. This preference also defaults off and applies to newly started, resumed,
+page. Workflow is available only when both Disable provider subagents and
+Disable Workflow tool are off. This preference also defaults off and applies to newly started, resumed,
 or forked provider sessions. Claude Code plugin settings (`disable1MContext`,
 `chromeEnabled`, `artifactsEnabled`, `sandboxEnabled`,
 `fullAccessApprovalsEnabled`, `commandDescriptionsEnabled`) are set with

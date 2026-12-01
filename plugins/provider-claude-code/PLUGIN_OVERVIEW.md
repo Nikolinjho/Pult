@@ -12,8 +12,8 @@ Start a thread, pick Claude Code, and let it work in your repository from Pult. 
 ## Settings
 
 - `Claude Code memory`: let Claude Code read and write its auto-memory.
-- `Disable provider subagents`: hide native Agent, Task, and ListAgents tools so the agent delegates through Pult. Changes restart Claude before the next turn, preserving the conversation.
-- `Disable Workflow tool`: hide the native Workflow tool.
+- `Disable provider subagents`: hide native Agent, Task, and ListAgents tools and disable native Workflow. Authorized delegation, including a Subagent-Driven execution choice, uses Pult child threads without asking for permission again. Changes restart Claude before the next turn, preserving the conversation.
+- `Disable Workflow tool`: disable native Workflow independently. Workflow is available only when both this setting and `Disable provider subagents` are off.
 - `Claude in Chrome`: start Claude Code with the browser tools.
 
 ## Requirements

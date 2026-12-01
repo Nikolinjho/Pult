@@ -2,9 +2,9 @@ import { registerUsageSource } from "./src/usage-source.js";
 import type { BbPluginApi } from "@pult/plugin-sdk";
 import { CLAUDE_NATIVE_ROOTS_DECLARATION } from "./src/native-roots.js";
 
-export default function plugin(pult: BbPluginApi) {
+export default async function plugin(pult: BbPluginApi) {
   registerUsageSource(pult);
-  pult.settings.define({
+  const settings = pult.settings.define({
     memoryEnabled: {
       type: "boolean",
       label: "Claude Code memory",
@@ -16,13 +16,14 @@ export default function plugin(pult: BbPluginApi) {
       type: "boolean",
       label: "Disable provider subagents",
       description:
-        "Hide Claude Code's native subagent tools so agents use Pult for delegation. Changes restart Claude before the next turn, preserving the conversation.",
+        "Disable Claude Code's native subagents and Workflow tool; route authorized delegation through Pult child threads. Changes restart Claude before the next turn, preserving the conversation.",
       default: false,
     },
     workflowsDisabled: {
       type: "boolean",
       label: "Disable Workflow tool",
-      description: "Hide Claude Code's native Workflow tool for Pult threads.",
+      description:
+        "Disable Claude Code's native Workflow tool. Disabling provider subagents also disables Workflow.",
       default: false,
     },
     disable1MContext: {
@@ -68,6 +69,25 @@ export default function plugin(pult: BbPluginApi) {
       default: false,
     },
   });
+
+  let current = await settings.get();
+  settings.onChange((next) => {
+    current = next;
+  });
+  pult.agents.configure((context) => ({
+    tools: [],
+    skills: ["claude-code-provider"],
+    instructions:
+      context.provider.id === "claude-code" &&
+      current.subagentsDisabled === true
+        ? [
+            "Claude Code native subagents and Workflow are disabled. Use Pult child threads for authorized delegation, including implementers, reviewers, and orchestration requested by a skill.",
+            "The user's request to delegate, or selection of a Subagent-Driven execution option, authorizes Pult child threads for that work. Do not ask for that permission again merely because Agent is unavailable. This setting alone does not authorize unsolicited delegation.",
+            "Read `pult guide threads`, then use `pult thread spawn` with an explicit project, `--parent-thread` set to the current thread ID from `pult status`, and the intended `--environment` for the task. Pass the same environment to implementation and review threads that must inspect the same changes. Use `pult thread tell` to steer a child and `pult thread wait` to await its result.",
+            "When a skill calls for Agent, Task, or Workflow delegation, carry out that delegation through Pult child threads. Do not fall back to native Workflow, claim delegation is unavailable because Agent is hidden, or silently execute delegated work inline.",
+          ].join("\n")
+        : undefined,
+  }));
 
   pult.providers.register({
     id: "claude-code",
@@ -126,7 +146,9 @@ export default function plugin(pult: BbPluginApi) {
       return {
         memoryEnabled: context.settings.memoryEnabled !== false,
         providerSubagentsEnabled: context.settings.subagentsDisabled !== true,
-        workflowsEnabled: context.settings.workflowsDisabled !== true,
+        workflowsEnabled:
+          context.settings.subagentsDisabled !== true &&
+          context.settings.workflowsDisabled !== true,
         chromeEnabled: context.settings.chromeEnabled === true,
         disable1MContext: context.settings.disable1MContext === true,
         artifactsEnabled: context.settings.artifactsEnabled === true,
