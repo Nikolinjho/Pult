@@ -68,7 +68,12 @@ export async function verifyPultStorage(bundle) {
       [entry, "--print-storage-config"],
       {
         env: {
-          ...process.env,
+          HOME: homedir(),
+          PATH: process.env.PATH,
+          TMPDIR: tmpdir(),
+          NODE_ENV: "production",
+          BB_HOST_DAEMON_PORT: "38987",
+          PULT_HOST_DAEMON_PORT: "38987",
           ELECTRON_RUN_AS_NODE: "1",
           NODE_OPTIONS: "",
           BB_DATA_DIR: probeDir,

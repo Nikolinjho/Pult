@@ -1,3 +1,5 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import assert from "node:assert/strict";
 import {
   cp,
@@ -239,4 +241,46 @@ test("отклоняет повреждённую конфигурацию по�
 
   assert.deepEqual(actions, ["stage"]);
   assert.equal(await args.system.pid(), 1);
+});
+
+test("проверяет хранилище вне Pult без унаследованных портов и режима запуска", async () => {
+  const { args } = await fixture();
+  const binary = join(args.source, "Contents/MacOS/Pult");
+  const entry = join(
+    args.source,
+    "Contents/Resources/app.asar.unpacked/node_modules/bb-app/server/dist/index.js",
+  );
+  await mkdir(dirname(binary), { recursive: true });
+  await mkdir(dirname(entry), { recursive: true });
+  await symlink(process.execPath, binary);
+  await writeFile(
+    entry,
+    `
+    if (!process.env.BB_HOST_DAEMON_PORT) throw new Error("BB_HOST_DAEMON_PORT is required");
+    if (process.env.NODE_ENV !== "production") throw new Error("Production mode is required");
+    if (process.argv.includes("--print-storage-config")) process.stdout.write(JSON.stringify({dataDir: process.env.BB_DATA_DIR, databasePath: process.env.BB_DATA_DIR + "/pult.db"}));
+  `,
+  );
+  const moduleUrl = new URL(
+    "../../../scripts/reinstall-pult.mjs",
+    import.meta.url,
+  ).href;
+
+  await promisify(execFile)(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `import { verifyPultStorage } from ${JSON.stringify(moduleUrl)}; await verifyPultStorage(process.argv[1]);`,
+      args.source,
+    ],
+    {
+      env: {
+        HOME: process.env.HOME,
+        PATH: process.env.PATH,
+        NODE_ENV: "development",
+      },
+      timeout: 20_000,
+    },
+  );
 });
