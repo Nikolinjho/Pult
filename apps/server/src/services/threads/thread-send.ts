@@ -9,6 +9,7 @@ import type {
   Thread,
   ThreadTurnInitiator,
   TurnRequestTarget,
+  PermissionEscalation,
 } from "@bb/domain";
 import {
   flattenPromptInputGroups,
@@ -96,6 +97,7 @@ type SendThreadMessagePayload = SendMessageRequest & {
 };
 
 interface SendThreadMessageArgs {
+  permissionEscalation?: PermissionEscalation;
   beforeAppendInTransaction?: SendThreadMessageTransactionPreflight;
   /**
    * Present only when this send re-submits a failed turn. Marks the turn event
@@ -661,9 +663,11 @@ async function sendThreadMessageWithoutContextClear(
   // other callers bypass the checkpoint deliberately: a manual compaction turn
   // and an edited message's re-send are operations on the thread's existing
   // conversation, not new work a limiter admits.
-  const permissionEscalation = resolvePermissionEscalation({
-    initiator,
-  });
+  const permissionEscalation =
+    args.permissionEscalation ??
+    resolvePermissionEscalation({
+      initiator,
+    });
 
   const reprovisionDispatch = await dispatchTurnDuringReprovision({
     beforeRequestAppendInTransaction: beforeAppendInTransaction,

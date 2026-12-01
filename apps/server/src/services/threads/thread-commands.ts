@@ -54,7 +54,39 @@ import {
   resolveBridgeLaunchForProviderId,
 } from "../system/provider-bridge-launch.js";
 
+import { canIncludeProjectContext } from "./thread-project-context-state.js";
+
 type ExecutionOptionsRequest = ExistingThreadExecutionInputRequest;
+
+function withProjectContext(args: {
+  input: PromptInput[];
+  inputGroups?: PromptInput[][];
+  context: string | null;
+}): { input: PromptInput[]; inputGroups?: PromptInput[][] } {
+  if (args.context === null || !canIncludeProjectContext(args.input))
+    return {
+      input: args.input,
+      ...(args.inputGroups === undefined
+        ? {}
+        : { inputGroups: args.inputGroups }),
+    };
+  const context: PromptInput = {
+    type: "text",
+    text: args.context,
+    mentions: [],
+    visibility: "agent-only",
+  };
+  return {
+    input: [context, ...args.input],
+    ...(args.inputGroups === undefined
+      ? {}
+      : {
+          inputGroups: args.inputGroups.map((group, index) =>
+            index === 0 ? [context, ...group] : group,
+          ),
+        }),
+  };
+}
 
 export interface ThreadStopCommandArgs {
   aimedAt: ThreadStopAim | null;
@@ -231,18 +263,19 @@ function toRuntimeExecutionOptions(
     args.projectId,
     args.hostId,
   );
-  const model = args.deps.lifecycleDedupers.providerModelCatalogs.getCachedModel(
-    args.deps,
-    {
-      hostId: args.hostId,
-      providerId: args.providerId,
-      workspacePaths:
-        checkoutPath === undefined
-          ? [args.workspacePath]
-          : [args.workspacePath, checkoutPath],
-      model: args.execution.model,
-    },
-  );
+  const model =
+    args.deps.lifecycleDedupers.providerModelCatalogs.getCachedModel(
+      args.deps,
+      {
+        hostId: args.hostId,
+        providerId: args.providerId,
+        workspacePaths:
+          checkoutPath === undefined
+            ? [args.workspacePath]
+            : [args.workspacePath, checkoutPath],
+        model: args.execution.model,
+      },
+    );
   const reasoningLevel =
     model === null ||
     model.supportedReasoningEfforts.some(
@@ -308,6 +341,7 @@ export async function buildThreadStartCommand(
 ): Promise<Extract<HostDaemonCommand, { type: "thread.start" }>> {
   await deps.providerRegistry.whenRegistrationsSettled();
   const runtimeContext = await resolveThreadRuntimeCommandConfig(deps, {
+    input: args.input,
     thread: args.thread,
     environment: args.environment,
     model: args.execution.model,
@@ -324,10 +358,11 @@ export async function buildThreadStartCommand(
     providerId: args.providerId,
     bridgeLaunch,
     requestId: args.requestId,
-    input: args.input,
-    ...(args.inputGroups !== undefined
-      ? { inputGroups: args.inputGroups }
-      : {}),
+    ...withProjectContext({
+      input: args.input,
+      inputGroups: args.inputGroups,
+      context: runtimeContext.additionalProjectContext,
+    }),
     options: toRuntimeExecutionOptions({
       ...args,
       deps,
@@ -359,10 +394,11 @@ function buildPreparedTurnSubmitCommandPayload(
     environmentId: args.environmentId,
     threadId: args.threadId,
     bridgeLaunch,
-    input: args.input,
-    ...(args.inputGroups !== undefined
-      ? { inputGroups: args.inputGroups }
-      : {}),
+    ...withProjectContext({
+      input: args.input,
+      inputGroups: args.inputGroups,
+      context: args.runtimeContext.additionalProjectContext,
+    }),
     options: toRuntimeExecutionOptions({
       ...args,
       input: args.input,
@@ -410,6 +446,7 @@ export async function prepareTurnSubmitCommandPayload(
     args.thread.id,
   );
   const runtimeContext = await resolveThreadRuntimeCommandConfig(deps, {
+    input: args.input,
     thread: args.thread,
     environment: args.environment,
     model: args.execution.model,

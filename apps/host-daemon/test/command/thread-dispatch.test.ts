@@ -2042,7 +2042,7 @@ describe("thread command dispatch", () => {
     ]);
   });
 
-  it("re-steers the newer active turn when auto turn.submit sees a stale target", async () => {
+  it("передаёт найденные папки при повторной доставке в новый активный ход", async () => {
     const harness = createHarness();
     const requestId = nextClientRequestId();
     const steeredTurnIds: string[] = [];
@@ -2053,6 +2053,9 @@ describe("thread command dispatch", () => {
     harness.threadControls.setActiveTurn("thread-1", "turn-old");
     harness.runtime.steerTurn = async (args) => {
       steeredTurnIds.push(args.expectedTurnId);
+      expect(args.additionalWorkspaceWriteRoots).toContain(
+        "/tmp/discovered-project",
+      );
       if (args.expectedTurnId === "turn-new") {
         return { status: "steered" };
       }
@@ -2090,7 +2093,7 @@ describe("thread command dispatch", () => {
           providerId: "fake",
           providerThreadId: "provider-1",
           instructions: "Be a helpful coding agent.",
-          additionalWorkspaceFolders: [],
+          additionalWorkspaceFolders: ["/tmp/discovered-project"],
           dynamicTools: [],
           contributedEnv: [],
           injectedSkillSources: [],

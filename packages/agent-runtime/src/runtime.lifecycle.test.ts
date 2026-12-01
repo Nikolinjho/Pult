@@ -613,7 +613,7 @@ describe("createAgentRuntime lifecycle", () => {
       await runtime.shutdown();
     });
 
-    it("carries changed settings on the next turn without rebuilding the session", async () => {
+    it("передаёт новые настройки и папки на следующем ходу без пересоздания сессии", async () => {
       const record = createScriptedEchoRequestRecord();
       const runtime = createScriptedEchoRuntime({
         runtime: {
@@ -648,6 +648,7 @@ describe("createAgentRuntime lifecycle", () => {
         threadId: "t1",
         input: [promptTextInput({ text: "follow up" })],
         instructions: "Updated instructions",
+        additionalWorkspaceWriteRoots: ["/work/storefront"],
         options: {
           ...fullRuntimeOptions,
           model: "test-model-2",
@@ -693,6 +694,7 @@ describe("createAgentRuntime lifecycle", () => {
           reasoningLevel: "high",
           serviceTier: "default",
           providerOptions: {
+            additionalWorkspaceWriteRoots: ["/work/storefront"],
             memoryEnabled: false,
             providerSubagentsEnabled: false,
             workflowsEnabled: true,
@@ -1155,7 +1157,7 @@ describe("createAgentRuntime lifecycle", () => {
       await runtime.shutdown();
     });
 
-    it("carries changed settings and instructions on steer turns", async () => {
+    it("передаёт новые инструкции и папки при продолжении активного хода", async () => {
       const record = createScriptedEchoRequestRecord();
       const events: ThreadEvent[] = [];
       const runtime = createScriptedEchoRuntime({
@@ -1196,6 +1198,7 @@ describe("createAgentRuntime lifecycle", () => {
         input: [promptTextInput({ text: "apply a new setup now" })],
         options: { ...fullRuntimeOptions, model: "fake-model-2" },
         instructions: "Updated instructions",
+        additionalWorkspaceWriteRoots: ["/work/gateway"],
       });
 
       expect(recordedMethods(record).slice(methodsBeforeSteer)).toEqual([
@@ -1208,6 +1211,9 @@ describe("createAgentRuntime lifecycle", () => {
         options: {
           instructions: "Updated instructions",
           model: "fake-model-2",
+          providerOptions: {
+            additionalWorkspaceWriteRoots: ["/work/gateway"],
+          },
         },
       });
       expect(turnId).not.toBe("turn-1");

@@ -26,6 +26,7 @@ import {
   threadScope,
   threadSchema,
   turnScope,
+  type ThreadEventItem,
 } from "@bb/domain";
 import {
   type TimelineRow,
@@ -233,9 +234,7 @@ describe("public thread data routes", () => {
         turnId: "turn-1",
       });
       let sequence = 10;
-      const addItem = (
-        item: Parameters<typeof seedEvent<"item/completed">>[1]["data"]["item"],
-      ) =>
+      const addItem = (item: ThreadEventItem) =>
         seedEvent(harness.deps, {
           threadId: thread.id,
           environmentId: environment.id,

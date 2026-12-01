@@ -2023,6 +2023,7 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
     },
 
     async runTurn({
+      additionalWorkspaceWriteRoots,
       threadId,
       input,
       clientRequestId,
@@ -2050,6 +2051,10 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
           const currentConfig = threadRuntimeConfigs.get(threadId);
           if (!currentConfig) {
             throw new Error(`No runtime configuration for thread ${threadId}`);
+          }
+          if (additionalWorkspaceWriteRoots !== undefined) {
+            currentConfig.additionalWorkspaceWriteRoots =
+              additionalWorkspaceWriteRoots;
           }
           const resolvedContributedEnv =
             contributedEnv ?? currentConfig.contributedEnv;
@@ -2157,6 +2162,7 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
     },
 
     async steerTurn({
+      additionalWorkspaceWriteRoots,
       threadId,
       expectedTurnId,
       input,
@@ -2196,6 +2202,10 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
           const currentConfig = threadRuntimeConfigs.get(threadId);
           if (!currentConfig) {
             throw new Error(`No runtime configuration for thread ${threadId}`);
+          }
+          if (additionalWorkspaceWriteRoots !== undefined) {
+            currentConfig.additionalWorkspaceWriteRoots =
+              additionalWorkspaceWriteRoots;
           }
           const resolvedContributedEnv =
             contributedEnv ?? currentConfig.contributedEnv;

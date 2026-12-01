@@ -11,7 +11,7 @@ export function registerWorkspaceFoldersCommand(
   parent
     .command("workspace-folders [id]")
     .description(
-      "List repository checkouts and git worktrees included in this thread's file search",
+      "List repository checkouts and git worktrees detected in this thread's project context and file search",
     )
     .option("--self", "Use the current thread")
     .option("--json", "Print machine-readable JSON output")

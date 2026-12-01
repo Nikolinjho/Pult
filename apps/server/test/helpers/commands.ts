@@ -181,6 +181,56 @@ function respondToRuntimeWorkspaceFileCommand(
   message: HostDaemonOnlineRpcRequestMessage,
 ): boolean {
   const command = message.command;
+  if (command.type === "host.list_git_worktrees") {
+    deps.hub.recordHostOnlineRpcResponse({
+      sessionId: args.sessionId,
+      message: {
+        type: "host-rpc.response",
+        requestId: message.requestId,
+        commandType: command.type,
+        ok: true,
+        result: { worktrees: [] },
+      },
+    });
+    return true;
+  }
+  if (
+    command.type === "host.read_file" &&
+    command.path.endsWith("/AGENTS.md")
+  ) {
+    try {
+      const content = readFileSync(command.path, "utf8");
+      deps.hub.recordHostOnlineRpcResponse({
+        sessionId: args.sessionId,
+        message: {
+          type: "host-rpc.response",
+          requestId: message.requestId,
+          commandType: command.type,
+          ok: true,
+          result: {
+            path: command.path,
+            content,
+            contentEncoding: "utf8",
+            sizeBytes: Buffer.byteLength(content),
+            sha256: "test",
+          },
+        },
+      });
+    } catch {
+      deps.hub.recordHostOnlineRpcResponse({
+        sessionId: args.sessionId,
+        message: {
+          type: "host-rpc.response",
+          requestId: message.requestId,
+          commandType: command.type,
+          ok: false,
+          errorCode: "file_not_found",
+          errorMessage: "No instructions file",
+        },
+      });
+    }
+    return true;
+  }
   if (command.type !== "host.read_workspace_agent_context") return false;
   deps.hub.recordHostOnlineRpcResponse({
     message: hostDaemonOnlineRpcResponseMessageSchema.parse({
