@@ -150,13 +150,13 @@ async function setup() {
     },
   );
   const subscriptions: Parameters<
-    typeof fake.bb.sdk.experimental_desktopBrowsers.subscribe
+    typeof fake.pult.sdk.experimental_desktopBrowsers.subscribe
   >[0][] = [];
   fake.harness.sdk.stub("experimental_desktopBrowsers.subscribe", (input) => {
     subscriptions.push(input);
     return { dispose() {} };
   });
-  await plugin(fake.bb);
+  await plugin(fake.pult);
   const snapshot = async () =>
     snapshotSchema.parse(
       await fake.harness.behavior.callRpc("snapshot", {
@@ -256,7 +256,7 @@ describe("Сервер встроенного браузера", () => {
     expect(
       h.worker.mock.calls.find(([call]) => call.method === "open")?.[0].input,
     ).toMatchObject({ wsEndpoint: privateEndpoint, target, depth: 12 });
-    const row = h.bb.storage
+    const row = h.pult.storage
       .database()
       .prepare("SELECT count(*) AS count FROM browser_tools_sessions")
       .get();
@@ -445,7 +445,7 @@ describe("Сервер встроенного браузера", () => {
     ).rejects.toThrow(/cleanup|reconnect|pending/i);
     await vi.advanceTimersByTimeAsync(1001);
     expect(
-      h.bb.storage
+      h.pult.storage
         .database()
         .prepare("SELECT count(*) AS count FROM browser_tools_sessions")
         .get(),
@@ -521,7 +521,7 @@ describe("Сервер встроенного браузера", () => {
       }),
     ).rejects.toThrow(/cleanup|pending/i);
     const stored = () =>
-      h.bb.storage
+      h.pult.storage
         .database()
         .prepare("SELECT count(*) AS count FROM browser_tools_sessions")
         .get();
@@ -543,10 +543,10 @@ describe("Сервер встроенного браузера", () => {
       agentSkillIds: ["browser-tools"],
     });
     hosts.push(fake);
-    const sdk = fake.bb.sdk;
+    const sdk = fake.pult.sdk;
     let listening = false;
     let reads = 0;
-    Object.defineProperty(fake.bb, "sdk", {
+    Object.defineProperty(fake.pult, "sdk", {
       get() {
         reads += 1;
         if (!listening)
@@ -556,7 +556,7 @@ describe("Сервер встроенного браузера", () => {
         return sdk;
       },
     });
-    await expect(plugin(fake.bb)).resolves.toBeUndefined();
+    await expect(plugin(fake.pult)).resolves.toBeUndefined();
     expect(reads).toBe(0);
     listening = true;
     fake.harness.sdk.stub(
@@ -586,7 +586,7 @@ describe("Сервер встроенного браузера", () => {
       snapshotId: oldSnapshotId,
       closing: false,
     };
-    h.bb.storage
+    h.pult.storage
       .database()
       .prepare(
         "INSERT INTO browser_tools_sessions (session_id, thread_id, target_key, snapshot_id, record) VALUES (?, ?, ?, ?, ?)",
@@ -604,7 +604,7 @@ describe("Сервер встроенного браузера", () => {
         oldSnapshotId,
         JSON.stringify(record),
       );
-    const sdk = h.bb.sdk;
+    const sdk = h.pult.sdk;
     let listening = false;
     let startupReads = 0;
     const reloaded = await h.harness.lifecycle.reload(async (bb) => {
@@ -624,7 +624,7 @@ describe("Сервер встроенного браузера", () => {
     });
     hosts.push(reloaded);
     expect(startupReads).toBe(0);
-    const stored = reloaded.bb.storage
+    const stored = reloaded.pult.storage
       .database()
       .prepare(
         "SELECT snapshot_id, record FROM browser_tools_sessions WHERE session_id = ?",
@@ -640,7 +640,7 @@ describe("Сервер встроенного браузера", () => {
       h.worker.mock.calls.filter(([call]) => call.method === "close"),
     ).toHaveLength(1);
     expect(
-      reloaded.bb.storage
+      reloaded.pult.storage
         .database()
         .prepare("SELECT count(*) AS count FROM browser_tools_sessions")
         .get(),
