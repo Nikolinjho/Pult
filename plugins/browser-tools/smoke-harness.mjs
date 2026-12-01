@@ -96,7 +96,7 @@ export async function createSmokeHarness(threadId, built) {
         sdk[area][method](...args),
       );
   }
-  await plugin(fake.bb);
+  await plugin(fake.pult);
   return {
     async cli(argv) {
       const result = await fake.harness.behavior.runCli(argv, { threadId });
