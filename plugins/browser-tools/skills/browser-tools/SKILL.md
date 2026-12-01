@@ -1,6 +1,6 @@
 ---
 name: browser-tools
-description: Read and interact with built-in Pult browser tabs through Playwright: inspect page and iframe trees, inspect elements, click, and fill forms.
+description: "Read and interact with built-in Pult browser tabs through Playwright: inspect page and iframe trees, inspect elements, click, and fill forms."
 ---
 
 Use the native `browser_*` tools for Pult browser tasks.
