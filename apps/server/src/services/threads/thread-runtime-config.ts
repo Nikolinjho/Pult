@@ -11,6 +11,7 @@ import type {
   Thread,
   ThreadTurnInitiator,
   EnvironmentStatus,
+  PromptInput,
 } from "@pult/domain";
 import type {
   HostDaemonContributedEnvEntry,
@@ -39,6 +40,9 @@ import { renderWorkspaceFolderInstructions } from "./workspace-folder-instructio
 import { resolveDeprecatedWorkspaceProvisionType } from "../environments/environment-response.js";
 import { markTurnTraceSpan } from "../system/turn-trace.js";
 import { sliceUtf16Head } from "@pult/text-utils";
+import { listThreadWorkspaceFolders } from "./thread-workspace-folders.js";
+import { readProjectFolderInstructions } from "./project-folder-instructions.js";
+import { deliveredThreadProjectFolders } from "./thread-project-context-state.js";
 
 const UPDATE_ENVIRONMENT_DIRECTORY_INSTRUCTIONS =
   "If the user asks you to move this thread to another checkout, worktree, or directory, make sure the target directory exists, then call `update_environment_directory` with its absolute path. After it succeeds, end the current turn; Pult starts the next turn in the updated environment automatically so you can continue there.";
@@ -51,6 +55,7 @@ export interface ThreadRuntimeCommandEnvironment {
 }
 
 interface ResolveThreadRuntimeCommandConfigArgs {
+  input?: readonly PromptInput[];
   environment: ThreadRuntimeCommandEnvironment;
   model: string;
   thread: Thread;
@@ -61,6 +66,7 @@ interface ResolvePermissionEscalationArgs {
 }
 
 export interface ResolvedThreadRuntimeCommandConfig {
+  additionalProjectContext: string | null;
   additionalWorkspaceFolders: string[];
   contributedEnv: HostDaemonContributedEnvEntry[];
   dynamicTools: DynamicTool[];
@@ -135,7 +141,14 @@ export async function resolveThreadRuntimeCommandConfig(
     throw new ApiError(404, "host_not_found", "Host not found");
   }
 
-  const additionalWorkspaceFolders: string[] = [];
+  const projectFolders = await listThreadWorkspaceFolders(
+    deps,
+    args.thread.id,
+    args.input,
+  );
+  const additionalWorkspaceFolders = projectFolders.map(
+    (folder) => folder.path,
+  );
   const workspaceAgentContext = await readWorkspaceAgentContext(deps, {
     includeAgentInstructions: true,
     hostId: args.environment.hostId,
@@ -231,6 +244,17 @@ export async function resolveThreadRuntimeCommandConfig(
   if (workspaceFolderInstructions !== null) {
     instructionSections.push(workspaceFolderInstructions);
   }
+  const projectInstructions = await readProjectFolderInstructions(deps, {
+    hostId: host.id,
+    folders: projectFolders,
+  });
+  instructionSections.push(...projectInstructions);
+  const knownFolders = deliveredThreadProjectFolders(deps.db, args.thread.id);
+  const additionalProjectContext = projectFolders.some(
+    (folder) => !knownFolders.has(folder.path),
+  )
+    ? projectInstructions.join("\n\n")
+    : null;
   for (const contribution of dynamicToolContributions) {
     if (!contribution.instructions) continue;
     if (contribution.pluginId === null) {
@@ -279,6 +303,7 @@ export async function resolveThreadRuntimeCommandConfig(
   });
   markTurnTraceSpan("runtimeConfig.built");
   return {
+    additionalProjectContext,
     additionalWorkspaceFolders,
     contributedEnv,
     dynamicTools,

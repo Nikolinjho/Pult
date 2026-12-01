@@ -263,6 +263,8 @@ export function systemMessageTitleSegments(
       return subject !== null && subject.kind === "directory"
         ? [verbSegment("Continued in"), subjectSegment(subject.path, null)]
         : SYSTEM_MESSAGE_FALLBACK_SEGMENTS;
+    case "project-context-updated":
+      return [verbSegment("Project context updated")];
     case "unlabeled":
       return SYSTEM_MESSAGE_FALLBACK_SEGMENTS;
   }
@@ -356,6 +358,7 @@ export function systemMessageIconName(
     case "tool-result-delivered":
       return "Toolbox";
     case "environment-directory-updated":
+    case "project-context-updated":
       return "FolderOpen";
     case "unlabeled":
       return "Info";

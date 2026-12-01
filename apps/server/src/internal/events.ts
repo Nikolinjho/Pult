@@ -1,4 +1,5 @@
 import { performance } from "node:perf_hooks";
+import { requestThreadProjectContextRefresh } from "../services/threads/thread-project-context.js";
 import { Buffer } from "node:buffer";
 import {
   appendDaemonEventsInTransaction,
@@ -329,6 +330,9 @@ async function applyEventEffects(
   for (const entry of events) {
     try {
       const event = entry.event;
+      if (event.type === "item/completed") {
+        requestThreadProjectContextRefresh(deps, entry.threadId, event.item);
+      }
       if (event.type === "turn/started") {
         if (!isRootTurnStartedEvent(event)) {
           continue;

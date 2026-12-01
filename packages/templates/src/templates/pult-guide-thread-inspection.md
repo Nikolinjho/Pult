@@ -83,13 +83,20 @@ Inspecting:
   and `--diff-merge-base` flags still run and print the `pult git` command that
   replaces them.
 
-  `thread workspace-folders` lists extra folders searched by Quick open file.
+  `thread workspace-folders` lists extra folders included in the agent's
+  project context and searched by Quick open file.
   Pult matches project names, folder names, and absolute paths in user
-  messages, agent replies, and paths the agent's tools used (command cwd and
-  text, read, changed, and searched files). Candidates are the registered
+  messages, agent replies, command and tool results, and paths the agent's
+  tools used (command cwd and text, read, changed, and searched files). Candidates are the registered
   checkouts on the thread's machine and their git worktrees, including ones
   created with plain `git worktree add`. Each line prints name, path, kind
   (`checkout` or `worktree`), and branch for worktrees.
+  Matching is refreshed before each message and while the agent works.
+  Newly discovered folders are added to the session's workspace access with
+  their root `AGENTS.md` and `.bb/AGENTS.md` instructions. Each project's
+  instructions apply to its own files. A system message delivers newly found
+  context during an active turn; repeated mentions do not resend it.
+  The thread keeps its main working directory and project assignment.
 
   `thread context` reads the latest stored context measurement without starting
   a provider request; `--json` prints `{ usage: ... }` (`null` when unavailable).

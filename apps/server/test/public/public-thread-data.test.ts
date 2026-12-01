@@ -234,9 +234,7 @@ describe("public thread data routes", () => {
         turnId: "turn-1",
       });
       let sequence = 10;
-      const addItem = (
-        item: ThreadEventItem,
-      ) =>
+      const addItem = (item: ThreadEventItem) =>
         seedEvent(harness.deps, {
           threadId: thread.id,
           environmentId: environment.id,

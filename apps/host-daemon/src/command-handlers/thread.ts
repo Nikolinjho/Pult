@@ -369,8 +369,10 @@ export async function ensureThreadRuntime(
 async function runSubmittedTurn(
   command: TurnSubmitCommand,
   entry: RuntimeEntry,
+  additionalWorkspaceWriteRoots: readonly string[],
 ): Promise<void> {
   const result = await entry.runtime.runTurn({
+    additionalWorkspaceWriteRoots,
     threadId: command.threadId,
     input: command.input,
     clientRequestId: command.requestId,
@@ -390,11 +392,13 @@ async function steerSubmittedTurn(
   command: TurnSubmitCommand,
   entry: RuntimeEntry,
   expectedTurnId: string,
+  additionalWorkspaceWriteRoots: readonly string[],
 ): Promise<void> {
   let targetTurnId = expectedTurnId;
   let activeTurnId: string | null = null;
   for (let attempt = 0; attempt < TURN_SUBMIT_STEER_ATTEMPTS; attempt += 1) {
     const result = await entry.runtime.steerTurn({
+      additionalWorkspaceWriteRoots,
       threadId: command.threadId,
       expectedTurnId: targetTurnId,
       input: command.input,
@@ -419,7 +423,7 @@ async function steerSubmittedTurn(
     }
     const liveTurnId = await resolveLiveSubmittedTurnTarget(command, entry);
     if (liveTurnId === null) {
-      return runSubmittedTurn(command, entry);
+      return runSubmittedTurn(command, entry, additionalWorkspaceWriteRoots);
     }
     if (liveTurnId === targetTurnId) {
       break;
@@ -488,12 +492,18 @@ async function resolveSubmittedTurnTarget(
 async function deliverSubmittedTurn(
   command: TurnSubmitCommand,
   entry: RuntimeEntry,
+  additionalWorkspaceWriteRoots: readonly string[],
 ): Promise<void> {
   const resolvedTurnId = await resolveSubmittedTurnTarget(command, entry);
   if (command.target.mode === "start" || resolvedTurnId === null) {
-    return runSubmittedTurn(command, entry);
+    return runSubmittedTurn(command, entry, additionalWorkspaceWriteRoots);
   }
-  return steerSubmittedTurn(command, entry, resolvedTurnId);
+  return steerSubmittedTurn(
+    command,
+    entry,
+    resolvedTurnId,
+    additionalWorkspaceWriteRoots,
+  );
 }
 
 export async function submitTurn(
@@ -518,7 +528,18 @@ export async function submitTurn(
       entry,
       options,
     });
-    await deliverSubmittedTurn(stagedCommand, entry);
+    const additionalWorkspaceWriteRoots =
+      await options.runtimeManager.resolveThreadWorkspaceWriteRoots({
+        additionalWorkspaceFolders:
+          stagedCommand.resumeContext.additionalWorkspaceFolders,
+        entry,
+        threadId: command.threadId,
+      });
+    await deliverSubmittedTurn(
+      stagedCommand,
+      entry,
+      additionalWorkspaceWriteRoots,
+    );
   } catch (error) {
     if (!isUnconfirmedSubmitError(error)) {
       await cleanupAfterPostStagingFailure(staged.cleanup);

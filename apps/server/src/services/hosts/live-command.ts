@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
 import {
+  beginThreadProjectContextDelivery,
+  finishThreadProjectContextDelivery,
+  canIncludeProjectContext,
+} from "../threads/thread-project-context-state.js";
+import {
   type HostDaemonCommand,
   type HostDaemonCommandResult,
   type HostDaemonSettledCommandType,
@@ -244,6 +249,20 @@ export async function runLiveHostCommand<
 ): Promise<HostDaemonCommandResult<TType>> {
   const execution =
     args.execution ?? createLiveHostCommandExecution(args.hostId);
+  const command: HostDaemonCommand = args.command;
+  if (
+    (command.type === "thread.start" || command.type === "turn.submit") &&
+    canIncludeProjectContext(command.input)
+  ) {
+    beginThreadProjectContextDelivery(
+      deps.db,
+      command.threadId,
+      execution.id,
+      command.type === "thread.start"
+        ? command.additionalWorkspaceFolders
+        : command.resumeContext.additionalWorkspaceFolders,
+    );
+  }
   try {
     const call = callHostOnlineRpcForWork;
     const sourceCommand: HostDaemonCommand = args.command;
@@ -253,6 +272,14 @@ export async function runLiveHostCommand<
       hostId: args.hostId,
       timeoutMs: args.timeoutMs,
     });
+    if (command.type === "thread.start" || command.type === "turn.submit") {
+      finishThreadProjectContextDelivery(
+        deps.db,
+        command.threadId,
+        execution.id,
+        true,
+      );
+    }
     noteTurnTraceCommandSettled({ command: sourceCommand, result });
     await applyLiveHostCommandReport(deps, {
       command: args.command,
@@ -266,6 +293,14 @@ export async function runLiveHostCommand<
     });
     return result;
   } catch (error) {
+    if (command.type === "thread.start" || command.type === "turn.submit") {
+      finishThreadProjectContextDelivery(
+        deps.db,
+        command.threadId,
+        execution.id,
+        false,
+      );
+    }
     const normalized =
       error instanceof Error ? error : new Error(String(error));
     noteTurnTraceCommandFailed(args.command);

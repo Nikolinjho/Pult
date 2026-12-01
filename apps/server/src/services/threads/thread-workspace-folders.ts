@@ -9,6 +9,7 @@ import {
   getHostPathBasename,
   type ThreadEventItem,
   type ThreadEventItemType,
+  type PromptInput,
 } from "@pult/domain";
 import type { ThreadWorkspaceFolder } from "@pult/server-contract";
 import type { AppDeps, WorkSessionDeps } from "../../types.js";
@@ -139,7 +140,11 @@ export function itemContextTexts(item: ThreadEventItem): string[] {
     case "agentMessage":
       return [item.text];
     case "commandExecution":
-      return [item.cwd, item.command];
+      return [
+        item.cwd,
+        item.command,
+        ...(item.aggregatedOutput ? [item.aggregatedOutput] : []),
+      ];
     case "fileChange":
       return item.changes.flatMap((change) =>
         change.movePath === undefined
@@ -152,7 +157,12 @@ export function itemContextTexts(item: ThreadEventItem): string[] {
     case "search":
       return item.path === undefined ? [] : [item.path];
     case "toolCall":
-      return toolArgumentPaths(item.arguments);
+      return [
+        ...toolArgumentPaths(item.arguments),
+        ...(item.result === undefined
+          ? []
+          : [JSON.stringify(item.result) ?? ""]),
+      ];
     default:
       return [];
   }
@@ -217,6 +227,7 @@ async function listWorkspaceFolderCandidates(
 export async function listThreadWorkspaceFolders(
   deps: WorkSessionDeps,
   threadId: string,
+  input: readonly PromptInput[] = [],
 ): Promise<ThreadWorkspaceFolder[]> {
   const thread = requirePublicThread(deps.db, threadId);
   const hostId = threadTargetHostId(deps, thread);
@@ -230,5 +241,8 @@ export async function listThreadWorkspaceFolders(
       !workspacePath || !areHostPathsEqual(workspacePath, folder.path),
   );
 
-  return matchWorkspaceFolders(folders, listThreadContextTexts(deps, threadId));
+  return matchWorkspaceFolders(folders, [
+    ...listThreadContextTexts(deps, threadId),
+    ...input.flatMap((part) => (part.type === "text" ? [part.text] : [])),
+  ]);
 }

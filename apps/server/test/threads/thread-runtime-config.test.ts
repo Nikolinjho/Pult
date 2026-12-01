@@ -10,6 +10,8 @@ import {
   defaultExperiments,
   encodeClientTurnRequestIdNumber,
   normalizeProviderNativeRoots,
+  turnScope,
+  createStandaloneBuiltinCompactCommandInput,
 } from "@pult/domain";
 import { validatePluginProviderDeclaration } from "@pult/plugin-sdk/internal/host-policy";
 import type { PluginAgentConfigurationContext } from "@pult/plugin-sdk";
@@ -26,6 +28,7 @@ import {
 } from "../../src/services/threads/thread-commands.js";
 import {
   seedEnvironment,
+  seedEvent,
   seedHostSession,
   seedPrimaryHost,
   seedProjectWithSource,
@@ -105,6 +108,9 @@ function registerRemoteRuntimeFileResponder(
     hostId: args.hostId,
     sessionId: args.sessionId,
     handle: ({ command }) => {
+      if (command.type === "host.list_git_worktrees") {
+        return { ok: true, result: { worktrees: [] } };
+      }
       if (command.type === "host.read_workspace_agent_context") {
         const workspaceEntry = (entry: string): string =>
           WORKSPACE_DIR_CANDIDATES.map((dir) => `${dir}/${entry}`).find(
@@ -167,6 +173,160 @@ function registerRemoteRuntimeFileResponder(
 }
 
 describe("thread runtime config", () => {
+  it("подхватывает проект из нового сообщения и сохраняет контекст найденных проектов между ходами", async () => {
+    await withTestHarness(async (harness) => {
+      const { host, session } = seedHostSession(harness.deps);
+      const { project } = seedProjectWithSource(harness.deps, {
+        hostId: host.id,
+        name: "Personal fixture",
+        path: "/work/personal",
+      });
+      seedProjectWithSource(harness.deps, {
+        hostId: host.id,
+        name: "storefront",
+        path: "/work/storefront",
+      });
+      seedProjectWithSource(harness.deps, {
+        hostId: host.id,
+        name: "gateway",
+        path: "/work/gateway",
+      });
+      const environment = seedEnvironment(harness.deps, {
+        hostId: host.id,
+        projectId: project.id,
+        path: "/work/personal",
+      });
+      const thread = seedThread(harness.deps, {
+        projectId: project.id,
+        environmentId: environment.id,
+      });
+      seedThreadRuntimeState(harness.deps, {
+        threadId: thread.id,
+        environmentId: environment.id,
+        providerThreadId: "provider-project-context",
+      });
+      registerHostRpcResponder(harness, {
+        hostId: host.id,
+        sessionId: session.id,
+        handle: ({ command }) => {
+          if (command.type === "host.list_git_worktrees") {
+            return { ok: true, result: { worktrees: [] } };
+          }
+          if (command.type === "host.read_workspace_agent_context") {
+            return {
+              ok: true,
+              result: {
+                agentInstructions: null,
+                projectSkills: [],
+                projectSkillsTruncated: false,
+                sharedSkills: [],
+                folders: command.folderPaths.map((folderPath) => ({
+                  path: folderPath,
+                  isGitRepo: folderPath !== "/work/personal",
+                })),
+              },
+            };
+          }
+          if (command.type === "host.read_file") {
+            return {
+              ok: true,
+              result: {
+                path: command.path,
+                content:
+                  command.path === "/work/storefront/AGENTS.md"
+                    ? "Переходы между страницами полностью перезагружают страницу."
+                    : "Используй GraphQL для gateway.",
+                contentEncoding: "utf8",
+                sizeBytes: 100,
+                sha256: "test",
+              },
+            };
+          }
+          throw new Error(`Unexpected RPC ${command.type}`);
+        },
+      });
+      const execution = {
+        model: "gpt-5",
+        permissionMode: "auto",
+        reasoningLevel: "medium",
+        serviceTier: "default",
+        source: "client/turn/requested",
+      } as const;
+      const first = await prepareTurnSubmitCommandPayload(harness.deps, {
+        thread,
+        environment,
+        execution,
+        permissionEscalation: "ask",
+        input: textInput("Исправь storefront"),
+        target: { mode: "start" },
+      });
+      expect(first.resumeContext.additionalWorkspaceFolders).toEqual([
+        "/work/storefront",
+      ]);
+      expect(first.resumeContext.instructions).toContain(
+        "Переходы между страницами полностью перезагружают страницу.",
+      );
+      expect(
+        first.input.some(
+          (part) =>
+            part.type === "text" &&
+            part.visibility === "agent-only" &&
+            part.text.includes(
+              "Переходы между страницами полностью перезагружают страницу.",
+            ),
+        ),
+      ).toBe(true);
+      seedEvent(harness.deps, {
+        threadId: thread.id,
+        environmentId: environment.id,
+        sequence: 10,
+        providerThreadId: "provider-project-context",
+        type: "item/completed",
+        scope: turnScope("turn-1"),
+        data: {
+          item: {
+            type: "agentMessage",
+            id: "found",
+            text: "Работаю в storefront",
+          },
+        },
+      });
+      const next = await prepareTurnSubmitCommandPayload(harness.deps, {
+        thread,
+        environment,
+        execution,
+        permissionEscalation: "ask",
+        input: textInput("Теперь проверь gateway"),
+        target: { mode: "start" },
+      });
+      expect(next.resumeContext.additionalWorkspaceFolders).toEqual([
+        "/work/storefront",
+        "/work/gateway",
+      ]);
+      expect(next.resumeContext.instructions).toContain(
+        "Используй GraphQL для gateway.",
+      );
+      expect(next.resumeContext.workspaceContext).toEqual(
+        first.resumeContext.workspaceContext,
+      );
+      expect(next.resumeContext.projectId).toBe(project.id);
+      for (const input of [
+        createStandaloneBuiltinCompactCommandInput(),
+        textInput("/goal pause"),
+      ]) {
+        const control = await prepareTurnSubmitCommandPayload(harness.deps, {
+          thread,
+          environment,
+          execution,
+          permissionEscalation: "ask",
+          input,
+          target: { mode: "start" },
+        });
+        expect(control.input).toEqual(input);
+      }
+    });
+  });
+
   it("carries a configured ACP agent's launch spec on thread start and turn submit", async () => {
     await withTestHarness(
       {
@@ -996,7 +1156,13 @@ describe("thread runtime config", () => {
       expect(runtimeConfig.instructions).toContain(
         "# Remote Rules\n\nRead me from the remote daemon.",
       );
-      expect(responder.requests.map(({ command }) => command)).toEqual([
+      expect(
+        responder.requests
+          .map(({ command }) => command)
+          .filter(
+            (command) => command.type === "host.read_workspace_agent_context",
+          ),
+      ).toEqual([
         expect.objectContaining({
           type: "host.read_workspace_agent_context",
           rootPath: workspacePath,
@@ -1186,7 +1352,13 @@ describe("thread runtime config", () => {
         sourceRootPath: skillRootPath,
         skillFilePath,
       });
-      expect(responder.requests.map(({ command }) => command)).toEqual([
+      expect(
+        responder.requests
+          .map(({ command }) => command)
+          .filter(
+            (command) => command.type === "host.read_workspace_agent_context",
+          ),
+      ).toEqual([
         expect.objectContaining({
           type: "host.read_workspace_agent_context",
           rootPath: workspacePath,
@@ -1260,7 +1432,13 @@ describe("thread runtime config", () => {
           sourceRootPath: path.posix.dirname(skillFilePath),
           skillFilePath,
         });
-        expect(responder.requests.map(({ command }) => command)).toMatchObject([
+        expect(
+          responder.requests
+            .map(({ command }) => command)
+            .filter(
+              (command) => command.type === "host.read_workspace_agent_context",
+            ),
+        ).toMatchObject([
           {
             type: "host.read_workspace_agent_context",
             includeAgentInstructions: true,

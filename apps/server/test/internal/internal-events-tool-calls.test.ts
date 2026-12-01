@@ -1,4 +1,6 @@
 import { Buffer } from "node:buffer";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { once } from "node:events";
 import { gunzipSync } from "node:zlib";
 import { eq } from "drizzle-orm";
@@ -8,6 +10,7 @@ import {
   getEnvironment,
   getLatestThreadSequence,
   getThread,
+  getLastStoredTurnRequestEvent,
   listEnvironments,
   listQueuedThreadMessages,
   threads,
@@ -33,6 +36,7 @@ import {
   internalAuthHeaders,
   listQueuedThreadCommands,
   reportQueuedCommandSuccess,
+  reportQueuedCommandError,
   waitForQueuedCommand,
 } from "../helpers/commands.js";
 import { readJson } from "../helpers/json.js";
@@ -47,11 +51,14 @@ import {
   seedThreadFixture,
   seedThreadRuntimeState,
   seedThreadStop,
+  seedTurnStarted,
 } from "../helpers/seed.js";
 import { startTestServer, withTestHarness } from "../helpers/test-app.js";
 import type { TestAppHarness } from "../helpers/test-app.js";
 import { setPluginAgentContributions } from "../../src/services/plugins/plugin-agent-contributions.js";
 import type { PluginAgentToolRecord } from "../../src/services/plugins/plugin-api.js";
+import { prepareTurnSubmitCommandPayload } from "../../src/services/threads/thread-commands.js";
+import { parseStoredTurnRequestEvent } from "../../src/services/threads/thread-events.js";
 import { runEnvironmentProvisioningSweep } from "../../src/services/system/periodic-sweeps.js";
 import { resumeEnvironmentProvisioningForHost } from "../../src/services/environments/environment-engine.js";
 
@@ -226,6 +233,276 @@ async function runDirectorySwitchTurn(
 }
 
 describe("internal event and tool-call routes", () => {
+  it.each([false, true])(
+    "добавляет контекст проекта в активный ход и сохраняет разрешения (отказ провайдера: %s)",
+    async (rejectFirst) => {
+      await withTestHarness(async (harness) => {
+        const { thread, environment, session, host } = seedThreadFixture(
+          harness,
+          {
+            thread: { status: "active" },
+          },
+        );
+        const storefrontPath = path.join(harness.config.dataDir, "storefront");
+        await mkdir(storefrontPath);
+        await writeFile(
+          path.join(storefrontPath, "AGENTS.md"),
+          "Переходы между страницами полностью перезагружают страницу.",
+        );
+        seedProjectWithSource(harness.deps, {
+          hostId: host.id,
+          name: "storefront",
+          path: storefrontPath,
+        });
+        seedThreadRuntimeState(harness.deps, {
+          threadId: thread.id,
+          environmentId: environment.id,
+          providerThreadId: "provider-context",
+          permissionMode: "accept-edits",
+        });
+        seedTurnStarted(harness.deps, {
+          threadId: thread.id,
+          environmentId: environment.id,
+          providerThreadId: "provider-context",
+          turnId: "context-turn",
+          sequence: 3,
+        });
+        const activeRequest = getLastStoredTurnRequestEvent(
+          harness.db,
+          thread.id,
+        );
+        if (activeRequest === null) throw new Error("Expected active request");
+        seedEvent(harness.deps, {
+          threadId: thread.id,
+          environmentId: environment.id,
+          providerThreadId: "provider-context",
+          sequence: 4,
+          type: "turn/input/accepted",
+          scope: turnScope("context-turn"),
+          data: {
+            clientRequestId: encodeClientTurnRequestIdNumber({ value: 1 }),
+          },
+        });
+        seedEvent(harness.deps, {
+          threadId: thread.id,
+          environmentId: environment.id,
+          sequence: 5,
+          type: "client/turn/requested",
+          scope: threadScope(),
+          data: {
+            ...parseStoredTurnRequestEvent(activeRequest),
+            initiator: "system",
+            requestId: encodeClientTurnRequestIdNumber({ value: 2 }),
+          },
+        });
+        const response = await postEventBatch({
+          harness,
+          sessionId: session.id,
+          events: [
+            {
+              threadId: thread.id,
+              event: {
+                type: "item/completed",
+                threadId: thread.id,
+                providerThreadId: "provider-context",
+                scope: turnScope("context-turn"),
+                item: {
+                  type: "commandExecution",
+                  id: "read-mr",
+                  cwd: environment.path!,
+                  command: "gitlab mr show",
+                  aggregatedOutput: "Merge request in storefront",
+                  status: "completed",
+                  approvalStatus: null,
+                },
+              },
+            },
+          ],
+        });
+        expect(response.status).toBe(200);
+        const queued = await waitForQueuedCommand(
+          harness,
+          (entry) => entry.command.type === "turn.submit",
+        );
+        const command = queued.command;
+        expect(command.type).toBe("turn.submit");
+        if (command.type !== "turn.submit")
+          throw new Error("Expected turn.submit");
+        expect(command.threadId).toBe(thread.id);
+        expect(command.options.permissionEscalation).toBe("ask");
+        expect(command.target).toEqual({
+          mode: "steer",
+          expectedTurnId: "context-turn",
+        });
+        expect(command.resumeContext.additionalWorkspaceFolders).toContain(
+          storefrontPath,
+        );
+        expect(command.resumeContext.instructions).toContain(
+          "Переходы между страницами полностью перезагружают страницу.",
+        );
+        expect(
+          command.input.some(
+            (part) =>
+              part.type === "text" &&
+              part.text.includes(
+                "Переходы между страницами полностью перезагружают страницу.",
+              ),
+          ),
+        ).toBe(true);
+        if (rejectFirst) {
+          const prepareFollowUp = () =>
+            prepareTurnSubmitCommandPayload(harness.deps, {
+              thread: getThread(harness.db, thread.id)!,
+              environment,
+              execution: {
+                model: "gpt-5",
+                permissionMode: "accept-edits",
+                reasoningLevel: "medium",
+                serviceTier: "default",
+                source: "client/turn/requested",
+              },
+              permissionEscalation: "ask",
+              input: textInput("Продолжай"),
+              target: { mode: "start" },
+            });
+          const concurrent = await prepareFollowUp();
+          expect(
+            concurrent.input.some(
+              (part) =>
+                part.type === "text" &&
+                part.text.includes(
+                  "Переходы между страницами полностью перезагружают страницу.",
+                ),
+            ),
+          ).toBe(true);
+          await reportQueuedCommandError(harness, queued, {
+            errorCode: "context_delivery_rejected",
+            errorMessage: "Provider rejected context delivery",
+          });
+          const retry = await prepareFollowUp();
+          expect(
+            retry.input.some(
+              (part) =>
+                part.type === "text" &&
+                part.text.includes(
+                  "Переходы между страницами полностью перезагружают страницу.",
+                ),
+            ),
+          ).toBe(true);
+          expect(retry.options.permissionEscalation).toBe("ask");
+          return;
+        } else
+          await reportQueuedCommandSuccess(harness, queued, {
+            trace: { spans: [] },
+          });
+        const restartResponse = await postEventBatch({
+          harness,
+          sessionId: session.id,
+          events: [
+            {
+              threadId: thread.id,
+              event: {
+                type: "turn/completed",
+                threadId: thread.id,
+                providerThreadId: "provider-context",
+                scope: turnScope("context-turn"),
+                status: "interrupted",
+              },
+            },
+            {
+              threadId: thread.id,
+              event: {
+                type: "turn/started",
+                threadId: thread.id,
+                providerThreadId: "provider-context",
+                scope: turnScope("context-restarted"),
+              },
+            },
+            {
+              threadId: thread.id,
+              event: {
+                type: "turn/input/accepted",
+                threadId: thread.id,
+                providerThreadId: "provider-context",
+                scope: turnScope("context-restarted"),
+                clientRequestId: command.requestId,
+              },
+            },
+          ],
+        });
+        expect(restartResponse.status).toBe(200);
+        const gatewayPath = path.join(harness.config.dataDir, "gateway");
+        await mkdir(gatewayPath);
+        seedProjectWithSource(harness.deps, {
+          hostId: host.id,
+          name: "gateway",
+          path: gatewayPath,
+        });
+        const nextResponse = await postEventBatch({
+          harness,
+          sessionId: session.id,
+          events: [
+            {
+              threadId: thread.id,
+              event: {
+                type: "item/completed",
+                threadId: thread.id,
+                providerThreadId: "provider-context",
+                scope: turnScope("context-restarted"),
+                item: {
+                  type: "agentMessage",
+                  id: "same-project",
+                  text: "Продолжаю работу в storefront",
+                },
+              },
+            },
+            {
+              threadId: thread.id,
+              event: {
+                type: "item/completed",
+                threadId: thread.id,
+                providerThreadId: "provider-context",
+                scope: turnScope("context-restarted"),
+                item: {
+                  type: "toolCall",
+                  id: "read-gateway",
+                  tool: "read_task",
+                  status: "completed",
+                  result: { text: "Related project: gateway" },
+                },
+              },
+            },
+          ],
+        });
+        expect(nextResponse.status).toBe(200);
+        const nextQueued = await waitForQueuedCommand(
+          harness,
+          (entry) => entry.command.type === "turn.submit",
+        );
+        const nextCommand = nextQueued.command;
+        if (nextCommand.type !== "turn.submit")
+          throw new Error("Expected turn.submit");
+        expect(nextCommand.options.permissionEscalation).toBe("ask");
+        expect(nextCommand.resumeContext.additionalWorkspaceFolders).toEqual(
+          expect.arrayContaining([storefrontPath, gatewayPath]),
+        );
+        const notices = nextCommand.input.filter(
+          (part) => part.type === "text" && part.visibility !== "agent-only",
+        );
+        expect(notices).toHaveLength(1);
+        expect(notices[0]).toMatchObject({
+          text: expect.stringContaining(gatewayPath),
+        });
+        expect(notices[0]).toMatchObject({
+          text: expect.not.stringContaining(storefrontPath),
+        });
+        await reportQueuedCommandSuccess(harness, nextQueued, {
+          trace: { spans: [] },
+        });
+      });
+    },
+  );
+
   it("returns the response head before a plugin tool completes", async ({
     signal,
     onTestFinished,
