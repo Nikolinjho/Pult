@@ -27,7 +27,10 @@ export interface BuiltInSidebarSectionOptions {
   label: string;
 }
 
-type SortableBuiltInSidebarSectionId = Exclude<CollapsibleSidebarSectionId, "archived">;
+type SortableBuiltInSidebarSectionId = Exclude<
+  CollapsibleSidebarSectionId,
+  "archived" | "needsYou" | "working"
+>;
 
 interface BuiltInSidebarSectionProps extends BuiltInSidebarSectionOptions {
   consumeClickSuppression?: ConsumeDragClickSuppression;

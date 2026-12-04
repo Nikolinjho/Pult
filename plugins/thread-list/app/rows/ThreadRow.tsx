@@ -92,6 +92,10 @@ import type { SidebarSortableDragBindings } from "@/components/ui/sortable-motio
 import { SidebarThreadDragChip } from "../dnd/sidebarThreadDragChip.js";
 import { SplitPaneMiniMap } from "@/components/ui/split-pane-mini-map";
 import { ThreadRowQuickActions } from "./ThreadRowQuickActions.js";
+import {
+  ThreadRowAttentionPreview,
+  useThreadAttentionPreview,
+} from "./ThreadRowAttentionPreview.js";
 import { toThreadActionTarget } from "./threadActionTarget.js";
 import { useSidebarArchiveDrag } from "../dnd/sidebarArchiveDrag.js";
 import {
@@ -440,6 +444,9 @@ function ThreadRowComponent({
       ? parentOptions.hiddenThreads
       : NO_HIDDEN_THREADS;
   const hiddenChildrenHaveDraft = useThreadsHaveDraft(hiddenThreads);
+  const attentionPreview = useThreadAttentionPreview(thread, hiddenThreads);
+  const showAttentionPreview =
+    attentionPreview !== null && !isEditing && !isCustomizingActions;
   const trailingStatus = experimental_resolveThreadStatus({
     thread,
     hiddenThreads,
@@ -478,6 +485,8 @@ function ThreadRowComponent({
       : COARSE_POINTER_ROW_HEIGHT_CLASS,
     showRowMetadata &&
       "has-[[data-thread-row-metadata][data-has-items]]:h-auto has-[[data-thread-row-metadata][data-has-items]]:min-h-[var(--pult-sidebar-row-height)] max-md:pointer-coarse:has-[[data-thread-row-metadata][data-has-items]]:min-h-[var(--pult-sidebar-row-height-coarse)]",
+    showAttentionPreview &&
+      "h-auto min-h-[var(--pult-sidebar-row-height)] max-md:pointer-coarse:h-auto max-md:pointer-coarse:min-h-[var(--pult-sidebar-row-height-coarse)]",
     showActive
       ? SIDEBAR_ROW_SELECTED_STATE_CLASS
       : SIDEBAR_ROW_INTERACTIVE_STATE_CLASS,
@@ -555,6 +564,8 @@ function ThreadRowComponent({
           "relative flex min-w-0 flex-1 items-center gap-1.5 self-stretch",
           showRowMetadata &&
             "has-[[data-thread-row-metadata][data-has-items]]:flex-wrap has-[[data-thread-row-metadata][data-has-items]]:content-center has-[[data-thread-row-metadata][data-has-items]]:gap-y-0 has-[[data-thread-row-metadata][data-has-items]]:py-1.25 has-[[data-thread-row-metadata][data-has-items]]:[&_.pult-thread-title]:leading-4",
+          showAttentionPreview &&
+            "flex-wrap content-center gap-y-0.5 py-1.25 [&_.pult-thread-title]:leading-4",
           !isActionsOpen &&
             "group-data-[sidebar-touch-armed=true]/thread-row:hidden",
           !shortcut &&
@@ -609,7 +620,7 @@ function ThreadRowComponent({
         />
         <span
           className={
-            showRowMetadata
+            showRowMetadata || showAttentionPreview
               ? "flex min-w-0 basis-full items-center gap-1.5 self-stretch"
               : "contents"
           }
@@ -728,6 +739,12 @@ function ThreadRowComponent({
             <ThreadRowMetadata thread={thread} />
           </span>
         )}
+        {showAttentionPreview ? (
+          <ThreadRowAttentionPreview
+            preview={attentionPreview}
+            indent={provider !== undefined}
+          />
+        ) : null}
       </span>
       {rowDragBindings && !rowDragBindings.disabled && !isActionsOpen ? (
         <SidebarThreadDragChip

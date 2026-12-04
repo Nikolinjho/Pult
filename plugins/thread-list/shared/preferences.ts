@@ -68,7 +68,13 @@ export const threadRowActionKeySchema = z
     }),
   );
 
-const collapsibleSectionIdSchema = z.enum(["pinned", "threads", "archived"]);
+const collapsibleSectionIdSchema = z.enum([
+  "pinned",
+  "threads",
+  "archived",
+  "needsYou",
+  "working",
+]);
 
 const hiddenGroupsSchema = z
   .array(
@@ -187,7 +193,7 @@ export const preferenceDefinitions = {
   collapsedSections: definePreference(
     z.array(collapsibleSectionIdSchema).max(LIST_MAX_LENGTH),
     [],
-    "Sidebar sections (pinned, threads, archived) that are collapsed.",
+    "Sidebar sections (pinned, threads, archived, needsYou, working) that are collapsed.",
     null,
   ),
   collapsedProjects: definePreference(
