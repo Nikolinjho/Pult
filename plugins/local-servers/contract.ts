@@ -11,6 +11,8 @@ const listener = z
     pid: z.number().int().positive(),
     port: z.number().int().min(1).max(65535),
     name: z.string().min(1),
+    command: z.string(),
+    startedAt: z.number().int().nullable(),
     identity: z.string().regex(/^[0-9a-f]{64}$/),
     source: z.enum(["thread", "workspace"]),
   })

@@ -62,6 +62,10 @@ it.skipIf(!["darwin", "linux"].includes(process.platform)).each([
       }
       expect(row?.source).toBe(source);
       if (!row) throw new Error("Missing test listener");
+      expect(row.command).toContain("PULT_THREAD_ID=harbor-thread");
+      expect(row.command).not.toMatch(/^PULT_|\sPATH=/);
+      expect(row.startedAt).not.toBeNull();
+      expect(Math.abs(Date.now() - (row.startedAt ?? 0))).toBeLessThan(60_000);
       await expect(
         stopServer({
           ...scope,

@@ -1,12 +1,10 @@
-import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile, realpath } from "node:fs/promises";
 import { basename, isAbsolute, relative, sep } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { promisify } from "node:util";
+import { experimental_execHostFile as run } from "@pult/plugin-sdk/process";
 import type { LocalServer, Scope, Stop } from "./contract.js";
 
-const run = promisify(execFile);
 const toolEnv = { PATH: "/usr/bin:/bin:/usr/sbin:/sbin", LC_ALL: "C" };
 async function lsof(args: string[]) {
   try {
@@ -82,13 +80,21 @@ async function processTable() {
   return table;
 }
 
-async function listenerSource(pid: number, scope: Scope) {
+type ListenerOrigin = {
+  source: LocalServer["source"];
+  command: string;
+};
+
+async function listenerSource(
+  pid: number,
+  scope: Scope,
+): Promise<ListenerOrigin | null> {
   const keys = [
     `PULT_THREAD_ID=${scope.threadId}`,
     ...scope.terminalIds.map((id) => `PULT_TERMINAL_SESSION_ID=${id}`),
   ];
-  function classify(fields: string[]) {
-    if (keys.some((key) => fields.includes(key))) return "thread" as const;
+  function classify(fields: string[]): LocalServer["source"] | null {
+    if (keys.some((key) => fields.includes(key))) return "thread";
     if (
       fields.some(
         (field) =>
@@ -97,14 +103,22 @@ async function listenerSource(pid: number, scope: Scope) {
       )
     )
       return null;
-    return "workspace" as const;
+    return "workspace";
+  }
+  function origin(command: string, fields: string[]): ListenerOrigin | null {
+    const source = classify(fields);
+    return source === null ? null : { source, command };
   }
   try {
     if (process.platform === "linux") {
-      const fields = (await readFile(`/proc/${pid}/environ`, "utf8")).split(
-        "\0",
+      const [environ, cmdline] = await Promise.all([
+        readFile(`/proc/${pid}/environ`, "utf8"),
+        readFile(`/proc/${pid}/cmdline`, "utf8"),
+      ]);
+      return origin(
+        cmdline.split("\0").filter(Boolean).join(" "),
+        environ.split("\0"),
       );
-      return classify(fields);
     }
     const command = (mode: string) =>
       run("ps", [mode, "-p", String(pid), "-o", "command="], {
@@ -114,14 +128,13 @@ async function listenerSource(pid: number, scope: Scope) {
       }).then((result) => result.stdout.trim());
     const [args, withEnv] = await Promise.all([command("ww"), command("eww")]);
     if (!args) return null;
-    if (args === withEnv) return "workspace";
+    if (args === withEnv) return { source: "workspace", command: args };
     const environment = withEnv.startsWith(args + " ")
       ? withEnv.slice(args.length)
       : withEnv.endsWith(" " + args)
         ? withEnv.slice(0, -args.length)
         : "";
-    const fields = environment.trim().split(/\s+/);
-    return classify(fields);
+    return origin(args, environment.trim().split(/\s+/));
   } catch {
     return null;
   }
@@ -177,8 +190,9 @@ export async function discover(
         ?.find((field) => field.startsWith("n"))
         ?.slice(1);
       if (!cwd || !inside(cwd, directory)) return [];
-      const source = await listenerSource(pid, scope);
-      if (source === null) return [];
+      const origin = await listenerSource(pid, scope);
+      if (origin === null) return [];
+      const started = Date.parse(entry.birth);
       const ports = new Set(
         fields
           .filter((f) => f.startsWith("n"))
@@ -187,9 +201,11 @@ export async function discover(
       );
       return [...ports].map((port) => ({
         name: entry.name,
+        command: origin.command,
+        startedAt: Number.isFinite(started) ? started : null,
         pid,
         port,
-        source,
+        source: origin.source,
         identity: createHash("sha256")
           .update(
             JSON.stringify([

@@ -77,7 +77,7 @@ export default function localServers(pult: BbPluginApi) {
                 : rows
                     .map(
                       (row) =>
-                        `${row.name} :${row.port}  PID ${row.pid}  ${row.source}  ${row.identity}\n`,
+                        `${row.name} :${row.port}  PID ${row.pid}  ${row.source}  ${row.identity}  ${row.command}\n`,
                     )
                     .join(""),
             };
