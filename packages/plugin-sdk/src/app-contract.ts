@@ -28,6 +28,8 @@ import type {
   ThreadQueuedWork,
   ThreadRuntimeDisplayStatus,
   ThreadStatus,
+  UiPreferenceKey,
+  UiPreferenceValue,
   WorkspaceGitOperation,
 } from "@pult/domain";
 import type {
@@ -5858,6 +5860,16 @@ export interface PluginSdkApp {
    * docs/api_to_audit.md.
    */
   experimental_useExperiment(key: string): boolean;
+  /**
+   * The current value of Pult's synced UI preference `key` (the keys
+   * `pult settings ui list` shows), following live changes from Settings, the
+   * CLI, and other windows. Reads the default until preferences load. A key
+   * this Pult does not know reads `undefined`. Experimental: see
+   * docs/api_to_audit.md.
+   */
+  experimental_useUiPreference<Key extends UiPreferenceKey>(
+    key: Key,
+  ): UiPreferenceValue<Key>;
   /**
    * How the thread pane the calling component renders in shows its thread
    * context (see {@link ExperimentalThreadContextKind}); `banner` outside a

@@ -44,6 +44,8 @@ export const settingDescriptions = {
   Navigation:
     "What draws New thread, Plugins, Skills, and plugin pages in the sidebar.",
   "Sidebar thread list": "Which plugin draws your threads in the sidebar.",
+  "Show Needs you and Working sections":
+    "Threads waiting on your answer or approval rise to the top with a preview of the request, and running threads gather under Working. Pinned threads stay in Pinned.",
   "Sidebar footer": "Drag to reorder.",
   "Fade inactive splits": "Fade out splits that do not have focus.",
   "App links":

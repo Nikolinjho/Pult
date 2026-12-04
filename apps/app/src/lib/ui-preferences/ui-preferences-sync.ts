@@ -110,6 +110,12 @@ export function registerSyncedUiPreference<Key extends UiPreferenceKey>(
   }
 }
 
+export function getRegisteredUiPreferenceAtom<Key extends UiPreferenceKey>(
+  key: Key,
+): ValueAtom<Key> | undefined {
+  return registry.get(key)?.valueAtom as ValueAtom<Key> | undefined;
+}
+
 export function startUiPreferencesSync(
   nextContext: UiPreferencesSyncContext,
 ): () => void {

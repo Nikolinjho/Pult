@@ -256,6 +256,19 @@ export const SETTINGS_SEARCH_INDEX: Record<
         when: "threadLists",
       },
       {
+        title: "Show Needs you and Working sections",
+        keywords: [
+          "sidebar",
+          "attention",
+          "waiting",
+          "question",
+          "approval",
+          "permission",
+          "running",
+          "active",
+        ],
+      },
+      {
         title: "Source code",
         keywords: ["viewer", "renderer", "syntax highlighting", "files"],
         when: "sourceCodeRenderers",

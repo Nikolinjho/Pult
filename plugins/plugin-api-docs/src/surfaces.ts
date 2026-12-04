@@ -178,6 +178,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
           "PluginSidebarThreadSplit",
           "PluginSidebarThreadSplitOptions",
           "experimental_useExperiment",
+          "experimental_useUiPreference",
           "useSidebarThreadDraft",
           "PluginSidebarThreadDraftState",
           "useSidebarThreadDraftIds",

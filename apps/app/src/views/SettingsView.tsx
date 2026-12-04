@@ -64,6 +64,7 @@ import { useAppThemePreview } from "@/hooks/useAppThemePreview";
 import { ProvidersSettingsSection } from "@/components/settings/ProvidersSettingsSection";
 import { CodeRendererSettings } from "@/components/settings/CodeRendererSettings";
 import { ChoiceDropdownSetting } from "@/components/settings/ChoiceDropdownSetting";
+import { SidebarAttentionSectionsSetting } from "@/components/settings/SidebarAttentionSectionsSetting";
 import { SidebarThreadListSetting } from "@/components/settings/SidebarThreadListSetting";
 import { SidebarNavigationProviderSetting } from "@/components/settings/SidebarNavigationProviderSetting";
 import { SidebarFooterSettings } from "@/components/settings/SidebarFooterSettings";
@@ -828,6 +829,7 @@ export function AppearanceSettingsSection({
         <div className="space-y-5">
           <SidebarNavigationProviderSetting />
           <SidebarThreadListSetting />
+          <SidebarAttentionSectionsSetting />
           <CodeRendererSettings />
           <SidebarFooterSettings />
         </div>

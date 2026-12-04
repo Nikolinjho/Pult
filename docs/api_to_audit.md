@@ -1445,6 +1445,25 @@ keys. Caller: push notifications, which reads
 2. **Plugin-owned experiments.** Decide whether plugins should declare their
    own experiments in Settings → Experiments rather than only read Pult's.
 
+## `experimental_useUiPreference` (`@pult/plugin-sdk/app`)
+
+`experimental_useUiPreference(key)` returns the current value of a synced UI
+preference (`pult settings ui list`), following live changes. It reads the
+same registered preference atom core components read when one exists, and
+otherwise the shared UI preferences query core keeps fresh over realtime; it
+reports the key's default until preferences load and `undefined` for keys this
+Pult does not know. Core callers on the same path: Settings → Interface → Show
+Needs you and Working sections writes `sidebar.attentionSections` through the
+synced atom this hook reads. Plugin caller: Thread list, which reads
+`sidebar.attentionSections`.
+
+**Audit before stabilizing.**
+
+1. **Read-only.** Decide whether plugins should also write UI preferences, or
+   keep writes to Settings and `pult settings ui`.
+2. **Key ownership.** Every key is readable; decide whether some keys should
+   stay private to core.
+
 ## `pult.sdk.threads.experimental_headState`
 
 `GET /threads/:id/head-state` returns the thread's head state:
@@ -4123,14 +4142,13 @@ Requires SDK 0.6.178.
    split layout, not the calling surface. Check plugin-hosted surfaces (nav
    panel pages, overlays) once they host threads.
 
-
 ## `experimental_makeActionContext` / `ExperimentalActionContextFixture` / `ExperimentalActionContextCall` (`@pult/plugin-sdk/testing`)
 
 Requires SDK 0.6.178.
 
 - **Surface:** `experimental_makeActionContext(overrides?: Partial<ExperimentalPluginActionContext>): ExperimentalActionContextFixture`,
   a complete `ExperimentalPluginActionContext` plus `calls:
-  ExperimentalActionContextCall[]` (`{ member, args }`). Defaults record each
+ExperimentalActionContextCall[]` (`{ member, args }`). Defaults record each
   call: `threadRequests` methods resolve, `composer` is null, `navigate` methods return
   false, `panel` is `experimental_makePanelController()`, and `sdk` methods
   reject with `sdk.<area>.<method> is not stubbed`. Overrides replace members;
@@ -4148,6 +4166,7 @@ Requires SDK 0.6.178.
   `NavigateCall` shape `renderSlot` uses, and whether composer and message
   contexts need their own builders once their fields grow. Then rename
   project-wide and remove this entry.
+
 ## `app.slots.experimental_browserToolbarAction` (`@pult/plugin-sdk/app`)
 
 Renders a plugin component beside the address bar in each Browser tab. It
