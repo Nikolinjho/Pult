@@ -18,6 +18,7 @@ This index lists every command path that the core CLI registers, including alias
 - `pult settings general`
 - `pult settings replay-onboarding`
 - `pult settings completed-turns`
+- `pult settings tool-timeline`
 - `pult settings experiment`
 - `pult settings keyboard`
 - `pult settings keyboard hints`

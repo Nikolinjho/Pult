@@ -311,6 +311,92 @@ describe("pult settings commands", () => {
     expect(put).not.toHaveBeenCalled();
   });
 
+  it("выводит уровни подробности инструментов по всем видам", async () => {
+    stubServerApi({
+      "v1.system.config.$get": vi.fn(async () => ({
+        generalSettings: {
+          ...defaultAppSettings,
+          summarizeShellCommands: true,
+          toolTimelineDetail: {
+            ...defaultAppSettings.toolTimelineDetail,
+            fileReads: "hidden",
+          },
+        },
+      })),
+    });
+
+    await runCommand(["settings", "tool-timeline", "--json"], register);
+
+    expect(
+      collectLogPayloads(vi.mocked(console.log)).map((payload) =>
+        JSON.parse(payload),
+      ),
+    ).toEqual([
+      [
+        { kind: "fileReads", level: "hidden" },
+        { kind: "searches", level: "full" },
+        { kind: "shell", level: "summary" },
+        { kind: "fileEdits", level: "full" },
+        { kind: "web", level: "full" },
+        { kind: "tools", level: "full" },
+      ],
+    ]);
+  });
+
+  it("меняет уровень одного вида и не отправляет устаревшее поле", async () => {
+    const put = vi.fn(async ({ json }) => json);
+    stubServerApi({
+      "v1.system.config.$get": vi.fn(async () => ({
+        generalSettings: {
+          ...defaultAppSettings,
+          summarizeShellCommands: true,
+        },
+      })),
+      "v1.settings.general.$put": put,
+    });
+
+    await runCommand(["settings", "tool-timeline", "shell", "full"], register);
+
+    expect(put).toHaveBeenCalledExactlyOnceWith({
+      json: {
+        ...defaultAppSettings,
+        toolTimelineDetail: {
+          ...defaultAppSettings.toolTimelineDetail,
+          shell: "full",
+        },
+      },
+    });
+    expect(console.log).toHaveBeenCalledWith("shell tool calls: full");
+  });
+
+  it("отклоняет неизвестный вид или уровень без записи настроек", async () => {
+    const put = vi.fn(async ({ json }) => json);
+    stubServerApi({
+      "v1.system.config.$get": vi.fn(async () => ({
+        generalSettings: defaultAppSettings,
+      })),
+      "v1.settings.general.$put": put,
+    });
+
+    await expect(
+      runCommand(["settings", "tool-timeline", "browser", "full"], register),
+    ).rejects.toThrow("process.exit:1");
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "Unknown tool kind 'browser'. Kinds: fileReads, searches, shell, fileEdits, web, tools.",
+      ),
+    );
+    await expect(
+      runCommand(["settings", "tool-timeline", "shell", "loud"], register),
+    ).rejects.toThrow("process.exit:1");
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "Invalid detail level 'loud'. Use hidden, title, summary, full.",
+      ),
+    );
+    expect(put).not.toHaveBeenCalled();
+  });
+
   it("disables terminal copy-on-select through the general settings CLI", async () => {
     const put = vi.fn(async ({ json }) => json);
     stubServerApi({

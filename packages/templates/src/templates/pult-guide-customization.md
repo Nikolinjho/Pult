@@ -68,6 +68,7 @@ pult settings ai-services test <thread-title|commit-message>
 pult settings general <key> <value>
 pult settings replay-onboarding
 pult settings completed-turns [provider-id] [collapse|flat|default]
+pult settings tool-timeline [kind] [hidden|title|summary|full]
 pult settings experiment <key> <value>
 pult settings usage [--machine <id-or-name>] [--refresh]
 pult settings mobile-app [--json]
@@ -110,10 +111,11 @@ General. Machine-related keys (`machineServerUrl`, `defaultMachineAccess`,
   messages above the `Context cleared` boundary in the timeline, outline, and
   message lookups. The next prompt still starts a fresh provider conversation,
   and the context meter still resets.
-- `summarizeShellCommands` (default true; Settings → General → Summarize shell
-  commands): false stops titling shell commands that read, list, or search files
-  with a summary such as `Searched for X`. Each command row then shows its
-  command and expands to the command and its output.
+- `toolTimelineDetail` (Settings → General → Threads & editing → Tool
+  timeline) sets how much of each tool call the thread timeline shows; see
+  "Tool timeline" below. It replaces `summarizeShellCommands`, which older
+  clients may still send and read: `false` maps to shell `full`, `true` to
+  shell `summary`.
 - `confirmThreadArchive` (default true): set false to archive parent and child
   threads in the app without the confirmation popup; the toast still offers
   Undo. CLI and SDK archive calls are always non-interactive.
@@ -186,6 +188,21 @@ default. `pult settings completed-turns <provider-id> <collapse|flat>` overrides
 it for that provider, and `default` removes the override. It applies to
 existing threads too, including `pult thread log`. Settings → Providers has the
 same per-provider switch.
+
+Tool timeline: `pult settings tool-timeline` lists the detail level for each
+tool kind: `fileReads` (file and image reads), `searches` (grep and glob),
+`shell` (shell commands), `fileEdits`, `web` (web fetch and search) and `tools`
+(MCP and other tools). `pult settings tool-timeline <kind> <level>` sets one:
+`hidden` folds the calls into a single "N hidden" row that opens to show them,
+`title` shows only the title row, `summary` adds one line of the result under
+the title (the last output line of a command, the first of a tool) and still
+expands, and `full` shows the row that expands to its full details. Defaults
+are `full`, except `shell`, which is `summary`. For shell commands every level
+except `full` titles commands that read, list, or search files with a summary
+such as `Searched for X`; `full` titles each command with its text. Calls that
+wait for approval always show in full. The setting changes only the app
+timeline; `pult thread log` keeps every call. SDK:
+`system.updateGeneralSettings({ ...config.generalSettings, toolTimelineDetail: { ...config.generalSettings.toolTimelineDetail, shell: "title" } })`.
 
 App links: explicit Markdown links to apps such as Linear and Reflect open on
 the viewing device, with confirmation unless that scheme was previously
@@ -472,7 +489,6 @@ code with Camera on an iPhone connected to the same tailnet, or use the HTTPS li
 use Share → Add to Home Screen. `pult tailscale qr` prints the code and address.
 `pult settings mobile-app --json` returns the same setup steps as the text
 command.
-
 
 Server performance diagnostics
 
