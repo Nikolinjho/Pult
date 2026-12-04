@@ -68,6 +68,8 @@ import LayoutTwoRowIcon from "@hugeicons/core-free-icons/Layout2RowIcon";
 import LimitationIcon from "@hugeicons/core-free-icons/LimitationIcon";
 import Link02Icon from "@hugeicons/core-free-icons/Link02Icon";
 import LinkSquare02Icon from "@hugeicons/core-free-icons/LinkSquare02Icon";
+import LeftToRightListBulletIcon from "@hugeicons/core-free-icons/LeftToRightListBulletIcon";
+import ListTreeIcon from "@hugeicons/core-free-icons/ListTreeIcon";
 import ListEndIcon from "@hugeicons/core-free-icons/ListEndIcon";
 import ListViewIcon from "@hugeicons/core-free-icons/ListViewIcon";
 import LockIcon from "@hugeicons/core-free-icons/LockIcon";
@@ -306,7 +308,9 @@ export const EXTENDED_ICON_MAP: ExtendedIconMap = {
   LayoutList: LayoutListIcon,
   Limitation: LimitationIcon,
   Link: Link02Icon,
+  ListBullets: LeftToRightListBulletIcon,
   ListEnd: ListEndIcon,
+  ListTree: ListTreeIcon,
   ListView: ListViewIcon,
   Lock: LockIcon,
   Mail: Mail02Icon,

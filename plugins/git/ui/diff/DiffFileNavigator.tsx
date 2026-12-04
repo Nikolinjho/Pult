@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { DiffStatsTally } from "@pult/shared-ui/diff-stats-tally";
 import { Button } from "@pult/shared-ui/button";
+import { COARSE_POINTER_COMPACT_ICON_BUTTON_CLASS } from "@pult/shared-ui/coarse-pointer-sizing";
 import { Icon } from "@pult/shared-ui/icon";
 import { Input } from "@pult/shared-ui/input";
 import { cn } from "@pult/shared-ui/lib/utils";
@@ -163,14 +164,14 @@ export function DiffFileNavigator({
           <Button
             key={String(list)}
             type="button"
-            variant={list === flat ? "secondary" : "ghost"}
-            size="icon"
-            className="size-7"
+            variant="ghost"
+            size="sm"
+            className={COARSE_POINTER_COMPACT_ICON_BUTTON_CLASS}
             aria-label={list ? "File list" : "Folder tree"}
             aria-pressed={list === flat}
             onClick={() => setFlat(list)}
           >
-            <Icon name={list ? "ListView" : "FolderGit"} className="size-3.5" />
+            <Icon name={list ? "ListBullets" : "ListTree"} />
           </Button>
         ))}
       </div>
