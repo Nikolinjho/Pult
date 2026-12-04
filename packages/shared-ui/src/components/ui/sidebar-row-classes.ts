@@ -23,7 +23,7 @@ export const SIDEBAR_WORKING_STATUS_COLOR_CLASS = "text-muted-foreground/50";
 export const SIDEBAR_SUCCESS_STATUS_COLOR_CLASS = "text-success-foreground";
 
 export const SIDEBAR_SUCCESS_STATUS_DOT_CLASS =
-  "size-[7px] rounded-full bg-destructive ring-2 ring-destructive/20 max-md:pointer-coarse:size-2";
+  "size-[5px] rounded-full bg-destructive max-md:pointer-coarse:size-1.5";
 
 const SIDEBAR_THREAD_ROW_BASE_PADDING_PX = 8;
 const SIDEBAR_THREAD_ROW_DEPTH_STEP_PX = 24;
