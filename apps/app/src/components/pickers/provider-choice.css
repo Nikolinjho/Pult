@@ -1,0 +1,21 @@
+.provider-choice[data-selected="true"] {
+  border-color: color-mix(in oklch, currentColor 50%, var(--input));
+  background-color: color-mix(in oklab, currentColor 12%, transparent);
+  box-shadow: inset 0 -2px currentColor;
+}
+
+.provider-choice[data-selected="true"] > button {
+  background-color: transparent;
+  color: color-mix(in oklch, currentColor 70%, var(--foreground));
+}
+
+.provider-choice[data-selected="true"]
+  > button[aria-pressed]:hover
+  .truncate:first-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.provider-choice[data-selected="true"] > button[aria-haspopup]:hover svg {
+  stroke-width: 2.5;
+}

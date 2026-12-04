@@ -14,7 +14,11 @@ import {
 } from "@pult/domain";
 import { Icon, type IconName } from "@pult/shared-ui/icon";
 import { COARSE_POINTER_ICON_SIZE_SHRINK_CLASS } from "@pult/shared-ui/coarse-pointer-sizing";
-import { Popover, PopoverAnchor, PopoverContent } from "@pult/shared-ui/popover";
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+} from "@pult/shared-ui/popover";
 import { Switch } from "@pult/shared-ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@pult/shared-ui/toggle-group";
 import { LIST_HOVER_TRANSITION } from "@pult/shared-ui/motion";
@@ -58,6 +62,7 @@ export interface ModelReasoningMenuProps {
   providerId: string;
   provider: ProviderPickerOption | undefined;
   providerLabel: string;
+  modelAccent?: string;
   listboxId: string | undefined;
   optionId: (index: number) => string;
   modelIsLoading: boolean;
@@ -95,6 +100,7 @@ export function ModelReasoningMenu({
   providerId,
   provider,
   providerLabel,
+  modelAccent,
   listboxId,
   optionId,
   modelIsLoading,
@@ -174,6 +180,7 @@ export function ModelReasoningMenu({
                       isActive={active}
                       openedBy={moreModelsOpenedBy}
                       onOpenedByChange={onMoreModelsOpenedByChange}
+                      modelAccent={modelAccent}
                       activeBrandPrefix={brandPrefix}
                       isPreviewing={isPreviewing}
                       modelValue={modelValue}
@@ -200,6 +207,7 @@ export function ModelReasoningMenu({
                     id={domId}
                     role={listboxId ? "option" : undefined}
                     isActive={active}
+                    modelAccent={modelAccent}
                     label={stripModelBrandPrefix(option.label, brandPrefix)}
                     qualifier={option.routeProviderId}
                     selected={!isPreviewing && option.value === modelValue}
@@ -551,6 +559,7 @@ function MoreModelsSubmenu({
   openedBy,
   onOpenedByChange,
   activeBrandPrefix,
+  modelAccent,
   isPreviewing,
   modelValue,
   options,
@@ -561,6 +570,7 @@ function MoreModelsSubmenu({
   openedBy: MoreModelsOpenedBy | null;
   onOpenedByChange: (openedBy: MoreModelsOpenedBy | null) => void;
   activeBrandPrefix: string | undefined;
+  modelAccent?: string;
   isPreviewing: boolean;
   modelValue: string;
   options: readonly ModelPickerOption[];
@@ -700,6 +710,7 @@ function MoreModelsSubmenu({
           {options.map((option) => (
             <MenuRowButton
               key={option.value}
+              modelAccent={modelAccent}
               label={stripModelBrandPrefix(option.label, activeBrandPrefix)}
               qualifier={option.routeProviderId}
               selected={!isPreviewing && option.value === modelValue}
@@ -713,6 +724,7 @@ function MoreModelsSubmenu({
 }
 
 function MenuRowButton({
+  modelAccent,
   label,
   qualifier,
   selected,
@@ -723,6 +735,7 @@ function MenuRowButton({
   id,
   role,
 }: {
+  modelAccent?: string;
   label: string;
   qualifier?: string;
   selected: boolean;
@@ -771,6 +784,7 @@ function MenuRowButton({
       <span className="flex shrink-0 items-center gap-1.5">
         <Icon
           name="Check"
+          style={{ color: modelAccent }}
           className={cn(
             COARSE_POINTER_ICON_SIZE_SHRINK_CLASS,
             "text-subtle-foreground",

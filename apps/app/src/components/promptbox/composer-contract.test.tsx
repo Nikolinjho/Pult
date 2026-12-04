@@ -93,10 +93,6 @@ vi.mock("@/components/ui/bottom-anchored-scroll-body.js", () => ({
   }),
 }));
 
-vi.mock("@/components/promptbox/ExecutionControls", () => ({
-  ExecutionControls: () => null,
-}));
-
 vi.mock("@/components/pickers/PermissionModePicker", () => ({
   PermissionModePicker: () => null,
 }));
@@ -559,6 +555,18 @@ describe.each(SURFACES)("retired renderer members in the $name", (surface) => {
 describe.each(COMPOSERS)("$name", (composer) => {
   beforeEach(async () => {
     await composer.register();
+  });
+
+  it("размещает выбор модели перед редактором нового треда", async () => {
+    const surface = SURFACES.find((item) => item.scope.kind === "new-thread")!;
+    renderSurface(surface);
+    const editor = composer.editorElement(await composerBox());
+    const picker = screen.getByRole("button", {
+      name: /Provider, model and reasoning/,
+    });
+    expect(
+      picker.compareDocumentPosition(editor) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   describe.each(SURFACES)("in the $name", (surface) => {

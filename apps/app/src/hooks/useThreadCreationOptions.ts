@@ -32,7 +32,10 @@ import {
 } from "@/components/pickers/environment-picker-value";
 import { PERMISSION_MODE_OPTIONS } from "@/lib/permission-mode-options";
 import { useRootComposeReuseEnvironment } from "@/lib/root-compose-selection";
-import { getProviderIconInfo } from "@/lib/provider-icon";
+import {
+  getProviderIconInfo,
+  getProviderIconTintStyle,
+} from "@/lib/provider-icon";
 import {
   DEFAULT_SERVICE_TIER,
   permissionModeRank,
@@ -119,7 +122,7 @@ interface UseThreadCreationOptionsResult<TExecutionInputSources> {
   selectedProviderDisplayName: string;
   selectedProviderComposerActions: readonly ProviderComposerAction[];
   selectedModel: string;
-  setSelectedModel: StringSelectionSetter;
+  setSelectedModel: (value: string, options?: { remember?: boolean }) => void;
   serviceTier: ServiceTier | undefined;
   setServiceTier: ServiceTierSelectionSetter;
   reasoningLevel: ReasoningLevel;
@@ -286,9 +289,17 @@ export function useThreadCreationOptions(
     );
   const [initialReadyProvider, setInitialReadyProvider] =
     useState<InitialReadyProviderResolution>({ status: "unresolved" });
-  const localProviderSelectionsRef = useRef<
-    Map<string, ModelReasoningSelection>
-  >(new Map());
+  const [localProviderSelections, setLocalProviderSelections] = useState<
+    ReadonlyMap<string, ModelReasoningSelection>
+  >(() => new Map());
+  const rememberProviderSelection = useCallback(
+    (providerId: string, selection: ModelReasoningSelection) => {
+      setLocalProviderSelections((current) =>
+        new Map(current).set(providerId, selection),
+      );
+    },
+    [],
+  );
   const localProviderServiceTiersRef = useRef<
     Map<string, ServiceTier | undefined>
   >(new Map());
@@ -324,6 +335,7 @@ export function useThreadCreationOptions(
   if (usesLocalThreadSelections) {
     if (threadResetKey !== resetKey) {
       setThreadResetKey(resetKey);
+      setLocalProviderSelections(new Map());
       setTouchedThreadFields(new Set());
       setLocalProvidersUsingDefaults(new Set());
       setThreadSelections(nextThreadSelections);
@@ -554,7 +566,18 @@ export function useThreadCreationOptions(
       providers.map((p) => ({
         value: p.id,
         label: p.displayName,
+        ...(usesLocalThreadSelections && p.id !== effectiveProviderId
+          ? {
+              localModel: localProviderSelections.get(p.id)?.model ?? "",
+            }
+          : {}),
+        ...(executionOptionsRouting.environmentId === undefined &&
+        p.capabilities.modelCatalogScope === "workspace" &&
+        catalogProjectId
+          ? { catalogProjectId }
+          : {}),
         icon: getProviderIconInfo("agent", p.id, p)?.icon,
+        tintColor: getProviderIconTintStyle(p)?.color,
         ...(p.strings?.brandPrefix === undefined
           ? {}
           : { brandPrefix: p.strings.brandPrefix }),
@@ -565,7 +588,14 @@ export function useThreadCreationOptions(
           ? {}
           : { installUrl: p.strings.installUrl }),
       })),
-    [providers],
+    [
+      providers,
+      usesLocalThreadSelections,
+      effectiveProviderId,
+      executionOptionsRouting.environmentId,
+      catalogProjectId,
+      localProviderSelections,
+    ],
   );
 
   const baseCatalogSelection = useMemo(
@@ -863,7 +893,6 @@ export function useThreadCreationOptions(
     if (!usesLocalThreadSelections) return;
     if (localProviderMemoryResetKeyRef.current === resetKey) return;
     localProviderMemoryResetKeyRef.current = resetKey;
-    localProviderSelectionsRef.current = new Map();
     localProviderServiceTiersRef.current = new Map();
   }, [resetKey, usesLocalThreadSelections]);
 
@@ -888,7 +917,7 @@ export function useThreadCreationOptions(
         ]),
       );
       if (effectiveProviderId.length > 0) {
-        localProviderSelectionsRef.current.set(effectiveProviderId, {
+        rememberProviderSelection(effectiveProviderId, {
           model: selectedModel,
           reasoningLevel,
         });
@@ -897,7 +926,10 @@ export function useThreadCreationOptions(
           rawServiceTier,
         );
       }
-      const rememberedSelection = localProviderSelectionsRef.current.get(value);
+      const rememberedSelection =
+        value === effectiveProviderId
+          ? { model: selectedModel, reasoningLevel }
+          : localProviderSelections.get(value);
       const rememberedServiceTier =
         localProviderServiceTiersRef.current.get(value);
       setLocalProvidersUsingDefaults((current) => {
@@ -920,6 +952,8 @@ export function useThreadCreationOptions(
       }));
     },
     [
+      rememberProviderSelection,
+      localProviderSelections,
       effectiveProviderId,
       rawServiceTier,
       reasoningLevel,
@@ -970,7 +1004,7 @@ export function useThreadCreationOptions(
         setTouchedThreadFields((current) =>
           addTouchedThreadFields(current, ["serviceTier"]),
         );
-        localProviderSelectionsRef.current.set(effectiveProviderId, {
+        rememberProviderSelection(effectiveProviderId, {
           model: selectedModel,
           reasoningLevel,
         });
@@ -982,7 +1016,7 @@ export function useThreadCreationOptions(
       const serviceTierSelection = switchesProvider
         ? { serviceTier: localProviderServiceTiersRef.current.get(providerId) }
         : {};
-      localProviderSelectionsRef.current.set(providerId, {
+      rememberProviderSelection(providerId, {
         model,
         reasoningLevel: nextReasoningLevel,
       });
@@ -1001,6 +1035,7 @@ export function useThreadCreationOptions(
       }));
     },
     [
+      rememberProviderSelection,
       effectiveProviderId,
       rawServiceTier,
       reasoningLevel,
@@ -1017,7 +1052,7 @@ export function useThreadCreationOptions(
   const catalogSelectedOnlyModels =
     executionOptionsQuery.data?.selectedOnlyModels;
   const setSelectedModel = useCallback(
-    (value: string) => {
+    (value: string, options?: { remember?: boolean }) => {
       setTouchedThreadFields((current) =>
         addTouchedThreadFields(current, ["selectedModel"]),
       );
@@ -1028,7 +1063,10 @@ export function useThreadCreationOptions(
         nextModel,
         reasoningLevel,
       );
-      if (effectiveProviderId) {
+      if (
+        effectiveProviderId &&
+        (usesStoredCreateSelections || options?.remember)
+      ) {
         setStoredProviderModelReasoning({
           providerId: effectiveProviderId,
           model: value,
@@ -1044,7 +1082,7 @@ export function useThreadCreationOptions(
         next.delete(effectiveProviderId);
         return next;
       });
-      localProviderSelectionsRef.current.set(effectiveProviderId, {
+      rememberProviderSelection(effectiveProviderId, {
         model: value,
         reasoningLevel: nextReasoningLevel,
       });
@@ -1055,6 +1093,7 @@ export function useThreadCreationOptions(
       }));
     },
     [
+      rememberProviderSelection,
       catalogModels,
       catalogSelectedOnlyModels,
       effectiveProviderId,
@@ -1098,7 +1137,7 @@ export function useThreadCreationOptions(
         next.delete(effectiveProviderId);
         return next;
       });
-      localProviderSelectionsRef.current.set(effectiveProviderId, {
+      rememberProviderSelection(effectiveProviderId, {
         model: selectedModel,
         reasoningLevel: value,
       });
@@ -1111,6 +1150,7 @@ export function useThreadCreationOptions(
       );
     },
     [
+      rememberProviderSelection,
       effectiveProviderId,
       selectedModel,
       setStoredReasoningLevel,

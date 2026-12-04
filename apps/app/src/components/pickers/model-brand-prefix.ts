@@ -1,6 +1,9 @@
 import type { PickerOption } from "./OptionPicker";
 
 export interface ProviderPickerOption extends PickerOption<string> {
+  localModel?: string;
+  catalogProjectId?: string;
+  tintColor?: string;
   brandPrefix?: string;
   planModeCopy?: string;
   installUrl?: string;

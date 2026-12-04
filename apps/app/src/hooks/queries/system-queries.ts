@@ -793,9 +793,10 @@ function systemProviderCatalogQueryOptions() {
   });
 }
 
-export function useSystemProviderCatalog() {
-  useSystemRealtimeSubscription({ enabled: true });
-  return useQuery(systemProviderCatalogQueryOptions());
+export function useSystemProviderCatalog(options?: QueryOptions) {
+  const enabled = options?.enabled ?? true;
+  useSystemRealtimeSubscription({ enabled });
+  return useQuery({ ...systemProviderCatalogQueryOptions(), enabled });
 }
 
 function selectProviderDirectory(

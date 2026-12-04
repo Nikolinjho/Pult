@@ -843,7 +843,7 @@ export function ThreadDetailPromptArea({
       if (fallbackIdentity !== null) {
         setOverriddenFallbackIdentity(fallbackIdentity);
       }
-      setSelectedModel(model);
+      setSelectedModel(model, { remember: true });
     },
     [fallbackIdentity, setSelectedModel],
   );

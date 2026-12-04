@@ -819,7 +819,11 @@ describe("useThreadCreationOptions", () => {
     await waitFor(() =>
       expect(result.current.fresh.selectedModel).toBe("global-default"),
     );
-    act(() => result.current.existing.setSelectedModel("project-remembered"));
+    act(() =>
+      result.current.existing.setSelectedModel("project-remembered", {
+        remember: true,
+      }),
+    );
     await waitFor(() =>
       expect(result.current.fresh.selectedModel).toBe("project-remembered"),
     );

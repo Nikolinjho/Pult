@@ -30,7 +30,12 @@ import {
   COARSE_POINTER_PROVIDER_TAB_SIZE_CLASS,
   COARSE_POINTER_TEXT_SM_CLASS,
 } from "@pult/shared-ui/coarse-pointer-sizing";
-import { Popover, PopoverContent, PopoverTrigger } from "@pult/shared-ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverAnchor,
+  PopoverTrigger,
+} from "@pult/shared-ui/popover";
 import { Skeleton } from "@pult/shared-ui/skeleton";
 import { LIST_HOVER_TRANSITION } from "@pult/shared-ui/motion";
 import { cn } from "@pult/shared-ui/lib/utils";
@@ -39,6 +44,10 @@ import {
   useProviderPreviewExecutionOptions,
 } from "@/hooks/queries/system-queries";
 import { resolveModelCatalogSelection } from "@/hooks/thread-creation-options/model-catalog-selection";
+import {
+  usePromptBoxModelPreference,
+  usePromptBoxSessionOptionsPreference,
+} from "@/hooks/thread-creation-options/persisted-selection-fields";
 import { formatModelLabel as formatFallbackModelLabel } from "@/hooks/thread-creation-options/selection-state";
 import { reasoningLevelLabel } from "@/lib/reasoning-labels";
 import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
@@ -86,6 +95,7 @@ import type {
   SessionOptionChoice,
   SessionOptionMenuSection,
 } from "./SessionOptionsMenu";
+import "./provider-choice.css";
 import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 const NO_AGENT_SECTIONS: readonly SessionOptionMenuSection[] = [];
@@ -209,6 +219,7 @@ interface ModelReasoningPickerProps {
   serviceTierSupportByProvider?: Record<string, boolean>;
   className?: string;
   muted?: boolean;
+  prominent?: boolean;
   modal?: boolean;
   align?: "start" | "center" | "end";
   disabled?: boolean;
@@ -244,13 +255,20 @@ export function ModelReasoningPicker({
   serviceTierSupportByProvider,
   className,
   muted,
+  prominent = false,
   modal = false,
   align = "start",
   disabled,
   handoff,
 }: ModelReasoningPickerProps) {
   const isCompactViewport = useIsCompactViewport();
-  const [open, setOpen] = useState(false);
+  const [openProviderId, setOpenProviderId] = useState<string | null>(null);
+  const usesProviderButtons = prominent && providerOptions.length > 0;
+  const open =
+    openProviderId !== null &&
+    (!usesProviderButtons || openProviderId === selectedProviderId);
+  const setOpen = (next: boolean) =>
+    setOpenProviderId(next ? selectedProviderId : null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const registeredToggleShortcut = useAppCommandShortcut("modelPicker.toggle");
   const toggleShortcut = commandShortcutsEnabled
@@ -455,6 +473,7 @@ export function ModelReasoningPicker({
   const isShowingModelError =
     !activeModelIsLoading && !hasActiveModelOptions && activeModelLoadFailed;
   const showProviderTabs =
+    !usesProviderButtons &&
     (handoffMode || canSwitchProviders) &&
     providerOptions.length > 1 &&
     (!isShowingModelError || activeModelErrorIsProviderSpecific);
@@ -652,6 +671,7 @@ export function ModelReasoningPicker({
         return;
       }
       onSelectedProviderChange?.(providerId);
+      if (usesProviderButtons && open) setOpenProviderId(providerId);
       const nextPreviewProviderId =
         open && providerId !== selectedProviderId ? providerId : null;
       setPreviewProviderId(nextPreviewProviderId);
@@ -662,6 +682,7 @@ export function ModelReasoningPicker({
       handoff,
       handoffMode,
       handleHandoffProviderSelect,
+      usesProviderButtons,
       onSelectedProviderChange,
       open,
       selectedProviderId,
@@ -933,7 +954,10 @@ export function ModelReasoningPicker({
   }, [highlightedIndex, navId]);
 
   const TriggerIcon =
-    hasSelectedModel || modelIsLoading ? ProviderIcon : undefined;
+    prominent || hasSelectedModel || modelIsLoading ? ProviderIcon : undefined;
+  const providerIconClassName = prominent
+    ? "size-6 shrink-0"
+    : "size-4 shrink-0";
   const triggerTitleModelLabel = showLoadingTrigger
     ? "Loading models..."
     : selectedModelLoadFailed
@@ -950,7 +974,7 @@ export function ModelReasoningPicker({
     <Button
       ref={triggerRef}
       type="button"
-      variant="ghost"
+      variant={prominent ? "outline" : "ghost"}
       size="sm"
       aria-label={
         toggleShortcut
@@ -963,7 +987,9 @@ export function ModelReasoningPicker({
       onKeyDown={handleReasoningArrowKeyDown}
       className={cn(
         OPTION_BASE_CLASS_NAME,
-        OPTION_INTERACTIVE_CLASS_NAME,
+        prominent
+          ? "h-11 min-w-11 gap-2 border-border px-3 text-sm"
+          : OPTION_INTERACTIVE_CLASS_NAME,
         LIST_HOVER_TRANSITION,
         muted && OPTION_MUTED_CLASS_NAME,
         muted && "font-normal",
@@ -971,11 +997,17 @@ export function ModelReasoningPicker({
         className,
       )}
     >
-      <span className={OPTION_TRIGGER_CONTENT_CLASS_NAME} title={triggerTitle}>
+      <span
+        className={cn(
+          OPTION_TRIGGER_CONTENT_CLASS_NAME,
+          prominent && "[&_[data-icon-root]]:size-6",
+        )}
+        title={triggerTitle}
+      >
         {showLoadingTrigger ? (
           <>
             {TriggerIcon ? (
-              <TriggerIcon className="size-4 shrink-0" />
+              <TriggerIcon className={providerIconClassName} />
             ) : (
               <Icon
                 name="Spinner"
@@ -1001,7 +1033,7 @@ export function ModelReasoningPicker({
             className="size-3.5 shrink-0 fill-current text-subtle-foreground"
           />
         ) : TriggerIcon ? (
-          <TriggerIcon className="size-4 shrink-0" />
+          <TriggerIcon className={providerIconClassName} />
         ) : null}
         {showLoadingTrigger ? null : (
           <>
@@ -1052,10 +1084,6 @@ export function ModelReasoningPicker({
     </Button>
   );
 
-  if (disabled) {
-    return trigger;
-  }
-
   const showSearchInput =
     isCompactViewport ||
     (hasActiveModelOptions &&
@@ -1064,141 +1092,317 @@ export function ModelReasoningPicker({
       activeModelOptions.length + activeMoreModelOptions.length >
         MODEL_SEARCH_MIN_OPTIONS);
 
+  const content = (
+    <PopoverContent
+      align={align}
+      mobileTitle={
+        handoffMode
+          ? "Handoff to new thread"
+          : usesProviderButtons
+            ? selectedProviderLabel
+            : "Model"
+      }
+      mobileClassName={cn(
+        "h-[min(32rem,80dvh)]",
+        handoffMode && HANDOFF_DRAWER_TOP_CLASS_NAME,
+      )}
+      onKeyDown={handleReasoningArrowKeyDown}
+      onMobileContentAnimationEnd={handleMobileContentAnimationEnd}
+      autoFocusRef={showSearchInput ? searchInputRef : undefined}
+      className={cn(
+        "flex min-h-0 flex-col p-0",
+        MODEL_PICKER_MENU_WIDTH_CLASS_NAME,
+        isCompactViewport
+          ? "flex-1 overflow-y-hidden"
+          : "max-h-[min(var(--radix-popover-content-available-height),calc(100dvh-0.5rem))] overflow-hidden",
+      )}
+    >
+      <ResetBrowseStateOnContentUnmount onReset={resetBrowseState} />
+      {handoffMode ? <HandoffModeHeader onBack={exitHandoffMode} /> : null}
+      {showProviderTabs ? (
+        <div className="flex shrink-0 items-center gap-0.5 border-b border-border bg-background px-2.5 pt-1">
+          {providerOptions.map((provider) => {
+            const TabIcon = provider.icon;
+            const isActive = provider.value === activeProviderId;
+            const isHandoffSource =
+              handoffMode &&
+              handoff !== undefined &&
+              provider.value === handoff.sourceProviderId;
+            return (
+              <button
+                key={provider.value}
+                type="button"
+                title={
+                  isHandoffSource
+                    ? `${provider.label} (current thread)`
+                    : provider.label
+                }
+                onMouseDown={(event) => event.preventDefault()}
+                onPointerEnter={() => prefetchProviderTab(provider.value)}
+                onFocus={() => prefetchProviderTab(provider.value)}
+                onClick={() => {
+                  if (provider.value === activeProviderId) {
+                    return;
+                  }
+                  handleProviderSelect(provider.value);
+                }}
+                className={cn(
+                  "flex items-center justify-center border-b-2 focus-visible:outline-none",
+                  LIST_HOVER_TRANSITION,
+                  COARSE_POINTER_PROVIDER_TAB_SIZE_CLASS,
+                  isActive
+                    ? "border-foreground text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {TabIcon ? (
+                  <TabIcon className={COARSE_POINTER_ICON_SIZE_CLASS} />
+                ) : (
+                  <span
+                    className={cn("font-medium", COARSE_POINTER_TEXT_SM_CLASS)}
+                  >
+                    {provider.label.charAt(0)}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
+      {showSearchInput ? (
+        <ModelSearchInput
+          inputRef={searchInputRef}
+          query={searchQuery}
+          onQueryChange={handleQueryChange}
+          onKeyDown={handleSearchKeyDown}
+          listboxId={listboxId}
+          activeOptionId={
+            highlightedIndex >= 0 ? optionDomId(highlightedIndex) : undefined
+          }
+        />
+      ) : null}
+
+      <ModelReasoningMenu
+        listRef={listRef}
+        providerId={activeProviderId}
+        provider={activeProvider}
+        modelAccent={
+          usesProviderButtons
+            ? (activeProvider?.tintColor ?? "var(--foreground)")
+            : undefined
+        }
+        providerLabel={activeProviderLabel}
+        listboxId={showSearchInput ? listboxId : undefined}
+        optionId={optionDomId}
+        modelIsLoading={activeModelIsLoading}
+        isShowingModelError={isShowingModelError}
+        hasModelOptions={hasActiveModelOptions}
+        modelLoadError={
+          activeModelLoadErrorMatches ? activeModelLoadError : null
+        }
+        modelLoadFailed={activeModelLoadFailed}
+        navRows={navRows}
+        highlightedIndex={highlightedIndex}
+        isSearching={isSearching}
+        showMoreModels={showMoreModels}
+        onToggleMoreModels={toggleShowMoreModels}
+        moreModelOptions={filteredMoreModelOptions}
+        moreModelsOpenedBy={moreModelsOpenedBy}
+        onMoreModelsOpenedByChange={setMoreModelsOpenedBy}
+        isPreviewing={isPreviewing}
+        modelValue={modelValue}
+        selectionBlocked={previewSelectionBlocked}
+        onModelSelect={handleModelSelect}
+        showReasoningSection={showReasoningSection}
+        showReasoningPlaceholder={showReasoningPlaceholder}
+        reasoningValue={activeReasoningValue}
+        reasoningOptions={activeReasoningOptions}
+        onReasoningSelect={handleReasoningSelect}
+        serviceTierOptions={activeServiceTierOptions}
+        serviceTierValue={serviceTierValue}
+        onServiceTierChange={onServiceTierChange}
+        agentSections={isPreviewing ? NO_AGENT_SECTIONS : agentSections}
+        onAgentOptionChange={onAgentOptionChange}
+        onStartHandoff={
+          handoff !== undefined && !handoffMode && providerOptions.length > 0
+            ? startHandoffMode
+            : null
+        }
+      />
+    </PopoverContent>
+  );
+
+  if (usesProviderButtons) {
+    const visibleProviders = canSwitchProviders
+      ? providerOptions
+      : providerOptions.filter((option) => option.value === selectedProviderId);
+    if (visibleProviders.length > 0) {
+      return (
+        <div
+          role="group"
+          aria-label="Agent provider"
+          className="flex min-w-0 max-w-full flex-wrap items-center justify-center gap-2"
+        >
+          {visibleProviders.map((option) => {
+            const selected = option.value === selectedProviderId;
+            const Logo = option.icon;
+            return (
+              <Popover
+                key={option.value}
+                open={selected && open}
+                modal={modal}
+                onOpenChange={(next) => {
+                  if (next && !selected)
+                    onSelectedProviderChange?.(option.value);
+                  setOpenProviderId((current) =>
+                    next
+                      ? option.value
+                      : current === option.value
+                        ? null
+                        : current,
+                  );
+                }}
+              >
+                <PopoverAnchor asChild>
+                  <div
+                    data-selected={selected}
+                    style={
+                      selected
+                        ? { color: option.tintColor ?? "var(--foreground)" }
+                        : undefined
+                    }
+                    className={cn(
+                      "provider-choice flex h-11 w-40 min-w-11 max-w-full items-stretch rounded-md border border-input",
+                      className,
+                    )}
+                  >
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      aria-label={`Select ${option.label}`}
+                      aria-describedby={`${navId}-model-${option.value}`}
+                      aria-pressed={selected}
+                      disabled={disabled || option.disabled}
+                      onClick={() => {
+                        setOpenProviderId(null);
+                        if (!selected) onSelectedProviderChange?.(option.value);
+                      }}
+                      onKeyDown={
+                        selected ? handleReasoningArrowKeyDown : undefined
+                      }
+                      className="h-full min-w-0 flex-1 justify-start gap-2 rounded-e-none ps-3 pe-1 [&>span_[data-icon-root]]:size-6"
+                    >
+                      {Logo ? (
+                        <span className="inline-flex shrink-0">
+                          <Logo className="size-6 shrink-0" />
+                        </span>
+                      ) : (
+                        <span aria-hidden className="text-lg font-semibold">
+                          {option.label.charAt(0)}
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1 text-start">
+                        <span className="block truncate">{option.label}</span>
+                        <span
+                          id={`${navId}-model-${option.value}`}
+                          className={cn(
+                            "block truncate text-xs",
+                            !selected && "text-muted-foreground",
+                          )}
+                        >
+                          {selected ? (
+                            triggerModelLabel
+                          ) : (
+                            <InactiveProviderModelLabel
+                              provider={option}
+                              routing={providerRouting}
+                            />
+                          )}
+                        </span>
+                      </span>
+                    </Button>
+                    <PopoverTrigger asChild>
+                      <Button
+                        ref={selected ? triggerRef : undefined}
+                        type="button"
+                        variant="ghost"
+                        aria-label={`Models for ${option.label}`}
+                        aria-keyshortcuts={
+                          selected
+                            ? toggleShortcut?.ariaKeyshortcuts
+                            : undefined
+                        }
+                        disabled={disabled || option.disabled}
+                        {...ModelReasoningMenu.intentProps}
+                        onKeyDown={
+                          selected ? handleReasoningArrowKeyDown : undefined
+                        }
+                        className="h-full w-8 shrink-0 rounded-s-none border-s border-input px-0 text-muted-foreground pointer-coarse:w-11"
+                      >
+                        <Icon name="ChevronDown" className="size-3.5" />
+                      </Button>
+                    </PopoverTrigger>
+                  </div>
+                </PopoverAnchor>
+                {selected && !disabled && !option.disabled ? content : null}
+              </Popover>
+            );
+          })}
+        </div>
+      );
+    }
+  }
+
+  if (disabled) return trigger;
   return (
     <Popover open={open} onOpenChange={setOpen} modal={modal}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent
-        align={align}
-        mobileTitle={handoffMode ? "Handoff to new thread" : "Model"}
-        mobileClassName={cn(
-          "h-[min(32rem,80dvh)]",
-          handoffMode && HANDOFF_DRAWER_TOP_CLASS_NAME,
-        )}
-        onKeyDown={handleReasoningArrowKeyDown}
-        onMobileContentAnimationEnd={handleMobileContentAnimationEnd}
-        autoFocusRef={showSearchInput ? searchInputRef : undefined}
-        className={cn(
-          "flex min-h-0 flex-col p-0",
-          MODEL_PICKER_MENU_WIDTH_CLASS_NAME,
-          isCompactViewport
-            ? "flex-1 overflow-y-hidden"
-            : "max-h-[min(var(--radix-popover-content-available-height),calc(100dvh-0.5rem))] overflow-hidden",
-        )}
-      >
-        <ResetBrowseStateOnContentUnmount onReset={resetBrowseState} />
-        {handoffMode ? <HandoffModeHeader onBack={exitHandoffMode} /> : null}
-        {showProviderTabs ? (
-          <div className="flex shrink-0 items-center gap-0.5 border-b border-border bg-background px-2.5 pt-1">
-            {providerOptions.map((provider) => {
-              const TabIcon = provider.icon;
-              const isActive = provider.value === activeProviderId;
-              const isHandoffSource =
-                handoffMode &&
-                handoff !== undefined &&
-                provider.value === handoff.sourceProviderId;
-              return (
-                <button
-                  key={provider.value}
-                  type="button"
-                  title={
-                    isHandoffSource
-                      ? `${provider.label} (current thread)`
-                      : provider.label
-                  }
-                  onMouseDown={(event) => event.preventDefault()}
-                  onPointerEnter={() => prefetchProviderTab(provider.value)}
-                  onFocus={() => prefetchProviderTab(provider.value)}
-                  onClick={() => {
-                    if (provider.value === activeProviderId) {
-                      return;
-                    }
-                    handleProviderSelect(provider.value);
-                  }}
-                  className={cn(
-                    "flex items-center justify-center border-b-2 focus-visible:outline-none",
-                    LIST_HOVER_TRANSITION,
-                    COARSE_POINTER_PROVIDER_TAB_SIZE_CLASS,
-                    isActive
-                      ? "border-foreground text-foreground"
-                      : "border-transparent text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {TabIcon ? (
-                    <TabIcon className={COARSE_POINTER_ICON_SIZE_CLASS} />
-                  ) : (
-                    <span
-                      className={cn(
-                        "font-medium",
-                        COARSE_POINTER_TEXT_SM_CLASS,
-                      )}
-                    >
-                      {provider.label.charAt(0)}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
-
-        {showSearchInput ? (
-          <ModelSearchInput
-            inputRef={searchInputRef}
-            query={searchQuery}
-            onQueryChange={handleQueryChange}
-            onKeyDown={handleSearchKeyDown}
-            listboxId={listboxId}
-            activeOptionId={
-              highlightedIndex >= 0 ? optionDomId(highlightedIndex) : undefined
-            }
-          />
-        ) : null}
-
-        <ModelReasoningMenu
-          listRef={listRef}
-          providerId={activeProviderId}
-          provider={activeProvider}
-          providerLabel={activeProviderLabel}
-          listboxId={showSearchInput ? listboxId : undefined}
-          optionId={optionDomId}
-          modelIsLoading={activeModelIsLoading}
-          isShowingModelError={isShowingModelError}
-          hasModelOptions={hasActiveModelOptions}
-          modelLoadError={
-            activeModelLoadErrorMatches ? activeModelLoadError : null
-          }
-          modelLoadFailed={activeModelLoadFailed}
-          navRows={navRows}
-          highlightedIndex={highlightedIndex}
-          isSearching={isSearching}
-          showMoreModels={showMoreModels}
-          onToggleMoreModels={toggleShowMoreModels}
-          moreModelOptions={filteredMoreModelOptions}
-          moreModelsOpenedBy={moreModelsOpenedBy}
-          onMoreModelsOpenedByChange={setMoreModelsOpenedBy}
-          isPreviewing={isPreviewing}
-          modelValue={modelValue}
-          selectionBlocked={previewSelectionBlocked}
-          onModelSelect={handleModelSelect}
-          showReasoningSection={showReasoningSection}
-          showReasoningPlaceholder={showReasoningPlaceholder}
-          reasoningValue={activeReasoningValue}
-          reasoningOptions={activeReasoningOptions}
-          onReasoningSelect={handleReasoningSelect}
-          serviceTierOptions={activeServiceTierOptions}
-          serviceTierValue={serviceTierValue}
-          onServiceTierChange={onServiceTierChange}
-          agentSections={isPreviewing ? NO_AGENT_SECTIONS : agentSections}
-          onAgentOptionChange={onAgentOptionChange}
-          onStartHandoff={
-            handoff !== undefined && !handoffMode && providerOptions.length > 0
-              ? startHandoffMode
-              : null
-          }
-        />
-      </PopoverContent>
+      {content}
     </Popover>
   );
+}
+
+function InactiveProviderModelLabel({
+  provider,
+  routing,
+}: {
+  provider: ProviderPickerOption;
+  routing?: SystemProvidersQuery;
+}) {
+  const preferenceId = provider.localModel === undefined ? provider.value : "";
+  const storedModel = usePromptBoxModelPreference(preferenceId);
+  const sessionOptions = usePromptBoxSessionOptionsPreference(preferenceId);
+  const query = useProviderPreviewExecutionOptions({
+    ...routing,
+    providerId: provider.value,
+    projectId: provider.catalogProjectId,
+    enabled: !provider.disabled,
+  });
+  const catalog = query.data;
+  const selection = resolveModelCatalogSelection({
+    models: catalog?.models ?? [],
+    selectedOnlyModels: catalog?.selectedOnlyModels ?? [],
+    selectedModel: provider.localModel ?? storedModel.value,
+    sessionOptionSelections: sessionOptions.value,
+    provider: catalog?.providers.find((entry) => entry.id === provider.value),
+    catalogIsVerified:
+      !!catalog &&
+      !query.isError &&
+      !query.isPlaceholderData &&
+      catalog.modelLoadError === null,
+    formatModelLabel: formatFallbackModelLabel,
+  });
+  const model =
+    selection.activeModel?.model === selection.selectedModel
+      ? selection.activeModel.displayName || selection.selectedModel
+      : selection.selectedModel;
+  if (model)
+    return stripModelBrandPrefix(
+      formatFallbackModelLabel(model),
+      provider.brandPrefix,
+    );
+  return query.isFetching ? "Loading models..." : "No models available";
 }
 
 function HandoffModeHeader({ onBack }: { onBack: () => void }) {

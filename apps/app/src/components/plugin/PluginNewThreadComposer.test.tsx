@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { CompactViewportOverrideProvider } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { unavailablePluginActionContext } from "@/lib/plugin-action-context-provider";
 import { createPluginPanelController } from "@/lib/plugin-panel-controller";
 import {
@@ -46,6 +47,10 @@ import {
   NewThreadComposer,
   type NewThreadComposerState,
 } from "@/components/promptbox/NewThreadComposer";
+import {
+  ExecutionControls,
+  type ExecutionControlsProps,
+} from "@/components/promptbox/ExecutionControls";
 import { setComposerSelectionSettleTimeoutForTest } from "@/components/promptbox/composer-selection-settle";
 import type {
   ComposerDraftStore,
@@ -107,6 +112,7 @@ function render(element: ReactNode) {
 
 const mocks = vi.hoisted(() => ({
   unknownReasoning: false,
+  visiblePickerProviderCount: undefined as number | undefined,
   promptBoxProps: [] as Array<Record<string, any>>,
   copyAttachments: vi.fn(),
   uploadAttachment: vi.fn(),
@@ -186,6 +192,9 @@ vi.mock("@/components/promptbox/NewThreadPromptBox", () => ({
     mocks.promptBoxProps.push(props);
     return (
       <div data-testid="new-thread-prompt-box">
+        {mocks.visiblePickerProviderCount !== undefined && (
+          <ExecutionControls {...props.execution} prominent />
+        )}
         {props.modeConfig?.banner ?? null}
         {props.modeConfig?.environmentProviderInputsSlot ?? null}
       </div>
@@ -309,6 +318,8 @@ vi.mock("@/hooks/queries/host-queries", () => ({
 }));
 
 vi.mock("@/hooks/queries/system-queries", () => ({
+  prefetchSystemExecutionOptions: vi.fn(),
+  useProviderPreviewExecutionOptions: () => ({ data: undefined }),
   useSystemProviders: () => ({ data: undefined }),
   useProviderDirectory: () => ({ data: undefined }),
   useSystemProviderStates: () => ({ data: undefined, isPending: false }),
@@ -368,7 +379,7 @@ vi.mock("@/hooks/queries/system-queries", () => ({
                 },
                 composerActions: [],
               },
-            ],
+            ].slice(0, mocks.visiblePickerProviderCount),
             models: [
               {
                 model: "gpt-5.6",
@@ -748,6 +759,7 @@ describe("PluginNewThreadComposer seeding", () => {
   beforeEach(() => {
     resetFixedPanelTabsStateForTest();
     mocks.closeTerminal.mockClear();
+    mocks.visiblePickerProviderCount = undefined;
     mocks.modelSessionOptions = undefined;
     mocks.unknownReasoning = false;
     mocks.promptBoxProps.length = 0;
@@ -969,9 +981,9 @@ describe("PluginNewThreadComposer seeding", () => {
           latestPromptBoxProps().modeConfig.environment.selectedProviderHostId,
         ).toBe("host_1");
       });
-      expect(window.localStorage.getItem("pult.promptbox.machine-proj_2-1")).toBe(
-        hostId,
-      );
+      expect(
+        window.localStorage.getItem("pult.promptbox.machine-proj_2-1"),
+      ).toBe(hostId);
     },
   );
 
@@ -1110,6 +1122,65 @@ describe("PluginNewThreadComposer seeding", () => {
       },
     ]);
   });
+
+  it.each([
+    { count: 1, compact: false },
+    { count: 2, compact: false },
+    { count: 2, compact: true },
+  ])(
+    "отправляет модель из меню своего провайдера ($count провайдеров, компактный экран $compact)",
+    async ({ count, compact }) => {
+      mocks.visiblePickerProviderCount = count;
+      const submitted = vi.fn<(request: NewThreadRequest) => void>();
+      const { container } = render(
+        <CompactViewportOverrideProvider isCompactViewport={compact}>
+          <MemoryRouter>
+            <PluginNewThreadComposer
+              draftKey="model-choice"
+              defaultProjectId="proj_1"
+              initialPrompt="Проверить сборку"
+              onSubmit={submitted}
+            />
+          </MemoryRouter>
+        </CompactViewportOverrideProvider>,
+      );
+      await waitFor(() => expect(latestPromptBoxProps().disabled).toBe(false));
+      const controls = (): ExecutionControlsProps =>
+        latestPromptBoxProps().execution;
+      const providers = controls().provider.options!;
+      expect(providers).toHaveLength(count);
+      const target = providers[count - 1]!;
+      if (count === 2)
+        expect(controls().provider.selectedId).not.toBe(target.value);
+      fireEvent.click(
+        screen.getByRole("button", { name: `Models for ${target.label}` }),
+      );
+      await waitFor(() =>
+        expect(controls().provider.selectedId).toBe(target.value),
+      );
+      const model = controls().model.options.find(
+        (option) => option.value !== controls().model.selected,
+      )!;
+      const modelOption = await screen.findByRole(
+        compact ? "option" : "button",
+        {
+          name: model.label,
+        },
+      );
+      expect(container.closest("[inert], [aria-hidden=true]")).toBeNull();
+      fireEvent.click(modelOption);
+      await waitFor(() => expect(controls().model.selected).toBe(model.value));
+      act(() => typeInPromptBox("Дополненный запрос"));
+      await submit();
+      expect(submitted).toHaveBeenCalledTimes(1);
+      expect(submitted.mock.calls[0]?.[0]).toMatchObject({
+        providerId: target.value,
+        model: model.value,
+        executionInputSources: expect.objectContaining({ model: "explicit" }),
+        input: [{ type: "text", text: "Дополненный запрос", mentions: [] }],
+      });
+    },
+  );
 
   it("marks a provider picked in an unseeded plugin composer as explicit", async () => {
     const submitted: NewThreadRequest[] = [];
@@ -2145,9 +2216,9 @@ describe("PluginNewThreadComposer seeding", () => {
             : inheritedProjectId,
         );
       });
-      expect(window.sessionStorage.getItem("pult.root-compose.project-id")).toBe(
-        inheritedProjectId,
-      );
+      expect(
+        window.sessionStorage.getItem("pult.root-compose.project-id"),
+      ).toBe(inheritedProjectId);
       expect(window.localStorage.getItem("pult.root-compose.project-id")).toBe(
         remoteProjectId,
       );
@@ -3325,9 +3396,9 @@ describe("NewThreadComposer setSelection", () => {
       },
     );
     await waitFor(() => {
-      expect(window.localStorage.getItem("pult.promptbox.permission-mode")).toBe(
-        "accept-edits",
-      );
+      expect(
+        window.localStorage.getItem("pult.promptbox.permission-mode"),
+      ).toBe("accept-edits");
     });
     expect(result).toBeNull();
 
@@ -3352,7 +3423,10 @@ describe("NewThreadComposer setSelection", () => {
   });
 
   it("leaves the stored new-thread preferences alone from a plugin-embedded composer", async () => {
-    window.localStorage.setItem("pult.promptbox.model-claude-code-1", "gpt-5.6");
+    window.localStorage.setItem(
+      "pult.promptbox.model-claude-code-1",
+      "gpt-5.6",
+    );
     renderComposer(STORED_REQUEST, () => undefined, "selection-local");
     expect(latestPromptBoxProps().execution.model.selected).toBe("gpt-5.6-sol");
 

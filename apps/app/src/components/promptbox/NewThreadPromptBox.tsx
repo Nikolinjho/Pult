@@ -298,6 +298,13 @@ const DefaultNewThreadComposer = memo(function DefaultNewThreadComposer({
           {modeConfig.banner}
         </ComposerBannersSlot>
       </div>
+      <div className="mb-2 flex flex-wrap items-center justify-center gap-2 empty:hidden">
+        <ExecutionControls
+          {...execution}
+          prominent
+          disabled={execution.disabled || isSubmitting}
+        />
+      </div>
       <ComposerBox
         id={id}
         promptBoxRef={promptBoxRef}
@@ -322,7 +329,6 @@ const DefaultNewThreadComposer = memo(function DefaultNewThreadComposer({
         surface="new-thread"
         minHeight={NEW_THREAD_PROMPT_BOX_MIN_HEIGHT}
         placeholder={placeholder}
-        executionControls={<ExecutionControls {...execution} />}
       />
       <div
         data-new-thread-footer=""

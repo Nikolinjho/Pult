@@ -78,6 +78,7 @@ export interface ExecutionControlsProps {
   reasoning: ExecutionReasoningConfig;
   handoff?: ModelReasoningPickerHandoff;
   disabled?: boolean;
+  prominent?: boolean;
 }
 
 export const ExecutionControls = memo(function ExecutionControls({
@@ -89,6 +90,7 @@ export const ExecutionControls = memo(function ExecutionControls({
   reasoning,
   handoff,
   disabled,
+  prominent = false,
 }: ExecutionControlsProps) {
   const handleServiceTierChange = serviceTier?.onChange ?? (() => {});
   const selectedProviderId = provider.selectedId ?? "";
@@ -107,42 +109,41 @@ export const ExecutionControls = memo(function ExecutionControls({
     selectedProviderId.length > 0 ||
     handoff !== undefined;
 
+  if (!showModelPicker) return null;
+
   return (
-    <>
-      {showModelPicker ? (
-        <ModelReasoningPicker
-          providerOptions={provider.options ?? []}
-          providerRouting={providerRouting}
-          selectedProviderId={selectedProviderId}
-          onSelectedProviderChange={provider.onChange}
-          hasMultipleProviders={provider.hasMultiple ?? false}
-          modelValue={model.active?.model ?? model.selected}
-          modelOptions={model.options}
-          moreModelOptions={model.moreOptions}
-          modelIsLoading={model.isLoading}
-          modelLoadFailed={model.loadFailed}
-          modelLoadError={model.loadError}
-          onModelChange={model.onChange}
-          formatModelLabel={formatModelLabel}
-          reasoningValue={reasoning.value}
-          reasoningOptions={reasoning.options}
-          reasoningIsLoading={reasoning.isLoading}
-          onReasoningChange={reasoning.onChange}
-          serviceTierValue={serviceTier?.value}
-          serviceTierOptions={
-            serviceTier?.supported
-              ? serviceTier.options
-              : EMPTY_SERVICE_TIER_OPTIONS
-          }
-          onServiceTierChange={handleServiceTierChange}
-          serviceTierSupportByProvider={serviceTier?.supportByProvider}
-          agentSections={agentOptions?.sections}
-          onAgentOptionChange={agentOptions?.onChange}
-          muted
-          disabled={disabled}
-          handoff={handoff}
-        />
-      ) : null}
-    </>
+    <ModelReasoningPicker
+      providerOptions={provider.options ?? []}
+      providerRouting={providerRouting}
+      selectedProviderId={selectedProviderId}
+      onSelectedProviderChange={provider.onChange}
+      hasMultipleProviders={provider.hasMultiple ?? false}
+      modelValue={model.active?.model ?? model.selected}
+      modelOptions={model.options}
+      moreModelOptions={model.moreOptions}
+      modelIsLoading={model.isLoading}
+      modelLoadFailed={model.loadFailed}
+      modelLoadError={model.loadError}
+      onModelChange={model.onChange}
+      formatModelLabel={formatModelLabel}
+      reasoningValue={reasoning.value}
+      reasoningOptions={reasoning.options}
+      reasoningIsLoading={reasoning.isLoading}
+      onReasoningChange={reasoning.onChange}
+      serviceTierValue={serviceTier?.value}
+      serviceTierOptions={
+        serviceTier?.supported
+          ? serviceTier.options
+          : EMPTY_SERVICE_TIER_OPTIONS
+      }
+      onServiceTierChange={handleServiceTierChange}
+      serviceTierSupportByProvider={serviceTier?.supportByProvider}
+      agentSections={agentOptions?.sections}
+      onAgentOptionChange={agentOptions?.onChange}
+      muted={!prominent}
+      prominent={prominent}
+      disabled={disabled}
+      handoff={handoff}
+    />
   );
 });
