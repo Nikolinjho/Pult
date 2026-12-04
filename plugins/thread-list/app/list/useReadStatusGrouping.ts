@@ -18,6 +18,7 @@ import {
 } from "../preferences/atoms.js";
 
 const threadsExpandedWhileGroupedAtom = atom<readonly string[]>([]);
+const archivedThreadsExpandedAtom = atom<readonly string[]>([]);
 
 function useHeldReadStatus(
   threads: readonly SidebarThread[],
@@ -102,34 +103,60 @@ export function useReadStatusGrouping({
     ],
   );
   return {
-    preferredCollapsedThreadIds,
-    togglePreferredThreadCollapsed,
     comparator: groupedComparator,
     collapsedThreadIds,
     toggleThreadCollapsed,
   };
 }
 
+export function useArchivedThreadCollapse(
+  archivedThreads: readonly SidebarThread[],
+) {
+  const [expanded, setExpanded] = useAtom(archivedThreadsExpandedAtom);
+  const collapsedThreadIds = useMemo(
+    () => collapseParentThreads(archivedThreads, expanded),
+    [archivedThreads, expanded],
+  );
+  const toggleThreadCollapsed = useCallback(
+    (threadId: string) => setExpanded((current) => toggleId(current, threadId)),
+    [setExpanded],
+  );
+  return { collapsedThreadIds, toggleThreadCollapsed };
+}
+
+function addIds(
+  current: readonly string[],
+  ids: ReadonlySet<string>,
+): readonly string[] {
+  return [...ids].every((id) => current.includes(id))
+    ? current
+    : [...new Set([...current, ...ids])];
+}
+
 export function useExpandThreadAncestors() {
   const groupByReadStatus = useAtomValue(sidebarGroupByReadStatusAtom);
   const revealThreadIds = useSetAtom(revealThreadIdsAtom);
   const setExpandedWhileGrouped = useSetAtom(threadsExpandedWhileGroupedAtom);
+  const setArchivedExpanded = useSetAtom(archivedThreadsExpandedAtom);
   return useCallback(
     (
       threadIds: ReadonlySet<string>,
       fromNavigation: boolean,
       archived: boolean,
     ) => {
-      if (archived || !groupByReadStatus) {
+      if (archived) {
+        setArchivedExpanded((current) => addIds(current, threadIds));
+      } else if (!groupByReadStatus) {
         revealThreadIds(threadIds);
       } else if (fromNavigation) {
-        setExpandedWhileGrouped((current) =>
-          [...threadIds].every((id) => current.includes(id))
-            ? current
-            : [...new Set([...current, ...threadIds])],
-        );
+        setExpandedWhileGrouped((current) => addIds(current, threadIds));
       }
     },
-    [groupByReadStatus, revealThreadIds, setExpandedWhileGrouped],
+    [
+      groupByReadStatus,
+      revealThreadIds,
+      setArchivedExpanded,
+      setExpandedWhileGrouped,
+    ],
   );
 }

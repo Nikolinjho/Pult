@@ -247,42 +247,52 @@ it.each(["chronological", "project", "machine"] as const)(
   },
 );
 
-it("сворачивает архивных субагентов при группировке по прочитанности, не открывая тред", () => {
-  const store = createStore();
-  store.set(preferencesReadyAtom(), true);
-  store.set(sidebarGroupByReadStatusAtom, true);
-  const { inspection } = renderSlot(
-    { component: Harness },
-    { children: <ProjectList activeThreadId={null} />, store },
-    {
-      sidebarThreads: {
-        threads: [
-          makeSidebarThread({ id: "thr_sage", title: "Sage", archivedAt: 3 }),
-          makeSidebarThread({
-            id: "thr_reed",
-            title: "Reed",
-            archivedAt: 3,
-            parentThreadId: "thr_sage",
-          }),
-        ],
-        projects: [makePluginProject()],
+it.each([true, false])(
+  "показывает архивный тред с субагентами свёрнутым и раскрывает его без перехода (группировка по прочитанности: %s)",
+  (groupByReadStatus) => {
+    const store = createStore();
+    store.set(preferencesReadyAtom(), true);
+    store.set(sidebarGroupByReadStatusAtom, groupByReadStatus);
+    const { inspection } = renderSlot(
+      { component: Harness },
+      { children: <ProjectList activeThreadId={null} />, store },
+      {
+        sidebarThreads: {
+          threads: [
+            makeSidebarThread({ id: "thr_sage", title: "Sage", archivedAt: 3 }),
+            makeSidebarThread({
+              id: "thr_reed",
+              title: "Reed",
+              archivedAt: 3,
+              parentThreadId: "thr_sage",
+            }),
+            makeSidebarThread({ id: "thr_moss", title: "Moss" }),
+            makeSidebarThread({
+              id: "thr_fern",
+              title: "Fern",
+              parentThreadId: "thr_moss",
+            }),
+          ],
+          projects: [makePluginProject()],
+        },
       },
-    },
-  );
+    );
 
-  const archive = within(screen.getByRole("region", { name: "Archived" }));
-  const collapse = archive.getByRole("button", {
-    name: "Collapse Sage threads",
-  });
-  expect(archive.getByTitle("Reed")).toBeTruthy();
-  fireEvent.pointerDown(collapse, { pointerType: "mouse", button: 0 });
-  fireEvent.pointerUp(collapse, { pointerType: "mouse", button: 0 });
-  fireEvent.click(collapse);
+    const archive = within(screen.getByRole("region", { name: "Archived" }));
+    expect(archive.queryByTitle("Reed")).toBeNull();
+    if (!groupByReadStatus) expect(screen.getByTitle("Fern")).toBeTruthy();
 
-  expect(archive.queryByTitle("Reed")).toBeNull();
-  expect(store.get(collapsedThreadIdsAtom)).toContain("thr_sage");
-  fireEvent.click(archive.getByRole("button", { name: "Expand Sage threads" }));
-  expect(archive.getByTitle("Reed")).toBeTruthy();
-  expect(store.get(collapsedThreadIdsAtom)).not.toContain("thr_sage");
-  expect(inspection.navigateCalls).toEqual([]);
-});
+    const expand = archive.getByRole("button", { name: "Expand Sage threads" });
+    fireEvent.pointerDown(expand, { pointerType: "mouse", button: 0 });
+    fireEvent.pointerUp(expand, { pointerType: "mouse", button: 0 });
+    fireEvent.click(expand);
+    expect(archive.getByTitle("Reed")).toBeTruthy();
+
+    fireEvent.click(
+      archive.getByRole("button", { name: "Collapse Sage threads" }),
+    );
+    expect(archive.queryByTitle("Reed")).toBeNull();
+    expect(store.get(collapsedThreadIdsAtom)).not.toContain("thr_sage");
+    expect(inspection.navigateCalls).toEqual([]);
+  },
+);

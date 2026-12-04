@@ -132,7 +132,10 @@ import {
 import { ReorderableSidebarSectionOrderList } from "./ReorderableSidebarSectionOrderList.js";
 import { useSidebarModeSectionOrder } from "./useSidebarModeSectionOrder.js";
 import { TopLevelSidebarSection } from "./TopLevelSidebarSection.js";
-import { useReadStatusGrouping } from "./useReadStatusGrouping.js";
+import {
+  useArchivedThreadCollapse,
+  useReadStatusGrouping,
+} from "./useReadStatusGrouping.js";
 import { haveSameOrder } from "../model/stored-order.js";
 import {
   SidebarProjectNamesContext,
@@ -1712,8 +1715,6 @@ function ProjectListComponent({
     [chronologicalSort, sortDirection, sortRename],
   );
   const {
-    preferredCollapsedThreadIds,
-    togglePreferredThreadCollapsed,
     comparator: sidebarThreadComparator,
     collapsedThreadIds,
     toggleThreadCollapsed,
@@ -1722,6 +1723,7 @@ function ProjectListComponent({
     selectedThreadId,
     comparator: baseThreadComparator,
   });
+  const archivedCollapse = useArchivedThreadCollapse(archivedThreads);
   const collapsedEnvironmentIds = useMemo(
     () => new Set(collapsedEnvironmentIdList),
     [collapsedEnvironmentIdList],
@@ -1878,10 +1880,10 @@ function ProjectListComponent({
           }}
           compareThreads={compareArchivedThreads}
           selectedThreadId={selectedThreadId}
-          collapsedThreadIds={preferredCollapsedThreadIds}
+          collapsedThreadIds={archivedCollapse.collapsedThreadIds}
           collapsedEnvironmentIds={collapsedEnvironmentIds}
           onProjectSelect={onProjectSelect}
-          onToggleThreadCollapsed={togglePreferredThreadCollapsed}
+          onToggleThreadCollapsed={archivedCollapse.toggleThreadCollapsed}
           onToggleEnvironmentCollapsed={toggleEnvironmentCollapsed}
         />
       )}
