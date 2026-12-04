@@ -1207,16 +1207,6 @@ either way.
   composer and show no card. Plugins read how a pane
   shows thread context with `experimental_useThreadContextKind()`.
 
-- `skipFocusedThreadNotifications` (on by default) makes the
-  push-notifications plugin skip the web and desktop system notification for a
-  thread in the active pane of a visible, focused Pult window or browser tab of the same
-  origin. Each such window holds a shared Web Lock for its thread, so the window
-  that claims a notification also sees threads focused in other windows. Other
-  threads, notifications without a thread, and mobile push are unaffected. The
-  plugin reads it with
-  `experimental_useExperiment("skipFocusedThreadNotifications")` and follows a
-  toggle live.
-
 - `walCheckpointWorker` (on for early adopters) moves SQLite WAL checkpoints for `pult.db` and plugin
   `data.db` files off the server's main thread. A background worker thread
   opens its own connection to each database and runs `wal_checkpoint(PASSIVE)`

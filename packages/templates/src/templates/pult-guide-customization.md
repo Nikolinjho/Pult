@@ -220,9 +220,6 @@ early adopters and applies from the next disconnect.
 `keyedPluginCss` loads plugin stylesheets so that style updates inside other
 plugins' UI, such as the sidebar and composer, skip them; it applies after a
 reload and defaults on for early adopters.
-`skipFocusedThreadNotifications` skips the web and desktop system notification
-for the active pane's thread in a visible, focused Pult window or tab.
-It defaults on. An explicit choice from an earlier version still applies.
 `threadContextCard` moves a running thread's changes, pull request, and parent
 and child threads into a card at the upper-right of its pane, opened or pinned from
 the header. It defaults on for early adopters.
