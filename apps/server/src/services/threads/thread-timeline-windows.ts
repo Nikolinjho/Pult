@@ -103,6 +103,34 @@ export function resolveThreadCompletedTurnDisplay(
   );
 }
 
+export interface ThreadConversationRowsOptions {
+  completedTurnDisplay: CompletedTurnDisplay;
+  includeClearedContextHistory: boolean;
+  maxSeq: number;
+  providerDisplayName?: string;
+}
+
+export function resolveThreadConversationRowsOptions(
+  deps: Pick<AppDeps, "db" | "providerRegistry">,
+  thread: Thread,
+): ThreadConversationRowsOptions {
+  const providerDisplayName = resolveThreadProviderDisplayName(
+    deps,
+    thread.providerId,
+  );
+  const settings = getAppSettings(deps.db);
+  return {
+    completedTurnDisplay: resolveThreadCompletedTurnDisplay(
+      deps,
+      settings,
+      thread.providerId,
+    ),
+    includeClearedContextHistory: settings.keepHistoryAfterContextClear,
+    maxSeq: getLatestThreadSequence(deps.db, { threadId: thread.id }),
+    ...(providerDisplayName === undefined ? {} : { providerDisplayName }),
+  };
+}
+
 function latestWindowKey(
   request: ThreadTimelineWindowRequest,
   segmentLimit: number,

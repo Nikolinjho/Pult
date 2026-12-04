@@ -4361,6 +4361,28 @@ export function listLatestTurnFinalAgentMessageEventRows(
   return replies;
 }
 
+export function getLatestCompletedRootCommandExecutionEventRow(
+  db: DbConnection,
+  args: { threadId: string },
+): StoredEventRow | null {
+  return (
+    db
+      .select(storedEventRowFields)
+      .from(events)
+      .where(
+        and(
+          eq(events.threadId, args.threadId),
+          eq(events.type, "item/completed"),
+          eq(events.itemKind, "commandExecution"),
+          isNull(events.parentToolCallId),
+        ),
+      )
+      .orderBy(desc(events.sequence))
+      .limit(1)
+      .get() ?? null
+  );
+}
+
 export function getLatestThreadSystemErrorEventRow(
   db: DbConnection,
   args: GetLatestThreadSystemErrorEventRowArgs,

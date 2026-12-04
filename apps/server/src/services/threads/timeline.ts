@@ -2025,6 +2025,17 @@ function buildThreadConversationRows(
   });
 }
 
+export function listThreadConversationRows(
+  db: DbConnection,
+  thread: Thread,
+  options: BuildThreadConversationOutlineOptions,
+): TimelineConversationRow[] {
+  return buildThreadConversationRows(db, thread, {
+    ...options,
+    includeNestedRows: false,
+  });
+}
+
 function selectThreadConversationOutline(
   db: DbConnection,
   thread: Thread,

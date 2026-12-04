@@ -234,7 +234,7 @@ function resolveForkPoint(
   deps: Pick<ThreadCreateDeps, "db" | "providerRegistry">,
   args: ResolveForkPointArgs,
 ): ThreadForkPoint | null {
-  if (args.originKind === null || args.sourceThread === null) {
+  if (args.originKind !== "fork" || args.sourceThread === null) {
     return null;
   }
   if (!deps.providerRegistry.supportsFork(args.providerId)) {
@@ -857,7 +857,7 @@ export async function createThreadFromRequest(
     sourceThread,
   });
 
-  if (request.originKind !== null && fork === null) {
+  if (request.originKind === "fork" && fork === null) {
     throw new ApiError(
       400,
       "fork_source_session_unavailable",

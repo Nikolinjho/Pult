@@ -1434,11 +1434,18 @@ export interface PluginSidebarThread {
    * "stuck" (failures, interruptions, and blockers), or "off".
    */
   parentNotifications: ThreadParentNotifications;
-  /** The thread this one was forked from; null unless `originKind` is "fork". */
+  /**
+   * The thread this one was forked or handed off from; null unless
+   * `originKind` is set.
+   */
   sourceThreadId: string | null;
   sectionId: string | null;
-  /** How this thread came to exist under its parent; null for root threads. */
-  originKind: "fork" | null;
+  /**
+   * How this thread came from its source: "fork" clones the source session,
+   * "handoff" continues it in another agent from a written brief; null for
+   * other threads.
+   */
+  originKind: "fork" | "handoff" | null;
   /** The plugin that spawned it, or null for non-plugin origins. */
   originPluginId: string | null;
   /** The agent provider this thread runs on; resolve it through
