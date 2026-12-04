@@ -18,6 +18,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@pult/shared-ui/tooltip";
+import { phoneQr } from "./src/phone-qr.js";
 import type { tailscaleRpcContract } from "./src/rpc.js";
 import {
   TAILSCALE_REALTIME_CHANNEL,
@@ -400,7 +401,7 @@ function CopyAddressButton({ url }: { url: string }) {
   );
 }
 
-function TailscaleSettingsSection() {
+function TailscaleSettingsSection({ mobile = false }: { mobile?: boolean }) {
   const { status, loadError, actionError, busy, run, refetch } =
     useTailscaleStatus();
 
@@ -417,6 +418,8 @@ function TailscaleSettingsSection() {
 
   const view = viewOf(status);
   const serve = status.serve;
+  const qr = mobile ? phoneQr(status) : null;
+  const address = mobile ? qr?.url : serve?.url;
   return (
     <div className="space-y-2">
       <div className="space-y-1.5 rounded-lg border border-border bg-card px-4 py-3">
@@ -427,17 +430,30 @@ function TailscaleSettingsSection() {
           </div>
           <CheckAgainButton onClick={refetch} />
         </div>
-        {serve !== null ? (
+        {qr !== null ? (
+          <figure className="space-y-2 py-2">
+            <img
+              width={192}
+              height={192}
+              src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr.svg)}`}
+              alt="QR code to open Pult on your phone"
+            />
+            <figcaption className="text-sm text-muted-foreground">
+              Connect your iPhone to the same tailnet before scanning.
+            </figcaption>
+          </figure>
+        ) : null}
+        {address !== undefined ? (
           <div className="flex min-w-0 items-center gap-1.5">
             <UrlLink
-              href={serve.url}
+              href={address}
               target="_blank"
               rel="noreferrer"
               className="truncate font-mono text-sm text-foreground hover:underline"
             >
-              {serve.url}
+              {address}
             </UrlLink>
-            <CopyAddressButton url={serve.url} />
+            <CopyAddressButton url={address} />
           </div>
         ) : null}
         {view.body !== null ? (
@@ -491,5 +507,12 @@ export default definePluginApp((app) => {
   app.slots.settingsSection({
     id: "tailscale",
     component: TailscaleSettingsSection,
+  });
+  app.slots.settingsSection({
+    id: "phone-access",
+    title: "Tailscale",
+    description: "Scan the QR code to open this server on your iPhone.",
+    experimental_page: "mobile",
+    component: () => <TailscaleSettingsSection mobile />,
   });
 });

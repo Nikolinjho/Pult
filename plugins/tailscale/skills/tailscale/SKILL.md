@@ -5,6 +5,11 @@ description: "Connect Tailscale, check, set up, or remove private Tailscale Serv
 
 # Tailscale
 
+Settings → iPhone displays a QR code after the private HTTPS address passes the
+Pult server identity check. Scan it on a phone connected to the same tailnet.
+`pult tailscale qr` prints the code in the terminal. With `--json` it returns
+`{url, svg}`. The plugin RPC `qr` returns the same object, or null until ready.
+
 The tailscale plugin makes this Pult reachable at
 `https://<machine>.<tailnet>.ts.net` through Tailscale Serve. The tailnet is
 the access boundary; there is no Pult sign-in on this route.
@@ -56,8 +61,8 @@ On Linux, a `setup` that fails with an operator message needs
 `sudo tailscale set --operator=$USER` on the server's machine first. Never turn
 on Tailscale Funnel for Pult; `status` warns when it is on.
 
-Install the plugin with `pult plugin install tailscale` (it is an official
-plugin bundled with Pult but not installed by default).
+The plugin is installed and enabled by default. After removal, restore it in
+Settings → iPhone or run `pult plugin install tailscale`.
 
 Once `status` is `served`, Pult accepts the address as a request host without
 `PULT_APP_URL`, and it is the server access provider `tailscale`. To enroll new

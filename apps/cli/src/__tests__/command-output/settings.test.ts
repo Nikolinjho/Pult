@@ -501,7 +501,7 @@ describe("pult settings commands", () => {
       access: "tailscale-safari",
       command: "pult tailscale status",
       steps: expect.arrayContaining([
-        "Open the private HTTPS address in Safari on the iPhone.",
+        "Scan the QR code with Camera on the iPhone to open the private HTTPS address in Safari.",
       ]),
     });
   });

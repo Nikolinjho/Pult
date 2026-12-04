@@ -1,6 +1,11 @@
 # tailscale (`pult--tailscale`)
 
-Official plugin (bundled with Pult, installed on request) that makes the Pult
+Settings → iPhone displays a QR code after the private HTTPS address passes the
+Pult server identity check. Scan it on a phone connected to the same tailnet.
+`pult tailscale qr` prints the code in the terminal. With `--json` it returns
+`{url, svg}`. The plugin RPC `qr` returns the same object, or null until ready.
+
+Built-in plugin (installed and enabled by default) that makes the Pult
 server reachable at `https://<machine>.<tailnet>.ts.net` through Tailscale
 Serve, and offers that address as the `tailscale` server access provider.
 
@@ -27,13 +32,15 @@ Serve, and offers that address as the `tailscale` server access provider.
   Connect calls are deduplicated. It records the mapping it created in
   `pult.storage.kv` (`owned-serve-mapping`: `{ port, target }`) and only ever
   turns off a mapping that still matches that record.
-- `src/plugin.ts` registers the provider, the RPC (`connect`, `status`, `setup`,
+- `src/plugin.ts` registers the provider, the RPC (`connect`, `status`, `qr`, `setup`,
   `teardown`), the CLI, a 30 s poll that publishes changes on the `tailscale`
   realtime channel and calls `pult.experimental_serverAccess.recheck()` when
   availability changes.
 
 The monitor checks once per second during a requested connection. `status`
-never initiates login or starts processes. Stopping/disabling the plugin
+does not initiate login or start a daemon. With a managed daemon, the HTTPS
+probe connects through its socket using `tailscale nc`, verifies the certificate
+for the Serve hostname, and compares the remote and loopback `/health` launch IDs. Stopping/disabling the plugin
 stops its own daemon; external services and their mappings remain untouched.
 Managed sessions need sign-in again after plugin reload or application exit.
 

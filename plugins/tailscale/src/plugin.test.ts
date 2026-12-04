@@ -408,6 +408,69 @@ describe("tailscale serve setup and teardown", () => {
     expect(cli.mutations).toEqual([]);
   });
 
+  it.each([
+    { remoteId: "example", expected: "ok" },
+    { remoteId: "different", expected: "other-server" },
+  ])(
+    "проверяет закрытый адрес через управляемую службу и сверяет экземпляр ($expected)",
+    async ({ remoteId, expected }) => {
+      const cli = Object.assign(new FakeTailscale(), {
+        fetchHealth: async (url: string) => {
+          expect(url).toBe(URL_PULT_PORT + "/health");
+          return Response.json({ ok: true, launchId: remoteId });
+        },
+      });
+      cli.map(38886, TARGET);
+      const { host } = await load(cli, {
+        fetch: healthFetch({ [TARGET]: "example" }),
+      });
+      expect((await status(host)).https?.result).toBe(expected);
+      const qr = await host.harness.callRpc("qr", null);
+      if (expected === "ok") expect(qr).toMatchObject({ url: URL_PULT_PORT });
+      else expect(qr).toBeNull();
+    },
+  );
+
+  it("возвращает один QR для SDK и CLI только после проверки адреса", async () => {
+    const cli = new FakeTailscale();
+    const { host } = await load(cli, {
+      fetch: healthFetch({ [TARGET]: "sample", [URL_443]: "sample" }),
+    });
+    expect(await host.harness.callRpc("qr", null)).toBeNull();
+    const unavailable = await host.harness.runCli(["qr"]);
+    expect(unavailable.exitCode).not.toBe(0);
+    expect(unavailable.stderr).toContain("pult tailscale status");
+    cli.map(443, TARGET);
+    const qr = await host.harness.callRpc("qr", null);
+    expect(qr).toMatchObject({
+      url: URL_443,
+      svg: expect.stringContaining("<svg"),
+    });
+    const result = await host.harness.runCli(["qr", "--json"]);
+    expect(JSON.parse(result.stdout)).toEqual(qr);
+    const terminal = await host.harness.runCli(["qr"]);
+    expect(terminal.stdout.trimEnd().split("\n").at(-1)).toBe(URL_443);
+    await host.harness.dispose();
+  });
+
+  it.each([TARGET, URL_443])(
+    "скрывает QR, когда %s не подтвердил идентификатор сервера",
+    async (unverified) => {
+      const cli = new FakeTailscale();
+      cli.map(443, TARGET);
+      const { host } = await load(cli, {
+        fetch: async (input, init) =>
+          new URL(String(input)).origin === unverified
+            ? Response.json({ ok: true })
+            : SAME_SERVER(input, init),
+      });
+      expect(await status(host)).toMatchObject({
+        https: { result: "no-answer" },
+      });
+      expect(await host.harness.callRpc("qr", null)).toBeNull();
+    },
+  );
+
   it("flags Funnel on an adopted mapping and an address that reaches another Pult", async () => {
     const cli = new FakeTailscale();
     cli.map(443, TARGET, { funnel: true });

@@ -2,6 +2,8 @@ Reach this Pult privately at `https://<machine>.<tailnet>.ts.net` through Tailsc
 
 ## What you get
 
+- **Open on your phone.** Choose the iPhone icon in the sidebar and scan the QR code with a phone on the same tailnet. `pult tailscale qr` prints the code and address after verifying that HTTPS reaches this server.
+
 - **Connect from Pult.** Settings → Tailscale → **Connect** (or `pult tailscale connect`) starts sign-in and completes Serve after authorization. On macOS with the Homebrew CLI, it can start a separate userspace daemon, compatible with the Tunnelblick route. It needs no administrator command. Follow **Sign in** to authorize in your browser.
 - **Managed session lifetime.** This daemon's authentication lives in memory. It stops on Pult exit or plugin reload/disable, and its temporary files are removed. Sign in again after restarting. Closing the window keeps the application running. Existing system or other userspace services remain externally managed.
 

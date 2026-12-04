@@ -215,7 +215,7 @@ Tailscale plugin enabled). `null` uses the provider of the earliest-installed
 plugin, or direct when none is registered. `pult settings show --json` includes
 provider availability and the effective selection.
 
-For iPhone access, use **Settings → Tailscale → Set up** and open the HTTPS
+For iPhone access, use **Settings → iPhone** and scan the QR code to open the HTTPS
 address in Safari from a device on the same private tailnet.
 
 ## Back up and restore Pult data

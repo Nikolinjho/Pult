@@ -265,7 +265,10 @@ export class Tailscale {
     if (serve === null) return snapshot;
     const probed: Snapshot = {
       ...snapshot,
-      status: { ...snapshot.status, https: await this.probe(serve.url) },
+      status: {
+        ...snapshot.status,
+        https: await this.probe(serve.url, snapshot.cli?.fetchHealth),
+      },
     };
     if (this.snapshot === snapshot) this.publish(probed);
     return probed;
@@ -596,36 +599,47 @@ export class Tailscale {
     };
   }
 
-  private async probe(url: string): Promise<TailscaleProbe> {
+  private async probe(
+    url: string,
+    remoteFetch: TailscaleCli["fetchHealth"],
+  ): Promise<TailscaleProbe> {
     const checkedAt = this.now();
-    const fetchHealth = async (base: string) => {
+    const directFetch = (url: string, signal: AbortSignal) =>
+      this.options.fetch(url, { signal });
+    const fetchHealth = async (base: string, request = directFetch) => {
       const signal = AbortSignal.timeout(this.timing.probeMs);
-      let response = await this.options.fetch(`${base}/health`, { signal });
+      let response = await request(`${base}/health`, signal);
       for (
         let retries = FORBIDDEN_RETRIES;
         response.status === 403 && retries > 0;
         retries -= 1
       ) {
         await delay(this.timing.probeRetryMs, signal);
-        response = await this.options.fetch(`${base}/health`, { signal });
+        response = await request(`${base}/health`, signal);
       }
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const body: unknown = await response.json();
-      return typeof body === "object" &&
-        body !== null &&
-        "launchId" in body &&
-        typeof body.launchId === "string"
-        ? body.launchId
-        : null;
+      if (
+        typeof body !== "object" ||
+        body === null ||
+        !("ok" in body) ||
+        body.ok !== true ||
+        !("launchId" in body) ||
+        typeof body.launchId !== "string" ||
+        !body.launchId.trim()
+      ) {
+        throw new Error(`${base}/health returned no Pult server identity`);
+      }
+      return body.launchId;
     };
     let probe: TailscaleProbe;
     try {
       const [remote, local] = await Promise.all([
-        fetchHealth(url),
-        fetchHealth(this.options.target()).catch(() => null),
+        fetchHealth(url, remoteFetch),
+        fetchHealth(this.options.target()),
       ]);
       probe =
-        remote !== null && local !== null && remote !== local
+        remote !== local
           ? {
               result: "other-server",
               error: `${url} answers, but it is a different Pult server`,
@@ -635,7 +649,7 @@ export class Tailscale {
     } catch (error) {
       probe = {
         result: "no-answer",
-        error: `${url}/health didn't answer: ${errorMessage(error)}`,
+        error: `Could not verify ${url}: ${errorMessage(error)}`,
         checkedAt,
       };
     }

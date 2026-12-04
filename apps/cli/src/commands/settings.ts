@@ -654,9 +654,9 @@ export function registerSettingsCommands(
           access: "tailscale-safari",
           command: "pult tailscale status",
           steps: [
-            "In Pult on your Mac, choose Settings → Tailscale → Set up.",
+            "Open the iPhone icon in Pult on your Mac, then choose Connect or Set up.",
             "Connect the Mac and iPhone to the same private tailnet.",
-            "Open the private HTTPS address in Safari on the iPhone.",
+            "Scan the QR code with Camera on the iPhone to open the private HTTPS address in Safari.",
             "Use Share → Add to Home Screen for quick access.",
           ],
         };

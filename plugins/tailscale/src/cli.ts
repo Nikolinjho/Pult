@@ -5,6 +5,8 @@ import {
   type BbPluginApi,
   type PluginCliResult,
 } from "@pult/plugin-sdk";
+import { renderANSI } from "uqr";
+import { phoneQr } from "./phone-qr.js";
 import type { TailscaleControls } from "./rpc.js";
 import type { TailscaleStatus } from "./types.js";
 
@@ -18,6 +20,7 @@ const DESCRIPTION = [
   "or uses Pult's own port (https://<machine>.<tailnet>.ts.net:<Pult port>) when another service already has 443.",
   "It never replaces someone else's Serve mapping or shadows a service already listening on the tailnet address.",
   "A Serve mapping you made yourself that points at Pult is adopted as it is.",
+  "`pult tailscale qr` prints a QR code and address after verifying that private HTTPS reaches this server.",
   "`pult tailscale teardown` removes only the mapping Pult created.",
   "Tailscale must be installed, signed in, with MagicDNS and HTTPS certificates on in the tailnet.",
 ].join("\n");
@@ -137,6 +140,25 @@ export function registerTailscaleCli(
                 stdout: input.options.json
                   ? asJson(status)
                   : `${formatStatus(status)}\n`,
+              };
+            }),
+        }),
+        qr: cliCommand({
+          summary: "Show the QR code for the verified private phone address",
+          options: { json: JSON_OPTION },
+          run: (input) =>
+            attempt(async () => {
+              const status = await controls.status();
+              const qr = phoneQr(status);
+              if (!qr)
+                throw new Error(
+                  "The private phone address is not ready. Check pult tailscale status.",
+                );
+              return {
+                exitCode: 0,
+                stdout: input.options.json
+                  ? asJson(qr)
+                  : `${renderANSI(qr.url, { border: 4 })}\n${qr.url}\n`,
               };
             }),
         }),

@@ -24,13 +24,13 @@ account from Settings → Pult connect (or `pult account login`, or
 `pult connect --code ...` with a dashboard code), then open its getbb.app URL.
 The server owns the tunnel and reconnects after restart.
 
-For a private tailnet route, keep Pult on its loopback default and install the
-official Tailscale plugin on the server's machine (Plugins → Browse →
-Tailscale), then choose Settings → Tailscale → **Set up**. From the CLI:
+For a private tailnet route, open the iPhone icon in the sidebar and choose
+**Set up**. When the address has been verified, scan the QR code on a phone
+connected to the same tailnet. The CLI can show the same address:
 
 ```bash
-pult plugin install tailscale
 pult tailscale setup
+pult tailscale qr
 ```
 
 If the service is stopped or signed out, choose **Connect** (or run

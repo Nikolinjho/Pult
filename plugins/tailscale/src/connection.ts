@@ -4,6 +4,7 @@ import { access, constants, mkdtemp, rm, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { fetchManagedHealth } from "./managed-health.js";
 import {
   execTailscale,
   tailscaleCandidates,
@@ -106,7 +107,11 @@ export class ManagedTailscale implements TailscaleConnection {
     const root = this.options.directory?.() ?? os.tmpdir();
     this.directory = await mkdtemp(path.join(root, "pult-ts-"));
     const socket = path.join(this.directory, "ts.sock");
-    const managedCli = execTailscale(cliPath, socket);
+    const managedCli: TailscaleCli = {
+      ...execTailscale(cliPath, socket),
+      fetchHealth: (url, signal) =>
+        fetchManagedHealth(cliPath, socket, url, signal),
+    };
     const child = spawnHostProcess(
       path.join(path.dirname(cliPath), "tailscaled"),
       [

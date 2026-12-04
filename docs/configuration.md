@@ -1634,6 +1634,11 @@ isolated development smoke tests only, `DEV_BROWSER_SMOKE_BINARY` and
 
 ### Tailscale
 
+Settings → iPhone displays a QR code after the private HTTPS address passes the
+Pult server identity check. Scan it on a phone connected to the same tailnet.
+`pult tailscale qr` prints the code in the terminal. With `--json` it returns
+`{url, svg}`. The plugin RPC `qr` returns the same object, or null until ready.
+
 Settings → Tailscale → **Connect**, or `pult tailscale connect`, starts
 sign-in and completes Serve after authentication. On macOS with a Homebrew
 `tailscale` CLI and sibling `tailscaled`, Pult can start a separate userspace
@@ -1645,8 +1650,7 @@ restarting. Closing a window keeps Pult running. An explicit
 the plugin's `connect` RPC through `sdk.plugins.callRpc` with the discovered
 output schema. The same operation serves UI, CLI, and SDK callers.
 
-The official Tailscale plugin (`pult plugin install tailscale`, plugin id
-`pult--tailscale`) makes this server reachable at
+The built-in Tailscale plugin (`pult--tailscale`, enabled by default) makes this server reachable at
 `https://<machine>.<tailnet>.ts.net` through Tailscale Serve. Settings →
 Tailscale → **Set up** or `pult tailscale setup` runs
 `tailscale serve --bg --yes --https=443 <loopback URL>`, or uses Pult's own port

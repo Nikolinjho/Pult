@@ -44,6 +44,30 @@ const served = (owner: "pult" | "adopted") =>
   });
 
 describe("tailscale settings section", () => {
+  it("показывает QR на экране телефона после проверки частного адреса", async () => {
+    let current = status();
+    const slot = renderSlot(
+      app.settingsSections.find(
+        (section) => section.experimental_page === "mobile",
+      )!,
+      {},
+      { openUrl: () => true, rpc: { status: () => current } },
+    );
+    await slot.findByText("Not set up");
+    expect(slot.queryByRole("img", { name: /QR code/ })).toBeNull();
+    current = served("adopted");
+    fireEvent.click(slot.getByRole("button", { name: "Check again" }));
+    expect(await slot.findByRole("img", { name: /QR code/ })).toBeTruthy();
+    expect(
+      slot.getByRole("link", { name: current.serve!.url }).getAttribute("href"),
+    ).toBe(current.serve!.url);
+    current = { ...current, serve: { ...current.serve!, funnel: true } };
+    fireEvent.click(slot.getByRole("button", { name: "Check again" }));
+    await slot.findByText(/Public on the internet/);
+    expect(slot.queryByRole("link", { name: current.serve!.url })).toBeNull();
+    expect(slot.queryByRole("img", { name: /QR code/ })).toBeNull();
+  });
+
   it("запускает подключение и показывает ссылку для входа без ручных команд", async () => {
     const slot = renderSlot(
       app.settingsSections[0]!,

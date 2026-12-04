@@ -1,6 +1,8 @@
 import type { IconName } from "@pult/shared-ui/icon";
 import { SETTINGS_ROUTE_PATH, getSettingsRoutePath } from "@/lib/route-paths";
 
+export const PHONE_ACCESS_PLUGIN_ID = "pult--tailscale";
+
 export const SETTINGS_NAV_SECTIONS = [
   { icon: "Settings", id: "general", label: "General" },
   { icon: "Bot", id: "providers", label: "Providers" },

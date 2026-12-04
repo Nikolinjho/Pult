@@ -13,6 +13,7 @@ export interface TailscaleRunResult {
 
 export interface TailscaleCli {
   readonly path: string;
+  fetchHealth?: (url: string, signal: AbortSignal) => Promise<Response>;
   run(
     args: readonly string[],
     options: { timeoutMs: number },

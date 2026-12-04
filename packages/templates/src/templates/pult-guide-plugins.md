@@ -170,9 +170,9 @@ Each bundled plugin documents its commands and behavior in its own skill.
 - Tailscale (bundled): reach Pult at
   `https://<machine>.<tailnet>.ts.net` through Tailscale Serve, set up in one
   click, and offer that address as the `tailscale` machine access provider.
-  `pult tailscale connect|status|setup|teardown [--json]`; Connect can start a
+  `pult tailscale connect|status|qr|setup|teardown [--json]`; Connect can start a
   private userspace service on macOS and completes Serve after sign-in. See
-  the `tailscale` skill for session lifetime and external service behavior.
+  the `tailscale` skill for phone QR codes and session lifetime.
 
 Multi-plugin repositories
 

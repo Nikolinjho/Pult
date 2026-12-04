@@ -74,6 +74,52 @@ describe.skipIf(process.platform === "win32")(
       ).toBe(false);
     });
 
+    it("закрывает зависший HTTPS-туннель после отмены проверки", async () => {
+      const { runtime, cli, directory } = await fixture();
+      await runtime.start(cli);
+      const managed = await runtime.locate();
+      if (!managed?.fetchHealth) throw new Error("Нет управляемого транспорта");
+      const marker = path.join(directory, "probe");
+      await writeFile(
+        cli.path,
+        `#!${process.execPath}
+const fs = require("node:fs");
+const marker = ${JSON.stringify(marker)};
+process.on("SIGTERM", () => {
+  fs.writeFileSync(marker + ".closed", "yes");
+  process.exit();
+});
+fs.writeFileSync(marker, JSON.stringify(process.argv.slice(2)));
+setInterval(() => {}, 1000);
+`,
+      );
+      const abort = new AbortController();
+      const request = managed.fetchHealth(
+        "https://node.example.test:8443/health",
+        abort.signal,
+      );
+      const outcome = expect(request).rejects.toThrow();
+      try {
+        await expect
+          .poll(() => readFile(marker, "utf8").catch(() => ""))
+          .toContain("node.example.test");
+        const args: unknown = JSON.parse(await readFile(marker, "utf8"));
+        expect(args).toEqual([
+          "--socket",
+          expect.stringContaining("ts.sock"),
+          "nc",
+          "node.example.test",
+          "8443",
+        ]);
+      } finally {
+        abort.abort();
+      }
+      await outcome;
+      await expect
+        .poll(() => readFile(marker + ".closed", "utf8").catch(() => ""))
+        .toBe("yes");
+    });
+
     it("останавливает зависший запуск и удаляет временные файлы", async () => {
       const { runtime, cli, directory } = await fixture(
         `#!${process.execPath}\nsetInterval(() => {}, 1000);\n`,
