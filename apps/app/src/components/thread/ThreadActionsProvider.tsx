@@ -47,7 +47,7 @@ import type {
   ThreadArchiveDialogTarget,
 } from "@/components/dialogs/ThreadArchiveDialog";
 import { defineSplit } from "@/lib/define-split";
-import { ArchivedThreadToastDescription } from "@/components/thread/ArchivedThreadToastDescription";
+import { ThreadToastDescription } from "@/components/thread/ThreadToastDescription";
 import { getThreadReadToggleAction } from "@pult/client-core";
 import { getRootComposeRoutePath, getThreadRoutePath } from "@/lib/route-paths";
 import { useRouteNavigate } from "@/components/ui/app-route-anchor";
@@ -395,7 +395,9 @@ export function ThreadActionsProvider({
           ({ threadId }) =>
             threadId === viewedId ||
             (viewedId !== undefined &&
-              request.cascadeThreadIdsByRootId.get(threadId)?.includes(viewedId)),
+              request.cascadeThreadIdsByRootId
+                .get(threadId)
+                ?.includes(viewedId)),
         );
         const closed = closePanesForThreads(affectedIds);
         const destination = displacedRoot
@@ -420,7 +422,8 @@ export function ThreadActionsProvider({
           cancelling = false;
           const restoredViewed = remaining.some(
             (receipt, index) =>
-              receipt === displacedRoot && results[index]?.status === "fulfilled",
+              receipt === displacedRoot &&
+              results[index]?.status === "fulfilled",
           );
           if (
             restoredViewed &&
@@ -433,7 +436,9 @@ export function ThreadActionsProvider({
           remaining = remaining.filter(
             (_, index) => results[index]?.status === "rejected",
           );
-          const failure = results.find((result) => result.status === "rejected");
+          const failure = results.find(
+            (result) => result.status === "rejected",
+          );
           if (failure) {
             showMutationErrorToast({
               error: failure.reason,
@@ -446,10 +451,24 @@ export function ThreadActionsProvider({
           appToast.dismiss(toastId);
           undoBatches.delete(cancelBatch);
         };
+        const singleRoot =
+          scheduled.length === 1
+            ? request.roots.find(({ id }) => id === scheduled[0]?.threadId)
+            : undefined;
         const toastId = appToast.success(
-          `Deletion scheduled for ${describeThreadCount(count)}`,
+          singleRoot
+            ? "Deletion scheduled"
+            : `Deletion scheduled for ${describeThreadCount(count)}`,
           {
-            description: "You can undo this before deletion begins.",
+            description: singleRoot ? (
+              <ThreadToastDescription
+                threadCount={count}
+                onOpenThread={null}
+                threadTitle={getThreadDisplayTitle(singleRoot)}
+              />
+            ) : (
+              "You can undo this before deletion begins."
+            ),
             countdownUntil: deleteAfter,
             duration: THREAD_UNDO_DURATION_MS,
             action: {
@@ -569,8 +588,8 @@ export function ThreadActionsProvider({
           : "Threads archived",
         {
           description: singleThread ? (
-            <ArchivedThreadToastDescription
-              archivedThreadCount={archivedThreadIds.length}
+            <ThreadToastDescription
+              threadCount={archivedThreadIds.length}
               threadTitle={getThreadDisplayTitle(singleThread)}
               onOpenThread={() => {
                 navigate(

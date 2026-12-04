@@ -2,19 +2,19 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ArchivedThreadToastDescription } from "./ArchivedThreadToastDescription";
+import { ThreadToastDescription } from "./ThreadToastDescription";
 
 afterEach(() => {
   cleanup();
 });
 
-describe("ArchivedThreadToastDescription", () => {
+describe("ThreadToastDescription", () => {
   it("keeps the full linked title and child count accessible behind compact copy", () => {
     const onOpenThread = vi.fn();
 
     render(
-      <ArchivedThreadToastDescription
-        archivedThreadCount={3}
+      <ThreadToastDescription
+        threadCount={3}
         onOpenThread={onOpenThread}
         threadTitle="Investigate provider timeouts"
       />,
@@ -27,5 +27,19 @@ describe("ArchivedThreadToastDescription", () => {
     expect(onOpenThread).toHaveBeenCalledOnce();
     expect(screen.getByText("+2").getAttribute("aria-hidden")).not.toBeNull();
     expect(screen.getByText("and 2 child threads")).toBeDefined();
+  });
+
+  it("показывает название удалённого треда без ссылки на него", () => {
+    render(
+      <ThreadToastDescription
+        threadCount={1}
+        onOpenThread={null}
+        threadTitle="Tidy release notes"
+      />,
+    );
+
+    expect(screen.getByText("Tidy release notes")).toBeDefined();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByText(/\+\d/)).toBeNull();
   });
 });

@@ -674,6 +674,9 @@ function ThreadRowComponent({
                 className={cn(
                   "pult-thread-title",
                   isArchived && "text-muted-foreground opacity-51",
+                  thread.isUnread &&
+                    !isArchived &&
+                    "font-medium text-foreground",
                   crossProjectLabel !== null && "min-w-0 truncate",
                 )}
                 title={labelTitle}

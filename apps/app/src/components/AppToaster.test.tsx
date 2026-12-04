@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { CompactViewportOverrideProvider } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { AppToasterView } from "./AppToasterView";
-import { ArchivedThreadToastDescription } from "./thread/ArchivedThreadToastDescription";
+import { ThreadToastDescription } from "./thread/ThreadToastDescription";
 import { AppToastContent } from "./ui/app-toast";
 
 afterEach(() => {
@@ -255,8 +255,8 @@ describe("AppToaster", () => {
           <AppToastContent
             cancel={{ label: "Undo", onClick: vi.fn() }}
             description={
-              <ArchivedThreadToastDescription
-                archivedThreadCount={1}
+              <ThreadToastDescription
+                threadCount={1}
                 onOpenThread={onOpenThread}
                 threadTitle="Archive swipe target"
               />

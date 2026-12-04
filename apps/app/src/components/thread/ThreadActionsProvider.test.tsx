@@ -989,7 +989,9 @@ describe("ThreadActionsProvider selections", () => {
         expect.objectContaining({ duration: 7_000, countdownUntil: 20_000 }),
       ),
     );
-    expect(mocks.closePanesForThreads).toHaveBeenCalledWith(expect.arrayContaining(["thr_kid", "thr_parent", "thr_other"]));
+    expect(mocks.closePanesForThreads).toHaveBeenCalledWith(
+      expect.arrayContaining(["thr_kid", "thr_parent", "thr_other"]),
+    );
     expect(mocks.deleteThread.mock.calls).toEqual([
       [{ id: "thr_parent", childThreadsConfirmed: true }],
       [{ id: "thr_other", childThreadsConfirmed: true }],
@@ -1002,7 +1004,9 @@ describe("ThreadActionsProvider selections", () => {
       [{ threadId: "thr_parent", requestId: "thr_parent-request" }],
       [{ threadId: "thr_other", requestId: "thr_other-request" }],
     ]);
-    await waitFor(() => expect(mocks.navigate).toHaveBeenLastCalledWith(mocks.pathname));
+    await waitFor(() =>
+      expect(mocks.navigate).toHaveBeenLastCalledWith(mocks.pathname),
+    );
   });
 
   it("показывает Undo для первой ветки и отменяет запоздавшую ветку после ответа сервера", async () => {
@@ -1143,11 +1147,15 @@ describe("ThreadActionsProvider selections", () => {
     );
     await vi.waitFor(() =>
       expect(appToast.success).toHaveBeenCalledWith(
-        "Deletion scheduled for 4 threads",
+        "Deletion scheduled",
         expect.objectContaining({ duration: 7_000 }),
       ),
     );
-    const undo = vi.mocked(appToast.success).mock.calls[0]?.[1]?.action;
+    const options = vi.mocked(appToast.success).mock.calls[0]?.[1];
+    render(<>{options?.description}</>);
+    expect(screen.getByText("Investigate archive behavior")).toBeDefined();
+    expect(screen.getByText("+3")).toBeDefined();
+    const undo = options?.action;
     if (!undo) throw new Error("Missing Undo");
     render(<button onClick={undo.onClick}>Undo</button>);
     clock.mockReturnValue(107_000);

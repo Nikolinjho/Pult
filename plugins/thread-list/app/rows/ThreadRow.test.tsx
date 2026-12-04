@@ -1729,6 +1729,21 @@ describe("ThreadRow", () => {
     expect(renderedIndicators()).toEqual(["unread-success"]);
   });
 
+  it("выделяет название непрочитанного треда, но не архивного", () => {
+    const thread = createThread({ isUnread: true });
+    const { rerenderThreadRow } = renderThreadRow({ thread });
+    const title = () =>
+      screen.getByText("Thread").closest(".pult-thread-title");
+
+    expect(title()?.className).toContain("font-medium");
+
+    rerenderThreadRow({ ...thread, isUnread: false });
+    expect(title()?.className).not.toContain("font-medium");
+
+    rerenderThreadRow({ ...thread, archivedAt: 3_000 });
+    expect(title()?.className).not.toContain("font-medium");
+  });
+
   it("edits the row title inline after a double click and commits on Enter", async () => {
     const slot = renderThreadRow({
       sdk: { threads: { update: vi.fn().mockResolvedValue({}) } },

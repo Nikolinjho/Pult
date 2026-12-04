@@ -1,5 +1,5 @@
 import { appToast, AppToastContent, type AppToastTone } from "./app-toast";
-import { ArchivedThreadToastDescription } from "../thread/ArchivedThreadToastDescription";
+import { ThreadToastDescription } from "../thread/ThreadToastDescription";
 import { pluginNotificationDescription } from "../plugin/PluginNotificationDescription";
 import { Button } from "@pult/shared-ui/button";
 import { StoryCard, StoryRow } from "../../../.ladle/story-card";
@@ -115,8 +115,8 @@ const TOAST_EXAMPLES: readonly ToastExample[] = [
       tone: "success",
       title: "Thread archived",
       description: (
-        <ArchivedThreadToastDescription
-          archivedThreadCount={1}
+        <ThreadToastDescription
+          threadCount={1}
           threadTitle="Audit recurring permission failures"
           onOpenThread={() => undefined}
         />
@@ -137,8 +137,8 @@ const TOAST_EXAMPLES: readonly ToastExample[] = [
       tone: "success",
       title: "Thread archived",
       description: (
-        <ArchivedThreadToastDescription
-          archivedThreadCount={3}
+        <ThreadToastDescription
+          threadCount={3}
           threadTitle="Investigate intermittent provider CLI health check timeouts on managed environments"
           onOpenThread={() => undefined}
         />
