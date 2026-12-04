@@ -3,6 +3,7 @@ import {
   FOLLOW_UP_BEHAVIOR_OPTIONS,
   TERMINAL_RENDERERS,
 } from "@/components/settings/setting-descriptions";
+import { ToolTimelineSetting } from "@/components/settings/ToolTimelineSetting";
 import {
   EXPERIMENT_DEFINITIONS,
   visibleExperimentKeys,
@@ -31,6 +32,7 @@ import {
   type FaviconColorPreference,
   type PluginThemeMeta,
   type TerminalRenderer,
+  type ToolTimelineDetail,
 } from "@pult/domain";
 import type {
   WorkspaceOpenTarget,
@@ -183,8 +185,8 @@ interface GeneralSettingsSectionProps {
   onKeepHistoryAfterContextClearChange: (enabled: boolean) => void;
   resumeThreadsAfterRestart: boolean;
   onResumeThreadsAfterRestartChange: (enabled: boolean) => void;
-  summarizeShellCommands: boolean;
-  onSummarizeShellCommandsChange: (enabled: boolean) => void;
+  toolTimelineDetail: ToolTimelineDetail;
+  onToolTimelineDetailChange: (next: ToolTimelineDetail) => void;
   desktopBrowserAvailable: boolean;
   generalSettingsDisabled: boolean;
   managedBranchPrefix: string;
@@ -843,8 +845,8 @@ export function GeneralSettingsSection({
   onConfirmThreadArchiveChange,
   keepHistoryAfterContextClear,
   onKeepHistoryAfterContextClearChange,
-  summarizeShellCommands,
-  onSummarizeShellCommandsChange,
+  toolTimelineDetail,
+  onToolTimelineDetailChange,
   resumeThreadsAfterRestart,
   onResumeThreadsAfterRestartChange,
   desktopBrowserAvailable,
@@ -975,17 +977,11 @@ export function GeneralSettingsSection({
             />
           </SettingsWithControl>
 
-          <SettingsWithControl
-            label="Summarize shell commands"
-            description={settingDescriptions["Summarize shell commands"]}
-          >
-            <Switch
-              checked={summarizeShellCommands}
-              disabled={generalSettingsDisabled}
-              onCheckedChange={onSummarizeShellCommandsChange}
-              aria-label="Summarize shell commands"
-            />
-          </SettingsWithControl>
+          <ToolTimelineSetting
+            value={toolTimelineDetail}
+            disabled={generalSettingsDisabled}
+            onChange={onToolTimelineDetailChange}
+          />
 
           <SettingsWithControl
             label="Setup guide"
@@ -1350,11 +1346,9 @@ export function SettingsView() {
               resumeThreadsAfterRestart: enabled,
             })
           }
-          summarizeShellCommands={generalSettings.summarizeShellCommands}
-          onSummarizeShellCommandsChange={(enabled) =>
-            updateGeneralSettingsMutation.mutate({
-              summarizeShellCommands: enabled,
-            })
+          toolTimelineDetail={generalSettings.toolTimelineDetail}
+          onToolTimelineDetailChange={(toolTimelineDetail) =>
+            updateGeneralSettingsMutation.mutate({ toolTimelineDetail })
           }
           onReplaySetupGuide={() =>
             updateGeneralSettingsMutation.mutate({
