@@ -37,6 +37,7 @@ import { useCloseMobileSidebar, useSidebar } from "@/components/ui/sidebar.js";
 import { isEditableKeyboardTarget } from "@/lib/app-keybindings";
 import { MACOS_APP_REGION_NO_DRAG_CLASS } from "@/lib/pult-desktop";
 import { canOpenNativeScreen, shellOpenNative } from "@/lib/native-shell";
+import { usePluginSlotKind } from "@/lib/plugin-slots";
 import { getPluginConfigurationRoutePath } from "@/lib/route-paths";
 import { useSettingsNavState } from "./settings-nav";
 import type { SettingsNavState } from "./settings-nav";
@@ -47,9 +48,11 @@ import {
   type PluginSettingSearchEntry,
   type SettingsSearchCondition,
   type SettingsSearchItem,
+  type SettingsSearchCatalog,
 } from "./settings-search";
 import { getSettingsSectionRoutePath } from "./settings-sections";
 import { usePluginSettingSearch } from "./usePluginSettingSearch";
+import { useSettingsSearchCatalog } from "./useSettingsSearchCatalog";
 import { useSettingsSearchConditions } from "./useSettingsSearchConditions";
 import { isImeComposing, isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
@@ -74,6 +77,7 @@ interface SettingsSidebarContentProps extends SettingsSidebarProps {
   navigation: SettingsSidebarNavigation;
   pluginSettingSearch: SettingsSidebarPluginSettingSearch;
   searchConditions: ReadonlySet<SettingsSearchCondition>;
+  catalog?: SettingsSearchCatalog;
   testIdPrefix?: string;
 }
 
@@ -296,6 +300,7 @@ export function SettingsSidebarContent({
   isResizing,
   navigation,
   pluginSettingSearch,
+  catalog,
   searchConditions,
   testIdPrefix = "settings",
 }: SettingsSidebarContentProps) {
@@ -308,15 +313,31 @@ export function SettingsSidebarContent({
   const searchListboxId = useId();
   const [query, setQuery] = useState("");
   const [activeResultIndex, setActiveResultIndex] = useState(0);
+  const commands = usePluginSlotKind("commandPaletteActions");
+  const openers = usePluginSlotKind("fileOpeners");
+  const customSections = usePluginSlotKind("settingsSections");
   const searchItems = useMemo(
     () =>
       buildSettingsSearchItems({
+        ...catalog,
+        commands,
+        openers,
+        customSections,
         conditions: searchConditions,
         pluginEntries,
         pluginSettings: pluginSettingSearch.entries,
         sections,
       }),
-    [pluginEntries, pluginSettingSearch.entries, searchConditions, sections],
+    [
+      catalog,
+      commands,
+      openers,
+      customSections,
+      pluginEntries,
+      pluginSettingSearch.entries,
+      searchConditions,
+      sections,
+    ],
   );
   const results = useMemo(
     () => searchSettings(query, searchItems),
@@ -502,6 +523,7 @@ export function SettingsSidebar({
   const navigation = useSettingsNavState();
   const searchConditions = useSettingsSearchConditions();
   const [searchActivated, setSearchActivated] = useState(false);
+  const catalog = useSettingsSearchCatalog(searchActivated);
   const pluginSettings = usePluginSettingSearch({
     enabled: searchActivated,
     pluginEntries: navigation.pluginEntries,
@@ -518,6 +540,7 @@ export function SettingsSidebar({
         isLoading: pluginSettings.isLoading,
         onActivate: () => setSearchActivated(true),
       }}
+      catalog={catalog}
       searchConditions={searchConditions}
     />
   );

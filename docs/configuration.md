@@ -280,6 +280,11 @@ configuration.
 
 ## General settings
 
+Use the search field in the Settings sidebar to find a control by its label,
+description, or an option name. Selecting a result opens its page and highlights
+the matching row. For example, searching for `Ripple` opens the Mac notification
+sound setting when Push notifications is enabled.
+
 `idleProviderSessionTimeoutMinutes` (default `30`) sets how long an agent can sit idle after its last turn before every machine stops its provider process to free memory. Allowed values are `0` (ASAP), `5`, `10`, `30`, and `60`. Use Settings → Providers → Configuration → Release idle agent sessions, `pult settings general idleProviderSessionTimeoutMinutes 5`, or SDK `system.updateGeneralSettings({ ...config.generalSettings, idleProviderSessionTimeoutMinutes: 5 })`. Read `config` with `system.config()` or inspect the value with `pult settings show`. Changes apply live and on reconnect. Machines check every five minutes, so release can take up to five minutes beyond the timeout. Only restorable sessions without active, pending, or background work are eligible; threads keep their history and resume on the next message. Manual `pult thread stop` still works. This is not a memory or loaded-process limit.
 
 Server-wide preferences, stored in the Pult database and applied live to every

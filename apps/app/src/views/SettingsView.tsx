@@ -1,3 +1,12 @@
+import {
+  settingDescriptions,
+  FOLLOW_UP_BEHAVIOR_OPTIONS,
+  TERMINAL_RENDERERS,
+} from "@/components/settings/setting-descriptions";
+import {
+  EXPERIMENT_DEFINITIONS,
+  visibleExperimentKeys,
+} from "@/components/settings/experiment-definitions";
 import { ApplicationLinkApprovalsSettings } from "@/components/settings/ApplicationLinkApprovalsSettings";
 import { MobileAppSection } from "@/components/settings/MobileAppSection";
 import { MachineEnvironmentSettings } from "@/components/settings/MachineEnvironmentSettings";
@@ -15,7 +24,6 @@ import {
   defaultAppSettings,
   defaultAppTheme,
   defaultExperiments,
-  experimentKeys,
   managedBranchPrefixSchema,
   type AppTheme,
   type ExperimentKey,
@@ -264,9 +272,6 @@ const SETTINGS_DROPDOWN_CONTENT_CLASS =
 
 const CREATE_CUSTOM_PALETTE_PROMPT =
   "Create a custom Pult palette. First run `pult theme dir` to find the custom theme directory. Ask me for the palette name and visual direction, then create `<theme-dir>/<name>/theme.css` with light and dark theme variables compatible with Pult's theme tokens.";
-const PALETTE_SETTING_DESCRIPTION =
-  "Palettes change Pult's colors, including syntax colors in diffs and file previews. Choose a built-in palette or create one from a prompt.";
-
 interface PaletteMenuItemProps {
   active: boolean;
   children: ReactNode;
@@ -324,7 +329,7 @@ function FaviconColorSettingsControl({
   return (
     <SettingsWithControl
       label="Favicon color"
-      description="Tint browser tabs to tell instances apart."
+      description={settingDescriptions["Favicon color"]}
     >
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -583,20 +588,6 @@ const NAVIGATE_TO_THREAD_AFTER_CREATE_SETTING_LABEL =
   "Navigate to threads on creation";
 const DIAGNOSTIC_EVENTS_SETTING_LABEL = "Show diagnostic events";
 const FOLLOW_UP_BEHAVIOR_SETTING_LABEL = "Default thread followup behavior";
-const FOLLOW_UP_BEHAVIOR_OPTIONS = [
-  {
-    steerOnEnter: false,
-    label: "Queue",
-    description:
-      "Enter adds a follow-up. It runs when the agent stops. Command+Enter (Ctrl+Enter on Windows and Linux) steers the run.",
-  },
-  {
-    steerOnEnter: true,
-    label: "Steer",
-    description:
-      "Enter steers the run now. Command+Enter (Ctrl+Enter on Windows and Linux) adds a follow-up for later.",
-  },
-] as const;
 const STREAMER_MODE_SETTING_LABEL = "Streamer mode";
 const MANAGED_BRANCH_PREFIX_SETTING_LABEL = "New branch prefix";
 const MANAGED_BRANCH_PREFIX_EXAMPLE_SLUG = "fix-login-flow-thr_ab12cd34ef";
@@ -740,7 +731,7 @@ export function AppearanceSettingsSection({
 
           <SettingsWithControl
             label="Palette"
-            description={PALETTE_SETTING_DESCRIPTION}
+            description={settingDescriptions.Palette}
           >
             <DropdownMenu
               onOpenChange={(open) => {
@@ -845,19 +836,6 @@ export function AppearanceSettingsSection({
   );
 }
 
-const TERMINAL_RENDERERS = {
-  xterm: {
-    key: "xterm",
-    title: "xterm.js",
-    description: "Default on all devices.",
-  },
-  ghostty: {
-    key: "ghostty",
-    title: "Ghostty (experimental)",
-    description: "Available in Pult Desktop for macOS.",
-  },
-} as const;
-
 export function GeneralSettingsSection({
   terminalRenderer,
   onTerminalRendererChange,
@@ -904,7 +882,9 @@ export function GeneralSettingsSection({
 
           <SettingsWithControl
             label={FOLLOW_UP_BEHAVIOR_SETTING_LABEL}
-            description="What Enter does in the prompt box while the thread runs."
+            description={
+              settingDescriptions["Default thread followup behavior"]
+            }
           >
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -957,7 +937,7 @@ export function GeneralSettingsSection({
 
           <SettingsWithControl
             label="Thread archive confirmation"
-            description="Ask before archiving a thread with unarchived child threads."
+            description={settingDescriptions["Thread archive confirmation"]}
           >
             <Switch
               checked={confirmThreadArchive}
@@ -969,7 +949,9 @@ export function GeneralSettingsSection({
 
           <SettingsWithControl
             label="Show messages from before a context clear"
-            description="Earlier messages stay in the thread for you to read. The agent doesn't see them."
+            description={
+              settingDescriptions["Show messages from before a context clear"]
+            }
           >
             <Switch
               checked={keepHistoryAfterContextClear}
@@ -981,7 +963,9 @@ export function GeneralSettingsSection({
 
           <SettingsWithControl
             label="Resume interrupted threads after a restart"
-            description="Resume threads interrupted by an update, crash or restart, and tell the agent what was cut off. Queued messages send afterward."
+            description={
+              settingDescriptions["Resume interrupted threads after a restart"]
+            }
           >
             <Switch
               checked={resumeThreadsAfterRestart}
@@ -993,7 +977,7 @@ export function GeneralSettingsSection({
 
           <SettingsWithControl
             label="Summarize shell commands"
-            description="Show short summaries for commands that read, list, or search files. Turn off to show command text and let you expand each command to view its output."
+            description={settingDescriptions["Summarize shell commands"]}
           >
             <Switch
               checked={summarizeShellCommands}
@@ -1005,7 +989,7 @@ export function GeneralSettingsSection({
 
           <SettingsWithControl
             label="Setup guide"
-            description="Walk through connecting an agent and adding local projects again."
+            description={settingDescriptions["Setup guide"]}
           >
             <Button
               type="button"
@@ -1024,7 +1008,9 @@ export function GeneralSettingsSection({
           {desktopBrowserAvailable ? (
             <SettingsWithControl
               label={IN_APP_BROWSER_LINK_SETTING_LABEL}
-              description="Open web links inside Pult."
+              description={
+                settingDescriptions["Open links in the in-app browser"]
+              }
             >
               <Switch
                 checked={openLinksInAppBrowser}
@@ -1058,7 +1044,7 @@ export function GeneralSettingsSection({
           <ChoiceDropdownSetting
             label="Terminal renderer"
             triggerAriaLabel="Terminal renderer"
-            description="Open a new terminal tab to use this renderer. Open tabs keep their renderer through reconnects."
+            description={settingDescriptions["Terminal renderer"]}
             options={Object.values(TERMINAL_RENDERERS)}
             selected={TERMINAL_RENDERERS[terminalRenderer]}
             onSelect={onTerminalRendererChange}
@@ -1067,7 +1053,7 @@ export function GeneralSettingsSection({
         )}
         <SettingsWithControl
           label="Copy on select"
-          description="Automatically copy selected terminal text and show a notification. Does not affect text elsewhere in the app. Linux middle-click paste uses the primary selection independently."
+          description={settingDescriptions["Copy on select"]}
         >
           <Switch
             checked={terminalCopyOnSelect}
@@ -1102,7 +1088,7 @@ export function PrivacySettingsSection({
       <div className="space-y-5">
         <SettingsWithControl
           label={STREAMER_MODE_SETTING_LABEL}
-          description="Hide the custom models from config.json in every model picker, so a screen share does not show them."
+          description={settingDescriptions["Streamer mode"]}
         >
           <Switch
             checked={streamerMode}
@@ -1114,7 +1100,7 @@ export function PrivacySettingsSection({
 
         <SettingsWithControl
           label={DIAGNOSTIC_EVENTS_SETTING_LABEL}
-          description="Show provider environment resolution and unhandled provider events for troubleshooting."
+          description={settingDescriptions["Show diagnostic events"]}
         >
           <Switch
             checked={enabled}
@@ -1125,67 +1111,6 @@ export function PrivacySettingsSection({
         </SettingsWithControl>
       </div>
     </SettingsSection>
-  );
-}
-
-const EXPERIMENT_DEFINITIONS: Record<
-  VisibleExperimentKey,
-  { label: string; description: string }
-> = {
-  agentCpuPriority: {
-    label: "Lower agent CPU priority",
-    description:
-      "Keep Pult responsive when agents saturate the CPU. Agent processes, setup and teardown scripts, and the builds and tests they launch run at a lower CPU priority; on macOS the Pult server and machine daemon also get app-level scheduling. Terminals keep normal priority. Turning it on or off takes effect after restarting Pult.",
-  },
-  compactExpiredCache: {
-    label: "Compact before resuming expired sessions",
-    description:
-      "When an idle thread holds at least 100k tokens and its prompt cache has expired, the composer offers to compact before your next send. Available for providers that support compaction.",
-  },
-  keyedPluginCss: {
-    label: "Faster styles inside plugins",
-    description:
-      "Load each plugin's stylesheet so the browser can skip it inside other plugins' UI, such as the sidebar and composer, which makes style updates there cheaper. Pult marks plugin UI that a plugin labeled the old way so its styles still apply. Applies after a reload.",
-  },
-  performanceDiagnostics: {
-    label: "Server performance diagnostics",
-    description:
-      "Collect CPU profiles and detailed performance logs while the server was launched with --perf-diagnostics. Turning this off stops collection; saved profiles remain.",
-  },
-  resumeDaemonSessions: {
-    label: "Keep machines connected through network drops",
-    description:
-      "When a machine's connection to the server drops for under 30 seconds, it picks up where it left off instead of reconnecting from scratch, so its terminals and running requests carry on. Applies from the next drop.",
-  },
-  skipFocusedThreadNotifications: {
-    label: "Skip notifications for the thread you're viewing",
-    description:
-      "Don't show a system notification for a thread that is open in a visible, focused Pult window or tab. Other threads, and the same thread in a window you're not using, still notify.",
-  },
-  threadContextCard: {
-    label: "Thread context card",
-    description:
-      "Show a thread's changes, pull request, and parent and child threads in a card at the upper-right of each thread pane instead of above the composer. A header button opens or pins it; wide panes keep it beside the transcript.",
-  },
-  walCheckpointWorker: {
-    label: "Background database checkpoints",
-    description:
-      "Copy recent writes into Pult's database files on a background thread instead of during a save, so heavy writing doesn't pause the server. Applies immediately.",
-  },
-};
-type VisibleExperimentKey = Exclude<
-  ExperimentKey,
-  "pluginUpdates" | "serverMove"
->;
-
-export function visibleExperimentKeys(
-  performanceDiagnosticsAvailable: boolean,
-): VisibleExperimentKey[] {
-  return experimentKeys.filter(
-    (key): key is VisibleExperimentKey =>
-      key !== "pluginUpdates" &&
-      key !== "serverMove" &&
-      (key !== "performanceDiagnostics" || performanceDiagnosticsAvailable),
   );
 }
 

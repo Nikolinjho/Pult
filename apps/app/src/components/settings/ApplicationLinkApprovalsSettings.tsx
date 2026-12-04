@@ -1,3 +1,4 @@
+import { settingDescriptions } from "@/components/settings/setting-descriptions";
 import { appQueryClient } from "@/lib/app-query-client";
 import { applicationLinkApprovalsQueryKey } from "@/hooks/cache-owners/application-link-approvals-cache-owner";
 import { useQuery } from "@tanstack/react-query";
@@ -32,7 +33,7 @@ export function ApplicationLinkApprovalsSettings() {
     <div className="border-border not-first:border-t not-first:pt-5">
       <SettingsWithControl
         label="App links"
-        description="Pult asks before opening links like linear:// in another app. Approvals stay on this device and aren't synced."
+        description={settingDescriptions["App links"]}
         controlPlacement="below"
       >
         {approvals.isPending ? (

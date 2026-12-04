@@ -1,7 +1,29 @@
+import {
+  builtInThemes,
+  IDLE_PROVIDER_SESSION_TIMEOUT_MINUTES,
+  pluginCommandId,
+} from "@pult/domain";
+import type {
+  PluginCommandPaletteActionSlot,
+  PluginFileOpenerSlot,
+  PluginSettingsSectionSlot,
+} from "@/lib/plugin-slots";
+import { APP_COMMAND_GROUPS } from "@/lib/app-command-metadata";
+import {
+  EXPERIMENT_DEFINITIONS,
+  visibleExperimentKeys,
+} from "./experiment-definitions";
+import {
+  settingDescription,
+  FOLLOW_UP_BEHAVIOR_OPTIONS,
+  TERMINAL_RENDERERS,
+  AI_TASK_ROWS,
+} from "./setting-descriptions";
 import type { IconName } from "@pult/shared-ui/icon";
 import { getPluginConfigurationRoutePath } from "@/lib/route-paths";
 import type { PluginSettingsEntry } from "./plugin-settings-entries";
 import {
+  PHONE_ACCESS_PLUGIN_ID,
   getSettingsSectionRoutePath,
   type SettingsNavSection,
   type SettingsSectionId,
@@ -20,7 +42,9 @@ export type SettingsSearchCondition =
   | "sourceCodeRenderers"
   | "threadLists";
 
-interface SettingsSearchSetting {
+export interface SettingsSearchSetting {
+  anchor?: string | null;
+  to?: string;
   keywords: readonly string[];
   title: string;
   when?: SettingsSearchCondition;
@@ -30,6 +54,13 @@ interface SettingsSearchSection {
   keywords: readonly string[];
   settings: readonly SettingsSearchSetting[];
 }
+
+const aiServiceKeywords = new Map(
+  AI_TASK_ROWS.map((row) => [
+    row.label,
+    [row.hint, row.offDescription, "Automatic", "Off"],
+  ]),
+);
 
 export const SETTINGS_SEARCH_INDEX: Record<
   SettingsSectionId,
@@ -44,7 +75,13 @@ export const SETTINGS_SEARCH_INDEX: Record<
       },
       {
         title: "Default thread followup behavior",
-        keywords: ["enter", "steer", "queue", "follow-up"],
+        keywords: [
+          "follow-up",
+          ...FOLLOW_UP_BEHAVIOR_OPTIONS.flatMap((option) => [
+            option.label,
+            option.description,
+          ]),
+        ],
       },
       {
         title: "Thread archive confirmation",
@@ -53,6 +90,18 @@ export const SETTINGS_SEARCH_INDEX: Record<
       {
         title: "Show messages from before a context clear",
         keywords: ["history", "clear context"],
+      },
+      {
+        title: "Resume interrupted threads after a restart",
+        keywords: ["recover", "crash", "update"],
+      },
+      {
+        title: "Summarize shell commands",
+        keywords: ["terminal", "output"],
+      },
+      {
+        title: "Copy on select",
+        keywords: ["clipboard", "terminal"],
       },
       {
         title: "Setup guide",
@@ -85,7 +134,13 @@ export const SETTINGS_SEARCH_INDEX: Record<
       },
       {
         title: "Terminal renderer",
-        keywords: ["xterm.js", "Ghostty", "emulator"],
+        keywords: [
+          "emulator",
+          ...Object.values(TERMINAL_RENDERERS).flatMap((option) => [
+            option.title,
+            option.description,
+          ]),
+        ],
         when: "ghosttyTerminal",
       },
       {
@@ -115,7 +170,16 @@ export const SETTINGS_SEARCH_INDEX: Record<
       },
       {
         title: "Release idle agent sessions",
-        keywords: ["memory", "RAM", "timeout", "retention", "cleanup"],
+        keywords: [
+          "memory",
+          "RAM",
+          "timeout",
+          "retention",
+          "cleanup",
+          ...IDLE_PROVIDER_SESSION_TIMEOUT_MINUTES.map((minutes) =>
+            minutes === 0 ? "ASAP" : `${minutes} minutes`,
+          ),
+        ],
       },
     ],
   },
@@ -124,16 +188,34 @@ export const SETTINGS_SEARCH_INDEX: Record<
     settings: [
       {
         title: "Thread titles",
-        keywords: ["naming", "branch names", "generate"],
+        keywords: [
+          ...(aiServiceKeywords.get("Thread titles") ?? []),
+          "naming",
+          "branch names",
+          "generate",
+        ],
       },
-      { title: "Commit messages", keywords: ["git", "generate"] },
+      {
+        title: "Commit messages",
+        keywords: [
+          ...(aiServiceKeywords.get("Commit messages") ?? []),
+          "git",
+          "generate",
+        ],
+      },
       {
         title: "Thread title rules",
         keywords: ["naming", "format", "prompt", "title style"],
       },
       {
         title: "Voice input",
-        keywords: ["transcription", "dictation", "microphone", "speech"],
+        keywords: [
+          ...(aiServiceKeywords.get("Voice input") ?? []),
+          "transcription",
+          "dictation",
+          "microphone",
+          "speech",
+        ],
       },
     ],
   },
@@ -146,9 +228,22 @@ export const SETTINGS_SEARCH_INDEX: Record<
       },
       {
         title: "Palette",
-        keywords: ["colors", "theme", "syntax highlighting", "custom"],
+        keywords: [
+          "colors",
+          "theme",
+          "syntax highlighting",
+          "custom",
+          ...builtInThemes.map((theme) => theme.name),
+        ],
       },
-      { title: "Favicon color", keywords: ["icon", "tab"] },
+      {
+        title: "Favicon color",
+        keywords: [
+          "icon",
+          "tab",
+          "default red orange yellow green teal blue purple pink",
+        ],
+      },
       { title: "Fade inactive splits", keywords: ["dim", "panes", "focus"] },
       {
         title: "Navigation",
@@ -188,10 +283,24 @@ export const SETTINGS_SEARCH_INDEX: Record<
         title: "Show keyboard hints when holding CMD / Control",
         keywords: ["badges", "shortcut hints"],
       },
+      ...APP_COMMAND_GROUPS.flatMap((group) =>
+        group.commands.map((command) => ({
+          title: command.label,
+          anchor: command.command,
+          keywords: [group.label, command.command, command.description],
+        })),
+      ),
     ],
   },
   browser: {
-    keywords: ["cookies", "sessions", "import", "sign in", "login"],
+    keywords: [
+      "cookies",
+      "sessions",
+      "import",
+      "sign in",
+      "login",
+      "Bring signed-in sessions from a browser on this machine into the Pult browser, so previews and agent tabs open already logged in.",
+    ],
     settings: [],
   },
   files: {
@@ -210,7 +319,15 @@ export const SETTINGS_SEARCH_INDEX: Record<
     ],
   },
   projects: {
-    keywords: ["repositories", "folders", "workspaces"],
+    keywords: [
+      "repositories",
+      "folders",
+      "workspaces",
+      "add project",
+      "git checkout",
+      "project settings",
+      "Drag to change the order projects appear in the sidebar",
+    ],
     settings: [],
   },
   machines: {
@@ -219,16 +336,42 @@ export const SETTINGS_SEARCH_INDEX: Record<
       "computers",
       "remote",
       "connection method",
+      "default machine access",
+      "add machine",
+      "enroll",
+      "Tailscale",
       "server address",
     ],
     settings: [],
   },
   mobile: {
-    keywords: ["phone", "ios", "safari", "home screen", "private network"],
+    keywords: [
+      "phone",
+      "ios",
+      "safari",
+      "home screen",
+      "private network",
+      "Tailscale",
+      "QR code",
+      "tailnet",
+      "scan",
+      "Your Mac needs to stay awake and connected",
+      "Add to Home Screen",
+    ],
     settings: [],
   },
   "environment-variables": {
-    keywords: ["env", "secrets", "tokens", "gh_token"],
+    keywords: [
+      "env",
+      "secrets",
+      "tokens",
+      "gh_token",
+      "scope",
+      "override",
+      "global",
+      "import shell variables",
+      "Pult passes these variables to its processes. Variables set for a project take precedence within that project.",
+    ],
     settings: [],
   },
   plugins: {
@@ -237,13 +380,11 @@ export const SETTINGS_SEARCH_INDEX: Record<
   },
   experiments: {
     keywords: ["beta", "preview", "labs", "feature flags"],
-    settings: [
-      {
-        title: "Server performance diagnostics",
-        keywords: ["cpu profile", "logs"],
-        when: "performanceDiagnostics",
-      },
-    ],
+    settings: visibleExperimentKeys(true).map((key) => ({
+      title: EXPERIMENT_DEFINITIONS[key].label,
+      keywords: [key, EXPERIMENT_DEFINITIONS[key].description],
+      ...(key === "performanceDiagnostics" ? { when: key } : {}),
+    })),
   },
   archived: {
     keywords: ["archive", "restore", "unarchive"],
@@ -267,12 +408,29 @@ export interface SettingsSearchItem {
 
 export interface PluginSettingSearchEntry {
   description: string | null;
+  options?: readonly string[];
   key: string;
   label: string;
   pluginId: string;
 }
 
-interface BuildSettingsSearchItemsArgs {
+export interface SettingsSearchCatalog {
+  rows?: Partial<Record<SettingsSectionId, readonly SettingsSearchSetting[]>>;
+  optionKeywords?: Partial<
+    Record<SettingsSectionId, Readonly<Record<string, readonly string[]>>>
+  >;
+}
+
+interface BuildSettingsSearchItemsArgs extends SettingsSearchCatalog {
+  commands?: readonly Pick<
+    PluginCommandPaletteActionSlot,
+    "title" | "id" | "pluginId"
+  >[];
+  openers?: readonly Pick<PluginFileOpenerSlot, "title" | "extensions">[];
+  customSections?: readonly Pick<
+    PluginSettingsSectionSlot,
+    "id" | "title" | "description" | "pluginId" | "experimental_page"
+  >[];
   conditions: ReadonlySet<SettingsSearchCondition>;
   pluginEntries: readonly PluginSettingsEntry[];
   pluginSettings: readonly PluginSettingSearchEntry[];
@@ -287,6 +445,38 @@ export function buildSettingsSearchItems(
       const indexed = SETTINGS_SEARCH_INDEX[section.id];
       const icon = { kind: "section" as const, name: section.icon };
       const to = getSettingsSectionRoutePath(section.id);
+      const dynamicSettings = [...(args.rows?.[section.id] ?? [])];
+      if (section.id === "keyboard") {
+        for (const command of args.commands ?? []) {
+          dynamicSettings.push({
+            title: command.title,
+            anchor: pluginCommandId(command.pluginId, command.id),
+            keywords: [command.pluginId, command.id, "plugin command"],
+          });
+        }
+      }
+      if (section.id === "files") {
+        const viewers = new Map<string, string[]>();
+        for (const opener of args.openers ?? []) {
+          for (const extension of opener.extensions) {
+            const names = viewers.get(extension) ?? [];
+            names.push(opener.title);
+            viewers.set(extension, names);
+          }
+        }
+        for (const [extension, names] of viewers) {
+          dynamicSettings.push({
+            title: `.${extension} files`,
+            keywords: [
+              "file opener",
+              "viewer",
+              "Automatic",
+              "Built-in preview",
+              ...names,
+            ],
+          });
+        }
+      }
       return [
         {
           anchor: null,
@@ -297,19 +487,26 @@ export function buildSettingsSearchItems(
           title: section.label,
           to,
         },
-        ...indexed.settings
+        ...[...indexed.settings, ...dynamicSettings]
           .filter(
             (setting) =>
               setting.when === undefined || args.conditions.has(setting.when),
           )
           .map((setting) => ({
-            anchor: setting.title,
+            anchor:
+              setting.anchor === undefined ? setting.title : setting.anchor,
             context: section.label,
             icon,
-            id: `setting:${section.id}:${setting.title}`,
-            keywords: setting.keywords,
+            id: `setting:${section.id}:${setting.to ?? setting.anchor ?? setting.title}`,
+            keywords: [
+              ...setting.keywords,
+              setting.anchor === null ? "" : settingDescription(setting.title),
+              ...(args.optionKeywords?.[section.id]?.[
+                setting.anchor ?? setting.title
+              ] ?? []),
+            ],
             title: setting.title,
-            to,
+            to: setting.to ?? to,
           })),
       ];
     }),
@@ -330,6 +527,28 @@ export function buildSettingsSearchItems(
           title: plugin.label,
           to,
         },
+        ...(args.customSections ?? [])
+          .filter(
+            (section) =>
+              section.pluginId === plugin.id &&
+              (section.experimental_page === undefined ||
+                (section.pluginId === PHONE_ACCESS_PLUGIN_ID &&
+                  args.sections.some(
+                    (page) => page.id === section.experimental_page,
+                  ))),
+          )
+          .map((section) => ({
+            anchor: section.id,
+            context:
+              section.experimental_page === "mobile" ? "iPhone" : plugin.label,
+            icon,
+            id: `plugin-section:${plugin.id}:${section.id}`,
+            keywords: [section.id, plugin.label, section.description ?? ""],
+            title: section.title ?? section.id.replace(/[-_]/gu, " "),
+            to: section.experimental_page
+              ? getSettingsSectionRoutePath(section.experimental_page)
+              : to,
+          })),
         ...args.pluginSettings
           .filter((setting) => setting.pluginId === plugin.id)
           .map((setting) => ({
@@ -337,10 +556,12 @@ export function buildSettingsSearchItems(
             context: plugin.label,
             icon,
             id: `plugin-setting:${plugin.id}:${setting.key}`,
-            keywords:
-              setting.description === null
-                ? [setting.key]
-                : [setting.key, setting.description],
+            keywords: [
+              plugin.id,
+              setting.key,
+              setting.description ?? "",
+              ...(setting.options ?? []),
+            ],
             title: setting.label,
             to,
           })),

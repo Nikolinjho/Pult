@@ -1,3 +1,4 @@
+import { settingDescriptions } from "@/components/settings/setting-descriptions";
 import { DndContext } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -29,7 +30,7 @@ export function SidebarFooterSettings() {
   return (
     <SettingsWithControl
       label="Sidebar footer"
-      description="Drag to reorder."
+      description={settingDescriptions["Sidebar footer"]}
       controlPlacement="below"
     >
       <div

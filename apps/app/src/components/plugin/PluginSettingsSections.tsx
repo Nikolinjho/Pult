@@ -38,7 +38,11 @@ function PluginSettingsSectionList({
       {sections.map((section) => {
         const key = `${section.pluginId}/${section.id}/${section.generation}`;
         return (
-          <div key={key} className="space-y-3">
+          <div
+            key={key}
+            className="space-y-3"
+            data-settings-anchor={section.id}
+          >
             {section.title === undefined ? null : (
               <h3 className="text-xs font-medium text-foreground">
                 {section.title}

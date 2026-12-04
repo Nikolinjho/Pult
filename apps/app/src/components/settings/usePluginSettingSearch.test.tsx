@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { macNotificationSoundSchema } from "@pult/desktop-contract";
+import { buildSettingsSearchItems, searchSettings } from "./settings-search";
 import { cleanup, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PluginSettingsForm } from "@/components/plugin/PluginSettings";
@@ -25,7 +27,7 @@ const pluginEntries = [
   { hasSettingsForm: false, icon: null, id: "workflows", label: "Workflows" },
 ];
 
-function stubSettingsFetch(): string[] {
+function stubSettingsFetch(payload: object = LINEAR_SETTINGS): string[] {
   const requested: string[] = [];
   vi.stubGlobal(
     "fetch",
@@ -34,7 +36,7 @@ function stubSettingsFetch(): string[] {
       return {
         ok: true,
         status: 200,
-        json: () => Promise.resolve(LINEAR_SETTINGS),
+        json: () => Promise.resolve(payload),
       } as Response;
     }),
   );
@@ -87,6 +89,59 @@ describe("usePluginSettingSearch", () => {
         pluginId: "linear",
       },
     ]);
+  });
+
+  it("находит строку звука уведомлений по вариантам и их отображаемым именам", async () => {
+    const label = "Mac notification sound";
+    const pluginId = "chimes";
+    const plugin = {
+      id: pluginId,
+      label: "Chimes",
+      icon: null,
+      hasSettingsForm: true,
+    };
+    stubSettingsFetch({
+      ok: true,
+      schema: {
+        macSound: {
+          type: "select",
+          label,
+          options: macNotificationSoundSchema.options,
+          experimental_optionLabels: { Silent: "No tones" },
+          default: "Glass",
+        },
+      },
+      values: { macSound: "Glass" },
+    });
+    const { wrapper } = createQueryClientTestHarness();
+    const { result } = renderHook(
+      () => usePluginSettingSearch({ enabled: true, pluginEntries: [plugin] }),
+      { wrapper },
+    );
+    render(<PluginSettingsForm pluginId={pluginId} />, { wrapper });
+    await screen.findByText(label);
+    await vi.waitFor(() => expect(result.current.entries).toHaveLength(1));
+    const items = buildSettingsSearchItems({
+      conditions: new Set(),
+      sections: [],
+      pluginEntries: [plugin],
+      pluginSettings: result.current.entries,
+    });
+    for (const query of [
+      ...macNotificationSoundSchema.options,
+      "No tones",
+      "macSound",
+    ]) {
+      expect(searchSettings(query, items)[0]).toMatchObject({
+        anchor: label,
+        to: "/settings/plugins/chimes",
+      });
+    }
+    expect(
+      document
+        .querySelector("[data-settings-anchor]")
+        ?.getAttribute("data-settings-anchor"),
+    ).toBe(label);
   });
 
   it("names settings by the label their row on the plugin page is anchored with", async () => {

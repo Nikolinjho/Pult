@@ -1,3 +1,4 @@
+import { settingDescriptions } from "./setting-descriptions";
 import {
   memo,
   useCallback,
@@ -357,6 +358,7 @@ const KeyboardCommandRow = memo(
 
     return (
       <div
+        data-settings-anchor={command}
         aria-busy={pending || undefined}
         className={cn(
           "flex flex-col gap-2 py-3 first:pt-0 last:pb-0 @min-[36rem]/settings:flex-row @min-[36rem]/settings:items-center @min-[36rem]/settings:gap-5",
@@ -739,7 +741,11 @@ export function KeyboardSettingsSection() {
     >
       <div className="space-y-5">
         <SettingsWithControl
-          description="Show shortcut badges after holding Command or Control."
+          description={
+            settingDescriptions[
+              "Show keyboard hints when holding CMD / Control"
+            ]
+          }
           label="Show keyboard hints when holding CMD / Control"
         >
           <Switch

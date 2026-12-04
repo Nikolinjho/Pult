@@ -1,3 +1,4 @@
+import { settingDescriptions } from "@/components/settings/setting-descriptions";
 import { composerRendererProviderAtom } from "@/components/promptbox/composer-provider";
 import {
   diffRendererProviderAtom,
@@ -15,7 +16,7 @@ export function CodeRendererSettings() {
       <ReplacementProviderSetting
         label="Source code"
         triggerAriaLabel="Source code"
-        description="Choose automatic activation, Pult's viewer, or a specific plugin on this device."
+        description={settingDescriptions["Source code"]}
         builtInDescription="Syntax highlighting and gutters from the Pult code theme."
         preferenceAtom={sourceCodeRendererProviderAtom}
         slots={sourceCodeRenderers}
@@ -23,7 +24,7 @@ export function CodeRendererSettings() {
       <ReplacementProviderSetting
         label="Diffs"
         triggerAriaLabel="Diffs"
-        description="Applies to file diffs in threads, the diff panel, and plugin views."
+        description={settingDescriptions["Diffs"]}
         builtInDescription="Unified and split diffs from the Pult code theme."
         preferenceAtom={diffRendererProviderAtom}
         slots={diffRenderers}
@@ -31,7 +32,7 @@ export function CodeRendererSettings() {
       <ReplacementProviderSetting
         label="Composer"
         triggerAriaLabel="Composer"
-        description="The prompt box in threads, the New thread screen, and message editors."
+        description={settingDescriptions["Composer"]}
         preferenceAtom={composerRendererProviderAtom}
         slots={composers}
       />

@@ -1,0 +1,116 @@
+import type { AiTask, AiTextTask } from "@pult/domain";
+export const settingDescriptions = {
+  "Collapse finished turns":
+    "When a turn finishes, fold its work into one Worked for row and keep the final answer visible. Turn off collapsing to keep every step of a finished turn visible.",
+  "Show keyboard hints when holding CMD / Control":
+    "Show shortcut badges after holding Command or Control.",
+  "Thread title rules":
+    "How the title service should name threads: format, length, language. Leave empty for the default style.",
+  "File openers":
+    "Automatically use matching plugins, or choose a viewer for each file type. Right-click a file link for a one-off choice.",
+  Palette:
+    "Palettes change Pult's colors, including syntax colors in diffs and file previews. Choose a built-in palette or create one from a prompt.",
+  "Favicon color": "Tint browser tabs to tell instances apart.",
+  "Default thread followup behavior":
+    "What Enter does in the prompt box while the thread runs.",
+  "Thread archive confirmation":
+    "Ask before archiving a thread with unarchived child threads.",
+  "Show messages from before a context clear":
+    "Earlier messages stay in the thread for you to read. The agent doesn't see them.",
+  "Resume interrupted threads after a restart":
+    "Resume threads interrupted by an update, crash or restart, and tell the agent what was cut off. Queued messages send afterward.",
+  "Summarize shell commands":
+    "Show short summaries for commands that read, list, or search files. Turn off to show command text and let you expand each command to view its output.",
+  "Setup guide":
+    "Walk through connecting an agent and adding local projects again.",
+  "Open links in the in-app browser": "Open web links inside Pult.",
+  "Terminal renderer":
+    "Open a new terminal tab to use this renderer. Open tabs keep their renderer through reconnects.",
+  "Copy on select":
+    "Automatically copy selected terminal text and show a notification. Does not affect text elsewhere in the app. Linux middle-click paste uses the primary selection independently.",
+  "Streamer mode":
+    "Hide the custom models from config.json in every model picker, so a screen share does not show them.",
+  "Show diagnostic events":
+    "Show provider environment resolution and unhandled provider events for troubleshooting.",
+  "Allow faster service tiers":
+    "Turn this off to use the default service tier for all new turns, including those from queued messages and automations.",
+  "Release idle agent sessions":
+    "Stop agents that have been idle this long to free memory. Threads keep their history and pick up on your next message. Checked every 5 minutes.",
+  "Source code":
+    "Choose automatic activation, Pult's viewer, or a specific plugin on this device.",
+  Diffs: "Applies to file diffs in threads, the diff panel, and plugin views.",
+  Composer:
+    "The prompt box in threads, the New thread screen, and message editors.",
+  Navigation:
+    "What draws New thread, Plugins, Skills, and plugin pages in the sidebar.",
+  "Sidebar thread list": "Which plugin draws your threads in the sidebar.",
+  "Sidebar footer": "Drag to reorder.",
+  "Fade inactive splits": "Fade out splits that do not have focus.",
+  "App links":
+    "Pult asks before opening links like linear:// in another app. Approvals stay on this device and aren't synced.",
+} satisfies Record<string, string>;
+
+export function settingDescription(label: string): string {
+  const descriptions: Readonly<Record<string, string>> = settingDescriptions;
+  return descriptions[label] ?? "";
+}
+
+export const FOLLOW_UP_BEHAVIOR_OPTIONS = [
+  {
+    steerOnEnter: false,
+    label: "Queue",
+    description:
+      "Enter adds a follow-up. It runs when the agent stops. Command+Enter (Ctrl+Enter on Windows and Linux) steers the run.",
+  },
+  {
+    steerOnEnter: true,
+    label: "Steer",
+    description:
+      "Enter steers the run now. Command+Enter (Ctrl+Enter on Windows and Linux) adds a follow-up for later.",
+  },
+] as const;
+
+export const TERMINAL_RENDERERS = {
+  xterm: {
+    key: "xterm",
+    title: "xterm.js",
+    description: "Default on all devices.",
+  },
+  ghostty: {
+    key: "ghostty",
+    title: "Ghostty (experimental)",
+    description: "Available in Pult Desktop for macOS.",
+  },
+} as const;
+
+export interface AiTaskRow {
+  task: AiTask;
+  label: string;
+  hint: string;
+  offDescription: string;
+  testTask: AiTextTask | null;
+}
+
+export const AI_TASK_ROWS: readonly AiTaskRow[] = [
+  {
+    task: "thread-title",
+    label: "Thread titles",
+    hint: "Branch names follow the title.",
+    offDescription: "Titles use the start of the prompt.",
+    testTask: "thread-title",
+  },
+  {
+    task: "commit-message",
+    label: "Commit messages",
+    hint: "Written when you use the Commit action.",
+    offDescription: "Commits say “pult: automated commit”.",
+    testTask: "commit-message",
+  },
+  {
+    task: "voice",
+    label: "Voice input",
+    hint: "Transcribes the microphone in the composer.",
+    offDescription: "Hides the microphone.",
+    testTask: null,
+  },
+];

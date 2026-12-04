@@ -94,7 +94,7 @@ describe("settings search index", () => {
 
       const titles = SETTINGS_SEARCH_INDEX[section.id].settings
         .filter((setting) => setting.when === undefined)
-        .map((setting) => setting.title);
+        .map((setting) => setting.anchor ?? setting.title);
       await waitFor(() => {
         expect(missingAnchors(titles)).toEqual([]);
       });
@@ -109,7 +109,7 @@ describe("settings search index", () => {
       renderSection(section);
 
       const titles = SETTINGS_SEARCH_INDEX[section.id].settings.map(
-        (setting) => setting.title,
+        (setting) => setting.anchor ?? setting.title,
       );
       await waitFor(() => {
         expect(missingAnchors(titles)).toEqual([]);

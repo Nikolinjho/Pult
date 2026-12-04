@@ -1,3 +1,8 @@
+import {
+  settingDescriptions,
+  AI_TASK_ROWS,
+  type AiTaskRow,
+} from "./setting-descriptions";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -32,38 +37,6 @@ type AiTaskTestResult = TestAiServiceResponse | { ok: false; message: string };
 
 const AUTOMATIC_KEY = "automatic";
 const OFF_KEY = "off";
-
-interface AiTaskRow {
-  task: AiTask;
-  label: string;
-  hint: string;
-  offDescription: string;
-  testTask: AiTextTask | null;
-}
-
-const AI_TASK_ROWS: readonly AiTaskRow[] = [
-  {
-    task: "thread-title",
-    label: "Thread titles",
-    hint: "Branch names follow the title.",
-    offDescription: "Titles use the start of the prompt.",
-    testTask: "thread-title",
-  },
-  {
-    task: "commit-message",
-    label: "Commit messages",
-    hint: "Written when you use the Commit action.",
-    offDescription: "Commits say “pult: automated commit”.",
-    testTask: "commit-message",
-  },
-  {
-    task: "voice",
-    label: "Voice input",
-    hint: "Transcribes the microphone in the composer.",
-    offDescription: "Hides the microphone.",
-    testTask: null,
-  },
-];
 
 function serviceKey(service: Pick<SystemAiService, "id" | "pluginId">): string {
   return `service:${service.pluginId}:${service.id}`;
@@ -207,7 +180,7 @@ function ThreadTitleInstructionsSetting({
       label={THREAD_TITLE_INSTRUCTIONS_LABEL}
       description={
         valid ? (
-          "How the title service should name threads: format, length, language. Leave empty for the default style."
+          settingDescriptions["Thread title rules"]
         ) : (
           <span className="text-destructive" role="alert">
             Keep the rules under 2000 characters.

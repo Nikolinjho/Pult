@@ -1,3 +1,4 @@
+import { pluginCommandId } from "@pult/domain";
 import { describe, expect, it } from "vitest";
 import {
   buildSettingsSearchItems,
@@ -81,8 +82,73 @@ describe("searchSettings", () => {
 
   it("исключает удалённые настройки из поиска", () => {
     expect(searchTitles("Early adopter")).toEqual([]);
-    expect(searchTitles("Plugin updates")).toEqual([]);
-    expect(searchTitles("Server move")).toEqual([]);
+    expect(searchTitles("Plugin updates")).not.toContain(
+      "Experiments › Plugin updates",
+    );
+    expect(searchTitles("Server move")).not.toContain(
+      "Experiments › Server move",
+    );
+  });
+
+  it("находит параметры по тексту подсказки, команды и значения выпадающих списков", () => {
+    expect(searchTitles("middle-click paste")).toContain(
+      "General › Copy on select",
+    );
+    expect(searchTitles("prompt cache")).toContain(
+      "Experiments › Compact before resuming expired sessions",
+    );
+    expect(searchTitles("focused thread")).toContain(
+      "Keyboard › Rename thread",
+    );
+    const items = buildSettingsSearchItems({
+      conditions: new Set(),
+      sections: SETTINGS_NAV_SECTIONS,
+      pluginEntries: [linearPlugin],
+      commands: [{ id: "inspect", title: "Inspect sample", pluginId: "quill" }],
+      openers: [{ title: "Notebook", extensions: ["nb"] }],
+      customSections: [
+        {
+          id: "limits",
+          title: "Usage limits",
+          description: "Weekly allowance",
+          pluginId: linearPlugin.id,
+        },
+      ],
+      pluginSettings: [{ ...linearSettings[1]!, options: ["Quiet chime"] }],
+    });
+    expect(searchSettings("allowance", items)[0]?.anchor).toBe("limits");
+    expect(searchSettings("quiet chime", items)[0]?.anchor).toBe(
+      "Default team",
+    );
+    expect(searchSettings("notebook", items)[0]?.anchor).toBe(".nb files");
+    expect(searchSettings("inspect sample", items)[0]?.anchor).toBe(
+      pluginCommandId("quill", "inspect"),
+    );
+  });
+
+  it("различает одноимённые команды плагинов и находит секцию без заголовка", () => {
+    const items = buildSettingsSearchItems({
+      sections: SETTINGS_NAV_SECTIONS,
+      conditions: new Set(),
+      pluginEntries: [linearPlugin],
+      pluginSettings: [],
+      customSections: [{ pluginId: linearPlugin.id, id: "local-rules" }],
+      commands: ["quill", "mist"].map((pluginId) => ({
+        pluginId,
+        id: "list",
+        title: "List entries",
+      })),
+    });
+    const commands = searchSettings("list entries", items);
+    expect(commands.map((result) => result.anchor)).toEqual([
+      pluginCommandId("quill", "list"),
+      pluginCommandId("mist", "list"),
+    ]);
+    expect(new Set(commands.map((result) => result.id)).size).toBe(2);
+    expect(searchSettings("local rules", items)[0]).toMatchObject({
+      anchor: "local-rules",
+      to: "/settings/plugins/linear",
+    });
   });
 
   it("points a setting at its section route and carries its anchor", () => {

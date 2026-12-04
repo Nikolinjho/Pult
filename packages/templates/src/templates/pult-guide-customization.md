@@ -11,6 +11,9 @@ Customization commands
 Bundled plugins such as Keep Awake, Concurrency limit, Thread list, and Push
 notifications own their settings and commands; run `pult guide plugins`.
 
+In the Settings sidebar, search by setting name, description, option, keyboard
+command, or plugin setting key. Select a result to jump to the matching control.
+
 Theming — the app-wide palette and typography
 
 `pult theme` controls a set of CSS-variable overrides for the app palette and

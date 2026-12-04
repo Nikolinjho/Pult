@@ -1,3 +1,4 @@
+import { settingDescriptions } from "@/components/settings/setting-descriptions";
 import { sidebarNavigationProviderAtom } from "@/components/sidebar/sidebarNavigationProvider";
 import { usePluginSlotKind } from "@/lib/plugin-slots";
 import { ReplacementProviderSetting } from "./ReplacementProviderSetting";
@@ -10,7 +11,7 @@ export function SidebarNavigationProviderSetting() {
     <ReplacementProviderSetting
       label="Navigation"
       triggerAriaLabel="Sidebar navigation"
-      description="What draws New thread, Plugins, Skills, and plugin pages in the sidebar."
+      description={settingDescriptions["Navigation"]}
       preferenceAtom={sidebarNavigationProviderAtom}
       slots={experimentalSidebarNavigations}
     />

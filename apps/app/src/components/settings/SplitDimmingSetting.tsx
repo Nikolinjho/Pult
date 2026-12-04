@@ -1,3 +1,4 @@
+import { settingDescriptions } from "@/components/settings/setting-descriptions";
 import { Switch } from "@pult/shared-ui/switch";
 import { useAtom } from "jotai";
 import { SettingsWithControl } from "@/components/ui/settings-section";
@@ -13,7 +14,7 @@ export function SplitDimmingSetting() {
   return (
     <SettingsWithControl
       label={SPLIT_DIMMING_SETTING_LABEL}
-      description="Fade out splits that do not have focus."
+      description={settingDescriptions["Fade inactive splits"]}
     >
       <Switch
         checked={dimsInactiveSplits}

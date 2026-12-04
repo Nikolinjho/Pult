@@ -33,6 +33,16 @@ export function usePluginSettingSearch({
         return Object.entries(result.data?.schema ?? {}).map(
           ([key, descriptor]) => ({
             description: descriptor.description ?? null,
+            ...(descriptor.type === "select"
+              ? {
+                  options: [
+                    ...descriptor.options,
+                    ...Object.values(
+                      descriptor.experimental_optionLabels ?? {},
+                    ),
+                  ],
+                }
+              : {}),
             key,
             label: descriptor.label,
             pluginId,

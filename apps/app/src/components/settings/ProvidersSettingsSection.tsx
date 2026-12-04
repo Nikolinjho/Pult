@@ -1,3 +1,4 @@
+import { settingDescriptions } from "@/components/settings/setting-descriptions";
 import { useState } from "react";
 import { arrayMove } from "@dnd-kit/sortable";
 import {
@@ -201,6 +202,7 @@ function SortableProviderRow({
   return (
     <SettingsRow
       ref={setNodeRef}
+      data-settings-anchor={provider.id}
       style={style}
       className={cn(
         "group/provider-row",
@@ -346,7 +348,11 @@ export function ProvidersSettingsSection({
               />
             ))}
             {disabledProviders.map((provider) => (
-              <SettingsRow key={provider.id} className="text-muted-foreground">
+              <SettingsRow
+                key={provider.id}
+                data-settings-anchor={provider.id}
+                className="text-muted-foreground"
+              >
                 <span className="-ml-2 w-7 shrink-0" aria-hidden="true" />
                 <span className="shrink-0 opacity-60 grayscale">
                   <ProviderRowIcon provider={provider.info ?? provider} />
@@ -377,7 +383,7 @@ export function ProvidersSettingsSection({
         <div className="space-y-5">
           <SettingsWithControl
             label="Allow faster service tiers"
-            description="Turn this off to use the default service tier for all new turns, including those from queued messages and automations."
+            description={settingDescriptions["Allow faster service tiers"]}
           >
             <Switch
               checked={generalSettings.allowFastServiceTier}
@@ -392,7 +398,7 @@ export function ProvidersSettingsSection({
           </SettingsWithControl>
           <SettingsWithControl
             label="Release idle agent sessions"
-            description="Stop agents that have been idle this long to free memory. Threads keep their history and pick up on your next message. Checked every 5 minutes."
+            description={settingDescriptions["Release idle agent sessions"]}
           >
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -449,13 +455,14 @@ export function ProvidersSettingsSection({
         {providers.length === 0 ? null : (
           <div className="mt-4 space-y-3 border-t border-border pt-4">
             <div>
-              <h3 className="text-sm font-medium text-foreground">
+              <h3
+                data-settings-anchor="Collapse finished turns"
+                className="text-sm font-medium text-foreground"
+              >
                 Collapse finished turns
               </h3>
               <p className="mt-0.5 text-xs leading-snug text-subtle-foreground/75">
-                When a turn finishes, fold its work into one Worked for row and
-                keep the final answer visible. Turn off collapsing to keep every
-                step of a finished turn visible.
+                {settingDescriptions["Collapse finished turns"]}
               </p>
             </div>
             <SettingsRowList>

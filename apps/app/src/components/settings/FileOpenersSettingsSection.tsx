@@ -1,3 +1,4 @@
+import { settingDescriptions } from "./setting-descriptions";
 import { useMemo } from "react";
 import { Button } from "@pult/shared-ui/button";
 import {
@@ -45,7 +46,7 @@ export function FileOpenersSettingsSection() {
   return (
     <SettingsSection
       title="File openers"
-      description="Automatically use matching plugins, or choose a viewer for each file type. Right-click a file link for a one-off choice."
+      description={settingDescriptions["File openers"]}
     >
       <div className="space-y-5">
         {extensions.map((extension) => (
