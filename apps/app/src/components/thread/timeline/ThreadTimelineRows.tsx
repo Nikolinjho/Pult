@@ -12,7 +12,13 @@ import {
 import type { ComponentProps, CSSProperties } from "react";
 import { useComposedRefs } from "@radix-ui/react-compose-refs";
 import { TimelineImageGallery } from "./TimelineImageGallery";
-import type { PromptInput, ThreadRuntimeDisplayStatus } from "@pult/domain";
+import {
+  TOOL_TIMELINE_KINDS,
+  type PromptInput,
+  type ThreadRuntimeDisplayStatus,
+  type ToolTimelineDetail,
+  type ToolTimelineDetailLevel,
+} from "@pult/domain";
 import type {
   TimelineParentChange,
   TimelineRow,
@@ -28,6 +34,8 @@ import {
   createTimelineViewRowsCache,
   findActiveLatestBundleId,
   parseSentThreadMessage,
+  toolTimelineDetailLevelForWorkRow,
+  toolTimelineSummaryLine,
   workRowGlyph,
   workRowPluginGlyph,
   workRowPresentation,
@@ -123,6 +131,7 @@ import { NESTED_TIMELINE_GROUP_LINE_CLASS_NAME } from "./timeline-nested-group-l
 import { GeneratedConversationMessage } from "./GeneratedConversationMessage.js";
 import { copyToClipboardWithToast } from "@/lib/clipboard";
 import { useThreadTimelineTurnSummaryDetails } from "@/hooks/queries/thread-panel-queries";
+import { useSystemConfig } from "@/hooks/queries/system-queries";
 import { useThreadTimelineNavigation } from "./ThreadTimelineNavigationContext.js";
 import { type ThreadTimelineTurnSummaryDetailsQueryIdentity } from "@/hooks/queries/query-keys";
 import { useSenderThreadMetadata } from "@/hooks/useSenderThreadMetadataById";
@@ -243,6 +252,7 @@ interface TimelineExpandableRowViewProps {
   compactActivityIntents: boolean;
   scopeActive: boolean;
   showAssistantMessageActions: boolean;
+  summaryLine: string | null;
   title: TimelineTitle;
   horizontalPadding: TimelineRowHorizontalPadding;
   row: Exclude<ThreadTimelineViewRow, { kind: "conversation" }>;
@@ -359,6 +369,9 @@ const StreamingAssistantMessageIdContext = createContext<string | null>(null);
 const EMPTY_ROW_ID_SET: ReadonlySet<string> = new Set<string>();
 const TimelineSearchExpansionContext =
   createContext<ReadonlySet<string>>(EMPTY_ROW_ID_SET);
+const ToolTimelineDetailContext = createContext<ToolTimelineDetail | undefined>(
+  undefined,
+);
 const TIMELINE_TERMINAL_EXPANSION_RETENTION = 24;
 
 function useTimelineRendererStaticContext(): TimelineRendererStaticContextValue {
@@ -434,6 +447,7 @@ function areTimelineExpandableRowViewPropsEqual(
     previous.compactActivityIntents === next.compactActivityIntents &&
     previous.scopeActive === next.scopeActive &&
     previous.showAssistantMessageActions === next.showAssistantMessageActions &&
+    previous.summaryLine === next.summaryLine &&
     previous.title === next.title &&
     previous.horizontalPadding === next.horizontalPadding &&
     (previous.row === next.row ||
@@ -540,13 +554,55 @@ function useTimelineSearchExpansionRowIds(
   }, [inheritedRowIds, rows, target, threadId]);
 }
 
-function useTimelineViewRowsCache(): GetTimelineViewRows {
-  const cacheRef = useRef(createTimelineViewRowsCache());
+function sameToolTimelineDetail(
+  left: ToolTimelineDetail | undefined,
+  right: ToolTimelineDetail | undefined,
+): boolean {
+  if (left === right) return true;
+  if (left === undefined || right === undefined) return false;
+  return TOOL_TIMELINE_KINDS.every((kind) => left[kind] === right[kind]);
+}
+
+function useToolTimelineDetail(): ToolTimelineDetail | undefined {
+  const detail = useSystemConfig().data?.generalSettings.toolTimelineDetail;
+  const [stable, setStable] = useState(detail);
+  if (!sameToolTimelineDetail(stable, detail)) {
+    setStable(detail);
+    return detail;
+  }
+  return stable;
+}
+
+function useTimelineViewRowsCache(
+  toolTimelineDetail: ToolTimelineDetail | undefined,
+): GetTimelineViewRows {
+  const [cacheEntry, setCacheEntry] = useState(() => ({
+    toolTimelineDetail,
+    cache: createTimelineViewRowsCache(),
+  }));
+  let cache = cacheEntry.cache;
+  if (cacheEntry.toolTimelineDetail !== toolTimelineDetail) {
+    cache = createTimelineViewRowsCache();
+    setCacheEntry({ toolTimelineDetail, cache });
+  }
   return useCallback<GetTimelineViewRows>(
     (rawRows, options) =>
-      buildTimelineViewRows(rawRows, { ...options, cache: cacheRef.current }),
-    [],
+      buildTimelineViewRows(rawRows, {
+        ...options,
+        cache,
+        toolTimelineDetail,
+      }),
+    [cache, toolTimelineDetail],
   );
+}
+
+function workRowDetailLevel(
+  row: ThreadTimelineViewRow,
+  toolTimelineDetail: ToolTimelineDetail | undefined,
+): ToolTimelineDetailLevel {
+  return row.kind === "work"
+    ? toolTimelineDetailLevelForWorkRow(row, toolTimelineDetail)
+    : "full";
 }
 
 function shouldRenderCompactActivityIntentRows(
@@ -1190,6 +1246,18 @@ function TimelineExpandableBodyContent({
         </TimelineDetailScroll>
       );
     }
+    case "hidden-summary":
+      return (
+        <TimelineRowsList
+          rows={row.children}
+          scopeActive={false}
+          showAssistantMessageActions={showAssistantMessageActions}
+          compactActivityIntents={true}
+          spacing="bundle"
+          unreadDividerAutoScroll={false}
+          unreadDividerPlacement={null}
+        />
+      );
     case "turn":
       return (
         <TurnRowBody
@@ -1578,6 +1646,7 @@ export function pastRowDimClassName({
     case "turn":
     case "bundle-summary":
     case "step-summary":
+    case "hidden-summary":
       return row.status === "completed" ? PAST_ROW_DIM_CLASS_NAME : undefined;
     case "conversation":
       return undefined;
@@ -1633,7 +1702,19 @@ function leadingIconForSystemRow(
 }
 
 function leadingIconForRow(row: ThreadTimelineViewRow): IconName | undefined {
+  if (row.kind === "hidden-summary") return "EyeOff";
   return leadingIconForWorkRow(row) ?? leadingIconForSystemRow(row);
+}
+
+function TimelineSummaryLine({ line }: { line: string }) {
+  return (
+    <span
+      className="block min-w-0 truncate pl-5 font-mono text-xs text-subtle-foreground"
+      title={line}
+    >
+      {line}
+    </span>
+  );
 }
 
 function leadingIconStyleForRow(
@@ -1722,6 +1803,15 @@ function TimelineRowView({
     row.kind === "work" ? row : null,
   );
   const staticLeadingIconUrl = useLeadingIconUrlForRow(row);
+  const detailLevel = workRowDetailLevel(
+    row,
+    useContext(ToolTimelineDetailContext),
+  );
+  const titleOnly = detailLevel === "title" || detailLevel === "hidden";
+  const summaryLine =
+    detailLevel === "summary" && row.kind === "work"
+      ? toolTimelineSummaryLine(row)
+      : null;
 
   if (row.kind === "conversation") {
     return (
@@ -1777,12 +1867,12 @@ function TimelineRowView({
     );
   }
 
-  if (!isRowExpandable(row) && pluginRendererSlot === null) {
+  if (titleOnly || (!isRowExpandable(row) && pluginRendererSlot === null)) {
     const staticLeadingIcon = leadingIconForRow(row);
     const staticLeadingIconStyle = leadingIconStyleForRow(row);
     const TitleView =
       row.kind === "system" ? ExpandableTimelineTitle : TimelineTitleView;
-    return (
+    const header = (
       <TimelineStaticRowHeader
         horizontalPadding={horizontalPadding}
         className={pastRowDimClassName({
@@ -1801,6 +1891,20 @@ function TimelineRowView({
         </span>
       </TimelineStaticRowHeader>
     );
+    if (summaryLine === null) return header;
+    return (
+      <div>
+        {header}
+        <div
+          className={cn(
+            timelineRowHorizontalPaddingClassName(horizontalPadding),
+            "pb-1 pt-0.5",
+          )}
+        >
+          <TimelineSummaryLine line={summaryLine} />
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -1809,6 +1913,7 @@ function TimelineRowView({
       row={row}
       scopeActive={scopeActive}
       showAssistantMessageActions={showAssistantMessageActions}
+      summaryLine={summaryLine}
       title={titleState.title}
       horizontalPadding={horizontalPadding}
       compactActivityIntents={compactActivityIntents}
@@ -1826,6 +1931,7 @@ function TimelineExpandableRowView({
   compactActivityIntents,
   scopeActive,
   showAssistantMessageActions,
+  summaryLine,
   title,
   horizontalPadding,
   row,
@@ -1869,6 +1975,11 @@ function TimelineExpandableRowView({
           : undefined
       }
       title={title}
+      collapsedPreview={
+        summaryLine === null ? undefined : (
+          <TimelineSummaryLine line={summaryLine} />
+        )
+      }
       summaryClassName={pastRowDimClassName({
         activeLatestBundleId,
         row,
@@ -2298,7 +2409,8 @@ function ThreadTimelineRowsComponent(props: ThreadTimelineRowsProps) {
 }
 
 function ThreadTimelineRowsForTimelineView(props: ThreadTimelineRowsProps) {
-  const getViewRows = useTimelineViewRowsCache();
+  const toolTimelineDetail = useToolTimelineDetail();
+  const getViewRows = useTimelineViewRowsCache(toolTimelineDetail);
   const [windowingMeasurements] = useState(() => new Map<string, number>());
   const rows = useMemo(
     () => getViewRows(props.timelineRows),
@@ -2486,64 +2598,66 @@ function ThreadTimelineRowsForTimelineView(props: ThreadTimelineRowsProps) {
     <MessageSlotRegistriesProvider>
       <SearchMessageLocationProvider threadId={props.threadId}>
         <TimelineRendererStaticContext.Provider value={staticContextValue}>
-          <LatestActionableAssistantMessageIdContext.Provider
-            value={latestActionableAssistantMessageId}
-          >
-            <LatestActionableUserMessageIdContext.Provider
-              value={latestActionableUserMessageId}
+          <ToolTimelineDetailContext.Provider value={toolTimelineDetail}>
+            <LatestActionableAssistantMessageIdContext.Provider
+              value={latestActionableAssistantMessageId}
             >
-              <StreamingAssistantMessageIdContext.Provider
-                value={streamingAssistantMessageId}
+              <LatestActionableUserMessageIdContext.Provider
+                value={latestActionableUserMessageId}
               >
-                <TimelineTurnStateContext.Provider
-                  value={turnStateContextValue}
+                <StreamingAssistantMessageIdContext.Provider
+                  value={streamingAssistantMessageId}
                 >
-                  <TimelineWindowingMeasurementsContext.Provider
-                    value={windowingMeasurements}
+                  <TimelineTurnStateContext.Provider
+                    value={turnStateContextValue}
                   >
-                    <div className="relative">
-                      <TimelineRowsList
-                        hasOlderTimelineRows={props.hasOlderTimelineRows}
-                        isLoadingOlderTimelineRows={
-                          props.isLoadingOlderTimelineRows
-                        }
-                        navigationTargetRowId={
-                          props.timelineNavigationTargetRowId
-                        }
-                        onLoadOlderRows={props.onLoadOlderRows}
-                        rows={rows}
-                        scopeActive={scopeActive}
-                        showAssistantMessageActions={true}
-                        compactActivityIntents={false}
-                        spacing="top-level"
-                        unreadDividerAutoScroll={
-                          props.unreadDividerAutoScroll ?? true
-                        }
-                        unreadDividerPlacement={
-                          props.unreadDividerPlacement ?? null
-                        }
-                      />
-                      {hasSelectionActions ? (
-                        <div
-                          ref={setSelectionMenuLayer}
-                          className="pointer-events-none absolute inset-0 z-10 [contain:layout]"
+                    <TimelineWindowingMeasurementsContext.Provider
+                      value={windowingMeasurements}
+                    >
+                      <div className="relative">
+                        <TimelineRowsList
+                          hasOlderTimelineRows={props.hasOlderTimelineRows}
+                          isLoadingOlderTimelineRows={
+                            props.isLoadingOlderTimelineRows
+                          }
+                          navigationTargetRowId={
+                            props.timelineNavigationTargetRowId
+                          }
+                          onLoadOlderRows={props.onLoadOlderRows}
+                          rows={rows}
+                          scopeActive={scopeActive}
+                          showAssistantMessageActions={true}
+                          compactActivityIntents={false}
+                          spacing="top-level"
+                          unreadDividerAutoScroll={
+                            props.unreadDividerAutoScroll ?? true
+                          }
+                          unreadDividerPlacement={
+                            props.unreadDividerPlacement ?? null
+                          }
                         />
-                      ) : null}
-                    </div>
-                  </TimelineWindowingMeasurementsContext.Provider>
-                  {hasSelectionActions ? (
-                    <TimelineSelectionMenu
-                      selection={activeSelection?.selection ?? null}
-                      onAddToChat={selectionAddToChatHandler}
-                      pluginActions={selectionPluginActions}
-                      onDismiss={dismissSelection}
-                      container={selectionMenuLayer}
-                    />
-                  ) : null}
-                </TimelineTurnStateContext.Provider>
-              </StreamingAssistantMessageIdContext.Provider>
-            </LatestActionableUserMessageIdContext.Provider>
-          </LatestActionableAssistantMessageIdContext.Provider>
+                        {hasSelectionActions ? (
+                          <div
+                            ref={setSelectionMenuLayer}
+                            className="pointer-events-none absolute inset-0 z-10 [contain:layout]"
+                          />
+                        ) : null}
+                      </div>
+                    </TimelineWindowingMeasurementsContext.Provider>
+                    {hasSelectionActions ? (
+                      <TimelineSelectionMenu
+                        selection={activeSelection?.selection ?? null}
+                        onAddToChat={selectionAddToChatHandler}
+                        pluginActions={selectionPluginActions}
+                        onDismiss={dismissSelection}
+                        container={selectionMenuLayer}
+                      />
+                    ) : null}
+                  </TimelineTurnStateContext.Provider>
+                </StreamingAssistantMessageIdContext.Provider>
+              </LatestActionableUserMessageIdContext.Provider>
+            </LatestActionableAssistantMessageIdContext.Provider>
+          </ToolTimelineDetailContext.Provider>
         </TimelineRendererStaticContext.Provider>
       </SearchMessageLocationProvider>
     </MessageSlotRegistriesProvider>

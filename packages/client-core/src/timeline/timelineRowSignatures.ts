@@ -383,6 +383,7 @@ function computeTimelineRowRenderSignature(row: ThreadTimelineViewRow): string {
       ]);
     case "bundle-summary":
     case "step-summary":
+    case "hidden-summary":
       return joinSignatureParts([
         baseSignature,
         row.status,
