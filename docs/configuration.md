@@ -1416,8 +1416,33 @@ to `Glass` and also accepts `System`, `Ripple`, `Tick`,
 and `Silent`. On first use, the desktop app copies each bundled sound into
 `~/Library/Sounds` under a name containing its content hash. Notification
 Center plays that sound for regular thread updates and test notifications.
+
+`foregroundMode` (default `full`) decides what happens while a Pult window or
+tab is visible and focused. `full` shows the banner with sound for every thread
+except the one in the focused pane. `quiet` shows no banner on web or desktop;
+the sidebar's unread dot and the dock badge still mark the thread. `off` also
+holds the thread's web, desktop, and mobile notifications on the server while
+any web or desktop client reports that it is focused and was used in the last
+2 minutes; `notifications.send` still delivers. Clients report focus changes
+and, while focused, keyboard, pointer, and wheel activity at most every 30
+seconds.
+
+`skipMobileAtComputer` (default `false`) skips mobile and web notifications
+while a desktop app window was focused and used within the last 2 minutes,
+counted from its last activity or from losing focus. Desktop notifications
+still show. The window lives in server memory, so a restart forgets it.
+
+`notificationActions` (default `true`) adds answer buttons to macOS desktop
+notifications: Allow once, Allow for session, and Deny (Approve plan and Keep
+planning for plans) for approvals, and the options plus Reply for a single
+question. The answer goes through the same interaction resolve route the
+thread view uses; if it fails, the thread opens. Browsers and Linux or Windows
+desktop notifications show no buttons, and mobile push opens the thread.
+`foregroundMode` replaces the retired `skipFocusedThreadNotifications`
+experiment.
+
 See the `push-notifications` skill for levels, devices, and
-`pult push-notifications test|thread`.
+`pult push-notifications test|thread|answer`.
 
 ### Storage & retention
 
