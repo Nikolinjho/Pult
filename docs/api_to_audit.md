@@ -3335,6 +3335,44 @@ loader callback.
 6. **Size and virtualization.** Neither component caps input size or
    virtualizes. Audit against a plugin that renders a very large file or patch.
 
+## `DiffProps.experimental_lineComments` (`@pult/plugin-sdk/app`)
+
+Caller-owned line comments inside `experimental_Diff`:
+`{ anchors, render, onRequest }` with `ExperimentalDiffLineComments`,
+`ExperimentalDiffLineCommentAnchor` (`{ id, side, line }`),
+`ExperimentalDiffLineCommentRequest` (`{ side, startLine, endLine, lines }`),
+`ExperimentalDiffQuotedLine` and `ExperimentalDiffLineSide`. Pult draws
+`render(anchor)` below the anchored line through the diff library's line
+annotations. With the prop set, the gutter `+` (click, or drag across lines)
+calls `onRequest` directly instead of opening Add to chat, and a line-number
+selection opens the selection menu with Comment next to Add to chat, so touch
+devices reach it by tapping a line number. Mixed removed/added ranges are
+numbered on the side of their last line. The caller owns storage, the comment
+UI and delivery.
+
+Callers: the bundled Git plugin's Diff tab (`plugins/git/ui/diff/review/`).
+Core's own diff surfaces have no line comments, so there is no core path to
+share; the Git plugin's call goes through the same `PluginDiff` → `DiffHost` →
+`PultDiff` path every `experimental_Diff` call uses.
+
+Docs: `frontend-components.md`.
+
+**Audit before stabilizing.**
+
+1. **Renderer replacements.** A `experimental_diffRenderer` replacement does
+   not receive line comments, so they disappear while one is active. Decide
+   whether replacements must support them or Pult falls back to its own
+   renderer when comments are present.
+2. **Anchor model.** Anchors are one line on one side. Confirm multi-line
+   anchors (draw below a range, highlight the range) are not needed, and that
+   anchors on lines outside the rendered hunks being dropped silently is
+   acceptable.
+3. **Gutter `+` semantics.** The prop changes `+` from Add to chat to
+   Comment. Confirm callers never want both on the button, or add an option.
+4. **Second consumer.** Only the Git plugin uses it. Wait for a second
+   consumer (a review plugin, the GitHub plugin's PR diffs) before freezing
+   the shape.
+
 ## `experimental_FilePreview` (`@pult/plugin-sdk/app`)
 
 Host-owned side-panel preview of one live file target. Pult loads the file and

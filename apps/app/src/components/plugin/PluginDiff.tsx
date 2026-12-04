@@ -12,6 +12,7 @@ export function PluginDiff({
   overflow,
   showLineNumbers,
   experimental_fullFileContents: fullFileContents,
+  experimental_lineComments: lineComments,
   className,
 }: DiffProps) {
   const onSelectionAddToChat = useSelectionAddToChat();
@@ -41,6 +42,7 @@ export function PluginDiff({
       showLineNumbers={showLineNumbers}
       className={className}
       onSelectionAddToChat={onSelectionAddToChat}
+      lineComments={lineComments}
     />
   );
 }

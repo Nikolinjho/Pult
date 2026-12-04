@@ -145,6 +145,18 @@ className? }` —
   hunks. The caller owns loading those complete UTF-8 sides and omits the prop
   while it has only the patch. Reference: `plugins/github/app.tsx`.
 
+  `experimental_lineComments` (`ExperimentalDiffLineComments`) puts your own
+  comments inside the diff: `{ anchors, render, onRequest }`. Each anchor is
+  `{ id, side: "old" | "new", line }` and Pult draws `render(anchor)` below
+  that line, full width. With the prop set, the gutter `+` on a hovered line
+  (or dragged across lines) calls `onRequest` with
+  `{ side, startLine, endLine, lines }` instead of opening Add to chat, and
+  clicking or tapping line numbers opens a menu with Comment next to Add to
+  chat, which is how phones reach it. `lines` are the selected patch lines as
+  `{ prefix: "+" | "-" | " ", text }`. You own storage and the comment UI;
+  Pult only positions it. A renderer replacement does not receive the prop.
+  Reference: the Git plugin's Diff tab (`plugins/git/ui/diff/review/`).
+
   Alias both on import — JSX reads a lowercase-initial name as an intrinsic
   element:
 
