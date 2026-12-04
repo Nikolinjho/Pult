@@ -77,6 +77,8 @@ export const SETTINGS_SEARCH_INDEX: Record<
         title: "Default thread followup behavior",
         keywords: [
           "follow-up",
+          "busy",
+          "stop",
           ...FOLLOW_UP_BEHAVIOR_OPTIONS.flatMap((option) => [
             option.label,
             option.description,

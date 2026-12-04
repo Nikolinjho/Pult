@@ -8,6 +8,7 @@ import {
   type ExperimentUpdates,
   defaultAppSettings,
   type AppSettings,
+  type FollowUpBehavior,
   type TerminalRenderer,
 } from "@pult/domain";
 import type {
@@ -116,8 +117,8 @@ function useSettingsStoryState() {
     useState(false);
   const [openLinksInAppBrowser, setOpenLinksInAppBrowser] = useState(false);
   const [rewriteLocalhostLinks, setRewriteLocalhostLinks] = useState(true);
-  const [steerActiveThreadOnEnter, setSteerActiveThreadOnEnter] =
-    useState(false);
+  const [followUpBehavior, setFollowUpBehavior] =
+    useState<FollowUpBehavior>("queue");
   const [confirmThreadArchive, setConfirmThreadArchive] = useState(true);
   const [keepHistoryAfterContextClear, setKeepHistoryAfterContextClear] =
     useState(false);
@@ -140,7 +141,7 @@ function useSettingsStoryState() {
     navigateToThreadAfterCreate,
     openLinksInAppBrowser,
     rewriteLocalhostLinks,
-    steerActiveThreadOnEnter,
+    followUpBehavior,
     confirmThreadArchive,
     setConfirmThreadArchive,
     keepHistoryAfterContextClear,
@@ -156,7 +157,7 @@ function useSettingsStoryState() {
     setNavigateToThreadAfterCreate,
     setOpenLinksInAppBrowser,
     setRewriteLocalhostLinks,
-    setSteerActiveThreadOnEnter,
+    setFollowUpBehavior,
     setStreamerMode,
     setShowDiagnosticEvents,
     setThemePreference,
@@ -188,8 +189,9 @@ function GeneralSettingsStory({
   const [resumeThreadsAfterRestart, setResumeThreadsAfterRestart] =
     useState(false);
   const [terminalCopyOnSelect, setTerminalCopyOnSelect] = useState(true);
-  const [terminalRenderer, setTerminalRenderer] =
-    useState<TerminalRenderer>(defaultAppSettings.terminalRenderer);
+  const [terminalRenderer, setTerminalRenderer] = useState<TerminalRenderer>(
+    defaultAppSettings.terminalRenderer,
+  );
 
   return (
     <>
@@ -219,10 +221,10 @@ function GeneralSettingsStory({
         onOpenLinksInAppBrowserChange={state.setOpenLinksInAppBrowser}
         onReplaySetupGuide={() => {}}
         onRewriteLocalhostLinksChange={state.setRewriteLocalhostLinks}
-        onSteerActiveThreadOnEnterChange={state.setSteerActiveThreadOnEnter}
+        onFollowUpBehaviorChange={state.setFollowUpBehavior}
         openLinksInAppBrowser={state.openLinksInAppBrowser}
         rewriteLocalhostLinks={state.rewriteLocalhostLinks}
-        steerActiveThreadOnEnter={state.steerActiveThreadOnEnter}
+        followUpBehavior={state.followUpBehavior}
       />
       <VoiceInputStory />
       <PrivacySettingsSection

@@ -1,6 +1,7 @@
 import {
   settingDescriptions,
   FOLLOW_UP_BEHAVIOR_OPTIONS,
+  followUpBehaviorLabel,
   TERMINAL_RENDERERS,
 } from "@/components/settings/setting-descriptions";
 import {
@@ -29,6 +30,7 @@ import {
   type ExperimentKey,
   type Experiments,
   type FaviconColorPreference,
+  type FollowUpBehavior,
   type PluginThemeMeta,
   type TerminalRenderer,
 } from "@pult/domain";
@@ -194,12 +196,12 @@ interface GeneralSettingsSectionProps {
   onOpenLinksInAppBrowserChange: (enabled: boolean) => void;
   onReplaySetupGuide: () => void;
   onRewriteLocalhostLinksChange: (enabled: boolean) => void;
-  onSteerActiveThreadOnEnterChange: (enabled: boolean) => void;
+  onFollowUpBehaviorChange: (behavior: FollowUpBehavior) => void;
   onTerminalCopyOnSelectChange: (enabled: boolean) => void;
   terminalCopyOnSelect: boolean;
   openLinksInAppBrowser: boolean;
   rewriteLocalhostLinks: boolean;
-  steerActiveThreadOnEnter: boolean;
+  followUpBehavior: FollowUpBehavior;
 }
 
 interface PrivacySettingsSectionProps {
@@ -856,12 +858,12 @@ export function GeneralSettingsSection({
   onOpenLinksInAppBrowserChange,
   onReplaySetupGuide,
   onRewriteLocalhostLinksChange,
-  onSteerActiveThreadOnEnterChange,
+  onFollowUpBehaviorChange,
   onTerminalCopyOnSelectChange,
   terminalCopyOnSelect,
   openLinksInAppBrowser,
   rewriteLocalhostLinks,
-  steerActiveThreadOnEnter,
+  followUpBehavior,
 }: GeneralSettingsSectionProps) {
   const localhostRewriteDescription = localhostLinkRewriteDescription(
     typeof window === "undefined" ? undefined : window.location.hostname,
@@ -895,7 +897,7 @@ export function GeneralSettingsSection({
                   disabled={generalSettingsDisabled}
                   aria-label={FOLLOW_UP_BEHAVIOR_SETTING_LABEL}
                 >
-                  {steerActiveThreadOnEnter ? "Steer" : "Queue"}
+                  {followUpBehaviorLabel(followUpBehavior)}
                   <Icon
                     name="ChevronDown"
                     className="size-3.5 text-muted-foreground"
@@ -910,9 +912,7 @@ export function GeneralSettingsSection({
                   <DropdownMenuItem
                     key={option.label}
                     className="items-start"
-                    onSelect={() =>
-                      onSteerActiveThreadOnEnterChange(option.steerOnEnter)
-                    }
+                    onSelect={() => onFollowUpBehaviorChange(option.value)}
                   >
                     <span className="min-w-0">
                       <span className="block">{option.label}</span>
@@ -924,8 +924,7 @@ export function GeneralSettingsSection({
                       name="Check"
                       className={cn(
                         "ml-auto",
-                        steerActiveThreadOnEnter !== option.steerOnEnter &&
-                          "opacity-0",
+                        followUpBehavior !== option.value && "opacity-0",
                         COARSE_POINTER_ICON_SIZE_CLASS,
                       )}
                     />
@@ -1373,7 +1372,7 @@ export function SettingsView() {
           navigateToThreadAfterCreate={navigateToThreadAfterCreate}
           openLinksInAppBrowser={openLinksInAppBrowser}
           rewriteLocalhostLinks={rewriteLocalhostLinks}
-          steerActiveThreadOnEnter={generalSettings.steerActiveThreadOnEnter}
+          followUpBehavior={generalSettings.followUpBehavior}
           terminalCopyOnSelect={generalSettings.terminalCopyOnSelect}
           onTerminalCopyOnSelectChange={(enabled) =>
             updateGeneralSettingsMutation.mutate({
@@ -1384,9 +1383,9 @@ export function SettingsView() {
           onNavigateToThreadAfterCreateChange={setNavigateToThreadAfterCreate}
           onOpenLinksInAppBrowserChange={setOpenLinksInAppBrowser}
           onRewriteLocalhostLinksChange={setRewriteLocalhostLinks}
-          onSteerActiveThreadOnEnterChange={(enabled) =>
+          onFollowUpBehaviorChange={(behavior) =>
             updateGeneralSettingsMutation.mutate({
-              steerActiveThreadOnEnter: enabled,
+              followUpBehavior: behavior,
             })
           }
         />

@@ -1,4 +1,4 @@
-import type { AiTask, AiTextTask } from "@pult/domain";
+import type { AiTask, AiTextTask, FollowUpBehavior } from "@pult/domain";
 export const settingDescriptions = {
   "Collapse finished turns":
     "When a turn finishes, fold its work into one Worked for row and keep the final answer visible. Turn off collapsing to keep every step of a finished turn visible.",
@@ -12,7 +12,7 @@ export const settingDescriptions = {
     "Palettes change Pult's colors, including syntax colors in diffs and file previews. Choose a built-in palette or create one from a prompt.",
   "Favicon color": "Tint browser tabs to tell instances apart.",
   "Default thread followup behavior":
-    "What Enter does in the prompt box while the thread runs.",
+    "What Enter does when you send while the agent is working. Change it for one message with the switch next to Send.",
   "Thread archive confirmation":
     "Ask before archiving a thread with unarchived child threads.",
   "Show messages from before a context clear":
@@ -57,18 +57,35 @@ export function settingDescription(label: string): string {
 
 export const FOLLOW_UP_BEHAVIOR_OPTIONS = [
   {
-    steerOnEnter: false,
+    value: "queue",
     label: "Queue",
     description:
       "Enter adds a follow-up. It runs when the agent stops. Command+Enter (Ctrl+Enter on Windows and Linux) steers the run.",
   },
   {
-    steerOnEnter: true,
+    value: "steer",
     label: "Steer",
     description:
       "Enter steers the run now. Command+Enter (Ctrl+Enter on Windows and Linux) adds a follow-up for later.",
   },
-] as const;
+  {
+    value: "interrupt",
+    label: "Interrupt",
+    description:
+      "Enter stops the run and sends the message as the next turn. Command+Enter (Ctrl+Enter on Windows and Linux) adds a follow-up for later.",
+  },
+] as const satisfies readonly {
+  value: FollowUpBehavior;
+  label: string;
+  description: string;
+}[];
+
+export function followUpBehaviorLabel(value: FollowUpBehavior): string {
+  return (
+    FOLLOW_UP_BEHAVIOR_OPTIONS.find((option) => option.value === value)
+      ?.label ?? value
+  );
+}
 
 export const TERMINAL_RENDERERS = {
   xterm: {
