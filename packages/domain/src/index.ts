@@ -11,6 +11,7 @@ export * from "./background-task.js";
 export * from "./change-kinds.js";
 export * from "./code-theme.js";
 export * from "./completed-turn-display.js";
+export * from "./tool-timeline-detail.js";
 export * from "./debounced-callback-scheduler.js";
 export * from "./environment-lifecycle.js";
 export * from "./environment.js";
