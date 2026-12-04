@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { describe, expect, it } from "vitest";
 import { getAppSettings } from "@pult/db";
 import { appSettingsSchema, defaultAppSettings } from "@pult/domain";
@@ -138,6 +139,7 @@ describe("general settings", () => {
         ...defaultAppSettings,
         machineGitCredentialsEnabled: false,
         showUnhandledProviderEvents: false,
+        summarizeShellCommands: true,
       });
       expect(body.primaryHostId).toBeNull();
     });
@@ -163,6 +165,7 @@ describe("general settings", () => {
           .extend({
             showUnhandledProviderEvents:
               appSettingsSchema.shape.showDiagnosticEvents,
+            summarizeShellCommands: z.boolean(),
           })
           .parse(await readJson(put)),
       ).toEqual({
@@ -173,6 +176,7 @@ describe("general settings", () => {
         providerOrder: ["pi", "codex"],
         defaultProviderId: "pi",
         showUnhandledProviderEvents: false,
+        summarizeShellCommands: true,
       });
       expect(getAppSettings(harness.db)).toEqual({
         ...defaultAppSettings,
@@ -190,6 +194,7 @@ describe("general settings", () => {
       expect(parsedConfig.generalSettings).toEqual({
         ...defaultAppSettings,
         showUnhandledProviderEvents: false,
+        summarizeShellCommands: true,
         showKeyboardHints: false,
         allowFastServiceTier: false,
         steerActiveThreadOnEnter: true,
@@ -240,6 +245,7 @@ it("accepts old SDK payloads and round-trips edits through either setting name",
         .extend({
           showUnhandledProviderEvents:
             appSettingsSchema.shape.showDiagnosticEvents,
+          summarizeShellCommands: z.boolean(),
         })
         .parse(await readJson(response));
     };
