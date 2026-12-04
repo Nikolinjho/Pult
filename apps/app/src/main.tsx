@@ -11,6 +11,7 @@ import { AppToaster } from "./components/AppToaster";
 import { registerProviderCliInstallQueryClient } from "./components/provider-cli/provider-cli-install-store";
 import { initializePreferredTheme } from "./hooks/useTheme";
 import { initializeFavicon } from "./lib/favicon-color-preference";
+import { startAppearanceRootSync } from "./lib/appearance/appearance-preferences";
 import { installForeignDomMutationGuard } from "./lib/foreign-dom-mutation-guard";
 import { installAppQueryClientBrowserEvents } from "./lib/query-client";
 import { appQueryClient } from "./lib/app-query-client";
@@ -35,6 +36,7 @@ seedPluginListFromAppShell(appQueryClient, document, performance.timeOrigin);
 initializePreferredTheme();
 applyCachedAppThemeCss();
 initializeFavicon();
+startAppearanceRootSync(document.documentElement);
 applyAppFrameGeometry(document.documentElement, getPultDesktopInfo());
 if (typeof CSS.registerProperty === "function") {
   moveStylesheetPropertiesToRegistry(document.styleSheets, CSS);

@@ -34,6 +34,41 @@ const sidebarHiddenGroupsSchema = z
   .max(UI_PREFERENCE_LIST_MAX_LENGTH)
   .transform((value) => [...new Set(value)]);
 
+export const APPEARANCE_FONT_SIZE_LIMITS = {
+  interface: { min: 12, max: 20, default: 16 },
+  code: { min: 10, max: 18, default: 12 },
+  terminal: { min: 8, max: 20, default: 12 },
+  prompt: { min: 12, max: 20 },
+} as const;
+export const APPEARANCE_CONTRAST_LIMITS = {
+  min: 50,
+  max: 200,
+  step: 5,
+  default: 100,
+} as const;
+export const APPEARANCE_PANEL_ANIMATION_LIMITS = {
+  min: 0,
+  max: 400,
+  step: 25,
+  default: 200,
+} as const;
+const APPEARANCE_FONT_FAMILY_MAX_LENGTH = 200;
+
+export const CHAT_WIDTHS = ["narrow", "medium", "full"] as const;
+export type ChatWidth = (typeof CHAT_WIDTHS)[number];
+
+function boundedIntegerSchema(limits: { min: number; max: number }) {
+  return z.number().int().min(limits.min).max(limits.max);
+}
+
+const appearanceFontFamilySchema = z
+  .string()
+  .trim()
+  .max(APPEARANCE_FONT_FAMILY_MAX_LENGTH)
+  .regex(/^[^;{}<>]*$/, "Font family names cannot contain ; { } < or >")
+  .transform((value) => (value.length === 0 ? null : value))
+  .nullable();
+
 export const UI_PREFERENCE_KEYS = [
   "sidebar.organizationMode",
   "sidebar.threadGrouping.environment",
@@ -55,6 +90,19 @@ export const UI_PREFERENCE_KEYS = [
   "infoPanel.collapsedSections",
   "threadContextCard.pinned",
   "threadContextCard.collapsedSections",
+  "appearance.interfaceFontSize",
+  "appearance.codeFontSize",
+  "appearance.terminalFontSize",
+  "appearance.promptFontSize",
+  "appearance.interfaceFontFamily",
+  "appearance.monoFontFamily",
+  "appearance.promptFontFamily",
+  "appearance.fontSmoothing",
+  "appearance.wrapCode",
+  "appearance.chatWidth",
+  "appearance.contrast",
+  "appearance.panelAnimationMs",
+  "appearance.darkPalette",
 ] as const;
 export type UiPreferenceKey = (typeof UI_PREFERENCE_KEYS)[number];
 const uiPreferenceKeySchema = z.enum(UI_PREFERENCE_KEYS);
@@ -193,6 +241,74 @@ export const uiPreferenceDefinitions = {
     ]),
     [],
     "Thread Info panel section ids that are collapsed, such as forks, threadStorage, or <pluginId>/<sectionId> for plugin sections like pult--git/commits and pult--git/uncommitted-changes. Legacy commits and uncommittedChanges resolve to the Git plugin's sections.",
+  ),
+  "appearance.interfaceFontSize": defineUiPreference(
+    boundedIntegerSchema(APPEARANCE_FONT_SIZE_LIMITS.interface),
+    APPEARANCE_FONT_SIZE_LIMITS.interface.default,
+    "Interface font size in pixels, 12 to 20. Scales text, spacing, and controls across the app, except code, the terminal, and a prompt font size you set.",
+  ),
+  "appearance.codeFontSize": defineUiPreference(
+    boundedIntegerSchema(APPEARANCE_FONT_SIZE_LIMITS.code),
+    APPEARANCE_FONT_SIZE_LIMITS.code.default,
+    "Font size in pixels, 10 to 18, for code blocks, diffs, and file previews.",
+  ),
+  "appearance.terminalFontSize": defineUiPreference(
+    boundedIntegerSchema(APPEARANCE_FONT_SIZE_LIMITS.terminal),
+    APPEARANCE_FONT_SIZE_LIMITS.terminal.default,
+    "Terminal font size in pixels, 8 to 20. Open terminals resize right away.",
+  ),
+  "appearance.promptFontSize": defineUiPreference(
+    boundedIntegerSchema(APPEARANCE_FONT_SIZE_LIMITS.prompt).nullable(),
+    null,
+    "Font size in pixels, 12 to 20, for the box you write prompts in; null follows the interface text size.",
+  ),
+  "appearance.interfaceFontFamily": defineUiPreference(
+    appearanceFontFamilySchema,
+    null,
+    'Comma-separated font families for everything outside code and the terminal, such as Inter or "Helvetica Neue"; null or an empty string uses Pult\'s default.',
+  ),
+  "appearance.monoFontFamily": defineUiPreference(
+    appearanceFontFamilySchema,
+    null,
+    "Comma-separated monospace font families for code blocks, diffs, file previews, and the terminal; null or an empty string uses Pult's default.",
+  ),
+  "appearance.promptFontFamily": defineUiPreference(
+    appearanceFontFamilySchema,
+    null,
+    "Comma-separated font families for the box you write prompts in; null or an empty string uses the interface font.",
+  ),
+  "appearance.fontSmoothing": defineUiPreference(
+    z.boolean(),
+    false,
+    "Whether text uses thinner grayscale smoothing on macOS instead of the system default.",
+  ),
+  "appearance.wrapCode": defineUiPreference(
+    z.boolean(),
+    false,
+    "Whether code blocks, diffs, and file previews wrap long lines by default. A view's own wrap toggle still overrides it.",
+  ),
+  "appearance.chatWidth": defineUiPreference(
+    z.enum(CHAT_WIDTHS),
+    "narrow",
+    "Widest that thread messages and the composer grow on large screens: narrow (760px), medium (1000px), or full (the whole pane).",
+  ),
+  "appearance.contrast": defineUiPreference(
+    boundedIntegerSchema(APPEARANCE_CONTRAST_LIMITS).refine(
+      (value) => value % APPEARANCE_CONTRAST_LIMITS.step === 0,
+      `Contrast must be a multiple of ${APPEARANCE_CONTRAST_LIMITS.step}`,
+    ),
+    APPEARANCE_CONTRAST_LIMITS.default,
+    "Contrast of fills, borders, and surfaces in percent, 50 to 200 in steps of 5. 100 keeps the palette as designed.",
+  ),
+  "appearance.panelAnimationMs": defineUiPreference(
+    boundedIntegerSchema(APPEARANCE_PANEL_ANIMATION_LIMITS),
+    APPEARANCE_PANEL_ANIMATION_LIMITS.default,
+    "How long the sidebar and side panels take to open and close, in milliseconds from 0 (off) to 400.",
+  ),
+  "appearance.darkPalette": defineUiPreference(
+    uiPreferenceStringSchema.nullable(),
+    null,
+    "Palette id used while the app is dark, such as nord or a custom palette name; null uses the main palette in both light and dark. Set the main palette with pult theme set.",
   ),
 } as const satisfies Record<UiPreferenceKey, UiPreferenceDefinition>;
 
