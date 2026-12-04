@@ -127,6 +127,7 @@ const SHARED_DOCUMENT_EVENT_TYPES = [
   "pointercancel",
   "mouseup",
   "selectionchange",
+  "keydown",
   "keyup",
   "copy",
 ];

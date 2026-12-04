@@ -1,3 +1,4 @@
+import "../../../../.ladle/composer-plugin";
 import { useCallback, useMemo, useState } from "react";
 import {
   ComposerBox,
@@ -7,7 +8,11 @@ import {
   createComposerDraftStore,
   type ComposerDraftStore,
 } from "@/components/plugin/plugin-composer-host";
-import { appendQuoteToDraftText, emptyPromptDraftState } from "@pult/client-core";
+import {
+  appendQuoteAndAttachmentsToDraft,
+  emptyPromptDraftState,
+} from "@pult/client-core";
+import type { ThreadTimelineAddToChatHandler } from "./types";
 import {
   makeAttachmentsConfig,
   makeTypeaheadConfig,
@@ -20,7 +25,7 @@ const STORY_HISTORY: HistoryConfig = { entries: [], onSelectEntry: noop };
 interface StoryPromptDraftController {
   store: ComposerDraftStore;
   focusEndKey: number;
-  addQuote: (text: string) => void;
+  addQuote: ThreadTimelineAddToChatHandler;
 }
 
 export function useStoryPromptDraft(): StoryPromptDraftController {
@@ -29,9 +34,14 @@ export function useStoryPromptDraft(): StoryPromptDraftController {
   );
   const [focusEndKey, setFocusEndKey] = useState(0);
 
-  const addQuote = useCallback(
-    (quotedText: string) => {
-      store.setDraft(appendQuoteToDraftText(store.getCurrent(), quotedText));
+  const addQuote = useCallback<ThreadTimelineAddToChatHandler>(
+    (quotedText, attachments = [], comment = "") => {
+      const quoted = appendQuoteAndAttachmentsToDraft(
+        store.getCurrent(),
+        quotedText,
+        attachments,
+      );
+      store.setDraft({ ...quoted, text: quoted.text + comment });
       setFocusEndKey((current) => current + 1);
     },
     [store],

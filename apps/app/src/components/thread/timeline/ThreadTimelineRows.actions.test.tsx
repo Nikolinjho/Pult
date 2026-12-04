@@ -885,6 +885,43 @@ describe("ThreadTimelineRows actions", () => {
     },
   );
 
+  it("передаёт первую букву и Markdown выделения до появления меню", () => {
+    const onSelectionAddToChat = vi.fn();
+    const { container } = renderWithRouter(
+      <ThreadTimelineRows
+        timelineRows={[
+          conversationRow({ role: "assistant", text: "Ответ с **выводом**." }),
+        ]}
+        onSelectionAddToChat={onSelectionAddToChat}
+        threadRuntimeDisplayStatus="idle"
+      />,
+    );
+    const range = document.createRange();
+    range.selectNodeContents(container.querySelector("strong")!);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+
+    expect(fireEvent.keyDown(document.body, { key: "c", metaKey: true })).toBe(
+      true,
+    );
+    expect(
+      fireEvent.keyDown(document.body, { key: "ArrowLeft", shiftKey: true }),
+    ).toBe(true);
+    expect(onSelectionAddToChat).not.toHaveBeenCalled();
+    expect(selection.toString()).toBe("выводом");
+
+    expect(fireEvent.keyDown(document.body, { key: "Я", shiftKey: true })).toBe(
+      false,
+    );
+    expect(onSelectionAddToChat).toHaveBeenCalledExactlyOnceWith(
+      "**выводом**",
+      undefined,
+      "Я",
+    );
+    expect(selection.rangeCount).toBe(0);
+  });
+
   it("does not let the previously selected row clear a new row selection", async () => {
     const onSelectionAddToChat = vi.fn();
     const frameCallbacks: FrameRequestCallback[] = [];

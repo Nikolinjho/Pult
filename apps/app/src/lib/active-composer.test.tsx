@@ -261,8 +261,10 @@ it("переносит первую русскую букву в редакто�
   expect(editorIn("right").textContent).toBe("Я");
   expect(editorIn("left").textContent).toBe("");
 
-  act(() => { editorIn("right").blur(); });
-  act(() => { document.body.dispatchEvent(new KeyboardEvent("keydown", { bubbles:true, cancelable:true, key:"ю" })); });
+  const action = document.createElement("button");
+  view.getByTestId("right").append(action);
+  act(() => { action.focus(); });
+  act(() => { action.dispatchEvent(new KeyboardEvent("keydown", { bubbles:true, cancelable:true, key:"ю" })); });
   expect(editorIn("right").textContent).toBe("Яю");
 });
 
@@ -270,8 +272,14 @@ it("оставляет текст в меню и других полях, а в�
   const { view, editorIn } = renderWorkspace();
   view.getByTestId("left").setAttribute("data-thread-window", "");
   function press(target: HTMLElement) {
-    const key = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "б" });
-    act(() => { target.dispatchEvent(key); });
+    const key = new KeyboardEvent("keydown", {
+      bubbles: true,
+      cancelable: true,
+      key: "б",
+    });
+    act(() => {
+      target.dispatchEvent(key);
+    });
     return key.defaultPrevented;
   }
   expect(press(view.getByRole("textbox", { name: "Palette" }))).toBe(false);

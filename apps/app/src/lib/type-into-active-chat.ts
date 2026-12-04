@@ -3,10 +3,6 @@ import { getActiveComposer } from "./active-composer";
 import { isEditableKeyboardTarget } from "./app-keybindings";
 
 const controls = [
-  "a[href]",
-  "button",
-  "summary",
-  "[role=button]",
   "[role=menuitem]",
   "[role=textbox]",
   "[role=combobox]",

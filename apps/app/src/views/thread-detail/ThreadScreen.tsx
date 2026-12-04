@@ -186,7 +186,11 @@ export function useThreadComposerAddToChat(thread: {
     [thread.id, thread.projectId],
   );
   return useCallback(
-    (text: string, attachments?: readonly PromptDraftAttachment[]) => {
+    (
+      text: string,
+      attachments?: readonly PromptDraftAttachment[],
+      comment = "",
+    ) => {
       if (isCompactViewport && document.activeElement instanceof HTMLElement) {
         document.activeElement.blur();
       }
@@ -194,9 +198,14 @@ export function useThreadComposerAddToChat(thread: {
         ...promptDraft,
         focus: () => requestComposerFocus(promptDraft.storageKey),
       });
-      composerActions.replace((current) =>
-        appendQuoteAndAttachmentsToDraft(current, text, attachments ?? []),
-      );
+      composerActions.replace((current) => {
+        const quoted = appendQuoteAndAttachmentsToDraft(
+          current,
+          text,
+          attachments ?? [],
+        );
+        return comment ? { ...quoted, text: quoted.text + comment } : quoted;
+      });
       composerActions.focus();
     },
     [isCompactViewport, promptDraft],

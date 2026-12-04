@@ -1053,6 +1053,10 @@ const ConversationRowContent = memo(function ConversationRowContent({
         onFork={onFork}
         forkDisabled={!canSpawnChild}
         onSelectProse={onSelectProse}
+        onStartComment={
+          onSelectionAddToChat &&
+          ((quote, comment) => onSelectionAddToChat(quote, undefined, comment))
+        }
         pluginActions={rowPluginActions}
         actionMetadata={<MessageMetadata placement="actionRow" {...metadata} />}
         projectId={projectId}
@@ -2376,15 +2380,8 @@ function ThreadTimelineRowsForTimelineView(props: ThreadTimelineRowsProps) {
   const [selectionMenuLayer, setSelectionMenuLayer] =
     useState<HTMLDivElement | null>(null);
   const handleSelectionAddToChat = useCallback(
-    (
-      text: string,
-      attachments?: Parameters<ThreadTimelineAddToChatHandler>[1],
-    ) => {
-      if (attachments === undefined) {
-        onSelectionAddToChat?.(text);
-      } else {
-        onSelectionAddToChat?.(text, attachments);
-      }
+    (...args: Parameters<ThreadTimelineAddToChatHandler>) => {
+      onSelectionAddToChat?.(...args);
       setActiveSelection(null);
     },
     [onSelectionAddToChat],

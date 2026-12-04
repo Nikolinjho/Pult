@@ -10,6 +10,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PendingInteraction } from "@pult/domain";
 import type {
+  ThreadTimelineAddToChatHandler,
   ThreadTimelineEditMessageHandler,
   UseThreadTimelineControllerResult,
 } from "@/components/thread/timeline";
@@ -267,6 +268,24 @@ describe("ThreadScreen", () => {
     expect(draft.text).toContain("Quoted line");
     expect(mocks.promptAreaProps.at(-1)!.composerFocusRequestKey).not.toBe(
       focusKeyBefore,
+    );
+  });
+
+  it("добавляет первую букву после цитаты и сохраняет начатый черновик", () => {
+    const accessor = getPromptDraftAccessor({
+      kind: "thread",
+      projectId: THREAD.projectId,
+      threadId: THREAD.id,
+    });
+    accessor.setDraft({ text: "Черновик", mentions: [], attachments: [] });
+    renderScreen({ kind: "page" });
+    const addToChat = mocks.surfaceProps.at(-1)!
+      .onSelectionAddToChat as ThreadTimelineAddToChatHandler;
+    const previousFocus = mocks.promptAreaProps.at(-1)!.composerFocusRequestKey;
+    act(() => addToChat("Фрагмент", undefined, "Я"));
+    expect(accessor.getCurrent().text).toBe("Черновик\n> Фрагмент\nЯ");
+    expect(mocks.promptAreaProps.at(-1)!.composerFocusRequestKey).not.toBe(
+      previousFocus,
     );
   });
 

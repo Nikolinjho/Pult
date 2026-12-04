@@ -134,6 +134,7 @@ interface ConversationMessageContentAssistantProps
   onFork?: () => void;
   forkDisabled?: boolean;
   onSelectProse?: (selection: MessageProseSelection | null) => void;
+  onStartComment?: (quote: string, comment: string) => void;
   showActions: boolean;
   mobileActionDisplay: "inline" | "overflow";
   streaming: boolean;
@@ -179,6 +180,7 @@ interface AssistantConversationMessageProps extends AssistantMessageRowIdentity 
   onFork?: () => void;
   forkDisabled?: boolean;
   onSelectProse?: (selection: MessageProseSelection | null) => void;
+  onStartComment?: (quote: string, comment: string) => void;
   projectId?: string;
   showActions: boolean;
   mobileActionDisplay: "inline" | "overflow";
@@ -484,6 +486,7 @@ function AssistantConversationMessage({
   onFork,
   forkDisabled,
   onSelectProse,
+  onStartComment,
   pluginActions,
   projectId,
   showActions,
@@ -583,7 +586,10 @@ function AssistantConversationMessage({
       )}
       data-message-column=""
     >
-      <SelectableMessageProse onSelect={onSelectProse}>
+      <SelectableMessageProse
+        onSelect={onSelectProse}
+        onStartComment={onStartComment}
+      >
         <MessageCodeFences message={slotMessage} streaming={streaming}>
           {markdown}
         </MessageCodeFences>
@@ -678,6 +684,7 @@ export function ConversationMessageContent(
       onFork={props.onFork}
       forkDisabled={props.forkDisabled}
       onSelectProse={props.onSelectProse}
+      onStartComment={props.onStartComment}
       projectId={projectId}
       showActions={props.showActions}
       mobileActionDisplay={props.mobileActionDisplay}

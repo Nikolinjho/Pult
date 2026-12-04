@@ -1,3 +1,5 @@
+import { flushSync } from "react-dom";
+import { isEditableKeyboardTarget } from "@/lib/app-keybindings";
 import { isIOSWebKit } from "@/lib/ios-webkit";
 import { selectionClipboard } from "@/lib/markdown-clipboard";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
@@ -26,6 +28,7 @@ interface SelectableMessageProseProps {
   children: ReactNode;
   className?: string;
   onSelect?: (selection: MessageProseSelection | null) => void;
+  onStartComment?: (quote: string, comment: string) => void;
 }
 
 export const MULTI_CLICK_SELECTION_REPORT_DELAY_MS = 180;
@@ -348,6 +351,9 @@ interface SelectableProseInstance {
       | ((selection: MessageProseSelection | null) => void)
       | undefined;
   };
+  onStartCommentRef: {
+    readonly current: SelectableMessageProseProps["onStartComment"];
+  };
   hadSelection: boolean;
   pendingReportAnchor: SelectionAnchor | null;
   lastPointerReleaseAnchor: SelectionAnchor | null;
@@ -543,7 +549,7 @@ function handleSharedKeyUp(): void {
   scheduleSharedReport();
 }
 
-export function readSelectedMessageMarkdown(): string | null {
+function selectedMessageRange() {
   const selection = window.getSelection();
   if (!selection || selection.isCollapsed || selection.rangeCount !== 1)
     return null;
@@ -557,9 +563,51 @@ export function readSelectedMessageMarkdown(): string | null {
     node.contains(range.startContainer) && node.contains(range.endContainer)
       ? range
       : clippedRangeForWhitespaceBoundarySpill(node, range);
-  return clipped === null
-    ? null
-    : selectionClipboard(clipped, node, "markdown").text;
+  return clipped === null ? null : { instance, range: clipped };
+}
+
+export function readSelectedMessageMarkdown(): string | null {
+  const selected = selectedMessageRange();
+  return selected
+    ? selectionClipboard(selected.range, selected.instance.node, "markdown")
+        .text
+    : null;
+}
+
+function handleSharedKeyDown(event: KeyboardEvent): void {
+  if (
+    event.defaultPrevented ||
+    pointerIsDown ||
+    event.metaKey ||
+    ((event.ctrlKey || event.altKey) &&
+      !event.getModifierState("AltGraph") &&
+      event.key !== "Dead") ||
+    isEditableKeyboardTarget(event.target) ||
+    (event.target instanceof Element &&
+      event.target.closest("button,[role=textbox]"))
+  )
+    return;
+  const composing =
+    event.isComposing || event.key === "Dead" || event.key === "Process";
+  if (!composing && Array.from(event.key).length !== 1) return;
+  const selected = selectedMessageRange();
+  const startComment = selected?.instance.onStartCommentRef.current;
+  if (!selected || !startComment) return;
+  if (
+    event.target instanceof Node &&
+    !selected.instance.node.contains(event.target) &&
+    !event.target.contains(selected.instance.node)
+  )
+    return;
+  const quote = selectionClipboard(
+    selected.range,
+    selected.instance.node,
+    "markdown",
+  ).text;
+  if (!quote.trim()) return;
+  if (!composing) event.preventDefault();
+  window.getSelection()?.removeAllRanges();
+  flushSync(() => startComment(quote, composing ? "" : event.key));
 }
 
 function handleSharedCopy(event: ClipboardEvent): void {
@@ -638,6 +686,7 @@ function attachSharedDocumentListeners(): void {
   });
   document.addEventListener("mouseup", handleSharedPointerRelease);
   document.addEventListener("selectionchange", handleSharedSelectionChange);
+  document.addEventListener("keydown", handleSharedKeyDown);
   document.addEventListener("keyup", handleSharedKeyUp);
   document.addEventListener("copy", handleSharedCopy);
 }
@@ -648,6 +697,7 @@ function detachSharedDocumentListeners(): void {
   document.removeEventListener("pointercancel", handleSharedPointerCancel);
   document.removeEventListener("mouseup", handleSharedPointerRelease);
   document.removeEventListener("selectionchange", handleSharedSelectionChange);
+  document.removeEventListener("keydown", handleSharedKeyDown);
   document.removeEventListener("keyup", handleSharedKeyUp);
   document.removeEventListener("copy", handleSharedCopy);
 }
@@ -684,11 +734,14 @@ export function SelectableMessageProse({
   children,
   className,
   onSelect,
+  onStartComment,
 }: SelectableMessageProseProps) {
   const nodeRef = useRef<HTMLDivElement>(null);
   const onSelectRef = useRef(onSelect);
+  const onStartCommentRef = useRef(onStartComment);
   useLayoutEffect(() => {
     onSelectRef.current = onSelect;
+    onStartCommentRef.current = onStartComment;
   });
 
   useEffect(() => {
@@ -699,6 +752,7 @@ export function SelectableMessageProse({
     const instance: SelectableProseInstance = {
       node,
       onSelectRef,
+      onStartCommentRef,
       hadSelection: false,
       pendingReportAnchor: null,
       lastPointerReleaseAnchor: null,
