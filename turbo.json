@@ -889,6 +889,7 @@
         "$TURBO_ROOT$/vitest*.ts",
         "$TURBO_ROOT$/plugins/*/icons/**",
         "$TURBO_ROOT$/examples/plugins/*/icons/**",
+        "$TURBO_ROOT$/plugins/local-servers/**",
         "$TURBO_ROOT$/plugins/keep-awake/**",
         "$TURBO_ROOT$/plugins/provider-acp/**",
         "$TURBO_ROOT$/plugins/provider-claude-code/**",
@@ -1524,6 +1525,12 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/packages/plugin-registry/flavors/**"
       ]
+    },
+    "pult-plugin-pult--local-servers#typecheck": {
+      "dependsOn": ["@pult/plugin-sdk#build:types", "topo"]
+    },
+    "pult-plugin-pult--local-servers#test": {
+      "dependsOn": ["@pult/plugin-sdk#build", "topo"]
     },
     "pult-plugin-keep-awake#typecheck": {
       "dependsOn": ["@pult/plugin-sdk#build:types", "topo"],

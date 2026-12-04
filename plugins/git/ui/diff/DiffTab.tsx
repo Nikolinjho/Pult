@@ -22,7 +22,7 @@ import {
 import { useDiffFiles, useDiffViewedRevisions } from "./diff-data.js";
 import {
   summarizeDiffFileEntries,
-  useDiffFilesCollapseControls,
+  useSetDiffFilesCollapsed,
 } from "./diffFilesStore.js";
 import {
   useGitDiffIgnoreWhitespacePreference,
@@ -260,7 +260,7 @@ function EnvironmentDiffTab({
     () =>
       filterDiffFiles(
         diffFiles,
-        gitDiffFileFilter ?? "",
+        gitDiffFileFilter,
         gitDiffFilters,
         viewedRevisionByPath,
       ),
@@ -270,12 +270,7 @@ function EnvironmentDiffTab({
     () => summarizeDiffFileEntries(filteredDiffFiles),
     [filteredDiffFiles],
   );
-  const { areAllCollapsed, toggleAllCollapsed, hasFiles } =
-    useDiffFilesCollapseControls(
-      diffIdentity,
-      filteredDiffFiles,
-      diffFiles.length,
-    );
+  const setAllCollapsed = useSetDiffFilesCollapsed(diffIdentity, diffFiles);
   const [gitDiffLineOverflowMode, setGitDiffLineOverflowMode] =
     useGitDiffLineOverflowModePreference();
   const gitDiffPresentation = useMemo<DiffPresentation>(
@@ -304,18 +299,11 @@ function EnvironmentDiffTab({
           onFiltersChange={setGitDiffFilters}
           extensionCounts={extensionCounts}
           onFileFilterChange={setGitDiffFileFilter}
-          areAllFilesCollapsed={areAllCollapsed}
-          isCollapseAllDisabled={!hasFiles || isDiffFilesLoading}
+          isCollapseAllDisabled={diffFiles.length === 0 || isDiffFilesLoading}
           collapseAllDisabledReason={
-            isDiffFilesLoading
-              ? null
-              : diffFiles.length === 0
-                ? "No changes"
-                : !hasFiles
-                  ? "No files match filter"
-                  : null
+            !isDiffFilesLoading && diffFiles.length === 0 ? "No changes" : null
           }
-          onToggleAllCollapsed={toggleAllCollapsed}
+          onSetAllCollapsed={setAllCollapsed}
           displayMode={gitDiffDisplayMode}
           onDisplayModeChange={handleGitDiffDisplayModeChange}
           lineOverflowMode={gitDiffLineOverflowMode}
@@ -338,7 +326,8 @@ function EnvironmentDiffTab({
           gitDiffPresentation={gitDiffPresentation}
           ignoreWhitespace={shownIgnoreWhitespace}
           isLive={isLive}
-          fileFilter={gitDiffFileFilter ?? ""}
+          fileFilter={gitDiffFileFilter}
+          onFileFilterChange={setGitDiffFileFilter}
           filters={gitDiffFilters}
           onClearPendingGitDiffIntent={clearPendingIntent}
           onOpenFileInEditor={

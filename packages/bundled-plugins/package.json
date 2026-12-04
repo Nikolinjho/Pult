@@ -23,6 +23,7 @@
     "pult-plugin-pult--git": "workspace:*",
     "pult-plugin-pult--github-pr-status": "workspace:*",
     "pult-plugin-inline-vis": "workspace:*",
+    "pult-plugin-pult--local-servers": "workspace:*",
     "pult-plugin-keep-awake": "workspace:*",
     "pult-plugin-memory": "workspace:*",
     "pult-plugin-navigation": "workspace:*",

@@ -56,6 +56,7 @@ describe("Keep Awake settings", () => {
       {},
       {
         rpc: {
+          getActivity: () => [],
           getConfiguration: () =>
             response({ enabled: false, selection: { mode: "all" } }),
           setConfiguration: (configuration) => response(configuration),
@@ -79,7 +80,7 @@ describe("Keep Awake settings", () => {
       }),
     );
     expect(slot.getByText("Hosts")).toBeTruthy();
-    expect(slot.getByText("Choose which Macs to keep awake.")).toBeTruthy();
+    expect(slot.getByText("Choose which hosts to keep awake.")).toBeTruthy();
 
     fireEvent.click(slot.getByRole("radio", { name: "Specific hosts" }));
     await waitFor(() =>
@@ -109,12 +110,45 @@ describe("Keep Awake settings", () => {
     expect(slot.getByRole("status").textContent).toBe("Saved");
   });
 
+  it("обновляет состояние блокировки и число тредов в открытых настройках", async () => {
+    let performing = true;
+    const slot = renderSlot(
+      app.settingsSections[0]!,
+      {},
+      {
+        rpc: {
+          getConfiguration: () =>
+            response({ enabled: true, selection: { mode: "all" } }),
+          getActivity: () => [
+            {
+              hostId: "host-1",
+              name: "Laptop",
+              sleep: performing ? "prevented" : "allowed",
+              threads: performing
+                ? [{ id: "seed", title: "Gather seeds" }]
+                : [],
+            },
+          ],
+        },
+      },
+    );
+    await slot.findByText("Idle sleep prevented");
+    expect(slot.getByText("Active threads: 1")).toBeTruthy();
+    expect(slot.getByText("Gather seeds")).toBeTruthy();
+    performing = false;
+    await slot.emitRealtime("activity-changed", {});
+    await slot.findByText("Idle sleep allowed");
+    expect(slot.getByText("Active threads: 0")).toBeTruthy();
+    expect(slot.queryByText("Gather seeds")).toBeNull();
+  });
+
   it("reverts an optimistic change when autosave fails", async () => {
     const slot = renderSlot(
       app.settingsSections[0]!,
       {},
       {
         rpc: {
+          getActivity: () => [],
           getConfiguration: () =>
             response({ enabled: false, selection: { mode: "all" } }),
           setConfiguration: () => {
@@ -142,6 +176,7 @@ describe("Keep Awake settings", () => {
       {},
       {
         rpc: {
+          getActivity: () => [],
           getConfiguration: () =>
             response({ enabled: false, selection: { mode: "all" } }),
           setConfiguration: () => {

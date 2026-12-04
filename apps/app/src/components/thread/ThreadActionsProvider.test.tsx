@@ -10,6 +10,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { createDeferredPromise } from "@pult/test-helpers";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Thread } from "@pult/domain";
 import type { ThreadCascadeListResponse } from "@pult/server-contract";
@@ -123,6 +124,9 @@ vi.mock("@/lib/sdk", () => ({
   sdk: {
     environments: { archiveThreads: vi.fn() },
     threads: {
+      cancelDeletion: vi
+        .fn()
+        .mockResolvedValue({ ok: true, progress: "complete" }),
       archiveAll: vi.fn(),
       childSummary: vi.fn(),
       experimental_listCascade: vi.fn(),
@@ -614,7 +618,7 @@ describe("ThreadActionsProvider archive feedback", () => {
       );
       expect(options).toMatchObject({
         cancel: { label: "Undo" },
-        duration: 20_000,
+        duration: 7_000,
       });
       const undo = options?.cancel;
       if (!undo) throw new Error("Expected archive Undo");
@@ -740,7 +744,7 @@ describe("ThreadActionsProvider archive feedback", () => {
     expect(toastOptions).toMatchObject({
       cancel: { label: "Undo" },
       countdown: true,
-      duration: 20_000,
+      duration: 7_000,
       id: "thread-archived-thr_parent",
     });
     expect(toastOptions?.action).toBeUndefined();
@@ -870,7 +874,10 @@ describe("ThreadActionsProvider selections", () => {
         ok: true,
       }),
     );
-    mocks.deleteThread.mockResolvedValue(undefined);
+    mocks.deleteThread.mockImplementation(async ({ id }: { id: string }) => ({
+      requestId: id + "-request",
+      deleteAfter: Date.now() + 7_000,
+    }));
   });
 
   it("archives only the topmost selected threads and offers one Undo for everything archived", async () => {
@@ -952,7 +959,15 @@ describe("ThreadActionsProvider selections", () => {
     );
   });
 
-  it("confirms a selection delete once and deletes only its topmost threads", async () => {
+  it("отменяет удаление всех подтверждённых веток одной кнопкой", async ({
+    onTestFinished,
+  }) => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(15_000);
+    onTestFinished(() => clock.mockRestore());
+    mocks.deleteThread.mockResolvedValueOnce({
+      requestId: "thr_parent-request",
+      deleteAfter: 20_000,
+    });
     mockCascade({ thr_parent: ["thr_child", "thr_kid"] });
     mocks.viewedThreadId = "thr_kid";
     renderProvider(<SelectionButtons threads={[parent, child, other]} />);
@@ -969,21 +984,150 @@ describe("ThreadActionsProvider selections", () => {
       within(dialog).getByRole("button", { name: "Confirm delete" }),
     );
     await vi.waitFor(() =>
-      expect(mocks.closePanesForThreads).toHaveBeenCalledWith([
-        "thr_parent",
-        "thr_child",
-        "thr_kid",
-        "thr_other",
-      ]),
+      expect(appToast.success).toHaveBeenCalledWith(
+        "Deletion scheduled for 4 threads",
+        expect.objectContaining({ duration: 7_000, countdownUntil: 20_000 }),
+      ),
     );
+    expect(mocks.closePanesForThreads).toHaveBeenCalledWith(expect.arrayContaining(["thr_kid", "thr_parent", "thr_other"]));
     expect(mocks.deleteThread.mock.calls).toEqual([
       [{ id: "thr_parent", childThreadsConfirmed: true }],
       [{ id: "thr_other", childThreadsConfirmed: true }],
     ]);
-    expect(mocks.navigate).toHaveBeenCalledWith("/");
+    const undo = vi.mocked(appToast.success).mock.calls[0]?.[1]?.action;
+    if (!undo) throw new Error("Missing Undo");
+    render(<button onClick={undo.onClick}>Undo</button>);
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(vi.mocked(sdk.threads.cancelDeletion).mock.calls).toEqual([
+      [{ threadId: "thr_parent", requestId: "thr_parent-request" }],
+      [{ threadId: "thr_other", requestId: "thr_other-request" }],
+    ]);
+    await waitFor(() => expect(mocks.navigate).toHaveBeenLastCalledWith(mocks.pathname));
   });
 
-  it("counts a single thread's whole delete cascade, grandchildren and lifecycle dependents included", async () => {
+  it("показывает Undo для первой ветки и отменяет запоздавшую ветку после ответа сервера", async () => {
+    mockCascade({});
+    const later = createDeferredPromise<{
+      requestId: string;
+      deleteAfter: number;
+    }>();
+    mocks.deleteThread
+      .mockResolvedValueOnce({
+        requestId: "first",
+        deleteAfter: Date.now() + 7_000,
+      })
+      .mockReturnValueOnce(later.promise);
+    renderProvider(<SelectionButtons threads={[parent, other]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete selection" }));
+    fireEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Confirm delete",
+      }),
+    );
+    await waitFor(() => expect(appToast.success).toHaveBeenCalledOnce());
+    const undo = vi.mocked(appToast.success).mock.calls[0]?.[1]?.action;
+    if (!undo) throw new Error("Missing Undo");
+    render(<button onClick={undo.onClick}>Undo</button>);
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(sdk.threads.cancelDeletion).toHaveBeenCalledWith({
+      threadId: parent.id,
+      requestId: "first",
+    });
+    later.resolve({ requestId: "second", deleteAfter: Date.now() + 7_000 });
+    await waitFor(() =>
+      expect(sdk.threads.cancelDeletion).toHaveBeenCalledWith({
+        threadId: other.id,
+        requestId: "second",
+      }),
+    );
+  });
+
+  it("повторяет отмену после перехода только для треда с неподтверждённым результатом", async () => {
+    mockCascade({});
+    const cancel = vi.mocked(sdk.threads.cancelDeletion);
+    cancel
+      .mockResolvedValueOnce({ ok: true, progress: "complete" })
+      .mockRejectedValueOnce(new Error("Connection interrupted"))
+      .mockResolvedValueOnce({ ok: true, progress: "complete" });
+    vi.mocked(appToast.success).mockReturnValueOnce("pending-deletion");
+    const page = renderProvider(<SelectionButtons threads={[parent, other]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete selection" }));
+    fireEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Confirm delete",
+      }),
+    );
+    await waitFor(() => expect(appToast.success).toHaveBeenCalledOnce());
+    const options = vi.mocked(appToast.success).mock.calls[0]?.[1];
+    if (!options?.action) throw new Error("Missing Undo");
+    mocks.pathname = "/projects/p1/threads/next";
+    mocks.viewedThreadId = "next";
+    page.rerender(
+      <QueryClientProvider client={queryClient}>
+        <ThreadActionsProvider>
+          <p>Next thread</p>
+        </ThreadActionsProvider>
+      </QueryClientProvider>,
+    );
+    const { AppToastContent } = await vi.importActual<
+      typeof import("@/components/ui/app-toast")
+    >("@/components/ui/app-toast");
+    render(
+      <AppToastContent
+        title="Deletion scheduled"
+        id="pending-deletion"
+        tone="success"
+        action={options.action}
+      />,
+    );
+    const undo = screen.getByRole("button", { name: "Undo" });
+    fireEvent.click(undo);
+    await waitFor(() => expect(appToast.error).toHaveBeenCalledOnce());
+    expect(appToast.dismiss).not.toHaveBeenCalledWith("pending-deletion");
+    fireEvent.click(undo);
+    await waitFor(() =>
+      expect(appToast.dismiss).toHaveBeenCalledWith("pending-deletion"),
+    );
+    expect(cancel.mock.calls.map(([args]) => args.threadId)).toEqual([
+      parent.id,
+      other.id,
+      other.id,
+    ]);
+    expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+
+  it("возвращает открытого потомка сразу при успешной отмене удаления его ветки", async () => {
+    mockCascade({ thr_parent: ["thr_kid"] });
+    mocks.viewedThreadId = "thr_kid";
+    mocks.pathname = "/projects/p1/threads/thr_kid";
+    vi.mocked(sdk.threads.cancelDeletion)
+      .mockResolvedValueOnce({ ok: true, progress: "complete" })
+      .mockRejectedValueOnce(new Error("Connection interrupted"));
+    renderProvider(<SelectionButtons threads={[parent, other]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete selection" }));
+    fireEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Confirm delete",
+      }),
+    );
+    await waitFor(() => expect(appToast.success).toHaveBeenCalledOnce());
+    const undo = vi.mocked(appToast.success).mock.calls[0]?.[1]?.action;
+    if (!undo) throw new Error("Missing Undo");
+    render(<button onClick={undo.onClick}>Undo</button>);
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+
+    await waitFor(() => expect(appToast.error).toHaveBeenCalledOnce());
+    expect(mocks.navigate).toHaveBeenLastCalledWith(
+      "/projects/p1/threads/thr_kid",
+    );
+    expect(appToast.dismiss).not.toHaveBeenCalled();
+  });
+
+  it("закрывает окно отмены для всей ветки через семь секунд", async ({
+    onTestFinished,
+  }) => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(100_000);
+    onTestFinished(() => clock.mockRestore());
     mockCascade({
       thr_parent: ["thr_child", "thr_grandchild", "thr_owned_helper"],
     });
@@ -998,13 +1142,18 @@ describe("ThreadActionsProvider selections", () => {
       within(dialog).getByRole("button", { name: "Confirm delete" }),
     );
     await vi.waitFor(() =>
-      expect(mocks.closePanesForThreads).toHaveBeenCalledWith([
-        "thr_parent",
-        "thr_child",
-        "thr_grandchild",
-        "thr_owned_helper",
-      ]),
+      expect(appToast.success).toHaveBeenCalledWith(
+        "Deletion scheduled for 4 threads",
+        expect.objectContaining({ duration: 7_000 }),
+      ),
     );
+    const undo = vi.mocked(appToast.success).mock.calls[0]?.[1]?.action;
+    if (!undo) throw new Error("Missing Undo");
+    render(<button onClick={undo.onClick}>Undo</button>);
+    clock.mockReturnValue(107_000);
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(sdk.threads.cancelDeletion).not.toHaveBeenCalled();
+    expect(mocks.closePanesForThreads).toHaveBeenCalledOnce();
     expect(mocks.deleteThread.mock.calls).toEqual([
       [{ id: "thr_parent", childThreadsConfirmed: true }],
     ]);

@@ -17,6 +17,7 @@ import {
   useDiffViewedRevisions,
   useSetDiffFileViewed,
 } from "./diff-data.js";
+import { DiffFileNavigator } from "./DiffFileNavigator.js";
 import { DiffFileCard } from "./DiffFileCard.js";
 import {
   type DiffFileCardUiState,
@@ -39,6 +40,7 @@ interface DiffFilesPanelProps {
   diffIdentity: string;
   files: readonly DiffFileEntry[];
   fileFilter: string;
+  onFileFilterChange: (value: string) => void;
   filters: DiffFileFilters;
   initialPatches: readonly DiffPatchEntry[];
   presentation: DiffPresentation;
@@ -59,6 +61,7 @@ export function DiffFilesPanel({
   diffIdentity,
   files,
   fileFilter,
+  onFileFilterChange,
   filters,
   initialPatches,
   presentation,
@@ -73,6 +76,8 @@ export function DiffFilesPanel({
   onRequestFileContents,
 }: DiffFilesPanelProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const [pendingPath, setPendingPath] = useState<string | null>(null);
   const paths = useMemo(() => files.map((file) => file.path), [files]);
   const { viewedRevisionByPath, isLoaded: isViewedLoaded } =
     useDiffViewedRevisions({ environmentId, target, paths, enabled: isLive });
@@ -179,76 +184,110 @@ export function DiffFilesPanel({
   });
 
   useEffect(() => {
-    if (!scrollToPath || isPlaceholder) {
-      return;
-    }
-    const index = visibleFiles.findIndex((file) => file.path === scrollToPath);
-    if (index < 0) {
-      return;
-    }
+    const path = scrollToPath ?? pendingPath;
+    if (!path || isPlaceholder) return;
+    const index = visibleFiles.findIndex((file) => file.path === path);
+    if (index < 0) return;
     virtualizer.scrollToIndex(index, { align: "start" });
-    onScrolledToPath?.();
-  }, [isPlaceholder, scrollToPath, visibleFiles, virtualizer, onScrolledToPath]);
+    setSelectedPath(path);
+    setPendingPath(null);
+    if (scrollToPath) onScrolledToPath?.();
+  }, [
+    isPlaceholder,
+    pendingPath,
+    scrollToPath,
+    visibleFiles,
+    virtualizer,
+    onScrolledToPath,
+  ]);
 
-  if (visibleFiles.length === 0) {
-    return (
-      <div className={cn(DIFF_FILES_SCROLL_SLOT_CLASS, "px-4 pb-3")}>
-        <EmptyStatePanel className="rounded-lg">
-          No changed files match the current filters.
-        </EmptyStatePanel>
-      </div>
-    );
+  function selectFile(entry: DiffFileEntry) {
+    if (isPlaceholder) return;
+    const current =
+      readDiffFileCardState(diffIdentity, entry.path) ??
+      resolveDiffFileCardInitialState({ entry, fileCount: files.length });
+    if (current.collapsed) {
+      writeDiffFileCardStates(diffIdentity, [
+        [entry.path, { ...current, collapsed: false }],
+      ]);
+    }
+    setPendingPath(entry.path);
   }
 
+  const selectedIndex = visibleFiles.findIndex(
+    (file) => file.path === selectedPath,
+  );
+  const activePath =
+    selectedIndex >= startIndex && selectedIndex <= endIndex
+      ? selectedPath
+      : (visibleFiles[startIndex]?.path ?? null);
+
   return (
-    <div
-      ref={scrollRef}
-      className={cn(DIFF_FILES_SCROLL_SLOT_CLASS, "px-4 pb-3")}
-    >
-      <div
-        className="relative w-full"
-        style={{ height: virtualizer.getTotalSize() }}
-      >
-        {virtualItems.map((item) => {
-          const entry = visibleFiles[item.index];
-          if (!entry) {
-            return null;
-          }
-          return (
-            <div
-              key={entry.path}
-              data-index={item.index}
-              ref={virtualizer.measureElement}
-              className="absolute left-0 w-full"
-              style={{
-                top: item.start,
-                paddingBottom: DIFF_FILES_GAP_PX,
-              }}
-            >
-              <DiffFileRow
-                environmentId={environmentId}
-                entry={entry}
-                diffIdentity={diffIdentity}
-                fileCount={files.length}
-                collapsed={isCardCollapsed(entry)}
-                presentation={presentation}
-                ignoreWhitespace={ignoreWhitespace}
-                isViewed={
-                  viewedRevisionByPath.get(entry.path) === entry.revision
-                }
-                isViewedDisabled={!isViewedLoaded}
-                setViewed={setViewed}
-                filePathRoot={filePathRoot}
-                patchState={getPatchState(entry.path)}
-                loadPath={loadPath}
-                retry={retry}
-                onOpenFileInEditor={onOpenFileInEditor}
-                onOpenFilePreview={onOpenFilePreview}
-                onRequestFileContents={onRequestFileContents}
-              />
-            </div>
-          );
-        })}
+    <div className="@container flex min-h-0 min-w-0 flex-1">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col @min-[540px]:flex-row">
+        <DiffFileNavigator
+          files={visibleFiles}
+          fileFilter={fileFilter}
+          onFileFilterChange={onFileFilterChange}
+          activePath={activePath}
+          viewedRevisionByPath={viewedRevisionByPath}
+          onSelect={selectFile}
+        />
+        <div
+          ref={scrollRef}
+          className={cn(DIFF_FILES_SCROLL_SLOT_CLASS, "min-w-0 px-3 py-2")}
+        >
+          {visibleFiles.length === 0 ? (
+            <EmptyStatePanel className="rounded-lg">
+              No changed files match the current filters.
+            </EmptyStatePanel>
+          ) : null}
+          <div
+            className="relative w-full"
+            style={{ height: virtualizer.getTotalSize() }}
+          >
+            {virtualItems.map((item) => {
+              const entry = visibleFiles[item.index];
+              if (!entry) {
+                return null;
+              }
+              return (
+                <div
+                  key={entry.path}
+                  data-index={item.index}
+                  ref={virtualizer.measureElement}
+                  className="absolute left-0 w-full"
+                  style={{
+                    top: item.start,
+                    paddingBottom: DIFF_FILES_GAP_PX,
+                  }}
+                >
+                  <DiffFileRow
+                    environmentId={environmentId}
+                    entry={entry}
+                    diffIdentity={diffIdentity}
+                    fileCount={files.length}
+                    collapsed={isCardCollapsed(entry)}
+                    presentation={presentation}
+                    ignoreWhitespace={ignoreWhitespace}
+                    isViewed={
+                      viewedRevisionByPath.get(entry.path) === entry.revision
+                    }
+                    isViewedDisabled={!isViewedLoaded}
+                    setViewed={setViewed}
+                    filePathRoot={filePathRoot}
+                    patchState={getPatchState(entry.path)}
+                    loadPath={loadPath}
+                    retry={retry}
+                    onOpenFileInEditor={onOpenFileInEditor}
+                    onOpenFilePreview={onOpenFilePreview}
+                    onRequestFileContents={onRequestFileContents}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -12,26 +12,23 @@ import type {
   UpdateThreadRequest,
 } from "@pult/server-contract";
 import { sdk } from "@/lib/sdk";
+import { asHttpError } from "@/lib/http-error";
 import type { LifecycleErrorOperation } from "@/lib/lifecycle-errors";
 import {
   applyThreadReadStateResult,
   applyThreadUpdateResult,
   beginArchiveThreadAndChildrenTransaction,
-  beginDeleteThreadTransaction,
   beginThreadReadStateTransaction,
   beginThreadMetadataTransaction,
   beginUnarchiveThreadTransaction,
   rollbackArchiveThreadsTransaction,
-  rollbackDeleteThreadTransaction,
   rollbackThreadListMutationTransaction,
   rollbackThreadReadStateTransaction,
   type ThreadReadStateTransaction,
   settleArchiveThreadsTransaction,
-  settleDeleteThreadTransaction,
   settleThreadListMembershipMutation,
   succeedThreadListMutationTransaction,
   type ArchiveThreadsTransaction,
-  type DeleteThreadTransaction,
   type ThreadListMutationTransaction,
 } from "../cache-owners/thread-state-cache-owner";
 import { coreThreadMutations } from "./thread-mutation-batcher";
@@ -233,35 +230,30 @@ export function useRestoreThreadEnvironment() {
   });
 }
 
-export function useDeleteThread() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    meta: {
-      errorMessage: "Failed to delete thread.",
-    },
+export function deleteThreadMutationOptions() {
+  return mutationOptions({
+    meta: { errorMessage: "Failed to schedule thread deletion." },
     mutationFn: async ({
       childThreadsConfirmed,
       id,
     }: DeleteThreadMutationRequest) => {
-      await sdk.threads.delete({ childThreadsConfirmed, threadId: id });
-    },
-    onMutate: async ({ id }): Promise<DeleteThreadTransaction> =>
-      beginDeleteThreadTransaction({ queryClient, threadId: id }),
-    onError: (_error, _variables, context) => {
-      rollbackDeleteThreadTransaction({
-        queryClient,
-        transaction: context,
-      });
-    },
-    onSettled: (_data, _error, variables, context) => {
-      settleDeleteThreadTransaction({
-        queryClient,
-        threadId: variables.id,
-        transaction: context,
-      });
+      try {
+        return await sdk.threads.scheduleDeletion({
+          childThreadsConfirmed,
+          threadId: id,
+        });
+      } catch (error) {
+        const response = asHttpError(error);
+        if (response && response.status < 500) throw error;
+        const pending = await sdk.threads.pendingDeletion({ threadId: id });
+        if (!pending) throw error;
+        return pending;
+      }
     },
   });
+}
+export function useDeleteThread() {
+  return useMutation(deleteThreadMutationOptions());
 }
 
 export function markThreadReadMutationOptions(

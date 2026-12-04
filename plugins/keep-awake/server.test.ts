@@ -1,3 +1,4 @@
+import { makeThreadListEntry } from "@pult/test-helpers/domain-fixtures";
 import type { BbPluginApi } from "@pult/plugin-sdk";
 import {
   createFakePluginHost,
@@ -48,24 +49,62 @@ function enabledInput(input: unknown): boolean {
   return enabled;
 }
 
+function workingAgents(
+  rows = [
+    makeThreadListEntry({
+      id: "sprout",
+      status: "active",
+      environmentHostId: "host-1",
+    }),
+    makeThreadListEntry({
+      id: "stem",
+      status: "active",
+      environmentHostId: "host-2",
+    }),
+  ],
+) {
+  return {
+    listRunning: async () =>
+      rows.map(({ id, environmentHostId }) => ({
+        id,
+        hostId: environmentHostId,
+      })),
+    list: async ({ threadIds }: { threadIds?: readonly string[] }) =>
+      rows.filter(({ id }) => threadIds?.includes(id)),
+  };
+}
+
 function lifecycleSubscriptions(): {
   emitHost(changes: HostChangedEvent["changes"]): void;
   emitReconnect(): void;
+  emitInteraction(): void;
   subscribe: BbPluginApi["sdk"]["subscribe"];
 } {
+  let threadCallback:
+    Extract<SdkSubscription, { event: "thread:changed" }>["callback"] | null =
+    null;
   let hostCallback: HostChangedSubscription["callback"] | null = null;
   let realtimeCallback: RealtimeConnectionSubscription["callback"] | null =
     null;
   const subscribe = (args: SdkSubscription): (() => void) => {
+    if (args.event === "thread:changed") threadCallback = args.callback;
     if (isHostChangedSubscription(args)) hostCallback = args.callback;
     if (isRealtimeConnectionSubscription(args))
       realtimeCallback = args.callback;
     return () => {
+      if (args.event === "thread:changed") threadCallback = null;
       if (isHostChangedSubscription(args)) hostCallback = null;
       if (isRealtimeConnectionSubscription(args)) realtimeCallback = null;
     };
   };
   return {
+    emitInteraction() {
+      threadCallback?.({
+        type: "changed",
+        entity: "thread",
+        changes: ["interactions-changed"],
+      });
+    },
     emitHost(changes) {
       hostCallback?.({
         type: "changed",
@@ -92,6 +131,7 @@ describe("builtin Keep Awake server entry", () => {
       pluginId: "keep-awake",
       sdk: {
         subscribe: subscriptions.subscribe,
+        threads: workingAgents(),
         hosts: {
           list: async () => [hostRecord("host-1"), hostRecord("host-2")],
         },
@@ -168,6 +208,76 @@ describe("builtin Keep Awake server entry", () => {
     await host.harness.dispose();
   });
 
+  it("отпускает сон при запросе ввода и снова удерживает при продолжении работы", async () => {
+    const rows = [
+      makeThreadListEntry({
+        id: "violet",
+        title: "Gather seeds",
+        status: "active",
+        environmentHostId: "host-1",
+      }),
+      makeThreadListEntry({
+        id: "alder",
+        status: "active",
+        environmentHostId: "host-2",
+      }),
+    ];
+    const subscriptions = lifecycleSubscriptions();
+    const host = createFakePluginHost({
+      pluginId: "keep-awake",
+      sdk: {
+        subscribe: subscriptions.subscribe,
+        threads: workingAgents(rows),
+        hosts: {
+          list: async () => [hostRecord("host-1"), hostRecord("host-2")],
+        },
+      },
+      experimental_callHostRpc: ({ input }) => ({
+        enabled: enabledInput(input),
+        supported: true,
+      }),
+    });
+    await host.pult.storage.kv.set("configuration", {
+      enabled: true,
+      selection: { mode: "selected", hostIds: ["host-1"] },
+    });
+    await plugin(host.pult);
+    const service = host.harness.runService("desired-state-reconciler");
+    try {
+      await vi.waitFor(async () =>
+        expect(await host.harness.callRpc("getActivity", null)).toEqual([
+          {
+            hostId: "host-1",
+            name: "host-1",
+            sleep: "prevented",
+            threads: [{ id: "violet", title: "Gather seeds" }],
+          },
+        ]),
+      );
+      rows[0]!.hasPendingInteraction = true;
+      subscriptions.emitInteraction();
+      await vi.waitFor(async () =>
+        expect(await host.harness.callRpc("getActivity", null)).toEqual([
+          { hostId: "host-1", name: "host-1", sleep: "allowed", threads: [] },
+        ]),
+      );
+      expect((await host.harness.runCli(["status"])).stdout).toContain(
+        "active threads: 0",
+      );
+      rows[0]!.hasPendingInteraction = false;
+      subscriptions.emitInteraction();
+      await vi.waitFor(async () =>
+        expect((await host.harness.runCli(["status"])).stdout).toContain(
+          "idle sleep prevented; active threads: 1",
+        ),
+      );
+    } finally {
+      service.controller.abort();
+      await service.done;
+      await host.harness.dispose();
+    }
+  });
+
   it("reconciles when a host connects after startup", async () => {
     const subscriptions = lifecycleSubscriptions();
     let status: HostResponse["status"] = "disconnected";
@@ -175,6 +285,7 @@ describe("builtin Keep Awake server entry", () => {
       pluginId: "keep-awake",
       sdk: {
         subscribe: subscriptions.subscribe,
+        threads: workingAgents(),
         hosts: { list: async () => [hostRecord("host-1", status)] },
       },
       experimental_callHostRpc: () => ({ enabled: true, supported: true }),
@@ -209,6 +320,7 @@ describe("builtin Keep Awake server entry", () => {
         pluginId: "keep-awake",
         sdk: {
           subscribe: subscriptions.subscribe,
+          threads: workingAgents(),
           hosts: { list: async () => [hostRecord("host-1")] },
         },
         experimental_callHostRpc: () => ({ enabled: true, supported: true }),
@@ -252,6 +364,7 @@ describe("builtin Keep Awake server entry", () => {
         pluginId: "keep-awake",
         sdk: {
           subscribe: subscriptions.subscribe,
+          threads: workingAgents(),
           hosts: { list: async () => [hostRecord("host-1")] },
         },
         experimental_callHostRpc: async () => {
@@ -328,6 +441,7 @@ describe("builtin Keep Awake server entry", () => {
       stdout: JSON.stringify({
         enabled: true,
         selection: { mode: "selected", hostIds: ["host-2"] },
+        activity: [],
       }),
     });
     await expect(host.harness.runCli(["disable"])).resolves.toMatchObject({

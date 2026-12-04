@@ -268,6 +268,7 @@ function useSidebarThreadRevealCore({
       expandThreadAncestors(
         threadIdsToExpand,
         threadId === step.navigationRevealId,
+        thread.isArchived,
       );
       revealEnvironmentIds(environmentIdsToExpand);
       if (expansion.machineKey) {

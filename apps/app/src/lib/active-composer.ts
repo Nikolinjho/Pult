@@ -18,6 +18,7 @@ export interface ActiveComposerCandidate {
   shell: () => Element | null;
   surface: AppNavigationSurfaceId | null;
   host: PluginComposerHost | null;
+  typeText(text: string): boolean;
 }
 
 const candidates = new Set<ActiveComposerCandidate>();

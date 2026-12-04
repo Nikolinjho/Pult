@@ -1,4 +1,6 @@
 import { useCallback } from "react";
+import { useSetAtom } from "jotai";
+import { closePanesForThreadsAtom } from "@/lib/split-layout/atoms";
 import { useNavigate } from "react-router-dom";
 import type {
   ChangedMessage,
@@ -10,7 +12,7 @@ import {
   destroyPersistedBrowserViewsForEnvironment,
   destroyPersistedBrowserViewsForThread,
 } from "@/components/secondary-panel/browserViewVisibilityCoordinator";
-import { getRootComposeRoutePath } from "@/lib/route-paths";
+import { getRootComposeRoutePath, getThreadRoutePath } from "@/lib/route-paths";
 import { getDesktopBrowserApi } from "@/lib/pult-desktop";
 import { useRouteState } from "../useRouteState";
 
@@ -48,6 +50,7 @@ function isDeletedEnvironmentMessage(
 
 export function useDeletedResourceRouteOwner(): DeletedResourceRouteChangeHandler {
   const navigate = useNavigate();
+  const closePanes = useSetAtom(closePanesForThreadsAtom);
   const { projectId: routeProjectId, threadId: routeThreadId } =
     useRouteState();
 
@@ -74,12 +77,17 @@ export function useDeletedResourceRouteOwner(): DeletedResourceRouteChangeHandle
         desktopBrowser: getDesktopBrowserApi(),
         threadId: deletedThreadId,
       });
+      const closed = closePanes([deletedThreadId]);
       if (routeThreadId !== deletedThreadId) {
         return;
       }
 
-      void navigate(getRootComposeRoutePath());
+      if (closed.focusedRoute)
+        void navigate(getThreadRoutePath(closed.focusedRoute), {
+          replace: true,
+        });
+      else void navigate(getRootComposeRoutePath());
     },
-    [navigate, routeProjectId, routeThreadId],
+    [closePanes, navigate, routeProjectId, routeThreadId],
   );
 }

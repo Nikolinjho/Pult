@@ -94,12 +94,13 @@ when a provider thread is started, resumed, or forked; they do not interrupt
 an active turn. These settings are separate from Pult's optional Memory plugin,
 an official plugin bundled with the app.
 
-Provider-native subagents can also be disabled on those provider pages: Codex
-loses its native multi-agent feature and Claude Code its native Agent, Task,
-ListAgents, and Workflow tools. Claude uses Pult child threads for authorized
+Codex delegates authorized tasks to Pult child threads by default. Each child
+shares the calling thread’s workspace and reports its result to that parent.
+Turn off **Disable provider subagents** to restore native Codex tools. Enabling
+this setting for Claude Code removes its native Agent, Task, ListAgents, and Workflow tools. Claude uses Pult child threads for authorized
 delegation, including a Subagent-Driven execution choice, without asking for
 permission again. Disabling native subagents alone does not authorize delegation.
-The preferences default off and apply
+The Claude Code preference defaults off. Both preferences apply
 when a provider thread is started, resumed, or forked; they do not modify the
 provider's global configuration.
 

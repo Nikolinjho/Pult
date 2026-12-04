@@ -189,6 +189,10 @@ export function ComposerRoot({
         shell: () => rootRef.current?.closest(APP_COMPOSER_SELECTOR) ?? null,
         surface,
         host: composerHost,
+        typeText: (text) => {
+          const editor = editorRef.current;
+          return editor.focus() && editor.insertAtCursor({ text, mentions: [] }, false);
+        },
       }),
     [composerHost, rootRef, surface],
   );

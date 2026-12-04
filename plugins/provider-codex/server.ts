@@ -1,16 +1,17 @@
 import { registerCodexAiService } from "./src/ai-service.js";
+import { registerDelegation } from "./src/delegation.js";
 import { registerAsyncQuestions } from "./src/async-questions.js";
 import { registerUsageSource } from "./src/usage-source.js";
 import type { BbPluginApi } from "@pult/plugin-sdk";
 import { codexExtensionKinds } from "./src/extension-kinds.js";
 import { CODEX_NATIVE_ROOTS_DECLARATION } from "./src/native-roots.js";
 
-export default function plugin(pult: BbPluginApi) {
+export default async function plugin(pult: BbPluginApi) {
   registerUsageSource(pult);
   registerCodexAiService(pult);
   registerAsyncQuestions(pult);
 
-  pult.settings.define({
+  const settings = pult.settings.define({
     memoryEnabled: {
       type: "boolean",
       label: "Codex memory",
@@ -22,10 +23,16 @@ export default function plugin(pult: BbPluginApi) {
       type: "boolean",
       label: "Disable provider subagents",
       description:
-        "Prevent Codex from starting native subagents so agents use Pult for delegation.",
-      default: false,
+        "Use child threads in Pult for delegated tasks. Turn off to use native Codex subagents.",
+      default: true,
     },
   });
+
+  let current = await settings.get();
+  settings.onChange((next) => {
+    current = next;
+  });
+  registerDelegation(pult, () => current.subagentsDisabled);
 
   pult.providers.register({
     id: "codex",
@@ -85,7 +92,7 @@ export default function plugin(pult: BbPluginApi) {
     deriveProviderOptions(context) {
       return {
         memoryEnabled: context.settings.memoryEnabled !== false,
-        providerSubagentsEnabled: context.settings.subagentsDisabled !== true,
+        providerSubagentsEnabled: context.settings.subagentsDisabled === false,
       };
     },
     extensionKinds: codexExtensionKinds,

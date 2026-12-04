@@ -1,4 +1,4 @@
-Stop your Mac from going to idle sleep while Pult runs long agent work. Enable the plugin once, and Pult keeps the selected machines awake for as long as the app is running.
+Keep selected macOS and Windows hosts awake while their agents are working.
 
 ## What you get
 
@@ -8,11 +8,11 @@ Stop your Mac from going to idle sleep while Pult runs long agent work. Enable t
 
 ## How it works
 
-The plugin runs on each selected host and holds an idle-sleep assertion while Pult is running. When Pult stops, the assertion stops with it. The display can still turn off. Closing the lid or choosing Sleep still puts the Mac to sleep.
+The plugin runs on each selected host and holds an idle-sleep assertion while a thread on that host is starting or executing work. The last thread finishing or pausing for user input releases the assertion. When Pult stops, the assertion stops with it. The display can still turn off. Closing the lid or choosing Sleep still puts the Mac to sleep.
 
 Use the settings page or the CLI to manage the plugin:
 
-- `pult keep-awake status` shows the current state and the host selection.
+- `pult keep-awake status` shows the configuration and the latest reported idle-sleep state and active thread count per selected host. Settings also list those threads.
 - `pult keep-awake enable` and `pult keep-awake disable` change the switch.
 - `pult keep-awake hosts all` selects every host. `pult keep-awake hosts` followed by one or more host ids selects specific hosts.
 

@@ -79,6 +79,7 @@ import {
   SIDEBAR_ROW_OPEN_IN_SPLIT_STATE_CLASS,
   SIDEBAR_ROW_SELECTED_STATE_CLASS,
   SIDEBAR_STATUS_GLYPH_BOX_CLASS,
+  SIDEBAR_SUCCESS_STATUS_DOT_CLASS,
   getSidebarThreadGroupLineLeft,
   getSidebarThreadRowPaddingLeft,
 } from "@/components/ui/sidebar-row-classes";
@@ -445,6 +446,12 @@ function ThreadRowComponent({
     hasUnsubmittedDraft: hasComposerDraft || hiddenChildrenHaveDraft,
     rowStatus: pluginThreadRowStatus,
   });
+  const showUnreadDot =
+    !isArchived &&
+    (thread.isUnread || hiddenThreads.some((child) => child.isUnread));
+  const onlyUnreadStatus =
+    trailingStatus.indicator === "unread-success" &&
+    trailingStatus.rowStatus === null;
   const splitIndicatorLabel = trailingStatus.label
     ? `${labelTitle} — open in split; ${trailingStatus.label}`
     : `${labelTitle} — open in split`;
@@ -616,6 +623,22 @@ function ThreadRowComponent({
                 "flex-1",
             )}
           >
+            {showUnreadDot ? (
+              <span
+                className="pointer-events-none absolute right-full mr-0.5 flex h-full items-center"
+                data-sidebar-unread=""
+              >
+                {onlyUnreadStatus ? (
+                  <ThreadStatusGlyph indicator="unread-success" />
+                ) : (
+                  <span
+                    className={SIDEBAR_SUCCESS_STATUS_DOT_CLASS}
+                    role="img"
+                    aria-label="Unread thread"
+                  />
+                )}
+              </span>
+            ) : null}
             {provider ? (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -791,7 +814,7 @@ function ThreadRowComponent({
                       isWorking={trailingStatus.isWorking}
                     />
                   </span>
-                ) : (
+                ) : onlyUnreadStatus ? null : (
                   <ThreadTrailingIndicator
                     status={trailingStatus}
                     hideIdleDraftLabel={

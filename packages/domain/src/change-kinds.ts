@@ -14,6 +14,7 @@ import {
 export const THREAD_CHANGE_KINDS = [
   "thread-created",
   "thread-deleted",
+  "deletion-schedule-changed",
   "events-appended",
   "history-rewritten",
   "history-compacted",

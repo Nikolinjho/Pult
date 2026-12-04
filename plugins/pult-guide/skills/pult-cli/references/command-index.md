@@ -180,6 +180,7 @@ Use `--selected-model <model-id>` to discover its reasoning choices and include 
 - `pult thread unpin`
 - `pult thread regenerate-title`
 - `pult thread delete`
+- `pult thread undo-delete`
 - `pult thread edit-message`
 - `pult thread tell`
 - `pult thread message`

@@ -1,6 +1,7 @@
 import { Command } from "commander";
 import { randomUUID } from "node:crypto";
 import {
+  THREAD_UNDO_DURATION_MS,
   threadVisibilitySchema,
   type PermissionMode,
   type ReasoningLevel,
@@ -83,6 +84,7 @@ interface ThreadRegenerateTitleCommandOptions {
 }
 
 interface ThreadDeleteCommandOptions {
+  withUndo?: boolean;
   confirmChildThreads?: boolean;
   yes?: boolean;
   json?: boolean;
@@ -453,6 +455,10 @@ export function registerActionsCommands(
       "--confirm-child-threads",
       "Confirm deleting a thread with child threads",
     )
+    .option(
+      "--with-undo",
+      `Allow ${THREAD_UNDO_DURATION_MS / 1000} seconds to undo deletion`,
+    )
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (id: string, opts: ThreadDeleteCommandOptions) => {
@@ -462,7 +468,7 @@ export function registerActionsCommands(
 
           if (!opts.yes) {
             const confirmed = await confirmDestructiveAction(
-              `Delete thread "${thread.title ?? thread.titleFallback ?? thread.id}" permanently? This cannot be undone.`,
+              `Delete thread "${thread.title ?? thread.titleFallback ?? thread.id}" ${opts.withUndo ? `with a ${THREAD_UNDO_DURATION_MS / 1000}-second undo window?` : "permanently? This cannot be undone."}`,
             );
             if (!confirmed) {
               console.log(`Thread ${id} deletion cancelled`);
@@ -470,16 +476,52 @@ export function registerActionsCommands(
             }
           }
 
-          await sdk.threads.delete({
+          const input = {
             threadId: id,
             childThreadsConfirmed: opts.confirmChildThreads === true,
-          });
+          };
+          if (opts.withUndo) {
+            const scheduled = await sdk.threads.scheduleDeletion(input);
+            if (outputJson(opts, { threadId: id, ...scheduled })) return;
+            console.log(
+              `Deletion scheduled. To undo, run pult thread undo-delete ${id} ${scheduled.requestId}`,
+            );
+            return;
+          }
+          await sdk.threads.delete(input);
         } catch (err: unknown) {
           throw prependErrorContext(`Failed to delete thread ${id}`, err);
         }
         if (outputJson(opts, { ok: true, threadId: id })) return;
         console.log(`Thread ${id} deleted`);
       }),
+    );
+
+  parent
+    .command("undo-delete <id> [request-id]")
+    .description("Cancel a scheduled thread deletion")
+    .option("--json", "Print machine-readable JSON output")
+    .action(
+      action(
+        async (
+          threadId: string,
+          requestId: string | undefined,
+          opts: { json?: boolean },
+        ) => {
+          const threads = createCliPultSdk(getUrl()).threads;
+          const receipt =
+            requestId ??
+            (await threads.pendingDeletion({ threadId }))?.requestId;
+          if (!receipt)
+            throw new Error(`No pending deletion for thread ${threadId}`);
+          const result = await threads.cancelDeletion({
+            threadId,
+            requestId: receipt,
+          });
+          if (outputJson(opts, result)) return;
+          console.log(`Cancelled deletion of thread ${threadId}`);
+        },
+      ),
     );
 
   parent

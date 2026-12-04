@@ -6,6 +6,11 @@ import {
   type BbPluginApi,
 } from "@pult/plugin-sdk";
 import { z } from "zod";
+import {
+  ACTIVITY_CHANGED,
+  activitySchema,
+  type KeepAwakeHostActivity,
+} from "./activity.js";
 import { keepAwakeHostContract } from "./contract.js";
 
 const RETRY_MIN_MS = 1_000;
@@ -49,6 +54,7 @@ const hostConfigurationSchema = z
   .strict();
 
 export const keepAwakeRpcContract = defineRpcContract({
+  getActivity: { input: z.null(), output: activitySchema },
   getConfiguration: {
     input: z.null(),
     output: hostConfigurationSchema,
@@ -82,7 +88,9 @@ function normalizeConfiguration(
   };
 }
 
-export default async function keepAwakePlugin(pult: BbPluginApi): Promise<void> {
+export default async function keepAwakePlugin(
+  pult: BbPluginApi,
+): Promise<void> {
   const host = pult.hosts.experimental_client({
     contract: keepAwakeHostContract,
   });
@@ -96,6 +104,14 @@ export default async function keepAwakePlugin(pult: BbPluginApi): Promise<void> 
   let configuration: KeepAwakeConfiguration = storedConfiguration.success
     ? normalizeConfiguration(storedConfiguration.data)
     : { enabled: false, selection: { mode: "all" } };
+
+  let activity: KeepAwakeHostActivity[] = [];
+
+  function publishActivity(next: KeepAwakeHostActivity[]) {
+    if (JSON.stringify(next) === JSON.stringify(activity)) return;
+    activity = next;
+    pult.realtime.publish(ACTIVITY_CHANGED, {});
+  }
 
   function requestReconcile(): void {
     reconcileRequested = true;
@@ -130,6 +146,7 @@ export default async function keepAwakePlugin(pult: BbPluginApi): Promise<void> 
 
   pult.rpc.register(keepAwakeRpcContract, {
     getConfiguration: readHostConfiguration,
+    getActivity: () => activity,
     async setConfiguration(next) {
       await saveConfiguration(next);
       return readHostConfiguration();
@@ -154,7 +171,7 @@ export default async function keepAwakePlugin(pult: BbPluginApi): Promise<void> 
       name: "keep-awake",
       summary: "Configure idle-sleep prevention",
       description:
-        "Keep Awake keeps every selected macOS or Windows host from idle-sleeping while Pult runs.",
+        "Keep Awake keeps every selected macOS or Windows host from idle-sleeping while agents are working on that host.",
       commands: {
         status: cliCommand({
           summary: "Show whether Keep Awake is enabled and which hosts it uses",
@@ -162,12 +179,12 @@ export default async function keepAwakePlugin(pult: BbPluginApi): Promise<void> 
           run: (input) => ({
             exitCode: 0,
             stdout: input.options.json
-              ? JSON.stringify(configuration)
+              ? JSON.stringify({ ...configuration, activity })
               : `${configuration.enabled ? "Enabled" : "Disabled"}\nHosts: ${
                   configuration.selection.mode === "all"
                     ? "all"
                     : configuration.selection.hostIds.join(", ")
-                }`,
+                }${activity.map((row) => `\n${row.name}: idle sleep ${row.sleep}; active threads: ${row.threads?.length ?? "unknown"}`).join("")}`,
           }),
         }),
         enable: cliCommand({
@@ -241,59 +258,136 @@ export default async function keepAwakePlugin(pult: BbPluginApi): Promise<void> 
     pult.log.warn(
       `Keep Awake host worker exited unexpectedly on host ${hostId}; retrying`,
     );
+    publishActivity(
+      activity.map((row) =>
+        row.hostId === hostId ? { ...row, sleep: "unknown" } : row,
+      ),
+    );
     requestRetry();
   });
+
+  async function workingThreads(
+    selected: ReadonlySet<string>,
+    signal: AbortSignal,
+  ) {
+    const byHost = new Map<string, { id: string; title: string }[]>();
+    if (!selected.size) return byHost;
+    const running = await pult.sdk.threads.listRunning({ signal });
+    const hostsByThread = new Map(
+      running.flatMap(({ id, hostId }) =>
+        hostId !== null && selected.has(hostId) ? [[id, hostId] as const] : [],
+      ),
+    );
+    const ids = [...hostsByThread.keys()];
+    for (let offset = 0; offset < ids.length; offset += 100) {
+      const threadIds = ids.slice(offset, offset + 100);
+      const entries = await pult.sdk.threads.list({
+        threadIds,
+        includeHidden: true,
+        limit: threadIds.length,
+        signal,
+      });
+      for (const entry of entries) {
+        const hostId = hostsByThread.get(entry.id);
+        if (
+          !hostId ||
+          entry.hasPendingInteraction ||
+          (entry.status !== "starting" && entry.status !== "active")
+        )
+          continue;
+        const batch = byHost.get(hostId) ?? [];
+        batch.push({
+          id: entry.id,
+          title: entry.title ?? entry.titleFallback ?? entry.id,
+        });
+        byHost.set(hostId, batch);
+      }
+    }
+    return byHost;
+  }
 
   async function reconcile(signal: AbortSignal): Promise<ReconcileOutcome> {
     try {
       const desiredConfiguration = configuration;
       const availableHosts = await pult.sdk.hosts.list();
-      const selectedHostIds = new Set(
-        desiredConfiguration.selection.mode === "selected"
-          ? desiredConfiguration.selection.hostIds
-          : [],
-      );
-      const outcomes = await Promise.all(
+      const selection = desiredConfiguration.selection;
+      const selected = new Set(
         availableHosts
-          .filter((availableHost) => availableHost.status === "connected")
-          .map(async (availableHost): Promise<ReconcileOutcome> => {
-            const desired =
+          .filter(
+            ({ id }) =>
               desiredConfiguration.enabled &&
-              (desiredConfiguration.selection.mode === "all" ||
-                selectedHostIds.has(availableHost.id));
-            try {
-              const actual = await host.call(
-                "setEnabled",
-                { enabled: desired },
-                { hostId: availableHost.id, signal },
-              );
-              if (!actual.supported) {
-                if (desired) {
-                  pult.log.warn(
-                    `Keep Awake is enabled but host ${availableHost.id} is not macOS or Windows`,
-                  );
-                }
-                return "settled";
-              }
-              if (actual.enabled !== desired) {
+              (selection.mode === "all" || selection.hostIds.includes(id)),
+          )
+          .map(({ id }) => id),
+      );
+      const working = await workingThreads(selected, signal);
+      const byHost = new Map<string, KeepAwakeHostActivity>();
+      const outcomes = await Promise.all(
+        availableHosts.map(async (availableHost): Promise<ReconcileOutcome> => {
+          const threads = working.get(availableHost.id) ?? [];
+          const desired = selected.has(availableHost.id) && threads.length > 0;
+          const report = (sleep: KeepAwakeHostActivity["sleep"]) => {
+            if (selected.has(availableHost.id))
+              byHost.set(availableHost.id, {
+                hostId: availableHost.id,
+                name: availableHost.name,
+                sleep,
+                threads,
+              });
+          };
+          if (availableHost.status !== "connected") {
+            report("offline");
+            return "settled";
+          }
+          try {
+            const actual = await host.call(
+              "setEnabled",
+              { enabled: desired },
+              { hostId: availableHost.id, signal },
+            );
+            report(
+              !actual.supported
+                ? "unsupported"
+                : actual.enabled
+                  ? "prevented"
+                  : "allowed",
+            );
+            if (!actual.supported) {
+              if (desired) {
                 pult.log.warn(
-                  `Keep Awake did not reach its configured state on host ${availableHost.id}; retrying`,
+                  `Keep Awake is enabled but host ${availableHost.id} is not macOS or Windows`,
                 );
-                return "retry";
               }
               return "settled";
-            } catch (error) {
-              if (signal.aborted) return "settled";
+            }
+            if (actual.enabled !== desired) {
               pult.log.warn(
-                `Could not reconcile Keep Awake on host ${availableHost.id}: ${errorMessage(error)}`,
+                `Keep Awake did not reach its configured state on host ${availableHost.id}; retrying`,
               );
               return "retry";
             }
-          }),
+            return "settled";
+          } catch (error) {
+            if (signal.aborted) return "settled";
+            report("unknown");
+            pult.log.warn(
+              `Could not reconcile Keep Awake on host ${availableHost.id}: ${errorMessage(error)}`,
+            );
+            return "retry";
+          }
+        }),
       );
+      if (!signal.aborted) {
+        publishActivity(
+          availableHosts.flatMap(({ id }) => byHost.get(id) ?? []),
+        );
+      }
       return outcomes.includes("retry") ? "retry" : "settled";
     } catch (error) {
       if (signal.aborted) return "settled";
+      publishActivity(
+        activity.map((row) => ({ ...row, sleep: "unknown", threads: null })),
+      );
       pult.log.warn(`Could not load Keep Awake state: ${errorMessage(error)}`);
       return "retry";
     }
@@ -335,10 +429,38 @@ export default async function keepAwakePlugin(pult: BbPluginApi): Promise<void> 
 
   pult.background.service("desired-state-reconciler", {
     async start(signal) {
+      const unsubscribeThread = pult.sdk.subscribe({
+        event: "thread:changed",
+        callback: (event) => {
+          if (
+            configuration.enabled &&
+            event.changes.some(
+              (change) =>
+                change === "status-changed" ||
+                change === "interactions-changed" ||
+                change === "archived-changed" ||
+                change === "title-changed" ||
+                change === "thread-deleted" ||
+                change === "environment-changed",
+            )
+          )
+            requestReconcile();
+        },
+      });
+      const healthCheck = setInterval(() => {
+        if (activity.some((row) => row.sleep === "prevented"))
+          requestReconcile();
+      }, 30_000);
       const unsubscribeHost = pult.sdk.subscribe({
         event: "host:changed",
         callback: (event) => {
-          if (event.changes.includes("host-connected")) requestReconcile();
+          if (
+            event.changes.some(
+              (change) =>
+                change === "host-connected" || change === "host-disconnected",
+            )
+          )
+            requestReconcile();
         },
       });
       const unsubscribeRealtime = pult.sdk.subscribe({
@@ -368,6 +490,8 @@ export default async function keepAwakePlugin(pult: BbPluginApi): Promise<void> 
           }
         }
       } finally {
+        clearInterval(healthCheck);
+        unsubscribeThread();
         unsubscribeRealtime();
         unsubscribeHost();
         wakeWaiter?.();

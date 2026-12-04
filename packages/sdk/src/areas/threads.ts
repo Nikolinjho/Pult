@@ -25,6 +25,8 @@ import type {
   EditMessageResponse,
   ForkThreadRequest,
   DeleteThreadRequest,
+  ScheduledThreadDeletion,
+  CancelThreadDeletionRequest,
   PromptHistoryResponse,
   QueuedMessageEditHoldResponse,
   SendQueuedMessageResponse,
@@ -637,6 +639,13 @@ export interface ThreadsArea {
     args: ThreadStatusArgs,
   ): Promise<ThreadDefaultExecutionOptionsResult>;
   delete(args: ThreadDeleteArgs): Promise<ThreadDeleteResult>;
+  pendingDeletion(
+    args: ThreadActionArgs,
+  ): Promise<ScheduledThreadDeletion | null>;
+  scheduleDeletion(args: ThreadDeleteArgs): Promise<ScheduledThreadDeletion>;
+  cancelDeletion(
+    args: CancelThreadDeletionRequest & { threadId: string },
+  ): Promise<OperationResponse>;
   editMessage(args: ThreadEditMessageArgs): Promise<ThreadEditMessageResult>;
   events: ThreadEventsArea;
   fork(args: ThreadForkArgs): Promise<ThreadForkResult>;
@@ -1361,6 +1370,30 @@ export function createThreadsArea(args: CreateSdkAreaArgs): ThreadsArea {
           json: {
             childThreadsConfirmed: input.childThreadsConfirmed,
           },
+        }),
+      );
+    },
+    async pendingDeletion({ threadId, signal }) {
+      return transport.readJson(
+        transport.api.v1.threads[":id"]["pending-deletion"].$get(
+          { param: { id: threadId } },
+          ...signalRequestArgs(signal),
+        ),
+      );
+    },
+    async scheduleDeletion({ threadId, ...json }) {
+      return transport.readJson(
+        transport.api.v1.threads[":id"]["schedule-deletion"].$post({
+          param: { id: threadId },
+          json,
+        }),
+      );
+    },
+    async cancelDeletion({ threadId, ...json }) {
+      return transport.readJson(
+        transport.api.v1.threads[":id"]["cancel-deletion"].$post({
+          param: { id: threadId },
+          json,
         }),
       );
     },

@@ -3,7 +3,7 @@ import {
   hasDiffFileFilters,
   type DiffFileFilters,
 } from "./diff-file-filters.js";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { Button } from "@pult/shared-ui/button";
 import { useMeasuredValue } from "@pult/shared-ui/hooks/use-measured-value";
 import {
@@ -22,8 +22,6 @@ import {
   DropdownMenuTrigger,
 } from "@pult/shared-ui/dropdown-menu";
 import { Icon } from "@pult/shared-ui/icon";
-import { usePointerCoarse } from "@pult/shared-ui/hooks/use-pointer-coarse";
-import { Input } from "@pult/shared-ui/input";
 import { Skeleton } from "@pult/shared-ui/skeleton";
 import {
   Tooltip,
@@ -44,7 +42,6 @@ import type {
 } from "./git-diff-view-preferences.js";
 import { cn } from "@pult/shared-ui/lib/utils";
 import type { GitDiffStats } from "@pult/shared-ui/git-diff/parsing";
-import { isNonImeKey } from "@/lib/ime-keyboard";
 
 const GIT_DIFF_SELECTOR_MENU_MIN_WIDTH = "20rem";
 
@@ -146,65 +143,6 @@ function GitDiffSelector({
   );
 }
 
-interface GitDiffFileFilterInputProps {
-  value: string;
-  onChange: (value: string | null) => void;
-}
-
-function GitDiffFileFilterInput({
-  value,
-  onChange,
-}: GitDiffFileFilterInputProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const isPointerCoarse = usePointerCoarse();
-
-  useEffect(() => {
-    if (!isPointerCoarse) {
-      inputRef.current?.focus();
-    }
-  }, [isPointerCoarse]);
-
-  return (
-    <div className="relative mt-2">
-      <span className="pointer-events-none absolute inset-y-0 left-2.25 flex w-8 items-center justify-center text-muted-foreground">
-        <Icon name="Filter" className="size-3.5" />
-      </span>
-      <Input
-        ref={inputRef}
-        aria-label="Filter changed files by path"
-        autoCapitalize="off"
-        autoCorrect="off"
-        spellCheck={false}
-        className={cn(
-          "h-8 rounded-lg border-border pl-12 pr-8 text-xs focus-visible:ring-0 max-md:pointer-coarse:h-10 max-md:pointer-coarse:text-base",
-        )}
-        placeholder="Filter files, e.g. *.md, docs/**, !*.test.ts"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        onKeyDown={(event) => {
-          if (isNonImeKey(event, "Escape")) {
-            event.preventDefault();
-            onChange(null);
-          }
-        }}
-      />
-      {value ? (
-        <button
-          type="button"
-          className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center text-muted-foreground hover:text-foreground"
-          aria-label="Clear file filter"
-          onClick={() => {
-            onChange("");
-            inputRef.current?.focus();
-          }}
-        >
-          <Icon name="X" className={COARSE_POINTER_COMPACT_ICON_SIZE_CLASS} />
-        </button>
-      ) : null}
-    </div>
-  );
-}
-
 interface GitDiffToolbarProps {
   selectionValue: string;
   selectionOptions: readonly GitDiffSelectionOption[];
@@ -216,16 +154,15 @@ interface GitDiffToolbarProps {
   totalFilesCount: number;
   isTruncated: boolean;
 
-  fileFilter: string | null;
+  fileFilter: string;
   filters: DiffFileFilters;
   onFiltersChange: (filters: DiffFileFilters) => void;
   extensionCounts: readonly (readonly [string, number])[];
-  onFileFilterChange: (value: string | null) => void;
+  onFileFilterChange: (value: string) => void;
 
-  areAllFilesCollapsed: boolean;
   isCollapseAllDisabled: boolean;
-  collapseAllDisabledReason: "No changes" | "No files match filter" | null;
-  onToggleAllCollapsed: () => void;
+  collapseAllDisabledReason: "No changes" | null;
+  onSetAllCollapsed: (collapsed: boolean) => void;
 
   displayMode: GitDiffDisplayMode;
   onDisplayModeChange: GitDiffDisplayModeChangeHandler;
@@ -261,10 +198,9 @@ export function GitDiffToolbar({
   onFiltersChange,
   extensionCounts,
   onFileFilterChange,
-  areAllFilesCollapsed,
   isCollapseAllDisabled,
   collapseAllDisabledReason,
-  onToggleAllCollapsed,
+  onSetAllCollapsed,
   displayMode,
   onDisplayModeChange,
   lineOverflowMode,
@@ -272,17 +208,13 @@ export function GitDiffToolbar({
   ignoreWhitespace,
   onIgnoreWhitespaceChange,
 }: GitDiffToolbarProps) {
-  const collapseAllLabel = areAllFilesCollapsed
-    ? "Expand all files"
-    : "Collapse all files";
   const rootRef = useRef<HTMLDivElement>(null!);
   const rootWidth = useMeasuredValue(rootRef, readContentBoxWidth, 0);
   const changeTally = { ...stats, lineStatsComplete: true };
   const completeSummary = formatChangeSummary(changeTally);
   const truncatedFilesLabel = `${stats.filesCount}+ file${stats.filesCount === 1 ? "" : "s"}`;
   const hasShownLineChanges = stats.insertions > 0 || stats.deletions > 0;
-  const isFiltering =
-    Boolean(fileFilter?.trim()) || hasDiffFileFilters(filters);
+  const isFiltering = Boolean(fileFilter.trim()) || hasDiffFileFilters(filters);
   const filteredFilesLabel = `${stats.filesCount} of ${totalFilesCount}${isTruncated ? "+" : ""} files`;
 
   return (
@@ -361,26 +293,6 @@ export function GitDiffToolbar({
             className="ml-auto flex min-w-0 shrink-0 items-center justify-end gap-1"
             data-testid="git-diff-toolbar-actions"
           >
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className={cn(
-                COARSE_POINTER_COMPACT_ICON_BUTTON_CLASS,
-                "text-muted-foreground",
-              )}
-              onClick={() =>
-                onFileFilterChange(fileFilter === null ? "" : null)
-              }
-              aria-label={
-                fileFilter === null
-                  ? "Search filenames"
-                  : "Close filename search"
-              }
-              aria-pressed={fileFilter !== null}
-            >
-              <Icon name="Search" />
-            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -462,7 +374,7 @@ export function GitDiffToolbar({
                   disabled={!isFiltering}
                   onSelect={() => {
                     onFiltersChange(DEFAULT_DIFF_FILE_FILTERS);
-                    onFileFilterChange(fileFilter === null ? null : "");
+                    onFileFilterChange("");
                   }}
                 >
                   Reset filters
@@ -470,42 +382,41 @@ export function GitDiffToolbar({
               </DropdownMenuContent>
             </DropdownMenu>
             <TooltipProvider delayDuration={300}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span
-                    className="inline-flex shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                    role={isCollapseAllDisabled ? "group" : undefined}
-                    aria-label={
-                      isCollapseAllDisabled
-                        ? (collapseAllDisabledReason ?? collapseAllLabel)
-                        : undefined
-                    }
-                    tabIndex={isCollapseAllDisabled ? 0 : undefined}
-                  >
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className={cn(
-                        COARSE_POINTER_COMPACT_ICON_BUTTON_CLASS,
-                        "text-muted-foreground",
-                      )}
-                      onClick={onToggleAllCollapsed}
-                      disabled={isCollapseAllDisabled}
-                      aria-label={collapseAllLabel}
-                    >
-                      {areAllFilesCollapsed ? (
-                        <Icon name="ChevronsDown" />
-                      ) : (
-                        <Icon name="ChevronsUp" />
-                      )}
-                    </Button>
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">
-                  {collapseAllDisabledReason ?? collapseAllLabel}
-                </TooltipContent>
-              </Tooltip>
+              {([true, false] as const).map((collapsed) => {
+                const label = collapsed
+                  ? "Collapse all files"
+                  : "Expand all files";
+                return (
+                  <Tooltip key={label}>
+                    <TooltipTrigger asChild>
+                      <span
+                        className="inline-flex shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        role={isCollapseAllDisabled ? "group" : undefined}
+                        aria-label={isCollapseAllDisabled ? label : undefined}
+                        tabIndex={isCollapseAllDisabled ? 0 : undefined}
+                      >
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className={cn(
+                            COARSE_POINTER_COMPACT_ICON_BUTTON_CLASS,
+                            "text-muted-foreground",
+                          )}
+                          onClick={() => onSetAllCollapsed(collapsed)}
+                          disabled={isCollapseAllDisabled}
+                          aria-label={label}
+                        >
+                          <Icon name={collapsed ? "Minimize2" : "Maximize2"} />
+                        </Button>
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">
+                      {collapseAllDisabledReason ?? label}
+                    </TooltipContent>
+                  </Tooltip>
+                );
+              })}
             </TooltipProvider>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -555,12 +466,6 @@ export function GitDiffToolbar({
           </div>
         </div>
       </div>
-      {fileFilter !== null ? (
-        <GitDiffFileFilterInput
-          value={fileFilter}
-          onChange={onFileFilterChange}
-        />
-      ) : null}
     </div>
   );
 }

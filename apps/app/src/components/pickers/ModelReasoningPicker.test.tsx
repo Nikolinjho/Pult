@@ -170,6 +170,7 @@ function ComposerShell({ children }: { children: ReactNode }) {
   useLayoutEffect(
     () =>
       registerActiveComposerCandidate({
+        typeText: () => false,
         shell: () => shellRef.current,
         surface: null,
         host: null,

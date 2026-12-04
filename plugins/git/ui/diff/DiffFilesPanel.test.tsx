@@ -28,7 +28,7 @@ import {
 import type { DiffPatchState } from "./diff-data.js";
 import { DiffFilesPanel } from "./DiffFilesPanel.js";
 import { makeDiffFileEntry } from "./diff-file-fixtures.js";
-import { useDiffFilesCollapseControls } from "./diffFilesStore.js";
+import { useSetDiffFilesCollapsed } from "./diffFilesStore.js";
 
 vi.mock("@tanstack/react-virtual", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -79,7 +79,10 @@ vi.mock("./DiffFileCard.js", () => ({
         disabled={isViewedDisabled}
         onChange={(event) => onViewedChange(event.target.checked)}
       />
-      <output aria-label={`Patch ${entry.path}`} data-status={patchState.status}>
+      <output
+        aria-label={`Patch ${entry.path}`}
+        data-status={patchState.status}
+      >
         {patchState.patch ?? patchState.error ?? ""}
       </output>
       <button aria-label={`Load ${entry.path}`} onClick={onLoadPatch} />
@@ -116,6 +119,7 @@ function renderPanel(
         files={next.files}
         filters={next.filters ?? DEFAULT_DIFF_FILE_FILTERS}
         fileFilter=""
+        onFileFilterChange={() => {}}
         initialPatches={next.initialPatches ?? []}
         presentation={{
           view: "unified",
@@ -177,12 +181,11 @@ const COLLAPSE_FILES = [
 ];
 
 function CollapseControls() {
-  const { toggleAllCollapsed } = useDiffFilesCollapseControls(
+  const setAllCollapsed = useSetDiffFilesCollapsed(
     "env-1:uncommitted",
     COLLAPSE_FILES,
-    2,
   );
-  return <button onClick={toggleAllCollapsed}>Toggle all</button>;
+  return <button onClick={() => setAllCollapsed(true)}>Collapse all</button>;
 }
 
 function availablePatches(keys: readonly string[]) {
@@ -203,15 +206,13 @@ it("shows Viewed only for files whose stored revision matches and marks the curr
     { path: "a.ts", revision: "rev-a" },
     { path: "b.ts", revision: "rev-b-old" },
   ];
-  const markViewed = vi.fn(
-    (input: { path: string; revision: string }) => {
-      viewed = [
-        ...viewed.filter((file) => file.path !== input.path),
-        { path: input.path, revision: input.revision },
-      ];
-      return { ok: true as const };
-    },
-  );
+  const markViewed = vi.fn((input: { path: string; revision: string }) => {
+    viewed = [
+      ...viewed.filter((file) => file.path !== input.path),
+      { path: input.path, revision: input.revision },
+    ];
+    return { ok: true as const };
+  });
   const clearViewed = vi.fn((input: { path?: string }) => {
     viewed = viewed.filter((file) => file.path !== input.path);
     return { ok: true as const };
@@ -289,7 +290,7 @@ it("shows Viewed only for files whose stored revision matches and marks the curr
   );
   expect(screen.queryByRole("checkbox", { name: "a.ts" })).toBeNull();
   rerenderPanel({ files: files("rev-b-edited") });
-  fireEvent.click(screen.getByRole("button", { name: "Toggle all" }));
+  fireEvent.click(screen.getByRole("button", { name: "Collapse all" }));
   const collapsedA = screen.getByRole("button", { name: "Toggle a.ts" });
   expect(collapsedA.getAttribute("aria-expanded")).toBe("false");
   fireEvent.click(screen.getByRole("checkbox", { name: "a.ts" }));
@@ -402,6 +403,7 @@ it("requests an edited file and a newly added file in one batch", async () => {
         files={current}
         filters={DEFAULT_DIFF_FILE_FILTERS}
         fileFilter=""
+        onFileFilterChange={() => {}}
         initialPatches={[]}
         presentation={{
           view: "unified",
@@ -472,9 +474,7 @@ it("shows a file's patch failure and retries it", async () => {
 
   available = true;
   fireEvent.click(screen.getByRole("button", { name: "Retry a.ts" }));
-  await waitFor(() =>
-    expect(patchOf("a.ts").textContent).toBe("patch:a.ts"),
-  );
+  await waitFor(() => expect(patchOf("a.ts").textContent).toBe("patch:a.ts"));
 });
 
 it("retries only the patch that failed", async () => {
@@ -523,6 +523,49 @@ it("retries only the patch that failed", async () => {
     [patchKey(files[1]!)],
   ]);
   expect(patchOf("a.ts").getAttribute("data-status")).toBe("error");
+});
+
+it("открывает выбранный файл из дерева и сохраняет отметку о просмотре", async () => {
+  const entry = makeDiffFileEntry({
+    path: "garden/seeds/row.ts",
+    revision: "leaf",
+  });
+  renderPanel(
+    { files: [entry] },
+    {
+      viewed: () => ({
+        files: [{ path: entry.path, revision: entry.revision }],
+      }),
+      patches: ({ keys }) => availablePatches(keys),
+    },
+  );
+
+  const folder = screen.getByRole("button", { name: "garden/seeds" });
+  const toggle = screen.getByRole("button", { name: `Toggle ${entry.path}` });
+  await waitFor(() =>
+    expect(toggle.getAttribute("aria-expanded")).toBe("false"),
+  );
+  fireEvent.click(folder);
+  expect(
+    screen.queryByRole("button", { name: `Show changes in ${entry.path}` }),
+  ).toBeNull();
+  fireEvent.click(folder);
+  const leaf = screen.getByRole("button", {
+    name: `Show changes in ${entry.path}`,
+  });
+  expect(leaf.textContent).toContain("row.ts");
+  fireEvent.click(leaf);
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  expect(
+    screen.getByRole<HTMLInputElement>("checkbox", { name: entry.path })
+      .checked,
+  ).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "File list" }));
+  expect(screen.queryByRole("button", { name: "garden/seeds" })).toBeNull();
+  expect(
+    screen.getByRole("button", { name: `Show changes in ${entry.path}` })
+      .textContent,
+  ).toContain(entry.path);
 });
 
 it("waits for the requested list before scrolling to an opened file", async () => {

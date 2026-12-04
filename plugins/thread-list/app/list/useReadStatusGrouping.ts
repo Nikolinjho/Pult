@@ -82,17 +82,28 @@ export function useReadStatusGrouping({
   );
   const collapsedThreadIds =
     groupedCollapsedThreadIds ?? preferredCollapsedThreadIds;
+  const togglePreferredThreadCollapsed = useCallback(
+    (id: string) =>
+      setCollapsedThreadIdList((current) => toggleId(current, id)),
+    [setCollapsedThreadIdList],
+  );
   const toggleThreadCollapsed = useCallback(
     (threadId: string) => {
       if (groupByReadStatus) {
         setExpandedWhileGrouped((current) => toggleId(current, threadId));
       } else {
-        setCollapsedThreadIdList((current) => toggleId(current, threadId));
+        togglePreferredThreadCollapsed(threadId);
       }
     },
-    [groupByReadStatus, setCollapsedThreadIdList, setExpandedWhileGrouped],
+    [
+      groupByReadStatus,
+      togglePreferredThreadCollapsed,
+      setExpandedWhileGrouped,
+    ],
   );
   return {
+    preferredCollapsedThreadIds,
+    togglePreferredThreadCollapsed,
     comparator: groupedComparator,
     collapsedThreadIds,
     toggleThreadCollapsed,
@@ -104,8 +115,12 @@ export function useExpandThreadAncestors() {
   const revealThreadIds = useSetAtom(revealThreadIdsAtom);
   const setExpandedWhileGrouped = useSetAtom(threadsExpandedWhileGroupedAtom);
   return useCallback(
-    (threadIds: ReadonlySet<string>, fromNavigation: boolean) => {
-      if (!groupByReadStatus) {
+    (
+      threadIds: ReadonlySet<string>,
+      fromNavigation: boolean,
+      archived: boolean,
+    ) => {
+      if (archived || !groupByReadStatus) {
         revealThreadIds(threadIds);
       } else if (fromNavigation) {
         setExpandedWhileGrouped((current) =>

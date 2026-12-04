@@ -23,6 +23,7 @@ import {
   type KeyboardCommandId,
   type AppShortcut,
 } from "@pult/domain";
+import { typeIntoActiveChat } from "@/lib/type-into-active-chat";
 import { usePluginCommandBindings } from "@/hooks/usePluginCommandBindings";
 import { useSystemConfig } from "@/hooks/queries/system-queries";
 import { getPultDesktopInfo } from "@/lib/pult-desktop";
@@ -410,7 +411,7 @@ export function AppCommandProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      handleKeyboardEvent(event);
+      if (!handleKeyboardEvent(event)) typeIntoActiveChat(event, hasOpenModal);
     };
     const handlePaneNavigation = (event: KeyboardEvent) => {
       if (

@@ -102,6 +102,11 @@ export const BUILTIN_PLUGINS = [
     defaultEnabled: true,
   },
   {
+    name: "local-servers",
+    pluginId: "pult--local-servers",
+    defaultEnabled: true,
+  },
+  {
     name: "keep-awake",
     pluginId: "keep-awake",
     defaultEnabled: true,

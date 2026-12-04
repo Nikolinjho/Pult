@@ -20,10 +20,20 @@ import {
   threadListQueryKey,
   threadQueryKey,
 } from "../queries/query-keys";
-import { updateThreadMutationOptions } from "./thread-state-mutations";
+import {
+  deleteThreadMutationOptions,
+  updateThreadMutationOptions,
+} from "./thread-state-mutations";
 
 vi.mock("@/lib/sdk", () => ({
-  sdk: { threads: { unpin: vi.fn(), update: vi.fn() } },
+  sdk: {
+    threads: {
+      unpin: vi.fn(),
+      update: vi.fn(),
+      scheduleDeletion: vi.fn(),
+      pendingDeletion: vi.fn(),
+    },
+  },
 }));
 
 function makeThreadWithRuntime(
@@ -89,6 +99,26 @@ afterEach(() => {
 });
 
 describe("thread state mutations", () => {
+  it("восстанавливает квитанцию по треду при потере ответа на удаление", async () => {
+    const receipt = { requestId: "saved-receipt", deleteAfter: 500 };
+    vi.mocked(sdk.threads.scheduleDeletion).mockRejectedValueOnce(
+      new TypeError("fetch failed"),
+    );
+    vi.mocked(sdk.threads.pendingDeletion).mockResolvedValueOnce(receipt);
+    const client = createAppQueryClient({ showMutationErrorToasts: false });
+    const mutation = new MutationObserver(
+      client,
+      deleteThreadMutationOptions(),
+    );
+    expect(
+      await mutation.mutate({ id: "branch", childThreadsConfirmed: true }),
+    ).toEqual(receipt);
+    expect(sdk.threads.pendingDeletion).toHaveBeenCalledWith({
+      threadId: "branch",
+    });
+    expect(sdk.threads.scheduleDeletion).toHaveBeenCalledOnce();
+  });
+
   it.each([
     ["title", "Old title", "New title"],
     ["sectionId", "sec_work", "sec_personal"],

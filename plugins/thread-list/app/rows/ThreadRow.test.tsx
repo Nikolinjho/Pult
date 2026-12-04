@@ -596,7 +596,9 @@ describe("ThreadRow", () => {
     fireEvent.keyDown(restore, { key: "Enter" });
     fireEvent.click(restore);
     await waitFor(() =>
-      expect(ran).toEqual([{ key: "pult--core/archive", threadId: "thr_test" }]),
+      expect(ran).toEqual([
+        { key: "pult--core/archive", threadId: "thr_test" },
+      ]),
     );
     expect(rowEvent).not.toHaveBeenCalled();
   });
@@ -1673,8 +1675,8 @@ describe("ThreadRow", () => {
     expect(renderedIndicators()).toEqual([]);
   });
 
-  it("shows unread success for an already-unread successful thread on initial load", () => {
-    renderThreadRow({
+  it("показывает непрочитанное слева от названия треда", () => {
+    const { container } = renderThreadRow({
       thread: createThread({
         status: "idle",
         lastReadAt: 1_000,
@@ -1682,7 +1684,27 @@ describe("ThreadRow", () => {
       }),
     });
 
+    expect(container.querySelector("[data-sidebar-unread]")).not.toBeNull();
+    expect(
+      container.querySelector("[data-sidebar-thread-trailing-indicator]"),
+    ).toBeNull();
     expect(renderedIndicators()).toEqual(["unread-success"]);
+  });
+
+  it("сохраняет значок работающего агента справа от непрочитанного треда", () => {
+    const { container } = renderThreadRow({
+      thread: createThread({
+        status: "active",
+        runtimeStatus: "active",
+        lastReadAt: 1,
+        latestAttentionAt: 2,
+      }),
+    });
+    expect(container.querySelector("[data-sidebar-unread]")).not.toBeNull();
+    expect(
+      statusGlyph().closest("[data-sidebar-thread-trailing-indicator]"),
+    ).not.toBeNull();
+    expect(renderedIndicators()).toEqual(["runtime"]);
   });
 
   it("switches directly from working to unread success after finishing", () => {

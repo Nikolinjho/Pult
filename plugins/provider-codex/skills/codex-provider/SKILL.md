@@ -5,6 +5,12 @@ description: "Diagnose Pult-specific Codex session controls, MCP elicitation and
 
 # Codex provider
 
+Authorized delegation uses `pult_spawn_child_thread` by default. Each call
+creates a child of the calling thread in the same workspace and returns its
+thread link. The CLI equivalent is `pult thread spawn --project <project-id>
+--parent-self --environment <environment-id> --prompt <task>`. To restore native
+Codex subagents, run `pult plugin config provider-codex set subagentsDisabled false`.
+
 The provider requires Codex CLI 0.136.0 or newer. On Codex 0.145.0 and newer,
 `Disable provider subagents` disables native subagent tools through
 `agents.enabled` and overrides `features.multi_agent_v2` to false for Pult

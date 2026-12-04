@@ -248,6 +248,50 @@ beforeEach(async () => {
   await registerComposerPlugin();
 });
 
+it("переносит первую русскую букву в редактор активной панели и сохраняет черновик", () => {
+  const { view, probes, editorIn } = renderWorkspace();
+  view.getByTestId("left").setAttribute("data-thread-window", "");
+  view.getByTestId("right").setAttribute("data-thread-window", "");
+  act(() => probes.focusSurface?.("right"));
+
+  const key = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Я" });
+  act(() => { document.body.dispatchEvent(key); });
+  expect(key.defaultPrevented).toBe(true);
+  expect(document.activeElement).toBe(editorIn("right"));
+  expect(editorIn("right").textContent).toBe("Я");
+  expect(editorIn("left").textContent).toBe("");
+
+  act(() => { editorIn("right").blur(); });
+  act(() => { document.body.dispatchEvent(new KeyboardEvent("keydown", { bubbles:true, cancelable:true, key:"ю" })); });
+  expect(editorIn("right").textContent).toBe("Яю");
+});
+
+it("оставляет текст в меню и других полях, а выделение доступным для комментария", () => {
+  const { view, editorIn } = renderWorkspace();
+  view.getByTestId("left").setAttribute("data-thread-window", "");
+  function press(target: HTMLElement) {
+    const key = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "б" });
+    act(() => { target.dispatchEvent(key); });
+    return key.defaultPrevented;
+  }
+  expect(press(view.getByRole("textbox", { name: "Palette" }))).toBe(false);
+  const overlay = view.getByText("Overlay");
+  overlay.setAttribute("aria-modal", "true");
+  expect(press(document.body)).toBe(false);
+  overlay.removeAttribute("aria-modal");
+  const selection = document.getSelection();
+  const range = document.createRange();
+  range.selectNodeContents(overlay);
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+  try {
+    expect(press(document.body)).toBe(false);
+    expect(editorIn("left").textContent).toBe("");
+  } finally {
+    selection?.removeAllRanges();
+  }
+});
+
 describe("the active composer", () => {
   it("is the caret composer, else the focused surface's primary, for the hook, context.composer and composer.focus alike", () => {
     const { view, editorIn, focus, pressFocusComposer, active } =

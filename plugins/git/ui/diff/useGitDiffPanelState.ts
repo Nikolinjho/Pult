@@ -30,9 +30,7 @@ export function useGitDiffPanelState({
 }: UseGitDiffPanelStateParams) {
   const [selectedGitDiffSelection, setSelectedGitDiffSelection] =
     useState<GitDiffSelectionValue>(null);
-  const [gitDiffFileFilter, setGitDiffFileFilter] = useState<string | null>(
-    null,
-  );
+  const [gitDiffFileFilter, setGitDiffFileFilter] = useState("");
 
   const gitDiffTarget = useMemo(
     () =>
@@ -42,13 +40,13 @@ export function useGitDiffPanelState({
 
   useEffect(() => {
     setSelectedGitDiffSelection(null);
-    setGitDiffFileFilter(null);
+    setGitDiffFileFilter("");
   }, [environmentId]);
 
   useEffect(() => {
     if (pendingScrollPath) {
       setSelectedGitDiffSelection(null);
-      setGitDiffFileFilter(null);
+      setGitDiffFileFilter("");
     }
   }, [pendingScrollPath, pendingSequence]);
 

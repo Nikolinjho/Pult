@@ -789,6 +789,24 @@ export const threadPluginMetadata = sqliteTable(
   (table) => [primaryKey({ columns: [table.threadId, table.pluginId] })],
 );
 
+export const pendingThreadDeletions = sqliteTable(
+  "pending_thread_deletions",
+  {
+    threadId: text("thread_id")
+      .primaryKey()
+      .references(() => threads.id, { onDelete: "cascade" }),
+    rootId: text("root_id")
+      .notNull()
+      .references(() => threads.id, { onDelete: "cascade" }),
+    requestId: text("request_id").notNull(),
+    deleteAfter: integer("delete_after").notNull(),
+  },
+  (table) => [
+    index("pending_thread_deletions_due_idx").on(table.deleteAfter),
+    index("pending_thread_deletions_request_idx").on(table.requestId),
+  ],
+);
+
 export const threadPurges = sqliteTable(
   "thread_purges",
   {

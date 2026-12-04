@@ -406,6 +406,10 @@ export const REALTIME_THREAD_CHANGE_REGISTRY = {
       dirtyActiveThreadListQueries,
     ],
   },
+  "deletion-schedule-changed": {
+    flush: "immediate",
+    dirty: [dirtyThreadListQueries],
+  },
   "archived-changed": {
     flush: "debounced",
     dirty: [

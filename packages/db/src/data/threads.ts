@@ -37,6 +37,7 @@ import {
   environments,
   events,
   pendingInteractions,
+  pendingThreadDeletions,
   projects,
   terminalSessions,
   threadPurges,
@@ -647,7 +648,7 @@ export function listActiveVisiblePinnedThreadRootsWithPendingInteractionState(
   db: DbConnection,
 ): ThreadWithPendingInteractionState[] {
   const pinnedThreads = threadWithPendingInteractionBaseQuery(db)
-    .where(liveThreads(pinnedThreadWhere()))
+    .where(liveThreads(pinnedThreadWhere(), notPendingDeletion))
     .orderBy(asc(threads.pinSortKey), asc(threads.id))
     .all()
     .map(toThreadWithPendingInteractionState);
@@ -734,6 +735,8 @@ export interface ThreadEnvironmentAssignmentRow {
   threadId: string;
 }
 
+const notPendingDeletion = sql`NOT EXISTS (SELECT 1 FROM ${pendingThreadDeletions} WHERE ${pendingThreadDeletions.threadId} = ${threads.id})`;
+
 function buildListThreadsFilters(options: ListThreadsOptions) {
   return [
     options.projectId ? eq(threads.projectId, options.projectId) : undefined,
@@ -746,6 +749,7 @@ function buildListThreadsFilters(options: ListThreadsOptions) {
       : inArray(threads.id, [...options.threadIds]),
     options.sectionId ? eq(threads.sectionId, options.sectionId) : undefined,
     options.unsectioned ? isNull(threads.sectionId) : undefined,
+    notPendingDeletion,
     nonDeletedThreads(),
     options.includeHidden ? undefined : eq(threads.visibility, "visible"),
     options.parentThreadId
@@ -1043,6 +1047,7 @@ function listThreadSearchMatchRows(
   )`;
   const groupPages = [0, 1].map((archived) => {
     const inGroup = sql`t.deleted_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM ${pendingThreadDeletions} WHERE ${pendingThreadDeletions.threadId} = t.id)
       AND t.visibility = 'visible'
       AND (t.archived_at IS NOT NULL) = ${sql.raw(String(archived))}`;
     const walk = (walkArgs: {

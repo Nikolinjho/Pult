@@ -1,4 +1,4 @@
-import type { Thread } from "@pult/domain";
+import { THREAD_UNDO_DURATION_MS, type Thread } from "@pult/domain";
 import {
   ConfirmDeleteDialog,
   ConfirmDeleteDialogContent,
@@ -73,7 +73,8 @@ export function ThreadDeleteDialogContent<
               will be deleted too.{" "}
             </>
           ) : null}
-          This action cannot be undone.
+          You have {THREAD_UNDO_DURATION_MS / 1000} seconds to undo before
+          deletion begins.
         </>
       }
       confirmLabel={`Delete ${label}`}

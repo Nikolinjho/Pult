@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import {
   definePluginApp,
   useRpc,
+  useRealtime,
+  useRealtimeConnectionState,
   type StandardSchemaV1InferOutput,
 } from "@pult/plugin-sdk/app";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
+import { ACTIVITY_CHANGED, type KeepAwakeHostActivity } from "./activity.js";
 import type { keepAwakeRpcContract } from "./server.js";
 
 type ConfigurationView = StandardSchemaV1InferOutput<
@@ -23,6 +26,85 @@ function persistedConfiguration(
   view: ConfigurationView,
 ): PersistedConfiguration {
   return { enabled: view.enabled, selection: view.selection };
+}
+
+const sleepLabels = {
+  prevented: "Idle sleep prevented",
+  allowed: "Idle sleep allowed",
+  unsupported: "Idle-sleep prevention unavailable",
+  offline: "Offline",
+  unknown: "Sleep status unavailable",
+} as const;
+
+function KeepAwakeActivity({ view }: { view: ConfigurationView }) {
+  const connection = useRealtimeConnectionState();
+  const rpc = useRpc<typeof keepAwakeRpcContract>();
+  const [revision, setRevision] = useState(0);
+  const [rows, setRows] = useState<KeepAwakeHostActivity[]>([]);
+  const [failed, setFailed] = useState(false);
+  useRealtime(ACTIVITY_CHANGED, () => setRevision((value) => value + 1));
+  useEffect(() => {
+    if (connection !== "connected") return;
+    let current = true;
+    void rpc.call("getActivity").then(
+      (result) => {
+        if (!current) return;
+        setRows(result);
+        setFailed(false);
+      },
+      () => {
+        if (current) setFailed(true);
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [connection, revision, rpc]);
+
+  const hosts = new Map(view.hosts.map((host) => [host.id, host.name]));
+  for (const row of rows) hosts.set(row.hostId, row.name);
+
+  return (
+    <div className="space-y-2" aria-live="polite">
+      {[...hosts].map(([id, name]) => {
+        if (
+          view.selection.mode === "selected" &&
+          !view.selection.hostIds.includes(id)
+        )
+          return null;
+        const row = rows.find((item) => item.hostId === id);
+        const unavailable = failed || connection !== "connected";
+        const state = unavailable ? "unknown" : row?.sleep;
+        return (
+          <section
+            key={id}
+            className="rounded-md border border-border px-3 py-2"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <strong className="text-sm font-medium">{name}</strong>
+              {row?.threads && !unavailable ? (
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  Active threads: {row.threads.length}
+                </span>
+              ) : null}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {state ? sleepLabels[state] : "Checking sleep status…"}
+            </p>
+            {row?.threads?.length && !unavailable ? (
+              <ul className="mt-1 text-xs">
+                {row.threads.map((thread) => (
+                  <li className="truncate" key={thread.id}>
+                    {thread.title}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
+        );
+      })}
+    </div>
+  );
 }
 
 function KeepAwakeSettings() {
@@ -148,8 +230,9 @@ function KeepAwakeSettings() {
             Prevent idle sleep
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            Keep selected Macs awake while Pult is running. Closing the lid or
-            choosing Sleep still sleeps the Mac.
+            Prevent idle sleep while an agent works on a selected host. When
+            every thread finishes or waits for input, idle sleep is allowed. The
+            display can turn off.
           </p>
         </div>
         <Switch
@@ -167,7 +250,7 @@ function KeepAwakeSettings() {
           <div className="border-t border-border/60 pt-4">
             <h3 className="text-sm font-medium text-foreground">Hosts</h3>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              Choose which Macs to keep awake.
+              Choose which hosts to keep awake.
             </p>
             <RadioGroup
               className="mt-2 gap-1"
@@ -214,7 +297,7 @@ function KeepAwakeSettings() {
                     Specific hosts
                   </span>
                   <span className="block text-xs text-muted-foreground">
-                    Choose individual Macs below.
+                    Choose individual hosts below.
                   </span>
                 </span>
               </label>
@@ -264,6 +347,7 @@ function KeepAwakeSettings() {
         </>
       ) : null}
 
+      {view.enabled ? <KeepAwakeActivity view={view} /> : null}
       <div className="flex min-h-5 justify-end" aria-live="polite">
         {error !== null ? (
           <span className="text-xs text-destructive" role="alert">

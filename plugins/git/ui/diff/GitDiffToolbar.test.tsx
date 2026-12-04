@@ -27,12 +27,11 @@ function renderToolbar(
         extensionCounts={[]}
         onFiltersChange={() => undefined}
         filters={DEFAULT_DIFF_FILE_FILTERS}
-        fileFilter={null}
+        fileFilter=""
         onFileFilterChange={() => undefined}
-        areAllFilesCollapsed={false}
         isCollapseAllDisabled
         collapseAllDisabledReason={isStatsLoading ? null : "No changes"}
-        onToggleAllCollapsed={() => undefined}
+        onSetAllCollapsed={() => undefined}
         displayMode="unified"
         onDisplayModeChange={() => undefined}
         lineOverflowMode="scroll"
@@ -46,8 +45,8 @@ function renderToolbar(
 }
 
 it("keeps the disabled action name while skeletons report loading", async () => {
-  const onToggleAllCollapsed = vi.fn();
-  renderToolbar(true, { onToggleAllCollapsed });
+  const onSetAllCollapsed = vi.fn();
+  renderToolbar(true, { onSetAllCollapsed });
 
   expect(screen.queryByText("No changes")).toBeNull();
   expect(screen.getByRole("status", { name: "Loading changes" })).toBeTruthy();
@@ -62,7 +61,7 @@ it("keeps the disabled action name while skeletons report loading", async () => 
   expect(document.activeElement).toBe(trigger);
   fireEvent.click(trigger);
   fireEvent.click(button);
-  expect(onToggleAllCollapsed).not.toHaveBeenCalled();
+  expect(onSetAllCollapsed).not.toHaveBeenCalled();
 });
 
 it("reports no changes once an empty file list has loaded", () => {
@@ -72,14 +71,14 @@ it("reports no changes once an empty file list has loaded", () => {
   expect(screen.queryByRole("status", { name: "Loading changes" })).toBeNull();
 });
 
-it.each(["No changes", "No files match filter"] as const)(
+it.each(["No changes"] as const)(
   "explains %s on hover and keyboard focus without activating the disabled button",
   async (collapseAllDisabledReason) => {
-    const onToggleAllCollapsed = vi.fn();
-    renderToolbar(false, { collapseAllDisabledReason, onToggleAllCollapsed });
+    const onSetAllCollapsed = vi.fn();
+    renderToolbar(false, { collapseAllDisabledReason, onSetAllCollapsed });
     const button = screen.getByRole("button", { name: "Collapse all files" });
     const trigger = screen.getByRole("group", {
-      name: collapseAllDisabledReason,
+      name: "Collapse all files",
     });
 
     expect(button.hasAttribute("disabled")).toBe(true);
@@ -90,7 +89,7 @@ it.each(["No changes", "No files match filter"] as const)(
     );
     fireEvent.click(trigger);
     fireEvent.click(button);
-    expect(onToggleAllCollapsed).not.toHaveBeenCalled();
+    expect(onSetAllCollapsed).not.toHaveBeenCalled();
 
     trigger.focus();
     expect(document.activeElement).toBe(trigger);
@@ -98,17 +97,16 @@ it.each(["No changes", "No files match filter"] as const)(
 );
 
 it.each([
-  { areAllFilesCollapsed: false, label: "Collapse all files" },
-  { areAllFilesCollapsed: true, label: "Expand all files" },
+  { collapsed: true, label: "Collapse all files" },
+  { collapsed: false, label: "Expand all files" },
 ])(
-  "keeps the enabled $label action and tooltip",
-  async ({ areAllFilesCollapsed, label }) => {
-    const onToggleAllCollapsed = vi.fn();
+  "кнопка $label задаёт своё состояние независимо от остальных файлов",
+  async ({ collapsed, label }) => {
+    const onSetAllCollapsed = vi.fn();
     renderToolbar(false, {
-      areAllFilesCollapsed,
       isCollapseAllDisabled: false,
       collapseAllDisabledReason: null,
-      onToggleAllCollapsed,
+      onSetAllCollapsed,
     });
     const button = screen.getByRole("button", { name: label });
 
@@ -116,6 +114,6 @@ it.each([
     fireEvent.pointerMove(button, { pointerType: "mouse" });
     expect((await screen.findByRole("tooltip")).textContent).toBe(label);
     fireEvent.click(button);
-    expect(onToggleAllCollapsed).toHaveBeenCalledOnce();
+    expect(onSetAllCollapsed).toHaveBeenCalledWith(collapsed);
   },
 );

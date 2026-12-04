@@ -1,3 +1,4 @@
+import { scheduledThreadDeletionSweep } from "../threads/thread-deletion.js";
 import {
   threadPruningSweep,
   THREAD_PRUNING_SWEEP_LIMITS,
@@ -721,6 +722,13 @@ export const PERIODIC_SWEEP_JOBS: readonly PeriodicSweepJob[] = [
     name: "archived-thread-teardown",
     background: false,
     sweep: archivedThreadTeardownSweep,
+  },
+  {
+    cadenceMs: 0,
+    category: "orphan-cleanup",
+    name: "scheduled-thread-deletion",
+    background: false,
+    sweep: scheduledThreadDeletionSweep,
   },
   {
     cadenceMs: 0,

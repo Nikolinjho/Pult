@@ -335,7 +335,9 @@ general-settings API still accepts and returns `showUnhandledProviderEvents` as
 a deprecated alias of `showDiagnosticEvents`, and an existing value is
 preserved; when a read-modify-write payload contains conflicting values, the one
 changed from the saved setting wins. Codex memory and native subagents live on
-the Codex provider plugin; Claude Code's options are under
+the Codex provider plugin. Its `subagentsDisabled` setting defaults to `true`,
+routing authorized delegation to Pult child threads in the caller’s workspace.
+Set it to `false` to enable native Codex subagents. Claude Code's options are under
 [Claude Code provider](#claude-code-provider).
 
 **Composer keys.** The prompt box uses plain-text editing; Markdown delimiters
@@ -1397,7 +1399,7 @@ other item, or disable the plugin again to remove it.
 ### Keep Awake
 
 The builtin Keep Awake plugin prevents idle system sleep on selected macOS and
-Windows hosts while Pult runs; on macOS it runs
+Windows hosts while agents on that host are starting or working. It releases the assertion when all threads finish or wait for user input. Both Settings and the status command show the reported sleep state and active threads. On macOS the plugin runs
 `/usr/bin/caffeinate -i -w <worker-pid>`. Closing the lid or choosing Sleep
 still sleeps the machine. Its settings are an enable switch and an
 all-or-selected host list, set on its autosaving plugin page or with

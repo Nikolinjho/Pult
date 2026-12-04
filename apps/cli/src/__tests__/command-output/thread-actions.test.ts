@@ -328,6 +328,39 @@ describe("pult thread action command output", () => {
     );
   });
 
+  it("возвращает идентификатор отложенного удаления и принимает его для отмены", async () => {
+    const schedule = vi.fn(async () => ({
+      requestId: "receipt",
+      deleteAfter: 7_000,
+    }));
+    const cancel = vi.fn(async () => ({ ok: true, progress: "complete" }));
+    stubServerApi({
+      "v1.threads.:id.$get": stubArchivedThread("branch", 1),
+      "v1.threads.:id.schedule-deletion.$post": schedule,
+      "v1.threads.:id.pending-deletion.$get": vi.fn(async () => ({
+        requestId: "receipt",
+        deleteAfter: 30_000,
+      })),
+      "v1.threads.:id.cancel-deletion.$post": cancel,
+    });
+    await runCommand(
+      ["thread", "delete", "branch", "--with-undo", "--yes", "--json"],
+      register,
+    );
+    expect(schedule).toHaveBeenCalledWith({
+      param: { id: "branch" },
+      json: { childThreadsConfirmed: false },
+    });
+    expect(collectLogLines(vi.mocked(console.log)).join("\n")).toContain(
+      "receipt",
+    );
+    await runCommand(["thread", "undo-delete", "branch"], register);
+    expect(cancel).toHaveBeenCalledWith({
+      param: { id: "branch" },
+      json: { requestId: "receipt" },
+    });
+  });
+
   it("pult thread delete prompts before deleting", async () => {
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-delete-1",

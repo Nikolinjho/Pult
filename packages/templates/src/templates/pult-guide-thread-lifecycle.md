@@ -85,7 +85,7 @@ Lifecycle:
 
   Archive is not a hard stop: for 30 seconds a running turn and the thread's
   terminals keep going, and unarchiving within that window leaves everything in
-  place. Use `thread stop` to end a run now.
+  place. The app shows Undo for 7 seconds. Use `thread stop` to end a run now.
 
   `thread stop` preserves the thread history, metadata, environment, and future
   resume behavior. It stops active work and releases an idle agent runtime (Pult
@@ -124,6 +124,20 @@ Lifecycle:
 
   pult thread delete <id>                    Delete permanently
     --yes                                  Skip confirmation
+
+    --with-undo                            Schedule deletion after 7 seconds
+  pult thread undo-delete <id> [request-id] Cancel a scheduled deletion
+
+  Omit the request ID to undo the thread’s current pending deletion. SDK
+  `threads.pendingDeletion({threadId})` retrieves its receipt following a lost
+  response or a restart.
+
+  The app and SDK `threads.scheduleDeletion` use the same undo window. The
+  server returns a request ID and deadline and keeps the deletion scheduled
+  across restarts. Call `threads.cancelDeletion({ threadId, requestId })`
+  before the deadline. Files, terminals and conversations stay available
+  throughout the window. If new descendants join the tree, the server skips
+  the deletion to protect them.
 
   Deleting a thread permanently deletes its sidebar children and lifecycle
   dependents recursively, including hidden and archived descendants. This also

@@ -35,6 +35,10 @@
     "category": "agents-and-providers",
     "screenshots": []
   },
+  "local-servers": {
+    "category": "utilities",
+    "screenshots": []
+  },
   "keep-awake": {
     "category": "utilities",
     "screenshots": []

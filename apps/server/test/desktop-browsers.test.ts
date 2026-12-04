@@ -17,6 +17,7 @@ import {
 import { z } from "zod";
 import { describe, expect, it, vi } from "vitest";
 import { revokeThreadDesktopBrowserControl } from "../src/services/desktop-browsers.js";
+import { scheduledThreadDeletionSweep } from "../src/services/threads/thread-deletion.js";
 import { onDaemonSocketMessage } from "../src/ws/daemon-protocol.js";
 import {
   registerHostRpcResponder,
@@ -776,6 +777,57 @@ describe("desktop browser public API", () => {
           ({ command }) => command.type === "desktop.browser.open_connection",
         ),
       ).toBe(false);
+    });
+  });
+
+  it("сохраняет управление вкладкой при отмене удаления и отзывает его после удаления", async () => {
+    await withBrowserTest(async (test, harness) => {
+      const lease = await test.acquire();
+      const request = (action: string, payload: object) =>
+        harness.app.request(
+          `/api/v1/threads/${test.scope.threadId}/${action}`,
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(payload),
+          },
+        );
+      const schedule = async () => {
+        const response = await request("schedule-deletion", {
+          childThreadsConfirmed: true,
+        });
+        expect(response.status).toBe(200);
+        return z
+          .object({ requestId: z.string(), deleteAfter: z.number() })
+          .parse(await response.json());
+      };
+      const releases = () =>
+        test.responder.requests.filter(
+          ({ command }) =>
+            command.type === "desktop.browser.release_control" &&
+            command.leaseId === lease.leaseId,
+        );
+      test.change({}, [test.tab()]);
+      const tabs = test.stored();
+      expect(tabs).toHaveLength(1);
+      const pending = await schedule();
+      expect(
+        (await request("cancel-deletion", { requestId: pending.requestId }))
+          .status,
+      ).toBe(200);
+      expect(test.stored()).toEqual(tabs);
+      expect(
+        (await test.post("connection", test.leaseRequest(lease.leaseId)))
+          .status,
+      ).toBe(200);
+      expect(releases()).toHaveLength(0);
+
+      const next = await schedule();
+      await scheduledThreadDeletionSweep(harness.deps, next.deleteAfter).run(
+        harness.deps,
+        next.deleteAfter,
+      );
+      await vi.waitFor(() => expect(releases()).toHaveLength(1));
     });
   });
 

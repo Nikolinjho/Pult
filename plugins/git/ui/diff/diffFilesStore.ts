@@ -1,9 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 import type { GitDiffStats } from "@pult/shared-ui/git-diff/parsing";
 import type { DiffFileEntry } from "../../contract.js";
-import {
-  GIT_DIFF_AUTO_COLLAPSE_FILE_THRESHOLD,
-} from "./gitDiffPanelHelpers.js";
+import { GIT_DIFF_AUTO_COLLAPSE_FILE_THRESHOLD } from "./gitDiffPanelHelpers.js";
 
 export function summarizeDiffFileEntries(
   files: readonly DiffFileEntry[],
@@ -95,52 +93,25 @@ export function resolveCardCollapsed(
   );
 }
 
-interface DiffFilesCollapseControls {
-  areAllCollapsed: boolean;
-  toggleAllCollapsed: () => void;
-  hasFiles: boolean;
-}
-
-export function useDiffFilesCollapseControls(
+export function useSetDiffFilesCollapsed(
   diffIdentity: string,
   files: readonly DiffFileEntry[],
-  fileCount: number,
-): DiffFilesCollapseControls {
-  const areAllCollapsed = useSyncExternalStore(
-    subscribe,
-    () =>
-      files.length > 0 &&
-      files.every((entry) =>
-        resolveCardCollapsed(
-          readDiffFileCardState(diffIdentity, entry.path),
-          entry,
-          fileCount,
-        ),
-      ),
+) {
+  return useCallback(
+    (collapsed: boolean) => {
+      const updates: [string, DiffFileCardUiState][] = [];
+      for (const entry of files) {
+        const current =
+          readDiffFileCardState(diffIdentity, entry.path) ??
+          resolveDiffFileCardInitialState({ entry, fileCount: files.length });
+        if (current.collapsed !== collapsed) {
+          updates.push([entry.path, { ...current, collapsed }]);
+        }
+      }
+      writeDiffFileCardStates(diffIdentity, updates);
+    },
+    [diffIdentity, files],
   );
-
-  const toggleAllCollapsed = useCallback(() => {
-    const collapsed = !areAllCollapsed;
-    const updates: [string, DiffFileCardUiState][] = [];
-    for (const entry of files) {
-      const current = readDiffFileCardState(diffIdentity, entry.path);
-      if (current?.collapsed === collapsed) continue;
-      updates.push([
-        entry.path,
-        {
-          ...(current ?? resolveDiffFileCardInitialState({ entry, fileCount })),
-          collapsed,
-        },
-      ]);
-    }
-    writeDiffFileCardStates(diffIdentity, updates);
-  }, [areAllCollapsed, diffIdentity, fileCount, files]);
-
-  return {
-    areAllCollapsed,
-    toggleAllCollapsed,
-    hasFiles: files.length > 0,
-  };
 }
 
 export function clearDiffFileCardStates(activeDiffIdentity: string): void {

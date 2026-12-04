@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { useBrowserDimmingModal } from "@pult/shared-ui/hooks/use-browser-dimming-modal";
 import type { Action, ExternalToast } from "sonner";
 import { Button } from "@pult/shared-ui/button";
 import { Icon, type IconName } from "@pult/shared-ui/icon";
@@ -46,6 +47,7 @@ export interface AppToastOptions extends Pick<
   action?: Action;
   cancel?: Action;
   countdown?: boolean;
+  countdownUntil?: number;
   description?: ReactNode;
 }
 
@@ -53,6 +55,7 @@ interface AppToastContentProps {
   action?: Action;
   cancel?: Action;
   countdownMs?: number | undefined;
+  countdownUntil?: number | undefined;
   description?: ReactNode;
   dismissible?: boolean;
   id?: number | string;
@@ -109,6 +112,27 @@ function dismissToast(id: number | string | undefined): void {
     return;
   }
   dismissSonnerToast(id);
+}
+
+function RemainingSeconds({ deadline }: { deadline: number }) {
+  const remaining = () =>
+    Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  const [seconds, setSeconds] = useState(remaining);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const update = () => {
+      const ms = deadline - Date.now();
+      setSeconds(Math.max(0, Math.ceil(ms / 1000)));
+      if (ms > 0) timer = setTimeout(update, ms % 1000 || 1000);
+    };
+    update();
+    return () => clearTimeout(timer);
+  }, [deadline]);
+  return (
+    <span aria-hidden="true" className="tabular-nums">
+      {seconds}s
+    </span>
+  );
 }
 
 function AppToastActionButton({
@@ -189,11 +213,13 @@ function AppToastOverflowText({
 function AppToastCountdown({
   cardRef,
   duration,
+  deadline,
   id,
   onDismiss,
 }: {
   cardRef: RefObject<HTMLDivElement | null>;
   duration: number;
+  deadline: number | undefined;
   id: number | string | undefined;
   onDismiss: (() => void) | undefined;
 }) {
@@ -213,6 +239,16 @@ function AppToastCountdown({
       [{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }],
       { duration, fill: "forwards" },
     );
+    if (deadline !== undefined) {
+      if (animation)
+        animation.currentTime = Math.max(0, duration - (deadline - Date.now()));
+      const timer = setTimeout(expire, Math.max(0, deadline - Date.now()));
+      return () => {
+        controller.abort();
+        clearTimeout(timer);
+        animation?.cancel();
+      };
+    }
     if (animation) void animation.finished.then(expire, () => {});
     const clock: {
       remaining: number;
@@ -255,7 +291,7 @@ function AppToastCountdown({
       stopClock();
       animation?.cancel();
     };
-  }, [cardRef, duration, id, onDismiss]);
+  }, [cardRef, deadline, duration, id, onDismiss]);
 
   return (
     <div
@@ -277,6 +313,7 @@ export function AppToastContent({
   action,
   cancel,
   countdownMs,
+  countdownUntil,
   description,
   dismissible = true,
   id,
@@ -286,6 +323,7 @@ export function AppToastContent({
   tone,
 }: AppToastContentProps) {
   const cardRef = useRef<HTMLDivElement>(null);
+  useBrowserDimmingModal(countdownUntil !== undefined);
   const hasActions = action !== undefined || cancel !== undefined;
   const showNotification = () => {
     dismissToast(id);
@@ -294,7 +332,23 @@ export function AppToastContent({
   const actions = hasActions ? (
     <>
       {action ? (
-        <AppToastActionButton action={action} id={id} priority="primary" />
+        <AppToastActionButton
+          action={
+            countdownUntil === undefined
+              ? action
+              : {
+                  ...action,
+                  label: (
+                    <>
+                      {action.label}{" "}
+                      <RemainingSeconds deadline={countdownUntil} />
+                    </>
+                  ),
+                }
+          }
+          id={id}
+          priority="primary"
+        />
       ) : null}
       {cancel ? (
         <AppToastActionButton action={cancel} id={id} priority="secondary" />
@@ -364,6 +418,7 @@ export function AppToastContent({
         <AppToastCountdown
           cardRef={cardRef}
           duration={countdownMs}
+          deadline={countdownUntil}
           id={id}
           onDismiss={onDismiss}
         />
@@ -384,6 +439,7 @@ function showAppToast({
     cancel,
     className,
     countdown,
+    countdownUntil,
     description,
     dismissible = true,
     duration,
@@ -392,7 +448,9 @@ function showAppToast({
   const nextDuration =
     duration ?? (tone === "loading" ? Infinity : DEFAULT_TOAST_DURATION);
   const countdownMs =
-    countdown && Number.isFinite(nextDuration) ? nextDuration : undefined;
+    (countdown || countdownUntil !== undefined) && Number.isFinite(nextDuration)
+      ? nextDuration
+      : undefined;
   const notificationId =
     tone === "loading"
       ? null
@@ -416,6 +474,7 @@ function showAppToast({
             action={action}
             cancel={cancel}
             countdownMs={countdownMs}
+            countdownUntil={countdownUntil}
             description={description}
             dismissible={dismissible}
             id={id}

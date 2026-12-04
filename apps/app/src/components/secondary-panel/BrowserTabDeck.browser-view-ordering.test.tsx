@@ -23,6 +23,7 @@ import {
 } from "@/test/pult-desktop-test-utils";
 import { POINTER_COARSE_QUERY } from "@pult/shared-ui/hooks/use-pointer-coarse";
 import { sdk } from "@/lib/sdk";
+import { AppToastContent } from "@/components/ui/app-toast";
 import { BrowserTabDeck } from "./BrowserTabDeck";
 import { BrowserTabLifecycleObserver } from "./BrowserTabLifecycleObserver";
 import {
@@ -246,6 +247,42 @@ describe("BrowserTabDeck native browser first-show ordering", () => {
       configurable: true,
       value: originalGetBoundingClientRect,
     });
+  });
+
+  it("скрывает нативную вкладку на время отмены удаления и затем показывает её без перезагрузки", async () => {
+    const {
+      api,
+      visibility,
+      visibilityWithoutFocus,
+      attachments,
+      detachments,
+    } = createRecordingBrowserApi();
+    installDesktopBrowser(api);
+    renderBrowserDeck({ canShowNativeBrowserView: true });
+    await waitFor(() =>
+      expect(visibilityWithoutFocus.at(-1)).toMatchObject({ visible: true }),
+    );
+
+    const toast = render(
+      <AppToastContent
+        title="Pending deletion"
+        tone="success"
+        countdownUntil={Date.now() + 7000}
+        action={{ label: "Undo", onClick: () => toast.unmount() }}
+      />,
+    );
+    await waitFor(() =>
+      expect(visibility.at(-1)).toMatchObject({ visible: false }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Undo/ }));
+
+    await waitFor(() =>
+      expect(
+        visibilityWithoutFocus.filter(({ visible }) => visible),
+      ).toHaveLength(2),
+    );
+    expect(attachments).toHaveLength(1);
+    expect(detachments).toEqual([]);
   });
 
   const desktopTarget = {

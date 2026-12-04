@@ -1,0 +1,98 @@
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createInterface } from "node:readline";
+import { expect, it } from "vitest";
+import { discover, stopServer } from "./processes.js";
+
+it.skipIf(!["darwin", "linux"].includes(process.platform)).each([
+  {
+    source: "workspace",
+    env: {},
+    label: "запрашивает подтверждение для внешнего процесса",
+  },
+  {
+    source: "thread",
+    env: { PULT_THREAD_ID: "harbor-thread" },
+    label: "находит сервер агента",
+  },
+  {
+    source: "thread",
+    env: { PULT_TERMINAL_SESSION_ID: "harbor-shell" },
+    label: "находит сервер терминала треда",
+  },
+  {
+    source: "other",
+    env: { PULT_THREAD_ID: "somebody-else" },
+    label: "скрывает процесс другого треда",
+  },
+])(
+  "$label и проверяет освобождение порта",
+  async ({ source, env }) => {
+    const workspace = await mkdtemp(join(tmpdir(), "harbor-listener-"));
+    const child = spawn(
+      process.execPath,
+      [
+        "-e",
+        "const s=require('node:net').createServer();s.listen(0,'127.0.0.1',()=>console.log(s.address().port));",
+        "PULT_THREAD_ID=harbor-thread",
+      ],
+      { cwd: workspace, env, stdio: ["ignore", "pipe", "pipe"] },
+    );
+    const exit = once(child, "exit");
+    const scope = {
+      threadId: "harbor-thread",
+      terminalIds: ["harbor-shell"],
+      path: workspace,
+    };
+    try {
+      const [line] = await once(
+        createInterface({ input: child.stdout }),
+        "line",
+      );
+      const rows = await discover(scope);
+      const row = rows.find(
+        (row) => row.pid === child.pid && row.port === Number(line),
+      );
+      if (source === "other") {
+        expect(row).toBeUndefined();
+        return;
+      }
+      expect(row?.source).toBe(source);
+      if (!row) throw new Error("Missing test listener");
+      await expect(
+        stopServer({
+          ...scope,
+          identity: "0".repeat(64),
+          confirmExternal: true,
+        }),
+      ).rejects.toThrow("listener changed");
+      if (source === "workspace")
+        await expect(
+          stopServer({
+            ...scope,
+            identity: row.identity,
+            confirmExternal: false,
+          }),
+        ).rejects.toThrow("Confirm stopping");
+      await expect(
+        stopServer({
+          ...scope,
+          identity: row.identity,
+          confirmExternal: source === "workspace",
+        }),
+      ).resolves.toEqual({ stopped: true });
+      await exit;
+      expect(
+        (await discover(scope)).some((item) => item.identity === row.identity),
+      ).toBe(false);
+    } finally {
+      if (child.exitCode === null && child.signalCode === null) child.kill();
+      await exit;
+      await rm(workspace, { recursive: true, force: true });
+    }
+  },
+  30_000,
+);

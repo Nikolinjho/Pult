@@ -822,6 +822,18 @@ export type ThreadChildSummaryResponse = z.infer<
   typeof threadChildSummaryResponseSchema
 >;
 
+export interface ScheduledThreadDeletion {
+  requestId: string;
+  deleteAfter: number;
+}
+
+export const cancelThreadDeletionRequestSchema = z.object({
+  requestId: z.string().min(1),
+});
+export type CancelThreadDeletionRequest = z.infer<
+  typeof cancelThreadDeletionRequestSchema
+>;
+
 export const deleteThreadRequestSchema = z.object({
   childThreadsConfirmed: z.boolean(),
 });

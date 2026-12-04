@@ -18,7 +18,7 @@ import {
   closePanesForThreadsAtom,
   type ClosePanesForThreadsResult,
 } from "@/lib/split-layout/atoms";
-import type { Thread } from "@pult/domain";
+import { THREAD_UNDO_DURATION_MS, type Thread } from "@pult/domain";
 import {
   useArchiveThreadAndChildren,
   useDeleteThread,
@@ -48,10 +48,8 @@ import type {
 } from "@/components/dialogs/ThreadArchiveDialog";
 import { defineSplit } from "@/lib/define-split";
 import { ArchivedThreadToastDescription } from "@/components/thread/ArchivedThreadToastDescription";
-import { destroyPersistedBrowserViewsForThread } from "@/components/secondary-panel/browserViewVisibilityCoordinator";
 import { getThreadReadToggleAction } from "@pult/client-core";
 import { getRootComposeRoutePath, getThreadRoutePath } from "@/lib/route-paths";
-import { getDesktopBrowserApi } from "@/lib/pult-desktop";
 import { useRouteNavigate } from "@/components/ui/app-route-anchor";
 import { lookupCachedThread, resolveThread } from "@/lib/cached-thread";
 import { CORE_THREAD_ACTIONS } from "@/lib/thread-actions/core-thread-actions";
@@ -134,8 +132,6 @@ const ThreadArchiveDialog = defineSplit<
 function describeThreadCount(count: number): string {
   return count === 1 ? "1 thread" : `${count} threads`;
 }
-
-const ARCHIVE_UNDO_TOAST_DURATION_MS = 20_000;
 
 async function restoreArchivedThreads(
   flightThreadId: string | null,
@@ -367,38 +363,128 @@ export function ThreadActionsProvider({
 
   const performDeleteThreads = useCallback(
     async (request: DeleteDialogRequest) => {
-      const results = await Promise.allSettled(
-        request.roots.map((root) =>
-          deleteMutateAsync({ id: root.id, childThreadsConfirmed: true }),
-        ),
-      );
-      const removedThreadIds = request.roots.flatMap((root, index) =>
-        results[index]?.status === "fulfilled"
-          ? [root.id, ...(request.cascadeThreadIdsByRootId.get(root.id) ?? [])]
-          : [],
-      );
-      if (removedThreadIds.length > 0) closeDeleteDialog();
-      for (const threadId of removedThreadIds) {
-        destroyPersistedBrowserViewsForThread({
-          desktopBrowser: getDesktopBrowserApi(),
+      type Receipt = Awaited<ReturnType<typeof deleteMutateAsync>> & {
+        threadId: string;
+      };
+      const undoBatches = new Set<() => Promise<void>>();
+      let undoRequested = false;
+      let ready: Receipt[] = [];
+      let dialogClosed = false;
+      const presentReady = () => {
+        const scheduled = ready;
+        ready = [];
+        const count = scheduled.reduce(
+          (total, { threadId }) =>
+            total +
+            1 +
+            (request.cascadeThreadIdsByRootId.get(threadId)?.length ?? 0),
+          0,
+        );
+        const deleteAfter = Math.min(
+          ...scheduled.map((row) => row.deleteAfter),
+        );
+        const duration = deleteAfter - Date.now();
+        if (duration <= 0) return;
+        const affectedIds = scheduled.flatMap(({ threadId }) => [
           threadId,
-        });
-      }
-      if (removedThreadIds.length === 0) return;
-      syncNavigationAfterClose(closePanesForThreads(removedThreadIds), () => {
-        const viewed = viewedThreadIdRef.current;
-        if (viewed !== undefined && removedThreadIds.includes(viewed)) {
-          navigate(getRootComposeRoutePath());
+          ...(request.cascadeThreadIdsByRootId.get(threadId) ?? []),
+        ]);
+        const viewedId = viewedThreadIdRef.current;
+        const previousRoute = viewedRouteRef.current;
+        const displacedRoot = scheduled.find(
+          ({ threadId }) =>
+            threadId === viewedId ||
+            (viewedId !== undefined &&
+              request.cascadeThreadIdsByRootId.get(threadId)?.includes(viewedId)),
+        );
+        const closed = closePanesForThreads(affectedIds);
+        const destination = displacedRoot
+          ? closed.focusedRoute
+            ? getThreadRoutePath(closed.focusedRoute)
+            : getRootComposeRoutePath()
+          : null;
+        if (destination !== null) {
+          viewedRouteRef.current = destination;
+          navigate(destination, { replace: true });
         }
-      });
+        let remaining = scheduled;
+        let cancelling = false;
+        const cancelBatch = async () => {
+          if (cancelling || Date.now() >= deleteAfter) return;
+          cancelling = true;
+          const results = await Promise.allSettled(
+            remaining.map(async ({ threadId, requestId }) =>
+              sdk.threads.cancelDeletion({ threadId, requestId }),
+            ),
+          );
+          cancelling = false;
+          const restoredViewed = remaining.some(
+            (receipt, index) =>
+              receipt === displacedRoot && results[index]?.status === "fulfilled",
+          );
+          if (
+            restoredViewed &&
+            destination !== null &&
+            viewedRouteRef.current === destination
+          ) {
+            viewedRouteRef.current = previousRoute;
+            navigate(previousRoute);
+          }
+          remaining = remaining.filter(
+            (_, index) => results[index]?.status === "rejected",
+          );
+          const failure = results.find((result) => result.status === "rejected");
+          if (failure) {
+            showMutationErrorToast({
+              error: failure.reason,
+              fallbackMessage:
+                "Undo failed for part of the selection. Try Undo again.",
+            });
+            return;
+          }
+          window.clearTimeout(expiry);
+          appToast.dismiss(toastId);
+          undoBatches.delete(cancelBatch);
+        };
+        const toastId = appToast.success(
+          `Deletion scheduled for ${describeThreadCount(count)}`,
+          {
+            description: "You can undo this before deletion begins.",
+            countdownUntil: deleteAfter,
+            duration: THREAD_UNDO_DURATION_MS,
+            action: {
+              label: "Undo",
+              onClick: (event) => {
+                event.preventDefault();
+                undoRequested = true;
+                for (const cancel of undoBatches) void cancel();
+              },
+            },
+          },
+        );
+        undoBatches.add(cancelBatch);
+        const expiry = window.setTimeout(() => {
+          undoBatches.delete(cancelBatch);
+          appToast.dismiss(toastId);
+        }, duration);
+        if (undoRequested) void cancelBatch();
+      };
+      await Promise.allSettled(
+        request.roots.map(async (root) => {
+          const receipt = await deleteMutateAsync({
+            id: root.id,
+            childThreadsConfirmed: true,
+          });
+          if (!dialogClosed) {
+            closeDeleteDialog();
+            dialogClosed = true;
+          }
+          ready.push({ threadId: root.id, ...receipt });
+          if (ready.length === 1) queueMicrotask(presentReady);
+        }),
+      );
     },
-    [
-      closeDeleteDialog,
-      closePanesForThreads,
-      deleteMutateAsync,
-      navigate,
-      syncNavigationAfterClose,
-    ],
+    [closeDeleteDialog, closePanesForThreads, deleteMutateAsync, navigate],
   );
 
   const planAndRequestDeleteThreads = useCallback(
@@ -517,7 +603,7 @@ export function ThreadActionsProvider({
             },
           },
           countdown: true,
-          duration: ARCHIVE_UNDO_TOAST_DURATION_MS,
+          duration: THREAD_UNDO_DURATION_MS,
           id: toastId,
         },
       );

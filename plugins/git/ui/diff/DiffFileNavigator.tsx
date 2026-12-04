@@ -1,0 +1,227 @@
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { DiffStatsTally } from "@pult/shared-ui/diff-stats-tally";
+import { Button } from "@pult/shared-ui/button";
+import { Icon } from "@pult/shared-ui/icon";
+import { Input } from "@pult/shared-ui/input";
+import { cn } from "@pult/shared-ui/lib/utils";
+import type { DiffFileEntry } from "../../contract.js";
+import { diffFileExtension } from "./diff-file-filters.js";
+
+interface Folder {
+  path: string;
+  folders: Map<string, Folder>;
+  files: DiffFileEntry[];
+}
+
+function groupFiles(files: readonly DiffFileEntry[]) {
+  const root: Folder = { path: "", folders: new Map(), files: [] };
+  for (const file of files) {
+    const parts = file.path.split("/");
+    let folder = root;
+    for (const part of parts.slice(0, -1)) {
+      let child = folder.folders.get(part);
+      if (!child) {
+        const path = folder.path ? `${folder.path}/${part}` : part;
+        child = { path, folders: new Map(), files: [] };
+        folder.folders.set(part, child);
+      }
+      folder = child;
+    }
+    folder.files.push(file);
+  }
+  return root;
+}
+
+interface NavigatorProps {
+  files: readonly DiffFileEntry[];
+  activePath: string | null;
+  viewedRevisionByPath: ReadonlyMap<string, string>;
+  onSelect: (entry: DiffFileEntry) => void;
+  fileFilter: string;
+  onFileFilterChange: (value: string) => void;
+}
+
+export function DiffFileNavigator({
+  files,
+  activePath,
+  viewedRevisionByPath,
+  onSelect,
+  fileFilter,
+  onFileFilterChange,
+}: NavigatorProps) {
+  const [flat, setFlat] = useState(false);
+  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
+  const filterRef = useRef<HTMLInputElement>(null);
+  const root = useMemo(() => groupFiles(files), [files]);
+
+  function fileRow(file: DiffFileEntry) {
+    const name = flat
+      ? file.path
+      : file.path.slice(file.path.lastIndexOf("/") + 1);
+    const extension = diffFileExtension(file.path).slice(1);
+    return (
+      <li key={file.path}>
+        <button
+          type="button"
+          className={cn(
+            "flex w-full items-center gap-1.5 rounded px-1.5 py-1 text-left hover:bg-accent",
+            activePath === file.path && "bg-accent font-medium",
+          )}
+          aria-current={activePath === file.path ? "location" : undefined}
+          aria-label={`Show changes in ${file.path}`}
+          title={file.path}
+          onClick={() => onSelect(file)}
+        >
+          {extension && extension.length <= 4 ? (
+            <span
+              aria-hidden="true"
+              className="w-5 shrink-0 truncate text-center font-mono text-2xs font-medium uppercase text-primary"
+            >
+              {extension}
+            </span>
+          ) : (
+            <Icon
+              name="File"
+              className="mx-0.5 size-4 shrink-0 text-muted-foreground"
+            />
+          )}
+          <span className="min-w-0 flex-1 truncate">{name}</span>
+          <DiffStatsTally
+            insertions={file.additions}
+            deletions={file.deletions}
+            className="shrink-0 text-2xs tabular-nums"
+          />
+          {viewedRevisionByPath.get(file.path) === file.revision ? (
+            <span title="Viewed">
+              <Icon name="Check" className="size-3 text-muted-foreground" />
+            </span>
+          ) : null}
+        </button>
+      </li>
+    );
+  }
+
+  function folderRows(parent: Folder): ReactNode {
+    return (
+      <>
+        {[...parent.folders.values()].map((child) => {
+          let folder = child;
+          while (folder.files.length === 0 && folder.folders.size === 1) {
+            const next = folder.folders.values().next().value;
+            if (!next) break;
+            folder = next;
+          }
+          const label = folder.path.slice(
+            parent.path ? parent.path.length + 1 : 0,
+          );
+          const expanded = !closed.has(folder.path);
+          return (
+            <li key={folder.path}>
+              <button
+                type="button"
+                className="flex w-full items-center gap-1.5 rounded px-1.5 py-1 text-left hover:bg-accent"
+                aria-expanded={expanded}
+                title={folder.path}
+                onClick={() =>
+                  setClosed((previous) => {
+                    const next = new Set(previous);
+                    if (next.has(folder.path)) next.delete(folder.path);
+                    else next.add(folder.path);
+                    return next;
+                  })
+                }
+              >
+                <Icon
+                  name={expanded ? "FolderOpen" : "Folder"}
+                  className="size-4 shrink-0 text-muted-foreground"
+                />
+                <span className="truncate">{label}</span>
+              </button>
+              {expanded ? (
+                <ul className="ml-3 border-l border-border pl-1">
+                  {folderRows(folder)}
+                </ul>
+              ) : null}
+            </li>
+          );
+        })}
+        {parent.files.map(fileRow)}
+      </>
+    );
+  }
+
+  return (
+    <nav
+      aria-label="Changed files"
+      className="flex max-h-48 min-h-0 shrink-0 flex-col gap-1.5 border-b border-border p-2 text-xs @min-[540px]:w-[30%] @min-[540px]:min-w-40 @min-[540px]:max-w-72 @min-[540px]:max-h-full @min-[540px]:border-r @min-[540px]:border-b-0"
+    >
+      <div className="flex items-center gap-1 px-1">
+        <span className="mr-auto font-medium">
+          Files <span className="text-muted-foreground">{files.length}</span>
+        </span>
+        {([true, false] as const).map((list) => (
+          <Button
+            key={String(list)}
+            type="button"
+            variant={list === flat ? "secondary" : "ghost"}
+            size="icon"
+            className="size-7"
+            aria-label={list ? "File list" : "Folder tree"}
+            aria-pressed={list === flat}
+            onClick={() => setFlat(list)}
+          >
+            <Icon name={list ? "ListView" : "FolderGit"} className="size-3.5" />
+          </Button>
+        ))}
+      </div>
+      <div className="relative">
+        <Input
+          ref={filterRef}
+          type="search"
+          aria-label="Filter changed files by path"
+          placeholder="Find files, e.g. *.md"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          value={fileFilter}
+          className="h-8 pr-7 text-xs pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden"
+          onChange={(event) => {
+            setClosed(new Set());
+            onFileFilterChange(event.target.value);
+          }}
+          onKeyDown={(event) => {
+            if (!event.nativeEvent.isComposing && event.key === "Escape")
+              onFileFilterChange("");
+          }}
+        />
+        {fileFilter ? (
+          <button
+            type="button"
+            aria-label="Clear file filter"
+            className="absolute inset-y-0 right-1 px-1 text-muted-foreground"
+            onClick={() => {
+              onFileFilterChange("");
+              filterRef.current?.focus();
+            }}
+          >
+            <Icon name="X" className="size-3.5" />
+          </button>
+        ) : null}
+      </div>
+      <ul className="min-h-0 overflow-auto">
+        {flat ? files.map(fileRow) : folderRows(root)}
+      </ul>
+      {files.length ? (
+        <span className="shrink-0 border-t border-border pt-1.5 pl-1 text-2xs tabular-nums text-muted-foreground">
+          Viewed{" "}
+          {
+            files.filter(
+              (file) => viewedRevisionByPath.get(file.path) === file.revision,
+            ).length
+          }{" "}
+          of {files.length}
+        </span>
+      ) : null}
+    </nav>
+  );
+}

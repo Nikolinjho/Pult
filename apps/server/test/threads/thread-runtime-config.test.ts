@@ -772,7 +772,7 @@ describe("thread runtime config", () => {
       const codex = await build("codex");
       expect(codex.options.providerOptions).toEqual({
         memoryEnabled: true,
-        providerSubagentsEnabled: true,
+        providerSubagentsEnabled: false,
       });
       expect(codex.options.promptMode).toBeUndefined();
       expect(codex.options).not.toHaveProperty("memoryEnabled");

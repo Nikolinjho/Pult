@@ -122,7 +122,7 @@ Each bundled plugin documents its commands and behavior in its own skill.
   `pult instructions get`, `pult instructions set <text...>`, and
   `pult instructions clear`.
 - Keep Awake (builtin): prevents idle sleep on selected macOS and Windows
-  hosts while Pult runs; closing the lid still sleeps.
+  hosts while agents work. Threads waiting for input allow idle sleep. The status command reports the sleep state and active thread count for each selected host.
   `pult keep-awake status|enable|disable [--json]`, `pult keep-awake hosts all`,
   or `pult keep-awake hosts <host-id>...`.
 - Concurrency limit (builtin): caps running threads overall and per host.

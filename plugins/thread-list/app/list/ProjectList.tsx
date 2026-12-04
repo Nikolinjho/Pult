@@ -1712,6 +1712,8 @@ function ProjectListComponent({
     [chronologicalSort, sortDirection, sortRename],
   );
   const {
+    preferredCollapsedThreadIds,
+    togglePreferredThreadCollapsed,
     comparator: sidebarThreadComparator,
     collapsedThreadIds,
     toggleThreadCollapsed,
@@ -1876,10 +1878,10 @@ function ProjectListComponent({
           }}
           compareThreads={compareArchivedThreads}
           selectedThreadId={selectedThreadId}
-          collapsedThreadIds={collapsedThreadIds}
+          collapsedThreadIds={preferredCollapsedThreadIds}
           collapsedEnvironmentIds={collapsedEnvironmentIds}
           onProjectSelect={onProjectSelect}
-          onToggleThreadCollapsed={toggleThreadCollapsed}
+          onToggleThreadCollapsed={togglePreferredThreadCollapsed}
           onToggleEnvironmentCollapsed={toggleEnvironmentCollapsed}
         />
       )}

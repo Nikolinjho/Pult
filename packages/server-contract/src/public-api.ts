@@ -117,6 +117,8 @@ import {
   type RestartTerminalRequest,
   type DeleteThreadSectionRequest,
   type DeleteThreadRequest,
+  type CancelThreadDeletionRequest,
+  type ScheduledThreadDeletion,
   type EnvironmentActionApiError,
   type EnvironmentActionRequest,
   type EnvironmentActionResponse,
@@ -320,6 +322,7 @@ import {
   threadCascadeListRequestSchema,
   threadPluginMetadataQuerySchema,
   deleteThreadRequestSchema,
+  cancelThreadDeletionRequestSchema,
   environmentActionRequestSchema,
   environmentPathsQuerySchema,
   hostDirectoryQuerySchema,
@@ -1491,6 +1494,28 @@ export const publicApiRoutes = {
       method: "delete",
       request: jsonRequest<PathId, DeleteThreadRequest>(
         deleteThreadRequestSchema,
+      ),
+      response: jsonResponse<OperationResponse>(),
+    }),
+    pendingDeletion: defineRoute({
+      path: "/threads/:id/pending-deletion",
+      method: "get",
+      request: noRequest<PathId>(),
+      response: jsonResponse<ScheduledThreadDeletion | null>(),
+    }),
+    scheduleDeletion: defineRoute({
+      path: "/threads/:id/schedule-deletion",
+      method: "post",
+      request: jsonRequest<PathId, DeleteThreadRequest>(
+        deleteThreadRequestSchema,
+      ),
+      response: jsonResponse<ScheduledThreadDeletion>(),
+    }),
+    cancelDeletion: defineRoute({
+      path: "/threads/:id/cancel-deletion",
+      method: "post",
+      request: jsonRequest<PathId, CancelThreadDeletionRequest>(
+        cancelThreadDeletionRequestSchema,
       ),
       response: jsonResponse<OperationResponse>(),
     }),

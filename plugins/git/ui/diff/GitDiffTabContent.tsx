@@ -9,9 +9,7 @@ import type { DiffFileFilters } from "./diff-file-filters.js";
 import { DiffFilesPanel } from "./DiffFilesPanel.js";
 import { clearDiffFileCardStates } from "./diffFilesStore.js";
 import { PANEL_SCROLL_SLOT_CLASS } from "./panel-chrome.js";
-import {
-  useDiffFileContentsRequester,
-} from "./useDiffFileContentsRequester.js";
+import { useDiffFileContentsRequester } from "./useDiffFileContentsRequester.js";
 
 const GIT_DIFF_SKELETON_FILE_COUNT = 3;
 
@@ -71,7 +69,9 @@ function GitDiffNotApplicableNotice({ message }: { message: string }) {
 export function GitDiffEmptyNotice() {
   return (
     <GitDiffMessageSlot>
-      <EmptyStatePanel className="rounded-lg">No diff to display.</EmptyStatePanel>
+      <EmptyStatePanel className="rounded-lg">
+        No diff to display.
+      </EmptyStatePanel>
     </GitDiffMessageSlot>
   );
 }
@@ -90,6 +90,7 @@ interface GitDiffTabContentProps {
   ignoreWhitespace: boolean;
   isLive: boolean;
   fileFilter: string;
+  onFileFilterChange: (value: string) => void;
   filters: DiffFileFilters;
   onClearPendingGitDiffIntent?: () => void;
   onOpenFileInEditor?: (path: string) => void;
@@ -107,6 +108,7 @@ export function GitDiffTabContent({
   ignoreWhitespace,
   isLive,
   fileFilter,
+  onFileFilterChange,
   filters,
   onClearPendingGitDiffIntent,
   onOpenFileInEditor,
@@ -178,6 +180,8 @@ export function GitDiffTabContent({
         diffIdentity={diffIdentity}
         files={result.files}
         fileFilter={fileFilter}
+        onFileFilterChange={onFileFilterChange}
+        key={diffIdentity}
         filters={filters}
         initialPatches={result.initialPatches}
         presentation={gitDiffPresentation}

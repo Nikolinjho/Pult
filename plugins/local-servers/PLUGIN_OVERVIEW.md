@@ -1,0 +1,1 @@
+Local servers lists the TCP servers started by a thread and other development servers running in its workspace. Open the shortcut above the composer or the Local servers section in Info to see their ports, process IDs, and origin. You can stop a server on the workspace machine and check that its port was released.
