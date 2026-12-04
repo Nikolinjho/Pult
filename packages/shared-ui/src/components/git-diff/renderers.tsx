@@ -13,6 +13,7 @@ import type {
   CodeOverflowMode,
   DiffViewMode,
   ExperimentalDiffFullFileContents,
+  ExperimentalDiffLineComments,
   ExperimentalImageLightboxProps,
 } from "@pult/plugin-sdk";
 import { CopyIconButton } from "../ui/copy-button";
@@ -31,6 +32,7 @@ export interface GitDiffRendererProps extends DiffPresentation {
   patchText?: string;
   fullFileContents: ExperimentalDiffFullFileContents | null;
   onSelectionAddToChat?: (text: string) => void;
+  lineComments?: ExperimentalDiffLineComments;
 }
 
 export interface GitDiffCopyButtonProps {
@@ -52,6 +54,7 @@ function SdkDiff({
   view,
   overflow,
   showLineNumbers,
+  lineComments,
 }: GitDiffRendererProps) {
   const patch = useMemo(
     () => patchText ?? buildFileDiffPatchText(file),
@@ -66,6 +69,7 @@ function SdkDiff({
       overflow={overflow}
       showLineNumbers={showLineNumbers}
       experimental_fullFileContents={fullFileContents ?? undefined}
+      experimental_lineComments={lineComments}
     />
   );
 }

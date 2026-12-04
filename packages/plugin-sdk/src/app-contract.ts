@@ -767,8 +767,56 @@ export interface DiffProps {
    * loading these contents; omit the field to render from the patch alone.
    */
   experimental_fullFileContents?: ExperimentalDiffFullFileContents;
+  /**
+   * Line comments drawn inside the diff. When present, the gutter `+` on a
+   * hovered line (or dragged across lines) asks the caller for a comment
+   * instead of quoting into chat, and clicking or tapping line numbers offers
+   * Comment next to Add to chat. Pult draws each anchor's `render` output
+   * below its line. A renderer replacement does not receive this prop.
+   */
+  experimental_lineComments?: ExperimentalDiffLineComments;
   /** Applied to the renderer's root element. */
   className?: string;
+}
+
+/** Which side of a diff a line belongs to: the old file or the new file. */
+export type ExperimentalDiffLineSide = "old" | "new";
+
+/** One diff line quoted by a comment request, as the patch shows it. */
+export interface ExperimentalDiffQuotedLine {
+  /** `"+"` for an added line, `"-"` for a removed one, `" "` for context. */
+  prefix: "+" | "-" | " ";
+  text: string;
+}
+
+/**
+ * Lines the user asked to comment on. `startLine` and `endLine` are 1-based,
+ * inclusive, and numbered on `side`. A range that mixes removed and added
+ * lines is numbered on the side of its last line; `lines` holds every
+ * selected line either way.
+ */
+export interface ExperimentalDiffLineCommentRequest {
+  side: ExperimentalDiffLineSide;
+  startLine: number;
+  endLine: number;
+  lines: readonly ExperimentalDiffQuotedLine[];
+}
+
+/** A place Pult draws a comment: below `line` on `side`. */
+export interface ExperimentalDiffLineCommentAnchor {
+  /** Stable key; `render` receives the anchor back. */
+  id: string;
+  side: ExperimentalDiffLineSide;
+  line: number;
+}
+
+/** Caller-owned line comments for `experimental_Diff`. */
+export interface ExperimentalDiffLineComments {
+  anchors: readonly ExperimentalDiffLineCommentAnchor[];
+  /** Draws one anchor's comment below its line, full width. */
+  render(anchor: ExperimentalDiffLineCommentAnchor): ReactNode;
+  /** The user asked to comment on lines. */
+  onRequest(request: ExperimentalDiffLineCommentRequest): void;
 }
 
 /**
