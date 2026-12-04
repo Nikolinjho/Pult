@@ -22,10 +22,54 @@ const DIFF_VIEW_STYLE = {
   "--diffs-line-height": "18px",
 } as CSSProperties;
 
-const DIFF_CODE_WITHOUT_VERTICAL_SCROLLBAR_GUTTER_CSS =
-  "[data-code]{scrollbar-gutter:auto}";
+const DIFF_LAYOUT_CSS = `
+[data-code]{scrollbar-gutter:auto}
+[data-separator][data-expand-index] [data-separator-wrapper] {
+  grid-template: auto / max-content minmax(0,1fr);
+}
+[data-separator][data-expand-index] [data-separator-wrapper][data-separator-multi-button] {
+  grid-template: auto / max-content max-content minmax(0,1fr);
+}
+[data-separator][data-expand-index] [data-separator-wrapper] > [data-expand-button],
+[data-separator][data-expand-index] [data-separator-wrapper] > [data-separator-content] {
+  grid-area:auto;
+}
+[data-expand-button][data-context-label] {padding-inline:0.6ch}
+[data-expand-button][data-context-label] [data-icon] {display:none}
+[data-expand-button][data-context-label]::after {content:attr(data-context-label);white-space:nowrap}
+[data-expand-button]:focus-visible {outline:2px solid currentColor;outline-offset:-2px}
+`;
 
 const DEFAULT_DIFF_EXPANSION_LINE_COUNT = 30;
+
+function labelContextButtons(node: HTMLElement) {
+  const buttons = node.shadowRoot?.querySelectorAll<HTMLElement>(
+    "[data-expand-index] [data-expand-button]:not([data-expand-all-button]):not([data-context-label])",
+  );
+  for (const button of buttons ?? []) {
+    const above = button.hasAttribute("data-expand-down");
+    const below = button.hasAttribute("data-expand-up");
+    button.dataset.contextLabel = above
+      ? "↑ Above"
+      : below
+        ? "↓ Below"
+        : "↕ Show";
+    button.setAttribute(
+      "aria-label",
+      above
+        ? "Show lines above"
+        : below
+          ? "Show lines below"
+          : "Show hidden lines",
+    );
+    button.tabIndex = 0;
+    button.onkeydown = (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      button.click();
+    };
+  }
+}
 
 function PultDiff({
   file,
@@ -96,7 +140,9 @@ function PultDiff({
       overflow,
       disableLineNumbers: !showLineNumbers,
       disableFileHeader: true,
-      ...(expansionLineCount === undefined ? {} : { expansionLineCount }),
+      ...(expansionLineCount === undefined
+        ? {}
+        : { expansionLineCount, onPostRender: labelContextButtons }),
       themeType,
       theme: codeTheme,
       enableGutterUtility: onSelectionAddToChat !== undefined,
@@ -110,7 +156,7 @@ function PultDiff({
       onLineSelectionChange: lineSelectionActions.onLineSelectionChange,
       onLineSelectionEnd: lineSelectionActions.onLineSelectionEnd,
       onLineSelectionStart: lineSelectionActions.onLineSelectionStart,
-      unsafeCSS: DIFF_CODE_WITHOUT_VERTICAL_SCROLLBAR_GUTTER_CSS,
+      unsafeCSS: DIFF_LAYOUT_CSS,
     }),
     [
       codeTheme,

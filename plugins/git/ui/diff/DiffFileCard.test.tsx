@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderSlot } from "@pult/plugin-sdk/testing/app";
 import type {
@@ -44,11 +44,13 @@ function buildEntry(overrides: Partial<DiffFileEntry> = {}): DiffFileEntry {
 function renderCard({
   entry,
   onLoadPatch = vi.fn(),
+  onOpenFilePreview,
   onRequestFileContents,
   patchState = { status: "idle" },
 }: {
   entry: DiffFileEntry;
   onLoadPatch?: () => void;
+  onOpenFilePreview?: (path: string) => void;
   onRequestFileContents?: RequestDiffFileContents;
   patchState?: DiffPatchState;
 }) {
@@ -67,6 +69,7 @@ function renderCard({
     onToggleCollapsed: () => {},
     patchState,
     onLoadPatch,
+    onOpenFilePreview,
     onRetry: () => {},
     onRequestFileContents,
   };
@@ -78,6 +81,30 @@ afterEach(() => {
 });
 
 describe("DiffFileCard", () => {
+  it("открывает переименованный файл по новому пути и скрывает переход для удалённого", () => {
+    const open = vi.fn();
+    const card = renderCard({
+      entry: buildEntry({
+        changeKind: "renamed",
+        path: "next.ts",
+        previousPath: "prior.ts",
+      }),
+      onOpenFilePreview: open,
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open file next.ts in workspace" }),
+    );
+    expect(open).toHaveBeenCalledWith("next.ts");
+    card.unmount();
+    renderCard({
+      entry: buildEntry({ changeKind: "deleted" }),
+      onOpenFilePreview: open,
+    });
+    expect(
+      screen.queryByRole("button", { name: /Open file .* in workspace/ }),
+    ).toBeNull();
+  });
+
   it("previews on-demand binary images without loading the binary patch", async () => {
     const imageResult: DiffFileContentsResult = {
       kind: "image",
@@ -189,7 +216,11 @@ describe("DiffFileCard", () => {
       isViewedDisabled: false,
       onViewedChange: () => {},
       entry: buildEntry(),
-      presentation: { view: "unified", overflow: "scroll", showLineNumbers: true },
+      presentation: {
+        view: "unified",
+        overflow: "scroll",
+        showLineNumbers: true,
+      },
       isCollapsed: false,
       onToggleCollapsed: () => {},
       patchState: { status: "loaded", patch: "" },

@@ -171,7 +171,7 @@ export function GitDiffCardHeader({
             path={openablePath ?? model.path}
             displayName={renameInfo ? renameInfo.to : model.label}
             onClick={
-              canOpenFile && openablePath && onOpenFilePreview
+              canOpenFile && !isDeletedFile && openablePath && onOpenFilePreview
                 ? () => onOpenFilePreview(openablePath)
                 : undefined
             }
@@ -184,7 +184,10 @@ export function GitDiffCardHeader({
               className="rounded-md hover:bg-state-hover"
             />
           ) : null}
-          {canOpenFile && openablePath && onOpenFileInEditor ? (
+          {canOpenFile &&
+          !isDeletedFile &&
+          openablePath &&
+          onOpenFileInEditor ? (
             <OpenInEditorButton
               onClick={() => onOpenFileInEditor(openablePath)}
               label={`Open ${model.label} in editor`}
@@ -193,6 +196,16 @@ export function GitDiffCardHeader({
         </span>
       </span>
       <span className="ml-auto flex shrink-0 items-center gap-2">
+        {openablePath && onOpenFilePreview && !isDeletedFile ? (
+          <button
+            type="button"
+            className="shrink-0 rounded px-1.5 py-0.5 text-xs font-medium text-foreground hover:bg-state-hover focus-visible:outline-2 focus-visible:outline-ring"
+            aria-label={`Open file ${model.path} in workspace`}
+            onClick={() => onOpenFilePreview(openablePath)}
+          >
+            Open file
+          </button>
+        ) : null}
         {statSlot ?? (
           <DiffStatsTally
             insertions={headerInsertions}
