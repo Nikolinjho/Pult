@@ -89,22 +89,19 @@ export async function acceptThreadSendRequest(
     ? { ...request, mode: "queue-if-active", compactFirst }
     : request;
 
-  const outcome = await runWithTurnTrace(
-    deps,
-    { threadId: thread.id },
-    () =>
-      attemptDispatch(deps, {
-        thread,
-        payload,
-        source: { kind: "inline" },
-        queuePayload: { kind: "inline" },
-        pluginSubmission: payload.pluginSubmission ?? null,
-        systemNotice: null,
-        origin: payload.originPluginId === undefined ? null : "plugin",
-        originPluginId: payload.originPluginId ?? null,
-        startedOnBehalfOf: null,
-        trigger: "user",
-      }),
+  const outcome = await runWithTurnTrace(deps, { threadId: thread.id }, () =>
+    attemptDispatch(deps, {
+      thread,
+      payload,
+      source: { kind: "inline" },
+      queuePayload: { kind: "inline" },
+      pluginSubmission: payload.pluginSubmission ?? null,
+      systemNotice: null,
+      origin: payload.originPluginId === undefined ? null : "plugin",
+      originPluginId: payload.originPluginId ?? null,
+      startedOnBehalfOf: null,
+      trigger: "user",
+    }),
   );
   if (outcome.kind === "dispatched") {
     return {

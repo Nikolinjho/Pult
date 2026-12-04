@@ -238,7 +238,7 @@ function followUpSurface({
           compactPromptPlaceholder: "Ask a follow-up",
           promptPlaceholder: "Ask for a follow-up",
           canModifierSubmit: true,
-          steerActiveThreadOnEnter: submitMode === "steer",
+          followUpBehavior: submitMode === "steer" ? "steer" : "queue",
           submitMode:
             submitMode === "steer"
               ? { kind: "queue", onStop: () => {} }

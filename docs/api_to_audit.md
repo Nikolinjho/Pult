@@ -179,11 +179,19 @@ composer chooses where they go) and host services (`threadLinks`,
 scope and draft key come from `useComposer().scope` and `.key`, which inside
 the box are bound to the box's host.
 `input.submission.enter` and `.modifier` are the box's two actions, worked
-out by the host from the surface and the user's "Enter steers" setting: each
-says what it does now (`send`, `queue` or `steer`), whether it needs a
-draft, and its shortcut, and `run()` runs it. The box only gates and draws
-them; which key queues and which steers, and that an empty steer sends the
-next queued message, stay with the host. `input.resolveMentionLink` says what clicking a
+out by the host from the surface and the user's follow-up behavior setting
+(Queue, Steer or Interrupt): each says what it does now (`send`, `queue`,
+`steer` or `interrupt`), whether it needs a draft, and its shortcut, and
+`run()` runs it. The box only gates and draws them; which key queues, steers
+or interrupts, and that an empty steer sends the next queued message, stay
+with the host. `input.submission.experimental_followUpBehavior` is the
+per-message switch the host offers while the agent is busy (null otherwise):
+`value` is the choice for the message being composed, `defaultValue` the
+user's setting, and `set()` changes the choice until the message is sent;
+the host recomputes `enter` and `modifier` from it. Pult's composer draws it
+as a picker beside Send. Interrupt sends through `pult.sdk.threads.send`
+with `mode: "interrupt"`, which stops the turn through the same server path
+as the Stop button. `input.resolveMentionLink` says what clicking a
 pill does, opening attachment mentions and tiles in Pult's viewer; core's
 timeline, the thread view's attachment opener and the composer share that
 opener. `input.maxHeight` caps the box where the host has limited room (the
@@ -4123,14 +4131,13 @@ Requires SDK 0.6.178.
    split layout, not the calling surface. Check plugin-hosted surfaces (nav
    panel pages, overlays) once they host threads.
 
-
 ## `experimental_makeActionContext` / `ExperimentalActionContextFixture` / `ExperimentalActionContextCall` (`@pult/plugin-sdk/testing`)
 
 Requires SDK 0.6.178.
 
 - **Surface:** `experimental_makeActionContext(overrides?: Partial<ExperimentalPluginActionContext>): ExperimentalActionContextFixture`,
   a complete `ExperimentalPluginActionContext` plus `calls:
-  ExperimentalActionContextCall[]` (`{ member, args }`). Defaults record each
+ExperimentalActionContextCall[]` (`{ member, args }`). Defaults record each
   call: `threadRequests` methods resolve, `composer` is null, `navigate` methods return
   false, `panel` is `experimental_makePanelController()`, and `sdk` methods
   reject with `sdk.<area>.<method> is not stubbed`. Overrides replace members;
@@ -4148,6 +4155,7 @@ Requires SDK 0.6.178.
   `NavigateCall` shape `renderSlot` uses, and whether composer and message
   contexts need their own builders once their fields grow. Then rename
   project-wide and remove this entry.
+
 ## `app.slots.experimental_browserToolbarAction` (`@pult/plugin-sdk/app`)
 
 Renders a plugin component beside the address bar in each Browser tab. It
@@ -4260,9 +4268,11 @@ draft through the on-screen composer's own queue or steer handler and rejects
 with a user-presentable reason when it cannot. It requires a draft: where the
 shortcut would steer the next queued message from an empty draft, `submit`
 rejects instead. Without a mode it runs whichever one
-Enter runs for this user; `"queue-if-active"` and `"steer-if-active"`, the
-names `pult.sdk.threads.send` uses, pick one explicitly, and
-`"steer-if-active"` starts a turn where the composer has nothing to steer. The
+Enter runs for this user; `"queue-if-active"`, `"steer-if-active"` and
+`"interrupt"`, the names `pult.sdk.threads.send` uses, pick one explicitly,
+and `"steer-if-active"` starts a turn where the composer has nothing to steer.
+`"interrupt"` stops the running turn and sends the draft as the next one; it
+rejects on a composer with no interrupt handler and cannot be scheduled. The
 options combine: `sendAt` and the plugin data travel into the same send,
 queue or steer request the shortcuts build, so a scheduled steer steers the
 turn running at its time. `experimental_data` reaches every `message.dispatch`
@@ -4274,8 +4284,8 @@ There is one implementation. The host's `ComposerBox` publishes `submit` on
 the composer editor bridge for every composer plugin; it picks Enter's handler,
 the queue handler or the steer handler and gates it exactly as the matching
 shortcut is gated, then
-calls the same `onSubmit` or `onModifierSubmit` the shortcuts and the send
-button call, passing `sendAt` and the plugin submission. Only hosts that set
+calls the same `onSubmit`, `onModifierSubmit` or `onInterruptSubmit` the
+shortcuts and the send button call, passing `sendAt` and the plugin submission. Only hosts that set
 `sendsOnEnter` (the thread, embedded thread chat and New thread composers)
 accept it. Off-screen voice sends run
 the same Enter action. Every form rejects when the send fails; the Enter
