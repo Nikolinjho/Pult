@@ -1,11 +1,12 @@
 import { useMemo } from "react";
 import type { ExperimentalDiffFullFileContents } from "@pult/plugin-sdk";
+import { useCodeOverflowDefault } from "@/lib/appearance/appearance-preferences";
 import { PluginReplacementSlot } from "@/components/plugin/PluginReplacementSlot";
 import type { ParsedGitDiffFile } from "@pult/shared-ui/git-diff/parsing";
 import { buildFileDiffPatchText } from "@pult/shared-ui/git-diff/patch-text";
 import { PultDiffSplit } from "./PultDiffSplit";
 import { useDiffRendererReplacement } from "./codeRendererProvider";
-import { DEFAULT_CODE_OVERFLOW, DEFAULT_DIFF_VIEW } from "./code-rendering";
+import { DEFAULT_DIFF_VIEW } from "./code-rendering";
 import type { DiffPresentation } from "@pult/shared-ui/git-diff/renderers";
 
 const DIFF_RENDERER_SLOT_KIND = "diffRenderer";
@@ -23,11 +24,13 @@ export function DiffHost({
   patchText,
   fullFileContents,
   view = DEFAULT_DIFF_VIEW,
-  overflow = DEFAULT_CODE_OVERFLOW,
+  overflow: overflowProp,
   showLineNumbers = true,
   className,
   onSelectionAddToChat,
 }: DiffHostProps) {
+  const overflowDefault = useCodeOverflowDefault();
+  const overflow = overflowProp ?? overflowDefault;
   const replacement = useDiffRendererReplacement();
   const isReplaced = replacement.kind === "plugin";
   const semanticPatch = useMemo(

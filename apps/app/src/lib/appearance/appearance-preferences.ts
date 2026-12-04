@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { getDefaultStore, useAtomValue } from "jotai";
 import { z } from "zod";
 import {
@@ -12,6 +13,7 @@ import {
 } from "@/lib/ui-preferences/synced-preference-atom";
 import {
   applyAppearanceRootStyle,
+  codeLineHeightPx,
   resolveAppearanceRootStyle,
   type AppearanceRootValues,
 } from "./appearance-root-style";
@@ -118,4 +120,21 @@ export function startAppearanceRootSync(
 
 export function useCodeOverflowDefault(): "wrap" | "scroll" {
   return useAtomValue(wrapCodeAtom) ? "wrap" : "scroll";
+}
+
+export interface CodeFontMetrics {
+  fontSizePx: number;
+  lineHeightPx: number;
+}
+
+export function useCodeFontMetrics(): CodeFontMetrics {
+  const fontSizePx = useAtomValue(codeFontSizeAtom);
+  return useMemo(
+    () => ({ fontSizePx, lineHeightPx: codeLineHeightPx(fontSizePx) }),
+    [fontSizePx],
+  );
+}
+
+export function readTerminalFontSize(): number {
+  return getDefaultStore().get(terminalFontSizeAtom);
 }

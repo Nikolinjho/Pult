@@ -1,3 +1,9 @@
+import { useAtomValue } from "jotai";
+import {
+  monoFontFamilyAtom,
+  readTerminalFontSize,
+  terminalFontSizeAtom,
+} from "@/lib/appearance/appearance-preferences";
 import {
   useCallback,
   useEffect,
@@ -52,7 +58,7 @@ import {
 import { terminalRendererForClient } from "./terminal-modules";
 export {
   TERMINAL_ALLOW_PROPOSED_API,
-  applyTerminalFontFamily,
+  applyTerminalFont,
   forceTerminalFontMeasurement,
   loadOptionalTerminalWebglAddon,
   loadTerminalWebglRenderer,
@@ -693,6 +699,7 @@ function mountThreadTerminal({
       container: containerElement,
       signal: controller.signal,
       fontFamily: readTerminalFontFamily(),
+      fontSize: readTerminalFontSize(),
       theme: buildTerminalTheme(),
       hostId: sessionRef.current.hostId,
       getCwd: () => reportedCwd ?? sessionRef.current.initialCwd,
@@ -1024,6 +1031,8 @@ export function ThreadTerminalView({
     systemConfig.data?.generalSettings.terminalCopyOnSelect === true;
   const preferredTheme = usePreferredTheme();
   const appThemeEpoch = useAppThemeEpoch();
+  const terminalFontSize = useAtomValue(terminalFontSizeAtom);
+  const monoFontFamily = useAtomValue(monoFontFamilyAtom);
   const appNavigation = useAppNavigationHost();
   const appNavigationRef = useRef(appNavigation);
   useEffect(() => {
@@ -1403,10 +1412,12 @@ export function ThreadTerminalView({
     if (!terminal) {
       return;
     }
-    terminal.setAppearance(buildTerminalTheme(), readTerminalFontFamily(), () =>
-      scheduleFitRef.current?.(),
+    terminal.setAppearance(
+      buildTerminalTheme(),
+      { family: readTerminalFontFamily(), size: terminalFontSize },
+      () => scheduleFitRef.current?.(),
     );
-  }, [preferredTheme, appThemeEpoch]);
+  }, [preferredTheme, appThemeEpoch, monoFontFamily, terminalFontSize]);
 
   const connectionNoticeText =
     session.status === "disconnected"

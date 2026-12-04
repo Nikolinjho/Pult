@@ -1,3 +1,4 @@
+import { useCodeOverflowDefault } from "@/lib/appearance/appearance-preferences";
 import { SourceLoadingSkeleton } from "@/components/code/code-loading-skeletons";
 import {
   type CSSProperties,
@@ -58,7 +59,6 @@ import type {
   UnsupportedFilePreviewReason,
 } from "@pult/client-core";
 import {
-  DEFAULT_CODE_OVERFLOW_MODE,
   LINE_WRAP_LABEL,
   type CodeOverflowMode,
   type CodeOverflowModeChangeHandler,
@@ -509,9 +509,10 @@ export function FilePreview({
       : "preview";
   const [selectedViewMode, setViewMode] =
     useState<FilePreviewViewMode>(initialViewMode);
-  const [lineOverflowMode, setLineOverflowMode] = useState<CodeOverflowMode>(
-    DEFAULT_CODE_OVERFLOW_MODE,
-  );
+  const lineOverflowDefault = useCodeOverflowDefault();
+  const [chosenLineOverflowMode, setLineOverflowMode] =
+    useState<CodeOverflowMode | null>(null);
+  const lineOverflowMode = chosenLineOverflowMode ?? lineOverflowDefault;
   const [viewModeSource, setViewModeSource] = useState({
     lineRange: filePreviewLineRange,
     path,

@@ -11,7 +11,9 @@ export function getPanelCollapseTransitionStyle(
   transitionsReady: boolean,
 ): PanelCollapseTransitionStyle {
   return {
-    "--panel-collapse-duration": transitionsReady ? "220ms" : "0ms",
+    "--panel-collapse-duration": transitionsReady
+      ? "var(--pult-panel-duration, 220ms)"
+      : "0ms",
   };
 }
 

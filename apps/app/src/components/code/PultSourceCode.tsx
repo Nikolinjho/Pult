@@ -26,6 +26,10 @@ import { getDiffShadowRoots } from "@pult/shared-ui/git-diff/patch-text";
 import { usePierreLineSelectionActions } from "@/components/git-diff/PierreLineSelectionActions.js";
 import { usePreferredTheme } from "@/hooks/useTheme";
 import { useResolvedCodeThemePair } from "@/lib/code-theme";
+import {
+  useCodeFontMetrics,
+  type CodeFontMetrics,
+} from "@/lib/appearance/appearance-preferences";
 import { PierreWorkerPoolBoundary } from "@/lib/pierre-worker-pool-boundary";
 import {
   usePierreWorkerPool,
@@ -51,21 +55,26 @@ interface SourceCodeWorkerPoolStats {
   diffCacheSize: number;
 }
 
-const SOURCE_LINE_HEIGHT_PX = 18;
 const SOURCE_GAP_BLOCK_PX = 16;
 
-const SOURCE_VIEW_STYLE = {
-  "--diffs-font-size": "12px",
-  "--diffs-line-height": `${SOURCE_LINE_HEIGHT_PX}px`,
-  "--diffs-gap-block": `${SOURCE_GAP_BLOCK_PX}px`,
-} as CSSProperties;
+function sourceViewStyle(metrics: CodeFontMetrics): CSSProperties {
+  return {
+    "--diffs-font-size": `${metrics.fontSizePx}px`,
+    "--diffs-line-height": `${metrics.lineHeightPx}px`,
+    "--diffs-gap-block": `${SOURCE_GAP_BLOCK_PX}px`,
+  } as CSSProperties;
+}
 
-const SOURCE_VIRTUAL_FILE_METRICS: VirtualFileMetrics = {
-  hunkLineCount: 50,
-  lineHeight: SOURCE_LINE_HEIGHT_PX,
-  diffHeaderHeight: 0,
-  spacing: SOURCE_GAP_BLOCK_PX,
-};
+function sourceVirtualFileMetrics(
+  metrics: CodeFontMetrics,
+): VirtualFileMetrics {
+  return {
+    hunkLineCount: 50,
+    lineHeight: metrics.lineHeightPx,
+    diffHeaderHeight: 0,
+    spacing: SOURCE_GAP_BLOCK_PX,
+  };
+}
 
 function getTargetRoots(container: HTMLElement): ParentNode[] {
   return [container, ...getDiffShadowRoots(container)];
@@ -114,6 +123,7 @@ function findVirtualizedViewport(container: HTMLElement): HTMLElement | null {
 function approachVirtualizedTargetLine(
   container: HTMLElement,
   lineNumber: number,
+  lineHeightPx: number,
 ) {
   const viewport = findVirtualizedViewport(container);
   if (viewport === null) return;
@@ -121,8 +131,7 @@ function approachVirtualizedTargetLine(
   const centerOffset = viewportRect.height / 2;
   const renderedBounds = getRenderedLineBounds(container);
   if (renderedBounds === null) {
-    const estimatedTop =
-      SOURCE_GAP_BLOCK_PX + (lineNumber - 1) * SOURCE_LINE_HEIGHT_PX;
+    const estimatedTop = SOURCE_GAP_BLOCK_PX + (lineNumber - 1) * lineHeightPx;
     viewport.scrollTop = Math.max(0, estimatedTop - centerOffset);
     return;
   }
@@ -132,13 +141,13 @@ function approachVirtualizedTargetLine(
     const distance =
       lastBottom -
       viewportRect.top +
-      (lineNumber - lastLineNumber - 1) * SOURCE_LINE_HEIGHT_PX;
+      (lineNumber - lastLineNumber - 1) * lineHeightPx;
     viewport.scrollTop += Math.max(0, distance - centerOffset);
   } else if (lineNumber < firstLineNumber) {
     const distance =
       viewportRect.top -
       firstTop +
-      (firstLineNumber - lineNumber) * SOURCE_LINE_HEIGHT_PX;
+      (firstLineNumber - lineNumber) * lineHeightPx;
     viewport.scrollTop = Math.max(
       0,
       viewport.scrollTop - distance - centerOffset,
@@ -246,6 +255,15 @@ function PultSourceCode({
   );
   const preferredTheme = usePreferredTheme();
   const codeTheme = useResolvedCodeThemePair();
+  const codeFontMetrics = useCodeFontMetrics();
+  const viewStyle = useMemo(
+    () => sourceViewStyle(codeFontMetrics),
+    [codeFontMetrics],
+  );
+  const virtualFileMetrics = useMemo(
+    () => sourceVirtualFileMetrics(codeFontMetrics),
+    [codeFontMetrics],
+  );
   const containerRef = useRef<HTMLDivElement>(null);
   const isWorkerPoolReady = useRequirePierreWorkerPool();
   const workerPool = usePierreWorkerPool();
@@ -327,10 +345,9 @@ function PultSourceCode({
       contents: truncation.contents,
     };
   }, [file, fileCacheKey, showsFullFile, truncation]);
-  const renderedFileMountKey =
-    showsFullFile || truncation === null
-      ? fileCacheKey
-      : `${fileCacheKey}:head`;
+  const renderedFileMountKey = `${
+    showsFullFile || truncation === null ? fileCacheKey : `${fileCacheKey}:head`
+  }:${codeFontMetrics.fontSizePx}`;
   const pendingViewportScrollTopRef = useRef<number | null>(null);
   const handleLoadFullFile = () => {
     const viewport =
@@ -428,7 +445,11 @@ function PultSourceCode({
         return;
       }
 
-      approachVirtualizedTargetLine(container, targetLineNumber);
+      approachVirtualizedTargetLine(
+        container,
+        targetLineNumber,
+        codeFontMetrics.lineHeightPx,
+      );
       attempts += 1;
       if (attempts < TARGET_LINE_MAX_ATTEMPTS) {
         scheduleRetry();
@@ -450,6 +471,7 @@ function PultSourceCode({
     shouldWaitForWorkerPool,
     targetLineNumber,
     workerHighlightCacheState,
+    codeFontMetrics.lineHeightPx,
   ]);
 
   if (shouldWaitForWorkerPool || !isWorkerPoolReady) {
@@ -460,7 +482,7 @@ function PultSourceCode({
     <div
       ref={containerRef}
       className={cn("flex min-h-0 flex-1 flex-col", className)}
-      style={SOURCE_VIEW_STYLE}
+      style={viewStyle}
       data-pult-source-code-line-number={targetLineNumber ?? undefined}
       onPointerDownCapture={lineSelectionActions.onPointerDownCapture}
       onPointerMoveCapture={lineSelectionActions.onPointerMoveCapture}
@@ -472,7 +494,7 @@ function PultSourceCode({
             key={renderedFileMountKey}
             disableWorkerPool={workerPoolStats?.workersFailed === true}
             file={pierreFile}
-            metrics={SOURCE_VIRTUAL_FILE_METRICS}
+            metrics={virtualFileMetrics}
             options={options}
             selectedLines={selectedLines}
           />

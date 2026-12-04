@@ -132,6 +132,7 @@
 
 :root {
   --pult-detail-row-icon-size: calc(var(--spacing) * 3);
+  --pult-chat-column-width: 760px;
 }
 
 @media (max-width: 767px) and (pointer: coarse) {
