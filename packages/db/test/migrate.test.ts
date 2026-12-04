@@ -1913,7 +1913,7 @@ describe("migrate", () => {
 
       expect(getAppSettings(db)).toEqual({
         showKeyboardHints: false,
-        steerActiveThreadOnEnter: true,
+        followUpBehavior: "steer",
         terminalCopyOnSelect: true,
         terminalRenderer: "xterm",
         confirmThreadArchive: true,
@@ -2138,7 +2138,7 @@ describe("migrate", () => {
 
       expect(getAppSettings(db)).toEqual({
         ...defaultAppSettings,
-        steerActiveThreadOnEnter: false,
+        followUpBehavior: "queue",
       });
       expect(getAppKeybindingOverrides(db)).toEqual([]);
     } finally {
@@ -2201,7 +2201,7 @@ describe("migrate", () => {
 
       runMigrationFile({ db, migrationPath: steerOnEnterDefaultMigrationPath });
 
-      expect(getAppSettings(db).steerActiveThreadOnEnter).toBe(false);
+      expect(getAppSettings(db).followUpBehavior).toBe("queue");
     } finally {
       closeConnection(db);
     }
@@ -2225,7 +2225,7 @@ describe("migrate", () => {
 
       runMigrationFile({ db, migrationPath: steerOnEnterDefaultMigrationPath });
 
-      expect(getAppSettings(db).steerActiveThreadOnEnter).toBe(false);
+      expect(getAppSettings(db).followUpBehavior).toBe("queue");
     } finally {
       closeConnection(db);
     }
@@ -2255,7 +2255,7 @@ describe("migrate", () => {
           )
           .get(),
       ).toEqual({ count: 0 });
-      expect(getAppSettings(db).steerActiveThreadOnEnter).toBe(true);
+      expect(getAppSettings(db).followUpBehavior).toBe("steer");
     } finally {
       closeConnection(db);
     }
@@ -2267,7 +2267,7 @@ describe("migrate", () => {
     try {
       migrate(db);
 
-      expect(getAppSettings(db).steerActiveThreadOnEnter).toBe(true);
+      expect(getAppSettings(db).followUpBehavior).toBe("steer");
     } finally {
       closeConnection(db);
     }
@@ -2299,7 +2299,7 @@ describe("migrate", () => {
           )
           .get(),
       ).toEqual({ value: "true", updatedAt: 1234 });
-      expect(getAppSettings(db).steerActiveThreadOnEnter).toBe(true);
+      expect(getAppSettings(db).followUpBehavior).toBe("steer");
     } finally {
       closeConnection(db);
     }

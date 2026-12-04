@@ -30,10 +30,14 @@ export const managedBranchPrefixSchema = z
     message: "Prefix must start a valid git branch name",
   });
 
+export const followUpBehaviorValues = ["queue", "steer", "interrupt"] as const;
+export const followUpBehaviorSchema = z.enum(followUpBehaviorValues);
+export type FollowUpBehavior = z.infer<typeof followUpBehaviorSchema>;
+
 export const appSettingsSchema = z
   .object({
     showKeyboardHints: z.boolean(),
-    steerActiveThreadOnEnter: z.boolean(),
+    followUpBehavior: followUpBehaviorSchema,
     terminalCopyOnSelect: z.boolean(),
     terminalRenderer: terminalRendererSchema,
     confirmThreadArchive: z.boolean(),
@@ -75,7 +79,7 @@ export type AppSettings = z.infer<typeof appSettingsSchema>;
 
 export const defaultAppSettings: AppSettings = {
   showKeyboardHints: true,
-  steerActiveThreadOnEnter: true,
+  followUpBehavior: "steer",
   terminalCopyOnSelect: true,
   terminalRenderer: "xterm",
   confirmThreadArchive: true,

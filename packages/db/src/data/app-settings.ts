@@ -37,6 +37,11 @@ const AI_SERVICE_SELECTIONS_KEY = "aiServiceSelections";
 const PLUGIN_SAFE_MODE_KEY = "pluginSafeMode";
 const DISABLED_PROVIDER_IDS_KEY = "disabledProviderIds";
 const LEGACY_DIAGNOSTIC_EVENTS_KEY = "showUnhandledProviderEvents";
+const LEGACY_STEER_ON_ENTER_KEY = "steerActiveThreadOnEnter";
+const LEGACY_SETTING_KEYS = [
+  LEGACY_DIAGNOSTIC_EVENTS_KEY,
+  LEGACY_STEER_ON_ENTER_KEY,
+] as const;
 const APP_UPDATE_SEND_HOLD_KEY = "appUpdateSendHold";
 const SKIPPED_APP_UPDATE_KEY = "skippedAppUpdate";
 const AUTO_APP_UPDATE_KEY = "autoAppUpdate";
@@ -73,7 +78,7 @@ const prepareAppSettingsRows = (db: DbQueryConnection) =>
     .where(
       inArray(appSettingsValues.key, [
         ...appSettingsKeys,
-        LEGACY_DIAGNOSTIC_EVENTS_KEY,
+        ...LEGACY_SETTING_KEYS,
       ]),
     )
     .orderBy(appSettingsValues.key)
@@ -106,6 +111,15 @@ function parseAppSettingsRows(rows: readonly StoredSettingRow[]): AppSettings {
     );
     if (parsed.success) values.showDiagnosticEvents = parsed.data;
   }
+  const legacySteerOnEnter = rows.find(
+    (row) => row.key === LEGACY_STEER_ON_ENTER_KEY,
+  );
+  if (legacySteerOnEnter) {
+    const stored = parseStoredValue(legacySteerOnEnter.value);
+    if (typeof stored === "boolean") {
+      values.followUpBehavior = stored ? "steer" : "queue";
+    }
+  }
 
   for (const row of rows) {
     const key = appSettingsKeySchema.safeParse(row.key);
@@ -127,7 +141,7 @@ export function setAppSettings(db: DbConnection, settings: AppSettings): void {
     }
     transaction
       .delete(appSettingsValues)
-      .where(eq(appSettingsValues.key, LEGACY_DIAGNOSTIC_EVENTS_KEY))
+      .where(inArray(appSettingsValues.key, [...LEGACY_SETTING_KEYS]))
       .run();
   });
 }
