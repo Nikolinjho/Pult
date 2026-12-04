@@ -298,7 +298,7 @@ function ThreadDetailViewInternal(
     threadDetailBootstrapQuery,
     threadQuery: { data: thread, isFetching, isLoadingError, error },
     unreadDividerState,
-  } = useThreadDetailThread(threadId, timelineEnabled);
+  } = useThreadDetailThread(threadId, timelineEnabled && isFocused);
   const environmentQuery = useEnvironment(thread?.environmentId, {
     enabled: hasThreadDetailBootstrapSettled,
     staleTime: 5_000,

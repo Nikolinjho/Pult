@@ -34,6 +34,13 @@
     "!**/*.map"
   ],
   "mac": {
+    "extraResources": [
+      {
+        "from": "assets/notification-sounds",
+        "to": ".",
+        "filter": ["*.wav"]
+      }
+    ],
     "category": "public.app-category.developer-tools",
     "extendInfo": {
       "NSAppleEventsUsageDescription": "Pult lets agents you run control other apps on this Mac, such as Computer Use.",

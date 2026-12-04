@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -111,6 +111,44 @@ describe("store-installed official plugins", () => {
     db.$client.close();
     await rm(workDir, { recursive: true, force: true });
   });
+
+  it.each([true, false])(
+    "переходит на встроенные уведомления, только если исходная папка треда исчезла (папка существует: %s)",
+    async (exists) => {
+      const dataDir = join(workDir, "data");
+      const source = join(dataDir, "thread-storage", "workshop", "alerts");
+      if (exists) await mkdir(source, { recursive: true });
+      upsertInstalledPlugin(db, {
+        id: "push-notifications",
+        source: `path:${source}`,
+        provenance: { kind: "direct" },
+        sourceIntent: { kind: "path", canonicalPath: source },
+        exactResolution: { kind: "path" },
+        updateState: {
+          lastCheckAt: null,
+          availableCompatibleVersion: null,
+          newestIncompatibleVersion: null,
+          statusDetail: null,
+        },
+        activeArtifactId: null,
+        rootDir: source,
+        version: "0.1.0",
+        enabled: false,
+        enabledFollowsDefault: false,
+      });
+      const builtin = listBundledPluginRegistrations().find(
+        (entry) => entry.pluginId === "push-notifications",
+      )!;
+      service = createService({ db, dataDir, bundled: [builtin] });
+      await service.start();
+      expect(
+        getInstalledPluginRegistration(db, builtin.pluginId),
+      ).toMatchObject({
+        source: exists ? `path:${source}` : "builtin:push-notifications",
+        enabled: false,
+      });
+    },
+  );
 
   it("does not auto-install a bundled official plugin at startup", async () => {
     service = createService({

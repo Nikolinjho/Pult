@@ -1111,15 +1111,15 @@ update is deferred, cancelled, or fails, it sends them at once. See `pult guide 
 ## Experiments
 
 Experimental surfaces are changed in Settings → Experiments or with
-`pult settings experiment <key> <true|false>`. All experiments start off.
+`pult settings experiment <key> <true|false>`.
 Pult stores only the experiments you set; the others follow the shipped default.
 
 The `earlyAdopter` general setting (the Become an early adopter banner on
 Settings → Experiments, `pult settings general earlyAdopter on`) switches the
 shipped default to the early adopter default: experiments marked Early adopter
 (currently `agentCpuPriority`, `compactExpiredCache`, `keyedPluginCss`,
-`pluginUpdates`, `resumeDaemonSessions`, `skipFocusedThreadNotifications`,
-`threadContextCard`, and `walCheckpointWorker`) turn on, and the rest stay off. An experiment you set yourself keeps your value
+`pluginUpdates`, `resumeDaemonSessions`, `threadContextCard`, and
+`walCheckpointWorker`) turn on. An experiment you set yourself keeps your value
 either way.
 `/system/config` and `sdk.system.config()` return the resolved values in
 `experiments`.
@@ -1202,9 +1202,9 @@ either way.
   composer and show no card. Plugins read how a pane
   shows thread context with `experimental_useThreadContextKind()`.
 
-- `skipFocusedThreadNotifications` (on for early adopters) makes the
+- `skipFocusedThreadNotifications` (on by default) makes the
   push-notifications plugin skip the web and desktop system notification for a
-  thread that is open in a visible, focused Pult window or browser tab of the same
+  thread in the active pane of a visible, focused Pult window or browser tab of the same
   origin. Each such window holds a shared Web Lock for its thread, so the window
   that claims a notification also sees threads focused in other windows. Other
   threads, notifications without a thread, and mobile push are unaffected. The
@@ -1416,7 +1416,12 @@ top-level and child thread levels. Set them with
 `pult plugin config push-notifications set <key> <value>`. Web and desktop
 notifications need an open Pult tab or window, HTTPS or localhost, and
 per-device permission; the plugin's settings page offers permission and test
-controls. See the `push-notifications` skill for levels, devices, and
+controls. On macOS, `macSound` selects the native notification sound. It defaults
+to `Glass` and also accepts `System`, `Ripple`, `Tick`,
+and `Silent`. On first use, the desktop app copies each bundled sound into
+`~/Library/Sounds` under a name containing its content hash. Notification
+Center plays that sound for regular thread updates and test notifications.
+See the `push-notifications` skill for levels, devices, and
 `pult push-notifications test|thread`.
 
 ### Storage & retention

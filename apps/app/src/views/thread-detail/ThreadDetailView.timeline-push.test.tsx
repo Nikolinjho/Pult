@@ -18,10 +18,13 @@ import {
   makeThreadResponse,
   makeThreadTimelineResponse,
 } from "@/test/fixtures/thread-responses";
-import { DefaultPaneContextProvider } from "./PaneContext";
+import { DefaultPaneContextProvider, PaneContext } from "./PaneContext";
 import { ThreadDetailView } from "./ThreadDetailView";
 
-const threadScreenRenders = vi.hoisted(() => ({ count: 0 }));
+const threadScreenRenders = vi.hoisted(() => ({
+  count: 0,
+  trackRead: vi.fn(),
+}));
 
 const THREAD = makeThreadResponse({
   id: "thr_push",
@@ -55,17 +58,20 @@ vi.mock("./ThreadDetailHeader", () => ({
   ThreadDetailHeader: () => <header />,
 }));
 vi.mock("./useThreadDetailThread", () => ({
-  useThreadDetailThread: () => ({
-    hasThreadDetailBootstrapSettled: true,
-    threadDetailBootstrapQuery: { isFetching: false },
-    threadQuery: {
-      data: THREAD,
-      isFetching: false,
-      isLoadingError: false,
-      error: null,
-    },
-    unreadDividerState: { ready: true, anchor: null },
-  }),
+  useThreadDetailThread: (_threadId: string, trackRead: boolean) => {
+    threadScreenRenders.trackRead(trackRead);
+    return {
+      hasThreadDetailBootstrapSettled: true,
+      threadDetailBootstrapQuery: { isFetching: false },
+      threadQuery: {
+        data: THREAD,
+        isFetching: false,
+        isLoadingError: false,
+        error: null,
+      },
+      unreadDividerState: { ready: true, anchor: null },
+    };
+  },
 }));
 vi.mock("@/hooks/queries/environment-queries", async (importOriginal) => ({
   ...(await importOriginal<
@@ -87,6 +93,7 @@ afterEach(() => {
   cleanup();
   notifyManager.setScheduler(defaultScheduler);
   threadScreenRenders.count = 0;
+  threadScreenRenders.trackRead.mockClear();
 });
 
 function timelineWith(texts: readonly string[]) {
@@ -106,6 +113,56 @@ function timelineWith(texts: readonly string[]) {
 }
 
 describe("ThreadDetailView timeline pushes", () => {
+  it.each([true, false])(
+    "обновляет прочтение видимой панели только при фокусе (%s)",
+    async (isFocused) => {
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      client.setQueryData(
+        threadTimelineQueryKey(THREAD.id),
+        timelineWith(["Ready"]),
+      );
+      const router = createMemoryRouter([
+        {
+          path: "/",
+          element: (
+            <DefaultPaneContextProvider
+              paneId="draft"
+              onRequestClose={null}
+              navigateInPane={() => {}}
+            >
+              <PaneContext.Consumer>
+                {(pane) =>
+                  pane && (
+                    <PaneContext.Provider
+                      value={{ ...pane, isFocused, isSplitPane: true }}
+                    >
+                      <ThreadDetailView
+                        surface="pane"
+                        projectId={THREAD.projectId}
+                        threadId={THREAD.id}
+                        timelineEnabled
+                      />
+                    </PaneContext.Provider>
+                  )
+                }
+              </PaneContext.Consumer>
+            </DefaultPaneContextProvider>
+          ),
+        },
+      ]);
+      render(
+        <QueryClientProvider client={client}>
+          <Provider>
+            <RouterProvider router={router} />
+          </Provider>
+        </QueryClientProvider>,
+      );
+      await screen.findByText("1 rows");
+      expect(threadScreenRenders.trackRead).toHaveBeenLastCalledWith(isFocused);
+    },
+  );
   it("leaves the thread view to the timeline when a push lands", async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },

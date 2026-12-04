@@ -72,7 +72,7 @@ describe("experiments settings", () => {
         performanceDiagnostics: false,
         pluginUpdates: false,
         resumeDaemonSessions: false,
-        skipFocusedThreadNotifications: false,
+        skipFocusedThreadNotifications: true,
         threadContextCard: true,
         walCheckpointWorker: false,
       });
@@ -103,6 +103,7 @@ describe("experiments settings", () => {
       await putExperiments(harness, {
         compactExpiredCache: false,
         pluginUpdates: false,
+        skipFocusedThreadNotifications: false,
       });
       expect(
         (
@@ -116,6 +117,7 @@ describe("experiments settings", () => {
         ...earlyAdopterExperiments,
         compactExpiredCache: false,
         pluginUpdates: false,
+        skipFocusedThreadNotifications: false,
       });
 
       harness.db.$client.prepare("DELETE FROM system_experiments").run();

@@ -73,6 +73,7 @@ const electronMock = vi.hoisted(() => {
   };
   const desktopWindowState: PultDesktopWindowState = {
     isFullScreen: false,
+    isFocused: true,
   };
   const invokeCalls: string[] = [];
   const localServerChoice = {
@@ -189,6 +190,18 @@ describe("desktop preload browser API", () => {
   beforeEach(async () => {
     api = await loadPreload();
   }, 30_000);
+
+  it("сохраняет смену фокуса окна, пришедшую во время чтения состояния", async () => {
+    const previous = api.getWindowState?.();
+    emitIpcPayload({
+      channel: PULT_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
+      payload: { isFullScreen: false, isFocused: false },
+    });
+    await expect(previous).resolves.toEqual({
+      isFullScreen: false,
+      isFocused: false,
+    });
+  });
 
   it("lists the same servers for current and older pages", async () => {
     const local = await api.listServerChoices?.();
@@ -340,6 +353,7 @@ describe("desktop preload browser API", () => {
     await api.checkForUpdates();
     await expect(api.getWindowState?.()).resolves.toEqual({
       isFullScreen: false,
+      isFocused: true,
     });
     await api.installUpdate();
 
@@ -624,7 +638,7 @@ describe("desktop preload browser API", () => {
     });
     emitIpcPayload({
       channel: PULT_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
-      payload: { isFullScreen: true },
+      payload: { isFullScreen: true, isFocused: false },
     });
     emitIpcPayload({
       channel: PULT_DESKTOP_OPEN_NEW_TAB_CHANNEL,
@@ -649,7 +663,7 @@ describe("desktop preload browser API", () => {
     expect(focusedTabs).toEqual(["browser:a"]);
     expect(snapshots).toEqual([snapshot]);
     expect(findResults).toEqual([findResult]);
-    expect(windowStates).toEqual([{ isFullScreen: true }]);
+    expect(windowStates).toEqual([{ isFullScreen: true, isFocused: false }]);
     expect(closeWindowRequestCount).toBe(1);
     expect(openNewTabCount).toBe(1);
     expect(appCommands).toEqual(["thread.new"]);

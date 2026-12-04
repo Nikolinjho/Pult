@@ -55,6 +55,10 @@
     "category": "security",
     "screenshots": []
   },
+  "push-notifications": {
+    "category": "utilities",
+    "screenshots": []
+  },
   "scheduled-send": {
     "category": "tasks-and-workflows",
     "screenshots": []

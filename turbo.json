@@ -1741,6 +1741,25 @@
         "$TURBO_ROOT$/packages/plugin-registry/flavors/**"
       ]
     },
+    "pult-plugin-push-notifications#typecheck": {
+      "dependsOn": ["@pult/plugin-sdk#build:types", "topo"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/plugin-registry/flavors/**"
+      ]
+    },
+    "pult-plugin-push-notifications#test": {
+      "env": ["VITEST_MAX_WORKERS"],
+      "dependsOn": [
+        "//#ensure-native-modules",
+        "@pult/plugin-sdk#build",
+        "topo"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/plugin-registry/flavors/**"
+      ]
+    },
     "pult-plugin-scheduled-send#typecheck": {
       "dependsOn": ["@pult/plugin-sdk#build:types", "topo"],
       "inputs": [

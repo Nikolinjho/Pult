@@ -32,3 +32,6 @@ export const PULT_DESKTOP_SIGN_IN_TO_CONNECT_CHANNEL =
 
 export const PULT_DESKTOP_SET_ATTENTION_THREADS_CHANNEL =
   "pult-desktop:set-attention-threads";
+
+export const PULT_DESKTOP_SHOW_NOTIFICATION_CHANNEL = "pult-desktop:show-notification";
+export const PULT_DESKTOP_CLOSE_NOTIFICATION_CHANNEL = "pult-desktop:close-notification";

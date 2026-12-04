@@ -45,6 +45,7 @@ import {
 } from "@pult/server-contract";
 import { z } from "zod";
 import { registerDesktopClipboardIpc } from "./desktop-clipboard.js";
+import { registerDesktopNotificationIpc } from "./desktop-notifications.js";
 import { registerDesktopAttentionIpc } from "./desktop-attention.js";
 import { registerDesktopWindowFocusIpc } from "./desktop-window-focus.js";
 import {
@@ -491,10 +492,11 @@ function sendDesktopInfoChanged(): void {
 }
 
 function getDesktopWindowState(
-  browserWindow: Pick<DesktopBrowserWindow, "isFullScreen"> | null,
+  browserWindow: BrowserWindow | null,
 ): PultDesktopWindowState {
   return {
     isFullScreen: browserWindow?.isFullScreen() ?? false,
+    isFocused: browserWindow?.isFocused() ?? false,
   };
 }
 
@@ -502,16 +504,6 @@ function getSenderDesktopWindowState(
   event: IpcMainInvokeEvent,
 ): PultDesktopWindowState {
   return getDesktopWindowState(resolveApplicationWindow(event.sender));
-}
-
-function sendDesktopWindowStateChanged(
-  browserWindow: DesktopBrowserWindow,
-): void {
-  sendToApplicationRenderer(
-    browserWindow as BrowserWindow,
-    PULT_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
-    getDesktopWindowState(browserWindow),
-  );
 }
 
 const desktopLogger = createDesktopLogger({ logDir: formatLogDirectory() });
@@ -870,17 +862,21 @@ function registerApplicationWindow(browserWindow: DesktopBrowserWindow): void {
     nativeWindow.on("resize", layoutFindView);
     nativeWindow.on("enter-full-screen", layoutFindView);
     nativeWindow.on("leave-full-screen", layoutFindView);
+    const sendWindowState = () =>
+      sendToApplicationRenderer(
+        nativeWindow,
+        PULT_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
+        getDesktopWindowState(nativeWindow),
+      );
+    nativeWindow.on("focus", sendWindowState);
+    nativeWindow.on("blur", sendWindowState);
+    nativeWindow.on("enter-full-screen", sendWindowState);
+    nativeWindow.on("leave-full-screen", sendWindowState);
   }
   registerApplicationRendererReloadShortcut(
     (browserWindow as BrowserWindow).webContents,
   );
   registerDesktopContextMenu({ webContents: browserWindow.webContents });
-  browserWindow.on("enter-full-screen", () => {
-    sendDesktopWindowStateChanged(browserWindow);
-  });
-  browserWindow.on("leave-full-screen", () => {
-    sendDesktopWindowStateChanged(browserWindow);
-  });
   browserWindow.on("closed", () => {
     desktopFindViewManager?.releaseWindow(webContentsId);
     desktopBrowserBroker?.releaseWindow(webContentsId);
@@ -1187,6 +1183,14 @@ async function finishQuit(): Promise<void> {
 function registerDesktopIpc(): void {
   registerDesktopWindowFocusIpc(applicationWindowWebContentsIds);
   registerDesktopAttentionIpc(applicationWindowWebContentsIds);
+  registerDesktopNotificationIpc(applicationWindowWebContentsIds, {
+    platform: process.platform,
+    library: join(homedir(), "Library", "Sounds"),
+    bundled: app.isPackaged
+      ? process.resourcesPath
+      : join(app.getAppPath(), "assets", "notification-sounds"),
+    warn: (message) => desktopLogger.warn(message),
+  });
   registerDesktopClipboardIpc(applicationWindowWebContentsIds);
   ipcMain.on(PULT_DESKTOP_ZOOM_COMMAND_CHANNEL, (event, payload: unknown) => {
     const parsed = pultDesktopZoomCommandSchema.safeParse(payload);

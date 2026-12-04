@@ -3,7 +3,7 @@ import {
   buildHostDaemonWebSocketProtocols,
   HOST_DAEMON_PROTOCOL_VERSION,
 } from "@pult/host-daemon-contract";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import WebSocket from "ws";
 import { z } from "zod";
 import { isSameMachineWebSocketPeer } from "../../src/ws/compression.js";
@@ -151,6 +151,48 @@ describe("WebSocket compression", () => {
       payload,
     });
     expect(wireBytes).toBeLessThan(Buffer.byteLength(message) / 4);
+  });
+
+  it("доставляет уведомление фонового треда ровно один раз после снятия подписок скрытого окна", async () => {
+    server = await startTestServer();
+    const { socket } = await openSocket(websocketUrl(server.baseUrl, "/ws"));
+    socket.send(
+      JSON.stringify({
+        type: "subscribe",
+        target: { kind: "thread-detail", threadId: "draft" },
+      }),
+    );
+    socket.send(JSON.stringify({ type: "visibility", visible: false }));
+    const pong = nextMessage(socket);
+    socket.send(JSON.stringify({ type: "ping" }));
+    await expect(pong).resolves.toBe('{"type":"pong"}');
+    const messages: string[] = [];
+    socket.on("message", (data) => messages.push(data.toString()));
+    const payload = {
+      id: "review-finished",
+      threadId: "review",
+      title: "Review",
+      body: "Ready",
+      channels: ["desktop"],
+    };
+    expect(
+      server.hub.notifyPluginSignal(
+        "push-notifications",
+        "notification",
+        payload,
+      ),
+    ).toBe(1);
+    socket.send(JSON.stringify({ type: "ping" }));
+    await vi.waitFor(() => expect(messages).toContain('{"type":"pong"}'));
+    expect(messages.map((message) => JSON.parse(message))).toEqual([
+      {
+        type: "plugin-signal",
+        pluginId: "push-notifications",
+        channel: "notification",
+        payload,
+      },
+      { type: "pong" },
+    ]);
   });
 
   it("treats only unforwarded loopback peers as the same machine", () => {

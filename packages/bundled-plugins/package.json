@@ -34,6 +34,7 @@
     "pult-plugin-pult--provider-usage": "workspace:*",
     "pult-plugin-pult--mcp": "workspace:*",
     "pult-plugin-pult--prompt-library": "workspace:*",
+    "pult-plugin-push-notifications": "workspace:*",
     "pult-plugin-scheduled-send": "workspace:*",
     "pult-plugin-secrets": "workspace:*",
     "pult-plugin-side-chat": "workspace:*",

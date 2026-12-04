@@ -768,6 +768,23 @@ export function createPluginRegistration(context: PluginRegistrationContext) {
     });
   }
 
+  async function replacesMissingNotificationSource(
+    row: InstalledPluginRow,
+  ): Promise<boolean> {
+    if (
+      row.id !== "push-notifications" ||
+      row.sourceKind !== "path" ||
+      !isThreadStoragePath({ dataDir: deps.dataDir, path: row.rootDir })
+    )
+      return false;
+    try {
+      await stat(row.rootDir);
+      return false;
+    } catch (error) {
+      return error instanceof Error && isFsErrorWithCode(error, "ENOENT");
+    }
+  }
+
   async function reconcileBundled(): Promise<void> {
     for (const bundled of bundledPlugins) {
       const source = builtinPluginSource(bundled.name);
@@ -804,7 +821,8 @@ export function createPluginRegistration(context: PluginRegistrationContext) {
         !rowMatchesInstallSource(existing, provenance, {
           kind: "builtin",
           name: bundled.name,
-        })
+        }) &&
+        !(await replacesMissingNotificationSource(existing))
       ) {
         logger.warn(
           `bundled plugin ${bundled.name} resolved to id "${manifest.id}", but that id is already installed from ${existing.source}; skipping bundled reconciliation`,

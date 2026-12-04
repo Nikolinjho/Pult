@@ -94,6 +94,8 @@ import {
   PULT_DESKTOP_BROWSER_PAGE_MESSAGE_CHANNEL,
 } from "./desktop-browser-ipc.js";
 import {
+  PULT_DESKTOP_CLOSE_NOTIFICATION_CHANNEL,
+  PULT_DESKTOP_SHOW_NOTIFICATION_CHANNEL,
   PULT_DESKTOP_APP_COMMAND_CHANNEL,
   PULT_DESKTOP_OPEN_WINDOW_FIND_CHANNEL,
   PULT_DESKTOP_RELOAD_WINDOW_CHANNEL,
@@ -184,10 +186,12 @@ async function invokeDesktopInfo(channel: string): Promise<PultDesktopInfo> {
 }
 
 async function invokeDesktopWindowState(): Promise<PultDesktopWindowState> {
+  const previous = currentWindowState;
   try {
     const payload: unknown = await ipcRenderer.invoke(
       PULT_DESKTOP_GET_WINDOW_STATE_CHANNEL,
     );
+    if (previous !== currentWindowState) return currentWindowState;
     return applyDesktopWindowStatePayload(payload) ?? currentWindowState;
   } catch {
     return currentWindowState;
@@ -452,6 +456,16 @@ const pultDesktopApi: PultDesktopApi = {
   },
   setAttentionThreads(threads) {
     ipcRenderer.send(PULT_DESKTOP_SET_ATTENTION_THREADS_CHANNEL, threads);
+  },
+  async showNotification(request) {
+    const clicked: unknown = await ipcRenderer.invoke(
+      PULT_DESKTOP_SHOW_NOTIFICATION_CHANNEL,
+      request,
+    );
+    return clicked === true;
+  },
+  closeNotification(tag) {
+    ipcRenderer.send(PULT_DESKTOP_CLOSE_NOTIFICATION_CHANNEL, tag);
   },
   focusWindow() {
     ipcRenderer.send(PULT_DESKTOP_FOCUS_WINDOW_CHANNEL);

@@ -30,6 +30,7 @@ export type PultDesktopInfo = z.infer<typeof pultDesktopInfoSchema>;
 export const pultDesktopWindowStateSchema = z
   .object({
     isFullScreen: z.boolean(),
+    isFocused: z.boolean().optional(),
   })
   .strict();
 export type PultDesktopWindowState = z.infer<typeof pultDesktopWindowStateSchema>;
@@ -62,6 +63,27 @@ export type PultDesktopOpenNewTabHandler = () => void;
 export type PultDesktopAppCommandHandler = (command: AppCommandId) => void;
 export type PultDesktopCloseWindowRequestHandler = () => boolean;
 
+export const macNotificationSoundSchema = z.enum([
+  "System",
+  "Glass",
+  "Ripple",
+  "Tick",
+  "Silent",
+]);
+
+export const desktopNotificationSchema = z
+  .object({
+    tag: z.string().min(1).max(512),
+    title: z.string().min(1).max(256),
+    body: z.string().max(2048),
+    sound: macNotificationSoundSchema,
+  })
+  .strict();
+
+export type DesktopNotificationRequest = z.infer<
+  typeof desktopNotificationSchema
+>;
+
 export interface PultDesktopAttentionThreads {
   pendingThreadIds: string[];
   unreadThreadIds: string[];
@@ -84,6 +106,8 @@ export interface PultDesktopApi extends PultDesktopInfo {
   checkForUpdates(): Promise<PultDesktopInfo>;
   getInfo(): Promise<PultDesktopInfo>;
   focusWindow?(): void;
+  showNotification?(notification: DesktopNotificationRequest): Promise<boolean>;
+  closeNotification?(tag: string): void;
   setAttentionThreads?(threads: PultDesktopAttentionThreads): void;
   getWindowState?(): Promise<PultDesktopWindowState>;
   installUpdate(): Promise<void>;

@@ -32,7 +32,7 @@ export const defaultExperiments: Experiments = {
   performanceDiagnostics: false,
   pluginUpdates: false,
   resumeDaemonSessions: false,
-  skipFocusedThreadNotifications: false,
+  skipFocusedThreadNotifications: true,
   threadContextCard: false,
   walCheckpointWorker: false,
 };

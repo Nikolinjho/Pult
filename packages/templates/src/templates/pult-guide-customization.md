@@ -200,7 +200,7 @@ Thread row metadata adds Organize → Rows → Metadata to the built-in thread l
 a line under each thread title where plugins show details such as the pull
 request number.
 
-Experiments: `pult settings experiment <key> <true|false>` toggles a default-off
+Experiments: `pult settings experiment <key> <true|false>` toggles an
 experiment (Settings → Experiments). See Server performance diagnostics
 below for `performanceDiagnostics`.
 `agentCpuPriority` runs agent processes and setup and teardown scripts at a
@@ -218,8 +218,8 @@ early adopters and applies from the next disconnect.
 plugins' UI, such as the sidebar and composer, skip them; it applies after a
 reload and defaults on for early adopters.
 `skipFocusedThreadNotifications` skips the web and desktop system notification
-for a thread open in a visible, focused Pult window or tab. It defaults on for
-early adopters.
+for the active pane's thread in a visible, focused Pult window or tab.
+It defaults on. An explicit choice from an earlier version still applies.
 `threadContextCard` moves a running thread's changes, pull request, and parent
 and child threads into a card at the upper-right of its pane, opened or pinned from
 the header. It defaults on for early adopters.
@@ -230,7 +230,7 @@ the server. It applies live and defaults on for early adopters.
 `pult settings general earlyAdopter on` (Settings → Experiments → Become an early
 adopter) turns on the experiments marked Early adopter, currently
 `agentCpuPriority`, `compactExpiredCache`, `keyedPluginCss`,
-`resumeDaemonSessions`, `skipFocusedThreadNotifications`, `threadContextCard`,
+`resumeDaemonSessions`, `threadContextCard`,
 and `walCheckpointWorker`; an
 experiment you set yourself keeps your value.
 
