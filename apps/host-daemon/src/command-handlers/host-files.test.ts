@@ -258,6 +258,23 @@ describe("readHostFile (no ref — disk read)", () => {
 });
 
 describe("browseHostDirectory", () => {
+  it("возвращает dot-файлы и папки рабочего каталога по запросу", async () => {
+    const root = await makeTempDir("browse-hidden-");
+    await fs.mkdir(path.join(root, ".settings"));
+    await fs.mkdir(path.join(root, ".git"));
+    await fs.writeFile(path.join(root, ".rules"), "");
+    await fs.writeFile(path.join(root, ".DS_Store"), "");
+    const result = await browseHostDirectory({
+      type: "host.browse_directory",
+      path: root,
+      includeHidden: true,
+    });
+    expect(result.entries.map(({ name, kind }) => ({ name, kind }))).toEqual([
+      { name: ".settings", kind: "directory" },
+      { name: ".rules", kind: "file" },
+    ]);
+  });
+
   it("lists immediate children sorted directories-first, hiding noise", async () => {
     const root = await makeTempDir("pult-browse-");
     await fs.mkdir(path.join(root, "beta"));
@@ -271,6 +288,7 @@ describe("browseHostDirectory", () => {
     const realRoot = await fs.realpath(root);
     const result = await browseHostDirectory({
       type: "host.browse_directory",
+      includeHidden: false,
       path: root,
     });
 
@@ -303,6 +321,7 @@ describe("browseHostDirectory", () => {
 
         const result = await browseHostDirectory({
           type: "host.browse_directory",
+          includeHidden: false,
           path: drive,
         });
 
@@ -323,6 +342,7 @@ describe("browseHostDirectory", () => {
   it("defaults to the host home directory when no path is given", async () => {
     const result = await browseHostDirectory({
       type: "host.browse_directory",
+      includeHidden: false,
     });
 
     expect(result.directory).toBe(await fs.realpath(os.homedir()));
@@ -332,6 +352,7 @@ describe("browseHostDirectory", () => {
     await expect(
       browseHostDirectory({
         type: "host.browse_directory",
+        includeHidden: false,
         path: "relative/dir",
       }),
     ).rejects.toBeInstanceOf(CommandDispatchError);
@@ -345,6 +366,7 @@ describe("browseHostDirectory", () => {
     await expect(
       browseHostDirectory({
         type: "host.browse_directory",
+        includeHidden: false,
         path: filePath,
       }),
     ).rejects.toMatchObject({

@@ -1,3 +1,4 @@
+import { ThreadFilesTreeProvider, type AttachedFilesProps } from "./ThreadFilesTree";
 import { ThreadInfoContentContext } from "@/components/secondary-panel/thread-info-registration";
 import {
   type CSSProperties,
@@ -45,7 +46,11 @@ import {
   resolveConversationCollapseControl,
 } from "./panelToggleControlState";
 import { SecondaryPanelHostLayoutContext } from "./SecondaryPanelHostLayoutContext";
-import { FilePreviewBackProvider } from "./FilePreviewBackProvider";
+import {
+  FilePreviewBackContext,
+  FilePreviewTreeBackButton,
+  FilePreviewBackProvider,
+} from "./FilePreviewBackProvider";
 import { MobilePanelTabPager } from "./MobilePanelTabPager";
 import { SecondaryPanelTabStrip } from "./SecondaryPanelTabStrip";
 import { ImageTabLightboxProvider } from "./ImageTabLightboxContext";
@@ -89,7 +94,11 @@ import { useAppCommandShortcut } from "@/components/commands/AppCommandProvider"
 import { AppCommandShortcutHint } from "@/components/commands/AppCommandShortcutHint";
 import type { AppShortcutPresentation } from "@/lib/app-keybindings";
 import { TabPill } from "@/components/ui/tab-pill";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@pult/shared-ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@pult/shared-ui/tooltip";
 import type { SplitSide } from "@/lib/split-layout";
 import { PaneArrangementButton } from "@/views/thread-detail/PaneMaximizeButton";
 import {
@@ -205,6 +214,11 @@ export interface ThreadSecondaryPanelProps {
   onCollapse: () => void;
   onClose: () => void;
   onOpenNewTab: () => void;
+  workspaceHostId?: string;
+  selectedWorkspacePath?: string | null;
+  selectedHostPath?: string | null;
+  attachedFiles?: AttachedFilesProps;
+  storageTree?: ReactNode;
   workspaceRootPath?: string | null;
   onOpenFileInEditor?: (path: string) => void;
   onOpenFilePreview?: (path: string) => void;
@@ -232,7 +246,22 @@ function panelTabPluginId(
 export function ThreadSecondaryPanel(props: ThreadSecondaryPanelProps) {
   return (
     <ThreadInfoContentContext.Provider value={props.metadataContent}>
-      <ThreadSecondaryPanelContent {...props} />
+      <ThreadFilesTreeProvider
+        key={JSON.stringify([
+          props.workspaceHostId,
+          props.workspaceRootPath,
+          props.splitPanelStateId,
+        ])}
+        hostId={props.workspaceHostId}
+        root={props.workspaceRootPath}
+        openFile={props.onOpenFilePreview}
+        selectedPath={props.selectedWorkspacePath}
+        selectedHostPath={props.selectedHostPath}
+        attached={props.attachedFiles}
+        storage={props.storageTree}
+      >
+        <ThreadSecondaryPanelContent {...props} />
+      </ThreadFilesTreeProvider>
     </ThreadInfoContentContext.Provider>
   );
 }
@@ -241,18 +270,21 @@ function PanelSurfaceProviders({
   activeTabId,
   tabs,
   fixedTabs,
+  onShowFiles,
   stateId,
   children,
 }: {
   activeTabId: string | null;
   tabs: readonly SecondaryPanelRenderableTab[];
   fixedTabs: readonly SecondaryPanelFixedTab[];
+  onShowFiles?: () => void;
   stateId: string;
   children: ReactNode;
 }) {
   return (
     <FilePreviewBackProvider
       key={stateId}
+      onShowFiles={onShowFiles}
       activeTabId={activeTabId ?? fixedTabs[0]?.tab.id ?? null}
       tabs={[...tabs, ...fixedTabs]}
     >
@@ -692,6 +724,16 @@ function ThreadSecondaryPanelContent({
     const activeSurfaceTab =
       surfaceTabs.find((tab) => tab.tab.id === activeSurfaceTabId) ?? null;
     const activeSurfaceModel = activeSurfaceTab?.tab ?? null;
+    const filesTab = [...fixedSurfaceTabs, ...fixedTabs].find(
+      ({ tab }) =>
+        tab.kind === "plugin-fixed" &&
+        tab.pluginId === CORE_PLUGIN_ID &&
+        tab.tabId === "files",
+    );
+    const showFileOpenerBack =
+      filesTab !== undefined &&
+      activeSurfaceModel?.kind === "plugin-panel" &&
+      activeSurfaceModel.fileOpenerOwner !== undefined;
     const hasActiveSurfaceTab = activeSurfaceTab !== null;
     const paneRenderContext = { isFocused, onFocusPane };
     const isBrowserSurfaceActive = activeSurfaceModel?.kind === "browser";
@@ -733,6 +775,7 @@ function ThreadSecondaryPanelContent({
         activeTabId={activeSurfaceTabId}
         tabs={surfaceTabs}
         fixedTabs={fixedSurfaceTabs}
+        onShowFiles={filesTab?.onSelect}
         stateId={splitPanelStateId ?? resizablePanelId}
       >
         <div
@@ -819,6 +862,7 @@ function ThreadSecondaryPanelContent({
             {isPanelInFrame && usesWindowChrome ? (
               <TitleBarScrollFade tone="sidebar" />
             ) : null}
+            {showFileOpenerBack ? <FilePreviewTreeBackButton /> : null}
             {browserSurface}
             {isBrowserSurfaceActive ? null : holdsPanelContent ? (
               <SecondaryPanelContentSkeleton />
@@ -838,10 +882,16 @@ function ThreadSecondaryPanelContent({
                 <FilePreviewScrollPositionContext.Provider
                   value={filePreviewScrollPosition}
                 >
-                  {surfaceContent ?? (
-                    <EmptyStatePanel className="mx-4 rounded-lg">
-                      No file preview content provided.
-                    </EmptyStatePanel>
+                  {showFileOpenerBack ? (
+                    <FilePreviewBackContext.Provider value={null}>
+                      {surfaceContent}
+                    </FilePreviewBackContext.Provider>
+                  ) : (
+                    (surfaceContent ?? (
+                      <EmptyStatePanel className="mx-4 rounded-lg">
+                        No file preview content provided.
+                      </EmptyStatePanel>
+                    ))
                   )}
                 </FilePreviewScrollPositionContext.Provider>
               </div>

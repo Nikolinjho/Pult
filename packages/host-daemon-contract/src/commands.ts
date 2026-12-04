@@ -588,6 +588,7 @@ const hostRemovePathCommandSchema = z
 
 const hostBrowseDirectoryCommandSchema = z.object({
   type: z.literal("host.browse_directory"),
+  includeHidden: z.boolean(),
   path: z.string().min(1).optional(),
 });
 

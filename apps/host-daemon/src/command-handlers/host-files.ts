@@ -161,7 +161,7 @@ export async function listHostPaths(
   }
 }
 
-const DIRECTORY_BROWSE_SKIP_NAMES = new Set(["node_modules"]);
+const DIRECTORY_BROWSE_SKIP_NAMES = new Set([".git", ".DS_Store", "node_modules"]);
 const resolveBrowsedDirectory = promisify(resolveSymlinksPreservingDrive);
 
 function compareDirectoryEntries(a: DirectoryEntry, b: DirectoryEntry): number {
@@ -191,7 +191,7 @@ export async function browseHostDirectory(
   const dirents = await fs.readdir(directory, { withFileTypes: true });
   const entries: DirectoryEntry[] = [];
   for (const dirent of dirents) {
-    if (dirent.name.startsWith(".")) continue;
+    if (!command.includeHidden && dirent.name.startsWith(".")) continue;
     if (DIRECTORY_BROWSE_SKIP_NAMES.has(dirent.name)) continue;
 
     const fullPath = path.join(directory, dirent.name);

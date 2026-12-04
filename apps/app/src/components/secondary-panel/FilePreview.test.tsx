@@ -236,6 +236,25 @@ describe("FilePreview", () => {
     expect(screen.queryByRole("textbox", { name: "Find in file" })).toBeNull();
   });
 
+  it("возвращается в дерево файлов независимо от предыдущей вкладки", () => {
+    const openTree = vi.fn();
+    const previous = { tab: { id: "notes" }, onSelect: vi.fn() };
+    const reader = (activeTabId: string) => (
+      <FilePreviewBackProvider
+        activeTabId={activeTabId}
+        tabs={[previous]}
+        onShowFiles={openTree}
+      >
+        <FilePreview path="draft.md" state={{ kind: "empty" }} />
+      </FilePreviewBackProvider>
+    );
+    const view = render(reader("notes"));
+    view.rerender(reader("draft"));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(openTree).toHaveBeenCalledOnce();
+    expect(previous.onSelect).not.toHaveBeenCalled();
+  });
+
   it("возвращается к предыдущей вкладке, пропуская закрытые", () => {
     function ReaderTabs() {
       const [path, setPath] = useState("first.ts");

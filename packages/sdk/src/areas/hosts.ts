@@ -14,7 +14,6 @@ import type {
   HostCloneDefaultPathQuery,
   HostCloneDefaultPathResponse,
   HostDirectoryListing,
-  HostDirectoryQuery,
   HostDiscoveredReposResponse,
   HostActionResponse,
   HostRemovalResponse,
@@ -65,7 +64,9 @@ export interface HostReconnectArgs extends HostActionArgs {
   signal?: AbortSignal;
 }
 
-export interface HostDirectoryArgs extends HostDirectoryQuery {
+export interface HostDirectoryArgs {
+  path?: string;
+  includeHidden?: boolean;
   hostId: string;
   signal?: AbortSignal;
 }
@@ -341,7 +342,10 @@ export function createHostsArea(args: CreateSdkAreaArgs): HostsArea {
         transport.api.v1.hosts[":id"].directory.$get(
           {
             param: { id: input.hostId },
-            query: { path: input.path },
+            query: {
+              path: input.path,
+              includeHidden: input.includeHidden ? "true" : undefined,
+            },
           },
           ...signalRequestArgs(input.signal),
         ),

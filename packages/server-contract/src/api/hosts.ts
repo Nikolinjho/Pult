@@ -19,6 +19,7 @@ import {
 } from "@pult/host-daemon-contract/local";
 
 export const hostDirectoryQuerySchema = z.object({
+  includeHidden: z.enum(["true", "false"]).optional(),
   path: z.string().min(1).optional(),
 });
 export type HostDirectoryQuery = z.infer<typeof hostDirectoryQuerySchema>;

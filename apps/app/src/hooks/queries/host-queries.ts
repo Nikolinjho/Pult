@@ -123,13 +123,20 @@ export function useHostDiscoveredRepos(
   });
 }
 
-export function useHostDirectory(hostId: string | null, path: string | null) {
+export function useHostDirectory(
+  hostId: string | null,
+  path: string | null,
+  includeHidden = false,
+) {
   return useQuery<HostDirectoryListing>({
-    queryKey: hostDirectoryQueryKey(hostId, path),
+    queryKey: includeHidden
+      ? [...hostDirectoryQueryKey(hostId, path), "include-hidden"]
+      : hostDirectoryQueryKey(hostId, path),
     queryFn: ({ signal }) =>
       sdk.hosts.directory({
         hostId: hostId as string,
         ...(path ? { path } : {}),
+        ...(includeHidden ? { includeHidden } : {}),
         signal,
       }),
     enabled: hostId != null,

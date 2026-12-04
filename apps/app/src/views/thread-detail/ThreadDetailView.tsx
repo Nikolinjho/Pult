@@ -1,3 +1,4 @@
+import { ThreadStorageSection } from "@/components/secondary-panel/info/ThreadStorageSection";
 import { AppPanelTabsPublisher } from "@/lib/app-panel-tabs";
 import {
   useAppPanelController,
@@ -148,7 +149,10 @@ import { SelectionAddToChatContext } from "@/components/thread/SelectionAddToCha
 import { usePluginSlotKind } from "@/lib/plugin-slots";
 import { getFileExtension } from "@/lib/plugin-slot-resolvers";
 import { Icon } from "@pult/shared-ui/icon";
-import { getPultDesktopInfo, isDesktopBrowserAvailable } from "@/lib/pult-desktop";
+import {
+  getPultDesktopInfo,
+  isDesktopBrowserAvailable,
+} from "@/lib/pult-desktop";
 import { UrlOpenRoutingProvider } from "@/lib/url-open-routing";
 import {
   AppNavigationHostCapture,
@@ -1743,6 +1747,21 @@ function ThreadDetailViewInternal(
                 areFixedTabsReady: threadFixedTabs.isReady,
                 environmentId: thread.environmentId ?? undefined,
                 workspaceRootPath: environment?.path,
+                workspaceHostId: environment?.hostId,
+                selectedWorkspacePath: activeWorkspaceFilePath,
+                selectedHostPath: activeHostFilePath,
+                attachedFiles: {
+                  threadId: thread.id,
+                  environmentId: thread.environmentId,
+                  openFile: (path, hostId) =>
+                    openLiveFilePreview({
+                      target: { kind: "host", hostId, path },
+                      location: null,
+                    }),
+                },
+                storageTree: metadataStorage ? (
+                  <ThreadStorageSection {...metadataStorage} />
+                ) : null,
                 tabs: panelTabs,
                 fixedTabs: secondaryPanelFixedTabs,
                 splitPanelStateId: thread.id,

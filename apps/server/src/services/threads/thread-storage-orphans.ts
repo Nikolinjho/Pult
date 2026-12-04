@@ -152,7 +152,7 @@ async function listOrphanedThreadStorage(
 ): Promise<HostOrphanQueue> {
   const rootPath = joinHostPathSegments(args.dataDir, "thread-storage");
   const listing = await callHostOnlineRpc(deps, {
-    command: { type: "host.browse_directory", path: rootPath },
+    command: { type: "host.browse_directory", path: rootPath, includeHidden: false },
     hostId: args.hostId,
     timeoutMs: COMMAND_TIMEOUT_MS,
   });

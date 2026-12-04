@@ -181,6 +181,14 @@ Opening threads and files in the app:
 
 Persisted panel tabs:
 
+  The Files tab (`plugin-fixed:pult--core:files`) browses the workspace,
+  additional project folders and thread storage. Back in a file preview
+  opens this tab. SDK `threads.workspaceFolders` lists additional folders,
+  `hosts.directory({ hostId, path, includeHidden: true })` lists a directory’s
+  children including dotfiles, and `threads.storageFiles` lists thread storage.
+  From the CLI, list files with `pult file paths <absolute-folder>` and open
+  workspace or thread-storage files with `pult thread open <thread-id> <path>`.
+
   pult thread tabs show <thread-id>
   pult thread tabs set <thread-id> --expected-revision <n> --tabs-json '<json>'
 

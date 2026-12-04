@@ -1,23 +1,40 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 
+import { BrowserChromeIconButton } from "./BrowserFindBar";
+
 interface NavigationTab {
   tab: { id: string };
   onSelect: () => void;
 }
 
-const FilePreviewBackContext = createContext<(() => void) | null>(null);
+export const FilePreviewBackContext = createContext<(() => void) | null>(null);
 
 export function useFilePreviewBack() {
   return useContext(FilePreviewBackContext);
 }
 
+export function FilePreviewTreeBackButton() {
+  const goBack = useFilePreviewBack();
+  return goBack ? (
+    <div className="flex items-center bg-surface-raised px-3">
+      <BrowserChromeIconButton
+        icon="ChevronLeft"
+        label="Back to files"
+        onClick={goBack}
+      />
+    </div>
+  ) : null;
+}
+
 export function FilePreviewBackProvider({
   activeTabId,
   tabs,
+  onShowFiles,
   children,
 }: {
   activeTabId: string | null;
   tabs: readonly NavigationTab[];
+  onShowFiles?: () => void;
   children: ReactNode;
 }) {
   const [navigation, setNavigation] = useState<{
@@ -56,7 +73,7 @@ export function FilePreviewBackProvider({
         };
 
   return (
-    <FilePreviewBackContext.Provider value={goBack}>
+    <FilePreviewBackContext.Provider value={onShowFiles ?? goBack}>
       {children}
     </FilePreviewBackContext.Provider>
   );

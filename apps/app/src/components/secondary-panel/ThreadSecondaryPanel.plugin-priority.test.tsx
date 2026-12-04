@@ -1,10 +1,18 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CORE_PLUGIN_ID } from "@pult/domain";
 import { TooltipProvider } from "@pult/shared-ui/tooltip";
 import {
   createPluginPanelFixedPanelTab,
+  createPluginFixedPanelTab,
   createThreadInfoFixedPanelTab,
   type SecondaryFixedPanelTab,
 } from "@/lib/fixed-panel-tabs-state";
@@ -16,6 +24,8 @@ import {
 import { frontendPriorityPluginIds } from "@/lib/plugin-surface-providers";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
 import { ThreadSecondaryPanel } from "./ThreadSecondaryPanel";
+import { FilePreviewHeaderFrame } from "./FilePreviewChrome";
+import { buildFileOpenerPanelTab } from "@/components/plugin/file-opener-tabs";
 
 const noop = () => {};
 const THREAD_PATH = "/projects/proj_1/threads/thr_1";
@@ -33,8 +43,26 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-function renderPanel() {
+function renderPanel(showFiles = noop) {
   const { wrapper: Wrapper } = createQueryClientTestHarness();
+  const file = buildFileOpenerPanelTab(
+    { pluginId: "reader", id: "open" },
+    {
+      path: "note.md",
+      source: {
+        kind: "thread-storage",
+        environmentId: null,
+        projectId: null,
+        threadId: "thread",
+      },
+    },
+    {
+      kind: "thread-storage-file-preview",
+      environmentId: null,
+      threadId: "thread",
+      tab: { path: "note.md", lineRange: null },
+    },
+  );
   const panel = (activeTab: SecondaryFixedPanelTab, isOpen: boolean) => (
     <Wrapper>
       <TooltipProvider>
@@ -49,6 +77,17 @@ function renderPanel() {
               tab: infoFixedTab,
               title: "Thread info",
             },
+            {
+              ariaLabel: "Show files",
+              label: "Files",
+              leadingVisual: null,
+              onSelect: showFiles,
+              tab: createPluginFixedPanelTab({
+                pluginId: CORE_PLUGIN_ID,
+                tabId: "files",
+              }),
+              title: "Files",
+            },
           ]}
           tabs={[
             {
@@ -59,6 +98,17 @@ function renderPanel() {
               renderContent: () => null,
               statusLabel: null,
               tab: sideChatTab,
+            },
+            {
+              label: "note.md",
+              leadingVisual: null,
+              onClose: noop,
+              onSelect: noop,
+              renderContent: () => (
+                <FilePreviewHeaderFrame>note.md</FilePreviewHeaderFrame>
+              ),
+              statusLabel: null,
+              tab: file,
             },
           ]}
           isConversationCollapsed={false}
@@ -77,6 +127,7 @@ function renderPanel() {
   );
   const view = render(panel(sideChatTab, true));
   return {
+    file,
     show: (activeTab: SecondaryFixedPanelTab, isOpen: boolean) =>
       view.rerender(panel(activeTab, isOpen)),
   };
@@ -104,4 +155,15 @@ describe("ThreadSecondaryPanel plugin frontend priority", () => {
       "navigation",
     ]);
   });
+});
+
+it("показывает один переход к дереву для плагина со встроенным просмотрщиком и скрывает его на других вкладках", () => {
+  const showFiles = vi.fn();
+  const view = renderPanel(showFiles);
+  expect(screen.queryByRole("button", { name: /^Back/ })).toBeNull();
+  view.show(view.file, true);
+  fireEvent.click(screen.getByRole("button", { name: /^Back/ }));
+  expect(showFiles).toHaveBeenCalledOnce();
+  view.show(infoFixedTab, true);
+  expect(screen.queryByRole("button", { name: /^Back/ })).toBeNull();
 });

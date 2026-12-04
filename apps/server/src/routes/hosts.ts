@@ -397,6 +397,7 @@ export function registerHostRoutes(
       timeoutMs: COMMAND_TIMEOUT_MS,
       command: {
         type: "host.browse_directory",
+        includeHidden: query.includeHidden === "true",
         ...(query.path ? { path: query.path } : {}),
       },
     });
