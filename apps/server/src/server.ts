@@ -490,6 +490,7 @@ export function createApp(
     },
   };
   const pendingServerMove = serverMoveOptions.pending;
+  const launchId = deps.config.launchId ?? randomUUID();
 
   app.use("*", async (context, next) => {
     const signal = context.req.raw.signal;
@@ -554,9 +555,7 @@ export function createApp(
     });
     return context.json({
       ok: true,
-      ...(deps.config.launchId === undefined
-        ? {}
-        : { launchId: deps.config.launchId }),
+      launchId,
       ...(serverMove === null ? {} : { serverMove }),
     });
   });

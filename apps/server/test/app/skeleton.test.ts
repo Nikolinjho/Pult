@@ -186,7 +186,7 @@ describe("server skeleton", () => {
     }
   });
 
-  it("echoes the launcher's launch id on /health only when one was given", async () => {
+  it("сохраняет идентификатор лаунчера и выдаёт стабильный идентификатор при самостоятельном запуске", async () => {
     await withTestHarness({ launchId: "launch-123" }, async (harness) => {
       const response = await harness.app.request("/health");
       expect(response.status).toBe(200);
@@ -195,10 +195,18 @@ describe("server skeleton", () => {
         launchId: "launch-123",
       });
     });
+    const first = await withTestHarness(async (harness) => {
+      const firstRead = await readJson(await harness.app.request("/health"));
+      expect(firstRead).toEqual({ ok: true, launchId: expect.any(String) });
+      expect(await readJson(await harness.app.request("/health"))).toEqual(
+        firstRead,
+      );
+      return firstRead;
+    });
     await withTestHarness(async (harness) => {
-      await expect(
-        readJson(await harness.app.request("/health")),
-      ).resolves.toEqual({ ok: true });
+      expect(await readJson(await harness.app.request("/health"))).not.toEqual(
+        first,
+      );
     });
   });
 
