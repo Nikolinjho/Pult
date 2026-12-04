@@ -70,6 +70,7 @@ const THREAD_COLUMN_CHANGES: {
   deletedAt: () => ({ deletedAt: LATER }),
   storageDeletedAt: () => ({ storageDeletedAt: LATER }),
   lastReadAt: () => ({ lastReadAt: LATER }),
+  snoozedUntil: () => ({ snoozedUntil: LATER }),
   latestAttentionAt: () => ({ latestAttentionAt: LATER }),
   createdAt: () => ({ createdAt: LATER }),
   updatedAt: () => ({ updatedAt: LATER }),
