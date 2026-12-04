@@ -178,6 +178,8 @@ Use `--selected-model <model-id>` to discover its reasoning choices and include 
 - `pult thread restore-environment`
 - `pult thread pin`
 - `pult thread unpin`
+- `pult thread snooze`
+- `pult thread unsnooze`
 - `pult thread regenerate-title`
 - `pult thread delete`
 - `pult thread undo-delete`

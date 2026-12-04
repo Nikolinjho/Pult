@@ -328,6 +328,65 @@ describe("pult thread action command output", () => {
     );
   });
 
+  it("pult thread snooze переводит длительность во время пробуждения", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+    const snoozePost = vi.fn(async () =>
+      fixtures.makeThread({
+        id: "thread-snooze-1",
+        projectId: "proj-1",
+        providerId: "codex",
+        snoozedUntil: 4_600_000,
+      }),
+    );
+    stubServerApi({ "v1.threads.:id.snooze.$post": snoozePost });
+
+    await runCommand(
+      ["thread", "snooze", "thread-snooze-1", "--until", "1h"],
+      register,
+    );
+
+    expect(snoozePost).toHaveBeenCalledWith({
+      param: { id: "thread-snooze-1" },
+      json: { until: 4_600_000 },
+    });
+  });
+
+  it("pult thread snooze отклоняет время в прошлом, не вызывая сервер", async () => {
+    const snoozePost = vi.fn();
+    stubServerApi({ "v1.threads.:id.snooze.$post": snoozePost });
+
+    await expect(
+      runCommand(
+        ["thread", "snooze", "thread-snooze-2", "--until", "2001-01-01T09:00"],
+        register,
+      ),
+    ).rejects.toThrow();
+
+    expect(snoozePost).not.toHaveBeenCalled();
+  });
+
+  it("pult thread unsnooze --self возвращает тред", async () => {
+    vi.stubEnv("PULT_THREAD_ID", "thread-unsnooze-1");
+    const unsnoozePost = vi.fn(async () =>
+      fixtures.makeThread({
+        id: "thread-unsnooze-1",
+        projectId: "proj-1",
+        providerId: "codex",
+        snoozedUntil: null,
+      }),
+    );
+    stubServerApi({ "v1.threads.:id.unsnooze.$post": unsnoozePost });
+
+    await runCommand(["thread", "unsnooze", "--self"], register);
+
+    expect(unsnoozePost).toHaveBeenCalledWith({
+      param: { id: "thread-unsnooze-1" },
+    });
+    expect(collectLogLines(vi.mocked(console.log))).toContain(
+      "Thread thread-unsnooze-1 unsnoozed",
+    );
+  });
+
   it("возвращает идентификатор отложенного удаления и принимает его для отмены", async () => {
     const schedule = vi.fn(async () => ({
       requestId: "receipt",

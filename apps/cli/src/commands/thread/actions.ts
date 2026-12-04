@@ -42,7 +42,11 @@ import {
   buildPromptInputs,
   uploadClientAttachmentInputs,
 } from "./helpers.js";
-import { SEND_AT_HELP, parseSendAt } from "./send-time.js";
+import {
+  SEND_AT_HELP,
+  parseFutureTime,
+  parseSendAt,
+} from "./send-time.js";
 
 interface ThreadUpdateCommandOptions {
   self?: boolean;
@@ -76,6 +80,12 @@ interface ThreadRestoreEnvironmentCommandOptions {
 interface ThreadPinCommandOptions {
   self?: boolean;
   json?: boolean;
+}
+
+interface ThreadSnoozeCommandOptions {
+  self?: boolean;
+  json?: boolean;
+  until: string;
 }
 
 interface ThreadRegenerateTitleCommandOptions {
@@ -414,6 +424,49 @@ export function registerActionsCommands(
         ),
       );
   }
+
+  parent
+    .command("snooze [id]")
+    .description(
+      "Hide a thread from the sidebar until a time; it then returns to the top as unread",
+    )
+    .requiredOption(
+      "--until <time>",
+      "Wake at an ISO 8601 timestamp (2026-08-25T09:00) or after a duration from now (30m, 2h, 1d)",
+    )
+    .option("--self", "Target the current thread (from PULT_THREAD_ID)")
+    .option("--json", "Print machine-readable JSON output")
+    .action(
+      action(
+        async (id: string | undefined, opts: ThreadSnoozeCommandOptions) => {
+          const threadId = requireThreadIdOrSelf(id, opts);
+          const until = parseFutureTime("--until", opts.until);
+          const sdk = createCliPultSdk(getUrl());
+          const thread = await sdk.threads.snooze({ threadId, until });
+          if (outputJson(opts, thread)) return;
+          console.log(
+            `Thread ${thread.id} snoozed until ${new Date(until).toLocaleString()}`,
+          );
+        },
+      ),
+    );
+
+  parent
+    .command("unsnooze [id]")
+    .description("Bring a snoozed thread back to the sidebar now")
+    .option("--self", "Target the current thread (from PULT_THREAD_ID)")
+    .option("--json", "Print machine-readable JSON output")
+    .action(
+      action(
+        async (id: string | undefined, opts: ThreadPinCommandOptions) => {
+          const threadId = requireThreadIdOrSelf(id, opts);
+          const sdk = createCliPultSdk(getUrl());
+          const thread = await sdk.threads.unsnooze({ threadId });
+          if (outputJson(opts, thread)) return;
+          console.log(`Thread ${thread.id} unsnoozed`);
+        },
+      ),
+    );
 
   parent
     .command("regenerate-title [id]")
