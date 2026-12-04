@@ -2,8 +2,11 @@ import { createHash } from "node:crypto";
 import { constants, copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  desktopActionableNotificationSchema,
   desktopNotificationSchema,
+  type DesktopActionableNotificationRequest,
   type DesktopNotificationRequest,
+  type DesktopNotificationResponse,
 } from "@pult/desktop-contract";
 import {
   ipcMain,
@@ -14,6 +17,7 @@ import {
 } from "electron";
 import {
   PULT_DESKTOP_CLOSE_NOTIFICATION_CHANNEL,
+  PULT_DESKTOP_SHOW_ACTIONABLE_NOTIFICATION_CHANNEL,
   PULT_DESKTOP_SHOW_NOTIFICATION_CHANNEL,
 } from "./desktop-window-command-ipc.js";
 
@@ -94,37 +98,75 @@ export function registerDesktopNotificationIpc(
     return entries;
   }
 
+  function show(
+    sender: WebContents,
+    request: DesktopActionableNotificationRequest,
+  ): Promise<DesktopNotificationResponse> {
+    const { tag, title, body, sound, actions, reply } = request;
+    const entries = forSender(sender);
+    entries.get(tag)?.();
+    const notification = new Notification({
+      title,
+      body,
+      silent: sound === "Silent",
+      sound: soundName(sound),
+      actions: actions.map((text) => ({ type: "button", text })),
+      ...(reply === null
+        ? {}
+        : { hasReply: true, replyPlaceholder: reply.placeholder }),
+    });
+    return new Promise<DesktopNotificationResponse>((resolve) => {
+      const finish = (response: DesktopNotificationResponse) => {
+        if (entries.get(tag) === close) entries.delete(tag);
+        resolve(response);
+      };
+      const close = () => {
+        finish({ kind: "closed" });
+        notification.close();
+      };
+      entries.set(tag, close);
+      notification.once("click", () => finish({ kind: "click" }));
+      notification.once("action", (details) => {
+        const index = details.actionIndex;
+        finish(
+          Number.isInteger(index) && index >= 0 && index < actions.length
+            ? { kind: "action", index }
+            : { kind: "click" },
+        );
+      });
+      notification.once("reply", (details) =>
+        finish({ kind: "reply", text: details.reply }),
+      );
+      notification.once("close", () => finish({ kind: "closed" }));
+      notification.once("failed", () => finish({ kind: "closed" }));
+      notification.show();
+    });
+  }
+
   ipcMain.handle(
     PULT_DESKTOP_SHOW_NOTIFICATION_CHANNEL,
-    (event, payload: unknown) => {
+    async (event, payload: unknown) => {
       if (!isApplicationFrame(event) || !Notification.isSupported())
         return false;
       const parsed = desktopNotificationSchema.safeParse(payload);
       if (!parsed.success) return false;
-      const { tag, title, body, sound } = parsed.data;
-      const entries = forSender(event.sender);
-      entries.get(tag)?.();
-      const notification = new Notification({
-        title,
-        body,
-        silent: sound === "Silent",
-        sound: soundName(sound),
+      const response = await show(event.sender, {
+        ...parsed.data,
+        actions: [],
+        reply: null,
       });
-      return new Promise<boolean>((resolve) => {
-        const finish = (clicked: boolean) => {
-          if (entries.get(tag) === close) entries.delete(tag);
-          resolve(clicked);
-        };
-        const close = () => {
-          finish(false);
-          notification.close();
-        };
-        entries.set(tag, close);
-        notification.once("click", () => finish(true));
-        notification.once("close", () => finish(false));
-        notification.once("failed", () => finish(false));
-        notification.show();
-      });
+      return response.kind === "click";
+    },
+  );
+  ipcMain.handle(
+    PULT_DESKTOP_SHOW_ACTIONABLE_NOTIFICATION_CHANNEL,
+    (event, payload: unknown): Promise<DesktopNotificationResponse> => {
+      const closed = Promise.resolve({ kind: "closed" as const });
+      if (!isApplicationFrame(event) || !Notification.isSupported())
+        return closed;
+      const parsed = desktopActionableNotificationSchema.safeParse(payload);
+      if (!parsed.success) return closed;
+      return show(event.sender, parsed.data);
     },
   );
   ipcMain.on(PULT_DESKTOP_CLOSE_NOTIFICATION_CHANNEL, (event, tag: unknown) => {
