@@ -335,6 +335,13 @@ the sidebar update button includes provider CLI updates
 that list arrives; `pult settings ui reset sidebar.updates.skipped` shows it
 again.
 
+`sidebar.attentionSections` (default `false`) adds Needs you and Working
+sections at the top of the bundled thread list: Needs you holds threads waiting
+on an answer or approval, with a one-line preview of the request and, for
+simple approvals and two-choice questions, buttons to answer from the row;
+Working holds threads whose agent is running. Pinned and archived threads keep
+their place. Turn it on with `pult settings ui set sidebar.attentionSections true`.
+
 pult settings ui list [--json]
 pult settings ui get <key> [--json]
 pult settings ui set <key> <value> [--json]
