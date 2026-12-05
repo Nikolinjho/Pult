@@ -20,6 +20,11 @@ import {
   useChangedFilesSegmentVisible,
 } from "./ui/segment/ChangedFilesSegment.js";
 import { commitThreadAction } from "./ui/commit/commit-action.js";
+import {
+  DIFF_SIZE_ROW_METADATA_ID,
+  DiffSizeRowMetadata,
+  useDiffSizeRows,
+} from "./ui/row-metadata/DiffSizeRowMetadata.js";
 import { CommitDialogOverlay } from "./ui/commit/CommitDialog.js";
 
 const TOGGLE_DIFF_COMMAND_ID = "toggle-diff";
@@ -96,6 +101,12 @@ export default definePluginApp((app) => {
     group: experimental_THREAD_INFO_ROW_GROUPS.git,
     order: 10,
     component: GitChangesContextCardRow,
+  });
+  app.slots.experimental_threadRowMetadata({
+    id: DIFF_SIZE_ROW_METADATA_ID,
+    order: 20,
+    useData: useDiffSizeRows,
+    component: DiffSizeRowMetadata,
   });
   app.slots.experimental_threadAction(commitThreadAction);
   app.slots.experimental_appOverlay({
