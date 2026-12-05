@@ -15,6 +15,8 @@ Merge request'ы приложений пользователя в Pult: дашб
 - `server/scheduler.ts` — полная синхронизация раз в интервал (2/5/15 минут), запущенные пайплайны раз в 30 секунд, ручной запуск.
 - `server/service.ts` — операции, общие для RPC и CLI. `server/cli.ts` — `pult mr`. `server/watch-store.ts` — состояние наблюдения.
 - `ui/settings/*` — разделы Sources, Applications, Display в Settings → MR dashboard. `ui/panel/*` — панель навигации MR dashboard.
+- `ui/row/*` — бейдж MR на строке треда (`experimental_threadRowMetadata`), сегмент над композером с переключателем Watch и строка во вкладке Info. MR ищется по ветке окружения треда в его приложении (`environmentMergeRequests`). Сервер подписан на `environment:changed` и сбрасывает строку окружения при смене ветки; данные идут из кэша на сервере Pult, машины не будятся.
+- `ui/dashboard-route.ts` — путь панели к MR: `mr/<key>`; `mergeRequestKeyFromSubPath` разбирает `subPath` панели.
 
 ## Проверки
 
