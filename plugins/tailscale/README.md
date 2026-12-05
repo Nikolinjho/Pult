@@ -15,9 +15,14 @@ Serve, and offers that address as the `tailscale` server access provider.
   workers don't get the launcher's PATH) and runs it with `execFile`.
   `PULT_TAILSCALE_CLI` names a binary to use instead.
 - `src/connection.ts` starts an owned macOS userspace daemon when the CLI has
-  a sibling `tailscaled`. It keeps authentication in memory, uses a private
-  temporary directory and socket, and sets `TS_BIND_TO_INTERFACE_BY_ROUTE=1`.
-  Dispose terminates only this child and removes its temporary files.
+  a sibling `tailscaled`. It keeps its state file in the plugin's data folder
+  (0700 directory, 0600 file) so the login survives restarts, uses a private
+  temporary socket, and sets `TS_BIND_TO_INTERFACE_BY_ROUTE=1`. The monitor
+  restarts it on plugin start when a saved login exists. Dispose terminates
+  only this child and removes its temporary files.
+- `src/funnel-probe.ts` checks the sign-in gate: directly on Pult's remote
+  access listener with the public Host, and from outside through the public
+  Funnel address. Only a 401 carrying this Pult's `x-pult-gate` id counts.
   Explicit `PULT_TAILSCALE_SOCKET` connections remain externally managed.
 - `src/serve-config.ts` parses `tailscale status --json` (BackendState,
   `Self.DNSName`, `CurrentTailnet.MagicDNSEnabled`, `CertDomains`) and

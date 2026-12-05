@@ -25,6 +25,13 @@ function status(overrides: Partial<TailscaleStatus> = {}): TailscaleStatus {
     target: "http://127.0.0.1:38986",
     serve: null,
     https: null,
+    funnel: {
+      state: "off",
+      url: null,
+      port: null,
+      message: null,
+      checkedAt: null,
+    },
     checkedAt: 1_700_000_000_000,
     ...overrides,
   };

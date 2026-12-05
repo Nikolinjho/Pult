@@ -38,6 +38,27 @@ export const tailscaleProbeSchema = z
 
 export type TailscaleProbe = z.infer<typeof tailscaleProbeSchema>;
 
+export const tailscaleFunnelStateSchema = z.enum([
+  "off",
+  "on",
+  "verifying",
+  "blocked",
+]);
+
+export type TailscaleFunnelState = z.infer<typeof tailscaleFunnelStateSchema>;
+
+export const tailscaleFunnelSchema = z
+  .object({
+    state: tailscaleFunnelStateSchema,
+    url: z.string().nullable(),
+    port: z.number().int().min(1).max(65535).nullable(),
+    message: z.string().nullable(),
+    checkedAt: z.number().nullable(),
+  })
+  .strict();
+
+export type TailscaleFunnel = z.infer<typeof tailscaleFunnelSchema>;
+
 export const tailscaleStatusSchema = z
   .object({
     state: tailscaleStateSchema,
@@ -52,6 +73,7 @@ export const tailscaleStatusSchema = z
     target: z.string(),
     serve: tailscaleServeSchema.nullable(),
     https: tailscaleProbeSchema.nullable(),
+    funnel: tailscaleFunnelSchema,
     checkedAt: z.number(),
   })
   .strict();

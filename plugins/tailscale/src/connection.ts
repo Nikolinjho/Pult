@@ -1,6 +1,14 @@
 import { experimental_spawnHostProcess as spawnHostProcess } from "@pult/plugin-sdk/process";
 import type { ChildProcess } from "node:child_process";
-import { access, constants, mkdtemp, rm, stat } from "node:fs/promises";
+import {
+  access,
+  chmod,
+  constants,
+  mkdir,
+  mkdtemp,
+  rm,
+  stat,
+} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -17,6 +25,7 @@ export interface TailscaleConnection {
   locate: LocateTailscale;
   canStart(cli: TailscaleCli): Promise<boolean>;
   start(cli: TailscaleCli): Promise<void>;
+  hasSavedLogin(): Promise<boolean>;
   dispose(): Promise<void>;
 }
 
@@ -24,10 +33,13 @@ interface Options {
   locate: LocateTailscale;
   candidates?: readonly string[];
   directory?: () => string;
+  stateDirectory?: () => string;
   platform?: NodeJS.Platform;
   env?: NodeJS.ProcessEnv;
   startupMs?: number;
 }
+
+export const MANAGED_STATE_FILE = "tailscaled.state";
 
 export class ManagedTailscale implements TailscaleConnection {
   private readonly options: Options;
@@ -51,6 +63,39 @@ export class ManagedTailscale implements TailscaleConnection {
 
   locate = async (): Promise<TailscaleCli | null> =>
     this.managed && this.cli !== null ? this.cli : this.options.locate();
+
+  get persistent(): boolean {
+    return this.options.stateDirectory !== undefined;
+  }
+
+  async hasSavedLogin(): Promise<boolean> {
+    const directory = this.options.stateDirectory?.();
+    if (directory === undefined) return false;
+    const file = await stat(path.join(directory, MANAGED_STATE_FILE)).catch(
+      () => null,
+    );
+    return file !== null && file.isFile() && file.size > 0;
+  }
+
+  private async stateArgs(): Promise<string[]> {
+    const directory = this.options.stateDirectory?.();
+    if (directory === undefined) {
+      return ["--state=mem:", `--statedir=${this.directory}`];
+    }
+    await mkdir(directory, { recursive: true, mode: 0o700 });
+    await chmod(directory, 0o700);
+    const file = path.join(directory, MANAGED_STATE_FILE);
+    await chmod(file, 0o600).catch(() => undefined);
+    return [`--state=${file}`, `--statedir=${directory}`];
+  }
+
+  private async protectState(): Promise<void> {
+    const directory = this.options.stateDirectory?.();
+    if (directory === undefined) return;
+    await chmod(path.join(directory, MANAGED_STATE_FILE), 0o600).catch(
+      () => undefined,
+    );
+  }
 
   async canStart(cli: TailscaleCli): Promise<boolean> {
     return (await this.managedCliPath(cli)) !== null;
@@ -107,6 +152,7 @@ export class ManagedTailscale implements TailscaleConnection {
     const root = this.options.directory?.() ?? os.tmpdir();
     this.directory = await mkdtemp(path.join(root, "pult-ts-"));
     const socket = path.join(this.directory, "ts.sock");
+    const stateArgs = await this.stateArgs();
     const managedCli: TailscaleCli = {
       ...execTailscale(cliPath, socket),
       fetchHealth: (url, signal) =>
@@ -116,8 +162,7 @@ export class ManagedTailscale implements TailscaleConnection {
       path.join(path.dirname(cliPath), "tailscaled"),
       [
         "--tun=userspace-networking",
-        "--state=mem:",
-        `--statedir=${this.directory}`,
+        ...stateArgs,
         `--socket=${socket}`,
         "--port=0",
       ],
@@ -149,6 +194,7 @@ export class ManagedTailscale implements TailscaleConnection {
           });
           if (result.stdout.trim() !== "") {
             this.cli = managedCli;
+            await this.protectState();
             return;
           }
         }

@@ -4,12 +4,13 @@ import {
   readFile,
   readdir,
   rm,
+  stat,
   writeFile,
 } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { ManagedTailscale } from "./connection.js";
+import { MANAGED_STATE_FILE, ManagedTailscale } from "./connection.js";
 import { execTailscale } from "./tailscale-cli.js";
 
 const directories: string[] = [];
@@ -21,7 +22,7 @@ afterEach(async () => {
     await rm(directory, { recursive: true, force: true });
 });
 
-async function fixture(daemonBody?: string) {
+async function fixture(daemonBody?: string, stateDirectory?: string) {
   const directory = await mkdtemp(path.join(os.tmpdir(), "pult-tailscale-"));
   directories.push(directory);
   const cliPath = path.join(directory, "tailscale");
@@ -40,6 +41,9 @@ async function fixture(daemonBody?: string) {
   const capture = path.join(directory, "args");
   const runtime = new ManagedTailscale({
     directory: () => directory,
+    ...(stateDirectory === undefined
+      ? {}
+      : { stateDirectory: () => stateDirectory }),
     platform: "darwin",
     env: { ...process.env, PULT_TAILSCALE_SOCKET: "", CAPTURE: capture },
     locate: async () => execTailscale(cliPath),
@@ -52,6 +56,33 @@ async function fixture(daemonBody?: string) {
 describe.skipIf(process.platform === "win32")(
   "служба Tailscale под управлением Pult",
   () => {
+    it("хранит вход управляемой службы в каталоге данных с правами только владельца", async () => {
+      const stateRoot = await mkdtemp(path.join(os.tmpdir(), "pult-ts-state-"));
+      directories.push(stateRoot);
+      const stateDirectory = path.join(stateRoot, "tailscaled");
+      const { runtime, cli, capture } = await fixture(undefined, stateDirectory);
+      expect(await runtime.hasSavedLogin()).toBe(false);
+      await runtime.start(cli).catch(() => undefined);
+      await expect
+        .poll(() => readFile(capture, "utf8").catch(() => ""))
+        .toContain("--state=");
+      const args = (await readFile(capture, "utf8")).split("\n");
+      expect(args).toContain(
+        `--state=${path.join(stateDirectory, MANAGED_STATE_FILE)}`,
+      );
+      expect(args).toContain(`--statedir=${stateDirectory}`);
+      expect(args).not.toContain("--state=mem:");
+      expect((await stat(stateDirectory)).mode & 0o777).toBe(0o700);
+      await writeFile(path.join(stateDirectory, MANAGED_STATE_FILE), "{}", {
+        mode: 0o600,
+      });
+      expect(await runtime.hasSavedLogin()).toBe(true);
+      await runtime.dispose();
+      expect(
+        (await stat(path.join(stateDirectory, MANAGED_STATE_FILE))).isFile(),
+      ).toBe(true);
+    });
+
     it("запускает отдельный процесс без сохранения ключей и повторно использует его", async () => {
       const { runtime, cli, capture, directory } = await fixture();
       expect(await runtime.canStart(cli)).toBe(true);

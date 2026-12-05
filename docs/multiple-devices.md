@@ -36,9 +36,9 @@ pult tailscale qr
 If the service is stopped or signed out, choose **Connect** (or run
 `pult tailscale connect`) and follow **Sign in**. On macOS with the Homebrew
 CLI, Pult can start a separate userspace service itself. After authentication,
-it sets up the private address automatically. This managed session stays in
-memory and ends when Pult exits or the plugin reloads; sign in again after
-restarting. Closing the window keeps the application running. Existing
+it sets up the private address automatically. The managed service stops with
+Pult, but its sign-in is saved in Pult's data folder (owner-only permissions),
+so it reconnects by itself after Pult restarts or is reinstalled. Existing
 system and other userspace services are left externally managed.
 
 Setup publishes pult through Tailscale Serve at
@@ -48,9 +48,59 @@ another service already uses 443), and pult accepts that address without
 and signed in on the server's machine, with MagicDNS and HTTPS certificates on
 in the tailnet; `pult tailscale status` says what is missing. **Remove** (or
 `pult tailscale teardown`) turns off only the mapping Pult created. Tailscale ACLs
-are the access boundary for this route; do not expose the server through
-Funnel or the public internet. Pult connect URLs require the paired account
-owner's session.
+are the access boundary for this route. To open Pult from a device that cannot
+join the tailnet, use the gated Funnel route below, never a hand-made Funnel or
+another public proxy to Pult's main port. Pult connect URLs require the paired
+account owner's session.
+
+### Open Pult from a phone outside the tailnet (Funnel with sign-in)
+
+When a phone cannot run Tailscale (for example because another VPN is always
+on), Pult can be public at `https://<machine>.<tailnet>.ts.net` through
+Tailscale Funnel, behind a sign-in that Pult enforces itself:
+
+1. Settings → Remote access → **Allow sign-in from other devices**, then
+   **Set password** (at least 12 characters, only from the server's machine).
+   CLI: `pult remote enable`, `pult remote password set`.
+2. Settings → Tailscale → Public access → **Turn on**, or
+   `pult tailscale funnel on`. Funnel must be allowed for the tailnet in the
+   Tailscale admin console.
+3. Scan the QR code in Settings → iPhone. The phone signs in with the
+   password and shows a six-digit code; this machine shows "Allow iPhone
+   (Safari) to access Pult?" with the same code. Choose **Allow** (or
+   `pult remote approve <code>`). The phone can then add a passkey for Face ID.
+
+How it is protected:
+
+- Funnel points at a second loopback listener that exists only while remote
+  access is on. Every request arriving there is treated as remote, whatever its
+  source address or headers, so a proxied public request is never mistaken for
+  this machine. Requests on the main port that carry Tailscale's Funnel header
+  are refused, which blocks a Funnel aimed at the main port by mistake.
+- Without a valid device session, API and WebSocket requests get 401 and pages
+  get the sign-in page. Machine enrollment, `/internal`, installers and the
+  remote access management API are not reachable through the listener at all.
+- Sessions are HttpOnly, Secure, SameSite=Strict cookies bound to an approved
+  device; they expire after 30 days and after 7 idle days. Revoking a device
+  ends its sessions and removes its passkeys.
+- State-changing requests and WebSockets must come from the public origin
+  (`Origin` checked, cross-site `Sec-Fetch-Site` refused); CORS allows only that
+  origin, and only the registered public host is accepted.
+- Failed sign-ins are rate limited per client and lock all sign-in after
+  repeated failures until the lock expires or `pult remote unlock`. Sign-ins,
+  approvals and denied requests are in Settings → Remote access and
+  `pult remote audit`. Passwords are stored as scrypt hashes; no secret is
+  placed in URLs or logs.
+- `funnel on` refuses while the gate is off, checks that the listener answers
+  401, and checks from outside that an anonymous request gets 401 before it
+  reports success. The plugin turns Funnel off when remote access is turned off
+  or no sign-in method is left, and `pult remote disable` closes the listener
+  immediately.
+
+What remains exposed: anyone can reach the sign-in page and try passwords
+(within the rate limits), and a signed-in device has the same power as this
+machine's user, including running commands. Approve only devices you are
+signing in with, prefer passkeys, and revoke lost devices.
 
 Existing remote host daemons that target a direct tailnet IP or
 `http://<machine>.<tailnet>.ts.net:38886` must migrate before restarting an
@@ -63,7 +113,8 @@ installer.
 For compatibility only, `npx pult-app --server-bind-host 0.0.0.0` restores direct
 IPv4 network access. The public API is unauthenticated and permits command
 execution and file reads, so use wildcard binding only behind a trusted network
-boundary and never through Funnel or the public internet.
+boundary and never through a public proxy; use the gated Funnel route above
+for public access.
 
 Inside a container, `0.0.0.0` listens on the container's IPv4 interfaces; the
 container runtime must still publish that port to the host (for example,

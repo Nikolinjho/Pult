@@ -1,4 +1,5 @@
 import type { BbPluginApi } from "@pult/plugin-sdk";
+import path from "node:path";
 import { z } from "zod";
 import { registerTailscaleCli } from "./cli.js";
 import { ManagedTailscale, type TailscaleConnection } from "./connection.js";
@@ -7,12 +8,16 @@ import { systemTailscale, type LocateTailscale } from "./tailscale-cli.js";
 import {
   Tailscale,
   type OwnershipStore,
+  type RemoteAccessGate,
+  type TailscaleOptions,
   type TailscaleTiming,
 } from "./tailscale.js";
 import { TAILSCALE_REALTIME_CHANNEL } from "./types.js";
 
 export const TAILSCALE_PROVIDER_ID = "tailscale";
 export const OWNED_MAPPING_KEY = "owned-serve-mapping";
+export const OWNED_FUNNEL_KEY = "owned-funnel-mapping";
+const FUNNEL_POLL_INTERVAL_MS = 5_000;
 const POLL_INTERVAL_MS = 30_000;
 
 const ownedMappingSchema = z
@@ -30,18 +35,42 @@ export interface TailscalePluginOptions {
   timing?: Partial<TailscaleTiming>;
   pollIntervalMs?: number;
   listening?: (address: string, port: number) => Promise<boolean>;
+  remoteAccess?: RemoteAccessGate;
+  probePublic?: TailscaleOptions["probePublic"];
+  probeIngress?: TailscaleOptions["probeIngress"];
 }
 
-function kvOwnership(pult: BbPluginApi): OwnershipStore {
+function kvOwnership(pult: BbPluginApi, key: string): OwnershipStore {
   return {
     async get() {
-      const raw = await pult.storage.kv.get<unknown>(OWNED_MAPPING_KEY);
+      const raw = await pult.storage.kv.get<unknown>(key);
       if (raw === undefined) return null;
       const parsed = ownedMappingSchema.safeParse(raw);
       return parsed.success ? parsed.data : null;
     },
-    set: (mapping) => pult.storage.kv.set(OWNED_MAPPING_KEY, mapping),
-    clear: () => pult.storage.kv.delete(OWNED_MAPPING_KEY),
+    set: (mapping) => pult.storage.kv.set(key, mapping),
+    clear: () => pult.storage.kv.delete(key),
+  };
+}
+
+function sdkRemoteAccess(pult: BbPluginApi): RemoteAccessGate {
+  return {
+    async status() {
+      const status = await pult.sdk.remoteAccess.status();
+      return {
+        enabled: status.enabled,
+        gateActive: status.gateActive,
+        signInConfigured: status.signInConfigured,
+        ingressUrl: status.ingressUrl,
+        gateId: status.gateId,
+      };
+    },
+    async setPublicOrigin(origin) {
+      await pult.sdk.remoteAccess.setPublicOrigin({
+        providerId: TAILSCALE_PROVIDER_ID,
+        origin,
+      });
+    },
   };
 }
 
@@ -71,14 +100,26 @@ export function createTailscalePlugin(options: TailscalePluginOptions = {}) {
       options.connection ??
       (options.locate
         ? null
-        : new ManagedTailscale({ locate: systemTailscale() }));
+        : new ManagedTailscale({
+            locate: systemTailscale(),
+            stateDirectory: () =>
+              path.join(pult.storage.experimental_directory(), "tailscaled"),
+          }));
     if (connection !== null) pult.onDispose(() => connection.dispose());
     let monitorWake = new AbortController();
     const tailscale = new Tailscale({
       locate: connection?.locate ?? options.locate ?? systemTailscale(),
       connection,
       target: () => pult.server.loopbackBaseUrl,
-      ownership: kvOwnership(pult),
+      ownership: kvOwnership(pult, OWNED_MAPPING_KEY),
+      funnelOwnership: kvOwnership(pult, OWNED_FUNNEL_KEY),
+      gate: options.remoteAccess ?? sdkRemoteAccess(pult),
+      ...(options.probePublic === undefined
+        ? {}
+        : { probePublic: options.probePublic }),
+      ...(options.probeIngress === undefined
+        ? {}
+        : { probeIngress: options.probeIngress }),
       fetch: options.fetch ?? fetch,
       ...(options.now === undefined ? {} : { now: options.now }),
       ...(options.timing === undefined ? {} : { timing: options.timing }),
@@ -120,21 +161,43 @@ export function createTailscalePlugin(options: TailscalePluginOptions = {}) {
       },
       setup: () => tailscale.setup(),
       teardown: () => tailscale.teardown(),
+      funnelOn: async () => {
+        try {
+          return await tailscale.enableFunnel();
+        } finally {
+          monitorWake.abort();
+          monitorWake = new AbortController();
+        }
+      },
+      funnelOff: () => tailscale.disableFunnelNow(),
     };
     pult.rpc.register(tailscaleRpcContract, createRpcHandlers(controls));
     registerTailscaleCli(pult, controls);
 
     pult.background.service("monitor", {
       async start(signal) {
+        await tailscale.resumeSavedLogin().catch((error: unknown) => {
+          pult.log.warn(
+            `Couldn't restart the saved Tailscale session: ${errorText(error)}`,
+          );
+        });
         while (!signal.aborted) {
           const wakeSignal = monitorWake.signal;
           await tailscale.reconcileConnection().catch((error: unknown) => {
             pult.log.warn(`Couldn't read Tailscale status: ${errorText(error)}`);
           });
+          await tailscale.reconcileFunnel().catch((error: unknown) => {
+            pult.log.warn(`Couldn't check Tailscale Funnel: ${errorText(error)}`);
+          });
           await sleep(
             tailscale.connecting
               ? 1_000
-              : (options.pollIntervalMs ?? POLL_INTERVAL_MS),
+              : tailscale.funnelOn
+                ? Math.min(
+                    FUNNEL_POLL_INTERVAL_MS,
+                    options.pollIntervalMs ?? POLL_INTERVAL_MS,
+                  )
+                : (options.pollIntervalMs ?? POLL_INTERVAL_MS),
             AbortSignal.any([signal, wakeSignal]),
           );
         }

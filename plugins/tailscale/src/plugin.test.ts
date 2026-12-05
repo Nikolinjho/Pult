@@ -483,7 +483,7 @@ describe("tailscale serve setup and teardown", () => {
 
     expect(await status(host)).toMatchObject({
       state: "served",
-      message: expect.stringContaining("Funnel is on"),
+      message: expect.stringContaining("refuses public traffic"),
       serve: { funnel: true },
       https: {
         result: "other-server",
@@ -550,6 +550,7 @@ describe.each(["rpc", "cli"] as const)(
         },
         locate: async () => cli,
         canStart: async () => true,
+        hasSavedLogin: async () => false,
         start: async () => {
           starts++;
           owned = true;
@@ -580,6 +581,36 @@ describe.each(["rpc", "cli"] as const)(
         owner: "pult",
         funnel: false,
       });
+    });
+
+    it("сам поднимает сохранённую сессию после перезапуска Pult без нового входа", async () => {
+      const cli = new FakeTailscale();
+      cli.daemonDown = true;
+      let starts = 0;
+      let owned = false;
+      const connection: TailscaleConnection = {
+        get managed() {
+          return owned;
+        },
+        locate: async () => cli,
+        canStart: async () => true,
+        hasSavedLogin: async () => true,
+        start: async () => {
+          starts++;
+          owned = true;
+          cli.daemonDown = false;
+        },
+        dispose: async () => {
+          owned = false;
+        },
+      };
+      const { host } = await load(cli, { connection });
+      const monitor = host.harness.runService("monitor");
+      await expect.poll(() => starts).toBe(1);
+      monitor.controller.abort();
+      await monitor.done;
+      expect(cli.calls.filter((args) => args[0] === "up")).toHaveLength(0);
+      expect((await status(host)).managed).toBe(true);
     });
 
     it("подключает остановленную внешнюю службу без запуска нового процесса", async () => {
