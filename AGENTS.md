@@ -40,7 +40,7 @@
 
 ## UI
 
-- Follow Pult's existing visual and interaction patterns when adding or changing features. Reuse its components, layout conventions, and design tokens.
+- Follow Pult's existing visual and interaction patterns when adding or changing features. Reuse its components, layout conventions, and design tokens. Before any UI change, read [docs/ui-guidelines.md](docs/ui-guidelines.md) and verify the states it lists in the running app.
 - Use sanctioned typography tokens instead of arbitrary `text-[Npx]` classes.
 - Derive theme colors from `--canvas`/`--ink` or other derived tokens; never use achromatic `oklch(L 0 0)` literals. Mix opaque steps in `oklch` and translucent steps in `oklab`. See `apps/app/src/components/ui/theme.css` and `theme.test.ts`.
 - Never make a scroll container a container-query container (`@container` or `container-type` with `overflow-*-auto`/`scroll`); Blink then lays out the whole scrolled subtree on every content change. Put the container on the scroller's content child. `scroll-container-queries.test.ts` enforces this.

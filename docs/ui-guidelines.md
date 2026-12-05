@@ -1,0 +1,48 @@
+# UI guidelines
+
+Read this before adding or changing UI in `apps/app`, `packages/shared-ui`, or a plugin frontend. It lists the shared primitives that already encode Pult's layout, sizing, and states. New UI composes them; it does not re-derive spacing, sizes, or colors by hand.
+
+## Layout and spacing
+
+- Spacing between sibling blocks belongs to their shared container, not to each block. Render a new block inside the container that already spaces its siblings. A block rendered next to that container, rather than inside it, loses the rhythm and touches its neighbors.
+- Sidebar sections stack with `SIDEBAR_SECTION_STACK_CLASS` (`plugins/thread-list/app/list/SidebarSectionOrderList.tsx`). A group of sections rendered outside `SidebarSectionOrderList` uses the same class, plus `SIDEBAR_SECTION_STACK_GAP_CLASS` before the next stack. Wrap a new top-level section in `TopLevelSidebarSection`.
+- Sticky headers paint the sidebar background over whatever scrolls under them. Content placed directly above a sticky header must keep the stack gap, or the header covers its last row. The sticky offsets and paddings are owned by `[data-sidebar-sticky-stack]` in `apps/app/src/components/ui/theme.css`; do not add separate `top-*` offsets.
+- Use the Tailwind spacing scale (`gap-1.5`, `space-y-4`, `mt-1`). Never use arbitrary values (`mt-[7px]`) unless an existing primitive in the same area already uses that value.
+
+## Rows, glyphs, and states
+
+- Sidebar rows take their classes from `packages/shared-ui/src/components/ui/sidebar-row-classes.ts`: base, padding, text, glyph slot, selected, accent, open-in-split, and control states. Do not restyle a row's hover or selected state locally.
+- Status glyphs use `SIDEBAR_STATUS_ICON_CLASS` or `SIDEBAR_STATUS_GLYPH_BOX_CLASS`. The unread dot is `SIDEBAR_SUCCESS_STATUS_DOT_CLASS`. Do not add rings, halos, or shadows to indicators.
+- Each indicator means one thing. Do not merge one item's state with its children's state into a single glyph; show the aggregate as a separate, quieter element, such as a `text-2xs` muted count.
+- Hover-revealed row controls use the `SIDEBAR_HOVER_ACTIONS_*` classes from `sidebar-hover-actions.ts`, so they stay reachable on touch.
+- Hover transitions come from `motion.ts`: `LIST_HOVER_TRANSITION` for list rows and `CONTROL_HOVER_TRANSITION` for controls.
+
+## Typography
+
+- The scale is `text-2xs`, `text-xs`, `text-sm`, and `text-base` from `theme.css`. No other size tokens exist (there is no `text-caption`). Never write `text-[Npx]`.
+- `text-2xs` (10px) is for chrome only: counts, ids, and dividers. Never pair it with a color dimmer than `subtle-foreground`.
+- Coarse-pointer phones rescale the whole scale in `theme.css`. Do not add per-component mobile font sizes. Use `coarse-pointer-sizing.ts` for touch-sized icons, rows, and buttons.
+- Emphasis inside a row is `font-medium text-foreground`. Secondary text is `text-muted-foreground`.
+
+## Color
+
+- Use theme tokens only (`foreground`, `muted-foreground`, `subtle-foreground`, `destructive`, `success-foreground`, `sidebar-*`). The theme rules in `AGENTS.md` apply.
+- Before introducing a new semantic color, find the closest existing one in the same surface and reuse it.
+
+## Settings
+
+- Build settings pages from `apps/app/src/components/ui/settings-section.tsx`: `SettingsSection`, `SettingsRowList`, `SettingsRow`, `SettingsDetailRow`, and `SettingsWithControl`. Use `ChoiceDropdownSetting` for enumerated choices.
+- Every new setting gets a description in the settings search catalog (`setting-descriptions.ts`, `settings-search.ts`, `useSettingsSearchCatalog.ts`).
+- Copy is short, English, sentence case.
+
+## Verifying UI changes
+
+Typecheck and unit tests do not catch layout defects. Before calling a UI change done, open it in the running app and check every state that the change can reach:
+
+- selected, hovered, and focused rows;
+- scrolled content under sticky headers, with the last row of each section selected;
+- collapsed and expanded groups, and empty sections;
+- narrow sidebar width and a coarse-pointer viewport;
+- light and dark themes.
+
+Compare against a neighboring surface that already looks right, such as a new sidebar section against Threads, and measure their boxes when the spacing looks different.
