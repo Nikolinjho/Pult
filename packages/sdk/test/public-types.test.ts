@@ -404,6 +404,7 @@ type ExpectedThreadsKey =
   | "experimental_listCascade"
   | "experimental_listPluginMetadata"
   | "experimental_headState"
+  | "experimental_handoff"
   | "experimental_regenerateTitle"
   | "getPluginMetadata"
   | "updatePluginMetadata"

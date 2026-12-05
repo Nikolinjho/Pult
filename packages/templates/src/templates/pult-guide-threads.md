@@ -131,11 +131,34 @@ Spawning:
   unavailable and why. The first-party providers are Project checkout,
   Worktree, and Personal workspace.
 
-Handoff:
-  The app's Hand off to new thread (in the follow-up model picker) starts a new
-  thread that references the source. From the CLI, run pult thread spawn with
-  --provider, --model, --environment and --prompt 'Continue from
-  @thread:THREAD_ID ...'; SDK callers pass the same fields to threads.spawn.
+Handoff (continue in another agent):
+
+  pult thread handoff <source-thread-id> --provider <id> [options]
+
+    --provider <id>                Provider for the new thread (required)
+    --model <model>                Model ID; omit for the provider's default
+    --reasoning-level <level>      Reasoning level id the model lists
+    --service-tier <tier>          Service tier id the provider lists
+    --permission-mode <mode>       Inherit source by default; accepts accept-edits, auto, full
+    --new-environment worktree     Run in a fresh managed worktree on the source's machine
+    --base-branch <branch>         Base branch or ref for the new worktree; omit for the project default
+    --title <title>                Thread title
+    --prompt <prompt>              Extra instructions sent after the brief
+    --prompt-file <path>           Read the extra instructions from a file; `-` reads stdin
+    --file <path>                  CLI-local absolute path, file: URL, or uploaded file path
+    --image <path>                 CLI-local absolute path, file: URL, or uploaded image path
+
+  The server writes a handoff brief from the source thread and sends it as the
+  new thread's first message: the first task and the latest messages, open
+  questions from the last reply, files with uncommitted changes in the source
+  environment, the last command with the tail of its output, and
+  @thread:SOURCE_ID. The new thread reuses the source environment by default
+  (a source without one uses the project default). It records
+  originKind "handoff" and sourceThreadId (see pult thread show --json), and
+  both threads link to each other above the composer. In the
+  app, use Continue in another agent… in the thread menu, or Hand off to new
+  thread in the follow-up model picker; both run the same request. SDK callers
+  use threads.experimental_handoff.
 
 Forking:
 

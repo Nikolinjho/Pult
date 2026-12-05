@@ -24,6 +24,7 @@ import type {
   EditMessageRequest,
   EditMessageResponse,
   ForkThreadRequest,
+  HandoffThreadRequest,
   DeleteThreadRequest,
   ScheduledThreadDeletion,
   CancelThreadDeletionRequest,
@@ -199,6 +200,7 @@ export type ThreadDescendantsListResult = ThreadDescendantsListResponse;
 export type ThreadCascadeListResult = ThreadCascadeListResponse;
 export type ThreadSpawnResult = ThreadResponse;
 export type ThreadForkResult = ThreadResponse;
+export type ThreadHandoffResult = ThreadResponse;
 export type ThreadInteractionGetResult = PendingInteraction;
 export type ThreadInteractionListResult = ThreadPendingInteractionsResponse;
 export type ThreadInteractionResolveResult = PendingInteraction;
@@ -276,6 +278,15 @@ export interface ThreadForkArgs extends Omit<
 > {
   origin?: ForkThreadRequest["origin"];
   visibility?: ForkThreadRequest["visibility"];
+}
+
+export interface ThreadHandoffArgs extends Omit<
+  HandoffThreadRequest,
+  "environment" | "input" | "origin"
+> {
+  environment?: HandoffThreadRequest["environment"];
+  input?: HandoffThreadRequest["input"];
+  origin?: HandoffThreadRequest["origin"];
 }
 
 export interface ThreadUpdateArgs extends UpdateThreadRequest {
@@ -704,6 +715,16 @@ export interface ThreadsArea {
   experimental_regenerateTitle(
     args: ThreadActionArgs,
   ): Promise<ThreadMutationResult>;
+  /**
+   * Continue `sourceThreadId` in another agent: the server writes a handoff
+   * brief from the source (recent conversation, open questions, files changed
+   * in its environment, the last command and its output, and a link back) and
+   * starts a new thread on `providerId` with the brief as its first message,
+   * followed by `input`. The new thread reuses the source environment unless
+   * `environment` asks for a new worktree, and records `originKind:
+   * "handoff"` with `sourceThreadId`. Experimental: see docs/api_to_audit.md.
+   */
+  experimental_handoff(args: ThreadHandoffArgs): Promise<ThreadHandoffResult>;
   updatePluginMetadata(
     args: ThreadPluginMetadataUpdateArgs,
   ): Promise<ThreadPluginMetadataResult>;
@@ -917,6 +938,15 @@ function forkJson(args: ThreadForkArgs): ForkThreadRequest {
       : { pluginMetadata: validatePluginMetadata(args.pluginMetadata) }),
     origin: args.origin ?? "sdk",
     visibility: args.visibility ?? "visible",
+  };
+}
+
+function handoffJson(args: ThreadHandoffArgs): HandoffThreadRequest {
+  return {
+    ...args,
+    environment: args.environment ?? { type: "source" },
+    input: args.input ?? [],
+    origin: args.origin ?? "sdk",
   };
 }
 
@@ -1449,6 +1479,13 @@ export function createThreadsArea(args: CreateSdkAreaArgs): ThreadsArea {
           },
           ...signalRequestArgs(input.signal),
         ),
+      );
+    },
+    async experimental_handoff(input) {
+      return transport.readJson(
+        transport.api.v1.threads.handoff.$post({
+          json: handoffJson(input),
+        }),
       );
     },
     async experimental_regenerateTitle(input) {
