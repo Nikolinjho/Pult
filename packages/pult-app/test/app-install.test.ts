@@ -58,7 +58,7 @@ describe("app install resolution", { timeout: 30_000 }, () => {
     }
     for (const remote of [
       "https://github.com/acme/widgets.git",
-      "git@github.com:ymichael/bb.git",
+      "git@github.com:acme/widgets.git",
       "https://github.com/Nikolinjho/Pult-fork",
       "https://gitlab.com/Nikolinjho/Pult.git",
       "git@github.com:someone/pult.git",
