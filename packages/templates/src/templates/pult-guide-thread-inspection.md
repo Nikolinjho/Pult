@@ -59,8 +59,15 @@ Sections:
 
   pult thread section list
   pult thread section create <name>
-  pult thread section rename <id> <name>
-  pult thread section delete <id> [--yes]
+  pult thread section rename <section> <name>
+  pult thread section delete <section> [--yes]
+  pult thread section move <section> <threadId...>
+
+  Sections are the named folders of the sidebar's chronological list, shared
+  by every project. `pult thread folder` is the same command group. <section>
+  is a section id or its exact name. `move` puts each thread in the section
+  in turn; `pult thread update <id> --clear-section` takes one out, and
+  deleting a section moves its threads back to Threads.
 
 Inspecting:
 

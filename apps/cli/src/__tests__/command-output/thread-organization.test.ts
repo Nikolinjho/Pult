@@ -5,11 +5,13 @@ import { pathToFileURL } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import type { ThreadQueuedMessage } from "@pult/domain";
 import {
+  collectLogLines,
   runCommand,
   setupCommandOutputTestEnvironment,
   stubServerApi,
 } from "../helpers/command-output-harness.js";
 import type { CommandRegistrar } from "../helpers/command-output-harness.js";
+import * as fixtures from "../helpers/command-output-fixtures.js";
 import { registerThreadCommands } from "../../commands/thread/index.js";
 
 function queuedMessage(
@@ -59,6 +61,99 @@ describe("pult thread organization commands", () => {
     await runCommand(["thread", "section", "create", "Review"], register);
 
     expect(create).toHaveBeenCalledWith({ json: { name: "Review" } });
+  });
+
+  const SECTIONS = [
+    { id: "section-review", name: "Review", createdAt: 1, updatedAt: 1 },
+    { id: "section-later", name: "Later", createdAt: 1, updatedAt: 1 },
+  ];
+
+  it("folder — псевдоним section: создаёт папку той же командой", async () => {
+    const create = vi.fn(async () => SECTIONS[0]);
+    stubServerApi({ "v1.thread-sections.$post": create });
+
+    await runCommand(["thread", "folder", "create", "Review"], register);
+
+    expect(create).toHaveBeenCalledWith({ json: { name: "Review" } });
+  });
+
+  it("folder move переносит несколько тредов в папку, найденную по имени", async () => {
+    const patch = vi.fn(async ({ param }: { param: { id: string } }) =>
+      fixtures.makeThread({
+        id: param.id,
+        projectId: "proj-1",
+        providerId: "codex",
+        sectionId: "section-later",
+      }),
+    );
+    stubServerApi({
+      "v1.thread-sections.$get": vi.fn(async () => SECTIONS),
+      "v1.threads.:id.$patch": patch,
+    });
+
+    await runCommand(
+      ["thread", "folder", "move", "Later", "thread-a", "thread-b"],
+      register,
+    );
+
+    expect(patch.mock.calls).toEqual([
+      [{ param: { id: "thread-a" }, json: { sectionId: "section-later" } }],
+      [{ param: { id: "thread-b" }, json: { sectionId: "section-later" } }],
+    ]);
+    expect(collectLogLines(vi.mocked(console.log))).toContain(
+      "Moved 2 threads to section section-later",
+    );
+  });
+
+  it("section move не трогает треды, если папки нет", async () => {
+    const patch = vi.fn();
+    stubServerApi({
+      "v1.thread-sections.$get": vi.fn(async () => SECTIONS),
+      "v1.threads.:id.$patch": patch,
+    });
+
+    await expect(
+      runCommand(
+        ["thread", "section", "move", "Missing", "thread-a"],
+        register,
+      ),
+    ).rejects.toThrow("process.exit:1");
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining('No thread section with id or name "Missing"'),
+    );
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it("section rename и delete принимают id или имя", async () => {
+    const update = vi.fn(async () => ({
+      id: "section-review",
+      name: "Reviews",
+      updatedThreadCount: 0,
+    }));
+    const remove = vi.fn(async () => ({
+      id: "section-later",
+      name: "Later",
+      updatedThreadCount: 2,
+    }));
+    stubServerApi({
+      "v1.thread-sections.$get": vi.fn(async () => SECTIONS),
+      "v1.thread-sections.$patch": update,
+      "v1.thread-sections.$delete": remove,
+    });
+
+    await runCommand(
+      ["thread", "section", "rename", "Review", "Reviews"],
+      register,
+    );
+    await runCommand(
+      ["thread", "folder", "delete", "section-later", "--yes"],
+      register,
+    );
+
+    expect(update).toHaveBeenCalledWith({
+      json: { id: "section-review", name: "Reviews" },
+    });
+    expect(remove).toHaveBeenCalledWith({ json: { id: "section-later" } });
   });
 
   it("creates an explicitly queued message", async () => {

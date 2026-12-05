@@ -64,6 +64,9 @@ the most-parsed commands ends with the same shape.
   pult thread archive <id> --json
     {ok, threadId, alreadyArchived, archivedAt, archivedThreadIds}    (archivedThreadIds lists only threads this call archived)
 
+  pult thread archive <id> <id>... --json
+    {ok, threads: [{threadId, alreadyArchived, archivedAt, archivedThreadIds}]}    (one entry per id, in argument order)
+
   pult thread spawn ... --json
     the created thread: {id, status, title, projectId, environmentId, ...}
 

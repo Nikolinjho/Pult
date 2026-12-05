@@ -157,6 +157,8 @@ Use `--selected-model <model-id>` to discover its reasoning choices and include 
 - `pult thread section create`
 - `pult thread section rename`
 - `pult thread section delete`
+- `pult thread section move`
+- `pult thread folder`
 - `pult thread search`
 - `pult thread history`
 - `pult thread read`
