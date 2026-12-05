@@ -54,7 +54,8 @@ interface BranchPickerSectionHeaderProps {
 interface BranchPickerRowProps {
   value: string;
   disabled?: boolean;
-  icon: IconName;
+  icon?: IconName;
+  checkbox?: boolean;
   selected: boolean;
   title: string;
   onSelect: () => void;
@@ -190,6 +191,7 @@ export function BranchPickerRow({
   value,
   disabled,
   icon,
+  checkbox = false,
   selected,
   title,
   onSelect,
@@ -211,26 +213,45 @@ export function BranchPickerRow({
       )}
       disabled={disabled}
       title={title}
+      role={checkbox ? "checkbox" : undefined}
+      aria-checked={checkbox ? selected : undefined}
       onClick={onSelect}
       onPointerMove={() => {
         if (!disabled && highlighted !== value) setHighlighted(value);
       }}
     >
-      <Icon
-        name={icon}
-        className={cn(
-          "text-muted-foreground",
-          COARSE_POINTER_COMPACT_ICON_SIZE_SHRINK_CLASS,
-        )}
-      />
+      {checkbox ? (
+        <span
+          aria-hidden
+          className={cn(
+            "flex size-3.5 shrink-0 items-center justify-center rounded-sm border",
+            selected
+              ? "border-foreground bg-foreground text-background"
+              : "border-input",
+          )}
+        >
+          {selected ? <Icon name="Check" className="size-3" /> : null}
+        </span>
+      ) : null}
+      {icon !== undefined ? (
+        <Icon
+          name={icon}
+          className={cn(
+            "text-muted-foreground",
+            COARSE_POINTER_COMPACT_ICON_SIZE_SHRINK_CLASS,
+          )}
+        />
+      ) : null}
       {children}
-      <Icon
-        name="Check"
-        className={cn(
-          selected ? "opacity-100" : "opacity-0",
-          COARSE_POINTER_ICON_SIZE_SHRINK_CLASS,
-        )}
-      />
+      {checkbox ? null : (
+        <Icon
+          name="Check"
+          className={cn(
+            selected ? "opacity-100" : "opacity-0",
+            COARSE_POINTER_ICON_SIZE_SHRINK_CLASS,
+          )}
+        />
+      )}
     </button>
   );
 }

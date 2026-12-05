@@ -66,6 +66,10 @@
       "type": "registry:ui"
     },
     {
+      "name": "checkbox-filter-picker",
+      "type": "registry:ui"
+    },
+    {
       "name": "chrome-style-tokens",
       "type": "registry:ui"
     },
@@ -163,6 +167,10 @@
     },
     {
       "name": "label",
+      "type": "registry:ui"
+    },
+    {
+      "name": "list-view-menu",
       "type": "registry:ui"
     },
     {
