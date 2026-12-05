@@ -20,6 +20,7 @@ import {
   type SourceKind,
   type SourceStatus,
   type SyncResult,
+  type ThreadMergeRequest,
   type WatchState,
 } from "../contract.js";
 import {
@@ -79,6 +80,7 @@ export interface ServiceOptions {
   log: PluginLogger;
   listProjects: () => Promise<ProjectRemote[]>;
   getEnvironment: (environmentId: string) => Promise<EnvironmentInfo | null>;
+  getThreadEnvironmentId: (threadId: string) => Promise<string | null>;
   newSourceId: () => string;
   onSettingsChanged: () => void;
   onMergeRequestChanged: (key: string) => void;
@@ -240,6 +242,24 @@ export function createService(options: ServiceOptions) {
     const ids = new Set(apps.map((app) => app.id));
     const preferred = preferredForBranch(found);
     return preferred === null ? null : withApplication(preferred, ids);
+  }
+
+  async function environmentMergeRequests(
+    keys: readonly string[],
+  ): Promise<Record<string, EnvironmentMergeRequest>> {
+    const result: Record<string, EnvironmentMergeRequest> = {};
+    for (const environmentId of keys) {
+      const environment = await options.getEnvironment(environmentId);
+      const mergeRequest =
+        environment === null || environment.branchName === null
+          ? null
+          : await forBranch(environment.projectId, environment.branchName);
+      result[environmentId] =
+        mergeRequest === null
+          ? { outcome: "absent" }
+          : { outcome: "available", mergeRequest };
+    }
+    return result;
   }
 
   function refreshQuietly(key: string): void {
@@ -679,22 +699,33 @@ export function createService(options: ServiceOptions) {
 
     mergeRequestForBranch: forBranch,
 
-    async environmentMergeRequests(
-      keys: readonly string[],
-    ): Promise<Record<string, EnvironmentMergeRequest>> {
-      const result: Record<string, EnvironmentMergeRequest> = {};
-      for (const environmentId of keys) {
-        const environment = await options.getEnvironment(environmentId);
-        const mergeRequest =
-          environment === null || environment.branchName === null
-            ? null
-            : await forBranch(environment.projectId, environment.branchName);
-        result[environmentId] =
+    environmentMergeRequests,
+
+    async mergeRequestForThread(threadId: string): Promise<ThreadMergeRequest> {
+      const environmentId = await options.getThreadEnvironmentId(threadId);
+      if (environmentId === null)
+        return {
+          threadId,
+          environmentId: null,
+          mergeRequest: null,
+          watch: null,
+        };
+      const row = (await environmentMergeRequests([environmentId]))[
+        environmentId
+      ];
+      const mergeRequest =
+        row?.outcome === "available" ? row.mergeRequest : null;
+      return {
+        threadId,
+        environmentId,
+        mergeRequest,
+        watch:
           mergeRequest === null
-            ? { outcome: "absent" }
-            : { outcome: "available", mergeRequest };
-      }
-      return result;
+            ? null
+            : ((await options.watchEngine.effectiveStates([mergeRequest.key]))[
+                mergeRequest.key
+              ] ?? null),
+      };
     },
 
     async sync(): Promise<SyncResult> {

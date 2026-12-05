@@ -24,6 +24,8 @@ export function environmentMergeRequestTag(environmentId: string): string {
   return `environment:${environmentId}`;
 }
 
+export const MR_DASHBOARD_PANEL_PATH = "mr-dashboard";
+
 export interface EnvironmentMergeRequestsReadInput {
   keys: string[];
 }
@@ -89,6 +91,10 @@ export const environmentMergeRequestsReadContract = defineRpcContract({
       "The merge request for each environment's current branch in its application, keyed by environment id.",
     input: environmentMergeRequestsReadInput,
     output: environmentMergeRequestsReadOutput,
-    keyTags: (key) => [environmentMergeRequestTag(key), MERGE_REQUESTS_TAG],
+    keyTags: (key) => [
+      environmentMergeRequestTag(key),
+      MERGE_REQUESTS_TAG,
+      SETTINGS_TAG,
+    ],
   },
 });

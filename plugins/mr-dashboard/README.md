@@ -17,6 +17,8 @@ Merge request'ы приложений пользователя в Pult: дашб
 - `server/watch-engine.ts` — наблюдение: на каждое изменение из `onChange` сравнивает новое состояние MR с фактами и отправляет одно сообщение в тред (`threads.send`, `queue-if-active`). Тред — явно указанный или самый свежий корневой тред на ветке MR в проекте приложения (`server/thread-finder.ts`); «Watch by default» применяется, только если такой тред есть. Текст — `server/watch-message.ts`.
 - `server/mentions.ts` — провайдер упоминаний на `!`: поиск по кэшу, при отправке — свежие данные MR, при недоступном источнике — кэш.
 - `ui/settings/*` — разделы Sources, Applications, Display в Settings → MR dashboard. `ui/panel/*` — панель навигации MR dashboard.
+- `ui/row/*` — бейдж MR на строке треда (`experimental_threadRowMetadata`), сегмент над композером с переключателем Watch и строка во вкладке Info. MR ищется по ветке окружения треда в его приложении (`environmentMergeRequests`). Сервер подписан на `environment:changed` и сбрасывает строку окружения при смене ветки; данные идут из кэша на сервере Pult, машины не будятся.
+- `ui/dashboard-route.ts` — путь панели к MR: `mr/<key>`; `mergeRequestKeyFromSubPath` разбирает `subPath` панели.
 
 ## Проверки
 

@@ -148,6 +148,7 @@ async function setup(
   const { pult, harness } = createFakePluginHost({
     pluginId: "pult--mr-dashboard",
     dataDir,
+    sdk: { subscribe: () => () => undefined },
   });
   function stubSdk(target: typeof harness) {
     target.sdk.stub("projects.list", async () => [

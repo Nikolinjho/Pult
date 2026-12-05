@@ -125,6 +125,7 @@ async function setup() {
     pluginId: "pult--mr-dashboard",
     dataDir,
   });
+  harness.sdk.stub("subscribe", () => () => undefined);
   harness.sdk.stub("projects.list", async () => [
     {
       id: "proj_store",

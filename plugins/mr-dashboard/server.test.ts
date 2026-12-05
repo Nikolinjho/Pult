@@ -2,9 +2,19 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { experimental_BbHttpError } from "@pult/plugin-sdk";
 import { createFakePluginHost } from "@pult/plugin-sdk/testing";
-import type { Dashboard, SettingsView, SyncResult } from "./contract";
-import { MERGE_REQUESTS_CHANGED_CHANNEL } from "./read-contract";
+import type {
+  Dashboard,
+  EnvironmentMergeRequest,
+  SettingsView,
+  SyncResult,
+  ThreadMergeRequest,
+} from "./contract";
+import {
+  MERGE_REQUESTS_CHANGED_CHANNEL,
+  environmentMergeRequestTag,
+} from "./read-contract";
 import { createMrDashboardPlugin } from "./server";
 import type { CommandRunner } from "./server/credentials";
 import {
@@ -173,10 +183,49 @@ async function setup(options: { keychainToken?: string | null } = {}) {
         environmentId === "env_payment" ? "feat/payment-retry" : "main",
     }),
   );
+  const environmentEvents: ((event: {
+    id?: string;
+    changes: readonly string[];
+  }) => void)[] = [];
+  harness.sdk.stub(
+    "subscribe",
+    ({
+      callback,
+    }: {
+      callback: (event: { id?: string; changes: readonly string[] }) => void;
+    }) => {
+      environmentEvents.push(callback);
+      return () => {};
+    },
+  );
+  harness.sdk.stub(
+    "threads.get",
+    async ({ threadId }: { threadId: string }) => {
+      if (threadId === "thr_missing")
+        throw new experimental_BbHttpError({
+          status: 404,
+          message: "Thread not found",
+          body: null,
+          code: null,
+        });
+      return {
+        id: threadId,
+        environmentId:
+          threadId === "thr_payment"
+            ? "env_payment"
+            : threadId === "thr_main"
+              ? "env_main"
+              : null,
+      };
+    },
+  );
   plugin(pult);
+  const emitEnvironmentChange = (id: string, changes: readonly string[]) => {
+    for (const callback of environmentEvents) callback({ id, changes });
+  };
   const call = <T>(method: string, input: unknown) =>
     harness.behavior.callRpc(method, input) as Promise<T>;
-  return { pult, harness, call };
+  return { pult, harness, call, emitEnvironmentChange };
 }
 
 async function addTokenSource(
@@ -605,6 +654,99 @@ describe("CLI pult mr", () => {
         openComments: "source-site",
         refreshIntervalMinutes: 15,
       },
+    });
+  });
+});
+
+describe("MR треда: бейдж, сегмент и CLI", () => {
+  it("находит MR по ветке окружения и отдаёт состояние наблюдения", async () => {
+    const { call } = await setup();
+    const source = await addTokenSource(call);
+    await call("sync", null);
+    const rows = await call<Record<string, EnvironmentMergeRequest>>(
+      "environmentMergeRequests",
+      { keys: ["env_payment", "env_main"] },
+    );
+    expect(rows.env_payment).toMatchObject({
+      outcome: "available",
+      mergeRequest: {
+        iid: 482,
+        attention: ["pipeline_failed", "unresolved_discussions"],
+      },
+    });
+    expect(rows.env_main).toEqual({ outcome: "absent" });
+
+    const key = `${source.id}:shop/storefront!482`;
+    await call("setWatch", { key, watching: true, threadId: "thr_payment" });
+    const found = await call<ThreadMergeRequest>("mergeRequestForThread", {
+      threadId: "thr_payment",
+    });
+    expect(found).toMatchObject({
+      threadId: "thr_payment",
+      environmentId: "env_payment",
+      mergeRequest: { key },
+      watch: { watching: true, threadId: "thr_payment" },
+    });
+  });
+
+  it("не находит MR у треда без окружения и у удалённого треда", async () => {
+    const { call } = await setup();
+    await addTokenSource(call);
+    await call("sync", null);
+    for (const threadId of ["thr_bare", "thr_missing"])
+      expect(
+        await call<ThreadMergeRequest>("mergeRequestForThread", { threadId }),
+      ).toEqual({
+        threadId,
+        environmentId: null,
+        mergeRequest: null,
+        watch: null,
+      });
+  });
+
+  it("сбрасывает кэш строки при смене ветки, но не при смене статуса работы", async () => {
+    const { harness, emitEnvironmentChange } = await setup();
+    const invalidations = () =>
+      harness.inspection.experimental_rpcInvalidations.filter((tags) =>
+        tags?.includes(environmentMergeRequestTag("env_payment")),
+      ).length;
+    emitEnvironmentChange("env_payment", ["work-status-changed"]);
+    expect(invalidations()).toBe(0);
+    emitEnvironmentChange("env_payment", ["metadata-changed"]);
+    emitEnvironmentChange("env_payment", ["git-branches-changed"]);
+    expect(invalidations()).toBe(2);
+  });
+
+  it("pult mr thread показывает MR треда и наблюдение", async () => {
+    const { call, harness } = await setup();
+    await addTokenSource(call);
+    await call("sync", null);
+    const text = await harness.behavior.runCli(["thread"], {
+      threadId: "thr_payment",
+    });
+    expect(text.exitCode).toBe(0);
+    expect(text.stdout).toContain("Payment: retry failed charges");
+    expect(text.stdout).toContain("Watch: not watched");
+    const none = await harness.behavior.runCli(["thread", "thr_main"]);
+    expect(none.stdout).toContain("No merge request for the branch");
+    const json = await harness.behavior.runCli([
+      "thread",
+      "thr_payment",
+      "--json",
+    ]);
+    expect(JSON.parse(json.stdout)).toMatchObject({
+      ok: true,
+      environmentId: "env_payment",
+      mergeRequest: { iid: 482 },
+    });
+  });
+
+  it("pult mr thread без треда объясняет, что передать", async () => {
+    const { harness } = await setup();
+    const result = await harness.behavior.runCli(["thread", "--json"]);
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      ok: false,
     });
   });
 });

@@ -307,6 +307,16 @@ export type EnvironmentMergeRequest = z.infer<
   typeof environmentMergeRequestSchema
 >;
 
+export const threadMergeRequestSchema = z
+  .object({
+    threadId: z.string().min(1),
+    environmentId: z.string().min(1).nullable(),
+    mergeRequest: mergeRequestSchema.nullable(),
+    watch: watchStateSchema.nullable(),
+  })
+  .strict();
+export type ThreadMergeRequest = z.infer<typeof threadMergeRequestSchema>;
+
 export const sourceSyncErrorSchema = z
   .object({
     sourceId: z.string().min(1),
@@ -521,7 +531,18 @@ export const mrDashboardRpcContract = defineRpcContract({
       })
       .strict(),
     output: z.record(z.string(), environmentMergeRequestSchema),
-    keyTags: (key) => [environmentMergeRequestTag(key), MERGE_REQUESTS_TAG],
+    keyTags: (key) => [
+      environmentMergeRequestTag(key),
+      MERGE_REQUESTS_TAG,
+      SETTINGS_TAG,
+    ],
+  },
+  mergeRequestForThread: {
+    experimental_description:
+      "The merge request of a thread's environment, as its row badge and composer segment show it, with its watch state.",
+    input: z.object({ threadId: z.string().min(1) }).strict(),
+    output: threadMergeRequestSchema,
+    tags: () => [MERGE_REQUESTS_TAG, SETTINGS_TAG],
   },
   sync: {
     experimental_description:
