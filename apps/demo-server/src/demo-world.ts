@@ -197,6 +197,9 @@ function createUiPreferences(): UiPreferenceEntries {
     "infoPanel.collapsedSections": uiPreferenceEntry(
       "infoPanel.collapsedSections",
     ),
+    "pluginPanels.collapsedGroups": uiPreferenceEntry(
+      "pluginPanels.collapsedGroups",
+    ),
     "threadContextCard.pinned": uiPreferenceEntry("threadContextCard.pinned"),
     "threadContextCard.collapsedSections": uiPreferenceEntry(
       "threadContextCard.collapsedSections",
