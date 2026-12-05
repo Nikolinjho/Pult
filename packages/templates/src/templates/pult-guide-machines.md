@@ -218,6 +218,32 @@ provider availability and the effective selection.
 For iPhone access, use **Settings → iPhone** and scan the QR code to open the HTTPS
 address in Safari from a device on the same private tailnet.
 
+## Remote access (sign-in gate)
+
+Remote access lets a phone or browser outside the tailnet open Pult through a
+public route such as Tailscale Funnel. Pult then listens on a second loopback
+port that only accepts signed-in devices; the main port stays loopback-only and
+keeps working without sign-in for this machine, the desktop app and the CLI.
+
+- `pult remote status [--json]` shows whether the listener runs, the sign-in
+  gate is active, and which public addresses are registered.
+- `pult remote enable` / `pult remote disable` start or stop the listener.
+  Disabling it cuts every public route immediately.
+- `pult remote password set` prompts for the sign-in password (at least 12
+  characters); `--stdin` reads it from stdin. Never pass it as an argument.
+  `pult remote password clear` leaves passkeys as the only method.
+- A new device signs in with the password and shows a six-digit code. Pult on
+  this machine asks to allow it; or run `pult remote devices`, then
+  `pult remote approve <code|id>` or `pult remote deny <code|id>`.
+- `pult remote revoke <id>` signs a device out and removes its passkeys.
+- Passkeys are added from the signed-in device ("Use Face ID next time");
+  `pult remote passkey list` and `pult remote passkey remove <id>` manage them.
+- `pult remote audit [--limit N]` lists sign-ins, approvals and denied
+  requests. `pult remote unlock` lifts the lockout after repeated failures.
+
+Sessions last 30 days and end after 7 idle days. Settings → Remote access shows
+the same controls. Turn on the public route with `pult tailscale funnel on`.
+
 ## Back up and restore Pult data
 
   pult server export --out <file>      Export the running Pult server
