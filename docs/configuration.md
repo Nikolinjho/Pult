@@ -609,7 +609,12 @@ block:
 - `--font-terminal` controls the integrated terminal's font family.
 
 Always end font stacks with a generic fallback such as `sans-serif` or
-`monospace`. The complete theme token reference is in the pult-cli skill's
+`monospace`. A font family chosen in Settings → Appearance → Typography
+overrides the palette's `--font-sans`, `--font-mono`, and `--font-terminal`.
+
+`pult theme import <file>` and `pult theme duplicate <id> <name>` create a new
+custom palette folder (`POST /api/v1/settings/themes`, `sdk.theme.create`); an
+existing palette is never overwritten. The complete theme token reference is in the pult-cli skill's
 `references/theming.md`.
 
 ## Keyboard Shortcuts
@@ -1024,6 +1029,19 @@ list|get|set|reset` or `sdk.system.uiPreferences` (see
 | `threadContextCard.pinned`            | `true` (default) keeps a thread pane's thread context card open beside the transcript when the pane is wide enough; `false` opens it only from the header                                                       |
 | `threadContextCard.collapsedSections` | Folded thread context card sections (`<pluginId>/<sectionId>`, or `pult--core/<sectionId>` for Pult's own); sections start open and the list is shared by every thread                                          |
 | `infoPanel.collapsedSections`         | Collapsed thread Info panel sections (`commits`, `uncommittedChanges`, `childThreads`, `forks`, `threadStorage`, or `<pluginId>/<sectionId>`)                                                                   |
+
+Settings → Appearance stores its per-user preferences in the same registry
+(see `pult guide customization` for the full list): `appearance.darkPalette`,
+`appearance.chatWidth`, `appearance.contrast`, `appearance.panelAnimationMs`,
+`appearance.interfaceFontSize`, `appearance.interfaceFontFamily`,
+`appearance.promptFontSize`, `appearance.promptFontFamily`,
+`appearance.monoFontFamily`, `appearance.codeFontSize`,
+`appearance.terminalFontSize`, `appearance.wrapCode`, and
+`appearance.fontSmoothing`. The app applies them as CSS custom properties on
+the document root (`--font-sans`, `--font-mono`, `--font-terminal`,
+`--pult-chat-column-width`, `--pult-contrast`, `--pult-panel-duration`,
+`--pult-code-font-size`, `--pult-prompt-font-size`, `--pult-prompt-font-family`)
+only when a value differs from its default, so they override palette CSS.
 
 A legacy `__builtin__` thread list selection resolves to the bundled plugin.
 A provider key whose plugin is disabled or uninstalled behaves as

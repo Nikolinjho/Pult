@@ -33,6 +33,13 @@ supplies the complete selection
 pult theme show [id] [--css] Print the active palette, or resolve <id> without
 activating it; --css dumps the CSS
 pult theme reset Back to the default theme; preserve favicon color
+pult theme import <file> [--name <name>] [--activate]
+Create a custom palette from a CSS file; the
+name defaults to the file name (or its folder
+for theme.css). Never overwrites a palette
+pult theme duplicate <id> <name> [--activate]
+Copy a custom or plugin palette into a new
+custom palette (built-ins: use Settings)
 pult theme favicon set <color> Set favicon color; preserve the active theme
 pult theme favicon reset Reset favicon color; preserve the active theme
 
@@ -53,7 +60,45 @@ Favicon colors are `default`, `red`, `orange`, `yellow`, `green`, `teal`,
 appearance value forward explicitly.
 
 Hovering a palette in Settings → Appearance previews it live in that window
-without saving; `pult theme show <id>` is the CLI counterpart.
+without saving; `pult theme show <id>` is the CLI counterpart. Settings →
+Appearance → Palette file exports the active palette as a CSS file, imports one
+(`pult theme import`), or duplicates it (`pult theme duplicate`); export from
+the CLI with `pult theme show <id> --css > <file>`.
+
+Appearance preferences
+
+Settings → Appearance also stores per-user appearance preferences in the
+synced UI preference registry (see Sidebar preferences below), so they reach
+every window and device. Each Settings row has a reset button; from the CLI use
+`pult settings ui set|reset <key>`:
+
+appearance.darkPalette Palette id used while the app is dark; null (default)
+uses the main palette in light and dark
+appearance.chatWidth narrow (760px, default), medium (1000px), or full
+appearance.contrast Fill, border, and surface contrast, 50-200 in steps of 5
+(default 100)
+appearance.panelAnimationMs Sidebar and side panel open/close time, 0 (off)
+to 400 ms (default 200)
+appearance.interfaceFontSize Interface size in px, 12-20 (default 16); scales
+the whole UI except code, terminal, and a set prompt size
+appearance.interfaceFontFamily Interface font families, or null for default
+appearance.promptFontSize Prompt box size in px, 12-20, or null to follow the
+interface text (default)
+appearance.promptFontFamily Prompt box font families, or null for the
+interface font
+appearance.monoFontFamily Code, diff, file preview, and terminal font
+families, or null for default
+appearance.codeFontSize Code, diff, and file preview size in px, 10-18
+(default 12)
+appearance.terminalFontSize Terminal size in px, 8-20 (default 12)
+appearance.wrapCode Wrap code blocks, diffs, and file previews by default
+(default false); a view's own wrap toggle still wins
+appearance.fontSmoothing macOS thin grayscale smoothing (default false)
+
+Example: `pult settings ui set appearance.monoFontFamily "JetBrains Mono"`,
+`pult settings ui set appearance.codeFontSize 13`, or
+`pult settings ui reset appearance.chatWidth`. A font family the device does not
+have falls back to the default stack.
 
 Add --json to any theme command for machine-readable output.
 

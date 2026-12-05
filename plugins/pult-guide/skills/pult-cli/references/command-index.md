@@ -240,6 +240,8 @@ Use `--selected-model <model-id>` to discover its reasoning choices and include 
 - `pult theme favicon set`
 - `pult theme favicon reset`
 - `pult theme show`
+- `pult theme import`
+- `pult theme duplicate`
 - `pult theme reset`
 
 ## plugin
