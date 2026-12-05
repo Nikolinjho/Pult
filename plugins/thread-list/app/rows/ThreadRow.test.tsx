@@ -1395,9 +1395,7 @@ describe("ThreadRow", () => {
       store.set(sidebarShowRowUpdatedAtAtom, true);
       store.set(sidebarShowRowDiffStatsAtom, true);
       const slot = renderThreadRow({ thread: branchThread() });
-      const details = slot.container.querySelector(
-        "[data-thread-row-details]",
-      );
+      const details = slot.container.querySelector("[data-thread-row-details]");
       expect(details?.getAttribute("data-thread-row-details")).toBe("below");
       expect(details?.parentElement?.className).toContain("basis-full");
       expect(
@@ -1414,7 +1412,11 @@ describe("ThreadRow", () => {
     });
 
     it.each([
-      { metadata: true, diff: false, slots: JSON.stringify({ exclude: ["pult--git/diff-size"] }) },
+      {
+        metadata: true,
+        diff: false,
+        slots: JSON.stringify({ exclude: ["pult--git/diff-size"] }),
+      },
       { metadata: true, diff: true, slots: null },
     ])(
       "передаёт фильтр слотов $slots при Pull request=$metadata и Diff size=$diff",
@@ -1438,9 +1440,7 @@ describe("ThreadRow", () => {
       const slot = renderThreadRow({ thread: branchThread() });
       const link = screen.getByRole("link", { name: "Open Thread" });
       const row = link.closest("[data-sidebar-rename-row]")!;
-      const details = slot.container.querySelector(
-        "[data-thread-row-details]",
-      );
+      const details = slot.container.querySelector("[data-thread-row-details]");
       expect(details?.getAttribute("data-thread-row-details")).toBe("inline");
       expect(details?.parentElement?.className).toBe("contents");
       expect(details?.parentElement?.parentElement).toBe(link.parentElement);
@@ -1789,6 +1789,93 @@ describe("ThreadRow", () => {
       container.querySelector("[data-sidebar-thread-trailing-indicator]"),
     ).toBeNull();
     expect(renderedIndicators()).toEqual(["unread-success"]);
+  });
+
+  it("не ставит точку на прочитанный родитель, а считает непрочитанные субтреды у стрелки", () => {
+    const { container } = renderThreadRow({
+      thread: createThread({ isUnread: false }),
+      options: {
+        kind: "parent",
+        depth: 1,
+        isCompact: false,
+        isCollapsed: true,
+        childCount: 3,
+        hiddenThreads: [
+          createThread({
+            id: "thr_child_one",
+            parentThreadId: "thr_test",
+            isUnread: true,
+          }),
+          createThread({
+            id: "thr_child_two",
+            parentThreadId: "thr_test",
+            isUnread: true,
+          }),
+          createThread({
+            id: "thr_child_three",
+            parentThreadId: "thr_test",
+            isUnread: false,
+          }),
+        ],
+        onToggleCollapsed: vi.fn(),
+      },
+    });
+
+    expect(container.querySelector("[data-sidebar-unread]")).toBeNull();
+    const counter = container.querySelector("[data-sidebar-unread-children]");
+    expect(counter?.textContent).toBe("2");
+    expect(counter?.getAttribute("aria-label")).toBe("2 unread subthreads");
+  });
+
+  it("показывает точку непрочитанного родителя отдельно от счётчика субтредов", () => {
+    const { container } = renderThreadRow({
+      thread: createThread({ isUnread: true }),
+      options: {
+        kind: "parent",
+        depth: 1,
+        isCompact: false,
+        isCollapsed: true,
+        childCount: 1,
+        hiddenThreads: [
+          createThread({
+            id: "thr_child_one",
+            parentThreadId: "thr_test",
+            isUnread: true,
+          }),
+        ],
+        onToggleCollapsed: vi.fn(),
+      },
+    });
+
+    expect(container.querySelector("[data-sidebar-unread]")).not.toBeNull();
+    expect(
+      container.querySelector("[data-sidebar-unread-children]")?.textContent,
+    ).toBe("1");
+  });
+
+  it("не показывает счётчик субтредов у раскрытого родителя", () => {
+    const { container } = renderThreadRow({
+      thread: createThread({ isUnread: false }),
+      options: {
+        kind: "parent",
+        depth: 1,
+        isCompact: false,
+        isCollapsed: false,
+        childCount: 1,
+        hiddenThreads: [
+          createThread({
+            id: "thr_child_one",
+            parentThreadId: "thr_test",
+            isUnread: true,
+          }),
+        ],
+        onToggleCollapsed: vi.fn(),
+      },
+    });
+
+    expect(
+      container.querySelector("[data-sidebar-unread-children]"),
+    ).toBeNull();
   });
 
   it("сохраняет значок работающего агента справа от непрочитанного треда", () => {

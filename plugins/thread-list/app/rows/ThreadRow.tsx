@@ -461,9 +461,10 @@ function ThreadRowComponent({
     hasUnsubmittedDraft: hasComposerDraft || hiddenChildrenHaveDraft,
     rowStatus: pluginThreadRowStatus,
   });
-  const showUnreadDot =
-    !isArchived &&
-    (thread.isUnread || hiddenThreads.some((child) => child.isUnread));
+  const showUnreadDot = !isArchived && thread.isUnread;
+  const unreadHiddenCount = isArchived
+    ? 0
+    : hiddenThreads.filter((child) => child.isUnread).length;
   const onlyUnreadStatus =
     trailingStatus.indicator === "unread-success" &&
     trailingStatus.rowStatus === null;
@@ -731,6 +732,16 @@ function ThreadRowComponent({
               layout={detailsLayout}
               className="max-w-1/2 shrink-0 justify-end"
             />
+          ) : null}
+          {unreadHiddenCount > 0 && !isEditing ? (
+            <span
+              data-sidebar-unread-children=""
+              role="img"
+              aria-label={`${unreadHiddenCount} unread ${unreadHiddenCount === 1 ? "subthread" : "subthreads"}`}
+              className="pointer-events-none shrink-0 text-2xs tabular-nums text-muted-foreground"
+            >
+              {unreadHiddenCount}
+            </span>
           ) : null}
           {parentOptions && hasChildren ? (
             <SidebarChildToggleChevron
