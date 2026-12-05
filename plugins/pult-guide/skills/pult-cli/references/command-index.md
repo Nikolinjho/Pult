@@ -140,6 +140,7 @@ Use `--selected-model <model-id>` to discover its reasoning choices and include 
 - `pult thread create`
 - `pult thread new`
 - `pult thread fork`
+- `pult thread handoff`
 - `pult thread list`
 - `pult thread show`
 - `pult thread get`

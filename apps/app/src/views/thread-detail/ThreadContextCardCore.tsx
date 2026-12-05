@@ -20,22 +20,51 @@ import { useChildThreads, useThread } from "@/hooks/queries/thread-queries";
 import { getThreadRoutePath } from "@/lib/route-paths";
 import { getThreadDisplayTitle } from "@/lib/thread-title";
 import { useParentThreadSection } from "./useParentThreadSection";
+import { useThreadContinuationSection } from "./useThreadContinuationSection";
 
 function ParentRow({ threadId }: ExperimentalThreadContextCardProps) {
   const { data: thread } = useThread(threadId);
   return thread === undefined ? null : <ParentThreadRow thread={thread} />;
 }
 
+const RELATIONSHIP_ROW = {
+  parent: { icon: "UserRound", verb: "Parent" },
+  fork: { icon: "Fork", verb: "Forked from" },
+  handoff: { icon: "ArrowTurnForward", verb: "Continued from" },
+} as const;
+
 function ParentThreadRow({ thread }: { thread: ThreadResponse }) {
   const navigate = useNavigate();
   const parent = useParentThreadSection(thread, true);
   if (parent === null) return null;
+  const row = RELATIONSHIP_ROW[parent.relationship];
   return (
     <ThreadContextCardRow
-      icon={parent.relationship === "fork" ? "Fork" : "UserRound"}
-      label={`${parent.relationship === "fork" ? "Forked from" : "Parent"}: ${parent.parentThreadTitle}`}
+      icon={row.icon}
+      label={`${row.verb}: ${parent.parentThreadTitle}`}
       title={parent.parentThreadTitle}
       onClick={() => void navigate(parent.href)}
+    />
+  );
+}
+
+function ContinuationRow({ threadId }: ExperimentalThreadContextCardProps) {
+  const { data: thread } = useThread(threadId);
+  return thread === undefined ? null : (
+    <ContinuationThreadRow thread={thread} />
+  );
+}
+
+function ContinuationThreadRow({ thread }: { thread: ThreadResponse }) {
+  const navigate = useNavigate();
+  const continuation = useThreadContinuationSection(thread, true);
+  if (continuation === null) return null;
+  return (
+    <ThreadContextCardRow
+      icon="ArrowTurnForward"
+      label={`Continued in ${continuation.providerName}: ${continuation.threadTitle}`}
+      title={continuation.threadTitle}
+      onClick={() => void navigate(continuation.href)}
     />
   );
 }
@@ -94,6 +123,12 @@ export const CORE_THREAD_CONTEXT_CARD_ROWS: readonly CoreThreadContextCardRow[] 
       group: experimental_THREAD_INFO_ROW_GROUPS.thread,
       order: 10,
       component: ParentRow,
+    },
+    {
+      id: "continuation",
+      group: experimental_THREAD_INFO_ROW_GROUPS.thread,
+      order: 15,
+      component: ContinuationRow,
     },
   ];
 

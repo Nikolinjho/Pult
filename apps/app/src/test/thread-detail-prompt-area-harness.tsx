@@ -23,7 +23,7 @@ import type {
 export const promptAreaMocks = {
   unknownReasoning: false,
   cancelThreadPlanMutateAsync: vi.fn(),
-  createThreadMutateAsync: vi.fn(),
+  handoffThreadMutateAsync: vi.fn(),
   defaultExecutionOptions: null as ResolvedThreadExecutionOptions | null,
   executionInputSources: {} as ExistingThreadExecutionInputSources,
   deleteQueuedMessageMutateAsync: vi.fn(),
@@ -689,9 +689,9 @@ vi.mock("@/hooks/mutations/thread-runtime-mutations", () => ({
     isPending: false,
     mutateAsync: promptAreaMocks.cancelThreadPlanMutateAsync,
   }),
-  useCreateThread: () => ({
+  useHandoffThread: () => ({
     isPending: false,
-    mutateAsync: promptAreaMocks.createThreadMutateAsync,
+    mutateAsync: promptAreaMocks.handoffThreadMutateAsync,
   }),
   useDeleteThreadQueuedMessage: () => ({
     isPending: false,

@@ -64,6 +64,8 @@ import { listRunningThreadsWithIntendedHosts } from "../../services/threads/disp
 import { syncThreadTitleToProvider } from "../../services/threads/thread-commands.js";
 import { createThreadFromRequest } from "../../services/threads/thread-create.js";
 import { createThreadForkFromRequest } from "../../services/threads/thread-fork.js";
+import { createThreadHandoffFromRequest } from "../../services/threads/thread-handoff.js";
+import type { GitPluginRpc } from "../../services/environments/git-plugin-reads.js";
 import { requireChildThreadsConfirmation } from "../../services/threads/child-thread-confirmation.js";
 import {
   toThreadListEntryResponses,
@@ -227,7 +229,11 @@ function buildThreadSearchResponse(
   };
 }
 
-export function registerThreadBaseRoutes(app: Hono, deps: AppDeps): void {
+export function registerThreadBaseRoutes(
+  app: Hono,
+  deps: AppDeps,
+  plugins: GitPluginRpc,
+): void {
   const { get, post, patch, del } = typedRoutes<PublicApiSchema>(app, {
     onValidationError: (msg) => new ApiError(400, "invalid_request", msg),
   });
@@ -408,6 +414,11 @@ export function registerThreadBaseRoutes(app: Hono, deps: AppDeps): void {
 
   post(routes.fork, async (context, payload) => {
     const thread = await createThreadForkFromRequest(deps, payload);
+    return context.json(toThreadResponseFromThread(deps, { thread }), 201);
+  });
+
+  post(routes.handoff, async (context, payload) => {
+    const thread = await createThreadHandoffFromRequest(deps, plugins, payload);
     return context.json(toThreadResponseFromThread(deps, { thread }), 201);
   });
 

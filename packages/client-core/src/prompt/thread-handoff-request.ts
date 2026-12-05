@@ -4,12 +4,11 @@ import type {
   ReasoningLevel,
   ServiceTier,
 } from "@pult/domain";
-import type { AppCreateThreadRequest } from "../api-types.js";
+import type { HandoffThreadRequest } from "@pult/server-contract";
 import type { ProviderCommandSuggestion } from "./mentions/types.js";
 import { promptDraftToInput, type PromptDraftState } from "./prompt-draft.js";
 
 export interface ThreadHandoffCreateSeed {
-  environmentId: string | null;
   projectId: string;
   sourceThreadId: string;
   sourceThreadTitle: string;
@@ -46,7 +45,7 @@ export interface ThreadHandoffExecutionSelection {
   permissionMode: PermissionMode;
 }
 
-interface BuildThreadHandoffCreateRequestArgs {
+interface BuildThreadHandoffRequestArgs {
   draft: PromptDraftState;
   execution: ThreadHandoffExecutionSelection;
   seed: ThreadHandoffCreateSeed;
@@ -126,42 +125,30 @@ export function stripThreadHandoffPrefix(
   };
 }
 
-export function buildThreadHandoffCreateRequest({
+export type AppThreadHandoffRequest = Omit<HandoffThreadRequest, "origin">;
+
+export function buildThreadHandoffRequest({
   draft,
   execution,
   seed,
   sendAt,
-}: BuildThreadHandoffCreateRequestArgs): AppCreateThreadRequest | null {
-  const input = promptDraftToInput(draft);
-  if (execution.model.length === 0 || input.length === 0) {
+}: BuildThreadHandoffRequestArgs): AppThreadHandoffRequest | null {
+  if (execution.model.length === 0) {
     return null;
   }
-
+  const followUp = stripThreadHandoffPrefix(seed, draft) ?? draft;
   return {
-    environment:
-      seed.environmentId === null
-        ? { type: "project-default" }
-        : { type: "reuse", environmentId: seed.environmentId },
-    executionInputSources: {
-      providerId: "explicit",
-      model: "explicit",
-      reasoningLevel: "explicit",
-      permissionMode: "explicit",
-      ...(execution.supportsServiceTier && execution.serviceTier
-        ? { serviceTier: "explicit" as const }
-        : {}),
-    },
-    input,
-    model: execution.model,
-    permissionMode: execution.permissionMode,
-    projectId: seed.projectId,
+    sourceThreadId: seed.sourceThreadId,
     providerId: execution.providerId,
+    model: execution.model,
     reasoningLevel: execution.reasoningLevel,
+    permissionMode: execution.permissionMode,
     ...(execution.supportsServiceTier && execution.serviceTier
       ? { serviceTier: execution.serviceTier }
       : {}),
+    environment: { type: "source" },
+    input: promptDraftToInput(followUp),
     ...(sendAt === undefined ? {} : { sendAt }),
-    startedOnBehalfOf: null,
   };
 }
 

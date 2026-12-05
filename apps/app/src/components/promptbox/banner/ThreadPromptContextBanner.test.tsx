@@ -55,7 +55,7 @@ function Banner({
       />
       <ThreadPromptContextBanner
         input={{ threadId: "thr_1", projectId: "proj_1", environment: null }}
-        core={{ parentThread: parentThreadSection }}
+        core={{ parentThread: parentThreadSection, continuation: null }}
         archivedSection={archivedSection}
         environmentGoneSection={environmentGoneSection}
         expandedSegment={expandedSection}

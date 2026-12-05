@@ -53,6 +53,10 @@ export function unavailablePluginActionContext(
         pluginId,
         "threadRequests.requestDelete",
       ),
+      requestHandoff: unavailableRequest(
+        pluginId,
+        "threadRequests.requestHandoff",
+      ),
     },
   };
 }

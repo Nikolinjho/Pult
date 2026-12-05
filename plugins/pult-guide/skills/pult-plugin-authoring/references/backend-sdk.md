@@ -27,7 +27,7 @@ signatures (see "Looking up the exact API" in distribution.md).
   `restoreEnvironment` `getPluginMetadata` `updatePluginMetadata`
   `experimental_listPluginMetadata` `experimental_listAncestors`
   `experimental_listDescendants` `experimental_listCascade`
-  `experimental_regenerateTitle` `experimental_headState`; sub-areas `events` (`list` `wait`),
+  `experimental_regenerateTitle` `experimental_handoff` `experimental_headState`; sub-areas `events` (`list` `wait`),
   `interactions` (`get` `list` `cancel` `resolve` `respond`), `queue`
   (`list`), `queuedMessages` (`create` `list` `update` `delete` `send`
   `reorder` `setGroupBoundary` `experimental_holdForEdit`
@@ -99,6 +99,16 @@ latest user messages, and the agent's latest replies, in the task's language:
 the thread menu's Regenerate title action. The service may keep the current
 title when it still fits. It rejects and keeps the title when no title service
 is available or generation fails.
+
+`threads.experimental_handoff({ sourceThreadId, providerId, model?,
+reasoningLevel?, serviceTier?, permissionMode?, environment?, input?, title?,
+sendAt? })` continues a thread in another agent: the server writes a handoff
+brief from the source (latest messages, open questions, uncommitted files,
+the last command and its output, `@thread:<source>`) and starts a thread on
+`providerId` with it as the first message, followed by `input`. `environment`
+is `{ type: "source" }` (default) or `{ type: "new-worktree", baseBranch? }`.
+The new thread has `originKind: "handoff"` and `sourceThreadId`: the thread
+menu's Continue in another agent… action.
 
 ```ts
 const thread = await pult.sdk.threads.spawn({

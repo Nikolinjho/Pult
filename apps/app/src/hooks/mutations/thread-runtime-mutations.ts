@@ -13,6 +13,7 @@ import type {
   UpdateQueuedMessageRequest,
 } from "@pult/server-contract";
 import type { AppCreateThreadRequest } from "@pult/client-core";
+import type { ThreadHandoffArgs } from "@pult/sdk";
 import { PultHttpError, sdk } from "@/lib/sdk";
 import { wsManager } from "@/lib/ws";
 import type { QueuedMessageReorderRequest } from "@/lib/queued-message-reorder";
@@ -22,6 +23,7 @@ import type {
 } from "./mutation-request-types";
 import {
   applyCreateThreadResult,
+  applyHandoffThreadResult,
   applyQueuedMessageDeleteResult,
   applyQueuedMessagesResult,
   applyQueuedMessageSendResult,
@@ -153,6 +155,32 @@ export function createThreadMutationOptions(queryClient: QueryClient) {
       });
     },
   });
+}
+
+export type HandoffThreadMutationRequest = Omit<ThreadHandoffArgs, "origin">;
+
+export function handoffThreadMutationOptions(queryClient: QueryClient) {
+  return mutationOptions({
+    meta: {
+      errorMessage: "Failed to continue in another agent.",
+      lifecycleOperation: "create_thread",
+    },
+    mutationFn: (request: HandoffThreadMutationRequest) =>
+      sdk.threads.experimental_handoff({ ...request, origin: "app" }),
+    onMutate: async () => beginCreateThreadTransaction({ queryClient }),
+    onSuccess: (thread) => {
+      notifyComposerSubmitted({
+        kind: "new-thread",
+        projectId: thread.projectId,
+      });
+      applyHandoffThreadResult({ queryClient, thread });
+    },
+  });
+}
+
+export function useHandoffThread() {
+  const queryClient = useQueryClient();
+  return useMutation(handoffThreadMutationOptions(queryClient));
 }
 
 export function useCreateThread() {

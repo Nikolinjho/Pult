@@ -47,6 +47,10 @@ import type {
   ThreadArchiveDialogProps,
   ThreadArchiveDialogTarget,
 } from "@/components/dialogs/ThreadArchiveDialog";
+import type {
+  ThreadHandoffDialogProps,
+  ThreadHandoffDialogTarget,
+} from "@/components/dialogs/ThreadHandoffDialog";
 import { defineSplit } from "@/lib/define-split";
 import { ThreadToastDescription } from "@/components/thread/ThreadToastDescription";
 import { getThreadReadToggleAction } from "@pult/client-core";
@@ -110,6 +114,18 @@ const ThreadDeleteDialog = defineSplit<
   load: () =>
     import("@/components/dialogs/ThreadDeleteDialog").then(
       (module) => module.ThreadDeleteDialog<DeleteDialogRequest>,
+    ),
+  loading: () => null,
+  mountWhen: (props) => props.target !== null,
+  keepMounted: true,
+});
+
+const ThreadHandoffDialog = defineSplit<ThreadHandoffDialogProps>({
+  id: "thread-handoff-dialog",
+  tier: "preload",
+  load: () =>
+    import("@/components/dialogs/ThreadHandoffDialog").then(
+      (module) => module.ThreadHandoffDialog,
     ),
   loading: () => null,
   mountWhen: (props) => props.target !== null,
@@ -262,6 +278,41 @@ export function ThreadActionsProvider({
   const renameController = useRenameController();
   const deleteDialog = useDialogState<DeleteDialogRequest>();
   const archiveDialog = useDialogState<ArchiveDialogRequest>();
+  const handoffDialog = useDialogState<ThreadHandoffDialogTarget>();
+  const [handoffSettlements] = useState(createDialogSettlements);
+  const {
+    onClose: onCloseHandoffDialog,
+    onOpen: openHandoffDialog,
+    onOpenChange: onHandoffDialogOpenChange,
+  } = handoffDialog;
+  const changeHandoffDialogOpen = useCallback(
+    (open: boolean) => {
+      onHandoffDialogOpenChange(open);
+      if (!open) handoffSettlements.closed();
+    },
+    [handoffSettlements, onHandoffDialogOpenChange],
+  );
+  const finishHandoff = useCallback(
+    (created: { id: string; projectId: string }) => {
+      onCloseHandoffDialog();
+      handoffSettlements.closed();
+      navigate(
+        getThreadRoutePath({
+          projectId: created.projectId,
+          threadId: created.id,
+        }),
+      );
+    },
+    [handoffSettlements, navigate, onCloseHandoffDialog],
+  );
+  const requestHandoffThread = useCallback(
+    (thread: Thread) => {
+      const settled = handoffSettlements.begin();
+      openHandoffDialog({ thread });
+      return settled;
+    },
+    [handoffSettlements, openHandoffDialog],
+  );
 
   const [deleteSettlements] = useState(createDialogSettlements);
   const [archiveSettlements] = useState(createDialogSettlements);
@@ -791,12 +842,14 @@ export function ThreadActionsProvider({
   const latestRequestFlows = useRef({
     planAndArchiveThreads,
     planAndRequestDeleteThreads,
+    requestHandoffThread,
     resolveRequestedThreads,
   });
   useLayoutEffect(() => {
     latestRequestFlows.current = {
       planAndArchiveThreads,
       planAndRequestDeleteThreads,
+      requestHandoffThread,
       resolveRequestedThreads,
     };
   });
@@ -820,6 +873,15 @@ export function ThreadActionsProvider({
           : "Failed to delete threads.",
       );
       if (threads !== null) await flows.planAndRequestDeleteThreads(threads);
+    },
+    requestHandoff: async (threadId) => {
+      const flows = latestRequestFlows.current;
+      const threads = await flows.resolveRequestedThreads(
+        [threadId],
+        "Failed to continue in another agent.",
+      );
+      const [thread] = threads ?? [];
+      if (thread !== undefined) await flows.requestHandoffThread(thread);
     },
   }));
   const store = useStore();
@@ -924,6 +986,11 @@ export function ThreadActionsProvider({
         pending={deleteThread.isPending}
         onOpenChange={changeDeleteDialogOpen}
         onDelete={confirmDelete}
+      />
+      <ThreadHandoffDialog
+        target={handoffDialog.target}
+        onOpenChange={changeHandoffDialogOpen}
+        onCreated={finishHandoff}
       />
       <ThreadArchiveDialog
         target={archiveDialog.target}

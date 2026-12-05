@@ -592,6 +592,7 @@ function ContextBannerPreview({
           }}
           core={{
             parentThread,
+            continuation: null,
           }}
           archivedSection={archived}
           environmentGoneSection={environmentGone}

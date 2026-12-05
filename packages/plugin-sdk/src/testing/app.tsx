@@ -2013,6 +2013,9 @@ const testPluginSdkApp = {
         async requestDelete(threadIds) {
           calls.push({ method: "requestDelete", threadIds: [...threadIds] });
         },
+        async requestHandoff(threadId) {
+          calls.push({ method: "requestHandoff", threadIds: [threadId] });
+        },
       }),
       [calls],
     );

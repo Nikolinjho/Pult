@@ -285,6 +285,57 @@ export const forkThreadRequestSchema = z
   });
 export type ForkThreadRequest = z.infer<typeof forkThreadRequestSchema>;
 
+/**
+ * Where a handoff runs: `source` reuses the source thread's environment (the
+ * default; a source without a live environment falls back to the project's
+ * default), `new-worktree` creates a managed worktree on the source
+ * environment's machine, from `baseBranch` or the project default.
+ */
+export const threadHandoffEnvironmentSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("source") }).strict(),
+  z
+    .object({
+      type: z.literal("new-worktree"),
+      baseBranch: z.string().trim().min(1).optional(),
+    })
+    .strict(),
+]);
+export type ThreadHandoffEnvironment = z.infer<
+  typeof threadHandoffEnvironmentSchema
+>;
+
+/**
+ * Continue a thread in another agent. The server writes a handoff brief from
+ * the source (recent conversation, open questions, files changed in the
+ * environment, the last command and its output, and a link back) and starts a
+ * new thread with it as the first message, followed by `input` when present.
+ * The new thread records `originKind: "handoff"` and `sourceThreadId`, so both
+ * threads can show the link. Omitted execution fields use the provider's
+ * defaults; `permissionMode` defaults to the source thread's.
+ */
+export const handoffThreadRequestSchema = z
+  .object({
+    sourceThreadId: z.string().min(1),
+    providerId: z.string().min(1),
+    model: z.string().min(1).optional(),
+    reasoningLevel: reasoningLevelSchema.optional(),
+    serviceTier: serviceTierSchema.optional(),
+    permissionMode: permissionModeInputSchema.optional(),
+    environment: threadHandoffEnvironmentSchema.default({ type: "source" }),
+    input: z.array(promptInputSchema).default([]),
+    title: z.string().min(1).optional(),
+    sendAt: z.number().int().nonnegative().optional(),
+    origin: threadCreateOriginSchema.default("sdk"),
+    pluginSubmission: z
+      .object({ pluginId: pluginIdSchema, data: jsonValueSchema })
+      .optional(),
+  })
+  .strict();
+export type HandoffThreadRequest = z.infer<typeof handoffThreadRequestSchema>;
+export type HandoffThreadRequestInput = z.input<
+  typeof handoffThreadRequestSchema
+>;
+
 const sendMessageRequestFieldsSchema = z.object({
   input: z.array(promptInputSchema).min(1),
   model: z.string().optional(),

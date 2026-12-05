@@ -776,6 +776,23 @@ export function prefetchThreadQueuedMessages({
   });
 }
 
+export function applyHandoffThreadResult({
+  queryClient,
+  thread,
+}: {
+  queryClient: QueryClient;
+  thread: ThreadResponse;
+}): void {
+  queryClient.setQueryData<ThreadResponse>(threadQueryKey(thread.id), thread);
+  const cachedHostId =
+    thread.environmentId === null
+      ? null
+      : (queryClient.getQueryData<Environment>(
+          environmentQueryKey(thread.environmentId),
+        )?.hostId ?? null);
+  optimisticallyInsertThread(queryClient, thread, cachedHostId);
+}
+
 export function applyCreateThreadResult({
   queryClient,
   request,

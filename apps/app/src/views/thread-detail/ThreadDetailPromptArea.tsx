@@ -66,6 +66,7 @@ import {
   ThreadPromptContextBanner,
   type ThreadPromptParentThreadSection,
   type ThreadPromptChildThreadsSection,
+  type ThreadPromptContinuationSection,
 } from "@/components/promptbox/banner/ThreadPromptContextBanner";
 import { ThreadTodoCard } from "@/components/promptbox/banner/ThreadTodoCard";
 import { ThreadPromptModeCard } from "@/components/promptbox/banner/ThreadPromptModeCard";
@@ -114,7 +115,7 @@ import {
   type InlineQueuedMessageEditState,
 } from "@/components/thread/composer";
 import {
-  useCreateThread,
+  useHandoffThread,
   useCancelThreadPlan,
   useStopThread,
 } from "@/hooks/mutations/thread-runtime-mutations";
@@ -137,7 +138,7 @@ import { usePromptHistoryEnabled } from "@/hooks/usePromptHistoryEnabled";
 import { getThreadRoutePath } from "@/lib/route-paths";
 import { getThreadDisplayTitle } from "@/lib/thread-title";
 import {
-  buildThreadHandoffCreateRequest,
+  buildThreadHandoffRequest,
   buildThreadHandoffFollowUpDraft,
   stripLeadingThreadHandoffCommand,
   stripThreadHandoffPrefix,
@@ -224,6 +225,7 @@ interface ThreadDetailPromptAreaProps {
   activeWorkflows: TimelineWorkflowWorkRow[];
   activeBackgroundCommands: TimelineWorkflowWorkRow[];
   parentThreadSection: ThreadPromptParentThreadSection | null;
+  continuationSection: ThreadPromptContinuationSection | null;
   childThreadsSection: ThreadPromptChildThreadsSection | null;
   contextEnvironmentId: string | null;
   sendMessage: SendMessageMutationLike;
@@ -514,6 +516,7 @@ export function ThreadDetailPromptArea({
   activeWorkflows,
   activeBackgroundCommands,
   parentThreadSection,
+  continuationSection,
   childThreadsSection,
   contextEnvironmentId,
   sendMessage,
@@ -608,7 +611,7 @@ export function ThreadDetailPromptArea({
   const cancelThreadPlan = useCancelThreadPlan();
   const unarchiveThread = useUnarchiveThread();
   const restoreThreadEnvironment = useRestoreThreadEnvironment();
-  const createThread = useCreateThread();
+  const handoffThread = useHandoffThread();
   const projectName = useProjectDisplayName(
     thread.projectId === PERSONAL_PROJECT_ID ? undefined : thread.projectId,
   );
@@ -856,17 +859,11 @@ export function ThreadDetailPromptArea({
   });
   const handoffSeed = useMemo<ThreadHandoffCreateSeed>(
     () => ({
-      environmentId: thread.environmentId,
       projectId: thread.projectId,
       sourceThreadId: thread.id,
       sourceThreadTitle: sourceThreadDisplayTitle,
     }),
-    [
-      sourceThreadDisplayTitle,
-      thread.environmentId,
-      thread.id,
-      thread.projectId,
-    ],
+    [sourceThreadDisplayTitle, thread.id, thread.projectId],
   );
   const beginHandoff = useCallback(
     (baseDraft?: PromptDraftState) => {
@@ -1135,7 +1132,7 @@ export function ThreadDetailPromptArea({
   const isFollowUpSubmitting =
     isDraftSubmitting ||
     sendMessage.isPending ||
-    createThread.isPending ||
+    handoffThread.isPending ||
     isFollowUpShortcutSending;
   const handleStopThread = useCallback(() => {
     stopThread.mutate(thread.id);
@@ -1310,7 +1307,7 @@ export function ThreadDetailPromptArea({
       sendAt?: number,
       pluginSubmission?: SendMessageRequest["pluginSubmission"],
     ) => {
-      const baseRequest = buildThreadHandoffCreateRequest({
+      const baseRequest = buildThreadHandoffRequest({
         execution: {
           providerId: selectedProviderId,
           model: effectiveSelectedModel,
@@ -1337,7 +1334,7 @@ export function ThreadDetailPromptArea({
           const created = await sendPromptDraft(
             promptDraft,
             submittedDraft,
-            () => createThread.mutateAsync(request),
+            () => handoffThread.mutateAsync(request),
           );
           navigate(
             getThreadRoutePath({
@@ -1350,7 +1347,7 @@ export function ThreadDetailPromptArea({
       return true;
     },
     [
-      createThread,
+      handoffThread,
       effectiveSelectedModel,
       handoffSeed,
       navigate,
@@ -2356,6 +2353,7 @@ export function ThreadDetailPromptArea({
           }}
           core={{
             parentThread: parentThreadSection,
+            continuation: continuationSection,
           }}
           expandedSegment={expandedBannerSegment}
           onToggleSegment={handleToggleBannerSegment}
@@ -2435,6 +2433,7 @@ export function ThreadDetailPromptArea({
       isBackgroundCommandsExpanded,
       modelFallback,
       parentThreadSection,
+      continuationSection,
       childThreadsSection,
       pendingTodos,
       displayedProcessingQueuedMessage,

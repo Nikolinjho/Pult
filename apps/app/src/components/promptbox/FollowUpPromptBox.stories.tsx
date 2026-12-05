@@ -445,6 +445,7 @@ const contextBannerElement: ReactNode = dirtyContextBannerSection ? (
       }}
       core={{
         parentThread: null,
+        continuation: null,
       }}
       archivedSection={null}
       environmentGoneSection={null}
@@ -463,6 +464,7 @@ const archivedContextBannerElement: ReactNode = (
     }}
     core={{
       parentThread: null,
+      continuation: null,
     }}
     archivedSection={{ archivedAt: 1_731_456_000_000 }}
     environmentGoneSection={null}
@@ -480,6 +482,7 @@ const environmentGoneContextBannerElement: ReactNode = (
     }}
     core={{
       parentThread: null,
+      continuation: null,
     }}
     archivedSection={null}
     environmentGoneSection={{ status: "destroyed" }}

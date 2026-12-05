@@ -1674,6 +1674,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
           "Check lexical containment separately with experimental_isHostPathWithin({ rootPath, candidatePath }): resolution allows .. escapes, and neither helper resolves symlinks",
           "Cap text with experimental_sliceUtf16Head(value, maxChars) from @pult/plugin-sdk, @pult/plugin-sdk/app or @pult/plugin-sdk/host (and experimental_sliceUtf16Tail from @pult/plugin-sdk/host) so a cut never leaves half an emoji, which strict agent providers such as Codex reject",
           "Narrow a rejected pult.sdk call with error instanceof experimental_BbHttpError from @pult/plugin-sdk, then read status, code (the server's error code or null) and body; it matches errors thrown by the host's copy of the SDK",
+          "Continue a thread in another agent with pult.sdk.threads.experimental_handoff({ sourceThreadId, providerId }): the server writes a handoff brief from the source and starts a new thread with it; pass environment: { type: \"new-worktree\" } for a fresh worktree",
         ],
         apiSymbols: [
           "BbPluginApi",
@@ -1705,6 +1706,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
           "PluginBbSdk.threads.experimental_listDescendants",
           "PluginBbSdk.threads.experimental_listCascade",
           "PluginBbSdk.threads.experimental_regenerateTitle",
+          "PluginBbSdk.threads.experimental_handoff",
           "PluginBbSdk.threads.experimental_headState",
         ],
         firstParty: [

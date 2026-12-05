@@ -59,6 +59,7 @@ const parentThread = {
 
 const EMPTY_CORE: CoreThreadContext = {
   parentThread: null,
+  continuation: null,
 };
 
 const seenProps: ExperimentalThreadContextSegmentProps[] = [];

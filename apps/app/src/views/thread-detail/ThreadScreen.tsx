@@ -64,6 +64,7 @@ import {
 } from "@/lib/composer-focus-requests";
 import { getThreadDisplayTitle } from "@/lib/thread-title";
 import { useParentThreadSection } from "./useParentThreadSection";
+import { useThreadContinuationSection } from "./useThreadContinuationSection";
 import { getThreadRoutePath } from "@/lib/route-paths";
 import { showMutationErrorToast } from "@/lib/mutation-errors";
 import { getPromptDraftAccessor } from "@/hooks/usePromptDraftStorage";
@@ -549,6 +550,10 @@ export function ThreadScreen({
     [sendMessageMutation.isPending, sendMessageMutation.mutateAsync],
   );
   const parentThreadSection = useParentThreadSection(thread, composer !== null);
+  const continuationSection = useThreadContinuationSection(
+    thread,
+    composer !== null,
+  );
   const childThreadsSection = useChildThreadsSection(
     thread.id,
     composer !== null,
@@ -690,6 +695,7 @@ export function ThreadScreen({
       activeWorkflows={timeline.activeWorkflows}
       activeBackgroundCommands={timeline.activeBackgroundCommands}
       parentThreadSection={parentThreadSection}
+      continuationSection={continuationSection}
       childThreadsSection={childThreadsSection}
       contextEnvironmentId={composer.contextEnvironmentId}
       thread={thread}

@@ -392,7 +392,7 @@ export function makePanelController(
 
 /** One call recorded by {@link makeActionContext}'s default members. */
 export interface ExperimentalActionContextCall {
-  /** `"threadRequests.requestArchive"`, `"threadRequests.requestDelete"`, `"navigate.<method>"` or `"sdk.<area>.<method>"`. */
+  /** `"threadRequests.requestArchive"`, `"threadRequests.requestDelete"`, `"threadRequests.requestHandoff"`, `"navigate.<method>"` or `"sdk.<area>.<method>"`. */
   member: string;
   args: unknown[];
 }
@@ -458,6 +458,9 @@ export function makeActionContext(
       },
       async requestDelete(threadIds) {
         record("threadRequests.requestDelete", [threadIds]);
+      },
+      async requestHandoff(threadId) {
+        record("threadRequests.requestHandoff", [threadId]);
       },
     },
     calls,

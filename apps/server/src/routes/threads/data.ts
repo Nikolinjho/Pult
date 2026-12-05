@@ -3,7 +3,6 @@ import {
   getDatabaseDataVersion,
   getThreadPluginMetadata,
   patchThreadPluginMetadata,
-  getLatestThreadSequence,
   getLatestStoredConversationOutlineSequence,
   listQueuedThreadMessages,
 } from "@pult/db";
@@ -51,6 +50,7 @@ import type {
 import {
   createThreadTimelineWindows,
   resolveThreadCompletedTurnDisplay,
+  resolveThreadConversationRowsOptions,
   resolveThreadProviderDisplayName,
 } from "../../services/threads/thread-timeline-windows.js";
 import {
@@ -156,23 +156,8 @@ export function registerThreadDataRoutes(app: Hono, deps: AppDeps): void {
   const conversationOutlineCache = createThreadDerivedCache<
     ThreadConversationOutlineResponse["items"]
   >({ maxEntries: 128, bytes: null });
-  const resolveConversationRowsOptions = (thread: Thread) => {
-    const providerDisplayName = resolveThreadProviderDisplayName(
-      deps,
-      thread.providerId,
-    );
-    const settings = getAppSettings(deps.db);
-    return {
-      completedTurnDisplay: resolveThreadCompletedTurnDisplay(
-        deps,
-        settings,
-        thread.providerId,
-      ),
-      includeClearedContextHistory: settings.keepHistoryAfterContextClear,
-      maxSeq: getLatestThreadSequence(deps.db, { threadId: thread.id }),
-      ...(providerDisplayName === undefined ? {} : { providerDisplayName }),
-    };
-  };
+  const resolveConversationRowsOptions = (thread: Thread) =>
+    resolveThreadConversationRowsOptions(deps, thread);
 
   get(routes.pluginMetadata.get, (context, query) => {
     const thread = requirePublicThread(deps.db, context.req.param("id"));

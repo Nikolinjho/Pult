@@ -1283,9 +1283,10 @@ export interface PluginAgentConfigurationContext {
     };
   };
   /** How the thread was spawned. A side chat is the builtin side-chat
-   * plugin's fork: `{ kind: "fork", pluginId: "side-chat" }`. */
+   * plugin's fork: `{ kind: "fork", pluginId: "side-chat" }`. A thread
+   * continued from another one in a different agent is `"handoff"`. */
   origin: {
-    kind: "fork" | null;
+    kind: "fork" | "handoff" | null;
     pluginId: string | null;
   };
 }

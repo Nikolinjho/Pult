@@ -177,6 +177,7 @@ function buildPromptAreaElement({
         sessionOptions={sessionOptions}
         modelFallback={modelFallback}
         parentThreadSection={null}
+        continuationSection={null}
         pendingInteractions={pendingInteractions}
         queuedMessageCount={queuedMessageCount}
         pendingTodos={null}
@@ -364,7 +365,7 @@ describe("shared draft submission ownership", () => {
     const draft = draftFor(threadId);
     draft.setDraft({ text: "hand this off", mentions: [], attachments: [] });
     const created = createDeferredPromise<{ id: string; projectId: string }>();
-    mocks.createThreadMutateAsync.mockReturnValueOnce(created.promise);
+    mocks.handoffThreadMutateAsync.mockReturnValueOnce(created.promise);
     const view = renderPromptArea({ thread: makeThread({ id: threadId }) });
     fireEvent.click(
       within(view.container).getByRole("button", { name: "Start handoff" }),
@@ -383,7 +384,7 @@ describe("shared draft submission ownership", () => {
       attempt = Promise.resolve(submit()).catch((error: unknown) => error);
     });
     await waitFor(() =>
-      expect(mocks.createThreadMutateAsync).toHaveBeenCalledOnce(),
+      expect(mocks.handoffThreadMutateAsync).toHaveBeenCalledOnce(),
     );
     expect(draft.getCurrent().text).toBe("");
     act(() => {
@@ -1975,7 +1976,7 @@ describe("ThreadDetailPromptArea", () => {
 
   it("starts a handoff when a plugin sets another provider, and drops the fields a thread has no picker for", async () => {
     mocks.promptDraft.text = "Keep going";
-    mocks.createThreadMutateAsync.mockResolvedValue({
+    mocks.handoffThreadMutateAsync.mockResolvedValue({
       id: "thr_new",
       projectId: "proj_1",
     });
@@ -2016,7 +2017,7 @@ describe("ThreadDetailPromptArea", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Submit composer" }));
     await waitFor(() =>
-      expect(mocks.createThreadMutateAsync).toHaveBeenCalledWith(
+      expect(mocks.handoffThreadMutateAsync).toHaveBeenCalledWith(
         expect.objectContaining({
           providerId: "claude-code",
           model: "claude-opus-5",
@@ -2079,7 +2080,7 @@ describe("ThreadDetailPromptArea", () => {
 
   it("creates a new thread with a changed model from the same provider", async () => {
     mocks.promptDraft.text = "Keep going";
-    mocks.createThreadMutateAsync.mockResolvedValue({
+    mocks.handoffThreadMutateAsync.mockResolvedValue({
       id: "thr_new",
       projectId: "proj_1",
     });
@@ -2093,25 +2094,21 @@ describe("ThreadDetailPromptArea", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Submit composer" }));
     await waitFor(() =>
-      expect(mocks.createThreadMutateAsync).toHaveBeenCalledWith(
+      expect(mocks.handoffThreadMutateAsync).toHaveBeenCalledWith(
         expect.objectContaining({
           providerId: "codex",
           model: "gpt-5-mini",
-          executionInputSources: {
-            providerId: "explicit",
-            model: "explicit",
-            reasoningLevel: "explicit",
-            permissionMode: "explicit",
-          },
+          sourceThreadId: expect.any(String),
+          environment: { type: "source" },
         }),
       ),
     );
     expect(mocks.sendMessageMutateAsync).not.toHaveBeenCalled();
   });
 
-  it("creates a same-provider handoff with unchanged execution marked explicit", async () => {
+  it("creates a same-provider handoff through the handoff request", async () => {
     mocks.promptDraft.text = "Keep going";
-    mocks.createThreadMutateAsync.mockResolvedValue({
+    mocks.handoffThreadMutateAsync.mockResolvedValue({
       id: "thr_new",
       projectId: "proj_1",
     });
@@ -2120,27 +2117,23 @@ describe("ThreadDetailPromptArea", () => {
     fireEvent.click(screen.getByRole("button", { name: "Submit composer" }));
 
     await waitFor(() =>
-      expect(mocks.createThreadMutateAsync).toHaveBeenCalledWith(
+      expect(mocks.handoffThreadMutateAsync).toHaveBeenCalledWith(
         expect.objectContaining({
           providerId: "codex",
           model: "gpt-5",
-          executionInputSources: {
-            providerId: "explicit",
-            model: "explicit",
-            reasoningLevel: "explicit",
-            permissionMode: "explicit",
-          },
+          sourceThreadId: expect.any(String),
+          environment: { type: "source" },
         }),
       ),
     );
     expect(mocks.sendMessageMutateAsync).not.toHaveBeenCalled();
   });
 
-  it("marks a supported handoff service tier explicit", async () => {
+  it("passes a supported handoff service tier", async () => {
     mocks.promptDraft.text = "Keep going";
     mocks.serviceTier = "fast";
     mocks.supportsServiceTier = true;
-    mocks.createThreadMutateAsync.mockResolvedValue({
+    mocks.handoffThreadMutateAsync.mockResolvedValue({
       id: "thr_new",
       projectId: "proj_1",
     });
@@ -2149,12 +2142,9 @@ describe("ThreadDetailPromptArea", () => {
     fireEvent.click(screen.getByRole("button", { name: "Submit composer" }));
 
     await waitFor(() =>
-      expect(mocks.createThreadMutateAsync).toHaveBeenCalledWith(
+      expect(mocks.handoffThreadMutateAsync).toHaveBeenCalledWith(
         expect.objectContaining({
           serviceTier: "fast",
-          executionInputSources: expect.objectContaining({
-            serviceTier: "explicit",
-          }),
         }),
       ),
     );
@@ -2226,7 +2216,7 @@ describe("ThreadDetailPromptArea", () => {
       serviceTier: "default",
       source: "client/turn/requested",
     };
-    mocks.createThreadMutateAsync.mockResolvedValue({
+    mocks.handoffThreadMutateAsync.mockResolvedValue({
       id: "thr_new",
       projectId: "proj_1",
     });
@@ -2239,7 +2229,7 @@ describe("ThreadDetailPromptArea", () => {
     expect(screen.getByTestId("selected-permission").textContent).toBe("full");
     fireEvent.click(screen.getByRole("button", { name: "Submit composer" }));
     await waitFor(() =>
-      expect(mocks.createThreadMutateAsync).toHaveBeenCalledWith(
+      expect(mocks.handoffThreadMutateAsync).toHaveBeenCalledWith(
         expect.objectContaining({
           providerId: "claude-code",
           permissionMode: "full",
@@ -2259,7 +2249,7 @@ describe("ThreadDetailPromptArea", () => {
         providerId: "claude-code",
         environmentId: "env_1",
       });
-      mocks.createThreadMutateAsync.mockResolvedValue({
+      mocks.handoffThreadMutateAsync.mockResolvedValue({
         id: "thr_new",
         projectId: "proj_1",
       });
@@ -2297,7 +2287,7 @@ describe("ThreadDetailPromptArea", () => {
         );
       }
       await waitFor(() =>
-        expect(mocks.createThreadMutateAsync).toHaveBeenCalledWith(
+        expect(mocks.handoffThreadMutateAsync).toHaveBeenCalledWith(
           expect.objectContaining({
             providerId: "codex",
             model: "gpt-5",
@@ -2308,9 +2298,9 @@ describe("ThreadDetailPromptArea", () => {
     },
   );
 
-  it("creates a new thread from the draft as typed and navigates to it", async () => {
+  it("hands the typed follow-up to the server handoff and navigates to the new thread", async () => {
     mocks.promptDraft.text = "Refactor the tests";
-    mocks.createThreadMutateAsync.mockResolvedValue({
+    mocks.handoffThreadMutateAsync.mockResolvedValue({
       id: "thr_new",
       projectId: "proj_source",
     });
@@ -2334,33 +2324,15 @@ describe("ThreadDetailPromptArea", () => {
         "/projects/proj_source/threads/thr_new",
       ),
     );
-    expect(mocks.createThreadMutateAsync).toHaveBeenCalledWith(
-      expect.objectContaining({
-        environment: { type: "reuse", environmentId: "env_1" },
-        input: [
-          expect.objectContaining({
-            type: "text",
-            text: "Continue from @thread:thr_source\n\nRefactor the tests",
-            mentions: [
-              expect.objectContaining({
-                start: 14,
-                end: 32,
-                resource: expect.objectContaining({ threadId: "thr_source" }),
-              }),
-            ],
-          }),
-        ],
-        model: "claude-opus-5",
-        projectId: "proj_source",
-        providerId: "claude-code",
-        executionInputSources: {
-          providerId: "explicit",
-          model: "explicit",
-          reasoningLevel: "explicit",
-          permissionMode: "explicit",
-        },
-      }),
-    );
+    expect(mocks.handoffThreadMutateAsync).toHaveBeenCalledWith({
+      sourceThreadId: "thr_source",
+      environment: { type: "source" },
+      input: [{ type: "text", text: "Refactor the tests", mentions: [] }],
+      model: "claude-opus-5",
+      providerId: "claude-code",
+      reasoningLevel: expect.any(String),
+      permissionMode: expect.any(String),
+    });
     expect(mocks.sendMessageMutateAsync).not.toHaveBeenCalled();
     expect(mocks.promptDraft.clearIfCurrentMatches).toHaveBeenCalledTimes(1);
   });
@@ -2432,7 +2404,7 @@ describe("ThreadDetailPromptArea", () => {
         /^Continue from @thread:thr_1\n\nkeep going$/,
       );
       expect(mocks.sendMessageMutateAsync).not.toHaveBeenCalled();
-      expect(mocks.createThreadMutateAsync).not.toHaveBeenCalled();
+      expect(mocks.handoffThreadMutateAsync).not.toHaveBeenCalled();
     });
 
     it("exits the handoff when its source thread pill is deleted", () => {
@@ -2455,7 +2427,7 @@ describe("ThreadDetailPromptArea", () => {
         id: string;
         projectId: string;
       }>();
-      mocks.createThreadMutateAsync.mockReturnValue(created.promise);
+      mocks.handoffThreadMutateAsync.mockReturnValue(created.promise);
       mocks.promptDraft.text = "Keep going";
       renderPromptArea();
       fireEvent.click(screen.getByRole("button", { name: "Start handoff" }));
@@ -2463,7 +2435,7 @@ describe("ThreadDetailPromptArea", () => {
       fireEvent.click(screen.getByRole("button", { name: "Submit composer" }));
 
       await waitFor(() =>
-        expect(mocks.createThreadMutateAsync).toHaveBeenCalled(),
+        expect(mocks.handoffThreadMutateAsync).toHaveBeenCalled(),
       );
       expect(screen.getByTestId("submit-label").textContent).toBe("New thread");
       await act(async () => {
