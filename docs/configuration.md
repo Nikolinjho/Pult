@@ -1031,6 +1031,7 @@ list|get|set|reset` or `sdk.system.uiPreferences` (see
 | `threadContextCard.collapsedSections` | Folded thread context card sections (`<pluginId>/<sectionId>`, or `pult--core/<sectionId>` for Pult's own); sections start open and the list is shared by every thread                                                                    |
 | `threads.snoozePresets`               | Snooze menu options in order (Settings → Threads & editing → Snooze presets): `{"kind":"after","minutes":N}` or `{"kind":"at","day":"today"\|"tomorrow"\|"monday"…"sunday","time":"HH:MM"}`; up to 8, Pick a time… is always added last |
 | `infoPanel.collapsedSections`         | Collapsed thread Info panel sections (`commits`, `uncommittedChanges`, `childThreads`, `forks`, `threadStorage`, or `<pluginId>/<sectionId>`)                                                                                             |
+| `pluginPanels.collapsedGroups`        | Collapsed groups inside plugin navigation panels, as `<pluginId>/<groupId>` (the MR dashboard's application groups are `pult--mr-dashboard/<applicationId>` and `pult--mr-dashboard/other`); groups start open                            |
 
 Settings → Appearance stores its per-user preferences in the same registry
 (see `pult guide customization` for the full list): `appearance.darkPalette`,

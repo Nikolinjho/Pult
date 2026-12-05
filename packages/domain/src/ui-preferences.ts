@@ -125,6 +125,7 @@ export const UI_PREFERENCE_KEYS = [
   "composer.provider",
   "threads.snoozePresets",
   "infoPanel.collapsedSections",
+  "pluginPanels.collapsedGroups",
   "threadContextCard.pinned",
   "threadContextCard.collapsedSections",
   "appearance.interfaceFontSize",
@@ -288,6 +289,11 @@ export const uiPreferenceDefinitions = {
     ]),
     [],
     "Thread Info panel section ids that are collapsed, such as forks, threadStorage, or <pluginId>/<sectionId> for plugin sections like pult--git/commits and pult--git/uncommitted-changes. Legacy commits and uncommittedChanges resolve to the Git plugin's sections.",
+  ),
+  "pluginPanels.collapsedGroups": defineUiPreference(
+    uiPreferenceStringListSchema.transform((keys) => [...new Set(keys)]),
+    [],
+    "Collapsed groups inside plugin navigation panels, as <pluginId>/<groupId>, such as pult--mr-dashboard/<applicationId> or pult--mr-dashboard/other for an MR dashboard application group. Groups not listed are open.",
   ),
   "appearance.interfaceFontSize": defineUiPreference(
     boundedIntegerSchema(APPEARANCE_FONT_SIZE_LIMITS.interface),
