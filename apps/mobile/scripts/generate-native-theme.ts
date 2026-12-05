@@ -210,7 +210,16 @@ const toOklch = converter("oklch");
 const toOklab = converter("oklab");
 const toRgb = converter("rgb");
 
-function parseMixOperand(input: string): MixOperand | null {
+function foldScaledPercentages(input: string): string {
+  return input.replace(
+    /calc\(\s*(-?[\d.]+)%\s*\*\s*(-?[\d.]+)\s*\)/g,
+    (_match, percentage: string, factor: string) =>
+      `${Number(percentage) * Number(factor)}%`,
+  );
+}
+
+function parseMixOperand(raw: string): MixOperand | null {
+  const input = foldScaledPercentages(raw.trim());
   const trailing = input.match(/^(.*?)\s+(-?[\d.]+)%$/);
   const leading = input.match(/^(-?[\d.]+)%\s+(.*)$/);
   const colorText = trailing?.[1] ?? leading?.[2] ?? input;

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -11,11 +12,21 @@ afterEach(async () => {
   await new Promise<void>((resolve) => setTimeout(resolve, 0));
 });
 
+function Providers({ children }: { children: ReactNode }) {
+  return (
+    <QueryClientProvider client={new QueryClient()}>
+      {children}
+    </QueryClientProvider>
+  );
+}
+
 function CompactViewport({ children }: { children: ReactNode }) {
   return (
-    <CompactViewportOverrideProvider isCompactViewport>
-      {children}
-    </CompactViewportOverrideProvider>
+    <Providers>
+      <CompactViewportOverrideProvider isCompactViewport>
+        {children}
+      </CompactViewportOverrideProvider>
+    </Providers>
   );
 }
 
@@ -45,7 +56,7 @@ function renderSection({ compact = false } = {}) {
       onThemePreferenceChange={vi.fn()}
       themePreference="system"
     />,
-    compact ? { wrapper: CompactViewport } : undefined,
+    { wrapper: compact ? CompactViewport : Providers },
   );
   return {
     onAppearanceThemeChange,

@@ -42,6 +42,7 @@ vi.mock("@/components/ui/app-toast", async (importOriginal) => {
 vi.mock("@/hooks/queries/thread-queries", () => ({
   useChildThreads: () => ({ data: [] }),
   useThread: () => ({ data: undefined }),
+  useThreads: () => ({ data: [] }),
   useThreadPendingInteractions: () => ({ data: mocks.pendingInteractions }),
 }));
 
@@ -51,6 +52,7 @@ vi.mock("@/hooks/queries/child-thread-pending-interactions", () => ({
 
 vi.mock("@/hooks/queries/system-queries", () => ({
   useSystemConfig: () => ({ data: undefined }),
+  useSystemProviderInfo: () => ({ data: undefined }),
 }));
 
 vi.mock("@/hooks/mutations/thread-runtime-mutations", () => {
