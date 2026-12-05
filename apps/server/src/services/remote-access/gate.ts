@@ -329,8 +329,7 @@ export function createRemoteAccessGate(
         "Public traffic must reach Pult through its remote access listener",
       );
     }
-    const status = service.status();
-    if (!status.enabled) {
+    if (!service.isEnabled()) {
       return errorResponse(403, "remote_access_disabled", "Remote access is off");
     }
     const publicOrigin = service.publicOriginForHost(context.req.header("host"));

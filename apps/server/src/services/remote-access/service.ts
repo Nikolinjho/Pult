@@ -232,6 +232,10 @@ export class RemoteAccessService {
     return next;
   }
 
+  isEnabled(): boolean {
+    return getRemoteAccessSettings(this.db).enabled;
+  }
+
   status(): RemoteAccessStatus {
     const settings = getRemoteAccessSettings(this.db);
     const passkeyCount = countRemoteAccessPasskeys(this.db);
