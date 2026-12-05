@@ -76,10 +76,26 @@ export const lineFiltersStore = createStore(() =>
   [...lineFilters.values()].map((entry) => entry.filter),
 );
 
-export function useRegisterLineFilter(
+const canonicalFilters = new Map<
+  string,
+  ExperimentalThreadRowMetadataSlotFilter
+>();
+
+function canonicalFilter(
   filter: ExperimentalThreadRowMetadataSlotFilter | undefined,
+): { key: string; filter: ExperimentalThreadRowMetadataSlotFilter | undefined } {
+  if (filter === undefined) return { key: "", filter: undefined };
+  const key = JSON.stringify(filter);
+  const known = canonicalFilters.get(key);
+  if (known !== undefined) return { key, filter: known };
+  canonicalFilters.set(key, filter);
+  return { key, filter };
+}
+
+export function useRegisterLineFilter(
+  lineFilter: ExperimentalThreadRowMetadataSlotFilter | undefined,
 ): void {
-  const filterKey = filter === undefined ? "" : JSON.stringify(filter);
+  const { key: filterKey, filter } = canonicalFilter(lineFilter);
   useLayoutEffect(() => {
     const entry = lineFilters.get(filterKey);
     lineFilters.set(filterKey, { filter, lines: (entry?.lines ?? 0) + 1 });
@@ -94,7 +110,7 @@ export function useRegisterLineFilter(
         lineFiltersStore.changed();
       }
     };
-  }, [filterKey]);
+  }, [filterKey, filter]);
 }
 
 const collectedData = new Map<string, { data: unknown }>();
