@@ -4044,7 +4044,7 @@ Docs: `frontend-registration.md`, `frontend-pull-requests.md`,
 4. **Shape.** `useData` mirrors `experimental_threadAction`'s, but receives
    threads rather than ids. Decide whether the two should match.
 
-## `app.slots.experimental_threadAction` / `PluginThreadActionRegistration.experimental_bulkItem` / `PluginThreadActionRegistration.placement` / `experimental_useThreadActions` / `experimental_useThreadActionRegistrations` / `experimental_ThreadActionsMenu` / `experimental_ThreadActionsContextMenu` (with `experimental_bulkThreads`) / `experimental_THREAD_ACTION_GROUPS` (`@pult/plugin-sdk/app`)
+## `app.slots.experimental_threadAction` / `PluginThreadActionRegistration.experimental_bulkItem` / `PluginThreadActionRegistration.placement` / `experimental_useThreadActions` / `experimental_useThreadBulkActions` / `experimental_useThreadActionRegistrations` / `experimental_ThreadActionsMenu` / `experimental_ThreadActionsContextMenu` (with `experimental_bulkThreads`) / `experimental_THREAD_ACTION_GROUPS` (`@pult/plugin-sdk/app`)
 
 A registration is `{ id, title, icon, group, order?, placement?, useData?, item }`.
 `useData` runs once per registration for the whole app and receives
@@ -4082,6 +4082,13 @@ thread menu, then `inline`, with every selected id retained in `useData`'s
 a row joining or leaving a selection does not remount. The SDK test fake
 takes `threadBulkActions` for the entries it lists.
 
+`experimental_useThreadBulkActions(threads, { keys })` returns the same bound
+entries without a menu: the bulk items for two or more threads, each
+registration's `item` for one thread, and nothing for none, with `keys`
+picking and ordering them like `experimental_useThreadActions`. It retains
+every selected id in `useData`'s `threadIds` while mounted. The SDK test fake
+answers from `threadActions` for one thread and `threadBulkActions` for more.
+
 **Core callers.** Pult's own actions are `CORE_THREAD_ACTIONS`
 (`apps/app/src/lib/thread-actions/core-thread-actions.ts`), registered under
 the reserved `pult--core` owner. The header menu (`ThreadDetailView` →
@@ -4103,6 +4110,13 @@ shares one Undo toast with `experimental_useArchiveEnvironmentThreads`. The
 thread list's multi-selection is the only caller of
 `experimental_bulkThreads`, and its Move to section and push-notifications'
 Notifications carry bulk items.
+
+The selection menu's
+`useThreadBulkActionMenuGroups` (`ThreadActionMenuItems.tsx`) and
+`experimental_useThreadBulkActions` both call `useThreadBulkActionEntries`, so
+the selection toolbar at the bottom of the thread list (Mark read, Snooze,
+Move to section, Archive, Delete) runs the same bulk items as the right-click
+selection menu; the thread list's selection bar is the only SDK caller.
 
 Docs: `frontend-registration.md`.
 
@@ -4130,6 +4144,10 @@ Docs: `frontend-registration.md`.
    or several, whether selection menus need a dropdown or compact-drawer
    variant beyond right-click and long-press, and whether a bulk item
    should be able to report per-thread failures instead of one toast.
+7. **Toolbar entries.** `experimental_useThreadBulkActions` falls back to
+   `item` for one thread so a toolbar keeps its buttons at every selection
+   size. Decide whether a bulk item should also cover one thread instead,
+   and whether a toolbar needs a hint for actions that suit icon buttons.
 
 ## `experimental_useArchiveEnvironmentThreads` (`@pult/plugin-sdk/app`)
 

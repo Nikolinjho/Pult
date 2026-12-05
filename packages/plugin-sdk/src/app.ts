@@ -293,6 +293,9 @@ export const experimental_useSidebarThreadActions = runtimeFunction(
 export const experimental_useThreadActions = runtimeFunction(
   "experimental_useThreadActions",
 );
+export const experimental_useThreadBulkActions = runtimeFunction(
+  "experimental_useThreadBulkActions",
+);
 export const experimental_useThreadRequests = runtimeFunction(
   "experimental_useThreadRequests",
 );
