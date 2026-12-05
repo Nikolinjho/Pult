@@ -165,4 +165,67 @@ describe("thread row metadata", () => {
       ),
     ).toEqual(["first", "second", "unordered"]);
   });
+
+  describe("фильтр слотов experimental_slots", () => {
+    it("рисует только перечисленные в include или все, кроме exclude, и не запускает useData отфильтрованных слотов", async () => {
+      const loaded: string[] = [];
+      function loader(label: string) {
+        return function useData() {
+          loaded.push(label);
+          return label;
+        };
+      }
+      setPluginSlotRegistrations(
+        "demo",
+        makePluginRegistrationSet({
+          threadRowMetadata: [
+            { id: "pull", useData: loader("pull"), component: item("pull") },
+            { id: "diff", useData: loader("diff"), component: item("diff") },
+          ],
+        }),
+      );
+      render(<ThreadRowMetadataCollectorsView />);
+      const line = render(
+        <ThreadRowMetadata
+          thread={thread}
+          experimental_slots={{ include: ["demo/diff"] }}
+        />,
+      );
+      await act(async () => {});
+      expect(screen.queryByTestId("pull")).toBeNull();
+      expect(screen.getByTestId("diff")).toBeTruthy();
+      expect(new Set(loaded)).toEqual(new Set(["diff"]));
+
+      line.rerender(
+        <ThreadRowMetadata
+          thread={thread}
+          experimental_slots={{ exclude: ["demo/diff"] }}
+        />,
+      );
+      await act(async () => {});
+      expect(screen.getByTestId("pull")).toBeTruthy();
+      expect(screen.queryByTestId("diff")).toBeNull();
+      loaded.length = 0;
+      await act(async () => {});
+      expect(loaded).not.toContain("diff");
+    });
+
+    it("ничего не рисует, когда фильтр не совпадает ни с одним слотом", () => {
+      setPluginSlotRegistrations(
+        "demo",
+        makePluginRegistrationSet({
+          threadRowMetadata: [{ id: "badge", component: item("badge") }],
+        }),
+      );
+      render(
+        <div data-testid="row">
+          <ThreadRowMetadata
+            thread={thread}
+            experimental_slots={{ include: ["other/badge"] }}
+          />
+        </div>,
+      );
+      expect(screen.getByTestId("row").childElementCount).toBe(0);
+    });
+  });
 });

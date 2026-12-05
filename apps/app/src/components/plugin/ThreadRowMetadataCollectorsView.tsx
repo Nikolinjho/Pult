@@ -13,9 +13,11 @@ import {
 } from "@/lib/plugin-slots";
 import {
   dropCollected,
+  lineFiltersStore,
   lineThreadsStore,
   publishCollected,
   slotKey,
+  slotMatchesFilter,
 } from "@/lib/thread-row-metadata-store";
 
 type CollectorProps = { threads: readonly PluginSidebarThread[] };
@@ -108,8 +110,14 @@ export function ThreadRowMetadataCollectorsView() {
     lineThreadsStore.subscribe,
     lineThreadsStore.getSnapshot,
   );
+  const filters = useSyncExternalStore(
+    lineFiltersStore.subscribe,
+    lineFiltersStore.getSnapshot,
+  );
   const slots = usePluginSlotKind("threadRowMetadata").filter(
-    (slot) => slot.useData !== undefined,
+    (slot) =>
+      slot.useData !== undefined &&
+      filters.some((filter) => slotMatchesFilter(slot, filter)),
   );
   if (mounted.length === 0 || slots.length === 0) return null;
   return <ListableThreads slots={slots} mounted={mounted} />;

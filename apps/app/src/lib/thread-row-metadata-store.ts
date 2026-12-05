@@ -1,5 +1,8 @@
 import { useLayoutEffect } from "react";
-import type { PluginSidebarThread } from "@pult/plugin-sdk";
+import type {
+  ExperimentalThreadRowMetadataSlotFilter,
+  PluginSidebarThread,
+} from "@pult/plugin-sdk";
 import type { PluginThreadRowMetadataSlot } from "@/lib/plugin-slots";
 
 export function slotKey(slot: PluginThreadRowMetadataSlot): string {
@@ -52,6 +55,46 @@ export function useRegisterLineThread(thread: PluginSidebarThread): void {
       }
     };
   }, [thread]);
+}
+
+export function slotMatchesFilter(
+  slot: Pick<PluginThreadRowMetadataSlot, "pluginId" | "id">,
+  filter: ExperimentalThreadRowMetadataSlotFilter | undefined,
+): boolean {
+  if (filter === undefined) return true;
+  const key = `${slot.pluginId}/${slot.id}`;
+  return "include" in filter
+    ? filter.include.includes(key)
+    : !filter.exclude.includes(key);
+}
+
+const lineFilters = new Map<
+  string,
+  { filter: ExperimentalThreadRowMetadataSlotFilter | undefined; lines: number }
+>();
+export const lineFiltersStore = createStore(() =>
+  [...lineFilters.values()].map((entry) => entry.filter),
+);
+
+export function useRegisterLineFilter(
+  filter: ExperimentalThreadRowMetadataSlotFilter | undefined,
+): void {
+  const filterKey = filter === undefined ? "" : JSON.stringify(filter);
+  useLayoutEffect(() => {
+    const entry = lineFilters.get(filterKey);
+    lineFilters.set(filterKey, { filter, lines: (entry?.lines ?? 0) + 1 });
+    if (entry === undefined) lineFiltersStore.changed();
+    return () => {
+      const current = lineFilters.get(filterKey);
+      if (current === undefined) return;
+      if (current.lines > 1) {
+        lineFilters.set(filterKey, { ...current, lines: current.lines - 1 });
+      } else {
+        lineFilters.delete(filterKey);
+        lineFiltersStore.changed();
+      }
+    };
+  }, [filterKey]);
 }
 
 const collectedData = new Map<string, { data: unknown }>();
