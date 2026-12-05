@@ -45,6 +45,7 @@ export function threadListEntry(
     id: seed.id,
     projectId: DEMO_PROJECT_ID,
     environmentId: null,
+    snoozedUntil: null,
     providerId: "codex",
     title: seed.title,
     titleFallback: seed.title,

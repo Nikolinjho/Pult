@@ -27,6 +27,7 @@ function threadOnMachine(
     titleFallback: null,
     displayTitle: "Active thread",
     parentThreadId: null,
+    snoozedUntil: null,
     parentNotifications: "auto",
     lifecycleOwnerThreadId: null,
     sourceThreadId: null,
@@ -436,7 +437,8 @@ describe("provider usage footer disclosure", () => {
       .spyOn(console, "warn")
       .mockImplementation(() => undefined);
     for (const failure of [
-      () => new Response("Pult connect temporarily unavailable", { status: 503 }),
+      () =>
+        new Response("Pult connect temporarily unavailable", { status: 503 }),
       () => new Response("Pult connect is not JSON", { status: 200 }),
       () => Response.json({ ok: true, result: { machines: "invalid" } }),
     ]) {

@@ -254,9 +254,9 @@ describe("experimental_PermissionModePicker test runtime", () => {
     expect(
       picker.getByTestId("pult-permission-mode-picker").dataset.routingId,
     ).toBe("env-test");
-    expect(picker.getByTestId("pult-permission-mode-picker").dataset.align).toBe(
-      "start",
-    );
+    expect(
+      picker.getByTestId("pult-permission-mode-picker").dataset.align,
+    ).toBe("start");
   });
 });
 
@@ -2244,6 +2244,7 @@ describe("thread actions menu fake", () => {
     parentNotifications: "auto" as const,
     archivedAt: null,
     pinnedAt: null,
+    snoozedUntil: null,
     sectionId: null,
     isUnread: false,
     isHidden: false,

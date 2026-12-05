@@ -21,6 +21,7 @@ function thread(
     titleFallback: null,
     displayTitle: "Row",
     parentThreadId: null,
+    snoozedUntil: null,
     parentNotifications: "auto",
     lifecycleOwnerThreadId: null,
     sourceThreadId: null,

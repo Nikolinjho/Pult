@@ -201,6 +201,30 @@ function createUiPreferences(): UiPreferenceEntries {
     "threadContextCard.collapsedSections": uiPreferenceEntry(
       "threadContextCard.collapsedSections",
     ),
+    "threads.snoozePresets": uiPreferenceEntry("threads.snoozePresets"),
+    "appearance.interfaceFontSize": uiPreferenceEntry(
+      "appearance.interfaceFontSize",
+    ),
+    "appearance.codeFontSize": uiPreferenceEntry("appearance.codeFontSize"),
+    "appearance.terminalFontSize": uiPreferenceEntry(
+      "appearance.terminalFontSize",
+    ),
+    "appearance.promptFontSize": uiPreferenceEntry("appearance.promptFontSize"),
+    "appearance.interfaceFontFamily": uiPreferenceEntry(
+      "appearance.interfaceFontFamily",
+    ),
+    "appearance.monoFontFamily": uiPreferenceEntry("appearance.monoFontFamily"),
+    "appearance.promptFontFamily": uiPreferenceEntry(
+      "appearance.promptFontFamily",
+    ),
+    "appearance.fontSmoothing": uiPreferenceEntry("appearance.fontSmoothing"),
+    "appearance.wrapCode": uiPreferenceEntry("appearance.wrapCode"),
+    "appearance.chatWidth": uiPreferenceEntry("appearance.chatWidth"),
+    "appearance.contrast": uiPreferenceEntry("appearance.contrast"),
+    "appearance.panelAnimationMs": uiPreferenceEntry(
+      "appearance.panelAnimationMs",
+    ),
+    "appearance.darkPalette": uiPreferenceEntry("appearance.darkPalette"),
   };
 }
 
