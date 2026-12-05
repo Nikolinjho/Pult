@@ -8,6 +8,7 @@ See each thread's git status where you work: the Diff tab, the changed-files seg
 - A changed-files segment above the composer with a merge-base picker.
 - Branch, merge base, ahead/behind status, commits and uncommitted files in the Info tab.
 - Lines added and removed (`+42 -7`) on sidebar thread rows when Diff size is on in Settings → Appearance → Interface → Thread rows.
+- A card in the thread when an agent commits, merges or pushes to the project's default branch: create a branch and continue there, go ahead on the default branch, or cancel. Settings → Projects → Commits to the default branch chooses Ask, Always create a branch or Allow.
 - Live updates: views refresh after the environment's files or refs change, at most once a second, and only rows someone is watching are re-read.
 
 ## How it works

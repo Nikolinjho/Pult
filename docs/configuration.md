@@ -96,6 +96,42 @@ removes that worktree. See [Worktrees, setup scripts, and teardown
 scripts](worktrees.md) for the lifecycle, environment, timeout, and failure
 contracts.
 
+## Default branch: commit guard and freshness
+
+Settings → Projects → a project → Default branch holds four per-project
+settings, stored by the server and shared by every client:
+
+- `defaultBranchCommits` (default `ask`), Commits to the default branch. When
+  an agent runs `git commit`, `git merge` or `git push` that targets the
+  project's default branch, `ask` shows a card in the thread (create a branch
+  and commit there, run it on the default branch anyway, or cancel),
+  `branch` always creates a branch first, and `allow` runs git untouched.
+- `branchNamePattern` (default `<type>/<slug>`), Branch name pattern. `<type>`
+  is the Conventional Commits type of the message (`chore` otherwise), `<slug>`
+  its description or the thread title. The pattern must contain `<slug>`.
+- `keepDefaultBranchFresh` (default `true`), Keep the default branch fresh.
+- `defaultBranchRefreshInterval` (default `15m`): `15m`, `1h` or
+  `before_worktree`. Pult also pulls right before it creates a worktree.
+
+The default branch is `origin/HEAD`, falling back to `main` or `master`. A pull
+fetches `origin` and fast-forwards only: a checkout whose default branch has
+unpushed commits, has diverged, or is checked out with uncommitted changes or an
+unfinished merge is left alone and shows a warning. When another branch is
+checked out, only the default-branch ref moves.
+
+The guard is a `git` wrapper the machine daemon writes to
+`<data dir>/git-guard/git` and puts first on `PATH` for agent shells
+(`PULT_GIT_GUARD_BIN`); macOS and Linux only. It hands commit, merge and push
+to the hidden `pult git-guard`, which asks the Git plugin's `commitGuard` RPC.
+When the server or the Git plugin is unavailable, git runs as requested.
+
+```bash
+pult project settings <project-id>
+pult project settings set <project-id> defaultBranchCommits branch
+pult project settings set <project-id> keepDefaultBranchFresh false
+pult project pull <project-id>
+```
+
 ## Precedence
 
 Configuration is resolved in this order:
@@ -1514,6 +1550,9 @@ pult plugin config pult--git set showGitChanges false
 pult plugin config pult--git set showCommitButton true
 pult plugin config pult--github-pr-status set showPullRequest false
 ```
+
+The Git plugin also renders the default-branch commit guard card; see
+[Default branch: commit guard and freshness](#default-branch-commit-guard-and-freshness).
 
 Upgrading copies the former Settings → General switch's saved value into
 `showGitChanges` and `showPullRequest`. The Commit button starts off for
