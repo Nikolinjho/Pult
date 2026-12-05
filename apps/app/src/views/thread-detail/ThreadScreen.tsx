@@ -1,3 +1,4 @@
+import { CHAT_COLUMN_MAX_WIDTH_CLASS } from "@/components/ui/chat-column";
 import {
   useCallback,
   useEffect,
@@ -707,6 +708,7 @@ export function ThreadScreen({
             scrollBehavior="bottom-anchor"
             scrollAnchorThreadId={thread.id}
             scrollContentCenteredMinWidthPx={transcriptCenteredMinWidth}
+            maxWidthClassName={CHAT_COLUMN_MAX_WIDTH_CLASS}
             shellClassName="!mx-0 !mt-0 md:!mx-0 md:!mt-0"
             scrollAreaClassName="scroll-pt-4"
             contentClassName="gap-2 pt-4"
@@ -771,7 +773,8 @@ function ThreadScreenPanelShell({
 }) {
   const { layout, measure, tone } = presentation;
   const surfaceClassName = tone === "sidebar" ? "bg-sidebar" : "bg-background";
-  const maxWidthClassName = measure === "page" ? "max-w-[760px]" : "max-w-none";
+  const maxWidthClassName =
+    measure === "page" ? CHAT_COLUMN_MAX_WIDTH_CLASS : "max-w-none";
   const footer = (
     <div className={cn("relative", surfaceClassName)}>
       <OverflowFade placement="above" tone={tone} />

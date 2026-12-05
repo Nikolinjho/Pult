@@ -1,3 +1,4 @@
+import { CHAT_COLUMN_MAX_WIDTH_CLASS } from "@/components/ui/chat-column";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { OverflowFade } from "@pult/shared-ui/overflow-fade";
 import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
@@ -11,8 +12,8 @@ import {
 } from "./RootComposeMobileRecents";
 
 const COMPACT_HOME_CHROME_OFFSET_PX = 56;
-const COMPACT_HOME_COLUMN_CLASS = "mx-auto w-full max-w-[760px] px-4";
-const ROOT_COMPOSE_MAX_WIDTH_CLASS = "max-w-[760px]";
+const COMPACT_HOME_COLUMN_CLASS = `mx-auto w-full ${CHAT_COLUMN_MAX_WIDTH_CLASS} px-4`;
+const ROOT_COMPOSE_MAX_WIDTH_CLASS = CHAT_COLUMN_MAX_WIDTH_CLASS;
 const COMPACT_HOME_REST_VISIBLE_ROWS = 4.5;
 const COMPACT_HOME_REST_BAND_PX =
   COMPACT_HOME_REST_VISIBLE_ROWS * MOBILE_RECENT_ROW_HEIGHT_PX +

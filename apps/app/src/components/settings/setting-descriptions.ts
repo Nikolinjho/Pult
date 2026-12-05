@@ -50,6 +50,26 @@ export const settingDescriptions = {
     "Threads waiting on your answer or approval rise to the top with a preview of the request, and running threads gather under Working. Pinned threads stay in Pinned.",
   "Sidebar footer": "Drag to reorder.",
   "Fade inactive splits": "Fade out splits that do not have focus.",
+  "Dark palette":
+    "Use a different palette while the app is dark. Follows the system light and dark setting.",
+  "Palette file":
+    "Save the palette as a CSS file, load one, or copy it to edit.",
+  "Chat width": "How wide messages and the composer can grow on large screens.",
+  Contrast: "Strengthen or soften fills, borders, and surfaces.",
+  "Panel animations":
+    "How fast the sidebar and side panels open and close. Slide to the left to turn animations off.",
+  "Interface font":
+    "Everything outside code and the terminal. The size scales the whole interface.",
+  "Prompt font":
+    "Only the box you write prompts in. Auto follows the interface text size.",
+  "Monospace font":
+    "Code blocks, diffs, file previews, and the terminal. The size applies to code.",
+  "Terminal font size":
+    "Terminal text, independent from code blocks and diffs.",
+  "Wrap code by default":
+    "Wrap long lines in code blocks, diffs, and file previews. Each view's wrap button still overrides it.",
+  "Font smoothing":
+    "On macOS, use thinner grayscale text smoothing instead of the system default.",
   "App links":
     "Pult asks before opening links like linear:// in another app. Approvals stay on this device and aren't synced.",
 } satisfies Record<string, string>;

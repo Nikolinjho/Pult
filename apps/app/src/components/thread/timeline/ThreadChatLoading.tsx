@@ -1,3 +1,4 @@
+import { CHAT_COLUMN_MAX_WIDTH_CLASS } from "@/components/ui/chat-column";
 import type { ReactNode } from "react";
 import { Skeleton } from "@pult/shared-ui/skeleton";
 import { cn } from "@pult/shared-ui/lib/utils";
@@ -28,7 +29,7 @@ export function ThreadChatLoadingBody({
         variant === "timeline"
           ? "px-2 pb-3 pt-3"
           : variant === "full"
-            ? "mx-auto w-full max-w-[760px] px-4 pb-3 pt-4"
+            ? `mx-auto w-full ${CHAT_COLUMN_MAX_WIDTH_CLASS} px-4 pb-3 pt-4`
             : "px-2 pb-3 pt-4",
       )}
     >

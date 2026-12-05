@@ -8,7 +8,6 @@ import type {
 import type { ParsedGitDiffFile } from "@pult/shared-ui/git-diff/parsing";
 import type { DiffPresentation } from "@pult/shared-ui/git-diff/renderers";
 
-export const DEFAULT_CODE_OVERFLOW: CodeOverflowMode = "scroll";
 export const DEFAULT_DIFF_VIEW: DiffViewMode = "unified";
 
 interface SourceCodePresentation {

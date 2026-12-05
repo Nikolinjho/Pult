@@ -46,15 +46,21 @@ export interface TerminalEmulator extends Pick<
   remeasureFont(): void;
   setAppearance(
     theme: ITheme,
-    fontFamily: string,
+    font: TerminalFont,
     scheduleFit: () => void,
   ): void;
+}
+
+export interface TerminalFont {
+  family: string;
+  size: number;
 }
 
 export interface OpenTerminalOptions {
   container: HTMLElement;
   signal: AbortSignal;
   fontFamily: string;
+  fontSize: number;
   theme: ITheme;
   hostId: string;
   getCwd(): string;
@@ -107,15 +113,19 @@ export function loadTerminalWebglRenderer(
   }
 }
 
-export function applyTerminalFontFamily(
-  terminal: Pick<XTermTerminal, "options">,
-  fontFamily: string,
+export function applyTerminalFont(
+  terminal: { options: { fontFamily?: string; fontSize?: number } },
+  font: TerminalFont,
   scheduleFit: () => void,
 ): boolean {
-  if (terminal.options.fontFamily === fontFamily) {
+  if (
+    terminal.options.fontFamily === font.family &&
+    terminal.options.fontSize === font.size
+  ) {
     return false;
   }
-  terminal.options.fontFamily = fontFamily;
+  terminal.options.fontFamily = font.family;
+  terminal.options.fontSize = font.size;
   scheduleFit();
   return true;
 }
@@ -155,7 +165,7 @@ async function openXterm(
     convertEol: true,
     cursorBlink: true,
     fontFamily: options.fontFamily,
-    fontSize: 12,
+    fontSize: options.fontSize,
     linkHandler: createTerminalOsc8LinkHandler({
       onActivate: options.onLink,
       onHover: options.onHover,
@@ -223,8 +233,8 @@ async function openXterm(
     search: createXtermSearch(searchAddon),
     fit: () => fit.fit(),
     remeasureFont: () => forceTerminalFontMeasurement(terminal),
-    setAppearance(theme, fontFamily, scheduleFit) {
-      applyTerminalFontFamily(terminal, fontFamily, scheduleFit);
+    setAppearance(theme, font, scheduleFit) {
+      applyTerminalFont(terminal, font, scheduleFit);
       terminal.options.theme = theme;
     },
     attachCustomKeyEventHandler: (handler) =>

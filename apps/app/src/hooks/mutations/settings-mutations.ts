@@ -8,6 +8,7 @@ import {
   type AppKeybindingOverrides,
   type AppSettings,
   type AppThemeSelection,
+  type CreateCustomThemeRequest,
   type ExperimentUpdates,
 } from "@pult/domain";
 import { sdk } from "@/lib/sdk";
@@ -155,6 +156,21 @@ export function keyboardSettingsMutationOptions(queryClient: QueryClient) {
 export function useUpdateKeyboardSettings() {
   const queryClient = useQueryClient();
   return useMutation(keyboardSettingsMutationOptions(queryClient));
+}
+
+export function useCreatePalette() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    meta: {
+      errorMessage: "Failed to create palette.",
+    },
+    mutationFn: (request: CreateCustomThemeRequest) =>
+      sdk.theme.create(request),
+    onSuccess: () => {
+      invalidateSystemConfig({ queryClient });
+    },
+  });
 }
 
 export function useUpdateAppearance() {

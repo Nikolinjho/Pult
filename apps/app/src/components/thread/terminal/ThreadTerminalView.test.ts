@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { decodeBase64Bytes } from "@/lib/base64-bytes";
 import {
   buildTerminalThemeFromCssColors,
-  applyTerminalFontFamily,
+  applyTerminalFont,
   captureTerminalContextMenuState,
   encodeTerminalInputChunks,
   forceTerminalFontMeasurement,
@@ -336,22 +336,28 @@ describe("terminal font family", () => {
   });
 
   it("updates the xterm font family and schedules a refit only when it changes", () => {
-    const terminal = { options: { fontFamily: "Old Font" } } as Parameters<
-      typeof applyTerminalFontFamily
-    >[0];
+    const terminal = { options: { fontFamily: "Old Font", fontSize: 12 } };
     const scheduleFit = vi.fn();
+    const font = { family: '"New Font", monospace', size: 12 };
 
-    expect(
-      applyTerminalFontFamily(terminal, '"New Font", monospace', scheduleFit),
-    ).toBe(true);
+    expect(applyTerminalFont(terminal, font, scheduleFit)).toBe(true);
     expect(terminal.options.fontFamily).toBe('"New Font", monospace');
     expect(scheduleFit).toHaveBeenCalledOnce();
 
     scheduleFit.mockClear();
-    expect(
-      applyTerminalFontFamily(terminal, '"New Font", monospace', scheduleFit),
-    ).toBe(false);
+    expect(applyTerminalFont(terminal, font, scheduleFit)).toBe(false);
     expect(scheduleFit).not.toHaveBeenCalled();
+  });
+
+  it("меняет размер шрифта терминала и перестраивает сетку при смене размера", () => {
+    const terminal = { options: { fontFamily: "Mono", fontSize: 12 } };
+    const scheduleFit = vi.fn();
+
+    expect(
+      applyTerminalFont(terminal, { family: "Mono", size: 15 }, scheduleFit),
+    ).toBe(true);
+    expect(terminal.options.fontSize).toBe(15);
+    expect(scheduleFit).toHaveBeenCalledOnce();
   });
 
   it("remeasures and clears cached glyphs before refreshing after a font loads", () => {

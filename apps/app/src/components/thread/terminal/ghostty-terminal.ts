@@ -178,7 +178,7 @@ export async function openGhosttyEmulator(
     copyOnSelect: false,
     cursorBlink: true,
     fontFamily: options.fontFamily,
-    fontSize: 12,
+    fontSize: options.fontSize,
     theme: resolveGhosttyTheme(options.theme),
     scrollback: 10_000,
     linkHover: (uri, source) =>
@@ -248,9 +248,13 @@ export async function openGhosttyEmulator(
         terminal.options.fontFamily = family + " ";
         terminal.options.fontFamily = family;
       },
-      setAppearance(theme, fontFamily, scheduleFit) {
-        if (terminal.options.fontFamily !== fontFamily) {
-          terminal.options.fontFamily = fontFamily;
+      setAppearance(theme, font, scheduleFit) {
+        if (
+          terminal.options.fontFamily !== font.family ||
+          terminal.options.fontSize !== font.size
+        ) {
+          terminal.options.fontFamily = font.family;
+          terminal.options.fontSize = font.size;
           scheduleFit();
         }
         terminal.options.theme = resolveGhosttyTheme(theme);

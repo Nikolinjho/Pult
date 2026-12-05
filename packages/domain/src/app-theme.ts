@@ -63,6 +63,14 @@ export const customThemeNameSchema = z
 
 export const CUSTOM_THEME_CSS_MAX_LENGTH = 256_000;
 
+export const createCustomThemeRequestSchema = z.object({
+  name: customThemeNameSchema,
+  css: z.string().trim().min(1).max(CUSTOM_THEME_CSS_MAX_LENGTH),
+});
+export type CreateCustomThemeRequest = z.infer<
+  typeof createCustomThemeRequestSchema
+>;
+
 export const FAVICON_COLORS = [
   "red",
   "orange",

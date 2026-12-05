@@ -55,6 +55,7 @@ import type { Hono } from "hono";
 import {
   type AppTheme,
   type AppThemeSelection,
+  type CreateCustomThemeRequest,
   type AppSettings,
   type AppSettingsUpdate,
   type AppKeybindingOverrides,
@@ -72,6 +73,7 @@ import {
   appSettingsUpdateSchema,
   appKeybindingOverridesSchema,
   appThemeSelectionSchema,
+  createCustomThemeRequestSchema,
   experimentUpdatesSchema,
 } from "@pult/domain";
 import type { ProviderUsageResponse } from "@pult/host-daemon-contract";
@@ -2133,6 +2135,24 @@ export const publicApiRoutes = {
       method: "get",
       request: noRequest<PathId>(),
       response: jsonResponse<AppTheme>(),
+    }),
+    /**
+     * Create a custom palette from CSS: writes `<theme dir>/<name>/theme.css`
+     * and returns it resolved as activating it would, without activating it.
+     * Settings uses it to import a palette file and to duplicate a palette;
+     * `pult theme import` and `pult theme duplicate` call it too. An existing
+     * custom palette with that name is never overwritten (409).
+     */
+    createTheme: defineRoute({
+      path: "/settings/themes",
+      method: "post",
+      request: jsonRequest<EmptyInput, CreateCustomThemeRequest>(
+        createCustomThemeRequestSchema,
+      ),
+      response: [
+        jsonResponse<AppTheme>({ status: 201 }),
+        jsonResponse<ApiError>({ status: 409 }),
+      ],
     }),
     reloadConfig: defineRoute({
       path: "/system/config/reload",

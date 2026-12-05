@@ -7,7 +7,9 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react";
-import { useAtom } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
+import { chatWidthAtom } from "@/lib/appearance/appearance-preferences";
+import { CHAT_COLUMN_WIDTH_PX } from "@/lib/appearance/appearance-root-style";
 import type { ExperimentalThreadContextCardProps } from "@pult/plugin-sdk";
 import { Button } from "@pult/shared-ui/button";
 import { CHROME_SUBTLE_ICON_BUTTON_FOREGROUND_CLASS } from "@pult/shared-ui/chrome-style-tokens";
@@ -65,18 +67,25 @@ type ThreadContextCardSectionEntry =
 
 export type ThreadContextCardLayout = "card" | "banner";
 
-const TRANSCRIPT_MAX_WIDTH_PX = 760;
 const CARD_WIDTH_PX = 288;
 const RESERVED_WIDTH_PX = CARD_WIDTH_PX + 24;
-const TRANSCRIPT_CENTERED_MIN_WIDTH_PX =
-  TRANSCRIPT_MAX_WIDTH_PX + 2 * RESERVED_WIDTH_PX;
+
+function transcriptCenteredMinWidth(transcriptMaxWidthPx: number): number {
+  return transcriptMaxWidthPx + 2 * RESERVED_WIDTH_PX;
+}
 
 export function resolveThreadContextCardLayout(
   paneWidth: number,
+  transcriptMaxWidthPx: number | null,
 ): ThreadContextCardLayout {
-  return paneWidth - RESERVED_WIDTH_PX >= TRANSCRIPT_MAX_WIDTH_PX
+  return transcriptMaxWidthPx !== null &&
+    paneWidth - RESERVED_WIDTH_PX >= transcriptMaxWidthPx
     ? "card"
     : "banner";
+}
+
+function useTranscriptMaxWidthPx(): number | null {
+  return CHAT_COLUMN_WIDTH_PX[useAtomValue(chatWidthAtom)];
 }
 
 const pinnedAtom = createSyncedPreferenceAtom("threadContextCard.pinned");
@@ -224,8 +233,12 @@ export function useThreadContextCardTranscriptCenteredMinWidth():
   | undefined {
   const state = usePaneState();
   const [pinned] = useAtom(pinnedAtom);
-  return state !== null && state.layout === "card" && isCardShown(state, pinned)
-    ? TRANSCRIPT_CENTERED_MIN_WIDTH_PX
+  const transcriptMaxWidthPx = useTranscriptMaxWidthPx();
+  return transcriptMaxWidthPx !== null &&
+    state !== null &&
+    state.layout === "card" &&
+    isCardShown(state, pinned)
+    ? transcriptCenteredMinWidth(transcriptMaxWidthPx)
     : undefined;
 }
 
@@ -399,16 +412,18 @@ export function ThreadContextCard() {
   const [pinned] = useAtom(pinnedAtom);
   const probeRef = useRef<HTMLSpanElement>(null);
   const setLayout = state?.setLayout;
+  const transcriptMaxWidthPx = useTranscriptMaxWidthPx();
 
   useLayoutEffect(() => {
     const overlay = probeRef.current?.closest<HTMLElement>(
       "[data-scroll-overlay]",
     );
     if (!overlay || !setLayout) return;
-    const measure = () => resolveThreadContextCardLayout(overlay.clientWidth);
+    const measure = () =>
+      resolveThreadContextCardLayout(overlay.clientWidth, transcriptMaxWidthPx);
     setLayout(measure());
     return observeSharedResize(overlay, { read: measure, write: setLayout });
-  }, [setLayout]);
+  }, [setLayout, transcriptMaxWidthPx]);
 
   if (state === null) return null;
   return (

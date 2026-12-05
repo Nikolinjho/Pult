@@ -62,9 +62,9 @@ const SIDEBAR_FRAMED_INSET_EDGE_CLASS =
 const SIDEBAR_FRAMED_EXPANDED_INSET_CLASS =
   "[mask-image:var(--pult-window-card-mask-square-left)] after:pointer-events-none after:absolute after:top-0 after:left-0 after:h-(--pult-window-title-bar-height) after:w-px after:bg-border";
 const SIDEBAR_FRAMED_COLLAPSED_INSET_CLASS =
-  "[mask-image:var(--pult-window-card-mask)] [clip-path:inset(0_round_0_0_var(--pult-frame-card-radius)_var(--pult-frame-card-radius))] before:rounded-tl-(--pult-frame-card-radius) before:rounded-bl-(--pult-frame-card-radius) [transition:clip-path_0s_linear_200ms] before:[transition:border-top-left-radius_0s_linear_200ms,border-bottom-left-radius_0s_linear_200ms]";
+  "[mask-image:var(--pult-window-card-mask)] [clip-path:inset(0_round_0_0_var(--pult-frame-card-radius)_var(--pult-frame-card-radius))] before:rounded-tl-(--pult-frame-card-radius) before:rounded-bl-(--pult-frame-card-radius) [transition:clip-path_0s_linear_var(--pult-panel-duration,200ms)] before:[transition:border-top-left-radius_0s_linear_var(--pult-panel-duration,200ms),border-bottom-left-radius_0s_linear_var(--pult-panel-duration,200ms)]";
 const SIDEBAR_FRAMED_COLLAPSED_INSET_EDGE_CLASS =
-  "rounded-tl-(--pult-frame-card-radius) rounded-bl-(--pult-frame-card-radius) [transition:border-top-left-radius_0s_linear_200ms,border-bottom-left-radius_0s_linear_200ms]";
+  "rounded-tl-(--pult-frame-card-radius) rounded-bl-(--pult-frame-card-radius) [transition:border-top-left-radius_0s_linear_var(--pult-panel-duration,200ms),border-bottom-left-radius_0s_linear_var(--pult-panel-duration,200ms)]";
 
 type SidebarMobileWidthStyle = React.CSSProperties & {
   "--sidebar-width-mobile": string;
@@ -813,7 +813,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, React.ComponentProps<"div">>(
           data-sidebar="gap"
           style={widthStyle}
           className={cn(
-            "relative hidden h-full w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear md:block",
+            "relative hidden h-full w-(--sidebar-width) bg-transparent transition-[width] duration-(--pult-panel-duration,200ms) ease-linear md:block",
             "group-data-[collapsible=offcanvas]:w-0",
             "group-data-[collapsible=rail]:w-(--sidebar-rail-width)",
           )}
@@ -821,8 +821,8 @@ const Sidebar = React.forwardRef<HTMLDivElement, React.ComponentProps<"div">>(
         <div
           data-sidebar="panel"
           className={cn(
-            "fixed inset-y-0 z-10 flex h-(--pult-shell-height) w-(--sidebar-width) select-none flex-col bg-sidebar text-sidebar-foreground [transition:left_200ms_linear,right_200ms_linear,width_200ms_linear,visibility_0s_linear_0s]",
-            "group-data-[collapsible=offcanvas]:invisible group-data-[collapsible=offcanvas]:[transition:left_200ms_linear,right_200ms_linear,width_200ms_linear,visibility_0s_linear_200ms]",
+            "fixed inset-y-0 z-10 flex h-(--pult-shell-height) w-(--sidebar-width) select-none flex-col bg-sidebar text-sidebar-foreground [transition:left_var(--pult-panel-duration,200ms)_linear,right_var(--pult-panel-duration,200ms)_linear,width_var(--pult-panel-duration,200ms)_linear,visibility_0s_linear_0s]",
+            "group-data-[collapsible=offcanvas]:invisible group-data-[collapsible=offcanvas]:[transition:left_var(--pult-panel-duration,200ms)_linear,right_var(--pult-panel-duration,200ms)_linear,width_var(--pult-panel-duration,200ms)_linear,visibility_0s_linear_var(--pult-panel-duration,200ms)]",
             "left-(--pult-window-frame-leading-lip) group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]",
             "group-data-[collapsible=rail]:w-(--sidebar-rail-width)",
             "border-border-seam group-data-[side=left]:border-r",
@@ -860,7 +860,7 @@ const SidebarCollapsibleBody = React.forwardRef<
       inert={collapsedRailWidth !== null && !open ? true : undefined}
       className={cn(
         "relative min-w-0 flex-1 [transition:visibility_0s_linear_0s]",
-        "group-data-[collapsible=rail]:invisible group-data-[collapsible=rail]:[transition:visibility_0s_linear_200ms]",
+        "group-data-[collapsible=rail]:invisible group-data-[collapsible=rail]:[transition:visibility_0s_linear_var(--pult-panel-duration,200ms)]",
         isFramed
           ? [
               "rounded-tl-(--pult-frame-card-radius) rounded-bl-(--pult-frame-card-radius) bg-sidebar [clip-path:inset(0_-6px_0_0_round_var(--pult-frame-card-radius)_0_0_var(--pult-frame-card-radius))]",

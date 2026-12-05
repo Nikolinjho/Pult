@@ -1,3 +1,4 @@
+import { useCodeOverflowDefault } from "@/lib/appearance/appearance-preferences";
 import { memo, useMemo } from "react";
 import { parsePatchFiles, type FileDiffMetadata } from "@pierre/diffs";
 import type { TimelineFileChange } from "@pult/server-contract";
@@ -88,16 +89,17 @@ export const TimelineFileDiffBlock = memo(function TimelineFileDiffBlock({
     [change],
   );
   const renderablePatch = renderedChange.renderablePatch;
+  const overflow = useCodeOverflowDefault();
   const cardPresentation = useMemo<DiffPresentation | null>(
     () =>
       renderablePatch
         ? {
             view: "unified",
-            overflow: "scroll",
+            overflow,
             showLineNumbers: !renderablePatch.disableLineNumbers,
           }
         : null,
-    [renderablePatch],
+    [overflow, renderablePatch],
   );
 
   if (renderablePatch === null && renderedChange.plainDiff === null) {

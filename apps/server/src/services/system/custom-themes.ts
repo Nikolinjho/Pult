@@ -1,4 +1,10 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import {
   CUSTOM_THEME_CSS_MAX_LENGTH,
@@ -81,4 +87,28 @@ export function resolveAppTheme(
     };
   }
   return { themeId, customCss, faviconColor, resolvedCodeTheme };
+}
+
+export type CreateCustomThemeResult = "created" | "exists";
+
+export function createCustomTheme(
+  themeRoot: string,
+  name: string,
+  css: string,
+): CreateCustomThemeResult {
+  const cssPath = resolveCustomThemeCssPath(themeRoot, name);
+  if (existsSync(cssPath)) return "exists";
+  mkdirSync(join(themeRoot, name), { recursive: true });
+  try {
+    writeFileSync(cssPath, css.endsWith("\n") ? css : `${css}\n`, {
+      encoding: "utf8",
+      flag: "wx",
+    });
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "EEXIST") {
+      return "exists";
+    }
+    throw error;
+  }
+  return "created";
 }

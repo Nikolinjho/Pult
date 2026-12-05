@@ -869,3 +869,21 @@
     transform: scaleX(1);
   }
 }
+
+:root[data-pult-font-smoothing] {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:root[data-pult-prompt-font-size] [data-promptbox-editor-content] {
+  font-size: var(--pult-prompt-font-size);
+}
+
+:root[data-pult-prompt-font-family] [data-promptbox-editor-content] {
+  font-family: var(--pult-prompt-font-family);
+}
+
+:root[data-pult-code-font-size] .pult-code-highlight code {
+  font-size: var(--pult-code-font-size);
+  line-height: var(--pult-code-line-height);
+}

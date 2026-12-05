@@ -82,6 +82,7 @@ import {
 import { getProviderStates } from "../services/system/provider-states.js";
 import { getProviderUsageLimits } from "../services/system/usage-limits.js";
 import {
+  createCustomTheme,
   listCustomThemeNames,
   readCustomThemeCss,
   resolveAppTheme,
@@ -457,6 +458,21 @@ export function registerSystemRoutes(
     await requireKnownTheme(themeId);
     return context.json(
       await resolveSelectedTheme(themeId, getStoredFaviconColor(deps.db)),
+    );
+  });
+
+  post(routes.createTheme, async (context, payload) => {
+    if (createCustomTheme(themeRoot, payload.name, payload.css) === "exists") {
+      throw new ApiError(
+        409,
+        "theme_exists",
+        `Custom palette '${payload.name}' already exists.`,
+      );
+    }
+    deps.hub.notifySystem(["config-changed"]);
+    return context.json(
+      resolveAppTheme(themeRoot, payload.name, getStoredFaviconColor(deps.db)),
+      201,
     );
   });
 

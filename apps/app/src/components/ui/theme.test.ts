@@ -15,7 +15,7 @@ function modeBlock(scheme: "light" | "dark", source = css): string {
 
 function rampSteps(block: string): Map<string, number> {
   const re =
-    /--([a-z-]+):\s*color-mix\(in okl(?:ch|ab), var\(--ink\) ([\d.]+)%, (?:var\(--canvas\)|transparent)\);/g;
+    /--([a-z-]+):\s*color-mix\(\s*in okl(?:ch|ab),\s*var\(--ink\) (?:calc\()?([\d.]+)%(?: \* var\(--pult-contrast, 1\)\))?,\s*(?:var\(--canvas\)|transparent)\s*\);/g;
   const steps = new Map<string, number>();
   for (const match of block.matchAll(re)) {
     steps.set(match[1], Number(match[2]));
@@ -275,6 +275,22 @@ describe("theme.css neutral ramp", () => {
       });
     });
   }
+
+  it("масштабирует каждую ступень нейтральной шкалы настройкой контраста", () => {
+    for (const mode of MODES) {
+      const block = modeBlock(mode);
+      for (const token of REQUIRED_RAMP_TOKENS) {
+        expect(
+          block,
+          `--${token} in ${mode} must scale with --pult-contrast`,
+        ).toMatch(
+          new RegExp(
+            `--${token}:\\s*color-mix\\([^;]*calc\\([\\d.]+% \\* var\\(--pult-contrast, 1\\)\\)`,
+          ),
+        );
+      }
+    }
+  });
 
   it("defines the same ramp tokens in light and dark", () => {
     const light = [...rampSteps(modeBlock("light")).keys()].sort();

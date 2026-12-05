@@ -164,7 +164,16 @@ describe("resolveThreadContextCardLayout", () => {
     [1071, "banner"],
     [390, "banner"],
   ] as const)("lays out a %ipx pane as %s", (width, layout) => {
-    expect(resolveThreadContextCardLayout(width)).toBe(layout);
+    expect(resolveThreadContextCardLayout(width, 760)).toBe(layout);
+  });
+
+  it("сдвигает порог карточки вслед за шириной колонки чата", () => {
+    expect(resolveThreadContextCardLayout(1312, 1000)).toBe("card");
+    expect(resolveThreadContextCardLayout(1311, 1000)).toBe("banner");
+  });
+
+  it("всегда показывает баннер, когда чат занимает всю ширину", () => {
+    expect(resolveThreadContextCardLayout(4000, null)).toBe("banner");
   });
 });
 

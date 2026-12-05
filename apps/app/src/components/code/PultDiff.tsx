@@ -22,14 +22,20 @@ import {
 } from "@pult/shared-ui/git-diff/patch-text";
 import { enrichGitDiffFileForContext } from "@pult/shared-ui/git-diff/parsing";
 import { useResolvedCodeThemePair } from "@/lib/code-theme";
+import {
+  useCodeFontMetrics,
+  type CodeFontMetrics,
+} from "@/lib/appearance/appearance-preferences";
 import { usePreferredTheme } from "@/hooks/useTheme";
 import { cn } from "@pult/shared-ui/lib/utils";
 import type { PultDiffProps } from "./code-rendering";
 
-const DIFF_VIEW_STYLE = {
-  "--diffs-font-size": "12px",
-  "--diffs-line-height": "18px",
-} as CSSProperties;
+function diffViewStyle(metrics: CodeFontMetrics): CSSProperties {
+  return {
+    "--diffs-font-size": `${metrics.fontSizePx}px`,
+    "--diffs-line-height": `${metrics.lineHeightPx}px`,
+  } as CSSProperties;
+}
 
 const DIFF_LAYOUT_CSS = `
 [data-code]{scrollbar-gutter:auto}
@@ -104,6 +110,11 @@ function PultDiff({
   onSelectionAddToChat,
   lineComments,
 }: PultDiffProps) {
+  const codeFontMetrics = useCodeFontMetrics();
+  const viewStyle = useMemo(
+    () => diffViewStyle(codeFontMetrics),
+    [codeFontMetrics],
+  );
   const oldPath = fullFileContents?.old.path;
   const oldContent = fullFileContents?.old.content;
   const newPath = fullFileContents?.new.path;
@@ -241,7 +252,7 @@ function PultDiff({
       onPointerMoveCapture={lineSelectionActions.onPointerMoveCapture}
       onPointerUpCapture={lineSelectionActions.onPointerUpCapture}
     >
-      <div className="w-full max-w-full" style={DIFF_VIEW_STYLE}>
+      <div className="w-full max-w-full" style={viewStyle}>
         <PierreWorkerPoolBoundary>
           <DiffView
             fileDiff={resolvedFile}

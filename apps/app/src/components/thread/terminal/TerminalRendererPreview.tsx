@@ -1,3 +1,4 @@
+import { readTerminalFontSize } from "@/lib/appearance/appearance-preferences";
 import { useEffect, useRef, useState } from "react";
 import "@xterm/xterm/css/xterm.css";
 import { attachPreviewSession } from "./terminal-preview-session";
@@ -53,6 +54,7 @@ function PreviewPane({
         container: host,
         signal,
         fontFamily,
+        fontSize: readTerminalFontSize(),
         theme,
         hostId: "preview",
         getCwd: () => metadata.cwd,

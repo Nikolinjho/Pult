@@ -218,8 +218,14 @@ const VIEW_FIXTURE_ANCHORS: Record<string, readonly FixtureAnchor[]> = {
     },
     {
       file: "apps/app/src/views/RootComposeHome.tsx",
-      classLists: [["max-w-[760px]"]],
+      mustContain: ["CHAT_COLUMN_MAX_WIDTH_CLASS"],
       because: "The New thread projection keeps Pult's home column width.",
+    },
+    {
+      file: "apps/app/src/components/ui/chat-column.ts",
+      mustContain: ["max-w-(--pult-chat-column-width)"],
+      because:
+        "The home column follows the chat width setting, 760px by default.",
     },
     {
       file: "apps/app/src/components/promptbox/NewThreadPromptBox.tsx",
@@ -260,7 +266,7 @@ const VIEW_FIXTURE_ANCHORS: Record<string, readonly FixtureAnchor[]> = {
     {
       file: "apps/app/src/views/SettingsView.tsx",
       mustContain: [
-        '<SettingsSection title="Appearance">',
+        '<SettingsSection title="Colors & themes">',
         '<SettingsWithControl label="Theme">',
         'label="Palette"',
         "Palettes change Pult's colors, including syntax colors in diffs and file previews.",

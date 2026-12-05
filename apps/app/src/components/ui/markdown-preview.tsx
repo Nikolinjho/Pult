@@ -1,3 +1,5 @@
+import { useAtomValue } from "jotai";
+import { wrapCodeAtom } from "@/lib/appearance/appearance-preferences";
 import { parseApplicationUrl } from "@pult/domain/application-url";
 import { openApplicationUrl } from "@/lib/application-url";
 import {
@@ -750,7 +752,9 @@ function MarkdownCodeBlock({
   language: string | null;
   preferredTheme: Theme;
 }) {
-  const [softWrap, setSoftWrap] = useState(false);
+  const wrapCodeDefault = useAtomValue(wrapCodeAtom);
+  const [chosenSoftWrap, setSoftWrap] = useState<boolean | null>(null);
+  const softWrap = chosenSoftWrap ?? wrapCodeDefault;
   const highlightedHtml = useMemo(
     () =>
       language !== "mermaid"
@@ -789,7 +793,7 @@ function MarkdownCodeBlock({
                   aria-pressed={softWrap}
                   aria-label={LINE_WRAP_LABEL}
                   onClick={() => {
-                    setSoftWrap((value) => !value);
+                    setSoftWrap(!softWrap);
                   }}
                   className="inline-flex size-5 cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:text-foreground aria-pressed:text-foreground"
                 >
