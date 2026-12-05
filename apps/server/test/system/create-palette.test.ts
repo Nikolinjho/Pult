@@ -5,12 +5,9 @@ import { getStoredThemeId } from "@pult/db";
 import { appThemeSchema } from "@pult/domain";
 import { themeCatalogResponseSchema } from "@pult/server-contract";
 import { readJson } from "../helpers/json.js";
-import { withTestHarness } from "../helpers/test-app.js";
+import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
 
-function createPalette(
-  harness: Parameters<Parameters<typeof withTestHarness>[0]>[0],
-  body: unknown,
-) {
+function createPalette(harness: TestAppHarness, body: unknown) {
   return harness.app.request("/api/v1/settings/themes", {
     method: "POST",
     headers: { "content-type": "application/json" },

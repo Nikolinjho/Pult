@@ -19,17 +19,7 @@ function renderProbe(wrapCode: boolean) {
     {},
     {
       pluginId: "pult--git",
-      sdk: {
-        system: {
-          uiPreferences: {
-            list: async () => ({
-              preferences: {
-                "appearance.wrapCode": { revision: 1, value: wrapCode },
-              },
-            }),
-          },
-        },
-      } as never,
+      uiPreferences: { "appearance.wrapCode": wrapCode },
     },
   );
 }
@@ -60,7 +50,6 @@ describe("useGitDiffLineOverflowModePreference", () => {
       "scroll",
     );
     renderProbe(true);
-    await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.getByRole("status").textContent).toBe("scroll");
   });
 });

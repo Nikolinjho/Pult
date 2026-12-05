@@ -71,13 +71,6 @@ function statusRows(row: GitStatusRow) {
 
 const SDK = {
   environments: { get: async () => ({ path: "/work/env-1" }) },
-  system: {
-    uiPreferences: {
-      list: async () => ({
-        preferences: { "appearance.wrapCode": { revision: 0, value: false } },
-      }),
-    },
-  },
 };
 
 function renderTab(

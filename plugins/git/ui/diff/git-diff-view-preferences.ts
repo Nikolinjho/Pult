@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import { useLocalStorage } from "usehooks-ts";
 import type { CodeOverflowMode } from "@pult/plugin-sdk";
-import { useSdk } from "@pult/plugin-sdk/app";
+import { experimental_useUiPreference as useUiPreference } from "@pult/plugin-sdk/app";
 
 export type GitDiffDisplayMode = "unified" | "split";
 export type GitDiffDisplayModeChangeHandler = (
@@ -62,32 +62,12 @@ export function useGitDiffLineOverflowModePreference(): [
     null,
     enumStorage(isCodeOverflowMode),
   );
-  const appDefault = useAppCodeOverflowDefault(stored === null);
+  const appDefault = useAppCodeOverflowDefault();
   return [stored ?? appDefault, setStored];
 }
 
-function useAppCodeOverflowDefault(enabled: boolean): CodeOverflowMode {
-  const sdk = useSdk();
-  const [mode, setMode] = useState<CodeOverflowMode>(
-    DEFAULT_CODE_OVERFLOW_MODE,
-  );
-  useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
-    Promise.resolve()
-      .then(() => sdk.system.uiPreferences.list())
-      .then(
-        ({ preferences }) => {
-          if (cancelled) return;
-          setMode(preferences["appearance.wrapCode"].value ? "wrap" : "scroll");
-        },
-        () => undefined,
-      );
-    return () => {
-      cancelled = true;
-    };
-  }, [enabled, sdk]);
-  return mode;
+function useAppCodeOverflowDefault(): CodeOverflowMode {
+  return useUiPreference("appearance.wrapCode") === true ? "wrap" : "scroll";
 }
 
 export function useGitDiffIgnoreWhitespacePreference(): [

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useAtom } from "jotai";
 import {
   APPEARANCE_CONTRAST_LIMITS,
@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@pult/shared-ui/dropdown-menu";
 import { cn } from "@pult/shared-ui/lib/utils";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 import { SettingsWithControl } from "@/components/ui/settings-section";
 import { settingDescription } from "@/components/settings/setting-descriptions";
 import {
@@ -164,7 +165,11 @@ export function FontFamilyInput({
   const listId = useId();
   const [draft, setDraft] = useState(value ?? "");
   const [families, setFamilies] = useState<readonly string[]>([]);
-  useEffect(() => setDraft(value ?? ""), [value]);
+  const [adoptedValue, setAdoptedValue] = useState(value);
+  if (adoptedValue !== value) {
+    setAdoptedValue(value);
+    setDraft(value ?? "");
+  }
   const trimmed = draft.trim();
   const missing = trimmed.length > 0 && !isFontFamilyAvailable(trimmed);
   const commit = () => {
@@ -192,9 +197,8 @@ export function FontFamilyInput({
           );
         }}
         onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing) return;
-          if (event.key === "Enter") commit();
-          if (event.key === "Escape" && draft !== (value ?? "")) {
+          if (isNonImeKey(event, "Enter")) commit();
+          if (isNonImeKey(event, "Escape") && draft !== (value ?? "")) {
             event.preventDefault();
             event.stopPropagation();
             setDraft(value ?? "");
@@ -493,7 +497,11 @@ function SliderSetting({
   preview?: ReactNode;
 }) {
   const [draft, setDraft] = useState(value);
-  useEffect(() => setDraft(value), [value]);
+  const [adoptedValue, setAdoptedValue] = useState(value);
+  if (adoptedValue !== value) {
+    setAdoptedValue(value);
+    setDraft(value);
+  }
   return (
     <SettingsWithControl label={label} description={settingDescription(label)}>
       <ControlGroup

@@ -1471,8 +1471,10 @@ otherwise the shared UI preferences query core keeps fresh over realtime; it
 reports the key's default until preferences load and `undefined` for keys this
 Pult does not know. Core callers on the same path: Settings → Interface → Show
 Needs you and Working sections writes `sidebar.attentionSections` through the
-synced atom this hook reads. Plugin caller: Thread list, which reads
-`sidebar.attentionSections`.
+synced atom this hook reads. Plugin callers: Thread list, which reads
+`sidebar.attentionSections`, and Git, whose diff tab wraps lines by default when
+`appearance.wrapCode` is on (Settings → Appearance → Typography writes it
+through the synced atom core's code views read).
 
 **Audit before stabilizing.**
 

@@ -1,13 +1,9 @@
 import { useMemo } from "react";
-<<<<<<< HEAD
-import type { ExperimentalDiffFullFileContents } from "@pult/plugin-sdk";
-import { useCodeOverflowDefault } from "@/lib/appearance/appearance-preferences";
-=======
 import type {
   ExperimentalDiffFullFileContents,
   ExperimentalDiffLineComments,
 } from "@pult/plugin-sdk";
->>>>>>> main
+import { useCodeOverflowDefault } from "@/lib/appearance/appearance-preferences";
 import { PluginReplacementSlot } from "@/components/plugin/PluginReplacementSlot";
 import type { ParsedGitDiffFile } from "@pult/shared-ui/git-diff/parsing";
 import { buildFileDiffPatchText } from "@pult/shared-ui/git-diff/patch-text";
