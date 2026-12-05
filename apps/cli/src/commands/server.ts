@@ -374,10 +374,10 @@ export function registerServerCommands(
           return;
         }
         console.log(
-          "Stop the original Pult server before you start this one. Two servers holding the same Pult connect credential take each other's tunnel.",
+          "Stop the original Pult server before you start this one. Two servers holding the same cloud relay credential take each other's tunnel.",
         );
         console.log(
-          `Pult connect stays off in this copy until you run ${allowConnectCommand(dataDir)}.`,
+          `Cloud relay stays off in this copy until you run ${allowConnectCommand(dataDir)}.`,
         );
         console.log(`${startServerHint(dataDir)} to start it.`);
       }),
@@ -568,7 +568,7 @@ function registerServerMoveCommands(
           const probe = await probeMovedServer({ dataDir, lock });
           if (probe.kind === "running") {
             throw new Error(
-              `The server at ${lock.serverUrl} is running. Unlocking now would run two servers with the same data and Pult connect credential. Stop it first, or pass --force.`,
+              `The server at ${lock.serverUrl} is running. Unlocking now would run two servers with the same data and cloud relay credential. Stop it first, or pass --force.`,
             );
           }
           if (probe.kind === "unconfirmed") {
@@ -584,7 +584,7 @@ function registerServerMoveCommands(
           `Unlocking starts this old copy again. Everything since the move is lost here: threads, settings, and plugin data changed on ${lock.toHostName} stay there.`,
         );
         console.error(
-          `Stop the Pult server on ${lock.toHostName} first. Two servers holding the same Pult connect credential take each other's tunnel.`,
+          `Stop the Pult server on ${lock.toHostName} first. Two servers holding the same cloud relay credential take each other's tunnel.`,
         );
         if (
           !opts.yes &&
@@ -641,7 +641,7 @@ function registerServerMoveCommands(
   server
     .command("allow-connect")
     .description(
-      "Let Pult account and Pult connect start from an imported server copy (does not call a server)",
+      "Let Pult account and cloud relay start from an imported server copy (does not call a server)",
     )
     .option(
       "--data-dir <dir>",
@@ -654,7 +654,7 @@ function registerServerMoveCommands(
         const dataDir = resolveLocalDataDir(opts.dataDir);
         if (!existsSync(join(dataDir, SERVER_CONNECT_HOLD_FILE_NAME))) {
           if (!outputJson(opts, { dataDir, connectHoldRemoved: false })) {
-            console.log(`${dataDir} has no Pult connect hold.`);
+            console.log(`${dataDir} has no cloud relay hold.`);
           }
           return;
         }
@@ -664,7 +664,7 @@ function registerServerMoveCommands(
         if (
           !opts.yes &&
           !(await confirmDestructiveAction(
-            `Let Pult account and Pult connect start from the imported Pult server in ${dataDir}?`,
+            `Let Pult account and cloud relay start from the imported Pult server in ${dataDir}?`,
           ))
         ) {
           return;
@@ -672,7 +672,7 @@ function registerServerMoveCommands(
         const connectHoldRemoved = await removeServerConnectHoldFile(dataDir);
         if (outputJson(opts, { dataDir, connectHoldRemoved })) return;
         console.log(
-          `Removed the Pult connect hold from ${dataDir}. Pult account and Pult connect start the next time this server starts; restart Pult if it's already running.`,
+          `Removed the cloud relay hold from ${dataDir}. Pult account and cloud relay start the next time this server starts; restart Pult if it's already running.`,
         );
       }),
     );

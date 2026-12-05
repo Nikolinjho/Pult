@@ -70,7 +70,7 @@ async function git(cwd: string, args: string[]): Promise<string> {
 async function commitPlugin(
   repo: string,
   version: string,
-  engines?: { pult?: string; bbPluginSdk?: string },
+  engines?: { pult?: string; pultPluginSdk?: string },
   serverSource?: string,
 ): Promise<string> {
   await mkdir(repo, { recursive: true });
@@ -746,7 +746,7 @@ describe("plugin update service and routes", () => {
       source: "npm:pult-plugin-legacy-marketplace@^0.2.0",
       provenance: {
         kind: "catalog",
-        marketplace: "bb-community",
+        marketplace: "pult-community",
         entryId: "legacy-marketplace",
       },
       sourceIntent: {
@@ -1089,7 +1089,7 @@ describe("plugin update service and routes", () => {
   it("keeps the guarded registry policy for catalog installs during a check", async () => {
     upsertNpmRow("listed", "https://127.0.0.1", {
       kind: "catalog",
-      marketplace: "bb-community",
+      marketplace: "pult-community",
       entryId: "listed",
     });
     const fetchMock = vi.fn(async () => {

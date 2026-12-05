@@ -3,7 +3,7 @@ import {
   normalizeUsageMeasurement,
   selectUsageResources,
 } from "./usage-normalization.js";
-import { defineRpcContract, type BbPluginApi } from "@pult/plugin-sdk";
+import { defineRpcContract, type PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod/mini";
 import { setTimeout as wait } from "node:timers/promises";
 import {
@@ -98,7 +98,7 @@ function normalizedUsage(
 }
 
 type Provider = Awaited<
-  ReturnType<BbPluginApi["sdk"]["providers"]["list"]>
+  ReturnType<PultPluginApi["sdk"]["providers"]["list"]>
 >[number];
 
 function normalizedProvider(
@@ -169,7 +169,7 @@ const notificationSteps = new Map([
   ["80% and 100%", 80],
 ]);
 
-export default function providerUsagePlugin(pult: BbPluginApi): void {
+export default function providerUsagePlugin(pult: PultPluginApi): void {
   const settings = pult.settings.define({
     notificationFrequency: {
       type: "select",

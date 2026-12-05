@@ -21,7 +21,7 @@ Two or three sentences: what you did, what happened, what you expected. Write it
 - Pult version (`pult --version` or Settings → About) and how it was installed (desktop app, `npx pult-app`, `install.sh`, from source at commit).
 - OS and version. Node version if you run from source or npm.
 - Provider and provider CLI version when the bug involves an agent (`claude --version`, `codex --version`, `pi --version`, ACP agent build).
-- Anything unusual about the setup: remote machine, Pult Connect, worktree environment, custom ports or data dir, cgroup/memory limits.
+- Anything unusual about the setup: remote machine, cloud relay, worktree environment, custom ports or data dir, cgroup/memory limits.
 
 ### 3. Steps to reproduce
 
@@ -37,7 +37,7 @@ Paste the actual output verbatim (terminal output, log lines, HTTP responses, `p
 
 - Logs from `~/.local/share/pult/logs/` (or the dev data dir printed by `pnpm dev`), trimmed to the relevant window.
 - Thread ids (`thr_…`), project ids, environment ids when relevant. They are primary keys and let us query the database directly.
-- If you cite code, use a permalink to a commit: `https://github.com/get-bb/bb/blob/<sha>/<path>#L<n>-L<m>`. Branch links rot.
+- If you cite code, use a permalink to a commit: `https://github.com/<owner>/<repo>/blob/<sha>/<path>#L<n>-L<m>`. Branch links rot.
 - If you measured something (memory, timings, counts), say how.
 
 ### 6. What you ruled out

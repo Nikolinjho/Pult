@@ -76,7 +76,7 @@ describe("MCP route", () => {
     const { host } = await load(SIGNED_OUT);
     const accepted: Record<string, string>[] = [
       {},
-      { "x-bb-gate-auth": "oauth", "x-bb-gate-oauth-scope": "bb" },
+      { "x-pult-gate-auth": "oauth", "x-pult-gate-oauth-scope": "pult" },
     ];
     for (const headers of accepted) {
       const response = await host.harness.fetchHttp(
@@ -93,9 +93,9 @@ describe("MCP route", () => {
     const { host } = await load(SIGNED_OUT);
     const refused: Record<string, string>[] = [
       { origin: "https://evil.example" },
-      { "x-bb-gate-auth": "session" },
-      { "x-bb-gate-auth": "machine" },
-      { "x-bb-gate-auth": "oauth", "x-bb-gate-oauth-scope": "openid" },
+      { "x-pult-gate-auth": "session" },
+      { "x-pult-gate-auth": "machine" },
+      { "x-pult-gate-auth": "oauth", "x-pult-gate-oauth-scope": "openid" },
     ];
     for (const headers of refused) {
       const response = await host.harness.fetchHttp(
@@ -123,19 +123,19 @@ describe("Pult mcp", () => {
     });
 
     const signedIn = await load({
-      serverUrl: "https://sawyer.getbb.app/",
+      serverUrl: "https://sawyer.relay.example.test/",
       fetch: () => ({ status: 200, body: { grants: [] } }),
     });
     expect(
       JSON.parse(
         (await signedIn.host.harness.runCli(["status", "--json"])).stdout,
       ).remoteUrl,
-    ).toBe("https://sawyer.getbb.app/mcp");
+    ).toBe("https://sawyer.relay.example.test/mcp");
   });
 
   it("lists connected apps through the account service", async () => {
     const { host, calls } = await load({
-      serverUrl: "https://sawyer.getbb.app",
+      serverUrl: "https://sawyer.relay.example.test",
       fetch: () => ({
         status: 200,
         body: {
@@ -146,7 +146,7 @@ describe("Pult mcp", () => {
               clientName: "Claude",
               serverId: "srv_1",
               serverHandle: "sawyer",
-              scope: "bb",
+              scope: "pult",
               createdAt: Date.UTC(2026, 9, 11),
               lastUsedAt: null,
             },
@@ -174,7 +174,7 @@ describe("Pult mcp", () => {
   it("revokes a grant and reports an unknown id as a failure", async () => {
     const revoked: unknown[] = [];
     const { host } = await load({
-      serverUrl: "https://sawyer.getbb.app",
+      serverUrl: "https://sawyer.relay.example.test",
       fetch: (input) => {
         revoked.push(input.body);
         return {

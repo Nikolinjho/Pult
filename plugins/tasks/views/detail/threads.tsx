@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { UrlLink, useBbNavigate, useRpc } from "@pult/plugin-sdk/app";
+import { UrlLink, usePultNavigate, useRpc } from "@pult/plugin-sdk/app";
 import type { DelegationRpcContract } from "../../delegate/contract.js";
 import type {
   Preset,
@@ -79,7 +79,7 @@ function ThreadCard({
   busy: boolean;
   onDetach: () => void;
 }) {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const meta = THREAD_STATUS_META[thread.liveStatus];
   return (
     <div className="mb-2 flex items-center gap-3 rounded-md border border-border bg-card px-3 py-2 shadow-2xs">

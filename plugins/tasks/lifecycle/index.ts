@@ -1,6 +1,6 @@
 import {
-  experimental_BbHttpError,
-  type BbPluginApi,
+  experimental_PultHttpError,
+  type PultPluginApi,
   type PluginThreadSettledEvent,
 } from "@pult/plugin-sdk";
 import {
@@ -14,7 +14,7 @@ import { errorMessage } from "../shared/errors";
 
 const TERMINAL_LIVE_STATUSES = new Set<TaskThreadLiveStatus>(["completed"]);
 
-type SdkThread = Awaited<ReturnType<BbPluginApi["sdk"]["threads"]["get"]>>;
+type SdkThread = Awaited<ReturnType<PultPluginApi["sdk"]["threads"]["get"]>>;
 
 function liveStatusFromThread(thread: SdkThread): TaskThreadLiveStatus {
   if (thread.status === "error") return "failed";
@@ -33,7 +33,7 @@ function liveStatusFromThread(thread: SdkThread): TaskThreadLiveStatus {
 }
 
 async function liveStatusFromSettled(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   store: TasksApiStore,
   event: PluginThreadSettledEvent,
 ): Promise<TaskThreadLiveStatus | null> {
@@ -52,7 +52,7 @@ async function liveStatusFromSettled(
 }
 
 async function liveStatusAfterCancelledMessage(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   store: TasksApiStore,
   thread: SdkThread,
 ): Promise<TaskThreadLiveStatus | null> {
@@ -95,7 +95,7 @@ function statusCommentBody(
 }
 
 function transitionThread(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   store: TasksApiStore,
   thread: TaskThread,
   liveStatus: TaskThreadLiveStatus,
@@ -124,7 +124,7 @@ function transitionThread(
 }
 
 function transitionTrackedThread(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   store: TasksApiStore,
   threadId: string,
   liveStatus: TaskThreadLiveStatus,
@@ -135,7 +135,7 @@ function transitionTrackedThread(
 }
 
 async function reconcileTrackedThread(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   store: TasksApiStore,
   trackedThread: TaskThread,
 ): Promise<void> {
@@ -146,7 +146,7 @@ async function reconcileTrackedThread(
     transitionThread(pult, store, trackedThread, liveStatusFromThread(thread));
   } catch (error) {
     if (
-      error instanceof experimental_BbHttpError &&
+      error instanceof experimental_PultHttpError &&
       error.code === "thread_not_found"
     ) {
       transitionThread(pult, store, trackedThread, "completed");
@@ -161,7 +161,7 @@ async function reconcileTrackedThread(
 }
 
 async function reconcileTrackedThreads(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   store: TasksApiStore,
 ): Promise<void> {
   const nonTerminalThreads = trackedThreads(store).filter(
@@ -174,7 +174,7 @@ async function reconcileTrackedThreads(
 }
 
 export async function registerLifecycle(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   store: TasksApiStore,
 ): Promise<void> {
   pult.events.on("thread.created", ({ thread }) => {

@@ -19,8 +19,8 @@ import {
   setPluginSlotRegistrations,
 } from "@/lib/plugin-slots";
 import { pluginSdkAppImplementation } from "@/lib/plugin-sdk-app-impl";
-import { useBbContext } from "@/lib/plugin-pult-context";
-import { useBbNavigate, useRpc, useSettings } from "@/lib/plugin-sdk-hooks";
+import { usePultContext } from "@/lib/plugin-pult-context";
+import { usePultNavigate, useRpc, useSettings } from "@/lib/plugin-sdk-hooks";
 import { resetAllCrashedPluginSlotsForTest } from "./PluginSlotMount";
 import { PluginAppOverlays } from "./PluginAppOverlays";
 import { makePluginRegistrationSet as registrationSet } from "@/test/fixtures/plugins";
@@ -60,8 +60,8 @@ const useSidebarThreadActions =
   pluginSdkAppImplementation.experimental_useSidebarThreadActions;
 
 function PortaledProbe() {
-  const context = useBbContext();
-  const navigate = useBbNavigate();
+  const context = usePultContext();
+  const navigate = usePultNavigate();
   const rpc = useRpc();
   const settings = useSettings();
   const sidebarThreadActions = useSidebarThreadActions();

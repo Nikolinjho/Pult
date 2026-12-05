@@ -33,12 +33,12 @@ import {
 } from "@pult/db";
 import type { ThreadEventItemPresentation } from "@pult/domain";
 import type {
-  BbPluginApi,
+  PultPluginApi,
   PluginAgentConfiguration,
   PluginAgentConfigurationContext,
   PluginAgentToolContext,
   PluginRowPresentation,
-  PluginBbSdk,
+  PluginPultSdk,
   PluginAgentToolResult,
   PluginAgents,
   PluginBackground,
@@ -148,7 +148,7 @@ import {
 } from "./plugin-settings.js";
 
 export type {
-  BbPluginApi,
+  PultPluginApi,
   PluginAgentConfigurationContext,
   PluginAgentToolContext,
   PluginCliCommandInfo,
@@ -267,7 +267,7 @@ type PluginSettingsListener = (
 ) => void;
 
 export interface PluginApiHandle {
-  api: BbPluginApi;
+  api: PultPluginApi;
   disposeHooks: Array<() => void | Promise<void>>;
   /** Handlers recorded by `pult.onInstall`; run once after a fresh install. */
   installHandlers: Array<() => void | Promise<void>>;
@@ -366,7 +366,7 @@ function wrapSdkForPlugin(
   sdk: PultSdk,
   pluginId: string,
   threadEventGate: ThreadEventGate,
-): PluginBbSdk {
+): PluginPultSdk {
   return {
     ...sdk,
     environments: {
@@ -611,7 +611,7 @@ export function createPluginApi(options: {
   } = options;
   let invalidated = false;
   let activated = false;
-  let wrappedSdk: PluginBbSdk | undefined;
+  let wrappedSdk: PluginPultSdk | undefined;
   let pendingNeedsConfiguration: string | null = null;
   const pendingRegistrationProblems: string[] = [];
   const pendingSharedPorts = new Map<string, readonly number[]>();
@@ -1396,7 +1396,7 @@ export function createPluginApi(options: {
     register: aiServiceRegistrations.register,
   };
 
-  const api: BbPluginApi = {
+  const api: PultPluginApi = {
     internal_DO_NOT_USE_recordPluginUse() {
       assertLive();
       options.recordPluginUse();
@@ -1422,7 +1422,7 @@ export function createPluginApi(options: {
     server,
     hosts,
     experimental_aiServices,
-    get sdk(): PluginBbSdk {
+    get sdk(): PluginPultSdk {
       assertLive();
       const loopbackBaseUrl = getLoopbackBaseUrl();
       if (!getSdk() || loopbackBaseUrl === undefined) {

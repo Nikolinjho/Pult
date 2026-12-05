@@ -13,8 +13,8 @@ import {
   useRealtime,
   useRealtimeConnectionState,
   useSettings,
-  useBbContext,
-  useBbNavigate,
+  usePultContext,
+  usePultNavigate,
   experimental_FileLink as FileLink,
   UrlLink as UrlLink,
   useComposer,
@@ -371,7 +371,7 @@ the plugin SDK and navigation:
 ```tsx
 const { status, threads, projects, sections } =
   experimental_useSidebarThreads();
-const navigate = useBbNavigate();
+const navigate = usePultNavigate();
 navigate.toThread(thread.id, { split: true });
 navigate.toCompose({ projectId, placement: { sectionId, pinned: false } });
 const archiveEnvironmentThreads = experimental_useArchiveEnvironmentThreads();

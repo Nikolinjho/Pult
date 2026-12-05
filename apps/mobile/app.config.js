@@ -2,9 +2,9 @@ const { existsSync } = require("node:fs");
 const { resolve } = require("node:path");
 
 module.exports = ({ config }) => {
-  const variant = process.env.BB_MOBILE_VARIANT ?? "production";
+  const variant = process.env.PULT_MOBILE_VARIANT ?? "production";
   if (variant !== "production" && variant !== "dev") {
-    throw new Error("BB_MOBILE_VARIANT must be production or dev");
+    throw new Error("PULT_MOBILE_VARIANT must be production or dev");
   }
   const isDev = variant === "dev";
   const googleServicesFile = process.env.GOOGLE_SERVICES_JSON
@@ -21,10 +21,10 @@ module.exports = ({ config }) => {
   }
   return {
     ...config,
-    extra: { ...config.extra, bbMobileVariant: variant },
+    extra: { ...config.extra, pultMobileVariant: variant },
     ...(isDev
       ? {
-          name: "bb dev",
+          name: "Pult dev",
           icon: "./assets/icon-dev.png",
           web: { ...config.web, favicon: "./assets/favicon-dev.png" },
           plugins: config.plugins.map((plugin) =>
@@ -48,7 +48,7 @@ module.exports = ({ config }) => {
       ...config.android,
       ...(isDev
         ? {
-            package: "app.getbb.mobile.dev",
+            package: "dev.pult.mobile.dev",
             googleServicesFile: undefined,
             intentFilters: [],
             adaptiveIcon: {

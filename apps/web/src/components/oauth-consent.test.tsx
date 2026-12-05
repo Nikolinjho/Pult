@@ -11,7 +11,7 @@ import {
 } from "./oauth-consent";
 
 const QUERY =
-  "?response_type=code&client_id=https%3A%2F%2Fclaude.ai%2Foauth%2Fclient&state=a%2Bb%3D%3D&scope=bb";
+  "?response_type=code&client_id=https%3A%2F%2Fclaude.ai%2Foauth%2Fclient&state=a%2Bb%3D%3D&scope=Pult";
 
 function consentView(overrides: Partial<OAuthConsentView>): OAuthConsentView {
   return {
@@ -20,7 +20,7 @@ function consentView(overrides: Partial<OAuthConsentView>): OAuthConsentView {
     redirectHost: "claude.ai",
     loopbackRedirect: false,
     serverHandle: "sawyer",
-    serverName: "Sawyer's bb",
+    serverName: "Sawyer's Pult",
     ...overrides,
   };
 }
@@ -77,7 +77,7 @@ function consentHarness(consent: OAuthConsentView) {
 }
 
 describe("OAuth consent card", () => {
-  it("names the app, its origin, the bb, and the destination", () => {
+  it("names the app, its origin, the Pult, and the destination", () => {
     const html = renderToStaticMarkup(
       <OAuthConsentBody
         consent={consentView({ redirectHost: "callback.claude.ai" })}
@@ -86,9 +86,9 @@ describe("OAuth consent card", () => {
         onDecide={() => {}}
       />,
     );
-    expect(html).toContain("Let Claude use your bb?");
+    expect(html).toContain("Let Claude use your Pult?");
     expect(html).toContain("claude.ai");
-    expect(html).toContain("Sawyer&#x27;s bb");
+    expect(html).toContain("Sawyer&#x27;s Pult");
     expect(html).toContain("sawyer");
     expect(html).toContain("callback.claude.ai");
     expect(html).toContain("threads, projects, environments, diffs");

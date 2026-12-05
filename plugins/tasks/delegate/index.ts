@@ -1,6 +1,6 @@
 import {
-  experimental_BbHttpError,
-  type BbPluginApi,
+  experimental_PultHttpError,
+  type PultPluginApi,
   type PluginRpcHandlers,
 } from "@pult/plugin-sdk";
 import { z } from "zod";
@@ -185,11 +185,11 @@ function collectAttachments(
 }
 
 type SpawnEnvironment = Parameters<
-  BbPluginApi["sdk"]["threads"]["spawn"]
+  PultPluginApi["sdk"]["threads"]["spawn"]
 >[0]["environment"];
 
 async function presetSpawnEnvironment(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   preset: Preset,
 ): Promise<SpawnEnvironment> {
   if (preset.environmentKind === "project-default") {
@@ -229,7 +229,7 @@ const SPAWN_TARGET_ERROR_CODES = new Set([
 function mapSpawnTargetError(error: unknown, preset: Preset): never {
   if (
     preset.environmentKind === "new-worktree" &&
-    error instanceof experimental_BbHttpError &&
+    error instanceof experimental_PultHttpError &&
     error.code !== null &&
     SPAWN_TARGET_ERROR_CODES.has(error.code)
   ) {
@@ -263,7 +263,7 @@ export function createSystemComment(
   });
 }
 
-type SdkThread = Awaited<ReturnType<BbPluginApi["sdk"]["threads"]["get"]>>;
+type SdkThread = Awaited<ReturnType<PultPluginApi["sdk"]["threads"]["get"]>>;
 
 function taskThreadLiveStatus(thread: SdkThread): TaskThreadLiveStatus {
   if (thread.deletedAt != null) return "completed";
@@ -282,7 +282,7 @@ function taskThreadLiveStatus(thread: SdkThread): TaskThreadLiveStatus {
 }
 
 export function handlers(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   store: TasksApiStore,
 ): PluginRpcHandlers<typeof delegationRpcContract> {
   return {
@@ -403,7 +403,7 @@ export function handlers(
 }
 
 export function registerDelegation(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   store: TasksApiStore,
 ): void {
   pult.rpc.register(delegationRpcContract, handlers(pult, store));

@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { ARCHIVE_UNDO_GRACE_MS } from "@pult/domain";
 import {
   experimental_getHostPathComparisonKey as getHostPathComparisonKey,
-  experimental_BbHttpError,
+  experimental_PultHttpError,
   experimental_getRelativeHostPath as getRelativeHostPath,
-  type BbPluginApi,
+  type PultPluginApi,
 } from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
@@ -41,13 +41,13 @@ import type {
 } from "./storage-types.js";
 
 type Thread = Awaited<
-  ReturnType<BbPluginApi["sdk"]["threads"]["list"]>
+  ReturnType<PultPluginApi["sdk"]["threads"]["list"]>
 >[number];
 type Environment = Awaited<
-  ReturnType<BbPluginApi["sdk"]["environments"]["list"]>
+  ReturnType<PultPluginApi["sdk"]["environments"]["list"]>
 >[number];
 type Project = Awaited<
-  ReturnType<BbPluginApi["sdk"]["projects"]["list"]>
+  ReturnType<PultPluginApi["sdk"]["projects"]["list"]>
 >[number];
 const cachedScanSchema = z.object({
   scannedAt: z.number(),
@@ -261,7 +261,7 @@ function leftoverFailure(error: unknown): LeftoverCleanup {
   )
     return { state: "processesRunning" };
   if (
-    error instanceof experimental_BbHttpError &&
+    error instanceof experimental_PultHttpError &&
     error.code === "environment_needs_recovery"
   )
     return { state: "interrupted" };
@@ -282,7 +282,7 @@ class StorageLocationUnavailable extends Error {
 }
 
 export function createStorage(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   devCleanupEnabled: () => Promise<boolean>,
   archiveCleanupEnabled: () => Promise<boolean>,
 ) {
@@ -831,7 +831,7 @@ export function createStorage(
     environments: Environment[],
     projects: Project[],
   ): Promise<Scan["developerStorage"]> {
-    const developerRoot = `${homeDirectory.replace(/[\\/]$/, "")}/.bb-dev`;
+    const developerRoot = `${homeDirectory.replace(/[\\/]$/, "")}/.pult-dev`;
     const result = await worker.call(
       "measure",
       {
@@ -1723,7 +1723,7 @@ export function createStorage(
           "DELETE FROM archive_cleanup WHERE thread_id = ? AND archived_at = ?",
         ).run(entry.thread_id, entry.archived_at);
       } catch (error) {
-        if (error instanceof experimental_BbHttpError && error.status === 404) {
+        if (error instanceof experimental_PultHttpError && error.status === 404) {
           cancelArchivedStorage(entry.thread_id);
           continue;
         }

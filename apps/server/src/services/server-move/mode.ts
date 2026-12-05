@@ -43,7 +43,7 @@ export async function resolveServerMoveMode(
   if (handler.outcome !== "found") {
     return {
       mode: "unavailable",
-      message: "Pult connect isn't running, so its address can't be checked.",
+      message: "Cloud relay isn't running, so its address can't be checked.",
     };
   }
   const result = await plugins.invokeRpcHandler(
@@ -61,7 +61,7 @@ export async function resolveServerMoveMode(
   if (!status.success) {
     return {
       mode: "unavailable",
-      message: "Pult connect returned an unexpected status.",
+      message: "Cloud relay returned an unexpected status.",
     };
   }
   if (

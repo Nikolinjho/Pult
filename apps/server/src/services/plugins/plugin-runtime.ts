@@ -91,7 +91,7 @@ import {
   createPluginApi,
   isNeedsConfigurationError,
   PluginContextStaleError,
-  type BbPluginApi,
+  type PultPluginApi,
   type PluginThreadEventName,
   type PluginThreadEventPayloads,
 } from "./plugin-api.js";
@@ -1192,8 +1192,8 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
   }
 
   async function runFactoryTimeBoxed(
-    factory: (api: BbPluginApi) => unknown,
-    api: BbPluginApi,
+    factory: (api: PultPluginApi) => unknown,
+    api: PultPluginApi,
   ): Promise<void> {
     await raceTimeout(
       Promise.resolve(factory(api)),
@@ -2127,7 +2127,7 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
       await pluginCodeContext.run(row.id, () =>
         runEventLoopWork(`plugin:${row.id} load`, () =>
           runFactoryTimeBoxed(
-            factory as (api: BbPluginApi) => unknown,
+            factory as (api: PultPluginApi) => unknown,
             handle.api,
           ),
         ),

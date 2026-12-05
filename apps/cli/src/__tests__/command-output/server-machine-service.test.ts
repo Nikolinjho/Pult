@@ -40,11 +40,11 @@ data_dir=$3
 case "$(uname -s)" in
   Darwin)
     mkdir -p "$HOME/Library/LaunchAgents"
-    printf '<plist><dict><key>EnvironmentVariables</key><dict><key>PULT_DATA_DIR</key><string>%s</string></dict></dict></plist>\\n' "$data_dir" >"$HOME/Library/LaunchAgents/app.getbb.host-daemon.test.plist"
+    printf '<plist><dict><key>EnvironmentVariables</key><dict><key>PULT_DATA_DIR</key><string>%s</string></dict></dict></plist>\\n' "$data_dir" >"$HOME/Library/LaunchAgents/dev.pult.host-daemon.test.plist"
     ;;
   *)
     mkdir -p "$HOME/.config/systemd/user"
-    printf '[Service]\\nEnvironment="PULT_DATA_DIR=%s"\\n' "$data_dir" >"$HOME/.config/systemd/user/bb-host-daemon-test.service"
+    printf '[Service]\\nEnvironment="PULT_DATA_DIR=%s"\\n' "$data_dir" >"$HOME/.config/systemd/user/pult-host-daemon-test.service"
     ;;
 esac
 exit "\${FAKE_INSTALLER_EXIT:-0}"
@@ -65,7 +65,7 @@ function movedLock(): ServerMovedFile {
     fromHostId: "host-laptop",
     toHostId: "host-desktop",
     toHostName: "desktop",
-    serverUrl: "https://me.getbb.app",
+    serverUrl: "https://me.relay.example.test",
     mode: "connect",
     connectHandle: "me",
     oldCopyEntries: ["pult.db"],
@@ -87,8 +87,8 @@ async function createFixture(): Promise<Fixture> {
   await writeFile(
     join(dataDir, "config.json"),
     JSON.stringify({
-      serverUrl: "https://me.getbb.app",
-      serverHeaders: { "x-bb-connect-machine": "grant-secret" },
+      serverUrl: "https://me.relay.example.test",
+      serverHeaders: { "x-pult-connect-machine": "grant-secret" },
     }),
   );
   const installerPath = join(root, "install-machine.sh");
@@ -165,7 +165,7 @@ describe("pult server install-machine-service", () => {
     const result = JSON.parse(collectLogPayloads(vi.mocked(console.log))[0]!);
     expect(result).toEqual({
       dataDir: fixture.dataDir,
-      serverUrl: "https://me.getbb.app",
+      serverUrl: "https://me.relay.example.test",
       serviceFile: expect.stringContaining(fixture.homeDir),
       toHostName: "desktop",
     });

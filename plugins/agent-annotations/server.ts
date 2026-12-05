@@ -1,4 +1,4 @@
-import { defineRpcContract, type BbPluginApi } from "@pult/plugin-sdk";
+import { defineRpcContract, type PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
   ANNOTATION_MENTION_PROVIDER_ID,
@@ -20,7 +20,7 @@ export const agentAnnotationsRpcContract = defineRpcContract({
   },
 });
 
-export default async function plugin(pult: BbPluginApi) {
+export default async function plugin(pult: PultPluginApi) {
   pult.rpc.register(agentAnnotationsRpcContract, {
     async update({ id, comment }) {
       const record = annotationRecordSchema.parse(

@@ -129,12 +129,12 @@ function complete(
   deps: GatewayDeps,
   body: unknown,
   headers: Record<string, string> = {
-    authorization: "Bearer bbcred_u1",
-    "x-bb-connect-machine": "bbcred_u1",
+    authorization: "Bearer pultcred_u1",
+    "x-pult-connect-machine": "pultcred_u1",
   },
 ) {
   return routeGatewayRequest(
-    new Request(`https://getbb.app${COMPLETE_PATH}`, {
+    new Request(`https://relay.example.test${COMPLETE_PATH}`, {
       method: "POST",
       headers: { "content-type": "application/json", ...headers },
       body: typeof body === "string" ? body : JSON.stringify(body),
@@ -145,11 +145,11 @@ function complete(
 
 function transcribe(deps: GatewayDeps, body: unknown) {
   return routeGatewayRequest(
-    new Request(`https://getbb.app${TRANSCRIBE_PATH}`, {
+    new Request(`https://relay.example.test${TRANSCRIBE_PATH}`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        authorization: "Bearer bbcred_u1",
+        authorization: "Bearer pultcred_u1",
       },
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
@@ -164,9 +164,9 @@ function okTranscript(cost: number, text = "rename useVoiceInput") {
   });
 }
 
-function usage(deps: GatewayDeps, credential = "bbcred_u1") {
+function usage(deps: GatewayDeps, credential = "pultcred_u1") {
   return routeGatewayRequest(
-    new Request(`https://getbb.app${USAGE_PATH}`, {
+    new Request(`https://relay.example.test${USAGE_PATH}`, {
       headers: { authorization: `Bearer ${credential}` },
     }),
     deps,
@@ -216,10 +216,10 @@ beforeEach(async () => {
       updatedAt: new Date(NOON),
     });
   }
-  await seedServer("s1", "u1", "sawyer", "bbcred_u1");
-  await seedServer("s1b", "u1", "sawyer-desktop", "bbcred_u1_desktop");
-  await seedServer("s2", "u2", "other", "bbcred_u2");
-  await seedServer("s3", "u1", "sawyer-old", "bbcred_revoked", new Date(NOON));
+  await seedServer("s1", "u1", "sawyer", "pultcred_u1");
+  await seedServer("s1b", "u1", "sawyer-desktop", "pultcred_u1_desktop");
+  await seedServer("s2", "u2", "other", "pultcred_u2");
+  await seedServer("s3", "u1", "sawyer-old", "pultcred_revoked", new Date(NOON));
 });
 
 afterEach(async () => {
@@ -247,8 +247,8 @@ describe("POST /api/ai/v1/complete", () => {
       "https://openrouter.test/api/v1/chat/completions",
     );
     expect(calls[0].headers.get("authorization")).toBe("Bearer sk-or-test");
-    expect(calls[0].headers.get("http-referer")).toBe("https://getbb.app");
-    expect(calls[0].headers.get("x-title")).toBe("bb");
+    expect(calls[0].headers.get("http-referer")).toBeNull();
+    expect(calls[0].headers.get("x-title")).toBe("pult");
     expect(calls[0].body).toEqual({
       model: MODELS[0],
       messages: [{ role: "user", content: prompt }],
@@ -322,7 +322,7 @@ describe("POST /api/ai/v1/complete", () => {
         await complete(
           deps,
           { prompt: "a" },
-          { authorization: "Bearer bbcred_u1" },
+          { authorization: "Bearer pultcred_u1" },
         )
       ).status,
     ).toBe(200);
@@ -331,7 +331,7 @@ describe("POST /api/ai/v1/complete", () => {
         await complete(
           deps,
           { prompt: "a" },
-          { "x-bb-connect-machine": "bbcred_u1" },
+          { "x-pult-connect-machine": "pultcred_u1" },
         )
       ).status,
     ).toBe(200);
@@ -368,8 +368,8 @@ describe("POST /api/ai/v1/complete", () => {
   it("rejects revoked, unknown, and missing credentials", async () => {
     const { deps, calls } = harness();
     const attempts: Record<string, string>[] = [
-      { authorization: "Bearer bbcred_revoked" },
-      { "x-bb-connect-machine": "bbcred_unknown" },
+      { authorization: "Bearer pultcred_revoked" },
+      { "x-pult-connect-machine": "pultcred_unknown" },
       {},
     ];
     for (const headers of attempts) {
@@ -487,7 +487,7 @@ describe("POST /api/ai/v1/complete", () => {
     const otherServer = await complete(
       deps,
       { prompt: "a" },
-      { authorization: "Bearer bbcred_u1_desktop" },
+      { authorization: "Bearer pultcred_u1_desktop" },
     );
     expect(otherServer.status).toBe(402);
     expect(
@@ -495,7 +495,7 @@ describe("POST /api/ai/v1/complete", () => {
         await complete(
           deps,
           { prompt: "a" },
-          { authorization: "Bearer bbcred_u2" },
+          { authorization: "Bearer pultcred_u2" },
         )
       ).status,
     ).toBe(200);
@@ -674,7 +674,7 @@ describe("POST /api/ai/v1/complete", () => {
     const init: RequestInit & { duplex: "half" } = {
       method: "POST",
       headers: {
-        authorization: "Bearer bbcred_u1",
+        authorization: "Bearer pultcred_u1",
         "content-type": "application/json",
       },
       body: new ReadableStream<Uint8Array>({
@@ -686,7 +686,7 @@ describe("POST /api/ai/v1/complete", () => {
       duplex: "half",
     };
     const response = await routeGatewayRequest(
-      new Request(`https://getbb.app${COMPLETE_PATH}`, init),
+      new Request(`https://relay.example.test${COMPLETE_PATH}`, init),
       deps,
     );
     expect(response.status).toBe(400);
@@ -724,7 +724,7 @@ describe("POST /api/ai/v1/transcribe", () => {
     const response = await transcribe(deps, {
       audio: AUDIO,
       format: "webm",
-      hint: "  useVoiceInput, bb-ai  ",
+      hint: "  useVoiceInput, pult-ai  ",
     });
 
     expect(response.status).toBe(200);
@@ -744,7 +744,7 @@ describe("POST /api/ai/v1/transcribe", () => {
       provider: {
         zdr: true,
         data_collection: "deny",
-        options: { groq: { prompt: "useVoiceInput, bb-ai" } },
+        options: { groq: { prompt: "useVoiceInput, pult-ai" } },
       },
     });
     await settled();
@@ -937,7 +937,7 @@ describe("POST /api/ai/v1/transcribe", () => {
   it("requires a signed-in account", async () => {
     const { deps, calls } = harness();
     const response = await routeGatewayRequest(
-      new Request(`https://getbb.app${TRANSCRIBE_PATH}`, {
+      new Request(`https://relay.example.test${TRANSCRIBE_PATH}`, {
         method: "POST",
         body: JSON.stringify({ audio: AUDIO, format: "webm" }),
       }),
@@ -953,7 +953,7 @@ describe("GET /api/ai/v1/usage", () => {
     const { deps } = harness();
     await complete(deps, { prompt: "a" });
     await settled();
-    const response = await usage(deps, "bbcred_u1_desktop");
+    const response = await usage(deps, "pultcred_u1_desktop");
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       day: "2026-09-22",
@@ -961,13 +961,13 @@ describe("GET /api/ai/v1/usage", () => {
       limitMicros: 2_000_000,
       resetsAt: Date.UTC(2026, 8, 23),
     });
-    const fresh = await usage(deps, "bbcred_u2");
+    const fresh = await usage(deps, "pultcred_u2");
     expect(await fresh.json()).toMatchObject({ spentMicros: 0 });
   });
 
   it("rejects unauthenticated usage reads", async () => {
     const { deps } = harness();
-    const response = await usage(deps, "bbcred_revoked");
+    const response = await usage(deps, "pultcred_revoked");
     expect(response.status).toBe(401);
     expect(await response.json()).toMatchObject({
       error: { code: "unauthorized" },
@@ -979,17 +979,17 @@ describe("routing", () => {
   it("rejects wrong methods and unknown paths", async () => {
     const { deps } = harness();
     const wrongMethod = await routeGatewayRequest(
-      new Request(`https://getbb.app${COMPLETE_PATH}`),
+      new Request(`https://relay.example.test${COMPLETE_PATH}`),
       deps,
     );
     expect(wrongMethod.status).toBe(405);
     const wrongTranscribeMethod = await routeGatewayRequest(
-      new Request(`https://getbb.app${TRANSCRIBE_PATH}`),
+      new Request(`https://relay.example.test${TRANSCRIBE_PATH}`),
       deps,
     );
     expect(wrongTranscribeMethod.status).toBe(405);
     const unknown = await routeGatewayRequest(
-      new Request("https://getbb.app/api/ai/v1/other"),
+      new Request("https://relay.example.test/api/ai/v1/other"),
       deps,
     );
     expect(unknown.status).toBe(404);

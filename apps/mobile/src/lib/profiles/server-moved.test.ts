@@ -23,10 +23,10 @@ async function setup() {
   });
   const connect = await store.addProfile({
     mode: "connect",
-    serverUrl: "https://laptop.getbb.app",
+    serverUrl: "https://laptop.relay.example.test",
     label: "laptop",
     handle: "laptop",
-    credential: "bbcm_secret",
+    credential: "pultcm_secret",
   });
   const notify = vi.fn<(message: string) => void>();
   const handler = createServerMovedProfileHandler({ store, notify });

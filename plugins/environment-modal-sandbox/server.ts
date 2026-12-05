@@ -4,7 +4,7 @@ import { debugSandbox } from "./debug-sandbox.js";
 import { imageDefinition } from "./image-definition.js";
 import { registerRpcAndCli } from "./account.js";
 import { z } from "zod";
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { resolveSettings, SETTING_DESCRIPTORS } from "./configuration.js";
 import {
   createModalSandboxClient,
@@ -33,7 +33,7 @@ export interface ModalSandboxDeps {
 
 export function createModalSandboxPlugin(
   deps: ModalSandboxDeps,
-): (pult: BbPluginApi) => Promise<void> {
+): (pult: PultPluginApi) => Promise<void> {
   return async (pult) => {
     const image = imageDefinition(pult);
     const launchOptions = modalLaunchOptions(pult, image);

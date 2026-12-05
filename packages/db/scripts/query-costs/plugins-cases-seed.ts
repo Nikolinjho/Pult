@@ -42,7 +42,7 @@ export const PLUGINS_CACHE_ROOT = `${PLUGINS_DATA_DIR}/plugins/cache`;
 const NPM_REGISTRY = "https://registry.npmjs.org/";
 const MARKETPLACES = ["pult-official", "community"] as const;
 const GIT_REPOS = [
-  "github.com/get-bb/bb-plugins",
+  "github.com/acme/widgets-plugins",
   "github.com/acme/agent-tools",
   "github.com/acme/review-bots",
   "github.com/oss-dev/pult-extras",
@@ -129,7 +129,7 @@ function integrity(input: string): string {
 }
 
 function npmPackage(id: string): string {
-  return `@bb-community/${id}`;
+  return `@pult-community/${id}`;
 }
 
 function npmStorageRoot(id: string, version: string): string {
@@ -612,8 +612,8 @@ function seedMarketplaces(
       sourceKind: marketplaceIndex === 0 ? "https" : "git",
       manifestUrl:
         marketplaceIndex === 0
-          ? "https://getbb.app/marketplace.json"
-          : "https://github.com/get-bb/community-plugins.git",
+          ? "https://relay.example.test/marketplace.json"
+          : "https://github.com/acme/community-plugins.git",
       sourceGitRef: marketplaceIndex === 0 ? null : "main",
       sourceGitSubdirectory: null,
       sourceGitCommit: marketplaceIndex === 0 ? null : hex(name, 40),
@@ -623,7 +623,7 @@ function seedMarketplaces(
           id: entryId,
           description: `The ${entryId} plugin adds tools and panels to Pult.`,
           source: { kind: "npm", package: npmPackage(entryId) },
-          icon: `https://getbb.app/icons/${entryId}.png`,
+          icon: `https://relay.example.test/icons/${entryId}.png`,
         })),
       }),
       statsJson: JSON.stringify(
@@ -641,7 +641,7 @@ function seedMarketplaces(
       entries.map((entryId) => ({
         marketplaceName: name,
         entryId,
-        sourceUrl: `https://getbb.app/icons/${entryId}.png`,
+        sourceUrl: `https://relay.example.test/icons/${entryId}.png`,
         contentType: "image/png",
         etag: `"${hex(`icon:${entryId}`, 16)}"`,
         contentHash: hex(`icon:${entryId}`, 64),

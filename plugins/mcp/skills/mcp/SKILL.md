@@ -11,7 +11,7 @@ The MCP server plugin lets an MCP client control this Pult. It is off by default
 
 `pult mcp status [--json]` prints both addresses.
 
-- **Remote**: `https://<your Pult connect address>/mcp`. This needs a signed-in Pult account (`pult account login`) and Pult connect. Add it as a custom connector in ChatGPT or Claude. The app sends you to a Pult account page where you approve access for this Pult.
+- **Remote**: `https://<your cloud relay address>/mcp`. This needs a signed-in Pult account (`pult account login`) and cloud relay. Add it as a custom connector in ChatGPT or Claude. The app sends you to a Pult account page where you approve access for this Pult.
 - **Local**: `http://127.0.0.1:<port>/api/v1/plugins/pult--mcp/http/mcp`. Apps on the same machine can use it without signing in. It has the same trust as the `pult` CLI on that machine. Requests from web pages are refused.
 
 ## What approving an app grants

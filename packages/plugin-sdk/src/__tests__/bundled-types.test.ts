@@ -48,7 +48,7 @@ describe("bundled plugin SDK declarations", () => {
       "utf8",
     );
     expect(appDeclarations).not.toMatch(/from ['"]@pult\/(?!plugin-sdk['"/])/u);
-    expect(appDeclarations).toContain("useSdk(): PluginBrowserBbSdk;");
+    expect(appDeclarations).toContain("useSdk(): PluginBrowserPultSdk;");
     expect(appDeclarations).toContain("interface ThreadSectionsArea");
     expect(appDeclarations).toContain("threadSections: ThreadSectionsArea;");
     expect(appDeclarations).toContain("interface PluginCatalogArea");

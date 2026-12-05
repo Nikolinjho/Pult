@@ -7,8 +7,8 @@ import {
   experimental_usePluginId as usePluginId,
   experimental_useSidebarThreads as useSidebarThreads,
   ThreadTitle,
-  useBbContext,
-  useBbNavigate,
+  usePultContext,
+  usePultNavigate,
   useSidebarThreadDraftIds,
   useSidebarThreadRowStatuses,
   type PluginSidebarProject,
@@ -336,7 +336,7 @@ function ProjectBlock({
   pullRequests: ReadonlyMap<string, WorkspacePullRequest>;
   onNavigate(): void;
 }) {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const name = project.isPersonal ? "Personal" : project.name;
   return (
     <div data-conductor-project={project.id} className="flex flex-col gap-px">
@@ -417,7 +417,7 @@ export function WorkspaceSidebar({
     [state.threads, state.projects],
   );
   const newChatEnvironmentId = openNewChatEnvironmentId(
-    useBbContext().experimental_pluginPanel,
+    usePultContext().experimental_pluginPanel,
     usePluginId(),
   );
   const activeWorkspaceKey =

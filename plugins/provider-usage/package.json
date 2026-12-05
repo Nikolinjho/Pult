@@ -6,7 +6,7 @@
   "description": "View provider usage in plugin settings and an optional sidebar footer card",
   "engines": {
     "pult": ">=0.0",
-    "bbPluginSdk": ">=0.4.90"
+    "pultPluginSdk": ">=0.4.90"
   },
   "pult": {
     "name": "Provider usage",

@@ -71,7 +71,7 @@ Slot props contracts (versioned, additive-only):
   Settings → Appearance → Interface, under the Sidebar thread list choice, only
   while your plugin draws the sidebar's thread list (the bundled Thread list
   plugin's Thread rows builder uses it). Use the existing hooks (`useRpc`, `useRealtime`,
-  `useRealtimeConnectionState`, `useSettings`, `useBbNavigate`, `useBbContext`)
+  `useRealtimeConnectionState`, `useSettings`, `usePultNavigate`, `usePultContext`)
   for data. Enabled plugins appear in the
   settings sidebar when they declare settings descriptors OR register
   settings sections.
@@ -94,7 +94,7 @@ Slot props contracts (versioned, additive-only):
   `/plugins/notes/notes/work/my%20ideas.md` land with
   `subPath: "work/my%20ideas.md"`; decode each segment with
   `decodeURIComponent`. Navigate within the panel via
-  `useBbNavigate().toPluginPanel(path, { subPath, replace? })`, passing
+  `usePultNavigate().toPluginPanel(path, { subPath, replace? })`, passing
   unencoded segments (Pult encodes them) — browser back/forward then walks
   panel-internal history (prefer this over hash routing).
   Registration:
@@ -115,7 +115,7 @@ Slot props contracts (versioned, additive-only):
   title. `experimental_hideFromNavigation: true` keeps the panel out of
   navigation (rail, list, More and the arrangement) and the command palette;
   its route still renders with the title bar, App panel and splits, so open
-  it with `useBbNavigate().toPluginPanel(path, { subPath })`, as for a "new
+  it with `usePultNavigate().toPluginPanel(path, { subPath })`, as for a "new
   chat in this workspace" page that should look like a thread.
 
   Pult wraps every plugin page in the same host-owned App panel used by New
@@ -162,7 +162,7 @@ Slot props contracts (versioned, additive-only):
   chrome and resize handle, and in the Top list layout adds a "Back to app"
   row and the panel title. Back to app (Escape) returns to the last app page,
   so call `preventDefault()` on Escape your own UI handles. Navigate with
-  `useBbNavigate()`; on compact screens Pult closes the drawer when the sidebar
+  `usePultNavigate()`; on compact screens Pult closes the drawer when the sidebar
   navigates. Other routes keep their usual sidebar. A throw shows a crash
   notice in the sidebar until `subPath` or the plugin generation changes.
   Experimental: see `docs/api_to_audit.md`.
@@ -263,7 +263,7 @@ experimental_Original }` — draws the sidebar navigation. Registration:
   render your component in a plugin tab instead of the built-in preview —
   this includes links clicked in rendered markdown, the file picker, and
   `pult thread open`. Pass the opener's id as
-  `useBbNavigate().experimental_openFilePreview({ target, location, opener })`
+  `usePultNavigate().experimental_openFilePreview({ target, location, opener })`
   to open one file with it once. `extensions: []` registers an opener no
   extension selects and "Open with" never lists; it shows only files the
   plugin opens with `opener`. `source` is

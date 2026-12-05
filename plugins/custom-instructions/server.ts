@@ -2,7 +2,7 @@ import {
   PluginCliError,
   cliCommand,
   defineCli,
-  type BbPluginApi,
+  type PultPluginApi,
 } from "@pult/plugin-sdk";
 import { z } from "zod";
 
@@ -20,7 +20,7 @@ const JSON_OPTION = {
   description: "Emit machine-readable JSON",
 } as const;
 
-export default async function plugin(pult: BbPluginApi) {
+export default async function plugin(pult: PultPluginApi) {
   const settings = pult.settings.define({
     instructions: {
       type: "string",

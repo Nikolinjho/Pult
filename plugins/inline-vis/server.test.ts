@@ -1,4 +1,4 @@
-import { experimental_BbHttpError } from "@pult/plugin-sdk";
+import { experimental_PultHttpError } from "@pult/plugin-sdk";
 import { posix as path } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createFakePluginHost } from "@pult/plugin-sdk/testing";
@@ -482,7 +482,7 @@ describe("preparePreview rpc", () => {
       threads: { get: () => threadWithEnv() },
       files: {
         read: () => {
-          throw new experimental_BbHttpError({
+          throw new experimental_PultHttpError({
             status: 404,
             code: null,
             message: "not found",

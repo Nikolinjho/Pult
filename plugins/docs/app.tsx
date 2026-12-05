@@ -16,7 +16,7 @@ import {
   experimental_copyToClipboard,
   experimental_useRpcMutation as useRpcMutation,
   experimental_useRpcQuery as useRpcQuery,
-  useBbNavigate,
+  usePultNavigate,
   useComposer,
   useRpc,
   type PluginFileOpenerProps,
@@ -465,7 +465,7 @@ function TiptapEditor(props: {
   disabled?: boolean;
   active?: boolean;
 }) {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
   const {
@@ -1057,7 +1057,7 @@ function InlineDocument({
     (state.loaded ? documentHeading(state.draft) : null) ?? document.title;
   const rpc = useRpc<typeof docsRpcContract>();
   const composer = useComposer();
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const [asking, setAsking] = useState(false);
   const [askError, setAskError] = useState<string | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -1308,7 +1308,7 @@ function InlineDocument({
 }
 
 function DocsDirectiveCard({ attributes }: PluginMessageDirectiveProps) {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const panel = experimental_useAppPanel();
   const document = parseDocumentRef(attributes);
   if (!document) {
@@ -1400,7 +1400,7 @@ function HtmlPreview({
 
 function DocumentPicker() {
   const [subPath, setSubPath] = useState("");
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const panel = experimental_useAppPanel();
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-4">
@@ -1436,7 +1436,7 @@ function DocumentPicker() {
 
 function DocumentPanel({ params }: ExperimentalThreadActionTabProps) {
   const document = parseDocumentRef(params);
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   if (!document) return <DocumentPicker />;
   if (!/\.html?$/i.test(document.path))
     return <InlineDocument document={document} panel />;
@@ -1631,7 +1631,7 @@ function NoteSwitcher({
 }
 
 function DocsFileOpener({ path: filePath, source }: PluginFileOpenerProps) {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const liveFileTarget = useMemo<ExperimentalLiveFileTarget | null>(() => {
     switch (source.kind) {
       case "workspace":
@@ -2284,7 +2284,7 @@ function NotesWorkspace({
   navigationOnly: boolean;
   onNavigate?(subPath: string, replace?: boolean): void;
 }) {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const createNoteMutation = useRpcMutation({
     contract: docsRpcContract,
     method: "createNote",

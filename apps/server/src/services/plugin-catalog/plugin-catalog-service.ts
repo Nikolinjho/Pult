@@ -168,6 +168,8 @@ interface ReservedCollectionIndex {
   >;
 }
 
+type CuratedManifestUrls = ReturnType<typeof curatedMarketplaceManifestUrls>;
+
 export function createPluginCatalogService(deps: {
   db: DbConnection;
   appVersion: string;
@@ -185,9 +187,10 @@ export function createPluginCatalogService(deps: {
 }): PluginCatalogService {
   const bundledPlugins =
     deps.bundledPlugins ?? listBundledPluginRegistrations();
-  const curatedManifestUrls = curatedMarketplaceManifestUrls(
-    deps.marketplaceUrl,
-  );
+  const curatedManifestUrls =
+    deps.marketplaceUrl === ""
+      ? null
+      : curatedMarketplaceManifestUrls(deps.marketplaceUrl);
   const fetchMarketplace = deps.fetch ?? publicMarketplaceFetch;
   const stagingDir = join(deps.dataDir, "marketplaces", "staging");
   let stagingReady: Promise<void> | null = null;
@@ -204,7 +207,9 @@ export function createPluginCatalogService(deps: {
   }
 
   seedBundledMarketplace(Date.now());
-  if (!deps.bundledOnly) seedCuratedMarketplace();
+  if (!deps.bundledOnly && curatedManifestUrls !== null) {
+    seedCuratedMarketplace(curatedManifestUrls);
+  }
   let reservedCollections = buildReservedCollectionIndex();
 
   const withLock = createKeyedLock<string>();
@@ -231,7 +236,9 @@ export function createPluginCatalogService(deps: {
     });
   }
 
-  function seedCuratedMarketplace(): void {
+  function seedCuratedMarketplace(
+    curatedManifestUrls: CuratedManifestUrls,
+  ): void {
     const existing = getPluginMarketplace(
       deps.db,
       CURATED_PLUGIN_MARKETPLACE_NAME,
@@ -291,8 +298,15 @@ export function createPluginCatalogService(deps: {
     });
   }
 
+  function isHiddenMarketplace(name: string): boolean {
+    return deps.bundledOnly === true
+      ? name !== BUNDLED_MARKETPLACE_NAME
+      : curatedManifestUrls === null &&
+          name === CURATED_PLUGIN_MARKETPLACE_NAME;
+  }
+
   function requireRow(name: string): PluginMarketplaceRow {
-    if (deps.bundledOnly && name !== BUNDLED_MARKETPLACE_NAME) {
+    if (isHiddenMarketplace(name)) {
       throw new Error(`unknown marketplace "${name}"`);
     }
     const row = getPluginMarketplace(deps.db, name);
@@ -311,9 +325,7 @@ export function createPluginCatalogService(deps: {
 
   function orderedMarketplaces(): PluginMarketplaceRow[] {
     return listPluginMarketplaces(deps.db)
-      .filter(
-        (row) => !deps.bundledOnly || row.name === BUNDLED_MARKETPLACE_NAME,
-      )
+      .filter((row) => !isHiddenMarketplace(row.name))
       .sort((left, right) => {
         const rankDifference =
           marketplaceRank(left.name) - marketplaceRank(right.name);
@@ -626,7 +638,7 @@ export function createPluginCatalogService(deps: {
     }
     try {
       const stats = await fetchMarketplaceStats({
-        manifestUrl: curatedManifestUrls.fallback ?? row.manifestUrl,
+        manifestUrl: curatedManifestUrls?.fallback ?? row.manifestUrl,
         fetch: fetchMarketplace,
       });
       return stats === null ? null : JSON.stringify(stats);
@@ -663,6 +675,7 @@ export function createPluginCatalogService(deps: {
       ...(deps.warn === undefined ? {} : { warn: deps.warn }),
       ...(row.name === CURATED_PLUGIN_MARKETPLACE_NAME &&
       row.sourceKind === "https" &&
+      curatedManifestUrls !== null &&
       curatedManifestUrls.fallback !== null
         ? { fallbackManifestUrl: curatedManifestUrls.fallback }
         : {}),

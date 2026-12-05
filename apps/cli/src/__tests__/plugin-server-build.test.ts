@@ -31,10 +31,10 @@ const FIXTURE_PACKAGE_JSON = JSON.stringify(
 
 const FIXTURE_LIB_TS = `export const greeting = "PREBUILT_LIB_MARKER";\n`;
 const FIXTURE_SERVER_TS = `
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { greeting } from "./lib.ts";
 
-export default function plugin(pult: BbPluginApi): void {
+export default function plugin(pult: PultPluginApi): void {
   pult.log.info(greeting);
 }
 `;

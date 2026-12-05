@@ -91,7 +91,7 @@ export const RELEASE_META: Record<string, ReleaseMeta> = {
   },
   "0.0.30": {
     date: "July 14, 2026",
-    headline: "Multi-machine workflows and Pult Connect",
+    headline: "Multi-machine workflows and cloud relay",
   },
   "0.0.29": {
     date: "July 9, 2026",

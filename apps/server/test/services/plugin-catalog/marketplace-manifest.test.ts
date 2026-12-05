@@ -17,8 +17,8 @@ import {
   type MarketplaceEntry,
 } from "../../../src/services/plugin-catalog/marketplace-manifest.js";
 
-const MANIFEST_URL = "https://getbb.app/marketplace/v1/marketplace.json";
-const MANIFEST_V2_URL = "https://getbb.app/marketplace/v2/marketplace.json";
+const MANIFEST_URL = "https://relay.example.test/marketplace/v1/marketplace.json";
+const MANIFEST_V2_URL = "https://relay.example.test/marketplace/v2/marketplace.json";
 
 const publishedSchemaShape = z.object({
   $defs: z.object({
@@ -66,7 +66,7 @@ function entry(overrides: Record<string, unknown> = {}): unknown {
 function manifest(plugins: unknown[]): unknown {
   return {
     schemaVersion: 1,
-    name: "bb-community",
+    name: "pult-community",
     displayName: "Pult Community",
     plugins,
   };
@@ -78,7 +78,7 @@ function manifestV2(
 ): unknown {
   return {
     schemaVersion: 2,
-    name: "bb-community",
+    name: "pult-community",
     displayName: "Pult Community",
     plugins,
     ...overrides,
@@ -174,7 +174,7 @@ describe("marketplace manifest schema", () => {
           manifestUrl: MANIFEST_V2_URL,
         }),
       ).toEqual([
-        "https://getbb.app/marketplace/v2/screenshots/widgets/widgets.png",
+        "https://relay.example.test/marketplace/v2/screenshots/widgets/widgets.png",
       ]);
     });
 
@@ -348,7 +348,7 @@ describe("marketplace manifest schema", () => {
         ),
       ).toEqual({
         kind: "remote",
-        url: "https://getbb.app/marketplace/v1/icons/widgets.svg",
+        url: "https://relay.example.test/marketplace/v1/icons/widgets.svg",
       });
       expect(
         resolveEntryIcon(firstEntry([entry()]), {
@@ -684,8 +684,8 @@ describe("marketplace manifest schema", () => {
     it("refuses an entry that declares engine ranges", () => {
       for (const engines of [
         { pult: ">=1.0.0" },
-        { bbPluginSdk: "^0.5.0" },
-        { pult: ">=1.0.0", bbPluginSdk: "^0.5.0" },
+        { pultPluginSdk: "^0.5.0" },
+        { pult: ">=1.0.0", pultPluginSdk: "^0.5.0" },
       ]) {
         expect(() => parse([entry({ engines })])).toThrow(/engines/u);
       }

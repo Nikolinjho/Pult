@@ -53,7 +53,7 @@ existing sockets and workers keep their startup configuration.
 
 Built-in proxy support requires Node 22.21+ or 24.5+ (or Node 26); on older
 supported Node releases the launcher omits `--use-env-proxy`. The daemon's
-server WebSocket and Pult connect tunnel use Node's global agents, so they follow
+server WebSocket and cloud relay tunnel use Node's global agents, so they follow
 the same proxy and `NO_PROXY` settings. Libraries that create their own agents
 or sockets can still bypass Node's global proxy support; these launch defaults
 do not configure those libraries or the OS proxy settings.
@@ -254,7 +254,7 @@ change the host-daemon protocol.
 | -------------------------------- | ---------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PULT_APP_URL`                   | `pult-app config`                                    | Optional for remote use | Human-facing app URL used for generated links, allowed browser origins, and the allowed DNS hostname for requests. Leave empty for local-only use. Live when set with `pult-app config`.                                                                                                                                            |
 | `PULT_EXTERNAL_URL`              | `pult-app env`, or environment                       | Startup-only            | Internet-facing HTTPS base URL for generated public links; the fallback for `machineServerUrl`.                                                                                                                                                                                                                                     |
-| `PULT_MARKETPLACE_URL`           | `pult-app env`, or environment                       | Startup-only testing    | Manifest URL of the reserved `pult-community` marketplace. Default `https://getbb.app/marketplace/v2/marketplace.json` (falls back to v1 on 404); a custom URL is requested without fallback. Changes only `pult-community`.                                                                                                        |
+| `PULT_MARKETPLACE_URL`           | `pult-app env`, or environment                       | Startup-only testing    | Manifest URL of the reserved `pult-community` marketplace. Empty by default: Pult then lists only its bundled catalog and marketplaces you add. Changes only `pult-community`.                                                                                                        |
 | `PULT_SERVER_URL`                | `pult-app config`                                    | Remote CLI/host use     | Server targeted by the standalone `pult` CLI and `host-daemon` commands on this machine. Without it the CLI targets the running app recorded in `<data dir>/pult-app-runtime.json`, then `http://127.0.0.1:38986` under the desktop app or `http://127.0.0.1:38886` otherwise. It does not change where `npx pult-app` binds.       |
 | `PULT_SERVER_BIND_HOST`          | `pult-app env`, environment, or `--server-bind-host` | Startup-only            | Server listener host: `127.0.0.1` (default) or `0.0.0.0`. Not a `pult-app config` key. See [Startup Flags](#startup-flags).                                                                                                                                                                                                         |
 | `PULT_SERVER_PORT`               | `pult-app env`, environment, or `--server-port`      | Startup-only            | HTTP listener port. Defaults to `38886`.                                                                                                                                                                                                                                                                                            |
@@ -275,8 +275,7 @@ up), or the hostname in `PULT_APP_URL`. For a custom DNS name or
 reverse proxy, set `PULT_APP_URL` (for example `https://pult.example.com`) before
 connecting, including from the CLI or SDK; a matching `Host`/`Origin` or
 `X-Forwarded-Host` cannot authorize an unconfigured name. A proxy can preserve
-the configured host or forward to localhost. Pult connect needs no additional
-configuration.
+the configured host or forward to localhost.
 
 ## General settings
 
@@ -386,12 +385,12 @@ accepted, or failed),
 `plugin_creation_started` (no properties; sent when you choose New plugin in
 the app or run `pult plugin new`, so it records intent, not a finished plugin),
 and `release_notes_opened` from Settings → Updates (`view` `inline` when the
-notes open under the Pult row, `web` for the full notes on getbb.app).
+notes open under the Pult row, `web` for the full notes on the web).
 `onboarding_operation` records setup-guide work by `operation`: `import`
 (selected repos imported together, or one folder added through "Add a folder
 that isn't listed", with `item_count` 1), `remote_access` (`started` when
-getbb.app sign-in starts, a pairing code is submitted, or Turn on is pressed,
-not when the Pult connect panel is merely opened), and `add_machine` (`started`
+cloud relay sign-in starts, a pairing code is submitted, or Turn on is pressed,
+not when the cloud relay panel is merely opened), and `add_machine` (`started`
 when the machine setup command is shown). Continue on the projects
 step counts as completed only when a project was selected or added during the
 guide (by either route), and Continue on the plugins step only when a featured
@@ -425,7 +424,7 @@ fails. Every `failed` outcome except `remote_access` adds `failure_reason`:
 `load`), `host_unavailable`, `timed_out`,
 `not_found`, `permission`, `command_failed` (the agent install command, plugin
 install job, or new machine's setup ran and failed), or `other`. A failed
-`remote_access` adds `failure_stage`: `sign_in` (getbb.app sign-in couldn't
+`remote_access` adds `failure_stage`: `sign_in` (cloud relay sign-in couldn't
 start or ended denied, expired, or failed), `pairing` (a pairing code was
 rejected), or `turn_on` (turning remote access on failed); a retry after a
 failure records a new `started`. A failed `sign_in` or `pairing` stage also
@@ -548,13 +547,12 @@ voice transcripts come from AI services that plugins register. Each task
 (`thread-title`, `commit-message`, `voice`) is `automatic` (default), `off`,
 or a service id; set it in Settings → AI services or with
 `pult settings ai-services set <task> <value> [--plugin <plugin-id>]` (see
-`pult guide customization`). Automatic tries Pult cloud (the `pult-ai` plugin, for a
-signed-in Pult account) first, then every other registered service supporting
-the task in lexicographic order of plugin id and service id; unavailable
-services and failed requests fall through. A picked service is used alone; if
-it fails, titles fall back to the start of the prompt and commits to
-`pult: automated commit`. `pult ai off|on` turns Pult cloud off and on; see the
-`pult-cloud-ai` skill.
+`pult guide customization`). Automatic tries a plugin with the id `pult-ai`
+first when one is installed (Pult bundles none), then every other registered
+service supporting the task in lexicographic order of plugin id and service id;
+unavailable services and failed requests fall through. A picked service is used
+alone; if it fails, titles fall back to the start of the prompt and commits to
+`pult: automated commit`.
 
 The removed `PULT_INFERENCE`, `PULT_INFERENCE_FALLBACK`, and `PULT_TRANSCRIPTION`
 keys are ignored with a warning in `~/.local/share/pult/config.json`, and `pult-app config set`
@@ -911,7 +909,7 @@ list` prints `shared`. Pult skills and configured shared roots have an empty
 ## Multi-machine
 
 Multi-machine execution lets this server dispatch work to host daemons on
-other machines; it is independent of browser access (Tailscale, Pult connect).
+other machines; it is independent of browser access (Tailscale).
 Add, rename, and remove machines in Settings → Machines; see
 `pult guide machines` for the CLI.
 
@@ -925,8 +923,8 @@ the SDK and CLI, and machine credentials cannot change it. Read it with
 **Machine server access.** `machineServerUrl` (Settings → Machines → Server URL
 reachable by machines; HTTP or HTTPS without embedded credentials) falls back
 to `PULT_EXTERNAL_URL` when unset. `defaultMachineAccess` selects the access
-provider; unset selects the provider of the earliest-installed plugin (Pult
-connect unless it was removed), `tailscale` uses the Tailscale plugin's Serve
+provider; unset selects the provider of the earliest-installed plugin,
+`tailscale` uses the Tailscale plugin's Serve
 address, and `direct` (Manual) uses your own URL.
 An explicit provider must be installed and available. Set them with
 `pult settings general machineServerUrl <url-or-null>` and
@@ -961,8 +959,9 @@ changing them:
 - `serverHeaders`: private request headers from the access provider, passed to
   the daemon and its bundled `pult` CLI through `PULT_SERVER_HEADERS` (a JSON
   string map) for enrollment, HTTP, WebSocket, and proxy requests.
-- `machineCredential` and `connectMachineId`: the legacy Pult connect form;
-  `machineCredential` is sent as the `x-pult-connect-machine` header.
+- `machineCredential` and `connectMachineId`: written only for a machine
+  enrolled through an optional cloud relay; `machineCredential` is sent as the
+  `x-pult-connect-machine` header.
 
 These secret fields are omitted from `pult-app config list`.
 
@@ -1193,7 +1192,7 @@ either way.
 - `pluginUpdates` (on for early adopters) adds a Plugins section to
   Settings → Updates: one row per tracking plugin with an update (installed →
   candidate version and an Update button), Update all for compatible updates,
-  and candidates blocked by `engines.pult` or `engines.bbPluginSdk` with the
+  and candidates blocked by `engines.pult` or `engines.pultPluginSdk` with the
   reason. Opening the page re-checks tracking sources, and the sidebar updates
   badge counts plugin updates. While it is off, the six-hourly background check,
   `pult plugin outdated`, `pult plugin update`, and Settings → Installed plugins
@@ -1310,7 +1309,7 @@ manifest:
 
 ```json
 {
-  "$schema": "https://getbb.app/schemas/plugins.schema.json",
+  "$schema": "urn:pult:schema:plugins:v1",
   "schemaVersion": 1,
   "name": "acme-plugins",
   "plugins": [
@@ -1404,8 +1403,7 @@ Enable it in Settings › Plugins or with `pult plugin enable pult--server-switc
 to add a **Servers** item to the sidebar footer in Pult Desktop and the mobile
 app. It lists the servers the app keeps, with a check on the current one;
 choosing another moves the window to it. **Add server…** opens Pult Desktop's Add Server dialog or the
-mobile app's Settings › Servers › Add, and **Sign in to Pult Connect…** appears
-whenever Pult Desktop's Server menu offers the same sign-in. A web browser keeps
+mobile app's Settings › Servers › Add. A web browser keeps
 no server list, so the item is absent there. Hide it from the footer like any
 other item, or disable the plugin again to remove it.
 
@@ -1642,33 +1640,23 @@ Drop a thread or a selection onto **Archived** to archive it with the same
 confirmation and Undo as the row menu. Drag an archived thread onto **Threads**
 to restore it to the active list.
 
-### Connect and Pult account
+### Optional cloud relay
 
-Remote access makes this server reachable at `https://<handle>.getbb.app` once
-it is signed in to a getbb.app account. The builtin Pult account plugin holds the
-server credential in its plugin KV (in `pult.db`); the builtin connect plugin
-holds the tunnel while the server runs. See the `pult-account` skill for signing
-in and the `share-server-links` skill for `pult connect` and port shares.
+Pult runs locally and has no hosted relay or account. The relay gate
+(`apps/connect`), its account backend (`apps/web`) and the AI gateway
+(`apps/ai-gateway`) stay in the source tree as an option to deploy yourself.
+They have no default domain, and no bundled plugin signs this server in to a
+relay. `PULT_CONNECT_BASE_URL` names a relay origin (a bare `https://` origin,
+or `http://<name>.localhost:<port>` for local development); without it nothing
+connects to a relay. `pnpm dev` sets it to the worktree's local cloud stack.
 
-| Connect setting          | Default | Effect                                                                                                                   |
-| ------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `remoteAccess`           | `true`  | The Remote access switch; `false` closes the tunnel and machine shares without signing out. Also `pult connect off\|on`. |
-| `sendRemoteInstructions` | `true`  | "Tell agents about remote access"; `false` suppresses Connect's remote-use agent message without disabling sharing.      |
-
-`pult plugin disable connect` cuts off all remote access. `--server` and
-`--base-url` on `pult connect` and `pult account login` accept only
-`https://getbb.app` and `https://vibecodethis.site` (plus
-`http://pult.localhost:<port>` in a development build).
-
-Settings → Mobile links the iOS TestFlight and Android APK downloads and pairs
-the Pult mobile app (`pult connect machine-code`, see `pult guide machines`). Mobile
-builds, the optional `GOOGLE_SERVICES_JSON` Firebase config, and publishing
-are documented in [`apps/mobile/README.md`](../apps/mobile/README.md).
+Mobile builds, the optional `GOOGLE_SERVICES_JSON` Firebase config, and
+publishing are documented in [`apps/mobile/README.md`](../apps/mobile/README.md).
 
 The realtime client WebSocket (`/ws`) negotiates `permessage-deflate`, so
 messages of 1 KB or more, such as timeline pushes, are compressed (about 4x for
 timeline JSON). It helps clients that reach the server over a network;
-the Pult connect relay re-frames messages and does not carry it. Terminal
+a cloud relay re-frames messages and does not carry it. Terminal
 (`/ws/terminals/:id`) and host daemon (`/internal/ws`) WebSockets negotiate the
 same compression only when the peer is on another machine: a non-loopback
 address, or a request that arrived through a proxy such as Tailscale Serve
@@ -1737,8 +1725,8 @@ without `PULT_APP_URL`. See the `tailscale` skill.
 
 The bundled MCP server plugin is disabled by default; enable it with
 `pult plugin enable pult--mcp`. It serves a Model Context Protocol endpoint at
-`/mcp` on the Pult connect address and at `/api/v1/plugins/pult--mcp/http/mcp` on
-loopback (`pult mcp status` prints both). Remote apps sign in through the Pult
+`/mcp` on a cloud relay address (when one is set up) and at `/api/v1/plugins/pult--mcp/http/mcp` on
+loopback (`pult mcp status` prints both). Remote apps sign in through the relay
 account, and an approved app can run any `pult` command; `pult mcp clients` lists
 them and `pult mcp revoke <grant-id>` disconnects one. The loopback address needs
 no sign-in and has the same trust as the local `pult` CLI. See the `mcp` skill.
@@ -1777,7 +1765,7 @@ and `--perf-diagnostics` ([Experiments](#experiments)).
 ## Source Development
 
 `pnpm mobile:apk:dev` builds the standalone Android development app, **Pult dev**,
-with orange icons and package `app.getbb.mobile.dev`. Output is
+with orange icons and package `dev.pult.mobile.dev`. Output is
 `apps/mobile/build-output/pult-dev.apk`; append `-- x86_64` for an Intel emulator.
 The build command sets `PULT_MOBILE_VARIANT=dev` for Expo configuration. Direct
 Expo commands accept `PULT_MOBILE_VARIANT=production` (the default) or `dev`;
@@ -1815,12 +1803,9 @@ For source development only, `pnpm dev`, `pnpm start:worktree`,
   migrating data. See [Prepared Worktree
   Restarts](debugging-and-qa.md#prepared-worktree-restarts).
 
-`pnpm dev` injects `PULT_DEV_CONNECT_BASE_URL=http://pult.localhost:<worktree-cloud-port>`
-(`pnpm dev --staging` injects `https://vibecodethis.site`). With
-`NODE_ENV=development`, the Pult account plugin uses it as the sign-in default
-and the connect plugin for its signed-out dashboard link. It is
-launcher-managed, not a `pult-app config` setting, and packaged builds keep
-`https://getbb.app`.
+`pnpm dev` injects `PULT_CONNECT_BASE_URL=http://pult.localhost:<worktree-cloud-port>`,
+the local cloud stack that `pnpm cloud:dev` serves. Packaged builds have no
+default relay address.
 
 `pnpm pult`, `pnpm pult:dev`, and `pnpm reset` wrap `@pult/scripts` and force
 `NODE_ENV` to the intended mode. `pnpm reset` and `pnpm reset:dev` clear

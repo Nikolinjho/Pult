@@ -10,14 +10,14 @@ import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
 import { MarketplacesSettingsSection } from "./MarketplacesSettingsSection";
 
 const OFFICIAL = {
-  name: "bb-community",
+  name: "pult-community",
   displayName: "Pult Community",
   description: null,
   official: true,
   enabled: true,
   canDisable: true,
   sourceKind: "https",
-  source: "https://getbb.app/marketplace/v1/marketplace.json",
+  source: "https://relay.example.test/marketplace/v1/marketplace.json",
   resolvedCommit: null,
   entryCount: 3,
   lastRefreshAt: 1_700_000_000_000,
@@ -204,7 +204,7 @@ describe("MarketplacesSettingsSection", () => {
     });
   });
 
-  it("offers Remove only for marketplaces other than bb-community", async () => {
+  it("offers Remove only for marketplaces other than pult-community", async () => {
     stubFetch([OFFICIAL, ACME]);
     const { wrapper } = createQueryClientTestHarness();
     render(<MarketplacesSettingsSection />, { wrapper });
@@ -240,7 +240,7 @@ describe("MarketplacesSettingsSection", () => {
     });
   });
 
-  it("disables bb-community from its switch and shows a disabled row", async () => {
+  it("disables pult-community from its switch and shows a disabled row", async () => {
     const requests = stubFetch([OFFICIAL]);
     const { wrapper } = createQueryClientTestHarness();
     const { unmount } = render(<MarketplacesSettingsSection />, { wrapper });
@@ -251,7 +251,7 @@ describe("MarketplacesSettingsSection", () => {
     await vi.waitFor(() => {
       const patch = requests.find(
         (request) =>
-          request.url === "/api/v1/marketplaces/bb-community" &&
+          request.url === "/api/v1/marketplaces/pult-community" &&
           request.init?.method === "PATCH",
       );
       expect(JSON.parse(String(patch?.init?.body))).toEqual({

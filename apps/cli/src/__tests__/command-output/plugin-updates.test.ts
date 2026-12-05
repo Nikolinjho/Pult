@@ -172,7 +172,7 @@ describe("pult plugin update commands", () => {
         resolved: "1.2.0",
         integrity: "sha512-test",
         registry: "https://registry.npmjs.org",
-        engines: { pult: ">=0.9", bbPluginSdk: "^0.2.0" },
+        engines: { pult: ">=0.9", pultPluginSdk: "^0.2.0" },
         installedAt: 1_752_300_000_000,
         history: [
           { version: "1.2.0", activatedAt: 1_752_300_000_000 },
@@ -186,7 +186,7 @@ describe("pult plugin update commands", () => {
     const output = collectLogPayloads(vi.mocked(console.log)).join("\n");
     expect(output).toContain("requested: npm:notes@^1");
     expect(output).toContain("resolved: 1.2.0");
-    expect(output).toContain("engines.bbPluginSdk: ^0.2.0");
+    expect(output).toContain("engines.pultPluginSdk: ^0.2.0");
     expect(output).toContain("1.1.0");
   });
 

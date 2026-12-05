@@ -52,7 +52,7 @@ async function writeVendoredPlugin(): Promise<void> {
   await writeManifest({
     name: "pult-plugin-legacy",
     version: "0.1.0",
-    engines: { bbPluginSdk: ">=0.2.0" },
+    engines: { pultPluginSdk: ">=0.2.0" },
     pult: {
       name: "Legacy plugin",
       description: "Legacy SDK layout fixture.",
@@ -140,7 +140,7 @@ describe("pult plugin migrate", () => {
   it("reports an already-migrated plugin without touching it", async () => {
     await writeManifest({
       name: "pult-plugin-modern",
-      engines: { bbPluginSdk: `>=${PLUGIN_SDK_VERSION}` },
+      engines: { pultPluginSdk: `>=${PLUGIN_SDK_VERSION}` },
       pult: { server: "./server.ts" },
       devDependencies: { "@pult/plugin-sdk": PLUGIN_SDK_VERSION },
     });
@@ -170,7 +170,7 @@ describe("pult plugin migrate", () => {
         "@pult/plugin-sdk"
       ],
     ).toBe(PLUGIN_SDK_VERSION);
-    expect((manifest.engines as Record<string, string>).bbPluginSdk).toBe(
+    expect((manifest.engines as Record<string, string>).pultPluginSdk).toBe(
       `>=${PLUGIN_SDK_VERSION}`,
     );
     expect(collectLogPayloads(vi.mocked(console.log)).join("\n")).not.toContain(
@@ -462,7 +462,7 @@ describe("pult plugin types on a package-layout plugin", () => {
   it("repoints an outdated pin to the running host's SDK version", async () => {
     await writeManifest({
       name: "pult-plugin-modern",
-      engines: { bbPluginSdk: ">=0.2.0" },
+      engines: { pultPluginSdk: ">=0.2.0" },
       pult: { server: "./server.ts" },
       devDependencies: { "@pult/plugin-sdk": "0.2.0" },
     });
@@ -475,7 +475,7 @@ describe("pult plugin types on a package-layout plugin", () => {
         "@pult/plugin-sdk"
       ],
     ).toBe(PLUGIN_SDK_VERSION);
-    expect((manifest.engines as Record<string, string>).bbPluginSdk).toBe(
+    expect((manifest.engines as Record<string, string>).pultPluginSdk).toBe(
       ">=0.2.0",
     );
     const logged = collectLogPayloads(vi.mocked(console.log)).join("\n");

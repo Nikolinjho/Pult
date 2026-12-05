@@ -14,7 +14,7 @@ import {
   experimental_useSidebarThreads,
   experimental_usePluginId,
   type ExperimentalSidebarFooterDisclosureProps,
-  useBbContext,
+  usePultContext,
   useRealtime,
 } from "@pult/plugin-sdk/app";
 import { Icon } from "@/components/ui/icon";
@@ -977,7 +977,7 @@ function ProviderUsageStatus(props: ExperimentalSidebarFooterDisclosureProps) {
     getLimitNotice,
     getLimitNotice,
   );
-  const { threadId } = useBbContext();
+  const { threadId } = usePultContext();
   const sidebarThreads = experimental_useSidebarThreads();
   const threadMachineId = useMemo(
     () =>

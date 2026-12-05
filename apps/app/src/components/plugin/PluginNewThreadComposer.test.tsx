@@ -333,16 +333,16 @@ vi.mock("@/hooks/queries/system-queries", () => ({
         providers: [
           {
             id: "connect",
-            displayName: "Pult connect",
-            description: "Use a private getbb.app address.",
+            displayName: "Cloud relay",
+            description: "Use a private relay.example.test address.",
             pluginId: "connect",
             availability: mocks.serverAccessReady
-              ? { status: "available", serverUrl: "https://sawyer.getbb.app" }
-              : { status: "setup-required", message: "Pair with Pult connect" },
+              ? { status: "available", serverUrl: "https://sawyer.relay.example.test" }
+              : { status: "setup-required", message: "Pair with cloud relay" },
           },
         ],
         defaultProviderId: "connect",
-        effectiveUrl: "https://sawyer.getbb.app",
+        effectiveUrl: "https://sawyer.relay.example.test",
         urlSource: null,
       },
     },
@@ -2763,7 +2763,7 @@ describe("NewThreadComposer environment providers", () => {
         null,
       );
     });
-    await screen.findByText("Pair with Pult connect");
+    await screen.findByText("Pair with cloud relay");
     expect(latestPromptBoxProps().disabled).toBe(true);
     mocks.serverAccessReady = true;
     rendered.rerender(
@@ -2777,7 +2777,7 @@ describe("NewThreadComposer environment providers", () => {
       </MemoryRouter>,
     );
     await waitFor(() =>
-      expect(screen.queryByText("Pair with Pult connect")).toBeNull(),
+      expect(screen.queryByText("Pair with cloud relay")).toBeNull(),
     );
     expect(latestPromptBoxProps().disabled).toBe(false);
     mocks.serverAccessReady = false;
@@ -2791,7 +2791,7 @@ describe("NewThreadComposer environment providers", () => {
         />
       </MemoryRouter>,
     );
-    await screen.findByText("Pair with Pult connect");
+    await screen.findByText("Pair with cloud relay");
     expect(latestPromptBoxProps().disabled).toBe(true);
   });
 

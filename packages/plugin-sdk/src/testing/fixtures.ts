@@ -1,16 +1,16 @@
 import type {
-  BbNavigate,
-  BbPluginApi,
+  PultNavigate,
+  PultPluginApi,
   ExperimentalPanelController,
   ExperimentalPluginActionContext,
-  PluginBrowserBbSdk,
+  PluginBrowserPultSdk,
   MessageDispatchHookContext,
   PluginAgentConfigurationContext,
   PluginThreadEventPayloads,
 } from "@pult/plugin-sdk";
 
 type HostResponse = Awaited<
-  ReturnType<BbPluginApi["sdk"]["hosts"]["list"]>
+  ReturnType<PultPluginApi["sdk"]["hosts"]["list"]>
 >[number];
 type ThreadResponse = PluginThreadEventPayloads["thread.created"]["thread"];
 type QueueEntry = PluginThreadEventPayloads["message.queued"]["entry"];
@@ -420,7 +420,7 @@ export function makeActionContext(
   const record = (member: string, args: unknown[]) => {
     calls.push({ member, args });
   };
-  const navigate = new Proxy({} as BbNavigate, {
+  const navigate = new Proxy({} as PultNavigate, {
     get:
       (_target, method) =>
       (...args: unknown[]) => {
@@ -428,7 +428,7 @@ export function makeActionContext(
         return false;
       },
   });
-  const sdk = new Proxy({} as PluginBrowserBbSdk, {
+  const sdk = new Proxy({} as PluginBrowserPultSdk, {
     get: (_target, area) =>
       new Proxy(
         {},

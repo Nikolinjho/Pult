@@ -26,7 +26,7 @@ export function createConnectHold(args: CreateConnectHoldArgs): PluginLoadHold {
       } catch (error) {
         args.logger.warn(
           { err: error },
-          "Could not read server-connect-hold.json, so Pult connect and Pult account stay off",
+          "Could not read server-connect-hold.json, so cloud relay and Pult account stay off",
         );
         return true;
       }

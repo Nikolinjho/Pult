@@ -1,4 +1,4 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 import { pullRequestSchema, type PullRequest } from "./contract.js";
 
@@ -27,7 +27,7 @@ const linkRow = z.object({
   discovered_at: z.number(),
 });
 
-export function createPullRequestPersistence(storage: BbPluginApi["storage"]) {
+export function createPullRequestPersistence(storage: PultPluginApi["storage"]) {
   if (!PERSISTENCE_ENABLED)
     return {
       snapshots: () => [],

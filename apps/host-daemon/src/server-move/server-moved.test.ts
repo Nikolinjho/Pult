@@ -27,7 +27,7 @@ describe("ServerMoveService.handleServerMoved", () => {
       join(fixture.dataDir, "config.json"),
       JSON.stringify({
         serverUrl: "http://old-server:38886",
-        machineCredential: "bbcm_old",
+        machineCredential: "pultcm_old",
         connectMachineId: "machine-1",
       }),
     );
@@ -39,7 +39,7 @@ describe("ServerMoveService.handleServerMoved", () => {
     const notice = {
       source: "message" as const,
       serverUrl: "https://studio.example.test/",
-      headers: { "x-bb-connect-machine": "bbcm_new" },
+      headers: { "x-pult-connect-machine": "pultcm_new" },
     };
 
     await fixture.service.handleServerMoved(notice);
@@ -47,7 +47,7 @@ describe("ServerMoveService.handleServerMoved", () => {
 
     expect(await readJson(join(fixture.dataDir, "config.json"))).toEqual({
       serverUrl: "https://studio.example.test",
-      serverHeaders: { "x-bb-connect-machine": "bbcm_new" },
+      serverHeaders: { "x-pult-connect-machine": "pultcm_new" },
     });
     expect(await readFile(unitPath, "utf8")).toContain(
       '"--server-url" "https://studio.example.test"',
@@ -59,7 +59,7 @@ describe("ServerMoveService.handleServerMoved", () => {
         "--user",
         "restart",
         "--no-block",
-        "bb-host-daemon-old-server-studio.service",
+        "pult-host-daemon-old-server-studio.service",
       ],
     ]);
     expect(fixture.shutdownRequests).toEqual([]);
@@ -70,8 +70,8 @@ describe("ServerMoveService.handleServerMoved", () => {
       serverUrl: "http://127.0.0.1:38886",
     });
     const machineConfig = {
-      serverHeaders: { "x-bb-connect-machine": "bbcm_machine" },
-      machineCredential: "bbcm_machine",
+      serverHeaders: { "x-pult-connect-machine": "pultcm_machine" },
+      machineCredential: "pultcm_machine",
       connectMachineId: "machine-1",
     };
     await writeFile(

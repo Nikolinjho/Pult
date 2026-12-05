@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type {
-  BbPluginApi,
+  PultPluginApi,
   ExperimentalPluginRpcCaller,
   PluginThreadEventPayloads,
 } from "@pult/plugin-sdk";
@@ -201,7 +201,7 @@ export interface DeliverySettings {
 }
 
 export interface CreatePushSenderArgs {
-  pult: BbPluginApi;
+  pult: PultPluginApi;
   subscriptions: PushSubscriptionStore;
   getExpoPushUrl(): Promise<string>;
   getNotificationLevel(thread: {

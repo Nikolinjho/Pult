@@ -313,7 +313,7 @@ describe("third-party marketplaces", () => {
       ).toBeUndefined();
       expect(catalog.listMarketplaces().map((row) => row.name)).toEqual([
         "pult-official",
-        "bb-community",
+        "pult-community",
       ]);
 
       const readded = await catalog.addMarketplace({
@@ -402,7 +402,7 @@ describe("third-party marketplaces", () => {
           .map((marketplace) => [marketplace.name, marketplace.subdirectory]),
       ).toEqual([
         ["pult-official", null],
-        ["bb-community", null],
+        ["pult-community", null],
         ["acme-plugins", "tools/pult"],
       ]);
     });
@@ -561,7 +561,7 @@ describe("third-party marketplaces", () => {
     const catalog = service({
       fetch: marketplaceFetch({
         [ACME_URL]: manifest("acme-plugins", [entry()]),
-        "https://impostor.test/marketplace.json": manifest("bb-community", [
+        "https://impostor.test/marketplace.json": manifest("pult-community", [
           entry(),
         ]),
         "https://official-impostor.test/marketplace.json": manifest(
@@ -586,14 +586,14 @@ describe("third-party marketplaces", () => {
         source: "https://impostor.test/marketplace.json",
         subdirectory: null,
       }),
-    ).rejects.toThrow(/"bb-community" is reserved/);
+    ).rejects.toThrow(/"pult-community" is reserved/);
     await expect(
       catalog.addMarketplace({
         source: "https://official-impostor.test/marketplace.json",
         subdirectory: null,
       }),
     ).rejects.toThrow(/"pult-official" is reserved/);
-    await expect(catalog.removeMarketplace("bb-community")).rejects.toThrow(
+    await expect(catalog.removeMarketplace("pult-community")).rejects.toThrow(
       /cannot be removed/,
     );
     await expect(catalog.removeMarketplace("pult-official")).rejects.toThrow(
@@ -601,7 +601,7 @@ describe("third-party marketplaces", () => {
     );
     expect(catalog.listMarketplaces().map((row) => row.name)).toEqual([
       "pult-official",
-      "bb-community",
+      "pult-community",
       "acme-plugins",
     ]);
   });
@@ -609,7 +609,7 @@ describe("third-party marketplaces", () => {
   it("refuses an ambiguous bare install and installs the qualified one", async () => {
     const catalog = service({
       fetch: marketplaceFetch({
-        [OFFICIAL_URL]: manifest("bb-community", [
+        [OFFICIAL_URL]: manifest("pult-community", [
           entry({
             id: "notes",
             displayName: "Official Notes",
@@ -626,9 +626,9 @@ describe("third-party marketplaces", () => {
 
     expect(
       (await catalog.search("notes")).map((result) => result.marketplace),
-    ).toEqual(["bb-community", "acme-plugins"]);
+    ).toEqual(["pult-community", "acme-plugins"]);
     await expect(catalog.install({ entryId: "notes" })).rejects.toThrow(
-      "notes@bb-community, notes@acme-plugins",
+      "notes@pult-community, notes@acme-plugins",
     );
     expect(installedCatalogEntries).toEqual([]);
 
@@ -660,7 +660,7 @@ describe("third-party marketplaces", () => {
   it("lists one plugin for entries that share an id and source across marketplaces", async () => {
     const catalog = service({
       fetch: marketplaceFetch({
-        [OFFICIAL_URL]: manifest("bb-community", [
+        [OFFICIAL_URL]: manifest("pult-community", [
           entry({
             source: {
               git: {
@@ -691,13 +691,13 @@ describe("third-party marketplaces", () => {
     const [only, ...rest] = await catalog.search("acme plugins");
     expect(rest).toEqual([]);
     expect(only).toMatchObject({
-      marketplace: "bb-community",
+      marketplace: "pult-community",
       displayName: "Acme Notes",
       installed: false,
       conflictingInstallSource: null,
       listings: [
         {
-          marketplace: "bb-community",
+          marketplace: "pult-community",
           entryId: "notes",
           official: true,
           source:
@@ -753,7 +753,7 @@ describe("third-party marketplaces", () => {
         installed: true,
         conflictingInstallSource: null,
         listings: [
-          { marketplace: "bb-community" },
+          { marketplace: "pult-community" },
           { marketplace: "acme-plugins" },
         ],
       },
@@ -764,7 +764,7 @@ describe("third-party marketplaces", () => {
     );
     expect(installedCatalogEntries).toMatchObject([
       {
-        marketplace: "bb-community",
+        marketplace: "pult-community",
         source: "git:https://github.com/acme/plugins.git@semver:^1.0.0",
         selection: { kind: "subdirectory", path: "notes" },
       },
@@ -790,7 +790,7 @@ describe("third-party marketplaces", () => {
           detail: "no registry in this test",
         }),
       },
-      fetch: marketplaceFetch({ [OFFICIAL_URL]: manifest("bb-community", []) }),
+      fetch: marketplaceFetch({ [OFFICIAL_URL]: manifest("pult-community", []) }),
     });
 
     await expect(
@@ -804,7 +804,7 @@ describe("third-party marketplaces", () => {
   it("installs a single marketplace match from a bare entry id", async () => {
     const catalog = service({
       fetch: marketplaceFetch({
-        [OFFICIAL_URL]: manifest("bb-community", []),
+        [OFFICIAL_URL]: manifest("pult-community", []),
         [ACME_URL]: manifest("acme-plugins", [
           entry({ source: { npm: { package: "pult-plugin-notes" } } }),
         ]),
@@ -926,7 +926,7 @@ describe("third-party marketplaces", () => {
     const catalog = service({
       fetch: marketplaceFetch(
         {
-          [OFFICIAL_URL]: manifest("bb-community", [
+          [OFFICIAL_URL]: manifest("pult-community", [
             entry({
               id: "official-notes",
               icon: { url: "https://marketplace.test/marketplace/v1/a.svg" },
@@ -947,13 +947,13 @@ describe("third-party marketplaces", () => {
 
     const official = getPluginMarketplaceIcon(
       db,
-      "bb-community",
+      "pult-community",
       "official-notes",
     );
     const acme = getPluginMarketplaceIcon(db, "acme-plugins", "notes");
     expect(official?.contentHash).not.toBe(acme?.contentHash);
     expect(
-      getPluginMarketplaceIcon(db, "bb-community", "notes"),
+      getPluginMarketplaceIcon(db, "pult-community", "notes"),
     ).toBeUndefined();
     expect(
       getPluginMarketplaceIcon(db, "acme-plugins", "official-notes"),
@@ -961,7 +961,7 @@ describe("third-party marketplaces", () => {
 
     await catalog.removeMarketplace("acme-plugins");
     expect(
-      getPluginMarketplaceIcon(db, "bb-community", "official-notes"),
+      getPluginMarketplaceIcon(db, "pult-community", "official-notes"),
     ).toBeDefined();
     expect(
       getPluginMarketplaceIcon(db, "acme-plugins", "notes"),
@@ -971,7 +971,7 @@ describe("third-party marketplaces", () => {
   it("stops reading, listing, and installing from a disabled marketplace", async () => {
     const fetched: string[] = [];
     const documents = marketplaceFetch({
-      [OFFICIAL_URL]: manifest("bb-community", [
+      [OFFICIAL_URL]: manifest("pult-community", [
         entry({ id: "official-notes" }),
       ]),
       [ACME_URL]: manifest("acme-plugins", [
@@ -991,8 +991,8 @@ describe("third-party marketplaces", () => {
       catalog.setMarketplaceEnabled("pult-official", false),
     ).rejects.toThrow("cannot be disabled");
     expect(
-      await catalog.setMarketplaceEnabled("bb-community", false),
-    ).toMatchObject({ name: "bb-community", enabled: false, canDisable: true });
+      await catalog.setMarketplaceEnabled("pult-community", false),
+    ).toMatchObject({ name: "pult-community", enabled: false, canDisable: true });
     await catalog.setMarketplaceEnabled("acme-plugins", false);
     fetched.length = 0;
 
@@ -1002,8 +1002,8 @@ describe("third-party marketplaces", () => {
       (await catalog.refreshMarketplaces()).map((result) => result.name),
     ).toEqual(["pult-official"]);
     await expect(
-      catalog.refreshMarketplaces({ name: "bb-community" }),
-    ).rejects.toThrow('marketplace "bb-community" is disabled');
+      catalog.refreshMarketplaces({ name: "pult-community" }),
+    ).rejects.toThrow('marketplace "pult-community" is disabled');
     await expect(
       catalog.install({ entryId: "notes", marketplace: "acme-plugins" }),
     ).rejects.toThrow('marketplace "acme-plugins" is disabled');
@@ -1018,7 +1018,7 @@ describe("third-party marketplaces", () => {
       catalog.listMarketplaces().map((row) => [row.name, row.enabled]),
     ).toEqual([
       ["pult-official", true],
-      ["bb-community", false],
+      ["pult-community", false],
       ["acme-plugins", false],
     ]);
 
@@ -1029,7 +1029,7 @@ describe("third-party marketplaces", () => {
     ]);
   });
 
-  it("leaves bb-community serving when a third-party refresh fails", async () => {
+  it("leaves pult-community serving when a third-party refresh fails", async () => {
     const warnings: string[] = [];
     let acmeFails = false;
     const catalog = service({
@@ -1037,7 +1037,7 @@ describe("third-party marketplaces", () => {
       fetch: async (url) => {
         if (url === OFFICIAL_URL) {
           return Response.json(
-            manifest("bb-community", [entry({ id: "official-notes" })]),
+            manifest("pult-community", [entry({ id: "official-notes" })]),
           );
         }
         if (url === ACME_URL) {
@@ -1054,7 +1054,7 @@ describe("third-party marketplaces", () => {
     const results = await catalog.refreshMarketplaces({ attemptedAt: 2_000 });
     expect(results).toMatchObject([
       { name: "pult-official", ok: true },
-      { name: "bb-community", ok: true },
+      { name: "pult-community", ok: true },
       { name: "acme-plugins", ok: false },
     ]);
     expect(results[2]?.error).toContain("503");
@@ -1066,7 +1066,7 @@ describe("third-party marketplaces", () => {
       lastError: null,
     });
     expect(marketplaces[1]).toMatchObject({
-      name: "bb-community",
+      name: "pult-community",
       lastRefreshAt: 2_000,
       lastError: null,
     });
@@ -1085,7 +1085,7 @@ describe("third-party marketplaces", () => {
   it("groups search results by marketplace with the official one first", async () => {
     const catalog = service({
       fetch: marketplaceFetch({
-        [OFFICIAL_URL]: manifest("bb-community", [
+        [OFFICIAL_URL]: manifest("pult-community", [
           entry({ id: "official-notes", tags: ["interface"] }),
         ]),
         [ACME_URL]: manifest("acme-plugins", [
@@ -1105,7 +1105,7 @@ describe("third-party marketplaces", () => {
         result.entryId,
       ]),
     ).toEqual([
-      ["bb-community", "Interface", "official-notes"],
+      ["pult-community", "Interface", "official-notes"],
       ["acme-plugins", "Git Tools", "notes"],
       ["acme-plugins", "Git Tools", "zebra"],
     ]);
@@ -1253,7 +1253,7 @@ describe("third-party marketplaces", () => {
     it("names the official catalog without a network round trip", async () => {
       const catalog = service({
         fetch: marketplaceFetch({
-          [OFFICIAL_URL]: manifest("bb-community", [
+          [OFFICIAL_URL]: manifest("pult-community", [
             entry({
               id: "official-notes",
               source: {
@@ -1271,7 +1271,7 @@ describe("third-party marketplaces", () => {
       const plan = await catalog.installPlan({ entryId: "official-notes" });
       expect(plan).toMatchObject({
         kind: "marketplace",
-        marketplace: "bb-community",
+        marketplace: "pult-community",
         official: true,
         resolvedSource: {
           kind: "git",
@@ -1317,7 +1317,7 @@ describe("third-party marketplaces", () => {
     let resolvedVersion = "1.4.2";
     const catalog = service({
       fetch: marketplaceFetch({
-        [OFFICIAL_URL]: manifest("bb-community", []),
+        [OFFICIAL_URL]: manifest("pult-community", []),
         [ACME_URL]: manifest("acme-plugins", [npmEntry]),
       }),
       resolveNpm: async () => ({
@@ -1385,7 +1385,7 @@ describe("third-party marketplaces", () => {
     let resolveCalls = 0;
     const catalog = service({
       fetch: marketplaceFetch({
-        [OFFICIAL_URL]: manifest("bb-community", []),
+        [OFFICIAL_URL]: manifest("pult-community", []),
         [ACME_URL]: manifest("acme-plugins", [
           entry({
             source: { npm: { package: "pult-plugin-notes", range: "^1.0.0" } },
@@ -1439,7 +1439,7 @@ describe("third-party marketplaces", () => {
   it("refuses a manifest name that later routes cannot address", async () => {
     const catalog = service({
       fetch: marketplaceFetch({
-        [OFFICIAL_URL]: manifest("bb-community", []),
+        [OFFICIAL_URL]: manifest("pult-community", []),
         [ACME_URL]: manifest("a".repeat(65), [entry()]),
       }),
     });

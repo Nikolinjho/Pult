@@ -5,7 +5,7 @@ import {
   presentedNotificationIdsForThread,
 } from "@/data/notifications";
 
-const DISMISS_READ_THREADS_TASK = "bb-dismiss-read-thread-notifications";
+const DISMISS_READ_THREADS_TASK = "pult-dismiss-read-thread-notifications";
 
 async function dismissThread(threadId: string): Promise<number> {
   const presented = await Notifications.getPresentedNotificationsAsync();

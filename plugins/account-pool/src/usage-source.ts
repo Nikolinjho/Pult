@@ -1,4 +1,4 @@
-import { type BbPluginApi } from "@pult/plugin-sdk";
+import { type PultPluginApi } from "@pult/plugin-sdk";
 import type { AccountSummary } from "./contracts.js";
 import type { AccountPoolHub } from "./hub.js";
 import {
@@ -53,7 +53,7 @@ async function subscriptionAccounts(
   return accounts.filter((account) => account.kind === "oauth");
 }
 
-export function registerUsageSource(pult: BbPluginApi, hub: AccountPoolHub) {
+export function registerUsageSource(pult: PultPluginApi, hub: AccountPoolHub) {
   pult.rpc.register(
     usageSourceRpcContract,
     {

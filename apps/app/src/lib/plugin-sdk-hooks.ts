@@ -93,7 +93,7 @@ import {
 export {
   isAutomationEditRoutePath,
   useSdk,
-  useBbNavigate,
+  usePultNavigate,
 } from "./plugin-navigation-hooks";
 export { usePluginCanOpenFileExternally } from "./plugin-file-open-hooks";
 type FetchLike = (

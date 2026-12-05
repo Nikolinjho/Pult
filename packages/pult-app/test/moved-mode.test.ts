@@ -523,7 +523,7 @@ describe("pult-app start after the server moved", () => {
         context: createTestStartContext(),
         delayMilliseconds: (args) => delay.delayMilliseconds(args),
         findMachineService: async () =>
-          "/home/tester/Library/LaunchAgents/app.getbb.host-daemon.test.plist",
+          "/home/tester/Library/LaunchAgents/dev.pult.host-daemon.test.plist",
         isShutdownRequested: () => shutdownRequested,
         movedFile: lock,
         processes,
@@ -551,7 +551,7 @@ describe("pult-app start after the server moved", () => {
     expect(responders.opens).toHaveLength(1);
     expect(responders.closes).toBe(1);
     expect(output).toContain(
-      "A background service runs this computer as a machine (/home/tester/Library/LaunchAgents/app.getbb.host-daemon.test.plist); not starting another host daemon",
+      "A background service runs this computer as a machine (/home/tester/Library/LaunchAgents/dev.pult.host-daemon.test.plist); not starting another host daemon",
     );
   });
 
@@ -755,7 +755,7 @@ describe("pult-app start after the server moved", () => {
     writeFileSync(
       join(dataDir, "config.json"),
       JSON.stringify({
-        serverHeaders: { "x-bb-connect-machine": "bbcm_laptop" },
+        serverHeaders: { "x-pult-connect-machine": "pultcm_laptop" },
         serverUrl: "https://pult.example.com/desk",
       }),
     );
@@ -771,14 +771,14 @@ describe("pult-app start after the server moved", () => {
       PULT_SERVER_URL: "https://pult.example.com/desk",
     });
     expect(JSON.parse(connectLaunch.env.PULT_SERVER_HEADERS ?? "null")).toEqual({
-      "x-bb-connect-machine": "bbcm_laptop",
+      "x-pult-connect-machine": "pultcm_laptop",
     });
     expect(connectLaunch.env.PULT_THREAD_ID).toBeUndefined();
 
     writeFileSync(
       join(dataDir, "config.json"),
       JSON.stringify({
-        serverHeaders: { "x-bb-connect-machine": "bbcm_rotated" },
+        serverHeaders: { "x-pult-connect-machine": "pultcm_rotated" },
         serverUrl: "https://desk.tailnet.example",
       }),
     );
@@ -789,7 +789,7 @@ describe("pult-app start after the server moved", () => {
       "https://desk.tailnet.example",
     );
     expect(JSON.parse(rewrittenLaunch.env.PULT_SERVER_HEADERS ?? "null")).toEqual(
-      { "x-bb-connect-machine": "bbcm_rotated" },
+      { "x-pult-connect-machine": "pultcm_rotated" },
     );
 
     writeFileSync(join(dataDir, "config.json"), JSON.stringify({}));

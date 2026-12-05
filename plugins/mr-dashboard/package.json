@@ -6,7 +6,7 @@
   "description": "Merge requests of your applications in one place, their status on thread rows, and agents that react to pipelines and reviews.",
   "engines": {
     "pult": ">=0.0",
-    "bbPluginSdk": ">=0.6.161"
+    "pultPluginSdk": ">=0.6.161"
   },
   "pult": {
     "name": "MR dashboard",

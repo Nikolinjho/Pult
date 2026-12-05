@@ -10,15 +10,15 @@ describe("parseConnectPairingPayload", () => {
       parseConnectPairingPayload(
         JSON.stringify({
           code: " abcd-efgh ",
-          serverUrl: "https://bee.getbb.app/",
-          apex: "https://getbb.app",
+          serverUrl: "https://bee.relay.example.test/",
+          apex: "https://relay.example.test",
           expiresAt: "2026-08-19T10:00:00Z",
         }),
       ),
     ).toEqual({
       code: "ABCD-EFGH",
-      serverUrl: "https://bee.getbb.app",
-      apexUrl: "https://getbb.app",
+      serverUrl: "https://bee.relay.example.test",
+      apexUrl: "https://relay.example.test",
       expiresAt: Date.UTC(2026, 7, 19, 10),
     });
     expect(
@@ -40,11 +40,11 @@ describe("parseConnectPairingPayload", () => {
   it("reads a pairing URL and a bare code; rejects arbitrary QR contents", () => {
     expect(
       parseConnectPairingPayload(
-        "bb://connect?code=abcd-efgh&serverUrl=https%3A%2F%2Fbee.getbb.app",
+        "pult://connect?code=abcd-efgh&serverUrl=https%3A%2F%2Fbee.relay.example.test",
       ),
     ).toEqual({
       code: "ABCD-EFGH",
-      serverUrl: "https://bee.getbb.app",
+      serverUrl: "https://bee.relay.example.test",
       apexUrl: null,
       expiresAt: null,
     });
@@ -71,8 +71,8 @@ describe("resolveEnrollmentTarget", () => {
     ).toEqual({
       ok: true,
       code: "ABCD-EFGH",
-      apexUrl: "https://getbb.app",
-      serverUrl: "https://bee.getbb.app",
+      apexUrl: "https://relay.example.test",
+      serverUrl: "https://bee.relay.example.test",
     });
     expect(
       resolveEnrollmentTarget({
@@ -103,7 +103,7 @@ describe("resolveEnrollmentTarget", () => {
     ).toEqual({
       ok: true,
       code: "ABCD-EFGH",
-      apexUrl: "https://getbb.app",
+      apexUrl: "https://relay.example.test",
       serverUrl: null,
     });
   });
@@ -133,7 +133,7 @@ describe("resolveEnrollmentTarget", () => {
       resolveEnrollmentTarget({
         code: "ABCD-EFGH",
         server: "bee",
-        apexUrl: "getbb.app",
+        apexUrl: "relay.example.test",
       }),
     ).toMatchObject({ ok: false, field: "apexUrl" });
   });

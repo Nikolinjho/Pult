@@ -4,7 +4,7 @@ import {
   resolvePushTargetProfile,
 } from "./push-notification-target";
 
-const sawyer = { id: "p1", serverUrl: "https://sawyer.getbb.app" };
+const sawyer = { id: "p1", serverUrl: "https://sawyer.relay.example.test" };
 const lan = { id: "p2", serverUrl: "http://192.168.1.20:3000" };
 
 describe("parsePushNotificationData", () => {
@@ -20,24 +20,24 @@ describe("parsePushNotificationData", () => {
     expect(
       parsePushNotificationData({
         threadId: "thr_1",
-        url: "https://sawyer.getbb.app/threads/thr_1",
+        url: "https://sawyer.relay.example.test/threads/thr_1",
         extra: 1,
       }),
     ).toEqual({
       threadId: "thr_1",
       projectId: null,
-      serverUrl: "https://sawyer.getbb.app",
+      serverUrl: "https://sawyer.relay.example.test",
       subscriptionId: null,
     });
     expect(
       parsePushNotificationData({
         threadId: "thr_1",
-        serverUrl: "https://home.example.com/bb/",
+        serverUrl: "https://home.example.com/pult/",
       }),
     ).toEqual({
       threadId: "thr_1",
       projectId: null,
-      serverUrl: "https://home.example.com/bb",
+      serverUrl: "https://home.example.com/pult",
       subscriptionId: null,
     });
   });
@@ -46,12 +46,12 @@ describe("parsePushNotificationData", () => {
     expect(
       parsePushNotificationData({
         kind: "message",
-        serverUrl: "https://sawyer.getbb.app",
+        serverUrl: "https://sawyer.relay.example.test",
       }),
     ).toEqual({
       threadId: null,
       projectId: null,
-      serverUrl: "https://sawyer.getbb.app",
+      serverUrl: "https://sawyer.relay.example.test",
       subscriptionId: null,
     });
   });
@@ -102,12 +102,12 @@ describe("resolvePushTargetProfile", () => {
   it("matches a server hint with a saved path prefix", async () => {
     const prefixed = {
       id: "p3",
-      serverUrl: "https://home.example.com/bb",
+      serverUrl: "https://home.example.com/pult",
     };
     const hasThread = vi.fn(async () => false);
     expect(
       await resolvePushTargetProfile(
-        { ...target, serverUrl: "https://home.example.com/bb" },
+        { ...target, serverUrl: "https://home.example.com/pult" },
         {
           profiles: [sawyer, prefixed],
           activeProfileId: "p1",
@@ -207,7 +207,7 @@ describe("resolvePushTargetProfile", () => {
       await resolvePushTargetProfile(
         {
           ...target,
-          serverUrl: "https://sawyer.getbb.app",
+          serverUrl: "https://sawyer.relay.example.test",
           subscriptionId: "sub-2",
         },
         {

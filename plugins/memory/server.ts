@@ -4,7 +4,7 @@ import {
   PluginCliError,
   cliCommand,
   defineCli,
-  type BbPluginApi,
+  type PultPluginApi,
 } from "@pult/plugin-sdk";
 import { z } from "zod";
 import { isMemoryKind, MEMORY_KINDS, type MemoryKind } from "./memory-kinds.js";
@@ -17,7 +17,7 @@ const TAG_PATTERN = /^[a-z0-9][a-z0-9._-]{0,39}$/;
 
 type MemoryScope = "global" | "project";
 type ReadScope = MemoryScope | "all";
-type PluginDatabase = ReturnType<BbPluginApi["storage"]["database"]>;
+type PluginDatabase = ReturnType<PultPluginApi["storage"]["database"]>;
 
 interface MemoryRecord {
   id: string;
@@ -703,7 +703,7 @@ function jsonOutput(value: unknown): string {
   return JSON.stringify(value, null, 2);
 }
 
-export default async function plugin(pult: BbPluginApi) {
+export default async function plugin(pult: PultPluginApi) {
   const db = pult.storage.database();
   pult.storage.migrate(db, [
     `CREATE TABLE IF NOT EXISTS memories (

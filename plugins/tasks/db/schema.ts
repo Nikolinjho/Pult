@@ -1,6 +1,6 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 
-type PluginDatabase = ReturnType<BbPluginApi["storage"]["database"]>;
+type PluginDatabase = ReturnType<PultPluginApi["storage"]["database"]>;
 
 const MIGRATIONS = [
   `

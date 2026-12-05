@@ -92,7 +92,7 @@ function moveStatus(
     mode: "connect",
     targetHostId: desktop.id,
     targetHostName: desktop.name,
-    serverUrl: "https://me.getbb.app",
+    serverUrl: "https://me.relay.example.test",
     destinationStatusUrl: null,
     startedAt: 1_700_000_000_000,
     finishedAt: null,
@@ -188,7 +188,7 @@ describe("pult server move", () => {
     });
     expect(startMove).not.toHaveBeenCalled();
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
-      "Moving the Pult server to desktop (Pult connect)",
+      "Moving the Pult server to desktop (cloud relay)",
       "Target data directory: /home/me/.pult-machines/laptop",
       "",
       "Warnings",
@@ -510,7 +510,7 @@ describe("pult server move", () => {
     await runCommand(["server", "move", "--to", "desktop", "--yes"], register);
 
     expect(collectLogPayloads(vi.mocked(console.log)).at(-1)).toBe(
-      "The server moved to desktop: https://me.getbb.app",
+      "The server moved to desktop: https://me.relay.example.test",
     );
   });
 
@@ -524,7 +524,7 @@ describe("pult server move", () => {
           code: "server_moved",
           message: "This Pult server moved to desktop",
           details: {
-            serverUrl: "https://me.getbb.app",
+            serverUrl: "https://me.relay.example.test",
             toHostName: "desktop",
             movedAt: 1_700_000_100_000,
           },
@@ -535,7 +535,7 @@ describe("pult server move", () => {
     await runCommand(["server", "move", "--to", "desktop", "--yes"], register);
 
     expect(collectLogPayloads(vi.mocked(console.log)).at(-1)).toBe(
-      "The server moved to desktop: https://me.getbb.app",
+      "The server moved to desktop: https://me.relay.example.test",
     );
   });
 
@@ -566,7 +566,7 @@ describe("pult server move", () => {
       'Error: The server move failed at "Send data to desktop": Download digest mismatch',
     );
     expect(collectLogPayloads(vi.mocked(console.log))).not.toContain(
-      "The server moved to desktop: https://me.getbb.app",
+      "The server moved to desktop: https://me.relay.example.test",
     );
   });
 
@@ -879,7 +879,7 @@ describe("pult server move status and cancel", () => {
     );
     expect(collectLogPayloads(vi.mocked(console.error))).toEqual([
       "The move to desktop wasn't confirmed. Abandoning rolls back the switch and keeps the server on this computer.",
-      "If desktop already took over, two servers will run with the same data and Pult connect credential. Stop the server on desktop first.",
+      "If desktop already took over, two servers will run with the same data and cloud relay credential. Stop the server on desktop first.",
     ]);
   });
 

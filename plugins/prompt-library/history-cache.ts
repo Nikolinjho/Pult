@@ -1,7 +1,7 @@
-import type { BbPluginApi, ComposerDraftReplacement } from "@pult/plugin-sdk";
+import type { PultPluginApi, ComposerDraftReplacement } from "@pult/plugin-sdk";
 import { promptFromHistory, type HistoryEntry } from "./history-prompt.js";
 
-type ListHistory = BbPluginApi["sdk"]["experimental_promptHistory"]["list"];
+type ListHistory = PultPluginApi["sdk"]["experimental_promptHistory"]["list"];
 
 const FULL_PAGE_LIMIT = "1000";
 const NEWER_PAGE_LIMIT = "100";

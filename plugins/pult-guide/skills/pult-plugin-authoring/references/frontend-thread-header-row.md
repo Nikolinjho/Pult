@@ -16,7 +16,7 @@ function SiblingTabs({
   environment,
 }: ExperimentalThreadHeaderRowProps) {
   const { threads } = experimental_useSidebarThreads();
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   if (environment === null) return null;
   const siblings = threads.filter(
     (thread) => thread.environment?.id === environment.id,
@@ -55,7 +55,7 @@ function Breadcrumb({
   projectId,
   environment,
 }: ExperimentalThreadHeaderTitleProps) {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const names = useWorkspaceNames(projectId, environment);
   return (
     <span className="flex min-w-0 items-center gap-1 truncate">

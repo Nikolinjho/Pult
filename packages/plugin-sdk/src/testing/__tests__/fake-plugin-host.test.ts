@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
   PLUGIN_CLI_OUTPUT_MAX_BYTES,
-  type BbPluginApi,
+  type PultPluginApi,
   type PluginAgentConfigurationContext,
 } from "../../backend-contract.js";
 import {
@@ -231,13 +231,13 @@ describe("host control plane", () => {
   it("uses validated current-state replacements and read-only tunnel identity", async () => {
     const { pult, harness } = createFakePluginHost({
       sharedPortTunnelIdentities: {
-        "host-1": { label: "sawyer-air", baseDomain: "getbb.app" },
+        "host-1": { label: "sawyer-air", baseDomain: "relay.example.test" },
       },
     });
 
     await expect(pult.hosts.ensureSharedPortTunnel("host-1")).resolves.toEqual({
       label: "sawyer-air",
-      baseDomain: "getbb.app",
+      baseDomain: "relay.example.test",
     });
     pult.hosts.declareSharedPorts("host-1", [8080, 3000, 8080]);
     pult.hosts.declareSharedPorts("host-2", [4173]);
@@ -343,7 +343,7 @@ describe("storage", () => {
 });
 
 describe("settings", () => {
-  function defineSettings(pult: BbPluginApi) {
+  function defineSettings(pult: PultPluginApi) {
     return pult.settings.define({
       token: { type: "string", label: "Token", secret: true },
       mode: {
@@ -1826,7 +1826,7 @@ describe("realtime and status", () => {
 describe("providers.register", () => {
   function agentDeclaration(
     overrides: Record<string, unknown> = {},
-  ): Parameters<BbPluginApi["providers"]["register"]>[0] {
+  ): Parameters<PultPluginApi["providers"]["register"]>[0] {
     return {
       id: "my-agent",
       displayName: "My Agent",
@@ -1844,7 +1844,7 @@ describe("providers.register", () => {
       },
       composerActions: ["plan"],
       ...overrides,
-    } as Parameters<BbPluginApi["providers"]["register"]>[0];
+    } as Parameters<PultPluginApi["providers"]["register"]>[0];
   }
 
   it("rejects malformed declarations with the shared host policy", () => {

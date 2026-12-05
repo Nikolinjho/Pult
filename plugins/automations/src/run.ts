@@ -1,6 +1,6 @@
 import {
-  experimental_BbHttpError,
-  type BbPluginApi,
+  experimental_PultHttpError,
+  type PultPluginApi,
   type PluginThreadSettledEvent,
 } from "@pult/plugin-sdk";
 import { z } from "zod";
@@ -31,32 +31,32 @@ import type {
 type RunFailureHandler = (error: unknown) => void;
 type AgentThreadsSdk = {
   get(
-    args: Parameters<BbPluginApi["sdk"]["threads"]["get"]>[0],
+    args: Parameters<PultPluginApi["sdk"]["threads"]["get"]>[0],
   ): Promise<unknown>;
   send(
-    args: Parameters<BbPluginApi["sdk"]["threads"]["send"]>[0],
+    args: Parameters<PultPluginApi["sdk"]["threads"]["send"]>[0],
   ): Promise<unknown>;
   spawn(
-    args: Parameters<BbPluginApi["sdk"]["threads"]["spawn"]>[0],
+    args: Parameters<PultPluginApi["sdk"]["threads"]["spawn"]>[0],
   ): Promise<unknown>;
 };
-export type AgentRunApi = Pick<BbPluginApi, "realtime" | "log"> & {
+export type AgentRunApi = Pick<PultPluginApi, "realtime" | "log"> & {
   sdk: { threads: AgentThreadsSdk };
 };
-export type ReconcileApi = Pick<BbPluginApi, "realtime" | "log"> & {
+export type ReconcileApi = Pick<PultPluginApi, "realtime" | "log"> & {
   sdk: {
     threads: AgentThreadsSdk & {
       queue: {
         list(
-          args: Parameters<BbPluginApi["sdk"]["threads"]["queue"]["list"]>[0],
+          args: Parameters<PultPluginApi["sdk"]["threads"]["queue"]["list"]>[0],
         ): Promise<unknown[]>;
       };
     };
   };
 };
-export type ScriptRunApi = Pick<BbPluginApi, "realtime" | "log"> & {
+export type ScriptRunApi = Pick<PultPluginApi, "realtime" | "log"> & {
   sdk: { projects: ProjectsSdk };
-  server: Pick<BbPluginApi["server"], "loopbackBaseUrl">;
+  server: Pick<PultPluginApi["server"], "loopbackBaseUrl">;
 };
 
 const sdkThreadSchema = z
@@ -77,7 +77,7 @@ const sdkThreadSchema = z
 type SdkThread = z.infer<typeof sdkThreadSchema>;
 
 function isThreadGoneError(error: unknown): boolean {
-  return error instanceof experimental_BbHttpError && error.status === 404;
+  return error instanceof experimental_PultHttpError && error.status === 404;
 }
 
 export function errorMessage(error: unknown): string {
@@ -86,7 +86,7 @@ export function errorMessage(error: unknown): string {
 
 function isProjectGoneError(error: unknown): boolean {
   return (
-    error instanceof experimental_BbHttpError &&
+    error instanceof experimental_PultHttpError &&
     error.status === 404 &&
     (error.code === "project_not_found" || error.code === "project_unavailable")
   );
@@ -164,7 +164,7 @@ export async function executeAgentRun(
 }
 
 function settleDispatchFailure(
-  pult: Pick<BbPluginApi, "log">,
+  pult: Pick<PultPluginApi, "log">,
   db: Db,
   args: AgentRunArgs,
   error: unknown,
@@ -242,7 +242,7 @@ async function reuseTargetThreadForRun(
 }
 
 function closeRunForUnusableTargetThread(
-  pult: Pick<BbPluginApi, "log">,
+  pult: Pick<PultPluginApi, "log">,
   db: Db,
   args: AgentRunArgs & { targetThreadId: string; reason: string },
 ): void {
@@ -372,7 +372,7 @@ function settledRunOutcome(
 }
 
 export function settleAutomationRunsForThread(
-  pult: Pick<BbPluginApi, "realtime" | "pluginId">,
+  pult: Pick<PultPluginApi, "realtime" | "pluginId">,
   db: Db,
   event: PluginThreadSettledEvent,
 ): void {
@@ -533,7 +533,7 @@ async function pendingThreadOutcome(
 }
 
 export function disableAutomationsForDeletedThreadEvent(
-  pult: Pick<BbPluginApi, "realtime">,
+  pult: Pick<PultPluginApi, "realtime">,
   db: Db,
   threadId: string,
 ): void {

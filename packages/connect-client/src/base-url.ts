@@ -1,21 +1,15 @@
-export const DEFAULT_CONNECT_BASE_URL = "https://getbb.app";
+const BASE_URL_ERROR =
+  "PULT_CONNECT_BASE_URL must be a bare https:// origin, or an http://<name>.localhost:<port> origin for local development";
 
-const STAGING_BASE_URL = "https://vibecodethis.site";
-
-const DEV_BASE_URL_ERROR =
-  "PULT_DEV_CONNECT_BASE_URL must be an http://pult.localhost:<port> origin or https://vibecodethis.site";
-
-export function resolveDefaultConnectBaseUrl(env: NodeJS.ProcessEnv): string {
-  const configured = env.PULT_DEV_CONNECT_BASE_URL?.trim();
-  if (env.NODE_ENV !== "development" || !configured) {
-    return DEFAULT_CONNECT_BASE_URL;
-  }
+export function resolveConnectBaseUrl(env: NodeJS.ProcessEnv): string | null {
+  const configured = env.PULT_CONNECT_BASE_URL?.trim();
+  if (!configured) return null;
 
   let url: URL;
   try {
     url = new URL(configured);
   } catch {
-    throw new Error(DEV_BASE_URL_ERROR);
+    throw new Error(BASE_URL_ERROR);
   }
   const bareOrigin =
     url.username.length === 0 &&
@@ -23,16 +17,12 @@ export function resolveDefaultConnectBaseUrl(env: NodeJS.ProcessEnv): string {
     (url.pathname === "" || url.pathname === "/") &&
     url.search.length === 0 &&
     url.hash.length === 0;
-  if (bareOrigin && url.origin === STAGING_BASE_URL) {
-    return STAGING_BASE_URL;
-  }
-  if (
-    !bareOrigin ||
-    url.protocol !== "http:" ||
-    url.hostname !== "pult.localhost" ||
-    url.port.length === 0
-  ) {
-    throw new Error(DEV_BASE_URL_ERROR);
+  const localDevelopment =
+    url.protocol === "http:" &&
+    url.hostname.endsWith(".localhost") &&
+    url.port.length > 0;
+  if (!bareOrigin || (url.protocol !== "https:" && !localDevelopment)) {
+    throw new Error(BASE_URL_ERROR);
   }
   return url.origin;
 }

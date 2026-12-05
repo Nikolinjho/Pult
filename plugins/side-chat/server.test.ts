@@ -1,4 +1,4 @@
-import { experimental_BbHttpError } from "@pult/plugin-sdk";
+import { experimental_PultHttpError } from "@pult/plugin-sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createFakePluginHost,
@@ -119,7 +119,7 @@ describe("createSideChat rpc", () => {
   });
 
   it("falls back to a tip fork when the anchor predates any provider session", async () => {
-    const sessionUnavailable = new experimental_BbHttpError({
+    const sessionUnavailable = new experimental_PultHttpError({
       status: 400,
       code: "fork_source_session_unavailable",
       message: "Cannot fork: source has no active session to clone",
@@ -315,7 +315,7 @@ describe("empty-fork sweep", () => {
       const fork = vi.fn(async () => thread);
       if (fallback)
         fork.mockRejectedValueOnce(
-          new experimental_BbHttpError({
+          new experimental_PultHttpError({
             status: 400,
             code: "fork_source_session_unavailable",
             message: "unavailable",

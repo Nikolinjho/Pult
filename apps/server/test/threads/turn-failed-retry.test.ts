@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createFakePluginHost } from "@pult/plugin-sdk/testing";
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import {
@@ -1157,13 +1157,13 @@ describe("pooled provider retry integration", () => {
         now: () => number;
         env: NodeJS.ProcessEnv;
         fetch: typeof fetch;
-      }) => (pult: BbPluginApi) => Promise<void> =
+      }) => (pult: PultPluginApi) => Promise<void> =
         poolModule.createAccountPoolPlugin;
       const retryModule = await import(
         new URL("../../../../plugins/provider-retry/server.ts", import.meta.url)
           .href
       );
-      const providerRetryPlugin: (pult: BbPluginApi) => Promise<void> =
+      const providerRetryPlugin: (pult: PultPluginApi) => Promise<void> =
         retryModule.default;
       const retryAvailabilityMethod = "provider-retry.v1.availability";
       const retryAvailabilitySchema = z.object({

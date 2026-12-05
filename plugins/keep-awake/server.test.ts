@@ -1,5 +1,5 @@
 import { makeThreadListEntry } from "@pult/test-helpers/domain-fixtures";
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import {
   createFakePluginHost,
   makeHostResponse,
@@ -8,15 +8,15 @@ import { describe, expect, it, vi } from "vitest";
 import plugin from "./server.js";
 
 type HostChangedSubscription = Extract<
-  Parameters<BbPluginApi["sdk"]["subscribe"]>[0],
+  Parameters<PultPluginApi["sdk"]["subscribe"]>[0],
   { event: "host:changed" }
 >;
 type HostChangedEvent = Parameters<HostChangedSubscription["callback"]>[0];
 type RealtimeConnectionSubscription = Extract<
-  Parameters<BbPluginApi["sdk"]["subscribe"]>[0],
+  Parameters<PultPluginApi["sdk"]["subscribe"]>[0],
   { event: "realtime:connection" }
 >;
-type SdkSubscription = Parameters<BbPluginApi["sdk"]["subscribe"]>[0];
+type SdkSubscription = Parameters<PultPluginApi["sdk"]["subscribe"]>[0];
 type HostResponse = ReturnType<typeof makeHostResponse>;
 
 function isHostChangedSubscription(
@@ -78,7 +78,7 @@ function lifecycleSubscriptions(): {
   emitHost(changes: HostChangedEvent["changes"]): void;
   emitReconnect(): void;
   emitInteraction(): void;
-  subscribe: BbPluginApi["sdk"]["subscribe"];
+  subscribe: PultPluginApi["sdk"]["subscribe"];
 } {
   let threadCallback:
     Extract<SdkSubscription, { event: "thread:changed" }>["callback"] | null =

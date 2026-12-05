@@ -2,7 +2,7 @@ import {
   PluginCliError,
   cliCommand,
   defineCli,
-  type BbPluginApi,
+  type PultPluginApi,
   type PluginCliResult,
 } from "@pult/plugin-sdk";
 import { setTimeout as wait } from "node:timers/promises";
@@ -230,7 +230,7 @@ function json(value: object): string {
 }
 
 export function registerPoolCli(
-  pult: Pick<BbPluginApi, "cli">,
+  pult: Pick<PultPluginApi, "cli">,
   operations: PoolOperations,
   login: ClaudeOAuthLogin,
   codexLogin: CodexDeviceLogin,

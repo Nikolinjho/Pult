@@ -551,7 +551,7 @@ describe("Сервер встроенного браузера", () => {
         reads += 1;
         if (!listening)
           throw new Error(
-            "bb.sdk is not available until the server is listening",
+            "pult.sdk is not available until the server is listening",
           );
         return sdk;
       },
@@ -607,19 +607,19 @@ describe("Сервер встроенного браузера", () => {
     const sdk = h.pult.sdk;
     let listening = false;
     let startupReads = 0;
-    const reloaded = await h.harness.lifecycle.reload(async (bb) => {
-      Object.defineProperty(bb, "sdk", {
+    const reloaded = await h.harness.lifecycle.reload(async (pult) => {
+      Object.defineProperty(pult, "sdk", {
         get() {
           if (!listening) {
             startupReads += 1;
             throw new Error(
-              "bb.sdk is not available until the server is listening",
+              "pult.sdk is not available until the server is listening",
             );
           }
           return sdk;
         },
       });
-      await plugin(bb);
+      await plugin(pult);
       expect(h.worker.mock.calls).toHaveLength(0);
     });
     hosts.push(reloaded);

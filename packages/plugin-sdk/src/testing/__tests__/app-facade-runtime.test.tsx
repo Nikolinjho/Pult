@@ -6,7 +6,7 @@ import {
   experimental_Icon,
   experimental_usePluginId,
   experimental_useQuestionFormHost,
-  useBbContext,
+  usePultContext,
 } from "../../app.js";
 import { installTestPluginRuntime, loadPluginApp, renderSlot } from "../app.js";
 
@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 function ContextProbe() {
-  const context = useBbContext();
+  const context = usePultContext();
   return (
     <p>
       <Icon name="Folder" aria-label="folder" />
@@ -70,7 +70,7 @@ describe("@pult/plugin-sdk/app without a runtime at import time", () => {
   it("names the missing runtime when a hook runs without one", () => {
     host.__bbPluginRuntime = undefined;
     expect(() => render(<ContextProbe />)).toThrow(
-      /useBbContext needs the Pult app's plugin runtime/,
+      /usePultContext needs the Pult app's plugin runtime/,
     );
   });
 
@@ -120,7 +120,7 @@ describe("@pult/plugin-sdk/app without a runtime at import time", () => {
 describe("registered page title test host", () => {
   it("evaluates registered hooks in the slot scope and clears the result on unmount", () => {
     function usePageTitle({ subPath }: { subPath: string }) {
-      const { projectId } = useBbContext();
+      const { projectId } = usePultContext();
       return { title: `${projectId}/${subPath}` };
     }
     const slot = renderSlot(

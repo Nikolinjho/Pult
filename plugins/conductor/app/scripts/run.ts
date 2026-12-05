@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import type {
   ExperimentalPluginActionContext,
-  PluginBrowserBbSdk,
+  PluginBrowserPultSdk,
 } from "@pult/plugin-sdk/app";
 import {
   parseSettingsFile,
@@ -26,7 +26,7 @@ function encodeBase64(text: string): string {
 }
 
 async function readWorkspaceScripts(
-  sdk: PluginBrowserBbSdk,
+  sdk: PluginBrowserPultSdk,
   hostId: string,
   workspacePath: string,
 ): Promise<WorkspaceScripts | null> {

@@ -79,7 +79,7 @@ interface ResolvePortFromEnvArgs {
 }
 
 const PULT_PROD_DATA_DIR_SEGMENTS = [".local", "share", "pult"] as const;
-const PULT_DEV_DATA_ROOT_DIR = ".bb-dev";
+const PULT_DEV_DATA_ROOT_DIR = ".pult-dev";
 export const PULT_PROD_SERVER_PORT = 38886;
 export const PULT_PROD_HOST_DAEMON_PORT = 38887;
 export const PULT_DESKTOP_SERVER_PORT = 38986;
@@ -334,7 +334,7 @@ export function toDevProcessEnv(args: DevProcessEnvArgs): NodeJS.ProcessEnv {
     ...env,
     PULT_DATA_DIR: args.config.dataDir,
     PULT_DEV_APP_PORT: String(args.config.ports.appPort),
-    PULT_DEV_CONNECT_BASE_URL: `http://pult.localhost:${args.config.ports.cloudPort}`,
+    PULT_CONNECT_BASE_URL: `http://pult.localhost:${args.config.ports.cloudPort}`,
     PULT_HOST_DAEMON_PORT: String(args.config.ports.hostDaemonPort),
     PULT_INHERITED_SKILLS_ROOTS: inheritedSkillsRootPaths.join(delimiter),
     PULT_SERVER_PORT: String(args.config.ports.serverPort),

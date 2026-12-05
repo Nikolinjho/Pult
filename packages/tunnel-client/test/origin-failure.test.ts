@@ -166,7 +166,7 @@ describe("tunnel origin failures", () => {
         kind: "ok",
         resolved: {
           origin: `http://127.0.0.1:${port}`,
-          publicOrigin: "https://handle.getbb.app",
+          publicOrigin: "https://handle.relay.example.test",
         },
       }),
     });

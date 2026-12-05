@@ -1,5 +1,5 @@
 import type {
-  BbPluginApi,
+  PultPluginApi,
   MessageDispatchHookContext,
   PluginDispatchAttemptKind,
 } from "@pult/plugin-sdk";
@@ -13,10 +13,10 @@ import { describe, expect, it, vi } from "vitest";
 import plugin from "./server.js";
 
 type RunningThread = Awaited<
-  ReturnType<BbPluginApi["sdk"]["threads"]["listRunning"]>
+  ReturnType<PultPluginApi["sdk"]["threads"]["listRunning"]>
 >[number];
 type HostResponse = ReturnType<typeof makeHostResponse>;
-type SdkSubscription = Parameters<BbPluginApi["sdk"]["subscribe"]>[0];
+type SdkSubscription = Parameters<PultPluginApi["sdk"]["subscribe"]>[0];
 type HostChangedSubscription = Extract<
   SdkSubscription,
   { event: "host:changed" }
@@ -73,11 +73,11 @@ interface SetupOptions {
   hosts?: HostResponse[] | (() => HostResponse[]);
   running?: RunningThread[];
   detectedParallelism?: number;
-  subscribe?: BbPluginApi["sdk"]["subscribe"];
+  subscribe?: PultPluginApi["sdk"]["subscribe"];
 }
 
 async function setup(options: SetupOptions = {}) {
-  const subscribe: BbPluginApi["sdk"]["subscribe"] = () => () => {};
+  const subscribe: PultPluginApi["sdk"]["subscribe"] = () => () => {};
   const fake = createFakePluginHost({
     pluginId: PLUGIN_ID,
     sdk: {
@@ -111,7 +111,7 @@ function hostChanges(): {
     hostId: string,
     changes: Parameters<HostChangedSubscription["callback"]>[0]["changes"],
   ): void;
-  subscribe: BbPluginApi["sdk"]["subscribe"];
+  subscribe: PultPluginApi["sdk"]["subscribe"];
 } {
   let callback: HostChangedSubscription["callback"] | null = null;
   return {

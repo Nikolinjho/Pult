@@ -270,14 +270,14 @@ export const PULT_EXTERNAL_URL_ENV = defineEnvVar<string>({
 
 export const PULT_MARKETPLACE_URL_ENV = defineEnvVar<string>({
   description:
-    "Manifest URL of the reserved bb-community plugin marketplace, which lists as Pult Community. Point it at a local file server to test catalog refreshes.",
+    "Manifest URL of the reserved pult-community plugin marketplace, which lists as Pult Community. Empty by default: without it Pult lists only its bundled catalog and user-added marketplaces.",
   name: "PULT_MARKETPLACE_URL",
   parse: parseOptionalUrlEnvValue,
 });
 
 export const PULT_POSTHOG_API_KEY_ENV = defineEnvVar<string>({
   description:
-    "PostHog project API key for anonymous usage telemetry. Telemetry is disabled when empty.",
+    "PostHog project API key for anonymous usage telemetry. Empty by default, which keeps telemetry off.",
   name: "PULT_POSTHOG_API_KEY",
   parse: parseStringEnvValue,
 });
@@ -383,7 +383,7 @@ export const PULT_CONNECT_MACHINE_CREDENTIAL_ENV = defineEnvVar<
   string | undefined
 >({
   description:
-    "Daemon-managed Pult connect credential for traversing the public machine gate",
+    "Daemon-managed cloud relay credential for traversing the public machine gate",
   name: "PULT_CONNECT_MACHINE_CREDENTIAL",
   parse: parseOptionalTrimmedStringEnvValue,
 });
@@ -421,12 +421,10 @@ export const DEFAULT_PULT_APP_SURFACE = APP_SURFACE_WEB;
 export const DEFAULT_PULT_APP_URL = "";
 export const DEFAULT_PULT_SERVER_BIND_HOST: ServerBindHost = PULT_LOOPBACK_HOST;
 export const DEFAULT_PULT_EXTERNAL_URL = "";
-export const DEFAULT_PULT_POSTHOG_API_KEY =
-  "phc_tejoYoNLV6vG8QAd5eYXXvcsENFYnP4brpZDGqG7zvpy";
+export const DEFAULT_PULT_POSTHOG_API_KEY = "";
 export const DEFAULT_PULT_TELEMETRY = true;
 export const DEFAULT_PULT_DEV_APP_HOST = "";
-export const DEFAULT_PULT_MARKETPLACE_URL =
-  "https://getbb.app/marketplace/v2/marketplace.json";
+export const DEFAULT_PULT_MARKETPLACE_URL = "";
 export const DEFAULT_PULT_FF_PLACEHOLDER = defaultFeatureFlags.placeholder;
 export const DEFAULT_PULT_FF_INITIATOR_TELEMETRY =
   defaultFeatureFlags.initiatorTelemetry;

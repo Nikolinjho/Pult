@@ -9,7 +9,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { useProfiles } from "@/app-shell";
 import {
-  DEFAULT_CONNECT_APEX_URL,
+  CONNECT_APEX_URL_PLACEHOLDER,
   describeEnrollmentError,
   redeemEnrollment,
   resolveEnrollmentTarget,
@@ -160,7 +160,7 @@ export function ConnectEnrollScreen() {
       <>
         <Stack.Screen
           options={{
-            title: reauth ? "Paired again" : "Paired with bb connect",
+            title: reauth ? "Paired again" : "Paired with cloud relay",
           }}
         />
         {IS_IOS ? (
@@ -175,7 +175,7 @@ export function ConnectEnrollScreen() {
           </Stack.Toolbar>
         ) : null}
         <GroupedScreen testID="connect-enrolled-screen">
-          <SettingsSection footnote="Manage this phone’s access in getbb.app → Machines.">
+          <SettingsSection footnote="Manage this phone’s access in the relay dashboard → Machines.">
             <View
               className="flex-row items-center gap-3 px-4 py-3"
               testID="connect-enrolled-card"
@@ -220,8 +220,8 @@ export function ConnectEnrollScreen() {
           title: reauth
             ? `Sign in again to ${reauth.label}`
             : firstRun
-              ? "Connect to getbb.app"
-              : "Pair with bb connect",
+              ? "Connect to a cloud relay"
+              : "Pair with cloud relay",
         }}
       />
       {IS_IOS ? (
@@ -240,7 +240,7 @@ export function ConnectEnrollScreen() {
           footnote={
             reauth
               ? "Generate a new pairing code on the server to reconnect this phone. Your saved server keeps its place."
-              : "Pair this phone with your bb server through getbb.app. Generate a code in bb Settings → Mobile → Add mobile device, or run `bb connect machine-code`."
+              : "Pair this phone with your pult server through a cloud relay. Generate a code with the cloud relay plugin on your Pult server."
           }
         >
           <GroupedRow
@@ -299,7 +299,7 @@ export function ConnectEnrollScreen() {
             ) : reauth ? (
               "The server is fixed when signing in again."
             ) : (
-              "Optional: the code already names the server. A URL also sets the bb connect address for self-hosted gates."
+              "Optional: the code already names the server. A URL also sets the cloud relay address for self-hosted gates."
             )
           }
         >
@@ -307,7 +307,7 @@ export function ConnectEnrollScreen() {
             <Input
               value={server}
               onChangeText={setServer}
-              placeholder="bee or https://bee.getbb.app"
+              placeholder="bee or https://bee.relay.example.com"
               keyboardType="url"
               autoCapitalize="none"
               autoCorrect={false}
@@ -324,14 +324,14 @@ export function ConnectEnrollScreen() {
 
         {showAdvanced ? (
           <SettingsSection
-            title="bb connect address"
+            title="Cloud relay address"
             footnote={
               fieldError?.field === "apexUrl" ? (
                 <Text variant="footnote" tone="destructive">
                   {fieldError.message}
                 </Text>
               ) : (
-                "The self-hosted bb connect gate this phone pairs through."
+                "The self-hosted cloud relay gate this phone pairs through."
               )
             }
           >
@@ -339,7 +339,7 @@ export function ConnectEnrollScreen() {
               <Input
                 value={apexUrl}
                 onChangeText={setApexUrl}
-                placeholder={DEFAULT_CONNECT_APEX_URL}
+                placeholder={CONNECT_APEX_URL_PLACEHOLDER}
                 keyboardType="url"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -359,7 +359,7 @@ export function ConnectEnrollScreen() {
             onPress={() => setShowAdvanced(true)}
             testID="connect-advanced-toggle"
           >
-            Self-hosted bb connect…
+            Self-hosted cloud relay…
           </Button>
         )}
 
@@ -457,7 +457,7 @@ function SessionStatusLine({ session }: { session: SessionState | null }) {
           selectable
           testID="connect-session-auth-required"
         >
-          bb connect could not sign this phone in. Try pairing with a new code.
+          cloud relay could not sign this phone in. Try pairing with a new code.
         </Text>
       );
     case "error":

@@ -80,7 +80,7 @@ describe("readGitRepositoryState", () => {
 });
 
 describe("listGitWorktrees", () => {
-  it("lists the main checkout and worktrees added outside bb with their branches", async () => {
+  it("lists the main checkout and worktrees added outside Pult with their branches", async () => {
     const repoPath = await initRepo();
     await commitFile(repoPath);
     const branchWorktree = path.join(await makeTempDir(), "feature");

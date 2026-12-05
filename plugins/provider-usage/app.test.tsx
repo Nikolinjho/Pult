@@ -438,8 +438,8 @@ describe("provider usage footer disclosure", () => {
       .mockImplementation(() => undefined);
     for (const failure of [
       () =>
-        new Response("Pult connect temporarily unavailable", { status: 503 }),
-      () => new Response("Pult connect is not JSON", { status: 200 }),
+        new Response("Cloud relay temporarily unavailable", { status: 503 }),
+      () => new Response("Cloud relay is not JSON", { status: 200 }),
       () => Response.json({ ok: true, result: { machines: "invalid" } }),
     ]) {
       await waitFor(() =>

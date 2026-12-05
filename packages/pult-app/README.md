@@ -158,7 +158,7 @@ After the server moves to another machine, the old data directory keeps
 host daemon against the new server address in `config.json`, restarting it when
 it exits, and answers the old server port. API requests get `410 server_moved`
 with the new address; browser pages redirect to it for a direct address or link
-to it for Pult connect. While a move back to this computer is in progress
+to it for cloud relay. While a move back to this computer is in progress
 (`server-import.json`), it frees that port for the incoming server. When
 `server-moved.json` goes away, after that move completes or `pult server unlock`,
 it starts the server and co-located daemon again. `pult-server` exits with status
@@ -256,7 +256,7 @@ npx pult-app config list
 npx pult-app config refresh
 ```
 
-For remote access, use Pult connect or publish the default loopback listener with
+For remote access, use cloud relay or publish the default loopback listener with
 Tailscale Serve. Direct tailnet or LAN access to port `38886` requires the
 explicit, security-sensitive `--server-bind-host 0.0.0.0` compatibility option;
 see the multiple-devices guide.
@@ -283,12 +283,12 @@ server to reload; if Pult is stopped, the values apply on the next start.
 
 For all config keys, precedence, startup flags, and source-development `.env`
 behavior, see the
-[configuration docs](https://github.com/get-bb/bb/blob/main/docs/configuration.md).
+[configuration docs](../../docs/configuration.md).
 
 ## Further Reading
 
-- [Main README](https://github.com/get-bb/bb#readme)
-- [Platform support](https://github.com/get-bb/bb/blob/main/docs/platform-support.md)
-- [Configuration](https://github.com/get-bb/bb/blob/main/docs/configuration.md)
-- [Using Pult on multiple devices](https://github.com/get-bb/bb/blob/main/docs/multiple-devices.md)
-- [Worktree setup and teardown scripts](https://github.com/get-bb/bb/blob/main/docs/worktrees.md)
+- [Main README](../../README.md)
+- [Platform support](../../docs/platform-support.md)
+- [Configuration](../../docs/configuration.md)
+- [Using Pult on multiple devices](../../docs/multiple-devices.md)
+- [Worktree setup and teardown scripts](../../docs/worktrees.md)

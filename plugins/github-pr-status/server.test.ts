@@ -1,4 +1,4 @@
-import { experimental_BbHttpError, type BbPluginApi } from "@pult/plugin-sdk";
+import { experimental_PultHttpError, type PultPluginApi } from "@pult/plugin-sdk";
 import {
   createFakePluginHost,
   makeHostResponse,
@@ -12,7 +12,7 @@ import type {
 import plugin, { environmentChangeEffect } from "./server.js";
 
 type Environment = Awaited<
-  ReturnType<BbPluginApi["sdk"]["environments"]["get"]>
+  ReturnType<PultPluginApi["sdk"]["environments"]["get"]>
 >;
 
 function environment(overrides: Partial<Environment> = {}): Environment {
@@ -90,7 +90,7 @@ async function setup(options: {
   environments?: Record<string, Environment>;
   host?: Parameters<typeof makeHostResponse>[0];
   callHost?: (call: ExperimentalFakeHostRpcCall) => unknown;
-  subscribe?: BbPluginApi["sdk"]["subscribe"];
+  subscribe?: PultPluginApi["sdk"]["subscribe"];
 }) {
   const environments = options.environments ?? { "env-1": environment() };
   const sdkCalls: string[] = [];
@@ -102,7 +102,7 @@ async function setup(options: {
           sdkCalls.push(`environments.get ${environmentId}`);
           const found = environments[environmentId];
           if (found === undefined) {
-            throw new experimental_BbHttpError({
+            throw new experimental_PultHttpError({
               status: 404,
               code: null,
               message: "Environment not found",

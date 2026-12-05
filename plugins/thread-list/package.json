@@ -6,7 +6,7 @@
   "description": "Pult's sidebar thread list: pinned threads, custom sections, projects, machines, and nested threads.",
   "engines": {
     "pult": ">=0.0",
-    "bbPluginSdk": ">=0.6.112"
+    "pultPluginSdk": ">=0.6.112"
   },
   "pult": {
     "name": "Thread list",

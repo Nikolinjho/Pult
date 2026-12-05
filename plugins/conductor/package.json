@@ -6,7 +6,7 @@
   "description": "Conductor-style layout for Pult: a sidebar of projects and workspaces, where a workspace is every thread sharing one environment.",
   "engines": {
     "pult": ">=0.0",
-    "bbPluginSdk": ">=0.6.177"
+    "pultPluginSdk": ">=0.6.177"
   },
   "pult": {
     "name": "Conductor layout",

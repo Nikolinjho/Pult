@@ -1,7 +1,7 @@
 import { experimental_resolveHostPath as resolveHostPath } from "@pult/plugin-sdk";
 import { randomUUID } from "node:crypto";
 import type {
-  BbPluginApi,
+  PultPluginApi,
   PluginCliContext,
   PluginRpcHandlers,
 } from "@pult/plugin-sdk";
@@ -55,7 +55,7 @@ const runCallGraceMs = 10_000;
 const keyFor = (threadId: string, sessionId: string) =>
   `sessions/${encodeURIComponent(threadId)}/${sessionId}`;
 
-export default async function browserAutomationPlugin(pult: BbPluginApi) {
+export default async function browserAutomationPlugin(pult: PultPluginApi) {
   const host = pult.hosts.experimental_client({ contract: hostContract });
   const desktop = pult.sdk.experimental_desktopBrowsers;
   const active = new Map<string, RecordEntry>();

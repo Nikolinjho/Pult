@@ -247,13 +247,13 @@ test.skipIf(process.platform !== "darwin")(
   },
 );
 
-test("отклоняет сборку с bb.db до остановки рабочего Pult", async () => {
+test("отклоняет сборку с pult.db до остановки рабочего Pult", async () => {
   const { actions, args, readBundle } = await fixture();
   args.system.verifyStorage = async () => {
-    throw new Error("Pult must use pult.db; candidate selects bb.db.");
+    throw new Error("Pult must use pult.db; candidate selects pult.db.");
   };
 
-  await assert.rejects(reinstallPult(args), /pult\.db.*bb\.db/i);
+  await assert.rejects(reinstallPult(args), /pult\.db.*pult\.db/i);
 
   assert.equal(await readBundle(args.destination), "previous");
   assert.equal(await args.system.pid(), 1);
@@ -266,15 +266,15 @@ test("повторная установка тоже отклоняет несо
     staged: "same",
   });
   args.system.verifyStorage = async () => {
-    throw new Error("Pult must use pult.db; candidate selects bb.db.");
+    throw new Error("Pult must use pult.db; candidate selects pult.db.");
   };
 
-  await assert.rejects(reinstallPult(args), /pult\.db.*bb\.db/i);
+  await assert.rejects(reinstallPult(args), /pult\.db.*pult\.db/i);
 
   assert.deepEqual(actions, []);
 });
 
-test("проверяет путь базы исполняемого приложения и отклоняет bb.db", async () => {
+test("проверяет путь базы исполняемого приложения и отклоняет pult.db", async () => {
   const { args } = await fixture();
   const binary = join(args.source, "Contents/MacOS/Pult");
   const entry = join(
@@ -286,7 +286,7 @@ test("проверяет путь базы исполняемого прилож
   await symlink(process.execPath, binary);
   const body = (name) =>
     `if (process.argv.includes("--print-storage-config")) process.stdout.write(JSON.stringify({dataDir: process.env.PULT_DATA_DIR, databasePath: process.env.PULT_DATA_DIR + "/${name}"}));`;
-  await writeFile(entry, body("bb.db"));
+  await writeFile(entry, body("pult.db"));
 
   await assert.rejects(
     verifyPultStorage(args.source),

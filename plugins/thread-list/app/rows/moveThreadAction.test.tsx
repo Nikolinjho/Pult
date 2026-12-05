@@ -6,8 +6,8 @@ import { createStore, Provider } from "jotai";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
-  BbNavigate,
-  PluginBrowserBbSdk,
+  PultNavigate,
+  PluginBrowserPultSdk,
   PluginThreadAction,
   PluginThreadActionTarget,
 } from "@pult/plugin-sdk/app";
@@ -22,7 +22,7 @@ import {
 } from "../preferences/preferences-sync.js";
 
 installTestPluginRuntime();
-const { experimental_useAppPanel, useBbNavigate, useSdk } =
+const { experimental_useAppPanel, usePultNavigate, useSdk } =
   await import("@pult/plugin-sdk/app");
 const { moveThreadAction } = await import("./moveThreadAction.js");
 
@@ -66,8 +66,8 @@ function Probe({ collected }: { collected: { current: Collected | null } }) {
   const useData = moveThreadAction.useData;
   if (useData === undefined) throw new Error("Move reads its destinations");
   const data = useData({ threadIds: [] });
-  const sdk: PluginBrowserBbSdk = useSdk();
-  const navigate: BbNavigate = useBbNavigate();
+  const sdk: PluginBrowserPultSdk = useSdk();
+  const navigate: PultNavigate = usePultNavigate();
   const panel = experimental_useAppPanel();
   collected.current = {
     item: (thread) =>

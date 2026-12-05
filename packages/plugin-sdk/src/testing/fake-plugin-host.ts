@@ -61,7 +61,7 @@ import Database from "better-sqlite3";
 import { CronExpressionParser } from "cron-parser";
 import { Hono } from "hono";
 import type {
-  BbPluginApi,
+  PultPluginApi,
   PluginAgentConfiguration,
   PluginAgentConfigurationContext,
   PluginAgentToolContext,
@@ -137,7 +137,7 @@ import {
 /**
  * `createFakePluginHost` — an in-process stand-in for the Pult server's plugin
  * runtime (apps/server/src/services/plugins/plugin-api.ts), for unit-testing
- * a plugin's `server.ts` without a server. `pult` satisfies {@link BbPluginApi};
+ * a plugin's `server.ts` without a server. `pult` satisfies {@link PultPluginApi};
  * `harness` drives and inspects it.
  *
  * Faithful where a plugin can observe it: registration name validation and
@@ -518,7 +518,7 @@ export interface FakePluginLifecycleControls {
    * services/hooks are disposed and the returned host becomes current.
    */
   reload(
-    factory: (pult: BbPluginApi) => void | Promise<void>,
+    factory: (pult: PultPluginApi) => void | Promise<void>,
   ): Promise<FakePluginHost>;
   /**
    * Dispose like a host reload/disable: abort services started via
@@ -604,7 +604,7 @@ export interface CreateFakePluginHostOptions {
 }
 
 export interface FakePluginHost {
-  pult: BbPluginApi;
+  pult: PultPluginApi;
   harness: FakePluginHarness;
 }
 
@@ -1638,7 +1638,7 @@ function createFakePluginHostInternal(
     },
   };
 
-  const pult: BbPluginApi = {
+  const pult: PultPluginApi = {
     internal_DO_NOT_USE_recordPluginUse() {
       assertLive();
     },

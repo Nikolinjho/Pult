@@ -6,7 +6,7 @@
   "description": "Preview and validate Pult themes across representative app screens, components, overlays, style tokens, and contrast checks.",
   "engines": {
     "pult": ">=0.0",
-    "bbPluginSdk": ">=0.4.6"
+    "pultPluginSdk": ">=0.4.6"
   },
   "pult": {
     "name": "Theme Preview",

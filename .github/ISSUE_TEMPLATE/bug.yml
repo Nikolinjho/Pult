@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Please read [docs/filing-issues.md](https://github.com/get-bb/bb/blob/main/docs/filing-issues.md) first. Short and precise beats long and vague.
+        Please read `docs/filing-issues.md` first. Short and precise beats long and vague.
   - type: textarea
     id: summary
     attributes:
@@ -21,7 +21,7 @@ body:
       placeholder: |
         - Pult 0.38.0 (desktop app), macOS 26
         - claude-code, claude 2.1.x
-        - worktree environment, Pult Connect paired
+        - worktree environment, cloud relay paired
     validations:
       required: true
   - type: textarea

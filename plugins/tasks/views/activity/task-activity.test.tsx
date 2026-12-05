@@ -31,7 +31,7 @@ vi.mock("../../shell/data.js", () => ({
 
 vi.mock("@pult/plugin-sdk/app", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@pult/plugin-sdk/app")>()),
-  useBbNavigate: () => ({ toThread: vi.fn() }),
+  usePultNavigate: () => ({ toThread: vi.fn() }),
 }));
 
 vi.mock("../../editor/tasks-editor.js", () => ({

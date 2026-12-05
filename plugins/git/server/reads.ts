@@ -1,7 +1,7 @@
 import {
-  experimental_BbHttpError,
+  experimental_PultHttpError,
   experimental_PluginRpcRefusal,
-  type BbPluginApi,
+  type PultPluginApi,
 } from "@pult/plugin-sdk";
 import {
   GIT_DIFF_MAX_DIFF_BYTES,
@@ -28,7 +28,7 @@ const READ_CACHE_MAX_ENTRIES = 1_024;
 const HOST_CALL_TIMEOUT_MS = 30_000;
 
 type Environment = Awaited<
-  ReturnType<BbPluginApi["sdk"]["environments"]["get"]>
+  ReturnType<PultPluginApi["sdk"]["environments"]["get"]>
 >;
 
 interface ReadyGitEnvironment {
@@ -80,7 +80,7 @@ function fileReadFailure(error: unknown): {
   code: (typeof FILE_READ_FAILURE_CODES)[number];
   message: string;
 } | null {
-  if (!(error instanceof experimental_BbHttpError)) return null;
+  if (!(error instanceof experimental_PultHttpError)) return null;
   const code = FILE_READ_FAILURE_CODES.find((known) => known === error.code);
   if (code === undefined) return null;
   const body = error.body;
@@ -95,13 +95,13 @@ function fileReadFailure(error: unknown): {
 }
 
 export async function requireGitEnvironment(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   environmentId: string,
 ): Promise<Environment> {
   try {
     return await pult.sdk.environments.get({ environmentId });
   } catch (error) {
-    if (error instanceof experimental_BbHttpError && error.status === 404) {
+    if (error instanceof experimental_PultHttpError && error.status === 404) {
       throw new experimental_PluginRpcRefusal({
         code: "not_found",
         message: `Environment not found: ${environmentId}`,
@@ -188,7 +188,7 @@ export interface GitReads {
   clearHostCaches(hostId: string): void;
 }
 
-function createHostClient(pult: BbPluginApi) {
+function createHostClient(pult: PultPluginApi) {
   const host = pult.hosts.experimental_client({ contract: gitHostContract });
   return {
     call<Method extends keyof typeof gitHostContract & string>(
@@ -218,7 +218,7 @@ function resolveFileSideRef(query: GitFileSideQuery): string | null {
 }
 
 export function createGitReads(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   freshness: (environmentId: string, shared: boolean) => GitReadFreshness,
 ): GitReads {
   const host = createHostClient(pult);

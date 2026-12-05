@@ -230,7 +230,7 @@ function printMigrationPlan(plan: PluginPackageLayoutMigration): void {
   }
   if (plan.enginesFloor !== null) {
     console.log(
-      `  package.json   engines.bbPluginSdk: ${plan.enginesFloor.from ?? "(none)"} → ${plan.enginesFloor.to}`,
+      `  package.json   engines.pultPluginSdk: ${plan.enginesFloor.from ?? "(none)"} → ${plan.enginesFloor.to}`,
     );
   }
   for (const key of plan.removedPathMaps) {
@@ -399,7 +399,7 @@ async function warnIfSdkVersionUnpublished(): Promise<void> {
   console.warn("  devDependency at the tarball:");
   console.warn("    (cd <pult-repo>/packages/plugin-sdk && npm pack)");
   console.warn(
-    '    npm pkg set devDependencies.@pult/plugin-sdk="file:/abs/path/to/get-bb-plugin-sdk-' +
+    '    npm pkg set devDependencies.@pult/plugin-sdk="file:/abs/path/to/pult-plugin-sdk-' +
       `${PLUGIN_SDK_VERSION}.tgz"`,
   );
 }
@@ -1425,8 +1425,8 @@ export function registerPluginCommands(
         if (source.engines.pult) {
           console.log(`  engines.pult: ${source.engines.pult}`);
         }
-        if (source.engines.bbPluginSdk) {
-          console.log(`  engines.bbPluginSdk: ${source.engines.bbPluginSdk}`);
+        if (source.engines.pultPluginSdk) {
+          console.log(`  engines.pultPluginSdk: ${source.engines.pultPluginSdk}`);
         }
         if (source.installedAt !== undefined) {
           console.log(`  installed: ${formatAbsoluteDate(source.installedAt)}`);

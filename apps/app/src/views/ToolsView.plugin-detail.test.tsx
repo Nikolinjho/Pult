@@ -653,14 +653,14 @@ describe("PluginDetail official catalog lifecycle", () => {
       ...GITHUB_CATALOG_ENTRY,
       ...listing,
       pluginId: "acme-github",
-      marketplace: "bb-community",
+      marketplace: "pult-community",
       marketplaceDisplayName: "Pult Community",
       publisherLabel: "Pult Community",
       official: true,
       listings: [
         {
           ...listing,
-          marketplace: "bb-community",
+          marketplace: "pult-community",
           marketplaceDisplayName: "Pult Community",
           publisherLabel: "Pult Community",
           official: true,
@@ -700,7 +700,7 @@ describe("PluginDetail official catalog lifecycle", () => {
       ...GITHUB_CATALOG_ENTRY,
       entryId: "acme github",
       pluginId: "acme-github",
-      marketplace: "bb-community",
+      marketplace: "pult-community",
       marketplaceDisplayName: "Pult Community",
       official: false,
     } satisfies PluginCatalogSearchEntry;
@@ -760,7 +760,7 @@ function stubConfigurablePlugin(status: "running" | "needs-configuration") {
         return Response.json({
           ok: true,
           schema: { repository: { type: "string", label: "Repository" } },
-          values: { repository: "get-bb/bb" },
+          values: { repository: "acme/widgets" },
         });
       }
       return Response.json({ error: "not found" }, { status: 404 });
@@ -867,9 +867,9 @@ describe("Installed plugin detail routing", () => {
   it("uses installed metadata when its catalog entry is unavailable", async () => {
     const unrelatedCatalogEntry = {
       ...GITHUB_CATALOG_ENTRY,
-      marketplace: "bb-community",
+      marketplace: "pult-community",
       marketplaceDisplayName: "Pult Community",
-      publisherKey: "bb-community:example",
+      publisherKey: "pult-community:example",
       publisherLabel: "Pult Community",
       description: "Description from an unrelated catalog entry.",
       repositoryUrl: "https://github.com/example/unrelated-catalog-plugin",
@@ -1091,7 +1091,7 @@ describe("Installed plugin detail routing", () => {
     );
     expect(await screen.findByLabelText("Repository")).toHaveProperty(
       "value",
-      "get-bb/bb",
+      "acme/widgets",
     );
   });
 });
@@ -1250,7 +1250,7 @@ describe("PluginDetail banner precedence", () => {
       listings: [
         {
           ...listing,
-          marketplace: "bb-community",
+          marketplace: "pult-community",
           marketplaceDisplayName: "Pult Community",
           publisherLabel: "Pult Community",
           official: true,
@@ -1962,7 +1962,7 @@ describe("plugin detail source and settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "GitHub settings" }));
     expect(await screen.findByLabelText("Repository")).toHaveProperty(
       "value",
-      "get-bb/bb",
+      "acme/widgets",
     );
     expect(screen.getByTestId("location").textContent).toBe(
       "/plugins/github?view=installed&configure=github",
@@ -1979,7 +1979,7 @@ describe("plugin detail source and settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "Browser back" }));
     expect(await screen.findByLabelText("Repository")).toHaveProperty(
       "value",
-      "get-bb/bb",
+      "acme/widgets",
     );
   });
 
@@ -2020,7 +2020,7 @@ describe("plugin detail source and settings", () => {
 
     expect(await screen.findByLabelText("Repository")).toHaveProperty(
       "value",
-      "get-bb/bb",
+      "acme/widgets",
     );
     expect(screen.getByTestId("location").textContent).toBe(
       "/plugins/github?view=installed&configure=github",
@@ -2046,7 +2046,7 @@ describe("plugin detail source and settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "GitHub settings" }));
     expect(await screen.findByLabelText("Repository")).toHaveProperty(
       "value",
-      "get-bb/bb",
+      "acme/widgets",
     );
     expect(screen.getByTestId("location").textContent).toBe(
       "/threads/thr_1?panel=files",

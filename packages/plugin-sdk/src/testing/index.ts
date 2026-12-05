@@ -1,6 +1,6 @@
 /**
  * `@pult/plugin-sdk/testing` — the backend plugin test harness: a fake Pult
- * plugin host (`createFakePluginHost`) whose `pult` satisfies `BbPluginApi`,
+ * plugin host (`createFakePluginHost`) whose `pult` satisfies `PultPluginApi`,
  * plus fixtures. The package ships executable JavaScript and portable
  * declarations for use from external plugin repositories.
  *

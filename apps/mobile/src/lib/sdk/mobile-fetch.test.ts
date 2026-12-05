@@ -6,7 +6,7 @@ import { createMobileFetch, type ServerMovedResponse } from "./mobile-fetch";
 
 const MOVED_BODY = {
   code: "server_moved",
-  message: "This bb server moved to studio",
+  message: "This pult server moved to studio",
   details: {
     serverUrl: "https://studio.tailnet.ts.net/",
     toHostName: "studio",
@@ -110,7 +110,7 @@ describe("createMobileFetch", () => {
       Response.json({ code: "unauthorized" }, { status: 401 }),
     );
 
-    await mobileFetch("https://bee.getbb.app/api/v1/x", {
+    await mobileFetch("https://bee.relay.example.test/api/v1/x", {
       headers: { accept: "application/json" },
     });
 

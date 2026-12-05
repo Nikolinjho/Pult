@@ -799,7 +799,7 @@ describe("server move checks", () => {
             resolveMode: async () => ({
               mode: "connect",
               connectHandle: "laptop",
-              serverUrl: "https://laptop.getbb.test",
+              serverUrl: "https://laptop.relay.test",
             }),
           }),
           { moveInProgress: false, request: request({ serverUrl: null }) },
@@ -815,7 +815,7 @@ describe("server move checks", () => {
       }
     }));
 
-  it("keeps the Pult connect address and blocks when connect status is unavailable", () =>
+  it("keeps the cloud relay address and blocks when connect status is unavailable", () =>
     withTestHarness(async (harness) => {
       seedHost(harness.deps, { id: OLD, name: "Laptop" });
       seedPrimaryHost(harness.deps, OLD);
@@ -828,7 +828,7 @@ describe("server move checks", () => {
           resolveMode: async () => ({
             mode: "connect",
             connectHandle: "laptop",
-            serverUrl: "https://laptop.getbb.test",
+            serverUrl: "https://laptop.relay.test",
           }),
         }),
         { moveInProgress: false, request: request({ serverUrl: null }) },
@@ -836,7 +836,7 @@ describe("server move checks", () => {
       expect(connect.response).toMatchObject({
         mode: "connect",
         requiresServerUrl: false,
-        serverUrl: "https://laptop.getbb.test",
+        serverUrl: "https://laptop.relay.test",
         canMove: true,
       });
       expect(itemIds(connect.response.items)).toEqual([
@@ -847,13 +847,13 @@ describe("server move checks", () => {
       expect(
         connect.response.items.find((item) => item.id === "offline-machines")
           ?.detail,
-      ).toContain("Pult connect");
+      ).toContain("Cloud relay");
 
       const unavailable = await runServerMoveCheck(
         checkEnvironment(harness, {
           resolveMode: async () => ({
             mode: "unavailable",
-            message: "Pult connect isn't running",
+            message: "Cloud relay isn't running",
           }),
         }),
         { moveInProgress: false, request: request({ serverUrl: null }) },

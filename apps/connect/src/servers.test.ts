@@ -221,7 +221,7 @@ describe("listAccountServers", () => {
 describe("verifyServerCredential / resolveAccount", () => {
   it("authenticates a non-revoked server tunnel credential to its owner", async () => {
     await seedUser("acct-a");
-    const plaintext = "bbcred_server_secret";
+    const plaintext = "pultcred_server_secret";
     await seedServer({
       id: "s1",
       userId: "acct-a",
@@ -236,7 +236,7 @@ describe("verifyServerCredential / resolveAccount", () => {
 
   it("revokes only the row authenticated by the presenting server", async () => {
     await seedUser("acct-a");
-    const plaintext = "bbcred_revoke_this_server";
+    const plaintext = "pultcred_revoke_this_server";
     await seedServer({
       id: "s1",
       userId: "acct-a",
@@ -249,7 +249,7 @@ describe("verifyServerCredential / resolveAccount", () => {
       userId: "acct-a",
       name: "desktop",
       subdomain: "sawyer-desktop",
-      credentialHash: await sha256Hex("bbcred_keep_this_server"),
+      credentialHash: await sha256Hex("pultcred_keep_this_server"),
     });
 
     expect(await verifyServerCredential(plaintext, db)).toBe("acct-a");
@@ -269,7 +269,7 @@ describe("verifyServerCredential / resolveAccount", () => {
       revokedAt: expect.any(Date),
     });
     expect(rows.find((row) => row.id === "s2")).toMatchObject({
-      credentialHash: await sha256Hex("bbcred_keep_this_server"),
+      credentialHash: await sha256Hex("pultcred_keep_this_server"),
       revokedAt: null,
     });
     await expect(verifyServerCredential(plaintext, db)).resolves.toBeNull();
@@ -279,7 +279,7 @@ describe("verifyServerCredential / resolveAccount", () => {
   it("authenticates a machine credential and isolates cross-account rows", async () => {
     await seedUser("acct-a");
     await seedUser("acct-b");
-    const machinePlain = "bbcm_machine_a";
+    const machinePlain = "pultcm_machine_a";
     await db.insert(machine).values({
       id: "m1",
       userId: "acct-a",
@@ -305,8 +305,8 @@ describe("verifyServerCredential / resolveAccount", () => {
 
     expect(await verifyMachineCredential(machinePlain, db)).toBe("acct-a");
 
-    const req = new Request("https://sawyer.getbb.app/api/connect/servers", {
-      headers: { "x-bb-connect-machine": machinePlain },
+    const req = new Request("https://sawyer.relay.example.test/api/connect/servers", {
+      headers: { "x-pult-connect-machine": machinePlain },
     });
     const account = await resolveAccount(
       req,
@@ -326,7 +326,7 @@ describe("verifyServerCredential / resolveAccount", () => {
   });
 
   it("returns null (unauthorized) when no credential or session is presented", async () => {
-    const req = new Request("https://sawyer.getbb.app/api/connect/servers");
+    const req = new Request("https://sawyer.relay.example.test/api/connect/servers");
     expect(
       await resolveAccount(req, "secret", db, SECURE_SESSION_COOKIE),
     ).toBeNull();
@@ -360,7 +360,7 @@ describe("verifyServerCredential / resolveAccount", () => {
       updatedAt: now,
     });
 
-    const req = new Request("https://sawyer.getbb.app/api/connect/servers", {
+    const req = new Request("https://sawyer.relay.example.test/api/connect/servers", {
       headers: {
         cookie: `__Secure-better-auth.session_token=${cookieValue}`,
       },
@@ -373,7 +373,7 @@ describe("verifyServerCredential / resolveAccount", () => {
     });
 
     const localRequest = new Request(
-      "http://sawyer.bb.localhost:8787/api/connect/servers",
+      "http://sawyer.pult.localhost:8787/api/connect/servers",
       {
         headers: { cookie: `better-auth.session_token=${cookieValue}` },
       },
@@ -448,7 +448,7 @@ describe("machine label assignment", () => {
 
   it("authenticates the assigning machine and refuses revoked credentials", async () => {
     await seedUser("acct-a");
-    const credential = "bbcm_assigning_machine";
+    const credential = "pultcm_assigning_machine";
     await db.insert(machine).values({
       id: "machine-auth",
       userId: "acct-a",

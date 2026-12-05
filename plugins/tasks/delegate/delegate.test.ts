@@ -1,4 +1,4 @@
-import { experimental_BbHttpError } from "@pult/plugin-sdk";
+import { experimental_PultHttpError } from "@pult/plugin-sdk";
 import {
   createFakePluginHost,
   makeThreadResponse,
@@ -319,7 +319,7 @@ describe("task delegation", () => {
   });
 
   it("maps a rejected worktree target to a friendly typed delegation error", async () => {
-    const spawnError = new experimental_BbHttpError({
+    const spawnError = new experimental_PultHttpError({
       status: 404,
       code: "host_not_found",
       message: "Host not found",

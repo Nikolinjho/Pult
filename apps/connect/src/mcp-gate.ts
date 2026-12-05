@@ -82,7 +82,7 @@ export function mcpProtectedResourceMetadataResponse(
       authorization_servers: [authorizationServer],
       scopes_supported: [...MCP_SCOPES],
       bearer_methods_supported: ["header"],
-      resource_name: "bb",
+      resource_name: "pult",
     },
     { headers: { "cache-control": "public, max-age=300" } },
   );

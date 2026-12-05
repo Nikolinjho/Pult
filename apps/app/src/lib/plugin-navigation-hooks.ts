@@ -7,9 +7,9 @@ import {
   type NavigateFunction,
 } from "react-router-dom";
 import type {
-  BbNavigate,
+  PultNavigate,
   ExperimentalPluginActionContext,
-  PluginBrowserBbSdk,
+  PluginBrowserPultSdk,
 } from "@pult/plugin-sdk";
 import { usePluginId } from "@/components/plugin/plugin-context";
 import { PultHttpError, sdk } from "@/lib/sdk";
@@ -52,7 +52,7 @@ export function isAutomationEditRoutePath(pathname: string): boolean {
   );
 }
 
-export function useSdk(): PluginBrowserBbSdk {
+export function useSdk(): PluginBrowserPultSdk {
   const pluginId = usePluginId();
   const queryClient = useQueryClient();
   return getPluginBoundSdk(sdk, pluginId, queryClient);
@@ -77,7 +77,7 @@ function createPultNavigate(
   pluginId: string,
   host: () => ResolvedAppNavigationHostCapabilities,
   latest: () => PultNavigateDeps,
-): BbNavigate & {
+): PultNavigate & {
   openThreadPanel: ReturnType<typeof createRetiredOpenPanel>;
 } {
   return {
@@ -214,7 +214,7 @@ export function usePluginActionContextBinder(): BindPluginActionContext {
   return bind;
 }
 
-export function useBbNavigate(): BbNavigate {
+export function usePultNavigate(): PultNavigate {
   const pluginId = usePluginId();
   const appNavigation = useAppNavigationHost();
   const bind = usePluginActionContextBinder();

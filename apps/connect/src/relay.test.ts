@@ -83,7 +83,7 @@ function newProgress(): GateProgress {
 describe("relay upgrade request", () => {
   it("carries the visitor request as a bodiless websocket upgrade", () => {
     const upgrade = relayUpgradeRequest(
-      new Request("https://sawyer.getbb.app/api/v1/threads?limit=5", {
+      new Request("https://sawyer.relay.example.test/api/v1/threads?limit=5", {
         method: "POST",
         headers: {
           "content-length": "11",
@@ -95,7 +95,7 @@ describe("relay upgrade request", () => {
     );
 
     expect(upgrade.method).toBe("GET");
-    expect(upgrade.url).toBe("https://sawyer.getbb.app/api/v1/threads?limit=5");
+    expect(upgrade.url).toBe("https://sawyer.relay.example.test/api/v1/threads?limit=5");
     expect(upgrade.body).toBeNull();
     expect(upgrade.headers.get("upgrade")).toBe("websocket");
     expect(upgrade.headers.get(RELAY_HEADER)).toBe("1");
@@ -109,7 +109,7 @@ describe("relay upgrade request", () => {
 
   it("marks a request without a body", () => {
     const upgrade = relayUpgradeRequest(
-      new Request("https://sawyer.getbb.app/app.js"),
+      new Request("https://sawyer.relay.example.test/app.js"),
     );
     expect(upgrade.headers.get(RELAY_METHOD_HEADER)).toBe("GET");
     expect(upgrade.headers.get(RELAY_HAS_BODY_HEADER)).toBe("0");
@@ -144,7 +144,7 @@ describe("fetchThroughRelay", () => {
     const { stub } = upgradedWith(socket);
     const pending = fetchThroughRelay(
       stub,
-      new Request("https://sawyer.getbb.app/api/v1/threads"),
+      new Request("https://sawyer.relay.example.test/api/v1/threads"),
       newProgress(),
       new AbortController().signal,
     );
@@ -187,7 +187,7 @@ describe("fetchThroughRelay", () => {
     const { stub } = upgradedWith(socket);
     const pending = fetchThroughRelay(
       stub,
-      new Request("https://sawyer.getbb.app/app.js", {
+      new Request("https://sawyer.relay.example.test/app.js", {
         headers: { "if-none-match": 'W/"abc"' },
       }),
       newProgress(),
@@ -212,7 +212,7 @@ describe("fetchThroughRelay", () => {
     const { stub, requests } = upgradedWith(socket);
     void fetchThroughRelay(
       stub,
-      new Request("https://sawyer.getbb.app/api/v1/upload", {
+      new Request("https://sawyer.relay.example.test/api/v1/upload", {
         method: "POST",
         body: "hello body",
       }),
@@ -241,7 +241,7 @@ describe("fetchThroughRelay", () => {
     );
     void fetchThroughRelay(
       stub,
-      new Request("https://sawyer.getbb.app/api/v1/upload", {
+      new Request("https://sawyer.relay.example.test/api/v1/upload", {
         method: "POST",
         body: new ReadableStream<Uint8Array>({
           start(controller) {
@@ -274,7 +274,7 @@ describe("fetchThroughRelay", () => {
     const gate = new AbortController();
     const pending = fetchThroughRelay(
       stub,
-      new Request("https://sawyer.getbb.app/slow"),
+      new Request("https://sawyer.relay.example.test/slow"),
       newProgress(),
       gate.signal,
     );
@@ -293,7 +293,7 @@ describe("fetchThroughRelay", () => {
     const { stub } = upgradedWith(socket);
     const pending = fetchThroughRelay(
       stub,
-      new Request("https://sawyer.getbb.app/pending"),
+      new Request("https://sawyer.relay.example.test/pending"),
       newProgress(),
       new AbortController().signal,
     );
@@ -302,7 +302,7 @@ describe("fetchThroughRelay", () => {
     const response = await pending;
     expect(response?.status).toBe(502);
     await expect(response?.text()).resolves.toBe(
-      "bb connect: tunnel reconnected mid-request\n",
+      "Cloud relay: tunnel reconnected mid-request\n",
     );
   });
 
@@ -311,7 +311,7 @@ describe("fetchThroughRelay", () => {
     const { stub } = upgradedWith(socket);
     const pending = fetchThroughRelay(
       stub,
-      new Request("https://sawyer.getbb.app/broken"),
+      new Request("https://sawyer.relay.example.test/broken"),
       newProgress(),
       new AbortController().signal,
     );
@@ -334,7 +334,7 @@ describe("fetchThroughRelay", () => {
     const { stub } = upgradedWith(socket);
     const pending = fetchThroughRelay(
       stub,
-      new Request("https://sawyer.getbb.app/mid-body"),
+      new Request("https://sawyer.relay.example.test/mid-body"),
       newProgress(),
       new AbortController().signal,
     );
@@ -355,7 +355,7 @@ describe("fetchThroughRelay", () => {
     const { stub } = upgradedWith(socket);
     const pending = fetchThroughRelay(
       stub,
-      new Request("https://sawyer.getbb.app/stream"),
+      new Request("https://sawyer.relay.example.test/stream"),
       newProgress(),
       new AbortController().signal,
     );
@@ -378,7 +378,7 @@ describe("fetchThroughRelay", () => {
     const { stub } = upgradedWith(socket);
     const pending = fetchThroughRelay(
       stub,
-      new Request("https://sawyer.getbb.app/weird"),
+      new Request("https://sawyer.relay.example.test/weird"),
       newProgress(),
       new AbortController().signal,
     );
@@ -400,7 +400,7 @@ describe("fetchThroughRelay", () => {
     await expect(
       fetchThroughRelay(
         stub,
-        new Request("https://sawyer.getbb.app/"),
+        new Request("https://sawyer.relay.example.test/"),
         newProgress(),
         new AbortController().signal,
       ),
@@ -410,7 +410,7 @@ describe("fetchThroughRelay", () => {
   it("reports no relay when the tunnel object predates it, leaving the request body unread", async () => {
     const socket = new FakeRelaySocket();
     const { stub } = upgradedWith(socket, "");
-    const request = new Request("https://sawyer.getbb.app/api/v1/upload", {
+    const request = new Request("https://sawyer.relay.example.test/api/v1/upload", {
       method: "POST",
       body: "kept",
     });

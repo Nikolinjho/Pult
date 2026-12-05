@@ -47,7 +47,7 @@ vi.mock("miniflare", async (importOriginal) => {
 
 afterAll(() => vi.restoreAllMocks());
 
-const CREDENTIAL = "bbcred_miniflare_server";
+const CREDENTIAL = "pultcred_miniflare_server";
 const NOW = Date.now();
 const CLOCK_SCRIPT = `Date.now = () => ${NOW};`;
 const upstreamBodies: unknown[] = [];
@@ -187,18 +187,18 @@ afterEach(async () => {
 });
 
 function complete(instance: Miniflare, prompt = "title please") {
-  return instance.dispatchFetch("https://getbb.app/api/ai/v1/complete", {
+  return instance.dispatchFetch("https://relay.example.test/api/ai/v1/complete", {
     method: "POST",
     headers: {
       authorization: `Bearer ${CREDENTIAL}`,
-      "x-bb-connect-machine": CREDENTIAL,
+      "x-pult-connect-machine": CREDENTIAL,
       "content-type": "application/json",
     },
     body: JSON.stringify({ prompt }),
   });
 }
 
-describe("bb-ai-gateway worker on Postgres", { timeout: 30_000 }, () => {
+describe("pult-ai-gateway worker on Postgres", { timeout: 30_000 }, () => {
   it("completes, meters in Postgres, and reports usage", async () => {
     const mf = await seededGateway();
     const response = await complete(mf);
@@ -227,8 +227,8 @@ describe("bb-ai-gateway worker on Postgres", { timeout: 30_000 }, () => {
       });
     });
 
-    const usage = await mf.dispatchFetch("https://getbb.app/api/ai/v1/usage", {
-      headers: { "x-bb-connect-machine": CREDENTIAL },
+    const usage = await mf.dispatchFetch("https://relay.example.test/api/ai/v1/usage", {
+      headers: { "x-pult-connect-machine": CREDENTIAL },
     });
     expect(usage.status).toBe(200);
     expect(await usage.json()).toMatchObject({
@@ -241,7 +241,7 @@ describe("bb-ai-gateway worker on Postgres", { timeout: 30_000 }, () => {
     const mf = await seededGateway();
     const audio = Buffer.alloc(3 * 1024 * 1024, 7).toString("base64");
     const response = await mf.dispatchFetch(
-      "https://getbb.app/api/ai/v1/transcribe",
+      "https://relay.example.test/api/ai/v1/transcribe",
       {
         method: "POST",
         headers: {

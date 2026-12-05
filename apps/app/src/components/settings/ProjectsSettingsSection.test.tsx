@@ -125,14 +125,14 @@ const projects: SidebarProjectFixture[] = [
   {
     id: "proj_pult",
     name: "pult",
-    gitRemoteUrl: "git@github.com:get-bb/bb.git",
+    gitRemoteUrl: "git@github.com:acme/widgets.git",
     hostIds: ["host_primary", "host_remote"],
     threadCount: 3,
   },
   {
     id: "proj_pierre",
     name: "pierre",
-    gitRemoteUrl: "https://github.com/get-bb/pierre.git",
+    gitRemoteUrl: "https://github.com/acme/pierre.git",
     hostIds: ["host_remote"],
     threadCount: 1,
   },
@@ -253,11 +253,11 @@ describe("buildProjectReorderRequest", () => {
 
 describe("formatGitRemote", () => {
   it("shortens ssh and https remotes to host/path", () => {
-    expect(formatGitRemote("git@github.com:get-bb/bb.git")).toBe(
-      "github.com/get-bb/bb",
+    expect(formatGitRemote("git@github.com:acme/widgets.git")).toBe(
+      "github.com/acme/widgets",
     );
-    expect(formatGitRemote("https://github.com/get-bb/pierre.git")).toBe(
-      "github.com/get-bb/pierre",
+    expect(formatGitRemote("https://github.com/acme/pierre.git")).toBe(
+      "github.com/acme/pierre",
     );
   });
 
@@ -273,7 +273,7 @@ describe("ProjectsSettingsSection", () => {
     renderSection();
 
     expect(await screen.findByText("pult")).toBeDefined();
-    expect(screen.getByText("github.com/get-bb/bb")).toBeDefined();
+    expect(screen.getByText("github.com/acme/widgets")).toBeDefined();
     expect(await screen.findByText("2 of 2 machines")).toBeDefined();
     expect(screen.getByText("3 threads")).toBeDefined();
     expect(screen.getByText("1 of 2 machines")).toBeDefined();

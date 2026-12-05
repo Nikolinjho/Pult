@@ -182,7 +182,7 @@ with its own package.json. An optional `.pult/plugins.json` collection manifest
 indexes them:
 
   {
-    "$schema": "https://getbb.app/schemas/plugins.schema.json",
+    "$schema": "urn:pult:schema:plugins:v1",
     "schemaVersion": 1,
     "name": "acme-plugins",
     "plugins": [
@@ -223,7 +223,7 @@ a worktree, it copies any path plugin installed from inside it to
 <dataDir>/plugins/<id>/preserved-source. The plugin's `sourceNotice` reports the
 new path in `pult plugin install`, `pult plugin list`, and Plugin details.
 
-Managed git:/npm: installs refuse engines.pult and engines.bbPluginSdk
+Managed git:/npm: installs refuse engines.pult and engines.pultPluginSdk
 mismatches, manifest and artifact identity mismatches, and ids reserved by
 bundled plugins. Git and path installs build the plugin on install (git
 sources need `git`; Pult ships its own npm), and a build failure fails the

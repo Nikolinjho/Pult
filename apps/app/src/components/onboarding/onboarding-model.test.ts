@@ -392,9 +392,9 @@ describe("defaultSelectedRepoPaths", () => {
 
 describe("shortRemoteName", () => {
   it.each([
-    ["git@github.com:get-bb/bb.git", "get-bb/bb"],
-    ["https://github.com/get-bb/bb", "get-bb/bb"],
-    ["https://github.com/get-bb/bb.git/", "get-bb/bb"],
+    ["git@github.com:acme/widgets.git", "acme/widgets"],
+    ["https://github.com/acme/widgets", "acme/widgets"],
+    ["https://github.com/acme/widgets.git/", "acme/widgets"],
     ["ssh://git@gitlab.example.com:2222/group/sub/repo.git", "sub/repo"],
     ["https://token@dev.azure.com/org/project/_git/repo", "_git/repo"],
   ])("shortens %s", (url, expected) => {
@@ -421,12 +421,12 @@ describe("connectAccessUrl", () => {
   }
   const connect = {
     id: "connect",
-    displayName: "Pult connect",
+    displayName: "Cloud relay",
     description: "",
     pluginId: "connect",
   };
 
-  it("is on only when Pult connect is available with an address", () => {
+  it("is on only when cloud relay is available with an address", () => {
     expect(
       connectAccessUrl(
         access([
@@ -434,12 +434,12 @@ describe("connectAccessUrl", () => {
             ...connect,
             availability: {
               status: "available",
-              serverUrl: "https://sawyer.getbb.app",
+              serverUrl: "https://sawyer.relay.example.test",
             },
           },
         ]),
       ),
-    ).toEqual({ status: "on", url: "https://sawyer.getbb.app" });
+    ).toEqual({ status: "on", url: "https://sawyer.relay.example.test" });
     expect(
       connectAccessUrl(
         access([{ ...connect, availability: { status: "available" } }]),
@@ -876,7 +876,7 @@ describe("agentListFailure", () => {
 });
 
 describe("devicesShowMachines", () => {
-  it("offers other machines only once Pult connect is on", () => {
+  it("offers other machines only once cloud relay is on", () => {
     expect(devicesShowMachines({ status: "on", url: "https://x" })).toBe(true);
     expect(devicesShowMachines({ status: "off" })).toBe(false);
     expect(devicesShowMachines({ status: "unavailable" })).toBe(false);
@@ -955,7 +955,7 @@ describe("signInBrowserIsOnMachine", () => {
   it.each([
     {
       viewer: "the desktop app",
-      hostname: "brsbl.getbb.app",
+      hostname: "brsbl.relay.example.test",
       isDesktop: true,
       agentOnLocalDaemonHost: true,
       browser: true,
@@ -968,8 +968,8 @@ describe("signInBrowserIsOnMachine", () => {
       browser: true,
     },
     {
-      viewer: "a getbb.app share",
-      hostname: "brsbl-bbox--41201.getbb.app",
+      viewer: "a relay.example.test share",
+      hostname: "brsbl-bbox--41201.relay.example.test",
       isDesktop: false,
       agentOnLocalDaemonHost: true,
       browser: false,

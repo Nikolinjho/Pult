@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import { useLocation } from "react-router-dom";
-import type { BbContext } from "@pult/plugin-sdk";
+import type { PultContext } from "@pult/plugin-sdk";
 import { useRouteState } from "@/hooks/useRouteState";
 import { paneContentForPathname } from "@/views/thread-detail/splitThreadNavigation";
 
-export function useBbContext(): BbContext {
+export function usePultContext(): PultContext {
   const { projectId, threadId } = useRouteState();
   const content = paneContentForPathname(useLocation().pathname);
   const pluginPanel = content?.kind === "plugin-panel" ? content : null;

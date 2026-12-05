@@ -103,7 +103,7 @@ describe("store-installed official plugins", () => {
   beforeEach(async () => {
     delete globals.__builtinFixtureLoads;
     db = createMigratedConnection();
-    workDir = await mkdtemp(join(tmpdir(), "bb-community-plugins-"));
+    workDir = await mkdtemp(join(tmpdir(), "pult-community-plugins-"));
   });
 
   afterEach(async () => {
@@ -207,7 +207,7 @@ describe("store-installed official plugins", () => {
         source: "builtin:fixture",
         provenance: {
           kind: "catalog",
-          marketplace: "bb-community",
+          marketplace: "pult-community",
           entryId: "fixture",
         },
         sourceIntent: { kind: "builtin", name: "fixture" },

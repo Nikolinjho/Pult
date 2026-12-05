@@ -70,8 +70,7 @@ function upstreamHeaders(apiKey: string): Record<string, string> {
   return {
     authorization: `Bearer ${apiKey}`,
     "content-type": "application/json",
-    "HTTP-Referer": "https://getbb.app",
-    "X-Title": "bb",
+    "X-Title": "pult",
   };
 }
 

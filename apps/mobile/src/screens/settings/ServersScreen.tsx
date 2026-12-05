@@ -60,7 +60,7 @@ export function ServersScreen() {
       title: `Remove ${profile.label}?`,
       message:
         profile.mode === "connect"
-          ? "The app forgets this server and its device credential. The phone stays listed under Devices in the getbb.app dashboard until you remove it there."
+          ? "The app forgets this server and its device credential. The phone stays listed under Devices in the relay dashboard until you remove it there."
           : "The app forgets this server. Nothing on the server changes.",
       actionLabel: "Remove",
       onConfirm: () => remove(profile),
@@ -135,7 +135,7 @@ export function ServersScreen() {
       )}
       <GroupedScreen testID="servers-screen">
         {profiles.length === 0 ? (
-          <SettingsSection footnote="No servers saved yet. Pair through getbb.app or enter a direct URL.">
+          <SettingsSection footnote="No servers saved yet. Pair through a cloud relay or enter a direct URL.">
             <GroupedRow
               title="Add server"
               leading="Plus"
@@ -170,12 +170,12 @@ export function ServersScreen() {
                 value={
                   IS_IOS
                     ? profile.mode === "connect"
-                      ? "bb connect"
+                      ? "Cloud relay"
                       : "Direct"
                     : undefined
                 }
                 selected={profile.id === activeProfile?.id}
-                accessibilityLabel={`${profile.label}, ${profile.mode === "connect" ? "bb connect" : "Direct"}, ${profile.serverUrl}`}
+                accessibilityLabel={`${profile.label}, ${profile.mode === "connect" ? "Cloud relay" : "Direct"}, ${profile.serverUrl}`}
                 trailing={
                   IS_IOS ? (
                     profile.id === activeProfile?.id ? (
@@ -215,7 +215,7 @@ export function ServersScreen() {
         message={
           confirmingRemoval
             ? target?.mode === "connect"
-              ? "This removes the server and its device credential from this phone. Remove the phone separately in getbb.app → Devices."
+              ? "This removes the server and its device credential from this phone. Remove the phone separately in the relay dashboard → Devices."
               : "This removes the server from this phone. Nothing on the server changes."
             : target?.serverUrl
         }

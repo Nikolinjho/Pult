@@ -186,11 +186,11 @@ describe("pult plugin catalog", () => {
         results: [
           {
             ...searchResult,
-            marketplace: "bb-community",
+            marketplace: "pult-community",
             marketplaceDisplayName: "Pult Community",
             listings: [
               {
-                marketplace: "bb-community",
+                marketplace: "pult-community",
                 marketplaceDisplayName: "Pult Community",
                 publisherLabel: "Pult Community",
                 entryId: "linear",

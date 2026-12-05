@@ -14,11 +14,11 @@ const SHELL_FRAME_HEADERS: [string, string][] = [
 
 const BUILD_A = {
   etag: 'W/"build-a"',
-  html: `<!doctype html><title>bb</title>${"<p>build a</p>".repeat(40)}`,
+  html: `<!doctype html><title>Pult</title>${"<p>build a</p>".repeat(40)}`,
 };
 const BUILD_B = {
   etag: 'W/"build-b"',
-  html: `<!doctype html><title>bb</title>${"<p>build b — new hashes</p>".repeat(40)}`,
+  html: `<!doctype html><title>Pult</title>${"<p>build b — new hashes</p>".repeat(40)}`,
 };
 
 type ClientWebSocket = NonNullable<
@@ -122,7 +122,7 @@ async function get(
   });
   return {
     status: res.status,
-    cacheMarker: res.headers.get("x-bb-cache"),
+    cacheMarker: res.headers.get("x-pult-cache"),
     cacheControl: res.headers.get("cache-control"),
     etag: res.headers.get("etag"),
     framing: [

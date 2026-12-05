@@ -2,7 +2,7 @@ import {
   cliCommand,
   defineCli,
   PluginCliError,
-  type BbPluginApi,
+  type PultPluginApi,
 } from "@pult/plugin-sdk";
 import type { ComposerDraft } from "@pult/plugin-sdk";
 import {
@@ -37,7 +37,7 @@ const JSON_OPTION = {
   description: "Emit machine-readable JSON",
 } as const;
 
-export default function promptLibraryPlugin(pult: BbPluginApi): void {
+export default function promptLibraryPlugin(pult: PultPluginApi): void {
   const db = pult.storage.database();
   pult.storage.migrate(db, STARRED_PROMPT_MIGRATIONS);
   const store = createStarredPromptStore(db);

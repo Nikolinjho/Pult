@@ -119,8 +119,8 @@ function sdkRuntimeGlobals(): string {
         `import type * as ${alias} from "${specifier}";`,
     ),
     "declare global {",
-    "  const Pult: Root.BbPluginApi;",
-    "  const api: Root.BbPluginApi;",
+    "  const Pult: Root.PultPluginApi;",
+    "  const api: Root.PultPluginApi;",
     "  const app: App.PluginAppBuilder;",
   ];
   sourceFile.statements.forEach((statement, index) => {

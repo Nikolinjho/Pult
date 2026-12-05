@@ -87,7 +87,7 @@ function stubSidebarBootstrapFetch(
                 id: projectId,
                 kind: "standard",
                 name: "pult",
-                gitRemoteUrl: "git@github.com:get-bb/bb.git",
+                gitRemoteUrl: "git@github.com:acme/widgets.git",
                 createdAt: NOW - 86_400_000,
                 updatedAt: NOW,
                 sources: sources.map((source, index) => ({
@@ -208,7 +208,7 @@ describe("ProjectDetailSettingsView", () => {
     expect(await screen.findByRole("heading", { name: "pult" })).toBeDefined();
     expect(screen.getByText("/Users/me/pult")).toBeDefined();
     expect(
-      screen.getByText("github.com/get-bb/bb · 1 of 3 machines · 1 thread"),
+      screen.getByText("github.com/acme/widgets · 1 of 3 machines · 1 thread"),
     ).toBeDefined();
     expect(screen.getAllByText("Not set up on this machine")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Set up" })).toBeDefined();

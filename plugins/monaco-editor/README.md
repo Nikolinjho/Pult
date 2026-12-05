@@ -95,11 +95,10 @@ file link also offers a one-off "Open with…".
 - **File operations.** The tree is read-only; renaming, creating, and
   deleting files are not implemented yet.
 - **Hidden files and `node_modules`** never appear in the tree. Pult's path
-  listing excludes them and offers no way to ask for them
-  ([#2093](https://github.com/get-bb/bb/issues/2093)).
+  listing excludes them and offers no way to ask for them.
 - **Opening a file from the tree reuses the current tab,** so the tab title
   keeps naming the file it was opened with. A plugin cannot ask Pult to open a
-  file or retitle its tab ([#2102](https://github.com/get-bb/bb/issues/2102)).
+  file or retitle its tab.
 - **No "open in editor" button** like Pult's preview has; that capability is not
   available to plugins.
 - **Thread-storage files on a remote machine** fail to open.

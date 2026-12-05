@@ -163,7 +163,7 @@ export default defineConfig({
 `;
 
 const REPRESENTATIVE_SERVER = `
-import { defineRpcContract, type BbPluginApi } from "@pult/plugin-sdk";
+import { defineRpcContract, type PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 
 export const rpcContract = defineRpcContract({
@@ -173,7 +173,7 @@ export const rpcContract = defineRpcContract({
   },
 });
 
-async function verifyFullSdk(pult: BbPluginApi) {
+async function verifyFullSdk(pult: PultPluginApi) {
   const thread = await pult.sdk.threads.spawn({
     projectId: "proj_fixture",
     environment: { type: "project-default" },
@@ -204,7 +204,7 @@ async function verifyFullSdk(pult: BbPluginApi) {
   return { attachmentPath, outcome, projectName, sha256, sourceId, threadId };
 }
 
-export default function plugin(pult: BbPluginApi) {
+export default function plugin(pult: PultPluginApi) {
   void verifyFullSdk;
   pult.rpc.register(rpcContract, {
     async projectName({ projectId }) {

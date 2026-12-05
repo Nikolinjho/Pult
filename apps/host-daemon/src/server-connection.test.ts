@@ -402,7 +402,7 @@ describe("ServerConnection", () => {
       if (!socket) throw new Error("Expected test socket");
       const identity = {
         type: "connect-tunnel.identity" as const,
-        identity: { label: "laptop", baseDomain: "getbb.app" },
+        identity: { label: "laptop", baseDomain: "relay.example.test" },
       };
       const exited = {
         type: "terminal.exited" as const,
@@ -618,13 +618,13 @@ describe("ServerConnection", () => {
     webSocket.deliver(socket, {
       type: "server.moved",
       serverUrl: "https://new-server.example.test",
-      headers: { "x-bb-connect-machine": "bbcm_new" },
+      headers: { "x-pult-connect-machine": "pultcm_new" },
     });
 
     await vi.waitFor(() => {
       expect(onServerMoved).toHaveBeenCalledWith({
         serverUrl: "https://new-server.example.test",
-        headers: { "x-bb-connect-machine": "bbcm_new" },
+        headers: { "x-pult-connect-machine": "pultcm_new" },
         source: "message",
       });
     });
@@ -774,7 +774,7 @@ describe("ServerConnection", () => {
   it("adds the machine credential to WS dial headers only when configured", async () => {
     const configured = createConnectionFixture({
       serverHeaders: {
-        "x-bb-connect-machine": "bbcm_machine",
+        "x-pult-connect-machine": "pultcm_machine",
         "x-test-access": "opaque",
       },
     });
@@ -784,7 +784,7 @@ describe("ServerConnection", () => {
       await plain.connection.start();
       expect(configured.webSocket.headers[0]).toEqual({
         authorization: "Bearer host-key-server-connection-test",
-        "x-bb-connect-machine": "bbcm_machine",
+        "x-pult-connect-machine": "pultcm_machine",
         "x-test-access": "opaque",
       });
       expect(plain.webSocket.headers[0]).toEqual({
@@ -1094,7 +1094,7 @@ describe("ServerConnection", () => {
       if (!socket) throw new Error("Expected test socket");
       const identity = (label: string) => ({
         type: "connect-tunnel.identity" as const,
-        identity: { label, baseDomain: "getbb.app" },
+        identity: { label, baseDomain: "relay.example.test" },
       });
 
       socket.reconnect();
@@ -1136,7 +1136,7 @@ describe("ServerConnection", () => {
       if (!socket) throw new Error("Expected test socket");
       const identity = (label: string) => ({
         type: "connect-tunnel.identity" as const,
-        identity: { label, baseDomain: "getbb.app" },
+        identity: { label, baseDomain: "relay.example.test" },
       });
       vi.mocked(socket.send).mockImplementation((frame) => {
         if (typeof frame === "string" && frame.includes('"label":"older"')) {

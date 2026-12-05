@@ -985,7 +985,7 @@ const PROJECT_CASES: readonly Case[] = [
         db,
         noopNotifier,
         seed.otherProjectId,
-        "git@github.com:get-bb/bb.git",
+        "git@github.com:acme/widgets.git",
       ),
   },
   {

@@ -33,7 +33,7 @@ const provisioningPending: TimelineRow = systemRow({
     "HEAD is now at 37eeec85 Refactor timeline row titles\n" +
     "Preparing worktree (new branch 'pult/investigate-thread-timeline-load-thr_sjgc9pafri')\n" +
     "Created worktree (305ms)\n" +
-    "Using workspace: /Users/michael/.bb-dev/worktrees/env_etyr7f84cg/pult\n" +
+    "Using workspace: /Users/michael/.pult-dev/worktrees/env_etyr7f84cg/pult\n" +
     "Running .pult-env-setup.sh\n" +
     "[pult-env-setup] Running: pnpm install\n" +
     "Scope: all 35 workspace projects\n" +
@@ -56,7 +56,7 @@ const provisioningCompleted: TimelineRow = systemRow({
   title: "Provisioned thread",
   detail:
     "Created worktree (305ms)\n" +
-    "Using workspace: /Users/michael/.bb-dev/worktrees/env_etyr7f84cg/pult\n" +
+    "Using workspace: /Users/michael/.pult-dev/worktrees/env_etyr7f84cg/pult\n" +
     ".pult-env-setup.sh finished (8.2s)\n" +
     "Using branch: pult/investigate-thread-timeline-load-thr_sjgc9pafri (37eeec8)\n" +
     "Provisioned thread (8.7s)",

@@ -7,7 +7,7 @@ import {
   retryAvailabilitySchema,
   type RetryAvailability,
 } from "./src/retry-contract.js";
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
   RETRY_CONFIRMATION_RENDERER_ID,
@@ -38,7 +38,7 @@ function maximumWaitMs(value: string): number | null {
   }
 }
 
-export default async function plugin(pult: BbPluginApi) {
+export default async function plugin(pult: PultPluginApi) {
   const settings = pult.settings.define({
     maximumWait: {
       type: "select",

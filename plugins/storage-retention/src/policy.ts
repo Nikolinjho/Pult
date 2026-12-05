@@ -1,8 +1,8 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import type { Policy } from "./contract.js";
 
 type Thread = Awaited<
-  ReturnType<BbPluginApi["sdk"]["threads"]["list"]>
+  ReturnType<PultPluginApi["sdk"]["threads"]["list"]>
 >[number];
 export type RetentionThread = Pick<
   Thread,

@@ -3847,7 +3847,7 @@ export function readPluginRpcRefusal(error: unknown): PluginRpcError | null {
   if (
     typeof error !== "object" ||
     error === null ||
-    Reflect.get(error, Symbol.for("@get-bb/plugin-sdk/rpc-refusal")) !== true
+    Reflect.get(error, Symbol.for("@pult/plugin-sdk/rpc-refusal")) !== true
   )
     return null;
   const parsed = rpcRefusalSchema.safeParse(error);

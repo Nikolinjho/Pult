@@ -2,7 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 
 const docsDir = join(dirname(fileURLToPath(import.meta.url)), "docs");
 
@@ -20,7 +20,7 @@ interface LastSearch {
   at: number;
 }
 
-export default async function plugin(pult: BbPluginApi) {
+export default async function plugin(pult: PultPluginApi) {
   const settings = pult.settings.define({
     caseSensitive: {
       type: "boolean",

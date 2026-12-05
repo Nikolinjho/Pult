@@ -13,7 +13,6 @@ const interFontDir = path.dirname(
 );
 
 export default defineWorkspaceTestConfig({
-  define: { __SITE_ORIGIN__: JSON.stringify("https://web.test") },
   resolve: { alias: { "@": srcDir } },
   server: { fs: { allow: [interFontDir] } },
   test: {

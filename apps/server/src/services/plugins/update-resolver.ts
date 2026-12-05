@@ -17,7 +17,7 @@ export type NpmSpecKind = "default" | "exact" | "tag" | "range";
 export type GitRefKind = "branch" | "tag" | "commit";
 
 export interface CompatibilityProblem {
-  engine: "pult" | "bbPluginSdk";
+  engine: "pult" | "pultPluginSdk";
   required: string;
   actual: string;
   message: string;
@@ -85,7 +85,7 @@ export interface NpmResolvedCandidate extends PluginResolvedUpdateVersion {
   integrity: string;
   engines: {
     pult: string | undefined;
-    bbPluginSdk: string | undefined;
+    pultPluginSdk: string | undefined;
   };
 }
 
@@ -94,7 +94,7 @@ const packumentVersionSchema = z.object({
   engines: z
     .object({
       pult: z.string().optional(),
-      bbPluginSdk: z.string().optional(),
+      pultPluginSdk: z.string().optional(),
     })
     .optional(),
   dist: z
@@ -253,14 +253,14 @@ export function evaluateCompatibility(args: {
   if (args.sdkRange !== undefined) {
     if (semver.validRange(args.sdkRange) === null) {
       sdkProblems.push({
-        engine: "bbPluginSdk",
+        engine: "pultPluginSdk",
         required: args.sdkRange,
         actual: PLUGIN_SDK_VERSION,
-        message: `declares invalid engines.bbPluginSdk range ${JSON.stringify(args.sdkRange)}`,
+        message: `declares invalid engines.pultPluginSdk range ${JSON.stringify(args.sdkRange)}`,
       });
     } else if (!isPluginSdkRangeSatisfied(args.sdkRange)) {
       sdkProblems.push({
-        engine: "bbPluginSdk",
+        engine: "pultPluginSdk",
         required: args.sdkRange,
         actual: PLUGIN_SDK_VERSION,
         message: pluginSdkRangeProblem(args.sdkRange),
@@ -342,12 +342,12 @@ export async function selectNpmCandidate(args: {
       integrity: metadata.dist?.integrity ?? "",
       engines: {
         pult: metadata.engines?.pult,
-        bbPluginSdk: metadata.engines?.bbPluginSdk,
+        pultPluginSdk: metadata.engines?.pultPluginSdk,
       },
     };
     const problems = evaluateCompatibility({
       pultRange: candidate.engines.pult,
-      sdkRange: candidate.engines.bbPluginSdk,
+      sdkRange: candidate.engines.pultPluginSdk,
       appVersion: args.appVersion,
     });
     newestCandidate ??= candidate;
@@ -443,7 +443,7 @@ async function npmRangeUpgrade(args: {
     };
     const problems = evaluateCompatibility({
       pultRange: candidate.engines?.pult,
-      sdkRange: candidate.engines?.bbPluginSdk,
+      sdkRange: candidate.engines?.pultPluginSdk,
       appVersion: args.appVersion,
     }).effective;
     if (problems.length === 0) return { ...upgrade, reasons: [] };

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { useBbContext, useBbNavigate, useSdk } from "@pult/plugin-sdk/app";
+import { usePultContext, usePultNavigate, useSdk } from "@pult/plugin-sdk/app";
 import { Button } from "@pult/shared-ui/button";
 import {
   DropdownMenu,
@@ -39,8 +39,8 @@ export function DiffReviewBar({
   environmentId: string;
 }) {
   const sdk = useSdk();
-  const navigate = useBbNavigate();
-  const { projectId } = useBbContext();
+  const navigate = usePultNavigate();
+  const { projectId } = usePultContext();
   const comments = useReviewComments(threadId);
   const ready = useMemo(
     () => comments.filter(isSubmittableReviewComment),

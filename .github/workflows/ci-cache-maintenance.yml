@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   cleanup:
-    if: github.repository == 'get-bb/bb'
+    if: vars.PULT_SCHEDULED_MAINTENANCE == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

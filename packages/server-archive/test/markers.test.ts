@@ -88,7 +88,7 @@ describe("server move marker files", () => {
     }
   });
 
-  it("round trips the Pult connect hold with mode 0600 and removes it once", async () => {
+  it("round trips the cloud relay hold with mode 0600 and removes it once", async () => {
     const dataDir = await makeTempDir();
     expect(SERVER_CONNECT_HOLD_FILE_NAME).toBe("server-connect-hold.json");
     expect(await readServerConnectHoldFile(dataDir)).toBeNull();

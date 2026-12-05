@@ -1,6 +1,6 @@
 import {
   defineRpcContract,
-  type BbPluginApi,
+  type PultPluginApi,
   type JsonValue,
 } from "@pult/plugin-sdk";
 import type {
@@ -88,7 +88,7 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export default async function worktreePlugin(pult: BbPluginApi): Promise<void> {
+export default async function worktreePlugin(pult: PultPluginApi): Promise<void> {
   const host = pult.hosts.experimental_client({
     contract: worktreeHostContract,
     experimental_signals: worktreeHostSignals,

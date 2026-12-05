@@ -17,11 +17,11 @@ enrolled machines and provider-managed machines intended to persist are never
 removed automatically.
 
 ```ts
-import type { BbPluginApi, MachineExecutor } from "@pult/plugin-sdk";
+import type { PultPluginApi, MachineExecutor } from "@pult/plugin-sdk";
 import { z } from "zod";
 
 export function registerMachine(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   targets: {
     allocate(request: {
       target: string;

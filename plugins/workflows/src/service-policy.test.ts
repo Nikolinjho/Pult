@@ -1,4 +1,4 @@
-import { experimental_BbHttpError } from "@pult/plugin-sdk";
+import { experimental_PultHttpError } from "@pult/plugin-sdk";
 import { createFakePluginHost } from "@pult/plugin-sdk/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -85,7 +85,7 @@ function setup(
         get: async ({ threadId }) => {
           if (threadId === "origin") {
             if (originDeleted) {
-              throw new experimental_BbHttpError({
+              throw new experimental_PultHttpError({
                 status: 404,
                 code: "thread_not_found",
                 message: "Thread not found",
@@ -102,7 +102,7 @@ function setup(
           }
           const worker = workers.get(threadId);
           if (worker?.deleted) {
-            throw new experimental_BbHttpError({
+            throw new experimental_PultHttpError({
               status: 404,
               code: "thread_not_found",
               message: "Thread not found",
@@ -2274,7 +2274,7 @@ describe("workflow service policy integration", () => {
     const test = setup();
     harnesses.push(test.harness);
     test.harness.sdk.stub("threads.send", (async () => {
-      throw new experimental_BbHttpError({
+      throw new experimental_PultHttpError({
         status: 404,
         code: "thread_not_found",
         message: "deleted",

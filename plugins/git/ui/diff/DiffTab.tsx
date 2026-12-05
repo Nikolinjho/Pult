@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   experimental_useFixedTabTarget as useFixedTabTarget,
   experimental_useTabVisible as useTabVisible,
-  useBbNavigate,
+  usePultNavigate,
   type ExperimentalThreadTabProps,
 } from "@pult/plugin-sdk/app";
 import { Button } from "@pult/shared-ui/button";
@@ -139,7 +139,7 @@ function EnvironmentDiffTab({
   );
   const { gitDiffDisplayMode, handleGitDiffDisplayModeChange } =
     useResponsiveGitDiffPanelDisplay(width);
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const status = useGitStatus(environmentId);
   const isLive = useTabVisible();
   const workspacePath = useWorkspacePath(environmentId);

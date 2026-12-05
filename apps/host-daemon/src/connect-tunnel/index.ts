@@ -75,14 +75,14 @@ export function resolveTrustedConnectGate(
   const firstDot = parsed.hostname.indexOf(".");
   if (firstDot <= 0 || firstDot === parsed.hostname.length - 1) {
     throw new Error(
-      `cannot derive the Pult connect gate base domain from enrollment server ${parsed.origin}`,
+      `cannot derive the cloud relay gate base domain from enrollment server ${parsed.origin}`,
     );
   }
   const baseHostname = parsed.hostname.slice(firstDot + 1);
   const baseDomain = `${baseHostname}${parsed.port ? `:${parsed.port}` : ""}`;
   if (parsed.protocol !== connectPublicProtocol(baseDomain)) {
     throw new Error(
-      `Pult connect machine credentials require HTTPS, or HTTP for a local *.localhost enrollment server, got ${parsed.origin}`,
+      `Cloud relay machine credentials require HTTPS, or HTTP for a local *.localhost enrollment server, got ${parsed.origin}`,
     );
   }
   return {
@@ -182,7 +182,7 @@ export class ConnectTunnelClient {
     if (!credential) {
       return Promise.reject(
         new Error(
-          "this host has no trusted Pult connect machine enrollment; remove and re-add it from Settings > Machines",
+          "this host has no trusted cloud relay machine enrollment; remove and re-add it from Settings > Machines",
         ),
       );
     }
@@ -195,7 +195,7 @@ export class ConnectTunnelClient {
     if (this.credentialRejected) {
       return Promise.reject(
         new ConnectTunnelCredentialRejectedError(
-          "the Pult connect gate rejected this machine credential; re-add the machine from Settings > Machines",
+          "the cloud relay gate rejected this machine credential; re-add the machine from Settings > Machines",
         ),
       );
     }
@@ -206,7 +206,7 @@ export class ConnectTunnelClient {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        "x-bb-connect-machine": credential,
+        "x-pult-connect-machine": credential,
       },
       body: JSON.stringify({ desiredName: this.options.hostName }),
     })

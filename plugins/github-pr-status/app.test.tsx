@@ -74,7 +74,7 @@ function pullRequest(overrides: Partial<PullRequest> = {}): PullRequest {
     number: 6143,
     title: "Share and persist GitHub PR refreshes",
     state: "open",
-    url: "https://github.com/get-bb/bb/pull/6143",
+    url: "https://github.com/acme/widgets/pull/6143",
     baseRefName: "main",
     headRefName: "pult/row",
     updatedAt: "2026-10-22T00:00:00Z",

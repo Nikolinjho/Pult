@@ -1,7 +1,7 @@
 import {
   experimental_InfoList as InfoList,
   experimental_useAppPanel as useAppPanel,
-  useBbNavigate,
+  usePultNavigate,
 } from "@pult/plugin-sdk/app";
 import { DiffSizeBar, DiffStatsTally } from "@pult/shared-ui/diff-stats-tally";
 import { InfoListRow } from "@pult/shared-ui/info-list-row";
@@ -91,7 +91,7 @@ export function useChangedFileActions(
   environmentId: string,
 ): ChangedFileActions {
   const panel = useAppPanel();
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const openDiff = useCallback(
     (target: { kind: "file"; path: string } | { kind: "commit"; sha: string }) =>
       panel.openTab({

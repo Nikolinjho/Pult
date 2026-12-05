@@ -1,4 +1,4 @@
-import type { BbPluginApi, MachineBootstrapRequest } from "@pult/plugin-sdk";
+import type { PultPluginApi, MachineBootstrapRequest } from "@pult/plugin-sdk";
 import type { PluginMachineProviderResource } from "@pult/plugin-sdk/machine-provider";
 import { errorMessage } from "../error-message.js";
 import type { SandboxBackend } from "./sandbox-backend.js";
@@ -7,7 +7,7 @@ export function registerSandboxBackend<
   Inputs,
   Resource extends PluginMachineProviderResource,
 >(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   backend: SandboxBackend<Inputs, Resource>,
   options: {
     now: () => number;

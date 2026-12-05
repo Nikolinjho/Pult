@@ -19,7 +19,7 @@ import {
   type PluginServiceDeps,
   type PluginService,
 } from "../../../src/services/plugins/plugin-service.js";
-import type { BbPluginApi } from "../../../src/services/plugins/plugin-api.js";
+import type { PultPluginApi } from "../../../src/services/plugins/plugin-api.js";
 import {
   seedHostSession,
   seedEnvironment,
@@ -66,7 +66,7 @@ async function writePlugin(
   return rootDir;
 }
 
-function requireApi(service: PluginService, pluginId: string): BbPluginApi {
+function requireApi(service: PluginService, pluginId: string): PultPluginApi {
   const api = service.getApi(pluginId);
   if (!api) throw new Error(`plugin ${pluginId} is not running`);
   return api;
@@ -121,7 +121,7 @@ describe("plugin pult.sdk bind gate", () => {
   };
   const ensureSharedPortTunnel = vi.fn().mockResolvedValue({
     label: "sawyer-air",
-    baseDomain: "getbb.app",
+    baseDomain: "relay.example.test",
   });
   const callPluginHost = vi.fn(
     async (
@@ -358,7 +358,7 @@ describe("plugin pult.sdk bind gate", () => {
 
     await expect(api.hosts.ensureSharedPortTunnel("host-1")).resolves.toEqual({
       label: "sawyer-air",
-      baseDomain: "getbb.app",
+      baseDomain: "relay.example.test",
     });
     api.hosts.declareSharedPorts("host-1", [8080, 3000]);
 

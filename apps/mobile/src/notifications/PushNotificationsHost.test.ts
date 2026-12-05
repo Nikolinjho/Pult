@@ -55,7 +55,7 @@ vi.mock("@/app-shell", () => {
     id: "profile-1",
     label: "Profile",
     mode: "connect",
-    serverUrl: "https://bb.example.test",
+    serverUrl: "https://pult.example.test",
   };
   const otherProfile = {
     ...profile,
@@ -151,7 +151,7 @@ describe("PushNotificationsHost", () => {
           content: {
             data: {
               projectId: "proj_1",
-              serverUrl: "https://bb.example.test",
+              serverUrl: "https://pult.example.test",
               threadId: "thr_1",
             },
           },
@@ -196,7 +196,7 @@ describe("PushNotificationsHost", () => {
   });
 
   it("leaves the screen alone for a threadless push from the active server", async () => {
-    mocks.responseListener(threadlessPush("https://bb.example.test"));
+    mocks.responseListener(threadlessPush("https://pult.example.test"));
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(mocks.push).not.toHaveBeenCalled();
   });

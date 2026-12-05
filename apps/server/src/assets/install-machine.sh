@@ -10,7 +10,7 @@ Usage: install.sh --bootstrap-env <NAME> [--host-daemon-port <port>]
 
 Machines enroll from a private bootstrap bundle. Get the one-line command that
 carries it from Settings -> Machines -> Add a machine, or from
-`pult machine create --provider manual`. That command works through Pult connect,
+`pult machine create --provider manual`. That command works through cloud relay,
 Tailscale, and any other address machines can reach.
 --adopt installs the service for a data directory that is already enrolled,
 such as the one a server move leaves behind, reading its machine ID from
@@ -167,11 +167,11 @@ run_lifecycle() {
   lifecycle_slug=$(printf '%s-%s' "$lifecycle_server_host" "$host_id" | tr '.' '-')
   systemd_scope=--user
   if [ "$platform" = darwin ]; then
-    service_name="app.getbb.host-daemon.$lifecycle_slug"
+    service_name="dev.pult.host-daemon.$lifecycle_slug"
     service_file="$HOME/Library/LaunchAgents/$service_name.plist"
     system_service_file=
   else
-    service_name="bb-host-daemon-$lifecycle_slug.service"
+    service_name="pult-host-daemon-$lifecycle_slug.service"
     service_file="$HOME/.config/systemd/user/$service_name"
     system_service_file="$data_dir/systemd/$service_name"
   fi
@@ -184,8 +184,8 @@ run_lifecycle() {
       const escaped = dataDir.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;").replaceAll("'"'"'", "&apos;");
       const systemd = dataDir.replaceAll("\\", "\\\\").replaceAll("\"", "\\\"").replaceAll("%", "%%");
       const directories = platform === "darwin"
-        ? [[path.join(home, "Library", "LaunchAgents"), "app.getbb.host-daemon.", ".plist"]]
-        : [[path.join(home, ".config", "systemd", "user"), "bb-host-daemon-", ".service"], [path.join(dataDir, "systemd"), "bb-host-daemon-", ".service"]];
+        ? [[path.join(home, "Library", "LaunchAgents"), "dev.pult.host-daemon.", ".plist"]]
+        : [[path.join(home, ".config", "systemd", "user"), "pult-host-daemon-", ".service"], [path.join(dataDir, "systemd"), "pult-host-daemon-", ".service"]];
       const matches = [];
       for (const [directory, prefix, suffix] of directories) {
         let names;
@@ -485,7 +485,7 @@ if [ "$adopt" = yes ]; then
     try { url = new URL(config?.serverUrl); }
     catch { fail(`${configFile} has no server address.`); }
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) fail(`${configFile} has an unusable server address.`);
-    const headers = config.serverHeaders ?? (typeof config.machineCredential === "string" ? { "x-bb-connect-machine": config.machineCredential } : {});
+    const headers = config.serverHeaders ?? (typeof config.machineCredential === "string" ? { "x-pult-connect-machine": config.machineCredential } : {});
     if (typeof headers !== "object" || headers === null || Array.isArray(headers) || !Object.values(headers).every((value) => typeof value === "string")) fail(`${configFile} has invalid server headers.`);
     process.stdout.write(JSON.stringify({ dataDir, hostId: auth.hostId, serverUrl: url.href.replace(/\/$/u, ""), headers }));
   ' "$requested_data_dir"); then
@@ -1057,7 +1057,7 @@ systemd_escape() {
 
 if [ "$platform" = darwin ]; then
   service_dir="$HOME/Library/LaunchAgents"
-  service_label="app.getbb.host-daemon.$service_slug"
+  service_label="dev.pult.host-daemon.$service_slug"
   service_file="$service_dir/$service_label.plist"
   mkdir -p "$service_dir"
   escaped_node_bin=$(xml_escape "$node_bin")
@@ -1065,7 +1065,7 @@ if [ "$platform" = darwin ]; then
   escaped_pult_app_npm_prefix=$(xml_escape "$pult_app_npm_prefix")
   escaped_server=$(xml_escape "$server_url")
   escaped_data_dir=$(xml_escape "$data_dir")
-  for existing_service_file in "$service_dir"/app.getbb.host-daemon.*.plist; do
+  for existing_service_file in "$service_dir"/dev.pult.host-daemon.*.plist; do
     [ -e "$existing_service_file" ] || continue
     [ "$existing_service_file" != "$service_file" ] || continue
     if grep -F -- "<key>PULT_DATA_DIR</key><string>$escaped_data_dir</string>" "$existing_service_file" >/dev/null 2>&1; then
@@ -1158,7 +1158,7 @@ else
       pult_app="$owned_launcher"
     fi
   fi
-  service_name="bb-host-daemon-$service_slug"
+  service_name="pult-host-daemon-$service_slug"
   service_file="$service_dir/$service_name.service"
   mkdir -p "$service_dir"
   escaped_node_bin=$(systemd_escape "$node_bin")
@@ -1166,7 +1166,7 @@ else
   escaped_pult_app_npm_prefix=$(systemd_escape "$pult_app_npm_prefix")
   escaped_server=$(systemd_escape "$server_url")
   escaped_data_dir=$(systemd_escape "$data_dir")
-  legacy_service_name="bb-host-daemon-$legacy_service_slug"
+  legacy_service_name="pult-host-daemon-$legacy_service_slug"
   legacy_service_file="$service_dir/$legacy_service_name.service"
   if [ -f "$legacy_service_file" ] && \
      grep -F -- "--host-daemon-port \"$host_daemon_port\"" "$legacy_service_file" >/dev/null 2>&1 && \

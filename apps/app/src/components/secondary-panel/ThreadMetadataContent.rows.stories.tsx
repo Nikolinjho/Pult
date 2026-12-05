@@ -260,7 +260,7 @@ export function WorkspacePath() {
         <RowStage>
           <WorkspacePathRow
             environment={makeEnvironment({
-              path: "/Users/michael/.bb-dev/worktrees/env_demo/pult",
+              path: "/Users/michael/.pult-dev/worktrees/env_demo/pult",
             })}
           />
         </RowStage>
@@ -269,7 +269,7 @@ export function WorkspacePath() {
         <RowStage>
           <WorkspacePathRow
             environment={makeEnvironment({
-              path: "/Users/michael/.bb-dev/worktrees/env_7m3cieyz6q/pult/apps/app/src/components/right-panel",
+              path: "/Users/michael/.pult-dev/worktrees/env_7m3cieyz6q/pult/apps/app/src/components/right-panel",
             })}
           />
         </RowStage>

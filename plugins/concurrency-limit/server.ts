@@ -3,7 +3,7 @@ import {
   PluginCliError,
   cliCommand,
   defineCli,
-  type BbPluginApi,
+  type PultPluginApi,
   type MessageDispatchHookDecision,
   type PluginThreadEventName,
   experimental_sliceUtf16Head as sliceUtf16Head,
@@ -188,7 +188,7 @@ function formatHostLine(host: {
 }
 
 export default async function concurrencyLimitPlugin(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
 ): Promise<void> {
   const hostClient = pult.hosts.experimental_client({
     contract: concurrencyLimitHostContract,

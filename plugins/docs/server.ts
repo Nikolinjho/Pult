@@ -15,7 +15,7 @@ import {
   PluginCliError,
   cliCommand,
   defineCli,
-  type BbPluginApi,
+  type PultPluginApi,
   type PluginCliContext,
   type PluginRpcHandlers,
 } from "@pult/plugin-sdk";
@@ -52,11 +52,7 @@ const DEFAULT_DIR = "~/Notes";
 const PREVIEW_LENGTH = 100;
 const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
 const SYNC_STATE_FILE = ".pult-docs-state.json";
-const LEGACY_SYNC_STATE_FILE = ".bb-docs-state.json";
-const SYNC_STATE_FILE_NAMES: readonly string[] = [
-  SYNC_STATE_FILE,
-  LEGACY_SYNC_STATE_FILE,
-];
+const SYNC_STATE_FILE_NAMES: readonly string[] = [SYNC_STATE_FILE];
 const SYNC_STATE_VERSION = 1;
 const MENTION_SUMMARY_TTL_MS = 10_000;
 const PREVIEW_RENEW_BEFORE_MS = 2 * 60_000;
@@ -236,7 +232,7 @@ function hostArgs(vault: Vault): { hostId?: string } {
 
 function syncEntryFromFile(
   relativePath: string,
-  file: Awaited<ReturnType<BbPluginApi["sdk"]["files"]["read"]>>,
+  file: Awaited<ReturnType<PultPluginApi["sdk"]["files"]["read"]>>,
 ): SyncStateEntry {
   return {
     remotePath: relativePath,
@@ -359,7 +355,7 @@ function waitForDelay(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 export default async function plugin(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   watchVault: WatchVault = watchNativeVault,
 ) {
   const db = pult.storage.database();
@@ -1797,7 +1793,7 @@ export default async function plugin(
   pult.rpc.register(docsRpcContract, handlers);
 
   async function readHttpInput<Schema extends z.ZodType>(
-    context: Parameters<Parameters<BbPluginApi["http"]["route"]>[2]>[0],
+    context: Parameters<Parameters<PultPluginApi["http"]["route"]>[2]>[0],
     schema: Schema,
   ): Promise<
     { ok: true; value: z.output<Schema> } | { ok: false; response: Response }

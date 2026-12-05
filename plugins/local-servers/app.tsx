@@ -4,7 +4,7 @@ import {
   experimental_InfoSection as InfoSection,
   experimental_useRpcMutation,
   experimental_useRpcQuery,
-  useBbNavigate,
+  usePultNavigate,
   type ExperimentalThreadContextSegmentInput,
   type ExperimentalThreadContextSegmentProps,
   type ExperimentalThreadInfoProps,
@@ -63,7 +63,7 @@ function useNow(intervalMs: number) {
 }
 
 function useOpenServer() {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   return (server: LocalServer) => navigate.openUrl(serverUrl(server));
 }
 

@@ -35,7 +35,7 @@ async function writeHold(dataDir: string): Promise<void> {
   });
 }
 
-describe("Pult connect hold", () => {
+describe("Cloud relay hold", () => {
   it("holds the builtin connect and Pult account plugins while server-connect-hold.json exists, even when it can't be read", async () => {
     const dataDir = await makeDataDir();
     const logger = { warn: vi.fn() };

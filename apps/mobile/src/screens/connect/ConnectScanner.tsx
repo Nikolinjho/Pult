@@ -35,7 +35,7 @@ export function ConnectScanner({ onScanned, active }: ConnectScannerProps) {
       >
         <Icon name="Camera" size={32} />
         <Text variant="bodyLarge" className="text-center">
-          bb needs the camera to scan the pairing QR code.
+          Pult needs the camera to scan the pairing QR code.
         </Text>
         {permission.canAskAgain ? (
           <Button onPress={() => void requestPermission()}>Allow camera</Button>
@@ -82,8 +82,8 @@ export function ConnectScanner({ onScanned, active }: ConnectScannerProps) {
       </View>
       <Text variant="footnote" tone="muted" className="px-4">
         {lastIgnored
-          ? `Not a bb pairing code: ${lastIgnored}`
-          : "Point the camera at the QR code from bb Settings → Mobile → Add mobile device."}
+          ? `Not a Pult pairing code: ${lastIgnored}`
+          : "Point the camera at the QR code from Pult Settings → Mobile → Add mobile device."}
       </Text>
     </View>
   );

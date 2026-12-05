@@ -12,7 +12,7 @@ import { delimiter, dirname, isAbsolute, join } from "node:path";
 import { tmpdir } from "node:os";
 import Database from "better-sqlite3";
 import {
-  experimental_BbHttpError,
+  experimental_PultHttpError,
   type PluginCliRegistration,
 } from "@pult/plugin-sdk";
 import { describe, expect, it, vi } from "vitest";
@@ -509,7 +509,7 @@ describe("startup reconciliation", () => {
       get: async ({ threadId }) => {
         const value = threads.get(threadId);
         if (value === null) {
-          throw new experimental_BbHttpError({
+          throw new experimental_PultHttpError({
             status: 404,
             code: null,
             message: "not found",

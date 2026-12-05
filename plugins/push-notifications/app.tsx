@@ -2,8 +2,8 @@ import { macNotificationSoundSchema } from "@pult/desktop-contract";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   definePluginApp,
-  useBbNavigate,
-  useBbContext,
+  usePultNavigate,
+  usePultContext,
   useRealtime,
   useRpc,
   useSettings,
@@ -23,10 +23,10 @@ import {
 import { notificationsThreadAction } from "./notificationsAction.js";
 
 function NotificationDelivery() {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const rpc = useRpc<typeof pushNotificationsRpcContract>();
   const { values } = useSettings();
-  const { threadId } = useBbContext();
+  const { threadId } = usePultContext();
   const layout = useSidebarSplitLayout();
   const focusedThreadId =
     threadId && layout

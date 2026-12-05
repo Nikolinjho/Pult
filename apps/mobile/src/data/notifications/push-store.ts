@@ -42,11 +42,11 @@ export interface PushStore {
   reload(): void;
 }
 
-export const PUSH_ENABLED_KEY_PREFIX = "bb.push.enabled.";
-export const PUSH_REGISTRATION_KEY_PREFIX = "bb.push.registration.";
-export const PUSH_REGISTRATION_INDEX_KEY = "bb.push.registrations";
-export const PUSH_PROMPTED_KEY = "bb.push.prompted";
-export const PUSH_ENABLED_INDEX_KEY = "bb.push.enabledProfiles";
+export const PUSH_ENABLED_KEY_PREFIX = "pult.push.enabled.";
+export const PUSH_REGISTRATION_KEY_PREFIX = "pult.push.registration.";
+export const PUSH_REGISTRATION_INDEX_KEY = "pult.push.registrations";
+export const PUSH_PROMPTED_KEY = "pult.push.prompted";
+export const PUSH_ENABLED_INDEX_KEY = "pult.push.enabledProfiles";
 
 const idListSchema = z.array(z.string().min(1));
 

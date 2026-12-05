@@ -34,12 +34,12 @@ does not cover:
      `pult plugin migrate` converts such a plugin to the npm package: it prints
      the plan and asks first (`--yes` when stdin is not a terminal), pins the
      SDK in the field `pult plugin types` picks (raising an older
-     `engines.bbPluginSdk` floor), drops the tsconfig path map, deletes the
-     vendored declarations (keeping `types/` if it holds your own files), and
-     rewrites `@pult/plugin-sdk` imports; rerunning is a no-op, and you run
+     `engines.pultPluginSdk` floor), drops the tsconfig path map, deletes the
+     vendored declarations (keeping `types/` if it holds your own files);
+     rerunning is a no-op, and you run
      `npm install` after. Never migrate a plugin the user did not ask you to
      migrate.
-3. **`git clone --depth 1 https://github.com/get-bb/bb`** for host behavior or
+3. **The Pult source checkout** for host behavior or
    a reference implementation: `packages/plugin-sdk/src/`,
    `apps/server/src/services/plugins/`, `plugins/`, and the provider contract
    in `docs/provider-plugin-api.md` and `docs/provider-bridge-protocol.md`.
@@ -73,7 +73,7 @@ install builds and which files an npm package must publish.
 `pult plugin outdated` checks tracking sources and `pult plugin update` applies
 compatible candidates; installing an already-installed managed plugin again is
 refused. Updates select only candidates whose `engines.pult` and
-`engines.bbPluginSdk` ranges the host satisfies, and report newer
+`engines.pultPluginSdk` ranges the host satisfies, and report newer
 incompatible releases as blocked. Checking reads the candidate's manifest and
 never installs dependencies or builds, so a candidate that fails to build is
 reported as available and fails when applied. A failed activation rolls back
@@ -102,7 +102,7 @@ root:
 
 ```json
 {
-  "$schema": "https://getbb.app/schemas/plugins.schema.json",
+  "$schema": "urn:pult:schema:plugins:v1",
   "schemaVersion": 1,
   "name": "acme-plugins",
   "plugins": [
@@ -134,7 +134,7 @@ installing an entry runs the same install pipeline a direct install runs.
 
 ```json
 {
-  "$schema": "https://getbb.app/schemas/marketplace.schema.json",
+  "$schema": "urn:pult:schema:marketplace:v1",
   "schemaVersion": 1,
   "name": "acme-plugins",
   "displayName": "Acme Plugins",
@@ -165,7 +165,7 @@ Version 2 ignores unknown fields except inside npm and git source objects,
 where an unknown key is rejected because it would change the installed code.
 A rejected manifest leaves the last catalog Pult validated serving. `name` is the
 marketplace's identity and must be unique on the user's machine;
-`pult-official` and `bb-community` are reserved.
+`pult-official` and `pult-community` are reserved.
 Compatibility belongs in each plugin package manifest. Icons are `.svg`,
 `.png`, or `.webp`, either an absolute https URL or a path relative to the
 manifest — Pult fetches and validates them server-side and serves them from its

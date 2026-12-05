@@ -93,7 +93,7 @@ Inspecting:
   (`checkout` or `worktree`), and branch for worktrees.
   Matching is refreshed before each message and while the agent works.
   Newly discovered folders are added to the session's workspace access with
-  their root `AGENTS.md` and `.bb/AGENTS.md` instructions. Each project's
+  their root `AGENTS.md` and `.pult/AGENTS.md` instructions. Each project's
   instructions apply to its own files. A system message delivers newly found
   context during an active turn; repeated mentions do not resend it.
   The thread keeps its main working directory and project assignment.

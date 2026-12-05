@@ -129,7 +129,7 @@ async function writePluginFixture(
             engines: {
               ...(options.engines ? { pult: options.engines } : {}),
               ...(options.pluginSdkRange
-                ? { bbPluginSdk: options.pluginSdkRange }
+                ? { pultPluginSdk: options.pluginSdkRange }
                 : {}),
             },
           }
@@ -715,7 +715,7 @@ describe("plugin install flows", () => {
 
       const source = `git:${repoDir}@plugin/catalog-git`;
       const entry = await service.installCatalogPlugin({
-        marketplace: "bb-community",
+        marketplace: "pult-community",
         entryId: "catalog-git-entry",
         pluginId: "catalog-git",
         source,
@@ -727,13 +727,13 @@ describe("plugin install flows", () => {
         source,
         provenance: "catalog",
         catalogEntryId: "catalog-git-entry",
-        catalogMarketplaceName: "bb-community",
+        catalogMarketplaceName: "pult-community",
         status: "running",
       });
       expect(getInstalledPluginRegistration(db, "catalog-git")).toMatchObject({
         provenance: "catalog",
         catalogEntryId: "catalog-git-entry",
-        catalogMarketplaceName: "bb-community",
+        catalogMarketplaceName: "pult-community",
         sourceKind: "git",
         sourceGitUrl: repoDir,
         sourceGitRequestedRef: "plugin/catalog-git",
@@ -781,7 +781,7 @@ describe("plugin install flows", () => {
 
       await expect(
         service.installCatalogPlugin({
-          marketplace: "bb-community",
+          marketplace: "pult-community",
           entryId: "sdk-listed",
           pluginId: "sdk-listed",
           source: `git:${repoDir}@plugin/listed`,
@@ -809,7 +809,7 @@ describe("plugin install flows", () => {
       ]) {
         await expect(
           service.installCatalogPlugin({
-            marketplace: "bb-community",
+            marketplace: "pult-community",
             entryId: "catalog-npm-entry",
             pluginId: "registry",
             source: "npm:pult-plugin-registry@^1.0.0",
@@ -849,7 +849,7 @@ describe("plugin install flows", () => {
 
       await expect(
         service.installCatalogPlugin({
-          marketplace: "bb-community",
+          marketplace: "pult-community",
           entryId: "catalog-git-entry",
           pluginId: "expected-id",
           source: `git:${repoDir}@plugin/imposter`,
@@ -1008,7 +1008,7 @@ describe("plugin install flows", () => {
       await git(repoDir, ["tag", "v1.3.0"]);
 
       const entry = await service.installCatalogPlugin({
-        marketplace: "bb-community",
+        marketplace: "pult-community",
         entryId: "catalog-range",
         pluginId: "catalog-range",
         source: `git:${repoDir}@semver:^1.0.0`,

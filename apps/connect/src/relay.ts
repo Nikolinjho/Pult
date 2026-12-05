@@ -33,7 +33,7 @@ export function workerHeldResponsesEnabled(env: {
 }
 
 function gateText(message: string, status: number): Response {
-  return new Response(`bb connect: ${message}\n`, {
+  return new Response(`Cloud relay: ${message}\n`, {
     status,
     headers: { "content-type": "text/plain; charset=utf-8" },
   });

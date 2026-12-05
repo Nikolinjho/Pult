@@ -1,5 +1,5 @@
 import { setTimeout as delay } from "node:timers/promises";
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import type {
   PluginEnvironmentProviderCreateContext,
   PluginEnvironmentProviderCreateResult,
@@ -45,7 +45,7 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export default async function checkoutPlugin(pult: BbPluginApi): Promise<void> {
+export default async function checkoutPlugin(pult: PultPluginApi): Promise<void> {
   const host = pult.hosts.experimental_client({
     contract: checkoutHostContract,
     experimental_signals: checkoutHostSignals,

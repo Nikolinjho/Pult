@@ -1,5 +1,5 @@
 // Generates the self-contained `.d.ts` bundles that `pult plugin new` ships into
-// a scaffolded plugin's `types/` directory, so authors get real BbPluginApi /
+// a scaffolded plugin's `types/` directory, so authors get real PultPluginApi /
 // @pult/plugin-sdk/app types WITHOUT the (unpublished) @pult/* workspace packages
 // on disk.
 //
@@ -142,8 +142,8 @@ const HEADER = [
   "// workspace contracts are flattened; public subpaths may reuse the",
   "// package root without requiring any other @pult/* package.",
   "//",
-  "// Confused by the API, or need a symbol that isn't here? Clone the Pult repo",
-  "// and read the real source: https://github.com/get-bb/bb",
+  "// Confused by the API, or need a symbol that isn't here? Read the Pult",
+  "// source checkout this SDK was built from.",
 ].join("\n");
 
 function generateBundle(entry) {

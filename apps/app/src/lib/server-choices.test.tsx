@@ -36,7 +36,7 @@ const local: PultDesktopServerChoice = {
 const studio: PultDesktopServerChoice = {
   id: "connect:studio",
   name: "Studio",
-  origin: "https://studio.getbb.app",
+  origin: "https://studio.relay.example.test",
   kind: "account",
   active: false,
 };
@@ -305,12 +305,12 @@ describe("experimental_useServers", () => {
   });
 
   it.each([
-    ["no-credential", "Sign in to Pult Connect…"],
-    ["unauthorized", "Sign in to Pult Connect again…"],
+    ["no-credential", "Sign in to cloud relay…"],
+    ["unauthorized", "Sign in to cloud relay again…"],
     ["unavailable", null],
     [null, null],
   ] as const)(
-    "offers Pult Connect sign-in when desktop skips %s only as its Server menu does",
+    "offers cloud relay sign-in when desktop skips %s only as its Server menu does",
     async (reason, label) => {
       const desktop = installDesktopWithServerList(reason);
       render(<PluginServers />);

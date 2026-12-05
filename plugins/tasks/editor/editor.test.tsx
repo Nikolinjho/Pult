@@ -64,16 +64,16 @@ describe("markdown round-trip", () => {
     ["blockquote", "> quoted wisdom"],
     ["link", "Read the [pult guide](https://example.com/guide)."],
     ["folder link", "Follow [setup](docs/setup.md) first."],
-    ["link without a scheme", "See [the repo](github.com/get-bb/bb)."],
+    ["link without a scheme", "See [the repo](github.com/acme/widgets)."],
     ["image", "![diagram](https://example.com/diagram.png)"],
-    ["mention", "Blocked on [TSK-42](bbtask://TSK-42) for review."],
+    ["mention", "Blocked on [TSK-42](pulttask://TSK-42) for review."],
     [
       "thread mention",
-      "Discussed in [Fix login flow](bbthread://thr_a82u8wp8qq) yesterday.",
+      "Discussed in [Fix login flow](pultthread://thr_a82u8wp8qq) yesterday.",
     ],
     [
       "mixed document",
-      "## Plan\n\nShip the **editor** with `tiptap`.\n\n- [x] parse\n- [ ] serialize\n\n> Notes on [TSK-7](bbtask://TSK-7)\n\n```\nplain code\n```",
+      "## Plan\n\nShip the **editor** with `tiptap`.\n\n- [x] parse\n- [ ] serialize\n\n> Notes on [TSK-7](pulttask://TSK-7)\n\n```\nplain code\n```",
     ],
   ];
   it.each(cases)("preserves %s", (_name, markdown) => {
@@ -109,7 +109,7 @@ describe("markdown round-trip", () => {
     const value = [
       "| Image | Task | Thread |",
       "| --- | --- | --- |",
-      "| ![diagram](https://example.com/diagram.png) | [TSK-42](bbtask://TSK-42) | [Fix login](bbthread://thr_test) |",
+      "| ![diagram](https://example.com/diagram.png) | [TSK-42](pulttask://TSK-42) | [Fix login](pultthread://thr_test) |",
       "",
       "Edit here",
     ].join("\n");
@@ -202,10 +202,10 @@ describe("links", () => {
 });
 
 describe("mention extension", () => {
-  it("parses a bbtask link into a pill node and serializes it back", () => {
+  it("parses a pulttask link into a pill node and serializes it back", () => {
     const editor = new Editor({
       extensions: createEditorExtensions(),
-      content: "Ping [TSK-42](bbtask://TSK-42) today.",
+      content: "Ping [TSK-42](pulttask://TSK-42) today.",
     });
     const findMentions = () => {
       const found: Array<Record<string, unknown>> = [];
@@ -269,7 +269,7 @@ describe("mention extension", () => {
     const option = await screen.findByText("Round-trip review");
     fireEvent.click(option.closest("button")!);
     await waitFor(() =>
-      expect(onChange).toHaveBeenCalledWith("[TSK-42](bbtask://TSK-42) "),
+      expect(onChange).toHaveBeenCalledWith("[TSK-42](pulttask://TSK-42) "),
     );
     expect(
       screen.container.querySelector('[data-task-mention="TSK-42"]'),
@@ -325,7 +325,7 @@ describe("mention extension", () => {
     fireEvent.click(screen.getByText("Fix login flow").closest("button")!);
     await waitFor(() =>
       expect(onChange).toHaveBeenCalledWith(
-        "[Fix login flow](bbthread://thr_a82u8wp8qq) ",
+        "[Fix login flow](pultthread://thr_a82u8wp8qq) ",
       ),
     );
     expect(
@@ -335,10 +335,10 @@ describe("mention extension", () => {
 });
 
 describe("thread mention extension", () => {
-  it("parses a bbthread link into a pill and serializes it back", () => {
+  it("parses a pultthread link into a pill and serializes it back", () => {
     const editor = new Editor({
       extensions: createEditorExtensions(),
-      content: "See [Fix login flow](bbthread://thr_a82u8wp8qq).",
+      content: "See [Fix login flow](pultthread://thr_a82u8wp8qq).",
     });
     try {
       const pill = editor.view.dom.querySelector(
@@ -348,7 +348,7 @@ describe("thread mention extension", () => {
       expect(pill?.textContent).toBe("Fix login flow");
       expect(pill?.querySelector("svg.pult-tasks-mention-icon")).toBeTruthy();
       expect(editor.storage.markdown.getMarkdown()).toBe(
-        "See [Fix login flow](bbthread://thr_a82u8wp8qq).",
+        "See [Fix login flow](pultthread://thr_a82u8wp8qq).",
       );
     } finally {
       editor.destroy();
@@ -359,7 +359,7 @@ describe("thread mention extension", () => {
     const onOpenThread = vi.fn();
     const screen = renderEditor(
       <TasksEditor
-        value="See [Fix login flow](bbthread://thr_a82u8wp8qq)."
+        value="See [Fix login flow](pultthread://thr_a82u8wp8qq)."
         onChange={() => undefined}
         readOnly
         variant="comment"
@@ -409,7 +409,7 @@ describe("TasksEditor component", () => {
   });
 
   it("renders pasted Markdown as rich content", async () => {
-    const markdown = "| Task |\n| --- |\n| [TSK-42](bbtask://TSK-42) |";
+    const markdown = "| Task |\n| --- |\n| [TSK-42](pulttask://TSK-42) |";
     const onChange = vi.fn();
     const screen = renderEditor(<TasksEditor value="" onChange={onChange} />);
 

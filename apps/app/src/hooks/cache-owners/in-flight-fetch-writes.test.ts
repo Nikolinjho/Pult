@@ -60,7 +60,7 @@ function settingsView(value: string): PluginSettingsView {
 const installTarget = {
   kind: "catalog",
   entryId: "notes",
-  marketplace: "bb-community",
+  marketplace: "pult-community",
 } as const;
 const runningInstall: PluginInstallJob = {
   id: "job-1",

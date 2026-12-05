@@ -191,14 +191,14 @@ export const useRealtimeConnectionState = runtimeFunction(
   "useRealtimeConnectionState",
 );
 export const useSettings = runtimeFunction("useSettings");
-export const useBbContext = runtimeFunction("useBbContext");
+export const usePultContext = runtimeFunction("usePultContext");
 export const experimental_usePluginId = runtimeFunction(
   "experimental_usePluginId",
 );
 export const experimental_useQuestionFormHost = runtimeFunction(
   "experimental_useQuestionFormHost",
 );
-export const useBbNavigate = runtimeFunction("useBbNavigate");
+export const usePultNavigate = runtimeFunction("usePultNavigate");
 export const experimental_useCanOpenFileExternally = runtimeFunction(
   "experimental_useCanOpenFileExternally",
 );
@@ -286,7 +286,7 @@ export const useComposerView = runtimeFunction("useComposerView");
 export const experimental_useSidebarThreads = runtimeFunction(
   "experimental_useSidebarThreads",
 );
-/** @internal Superseded by the thread action registry, `experimental_useThreadRequests()`, `useSdk().threads`, and `useBbNavigate()`; kept for plugins built against older SDKs. */
+/** @internal Superseded by the thread action registry, `experimental_useThreadRequests()`, `useSdk().threads`, and `usePultNavigate()`; kept for plugins built against older SDKs. */
 export const experimental_useSidebarThreadActions = runtimeFunction(
   "experimental_useSidebarThreadActions",
 );

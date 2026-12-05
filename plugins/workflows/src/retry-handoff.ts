@@ -1,4 +1,4 @@
-import { experimental_BbHttpError, type BbPluginApi } from "@pult/plugin-sdk";
+import { experimental_PultHttpError, type PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 
 export const RETRY_DECISION_WAIT_MS = 60_000;
@@ -6,7 +6,7 @@ export const RETRY_DECISION_WAIT_MS = 60_000;
 const PROVIDER_RETRY_PLUGIN_ID = "provider-retry";
 const PROVIDER_RETRY_DECISION_METHOD = "decision.get";
 
-type Sdk = BbPluginApi["sdk"];
+type Sdk = PultPluginApi["sdk"];
 export type RetryHandoffApi = {
   sdk: {
     threads: Pick<Sdk["threads"], "get"> & {
@@ -38,7 +38,7 @@ const providerRetryDecisionSchema = z
   .nullable();
 
 function isThreadGoneError(error: unknown): boolean {
-  return error instanceof experimental_BbHttpError && error.status === 404;
+  return error instanceof experimental_PultHttpError && error.status === 404;
 }
 
 async function readProviderRetryDecision(

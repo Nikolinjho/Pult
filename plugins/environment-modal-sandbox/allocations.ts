@@ -1,6 +1,6 @@
 import { errorMessage } from "./error-message.js";
 import { createHash } from "node:crypto";
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 import type {
   ModalSandboxClient,
@@ -23,7 +23,7 @@ const allocationSchema = z.object({
 export type ModalAllocation = z.infer<typeof allocationSchema>;
 
 export function modalAllocations(
-  pult: Pick<BbPluginApi, "storage" | "log">,
+  pult: Pick<PultPluginApi, "storage" | "log">,
   now: () => number,
 ) {
   const allocating = new Set<string>();

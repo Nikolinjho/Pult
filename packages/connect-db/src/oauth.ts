@@ -1,7 +1,7 @@
 import { parseVisitorHost } from "./constants.js";
 
 export const MCP_PUBLIC_PATH = "/mcp";
-export const MCP_PLUGIN_ID = "bb--mcp";
+export const MCP_PLUGIN_ID = "pult--mcp";
 export const MCP_LOCAL_PATH = `/api/v1/plugins/${MCP_PLUGIN_ID}/http/mcp`;
 
 export const OAUTH_PROTECTED_RESOURCE_METADATA_PATH =
@@ -12,7 +12,7 @@ export const OAUTH_AUTHORIZE_PATH = "/oauth/authorize";
 export const OAUTH_TOKEN_PATH = "/oauth/token";
 export const OAUTH_REVOKE_PATH = "/oauth/revoke";
 
-export const MCP_SCOPE = "bb";
+export const MCP_SCOPE = "pult";
 export const MCP_SCOPES = [MCP_SCOPE] as const;
 export type McpScope = (typeof MCP_SCOPES)[number];
 
@@ -24,9 +24,9 @@ export const OAUTH_ROTATED_REFRESH_RETENTION_MS = 24 * 60 * 60 * 1000;
 export const OAUTH_REVOKED_GRANT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 export const OAUTH_MAX_GRANTS_PER_CLIENT = 10;
 
-export const OAUTH_ACCESS_TOKEN_PREFIX = "bbmcp_";
-export const OAUTH_REFRESH_TOKEN_PREFIX = "bbmcpr_";
-export const OAUTH_CODE_PREFIX = "bbmcpc_";
+export const OAUTH_ACCESS_TOKEN_PREFIX = "pultmcp_";
+export const OAUTH_REFRESH_TOKEN_PREFIX = "pultmcpr_";
+export const OAUTH_CODE_PREFIX = "pultmcpc_";
 
 const OAUTH_SECRET_BODY = "[A-Za-z0-9_-]{43}";
 const OAUTH_REFRESH_TOKEN_PATTERN = new RegExp(
@@ -47,11 +47,11 @@ export function isWellFormedOAuthCode(value: string): boolean {
 }
 
 export const GATE_OAUTH_AUTH_KIND = "oauth";
-export const GATE_OAUTH_SCOPE_HEADER = "x-bb-gate-oauth-scope";
-export const GATE_OAUTH_CLIENT_HEADER = "x-bb-gate-oauth-client";
-export const GATE_OAUTH_GRANT_HEADER = "x-bb-gate-oauth-grant";
+export const GATE_OAUTH_SCOPE_HEADER = "x-pult-gate-oauth-scope";
+export const GATE_OAUTH_CLIENT_HEADER = "x-pult-gate-oauth-client";
+export const GATE_OAUTH_GRANT_HEADER = "x-pult-gate-oauth-grant";
 
-const ACCESS_TOKEN_SIGNING_CONTEXT = "bb-mcp-access-token-v1";
+const ACCESS_TOKEN_SIGNING_CONTEXT = "pult-mcp-access-token-v1";
 
 export function parseMcpScopes(value: string | null | undefined): McpScope[] {
   if (!value) return [];

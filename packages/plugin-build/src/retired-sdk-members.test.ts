@@ -74,14 +74,14 @@ describe("retiredSdkMemberWarnings", () => {
       "ctx.openPanel",
     ],
     [
-      "useBbNavigate().openThreadPanel",
+      "usePultNavigate().openThreadPanel",
       'navigate.openThreadPanel({ actionId: "task" })',
-      "useBbNavigate().openThreadPanel",
+      "usePultNavigate().openThreadPanel",
     ],
     [
       "a destructured openThreadPanel",
-      "const { openThreadPanel } = useBbNavigate();",
-      "useBbNavigate().openThreadPanel",
+      "const { openThreadPanel } = usePultNavigate();",
+      "usePultNavigate().openThreadPanel",
     ],
     [
       "experimental_openTab",

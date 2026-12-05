@@ -190,7 +190,7 @@ async function pruneExpiredLinkRequests(
   try {
     await db.delete(connectCode).where(inArray(connectCode.code, stale));
   } catch (error) {
-    console.error("bb account: pruning expired link requests failed", error);
+    console.error("Pult account: pruning expired link requests failed", error);
   }
 }
 
@@ -338,7 +338,7 @@ async function deliverLinkCredential(
   ) {
     return { status: 403, body: { error: "denied" } };
   }
-  const credential = generateToken("bbcred_");
+  const credential = generateToken("pultcred_");
   const credentialHash = await sha256Hex(credential);
   if (row.consumedAt === null) {
     const deliverBefore = new Date(
@@ -455,7 +455,7 @@ export function suggestHandle(githubLogin: string | null): string {
 
 export function suggestServerLabel(handle: string, clientName: string): string {
   const slug = labelSlug(clientName);
-  const suggestion = fitLabel(slug ? `${handle}-${slug}` : `${handle}-bb`);
+  const suggestion = fitLabel(slug ? `${handle}-${slug}` : `${handle}-pult`);
   return validateLabel(suggestion) === null ? suggestion : "";
 }
 

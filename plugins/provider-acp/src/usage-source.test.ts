@@ -1,4 +1,4 @@
-import { experimental_BbHttpError } from "@pult/plugin-sdk";
+import { experimental_PultHttpError } from "@pult/plugin-sdk";
 import { expect, it, vi } from "vitest";
 import {
   createFakePluginHost,
@@ -33,7 +33,7 @@ it("publishes only its own maintenance providers without a display and only meas
         ],
         get: async ({ hostId }) => {
           if (hostId === "missing")
-            throw new experimental_BbHttpError({
+            throw new experimental_PultHttpError({
               status: 404,
               code: null,
               message: "Host not found",

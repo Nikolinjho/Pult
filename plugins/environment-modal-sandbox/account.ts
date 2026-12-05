@@ -11,7 +11,7 @@ import {
   PluginCliError,
   cliCommand,
   defineCli,
-  type BbPluginApi,
+  type PultPluginApi,
   type PluginCliContext,
 } from "@pult/plugin-sdk";
 import path from "node:path";
@@ -66,7 +66,7 @@ export const modalRpcContract = defineRpcContract({
 });
 
 export function registerRpcAndCli(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   image: ImageDefinition,
   launchOptions: ModalLaunchOptionsStore,
   inspect: () => Promise<{ available: boolean; message: string }>,

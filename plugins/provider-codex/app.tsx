@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import {
   definePluginApp,
   UrlLink,
-  useBbNavigate,
+  usePultNavigate,
   type PluginPendingInteractionProps,
 } from "@pult/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
@@ -77,7 +77,7 @@ function CodexMcpElicitation({
   submit,
   cancel,
 }: PluginPendingInteractionProps) {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const parsed = useMemo(
     () => codexMcpElicitationSchema.safeParse(interaction.payload),
     [interaction.payload],

@@ -6,7 +6,7 @@ import {
 } from "react";
 import {
   experimental_useThreadContextKind,
-  useBbNavigate,
+  usePultNavigate,
   useSettings,
   type ExperimentalThreadContextSegmentInput,
   type ExperimentalThreadContextSegmentProps,
@@ -49,7 +49,7 @@ const CHANGED_FILES_SEGMENT_KEY = "pult--git/changed-files";
 export function useOpenUrlClick(
   url: string,
 ): (event: MouseEvent<HTMLAnchorElement>) => void {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   return (event) => {
     if (event.defaultPrevented || event.button !== 0) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {

@@ -6,7 +6,7 @@ import type {
 import {
   experimental_useAppPanel,
   experimental_useRpcQuery,
-  useBbNavigate,
+  usePultNavigate,
 } from "@pult/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -65,7 +65,7 @@ function OpenInTasksButton({
   label: string;
   subPath?: string;
 }) {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   return (
     <Button
       className="relative z-10 size-8 shrink-0"
@@ -118,7 +118,7 @@ function embedAriaLabel(task: Task): string {
 }
 
 export function TaskDirectiveCard({ attributes }: PluginMessageDirectiveProps) {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const panel = experimental_useAppPanel();
   const taskKey = attributes.key?.trim() ?? "";
   const fallbackTitle = attributes.title?.trim() || null;

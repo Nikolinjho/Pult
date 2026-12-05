@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { experimental_Diff as Diff, useBbNavigate } from "@pult/plugin-sdk/app";
+import { experimental_Diff as Diff, usePultNavigate } from "@pult/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -45,7 +45,7 @@ export function DiscussionView({
 }) {
   const detail = useMergeRequestDetail(mergeRequestKey);
   const { link, isLoading: linkLoading } = useThreadLink(mergeRequestKey);
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const mergeRequest = detail.data?.mergeRequest ?? fallback;
   const discussions = detail.data?.discussions ?? [];
   const first =
@@ -275,7 +275,7 @@ function DiffWithDiscussion({
   discussionId: string;
   card: ReactNode;
 }) {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const openFile = (
     <Button
       size="sm"

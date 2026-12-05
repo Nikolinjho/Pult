@@ -1,4 +1,4 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import {
   resolveWorkflowSource,
   type ResolvedWorkflowSource,
@@ -15,7 +15,7 @@ interface PreparedWorkflowSource extends ResolvedWorkflowSource {
 }
 
 export async function prepareWorkflowSource(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   context: WorkflowSourceContext,
   input: WorkflowSourceInput,
 ): Promise<PreparedWorkflowSource> {

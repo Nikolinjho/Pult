@@ -98,7 +98,7 @@ export function validateDirectServerUrl(
       ok: false,
       title: "Enter the new server address",
       detail:
-        "This server doesn't use Pult connect, so other machines need an address like https://desktop.example.com to reach the new server.",
+        "This server doesn't use cloud relay, so other machines need an address like https://desktop.example.com to reach the new server.",
     };
   }
   let url: URL;
@@ -552,7 +552,7 @@ function appendServerStateItems(args: {
       title: `${plural(offlineMachines.length, "machine is", "machines are")} offline`,
       detail: `${offlineMachines.map((host) => host.name).join(", ")}. ${
         args.mode.mode === "connect"
-          ? "They reconnect through Pult connect when they come back."
+          ? "They reconnect through cloud relay when they come back."
           : "They learn the new address from this computer when they come back."
       }`,
     });
@@ -719,7 +719,7 @@ export async function runServerMoveCheck(
     items.push({
       id: "connect-unavailable",
       severity: "blocker",
-      title: "Pult connect status is unavailable",
+      title: "Cloud relay status is unavailable",
       detail: mode.message,
     });
   }

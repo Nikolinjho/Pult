@@ -122,7 +122,7 @@ function DeviceRow({
       {confirming && (
         <ConfirmRemoval
           title={`Remove ${title}?`}
-          body="It loses access to all your bbs right away. To use it again, pair it with a new code."
+          body="It loses access to all your servers right away. To use it again, pair it with a new code."
           action="Remove"
           onConfirm={() => onRemove(device)}
           onCancel={() => setConfirming(false)}
@@ -163,7 +163,7 @@ export function DeviceList({
       </h3>
       {machines.length === 0 && (
         <p className="px-3 pb-2 text-xs text-subtle-foreground">
-          Phones and computers you pair with your bbs show up here.
+          Phones and computers you pair with your servers show up here.
         </p>
       )}
       <div className="pl-1">
@@ -194,7 +194,7 @@ export function DeviceList({
       {confirmingRemoveAll && (
         <ConfirmRemoval
           title={`Remove ${unused} unused ${noun}?`}
-          body="They haven't been used in 14 days and lose access to your bbs. A device you still use can be paired again with a new code."
+          body="They haven't been used in 14 days and lose access to your servers. A device you still use can be paired again with a new code."
           action={`Remove ${unused}`}
           onConfirm={onRemoveUnused}
           onCancel={() => setConfirmingRemoveAll(false)}

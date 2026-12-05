@@ -204,9 +204,9 @@ export default function plugin() {
     );
     await writeFile(
       join(rootDir, "server.ts"),
-      `import { defineRpcContract, type BbPluginApi } from "@pult/plugin-sdk";
+      `import { defineRpcContract, type PultPluginApi } from "@pult/plugin-sdk";
 const value: string = "loaded";
-export default function plugin(pult: BbPluginApi) {
+export default function plugin(pult: PultPluginApi) {
   void pult;
   globalThis.__nativeSourceResult = [value, typeof defineRpcContract];
 }

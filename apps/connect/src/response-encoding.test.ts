@@ -6,7 +6,7 @@ import { Miniflare } from "miniflare";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { decodeFrame, encodeFrame, type Frame } from "@pult/tunnel-contract";
 
-const HTML = `<!doctype html><title>bb</title>${"<p>relayed body</p>".repeat(50)}`;
+const HTML = `<!doctype html><title>Pult</title>${"<p>relayed body</p>".repeat(50)}`;
 const GZIP = gzipSync(Buffer.from(HTML));
 const IMMUTABLE = "public, max-age=31536000, immutable";
 
@@ -160,7 +160,7 @@ describe("relaying a gzip-encoded origin response", () => {
             "accept-encoding": "gzip",
             "x-fixture-transport": transport,
             cookie:
-              "tenant=kept; __Secure-better-auth.session_token=secret; __Secure-bb-connect.desktop_session=secret",
+              "tenant=kept; __Secure-better-auth.session_token=secret; __Secure-pult-connect.desktop_session=secret",
           },
         });
         expect(response.status).toBe(200);
@@ -203,7 +203,7 @@ describe("edge cache", () => {
       const marker = await mf.dispatchFetch(`https://relay.test${path}`, {
         headers: { "x-fixture-transport": transport },
       });
-      expect(marker.headers.get("x-bb-cache")).toBe("hit");
+      expect(marker.headers.get("x-pult-cache")).toBe("hit");
       await marker.arrayBuffer();
     },
   );
@@ -239,7 +239,7 @@ describe("edge cache", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8");
-    expect(res.headers.get("x-bb-cache")).toBe("hit");
+    expect(res.headers.get("x-pult-cache")).toBe("hit");
     expect(res.headers.get("cache-control")).toBe(IMMUTABLE);
   });
 });

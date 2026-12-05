@@ -1,4 +1,4 @@
-import type { BbPluginApi, PluginMentionItem } from "@pult/plugin-sdk";
+import type { PultPluginApi, PluginMentionItem } from "@pult/plugin-sdk";
 
 import type { TasksApiStore } from "../api";
 import {
@@ -13,7 +13,7 @@ import { displayName } from "../shared/display-name";
 const SEARCH_LIMIT = 10;
 const RECENT_COMMENT_LIMIT = 5;
 
-type PluginDatabase = ReturnType<BbPluginApi["storage"]["database"]>;
+type PluginDatabase = ReturnType<PultPluginApi["storage"]["database"]>;
 
 interface MentionTaskRow {
   id: string;
@@ -188,7 +188,7 @@ You can act on this task with the Pult tasks CLI. If you begin working on it, fi
 `;
 }
 
-export function registerMentions(pult: BbPluginApi, store: TasksApiStore): void {
+export function registerMentions(pult: PultPluginApi, store: TasksApiStore): void {
   const database = pult.storage.database();
 
   pult.ui.registerMentionProvider({

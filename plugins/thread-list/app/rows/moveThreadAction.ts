@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import {
   experimental_THREAD_ACTION_GROUPS,
   experimental_useSidebarThreads,
-  type PluginBrowserBbSdk,
+  type PluginBrowserPultSdk,
   type PluginThreadActionRegistration,
   type PluginThreadActionTarget,
 } from "@pult/plugin-sdk/app";
@@ -27,7 +27,7 @@ const THREADS_CHOICE_ID = "threads";
 const ANCESTORS_BATCH_SIZE = 200;
 
 async function selectedRoots(
-  sdk: PluginBrowserBbSdk,
+  sdk: PluginBrowserPultSdk,
   threads: readonly PluginThreadActionTarget[],
 ): Promise<PluginThreadActionTarget[]> {
   const threadIds = threads.map((thread) => thread.id);

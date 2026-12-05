@@ -1,3 +1,3 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 
-export default function scriptedEchoProvider(_pult: BbPluginApi): void {}
+export default function scriptedEchoProvider(_pult: PultPluginApi): void {}

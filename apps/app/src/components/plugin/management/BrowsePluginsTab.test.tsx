@@ -53,8 +53,8 @@ const MEMORY_ENTRY: PluginCatalogSearchEntry = {
   listings: [],
   author: {
     name: "Pult",
-    github: "get-bb",
-    url: "https://github.com/get-bb",
+    github: "acme",
+    url: "https://github.com/acme",
   },
   installed: false,
   conflictingInstallSource: null,
@@ -287,7 +287,7 @@ describe("BrowsePluginsTab", () => {
       await screen.findByRole("link", { name: "Bundled with Pult" }),
     );
     expect(screen.getByTestId("location").textContent).toBe(
-      "/plugins?category=memory-and-context&sort=recently-added&author=13%3Apult-official%3Agithub%3Aget-bb",
+      "/plugins?category=memory-and-context&sort=recently-added&author=13%3Apult-official%3Agithub%3Aacme",
     );
     expect(onOpenPlugin).not.toHaveBeenCalled();
   });

@@ -1,6 +1,6 @@
 import {
-  createBrowserPultSdk as createBrowserBbSdk,
-  type BrowserPultSdk as BrowserBbSdk,
+  createBrowserPultSdk as createBrowserPultSdk,
+  type BrowserPultSdk as BrowserPultSdk,
 } from "@pult/sdk/browser";
 import type { ServerProfile } from "../profiles/profile";
 import {
@@ -12,7 +12,7 @@ import { realtimeUrlForServer } from "../realtime/realtime-url";
 import { createMobileFetch, type MobileFetchOptions } from "./mobile-fetch";
 
 export interface MobileSdk {
-  sdk: BrowserBbSdk;
+  sdk: BrowserPultSdk;
   realtime: MobileRealtime;
   fetch: typeof fetch;
 }
@@ -33,7 +33,7 @@ export function createMobileSdk(
     onAuthFailure: options.onAuthFailure,
     onServerMoved: options.onServerMoved,
   });
-  const sdk = createBrowserBbSdk({
+  const sdk = createBrowserPultSdk({
     baseUrl: profile.serverUrl,
     fetch: mobileFetch,
   });

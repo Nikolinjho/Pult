@@ -19,10 +19,10 @@ machine cannot be removed.
 
 ## Open Pult from another browser
 
-The simplest managed route is **Pult connect**. Sign the server in to your Pult
-account from Settings → Pult connect (or `pult account login`, or
-`pult connect --code ...` with a dashboard code), then open its getbb.app URL.
-The server owns the tunnel and reconnects after restart.
+Pult has no hosted relay. The optional cloud relay (`apps/connect` with its
+account backend in `apps/web`) stays in the source tree for teams that deploy it
+themselves; it has no default address, ships no sign-in plugin, and nothing
+starts until a relay address is configured (`PULT_CONNECT_BASE_URL`).
 
 For a private tailnet route, open the iPhone icon in the sidebar and choose
 **Set up**. When the address has been verified, scan the QR code on a phone
@@ -49,14 +49,11 @@ and signed in on the server's machine, with MagicDNS and HTTPS certificates on
 in the tailnet; `pult tailscale status` says what is missing. **Remove** (or
 `pult tailscale teardown`) turns off only the mapping Pult created. Tailscale ACLs
 are the access boundary for this route; do not expose the server through
-Funnel or the public internet. Pult connect URLs require the paired account
-owner's session.
+Funnel or the public internet.
 
 Existing remote host daemons that target a direct tailnet IP or
 `http://<machine>.<tailnet>.ts.net:38886` must migrate before restarting an
-upgraded server. Prefer pairing Pult connect and re-adding the machine from
-Settings → Machines so its installer records the account-gated route. The
-private alternative is to set up the Tailscale plugin, choose Tailscale as the
+upgraded server. Set up the Tailscale plugin, choose Tailscale as the
 connection method in Settings → Machines, and re-run the Add machine
 installer.
 
@@ -110,33 +107,12 @@ Phones and tablets need no helper; editor-launch actions are simply unavailable.
 
 ## Use the Pult mobile app
 
-The Pult mobile app is a client for a Pult server; it runs nothing itself. Over
-Pult connect it pairs the same way the desktop app does: the phone enrolls as a
-connect machine with its own credential, which works for every Pult on the
-account. The getbb.app dashboard lists the phone under Devices, where you
-can remove it.
-
-1. Sign the Pult server in to your Pult account first (Settings → Pult account, `pult account login`, or `pult connect --code …`).
-2. Mint a pairing code for the phone: Settings → Mobile → **Add mobile device** (QR code plus the code as text, with a countdown), or run
-   `pult connect machine-code` (`--json` prints
-   `{code, serverUrl, apex, expiresAt}`).
-3. In the mobile app, add a server over Pult connect and scan the QR code or type
-   the code. Codes last 10 minutes and work once.
-
-The phone keeps its credential in the device keychain and mints sessions from
-it; it never holds the server's pairing secret. A session lasts seven days and
-renews while the phone is in use. To cut a phone off, remove it from the
-getbb.app dashboard; its session stops working within about 20 seconds.
-Every phone
-takes one of the account's machine slots, so a machine-limit error means an
-unused device should be removed first. On a trusted network the app can also
-use a direct server URL (Tailscale Serve or `--server-bind-host 0.0.0.0`) with
-the same caveats as a browser. What the phone cannot do is listed in
+The mobile client in `apps/mobile` is not shipped. It can still be built from
+source and pointed at a Pult server by direct URL (Tailscale Serve or
+`--server-bind-host 0.0.0.0`), with the same caveats as a browser. Pairing
+through a cloud relay works only against a relay you deploy yourself. What the
+phone cannot do is listed in
 [platform-support.md](platform-support.md#mobile-app).
-
-The dashboard folds devices that have not been used for 14 days under "Show N
-unused"; expanding the fold offers **Remove N unused**. A device paired by a current
-Pult app that is never used within 14 days of pairing is removed automatically.
 
 ### Push notifications on a self-hosted server
 
@@ -149,18 +125,9 @@ settings are in [configuration.md](configuration.md).
 
 ## Point the desktop app at another Pult
 
-The desktop app's Server menu lists "This Mac", every Pult connect server on the
-account, and a custom URL. When you select a remote server, the app stops
-starting a Pult server on this Mac. It starts one again only when you select
-"This Mac".
-
-To reach Pult connect without a local server, the app enrolls itself once as a
-connect machine. That step needs the local server, so the first switch to a
-remote server still starts it. The app keeps its own credential, encrypted with
-the OS keychain, and never holds the server's pairing secret. The app appears in
-the getbb.app dashboard under Devices, named after the computer, where
-you can remove it. After a removal, the app drops the
-credential and asks the local server again.
+The desktop app's Server menu lists "This Mac" and a custom URL. When you select
+a remote server, the app stops starting a Pult server on this Mac. It starts one
+again only when you select "This Mac".
 
 A remote server has no realtime link for keybindings and theme. The app re-reads
 them when it starts, when it becomes active, and every five minutes.
@@ -171,12 +138,11 @@ Open Settings → Machines and choose Add a machine. Run the generated one-line
 installer on the computer that should
 execute work. Choose Windows in the dialog for a PowerShell command; a Windows
 machine needs Node.js 22.19 or newer and Git for Windows, and its daemon starts
-when you sign in to Windows. It installs and enrolls a host daemon; when Pult connect is paired,
-the installer also configures the machine credential used to reach the server
-through the account gate. Without Pult connect, set up the Tailscale plugin and
+when you sign in to Windows. It installs and enrolls a host daemon. To reach
+the server from another machine, set up the Tailscale plugin and
 choose Tailscale as the connection method in Settings → Machines, so the
 installer targets `https://<machine>.<tailnet>.ts.net`; the loopback listener
-is not directly reachable from another machine. When Pult connect is not paired and
+is not directly reachable from another machine. When
 the server URL is a loopback or unspecified address, the dialog does not show an
 installer. It asks you to set up machine access first by choosing the address
 machines should use. Once access is ready, the dialog also names the server
@@ -221,7 +187,7 @@ exponential retry backoff from 5 seconds to 5 minutes. Settings → Machines and
 `pult machine retry-update <id-or-name>` can bypass the current backoff. A daemon
 never downgrades itself to an older server protocol. To opt out, remove
 `--auto-update` from
-`~/Library/LaunchAgents/app.getbb.host-daemon.<server>.plist` or
+`~/Library/LaunchAgents/dev.pult.host-daemon.<server>.plist` or
 `~/.config/systemd/user/pult-host-daemon-<server>.service`, then reload the
 service.
 
@@ -236,8 +202,7 @@ After it connects:
 
 Machine names are conveniences and may be duplicated; CLI targeting by name
 requires an unambiguous match. IDs are always accepted. Removing a machine from
-Settings stops Pult from dispatching new work to it; remove a lost machine's Pult
-connect access from the getbb.app dashboard as well.
+Settings stops Pult from dispatching new work to it.
 
 Browser access and execution remain independent: opening Pult on a laptop does
 not enroll that laptop, and enrolling it as a machine does not expose the Pult UI.

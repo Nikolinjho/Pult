@@ -103,10 +103,10 @@ describe("findPluginSdkInstallImports", () => {
   it("reports each entry's runtime SDK imports that Pult does not provide, following relative imports", async () => {
     const dir = await writePlugin({
       "server.ts": [
-        'import type { BbPluginApi } from "@pult/plugin-sdk";',
+        'import type { PultPluginApi } from "@pult/plugin-sdk";',
         'import { helper } from "./lib/helper.js";',
         'import "./missing.js";',
-        "export default (api: BbPluginApi) => helper(api);",
+        "export default (api: PultPluginApi) => helper(api);",
       ].join("\n"),
       "lib/helper.ts":
         'import { experimental_hostToolchain } from "@pult/plugin-sdk/process";\nexport const helper = experimental_hostToolchain;\n',

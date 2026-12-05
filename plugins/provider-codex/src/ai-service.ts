@@ -1,5 +1,5 @@
 import { Buffer } from "node:buffer";
-import type { BbPluginApi, PluginAiServiceStatus } from "@pult/plugin-sdk";
+import type { PultPluginApi, PluginAiServiceStatus } from "@pult/plugin-sdk";
 import {
   codexAiHostContract,
   type CodexAiFailureCode,
@@ -18,7 +18,7 @@ const RETRY_WITH_NEXT_MODEL: ReadonlySet<CodexAiFailureCode> = new Set([
   "invalid_response",
 ]);
 
-export function registerCodexAiService(pult: BbPluginApi): void {
+export function registerCodexAiService(pult: PultPluginApi): void {
   const host = pult.hosts.experimental_client({ contract: codexAiHostContract });
 
   async function primaryHostId(): Promise<string | null> {

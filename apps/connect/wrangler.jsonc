@@ -1,23 +1,22 @@
-// bb connect — tunnel gate worker + TunnelDO.
+// cloud relay — tunnel gate worker + TunnelDO.
 //
 // The gate resolves `<handle>.<BASE_DOMAIN>` to a server row in Postgres (via Hyperdrive), authenticates
 // the tunnel client by durable credential and visitors by better-auth session,
-// then proxies through the per-handle TunnelDO. Staging serves per-handle custom
-// domains attached on demand (e.g. sawyer.vibecodethis.site).
+// then proxies through the per-handle TunnelDO. The domains below are
+// placeholders: set BASE_DOMAIN and the routes to a zone you own before deploying.
 //
 // Deploy prod:    pnpm --filter @pult/connect exec wrangler deploy
 // Deploy staging: pnpm --filter @pult/connect exec wrangler deploy --env staging
 // Secret: wrangler secret put BETTER_AUTH_SECRET [--env staging]
-//         (must equal bb-web's BETTER_AUTH_SECRET — the gate verifies the
+//         (must equal pult-web's BETTER_AUTH_SECRET — the gate verifies the
 //         session cookie's HMAC with it)
 // Optional var: ASSETLINKS_SHA256_FINGERPRINTS — comma-separated Android
-//         signing-cert fingerprints for /.well-known/assetlinks.json (bb
+//         signing-cert fingerprints for /.well-known/assetlinks.json (Pult
 //         mobile app links). Unset until the Android app is signed.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "bb-connect",
+  "name": "pult-connect",
   "main": "./src/worker.ts",
-  "account_id": "7bb84c630057dafa53e2aacbe6bd094f",
   "compatibility_date": "2026-06-11",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "observability": { "enabled": true },
@@ -25,25 +24,25 @@
   "durable_objects": {
     "bindings": [{ "name": "TUNNEL_DO", "class_name": "TunnelDO" }],
   },
-  // Production: every *.getbb.app subdomain hits the gate via the wildcard
+  // Production: every *.<BASE_DOMAIN> subdomain hits the gate via the wildcard
   // zone route (backed by a proxied `*` DNS record). The apex + www are
-  // custom domains on bb-web and take precedence over this route.
+  // custom domains on pult-web and take precedence over this route.
   "vars": {
-    "BASE_DOMAIN": "getbb.app",
+    "BASE_DOMAIN": "relay.example.com",
     "PRESENCE_WRITES": "on-change",
     "WORKER_HELD_RESPONSES": "on",
   },
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "1645c9edadb74b8cb593218030fac7f2",
-      "localConnectionString": "postgresql://bb:bb@localhost:5432/bb_connect",
+      "id": "<hyperdrive-id>",
+      "localConnectionString": "postgresql://pult:pult@localhost:5432/pult_connect",
     },
   ],
   "analytics_engine_datasets": [
-    { "binding": "GATE_EVENTS", "dataset": "bb_connect_gate_events" },
+    { "binding": "GATE_EVENTS", "dataset": "pult_connect_gate_events" },
   ],
-  "routes": [{ "pattern": "*.getbb.app/*", "zone_name": "getbb.app" }],
+  "routes": [{ "pattern": "*.relay.example.com/*", "zone_name": "example.com" }],
   "env": {
     "staging": {
       "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TunnelDO"] }],
@@ -51,35 +50,24 @@
         "bindings": [{ "name": "TUNNEL_DO", "class_name": "TunnelDO" }],
       },
       "vars": {
-        "BASE_DOMAIN": "vibecodethis.site",
+        "BASE_DOMAIN": "relay-staging.example.com",
         "WORKER_HELD_RESPONSES": "on",
         "PRESENCE_WRITES": "on-change",
       },
-      // Staging now has a dashboard-managed wildcard (`*.vibecodethis.site`
-      // proxied DNS + zone route to this worker, added 2026-07-08), matching
-      // prod's model — new labels/share hosts need no per-host config. The
-      // legacy per-host custom domains below predate the wildcard and take
-      // precedence over it; they stay declared so a staging deploy never
-      // inherits the top-level prod routes (routes inherit across wrangler
-      // envs — the same footgun that once stole a domain from bb-web).
-      // NOTE: the zone route itself is dashboard-managed because this
-      // machine's wrangler token is zone read-only and cannot write routes.
       "routes": [
-        { "pattern": "sawyer.vibecodethis.site", "custom_domain": true },
-        { "pattern": "sawyer--8000.vibecodethis.site", "custom_domain": true },
-        { "pattern": "sawyer--8099.vibecodethis.site", "custom_domain": true },
+        { "pattern": "*.relay-staging.example.com/*", "zone_name": "example.com" },
       ],
       "hyperdrive": [
         {
           "binding": "HYPERDRIVE",
-          "id": "c4123f16fa6d4ef084d4531996012f1b",
-          "localConnectionString": "postgresql://bb:bb@localhost:5432/bb_connect",
+          "id": "<hyperdrive-id>",
+          "localConnectionString": "postgresql://pult:pult@localhost:5432/pult_connect",
         },
       ],
       "analytics_engine_datasets": [
         {
           "binding": "GATE_EVENTS",
-          "dataset": "bb_connect_gate_events_staging",
+          "dataset": "pult_connect_gate_events_staging",
         },
       ],
     },

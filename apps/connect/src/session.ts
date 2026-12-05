@@ -98,7 +98,7 @@ export class SettledLookupCache<T> {
     if (outcome?.ok === true) return outcome.value;
     if (fallback) return fallback.value;
     if (outcome?.ok === false) throw outcome.error;
-    throw new Error("bb connect: lookup did not settle");
+    throw new Error("Cloud relay: lookup did not settle");
   }
 
   private async settle(

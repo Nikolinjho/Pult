@@ -56,7 +56,7 @@ describe("scaffoldPlugin SDK dependency", () => {
     expect(pkg.dependencies["@pult/plugin-sdk"]).toBeUndefined();
     expect(pkg.engines).toEqual({
       pult: ">=0.9",
-      bbPluginSdk: `>=${PLUGIN_SDK_VERSION}`,
+      pultPluginSdk: `>=${PLUGIN_SDK_VERSION}`,
     });
     expect(pkg.pult).toMatchObject({
       name: "Todo",
@@ -76,13 +76,13 @@ describe("scaffoldPlugin SDK dependency", () => {
       "sync this plugin's SDK surface to the running Pult",
     );
     expect(readme).not.toContain("rewrite types/");
-    expect(readme).toContain("https://github.com/get-bb/bb");
+    expect(readme).toContain("Read the\nsource in your Pult checkout.");
 
     const components = JSON.parse(
       await readFile(join(targetDir, "components.json"), "utf8"),
     );
     expect(components.registries["@pult"]).toBe(
-      "https://raw.githubusercontent.com/get-bb/bb/desktop-v0.9.0/packages/plugin-registry/r/{name}.json",
+      "https://raw.githubusercontent.com/Nikolinjho/Pult/v0.9.0/packages/plugin-registry/r/{name}.json",
     );
     expect(pkg.dependencies["@radix-ui/react-checkbox"]).toBeDefined();
     await access(join(targetDir, "components", "ui", "checkbox.tsx"));

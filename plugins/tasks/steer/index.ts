@@ -1,4 +1,4 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import type { TasksStore } from "../db";
 import { errorMessage } from "../shared/errors";
 import { isSideChatShapedThread } from "../shared/side-chat";
@@ -23,7 +23,7 @@ function steerPrompt(
 }
 
 export async function deliverCommentToLatestAgent(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   store: TasksStore,
   input: DeliverCommentInput,
 ): Promise<number> {

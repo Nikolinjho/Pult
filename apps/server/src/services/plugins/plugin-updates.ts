@@ -772,7 +772,7 @@ export function createPluginUpdates(
             : { pult: manifest.pultEngineRange }),
           ...(manifest?.pultPluginSdkRange === undefined
             ? {}
-            : { bbPluginSdk: manifest.pultPluginSdkRange }),
+            : { pultPluginSdk: manifest.pultPluginSdkRange }),
         },
         installedAt: row.installedAt,
         history: artifacts.map((artifact) => ({

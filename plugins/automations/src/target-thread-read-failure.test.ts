@@ -1,4 +1,4 @@
-import { experimental_BbHttpError } from "@pult/plugin-sdk";
+import { experimental_PultHttpError } from "@pult/plugin-sdk";
 import { describe, expect, it, vi } from "vitest";
 import { createFakePluginHost } from "@pult/plugin-sdk/testing";
 import { createScriptRunScope } from "./script-runner.js";
@@ -159,7 +159,7 @@ describe("target thread read failures", () => {
     {
       cause: "a verified missing thread",
       readThread: async () => {
-        throw new experimental_BbHttpError({
+        throw new experimental_PultHttpError({
           status: 404,
           code: null,
           message: "thread not found",

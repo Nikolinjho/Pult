@@ -2,7 +2,7 @@ import {
   PluginCliError,
   cliCommand,
   defineCli,
-  type BbPluginApi,
+  type PultPluginApi,
   type JsonValue,
 } from "@pult/plugin-sdk";
 import { z } from "zod";
@@ -57,14 +57,14 @@ const revokeBodySchema = z.object({ revoked: z.boolean() });
 
 type Grant = z.infer<typeof grantSchema>;
 
-function localMcpUrl(pult: BbPluginApi): string {
+function localMcpUrl(pult: PultPluginApi): string {
   return `${pult.server.loopbackBaseUrl}/api/v1/plugins/${pult.pluginId}/http${MCP_ROUTE_PATH}`;
 }
 
 function notSignedIn(): PluginCliError {
   return new PluginCliError("This Pult is not signed in to a Pult account.", {
     code: "not_signed_in",
-    hint: "Run `pult account login`, then try again. Remote MCP access goes through Pult connect.",
+    hint: "Run `pult account login`, then try again. Remote MCP access goes through cloud relay.",
   });
 }
 
@@ -76,7 +76,7 @@ function formatGrant(grant: Grant): string {
   return `${grant.id}  ${grant.clientName}  connected ${new Date(grant.createdAt).toISOString()}  ${lastUsed}`;
 }
 
-export default async function mcpPlugin(pult: BbPluginApi): Promise<void> {
+export default async function mcpPlugin(pult: PultPluginApi): Promise<void> {
   const runCli = createCliRunner({
     env: process.env,
     serverUrl: () => pult.server.loopbackBaseUrl,
@@ -147,7 +147,7 @@ export default async function mcpPlugin(pult: BbPluginApi): Promise<void> {
       name: "mcp",
       summary: "Let ChatGPT, Claude and other MCP clients control this Pult",
       description:
-        "While this plugin is enabled, Pult serves a Model Context Protocol endpoint. Remote apps sign in through your Pult account and reach it at your Pult connect address; apps on this machine can use the local address directly.",
+        "While this plugin is enabled, Pult serves a Model Context Protocol endpoint. Remote apps sign in through your Pult account and reach it at your cloud relay address; apps on this machine can use the local address directly.",
       commands: {
         status: cliCommand({
           summary: "Show the MCP addresses for this Pult",
@@ -172,7 +172,7 @@ export default async function mcpPlugin(pult: BbPluginApi): Promise<void> {
               exitCode: 0,
               stdout: [
                 remoteUrl === null
-                  ? `Remote: unavailable (${accountError ?? "sign in with `pult account login` and turn on Pult connect"})`
+                  ? `Remote: unavailable (${accountError ?? "sign in with `pult account login` and turn on cloud relay"})`
                   : `Remote: ${remoteUrl}`,
                 `Local:  ${localUrl}`,
                 "Add the remote address as a custom connector in ChatGPT or Claude; you approve access on a Pult account page.",

@@ -2,7 +2,7 @@ import { useLayoutEffect, type ReactNode } from "react";
 import { act } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type {
-  BbNavigate,
+  PultNavigate,
   ExperimentalFilePreviewOptions,
   ExperimentalOpenTabOptions,
   ExperimentalPanelController,
@@ -13,7 +13,7 @@ import type {
 import type { TerminalSession } from "@pult/server-contract";
 import { createTerminalFixedPanelTab } from "@pult/client-core";
 import { sdk } from "@/lib/sdk";
-import { useBbNavigate } from "@/lib/plugin-navigation-hooks";
+import { usePultNavigate } from "@/lib/plugin-navigation-hooks";
 import {
   experimental_useAppPanel as useAppPanel,
   experimental_useFixedTabTarget as useFixedTabTarget,
@@ -50,7 +50,7 @@ export interface PanelContractOpenTargets {
 }
 
 export interface PanelContractNavigation {
-  navigate: () => BbNavigate;
+  navigate: () => PultNavigate;
   open: PanelContractOpenTargets;
 }
 
@@ -115,7 +115,7 @@ export function ContractActionTab({ params }: { params: JsonValue | null }) {
 export interface ContractPanelRef {
   current: ExperimentalPanelController | null;
   tabs?: ExperimentalPanelTabs;
-  navigate?: BbNavigate;
+  navigate?: PultNavigate;
 }
 
 export function readContractPanel(ref: ContractPanelRef) {
@@ -138,7 +138,7 @@ function recordProbe(
   probe: ContractPanelRef,
   current: ExperimentalPanelController,
   tabs: ExperimentalPanelTabs,
-  navigate: BbNavigate,
+  navigate: PultNavigate,
 ): void {
   probe.current = current;
   probe.tabs = tabs;
@@ -148,7 +148,7 @@ function recordProbe(
 export function ContractPanelProbe({ probe }: { probe: ContractPanelRef }) {
   const current = useAppPanel();
   const tabs = usePanelTabs();
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   useLayoutEffect(() => {
     recordProbe(probe, current, tabs, navigate);
   });

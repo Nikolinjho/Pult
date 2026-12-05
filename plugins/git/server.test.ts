@@ -1,4 +1,4 @@
-import { experimental_BbHttpError, type BbPluginApi } from "@pult/plugin-sdk";
+import { experimental_PultHttpError, type PultPluginApi } from "@pult/plugin-sdk";
 import {
   createFakePluginHost,
   type ExperimentalFakeHostRpcCall,
@@ -10,7 +10,7 @@ import plugin from "./server.js";
 import { VIEWED_MARKS_FROM_CORE_KEY } from "./server/viewed.js";
 
 type Environment = Awaited<
-  ReturnType<BbPluginApi["sdk"]["environments"]["get"]>
+  ReturnType<PultPluginApi["sdk"]["environments"]["get"]>
 >;
 
 function environment(overrides: Partial<Environment> = {}): Environment {
@@ -82,7 +82,7 @@ async function setup(environments: Record<string, Environment>) {
       subscribe: () => () => {},
       files: {
         read: async () => {
-          throw new experimental_BbHttpError({
+          throw new experimental_PultHttpError({
             status: 413,
             code: "file_too_large",
             message: "too large",
@@ -97,7 +97,7 @@ async function setup(environments: Record<string, Environment>) {
         get: async ({ environmentId }: { environmentId: string }) => {
           const found = environments[environmentId];
           if (found === undefined) {
-            throw new experimental_BbHttpError({
+            throw new experimental_PultHttpError({
               status: 404,
               code: null,
               message: "Environment not found",
@@ -150,7 +150,7 @@ describe("Git plugin server", () => {
 
   function turnEndHarness() {
     const subscriptions = new Set<
-      Parameters<BbPluginApi["sdk"]["subscribe"]>[0]
+      Parameters<PultPluginApi["sdk"]["subscribe"]>[0]
     >();
     const state = { branch: "before-edit", threadReads: 0 };
     const fake = createFakePluginHost({
@@ -163,7 +163,7 @@ describe("Git plugin server", () => {
             return { id: "thread-1", environmentId: "env-1" };
           },
         },
-        subscribe: (args: Parameters<BbPluginApi["sdk"]["subscribe"]>[0]) => {
+        subscribe: (args: Parameters<PultPluginApi["sdk"]["subscribe"]>[0]) => {
           subscriptions.add(args);
           return () => subscriptions.delete(args);
         },
@@ -467,7 +467,7 @@ describe("Git plugin Viewed marks", () => {
         environments: {
           get: async ({ environmentId }: { environmentId: string }) => {
             if (!existing.includes(environmentId)) {
-              throw new experimental_BbHttpError({
+              throw new experimental_PultHttpError({
                 status: 404,
                 code: null,
                 message: "Environment not found",

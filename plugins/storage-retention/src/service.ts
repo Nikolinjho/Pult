@@ -1,5 +1,5 @@
 import { readThreads } from "./sdk-data.js";
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { policySchema, runSchema, type Policy, type Run } from "./contract.js";
 import { selectCandidates } from "./policy.js";
 
@@ -11,7 +11,7 @@ const DEFAULT_POLICY: Policy = {
 };
 const BATCH_LIMIT = 50;
 
-export function createService(pult: BbPluginApi) {
+export function createService(pult: PultPluginApi) {
   let disposed = false;
   let running = false;
   pult.onDispose(() => {

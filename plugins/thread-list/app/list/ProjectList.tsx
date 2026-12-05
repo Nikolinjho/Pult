@@ -25,7 +25,7 @@ import {
   experimental_useProviders,
   experimental_useThreadRequests,
   experimental_useUiPreference,
-  useBbNavigate,
+  usePultNavigate,
   useSdk,
 } from "@pult/plugin-sdk/app";
 import {
@@ -1470,7 +1470,7 @@ function ProjectListComponent({
     }),
     [requestArchive, restoreActions],
   );
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const { providers } = experimental_useProviders();
   const {
     status,

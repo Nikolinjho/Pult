@@ -7,9 +7,7 @@ import {
 } from "@pult/config/runtime";
 import {
   createStartWorktreeCommand,
-  resolveDevCloud,
   resolveDevLaunchMode,
-  STAGING_CLOUD_URL,
   toDevLaunchProcessEnv,
 } from "../src/commands/run-dev.js";
 import {
@@ -27,7 +25,7 @@ afterEach(() => {
 describe("run-dev", () => {
   it("derives stable data and ports from a managed checkout", () => {
     const homeDir = "/Users/tester";
-    const repoRoot = "/Users/tester/.bb-dev/projects/env_q7e5i54kxt/pult";
+    const repoRoot = "/Users/tester/.pult-dev/projects/env_q7e5i54kxt/pult";
     const config = resolveDevInstanceConfig({ homeDir, repoRoot });
 
     expect(config.instanceId).toBe(
@@ -193,43 +191,6 @@ describe("run-dev", () => {
     ]);
   });
 
-  it("accepts only the supported dev launch mode", () => {
-    expect(resolveDevLaunchMode([])).toBe("vite");
-    expect(resolveDevLaunchMode(["--worktree"])).toBe("worktree");
-    expect(() => resolveDevLaunchMode(["--watch"])).toThrow(
-      "Expected no arguments, --staging, or --worktree",
-    );
-  });
-
-  it("points Pult account and Connect at staging only for pnpm dev --staging", () => {
-    const config = resolveDevInstanceConfig({
-      homeDir: "/Users/tester",
-      repoRoot: "/Users/tester/src/pult",
-    });
-
-    expect(resolveDevCloud({ staging: false, mode: "vite" })).toBe("local");
-    expect(resolveDevCloud({ staging: true, mode: "vite" })).toBe("staging");
-    expect(() => resolveDevCloud({ staging: true, mode: "worktree" })).toThrow(
-      "--staging is supported by pnpm dev only",
-    );
-    expect(
-      toDevLaunchProcessEnv({
-        baseEnv: {},
-        cloud: "staging",
-        config,
-        mode: "vite",
-      }).PULT_DEV_CONNECT_BASE_URL,
-    ).toBe(STAGING_CLOUD_URL);
-    expect(
-      toDevLaunchProcessEnv({
-        baseEnv: { PULT_DEV_CONNECT_BASE_URL: STAGING_CLOUD_URL },
-        cloud: "local",
-        config,
-        mode: "vite",
-      }).PULT_DEV_CONNECT_BASE_URL,
-    ).toBe(`http://pult.localhost:${config.ports.cloudPort}`);
-  });
-
   it.each(["vite", "worktree"] as const)(
     "preserves an explicit onboarding override in %s mode",
     (mode) => {
@@ -239,7 +200,6 @@ describe("run-dev", () => {
       });
       const env = toDevLaunchProcessEnv({
         baseEnv: { PULT_SKIP_ONBOARDING: "0" },
-        cloud: "local",
         config,
         mode,
       });
@@ -262,7 +222,6 @@ describe("run-dev", () => {
         NODE_ENV: "development",
         OPENAI_API_KEY: "test-key",
       },
-      cloud: "local",
       config,
       mode: "worktree",
     });

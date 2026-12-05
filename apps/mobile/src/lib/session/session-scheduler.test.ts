@@ -12,19 +12,19 @@ const DAY = 24 * HOUR;
 const profile: ConnectServerProfile = {
   id: "p1",
   mode: "connect",
-  serverUrl: "https://bee.getbb.app",
+  serverUrl: "https://bee.relay.example.test",
   label: "bee",
   handle: "bee",
-  credential: "bbcm_secret",
+  credential: "pultcm_secret",
   createdAt: 0,
 };
 
 function session(expiresAt: number, value = "sess"): DesktopSession {
   return {
     cookie: {
-      name: "bb_desktop_session",
+      name: "pult_desktop_session",
       value,
-      domain: ".getbb.app",
+      domain: ".relay.example.test",
       expiresAt,
     },
   };
@@ -84,16 +84,16 @@ describe("createSessionScheduler", () => {
     expect(fetchSession).toHaveBeenCalledWith({
       serverUrl: profile.serverUrl,
       handle: "bee",
-      credential: "bbcm_secret",
+      credential: "pultcm_secret",
     });
     expect(cookies.map((c) => c.useWebKit)).toEqual([false, true]);
     expect(cookies[1]).toEqual({ ...cookies[0], useWebKit: true });
     expect(cookies[0]).toMatchObject({
-      url: "https://bee.getbb.app",
+      url: "https://bee.relay.example.test",
       cookie: {
-        name: "bb_desktop_session",
+        name: "pult_desktop_session",
         value: "one",
-        domain: ".getbb.app",
+        domain: ".relay.example.test",
         path: "/",
         secure: true,
         httpOnly: true,
@@ -230,13 +230,13 @@ describe("createSessionScheduler", () => {
     cookies.length = 0;
 
     fetchSession.mockResolvedValueOnce(session(Date.now() + DAY, "new"));
-    await scheduler.start({ ...profile, credential: "bbcm_repaired" });
+    await scheduler.start({ ...profile, credential: "pultcm_repaired" });
 
     expect(fetchSession).toHaveBeenCalledTimes(2);
     expect(fetchSession).toHaveBeenLastCalledWith({
       serverUrl: profile.serverUrl,
       handle: profile.handle,
-      credential: "bbcm_repaired",
+      credential: "pultcm_repaired",
     });
     expect(cookies.map((c) => c.cookie.value)).toEqual(["new", "new"]);
   });
@@ -250,7 +250,7 @@ describe("createSessionScheduler", () => {
     });
     for (const entry of [
       stored({ session: session(Date.now() + 5 * MINUTE, "old") }),
-      stored({ serverUrl: "https://moved.getbb.app" }),
+      stored({ serverUrl: "https://moved.relay.example.test" }),
     ]) {
       const { cookies, fetchSession, scheduler } = setup(
         new Map([["p1", entry]]),
@@ -348,7 +348,7 @@ describe("createSessionScheduler", () => {
       ...profile,
       id: "p2",
       handle: "other",
-      credential: "bbcm_2",
+      credential: "pultcm_2",
     };
     fetchSession.mockResolvedValueOnce(session(Date.now() + HOUR, "two"));
     const second = scheduler.start(secondProfile);
@@ -356,7 +356,7 @@ describe("createSessionScheduler", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(fetchSession).toHaveBeenCalledTimes(2);
     expect(fetchSession.mock.calls[1]?.[0]).toMatchObject({
-      credential: "bbcm_2",
+      credential: "pultcm_2",
     });
     expect(await second).toEqual({
       status: "authenticated",
@@ -381,7 +381,7 @@ describe("createSessionScheduler", () => {
       ...profile,
       id: "p2",
       handle: "other",
-      credential: "bbcm_2",
+      credential: "pultcm_2",
     });
     await vi.advanceTimersByTimeAsync(56 * MINUTE);
     expect(fetchSession).toHaveBeenCalledTimes(2);
@@ -389,7 +389,7 @@ describe("createSessionScheduler", () => {
     await vi.advanceTimersByTimeAsync(HOUR);
     expect(fetchSession).toHaveBeenCalledTimes(3);
     expect(fetchSession.mock.calls[2]?.[0]).toMatchObject({
-      credential: "bbcm_2",
+      credential: "pultcm_2",
     });
   });
 });

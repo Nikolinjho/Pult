@@ -21,7 +21,7 @@ describe("terminal title normalization", () => {
     expect(
       normalizeTerminalTitle({
         title:
-          "michael@Michaels-MacBook-Pro:~/.bb-dev/worktrees/env_gj4ep9emi8/pult",
+          "michael@Michaels-MacBook-Pro:~/.pult-dev/worktrees/env_gj4ep9emi8/pult",
       }),
     ).toBeNull();
   });

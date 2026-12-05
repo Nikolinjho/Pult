@@ -6,7 +6,7 @@
   "description": "Reply to messages in hidden side-chat forks rendered in a thread panel.",
   "engines": {
     "pult": ">=0.0",
-    "bbPluginSdk": ">=0.6.88"
+    "pultPluginSdk": ">=0.6.88"
   },
   "pult": {
     "name": "Side chat",

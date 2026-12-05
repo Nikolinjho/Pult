@@ -4,7 +4,7 @@ import {
   PluginCliError,
   cliCommand,
   defineCli,
-  type BbPluginApi,
+  type PultPluginApi,
 } from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
@@ -149,7 +149,7 @@ export function createPushNotificationsPlugin(
   options: PushNotificationsPluginOptions = {},
 ) {
   return async function pushNotificationsPlugin(
-    pult: BbPluginApi,
+    pult: PultPluginApi,
   ): Promise<void> {
     const settings = pult.settings.define({
       mobileEnabled: {

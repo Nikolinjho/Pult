@@ -7,7 +7,7 @@ import {
   experimental_useSidebarThreads as useSidebarThreads,
   experimental_useThreadActions as useThreadActions,
   ThreadTitle,
-  useBbNavigate,
+  usePultNavigate,
   useSdk,
   type PluginSidebarThread,
 } from "@pult/plugin-sdk/app";
@@ -68,7 +68,7 @@ function CloseTab({
   activeThreadId: string | null;
   nextThreadId: string | null;
 }) {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const actions = useThreadActions(toActionTarget(thread), {
     keys: [ARCHIVE_ACTION_KEY],
   });
@@ -138,7 +138,7 @@ function ToolbarButton({
 }
 
 export function useOpenNewChat(): (environmentId: string) => void {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   return (environmentId) =>
     navigate.toPluginPanel(NEW_CHAT_PANEL_PATH, { subPath: environmentId });
 }
@@ -242,7 +242,7 @@ export function TabStrip({
 
 export function WorkspaceTabs({ threadId, environment }: WorkspaceTabsProps) {
   const sdk = useSdk();
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const openNewChat = useOpenNewChat();
   const panel = useAppPanel();
   const panelTabs = usePanelTabs();

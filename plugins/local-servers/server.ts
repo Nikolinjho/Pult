@@ -1,5 +1,5 @@
 import { createAsyncTtlMemo } from "@pult/async-cache";
-import { cliCommand, defineCli, type BbPluginApi } from "@pult/plugin-sdk";
+import { cliCommand, defineCli, type PultPluginApi } from "@pult/plugin-sdk";
 import {
   hostContract,
   serverContract,
@@ -7,7 +7,7 @@ import {
   type Stop,
 } from "./contract.js";
 
-export default function localServers(pult: BbPluginApi) {
+export default function localServers(pult: PultPluginApi) {
   const reads = createAsyncTtlMemo<string, LocalServer[]>({
     ttlMs: () => 2000,
     maxEntries: 64,

@@ -3,7 +3,7 @@ import type { Storage } from "./storage.js";
 import {
   cliCommand,
   defineCli,
-  type BbPluginApi,
+  type PultPluginApi,
   type PluginCliResult,
 } from "@pult/plugin-sdk";
 import { policySchema } from "./contract.js";
@@ -49,7 +49,7 @@ async function output(work: () => Promise<unknown>): Promise<PluginCliResult> {
   }
 }
 export function registerCli(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   service: Service,
   storage: Storage,
 ) {
@@ -360,13 +360,13 @@ export function registerCli(
         }),
         "remove-dev-instances": cliCommand({
           summary:
-            "Remove ~/.bb-dev instances whose source checkout no longer exists, stopping servers still running from them",
+            "Remove ~/.pult-dev instances whose source checkout no longer exists, stopping servers still running from them",
           options: {
             machine: MACHINE,
             instance: {
               type: "string",
               description:
-                "Remove only this ~/.bb-dev entry, stopping its dev server first if it is running (default: every instance with a missing checkout)",
+                "Remove only this ~/.pult-dev entry, stopping its dev server first if it is running (default: every instance with a missing checkout)",
             },
             yes: YES,
           },

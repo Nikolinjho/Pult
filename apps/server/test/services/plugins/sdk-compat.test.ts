@@ -13,7 +13,7 @@ const PLUGINS_DIR = fileURLToPath(
 );
 const pluginPackageSchema = z.object({
   name: z.string(),
-  engines: z.object({ bbPluginSdk: z.string().optional() }).optional(),
+  engines: z.object({ pultPluginSdk: z.string().optional() }).optional(),
 });
 
 function firstPartyPluginPackages() {
@@ -28,7 +28,7 @@ function firstPartyPluginPackages() {
         return [];
       }
       const pkg = pluginPackageSchema.parse(JSON.parse(text));
-      const range = pkg.engines?.bbPluginSdk;
+      const range = pkg.engines?.pultPluginSdk;
       return range === undefined ? [] : [{ name: pkg.name, range }];
     });
 }

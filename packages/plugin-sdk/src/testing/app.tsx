@@ -27,9 +27,9 @@ import { act, render, type RenderResult } from "@testing-library/react";
 import {
   type ExperimentalPageTitle,
   type ExperimentalThreadRequests,
-  type BbContext,
+  type PultContext,
   type ExperimentalPluginPanelPage,
-  type BbNavigate,
+  type PultNavigate,
   type BranchesState,
   type ComposerCustomization,
   type ComposerAttachment,
@@ -98,7 +98,7 @@ import {
   type PluginSettingsState,
   type PluginSidebarFooterActionRegistration,
   type PluginSidebarThreadActions,
-  type PluginBrowserBbSdk,
+  type PluginBrowserPultSdk,
   type PluginEnvironmentProvidersState,
   type PluginSidebarSplitLayout,
   type PluginSidebarThreadDraftState,
@@ -245,12 +245,12 @@ type PluginSdkFakeTree<T> = {
  * methods the slot calls; a call to anything else throws with the missing
  * dot-path so the test fails loudly instead of returning undefined.
  */
-export type PluginSdkTestFakes = PluginSdkFakeTree<PluginBrowserBbSdk>;
+export type PluginSdkTestFakes = PluginSdkFakeTree<PluginBrowserPultSdk>;
 export type NavigateCall =
   | {
       method: "toThread";
       threadId: string;
-      options?: Parameters<BbNavigate["toThread"]>[1];
+      options?: Parameters<PultNavigate["toThread"]>[1];
     }
   | { method: "toProject"; projectId: string }
   | {
@@ -260,7 +260,7 @@ export type NavigateCall =
     }
   | {
       method: "toCompose";
-      options?: Parameters<BbNavigate["toCompose"]>[0];
+      options?: Parameters<PultNavigate["toCompose"]>[0];
     }
   | { method: "openUrl"; url: string }
   | {
@@ -273,7 +273,7 @@ export type NavigateCall =
     }
   | {
       method: "experimental_openTerminal";
-      options: Parameters<BbNavigate["experimental_openTerminal"]>[0];
+      options: Parameters<PultNavigate["experimental_openTerminal"]>[0];
     };
 
 type TestUiPreferences = {
@@ -371,10 +371,10 @@ interface SlotEnv {
   realtimeHandlers: Map<string, Set<(payload: unknown) => void>>;
   realtimeConnection: TestRealtimeConnectionStore;
   settingsState: PluginSettingsState;
-  pultContext: BbContext;
+  pultContext: PultContext;
   pluginId: string;
   questionFormHost: ExperimentalQuestionFormHost;
-  navigate: BbNavigate;
+  navigate: PultNavigate;
   navigateCalls: NavigateCall[];
   appPanel: ExperimentalPanelController;
   panelTabs: ExperimentalPanelTabs;
@@ -403,7 +403,7 @@ interface SlotEnv {
   sidebarSplitLayout: PluginSidebarSplitLayout | null;
   composerRenderer: ExperimentalComposerRendererApi | null;
   environmentProviders: PluginEnvironmentProvidersState;
-  sdk: PluginBrowserBbSdk;
+  sdk: PluginBrowserPultSdk;
   sdkCalls: SdkCall[];
   providers: PluginProvidersState;
   codeTheme: PluginCodeThemeState;
@@ -569,8 +569,8 @@ function createSdkFakeNode(
 function createSdkFake(
   fakes: PluginSdkTestFakes,
   calls: SdkCall[],
-): PluginBrowserBbSdk {
-  return createSdkFakeNode(fakes, "", calls) as PluginBrowserBbSdk;
+): PluginBrowserPultSdk {
+  return createSdkFakeNode(fakes, "", calls) as PluginBrowserPultSdk;
 }
 
 function TestThreadTitle({ threadId }: { threadId: string }) {
@@ -1797,8 +1797,8 @@ const testPluginSdkApp = {
       ]?.[kind] ?? null
     );
   },
-  useBbContext(): BbContext {
-    return useSlotEnv("useBbContext").pultContext;
+  usePultContext(): PultContext {
+    return useSlotEnv("usePultContext").pultContext;
   },
   experimental_usePluginId(): string {
     return useSlotEnv("experimental_usePluginId").pluginId;
@@ -1806,8 +1806,8 @@ const testPluginSdkApp = {
   experimental_useQuestionFormHost(): ExperimentalQuestionFormHost {
     return useSlotEnv("experimental_useQuestionFormHost").questionFormHost;
   },
-  useBbNavigate(): BbNavigate {
-    return useSlotEnv("useBbNavigate").navigate;
+  usePultNavigate(): PultNavigate {
+    return useSlotEnv("usePultNavigate").navigate;
   },
   experimental_useAppPanel(): ExperimentalPanelController {
     return useSlotEnv("experimental_useAppPanel").appPanel;
@@ -2129,7 +2129,7 @@ const testPluginSdkApp = {
   useEnvironmentProviders(): PluginEnvironmentProvidersState {
     return useSlotEnv("useEnvironmentProviders").environmentProviders;
   },
-  useSdk(): PluginBrowserBbSdk {
+  useSdk(): PluginBrowserPultSdk {
     return useSlotEnv("useSdk").sdk;
   },
   experimental_useComposerRenderer(): ExperimentalComposerRendererApi {
@@ -2467,7 +2467,7 @@ export interface RenderSlotOptions<
   experimental_rpcContract?: NoInfer<Contract>;
   /** `useSettings()` values; omitted → `{ values: undefined, isLoading: false }`. */
   settings?: Record<string, string | number | boolean>;
-  /** `useBbContext()` selection; each defaults to null. */
+  /** `usePultContext()` selection; each defaults to null. */
   context?: {
     projectId?: string | null;
     threadId?: string | null;
@@ -2629,9 +2629,9 @@ export interface RenderSlotOptions<
    * act as Pult Desktop or the mobile app.
    */
   servers?: ExperimentalServers | null;
-  /** Host acceptance for `useBbNavigate().experimental_openTerminal`. */
+  /** Host acceptance for `usePultNavigate().experimental_openTerminal`. */
   openTerminal?: (
-    options: Parameters<BbNavigate["experimental_openTerminal"]>[0],
+    options: Parameters<PultNavigate["experimental_openTerminal"]>[0],
   ) => boolean;
   /**
    * Host acceptance for `experimental_useAppPanel()` calls, one handler per
@@ -2688,7 +2688,7 @@ export interface RenderedSlotInspectionState {
   readonly experimental_pageTitle: ExperimentalPageTitle | null;
   /** Every `useRpc().call`, in order. */
   readonly rpcCalls: RpcCall[];
-  /** Every `useBbNavigate()` call, in order. */
+  /** Every `usePultNavigate()` call, in order. */
   readonly navigateCalls: NavigateCall[];
   /** Every `experimental_useAppPanel()` call, in order. */
   readonly experimental_panelCalls: ExperimentalPanelCall[];
@@ -3185,7 +3185,7 @@ export function renderSlot<
       sidebarActionCalls.push({ method: "requestDelete", threadId });
     },
   };
-  const navigate: BbNavigate & {
+  const navigate: PultNavigate & {
     openThreadPanel(options: RetiredActionTabOpenOptions): boolean;
   } = {
     toThread(threadId, threadOptions) {

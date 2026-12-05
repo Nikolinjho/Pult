@@ -644,10 +644,10 @@ describe("Agent rows active at once", () => {
 });
 
 describe("DevicesStep", () => {
-  it("hides the machine section until Pult connect is on", () => {
+  it("hides the machine section until cloud relay is on", () => {
     const props = {
       hostName: "bee",
-      connectSection: <li>Pult connect</li>,
+      connectSection: <li>Cloud relay</li>,
       addMachinePanel: null,
       onAddMachine: vi.fn(),
       onCloseAddMachine: vi.fn(),
@@ -674,7 +674,7 @@ describe("DevicesStep", () => {
     );
     expect(
       screen
-        .getByText("Pult connect")
+        .getByText("Cloud relay")
         .compareDocumentPosition(screen.getByText("Add another machine")) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -683,7 +683,7 @@ describe("DevicesStep", () => {
     expect(props.onAddMachine).toHaveBeenCalledOnce();
   });
 
-  it("adds no row of its own when Pult connect contributes nothing", () => {
+  it("adds no row of its own when cloud relay contributes nothing", () => {
     render(
       <TooltipProvider>
         <DevicesStep

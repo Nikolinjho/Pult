@@ -1991,7 +1991,7 @@ describe("@pult/sdk", () => {
         body: {
           requested: "npm:@pult/notes@^1",
           resolved: "1.2.0",
-          engines: { pult: ">=0.9", bbPluginSdk: "^0.2.0" },
+          engines: { pult: ">=0.9", pultPluginSdk: "^0.2.0" },
           installedAt: 5,
           history: [{ version: "1.2.0", activatedAt: 5 }],
         },

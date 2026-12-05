@@ -211,7 +211,7 @@ describe("gitStatusErrorMessage", () => {
       gitStatusErrorMessage(
         new experimental_PluginRpcCallError({
           code: "transport_error",
-          message: "Pult connect hit a temporary problem",
+          message: "Cloud relay hit a temporary problem",
         }),
       ),
     ).toBe("Workspace status unavailable.");

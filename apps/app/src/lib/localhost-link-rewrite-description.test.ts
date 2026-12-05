@@ -8,8 +8,8 @@ describe("localhostLinkRewriteDescription", () => {
     );
   });
 
-  it("hides the setting on getbb.app hosts", () => {
-    expect(localhostLinkRewriteDescription("asdf.getbb.app")).toBeNull();
+  it("hides the setting on relay.example.test hosts", () => {
+    expect(localhostLinkRewriteDescription("asdf.relay.example.test")).toBeNull();
   });
 
   it("shows the destination on .localhost hosts", () => {

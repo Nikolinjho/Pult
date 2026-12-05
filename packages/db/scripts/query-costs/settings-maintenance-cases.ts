@@ -374,7 +374,7 @@ const SETTINGS_CASES: readonly Case[] = [
         {
           providerId: "connect",
           pluginId: "connect",
-          origin: "https://bee.getbb.app",
+          origin: "https://bee.relay.example.test",
         },
       ]),
   },

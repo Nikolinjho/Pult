@@ -4,8 +4,8 @@ import {
   experimental_useAppPanel,
   experimental_useFixedTabTarget,
   ThreadChat,
-  useBbContext,
-  useBbNavigate,
+  usePultContext,
+  usePultNavigate,
   type ExperimentalTabRegistration,
   type JsonValue,
 } from "@pult/plugin-sdk/app";
@@ -25,12 +25,12 @@ function isDemoThreadTarget(value: JsonValue): value is DemoThreadTarget {
 }
 
 function ThreadChatDemoPanel({ subPath }: { subPath: string }) {
-  const { threadId: routeThreadId } = useBbContext();
+  const { threadId: routeThreadId } = usePultContext();
   const [threadId, setThreadId] = useState(subPath);
   const [focusRequest, setFocusRequest] = useState(0);
   const activeThreadId = threadId || routeThreadId || "";
   const panel = experimental_useAppPanel();
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center gap-2 border-b p-2">
@@ -65,7 +65,7 @@ function ThreadChatDemoPanel({ subPath }: { subPath: string }) {
           className="h-8 cursor-pointer rounded-md border px-2 text-sm hover:bg-surface-recessed"
           onClick={() =>
             navigate.openUrl(
-              "https://github.com/get-bb/bb/tree/main/examples/plugins/thread-chat-demo",
+              "https://example.com/pult/examples/plugins/thread-chat-demo",
             )
           }
         >

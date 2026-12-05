@@ -464,7 +464,7 @@ export class TunnelSession {
         const totalMs = performance.now() - startedAt;
         this.options.log.info?.(
           [
-            "Pult connect thread load",
+            "Cloud relay thread load",
             `path=${meta.path}`,
             `status=${res.statusCode ?? 502}`,
             `originTtfbMs=${roundDurationMs(originTtfbMs)}`,

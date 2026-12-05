@@ -163,7 +163,7 @@ const CASES: readonly QueryCostCase<PluginsSeed>[] = [
     run: (db, _fixture, seed) =>
       upsertInstalledPlugin(db, {
         id: seed.npmPluginId,
-        source: `@bb-community/${seed.npmPluginId}`,
+        source: `@pult-community/${seed.npmPluginId}`,
         provenance: {
           kind: "catalog",
           marketplace: seed.marketplaceName,
@@ -171,7 +171,7 @@ const CASES: readonly QueryCostCase<PluginsSeed>[] = [
         },
         sourceIntent: {
           kind: "npm",
-          packageName: `@bb-community/${seed.npmPluginId}`,
+          packageName: `@pult-community/${seed.npmPluginId}`,
           registry: "https://registry.npmjs.org/",
           requestedSpec: "^1.0.0",
           specKind: "range",
@@ -258,7 +258,7 @@ const CASES: readonly QueryCostCase<PluginsSeed>[] = [
         id: "artifact-query-costs-new",
         pluginId: seed.npmPluginId,
         sourceKind: "npm",
-        path: `${PLUGINS_CACHE_ROOT}/npm/@bb-community/${seed.npmPluginId}/9.9.9/node_modules/@bb-community/${seed.npmPluginId}`,
+        path: `${PLUGINS_CACHE_ROOT}/npm/@pult-community/${seed.npmPluginId}/9.9.9/node_modules/@pult-community/${seed.npmPluginId}`,
         npmResolvedVersion: "9.9.9",
         gitResolvedCommit: null,
         gitCheckoutRoot: null,
@@ -578,7 +578,7 @@ const CASES: readonly QueryCostCase<PluginsSeed>[] = [
         db,
         seed.marketplaceName,
         Date.now(),
-        "fetch failed: getaddrinfo ENOTFOUND getbb.app",
+        "fetch failed: getaddrinfo ENOTFOUND relay.example.test",
       ),
   },
   {

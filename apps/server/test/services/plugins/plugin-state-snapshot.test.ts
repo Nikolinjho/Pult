@@ -201,7 +201,7 @@ describe("plugin activation snapshots and garbage collection", () => {
       source: "npm:pult-plugin-legacy@^1.0.0",
       provenance: {
         kind: "catalog",
-        marketplace: "bb-community",
+        marketplace: "pult-community",
         entryId: "legacy-entry",
       },
       sourceIntent: {
@@ -271,7 +271,7 @@ describe("plugin activation snapshots and garbage collection", () => {
       JSON.stringify({
         ...legacyRegistration,
         provenance: "marketplace",
-        marketplaceId: "bb-community",
+        marketplaceId: "pult-community",
         marketplaceEntryId: "legacy-entry",
       }),
     );
@@ -312,7 +312,7 @@ describe("plugin activation snapshots and garbage collection", () => {
       JSON.stringify({
         ...legacyRegistration,
         provenance: "marketplace",
-        marketplaceId: "bb-community",
+        marketplaceId: "pult-community",
         marketplaceEntryId: "legacy-entry",
       }),
     );

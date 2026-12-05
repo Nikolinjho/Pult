@@ -79,7 +79,6 @@ export * from "./thread.js";
 
 export * from "./project-attachment.js";
 
-export * from "./mobile-app.js";
 export * from "./environment-removal.js";
 
 export const THREAD_UNDO_DURATION_MS = 7_000;

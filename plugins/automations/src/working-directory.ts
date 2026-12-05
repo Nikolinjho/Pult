@@ -1,4 +1,4 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 import type { AutomationScriptWorkingDirectory } from "./rpc-types.js";
 import { scriptsRoot } from "./script-files.js";
@@ -17,7 +17,7 @@ const localPathProjectSourceSchema = z
 
 export type ProjectsSdk = {
   get(
-    args: Parameters<BbPluginApi["sdk"]["projects"]["get"]>[0],
+    args: Parameters<PultPluginApi["sdk"]["projects"]["get"]>[0],
   ): Promise<unknown>;
 };
 

@@ -4,7 +4,7 @@ import {
   PluginCliError,
   cliCommand,
   defineCli,
-  type BbPluginApi,
+  type PultPluginApi,
   type PluginCliContext,
   type PluginCliResult,
 } from "@pult/plugin-sdk";
@@ -148,7 +148,7 @@ function unwrapTask(result: TaskMutationResult): Task {
 }
 
 async function resolveClientHostId(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   domain: TasksDomain,
   machine: string | undefined,
   ctx: PluginCliContext,
@@ -169,7 +169,7 @@ function isMissingClientFileError(error: unknown): boolean {
 }
 
 async function readClientFile(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   hostId: string | undefined,
   path: string,
 ): Promise<{ bytes: Buffer; text: string | null }> {
@@ -187,7 +187,7 @@ async function readClientFile(
 }
 
 async function readAttachmentSource(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   hostId: string | undefined,
   path: string,
 ): Promise<Buffer> {
@@ -204,7 +204,7 @@ async function readAttachmentSource(
 }
 
 async function writeClientFile(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   hostId: string | undefined,
   path: string,
   content: Buffer,
@@ -229,7 +229,7 @@ function attachmentFileName(path: string): string {
 }
 
 async function readTextOption(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   ctx: PluginCliContext,
   hostId: string | undefined,
   inline: string | undefined,
@@ -675,7 +675,7 @@ function groupCommand(
 }
 
 export function registerTasksCli(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   store: TasksApiStore,
   status: PluginStatus,
 ): void {

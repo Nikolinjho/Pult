@@ -67,7 +67,7 @@ const RELAY_INBOUND_FRAME_TYPES: ReadonlySet<Frame["type"]> = new Set([
 
 const WS_READY_STATE_OPEN = 1;
 
-export const TUNNEL_OFFLINE_HEADER = "x-bb-tunnel-offline";
+export const TUNNEL_OFFLINE_HEADER = "x-pult-tunnel-offline";
 export const TUNNEL_RESTART_REASON =
   "the tunnel socket disappeared without a close; restarting this object";
 
@@ -102,7 +102,7 @@ export function tunnelOwnerKey(kind: "machine" | "server", id: string): string {
 }
 
 const PORT_SHARE_TOO_OLD =
-  "this bb's connect plugin is too old for port sharing — update bb and reconnect";
+  "this Pult's connect plugin is too old for port sharing — update Pult and reconnect";
 
 interface PendingHttp {
   resolve: (response: Response) => void;
@@ -225,7 +225,7 @@ export class TunnelDO {
     }
     const target = readTunnelTarget(request.headers);
     if (target !== undefined && this.clientProtocolVersion < 1) {
-      return new Response(`bb connect: ${PORT_SHARE_TOO_OLD}\n`, {
+      return new Response(`Cloud relay: ${PORT_SHARE_TOO_OLD}\n`, {
         status: 502,
         headers: { "content-type": "text/plain; charset=utf-8" },
       });
@@ -262,7 +262,7 @@ export class TunnelDO {
 
   private offlineResponse(): Response {
     return new Response(
-      "bb connect: this server is offline (no tunnel connected)\n",
+      "Cloud relay: this server is offline (no tunnel connected)\n",
       {
         status: 503,
         headers: {
@@ -700,7 +700,7 @@ export class TunnelDO {
         .catch(() => {});
     } else {
       entry.resolve(
-        new Response(`bb connect: ${message}\n`, {
+        new Response(`Cloud relay: ${message}\n`, {
           status,
           headers: { "content-type": "text/plain; charset=utf-8" },
         }),
@@ -789,7 +789,7 @@ export class TunnelDO {
           this.pendingHttp.delete(frame.streamId);
           entry.resolve(
             new Response(
-              `bb connect: unrelayable origin response (status ${frame.status})\n`,
+              `Cloud relay: unrelayable origin response (status ${frame.status})\n`,
               {
                 status: 502,
                 headers: { "content-type": "text/plain; charset=utf-8" },

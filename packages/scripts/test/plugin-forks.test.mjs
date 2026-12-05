@@ -147,7 +147,7 @@ describe("forkPluginPackageJson", () => {
     };
 
     const forked = forkPluginPackageJson(manifest, {
-      sdkSpecifier: "file:/tmp/get-bb-plugin-sdk.tgz",
+      sdkSpecifier: "file:/tmp/acme-plugin-sdk.tgz",
       workspaceBinsByPackage,
       registryDependencies: noRegistryPackages,
     });
@@ -157,7 +157,7 @@ describe("forkPluginPackageJson", () => {
       scripts: { test: "vitest run" },
       dependencies: { jotai: "^2.19.0" },
       devDependencies: {
-        "@pult/plugin-sdk": "file:/tmp/get-bb-plugin-sdk.tgz",
+        "@pult/plugin-sdk": "file:/tmp/acme-plugin-sdk.tgz",
         vitest: "^4.1.1",
       },
     });

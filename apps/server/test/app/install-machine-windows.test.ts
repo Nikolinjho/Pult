@@ -141,7 +141,7 @@ describe("Windows machine installer", () => {
   it("names the startup entry after the server and machine", async () => {
     const { serviceName } = await loadInstaller();
     expect(serviceName("http://127.0.0.1:38886", "host_a/b")).toBe(
-      "bb-host-daemon-127-0-0-1-38886-host_a-b",
+      "pult-host-daemon-127-0-0-1-38886-host_a-b",
     );
   });
 

@@ -25,10 +25,10 @@ const acme = {
 
 const official = {
   ...acme,
-  name: "bb-community",
+  name: "pult-community",
   displayName: "Pult Community",
   official: true,
-  source: "https://getbb.app/marketplace/v1/marketplace.json",
+  source: "https://relay.example.test/marketplace/v1/marketplace.json",
   entryCount: 5,
 };
 
@@ -97,7 +97,7 @@ describe("pult marketplace", () => {
       json({
         results: [
           {
-            name: "bb-community",
+            name: "pult-community",
             ok: true,
             error: null,
             marketplace: official,

@@ -14,7 +14,7 @@ function loadConfig(env: Env): GatewayConfig | null {
   try {
     return parseGatewayConfig(env);
   } catch (error) {
-    console.error("bb ai gateway: invalid configuration", error);
+    console.error("Pult ai gateway: invalid configuration", error);
     return null;
   }
 }

@@ -1,8 +1,8 @@
 import { registerUsageSource } from "./src/usage-source.js";
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { CLAUDE_NATIVE_ROOTS_DECLARATION } from "./src/native-roots.js";
 
-export default async function plugin(pult: BbPluginApi) {
+export default async function plugin(pult: PultPluginApi) {
   registerUsageSource(pult);
   const settings = pult.settings.define({
     memoryEnabled: {

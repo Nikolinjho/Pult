@@ -1,4 +1,4 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 
 export const notificationLevelSchema = z.enum(["all", "input-only", "muted"]);
@@ -166,7 +166,7 @@ export interface NotificationPreferences {
 }
 
 export function createNotificationPreferences(args: {
-  pult: BbPluginApi;
+  pult: PultPluginApi;
   getDefaults(): Promise<NotificationDefaults>;
   publish(threadIds: readonly string[]): void;
 }): NotificationPreferences {

@@ -1,11 +1,11 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 import { readStandardDockerfile, readStandardImage } from "./standard-image.js";
 
 export const dockerfileSchema = z.string().min(1).max(65_536);
 const key = "dockerfile-override";
 
-export function imageDefinition(pult: Pick<BbPluginApi, "storage">) {
+export function imageDefinition(pult: Pick<PultPluginApi, "storage">) {
   return {
     async get() {
       const stored = await pult.storage.kv.get<unknown>(key);

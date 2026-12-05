@@ -1,6 +1,6 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 
-export default function draftsPlugin(pult: BbPluginApi): void {
+export default function draftsPlugin(pult: PultPluginApi): void {
   pult.experimental_hooks.on("message.dispatch", (context) => {
     const isNewDraft =
       context.experimental_submission?.pluginId === pult.pluginId &&

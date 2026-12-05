@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
 import {
-  experimental_BbHttpError,
+  experimental_PultHttpError,
   experimental_normalizeHostPath as normalizeHostPath,
   experimental_resolveHostPath as resolveHostPath,
   experimental_isHostPathWithin as isHostPathWithin,
   defineRpcContract,
-  type BbPluginApi,
+  type PultPluginApi,
   type MarkdownProps,
 } from "@pult/plugin-sdk";
 import { z } from "zod";
@@ -139,7 +139,7 @@ export const inlineVisRpcContract = defineRpcContract({
   },
 });
 
-export default async function plugin(pult: BbPluginApi) {
+export default async function plugin(pult: PultPluginApi) {
   pult.rpc.register(inlineVisRpcContract, {
     async preparePreview({ threadId, file, source }) {
       let rootPath: string;
@@ -193,7 +193,7 @@ export default async function plugin(pult: BbPluginApi) {
           hostId,
         });
       } catch (error) {
-        if (error instanceof experimental_BbHttpError && error.status === 404) {
+        if (error instanceof experimental_PultHttpError && error.status === 404) {
           return { kind: "not-found" as const, file };
         }
         throw error;

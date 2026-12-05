@@ -93,15 +93,15 @@ function probeSource(
   fences: readonly SdkFence[],
 ): string {
   return [
-    `import type { BbPluginApi } from "@pult/plugin-sdk";`,
-    `type Sdk = BbPluginApi["sdk"];`,
+    `import type { PultPluginApi } from "@pult/plugin-sdk";`,
+    `type Sdk = PultPluginApi["sdk"];`,
     `type Callable = (...args: never[]) => unknown;`,
     `type AssertCallable<F extends Callable> = F;`,
     ...references.map(
       (reference) =>
         `type SdkReferenceAtLine${reference.line} = AssertCallable<Sdk${typeIndex(reference.path)}>;`,
     ),
-    `declare const pult: BbPluginApi;`,
+    `declare const pult: PultPluginApi;`,
     `type SpawnArgs = Parameters<Sdk["threads"]["spawn"]>[0];`,
     `declare const projectId: SpawnArgs["projectId"];`,
     `declare const threadId: Parameters<Sdk["threads"]["get"]>[0]["threadId"];`,

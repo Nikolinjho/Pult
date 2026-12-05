@@ -203,7 +203,7 @@ async function createSourceServer(root: string): Promise<SourceServer> {
     JSON.stringify({
       config: { PULT_LOG_LEVEL: "info" },
       serverUrl: "https://pult.example.test",
-      serverHeaders: { "x-bb-connect-machine": "bbcm_source" },
+      serverHeaders: { "x-pult-connect-machine": "pultcm_source" },
     }),
   );
   await writeFileWithDirs(
@@ -347,7 +347,7 @@ export async function writeSystemdUnit(args: {
     ".config",
     "systemd",
     "user",
-    "bb-host-daemon-old-server-studio.service",
+    "pult-host-daemon-old-server-studio.service",
   );
   await writeFileWithDirs(
     unitPath,

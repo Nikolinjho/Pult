@@ -12,7 +12,7 @@ import {
 } from "./upstream-transport.js";
 import path from "node:path";
 import { z } from "zod";
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { registerPoolCli } from "./cli.js";
 import {
   accountPoolConfigSchema,
@@ -95,7 +95,7 @@ export function helloResponse(): Response {
 export function createAccountPoolPlugin(
   options: AccountPoolPluginOptions = {},
 ) {
-  return async function accountPoolPlugin(pult: BbPluginApi): Promise<void> {
+  return async function accountPoolPlugin(pult: PultPluginApi): Promise<void> {
     const storedConfig = z
       .record(z.string(), z.unknown())
       .parse((await pult.storage.kv.get("config")) ?? {});
@@ -530,7 +530,7 @@ export function createAccountPoolPlugin(
 }
 
 async function inspectDisableState(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   operations: PoolOperations,
 ): Promise<string | null> {
   const installed = await pult.sdk.plugins.list();

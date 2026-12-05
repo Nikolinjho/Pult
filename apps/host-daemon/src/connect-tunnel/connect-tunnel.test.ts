@@ -97,7 +97,7 @@ function labelFetch(
   return async (input, init) => {
     requests.push({
       body: JSON.parse(String(init?.body ?? "null")),
-      credential: new Headers(init?.headers).get("x-bb-connect-machine"),
+      credential: new Headers(init?.headers).get("x-pult-connect-machine"),
       url: input.toString(),
     });
     return Response.json({ label });
@@ -140,7 +140,7 @@ describe("ConnectTunnelClient", () => {
         4173,
       ),
     ).toBe("http://sawyer-air--4173.pult.localhost:42745");
-    expect(() => resolveTrustedConnectGate("http://owner.getbb.app")).toThrow(
+    expect(() => resolveTrustedConnectGate("http://owner.relay.example.test")).toThrow(
       "require HTTPS",
     );
     expect(() =>
@@ -163,9 +163,9 @@ describe("ConnectTunnelClient", () => {
     });
 
     const client = new ConnectTunnelClient({
-      serverUrl: "https://owner.getbb.app",
+      serverUrl: "https://owner.relay.example.test",
       hostName: "Sawyer Air",
-      machineCredential: "bbcm_machine-secret",
+      machineCredential: "pultcm_machine-secret",
       fetchFn: labelFetch(labelRequests),
       logger,
       createWebSocket: tunnelFactory({ gatePort, requestedUrls }),
@@ -178,15 +178,15 @@ describe("ConnectTunnelClient", () => {
     expect(labelRequests).toEqual([
       {
         body: { desiredName: "Sawyer Air" },
-        credential: "bbcm_machine-secret",
-        url: "https://owner.getbb.app/api/connect/machine-label",
+        credential: "pultcm_machine-secret",
+        url: "https://owner.relay.example.test/api/connect/machine-label",
       },
     ]);
     expect(identities).toEqual([
-      { label: "sawyer-air", baseDomain: "getbb.app" },
+      { label: "sawyer-air", baseDomain: "relay.example.test" },
     ]);
-    expect(requestedUrls).toEqual(["wss://sawyer-air.getbb.app/__tunnel?v=1"]);
-    expect(credentials).toEqual(["Bearer bbcm_machine-secret"]);
+    expect(requestedUrls).toEqual(["wss://sawyer-air.relay.example.test/__tunnel?v=1"]);
+    expect(credentials).toEqual(["Bearer pultcm_machine-secret"]);
     await waitFor(() => client.status().state === "connected", "connected");
 
     let closed = false;
@@ -235,9 +235,9 @@ describe("ConnectTunnelClient", () => {
     });
 
     const client = new ConnectTunnelClient({
-      serverUrl: "https://owner.getbb.app",
+      serverUrl: "https://owner.relay.example.test",
       hostName: "Machine A",
-      machineCredential: "bbcm_machine-secret",
+      machineCredential: "pultcm_machine-secret",
       fetchFn: labelFetch([], "machine-a"),
       logger,
       createWebSocket: tunnelFactory({ gatePort, requestedUrls: [] }),
@@ -339,9 +339,9 @@ describe("ConnectTunnelClient", () => {
 
     const statuses: ConnectTunnelStatus[] = [];
     const client = new ConnectTunnelClient({
-      serverUrl: "https://owner.getbb.app",
+      serverUrl: "https://owner.relay.example.test",
       hostName: "Machine A",
-      machineCredential: "bbcm_machine-secret",
+      machineCredential: "pultcm_machine-secret",
       fetchFn: labelFetch([], "machine-a"),
       logger,
       createWebSocket: tunnelFactory({ gatePort, requestedUrls: [] }),
@@ -386,9 +386,9 @@ describe("ConnectTunnelClient", () => {
 
     const statuses: ConnectTunnelStatus[] = [];
     const client = new ConnectTunnelClient({
-      serverUrl: "https://owner.getbb.app",
+      serverUrl: "https://owner.relay.example.test",
       hostName: "Machine A",
-      machineCredential: "bbcm_machine-secret",
+      machineCredential: "pultcm_machine-secret",
       fetchFn: labelFetch([], "machine-a"),
       logger,
       createWebSocket: tunnelFactory({ gatePort, requestedUrls: [] }),
@@ -423,9 +423,9 @@ describe("ConnectTunnelClient", () => {
       );
     });
     const client = new ConnectTunnelClient({
-      serverUrl: "https://owner.getbb.app",
+      serverUrl: "https://owner.relay.example.test",
       hostName: "Machine A",
-      machineCredential: "bbcm_machine-secret",
+      machineCredential: "pultcm_machine-secret",
       fetchFn: labelFetch([], "machine-a"),
       logger,
       createWebSocket: tunnelFactory({ gatePort, requestedUrls: [] }),
@@ -471,9 +471,9 @@ describe("ConnectTunnelClient", () => {
       });
     });
     const client = new ConnectTunnelClient({
-      serverUrl: "https://owner.getbb.app",
+      serverUrl: "https://owner.relay.example.test",
       hostName: "Machine A",
-      machineCredential: "bbcm_machine-secret",
+      machineCredential: "pultcm_machine-secret",
       fetchFn: labelFetch([], "machine-a"),
       logger,
       createWebSocket: tunnelFactory({ gatePort, requestedUrls: [] }),
@@ -506,7 +506,7 @@ describe("ConnectTunnelClient", () => {
 
   it("accepts a new low generation after an authoritative session reopen", () => {
     const client = new ConnectTunnelClient({
-      serverUrl: "https://owner.getbb.app",
+      serverUrl: "https://owner.relay.example.test",
       hostName: "Machine A",
       logger,
     });
@@ -521,7 +521,7 @@ describe("ConnectTunnelClient", () => {
     let dialCount = 0;
     let fetchCount = 0;
     const client = new ConnectTunnelClient({
-      serverUrl: "https://owner.getbb.app",
+      serverUrl: "https://owner.relay.example.test",
       hostName: "Machine A",
       logger,
       fetchFn: async () => {

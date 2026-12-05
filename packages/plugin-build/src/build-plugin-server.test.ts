@@ -517,10 +517,10 @@ export default () => ({
       },
     };
     const serverSource = [
-      'import { defineRpcContract, type BbPluginApi } from "@pult/plugin-sdk";',
+      'import { defineRpcContract, type PultPluginApi } from "@pult/plugin-sdk";',
       'import { experimental_nativeRootsHostContract } from "@pult/plugin-sdk/host";',
       "export const contract = defineRpcContract(experimental_nativeRootsHostContract);",
-      "export default function plugin(pult: BbPluginApi) {",
+      "export default function plugin(pult: PultPluginApi) {",
       "  void Pult;",
       "}",
       "",

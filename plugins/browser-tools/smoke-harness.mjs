@@ -1,6 +1,6 @@
 import { createFakePluginHost } from "@pult/plugin-sdk/testing";
 import { experimental_createHostEntryHarness } from "@pult/plugin-sdk/testing/host";
-import { createNodeBbSdk } from "../../packages/sdk/src/node.ts";
+import { createNodePultSdk } from "../../packages/sdk/src/node.ts";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
@@ -61,7 +61,7 @@ export async function createSmokeHarness(threadId, built) {
   const { default: plugin } = await import(
     built ? "./dist/server.js" : "./server.ts"
   );
-  const sdk = createNodeBbSdk();
+  const sdk = createNodePultSdk();
   const worker = built
     ? await createBuiltWorker(isolated)
     : experimental_createHostEntryHarness((await import("./host.ts")).default, {

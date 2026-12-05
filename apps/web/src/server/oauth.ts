@@ -46,7 +46,7 @@ const CODE_CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{43}$/u;
 const CODE_VERIFIER_PATTERN = /^[A-Za-z0-9\-._~]{43,128}$/u;
 const INVISIBLE_CONTROL_CHARACTERS = /[\p{Cc}\p{Bidi_Control}]/gu;
 const FORM_CONTENT_TYPE = "application/x-www-form-urlencoded";
-const REFRESH_SUCCESSOR_CONTEXT = "bb-mcp-refresh-successor-v1";
+const REFRESH_SUCCESSOR_CONTEXT = "pult-mcp-refresh-successor-v1";
 
 export type OAuthEnv = Pick<
   Env,
@@ -456,7 +456,7 @@ async function validateAuthorization(
           allowHttp,
         });
   if (parsedResource === null) {
-    return fail("invalid_target", "resource must be a bb server MCP URL");
+    return fail("invalid_target", "resource must be a pult server MCP URL");
   }
   const target = await first(
     db
@@ -474,7 +474,7 @@ async function validateAuthorization(
   if (!target) {
     return fail(
       "invalid_target",
-      "resource is not a bb server owned by this account",
+      "resource is not a pult server owned by this account",
     );
   }
   const rawScope = params.get("scope");

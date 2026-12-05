@@ -1,7 +1,7 @@
 import { watch, type FSWatcher } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { resolve } from "node:path";
-import { defineRpcContract, type BbPluginApi } from "@pult/plugin-sdk";
+import { defineRpcContract, type PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 
 const swatchSchema = z
@@ -403,7 +403,7 @@ async function pluginThemeCssPath(
 }
 
 async function readPluginThemeCss(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   themeId: string,
   rootDirs: Map<string, string>,
   signal?: AbortSignal,
@@ -456,7 +456,7 @@ async function activeThemePath(
   return null;
 }
 
-export function createCatalogLoader(pult: BbPluginApi) {
+export function createCatalogLoader(pult: PultPluginApi) {
   const slowWarningMs = 5_000;
   const catalogOperationTimeoutMs = 15_000;
   const stamps = new Map<string, string>();
@@ -627,7 +627,7 @@ export function createCatalogLoader(pult: BbPluginApi) {
   return { catalog, setTheme };
 }
 
-export default async function plugin(pult: BbPluginApi) {
+export default async function plugin(pult: PultPluginApi) {
   const catalogLoader = createCatalogLoader(pult);
   const catalog = catalogLoader.catalog;
 

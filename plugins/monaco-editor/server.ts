@@ -7,7 +7,7 @@ import {
   experimental_getHostPathBasename as getHostPathBasename,
   experimental_getRelativeHostPath as getRelativeHostPath,
   defineRpcContract,
-  type BbPluginApi,
+  type PultPluginApi,
 } from "@pult/plugin-sdk";
 import { z } from "zod";
 
@@ -132,7 +132,7 @@ async function ensureMonacoBundleDir(
   return staged;
 }
 
-export default async function plugin(pult: BbPluginApi) {
+export default async function plugin(pult: PultPluginApi) {
   let assetLease: { baseUrl: string; expiresAtMs: number } | null = null;
 
   async function assets() {

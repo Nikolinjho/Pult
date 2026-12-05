@@ -4,7 +4,7 @@ import {
   serverUrlForHandle,
 } from "@pult/connect-client";
 
-export const DEFAULT_CONNECT_APEX_URL = "https://getbb.app";
+export const CONNECT_APEX_URL_PLACEHOLDER = "https://relay.example.com";
 
 export interface ConnectPairingInput {
   code: string;
@@ -145,7 +145,7 @@ export function resolveEnrollmentTarget(
       return {
         ok: false,
         field: "apexUrl",
-        message: "The bb connect address must be an http(s) URL.",
+        message: "The relay address must be an http(s) URL.",
       };
     }
   }
@@ -163,7 +163,13 @@ export function resolveEnrollmentTarget(
       }
       apexUrl ??= deriveConnectBaseUrl(serverUrl);
     } else if (/^[a-z0-9-]+$/iu.test(server)) {
-      apexUrl ??= DEFAULT_CONNECT_APEX_URL;
+      if (apexUrl === null) {
+        return {
+          ok: false,
+          field: "apexUrl",
+          message: "Enter the relay address to pair by handle.",
+        };
+      }
       serverUrl = serverUrlForHandle(apexUrl, server.toLowerCase());
     } else {
       return {
@@ -173,10 +179,17 @@ export function resolveEnrollmentTarget(
       };
     }
   }
+  if (apexUrl === null) {
+    return {
+      ok: false,
+      field: "apexUrl",
+      message: "Enter the relay address.",
+    };
+  }
   return {
     ok: true,
     code,
-    apexUrl: apexUrl ?? DEFAULT_CONNECT_APEX_URL,
+    apexUrl,
     serverUrl,
   };
 }

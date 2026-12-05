@@ -75,9 +75,9 @@ describe("plugin SDK Markdown", () => {
     {
       name: "GitHub issue links and inline formatting",
       content:
-        "[Open issue](https://github.com/get-bb/bb/issues/1) **strong** *emphasis* `code`",
+        "[Open issue](https://github.com/acme/widgets/issues/1) **strong** *emphasis* `code`",
       elements: {
-        'a[href="https://github.com/get-bb/bb/issues/1"][target="_blank"]': [
+        'a[href="https://github.com/acme/widgets/issues/1"][target="_blank"]': [
           "Open issue",
         ],
         strong: ["strong"],
@@ -379,7 +379,7 @@ describe("plugin SDK navigation components", () => {
     const openUrl = vi.fn(() => true);
     const results: boolean[] = [];
     function Probe() {
-      const navigate = pluginSdkAppImplementation.useBbNavigate();
+      const navigate = pluginSdkAppImplementation.usePultNavigate();
       return (
         <button
           type="button"

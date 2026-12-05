@@ -121,7 +121,7 @@ export async function withGateDeadline({
   discardLateResponse(work);
   report("stall", stalledAfterMs);
   return new Response(
-    `bb connect: timed out ${STALL_MESSAGES[progress.stage]} (stage: ${progress.stage})\n`,
+    `Cloud relay: timed out ${STALL_MESSAGES[progress.stage]} (stage: ${progress.stage})\n`,
     {
       status: 504,
       headers: { "content-type": "text/plain; charset=utf-8" },

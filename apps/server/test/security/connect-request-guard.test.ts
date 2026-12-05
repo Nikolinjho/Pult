@@ -49,16 +49,16 @@ it("carries Connect HTTP and WebSocket requests through the host guard", async (
     log: { warn: () => {} },
     resolveOrigin: () => ({
       kind: "ok",
-      resolved: { origin: baseUrl, publicOrigin: "https://bee.getbb.app" },
+      resolved: { origin: baseUrl, publicOrigin: "https://bee.relay.example.test" },
     }),
   });
   session.start();
   const frames: Frame[] = [];
   relay.on("message", (data: Buffer) => frames.push(decodeFrame(data)));
   const headers: HeaderPair[] = [
-    ["Host", "bee.getbb.app"],
-    ["Origin", "https://bee.getbb.app"],
-    ["X-Forwarded-Host", "bee.getbb.app"],
+    ["Host", "bee.relay.example.test"],
+    ["Origin", "https://bee.relay.example.test"],
+    ["X-Forwarded-Host", "bee.relay.example.test"],
     ["X-Forwarded-Proto", "https"],
   ];
   relay.send(
@@ -84,7 +84,7 @@ it("carries Connect HTTP and WebSocket requests through the host guard", async (
       streamId: 2,
       method: "GET",
       path: "/api/v1/threads",
-      headers: [["Host", "bee.getbb.app"]],
+      headers: [["Host", "bee.relay.example.test"]],
       hasBody: false,
     }),
   );
@@ -118,7 +118,7 @@ it("carries Connect HTTP and WebSocket requests through the host guard", async (
       method: "GET",
       path: "/api/v1/threads",
       headers: [
-        ["Host", "bee.getbb.app"],
+        ["Host", "bee.relay.example.test"],
         ["Origin", "https://attacker.example"],
       ],
       hasBody: false,

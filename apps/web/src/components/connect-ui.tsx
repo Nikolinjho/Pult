@@ -18,8 +18,8 @@ function BrandRow({ title, tagline }: { title: string; tagline: string }) {
       {}
       <span
         role="img"
-        aria-label="bb"
-        className="bb-mark h-[30px] w-[30px] rounded-lg"
+        aria-label="pult"
+        className="pult-mark h-[30px] w-[30px] rounded-lg"
       />
       <div className="leading-tight">
         <b className="block text-sm font-semibold">{title}</b>
@@ -39,8 +39,8 @@ export function Shell({
   footer,
   top = false,
   width = "sm",
-  title = "bb connect",
-  tagline = "Your bb, reachable anywhere",
+  title = "Cloud relay",
+  tagline = "Your Pult, reachable anywhere",
 }: {
   children: React.ReactNode;
   footer?: React.ReactNode;
@@ -131,7 +131,7 @@ export function claimErrorCopy(err: string, max: number): string {
     case "already-claimed":
       return "You've already claimed an address on this account.";
     case "server-limit":
-      return `You've reached the limit of ${max} bbs. Disconnect one to add another.`;
+      return `You've reached the limit of${max} servers. Disconnect one to add another.`;
     case "taken":
       return "That address is already taken. Pick another.";
     case "no-handle":
@@ -189,7 +189,7 @@ export function SignInView({
   destination,
   title,
   tagline,
-  description = "Give your bb a private URL and open it from any browser. Your code and data never leave your machine.",
+  description = "Give your Pult a private URL and open it from any browser. Your code and data never leave your machine.",
 }: {
   emailPasswordEnabled: boolean;
   destination: () => string;
@@ -348,7 +348,7 @@ export function ClaimField({
   serverUrlTemplate,
   initial = "",
   autoFocus,
-  previewLead = "Your bb will live at",
+  previewLead = "Your Pult will live at",
   buildSubmitLabel,
   onClaim,
   onCancel,
@@ -433,7 +433,7 @@ export function ClaimField({
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => isNonImeKey(e, "Enter") && void submit()}
           className="min-w-0 flex-1 bg-transparent px-3 py-2.5 font-mono text-sm outline-none placeholder:text-subtle-foreground"
-          placeholder="your-bb"
+          placeholder="your-pult"
           aria-label="Address"
         />
         <span className="pr-3 font-mono text-sm text-subtle-foreground">

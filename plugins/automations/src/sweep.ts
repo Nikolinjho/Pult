@@ -1,4 +1,4 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
   claimAutomationScheduledRun,
@@ -61,7 +61,7 @@ function buildScheduleFailureHandler(
 }
 
 async function readFailedRunHandoff(
-  pult: RetryHandoffApi & Pick<BbPluginApi, "log">,
+  pult: RetryHandoffApi & Pick<PultPluginApi, "log">,
   db: Db,
   args: { automation: AutomationRow; now: number },
 ): Promise<RetryHandoff> {
@@ -189,7 +189,7 @@ async function processDueAutomation(
 }
 
 async function hasConnectedHost(
-  pult: Pick<BbPluginApi, "log"> & {
+  pult: Pick<PultPluginApi, "log"> & {
     sdk: { hosts: { list(): Promise<unknown> } };
   },
 ): Promise<boolean> {

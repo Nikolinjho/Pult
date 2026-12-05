@@ -45,9 +45,9 @@ Docs: Plugin Guide, The Pult SDK (`plugins/plugin-api-docs/src/surfaces.ts`).
 Before stabilization, audit drive/UNC ambiguity, separator and case rules,
 relative escapes, and whether more callers need resolution rather than joining.
 
-## SDK HTTP errors (`experimental_BbHttpError`, `@pult/plugin-sdk`)
+## SDK HTTP errors (`experimental_PultHttpError`, `@pult/plugin-sdk`)
 
-`experimental_BbHttpError` re-exports `PultHttpError` from `@pult/sdk/http-error`,
+`experimental_PultHttpError` re-exports `PultHttpError` from `@pult/sdk/http-error`,
 the error every `pult.sdk` call rejects a non-2xx response with: `status`,
 `code` (the server's error code or null), `body` (the parsed response) and the
 message `HTTP <status>: <message>`. A `Symbol.for("@pult/sdk/http-error")` brand
@@ -116,7 +116,7 @@ plugin; it ignores the active server and unknown ids. `addServer()` opens the
 client's own add-server screen (Pult Desktop's Add Server dialog, the mobile
 app's Add server screen from bridge version 5); it is null on clients without
 one. `accountSignIn` is set while Pult Desktop skips listing the user's account
-servers because Pult Connect needs a sign-in, with the label its Server menu
+servers because cloud relay needs a sign-in, with the label its Server menu
 uses and a `start()` that opens the same sign-in window; it is always null on
 the mobile app. `experimental_hasServers()` is true exactly where the hook
 returns a value; it is fixed for the life of the page, so a plugin can read it
@@ -320,7 +320,7 @@ configuration page.
 
 Docs: the Plugin Guide's Custom settings section card lists the symbol only.
 
-Callers: Pult connect (`plugins/connect/app.tsx`), and one community plugin, the
+Callers: cloud relay (`plugins/connect/app.tsx`), and one community plugin, the
 lan-connect plugin in kalindudc/pult-marketplace, for "mobile"; the bundled
 Thread list plugin's Thread rows builder (`plugins/thread-list/app.tsx`) for
 "appearance". Contract tests: `SidebarThreadListSetting.test.tsx`,
@@ -414,7 +414,7 @@ extending the context model or default binding policy.
 Requires SDK 0.6.167.
 
 `{ sdk, navigate, panel, composer, threadRequests }`: the registering
-plugin's `useSdk()` client, its `useBbNavigate()`, the panel controller of the
+plugin's `useSdk()` client, its `usePultNavigate()`, the panel controller of the
 surface that invoked the callback, the composer it acts on (see the
 `ExperimentalPluginActionContext.composer` entry), and Pult's Archive and Delete
 flows (see the `ExperimentalThreadRequests` entry). Members are handles, not
@@ -441,7 +441,7 @@ Docs: `frontend-hooks-and-ui.md#callback-context`.
 
 Core callers: `usePluginActionContextBinder`
 (`apps/app/src/lib/plugin-navigation-hooks.ts`) is the one implementation
-behind `useBbNavigate` and every callback context, including Pult's own thread
+behind `usePultNavigate` and every callback context, including Pult's own thread
 actions (`thread-action-registry.tsx`). `PluginActionContextProvider`
 (`apps/app/src/lib/plugin-action-context-provider.tsx`, mounted in
 `main.tsx`) binds it once for `CommandPalette`, `ThreadTimelineRows`, panel
@@ -453,10 +453,10 @@ file preview and URL cases against message actions and palette commands.
 
 Plugin caller: Conductor's Run command and "Fork to new workspace" message
 action, which replaced an invisible `experimental_appOverlay` that copied
-`useSdk()`/`useBbNavigate()` into module globals.
+`useSdk()`/`usePultNavigate()` into module globals.
 
 Before stabilizing, remove the runtime `experimental_panel` alias once
-marketplace plugins have moved to `panel`, and decide whether `BbContext`
+marketplace plugins have moved to `panel`, and decide whether `PultContext`
 should describe the invoking surface too.
 
 ## `ExperimentalPluginActionContext.composer` and `experimental_useActiveComposer` (`@pult/plugin-sdk/app`)
@@ -503,11 +503,11 @@ vburojevic floating-terminal's `pick()`.
 Before stabilizing, decide whether a pointerdown in an app-wide layer that
 moves no focus should keep the caret composer too; today it clears it.
 
-## `BbContext.experimental_pluginPanel` (`@pult/plugin-sdk/app`)
+## `PultContext.experimental_pluginPanel` (`@pult/plugin-sdk/app`)
 
 Requires SDK 0.6.167.
 
-`useBbContext().experimental_pluginPanel` is `{ pluginId, path, subPath }`
+`usePultContext().experimental_pluginPanel` is `{ pluginId, path, subPath }`
 (type `ExperimentalPluginPanelPage`) when the route shows a plugin nav panel,
 any plugin's, else null. `subPath` is percent-encoded like the panel
 component's `subPath` prop.
@@ -521,7 +521,7 @@ Core callers: derived with `paneContentForPathname`
 Plugin caller: Conductor's sidebar highlights the workspace whose Untitled
 page is open, replacing its own store of mounted pages.
 
-Before stabilizing, decide whether `BbContext` should describe every page
+Before stabilizing, decide whether `PultContext` should describe every page
 (thread, New thread, settings, plugin panel) as one union, and whether split
 panes need the focused pane's page or every pane's.
 
@@ -811,7 +811,7 @@ Also kept only until the next major:
 `inspection.sidebarActionCalls`, are superseded by the thread action
 registry, `experimental_useThreadRequests()` (whose calls `archive` and
 `requestDelete` now alias), `useSdk().threads`, and
-`useBbNavigate().toThread` / `toCompose`;
+`usePultNavigate().toThread` / `toCompose`;
 `experimental_archiveEnvironmentThreads` moved to
 `experimental_useArchiveEnvironmentThreads`. Like `useComposerView` they are
 `@internal`: published declarations drop them, while the runtime keeps
@@ -2001,7 +2001,7 @@ fires after a final unterminated line is emitted.
    session instead of logging the drop. Decide whether the reader should offer
    a fail-closed mode before the signature is a promise.
 
-## Live-file navigation (`experimental_FileLink`, `BbNavigate.experimental_openFilePreview`, `BbNavigate.experimental_openFileExternally`, and `experimental_useCanOpenFileExternally`)
+## Live-file navigation (`experimental_FileLink`, `PultNavigate.experimental_openFilePreview`, `PultNavigate.experimental_openFileExternally`, and `experimental_useCanOpenFileExternally`)
 
 **Kept experimental (2026-08-22).** Windows/UNC paths were never verified.
 
@@ -2084,7 +2084,7 @@ with this field (`plugins/git/ui/changed-files.tsx`).
    and confirm error states for unknown SHAs and paths missing at the
    revision.
 
-## Terminal navigation (`BbNavigate.experimental_openTerminal`)
+## Terminal navigation (`PultNavigate.experimental_openTerminal`)
 
 Shows a terminal the plugin created with `useSdk().terminals.create` in the
 current surface's terminal panel. A thread surface accepts only that thread's
@@ -2286,7 +2286,7 @@ does not draw `text`; its Top list and More menu draw the count
 and put a dot on More, in the strongest hidden tone, while a badged panel is
 hidden there.
 
-The fields follow the 30 bb-community plugins that drew
+The fields follow the 30 pult-community plugins that drew
 `experimental_sidebarAccessory` (October 2026): 12 drew one count, 8 several
 numbers or a fraction, 5 a short status word, 3 a percentage, and 18 used
 red, amber, or an accent color for state. A plugin that still passes
@@ -2347,7 +2347,7 @@ navigation arrangement and no badge; `buildPluginPagePaletteActions` leaves out
 its "Plugin pages" palette entry. The plugin's capability list describes it
 as a page the plugin opens itself. Its route `/plugins/<pluginId>/<path>/*`
 renders as usual, with its title bar, App panel, right panel and splits; a
-plugin opens it with `useBbNavigate().toPluginPanel(path, { subPath })`.
+plugin opens it with `usePultNavigate().toPluginPanel(path, { subPath })`.
 
 Navigation renders from the last-known chrome cache
 (`apps/app/src/lib/plugin-nav-panel-chrome.ts`) before plugins load, so the
@@ -4687,7 +4687,7 @@ startup, before plugins load, so the first request after a restart passes. A
 failed or timed-out check keeps the provider's address; a definite
 `setup-required` or `unavailable` answer, or disabling or removing the
 plugin, drops it. Without a saved default, core uses the
-provider of the earliest-installed plugin. Callers: the Pult connect plugin and
+provider of the earliest-installed plugin. Callers: the cloud relay plugin and
 the Tailscale official plugin (`plugins/tailscale`), whose Serve address is
 admitted this way.
 
@@ -4851,7 +4851,7 @@ plugins that send several messages to one thread.
 
 `experimental_host.deleted` delivers the removed host's public DTO once,
 fire-and-forget. A plugin not loaded at removal never sees it, so it must
-also reconcile against a 404 from `pult.sdk.hosts.get`. Pult connect
+also reconcile against a 404 from `pult.sdk.hosts.get`. Cloud relay
 (`plugins/connect/src/plugin.ts`) listens for it, and so do about 6 community
 plugins (ahkohd/pult-box, kalindudc/burn, SergeyZh/pult-plugin-jetbrains-central
 among them).
@@ -4943,7 +4943,7 @@ cancel requires the default-off `serverMove` experiment (403
 
 Before stabilization, audit: authorization for plugin backends (`pult.sdk` runs
 with owner access, so a plugin can export every secret or move the server);
-the switch ordering against the Pult connect tunnel and daemons that miss
+the switch ordering against the cloud relay tunnel and daemons that miss
 `server.moved`; archive size limits and streaming memory use; cancellation
 and failure recovery at every step, including a server restart mid-move;
 behavior when the target runs a provider-managed machine; and whether
@@ -5113,7 +5113,7 @@ public operation.
 
 ## Thread creation placement
 
-`useBbNavigate().toCompose({ placement })` takes `{ sectionId: string | null,
+`usePultNavigate().toCompose({ placement })` takes `{ sectionId: string | null,
 pinned: boolean }` and files the thread created from the compose screen in
 that section and pin state. Without `placement`, the compose screen keeps the
 placement it already shows, unless `environmentId` or `hostId` is set, which
@@ -5164,7 +5164,7 @@ Stabilize once message links have shipped and the seq has stayed stable across
 edit-and-rerun, forks and context clears, and decide whether `sourceSeqEnd`
 should remain alongside it.
 
-## `PluginBbSdk.plugins.experimental_startUpdate` and `experimental_updateJobs`
+## `PluginPultSdk.plugins.experimental_startUpdate` and `experimental_updateJobs`
 
 Starts a server-owned plugin update and returns its job at once;
 `experimental_updateJobs.list/get` report queued/running phases and the
@@ -5177,7 +5177,7 @@ be cancelled during activation or rollback.
 Stabilization requires exercising reconnect/reload, concurrent deduplication,
 rollback delivery, missing jobs after restart, and CLI/SDK parity.
 
-## `PluginBbSdk.hosts.experimental_startProviderCliInstall` and `experimental_providerCliInstallJobs`
+## `PluginPultSdk.hosts.experimental_startProviderCliInstall` and `experimental_providerCliInstallJobs`
 
 Starts a server-owned provider CLI install or update on a machine and returns
 its job at once (`POST /hosts/:id/provider-clis/install-jobs`, 202).
@@ -5222,7 +5222,7 @@ change, catalog-range adoption, and npm range changes have been exercised on
 released builds, and once a later decision on following non-breaking catalog
 range widenings automatically is made.
 
-## `PluginBbSdk.system.experimental_recordTelemetryEvent`
+## `PluginPultSdk.system.experimental_recordTelemetryEvent`
 
 Posts one anonymous product event to `POST /api/v1/system/telemetry/events`,
 which forwards it to usage telemetry under the install's anonymous id and
@@ -5265,7 +5265,7 @@ and listens for window errors only while the guide is open.
 Stabilize after deciding whether third-party plugins may emit product events
 at all and, if so, how they are namespaced and rate limited.
 
-## `PluginBbSdk.system.experimental_cliCommand`, `experimental_installCliCommand`, and `experimental_removeCliCommand`
+## `PluginPultSdk.system.experimental_cliCommand`, `experimental_installCliCommand`, and `experimental_removeCliCommand`
 
 `experimental_cliCommand()` reports whether `pult` is on PATH on the server's
 computer: `supported` (false without an installed pult-app launcher),
@@ -5283,7 +5283,7 @@ machine through the host daemon (enrolled machines get `~/.local/bin/pult` from
 `install-machine.sh` today), and after exercising real Windows and macOS
 installs.
 
-## `PluginBbSdk.system.experimental_scheduleAppUpdate`, `experimental_cancelScheduledAppUpdate`, and `experimental_setAppUpdateAuto`
+## `PluginPultSdk.system.experimental_scheduleAppUpdate`, `experimental_cancelScheduledAppUpdate`, and `experimental_setAppUpdateAuto`
 
 `experimental_scheduleAppUpdate()` updates Pult once no thread is running
 (`starting` or `active`). With none running it starts the update at once, like
@@ -5324,7 +5324,7 @@ and whether the settle window should be configurable, and once the
 update scheduling API has completed its audit; then rename project-wide and
 remove this entry.
 
-## `PluginBbSdk.hosts.experimental_discoverRepos`
+## `PluginPultSdk.hosts.experimental_discoverRepos`
 
 `hosts.experimental_discoverRepos({ hostId })` lists up to 10 git
 repositories under the machine's home directory with local activity in the
@@ -5542,7 +5542,7 @@ consumers in the plugin SDK only after those plugins have migrated.
 
 ## Retired environment git reads (`pult.sdk.environments.status`, `diff`, `diffFiles`, `diffPatch`, `diffFile`, `diffBranches`, `experimental_diffViewed`, `experimental_markDiffViewed`, `experimental_clearDiffViewed`)
 
-These nine `PluginBbSdk.environments` methods are gone from the public typings, the Plugin Guide and the authoring docs; the Git plugin's RPC contract (`pult--git`: `status`, `diff`, `files`, `patches`, `fileSide`, `branches`, `viewed`, `markViewed`, `clearViewed`) replaces them, and core's HTTP routes are deleted. Viewed marks live in the Git plugin's own database (`plugins/git/server/viewed.ts`), keyed by environment, target (`uncommitted`, `commit:<sha>`, `branch_committed:<branch>`, `all:<branch>`) and path. Migration `0151_hand_diff_viewed_files_to_git_plugin` copies core's `diff_viewed_files` rows into the plugin's KV entry `viewedMarksFromCore` and drops the table; the plugin moves them into its database on its next load and deletes the entry. Marks of environments that no longer exist are deleted when the plugin loads, replacing the old foreign-key cascade. Published and git-sourced plugins keep working: `packages/sdk/src/areas/retired-environment-reads.ts` adds runtime adapters with the old shapes that call `POST /api/v1/plugins/pult--git/rpc/<method>`, so they fail with the RPC error when the Git plugin is disabled. `pult-plugin-build` scans app and server bundles for calls to them (`packages/plugin-build/src/retired-sdk-members.ts`) and prints a warning with the replacement RPC call; `pult plugin build`, `pult plugin dev` and server-side builds at install and update log it, and never fail. Callers are marketplace plugins written against the old SDK (vantage, diff-tree, firstmate, diff-viewed among them; danielbachhuber/pult-plugins' diff-viewed also calls the three Viewed methods). Remove the adapters, and `viewedMarksFromCore` handling in the Git plugin, after those plugins migrate.
+These nine `PluginPultSdk.environments` methods are gone from the public typings, the Plugin Guide and the authoring docs; the Git plugin's RPC contract (`pult--git`: `status`, `diff`, `files`, `patches`, `fileSide`, `branches`, `viewed`, `markViewed`, `clearViewed`) replaces them, and core's HTTP routes are deleted. Viewed marks live in the Git plugin's own database (`plugins/git/server/viewed.ts`), keyed by environment, target (`uncommitted`, `commit:<sha>`, `branch_committed:<branch>`, `all:<branch>`) and path. Migration `0151_hand_diff_viewed_files_to_git_plugin` copies core's `diff_viewed_files` rows into the plugin's KV entry `viewedMarksFromCore` and drops the table; the plugin moves them into its database on its next load and deletes the entry. Marks of environments that no longer exist are deleted when the plugin loads, replacing the old foreign-key cascade. Published and git-sourced plugins keep working: `packages/sdk/src/areas/retired-environment-reads.ts` adds runtime adapters with the old shapes that call `POST /api/v1/plugins/pult--git/rpc/<method>`, so they fail with the RPC error when the Git plugin is disabled. `pult-plugin-build` scans app and server bundles for calls to them (`packages/plugin-build/src/retired-sdk-members.ts`) and prints a warning with the replacement RPC call; `pult plugin build`, `pult plugin dev` and server-side builds at install and update log it, and never fail. Callers are marketplace plugins written against the old SDK (vantage, diff-tree, firstmate, diff-viewed among them; danielbachhuber/pult-plugins' diff-viewed also calls the three Viewed methods). Remove the adapters, and `viewedMarksFromCore` handling in the Git plugin, after those plugins migrate.
 
 `PLUGIN_CLI_OUTPUT_MAX_BYTES` is 32 MiB (was 1 MiB) so `pult git diff` and
 `pult git file` print what `pult environment diff` and `diff-file` printed: a diff
@@ -5552,7 +5552,7 @@ own value, so plugins built against the old constant keep working.
 
 ## Retired environment pull request methods (`pult.sdk.environments.pullRequest`, `markPullRequestReady`, `markPullRequestDraft`, `mergePullRequest`)
 
-#6125 moved pull requests into the bundled GitHub PR Status plugin (`pult--github-pr-status`) and deleted these four `PluginBbSdk.environments` methods with core's routes, so published plugins that still called them threw a TypeError from Pult 0.47.0. They are gone from the public typings, the Plugin Guide and the authoring docs; the plugin's RPC contract (`pullRequests`, `markReady`, `markDraft`, `merge`) replaces them. Published and git-sourced plugins keep working: `packages/sdk/src/areas/retired-environment-pull-requests.ts` adds runtime adapters that call `POST /api/v1/plugins/pult--github-pr-status/rpc/<method>` and return the old shapes. `pullRequest` returns the environment's keyed row (`available` with `pullRequest`, `absent`, or `unavailable` with `message`; the plugin's row schema is the old `ThreadPullRequest`), and `unavailable` when the plugin returns no row. The actions return `{ ok: true, action: "pull_request_ready" | "pull_request_draft" | "pull_request_merge", message }`, plus `method` for merge. A plugin `not_found` refusal becomes 404 `environment_not_found` and a `conflict` refusal becomes 409 `pull_request_action_failed` with the plugin's reason. When the plugin is disabled they fail with the RPC error, as the Git read adapters do. Inside a server plugin, `pult.sdk.environments` builds these adapters, and the Git read adapters, on the plugin's caller-token `plugins.callRpc` (`wrapSdkForPlugin` in `apps/server/src/services/plugins/plugin-api.ts`, through `createRetiredEnvironmentMembers` from `@pult/sdk`). The GitHub PR Status plugin therefore treats a `pullRequest` call as a plugin read and waits for a row fresher than 10 seconds. Without the token it would be an app viewer read, answered from the saved row, which for a merged PR can still say open. `pult-plugin-build` warns on calls to them with the replacement RPC call (`packages/plugin-build/src/retired-sdk-members.ts`), the same scan and log paths as the Git reads, and never fails a build. Callers are marketplace plugins written against the old SDK (genui and linear among them). Remove the adapters after those plugins migrate.
+#6125 moved pull requests into the bundled GitHub PR Status plugin (`pult--github-pr-status`) and deleted these four `PluginPultSdk.environments` methods with core's routes, so published plugins that still called them threw a TypeError from Pult 0.47.0. They are gone from the public typings, the Plugin Guide and the authoring docs; the plugin's RPC contract (`pullRequests`, `markReady`, `markDraft`, `merge`) replaces them. Published and git-sourced plugins keep working: `packages/sdk/src/areas/retired-environment-pull-requests.ts` adds runtime adapters that call `POST /api/v1/plugins/pult--github-pr-status/rpc/<method>` and return the old shapes. `pullRequest` returns the environment's keyed row (`available` with `pullRequest`, `absent`, or `unavailable` with `message`; the plugin's row schema is the old `ThreadPullRequest`), and `unavailable` when the plugin returns no row. The actions return `{ ok: true, action: "pull_request_ready" | "pull_request_draft" | "pull_request_merge", message }`, plus `method` for merge. A plugin `not_found` refusal becomes 404 `environment_not_found` and a `conflict` refusal becomes 409 `pull_request_action_failed` with the plugin's reason. When the plugin is disabled they fail with the RPC error, as the Git read adapters do. Inside a server plugin, `pult.sdk.environments` builds these adapters, and the Git read adapters, on the plugin's caller-token `plugins.callRpc` (`wrapSdkForPlugin` in `apps/server/src/services/plugins/plugin-api.ts`, through `createRetiredEnvironmentMembers` from `@pult/sdk`). The GitHub PR Status plugin therefore treats a `pullRequest` call as a plugin read and waits for a row fresher than 10 seconds. Without the token it would be an app viewer read, answered from the saved row, which for a merged PR can still say open. `pult-plugin-build` warns on calls to them with the replacement RPC call (`packages/plugin-build/src/retired-sdk-members.ts`), the same scan and log paths as the Git reads, and never fails a build. Callers are marketplace plugins written against the old SDK (genui and linear among them). Remove the adapters after those plugins migrate.
 
 ## Panel controller (`experimental_useAppPanel`, `ExperimentalPanelController`, `ExperimentalOpenTabOptions`, `ExperimentalPluginActionContext.panel`)
 
@@ -5564,12 +5564,12 @@ own value, so plugins built against the old constant keep working.
   | Retired                                                                                                                                                                                                          | Replacement                                                                                                                         |
   | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
   | `ctx.openPanel(options?)` on every launcher context                                                                                                                                                              | `ctx.panel.openTab({ tab: { id, context: { kind: "thread" }, availability: "action" }, params, title })`                            |
-  | `useBbNavigate().openThreadPanel({ actionId, params?, title? })`                                                                                                                                                 | `experimental_useAppPanel().openTab({ tab: { id: actionId, context: { kind: "thread" }, availability: "action" }, params, title })` |
+  | `usePultNavigate().openThreadPanel({ actionId, params?, title? })`                                                                                                                                                 | `experimental_useAppPanel().openTab({ tab: { id: actionId, context: { kind: "thread" }, availability: "action" }, params, title })` |
   | `experimental_useAppPanel().experimental_openTab({ surface, ...options })`                                                                                                                                       | `experimental_useAppPanel().openTab(options)`                                                                                       |
   | `experimental_useAppPanel().openFixedTab({ surface, tab: { panelId?, id }, target? })`                                                                                                                           | `experimental_useAppPanel().openTab({ tab: { id, context, availability: "fixed" }, target })`                                       |
   | testing `renderSlot` options `openThreadPanel`, `experimental_openTab`, `experimental_openFixedTab`; logs `experimental_tabOpenCalls`, `experimental_fixedTabOpenCalls` and the `openThreadPanel` `NavigateCall` | option `experimental_panel: Partial<ExperimentalPanelController>`; log `experimental_panelCalls`                                    |
 
-  One behaviour narrows: an action tab's or New-thread action's own `ctx.openPanel()` now resolves through the launching surface's registered tabs instead of opening its action directly, so it declines if the action was hidden or unregistered while `run` awaited. The other retired members already resolved against registered tabs. Survey of the 342 bb-community source repositories (shallow clones, 2026-10-26, production sources): `openPanel(` 102 call sites in 47 repos, `openThreadPanel(` 111 in 55, `experimental_openTab(` 3 in 2, `openFixedTab(` 11 in 8. Three repos self-open after an `await` in `run` (pult-plugin-crew, pult-wterm-terminal-plugin, pult-plugin-feed), all through the legacy `threadPanelAction`, which has no `useVisible`; the one tab with `useVisible` (shuttle) self-opens synchronously from its visible launcher. No caller relies on opening an unregistered or hidden action. In-repo callers (side-chat, tasks, workflows, docs, the `examples/plugins/thread-chat-demo` example) moved to the controller.
+  One behaviour narrows: an action tab's or New-thread action's own `ctx.openPanel()` now resolves through the launching surface's registered tabs instead of opening its action directly, so it declines if the action was hidden or unregistered while `run` awaited. The other retired members already resolved against registered tabs. Survey of the 342 pult-community source repositories (shallow clones, 2026-10-26, production sources): `openPanel(` 102 call sites in 47 repos, `openThreadPanel(` 111 in 55, `experimental_openTab(` 3 in 2, `openFixedTab(` 11 in 8. Three repos self-open after an `await` in `run` (pult-plugin-crew, pult-wterm-terminal-plugin, pult-plugin-feed), all through the legacy `threadPanelAction`, which has no `useVisible`; the one tab with `useVisible` (shuttle) self-opens synchronously from its visible launcher. No caller relies on opening an unregistered or hidden action. In-repo callers (side-chat, tasks, workflows, docs, the `examples/plugins/thread-chat-demo` example) moved to the controller.
 
 - **Stabilization:** audit focus resolution for commands and thread actions across split panes and plugin pages, `toggleTab` against compact drawers and plugin-detail overlays, `close()` acceptance when the panel is already closed, and whether a nav-panel action reference should resolve on thread surfaces. Remove the retired shims after published callers migrate, then rename project-wide and remove this entry.
 

@@ -39,7 +39,7 @@ export default defineConfig({
     },
   },
   server: {
-    allowedHosts: [".getbb.app"],
+    allowedHosts: [".relay.example.test"],
     proxy: {
       "/api": {
         target: devInstance.serverUrl,

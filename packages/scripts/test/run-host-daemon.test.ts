@@ -122,20 +122,20 @@ describe("run-host-daemon auto join", () => {
   });
 
   it("uses paired explicit dev overrides", () => {
-    vi.stubEnv("PULT_DATA_DIR", "~/bb-host-daemon-test");
+    vi.stubEnv("PULT_DATA_DIR", "~/pult-host-daemon-test");
     vi.stubEnv("PULT_SERVER_URL", "http://127.0.0.1:19333");
 
     const env = runHostDaemon.resolveHostDaemonRuntimeEnvironment("dev");
 
     expect(env.PULT_DATA_DIR).toBe(
-      path.join(os.homedir(), "bb-host-daemon-test"),
+      path.join(os.homedir(), "pult-host-daemon-test"),
     );
     expect(env.PULT_SERVER_URL).toBe("http://127.0.0.1:19333");
     expect(env.NODE_ENV).toBe("development");
   });
 
   it("rejects a dev data-dir override without a server URL override", () => {
-    vi.stubEnv("PULT_DATA_DIR", "~/bb-host-daemon-test");
+    vi.stubEnv("PULT_DATA_DIR", "~/pult-host-daemon-test");
     vi.stubEnv("PULT_SERVER_URL", undefined);
 
     expect(() =>

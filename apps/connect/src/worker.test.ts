@@ -38,11 +38,11 @@ describe("connect sign-in page", () => {
   it("points unauthenticated visitors at the dashboard auth flow with returnTo", () => {
     expect(
       dashboardSignInUrl(
-        "https://getbb.app",
-        "https://sawyer.getbb.app/thread/thr_123?view=full",
+        "https://relay.example.test",
+        "https://sawyer.relay.example.test/thread/thr_123?view=full",
       ),
     ).toBe(
-      "https://getbb.app/dashboard?returnTo=https%3A%2F%2Fsawyer.getbb.app%2Fthread%2Fthr_123%3Fview%3Dfull",
+      "https://relay.example.test/dashboard?returnTo=https%3A%2F%2Fsawyer.relay.example.test%2Fthread%2Fthr_123%3Fview%3Dfull",
     );
   });
 
@@ -60,7 +60,7 @@ describe("connect sign-in page", () => {
 
 describe("requestForTunnelDo", () => {
   it("sets the target header on share hosts and strips visitor-supplied values", () => {
-    const req = new Request("https://sawyer--8000.getbb.app/", {
+    const req = new Request("https://sawyer--8000.relay.example.test/", {
       headers: { [TUNNEL_TARGET_HEADER]: "smuggled", cookie: "a=b" },
     });
     const out = requestForTunnelDo(req, "8000");
@@ -69,7 +69,7 @@ describe("requestForTunnelDo", () => {
   });
 
   it("strips a smuggled target header on bare-handle hosts", () => {
-    const req = new Request("https://sawyer.getbb.app/", {
+    const req = new Request("https://sawyer.relay.example.test/", {
       headers: { [TUNNEL_TARGET_HEADER]: "9999" },
     });
     const out = requestForTunnelDo(req, null);
@@ -77,7 +77,7 @@ describe("requestForTunnelDo", () => {
   });
 
   it("strips a forged gate auth header and stamps the authenticated kind", () => {
-    const req = new Request("https://sawyer.getbb.app/", {
+    const req = new Request("https://sawyer.relay.example.test/", {
       headers: {
         [GATE_AUTH_HEADER]: "machine",
         [GATE_MACHINE_ID_HEADER]: "forged-machine",
@@ -89,7 +89,7 @@ describe("requestForTunnelDo", () => {
   });
 
   it("replaces forged gate headers with the verified machine identity", () => {
-    const req = new Request("https://sawyer.getbb.app/api/v1/hosts", {
+    const req = new Request("https://sawyer.relay.example.test/api/v1/hosts", {
       headers: {
         [GATE_AUTH_HEADER]: "session",
         [GATE_MACHINE_ID_HEADER]: "forged-machine",
@@ -288,7 +288,7 @@ function resolvedMachine(
   };
 }
 
-const BASE = "getbb.app";
+const BASE = "relay.example.test";
 const OWNER = "user-owner";
 const OTHER = "user-other";
 
@@ -349,8 +349,8 @@ describe("GET /api/connect/servers", () => {
   it("intercepts the path before host routing (never proxies to the tunnel)", async () => {
     const { env, ctx, captured } = makeEnv(() => new Response("origin"));
     const res = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/api/connect/servers", {
-        headers: { "x-bb-connect-machine": "bbcm_ok" },
+      visitorRequest("sawyer.relay.example.test", "/api/connect/servers", {
+        headers: { "x-pult-connect-machine": "pultcm_ok" },
       }),
       env as never,
       ctx,
@@ -367,8 +367,8 @@ describe("GET /api/connect/servers", () => {
       new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 }),
     );
     const res = await worker.fetch(
-      new Request("https://getbb.app/api/connect/servers", {
-        headers: { host: "getbb.app" },
+      new Request("https://relay.example.test/api/connect/servers", {
+        headers: { host: "relay.example.test" },
       }),
       env as never,
       ctx,
@@ -385,9 +385,9 @@ describe("POST /api/connect/desktop-session", () => {
     );
     const { env, ctx, captured } = makeEnv(() => new Response("origin"));
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/api/connect/desktop-session", {
+      visitorRequest("sawyer.relay.example.test", "/api/connect/desktop-session", {
         method: "POST",
-        headers: { "x-bb-connect-machine": "paired" },
+        headers: { "x-pult-connect-machine": "paired" },
       }),
       env as never,
       ctx,
@@ -403,11 +403,11 @@ describe("POST /api/connect/disconnect", () => {
     mockHandleDisconnectServer.mockResolvedValue(Response.json({ ok: true }));
     const { env, ctx, captured } = makeEnv(() => new Response("origin"));
     const request = visitorRequest(
-      "sawyer.getbb.app",
+      "sawyer.relay.example.test",
       "/api/connect/disconnect",
       {
         method: "POST",
-        headers: { "x-bb-connect-machine": "paired" },
+        headers: { "x-pult-connect-machine": "paired" },
       },
     );
     const response = await worker.fetch(request, env as never, ctx);
@@ -426,13 +426,13 @@ describe("POST /api/connect/machine-label", () => {
     );
     const { env, ctx, captured } = makeEnv(() => new Response("origin"));
     const request = visitorRequest(
-      "unknown.getbb.app",
+      "unknown.relay.example.test",
       "/api/connect/machine-label",
       {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "x-bb-connect-machine": "bbcm_machine",
+          "x-pult-connect-machine": "pultcm_machine",
         },
         body: JSON.stringify({ desiredName: "Sawyer Air" }),
       },
@@ -453,7 +453,7 @@ describe("gate tunnel authentication", () => {
   });
 
   it("authenticates a machine label and passes machineId to its TunnelDO", async () => {
-    const credential = "bbcm_machine_secret";
+    const credential = "pultcm_machine_secret";
     const hash = await sha256Hex(credential);
     mockResolveLabel.mockResolvedValue(
       resolvedMachine({ credentialHash: hash }),
@@ -461,12 +461,12 @@ describe("gate tunnel authentication", () => {
     const { env, ctx, captured } = makeEnv(() => new Response("upgraded"));
     const response = await worker.fetch(
       visitorRequest(
-        "sawyer-air.getbb.app",
+        "sawyer-air.relay.example.test",
         "/__tunnel?v=1&serverId=victim-server&machineId=spoofed-machine",
         {
           headers: {
             authorization: `Bearer ${credential}`,
-            "x-bb-cloud-dev-host": "smuggled",
+            "x-pult-cloud-dev-host": "smuggled",
             cookie: "__Secure-better-auth.session_token=secret",
           },
         },
@@ -486,19 +486,19 @@ describe("gate tunnel authentication", () => {
       "machine-air",
     );
     expect(new URL(captured[0].url).searchParams.get("serverId")).toBeNull();
-    expect(captured[0].headers.get("x-bb-cloud-dev-host")).toBeNull();
+    expect(captured[0].headers.get("x-pult-cloud-dev-host")).toBeNull();
     expect(captured[0].headers.get("cookie")).toBeNull();
   });
 
   it("dials immediately after a negative resolve and label assignment", async () => {
-    const credential = "bbcm_new_machine";
+    const credential = "pultcm_new_machine";
     const hash = await sha256Hex(credential);
     mockResolveLabel
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(resolvedMachine({ credentialHash: hash }));
     const beforeEnv = makeEnv(() => new Response("origin"));
     const before = await worker.fetch(
-      visitorRequest("sawyer-air.getbb.app", "/"),
+      visitorRequest("sawyer-air.relay.example.test", "/"),
       beforeEnv.env as never,
       beforeEnv.ctx,
     );
@@ -509,9 +509,9 @@ describe("gate tunnel authentication", () => {
     );
     const assignmentEnv = makeEnv(() => new Response("origin"));
     const assigned = await worker.fetch(
-      visitorRequest("unknown.getbb.app", "/api/connect/machine-label", {
+      visitorRequest("unknown.relay.example.test", "/api/connect/machine-label", {
         method: "POST",
-        headers: { "x-bb-connect-machine": credential },
+        headers: { "x-pult-connect-machine": credential },
         body: JSON.stringify({ desiredName: "Sawyer Air" }),
       }),
       assignmentEnv.env as never,
@@ -521,7 +521,7 @@ describe("gate tunnel authentication", () => {
 
     const dialEnv = makeEnv(() => new Response("upgraded"));
     const dial = await worker.fetch(
-      visitorRequest("sawyer-air.getbb.app", "/__tunnel", {
+      visitorRequest("sawyer-air.relay.example.test", "/__tunnel", {
         headers: { authorization: `Bearer ${credential}` },
       }),
       dialEnv.env as never,
@@ -544,12 +544,12 @@ describe("gate tunnel authentication", () => {
   });
 
   it("fresh-resolves a dial, refuses one for an address that no longer exists, and refuses revoked machines", async () => {
-    const credential = "bbcm_stale";
+    const credential = "pultcm_stale";
     const hash = await sha256Hex(credential);
     mockResolveLabel.mockResolvedValueOnce(null);
     const firstEnv = makeEnv(() => new Response("origin"));
     const stale = await worker.fetch(
-      visitorRequest("sawyer-air.getbb.app", "/__tunnel", {
+      visitorRequest("sawyer-air.relay.example.test", "/__tunnel", {
         headers: { authorization: `Bearer ${credential}` },
       }),
       firstEnv.env as never,
@@ -569,7 +569,7 @@ describe("gate tunnel authentication", () => {
     );
     const secondEnv = makeEnv(() => new Response("origin"));
     const revoked = await worker.fetch(
-      visitorRequest("sawyer-air.getbb.app", "/__tunnel", {
+      visitorRequest("sawyer-air.relay.example.test", "/__tunnel", {
         headers: { authorization: `Bearer ${credential}` },
       }),
       secondEnv.env as never,
@@ -590,7 +590,7 @@ describe("machine gate auth", () => {
   it("rejects /internal without a machine credential", async () => {
     const { env, ctx, captured } = makeEnv(() => new Response("origin"));
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/internal/session/open"),
+      visitorRequest("sawyer.relay.example.test", "/internal/session/open"),
       env as never,
       ctx,
     );
@@ -606,15 +606,15 @@ describe("machine gate auth", () => {
       lastSeenAt: null,
     });
     const bogus = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/internal/session/open", {
-        headers: { "x-bb-connect-machine": "bogus" },
+      visitorRequest("sawyer.relay.example.test", "/internal/session/open", {
+        headers: { "x-pult-connect-machine": "bogus" },
       }),
       env as never,
       ctx,
     );
     const crossTenant = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/internal/session/open", {
-        headers: { "x-bb-connect-machine": "bbcm_other" },
+      visitorRequest("sawyer.relay.example.test", "/internal/session/open", {
+        headers: { "x-pult-connect-machine": "pultcm_other" },
       }),
       env as never,
       ctx,
@@ -639,29 +639,29 @@ describe("machine gate auth", () => {
               "set-cookie",
               "__Secure-better-auth.session_token=stolen; Path=/; Secure",
             ],
-            ["set-cookie", "parent=stolen; Domain=getbb.app; Path=/"],
+            ["set-cookie", "parent=stolen; Domain=relay.example.test; Path=/"],
           ],
         }),
     );
     const internal = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/internal/session/open", {
+      visitorRequest("sawyer.relay.example.test", "/internal/session/open", {
         headers: {
-          "x-bb-connect-machine": "bbcm_owner",
-          "x-bb-cloud-dev-host": "smuggled",
+          "x-pult-connect-machine": "pultcm_owner",
+          "x-pult-cloud-dev-host": "smuggled",
           cookie:
-            "tenant=kept; __Secure-better-auth.session_token=secret; __Secure-bb-connect.desktop_session=secret",
+            "tenant=kept; __Secure-better-auth.session_token=secret; __Secure-pult-connect.desktop_session=secret",
         },
       }),
       env as never,
       ctx,
     );
     const api = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/api/v1/threads", {
+      visitorRequest("sawyer.relay.example.test", "/api/v1/threads", {
         headers: {
-          "x-bb-connect-machine": "bbcm_owner",
-          "x-bb-cloud-dev-host": "smuggled",
+          "x-pult-connect-machine": "pultcm_owner",
+          "x-pult-cloud-dev-host": "smuggled",
           cookie:
-            "tenant=kept; __Secure-better-auth.session_token=secret; __Secure-bb-connect.desktop_session=secret",
+            "tenant=kept; __Secure-better-auth.session_token=secret; __Secure-pult-connect.desktop_session=secret",
         },
       }),
       env as never,
@@ -672,12 +672,12 @@ describe("machine gate auth", () => {
     expect(captured).toHaveLength(2);
     expect(
       captured.every(
-        (request) => request.headers.get("x-bb-connect-machine") === null,
+        (request) => request.headers.get("x-pult-connect-machine") === null,
       ),
     ).toBe(true);
     expect(
       captured.every(
-        (request) => request.headers.get("x-bb-cloud-dev-host") === null,
+        (request) => request.headers.get("x-pult-cloud-dev-host") === null,
       ),
     ).toBe(true);
     expect(
@@ -714,9 +714,9 @@ describe("machine gate auth", () => {
     });
     const { env, ctx, captured } = makeEnv(() => new Response("origin"));
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/api/v1/hosts/join-codes", {
+      visitorRequest("sawyer.relay.example.test", "/api/v1/hosts/join-codes", {
         method: "POST",
-        headers: { "x-bb-connect-machine": "bbcm_owner" },
+        headers: { "x-pult-connect-machine": "pultcm_owner" },
       }),
       env as never,
       ctx,
@@ -733,9 +733,9 @@ describe("machine gate auth", () => {
     });
     const { env, ctx, captured } = makeEnv(() => new Response("origin"));
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/internal/hosts/enroll-key", {
+      visitorRequest("sawyer.relay.example.test", "/internal/hosts/enroll-key", {
         method: "POST",
-        headers: { "x-bb-connect-machine": "bbcm_owner" },
+        headers: { "x-pult-connect-machine": "pultcm_owner" },
       }),
       env as never,
       ctx,
@@ -749,9 +749,9 @@ describe("machine gate auth", () => {
     ["/install.ps1", "text/plain; charset=utf-8", null],
     ["/install/version", "text/plain; charset=utf-8", null],
     [
-      "/install/bb-app.tgz",
+      "/install/pult-app.tgz",
       "application/octet-stream",
-      'attachment; filename="bb-app.tgz"',
+      'attachment; filename="pult-app.tgz"',
     ],
   ])(
     "forwards GET %s without session or machine auth",
@@ -766,16 +766,16 @@ describe("machine gate auth", () => {
                 "set-cookie",
                 "__Secure-better-auth.session_token=stolen; Path=/; Secure",
               ],
-              ["set-cookie", "parent=stolen; Domain=getbb.app; Path=/"],
+              ["set-cookie", "parent=stolen; Domain=relay.example.test; Path=/"],
             ],
           }),
       );
       const response = await worker.fetch(
-        visitorRequest("sawyer.getbb.app", path, {
+        visitorRequest("sawyer.relay.example.test", path, {
           headers: {
-            "x-bb-cloud-dev-host": "smuggled",
+            "x-pult-cloud-dev-host": "smuggled",
             cookie:
-              "tenant=kept; __Secure-better-auth.session_token=secret; __Secure-better-auth.oauth_state.0=secret; __Secure-bb-connect.desktop_session=secret",
+              "tenant=kept; __Secure-better-auth.session_token=secret; __Secure-better-auth.oauth_state.0=secret; __Secure-pult-connect.desktop_session=secret",
           },
         }),
         env as never,
@@ -784,7 +784,7 @@ describe("machine gate auth", () => {
       expect(response.status).toBe(200);
       expect(await response.text()).toBe("artifact");
       expect(captured).toHaveLength(1);
-      expect(captured[0].headers.get("x-bb-cloud-dev-host")).toBeNull();
+      expect(captured[0].headers.get("x-pult-cloud-dev-host")).toBeNull();
       expect(captured[0].headers.get("cookie")).toBe("tenant=kept");
       expect(response.headers.get("set-cookie")).toBe(
         "tenant=kept; Path=/; HttpOnly",
@@ -801,7 +801,7 @@ describe("machine gate auth", () => {
 });
 
 describe("gate replays through a tunnel object restart", () => {
-  const machineHeaders = { "x-bb-connect-machine": "bbcm_owner" };
+  const machineHeaders = { "x-pult-connect-machine": "pultcm_owner" };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -833,7 +833,7 @@ describe("gate replays through a tunnel object restart", () => {
       new Error(TUNNEL_RESTART_REASON),
     ]);
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/api/v1/threads", {
+      visitorRequest("sawyer.relay.example.test", "/api/v1/threads", {
         headers: machineHeaders,
       }),
       env as never,
@@ -850,7 +850,7 @@ describe("gate replays through a tunnel object restart", () => {
     expect(
       (
         await worker.fetch(
-          visitorRequest("sawyer.getbb.app", "/api/v1/threads", {
+          visitorRequest("sawyer.relay.example.test", "/api/v1/threads", {
             headers: machineHeaders,
           }),
           env as never,
@@ -871,7 +871,7 @@ describe("gate replays through a tunnel object restart", () => {
     expect(
       (
         await worker.fetch(
-          visitorRequest("sawyer.getbb.app", "/api/v1/threads", {
+          visitorRequest("sawyer.relay.example.test", "/api/v1/threads", {
             headers: machineHeaders,
           }),
           env as never,
@@ -887,7 +887,7 @@ describe("gate replays through a tunnel object restart", () => {
       retryableError("Durable Object reset because its code was updated."),
     ]);
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/api/v1/threads", {
+      visitorRequest("sawyer.relay.example.test", "/api/v1/threads", {
         headers: machineHeaders,
       }),
       env as never,
@@ -898,7 +898,7 @@ describe("gate replays through a tunnel object restart", () => {
   });
 
   it("replays a tunnel dial that hit the restart", async () => {
-    const credential = "bbcred_server_secret";
+    const credential = "pultcred_server_secret";
     mockResolveLabel.mockResolvedValue({
       ...resolvedServer(),
       server: {
@@ -910,7 +910,7 @@ describe("gate replays through a tunnel object restart", () => {
       new Error(TUNNEL_RESTART_REASON),
     ]);
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/__tunnel?v=1", {
+      visitorRequest("sawyer.relay.example.test", "/__tunnel?v=1", {
         headers: {
           authorization: `Bearer ${credential}`,
           upgrade: "websocket",
@@ -932,7 +932,7 @@ describe("gate replays through a tunnel object restart", () => {
     expect(
       (
         await worker.fetch(
-          visitorRequest("sawyer.getbb.app", "/internal/session/events", {
+          visitorRequest("sawyer.relay.example.test", "/internal/session/events", {
             method: "POST",
             body: "{}",
             headers: machineHeaders,
@@ -950,7 +950,7 @@ describe("gate replays through a tunnel object restart", () => {
     expect(
       (
         await worker.fetch(
-          visitorRequest("sawyer.getbb.app", "/api/v1/threads", {
+          visitorRequest("sawyer.relay.example.test", "/api/v1/threads", {
             headers: machineHeaders,
           }),
           env as never,
@@ -970,7 +970,7 @@ describe("gate replays through a tunnel object restart", () => {
     expect(
       (
         await worker.fetch(
-          visitorRequest("sawyer.getbb.app", "/api/v1/threads", {
+          visitorRequest("sawyer.relay.example.test", "/api/v1/threads", {
             headers: machineHeaders,
           }),
           env as never,
@@ -983,7 +983,7 @@ describe("gate replays through a tunnel object restart", () => {
 });
 
 describe("gate request deadline", () => {
-  const machineHeaders = { "x-bb-connect-machine": "bbcm_owner" };
+  const machineHeaders = { "x-pult-connect-machine": "pultcm_owner" };
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -1039,7 +1039,7 @@ describe("gate request deadline", () => {
     const { env, ctx } = makeEnv(() => new Promise<Response>(() => {}));
     const response = await settle(
       worker.fetch(
-        visitorRequest("sawyer.getbb.app", "/api/v1/threads", {
+        visitorRequest("sawyer.relay.example.test", "/api/v1/threads", {
           headers: machineHeaders,
         }),
         env as never,
@@ -1052,12 +1052,12 @@ describe("gate request deadline", () => {
     expect(await response.text()).toContain("(stage: tunnel-object)");
     await recordedEvents(ctx);
     expect(env.GATE_EVENTS.writeDataPoint).toHaveBeenCalledWith({
-      indexes: ["sawyer.getbb.app"],
+      indexes: ["sawyer.relay.example.test"],
       blobs: [
         "stall",
         "tunnel-object",
         "GET",
-        "sawyer.getbb.app",
+        "sawyer.relay.example.test",
         "/api/v1/threads",
         "unknown",
       ],
@@ -1086,12 +1086,12 @@ describe("gate request deadline", () => {
     async ({ status, tunnel, heartbeatAgeMs }) => {
       const { env, ctx, routingKeys } = makeEnv((request) =>
         isStatusCheck(request)
-          ? Response.json(status, { headers: { "x-bb-tunnel-status": "1" } })
+          ? Response.json(status, { headers: { "x-pult-tunnel-status": "1" } })
           : new Promise<Response>(() => {}),
       );
       await settle(
         worker.fetch(
-          visitorRequest("sawyer.getbb.app", "/api/v1/threads", {
+          visitorRequest("sawyer.relay.example.test", "/api/v1/threads", {
             headers: machineHeaders,
           }),
           env as never,
@@ -1103,12 +1103,12 @@ describe("gate request deadline", () => {
 
       expect(routingKeys.at(-1)).toBe("sawyer");
       expect(env.GATE_EVENTS.writeDataPoint).toHaveBeenCalledWith({
-        indexes: ["sawyer.getbb.app"],
+        indexes: ["sawyer.relay.example.test"],
         blobs: [
           "stall",
           "tunnel-object",
           "GET",
-          "sawyer.getbb.app",
+          "sawyer.relay.example.test",
           "/api/v1/threads",
           tunnel,
         ],
@@ -1122,7 +1122,7 @@ describe("gate request deadline", () => {
     const { env, ctx, captured } = makeEnv(() => new Response("origin"));
     const response = await settle(
       worker.fetch(
-        visitorRequest("sawyer.getbb.app", "/api/v1/threads", {
+        visitorRequest("sawyer.relay.example.test", "/api/v1/threads", {
           headers: machineHeaders,
         }),
         env as never,
@@ -1135,12 +1135,12 @@ describe("gate request deadline", () => {
     expect(await response.text()).toContain("(stage: routing)");
     expect(captured).toHaveLength(0);
     expect(env.GATE_EVENTS.writeDataPoint).toHaveBeenCalledWith({
-      indexes: ["sawyer.getbb.app"],
+      indexes: ["sawyer.relay.example.test"],
       blobs: [
         "stall",
         "routing",
         "GET",
-        "sawyer.getbb.app",
+        "sawyer.relay.example.test",
         "/api/v1/threads",
         "",
       ],
@@ -1158,7 +1158,7 @@ describe("gate request deadline", () => {
     });
     const response = await settle(
       worker.fetch(
-        visitorRequest("sawyer.getbb.app", "/api/v1/threads", {
+        visitorRequest("sawyer.relay.example.test", "/api/v1/threads", {
           method: "POST",
           headers: machineHeaders,
           body: neverEndingBody,
@@ -1179,7 +1179,7 @@ describe("gate request deadline", () => {
           "stall",
           "request-body",
           "POST",
-          "sawyer.getbb.app",
+          "sawyer.relay.example.test",
           "/api/v1/threads",
           "unknown",
         ],
@@ -1192,7 +1192,7 @@ describe("gate request deadline", () => {
     const { env, ctx } = makeEnv(() => relayUpgrade(socket));
     const response = await settle(
       worker.fetch(
-        visitorRequest("sawyer.getbb.app", "/api/v1/threads", {
+        visitorRequest("sawyer.relay.example.test", "/api/v1/threads", {
           method: "POST",
           headers: machineHeaders,
           body: "{}",
@@ -1216,7 +1216,7 @@ describe("gate request deadline", () => {
       let settled = false;
       const pending = worker
         .fetch(
-          visitorRequest("sawyer.getbb.app", "/api/v1/threads", {
+          visitorRequest("sawyer.relay.example.test", "/api/v1/threads", {
             headers: machineHeaders,
           }),
           { ...env, WORKER_HELD_RESPONSES: "on" } as never,
@@ -1233,7 +1233,7 @@ describe("gate request deadline", () => {
       return () =>
         Response.json(
           { connected: true, lastHeartbeatAgeMs },
-          { headers: { "x-bb-tunnel-status": "1" } },
+          { headers: { "x-pult-tunnel-status": "1" } },
         );
     }
 
@@ -1319,7 +1319,7 @@ describe("gate request deadline", () => {
       );
       const response = await settle(
         worker.fetch(
-          visitorRequest("sawyer.getbb.app", "/api/v1/threads", {
+          visitorRequest("sawyer.relay.example.test", "/api/v1/threads", {
             headers:
               kind === "WebSocket"
                 ? { ...machineHeaders, upgrade: "websocket" }
@@ -1362,7 +1362,7 @@ describe("gate request deadline", () => {
   );
 
   it("marks a tunnel dial still waiting on the tunnel object after three seconds", async () => {
-    const credential = "bbcred_server_secret";
+    const credential = "pultcred_server_secret";
     mockResolveLabel.mockResolvedValue({
       ...resolvedServer(),
       server: {
@@ -1383,7 +1383,7 @@ describe("gate request deadline", () => {
       return tunnelResponse;
     });
     const pending = worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/__tunnel?v=1", {
+      visitorRequest("sawyer.relay.example.test", "/__tunnel?v=1", {
         headers: {
           authorization: `Bearer ${credential}`,
           upgrade: "websocket",
@@ -1398,12 +1398,12 @@ describe("gate request deadline", () => {
     await vi.advanceTimersByTimeAsync(1);
 
     expect(env.GATE_EVENTS.writeDataPoint).toHaveBeenCalledWith({
-      indexes: ["sawyer.getbb.app"],
+      indexes: ["sawyer.relay.example.test"],
       blobs: [
         "slow",
         "tunnel-object",
         "GET",
-        "sawyer.getbb.app",
+        "sawyer.relay.example.test",
         "/__tunnel",
         "",
       ],
@@ -1416,7 +1416,7 @@ describe("gate request deadline", () => {
   it("records nothing for a request that answers in time", async () => {
     const { env, ctx } = makeEnv(() => new Response("origin"));
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/api/v1/threads", {
+      visitorRequest("sawyer.relay.example.test", "/api/v1/threads", {
         headers: machineHeaders,
       }),
       env as never,
@@ -1429,7 +1429,7 @@ describe("gate request deadline", () => {
   });
 });
 
-describe("bb mobile app-link association files", () => {
+describe("Pult mobile app-link association files", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockParseCookie.mockReturnValue(null);
@@ -1448,7 +1448,7 @@ describe("bb mobile app-link association files", () => {
     async (path) => {
       const { env, ctx, captured } = makeEnv(() => new Response("origin"));
       const response = await worker.fetch(
-        visitorRequest("sawyer.getbb.app", path),
+        visitorRequest("sawyer.relay.example.test", path),
         env as never,
         ctx,
       );
@@ -1465,7 +1465,7 @@ describe("bb mobile app-link association files", () => {
     const { env, ctx, captured } = makeEnv(() => new Response("origin"));
     const unknown = await worker.fetch(
       visitorRequest(
-        "nobody-here.getbb.app",
+        "nobody-here.relay.example.test",
         "/.well-known/apple-app-site-association",
       ),
       env as never,
@@ -1476,7 +1476,7 @@ describe("bb mobile app-link association files", () => {
       applinks: { details: { appIDs: string[] }[] };
     };
     expect(body.applinks.details[0]?.appIDs).toEqual([
-      "9QCU24SXK5.app.getbb.mobile",
+      "9QCU24SXK5.dev.pult.mobile",
     ]);
     expect(captured).toHaveLength(0);
   });
@@ -1489,7 +1489,7 @@ describe("bb mobile app-link association files", () => {
     async (path) => {
       const { env, ctx, captured } = makeEnv(() => new Response("origin"));
       const share = await worker.fetch(
-        visitorRequest("sawyer--8000.getbb.app", path),
+        visitorRequest("sawyer--8000.relay.example.test", path),
         env as never,
         ctx,
       );
@@ -1502,7 +1502,7 @@ describe("bb mobile app-link association files", () => {
   it("reads Android fingerprints from the env and serves an empty list otherwise", async () => {
     const { env, ctx } = makeEnv(() => new Response("origin"));
     const empty = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/.well-known/assetlinks.json"),
+      visitorRequest("sawyer.relay.example.test", "/.well-known/assetlinks.json"),
       env as never,
       ctx,
     );
@@ -1512,16 +1512,16 @@ describe("bb mobile app-link association files", () => {
     expect(emptyBody[0]?.target.sha256_cert_fingerprints).toEqual([]);
 
     const withEnv = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/.well-known/assetlinks.json"),
-      { ...env, ASSETLINKS_SHA256_FINGERPRINTS: "aa:bb,cc:dd" } as never,
+      visitorRequest("sawyer.relay.example.test", "/.well-known/assetlinks.json"),
+      { ...env, ASSETLINKS_SHA256_FINGERPRINTS: "aa:pult,cc:dd" } as never,
       ctx,
     );
     const withEnvBody = (await withEnv.json()) as {
       target: { package_name: string; sha256_cert_fingerprints: string[] };
     }[];
-    expect(withEnvBody[0]?.target.package_name).toBe("app.getbb.mobile");
+    expect(withEnvBody[0]?.target.package_name).toBe("dev.pult.mobile");
     expect(withEnvBody[0]?.target.sha256_cert_fingerprints).toEqual([
-      "AA:BB",
+      "AA:PULT",
       "CC:DD",
     ]);
   });
@@ -1529,7 +1529,7 @@ describe("bb mobile app-link association files", () => {
   it("leaves other .well-known paths to the session gate", async () => {
     const { env, ctx, captured } = makeEnv(() => new Response("origin"));
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/.well-known/openid-configuration"),
+      visitorRequest("sawyer.relay.example.test", "/.well-known/openid-configuration"),
       env as never,
       ctx,
     );
@@ -1564,14 +1564,14 @@ describe("gate worker share hosts", () => {
         "__Secure-better-auth.state=stolen; Secure; Path=/",
         "better-auth.session_token=stolen; Path=/",
         "better-auth.session_data.1=stolen; Path=/",
-        "__Secure-bb-connect.desktop_session=stolen; Secure; Path=/",
-        "bb-connect.desktop_session=stolen; Path=/",
+        "__Secure-pult-connect.desktop_session=stolen; Secure; Path=/",
+        "pult-connect.desktop_session=stolen; Path=/",
       ];
       const blockedCookies = [
         ...platformCookies,
-        "parent=stolen; Domain=.getbb.app; Path=/",
-        "parent=stolen; dOmAiN = getbb.app; Path=/",
-        "parent=stolen; Domain=bb.localhost; Path=/",
+        "parent=stolen; Domain=.relay.example.test; Path=/",
+        "parent=stolen; dOmAiN = relay.example.test; Path=/",
+        "parent=stolen; Domain=pult.localhost; Path=/",
         "empty=stolen; Domain=; Path=/",
         "combined=kept, __Secure-better-auth.session_token=stolen; Secure; Path=/",
       ];
@@ -1585,8 +1585,8 @@ describe("gate worker share hosts", () => {
       );
       if (localCloud)
         Object.assign(env, {
-          ACCOUNT_APP_URL: "http://bb.localhost:8787",
-          BASE_DOMAIN: "bb.localhost",
+          ACCOUNT_APP_URL: "http://pult.localhost:8787",
+          BASE_DOMAIN: "pult.localhost",
           CLOUD_DEV: "true",
         });
       const cookie = [
@@ -1596,14 +1596,14 @@ describe("gate worker share hosts", () => {
       const res = await worker.fetch(
         visitorRequest(
           localCloud
-            ? "sawyer--8000.bb.localhost:8787"
-            : "sawyer--8000.getbb.app",
+            ? "sawyer--8000.pult.localhost:8787"
+            : "sawyer--8000.relay.example.test",
           "/app",
           {
             headers: {
               [TUNNEL_TARGET_HEADER]: "smuggled",
               cookie,
-              ...(localCloud ? { "x-bb-cloud-dev-host": "sawyer--8000" } : {}),
+              ...(localCloud ? { "x-pult-cloud-dev-host": "sawyer--8000" } : {}),
             },
           },
         ),
@@ -1635,7 +1635,7 @@ describe("gate worker share hosts", () => {
     async (path, method) => {
       const { env, ctx, captured } = makeEnv(() => new Response("tenant"));
       const res = await worker.fetch(
-        visitorRequest("sawyer--8000.getbb.app", path, {
+        visitorRequest("sawyer--8000.relay.example.test", path, {
           method,
           headers: { cookie: "tenant=kept" },
         }),
@@ -1655,7 +1655,7 @@ describe("gate worker share hosts", () => {
   it("tells the tunnel object which server the visitor resolved to", async () => {
     const { env, ctx, captured } = makeEnv(() => new Response("ok"));
     await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/api/v1/threads", {
+      visitorRequest("sawyer.relay.example.test", "/api/v1/threads", {
         headers: {
           cookie: "tenant=kept",
           [GATE_OWNER_HEADER]: "server:forged",
@@ -1672,7 +1672,7 @@ describe("gate worker share hosts", () => {
     mockResolveLabel.mockResolvedValue(resolvedMachine());
     const { env, ctx, captured } = makeEnv(() => new Response("ok"));
     await worker.fetch(
-      visitorRequest("sawyer-air--8000.getbb.app", "/", {
+      visitorRequest("sawyer-air--8000.relay.example.test", "/", {
         headers: { cookie: "tenant=kept" },
       }),
       env as never,
@@ -1687,20 +1687,20 @@ describe("gate worker share hosts", () => {
   it("renews an active owner session on an ordinary HTTP response", async () => {
     mockVerifySessionDetails.mockResolvedValue(sessionDetails(OWNER, true));
     mockRefreshAccountSession.mockResolvedValue([
-      "__Secure-better-auth.session_token=renewed; Max-Age=604800; Domain=.getbb.app; Path=/; HttpOnly; SameSite=Lax; Secure",
-      "__Secure-better-auth.session_data=cached; Max-Age=300; Domain=.getbb.app; Path=/; HttpOnly; SameSite=Lax; Secure",
+      "__Secure-better-auth.session_token=renewed; Max-Age=604800; Domain=.relay.example.test; Path=/; HttpOnly; SameSite=Lax; Secure",
+      "__Secure-better-auth.session_data=cached; Max-Age=300; Domain=.relay.example.test; Path=/; HttpOnly; SameSite=Lax; Secure",
     ]);
     const { env, ctx, captured } = makeEnv(
       () =>
         new Response("ok", {
           headers: {
             "set-cookie":
-              "__Secure-better-auth.session_token=stolen; Domain=.getbb.app; Secure; Path=/",
+              "__Secure-better-auth.session_token=stolen; Domain=.relay.example.test; Secure; Path=/",
           },
         }),
     );
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/api/v1/threads", {
+      visitorRequest("sawyer.relay.example.test", "/api/v1/threads", {
         headers: { cookie: "__Secure-better-auth.session_token=session-token" },
       }),
       env as never,
@@ -1709,7 +1709,7 @@ describe("gate worker share hosts", () => {
 
     expect(mockRefreshAccountSession).toHaveBeenCalledWith(
       "__Secure-better-auth.session_token=session-token",
-      "https://getbb.app",
+      "https://relay.example.test",
       expect.any(Function),
     );
     expect(mockInvalidateSession).toHaveBeenCalledWith("session-token");
@@ -1726,7 +1726,7 @@ describe("gate worker share hosts", () => {
   it("does not call the account worker before the update-age boundary", async () => {
     const { env, ctx } = makeEnv(() => new Response("ok"));
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/api/v1/threads"),
+      visitorRequest("sawyer.relay.example.test", "/api/v1/threads"),
       env as never,
       ctx,
     );
@@ -1745,20 +1745,20 @@ describe("gate worker share hosts", () => {
       mockServeWithCache.mockResolvedValueOnce({
         cacheable: true,
         response: new Response("cached asset", {
-          headers: { "x-bb-cache": cacheStatus },
+          headers: { "x-pult-cache": cacheStatus },
         }),
       });
       const { env, ctx } = makeEnv(() => new Response("origin"));
 
       const response = await worker.fetch(
-        visitorRequest("sawyer.getbb.app", "/assets/app.js"),
+        visitorRequest("sawyer.relay.example.test", "/assets/app.js"),
         env as never,
         ctx,
       );
 
       expect(mockRefreshAccountSession).not.toHaveBeenCalled();
       expect(response.headers.get("set-cookie")).toBeNull();
-      expect(response.headers.get("x-bb-cache")).toBe(cacheStatus);
+      expect(response.headers.get("x-pult-cache")).toBe(cacheStatus);
       await expect(response.text()).resolves.toBe("cached asset");
     },
   );
@@ -1766,19 +1766,19 @@ describe("gate worker share hosts", () => {
   it("reissues the local Cloud cookie without the Secure attribute", async () => {
     mockVerifySessionDetails.mockResolvedValue(sessionDetails(OWNER, true));
     mockRefreshAccountSession.mockResolvedValue([
-      "better-auth.session_token=renewed; Max-Age=604800; Domain=.bb.localhost; Path=/; HttpOnly; SameSite=Lax",
+      "better-auth.session_token=renewed; Max-Age=604800; Domain=.pult.localhost; Path=/; HttpOnly; SameSite=Lax",
     ]);
     const { env, ctx } = makeEnv(() => new Response("ok"));
     Object.assign(env, {
-      ACCOUNT_APP_URL: "http://bb.localhost:42745",
-      BASE_DOMAIN: "bb.localhost",
+      ACCOUNT_APP_URL: "http://pult.localhost:42745",
+      BASE_DOMAIN: "pult.localhost",
       CLOUD_DEV: "true",
     });
     const response = await worker.fetch(
       new Request("http://127.0.0.1:50743/api/v1/threads", {
         headers: {
           host: "127.0.0.1:50743",
-          "x-bb-cloud-dev-host": "sawyer",
+          "x-pult-cloud-dev-host": "sawyer",
         },
       }),
       env as never,
@@ -1786,11 +1786,11 @@ describe("gate worker share hosts", () => {
     );
 
     expect(response.headers.get("set-cookie")).toBe(
-      "better-auth.session_token=renewed; Max-Age=604800; Domain=.bb.localhost; Path=/; HttpOnly; SameSite=Lax",
+      "better-auth.session_token=renewed; Max-Age=604800; Domain=.pult.localhost; Path=/; HttpOnly; SameSite=Lax",
     );
     expect(mockRefreshAccountSession).toHaveBeenCalledWith(
       "better-auth.session_token=session-token",
-      "http://bb.localhost:42745",
+      "http://pult.localhost:42745",
       expect.any(Function),
     );
   });
@@ -1800,7 +1800,7 @@ describe("gate worker share hosts", () => {
     mockParseCookie.mockReturnValue(null);
     const { env, ctx, captured } = makeEnv(() => new Response("origin"));
     const response = await worker.fetch(
-      visitorRequest("sawyer-air.getbb.app", "/"),
+      visitorRequest("sawyer-air.relay.example.test", "/"),
       env as never,
       ctx,
     );
@@ -1808,8 +1808,8 @@ describe("gate worker share hosts", () => {
     expect(response.status).toBe(200);
     const html = await response.text();
     expect(html).toContain("sawyer-air</code> is a machine");
-    expect(html).toContain("sawyer-air--&lt;port&gt;.getbb.app");
-    expect(html).toContain("sawyer.getbb.app");
+    expect(html).toContain("sawyer-air--&lt;port&gt;.relay.example.test");
+    expect(html).toContain("sawyer.relay.example.test");
     expect(captured).toHaveLength(0);
     expect(mockVerifySessionDetails).not.toHaveBeenCalled();
   });
@@ -1818,15 +1818,15 @@ describe("gate worker share hosts", () => {
     mockResolveLabel.mockResolvedValue(resolvedMachine());
     const { env, ctx } = makeEnv(() => new Response("origin"));
     Object.assign(env, {
-      ACCOUNT_APP_URL: "http://bb.localhost:42745",
-      BASE_DOMAIN: "bb.localhost",
+      ACCOUNT_APP_URL: "http://pult.localhost:42745",
+      BASE_DOMAIN: "pult.localhost",
       CLOUD_DEV: "true",
     });
     const response = await worker.fetch(
       new Request("http://127.0.0.1:50743/", {
         headers: {
           host: "127.0.0.1:50743",
-          "x-bb-cloud-dev-host": "sawyer-air",
+          "x-pult-cloud-dev-host": "sawyer-air",
         },
       }),
       env as never,
@@ -1834,15 +1834,15 @@ describe("gate worker share hosts", () => {
     );
 
     const html = await response.text();
-    expect(html).toContain("sawyer-air--&lt;port&gt;.bb.localhost:42745");
-    expect(html).toContain('href="http://sawyer.bb.localhost:42745"');
+    expect(html).toContain("sawyer-air--&lt;port&gt;.pult.localhost:42745");
+    expect(html).toContain('href="http://sawyer.pult.localhost:42745"');
   });
 
   it("applies the same owner-session check to machine share hosts", async () => {
     mockResolveLabel.mockResolvedValue(resolvedMachine());
     const ownerEnv = makeEnv(() => new Response("machine-origin"));
     const ownerResponse = await worker.fetch(
-      visitorRequest("sawyer-air--3000.getbb.app", "/"),
+      visitorRequest("sawyer-air--3000.relay.example.test", "/"),
       ownerEnv.env as never,
       ownerEnv.ctx,
     );
@@ -1858,7 +1858,7 @@ describe("gate worker share hosts", () => {
     mockVerifySessionDetails.mockResolvedValue(sessionDetails(OTHER));
     const otherEnv = makeEnv(() => new Response("machine-origin"));
     const otherResponse = await worker.fetch(
-      visitorRequest("sawyer-air--3000.getbb.app", "/"),
+      visitorRequest("sawyer-air--3000.relay.example.test", "/"),
       otherEnv.env as never,
       otherEnv.ctx,
     );
@@ -1872,7 +1872,7 @@ describe("gate worker share hosts", () => {
     );
     const oldEnv = makeEnv(() => new Response("owner-a"));
     const oldResponse = await worker.fetch(
-      visitorRequest("shared-machine--3000.getbb.app", "/asset.js"),
+      visitorRequest("shared-machine--3000.relay.example.test", "/asset.js"),
       oldEnv.env as never,
       oldEnv.ctx,
     );
@@ -1893,7 +1893,7 @@ describe("gate worker share hosts", () => {
     );
     const blockedEnv = makeEnv(() => new Response("wrong-owner-content"));
     const blockedResponse = await worker.fetch(
-      visitorRequest("shared-machine--3000.getbb.app", "/asset.js"),
+      visitorRequest("shared-machine--3000.relay.example.test", "/asset.js"),
       blockedEnv.env as never,
       blockedEnv.ctx,
     );
@@ -1904,7 +1904,7 @@ describe("gate worker share hosts", () => {
     mockVerifySessionDetails.mockResolvedValue(sessionDetails(OTHER));
     const newEnv = makeEnv(() => new Response("owner-b"));
     const newResponse = await worker.fetch(
-      visitorRequest("shared-machine--3000.getbb.app", "/asset.js"),
+      visitorRequest("shared-machine--3000.relay.example.test", "/asset.js"),
       newEnv.env as never,
       newEnv.ctx,
     );
@@ -1921,10 +1921,10 @@ describe("gate worker share hosts", () => {
   it("strips a smuggled target header on bare hosts", async () => {
     const { env, ctx, captured } = makeEnv(() => new Response("ok"));
     await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/", {
+      visitorRequest("sawyer.relay.example.test", "/", {
         headers: {
           [TUNNEL_TARGET_HEADER]: "9999",
-          "x-bb-cloud-dev-host": "smuggled",
+          "x-pult-cloud-dev-host": "smuggled",
         },
       }),
       env as never,
@@ -1932,7 +1932,7 @@ describe("gate worker share hosts", () => {
     );
     expect(captured).toHaveLength(1);
     expect(captured[0].headers.get(TUNNEL_TARGET_HEADER)).toBeNull();
-    expect(captured[0].headers.get("x-bb-cloud-dev-host")).toBeNull();
+    expect(captured[0].headers.get("x-pult-cloud-dev-host")).toBeNull();
     expect(mockServeWithCache).toHaveBeenCalledWith(
       expect.any(Request),
       "sawyer",
@@ -1944,7 +1944,7 @@ describe("gate worker share hosts", () => {
   it("strips forged gate auth and stamps session-authenticated forwards", async () => {
     const { env, ctx, captured } = makeEnv(() => new Response("ok"));
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/api/v1/hosts/join-codes", {
+      visitorRequest("sawyer.relay.example.test", "/api/v1/hosts/join-codes", {
         method: "POST",
         headers: { [GATE_AUTH_HEADER]: "machine" },
       }),
@@ -1960,7 +1960,7 @@ describe("gate worker share hosts", () => {
     mockResolveLabel.mockResolvedValue(resolvedServer());
     const { env, ctx, captured } = makeEnv(() => new Response("ok"));
     const res = await worker.fetch(
-      visitorRequest("sawyer-desktop--3000.getbb.app", "/app"),
+      visitorRequest("sawyer-desktop--3000.relay.example.test", "/app"),
       env as never,
       ctx,
     );
@@ -1983,7 +1983,7 @@ describe("gate worker share hosts", () => {
     mockParseCookie.mockReturnValue(null);
     const { env, ctx, captured } = makeEnv(() => new Response("ok"));
     const res = await worker.fetch(
-      visitorRequest("sawyer--8000.getbb.app", "/"),
+      visitorRequest("sawyer--8000.relay.example.test", "/"),
       env as never,
       ctx,
     );
@@ -1998,15 +1998,15 @@ describe("gate worker share hosts", () => {
     mockParseCookie.mockReturnValue(null);
     const { env, ctx } = makeEnv(() => new Response("ok"));
     Object.assign(env, {
-      ACCOUNT_APP_URL: "http://bb.localhost:42745",
-      BASE_DOMAIN: "bb.localhost",
+      ACCOUNT_APP_URL: "http://pult.localhost:42745",
+      BASE_DOMAIN: "pult.localhost",
       CLOUD_DEV: "true",
     });
     const response = await worker.fetch(
       new Request("http://127.0.0.1:50743/threads/thr_1?view=full", {
         headers: {
           host: "127.0.0.1:50743",
-          "x-bb-cloud-dev-host": "sawyer",
+          "x-pult-cloud-dev-host": "sawyer",
         },
       }),
       env as never,
@@ -2015,7 +2015,7 @@ describe("gate worker share hosts", () => {
 
     expect(response.status).toBe(401);
     expect(await response.text()).toContain(
-      "returnTo=http%3A%2F%2Fsawyer.bb.localhost%3A42745%2Fthreads%2Fthr_1%3Fview%3Dfull",
+      "returnTo=http%3A%2F%2Fsawyer.pult.localhost%3A42745%2Fthreads%2Fthr_1%3Fview%3Dfull",
     );
   });
 
@@ -2023,7 +2023,7 @@ describe("gate worker share hosts", () => {
     mockVerifySessionDetails.mockResolvedValue(sessionDetails(OTHER));
     const { env, ctx, captured } = makeEnv(() => new Response("ok"));
     const res = await worker.fetch(
-      visitorRequest("sawyer--8000.getbb.app", "/"),
+      visitorRequest("sawyer--8000.relay.example.test", "/"),
       env as never,
       ctx,
     );
@@ -2045,7 +2045,7 @@ describe("gate worker share hosts", () => {
     });
     const { env, ctx, captured } = makeEnv(() => new Response("ok"));
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/"),
+      visitorRequest("sawyer.relay.example.test", "/"),
       env as never,
       ctx,
     );
@@ -2076,14 +2076,14 @@ describe("gate worker share hosts", () => {
     const { env, ctx } = makeEnv(() => new Response("ok"));
     const before = Date.now();
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/api/v1/threads"),
+      visitorRequest("sawyer.relay.example.test", "/api/v1/threads"),
       env as never,
       ctx,
     );
 
     const setCookie = response.headers.get("set-cookie") ?? "";
     expect(setCookie).toMatch(
-      /^__Secure-bb-connect\.desktop_session=[^;]+; Domain=\.getbb\.app; Path=\/; Expires=[^;]+; HttpOnly; SameSite=Lax; Secure$/u,
+      /^__Secure-pult-connect\.desktop_session=[^;]+; Domain=\.relay\.app; Path=\/; Expires=[^;]+; HttpOnly; SameSite=Lax; Secure$/u,
     );
     const expires = Date.parse(/Expires=([^;]+)/u.exec(setCookie)![1]);
     expect(expires).toBeGreaterThanOrEqual(
@@ -2112,7 +2112,7 @@ describe("gate worker share hosts", () => {
     });
     const { env, ctx } = makeEnv(() => new Response("ok"));
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/api/v1/threads"),
+      visitorRequest("sawyer.relay.example.test", "/api/v1/threads"),
       env as never,
       ctx,
     );
@@ -2132,7 +2132,7 @@ describe("gate worker share hosts", () => {
     });
     const { env, ctx, captured } = makeEnv(() => new Response("ok"));
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/"),
+      visitorRequest("sawyer.relay.example.test", "/"),
       env as never,
       ctx,
     );
@@ -2143,7 +2143,7 @@ describe("gate worker share hosts", () => {
   it("returns 404 for /__tunnel and /internal/* on share hosts", async () => {
     const { env, ctx, captured } = makeEnv(() => new Response("ok"));
     const tunnel = await worker.fetch(
-      visitorRequest("sawyer--8000.getbb.app", "/__tunnel"),
+      visitorRequest("sawyer--8000.relay.example.test", "/__tunnel"),
       env as never,
       ctx,
     );
@@ -2151,7 +2151,7 @@ describe("gate worker share hosts", () => {
     expect(await tunnel.text()).toContain("not found");
 
     const internal = await worker.fetch(
-      visitorRequest("sawyer--8000.getbb.app", "/internal/x"),
+      visitorRequest("sawyer--8000.relay.example.test", "/internal/x"),
       env as never,
       ctx,
     );
@@ -2163,15 +2163,15 @@ describe("gate worker share hosts", () => {
   it("redirects reserved handles and 404s the apex", async () => {
     const { env, ctx } = makeEnv(() => new Response("ok"));
     const reserved = await worker.fetch(
-      visitorRequest("docs.getbb.app", "/docs"),
+      visitorRequest("docs.relay.example.test", "/docs"),
       env as never,
       ctx,
     );
     expect(reserved.status).toBe(301);
-    expect(reserved.headers.get("location")).toBe("https://getbb.app/docs");
+    expect(reserved.headers.get("location")).toBe("https://relay.example.test/docs");
 
     const apex = await worker.fetch(
-      new Request("https://getbb.app/", { headers: { host: "getbb.app" } }),
+      new Request("https://relay.example.test/", { headers: { host: "relay.example.test" } }),
       env as never,
       ctx,
     );
@@ -2185,7 +2185,7 @@ describe("gate worker share hosts", () => {
       () => new Response("upgraded", { status: 200 }),
     );
     await worker.fetch(
-      visitorRequest("sawyer--8000.getbb.app", "/ws", {
+      visitorRequest("sawyer--8000.relay.example.test", "/ws", {
         headers: { upgrade: "websocket" },
       }),
       env as never,
@@ -2207,8 +2207,8 @@ describe("gate worker share hosts", () => {
     });
     const { env, ctx, captured } = makeEnv(() => new Response("ok"));
     const res = await worker.fetch(
-      visitorRequest("sawyer--8000.getbb.app", "/internal/ws", {
-        headers: { "x-bb-connect-machine": "bbcm_ok" },
+      visitorRequest("sawyer--8000.relay.example.test", "/internal/ws", {
+        headers: { "x-pult-connect-machine": "pultcm_ok" },
       }),
       env as never,
       ctx,
@@ -2221,7 +2221,7 @@ describe("gate worker share hosts", () => {
   it("rejects invalid share hosts as unknown", async () => {
     const { env, ctx } = makeEnv(() => new Response("ok"));
     const res = await worker.fetch(
-      visitorRequest("sawyer--08000.getbb.app", "/"),
+      visitorRequest("sawyer--08000.relay.example.test", "/"),
       env as never,
       ctx,
     );
@@ -2231,7 +2231,7 @@ describe("gate worker share hosts", () => {
 });
 
 const OFFLINE_BODY =
-  "bb connect: this server is offline (no tunnel connected)\n";
+  "Cloud relay: this server is offline (no tunnel connected)\n";
 
 function offlineDoResponse(): Response {
   return new Response(OFFLINE_BODY, {
@@ -2256,7 +2256,7 @@ describe("gate offline page", () => {
     );
     const { env, ctx } = makeEnv(offlineDoResponse);
     const res = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/", {
+      visitorRequest("sawyer.relay.example.test", "/", {
         headers: { accept: "text/html" },
       }),
       env as never,
@@ -2265,7 +2265,7 @@ describe("gate offline page", () => {
     expect(res.status).toBe(503);
     expect(res.headers.get("content-type")).toContain("text/html");
     const html = await res.text();
-    expect(html).toContain("Your bb is offline");
+    expect(html).toContain("Your Pult is offline");
     expect(html).toContain("Last seen 5 minutes ago");
     expect(html).toContain('http-equiv="refresh"');
     expect(html).toContain("Retry now");
@@ -2275,14 +2275,14 @@ describe("gate offline page", () => {
     mockResolveLabel.mockResolvedValue(resolvedServer({ lastSeenAt: null }));
     const { env, ctx } = makeEnv(offlineDoResponse);
     const res = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/", {
+      visitorRequest("sawyer.relay.example.test", "/", {
         headers: { accept: "text/html" },
       }),
       env as never,
       ctx,
     );
     const html = await res.text();
-    expect(html).toContain("Your bb is offline");
+    expect(html).toContain("Your Pult is offline");
     expect(html).not.toContain("Last seen");
   });
 
@@ -2292,7 +2292,7 @@ describe("gate offline page", () => {
     );
     const { env, ctx } = makeEnv(offlineDoResponse);
     const res = await worker.fetch(
-      visitorRequest("sawyer-air--3000.getbb.app", "/", {
+      visitorRequest("sawyer-air--3000.relay.example.test", "/", {
         headers: { accept: "text/html" },
       }),
       env as never,
@@ -2302,14 +2302,14 @@ describe("gate offline page", () => {
     const html = await res.text();
     expect(html).toContain("This machine is offline");
     expect(html).toContain("This machine was last seen 5 minutes ago");
-    expect(html).not.toContain("Your bb is offline");
+    expect(html).not.toContain("Your Pult is offline");
   });
 
   it("keeps the plain 503 for non-navigation requests (API/assets/fetch)", async () => {
     mockResolveLabel.mockResolvedValue(resolvedServer());
     const { env, ctx } = makeEnv(offlineDoResponse);
     const res = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/api/threads", {
+      visitorRequest("sawyer.relay.example.test", "/api/threads", {
         headers: { accept: "application/json" },
       }),
       env as never,
@@ -2326,7 +2326,7 @@ describe("gate offline page", () => {
       () => new Response("origin down", { status: 503 }),
     );
     const res = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/", {
+      visitorRequest("sawyer.relay.example.test", "/", {
         headers: { accept: "text/html" },
       }),
       env as never,
@@ -2936,7 +2936,7 @@ describe("TunnelDO dead tunnel sockets", () => {
 
     const res = await dob.fetch(new Request("https://do.internal/"));
     expect(res.status).toBe(503);
-    expect(res.headers.get("x-bb-tunnel-offline")).toBe("1");
+    expect(res.headers.get("x-pult-tunnel-offline")).toBe("1");
   });
 
   it("routes around a lingering dead socket to the live replacement", async () => {
@@ -2965,7 +2965,7 @@ describe("TunnelDO dead tunnel sockets", () => {
 
     const res = await dob.fetch(new Request("https://do.internal/"));
     expect(res.status).toBe(503);
-    expect(res.headers.get("x-bb-tunnel-offline")).toBe("1");
+    expect(res.headers.get("x-pult-tunnel-offline")).toBe("1");
   });
 });
 
@@ -2983,7 +2983,7 @@ describe("TunnelDO tunnel ownership", () => {
       }),
     );
     expect(res.status).toBe(503);
-    expect(res.headers.get("x-bb-tunnel-offline")).toBe("1");
+    expect(res.headers.get("x-pult-tunnel-offline")).toBe("1");
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -3182,7 +3182,7 @@ describe("TunnelDO restarts after its tunnel socket vanishes", () => {
     await Promise.resolve();
     expect(state.storage.get("tunnelLostAt")).toEqual(expect.any(Number));
 
-    dob.webSocketClose(dropped, 1000, "bb stopping");
+    dob.webSocketClose(dropped, 1000, "Pult stopping");
     await Promise.resolve();
     expect(state.storage.has("tunnelLostAt")).toBe(false);
   });
@@ -3350,7 +3350,7 @@ describe("TunnelDO records how long a server went without a tunnel", () => {
 
   function dial(dob: TunnelDO) {
     return dob.fetch(
-      new Request("https://sawyer.getbb.app/__tunnel?v=1&serverId=srv", {
+      new Request("https://sawyer.relay.example.test/__tunnel?v=1&serverId=srv", {
         headers: { upgrade: "websocket" },
       }),
     );
@@ -3371,8 +3371,8 @@ describe("TunnelDO records how long a server went without a tunnel", () => {
     await dial(dob);
 
     expect(env.GATE_EVENTS.writeDataPoint).toHaveBeenCalledWith({
-      indexes: ["sawyer.getbb.app"],
-      blobs: ["tunnel-gap", "lost", "", "sawyer.getbb.app", "", ""],
+      indexes: ["sawyer.relay.example.test"],
+      blobs: ["tunnel-gap", "lost", "", "sawyer.relay.example.test", "", ""],
       doubles: [4_000, 3_596_000, -1],
     });
   });
@@ -3393,12 +3393,12 @@ describe("TunnelDO records how long a server went without a tunnel", () => {
     await dial(dob);
 
     expect(env.GATE_EVENTS.writeDataPoint).toHaveBeenCalledWith({
-      indexes: ["sawyer.getbb.app"],
+      indexes: ["sawyer.relay.example.test"],
       blobs: [
         "tunnel-gap",
         "lost",
         "replaced-live",
-        "sawyer.getbb.app",
+        "sawyer.relay.example.test",
         "",
         "",
       ],
@@ -3432,7 +3432,7 @@ describe("TunnelDO records how long a server went without a tunnel", () => {
           "tunnel-gap",
           "unreported",
           "replaced-live",
-          "sawyer.getbb.app",
+          "sawyer.relay.example.test",
           "",
           "",
         ],
@@ -3483,17 +3483,17 @@ describe("gate error response", () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const { env, ctx } = makeEnv(() => new Response("origin"));
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/api/v1/threads/thr_x/child-summary"),
+      visitorRequest("sawyer.relay.example.test", "/api/v1/threads/thr_x/child-summary"),
       env as never,
       ctx,
     );
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({
       code: "connect_gate_error",
-      message: "bb connect hit a temporary problem. Try again in a moment.",
+      message: "Cloud relay hit a temporary problem. Try again in a moment.",
     });
     expect(logged).toHaveBeenCalledWith(
-      "bb connect: request failed",
+      "Cloud relay: request failed",
       expect.objectContaining({
         method: "GET",
         path: "/api/v1/threads/thr_x/child-summary",
@@ -3507,7 +3507,7 @@ describe("gate error response", () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const { env, ctx } = makeEnv(() => new Response("origin"));
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/", {
+      visitorRequest("sawyer.relay.example.test", "/", {
         headers: { accept: "text/html" },
       }),
       env as never,
@@ -3516,7 +3516,7 @@ describe("gate error response", () => {
     expect(response.status).toBe(502);
     expect(response.headers.get("content-type")).toContain("text/html");
     const body = await response.text();
-    expect(body).toContain("bb connect hit a temporary problem");
+    expect(body).toContain("Cloud relay hit a temporary problem");
     expect(body).toContain('http-equiv="refresh" content="5"');
     logged.mockRestore();
   });
@@ -3587,9 +3587,9 @@ describe("TunnelDO worker-held relay", () => {
     return new Request(`https://do.internal${path}`, {
       headers: {
         upgrade: "websocket",
-        "x-bb-relay": "1",
-        "x-bb-relay-method": "GET",
-        "x-bb-relay-has-body": "0",
+        "x-pult-relay": "1",
+        "x-pult-relay-method": "GET",
+        "x-pult-relay-has-body": "0",
         ...headers,
       },
     });
@@ -3602,14 +3602,14 @@ describe("TunnelDO worker-held relay", () => {
 
     const upgraded = await dob.fetch(
       relayUpgrade("/api/v1/upload?x=1", {
-        "x-bb-relay-method": "POST",
-        "x-bb-relay-has-body": "1",
-        "x-bb-relay-content-length": "11",
+        "x-pult-relay-method": "POST",
+        "x-pult-relay-has-body": "1",
+        "x-pult-relay-content-length": "11",
         "content-type": "application/json",
       }),
     );
     expect(upgraded.status).toBe(101);
-    expect(upgraded.headers.get("x-bb-relay")).toBe("1");
+    expect(upgraded.headers.get("x-pult-relay")).toBe("1");
 
     const open = decodeFrame(tunnelSent[0]);
     if (open.type !== "open-http") throw new Error("expected open-http");
@@ -3660,7 +3660,7 @@ describe("TunnelDO worker-held relay", () => {
     const { dob, tunnelSent } = await connected();
     const relay = fakeRelaySocket();
     installRelayPair(relay.socket);
-    await dob.fetch(relayUpgrade("/upload", { "x-bb-relay-has-body": "1" }));
+    await dob.fetch(relayUpgrade("/upload", { "x-pult-relay-has-body": "1" }));
     const streamId = openHttpStreamId(tunnelSent, 0);
 
     dob.webSocketMessage(
@@ -3758,7 +3758,7 @@ describe("TunnelDO status and on-change presence", () => {
     const offline = await dob.fetch(
       new Request("https://tunnel/__control/status"),
     );
-    expect(offline.headers.get("x-bb-tunnel-status")).toBe("1");
+    expect(offline.headers.get("x-pult-tunnel-status")).toBe("1");
     await expect(offline.json()).resolves.toEqual({
       connected: false,
       lastHeartbeatAgeMs: null,
@@ -3853,12 +3853,12 @@ describe("gate transport selection", () => {
   it("keeps the direct object fetch while worker-held responses are off", async () => {
     const { env, ctx, captured } = makeEnv(() => new Response("origin"));
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/api/v1/threads"),
+      visitorRequest("sawyer.relay.example.test", "/api/v1/threads"),
       env as never,
       ctx,
     );
     expect(await response.text()).toBe("origin");
-    expect(captured[0]?.headers.get("x-bb-relay")).toBeNull();
+    expect(captured[0]?.headers.get("x-pult-relay")).toBeNull();
     expect(captured[0]?.headers.get("upgrade")).toBeNull();
   });
 
@@ -3867,9 +3867,9 @@ describe("gate transport selection", () => {
       () => new Response("offline", { status: 503 }),
     );
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/api/v1/threads", {
+      visitorRequest("sawyer.relay.example.test", "/api/v1/threads", {
         method: "POST",
-        headers: { "x-bb-relay-method": "DELETE" },
+        headers: { "x-pult-relay-method": "DELETE" },
         body: "{}",
       }),
       { ...env, WORKER_HELD_RESPONSES: "on" } as never,
@@ -3879,14 +3879,14 @@ describe("gate transport selection", () => {
     expect(captured).toHaveLength(1);
     expect(captured[0]?.method).toBe("GET");
     expect(captured[0]?.headers.get("upgrade")).toBe("websocket");
-    expect(captured[0]?.headers.get("x-bb-relay")).toBe("1");
-    expect(captured[0]?.headers.get("x-bb-relay-method")).toBe("POST");
+    expect(captured[0]?.headers.get("x-pult-relay")).toBe("1");
+    expect(captured[0]?.headers.get("x-pult-relay-method")).toBe("POST");
   });
 
   it("falls back to the direct fetch when the object does not speak relay", async () => {
     const closed = vi.fn();
     const { env, ctx, captured } = makeEnv((request) =>
-      request.headers.get("x-bb-relay") === "1"
+      request.headers.get("x-pult-relay") === "1"
         ? ({
             status: 101,
             headers: new Headers(),
@@ -3895,7 +3895,7 @@ describe("gate transport selection", () => {
         : new Response("direct"),
     );
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/api/v1/threads"),
+      visitorRequest("sawyer.relay.example.test", "/api/v1/threads"),
       { ...env, WORKER_HELD_RESPONSES: "on" } as never,
       ctx,
     );
@@ -3907,7 +3907,7 @@ describe("gate transport selection", () => {
   it("never relays a visitor websocket upgrade or a tunnel dial", async () => {
     const { env, ctx, captured } = makeEnv(() => new Response("upgraded"));
     await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/ws", {
+      visitorRequest("sawyer.relay.example.test", "/ws", {
         headers: { upgrade: "websocket" },
       }),
       { ...env, WORKER_HELD_RESPONSES: "on" } as never,
@@ -3922,7 +3922,7 @@ describe("gate transport selection", () => {
       },
     });
     await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/__tunnel", {
+      visitorRequest("sawyer.relay.example.test", "/__tunnel", {
         headers: { authorization: `Bearer ${credential}` },
       }),
       { ...env, WORKER_HELD_RESPONSES: "on" } as never,
@@ -3930,7 +3930,7 @@ describe("gate transport selection", () => {
     );
     expect(captured).toHaveLength(2);
     expect(
-      captured.map((request) => request.headers.get("x-bb-relay")),
+      captured.map((request) => request.headers.get("x-pult-relay")),
     ).toEqual([null, null]);
   });
 });
@@ -3949,9 +3949,9 @@ describe("gate worker MCP routing", () => {
   });
 
   it("strips visitor-supplied OAuth gate headers on every forward", () => {
-    const req = new Request("https://sawyer.getbb.app/api/v1/threads", {
+    const req = new Request("https://sawyer.relay.example.test/api/v1/threads", {
       headers: {
-        [GATE_OAUTH_SCOPE_HEADER]: "bb admin",
+        [GATE_OAUTH_SCOPE_HEADER]: "Pult admin",
         [GATE_OAUTH_GRANT_HEADER]: "forged-grant",
         [GATE_OAUTH_CLIENT_HEADER]: "forged-client",
       },
@@ -3968,21 +3968,21 @@ describe("gate worker MCP routing", () => {
   });
 
   it("stamps the verified OAuth identity and drops the token and every cookie", () => {
-    const req = new Request("https://sawyer.getbb.app/mcp?session=1", {
+    const req = new Request("https://sawyer.relay.example.test/mcp?session=1", {
       method: "POST",
       body: "{}",
       headers: {
-        authorization: "Bearer bbmcp_secret",
+        authorization: "Bearer pultmcp_secret",
         cookie: "tenant=1; __Secure-better-auth.session_token=platform",
         [GATE_AUTH_HEADER]: "machine",
         [GATE_MACHINE_ID_HEADER]: "forged-machine",
-        [GATE_OAUTH_SCOPE_HEADER]: "bb admin",
+        [GATE_OAUTH_SCOPE_HEADER]: "Pult admin",
         [GATE_OAUTH_GRANT_HEADER]: "forged-grant",
         [GATE_OAUTH_CLIENT_HEADER]: "forged-client",
       },
     });
     const out = mcpRequestForTunnelDo(req, {
-      scope: "bb",
+      scope: "pult",
       grantId: "grant-1",
       clientName: "Claude",
     });
@@ -3991,7 +3991,7 @@ describe("gate worker MCP routing", () => {
     expect(out.method).toBe("POST");
     expect(out.headers.get(GATE_AUTH_HEADER)).toBe("oauth");
     expect(out.headers.get(GATE_MACHINE_ID_HEADER)).toBeNull();
-    expect(out.headers.get(GATE_OAUTH_SCOPE_HEADER)).toBe("bb");
+    expect(out.headers.get(GATE_OAUTH_SCOPE_HEADER)).toBe("pult");
     expect(out.headers.get(GATE_OAUTH_GRANT_HEADER)).toBe("grant-1");
     expect(out.headers.get(GATE_OAUTH_CLIENT_HEADER)).toBe("Claude");
     expect(out.headers.get("authorization")).toBeNull();
@@ -4001,10 +4001,10 @@ describe("gate worker MCP routing", () => {
   it("strips spoofed OAuth gate headers from a cookie-authenticated visitor", async () => {
     const { env, ctx, captured } = makeEnv(() => new Response("ok"));
     const response = await worker.fetch(
-      visitorRequest("sawyer.getbb.app", "/api/v1/threads", {
+      visitorRequest("sawyer.relay.example.test", "/api/v1/threads", {
         headers: {
           [GATE_AUTH_HEADER]: "oauth",
-          [GATE_OAUTH_SCOPE_HEADER]: "bb admin",
+          [GATE_OAUTH_SCOPE_HEADER]: "Pult admin",
           [GATE_OAUTH_GRANT_HEADER]: "forged-grant",
           [GATE_OAUTH_CLIENT_HEADER]: "forged-client",
         },
@@ -4028,16 +4028,16 @@ describe("gate worker MCP routing", () => {
 
     mockResolveLabel.mockResolvedValue(null);
     const unknown = await worker.fetch(
-      visitorRequest("nobody.getbb.app", path),
+      visitorRequest("nobody.relay.example.test", path),
       env as never,
       ctx,
     );
     expect(unknown.status).toBe(404);
-    expect(await unknown.text()).toBe('bb connect: no server for "nobody"\n');
+    expect(await unknown.text()).toBe('cloud relay: no server for "nobody"\n');
 
     mockResolveLabel.mockResolvedValue(resolvedMachine());
     const machineHost = await worker.fetch(
-      visitorRequest("sawyer-air.getbb.app", path),
+      visitorRequest("sawyer-air.relay.example.test", path),
       env as never,
       ctx,
     );
@@ -4046,18 +4046,18 @@ describe("gate worker MCP routing", () => {
 
     mockResolveLabel.mockResolvedValue(resolvedServer());
     const share = await worker.fetch(
-      visitorRequest("sawyer--8000.getbb.app", path),
+      visitorRequest("sawyer--8000.relay.example.test", path),
       env as never,
       ctx,
     );
     expect(share.status).toBe(200);
     expect(await share.text()).toBe("origin");
     expect(captured).toHaveLength(1);
-    expect(captured[0].headers.get("x-bb-tunnel-target")).toBe("8000");
+    expect(captured[0].headers.get("x-pult-tunnel-target")).toBe("8000");
 
     mockParseCookie.mockReturnValue(null);
     const anonymousShare = await worker.fetch(
-      visitorRequest("sawyer--8000.getbb.app", path),
+      visitorRequest("sawyer--8000.relay.example.test", path),
       env as never,
       ctx,
     );
@@ -4069,7 +4069,7 @@ describe("gate worker MCP routing", () => {
     const { env, ctx, captured } = makeEnv(() => new Response("origin"));
     for (const path of [MCP_PUBLIC_PATH, MCP_LOCAL_PATH]) {
       const response = await worker.fetch(
-        visitorRequest("sawyer--8000.getbb.app", path),
+        visitorRequest("sawyer--8000.relay.example.test", path),
         env as never,
         ctx,
       );
@@ -4084,8 +4084,8 @@ describe("gate worker MCP routing", () => {
 
     mockParseCookie.mockReturnValue(null);
     const anonymous = await worker.fetch(
-      visitorRequest("sawyer--8000.getbb.app", MCP_PUBLIC_PATH, {
-        headers: { authorization: "Bearer bbmcp_anything" },
+      visitorRequest("sawyer--8000.relay.example.test", MCP_PUBLIC_PATH, {
+        headers: { authorization: "Bearer pultmcp_anything" },
       }),
       env as never,
       ctx,

@@ -70,7 +70,7 @@ it("keeps trusted automation pull requests open", ({ skip }) => {
       PR_ASSOCIATION: "NONE",
       EVENT_ACTION: "opened",
       PR_NUMBER: "123",
-      GITHUB_REPOSITORY: "get-bb/bb",
+      GITHUB_REPOSITORY: "acme/widgets",
     });
   for (const author of ["pult-slop-cop[bot]", "dependabot[bot]"]) {
     const result = gate(author);
@@ -102,7 +102,7 @@ it("closes personal fork pull requests that block maintainer edits", ({
       EVENT_ACTION: "opened",
       LINKED_ISSUES: "1",
       PR_NUMBER: "123",
-      GITHUB_REPOSITORY: "get-bb/bb",
+      GITHUB_REPOSITORY: "acme/widgets",
       HEAD_REPO: headRepo,
       HEAD_OWNER_TYPE: ownerType,
       MAINTAINER_CAN_MODIFY: canModify,
@@ -110,7 +110,7 @@ it("closes personal fork pull requests that block maintainer edits", ({
   for (const [headRepo, ownerType, canModify] of [
     ["fork-author/pult", "User", "true"],
     ["acme/pult", "Organization", "false"],
-    ["get-bb/bb", "Organization", "false"],
+    ["acme/widgets", "Organization", "false"],
     ["", "", "false"],
   ]) {
     const result = gate("MEMBER", headRepo, ownerType, canModify);
@@ -151,7 +151,7 @@ it("requires pull requests from outside the team to close an open issue", ({
       PR_STATE: "open",
       PR_NEEDS_ISSUE: "false",
       EVENT_ACTION: "opened",
-      GITHUB_REPOSITORY: "get-bb/bb",
+      GITHUB_REPOSITORY: "acme/widgets",
       HEAD_REPO: "fork-author/pult",
       HEAD_OWNER_TYPE: "User",
       MAINTAINER_CAN_MODIFY: "true",

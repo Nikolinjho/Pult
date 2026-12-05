@@ -1,8 +1,8 @@
 # Connect DB migrations (Postgres)
 
 These are the Postgres migrations for the shared connect database, generated
-by Drizzle Kit from `src/schema.ts`. `@bb/connect-db-pg` applies them in
-journal order (`pnpm --filter @bb/connect-db-pg run db:migrate`) and records
+by Drizzle Kit from `src/schema.ts`. `@pult/connect-db-pg` applies them in
+journal order (`pnpm --filter @pult/connect-db-pg run db:migrate`) and records
 each tag in `connect_db_migrations`.
 
 - `0000_init` is the generated full schema.

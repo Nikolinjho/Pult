@@ -73,7 +73,7 @@ describe("plugin marketplace author identity", () => {
     );
     const githubName = entry(
       "first",
-      { name: "Pult", github: "get-bb", url: "https://pult.dev" },
+      { name: "Pult", github: "acme", url: "https://pult.dev" },
       "github-name",
     );
     const key = pluginMarketplaceAuthorKey(selected);

@@ -1,5 +1,5 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
-export async function readThreads(pult: BbPluginApi, signal?: AbortSignal) {
+import type { PultPluginApi } from "@pult/plugin-sdk";
+export async function readThreads(pult: PultPluginApi, signal?: AbortSignal) {
   const rows: Awaited<ReturnType<typeof pult.sdk.threads.list>> = [];
   for (let offset = 0; ; offset += 500) {
     signal?.throwIfAborted();
@@ -14,7 +14,7 @@ export async function readThreads(pult: BbPluginApi, signal?: AbortSignal) {
   }
 }
 export async function readThreadsById(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   threadIds: readonly string[],
   signal?: AbortSignal,
 ) {
@@ -33,7 +33,7 @@ export async function readThreadsById(
   return new Map(rows.map((thread) => [thread.id, thread]));
 }
 export async function readThreadsInEnvironments(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   environmentIds: readonly string[],
   signal?: AbortSignal,
 ) {

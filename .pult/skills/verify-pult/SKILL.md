@@ -80,7 +80,7 @@ Use a fresh store, never an imported store or the user's production database.
 
 For a new run, create a unique evidence directory and a nonempty fresh dev
 directory. The marker also prevents `migrateLegacyDevData` from adopting
-legacy data from the parent `.bb-dev` directory. If `mkdir` finds an existing
+legacy data from the parent `.pult-dev` directory. If `mkdir` finds an existing
 dev directory, stop this setup and use another unused checkout; do not delete
 or adopt the existing data.
 

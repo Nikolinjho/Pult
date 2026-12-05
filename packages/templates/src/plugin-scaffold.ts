@@ -277,11 +277,11 @@ async function planManifest(
   let enginesFloor: ManifestPlan["enginesFloor"] = null;
   if (options.raiseFloor) {
     const engines = asRecord(manifest.engines);
-    const current = engines.bbPluginSdk;
+    const current = engines.pultPluginSdk;
     const from = typeof current === "string" ? current : null;
     if (isFloorBelow(from, sdkVersion)) {
       enginesFloor = { from, to: `>=${sdkVersion}` };
-      manifest.engines = { ...engines, bbPluginSdk: `>=${sdkVersion}` };
+      manifest.engines = { ...engines, pultPluginSdk: `>=${sdkVersion}` };
     }
   }
 
@@ -640,7 +640,7 @@ function enginesRange(pultVersion: string): string {
 }
 
 function registryRef(pultVersion: string): string {
-  return pultVersion === "0.0.0" ? "main" : `desktop-v${pultVersion}`;
+  return pultVersion === "0.0.0" ? "main" : `v${pultVersion}`;
 }
 
 function componentsJsonSource(pultVersion: string): string {
@@ -663,7 +663,7 @@ function componentsJsonSource(pultVersion: string): string {
         hooks: "@/hooks",
       },
       registries: {
-        "@pult": `https://raw.githubusercontent.com/get-bb/bb/${registryRef(pultVersion)}/packages/plugin-registry/r/{name}.json`,
+        "@pult": `https://raw.githubusercontent.com/Nikolinjho/Pult/${registryRef(pultVersion)}/packages/plugin-registry/r/{name}.json`,
       },
     },
     null,
@@ -685,7 +685,7 @@ function serverEntrySource(packageName: string): string {
 // agents how to use that command. A write from any surface publishes a realtime signal so
 // every open page refetches.
 import { randomUUID } from "node:crypto";
-import { defineRpcContract, type BbPluginApi } from "@pult/plugin-sdk";
+import { defineRpcContract, type PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 
 const todoSchema = z.object({
@@ -720,7 +720,7 @@ export const rpcContract = defineRpcContract({
 /** Realtime channel app.tsx listens on; the payload is the todo count. */
 const TODOS_CHANGED = "todos-changed";
 
-export default async function plugin(pult: BbPluginApi) {
+export default async function plugin(pult: PultPluginApi) {
   pult.log.info("loaded");
 
   // Declarative settings — rendered in Pult's settings UI and editable with
@@ -1256,7 +1256,7 @@ git installs) so people installing your plugin never need npm.
   \`logo.dark\`). Logo assets must be relative \`.svg\`, \`.png\`, or
   \`.webp\` files.
 - \`engines.pult\` — supported Pult app version range.
-- \`engines.bbPluginSdk\` — the lowest plugin SDK you need (scaffold:
+- \`engines.pultPluginSdk\` — the lowest plugin SDK you need (scaffold:
   \`>=${PLUGIN_SDK_VERSION}\`). Pult reads this as a floor, not a ceiling: a later
   SDK in the same major still loads your plugin.
 - \`dependencies\` — every package your source imports that Pult does not provide.
@@ -1342,8 +1342,8 @@ pult plugin types --check  # CI: fail when it does not match
 Ask Pult to write plugins for you: the \`pult-plugin-authoring\` skill documents
 the whole surface with examples.
 
-Confused by the API, or need something the types don't explain? Clone the Pult
-repo and read the source: <https://github.com/get-bb/bb>.
+Confused by the API, or need something the types don't explain? Read the
+source in your Pult checkout.
 `;
 }
 
@@ -1366,7 +1366,7 @@ export async function scaffoldPlugin(args: ScaffoldPluginArgs): Promise<void> {
         type: "module",
         engines: {
           pult: enginesRange(pultVersion),
-          bbPluginSdk: `>=${PLUGIN_SDK_VERSION}`,
+          pultPluginSdk: `>=${PLUGIN_SDK_VERSION}`,
         },
         pult: {
           name: pluginNameOf(packageName),

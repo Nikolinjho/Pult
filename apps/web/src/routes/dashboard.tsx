@@ -63,7 +63,7 @@ function validateDashboardSearch(
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
-    meta: [{ title: "bb connect" }],
+    meta: [{ title: "Cloud relay" }],
     links: [{ rel: "stylesheet", href: appCss }],
   }),
   validateSearch: validateDashboardSearch,
@@ -191,7 +191,7 @@ function ClaimView({ serverUrlTemplate }: { serverUrlTemplate: string }) {
           Pick your address
         </h3>
         <p className="mt-1 mb-4 text-sm text-muted-foreground">
-          This becomes your bb&rsquo;s permanent URL. Lowercase letters,
+          This becomes your pult&rsquo;s permanent URL. Lowercase letters,
           numbers, and dashes.
         </p>
         <ClaimField
@@ -247,7 +247,7 @@ function SetupCodePanel({
   }, [code, fetchCode]);
 
   const cli = code
-    ? `npx -p bb-app@latest bb connect --code ${code.code} --server ${code.serverUrl}`
+    ? `npx -p pult-app@latest pult connect --code ${code.code} --server ${code.serverUrl}`
     : "";
 
   return (
@@ -256,7 +256,7 @@ function SetupCodePanel({
       <p className="mt-2.5 text-xs text-subtle-foreground">
         Paste in{" "}
         <span className="font-medium text-foreground">Plugins → connect</span>{" "}
-        on your bb{" · "}
+        on your pult{" · "}
         <button
           className="text-foreground underline underline-offset-2 hover:text-muted-foreground"
           onClick={() => setShowCli((v) => !v)}
@@ -298,7 +298,7 @@ function RepairCodeBlock({ serverId }: { serverId: string }) {
     <div>
       <BigCode code={code?.code ?? "····–····"} disabled={!code} />
       <p className="mt-2.5 text-xs text-subtle-foreground">
-        Re-pairing replaces this bb&rsquo;s credential. Paste in{" "}
+        Re-pairing replaces this pult&rsquo;s credential. Paste in{" "}
         <span className="font-medium text-foreground">Plugins → connect</span>
         {code ? ` · expires in ${minutes(code.expiresInMs)} min` : ""}
       </p>
@@ -332,7 +332,7 @@ function ConfirmServerAction({
   return (
     <Overlay onClose={onCancel}>
       <h4 className="mb-1.5 text-[15px] font-semibold">
-        {removing ? "Remove this address?" : "Disconnect your bb?"}
+        {removing ? "Remove this address?" : "Disconnect your Pult?"}
       </h4>
       <p className="mb-4 text-sm text-muted-foreground">
         <b className="font-semibold text-foreground">
@@ -340,7 +340,7 @@ function ConfirmServerAction({
         </b>{" "}
         {removing
           ? "is freed up and can be claimed again. It was never paired, so nothing stops working."
-          : "stops working on all devices immediately. Your bb keeps running locally; re-pairing needs a new connect code."}
+          : "stops working on all devices immediately. Your Pult keeps running locally; re-pairing needs a new connect code."}
       </p>
       <div className="flex justify-end gap-2">
         <Button variant="outline" onClick={onCancel} disabled={busy}>
@@ -517,9 +517,9 @@ function ConnectAnotherDialog({
   if (atCap && !server) {
     return (
       <Overlay onClose={onClose}>
-        <h4 className="mb-1.5 text-[15px] font-semibold">Connect another bb</h4>
+        <h4 className="mb-1.5 text-[15px] font-semibold">Connect another Pult</h4>
         <p className="mb-4 text-sm text-muted-foreground">
-          You&rsquo;ve reached the limit of {state.maxServers} bbs on this
+          You&rsquo;ve reached the limit of {state.maxServers} servers on this
           account. Disconnect one to add another.
         </p>
         <div className="flex justify-end">
@@ -536,17 +536,17 @@ function ConnectAnotherDialog({
       {!server ? (
         <>
           <h4 className="mb-1.5 text-[15px] font-semibold">
-            Connect another bb
+            Connect another Pult
           </h4>
           <p className="mb-3 text-sm text-muted-foreground">
-            Pick its address — every bb gets its own URL.
+            Pick its address — every Pult gets its own URL.
           </p>
           <ClaimField
             layout="dialog"
             autoFocus
             serverUrlTemplate={state.serverUrlTemplate}
             initial={`${state.handle}-desktop`}
-            previewLead="This bb will live at"
+            previewLead="This Pult will live at"
             buildSubmitLabel={(l) => `Claim ${l || "…"}`}
             onCancel={onClose}
             onClaim={async (label) => {
@@ -562,7 +562,7 @@ function ConnectAnotherDialog({
         </>
       ) : (
         <>
-          <h4 className="mb-1.5 text-[15px] font-semibold">Pair the new bb</h4>
+          <h4 className="mb-1.5 text-[15px] font-semibold">Pair the new pult</h4>
           <p className="mb-2.5 text-sm text-muted-foreground">
             <code className="font-mono text-xs text-foreground">
               {server.serverUrl.replace(/^https?:\/\//u, "")}
@@ -599,7 +599,7 @@ function DeleteAccountDialog({
   const [failed, setFailed] = useState(false);
   const handle = state.handle ?? "";
   const matches = typed.trim().toLowerCase() === handle;
-  const bbs = state.servers.length;
+  const serverCount = state.servers.length;
   const devices = state.machines.length;
   const removals = [
     ...(devices > 0
@@ -627,19 +627,19 @@ function DeleteAccountDialog({
   return (
     <Overlay onClose={busy ? () => {} : onClose}>
       <h4 className="mb-1.5 text-base font-semibold">
-        Delete your bb account?
+        Delete your Pult account?
       </h4>
       <ul className="mb-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
         <li>
-          {bbs === 1
-            ? "Disconnects your bb. It keeps running on your machine"
-            : `Disconnects all ${bbs} of your bbs. They keep running on your machines`}{" "}
-          but can&rsquo;t be reached through getbb.app.
+          {serverCount === 1
+            ? "Disconnects your Pult. It keeps running on your machine"
+            : `Disconnects all ${serverCount} of your servers. They keep running on your machines`}{" "}
+          but can&rsquo;t be reached through the relay.
         </li>
         {removals.length > 0 && <li>Removes {removals.join(" and ")}.</li>}
         <li>
           Releases <span className="font-mono text-foreground">{handle}</span>
-          {bbs === 1
+          {serverCount === 1
             ? " so anyone can claim it."
             : " and your other addresses so anyone can claim them."}
         </li>
@@ -714,7 +714,7 @@ function AccountSection({
                   </a>
                 </>
               ) : null}
-              {` · ${state.servers.length} of ${state.maxServers} bbs`}
+              {` · ${state.servers.length} of ${state.maxServers} servers`}
             </span>
           </span>
           <Button variant="outline" size="sm" onClick={() => void signOut()}>
@@ -810,14 +810,14 @@ function AccountDashboard({ state }: { state: ServerState }) {
       <div className="rounded-xl border border-border bg-card p-2 shadow-sm">
         <div className="flex items-center px-1.5 pb-1.5 pl-3 pt-1.5">
           <h3 className="flex-1 text-base font-semibold tracking-tight">
-            Your bbs
+            Your servers
           </h3>
           <button
             className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-surface-recessed hover:text-foreground"
             onClick={() => setConnectOpen(true)}
           >
             <HugeiconsIcon icon={PlusSignIcon} className="size-3" />
-            Add a bb
+            Add a Pult
           </button>
         </div>
         {state.servers.map((s: ServerSummary) => (

@@ -3,7 +3,7 @@ import {
   experimental_NewThreadComposer as NewThreadComposer,
   experimental_useSidebarThreads as useSidebarThreads,
   ThreadTitle,
-  useBbNavigate,
+  usePultNavigate,
   experimental_useActiveComposer as useActiveComposer,
   useSdk,
   type NewThreadRequest,
@@ -66,7 +66,7 @@ function TranscriptChips({ chats }: { chats: readonly PluginSidebarThread[] }) {
 export function NewChatPage({ subPath }: PluginNavPanelProps) {
   const environmentId = environmentIdFromSubPath(subPath);
   const sdk = useSdk();
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const lastActive = useLastActiveThreads();
   const { threads, projects } = useSidebarThreads();
   const [focusRequest, setFocusRequest] = useState(1);

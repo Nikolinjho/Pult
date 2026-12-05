@@ -53,7 +53,7 @@ async function seedUser(id: string): Promise<void> {
 
 async function seedMachine(userId: string): Promise<DesktopSessionAccount> {
   await seedUser(userId);
-  const credentialHash = await sha256Hex(`bbcm_${crypto.randomUUID()}`);
+  const credentialHash = await sha256Hex(`pultcm_${crypto.randomUUID()}`);
   await db.insert(machine).values({
     id: `machine-${userId}`,
     userId,
@@ -167,14 +167,14 @@ describe("desktop session cookie", () => {
     const cookie = await issueDesktopSessionCookie(
       account,
       {
-        baseDomain: "getbb.app",
-        name: "__Secure-bb-connect.desktop_session",
+        baseDomain: "relay.example.test",
+        name: "__Secure-pult-connect.desktop_session",
         secret: SECRET,
       },
       mintedAt,
     );
     expect(cookie.expiresAt).toBe(mintedAt + 7 * DAY_MS);
-    expect(cookie.domain).toBe(".getbb.app");
+    expect(cookie.domain).toBe(".relay.example.test");
 
     await expect(
       verifyDesktopSessionCookie(cookie.value, SECRET, db, mintedAt + HOUR_MS),
@@ -230,7 +230,7 @@ describe("desktop session cookie", () => {
 
   it("stops a server-minted cookie immediately on disconnect and after a credential rotation", async () => {
     await seedUser("acct-server");
-    const credential = "bbcred_server_cookie";
+    const credential = "pultcred_server_cookie";
     await db.insert(server).values({
       id: "srv-cookie",
       userId: "acct-server",
@@ -239,8 +239,8 @@ describe("desktop session cookie", () => {
       createdAt: new Date(0),
     });
     const account = await resolveAccount(
-      new Request("https://sawyer.getbb.app/api/connect/desktop-session", {
-        headers: { "x-bb-connect-machine": credential },
+      new Request("https://sawyer.relay.example.test/api/connect/desktop-session", {
+        headers: { "x-pult-connect-machine": credential },
       }),
       SECRET,
       db,
@@ -265,7 +265,7 @@ describe("desktop session cookie", () => {
     await db
       .update(server)
       .set({
-        credentialHash: await sha256Hex("bbcred_rotated"),
+        credentialHash: await sha256Hex("pultcred_rotated"),
         revokedAt: null,
       })
       .where(eq(server.id, "srv-cookie"));
@@ -286,7 +286,7 @@ describe("desktop session cookie", () => {
       updatedAt: new Date(0),
     });
     const account = await resolveAccount(
-      new Request("https://sawyer.getbb.app/api/connect/desktop-session", {
+      new Request("https://sawyer.relay.example.test/api/connect/desktop-session", {
         headers: {
           cookie: `${SECURE_SESSION_COOKIE}=${await signedSessionCookie(token)}`,
         },

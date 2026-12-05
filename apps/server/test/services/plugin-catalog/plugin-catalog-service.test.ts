@@ -76,7 +76,7 @@ function remoteEntry(overrides: Record<string, unknown> = {}) {
 function manifest(plugins: unknown[]): unknown {
   return {
     schemaVersion: 1,
-    name: "bb-community",
+    name: "pult-community",
     displayName: "Pult Community",
     plugins,
   };
@@ -88,7 +88,7 @@ function manifestV2(
 ): unknown {
   return {
     schemaVersion: 2,
-    name: "bb-community",
+    name: "pult-community",
     displayName: "Pult Community",
     plugins,
     ...overrides,
@@ -349,7 +349,7 @@ describe("plugin catalog service", () => {
     it("keeps the saved v1 catalog during an offline v2 URL upgrade", async () => {
       const savedManifest = manifest([remoteEntry({ icon: "Zap" })]);
       upsertPluginMarketplace(db, {
-        name: "bb-community",
+        name: "pult-community",
         sourceKind: "https",
         manifestUrl: V1_MANIFEST_URL,
         sourceGitRef: null,
@@ -370,7 +370,7 @@ describe("plugin catalog service", () => {
       });
 
       expect(await catalog.search("widgets")).toHaveLength(1);
-      expect(getPluginMarketplace(db, "bb-community")).toMatchObject({
+      expect(getPluginMarketplace(db, "pult-community")).toMatchObject({
         manifestUrl: V2_MANIFEST_URL,
         manifestJson: JSON.stringify(savedManifest),
         etag: null,
@@ -444,7 +444,7 @@ describe("plugin catalog service", () => {
       ]);
       expect(
         JSON.parse(
-          getPluginMarketplace(db, "bb-community")?.manifestJson ?? "null",
+          getPluginMarketplace(db, "pult-community")?.manifestJson ?? "null",
         ),
       ).toMatchObject({ schemaVersion: 2 });
       expect(warnings).toContainEqual(
@@ -617,7 +617,7 @@ describe("plugin catalog service", () => {
 
     it("fails at load when reserved marketplace collection ids collide", () => {
       upsertPluginMarketplace(db, {
-        name: "bb-community",
+        name: "pult-community",
         sourceKind: "https",
         manifestUrl: MANIFEST_URL,
         sourceGitRef: null,
@@ -643,7 +643,7 @@ describe("plugin catalog service", () => {
       });
 
       expect(() => service()).toThrow(
-        'duplicate reserved marketplace collection id "pult-official" in "pult-official" and "bb-community"',
+        'duplicate reserved marketplace collection id "pult-official" in "pult-official" and "pult-community"',
       );
     });
 
@@ -719,10 +719,10 @@ describe("plugin catalog service", () => {
           "git:https://github.com/acme/plugins.git@v1.0.0#plugins/widgets",
       });
       expect(results[0]?.iconUrl).toBe(
-        "/api/v1/plugin-catalog/icons/bb-community/widgets?h=" +
-          (await catalog.icon("bb-community", "widgets"))?.hash,
+        "/api/v1/plugin-catalog/icons/pult-community/widgets?h=" +
+          (await catalog.icon("pult-community", "widgets"))?.hash,
       );
-      expect(await catalog.icon("bb-community", "widgets")).toMatchObject({
+      expect(await catalog.icon("pult-community", "widgets")).toMatchObject({
         contentType: "image/svg+xml",
       });
       expect(results[0]?.iconTinted).toBe(true);
@@ -740,7 +740,7 @@ describe("plugin catalog service", () => {
       expect(
         requests.filter((request) => request.url === ICON_URL),
       ).toHaveLength(1);
-      const row = getPluginMarketplace(db, "bb-community");
+      const row = getPluginMarketplace(db, "pult-community");
       expect(row).toMatchObject({
         etag: '"v1"',
         lastSuccessfulRefreshAt: 2_000,
@@ -757,11 +757,11 @@ describe("plugin catalog service", () => {
         /invalid marketplace manifest/,
       );
       expect((await catalog.search("thread-hover-cards")).length).toBe(1);
-      expect(getPluginMarketplace(db, "bb-community")).toMatchObject({
+      expect(getPluginMarketplace(db, "pult-community")).toMatchObject({
         lastAttemptedRefreshAt: 5_000,
         lastSuccessfulRefreshAt: null,
       });
-      expect(getPluginMarketplace(db, "bb-community")?.lastError).toMatch(
+      expect(getPluginMarketplace(db, "pult-community")?.lastError).toMatch(
         /invalid marketplace manifest/,
       );
     });
@@ -776,7 +776,7 @@ describe("plugin catalog service", () => {
       expect((await catalog.search("")).length).toBe(
         BUNDLED_PLUGINS.length + SEED_ENTRY_COUNT,
       );
-      expect(getPluginMarketplace(db, "bb-community")?.lastError).toContain(
+      expect(getPluginMarketplace(db, "pult-community")?.lastError).toContain(
         "HTTP 503",
       );
     });
@@ -797,7 +797,7 @@ describe("plugin catalog service", () => {
 
     it("falls back to the bundled snapshot when the stored catalog is unreadable", async () => {
       service();
-      const stored = getPluginMarketplace(db, "bb-community");
+      const stored = getPluginMarketplace(db, "pult-community");
       if (stored === undefined) throw new Error("catalog row missing");
       db.$client
         .prepare("UPDATE plugin_marketplaces SET manifest_json = ?")
@@ -824,7 +824,7 @@ describe("plugin catalog service", () => {
       await refreshCuratedMarketplace(catalog, 1_000);
       const [entry] = await catalog.search("widgets");
       expect(entry).toMatchObject({ entryId: "widgets", iconUrl: null });
-      expect(await catalog.icon("bb-community", "widgets")).toBeUndefined();
+      expect(await catalog.icon("pult-community", "widgets")).toBeUndefined();
       expect(warnings.some((warning) => warning.includes("widgets"))).toBe(
         true,
       );
@@ -840,7 +840,7 @@ describe("plugin catalog service", () => {
             : new Response(Buffer.alloc(300 * 1024, 0x41), { status: 200 }),
       });
       await refreshCuratedMarketplace(catalog, 1_000);
-      expect(await catalog.icon("bb-community", "widgets")).toBeUndefined();
+      expect(await catalog.icon("pult-community", "widgets")).toBeUndefined();
       expect(
         warnings.some((warning) => warning.includes("exceeds 262144 bytes")),
       ).toBe(true);
@@ -875,12 +875,12 @@ describe("plugin catalog service", () => {
         },
       });
       await refreshCuratedMarketplace(catalog, 1_000);
-      expect(await catalog.icon("bb-community", "widgets")).toBeDefined();
-      expect(await catalog.icon("bb-community", "gadgets")).toBeUndefined();
+      expect(await catalog.icon("pult-community", "widgets")).toBeDefined();
+      expect(await catalog.icon("pult-community", "gadgets")).toBeUndefined();
 
       await refreshCuratedMarketplace(catalog, 2_000);
-      expect(await catalog.icon("bb-community", "widgets")).toBeDefined();
-      expect(await catalog.icon("bb-community", "gadgets")).toBeDefined();
+      expect(await catalog.icon("pult-community", "widgets")).toBeDefined();
+      expect(await catalog.icon("pult-community", "gadgets")).toBeDefined();
     });
 
     it("drops a cached icon the refreshed manifest no longer lists", async () => {
@@ -896,10 +896,10 @@ describe("plugin catalog service", () => {
             : new Response(VALID_SVG, { status: 200 }),
       });
       await refreshCuratedMarketplace(catalog, 1_000);
-      expect(await catalog.icon("bb-community", "widgets")).toBeDefined();
+      expect(await catalog.icon("pult-community", "widgets")).toBeDefined();
       listIcon = false;
       await refreshCuratedMarketplace(catalog, 2_000);
-      expect(await catalog.icon("bb-community", "widgets")).toBeUndefined();
+      expect(await catalog.icon("pult-community", "widgets")).toBeUndefined();
     });
 
     it("drops a cached icon when its replacement URL fails", async () => {
@@ -918,11 +918,11 @@ describe("plugin catalog service", () => {
         },
       });
       await refreshCuratedMarketplace(catalog, 1_000);
-      expect(await catalog.icon("bb-community", "widgets")).toBeDefined();
+      expect(await catalog.icon("pult-community", "widgets")).toBeDefined();
 
       iconUrl = "./icons/replacement.svg";
       await refreshCuratedMarketplace(catalog, 2_000);
-      expect(await catalog.icon("bb-community", "widgets")).toBeUndefined();
+      expect(await catalog.icon("pult-community", "widgets")).toBeUndefined();
     });
 
     it("keeps the prior snapshot when an icon-table commit fails", async () => {
@@ -945,7 +945,7 @@ describe("plugin catalog service", () => {
       );
       expect(await catalog.search("widgets")).toEqual([]);
       expect(await catalog.search("thread-hover-cards")).toHaveLength(1);
-      expect(getPluginMarketplace(db, "bb-community")).toMatchObject({
+      expect(getPluginMarketplace(db, "pult-community")).toMatchObject({
         lastSuccessfulRefreshAt: null,
         lastAttemptedRefreshAt: 3_000,
         lastError: expect.stringContaining("icon write failed"),
@@ -1053,7 +1053,7 @@ describe("plugin catalog service", () => {
       sidecarBroken = true;
       await refreshCuratedMarketplace(catalog, 2_000);
       expect((await catalog.search("widgets"))[0]?.installs).toBe(7);
-      expect(getPluginMarketplace(db, "bb-community")).toMatchObject({
+      expect(getPluginMarketplace(db, "pult-community")).toMatchObject({
         lastSuccessfulRefreshAt: 2_000,
         lastError: null,
       });
@@ -1127,7 +1127,7 @@ describe("plugin catalog service", () => {
       );
       expect(installedCatalogEntries).toEqual([
         {
-          marketplace: "bb-community",
+          marketplace: "pult-community",
           entryId: "widgets",
           pluginId: "widgets",
           source: "git:https://github.com/acme/plugins.git@v1.0.0",
@@ -1155,7 +1155,7 @@ describe("plugin catalog service", () => {
       );
       expect(installedCatalogEntries).toEqual([
         {
-          marketplace: "bb-community",
+          marketplace: "pult-community",
           entryId: "widgets",
           pluginId: "widgets",
           source: "npm:pult-plugin-widgets@beta",
@@ -1190,7 +1190,7 @@ describe("plugin catalog service", () => {
           "git:https://github.com/brsbl/pult-plugins.git@30f91fd977ba1ce60532af27a68534464fb62516",
         provenance: {
           kind: "catalog",
-          marketplace: "bb-community",
+          marketplace: "pult-community",
           entryId: "thread-hover-cards",
         },
         sourceIntent: {
@@ -1306,7 +1306,7 @@ describe("plugin catalog service", () => {
       });
 
       await refreshCuratedMarketplace(catalog, 1_000);
-      expect(getPluginMarketplace(db, "bb-community")?.lastError).toBeNull();
+      expect(getPluginMarketplace(db, "pult-community")?.lastError).toBeNull();
       expect(await catalog.search("widgets")).toHaveLength(1025);
       expect(await catalog.search("widgets-1024")).toEqual([
         expect.objectContaining({ entryId: "widgets-1024" }),
@@ -1329,7 +1329,7 @@ describe("plugin catalog service", () => {
       });
 
       await refreshCuratedMarketplace(catalog, 1_000);
-      expect(getPluginMarketplace(db, "bb-community")?.lastError).toBeNull();
+      expect(getPluginMarketplace(db, "pult-community")?.lastError).toBeNull();
       expect(await catalog.search("widgets")).toHaveLength(600);
     });
 
@@ -1354,7 +1354,7 @@ describe("plugin catalog service", () => {
       });
 
       await refreshCuratedMarketplace(catalog, 1_000);
-      const icons = listPluginMarketplaceIcons(db, "bb-community");
+      const icons = listPluginMarketplaceIcons(db, "pult-community");
       expect(icons).toHaveLength(64);
       expect(
         icons.reduce((total, icon) => total + icon.bytes.byteLength, 0),
@@ -1413,7 +1413,7 @@ describe("plugin catalog service", () => {
 
       await refreshCuratedMarketplace(catalog, 1_000);
       expect(iconRequests).toEqual([]);
-      expect(await catalog.icon("bb-community", "widgets")).toBeUndefined();
+      expect(await catalog.icon("pult-community", "widgets")).toBeUndefined();
       expect(warnings.join("\n")).toMatch(/non-public address 127\.0\.0\.1/u);
     });
 
@@ -1445,7 +1445,7 @@ describe("plugin catalog service", () => {
         results.find((entry) => entry.pluginId === occupied.pluginId)?.source,
       ).toBe(`builtin:${occupied.name}`);
       expect(results.some((entry) => entry.entryId === "widgets")).toBe(true);
-      expect(getPluginMarketplace(db, "bb-community")?.lastError).toMatch(
+      expect(getPluginMarketplace(db, "pult-community")?.lastError).toMatch(
         new RegExp(`matches a bundled plugin: ${occupied.pluginId}`, "u"),
       );
     });

@@ -48,7 +48,7 @@ import {
   type GateDelay,
   type GateProgress,
 } from "./gate-deadline.js";
-import { BB_ICON_DATA_URI } from "./bb-icon.js";
+import { PULT_ICON_DATA_URI } from "./pult-icon.js";
 import { handleAssignMachineLabel } from "./machine-label.js";
 import {
   publicConnectOrigin,
@@ -105,8 +105,8 @@ function isPlatformCookie(name: string): boolean {
   return (
     name.startsWith("__Secure-better-auth.") ||
     name.startsWith("better-auth.") ||
-    name.startsWith("__Secure-bb-connect.") ||
-    name.startsWith("bb-connect.")
+    name.startsWith("__Secure-pult-connect.") ||
+    name.startsWith("pult-connect.")
   );
 }
 
@@ -156,9 +156,9 @@ export function responseForVisitor(
   if (installerPath !== null) {
     headers.set("x-content-type-options", "nosniff");
     headers.set("content-security-policy", "sandbox");
-    if (installerPath === "/install/bb-app.tgz") {
+    if (installerPath === "/install/pult-app.tgz") {
       headers.set("content-type", "application/octet-stream");
-      headers.set("content-disposition", 'attachment; filename="bb-app.tgz"');
+      headers.set("content-disposition", 'attachment; filename="pult-app.tgz"');
     } else {
       headers.set("content-type", "text/plain; charset=utf-8");
       headers.delete("content-disposition");
@@ -225,13 +225,13 @@ function gatePage(
   return new Response(
     `<!doctype html><html lang="en"><head><meta charset="utf-8">
      <meta name="viewport" content="width=device-width, initial-scale=1">
-     ${refresh}<title>bb connect</title>
+     ${refresh}<title>Cloud relay</title>
      <link rel="preconnect" href="https://fonts.googleapis.com">
      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
      <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
      <style>${GATE_STYLE}</style></head>
      <body><div class="wrap">
-       <div class="brand"><img src="${BB_ICON_DATA_URI}" alt="bb"><div><b>bb connect</b><br><span>Your bb, reachable anywhere</span></div></div>
+       <div class="brand"><img src="${PULT_ICON_DATA_URI}" alt="pult"><div><b>Cloud relay</b><br><span>Your Pult, reachable anywhere</span></div></div>
        <div class="card">${cardBody}</div>
      </div></body></html>`,
     { status, headers: { "content-type": "text/html; charset=utf-8" } },
@@ -256,7 +256,7 @@ function signInPage(label: string, appUrl: string, returnTo: string): Response {
   const host = new URL(appUrl).host;
   const signInUrl = dashboardSignInUrl(appUrl, returnTo);
   return gatePage(
-    `<h1>This is <code>${escapeHtmlText(label)}</code>'s bb</h1>
+    `<h1>This is <code>${escapeHtmlText(label)}</code>'s Pult</h1>
      <p>Sign in with the account that owns this server to open it.</p>
      <a class="btn primary" href="${signInUrl}">Sign in at ${escapeHtmlText(host)}</a>`,
     401,
@@ -268,7 +268,7 @@ function offlinePage(
   kind: "server" | "machine",
 ): Response {
   const heading =
-    kind === "machine" ? "This machine is offline" : "Your bb is offline";
+    kind === "machine" ? "This machine is offline" : "Your Pult is offline";
   const lastSeen = lastSeenAt
     ? kind === "machine"
       ? `This machine was last seen ${relativeTime(lastSeenAt)}. `
@@ -276,8 +276,8 @@ function offlinePage(
     : "";
   const note =
     kind === "machine"
-      ? "Usually this means the machine is asleep or bb isn't running on it."
-      : "Usually this means the machine is asleep or bb isn't running.";
+      ? "Usually this means the machine is asleep or Pult isn't running on it."
+      : "Usually this means the machine is asleep or Pult isn't running.";
   return gatePage(
     `<div class="glyph"><svg viewBox="0 0 16 16" fill="none" stroke-width="1.5"><path d="M1.5 6.2a9.5 9.5 0 0 1 13 0M3.8 8.7a6 6 0 0 1 8.4 0M6.1 11.2a2.6 2.6 0 0 1 3.8 0" stroke-linecap="round"/><path d="M2 2l12 12" stroke-linecap="round"/><circle cx="8" cy="13.6" r="0.9" fill="currentColor" stroke="none"/></svg></div>
      <h1>${heading}</h1>
@@ -300,7 +300,7 @@ function machinePage(
   return gatePage(
     `<h1><code>${escapeHtmlText(label)}</code> is a machine</h1>
      <p>This machine is on <code>${escapeHtmlText(accountHandle)}</code>'s account. Its shares appear at <code>${escapeHtmlText(label)}--&lt;port&gt;.${escapeHtmlText(baseHost)}</code>.</p>
-     <a class="btn primary" href="${escapeHtmlText(appOrigin)}">Open the bb app at ${escapeHtmlText(appHost)}</a>`,
+     <a class="btn primary" href="${escapeHtmlText(appOrigin)}">Open the Pult app at ${escapeHtmlText(appHost)}</a>`,
     200,
   );
 }
@@ -445,7 +445,7 @@ export function cacheNamespace(
 export function gateErrorResponse(request: Request): Response {
   if (wantsHtml(request)) {
     return gatePage(
-      `<h1>bb connect hit a temporary problem</h1>
+      `<h1>Cloud relay hit a temporary problem</h1>
        <p>This page retries automatically in a few seconds.</p>
        <button class="btn" onclick="location.reload()">Retry now</button>`,
       502,
@@ -455,7 +455,7 @@ export function gateErrorResponse(request: Request): Response {
   return Response.json(
     {
       code: "connect_gate_error",
-      message: "bb connect hit a temporary problem. Try again in a moment.",
+      message: "Cloud relay hit a temporary problem. Try again in a moment.",
     },
     { status: 502 },
   );
@@ -487,7 +487,7 @@ const gate = {
         return handleAssignMachineLabel(request, env);
       }
     }
-    if (!parsed) return text("bb connect: unknown host\n", 404);
+    if (!parsed) return text("Cloud relay: unknown host\n", 404);
     if (parsed.target === null) {
       const appLinks = handleAppLinkAssociationRequest(
         { method: request.method, url: url.toString() },
@@ -512,7 +512,7 @@ const gate = {
     );
     if (!resolved) {
       return text(
-        `bb connect: no server for "${label}"\n`,
+        `Cloud relay: no server for "${label}"\n`,
         isTunnelDial ? 403 : 404,
       );
     }
@@ -538,7 +538,7 @@ const gate = {
     };
 
     if (isTunnelDial) {
-      if (target !== null) return text("bb connect: not found\n", 404);
+      if (target !== null) return text("Cloud relay: not found\n", 404);
       const auth = request.headers.get("authorization") ?? "";
       const credential = auth.startsWith("Bearer ") ? auth.slice(7) : "";
       const owner =
@@ -546,13 +546,13 @@ const gate = {
       if (owner.revokedAt != null || owner.credentialHash == null) {
         return text(
           resolved.kind === "server"
-            ? "bb connect: server not paired\n"
-            : "bb connect: machine not paired\n",
+            ? "Cloud relay: server not paired\n"
+            : "Cloud relay: machine not paired\n",
           403,
         );
       }
       if ((await sha256Hex(credential)) !== owner.credentialHash) {
-        return text("bb connect: invalid credential\n", 401);
+        return text("Cloud relay: invalid credential\n", 401);
       }
       const forward = new URL(request.url);
       forward.searchParams.delete("serverId");
@@ -576,7 +576,7 @@ const gate = {
     }
 
     if (url.pathname.startsWith("/__"))
-      return text("bb connect: not found\n", 404);
+      return text("Cloud relay: not found\n", 404);
 
     if (resolved.kind === "machine" && target === null) {
       return machinePage(label, resolved.accountHandle, runtime);
@@ -584,11 +584,11 @@ const gate = {
 
     if (resolved.kind === "server" && target === null) {
       if (isMcpLocalPath(url.pathname)) {
-        return text("bb connect: not found\n", 404);
+        return text("Cloud relay: not found\n", 404);
       }
       if (isMcpProtectedResourceMetadataPath(url.pathname)) {
         if (resolved.server.revokedAt != null) {
-          return text("bb connect: not found\n", 404);
+          return text("Cloud relay: not found\n", 404);
         }
         if (request.method === "GET" || request.method === "HEAD") {
           return mcpProtectedResourceMetadataResponse(
@@ -625,9 +625,9 @@ const gate = {
       url.pathname === "/install.sh" ||
       url.pathname === "/install.ps1" ||
       url.pathname === "/install/version" ||
-      url.pathname === "/install/bb-app.tgz";
+      url.pathname === "/install/pult-app.tgz";
     if (request.method === "GET" && isPublicInstallPath) {
-      if (target !== null) return text("bb connect: not found\n", 404);
+      if (target !== null) return text("Cloud relay: not found\n", 404);
       return responseForVisitor(
         await tunnelDo(requestForTunnelDo(request, null)),
         url.pathname,
@@ -640,22 +640,22 @@ const gate = {
       url.pathname === "/api/v1" ||
       url.pathname.startsWith("/api/v1/");
     if (target !== null && url.pathname.startsWith("/internal")) {
-      return text("bb connect: not found\n", 404);
+      return text("Cloud relay: not found\n", 404);
     }
     const presentedMachineCredential = request.headers.get(
       MACHINE_CREDENTIAL_HEADER,
     );
     if (isMachinePath && presentedMachineCredential !== null) {
-      if (target !== null) return text("bb connect: not found\n", 404);
+      if (target !== null) return text("Cloud relay: not found\n", 404);
       const verified = await verifyMachineCredentialDetails(
         presentedMachineCredential,
         db,
       );
       if (verified == null || verified.userId !== resolved.userId) {
-        return text("bb connect: machine not authorized\n", 403);
+        return text("Cloud relay: machine not authorized\n", 403);
       }
       if (isHostManagementMutation(request, url.pathname)) {
-        return text("bb connect: machine cannot manage hosts\n", 403);
+        return text("Cloud relay: machine cannot manage hosts\n", 403);
       }
       ctx.waitUntil(markMachineSeen(verified, db));
       return responseForVisitor(
@@ -667,7 +667,7 @@ const gate = {
       );
     }
     if (url.pathname.startsWith("/internal")) {
-      return text("bb connect: machine not authorized\n", 403);
+      return text("Cloud relay: machine not authorized\n", 403);
     }
 
     const cookieHeader = request.headers.get("cookie");
@@ -701,7 +701,7 @@ const gate = {
       sessionUserId !== resolved.userId &&
       desktopUserId !== resolved.userId
     ) {
-      return text("bb connect: not your server\n", 403);
+      return text("Cloud relay: not your server\n", 403);
     }
 
     const doRequest = requestForTunnelDo(request, target, "session");
@@ -776,7 +776,7 @@ function writeGateDelay(
   delay: GateDelay,
   tunnel: TunnelLiveness | null,
 ): void {
-  console.error(`bb connect: request ${delay.kind}`, { ...delay, tunnel });
+  console.error(`Cloud relay: request ${delay.kind}`, { ...delay, tunnel });
   env.GATE_EVENTS.writeDataPoint({
     indexes: [delay.host],
     blobs: [
@@ -852,7 +852,7 @@ export default {
           recordGateDelay(env, ctx, delay, progress.routingKey),
       });
     } catch (error) {
-      console.error("bb connect: request failed", {
+      console.error("Cloud relay: request failed", {
         method: request.method,
         path: new URL(request.url).pathname,
         error: String(error),

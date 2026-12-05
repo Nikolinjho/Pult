@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   PluginCliError,
-  type BbPluginApi,
+  type PultPluginApi,
   type PluginRpcHandlers,
 } from "@pult/plugin-sdk";
 import { z } from "zod";
@@ -63,11 +63,11 @@ function boundedJson(value: unknown): string {
   return json;
 }
 
-export default async function browserToolsPlugin(bb: BbPluginApi) {
-  const desktop = () => bb.sdk.experimental_desktopBrowsers;
-  const host = bb.hosts.experimental_client({ contract: hostContract });
-  const database = bb.storage.database();
-  bb.storage.migrate(database, [
+export default async function browserToolsPlugin(pult: PultPluginApi) {
+  const desktop = () => pult.sdk.experimental_desktopBrowsers;
+  const host = pult.hosts.experimental_client({ contract: hostContract });
+  const database = pult.storage.database();
+  pult.storage.migrate(database, [
     "CREATE TABLE browser_tools_sessions (session_id TEXT PRIMARY KEY, thread_id TEXT NOT NULL, target_key TEXT NOT NULL, snapshot_id TEXT, record TEXT NOT NULL, UNIQUE(thread_id, target_key))",
     "CREATE UNIQUE INDEX browser_tools_snapshot ON browser_tools_sessions(snapshot_id) WHERE snapshot_id IS NOT NULL",
   ]);
@@ -160,7 +160,7 @@ export default async function browserToolsPlugin(bb: BbPluginApi) {
       failed = true;
     }
     if (failed) {
-      bb.log.warn(
+      pult.log.warn(
         "Browser Tools cleanup is pending; the native host must reconnect.",
       );
       return false;
@@ -376,13 +376,13 @@ export default async function browserToolsPlugin(bb: BbPluginApi) {
         const callSignal = signalFor(threadId, signal);
         callSignal.throwIfAborted();
         if (hostId === undefined) {
-          const thread = await bb.sdk.threads.get({ threadId });
+          const thread = await pult.sdk.threads.get({ threadId });
           if (!thread.environmentId)
             throw new Error(
               "Thread has no environment host. Pass an explicit hostId to browser_tabs.",
             );
           hostId = (
-            await bb.sdk.environments.get({
+            await pult.sdk.environments.get({
               environmentId: thread.environmentId,
             })
           ).hostId;
@@ -529,7 +529,7 @@ export default async function browserToolsPlugin(bb: BbPluginApi) {
         return h.release(rpcContract.release.input.parse(request.input));
     }
   }
-  bb.rpc.register(rpcContract, handlers());
+  pult.rpc.register(rpcContract, handlers());
   const descriptions = {
     tabs: "List only this thread's built-in Pult browser tabs. Copy an exact returned target into browser_snapshot. hostId defaults to the thread environment's host.",
     snapshot:
@@ -556,7 +556,7 @@ export default async function browserToolsPlugin(bb: BbPluginApi) {
   ) {
     const name = `browser_${method}`;
     names.push(name);
-    bb.agents.registerTool({
+    pult.agents.registerTool({
       name,
       description: descriptions[method],
       parameters,
@@ -615,8 +615,8 @@ export default async function browserToolsPlugin(bb: BbPluginApi) {
     (input, threadId, signal) =>
       handlers(signal).release({ ...input, threadId }),
   );
-  bb.agents.configure(() => ({ tools: names, skills: ["browser-tools"] }));
-  bb.cli.register(
+  pult.agents.configure(() => ({ tools: names, skills: ["browser-tools"] }));
+  pult.cli.register(
     createBrowserToolsCli({
       async execute(request, context) {
         try {
@@ -644,7 +644,7 @@ export default async function browserToolsPlugin(bb: BbPluginApi) {
     records.set(recordKey(record.threadId, record.target), record);
     save(record);
   }
-  bb.events.on("experimental_thread.settled", async ({ thread }) => {
+  pult.events.on("experimental_thread.settled", async ({ thread }) => {
     threadSignals.get(thread.id)?.abort();
     threadSignals.delete(thread.id);
     const prefix = JSON.stringify([thread.id]).slice(0, -1) + ",";
@@ -671,7 +671,7 @@ export default async function browserToolsPlugin(bb: BbPluginApi) {
         void scheduleClose(record).catch(() => {});
   }, 1000);
   timer.unref();
-  bb.onDispose(async () => {
+  pult.onDispose(async () => {
     lifecycle.abort();
     clearInterval(timer);
     await Promise.allSettled([...queues.values()]);

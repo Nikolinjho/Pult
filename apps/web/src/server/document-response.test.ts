@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { finalizeDocumentResponse } from "./document-response";
 
 function renderedPage(headers: Record<string, string>): Response {
-  return new Response("<!doctype html><title>bb account</title>", {
+  return new Response("<!doctype html><title>Pult account</title>", {
     status: 200,
     statusText: "OK",
     headers: { "content-type": "text/html; charset=utf-8", ...headers },
@@ -23,7 +23,7 @@ describe("finalizeDocumentResponse", () => {
     );
     expect(response.headers.get("x-frame-options")).toBe("DENY");
     expect(await response.text()).toBe(
-      "<!doctype html><title>bb account</title>",
+      "<!doctype html><title>Pult account</title>",
     );
   });
 

@@ -23,7 +23,7 @@ import {
   createThreadStartup,
 } from "../../../src/services/threads/thread-startup-store.js";
 import { z } from "zod";
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { createFakePluginHost } from "@pult/plugin-sdk/testing";
 import { handleUpdateEnvironmentDirectoryToolCall } from "../../../src/services/threads/thread-environment-directory.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -980,7 +980,7 @@ describe("core environment orchestration", () => {
       });
       const module = z
         .object({
-          default: z.custom<(pult: BbPluginApi) => Promise<void>>(
+          default: z.custom<(pult: PultPluginApi) => Promise<void>>(
             (value) => typeof value === "function",
           ),
         })
@@ -1545,7 +1545,7 @@ describe("core environment orchestration", () => {
       });
       const module = z
         .object({
-          default: z.custom<(pult: BbPluginApi) => Promise<void>>(
+          default: z.custom<(pult: PultPluginApi) => Promise<void>>(
             (value) => typeof value === "function",
           ),
         })
@@ -2614,7 +2614,7 @@ describe("worktree adoption cleanup", () => {
         });
         const module = z
           .object({
-            default: z.custom<(pult: BbPluginApi) => Promise<void>>(
+            default: z.custom<(pult: PultPluginApi) => Promise<void>>(
               (value) => typeof value === "function",
             ),
           })

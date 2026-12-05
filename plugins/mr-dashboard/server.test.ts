@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { experimental_BbHttpError } from "@pult/plugin-sdk";
+import { experimental_PultHttpError } from "@pult/plugin-sdk";
 import { createFakePluginHost } from "@pult/plugin-sdk/testing";
 import type {
   Dashboard,
@@ -203,7 +203,7 @@ async function setup(options: { keychainToken?: string | null } = {}) {
     "threads.get",
     async ({ threadId }: { threadId: string }) => {
       if (threadId === "thr_missing")
-        throw new experimental_BbHttpError({
+        throw new experimental_PultHttpError({
           status: 404,
           message: "Thread not found",
           body: null,

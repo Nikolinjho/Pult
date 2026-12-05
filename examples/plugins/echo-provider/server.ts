@@ -1,4 +1,4 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import {
   ECHO_GREETING_ENV,
   ECHO_MODEL,
@@ -11,7 +11,7 @@ import {
   type EchoProviderOptions,
 } from "./src/vocabulary.js";
 
-export default function plugin(pult: BbPluginApi) {
+export default function plugin(pult: PultPluginApi) {
   pult.settings.define({
     shout: {
       type: "boolean",
@@ -37,7 +37,7 @@ export default function plugin(pult: BbPluginApi) {
       signInHint: "Nothing to sign in to: the echo agent runs offline.",
       expiredHint: "Echo sessions never expire.",
       installUrl:
-        "https://github.com/get-bb/bb/tree/main/examples/plugins/echo-provider",
+        "https://example.com/pult/examples/plugins/echo-provider",
       brandPrefix: "Echo ",
       planModeCopy: "Echo will repeat your plan without running anything.",
       iconTint: { light: "#b45309", dark: "#fcd34d" },

@@ -27,7 +27,4 @@ export {
   parseMobilePairingPayload,
   type MobilePairingPayload,
 } from "./mobile-pairing.js";
-export {
-  DEFAULT_CONNECT_BASE_URL,
-  resolveDefaultConnectBaseUrl,
-} from "./base-url.js";
+export { resolveConnectBaseUrl } from "./base-url.js";

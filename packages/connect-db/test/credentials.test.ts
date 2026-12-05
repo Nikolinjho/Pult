@@ -5,22 +5,22 @@ describe("serverCredentialFromHeaders", () => {
   it("reads either the bearer token or the machine header", () => {
     expect(
       serverCredentialFromHeaders(
-        new Headers({ authorization: "Bearer bbcred_a" }),
+        new Headers({ authorization: "Bearer pultcred_a" }),
       ),
-    ).toBe("bbcred_a");
+    ).toBe("pultcred_a");
     expect(
       serverCredentialFromHeaders(
-        new Headers({ "x-bb-connect-machine": "bbcred_b" }),
+        new Headers({ "x-pult-connect-machine": "pultcred_b" }),
       ),
-    ).toBe("bbcred_b");
+    ).toBe("pultcred_b");
     expect(
       serverCredentialFromHeaders(
         new Headers({
-          authorization: "Bearer bbcred_a",
-          "x-bb-connect-machine": "bbcred_a",
+          authorization: "Bearer pultcred_a",
+          "x-pult-connect-machine": "pultcred_a",
         }),
       ),
-    ).toBe("bbcred_a");
+    ).toBe("pultcred_a");
     expect(
       serverCredentialFromHeaders(new Headers({ authorization: "Basic abc" })),
     ).toBe("");

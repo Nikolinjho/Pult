@@ -120,7 +120,7 @@ the current engine values and the entries for its generated surfaces.
 - `engines.pult` — optional compatibility range checked at load and during
   update selection against the Pult app version. Dev builds (Pult `0.0.0`) skip
   enforcing it and annotate that on check results.
-- `engines.bbPluginSdk` — optional SDK compatibility range. The scaffold uses
+- `engines.pultPluginSdk` — optional SDK compatibility range. The scaffold uses
   the repository SDK version. Absent means a legacy manifest. Managed
   (`git:`/`npm:`) installs refuse a plugin that needs a newer SDK than the
   host provides, or one pinned to a different major; path installs surface it
@@ -201,7 +201,7 @@ Backend API imports normally stay type-only. The root runtime exports are
 `defineRpcContract`, `experimental_defineHostEntry`, the numeric
 `PLUGIN_CLI_OUTPUT_MAX_BYTES` ceiling, and the CLI helpers `defineCli`,
 `cliCommand`, and `PluginCliError`:
-`import { defineRpcContract, type BbPluginApi } from "@pult/plugin-sdk"`.
+`import { defineRpcContract, type PultPluginApi } from "@pult/plugin-sdk"`.
 The scaffold tsconfig typechecks both `server.ts` and `app.tsx`.
 
 ## On-disk state

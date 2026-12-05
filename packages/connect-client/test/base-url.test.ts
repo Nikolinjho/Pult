@@ -1,52 +1,36 @@
 import { describe, expect, it } from "vitest";
-import {
-  DEFAULT_CONNECT_BASE_URL,
-  resolveDefaultConnectBaseUrl,
-} from "../src/index.js";
+import { resolveConnectBaseUrl } from "../src/index.js";
 
-describe("resolveDefaultConnectBaseUrl", () => {
-  it("uses the local Cloud origin only in development", () => {
-    expect(
-      resolveDefaultConnectBaseUrl({
-        NODE_ENV: "development",
-        PULT_DEV_CONNECT_BASE_URL: "http://pult.localhost:42745/",
-      }),
-    ).toBe("http://pult.localhost:42745");
-    expect(
-      resolveDefaultConnectBaseUrl({
-        NODE_ENV: "production",
-        PULT_DEV_CONNECT_BASE_URL: "http://pult.localhost:42745",
-      }),
-    ).toBe(DEFAULT_CONNECT_BASE_URL);
-    expect(resolveDefaultConnectBaseUrl({ NODE_ENV: "development" })).toBe(
-      DEFAULT_CONNECT_BASE_URL,
-    );
-    expect(
-      resolveDefaultConnectBaseUrl({
-        NODE_ENV: "development",
-        PULT_DEV_CONNECT_BASE_URL: "https://vibecodethis.site/",
-      }),
-    ).toBe("https://vibecodethis.site");
+describe("resolveConnectBaseUrl", () => {
+  it("без настроенного адреса возвращает null и никуда не подключается", () => {
+    expect(resolveConnectBaseUrl({})).toBeNull();
+    expect(resolveConnectBaseUrl({ PULT_CONNECT_BASE_URL: "  " })).toBeNull();
   });
 
-  it("rejects non-local or non-origin development values", () => {
+  it("принимает голый https-origin и локальный адрес для разработки", () => {
+    expect(
+      resolveConnectBaseUrl({
+        PULT_CONNECT_BASE_URL: "https://relay.example.com/",
+      }),
+    ).toBe("https://relay.example.com");
+    expect(
+      resolveConnectBaseUrl({
+        PULT_CONNECT_BASE_URL: "http://relay.localhost:4100",
+      }),
+    ).toBe("http://relay.localhost:4100");
+  });
+
+  it("отклоняет адрес с путём, учётными данными или открытым http", () => {
     for (const value of [
-      "https://pult.localhost:42745",
-      "http://getbb.app:42745",
-      "http://pult.localhost:42745/dashboard",
-      "http://vibecodethis.site",
-      "https://sawyer.vibecodethis.site",
-      "https://vibecodethis.site/dashboard",
+      "https://relay.example.com/app",
+      "https://user:pass@relay.example.com",
+      "http://relay.example.com",
+      "http://relay.localhost",
       "not a url",
     ]) {
       expect(() =>
-        resolveDefaultConnectBaseUrl({
-          NODE_ENV: "development",
-          PULT_DEV_CONNECT_BASE_URL: value,
-        }),
-      ).toThrow(
-        "PULT_DEV_CONNECT_BASE_URL must be an http://pult.localhost:<port> origin or https://vibecodethis.site",
-      );
+        resolveConnectBaseUrl({ PULT_CONNECT_BASE_URL: value }),
+      ).toThrow(/PULT_CONNECT_BASE_URL/);
     }
   });
 });

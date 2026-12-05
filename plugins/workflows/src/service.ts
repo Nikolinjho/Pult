@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import Ajv from "ajv";
-import { experimental_BbHttpError, type BbPluginApi } from "@pult/plugin-sdk";
+import { experimental_PultHttpError, type PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
   WORKFLOW_CALL_CACHE_VERSION,
@@ -399,7 +399,7 @@ export interface WorkflowRunInspectionPage {
 }
 
 export function createWorkflowService(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   db: Db,
   initialSettings: WorkflowSettings = DEFAULT_WORKFLOW_SETTINGS,
 ): WorkflowService {
@@ -1651,7 +1651,7 @@ export function createWorkflowService(
 
   function isMissingThread(error: unknown): boolean {
     return (
-      error instanceof experimental_BbHttpError &&
+      error instanceof experimental_PultHttpError &&
       (error.status === 404 || error.code === "thread_not_found")
     );
   }

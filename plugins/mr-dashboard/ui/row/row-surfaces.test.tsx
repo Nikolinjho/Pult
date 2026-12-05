@@ -61,7 +61,7 @@ vi.mock("@pult/plugin-sdk/app", () => ({
     mutate: sdk.setWatch,
     isPending: false,
   }),
-  useBbNavigate: () => ({ toPluginPanel: sdk.toPluginPanel }),
+  usePultNavigate: () => ({ toPluginPanel: sdk.toPluginPanel }),
   experimental_useThreadContextKind: () => sdk.contextKind,
   experimental_Icon: ({ name }: { name: string }) => <svg data-icon={name} />,
   experimental_DetailRow: ({

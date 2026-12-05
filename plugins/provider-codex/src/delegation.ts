@@ -1,7 +1,7 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 
-export function registerDelegation(pult: BbPluginApi, enabled: () => boolean) {
+export function registerDelegation(pult: PultPluginApi, enabled: () => boolean) {
   const name = "pult_spawn_child_thread";
   pult.agents.registerTool({
     name,

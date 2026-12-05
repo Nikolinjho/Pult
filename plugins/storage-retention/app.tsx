@@ -11,7 +11,7 @@ import {
   definePluginApp,
   experimental_Icon as PluginIcon,
   experimental_copyToClipboard,
-  useBbNavigate,
+  usePultNavigate,
   useRealtime,
   useRealtimeConnectionState,
   useRpc,
@@ -494,7 +494,7 @@ function StoragePage({
   requestScan: RequestScan;
 }) {
   const rpc = useRpc<typeof storageRpc>();
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const state = data?.state ?? null;
   const hosts = data?.hosts ?? [];
   const machines = data?.machines ?? {};
@@ -1366,7 +1366,7 @@ function StoragePage({
                       <CleanupRow
                         title="Development instances without a checkout"
                         size={missingDevBytes}
-                        description={`${plural(missingDev.length, "development instance")} in ~/.bb-dev whose source checkout no longer exists. Servers still running from them are stopped before removal.`}
+                        description={`${plural(missingDev.length, "development instance")} in ~/.pult-dev whose source checkout no longer exists. Servers still running from them are stopped before removal.`}
                         action="Remove instances"
                         busy={cleanupBusy("development")}
                         disabled={locked || missingDev.length === 0}
@@ -1780,7 +1780,7 @@ function StoragePage({
                         Delete development data when its checkout is removed
                       </span>
                       <span className="block text-xs text-muted-foreground">
-                        After scans, remove ~/.bb-dev folders with missing
+                        After scans, remove ~/.pult-dev folders with missing
                         checkouts and stop their servers. Checks run hourly,
                         including for existing development data.
                       </span>
@@ -2316,7 +2316,7 @@ function ExternalWorktrees({
   confirmation: ReactNode;
   onRemove: (worktree: ExternalWorktree, label: string) => void;
 }) {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const groups = new Map<string, ExternalWorktree[]>();
   for (const worktree of worktrees)
@@ -2559,7 +2559,7 @@ function DeveloperStorage({
   onRemove: (entry: DeveloperEntry, label: string) => void;
   onRemoveSelected: (entries: DeveloperEntry[], key: string) => void;
 }) {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const [expandedGroups, setExpandedGroups] = useState<ReadonlySet<string>>(
     new Set(),
   );
@@ -2656,7 +2656,7 @@ function DeveloperStorage({
     <section className="space-y-3">
       <SectionHeading
         title="Pult development storage"
-        description="Databases, logs, and thread files from local development instances in ~/.bb-dev."
+        description="Databases, logs, and thread files from local development instances in ~/.pult-dev."
       />
       <div className="space-y-3 rounded-lg border border-border bg-card px-4 py-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">

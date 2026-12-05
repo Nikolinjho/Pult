@@ -24,7 +24,7 @@ describe("plugin manifest", () => {
   };
 
   async function writeManifest(
-    bbPluginSdk?: string,
+    pultPluginSdk?: string,
     pult: Record<string, unknown> = validPult,
   ): Promise<void> {
     await writeFile(
@@ -32,23 +32,23 @@ describe("plugin manifest", () => {
       JSON.stringify({
         name: "pult-plugin-contract",
         version: "2.3.4",
-        ...(bbPluginSdk === undefined ? {} : { engines: { bbPluginSdk } }),
+        ...(pultPluginSdk === undefined ? {} : { engines: { pultPluginSdk } }),
         pult,
       }),
     );
   }
 
-  it("accepts a valid engines.bbPluginSdk range", async () => {
+  it("accepts a valid engines.pultPluginSdk range", async () => {
     await writeManifest("^0.2.0 || >=2.0.0");
     expect((await readPluginManifest(rootDir)).pultPluginSdkRange).toBe(
       "^0.2.0 || >=2.0.0",
     );
   });
 
-  it("rejects an invalid engines.bbPluginSdk range clearly", async () => {
+  it("rejects an invalid engines.pultPluginSdk range clearly", async () => {
     await writeManifest("definitely not semver");
     await expect(readPluginManifest(rootDir)).rejects.toThrow(
-      /engines\.bbPluginSdk.*valid semver range/,
+      /engines\.pultPluginSdk.*valid semver range/,
     );
   });
 

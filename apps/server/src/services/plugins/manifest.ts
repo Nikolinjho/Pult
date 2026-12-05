@@ -82,11 +82,11 @@ export async function readPluginManifest(
   }
   const { name: packageName, version, engines, pult } = parsed.data;
   if (
-    engines?.bbPluginSdk !== undefined &&
-    semver.validRange(engines.bbPluginSdk) === null
+    engines?.pultPluginSdk !== undefined &&
+    semver.validRange(engines.pultPluginSdk) === null
   ) {
     throw new Error(
-      "invalid plugin package.json (engines.bbPluginSdk): must be a valid semver range",
+      "invalid plugin package.json (engines.pultPluginSdk): must be a valid semver range",
     );
   }
   const serverEntry = await resolveManifestEntryFile(
@@ -231,7 +231,7 @@ export async function readPluginManifest(
       icons: brandingIcons,
     },
     pultEngineRange: engines?.pult,
-    pultPluginSdkRange: engines?.bbPluginSdk,
+    pultPluginSdkRange: engines?.pultPluginSdk,
     providerCatalog: (pult.experimental_providers ?? []).map(
       ({ id, displayName }) => ({ id, displayName }),
     ),

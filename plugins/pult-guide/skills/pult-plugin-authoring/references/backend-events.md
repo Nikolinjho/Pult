@@ -383,7 +383,7 @@ Handler parameters and return values are inferred from the schemas.
 Method names can use dot-separated segments with letters, digits, `-`, and `_`.
 
 ```ts
-import { defineRpcContract, type BbPluginApi } from "@pult/plugin-sdk";
+import { defineRpcContract, type PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 
 export const rpcContract = defineRpcContract({
@@ -397,7 +397,7 @@ export const rpcContract = defineRpcContract({
   },
 });
 
-export default function plugin(pult: BbPluginApi) {
+export default function plugin(pult: PultPluginApi) {
   pult.rpc.register(rpcContract, {
     listIssues({ filter }) {
       return { issues: listCachedIssues(filter) };

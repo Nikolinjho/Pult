@@ -39,13 +39,13 @@ import {
 
 const T0 = Date.UTC(2026, 9, 11, 12);
 const ENV: OAuthEnv = {
-  APP_URL: "https://getbb.app/",
-  BASE_DOMAIN: "getbb.app",
+  APP_URL: "https://relay.example.test/",
+  BASE_DOMAIN: "relay.example.test",
   BETTER_AUTH_SECRET: "test-secret",
 };
 const CLIENT_ID = "https://claude.example/oauth/client.json";
 const REDIRECT_URI = "https://claude.example/callback?tenant=1";
-const RESOURCE = "https://alice.getbb.app/mcp";
+const RESOURCE = "https://alice.relay.example.test/mcp";
 const VERIFIER = "v".repeat(64);
 const JSON_HEADERS = { "content-type": "application/json" };
 
@@ -92,7 +92,7 @@ function authorizeParams(over: Record<string, string | null> = {}) {
     code_challenge: challenge,
     code_challenge_method: "S256",
     resource: RESOURCE,
-    scope: "bb",
+    scope: "pult",
     state: "st-1",
   });
   for (const [name, value] of Object.entries(over)) {
@@ -158,7 +158,7 @@ function tokenRequest(
   return handleOAuthTokenRequest(
     ENV,
     db,
-    new Request("https://getbb.app/oauth/token", {
+    new Request("https://relay.example.test/oauth/token", {
       method: "POST",
       headers: { "content-type": contentType },
       body: new URLSearchParams(body).toString(),
@@ -234,7 +234,7 @@ function revokeRequest(token: string): Promise<Response> {
   return handleOAuthRevokeRequest(
     ENV,
     db,
-    new Request("https://getbb.app/oauth/revoke", {
+    new Request("https://relay.example.test/oauth/revoke", {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ token }).toString(),
@@ -268,13 +268,13 @@ beforeEach(async () => {
     "srv-alice",
     "alice",
     "alice",
-    await sha256Hex("bbcred_alice"),
+    await sha256Hex("pultcred_alice"),
   );
   await seedServer(
     "srv-alice-2",
     "alice",
     "alice2",
-    await sha256Hex("bbcred_two"),
+    await sha256Hex("pultcred_two"),
   );
   await seedServer("srv-bob", "bob", "bob");
 });
@@ -300,15 +300,15 @@ async function tupleVersions(): Promise<unknown[]> {
 describe("authorization server metadata", () => {
   it("describes a CIMD-only public-client server under the normalized issuer", () => {
     expect(oauthAuthorizationServerMetadata(ENV)).toEqual({
-      issuer: "https://getbb.app",
-      authorization_endpoint: "https://getbb.app/oauth/authorize",
-      token_endpoint: "https://getbb.app/oauth/token",
-      revocation_endpoint: "https://getbb.app/oauth/revoke",
+      issuer: "https://relay.example.test",
+      authorization_endpoint: "https://relay.example.test/oauth/authorize",
+      token_endpoint: "https://relay.example.test/oauth/token",
+      revocation_endpoint: "https://relay.example.test/oauth/revoke",
       response_types_supported: ["code"],
       grant_types_supported: ["authorization_code", "refresh_token"],
       code_challenge_methods_supported: ["S256"],
       token_endpoint_auth_methods_supported: ["none"],
-      scopes_supported: ["bb"],
+      scopes_supported: ["pult"],
       client_id_metadata_document_supported: true,
       authorization_response_iss_parameter_supported: true,
     });
@@ -559,12 +559,12 @@ describe("authorization requests", () => {
     ["invalid_request", { code_challenge: null }],
     ["invalid_request", { code_challenge_method: "plain" }],
     ["invalid_target", { resource: null }],
-    ["invalid_target", { resource: "https://bob.getbb.app/mcp" }],
-    ["invalid_target", { resource: "https://nobody.getbb.app/mcp" }],
-    ["invalid_target", { resource: "https://alice.getbb.app/other" }],
-    ["invalid_target", { resource: "http://alice.getbb.app/mcp" }],
-    ["invalid_target", { resource: "https://alice.next.getbb.app/mcp" }],
-    ["invalid_target", { resource: "https://alice.other.getbb.app/mcp" }],
+    ["invalid_target", { resource: "https://bob.relay.example.test/mcp" }],
+    ["invalid_target", { resource: "https://nobody.relay.example.test/mcp" }],
+    ["invalid_target", { resource: "https://alice.relay.example.test/other" }],
+    ["invalid_target", { resource: "http://alice.relay.example.test/mcp" }],
+    ["invalid_target", { resource: "https://alice.next.relay.example.test/mcp" }],
+    ["invalid_target", { resource: "https://alice.other.relay.example.test/mcp" }],
     ["invalid_scope", { scope: "admin offline_access" }],
   ])("shows an error page naming %s for %o", async (error, over) => {
     for (const result of [
@@ -710,9 +710,9 @@ describe("authorization requests", () => {
     );
     expect(url.searchParams.get("tenant")).toBe("1");
     expect(url.searchParams.get("state")).toBe("st-1");
-    expect(url.searchParams.get("iss")).toBe("https://getbb.app");
+    expect(url.searchParams.get("iss")).toBe("https://relay.example.test");
     const code = url.searchParams.get("code") ?? "";
-    expect(code).toMatch(/^bbmcpc_[A-Za-z0-9_-]{43}$/u);
+    expect(code).toMatch(/^pultmcpc_[A-Za-z0-9_-]{43}$/u);
     const rows = await db.select().from(oauthCode);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
@@ -722,20 +722,20 @@ describe("authorization requests", () => {
       clientId: CLIENT_ID,
       redirectUri: REDIRECT_URI,
       resource: RESOURCE,
-      scope: "bb",
+      scope: "pult",
       codeChallenge: challenge,
     });
     expect(rows[0]?.expiresAt.getTime()).toBe(T0 + OAUTH_CODE_TTL_MS);
   });
 
-  it.each([["bb"], [null], [""], ["bb offline_access"]])(
-    "grants scope bb when the requested scope is %o",
+  it.each([["pult"], [null], [""], ["Pult offline_access"]])(
+    "grants scope Pult when the requested scope is %o",
     async (scope) => {
       const body = await tokens(
         await tokenRequest(codeBody(await authorize({ scope }))),
       );
-      expect(body.scope).toBe("bb");
-      expect((await grantRows())[0]?.scope).toBe("bb");
+      expect(body.scope).toBe("pult");
+      expect((await grantRows())[0]?.scope).toBe("pult");
     },
   );
 });
@@ -745,7 +745,7 @@ describe("token endpoint: authorization_code", () => {
     const body = await exchange();
     expect(body.token_type).toBe("Bearer");
     expect(body.expires_in).toBe(OAUTH_ACCESS_TOKEN_TTL_MS / 1000);
-    expect(body.refresh_token).toMatch(/^bbmcpr_[A-Za-z0-9_-]{43}$/u);
+    expect(body.refresh_token).toMatch(/^pultmcpr_[A-Za-z0-9_-]{43}$/u);
     const grant = (await grantRows())[0];
     expect(grant).toMatchObject({
       userId: "alice",
@@ -761,7 +761,7 @@ describe("token endpoint: authorization_code", () => {
       serverId: "srv-alice",
       grantId: grant?.id,
       resource: RESOURCE,
-      scope: "bb",
+      scope: "pult",
       clientName: "Claude",
       issuedAt: T0,
       expiresAt: T0 + OAUTH_ACCESS_TOKEN_TTL_MS,
@@ -793,7 +793,7 @@ describe("token endpoint: authorization_code", () => {
       "a different client_id",
       { client_id: "https://other.example/client.json" },
     ],
-    ["a different resource", { resource: "https://alice2.getbb.app/mcp" }],
+    ["a different resource", { resource: "https://alice2.relay.example.test/mcp" }],
   ])("rejects %s and burns the code", async (_label, over) => {
     const code = await authorize();
     await expectTokenError(
@@ -839,7 +839,7 @@ describe("token endpoint: authorization_code", () => {
   it("accepts an exchange that omits redirect_uri", async () => {
     const { redirect_uri: _omitted, ...body } = codeBody(await authorize());
     const issued = await tokens(await tokenRequest(body));
-    expect(issued.refresh_token).toMatch(/^bbmcpr_/u);
+    expect(issued.refresh_token).toMatch(/^pultmcpr_/u);
     expect(await grantRows()).toHaveLength(1);
   });
 
@@ -847,15 +847,15 @@ describe("token endpoint: authorization_code", () => {
     await tokens(
       await tokenRequest(
         codeBody(await authorize(), {
-          resource: "https://ALICE.getbb.app:443/mcp",
+          resource: "https://ALICE.relay.example.test:443/mcp",
         }),
       ),
     );
     for (const resource of [
       "not a url",
-      "https://alice.getbb.app/mcp?x=1",
-      "https://alice.getbb.app/mcp/",
-      "http://alice.getbb.app/mcp",
+      "https://alice.relay.example.test/mcp?x=1",
+      "https://alice.relay.example.test/mcp/",
+      "http://alice.relay.example.test/mcp",
     ]) {
       await expectTokenError(
         await tokenRequest(codeBody(await authorize(), { resource })),
@@ -869,7 +869,7 @@ describe("token endpoint: authorization_code", () => {
     await authorize();
     const before = await tupleVersions();
     await expectTokenError(
-      await tokenRequest(codeBody(`bbmcpc_${"A".repeat(43)}`)),
+      await tokenRequest(codeBody(`pultmcpc_${"A".repeat(43)}`)),
       "invalid_grant",
     );
     expect(await tupleVersions()).toEqual(before);
@@ -900,7 +900,7 @@ describe("token endpoint: authorization_code", () => {
     }
     const otherServer = await tokens(
       await tokenRequest(
-        codeBody(await authorize({ resource: "https://alice2.getbb.app/mcp" })),
+        codeBody(await authorize({ resource: "https://alice2.relay.example.test/mcp" })),
       ),
     );
     const live = (await grantRows()).filter(
@@ -939,8 +939,8 @@ describe("token endpoint: authorization_code", () => {
       serverId: "srv-bob",
       clientId: CLIENT_ID,
       clientName: "Claude",
-      resource: "https://bob.getbb.app/mcp",
-      scope: "bb",
+      resource: "https://bob.relay.example.test/mcp",
+      scope: "pult",
       createdAt: new Date(T0),
       revokedAt: new Date(T0),
     });
@@ -960,7 +960,7 @@ describe("token endpoint: refresh_token", () => {
     now += 5 * 60 * 1000;
     const second = await tokens(await refresh(first.refresh_token));
     expect(second.refresh_token).not.toBe(first.refresh_token);
-    expect(second.scope).toBe("bb");
+    expect(second.scope).toBe("pult");
     const claims = await verifyMcpAccessToken(
       second.access_token,
       ENV.BETTER_AUTH_SECRET,
@@ -968,7 +968,7 @@ describe("token endpoint: refresh_token", () => {
     );
     expect(claims).toMatchObject({
       grantId: (await grantRows())[0]?.id,
-      scope: "bb",
+      scope: "pult",
       issuedAt: now,
       expiresAt: now + OAUTH_ACCESS_TOKEN_TTL_MS,
     });
@@ -1031,7 +1031,7 @@ describe("token endpoint: refresh_token", () => {
     const second = await tokens(await refresh(first.refresh_token));
     const other = await exchange();
     const otherSecond = await tokens(await refresh(other.refresh_token));
-    expect(second.refresh_token).toMatch(/^bbmcpr_[A-Za-z0-9_-]{43}$/u);
+    expect(second.refresh_token).toMatch(/^pultmcpr_[A-Za-z0-9_-]{43}$/u);
     expect(second.refresh_token).not.toBe(first.refresh_token);
     expect(otherSecond.refresh_token).not.toBe(second.refresh_token);
   });
@@ -1040,13 +1040,13 @@ describe("token endpoint: refresh_token", () => {
     const first = await exchange();
     const second = await tokens(
       await refresh(first.refresh_token, CLIENT_ID, {
-        resource: "https://ALICE.getbb.app:443/mcp",
+        resource: "https://ALICE.relay.example.test:443/mcp",
       }),
     );
     for (const resource of [
       "not a url",
-      "https://alice2.getbb.app/mcp",
-      "https://alice.getbb.app/mcp?x=1",
+      "https://alice2.relay.example.test/mcp",
+      "https://alice.relay.example.test/mcp?x=1",
     ]) {
       await expectTokenError(
         await refresh(second.refresh_token, CLIENT_ID, { resource }),
@@ -1104,17 +1104,17 @@ describe("token endpoint: refresh_token", () => {
   it("rejects malformed codes and refresh tokens", async () => {
     await exchange();
     for (const malformed of [
-      "bbmcpr_",
-      "bbmcpr_short",
-      `bbmcpr_${"a".repeat(44)}`,
-      `bbmcpr_${"a".repeat(42)}!`,
+      "pultmcpr_",
+      "pultmcpr_short",
+      `pultmcpr_${"a".repeat(44)}`,
+      `pultmcpr_${"a".repeat(42)}!`,
       "a".repeat(50),
     ]) {
       await expectTokenError(await refresh(malformed), "invalid_grant");
       expect((await revokeRequest(malformed)).status).toBe(200);
     }
     await expectTokenError(
-      await tokenRequest(codeBody("bbmcpc_not-a-real-code")),
+      await tokenRequest(codeBody("pultmcpc_not-a-real-code")),
       "invalid_grant",
     );
     expect((await grantRows())[0]?.revokedAt).toBeNull();
@@ -1122,7 +1122,7 @@ describe("token endpoint: refresh_token", () => {
 
   it("rejects unknown, expired and wrong-client refresh tokens", async () => {
     const first = await exchange();
-    await expectTokenError(await refresh("bbmcpr_unknown"), "invalid_grant");
+    await expectTokenError(await refresh("pultmcpr_unknown"), "invalid_grant");
     await expectTokenError(
       await refresh(first.refresh_token, "https://other.example/client.json"),
       "invalid_grant",
@@ -1184,7 +1184,7 @@ describe("revocation endpoint", () => {
   it("answers 200 and revokes nothing for unknown or expired tokens", async () => {
     const first = await exchange();
     expect((await revokeRequest("garbage")).status).toBe(200);
-    expect((await revokeRequest("bbmcpr_unknown")).status).toBe(200);
+    expect((await revokeRequest("pultmcpr_unknown")).status).toBe(200);
     now = T0 + OAUTH_ACCESS_TOKEN_TTL_MS;
     expect((await revokeRequest(first.access_token)).status).toBe(200);
     expect((await grantRows())[0]?.revokedAt).toBeNull();
@@ -1197,7 +1197,7 @@ describe("grant management", () => {
     now += 1000;
     await tokens(
       await tokenRequest(
-        codeBody(await authorize({ resource: "https://alice2.getbb.app/mcp" })),
+        codeBody(await authorize({ resource: "https://alice2.relay.example.test/mcp" })),
       ),
     );
     const grants = await listOAuthGrantsForUser(db, "alice");
@@ -1207,7 +1207,7 @@ describe("grant management", () => {
         clientName: "Claude",
         serverId: "srv-alice-2",
         serverHandle: "alice2",
-        scope: "bb",
+        scope: "pult",
         createdAt: T0 + 1000,
         lastUsedAt: null,
       },
@@ -1219,35 +1219,35 @@ describe("grant management", () => {
   it("scopes the credential API to that credential's server", async () => {
     await exchange();
     const grantId = (await grantRows())[0]?.id ?? "";
-    expect(await listOAuthGrantsForCredential(db, "bbcred_wrong")).toEqual({
+    expect(await listOAuthGrantsForCredential(db, "pultcred_wrong")).toEqual({
       status: 401,
       body: { error: "unauthorized" },
     });
-    expect(await listOAuthGrantsForCredential(db, "bbcred_two")).toEqual({
+    expect(await listOAuthGrantsForCredential(db, "pultcred_two")).toEqual({
       status: 200,
       body: { grants: [] },
     });
     expect(
-      await listOAuthGrantsForCredential(db, "bbcred_alice"),
+      await listOAuthGrantsForCredential(db, "pultcred_alice"),
     ).toMatchObject({
       status: 200,
       body: { grants: [{ id: grantId, serverHandle: "alice" }] },
     });
 
     expect(
-      await revokeOAuthGrantForCredential(db, "bbcred_wrong", { grantId }),
+      await revokeOAuthGrantForCredential(db, "pultcred_wrong", { grantId }),
     ).toMatchObject({ status: 401 });
     expect(
-      await revokeOAuthGrantForCredential(db, "bbcred_alice", { grantId: 7 }),
+      await revokeOAuthGrantForCredential(db, "pultcred_alice", { grantId: 7 }),
     ).toMatchObject({ status: 400 });
     expect(
-      await revokeOAuthGrantForCredential(db, "bbcred_two", { grantId }),
+      await revokeOAuthGrantForCredential(db, "pultcred_two", { grantId }),
     ).toEqual({ status: 200, body: { revoked: false } });
     expect((await grantRows())[0]?.revokedAt).toBeNull();
     expect(
       await revokeOAuthGrantForCredential(
         db,
-        "bbcred_alice",
+        "pultcred_alice",
         { grantId },
         { now: () => now },
       ),

@@ -58,7 +58,7 @@ function launchdPlist(args: { dataDir: string; serverUrl: string }): string {
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>Label</key><string>app.getbb.host-daemon.old-server-me</string>
+  <key>Label</key><string>dev.pult.host-daemon.old-server-me</string>
   <key>ProgramArguments</key>
   <array>
     <string>/usr/local/bin/node</string>
@@ -94,11 +94,11 @@ describe("findServiceDefinition", () => {
     const unitDir = join(homeDir, ".config", "systemd", "user");
     await mkdir(unitDir, { recursive: true });
     await writeFile(
-      join(unitDir, "bb-host-daemon-another-me.service"),
+      join(unitDir, "pult-host-daemon-another-me.service"),
       systemdUnit({ dataDir: otherDataDir, serverUrl: "http://other:38886" }),
     );
     await writeFile(
-      join(unitDir, "bb-host-daemon-old-server-me.service"),
+      join(unitDir, "pult-host-daemon-old-server-me.service"),
       systemdUnit({ dataDir, serverUrl: "http://old-server.local:38886" }),
     );
     await writeFile(
@@ -115,8 +115,8 @@ describe("findServiceDefinition", () => {
 
     expect(definition).toMatchObject({
       manager: "systemd-user",
-      path: join(unitDir, "bb-host-daemon-old-server-me.service"),
-      unitName: "bb-host-daemon-old-server-me.service",
+      path: join(unitDir, "pult-host-daemon-old-server-me.service"),
+      unitName: "pult-host-daemon-old-server-me.service",
       programArguments: [
         "/opt/node 22/bin/node",
         "/home/me/.pult-machines/npm/bin/pult-app",
@@ -139,7 +139,7 @@ describe("findServiceDefinition", () => {
     const dataDir = join(homeDir, "data");
     await mkdir(join(dataDir, "systemd"), { recursive: true });
     await writeFile(
-      join(dataDir, "systemd", "bb-host-daemon-root.service"),
+      join(dataDir, "systemd", "pult-host-daemon-root.service"),
       systemdUnit({ dataDir, serverUrl: "http://old:38886" }),
     );
 
@@ -151,7 +151,7 @@ describe("findServiceDefinition", () => {
     });
 
     expect(definition?.manager).toBe("systemd-system");
-    expect(definition?.unitName).toBe("bb-host-daemon-root.service");
+    expect(definition?.unitName).toBe("pult-host-daemon-root.service");
   });
 
   it("finds the launch agent on macOS and decodes XML escapes", async () => {
@@ -161,7 +161,7 @@ describe("findServiceDefinition", () => {
     const agentsDir = join(homeDir, "Library", "LaunchAgents");
     await mkdir(agentsDir, { recursive: true });
     await writeFile(
-      join(agentsDir, "app.getbb.host-daemon.old-server-me.plist"),
+      join(agentsDir, "dev.pult.host-daemon.old-server-me.plist"),
       launchdPlist({
         dataDir: dataDir.replace("&", "&amp;"),
         serverUrl: "https://old.example.test/?a=1&amp;b=2",
@@ -177,7 +177,7 @@ describe("findServiceDefinition", () => {
 
     expect(definition).toMatchObject({
       manager: "launchd",
-      unitName: "app.getbb.host-daemon.old-server-me",
+      unitName: "dev.pult.host-daemon.old-server-me",
       environment: { PULT_DATA_DIR: dataDir },
     });
     expect(definition?.programArguments.at(-1)).toBe(
@@ -192,7 +192,7 @@ describe("findServiceDefinition", () => {
     await mkdir(unitDir, { recursive: true });
     await mkdir(dataDir, { recursive: true });
     await writeFile(
-      join(unitDir, "bb-host-daemon-x.service"),
+      join(unitDir, "pult-host-daemon-x.service"),
       systemdUnit({ dataDir, serverUrl: "http://old:38886" }),
     );
 
@@ -214,7 +214,7 @@ describe("service definition rewrites", () => {
     await mkdir(dataDir, { recursive: true });
     const unitDir = join(homeDir, ".config", "systemd", "user");
     await mkdir(unitDir, { recursive: true });
-    const unitPath = join(unitDir, "bb-host-daemon-x.service");
+    const unitPath = join(unitDir, "pult-host-daemon-x.service");
     await writeFile(
       unitPath,
       systemdUnit({
@@ -253,7 +253,7 @@ describe("service definition rewrites", () => {
     if (process.platform !== "win32") {
       expect((await stat(unitPath)).mode & 0o777).toBe(0o644);
     }
-    const reparsed = parseSystemdUnit(content, "bb-host-daemon-x.service");
+    const reparsed = parseSystemdUnit(content, "pult-host-daemon-x.service");
     expect(reparsed?.programArguments.at(-1)).toBe("https://new.example.test");
     expect(reparsed?.environment.PULT_DATA_DIR).toBe(dataDir);
   });
@@ -266,7 +266,7 @@ describe("service definition rewrites", () => {
     await mkdir(agentsDir, { recursive: true });
     const plistPath = join(
       agentsDir,
-      "app.getbb.host-daemon.old-server-me.plist",
+      "dev.pult.host-daemon.old-server-me.plist",
     );
     await writeFile(
       plistPath,
@@ -297,7 +297,7 @@ describe("service definition rewrites", () => {
 
     const reparsed = parseLaunchdPlist(await readFile(plistPath, "utf8"));
     expect(reparsed).toEqual({
-      unitName: "app.getbb.host-daemon.old-server-me",
+      unitName: "dev.pult.host-daemon.old-server-me",
       programArguments: [
         "/usr/local/bin/node",
         "/Users/me/.pult-machines/npm/bin/pult-app",
@@ -330,7 +330,7 @@ describe("service definition rewrites", () => {
     await mkdir(agentsDir, { recursive: true });
     const plistPath = join(
       agentsDir,
-      "app.getbb.host-daemon.old-server-me.plist",
+      "dev.pult.host-daemon.old-server-me.plist",
     );
     await writeFile(
       plistPath,

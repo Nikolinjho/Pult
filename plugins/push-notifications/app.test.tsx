@@ -213,7 +213,7 @@ describe("Настройки уведомлений устройства", () =>
   });
 });
 
-const { experimental_useAppPanel, useBbNavigate, useSdk } =
+const { experimental_useAppPanel, usePultNavigate, useSdk } =
   await import("@pult/plugin-sdk/app");
 const { notificationsThreadAction } = await import("./notificationsAction.js");
 
@@ -251,7 +251,7 @@ function Probe({
 }) {
   const data = notificationsThreadAction.useData!({ threadIds });
   const sdk = useSdk();
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const panel = experimental_useAppPanel();
   useLayoutEffect(() => {
     onItem(

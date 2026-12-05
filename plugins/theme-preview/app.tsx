@@ -1,6 +1,6 @@
 import {
   definePluginApp,
-  useBbNavigate,
+  usePultNavigate,
   useRealtime,
   useRpc,
 } from "@pult/plugin-sdk/app";
@@ -3381,7 +3381,7 @@ function useColorMode(): [Mode, (next: Mode) => void] {
 function PreviewPage({ subPath }: { subPath: string }) {
   const rpc = useRpc<typeof rpcContract>();
   const [mode, setMode] = useColorMode();
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const headerRef = useRef<HTMLDivElement | null>(null);
   const [headerHeight, setHeaderHeight] = useState(0);

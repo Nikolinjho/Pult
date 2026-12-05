@@ -75,7 +75,7 @@ const REPOS: readonly OnboardingRepo[] = [
     name: "pult",
     path: "/Users/sawyer/projects/pult",
     lastActive: "12m ago",
-    remote: "get-bb/bb",
+    remote: "acme/widgets",
     added: false,
   },
   {
@@ -621,7 +621,7 @@ export function Devices() {
             connectSection={null}
             addMachinePanel={
               adding ? (
-                <FakeTerminal command="curl -fsSL https://getbb.app/install | sh" />
+                <FakeTerminal command="curl -fsSL https://relay.example.test/install | sh" />
               ) : null
             }
             onAddMachine={() => setAdding(true)}

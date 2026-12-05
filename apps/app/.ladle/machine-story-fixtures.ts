@@ -13,12 +13,12 @@ export const CONNECT_UNPAIRED: ServerAccessStatus = {
   providers: [
     {
       id: "connect",
-      displayName: "Pult connect",
-      description: "Use a private getbb.app address.",
+      displayName: "Cloud relay",
+      description: "Use a private relay.example.test address.",
       pluginId: "connect",
       availability: {
         status: "setup-required",
-        message: "Pair with Pult connect",
+        message: "Pair with cloud relay",
       },
     },
     {

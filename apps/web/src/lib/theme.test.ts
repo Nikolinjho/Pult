@@ -1,12 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { THEME_INIT } from "./theme";
-
-const landingCss = readFileSync(
-  new URL("../landing/landing.css", import.meta.url),
-  "utf8",
-);
 
 function runThemeInit(osDark: boolean): Set<string> {
   const classes = new Set<string>();
@@ -27,6 +21,5 @@ describe("THEME_INIT", () => {
     expect(runThemeInit(true)).toEqual(new Set(["dark"]));
     expect(runThemeInit(false)).toEqual(new Set());
     expect(THEME_INIT).not.toContain("localStorage");
-    expect(landingCss).toMatch(/\n\.dark \{\n  color-scheme: dark;\n  --bg: /u);
   });
 });

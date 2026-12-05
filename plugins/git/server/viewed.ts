@@ -1,7 +1,7 @@
 import {
-  experimental_BbHttpError,
+  experimental_PultHttpError,
   experimental_PluginRpcRefusal,
-  type BbPluginApi,
+  type PultPluginApi,
 } from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
@@ -67,7 +67,7 @@ function targetKey(target: WorkspaceDiffTarget): string {
 }
 
 export function createGitViewed(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   changed: (environmentId: string) => void,
 ): GitViewed {
   const db = pult.storage.database();
@@ -102,7 +102,7 @@ export function createGitViewed(
       await pult.sdk.environments.get({ environmentId });
       return true;
     } catch (error) {
-      if (error instanceof experimental_BbHttpError && error.status === 404) {
+      if (error instanceof experimental_PultHttpError && error.status === 404) {
         return false;
       }
       throw error;

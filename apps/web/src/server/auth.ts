@@ -20,7 +20,7 @@ export function createAuth(env: Env) {
     appUrl.port ? `:${appUrl.port}` : ""
   }`;
   return betterAuth({
-    appName: "bb connect",
+    appName: "Cloud relay",
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.APP_URL,
     trustedOrigins: [env.APP_URL, subdomainOrigin],

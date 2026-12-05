@@ -232,7 +232,7 @@ describe("imported server boot", () => {
     }
   });
 
-  it("leaves machineServerUrl alone for Pult connect moves when Pult account holds the pairing", async () => {
+  it("leaves machineServerUrl alone for cloud relay moves when Pult account holds the pairing", async () => {
     const { dataDir, db } = await openImportedDataDir();
     try {
       setPluginKvValue(
@@ -240,15 +240,15 @@ describe("imported server boot", () => {
         "pult-account",
         "credential",
         JSON.stringify({
-          baseUrl: "https://getbb.test",
-          serverUrl: "https://laptop.getbb.test",
+          baseUrl: "https://relay.test",
+          serverUrl: "https://laptop.relay.test",
           serverId: "srv_1",
-          credential: "bbcred_secret",
+          credential: "pultcred_secret",
         }),
       );
       await writeServerImportFile(
         dataDir,
-        moveMarker({ serverUrl: "https://laptop.getbb.test/" }),
+        moveMarker({ serverUrl: "https://laptop.relay.test/" }),
       );
 
       await applyServerImportAtBoot({
@@ -264,7 +264,7 @@ describe("imported server boot", () => {
     }
   });
 
-  it("leaves machineServerUrl alone for Pult connect moves", async () => {
+  it("leaves machineServerUrl alone for cloud relay moves", async () => {
     const { dataDir, db } = await openImportedDataDir();
     try {
       setPluginKvValue(
@@ -272,14 +272,14 @@ describe("imported server boot", () => {
         "connect",
         "credential",
         JSON.stringify({
-          serverUrl: "https://laptop.getbb.test",
+          serverUrl: "https://laptop.relay.test",
           handle: "laptop",
           credential: "bbcs_secret",
         }),
       );
       await writeServerImportFile(
         dataDir,
-        moveMarker({ serverUrl: "https://laptop.getbb.test/" }),
+        moveMarker({ serverUrl: "https://laptop.relay.test/" }),
       );
 
       await applyServerImportAtBoot({

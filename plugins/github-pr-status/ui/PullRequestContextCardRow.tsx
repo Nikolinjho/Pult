@@ -1,7 +1,7 @@
 import {
   experimental_copyToClipboard as copyToClipboard,
   experimental_ThreadContextCardRow as ThreadContextCardRow,
-  useBbNavigate,
+  usePultNavigate,
   useSettings,
   type ExperimentalThreadContextCardProps,
 } from "@pult/plugin-sdk/app";
@@ -180,7 +180,7 @@ function PullRequestRow({
   environmentId: string;
   pullRequest: PullRequest;
 }) {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const actions = usePullRequestActions(environmentId);
   return (
     <PullRequestContextCardRowView

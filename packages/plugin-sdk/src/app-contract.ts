@@ -150,7 +150,7 @@ export interface PluginNavPanelProps {
    * `/plugins/notes/notes/work/my%20ideas.md` renders the panel with
    * `subPath: "work/my%20ideas.md"`. Decode each segment with
    * `decodeURIComponent` before using it. Navigate within the panel via
-   * `useBbNavigate().toPluginPanel(path, { subPath })`, which takes
+   * `usePultNavigate().toPluginPanel(path, { subPath })`, which takes
    * unencoded segments and encodes them — browser back/forward then walks
    * panel-internal history.
    */
@@ -1149,7 +1149,7 @@ export interface PluginNavPanelRegistration {
    * When true, the panel gets no navigation entry (sidebar, rail, More and
    * the navigation arrangement) and no command palette entry. Its route
    * `/plugins/<pluginId>/<path>/*` still renders with its title bar, right
-   * panel and splits; open it with `useBbNavigate().toPluginPanel(path)`.
+   * panel and splits; open it with `usePultNavigate().toPluginPanel(path)`.
    * Experimental: see docs/api_to_audit.md.
    */
   experimental_hideFromNavigation?: boolean;
@@ -1738,7 +1738,7 @@ export type ExperimentalSaveFileRequest =
 export type ExperimentalSaveFileOutcome = "started" | "failed";
 
 /**
- * The `threads` area of {@link PluginBrowserBbSdk}: Pult's public thread API
+ * The `threads` area of {@link PluginBrowserPultSdk}: Pult's public thread API
  * with the calling plugin's identity filled in. `spawn` and `fork` stamp
  * `origin: "plugin"` and `originPluginId` unless the call names another
  * origin, and the plugin-metadata calls default `pluginId`. The same
@@ -1773,7 +1773,7 @@ export type PluginBoundThreadsArea = Omit<
  * the app origin, so every call runs with the user's own authority; there
  * is no narrower plugin scope.
  */
-export type PluginBrowserBbSdk = Omit<PultSdkAreas, "threads"> & {
+export type PluginBrowserPultSdk = Omit<PultSdkAreas, "threads"> & {
   threads: PluginBoundThreadsArea;
 };
 
@@ -1930,7 +1930,7 @@ export interface PluginSidebarThreadShortcut {
  *
  * @internal Superseded by `app.slots.experimental_threadAction` and
  * `experimental_ThreadActionsMenu`, `useSdk().threads` for data writes, and
- * `useBbNavigate().toThread` / `toCompose` for navigation; kept for plugins
+ * `usePultNavigate().toThread` / `toCompose` for navigation; kept for plugins
  * built against older SDKs.
  */
 export interface PluginSidebarThreadActions {
@@ -3775,12 +3775,12 @@ export interface ExperimentalThreadRequests {
  */
 export interface ExperimentalPluginActionContext {
   /** The registering plugin's `useSdk()` client. */
-  sdk: PluginBrowserBbSdk;
+  sdk: PluginBrowserPultSdk;
   /**
-   * The registering plugin's `useBbNavigate()`, bound to the surface that
+   * The registering plugin's `usePultNavigate()`, bound to the surface that
    * invoked the callback, so terminals, files and links open there.
    */
-  navigate: BbNavigate;
+  navigate: PultNavigate;
   /** The side panel of the surface that invoked the callback. */
   panel: ExperimentalPanelController;
   /**
@@ -5658,7 +5658,7 @@ export interface ExperimentalPanelTabIconProps {
   tabKey: string;
 }
 
-/** A plugin nav panel page; see {@link BbContext.experimental_pluginPanel}. */
+/** A plugin nav panel page; see {@link PultContext.experimental_pluginPanel}. */
 export interface ExperimentalPluginPanelPage {
   pluginId: string;
   /** The panel's registered `path`. */
@@ -5668,7 +5668,7 @@ export interface ExperimentalPluginPanelPage {
 }
 
 /** Current app selection, derived from the route. */
-export interface BbContext {
+export interface PultContext {
   projectId: string | null;
   threadId: string | null;
   /**
@@ -5678,7 +5678,7 @@ export interface BbContext {
   experimental_pluginPanel: ExperimentalPluginPanelPage | null;
 }
 
-export interface BbNavigate {
+export interface PultNavigate {
   /**
    * Open a thread. `split: true` applies Pult's split placement rules (a right
    * split by default, focus when already open, replace at the pane cap) and
@@ -5904,7 +5904,7 @@ export interface ExperimentalServers {
   switchTo(id: string): void;
   /** Open the client's own add-server screen: Pult Desktop's Add Server dialog or the mobile app's Add server screen. Null when the client has none, such as an app from before this API. */
   addServer: (() => void) | null;
-  /** Set while Pult Desktop can't list the user's account servers until they sign in to Pult Connect. `label` is the desktop's own wording, also used in its Server menu; `start()` opens the sign-in window. Always null on the mobile app. */
+  /** Set while Pult Desktop can't list the user's account servers until they sign in to cloud relay. `label` is the desktop's own wording, also used in its Server menu; `start()` opens the sign-in window. Always null on the mobile app. */
   accountSignIn: { label: string; start(): void } | null;
 }
 
@@ -6013,7 +6013,7 @@ export interface PluginSdkApp {
    * use. Experimental: see docs/api_to_audit.md.
    */
   experimental_useThreadExtensionState(threadId: string, kind: string): unknown;
-  useBbContext(): BbContext;
+  usePultContext(): PultContext;
   /**
    * The id of the plugin that owns the calling component: the same id
    * `pult.pluginId` reports on the server, derived from the package name. Key
@@ -6030,9 +6030,9 @@ export interface PluginSdkApp {
    * and handlers never run. Experimental: see docs/api_to_audit.md.
    */
   experimental_useQuestionFormHost(): ExperimentalQuestionFormHost;
-  useBbNavigate(): BbNavigate;
+  usePultNavigate(): PultNavigate;
   /**
-   * Whether `useBbNavigate().experimental_openFileExternally` can open this
+   * Whether `usePultNavigate().experimental_openFileExternally` can open this
    * target now: it resolves to a path on its host (a ready environment, a
    * host, or thread storage) and this client has an external file target for
    * that host. False while either is loading; the component re-renders when
@@ -6135,7 +6135,7 @@ export interface PluginSdkApp {
    * @internal Superseded by `experimental_useThreadActions`, the thread
    * action components, `experimental_useThreadRequests()` for archive and
    * delete, `useSdk().threads` for pin, read and rename, and
-   * `useBbNavigate()`; kept for plugins built against older SDKs.
+   * `usePultNavigate()`; kept for plugins built against older SDKs.
    */
   experimental_useSidebarThreadActions(): PluginSidebarThreadActions;
   /**
@@ -6354,7 +6354,7 @@ export interface PluginSdkApp {
   useEnvironmentProviders(): PluginEnvironmentProvidersState;
   /**
    * Pult's public API client bound to this plugin (see
-   * {@link PluginBrowserBbSdk}). The first choice for reading and mutating
+   * {@link PluginBrowserPultSdk}). The first choice for reading and mutating
    * Pult state from a frontend: creating or renaming thread sections, moving a
    * thread into one, pinning, unarchiving, spawning a thread. The host's own
    * caches refresh over realtime, so a mutation made here shows up in Pult's
@@ -6367,13 +6367,13 @@ export interface PluginSdkApp {
    * together. Unarchive, environment-group archive, project/machine/environment
    * renames, and project/section removal are also optimistic and roll back on
    * failure. Created sections enter the cache when the server assigns their id.
-   * Navigation belongs to `useBbNavigate()`; archive and delete
+   * Navigation belongs to `usePultNavigate()`; archive and delete
    * confirmation to the thread action menus.
    *
    * The client is stable for the plugin's lifetime, so it is safe in effect
    * and callback dependency lists.
    */
-  useSdk(): PluginBrowserBbSdk;
+  useSdk(): PluginBrowserPultSdk;
   /**
    * The provider directory (see {@link PluginProvidersState}). Reads the
    * host's own cached provider roster, so a plugin that shows a thread's

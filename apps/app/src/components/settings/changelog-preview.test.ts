@@ -89,7 +89,7 @@ describe("parseChangelog", () => {
 This release introduces multi-machine workflows.
 It also adds more ways to customize Pult.
 
-- Pult Connect lets you securely access Pult from other devices
+- Cloud relay lets you securely access Pult from other devices
   and share previews from any enrolled machine.
 `);
 
@@ -101,7 +101,7 @@ It also adds more ways to customize Pult.
       {
         kind: "list",
         items: [
-          "Pult Connect lets you securely access Pult from other devices and share previews from any enrolled machine.",
+          "Cloud relay lets you securely access Pult from other devices and share previews from any enrolled machine.",
         ],
       },
     ]);

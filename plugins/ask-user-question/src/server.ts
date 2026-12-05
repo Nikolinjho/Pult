@@ -1,5 +1,5 @@
 import type {
-  BbPluginApi,
+  PultPluginApi,
   PluginAgentToolResult,
   PluginInteractionCancelReason,
 } from "@pult/plugin-sdk";
@@ -60,7 +60,7 @@ function errorResult(message: string): PluginAgentToolResult {
   return { content: [{ type: "text", text: message }], isError: true };
 }
 
-export default function plugin(pult: BbPluginApi) {
+export default function plugin(pult: PultPluginApi) {
   const settings = pult.settings.define({
     questionTimeout: {
       type: "select",

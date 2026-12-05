@@ -1,6 +1,6 @@
 # @pult/mobile
 
-Native iOS/Android client for bb (Expo SDK 58, React Native 0.88, Expo
+Native iOS/Android client for Pult (Expo SDK 58, React Native 0.88, Expo
 Router, NativeWind v5).
 
 Status: a native shell around the web interface (#2515). `app/webview.tsx`
@@ -8,7 +8,7 @@ loads the active server's web app in `react-native-webview` and talks to it
 over `@pult/mobile-bridge` (handshake, haptics, app-icon badge, share, open
 external links, open native screens, save files on iOS). Threads, projects, plugins and server
 settings run in the page. The native screens cover what the page cannot
-own: first-run pairing (Direct URL and bb connect QR / code enrollment),
+own: first-run pairing (Direct URL and cloud relay QR / code enrollment),
 saved servers, This device settings (appearance, haptics, notifications,
 reload the page, clear website data), push registration and notification
 taps, deep links, quick actions, share intents and the connection banner.
@@ -32,15 +32,15 @@ app/                     Expo Router routes (thin: each file re-exports a screen
                          PushNotificationsHost, Toaster
   index.tsx              redirects to Add server (no profiles) or the shell
   webview.tsx            the WebView shell (`?profileId=&path=`)
-  connect/index.tsx      bb connect enrollment (QR / code) — also the re-pair
-                         target (`?profileId=`) and the `bb://connect?code=…` link
+  connect/index.tsx      pult connect enrollment (QR / code) — also the re-pair
+                         target (`?profileId=`) and the `pult://connect?code=…` link
   settings/              device (This device), appearance, notifications,
-                         servers/index (saved servers), servers/add (bb connect
+                         servers/index (saved servers), servers/add (pult connect
                          entry + Direct URL form)
-  dev/webview-spike.tsx  Phase 0 WebView diagnostics (dev / EXPO_PUBLIC_BB_E2E=1
+  dev/webview-spike.tsx  Phase 0 WebView diagnostics (dev / EXPO_PUBLIC_PULT_E2E=1
                          only: release bundles redirect home)
-  e2e/reset.tsx          bb://e2e/reset — wipes local state (dev / EXPO_PUBLIC_BB_E2E=1)
-  +native-intent.tsx     redirectSystemPath: every incoming URL (bb:// scheme,
+  e2e/reset.tsx          pult://e2e/reset — wipes local state (dev / EXPO_PUBLIC_PULT_E2E=1)
+  +native-intent.tsx     redirectSystemPath: every incoming URL (pult:// scheme,
                          universal links, dev-client URLs) → src/lib/shell link
                          resolution → profile switch + shell route / add-server prompt
   +not-found.tsx         unknown native route fallback
@@ -74,7 +74,7 @@ src/
     realtime/            WebSocketManager-shaped realtime on RN WebSocket
     sdk/                 createMobileSdk (@pult/sdk/browser + app-surface header),
                          per-profile client registry
-    session/             bb connect desktop-session cookie scheduler
+    session/             pult connect desktop-session cookie scheduler
     share/               inbound share intent → shell composer seed
     shell/               shell URL and navigation rules, screen state, last-path
                          preferences, share payloads, link resolution, shell
@@ -101,15 +101,15 @@ e2e/flows/               Maestro shell flows: shell-launch, shell-deep-link,
                          shell-send, shell-unreachable-server, shell-connect
 e2e/subflows/            shared steps (launch-app.yaml: cold start through the
                          dev client + Metro, or `launchApp` of the embedded
-                         Release bundle with `-e BB_E2E_EMBEDDED_BUNDLE=1`;
+                         Release bundle with `-e PULT_E2E_EMBEDDED_BUNDLE=1`;
                          pair-direct-server.yaml: add the harness server and
-                         wait for the shell; open-bb-link.yaml /
+                         wait for the shell; open-pult-link.yaml /
                          clear-open-confirmation.yaml: accept or cancel the
-                         native `bb://` confirmation), called with
+                         native `pult://` confirmation), called with
                          `runFlow: ../subflows/<name>.yaml`
 e2e/scripts/             ci-run-flows.sh (the CI flow set against a Release
                          build; see "CI"), connect-stub-control.js (drives the
-                         bb connect stub), pick-simulator.mjs (newest iPhone
+                         pult connect stub), pick-simulator.mjs (newest iPhone
                          17 Pro/17/16 Pro runtime)
 eas.json                 EAS Build profiles (development / development-device /
                          preview / production); see "Release"
@@ -130,15 +130,15 @@ debugging enabled.
 
 ### Android local APK and verification
 
-For development threads, build the standalone **bb dev** app from the repo root:
+For development threads, build the standalone **Pult dev** app from the repo root:
 
 ```bash
 pnpm mobile:apk:dev
-adb install -r apps/mobile/build-output/bb-dev.apk
+adb install -r apps/mobile/build-output/pult-dev.apk
 ```
 
-The APK is `apps/mobile/build-output/bb-dev.apk`. It has an orange bb launcher
-icon, favicon, and splash logo, the name **bb dev**, and package `app.getbb.mobile.dev`, so it
+The APK is `apps/mobile/build-output/pult-dev.apk`. It has an orange Pult launcher
+icon, favicon, and splash logo, the name **Pult dev**, and package `app.getbb.mobile.dev`, so it
 installs alongside the regular app with separate saved servers and data. It
 embeds the Release JS bundle and runs without Metro, EAS, Firebase, or production
 signing credentials. Pair it with the development server through Add server or
@@ -165,7 +165,7 @@ is running, then retry.
 When a thread is asked to build a dev APK, use this command, wait for successful
 completion, and provide a clickable link to the resulting APK. Record the
 source commit and any uncommitted changes. For a durable per-thread copy, copy
-the APK into `$BB_THREAD_STORAGE` and link that absolute path. Do not publish it
+the APK into `$PULT_THREAD_STORAGE` and link that absolute path. Do not publish it
 to the public `android-testing` release. Builds use the generated debug signing
 key; Android updates require the same key as the installed dev app.
 
@@ -173,7 +173,7 @@ The existing local build retains the regular app identity for smoke tests:
 
 ```bash
 pnpm exec turbo run build:android:local --filter=@pult/mobile
-adb install -r apps/mobile/build-output/bb-android-local.apk
+adb install -r apps/mobile/build-output/pult-android-local.apk
 ```
 
 This builds an ARM64 APK with an embedded Release JS bundle and the generated
@@ -190,7 +190,7 @@ Run `pnpm exec turbo run e2e:android --filter=@pult/mobile` with only the intend
 Android emulator/device connected. The smoke flow clears this app's local data,
 pairs the fixture, sends a message, checks Android back navigation, relaunches,
 and opens native device settings. Use a normal embedded build, not
-`EXPO_PUBLIC_BB_E2E=1`, so the relaunch step can verify saved profiles.
+`EXPO_PUBLIC_PULT_E2E=1`, so the relaunch step can verify saved profiles.
 
 `e2e/android/keyboard.yaml` uses the same backend and checks repeated keyboard
 opening, Back dismissal, draft retention, and sending after dismissal. Run it
@@ -213,7 +213,7 @@ unchanged. Recheck this patch when upgrading WebView or changing keyboard
 ownership; see [Android's inset handling guidance](https://developer.android.com/develop/ui/views/layout/webapps/understand-window-insets).
 
 `e2e/android/connect.yaml` additionally needs the local TLS connect stub started
-with `BB_MOBILE_E2E_COOKIE_DOMAIN=stub.localhost`, a
+with `PULT_MOBILE_E2E_COOKIE_DOMAIN=stub.localhost`, a
 trusted fixture CA and DNS for `stub.localhost`/`other.localhost` on the test
 emulator, and `adb reverse tcp:42998 tcp:42998`. It resets the stub and checks
 invalid codes, pairing, WebView cookie authentication, relaunch and session
@@ -255,7 +255,7 @@ Local EAS Submit reads the gitignored `google-play-service-account.json` in
 `apps/mobile`. Register the **Play app-signing certificate**, not only the
 upload certificate, in `ASSETLINKS_SHA256_FINGERPRINTS` on the apex and connect
 gate. Verify real HTTPS app links after installing the Play-signed build.
-The native `bb://` scheme works without those certificates.
+The native `pult://` scheme works without those certificates.
 
 Pending credentials do not establish push delivery or verified HTTPS app-link
 coverage. Test those separately once Firebase/signing are configured.
@@ -274,22 +274,22 @@ coverage. Test those separately once Firebase/signing are configured.
 pnpm install                                   # applies patches/react-native-webview@14.0.1.patch
 cd apps/mobile
 pnpm ios                                       # prebuild + build the dev-client, opens the simulator
-EXPO_PUBLIC_BB_SERVER_URL=http://127.0.0.1:<port> pnpm dev   # Metro (dev-client)
+EXPO_PUBLIC_PULT_SERVER_URL=http://127.0.0.1:<port> pnpm dev   # Metro (dev-client)
 ```
 
 The iOS Simulator shares the Mac loopback, so `pnpm dev` (repo root) or
 `pnpm dev` gives a server URL that works as-is. Physical
-phones need a Tailscale Serve URL, bb connect, or a temporary
-`BB_SERVER_BIND_HOST=0.0.0.0`.
+phones need a Tailscale Serve URL, cloud relay, or a temporary
+`PULT_SERVER_BIND_HOST=0.0.0.0`.
 
 ## E2E (Maestro)
 
 ```bash
 # terminal 1: deterministic backend (fake provider, fixed port 41999) serving the built web app
 pnpm exec turbo run build --filter=@pult/app
-BB_MOBILE_E2E_SERVE_APP=1 pnpm --filter @pult/integration-tests e2e:mobile-backend
-# terminal 2: Metro (EXPO_PUBLIC_BB_E2E=1 wipes profiles/preferences on every launch)
-cd apps/mobile && EXPO_PUBLIC_BB_SERVER_URL=http://127.0.0.1:41999 EXPO_PUBLIC_BB_E2E=1 pnpm dev --port 8082
+PULT_MOBILE_E2E_SERVE_APP=1 pnpm --filter @pult/integration-tests e2e:mobile-backend
+# terminal 2: Metro (EXPO_PUBLIC_PULT_E2E=1 wipes profiles/preferences on every launch)
+cd apps/mobile && EXPO_PUBLIC_PULT_SERVER_URL=http://127.0.0.1:41999 EXPO_PUBLIC_PULT_E2E=1 pnpm dev --port 8082
 # terminal 3: flows
 cd apps/mobile && pnpm e2e:ios
 ```
@@ -301,43 +301,43 @@ The deterministic backend marks web onboarding complete before seeding threads,
 so Android and iOS shell flows start with the thread list available.
 `shell-launch.yaml` pairs a Direct server from first run and lands in the
 shell with the page rendered; the other shell flows assume it works.
-`shell-deep-link.yaml` opens a `bb://` scheme link and a web link for the
+`shell-deep-link.yaml` opens a `pult://` scheme link and a web link for the
 saved server: both resolve to the shell route carrying a page path, and
-`bb://settings/notifications` still opens the native screen.
+`pult://settings/notifications` still opens the native screen.
 `shell-send.yaml` sends a message through the page and reaches the native
 device settings from it.
 `shell-unreachable-server.yaml` checks that the add-server probe refuses a
 server the phone cannot reach, so the shell never loads a dead origin; it
 does not use the harness backend.
-`shell-connect.yaml` drives bb connect end to end against the stub apex +
+`shell-connect.yaml` drives cloud relay end to end against the stub apex +
 gate (`pnpm --filter @pult/integration-tests e2e:mobile-connect-stub`, see
-"bb connect" below): manual code entry with the handle and the self-hosted
+"Cloud relay" below): manual code entry with the handle and the self-hosted
 apex → enrolled screen (session signed in, account servers listed) → Done →
 the shell through the gate (cookie on fetch and on `/ws`) → the stub expires
 the session (the app re-mints and reconnects by itself) → the stub revokes
 the machine ("needs to be paired again" banner) → "Sign in again" re-pairs
 the same profile with a new code. The flow needs the stub started with
-`BB_MOBILE_E2E_SIMULATOR=<udid>` once (it installs its root certificate in
+`PULT_MOBILE_E2E_SIMULATOR=<udid>` once (it installs its root certificate in
 that simulator) and drives the stub through `e2e/scripts/connect-stub-control.js`
 (plain-HTTP control port 42997).
-Flows open `bb://` links through `subflows/open-bb-link.yaml` and pair through
+Flows open `pult://` links through `subflows/open-pult-link.yaml` and pair through
 `subflows/pair-direct-server.yaml`; `src/lib/e2e/mobile-e2e-flows.test.ts`
 enforces both.
 Flows dismiss the keyboard by tapping a static label ("Server URL",
 "Pairing code"): Maestro's `hideKeyboard` looks for a Return/Done key and the
 Add server and connect fields use "next".
 Flows cold-start the dev client (`stopApp`) because a warm reload keeps the
-last deep link as the initial URL. Without `EXPO_PUBLIC_BB_E2E=1`, open `bb://e2e/reset`
+last deep link as the initial URL. Without `EXPO_PUBLIC_PULT_E2E=1`, open `pult://e2e/reset`
 (dev builds) to return the simulator to first run.
 
 ### Flows against a Release build (no Metro)
 
 A Release build (`npx expo run:ios --configuration Release --no-bundler
 --device <udid>`) embeds the JS bundle and never starts the dev launcher, so
-the same flows run without Metro: build it with `EXPO_PUBLIC_BB_E2E=1` (and
-`EXPO_PUBLIC_BB_SERVER_URL=http://127.0.0.1:41999`) in the environment — the
+the same flows run without Metro: build it with `EXPO_PUBLIC_PULT_E2E=1` (and
+`EXPO_PUBLIC_PULT_SERVER_URL=http://127.0.0.1:41999`) in the environment — the
 Xcode "Bundle React Native code and images" phase inlines `EXPO_PUBLIC_*` at
-bundle time — and pass `-e BB_E2E_EMBEDDED_BUNDLE=1` to Maestro.
+bundle time — and pass `-e PULT_E2E_EMBEDDED_BUNDLE=1` to Maestro.
 `e2e/subflows/launch-app.yaml` switches on that variable between the
 dev-client deep link and a plain `launchApp`; it is a `-e` variable on
 purpose because values in a flow's `env:` block beat `-e`, and `METRO_URL`
@@ -345,7 +345,7 @@ lives in every flow's header.
 `e2e/scripts/ci-run-flows.sh <udid> <artifacts dir> [flow…]` is what CI runs:
 `shell-launch`, `shell-deep-link`, `shell-send`, `shell-unreachable-server`,
 one `maestro test` at a time with `--test-output-dir` per flow (screenshots,
-logs, JUnit); after a failure it clears the native `bb://` confirmation
+logs, JUnit); after a failure it clears the native `pult://` confirmation
 before the next flow, and it exits non-zero if any flow failed.
 `shell-connect` needs the connect stub, so it runs on its own. `--dev-client`
 as the first argument drives a dev client through Metro instead.
@@ -359,7 +359,7 @@ as the first argument drives a dev client through Metro instead.
   after relaunch, and native settings. It uses the isolated backend and needs
   no Firebase, EAS, or Play credentials. The `mobile-e2e-android` artifact
   contains screenshots, JUnit results, Maestro output, logcat, and backend logs.
-  Keyboard animation, push delivery, and bb connect are outside this basic job.
+  Keyboard animation, push delivery, and cloud relay are outside this basic job.
 
 - Typecheck, lint, and unit tests run on Linux in the regular `CI` workflow
   (`pnpm exec turbo run build typecheck lint` in `Checks`, the `packages`
@@ -380,14 +380,14 @@ as the first argument drives a dev client through Metro instead.
   waits for `/health`), runs `ci-run-flows.sh`, and uploads
   `e2e-artifacts/` (per-flow Maestro output, backend log, simulator log).
 
-## bb connect
+## cloud relay
 
-- Pair through Settings → Mobile → Add mobile device or `bb connect machine-code`. No experiment is required.
+- Pair through Settings → Mobile → Add mobile device or `pult connect machine-code`. No experiment is required.
 - Enrollment (`src/screens/connect`, `src/data/connect`, route `/connect`):
-  "Add server" offers "Connect with bb connect" above the Direct URL form.
+  "Add server" offers "Connect with cloud relay" above the Direct URL form.
   The screen scans the pairing QR (`expo-camera`; payload = the connect
   plugin's `MobilePairingPayload` JSON `{code, serverUrl, apex, expiresAt}`, a
-  `bb://connect?code=…&serverUrl=…` link, or a bare code —
+  `pult://connect?code=…&serverUrl=…` link, or a bare code —
   `parseConnectPairingPayload`) or takes the code by hand with an optional
   server (handle like `bee` or `https://bee.getbb.app`) and an optional
   self-hosted apex; the apex defaults to `deriveConnectBaseUrl(serverUrl)`
@@ -399,7 +399,7 @@ as the first argument drives a dev client through Metro instead.
   128 characters; older clients may omit it. Existing unnamed devices are not
   renamed automatically. Both the account service update and a new mobile build
   are needed for names to appear on new pairings.
-  Enrollment saves `{mode:"connect", serverUrl, handle, credential(bbcm_…), label}`
+  Enrollment saves `{mode:"connect", serverUrl, handle, credential(pultcm_…), label}`
   in SecureStore, then activates it: the connector mints the desktop-session
   cookie and opens realtime (the enrolled screen shows that status live).
   Errors map to copy per wire code (`describeEnrollmentError`: invalid /
@@ -419,7 +419,7 @@ as the first argument drives a dev client through Metro instead.
   follows the server URL's scheme so a plain-http stub gate works), renews
   five minutes before expiry and on AppState active. Each minted session
   (server URL, pairing credential and the full cookie, value included) is kept
-  per profile in SecureStore (`bb.connectSession.<profileId>`); a cold start
+  per profile in SecureStore (`pult.connectSession.<profileId>`); a cold start
   whose record matches the profile's server URL and credential and is more
   than five minutes from expiry reinstalls that cookie into both jars instead
   of minting, so the page loads
@@ -445,7 +445,7 @@ as the first argument drives a dev client through Metro instead.
   is a button that opens `/connect?profileId=<id>`, which re-pairs the same
   profile (new credential, same label and place in the list); Settings →
   Servers offers "Sign in again" from the long-press menu for connect
-  profiles and shows a mode pill (`bb connect` / `direct`) plus `@handle`.
+  profiles and shows a mode pill (`pult connect` / `direct`) plus `@handle`.
   "Remove" only forgets the profile locally: the phone stays listed under
   Devices in the getbb.app dashboard until removed there (the copy says so).
 - Stub for e2e (`tests/integration/mobile-e2e/connect-stub.ts`,
@@ -459,21 +459,21 @@ as the first argument drives a dev client through Metro instead.
   proxies everything else (HTTP + WebSocket upgrade) to the harness backend
   — only with a valid session cookie, otherwise the gate's HTML 401 —
   rewriting `Origin: https://<gate host>` to the loopback origin like the
-  tunnel client does so the bb server's origin guard accepts RN's
+  tunnel client does so the pult server's origin guard accepts RN's
   WebSocket. Control: `POST /__stub/{expire-session,revoke-machine,reset}`,
   `GET /__stub/state`, also on plain `http://127.0.0.1:42997`. It generates a
-  local CA under `~/.bb-mobile-e2e/connect-stub-certs` and installs it in
-  the simulator named by `BB_MOBILE_E2E_SIMULATOR` (`xcrun simctl keychain …
-add-root-cert`). Env: `BB_MOBILE_E2E_GATE_PORT` (42998),
-  `BB_MOBILE_E2E_STUB_CONTROL_PORT` (42997), `BB_MOBILE_E2E_UPSTREAM_URL`
-  (`http://127.0.0.1:${BB_MOBILE_E2E_PORT ?? 41999}`),
-  `BB_MOBILE_E2E_CONNECT_CODE`, `BB_MOBILE_E2E_STUB_HANDLE`,
-  `BB_MOBILE_E2E_SESSION_TTL_MS`, `BB_MOBILE_E2E_STUB_LOG=1` (one line per
+  local CA under `~/.pult-mobile-e2e/connect-stub-certs` and installs it in
+  the simulator named by `PULT_MOBILE_E2E_SIMULATOR` (`xcrun simctl keychain …
+add-root-cert`). Env: `PULT_MOBILE_E2E_GATE_PORT` (42998),
+  `PULT_MOBILE_E2E_STUB_CONTROL_PORT` (42997), `PULT_MOBILE_E2E_UPSTREAM_URL`
+  (`http://127.0.0.1:${PULT_MOBILE_E2E_PORT ?? 41999}`),
+  `PULT_MOBILE_E2E_CONNECT_CODE`, `PULT_MOBILE_E2E_STUB_HANDLE`,
+  `PULT_MOBILE_E2E_SESSION_TTL_MS`, `PULT_MOBILE_E2E_STUB_LOG=1` (one line per
   gate request).
 
 ## Server moves
 
-- After `bb server move`, the old computer answers its old address with
+- After `pult server move`, the old computer answers its old address with
   `410 {code:"server_moved", details:{serverUrl, toHostName}}`.
   `createMobileFetch` reads that body from `response.clone()` and validates
   `details.serverUrl` with the Direct URL rules. The registry passes the
@@ -506,15 +506,15 @@ iOS keeps its existing APNs registration behavior.
   AppState active, when the OS rolls the token (re-register), and when the
   toggle flips; profiles removed from the app get their server row deleted
   by the stored server URL. A direct profile must use HTTPS, unless it uses
-  `127.0.0.1`, `localhost`, or `::1`. Tailscale Serve and bb connect profiles
-  work normally. Other HTTP profiles show "Push needs HTTPS or bb connect"
+  `127.0.0.1`, `localhost`, or `::1`. Tailscale Serve and cloud relay profiles
+  work normally. Other HTTP profiles show "Push needs HTTPS or cloud relay"
   and do not register. The server also needs outbound access to `exp.host`.
   The server must enable the `push-notifications` plugin.
   The one-time "Get notified…" sheet appears only after the first successful
   connection. The sheet never appears on launch. The OS prompt starts only
   after the user selects "Turn on notifications".
 - Privacy: the registration request contains the full Expo token. The list
-  RPC method and `bb push-notifications list` return only the last six token
+  RPC method and `pult push-notifications list` return only the last six token
   characters in `tokenSuffix`. A token can receive pushes but cannot read
   server data.
 - Handling: a foreground arrival becomes a toast with "Open" (no system
@@ -541,8 +541,8 @@ payload.apns` with `{"aps":{"alert":{…}},"body":{"kind":"turn-finished",
 "threadId":"…","projectId":"…","serverUrl":"https://…"}}`
   (expo-notifications reads remote `data` from the `body` key) after the user
   grants permission.
-- Deep links: `bb://<path>` (`bb://threads/<id>`, `bb://settings/servers`,
-  `bb://projects/<p>/threads/<t>`, …) and universal / app links
+- Deep links: `pult://<path>` (`pult://threads/<id>`, `pult://settings/servers`,
+  `pult://projects/<p>/threads/<t>`, …) and universal / app links
   `https://<handle>.getbb.app/{threads,projects,settings}/*` (iOS
   `associatedDomains: applinks:getbb.app, applinks:*.getbb.app`; Android
   `intentFilters` with `autoVerify`). `app/+native-intent.tsx` resolves every
@@ -555,14 +555,14 @@ payload.apns` with `{"aps":{"alert":{…}},"body":{"kind":"turn-finished",
   `https://<handle>.getbb.app/.well-known/apple-app-site-association` /
   `assetlinks.json` are served (the connect gate and the apex do, before the
   session gate — `packages/connect-db/src/app-links.ts`) and the app is
-  signed with the team id in that file; until then only the `bb://` scheme
+  signed with the team id in that file; until then only the `pult://` scheme
   works, and wildcard associated-domain behavior still needs a physical
   device check. The realtime `thread-open` signal (`POST /threads/:id/open`,
-  `bb thread open`) navigates to the thread while the app is foregrounded.
+  `pult thread open`) navigates to the thread while the app is foregrounded.
 
 ## Share sheet and haptics
 
-- Inbound "Send to bb" is wired for `expo-share-intent` but the native module
+- Inbound "Send to Pult" is wired for `expo-share-intent` but the native module
   is **not** in the current dev client: `src/lib/share/share-intent.ts` loads
   it optionally and `src/app-shell/ShareIntentHandler.tsx` renders nothing
   when it is absent. To enable it: `npx expo install expo-share-intent`, add
@@ -578,7 +578,7 @@ payload.apns` with `{"aps":{"alert":{…}},"body":{"kind":"turn-finished",
   URLs for recordings and other browser-created blobs. The iOS WebView patch
   turns `shouldPerformDownload` actions and attachment/non-displayable
   responses into `WKDownload`s. WebKit writes the file in the WebView's
-  request context; bb does not copy cookies, refetch through native HTTP, or
+  request context; Pult does not copy cookies, refetch through native HTTP, or
   transfer bytes through the JavaScript bridge. The patched `onFileDownload`
   event includes `filePath` for a completed local file or `error` for a
   failure, alongside the original `downloadUrl`. React Native presents the
@@ -586,7 +586,7 @@ payload.apns` with `{"aps":{"alert":{…}},"body":{"kind":"turn-finished",
   or failure. Partial downloads are cancelled and removed on WebView teardown
   or page reload. Previous-process cache files are cleared on the first
   download. There are at most four active WebKit downloads. Files live under
-  `Paths.cache/bb-webkit-downloads/<uuid>/`.
+  `Paths.cache/pult-webkit-downloads/<uuid>/`.
   The shell queries the installed binary through `nativeDownloadsSupported()`
   before enabling the new handlers, so an OTA update on an older binary keeps
   its existing behavior. The handshake advertises `nativeDownloads: true` separately from the strict
@@ -601,7 +601,7 @@ payload.apns` with `{"aps":{"alert":{…}},"body":{"kind":"turn-finished",
 - Haptics: `src/lib/haptics/` — `haptic(kind)` maps semantic kinds
   (`selection`, `impact-light|medium|heavy`, `success`, `warning`, `error`)
   onto expo-haptics and honors the Settings → This device → Haptics toggle
-  (MMKV `bb.haptics.enabled`, default on). Call sites: bridge `haptic`
+  (MMKV `pult.haptics.enabled`, default on). Call sites: bridge `haptic`
   messages handled in `useShellBridge` (the web app sends none yet), the
   segmented appearance picker (selection), destructive ActionSheet rows and
   confirmations (warning), the servers long-press menu (heavy), and the
@@ -617,9 +617,9 @@ fixture proxy with its printed backend URL and an unused local port:
 node apps/mobile/e2e/scripts/download-fixture.mjs http://127.0.0.1:<backend-port> <proxy-port>
 ```
 
-Save both `http://127.0.0.1:<proxy-port>` and the same URL with `/bb` as
-native server profiles. With each active, open `bb://api/v1/download-fixture`.
-The proxy forwards normal app traffic, strips `/bb`, and also forwards root
+Save both `http://127.0.0.1:<proxy-port>` and the same URL with `/pult` as
+native server profiles. With each active, open `pult://api/v1/download-fixture`.
+The proxy forwards normal app traffic, strips `/pult`, and also forwards root
 paths, matching the web app's current root-relative API URLs.
 
 - Authenticated file requires an HttpOnly cookie installed by the fixture
@@ -628,7 +628,7 @@ paths, matching the web app's current root-relative API URLs.
 - Download blob generates the same 1,536,000 bytes in the page. Both files
   must match the SHA-256 printed by the fixture server and retain their names.
 - Save to Files and share-sheet dismissal must leave the page intact and
-  remove the corresponding `Library/Caches/bb-webkit-downloads/<uuid>/` file.
+  remove the corresponding `Library/Caches/pult-webkit-downloads/<uuid>/` file.
 - Missing file must show a 404 toast. Redirect download must finish with the
   same bytes. Open attachment tab must open the share sheet.
 - Start Slow download, then Reload page before it finishes. The proxy must
@@ -640,9 +640,9 @@ Cold-launch the development client for native verification.
 
 ## Release (EAS)
 
-The app lives in the EAS project `@bb-team/bb-app` (id in
-`app.json` → `extra.eas.projectId`; the Expo slug `bb-app` also names the
-dev-client scheme `exp+bb-app://`). Apple team `9QCU24SXK5`, bundle id
+The app lives in the EAS project `@pult-team/pult-app` (id in
+`app.json` → `extra.eas.projectId`; the Expo slug `pult-app` also names the
+dev-client scheme `exp+pult-app://`). Apple team `9QCU24SXK5`, bundle id
 `app.getbb.mobile`, App Store Connect app `6803559210`. EAS holds the iOS
 credentials (distribution certificate, App Store provisioning profile, APNs
 push key); nobody needs a local Xcode signing setup to ship.
@@ -656,8 +656,8 @@ push key); nobody needs a local Xcode signing setup to ship.
   number on EAS, `version` in `app.json` is the marketing version).
 - **Push release check**: confirm the APNs key with `pnpm exec eas credentials
 -p ios`. Use `development-device` for a physical iPhone. Keep the server
-  `push-notifications` plugin enabled, and use an HTTPS or bb connect profile.
-  Run `bb push-notifications list`. Confirm that it shows a token suffix, not
+  `push-notifications` plugin enabled, and use an HTTPS or cloud relay profile.
+  Run `pult push-notifications list`. Confirm that it shows a token suffix, not
   a full token.
 - **TestFlight by hand**: `pnpm exec eas build -p ios --profile production`,
   then `pnpm exec eas submit -p ios --latest`. The submit profile reads the
@@ -680,14 +680,14 @@ push key); nobody needs a local Xcode signing setup to ship.
 --build N` from `apps/mobile` with the `.p8` in place.
   Run it alone from the Actions tab ("Mobile iOS (EAS)") or
   `gh workflow run mobile-ios-eas.yml -f profile=production -f submit=true`.
-  The nightly `publish-bb-app.yml` calls the same workflow after the npm
+  The nightly `publish-pult-app.yml` calls the same workflow after the npm
   nightly publish with an empty `version`, so every nightly keeps the
   marketing version committed in `app.json` and only the EAS build number
   moves. This is deliberate: TestFlight needs a Beta App Review for the
   first build of each new marketing version, and later builds of the same
   version skip it. Bump `app.json` `version` only when you want a new
   review, for example for a store release. Repo
-  secrets: `EXPO_TOKEN` (a robot token from the `bb-team` Expo org) and
+  secrets: `EXPO_TOKEN` (a robot token from the `pult-team` Expo org) and
   `ASC_API_KEY_P8` (the `.p8` contents).
 - The `react-native-webview` pnpm patch and the `lightningcss` override ship
   with the repo and apply on EAS; builds need an EAS image with Xcode 27.x
@@ -704,7 +704,7 @@ push key); nobody needs a local Xcode signing setup to ship.
 
 **Internal testers** need no Apple review. A build reaches the group as soon as
 App Store Connect finishes processing it, usually within 30 minutes. The group
-`bb team` exists and the nightly feeds it.
+`pult team` exists and the nightly feeds it.
 
 **External testers** need a Beta App Review on the first build of each
 marketing version, and Apple usually auto-approves later builds of that
@@ -719,10 +719,10 @@ group, App Store Connect needs all of this:
   build, a "What to test" note.
 - **Beta App Review Details** (`betaAppReviewDetail`): contact first name, last
   name, phone, and email. Apple uses these, testers never see them.
-- **A way for the reviewer to use the app.** This is the part that fails. bb
-  opens on "Add server", and a reviewer has no bb server, so without help they
+- **A way for the reviewer to use the app.** This is the part that fails. Pult
+  opens on "Add server", and a reviewer has no pult server, so without help they
   cannot get past the first screen and will reject the build. Neither real
-  path works for a reviewer: a bb server's API is unauthenticated and runs
+  path works for a reviewer: a pult server's API is unauthenticated and runs
   commands, so it cannot be on the internet, and connect pairing codes are
   single-use and expire in ten minutes. Give them the **demo server** instead:
   `apps/demo-server` is a Cloudflare Worker that serves the web app shell, sidebar plugin frontends, and API
@@ -736,13 +736,13 @@ Review notes template — keep it literal, and assume the reviewer knows nothing
 about coding agents:
 
 ```text
-bb is a client for a bb server that a developer runs on their own computer.
+pult is a client for a pult server that a developer runs on their own computer.
 The app has no accounts of its own, so we have prepared a demo server for
 you. It serves sample conversations and scripted replies; it does not run a
 real coding agent.
 
-1. Open the app. It shows "Connect to a bb server".
-2. In "Server URL", enter: https://bb-demo-server.sawyer-7bb.workers.dev
+1. Open the app. It shows "Connect to a pult server".
+2. In "Server URL", enter: https://pult-demo-server.sawyer-7bb.workers.dev
 3. Tap "Connect".
 4. The app shows a list of conversations. Open any of them to read it.
 5. Browse the sample conversations. No credentials or pairing code are needed.
@@ -756,7 +756,7 @@ instructions. No sign-in or pairing code is needed. See
 and deployment steps. Verify the deployed shell with the actual store build
 before submitting either platform.
 
-Rehearse it before submitting: hand a colleague a phone that has never run bb,
+Rehearse it before submitting: hand a colleague a phone that has never run Pult,
 give them only these notes, and check that they reach a thread.
 
 The nightly keeps the marketing version in `app.json` and lets the EAS build
@@ -766,17 +766,17 @@ Beta App Review and another build of the same version usually does not.
 ## Local state
 
 - Server profiles: `expo-secure-store`, one key per profile
-  (`bb.profile.<id>`) plus `bb.profiles.index`.
+  (`pult.profile.<id>`) plus `pult.profiles.index`.
 - Connect sessions: `expo-secure-store`, one key per profile
-  (`bb.connectSession.<profileId>`) holding the last minted desktop-session
+  (`pult.connectSession.<profileId>`) holding the last minted desktop-session
   cookie and its server URL.
-- Preferences (theme mode `bb.theme`, haptics `bb.haptics.enabled`): MMKV
-  store `bb.preferences`, one shared instance from
+- Preferences (theme mode `pult.theme`, haptics `pult.haptics.enabled`): MMKV
+  store `pult.preferences`, one shared instance from
   `src/lib/native/preferences-storage.ts`. Push state shares it:
-  `bb.push.enabled.<profileId>` (+ `bb.push.enabledProfiles` index),
-  `bb.push.registration.<profileId>` (+ `bb.push.registrations` index: the
+  `pult.push.enabled.<profileId>` (+ `pult.push.enabledProfiles` index),
+  `pult.push.registration.<profileId>` (+ `pult.push.registrations` index: the
   token / server row the phone registered, so a removed profile can still be
-  unregistered), `bb.push.prompted`.
+  unregistered), `pult.push.prompted`.
 - Each profile owns one SDK client, one realtime socket, and one TanStack
   QueryClient (`src/lib/sdk/client-registry.ts`, instantiated once by
   `src/app-shell/client-registry.ts`); the active profile's socket/session
@@ -813,11 +813,11 @@ palette, run `pnpm --filter @pult/mobile theme:generate` and commit the result;
 Mobile app downloads are always available in Settings → Mobile (`/settings/mobile`).
 **Join iOS TestFlight** opens https://testflight.apple.com/join/T9MayTMb.
 **Download Android APK** downloads directly from the public `get-bb/bb` GitHub
-`android-testing` release's `bb-android.apk` asset. The APK does not pass through
-the bb server or bb connect. No experiment or Android developer tools are needed.
+`android-testing` release's `pult-android.apk` asset. The APK does not pass through
+the pult server or cloud relay. No experiment or Android developer tools are needed.
 Pair either app through Settings → Mobile → **Add mobile device**.
 
-Use `bb settings mobile-app --json` or SDK `system.mobileAppDownloads()` to get
+Use `pult settings mobile-app --json` or SDK `system.mobileAppDownloads()` to get
 both public links. Add `--details --json` or call `system.mobileAppReleases()`
 (GET `/api/v1/system/mobile-app-releases`) for Android version/build, size, and
 upload date. The server fetches only public metadata, caches it for five minutes,
@@ -835,7 +835,7 @@ nightly publication following a stable release. Successful builds replace the
 APK and version metadata used by Settings → Mobile. These builds do not submit
 to Google Play.
 
-The Android version name matches the published bb-app nightly version, including
+The Android version name matches the published pult-app nightly version, including
 its full `-nightly.RUN.ATTEMPT` suffix. EAS continues to increment the integer
 Android build number independently. The APK's version name and build number
 are also used in the Settings → Mobile download metadata.
@@ -857,7 +857,7 @@ security scanning; reduced size does not guarantee a fix for scanning hangs.
 ## Android keyboard image paste
 
 The `react-native-webview` patch receives keyboard image content through
-AndroidX `InputConnectionCompat`. It is enabled only for WebViews with BB's
+AndroidX `InputConnectionCompat`. It is enabled only for WebViews with Pult's
 injected mobile bridge. The bridge captures the focused prompt editor, then
 replays the image as a clipboard file through the existing web paste handler.
 The WebView serves a temporary, single-use URL from the keyboard's content
@@ -892,8 +892,8 @@ Bridge regression tests run with
 
 For messages containing text and an image, Android Copy uses the shell's
 `copyRichText` method to publish `text/plain` plus `text/html`. The HTML carries
-hidden, versioned BB metadata with the exact message text and an image URL.
-BB's regular Paste handler validates that metadata, inserts the text and
+hidden, versioned Pult metadata with the exact message text and an image URL.
+Pult's regular Paste handler validates that metadata, inserts the text and
 fetches the image from the same server with the current session. Downloads
 reject redirects and non-image responses, enforce the 35 MB attachment limit,
 and time out after 30 seconds. A failed download preserves the pasted text and
@@ -902,7 +902,7 @@ pages that navigated away are discarded.
 
 Android WebView's long-press Paste delivers the HTML. Gboard's text suggestion
 and clipboard-history text entries insert plain text without a rich paste
-event, so those paths paste text only. BB does not compare inserted text with
+event, so those paths paste text only. Pult does not compare inserted text with
 previous messages or retain a copied-message cache. HTML-aware destinations
 can also render the text and image reference; plain text destinations receive
 only the text. The image reference requires access to the original server and
@@ -913,7 +913,7 @@ cache and expose its URI through the WebView FileProvider. Downloads are
 limited to 35 MB, reject redirects, and expire after 25 seconds with 10-second
 network timeouts. Old cache files are removed on the next copy after 24 hours.
 
-Both the APK and served BB web app need this change. Older APKs retain the
+Both the APK and served Pult web app need this change. Older APKs retain the
 previous combined image/text item behavior. Verify mixed-message Copy followed
 by long-press Paste, Gboard text insertion, image-only Copy/Paste, ordinary text,
 and a missing image. Remove test drafts without sending them.

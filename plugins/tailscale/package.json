@@ -6,7 +6,7 @@
   "description": "Reach Pult privately at https://<machine>.<tailnet>.ts.net through Tailscale Serve, set up in one click.",
   "engines": {
     "pult": ">=0.0",
-    "bbPluginSdk": ">=0.6.131"
+    "pultPluginSdk": ">=0.6.131"
   },
   "pult": {
     "name": "Tailscale",

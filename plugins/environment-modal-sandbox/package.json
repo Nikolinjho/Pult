@@ -6,7 +6,7 @@
   "description": "Run Pult threads in on-demand, isolated sandboxes",
   "engines": {
     "pult": ">=0.0",
-    "bbPluginSdk": ">=0.4.102"
+    "pultPluginSdk": ">=0.4.102"
   },
   "pult": {
     "name": "Modal Sandbox [Experimental]",

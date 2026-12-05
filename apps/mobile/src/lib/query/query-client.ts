@@ -1,5 +1,5 @@
 import { toRecord } from "@pult/core-ui";
-import { PultHttpError as BbHttpError } from "@pult/sdk/browser";
+import { PultHttpError as PultHttpError } from "@pult/sdk/browser";
 import { QueryClient } from "@tanstack/react-query";
 
 const TRANSIENT_READ_RETRY_COUNT = 2;
@@ -7,7 +7,7 @@ export const TRANSIENT_READ_RETRY_DELAY_MS = 250;
 const DEFAULT_QUERY_STALE_TIME_MS = 2000;
 
 export function isTransientReadError(error: unknown): boolean {
-  if (error instanceof BbHttpError) return false;
+  if (error instanceof PultHttpError) return false;
   const record = toRecord(error);
   if (!record) return false;
   if (record.name === "AbortError" || record.name === "TimeoutError") {

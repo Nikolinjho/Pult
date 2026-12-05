@@ -143,7 +143,7 @@ describe("PGlite wire server", () => {
 
 describe("startCloudDevDatabase", () => {
   it("migrates a persistent database and keeps its rows across restarts", async () => {
-    const dataDir = await mkdtemp(join(tmpdir(), "bb-cloud-dev-pglite-"));
+    const dataDir = await mkdtemp(join(tmpdir(), "pult-cloud-dev-pglite-"));
     cleanups.push(() => rm(dataDir, { recursive: true, force: true }));
     const port = await freePort();
 
@@ -167,7 +167,7 @@ describe("startCloudDevDatabase", () => {
   });
 
   it("names the port when it is taken", async () => {
-    const dataDir = await mkdtemp(join(tmpdir(), "bb-cloud-dev-pglite-"));
+    const dataDir = await mkdtemp(join(tmpdir(), "pult-cloud-dev-pglite-"));
     cleanups.push(() => rm(dataDir, { recursive: true, force: true }));
     const holder = createServer();
     await new Promise<void>((resolve) =>

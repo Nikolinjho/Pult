@@ -44,7 +44,7 @@ function packumentFetch(
               version,
               engines: {
                 ...(metadata.pult ? { pult: metadata.pult } : {}),
-                ...(metadata.sdk ? { bbPluginSdk: metadata.sdk } : {}),
+                ...(metadata.sdk ? { pultPluginSdk: metadata.sdk } : {}),
               },
               dist: {
                 integrity: metadata.integrity ?? `sha512-${version}`,
@@ -156,7 +156,7 @@ describe("npm update candidate selection", () => {
       newest: { version: "2.0.0" },
       reasons: [
         {
-          engine: "bbPluginSdk",
+          engine: "pultPluginSdk",
           actual: PLUGIN_SDK_VERSION,
         },
       ],

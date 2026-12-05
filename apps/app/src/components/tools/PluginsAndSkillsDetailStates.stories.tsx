@@ -62,7 +62,7 @@ function PluginStoryQueryBoundary({ children }: { children: ReactNode }) {
         resolved: "1.4.0",
         integrity: null,
         registry: "npm",
-        engines: { pult: null, bbPluginSdk: null },
+        engines: { pult: null, pultPluginSdk: null },
         installedAt: new Date(2026, 6, 8).getTime(),
         history: [],
       });

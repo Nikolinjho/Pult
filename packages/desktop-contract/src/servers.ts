@@ -28,8 +28,8 @@ export type PultDesktopConnectServersSkipReason = z.infer<
 const CONNECT_SIGN_IN_LABELS: Partial<
   Record<PultDesktopConnectServersSkipReason, string>
 > = {
-  "no-credential": "Sign in to Pult Connect…",
-  unauthorized: "Sign in to Pult Connect again…",
+  "no-credential": "Sign in to cloud relay…",
+  unauthorized: "Sign in to cloud relay again…",
 };
 
 export function pultDesktopConnectSignInLabel(

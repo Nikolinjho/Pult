@@ -1,7 +1,7 @@
 import { validatePluginMetadata } from "@pult/domain";
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 
-type PultSdk = BbPluginApi["sdk"];
+type PultSdk = PultPluginApi["sdk"];
 
 /** One recorded `pult.sdk` call. `path` is dot-joined, e.g. "threads.spawn". */
 export interface FakeSdkCall {

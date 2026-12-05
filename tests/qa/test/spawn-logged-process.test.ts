@@ -331,7 +331,7 @@ describe("spawnLoggedProcess", () => {
 
   it("keeps standalone server runtime env isolated from inherited Pult and ambient OpenAI env", async () => {
     vi.stubEnv("PULT_APP_URL", "https://inherited-app.example.test");
-    vi.stubEnv("PULT_DATA_DIR", "/Users/example/.bb-dev");
+    vi.stubEnv("PULT_DATA_DIR", "/Users/example/.pult-dev");
     vi.stubEnv("PULT_SERVER_PORT", "3334");
     vi.stubEnv("OPENAI_API_KEY", "ambient-openai-key");
     vi.stubGlobal(

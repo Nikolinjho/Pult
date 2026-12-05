@@ -23,10 +23,10 @@ const direct = {
 };
 const connect = {
   mode: "connect" as const,
-  serverUrl: "https://bee.getbb.app",
+  serverUrl: "https://bee.relay.example.test",
   label: "bee",
   handle: "bee",
-  credential: "bbcm_secret",
+  credential: "pultcm_secret",
 };
 
 describe("profile store", () => {
@@ -98,15 +98,15 @@ describe("profile store", () => {
     const renamed = await store.updateProfile(a.id, { label: "Mac" });
     expect(renamed).toEqual({ ...a, label: "Mac" });
     await expect(
-      store.updateProfile(a.id, { credential: "bbcm_x" }),
+      store.updateProfile(a.id, { credential: "pultcm_x" }),
     ).rejects.toThrow(/Direct profiles/);
     await expect(store.updateProfile(a.id, { label: "" })).rejects.toThrow();
 
     const rotated = await store.updateProfile(c.id, {
-      credential: "bbcm_new",
+      credential: "pultcm_new",
       label: undefined,
     });
-    expect(rotated).toEqual({ ...c, credential: "bbcm_new" });
+    expect(rotated).toEqual({ ...c, credential: "pultcm_new" });
     await expect(store.updateProfile("nope", { label: "x" })).rejects.toThrow(
       /Unknown/,
     );

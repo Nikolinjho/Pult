@@ -95,7 +95,7 @@ export function serverMoveStepLabel(
 }
 
 function describeMode(mode: ServerMoveMode): string {
-  return mode === "connect" ? "Pult connect" : "direct address";
+  return mode === "connect" ? "Cloud relay" : "direct address";
 }
 
 export function printServerMoveCheckItems(
@@ -210,7 +210,7 @@ export function serverMoveAbandonWarning(status: ServerMoveStatus): string[] {
   const name = status.targetHostName;
   return [
     `The move to ${name} wasn't confirmed. Abandoning rolls back the switch and keeps the server on this computer.`,
-    `If ${name} already took over, two servers will run with the same data and Pult connect credential. Stop the server on ${name} first.`,
+    `If ${name} already took over, two servers will run with the same data and cloud relay credential. Stop the server on ${name} first.`,
   ];
 }
 

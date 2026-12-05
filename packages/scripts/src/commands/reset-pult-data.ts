@@ -82,7 +82,7 @@ export function renderHelpText(): string {
     --yes   Skip the interactive confirmation prompt
 
   ${dim("Notes")}
-    Removes Pult-managed state directories (${dim("~/.pult")}, ${dim("~/.bb-dev/<checkout-instance>")}).
+    Removes Pult-managed state directories (${dim("~/.pult")}, ${dim("~/.pult-dev/<checkout-instance>")}).
     Does not touch external provider config managed by other tools.
     Production resets respect PULT_DATA_DIR. Development resets always target this checkout's dev data directory.
 \n`;

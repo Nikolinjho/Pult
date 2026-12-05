@@ -500,7 +500,7 @@ describe("timeline CLI rendering snapshots", () => {
       }),
       event.commandCompleted({
         itemId: "tool-after-steer",
-        command: "sqlite3 ~/.bb-dev/pult.db '.tables'",
+        command: "sqlite3 ~/.pult-dev/pult.db '.tables'",
       }),
       event.assistantCompleted({ itemId: "assistant-1", text: "Done." }),
       event.turnCompleted(),
@@ -540,8 +540,8 @@ describe("timeline CLI rendering snapshots", () => {
         ── Ran 2 commands
           ── Ran pnpm test
             $ pnpm test
-          ── Ran sqlite3 ~/.bb-dev/pult.db '.tables'
-            $ sqlite3 ~/.bb-dev/pult.db '.tables'
+          ── Ran sqlite3 ~/.pult-dev/pult.db '.tables'
+            $ sqlite3 ~/.pult-dev/pult.db '.tables'
 
       ── Assistant ───────────────────────────────────────────────
       Done.
@@ -662,7 +662,7 @@ describe("timeline CLI rendering snapshots", () => {
       }),
       event.commandCompleted({
         itemId: "tool-after-steer",
-        command: "sqlite3 ~/.bb-dev/pult.db '.tables'",
+        command: "sqlite3 ~/.pult-dev/pult.db '.tables'",
       }),
       event.assistantCompleted({ itemId: "assistant-1", text: "Done." }),
       event.turnCompleted(),
@@ -711,8 +711,8 @@ describe("timeline CLI rendering snapshots", () => {
       steer
 
       ── Worked for (0ms) ────────────────────────────────────────
-        ── Ran sqlite3 ~/.bb-dev/pult.db '.tables'
-          $ sqlite3 ~/.bb-dev/pult.db '.tables'
+        ── Ran sqlite3 ~/.pult-dev/pult.db '.tables'
+          $ sqlite3 ~/.pult-dev/pult.db '.tables'
 
       ── Assistant ───────────────────────────────────────────────
       Done."

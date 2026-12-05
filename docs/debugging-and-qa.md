@@ -1,6 +1,6 @@
 # Debugging And QA
 
-- `pnpm dev` and `pnpm start:worktree` save the absolute source checkout path in `<data dir>/bb-dev-instance.json`. Storage reports use this record to identify development data even after the checkout is removed. Older instances can be identified from `pult-app-runtime.json` or hash-verified path matches; unknown source paths are reported explicitly.
+- `pnpm dev` and `pnpm start:worktree` save the absolute source checkout path in `<data dir>/pult-dev-instance.json`. Storage reports use this record to identify development data even after the checkout is removed. Older instances can be identified from `pult-app-runtime.json` or hash-verified path matches; unknown source paths are reported explicitly.
 - `pnpm dev` prints the active frontend URL, server API URL, host daemon port, data dir, and logs dir. Do not assume fixed dev ports.
 - `pnpm mobile:apk:dev` builds a standalone ARM64 Android APK at `apps/mobile/build-output/pult-dev.apk`, named **Pult dev** with an orange icon and separate package/data from the installed app. Append `-- x86_64` for an Intel emulator. See [the mobile build instructions](../apps/mobile/README.md#android-local-apk-and-verification) for prerequisites, installation, and per-thread delivery.
 - `pnpm start:worktree` builds production artifacts and serves the optimized app bundle from the checkout-specific dev server URL, while keeping the same dev data directory and deterministic server/host-daemon ports. It has no Vite dev server or hot reload.
@@ -19,7 +19,7 @@ on every desktop platform and when attached to an existing server; it follows
 local desktop, server, and daemon files in the selected data directory.
 
 When the renderer of any desktop window (app windows, dialogs, Local Logs,
-Pult Connect sign-in, browser popups) goes away, `desktop.log` records
+Cloud relay sign-in, browser popups) goes away, `desktop.log` records
 `renderer gone (reason …, exit code …)` with the window title. The desktop
 reloads the page after 500 ms, 2 s and 8 s; a fourth crash within five minutes,
 or a renderer that cannot launch, shows a "This window stopped working" page
@@ -33,7 +33,7 @@ find. To reproduce, attach to the main process with
 
 ## Desktop Browser Tab Recovery
 
-When the desktop app connects to a Pult Connect server, it installs and renews
+When the desktop app connects to a cloud relay server, it installs and renews
 the Connect desktop session in both the app and embedded browser cookie stores.
 This also authenticates shared-port links under the same Connect domain. The
 browser keeps its separate profile; unrelated site cookies are not copied.
@@ -147,7 +147,7 @@ embedded browser session is not implemented by this cache.
   `upgradeMs` reached Cloudflare and was waiting on the gate. They appear in the
   server logs and `<dataDir>/plugins/connect/logs/plugin.log`.
 
-## Pult Connect Gate Events
+## Cloud Relay Gate Events
 
 The gate answers every proxied request within the response-head timeout (30 s)
 from when the Worker receives it; a miss gets a 504 naming the stuck stage:
@@ -180,7 +180,7 @@ requests, so the gate also writes these to the Analytics Engine dataset
 
 Query with the Analytics Engine SQL API and an Account Analytics Read token,
 for example `SELECT timestamp, blob1, blob2, blob5, double2 FROM
-pult_connect_gate_events WHERE blob4 = '<handle>.getbb.app' ORDER BY timestamp
+pult_connect_gate_events WHERE blob4 = '<handle>.<relay-domain>' ORDER BY timestamp
 DESC`.
 
 ## Observing Processes in Tests
@@ -697,12 +697,12 @@ Ctrl-C. For desktop-only changes, start
 Use the Node version in `.nvmrc` (22.19.0). Desktop development requires
 Node 22.19 or newer in the Node 22 release line.
 
-A Pult connect shared-port URL is a different browser origin from localhost. If
+A cloud relay shared-port URL is a different browser origin from localhost. If
 QA through that URL needs the browser-local host daemon, restart the dev app
 with the share origin configured after exposing its app port:
 
 ```bash
-PULT_APP_URL=https://<handle>--<app-port>.getbb.app pnpm dev
+PULT_APP_URL=https://<handle>--<app-port>.<relay-domain> pnpm dev
 ```
 
 The port remains stable for the checkout, so the existing share continues to
@@ -750,22 +750,13 @@ docker run -d --name pult-connect-pg -p 5432:5432 \
 PULT_CLOUD_DEV_DATABASE_URL=postgresql://pult:pult@localhost:5432/pult_connect pnpm cloud:dev
 ```
 
-The command prints the dashboard URL when it is ready. Create a local
-email/password account, claim a handle, create a pairing code, and run the
-displayed `pult account login --code` command against a Pult started with
-`pnpm dev` (`pult connect --code` does the same and also turns remote access
-back on). A browser sign-in started with
-`pult account login` opens `<local origin>/link?code=…` on the same origin. The
-same worktree-specific local origin serves the dashboard at `pult.localhost`,
-sends `pult.localhost/api/ai/*` to the AI gateway worker, and routes
-`<handle>.pult.localhost` through the Connect worker. Email/password auth
-is enabled only for this loopback workflow; production remains GitHub-only.
-`pnpm dev` automatically sets `PULT_DEV_CONNECT_BASE_URL` to that worktree's
-local Cloud origin. While the Pult is signed out, Settings → Pult account and
-Settings → Installed plugins → Connect therefore sign in against the local
-Cloud, and a pasted code redeems locally. An explicit `--base-url ...` (or
-`pult connect --server ...`) still wins, so the dev Pult can still sign in to
-getbb.app.
+The command prints the dashboard URL when it is ready. The worktree-specific
+local origin serves the dashboard at `pult.localhost`, sends
+`pult.localhost/api/ai/*` to the AI gateway worker, and routes
+`<handle>.pult.localhost` through the Connect worker. Email/password auth is
+enabled only for this loopback workflow. `pnpm dev` sets `PULT_CONNECT_BASE_URL`
+to that worktree's local Cloud origin. Pult bundles no plugin that signs in to
+a relay, so exercising pairing needs a plugin you install yourself.
 Local machine enrollment follows the same origin: local `http:` server URLs
 produce `ws:` machine tunnels and `http:` share URLs, while non-local machine
 enrollment remains HTTPS-only.
@@ -780,10 +771,9 @@ To exercise the whole chain without OpenRouter, export
 `PULT_CLOUD_DEV_AI_UPSTREAM_BASE_URL` (for example `http://127.0.0.1:4599/api/v1`)
 pointing at a local OpenAI-compatible fake, plus any non-empty
 `OPENROUTER_API_KEY`.
-The production gateway gets the key from the repository's `OPENROUTER_API_KEY`
-Actions secret, which `deploy-ai-gateway.yml` uploads with each deploy. Set the
-staging key with `wrangler secret put OPENROUTER_API_KEY --env staging` from
-`apps/ai-gateway`. Use a dedicated OpenRouter key with account-wide zero data
+For a deployed gateway, set the key with
+`wrangler secret put OPENROUTER_API_KEY` from `apps/ai-gateway`. Use a dedicated
+OpenRouter key with account-wide zero data
 retention and a daily credit limit.
 
 Ctrl-C stops the local services. Account data and Durable Object state are
@@ -791,12 +781,6 @@ kept under `.wrangler/cloud-dev` (or `PULT_CLOUD_DEV_STATE_DIR`); delete that
 directory to start over. With `PULT_CLOUD_DEV_DATABASE_URL`, account data stays
 in that database.
 
-To test a source Pult against the deployed staging Cloud instead, start it with
-`pnpm dev --staging`. Pult account and Connect then sign in, redeem codes, open
-tunnels, and call the AI gateway at `https://vibecodethis.site`; no
-`pnpm cloud:dev` is needed. The flag only changes the default origin, so a
-dev data dir already signed in elsewhere keeps its account until
-`pult account logout`.
 
 ## Record Provider Bridge Traffic
 
@@ -984,7 +968,7 @@ copies the database named by `PULT_TIMELINE_HISTORY_DB` with `VACUUM INTO`
 copy, and for every thread compares a paged walk at the default window budget
 and at 120 events with one full build. It fails with the threads and budgets
 that differ and deletes the copy afterwards. It starts no server, so it cannot
-take over the Pult Connect tunnel. Without the variable the suite skips.
+take over the cloud relay tunnel. Without the variable the suite skips.
 
 ```bash
 PULT_TIMELINE_HISTORY_DB=~/.local/share/pult/pult.db pnpm exec turbo run test:timeline-history --filter=@pult/server
@@ -1202,7 +1186,7 @@ directory; check them when a server refuses to start or keeps redirecting:
 - `server-move-run.json`: the old server's durable move state, reconciled at
   boot.
 - `last-server-move.json`: the new server's record of the move.
-- `server-connect-hold.json`: an imported server starts without Pult connect
+- `server-connect-hold.json`: an imported server starts without cloud relay
   until `pult server allow-connect`.
 
 During a move, `/health` on the new server reports

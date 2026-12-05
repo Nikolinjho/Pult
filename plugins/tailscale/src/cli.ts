@@ -2,7 +2,7 @@ import {
   PluginCliError,
   cliCommand,
   defineCli,
-  type BbPluginApi,
+  type PultPluginApi,
   type PluginCliResult,
 } from "@pult/plugin-sdk";
 import { renderANSI } from "uqr";
@@ -104,7 +104,7 @@ async function attempt(
 }
 
 export function registerTailscaleCli(
-  pult: Pick<BbPluginApi, "cli">,
+  pult: Pick<PultPluginApi, "cli">,
   controls: TailscaleControls,
 ): void {
   pult.cli.register(

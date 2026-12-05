@@ -81,7 +81,7 @@ vi.mock("@pult/plugin-sdk/app", () => ({
     host.mutations[method] ??= vi.fn(async () => ({}));
     return { mutate: host.mutations[method], isPending: false };
   },
-  useBbNavigate: () => host.navigate,
+  usePultNavigate: () => host.navigate,
   experimental_useUiPreference: (key: string) =>
     key === "pluginPanels.paneWidths"
       ? host.paneWidths

@@ -1,5 +1,5 @@
 import { isAbsolute, join } from "node:path";
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
   createAutomation,
@@ -71,13 +71,13 @@ import {
   projectPathForHost,
 } from "./working-directory.js";
 
-type ServiceApi = Pick<BbPluginApi, "realtime" | "log"> & {
-  server: Pick<BbPluginApi["server"], "loopbackBaseUrl">;
+type ServiceApi = Pick<PultPluginApi, "realtime" | "log"> & {
+  server: Pick<PultPluginApi["server"], "loopbackBaseUrl">;
   sdk: {
     system: { config(): Promise<{ primaryHostId: string | null }> };
-    projects: Pick<BbPluginApi["sdk"]["projects"], "get" | "list">;
-    providers: Pick<BbPluginApi["sdk"]["providers"], "list">;
-    threads: Pick<BbPluginApi["sdk"]["threads"], "get" | "send" | "spawn">;
+    projects: Pick<PultPluginApi["sdk"]["projects"], "get" | "list">;
+    providers: Pick<PultPluginApi["sdk"]["providers"], "list">;
+    threads: Pick<PultPluginApi["sdk"]["threads"], "get" | "send" | "spawn">;
   };
 };
 

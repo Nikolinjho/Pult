@@ -1,7 +1,6 @@
 import { operationComplete } from "../services/lib/operation-response.js";
 import { withReportedProviderId } from "../services/system/provider-telemetry.js";
 import { rememberPluginRecommendation } from "../services/plugins/plugin-use-telemetry.js";
-import { createMobileAppReleaseService } from "../services/install/mobile-app-releases.js";
 import {
   setMachineEnvironmentVariable,
   deleteMachineEnvironmentVariable,
@@ -188,14 +187,6 @@ export function registerSystemRoutes(
   const routes = publicApiRoutes.system;
 
   const themeRoot = resolveThemeRootPath(deps.config.dataDir);
-
-  if (!localOnly) {
-    const mobileAppReleases = createMobileAppReleaseService();
-    get(routes.mobileAppReleases, async (context) => {
-      context.header("cache-control", "no-store");
-      return context.json(await mobileAppReleases());
-    });
-  }
 
   get(routes.attention, (context) =>
     context.json({ hasAttention: hasActiveThreadAttention(deps.db) }),

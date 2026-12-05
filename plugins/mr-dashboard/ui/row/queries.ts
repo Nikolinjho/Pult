@@ -4,7 +4,7 @@ import {
   experimental_useRpcKeyedQuery as useRpcKeyedQuery,
   experimental_useRpcMutation as useRpcMutation,
   experimental_useRpcQuery as useRpcQuery,
-  useBbNavigate,
+  usePultNavigate,
 } from "@pult/plugin-sdk/app";
 import {
   mrDashboardRpcContract,
@@ -103,7 +103,7 @@ export function useMergeRequestWatch(
 }
 
 export function useOpenInDashboard(): (key: string) => void {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   return (key) =>
     navigate.toPluginPanel(MR_DASHBOARD_PANEL_PATH, {
       subPath: mergeRequestSubPath(key),

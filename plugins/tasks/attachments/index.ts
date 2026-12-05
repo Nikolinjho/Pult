@@ -1,6 +1,6 @@
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import type { Attachment, TasksStore } from "../db";
 import {
   attachmentDownloadUrl,
@@ -48,7 +48,7 @@ interface DatabaseListRow {
 }
 
 type PluginHttpContext = Parameters<
-  Parameters<BbPluginApi["http"]["route"]>[2]
+  Parameters<PultPluginApi["http"]["route"]>[2]
 >[0];
 
 class AttachmentRequestError extends Error {
@@ -91,7 +91,7 @@ function removeAttachmentDescriptionReferences(
   return markdown.replace(new RegExp(`!\\[[^\\]]*\\]\\(${url}\\)`, "g"), "");
 }
 
-function pluginDataDirectory(pult: BbPluginApi): string {
+function pluginDataDirectory(pult: PultPluginApi): string {
   const main = pult.storage
     .database()
     .prepare<[], DatabaseListRow>("PRAGMA database_list")
@@ -126,7 +126,7 @@ function pathInside(root: string, blobPath: string): string {
 }
 
 export async function removeAttachmentBlobs(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   store: TasksStore,
   attachments: readonly Pick<Attachment, "id" | "blobPath">[],
 ): Promise<void> {
@@ -416,7 +416,7 @@ function errorResponse(context: PluginHttpContext, error: unknown): Response {
 }
 
 export async function deleteAttachmentById(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   store: TasksStore,
   attachmentId: string,
   options: {
@@ -463,7 +463,7 @@ export async function deleteAttachmentById(
 }
 
 export function invalidateAttachmentChanged(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   store: TasksStore,
   attachment: Attachment,
 ): void {
@@ -483,7 +483,7 @@ export function invalidateAttachmentChanged(
 }
 
 export function registerAttachments(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   store: TasksStore,
   options: {
     removeBlobs?: typeof removeAttachmentBlobs;

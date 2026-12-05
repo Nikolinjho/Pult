@@ -5435,7 +5435,7 @@
       "observations": [
         "Plugin backend map and The Pult SDK card.",
         "Reloaded /plugin-api/headless; clicked Copy for agent, pasted rich mention into own composer, sent bounded provider request for resolved symbols.",
-        "Plugin backend group persists. Rich mention itemId surface:pult-sdk survives paste; actual provider output identifies The Pult SDK, BbPluginApi, PluginServerApi."
+        "Plugin backend group persists. Rich mention itemId surface:pult-sdk survives paste; actual provider output identifies The Pult SDK, PultPluginApi, PluginServerApi."
       ],
       "remaining": [],
       "evidence": [

@@ -68,9 +68,7 @@ Read these fresh every run.
      up with your agents' work" (buries the value).
    - **Items:** written in the voice below, each citing its version.
    - **Image:** one or two images per theme, made from real product surfaces or
-     measured numbers, as [the email's graphics
-     reference](../monthly-release-email/references/graphics.md) describes. An
-     off-by-default feature may be shown turned on, as a user who turned it on
+     measured numbers. An off-by-default feature may be shown turned on, as a user who turned it on
      sees it; say so to the reviewer. Never use a screenshot of a real user's
      Pult.
 5. **Opening** (if the caller needs one): one or two sentences saying directly
@@ -174,9 +172,7 @@ experimental reads as finished.
 
 ## Output
 
-For the monthly email, write straight into the issue JSON that
-`scripts/monthly-email/render-email.mjs` reads (the `monthly-release-email`
-skill lists every field). Otherwise return Markdown, or JSON shaped
+Return Markdown, or JSON shaped
 `{period, opening, themes: [{title, direction, items: [{title, body, versions}], image}], left_out: [{title, version, reason}]}`.
 
 ## Example of the voice

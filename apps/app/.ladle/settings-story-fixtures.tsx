@@ -149,13 +149,13 @@ const remoteProviderStatus = {
 
 const project = makeProject({
   id: PROJECT_IDS.pult,
-  gitRemoteUrl: "git@github.com:get-bb/bb.git",
+  gitRemoteUrl: "git@github.com:acme/widgets.git",
   sources: [...STORY_PROJECT_SOURCES],
 });
 const pierreProject = makeProject({
   id: PROJECT_IDS.pierre,
   name: PROJECT_NAMES.pierre,
-  gitRemoteUrl: "https://github.com/get-bb/pierre.git",
+  gitRemoteUrl: "https://github.com/acme/pierre.git",
   sources: [
     {
       id: "src_pierre_remote",

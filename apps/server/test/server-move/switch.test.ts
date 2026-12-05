@@ -44,16 +44,16 @@ describe("old server daemon config", () => {
 
     const backup = await writeOldServerDaemonConfig({
       dataDir,
-      headers: { "x-bb-connect-machine": "bbcm_laptop" },
-      serverUrl: "https://laptop.getbb.test",
+      headers: { "x-pult-connect-machine": "pultcm_laptop" },
+      serverUrl: "https://laptop.relay.test",
     });
 
     expect(JSON.parse(await readFile(path, "utf8"))).toEqual({
       config: { PULT_LOG_LEVEL: "debug" },
       customModels: [{ providerId: "codex", model: "gpt-test" }],
       connectMachineId: "machine-1",
-      serverUrl: "https://laptop.getbb.test",
-      serverHeaders: { "x-bb-connect-machine": "bbcm_laptop" },
+      serverUrl: "https://laptop.relay.test",
+      serverHeaders: { "x-pult-connect-machine": "pultcm_laptop" },
     });
     if (process.platform !== "win32") {
       expect((await stat(path)).mode & 0o777).toBe(0o600);

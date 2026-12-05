@@ -15,7 +15,7 @@ Either way, install its optional peers too: `better-sqlite3` for backend tests,
 and React, React DOM, and Testing Library for frontend tests. Add jsdom as a
 test-runner development dependency.
 
-The fake plugin host's `pult` satisfies `BbPluginApi` with host-faithful
+The fake plugin host's `pult` satisfies `PultPluginApi` with host-faithful
 semantics: real better-sqlite3 temporary storage (never mock the db), the kv
 256KB cap, schema-RPC validation/error/strict-JSON behavior, additive events,
 keyed registration failures, atomic reload, conditional agent configuration,
@@ -208,7 +208,7 @@ const slot = renderSlot(
       listNotes: () => ({ root: "/notes", notes: [], error: null }),
     }, // method → handler, calls logged
     settings: { greeting: "hi" }, // useSettings() values
-    context: { projectId: "p1", threadId: null }, // useBbContext(); experimental_pluginPanel defaults to null
+    context: { projectId: "p1", threadId: null }, // usePultContext(); experimental_pluginPanel defaults to null
     realtimeConnectionState: "reconnecting", // useRealtimeConnectionState()
     openUrl: (url) => url.startsWith("https://"),
   },

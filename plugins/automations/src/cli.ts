@@ -5,7 +5,7 @@ import {
   PluginCliError,
   cliCommand,
   defineCli,
-  type BbPluginApi,
+  type PultPluginApi,
   type PluginCliContext,
 } from "@pult/plugin-sdk";
 import { z } from "zod";
@@ -439,7 +439,7 @@ function looksLikePath(value: string): boolean {
 }
 
 async function resolveAgentHostId(
-  pult: Pick<BbPluginApi, "sdk">,
+  pult: Pick<PultPluginApi, "sdk">,
   ctx: Pick<PluginCliContext, "threadId">,
 ): Promise<string> {
   const threadHostId =
@@ -455,7 +455,7 @@ async function resolveAgentHostId(
 }
 
 async function buildAgentEnvironment(
-  pult: Pick<BbPluginApi, "sdk">,
+  pult: Pick<PultPluginApi, "sdk">,
   options: AgentOptionValues,
   ctx: Pick<PluginCliContext, "threadId">,
 ): Promise<AgentEnvironment> {
@@ -505,7 +505,7 @@ const threadEnvironmentHostSchema = z
   .passthrough();
 
 async function readThreadHostId(
-  pult: Pick<BbPluginApi, "sdk">,
+  pult: Pick<PultPluginApi, "sdk">,
   threadId: string,
 ): Promise<string | null> {
   const thread = threadEnvironmentHostSchema.parse(
@@ -515,7 +515,7 @@ async function readThreadHostId(
 }
 
 async function resolveScriptFileHostId(
-  pult: Pick<BbPluginApi, "sdk">,
+  pult: Pick<PultPluginApi, "sdk">,
   ctx: Pick<PluginCliContext, "threadId">,
   override: string | undefined,
 ): Promise<string | undefined> {
@@ -563,7 +563,7 @@ type ScriptFileSource = {
 };
 
 async function loadScriptFileSource(
-  pult: Pick<BbPluginApi, "sdk">,
+  pult: Pick<PultPluginApi, "sdk">,
   options: ScriptOptionValues,
   ctx: Pick<PluginCliContext, "cwd" | "threadId">,
 ): Promise<ScriptFileSource | undefined> {
@@ -603,7 +603,7 @@ type BuiltExecution = {
 };
 
 async function buildExecution(
-  pult: Pick<BbPluginApi, "sdk">,
+  pult: Pick<PultPluginApi, "sdk">,
   options: ExecutionOptionValues,
   ctx: Pick<PluginCliContext, "cwd" | "threadId">,
 ): Promise<BuiltExecution> {
@@ -746,7 +746,7 @@ function hasAgentOptions(options: AgentOptionValues): boolean {
 }
 
 async function buildScriptExecutionUpdate(
-  pult: Pick<BbPluginApi, "sdk">,
+  pult: Pick<PultPluginApi, "sdk">,
   options: ScriptOptionValues,
   ctx: Pick<PluginCliContext, "cwd" | "threadId">,
 ): Promise<{ update: ScriptExecutionUpdate; scriptSource?: ScriptFileSource }> {
@@ -783,7 +783,7 @@ async function buildScriptExecutionUpdate(
 }
 
 async function buildAgentExecutionUpdate(
-  pult: Pick<BbPluginApi, "sdk">,
+  pult: Pick<PultPluginApi, "sdk">,
   options: AgentOptionValues,
   ctx: Pick<PluginCliContext, "threadId">,
 ): Promise<AgentExecutionUpdate | undefined> {
@@ -830,7 +830,7 @@ async function buildAgentExecutionUpdate(
 }
 
 async function buildUpdateRequest(
-  pult: Pick<BbPluginApi, "sdk">,
+  pult: Pick<PultPluginApi, "sdk">,
   service: Pick<AutomationService, "get">,
   options: UpdateOptionValues,
   automationId: string,
@@ -1082,7 +1082,7 @@ function printRunTable(runs: AutomationRunResponse[]): string {
 }
 
 export function registerAutomationCli(args: {
-  pult: Pick<BbPluginApi, "cli" | "sdk">;
+  pult: Pick<PultPluginApi, "cli" | "sdk">;
   service: AutomationService;
 }): void {
   const { pult, service } = args;

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { experimental_BbHttpError, type BbPluginApi } from "@pult/plugin-sdk";
+import { experimental_PultHttpError, type PultPluginApi } from "@pult/plugin-sdk";
 import { experimental_execHostFileCallback as execFile } from "@pult/plugin-sdk/process";
 import { mrDashboardRpcContract } from "./contract.js";
 import {
@@ -67,7 +67,7 @@ export const defaultRunCommand: CommandRunner = (file, args, options) =>
   });
 
 export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
-  return function mrDashboardPlugin(pult: BbPluginApi): void {
+  return function mrDashboardPlugin(pult: PultPluginApi): void {
     const db = pult.storage.database();
     pult.storage.migrate(db, [...CACHE_MIGRATIONS]);
     const cache = createMergeRequestCache(db);
@@ -141,7 +141,7 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
           });
           return "delivered";
         } catch (error) {
-          if (error instanceof experimental_BbHttpError && error.status === 404)
+          if (error instanceof experimental_PultHttpError && error.status === 404)
             return "thread_missing";
           throw error;
         }
@@ -188,7 +188,7 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
             branchName: environment.branchName,
           };
         } catch (error) {
-          if (error instanceof experimental_BbHttpError && error.status === 404)
+          if (error instanceof experimental_PultHttpError && error.status === 404)
             return null;
           throw error;
         }
@@ -198,7 +198,7 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
           const thread = await pult.sdk.threads.get({ threadId });
           return thread.environmentId ?? null;
         } catch (error) {
-          if (error instanceof experimental_BbHttpError && error.status === 404)
+          if (error instanceof experimental_PultHttpError && error.status === 404)
             return null;
           throw error;
         }

@@ -348,7 +348,7 @@ describe("buildPluginApp", () => {
           __bbPluginApp: true,
           setup,
         }),
-        useBbContext: () => ({ projectId: null, threadId: null }),
+        usePultContext: () => ({ projectId: null, threadId: null }),
       },
     };
     try {

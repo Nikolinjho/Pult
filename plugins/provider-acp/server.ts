@@ -1,6 +1,6 @@
 import { registerUsageSource } from "./src/usage-source.js";
 import type {
-  BbPluginApi,
+  PultPluginApi,
   PluginProviderDeclaration,
 } from "@pult/plugin-sdk";
 import type { AcpAgentProbe } from "@pult/plugin-sdk/provider-bridge/acp";
@@ -44,7 +44,7 @@ async function sleepUntilAbort(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 export default async function acpProvidersPlugin(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
 ): Promise<void> {
   registerUsageSource(pult);
   const host = pult.hosts.experimental_client({ contract: acpHostContract });

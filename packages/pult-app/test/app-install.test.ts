@@ -57,7 +57,7 @@ describe("app install resolution", { timeout: 30_000 }, () => {
       expect(isOfficialSourceRemote(remote), remote).toBe(true);
     }
     for (const remote of [
-      "https://github.com/get-bb/bb.git",
+      "https://github.com/acme/widgets.git",
       "git@github.com:ymichael/bb.git",
       "https://github.com/Nikolinjho/Pult-fork",
       "https://gitlab.com/Nikolinjho/Pult.git",

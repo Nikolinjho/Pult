@@ -47,7 +47,7 @@ const WORKER = "host-worker";
 const SANDBOX = "host-sandbox";
 const OFFLINE = "host-offline";
 const DIRECT_URL = "https://desktop.example.test";
-const CONNECT_URL = "https://laptop.getbb.test";
+const CONNECT_URL = "https://laptop.relay.test";
 
 const START_DIRECT = {
   targetHostId: NEW,
@@ -559,12 +559,12 @@ describe("server move coordinator", () => {
       await retired;
     }));
 
-  it("moves a Pult connect server whose source grant requires a writable account RPC", () =>
+  it("moves a cloud relay server whose source grant requires a writable account RPC", () =>
     withTestHarness(async (harness) => {
       seedTopology(harness);
       const base = createTestServerMoveEnvironment(harness);
       const { events, retired } = base;
-      const grantHeaders = { "x-bb-connect-machine": "bbcm_laptop" };
+      const grantHeaders = { "x-pult-connect-machine": "pultcm_laptop" };
       const accountRpcStatuses: number[] = [];
       const accountRpcPath =
         "/api/v1/plugins/pult-account/rpc/pult-account.v1.fetch";
@@ -1218,14 +1218,14 @@ describe("server move coordinator", () => {
       }
     }));
 
-  it("keeps a Pult connect move in recovery_required with the tunnel up and retries activation when the target reconnects", () =>
+  it("keeps a cloud relay move in recovery_required with the tunnel up and retries activation when the target reconnects", () =>
     withTestHarness(async (harness) => {
       seedTopology(harness);
       const base = createTestServerMoveEnvironment(harness, {
         timings: RECOVERY_TIMINGS,
       });
       const { events, plugins, retired } = base;
-      const grantHeaders = { "x-bb-connect-machine": "bbcm_laptop" };
+      const grantHeaders = { "x-pult-connect-machine": "pultcm_laptop" };
       const coordinator = createServerMoveCoordinator({
         ...base.environment,
         resolveMode: async () => ({

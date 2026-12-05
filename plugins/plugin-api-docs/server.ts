@@ -1,10 +1,10 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import {
   PLUGIN_GUIDE_SURFACE_PROVIDER_ID,
   pluginSurfaceAgentContext,
 } from "./src/agent-reference";
 
-export default function plugin(pult: BbPluginApi) {
+export default function plugin(pult: PultPluginApi) {
   pult.ui.registerMentionProvider({
     id: PLUGIN_GUIDE_SURFACE_PROVIDER_ID,
     label: "Plugin Guide",

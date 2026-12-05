@@ -182,7 +182,7 @@ const fixtures: readonly Fixture[] = [
   rangeFixture("garbage alternative", "1.0.0 || garbage", false),
 
   enginesFixture("engines.pult range", { pult: ">=0.30.0" }),
-  enginesFixture("engines.bbPluginSdk range", { bbPluginSdk: "^0.5.0" }),
+  enginesFixture("engines.pultPluginSdk range", { pultPluginSdk: "^0.5.0" }),
   enginesFixture("empty engines object", {}),
 
   {
@@ -225,7 +225,7 @@ const v2Fixtures: readonly Fixture[] = [
         updatedAt: "2026-08-27T16:12:00Z",
       },
       {
-        $schema: "https://getbb.app/schemas/marketplace-v2.schema.json",
+        $schema: "https://relay.example.test/schemas/marketplace-v2.schema.json",
         categories: [
           {
             id: "acme-tools",

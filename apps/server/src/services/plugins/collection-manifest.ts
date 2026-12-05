@@ -9,8 +9,7 @@ import {
 import { readPluginManifest } from "./manifest.js";
 
 const COLLECTION_MANIFEST_PATH = ".pult/plugins.json";
-export const COLLECTION_SCHEMA_URL =
-  "https://getbb.app/schemas/plugins.schema.json";
+export const COLLECTION_SCHEMA_URL = "urn:pult:schema:plugins:v1";
 
 const COLLECTION_NAME_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 

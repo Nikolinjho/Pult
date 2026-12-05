@@ -1,9 +1,9 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import type { AgentEnvironment, PermissionMode } from "./rpc-types.js";
 
 type ProviderPermissionApi = {
   sdk: {
-    providers: Pick<BbPluginApi["sdk"]["providers"], "list">;
+    providers: Pick<PultPluginApi["sdk"]["providers"], "list">;
   };
 };
 

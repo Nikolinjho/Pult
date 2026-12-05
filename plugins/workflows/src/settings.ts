@@ -1,5 +1,5 @@
 import type {
-  BbPluginApi,
+  PultPluginApi,
   PluginSettingDescriptors,
   PluginSettingsValues,
 } from "@pult/plugin-sdk";
@@ -173,7 +173,7 @@ interface WorkflowSettingsHandle {
 }
 
 export function registerWorkflowSettings(
-  pult: Pick<BbPluginApi, "settings">,
+  pult: Pick<PultPluginApi, "settings">,
 ): WorkflowSettingsHandle {
   const handle = pult.settings.define(WORKFLOW_SETTING_DESCRIPTORS);
   let lastValid = DEFAULT_WORKFLOW_SETTINGS;

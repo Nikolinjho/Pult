@@ -1,4 +1,4 @@
-import type { BbPluginApi, PluginRpcHandlers } from "@pult/plugin-sdk";
+import type { PultPluginApi, PluginRpcHandlers } from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
   createTasksStore,
@@ -87,7 +87,7 @@ export interface TasksApiStore {
   sidebarSummary(): SidebarProjectSummary[];
 }
 
-export function createStore(pult: BbPluginApi): TasksApiStore {
+export function createStore(pult: PultPluginApi): TasksApiStore {
   const database = pult.storage.database();
   const tasks = createTasksStore(database);
 
@@ -198,31 +198,31 @@ function taskFailure(error: TasksDomainFailure) {
   return { ok: false as const, error: error.detail };
 }
 
-function invalidate(pult: BbPluginApi, tags: readonly string[]): void {
+function invalidate(pult: PultPluginApi, tags: readonly string[]): void {
   pult.rpc.experimental_invalidate([...new Set(tags)]);
 }
 
 export function invalidateTaskChanged(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   task: { id: string; projectId: string },
 ): void {
   invalidate(pult, taskChangedTags(task));
 }
 
-export function invalidateComments(pult: BbPluginApi, taskId: string): void {
+export function invalidateComments(pult: PultPluginApi, taskId: string): void {
   invalidate(pult, [commentsTag(taskId)]);
 }
 
-export function invalidateThreads(pult: BbPluginApi, taskId: string): void {
+export function invalidateThreads(pult: PultPluginApi, taskId: string): void {
   invalidate(pult, threadsChangedTags(taskId));
 }
 
-export function invalidateProjects(pult: BbPluginApi): void {
+export function invalidateProjects(pult: PultPluginApi): void {
   invalidate(pult, [PROJECTS_TAG]);
 }
 
 export function invalidateFolders(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   options: { projectsMoved: boolean },
 ): void {
   invalidate(pult, [
@@ -232,7 +232,7 @@ export function invalidateFolders(
 }
 
 export function invalidateProjectTasks(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   projectId: string,
 ): void {
   invalidate(pult, projectTasksChangedTags(projectId));
@@ -389,7 +389,7 @@ interface AgentThreadInfo {
 }
 
 async function resolveAgentThreadInfo(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   comments: readonly StoredComment[],
 ): Promise<Map<string, AgentThreadInfo>> {
   const threadIds = new Set<string>();
@@ -420,7 +420,7 @@ async function resolveAgentThreadInfo(
 }
 
 async function resolveProviderBadges(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   threadInfo: ReadonlyMap<string, AgentThreadInfo>,
 ): Promise<Map<string, CommentProvider>> {
   const providerIds = new Set(
@@ -460,7 +460,7 @@ interface CreateCommentInput {
 }
 
 export async function createComment(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   store: TasksApiStore,
   input: CreateCommentInput,
 ): Promise<StoredComment> {
@@ -529,7 +529,7 @@ const environmentPullRequestsSchema = z.record(
 type EnvironmentPullRequests = z.infer<typeof environmentPullRequestsSchema>;
 
 async function readEnvironmentPullRequests(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   environmentIds: readonly string[],
 ): Promise<EnvironmentPullRequests> {
   const rows: EnvironmentPullRequests = {};
@@ -560,7 +560,7 @@ async function readEnvironmentPullRequests(
 }
 
 async function listTaskPullRequests(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   store: TasksApiStore,
   taskId: string,
 ): Promise<TaskPullRequestsResult> {
@@ -632,7 +632,7 @@ async function listTaskPullRequests(
 }
 
 export function registerHandlers(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   store: TasksApiStore,
 ): PluginRpcHandlers<typeof tasksRpcContract> {
   return {
@@ -1141,7 +1141,7 @@ export function registerHandlers(
   };
 }
 
-export function registerTasksApi(pult: BbPluginApi, store: TasksApiStore): void {
+export function registerTasksApi(pult: PultPluginApi, store: TasksApiStore): void {
   pult.rpc.register(tasksRpcContract, registerHandlers(pult, store));
   pult.rpc.experimental_whileWatched("listTaskPullRequests", (read, signal) => {
     if (!("input" in read)) return;

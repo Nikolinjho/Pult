@@ -92,13 +92,13 @@ describe("createServerClient", () => {
         serverUrl: "https://studio.example.test",
         toHostName: "studio",
         movedAt: 1_700_000_000_000,
-        headers: { "x-bb-connect-machine": "bbcm_new" },
+        headers: { "x-pult-connect-machine": "pultcm_new" },
       },
       expected: {
         serverUrl: "https://studio.example.test",
         toHostName: "studio",
         movedAt: 1_700_000_000_000,
-        headers: { "x-bb-connect-machine": "bbcm_new" },
+        headers: { "x-pult-connect-machine": "pultcm_new" },
       },
     },
     {
@@ -164,7 +164,7 @@ describe("createServerClient", () => {
 
   it.each([
     {
-      serverHeaders: { "x-bb-connect-machine": "bbcm_machine" },
+      serverHeaders: { "x-pult-connect-machine": "pultcm_machine" },
       hasMachineCredential: true,
     },
     { serverHeaders: undefined, hasMachineCredential: false },
@@ -305,7 +305,7 @@ describe("createServerClient", () => {
       expect(new Headers(init?.headers).get("authorization")).toBe(
         "Bearer host-key",
       );
-      expect(new Headers(init?.headers).get("x-bb-connect-machine")).toBeNull();
+      expect(new Headers(init?.headers).get("x-pult-connect-machine")).toBeNull();
       if (url.pathname === `/internal/skills/tree/${treeHash}`) {
         return new Response(JSON.stringify(manifest), { status: 200 });
       }
@@ -355,7 +355,7 @@ describe("createServerClient", () => {
     const fetchFn = vi.fn<FetchFn>(async (_input, init) => {
       const headers = new Headers(init?.headers);
       expect(headers.get("authorization")).toBe("Bearer host-key");
-      expect(headers.get("x-bb-connect-machine")).toBe("bbcm_machine");
+      expect(headers.get("x-pult-connect-machine")).toBe("pultcm_machine");
       return new Response(JSON.stringify({ treeHash, files: [] }), {
         status: 200,
       });
@@ -365,7 +365,7 @@ describe("createServerClient", () => {
       getSessionId: () => "session-1",
       hostKey: "host-key",
       logger: createLogger(),
-      serverHeaders: { "x-bb-connect-machine": "bbcm_machine" },
+      serverHeaders: { "x-pult-connect-machine": "pultcm_machine" },
       serverUrl: "https://pult.example.test",
     });
 

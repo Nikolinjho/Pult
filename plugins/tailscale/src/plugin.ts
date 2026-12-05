@@ -1,4 +1,4 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 import { registerTailscaleCli } from "./cli.js";
 import { ManagedTailscale, type TailscaleConnection } from "./connection.js";
@@ -32,7 +32,7 @@ export interface TailscalePluginOptions {
   listening?: (address: string, port: number) => Promise<boolean>;
 }
 
-function kvOwnership(pult: BbPluginApi): OwnershipStore {
+function kvOwnership(pult: PultPluginApi): OwnershipStore {
   return {
     async get() {
       const raw = await pult.storage.kv.get<unknown>(OWNED_MAPPING_KEY);
@@ -66,7 +66,7 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 export function createTailscalePlugin(options: TailscalePluginOptions = {}) {
-  return async function plugin(pult: BbPluginApi): Promise<void> {
+  return async function plugin(pult: PultPluginApi): Promise<void> {
     const connection =
       options.connection ??
       (options.locate

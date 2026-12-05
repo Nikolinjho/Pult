@@ -20,7 +20,7 @@ import {
 } from "@pult/plugin-sdk";
 import { definePluginApp } from "@/lib/plugin-app-definition";
 import { copyToClipboard } from "@/lib/clipboard";
-import { useBbContext } from "@/lib/plugin-pult-context";
+import { usePultContext } from "@/lib/plugin-pult-context";
 import { useSidebarSplitLayout } from "@/lib/plugin-split-layout";
 import { collectCoreContributionSlots } from "@/lib/core-contributions";
 import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
@@ -45,7 +45,7 @@ interface SplitAvailability {
 function useSplitAvailability(): SplitAvailability {
   const isCompact = useIsCompactViewport();
   const layout = useSidebarSplitLayout();
-  const { threadId } = useBbContext();
+  const { threadId } = usePultContext();
   const panes = layout?.panes ?? [];
   const focusedPane = panes.find((pane) => pane.isFocused);
   const focusedThreadId =

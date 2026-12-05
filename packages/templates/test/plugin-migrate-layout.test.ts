@@ -33,7 +33,7 @@ async function writeVendoredPlugin(
       overrides.manifest ?? {
         name: "pult-plugin-legacy",
         version: "0.1.0",
-        engines: { pult: ">=0.9", bbPluginSdk: ">=0.2.0" },
+        engines: { pult: ">=0.9", pultPluginSdk: ">=0.2.0" },
         pult: { server: "./server.ts" },
         dependencies: { zod: "^4.3.6" },
         devDependencies: { "@types/node": "^22.0.0", typescript: "^5.7.0" },
@@ -140,7 +140,7 @@ describe("migratePluginToPackageLayout", () => {
         (await readJson(join(rootDir, "package.json"))).engines as
           | Record<string, string>
           | undefined
-      )?.bbPluginSdk,
+      )?.pultPluginSdk,
     ).toBe(">=0.4.3");
 
     const newer = await mkdtemp(join(tmpdir(), "pult-plugin-migrate-newer-"));
@@ -148,7 +148,7 @@ describe("migratePluginToPackageLayout", () => {
       await writeVendoredPlugin(newer, {
         manifest: {
           name: "pult-plugin-newer",
-          engines: { bbPluginSdk: ">=9.1.0" },
+          engines: { pultPluginSdk: ">=9.1.0" },
           pult: { server: "./server.ts" },
         },
       });
@@ -164,7 +164,7 @@ describe("migratePluginToPackageLayout", () => {
             string,
             string
           >
-        ).bbPluginSdk,
+        ).pultPluginSdk,
       ).toBe(">=9.1.0");
     } finally {
       await rm(newer, { recursive: true, force: true });
@@ -188,7 +188,7 @@ describe("migratePluginToPackageLayout", () => {
       await writeVendoredPlugin(rootDir, {
         manifest: {
           name: "pult-plugin-range",
-          engines: { bbPluginSdk: range },
+          engines: { pultPluginSdk: range },
           pult: { server: "./server.ts" },
         },
       });
@@ -202,7 +202,7 @@ describe("migratePluginToPackageLayout", () => {
       );
       const manifest = await readJson(join(rootDir, "package.json"));
       expect(manifest.engines).toEqual({
-        bbPluginSdk: raises ? `>=${sdkVersion}` : range,
+        pultPluginSdk: raises ? `>=${sdkVersion}` : range,
       });
     },
   );
@@ -211,7 +211,7 @@ describe("migratePluginToPackageLayout", () => {
     await writeVendoredPlugin(rootDir, {
       manifest: {
         name: "pult-plugin-half",
-        engines: { bbPluginSdk: `>=${SDK_VERSION}` },
+        engines: { pultPluginSdk: `>=${SDK_VERSION}` },
         pult: { server: "./server.ts" },
         devDependencies: { "@pult/plugin-sdk": SDK_VERSION },
       },
@@ -259,7 +259,7 @@ describe("migratePluginToPackageLayout", () => {
       declarations: [],
       manifest: {
         name: "pult-plugin-runtime-pin",
-        engines: { bbPluginSdk: `>=${SDK_VERSION}` },
+        engines: { pultPluginSdk: `>=${SDK_VERSION}` },
         pult: { server: "./server.ts" },
         dependencies: { "@pult/plugin-sdk": SDK_VERSION, zod: "^4.3.6" },
         devDependencies: { "@pult/plugin-sdk": "0.2.0" },
@@ -402,7 +402,7 @@ describe("setPluginSdkPin", () => {
       `${JSON.stringify(
         {
           name: "pult-plugin-pinned",
-          engines: { bbPluginSdk: ">=0.2.0" },
+          engines: { pultPluginSdk: ">=0.2.0" },
           pult: { server: "./server.ts" },
           devDependencies: {
             "@pult/plugin-sdk": "0.2.0",
@@ -430,7 +430,7 @@ describe("setPluginSdkPin", () => {
     expect(
       (manifest.devDependencies as Record<string, string>)["@pult/plugin-sdk"],
     ).toBe(SDK_VERSION);
-    expect((manifest.engines as Record<string, string>).bbPluginSdk).toBe(
+    expect((manifest.engines as Record<string, string>).pultPluginSdk).toBe(
       ">=0.2.0",
     );
     expect(

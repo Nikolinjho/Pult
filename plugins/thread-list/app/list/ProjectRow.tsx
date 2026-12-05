@@ -45,7 +45,7 @@ import { toast } from "sonner";
 import {
   experimental_ThreadStatusGlyph as ThreadStatusGlyph,
   experimental_useArchiveEnvironmentThreads,
-  useBbNavigate,
+  usePultNavigate,
   useEnvironmentProviders,
   useSdk,
 } from "@pult/plugin-sdk/app";
@@ -951,7 +951,7 @@ const EnvironmentThreadGroupRow = memo(function EnvironmentThreadGroupRow({
           nodeDepth: nodeDepth - 1,
         })
       : undefined;
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const sectionWhenUnpinned = nodes.every(
     (node) => node.thread.sectionId === representativeThread.sectionId,
   )

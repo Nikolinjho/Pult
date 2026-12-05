@@ -1,4 +1,4 @@
-import { experimental_BbHttpError, type BbPluginApi } from "@pult/plugin-sdk";
+import { experimental_PultHttpError, type PultPluginApi } from "@pult/plugin-sdk";
 import {
   createFakePluginHost,
   type ExperimentalFakeHostRpcCall,
@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import plugin from "../server.js";
 
 type Environment = Awaited<
-  ReturnType<BbPluginApi["sdk"]["environments"]["get"]>
+  ReturnType<PultPluginApi["sdk"]["environments"]["get"]>
 >;
 
 const ENVIRONMENT = {
@@ -687,7 +687,7 @@ describe("Pult git errors", () => {
       sdk: {
         environments: {
           get: async () => {
-            throw new experimental_BbHttpError({
+            throw new experimental_PultHttpError({
               status: 404,
               code: null,
               message: "Environment not found",

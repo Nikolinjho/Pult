@@ -6,7 +6,7 @@ const profiles: ServerProfile[] = [
   {
     id: "studio",
     mode: "connect",
-    serverUrl: "https://studio.getbb.app",
+    serverUrl: "https://studio.relay.example.test",
     label: "Studio",
     createdAt: 1,
     handle: "studio",
@@ -28,7 +28,7 @@ describe("shell server list", () => {
       {
         id: "studio",
         name: "Studio",
-        origin: "https://studio.getbb.app",
+        origin: "https://studio.relay.example.test",
         kind: "account",
         active: false,
       },

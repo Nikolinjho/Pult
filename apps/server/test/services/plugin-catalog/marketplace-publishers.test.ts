@@ -19,7 +19,7 @@ function publisherLabels(
 describe("marketplace publisher labels", () => {
   it("names each marketplace by its own display name", () => {
     const labels = publisherLabels([
-      { marketplaceName: "bb-community", displayName: "Pult Community" },
+      { marketplaceName: "pult-community", displayName: "Pult Community" },
       { marketplaceName: "acme", displayName: "Acme Plugins" },
     ]);
 
@@ -27,7 +27,7 @@ describe("marketplace publisher labels", () => {
       pluginPublisherLabel({
         sourceKind: "git",
         provenance: "catalog",
-        catalogMarketplaceName: "bb-community",
+        catalogMarketplaceName: "pult-community",
         labels,
       }),
     ).toBe("Pult Community");
@@ -62,7 +62,7 @@ describe("marketplace publisher labels", () => {
     ).toBe("acme");
     expect(
       marketplacePublisherLabel({
-        marketplaceName: "bb-community",
+        marketplaceName: "pult-community",
         displayName: "Pult Community",
       }),
     ).toBe("Pult Community");
@@ -70,14 +70,14 @@ describe("marketplace publisher labels", () => {
 
   it("указывает Пульт для встроенного плагина, установленного из каталога", () => {
     const labels = publisherLabels([
-      { marketplaceName: "bb-community", displayName: "Pult Community" },
+      { marketplaceName: "pult-community", displayName: "Pult Community" },
     ]);
 
     expect(
       pluginPublisherLabel({
         sourceKind: "builtin",
         provenance: "catalog",
-        catalogMarketplaceName: "bb-community",
+        catalogMarketplaceName: "pult-community",
         labels,
       }),
     ).toBe("Bundled with Pult");

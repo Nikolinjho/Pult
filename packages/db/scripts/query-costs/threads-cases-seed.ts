@@ -269,7 +269,7 @@ function buildSpecs(
             pluginId: GITHUB_PLUGIN_ID,
             metadata: {
               prNumber: 7000 + index,
-              url: `https://github.com/get-bb/bb/pull/${7000 + index}`,
+              url: `https://github.com/acme/widgets/pull/${7000 + index}`,
               state: index % 4 === 0 ? "merged" : "open",
               checks: "passing",
             },

@@ -2,7 +2,7 @@ import {
   cliCommand,
   PluginCliError,
   defineCli,
-  type BbPluginApi,
+  type PultPluginApi,
   type PluginCliContext,
   type PluginCliResult,
 } from "@pult/plugin-sdk";
@@ -304,7 +304,7 @@ const SOURCE_CONSTRAINT = {
 } as const;
 
 export function registerWorkflowCli(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   service: WorkflowService,
 ): void {
   pult.cli.register(

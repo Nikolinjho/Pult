@@ -95,7 +95,7 @@ describe("local desktop views", () => {
           { id: "retry", label: "Try again" },
           { id: "choose-server", label: "Choose server…" },
         ],
-        details: "Pult Connect did not accept this app.",
+        details: "Cloud relay did not accept this app.",
         kind: "error",
         logText: "",
         title: "Could not open Studio desktop",

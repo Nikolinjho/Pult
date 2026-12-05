@@ -30,7 +30,7 @@ const {
   experimental_useAppPanel,
   experimental_useFixedTabTarget,
   ThreadChat,
-  useBbNavigate,
+  usePultNavigate,
   useComposer,
   useComposers,
   useComposerView,
@@ -291,7 +291,7 @@ function RealtimeConnectionProbe() {
 }
 
 function UrlNavigationProbe() {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   return (
     <div>
       <UrlLink href="https://example.com/from-link">Open link</UrlLink>
@@ -322,7 +322,7 @@ const fileIntent = {
 };
 
 function FileNavigationProbe() {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   return (
     <div>
       <FileLink {...fileIntent}>Open file</FileLink>
@@ -1800,7 +1800,7 @@ describe("renderSlot", () => {
     const results: boolean[] = [];
     function RetiredProbe() {
       const panel = experimental_useAppPanel() as unknown as RetiredPanel;
-      const navigate = useBbNavigate() as unknown as RetiredNavigate;
+      const navigate = usePultNavigate() as unknown as RetiredNavigate;
       return (
         <button
           type="button"

@@ -59,9 +59,9 @@ import { CollapsibleStackCard } from "@/components/promptbox/banner/CollapsibleS
 import { usePluginThreadExtensionState } from "@/components/plugin/usePluginThreadExtensionState";
 import { useQuestionFormHost } from "@pult/shared-ui/question-form-host";
 import { definePluginApp } from "./plugin-app-definition";
-import { useBbContext } from "./plugin-pult-context";
+import { usePultContext } from "./plugin-pult-context";
 import {
-  useBbNavigate,
+  usePultNavigate,
   usePluginCanOpenFileExternally,
   useComposer,
   useComposers,
@@ -164,10 +164,10 @@ export const pluginSdkAppImplementation = {
   definePluginApp,
   experimental_Icon: Icon,
   experimental_ProviderIcon: ProviderIcon,
-  useBbContext,
+  usePultContext,
   experimental_usePluginId: usePluginId,
   experimental_useQuestionFormHost: useQuestionFormHost,
-  useBbNavigate,
+  usePultNavigate,
   experimental_useThreadRequests: useThreadRequests,
   experimental_useCanOpenFileExternally: usePluginCanOpenFileExternally,
   experimental_useTabVisible: useTabVisible,

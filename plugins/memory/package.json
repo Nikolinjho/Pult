@@ -5,15 +5,6 @@
   "type": "module",
   "description": "Provider-independent durable memory for agents. We recommend disabling provider-native memory when using this plugin.",
   "license": "MIT",
-  "homepage": "https://github.com/get-bb/bb#readme",
-  "bugs": {
-    "url": "https://github.com/get-bb/bb/issues"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/get-bb/bb.git",
-    "directory": "plugins/memory"
-  },
   "files": [
     "dist",
     "server.ts",
@@ -23,7 +14,7 @@
   ],
   "engines": {
     "pult": ">=0.0",
-    "bbPluginSdk": ">=0.4.102"
+    "pultPluginSdk": ">=0.4.102"
   },
   "pult": {
     "name": "Memory",

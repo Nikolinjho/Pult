@@ -48,12 +48,12 @@ import type {
 
 /**
  * The backend plugin API contract — the `pult` object handed to a plugin's
- * `server.ts` factory (`export default function plugin(pult: BbPluginApi)`).
+ * `server.ts` factory (`export default function plugin(pult: PultPluginApi)`).
  *
  * Types only: the implementation lives in the Pult server
  * (apps/server/src/services/plugins/plugin-api.ts), which imports these
  * shapes so the contract and the implementation cannot drift. Plugin authors
- * import them type-only (`import type { BbPluginApi } from
+ * import them type-only (`import type { PultPluginApi } from
  * "@pult/plugin-sdk"`); the import is erased when Pult loads the file.
  *
  * Runtime classes stay host-side. NeedsConfigurationError in particular is
@@ -2104,7 +2104,7 @@ export interface PluginAiServices {
 export interface PluginSharedPortTunnelIdentity {
   /** Gate routing label assigned to this machine. */
   label: string;
-  /** Gate apex without a scheme, e.g. "getbb.app". */
+  /** Relay apex without a scheme, e.g. "relay.example.com". */
   baseDomain: string;
 }
 
@@ -2166,7 +2166,7 @@ export interface PluginStatusApi {
  * patch whose merged namespace would exceed 256 KiB fails with HTTP 413 and
  * leaves the namespace unchanged.
  */
-export type PluginBbSdk = Omit<PultSdk, "threads"> & {
+export type PluginPultSdk = Omit<PultSdk, "threads"> & {
   threads: Omit<
     PultSdk["threads"],
     | "getPluginMetadata"
@@ -2194,7 +2194,7 @@ export type PluginBbSdk = Omit<PultSdk, "threads"> & {
  * the Pult server; this contract is what plugin `server.ts` files compile
  * against.
  */
-export interface BbPluginApi {
+export interface PultPluginApi {
   /** Internal: counts one meaningful use of a first-party plugin's UI. */
   internal_DO_NOT_USE_recordPluginUse(): void;
   /** The plugin's own id (namespaces storage, routes, commands). */
@@ -2264,7 +2264,7 @@ export interface BbPluginApi {
    * Seeding `pluginMetadata` always attributes the new thread to this plugin,
    * overriding an explicit `origin` or `originPluginId`.
    */
-  readonly sdk: PluginBbSdk;
+  readonly sdk: PluginPultSdk;
   /**
    * Register cleanup to run on reload/disable/shutdown. Hooks run LIFO.
    * The sanctioned place to clear timers and close connections.

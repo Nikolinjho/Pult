@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type {
-  BbPluginApi,
+  PultPluginApi,
   JsonValue,
   PluginAgentConfigurationContext,
   PluginEnvironmentProviderDeclaration,
@@ -43,7 +43,7 @@ type ExpectedPultPluginApiKey =
   | "ui";
 
 const EXPECTED_BACKEND_ROOT_TYPE_EXPORTS = [
-  "BbPluginApi",
+  "PultPluginApi",
   "MessageDispatchHookContext",
   "MessageDispatchHookDecision",
   "PluginAgents",
@@ -62,7 +62,7 @@ const EXPECTED_BACKEND_ROOT_TYPE_EXPORTS = [
   "PluginAgentToolResult",
   "PluginAgentToolSelection",
   "PluginBackground",
-  "PluginBbSdk",
+  "PluginPultSdk",
   "PluginCli",
   "PluginCliCommandInfo",
   "PluginCliContext",
@@ -247,8 +247,8 @@ function rootExportNames(
 }
 
 describe("backend plugin SDK public surface", () => {
-  it("snapshots every BbPluginApi root member", () => {
-    expectTypeOf<keyof BbPluginApi>().toEqualTypeOf<ExpectedPultPluginApiKey>();
+  it("snapshots every PultPluginApi root member", () => {
+    expectTypeOf<keyof PultPluginApi>().toEqualTypeOf<ExpectedPultPluginApiKey>();
   });
 
   it("types configure plugin metadata as deep-readonly JSON", () => {

@@ -5,7 +5,7 @@
   "type": "module",
   "engines": {
     "pult": ">=0.0",
-    "bbPluginSdk": ">=0.4.3"
+    "pultPluginSdk": ">=0.4.3"
   },
   "pult": {
     "name": "Agent enrichment",

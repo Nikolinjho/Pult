@@ -249,7 +249,7 @@ export class HostSharedPortCoordinator {
       throw new ApiError(
         409,
         "connect_transport_unavailable",
-        "Pult Connect port sharing is unavailable in Pult",
+        "Cloud relay port sharing is unavailable in Pult",
         false,
       );
     }
@@ -258,7 +258,7 @@ export class HostSharedPortCoordinator {
       throw new ApiError(
         409,
         "connect_host_unenrolled",
-        `cannot share ports from host "${host.name}" (${host.id}) because it has no Pult connect machine credential; enroll it via Connect in Settings > Machines`,
+        `cannot share ports from host "${host.name}" (${host.id}) because it has no cloud relay machine credential; enroll it via Connect in Settings > Machines`,
         false,
       );
     }
@@ -322,7 +322,7 @@ export class HostSharedPortCoordinator {
     throw new ApiError(
       409,
       "connect_host_unenrolled",
-      `cannot share ports from host "${host.name}" (${host.id}) because it has no Pult connect machine credential; enroll it via Connect in Settings > Machines`,
+      `cannot share ports from host "${host.name}" (${host.id}) because it has no cloud relay machine credential; enroll it via Connect in Settings > Machines`,
       false,
     );
   }

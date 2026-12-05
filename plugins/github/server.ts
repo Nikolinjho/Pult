@@ -8,7 +8,7 @@ import {
   PluginCliError,
   cliCommand,
   defineCli,
-  type BbPluginApi,
+  type PultPluginApi,
   experimental_sliceUtf16Head as sliceUtf16Head,
 } from "@pult/plugin-sdk";
 import { z } from "zod";
@@ -541,7 +541,7 @@ async function fetchRepoItems(
   ];
 }
 
-export default async function plugin(pult: BbPluginApi) {
+export default async function plugin(pult: PultPluginApi) {
   const settings = pult.settings.define({
     extraRepos: {
       type: "string",

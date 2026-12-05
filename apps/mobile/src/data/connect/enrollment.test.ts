@@ -10,22 +10,22 @@ describe("redeemEnrollment", () => {
   it("redeems at the apex and shapes a connect profile labelled by handle", async () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
       Response.json({
-        credential: "bbcm_secret",
+        credential: "pultcm_secret",
         machineId: "m1",
         handle: "account",
-        serverUrl: "https://bee.getbb.app",
+        serverUrl: "https://bee.relay.example.test",
       }),
     );
     const result = await redeemEnrollment(
       {
-        apexUrl: "https://getbb.app",
+        apexUrl: "https://relay.example.test",
         code: "ABCD-EFGH",
         deviceName: "Pixel 9 Pro",
       },
       fetchImpl,
     );
     expect(fetchImpl).toHaveBeenCalledWith(
-      "https://getbb.app/api/connect/redeem-machine",
+      "https://relay.example.test/api/connect/redeem-machine",
       expect.objectContaining({
         method: "POST",
         body: JSON.stringify({
@@ -37,9 +37,9 @@ describe("redeemEnrollment", () => {
     );
     expect(result.profile).toEqual({
       mode: "connect",
-      serverUrl: "https://bee.getbb.app",
+      serverUrl: "https://bee.relay.example.test",
       handle: "bee",
-      credential: "bbcm_secret",
+      credential: "pultcm_secret",
       label: "bee",
     });
     expect(result.credential.handle).toBe("bee");
@@ -54,7 +54,7 @@ describe("redeemEnrollment", () => {
     await expect(
       redeemEnrollment(
         {
-          apexUrl: "https://getbb.app",
+          apexUrl: "https://relay.example.test",
           code: "X-1",
           deviceName: "Pixel 9 Pro",
         },
@@ -62,13 +62,13 @@ describe("redeemEnrollment", () => {
       ),
     ).rejects.toBeInstanceOf(ConnectMachineRedeemError);
     const failure = await redeemEnrollment(
-      { apexUrl: "https://getbb.app", code: "X-1", deviceName: "Pixel 9 Pro" },
+      { apexUrl: "https://relay.example.test", code: "X-1", deviceName: "Pixel 9 Pro" },
       limit,
     ).catch((error: unknown) => describeEnrollmentError(error));
     expect(failure).toMatchObject({ code: "machine_limit" });
     expect(failure).toHaveProperty(
       "message",
-      expect.stringContaining("getbb.app dashboard"),
+      expect.stringContaining("relay.example.test dashboard"),
     );
 
     for (const [status, wire, code] of [
@@ -78,7 +78,7 @@ describe("redeemEnrollment", () => {
     ] as const) {
       const failed = await redeemEnrollment(
         {
-          apexUrl: "https://getbb.app",
+          apexUrl: "https://relay.example.test",
           code: "X-1",
           deviceName: "Pixel 9 Pro",
         },
@@ -99,17 +99,17 @@ describe("accountServerProfile", () => {
     expect(
       accountServerProfile(
         {
-          serverUrl: "https://bee.getbb.app",
+          serverUrl: "https://bee.relay.example.test",
           handle: "bee",
-          credential: "bbcm_1",
+          credential: "pultcm_1",
         },
-        { handle: "lab", name: "  ", url: "https://lab.getbb.app" },
+        { handle: "lab", name: "  ", url: "https://lab.relay.example.test" },
       ),
     ).toEqual({
       mode: "connect",
-      serverUrl: "https://lab.getbb.app",
+      serverUrl: "https://lab.relay.example.test",
       handle: "lab",
-      credential: "bbcm_1",
+      credential: "pultcm_1",
       label: "lab",
     });
   });

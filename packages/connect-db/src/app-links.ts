@@ -1,7 +1,6 @@
-export const BB_MOBILE_IOS_APP_ID = "9QCU24SXK5.app.getbb.mobile";
-export const BB_MOBILE_ANDROID_PACKAGE = "app.getbb.mobile";
+export const PULT_MOBILE_ANDROID_PACKAGE = "dev.pult.mobile";
 
-const BB_MOBILE_APP_LINK_PATHS: readonly string[] = [
+const PULT_MOBILE_APP_LINK_PATHS: readonly string[] = [
   "/threads/*",
   "/projects/*",
   "/settings/*",
@@ -11,17 +10,22 @@ export const APPLE_APP_SITE_ASSOCIATION_PATH =
   "/.well-known/apple-app-site-association";
 export const ANDROID_ASSET_LINKS_PATH = "/.well-known/assetlinks.json";
 
-function buildAppleAppSiteAssociation(): Record<string, unknown> {
+function buildAppleAppSiteAssociation(
+  iosAppId: string | undefined,
+): Record<string, unknown> {
+  const appId = iosAppId?.trim();
   return {
     applinks: {
-      details: [
-        {
-          appIDs: [BB_MOBILE_IOS_APP_ID],
-          components: BB_MOBILE_APP_LINK_PATHS.map((path) => ({
-            "/": path,
-          })),
-        },
-      ],
+      details: appId
+        ? [
+            {
+              appIDs: [appId],
+              components: PULT_MOBILE_APP_LINK_PATHS.map((path) => ({
+                "/": path,
+              })),
+            },
+          ]
+        : [],
     },
   };
 }
@@ -44,7 +48,7 @@ function buildAndroidAssetLinks(
       relation: ["delegate_permission/common.handle_all_urls"],
       target: {
         namespace: "android_app",
-        package_name: BB_MOBILE_ANDROID_PACKAGE,
+        package_name: PULT_MOBILE_ANDROID_PACKAGE,
         sha256_cert_fingerprints: [...sha256CertFingerprints],
       },
     },
@@ -53,12 +57,12 @@ function buildAndroidAssetLinks(
 
 export function handleAppLinkAssociationRequest(
   request: { method: string; url: string },
-  env: { ASSETLINKS_SHA256_FINGERPRINTS?: string },
+  env: { ASSETLINKS_SHA256_FINGERPRINTS?: string; IOS_APP_ID?: string },
 ): Response | null {
   const { pathname } = new URL(request.url);
   let body: unknown;
   if (pathname === APPLE_APP_SITE_ASSOCIATION_PATH) {
-    body = buildAppleAppSiteAssociation();
+    body = buildAppleAppSiteAssociation(env.IOS_APP_ID);
   } else if (pathname === ANDROID_ASSET_LINKS_PATH) {
     body = buildAndroidAssetLinks(
       parseAssetLinksFingerprints(env.ASSETLINKS_SHA256_FINGERPRINTS),

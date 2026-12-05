@@ -36,7 +36,7 @@ export const HOST_OWNED_FIXTURE_PATHS: readonly string[] = [
   "skills-generated/generated/SKILL.md",
   "logs/server.1.log",
   "npm/lib/node_modules/pult-app/package.json",
-  "systemd/bb-host-daemon-test.service",
+  "systemd/pult-host-daemon-test.service",
   "pult.db-wal",
   "pult.db-shm",
   "pult-app-runtime.json",

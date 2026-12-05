@@ -49,7 +49,7 @@ describe("restartService", () => {
       const spawnDetached = vi.fn(async () => 1);
 
       await restartService({
-        definition: definition(manager, "bb-host-daemon-old-me.service"),
+        definition: definition(manager, "pult-host-daemon-old-me.service"),
         runCommand,
         spawnDetached,
         uid: 1000,
@@ -64,7 +64,7 @@ describe("restartService", () => {
           scope,
           "restart",
           "--no-block",
-          "bb-host-daemon-old-me.service",
+          "pult-host-daemon-old-me.service",
         ],
       ]);
       expect(spawnDetached).not.toHaveBeenCalled();
@@ -80,7 +80,7 @@ describe("restartService", () => {
 
     await expect(
       restartService({
-        definition: definition("systemd-user", "bb-host-daemon-x.service"),
+        definition: definition("systemd-user", "pult-host-daemon-x.service"),
         runCommand,
         spawnDetached: vi.fn(async () => 1),
         uid: 1000,
@@ -97,8 +97,8 @@ describe("restartService", () => {
 
     await restartService({
       definition: {
-        ...definition("launchd", "app.getbb.host-daemon.old-me"),
-        path: "/Users/me/Library/LaunchAgents/app.getbb.host-daemon.old-me.plist",
+        ...definition("launchd", "dev.pult.host-daemon.old-me"),
+        path: "/Users/me/Library/LaunchAgents/dev.pult.host-daemon.old-me.plist",
       },
       runCommand,
       spawnDetached: async (request) => {
@@ -119,7 +119,7 @@ describe("restartService", () => {
           LAUNCHD_RESTART_SCRIPT,
           "pult-server-move-restart",
           "gui/501",
-          "/Users/me/Library/LaunchAgents/app.getbb.host-daemon.old-me.plist",
+          "/Users/me/Library/LaunchAgents/dev.pult.host-daemon.old-me.plist",
         ],
         env: { HOME: "/Users/me" },
         logPath: "/data/logs/server-move.log",

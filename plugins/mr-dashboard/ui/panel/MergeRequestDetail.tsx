@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { experimental_Icon as Icon, useBbNavigate } from "@pult/plugin-sdk/app";
+import { experimental_Icon as Icon, usePultNavigate } from "@pult/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -81,7 +81,7 @@ export function MergeRequestDetail({
 }) {
   const detail = useMergeRequestDetail(mergeRequest.key);
   const { link } = useThreadLink(mergeRequest.key);
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const openDiscussion = (discussion: MergeRequestDiscussion) => {
     const target = discussionTarget({ discussion, display, link });
     if (target.kind === "site") navigate.openUrl(target.url);
@@ -177,7 +177,7 @@ function DetailActions({
   link: MergeRequestThreadLink | null;
   approvedByMe: boolean;
 }) {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const agent = useAskAgent();
   const approve = useMrDashboardMutation("approve");
   const thread = link?.thread ?? null;
@@ -435,7 +435,7 @@ function DescriptionSection({
   mergeRequest: MergeRequest;
 }) {
   const [open, setOpen] = useState(true);
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const description = mergeRequest.description;
   const truncated = description.length >= MERGE_REQUEST_DESCRIPTION_MAX_CHARS;
   return (

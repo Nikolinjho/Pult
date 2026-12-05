@@ -60,7 +60,7 @@ describe("reset-pult-data", () => {
         repoRoot,
       }),
     ]);
-    expect(targets).not.toContain(join(os.homedir(), ".bb-dev"));
+    expect(targets).not.toContain(join(os.homedir(), ".pult-dev"));
   });
 
   it("lets PULT_DATA_DIR override the production target for --all", () => {

@@ -1,4 +1,4 @@
-import { experimental_BbHttpError, type BbPluginApi } from "@pult/plugin-sdk";
+import { experimental_PultHttpError, type PultPluginApi } from "@pult/plugin-sdk";
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import fs from "node:fs/promises";
@@ -392,17 +392,17 @@ it.each([false, true])(
     const root = await directory();
     const fakeHome = await directory();
     if (!detached) {
-      await fs.mkdir(path.join(fakeHome, ".bb-dev", "checkout-a"), {
+      await fs.mkdir(path.join(fakeHome, ".pult-dev", "checkout-a"), {
         recursive: true,
       });
       await fs.writeFile(
-        path.join(fakeHome, ".bb-dev", "checkout-a", "pult.db"),
+        path.join(fakeHome, ".pult-dev", "checkout-a", "pult.db"),
         Buffer.alloc(32768),
       );
     }
     if (!detached)
       await fs.writeFile(
-        path.join(fakeHome, ".bb-dev", "checkout-a", "bb-dev-instance.json"),
+        path.join(fakeHome, ".pult-dev", "checkout-a", "pult-dev-instance.json"),
         JSON.stringify({
           repoRoot: path.join(fakeHome, "worktrees", "thr_live-1", "pult"),
         }),
@@ -531,7 +531,7 @@ it.each([false, true])(
       if (detached) expect(scanned.report!.developerStorage).toBeNull();
       else {
         expect(path.normalize(scanned.report!.developerStorage!.path)).toBe(
-          path.join(fakeHome, ".bb-dev"),
+          path.join(fakeHome, ".pult-dev"),
         );
         expect(scanned.report!.developerStorage).toMatchObject({
           entries: [
@@ -587,7 +587,7 @@ it.each([false, true])(
 
 it("reads only the threads a report needs: non-empty storage entries by id and threads in retired worktrees", async () => {
   type Environment = Awaited<
-    ReturnType<BbPluginApi["sdk"]["environments"]["list"]>
+    ReturnType<PultPluginApi["sdk"]["environments"]["list"]>
   >[number];
   const root = await directory();
   const worktrees = await directory();
@@ -727,7 +727,7 @@ it("rescans only the machine that reconnected when development cleanup is on", a
   const machineIds = ["host_a", "host_b", "host_c"];
   const scannedHostIds: string[] = [];
   const subscriptions = new Set<
-    Parameters<BbPluginApi["sdk"]["subscribe"]>[0]
+    Parameters<PultPluginApi["sdk"]["subscribe"]>[0]
   >();
   const options = {
     pluginId: "storage-retention",
@@ -747,7 +747,7 @@ it("rescans only the machine that reconnected when development cleanup is on", a
     },
     sdk: {
       subscribe: (
-        subscription: Parameters<BbPluginApi["sdk"]["subscribe"]>[0],
+        subscription: Parameters<PultPluginApi["sdk"]["subscribe"]>[0],
       ) => {
         subscriptions.add(subscription);
         return () => subscriptions.delete(subscription);
@@ -1280,7 +1280,7 @@ it("fails a scan visibly so it can be retried", async () => {
 it("counts distinct live managed worktrees for machine projects, including empty projects and pending cleanup", async () => {
   type Environment = Awaited<
     ReturnType<
-      import("@pult/plugin-sdk").BbPluginApi["sdk"]["environments"]["list"]
+      import("@pult/plugin-sdk").PultPluginApi["sdk"]["environments"]["list"]
     >
   >[number];
   const base: Environment = {
@@ -1424,7 +1424,7 @@ it("counts distinct live managed worktrees for machine projects, including empty
 it("finds worktrees created outside Pult, removes only safe ones in bulk, and force-removes the rest one at a time", async () => {
   type Environment = Awaited<
     ReturnType<
-      import("@pult/plugin-sdk").BbPluginApi["sdk"]["environments"]["list"]
+      import("@pult/plugin-sdk").PultPluginApi["sdk"]["environments"]["list"]
     >
   >[number];
   const root = await directory();
@@ -1508,7 +1508,7 @@ it("finds worktrees created outside Pult, removes only safe ones in bulk, and fo
         const result = await worker.experimental_call("measure", input);
         if (
           input.targets.some(
-            (target) => target.path === "/missing-home/.bb-dev",
+            (target) => target.path === "/missing-home/.pult-dev",
           )
         )
           scanMeasured();
@@ -1839,7 +1839,7 @@ it("finds worktrees created outside Pult, removes only safe ones in bulk, and fo
 
 it("recovers developer checkout paths from launch records, old runtime records, known paths and verified managed names", async () => {
   const homeDir = await directory();
-  const rootPath = path.join(homeDir, ".bb-dev");
+  const rootPath = path.join(homeDir, ".pult-dev");
   const managed = path.join(
     homeDir,
     ".pult",
@@ -1873,7 +1873,7 @@ it("recovers developer checkout paths from launch records, old runtime records, 
   for (const name of names)
     await fs.mkdir(path.join(rootPath, name), { recursive: true });
   await fs.writeFile(
-    path.join(rootPath, "launch", "bb-dev-instance.json"),
+    path.join(rootPath, "launch", "pult-dev-instance.json"),
     JSON.stringify({ repoRoot: existing }),
   );
   await fs.writeFile(
@@ -1883,7 +1883,7 @@ it("recovers developer checkout paths from launch records, old runtime records, 
     }),
   );
   await fs.writeFile(
-    path.join(rootPath, "unidentified", "bb-dev-instance.json"),
+    path.join(rootPath, "unidentified", "pult-dev-instance.json"),
     "{bad json",
   );
   const staleLock = path.join(rootPath, "launch", "daemon.lock.lock");
@@ -1951,14 +1951,14 @@ it.skipIf(process.platform === "win32")(
   "does not signal a recorded launcher PID that now belongs to another process",
   async () => {
     const fakeHome = await directory();
-    const rootPath = path.join(fakeHome, ".bb-dev");
+    const rootPath = path.join(fakeHome, ".pult-dev");
     const checkout = path.join(fakeHome, "checkout", "pult");
     await fs.mkdir(checkout, { recursive: true });
     await fs.mkdir(path.join(rootPath, "reused", "daemon.lock.lock"), {
       recursive: true,
     });
     await fs.writeFile(
-      path.join(rootPath, "reused", "bb-dev-instance.json"),
+      path.join(rootPath, "reused", "pult-dev-instance.json"),
       JSON.stringify({ repoRoot: checkout }),
     );
     const unrelated = spawn(
@@ -1997,7 +1997,7 @@ it.skipIf(process.platform === "win32")(
   "removes development instances whose checkout is gone, stopping their servers and keeping revived or existing checkouts",
   async () => {
     const fakeHome = await directory();
-    const rootPath = path.join(fakeHome, ".bb-dev");
+    const rootPath = path.join(fakeHome, ".pult-dev");
     const checkouts = {
       gone: path.join(fakeHome, "gone", "pult"),
       revived: path.join(fakeHome, "revived", "pult"),
@@ -2015,7 +2015,7 @@ it.skipIf(process.platform === "win32")(
     for (const [name, repoRoot] of Object.entries(checkouts)) {
       await fs.mkdir(path.join(rootPath, name), { recursive: true });
       await fs.writeFile(
-        path.join(rootPath, name, "bb-dev-instance.json"),
+        path.join(rootPath, name, "pult-dev-instance.json"),
         JSON.stringify({ repoRoot }),
       );
       await fs.writeFile(
@@ -2234,16 +2234,16 @@ it.skipIf(process.platform === "win32")(
   "removes a symlinked development instance as a link and keeps its target",
   async () => {
     const fakeHome = await directory();
-    const rootPath = path.join(fakeHome, ".bb-dev");
+    const rootPath = path.join(fakeHome, ".pult-dev");
     const target = path.join(fakeHome, "elsewhere", "data");
     await fs.mkdir(target, { recursive: true });
     await fs.writeFile(
-      path.join(target, "bb-dev-instance.json"),
+      path.join(target, "pult-dev-instance.json"),
       JSON.stringify({ repoRoot: path.join(fakeHome, "linked", "pult") }),
     );
     await fs.mkdir(path.join(rootPath, "plain"), { recursive: true });
     await fs.writeFile(
-      path.join(rootPath, "plain", "bb-dev-instance.json"),
+      path.join(rootPath, "plain", "pult-dev-instance.json"),
       JSON.stringify({ repoRoot: path.join(fakeHome, "plain", "pult") }),
     );
     await fs.symlink(target, path.join(rootPath, "linked"));
@@ -2264,7 +2264,7 @@ it.skipIf(process.platform === "win32")(
       await expect
         .poll(async () => (await fs.readdir(rootPath)).sort())
         .toEqual([]);
-      expect(await fs.readdir(target)).toEqual(["bb-dev-instance.json"]);
+      expect(await fs.readdir(target)).toEqual(["pult-dev-instance.json"]);
     } finally {
       await worker.experimental_dispose();
     }
@@ -2539,7 +2539,7 @@ it("stops retrying archive storage cleanup once its thread no longer exists", as
       threads: {
         get: async () => {
           if (exists) return thread;
-          throw new experimental_BbHttpError({
+          throw new experimental_PultHttpError({
             status: 404,
             code: null,
             message: "Thread not found",
@@ -2573,7 +2573,7 @@ it("stops retrying archive storage cleanup once its thread no longer exists", as
 it("never clears thread storage that holds a workspace an environment still uses", async () => {
   type Environment = Awaited<
     ReturnType<
-      import("@pult/plugin-sdk").BbPluginApi["sdk"]["environments"]["list"]
+      import("@pult/plugin-sdk").PultPluginApi["sdk"]["environments"]["list"]
     >
   >[number];
   const root = await directory();
@@ -2763,7 +2763,7 @@ it("never clears thread storage that holds a workspace an environment still uses
 
 it("refreshes the storage page only for host changes it shows", async () => {
   const subscriptions = new Set<
-    Parameters<BbPluginApi["sdk"]["subscribe"]>[0]
+    Parameters<PultPluginApi["sdk"]["subscribe"]>[0]
   >();
   const host = createFakePluginHost({
     pluginId: "storage-retention",
@@ -2780,7 +2780,7 @@ it("refreshes the storage page only for host changes it shows", async () => {
     const emit = (
       changes: Parameters<
         Extract<
-          Parameters<BbPluginApi["sdk"]["subscribe"]>[0],
+          Parameters<PultPluginApi["sdk"]["subscribe"]>[0],
           { event: "host:changed" }
         >["callback"]
       >[0]["changes"],
@@ -2811,7 +2811,7 @@ it("refreshes the storage page only for host changes it shows", async () => {
 
 it("automatically removes missing-checkout data only when enabled and online, retrying failures and keeping existing or unidentified sources", async () => {
   const fakeHome = await directory();
-  const root = path.join(fakeHome, ".bb-dev");
+  const root = path.join(fakeHome, ".pult-dev");
   const checkout = path.join(fakeHome, "checkout");
   await fs.mkdir(checkout);
   for (const name of ["gone", "kept", "unknown"]) {
@@ -2819,7 +2819,7 @@ it("automatically removes missing-checkout data only when enabled and online, re
     await fs.writeFile(path.join(root, name, "pult.db"), "development data");
     if (name !== "unknown")
       await fs.writeFile(
-        path.join(root, name, "bb-dev-instance.json"),
+        path.join(root, name, "pult-dev-instance.json"),
         JSON.stringify({
           repoRoot: name === "kept" ? checkout : path.join(fakeHome, "missing"),
         }),
@@ -2827,7 +2827,7 @@ it("automatically removes missing-checkout data only when enabled and online, re
   }
   const worker = experimental_createHostEntryHarness(hostEntry);
   const subscriptions = new Set<
-    Parameters<BbPluginApi["sdk"]["subscribe"]>[0]
+    Parameters<PultPluginApi["sdk"]["subscribe"]>[0]
   >();
   let online = false;
   let hostCalls = 0;
@@ -2940,7 +2940,7 @@ it("automatically removes missing-checkout data only when enabled and online, re
     const recreateMissing = async () => {
       await fs.mkdir(path.join(root, "gone"), { recursive: true });
       await fs.writeFile(
-        path.join(root, "gone", "bb-dev-instance.json"),
+        path.join(root, "gone", "pult-dev-instance.json"),
         JSON.stringify({ repoRoot: path.join(fakeHome, "missing") }),
       );
     };
@@ -3149,7 +3149,7 @@ it("refuses to clear storage containing a live Windows workspace with different 
 
 it("recovers interrupted checkouts without uncommitted changes and explains the ones it keeps", async () => {
   type Environment = Awaited<
-    ReturnType<BbPluginApi["sdk"]["environments"]["list"]>
+    ReturnType<PultPluginApi["sdk"]["environments"]["list"]>
   >[number];
   const interrupted = {
     needsRecovery: true,
@@ -3236,7 +3236,7 @@ it("recovers interrupted checkouts without uncommitted changes and explains the 
               "HTTP 409: Recovery refused: process inspection is unavailable on this host",
             );
           if (environmentId === "env_raced")
-            throw new experimental_BbHttpError({
+            throw new experimental_PultHttpError({
               status: 409,
               code: "environment_needs_recovery",
               message:

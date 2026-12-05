@@ -1,5 +1,5 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 
-export default function contentScriptExample(pult: BbPluginApi) {
+export default function contentScriptExample(pult: PultPluginApi) {
   pult.log.info("Content script example loaded");
 }

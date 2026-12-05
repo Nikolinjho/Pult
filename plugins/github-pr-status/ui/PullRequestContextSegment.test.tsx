@@ -37,7 +37,7 @@ vi.mock("@pult/plugin-sdk/app", async () => {
       mutate: sdk.mutate,
       isPending: sdk.isPending,
     }),
-    useBbNavigate: () => ({ openUrl: () => false }),
+    usePultNavigate: () => ({ openUrl: () => false }),
     useSettings: () => ({ values: sdk.settings, isLoading: false }),
     experimental_useThreadContextKind: function useThreadContextKind() {
       return useContext(threadContext).threadContextKind;

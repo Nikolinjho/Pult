@@ -2,7 +2,7 @@
  * `@pult/plugin-sdk` — the typed facade plugin authors compile against.
  *
  * The root export carries the side-effect-free app and host-contract types
- * plus the backend contract (`BbPluginApi`, the
+ * plus the backend contract (`PultPluginApi`, the
  * `server.ts` factory argument — types only, implemented by the Pult server).
  * The `./app` subpath adds the runtime bindings that `pult plugin build` shims
  * to the host's shared runtime.
@@ -19,7 +19,7 @@ export {
   experimental_THREAD_INFO_ROW_GROUPS,
   experimental_THREAD_INFO_SECTION_GROUPS,
 } from "./thread-info-groups.js";
-export { PultHttpError as experimental_BbHttpError } from "@pult/sdk/http-error";
+export { PultHttpError as experimental_PultHttpError } from "@pult/sdk/http-error";
 export type {
   ExperimentalDesktopBrowsersArea,
   ExperimentalDesktopBrowserScope,

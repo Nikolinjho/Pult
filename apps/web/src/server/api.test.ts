@@ -48,8 +48,8 @@ beforeEach(async () => {
   closeTunnel = vi.fn<(subdomain: string) => Promise<void>>(async () => {});
   deps = {
     db,
-    appUrl: "https://getbb.app",
-    serverUrlTemplate: "https://{label}.getbb.app",
+    appUrl: "https://relay.example.test",
+    serverUrlTemplate: "https://{label}.relay.example.test",
     closeTunnel,
     tunnelConnected: null,
   };
@@ -57,20 +57,20 @@ beforeEach(async () => {
 
 describe("resolveServerUrlTemplate", () => {
   it("accepts the local HTTP port without changing production defaults", () => {
-    expect(resolveServerUrlTemplate(undefined, "getbb.app")).toBe(
-      "https://{label}.getbb.app",
+    expect(resolveServerUrlTemplate(undefined, "relay.example.test")).toBe(
+      "https://{label}.relay.example.test",
     );
     expect(
       resolveServerUrlTemplate(
-        "http://{label}.bb.localhost:8787",
-        "bb.localhost",
+        "http://{label}.pult.localhost:8787",
+        "pult.localhost",
       ),
-    ).toBe("http://{label}.bb.localhost:8787");
+    ).toBe("http://{label}.pult.localhost:8787");
     expect(() =>
       resolveServerUrlTemplate("https://example.com/{label}", "example.com"),
     ).toThrow("under BASE_DOMAIN");
     expect(() =>
-      resolveServerUrlTemplate("https://{label}.attacker.example", "getbb.app"),
+      resolveServerUrlTemplate("https://{label}.attacker.example", "relay.example.test"),
     ).toThrow("under BASE_DOMAIN");
   });
 });
@@ -149,7 +149,7 @@ describe("checkAvailability", () => {
   });
 });
 
-describe("createServer (connect another bb)", () => {
+describe("createServer (connect another Pult)", () => {
   it("claims a new label and holds it as an offline row", async () => {
     await seedUser("u1");
     await claimHandle(deps, "u1", "sawyer");
@@ -159,7 +159,7 @@ describe("createServer (connect another bb)", () => {
       expect(r.server.subdomain).toBe("sawyer-desktop");
       expect(r.server.isPrimary).toBe(false);
       expect(r.server.connected).toBe(false);
-      expect(r.server.serverUrl).toBe("https://sawyer-desktop.getbb.app");
+      expect(r.server.serverUrl).toBe("https://sawyer-desktop.relay.example.test");
     }
   });
 
@@ -216,7 +216,7 @@ describe("createConnectCode (per-server minting + reuse)", () => {
       serverId: desktop.server.id,
     });
     if ("error" in r) throw new Error(r.error);
-    expect(r.serverUrl).toBe("https://sawyer-desktop.getbb.app");
+    expect(r.serverUrl).toBe("https://sawyer-desktop.relay.example.test");
     expect(r.serverId).toBe(desktop.server.id);
 
     const row = await first(
@@ -283,8 +283,8 @@ describe("redeemConnectCode (multi-server routing label)", () => {
 
     expect(result.handle).toBe("sawyer-desktop");
     expect(result.serverId).toBe(desktop.server.id);
-    expect(result.tunnelUrl).toBe("wss://sawyer-desktop.getbb.app/__tunnel");
-    expect(result.credential.startsWith("bbcred_")).toBe(true);
+    expect(result.tunnelUrl).toBe("wss://sawyer-desktop.relay.example.test/__tunnel");
+    expect(result.credential.startsWith("pultcred_")).toBe(true);
 
     const second = await first(
       db.select().from(server).where(eq(server.id, desktop.server.id)).limit(1),
@@ -314,11 +314,11 @@ describe("redeemConnectCode (multi-server routing label)", () => {
       throw new Error(`${result.error} (${result.status})`);
 
     expect(result.handle).toBe("sawyer");
-    expect(result.tunnelUrl).toBe("wss://sawyer.getbb.app/__tunnel");
+    expect(result.tunnelUrl).toBe("wss://sawyer.relay.example.test/__tunnel");
   });
 
   it("returns a ws tunnel URL for local Cloud", async () => {
-    deps.serverUrlTemplate = "http://{label}.bb.localhost:42745";
+    deps.serverUrlTemplate = "http://{label}.pult.localhost:42745";
     await seedUser("u1");
     await claimHandle(deps, "u1", "sawyer");
     const primary = await first(
@@ -331,7 +331,7 @@ describe("redeemConnectCode (multi-server routing label)", () => {
 
     const result = await redeemConnectCode(deps, minted.code);
     if ("error" in result) throw new Error(result.error);
-    expect(result.tunnelUrl).toBe("ws://sawyer.bb.localhost:42745/__tunnel");
+    expect(result.tunnelUrl).toBe("ws://sawyer.pult.localhost:42745/__tunnel");
   });
 });
 
@@ -481,7 +481,7 @@ describe("getAccountState (adaptive single / multi)", () => {
       isPrimary: true,
       connected: false,
       online: false,
-      serverUrl: "https://sawyer.getbb.app",
+      serverUrl: "https://sawyer.relay.example.test",
     });
   });
 
@@ -650,7 +650,7 @@ describe("server-authenticated machine-code round trip", () => {
       await claimHandle(deps, "u1", "sawyer");
       const target = await createServer(deps, "u1", "sawyer-desktop");
       if (!("ok" in target)) throw new Error("server setup failed");
-      const serverCredential = "bbcred_server_owned";
+      const serverCredential = "pultcred_server_owned";
       await db
         .update(server)
         .set({
@@ -664,7 +664,7 @@ describe("server-authenticated machine-code round trip", () => {
         serverCredential,
       );
       if ("status" in minted) throw new Error(minted.error);
-      expect(minted.serverUrl).toBe("https://sawyer-desktop.getbb.app");
+      expect(minted.serverUrl).toBe("https://sawyer-desktop.relay.example.test");
 
       expect(
         await lookupMachineCodeForServerCredential(
@@ -692,17 +692,17 @@ describe("server-authenticated machine-code round trip", () => {
       if (!("ok" in other)) throw new Error("server setup failed");
       await db
         .update(server)
-        .set({ credentialHash: await sha256Hex("bbcred_other") })
+        .set({ credentialHash: await sha256Hex("pultcred_other") })
         .where(eq(server.id, other.server.id));
       expect(
         await lookupMachineCodeForServerCredential(
           deps,
-          "bbcred_other",
+          "pultcred_other",
           minted.code,
         ),
       ).toMatchObject({ status: 404 });
-      expect(redeemed.credential.startsWith("bbcm_")).toBe(true);
-      expect(redeemed.serverUrl).toBe("https://sawyer-desktop.getbb.app");
+      expect(redeemed.credential.startsWith("pultcm_")).toBe(true);
+      expect(redeemed.serverUrl).toBe("https://sawyer-desktop.relay.example.test");
       expect(await db.select().from(machine)).toHaveLength(1);
       expect((await getAccountState(deps, "u1")).machines).toEqual([
         expect.objectContaining({
@@ -732,7 +732,7 @@ describe("server-authenticated machine-code round trip", () => {
       ).not.toBeNull();
       const revokedAt = (await first(db.select().from(machine).limit(1)))
         ?.revokedAt;
-      for (const token of [serverCredential, "bbcred_other"]) {
+      for (const token of [serverCredential, "pultcred_other"]) {
         await expect(
           revokeMachineForServerCredential(deps, token, redeemed.machineId),
         ).resolves.toEqual({ ok: true });
@@ -787,7 +787,7 @@ describe("server-authenticated machine-code round trip", () => {
     await seedUser("u1");
     await claimHandle(deps, "u1", "sawyer");
     await expect(
-      createMachineCodeForServerCredential(deps, "bbcred_bogus"),
+      createMachineCodeForServerCredential(deps, "pultcred_bogus"),
     ).resolves.toEqual({ error: "unauthorized", status: 401 });
   });
 });

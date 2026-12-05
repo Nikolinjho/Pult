@@ -1,10 +1,10 @@
 import { createStorage } from "./storage.js";
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { storageRpc, type Policy } from "./contract.js";
 import { createService } from "./service.js";
 import { registerCli } from "./cli.js";
 
-export default function plugin(pult: BbPluginApi) {
+export default function plugin(pult: PultPluginApi) {
   const service = createService(pult);
   const devCleanupEnabled = async () =>
     (await service.state()).policy.deleteDevDataOnCheckoutRemoval;

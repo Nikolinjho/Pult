@@ -932,7 +932,7 @@ describe("pult-app launcher", () => {
       env: {
         PULT_HOST_ENROLL_KEY: "bbde_supplied",
         PULT_HOST_ID: "host_remote",
-        PULT_CONNECT_MACHINE_CREDENTIAL: "bbcm_machine",
+        PULT_CONNECT_MACHINE_CREDENTIAL: "pultcm_machine",
         PULT_CONNECT_MACHINE_ID: "machine-1",
       },
       serverUrl: "https://pult.example.test",
@@ -945,7 +945,7 @@ describe("pult-app launcher", () => {
     expect(
       JSON.parse(readFileSync(join(dataDir, "config.json"), "utf8")),
     ).toMatchObject({
-      machineCredential: "bbcm_machine",
+      machineCredential: "pultcm_machine",
       connectMachineId: "machine-1",
       serverUrl: "https://pult.example.test",
     });
@@ -2291,7 +2291,7 @@ it("preserves machine identity and access headers through real config set and un
   const dataDir = mkdtempSync(join(tmpdir(), "pult-app-config-machine-"));
   const identity = {
     serverUrl: "https://machine.example",
-    serverHeaders: { "x-bb-connect-machine": "private-machine-access" },
+    serverHeaders: { "x-pult-connect-machine": "private-machine-access" },
     machineCredential: "legacy-private",
     connectMachineId: "cloud-device",
   };

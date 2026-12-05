@@ -1,4 +1,4 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 
 const FIVE_HOURS = 5 * 60 * 60_000;
 const ONE_WEEK = 7 * 24 * 60 * 60_000;
@@ -13,7 +13,7 @@ interface NoticeRow {
   expires_at: number;
 }
 
-export function createLimitNoticeStore(storage: BbPluginApi["storage"]) {
+export function createLimitNoticeStore(storage: PultPluginApi["storage"]) {
   const db = storage.database();
   storage.migrate(db, [
     `CREATE TABLE limit_notices (

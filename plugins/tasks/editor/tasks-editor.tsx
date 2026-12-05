@@ -23,7 +23,7 @@ import {
 } from "./extensions.js";
 import { isNonImeKey } from "@/lib/ime-keyboard";
 import { handleEditorLinkClick } from "./links.js";
-import { useBbNavigate } from "@pult/plugin-sdk/app";
+import { usePultNavigate } from "@pult/plugin-sdk/app";
 
 const STYLE_MARKER = "data-pult-tasks-editor-styles";
 const EDITOR_CSS = `
@@ -242,7 +242,7 @@ export function TasksEditor({
   onSubmitRef.current = onSubmit;
   const readyRef = useRef(onEditorReady);
   readyRef.current = onEditorReady;
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
   const initialValueRef = useRef(value);

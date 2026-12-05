@@ -1,4 +1,4 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import type { ModalAllocations } from "./allocations.js";
 import type { ModalSandboxClient } from "./providers/modal/client.js";
 import { readModalMachineResource } from "./providers/modal/resource.js";
@@ -6,7 +6,7 @@ import { PROVIDER_ID } from "./provider-id.js";
 import { errorMessage } from "./error-message.js";
 
 export async function sweepModalAllocations(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   allocations: ModalAllocations,
   client: ModalSandboxClient,
   now: number,

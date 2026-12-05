@@ -3,9 +3,9 @@
 ## The backend factory
 
 ```ts
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 
-export default async function plugin(pult: BbPluginApi) {
+export default async function plugin(pult: PultPluginApi) {
   // Register surfaces here. Load-safe: settings, storage, http, rpc,
   // realtime, background, cli, agents, ui, events, status, onDispose.
   // pult.sdk works here in the real server, but prefer it in handlers/services
@@ -350,7 +350,7 @@ the server deduplicates and sorts them, owns the generation, and delivers the
 resulting set to the daemon. If an enrolled host is offline, the declaration
 stays dormant on the server and is delivered when a credentialed daemon
 session reconnects. The call fails with an actionable error if the host has no
-Pult connect machine enrollment or its connected daemon reports that the local
+Cloud relay machine enrollment or its connected daemon reports that the local
 machine credential is missing.
 
 Call `await pult.hosts.ensureSharedPortTunnel(hostId)` to lazily assign and read

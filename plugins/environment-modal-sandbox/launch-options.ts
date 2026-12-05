@@ -1,4 +1,4 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 import type { ImageDefinition } from "./image-definition.js";
 import { dockerfileSchema } from "./image-definition.js";
@@ -60,7 +60,7 @@ function requireUniqueNames(
 }
 
 export function modalLaunchOptions(
-  pult: Pick<BbPluginApi, "storage">,
+  pult: Pick<PultPluginApi, "storage">,
   image: ImageDefinition,
 ) {
   async function get(): Promise<ModalLaunchOptions> {

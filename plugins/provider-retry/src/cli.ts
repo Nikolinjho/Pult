@@ -3,7 +3,7 @@ import {
   PluginCliError,
   cliCommand,
   defineCli,
-  type BbPluginApi,
+  type PultPluginApi,
   type PluginCliContext,
   type PluginCliResult,
 } from "@pult/plugin-sdk";
@@ -47,7 +47,7 @@ function requiredThreadId(
 }
 
 async function act(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   threadId: string,
   json: boolean,
   command: "cancel" | "retry",
@@ -89,7 +89,7 @@ async function act(
   };
 }
 
-export function registerProviderRetryCli(pult: BbPluginApi): void {
+export function registerProviderRetryCli(pult: PultPluginApi): void {
   pult.cli.register(
     defineCli({
       name: "provider-retry",

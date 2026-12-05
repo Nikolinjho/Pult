@@ -234,7 +234,7 @@ async function writeRequestLog(
       createdAt: new Date(entry.finishedAt),
     });
   } catch (error) {
-    console.error("bb ai gateway: request log write failed", error);
+    console.error("Pult ai gateway: request log write failed", error);
   }
 }
 
@@ -255,7 +255,7 @@ async function settleAndLog(
   try {
     await settleBudget(deps.db, key, costMicros, reserveMicros);
   } catch (error) {
-    console.error("bb ai gateway: budget settle failed", error);
+    console.error("Pult ai gateway: budget settle failed", error);
   }
   if (entry !== null) await writeRequestLog(deps, entry);
 }
@@ -378,7 +378,7 @@ async function handleMetered<T>(
   const startedAt = deps.now();
   const account = await authenticate(request, deps);
   if (!account) {
-    return errorResponse("unauthorized", "sign in to your bb account");
+    return errorResponse("unauthorized", "sign in to your Pult account");
   }
   const base: LogBase = {
     userId: account.userId,
@@ -456,7 +456,7 @@ export async function handleUsage(
 ): Promise<Response> {
   const account = await authenticate(request, deps);
   if (!account) {
-    return errorResponse("unauthorized", "sign in to your bb account");
+    return errorResponse("unauthorized", "sign in to your Pult account");
   }
   const now = deps.now();
   const day = utcDay(now);

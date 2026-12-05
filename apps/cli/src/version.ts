@@ -15,10 +15,9 @@ interface PultAppPackageJson {
   version: string;
 }
 
-const APP_PACKAGE_NAMES: ReadonlySet<string> = new Set(["pult-app", "bb-app"]);
+const APP_PACKAGE_NAMES: ReadonlySet<string> = new Set(["pult-app"]);
 const SOURCE_PACKAGE_DIRS = [
   join("packages", "pult-app"),
-  join("packages", "bb-app"),
 ];
 
 function isPultAppPackageJson(value: unknown): value is PultAppPackageJson {

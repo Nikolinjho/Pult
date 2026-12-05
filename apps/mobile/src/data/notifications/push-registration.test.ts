@@ -74,7 +74,7 @@ function fakeApi() {
 
 const profile = {
   id: "p1",
-  serverUrl: "https://sawyer.getbb.app",
+  serverUrl: "https://sawyer.relay.example.test",
   mode: "direct",
 } as const;
 
@@ -241,7 +241,7 @@ describe("syncPushRegistration", () => {
         registration: null,
         lastOutcome: null,
       }),
-    ).toBe("Push needs HTTPS or bb connect");
+    ).toBe("Push needs HTTPS or cloud relay");
   });
 
   it("removes an existing registration after a profile changes to plain HTTP", async () => {
@@ -258,7 +258,7 @@ describe("syncPushRegistration", () => {
     expect(store.getRegistration(profile.id)).toBeNull();
   });
 
-  it("allows HTTPS, exact loopback HTTP hosts, and bb connect", () => {
+  it("allows HTTPS, exact loopback HTTP hosts, and cloud relay", () => {
     expect(isPushRegistrationAllowed(profile)).toBe(true);
     for (const serverUrl of [
       "http://127.0.0.1:3000",

@@ -31,8 +31,8 @@ export type MentionItem =
   | { type: "task"; id: string; key: string; title: string }
   | { type: "thread"; id: string; title: string };
 
-const MENTION_SCHEME = "bbtask://";
-const THREAD_MENTION_SCHEME = "bbthread://";
+const MENTION_SCHEME = "pulttask://";
+const THREAD_MENTION_SCHEME = "pultthread://";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 

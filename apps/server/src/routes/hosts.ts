@@ -140,9 +140,9 @@ async function revokeConnectMachineCredential(
   } catch (error) {
     deps.logger.error(
       { err: error, machineId },
-      "Host was removed locally, but its Pult connect machine credential could not be revoked. Revoke this machine manually from the getbb.app dashboard.",
+      "Host was removed locally, but its cloud relay machine credential could not be revoked. Revoke this machine manually from the relay dashboard.",
     );
-    return `The machine was removed from this server, but its Pult connect credential could not be revoked: ${errorMessage(error)}. Revoke it from the getbb.app dashboard.`;
+    return `The machine was removed from this server, but its cloud relay credential could not be revoked: ${errorMessage(error)}. Revoke it from the relay dashboard.`;
   }
 }
 

@@ -122,13 +122,9 @@ If any input is unclear, ask before bumping the version.
 
 4. Update the release notes. Add the new version's section to the repo-root
    `CHANGELOG.md`, and add its entry (ship date and headline) to
-   `RELEASE_META` in the repo-root `changelog-metadata.ts`. The marketing site's
-   `/changelog` page and the optional in-app Updates preview consume these
-   shared files, so both changes must land before the release is published —
-   redeploy `@pult/web` after the release commit lands so the site shows the new
-   version. Once a month, these notes also feed the "What's new in Pult" email;
-   the `monthly-release-email` skill in `.pult/skills/` builds it from
-   `scripts/monthly-email/`.
+   `RELEASE_META` in the repo-root `changelog-metadata.ts`. The optional in-app
+   Updates preview reads these shared files, so both changes must land before
+   the release is published.
 
 5. Make any release documentation updates requested by the user.
 
@@ -263,9 +259,9 @@ gh release view desktop-latest --json tagName,assets \
   -q '{tag:.tagName,assets:[.assets[].name]}'
 gh release list --limit 10 --json tagName,isLatest \
   -q '.[] | select(.isLatest) | .tagName'
-curl -fsSL https://github.com/get-bb/bb/releases/download/desktop-latest/desktop-version.json
-curl -fsSL https://github.com/get-bb/bb/releases/download/desktop-latest/desktop-version-linux.json
-curl -fsSL https://github.com/get-bb/bb/releases/download/desktop-latest/desktop-version-windows.json
+curl -fsSL https://github.com/<owner>/<repo>/releases/download/desktop-latest/desktop-version.json
+curl -fsSL https://github.com/<owner>/<repo>/releases/download/desktop-latest/desktop-version-linux.json
+curl -fsSL https://github.com/<owner>/<repo>/releases/download/desktop-latest/desktop-version-windows.json
 ```
 
 Confirm each feed reports the released version and that the

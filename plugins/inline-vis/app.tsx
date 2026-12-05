@@ -14,7 +14,7 @@ import {
   definePluginApp,
   experimental_FilePreview as FilePreview,
   Markdown,
-  useBbNavigate,
+  usePultNavigate,
   useRpc,
   type ExperimentalCodeFenceRendererProps,
   type ExperimentalLiveFileTarget,
@@ -494,7 +494,7 @@ function InlineVisDirective({
   previewCache,
 }: PluginMessageDirectiveProps & { previewCache: PreviewCache }) {
   const rpc = useRpc<typeof inlineVisRpcContract>();
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const fileAttr = attributes.file?.trim() ?? "";
   const sourceAttr = attributes.source;
   const heightAttr = attributes.height;

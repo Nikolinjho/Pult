@@ -1,4 +1,4 @@
-import { defineRpcContract, type BbPluginApi } from "@pult/plugin-sdk";
+import { defineRpcContract, type PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 import { retryAvailabilitySchema } from "./retry-contract.js";
 
@@ -23,7 +23,7 @@ export const retryDiagnosticContract = defineRpcContract({
   },
 });
 export async function readRetryDiagnostic(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   threadId: string,
 ): Promise<RetryDiagnostic | null> {
   return retryDiagnosticSchema

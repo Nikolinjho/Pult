@@ -33,9 +33,9 @@ function catalogEntry(
     publishedAt: "2026-08-01T00:00:00Z",
     source: `npm:${pluginId}`,
     repositoryUrl: null,
-    marketplace: "bb-community",
+    marketplace: "pult-community",
     marketplaceDisplayName: "Pult Community",
-    publisherKey: "bb-community",
+    publisherKey: "pult-community",
     publisherLabel: "Pult Community",
     official: true,
     listings: [],
@@ -131,7 +131,7 @@ function renderPage(
   render(
     <MemoryRouter initialEntries={[initialEntry]}>
       <PluginAuthorPage
-        authorKey="12:bb-community:github:patlee"
+        authorKey="12:pult-community:github:patlee"
         onInstall={() => undefined}
         onOpenPlugin={onOpenPlugin}
       />

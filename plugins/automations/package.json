@@ -6,7 +6,7 @@
   "type": "module",
   "engines": {
     "pult": ">=0.0",
-    "bbPluginSdk": ">=0.6.161"
+    "pultPluginSdk": ">=0.6.161"
   },
   "pult": {
     "name": "Automations",

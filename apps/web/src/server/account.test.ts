@@ -50,8 +50,8 @@ beforeEach(async () => {
   closeTunnel = vi.fn<(label: string) => Promise<void>>(async () => {});
   deps = {
     db,
-    appUrl: "https://getbb.app",
-    serverUrlTemplate: "https://{label}.getbb.app",
+    appUrl: "https://relay.example.test",
+    serverUrlTemplate: "https://{label}.relay.example.test",
     closeTunnel,
     tunnelConnected: null,
   };
@@ -142,7 +142,7 @@ describe("startServerLink", () => {
     expect(started.deviceCode).toMatch(/^bbdev_[a-z0-9]{32}$/u);
     expect(started.userCode).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/u);
     expect(started.verificationUrl).toBe(
-      `https://getbb.app/link?code=${started.userCode}`,
+      `https://relay.example.test/link?code=${started.userCode}`,
     );
     expect(started.expiresAt).toBe(T0 + CONNECT_CODE_TTL_MS);
     expect(started.intervalMs).toBe(LINK_POLL_INTERVAL_MS);
@@ -171,7 +171,7 @@ describe("startServerLink", () => {
     const started = await startWith(" \u202ebb\u0007 desktop\u2066\u200f\n");
     if (started.status !== 200) throw new Error("link start failed");
     expect((await linkRow(started.body.userCode))?.clientName).toBe(
-      "bb desktop",
+      "Pult desktop",
     );
     const apostrophe = await startWith("Sawyer’s MacBook Pro");
     if (apostrophe.status !== 200) throw new Error("link start failed");
@@ -184,14 +184,14 @@ describe("startServerLink", () => {
     const { deps: limited, keys } = startDeps((key) => key !== "198.51.100.9");
     const refused = await startServerLink(
       limited,
-      { clientName: "bb", clientIp: "198.51.100.9", location: null },
+      { clientName: "pult", clientIp: "198.51.100.9", location: null },
       T0,
     );
     expect(refused).toEqual({ status: 429, body: { error: "rate-limited" } });
     expect(await db.select().from(connectCode)).toHaveLength(0);
     const admitted = await startServerLink(
       limited,
-      { clientName: "bb", clientIp: "203.0.113.7", location: null },
+      { clientName: "pult", clientIp: "203.0.113.7", location: null },
       T0,
     );
     expect(admitted.status).toBe(200);
@@ -241,7 +241,7 @@ describe("startServerLink", () => {
 
 describe("linkRequestOrigin", () => {
   function withCf(cf: unknown, headers: Record<string, string> = {}) {
-    const request = new Request("https://getbb.app/api/account/link/start", {
+    const request = new Request("https://relay.example.test/api/account/link/start", {
       method: "POST",
       headers,
     });
@@ -312,7 +312,7 @@ describe("link flow", () => {
         { kind: "new", label: "sawyer-laptop" },
         T0 + 1_000,
       ),
-    ).toEqual({ ok: true, serverUrl: "https://sawyer-laptop.getbb.app" });
+    ).toEqual({ ok: true, serverUrl: "https://sawyer-laptop.relay.example.test" });
 
     const approved = await pollServerLink(
       deps,
@@ -324,10 +324,10 @@ describe("link flow", () => {
     }
     expect(approved.body).toMatchObject({
       handle: "sawyer-laptop",
-      serverUrl: "https://sawyer-laptop.getbb.app",
-      tunnelUrl: "wss://sawyer-laptop.getbb.app/__tunnel",
+      serverUrl: "https://sawyer-laptop.relay.example.test",
+      tunnelUrl: "wss://sawyer-laptop.relay.example.test/__tunnel",
     });
-    expect(approved.body.credential).toMatch(/^bbcred_/u);
+    expect(approved.body.credential).toMatch(/^pultcred_/u);
     const resolved = await resolveServerCredential(
       db,
       approved.body.credential,
@@ -346,7 +346,7 @@ describe("link flow", () => {
       ),
     ).toEqual({
       state: "approved",
-      serverUrl: "https://sawyer-laptop.getbb.app",
+      serverUrl: "https://sawyer-laptop.relay.example.test",
     });
   });
 
@@ -356,7 +356,7 @@ describe("link flow", () => {
     const primary = await primaryServerId("u1");
     await db
       .update(server)
-      .set({ credentialHash: await sha256Hex("bbcred_old") })
+      .set({ credentialHash: await sha256Hex("pultcred_old") })
       .where(eq(server.id, primary));
     const started = await start();
 
@@ -391,8 +391,8 @@ describe("link flow", () => {
         },
         T0,
       ),
-    ).toEqual({ ok: true, serverUrl: "https://sawyer.getbb.app" });
-    expect(await resolveServerCredential(db, "bbcred_old")).not.toBeNull();
+    ).toEqual({ ok: true, serverUrl: "https://sawyer.relay.example.test" });
+    expect(await resolveServerCredential(db, "pultcred_old")).not.toBeNull();
 
     const approved = await pollServerLink(deps, started.deviceCode, T0);
     if (approved.status !== 200 || approved.body.status !== "approved") {
@@ -400,7 +400,7 @@ describe("link flow", () => {
     }
     expect(approved.body.serverId).toBe(primary);
     expect(approved.body.handle).toBe("sawyer");
-    expect(await resolveServerCredential(db, "bbcred_old")).toBeNull();
+    expect(await resolveServerCredential(db, "pultcred_old")).toBeNull();
     expect(
       (await resolveServerCredential(db, approved.body.credential))?.server.id,
     ).toBe(primary);
@@ -422,7 +422,7 @@ describe("link flow", () => {
     ).toMatchObject({
       state: "claim-handle",
       suggestedHandle: "sawyer-hood",
-      serverUrlTemplate: "https://{label}.getbb.app",
+      serverUrlTemplate: "https://{label}.relay.example.test",
     });
     expect(
       await approveServerLink(
@@ -458,7 +458,7 @@ describe("link flow", () => {
         { kind: "existing", serverId: view.servers[0].id },
         T0,
       ),
-    ).toEqual({ ok: true, serverUrl: "https://sawyer-hood.getbb.app" });
+    ).toEqual({ ok: true, serverUrl: "https://sawyer-hood.relay.example.test" });
     const approved = await pollServerLink(deps, started.deviceCode, T0);
     expect(approved).toMatchObject({
       status: 200,
@@ -853,7 +853,7 @@ describe("link flow", () => {
     });
   });
 
-  it("reports denial to the polling bb", async () => {
+  it("reports denial to the polling Pult", async () => {
     await seedUser("u1");
     await claimHandle(deps, "u1", "sawyer");
     const started = await start();
@@ -953,7 +953,7 @@ describe("label suggestions", () => {
     expect(suggestServerLabel("sawyer", "Sawyer's MacBook Pro.local")).toBe(
       "sawyer-sawyer-s-macbook-pro-lo",
     );
-    expect(suggestServerLabel("sawyer", "!!!")).toBe("sawyer-bb");
+    expect(suggestServerLabel("sawyer", "!!!")).toBe("sawyer-pult");
   });
 });
 
@@ -967,10 +967,10 @@ describe("getAccountMe", () => {
     const primary = await primaryServerId("u1");
     await db
       .update(server)
-      .set({ credentialHash: await sha256Hex("bbcred_live") })
+      .set({ credentialHash: await sha256Hex("pultcred_live") })
       .where(eq(server.id, primary));
 
-    expect(await getAccountMe(deps, "bbcred_live")).toEqual({
+    expect(await getAccountMe(deps, "pultcred_live")).toEqual({
       status: 200,
       body: {
         userId: "u1",
@@ -980,8 +980,8 @@ describe("getAccountMe", () => {
         handle: "sawyer",
         serverId: primary,
         serverLabel: "sawyer",
-        serverUrl: "https://sawyer.getbb.app",
-        tunnelUrl: "wss://sawyer.getbb.app/__tunnel",
+        serverUrl: "https://sawyer.relay.example.test",
+        tunnelUrl: "wss://sawyer.relay.example.test/__tunnel",
       },
     });
   });
@@ -992,11 +992,11 @@ describe("getAccountMe", () => {
     await db
       .update(server)
       .set({
-        credentialHash: await sha256Hex("bbcred_revoked"),
+        credentialHash: await sha256Hex("pultcred_revoked"),
         revokedAt: new Date(),
       })
       .where(eq(server.id, await primaryServerId("u1")));
-    expect(await getAccountMe(deps, "bbcred_revoked")).toEqual({
+    expect(await getAccountMe(deps, "pultcred_revoked")).toEqual({
       status: 401,
       body: { error: "unauthorized" },
     });

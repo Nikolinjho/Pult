@@ -23,7 +23,7 @@ export function PluginAuthorAvatar({
   size: "detail" | "page";
   official?: boolean;
 }) {
-  const githubUsername = github ?? (official ? "get-bb" : null);
+  const githubUsername = github;
   return (
     <Avatar
       role="img"

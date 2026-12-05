@@ -44,14 +44,14 @@ function ids(db: DbConnection, sql: string): string[] {
 }
 
 describe(migrationTag, () => {
-  it("удаляет устаревшие строки плагинов с префиксом bb-- и не трогает текущие", () => {
+  it("удаляет устаревшие строки плагинов с префиксом pult-- и не трогает текущие", () => {
     const db = createConnection(":memory:");
     try {
       migrate(db);
       db.$client
         .prepare("DELETE FROM __drizzle_migrations WHERE created_at >= ?")
         .run(migrationWhen());
-      for (const id of ["bb--sample-tool", "bb-guide", "pult--sample-tool"]) {
+      for (const id of ["pult--sample-tool", "pult-guide", "pult--sample-tool"]) {
         insertPlugin(db, id);
         insertKv(db, id);
       }
@@ -64,6 +64,9 @@ describe(migrationTag, () => {
       expect(
         ids(db, "SELECT plugin_id AS id FROM plugin_kv ORDER BY plugin_id"),
       ).toEqual(["pult--sample-tool"]);
+      expect(
+        ids(db, "SELECT name AS id FROM plugin_marketplaces ORDER BY name"),
+      ).not.toContain("bb-official");
     } finally {
       db.$client.close();
     }

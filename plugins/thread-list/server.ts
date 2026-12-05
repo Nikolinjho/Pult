@@ -3,7 +3,7 @@ import {
   defineCli,
   defineRpcContract,
   PluginCliError,
-  type BbPluginApi,
+  type PultPluginApi,
 } from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
@@ -61,7 +61,7 @@ function kvKey(key: PreferenceKey): string {
   return `${PREFERENCE_KV_PREFIX}${key}`;
 }
 
-export function createPreferenceStore(pult: BbPluginApi) {
+export function createPreferenceStore(pult: PultPluginApi) {
   async function read<Key extends PreferenceKey>(
     key: Key,
   ): Promise<PreferenceValue<Key>> {
@@ -130,7 +130,7 @@ export class PreferenceValidationError extends Error {
 }
 
 export async function migrateFromUiPreferences(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
 ): Promise<{ migrated: PreferenceKey[] }> {
   const done = await pult.storage.kv.get<boolean>(MIGRATION_KV_KEY);
   if (done === true) return { migrated: [] };
@@ -192,7 +192,7 @@ const JSON_OPTION = {
   description: "Emit machine-readable JSON",
 } as const;
 
-export default async function threadListPlugin(pult: BbPluginApi) {
+export default async function threadListPlugin(pult: PultPluginApi) {
   const store = createPreferenceStore(pult);
 
   pult.rpc.register(threadListRpcContract, {

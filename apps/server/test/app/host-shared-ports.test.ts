@@ -83,7 +83,7 @@ describe("HostSharedPortCoordinator", () => {
         hostId: host.id,
         ports: [3000],
       }),
-    ).toThrow("Pult Connect port sharing is unavailable in Pult");
+    ).toThrow("Cloud relay port sharing is unavailable in Pult");
     expect(sharedPorts.pushCurrentSharedPortsForHost(host.id)).toEqual({
       generation: 0,
       ports: [],
@@ -431,12 +431,12 @@ describe("HostSharedPortCoordinator", () => {
     expect(
       sharedPorts.recordTunnelIdentity(host.id, {
         label: "sawyer-air",
-        baseDomain: "getbb.app",
+        baseDomain: "relay.example.test",
       }),
-    ).toEqual({ label: "sawyer-air", baseDomain: "getbb.app" });
+    ).toEqual({ label: "sawyer-air", baseDomain: "relay.example.test" });
     expect(sharedPorts.getTunnelIdentity(host.id)).toEqual({
       label: "sawyer-air",
-      baseDomain: "getbb.app",
+      baseDomain: "relay.example.test",
     });
   });
 
@@ -568,12 +568,12 @@ describe("daemon session connect shares", () => {
         socket: daemonSocket,
         message: {
           type: "connect-tunnel.identity",
-          identity: { label: "sawyer-air", baseDomain: "getbb.app" },
+          identity: { label: "sawyer-air", baseDomain: "relay.example.test" },
         },
       });
       expect(harness.deps.sharedPorts.getTunnelIdentity("host-1")).toEqual({
         label: "sawyer-air",
-        baseDomain: "getbb.app",
+        baseDomain: "relay.example.test",
       });
     });
   });
@@ -623,7 +623,7 @@ describe("daemon session connect shares", () => {
           ports: [4173],
         }),
       ).toThrow(
-        'cannot share ports from host "Host" (host-1) because it has no Pult connect machine credential; enroll it via Connect in Settings > Machines',
+        'cannot share ports from host "Host" (host-1) because it has no cloud relay machine credential; enroll it via Connect in Settings > Machines',
       );
       expect(daemonSocket.messages).toEqual(messagesBeforeDeclaration);
       expect(

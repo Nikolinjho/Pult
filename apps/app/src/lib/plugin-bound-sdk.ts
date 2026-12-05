@@ -12,7 +12,7 @@ import type {
   ThreadSpawnArgs,
 } from "@pult/sdk";
 import type { QueryClient } from "@tanstack/react-query";
-import type { PluginBrowserBbSdk } from "@pult/plugin-sdk";
+import type { PluginBrowserPultSdk } from "@pult/plugin-sdk";
 import { invalidateEnvironmentActionQueries } from "@/hooks/cache-owners/environment-cache-effects";
 import {
   beginEnvironmentNameUpdateTransaction,
@@ -51,7 +51,7 @@ export function bindSdkToPlugin(
   sdk: PultSdkAreas,
   pluginId: string,
   queryClient: QueryClient,
-): PluginBrowserBbSdk {
+): PluginBrowserPultSdk {
   const threadMutations = createThreadMutationBatcher(sdk.threads, queryClient);
   return {
     ...sdk,
@@ -298,14 +298,14 @@ export function bindSdkToPlugin(
 
 const boundSdkByQueryClient = new WeakMap<
   QueryClient,
-  WeakMap<PultSdkAreas, Map<string, PluginBrowserBbSdk>>
+  WeakMap<PultSdkAreas, Map<string, PluginBrowserPultSdk>>
 >();
 
 export function getPluginBoundSdk(
   sdk: PultSdkAreas,
   pluginId: string,
   queryClient: QueryClient,
-): PluginBrowserBbSdk {
+): PluginBrowserPultSdk {
   let bySdk = boundSdkByQueryClient.get(queryClient);
   if (bySdk === undefined) {
     bySdk = new WeakMap();

@@ -157,9 +157,9 @@ describe("pult-plugin-authoring skill", () => {
     ).toEqual([]);
   });
 
-  it("documents every BbPluginApi property", () => {
+  it("documents every PultPluginApi property", () => {
     const undocumented = sdk
-      .fields(sdk.exported("BbPluginApi"))
+      .fields(sdk.exported("PultPluginApi"))
       .filter((key) => !skill.includes(`pult.${key}`));
     expect(undocumented).toEqual([]);
   });

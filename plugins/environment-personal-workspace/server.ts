@@ -1,9 +1,9 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { personalWorkspaceHostContract } from "./contract.js";
 import { PERSONAL_WORKSPACE_ENVIRONMENT_PROVIDER_ID } from "./provider-id.js";
 
 export default async function personalWorkspacePlugin(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
 ): Promise<void> {
   const host = pult.hosts.experimental_client({
     contract: personalWorkspaceHostContract,

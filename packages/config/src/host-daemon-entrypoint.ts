@@ -70,7 +70,7 @@ export function loadHostDaemonEntrypointConfig(
     }) ??
     (machineCredential === undefined
       ? undefined
-      : { "x-bb-connect-machine": machineCredential });
+      : { "x-pult-connect-machine": machineCredential });
   const hostId = readOptionalEnvVar({
     context: loader.context,
     definition: PULT_HOST_ID_ENV,

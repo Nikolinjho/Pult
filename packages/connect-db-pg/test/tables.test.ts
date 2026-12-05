@@ -117,7 +117,7 @@ describe("resolveServerCredential", () => {
       userId: "u1",
       name: "default",
       subdomain: "sawyer",
-      credentialHash: await sha256Hex("bbcred_live"),
+      credentialHash: await sha256Hex("pultcred_live"),
       createdAt: now,
     });
     await db.insert(server).values({
@@ -125,20 +125,20 @@ describe("resolveServerCredential", () => {
       userId: "u1",
       name: "old",
       subdomain: "sawyer-old",
-      credentialHash: await sha256Hex("bbcred_revoked"),
+      credentialHash: await sha256Hex("pultcred_revoked"),
       revokedAt: now,
       createdAt: now,
     });
 
-    const live = await resolveServerCredential(db, " bbcred_live ");
+    const live = await resolveServerCredential(db, " pultcred_live ");
     expect(live?.userId).toBe("u1");
     expect(live?.server.id).toBe("s1");
     expect(live?.server.subdomain).toBe("sawyer");
     await expect(
-      resolveServerCredential(db, "bbcred_revoked"),
+      resolveServerCredential(db, "pultcred_revoked"),
     ).resolves.toBeNull();
     await expect(
-      resolveServerCredential(db, "bbcred_unknown"),
+      resolveServerCredential(db, "pultcred_unknown"),
     ).resolves.toBeNull();
     await expect(resolveServerCredential(db, "  ")).resolves.toBeNull();
   });

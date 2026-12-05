@@ -1,5 +1,5 @@
 export {
-  DEFAULT_CONNECT_APEX_URL,
+  CONNECT_APEX_URL_PLACEHOLDER,
   parseConnectPairingPayload,
   resolveEnrollmentTarget,
   type ConnectPairingInput,

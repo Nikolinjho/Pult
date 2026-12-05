@@ -318,7 +318,7 @@ LAN and Tailscale IPs), the address of an available machine access provider
 `PULT_APP_URL`. For a custom DNS name
 or reverse proxy, run `npx pult-app config set PULT_APP_URL https://pult.example.com`
 before connecting, including from the CLI or SDK; forwarded host headers cannot
-authorize an unconfigured name. Pult Connect needs no additional configuration.
+authorize an unconfigured name. Cloud relay needs no additional configuration.
 
 File preview
 

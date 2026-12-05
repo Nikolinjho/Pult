@@ -38,8 +38,8 @@ async function prepareMove(
     join(fixture.dataDir, "config.json"),
     JSON.stringify({
       serverUrl: "https://pult.example.test",
-      serverHeaders: { "x-bb-connect-machine": "bbcm_target" },
-      machineCredential: "bbcm_target",
+      serverHeaders: { "x-pult-connect-machine": "pultcm_target" },
+      machineCredential: "pultcm_target",
     }),
   );
   const command = await prepareCommand(fixture, overrides);
@@ -219,7 +219,7 @@ describe("server_move.activate sequencing", () => {
         "--user",
         "restart",
         "--no-block",
-        "bb-host-daemon-old-server-studio.service",
+        "pult-host-daemon-old-server-studio.service",
       ],
     ]);
     expect(atDaemonReload).toEqual([
@@ -289,7 +289,7 @@ describe("server_move.activate sequencing", () => {
     await expectMarkersRemoved(fixture);
   });
 
-  it("removes a Pult connect hold so the moved server starts Pult connect", async () => {
+  it("removes a cloud relay hold so the moved server starts cloud relay", async () => {
     const fixture = await createFixture();
     const service = fixture.createService({
       env: {

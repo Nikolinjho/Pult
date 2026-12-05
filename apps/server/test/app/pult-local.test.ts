@@ -67,9 +67,6 @@ describe("локальный режим Пульта", () => {
           subdirectory: null,
         }),
       ).rejects.toThrow("bundled plugin catalog");
-      expect(
-        (await app.request("/api/v1/system/mobile-app-releases")).status,
-      ).toBe(404);
     });
   });
 });

@@ -122,7 +122,7 @@ export const pluginPackageJsonSchema = z
     engines: z
       .object({
         pult: requiredManifestString.optional(),
-        bbPluginSdk: requiredManifestString.optional(),
+        pultPluginSdk: requiredManifestString.optional(),
       })
       .optional(),
     pult: pluginPultManifestSchema,

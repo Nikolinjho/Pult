@@ -1,4 +1,4 @@
-import type { BbPluginApi, PluginAgentToolResult } from "@pult/plugin-sdk";
+import type { PultPluginApi, PluginAgentToolResult } from "@pult/plugin-sdk";
 import { z } from "zod";
 import { registerWorkflowCli } from "./cli.js";
 import { migrations } from "./data.js";
@@ -77,7 +77,7 @@ function errorResult(error: string): PluginAgentToolResult {
   return { content: [{ type: "text", text: error }], isError: true };
 }
 
-export default async function plugin(pult: BbPluginApi) {
+export default async function plugin(pult: PultPluginApi) {
   const settings = registerWorkflowSettings(pult);
   const db = pult.storage.database();
   pult.storage.migrate(db, migrations);

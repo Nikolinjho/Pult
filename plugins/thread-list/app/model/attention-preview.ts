@@ -1,6 +1,6 @@
-import type { PluginBrowserBbSdk } from "@pult/plugin-sdk/app";
+import type { PluginBrowserPultSdk } from "@pult/plugin-sdk/app";
 
-type InteractionsArea = PluginBrowserBbSdk["threads"]["interactions"];
+type InteractionsArea = PluginBrowserPultSdk["threads"]["interactions"];
 
 export type PendingInteraction = Awaited<
   ReturnType<InteractionsArea["list"]>

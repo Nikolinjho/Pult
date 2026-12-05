@@ -43,7 +43,7 @@ export function resolveServerUrlTemplate(
   if (template.split("{label}").length !== 2) {
     throw new Error("CONNECT_SERVER_URL_TEMPLATE must contain {label} once");
   }
-  const probe = "bb-label-probe";
+  const probe = "pult-label-probe";
   const url = new URL(template.replace("{label}", probe));
   if (
     (url.protocol !== "http:" && url.protocol !== "https:") ||
@@ -872,7 +872,7 @@ async function mintServerCredential(
   db: ConnectDb,
   serverId: string,
 ): Promise<{ credential: string; server: ServerRow | undefined }> {
-  const credential = generateToken("bbcred_");
+  const credential = generateToken("pultcred_");
   await db
     .update(server)
     .set({ credentialHash: await sha256Hex(credential), revokedAt: null })
@@ -968,7 +968,7 @@ export async function redeemMachineCode(
   if (!(await consumeConnectCode(db, normalized)))
     return { error: "already-used", status: 409 };
 
-  const credential = generateToken("bbcm_");
+  const credential = generateToken("pultcm_");
   const machineId = await machineIdForCode(ownerId, normalized);
   await db.insert(machine).values({
     id: machineId,

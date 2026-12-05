@@ -129,7 +129,7 @@ async function signedSessionCookie(
 }
 
 describe("resolveLabel — label → server row (multi-server)", () => {
-  it("resolves the primary bb by its backfilled handle-label subdomain", async () => {
+  it("resolves the primary Pult by its backfilled handle-label subdomain", async () => {
     await seedUser("acct-a");
     await db
       .insert(profile)
@@ -156,7 +156,7 @@ describe("resolveLabel — label → server row (multi-server)", () => {
     });
   });
 
-  it("resolves a second bb on the same account by its own claimed subdomain", async () => {
+  it("resolves a second Pult on the same account by its own claimed subdomain", async () => {
     await seedUser("acct-a");
     await db
       .insert(profile)
@@ -447,8 +447,8 @@ describe("account session refresh", () => {
 
     const setCookies = await refreshAccountSessionCookies(
       `__Secure-better-auth.session_token=${cookie}`,
-      "https://getbb.app",
-      createAuthFetch("https://getbb.app", "getbb.app"),
+      "https://relay.example.test",
+      createAuthFetch("https://relay.example.test", "relay.example.test"),
     );
     const afterRefresh = Date.now();
     const refreshed = await first(
@@ -463,7 +463,7 @@ describe("account session refresh", () => {
     expect(setCookies).toHaveLength(1);
     expect(setCookies?.[0]).toContain("__Secure-better-auth.session_token=");
     expect(setCookies?.[0]).toContain("Max-Age=604800");
-    expect(setCookies?.[0]).toContain("Domain=.getbb.app");
+    expect(setCookies?.[0]).toContain("Domain=.relay.example.test");
     expect(setCookies?.[0]).toContain("Secure");
   });
 
@@ -478,8 +478,8 @@ describe("account session refresh", () => {
     ).resolves.toMatchObject({ needsRefresh: true });
     await refreshAccountSessionCookies(
       `__Secure-better-auth.session_token=${cookie}`,
-      "https://getbb.app",
-      createAuthFetch("https://getbb.app", "getbb.app"),
+      "https://relay.example.test",
+      createAuthFetch("https://relay.example.test", "relay.example.test"),
     );
     await expect(
       verifySessionCookieDetails(cookie, secret, db),
@@ -496,8 +496,8 @@ describe("account session refresh", () => {
     await expect(
       refreshAccountSessionCookies(
         `__Secure-better-auth.session_token=${cookie}`,
-        "https://getbb.app",
-        createAuthFetch("https://getbb.app", "getbb.app"),
+        "https://relay.example.test",
+        createAuthFetch("https://relay.example.test", "relay.example.test"),
       ),
     ).resolves.toBeNull();
     expect(
@@ -521,12 +521,12 @@ describe("account session refresh", () => {
 
     const setCookies = await refreshAccountSessionCookies(
       `better-auth.session_token=${cookie}`,
-      "http://bb.localhost:42745",
-      createAuthFetch("http://bb.localhost:42745", "bb.localhost"),
+      "http://pult.localhost:42745",
+      createAuthFetch("http://pult.localhost:42745", "pult.localhost"),
     );
     expect(setCookies).toHaveLength(1);
     expect(setCookies?.[0]).toContain("better-auth.session_token=");
-    expect(setCookies?.[0]).toContain("Domain=.bb.localhost");
+    expect(setCookies?.[0]).toContain("Domain=.pult.localhost");
     expect(setCookies?.[0]).not.toContain("Secure");
   });
 
@@ -538,7 +538,7 @@ describe("account session refresh", () => {
     await expect(
       refreshAccountSessionCookies(
         "session=old",
-        "https://getbb.app",
+        "https://relay.example.test",
         async () =>
           Response.json(
             { session: { id: "session" }, user: { id: "user" } },
@@ -931,7 +931,7 @@ describe("machine credential presence", () => {
   it("verifies the owning machine and throttles lastSeenAt writes", async () => {
     const presence = { machineId: "machine-presence", lastSeenAt: null };
     await seedUser("acct-machine");
-    const credential = `bbcm_${crypto.randomUUID()}`;
+    const credential = `pultcm_${crypto.randomUUID()}`;
     const credentialHash = await sha256Hex(credential);
     await db.insert(machine).values({
       id: "machine-presence",
@@ -1024,7 +1024,7 @@ describe("machine last-seen writes", () => {
 describe("machine credential cache", () => {
   async function seedMachine(id: string): Promise<string> {
     await seedUser(`acct-${id}`);
-    const credential = `bbcm_${crypto.randomUUID()}`;
+    const credential = `pultcm_${crypto.randomUUID()}`;
     await db.insert(machine).values({
       id,
       userId: `acct-${id}`,
@@ -1072,7 +1072,7 @@ describe("machine credential cache", () => {
 
   it("caches an unknown credential so retries do not reach the database", async () => {
     const counted = countingDb(db);
-    const unknown = `bbcm_${crypto.randomUUID()}`;
+    const unknown = `pultcm_${crypto.randomUUID()}`;
 
     expect(await verifyMachineCredentialDetails(unknown, counted.db)).toBe(
       null,

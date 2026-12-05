@@ -1,7 +1,7 @@
 import { resolveEnvironmentMergeBaseBranch } from "@pult/domain";
 import {
   experimental_PluginRpcRefusal,
-  type BbPluginApi,
+  type PultPluginApi,
 } from "@pult/plugin-sdk";
 import {
   GIT_SHOW_CHANGES_SETTING,
@@ -33,7 +33,7 @@ function patchGroupKey(key: GitPatchKey): string {
   return JSON.stringify([key.environmentId, key.target, key.ignoreWhitespace]);
 }
 
-export default function gitPlugin(pult: BbPluginApi): void {
+export default function gitPlugin(pult: PultPluginApi): void {
   pult.settings.define({
     [GIT_SHOW_CHANGES_SETTING]: {
       type: "boolean",

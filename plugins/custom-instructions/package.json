@@ -6,7 +6,7 @@
   "description": "Add persistent custom instructions to agent tasks on this Pult host.",
   "engines": {
     "pult": ">=0.0",
-    "bbPluginSdk": ">=0.4.102"
+    "pultPluginSdk": ">=0.4.102"
   },
   "pult": {
     "name": "Custom instructions",

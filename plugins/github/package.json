@@ -4,15 +4,6 @@
   "description": "Browse GitHub issues and pull requests in Pult, then send them to agents.",
   "private": true,
   "license": "MIT",
-  "homepage": "https://github.com/get-bb/bb#readme",
-  "bugs": {
-    "url": "https://github.com/get-bb/bb/issues"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/get-bb/bb.git",
-    "directory": "plugins/github"
-  },
   "type": "module",
   "files": [
     "dist",
@@ -23,7 +14,7 @@
   ],
   "engines": {
     "pult": ">=0.0",
-    "bbPluginSdk": ">=0.6.161"
+    "pultPluginSdk": ">=0.6.161"
   },
   "pult": {
     "name": "GitHub",

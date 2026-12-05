@@ -66,7 +66,7 @@ const PANEL_MEMBER_REPLACEMENTS: Readonly<Record<string, string>> = {
   openPanel:
     'ctx.openPanel is retired. Use ctx.panel.openTab({ tab: { id, context: { kind: "thread" }, availability: "action" }, params, title })',
   openThreadPanel:
-    'useBbNavigate().openThreadPanel is retired. Use experimental_useAppPanel().openTab({ tab: { id: actionId, context: { kind: "thread" }, availability: "action" }, params, title })',
+    'usePultNavigate().openThreadPanel is retired. Use experimental_useAppPanel().openTab({ tab: { id: actionId, context: { kind: "thread" }, availability: "action" }, params, title })',
   experimental_openTab:
     "experimental_useAppPanel().experimental_openTab is retired. Use experimental_useAppPanel().openTab({ tab, target, params, title }) without surface",
   openFixedTab:

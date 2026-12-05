@@ -149,7 +149,7 @@ export async function inspectDeveloperEntries(
     signal.throwIfAborted();
     const directory = path.join(input.rootPath, name);
     const launch = launchRecordSchema.safeParse(
-      await readRecord(path.join(directory, "bb-dev-instance.json")),
+      await readRecord(path.join(directory, "pult-dev-instance.json")),
     );
     const runtime = runtimeRecordSchema.safeParse(
       await readRecord(path.join(directory, "pult-app-runtime.json")),
@@ -257,7 +257,7 @@ export async function removeDeveloperEntries(
   retainWorker: () => { dispose(): void },
 ) {
   assertDeveloperInput(input);
-  if (path.basename(input.rootPath) !== ".bb-dev")
+  if (path.basename(input.rootPath) !== ".pult-dev")
     throw new Error("Invalid developer storage path");
   let root: string;
   try {

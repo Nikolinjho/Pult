@@ -165,7 +165,7 @@ describe("loadUsage", () => {
     const { state, target } = usageState();
     await loadUsage(
       async () => {
-        throw new Error("Unexpected token 'b', Pult connect...");
+        throw new Error("Unexpected token 'b', cloud relay...");
       },
       null,
       false,

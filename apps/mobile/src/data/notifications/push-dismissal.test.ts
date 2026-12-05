@@ -8,7 +8,7 @@ function taskPayload(data: unknown) {
   return {
     notification: null,
     aps: { "content-available": 1 },
-    data: { dataString: JSON.stringify(data), experienceId: "@bb-team/bb-app" },
+    data: { dataString: JSON.stringify(data), experienceId: "@pult-team/pult-app" },
   };
 }
 
@@ -20,7 +20,7 @@ describe("parseDismissedThreadId", () => {
           kind: "dismiss",
           threadId: "thr_1",
           subscriptionId: "sub_1",
-          serverUrl: "https://bb.example.com",
+          serverUrl: "https://pult.example.com",
         }),
       ),
     ).toBe("thr_1");

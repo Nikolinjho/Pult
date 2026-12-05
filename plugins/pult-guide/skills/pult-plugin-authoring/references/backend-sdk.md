@@ -77,7 +77,7 @@ signatures (see "Looking up the exact API" in distribution.md).
   `updateKeyboardSettings` `updateExperiments` `cliSkillsStatus`
   `installCliSkills` `machineEnvironment` `replaceMachineEnvironment`
   `setMachineEnvironmentVariable` `deleteMachineEnvironmentVariable`
-  `mobileAppDownloads` `mobileAppReleases` `appUpdate` `applyAppUpdate`
+  `appUpdate` `applyAppUpdate`
   `acknowledgeAppUpdate` `experimental_cliCommand`
   `experimental_installCliCommand` `experimental_removeCliCommand`
   `experimental_recordTelemetryEvent`; sub-area `uiPreferences` (`list` `set` `reset`)
@@ -170,7 +170,7 @@ const child = await pult.sdk.threads.fork({
 });
 ```
 
-`PluginBbSdk` is the plugin-bound SDK type. Its `getPluginMetadata`,
+`PluginPultSdk` is the plugin-bound SDK type. Its `getPluginMetadata`,
 `updatePluginMetadata`, and `experimental_listPluginMetadata` calls default to
 the current plugin's ID. Pass `pluginId`
 explicitly to read or update another namespace. It must be a plugin ID:
@@ -416,8 +416,8 @@ from `@pult/plugin-sdk`. `pult.sdk.plugins.callRpc` rejects with a `PultHttpErro
 whose `code` is `forbidden` and `status` is 403.
 
 Every `pult.sdk` call rejects a non-2xx response with that error. Import it as
-`experimental_BbHttpError` from `@pult/plugin-sdk` and narrow with
-`error instanceof experimental_BbHttpError`, which also matches errors thrown
+`experimental_PultHttpError` from `@pult/plugin-sdk` and narrow with
+`error instanceof experimental_PultHttpError`, which also matches errors thrown
 by the host's copy of the SDK; then read `status`, `code` (the server's error
 code, such as `thread_not_found`, or null) and `body`. See `backend-events.md` for
 the refusal codes, optional validation issues and mutation rollback behavior.

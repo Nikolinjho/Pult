@@ -61,7 +61,7 @@ function appendSessionLine(event: SpikeEvent): void {
   } catch {}
 }
 
-const APEX_URL = process.env.EXPO_PUBLIC_BB_CONNECT_APEX ?? "https://getbb.app";
+const APEX_URL = process.env.EXPO_PUBLIC_PULT_CONNECT_APEX?.trim() ?? "";
 
 export function WebViewSpikeScreen() {
   const insets = useSafeAreaInsets();
@@ -134,6 +134,14 @@ export function WebViewSpikeScreen() {
 
   const enroll = useCallback(
     async (machineCode: string) => {
+      if (APEX_URL === "") {
+        record("native", {
+          kind: "enroll",
+          step: "redeem",
+          error: "Set EXPO_PUBLIC_PULT_CONNECT_APEX to the relay address first.",
+        });
+        return;
+      }
       try {
         const credential = await redeemMachineCredential({
           apexUrl: APEX_URL,

@@ -54,9 +54,9 @@ Android APK; see [configuration.md](configuration.md)).
   unauthenticated, the same trust model as a browser on a LAN; iOS allows
   plain `http://` only for LAN IPs and `.local` names, so Tailscale hosts need
   Serve HTTPS.
-- **Pult connect** mode pairs the phone as a connect machine; see
+- **Cloud relay** mode pairs the phone as a connect machine; see
   [multiple-devices.md](multiple-devices.md#use-the-pult-mobile-app).
-- Push notifications need the server to reach `exp.host` and a Pult connect or
+- Push notifications need the server to reach `exp.host` and a cloud relay or
   HTTPS profile; a plain-HTTP direct profile cannot register.
 - Phones have no host daemon, so local editor integration, "Open in …", and
   the native folder picker are unavailable; the remote path browser works.
@@ -216,8 +216,6 @@ rebuild the native dependency, for example `npm rebuild better-sqlite3`.
   boots `pult-app`, runs the `pult-app` tarball smoke, packages the desktop app, and
   smoke tests the packaged app.
 - `apps/mobile` typecheck, lint, and unit tests run inside the Ubuntu
-  `Checks` and the `Tests (packages-*)` jobs like every other workspace package. The
-  iOS simulator Maestro flows run in `Mobile E2E`
-  (`.github/workflows/mobile-e2e.yml`) on the macOS runner only when a pull
-  request carries the `mobile-e2e` label, nightly on `main`, or on manual
-  dispatch; they are not a required check.
+  `Checks` and the `Tests (packages-*)` jobs like every other workspace package.
+  The Maestro simulator flows have no CI workflow; run them locally as
+  `apps/mobile/README.md` describes.

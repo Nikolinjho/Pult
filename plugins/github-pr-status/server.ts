@@ -1,10 +1,10 @@
 import {
   cliCommand,
   defineCli,
-  experimental_BbHttpError,
+  experimental_PultHttpError,
   experimental_PluginRpcRefusal,
   PluginCliError,
-  type BbPluginApi,
+  type PultPluginApi,
 } from "@pult/plugin-sdk";
 import { assemblePullRequest } from "./assemble.js";
 import {
@@ -55,7 +55,7 @@ export function environmentChangeEffect(
 }
 
 type Environment = Awaited<
-  ReturnType<BbPluginApi["sdk"]["environments"]["get"]>
+  ReturnType<PultPluginApi["sdk"]["environments"]["get"]>
 >;
 
 function errorMessage(error: unknown): string {
@@ -116,7 +116,7 @@ function describeEnvironmentPullRequest(
   }
 }
 
-export default function githubPrStatusPlugin(pult: BbPluginApi): void {
+export default function githubPrStatusPlugin(pult: PultPluginApi): void {
   pult.settings.define({
     [SHOW_PULL_REQUEST_SETTING]: {
       type: "boolean",
@@ -136,7 +136,7 @@ export default function githubPrStatusPlugin(pult: BbPluginApi): void {
     try {
       return await pult.sdk.environments.get({ environmentId });
     } catch (error) {
-      if (error instanceof experimental_BbHttpError && error.status === 404)
+      if (error instanceof experimental_PultHttpError && error.status === 404)
         return null;
       throw error;
     }

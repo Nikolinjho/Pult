@@ -323,7 +323,7 @@ describe("completed turn summary rendering", () => {
       }),
       event.commandCompleted({
         itemId: "tool-after-steer",
-        command: "sqlite3 ~/.bb-dev/pult.db '.tables'",
+        command: "sqlite3 ~/.pult-dev/pult.db '.tables'",
       }),
       event.assistantCompleted({
         itemId: "assistant-1",
@@ -564,7 +564,7 @@ describe("completed turn summary rendering", () => {
         }),
         event.commandCompleted({
           itemId: "tool-after-steer",
-          command: "sqlite3 ~/.bb-dev/pult.db '.tables'",
+          command: "sqlite3 ~/.pult-dev/pult.db '.tables'",
         }),
         event.assistantCompleted({
           itemId: "assistant-1",

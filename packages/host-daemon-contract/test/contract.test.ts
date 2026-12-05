@@ -171,7 +171,7 @@ const ONLINE_RPC_RESPONSE_RESULT_FIXTURES: OnlineRpcResponseResultFixtures = {
   "plugin.host.dispose": { disposed: true },
   "connect-tunnel.ensure-identity": {
     label: "sawyer-air",
-    baseDomain: "getbb.app",
+    baseDomain: "relay.example.test",
   },
   "host.list_files": {
     files: [
@@ -3461,7 +3461,7 @@ describe("host-daemon session schemas", () => {
         ports: [3000],
         tunnel: {
           label: "sawyer-air",
-          baseDomain: "getbb.app",
+          baseDomain: "relay.example.test",
         },
       }).success,
     ).toBe(false);
@@ -3469,11 +3469,11 @@ describe("host-daemon session schemas", () => {
     expect(
       hostDaemonDaemonWsMessageSchema.parse({
         type: "connect-tunnel.identity",
-        identity: { label: "sawyer-air", baseDomain: "getbb.app" },
+        identity: { label: "sawyer-air", baseDomain: "relay.example.test" },
       }),
     ).toEqual({
       type: "connect-tunnel.identity",
-      identity: { label: "sawyer-air", baseDomain: "getbb.app" },
+      identity: { label: "sawyer-air", baseDomain: "relay.example.test" },
     });
 
     expect(

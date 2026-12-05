@@ -1,4 +1,4 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 
 export interface QueuedRetry {
   id: string;
@@ -7,7 +7,7 @@ export interface QueuedRetry {
 }
 
 export async function listQueuedRetries(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   threadId?: string,
 ): Promise<QueuedRetry[]> {
   const rows = await pult.sdk.threads.queue.list(
@@ -23,7 +23,7 @@ export async function listQueuedRetries(
 }
 
 export async function findQueuedRetry(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   threadId: string,
 ): Promise<QueuedRetry | null> {
   const rows = await listQueuedRetries(pult, threadId);

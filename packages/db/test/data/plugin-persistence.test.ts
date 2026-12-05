@@ -33,7 +33,7 @@ describe("normalized plugin persistence", () => {
       source: "npm:pult-plugin-linear@1.2.3",
       provenance: {
         kind: "catalog",
-        marketplace: "bb-community",
+        marketplace: "pult-community",
         entryId: "linear",
       },
       sourceIntent: {
@@ -82,7 +82,7 @@ describe("normalized plugin persistence", () => {
     expect(getInstalledPluginRegistration(db, "linear")).toMatchObject({
       provenance: "catalog",
       catalogEntryId: "linear",
-      catalogMarketplaceName: "bb-community",
+      catalogMarketplaceName: "pult-community",
       sourceKind: "npm",
       sourceNpmRequestedSpec: "^1.2.0",
       sourceNpmSpecKind: "range",

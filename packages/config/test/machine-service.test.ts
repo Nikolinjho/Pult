@@ -86,12 +86,12 @@ describe("findMachineServiceFile", () => {
     await writeLaunchAgent({
       dataDir: join(dataDir, "..", "other"),
       homeDir,
-      name: "app.getbb.host-daemon.a-other.plist",
+      name: "dev.pult.host-daemon.a-other.plist",
     });
     const expected = await writeLaunchAgent({
       dataDir,
       homeDir,
-      name: "app.getbb.host-daemon.b-machine.plist",
+      name: "dev.pult.host-daemon.b-machine.plist",
     });
     await writeLaunchAgent({
       dataDir,
@@ -111,7 +111,7 @@ describe("findMachineServiceFile", () => {
     const expected = await writeLaunchAgent({
       dataDir: linkedDataDir,
       homeDir,
-      name: "app.getbb.host-daemon.machine.plist",
+      name: "dev.pult.host-daemon.machine.plist",
     });
 
     await expect(
@@ -131,12 +131,12 @@ describe("findMachineServiceFile", () => {
     const userUnit = await writeSystemdUnit({
       dataDir: escapedDataDir,
       directory: join(homeDir, ".config", "systemd", "user"),
-      name: "bb-host-daemon-machine.service",
+      name: "pult-host-daemon-machine.service",
     });
     const systemUnit = await writeSystemdUnit({
       dataDir,
       directory: join(dataDir, "systemd"),
-      name: "bb-host-daemon-machine.service",
+      name: "pult-host-daemon-machine.service",
     });
 
     await expect(
@@ -160,7 +160,7 @@ describe("findMachineServiceFile", () => {
     await writeLaunchAgent({
       dataDir: join(homeDir, "elsewhere"),
       homeDir,
-      name: "app.getbb.host-daemon.elsewhere.plist",
+      name: "dev.pult.host-daemon.elsewhere.plist",
     });
     await expect(
       findMachineServiceFile({ dataDir, homeDir, platform: "darwin" }),

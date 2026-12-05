@@ -35,7 +35,7 @@ describe("auth state", () => {
   });
 
   it("writes auth state without server URL and reads it back", async () => {
-    const dataDir = await makeTempDir("bb-host-daemon-auth-state-");
+    const dataDir = await makeTempDir("pult-host-daemon-auth-state-");
 
     await writeHostAuthState(dataDir, {
       hostId: "host_auth_state",
@@ -59,7 +59,7 @@ describe("auth state", () => {
   });
 
   it("reads legacy auth state that still contains server URL", async () => {
-    const dataDir = await makeTempDir("bb-host-daemon-legacy-auth-state-");
+    const dataDir = await makeTempDir("pult-host-daemon-legacy-auth-state-");
     await fs.mkdir(dataDir, { recursive: true });
     await fs.writeFile(
       path.join(dataDir, HOST_AUTH_FILE_NAME),

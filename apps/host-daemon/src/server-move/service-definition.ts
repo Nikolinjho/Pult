@@ -9,9 +9,9 @@ import {
 
 export const SERVER_MOVE_SERVICE_MANAGER_ENV = "PULT_SERVER_MOVE_SERVICE_MANAGER";
 
-const LAUNCHD_PLIST_PREFIX = "app.getbb.host-daemon.";
+const LAUNCHD_PLIST_PREFIX = "dev.pult.host-daemon.";
 const LAUNCHD_PLIST_SUFFIX = ".plist";
-const SYSTEMD_USER_UNIT_PREFIX = "bb-host-daemon-";
+const SYSTEMD_USER_UNIT_PREFIX = "pult-host-daemon-";
 const SYSTEMD_UNIT_SUFFIX = ".service";
 const SERVER_URL_FLAGS = ["--server-url", "--server"] as const;
 const LAUNCHER_SUBCOMMANDS = ["host-daemon", "start"] as const;

@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { waitForQueuedCommand } from "../../helpers/commands.js";
 import { installDefaultEnvironmentProviders } from "../../helpers/environment-provider.js";
 import { moveThreadStatus } from "../../helpers/thread-status.js";
@@ -33,7 +33,7 @@ const globals = globalThis as Record<string, unknown>;
 async function installObserver(
   server: RunningTestServer,
   pluginsDir: string,
-): Promise<BbPluginApi> {
+): Promise<PultPluginApi> {
   const rootDir = join(pluginsDir, `pult-plugin-${PLUGIN_ID}`);
   await mkdir(rootDir, { recursive: true });
   await writeFile(
@@ -103,7 +103,7 @@ const CREATING_CALLS = [
   {
     method: "spawn",
     async start(
-      api: BbPluginApi,
+      api: PultPluginApi,
       fixture: { hostId: string; projectId: string; workspacePath: string },
     ) {
       return api.sdk.threads.spawn({
@@ -120,7 +120,7 @@ const CREATING_CALLS = [
   },
   {
     method: "fork",
-    async start(api: BbPluginApi, fixture: { sourceThreadId: string }) {
+    async start(api: PultPluginApi, fixture: { sourceThreadId: string }) {
       return api.sdk.threads.fork({
         input: textInput("Fail at once"),
         sourceThreadId: fixture.sourceThreadId,

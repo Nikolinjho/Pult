@@ -166,7 +166,7 @@ export function serverHostSlug(serverUrl) {
 
 export function serviceName(serverUrl, hostId) {
   const hostSlug = hostId.replace(/[^a-zA-Z0-9_.-]/gu, "-");
-  return `bb-host-daemon-${`${serverHostSlug(serverUrl)}-${hostSlug}`.replaceAll(".", "-")}`;
+  return `pult-host-daemon-${`${serverHostSlug(serverUrl)}-${hostSlug}`.replaceAll(".", "-")}`;
 }
 
 function quotePowerShell(value) {

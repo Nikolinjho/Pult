@@ -2,7 +2,7 @@ Control Pult from ChatGPT, Claude, or any other app that speaks the Model Contex
 
 ## What you get
 
-- A remote MCP address at your Pult connect URL, signed in to with your Pult account.
+- A remote MCP address at your cloud relay URL, signed in to with your Pult account.
 - A local MCP address for apps on the same machine.
 - An approval page on your Pult account, so an app gets in only when you say so.
 - A list of connected apps that you can disconnect at any time.

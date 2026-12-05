@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
-import { useBbNavigate } from "@pult/plugin-sdk/app";
+import { usePultNavigate } from "@pult/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -39,7 +39,7 @@ export function JobLogView({
   const trace = useJobTrace(mergeRequestKey, jobId);
   const retry = useMrDashboardMutation("retryJob");
   const agent = useAskAgent();
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const job = trace.data?.job ?? null;
   const lines = useMemo(
     () => (trace.data?.tail ?? "").replace(/\n+$/, "").split("\n"),

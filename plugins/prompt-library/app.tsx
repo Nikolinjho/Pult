@@ -15,7 +15,7 @@ import {
   experimental_matchesShortcutKey as matchesShortcutKey,
   experimental_usePluginId,
   Markdown,
-  useBbContext,
+  usePultContext,
   useComposer,
   useRpc,
   type ComposerDraft,
@@ -260,7 +260,7 @@ function PromptLibraryPopup() {
   const composer = useComposer();
   const rpc = useRpc<typeof promptLibraryRpcContract>();
   const pluginId = experimental_usePluginId();
-  const context = useBbContext();
+  const context = usePultContext();
   const kind = composerKind(composer.scope);
   const targets = scopeTargets(composer.scope, context.projectId);
   const availableScopes = scopesFor(kind).filter(

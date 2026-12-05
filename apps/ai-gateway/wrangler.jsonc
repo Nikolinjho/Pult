@@ -1,8 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "bb-ai-gateway",
+  "name": "pult-ai-gateway",
   "main": "./src/worker.ts",
-  "account_id": "7bb84c630057dafa53e2aacbe6bd094f",
   "compatibility_date": "2026-06-11",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "workers_dev": false,
@@ -17,8 +16,8 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "1645c9edadb74b8cb593218030fac7f2",
-      "localConnectionString": "postgresql://bb:bb@localhost:5432/bb_connect",
+      "id": "<hyperdrive-id>",
+      "localConnectionString": "postgresql://pult:pult@localhost:5432/pult_connect",
     },
   ],
   "ratelimits": [
@@ -29,7 +28,7 @@
     },
   ],
   "triggers": { "crons": ["17 3 * * *"] },
-  "routes": [{ "pattern": "getbb.app/api/ai/*", "zone_name": "getbb.app" }],
+  "routes": [{ "pattern": "relay.example.com/api/ai/*", "zone_name": "example.com" }],
   "env": {
     "staging": {
       "workers_dev": false,
@@ -43,8 +42,8 @@
       "hyperdrive": [
         {
           "binding": "HYPERDRIVE",
-          "id": "c4123f16fa6d4ef084d4531996012f1b",
-          "localConnectionString": "postgresql://bb:bb@localhost:5432/bb_connect",
+          "id": "<hyperdrive-id>",
+          "localConnectionString": "postgresql://pult:pult@localhost:5432/pult_connect",
         },
       ],
       "ratelimits": [
@@ -57,8 +56,8 @@
       "triggers": { "crons": ["17 3 * * *"] },
       "routes": [
         {
-          "pattern": "vibecodethis.site/api/ai/*",
-          "zone_name": "vibecodethis.site",
+          "pattern": "relay-staging.example.com/api/ai/*",
+          "zone_name": "example.com",
         },
       ],
     },

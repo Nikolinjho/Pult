@@ -6,7 +6,7 @@
   "description": "Exercise and inspect Pult plugin API surfaces during development.",
   "engines": {
     "pult": ">=0.0",
-    "bbPluginSdk": ">=0.4.10"
+    "pultPluginSdk": ">=0.4.10"
   },
   "pult": {
     "name": "Plugin API Tester",

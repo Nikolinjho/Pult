@@ -540,7 +540,7 @@ describe("experimental_threadHeaderRow", () => {
     experimental_useAppPanel: useAppPanel,
     experimental_usePanelTabs: usePanelTabs,
     experimental_useSidebarThreads: useSidebarThreads,
-    useBbNavigate,
+    usePultNavigate,
     useSdk,
   } = pluginSdkAppImplementation;
 
@@ -549,7 +549,7 @@ describe("experimental_threadHeaderRow", () => {
     const tabs = usePanelTabs();
     const sdk = useSdk();
     const sidebar = useSidebarThreads();
-    const navigate = useBbNavigate();
+    const navigate = usePultNavigate();
     return (
       <div
         data-testid="header-row"

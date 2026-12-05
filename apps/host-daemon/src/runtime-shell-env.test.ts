@@ -205,7 +205,7 @@ describe("resolveLocalPultExecutablePath", () => {
 
 describe("prepareRuntimeShellEnv", () => {
   it("uses the daemon proxy URL without exporting its machine credential", () => {
-    vi.stubEnv("PULT_CONNECT_MACHINE_CREDENTIAL", "bbcm_durable_secret");
+    vi.stubEnv("PULT_CONNECT_MACHINE_CREDENTIAL", "pultcm_durable_secret");
 
     const env = prepareRuntimeShellEnv({
       pultExecutableDirectory: "/tmp/pult-bin",

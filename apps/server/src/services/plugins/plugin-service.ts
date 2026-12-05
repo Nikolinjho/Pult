@@ -138,7 +138,7 @@ import {
   listBundledPluginRegistrations,
 } from "./builtin-registry.js";
 import {
-  type BbPluginApi,
+  type PultPluginApi,
   type PluginAgentConfigurationContext,
   type PluginAgentToolContext,
   type PluginAgentToolRecord,
@@ -342,7 +342,7 @@ export interface PluginService {
   reload(id?: string): Promise<PluginReloadOutcome>;
   getSafeMode(): boolean;
   setSafeMode(enabled: boolean): Promise<PluginSafeModeUpdateResponse>;
-  getApi(id: string): BbPluginApi | undefined;
+  getApi(id: string): PultPluginApi | undefined;
   /**
    * Whether this server still means to run this plugin, which is what decides
    * a `plugin:<id>` queue wait's fate: core clears a wait whose owner is gone

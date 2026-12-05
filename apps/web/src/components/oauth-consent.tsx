@@ -2,8 +2,8 @@ import { Button } from "@/components/ui/button";
 import type { OAuthConsentView } from "@/server/oauth";
 
 export const OAUTH_BRAND = {
-  title: "bb account",
-  tagline: "Connect an app to your bb",
+  title: "Pult account",
+  tagline: "Connect an app to your Pult",
 } as const;
 
 export const OAUTH_AUTHORIZE_PATH = "/oauth/authorize";
@@ -41,7 +41,7 @@ export function OAuthErrorBody({ message }: { message: string }) {
         This app can&rsquo;t be connected
       </h3>
       <p className="mt-1 text-sm text-muted-foreground">
-        The app sent a sign-in request that bb can&rsquo;t accept. This is a
+        The app sent a sign-in request that Pult can&rsquo;t accept. This is a
         problem with the app, not with your account. Nothing was shared, and you
         can close this page.
       </p>
@@ -81,11 +81,11 @@ export function OAuthConsentBody({
   return (
     <>
       <h3 className="text-base font-semibold tracking-tight">
-        Let {consent.clientName} use your bb?
+        Let {consent.clientName} use your Pult?
       </h3>
       <p className="mt-1 text-sm text-muted-foreground">
         Only approve this if you just asked {consent.clientName} to connect to
-        your bb.
+        your Pult.
       </p>
       <dl className="mt-4 divide-y divide-border rounded-lg border border-border bg-surface-recessed">
         <Fact label="App">
@@ -94,7 +94,7 @@ export function OAuthConsentBody({
             from <code className="font-mono">{consent.clientIdHost}</code>
           </span>
         </Fact>
-        <Fact label="Your bb">
+        <Fact label="Your Pult">
           <span className="font-medium">{consent.serverName}</span>
           <span className="block text-xs text-muted-foreground">
             <code className="font-mono">{consent.serverHandle}</code>
@@ -113,9 +113,9 @@ export function OAuthConsentBody({
       ) : null}
       <h4 className="mt-4 text-sm font-semibold">What approving allows</h4>
       <p className="mt-1 text-sm text-muted-foreground">
-        {consent.clientName} can see everything in this bb: threads, projects,
+        {consent.clientName} can see everything in this pult: threads, projects,
         environments, diffs, and settings. It can also start and steer agents,
-        which run commands and change files on the machines this bb controls.
+        which run commands and change files on the machines this Pult controls.
         Only approve apps you trust.
       </p>
       {notice}
@@ -132,7 +132,7 @@ export function OAuthConsentBody({
         </Button>
       </div>
       <p className="mt-3 text-xs text-subtle-foreground">
-        You can disconnect this app at any time from your bb account page.
+        You can disconnect this app at any time from your Pult account page.
       </p>
     </>
   );

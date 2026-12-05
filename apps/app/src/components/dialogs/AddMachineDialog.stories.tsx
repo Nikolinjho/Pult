@@ -40,7 +40,7 @@ export function AccessGate() {
         </DialogStage>
       </StoryRow>
       <StoryRow
-        label="Pult connect unpaired"
+        label="Cloud relay unpaired"
         hint="default provider is setup-required — the primary action leaves for plugin settings"
       >
         <DialogStage>
@@ -52,7 +52,7 @@ export function AccessGate() {
         </DialogStage>
       </StoryRow>
       <StoryRow
-        label="Pult connect unavailable"
+        label="Cloud relay unavailable"
         hint="paired once, now refused — a status line appears because there is a verdict to report"
       >
         <DialogStage>

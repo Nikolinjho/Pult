@@ -6,7 +6,6 @@
   "bin": {
     "pult-script-archive-codex-tmp-pult-sessions": "./dist/commands/archive-codex-tmp-pult-sessions.js",
     "pult-script-reset-pult-data": "./dist/commands/reset-pult-data.js",
-    "pult-script-rebrand": "./dist/commands/rebrand.js",
     "pult-script-run-cli": "./dist/commands/run-cli.js"
   },
   "exports": {

@@ -57,7 +57,7 @@ import { GATE_AUTH_HEADER } from "./protocol-headers.js";
 import { TUNNEL_OFFLINE_HEADER } from "./tunnel-do.js";
 import worker from "./worker.js";
 
-const BASE = "getbb.app";
+const BASE = "relay.example.test";
 const SECRET = "test-secret";
 const OWNER = "user-owner";
 const OTHER = "user-other";
@@ -87,7 +87,7 @@ async function seedGrant(over: {
     clientId: "client-1",
     clientName: "Claude",
     resource: `https://${handle}.${BASE}/mcp`,
-    scope: "bb",
+    scope: "pult",
     createdAt: new Date(START),
     lastUsedAt: over.lastUsedAt ?? null,
     revokedAt: over.revokedAt ?? null,
@@ -195,7 +195,7 @@ function token(over: Partial<McpAccessTokenClaims> = {}): Promise<string> {
       serverId,
       grantId,
       resource: `https://${handle}.${BASE}/mcp`,
-      scope: "bb",
+      scope: "pult",
       clientName: "Claude",
       issuedAt: START,
       expiresAt: START + 24 * 60 * 60 * 1000,
@@ -206,7 +206,7 @@ function token(over: Partial<McpAccessTokenClaims> = {}): Promise<string> {
 }
 
 function challenge(error: boolean): string {
-  return `Bearer ${error ? 'error="invalid_token", ' : ""}resource_metadata="https://${handle}.${BASE}/.well-known/oauth-protected-resource/mcp", scope="bb"`;
+  return `Bearer ${error ? 'error="invalid_token", ' : ""}resource_metadata="https://${handle}.${BASE}/.well-known/oauth-protected-resource/mcp", scope="pult"`;
 }
 
 async function expectChallenge(
@@ -244,10 +244,10 @@ describe("MCP protected resource metadata", () => {
     expect(response.headers.get("cache-control")).toBe("public, max-age=300");
     expect(await response.json()).toEqual({
       resource: `https://${handle}.${BASE}/mcp`,
-      authorization_servers: ["https://getbb.app"],
-      scopes_supported: ["bb"],
+      authorization_servers: ["https://relay.example.test"],
+      scopes_supported: ["pult"],
       bearer_methods_supported: ["header"],
-      resource_name: "bb",
+      resource_name: "pult",
     });
     expect(captured).toHaveLength(0);
   });
@@ -297,7 +297,7 @@ describe("MCP bearer authentication", () => {
     );
     await expectChallenge(
       await worker.fetch(
-        visit("/mcp", { headers: { "x-bb-connect-machine": "bbcm_ok" } }),
+        visit("/mcp", { headers: { "x-pult-connect-machine": "pultcm_ok" } }),
         env as never,
         ctx,
       ),
@@ -319,10 +319,10 @@ describe("MCP bearer authentication", () => {
         method: "POST",
         body: '{"jsonrpc":"2.0"}',
         headers: {
-          authorization: `Bearer ${await token({ scope: "bb", clientName: " Clauéde\r\nx-evil: 1 " + "a".repeat(200) })}`,
+          authorization: `Bearer ${await token({ scope: "pult", clientName: " Clauéde\r\nx-evil: 1 " + "a".repeat(200) })}`,
           cookie: `tenant=1; ${SESSION_COOKIE}`,
           [GATE_AUTH_HEADER]: "session",
-          [GATE_OAUTH_SCOPE_HEADER]: "bb admin",
+          [GATE_OAUTH_SCOPE_HEADER]: "Pult admin",
           [GATE_OAUTH_GRANT_HEADER]: "forged",
           [GATE_OAUTH_CLIENT_HEADER]: "forged",
         },
@@ -340,14 +340,14 @@ describe("MCP bearer authentication", () => {
     expect(forwarded.method).toBe("POST");
     expect(await forwarded.text()).toBe('{"jsonrpc":"2.0"}');
     expect(forwarded.headers.get(GATE_AUTH_HEADER)).toBe("oauth");
-    expect(forwarded.headers.get(GATE_OAUTH_SCOPE_HEADER)).toBe("bb");
+    expect(forwarded.headers.get(GATE_OAUTH_SCOPE_HEADER)).toBe("pult");
     expect(forwarded.headers.get(GATE_OAUTH_GRANT_HEADER)).toBe(grantId);
     const clientName = forwarded.headers.get(GATE_OAUTH_CLIENT_HEADER) ?? "";
     expect(clientName).toMatch(/^Clau\?de\?\?x-evil: 1 a+$/u);
     expect(clientName).toHaveLength(80);
     expect(forwarded.headers.get("authorization")).toBeNull();
     expect(forwarded.headers.get("cookie")).toBeNull();
-    expect(forwarded.headers.get("x-bb-gate-owner")).toBe(`server:${serverId}`);
+    expect(forwarded.headers.get("x-pult-gate-owner")).toBe(`server:${serverId}`);
   });
 
   it("rejects tokens that do not belong to this server, user, resource or grant", async () => {
@@ -356,9 +356,9 @@ describe("MCP bearer authentication", () => {
     await seedGrant({ id: `${grantId}-other-user`, userId: OTHER });
     await seedGrant({ id: `${grantId}-other-server`, serverId: otherServerId });
     const valid = await token();
-    const [payload, signature] = valid.slice("bbmcp_".length).split(".");
+    const [payload, signature] = valid.slice("pultmcp_".length).split(".");
     const forgedPayload = btoa(
-      JSON.stringify({ ...JSON.parse(atob(payload)), scope: "bb admin" }),
+      JSON.stringify({ ...JSON.parse(atob(payload)), scope: "Pult admin" }),
     ).replace(/=+$/u, "");
     const invalid: Record<string, string> = {
       "another handle's resource": await token({
@@ -371,8 +371,8 @@ describe("MCP bearer authentication", () => {
       "another user": await token({ userId: OTHER }),
       "another server": await token({ serverId: otherServerId }),
       expired: await token({ expiresAt: START - 1 }),
-      "tampered signature": `bbmcp_${payload}.${signature.startsWith("A") ? "B" : "A"}${signature.slice(1)}`,
-      "tampered payload": `bbmcp_${forgedPayload}.${signature}`,
+      "tampered signature": `pultmcp_${payload}.${signature.startsWith("A") ? "B" : "A"}${signature.slice(1)}`,
+      "tampered payload": `pultmcp_${forgedPayload}.${signature}`,
       "wrong secret": await signMcpAccessToken(
         {
           version: 1,
@@ -380,7 +380,7 @@ describe("MCP bearer authentication", () => {
           serverId,
           grantId,
           resource: `https://${handle}.${BASE}/mcp`,
-          scope: "bb",
+          scope: "pult",
           clientName: "Claude",
           issuedAt: START,
           expiresAt: START + 60_000,
@@ -542,7 +542,7 @@ describe("MCP bearer authentication", () => {
   it("returns the plain tunnel failure when the server is offline", async () => {
     const { env, ctx } = makeEnv(
       () =>
-        new Response("bb connect: tunnel offline\n", {
+        new Response("Cloud relay: tunnel offline\n", {
           status: 503,
           headers: {
             "content-type": "text/plain; charset=utf-8",
@@ -562,7 +562,7 @@ describe("MCP bearer authentication", () => {
     );
     expect(response.status).toBe(503);
     expect(response.headers.get("content-type")).toContain("text/plain");
-    expect(await response.text()).toBe("bb connect: tunnel offline\n");
+    expect(await response.text()).toBe("Cloud relay: tunnel offline\n");
   });
 });
 
@@ -570,16 +570,16 @@ describe("MCP on local Cloud dev", () => {
   it("uses the public local origin for metadata, challenges and token audience", async () => {
     const { env, ctx, captured } = makeEnv(() => new Response("origin"));
     Object.assign(env, {
-      ACCOUNT_APP_URL: "http://bb.localhost:42745",
-      BASE_DOMAIN: "bb.localhost",
+      ACCOUNT_APP_URL: "http://pult.localhost:42745",
+      BASE_DOMAIN: "pult.localhost",
       CLOUD_DEV: "true",
     });
-    const origin = `http://${handle}.bb.localhost:42745`;
+    const origin = `http://${handle}.pult.localhost:42745`;
     const local = (path: string, headers: Record<string, string> = {}) =>
       new Request(`http://127.0.0.1:50743${path}`, {
         headers: {
           host: "127.0.0.1:50743",
-          "x-bb-cloud-dev-host": handle,
+          "x-pult-cloud-dev-host": handle,
           ...headers,
         },
       });
@@ -591,12 +591,12 @@ describe("MCP on local Cloud dev", () => {
     );
     expect(await metadata.json()).toMatchObject({
       resource: `${origin}/mcp`,
-      authorization_servers: ["http://bb.localhost:42745"],
+      authorization_servers: ["http://pult.localhost:42745"],
     });
 
     const anonymous = await worker.fetch(local("/mcp"), env as never, ctx);
     expect(anonymous.headers.get("www-authenticate")).toBe(
-      `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp", scope="bb"`,
+      `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp", scope="pult"`,
     );
 
     const production = await worker.fetch(
@@ -617,7 +617,7 @@ describe("MCP on local Cloud dev", () => {
     expect(captured).toHaveLength(1);
     expect(new URL(captured[0].url).pathname).toBe(MCP_LOCAL_PATH);
     expect(captured[0].headers.get(GATE_AUTH_HEADER)).toBe("oauth");
-    expect(captured[0].headers.get("x-bb-cloud-dev-host")).toBeNull();
+    expect(captured[0].headers.get("x-pult-cloud-dev-host")).toBeNull();
   });
 });
 
@@ -628,18 +628,18 @@ describe("MCP plugin route isolation", () => {
     `${MCP_LOCAL_PATH}/`,
     `${MCP_LOCAL_PATH}/messages`,
     `${MCP_LOCAL_PATH};v=1`,
-    "//api/v1/plugins/bb--mcp/http/mcp",
-    "/api/v1/plugins/bb--mcp/http//mcp",
-    "/API/v1/Plugins/BB--MCP/http/Mcp",
-    "/api/v1/plugins/bb--mcp/http%2Fmcp",
-    "/api/v1/plugins/bb--mcp/http%252fmcp",
-    "/api/v1/plugins/bb--%6dcp/http/mcp",
-    "/api/v1/plugins/bb--mcp/http/mc%70",
-    "/api/v1/threads/..%2fplugins/bb--mcp/http/mcp",
-    "/api/v1/plugins/bb--mcp/http/./mcp",
-    "/api/v1/plugins/bb--mcp/http%5cmcp",
-    "/api/v1/plugins/bb--mcp/http/mcp%20",
-    "/api/v1/plugins/bb--mcp/http/mcp%00",
+    "//api/v1/plugins/pult--mcp/http/mcp",
+    "/api/v1/plugins/pult--mcp/http//mcp",
+    "/API/v1/Plugins/Pult--MCP/http/Mcp",
+    "/api/v1/plugins/pult--mcp/http%2Fmcp",
+    "/api/v1/plugins/pult--mcp/http%252fmcp",
+    "/api/v1/plugins/pult--%6dcp/http/mcp",
+    "/api/v1/plugins/pult--mcp/http/mc%70",
+    "/api/v1/threads/..%2fplugins/pult--mcp/http/mcp",
+    "/api/v1/plugins/pult--mcp/http/./mcp",
+    "/api/v1/plugins/pult--mcp/http%5cmcp",
+    "/api/v1/plugins/pult--mcp/http/mcp%20",
+    "/api/v1/plugins/pult--mcp/http/mcp%00",
   ];
 
   it.each(blocked)(
@@ -649,7 +649,7 @@ describe("MCP plugin route isolation", () => {
       const callers: Record<string, string>[] = [
         {},
         { cookie: SESSION_COOKIE },
-        { "x-bb-connect-machine": "bbcm_ok" },
+        { "x-pult-connect-machine": "pultcm_ok" },
         { authorization: `Bearer ${await token()}` },
       ];
       for (const headers of callers) {
@@ -667,10 +667,10 @@ describe("MCP plugin route isolation", () => {
   it("leaves neighbouring plugin routes to the session and machine gates", async () => {
     const { env, ctx, captured } = makeEnv(() => new Response("origin"));
     const allowed = [
-      "/api/v1/plugins/bb--mcp/http/mcpx",
-      "/api/v1/plugins/bb--mcp/http/status",
+      "/api/v1/plugins/pult--mcp/http/mcpx",
+      "/api/v1/plugins/pult--mcp/http/status",
       "/api/v1/plugins/other/http/mcp",
-      "/api/v1/files/api/v1/plugins/bb--mcp/http/mcp",
+      "/api/v1/files/api/v1/plugins/pult--mcp/http/mcp",
     ];
     for (const path of allowed) {
       expect(isMcpLocalPath(path)).toBe(false);
@@ -681,7 +681,7 @@ describe("MCP plugin route isolation", () => {
       );
       expect(session.status).toBe(200);
       const machineCaller = await worker.fetch(
-        visit(path, { headers: { "x-bb-connect-machine": "bbcm_ok" } }),
+        visit(path, { headers: { "x-pult-connect-machine": "pultcm_ok" } }),
         env as never,
         ctx,
       );

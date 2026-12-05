@@ -1,4 +1,4 @@
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { ResolvedSettings } from "./configuration.js";
@@ -27,7 +27,7 @@ export const execOutput = z.object({
 });
 
 export function debugSandbox(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   image: ImageDefinition,
   resolve: () => Promise<{
     client: ModalSandboxClient;

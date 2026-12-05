@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   useSdk,
-  type PluginBrowserBbSdk,
+  type PluginBrowserPultSdk,
   type PluginThreadActionDataInput,
   type PluginThreadActionRegistration,
 } from "@pult/plugin-sdk/app";
@@ -19,7 +19,7 @@ export interface CommitActionData {
 type ThreadEnvironmentIds = ReadonlyMap<string, string | null>;
 
 function useThreadEnvironmentIds(
-  sdk: PluginBrowserBbSdk,
+  sdk: PluginBrowserPultSdk,
   threadIds: readonly string[],
 ): ThreadEnvironmentIds {
   const [environmentIds, setEnvironmentIds] = useState<ThreadEnvironmentIds>(

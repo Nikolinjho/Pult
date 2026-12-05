@@ -11,7 +11,7 @@ import { useLayoutEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   experimental_useAppPanel,
-  useBbNavigate,
+  usePultNavigate,
   useSdk,
   type PluginThreadAction,
   type PluginThreadActionTarget,
@@ -88,7 +88,7 @@ type ItemFor = (thread: PluginThreadActionTarget) => PluginThreadAction | null;
 function Probe({ onItem }: { onItem(item: ItemFor): void }) {
   const data = commitThreadAction.useData!({ threadIds: ["thr-1"] });
   const sdk = useSdk();
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const panel = experimental_useAppPanel();
   useLayoutEffect(() => {
     onItem((thread) =>

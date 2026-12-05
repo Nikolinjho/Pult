@@ -3,7 +3,7 @@ import {
   PluginCliError,
   cliCommand,
   defineCli,
-  type BbPluginApi,
+  type PultPluginApi,
 } from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
@@ -89,7 +89,7 @@ function normalizeConfiguration(
 }
 
 export default async function keepAwakePlugin(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
 ): Promise<void> {
   const host = pult.hosts.experimental_client({
     contract: keepAwakeHostContract,

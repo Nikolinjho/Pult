@@ -1,7 +1,7 @@
 # @pult/plugin-sdk
 
 The typed facade Pult plugin authors compile against. The root preserves the
-complete `BbPluginApi` and `PultSdk` contract; `./app` is the frontend runtime
+complete `PultPluginApi` and `PultSdk` contract; `./app` is the frontend runtime
 that `pult plugin build` replaces with Pult's shared implementation.
 
 The authoritative contracts are the exported declarations in
@@ -32,7 +32,7 @@ as `panel`.
 
 Use `UrlLink` for a real anchor that applies Pult's current
 in-app/external-browser preference on ordinary HTTP(S) activation, or
-`useBbNavigate().openUrl(url)` for a button or menu. Internal app
+`usePultNavigate().openUrl(url)` for a button or menu. Internal app
 routes, modifier clicks, explicit anchor targets, and unsupported schemes stay
 browser-owned. A `_blank` or named target preserves supplied `rel` tokens but
 adds `noopener noreferrer` unless `rel` explicitly contains `opener`, so a
@@ -61,7 +61,7 @@ The frontend harness records both methods and accepts `openFilePreview`,
 
 To show a terminal beside your UI, create it with `useSdk().terminals.create`
 in the thread, environment, or host directory you want, then call
-`useBbNavigate().experimental_openTerminal({ terminalId })`. It resolves
+`usePultNavigate().experimental_openTerminal({ terminalId })`. It resolves
 whether the current surface selected the terminal's tab; thread surfaces accept
 only their own thread's terminals. The harness records the call and accepts an
 `openTerminal` behavior option.

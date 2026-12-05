@@ -2,9 +2,9 @@ import { PluginBrandIcon } from "@/components/ui/plugin-icon";
 import { useCallback, useEffect, useState } from "react";
 import {
   definePluginApp,
-  useBbNavigate,
+  usePultNavigate,
   useSdk,
-  type PluginBrowserBbSdk,
+  type PluginBrowserPultSdk,
 } from "@pult/plugin-sdk/app";
 import { copyPluginSurfaceAgentReference } from "./src/agent-reference";
 import { firstPartyPluginId } from "./src/plugin-icons";
@@ -18,7 +18,7 @@ export interface PluginReference {
 }
 
 export async function loadPluginReferences(
-  sdk: Pick<PluginBrowserBbSdk, "plugins">,
+  sdk: Pick<PluginBrowserPultSdk, "plugins">,
   signal: AbortSignal,
 ): Promise<ReadonlyMap<string, PluginReference>> {
   const [installed, catalog] = await Promise.all([
@@ -67,7 +67,7 @@ function usePluginReferences(): ReadonlyMap<string, PluginReference> {
 
 function PluginApiMapPage({ subPath }: { subPath: string }) {
   const plugins = usePluginReferences();
-  const pultNavigate = useBbNavigate();
+  const pultNavigate = usePultNavigate();
   const pluginPageHref = useCallback(
     (displayName: string) => {
       const id = firstPartyPluginId(displayName);

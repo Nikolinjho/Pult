@@ -27,7 +27,7 @@ import {
 import { createPultSdk } from "@pult/sdk/core";
 import { createHttpTransport } from "@pult/sdk/node";
 import type {
-  BbPluginApi,
+  PultPluginApi,
   ExperimentalHostSignals,
   PluginRpcContract,
 } from "@pult/plugin-sdk";
@@ -136,7 +136,7 @@ interface ThreadSnapshot {
 }
 
 const pluginModuleSchema = z.object({
-  default: z.custom<(pult: BbPluginApi) => Promise<void>>(
+  default: z.custom<(pult: PultPluginApi) => Promise<void>>(
     (value) => typeof value === "function",
   ),
 });

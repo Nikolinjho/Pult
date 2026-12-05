@@ -5,9 +5,9 @@ export const MACHINE_INSTALLER_ENV_NAME = "PULT_MACHINE_INSTALLER";
 export const HOST_DAEMON_RESTART_EXIT_CODE = 75;
 export const HOST_DAEMON_AUTH_REJECTED_EXIT_CODE = 78;
 
-const LAUNCHD_SERVICE_PREFIX = "app.getbb.host-daemon.";
+const LAUNCHD_SERVICE_PREFIX = "dev.pult.host-daemon.";
 const LAUNCHD_SERVICE_SUFFIX = ".plist";
-const SYSTEMD_SERVICE_PREFIX = "bb-host-daemon-";
+const SYSTEMD_SERVICE_PREFIX = "pult-host-daemon-";
 const SYSTEMD_SERVICE_SUFFIX = ".service";
 const LAUNCHD_DATA_DIR_PATTERN =
   /<key>PULT_DATA_DIR<\/key>\s*<string>([^<]*)<\/string>/u;

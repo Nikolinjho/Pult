@@ -1,6 +1,6 @@
 import { ConnectListError } from "@pult/connect-client";
 import { toRecord } from "@pult/core-ui";
-import { PultHttpError as BbHttpError } from "@pult/sdk/browser";
+import { PultHttpError as PultHttpError } from "@pult/sdk/browser";
 
 export type AuthErrorKind = "auth-required" | "network" | "http" | "unknown";
 
@@ -24,7 +24,7 @@ export function mapAuthError(input: unknown): AuthErrorKind {
   if (input instanceof ConnectListError) {
     return input.code === "unauthorized" ? "auth-required" : "network";
   }
-  if (input instanceof BbHttpError) {
+  if (input instanceof PultHttpError) {
     return isAuthStatus(input.status) ? "auth-required" : "http";
   }
   if (isResponseLike(input)) {

@@ -1,4 +1,4 @@
-import { experimental_BbHttpError, type BbPluginApi } from "@pult/plugin-sdk";
+import { experimental_PultHttpError, type PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
   usageSourceRpcContract,
@@ -20,7 +20,7 @@ const windowMetadataSchema = z.object({
   model: z.string().nullable().catch(null),
 });
 
-export function registerUsageSource(pult: BbPluginApi) {
+export function registerUsageSource(pult: PultPluginApi) {
   const cache = new Map<string, UsageMeasurement>();
   const pending = new Map<
     string,
@@ -32,7 +32,7 @@ export function registerUsageSource(pult: BbPluginApi) {
   ): Promise<UsageMeasurement> => {
     const [hostId, providerId] = locatorSchema.parse(JSON.parse(resourceId));
     const host = await pult.sdk.hosts.get({ hostId }).catch((error: unknown) => {
-      if (error instanceof experimental_BbHttpError && error.status === 404)
+      if (error instanceof experimental_PultHttpError && error.status === 404)
         throw new Error("Usage resource no longer exists.");
       throw error;
     });

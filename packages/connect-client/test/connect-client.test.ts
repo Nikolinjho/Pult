@@ -14,18 +14,18 @@ import {
 } from "../src/index.js";
 
 const CREDENTIAL = {
-  credential: "bbcm_desktop",
+  credential: "pultcm_desktop",
   handle: "laptop",
-  serverUrl: "https://laptop.getbb.app",
+  serverUrl: "https://laptop.relay.example.test",
 };
 
 describe("connect URL helpers", () => {
   it("drops and re-adds the routing label", () => {
-    expect(deriveConnectBaseUrl("https://laptop.getbb.app")).toBe(
-      "https://getbb.app",
+    expect(deriveConnectBaseUrl("https://laptop.relay.example.test")).toBe(
+      "https://relay.example.test",
     );
-    expect(serverUrlForHandle("https://getbb.app", "phone")).toBe(
-      "https://phone.getbb.app",
+    expect(serverUrlForHandle("https://relay.example.test", "phone")).toBe(
+      "https://phone.relay.example.test",
     );
     expect(deriveConnectBaseUrl("https://laptop.pult.example:8443")).toBe(
       "https://pult.example:8443",
@@ -34,7 +34,7 @@ describe("connect URL helpers", () => {
       "https://vibecodethis.site",
     );
     expect(connectPublicProtocol("pult.localhost:42745")).toBe("http:");
-    expect(connectPublicProtocol("getbb.app")).toBe("https:");
+    expect(connectPublicProtocol("relay.example.test")).toBe("https:");
   });
 });
 
@@ -59,13 +59,13 @@ describe("listAccountServers", () => {
           handle: "laptop",
           name: "Laptop",
           live: true,
-          url: "https://laptop.getbb.app",
+          url: "https://laptop.relay.example.test",
         },
         {
           handle: "phone",
           name: "Phone",
           live: false,
-          url: "https://phone.getbb.app",
+          url: "https://phone.relay.example.test",
         },
       ],
     });
@@ -100,7 +100,7 @@ describe("listAccountServersWithSession", () => {
     await expect(
       listAccountServersWithSession(
         {
-          serverUrl: "https://laptop.getbb.app/",
+          serverUrl: "https://laptop.relay.example.test/",
           cookie: { name: "__Secure-better-auth.session_token", value: "tok" },
         },
         fetchImpl,
@@ -110,11 +110,11 @@ describe("listAccountServersWithSession", () => {
         handle: "phone",
         name: "Phone",
         live: true,
-        url: "https://phone.getbb.app",
+        url: "https://phone.relay.example.test",
       },
     ]);
     expect(fetchImpl).toHaveBeenCalledWith(
-      "https://laptop.getbb.app/api/connect/servers",
+      "https://laptop.relay.example.test/api/connect/servers",
       {
         method: "GET",
         headers: { cookie: "__Secure-better-auth.session_token=tok" },
@@ -129,22 +129,22 @@ describe("redeemMachineCredential", () => {
       async () =>
         new Response(
           JSON.stringify({
-            credential: "bbcm_desktop",
+            credential: "pultcm_desktop",
             machineId: "machine-1",
             handle: "sawyer",
-            serverUrl: "https://laptop.getbb.app",
+            serverUrl: "https://laptop.relay.example.test",
           }),
         ),
     );
 
     await expect(
       redeemMachineCredential(
-        { apexUrl: "https://getbb.app", code: "ABCD-1234", kind: "desktop" },
+        { apexUrl: "https://relay.example.test", code: "ABCD-1234", kind: "desktop" },
         fetchImpl,
       ),
     ).resolves.toEqual(CREDENTIAL);
     expect(fetchImpl).toHaveBeenCalledWith(
-      "https://getbb.app/api/connect/redeem-machine",
+      "https://relay.example.test/api/connect/redeem-machine",
       expect.objectContaining({
         body: JSON.stringify({ code: "ABCD-1234", kind: "desktop" }),
         method: "POST",
@@ -163,7 +163,7 @@ describe("redeemMachineCredential", () => {
     for (const [status, wireError, expected] of cases) {
       await expect(
         redeemMachineCredential(
-          { apexUrl: "https://getbb.app", code: "ABCD-1234", kind: "desktop" },
+          { apexUrl: "https://relay.example.test", code: "ABCD-1234", kind: "desktop" },
           async () =>
             new Response(JSON.stringify({ error: wireError }), { status }),
         ),
@@ -174,11 +174,11 @@ describe("redeemMachineCredential", () => {
   it("rejects a response with no server to point at", async () => {
     await expect(
       redeemMachineCredential(
-        { apexUrl: "https://getbb.app", code: "ABCD-1234", kind: "desktop" },
+        { apexUrl: "https://relay.example.test", code: "ABCD-1234", kind: "desktop" },
         async () =>
           new Response(
             JSON.stringify({
-              credential: "bbcm_desktop",
+              credential: "pultcm_desktop",
               machineId: "machine-1",
               serverUrl: null,
             }),
@@ -190,18 +190,18 @@ describe("redeemMachineCredential", () => {
   it("rejects a server URL the asked-for apex does not own", async () => {
     const outsiders = [
       "https://laptop.evil.app",
-      "https://laptop.getbb.app.evil.app",
-      "http://laptop.getbb.app",
-      "https://getbb.app",
+      "https://laptop.relay.example.test.evil.app",
+      "http://laptop.relay.example.test",
+      "https://relay.example.test",
     ];
     for (const serverUrl of outsiders) {
       await expect(
         redeemMachineCredential(
-          { apexUrl: "https://getbb.app", code: "ABCD-1234", kind: "desktop" },
+          { apexUrl: "https://relay.example.test", code: "ABCD-1234", kind: "desktop" },
           async () =>
             new Response(
               JSON.stringify({
-                credential: "bbcm_desktop",
+                credential: "pultcm_desktop",
                 machineId: "machine-1",
                 serverUrl,
               }),
@@ -218,7 +218,7 @@ describe("redeemMachineCredential", () => {
         async () =>
           new Response(
             JSON.stringify({
-              credential: "bbcm_desktop",
+              credential: "pultcm_desktop",
               machineId: "machine-1",
               serverUrl: "https://laptop.pult.example",
             }),
@@ -232,13 +232,13 @@ describe("mobile pairing payload", () => {
   it("derives the apex from the server URL and round-trips through QR text", () => {
     const payload = mobilePairingPayload({
       code: "K7QP-2M4X",
-      serverUrl: "https://laptop.getbb.app",
+      serverUrl: "https://laptop.relay.example.test",
       expiresAt: 1_700_000_600_000,
     });
     expect(payload).toEqual({
       code: "K7QP-2M4X",
-      serverUrl: "https://laptop.getbb.app",
-      apex: "https://getbb.app",
+      serverUrl: "https://laptop.relay.example.test",
+      apex: "https://relay.example.test",
       expiresAt: 1_700_000_600_000,
     });
     const text = encodeMobilePairingPayload(payload);
@@ -257,15 +257,15 @@ describe("mobile pairing payload", () => {
   });
 
   it("rejects text that is not a pairing payload", () => {
-    expect(parseMobilePairingPayload("https://laptop.getbb.app")).toBeNull();
+    expect(parseMobilePairingPayload("https://laptop.relay.example.test")).toBeNull();
     expect(parseMobilePairingPayload("{not json")).toBeNull();
     expect(parseMobilePairingPayload('{"code":"K7QP-2M4X"}')).toBeNull();
     expect(
       parseMobilePairingPayload(
         JSON.stringify({
           code: "K7QP-2M4X",
-          serverUrl: "laptop.getbb.app",
-          apex: "https://getbb.app",
+          serverUrl: "laptop.relay.example.test",
+          apex: "https://relay.example.test",
           expiresAt: 1,
         }),
       ),
@@ -274,8 +274,8 @@ describe("mobile pairing payload", () => {
       parseMobilePairingPayload(
         JSON.stringify({
           code: "K7QP-2M4X",
-          serverUrl: "https://laptop.getbb.app",
-          apex: "https://getbb.app",
+          serverUrl: "https://laptop.relay.example.test",
+          apex: "https://relay.example.test",
           expiresAt: "soon",
         }),
       ),
@@ -287,16 +287,16 @@ describe("mobile pairing payload", () => {
       parseMobilePairingPayload(
         JSON.stringify({
           code: "K7QP-2M4X",
-          serverUrl: "https://laptop.getbb.app",
-          apex: "https://getbb.app",
+          serverUrl: "https://laptop.relay.example.test",
+          apex: "https://relay.example.test",
           expiresAt: 1,
           label: "Sawyer's Mac",
         }),
       ),
     ).toEqual({
       code: "K7QP-2M4X",
-      serverUrl: "https://laptop.getbb.app",
-      apex: "https://getbb.app",
+      serverUrl: "https://laptop.relay.example.test",
+      apex: "https://relay.example.test",
       expiresAt: 1,
     });
   });

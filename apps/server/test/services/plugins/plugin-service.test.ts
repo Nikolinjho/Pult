@@ -889,12 +889,12 @@ describe("plugin service", () => {
         "tasks",
         {
           kind: "catalog",
-          marketplace: "bb-community",
+          marketplace: "pult-community",
           entryId: "tasks-entry",
         },
         {
           kind: "npm",
-          packageName: "@get-bb/tasks",
+          packageName: "@acme/tasks",
           registry: "https://registry.npmjs.org",
           requestedSpec: "^1",
           specKind: "range",
@@ -904,7 +904,7 @@ describe("plugin service", () => {
     ).toEqual({
       plugin_id: "tasks",
       provenance: "catalog",
-      marketplace: "bb-community",
+      marketplace: "pult-community",
       source_kind: "npm",
       is_fresh_install: true,
       entry_id: "tasks-entry",

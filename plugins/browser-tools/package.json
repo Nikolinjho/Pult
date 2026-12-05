@@ -6,7 +6,7 @@
   "description": "Read and control Pult browser tabs with Playwright tools for agents.",
   "engines": {
     "pult": ">=0.0",
-    "bbPluginSdk": ">=0.6.179"
+    "pultPluginSdk": ">=0.6.179"
   },
   "pult": {
     "name": "Browser Tools",

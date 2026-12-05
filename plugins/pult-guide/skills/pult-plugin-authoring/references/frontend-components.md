@@ -207,7 +207,7 @@ onClick?, action? }`. `icon` is any name `experimental_Icon` accepts and
   accessibility, and explicit anchor props, and leaves unsupported schemes and
   explicit targets to browser behavior. A `_blank` or named target preserves
   supplied `rel` tokens but adds `noopener noreferrer` unless `rel` explicitly
-  contains `opener`. Use `useBbNavigate().openUrl(url)` for
+  contains `opener`. Use `usePultNavigate().openUrl(url)` for
   buttons, menus, and effects; its boolean reports whether the current app
   accepted the intent, not whether a later OS launch completed.
 - `experimental_FileLink` — a real anchor for an explicit live file target:
@@ -225,7 +225,7 @@ onClick?, action? }`. `icon` is any name `experimental_Icon` accepts and
   ignore it and open the working copy.
   Optional `location` is a one-based line/column or line range. For buttons and
   effects use
-  `useBbNavigate().experimental_openFilePreview({ target, location })` or
+  `usePultNavigate().experimental_openFilePreview({ target, location })` or
   `.experimental_openFileExternally({ target, location })`; the boolean means
   host acceptance, not completed I/O. `experimental_openFilePreview` also
   takes `opener`, the id of one of your `fileOpener` registrations, to show

@@ -26,7 +26,7 @@ interface PluginSourceDetail {
   resolved: string;
   integrity: string | null;
   registry: string | null;
-  engines: { pult: string | null; bbPluginSdk: string | null };
+  engines: { pult: string | null; pultPluginSdk: string | null };
   installedAt: number | null;
   history: { version: string; activatedAt: number | null }[];
 }
@@ -41,7 +41,7 @@ function toPluginSourceDetail(
     registry: source.registry ?? null,
     engines: {
       pult: source.engines.pult ?? null,
-      bbPluginSdk: source.engines.bbPluginSdk ?? null,
+      pultPluginSdk: source.engines.pultPluginSdk ?? null,
     },
     installedAt: toEpochMs(source.installedAt),
     history: source.history.map((entry) => ({

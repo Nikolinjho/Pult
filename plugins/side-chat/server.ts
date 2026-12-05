@@ -1,7 +1,7 @@
 import {
   defineRpcContract,
-  experimental_BbHttpError,
-  type BbPluginApi,
+  experimental_PultHttpError,
+  type PultPluginApi,
 } from "@pult/plugin-sdk";
 import { z } from "zod";
 
@@ -50,7 +50,7 @@ interface SideChatForkCandidate {
 
 function isSessionUnavailableError(error: unknown): boolean {
   return (
-    error instanceof experimental_BbHttpError &&
+    error instanceof experimental_PultHttpError &&
     error.code === "fork_source_session_unavailable"
   );
 }
@@ -80,7 +80,7 @@ export const sideChatRpcContract = defineRpcContract({
   },
 });
 
-export default async function plugin(pult: BbPluginApi) {
+export default async function plugin(pult: PultPluginApi) {
   const db = pult.storage.database();
   pult.storage.migrate(db, [
     `CREATE TABLE cleanup_candidates (thread_id TEXT PRIMARY KEY, created_at INTEGER NOT NULL, due_at INTEGER NOT NULL);

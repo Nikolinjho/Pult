@@ -1,6 +1,6 @@
 import { useCallback, type ReactNode } from "react";
 import { toast } from "sonner";
-import { useBbNavigate } from "@pult/plugin-sdk/app";
+import { usePultNavigate } from "@pult/plugin-sdk/app";
 import { cn } from "@/lib/utils";
 import type { AgentRequest } from "../../contract";
 import { errorText, useMrDashboardMutation } from "../queries";
@@ -57,7 +57,7 @@ export type PanelNavigate = (
 ) => void;
 
 export function usePanelNavigate(): PanelNavigate {
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   return useCallback(
     (route: PanelRoute, options?: { replace?: boolean }) => {
       navigate.toPluginPanel(PANEL_PATH, {
@@ -79,7 +79,7 @@ export function useAskAgent(): {
   isPending: boolean;
 } {
   const mutation = useMrDashboardMutation("askAgent");
-  const navigate = useBbNavigate();
+  const navigate = usePultNavigate();
   const ask = useCallback(
     async (input: {
       key: string;

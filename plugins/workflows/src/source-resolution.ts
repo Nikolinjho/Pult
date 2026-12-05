@@ -120,7 +120,7 @@ export function resolveConfinedWorkflowPath(
   return candidate;
 }
 
-export const WORKFLOW_WORKSPACE_DIRS = [".pult", ".bb"] as const;
+export const WORKFLOW_WORKSPACE_DIRS = [".pult"] as const;
 
 class WorkflowSourceReadError extends Error {}
 

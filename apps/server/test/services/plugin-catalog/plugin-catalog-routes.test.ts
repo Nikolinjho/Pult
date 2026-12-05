@@ -148,7 +148,7 @@ describe("plugin catalog routes", () => {
         ? new Response(
             JSON.stringify({
               schemaVersion: 1,
-              name: "bb-community",
+              name: "pult-community",
               displayName: "Pult Community",
               plugins: [
                 {
@@ -171,11 +171,11 @@ describe("plugin catalog routes", () => {
         : new Response(VALID_SVG, { status: 200 }),
     );
     await refreshCuratedMarketplace(catalog, 1_000);
-    const hash = (await catalog.icon("bb-community", "widgets"))?.hash;
+    const hash = (await catalog.icon("pult-community", "widgets"))?.hash;
     expect(hash).toBeDefined();
 
     const hashed = await app.request(
-      `/plugin-catalog/icons/bb-community/widgets?h=${hash}`,
+      `/plugin-catalog/icons/pult-community/widgets?h=${hash}`,
     );
     expect(hashed.status).toBe(200);
     expect(hashed.headers.get("content-type")).toBe("image/svg+xml");
@@ -183,12 +183,12 @@ describe("plugin catalog routes", () => {
     expect(await hashed.text()).toBe(VALID_SVG.toString());
 
     const stale = await app.request(
-      "/plugin-catalog/icons/bb-community/widgets?h=stale",
+      "/plugin-catalog/icons/pult-community/widgets?h=stale",
     );
     expect(stale.headers.get("cache-control")).toBe("no-store");
 
     const missing = await app.request(
-      "/plugin-catalog/icons/bb-community/nothing",
+      "/plugin-catalog/icons/pult-community/nothing",
     );
     expect(missing.status).toBe(404);
   });
@@ -253,7 +253,7 @@ describe("plugin catalog routes", () => {
       await expect(listed.json()).resolves.toMatchObject({
         marketplaces: [
           { name: "pult-official", official: true, sourceKind: "path" },
-          { name: "bb-community" },
+          { name: "pult-community" },
           { name: "acme-plugins" },
         ],
       });
@@ -319,7 +319,7 @@ describe("plugin catalog routes", () => {
       );
       expect(longPlan.status).toBe(422);
 
-      const reserved = await app.request("/marketplaces/bb-community", {
+      const reserved = await app.request("/marketplaces/pult-community", {
         method: "DELETE",
       });
       expect(reserved.status).toBe(422);

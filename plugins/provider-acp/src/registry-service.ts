@@ -3,7 +3,7 @@ import {
   cliCommand,
   defineCli,
   defineRpcContract,
-  type BbPluginApi,
+  type PultPluginApi,
 } from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
@@ -88,7 +88,7 @@ interface LoadedRegistry {
 }
 
 interface AcpRegistryServiceDeps {
-  pult: Pick<BbPluginApi, "storage" | "rpc" | "cli" | "log">;
+  pult: Pick<PultPluginApi, "storage" | "rpc" | "cli" | "log">;
   readCustomAgents(): Promise<string>;
   writeCustomAgents(value: string): Promise<void>;
   reservedProviderIds: ReadonlySet<string>;

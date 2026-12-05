@@ -23,7 +23,7 @@ const OAUTH_AUTHORIZE_RESPONSE_HEADERS = {
 export const Route = createFileRoute("/oauth/authorize")({
   head: () => ({
     meta: [
-      { title: "Connect an app to your bb" },
+      { title: "Connect an app to your Pult" },
       { name: "robots", content: "noindex, nofollow" },
     ],
     links: [{ rel: "stylesheet", href: appCss }],
@@ -48,7 +48,7 @@ function OAuthAuthorizePage() {
         destination={() => oauthAuthorizeHref(query)}
         title={OAUTH_BRAND.title}
         tagline={OAUTH_BRAND.tagline}
-        description="Sign in to choose whether this app can use your bb."
+        description="Sign in to choose whether this app can use your Pult."
       />
     );
   }
@@ -96,7 +96,7 @@ function ConsentView({
         setBusy(null);
       })
       .catch(() => {
-        setError("Could not reach getbb.app. Try again.");
+        setError("Could not reach the relay. Try again.");
         setBusy(null);
       });
   }

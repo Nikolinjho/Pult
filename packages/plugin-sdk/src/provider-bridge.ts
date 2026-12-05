@@ -7,7 +7,7 @@
  * plugin cannot resolve them. Everything a bridge needs therefore has to be
  * reachable through this package, which is why this module exists — it is the
  * bridge half of the same facade the root export already is for
- * `BbPluginApi`/`@pult/domain` types.
+ * `PultPluginApi`/`@pult/domain` types.
  *
  * Curated by hand, never `export *`. The list below is the surface Pult promises
  * bridge authors; a name that is not here is Pult-internal and may move. It is

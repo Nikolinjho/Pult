@@ -187,7 +187,7 @@ function movedLock(overrides: Partial<ServerMovedFile> = {}): ServerMovedFile {
     fromHostId: "host-laptop",
     toHostId: "host-desktop",
     toHostName: "desktop",
-    serverUrl: "https://me.getbb.app",
+    serverUrl: "https://me.relay.example.test",
     mode: "connect",
     connectHandle: "me",
     oldCopyEntries: ["pult.db", "attachments", "plugins/tasks/data.db"],
@@ -289,8 +289,8 @@ describe("pult server import", () => {
       `Imported the Pult server into ${dataDir} (5 files from /home/old/.pult, exported by Pult 0.50.0).`,
     );
     expect(output.slice(2)).toEqual([
-      "Stop the original Pult server before you start this one. Two servers holding the same Pult connect credential take each other's tunnel.",
-      `Pult connect stays off in this copy until you run pult server allow-connect --data-dir ${dataDir}.`,
+      "Stop the original Pult server before you start this one. Two servers holding the same cloud relay credential take each other's tunnel.",
+      `Cloud relay stays off in this copy until you run pult server allow-connect --data-dir ${dataDir}.`,
       `Open the Pult desktop app with PULT_DATA_DIR=${dataDir} to start it.`,
     ]);
   });
@@ -675,7 +675,7 @@ describe("pult server unlock", () => {
     const configPath = await writeDataFile(
       dataDir,
       "config.json",
-      JSON.stringify({ serverUrl: "https://me.getbb.app" }),
+      JSON.stringify({ serverUrl: "https://me.relay.example.test" }),
     );
     vi.mocked(globalThis.fetch).mockResolvedValue(
       healthResponse(200, { ok: true, launchId: "launch-1" }),
@@ -689,15 +689,15 @@ describe("pult server unlock", () => {
     ).rejects.toThrow("process.exit:1");
 
     expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledWith(
-      "https://me.getbb.app/health",
+      "https://me.relay.example.test/health",
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
     expect(collectLogPayloads(vi.mocked(console.error))).toEqual([
-      "Error: The server at https://me.getbb.app is running. Unlocking now would run two servers with the same data and Pult connect credential. Stop it first, or pass --force.",
+      "Error: The server at https://me.relay.example.test is running. Unlocking now would run two servers with the same data and cloud relay credential. Stop it first, or pass --force.",
     ]);
     expect(await readServerMovedFile(dataDir)).not.toBeNull();
     expect(JSON.parse(await readFile(configPath, "utf8"))).toEqual({
-      serverUrl: "https://me.getbb.app",
+      serverUrl: "https://me.relay.example.test",
     });
   });
 
@@ -746,7 +746,7 @@ describe("pult server unlock", () => {
             code: "server_moved",
             message: "This Pult server moved",
             details: {
-              serverUrl: "https://me.getbb.app",
+              serverUrl: "https://me.relay.example.test",
               toHostName: "desktop",
               movedAt: 1,
             },
@@ -793,8 +793,8 @@ describe("pult server unlock", () => {
 
   const connectGrantConfig = {
     config: { PULT_LOG_LEVEL: "debug" },
-    serverUrl: "https://me.getbb.app",
-    serverHeaders: { "x-bb-connect-machine": "grant-secret" },
+    serverUrl: "https://me.relay.example.test",
+    serverHeaders: { "x-pult-connect-machine": "grant-secret" },
   };
 
   async function writeConnectLockWithGrant(): Promise<{
@@ -826,14 +826,14 @@ describe("pult server unlock", () => {
 
     expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledOnce();
     expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledWith(
-      "https://me.getbb.app/api/v1/system/version",
+      "https://me.relay.example.test/api/v1/system/version",
       expect.objectContaining({
-        headers: { "x-bb-connect-machine": "grant-secret" },
+        headers: { "x-pult-connect-machine": "grant-secret" },
         signal: expect.any(AbortSignal),
       }),
     );
     expect(collectLogPayloads(vi.mocked(console.error))).toEqual([
-      "Error: The server at https://me.getbb.app is running. Unlocking now would run two servers with the same data and Pult connect credential. Stop it first, or pass --force.",
+      "Error: The server at https://me.relay.example.test is running. Unlocking now would run two servers with the same data and cloud relay credential. Stop it first, or pass --force.",
     ]);
     expect(await readServerMovedFile(dataDir)).not.toBeNull();
     expect(JSON.parse(await readFile(configPath, "utf8"))).toEqual(
@@ -846,9 +846,9 @@ describe("pult server unlock", () => {
       "the gate reports the tunnel offline",
       () =>
         Promise.resolve(
-          new Response("Pult connect: tunnel offline\n", {
+          new Response("Cloud relay: tunnel offline\n", {
             status: 503,
-            headers: { "x-bb-tunnel-offline": "1" },
+            headers: { "x-pult-tunnel-offline": "1" },
           }),
         ),
     ],
@@ -878,7 +878,7 @@ describe("pult server unlock", () => {
       );
 
       expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledWith(
-        "https://me.getbb.app/api/v1/system/version",
+        "https://me.relay.example.test/api/v1/system/version",
         expect.anything(),
       );
       expect(await readServerMovedFile(dataDir)).toBeNull();
@@ -898,7 +898,7 @@ describe("pult server unlock", () => {
     async (status) => {
       const { dataDir } = await writeConnectLockWithGrant();
       vi.mocked(globalThis.fetch).mockResolvedValue(
-        new Response("Pult connect: machine not authorized\n", { status }),
+        new Response("Cloud relay: machine not authorized\n", { status }),
       );
 
       await runCommand(
@@ -908,7 +908,7 @@ describe("pult server unlock", () => {
 
       expect(await readServerMovedFile(dataDir)).toBeNull();
       expect(collectLogPayloads(vi.mocked(console.error))[0]).toBe(
-        `Couldn't confirm whether the server at https://me.getbb.app is running (HTTP ${String(status)}). Make sure it is stopped before this old copy starts.`,
+        `Couldn't confirm whether the server at https://me.relay.example.test is running (HTTP ${String(status)}). Make sure it is stopped before this old copy starts.`,
       );
     },
   );
@@ -957,11 +957,11 @@ describe("pult server unlock", () => {
     expect(await readFile(join(dataDir, "pult.db"), "utf8")).toBe("old server");
     const warnings = collectLogPayloads(vi.mocked(console.error));
     expect(warnings[0]).toMatch(
-      /^This Pult server moved to desktop \(https:\/\/me\.getbb\.app\) on /u,
+      /^This Pult server moved to desktop \(https:\/\/me\.relay\.app\) on /u,
     );
     expect(warnings.slice(1)).toEqual([
       "Unlocking starts this old copy again. Everything since the move is lost here: threads, settings, and plugin data changed on desktop stay there.",
-      "Stop the Pult server on desktop first. Two servers holding the same Pult connect credential take each other's tunnel.",
+      "Stop the Pult server on desktop first. Two servers holding the same cloud relay credential take each other's tunnel.",
     ]);
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
       `Unlocked ${dataDir}. Pult on this computer starts the old server again within a few seconds; if Pult isn't running: Open the Pult desktop app with PULT_DATA_DIR=${dataDir}.`,
@@ -1035,8 +1035,8 @@ describe("pult server unlock", () => {
         config: { PULT_LOG_LEVEL: "debug", PULT_APP_URL: "https://laptop.ts.net" },
         customModels: [{ providerId: "codex", model: "gpt-5.4" }],
         customAcpAgents: [{ id: "not a valid agent" }],
-        serverUrl: "https://me.getbb.app",
-        serverHeaders: { "x-bb-connect-machine": "credential" },
+        serverUrl: "https://me.relay.example.test",
+        serverHeaders: { "x-pult-connect-machine": "credential" },
         machineCredential: "machine-secret",
         connectMachineId: "machine-1",
       }),
@@ -1074,7 +1074,7 @@ describe("pult server unlock", () => {
     const dataDir = await makeTempDir("pult-cli-server-lock-");
     await writeServerMovedFile(dataDir, movedLock());
     const invalid = JSON.stringify({
-      serverUrl: "https://me.getbb.app",
+      serverUrl: "https://me.relay.example.test",
       unexpected: true,
     });
     const configPath = await writeDataFile(dataDir, "config.json", invalid);
@@ -1133,7 +1133,7 @@ describe("pult server allow-connect", () => {
     };
   }
 
-  it("warns, confirms, and removes the Pult connect hold", async () => {
+  it("warns, confirms, and removes the cloud relay hold", async () => {
     const dataDir = await makeTempDir("pult-cli-server-hold-");
     await writeDataFile(dataDir, "pult.db", "imported server");
     await writeServerConnectHoldFile(dataDir, hold());
@@ -1152,7 +1152,7 @@ describe("pult server allow-connect", () => {
       "Stop the original Pult server first. Two servers holding the same Pult account credential take each other's tunnel and spend the same hosted quota.",
     ]);
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
-      `Removed the Pult connect hold from ${dataDir}. Pult account and Pult connect start the next time this server starts; restart Pult if it's already running.`,
+      `Removed the cloud relay hold from ${dataDir}. Pult account and cloud relay start the next time this server starts; restart Pult if it's already running.`,
     ]);
   });
 
@@ -1198,7 +1198,7 @@ describe("pult server allow-connect", () => {
     );
 
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
-      `${dataDir} has no Pult connect hold.`,
+      `${dataDir} has no cloud relay hold.`,
       JSON.stringify({ dataDir, connectHoldRemoved: false }, null, 2),
     ]);
   });

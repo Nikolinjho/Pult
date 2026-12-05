@@ -56,8 +56,8 @@ describe("ServerMoveService.prepare", () => {
       join(fixture.dataDir, "config.json"),
       JSON.stringify({
         serverUrl: "https://pult.example.test",
-        serverHeaders: { "x-bb-connect-machine": "bbcm_target" },
-        machineCredential: "bbcm_target",
+        serverHeaders: { "x-pult-connect-machine": "pultcm_target" },
+        machineCredential: "pultcm_target",
         connectMachineId: "machine-target",
       }),
     );
@@ -95,8 +95,8 @@ describe("ServerMoveService.prepare", () => {
     expect(await readJson(join(fixture.dataDir, "config.json"))).toEqual({
       config: { PULT_LOG_LEVEL: "info" },
       serverUrl: "https://pult.example.test",
-      serverHeaders: { "x-bb-connect-machine": "bbcm_target" },
-      machineCredential: "bbcm_target",
+      serverHeaders: { "x-pult-connect-machine": "pultcm_target" },
+      machineCredential: "pultcm_target",
       connectMachineId: "machine-target",
     });
     expect(await readServerImportFile(fixture.dataDir)).toEqual({
@@ -190,7 +190,7 @@ describe("ServerMoveService.prepare", () => {
     const originalConfig = {
       config: { PULT_LOG_LEVEL: "debug" },
       serverUrl: "https://pult.example.test",
-      machineCredential: "bbcm_target",
+      machineCredential: "pultcm_target",
     };
     await writeFile(
       join(fixture.dataDir, "config.json"),
@@ -244,7 +244,7 @@ describe("ServerMoveService.prepare", () => {
     ).resolves.toEqual({ ok: true });
   });
 
-  it("abort removes a Pult connect hold left beside the imported server", async () => {
+  it("abort removes a cloud relay hold left beside the imported server", async () => {
     const fixture = await createFixture();
     await fixture.service.prepare(await prepareCommand(fixture));
     await writeServerConnectHoldFile(fixture.dataDir, {
@@ -507,7 +507,7 @@ describe("ServerMoveService own data dir guards", () => {
     const originalConfig = {
       config: { PULT_LOG_LEVEL: "debug" },
       serverUrl: "https://pult.example.test",
-      machineCredential: "bbcm_target",
+      machineCredential: "pultcm_target",
     };
     await writeFileWithDirs(join(dataDir, "pult.db"), "crashed import database");
     await writeFileWithDirs(
@@ -573,7 +573,7 @@ describe("ServerMoveService own data dir guards", () => {
     expect(await readJson(join(dataDir, "config.json"))).toEqual({
       config: { PULT_LOG_LEVEL: "info" },
       serverUrl: "https://pult.example.test",
-      machineCredential: "bbcm_target",
+      machineCredential: "pultcm_target",
     });
   });
 
@@ -616,7 +616,7 @@ describe("ServerMoveService own data dir guards", () => {
     );
   });
 
-  it("removes the Pult connect hold of an interrupted manual import it rolls back before a move", async () => {
+  it("removes the cloud relay hold of an interrupted manual import it rolls back before a move", async () => {
     const fixture = await createFixture();
     const { dataDir } = fixture;
     await writeFileWithDirs(join(dataDir, "pult.db"), "half-imported database");

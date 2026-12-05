@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { BbPluginApi } from "@pult/plugin-sdk";
+import type { PultPluginApi } from "@pult/plugin-sdk";
 import {
   pushSubscriptionSchema,
   type AddPushSubscriptionInput,
@@ -17,7 +17,7 @@ export interface PushSubscriptionStore {
 }
 
 export function createPushSubscriptionStore(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   options: { now?: () => number; createId?: () => string } = {},
 ): PushSubscriptionStore {
   const now = options.now ?? Date.now;

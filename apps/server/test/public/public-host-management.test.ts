@@ -302,8 +302,8 @@ describe("public host management", () => {
           headers: {
             authorization: `Bearer ${issued.joinCode}`,
             "content-type": "application/json",
-            "x-bb-gate-auth": "machine",
-            "x-bb-gate-machine-id": "machine-cloud-1",
+            "x-pult-gate-auth": "machine",
+            "x-pult-gate-machine-id": "machine-cloud-1",
           },
           body: JSON.stringify({
             hostId: issued.hostId,
@@ -340,8 +340,8 @@ describe("public host management", () => {
           headers: {
             authorization: `Bearer ${enrolled.hostKey}`,
             "content-type": "application/json",
-            "x-bb-gate-auth": "machine",
-            "x-bb-gate-machine-id": "machine-cloud-2",
+            "x-pult-gate-auth": "machine",
+            "x-pult-gate-machine-id": "machine-cloud-2",
           },
           body: JSON.stringify({
             activeThreads: [],
@@ -389,8 +389,8 @@ describe("public host management", () => {
         headers: {
           authorization: `Bearer ${issued.joinCode}`,
           "content-type": "application/json",
-          "x-bb-gate-auth": "machine",
-          "x-bb-gate-machine-id": "machine-authenticated",
+          "x-pult-gate-auth": "machine",
+          "x-pult-gate-machine-id": "machine-authenticated",
         },
         body: JSON.stringify({
           connectMachineId: "machine-forged",
@@ -414,7 +414,7 @@ describe("public host management", () => {
           method: "POST",
           headers: {
             "content-type": "application/json",
-            "x-bb-gate-auth": "machine",
+            "x-pult-gate-auth": "machine",
           },
           body: JSON.stringify({}),
         }),
@@ -422,43 +422,43 @@ describe("public host management", () => {
           method: "PATCH",
           headers: {
             "content-type": "application/json",
-            "x-bb-gate-auth": "machine",
+            "x-pult-gate-auth": "machine",
           },
           body: JSON.stringify({ name: "forbidden" }),
         }),
         harness.app.request(`${API}/hosts/${host.id}`, {
           method: "DELETE",
-          headers: { "x-bb-gate-auth": "machine" },
+          headers: { "x-pult-gate-auth": "machine" },
         }),
         harness.app.request(`${API}/hosts/${host.id}/retry-update`, {
           method: "POST",
-          headers: { "x-bb-gate-auth": "machine" },
+          headers: { "x-pult-gate-auth": "machine" },
         }),
         harness.app.request(`${API}/hosts/${host.id}/reconnect-commands`, {
           method: "POST",
-          headers: { "x-bb-gate-auth": "machine" },
+          headers: { "x-pult-gate-auth": "machine" },
         }),
         harness.app.request(`${API}/hosts/${host.id}/suspend`, {
           method: "POST",
-          headers: { "x-bb-gate-auth": "machine" },
+          headers: { "x-pult-gate-auth": "machine" },
         }),
         harness.app.request(`${API}/hosts/${host.id}/resume`, {
           method: "POST",
-          headers: { "x-bb-gate-auth": "machine" },
+          headers: { "x-pult-gate-auth": "machine" },
         }),
         harness.app.request(`${API}/hosts/${host.id}/retry-cleanup`, {
           method: "POST",
-          headers: { "x-bb-gate-auth": "machine" },
+          headers: { "x-pult-gate-auth": "machine" },
         }),
         harness.app.request(`${API}/hosts/${host.id}?force=true`, {
           method: "DELETE",
-          headers: { "x-bb-gate-auth": "machine" },
+          headers: { "x-pult-gate-auth": "machine" },
         }),
         harness.app.request(`${API}/hosts/${host.id}/permission-ceiling`, {
           method: "PATCH",
           headers: {
             "content-type": "application/json",
-            "x-bb-gate-auth": "machine",
+            "x-pult-gate-auth": "machine",
           },
           body: JSON.stringify({ maxPermissionMode: "full" }),
         }),
@@ -512,7 +512,7 @@ describe("public host management", () => {
           method: "PATCH",
           headers: {
             "content-type": "application/json",
-            "x-bb-gate-auth": "session",
+            "x-pult-gate-auth": "session",
           },
           body: JSON.stringify({ maxPermissionMode: "accept-edits" }),
         },
@@ -958,7 +958,7 @@ describe("public host management", () => {
     });
   }, 30_000);
 
-  it("completes a removal whose Pult connect credential cannot be revoked, with a warning", async () => {
+  it("completes a removal whose cloud relay credential cannot be revoked, with a warning", async () => {
     await withTestHarness(async (harness) => {
       const primary = seedHost(harness.deps, { id: "host_primary" });
       seedPrimaryHost(harness.deps, primary.id);
@@ -969,7 +969,7 @@ describe("public host management", () => {
       await harness.pluginService.install("builtin:connect", { kind: "root" });
       vi.spyOn(harness.pluginService, "invokeRpcHandler").mockResolvedValue({
         ok: false,
-        error: { code: "handler_error", message: "getbb.app unreachable" },
+        error: { code: "handler_error", message: "relay.example.test unreachable" },
       });
 
       const response = await harness.app.request(`${API}/hosts/${host.id}`, {
@@ -980,7 +980,7 @@ describe("public host management", () => {
       expect(await readJson(response)).toEqual({
         ok: true,
         progress: "complete",
-        warnings: [expect.stringContaining("getbb.app unreachable")],
+        warnings: [expect.stringContaining("relay.example.test unreachable")],
       });
       expect(getHost(harness.db, host.id)?.destroyedAt).not.toBeNull();
     });

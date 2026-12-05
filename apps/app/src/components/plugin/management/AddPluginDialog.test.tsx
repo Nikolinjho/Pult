@@ -15,9 +15,9 @@ interface RecordedRequest {
 function installPlanFor(url: string): unknown {
   const params = new URL(url, "https://pult.test").searchParams;
   const entryId = params.get("entryId") ?? "";
-  const marketplace = params.get("marketplace") ?? "bb-community";
+  const marketplace = params.get("marketplace") ?? "pult-community";
   const official =
-    marketplace === "bb-community" || marketplace === "pult-official";
+    marketplace === "pult-community" || marketplace === "pult-official";
   return {
     kind: "marketplace",
     entryId,
@@ -27,13 +27,13 @@ function installPlanFor(url: string): unknown {
     marketplaceDisplayName:
       marketplace === "pult-official"
         ? "Bundled with Pult"
-        : marketplace === "bb-community"
+        : marketplace === "pult-community"
           ? "Pult Community"
           : "Acme Plugins",
     publisherLabel:
       marketplace === "pult-official"
         ? "Bundled with Pult"
-        : marketplace === "bb-community"
+        : marketplace === "pult-community"
           ? "Pult Community"
           : "Acme Plugins",
     official,
@@ -243,7 +243,7 @@ describe("AddPluginDialog", () => {
     const git = renderDialog({
       entryId: "thread-hover-cards",
       pluginId: "thread-hover-cards",
-      marketplace: "bb-community",
+      marketplace: "pult-community",
       publisherLabel: "Pult Community",
       displayName: "Thread Hover Cards",
       icon: "Github",
@@ -262,7 +262,7 @@ describe("AddPluginDialog", () => {
     renderDialog({
       entryId: "widgets",
       pluginId: "widgets",
-      marketplace: "bb-community",
+      marketplace: "pult-community",
       publisherLabel: "Pult Community",
       displayName: "Widgets",
       icon: "Zap",
@@ -286,7 +286,7 @@ describe("AddPluginDialog", () => {
       icon: "Zap",
       iconUrl: null,
       iconTinted: false,
-      marketplace: "bb-community",
+      marketplace: "pult-community",
       publisherLabel: "Pult Community",
       source: "npm:pult-plugin-widgets@^1.0.0 (registry https://npm.acme.test)",
     });
@@ -332,11 +332,11 @@ describe("AddPluginDialog", () => {
   it("shows the cached marketplace icon in the confirmation", () => {
     stubFetch();
     const iconUrl =
-      "/api/v1/plugin-catalog/icons/bb-community/widgets?h=icon-hash";
+      "/api/v1/plugin-catalog/icons/pult-community/widgets?h=icon-hash";
     renderDialog({
       entryId: "widgets",
       pluginId: "widgets",
-      marketplace: "bb-community",
+      marketplace: "pult-community",
       publisherLabel: "Pult Community",
       displayName: "Widgets",
       icon: null,

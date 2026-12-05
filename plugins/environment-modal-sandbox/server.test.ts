@@ -1,7 +1,7 @@
 import { join, resolve } from "node:path";
 import { modalAllocations } from "./allocations.js";
 import { sweepModalAllocations } from "./allocation-sweep.js";
-import type { BbPluginApi, JsonValue } from "@pult/plugin-sdk";
+import type { PultPluginApi, JsonValue } from "@pult/plugin-sdk";
 import type {
   PluginMachineProviderCreateContext,
   PluginMachineProviderProgress,
@@ -31,7 +31,7 @@ const report: PluginMachineProviderProgress = {
   step() {},
   log() {},
 };
-type Host = Awaited<ReturnType<BbPluginApi["sdk"]["hosts"]["list"]>>[number];
+type Host = Awaited<ReturnType<PultPluginApi["sdk"]["hosts"]["list"]>>[number];
 
 function host(status: Host["status"]): Host {
   return {

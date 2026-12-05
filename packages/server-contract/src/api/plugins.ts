@@ -148,7 +148,7 @@ export const pluginSourceDetailSchema = z.object({
   registry: z.string().optional(),
   engines: z.object({
     pult: z.string().optional(),
-    bbPluginSdk: z.string().optional(),
+    pultPluginSdk: z.string().optional(),
   }),
   installedAt: z.number().optional(),
   history: z.array(pluginSourceHistoryEntrySchema),
@@ -311,7 +311,7 @@ export const pluginInstallRequestSchema = z
 
 export const PLUGIN_MARKETPLACE_NAME_PATTERN = /^[a-z0-9][a-z0-9-]*$/u;
 
-export const CURATED_PLUGIN_MARKETPLACE_NAME = "bb-community";
+export const CURATED_PLUGIN_MARKETPLACE_NAME = "pult-community";
 
 export const pluginMarketplaceNameSchema = z
   .string()

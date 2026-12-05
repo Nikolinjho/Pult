@@ -1,10 +1,10 @@
 import {
-  experimental_BbHttpError,
+  experimental_PultHttpError,
   experimental_resolveHostPath as resolveHostPath,
   PluginCliError,
   cliCommand,
   defineCli,
-  type BbPluginApi,
+  type PultPluginApi,
   type PluginCliContext,
   type PluginCliResult,
   experimental_sliceUtf16Head as sliceUtf16Head,
@@ -169,7 +169,7 @@ function clampToLength(text: string, max: number): string {
 }
 
 async function readSnapshot(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   args: { hostId: string; path: string },
 ): Promise<FileSnapshot> {
   try {
@@ -178,14 +178,14 @@ async function readSnapshot(
       throw new Error("Dotenv file is not valid UTF-8 text.");
     return { content: result.content, sha256: result.sha256 };
   } catch (error) {
-    if (error instanceof experimental_BbHttpError && error.status === 404)
+    if (error instanceof experimental_PultHttpError && error.status === 404)
       return { content: "", sha256: null };
     throw error;
   }
 }
 
 async function runRequest(
-  pult: BbPluginApi,
+  pult: PultPluginApi,
   parsed: ParsedRequest,
   ctx: PluginCliContext,
 ): Promise<PluginCliResult> {
@@ -306,7 +306,7 @@ async function runRequest(
   cliError("Unreachable dotenv write state.", "unreachable_write_state");
 }
 
-export default function plugin(pult: BbPluginApi) {
+export default function plugin(pult: PultPluginApi) {
   const cli = defineCli({
     name: "secret",
     summary: "Securely request credentials and write them to a dotenv file.",

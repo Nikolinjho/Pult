@@ -34,7 +34,7 @@ Hooks:
 - `experimental_useThreadExtensionState(threadId, kind)` → the latest state your provider bridge emitted for one of your declared `extensionKinds` (the local name, without your plugin id) on that thread, or null when there is none. It follows live updates while Pult shows the thread; parse the value with your kind's schema before use. Only your own plugin's kinds are readable.
 - `useSettings()` → `{ values, isLoading }` — effective non-secret values
   (secret settings are excluded; read them server-side only).
-- `useBbContext()` → `{ projectId, threadId, experimental_pluginPanel }` from
+- `usePultContext()` → `{ projectId, threadId, experimental_pluginPanel }` from
   the current route. `experimental_pluginPanel` is `{ pluginId, path, subPath }`
   when the route shows a plugin nav panel (any plugin's; compare `pluginId`
   with `experimental_usePluginId()`), with `subPath` percent-encoded like the
@@ -52,7 +52,7 @@ registerChoiceHandler, registerActionHandler }` inside a `pendingInteraction`
   fire from text fields inside an element marked `data-question-form`. The
   registry's `question-form` item uses it. Empty outside a pending interaction
   and in `renderSlot`.
-- `useBbNavigate()` → `{ toThread(id), toProject(id), toPluginPanel(path,
+- `usePultNavigate()` → `{ toThread(id), toProject(id), toPluginPanel(path,
 { subPath?, replace? }?), toCompose({ initialPrompt?, focusPrompt? }?),
 openUrl(url), experimental_openFilePreview(options),
 experimental_openFileExternally(options), experimental_openTerminal({ terminalId }) }`.
@@ -332,7 +332,7 @@ compile in plugin builds.
 ## Callback context
 
 Callbacks cannot call hooks, so every callback's context extends `ExperimentalPluginActionContext`
-`{ sdk, navigate, panel, composer, threadRequests }`: your `useSdk()`, your `useBbNavigate()`, the
+`{ sdk, navigate, panel, composer, threadRequests }`: your `useSdk()`, your `usePultNavigate()`, the
 [panel controller](#panel-controller) of the invoking surface, the composer it acts on (see
 [Active composer](frontend-renderer-slots.md#active-composer)), and Pult's Archive and Delete flows
 (`threadRequests.requestArchive(ids)` / `requestDelete(ids)`: confirmation, child counts, Undo), also
@@ -403,7 +403,7 @@ with the replacement:
 | Retired                                                                               | Replacement                                                                                                                         |
 | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `ctx.openPanel({ actionId?, params?, title? })`                                       | `ctx.panel.openTab({ tab: { id, context: { kind: "thread" }, availability: "action" }, params, title })`                            |
-| `useBbNavigate().openThreadPanel({ actionId, params?, title? })`                      | `experimental_useAppPanel().openTab({ tab: { id: actionId, context: { kind: "thread" }, availability: "action" }, params, title })` |
+| `usePultNavigate().openThreadPanel({ actionId, params?, title? })`                      | `experimental_useAppPanel().openTab({ tab: { id: actionId, context: { kind: "thread" }, availability: "action" }, params, title })` |
 | `experimental_useAppPanel().experimental_openTab({ surface, ...options })`            | `experimental_useAppPanel().openTab(options)`                                                                                       |
 | `experimental_useAppPanel().openFixedTab({ surface, tab: { panelId, id }, target? })` | `experimental_useAppPanel().openTab({ tab: { id, context: { kind: "nav-panel", panelId }, availability: "fixed" }, target })`       |
 
@@ -483,7 +483,7 @@ const rpcContract = defineRpcContract({
   },
 });
 
-async function rename(pult: BbPluginApi, id: string, title: string) {
+async function rename(pult: PultPluginApi, id: string, title: string) {
   const item = await saveTitle(id, title);
   pult.rpc.experimental_invalidate([`item:${id}`]);
   return item;

@@ -106,7 +106,7 @@ describe("common config", () => {
         homeDir,
         repoRoot,
       }).PULT_DATA_DIR,
-    ).toBe(path.normalize("/Users/tester/.bb-dev/src-pult-3aa9cafa7ce7"));
+    ).toBe(path.normalize("/Users/tester/.pult-dev/src-pult-3aa9cafa7ce7"));
   });
 
   it("expands home-directory overrides for PULT_DATA_DIR", () => {
@@ -206,7 +206,7 @@ describe("data-dir helpers", () => {
         mode: "dev",
         repoRoot,
       }),
-    ).toBe(path.normalize("/Users/tester/.bb-dev/src-pult-3aa9cafa7ce7"));
+    ).toBe(path.normalize("/Users/tester/.pult-dev/src-pult-3aa9cafa7ce7"));
   });
 
   it("keeps the legacy fallback label for degenerate checkout labels", () => {
@@ -217,7 +217,7 @@ describe("data-dir helpers", () => {
         mode: "dev",
         repoRoot: "/Users/tester/---",
       }),
-    ).toBe(path.normalize("/Users/tester/.bb-dev/worktree-41987f975862"));
+    ).toBe(path.normalize("/Users/tester/.pult-dev/worktree-41987f975862"));
   });
 });
 
