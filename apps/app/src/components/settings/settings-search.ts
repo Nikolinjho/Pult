@@ -504,6 +504,16 @@ export const BUNDLED_PLUGIN_SETTING_ROWS: Readonly<
       label: "Refresh interval",
       keywords: ["sync", "2 minutes", "5 minutes", "15 minutes", "pipelines"],
     },
+    {
+      key: "hiddenStages",
+      label: "Hidden pipeline stages",
+      keywords: ["deploy", "verify", "jobs", "pipeline", "stage", "noise"],
+    },
+    {
+      key: "collapseOlderThan",
+      label: "Collapse merge requests older than",
+      keywords: ["older", "stale", "days", "inactive", "archive"],
+    },
   ],
 };
 
