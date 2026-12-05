@@ -71,6 +71,9 @@ export function resolveRequestAccessRoute(
   ) {
     return null;
   }
+  if (context.get("pultRemoteRequest") !== undefined) {
+    return "direct";
+  }
   const address = getTrustedRemoteAddress(context);
   return address === undefined || isLoopbackAddress(address)
     ? "loopback"

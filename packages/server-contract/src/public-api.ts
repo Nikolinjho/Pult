@@ -1,4 +1,22 @@
 import {
+  remoteAccessPasswordRequestSchema,
+  remoteAccessPublicOriginRequestSchema,
+  remoteAccessUpdateRequestSchema,
+  type PathRemoteAccessCredentialId,
+  type PathRemoteAccessDeviceId,
+  type PathRemoteAccessProviderId,
+  remoteAccessAuditQuerySchema,
+  type RemoteAccessAuditQuery,
+  type RemoteAccessAuditResponse,
+  type RemoteAccessDevice,
+  type RemoteAccessDevicesResponse,
+  type RemoteAccessPasskeysResponse,
+  type RemoteAccessPasswordRequest,
+  type RemoteAccessPublicOriginRequest,
+  type RemoteAccessStatus,
+  type RemoteAccessUpdateRequest,
+} from "./api/remote-access.js";
+import {
   machineEnvironmentSetSchema,
   machineEnvironmentDeleteSchema,
   type MachineEnvironmentSet,
@@ -2328,6 +2346,119 @@ export const publicApiRoutes = {
       method: "post",
       request: noRequest<EmptyInput>(),
       response: jsonResponse<SystemCliCommandStatus>(),
+    }),
+  },
+  remoteAccess: {
+    status: defineRoute({
+      path: "/remote-access",
+      method: "get",
+      request: noRequest(),
+      response: jsonResponse<RemoteAccessStatus>(),
+    }),
+    update: defineRoute({
+      path: "/remote-access",
+      method: "put",
+      request: jsonRequest<EmptyInput, RemoteAccessUpdateRequest>(
+        remoteAccessUpdateRequestSchema,
+      ),
+      response: [
+        jsonResponse<RemoteAccessStatus>(),
+      ],
+    }),
+    setPassword: defineRoute({
+      path: "/remote-access/password",
+      method: "put",
+      request: jsonRequest<EmptyInput, RemoteAccessPasswordRequest>(
+        remoteAccessPasswordRequestSchema,
+      ),
+      response: [
+        jsonResponse<RemoteAccessStatus>(),
+      ],
+    }),
+    clearPassword: defineRoute({
+      path: "/remote-access/password",
+      method: "delete",
+      request: noRequest(),
+      response: [
+        jsonResponse<RemoteAccessStatus>(),
+      ],
+    }),
+    setPublicOrigin: defineRoute({
+      path: "/remote-access/public-origins/:providerId",
+      method: "put",
+      request: jsonRequest<
+        PathRemoteAccessProviderId,
+        RemoteAccessPublicOriginRequest
+      >(remoteAccessPublicOriginRequestSchema),
+      response: [
+        jsonResponse<RemoteAccessStatus>(),
+      ],
+    }),
+    devices: defineRoute({
+      path: "/remote-access/devices",
+      method: "get",
+      request: noRequest(),
+      response: jsonResponse<RemoteAccessDevicesResponse>(),
+    }),
+    approveDevice: defineRoute({
+      path: "/remote-access/devices/:deviceId/approve",
+      method: "post",
+      request: noRequest<PathRemoteAccessDeviceId>(),
+      response: [
+        jsonResponse<RemoteAccessDevice>(),
+        jsonResponse<ApiError>({ status: 404 }),
+        jsonResponse<ApiError>({ status: 409 }),
+      ],
+    }),
+    denyDevice: defineRoute({
+      path: "/remote-access/devices/:deviceId/deny",
+      method: "post",
+      request: noRequest<PathRemoteAccessDeviceId>(),
+      response: [
+        jsonResponse<RemoteAccessDevice>(),
+        jsonResponse<ApiError>({ status: 404 }),
+        jsonResponse<ApiError>({ status: 409 }),
+      ],
+    }),
+    revokeDevice: defineRoute({
+      path: "/remote-access/devices/:deviceId/revoke",
+      method: "post",
+      request: noRequest<PathRemoteAccessDeviceId>(),
+      response: [
+        jsonResponse<RemoteAccessDevice>(),
+        jsonResponse<ApiError>({ status: 404 }),
+      ],
+    }),
+    passkeys: defineRoute({
+      path: "/remote-access/passkeys",
+      method: "get",
+      request: noRequest(),
+      response: jsonResponse<RemoteAccessPasskeysResponse>(),
+    }),
+    removePasskey: defineRoute({
+      path: "/remote-access/passkeys/:credentialId",
+      method: "delete",
+      request: noRequest<PathRemoteAccessCredentialId>(),
+      response: [
+        jsonResponse<RemoteAccessStatus>(),
+        jsonResponse<ApiError>({ status: 404 }),
+      ],
+    }),
+    audit: defineRoute({
+      path: "/remote-access/audit",
+      method: "get",
+      request: optionalQueryRequest<EmptyInput, RemoteAccessAuditQuery>(
+        remoteAccessAuditQuerySchema,
+      ),
+      response: jsonResponse<RemoteAccessAuditResponse>(),
+    }),
+    unlock: defineRoute({
+      path: "/remote-access/unlock",
+      method: "post",
+      request: noRequest(),
+      response: [
+        jsonResponse<RemoteAccessStatus>(),
+      ],
     }),
   },
 };
