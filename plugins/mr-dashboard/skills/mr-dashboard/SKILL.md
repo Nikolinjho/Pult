@@ -1,6 +1,6 @@
 ---
 name: mr-dashboard
-description: "List and inspect GitLab merge requests of the user's applications from the Pult CLI: pipelines, job logs, approvals, unresolved discussions; retry, approve, reply, resolve, watch; send a review comment or failed job to a thread's agent; configure sources and applications."
+description: "List and inspect GitLab merge requests of the user's applications from the Pult CLI: pipelines, job logs, approvals, unresolved discussions; retry, approve, reply, resolve, watch a merge request for its thread, mention one with !; send a review comment or failed job to a thread's agent; configure sources and applications."
 ---
 
 # MR dashboard
@@ -91,8 +91,26 @@ pult mr watch <ref> [--thread <thread-id>] [--json]
 pult mr unwatch <ref> [--json]
 ```
 
-Stores the watch state and the thread that receives updates. The composer
-segment's Watch toggle does the same for the thread it belongs to.
+Watching sends one message to the linked thread, which wakes its agent, when
+the merge request gets a new failed pipeline (failed jobs, the end of the first
+failed job's log, links), a new comment from someone else, conflicts, or is
+merged. Each pipeline id and comment id is reported once, also after a
+restart; events from before the watch started are not reported.
+
+- Without `--thread`, updates go to the newest thread whose environment is on
+  the merge request's source branch in that application.
+- An application with `--watch-default on` watches its merge requests that
+  have such a thread. `unwatch` turns it off for one merge request.
+- `show` prints the watch state; `--json` adds `watch`.
+- `sync` returns after the updates it found are sent.
+- The composer segment's Watch toggle turns watching on or off for the thread
+  it belongs to.
+
+## Mentions
+
+Typing `!` in a composer suggests merge requests by number, title or
+application. The picked one attaches its title, description, state, pipeline,
+approvals and unresolved discussions when the message is sent.
 
 ## Configuration
 

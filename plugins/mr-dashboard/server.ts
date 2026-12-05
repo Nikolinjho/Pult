@@ -30,10 +30,18 @@ import {
 } from "./server/git-diff.js";
 import { createService } from "./server/service.js";
 import { createSyncEngine } from "./server/sync.js";
-import { createWatchStore } from "./server/watch-store.js";
+import { createMergeRequestMentionProvider } from "./server/mentions.js";
+import { createThreadFinder } from "./server/thread-finder.js";
+import { createWatchEngine } from "./server/watch-engine.js";
+import {
+  createWatchFactsStore,
+  createWatchStore,
+} from "./server/watch-store.js";
 
 const KEYCHAIN_BINARY = "/usr/bin/security";
 const LINK_LIST_LIMIT = 200;
+const THREAD_PAGE_SIZE = 100;
+const THREAD_PAGES_MAX = 3;
 
 export interface MrDashboardDependencies {
   fetch: FetchLike;
@@ -68,6 +76,7 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
       platform: dependencies.platform,
     });
     const watches = createWatchStore(pult.storage.kv, dependencies.now);
+    const watchFacts = createWatchFactsStore(pult.storage.kv);
     const engine = createSyncEngine({
       config,
       credentials,
@@ -88,7 +97,57 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
       log: pult.log,
     });
 
+    const threadFinder = createThreadFinder({
+      now: () => dependencies.now().getTime(),
+      async listThreads(projectId) {
+        const threads = [];
+        for (let page = 0; page < THREAD_PAGES_MAX; page += 1) {
+          const rows = await pult.sdk.threads.list({
+            projectId,
+            archived: false,
+            limit: THREAD_PAGE_SIZE,
+            offset: page * THREAD_PAGE_SIZE,
+          });
+          threads.push(
+            ...rows.map((row) => ({
+              id: row.id,
+              branchName: row.environmentBranchName,
+              parentThreadId: row.parentThreadId,
+              updatedAt: row.updatedAt,
+            })),
+          );
+          if (rows.length < THREAD_PAGE_SIZE) break;
+        }
+        return threads;
+      },
+    });
+
+    const watchEngine = createWatchEngine({
+      watches,
+      facts: watchFacts,
+      cache,
+      session: (sourceId) => engine.session(sourceId),
+      applications: () => service.applications(),
+      findThread: (projectId, branch) => threadFinder.find(projectId, branch),
+      async deliver(threadId, text) {
+        try {
+          await pult.sdk.threads.send({
+            threadId,
+            mode: "queue-if-active",
+            input: [{ type: "text", text, mentions: [] }],
+          });
+          return "delivered";
+        } catch (error) {
+          if (error instanceof experimental_BbHttpError && error.status === 404)
+            return "thread_missing";
+          throw error;
+        }
+      },
+      log: pult.log,
+    });
+
     engine.onChange((changes) => {
+      watchEngine.handleChanges(changes);
       pult.rpc.experimental_invalidate([
         MERGE_REQUESTS_TAG,
         ...changes.map((change) => mergeRequestTag(change.key)),
@@ -105,6 +164,8 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
       engine,
       scheduler,
       watches,
+      watchFacts,
+      watchEngine,
       log: pult.log,
       async listProjects() {
         const projects = await pult.sdk.projects.list();
@@ -175,6 +236,7 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
           id: thread.id,
           title: thread.title ?? thread.titleFallback ?? "Untitled thread",
           environmentId: thread.environmentId,
+          parentThreadId: thread.parentThreadId,
           updatedAt: thread.updatedAt,
         }));
       },
@@ -293,6 +355,7 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
       callback: (event) => {
         if (event.id === undefined || !changesAffectBranch(event.changes))
           return;
+        threadFinder.invalidate();
         pult.rpc.experimental_invalidate([
           environmentMergeRequestTag(event.id),
         ]);
@@ -301,6 +364,14 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
     pult.onDispose(() => stopEnvironmentEvents());
 
     pult.cli.register(createMrCli(service, agentLinks));
+
+    pult.ui.registerMentionProvider(
+      createMergeRequestMentionProvider({
+        mergeRequests: () => service.shownMergeRequests(),
+        detail: (key) => service.mergeRequestDetail(key),
+        cached: (key) => service.lookupMergeRequest(key),
+      }),
+    );
 
     pult.background.service("sync", {
       async start(signal) {

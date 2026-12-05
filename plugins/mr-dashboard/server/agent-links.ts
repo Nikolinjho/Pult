@@ -26,6 +26,7 @@ export interface LinkedThread {
   id: string;
   title: string;
   environmentId: string | null;
+  parentThreadId: string | null;
   updatedAt: number;
 }
 
@@ -118,7 +119,12 @@ export function createAgentLinks(
         (thread): thread is LinkedThread & { environmentId: string } =>
           thread.environmentId !== null && onBranch.has(thread.environmentId),
       )
-      .sort((left, right) => right.updatedAt - left.updatedAt)[0];
+      .sort(
+        (left, right) =>
+          Number(left.parentThreadId !== null) -
+            Number(right.parentThreadId !== null) ||
+          right.updatedAt - left.updatedAt,
+      )[0];
     return newest === undefined
       ? null
       : {

@@ -1,4 +1,5 @@
 import type { PluginKvStorage } from "@pult/plugin-sdk";
+import { z } from "zod";
 import { watchStateSchema, type WatchState } from "../contract.js";
 
 const WATCH_PREFIX = "watch:";
@@ -55,6 +56,42 @@ export function createWatchStore(
         if (state.watching) watched.push({ key, state });
       }
       return watched;
+    },
+  };
+}
+
+const FACTS_PREFIX = "watch-facts:";
+
+const watchFactsSchema = z
+  .object({
+    lastFailedPipelineId: z.number().int().positive().nullable(),
+    lastNoteId: z.number().int().nonnegative(),
+    notesCheckedFor: z.string().nullable(),
+    hasConflicts: z.boolean(),
+    merged: z.boolean(),
+  })
+  .strict();
+export type WatchFacts = z.infer<typeof watchFactsSchema>;
+
+export interface WatchFactsStore {
+  get(key: string): Promise<WatchFacts | null>;
+  set(key: string, facts: WatchFacts): Promise<void>;
+  delete(key: string): Promise<void>;
+}
+
+export function createWatchFactsStore(kv: PluginKvStorage): WatchFactsStore {
+  return {
+    async get(key) {
+      const parsed = watchFactsSchema.safeParse(
+        await kv.get<unknown>(`${FACTS_PREFIX}${key}`),
+      );
+      return parsed.success ? parsed.data : null;
+    },
+    async set(key, facts) {
+      await kv.set(`${FACTS_PREFIX}${key}`, facts);
+    },
+    async delete(key) {
+      await kv.delete(`${FACTS_PREFIX}${key}`);
     },
   };
 }

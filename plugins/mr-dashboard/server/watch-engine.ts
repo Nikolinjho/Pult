@@ -1,0 +1,450 @@
+import type { PluginLogger } from "@pult/plugin-sdk";
+import type {
+  Application,
+  MergeRequestJob,
+  PipelineSummary,
+  WatchState,
+} from "../contract.js";
+import type { CachedMergeRequest, MergeRequestCache } from "./cache.js";
+import {
+  fetchDiscussionNotes,
+  fetchJobTraceTail,
+  fetchPipelineJobs,
+  fetchSingleMergeRequest,
+  type DiscussionNote,
+} from "./gitlab-api.js";
+import { parseMergeRequestKey } from "./model.js";
+import { stripTraceFormatting } from "./service.js";
+import type { SourceSession, SyncEngine } from "./sync.js";
+import {
+  boundedExcerpt,
+  renderWatchMessage,
+  type WatchEvent,
+} from "./watch-message.js";
+import type { WatchFacts, WatchFactsStore, WatchStore } from "./watch-store.js";
+
+const EXCERPT_FETCH_BYTES = 16 * 1024;
+
+export type DeliveryOutcome = "delivered" | "thread_missing";
+
+export interface WatchEngineOptions {
+  watches: WatchStore;
+  facts: WatchFactsStore;
+  cache: MergeRequestCache;
+  session: (sourceId: string) => Promise<SourceSession>;
+  applications: () => Promise<Application[]>;
+  findThread: (projectId: string, branch: string) => Promise<string | null>;
+  deliver: (threadId: string, text: string) => Promise<DeliveryOutcome>;
+  log: PluginLogger;
+}
+
+interface Snapshot {
+  key: string;
+  sourceId: string;
+  projectPath: string;
+  iid: number;
+  webUrl: string;
+  state: CachedMergeRequest["state"];
+  updatedAt: string;
+  pipeline: PipelineSummary | null;
+  hasConflicts: boolean;
+  sourceBranch: string;
+}
+
+export interface WatchEngine {
+  handleChanges(
+    changes: readonly {
+      key: string;
+      previous: CachedMergeRequest | null;
+      next: CachedMergeRequest | null;
+    }[],
+  ): void;
+  evaluate(
+    key: string,
+    previous: CachedMergeRequest | null,
+    next: CachedMergeRequest | null,
+  ): Promise<WatchEvent[]>;
+  baseline(key: string): Promise<void>;
+  effectiveStates(keys: readonly string[]): Promise<Record<string, WatchState>>;
+  idle(): Promise<void>;
+}
+
+function message(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function maxNoteId(notes: readonly DiscussionNote[], fallback: number): number {
+  return notes.reduce((max, note) => Math.max(max, note.id), fallback);
+}
+
+export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
+  const chains = new Map<string, Promise<unknown>>();
+
+  function serialized<T>(key: string, run: () => Promise<T>): Promise<T> {
+    const previous = chains.get(key) ?? Promise.resolve();
+    const next = previous.then(run, run);
+    const settled = next.catch(() => undefined);
+    chains.set(key, settled);
+    void settled.then(() => {
+      if (chains.get(key) === settled) chains.delete(key);
+    });
+    return next;
+  }
+
+  async function applicationFor(
+    sourceId: string,
+    projectPath: string,
+  ): Promise<Application | null> {
+    const id = `${sourceId}:${projectPath}`;
+    return (await options.applications()).find((app) => app.id === id) ?? null;
+  }
+
+  async function threadFor(
+    app: Application,
+    branch: string,
+  ): Promise<string | null> {
+    if (app.projectId === null) return null;
+    try {
+      return await options.findThread(app.projectId, branch);
+    } catch (error) {
+      options.log.debug(
+        `could not list threads of ${app.projectId}: ${message(error)}`,
+      );
+      return null;
+    }
+  }
+
+  async function resolveState(
+    key: string,
+    sourceBranch: string | null,
+  ): Promise<WatchState> {
+    const stored = await options.watches.get(key);
+    const parsed = parseMergeRequestKey(key);
+    if (parsed === null || sourceBranch === null) return stored;
+    const explicit = stored.updatedAt !== null;
+    if (explicit && (!stored.watching || stored.threadId !== null))
+      return stored;
+    const app = await applicationFor(parsed.sourceId, parsed.projectPath);
+    if (explicit)
+      return {
+        ...stored,
+        threadId: app === null ? null : await threadFor(app, sourceBranch),
+      };
+    if (app === null || !app.watchByDefault) return stored;
+    const threadId = await threadFor(app, sourceBranch);
+    return threadId === null
+      ? stored
+      : { watching: true, threadId, updatedAt: null };
+  }
+
+  function snapshotOf(mergeRequest: CachedMergeRequest): Snapshot {
+    return {
+      key: mergeRequest.key,
+      sourceId: mergeRequest.sourceId,
+      projectPath: mergeRequest.projectPath,
+      iid: mergeRequest.iid,
+      webUrl: mergeRequest.webUrl,
+      state: mergeRequest.state,
+      updatedAt: mergeRequest.updatedAt,
+      pipeline: mergeRequest.pipeline,
+      hasConflicts: mergeRequest.hasConflicts,
+      sourceBranch: mergeRequest.sourceBranch,
+    };
+  }
+
+  async function freshSnapshot(
+    session: SourceSession,
+    key: string,
+    projectPath: string,
+    iid: number,
+  ): Promise<Snapshot> {
+    const single = await fetchSingleMergeRequest(
+      session.client,
+      projectPath,
+      iid,
+    );
+    return {
+      key,
+      sourceId: session.source.id,
+      projectPath,
+      iid,
+      webUrl: single.item.web_url,
+      state: single.enrichment.state,
+      updatedAt: single.item.updated_at,
+      pipeline: single.enrichment.pipeline,
+      hasConflicts: single.enrichment.hasConflicts,
+      sourceBranch: single.item.source_branch,
+    };
+  }
+
+  function factsFrom(
+    snapshot: Snapshot,
+    lastNoteId: number,
+    notesCheckedFor: string | null,
+  ): WatchFacts {
+    return {
+      lastFailedPipelineId:
+        snapshot.pipeline?.status === "failed" ? snapshot.pipeline.id : null,
+      lastNoteId,
+      notesCheckedFor,
+      hasConflicts: snapshot.hasConflicts,
+      merged: snapshot.state === "merged",
+    };
+  }
+
+  async function failedPipelineEvent(
+    session: SourceSession,
+    snapshot: Snapshot,
+    pipeline: PipelineSummary,
+  ): Promise<WatchEvent> {
+    let failedJobs: MergeRequestJob[] = [];
+    let excerpt: { job: MergeRequestJob; text: string } | null = null;
+    try {
+      failedJobs = (
+        await fetchPipelineJobs(
+          session.client,
+          snapshot.projectPath,
+          pipeline.id,
+        )
+      ).filter((job) => job.status === "failed" && !job.allowFailure);
+      const first = failedJobs[0];
+      if (first !== undefined) {
+        const trace = await fetchJobTraceTail(
+          session.client,
+          snapshot.projectPath,
+          first.id,
+          EXCERPT_FETCH_BYTES,
+        );
+        excerpt = {
+          job: first,
+          text: boundedExcerpt(stripTraceFormatting(trace.text)),
+        };
+      }
+    } catch (error) {
+      options.log.debug(
+        `could not read failed jobs of ${snapshot.key}: ${message(error)}`,
+      );
+    }
+    return { kind: "pipeline_failed", pipeline, failedJobs, excerpt };
+  }
+
+  async function runEvaluation(
+    key: string,
+    previous: CachedMergeRequest | null,
+    next: CachedMergeRequest | null,
+  ): Promise<WatchEvent[]> {
+    const parsed = parseMergeRequestKey(key);
+    if (parsed === null) return [];
+    const branch = next?.sourceBranch ?? previous?.sourceBranch ?? null;
+    const state = await resolveState(key, branch);
+    if (!state.watching) return [];
+    const session = await options.session(parsed.sourceId);
+    const snapshot =
+      next !== null
+        ? snapshotOf(next)
+        : await freshSnapshot(session, key, parsed.projectPath, parsed.iid);
+    const facts = await options.facts.get(key);
+    const notesChanged = facts?.notesCheckedFor !== snapshot.updatedAt;
+    const notes = notesChanged
+      ? (
+          await fetchDiscussionNotes(
+            session.client,
+            parsed.projectPath,
+            parsed.iid,
+            snapshot.webUrl,
+          )
+        ).notes
+      : [];
+
+    if (facts === null) {
+      const cutoff = previous?.updatedAt ?? null;
+      const baseline = previous === null ? snapshot : snapshotOf(previous);
+      const seen =
+        cutoff === null
+          ? notes
+          : notes.filter(
+              (note) => Date.parse(note.createdAt) <= Date.parse(cutoff),
+            );
+      const lastNoteId = maxNoteId(seen, 0);
+      const baselineFacts = factsFrom(baseline, lastNoteId, cutoff);
+      if (previous === null) {
+        await options.facts.set(key, {
+          ...baselineFacts,
+          notesCheckedFor: snapshot.updatedAt,
+        });
+        return [];
+      }
+      return deliverEvents(
+        session,
+        state,
+        snapshot,
+        previous,
+        next,
+        baselineFacts,
+        notes,
+      );
+    }
+    return deliverEvents(
+      session,
+      state,
+      snapshot,
+      previous,
+      next,
+      facts,
+      notes,
+    );
+  }
+
+  async function deliverEvents(
+    session: SourceSession,
+    state: WatchState,
+    snapshot: Snapshot,
+    previous: CachedMergeRequest | null,
+    next: CachedMergeRequest | null,
+    facts: WatchFacts,
+    notes: readonly DiscussionNote[],
+  ): Promise<WatchEvent[]> {
+    const events: WatchEvent[] = [];
+    const pipeline = snapshot.pipeline;
+    if (
+      pipeline !== null &&
+      pipeline.status === "failed" &&
+      pipeline.id > (facts.lastFailedPipelineId ?? 0)
+    )
+      events.push(await failedPipelineEvent(session, snapshot, pipeline));
+    const fresh = notes.filter(
+      (note) =>
+        note.id > facts.lastNoteId &&
+        note.author.username !== session.viewer.username,
+    );
+    if (fresh.length > 0) events.push({ kind: "notes", notes: fresh });
+    if (
+      snapshot.hasConflicts &&
+      !facts.hasConflicts &&
+      snapshot.state !== "merged"
+    )
+      events.push({ kind: "conflicts" });
+    if (snapshot.state === "merged" && !facts.merged)
+      events.push({ kind: "merged" });
+
+    const updated: WatchFacts = {
+      lastFailedPipelineId:
+        pipeline?.status === "failed"
+          ? Math.max(pipeline.id, facts.lastFailedPipelineId ?? 0)
+          : facts.lastFailedPipelineId,
+      lastNoteId: maxNoteId(notes, facts.lastNoteId),
+      notesCheckedFor: snapshot.updatedAt,
+      hasConflicts: snapshot.hasConflicts,
+      merged: facts.merged || snapshot.state === "merged",
+    };
+
+    if (events.length > 0) {
+      if (state.threadId === null) {
+        options.log.info(
+          `${snapshot.key} changed but no thread is linked; skipping the update`,
+        );
+      } else {
+        const known = next ?? previous;
+        const text = renderWatchMessage(
+          known === null
+            ? snapshotAsMergeRequest(snapshot)
+            : {
+                ...known,
+                state: snapshot.state,
+                pipeline: snapshot.pipeline,
+                hasConflicts: snapshot.hasConflicts,
+              },
+          events,
+        );
+        const outcome = await options.deliver(state.threadId, text);
+        if (outcome === "thread_missing")
+          options.log.warn(
+            `thread ${state.threadId} for ${snapshot.key} no longer exists`,
+          );
+      }
+    }
+    await options.facts.set(snapshot.key, updated);
+    return events;
+  }
+
+  function snapshotAsMergeRequest(snapshot: Snapshot): CachedMergeRequest {
+    return {
+      key: snapshot.key,
+      sourceId: snapshot.sourceId,
+      projectPath: snapshot.projectPath,
+      iid: snapshot.iid,
+      webUrl: snapshot.webUrl,
+      title: `${snapshot.projectPath}!${snapshot.iid}`,
+      description: "",
+      author: { username: "", name: "" },
+      state: snapshot.state,
+      sourceBranch: snapshot.sourceBranch,
+      targetBranch: "",
+      updatedAt: snapshot.updatedAt,
+      relations: [],
+      pipeline: snapshot.pipeline,
+      hasConflicts: snapshot.hasConflicts,
+      approvals: { given: 0, required: 0 },
+      unresolvedDiscussions: 0,
+      attention: [],
+    };
+  }
+
+  function evaluate(
+    key: string,
+    previous: CachedMergeRequest | null,
+    next: CachedMergeRequest | null,
+  ): Promise<WatchEvent[]> {
+    return serialized(key, () => runEvaluation(key, previous, next));
+  }
+
+  return {
+    handleChanges(changes) {
+      for (const change of changes) {
+        if (change.previous === null && change.next === null) continue;
+        evaluate(change.key, change.previous, change.next).catch(
+          (error: unknown) => {
+            options.log.warn(
+              `watch update for ${change.key} failed: ${message(error)}`,
+            );
+          },
+        );
+      }
+    },
+    evaluate,
+    baseline(key) {
+      return serialized(key, async () => {
+        const parsed = parseMergeRequestKey(key);
+        if (parsed === null) return;
+        const session = await options.session(parsed.sourceId);
+        const cached = options.cache.get(key)?.mergeRequest ?? null;
+        const snapshot =
+          cached === null
+            ? await freshSnapshot(session, key, parsed.projectPath, parsed.iid)
+            : snapshotOf(cached);
+        const { notes } = await fetchDiscussionNotes(
+          session.client,
+          parsed.projectPath,
+          parsed.iid,
+          snapshot.webUrl,
+        );
+        await options.facts.set(
+          key,
+          factsFrom(snapshot, maxNoteId(notes, 0), snapshot.updatedAt),
+        );
+      });
+    },
+    async effectiveStates(keys) {
+      const result: Record<string, WatchState> = {};
+      for (const key of keys) {
+        const branch =
+          options.cache.get(key)?.mergeRequest.sourceBranch ?? null;
+        result[key] = await resolveState(key, branch);
+      }
+      return result;
+    },
+    async idle() {
+      while (chains.size > 0) await Promise.all([...chains.values()]);
+    },
+  };
+}

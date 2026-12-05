@@ -8,6 +8,8 @@ See the merge requests of every application you work on in one place: what needs
 - The merge request of a thread's branch on its row (`!iid` in its state color, a red cross when it needs you, a yellow dot while its pipeline runs), above its composer with a Watch toggle, and in its Info tab.
 - Actions from Pult: retry a job, approve, reply to a discussion and resolve it.
 - Click a review comment to see it inline in the diff of the thread on that branch, then reply, resolve or hand it to the agent with Fix with agent. Click a job to read its log and ask the agent to fix it.
+- Watch a merge request: a new failed pipeline, a comment from someone else, conflicts or a merge wake the agent in its thread with the facts, a log excerpt and links.
+- Type `!` in any composer to attach a merge request with its pipeline, approvals and open discussions.
 - Live updates: a background sync every 2, 5 or 15 minutes, running pipelines every 30 seconds, and views refresh only when something changed.
 
 ## How it works

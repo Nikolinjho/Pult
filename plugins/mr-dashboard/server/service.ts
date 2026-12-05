@@ -56,7 +56,8 @@ import {
 } from "./model.js";
 import type { SyncScheduler } from "./scheduler.js";
 import type { SourceSession, SyncEngine } from "./sync.js";
-import type { WatchStore } from "./watch-store.js";
+import type { WatchEngine } from "./watch-engine.js";
+import type { WatchFactsStore, WatchStore } from "./watch-store.js";
 
 const PROJECTS_TTL_MS = 60_000;
 const FAILED_LINE_PATTERN =
@@ -74,6 +75,8 @@ export interface ServiceOptions {
   engine: SyncEngine;
   scheduler: SyncScheduler;
   watches: WatchStore;
+  watchFacts: WatchFactsStore;
+  watchEngine: Pick<WatchEngine, "baseline" | "effectiveStates" | "idle">;
   log: PluginLogger;
   listProjects: () => Promise<ProjectRemote[]>;
   getEnvironment: (environmentId: string) => Promise<EnvironmentInfo | null>;
@@ -271,6 +274,7 @@ export function createService(options: ServiceOptions) {
   return {
     applications,
     findSource,
+    shownMergeRequests,
 
     async settingsView(): Promise<SettingsView> {
       const config = await options.config.read();
@@ -658,7 +662,7 @@ export function createService(options: ServiceOptions) {
     },
 
     watchStates(keys: readonly string[]): Promise<Record<string, WatchState>> {
-      return options.watches.getMany(keys);
+      return options.watchEngine.effectiveStates(keys);
     },
 
     async setWatch(input: {
@@ -668,12 +672,29 @@ export function createService(options: ServiceOptions) {
     }): Promise<WatchState> {
       if (parseMergeRequestKey(input.key) === null)
         invalid(`Malformed merge request key ${input.key}`);
-      const state = await options.watches.set(input.key, {
+      const [before] = Object.values(
+        await options.watchEngine.effectiveStates([input.key]),
+      );
+      await options.watches.set(input.key, {
         watching: input.watching,
         threadId: input.threadId,
       });
+      if (!input.watching) await options.watchFacts.delete(input.key);
+      else if (before?.watching !== true) {
+        await options.watchFacts.delete(input.key);
+        await options.watchEngine
+          .baseline(input.key)
+          .catch((error: unknown) => {
+            options.log.debug(
+              `watch baseline for ${input.key} failed: ${error instanceof Error ? error.message : String(error)}`,
+            );
+          });
+      }
       options.onWatchChanged(input.key);
-      return state;
+      const [after] = Object.values(
+        await options.watchEngine.effectiveStates([input.key]),
+      );
+      return after ?? notFound(`No watch state for merge request ${input.key}`);
     },
 
     mergeRequestForBranch: forBranch,
@@ -701,12 +722,16 @@ export function createService(options: ServiceOptions) {
         watch:
           mergeRequest === null
             ? null
-            : await options.watches.get(mergeRequest.key),
+            : ((await options.watchEngine.effectiveStates([mergeRequest.key]))[
+                mergeRequest.key
+              ] ?? null),
       };
     },
 
-    sync(): Promise<SyncResult> {
-      return options.scheduler.syncNow();
+    async sync(): Promise<SyncResult> {
+      const result = await options.scheduler.syncNow();
+      await options.watchEngine.idle();
+      return result;
     },
 
     isSyncing(): boolean {

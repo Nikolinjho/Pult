@@ -115,6 +115,7 @@ interface SetupOptions {
     id: string;
     title: string | null;
     environmentId: string | null;
+    parentThreadId?: string | null;
     updatedAt: number;
   }[];
   diff?: unknown;
@@ -148,6 +149,7 @@ async function setup(options: SetupOptions = {}) {
   );
   harness.sdk.stub("threads.list", async () =>
     (options.threads ?? []).map((thread) => ({
+      parentThreadId: null,
       ...thread,
       titleFallback: "Fallback title",
     })),
@@ -208,6 +210,13 @@ const onBranch = {
       updatedAt: 300,
     },
     {
+      id: "thr_child",
+      title: "Payment retry review",
+      environmentId: "env_payment",
+      parentThreadId: "thr_payment",
+      updatedAt: 500,
+    },
+    {
       id: "thr_main",
       title: "Main work",
       environmentId: "env_main",
@@ -223,7 +232,7 @@ const onBranch = {
 };
 
 describe("связь merge request с тредами", () => {
-  it("находит самый свежий тред на исходной ветке в активном окружении", async () => {
+  it("находит самый свежий корневой тред на исходной ветке в активном окружении", async () => {
     const { call, keyOf } = await setup(onBranch);
     const links = await call<Record<string, MergeRequestThreadLink>>(
       "mergeRequestThreads",
