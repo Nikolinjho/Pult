@@ -6,7 +6,6 @@ import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
-  defaultAppSettings,
   defaultToolTimelineDetail,
   type ToolTimelineDetail,
 } from "@pult/domain";
@@ -16,7 +15,6 @@ import {
   conversationRow,
   fileReadRow,
 } from "@/test/fixtures/thread-timeline-rows";
-import { systemConfigQueryKey } from "@/hooks/queries/query-keys";
 import { ThreadProviderContext } from "../thread-provider-context";
 import { ThreadTimelineRows } from "./ThreadTimelineRows";
 
@@ -24,18 +22,7 @@ function renderTimeline(
   rows: TimelineRow[],
   toolTimelineDetail: Partial<ToolTimelineDetail>,
 ) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
-  });
-  queryClient.setQueryData(systemConfigQueryKey(), {
-    generalSettings: {
-      ...defaultAppSettings,
-      toolTimelineDetail: {
-        ...defaultToolTimelineDetail,
-        ...toolTimelineDetail,
-      },
-    },
-  });
+  const queryClient = new QueryClient();
   const ui: ReactElement = (
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
@@ -46,6 +33,10 @@ function renderTimeline(
             threadId="thr_main"
             threadRuntimeDisplayStatus="idle"
             timelineRows={rows}
+            toolTimelineDetail={{
+              ...defaultToolTimelineDetail,
+              ...toolTimelineDetail,
+            }}
           />
         </ThreadProviderContext.Provider>
       </MemoryRouter>

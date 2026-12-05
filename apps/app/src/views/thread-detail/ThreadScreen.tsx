@@ -596,6 +596,9 @@ export function ThreadScreen({
       <MessageActionSurfaceProvider value={timelineHost.messageActionSurface}>
         <ThreadTimelineSurface
           activeThinking={timeline.activeThinking}
+          toolTimelineDetail={
+            systemConfigQuery.data?.generalSettings.toolTimelineDetail
+          }
           canSpawnChild={thread.canSpawnChild}
           contextBoundarySeq={timeline.contextBoundarySeq}
           hasOlderTimelineRows={timeline.hasOlderTimelineRows}

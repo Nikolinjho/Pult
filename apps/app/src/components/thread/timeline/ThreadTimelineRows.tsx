@@ -131,7 +131,6 @@ import { NESTED_TIMELINE_GROUP_LINE_CLASS_NAME } from "./timeline-nested-group-l
 import { GeneratedConversationMessage } from "./GeneratedConversationMessage.js";
 import { copyToClipboardWithToast } from "@/lib/clipboard";
 import { useThreadTimelineTurnSummaryDetails } from "@/hooks/queries/thread-panel-queries";
-import { useSystemConfig } from "@/hooks/queries/system-queries";
 import { useThreadTimelineNavigation } from "./ThreadTimelineNavigationContext.js";
 import { type ThreadTimelineTurnSummaryDetailsQueryIdentity } from "@/hooks/queries/query-keys";
 import { useSenderThreadMetadata } from "@/hooks/useSenderThreadMetadataById";
@@ -165,6 +164,7 @@ import {
 
 export interface ThreadTimelineRowsProps {
   initialExpanded?: ReadonlySet<string>;
+  toolTimelineDetail?: ToolTimelineDetail;
   canSpawnChild?: boolean;
   onForkMessage?: ThreadTimelineForkMessageHandler;
   onEditMessage?: ThreadTimelineEditMessageHandler;
@@ -554,19 +554,16 @@ function useTimelineSearchExpansionRowIds(
   }, [inheritedRowIds, rows, target, threadId]);
 }
 
-function sameToolTimelineDetail(
-  left: ToolTimelineDetail | undefined,
-  right: ToolTimelineDetail | undefined,
-): boolean {
-  if (left === right) return true;
-  if (left === undefined || right === undefined) return false;
-  return TOOL_TIMELINE_KINDS.every((kind) => left[kind] === right[kind]);
-}
-
-function useToolTimelineDetail(): ToolTimelineDetail | undefined {
-  const detail = useSystemConfig().data?.generalSettings.toolTimelineDetail;
+function useStableToolTimelineDetail(
+  detail: ToolTimelineDetail | undefined,
+): ToolTimelineDetail | undefined {
   const [stable, setStable] = useState(detail);
-  if (!sameToolTimelineDetail(stable, detail)) {
+  const same =
+    stable === detail ||
+    (stable !== undefined &&
+      detail !== undefined &&
+      TOOL_TIMELINE_KINDS.every((kind) => stable[kind] === detail[kind]));
+  if (!same) {
     setStable(detail);
     return detail;
   }
@@ -2409,7 +2406,9 @@ function ThreadTimelineRowsComponent(props: ThreadTimelineRowsProps) {
 }
 
 function ThreadTimelineRowsForTimelineView(props: ThreadTimelineRowsProps) {
-  const toolTimelineDetail = useToolTimelineDetail();
+  const toolTimelineDetail = useStableToolTimelineDetail(
+    props.toolTimelineDetail,
+  );
   const getViewRows = useTimelineViewRowsCache(toolTimelineDetail);
   const [windowingMeasurements] = useState(() => new Map<string, number>());
   const rows = useMemo(
