@@ -1208,16 +1208,6 @@ either way.
   composer and show no card. Plugins read how a pane
   shows thread context with `experimental_useThreadContextKind()`.
 
-- `skipFocusedThreadNotifications` (on by default) makes the
-  push-notifications plugin skip the web and desktop system notification for a
-  thread in the active pane of a visible, focused Pult window or browser tab of the same
-  origin. Each such window holds a shared Web Lock for its thread, so the window
-  that claims a notification also sees threads focused in other windows. Other
-  threads, notifications without a thread, and mobile push are unaffected. The
-  plugin reads it with
-  `experimental_useExperiment("skipFocusedThreadNotifications")` and follows a
-  toggle live.
-
 - `walCheckpointWorker` (on for early adopters) moves SQLite WAL checkpoints for `pult.db` and plugin
   `data.db` files off the server's main thread. A background worker thread
   opens its own connection to each database and runs `wal_checkpoint(PASSIVE)`
@@ -1427,8 +1417,33 @@ to `Glass` and also accepts `System`, `Ripple`, `Tick`,
 and `Silent`. On first use, the desktop app copies each bundled sound into
 `~/Library/Sounds` under a name containing its content hash. Notification
 Center plays that sound for regular thread updates and test notifications.
+
+`foregroundMode` (default `full`) decides what happens while a Pult window or
+tab is visible and focused. `full` shows the banner with sound for every thread
+except the one in the focused pane. `quiet` shows no banner on web or desktop;
+the sidebar's unread dot and the dock badge still mark the thread. `off` also
+holds the thread's web, desktop, and mobile notifications on the server while
+any web or desktop client reports that it is focused and was used in the last
+2 minutes; `notifications.send` still delivers. Clients report focus changes
+and, while focused, keyboard, pointer, and wheel activity at most every 30
+seconds.
+
+`skipMobileAtComputer` (default `false`) skips mobile and web notifications
+while a desktop app window was focused and used within the last 2 minutes,
+counted from its last activity or from losing focus. Desktop notifications
+still show. The window lives in server memory, so a restart forgets it.
+
+`notificationActions` (default `true`) adds answer buttons to macOS desktop
+notifications: Allow once, Allow for session, and Deny (Approve plan and Keep
+planning for plans) for approvals, and the options plus Reply for a single
+question. The answer goes through the same interaction resolve route the
+thread view uses; if it fails, the thread opens. Browsers and Linux or Windows
+desktop notifications show no buttons, and mobile push opens the thread.
+`foregroundMode` replaces the retired `skipFocusedThreadNotifications`
+experiment.
+
 See the `push-notifications` skill for levels, devices, and
-`pult push-notifications test|thread`.
+`pult push-notifications test|thread|answer`.
 
 ### Storage & retention
 

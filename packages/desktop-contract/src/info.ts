@@ -84,6 +84,51 @@ export type DesktopNotificationRequest = z.infer<
   typeof desktopNotificationSchema
 >;
 
+export const DESKTOP_NOTIFICATION_MAX_ACTIONS = 4;
+export const DESKTOP_NOTIFICATION_ACTION_MAX_LENGTH = 64;
+export const DESKTOP_NOTIFICATION_REPLY_PLACEHOLDER_MAX_LENGTH = 120;
+
+export const desktopActionableNotificationSchema = desktopNotificationSchema
+  .extend({
+    actions: z
+      .array(z.string().min(1).max(DESKTOP_NOTIFICATION_ACTION_MAX_LENGTH))
+      .max(DESKTOP_NOTIFICATION_MAX_ACTIONS),
+    reply: z
+      .object({
+        placeholder: z
+          .string()
+          .min(1)
+          .max(DESKTOP_NOTIFICATION_REPLY_PLACEHOLDER_MAX_LENGTH),
+      })
+      .strict()
+      .nullable(),
+  })
+  .strict();
+
+export type DesktopActionableNotificationRequest = z.infer<
+  typeof desktopActionableNotificationSchema
+>;
+
+export const desktopNotificationResponseSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("click") }).strict(),
+  z.object({ kind: z.literal("closed") }).strict(),
+  z
+    .object({
+      kind: z.literal("action"),
+      index: z
+        .number()
+        .int()
+        .nonnegative()
+        .max(DESKTOP_NOTIFICATION_MAX_ACTIONS - 1),
+    })
+    .strict(),
+  z.object({ kind: z.literal("reply"), text: z.string() }).strict(),
+]);
+
+export type DesktopNotificationResponse = z.infer<
+  typeof desktopNotificationResponseSchema
+>;
+
 export interface PultDesktopAttentionThreads {
   pendingThreadIds: string[];
   unreadThreadIds: string[];
@@ -107,6 +152,9 @@ export interface PultDesktopApi extends PultDesktopInfo {
   getInfo(): Promise<PultDesktopInfo>;
   focusWindow?(): void;
   showNotification?(notification: DesktopNotificationRequest): Promise<boolean>;
+  showActionableNotification?(
+    notification: DesktopActionableNotificationRequest,
+  ): Promise<DesktopNotificationResponse>;
   closeNotification?(tag: string): void;
   setAttentionThreads?(threads: PultDesktopAttentionThreads): void;
   getWindowState?(): Promise<PultDesktopWindowState>;

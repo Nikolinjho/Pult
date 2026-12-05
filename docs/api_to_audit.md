@@ -1443,8 +1443,8 @@ Docs: `backend-sdk.md`.
 `experimental_useExperiment(key)` returns whether the Pult experiment `key` is
 on, from the same live system config core reads (Settings → Experiments,
 `pult settings experiment`). It is false while config loads and for unknown
-keys. Caller: push notifications, which reads
-`skipFocusedThreadNotifications`.
+keys. Callers: none. Push notifications read `skipFocusedThreadNotifications`
+until its `foregroundMode` setting replaced that experiment.
 
 **Audit before stabilizing.**
 
@@ -1452,6 +1452,7 @@ keys. Caller: push notifications, which reads
    experiment list; decide whether to export a typed key union instead.
 2. **Plugin-owned experiments.** Decide whether plugins should declare their
    own experiments in Settings → Experiments rather than only read Pult's.
+3. **No caller.** Find a bundled caller or remove the hook.
 
 ## `experimental_useUiPreference` (`@pult/plugin-sdk/app`)
 

@@ -1,6 +1,6 @@
 ---
 name: push-notifications
-description: "Register mobile devices, toggle mobile, web, and desktop notification channels, set per-thread notification levels, send a notification from the CLI or another plugin, or test delivery for Pult push notifications."
+description: "Register mobile devices, toggle mobile, web, and desktop notification channels, choose what happens while Pult is focused or you're at the computer, answer approvals and questions from notifications, set per-thread notification levels, send a notification from the CLI or another plugin, or test delivery for Pult push notifications."
 ---
 
 # Push notifications
@@ -21,6 +21,10 @@ pult push-notifications remove <id> [--json]
 pult push-notifications test <web|desktop> [--json]
 pult push-notifications send --title <text> [--body <text>] [--thread <thread>] [--json]
 pult push-notifications thread <thread> [--level inherit|all|input-only|muted]
+pult push-notifications answer <thread> <interaction> (--decision allow_once|allow_for_session|deny | --option <value> | --reply <text>) [--json]
+pult plugin config push-notifications set foregroundMode <full|quiet|off>
+pult plugin config push-notifications set skipMobileAtComputer <true|false>
+pult plugin config push-notifications set notificationActions <true|false>
 pult plugin config push-notifications set <mobileEnabled|webEnabled|desktopEnabled> <true|false>
 pult plugin config push-notifications set macSound <System|Glass|Ripple|Tick|Silent>
 pult plugin config push-notifications set defaultLevel <all|input-only|muted>
@@ -32,7 +36,27 @@ pult plugin config push-notifications set expoPushUrl <url>
   and keeps its id. Expo tokens that are no longer registered are removed after
   a failed delivery.
 - `list` shows token suffixes only.
-- macOS uses the native notification sound selected in the plugin settings, initially Glass. The focused thread is quiet by default.
+- macOS uses the native notification sound selected in the plugin settings, initially Glass.
+- `foregroundMode` applies while a Pult window or tab is visible and focused.
+  `full` (default) shows banners with sound except for the thread in the
+  focused pane. `quiet` shows no web or desktop banner; the unread dot and
+  dock badge remain. `off` additionally holds thread notifications on every
+  channel, mobile included, while any web or desktop client is focused and was
+  used in the last 2 minutes. `send` is not held.
+- `skipMobileAtComputer` (default `false`) skips mobile and web delivery while
+  a desktop app window was focused and used in the last 2 minutes. `status`
+  shows `focusedNow`, `atComputer`, and `lastDesktopActiveAt`.
+- `notificationActions` (default `true`) puts answer buttons on macOS desktop
+  notifications: Allow once, Allow for session, Deny (Approve plan, Keep
+  planning for plans), and a single question's options plus Reply when it
+  accepts text. Browsers, other desktop platforms, and phones show none; a
+  click opens the thread.
+- `answer` resolves a pending interaction the way those buttons do, through
+  the same resolve route as the thread view. It fails with `not_pending` once
+  the interaction is answered and `invalid_answer` for a decision the approval
+  does not offer, an unknown option, a reply to a question without free text,
+  or an interaction with several questions. `pult thread interactions` covers
+  every other interaction.
 - The three channel switches default to `true` and apply immediately to this
   server. `pult plugin disable push-notifications` stops all delivery.
 - `test` broadcasts to every connected, permitted client of that type and
@@ -78,7 +102,11 @@ text on stderr.
 Change the Mac sound through the same settings API with
 `sdk.plugins.updateSettings({ pluginId: "push-notifications", values: { macSound: "Ripple" } })`.
 `sdk.plugins.callRpc`
-also takes `notifications.test` (`{ channel }`), `threadNotifications.list`
+also takes `notifications.test` (`{ channel }`), `notifications.answer`
+(`{ threadId, interactionId, answer }` with `answer` one of
+`{ kind: "decision", decision }`, `{ kind: "option", value }`, or
+`{ kind: "reply", text }`), `presence.report`
+(`{ clientId, channel, focused }`, sent by open clients), `threadNotifications.list`
 (`{ threadIds }`, up to 200), and `threadNotifications.set`
 (`{ threadId, level }`). Permission requests still require a click in the
 target client.

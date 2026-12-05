@@ -115,6 +115,7 @@ Each bundled plugin documents its commands and behavior in its own skill.
 
 - Push notifications (builtin) delivers thread activity to desktop, web, and
   mobile. The `push-notifications` skill covers levels, Mac sounds, permission,
+  focused-window and at-the-computer behavior, answering from notifications,
   and test delivery.
 - Prompt Library (builtin, disabled by default): enable with
   `pult plugin enable pult--prompt-library`. Open **+ → Prompts…** or press
