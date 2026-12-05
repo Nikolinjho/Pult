@@ -21,6 +21,8 @@ import {
   sdkResult,
 } from "../model/fixtures.js";
 import { collectVisibleThreadIds } from "../selection/threadSelection.js";
+import { sectionCreateMoveRequestAtom } from "../rows/moveThreadAction.js";
+import { toThreadActionTarget } from "../rows/threadActionTarget.js";
 import { preferencesReadyAtom } from "../preferences/preferences-sync.js";
 import {
   collapsedSidebarSectionIdsAtom,
@@ -87,6 +89,18 @@ function renderCustomSections(pinned = false) {
       sdk: {
         threads: {
           update: sdkResult({ ok: true }),
+          unpin: sdkResult({ ok: true }),
+          experimental_listAncestors: ({
+            threadIds,
+          }: {
+            threadIds: readonly string[];
+          }) =>
+            Promise.resolve({
+              threads: threadIds.map((threadId) => ({
+                threadId,
+                ancestorIds: [],
+              })),
+            }),
         },
         threadSections: {
           create: sdkResult(makeSection("sec_created", "Gamma")),
@@ -164,6 +178,53 @@ describe("creating a sidebar section", () => {
         "threads",
       ]),
     );
+  });
+
+  it("«New section…» из меню перемещения создаёт секцию и переносит в неё выбранные треды", async () => {
+    const { store, inspection } = renderCustomSections(true);
+    store.set(sectionCreateMoveRequestAtom, {
+      threads: [
+        toThreadActionTarget(
+          makeSidebarThread({
+            id: "thr_alpha",
+            sectionId: "sec_a",
+            pinnedAt: 1,
+          }),
+        ),
+      ],
+    });
+    const input = await screen.findByRole("textbox", { name: "Section name" });
+    fireEvent.change(input, { target: { value: "Gamma" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create section" }));
+    await waitFor(() =>
+      expect(inspection.sdkCalls).toEqual(
+        expect.arrayContaining([
+          { method: "threads.unpin", args: [{ threadId: "thr_alpha" }] },
+          {
+            method: "threads.update",
+            args: [{ threadId: "thr_alpha", sectionId: "sec_created" }],
+          },
+        ]),
+      ),
+    );
+    expect(store.get(sectionCreateMoveRequestAtom)).toBeNull();
+  });
+
+  it("закрытие диалога сбрасывает запрос на перенос в новую секцию", async () => {
+    const { store, inspection } = renderCustomSections();
+    store.set(sectionCreateMoveRequestAtom, {
+      threads: [toThreadActionTarget(makeSidebarThread({ id: "thr_alpha" }))],
+    });
+    await screen.findByRole("textbox", { name: "Section name" });
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Section name" }), {
+      key: "Escape",
+    });
+    await waitFor(() =>
+      expect(store.get(sectionCreateMoveRequestAtom)).toBeNull(),
+    );
+    expect(
+      inspection.sdkCalls.filter((call) => call.method === "threads.update"),
+    ).toEqual([]);
   });
 
   it("places the new section directly below a built-in section", async () => {

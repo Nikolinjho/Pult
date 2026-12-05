@@ -24,7 +24,8 @@ import {
 installTestPluginRuntime();
 const { experimental_useAppPanel, useBbNavigate, useSdk } =
   await import("@pult/plugin-sdk/app");
-const { moveThreadAction } = await import("./moveThreadAction.js");
+const { moveThreadAction, sectionCreateMoveRequestAtom } =
+  await import("./moveThreadAction.js");
 
 afterEach(() => {
   cleanup();
@@ -149,6 +150,7 @@ function renderMove(
   return {
     item,
     bulkItem,
+    moveRequest: () => store.get(sectionCreateMoveRequestAtom),
     sdkCalls: slot.inspection.sdkCalls,
     hydrated: () =>
       waitFor(() =>
@@ -173,6 +175,7 @@ describe("Move to section", () => {
         { id: "threads", label: "Threads", selected: false, disabled: false },
         { id: "sec_b", label: "Beta", selected: false, disabled: false },
         { id: "sec_a", label: "Alpha", selected: true, disabled: true },
+        { id: "new-section", label: "New section…", icon: "SectionAdd" },
       ]),
     );
   });
@@ -273,6 +276,18 @@ describe("Move to section for a selection", () => {
     ]);
   });
 
+  it("«New section…» передаёт выделение в запрос на создание секции и ничего не двигает", async () => {
+    const { bulkItem, sdkCalls, hydrated, moveRequest } = renderMove();
+    await hydrated();
+    const threads = [makeTarget({ id: "a" }), makeTarget({ id: "b" })];
+    await run(bulkItem(threads), "new-section");
+    expect(moveRequest()?.threads.map((thread) => thread.id)).toEqual([
+      "a",
+      "b",
+    ]);
+    expect(sdkCalls).toEqual([]);
+  });
+
   it("marks a section current only when every selected thread is already in it", async () => {
     const { bulkItem, hydrated } = renderMove();
     await hydrated();
@@ -282,13 +297,13 @@ describe("Move to section for a selection", () => {
           makeTarget({ id: "a" }),
           makeTarget({ id: "b", sectionId: "sec_b" }),
         ])?.choices?.items.map((choice) => choice.selected),
-      ).toEqual([false, false, false]),
+      ).toEqual([false, false, false, undefined]),
     );
     expect(
       bulkItem([
         makeTarget({ id: "a" }),
         makeTarget({ id: "b" }),
       ])?.choices?.items.map((choice) => choice.selected),
-    ).toEqual([false, false, true]);
+    ).toEqual([false, false, true, undefined]);
   });
 });

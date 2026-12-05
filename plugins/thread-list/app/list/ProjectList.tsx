@@ -35,6 +35,10 @@ import {
 } from "../rows/SidebarInlineRename.js";
 import { useDialogState } from "@/components/ui/use-dialog-state";
 import { ThreadRowNavigationProvider } from "../rows/threadRowNavigation.js";
+import {
+  moveThreadsToSection,
+  sectionCreateMoveRequestAtom,
+} from "../rows/moveThreadAction.js";
 import { ThreadSelectionBar } from "../selection/ThreadSelectionBar.js";
 import { SidebarProvidersContext } from "../rows/ThreadRow.js";
 import {
@@ -1580,12 +1584,19 @@ function ProjectListComponent({
     },
     [],
   );
-  const handleCreateSectionDialogOpenChange = useCallback((open: boolean) => {
-    if (!open) {
-      setSectionCreateErrorMessage(null);
-      setIsSectionCreateDialogOpen(false);
-    }
-  }, []);
+  const [sectionMoveRequest, setSectionMoveRequest] = useAtom(
+    sectionCreateMoveRequestAtom,
+  );
+  const handleCreateSectionDialogOpenChange = useCallback(
+    (open: boolean) => {
+      if (!open) {
+        setSectionCreateErrorMessage(null);
+        setIsSectionCreateDialogOpen(false);
+        setSectionMoveRequest(null);
+      }
+    },
+    [setSectionMoveRequest],
+  );
   const placeCreatedSectionNextToAnchor = useCallback(
     (createdSectionId: string) => {
       const anchorSectionId = sectionCreateAnchorId;
@@ -1618,8 +1629,18 @@ function ProjectListComponent({
       void sdk.threadSections
         .create({ name })
         .then((section) => {
-          placeCreatedSectionNextToAnchor(section.id);
+          if (sectionMoveRequest === null) {
+            placeCreatedSectionNextToAnchor(section.id);
+          }
           setIsSectionCreateDialogOpen(false);
+          setSectionMoveRequest(null);
+          if (sectionMoveRequest !== null) {
+            void moveThreadsToSection(
+              sdk,
+              sectionMoveRequest.threads,
+              section.id,
+            );
+          }
         })
         .catch((error: unknown) =>
           setSectionCreateErrorMessage(
@@ -1628,7 +1649,12 @@ function ProjectListComponent({
         )
         .finally(() => setIsCreateThreadSectionPending(false));
     },
-    [placeCreatedSectionNextToAnchor, sdk],
+    [
+      placeCreatedSectionNextToAnchor,
+      sdk,
+      sectionMoveRequest,
+      setSectionMoveRequest,
+    ],
   );
   const handleRemoveThreadSection = useCallback(
     (section: SidebarSectionDefinition) => {
@@ -1882,7 +1908,7 @@ function ProjectListComponent({
   const sectionCreateDialog = (
     <ThreadSectionCreateDialog
       errorMessage={sectionCreateErrorMessage}
-      open={isSectionCreateDialogOpen}
+      open={isSectionCreateDialogOpen || sectionMoveRequest !== null}
       pending={isCreateThreadSectionPending}
       onOpenChange={handleCreateSectionDialogOpenChange}
       onCreate={handleCreateThreadSection}
