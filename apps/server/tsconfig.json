@@ -7,6 +7,5 @@
     "rootDir": ".",
     "types": ["node"]
   },
-  "include": ["scripts", "src", "test", "tests", "fixtures", "stories"],
-  "exclude": ["test/fixtures/plugins/pult-plugin-sdk-0.4.8-scaffold"]
+  "include": ["scripts", "src", "test", "tests", "fixtures", "stories"]
 }

@@ -1,4 +1,4 @@
-# Phase 5 cloud relay: first run → Add server → "Connect with cloud relay" →
+# Phase 5 Cloud relay: first run → Add server → "Connect with cloud relay" →
 # manual code entry against the stub apex (code, handle, self-hosted apex) →
 # enrolled screen (session signed in, account servers listed) → Done → home
 # connected through the stub gate (session cookie on fetch + /ws) → the stub

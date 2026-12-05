@@ -34,7 +34,7 @@ describe("sessionCookieSpec", () => {
     for (const domain of ["bee.relay.example.test", ".relay.example.test", "relay.example.test"]) {
       expect(() =>
         sessionCookieSpec({ cookie: { ...session.cookie, domain } }, rogue),
-      ).toThrow(/does not match bee\.relay\.app\.evil\.example/u);
+      ).toThrow(/does not match bee\.relay\.example\.test\.evil\.example/u);
     }
     expect(() =>
       sessionCookieSpec(
@@ -56,7 +56,7 @@ describe("sessionCookieSpec", () => {
       ".bee.relay.example.test",
       ".relay.example.test",
       "relay.example.test",
-      "GetPULT.app",
+      "Relay.Example.Test",
     ]) {
       expect(
         sessionCookieSpec(

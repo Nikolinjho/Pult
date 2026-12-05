@@ -728,8 +728,8 @@ describe("authorization requests", () => {
     expect(rows[0]?.expiresAt.getTime()).toBe(T0 + OAUTH_CODE_TTL_MS);
   });
 
-  it.each([["pult"], [null], [""], ["Pult offline_access"]])(
-    "grants scope Pult when the requested scope is %o",
+  it.each([["pult"], [null], [""], ["pult offline_access"]])(
+    "grants scope pult when the requested scope is %o",
     async (scope) => {
       const body = await tokens(
         await tokenRequest(codeBody(await authorize({ scope }))),

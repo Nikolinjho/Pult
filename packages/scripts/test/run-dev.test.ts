@@ -191,6 +191,14 @@ describe("run-dev", () => {
     ]);
   });
 
+  it("accepts only the supported dev launch mode", () => {
+    expect(resolveDevLaunchMode([])).toBe("vite");
+    expect(resolveDevLaunchMode(["--worktree"])).toBe("worktree");
+    expect(() => resolveDevLaunchMode(["--staging"])).toThrow(
+      "Expected no arguments or --worktree",
+    );
+  });
+
   it.each(["vite", "worktree"] as const)(
     "preserves an explicit onboarding override in %s mode",
     (mode) => {

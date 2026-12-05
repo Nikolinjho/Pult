@@ -61,19 +61,20 @@ describe("parseConnectPairingPayload", () => {
 });
 
 describe("resolveEnrollmentTarget", () => {
-  it("derives the apex from a handle, a server URL, or an explicit override", () => {
+  it("без адреса ретранслятора требует его для кода и для handle", () => {
     expect(
       resolveEnrollmentTarget({
         code: "abcd-efgh",
         server: "bee",
         apexUrl: "",
       }),
-    ).toEqual({
-      ok: true,
-      code: "ABCD-EFGH",
-      apexUrl: "https://relay.example.test",
-      serverUrl: "https://bee.relay.example.test",
-    });
+    ).toMatchObject({ ok: false, field: "apexUrl" });
+    expect(
+      resolveEnrollmentTarget({ code: "ABCD-EFGH", server: "", apexUrl: "" }),
+    ).toMatchObject({ ok: false, field: "apexUrl" });
+  });
+
+  it("derives the apex from a server URL or an explicit override", () => {
     expect(
       resolveEnrollmentTarget({
         code: "ABCD-EFGH",
@@ -99,7 +100,11 @@ describe("resolveEnrollmentTarget", () => {
       serverUrl: "https://bee.connect.example.com",
     });
     expect(
-      resolveEnrollmentTarget({ code: "ABCD-EFGH", server: "", apexUrl: "" }),
+      resolveEnrollmentTarget({
+        code: "ABCD-EFGH",
+        server: "",
+        apexUrl: "https://relay.example.test",
+      }),
     ).toEqual({
       ok: true,
       code: "ABCD-EFGH",

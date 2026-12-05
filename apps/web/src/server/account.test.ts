@@ -168,7 +168,7 @@ describe("startServerLink", () => {
   });
 
   it("strips control and bidi-control characters from the client name", async () => {
-    const started = await startWith(" \u202ebb\u0007 desktop\u2066\u200f\n");
+    const started = await startWith(" \u202ePult\u0007 desktop\u2066\u200f\n");
     if (started.status !== 200) throw new Error("link start failed");
     expect((await linkRow(started.body.userCode))?.clientName).toBe(
       "Pult desktop",

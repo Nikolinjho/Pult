@@ -957,7 +957,7 @@ describe("pult server unlock", () => {
     expect(await readFile(join(dataDir, "pult.db"), "utf8")).toBe("old server");
     const warnings = collectLogPayloads(vi.mocked(console.error));
     expect(warnings[0]).toMatch(
-      /^This Pult server moved to desktop \(https:\/\/me\.relay\.app\) on /u,
+      /^This Pult server moved to desktop \(https:\/\/me\.relay\.example\.test\) on /u,
     );
     expect(warnings.slice(1)).toEqual([
       "Unlocking starts this old copy again. Everything since the move is lost here: threads, settings, and plugin data changed on desktop stay there.",

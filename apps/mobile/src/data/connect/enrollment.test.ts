@@ -68,7 +68,7 @@ describe("redeemEnrollment", () => {
     expect(failure).toMatchObject({ code: "machine_limit" });
     expect(failure).toHaveProperty(
       "message",
-      expect.stringContaining("relay.example.test dashboard"),
+      expect.stringContaining("relay dashboard"),
     );
 
     for (const [status, wire, code] of [

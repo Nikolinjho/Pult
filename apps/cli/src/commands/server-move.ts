@@ -95,7 +95,7 @@ export function serverMoveStepLabel(
 }
 
 function describeMode(mode: ServerMoveMode): string {
-  return mode === "connect" ? "Cloud relay" : "direct address";
+  return mode === "connect" ? "cloud relay" : "direct address";
 }
 
 export function printServerMoveCheckItems(

@@ -2081,7 +2081,7 @@ describe("gate worker share hosts", () => {
 
     const setCookie = response.headers.get("set-cookie") ?? "";
     expect(setCookie).toMatch(
-      /^__Secure-pult-connect\.desktop_session=[^;]+; Domain=\.relay\.app; Path=\/; Expires=[^;]+; HttpOnly; SameSite=Lax; Secure$/u,
+      /^__Secure-pult-connect\.desktop_session=[^;]+; Domain=\.relay\.example\.test; Path=\/; Expires=[^;]+; HttpOnly; SameSite=Lax; Secure$/u,
     );
     const expires = Date.parse(/Expires=([^;]+)/u.exec(setCookie)![1]);
     expect(expires).toBeGreaterThanOrEqual(
@@ -4031,7 +4031,7 @@ describe("gate worker MCP routing", () => {
       ctx,
     );
     expect(unknown.status).toBe(404);
-    expect(await unknown.text()).toBe('cloud relay: no server for "nobody"\n');
+    expect(await unknown.text()).toBe('Cloud relay: no server for "nobody"\n');
 
     mockResolveLabel.mockResolvedValue(resolvedMachine());
     const machineHost = await worker.fetch(

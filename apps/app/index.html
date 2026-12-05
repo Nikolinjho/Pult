@@ -61,13 +61,8 @@
           mq.addEventListener("change", function (e) {
             setFavicon(e.matches);
           });
-        var legacyPrefixes = __LEGACY_LOCAL_STORAGE_PREFIXES__;
         function readPreference(name) {
-          var value = localStorage.getItem("pult." + name);
-          for (var i = 0; value === null && i < legacyPrefixes.length; i++) {
-            value = localStorage.getItem(legacyPrefixes[i] + name);
-          }
-          return value;
+          return localStorage.getItem("pult." + name);
         }
         function getFaviconColorSuffix() {
           try {
@@ -118,13 +113,9 @@
       // applyCachedAppThemeCss reuses this element by id and re-appends it if
       // anything (dev-mode style tags) got inserted after it.
       (function () {
-        var legacyPrefixes = __LEGACY_LOCAL_STORAGE_PREFIXES__;
         var css = null;
         try {
           css = localStorage.getItem("pult.appThemeCss");
-          for (var i = 0; css === null && i < legacyPrefixes.length; i++) {
-            css = localStorage.getItem(legacyPrefixes[i] + "appThemeCss");
-          }
         } catch {}
         if (!css) return;
         var style = document.createElement("style");

@@ -364,9 +364,9 @@ function dropRewindAddedTables(db: DbConnection): void {
       .prepare("ALTER TABLE system_experiments DROP COLUMN plugins")
       .run();
   }
-  if (experimentColumns.has("pult_connect")) {
+  if (experimentColumns.has("bb_connect")) {
     db.$client
-      .prepare("ALTER TABLE system_experiments DROP COLUMN pult_connect")
+      .prepare("ALTER TABLE system_experiments DROP COLUMN bb_connect")
       .run();
   }
   if (experimentColumns.has("multi_machine")) {
@@ -2088,13 +2088,13 @@ describe("migrate", () => {
           .all(),
       ).toEqual([
         {
-          pluginId: "pult--git",
+          pluginId: "bb--git",
           key: "showGitChanges",
           value: "false",
           updatedAt: 11,
         },
         {
-          pluginId: "pult--github-pr-status",
+          pluginId: "bb--github-pr-status",
           key: "showPullRequest",
           value: "false",
           updatedAt: 11,
@@ -4351,10 +4351,10 @@ describe("migrate", () => {
           updated_at integer NOT NULL
         );
         INSERT INTO marketplaces VALUES
-          ('pult-official', 'git', 'https://github.com/ymichael/bb.git', 'main', '{"schemaVersion":1,"name":"pult-official","displayName":"Pult Official","plugins":[]}', 10, 20, NULL, 1, 20),
+          ('bb-official', 'git', 'https://github.com/ymichael/bb.git', 'main', '{"schemaVersion":1,"name":"bb-official","displayName":"BB Official","plugins":[]}', 10, 20, NULL, 1, 20),
           ('other', 'git', 'https://example.test/catalog.git', 'main', '{"schemaVersion":1}', 30, 40, NULL, 2, 40);
         INSERT INTO plugins VALUES
-          ('official', 'marketplace', 'pult-official', 'notes', 'npm:notes@^1'),
+          ('official', 'marketplace', 'bb-official', 'notes', 'npm:notes@^1'),
           ('third-party', 'marketplace', 'other', 'tasks', 'git:https://example.test/tasks@main'),
           ('already-direct', 'direct', NULL, NULL, 'path:/tmp/plugin');
       `);
@@ -4410,7 +4410,7 @@ describe("migrate", () => {
     }
   });
 
-  it("does not grant catalog provenance to a custom marketplace named pult-official", () => {
+  it("does not grant catalog provenance to a custom marketplace named bb-official", () => {
     const db = createConnection(":memory:");
     try {
       db.$client.exec(`
@@ -4434,7 +4434,7 @@ describe("migrate", () => {
           updated_at integer NOT NULL
         );
         INSERT INTO marketplaces VALUES (
-          'pult-official',
+          'bb-official',
           'git',
           'https://example.test/custom.git',
           'main',
@@ -4448,9 +4448,9 @@ describe("migrate", () => {
         INSERT INTO plugins VALUES (
           'custom',
           'marketplace',
-          'pult-official',
+          'bb-official',
           'custom-entry',
-          'npm:pult-plugin-custom@^1'
+          'npm:bb-plugin-custom@^1'
         );
       `);
 
@@ -4501,13 +4501,13 @@ describe("migrate", () => {
           catalog_marketplace_name text
         );
         INSERT INTO plugin_marketplaces VALUES
-          ('pult-official', 'W/\"abc\"', 'Wed, 01 Jan 2025 00:00:00 GMT'),
+          ('bb-official', 'W/\"abc\"', 'Wed, 01 Jan 2025 00:00:00 GMT'),
           ('acme', 'W/\"xyz\"', 'Thu, 02 Jan 2025 00:00:00 GMT');
         INSERT INTO plugin_marketplace_icons VALUES
-          ('pult-official', 'notes'),
+          ('bb-official', 'notes'),
           ('acme', 'tasks');
         INSERT INTO plugins VALUES
-          ('notes', 'pult-official'),
+          ('notes', 'bb-official'),
           ('tasks', 'acme'),
           ('local', NULL);
       `);
@@ -4523,7 +4523,7 @@ describe("migrate", () => {
             "SELECT name FROM plugin_marketplaces ORDER BY name",
           )
           .all(),
-      ).toEqual([{ name: "acme" }, { name: "pult-community" }]);
+      ).toEqual([{ name: "acme" }, { name: "bb-community" }]);
       expect(
         db.$client
           .prepare<[], { marketplaceName: string }>(
@@ -4532,7 +4532,7 @@ describe("migrate", () => {
           .all(),
       ).toEqual([
         { marketplaceName: "acme" },
-        { marketplaceName: "pult-community" },
+        { marketplaceName: "bb-community" },
       ]);
       expect(
         db.$client
@@ -4542,7 +4542,7 @@ describe("migrate", () => {
           .all(),
       ).toEqual([
         { id: "local", catalogMarketplaceName: null },
-        { id: "notes", catalogMarketplaceName: "pult-community" },
+        { id: "notes", catalogMarketplaceName: "bb-community" },
         { id: "tasks", catalogMarketplaceName: "acme" },
       ]);
 
@@ -4561,7 +4561,7 @@ describe("migrate", () => {
           etag: 'W/"xyz"',
           lastModified: "Thu, 02 Jan 2025 00:00:00 GMT",
         },
-        { name: "pult-community", etag: null, lastModified: null },
+        { name: "bb-community", etag: null, lastModified: null },
       ]);
     } finally {
       closeConnection(db);
@@ -4643,7 +4643,7 @@ describe("migrate", () => {
     }
   });
 
-  it("moves the bundled provider usage plugin and its footer preferences to the pult-- id", () => {
+  it("moves the bundled provider usage plugin and its footer preferences to the bb-- id", () => {
     const db = createConnection(":memory:");
     try {
       migrate(db);
@@ -4673,7 +4673,7 @@ describe("migrate", () => {
           )
           .all(),
       ).toEqual([
-        { id: "pult--provider-usage", enabled: 0, removedAt: 7 },
+        { id: "bb--provider-usage", enabled: 0, removedAt: 7 },
         { id: "usage", enabled: 1, removedAt: null },
       ]);
       expect(
@@ -4686,12 +4686,12 @@ describe("migrate", () => {
         {
           key: "sidebar.footerOrder",
           valueJson:
-            '["builtin:settings","plugin:pult--provider-usage/usage","plugin:usage/usage"]',
+            '["builtin:settings","plugin:bb--provider-usage/usage","plugin:usage/usage"]',
           revision: 4,
         },
         {
           key: "sidebar.hiddenFooterItems",
-          valueJson: '["plugin:pult--provider-usage/usage"]',
+          valueJson: '["plugin:bb--provider-usage/usage"]',
           revision: 6,
         },
         {
@@ -4711,7 +4711,7 @@ describe("migrate", () => {
       migrate(db);
       db.$client.exec(`
         INSERT INTO plugins (id, source, root_dir, version, enabled, installed_at, updated_at, provenance, source_kind)
-        VALUES ('provider-usage', 'git:https://github.com/braedonsaunders/pult-plugin-provider-usage.git', '/managed/provider-usage', '0.4.0', 1, 1, 1, 'catalog', 'git');
+        VALUES ('provider-usage', 'git:https://github.com/braedonsaunders/bb-plugin-provider-usage.git', '/managed/provider-usage', '0.4.0', 1, 1, 1, 'catalog', 'git');
       `);
 
       runMigrationFile({
@@ -4760,7 +4760,7 @@ describe("migrate", () => {
           .all(),
       ).toEqual([
         { id: "builtin-plugin", catalogMarketplaceName: null },
-        { id: "catalog-plugin", catalogMarketplaceName: "pult-official" },
+        { id: "catalog-plugin", catalogMarketplaceName: "bb-official" },
         { id: "direct-plugin", catalogMarketplaceName: null },
       ]);
     } finally {
@@ -5052,7 +5052,7 @@ describe("environment providers migration", () => {
         environmentIntent: {
           type: "direct-managed",
           hostId: "host_ep",
-          sourcePath: "/checkouts/pult",
+          sourcePath: "/checkouts/bb",
           baseBranch: { kind: "named", name: "release/1.2" },
           workspaceProvisionType: "managed-worktree",
         },

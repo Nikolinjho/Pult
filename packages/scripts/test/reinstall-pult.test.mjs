@@ -274,7 +274,7 @@ test("повторная установка тоже отклоняет несо
   assert.deepEqual(actions, []);
 });
 
-test("проверяет путь базы исполняемого приложения и отклоняет pult.db", async () => {
+test("проверяет путь базы исполняемого приложения и отклоняет чужое имя базы", async () => {
   const { args } = await fixture();
   const binary = join(args.source, "Contents/MacOS/Pult");
   const entry = join(
@@ -286,7 +286,7 @@ test("проверяет путь базы исполняемого прилож
   await symlink(process.execPath, binary);
   const body = (name) =>
     `if (process.argv.includes("--print-storage-config")) process.stdout.write(JSON.stringify({dataDir: process.env.PULT_DATA_DIR, databasePath: process.env.PULT_DATA_DIR + "/${name}"}));`;
-  await writeFile(entry, body("pult.db"));
+  await writeFile(entry, body("other.db"));
 
   await assert.rejects(
     verifyPultStorage(args.source),

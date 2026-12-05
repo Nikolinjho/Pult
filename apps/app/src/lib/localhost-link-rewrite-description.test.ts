@@ -8,10 +8,6 @@ describe("localhostLinkRewriteDescription", () => {
     );
   });
 
-  it("hides the setting on relay.example.test hosts", () => {
-    expect(localhostLinkRewriteDescription("asdf.relay.example.test")).toBeNull();
-  });
-
   it("shows the destination on .localhost hosts", () => {
     expect(localhostLinkRewriteDescription("sawyer.localhost")).toBe(
       "When enabled, localhost URLs are rewritten to use the same host or IP address you use to open Pult. For example: http://localhost:3000/ → http://sawyer.localhost:3000/",

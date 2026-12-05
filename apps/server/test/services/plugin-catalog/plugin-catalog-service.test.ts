@@ -24,10 +24,6 @@ import {
 } from "../../../src/services/server-move/freeze-state.js";
 import { refreshCuratedMarketplace } from "../../helpers/plugin-catalog.js";
 import type { MarketplaceFetch } from "../../../src/services/plugin-catalog/marketplace-http.js";
-import {
-  CURATED_MARKETPLACE_V1_URL,
-  CURATED_MARKETPLACE_V2_URL,
-} from "../../../src/services/plugin-catalog/marketplace-manifest.js";
 import { BUNDLED_CURATED_MARKETPLACE } from "../../../src/services/plugin-catalog/curated-marketplace.js";
 import { loadBundledMarketplace } from "../../../src/services/plugin-catalog/bundled-marketplace.js";
 import {
@@ -40,10 +36,7 @@ import {
 const MANIFEST_URL = "https://marketplace.test/marketplace.json";
 const ICON_URL = "https://marketplace.test/icons/widgets.svg";
 const STATS_URL = "https://marketplace.test/stats.json";
-const V1_MANIFEST_URL = CURATED_MARKETPLACE_V1_URL;
-const V2_MANIFEST_URL = CURATED_MARKETPLACE_V2_URL;
-const CUSTOM_V1_MANIFEST_URL =
-  "https://marketplace.test/marketplace/v1/marketplace.json";
+const V2_MANIFEST_URL = "https://marketplace.test/marketplace/v2/marketplace.json";
 const SEED_ENTRY_COUNT = BUNDLED_CURATED_MARKETPLACE.plugins.length;
 const BUNDLED_CATALOG = loadBundledMarketplace(
   listBundledPluginRegistrations(),
@@ -345,112 +338,41 @@ describe("plugin catalog service", () => {
     expect(await catalog.icon("pult-official", withGlyph.name)).toBeUndefined();
   });
 
+  it("не заводит и не показывает каталог pult-community без адреса", async () => {
+    upsertPluginMarketplace(db, {
+      name: "pult-community",
+      sourceKind: "https",
+      manifestUrl: "https://catalog.example.test/marketplace.json",
+      sourceGitRef: null,
+      sourceGitSubdirectory: null,
+      sourceGitCommit: null,
+      manifestJson: JSON.stringify(manifest([remoteEntry()])),
+      statsJson: null,
+      etag: null,
+      lastModified: null,
+      lastSuccessfulRefreshAt: 1_000,
+      lastAttemptedRefreshAt: 1_000,
+      lastError: null,
+    });
+    const requests: string[] = [];
+    const catalog = service({
+      marketplaceUrl: "",
+      fetch: async (url) => {
+        requests.push(String(url));
+        return new Response(null, { status: 500 });
+      },
+    });
+
+    expect(catalog.listMarketplaces().map(({ name }) => name)).not.toContain(
+      "pult-community",
+    );
+    expect(
+      (await catalog.search("")).some((entry) => entry.entryId === "widgets"),
+    ).toBe(false);
+    expect(requests).toEqual([]);
+  });
+
   describe("refresh", () => {
-    it("keeps the saved v1 catalog during an offline v2 URL upgrade", async () => {
-      const savedManifest = manifest([remoteEntry({ icon: "Zap" })]);
-      upsertPluginMarketplace(db, {
-        name: "pult-community",
-        sourceKind: "https",
-        manifestUrl: V1_MANIFEST_URL,
-        sourceGitRef: null,
-        sourceGitSubdirectory: null,
-        sourceGitCommit: null,
-        manifestJson: JSON.stringify(savedManifest),
-        statsJson: null,
-        etag: '"v1"',
-        lastModified: "Wed, 02 Sep 2026 00:00:00 GMT",
-        lastSuccessfulRefreshAt: 1_000,
-        lastAttemptedRefreshAt: 1_000,
-        lastError: null,
-      });
-
-      const catalog = service({
-        marketplaceUrl: V2_MANIFEST_URL,
-        fetch: async () => new Response(null, { status: 503 }),
-      });
-
-      expect(await catalog.search("widgets")).toHaveLength(1);
-      expect(getPluginMarketplace(db, "pult-community")).toMatchObject({
-        manifestUrl: V2_MANIFEST_URL,
-        manifestJson: JSON.stringify(savedManifest),
-        etag: null,
-        lastModified: null,
-        lastSuccessfulRefreshAt: 1_000,
-      });
-      await expect(refreshCuratedMarketplace(catalog, 2_000)).rejects.toThrow(
-        "HTTP 503",
-      );
-      expect(await catalog.search("widgets")).toHaveLength(1);
-    });
-
-    it("requests v2 first and falls back to v1 only after a 404", async () => {
-      const requests: string[] = [];
-      const catalog = service({
-        marketplaceUrl: V2_MANIFEST_URL,
-        fetch: async (url) => {
-          requests.push(url);
-          if (url === V2_MANIFEST_URL) {
-            return new Response(null, { status: 404 });
-          }
-          if (url === V1_MANIFEST_URL) {
-            return Response.json(manifest([remoteEntry({ icon: "Zap" })]));
-          }
-          return new Response(null, { status: 404 });
-        },
-      });
-
-      await refreshCuratedMarketplace(catalog, 1_000);
-      expect(requests.slice(0, 2)).toEqual([V2_MANIFEST_URL, V1_MANIFEST_URL]);
-      expect(await catalog.search("widgets")).toHaveLength(1);
-    });
-
-    it("keeps a stored v2 catalog after a transient v2 404", async () => {
-      const requests: string[] = [];
-      const warnings: string[] = [];
-      let v2Available = true;
-      const catalog = service({
-        marketplaceUrl: V2_MANIFEST_URL,
-        warn: (message) => warnings.push(message),
-        fetch: async (url) => {
-          requests.push(url);
-          if (url === V2_MANIFEST_URL) {
-            return v2Available
-              ? Response.json(
-                  manifestV2([
-                    remoteEntry({ icon: "Zap", category: "security" }),
-                  ]),
-                )
-              : new Response(null, { status: 404 });
-          }
-          if (url === V1_MANIFEST_URL) {
-            return Response.json(manifest([remoteEntry({ icon: "Zap" })]));
-          }
-          return new Response(null, { status: 404 });
-        },
-      });
-
-      await refreshCuratedMarketplace(catalog, 1_000);
-      v2Available = false;
-      requests.length = 0;
-      await refreshCuratedMarketplace(catalog, 2_000);
-
-      expect(
-        requests.filter(
-          (url) => url === V1_MANIFEST_URL || url === V2_MANIFEST_URL,
-        ),
-      ).toEqual([V2_MANIFEST_URL]);
-      expect(await catalog.search("widgets")).toMatchObject([
-        { entryId: "widgets", categoryId: "security" },
-      ]);
-      expect(
-        JSON.parse(
-          getPluginMarketplace(db, "pult-community")?.manifestJson ?? "null",
-        ),
-      ).toMatchObject({ schemaVersion: 2 });
-      expect(warnings).toContainEqual(
-        expect.stringContaining("kept the stored v2 catalog"),
-      );
-    });
 
     it("does not fall back to v1 after a v2 server error", async () => {
       const requests: string[] = [];
@@ -466,22 +388,6 @@ describe("plugin catalog service", () => {
         "HTTP 500",
       );
       expect(requests).toEqual([V2_MANIFEST_URL]);
-    });
-
-    it("requests a custom configured v1 URL without a v2 rewrite", async () => {
-      const requests: string[] = [];
-      const catalog = service({
-        marketplaceUrl: CUSTOM_V1_MANIFEST_URL,
-        fetch: async (url) => {
-          requests.push(url);
-          return Response.json(manifest([remoteEntry({ icon: "Zap" })]));
-        },
-      });
-
-      await refreshCuratedMarketplace(catalog, 1_000);
-      expect(requests[0]).toBe(CUSTOM_V1_MANIFEST_URL);
-      expect(requests).toHaveLength(2);
-      expect(await catalog.search("widgets")).toHaveLength(1);
     });
 
     it("projects v2 categories, screenshots, dates, and collections", async () => {

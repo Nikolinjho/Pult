@@ -44,7 +44,7 @@ function createDeferredPromise<T>() {
 
 function parseLink(url: string): ExperimentalComposerThreadLinkTarget | null {
   const match =
-    /^https:\/\/brsbl\.relay\.app\/(?:projects\/(proj_\w+)\/)?threads\/(thr_\w+)\/?$/u.exec(
+    /^https:\/\/brsbl\.relay\.example\.test\/(?:projects\/(proj_\w+)\/)?threads\/(thr_\w+)\/?$/u.exec(
       url,
     );
   return match === null

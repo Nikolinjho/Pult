@@ -91,7 +91,7 @@ export function AddServerScreen() {
         options={{ title: firstRun ? "Connect to a pult server" : "Add server" }}
       />
       <GroupedScreen testID="add-server-screen">
-        <SettingsSection footnote="Pair through a cloud relay: scan or type a pairing code from Pult Settings → Mobile.">
+        <SettingsSection footnote="Pair through a Cloud relay: scan or type a pairing code from Pult Settings → Mobile.">
           <GroupedRow
             title="Connect with cloud relay"
             badge={{ icon: "Globe", symbol: "globe", color: colors.blue }}

@@ -55,7 +55,7 @@ describe("plugin marketplace author links", () => {
     expect(
       screen.getByRole("link", { name: "Pat Lee" }).getAttribute("href"),
     ).toBe(
-      "/plugins?category=security&author=12%3Abb-community%3Agithub%3Apatlee",
+      "/plugins?category=security&author=14%3Apult-community%3Agithub%3Apatlee",
     );
   });
 

@@ -35,13 +35,13 @@ describe("mcpAccessProblem", () => {
     expect(
       problem({
         "x-pult-gate-auth": "oauth",
-        "x-pult-gate-oauth-scope": "openid Pult",
+        "x-pult-gate-oauth-scope": "openid pult",
       }),
     ).toBeNull();
   });
 
   it("refuses an OAuth request without the Pult scope", () => {
-    for (const scope of ["", "openid", "bbx", "pult:all"]) {
+    for (const scope of ["", "openid", "pultx", "pult:all"]) {
       expect(
         problem({ "x-pult-gate-auth": "oauth", "x-pult-gate-oauth-scope": scope }),
       ).toMatchObject({ status: 403 });

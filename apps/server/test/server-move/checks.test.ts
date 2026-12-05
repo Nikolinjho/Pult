@@ -847,7 +847,7 @@ describe("server move checks", () => {
       expect(
         connect.response.items.find((item) => item.id === "offline-machines")
           ?.detail,
-      ).toContain("Cloud relay");
+      ).toContain("cloud relay");
 
       const unavailable = await runServerMoveCheck(
         checkEnvironment(harness, {

@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import { createConnection, migrate, type DbConnection } from "../src/index.js";
 
 const migrationTag = "0169_drop_stale_legacy_plugin_rows";
+const stalePrefix = "bb--";
+const staleGuide = "bb-guide";
+const staleMarketplace = "bb-official";
 
 function migrationWhen(): number {
   const journal = JSON.parse(
@@ -26,47 +29,63 @@ function insertPlugin(db: DbConnection, id: string): void {
        VALUES (?, 'builtin:sample-tool', '1.0.0', '/tmp/plugin', 1, 1)`,
     )
     .run(id);
-}
-
-function insertKv(db: DbConnection, pluginId: string): void {
   db.$client
     .prepare(
       "INSERT INTO plugin_kv (plugin_id, key, value, updated_at) VALUES (?, 'k', 'v', 1)",
     )
-    .run(pluginId);
+    .run(id);
 }
 
-function ids(db: DbConnection, sql: string): string[] {
+function insertMarketplace(db: DbConnection, name: string): void {
+  db.$client
+    .prepare(
+      "INSERT OR IGNORE INTO plugin_marketplaces (name, source_kind, manifest_url, manifest_json, created_at, updated_at) VALUES (?, 'path', '/tmp/catalog', '{}', 1, 1)",
+    )
+    .run(name);
+}
+
+function column(db: DbConnection, sql: string): string[] {
   return db.$client
-    .prepare<[], { id: string }>(sql)
+    .prepare<[], { value: string }>(sql)
     .all()
-    .map((row) => row.id);
+    .map((row) => row.value);
 }
 
 describe(migrationTag, () => {
-  it("удаляет устаревшие строки плагинов с префиксом pult-- и не трогает текущие", () => {
+  it("удаляет устаревшие строки плагинов со старым префиксом и старый каталог, не трогая текущие", () => {
     const db = createConnection(":memory:");
     try {
       migrate(db);
       db.$client
         .prepare("DELETE FROM __drizzle_migrations WHERE created_at >= ?")
         .run(migrationWhen());
-      for (const id of ["pult--sample-tool", "pult-guide", "pult--sample-tool"]) {
+      for (const id of [
+        `${stalePrefix}sample-tool`,
+        staleGuide,
+        "pult--sample-tool",
+      ]) {
         insertPlugin(db, id);
-        insertKv(db, id);
       }
+      insertMarketplace(db, staleMarketplace);
+      insertMarketplace(db, "pult-official");
 
       migrate(db);
 
-      expect(ids(db, "SELECT id FROM plugins ORDER BY id")).toEqual([
-        "pult--sample-tool",
-      ]);
+      expect(column(db, "SELECT id AS value FROM plugins ORDER BY id")).toEqual(
+        ["pult--sample-tool"],
+      );
       expect(
-        ids(db, "SELECT plugin_id AS id FROM plugin_kv ORDER BY plugin_id"),
+        column(
+          db,
+          "SELECT plugin_id AS value FROM plugin_kv ORDER BY plugin_id",
+        ),
       ).toEqual(["pult--sample-tool"]);
-      expect(
-        ids(db, "SELECT name AS id FROM plugin_marketplaces ORDER BY name"),
-      ).not.toContain("bb-official");
+      const marketplaces = column(
+        db,
+        "SELECT name AS value FROM plugin_marketplaces ORDER BY name",
+      );
+      expect(marketplaces).toContain("pult-official");
+      expect(marketplaces).not.toContain(staleMarketplace);
     } finally {
       db.$client.close();
     }
