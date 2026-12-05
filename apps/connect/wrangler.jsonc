@@ -13,6 +13,8 @@
 // Optional var: ASSETLINKS_SHA256_FINGERPRINTS — comma-separated Android
 //         signing-cert fingerprints for /.well-known/assetlinks.json (Pult
 //         mobile app links). Unset until the Android app is signed.
+// Optional var: IOS_APP_ID — <team id>.<bundle id> for
+//         /.well-known/apple-app-site-association. Unset serves no iOS app.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "pult-connect",

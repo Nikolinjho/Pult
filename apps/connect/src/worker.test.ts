@@ -49,11 +49,11 @@ describe("connect sign-in page", () => {
   it("uses the configured app origin for staging", () => {
     expect(
       dashboardSignInUrl(
-        "https://vibecodethis.site",
-        "https://sawyer.vibecodethis.site/",
+        "https://relay-staging.example.test",
+        "https://sawyer.relay-staging.example.test/",
       ),
     ).toBe(
-      "https://vibecodethis.site/dashboard?returnTo=https%3A%2F%2Fsawyer.vibecodethis.site%2F",
+      "https://relay-staging.example.test/dashboard?returnTo=https%3A%2F%2Fsawyer.relay-staging.example.test%2F",
     );
   });
 });
@@ -1475,9 +1475,7 @@ describe("Pult mobile app-link association files", () => {
     const body = (await unknown.json()) as {
       applinks: { details: { appIDs: string[] }[] };
     };
-    expect(body.applinks.details[0]?.appIDs).toEqual([
-      "9QCU24SXK5.dev.pult.mobile",
-    ]);
+    expect(body.applinks.details).toEqual([]);
     expect(captured).toHaveLength(0);
   });
 

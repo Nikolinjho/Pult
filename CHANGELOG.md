@@ -113,7 +113,7 @@ New for early adopters:
 - `bb.sdk.environments.pullRequest`, `markPullRequestReady`, `markPullRequestDraft` and `mergePullRequest`, removed in 0.47.0, work again through the GitHub PR Status plugin, with a build warning that names the replacement. Plugins such as genui and linear that still call them work again.
 - The timeline's `summaryOnly` option is removed. Use `threads.experimental_headState` instead.
 - A plugin's queued message keeps its owner when another plugin's dispatch hook runs first, and finished plugin calls no longer leak memory.
-- The published `bb-app` and `@get-bb/plugin-sdk` packages now declare their MIT license.
+- The published `bb-app` and plugin SDK packages now declare their MIT license.
 
 ### Security
 
@@ -308,7 +308,7 @@ These are on for early adopters. Turn on **Become an early adopter** in Settings
 ### Plugins
 
 - **Git and pull requests as plugins:** the Diff tab, the Info tab's git rows, the changed-files and pull request segments above the composer, and the Commit button now come from the bundled Git and GitHub PR Status plugins, so plugins can replace them.
-- **New surfaces:** `app.slots.experimental_threadRowMetadata` for sidebar row metadata, thread actions with `placement: "header"`, `@get-bb/plugin-sdk/process` for launching host processes the way bb does, `experimental_useCanOpenFileExternally`, file previews at a git revision, Add to chat on `experimental_Diff` and `experimental_SourceCode` inside threads, and retryable host RPCs.
+- **New surfaces:** `app.slots.experimental_threadRowMetadata` for sidebar row metadata, thread actions with `placement: "header"`, `@pult/plugin-sdk/process` for launching host processes the way bb does, `experimental_useCanOpenFileExternally`, file previews at a git revision, Add to chat on `experimental_Diff` and `experimental_SourceCode` inside threads, and retryable host RPCs.
 - **For plugin authors upgrading:** one panel controller (`experimental_useAppPanel()` and `ctx.experimental_panel`) replaces `ctx.openPanel`, `openThreadPanel`, `experimental_openTab` and `openFixedTab`, and header thread actions replace `app.slots.experimental_threadHeaderAction`. The old members keep working, and the plugin build warns with the replacement.
 - Shared diff and syntax-highlighting code loads only for plugins that use it.
 
@@ -430,8 +430,6 @@ A new navigation rail, better thread search, reusable prompts, and more control 
 - **Per-thread notifications:** choose All activity, Needs input only, or Muted. Quieting a parent thread also limits notifications from its children.
 - **Storage & retention (Experimental):** inspect storage across machines, reclaim thread and development files, and opt into automatic archiving or deletion. Disabled by default; automatic cleanup is off until configured.
 
-![The navigation rail beside the new-thread composer](https://getbb.app/changelog/0.46.0/navigation-rail.jpg)
-
 ### Improvements
 
 - **Getting started:** a setup guide helps install and sign into agents, find projects, enable plugins, and connect devices. Existing installs can reopen it from Settings.
@@ -449,7 +447,7 @@ A new navigation rail, better thread search, reusable prompts, and more control 
 
 ### Plugins
 
-- Plugins can add thread-menu actions and customizable row buttons through the same registry as bb. The Plugin Guide is now available on getbb.app, and Agent Annotations has a public marketplace page.
+- Plugins can add thread-menu actions and customizable row buttons through the same registry as bb. The Plugin Guide is now available on the website, and Agent Annotations has a public marketplace page.
 - **For plugin authors upgrading:** the experimental sidebar navigation and header slots and their related hooks and types have been removed, along with the built-in Navigation plugin. Plugins using those APIs need updating for the navigation rail.
 
 ### Thanks
@@ -681,7 +679,7 @@ This release adds Account Pooler for Claude and Codex, push notifications across
 
 - Use `/clear` in an idle thread to reset agent context while keeping the workspace and history.
 - Show, hide, and reorder sidebar destinations. Reorder new-tab Actions too.
-- Browse plugins by category, with screenshots, author pages, and a BB Official collection. The marketplace is also on getbb.app.
+- Browse plugins by category, with screenshots, author pages, and a BB Official collection. The marketplace is also on the website.
 - Manage installed plugins in Settings. Plugin settings now autosave with inline validation.
 - Read missed notifications in the notification center and expand long messages.
 - Expand completed **Thought for** entries to read provider-shared thinking.
@@ -957,7 +955,7 @@ All built-in agent providers now use the provider API. You can use the same API 
 
 This release also adds several experimental APIs for code views, links, and pickers. These APIs can change.
 
-See [the API audit list](https://github.com/get-bb/bb/blob/main/docs/api_to_audit.md) for all new experimental members.
+See `docs/api_to_audit.md` for all new experimental members.
 
 ### Thanks
 
@@ -1048,7 +1046,7 @@ Faster large threads, child threads across projects, and a long list of fixes.
 **Experimental APIs.** These `experimental_` members are new in this release. Their shape will change. Do not build on them yet.
 
 - `navPanel.experimental_fixedTabs` declares ordered, non-closable tabs for a plugin page. The Tasks and Docs plugins use it.
-- `bb.agents.experimental_registerProvider`, `@get-bb/plugin-sdk/provider-bridge`, and `app.slots.experimental_providerIcon` are the infrastructure for agent providers as plugins. Codex, Claude Code, Pi, and ACP now run through this path internally.
+- `bb.agents.experimental_registerProvider`, `@pult/plugin-sdk/provider-bridge`, and `app.slots.experimental_providerIcon` are the infrastructure for agent providers as plugins. Codex, Claude Code, Pi, and ACP now run through this path internally.
 - `bb.host` entries, `bb.hosts.experimental_client`, `experimental_defineHostEntry`, `experimental_retainWorker`, and `experimental_createHostEntryHarness` let a plugin run code on an enrolled host. Keep Awake is the first plugin on this path.
 - `PluginThreadListProps.experimental_Original` and `PluginFileOpenerProps.experimental_Original` give a replacement component bb's own list or preview.
 
@@ -1090,14 +1088,14 @@ The new marketplace format lets anyone publish a collection of plugins from a Gi
 
 ### Community plugins
 
-bb now includes the [BB Community marketplace](https://github.com/get-bb/marketplace). Plugins from this reviewed marketplace appear in the Extensions Page for all bb users.
+bb now includes the BB Community marketplace. Plugins from this reviewed marketplace appear in the Extensions Page for all bb users.
 
 - Ask an agent to submit your plugin. The agent checks it and opens a pull request against the marketplace repository.
 - We review each submission before we add it to the default marketplace.
 
 ### Plugin development
 
-- The plugin SDK types are now on npm in [`@get-bb/plugin-sdk`](https://www.npmjs.com/package/@get-bb/plugin-sdk).
+- The plugin SDK types are now published on npm.
 - A plugin theme can include matching code themes for diffs and file previews.
 
 ### Linux desktop app (Alpha)
@@ -1277,7 +1275,7 @@ A faster web app, a more reliable terminal, steadier model catalogs, and a long 
 The server used to listen on every network interface, which exposed its unauthenticated API to any host that could reach the machine. It now binds `127.0.0.1`. Use `--server-bind-host 0.0.0.0` or `BB_SERVER_BIND_HOST` to opt back in, only behind a trusted network boundary.
 
 - **Action needed before you upgrade** if a browser or an enrolled machine reaches bb at a direct address such as `http://<LAN-IP>:38886` or `http://<machine>.<tailnet>.ts.net:38886`. Move the route first, then upgrade. This release also raises the host daemon protocol, so every enrolled daemon must update itself — and a daemon that lost its route cannot.
-- Move to bb connect, or put bb behind Tailscale Serve, then remove and re-add each machine in Settings → Machines so its installer records the new route. Setup steps: https://github.com/get-bb/bb/blob/main/docs/multiple-devices.md
+- Move to bb connect, or put bb behind Tailscale Serve, then remove and re-add each machine in Settings → Machines so its installer records the new route. Setup steps: `docs/multiple-devices.md`.
 - The desktop app, the `bb` CLI, agents, plugins, and the host daemon on the same machine reach the server over loopback. They need no change.
 
 ### Machines and threads

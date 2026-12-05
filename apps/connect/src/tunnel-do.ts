@@ -40,6 +40,7 @@ export interface Env {
   ACCOUNT_APP_URL?: string;
   CLOUD_DEV?: string;
   ASSETLINKS_SHA256_FINGERPRINTS?: string;
+  IOS_APP_ID?: string;
   WORKER_HELD_RESPONSES?: string;
   PRESENCE_WRITES?: string;
 }

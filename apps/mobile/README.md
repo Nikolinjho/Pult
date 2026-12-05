@@ -32,10 +32,10 @@ app/                     Expo Router routes (thin: each file re-exports a screen
                          PushNotificationsHost, Toaster
   index.tsx              redirects to Add server (no profiles) or the shell
   webview.tsx            the WebView shell (`?profileId=&path=`)
-  connect/index.tsx      pult connect enrollment (QR / code) — also the re-pair
+  connect/index.tsx      cloud relay enrollment (QR / code) — also the re-pair
                          target (`?profileId=`) and the `pult://connect?code=…` link
   settings/              device (This device), appearance, notifications,
-                         servers/index (saved servers), servers/add (pult connect
+                         servers/index (saved servers), servers/add (cloud relay
                          entry + Direct URL form)
   dev/webview-spike.tsx  Phase 0 WebView diagnostics (dev / EXPO_PUBLIC_PULT_E2E=1
                          only: release bundles redirect home)
@@ -74,7 +74,7 @@ src/
     realtime/            WebSocketManager-shaped realtime on RN WebSocket
     sdk/                 createMobileSdk (@pult/sdk/browser + app-surface header),
                          per-profile client registry
-    session/             pult connect desktop-session cookie scheduler
+    session/             cloud relay desktop-session cookie scheduler
     share/               inbound share intent → shell composer seed
     shell/               shell URL and navigation rules, screen state, last-path
                          preferences, share payloads, link resolution, shell
@@ -109,7 +109,7 @@ e2e/subflows/            shared steps (launch-app.yaml: cold start through the
                          `runFlow: ../subflows/<name>.yaml`
 e2e/scripts/             ci-run-flows.sh (the CI flow set against a Release
                          build; see "CI"), connect-stub-control.js (drives the
-                         pult connect stub), pick-simulator.mjs (newest iPhone
+                         cloud relay stub), pick-simulator.mjs (newest iPhone
                          17 Pro/17/16 Pro runtime)
 eas.json                 EAS Build profiles (development / development-device /
                          preview / production); see "Release"
@@ -138,7 +138,7 @@ adb install -r apps/mobile/build-output/pult-dev.apk
 ```
 
 The APK is `apps/mobile/build-output/pult-dev.apk`. It has an orange Pult launcher
-icon, favicon, and splash logo, the name **Pult dev**, and package `app.getbb.mobile.dev`, so it
+icon, favicon, and splash logo, the name **Pult dev**, and package `dev.pult.mobile.dev`, so it
 installs alongside the regular app with separate saved servers and data. It
 embeds the Release JS bundle and runs without Metro, EAS, Firebase, or production
 signing credentials. Pair it with the development server through Add server or
@@ -382,16 +382,16 @@ as the first argument drives a dev client through Metro instead.
 
 ## cloud relay
 
-- Pair through Settings → Mobile → Add mobile device or `pult connect machine-code`. No experiment is required.
+- Pair with a code from a cloud relay plugin on the Pult server.
 - Enrollment (`src/screens/connect`, `src/data/connect`, route `/connect`):
   "Add server" offers "Connect with cloud relay" above the Direct URL form.
   The screen scans the pairing QR (`expo-camera`; payload = the connect
   plugin's `MobilePairingPayload` JSON `{code, serverUrl, apex, expiresAt}`, a
   `pult://connect?code=…&serverUrl=…` link, or a bare code —
   `parseConnectPairingPayload`) or takes the code by hand with an optional
-  server (handle like `bee` or `https://bee.getbb.app`) and an optional
+  server (handle like `bee` or `https://bee.<relay-domain>`) and an optional
   self-hosted apex; the apex defaults to `deriveConnectBaseUrl(serverUrl)`
-  or `https://getbb.app` (`resolveEnrollmentTarget`). `redeemEnrollment`
+  or `https://<relay-domain>` (`resolveEnrollmentTarget`). `redeemEnrollment`
   calls `redeemMachineCredential` (`POST <apex>/api/connect/redeem-machine`)
   with the phone’s device name (for example, `Pixel 9 Pro`). The account
   service stores it on the machine so the dashboard shows a recognizable name.
@@ -408,7 +408,7 @@ as the first argument drives a dev client through Metro instead.
 - Account servers: the machine credential is account-scoped (the apex stores
   it against the user, `apps/web/src/server/api.ts` `redeemMachineCode`; the
   gate checks it against the label's owner), and the desktop-session cookie
-  is a `.getbb.app` cookie carrying the user id and the minting credential, so
+  is a `.<relay-domain>` cookie carrying the user id and the minting credential, so
   one enrollment covers every server the account owns — the same as the desktop app's
   Server menu. After pairing, "Servers on this account"
   (`GET <serverUrl>/api/connect/servers` with the credential,
@@ -445,9 +445,9 @@ as the first argument drives a dev client through Metro instead.
   is a button that opens `/connect?profileId=<id>`, which re-pairs the same
   profile (new credential, same label and place in the list); Settings →
   Servers offers "Sign in again" from the long-press menu for connect
-  profiles and shows a mode pill (`pult connect` / `direct`) plus `@handle`.
+  profiles and shows a mode pill (`connect` / `direct`) plus `@handle`.
   "Remove" only forgets the profile locally: the phone stays listed under
-  Devices in the getbb.app dashboard until removed there (the copy says so).
+  Devices in the the relay dashboard until removed there (the copy says so).
 - Stub for e2e (`tests/integration/mobile-e2e/connect-stub.ts`,
   `pnpm --filter @pult/integration-tests e2e:mobile-connect-stub`): plays the
   apex and the gate on one TLS port (`https://localhost:42998` /
@@ -536,15 +536,15 @@ iOS keeps its existing APNs registration behavior.
   them in Doze; the notifications then stay until cleared. The iOS Simulator
   turns `simctl push` silent payloads into a background fetch, so the task
   only runs from a real APNs delivery on a device.
-- Simulator check without APNs: `xcrun simctl push <udid> app.getbb.mobile
+- Simulator check without APNs: `xcrun simctl push <udid> dev.pult.mobile
 payload.apns` with `{"aps":{"alert":{…}},"body":{"kind":"turn-finished",
 "threadId":"…","projectId":"…","serverUrl":"https://…"}}`
   (expo-notifications reads remote `data` from the `body` key) after the user
   grants permission.
 - Deep links: `pult://<path>` (`pult://threads/<id>`, `pult://settings/servers`,
   `pult://projects/<p>/threads/<t>`, …) and universal / app links
-  `https://<handle>.getbb.app/{threads,projects,settings}/*` (iOS
-  `associatedDomains: applinks:getbb.app, applinks:*.getbb.app`; Android
+  `https://<handle>.<relay-domain>/{threads,projects,settings}/*` (iOS
+  `associatedDomains: applinks:the relay, applinks:*.<relay-domain>`; Android
   `intentFilters` with `autoVerify`). `app/+native-intent.tsx` resolves every
   URL with `src/lib/shell` (`resolveShellIncomingLink` over `src/lib/links`):
   a web link whose origin matches a saved profile switches to that profile
@@ -552,7 +552,7 @@ payload.apns` with `{"aps":{"alert":{…}},"body":{"kind":"turn-finished",
   path; native-only paths (connect, servers, device and notification
   settings) stay native; an unknown server opens Add server prefilled with
   the origin and the follow-up path. Universal links only resolve once
-  `https://<handle>.getbb.app/.well-known/apple-app-site-association` /
+  `https://<handle>.<relay-domain>/.well-known/apple-app-site-association` /
   `assetlinks.json` are served (the connect gate and the apex do, before the
   session gate — `packages/connect-db/src/app-links.ts`) and the app is
   signed with the team id in that file; until then only the `pult://` scheme
@@ -640,11 +640,11 @@ Cold-launch the development client for native verification.
 
 ## Release (EAS)
 
-The app lives in the EAS project `@pult-team/pult-app` (id in
-`app.json` → `extra.eas.projectId`; the Expo slug `pult-app` also names the
-dev-client scheme `exp+pult-app://`). Apple team `9QCU24SXK5`, bundle id
-`app.getbb.mobile`, App Store Connect app `6803559210`. EAS holds the iOS
-credentials (distribution certificate, App Store provisioning profile, APNs
+Pult does not publish this app. To ship it, add your own EAS project id to
+`app.json` → `extra.eas.projectId` (the Expo slug `pult-app` also names the
+dev-client scheme `exp+pult-app://`), your Apple team and App Store Connect app
+ids to `eas.json`, and keep the bundle id `dev.pult.mobile` or change it. EAS
+holds the iOS credentials (distribution certificate, App Store provisioning profile, APNs
 push key); nobody needs a local Xcode signing setup to ship.
 
 - **Log in once**: `pnpm exec eas login` (or `EXPO_TOKEN`). `eas-cli` is a
@@ -694,7 +694,7 @@ push key); nobody needs a local Xcode signing setup to ship.
   (the iOS 27 SDK) for iPhone Duo.
 - Universal links need the signed app's team id in the AASA the connect gate
   serves (`packages/connect-db/src/app-links.ts`) and a physical-device
-  check against `https://<handle>.getbb.app/threads/…`. Android signing
+  check against `https://<handle>.<relay-domain>/threads/…`. Android signing
   (`eas credentials -p android`, FCM V1, `ASSETLINKS_SHA256_FINGERPRINTS`)
   is still open.
 - `eas update` (JS-only fixes over the air) is deferred: `expo-updates` is
@@ -715,7 +715,7 @@ group through the App Store Connect API. Before a build can go to an external
 group, App Store Connect needs all of this:
 
 - **Test Information** (`betaAppLocalizations`): a feedback email, a beta
-  description, and the privacy policy URL <https://getbb.app/privacy>. Per
+  description, and your privacy policy URL. Per
   build, a "What to test" note.
 - **Beta App Review Details** (`betaAppReviewDetail`): contact first name, last
   name, phone, and email. Apple uses these, testers never see them.
@@ -810,19 +810,7 @@ palette, run `pnpm --filter @pult/mobile theme:generate` and commit the result;
   client's floating gear can sit over the header's right icons on larger
   simulators.
 
-Mobile app downloads are always available in Settings → Mobile (`/settings/mobile`).
-**Join iOS TestFlight** opens https://testflight.apple.com/join/T9MayTMb.
-**Download Android APK** downloads directly from the public `get-bb/bb` GitHub
-`android-testing` release's `pult-android.apk` asset. The APK does not pass through
-the pult server or cloud relay. No experiment or Android developer tools are needed.
-Pair either app through Settings → Mobile → **Add mobile device**.
-
-Use `pult settings mobile-app --json` or SDK `system.mobileAppDownloads()` to get
-both public links. Add `--details --json` or call `system.mobileAppReleases()`
-(GET `/api/v1/system/mobile-app-releases`) for Android version/build, size, and
-upload date. The server fetches only public metadata, caches it for five minutes,
-and returns `android: null` if unavailable or inconsistent. Download links remain
-usable during metadata failures. iOS version and release date are shown in TestFlight.
+Pult publishes no mobile builds, so there are no download links.
 Inside the Android app, Settings → Mobile also shows the installed version and
 compares its native build number with the published APK: up to date, update
 available, or newer than the published release. Older apps without build-number

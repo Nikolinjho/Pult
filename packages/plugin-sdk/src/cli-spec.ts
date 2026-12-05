@@ -214,7 +214,7 @@ export interface PluginCliSpec {
   summary: string;
   /** Prose printed under the summary in top-level help. */
   description?: string;
-  /** Runs when the invocation names no command (`pult connect --code …`). */
+  /** Runs when the invocation names no command (`pult relay --code …`). */
   root?: PluginCliCommand;
   /** Commands keyed by invocation path (`"add"`, `"account add"`). */
   commands: Record<string, PluginCliCommand>;

@@ -1,4 +1,4 @@
-appId: app.getbb.mobile
+appId: dev.pult.mobile
 ---
 - openLink: "${LINK}"
 - runFlow:

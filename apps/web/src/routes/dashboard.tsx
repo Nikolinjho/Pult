@@ -247,7 +247,7 @@ function SetupCodePanel({
   }, [code, fetchCode]);
 
   const cli = code
-    ? `npx -p pult-app@latest pult connect --code ${code.code} --server ${code.serverUrl}`
+    ? `pairing code ${code.code} for ${code.serverUrl}`
     : "";
 
   return (

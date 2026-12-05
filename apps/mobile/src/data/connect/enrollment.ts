@@ -33,7 +33,7 @@ export function describeEnrollmentError(error: unknown): EnrollmentFailure {
           code: "invalid_code",
           title: "Code not recognized",
           message:
-            "Check the pairing code and the cloud relay address. Codes come from Pult Settings → Mobile or `pult connect machine-code`.",
+            "Check the pairing code and the cloud relay address. Codes come from the cloud relay plugin on your Pult server.",
         };
       case "expired":
         return {

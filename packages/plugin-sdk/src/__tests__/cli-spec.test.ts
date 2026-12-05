@@ -204,7 +204,7 @@ describe("defineCli errors", () => {
 
   it("suggests a declared near-miss name that is not close by spelling", async () => {
     const cli = defineCli({
-      name: "connect",
+      name: "relay",
       summary: "Remote access",
       commands: {
         shares: cliCommand({
@@ -636,7 +636,7 @@ describe("defineCli parsing", () => {
   it("runs a root command when no command word is given", async () => {
     const pair = vi.fn();
     const cli = defineCli({
-      name: "connect",
+      name: "relay",
       summary: "Remote access",
       description: "Pair from https://relay.example.test",
       root: cliCommand({
@@ -663,7 +663,7 @@ describe("defineCli parsing", () => {
     const bare = await run(cli, []);
     expect(bare.exitCode).toBe(0);
     expect(bare.stdout).toContain("Pair from https://relay.example.test");
-    expect(bare.stdout).toContain("pult connect status");
+    expect(bare.stdout).toContain("pult relay status");
     expect(bare.stdout).toContain("--code <value>");
 
     expect((await run(cli, ["--code", "ABCD"])).stdout).toBe("paired");
@@ -672,7 +672,7 @@ describe("defineCli parsing", () => {
       "unknown command 'bogus'",
     );
     expect(cli.commands).toEqual([
-      { name: "status", summary: "Show status", usage: "pult connect status" },
+      { name: "status", summary: "Show status", usage: "pult relay status" },
     ]);
   });
 });

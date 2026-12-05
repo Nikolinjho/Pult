@@ -30,8 +30,8 @@ describe("connect URL helpers", () => {
     expect(deriveConnectBaseUrl("https://laptop.pult.example:8443")).toBe(
       "https://pult.example:8443",
     );
-    expect(deriveConnectBaseUrl("https://my-box.vibecodethis.site/")).toBe(
-      "https://vibecodethis.site",
+    expect(deriveConnectBaseUrl("https://my-box.relay-staging.example.test/")).toBe(
+      "https://relay-staging.example.test",
     );
     expect(connectPublicProtocol("pult.localhost:42745")).toBe("http:");
     expect(connectPublicProtocol("relay.example.test")).toBe("https:");

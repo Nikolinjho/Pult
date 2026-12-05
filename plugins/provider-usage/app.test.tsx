@@ -460,7 +460,7 @@ describe("provider usage footer disclosure", () => {
       );
       expect(slot.getByText("claude-team@example.com")).toBeTruthy();
       expect(
-        slot.queryByText(/Unexpected token|pult connect|invalid JSON/i),
+        slot.queryByText(/Unexpected token|cloud relay|invalid JSON/i),
       ).toBeNull();
       fireEvent.click(
         slot.getByRole("button", { name: "Reload provider usage" }),
