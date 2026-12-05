@@ -402,6 +402,10 @@
       "type": "registry:ui"
     },
     {
+      "name": "tree-view",
+      "type": "registry:ui"
+    },
+    {
       "name": "truncate-start",
       "type": "registry:ui"
     },
