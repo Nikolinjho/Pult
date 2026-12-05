@@ -72,6 +72,10 @@ export const settingDescriptions = {
     "On macOS, use thinner grayscale text smoothing instead of the system default.",
   "App links":
     "Pult asks before opening links like linear:// in another app. Approvals stay on this device and aren't synced.",
+  "Merge request on thread rows":
+    "Badge under the thread title, matched by the environment's branch.",
+  "Open comments": "Where a click on a review comment leads.",
+  "Refresh interval": "Running pipelines are checked every 30 seconds.",
 } satisfies Record<string, string>;
 
 export function settingDescription(label: string): string {

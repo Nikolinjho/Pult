@@ -253,3 +253,41 @@ describe("readSettingsSearchAnchor", () => {
     ).toBeNull();
   });
 });
+
+describe("настройки MR dashboard в поиске", () => {
+  const mrDashboard = {
+    hasSettingsForm: false,
+    icon: null,
+    id: "pult--mr-dashboard",
+    label: "MR dashboard",
+  };
+  const items = buildSettingsSearchItems({
+    conditions: new Set(),
+    pluginEntries: [mrDashboard],
+    pluginSettings: [],
+    sections: SETTINGS_NAV_SECTIONS,
+  });
+
+  it("находит строки раздела Display по названию и описанию", () => {
+    expect(searchTitles("refresh interval", items)).toContain(
+      "MR dashboard › Refresh interval",
+    );
+    expect(searchTitles("source site", items)).toContain(
+      "MR dashboard › Open comments",
+    );
+    const row = items.find(
+      (item) => item.id === "plugin-setting:pult--mr-dashboard:showOnThreadRows",
+    );
+    expect(row).toMatchObject({
+      anchor: "Merge request on thread rows",
+      to: "/settings/plugins/pult--mr-dashboard",
+    });
+    expect(row?.keywords).toContain(
+      "Badge under the thread title, matched by the environment's branch.",
+    );
+  });
+
+  it("не добавляет эти строки, пока плагин не установлен", () => {
+    expect(searchTitles("open comments")).toEqual([]);
+  });
+});

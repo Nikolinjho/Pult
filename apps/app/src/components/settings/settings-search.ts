@@ -482,6 +482,28 @@ export const SETTINGS_SEARCH_INDEX: Record<
   },
 };
 
+export const BUNDLED_PLUGIN_SETTING_ROWS: Readonly<
+  Record<string, readonly { key: string; label: string; keywords: readonly string[] }[]>
+> = {
+  "pult--mr-dashboard": [
+    {
+      key: "showOnThreadRows",
+      label: "Merge request on thread rows",
+      keywords: ["badge", "MR", "branch", "pipeline"],
+    },
+    {
+      key: "openComments",
+      label: "Open comments",
+      keywords: ["review", "In Pult diff", "On the source site", "discussion"],
+    },
+    {
+      key: "refreshInterval",
+      label: "Refresh interval",
+      keywords: ["sync", "2 minutes", "5 minutes", "15 minutes", "pipelines"],
+    },
+  ],
+};
+
 type SettingsSearchItemIcon =
   | { kind: "section"; name: IconName }
   | { kind: "plugin"; icon: string | null; pluginId: string };
@@ -654,6 +676,20 @@ export function buildSettingsSearchItems(
               ? getSettingsSectionRoutePath(section.experimental_page)
               : to,
           })),
+        ...(BUNDLED_PLUGIN_SETTING_ROWS[plugin.id] ?? []).map((setting) => ({
+          anchor: setting.label,
+          context: plugin.label,
+          icon,
+          id: `plugin-setting:${plugin.id}:${setting.key}`,
+          keywords: [
+            plugin.id,
+            setting.key,
+            settingDescription(setting.label),
+            ...setting.keywords,
+          ],
+          title: setting.label,
+          to,
+        })),
         ...args.pluginSettings
           .filter((setting) => setting.pluginId === plugin.id)
           .map((setting) => ({

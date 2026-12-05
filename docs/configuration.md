@@ -1516,6 +1516,25 @@ Upgrading copies the former Settings → General switch's saved value into
 `showGitChanges` and `showPullRequest`. The Commit button starts off for
 everyone.
 
+### MR dashboard
+
+The Pult Official MR dashboard plugin (`pult--mr-dashboard`) keeps its
+settings on Settings → MR dashboard and in `pult mr`, not in
+`pult plugin config`:
+
+- Sources: a GitLab address and its token, stored by Pult in a 0600 file in
+  the plugin's data directory (`pult mr source add <host> --token-stdin`), or a
+  macOS Keychain generic-password item read on the server's machine
+  (`--keychain-service <service> [--keychain-account <account>]`).
+- Applications: Pult projects whose remote is on a source host appear
+  automatically; `pult mr app add <group/project>` adds others.
+  `pult mr app set <application> --show on|off --watch-default on|off` sets
+  Show in dashboard (default on) and Watch by default (default off).
+- Display: `pult mr display --thread-rows on|off` (default on),
+  `--open-comments pult-diff|source-site` (default `pult-diff`) and
+  `--refresh 2|5|15` minutes (default 2). Running pipelines refresh every 30
+  seconds.
+
 ### Ask User Question plugin
 
 The builtin Ask User Question plugin keeps an unanswered question card open for
