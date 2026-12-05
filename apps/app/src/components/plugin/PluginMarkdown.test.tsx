@@ -160,3 +160,66 @@ describe("plugin SDK Markdown with experimental_message", () => {
     expect(screen.queryByTestId("task-chip")).toBeNull();
   });
 });
+
+describe("Markdown плагина с HTML из комментариев хостинга кода", () => {
+  const BOT_HTML = [
+    "<!-- служебная пометка бота -->",
+    "<table><thead><tr><th>Check</th><th>Result</th></tr></thead>",
+    "<tbody><tr><td>Lint</td><td><b>failed</b><br>line two</td></tr></tbody></table>",
+    "",
+    "<details><summary>Logs</summary>",
+    "",
+    "Hidden <kbd>Ctrl</kbd> H<sub>2</sub>O x<sup>2</sup>",
+    "",
+    "</details>",
+    "",
+    '<p align="right">by <a href="https://bot.example.test/run/1">checkbot</a></p>',
+    "",
+    '<img src="https://files.example.test/shot.png" alt="Shot" onerror="window.__pwned = 1">',
+    "<script>window.__pwned = 2</script>",
+    '<iframe src="https://evil.example.test"></iframe>',
+    '<div style="position:fixed" onclick="window.__pwned = 3">styled</div>',
+    '<a href="javascript:window.__pwned = 4">bad link</a>',
+    "",
+    "[also bad](javascript:alert(1))",
+  ].join("\n");
+
+  it("рисует таблицы, details, kbd, sub и sup как разметку", () => {
+    const view = renderMarkdown({ content: BOT_HTML });
+
+    expect(view.container.querySelector("table th")?.textContent).toBe("Check");
+    expect(view.container.querySelector("td b")?.textContent).toBe("failed");
+    expect(view.container.querySelector("td br")).not.toBeNull();
+    expect(view.container.querySelector("details summary")?.textContent).toBe(
+      "Logs",
+    );
+    expect(view.container.querySelector("kbd")?.textContent).toBe("Ctrl");
+    expect(view.container.querySelector("sub")?.textContent).toBe("2");
+    expect(view.container.querySelector("sup")?.textContent).toBe("2");
+    expect(
+      view.container.querySelector('a[href="https://bot.example.test/run/1"]')
+        ?.textContent,
+    ).toBe("checkbot");
+    expect(
+      view.container.querySelector(
+        'img[src="https://files.example.test/shot.png"]',
+      ),
+    ).not.toBeNull();
+    expect(view.container.textContent).not.toContain("служебная пометка");
+  });
+
+  it("вырезает script, iframe, обработчики событий, style и javascript-ссылки", () => {
+    const view = renderMarkdown({ content: BOT_HTML });
+    const html = view.container.innerHTML;
+
+    expect(view.container.querySelector("script")).toBeNull();
+    expect(view.container.querySelector("iframe")).toBeNull();
+    expect(html).not.toMatch(/\son[a-z]+=/i);
+    expect(html).not.toContain("position:fixed");
+    expect(html).not.toMatch(/href="javascript:/i);
+    expect(screen.getByText("styled")).not.toBeNull();
+    expect(screen.getByText("bad link")).not.toBeNull();
+    expect(screen.getByText("also bad")).not.toBeNull();
+    expect((window as { __pwned?: number }).__pwned).toBeUndefined();
+  });
+});
