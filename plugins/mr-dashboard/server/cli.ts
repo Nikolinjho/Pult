@@ -363,6 +363,50 @@ export function createMrCli(
           });
         },
       }),
+      thread: cliCommand({
+        summary: "Show the merge request of a thread's branch",
+        description:
+          "Matches the thread environment's branch in its application against cached merge requests, as the thread row badge does. Defaults to the current thread.",
+        positionals: [
+          {
+            name: "thread",
+            description: "Thread id (default: the thread running this command)",
+          },
+        ],
+        options: { json: JSON_OPTION },
+        async run(input, context) {
+          return guarded(async () => {
+            const threadId = input.positionals.thread ?? context?.threadId;
+            if (threadId === undefined)
+              throw new PluginCliError(
+                "Pass a thread id, or run this inside a thread.",
+                { code: "mr_missing_thread" },
+              );
+            const found = await service.mergeRequestForThread(threadId);
+            if (input.options.json) return json({ ...found });
+            if (found.environmentId === null)
+              return ok(`Thread ${threadId} has no environment.`);
+            if (found.mergeRequest === null)
+              return ok(
+                `No merge request for the branch of thread ${threadId}. Run \`pult mr sync\` if it was just opened.`,
+              );
+            const applications = new Map(
+              (await service.applications()).map((app) => [app.id, app]),
+            );
+            const watching =
+              found.watch?.watching === true
+                ? `watching${found.watch.threadId === null ? "" : ` for thread ${found.watch.threadId}`}`
+                : "not watched";
+            return ok(
+              [
+                describeRow(found.mergeRequest, applications),
+                `URL: ${found.mergeRequest.webUrl}`,
+                `Watch: ${watching}`,
+              ].join("\n"),
+            );
+          });
+        },
+      }),
       sync: cliCommand({
         summary: "Sync merge requests from every source now",
         options: { json: JSON_OPTION },
