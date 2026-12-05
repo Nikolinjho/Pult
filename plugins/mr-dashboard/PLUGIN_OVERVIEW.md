@@ -6,6 +6,8 @@ See the merge requests of every application you work on in one place: what needs
 - Merge requests grouped by application, with state, pipeline, approvals and unresolved discussions.
 - Merge request details on demand: pipeline jobs, the tail of a job log, approvals and unresolved discussions with file and line.
 - Actions from Pult: retry a job, approve, reply to a discussion and resolve it.
+- Watch a merge request: a new failed pipeline, a comment from someone else, conflicts or a merge wake the agent in its thread with the facts, a log excerpt and links.
+- Type `!` in any composer to attach a merge request with its pipeline, approvals and open discussions.
 - Live updates: a background sync every 2, 5 or 15 minutes, running pipelines every 30 seconds, and views refresh only when something changed.
 
 ## How it works
