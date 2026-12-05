@@ -107,21 +107,22 @@ function ThreadHandoffDialogContent({
   const submit = async () => {
     if (!canSubmit) return;
     setError(null);
+    const request = {
+      sourceThreadId: thread.id,
+      providerId: value.providerId,
+      model: value.model,
+      reasoningLevel: value.reasoningLevel,
+      ...(value.serviceTier === undefined
+        ? {}
+        : { serviceTier: value.serviceTier }),
+      environment:
+        environment === "new-worktree"
+          ? ({ type: "new-worktree" } as const)
+          : ({ type: "source" } as const),
+      input: buildHandoffInstructions(instructions),
+    };
     try {
-      const created = await handoff.mutateAsync({
-        sourceThreadId: thread.id,
-        providerId: value.providerId,
-        model: value.model,
-        reasoningLevel: value.reasoningLevel,
-        ...(value.serviceTier === undefined
-          ? {}
-          : { serviceTier: value.serviceTier }),
-        environment:
-          environment === "new-worktree"
-            ? { type: "new-worktree" }
-            : { type: "source" },
-        input: buildHandoffInstructions(instructions),
-      });
+      const created = await handoff.mutateAsync(request);
       onCreated(created);
     } catch (submitError) {
       setError(

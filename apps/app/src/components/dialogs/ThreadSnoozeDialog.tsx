@@ -82,14 +82,13 @@ function ThreadSnoozeForm({
     }
     onBusyChange(true);
     setError(null);
-    try {
-      await request.snooze(resolved.at);
-      onDone();
-    } catch {
-      setError("Failed to snooze. Try again.");
-    } finally {
-      onBusyChange(false);
-    }
+    const snoozed = await request.snooze(resolved.at).then(
+      () => true,
+      () => false,
+    );
+    onBusyChange(false);
+    if (snoozed) onDone();
+    else setError("Failed to snooze. Try again.");
   };
 
   const visibleError = error ?? (preview.ok ? null : preview.message);
