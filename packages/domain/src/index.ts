@@ -37,6 +37,8 @@ export * from "./plugin-sdk-version.js";
 export * from "./host-path.js";
 export * from "./project-path.js";
 export * from "./project.js";
+export * from "./project-git-settings.js";
+export * from "./git-commit-guard.js";
 export * from "./prompt-attachment-limits.js";
 export * from "./prompt-history.js";
 export * from "./protocol-ids.js";
