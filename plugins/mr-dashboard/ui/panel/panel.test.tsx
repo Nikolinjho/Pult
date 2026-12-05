@@ -1,0 +1,690 @@
+// @vitest-environment jsdom
+
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type {
+  Application,
+  Dashboard,
+  DiscussionDiff,
+  JobTrace,
+  MergeRequestDetail,
+  MergeRequestThreadLink,
+  WatchState,
+} from "../../contract";
+import { mergeRequestFixture } from "../row/fixtures";
+import { MrDashboardPanel } from "./MrDashboardPanel";
+
+const host = vi.hoisted(() => ({
+  queries: {} as Record<string, (input: unknown) => unknown>,
+  queryInputs: [] as { method: string; input: unknown }[],
+  keyed: {} as Record<string, Record<string, unknown>>,
+  mutations: {} as Record<string, ReturnType<typeof vi.fn>>,
+  navigate: {
+    toPluginPanel: vi.fn(),
+    toThread: vi.fn(),
+    openUrl: vi.fn(() => true),
+    experimental_openFilePreview: vi.fn(() => true),
+  },
+  preference: [] as string[],
+  revision: 4,
+  setPreference: vi.fn(async (_input: unknown) => ({})),
+  toasts: [] as string[],
+}));
+
+vi.mock("@pult/plugin-sdk/app", () => ({
+  experimental_useRpcQuery: ({
+    method,
+    input,
+    enabled,
+  }: {
+    method: string;
+    input: unknown;
+    enabled?: boolean;
+  }) => {
+    host.queryInputs.push({ method, input });
+    const read = host.queries[method];
+    return {
+      data: enabled === false || read === undefined ? undefined : read(input),
+      error: null,
+      isLoading: false,
+      refetch: async () => {},
+    };
+  },
+  experimental_useRpcKeyedQuery: ({
+    method,
+    keys,
+  }: {
+    method: string;
+    keys: readonly string[];
+  }) => {
+    const rows = host.keyed[method] ?? {};
+    return {
+      data: Object.fromEntries(
+        keys.flatMap((key) => (key in rows ? [[key, rows[key]]] : [])),
+      ),
+      error: null,
+      isLoading: false,
+    };
+  },
+  experimental_useRpcMutation: ({ method }: { method: string }) => {
+    host.mutations[method] ??= vi.fn(async () => ({}));
+    return { mutate: host.mutations[method], isPending: false };
+  },
+  useBbNavigate: () => host.navigate,
+  experimental_useUiPreference: () => host.preference,
+  useSdk: () => ({
+    system: {
+      uiPreferences: {
+        list: async () => ({
+          preferences: {
+            "pluginPanels.collapsedGroups": {
+              revision: host.revision,
+              value: host.preference,
+            },
+          },
+        }),
+        set: host.setPreference,
+      },
+    },
+  }),
+  experimental_Icon: ({ name }: { name: string }) => <svg data-icon={name} />,
+  Markdown: ({ content }: { content: string }) => <div>{content}</div>,
+  experimental_Diff: ({
+    patch,
+    experimental_lineComments: comments,
+  }: {
+    patch: string;
+    experimental_lineComments?: {
+      anchors: { id: string; line: number }[];
+      render: (anchor: { id: string; line: number }) => ReactNode;
+    };
+  }) => (
+    <div data-testid="diff" data-patch={patch}>
+      {comments?.anchors.map((anchor) => (
+        <div key={anchor.id} data-testid="anchor" data-line={anchor.line}>
+          {comments.render(anchor)}
+        </div>
+      ))}
+    </div>
+  ),
+}));
+
+vi.mock("sonner", () => ({
+  toast: Object.assign(
+    (message: string) => {
+      host.toasts.push(message);
+    },
+    {
+      success: (message: string) => {
+        host.toasts.push(message);
+      },
+      error: (message: string) => {
+        host.toasts.push(`error: ${message}`);
+      },
+    },
+  ),
+}));
+
+const STOREFRONT: Application = {
+  id: "src_a:shop/storefront",
+  sourceId: "src_a",
+  projectPath: "shop/storefront",
+  name: "Storefront",
+  projectId: "proj_store",
+  origin: "project",
+  showInDashboard: true,
+  watchByDefault: false,
+};
+const API: Application = {
+  ...STOREFRONT,
+  id: "src_a:backend/api",
+  projectPath: "backend/api",
+  name: "API",
+  projectId: "proj_api",
+};
+
+const PAYMENT = mergeRequestFixture({
+  pipeline: {
+    id: 900,
+    status: "failed",
+    webUrl: "https://gitlab.example.com/shop/storefront/-/pipelines/900",
+  },
+  approvals: { given: 1, required: 2 },
+  unresolvedDiscussions: 2,
+  attention: ["pipeline_failed", "unresolved_discussions"],
+});
+const SEARCH = mergeRequestFixture({
+  key: "src_a:shop/storefront!490",
+  iid: 490,
+  title: "Search: highlight matched words",
+  sourceBranch: "feat/search-highlight",
+  author: { username: "dev-c", name: "Dev C" },
+  relations: ["review"],
+  attention: ["review_requested"],
+  approvals: { given: 0, required: 2 },
+});
+const CATALOG = mergeRequestFixture({
+  key: "src_a:backend/api!479",
+  applicationId: API.id,
+  projectPath: "backend/api",
+  iid: 479,
+  title: "Catalog: cache category tree",
+  state: "draft",
+  pipeline: {
+    id: 902,
+    status: "running",
+    webUrl: "https://gitlab.example.com/backend/api/-/pipelines/902",
+  },
+});
+const SDK_BUMP = mergeRequestFixture({
+  key: "src_a:shop/partner-dashboard!470",
+  applicationId: null,
+  projectPath: "shop/partner-dashboard",
+  iid: 470,
+  title: "Bump analytics SDK",
+  relations: ["assigned"],
+});
+
+const DISCUSSIONS: MergeRequestDetail["discussions"] = [
+  {
+    id: "disc-1",
+    noteId: 31,
+    author: { username: "dev-b", name: "Reviewer B" },
+    body: "Why 3 retries? Make it configurable.",
+    createdAt: "2026-12-01T11:40:00.000Z",
+    noteWebUrl: `${PAYMENT.webUrl}#note_31`,
+    notesCount: 1,
+    position: { path: "src/payment/retry.ts", line: 14 },
+  },
+  {
+    id: "disc-2",
+    noteId: 32,
+    author: { username: "dev-c", name: "Reviewer C" },
+    body: "Missing test for the timeout case.",
+    createdAt: "2026-12-01T11:50:00.000Z",
+    noteWebUrl: `${PAYMENT.webUrl}#note_32`,
+    notesCount: 2,
+    position: { path: "src/payment/retry.spec.ts", line: 31 },
+  },
+];
+
+function detailOf(mergeRequest: typeof PAYMENT): MergeRequestDetail {
+  return {
+    mergeRequest,
+    jobs: [
+      {
+        id: 7001,
+        name: "build",
+        stage: "build",
+        status: "success",
+        durationSeconds: 72,
+        webUrl: "https://gitlab.example.com/jobs/7001",
+        allowFailure: false,
+      },
+      {
+        id: 7002,
+        name: "unit",
+        stage: "test",
+        status: "failed",
+        durationSeconds: 220,
+        webUrl: "https://gitlab.example.com/jobs/7002",
+        allowFailure: false,
+      },
+    ],
+    approvals: {
+      given: mergeRequest.approvals.given,
+      required: mergeRequest.approvals.required,
+      approvedBy: [{ username: "dev-b", name: "Reviewer B" }],
+      approvedByMe: false,
+    },
+    discussions: mergeRequest.key === PAYMENT.key ? DISCUSSIONS : [],
+  };
+}
+
+const PATCH = [
+  "diff --git a/src/payment/retry.ts b/src/payment/retry.ts",
+  "--- a/src/payment/retry.ts",
+  "+++ b/src/payment/retry.ts",
+  "@@ -11,4 +11,5 @@",
+  " export async function retryPayment(charge) {",
+  "   const attempts = 3",
+  "+  const delay = 200",
+  "   for (let i = 0; i < attempts; i++) {",
+  "     try { return await charge() }",
+  "",
+].join("\n");
+
+let display: "pult-diff" | "source-site";
+let diff: DiscussionDiff;
+let links: Record<string, MergeRequestThreadLink>;
+
+function dashboard(relation: string): Dashboard {
+  const all = [PAYMENT, SEARCH, CATALOG, SDK_BUMP];
+  return {
+    mergeRequests: all.filter((mr) =>
+      relation === "all"
+        ? true
+        : relation === "review"
+          ? mr.relations.includes("review")
+          : relation === "mine"
+            ? mr.relations.includes("authored")
+            : mr.relations.includes("assigned"),
+    ),
+    applications: [STOREFRONT, API],
+    needsMeCount: 2,
+    lastSyncedAt: "2026-12-01T11:58:00.000Z",
+    syncing: false,
+    sourceErrors: [],
+    hasSources: true,
+  };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-01T12:00:00.000Z"));
+  display = "pult-diff";
+  diff = { outcome: "available", path: "src/payment/retry.ts", patch: PATCH };
+  links = {
+    [PAYMENT.key]: {
+      projectId: "proj_store",
+      thread: {
+        threadId: "thr_payment",
+        title: "Payment retry",
+        environmentId: "env_payment",
+      },
+    },
+    [SEARCH.key]: { projectId: "proj_store", thread: null },
+  };
+  host.queries = {
+    dashboard: (input) => dashboard((input as { relation: string }).relation),
+    settings: () => ({
+      sources: [],
+      applications: [STOREFRONT, API],
+      display: {
+        showOnThreadRows: true,
+        openComments: display,
+        refreshIntervalMinutes: 2,
+      },
+    }),
+    mergeRequest: (input) => {
+      const key = (input as { key: string }).key;
+      const found = [PAYMENT, SEARCH, CATALOG, SDK_BUMP].find(
+        (mr) => mr.key === key,
+      );
+      return found === undefined ? undefined : detailOf(found);
+    },
+    discussionDiff: () => diff,
+    jobTrace: (): JobTrace => ({
+      job: detailOf(PAYMENT).jobs[1]!,
+      tail: "$ npm test\n ok 1 charges once\n ✕ times out after 3 attempts\nERROR: Job failed\n",
+      truncated: true,
+      failedLines: [2, 3],
+    }),
+  };
+  host.keyed = {
+    watchStates: {
+      [PAYMENT.key]: {
+        watching: true,
+        threadId: "thr_payment",
+        updatedAt: null,
+      } satisfies WatchState,
+      [SEARCH.key]: {
+        watching: false,
+        threadId: null,
+        updatedAt: null,
+      } satisfies WatchState,
+    },
+    get mergeRequestThreads() {
+      return links;
+    },
+  };
+  host.mutations = {};
+  host.queryInputs = [];
+  host.preference = [];
+  host.toasts = [];
+  Element.prototype.scrollIntoView = vi.fn();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.clearAllMocks();
+});
+
+function lastSubPath(): string {
+  const calls = host.navigate.toPluginPanel.mock.calls;
+  const last = calls.at(-1) as unknown as
+    | [string, { subPath: string; replace: boolean }]
+    | undefined;
+  return last?.[1].subPath ?? "";
+}
+
+describe("панель MR dashboard: список", () => {
+  it("группирует по приложениям, кладёт чужие в Other и рисует чипы", () => {
+    render(<MrDashboardPanel subPath="" />);
+    const sections = screen.getAllByRole("region");
+    expect(
+      sections.map((section) => section.getAttribute("aria-label")),
+    ).toEqual(["Storefront", "API", "Other"]);
+    const storefront = within(sections[0]!);
+    expect(storefront.getByLabelText("2 need you")).toBeTruthy();
+    const payment = storefront
+      .getByText("Payment: retry failed charges")
+      .closest("[role=listitem]") as HTMLElement;
+    expect(within(payment).getByText("Pipeline failed")).toBeTruthy();
+    expect(within(payment).getByText("✓ 1/2")).toBeTruthy();
+    expect(within(payment).getByText("2 unresolved ›")).toBeTruthy();
+    expect(within(payment).getByText("Watching")).toBeTruthy();
+    expect(within(payment).getByText("2h")).toBeTruthy();
+    const search = storefront
+      .getByText("Search: highlight matched words")
+      .closest("[role=listitem]") as HTMLElement;
+    expect(search.textContent).toContain("by Dev C");
+    expect(search.textContent).toContain("review requested");
+    const catalog = within(sections[1]!)
+      .getByText("Catalog: cache category tree")
+      .closest("[role=listitem]") as HTMLElement;
+    expect(within(catalog).getByText("Draft")).toBeTruthy();
+    expect(within(catalog).getByText("Running")).toBeTruthy();
+  });
+
+  it("фильтр меняет отношение в запросе", () => {
+    render(<MrDashboardPanel subPath="" />);
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "To review" }));
+    expect(screen.queryByText("Payment: retry failed charges")).toBeNull();
+    expect(screen.getByText("Search: highlight matched words")).toBeTruthy();
+    expect(
+      host.queryInputs.some(
+        (entry) =>
+          entry.method === "dashboard" &&
+          (entry.input as { relation: string }).relation === "review",
+      ),
+    ).toBe(true);
+  });
+
+  it("свёрнутая группа из настроек скрывает строки, клик пишет настройку с ревизией", async () => {
+    host.preference = ["pult--mr-dashboard/src_a:backend/api"];
+    render(<MrDashboardPanel subPath="" />);
+    expect(screen.queryByText("Catalog: cache category tree")).toBeNull();
+    const header = screen.getByRole("button", { name: /^Storefront/ });
+    expect(header.getAttribute("aria-expanded")).toBe("true");
+    await act(async () => {
+      fireEvent.click(header);
+    });
+    expect(screen.queryByText("Payment: retry failed charges")).toBeNull();
+    expect(host.setPreference).toHaveBeenCalledWith({
+      key: "pluginPanels.collapsedGroups",
+      expectedRevision: 4,
+      value: [
+        "pult--mr-dashboard/src_a:backend/api",
+        "pult--mr-dashboard/src_a:shop/storefront",
+      ],
+    });
+  });
+
+  it("ссылка mr/<key> выбирает MR и разворачивает его группу", async () => {
+    host.preference = ["pult--mr-dashboard/src_a:backend/api"];
+    await act(async () => {
+      render(<MrDashboardPanel subPath={`mr/${CATALOG.key}`} />);
+    });
+    const aside = screen.getByRole("complementary", {
+      name: "Merge request details",
+    });
+    expect(
+      within(aside).getByRole("heading", {
+        name: "Catalog: cache category tree",
+      }),
+    ).toBeTruthy();
+    expect(host.setPreference).toHaveBeenCalledWith(
+      expect.objectContaining({ value: [] }),
+    );
+    expect(screen.getAllByText("Catalog: cache category tree")).toHaveLength(2);
+  });
+
+  it("клик по строке и чипу unresolved ведут в детали и к первому обсуждению", () => {
+    render(<MrDashboardPanel subPath="" />);
+    fireEvent.click(screen.getByText("Search: highlight matched words"));
+    expect(lastSubPath()).toBe(`mr/${SEARCH.key}`);
+    fireEvent.click(
+      screen.getByRole("button", { name: "2 unresolved discussions" }),
+    );
+    expect(lastSubPath()).toBe(`discussion/first/${PAYMENT.key}`);
+  });
+});
+
+describe("панель MR dashboard: детали", () => {
+  it("с тредом на ветке показывает Open thread, задания, одобрения и обсуждения", () => {
+    render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
+    const aside = within(
+      screen.getByRole("complementary", { name: "Merge request details" }),
+    );
+    fireEvent.click(aside.getByRole("button", { name: "Open thread" }));
+    expect(host.navigate.toThread).toHaveBeenCalledWith("thr_payment");
+    expect(aside.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(aside.getByText("Reviewer B", { selector: "span" })).toBeTruthy();
+    fireEvent.click(aside.getByText("unit"));
+    expect(lastSubPath()).toBe(`job/7002/${PAYMENT.key}`);
+    fireEvent.click(aside.getByText("src/payment/retry.ts:14"));
+    expect(lastSubPath()).toBe(`discussion/disc-1/${PAYMENT.key}`);
+    expect(host.navigate.openUrl).not.toHaveBeenCalled();
+  });
+
+  it("при настройке On the source site открывает ссылку на заметку", () => {
+    display = "source-site";
+    render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
+    fireEvent.click(screen.getByText("src/payment/retry.ts:14"));
+    expect(host.navigate.openUrl).toHaveBeenCalledWith(
+      `${PAYMENT.webUrl}#note_31`,
+    );
+  });
+
+  it("без треда на ветке обсуждение открывается на сайте", () => {
+    links[PAYMENT.key] = { projectId: "proj_store", thread: null };
+    render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
+    fireEvent.click(screen.getByText("src/payment/retry.ts:14"));
+    expect(host.navigate.openUrl).toHaveBeenCalledWith(
+      `${PAYMENT.webUrl}#note_31`,
+    );
+  });
+
+  it("на ревью предлагает Review with agent и Approve", async () => {
+    host.mutations.askAgent = vi.fn(async () => ({
+      threadId: "thr_new",
+      started: true,
+      sent: true,
+    }));
+    render(<MrDashboardPanel subPath={`mr/${SEARCH.key}`} />);
+    expect(screen.getByRole("button", { name: "Approve" })).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Review with agent" }),
+      );
+    });
+    expect(host.mutations.askAgent).toHaveBeenCalledWith({
+      key: SEARCH.key,
+      threadId: null,
+      request: { kind: "start" },
+    });
+    expect(host.navigate.toThread).toHaveBeenCalledWith("thr_new");
+  });
+
+  it("переключатель Watch передаёт тред, найденный на ветке", () => {
+    links[SEARCH.key] = {
+      projectId: "proj_store",
+      thread: { threadId: "thr_s", title: "Search", environmentId: "env_s" },
+    };
+    render(<MrDashboardPanel subPath={`mr/${SEARCH.key}`} />);
+    fireEvent.click(screen.getByRole("switch"));
+    expect(host.mutations.setWatch).toHaveBeenCalledWith({
+      key: SEARCH.key,
+      watching: true,
+      threadId: "thr_s",
+    });
+  });
+});
+
+describe("переход к обсуждению в диффе", () => {
+  it("рисует обсуждение под строкой диффа окружения и листает Prev/Next", () => {
+    render(<MrDashboardPanel subPath={`discussion/disc-1/${PAYMENT.key}`} />);
+    const anchor = screen.getByTestId("anchor");
+    expect(anchor.getAttribute("data-line")).toBe("14");
+    expect(
+      within(anchor).getByText("Why 3 retries? Make it configurable."),
+    ).toBeTruthy();
+    expect(screen.getByText("comment 1 of 2")).toBeTruthy();
+    expect(
+      host.queryInputs.find((entry) => entry.method === "discussionDiff")
+        ?.input,
+    ).toEqual({
+      key: PAYMENT.key,
+      environmentId: "env_payment",
+      path: "src/payment/retry.ts",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Next ›" }));
+    expect(lastSubPath()).toBe(`discussion/disc-2/${PAYMENT.key}`);
+    fireEvent.click(screen.getByRole("button", { name: "‹ Prev" }));
+    expect(lastSubPath()).toBe(`discussion/disc-2/${PAYMENT.key}`);
+    fireEvent.click(screen.getByRole("button", { name: "Open on site ↗" }));
+    expect(host.navigate.openUrl).toHaveBeenCalledWith(
+      `${PAYMENT.webUrl}#note_31`,
+    );
+  });
+
+  it("Fix with agent отправляет обсуждение в тред, Resolve ведёт к следующему", async () => {
+    host.mutations.askAgent = vi.fn(async () => ({
+      threadId: "thr_payment",
+      started: false,
+      sent: true,
+    }));
+    render(<MrDashboardPanel subPath={`discussion/disc-1/${PAYMENT.key}`} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Fix with agent" }));
+    });
+    expect(host.mutations.askAgent).toHaveBeenCalledWith({
+      key: PAYMENT.key,
+      threadId: "thr_payment",
+      request: { kind: "discussion", discussionId: "disc-1" },
+    });
+    expect(host.toasts).toContain("Sent to the thread's agent");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
+    });
+    expect(host.mutations.resolveDiscussion).toHaveBeenCalledWith({
+      key: PAYMENT.key,
+      discussionId: "disc-1",
+      resolved: true,
+    });
+    expect(lastSubPath()).toBe(`discussion/disc-2/${PAYMENT.key}`);
+  });
+
+  it("ответ уходит в обсуждение, пустой ответ не отправляется", async () => {
+    render(<MrDashboardPanel subPath={`discussion/disc-1/${PAYMENT.key}`} />);
+    const reply = screen.getByRole("button", { name: "Reply" });
+    expect((reply as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Reply"), {
+      target: { value: "Moved to config." },
+    });
+    await act(async () => {
+      fireEvent.click(reply);
+    });
+    expect(host.mutations.replyToDiscussion).toHaveBeenCalledWith({
+      key: PAYMENT.key,
+      discussionId: "disc-1",
+      body: "Moved to config.",
+    });
+  });
+
+  it("строка вне изменений: показывает файл целиком по ссылке и сам комментарий", () => {
+    diff = {
+      outcome: "available",
+      path: "src/payment/retry.ts",
+      patch: PATCH.replace("@@ -11,4 +11,5 @@", "@@ -1,4 +1,5 @@"),
+    };
+    render(<MrDashboardPanel subPath={`discussion/disc-1/${PAYMENT.key}`} />);
+    expect(
+      screen.getByText(
+        "Line 14 is outside the changed lines in the thread's environment.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByTestId("anchor")).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open file at line 14" }),
+    );
+    expect(host.navigate.experimental_openFilePreview).toHaveBeenCalledWith({
+      target: {
+        kind: "workspace",
+        environmentId: "env_payment",
+        path: "src/payment/retry.ts",
+      },
+      location: { kind: "line", line: 14, column: null },
+    });
+    expect(
+      screen.getByText("Why 3 retries? Make it configurable."),
+    ).toBeTruthy();
+  });
+
+  it("first разрешается в первое обсуждение заменой адреса", () => {
+    render(<MrDashboardPanel subPath={`discussion/first/${PAYMENT.key}`} />);
+    expect(host.navigate.toPluginPanel).toHaveBeenCalledWith("mr-dashboard", {
+      subPath: `discussion/disc-1/${PAYMENT.key}`,
+      replace: true,
+    });
+  });
+
+  it("first при настройке On the source site открывает заметку и возвращает к деталям", () => {
+    display = "source-site";
+    render(<MrDashboardPanel subPath={`discussion/first/${PAYMENT.key}`} />);
+    expect(host.navigate.openUrl).toHaveBeenCalledWith(
+      `${PAYMENT.webUrl}#note_31`,
+    );
+    expect(host.navigate.toPluginPanel).toHaveBeenCalledWith("mr-dashboard", {
+      subPath: `mr/${PAYMENT.key}`,
+      replace: true,
+    });
+  });
+});
+
+describe("лог задания", () => {
+  it("подсвечивает строки ошибок и сообщает об обрезанном начале", () => {
+    render(<MrDashboardPanel subPath={`job/7002/${PAYMENT.key}`} />);
+    expect(screen.getByText("unit · failed after 3m 40s")).toBeTruthy();
+    expect(screen.getByText("… earlier output omitted")).toBeTruthy();
+    const failed = screen.getByText("✕ times out after 3 attempts");
+    expect(failed.className).toContain("text-destructive-text");
+    expect(
+      screen.getByText("ok 1 charges once", { exact: false }).className,
+    ).not.toContain("text-destructive-text");
+  });
+
+  it("Retry открывает лог нового задания, Ask agent to fix отправляет задание", async () => {
+    host.mutations.retryJob = vi.fn(async () => ({
+      job: { ...detailOf(PAYMENT).jobs[1]!, id: 7010, status: "pending" },
+    }));
+    host.mutations.askAgent = vi.fn(async () => ({
+      threadId: "thr_payment",
+      started: false,
+      sent: true,
+    }));
+    render(<MrDashboardPanel subPath={`job/7002/${PAYMENT.key}`} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    });
+    expect(lastSubPath()).toBe(`job/7010/${PAYMENT.key}`);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Ask agent to fix" }));
+    });
+    expect(host.mutations.askAgent).toHaveBeenCalledWith({
+      key: PAYMENT.key,
+      threadId: null,
+      request: { kind: "job", jobId: 7002 },
+    });
+  });
+});
