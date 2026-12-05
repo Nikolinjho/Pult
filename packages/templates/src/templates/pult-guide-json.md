@@ -77,7 +77,10 @@ the most-parsed commands ends with the same shape.
     {total}
 
   pult thread search <query> --json
-    {active: {total, totalCapped, results}, archived: {total, totalCapped, results}}    (total counts matching threads up to 100; totalCapped is true when more match)
+    {active: {total, totalCapped, results}, archived: {total, totalCapped, results}}    (total counts matching threads up to 100; totalCapped is true when more match); with --semantic: {semantic: {kind, serviceName | message}, results: [{thread, sourceKind, sourceSeq, messageAt, snippet: {text, highlightRanges}, score, semanticScore, keywordMatch}], stats: {scannedChunks, scanCapped, durationMs}}
+
+  pult thread search-index --json
+    {semantic: {kind, serviceName | message}, lastError, lastIndexedAt, totalMessages, indexedMessages, projects: [{projectId, totalMessages, indexedMessages}]}
 
   pult prompt-history list --json
     {entries: [{id, createdAt, input, projectId, threadId, scope}], nextCursor: string | null}

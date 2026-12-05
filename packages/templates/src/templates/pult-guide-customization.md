@@ -108,7 +108,7 @@ Settings stored server-side apply to every window and survive restarts.
 
 pult settings show
 pult settings ai-services
-pult settings ai-services set <thread-title|commit-message|voice> <automatic|off|service-id> [--plugin <plugin-id>]
+pult settings ai-services set <thread-title|commit-message|voice|history-search> <automatic|off|service-id> [--plugin <plugin-id>]
 pult settings ai-services test <thread-title|commit-message>
 pult settings general <key> <value>
 pult settings replay-onboarding
@@ -531,6 +531,11 @@ Git-ignored paths and skips binary files and files larger than 2 MiB.
 and `sdk.files.remove({ recursive: true, ... })` first stop processes whose
 working directory is inside the directory, including dev servers in nested
 checkouts (macOS and Linux only).
+
+History search (⌘K → Search history, `pult thread search --semantic`) uses
+the History search service chosen with
+`pult settings ai-services set history-search <automatic|off|service-id>`.
+Only services that embed text are offered; `off` stops background indexing.
 
 Voice transcription uses the Voice input service chosen with
 `pult settings ai-services set voice <automatic|off|service-id>`. Pult accepts

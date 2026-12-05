@@ -38,6 +38,24 @@ Listing:
 
   pult thread search <query> [--limit <1-50>]
                                              Search threads and messages
+    --semantic                             Also search by meaning (history search)
+    --project <id>                         With --semantic: only this project (repeatable)
+    --agent <provider>                     With --semantic: only this agent provider (repeatable)
+    --since <when>                         With --semantic: since 30m, 12h, 7d, 2w, or 2026-11-01
+    --no-archived                          With --semantic: leave out archived threads
+  pult thread search-index                   Show how much history the index covers
+
+  `--semantic` finds threads whose messages mean the same thing even when the
+  words differ ("where did we fix the pinned header" finds "the topbar got
+  stuck"). It ranks one result per thread by a 0-100% match that mixes meaning
+  (75%) with keyword hits (25%) and names the message to open (sourceSeq).
+  It needs an embedding service in Settings → AI services → History search
+  (`pult settings ai-services set history-search <value>`); without one it
+  prints keyword matches and says why. Pult indexes user and assistant
+  messages in the background, newest edits included; tool output is not
+  indexed. `search-index` shows progress per project
+  (SDK: `threads.experimental_semanticSearch(...)`,
+  `threads.experimental_semanticIndexStatus()`).
   pult thread history <id>                   List prompt history
 
   pult thread count                          Count threads without listing them
