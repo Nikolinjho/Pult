@@ -11,6 +11,7 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
+  ActivityEntry,
   Application,
   Dashboard,
   DiscussionDiff,
@@ -937,5 +938,171 @@ describe("лог задания", () => {
       threadId: null,
       request: { kind: "job", jobId: 7002 },
     });
+  });
+});
+
+describe("панель MR dashboard: активность", () => {
+  const ACTIVITY: ActivityEntry[] = [
+    {
+      type: "event",
+      id: "note_40",
+      createdAt: "2026-12-01T08:00:00.000Z",
+      kind: "commits",
+      author: { username: "dev-a", name: "Dev A" },
+      text: "added 2 commits",
+      commits: [
+        { sha: "a1b2c3d4", title: "Retry declined charges" },
+        { sha: "0f9e8d7c", title: "Cap retries at three" },
+      ],
+      noteWebUrl: `${PAYMENT.webUrl}#note_40`,
+    },
+    {
+      type: "comment",
+      id: "disc-1",
+      createdAt: "2026-12-01T09:00:00.000Z",
+      note: {
+        id: 31,
+        author: { username: "dev-b", name: "Reviewer B" },
+        body: "Why three retries here?",
+        createdAt: "2026-12-01T09:00:00.000Z",
+        noteWebUrl: `${PAYMENT.webUrl}#note_31`,
+      },
+      replies: [
+        {
+          id: 33,
+          author: { username: "dev-a", name: "Dev A" },
+          body: "The processor allows three.",
+          createdAt: "2026-12-01T09:05:00.000Z",
+          noteWebUrl: `${PAYMENT.webUrl}#note_33`,
+        },
+      ],
+      repliesCount: 1,
+      resolvable: true,
+      resolved: false,
+      position: { path: "src/payment/retry.ts", line: 14 },
+    },
+    {
+      type: "comment",
+      id: "disc-old",
+      createdAt: "2026-12-01T10:00:00.000Z",
+      note: {
+        id: 50,
+        author: { username: "dev-c", name: "Dev C" },
+        body: "Rename this helper",
+        createdAt: "2026-12-01T10:00:00.000Z",
+        noteWebUrl: `${PAYMENT.webUrl}#note_50`,
+      },
+      replies: [],
+      repliesCount: 0,
+      resolvable: true,
+      resolved: true,
+      position: { path: "src/payment/helpers.ts", line: 3 },
+    },
+    {
+      type: "event",
+      id: "note_60",
+      createdAt: "2026-12-01T11:00:00.000Z",
+      kind: "approved",
+      author: { username: "dev-b", name: "Reviewer B" },
+      text: "approved this merge request",
+      commits: [],
+      noteWebUrl: `${PAYMENT.webUrl}#note_60`,
+    },
+  ];
+
+  beforeEach(() => {
+    host.queries.activity = (input) => {
+      expect(input).toEqual({ key: PAYMENT.key, filter: "all" });
+      return { entries: ACTIVITY, complete: true };
+    };
+  });
+
+  function activityList() {
+    return within(screen.getByRole("list", { name: "Activity entries" }));
+  }
+
+  function entryTexts(): string[] {
+    return [
+      ...screen.getByRole("list", { name: "Activity entries" }).children,
+    ].map((item) => item.textContent ?? "");
+  }
+
+  it("показывает события и комментарии по времени, ответы свёрнуты", () => {
+    render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
+    const list = activityList();
+    expect(entryTexts()).toEqual([
+      expect.stringMatching(/^Dev A added 2 commits/),
+      expect.stringMatching(/^Reviewer Bsrc\/payment\/retry\.ts:14Unresolved/),
+      expect.stringMatching(/^Dev Csrc\/payment\/helpers\.ts:3Resolved/),
+      expect.stringMatching(/^Reviewer B approved this merge request/),
+    ]);
+    expect(list.getByText("a1b2c3d4")).toBeTruthy();
+    expect(list.getByText("Unresolved")).toBeTruthy();
+    expect(list.getByText("Resolved")).toBeTruthy();
+    expect(list.queryByText("The processor allows three.")).toBeNull();
+    fireEvent.click(list.getByRole("button", { name: "1 reply" }));
+    expect(list.getByText("The processor allows three.")).toBeTruthy();
+  });
+
+  it("открытый комментарий к диффу ведёт в дифф, решённый — на сайт", () => {
+    render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
+    fireEvent.click(activityList().getByText("Why three retries here?"));
+    expect(lastSubPath()).toBe(`discussion/disc-1/${PAYMENT.key}`);
+    fireEvent.click(activityList().getByText("Rename this helper"));
+    expect(host.navigate.openUrl).toHaveBeenCalledWith(
+      `${PAYMENT.webUrl}#note_50`,
+    );
+  });
+
+  it("сохранённый фильтр History only и порядок Newest first применяются", () => {
+    host.listViews = {
+      "pult--mr-dashboard/activity": {
+        sort: "newest",
+        groupBy: null,
+        filter: ["history"],
+      },
+    };
+    render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
+    expect(screen.getByText("· History only")).toBeTruthy();
+    expect(entryTexts()).toEqual([
+      expect.stringMatching(/^Reviewer B approved this merge request/),
+      expect.stringMatching(/^Dev A added 2 commits/),
+    ]);
+  });
+
+  it("фильтр меняется через меню и пишется в настройку", async () => {
+    render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: "Activity actions" }),
+      { key: "Enter" },
+    );
+    fireEvent.keyDown(
+      await screen.findByRole("menuitem", { name: "Filter" }),
+      { key: "ArrowRight" },
+    );
+    await act(async () => {
+      fireEvent.click(
+        await screen.findByRole("menuitemradio", { name: "Comments only" }),
+      );
+    });
+    expect(host.setPreference).toHaveBeenLastCalledWith({
+      key: "pluginPanels.listViews",
+      expectedRevision: 4,
+      value: {
+        "pult--mr-dashboard/activity": {
+          sort: "oldest",
+          groupBy: null,
+          filter: ["comments"],
+        },
+      },
+    });
+    expect(screen.queryByText(/added 2 commits/)).toBeNull();
+    expect(screen.getByText("Why three retries here?")).toBeTruthy();
+  });
+
+  it("пустой фильтр показывает понятный текст", () => {
+    host.queries.activity = () => ({ entries: [], complete: true });
+    render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
+    expect(screen.getByText("No activity yet")).toBeTruthy();
   });
 });

@@ -38,6 +38,7 @@ import {
   relativeTime,
   stateTone,
 } from "./format";
+import { ActivitySection } from "./ActivitySection";
 import { SectionLabel, useAskAgent, type PanelNavigate } from "./parts";
 
 export type DiscussionTarget = { kind: "diff" } | { kind: "site"; url: string };
@@ -131,15 +132,28 @@ export function MergeRequestDetail({
           </div>
         )
       ) : (
-        <DetailSections
-          detail={detail.data}
-          hiddenStages={display?.hiddenStages ?? []}
-          now={now}
-          onOpenJob={(jobId) =>
-            onNavigate({ view: "job", key: current.key, jobId })
-          }
-          onOpenDiscussion={openDiscussion}
-        />
+        <>
+          <DetailSections
+            detail={detail.data}
+            hiddenStages={display?.hiddenStages ?? []}
+            now={now}
+            onOpenJob={(jobId) =>
+              onNavigate({ view: "job", key: current.key, jobId })
+            }
+            onOpenDiscussion={openDiscussion}
+          />
+          <ActivitySection
+            mergeRequestKey={current.key}
+            now={now}
+            onOpenComment={(comment) => {
+              const open = detail.data?.discussions.find(
+                (discussion) => discussion.id === comment.id,
+              );
+              if (open !== undefined) openDiscussion(open);
+              else navigate.openUrl(comment.note.noteWebUrl);
+            }}
+          />
+        </>
       )}
     </div>
   );

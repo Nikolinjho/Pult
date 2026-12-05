@@ -3,7 +3,11 @@ import {
   experimental_useUiPreference as useUiPreference,
   useSdk,
 } from "@pult/plugin-sdk/app";
-import { sortSchema, type MergeRequestSort } from "../../contract";
+import {
+  sortSchema,
+  type ActivityFilter,
+  type MergeRequestSort,
+} from "../../contract";
 import { MR_DASHBOARD_PLUGIN_ID } from "../../read-contract";
 
 const WRITE_ATTEMPTS = 3;
@@ -11,6 +15,7 @@ const PANE_WIDTHS_KEY = "pluginPanels.paneWidths";
 const LIST_VIEWS_KEY = "pluginPanels.listViews";
 export const DETAIL_PANE_ENTRY = `${MR_DASHBOARD_PLUGIN_ID}/detail`;
 export const LIST_VIEW_ENTRY = `${MR_DASHBOARD_PLUGIN_ID}/merge-requests`;
+export const ACTIVITY_VIEW_ENTRY = `${MR_DASHBOARD_PLUGIN_ID}/activity`;
 
 export const DETAIL_PANE_WIDTH = { min: 320, max: 900, default: 384 } as const;
 
@@ -24,6 +29,18 @@ export const DEFAULT_LIST_VIEW: ListView = {
   sort: "updated",
   grouped: true,
   applicationIds: null,
+};
+
+export type ActivitySort = "oldest" | "newest";
+
+export interface ActivityView {
+  sort: ActivitySort;
+  filter: ActivityFilter;
+}
+
+export const DEFAULT_ACTIVITY_VIEW: ActivityView = {
+  sort: "oldest",
+  filter: "all",
 };
 
 interface StoredListView {
@@ -60,6 +77,29 @@ export function readListView(stored: unknown): ListView {
     sort: sort.success ? sort.data : DEFAULT_LIST_VIEW.sort,
     grouped: value.groupBy !== null,
     applicationIds: filter,
+  };
+}
+
+export function readActivityView(stored: unknown): ActivityView {
+  const value = isRecord(stored) ? stored[ACTIVITY_VIEW_ENTRY] : undefined;
+  if (!isRecord(value)) return DEFAULT_ACTIVITY_VIEW;
+  const filter = Array.isArray(value.filter) ? value.filter : null;
+  return {
+    sort: value.sort === "newest" ? "newest" : "oldest",
+    filter:
+      filter?.length === 1 && filter[0] === "comments"
+        ? "comments"
+        : filter?.length === 1 && filter[0] === "history"
+          ? "history"
+          : "all",
+  };
+}
+
+export function toStoredActivityView(view: ActivityView): StoredListView {
+  return {
+    sort: view.sort,
+    groupBy: null,
+    filter: view.filter === "all" ? null : [view.filter],
   };
 }
 
@@ -120,29 +160,27 @@ export function usePaneWidth(): {
   return { width: current, setWidth };
 }
 
-export function useListView(): {
-  view: ListView;
-  setView: (view: ListView) => void;
-} {
+function useStoredListView<View>(
+  entry: string,
+  read: (stored: unknown) => View,
+  write: (view: View) => StoredListView,
+): { view: View; setView: (view: View) => void } {
   const stored = useUiPreference(LIST_VIEWS_KEY);
   const sdk = useSdk();
-  const storedView = useMemo(() => readListView(stored), [stored]);
+  const storedView = useMemo(() => read(stored), [read, stored]);
   const { current, setPending } = useOptimistic(storedView);
   const setView = useCallback(
-    (view: ListView) => {
+    (view: View) => {
       setPending({ value: view, base: storedView });
       void (async () => {
         for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt++) {
           try {
             const { preferences } = await sdk.system.uiPreferences.list();
-            const entry = preferences[LIST_VIEWS_KEY];
+            const listViews = preferences[LIST_VIEWS_KEY];
             await sdk.system.uiPreferences.set({
               key: LIST_VIEWS_KEY,
-              expectedRevision: entry.revision,
-              value: {
-                ...entry.value,
-                [LIST_VIEW_ENTRY]: toStoredListView(view),
-              },
+              expectedRevision: listViews.revision,
+              value: { ...listViews.value, [entry]: write(view) },
             });
             return;
           } catch {
@@ -152,7 +190,25 @@ export function useListView(): {
         setPending(null);
       })();
     },
-    [sdk, setPending, storedView],
+    [entry, sdk, setPending, storedView, write],
   );
   return { view: current, setView };
+}
+
+export function useListView(): {
+  view: ListView;
+  setView: (view: ListView) => void;
+} {
+  return useStoredListView(LIST_VIEW_ENTRY, readListView, toStoredListView);
+}
+
+export function useActivityView(): {
+  view: ActivityView;
+  setView: (view: ActivityView) => void;
+} {
+  return useStoredListView(
+    ACTIVITY_VIEW_ENTRY,
+    readActivityView,
+    toStoredActivityView,
+  );
 }

@@ -59,6 +59,14 @@ export function useMergeRequestDetail(key: string | null) {
   });
 }
 
+export function useMergeRequestActivity(key: string) {
+  return useRpcQuery({
+    contract: mrDashboardRpcContract,
+    method: "activity",
+    input: { key, filter: "all" },
+  });
+}
+
 export function useJobTrace(key: string, jobId: number) {
   return useRpcQuery({
     contract: mrDashboardRpcContract,
