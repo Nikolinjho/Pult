@@ -14,6 +14,7 @@ export const SETTINGS_NAV_SECTIONS = [
   { icon: "FolderGit", id: "projects", label: "Projects" },
   { icon: "Laptop", id: "machines", label: "Machines" },
   { icon: "Smartphone", id: "mobile", label: "iPhone" },
+  { icon: "SecurityCheck", id: "remote-access", label: "Remote access" },
   {
     icon: "Lock",
     id: "environment-variables",

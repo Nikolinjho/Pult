@@ -29,6 +29,7 @@ import {
 } from "@/components/thread/ThreadTitleMentions";
 import { CommandPalette } from "@/components/commands/CommandPalette";
 import { NotificationCenter } from "@/components/notifications/NotificationCenter";
+import { RemoteAccessApprovalPrompt } from "@/components/remote-access/RemoteAccessApprovalPrompt";
 import {
   resolvePluginsWorkspaceHeaderMeta,
   resolveSkillsWorkspaceHeaderMeta,
@@ -898,6 +899,7 @@ function AppLayoutContent({ children }: AppLayoutProps) {
               projectId={projectId ?? null}
             />
             <NotificationCenter />
+            <RemoteAccessApprovalPrompt />
             <LazyProjectPathDialog
               target={quickCreateProject.projectPathDialog.target}
               pending={quickCreateProject.isCreating}

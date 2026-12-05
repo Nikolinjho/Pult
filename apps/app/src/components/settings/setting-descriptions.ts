@@ -1,5 +1,13 @@
 import type { AiTask, AiTextTask, FollowUpBehavior } from "@pult/domain";
 export const settingDescriptions = {
+  "Allow sign-in from other devices":
+    "Start a separate sign-in listener for public routes such as Tailscale Funnel. Every request through it needs a signed-in device; this machine keeps working without sign-in.",
+  "Sign-in methods":
+    "Set the password here or with pult remote password set. Passkeys are added from a signed-in device.",
+  Devices:
+    "Allow or deny devices waiting for approval, and revoke devices that should no longer sign in.",
+  "Recent activity":
+    "Sign-ins, approvals, failed attempts and blocked requests from other devices.",
   "Collapse finished turns":
     "When a turn finishes, fold its work into one Worked for row and keep the final answer visible. Turn off collapsing to keep every step of a finished turn visible.",
   "Show keyboard hints when holding CMD / Control":
