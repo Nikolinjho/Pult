@@ -1,0 +1,460 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createFakePluginHost } from "@pult/plugin-sdk/testing";
+import type { Dashboard, SettingsView, SyncResult } from "./contract";
+import { MERGE_REQUESTS_CHANGED_CHANNEL } from "./read-contract";
+import { createMrDashboardPlugin } from "./server";
+import type { CommandRunner } from "./server/credentials";
+import {
+  fakeMergeRequest,
+  startFakeGitlab,
+  type FakeGitlab,
+} from "./testing/fake-gitlab";
+
+const NOW = new Date("2026-12-01T12:00:00.000Z");
+const viewer = { id: 7, username: "dev-a", name: "Dev A" };
+
+let gitlab: FakeGitlab;
+let dataDir: string;
+let keychainCalls: (readonly string[])[];
+
+beforeEach(async () => {
+  dataDir = mkdtempSync(join(tmpdir(), "mr-dashboard-plugin-"));
+  keychainCalls = [];
+  gitlab = await startFakeGitlab({
+    tokens: {
+      "token-api": { user: viewer, scope: "api" },
+      "token-read": { user: viewer, scope: "read_api" },
+    },
+    mergeRequests: [
+      fakeMergeRequest({
+        projectPath: "shop/storefront",
+        iid: 482,
+        title: "Payment: retry failed charges",
+        author: "dev-a",
+        sourceBranch: "feat/payment-retry",
+        pipeline: { id: 900, status: "failed" },
+        approvalsRequired: 2,
+        approvedBy: ["dev-b"],
+        discussions: [
+          {
+            id: "disc-1",
+            notes: [
+              {
+                id: 31,
+                author: "dev-b",
+                body: "Why 3 retries?",
+                createdAt: "2026-11-30T09:00:00.000Z",
+                resolvable: true,
+                position: { path: "src/payment/retry.ts", line: 14 },
+              },
+            ],
+          },
+        ],
+      }),
+      fakeMergeRequest({
+        projectPath: "shop/storefront",
+        iid: 490,
+        title: "Search: highlight matched words",
+        author: "dev-c",
+        reviewers: ["dev-a"],
+        pipeline: { id: 901, status: "success" },
+      }),
+      fakeMergeRequest({
+        projectPath: "backend/api",
+        iid: 479,
+        title: "Catalog: cache category tree",
+        author: "dev-a",
+        sourceBranch: "perf/category-cache",
+        pipeline: { id: 902, status: "running" },
+      }),
+      fakeMergeRequest({
+        projectPath: "shop/ui-kit",
+        iid: 466,
+        title: "Button: loading state",
+        author: "dev-a",
+        state: "merged",
+        updatedAt: "2026-11-29T10:00:00.000Z",
+      }),
+      fakeMergeRequest({
+        projectPath: "shop/ui-kit",
+        iid: 400,
+        title: "Old merged change",
+        author: "dev-a",
+        state: "merged",
+        updatedAt: "2026-10-01T10:00:00.000Z",
+      }),
+      fakeMergeRequest({
+        projectPath: "backend/partner-dashboard",
+        iid: 470,
+        title: "Bump analytics SDK",
+        author: "dev-d",
+        assignees: ["dev-a"],
+      }),
+      fakeMergeRequest({
+        projectPath: "backend/api",
+        iid: 300,
+        title: "Unrelated change",
+        author: "dev-e",
+      }),
+    ],
+    jobs: {
+      900: [
+        { id: 7001, name: "build", stage: "build", status: "success", duration: 72 },
+        { id: 7002, name: "unit", stage: "test", status: "failed", duration: 220 },
+      ],
+    },
+    traces: {
+      7002: "\u001b[32m$ npm test\u001b[0m\nsection_start:1:step_script\r\n ok 1 retries\n ✕ times out after 3 attempts\nERROR: Job failed: exit code 1\n",
+    },
+  });
+});
+
+afterEach(async () => {
+  await gitlab.close();
+  rmSync(dataDir, { recursive: true, force: true });
+});
+
+async function setup(options: { keychainToken?: string | null } = {}) {
+  const runCommand: CommandRunner = async (_file, args) => {
+    keychainCalls.push(args);
+    if (options.keychainToken === null || options.keychainToken === undefined)
+      throw new Error("item not found");
+    return { stdout: `${options.keychainToken}\n` };
+  };
+  const plugin = createMrDashboardPlugin({
+    fetch: (input, init) => fetch(input, init),
+    runCommand,
+    platform: "darwin",
+    now: () => NOW,
+    requestTimeoutMs: 2_000,
+  });
+  const { pult, harness } = createFakePluginHost({
+    pluginId: "pult--mr-dashboard",
+    dataDir,
+  });
+  harness.sdk.stub("projects.list", async () => [
+    { id: "proj_store", name: "storefront", gitRemoteUrl: `git@127.0.0.1:shop/storefront.git` },
+    { id: "proj_api", name: "api", gitRemoteUrl: `${gitlab.url}/backend/api.git` },
+    { id: "proj_other", name: "elsewhere", gitRemoteUrl: "git@code.example.org:shop/other.git" },
+  ]);
+  harness.sdk.stub("environments.get", async ({ environmentId }: { environmentId: string }) => ({
+    id: environmentId,
+    projectId: "proj_store",
+    branchName: environmentId === "env_payment" ? "feat/payment-retry" : "main",
+  }));
+  plugin(pult);
+  const call = <T>(method: string, input: unknown) =>
+    harness.behavior.callRpc(method, input) as Promise<T>;
+  return { pult, harness, call };
+}
+
+async function addTokenSource(
+  call: <T>(method: string, input: unknown) => Promise<T>,
+  token = "token-api",
+) {
+  const result = await call<{ source: SettingsView["sources"][number] }>("saveSource", {
+    sourceId: null,
+    kind: "gitlab",
+    host: gitlab.url,
+    auth: { mode: "token" },
+    token,
+  });
+  return result.source;
+}
+
+describe("плагин MR dashboard", () => {
+  it("подключает источник по токену и синхронизирует отношения", async () => {
+    const { call } = await setup();
+    const source = await addTokenSource(call);
+    expect(source.connection).toMatchObject({ state: "connected", user: { username: "dev-a" } });
+    expect(source.hasToken).toBe(true);
+    const sync = await call<SyncResult>("sync", null);
+    expect(sync).toEqual({ sources: 1, mergeRequests: 5, errors: [] });
+
+    const all = await call<Dashboard>("dashboard", { relation: "all", applicationId: null });
+    const byIid = new Map(all.mergeRequests.map((mr) => [mr.iid, mr]));
+    expect([...byIid.keys()].sort()).toEqual([466, 470, 479, 482, 490]);
+    expect(byIid.get(482)).toMatchObject({
+      applicationId: `${source.id}:shop/storefront`,
+      state: "open",
+      relations: ["authored"],
+      pipeline: { id: 900, status: "failed" },
+      approvals: { given: 1, required: 2 },
+      unresolvedDiscussions: 1,
+      attention: ["pipeline_failed", "unresolved_discussions"],
+    });
+    expect(byIid.get(490)).toMatchObject({ relations: ["review"], attention: ["review_requested"] });
+    expect(byIid.get(470)).toMatchObject({ relations: ["assigned"], applicationId: null });
+    expect(byIid.get(466)).toMatchObject({ state: "merged", attention: [] });
+    expect(all.needsMeCount).toBe(2);
+    expect(all.applications.map((app) => app.projectPath)).toEqual([
+      "shop/storefront",
+      "backend/api",
+    ]);
+
+    const review = await call<Dashboard>("dashboard", { relation: "review", applicationId: null });
+    expect(review.mergeRequests.map((mr) => mr.iid)).toEqual([490]);
+    const mine = await call<Dashboard>("dashboard", { relation: "mine", applicationId: null });
+    expect(mine.mergeRequests.map((mr) => mr.iid).sort()).toEqual([466, 479, 482]);
+  });
+
+  it("публикует обновление только когда данные изменились", async () => {
+    const { call, harness } = await setup();
+    await addTokenSource(call);
+    await call("sync", null);
+    const published = () =>
+      harness.inspection.realtimeSignals.filter(
+        (signal) => signal.channel === MERGE_REQUESTS_CHANGED_CHANNEL,
+      ).length;
+    const afterFirst = published();
+    expect(afterFirst).toBeGreaterThan(0);
+    await call("sync", null);
+    expect(published()).toBe(afterFirst);
+    gitlab.state.mergeRequests[0]!.pipeline = { id: 905, status: "running" };
+    await call("sync", null);
+    expect(published()).toBe(afterFirst + 1);
+  });
+
+  it("показывает недоступный хост и сохраняет кэш", async () => {
+    const { call } = await setup();
+    const source = await addTokenSource(call);
+    await call("sync", null);
+    await gitlab.close();
+    const sync = await call<SyncResult>("sync", null);
+    expect(sync.errors).toEqual([
+      expect.objectContaining({ sourceId: source.id, error: expect.objectContaining({ kind: "unreachable" }) }),
+    ]);
+    const dashboard = await call<Dashboard>("dashboard", { relation: "all", applicationId: null });
+    expect(dashboard.mergeRequests).toHaveLength(5);
+    expect(dashboard.sourceErrors[0]?.error.message).toContain("Can't reach 127.0.0.1");
+    const settings = await call<SettingsView>("settings", null);
+    expect(settings.sources[0]?.connection).toMatchObject({ state: "error", error: { kind: "unreachable" } });
+    gitlab = await startFakeGitlab();
+  });
+
+  it("возвращает ошибку GitLab, когда у токена нет scope api", async () => {
+    const { call } = await setup();
+    const source = await addTokenSource(call, "token-read");
+    await call("sync", null);
+    await expect(
+      call("approve", { key: `${source.id}:shop/storefront!490` }),
+    ).rejects.toMatchObject({
+      code: "forbidden",
+      message: expect.stringContaining("requires higher privileges"),
+    });
+  });
+
+  it("читает токен из Keychain через переданный исполнитель команд", async () => {
+    const { call } = await setup({ keychainToken: "token-api" });
+    const result = await call<{ source: SettingsView["sources"][number] }>("saveSource", {
+      sourceId: null,
+      kind: "gitlab",
+      host: gitlab.url,
+      auth: { mode: "keychain", service: "gitlab-token", account: null },
+      token: null,
+    });
+    expect(result.source.connection).toMatchObject({ state: "connected" });
+    expect(keychainCalls[0]).toEqual(["find-generic-password", "-s", "gitlab-token", "-w"]);
+    const sync = await call<SyncResult>("sync", null);
+    expect(sync.errors).toEqual([]);
+  });
+
+  it("сообщает об отсутствующем элементе Keychain как об ошибке учётных данных", async () => {
+    const { call } = await setup({ keychainToken: null });
+    const result = await call<{ source: SettingsView["sources"][number] }>("saveSource", {
+      sourceId: null,
+      kind: "gitlab",
+      host: gitlab.url,
+      auth: { mode: "keychain", service: "missing-item", account: null },
+      token: null,
+    });
+    expect(result.source.connection).toMatchObject({ state: "error", error: { kind: "credentials" } });
+  });
+
+  it("не принимает источник с токеном без токена", async () => {
+    const { call } = await setup();
+    await expect(
+      call("saveSource", {
+        sourceId: null,
+        kind: "gitlab",
+        host: gitlab.url,
+        auth: { mode: "token" },
+        token: null,
+      }),
+    ).rejects.toMatchObject({ code: "invalid" });
+  });
+
+  it("отдаёт детали, лог джобы и выполняет действия", async () => {
+    const { call } = await setup();
+    const source = await addTokenSource(call);
+    await call("sync", null);
+    const key = `${source.id}:shop/storefront!482`;
+    const detail = await call<{
+      jobs: { id: number; status: string }[];
+      discussions: { id: string; position: unknown }[];
+      approvals: { approvedBy: { username: string }[] };
+    }>("mergeRequest", { key });
+    expect(detail.jobs.map((job) => [job.id, job.status])).toEqual([
+      [7001, "success"],
+      [7002, "failed"],
+    ]);
+    expect(detail.discussions).toEqual([
+      expect.objectContaining({ id: "disc-1", position: { path: "src/payment/retry.ts", line: 14 } }),
+    ]);
+    const trace = await call<{ tail: string; failedLines: number[] }>("jobTrace", { key, jobId: 7002 });
+    expect(trace.tail).not.toContain("\u001b");
+    expect(trace.tail).not.toContain("section_start");
+    const lines = trace.tail.split("\n");
+    expect(trace.failedLines.map((index) => lines[index])).toEqual([
+      " ✕ times out after 3 attempts",
+      "ERROR: Job failed: exit code 1",
+    ]);
+    const retried = await call<{ job: { status: string } }>("retryJob", { key, jobId: 7002 });
+    expect(retried.job.status).toBe("pending");
+    const reply = await call<{ noteWebUrl: string }>("replyToDiscussion", {
+      key,
+      discussionId: "disc-1",
+      body: "Made it a setting.",
+    });
+    expect(reply.noteWebUrl).toContain("/shop/storefront/-/merge_requests/482#note_");
+    await call("resolveDiscussion", { key, discussionId: "disc-1", resolved: true });
+    const after = await call<{ discussions: unknown[] }>("mergeRequest", { key });
+    expect(after.discussions).toEqual([]);
+  });
+
+  it("находит merge request по ветке проекта и по окружению", async () => {
+    const { call } = await setup();
+    await addTokenSource(call);
+    await call("sync", null);
+    const byBranch = await call<{ mergeRequest: { iid: number } | null }>("mergeRequestForBranch", {
+      projectId: "proj_store",
+      branch: "feat/payment-retry",
+    });
+    expect(byBranch.mergeRequest?.iid).toBe(482);
+    const none = await call<{ mergeRequest: unknown }>("mergeRequestForBranch", {
+      projectId: "proj_api",
+      branch: "feat/payment-retry",
+    });
+    expect(none.mergeRequest).toBeNull();
+    const rows = await call<Record<string, { outcome: string }>>("environmentMergeRequests", {
+      keys: ["env_payment", "env_main"],
+    });
+    expect(rows.env_payment).toMatchObject({ outcome: "available", mergeRequest: { iid: 482 } });
+    expect(rows.env_main).toEqual({ outcome: "absent" });
+  });
+
+  it("хранит состояние наблюдения с привязанным тредом", async () => {
+    const { call } = await setup();
+    const source = await addTokenSource(call);
+    const key = `${source.id}:shop/storefront!482`;
+    expect(await call("watchStates", { keys: [key] })).toEqual({
+      [key]: { watching: false, threadId: null, updatedAt: null },
+    });
+    await call("setWatch", { key, watching: true, threadId: "thr_1" });
+    expect(await call("watchStates", { keys: [key] })).toEqual({
+      [key]: { watching: true, threadId: "thr_1", updatedAt: NOW.toISOString() },
+    });
+  });
+
+  it("скрывает приложение и добавляет дополнительный путь", async () => {
+    const { call } = await setup();
+    const source = await addTokenSource(call);
+    await call("sync", null);
+    await call("setApplication", {
+      applicationId: `${source.id}:shop/storefront`,
+      showInDashboard: false,
+      watchByDefault: true,
+    });
+    const hidden = await call<Dashboard>("dashboard", { relation: "all", applicationId: null });
+    expect(hidden.mergeRequests.map((mr) => mr.iid).sort()).toEqual([466, 470, 479]);
+    await call("addApplicationPath", { sourceId: source.id, projectPath: "shop/ui-kit" });
+    const extra = await call<Dashboard>("dashboard", {
+      relation: "all",
+      applicationId: `${source.id}:shop/ui-kit`,
+    });
+    expect(extra.mergeRequests.map((mr) => mr.iid)).toEqual([466]);
+    await expect(
+      call("removeApplicationPath", { applicationId: `${source.id}:backend/api` }),
+    ).rejects.toMatchObject({ code: "invalid" });
+  });
+
+  it("удаление источника стирает его кэш и токен", async () => {
+    const { call } = await setup();
+    const source = await addTokenSource(call);
+    await call("sync", null);
+    await call("removeSource", { sourceId: source.id });
+    const dashboard = await call<Dashboard>("dashboard", { relation: "all", applicationId: null });
+    expect(dashboard).toMatchObject({ mergeRequests: [], hasSources: false });
+  });
+});
+
+describe("CLI pult mr", () => {
+  it("печатает справку с кодом 0", async () => {
+    const { harness } = await setup();
+    const help = await harness.behavior.runCli(["--help"]);
+    expect(help.exitCode).toBe(0);
+    for (const command of ["list", "show", "jobs", "log", "watch", "unwatch", "sync", "sources"])
+      expect(help.stdout).toContain(command);
+    expect((await harness.behavior.runCli(["log", "--help"])).exitCode).toBe(0);
+  });
+
+  it("добавляет источник с токеном из stdin-опции и выводит список в JSON", async () => {
+    const { harness } = await setup();
+    const added = await harness.behavior.runCli([
+      "source",
+      "add",
+      gitlab.url,
+      "--token",
+      "token-api",
+      "--json",
+    ]);
+    expect(added.exitCode).toBe(0);
+    expect(added.stdout).not.toContain("token-api");
+    expect((await harness.behavior.runCli(["sync"])).stdout).toContain("Synced 5 merge request(s)");
+    const list = await harness.behavior.runCli(["list", "--rel", "review", "--json"]);
+    expect(JSON.parse(list.stdout)).toMatchObject({
+      ok: true,
+      mergeRequests: [expect.objectContaining({ iid: 490 })],
+    });
+    const show = await harness.behavior.runCli(["show", "shop/storefront!482"]);
+    expect(show.exitCode).toBe(0);
+    expect(show.stdout).toContain("Approvals: 1/2 (dev-b)");
+    expect(show.stdout).toContain("src/payment/retry.ts:14");
+    const log = await harness.behavior.runCli(["log", "!482", "unit", "--app", "storefront"]);
+    expect(log.stdout).toContain("ERROR: Job failed");
+    const watch = await harness.behavior.runCli([
+      "watch",
+      `${gitlab.url}/shop/storefront/-/merge_requests/482`,
+      "--thread",
+      "thr_9",
+      "--json",
+    ]);
+    expect(JSON.parse(watch.stdout)).toMatchObject({ watch: { watching: true, threadId: "thr_9" } });
+  });
+
+  it("сообщает об ошибке для ссылки без приложения", async () => {
+    const { harness } = await setup();
+    const result = await harness.behavior.runCli(["show", "!482", "--json"]);
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stdout)).toMatchObject({ ok: false });
+  });
+
+  it("меняет настройки отображения", async () => {
+    const { harness } = await setup();
+    const result = await harness.behavior.runCli([
+      "display",
+      "--refresh",
+      "15",
+      "--open-comments",
+      "source-site",
+      "--json",
+    ]);
+    expect(JSON.parse(result.stdout)).toEqual({
+      ok: true,
+      display: { showOnThreadRows: true, openComments: "source-site", refreshIntervalMinutes: 15 },
+    });
+  });
+});

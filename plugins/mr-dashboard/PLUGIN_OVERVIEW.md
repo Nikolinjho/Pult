@@ -1,0 +1,19 @@
+See the merge requests of every application you work on in one place: what needs your review, which pipelines failed, and which review comments are still open.
+
+## What you get
+
+- An MR dashboard page in the navigation with a count of merge requests that need you: review requested, or your own with a failed pipeline, conflicts or unresolved discussions.
+- Merge requests grouped by application, with state, pipeline, approvals and unresolved discussions.
+- Merge request details on demand: pipeline jobs, the tail of a job log, approvals and unresolved discussions with file and line.
+- Actions from Pult: retry a job, approve, reply to a discussion and resolve it.
+- Live updates: a background sync every 2, 5 or 15 minutes, running pipelines every 30 seconds, and views refresh only when something changed.
+
+## How it works
+
+Add a GitLab source in Settings → MR dashboard with its address and a personal access token, either stored by Pult or read from a macOS Keychain item on the machine running Pult. Pult projects whose remote points at that host become applications automatically; add other project paths by hand. Requests go from the machine running the Pult server, so a VPN may be needed for a self-managed host. A host it can't reach shows as such and keeps the last synced data.
+
+The token needs `read_api`; approving, replying, resolving and retrying jobs need `api`.
+
+## For agents
+
+`pult mr list`, `pult mr show <ref>`, `pult mr jobs <ref>`, `pult mr log <ref> <job>`, `pult mr watch|unwatch <ref>`, `pult mr sync` and `pult mr sources`. A `<ref>` is `!123` with `--app`, `group/project!123` or the merge request URL. Every command takes `--json`, and `--help` prints its options and exits 0.

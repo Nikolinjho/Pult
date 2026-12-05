@@ -1,0 +1,220 @@
+import { randomUUID } from "node:crypto";
+import { experimental_BbHttpError, type BbPluginApi } from "@pult/plugin-sdk";
+import { experimental_execHostFileCallback as execFile } from "@pult/plugin-sdk/process";
+import { mrDashboardRpcContract } from "./contract.js";
+import {
+  MERGE_REQUESTS_CHANGED_CHANNEL,
+  MERGE_REQUESTS_TAG,
+  SETTINGS_CHANGED_CHANNEL,
+  SETTINGS_TAG,
+  mergeRequestTag,
+  watchTag,
+} from "./read-contract.js";
+import { CACHE_MIGRATIONS, createMergeRequestCache } from "./server/cache.js";
+import { createMrCli } from "./server/cli.js";
+import { createConfigStore } from "./server/config-store.js";
+import {
+  createCredentialStore,
+  type CommandRunner,
+} from "./server/credentials.js";
+import type { FetchLike } from "./server/gitlab-client.js";
+import { createSyncScheduler } from "./server/scheduler.js";
+import { createService } from "./server/service.js";
+import { createSyncEngine } from "./server/sync.js";
+import { createWatchStore } from "./server/watch-store.js";
+
+const KEYCHAIN_BINARY = "/usr/bin/security";
+
+export interface MrDashboardDependencies {
+  fetch: FetchLike;
+  runCommand: CommandRunner;
+  platform: NodeJS.Platform;
+  now: () => Date;
+  requestTimeoutMs?: number;
+}
+
+export const defaultRunCommand: CommandRunner = (file, args, options) =>
+  new Promise((resolve, reject) => {
+    execFile(
+      file === "security" ? KEYCHAIN_BINARY : file,
+      [...args],
+      { timeout: options.timeoutMs, maxBuffer: 1024 * 1024 },
+      (error, stdout) => {
+        if (error) reject(new Error(`${file} exited with an error`));
+        else resolve({ stdout });
+      },
+    );
+  });
+
+export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
+  return function mrDashboardPlugin(pult: BbPluginApi): void {
+    const db = pult.storage.database();
+    pult.storage.migrate(db, [...CACHE_MIGRATIONS]);
+    const cache = createMergeRequestCache(db);
+    const config = createConfigStore(pult.storage.kv);
+    const credentials = createCredentialStore({
+      directory: () => pult.storage.experimental_directory(),
+      runCommand: dependencies.runCommand,
+      platform: dependencies.platform,
+    });
+    const watches = createWatchStore(pult.storage.kv, dependencies.now);
+    const engine = createSyncEngine({
+      config,
+      credentials,
+      cache,
+      fetch: dependencies.fetch,
+      log: pult.log,
+      now: dependencies.now,
+      ...(dependencies.requestTimeoutMs === undefined
+        ? {}
+        : { timeoutMs: dependencies.requestTimeoutMs }),
+    });
+    const scheduler = createSyncScheduler({
+      engine,
+      intervalMs: async () =>
+        (await config.read()).display.refreshIntervalMinutes * 60_000,
+      hasActivePipelines: () => cache.withActivePipelines().length > 0,
+      now: () => dependencies.now().getTime(),
+      log: pult.log,
+    });
+
+    engine.onChange((changes) => {
+      pult.rpc.experimental_invalidate([
+        MERGE_REQUESTS_TAG,
+        ...changes.map((change) => mergeRequestTag(change.key)),
+      ]);
+      pult.realtime.publish(MERGE_REQUESTS_CHANGED_CHANNEL, {
+        keys: changes.map((change) => change.key),
+      });
+    });
+
+    const service = createService({
+      config,
+      credentials,
+      cache,
+      engine,
+      scheduler,
+      watches,
+      log: pult.log,
+      async listProjects() {
+        const projects = await pult.sdk.projects.list();
+        return projects.map((project) => ({
+          id: project.id,
+          name: project.name,
+          gitRemoteUrl: project.gitRemoteUrl,
+        }));
+      },
+      async getEnvironment(environmentId) {
+        try {
+          const environment = await pult.sdk.environments.get({ environmentId });
+          return {
+            projectId: environment.projectId,
+            branchName: environment.branchName,
+          };
+        } catch (error) {
+          if (error instanceof experimental_BbHttpError && error.status === 404)
+            return null;
+          throw error;
+        }
+      },
+      newSourceId: () => `src_${randomUUID().replaceAll("-", "").slice(0, 12)}`,
+      onSettingsChanged() {
+        pult.rpc.experimental_invalidate([SETTINGS_TAG]);
+        pult.realtime.publish(SETTINGS_CHANGED_CHANNEL, {});
+      },
+      onMergeRequestChanged(key) {
+        pult.rpc.experimental_invalidate([mergeRequestTag(key)]);
+      },
+      onWatchChanged(key) {
+        pult.rpc.experimental_invalidate([watchTag(key)]);
+      },
+      now: () => dependencies.now().getTime(),
+    });
+
+    pult.rpc.register(mrDashboardRpcContract, {
+      async settings() {
+        return service.settingsView();
+      },
+      async saveSource(input) {
+        return { source: await service.saveSource(input) };
+      },
+      async removeSource({ sourceId }) {
+        await service.removeSource(sourceId);
+        return { ok: true as const };
+      },
+      async checkSource({ sourceId }) {
+        return { source: await service.checkSource(sourceId) };
+      },
+      async setApplication(input) {
+        return { application: await service.setApplication(input) };
+      },
+      async addApplicationPath(input) {
+        return { application: await service.addApplicationPath(input) };
+      },
+      async removeApplicationPath({ applicationId }) {
+        await service.removeApplicationPath(applicationId);
+        return { ok: true as const };
+      },
+      async setDisplay(display) {
+        return { display: await service.setDisplay(display) };
+      },
+      async dashboard(input) {
+        return service.dashboard(input);
+      },
+      async needsMeCount() {
+        return { count: await service.needsMeCount() };
+      },
+      async mergeRequest({ key }) {
+        return service.mergeRequestDetail(key);
+      },
+      async jobTrace({ key, jobId }) {
+        return service.jobTrace(key, jobId);
+      },
+      async retryJob({ key, jobId }) {
+        return { job: await service.retryJob(key, jobId) };
+      },
+      async approve({ key }) {
+        return { approvals: await service.approve(key) };
+      },
+      async replyToDiscussion({ key, discussionId, body }) {
+        return service.reply(key, discussionId, body);
+      },
+      async resolveDiscussion({ key, discussionId, resolved }) {
+        await service.resolve(key, discussionId, resolved);
+        return { ok: true as const };
+      },
+      async watchStates({ keys }) {
+        return service.watchStates(keys);
+      },
+      async setWatch(input) {
+        return service.setWatch(input);
+      },
+      async mergeRequestForBranch({ projectId, branch }) {
+        return {
+          mergeRequest: await service.mergeRequestForBranch(projectId, branch),
+        };
+      },
+      async environmentMergeRequests({ keys }) {
+        return service.environmentMergeRequests(keys);
+      },
+      async sync() {
+        return service.sync();
+      },
+    });
+
+    pult.cli.register(createMrCli(service));
+
+    pult.background.service("sync", {
+      async start(signal) {
+        await scheduler.run(signal);
+      },
+    });
+  };
+}
+
+export default createMrDashboardPlugin({
+  fetch: (input, init) => fetch(input, init),
+  runCommand: defaultRunCommand,
+  platform: process.platform,
+  now: () => new Date(),
+});

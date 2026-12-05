@@ -1,0 +1,25 @@
+# MR dashboard
+
+Merge request'ы приложений пользователя в Pult: дашборд, настройки источников, CLI `pult mr`. Плагин встроенный (Pult Official), id `pult--mr-dashboard`.
+
+## Устройство
+
+- `contract.ts` — типизированный RPC-контракт и нормализованная модель MR, не зависящая от источника. `read-contract.ts` — id плагина, теги инвалидации, каналы realtime и лёгкий контракт `environmentMergeRequests` без zod для чтения из других плагинов.
+- `server.ts` — сборка: хранилища, движок синхронизации, планировщик, RPC, CLI, фоновый сервис `sync`. Зависимости (`fetch`, запуск команд, платформа, часы) передаются в `createMrDashboardPlugin`, чтобы тесты подменяли их.
+- `server/gitlab-client.ts` — REST v4: таймаут на каждый запрос, ограниченная пагинация, хвост лога, виды ошибок `unreachable`, `unauthorized`, `forbidden`, `not_found`, `other`. `server/gitlab-api.ts` — запросы и разбор ответов GitLab.
+- `server/credentials.ts` — токен в файле 0600 в каталоге плагина или Keychain через `security find-generic-password`; токен не попадает в аргументы, логи и клиент. Ошибка чтения — вид `credentials`.
+- `server/config-store.ts` — источники, настройки приложений, дополнительные пути и Display в kv; значения по умолчанию заполняются один раз при чтении.
+- `server/applications.ts` — приложения из проектов Pult (хост ремоута совпадает с хостом источника) и дополнительных путей.
+- `server/cache.ts` — кэш MR в базе плагина; запись только изменённых строк, список изменений с прошлым и новым состоянием.
+- `server/sync.ts` — синхронизация отношений `authored` (открытые и влитые за 7 дней), `review`, `assigned`, обогащение (пайплайн, конфликты, апрувы, нерешённые обсуждения), быстрое обновление запущенных пайплайнов. `onChange` — точка подключения для наблюдения (watch).
+- `server/scheduler.ts` — полная синхронизация раз в интервал (2/5/15 минут), запущенные пайплайны раз в 30 секунд, ручной запуск.
+- `server/service.ts` — операции, общие для RPC и CLI. `server/cli.ts` — `pult mr`. `server/watch-store.ts` — состояние наблюдения.
+- `ui/settings/*` — разделы Sources, Applications, Display в Settings → MR dashboard. `ui/panel/*` — панель навигации MR dashboard.
+
+## Проверки
+
+```sh
+pnpm exec turbo run typecheck lint lint:type-aware test --filter=pult-plugin-pult--mr-dashboard
+```
+
+Тесты поднимают фейковый GitLab (`testing/fake-gitlab.ts`) на локальном порту.

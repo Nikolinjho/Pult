@@ -1,0 +1,396 @@
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+
+export interface FakeUser {
+  id: number;
+  username: string;
+  name: string;
+}
+
+export interface FakeToken {
+  user: FakeUser;
+  scope: "api" | "read_api";
+}
+
+export interface FakeJob {
+  id: number;
+  name: string;
+  stage: string;
+  status: string;
+  duration: number | null;
+  allowFailure?: boolean;
+}
+
+export interface FakeNote {
+  id: number;
+  author: string;
+  body: string;
+  createdAt: string;
+  system?: boolean;
+  resolvable?: boolean;
+  resolved?: boolean;
+  position?: { path: string; line: number } | null;
+}
+
+export interface FakeDiscussion {
+  id: string;
+  notes: FakeNote[];
+}
+
+export interface FakeMergeRequest {
+  projectPath: string;
+  iid: number;
+  title: string;
+  description: string;
+  author: string;
+  state: "opened" | "merged" | "closed";
+  draft: boolean;
+  sourceBranch: string;
+  targetBranch: string;
+  updatedAt: string;
+  reviewers: string[];
+  assignees: string[];
+  hasConflicts: boolean;
+  pipeline: { id: number; status: string } | null;
+  approvalsRequired: number;
+  approvedBy: string[];
+  discussions: FakeDiscussion[];
+}
+
+export interface FakeGitlabState {
+  tokens: Record<string, FakeToken>;
+  mergeRequests: FakeMergeRequest[];
+  jobs: Record<number, FakeJob[]>;
+  traces: Record<number, string>;
+  calls: { method: string; path: string; query: Record<string, string> }[];
+  delayMs: number;
+  nextNoteId: number;
+}
+
+export interface FakeGitlab {
+  url: string;
+  state: FakeGitlabState;
+  close(): Promise<void>;
+}
+
+export function fakeMergeRequest(
+  overrides: Partial<FakeMergeRequest> &
+    Pick<FakeMergeRequest, "projectPath" | "iid">,
+): FakeMergeRequest {
+  return {
+    title: `Change ${overrides.iid}`,
+    description: "",
+    author: "dev-a",
+    state: "opened",
+    draft: false,
+    sourceBranch: `feature/${overrides.iid}`,
+    targetBranch: "main",
+    updatedAt: "2026-11-30T10:00:00.000Z",
+    reviewers: [],
+    assignees: [],
+    hasConflicts: false,
+    pipeline: null,
+    approvalsRequired: 0,
+    approvedBy: [],
+    discussions: [],
+    ...overrides,
+  };
+}
+
+function send(
+  response: ServerResponse,
+  status: number,
+  body: unknown,
+  headers: Record<string, string> = {},
+): void {
+  response.writeHead(status, { "content-type": "application/json", ...headers });
+  response.end(JSON.stringify(body));
+}
+
+async function readBody(request: IncomingMessage): Promise<Record<string, unknown>> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) chunks.push(chunk as Buffer);
+  if (chunks.length === 0) return {};
+  return JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<string, unknown>;
+}
+
+export async function startFakeGitlab(
+  initial: Partial<FakeGitlabState> = {},
+): Promise<FakeGitlab> {
+  const state: FakeGitlabState = {
+    tokens: {},
+    mergeRequests: [],
+    jobs: {},
+    traces: {},
+    calls: [],
+    delayMs: 0,
+    nextNoteId: 9000,
+    ...initial,
+  };
+  let base = "";
+
+  function user(username: string) {
+    return { username, name: `${username.toUpperCase()} Name` };
+  }
+
+  function webUrl(mr: FakeMergeRequest): string {
+    return `${base}/${mr.projectPath}/-/merge_requests/${mr.iid}`;
+  }
+
+  function listShape(mr: FakeMergeRequest) {
+    return {
+      iid: mr.iid,
+      title: mr.title,
+      description: mr.description,
+      state: mr.state,
+      draft: mr.draft,
+      source_branch: mr.sourceBranch,
+      target_branch: mr.targetBranch,
+      updated_at: mr.updatedAt,
+      web_url: webUrl(mr),
+      author: user(mr.author),
+      has_conflicts: mr.hasConflicts,
+      references: { full: `${mr.projectPath}!${mr.iid}` },
+    };
+  }
+
+  function paginate(
+    response: ServerResponse,
+    items: unknown[],
+    query: URLSearchParams,
+  ): void {
+    const perPage = Number(query.get("per_page") ?? "20");
+    const page = Number(query.get("page") ?? "1");
+    const slice = items.slice((page - 1) * perPage, page * perPage);
+    const hasNext = page * perPage < items.length;
+    send(response, 200, slice, { "x-next-page": hasNext ? String(page + 1) : "" });
+  }
+
+  function findMergeRequest(projectPath: string, iid: number) {
+    return state.mergeRequests.find(
+      (mr) => mr.projectPath === projectPath && mr.iid === iid,
+    );
+  }
+
+  function allJobs(): { pipelineId: number; job: FakeJob; mr: FakeMergeRequest | undefined }[] {
+    return Object.entries(state.jobs).flatMap(([pipelineId, jobs]) =>
+      jobs.map((job) => ({
+        pipelineId: Number(pipelineId),
+        job,
+        mr: state.mergeRequests.find((mr) => mr.pipeline?.id === Number(pipelineId)),
+      })),
+    );
+  }
+
+  function jobShape(job: FakeJob, projectPath: string) {
+    return {
+      id: job.id,
+      name: job.name,
+      stage: job.stage,
+      status: job.status,
+      duration: job.duration,
+      allow_failure: job.allowFailure ?? false,
+      web_url: `${base}/${projectPath}/-/jobs/${job.id}`,
+    };
+  }
+
+  const server = createServer((request, response) => {
+    void (async () => {
+      const url = new URL(request.url ?? "/", base);
+      const query = url.searchParams;
+      state.calls.push({
+        method: request.method ?? "GET",
+        path: url.pathname,
+        query: Object.fromEntries(query),
+      });
+      if (state.delayMs > 0)
+        await new Promise((resolve) => setTimeout(resolve, state.delayMs));
+      const token = state.tokens[String(request.headers["private-token"] ?? "")];
+      if (token === undefined) {
+        send(response, 401, { message: "401 Unauthorized" });
+        return;
+      }
+      const viewer = token.user;
+      const needsApi = request.method !== "GET";
+      if (needsApi && token.scope !== "api") {
+        send(response, 403, {
+          error: "insufficient_scope",
+          error_description:
+            "The request requires higher privileges than provided by the access token.",
+          scope: "api",
+        });
+        return;
+      }
+      const path = url.pathname.replace(/^\/api\/v4/, "");
+      if (path === "/user") {
+        send(response, 200, { id: viewer.id, username: viewer.username, name: viewer.name });
+        return;
+      }
+      if (path === "/merge_requests") {
+        const scope = query.get("scope");
+        const stateFilter = query.get("state");
+        const reviewer = query.get("reviewer_id");
+        const updatedAfter = query.get("updated_after");
+        const items = state.mergeRequests
+          .filter((mr) => (stateFilter === null ? true : mr.state === stateFilter))
+          .filter((mr) =>
+            updatedAfter === null ? true : Date.parse(mr.updatedAt) >= Date.parse(updatedAfter),
+          )
+          .filter((mr) => {
+            if (scope === "created_by_me") return mr.author === viewer.username;
+            if (scope === "assigned_to_me") return mr.assignees.includes(viewer.username);
+            if (reviewer !== null)
+              return String(viewer.id) === reviewer && mr.reviewers.includes(viewer.username);
+            return true;
+          })
+          .map(listShape);
+        paginate(response, items, query);
+        return;
+      }
+      const project = path.match(/^\/projects\/([^/]+)(\/.*)$/);
+      if (project === null) {
+        send(response, 404, { message: "404 Not Found" });
+        return;
+      }
+      const projectPath = decodeURIComponent(project[1]!);
+      const rest = project[2]!;
+      const mrMatch = rest.match(/^\/merge_requests\/(\d+)(\/.*)?$/);
+      if (mrMatch !== null) {
+        const mr = findMergeRequest(projectPath, Number(mrMatch[1]));
+        if (mr === undefined) {
+          send(response, 404, { message: "404 Not found" });
+          return;
+        }
+        const tail = mrMatch[2] ?? "";
+        if (tail === "") {
+          send(response, 200, {
+            ...listShape(mr),
+            head_pipeline:
+              mr.pipeline === null
+                ? null
+                : {
+                    id: mr.pipeline.id,
+                    status: mr.pipeline.status,
+                    web_url: `${base}/${mr.projectPath}/-/pipelines/${mr.pipeline.id}`,
+                  },
+          });
+          return;
+        }
+        if (tail === "/approvals") {
+          send(response, 200, {
+            approvals_required: mr.approvalsRequired,
+            approvals_left: Math.max(0, mr.approvalsRequired - mr.approvedBy.length),
+            approved_by: mr.approvedBy.map((name) => ({ user: user(name) })),
+          });
+          return;
+        }
+        if (tail === "/approve" && request.method === "POST") {
+          if (!mr.approvedBy.includes(viewer.username)) mr.approvedBy.push(viewer.username);
+          send(response, 201, { id: 1 });
+          return;
+        }
+        if (tail === "/discussions") {
+          paginate(
+            response,
+            mr.discussions.map((discussion) => ({
+              id: discussion.id,
+              notes: discussion.notes.map((note) => ({
+                id: note.id,
+                body: note.body,
+                author: user(note.author),
+                created_at: note.createdAt,
+                system: note.system ?? false,
+                resolvable: note.resolvable ?? false,
+                resolved: note.resolved ?? false,
+                position:
+                  note.position === undefined || note.position === null
+                    ? null
+                    : { new_path: note.position.path, new_line: note.position.line },
+              })),
+            })),
+            query,
+          );
+          return;
+        }
+        const notes = tail.match(/^\/discussions\/([^/]+)(\/notes)?$/);
+        if (notes !== null) {
+          const discussion = mr.discussions.find(
+            (entry) => entry.id === decodeURIComponent(notes[1]!),
+          );
+          if (discussion === undefined) {
+            send(response, 404, { message: "404 Discussion Not Found" });
+            return;
+          }
+          if (notes[2] === "/notes" && request.method === "POST") {
+            const body = await readBody(request);
+            const id = state.nextNoteId++;
+            discussion.notes.push({
+              id,
+              author: viewer.username,
+              body: String(body.body ?? ""),
+              createdAt: "2026-12-01T00:00:00.000Z",
+              resolvable: true,
+            });
+            send(response, 201, { id });
+            return;
+          }
+          if (request.method === "PUT") {
+            const resolved = query.get("resolved") === "true";
+            for (const note of discussion.notes)
+              if (note.resolvable === true) note.resolved = resolved;
+            send(response, 200, { id: discussion.id });
+            return;
+          }
+        }
+        send(response, 404, { message: "404 Not Found" });
+        return;
+      }
+      const jobsMatch = rest.match(/^\/pipelines\/(\d+)\/jobs$/);
+      if (jobsMatch !== null) {
+        paginate(
+          response,
+          (state.jobs[Number(jobsMatch[1])] ?? []).map((job) => jobShape(job, projectPath)),
+          query,
+        );
+        return;
+      }
+      const jobMatch = rest.match(/^\/jobs\/(\d+)(\/trace|\/retry)?$/);
+      if (jobMatch !== null) {
+        const found = allJobs().find((entry) => entry.job.id === Number(jobMatch[1]));
+        if (found === undefined) {
+          send(response, 404, { message: "404 Not found" });
+          return;
+        }
+        if (jobMatch[2] === "/trace") {
+          response.writeHead(200, { "content-type": "text/plain" });
+          response.end(state.traces[found.job.id] ?? "");
+          return;
+        }
+        if (jobMatch[2] === "/retry") {
+          const retried: FakeJob = { ...found.job, id: found.job.id + 1000, status: "pending", duration: null };
+          state.jobs[found.pipelineId]!.push(retried);
+          send(response, 201, jobShape(retried, projectPath));
+          return;
+        }
+        send(response, 200, jobShape(found.job, projectPath));
+        return;
+      }
+      send(response, 404, { message: "404 Not Found" });
+    })().catch((error: unknown) => {
+      send(response, 500, { message: String(error) });
+    });
+  });
+
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address() as AddressInfo;
+  base = `http://127.0.0.1:${address.port}`;
+  return {
+    url: base,
+    state,
+    close: () =>
+      new Promise<void>((resolve) => {
+        server.closeAllConnections();
+        server.close(() => resolve());
+      }),
+  };
+}

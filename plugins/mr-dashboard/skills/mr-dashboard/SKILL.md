@@ -1,0 +1,76 @@
+---
+name: mr-dashboard
+description: "List and inspect GitLab merge requests of the user's applications from the Pult CLI: pipelines, job logs, approvals, unresolved discussions; retry, approve, reply, watch; configure sources and applications."
+---
+
+# MR dashboard
+
+The plugin syncs merge requests from configured sources (GitLab only for now)
+into a local cache: MRs the signed-in user authored (open, plus merged in the
+last 7 days), MRs where review was requested from them, and MRs assigned to
+them. An application is a Pult project whose remote is on a source host, or an
+extra project path added by hand. MRs of other projects are grouped as Other.
+
+## Reading
+
+```sh
+pult mr list [--app <application>] [--rel all|mine|review|assigned] [--json]
+pult mr show <ref> [--app <application>] [--source <id>] [--json]
+pult mr jobs <ref> [--json]
+pult mr log <ref> <job-id-or-name> [--json]
+pult mr sync [--json]
+pult mr sources [--json]
+pult mr apps [--json]
+```
+
+- `<ref>` is `!123` with `--app` (application id, name or project path),
+  `group/project!123`, or the merge request URL. With several sources,
+  `group/project!123` may need `--source <id>`.
+- `list` reads the cache only, at most 200 rows, newest first; `needs you`
+  marks review requested, or an authored MR with a failed pipeline, conflicts
+  or unresolved discussions. `sync` refreshes the cache now.
+- `show` and `jobs` read live from the source. `log` prints at most the last
+  64 KB of a job log; by name it picks the latest job with that name in the
+  head pipeline.
+- `--json` prints `{"ok":true,…}`; failures print `{"ok":false,"error":{…}}`.
+
+## Watching
+
+```sh
+pult mr watch <ref> [--thread <thread-id>] [--json]
+pult mr unwatch <ref> [--json]
+```
+
+Stores the watch state and the thread that receives updates.
+
+## Configuration
+
+Settings → MR dashboard edits the same values:
+
+```sh
+pult mr source add <host> --token-stdin            # token read from stdin
+pult mr source add <host> --keychain-service <service> [--keychain-account <account>]
+pult mr source check <source-id>
+pult mr source remove <source-id>
+pult mr app add <group/project> [--source <id>]
+pult mr app remove <application>
+pult mr app set <application> [--show on|off] [--watch-default on|off]
+pult mr display [--thread-rows on|off] [--open-comments pult-diff|source-site] [--refresh 2|5|15]
+```
+
+- Never pass a token as an argument. A stored token lives in a 0600 file in the
+  plugin's data directory; a Keychain item is read on the machine running the
+  Pult server with `security find-generic-password -s <service> [-a <account>] -w`.
+- The token needs `read_api`; approve, reply, resolve and retry need `api`.
+  A missing scope fails with GitLab's message.
+- Requests come from the Pult server's machine. An unreachable host (VPN off)
+  is reported as `unreachable` and the cache keeps the last data.
+- Sync runs at start, then every refresh interval (2, 5 or 15 minutes,
+  default 2); MRs with running or pending pipelines refresh every 30 seconds.
+
+## From another plugin
+
+`pult.sdk.plugins.callRpc({ pluginId: "pult--mr-dashboard", method, input })`
+reaches the RPC contract exported from `pult-plugin-pult--mr-dashboard/contract`,
+for example `environmentMergeRequests` (`{ keys: [environmentId] }`) or
+`mergeRequestForBranch` (`{ projectId, branch }`).

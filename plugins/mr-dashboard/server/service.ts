@@ -1,0 +1,651 @@
+import {
+  experimental_PluginRpcRefusal,
+  type PluginLogger,
+} from "@pult/plugin-sdk";
+import {
+  JOB_TRACE_TAIL_MAX_BYTES,
+  type Application,
+  type ApprovalsDetail,
+  type Dashboard,
+  type DisplaySettings,
+  type EnvironmentMergeRequest,
+  type JobTrace,
+  type MergeRequest,
+  type MergeRequestDetail,
+  type MergeRequestJob,
+  type MergeRequestRelationFilter,
+  type SettingsView,
+  type Source,
+  type SourceAuth,
+  type SourceKind,
+  type SourceStatus,
+  type SyncResult,
+  type WatchState,
+} from "../contract.js";
+import {
+  applicationId,
+  normalizeProjectPath,
+  resolveApplications,
+  type ProjectRemote,
+} from "./applications.js";
+import type { MergeRequestCache } from "./cache.js";
+import type { ConfigStore } from "./config-store.js";
+import type { CredentialStore } from "./credentials.js";
+import {
+  approveMergeRequest,
+  authorOf,
+  descriptionOf,
+  fetchApprovals,
+  fetchJob,
+  fetchJobTraceTail,
+  fetchPipelineJobs,
+  fetchSingleMergeRequest,
+  fetchUnresolvedDiscussions,
+  replyToDiscussion,
+  resolveDiscussion,
+  retryJob,
+} from "./gitlab-api.js";
+import { isSourceRequestError, normalizeHost } from "./gitlab-client.js";
+import {
+  attentionReasons,
+  matchesRelation,
+  parseMergeRequestKey,
+  preferredForBranch,
+  withApplication,
+} from "./model.js";
+import type { SyncScheduler } from "./scheduler.js";
+import type { SourceSession, SyncEngine } from "./sync.js";
+import type { WatchStore } from "./watch-store.js";
+
+const PROJECTS_TTL_MS = 60_000;
+const FAILED_LINE_PATTERN =
+  /\b(error|errors|failed|failure|fatal|exception|panic)\b|✕|✖|×/i;
+
+export interface EnvironmentInfo {
+  projectId: string;
+  branchName: string | null;
+}
+
+export interface ServiceOptions {
+  config: ConfigStore;
+  credentials: CredentialStore;
+  cache: MergeRequestCache;
+  engine: SyncEngine;
+  scheduler: SyncScheduler;
+  watches: WatchStore;
+  log: PluginLogger;
+  listProjects: () => Promise<ProjectRemote[]>;
+  getEnvironment: (environmentId: string) => Promise<EnvironmentInfo | null>;
+  newSourceId: () => string;
+  onSettingsChanged: () => void;
+  onMergeRequestChanged: (key: string) => void;
+  onWatchChanged: (key: string) => void;
+  now: () => number;
+}
+
+export function refuseFromError(error: unknown): never {
+  if (error instanceof experimental_PluginRpcRefusal) throw error;
+  if (isSourceRequestError(error)) {
+    throw new experimental_PluginRpcRefusal({
+      code:
+        error.kind === "forbidden"
+          ? "forbidden"
+          : error.kind === "not_found"
+            ? "not_found"
+            : "conflict",
+      message: error.message,
+    });
+  }
+  throw error;
+}
+
+function invalid(message: string): never {
+  throw new experimental_PluginRpcRefusal({ code: "invalid", message });
+}
+
+function notFound(message: string): never {
+  throw new experimental_PluginRpcRefusal({ code: "not_found", message });
+}
+
+export function stripTraceFormatting(text: string): string {
+  return text
+    .replace(/\u001b\[[0-9;?]*[A-Za-z]/g, "")
+    .replace(/section_(?:start|end):\d+:[\w.-]+(?:\[[^\]]*\])?\r?/g, "")
+    .replace(/\r(?!\n)/g, "\n")
+    .replace(/\r\n/g, "\n");
+}
+
+export function failedLineIndices(lines: readonly string[]): number[] {
+  const indices: number[] = [];
+  lines.forEach((line, index) => {
+    if (FAILED_LINE_PATTERN.test(line)) indices.push(index);
+  });
+  return indices;
+}
+
+export function createService(options: ServiceOptions) {
+  let projectsCache: { projects: ProjectRemote[]; fetchedAt: number } | null =
+    null;
+
+  async function projects(): Promise<ProjectRemote[]> {
+    if (
+      projectsCache !== null &&
+      options.now() - projectsCache.fetchedAt < PROJECTS_TTL_MS
+    )
+      return projectsCache.projects;
+    try {
+      const listed = await options.listProjects();
+      projectsCache = { projects: listed, fetchedAt: options.now() };
+      return listed;
+    } catch (error) {
+      options.log.warn(
+        `project discovery failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return projectsCache?.projects ?? [];
+    }
+  }
+
+  async function applications(): Promise<Application[]> {
+    return resolveApplications(await options.config.read(), await projects());
+  }
+
+  async function sourceStatus(source: Source): Promise<SourceStatus> {
+    const state = await options.config.sourceState(source.id);
+    return {
+      ...source,
+      hasToken:
+        source.auth.mode === "token"
+          ? await options.credentials.hasStoredToken(source.id)
+          : false,
+      connection: state.connection,
+      lastSyncedAt: state.lastSyncedAt,
+    };
+  }
+
+  async function findSource(sourceId: string): Promise<Source> {
+    const config = await options.config.read();
+    return (
+      config.sources.find((source) => source.id === sourceId) ??
+      notFound(`No source with id ${sourceId}`)
+    );
+  }
+
+  async function shownMergeRequests(): Promise<{
+    mergeRequests: MergeRequest[];
+    applications: Application[];
+  }> {
+    const config = await options.config.read();
+    const apps = resolveApplications(config, await projects());
+    const ids = new Set(apps.map((app) => app.id));
+    const hidden = new Set(
+      apps.filter((app) => !app.showInDashboard).map((app) => app.id),
+    );
+    const mergeRequests = options.cache
+      .list(config.sources.map((source) => source.id))
+      .map((mergeRequest) => withApplication(mergeRequest, ids))
+      .filter(
+        (mergeRequest) =>
+          mergeRequest.applicationId === null ||
+          !hidden.has(mergeRequest.applicationId),
+      );
+    return { mergeRequests, applications: apps };
+  }
+
+  function countNeedsMe(mergeRequests: readonly MergeRequest[]): number {
+    return mergeRequests.filter((mergeRequest) => mergeRequest.attention.length > 0)
+      .length;
+  }
+
+  async function sessionFor(key: string): Promise<{
+    session: SourceSession;
+    projectPath: string;
+    iid: number;
+  }> {
+    const parsed =
+      parseMergeRequestKey(key) ?? invalid(`Malformed merge request key ${key}`);
+    try {
+      const session = await options.engine.session(parsed.sourceId);
+      return { session, projectPath: parsed.projectPath, iid: parsed.iid };
+    } catch (error) {
+      return refuseFromError(error);
+    }
+  }
+
+  async function lookupMergeRequest(key: string): Promise<MergeRequest | null> {
+    const row = options.cache.get(key);
+    if (row === null) return null;
+    const ids = new Set((await applications()).map((app) => app.id));
+    return withApplication(row.mergeRequest, ids);
+  }
+
+  async function forBranch(
+    projectId: string,
+    branch: string,
+  ): Promise<MergeRequest | null> {
+    const apps = (await applications()).filter(
+      (app) => app.projectId === projectId,
+    );
+    const found = options.cache.byBranch(
+      apps.map((app) => ({ sourceId: app.sourceId, projectPath: app.projectPath })),
+      branch,
+    );
+    const ids = new Set(apps.map((app) => app.id));
+    const preferred = preferredForBranch(found);
+    return preferred === null ? null : withApplication(preferred, ids);
+  }
+
+  function refreshQuietly(key: string): void {
+    options.onMergeRequestChanged(key);
+    options.engine.refreshMergeRequest(key).catch((error: unknown) => {
+      options.log.debug(
+        `refresh after action failed for ${key}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    });
+  }
+
+  return {
+    applications,
+    findSource,
+
+    async settingsView(): Promise<SettingsView> {
+      const config = await options.config.read();
+      return {
+        sources: await Promise.all(config.sources.map(sourceStatus)),
+        applications: resolveApplications(config, await projects()),
+        display: config.display,
+      };
+    },
+
+    async saveSource(input: {
+      sourceId: string | null;
+      kind: SourceKind;
+      host: string;
+      auth: SourceAuth;
+      token: string | null;
+    }): Promise<SourceStatus> {
+      let host: string;
+      try {
+        host = normalizeHost(input.host);
+      } catch {
+        return invalid(`"${input.host}" is not a valid address. Use https://gitlab.example.com.`);
+      }
+      const token = input.token?.trim() ?? null;
+      if (token !== null && token.length === 0)
+        return invalid("The token is empty.");
+      if (input.auth.mode === "token" && token === null) {
+        const existing =
+          input.sourceId !== null &&
+          (await options.credentials.hasStoredToken(input.sourceId));
+        if (!existing) return invalid("Enter a token for this source.");
+      }
+      const config = await options.config.read();
+      if (
+        config.sources.some(
+          (source) => source.host === host && source.id !== input.sourceId,
+        )
+      )
+        return invalid(`${host} is already a source.`);
+      if (
+        input.sourceId !== null &&
+        !config.sources.some((source) => source.id === input.sourceId)
+      )
+        return notFound(`No source with id ${input.sourceId}`);
+      const id = input.sourceId ?? options.newSourceId();
+      const source: Source = { id, kind: input.kind, host, auth: input.auth };
+      if (input.auth.mode === "token" && token !== null)
+        await options.credentials.setToken(id, token);
+      if (input.auth.mode === "keychain")
+        await options.credentials.deleteToken(id);
+      await options.config.update((current) => ({
+        ...current,
+        sources: current.sources.some((entry) => entry.id === id)
+          ? current.sources.map((entry) => (entry.id === id ? source : entry))
+          : [...current.sources, source],
+      }));
+      await options.engine.checkSource(id);
+      options.onSettingsChanged();
+      options.scheduler.syncNow().catch(() => {});
+      return sourceStatus(source);
+    },
+
+    async removeSource(sourceId: string): Promise<void> {
+      await findSource(sourceId);
+      await options.config.update((current) => ({
+        ...current,
+        sources: current.sources.filter((source) => source.id !== sourceId),
+        extraPaths: current.extraPaths.filter(
+          (extra) => extra.sourceId !== sourceId,
+        ),
+        applications: Object.fromEntries(
+          Object.entries(current.applications).filter(
+            ([id]) => !id.startsWith(`${sourceId}:`),
+          ),
+        ),
+      }));
+      await options.credentials.deleteToken(sourceId);
+      await options.config.deleteSourceState(sourceId);
+      options.engine.forgetSource(sourceId);
+      options.onSettingsChanged();
+    },
+
+    async checkSource(sourceId: string): Promise<SourceStatus> {
+      const source = await findSource(sourceId);
+      await options.engine.checkSource(sourceId);
+      options.onSettingsChanged();
+      return sourceStatus(source);
+    },
+
+    async setApplication(input: {
+      applicationId: string;
+      showInDashboard: boolean;
+      watchByDefault: boolean;
+    }): Promise<Application> {
+      const apps = await applications();
+      if (!apps.some((app) => app.id === input.applicationId))
+        return notFound(`No application with id ${input.applicationId}`);
+      await options.config.update((current) => ({
+        ...current,
+        applications: {
+          ...current.applications,
+          [input.applicationId]: {
+            showInDashboard: input.showInDashboard,
+            watchByDefault: input.watchByDefault,
+          },
+        },
+      }));
+      options.onSettingsChanged();
+      const updated = (await applications()).find(
+        (app) => app.id === input.applicationId,
+      );
+      return updated ?? notFound(`No application with id ${input.applicationId}`);
+    },
+
+    async addApplicationPath(input: {
+      sourceId: string;
+      projectPath: string;
+    }): Promise<Application> {
+      await findSource(input.sourceId);
+      const projectPath =
+        normalizeProjectPath(input.projectPath) ??
+        invalid(`"${input.projectPath}" is not a project path like group/project.`);
+      const id = applicationId(input.sourceId, projectPath);
+      await options.config.update((current) => ({
+        ...current,
+        extraPaths: current.extraPaths.some(
+          (extra) =>
+            extra.sourceId === input.sourceId && extra.projectPath === projectPath,
+        )
+          ? current.extraPaths
+          : [...current.extraPaths, { sourceId: input.sourceId, projectPath }],
+      }));
+      options.onSettingsChanged();
+      const added = (await applications()).find((app) => app.id === id);
+      return added ?? notFound(`No application with id ${id}`);
+    },
+
+    async removeApplicationPath(id: string): Promise<void> {
+      const app =
+        (await applications()).find((entry) => entry.id === id) ??
+        notFound(`No application with id ${id}`);
+      if (app.origin !== "extra")
+        invalid(
+          `${app.name} comes from a Pult project. Turn off Show in dashboard to hide it.`,
+        );
+      await options.config.update((current) => ({
+        ...current,
+        extraPaths: current.extraPaths.filter(
+          (extra) => applicationId(extra.sourceId, extra.projectPath) !== id,
+        ),
+      }));
+      options.onSettingsChanged();
+    },
+
+    async setDisplay(display: DisplaySettings): Promise<DisplaySettings> {
+      const next = await options.config.update((current) => ({
+        ...current,
+        display,
+      }));
+      options.onSettingsChanged();
+      options.scheduler.wake();
+      return next.display;
+    },
+
+    async dashboard(input: {
+      relation: MergeRequestRelationFilter;
+      applicationId: string | null;
+    }): Promise<Dashboard> {
+      const config = await options.config.read();
+      const shown = await shownMergeRequests();
+      const states = await Promise.all(
+        config.sources.map(async (source) => ({
+          source,
+          state: await options.config.sourceState(source.id),
+        })),
+      );
+      const synced = states
+        .map((entry) => entry.state.lastSyncedAt)
+        .filter((value): value is string => value !== null)
+        .sort();
+      return {
+        mergeRequests: shown.mergeRequests.filter(
+          (mergeRequest) =>
+            matchesRelation(mergeRequest, input.relation) &&
+            (input.applicationId === null ||
+              mergeRequest.applicationId === input.applicationId),
+        ),
+        applications: shown.applications.filter((app) => app.showInDashboard),
+        needsMeCount: countNeedsMe(shown.mergeRequests),
+        lastSyncedAt: synced[0] ?? null,
+        syncing: options.engine.isSyncing(),
+        sourceErrors: states.flatMap(({ source, state }) =>
+          state.connection.state === "error"
+            ? [{ sourceId: source.id, host: source.host, error: state.connection.error }]
+            : [],
+        ),
+        hasSources: config.sources.length > 0,
+      };
+    },
+
+    async needsMeCount(): Promise<number> {
+      return countNeedsMe((await shownMergeRequests()).mergeRequests);
+    },
+
+    lookupMergeRequest,
+
+    async mergeRequestDetail(key: string): Promise<MergeRequestDetail> {
+      const { session, projectPath, iid } = await sessionFor(key);
+      try {
+        const single = await fetchSingleMergeRequest(session.client, projectPath, iid);
+        const [approvals, discussions, jobs] = await Promise.all([
+          fetchApprovals(session.client, projectPath, iid, session.viewer.username),
+          fetchUnresolvedDiscussions(
+            session.client,
+            projectPath,
+            iid,
+            single.item.web_url,
+          ),
+          single.enrichment.pipeline === null
+            ? Promise.resolve([] as MergeRequestJob[])
+            : fetchPipelineJobs(
+                session.client,
+                projectPath,
+                single.enrichment.pipeline.id,
+              ),
+        ]);
+        const cached = await lookupMergeRequest(key);
+        const ids = new Set((await applications()).map((app) => app.id));
+        const fresh = {
+          title: single.item.title,
+          description: descriptionOf(single.item),
+          state: single.enrichment.state,
+          updatedAt: single.item.updated_at,
+          pipeline: single.enrichment.pipeline,
+          hasConflicts: single.enrichment.hasConflicts,
+          approvals: { given: approvals.given, required: approvals.required },
+          unresolvedDiscussions: discussions.discussions.length,
+        };
+        const relations = cached?.relations ?? [];
+        const mergeRequest: MergeRequest = withApplication(
+          {
+            key,
+            sourceId: session.source.id,
+            projectPath,
+            iid,
+            webUrl: single.item.web_url,
+            author: authorOf(single.item),
+            sourceBranch: single.item.source_branch,
+            targetBranch: single.item.target_branch,
+            relations,
+            ...fresh,
+            attention: attentionReasons({ ...fresh, relations }),
+          },
+          ids,
+        );
+        if (cached !== null)
+          options.engine.refreshMergeRequest(key).catch(() => null);
+        return {
+          mergeRequest,
+          jobs,
+          approvals,
+          discussions: discussions.discussions,
+        };
+      } catch (error) {
+        return refuseFromError(error);
+      }
+    },
+
+    async jobTrace(key: string, jobId: number): Promise<JobTrace> {
+      const { session, projectPath } = await sessionFor(key);
+      try {
+        const [job, trace] = await Promise.all([
+          fetchJob(session.client, projectPath, jobId),
+          fetchJobTraceTail(session.client, projectPath, jobId, JOB_TRACE_TAIL_MAX_BYTES),
+        ]);
+        const tail = stripTraceFormatting(trace.text);
+        return {
+          job,
+          tail,
+          truncated: trace.truncated,
+          failedLines: failedLineIndices(tail.split("\n")),
+        };
+      } catch (error) {
+        return refuseFromError(error);
+      }
+    },
+
+    async retryJob(key: string, jobId: number): Promise<MergeRequestJob> {
+      const { session, projectPath } = await sessionFor(key);
+      try {
+        const job = await retryJob(session.client, projectPath, jobId);
+        refreshQuietly(key);
+        return job;
+      } catch (error) {
+        return refuseFromError(error);
+      }
+    },
+
+    async approve(key: string): Promise<ApprovalsDetail> {
+      const { session, projectPath, iid } = await sessionFor(key);
+      try {
+        await approveMergeRequest(session.client, projectPath, iid);
+        const approvals = await fetchApprovals(
+          session.client,
+          projectPath,
+          iid,
+          session.viewer.username,
+        );
+        refreshQuietly(key);
+        return approvals;
+      } catch (error) {
+        return refuseFromError(error);
+      }
+    },
+
+    async reply(
+      key: string,
+      discussionId: string,
+      body: string,
+    ): Promise<{ noteId: number; noteWebUrl: string }> {
+      const { session, projectPath, iid } = await sessionFor(key);
+      try {
+        const noteId = await replyToDiscussion(
+          session.client,
+          projectPath,
+          iid,
+          discussionId,
+          body,
+        );
+        const webUrl =
+          (await lookupMergeRequest(key))?.webUrl ??
+          `${session.source.host}/${projectPath}/-/merge_requests/${iid}`;
+        refreshQuietly(key);
+        return { noteId, noteWebUrl: `${webUrl}#note_${noteId}` };
+      } catch (error) {
+        return refuseFromError(error);
+      }
+    },
+
+    async resolve(
+      key: string,
+      discussionId: string,
+      resolved: boolean,
+    ): Promise<void> {
+      const { session, projectPath, iid } = await sessionFor(key);
+      try {
+        await resolveDiscussion(session.client, projectPath, iid, discussionId, resolved);
+        refreshQuietly(key);
+      } catch (error) {
+        refuseFromError(error);
+      }
+    },
+
+    watchStates(keys: readonly string[]): Promise<Record<string, WatchState>> {
+      return options.watches.getMany(keys);
+    },
+
+    async setWatch(input: {
+      key: string;
+      watching: boolean;
+      threadId: string | null;
+    }): Promise<WatchState> {
+      if (parseMergeRequestKey(input.key) === null)
+        invalid(`Malformed merge request key ${input.key}`);
+      const state = await options.watches.set(input.key, {
+        watching: input.watching,
+        threadId: input.threadId,
+      });
+      options.onWatchChanged(input.key);
+      return state;
+    },
+
+    mergeRequestForBranch: forBranch,
+
+    async environmentMergeRequests(
+      keys: readonly string[],
+    ): Promise<Record<string, EnvironmentMergeRequest>> {
+      const result: Record<string, EnvironmentMergeRequest> = {};
+      for (const environmentId of keys) {
+        const environment = await options.getEnvironment(environmentId);
+        const mergeRequest =
+          environment === null || environment.branchName === null
+            ? null
+            : await forBranch(environment.projectId, environment.branchName);
+        result[environmentId] =
+          mergeRequest === null
+            ? { outcome: "absent" }
+            : { outcome: "available", mergeRequest };
+      }
+      return result;
+    },
+
+    sync(): Promise<SyncResult> {
+      return options.scheduler.syncNow();
+    },
+
+    isSyncing(): boolean {
+      return options.engine.isSyncing();
+    },
+  };
+}
+
+export type MrDashboardService = ReturnType<typeof createService>;
