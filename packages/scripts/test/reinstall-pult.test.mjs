@@ -16,7 +16,9 @@ import { onTestFinished, test } from "vitest";
 import { LEGACY_ENV_PREFIX } from "@pult/config/legacy-names";
 import {
   assertOutsidePultThread,
+  parseInstallArgs,
   reinstallPult,
+  selectBusyThreads,
   selectPultInstance,
   verifyPultStorage,
   withInstallLock,
@@ -70,6 +72,9 @@ async function fixture({
     },
     async health() {
       return launchId;
+    },
+    async busyThreads() {
+      return [];
     },
     now: () => clock,
     async sleep(ms) {
@@ -371,4 +376,112 @@ test("проверяет хранилище вне Pult без унаследо�
       timeout: 20_000,
     },
   );
+});
+
+const busyThread = {
+  id: "thr_alpha",
+  title: "Refactor billing",
+  status: "active",
+};
+
+test("отказывается переустанавливать, пока в Pult есть активный тред, и не трогает приложение", async () => {
+  const { actions, args, readBundle } = await fixture();
+  args.system.busyThreads = async () => [busyThread];
+  await assert.rejects(
+    reinstallPult(args),
+    /active threads[\s\S]*thr_alpha[\s\S]*--wait-for-threads/,
+  );
+  assert.equal(await readBundle(args.destination), "previous");
+  assert.equal(await args.system.pid(), 1);
+  assert.deepEqual(actions, ["stage"]);
+});
+
+test("с ожиданием дожидается, пока треды освободятся, и только потом выходит из Pult", async () => {
+  const { actions, args, readBundle } = await fixture();
+  let checks = 0;
+  const waits = [];
+  args.system.busyThreads = async () => {
+    checks += 1;
+    if (checks <= 2) return [busyThread];
+    actions.push("threads idle");
+    return [];
+  };
+  const result = await reinstallPult({
+    ...args,
+    activeThreads: "wait",
+    onWaitForThreads: (busy) => waits.push(busy.map((thread) => thread.id)),
+  });
+  assert.equal(result.status, "installed");
+  assert.equal(await readBundle(args.destination), "next");
+  assert.deepEqual(waits, [["thr_alpha"]]);
+  assert.deepEqual(actions, ["stage", "threads idle", "quit 1", "open next"]);
+});
+
+test("не спрашивает про треды, если Pult не запущен", async () => {
+  const { args } = await fixture({ running: false });
+  args.system.busyThreads = async () => {
+    throw new Error("must not be called");
+  };
+  const result = await reinstallPult(args);
+  assert.equal(result.status, "installed");
+});
+
+test("ошибка проверки тредов останавливает установку до выхода из Pult", async () => {
+  const { actions, args } = await fixture();
+  args.system.busyThreads = async () => {
+    throw new Error("Could not check Pult for active threads");
+  };
+  await assert.rejects(reinstallPult(args), /Could not check/);
+  assert.equal(await args.system.pid(), 1);
+  assert.deepEqual(actions, ["stage"]);
+});
+
+test("считает занятыми работающие треды и треды с фоновыми агентами, но не ждёт фоновые команды", () => {
+  const idleActivity = {
+    activeWorkflowCount: 0,
+    activeBackgroundAgentCount: 0,
+    activeBackgroundCommandCount: 0,
+  };
+  const busy = selectBusyThreads([
+    { id: "thr_a", title: "A", status: "active", activity: idleActivity },
+    {
+      id: "thr_b",
+      title: null,
+      status: "idle",
+      activity: { ...idleActivity, activeBackgroundAgentCount: 1 },
+    },
+    {
+      id: "thr_c",
+      title: "C",
+      status: "idle",
+      activity: { ...idleActivity, activeBackgroundCommandCount: 2 },
+    },
+    { id: "thr_d", title: "D", status: "stopping", activity: idleActivity },
+    { id: "thr_e", title: "E", status: "pending", activity: idleActivity },
+  ]);
+  assert.deepEqual(
+    busy.map((thread) => thread.id),
+    ["thr_a", "thr_b", "thr_d"],
+  );
+  assert.equal(busy[1].title, "Untitled thread");
+});
+
+test("разбирает флаги ожидания тредов и отклоняет их сочетание", () => {
+  assert.deepEqual(parseInstallArgs([]), {
+    activeThreads: "refuse",
+    source: null,
+  });
+  assert.deepEqual(parseInstallArgs(["--wait-for-threads", "Build/Pult.app"]), {
+    activeThreads: "wait",
+    source: "Build/Pult.app",
+  });
+  assert.equal(
+    parseInstallArgs(["--ignore-active-threads"]).activeThreads,
+    "ignore",
+  );
+  assert.throws(
+    () => parseInstallArgs(["--wait-for-threads", "--ignore-active-threads"]),
+    /Usage/,
+  );
+  assert.throws(() => parseInstallArgs(["--force"]), /Usage/);
 });

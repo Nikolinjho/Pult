@@ -22,6 +22,18 @@ const QUIT_TIMEOUT_MS = 25_000;
 const VERIFY_MS = 30_000;
 const POLL_MS = 1_000;
 const QUERY_TIMEOUT_MS = 10_000;
+const THREAD_WAIT_POLL_MS = 10_000;
+const BUSY_THREAD_STATUSES = new Set(["starting", "active", "stopping"]);
+const BUNDLED_CLI = [
+  "Contents",
+  "Resources",
+  "app.asar.unpacked",
+  "node_modules",
+  "pult-app",
+  "host-daemon",
+  "dist",
+  "pult",
+];
 const HEALTH_URL = "http://127.0.0.1:38986/health";
 const DEFAULT_BUILD = fileURLToPath(
   new URL("../apps/desktop/release/mac-arm64/Pult.app", import.meta.url),
@@ -125,6 +137,47 @@ export async function verifyPultStorage(bundle) {
   }
 }
 
+export function selectBusyThreads(threads) {
+  return threads
+    .filter(
+      (thread) =>
+        BUSY_THREAD_STATUSES.has(thread.status) ||
+        (thread.activity?.activeWorkflowCount ?? 0) > 0 ||
+        (thread.activity?.activeBackgroundAgentCount ?? 0) > 0,
+    )
+    .map((thread) => ({
+      id: thread.id,
+      title: thread.title ?? "Untitled thread",
+      status: thread.status,
+    }));
+}
+
+export function describeBusyThreads(threads) {
+  return threads
+    .map((thread) => `  ${thread.id}  ${thread.status}  ${thread.title}`)
+    .join("\n");
+}
+
+async function listThreads(bundle) {
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => !key.startsWith("PULT_")),
+  );
+  try {
+    const { stdout } = await run(
+      join(bundle, ...BUNDLED_CLI),
+      ["thread", "list", "--json"],
+      { env, timeout: QUERY_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024 },
+    );
+    const threads = JSON.parse(stdout);
+    if (!Array.isArray(threads)) throw new Error("unexpected output");
+    return threads;
+  } catch (error) {
+    throw new Error(
+      `Could not check Pult for active threads (${error.message}). Nothing was changed.`,
+    );
+  }
+}
+
 export function createMacInstallSystem(healthUrl = HEALTH_URL) {
   return {
     verifyStorage: verifyPultStorage,
@@ -163,6 +216,7 @@ export function createMacInstallSystem(healthUrl = HEALTH_URL) {
       return selectPultInstance(pids, await processParents());
     },
     quit: (pid, bundle) => queryApplication(bundle, pid),
+    busyThreads: async (bundle) => selectBusyThreads(await listThreads(bundle)),
     open: (bundle) => run("/usr/bin/open", ["-n", "-a", bundle]),
     async health() {
       try {
@@ -284,7 +338,34 @@ async function verifyPult(system, destination, previousLaunch, signal) {
   return started.pid;
 }
 
-export async function reinstallPult({ source, destination, system, signal }) {
+async function waitForIdleThreads(system, destination, mode, onWait, signal) {
+  let reported = null;
+  for (;;) {
+    signal?.throwIfAborted();
+    const busy = await system.busyThreads(destination);
+    if (busy.length === 0) return;
+    if (mode === "refuse") {
+      throw new Error(
+        `Pult has active threads; reinstalling would interrupt them:\n${describeBusyThreads(busy)}\nWait until they finish, or rerun with --wait-for-threads.`,
+      );
+    }
+    const summary = describeBusyThreads(busy);
+    if (summary !== reported) {
+      onWait?.(busy);
+      reported = summary;
+    }
+    await system.sleep(THREAD_WAIT_POLL_MS, undefined, { signal });
+  }
+}
+
+export async function reinstallPult({
+  source,
+  destination,
+  system,
+  signal,
+  activeThreads = "refuse",
+  onWaitForThreads,
+}) {
   signal?.throwIfAborted();
   const candidate = await system.inspect(source);
   await system.verifyStorage(source);
@@ -317,6 +398,16 @@ export async function reinstallPult({ source, destination, system, signal }) {
     if (originalPid === null && previousLaunch !== null) {
       throw new Error(
         "A Pult server is already running outside the install target.",
+      );
+    }
+    signal?.throwIfAborted();
+    if (originalPid !== null && activeThreads !== "ignore") {
+      await waitForIdleThreads(
+        system,
+        destination,
+        activeThreads,
+        onWaitForThreads,
+        signal,
       );
     }
     signal?.throwIfAborted();
@@ -367,17 +458,33 @@ export function assertOutsidePultThread(env) {
     throw new Error("Run the Pult installer from a terminal outside Pult.");
 }
 
+const USAGE = `Usage: node scripts/reinstall-pult.mjs [--wait-for-threads | --ignore-active-threads] [/path/to/Pult.app]
+Installs into ~/Applications/Pult.app. Run from a terminal outside Pult.
+Refuses while any Pult thread is active, because quitting Pult interrupts it.
+  --wait-for-threads       Wait until every thread is idle, then reinstall.
+  --ignore-active-threads  Reinstall now and interrupt active threads. Use only when the owner asks.
+`;
+
+export function parseInstallArgs(args) {
+  let activeThreads = "refuse";
+  const paths = [];
+  for (const arg of args) {
+    if (arg === "--wait-for-threads" && activeThreads === "refuse")
+      activeThreads = "wait";
+    else if (arg === "--ignore-active-threads" && activeThreads === "refuse")
+      activeThreads = "ignore";
+    else if (!arg.startsWith("-") && paths.length === 0) paths.push(arg);
+    else throw new Error(USAGE.trimEnd());
+  }
+  return { activeThreads, source: paths[0] ?? null };
+}
+
 async function main(args) {
   if (args.length === 1 && args[0] === "--help") {
-    process.stdout.write(
-      "Usage: node scripts/reinstall-pult.mjs [/path/to/Pult.app]\nInstalls into ~/Applications/Pult.app. Run from a terminal outside Pult.\n",
-    );
+    process.stdout.write(USAGE);
     return;
   }
-  if (args.length > 1 || args[0]?.startsWith("-"))
-    throw new Error(
-      "Usage: node scripts/reinstall-pult.mjs [/path/to/Pult.app]",
-    );
+  const options = parseInstallArgs(args);
   if (process.platform !== "darwin")
     throw new Error("Pult installation requires macOS.");
   assertOutsidePultThread(process.env);
@@ -385,7 +492,8 @@ async function main(args) {
   const apps = join(homedir(), "Applications");
   await mkdir(apps, { recursive: true });
   const destination = join(await realpath(apps), "Pult.app");
-  const source = args.length === 0 ? DEFAULT_BUILD : resolve(args[0]);
+  const source =
+    options.source === null ? DEFAULT_BUILD : resolve(options.source);
   const controller = new AbortController();
   const interrupt = () =>
     controller.abort(new Error("Pult installation interrupted."));
@@ -398,6 +506,11 @@ async function main(args) {
         destination,
         system: createMacInstallSystem(),
         signal: controller.signal,
+        activeThreads: options.activeThreads,
+        onWaitForThreads: (busy) =>
+          process.stdout.write(
+            `Waiting for active Pult threads to finish:\n${describeBusyThreads(busy)}\n`,
+          ),
       }),
     );
     if (result.status === "already-installed") {
