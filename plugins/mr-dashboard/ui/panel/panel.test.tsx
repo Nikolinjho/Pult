@@ -695,7 +695,7 @@ describe("панель MR dashboard: детали", () => {
       ["✓buildsuccess1 job", "true"],
       ["✕testfailed4 jobs", "true"],
       ["✓deploysuccess · hidden1 job", "false"],
-      ["▸publishmanual1 job", "true"],
+      ["⚙publishmanual1 job", "true"],
     ]);
     const group = aside.getByRole("button", { name: "e2e, 3 jobs, failed" });
     expect(group.getAttribute("aria-expanded")).toBe("true");

@@ -98,7 +98,7 @@ export function jobGlyph(status: JobStatus): { glyph: string; tone: Tone } {
     case "created":
       return { glyph: "●", tone: "warning" };
     case "manual":
-      return { glyph: "▸", tone: "muted" };
+      return { glyph: "⚙", tone: "muted" };
     case "canceled":
     case "skipped":
       return { glyph: "–", tone: "muted" };
