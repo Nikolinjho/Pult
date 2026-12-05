@@ -1,3 +1,4 @@
+import { SnoozePresetsSetting } from "@/components/settings/SnoozePresetsSetting";
 import {
   settingDescriptions,
   FOLLOW_UP_BEHAVIOR_OPTIONS,
@@ -946,6 +947,8 @@ export function GeneralSettingsSection({
               aria-label="Thread archive confirmation"
             />
           </SettingsWithControl>
+
+          <SnoozePresetsSetting disabled={generalSettingsDisabled} />
 
           <SettingsWithControl
             label="Show messages from before a context clear"

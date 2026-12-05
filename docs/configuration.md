@@ -1023,6 +1023,7 @@ list|get|set|reset` or `sdk.system.uiPreferences` (see
 | `sidebar.updates.skipped`             | Updates hidden by Skip on the sidebar update card; the button stays hidden until an update outside this list arrives, and `[]` (default) shows it again (Settings → Updates and `pult updates` still list them) |
 | `threadContextCard.pinned`            | `true` (default) keeps a thread pane's thread context card open beside the transcript when the pane is wide enough; `false` opens it only from the header                                                       |
 | `threadContextCard.collapsedSections` | Folded thread context card sections (`<pluginId>/<sectionId>`, or `pult--core/<sectionId>` for Pult's own); sections start open and the list is shared by every thread                                          |
+| `threads.snoozePresets`               | Snooze menu options in order (Settings → Threads & editing → Snooze presets): `{"kind":"after","minutes":N}` or `{"kind":"at","day":"today"\|"tomorrow"\|"monday"…"sunday","time":"HH:MM"}`; up to 8, Pick a time… is always added last |
 | `infoPanel.collapsedSections`         | Collapsed thread Info panel sections (`commits`, `uncommittedChanges`, `childThreads`, `forks`, `threadStorage`, or `<pluginId>/<sectionId>`)                                                                   |
 
 A legacy `__builtin__` thread list selection resolves to the bundled plugin.

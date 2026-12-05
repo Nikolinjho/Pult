@@ -346,6 +346,17 @@ pult settings ui reset <key> [--json]
 default. The SDK offers `sdk.system.uiPreferences.list()`, `.set()`, and
 `.reset()`.
 
+`threads.snoozePresets` lists the options a thread menu's Snooze offers, in
+order (Settings → Threads & editing → Snooze presets). Each is
+`{"kind":"after","minutes":N}` for a duration from now or
+`{"kind":"at","day":D,"time":"HH:MM"}` where D is `today`, `tomorrow`, or a
+weekday (`monday`…`sunday`, the next one). A `today` option that has passed
+snoozes until the same time tomorrow. Up to 8 options; Pick a time… is always
+last. The default is in 1 hour, today at 18:00, tomorrow at 9:00, and next
+Monday at 9:00:
+
+pult settings ui set threads.snoozePresets '[{"kind":"after","minutes":30},{"kind":"at","day":"tomorrow","time":"09:00"}]'
+
 The thread list is drawn by `sidebar.threadListProvider`, which defaults to
 `__automatic__`: the first installed thread list plugin other than the bundled
 Thread list plugin (`thread-list/thread-list`), or the bundled plugin when

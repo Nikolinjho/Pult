@@ -328,6 +328,7 @@ function makeThread(
     pinSortKey: null,
     deletedAt: null,
     lastReadAt: null,
+    snoozedUntil: null,
     latestAttentionAt: 1,
     createdAt: 1,
     updatedAt: threadUpdatedAt,
