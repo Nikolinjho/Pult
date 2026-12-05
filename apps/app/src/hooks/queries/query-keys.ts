@@ -25,6 +25,7 @@ export const PROJECT_SOURCE_BRANCHES_QUERY_KEY = "projectSourceBranches";
 const PROJECT_DEFAULT_EXECUTION_OPTIONS_QUERY_KEY =
   "projectDefaultExecutionOptions";
 const PROJECT_PROMPT_HISTORY_QUERY_KEY = "projectPromptHistory";
+const PROJECT_GIT_QUERY_KEY = "projectGit";
 export const SIDEBAR_NAVIGATION_QUERY_KEY = "sidebarNavigation";
 export const THREADS_QUERY_KEY = "threads";
 const THREAD_SEARCH_QUERY_KEY = "threadSearch";
@@ -1197,4 +1198,29 @@ export function pluginInstallJobsQueryKey() {
 
 export function systemProviderCatalogQueryKey() {
   return [SYSTEM_PROVIDERS_QUERY_KEY, "catalog"] as const;
+}
+
+export function projectGitQueryKeyPrefix(): readonly [
+  typeof PROJECT_GIT_QUERY_KEY,
+] {
+  return [PROJECT_GIT_QUERY_KEY];
+}
+
+export function projectGitSettingsQueryKey(
+  projectId: string,
+): readonly [typeof PROJECT_GIT_QUERY_KEY, "settings", string] {
+  return [PROJECT_GIT_QUERY_KEY, "settings", projectId];
+}
+
+export function projectDefaultBranchStatusQueryKey(
+  projectId: string,
+): readonly [typeof PROJECT_GIT_QUERY_KEY, "status", string] {
+  return [PROJECT_GIT_QUERY_KEY, "status", projectId];
+}
+
+export function projectDefaultBranchStatusesQueryKey(): readonly [
+  typeof PROJECT_GIT_QUERY_KEY,
+  "statuses",
+] {
+  return [PROJECT_GIT_QUERY_KEY, "statuses"];
 }
