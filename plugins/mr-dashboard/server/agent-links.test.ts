@@ -431,10 +431,10 @@ describe("discussionDiff", () => {
 });
 
 describe("CLI действий", () => {
-  it("thread и ask работают через ту же связь", async () => {
+  it("linked-thread и ask работают через ту же связь", async () => {
     const { harness } = await setup(onBranch);
     const thread = await harness.behavior.runCli([
-      "thread",
+      "linked-thread",
       "shop/storefront!482",
     ]);
     expect(thread.stdout).toContain("thr_payment\tPayment retry");

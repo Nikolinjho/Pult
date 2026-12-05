@@ -149,8 +149,9 @@ export function createCliActions(helpers: CliActionHelpers) {
         });
       },
     }),
-    thread: cliCommand({
-      summary: "Show the thread whose environment is on the source branch",
+    "linked-thread": cliCommand({
+      summary:
+        "Show the thread whose environment is on a merge request's source branch",
       description:
         "The newest unarchived thread of the application's Pult project whose environment is checked out on the merge request's source branch.",
       positionals: [helpers.refPositional],
