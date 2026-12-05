@@ -1495,3 +1495,77 @@ export const projectAttachmentBackfills = sqliteTable(
     error: text("error"),
   },
 );
+
+export const remoteAccessSettings = sqliteTable("remote_access_settings", {
+  id: text("id").primaryKey(),
+  enabled: integer("enabled", { mode: "boolean" }).notNull().default(false),
+  passwordHash: text("password_hash"),
+  ingressPort: integer("ingress_port"),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+export const remoteAccessDevices = sqliteTable(
+  "remote_access_devices",
+  {
+    id: text("id").primaryKey(),
+    label: text("label").notNull(),
+    userAgent: text("user_agent").notNull(),
+    status: text("status")
+      .$type<"pending" | "approved" | "denied" | "revoked">()
+      .notNull(),
+    approvalCode: text("approval_code").notNull(),
+    tokenHash: text("token_hash"),
+    createdAt: integer("created_at").notNull(),
+    decidedAt: integer("decided_at"),
+    lastSeenAt: integer("last_seen_at"),
+    lastIp: text("last_ip"),
+  },
+  (table) => [
+    index("remote_access_devices_status_idx").on(table.status),
+    uniqueIndex("remote_access_devices_token_idx").on(
+      table.tokenHash,
+    ),
+  ],
+);
+
+export const remoteAccessSessions = sqliteTable(
+  "remote_access_sessions",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    deviceId: text("device_id")
+      .notNull()
+      .references(() => remoteAccessDevices.id, { onDelete: "cascade" }),
+    createdAt: integer("created_at").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+    lastUsedAt: integer("last_used_at").notNull(),
+  },
+  (table) => [index("remote_access_sessions_device_idx").on(table.deviceId)],
+);
+
+export const remoteAccessPasskeys = sqliteTable(
+  "remote_access_passkeys",
+  {
+    credentialId: text("credential_id").primaryKey(),
+    deviceId: text("device_id")
+      .notNull()
+      .references(() => remoteAccessDevices.id, { onDelete: "cascade" }),
+    publicKeyJwk: text("public_key_jwk").notNull(),
+    signCount: integer("sign_count").notNull(),
+    createdAt: integer("created_at").notNull(),
+    lastUsedAt: integer("last_used_at"),
+  },
+  (table) => [index("remote_access_passkeys_device_idx").on(table.deviceId)],
+);
+
+export const remoteAccessAudit = sqliteTable(
+  "remote_access_audit",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    at: integer("at").notNull(),
+    event: text("event").notNull(),
+    deviceId: text("device_id"),
+    ip: text("ip"),
+    detail: text("detail"),
+  },
+  (table) => [index("remote_access_audit_at_idx").on(table.at)],
+);
