@@ -177,20 +177,22 @@ describe("Rail", () => {
     ]);
   });
 
-  it("caps rail counts at 9+ and names the badge in the destination's label", () => {
+  it("draws exact rail counts up to 99, caps at 99+ and names the badge in the destination's label", () => {
     renderRail([
-      withBadge(DOCS, { count: 9, label: "9 drafts" }),
-      withBadge(ALERTS, { count: 10, label: "10 alerts" }),
+      withBadge(DOCS, { count: 42, label: "42 drafts" }),
+      withBadge(ALERTS, { count: 100, label: "100 alerts" }),
     ]);
 
+    const docsBadge = badgeOf(
+      screen.getByRole("button", { name: "Docs, 42 drafts" }),
+    );
+    expect(docsBadge?.textContent).toBe("42");
+    expect(docsBadge?.className).toContain("-right-2.5");
+    expect(docsBadge?.firstElementChild?.className).toContain("h-3");
     expect(
-      badgeOf(screen.getByRole("button", { name: "Docs, 9 drafts" }))
+      badgeOf(screen.getByRole("button", { name: "Alerts, 100 alerts" }))
         ?.textContent,
-    ).toBe("9");
-    expect(
-      badgeOf(screen.getByRole("button", { name: "Alerts, 10 alerts" }))
-        ?.textContent,
-    ).toBe("9+");
+    ).toBe("99+");
   });
 
   it("draws a text badge as a dot in its tone, since the rail has no room for text", () => {

@@ -2279,8 +2279,9 @@ exclusive; `text` is at most 8 characters; `tone` is `neutral` (the default),
 `warning`, or `critical`, and Pult owns the colors. The sidebar navigation model
 runs the hook once per registered panel in the plugin's slot scope and crash
 boundary and hands the value to every navigation provider as `item.badge`.
-The bundled Navigation plugin's Rail draws a count (capped at `9+`) or a dot
-on the icon, and does not draw `text`; its Top list and More menu draw the count
+The bundled Navigation plugin's Rail draws a count (capped at `99+`) on the
+icon's top-right corner, small enough to keep the glyph visible, or a dot, and
+does not draw `text`; its Top list and More menu draw the count
 (capped at `99+`), the text, or a dot. Both add `label` to the accessible name
 and put a dot on More, in the strongest hidden tone, while a badged panel is
 hidden there.

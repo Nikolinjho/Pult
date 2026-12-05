@@ -4,8 +4,7 @@ import type {
 } from "@pult/plugin-sdk/app";
 import { cn } from "@/lib/utils";
 
-const RAIL_MAX_DRAWN_COUNT = 9;
-const LIST_MAX_DRAWN_COUNT = 99;
+const MAX_DRAWN_COUNT = 99;
 
 export function navigationBadgeAccessibleLabel(
   label: string,
@@ -49,7 +48,10 @@ const TONE_CLASS: Record<ExperimentalBadgeTone, string> = {
 };
 
 const RAIL_CUTOUT_CLASS =
-  "rounded-full bg-sidebar bg-[linear-gradient(var(--surface-recessed),var(--surface-recessed))] p-[1.5px]";
+  "rounded-full bg-sidebar bg-[linear-gradient(var(--surface-recessed),var(--surface-recessed))]";
+
+export const RAIL_COUNT_BADGE_POSITION_CLASS = "-top-1 -right-2.5";
+export const RAIL_DOT_BADGE_POSITION_CLASS = "top-0.5 right-0.5";
 
 export function NavigationBadgeMark({
   badge,
@@ -61,11 +63,10 @@ export function NavigationBadgeMark({
   className?: string;
 }) {
   const tone = badge.tone ?? "neutral";
-  const max = size === "rail" ? RAIL_MAX_DRAWN_COUNT : LIST_MAX_DRAWN_COUNT;
   const value =
     badge.count !== undefined
-      ? badge.count > max
-        ? `${max}+`
+      ? badge.count > MAX_DRAWN_COUNT
+        ? `${MAX_DRAWN_COUNT}+`
         : String(badge.count)
       : size === "list"
         ? (badge.text ?? null)
@@ -85,7 +86,7 @@ export function NavigationBadgeMark({
       <span
         className={cn(
           "flex items-center justify-center rounded-full font-semibold leading-none tabular-nums whitespace-nowrap text-2xs",
-          size === "rail" ? "h-3.5 min-w-3.5 px-1" : "h-4 min-w-4 px-1.5",
+          size === "rail" ? "h-3 min-w-3 px-0.5" : "h-4 min-w-4 px-1.5",
           TONE_CLASS[tone],
         )}
       >
@@ -100,6 +101,7 @@ export function NavigationBadgeMark({
       className={cn(
         "flex shrink-0",
         size === "rail" && RAIL_CUTOUT_CLASS,
+        size === "rail" && (kind === "dot" ? "p-[1.5px]" : "p-px"),
         className,
       )}
     >

@@ -1067,8 +1067,8 @@ export type ExperimentalBadgeTone = "neutral" | "warning" | "critical";
  */
 export interface ExperimentalBadge {
   /**
-   * Positive integer drawn on the entry, shown as `9+` above 9 on the rail and
-   * `99+` above 99 in lists.
+   * Positive integer drawn on the entry, shown as `99+` above 99 on the rail
+   * and in lists.
    */
   count?: number;
   /**

@@ -637,7 +637,10 @@ describe("Rail", () => {
     expect(railBadgeText("Docs, 9 open pages")).toBe("9");
 
     act(() => badge.set({ count: 10, label: "10 open pages" }));
-    expect(railBadgeText("Docs, 10 open pages")).toBe("9+");
+    expect(railBadgeText("Docs, 10 open pages")).toBe("10");
+
+    act(() => badge.set({ count: 120, label: "120 open pages" }));
+    expect(railBadgeText("Docs, 120 open pages")).toBe("99+");
 
     act(() => badge.set({ label: "Sync failed" }));
     expect(

@@ -22,6 +22,8 @@ import { cn } from "@/lib/utils";
 import {
   hiddenNavigationBadgeLabels,
   NavigationBadgeMark,
+  RAIL_COUNT_BADGE_POSITION_CLASS,
+  RAIL_DOT_BADGE_POSITION_CLASS,
   navigationBadgeAccessibleLabel,
   strongestNavigationBadgeTone,
 } from "./badges.js";
@@ -101,8 +103,8 @@ function RailItem({ item }: { item: ExperimentalSidebarNavigationItem }) {
               className={cn(
                 "pointer-events-none absolute",
                 item.badge.count === undefined
-                  ? "top-0.5 right-0.5"
-                  : "-top-1 -right-1",
+                  ? RAIL_DOT_BADGE_POSITION_CLASS
+                  : RAIL_COUNT_BADGE_POSITION_CLASS,
               )}
             />
           ) : null}
@@ -159,7 +161,10 @@ export function Rail() {
                 {hiddenBadgeTone !== null ? (
                   <NavigationBadgeMark
                     badge={{ tone: hiddenBadgeTone }}
-                    className="pointer-events-none absolute top-0.5 right-0.5"
+                    className={cn(
+                      "pointer-events-none absolute",
+                      RAIL_DOT_BADGE_POSITION_CLASS,
+                    )}
                   />
                 ) : null}
               </RailButton>
