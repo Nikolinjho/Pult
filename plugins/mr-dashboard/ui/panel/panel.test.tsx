@@ -492,6 +492,101 @@ describe("панель MR dashboard: список", () => {
   });
 });
 
+describe("панель MR dashboard: раскладка", () => {
+  function layout() {
+    const column = screen.getByTestId("mr-list-column");
+    const toolbar = screen.getByTestId("mr-list-toolbar");
+    const aside = screen.getByRole("complementary", {
+      name: "Merge request details",
+    });
+    const handle = screen.getByRole("separator", {
+      name: "Resize merge request details",
+    });
+    return { column, toolbar, aside, handle };
+  }
+
+  it("тулбар и меню вида живут в колонке списка, а не над деталями", async () => {
+    await act(async () => {
+      render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
+    });
+    const { column, toolbar, aside } = layout();
+    expect(column.contains(toolbar)).toBe(true);
+    expect(column.firstElementChild).toBe(toolbar);
+    expect(
+      column.contains(screen.getByText("Search: highlight matched words")),
+    ).toBe(true);
+    expect(toolbar.contains(aside)).toBe(false);
+    expect(column.contains(aside)).toBe(false);
+    expect(
+      within(toolbar).getByRole("button", { name: "Merge requests actions" }),
+    ).toBeTruthy();
+    expect(
+      within(toolbar).getByRole("tab", { name: "To review" }),
+    ).toBeTruthy();
+    expect(within(aside).queryByRole("tablist")).toBeNull();
+  });
+
+  it("детали и ручка изменения ширины — соседи колонки списка во всю высоту панели", async () => {
+    await act(async () => {
+      render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
+    });
+    const { column, aside, handle } = layout();
+    const root = column.parentElement!;
+    expect([...root.children]).toEqual([column, handle, aside]);
+    expect(root.className).not.toContain("flex-col");
+    expect(
+      within(aside).getByRole("heading", {
+        name: "Payment: retry failed charges",
+      }),
+    ).toBeTruthy();
+  });
+
+  it("на узкой панели выбранный MR прячет колонку списка вместе с тулбаром", async () => {
+    await act(async () => {
+      render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
+    });
+    const { column, toolbar, aside } = layout();
+    expect(column.className.split(" ")).toEqual(
+      expect.arrayContaining(["hidden", "@3xl:flex"]),
+    );
+    expect(toolbar.className.split(" ")).not.toContain("hidden");
+    expect(aside.className.split(" ")).toContain("flex-1");
+  });
+
+  it("без выбранного MR колонка списка с тулбаром видна всегда", () => {
+    render(<MrDashboardPanel subPath="" />);
+    const { column, aside } = layout();
+    expect(column.className.split(" ")).not.toContain("hidden");
+    expect(aside.className.split(" ")).toEqual(
+      expect.arrayContaining(["hidden", "@3xl:block"]),
+    );
+  });
+
+  it("ошибка источника показывается в колонке списка, а не над деталями", async () => {
+    const base = host.queries.dashboard!;
+    host.queries.dashboard = (input) => {
+      const value = base(input) as Dashboard;
+      return {
+        ...value,
+        sourceErrors: [
+          {
+            sourceId: "src_a",
+            host: "gitlab.example.test",
+            error: { kind: "unreachable", message: "Host is unreachable" },
+          },
+        ],
+      } satisfies Dashboard;
+    };
+    await act(async () => {
+      render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
+    });
+    const { column, aside } = layout();
+    const alert = screen.getByText("Host is unreachable");
+    expect(column.contains(alert)).toBe(true);
+    expect(aside.contains(alert)).toBe(false);
+  });
+});
+
 describe("панель MR dashboard: вид списка", () => {
   it("сохранённые сортировка и фильтр уходят в запрос, без группировки строки подписаны приложением", async () => {
     host.listViews = {

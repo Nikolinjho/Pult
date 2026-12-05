@@ -184,65 +184,64 @@ export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
         });
   const detailWidth = dragWidth ?? pane.width;
   return (
-    <div className="@container flex h-full min-h-0 flex-col">
+    <div className="@container flex h-full min-h-0">
       <div
+        data-testid="mr-list-column"
         className={cn(
-          "flex flex-wrap items-center gap-1.5 border-b border-border px-4 py-1.5",
+          "flex min-h-0 min-w-0 flex-1 flex-col",
           selected !== null && "hidden @3xl:flex",
         )}
       >
-        <Tabs
-          value={relation}
-          onValueChange={(value) => {
-            const next = RELATION_FILTERS.find(
-              (entry) => entry.value === value,
-            );
-            if (next !== undefined) setRelation(next.value);
-          }}
+        <div
+          data-testid="mr-list-toolbar"
+          className="flex flex-wrap items-center gap-1.5 border-b border-border px-4 py-1.5"
         >
-          <TabsList className="h-7 p-0.5">
-            {RELATION_FILTERS.map((filter) => (
-              <TabsTrigger
-                key={filter.value}
-                value={filter.value}
-                className="px-2 py-0.5 text-xs"
-              >
-                {filter.label}
-              </TabsTrigger>
+          <Tabs
+            value={relation}
+            onValueChange={(value) => {
+              const next = RELATION_FILTERS.find(
+                (entry) => entry.value === value,
+              );
+              if (next !== undefined) setRelation(next.value);
+            }}
+          >
+            <TabsList className="h-7 p-0.5">
+              {RELATION_FILTERS.map((filter) => (
+                <TabsTrigger
+                  key={filter.value}
+                  value={filter.value}
+                  className="px-2 py-0.5 text-xs"
+                >
+                  {filter.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+          <ApplicationFilter
+            view={view}
+            applications={applications}
+            onChange={setView}
+          />
+          <div className="ml-auto flex items-center gap-1.5">
+            {data?.syncing === true ? (
+              <span className="text-xs text-muted-foreground">Syncing…</span>
+            ) : null}
+            <ListViewOptions view={view} onChange={setView} />
+          </div>
+        </div>
+        {data !== undefined && data.sourceErrors.length > 0 ? (
+          <div
+            className="space-y-1 border-b border-border px-4 py-2"
+            role="alert"
+          >
+            {data.sourceErrors.map((entry) => (
+              <p key={entry.sourceId} className="text-xs text-destructive-text">
+                {entry.error.message}
+              </p>
             ))}
-          </TabsList>
-        </Tabs>
-        <ApplicationFilter
-          view={view}
-          applications={applications}
-          onChange={setView}
-        />
-        <div className="ml-auto flex items-center gap-1.5">
-          {data?.syncing === true ? (
-            <span className="text-xs text-muted-foreground">Syncing…</span>
-          ) : null}
-          <ListViewOptions view={view} onChange={setView} />
-        </div>
-      </div>
-      {data !== undefined && data.sourceErrors.length > 0 ? (
-        <div
-          className="space-y-1 border-b border-border px-4 py-2"
-          role="alert"
-        >
-          {data.sourceErrors.map((entry) => (
-            <p key={entry.sourceId} className="text-xs text-destructive-text">
-              {entry.error.message}
-            </p>
-          ))}
-        </div>
-      ) : null}
-      <div className="flex min-h-0 flex-1">
-        <div
-          className={cn(
-            "min-h-0 min-w-0 flex-1 overflow-y-auto",
-            selected !== null && "hidden @3xl:block",
-          )}
-        >
+          </div>
+        ) : null}
+        <div className="min-h-0 flex-1 overflow-y-auto">
           <ListBody
             dashboard={data}
             error={dashboard.error === null ? null : errorText(dashboard.error)}
@@ -263,38 +262,38 @@ export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
             }
           />
         </div>
-        <PaneResizeHandle
-          width={detailWidth}
-          className="hidden @3xl:block"
-          onPreview={setDragWidth}
-          onCommit={pane.setWidth}
-        />
-        <aside
-          aria-label="Merge request details"
-          style={{ "--mr-detail-width": `${detailWidth}px` } as CSSProperties}
-          className={cn(
-            "min-h-0 overflow-y-auto bg-background @3xl:w-(--mr-detail-width) @3xl:flex-none",
-            selected === null ? "hidden @3xl:block" : "flex-1",
-          )}
-        >
-          {selected !== null ? (
-            <MergeRequestDetail
-              key={selected.key}
-              mergeRequest={selected}
-              application={applicationById(selected.applicationId)}
-              display={settings.data?.display ?? null}
-              now={now}
-              onNavigate={navigateTo}
-              onBack={() => navigateTo({ view: "list", key: null })}
-            />
-          ) : (
-            <p className="p-4 text-xs text-muted-foreground">
-              Select a merge request to see its pipeline, approvals and
-              discussions.
-            </p>
-          )}
-        </aside>
       </div>
+      <PaneResizeHandle
+        width={detailWidth}
+        className="hidden @3xl:block"
+        onPreview={setDragWidth}
+        onCommit={pane.setWidth}
+      />
+      <aside
+        aria-label="Merge request details"
+        style={{ "--mr-detail-width": `${detailWidth}px` } as CSSProperties}
+        className={cn(
+          "min-h-0 overflow-y-auto bg-background @3xl:w-(--mr-detail-width) @3xl:flex-none",
+          selected === null ? "hidden @3xl:block" : "flex-1",
+        )}
+      >
+        {selected !== null ? (
+          <MergeRequestDetail
+            key={selected.key}
+            mergeRequest={selected}
+            application={applicationById(selected.applicationId)}
+            display={settings.data?.display ?? null}
+            now={now}
+            onNavigate={navigateTo}
+            onBack={() => navigateTo({ view: "list", key: null })}
+          />
+        ) : (
+          <p className="px-4 py-3 text-xs text-muted-foreground">
+            Select a merge request to see its pipeline, approvals and
+            discussions.
+          </p>
+        )}
+      </aside>
     </div>
   );
 }

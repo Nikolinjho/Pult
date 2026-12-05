@@ -92,7 +92,7 @@ export function MergeRequestDetail({
   };
   const current = detail.data?.mergeRequest ?? mergeRequest;
   return (
-    <div className="p-4">
+    <div className="px-4 pt-2.5 pb-4">
       {onBack !== null ? (
         <Button
           size="sm"
