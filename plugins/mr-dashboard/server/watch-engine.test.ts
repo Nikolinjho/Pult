@@ -102,6 +102,29 @@ beforeEach(async () => {
           duration: 10,
           allowFailure: true,
         },
+        {
+          id: 7104,
+          name: "deploy:review",
+          stage: "Deploy",
+          status: "failed",
+          duration: 5,
+        },
+      ],
+      907: [
+        {
+          id: 7201,
+          name: "unit",
+          stage: "test",
+          status: "success",
+          duration: 30,
+        },
+        {
+          id: 7202,
+          name: "verify:smoke",
+          stage: "verify",
+          status: "failed",
+          duration: 8,
+        },
       ],
     },
     traces: {
@@ -247,6 +270,7 @@ describe("наблюдение за merge request", () => {
       `- unit (test): ${gitlab.url}/shop/storefront/-/jobs/7102`,
     );
     expect(message!.text).not.toContain("- lint");
+    expect(message!.text).not.toContain("deploy:review");
     expect(message!.text).toContain("ERROR: Job failed: exit code 1");
     expect(message!.text).not.toContain("\u001b[");
     expect(message!.text).not.toContain("line 10\n");
@@ -273,6 +297,20 @@ describe("наблюдение за merge request", () => {
       "MR dashboard: shop/storefront!482 · pipeline failed",
     ]);
     expect(env.sent[1]!.text).toContain("### Pipeline #906 failed");
+  });
+
+  it("называет упавшие задачи скрытых стадий, когда пайплайн упал только из-за них", async () => {
+    const env = await setup();
+    await env.watch(env.key("shop/storefront", 482), "thr_payment");
+    failPipeline(482, 907);
+    await env.sync();
+    expect(env.sent).toHaveLength(1);
+    expect(env.sent[0]!.text).toContain(
+      "Only jobs in stages hidden from the dashboard failed",
+    );
+    expect(env.sent[0]!.text).toContain(
+      `- verify:smoke (verify): ${gitlab.url}/shop/storefront/-/jobs/7202`,
+    );
   });
 
   it("сообщает о новом комментарии другого человека, но не о своём", async () => {

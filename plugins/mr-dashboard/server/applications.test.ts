@@ -66,24 +66,33 @@ describe("определение приложений", () => {
         { sourceId: "src_gone", projectPath: "shop/lost" },
       ],
     });
-    const applications = resolveApplications(config, [
-      {
-        id: "proj_1",
-        name: "Storefront",
-        gitRemoteUrl: "git@gitlab.example.com:shop/storefront.git",
-      },
-      {
-        id: "proj_2",
-        name: "API",
-        gitRemoteUrl: "https://gitlab.example.com/backend/api",
-      },
-      {
-        id: "proj_3",
-        name: "Elsewhere",
-        gitRemoteUrl: "git@github.example.com:shop/x.git",
-      },
-      { id: "proj_4", name: "Local", gitRemoteUrl: null },
-    ]);
+    const applications = resolveApplications(
+      config,
+      [
+        {
+          id: "proj_1",
+          name: "Storefront",
+          gitRemoteUrl: "git@gitlab.example.com:shop/storefront.git",
+        },
+        {
+          id: "proj_2",
+          name: "API",
+          gitRemoteUrl: "https://gitlab.example.com/backend/api",
+        },
+        {
+          id: "proj_3",
+          name: "Elsewhere",
+          gitRemoteUrl: "git@github.example.com:shop/x.git",
+        },
+        { id: "proj_4", name: "Local", gitRemoteUrl: null },
+      ],
+      [
+        { sourceId: "src_a", projectPath: "shop/storefront" },
+        { sourceId: "src_a", projectPath: "shop/ui-kit" },
+        { sourceId: "src_a", projectPath: "tools/release-bot" },
+        { sourceId: "src_gone", projectPath: "tools/orphan" },
+      ],
+    );
     expect(applications).toEqual([
       expect.objectContaining({
         id: "src_a:shop/storefront",
@@ -104,7 +113,26 @@ describe("определение приложений", () => {
         origin: "extra",
         name: "ui-kit",
       }),
+      expect.objectContaining({
+        id: "src_a:tools/release-bot",
+        projectId: null,
+        origin: "discovered",
+        name: "release-bot",
+        showInDashboard: true,
+        watchByDefault: false,
+      }),
     ]);
+  });
+
+  it("нормализует сохранённые скрытые стадии и отбрасывает неверный срок сворачивания", () => {
+    const config = parseConfig({
+      display: {
+        hiddenStages: [" Deploy ", "QA", "deploy"],
+        collapseOlderThanDays: -3,
+      },
+    });
+    expect(config.display.hiddenStages).toEqual(["deploy", "qa"]);
+    expect(config.display.collapseOlderThanDays).toBe(30);
   });
 
   it("заполняет настройки по умолчанию при повреждённом сохранённом значении", () => {
@@ -116,6 +144,8 @@ describe("определение приложений", () => {
       showOnThreadRows: true,
       openComments: "pult-diff",
       refreshIntervalMinutes: 2,
+      hiddenStages: ["deploy", "verify"],
+      collapseOlderThanDays: 30,
     });
     expect(config.sources).toEqual([]);
   });

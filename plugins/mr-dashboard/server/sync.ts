@@ -18,6 +18,7 @@ import type { ConfigStore } from "./config-store.js";
 import type { CredentialStore } from "./credentials.js";
 import {
   authorOf,
+  createdAtOf,
   descriptionOf,
   fetchApprovals,
   fetchRelation,
@@ -272,6 +273,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
         state,
         sourceBranch: item.source_branch,
         targetBranch: item.target_branch,
+        createdAt: createdAtOf(item),
         updatedAt: item.updated_at,
         relations: sorted,
         pipeline,

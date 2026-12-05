@@ -6,6 +6,7 @@ import {
 import {
   mrDashboardRpcContract,
   type MergeRequestRelationFilter,
+  type MergeRequestSort,
   type MergeRequestThreadLink,
   type WatchState,
 } from "../contract";
@@ -24,7 +25,8 @@ export function useSettingsView() {
 
 export function useDashboard(input: {
   relation: MergeRequestRelationFilter;
-  applicationId: string | null;
+  applicationIds: string[] | null;
+  sort: MergeRequestSort;
 }) {
   return useRpcQuery({
     contract: mrDashboardRpcContract,

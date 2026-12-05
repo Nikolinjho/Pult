@@ -13,8 +13,9 @@ import {
   fetchSingleMergeRequest,
   type DiscussionNote,
 } from "./gitlab-api.js";
+import { reportedFailedJobs } from "../merge-request-view.js";
 import { parseMergeRequestKey } from "./model.js";
-import { stripTraceFormatting } from "./service.js";
+import { cleanJobLog } from "./job-log.js";
 import type { SourceSession, SyncEngine } from "./sync.js";
 import {
   boundedExcerpt,
@@ -33,6 +34,7 @@ export interface WatchEngineOptions {
   cache: MergeRequestCache;
   session: (sourceId: string) => Promise<SourceSession>;
   applications: () => Promise<Application[]>;
+  hiddenStages: () => Promise<string[]>;
   findThread: (projectId: string, branch: string) => Promise<string | null>;
   deliver: (threadId: string, text: string) => Promise<DeliveryOutcome>;
   log: PluginLogger;
@@ -198,15 +200,19 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
     pipeline: PipelineSummary,
   ): Promise<WatchEvent> {
     let failedJobs: MergeRequestJob[] = [];
+    let onlyHiddenStages = false;
     let excerpt: { job: MergeRequestJob; text: string } | null = null;
     try {
-      failedJobs = (
+      const report = reportedFailedJobs(
         await fetchPipelineJobs(
           session.client,
           snapshot.projectPath,
           pipeline.id,
-        )
-      ).filter((job) => job.status === "failed" && !job.allowFailure);
+        ),
+        await options.hiddenStages(),
+      );
+      failedJobs = report.jobs;
+      onlyHiddenStages = report.onlyHiddenStages;
       const first = failedJobs[0];
       if (first !== undefined) {
         const trace = await fetchJobTraceTail(
@@ -217,7 +223,7 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
         );
         excerpt = {
           job: first,
-          text: boundedExcerpt(stripTraceFormatting(trace.text)),
+          text: boundedExcerpt(cleanJobLog(trace.text)),
         };
       }
     } catch (error) {
@@ -225,7 +231,13 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
         `could not read failed jobs of ${snapshot.key}: ${message(error)}`,
       );
     }
-    return { kind: "pipeline_failed", pipeline, failedJobs, excerpt };
+    return {
+      kind: "pipeline_failed",
+      pipeline,
+      failedJobs,
+      onlyHiddenStages,
+      excerpt,
+    };
   }
 
   async function runEvaluation(
@@ -380,6 +392,7 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
       state: snapshot.state,
       sourceBranch: snapshot.sourceBranch,
       targetBranch: "",
+      createdAt: snapshot.updatedAt,
       updatedAt: snapshot.updatedAt,
       relations: [],
       pipeline: snapshot.pipeline,

@@ -16,6 +16,7 @@ export function mergeRequestFixture(
     state: "open",
     sourceBranch: "feat/payment-retry",
     targetBranch: "main",
+    createdAt: "2026-11-20T10:00:00.000Z",
     updatedAt: "2026-12-01T10:00:00.000Z",
     relations: ["authored"],
     pipeline: {

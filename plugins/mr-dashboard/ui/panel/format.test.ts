@@ -3,8 +3,9 @@ import type { Application } from "../../contract";
 import { mergeRequestFixture } from "../row/fixtures";
 import {
   formatDuration,
-  groupByApplication,
+  groupMergeRequests,
   lineInPatch,
+  olderGroupId,
   pipelineChip,
   relativeTime,
   withCollapsed,
@@ -25,25 +26,67 @@ const APP: Application = {
 };
 
 describe("форматирование панели", () => {
-  it("группы идут в порядке приложений, неизвестные и без приложения — в Other", () => {
-    const groups = groupByApplication(
+  it("группы идут в порядке первого MR в отсортированном списке, старые уходят в Older", () => {
+    const groups = groupMergeRequests(
       [
-        mergeRequestFixture({ key: "a", applicationId: null }),
+        mergeRequestFixture({
+          key: "a",
+          applicationId: "src_a:tools/release-bot",
+          projectPath: "tools/release-bot",
+        }),
         mergeRequestFixture({ key: "b", attention: ["review_requested"] }),
-        mergeRequestFixture({ key: "c", applicationId: "src_a:hidden/app" }),
+        mergeRequestFixture({
+          key: "c",
+          updatedAt: "2026-10-01T10:00:00.000Z",
+        }),
       ],
       [APP],
+      { grouped: true, olderThanDays: 30, now: NOW },
     );
     expect(
       groups.map((group) => [
         group.id,
-        group.mergeRequests.map((mr) => mr.key),
+        group.name,
+        group.recent.map((mr) => mr.key),
+        group.older.map((mr) => mr.key),
         group.needsMeCount,
       ]),
     ).toEqual([
-      ["src_a:shop/storefront", ["b"], 1],
-      ["other", ["a", "c"], 0],
+      ["src_a:tools/release-bot", "release-bot", ["a"], [], 0],
+      ["src_a:shop/storefront", "Storefront", ["b"], ["c"], 1],
     ]);
+  });
+
+  it("без группировки один список, 0 дней отключает Older", () => {
+    const list = [
+      mergeRequestFixture({ key: "a" }),
+      mergeRequestFixture({ key: "b", updatedAt: "2025-01-01T00:00:00.000Z" }),
+    ];
+    const flat = groupMergeRequests(list, [APP], {
+      grouped: false,
+      olderThanDays: 30,
+      now: NOW,
+    });
+    expect(flat).toHaveLength(1);
+    expect(flat[0]!.recent.map((mr) => mr.key)).toEqual(["a"]);
+    expect(flat[0]!.older.map((mr) => mr.key)).toEqual(["b"]);
+    expect(olderGroupId(flat[0]!.id)).toBe("older");
+    expect(olderGroupId("src_a:shop/storefront")).toBe(
+      "older:src_a:shop/storefront",
+    );
+    const off = groupMergeRequests(list, [APP], {
+      grouped: false,
+      olderThanDays: 0,
+      now: NOW,
+    });
+    expect(off[0]!.older).toEqual([]);
+    expect(
+      groupMergeRequests([], [APP], {
+        grouped: true,
+        olderThanDays: 30,
+        now: NOW,
+      }),
+    ).toEqual([]);
   });
 
   it("чип pipeline учитывает слияние и конфликты раньше статуса", () => {

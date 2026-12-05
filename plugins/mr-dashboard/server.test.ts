@@ -259,7 +259,8 @@ describe("плагин MR dashboard", () => {
 
     const all = await call<Dashboard>("dashboard", {
       relation: "all",
-      applicationId: null,
+      applicationIds: null,
+      sort: "updated",
     });
     const byIid = new Map(all.mergeRequests.map((mr) => [mr.iid, mr]));
     expect([...byIid.keys()].sort()).toEqual([466, 470, 479, 482, 490]);
@@ -278,23 +279,54 @@ describe("плагин MR dashboard", () => {
     });
     expect(byIid.get(470)).toMatchObject({
       relations: ["assigned"],
-      applicationId: null,
+      applicationId: `${source.id}:backend/partner-dashboard`,
     });
     expect(byIid.get(466)).toMatchObject({ state: "merged", attention: [] });
     expect(all.needsMeCount).toBe(2);
-    expect(all.applications.map((app) => app.projectPath)).toEqual([
-      "shop/storefront",
-      "backend/api",
+    expect(
+      all.applications.map((app) => [app.projectPath, app.origin, app.name]),
+    ).toEqual([
+      ["shop/storefront", "project", "storefront"],
+      ["backend/api", "project", "api"],
+      ["backend/partner-dashboard", "discovered", "partner-dashboard"],
+      ["shop/ui-kit", "discovered", "ui-kit"],
     ]);
+    expect(
+      all.mergeRequests.every((mr) =>
+        all.applications.some((app) => app.id === mr.applicationId),
+      ),
+    ).toBe(true);
+
+    const filtered = await call<Dashboard>("dashboard", {
+      relation: "all",
+      applicationIds: [`${source.id}:backend/api`, `${source.id}:shop/ui-kit`],
+      sort: "attention",
+    });
+    expect(filtered.mergeRequests.map((mr) => mr.iid).sort()).toEqual([
+      466, 479,
+    ]);
+    const attention = await call<Dashboard>("dashboard", {
+      relation: "all",
+      applicationIds: null,
+      sort: "attention",
+    });
+    expect(
+      attention.mergeRequests
+        .slice(0, 2)
+        .map((mr) => mr.iid)
+        .sort(),
+    ).toEqual([482, 490]);
 
     const review = await call<Dashboard>("dashboard", {
       relation: "review",
-      applicationId: null,
+      applicationIds: null,
+      sort: "updated",
     });
     expect(review.mergeRequests.map((mr) => mr.iid)).toEqual([490]);
     const mine = await call<Dashboard>("dashboard", {
       relation: "mine",
-      applicationId: null,
+      applicationIds: null,
+      sort: "updated",
     });
     expect(mine.mergeRequests.map((mr) => mr.iid).sort()).toEqual([
       466, 479, 482,
@@ -332,7 +364,8 @@ describe("плагин MR dashboard", () => {
     ]);
     const dashboard = await call<Dashboard>("dashboard", {
       relation: "all",
-      applicationId: null,
+      applicationIds: null,
+      sort: "updated",
     });
     expect(dashboard.mergeRequests).toHaveLength(5);
     expect(dashboard.sourceErrors[0]?.error.message).toContain(
@@ -528,7 +561,8 @@ describe("плагин MR dashboard", () => {
     });
     const hidden = await call<Dashboard>("dashboard", {
       relation: "all",
-      applicationId: null,
+      applicationIds: null,
+      sort: "updated",
     });
     expect(hidden.mergeRequests.map((mr) => mr.iid).sort()).toEqual([
       466, 470, 479,
@@ -539,7 +573,8 @@ describe("плагин MR dashboard", () => {
     });
     const extra = await call<Dashboard>("dashboard", {
       relation: "all",
-      applicationId: `${source.id}:shop/ui-kit`,
+      applicationIds: [`${source.id}:shop/ui-kit`],
+      sort: "updated",
     });
     expect(extra.mergeRequests.map((mr) => mr.iid)).toEqual([466]);
     await expect(
@@ -547,6 +582,30 @@ describe("плагин MR dashboard", () => {
         applicationId: `${source.id}:backend/api`,
       }),
     ).rejects.toMatchObject({ code: "invalid" });
+    await expect(
+      call("removeApplicationPath", {
+        applicationId: `${source.id}:backend/partner-dashboard`,
+      }),
+    ).rejects.toMatchObject({ code: "invalid" });
+    await call("setApplication", {
+      applicationId: `${source.id}:backend/partner-dashboard`,
+      showInDashboard: false,
+      watchByDefault: false,
+    });
+    const withoutDiscovered = await call<Dashboard>("dashboard", {
+      relation: "all",
+      applicationIds: null,
+      sort: "updated",
+    });
+    expect(withoutDiscovered.mergeRequests.map((mr) => mr.iid).sort()).toEqual([
+      466, 479,
+    ]);
+    const settings = await call<SettingsView>("settings", null);
+    expect(
+      settings.applications.find(
+        (app) => app.projectPath === "backend/partner-dashboard",
+      ),
+    ).toMatchObject({ origin: "discovered", showInDashboard: false });
   });
 
   it("удаление источника стирает его кэш и токен", async () => {
@@ -556,7 +615,8 @@ describe("плагин MR dashboard", () => {
     await call("removeSource", { sourceId: source.id });
     const dashboard = await call<Dashboard>("dashboard", {
       relation: "all",
-      applicationId: null,
+      applicationIds: null,
+      sort: "updated",
     });
     expect(dashboard).toMatchObject({ mergeRequests: [], hasSources: false });
   });
@@ -645,6 +705,10 @@ describe("CLI pult mr", () => {
       "15",
       "--open-comments",
       "source-site",
+      "--hidden-stages",
+      "Deploy, review ,deploy",
+      "--collapse-older",
+      "14",
       "--json",
     ]);
     expect(JSON.parse(result.stdout)).toEqual({
@@ -653,8 +717,25 @@ describe("CLI pult mr", () => {
         showOnThreadRows: true,
         openComments: "source-site",
         refreshIntervalMinutes: 15,
+        hiddenStages: ["deploy", "review"],
+        collapseOlderThanDays: 14,
       },
     });
+    const bad = await harness.behavior.runCli([
+      "display",
+      "--collapse-older",
+      "-1",
+    ]);
+    expect(bad.exitCode).not.toBe(0);
+    const text = await harness.behavior.runCli([
+      "display",
+      "--hidden-stages",
+      "",
+    ]);
+    expect(text.stdout).toContain("Hidden pipeline stages: none");
+    expect(text.stdout).toContain(
+      "Collapse merge requests older than: 14 days",
+    );
   });
 });
 

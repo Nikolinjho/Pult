@@ -3,10 +3,10 @@ import type {
   JobStatus,
   MergeRequest,
   MergeRequestRelationFilter,
+  MergeRequestSort,
   PipelineStatus,
 } from "../../contract";
-
-export const OTHER_GROUP_ID = "other";
+import { isOlderThan } from "../../merge-request-view";
 
 export const RELATION_FILTERS: readonly {
   value: MergeRequestRelationFilter;
@@ -118,64 +118,114 @@ export function stateTone(state: MergeRequest["state"]): Tone {
   }
 }
 
+export function approvalsTone(approvals: {
+  given: number;
+  required: number;
+}): Tone {
+  if (approvals.required > 0)
+    return approvals.given >= approvals.required ? "success" : "muted";
+  return approvals.given > 0 ? "success" : "muted";
+}
+
 export function needsMe(
   mergeRequest: Pick<MergeRequest, "attention">,
 ): boolean {
   return mergeRequest.attention.length > 0;
 }
 
+export const OLDER_GROUP_PREFIX = "older";
+export const UNGROUPED_ID = "all";
+
 export interface MergeRequestGroup {
   id: string;
   name: string;
   projectPath: string | null;
-  mergeRequests: MergeRequest[];
+  recent: MergeRequest[];
+  older: MergeRequest[];
   needsMeCount: number;
 }
 
-export function groupByApplication(
+export function olderGroupId(groupId: string): string {
+  return groupId === UNGROUPED_ID
+    ? OLDER_GROUP_PREFIX
+    : `${OLDER_GROUP_PREFIX}:${groupId}`;
+}
+
+function splitOlder(
+  mergeRequests: readonly MergeRequest[],
+  olderThanDays: number,
+  now: number,
+): { recent: MergeRequest[]; older: MergeRequest[] } {
+  const recent: MergeRequest[] = [];
+  const older: MergeRequest[] = [];
+  for (const mergeRequest of mergeRequests)
+    (isOlderThan(mergeRequest, olderThanDays, now) ? older : recent).push(
+      mergeRequest,
+    );
+  return { recent, older };
+}
+
+export function groupMergeRequests(
   mergeRequests: readonly MergeRequest[],
   applications: readonly Application[],
+  options: { grouped: boolean; olderThanDays: number; now: number },
 ): MergeRequestGroup[] {
+  if (mergeRequests.length === 0) return [];
+  if (!options.grouped)
+    return [
+      {
+        id: UNGROUPED_ID,
+        name: "Merge requests",
+        projectPath: null,
+        ...splitOlder(mergeRequests, options.olderThanDays, options.now),
+        needsMeCount: mergeRequests.filter(needsMe).length,
+      },
+    ];
   const byApplication = new Map<string, MergeRequest[]>();
-  const other: MergeRequest[] = [];
-  const shown = new Set(applications.map((app) => app.id));
   for (const mergeRequest of mergeRequests) {
-    if (
-      mergeRequest.applicationId === null ||
-      !shown.has(mergeRequest.applicationId)
-    ) {
-      other.push(mergeRequest);
-      continue;
-    }
     const list = byApplication.get(mergeRequest.applicationId) ?? [];
     list.push(mergeRequest);
     byApplication.set(mergeRequest.applicationId, list);
   }
-  const groups: MergeRequestGroup[] = [];
-  for (const application of applications) {
-    const list = byApplication.get(application.id);
-    if (list === undefined) continue;
-    groups.push({
-      id: application.id,
-      name: application.name,
-      projectPath: application.projectPath,
-      mergeRequests: list,
+  const apps = new Map(applications.map((app) => [app.id, app]));
+  return [...byApplication].map(([id, list]) => {
+    const app = apps.get(id);
+    return {
+      id,
+      name: app?.name ?? applicationLabel(list[0]!, apps),
+      projectPath: app?.projectPath ?? list[0]!.projectPath,
+      ...splitOlder(list, options.olderThanDays, options.now),
       needsMeCount: list.filter(needsMe).length,
-    });
-  }
-  if (other.length > 0)
-    groups.push({
-      id: OTHER_GROUP_ID,
-      name: "Other",
-      projectPath: null,
-      mergeRequests: other,
-      needsMeCount: other.filter(needsMe).length,
-    });
-  return groups;
+    };
+  });
 }
+
+export function applicationLabel(
+  mergeRequest: Pick<MergeRequest, "applicationId" | "projectPath">,
+  applications: ReadonlyMap<string, Application>,
+): string {
+  return (
+    applications.get(mergeRequest.applicationId)?.name ??
+    mergeRequest.projectPath.split("/").at(-1) ??
+    mergeRequest.projectPath
+  );
+}
+
+export const SORT_OPTIONS: readonly {
+  value: MergeRequestSort;
+  label: string;
+}[] = [
+  { value: "updated", label: "Updated" },
+  { value: "created", label: "Created" },
+  { value: "attention", label: "Needs attention first" },
+];
 
 export function collapsedGroupKey(pluginId: string, groupId: string): string {
   return `${pluginId}/${groupId}`;
+}
+
+export function openGroupKey(pluginId: string, groupId: string): string {
+  return `${pluginId}/open:${groupId}`;
 }
 
 export function withCollapsed(

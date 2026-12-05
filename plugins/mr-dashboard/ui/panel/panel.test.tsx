@@ -34,6 +34,8 @@ const host = vi.hoisted(() => ({
     experimental_openFilePreview: vi.fn(() => true),
   },
   preference: [] as string[],
+  paneWidths: {} as Record<string, number>,
+  listViews: {} as Record<string, unknown>,
   revision: 4,
   setPreference: vi.fn(async (_input: unknown) => ({})),
   toasts: [] as string[],
@@ -79,7 +81,12 @@ vi.mock("@pult/plugin-sdk/app", () => ({
     return { mutate: host.mutations[method], isPending: false };
   },
   useBbNavigate: () => host.navigate,
-  experimental_useUiPreference: () => host.preference,
+  experimental_useUiPreference: (key: string) =>
+    key === "pluginPanels.paneWidths"
+      ? host.paneWidths
+      : key === "pluginPanels.listViews"
+        ? host.listViews
+        : host.preference,
   useSdk: () => ({
     system: {
       uiPreferences: {
@@ -88,6 +95,14 @@ vi.mock("@pult/plugin-sdk/app", () => ({
             "pluginPanels.collapsedGroups": {
               revision: host.revision,
               value: host.preference,
+            },
+            "pluginPanels.paneWidths": {
+              revision: host.revision,
+              value: host.paneWidths,
+            },
+            "pluginPanels.listViews": {
+              revision: host.revision,
+              value: host.listViews,
             },
           },
         }),
@@ -184,9 +199,17 @@ const CATALOG = mergeRequestFixture({
     webUrl: "https://gitlab.example.com/backend/api/-/pipelines/902",
   },
 });
+const PARTNER: Application = {
+  ...STOREFRONT,
+  id: "src_a:shop/partner-dashboard",
+  projectPath: "shop/partner-dashboard",
+  name: "partner-dashboard",
+  projectId: null,
+  origin: "discovered",
+};
 const SDK_BUMP = mergeRequestFixture({
   key: "src_a:shop/partner-dashboard!470",
-  applicationId: null,
+  applicationId: PARTNER.id,
   projectPath: "shop/partner-dashboard",
   iid: 470,
   title: "Bump analytics SDK",
@@ -278,7 +301,7 @@ function dashboard(relation: string): Dashboard {
             ? mr.relations.includes("authored")
             : mr.relations.includes("assigned"),
     ),
-    applications: [STOREFRONT, API],
+    applications: [STOREFRONT, API, PARTNER],
     needsMeCount: 2,
     lastSyncedAt: "2026-12-01T11:58:00.000Z",
     syncing: false,
@@ -312,6 +335,8 @@ beforeEach(() => {
         showOnThreadRows: true,
         openComments: display,
         refreshIntervalMinutes: 2,
+        hiddenStages: ["deploy", "verify"],
+        collapseOlderThanDays: 30,
       },
     }),
     mergeRequest: (input) => {
@@ -349,6 +374,8 @@ beforeEach(() => {
   host.mutations = {};
   host.queryInputs = [];
   host.preference = [];
+  host.paneWidths = {};
+  host.listViews = {};
   host.toasts = [];
   Element.prototype.scrollIntoView = vi.fn();
 });
@@ -368,12 +395,16 @@ function lastSubPath(): string {
 }
 
 describe("панель MR dashboard: список", () => {
-  it("группирует по приложениям, кладёт чужие в Other и рисует чипы", () => {
+  it("группирует по приложениям, проект без Pult-проекта — своя группа, и рисует чипы", () => {
     render(<MrDashboardPanel subPath="" />);
     const sections = screen.getAllByRole("region");
     expect(
       sections.map((section) => section.getAttribute("aria-label")),
-    ).toEqual(["Storefront", "API", "Other"]);
+    ).toEqual(["Storefront", "API", "partner-dashboard"]);
+    expect(screen.queryByText("Other")).toBeNull();
+    expect(
+      within(sections[2]!).getByText("shop/partner-dashboard"),
+    ).toBeTruthy();
     const storefront = within(sections[0]!);
     expect(storefront.getByLabelText("2 need you")).toBeTruthy();
     const payment = storefront
@@ -460,7 +491,138 @@ describe("панель MR dashboard: список", () => {
   });
 });
 
+describe("панель MR dashboard: вид списка", () => {
+  it("сохранённые сортировка и фильтр уходят в запрос, без группировки строки подписаны приложением", () => {
+    host.listViews = {
+      "pult--mr-dashboard/merge-requests": {
+        sort: "attention",
+        groupBy: null,
+        filter: [API.id, PARTNER.id],
+      },
+    };
+    render(<MrDashboardPanel subPath="" />);
+    expect(
+      host.queryInputs.find(
+        (entry) =>
+          entry.method === "dashboard" &&
+          (entry.input as { relation: string }).relation === "all" &&
+          (entry.input as { sort: string }).sort === "attention",
+      )?.input,
+    ).toEqual({
+      relation: "all",
+      applicationIds: [API.id, PARTNER.id],
+      sort: "attention",
+    });
+    expect(screen.queryByRole("button", { name: /^Storefront/ })).toBeNull();
+    const catalog = screen
+      .getByText("Catalog: cache category tree")
+      .closest("[role=listitem]") as HTMLElement;
+    expect(within(catalog).getByText("API")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Filter by application" }).textContent,
+    ).toContain("2 applications");
+    expect(
+      screen.getByRole("button", { name: "Sort and group" }).textContent,
+    ).toContain("Needs attention first");
+  });
+
+  it("старые MR уходят в свёрнутую группу Older, раскрытие пишется в настройку", async () => {
+    const STALE = mergeRequestFixture({
+      key: "src_a:shop/storefront!301",
+      iid: 301,
+      title: "Legacy checkout cleanup",
+      updatedAt: "2026-09-01T10:00:00.000Z",
+    });
+    const base = host.queries.dashboard!;
+    host.queries.dashboard = (input) => {
+      const value = base(input) as Dashboard;
+      return { ...value, mergeRequests: [...value.mergeRequests, STALE] };
+    };
+    render(<MrDashboardPanel subPath="" />);
+    const older = screen.getByRole("button", { name: "Older (1)" });
+    expect(older.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Legacy checkout cleanup")).toBeNull();
+    await act(async () => {
+      fireEvent.click(older);
+    });
+    expect(screen.getByText("Legacy checkout cleanup")).toBeTruthy();
+    expect(host.setPreference).toHaveBeenCalledWith({
+      key: "pluginPanels.collapsedGroups",
+      expectedRevision: 4,
+      value: ["pult--mr-dashboard/open:older:src_a:shop/storefront"],
+    });
+  });
+
+  it("ширина панели деталей берётся из настройки, стрелка и двойной клик её меняют", async () => {
+    host.paneWidths = { "pult--mr-dashboard/detail": 520, "other/pane": 300 };
+    render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
+    const aside = screen.getByRole("complementary", {
+      name: "Merge request details",
+    });
+    expect(aside.style.getPropertyValue("--mr-detail-width")).toBe("520px");
+    const handle = screen.getByRole("separator", {
+      name: "Resize merge request details",
+    });
+    await act(async () => {
+      fireEvent.keyDown(handle, { key: "ArrowLeft" });
+    });
+    expect(host.setPreference).toHaveBeenLastCalledWith({
+      key: "pluginPanels.paneWidths",
+      expectedRevision: 4,
+      value: { "other/pane": 300, "pult--mr-dashboard/detail": 536 },
+    });
+    await act(async () => {
+      fireEvent.doubleClick(handle);
+    });
+    expect(host.setPreference).toHaveBeenLastCalledWith({
+      key: "pluginPanels.paneWidths",
+      expectedRevision: 4,
+      value: { "other/pane": 300 },
+    });
+  });
+});
+
 describe("панель MR dashboard: детали", () => {
+  it("ручные, пропущенные задания и скрытые стадии свёрнуты в N more jobs", () => {
+    const base = host.queries.mergeRequest!;
+    host.queries.mergeRequest = (input) => {
+      const detail = base(input) as MergeRequestDetail;
+      return {
+        ...detail,
+        jobs: [
+          ...detail.jobs,
+          {
+            ...detail.jobs[0]!,
+            id: 7003,
+            name: "deploy:review",
+            stage: "deploy",
+          },
+          {
+            ...detail.jobs[0]!,
+            id: 7004,
+            name: "publish:npm",
+            stage: "publish",
+            status: "manual",
+          },
+        ],
+      };
+    };
+    render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
+    const aside = within(
+      screen.getByRole("complementary", { name: "Merge request details" }),
+    );
+    const names = aside
+      .getAllByRole("button")
+      .map((button) => button.textContent ?? "");
+    expect(names.findIndex((name) => name.includes("unit"))).toBeLessThan(
+      names.findIndex((name) => name.includes("build")),
+    );
+    expect(aside.queryByText("deploy:review")).toBeNull();
+    fireEvent.click(aside.getByRole("button", { name: "2 more jobs" }));
+    expect(aside.getByText("deploy:review")).toBeTruthy();
+    expect(aside.getByText("publish:npm")).toBeTruthy();
+  });
+
   it("с тредом на ветке показывает Open thread, задания, одобрения и обсуждения", () => {
     render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
     const aside = within(

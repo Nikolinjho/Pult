@@ -7,6 +7,7 @@ import type {
   MergeRequest,
   MergeRequestDetail,
 } from "../contract.js";
+import { formatApprovals, reportedFailedJobs } from "../merge-request-view.js";
 import { parseMergeRequestKey } from "./model.js";
 
 export const MENTION_RESULTS_MAX = 8;
@@ -20,6 +21,7 @@ export interface MentionSource {
   }>;
   detail: (key: string) => Promise<MergeRequestDetail>;
   cached: (key: string) => Promise<MergeRequest | null>;
+  hiddenStages: () => Promise<string[]>;
 }
 
 const STATE_ORDER: Record<MergeRequest["state"], number> = {
@@ -59,13 +61,9 @@ export function searchMentions(
 ): PluginMentionItem[] {
   const apps = new Map(input.applications.map((app) => [app.id, app]));
   const appName = (mergeRequest: MergeRequest) =>
-    mergeRequest.applicationId === null
-      ? mergeRequest.projectPath
-      : (apps.get(mergeRequest.applicationId)?.name ??
-        mergeRequest.projectPath);
+    apps.get(mergeRequest.applicationId)?.name ?? mergeRequest.projectPath;
   const inProject = (mergeRequest: MergeRequest) =>
     projectId !== null &&
-    mergeRequest.applicationId !== null &&
     apps.get(mergeRequest.applicationId)?.projectId === projectId;
   return input.mergeRequests
     .filter((mergeRequest) =>
@@ -100,6 +98,7 @@ function pipelineLine(mergeRequest: MergeRequest): string {
 export function renderMentionContext(
   mergeRequest: MergeRequest,
   detail: Omit<MergeRequestDetail, "mergeRequest"> | null,
+  hiddenStages: readonly string[],
 ): string {
   const ref = `${mergeRequest.projectPath}!${mergeRequest.iid}`;
   const lines = [
@@ -110,21 +109,19 @@ export function renderMentionContext(
     pipelineLine(mergeRequest),
   ];
   if (detail !== null) {
-    const failed = detail.jobs.filter((job) => job.status === "failed");
-    if (failed.length > 0)
+    const failed = reportedFailedJobs(detail.jobs, hiddenStages);
+    if (failed.jobs.length > 0)
       lines.push(
-        `Failed jobs: ${failed.map((job) => `${job.name} (${job.webUrl})`).join(", ")}`,
+        `${failed.onlyHiddenStages ? "Failed jobs (only in hidden stages)" : "Failed jobs"}: ${failed.jobs.map((job) => `${job.name} (${job.webUrl})`).join(", ")}`,
       );
     const approvers = detail.approvals.approvedBy.map(
       (user) => `@${user.username}`,
     );
     lines.push(
-      `Approvals: ${detail.approvals.given}/${detail.approvals.required}${approvers.length > 0 ? ` by ${approvers.join(", ")}` : ""}`,
+      `Approvals: ${formatApprovals(detail.approvals)}${approvers.length > 0 ? ` by ${approvers.join(", ")}` : ""}`,
     );
   } else {
-    lines.push(
-      `Approvals: ${mergeRequest.approvals.given}/${mergeRequest.approvals.required}`,
-    );
+    lines.push(`Approvals: ${formatApprovals(mergeRequest.approvals)}`);
   }
   if (mergeRequest.hasConflicts) lines.push("Conflicts: yes");
   lines.push(
@@ -178,12 +175,18 @@ export function createMergeRequestMentionProvider(
         throw new Error(`Unknown merge request "${itemId}"`);
       try {
         const detail = await source.detail(itemId);
-        return { context: renderMentionContext(detail.mergeRequest, detail) };
+        return {
+          context: renderMentionContext(
+            detail.mergeRequest,
+            detail,
+            await source.hiddenStages(),
+          ),
+        };
       } catch (error) {
         const cached = await source.cached(itemId);
         if (cached === null)
           throw error instanceof Error ? error : new Error(String(error));
-        return { context: renderMentionContext(cached, null) };
+        return { context: renderMentionContext(cached, null, []) };
       }
     },
   };

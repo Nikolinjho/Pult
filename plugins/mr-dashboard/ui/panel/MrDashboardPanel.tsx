@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import type { PluginNavPanelProps } from "@pult/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
 import { EmptyStatePanel } from "@/components/ui/empty-state";
@@ -19,12 +25,16 @@ import {
   useWatchStates,
 } from "../queries";
 import { DiscussionView } from "./DiscussionView";
+import { isOlderThan } from "../../merge-request-view";
 import {
-  OTHER_GROUP_ID,
   RELATION_FILTERS,
-  groupByApplication,
+  groupMergeRequests,
+  olderGroupId,
   type MergeRequestGroup,
 } from "./format";
+import { ListToolbarControls } from "./ListToolbar";
+import { PaneResizeHandle } from "./PaneResizeHandle";
+import { useListView, usePaneWidth } from "./usePanelPreferences";
 import { JobLogView } from "./JobLogView";
 import { MergeRequestDetail } from "./MergeRequestDetail";
 import { MergeRequestList } from "./MergeRequestList";
@@ -69,31 +79,31 @@ function useNow(): number {
   return now;
 }
 
-function groupIdOf(
-  key: string,
-  dashboard: Dashboard | undefined,
-): string | null {
-  const mergeRequest = dashboard?.mergeRequests.find(
-    (entry) => entry.key === key,
-  );
-  if (mergeRequest === undefined) return null;
-  return mergeRequest.applicationId !== null &&
-    dashboard!.applications.some((app) => app.id === mergeRequest.applicationId)
-    ? mergeRequest.applicationId
-    : OTHER_GROUP_ID;
-}
-
 export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
   const route = useMemo(() => parsePanelRoute(subPath), [subPath]);
   const navigateTo = usePanelNavigate();
   const [relation, setRelation] = useState<MergeRequestRelationFilter>("all");
-  const dashboard = useDashboard({ relation, applicationId: null });
-  const everything = useDashboard({ relation: "all", applicationId: null });
+  const { view, setView } = useListView();
+  const pane = usePaneWidth();
+  const [dragWidth, setDragWidth] = useState<number | null>(null);
+  const dashboard = useDashboard({
+    relation,
+    applicationIds:
+      view.applicationIds === null ? null : [...view.applicationIds],
+    sort: view.sort,
+  });
+  const everything = useDashboard({
+    relation: "all",
+    applicationIds: null,
+    sort: "updated",
+  });
   const settings = useSettingsView();
   const now = useNow();
   const collapsed = useCollapsedGroups();
+  const olderThanDays = settings.data?.display.collapseOlderThanDays ?? 0;
   const data = dashboard.data;
-  const applications = data?.applications ?? [];
+  const applications =
+    data?.applications ?? everything.data?.applications ?? [];
   const applicationById = (id: string | null): Application | null =>
     id === null ? null : (applications.find((app) => app.id === id) ?? null);
   const selected =
@@ -105,20 +115,40 @@ export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
         data?.mergeRequests.find((entry) => entry.key === route.key) ??
         null);
 
-  const routeGroup =
+  const routed =
     route.view === "list" && route.key !== null
-      ? groupIdOf(route.key, everything.data)
+      ? (everything.data?.mergeRequests.find(
+          (entry) => entry.key === route.key,
+        ) ?? null)
+      : null;
+  const routeGroup =
+    routed === null ? null : view.grouped ? routed.applicationId : "all";
+  const routeOlder =
+    routed !== null && isOlderThan(routed, olderThanDays, now)
+      ? olderGroupId(routeGroup ?? "all")
       : null;
   const revealedKey = useRef<string | null>(null);
   const routeGroupCollapsed =
-    routeGroup !== null && collapsed.isCollapsed(routeGroup);
-  const { setCollapsed } = collapsed;
+    routeGroup !== null && view.grouped && collapsed.isCollapsed(routeGroup);
+  const routeOlderClosed =
+    routeOlder !== null && !collapsed.isFoldedOpen(routeOlder);
+  const { setCollapsed, setFoldedOpen } = collapsed;
   useEffect(() => {
     if (route.key === null || revealedKey.current === route.key) return;
     if (routeGroup === null) return;
     revealedKey.current = route.key;
     if (routeGroupCollapsed) setCollapsed(routeGroup, false);
-  }, [route.key, routeGroup, routeGroupCollapsed, setCollapsed]);
+    if (routeOlderClosed && routeOlder !== null)
+      setFoldedOpen(routeOlder, true);
+  }, [
+    route.key,
+    routeGroup,
+    routeGroupCollapsed,
+    routeOlder,
+    routeOlderClosed,
+    setCollapsed,
+    setFoldedOpen,
+  ]);
 
   if (route.view === "discussion")
     return (
@@ -146,7 +176,12 @@ export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
   const groups =
     data === undefined
       ? []
-      : groupByApplication(data.mergeRequests, applications);
+      : groupMergeRequests(data.mergeRequests, applications, {
+          grouped: view.grouped,
+          olderThanDays,
+          now,
+        });
+  const detailWidth = dragWidth ?? pane.width;
   return (
     <div className="@container flex h-full min-h-0 flex-col">
       <div
@@ -172,6 +207,11 @@ export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
             ))}
           </TabsList>
         </Tabs>
+        <ListToolbarControls
+          view={view}
+          applications={applications}
+          onChange={setView}
+        />
         {data?.syncing === true ? (
           <span className="ml-auto text-xs text-muted-foreground">
             Syncing…
@@ -201,7 +241,9 @@ export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
             dashboard={data}
             error={dashboard.error === null ? null : errorText(dashboard.error)}
             groups={groups}
-            relation={relation}
+            grouped={view.grouped}
+            applications={applications}
+            filtered={relation !== "all" || view.applicationIds !== null}
             selectedKey={selected?.key ?? null}
             now={now}
             collapsed={collapsed}
@@ -215,10 +257,17 @@ export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
             }
           />
         </div>
+        <PaneResizeHandle
+          width={detailWidth}
+          className="hidden @3xl:block"
+          onPreview={setDragWidth}
+          onCommit={pane.setWidth}
+        />
         <aside
           aria-label="Merge request details"
+          style={{ "--mr-detail-width": `${detailWidth}px` } as CSSProperties}
           className={cn(
-            "min-h-0 overflow-y-auto border-border bg-background @3xl:w-96 @3xl:flex-none @3xl:border-l",
+            "min-h-0 overflow-y-auto bg-background @3xl:w-(--mr-detail-width) @3xl:flex-none",
             selected === null ? "hidden @3xl:block" : "flex-1",
           )}
         >
@@ -248,7 +297,9 @@ function ListBody({
   dashboard,
   error,
   groups,
-  relation,
+  grouped,
+  applications,
+  filtered,
   selectedKey,
   now,
   collapsed,
@@ -258,7 +309,9 @@ function ListBody({
   dashboard: Dashboard | undefined;
   error: string | null;
   groups: MergeRequestGroup[];
-  relation: MergeRequestRelationFilter;
+  grouped: boolean;
+  applications: readonly Application[];
+  filtered: boolean;
   selectedKey: string | null;
   now: number;
   collapsed: CollapsedGroups;
@@ -266,8 +319,15 @@ function ListBody({
   onOpenDiscussions: (key: string) => void;
 }) {
   const keys = useMemo(
-    () => groups.flatMap((group) => group.mergeRequests.map((mr) => mr.key)),
+    () =>
+      groups.flatMap((group) =>
+        [...group.recent, ...group.older].map((mr) => mr.key),
+      ),
     [groups],
+  );
+  const applicationMap = useMemo(
+    () => new Map(applications.map((app) => [app.id, app])),
+    [applications],
   );
   const watchStates = useWatchStates(keys);
   if (dashboard === undefined)
@@ -297,22 +357,21 @@ function ListBody({
         <EmptyStatePanel>
           {dashboard.lastSyncedAt === null
             ? "Syncing merge requests…"
-            : relation === "all"
-              ? "No merge requests."
-              : "No merge requests match this filter."}
+            : filtered
+              ? "No merge requests match this filter."
+              : "No merge requests."}
         </EmptyStatePanel>
       </div>
     );
   return (
     <MergeRequestList
       groups={groups}
+      grouped={grouped}
+      applications={applicationMap}
       selectedKey={selectedKey}
       watchStates={watchStates}
       now={now}
-      isCollapsed={collapsed.isCollapsed}
-      onToggleGroup={(groupId) =>
-        collapsed.setCollapsed(groupId, !collapsed.isCollapsed(groupId))
-      }
+      collapsed={collapsed}
       onSelect={onSelect}
       onOpenDiscussions={(mergeRequest) => onOpenDiscussions(mergeRequest.key)}
     />

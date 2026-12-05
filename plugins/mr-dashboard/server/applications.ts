@@ -55,9 +55,19 @@ export function remoteProjectPath(
   return normalizeProjectPath(path);
 }
 
+export interface DiscoveredProject {
+  sourceId: string;
+  projectPath: string;
+}
+
+function projectName(projectPath: string): string {
+  return projectPath.split("/").at(-1) ?? projectPath;
+}
+
 export function resolveApplications(
   config: Config,
   projects: readonly ProjectRemote[],
+  discovered: readonly DiscoveredProject[],
 ): Application[] {
   const byId = new Map<string, Application>();
   for (const project of projects) {
@@ -89,9 +99,26 @@ export function resolveApplications(
       id,
       sourceId: extra.sourceId,
       projectPath: extra.projectPath,
-      name: extra.projectPath.split("/").at(-1) ?? extra.projectPath,
+      name: projectName(extra.projectPath),
       projectId: null,
       origin: "extra",
+      showInDashboard: override?.showInDashboard ?? true,
+      watchByDefault: override?.watchByDefault ?? false,
+    });
+  }
+  const sourceIds = new Set(config.sources.map((source) => source.id));
+  for (const project of discovered) {
+    if (!sourceIds.has(project.sourceId)) continue;
+    const id = applicationId(project.sourceId, project.projectPath);
+    if (byId.has(id)) continue;
+    const override = config.applications[id];
+    byId.set(id, {
+      id,
+      sourceId: project.sourceId,
+      projectPath: project.projectPath,
+      name: projectName(project.projectPath),
+      projectId: null,
+      origin: "discovered",
       showInDashboard: override?.showInDashboard ?? true,
       watchByDefault: override?.watchByDefault ?? false,
     });

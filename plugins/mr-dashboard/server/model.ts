@@ -78,12 +78,10 @@ export function matchesRelation(
 
 export function withApplication(
   mergeRequest: CachedMergeRequest,
-  applicationIds: ReadonlySet<string>,
 ): MergeRequest {
-  const id = `${mergeRequest.sourceId}:${mergeRequest.projectPath}`;
   return {
     ...mergeRequest,
-    applicationId: applicationIds.has(id) ? id : null,
+    applicationId: `${mergeRequest.sourceId}:${mergeRequest.projectPath}`,
   };
 }
 

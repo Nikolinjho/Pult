@@ -117,6 +117,14 @@ describe("отображение статуса merge request", () => {
         }),
       ),
     ).toEqual([]);
+    expect(
+      mergeRequestCounts(
+        mergeRequestFixture({
+          pipeline: null,
+          approvals: { given: 3, required: 0 },
+        }),
+      ),
+    ).toEqual(["✓ 3 approvals"]);
   });
 
   it("собирает доступную подпись бейджа", () => {

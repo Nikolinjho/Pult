@@ -14,6 +14,7 @@ import {
   type MergeRequestDetail,
   type MergeRequestJob,
   type MergeRequestRelationFilter,
+  type MergeRequestSort,
   type SettingsView,
   type Source,
   type SourceAuth,
@@ -29,12 +30,14 @@ import {
   resolveApplications,
   type ProjectRemote,
 } from "./applications.js";
+import { sortMergeRequests } from "../merge-request-view.js";
 import type { MergeRequestCache } from "./cache.js";
-import type { ConfigStore } from "./config-store.js";
+import type { Config, ConfigStore } from "./config-store.js";
 import type { CredentialStore } from "./credentials.js";
 import {
   approveMergeRequest,
   authorOf,
+  createdAtOf,
   descriptionOf,
   fetchApprovals,
   fetchJob,
@@ -47,6 +50,7 @@ import {
   retryJob,
 } from "./gitlab-api.js";
 import { isSourceRequestError, normalizeHost } from "./gitlab-client.js";
+import { cleanJobLog, failedLineIndices } from "./job-log.js";
 import {
   attentionReasons,
   matchesRelation,
@@ -60,8 +64,6 @@ import type { WatchEngine } from "./watch-engine.js";
 import type { WatchFactsStore, WatchStore } from "./watch-store.js";
 
 const PROJECTS_TTL_MS = 60_000;
-const FAILED_LINE_PATTERN =
-  /\b(error|errors|fail|failed|failure|fatal|exception|panic)\b|✕|✖|×|●/i;
 
 export interface EnvironmentInfo {
   projectId: string;
@@ -112,22 +114,6 @@ function notFound(message: string): never {
   throw new experimental_PluginRpcRefusal({ code: "not_found", message });
 }
 
-export function stripTraceFormatting(text: string): string {
-  return text
-    .replace(/\u001b\[[0-9;?]*[A-Za-z]/g, "")
-    .replace(/section_(?:start|end):\d+:[\w.-]+(?:\[[^\]]*\])?\r?/g, "")
-    .replace(/\r(?!\n)/g, "\n")
-    .replace(/\r\n/g, "\n");
-}
-
-export function failedLineIndices(lines: readonly string[]): number[] {
-  const indices: number[] = [];
-  lines.forEach((line, index) => {
-    if (FAILED_LINE_PATTERN.test(line)) indices.push(index);
-  });
-  return indices;
-}
-
 export function createService(options: ServiceOptions) {
   let projectsCache: { projects: ProjectRemote[]; fetchedAt: number } | null =
     null;
@@ -150,8 +136,16 @@ export function createService(options: ServiceOptions) {
     }
   }
 
+  async function resolveFor(config: Config): Promise<Application[]> {
+    return resolveApplications(
+      config,
+      await projects(),
+      options.cache.projects(config.sources.map((source) => source.id)),
+    );
+  }
+
   async function applications(): Promise<Application[]> {
-    return resolveApplications(await options.config.read(), await projects());
+    return resolveFor(await options.config.read());
   }
 
   async function sourceStatus(source: Source): Promise<SourceStatus> {
@@ -180,19 +174,14 @@ export function createService(options: ServiceOptions) {
     applications: Application[];
   }> {
     const config = await options.config.read();
-    const apps = resolveApplications(config, await projects());
-    const ids = new Set(apps.map((app) => app.id));
+    const apps = await resolveFor(config);
     const hidden = new Set(
       apps.filter((app) => !app.showInDashboard).map((app) => app.id),
     );
     const mergeRequests = options.cache
       .list(config.sources.map((source) => source.id))
-      .map((mergeRequest) => withApplication(mergeRequest, ids))
-      .filter(
-        (mergeRequest) =>
-          mergeRequest.applicationId === null ||
-          !hidden.has(mergeRequest.applicationId),
-      );
+      .map(withApplication)
+      .filter((mergeRequest) => !hidden.has(mergeRequest.applicationId));
     return { mergeRequests, applications: apps };
   }
 
@@ -221,8 +210,7 @@ export function createService(options: ServiceOptions) {
   async function lookupMergeRequest(key: string): Promise<MergeRequest | null> {
     const row = options.cache.get(key);
     if (row === null) return null;
-    const ids = new Set((await applications()).map((app) => app.id));
-    return withApplication(row.mergeRequest, ids);
+    return withApplication(row.mergeRequest);
   }
 
   async function forBranch(
@@ -239,9 +227,8 @@ export function createService(options: ServiceOptions) {
       })),
       branch,
     );
-    const ids = new Set(apps.map((app) => app.id));
     const preferred = preferredForBranch(found);
-    return preferred === null ? null : withApplication(preferred, ids);
+    return preferred === null ? null : withApplication(preferred);
   }
 
   async function environmentMergeRequests(
@@ -280,7 +267,7 @@ export function createService(options: ServiceOptions) {
       const config = await options.config.read();
       return {
         sources: await Promise.all(config.sources.map(sourceStatus)),
-        applications: resolveApplications(config, await projects()),
+        applications: await resolveFor(config),
         display: config.display,
       };
     },
@@ -425,7 +412,9 @@ export function createService(options: ServiceOptions) {
         notFound(`No application with id ${id}`);
       if (app.origin !== "extra")
         invalid(
-          `${app.name} comes from a Pult project. Turn off Show in dashboard to hide it.`,
+          app.origin === "project"
+            ? `${app.name} comes from a Pult project. Turn off Show in dashboard to hide it.`
+            : `${app.name} comes from synced merge requests. Turn off Show in dashboard to hide it.`,
         );
       await options.config.update((current) => ({
         ...current,
@@ -448,7 +437,8 @@ export function createService(options: ServiceOptions) {
 
     async dashboard(input: {
       relation: MergeRequestRelationFilter;
-      applicationId: string | null;
+      applicationIds: readonly string[] | null;
+      sort: MergeRequestSort;
     }): Promise<Dashboard> {
       const config = await options.config.read();
       const shown = await shownMergeRequests();
@@ -463,11 +453,14 @@ export function createService(options: ServiceOptions) {
         .filter((value): value is string => value !== null)
         .sort();
       return {
-        mergeRequests: shown.mergeRequests.filter(
-          (mergeRequest) =>
-            matchesRelation(mergeRequest, input.relation) &&
-            (input.applicationId === null ||
-              mergeRequest.applicationId === input.applicationId),
+        mergeRequests: sortMergeRequests(
+          shown.mergeRequests.filter(
+            (mergeRequest) =>
+              matchesRelation(mergeRequest, input.relation) &&
+              (input.applicationIds === null ||
+                input.applicationIds.includes(mergeRequest.applicationId)),
+          ),
+          input.sort,
         ),
         applications: shown.applications.filter((app) => app.showInDashboard),
         needsMeCount: countNeedsMe(shown.mergeRequests),
@@ -524,7 +517,6 @@ export function createService(options: ServiceOptions) {
               ),
         ]);
         const cached = await lookupMergeRequest(key);
-        const ids = new Set((await applications()).map((app) => app.id));
         const fresh = {
           title: single.item.title,
           description: descriptionOf(single.item),
@@ -536,22 +528,20 @@ export function createService(options: ServiceOptions) {
           unresolvedDiscussions: discussions.discussions.length,
         };
         const relations = cached?.relations ?? [];
-        const mergeRequest: MergeRequest = withApplication(
-          {
-            key,
-            sourceId: session.source.id,
-            projectPath,
-            iid,
-            webUrl: single.item.web_url,
-            author: authorOf(single.item),
-            sourceBranch: single.item.source_branch,
-            targetBranch: single.item.target_branch,
-            relations,
-            ...fresh,
-            attention: attentionReasons({ ...fresh, relations }),
-          },
-          ids,
-        );
+        const mergeRequest: MergeRequest = withApplication({
+          key,
+          sourceId: session.source.id,
+          projectPath,
+          iid,
+          webUrl: single.item.web_url,
+          author: authorOf(single.item),
+          sourceBranch: single.item.source_branch,
+          targetBranch: single.item.target_branch,
+          createdAt: createdAtOf(single.item),
+          relations,
+          ...fresh,
+          attention: attentionReasons({ ...fresh, relations }),
+        });
         if (cached !== null)
           options.engine.refreshMergeRequest(key).catch(() => null);
         return {
@@ -577,7 +567,7 @@ export function createService(options: ServiceOptions) {
             JOB_TRACE_TAIL_MAX_BYTES,
           ),
         ]);
-        const tail = stripTraceFormatting(trace.text);
+        const tail = cleanJobLog(trace.text);
         return {
           job,
           tail,

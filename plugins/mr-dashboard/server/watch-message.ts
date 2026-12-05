@@ -12,6 +12,7 @@ export interface FailedPipelineEvent {
   kind: "pipeline_failed";
   pipeline: PipelineSummary;
   failedJobs: MergeRequestJob[];
+  onlyHiddenStages: boolean;
   excerpt: { job: MergeRequestJob; text: string } | null;
 }
 
@@ -78,6 +79,10 @@ function renderPipeline(event: FailedPipelineEvent): string[] {
   ];
   if (event.failedJobs.length > 0) {
     lines.push("");
+    if (event.onlyHiddenStages)
+      lines.push(
+        "Only jobs in stages hidden from the dashboard failed (Settings → MR dashboard → Hidden pipeline stages):",
+      );
     for (const job of event.failedJobs.slice(0, WATCH_FAILED_JOBS_MAX))
       lines.push(
         `- ${job.name}${job.stage.length > 0 ? ` (${job.stage})` : ""}: ${job.webUrl}`,

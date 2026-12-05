@@ -23,6 +23,7 @@ const mergeRequest: CachedMergeRequest = {
   state: "open",
   sourceBranch: "feat/payment-retry",
   targetBranch: "main",
+  createdAt: "2026-11-20T10:00:00.000Z",
   updatedAt: "2026-12-01T10:00:00.000Z",
   relations: ["authored"],
   pipeline: null,
@@ -56,6 +57,35 @@ describe("текст сообщения наблюдения", () => {
     expect(wide).toHaveLength(WATCH_EXCERPT_MAX_CHARS);
   });
 
+  it("отмечает, что упали только задачи скрытых стадий", () => {
+    const job = {
+      id: 7,
+      name: "deploy:staging",
+      stage: "deploy",
+      status: "failed" as const,
+      durationSeconds: 12,
+      webUrl: "https://gitlab.example.com/shop/storefront/-/jobs/7",
+      allowFailure: false,
+    };
+    const text = renderWatchMessage(mergeRequest, [
+      {
+        kind: "pipeline_failed",
+        pipeline: {
+          id: 906,
+          status: "failed",
+          webUrl: "https://gitlab.example.com/shop/storefront/-/pipelines/906",
+        },
+        failedJobs: [job],
+        onlyHiddenStages: true,
+        excerpt: null,
+      },
+    ]);
+    expect(text).toContain(
+      "Only jobs in stages hidden from the dashboard failed",
+    );
+    expect(text).toContain("- deploy:staging (deploy)");
+  });
+
   it("не даёт логу с обратными кавычками сломать блок кода", () => {
     const text = renderWatchMessage(mergeRequest, [
       {
@@ -66,6 +96,7 @@ describe("текст сообщения наблюдения", () => {
           webUrl: "https://gitlab.example.com/shop/storefront/-/pipelines/905",
         },
         failedJobs: [],
+        onlyHiddenStages: false,
         excerpt: {
           job: {
             id: 1,

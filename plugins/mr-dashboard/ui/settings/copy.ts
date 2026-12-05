@@ -9,12 +9,12 @@ export const SECTION_COPY = {
     id: "applications",
     title: "Applications",
     description:
-      "Repositories whose merge requests appear in the dashboard, grouped by application.",
+      "Repositories whose merge requests appear in the dashboard. Every project with a synced merge request is one.",
   },
   display: {
     id: "display",
     title: "Display",
-    description: "Thread rows, review comments and refresh.",
+    description: "Thread rows, review comments, pipelines and refresh.",
   },
 } as const;
 
@@ -32,4 +32,20 @@ export const DISPLAY_SETTING_COPY = {
     label: "Refresh interval",
     description: "Running pipelines are checked every 30 seconds.",
   },
+  hiddenStages: {
+    label: "Hidden pipeline stages",
+    description:
+      "Comma-separated stages folded into More jobs and left out of watch failures, unless only they failed.",
+  },
+  collapseOlderThan: {
+    label: "Collapse merge requests older than",
+    description:
+      "Merge requests with no activity for longer go into Older at the end of each application. 0 turns it off.",
+  },
+} as const;
+
+export const ORIGIN_LABEL = {
+  project: "Pult project",
+  extra: "Added",
+  discovered: "From merge requests",
 } as const;

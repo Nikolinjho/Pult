@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { toast } from "sonner";
 import { experimental_Icon as Icon, useBbNavigate } from "@pult/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
@@ -10,8 +11,14 @@ import type {
   MergeRequest,
   MergeRequestDetail as Detail,
   MergeRequestDiscussion,
+  MergeRequestJob,
   MergeRequestThreadLink,
 } from "../../contract";
+import {
+  describeApprovals,
+  formatApprovals,
+  partitionJobs,
+} from "../../merge-request-view";
 import {
   errorText,
   useMergeRequestDetail,
@@ -121,6 +128,7 @@ export function MergeRequestDetail({
       ) : (
         <DetailSections
           detail={detail.data}
+          hiddenStages={display?.hiddenStages ?? []}
           now={now}
           onOpenJob={(jobId) =>
             onNavigate({ view: "job", key: current.key, jobId })
@@ -238,13 +246,95 @@ function WatchToggle({
   );
 }
 
+function JobRow({
+  job,
+  onOpenJob,
+}: {
+  job: MergeRequestJob;
+  onOpenJob: (jobId: number) => void;
+}) {
+  const glyph = jobGlyph(job.status);
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onOpenJob(job.id)}
+        className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-sm hover:bg-state-hover"
+      >
+        <span
+          aria-label={job.status}
+          className={cn("w-3 shrink-0 text-center", TONE_TEXT[glyph.tone])}
+        >
+          {glyph.glyph}
+        </span>
+        <span className="min-w-0 truncate">{job.name}</span>
+        <span className="truncate text-xs text-subtle-foreground">
+          {job.stage}
+          {job.allowFailure ? " · allowed to fail" : ""}
+        </span>
+        <span className="ml-auto shrink-0 text-xs text-subtle-foreground tabular-nums">
+          {formatDuration(job.durationSeconds)} ›
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function JobList({
+  jobs,
+  hiddenStages,
+  onOpenJob,
+}: {
+  jobs: readonly MergeRequestJob[];
+  hiddenStages: readonly string[];
+  onOpenJob: (jobId: number) => void;
+}) {
+  const [showMore, setShowMore] = useState(false);
+  const { shown, more } = partitionJobs(jobs, hiddenStages);
+  return (
+    <ul>
+      {shown.map((job) => (
+        <JobRow key={job.id} job={job} onOpenJob={onOpenJob} />
+      ))}
+      {more.length > 0 ? (
+        <li>
+          <button
+            type="button"
+            aria-expanded={showMore}
+            onClick={() => setShowMore(!showMore)}
+            className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-xs text-muted-foreground hover:bg-state-hover hover:text-foreground"
+          >
+            <Icon
+              name="ChevronDown"
+              className={cn(
+                "size-3 shrink-0 transition-transform",
+                !showMore && "-rotate-90",
+              )}
+            />
+            {showMore
+              ? "Fewer jobs"
+              : `${more.length} more job${more.length === 1 ? "" : "s"}`}
+          </button>
+        </li>
+      ) : null}
+      {showMore
+        ? more.map((job) => (
+            <JobRow key={job.id} job={job} onOpenJob={onOpenJob} />
+          ))
+        : null}
+    </ul>
+  );
+}
+
 function DetailSections({
   detail,
+  hiddenStages,
   now,
   onOpenJob,
   onOpenDiscussion,
 }: {
   detail: Detail;
+  hiddenStages: readonly string[];
   now: number;
   onOpenJob: (jobId: number) => void;
   onOpenDiscussion: (discussion: MergeRequestDiscussion) => void;
@@ -256,43 +346,19 @@ function DetailSections({
       {detail.jobs.length === 0 ? (
         <p className="text-xs text-muted-foreground">No pipeline jobs</p>
       ) : (
-        <ul>
-          {detail.jobs.map((job) => {
-            const glyph = jobGlyph(job.status);
-            return (
-              <li key={job.id}>
-                <button
-                  type="button"
-                  onClick={() => onOpenJob(job.id)}
-                  className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-sm hover:bg-state-hover"
-                >
-                  <span
-                    aria-label={job.status}
-                    className={cn(
-                      "w-3 shrink-0 text-center",
-                      TONE_TEXT[glyph.tone],
-                    )}
-                  >
-                    {glyph.glyph}
-                  </span>
-                  <span className="min-w-0 truncate">{job.name}</span>
-                  <span className="truncate text-xs text-subtle-foreground">
-                    {job.stage}
-                    {job.allowFailure ? " · allowed to fail" : ""}
-                  </span>
-                  <span className="ml-auto shrink-0 text-xs text-subtle-foreground tabular-nums">
-                    {formatDuration(job.durationSeconds)} ›
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <JobList
+          jobs={detail.jobs}
+          hiddenStages={hiddenStages}
+          onOpenJob={onOpenJob}
+        />
       )}
       <SectionLabel>Approvals</SectionLabel>
       <p className="text-sm">
-        <span className="tabular-nums">
-          {approvals.given}/{approvals.required}
+        <span
+          className="tabular-nums"
+          aria-label={describeApprovals(approvals)}
+        >
+          {formatApprovals(approvals)}
         </span>
         {approvals.approvedBy.length > 0 ? (
           <span className="text-xs text-muted-foreground">

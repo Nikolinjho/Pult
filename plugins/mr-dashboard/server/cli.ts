@@ -7,8 +7,11 @@ import {
   type PluginCliResult,
 } from "@pult/plugin-sdk";
 import {
+  COLLAPSE_OLDER_THAN_DAYS_MAX,
   REFRESH_INTERVAL_MINUTES,
+  hiddenStagesSchema,
   relationFilterSchema,
+  sortSchema,
   type Application,
   type MergeRequest,
   type MergeRequestDetail,
@@ -17,6 +20,13 @@ import {
   type SourceStatus,
   type WatchState,
 } from "../contract.js";
+import {
+  formatApprovals,
+  formatStageList,
+  isOlderThan,
+  parseStageList,
+  partitionJobs,
+} from "../merge-request-view.js";
 import type { AgentLinks } from "./agent-links.js";
 import { createCliActions } from "./cli-actions.js";
 import { findApplication, resolveMergeRequestRef } from "./refs.js";
@@ -75,14 +85,12 @@ function describeRow(
   applications: ReadonlyMap<string, Application>,
 ): string {
   const app =
-    mergeRequest.applicationId === null
-      ? mergeRequest.projectPath
-      : (applications.get(mergeRequest.applicationId)?.name ??
-        mergeRequest.projectPath);
+    applications.get(mergeRequest.applicationId)?.name ??
+    mergeRequest.projectPath;
   const flags = [
     mergeRequest.state,
     pipelineLabel(mergeRequest),
-    `approvals ${mergeRequest.approvals.given}/${mergeRequest.approvals.required}`,
+    `approvals ${formatApprovals(mergeRequest.approvals)}`,
     ...(mergeRequest.hasConflicts ? ["conflicts"] : []),
     ...(mergeRequest.unresolvedDiscussions > 0
       ? [`${mergeRequest.unresolvedDiscussions} unresolved`]
@@ -109,7 +117,7 @@ function describeDetail(detail: MergeRequestDetail): string {
     `Branch: ${mergeRequest.sourceBranch} -> ${mergeRequest.targetBranch}`,
     `Pipeline: ${mergeRequest.pipeline === null ? "none" : `${mergeRequest.pipeline.status} ${mergeRequest.pipeline.webUrl}`}`,
     `Conflicts: ${mergeRequest.hasConflicts ? "yes" : "no"}`,
-    `Approvals: ${detail.approvals.given}/${detail.approvals.required}${detail.approvals.approvedBy.length > 0 ? ` (${detail.approvals.approvedBy.map((user) => user.username).join(", ")})` : ""}`,
+    `Approvals: ${formatApprovals(detail.approvals)}${detail.approvals.approvedBy.length > 0 ? ` (${detail.approvals.approvedBy.map((user) => user.username).join(", ")})` : ""}`,
     `Unresolved discussions: ${detail.discussions.length}`,
   ];
   for (const discussion of detail.discussions.slice(0, 20)) {
@@ -145,8 +153,14 @@ function describeSource(source: SourceStatus): string {
   return `${source.id}\t${source.kind}\t${source.host}\t${auth}\t${connection}`;
 }
 
+const ORIGIN_LABEL: Record<Application["origin"], string> = {
+  project: "pult-project",
+  extra: "added",
+  discovered: "from-merge-requests",
+};
+
 function describeApplication(app: Application): string {
-  return `${app.id}\t${app.name}\t${app.projectPath}\t${app.origin}\tshown=${app.showInDashboard ? "on" : "off"}\twatch-default=${app.watchByDefault ? "on" : "off"}`;
+  return `${app.id}\t${app.name}\t${app.projectPath}\t${ORIGIN_LABEL[app.origin]}\tshown=${app.showInDashboard ? "on" : "off"}\twatch-default=${app.watchByDefault ? "on" : "off"}`;
 }
 
 function onOff(value: string | undefined, current: boolean): boolean {
@@ -204,16 +218,29 @@ export function createMrCli(
     name: "mr",
     summary: "Merge requests of your applications: list, inspect, act, watch",
     description:
-      "Applications are Pult projects whose remote is on a configured source, plus extra project paths. Data comes from the local cache; `pult mr sync` refreshes it.",
+      "Applications are the GitLab projects of your merge requests, Pult projects whose remote is on a configured source, and added project paths. Data comes from the local cache; `pult mr sync` refreshes it.",
     commands: {
       ...actions,
       list: cliCommand({
         summary: "List cached merge requests",
-        description: `Prints at most ${CLI_LIST_MAX_ROWS} rows, most recently updated first.`,
+        description: `Prints at most ${CLI_LIST_MAX_ROWS} rows. Merge requests of applications hidden in Settings are left out. --recent leaves out merge requests older than the "Collapse merge requests older than" display setting, which the dashboard folds into Older.`,
         options: {
           app: {
             type: "string",
-            description: "Only this application (id, name or project path)",
+            description:
+              "Only these applications: comma-separated ids, names or project paths",
+          },
+          sort: {
+            type: "enum",
+            values: sortSchema.options,
+            default: "updated",
+            description:
+              "updated (latest activity first), created (newest first) or attention (needs you first)",
+          },
+          recent: {
+            type: "boolean",
+            description:
+              "Leave out merge requests with no activity for longer than the display setting",
           },
           rel: {
             type: "enum",
@@ -226,21 +253,37 @@ export function createMrCli(
         },
         async run(input) {
           return guarded(async () => {
-            const application =
+            const applicationIds =
               input.options.app === undefined
                 ? null
-                : await resolveApplication(input.options.app);
+                : await Promise.all(
+                    input.options.app
+                      .split(",")
+                      .map((query) => query.trim())
+                      .filter((query) => query.length > 0)
+                      .map(
+                        async (query) => (await resolveApplication(query)).id,
+                      ),
+                  );
             const dashboard = await service.dashboard({
               relation: relationFilterSchema.parse(
                 input.options.rel,
               ) as MergeRequestRelationFilter,
-              applicationId: application?.id ?? null,
+              applicationIds,
+              sort: sortSchema.parse(input.options.sort),
             });
-            const rows = dashboard.mergeRequests.slice(0, CLI_LIST_MAX_ROWS);
+            const olderThanDays = input.options.recent
+              ? (await service.settingsView()).display.collapseOlderThanDays
+              : 0;
+            const now = Date.now();
+            const matching = dashboard.mergeRequests.filter(
+              (mergeRequest) => !isOlderThan(mergeRequest, olderThanDays, now),
+            );
+            const rows = matching.slice(0, CLI_LIST_MAX_ROWS);
             if (input.options.json)
               return json({
                 mergeRequests: rows,
-                truncated: dashboard.mergeRequests.length > rows.length,
+                truncated: matching.length > rows.length,
                 needsMeCount: dashboard.needsMeCount,
                 lastSyncedAt: dashboard.lastSyncedAt,
                 sourceErrors: dashboard.sourceErrors,
@@ -288,19 +331,45 @@ export function createMrCli(
       }),
       jobs: cliCommand({
         summary: "List the jobs of a merge request's head pipeline",
+        description:
+          "Failed jobs first, then running and pending, then the rest. Manual, skipped and created jobs, and jobs in hidden pipeline stages (`pult mr display --hidden-stages`), are left out unless --all; a hidden-stage job that alone failed the pipeline is still listed.",
         positionals: [REF_POSITIONAL],
-        options: { app: APP_OPTION, source: SOURCE_OPTION, json: JSON_OPTION },
+        options: {
+          app: APP_OPTION,
+          source: SOURCE_OPTION,
+          all: {
+            type: "boolean",
+            description: "List every job in pipeline order",
+          },
+          json: JSON_OPTION,
+        },
         async run(input) {
           return guarded(async () => {
             const key = await resolveKey(input.positionals.ref, input.options);
-            const detail = await service.mergeRequestDetail(key);
+            const [detail, view] = await Promise.all([
+              service.mergeRequestDetail(key),
+              service.settingsView(),
+            ]);
+            const partition = input.options.all
+              ? { shown: detail.jobs, more: [] }
+              : partitionJobs(detail.jobs, view.display.hiddenStages);
             if (input.options.json)
               return json({
                 pipeline: detail.mergeRequest.pipeline,
-                jobs: detail.jobs,
+                jobs: partition.shown,
+                moreJobs: partition.more.length,
               });
             if (detail.jobs.length === 0) return ok("No pipeline jobs.");
-            return ok(detail.jobs.map(describeJob).join("\n"));
+            return ok(
+              [
+                ...partition.shown.map(describeJob),
+                ...(partition.more.length > 0
+                  ? [
+                      `… ${partition.more.length} more job${partition.more.length === 1 ? "" : "s"} (manual, skipped, created or in hidden stages); --all lists them`,
+                    ]
+                  : []),
+              ].join("\n"),
+            );
           });
         },
       }),
@@ -698,6 +767,15 @@ export function createMrCli(
             values: REFRESH_INTERVAL_MINUTES.map(String),
             description: "Refresh interval in minutes",
           },
+          "hidden-stages": {
+            type: "string",
+            description:
+              'Comma-separated pipeline stages folded into "more jobs" and left out of watch failures, case-insensitive; "" hides none',
+          },
+          "collapse-older": {
+            type: "string",
+            description: `Fold merge requests with no activity for more than this many days into Older, 0 to ${COLLAPSE_OLDER_THAN_DAYS_MAX}; 0 turns it off`,
+          },
           json: JSON_OPTION,
         },
         async run(input) {
@@ -706,7 +784,25 @@ export function createMrCli(
             const changed =
               input.options["thread-rows"] !== undefined ||
               input.options["open-comments"] !== undefined ||
-              input.options.refresh !== undefined;
+              input.options.refresh !== undefined ||
+              input.options["hidden-stages"] !== undefined ||
+              input.options["collapse-older"] !== undefined;
+            const hiddenStages =
+              input.options["hidden-stages"] === undefined
+                ? current.hiddenStages
+                : hiddenStagesSchema.parse(
+                    parseStageList(input.options["hidden-stages"]),
+                  );
+            const collapseOlder = input.options["collapse-older"];
+            if (
+              collapseOlder !== undefined &&
+              (!/^\d+$/.test(collapseOlder) ||
+                Number(collapseOlder) > COLLAPSE_OLDER_THAN_DAYS_MAX)
+            )
+              throw new PluginCliError(
+                `--collapse-older takes a whole number of days from 0 to ${COLLAPSE_OLDER_THAN_DAYS_MAX}.`,
+                { code: "mr_invalid" },
+              );
             const display = changed
               ? await service.setDisplay({
                   showOnThreadRows: onOff(
@@ -727,6 +823,11 @@ export function createMrCli(
                         : input.options.refresh === "2"
                           ? 2
                           : current.refreshIntervalMinutes,
+                  hiddenStages,
+                  collapseOlderThanDays:
+                    collapseOlder === undefined
+                      ? current.collapseOlderThanDays
+                      : Number(collapseOlder),
                 })
               : current;
             if (input.options.json) return json({ display });
@@ -735,6 +836,8 @@ export function createMrCli(
                 `Thread rows: ${display.showOnThreadRows ? "on" : "off"}`,
                 `Open comments: ${display.openComments}`,
                 `Refresh interval: ${display.refreshIntervalMinutes} minutes`,
+                `Hidden pipeline stages: ${display.hiddenStages.length === 0 ? "none" : formatStageList(display.hiddenStages)}`,
+                `Collapse merge requests older than: ${display.collapseOlderThanDays === 0 ? "off" : `${display.collapseOlderThanDays} days`}`,
               ].join("\n"),
             );
           });

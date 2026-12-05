@@ -2,6 +2,8 @@ import type { PluginKvStorage } from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
   DEFAULT_DISPLAY_SETTINGS,
+  collapseOlderThanDaysSchema,
+  hiddenStagesSchema,
   displaySettingsSchema,
   openCommentsSchema,
   refreshIntervalMinutesSchema,
@@ -101,6 +103,10 @@ export function parseConfig(raw: unknown): Config {
   const refresh = refreshIntervalMinutesSchema.safeParse(
     display.refreshIntervalMinutes,
   );
+  const hiddenStages = hiddenStagesSchema.safeParse(display.hiddenStages);
+  const collapseOlderThanDays = collapseOlderThanDaysSchema.safeParse(
+    display.collapseOlderThanDays,
+  );
   return {
     sources,
     applications,
@@ -115,6 +121,12 @@ export function parseConfig(raw: unknown): Config {
       refreshIntervalMinutes: refresh.success
         ? refresh.data
         : DEFAULT_DISPLAY_SETTINGS.refreshIntervalMinutes,
+      hiddenStages: hiddenStages.success
+        ? hiddenStages.data
+        : DEFAULT_DISPLAY_SETTINGS.hiddenStages,
+      collapseOlderThanDays: collapseOlderThanDays.success
+        ? collapseOlderThanDays.data
+        : DEFAULT_DISPLAY_SETTINGS.collapseOlderThanDays,
     }),
   };
 }

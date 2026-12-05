@@ -5,6 +5,7 @@ import type {
   MergeRequestState,
   PipelineStatus,
 } from "../../contract";
+import { describeApprovals } from "../../merge-request-view";
 
 interface MergeRequestStateDisplay {
   label: string;
@@ -136,7 +137,11 @@ export function mergeRequestCounts(mergeRequest: MergeRequest): string[] {
     mergeRequest.pipeline === null
       ? null
       : PIPELINE_LABEL[mergeRequest.pipeline.status].toLowerCase(),
-    required > 0 ? `${given} of ${required} approvals` : null,
+    required > 0
+      ? describeApprovals({ given, required })
+      : given > 0
+        ? `✓ ${describeApprovals({ given, required })}`
+        : null,
     mergeRequest.unresolvedDiscussions > 0
       ? plural(
           mergeRequest.unresolvedDiscussions,

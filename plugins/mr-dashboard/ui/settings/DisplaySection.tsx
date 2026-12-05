@@ -1,11 +1,16 @@
 import { useState } from "react";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import type {
-  DisplaySettings,
-  OpenComments,
-  RefreshIntervalMinutes,
+import { isNonImeKey } from "@/lib/ime-keyboard";
+import { cn } from "@/lib/utils";
+import {
+  COLLAPSE_OLDER_THAN_DAYS_MAX,
+  type DisplaySettings,
+  type OpenComments,
+  type RefreshIntervalMinutes,
 } from "../../contract";
+import { formatStageList, parseStageList } from "../../merge-request-view";
 import { errorText, useMrDashboardMutation, useSettingsView } from "../queries";
 import {
   ChoiceDropdown,
@@ -32,6 +37,41 @@ const REFRESH_OPTIONS: readonly {
 
 function toRefresh(value: string): RefreshIntervalMinutes {
   return value === "5" ? 5 : value === "15" ? 15 : 2;
+}
+
+function CommitInput({
+  label,
+  initial,
+  placeholder,
+  inputMode,
+  className,
+  onCommit,
+}: {
+  label: string;
+  initial: string;
+  placeholder?: string;
+  inputMode?: "numeric";
+  className: string;
+  onCommit: (text: string) => string;
+}) {
+  const [text, setText] = useState(initial);
+  return (
+    <Input
+      aria-label={label}
+      value={text}
+      placeholder={placeholder}
+      inputMode={inputMode}
+      className={cn("h-7 text-xs", className)}
+      onChange={(event) => setText(event.target.value)}
+      onBlur={() => setText(onCommit(text))}
+      onKeyDown={(event) => {
+        if (isNonImeKey(event, "Enter")) {
+          event.preventDefault();
+          setText(onCommit(text));
+        }
+      }}
+    />
+  );
 }
 
 export function DisplaySection() {
@@ -96,6 +136,58 @@ export function DisplaySection() {
               save({ ...display, refreshIntervalMinutes: toRefresh(value) })
             }
           />
+        </SettingRow>
+        <SettingRow
+          anchor={DISPLAY_SETTING_COPY.hiddenStages.label}
+          label={DISPLAY_SETTING_COPY.hiddenStages.label}
+          description={DISPLAY_SETTING_COPY.hiddenStages.description}
+        >
+          <CommitInput
+            key={formatStageList(display.hiddenStages)}
+            label={DISPLAY_SETTING_COPY.hiddenStages.label}
+            initial={formatStageList(display.hiddenStages)}
+            placeholder="deploy, verify"
+            className="w-44"
+            onCommit={(text) => {
+              const stages = parseStageList(text);
+              if (
+                formatStageList(stages) !==
+                formatStageList(display.hiddenStages)
+              )
+                save({ ...display, hiddenStages: stages });
+              return formatStageList(stages);
+            }}
+          />
+        </SettingRow>
+        <SettingRow
+          anchor={DISPLAY_SETTING_COPY.collapseOlderThan.label}
+          label={DISPLAY_SETTING_COPY.collapseOlderThan.label}
+          description={DISPLAY_SETTING_COPY.collapseOlderThan.description}
+        >
+          <CommitInput
+            key={display.collapseOlderThanDays}
+            label={DISPLAY_SETTING_COPY.collapseOlderThan.label}
+            initial={String(display.collapseOlderThanDays)}
+            inputMode="numeric"
+            className="w-16 text-right tabular-nums"
+            onCommit={(text) => {
+              const days = Number(text.trim());
+              if (
+                !Number.isInteger(days) ||
+                days < 0 ||
+                days > COLLAPSE_OLDER_THAN_DAYS_MAX
+              ) {
+                setError(
+                  `Enter a whole number of days from 0 to ${COLLAPSE_OLDER_THAN_DAYS_MAX}.`,
+                );
+                return String(display.collapseOlderThanDays);
+              }
+              if (days !== display.collapseOlderThanDays)
+                save({ ...display, collapseOlderThanDays: days });
+              return String(days);
+            }}
+          />
+          <span className="text-xs text-muted-foreground">days</span>
         </SettingRow>
       </SettingsCard>
       <InlineError message={error} />

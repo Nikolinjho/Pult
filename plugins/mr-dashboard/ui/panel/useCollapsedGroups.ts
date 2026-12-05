@@ -4,7 +4,7 @@ import {
   useSdk,
 } from "@pult/plugin-sdk/app";
 import { MR_DASHBOARD_PLUGIN_ID } from "../../read-contract";
-import { collapsedGroupKey, withCollapsed } from "./format";
+import { collapsedGroupKey, openGroupKey, withCollapsed } from "./format";
 
 const PREFERENCE_KEY = "pluginPanels.collapsedGroups";
 const WRITE_ATTEMPTS = 3;
@@ -12,6 +12,8 @@ const WRITE_ATTEMPTS = 3;
 export interface CollapsedGroups {
   isCollapsed: (groupId: string) => boolean;
   setCollapsed: (groupId: string, collapsed: boolean) => void;
+  isFoldedOpen: (groupId: string) => boolean;
+  setFoldedOpen: (groupId: string, open: boolean) => void;
 }
 
 export function useCollapsedGroups(): CollapsedGroups {
@@ -30,9 +32,8 @@ export function useCollapsedGroups(): CollapsedGroups {
       ? pending.value
       : storedList;
 
-  const setCollapsed = useCallback(
-    (groupId: string, collapse: boolean) => {
-      const key = collapsedGroupKey(MR_DASHBOARD_PLUGIN_ID, groupId);
+  const setListed = useCallback(
+    (key: string, collapse: boolean) => {
       if (current.includes(key) === collapse) return;
       setPending({
         value: withCollapsed(current, key, collapse),
@@ -64,6 +65,21 @@ export function useCollapsedGroups(): CollapsedGroups {
       current.includes(collapsedGroupKey(MR_DASHBOARD_PLUGIN_ID, groupId)),
     [current],
   );
+  const setCollapsed = useCallback(
+    (groupId: string, collapse: boolean) =>
+      setListed(collapsedGroupKey(MR_DASHBOARD_PLUGIN_ID, groupId), collapse),
+    [setListed],
+  );
+  const isFoldedOpen = useCallback(
+    (groupId: string) =>
+      current.includes(openGroupKey(MR_DASHBOARD_PLUGIN_ID, groupId)),
+    [current],
+  );
+  const setFoldedOpen = useCallback(
+    (groupId: string, open: boolean) =>
+      setListed(openGroupKey(MR_DASHBOARD_PLUGIN_ID, groupId), open),
+    [setListed],
+  );
 
-  return { isCollapsed, setCollapsed };
+  return { isCollapsed, setCollapsed, isFoldedOpen, setFoldedOpen };
 }

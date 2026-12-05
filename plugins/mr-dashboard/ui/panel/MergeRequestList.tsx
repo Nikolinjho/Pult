@@ -2,61 +2,126 @@ import { useEffect, useRef } from "react";
 import { experimental_Icon as Icon } from "@pult/plugin-sdk/app";
 import { isNonImeKey } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
-import type { MergeRequest, WatchState } from "../../contract";
+import type { Application, MergeRequest, WatchState } from "../../contract";
+import { describeApprovals, formatApprovals } from "../../merge-request-view";
 import {
+  applicationLabel,
+  approvalsTone,
   needsMe,
+  olderGroupId,
   pipelineChip,
   relativeTime,
   type MergeRequestGroup,
 } from "./format";
 import { Chip } from "./parts";
+import type { CollapsedGroups } from "./useCollapsedGroups";
 
 export function MergeRequestList({
   groups,
+  grouped,
+  applications,
   selectedKey,
   watchStates,
   now,
-  isCollapsed,
-  onToggleGroup,
+  collapsed,
   onSelect,
   onOpenDiscussions,
 }: {
   groups: readonly MergeRequestGroup[];
+  grouped: boolean;
+  applications: ReadonlyMap<string, Application>;
   selectedKey: string | null;
   watchStates: Readonly<Record<string, WatchState>>;
   now: number;
-  isCollapsed: (groupId: string) => boolean;
-  onToggleGroup: (groupId: string) => void;
+  collapsed: CollapsedGroups;
   onSelect: (key: string) => void;
   onOpenDiscussions: (mergeRequest: MergeRequest) => void;
 }) {
+  const rows = (mergeRequests: readonly MergeRequest[]) =>
+    mergeRequests.map((mergeRequest) => (
+      <MergeRequestRow
+        key={mergeRequest.key}
+        mergeRequest={mergeRequest}
+        applicationLabel={
+          grouped ? null : applicationLabel(mergeRequest, applications)
+        }
+        selected={mergeRequest.key === selectedKey}
+        watching={watchStates[mergeRequest.key]?.watching === true}
+        now={now}
+        onSelect={() => onSelect(mergeRequest.key)}
+        onOpenDiscussions={() => onOpenDiscussions(mergeRequest)}
+      />
+    ));
   return (
     <div role="list" aria-label="Merge requests">
       {groups.map((group) => {
-        const collapsed = isCollapsed(group.id);
+        const isCollapsed = grouped && collapsed.isCollapsed(group.id);
+        const olderId = olderGroupId(group.id);
+        const olderOpen = collapsed.isFoldedOpen(olderId);
+        const total = group.recent.length + group.older.length;
+        const body = (
+          <>
+            {rows(group.recent)}
+            {group.older.length > 0 ? (
+              <>
+                <button
+                  type="button"
+                  aria-expanded={olderOpen}
+                  onClick={() => collapsed.setFoldedOpen(olderId, !olderOpen)}
+                  className={cn(
+                    "flex w-full items-center gap-1.5 border-b border-border py-1.5 pr-3 text-left text-xs text-muted-foreground hover:bg-state-hover hover:text-foreground",
+                    grouped ? "pl-8" : "pl-4",
+                  )}
+                >
+                  <Icon
+                    name="ChevronDown"
+                    className={cn(
+                      "size-3.5 shrink-0 transition-transform",
+                      !olderOpen && "-rotate-90",
+                    )}
+                  />
+                  <span>Older ({group.older.length})</span>
+                </button>
+                {olderOpen ? rows(group.older) : null}
+              </>
+            ) : null}
+          </>
+        );
+        if (!grouped)
+          return (
+            <section key={group.id} aria-label={group.name}>
+              {body}
+            </section>
+          );
         return (
-          <section key={group.id} aria-label={group.name}>
+          <section
+            key={group.id}
+            aria-label={group.name}
+            className="border-t border-border first:border-t-0"
+          >
             <button
               type="button"
-              aria-expanded={!collapsed}
-              onClick={() => onToggleGroup(group.id)}
-              className="sticky top-0 z-10 flex w-full items-center gap-2 border-b border-border bg-background px-3 py-2 text-left text-xs font-medium text-muted-foreground hover:text-foreground"
+              aria-expanded={!isCollapsed}
+              onClick={() => collapsed.setCollapsed(group.id, !isCollapsed)}
+              className="sticky top-0 z-10 flex w-full items-center gap-2 border-b border-border bg-sidebar px-3 py-2 text-left hover:bg-state-hover"
             >
               <Icon
                 name="ChevronDown"
                 className={cn(
-                  "size-3.5 shrink-0 transition-transform",
-                  collapsed && "-rotate-90",
+                  "size-3.5 shrink-0 text-muted-foreground transition-transform",
+                  isCollapsed && "-rotate-90",
                 )}
               />
-              <span className="truncate">{group.name}</span>
+              <span className="shrink-0 truncate text-sm font-medium text-foreground">
+                {group.name}
+              </span>
               {group.projectPath !== null ? (
-                <span className="truncate font-normal text-subtle-foreground">
+                <span className="min-w-0 truncate text-xs text-subtle-foreground">
                   {group.projectPath}
                 </span>
               ) : null}
-              <span className="ml-auto flex shrink-0 items-center gap-1.5 text-2xs font-normal tabular-nums">
-                <span>{group.mergeRequests.length}</span>
+              <span className="ml-auto flex shrink-0 items-center gap-1.5 text-2xs text-muted-foreground tabular-nums">
+                <span aria-label={`${total} merge requests`}>{total}</span>
                 {group.needsMeCount > 0 ? (
                   <span
                     className="text-destructive-text"
@@ -67,19 +132,7 @@ export function MergeRequestList({
                 ) : null}
               </span>
             </button>
-            {collapsed
-              ? null
-              : group.mergeRequests.map((mergeRequest) => (
-                  <MergeRequestRow
-                    key={mergeRequest.key}
-                    mergeRequest={mergeRequest}
-                    selected={mergeRequest.key === selectedKey}
-                    watching={watchStates[mergeRequest.key]?.watching === true}
-                    now={now}
-                    onSelect={() => onSelect(mergeRequest.key)}
-                    onOpenDiscussions={() => onOpenDiscussions(mergeRequest)}
-                  />
-                ))}
+            {isCollapsed ? null : body}
           </section>
         );
       })}
@@ -89,6 +142,7 @@ export function MergeRequestList({
 
 function MergeRequestRow({
   mergeRequest,
+  applicationLabel: application,
   selected,
   watching,
   now,
@@ -96,6 +150,7 @@ function MergeRequestRow({
   onOpenDiscussions,
 }: {
   mergeRequest: MergeRequest;
+  applicationLabel: string | null;
   selected: boolean;
   watching: boolean;
   now: number;
@@ -123,7 +178,8 @@ function MergeRequestRow({
         }
       }}
       className={cn(
-        "grid cursor-pointer grid-cols-[1fr_auto] gap-3 border-b border-border py-2 pr-3 pl-8 outline-none focus-visible:bg-state-hover",
+        "grid cursor-pointer grid-cols-[1fr_auto] gap-3 border-b border-border py-2 pr-3 outline-none focus-visible:bg-state-hover",
+        application === null ? "pl-8" : "pl-4",
         selected ? "bg-state-active" : "hover:bg-state-hover",
       )}
     >
@@ -142,6 +198,12 @@ function MergeRequestRow({
           </span>
         </div>
         <div className="mt-0.5 truncate text-xs text-muted-foreground">
+          {application !== null ? (
+            <>
+              <span className="font-medium text-foreground">{application}</span>
+              {" · "}
+            </>
+          ) : null}
           <span className="tabular-nums">!{mergeRequest.iid}</span>
           {" · "}
           {mergeRequest.sourceBranch}
@@ -170,15 +232,11 @@ function MergeRequestRow({
           {mergeRequest.approvals.required > 0 ||
           mergeRequest.approvals.given > 0 ? (
             <Chip
-              tone={
-                mergeRequest.approvals.required > 0 &&
-                mergeRequest.approvals.given >= mergeRequest.approvals.required
-                  ? "success"
-                  : "muted"
-              }
-              label={`Approvals ${mergeRequest.approvals.given} of ${mergeRequest.approvals.required}`}
+              tone={approvalsTone(mergeRequest.approvals)}
+              label={describeApprovals(mergeRequest.approvals)}
             >
-              ✓ {mergeRequest.approvals.given}/{mergeRequest.approvals.required}
+              {mergeRequest.approvals.required > 0 ? "✓ " : ""}
+              {formatApprovals(mergeRequest.approvals)}
             </Chip>
           ) : null}
           {mergeRequest.unresolvedDiscussions > 0 ? (

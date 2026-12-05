@@ -1,4 +1,5 @@
 import type Database from "better-sqlite3";
+import { z } from "zod";
 import { mergeRequestSchema, type MergeRequest } from "../contract.js";
 
 export type CachedMergeRequest = Omit<MergeRequest, "applicationId">;
@@ -29,7 +30,16 @@ export const CACHE_MIGRATIONS: readonly string[] = [
      ON merge_requests (source_id, project_path, source_branch)`,
 ];
 
-const cachedSchema = mergeRequestSchema.omit({ applicationId: true });
+const cachedSchema = z.preprocess(
+  (value) =>
+    typeof value === "object" &&
+    value !== null &&
+    !("createdAt" in value) &&
+    "updatedAt" in value
+      ? { ...value, createdAt: value.updatedAt }
+      : value,
+  mergeRequestSchema.omit({ applicationId: true }),
+);
 
 interface RawRow {
   key: string;
@@ -39,6 +49,9 @@ interface RawRow {
 
 export interface MergeRequestCache {
   list(sourceIds: readonly string[]): CachedMergeRequest[];
+  projects(
+    sourceIds: readonly string[],
+  ): { sourceId: string; projectPath: string }[];
   get(key: string): CachedRow | null;
   rowsForSource(sourceId: string): Map<string, CachedRow>;
   withActivePipelines(): CachedMergeRequest[];
@@ -152,6 +165,22 @@ export function createMergeRequestCache(
           )
           .all(...sourceIds) as RawRow[],
       );
+    },
+    projects(sourceIds) {
+      if (sourceIds.length === 0) return [];
+      const placeholders = sourceIds.map(() => "?").join(", ");
+      return (
+        db
+          .prepare(
+            `SELECT DISTINCT source_id, project_path FROM merge_requests
+             WHERE source_id IN (${placeholders})
+             ORDER BY project_path`,
+          )
+          .all(...sourceIds) as { source_id: string; project_path: string }[]
+      ).map((row) => ({
+        sourceId: row.source_id,
+        projectPath: row.project_path,
+      }));
     },
     get(key) {
       const raw = selectOne.get(key) as RawRow | undefined;

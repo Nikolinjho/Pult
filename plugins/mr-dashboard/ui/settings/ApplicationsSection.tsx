@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/table";
 import type { Application } from "../../contract";
 import { errorText, useMrDashboardMutation, useSettingsView } from "../queries";
+import { ORIGIN_LABEL } from "./copy";
 import { ChoiceDropdown, InlineError } from "./settings-rows";
 
 function AddProjectForm({
@@ -85,6 +86,9 @@ function ApplicationRow({ application }: { application: Application }) {
       <TableCell className="py-2 text-sm text-foreground">
         <div className="flex min-w-0 items-center gap-1.5">
           <span className="truncate">{application.name}</span>
+          <span className="shrink-0 text-xs text-subtle-foreground">
+            {ORIGIN_LABEL[application.origin]}
+          </span>
           {application.origin === "extra" ? (
             <Button
               size="icon"
@@ -174,7 +178,7 @@ export function ApplicationsSection() {
                 >
                   {data.sources.length === 0
                     ? "Add a source to find applications."
-                    : "No Pult project has a remote on a connected source yet."}
+                    : "No merge requests synced yet, and no Pult project has a remote on a connected source."}
                 </TableCell>
               </TableRow>
             ) : (
@@ -195,8 +199,8 @@ export function ApplicationsSection() {
         />
       ) : (
         <p className="text-xs text-muted-foreground">
-          Pult projects with a remote on a connected source appear here
-          automatically.{" "}
+          Projects with your merge requests and Pult projects with a remote on a
+          connected source appear here automatically.{" "}
           {data.sources.length > 0 ? (
             <button
               type="button"

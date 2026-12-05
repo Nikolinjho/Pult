@@ -93,6 +93,13 @@ export const sourceStatusSchema = sourceSchema
   .strict();
 export type SourceStatus = z.infer<typeof sourceStatusSchema>;
 
+export const applicationOriginSchema = z.enum([
+  "project",
+  "extra",
+  "discovered",
+]);
+export type ApplicationOrigin = z.infer<typeof applicationOriginSchema>;
+
 export const applicationSchema = z
   .object({
     id: z.string().min(1),
@@ -100,7 +107,7 @@ export const applicationSchema = z
     projectPath: z.string().min(1),
     name: z.string().min(1),
     projectId: z.string().nullable(),
-    origin: z.enum(["project", "extra"]),
+    origin: applicationOriginSchema,
     showInDashboard: z.boolean(),
     watchByDefault: z.boolean(),
   })
@@ -120,11 +127,36 @@ export type RefreshIntervalMinutes = z.infer<
   typeof refreshIntervalMinutesSchema
 >;
 
+export const HIDDEN_STAGES_MAX = 50;
+export const STAGE_NAME_MAX_CHARS = 100;
+export const COLLAPSE_OLDER_THAN_DAYS_MAX = 3650;
+
+export const hiddenStagesSchema = z
+  .array(
+    z
+      .string()
+      .trim()
+      .toLowerCase()
+      .min(1)
+      .max(STAGE_NAME_MAX_CHARS)
+      .refine((value) => !value.includes(","), "must not contain a comma"),
+  )
+  .max(HIDDEN_STAGES_MAX)
+  .transform((stages) => [...new Set(stages)]);
+
+export const collapseOlderThanDaysSchema = z
+  .number()
+  .int()
+  .min(0)
+  .max(COLLAPSE_OLDER_THAN_DAYS_MAX);
+
 export const displaySettingsSchema = z
   .object({
     showOnThreadRows: z.boolean(),
     openComments: openCommentsSchema,
     refreshIntervalMinutes: refreshIntervalMinutesSchema,
+    hiddenStages: hiddenStagesSchema,
+    collapseOlderThanDays: collapseOlderThanDaysSchema,
   })
   .strict();
 export type DisplaySettings = z.infer<typeof displaySettingsSchema>;
@@ -133,7 +165,12 @@ export const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = {
   showOnThreadRows: true,
   openComments: "pult-diff",
   refreshIntervalMinutes: 2,
+  hiddenStages: ["deploy", "verify"],
+  collapseOlderThanDays: 30,
 };
+
+export const sortSchema = z.enum(["updated", "created", "attention"]);
+export type MergeRequestSort = z.infer<typeof sortSchema>;
 
 export const relationSchema = z.enum(["authored", "review", "assigned"]);
 export type MergeRequestRelation = z.infer<typeof relationSchema>;
@@ -185,7 +222,7 @@ export const mergeRequestSchema = z
   .object({
     key: z.string().min(1),
     sourceId: z.string().min(1),
-    applicationId: z.string().nullable(),
+    applicationId: z.string().min(1),
     projectPath: z.string().min(1),
     iid: z.number().int().positive(),
     webUrl: z.string().url(),
@@ -195,6 +232,7 @@ export const mergeRequestSchema = z
     state: mergeRequestStateSchema,
     sourceBranch: z.string(),
     targetBranch: z.string(),
+    createdAt: z.string().datetime({ offset: true }),
     updatedAt: z.string().datetime({ offset: true }),
     relations: z.array(relationSchema),
     pipeline: pipelineSummarySchema.nullable(),
@@ -419,7 +457,7 @@ const okSchema = z.object({ ok: z.literal(true) }).strict();
 export const mrDashboardRpcContract = defineRpcContract({
   settings: {
     experimental_description:
-      "Sources with their connection status, discovered and extra applications, and display settings.",
+      "Sources with their connection status, applications (from Pult projects, added paths and every GitLab project with a synced merge request) and display settings.",
     input: z.null(),
     output: settingsViewSchema,
     tags: () => [SETTINGS_TAG],
@@ -468,7 +506,7 @@ export const mrDashboardRpcContract = defineRpcContract({
   },
   removeApplicationPath: {
     experimental_description:
-      "Remove an extra application. Applications discovered from Pult projects cannot be removed; hide them instead.",
+      "Remove an added application path. Applications from Pult projects or from synced merge requests cannot be removed; hide them instead.",
     input: z.object({ applicationId: z.string().min(1) }).strict(),
     output: okSchema,
   },
@@ -478,11 +516,12 @@ export const mrDashboardRpcContract = defineRpcContract({
   },
   dashboard: {
     experimental_description:
-      "Cached merge requests for the relation filter, the applications they group under (null applicationId means Other), the needs-me count and sync state.",
+      "Cached merge requests for the relation filter, limited to applicationIds (null for every shown application) and ordered by sort: updated (newest activity first), created (newest first) or attention (merge requests that need you first, then newest activity). Every merge request belongs to an application: its GitLab project. Also returns the shown applications, the needs-me count and sync state.",
     input: z
       .object({
         relation: relationFilterSchema,
-        applicationId: z.string().min(1).nullable(),
+        applicationIds: z.array(z.string().min(1)).max(500).nullable(),
+        sort: sortSchema,
       })
       .strict(),
     output: dashboardSchema,

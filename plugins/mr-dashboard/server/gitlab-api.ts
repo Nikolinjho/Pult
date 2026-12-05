@@ -42,6 +42,7 @@ export const listMergeRequestSchema = z.object({
   work_in_progress: z.boolean().optional(),
   source_branch: z.string(),
   target_branch: z.string(),
+  created_at: z.string().optional(),
   updated_at: z.string(),
   web_url: z.string(),
   author: authorSchema,
@@ -219,6 +220,10 @@ export function projectPathOf(item: GitlabListMergeRequest): string | null {
 
 export function descriptionOf(item: GitlabListMergeRequest): string {
   return truncate(item.description ?? "", MERGE_REQUEST_DESCRIPTION_MAX_CHARS);
+}
+
+export function createdAtOf(item: GitlabListMergeRequest): string {
+  return item.created_at ?? item.updated_at;
 }
 
 export function authorOf(item: GitlabListMergeRequest): MergeRequestUser {

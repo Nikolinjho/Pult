@@ -4,6 +4,7 @@ import {
   type PluginCliResult,
 } from "@pult/plugin-sdk";
 import type { AgentRequest } from "../contract.js";
+import { formatApprovals } from "../merge-request-view.js";
 import type { AgentLinks } from "./agent-links.js";
 import type { MrDashboardService } from "./service.js";
 
@@ -67,7 +68,7 @@ export function createCliActions(helpers: CliActionHelpers) {
           const approvals = await service.approve(key);
           return input.options.json
             ? json({ key, approvals })
-            : ok(`Approved ${key} (${approvals.given}/${approvals.required}).`);
+            : ok(`Approved ${key} (${formatApprovals(approvals)}).`);
         });
       },
     }),

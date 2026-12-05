@@ -128,6 +128,7 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
       cache,
       session: (sourceId) => engine.session(sourceId),
       applications: () => service.applications(),
+      hiddenStages: async () => (await config.read()).display.hiddenStages,
       findThread: (projectId, branch) => threadFinder.find(projectId, branch),
       async deliver(threadId, text) {
         try {
@@ -370,6 +371,7 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
         mergeRequests: () => service.shownMergeRequests(),
         detail: (key) => service.mergeRequestDetail(key),
         cached: (key) => service.lookupMergeRequest(key),
+        hiddenStages: async () => (await config.read()).display.hiddenStages,
       }),
     );
 
