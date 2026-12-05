@@ -60,6 +60,14 @@ pult mr apps [--json]
   `--comments` keeps only threads, `--history` only events. It reads at most
   the first 500 discussions and caches the result for 30 seconds, until the
   merge request changes or you act on it.
+- Text output of `show` and `activity` is plain text: `show` prints the
+  description (up to 2000 characters), and both reduce HTML from bots (tables,
+  `<details>`, `<img>`, `<br>`) to readable text, keep link addresses in
+  parentheses, print images as `[image: alt]`, GitLab suggestion blocks as
+  `Suggested change:` with `+` lines, and emoji shortcodes as emoji. `--json`
+  keeps the raw GitLab Markdown. Mention context (`!` in the composer) and
+  watch messages keep Markdown, with simple HTML converted to Markdown and
+  `/uploads/` links made absolute.
 - `needs-me` prints the number on the dashboard's rail badge and its reasons,
   such as `3 merge requests need you: 1 to review · 2 failed pipelines`: open
   merge requests in shown applications where your review is requested, or
@@ -124,7 +132,15 @@ than" setting (default 30 days, 0 turns it off) go into a folded Older (N) row
 at the end of each group. The pipeline groups jobs by stage
 like GitLab, with parallel and matrix jobs in one expandable `name ×N` row;
 hidden stages stay as collapsed sections, and failed stages and groups start
-expanded. Below it, Activity shows comments and history events with a `…`
+expanded. The detail pane renders GitLab Markdown like thread messages, one
+size smaller: a collapsible Description, unresolved discussions, Activity
+comments and replies, and the inline discussion in the diff. Tables, task
+lists, code with highlighting, `<details>`, images and emoji show as on
+GitLab; `@user`, `!12`, `#3`, `group/project!12` and commit SHAs link to the
+site; scripts, event handlers and iframes are removed. Images uploaded to
+GitLab load through the plugin server with the source's token (images only,
+up to 10 MB, cached for an hour), so the token never reaches the page. Bodies
+longer than 12 lines fold behind Show more. Below it, Activity shows comments and history events with a `…`
 menu for Sort by (Oldest first, Newest first) and Filter (All activity,
 Comments only, History only). The rail badge counts what `pult mr needs-me`
 counts. Drag
