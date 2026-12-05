@@ -59,7 +59,7 @@ import {
   threadRowActionsAtom,
 } from "../preferences/atoms.js";
 import { ShortcutPill } from "@/components/ui/shortcut-pill";
-import { formatSnoozeWakeTime } from "@pult/shared-ui/lib/snooze-time";
+import { SnoozeWakeTime } from "./snoozeWakeTime.js";
 import { SidebarStickyTier } from "../ui/sidebar.js";
 import {
   SIDEBAR_HOVER_ACTIONS_CLASS,
@@ -815,7 +815,7 @@ function ThreadRowComponent({
                   "pointer-events-none mr-1 shrink-0 text-2xs text-muted-foreground tabular-nums",
                 )}
               >
-                {formatSnoozeWakeTime(thread.snoozedUntil, Date.now())}
+                <SnoozeWakeTime at={thread.snoozedUntil} />
               </span>
             ) : null}
             <span

@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@pult/shared-ui/select";
 import { snoozePresetLabel } from "@pult/shared-ui/lib/snooze-time";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 import { SettingsWithControl } from "@/components/ui/settings-section";
 import { settingDescriptions } from "@/components/settings/setting-descriptions";
 import { snoozePresetsAtom } from "@/lib/thread-snooze/snooze-presets";
@@ -120,14 +121,12 @@ function DurationFields({
 }) {
   const unit = unitFor(minutes);
   const amount = minutes / unitMinutes(unit);
-  const [draft, setDraft] = useState(String(amount));
-  useEffect(() => setDraft(String(amount)), [amount]);
+  const [draft, setDraft] = useState<string | null>(null);
   const commit = () => {
+    if (draft === null) return;
     const parsed = Number.parseInt(draft, 10);
-    if (!Number.isFinite(parsed) || parsed < 1) {
-      setDraft(String(amount));
-      return;
-    }
+    setDraft(null);
+    if (!Number.isFinite(parsed) || parsed < 1) return;
     onChange(clampMinutes(parsed * unitMinutes(unit)));
   };
   return (
@@ -138,11 +137,11 @@ function DurationFields({
         inputMode="numeric"
         min={1}
         type="number"
-        value={draft}
+        value={draft ?? String(amount)}
         onBlur={commit}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === "Enter") commit();
+          if (isNonImeKey(event, "Enter")) commit();
         }}
       />
       <Select

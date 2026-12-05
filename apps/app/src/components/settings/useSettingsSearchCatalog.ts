@@ -22,7 +22,7 @@ import { localhostLinkRewriteDescription } from "@/lib/localhost-link-rewrite-de
 import { supportsWorkspaceOpenTargetCapability } from "@/lib/workspace-open-target-preference";
 import { AI_TASK_ROWS } from "./setting-descriptions";
 import { useAtomValue } from "jotai";
-import { snoozePresetLabel } from "@pult/shared-ui/lib/snooze-time";
+import { formatSnoozeDuration } from "@pult/shared-ui/lib/snooze-time";
 import { snoozePresetsAtom } from "@/lib/thread-snooze/snooze-presets";
 import type { SettingsSearchCatalog } from "./settings-search";
 
@@ -217,7 +217,9 @@ export function useSettingsSearchCatalog(
         },
         general: {
           "Snooze presets": snoozePresets.map((preset) =>
-            snoozePresetLabel(preset, Date.now()),
+            preset.kind === "after"
+              ? `In ${formatSnoozeDuration(preset.minutes)}`
+              : `${preset.day} at ${preset.time}`,
           ),
           "Rewrite localhost links": [
             localhostLinkRewriteDescription(

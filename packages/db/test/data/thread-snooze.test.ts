@@ -27,9 +27,9 @@ function setup() {
   return { db, project, thread };
 }
 
-function spyNotifier(): DbNotifier & { notifyThread: ReturnType<typeof vi.fn> } {
+function spyNotifier() {
   return {
-    notifyThread: vi.fn(),
+    notifyThread: vi.fn<DbNotifier["notifyThread"]>(),
     notifyEnvironment: vi.fn(),
     notifyHost: vi.fn(),
     notifyProject: vi.fn(),
