@@ -121,7 +121,7 @@ pult mr ask <ref> [--discussion <id> | --job <id-or-name>] [--thread <thread-id>
 ## Review guide and changed files
 
 ```sh
-pult mr guide <ref> [--regenerate] [--json]
+pult mr guide <ref> [--generate|--regenerate] [--json]   # prints only; generates on request
 pult mr viewed <ref> [--json]
 pult mr viewed <ref> --file <path> [--file <path>]... --set|--unset [--json]
 ```

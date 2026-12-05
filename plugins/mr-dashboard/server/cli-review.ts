@@ -120,32 +120,42 @@ export function createReviewCli(
       case "generating":
         return ok("The guide is still being generated. Run the command again.");
       case "none":
-        return ok("No guide yet.");
+        return ok("No guide yet. Run with --generate to make one.");
     }
   }
 
   return {
     guide: cliCommand({
-      summary: "Show a merge request's review guide: reading steps over its diff",
+      summary:
+        "Show a merge request's review guide: reading steps over its diff",
       description:
-        "The guide orders the diff into reading steps, each with a title, why it comes at this point, and its files and hunks. It is made by the default agent in a hidden helper thread and cached per head commit. Without a guide this command generates one and waits for it (up to 10 minutes); a guide made for an older commit is printed with a warning. --regenerate makes a new one. --json returns the guide state with every hunk's patch.",
+        "The guide orders the diff into reading steps, each with a title, why it comes at this point, and its files and hunks. It is made on request only, by the default agent in a hidden helper thread, and cached per head commit. Without flags this command only prints the current guide or its state. --generate makes one when none exists (or the last attempt failed) and waits for it (up to 10 minutes); --regenerate makes a new one even if one exists. A guide made for an older commit is printed with a warning. --json returns the guide state with every hunk's patch.",
       positionals: [helpers.refPositional],
       options: {
         ...refOptions,
+        generate: {
+          type: "boolean",
+          description: "Generate a guide if none exists, and wait for it",
+        },
         regenerate: {
           type: "boolean",
           description: "Generate a new guide even if one exists",
         },
       },
+      constraints: [
+        { kind: "at-most-one", options: ["generate", "regenerate"] },
+      ],
       async run(input) {
         return guarded(async () => {
           const key = await resolveKey(input.positionals.ref, input.options);
           let state = await dependencies.guides.state(key);
-          if (
+          const requested =
             input.options.regenerate === true ||
-            state.state === "none" ||
-            state.state === "failed" ||
-            state.state === "generating"
+            (input.options.generate === true &&
+              (state.state === "none" || state.state === "failed"));
+          if (
+            requested ||
+            (input.options.generate === true && state.state === "generating")
           ) {
             if (state.state !== "generating")
               state = await dependencies.guides.start(

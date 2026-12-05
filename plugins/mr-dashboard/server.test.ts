@@ -778,9 +778,27 @@ describe("CLI pult mr", () => {
 
   it("jobs группирует задания по стадиям, параллельные — в одну строку, скрытые стадии свёрнуты", async () => {
     gitlab.state.jobs[900]!.push(
-      { id: 7003, name: "e2e 1/2", stage: "test", status: "success", duration: 30 },
-      { id: 7004, name: "e2e 2/2", stage: "test", status: "success", duration: 31 },
-      { id: 7005, name: "deploy:review", stage: "deploy", status: "manual", duration: null },
+      {
+        id: 7003,
+        name: "e2e 1/2",
+        stage: "test",
+        status: "success",
+        duration: 30,
+      },
+      {
+        id: 7004,
+        name: "e2e 2/2",
+        stage: "test",
+        status: "success",
+        duration: 31,
+      },
+      {
+        id: 7005,
+        name: "deploy:review",
+        stage: "deploy",
+        status: "manual",
+        duration: null,
+      },
     );
     const { harness, call } = await setup();
     await addTokenSource(call);
@@ -802,10 +820,15 @@ describe("CLI pult mr", () => {
     expect(all.stdout).toContain("    7004\te2e 2/2\tsuccess\t31s");
     expect(all.stdout).toContain("  7005\tdeploy:review\tmanual");
     const json = JSON.parse(
-      (
-        await harness.behavior.runCli(["jobs", "shop/storefront!482", "--json"])
-      ).stdout,
-    ) as { stages: { name: string; hidden: boolean; groups: { name: string; jobs: unknown[] }[] }[] };
+      (await harness.behavior.runCli(["jobs", "shop/storefront!482", "--json"]))
+        .stdout,
+    ) as {
+      stages: {
+        name: string;
+        hidden: boolean;
+        groups: { name: string; jobs: unknown[] }[];
+      }[];
+    };
     expect(
       json.stages.map((stage) => [
         stage.name,
@@ -814,7 +837,14 @@ describe("CLI pult mr", () => {
       ]),
     ).toEqual([
       ["build", false, [["build", 1]]],
-      ["test", false, [["unit", 1], ["e2e", 2]]],
+      [
+        "test",
+        false,
+        [
+          ["unit", 1],
+          ["e2e", 2],
+        ],
+      ],
       ["deploy", true, [["deploy:review", 1]]],
     ]);
   });
@@ -1140,10 +1170,13 @@ function helperThreads(harness: Awaited<ReturnType<typeof setup>>["harness"]) {
       });
     },
   );
-  harness.sdk.stub("threads.archive", async ({ threadId }: { threadId: string }) => {
-    archived.push(threadId);
-    return {};
-  });
+  harness.sdk.stub(
+    "threads.archive",
+    async ({ threadId }: { threadId: string }) => {
+      archived.push(threadId);
+      return {};
+    },
+  );
   harness.sdk.stub("providers.list", async () => [
     { id: "claude-code", displayName: "Claude Code" },
   ]);
@@ -1191,10 +1224,15 @@ describe("просмотренные файлы", () => {
 
     const mr = gitlab.state.mergeRequests.find((entry) => entry.iid === 482)!;
     mr.headSha = "bbb222";
-    mr.diffs[1]!.diff = "@@ -0,0 +1,3 @@\n+export function backoff(limit: number) {\n+  return limit * 250;\n+}\n";
+    mr.diffs[1]!.diff =
+      "@@ -0,0 +1,3 @@\n+export function backoff(limit: number) {\n+  return limit * 250;\n+}\n";
     const after = await call<MergeRequestChanges>("changes", { key });
     expect(
-      after.files.map((file) => [file.path, file.viewed, file.changedSinceViewed]),
+      after.files.map((file) => [
+        file.path,
+        file.viewed,
+        file.changedSinceViewed,
+      ]),
     ).toEqual([
       ["src/payment/retry.ts", true, false],
       ["src/payment/backoff.ts", false, true],
@@ -1224,7 +1262,9 @@ describe("просмотренные файлы", () => {
         paths: ["src/unknown.ts"],
         viewed: true,
       }),
-    ).rejects.toThrow("Not a changed file of this merge request: src/unknown.ts");
+    ).rejects.toThrow(
+      "Not a changed file of this merge request: src/unknown.ts",
+    );
   });
 
   it("читает изменения через старый эндпоинт changes и помечает слишком большие файлы", async () => {
@@ -1257,7 +1297,10 @@ describe("просмотренные файлы", () => {
       "--set",
     ]);
     expect(set.stdout).toBe("Marked 1 file. 1 of 3 files viewed.");
-    const list = await harness.behavior.runCli(["viewed", "shop/storefront!482"]);
+    const list = await harness.behavior.runCli([
+      "viewed",
+      "shop/storefront!482",
+    ]);
     expect(list.stdout).toContain("1 of 3 files viewed");
     expect(list.stdout).toContain("[x] src/payment/retry.ts\t+3 -2");
     expect(list.stdout).toContain("[ ] src/payment/backoff.ts\t+3 -0, added");
@@ -1394,9 +1437,9 @@ describe("запуск джоб", () => {
       "shop/storefront!482",
     ]);
     expect(retried.stdout).toBe("Retrying pipeline #900: running.");
-    expect(
-      gitlab.state.jobs[900]!.find((job) => job.id === 7002)!.status,
-    ).toBe("pending");
+    expect(gitlab.state.jobs[900]!.find((job) => job.id === 7002)!.status).toBe(
+      "pending",
+    );
     const run = await call<{ pipeline: { id: number; status: string } }>(
       "pipelineAction",
       { key: KEY_482(), action: "run" },
@@ -1509,7 +1552,11 @@ describe("путеводитель по MR", () => {
 
     gitlab.state.mergeRequests[0]!.headSha = "ccc333";
     const stale = await call<GuideState>("guide", { key });
-    expect(stale).toMatchObject({ state: "ready", stale: true, headSha: "ccc333" });
+    expect(stale).toMatchObject({
+      state: "ready",
+      stale: true,
+      headSha: "ccc333",
+    });
   });
 
   it("сообщает об ошибке, если ответ агента не разобрать, и оставляет прежний путеводитель", async () => {
@@ -1554,18 +1601,44 @@ describe("путеводитель по MR", () => {
     expect(cli.stderr).toContain("The diff is too large for a guide");
   });
 
-  it("pult mr guide ждёт генерацию и печатает шаги", async () => {
+  it("pult mr guide без --generate не запускает генерацию", async () => {
     const { harness } = await setupWithSource();
     const helper = helperThreads(harness);
-    const pending = harness.behavior.runCli(["guide", "shop/storefront!482"]);
-    for (let attempt = 0; attempt < 50 && helper.spawned.length === 0; attempt++)
+    const result = await harness.behavior.runCli([
+      "guide",
+      "shop/storefront!482",
+    ]);
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain(
+      "No guide yet. Run with --generate to make one.",
+    );
+    expect(helper.spawned).toHaveLength(0);
+  });
+
+  it("pult mr guide --generate ждёт генерацию и печатает шаги", async () => {
+    const { harness } = await setupWithSource();
+    const helper = helperThreads(harness);
+    const pending = harness.behavior.runCli([
+      "guide",
+      "shop/storefront!482",
+      "--generate",
+    ]);
+    for (
+      let attempt = 0;
+      attempt < 50 && helper.spawned.length === 0;
+      attempt++
+    )
       await settle();
     await helper.answer(answer);
     const result = await pending;
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain("Review guide · commit aaa111 · by Claude Code");
+    expect(result.stdout).toContain(
+      "Review guide · commit aaa111 · by Claude Code",
+    );
     expect(result.stdout).toContain("1. Start with the backoff helper");
-    expect(result.stdout).toContain("   src/payment/backoff.ts: @@ -0,0 +1,3 @@");
+    expect(result.stdout).toContain(
+      "   src/payment/backoff.ts: @@ -0,0 +1,3 @@",
+    );
   });
 
   it("публикует комментарий к строке в GitLab с коммитами диффа", async () => {
@@ -1601,10 +1674,7 @@ describe("путеводитель по MR", () => {
     const sent: { threadId: string; text: string }[] = [];
     harness.sdk.stub(
       "threads.send",
-      async (input: {
-        threadId: string;
-        input: { text: string }[];
-      }) => {
+      async (input: { threadId: string; input: { text: string }[] }) => {
         sent.push({ threadId: input.threadId, text: input.input[0]!.text });
         return {};
       },
