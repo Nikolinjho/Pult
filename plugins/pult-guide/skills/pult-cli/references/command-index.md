@@ -160,6 +160,7 @@ Use `--selected-model <model-id>` to discover its reasoning choices and include 
 - `pult thread section move`
 - `pult thread folder`
 - `pult thread search`
+- `pult thread search-index`
 - `pult thread history`
 - `pult thread read`
 - `pult thread unread`

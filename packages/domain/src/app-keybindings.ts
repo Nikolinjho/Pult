@@ -53,6 +53,7 @@ export const APP_COMMAND_IDS = [
   "palette.open",
   "thread.new",
   "thread.search",
+  "thread.searchHistory",
   "thread.rename",
   "thread.archive",
   "thread.markRead",

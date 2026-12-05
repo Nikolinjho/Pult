@@ -36,7 +36,10 @@ import {
 import { COMMAND_PALETTE_INPUT } from "./PaletteInputBand";
 import { isImeComposing, isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
-const THREAD_SEARCH_ACTION_ID = paletteActionIdForCommand("thread.search");
+const DRILL_IN_ACTION_IDS: ReadonlySet<string> = new Set([
+  paletteActionIdForCommand("thread.search"),
+  paletteActionIdForCommand("thread.searchHistory"),
+]);
 
 export interface CommandPaletteBodyProps {
   actions: readonly PaletteAction[];
@@ -246,7 +249,7 @@ export function CommandPaletteBody({
                     entry={entry}
                     id={`${optionIdPrefix}-${visibleIndex}`}
                     isActive={visibleIndex === activeIndex}
-                    isDrillIn={entry.action.id === THREAD_SEARCH_ACTION_ID}
+                    isDrillIn={DRILL_IN_ACTION_IDS.has(entry.action.id)}
                     showShortcut={!isCompactViewport}
                     onActivate={() => {
                       setHighlightedIndex(visibleIndex);
@@ -265,7 +268,7 @@ export function CommandPaletteBody({
             entry={entry}
             id={`${optionIdPrefix}-${index}`}
             isActive={index === activeIndex}
-            isDrillIn={entry.action.id === THREAD_SEARCH_ACTION_ID}
+            isDrillIn={DRILL_IN_ACTION_IDS.has(entry.action.id)}
             showShortcut={!isCompactViewport}
             onActivate={() => {
               setHighlightedIndex(index);

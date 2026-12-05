@@ -1530,6 +1530,33 @@ Docs: `backend-sdk.md`.
 2. **Batch size.** 200 ids per request; callers chunk, like
    `experimental_listPluginMetadata`.
 
+## `pult.sdk.threads.experimental_semanticSearch` and `experimental_semanticIndexStatus`
+
+`POST /threads/semantic-search` with `{ query, projectIds?, providerIds?,
+since?, includeArchived?, limit? }` returns one result per thread ranked by a
+0–1 `score` that mixes cosine similarity over embedded message chunks (75%)
+with the keyword search rank (25%), plus the message to open (`sourceSeq`), a
+highlighted snippet, and scan stats. Without a ready embedding service it
+returns keyword matches only and reports why in `semantic`.
+`GET /threads/semantic-index` reports index coverage overall and per project.
+Core callers: the command palette's Search history mode
+(`apps/app/src/components/commands/HistorySearchPaletteMode.tsx`) and
+`pult thread search --semantic` / `pult thread search-index`.
+
+Docs: `backend-sdk.md`, `docs/configuration.md` (History search).
+
+**Audit before stabilizing.**
+
+1. **Score meaning.** The weights and the 0.2 cutoff for meaning-only hits are
+   tuned on one embedding family; decide whether to normalize per model.
+2. **Scan cap.** The query reads the newest 10,000 chunks. Decide whether to
+   page older history or add an approximate index before the cap bites.
+3. **Filters.** `since` filters keyword hits by thread update time and
+   semantic hits by message time; decide whether keyword search should carry
+   message times.
+4. **Result shape.** Confirm one result per thread is enough, or whether
+   callers need several messages per thread.
+
 ## `pult.sdk.threads.experimental_listDescendants`
 
 `POST /threads/descendants` with `{ threadIds, includeArchived?,
@@ -3258,9 +3285,10 @@ Docs: `frontend-registration.md`.
 
 ## AI services (`pult.experimental_aiServices.register`)
 
-Registers `{ id, displayName, complete?, transcribe?, status? }`. `complete`
-serves thread titles and commit messages, `transcribe` serves voice input,
-and `status` feeds pickers and Automatic. The user selects per task
+Registers `{ id, displayName, complete?, transcribe?, embed?, status? }`.
+`complete` serves thread titles and commit messages, `transcribe` serves voice
+input, `embed` serves history search (up to 32 texts per call, with a
+`document` or `query` purpose), and `status` feeds pickers and Automatic. The user selects per task
 (`automatic`, `off`, or `{ pluginId, serviceId }`), and an explicit pick
 never falls through to another service.
 
@@ -3280,7 +3308,11 @@ Docs: `backend-cli-agents.md`, [provider-plugin-api.md](provider-plugin-api.md) 
 4. **Automatic order as policy.** Core prioritizes Pult cloud, then sorts
    by plugin id and service id, including third-party plugins. Decide whether
    this order and automatic inclusion should become user-editable settings.
-5. **Several services per plugin.** Confirm the id-per-registration shape and
+5. **Embedding identity.** History search keys stored vectors by plugin id and
+   service id; a service that changes its model under the same id serves
+   mismatched vectors until the dimension changes. Decide whether `embed`
+   should declare a model id.
+6. **Several services per plugin.** Confirm the id-per-registration shape and
    the per-plugin id scope (plugin id plus service id).
 
 ## `PluginFileOpenerSource.experimental_hostId` (`@pult/plugin-sdk/app`)

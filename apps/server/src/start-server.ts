@@ -43,6 +43,10 @@ import { createGatedQueryPlanObserver } from "./services/system/query-plan-audit
 import { startGatedWalCheckpointer } from "./services/system/wal-checkpoint-experiment.js";
 import { startEventLoopStallMonitor } from "./services/system/event-loop-stall-monitor.js";
 import {
+  startSemanticIndexer,
+  type SemanticIndexer,
+} from "./services/history-search/indexer.js";
+import {
   runPeriodicSweeps,
   runStartupRecoverySweep,
 } from "./services/system/periodic-sweeps.js";
@@ -464,6 +468,7 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
     baseUrl: `http://127.0.0.1:${serverConfig.PULT_SERVER_PORT}`,
   });
   let sweepInterval: ReturnType<typeof setInterval> | null = null;
+  let semanticIndexer: SemanticIndexer | null = null;
   if (pendingServerMove === null) {
     telemetry.capture({ name: "app_started" });
     if (serverMoveRun?.kind === "completed") {
@@ -481,6 +486,10 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
         void serverMove.handlePluginsStarted();
       });
     }
+    semanticIndexer = startSemanticIndexer(
+      { aiServices, db, logger },
+      { paused: () => isServerMoveFrozen(db) },
+    );
     sweepInterval = setInterval(() => {
       if (!isServerMoveFrozen(db)) {
         void runPeriodicSweeps(sweepDeps);
@@ -512,6 +521,7 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
       if (sweepInterval !== null) {
         clearInterval(sweepInterval);
       }
+      semanticIndexer?.stop();
       if (pendingServerMove === null) {
         await pluginService.stop().catch((error: unknown) => {
           logger.warn({ err: error }, "Plugin shutdown failed");

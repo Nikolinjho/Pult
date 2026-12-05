@@ -14,6 +14,12 @@ import {
   truncateCell,
 } from "../../table.js";
 import { describeQueueWait } from "./actions.js";
+import {
+  registerSearchIndexCommand,
+  runSemanticSearch,
+  SEMANTIC_SEARCH_LIMIT_MAX,
+  type SemanticSearchOptions,
+} from "./history-search.js";
 import { formatQueueSendCountdown, parseSendAt } from "./send-time.js";
 import { action } from "../../action.js";
 import { createCliPultSdk } from "../../client.js";
@@ -49,8 +55,8 @@ interface SectionDeleteOptions extends JsonOptions {
   yes?: boolean;
 }
 
-interface SearchOptions extends JsonOptions {
-  limit?: string;
+interface SearchOptions extends SemanticSearchOptions {
+  semantic?: boolean;
 }
 
 interface HistoryOptions extends JsonOptions {
@@ -305,11 +311,46 @@ export function registerOrganizationCommands(
     .description("Search threads and messages")
     .option(
       "--limit <count>",
-      `Maximum results per group (1-${THREAD_SEARCH_LIMIT_PER_GROUP_MAX})`,
+      `Maximum results per group (1-${THREAD_SEARCH_LIMIT_PER_GROUP_MAX}), or results with --semantic (1-${SEMANTIC_SEARCH_LIMIT_MAX})`,
     )
+    .option(
+      "--semantic",
+      "Search by meaning as well as keywords (needs an embedding service in Settings → AI services)",
+    )
+    .option(
+      "--project <id>",
+      "With --semantic: only this project (repeatable)",
+      collectOption,
+      [],
+    )
+    .option(
+      "--agent <provider>",
+      "With --semantic: only threads of this agent provider, e.g. codex (repeatable)",
+      collectOption,
+      [],
+    )
+    .option(
+      "--since <when>",
+      "With --semantic: messages since a duration (30m, 12h, 7d, 2w) or date (2026-11-01)",
+    )
+    .option("--no-archived", "With --semantic: leave out archived threads")
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (query: string, opts: SearchOptions) => {
+        if (opts.semantic) {
+          await runSemanticSearch(getUrl, query, opts);
+          return;
+        }
+        if (
+          opts.project.length > 0 ||
+          opts.agent.length > 0 ||
+          opts.since !== undefined ||
+          !opts.archived
+        ) {
+          throw new Error(
+            "--project, --agent, --since, and --no-archived need --semantic.",
+          );
+        }
         const result = await createCliPultSdk(getUrl()).threads.search({
           query,
           limitPerGroup: parsePositiveInteger(
@@ -321,6 +362,8 @@ export function registerOrganizationCommands(
         printJsonResult(result);
       }),
     );
+
+  registerSearchIndexCommand(parent, getUrl);
 
   parent
     .command("history <id>")

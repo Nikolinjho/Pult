@@ -162,4 +162,11 @@ export const AI_TASK_ROWS: readonly AiTaskRow[] = [
     offDescription: "Hides the microphone.",
     testTask: null,
   },
+  {
+    task: "history-search",
+    label: "History search",
+    hint: "Indexes messages so Search history finds threads by meaning.",
+    offDescription: "Search history matches keywords only.",
+    testTask: null,
+  },
 ];

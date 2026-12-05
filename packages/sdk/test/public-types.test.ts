@@ -400,6 +400,8 @@ type ExpectedThreadSectionsKey = "create" | "delete" | "list" | "update";
 
 type ExpectedThreadsKey =
   | "experimental_listAncestors"
+  | "experimental_semanticIndexStatus"
+  | "experimental_semanticSearch"
   | "experimental_listDescendants"
   | "experimental_listCascade"
   | "experimental_listPluginMetadata"

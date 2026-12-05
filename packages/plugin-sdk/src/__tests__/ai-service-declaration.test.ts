@@ -20,6 +20,7 @@ describe("validatePluginAiServiceDeclaration", () => {
       displayName: "Acme AI",
       complete,
       transcribe: null,
+      embed: null,
       status,
     });
     expect(Object.isFrozen(normalized)).toBe(true);
@@ -90,7 +91,7 @@ describe("validatePluginAiServiceDeclaration", () => {
         displayName: "Acme",
         status,
       }),
-    ).toThrow(/must declare complete, transcribe, or both/u);
+    ).toThrow(/must declare complete, transcribe, or embed/u);
     expect(() =>
       validatePluginAiServiceDeclaration({
         id: "acme-ai",
@@ -108,5 +109,24 @@ describe("validatePluginAiServiceDeclaration", () => {
         status: { ready: true },
       }),
     ).toThrow(/status must be a function/u);
+  });
+
+  it("принимает сервис, который умеет только embed", () => {
+    const embed = async (texts: readonly string[]) => texts.map(() => [0, 1]);
+    expect(
+      validatePluginAiServiceDeclaration({
+        id: "acme-vectors",
+        displayName: "Acme vectors",
+        embed,
+      }),
+    ).toMatchObject({ complete: null, transcribe: null, embed });
+    expect(() =>
+      validatePluginAiServiceDeclaration({
+        id: "acme-vectors",
+        displayName: "Acme vectors",
+        // @ts-expect-error — embed must be a function.
+        embed: [],
+      }),
+    ).toThrow(/embed must be a function/u);
   });
 });

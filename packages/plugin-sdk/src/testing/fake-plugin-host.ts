@@ -1082,6 +1082,7 @@ function createFakePluginHostInternal(
         ...(normalized.transcribe === null
           ? {}
           : { transcribe: normalized.transcribe }),
+        ...(normalized.embed === null ? {} : { embed: normalized.embed }),
         ...(normalized.status === null ? {} : { status: normalized.status }),
       });
       aiServiceRegistrations.push(registration);

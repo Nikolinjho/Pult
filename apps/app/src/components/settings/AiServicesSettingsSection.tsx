@@ -263,7 +263,7 @@ export function AiServicesSettingsSection({
   return (
     <SettingsSection
       title="AI services"
-      description="Choose services for thread titles, commit messages, and voice input. Automatic chooses from the available services. A service you choose stays selected."
+      description="Choose services for thread titles, commit messages, voice input, and history search. Automatic chooses from the available services. A service you choose stays selected."
     >
       <div className="space-y-5">
         {AI_TASK_ROWS.map((row) => {

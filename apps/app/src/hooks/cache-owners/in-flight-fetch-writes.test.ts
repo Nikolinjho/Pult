@@ -95,6 +95,7 @@ function aiServices(
       "thread-title": selection,
       "commit-message": { mode: "automatic" },
       voice: { mode: "automatic" },
+      "history-search": { mode: "automatic" },
     },
     services: [],
   };
