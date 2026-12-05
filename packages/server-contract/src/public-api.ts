@@ -275,6 +275,9 @@ import {
   type ThreadPluginMetadataResponse,
   type ThreadSearchQuery,
   type ThreadSearchResponse,
+  type ThreadSemanticIndexStatusResponse,
+  type ThreadSemanticSearchRequest,
+  type ThreadSemanticSearchResponse,
   type ThreadStorageFileListResponse,
   type ThreadStorageFilesQuery,
   type ThreadStorageLocationResponse,
@@ -391,6 +394,7 @@ import {
   threadOpenRequestSchema,
   threadPaneActionRequestSchema,
   threadSearchQuerySchema,
+  threadSemanticSearchRequestSchema,
   threadStorageFilesQuerySchema,
   threadStoragePathsQuerySchema,
   terminalInputRequestSchema,
@@ -1379,6 +1383,27 @@ export const publicApiRoutes = {
         threadSearchQuerySchema,
       ),
       response: jsonResponse<ThreadSearchResponse>(),
+    }),
+    /**
+     * Search threads by meaning, merged with keyword matches. One result per
+     * thread, ranked by `score`; `sourceSeq` names the message to scroll to.
+     */
+    semanticSearch: defineRoute({
+      path: "/threads/semantic-search",
+      method: "post",
+      request: jsonRequest<
+        EmptyInput,
+        ThreadSemanticSearchRequest,
+        typeof threadSemanticSearchRequestSchema
+      >(threadSemanticSearchRequestSchema),
+      response: jsonResponse<ThreadSemanticSearchResponse>(),
+    }),
+    /** Coverage of the history search index, overall and per project. */
+    semanticIndex: defineRoute({
+      path: "/threads/semantic-index",
+      method: "get",
+      request: noRequest(),
+      response: jsonResponse<ThreadSemanticIndexStatusResponse>(),
     }),
     resolveMentions: defineRoute({
       path: "/threads/resolve-mentions",

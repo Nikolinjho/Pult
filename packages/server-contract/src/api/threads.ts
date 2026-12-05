@@ -640,6 +640,107 @@ export const threadSearchResponseSchema = z
   .strict();
 export type ThreadSearchResponse = z.infer<typeof threadSearchResponseSchema>;
 
+export const THREAD_SEMANTIC_SEARCH_LIMIT_DEFAULT = 20;
+export const THREAD_SEMANTIC_SEARCH_LIMIT_MAX = 50;
+
+/**
+ * History search by meaning. `projectIds` and `providerIds` narrow results
+ * when present; `since` keeps messages written at or after that epoch
+ * millisecond. Without an embedding service the search still runs on
+ * keywords and reports why in `semantic`.
+ */
+export const threadSemanticSearchRequestSchema = z
+  .object({
+    query: z.string().trim().min(2).max(2_000),
+    projectIds: z.array(z.string().min(1)).max(200).nullable().default(null),
+    providerIds: z.array(z.string().min(1)).max(50).nullable().default(null),
+    since: z.number().int().nonnegative().nullable().default(null),
+    includeArchived: z.boolean().default(true),
+    limit: z
+      .number()
+      .int()
+      .min(1)
+      .max(THREAD_SEMANTIC_SEARCH_LIMIT_MAX)
+      .default(THREAD_SEMANTIC_SEARCH_LIMIT_DEFAULT),
+  })
+  .strict();
+export type ThreadSemanticSearchRequest = z.input<
+  typeof threadSemanticSearchRequestSchema
+>;
+
+export const threadSemanticSearchResultSchema = z
+  .object({
+    thread: threadListEntrySchema,
+    sourceKind: threadSearchSourceKindSchema,
+    sourceSeq: z.number().int().nonnegative().nullable(),
+    messageAt: z.number().int().nonnegative().nullable(),
+    snippet: z
+      .object({
+        text: z.string(),
+        highlightRanges: z.array(threadSearchHighlightRangeSchema),
+      })
+      .strict(),
+    score: z.number().min(0).max(1),
+    semanticScore: z.number().min(0).max(1).nullable(),
+    keywordMatch: z.boolean(),
+  })
+  .strict();
+export type ThreadSemanticSearchResult = z.infer<
+  typeof threadSemanticSearchResultSchema
+>;
+
+export const threadSemanticAvailabilitySchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("ready"), serviceName: z.string() }).strict(),
+  z
+    .object({
+      kind: z.enum(["off", "unavailable", "failed"]),
+      message: z.string(),
+    })
+    .strict(),
+]);
+export type ThreadSemanticAvailability = z.infer<
+  typeof threadSemanticAvailabilitySchema
+>;
+
+export const threadSemanticSearchResponseSchema = z
+  .object({
+    semantic: threadSemanticAvailabilitySchema,
+    results: z.array(threadSemanticSearchResultSchema),
+    stats: z
+      .object({
+        scannedChunks: z.number().int().nonnegative(),
+        scanCapped: z.boolean(),
+        durationMs: z.number().nonnegative(),
+      })
+      .strict(),
+  })
+  .strict();
+export type ThreadSemanticSearchResponse = z.infer<
+  typeof threadSemanticSearchResponseSchema
+>;
+
+export const threadSemanticIndexProjectSchema = z
+  .object({
+    projectId: z.string(),
+    totalMessages: z.number().int().nonnegative(),
+    indexedMessages: z.number().int().nonnegative(),
+  })
+  .strict();
+
+export const threadSemanticIndexStatusResponseSchema = z
+  .object({
+    semantic: threadSemanticAvailabilitySchema,
+    lastError: z.string().nullable(),
+    lastIndexedAt: z.number().int().nonnegative().nullable(),
+    totalMessages: z.number().int().nonnegative(),
+    indexedMessages: z.number().int().nonnegative(),
+    projects: z.array(threadSemanticIndexProjectSchema),
+  })
+  .strict();
+export type ThreadSemanticIndexStatusResponse = z.infer<
+  typeof threadSemanticIndexStatusResponseSchema
+>;
+
 export const threadResponseSchema = threadWithRuntimeSchema.extend({
   activeBackgroundAgentCount: z.number().int().nonnegative(),
   /**
