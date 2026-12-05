@@ -63,6 +63,7 @@ import {
   useThreadRowDetailsLayout,
 } from "./ThreadRowDetails.js";
 import { ShortcutPill } from "@/components/ui/shortcut-pill";
+import { SnoozeWakeTime } from "./snoozeWakeTime.js";
 import { SidebarStickyTier } from "../ui/sidebar.js";
 import {
   SIDEBAR_HOVER_ACTIONS_CLASS,
@@ -823,6 +824,18 @@ function ThreadRowComponent({
               COARSE_POINTER_COMPACT_ROW_HEIGHT_CLASS,
             )}
           >
+            {thread.snoozedUntil !== null ? (
+              <span
+                data-sidebar-thread-snoozed-until=""
+                title={`Snoozed until ${new Date(thread.snoozedUntil).toLocaleString()}`}
+                className={cn(
+                  SIDEBAR_HOVER_ACTIONS_FADE_CLASS,
+                  "pointer-events-none mr-1 shrink-0 text-2xs text-muted-foreground tabular-nums",
+                )}
+              >
+                <SnoozeWakeTime at={thread.snoozedUntil} />
+              </span>
+            ) : null}
             <span
               className={cn(
                 "relative shrink-0",

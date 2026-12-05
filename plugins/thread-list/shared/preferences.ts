@@ -217,6 +217,12 @@ export const preferenceDefinitions = {
     `Up to ${THREAD_ROW_ACTION_LIMIT} quick actions shown on a thread row's hover, left to right before its actions menu, as thread action keys: pult--core/split, pult--core/copyLink, pult--core/read, pult--core/pin, thread-list/move, pult--core/rename, pult--core/archive, or a plugin's <pluginId>/<actionId>. Bare legacy ids such as archive and core/<id> keys are accepted. An empty list shows only the menu.`,
     null,
   ),
+  snoozedSectionExpanded: definePreference(
+    z.boolean(),
+    false,
+    "Whether the Snoozed section is open. It starts collapsed; snoozed threads return to their groups when they wake.",
+    null,
+  ),
   collapsedSections: definePreference(
     z.array(collapsibleSectionIdSchema).max(LIST_MAX_LENGTH),
     [],

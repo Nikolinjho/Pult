@@ -15,6 +15,8 @@ export const settingDescriptions = {
     "What Enter does when you send while the agent is working. Change it for one message with the switch next to Send.",
   "Thread archive confirmation":
     "Ask before archiving a thread with unarchived child threads.",
+  "Snooze presets":
+    "Times offered by Snooze in a thread's menu. Pick a time… is always last.",
   "Show messages from before a context clear":
     "Earlier messages stay in the thread for you to read. The agent doesn't see them.",
   "Resume interrupted threads after a restart":

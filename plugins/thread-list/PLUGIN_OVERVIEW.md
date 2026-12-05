@@ -11,6 +11,7 @@ The sidebar thread list, as a plugin.
 - A thread row builder in Settings → Appearance → Interface → Thread rows: pick the provider icon, branch, updated time, diff size, and pull request, and whether they sit under the title or inline at its right, with a live preview.
 - Unread threads listed above read ones, controlled by Organize → Groups → By read status.
 - Needs you and Working sections at the top: threads waiting on your answer or approval, with a preview and quick answers, and threads that are running. Turn them on in Settings → Interface.
+- A collapsed Snoozed section that holds snoozed threads with their wake time until they return.
 
 ## How it works
 

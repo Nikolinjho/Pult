@@ -1,7 +1,7 @@
 ---
 kind: instruction
 title: Pult Guide — Thread lifecycle
-summary: Command reference for retrying, stopping, archiving, clearing, compacting, and deleting threads.
+summary: Command reference for retrying, stopping, archiving, snoozing, clearing, compacting, and deleting threads.
 intent: Document how agents recover and end threads.
 editingNotes: Keep flags accurate against the CLI implementation. Run the json-flag-enforcement and command-output tests after changes.
 ---
@@ -121,6 +121,23 @@ Lifecycle:
   is archived, while its workspace is still there, and when the provider does
   not restore, is gone, or its machine is gone. Uncommitted changes in the
   removed workspace are not recoverable.
+
+  pult thread snooze [id]                    Hide a thread until a time
+    --until <time>                         ISO 8601 timestamp (2026-08-25T09:00)
+                                           or duration from now (30m, 2h, 1d)
+    --self                                 Snooze current thread
+  pult thread unsnooze [id]                  Bring a snoozed thread back now
+    --self                                 Unsnooze current thread
+
+  A snoozed thread leaves the sidebar's sections and waits in a collapsed
+  Snoozed section with its wake time; `pult thread show` prints `Snoozed
+  until` and `pult thread list` marks it `snoozed`. The server checks for due
+  snoozes every 10 seconds; when one passes it clears `snoozedUntil` and marks
+  the thread as needing attention, so it returns to the top as unread.
+  Snoozing again replaces the wake time; unsnooze clears it without marking
+  the thread unread. Archived threads cannot be snoozed. The SDK methods are
+  `threads.snooze({ threadId, until })` with `until` in epoch milliseconds and
+  `threads.unsnooze({ threadId })`.
 
   pult thread delete <id>                    Delete permanently
     --yes                                  Skip confirmation

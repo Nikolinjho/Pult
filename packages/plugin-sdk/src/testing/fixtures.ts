@@ -118,6 +118,7 @@ export function makeThreadResponse(
     pinnedAt: null,
     deletedAt: null,
     lastReadAt: null,
+    snoozedUntil: null,
     latestAttentionAt: 0,
     createdAt: 0,
     updatedAt: 0,

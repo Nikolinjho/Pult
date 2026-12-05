@@ -90,6 +90,10 @@ export const SETTINGS_SEARCH_INDEX: Record<
         keywords: ["confirm", "child threads"],
       },
       {
+        title: "Snooze presets",
+        keywords: ["snooze", "remind", "later", "hide thread", "wake"],
+      },
+      {
         title: "Show messages from before a context clear",
         keywords: ["history", "clear context"],
       },

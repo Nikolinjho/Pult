@@ -198,6 +198,9 @@ function formatThreadListStatus(thread: Thread): string {
   if (thread.pinnedAt !== null) {
     flags.push("pinned");
   }
+  if (thread.snoozedUntil !== null) {
+    flags.push("snoozed");
+  }
   if (flags.length === 0) {
     return thread.status;
   }

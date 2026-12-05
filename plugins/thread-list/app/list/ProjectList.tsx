@@ -111,6 +111,7 @@ import {
   sidebarManualSectionOrderAtom,
   sidebarOrganizationModeAtom,
   sidebarShowEmptyProjectsAtom,
+  sidebarSnoozedSectionExpandedAtom,
   sidebarThreadLifecyclesAtom,
 } from "../preferences/atoms.js";
 import type {
@@ -206,6 +207,11 @@ const EMPTY_SECTION_DEFINITIONS: readonly SidebarSectionDefinition[] = [];
 
 const compareArchivedThreads: ThreadComparator = (left, right) =>
   (right.archivedAt ?? 0) - (left.archivedAt ?? 0);
+
+const compareSnoozedThreads: ThreadComparator = (left, right) =>
+  (left.snoozedUntil ?? Number.MAX_SAFE_INTEGER) -
+    (right.snoozedUntil ?? Number.MAX_SAFE_INTEGER) ||
+  right.updatedAt - left.updatedAt;
 
 function getProjectThreadListState({
   status,
@@ -1473,6 +1479,7 @@ function ProjectListComponent({
     personalProject,
     archived,
     archivedThreads,
+    snoozedThreads,
     projectNamesById,
   } = useSidebarData();
   const personalProjectId = personalProject?.id ?? null;
@@ -1722,6 +1729,14 @@ function ProjectListComponent({
       buildProjectThreadGroups(archivedThreads, compareArchivedThreads, false),
     [archivedThreads],
   );
+  const snoozedItems = useMemo(
+    () =>
+      buildProjectThreadGroups(snoozedThreads, compareSnoozedThreads, false),
+    [snoozedThreads],
+  );
+  const [snoozedSectionExpanded, setSnoozedSectionExpanded] = useAtom(
+    sidebarSnoozedSectionExpandedAtom,
+  );
   const baseThreadComparator = useMemo<ThreadComparator>(
     () =>
       getSidebarThreadComparator(chronologicalSort, sortDirection, sortRename),
@@ -1957,6 +1972,31 @@ function ProjectListComponent({
     </TopLevelSidebarSection>
   ) : null;
 
+  const snoozedSection =
+    showActiveThreads && snoozedItems.length > 0 ? (
+      <TopLevelSidebarSection
+        label="Snoozed"
+        sectionId="snoozed"
+        collapsedThreads={snoozedThreads}
+        collapseControl={{
+          isCollapsed: !snoozedSectionExpanded,
+          onToggleCollapsed: () => setSnoozedSectionExpanded((open) => !open),
+        }}
+      >
+        <ProjectThreadTree
+          rootItems={snoozedItems}
+          threadListState={{ status: "ready", threads: snoozedThreads }}
+          compareThreads={compareSnoozedThreads}
+          selectedThreadId={selectedThreadId}
+          collapsedThreadIds={collapsedThreadIds}
+          collapsedEnvironmentIds={collapsedEnvironmentIds}
+          onProjectSelect={onProjectSelect}
+          onToggleThreadCollapsed={toggleThreadCollapsed}
+          onToggleEnvironmentCollapsed={toggleEnvironmentCollapsed}
+        />
+      </TopLevelSidebarSection>
+    ) : null;
+
   const content = (
     <SidebarHeaderActionsProvider
       value={{
@@ -2067,6 +2107,7 @@ function ProjectListComponent({
             />
           )}
         />
+        {snoozedSection}
       </ProjectListShell>
       {sectionCreateDialog}
       {sectionDeleteDialogContent}

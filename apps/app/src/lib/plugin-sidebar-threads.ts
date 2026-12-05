@@ -75,6 +75,7 @@ export function toPluginSidebarThread(
     pinSortKey: entry.pinSortKey,
     isArchived: entry.archivedAt !== null,
     archivedAt: entry.archivedAt,
+    snoozedUntil: entry.snoozedUntil,
     href: getThreadRoutePath({
       projectId: entry.projectId,
       threadId: entry.id,

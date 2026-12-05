@@ -79,3 +79,6 @@ export const sidebarRowMetadataPlacementAtom = createSyncedPreferenceAtom(
 );
 export const sidebarShowEmptyProjectsAtom =
   createSyncedPreferenceAtom("showEmptyProjects");
+export const sidebarSnoozedSectionExpandedAtom = createSyncedPreferenceAtom(
+  "snoozedSectionExpanded",
+);

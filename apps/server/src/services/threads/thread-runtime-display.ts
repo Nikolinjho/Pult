@@ -162,6 +162,7 @@ function toPublicThread(thread: Thread): Thread {
     pinnedAt: thread.pinnedAt,
     deletedAt: thread.deletedAt,
     lastReadAt: thread.lastReadAt,
+    snoozedUntil: thread.snoozedUntil,
     latestAttentionAt: thread.latestAttentionAt,
     createdAt: thread.createdAt,
     updatedAt: thread.updatedAt,

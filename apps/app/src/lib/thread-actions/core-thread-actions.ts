@@ -1,4 +1,17 @@
 import { useMemo } from "react";
+import { useAtomValue, useSetAtom } from "jotai";
+import type { SnoozePreset } from "@pult/domain";
+import {
+  formatSnoozeWakeTime,
+  listSnoozeMenuOptions,
+  resolveSnoozePreset,
+} from "@pult/shared-ui/lib/snooze-time";
+import { formatScheduleTime } from "@pult/shared-ui/lib/schedule-time";
+import { snoozePresetsAtom } from "@/lib/thread-snooze/snooze-presets";
+import {
+  snoozePickerRequestAtom,
+  type SnoozePickerRequest,
+} from "@/lib/thread-snooze/snooze-picker-request";
 import {
   experimental_THREAD_ACTION_GROUPS as GROUPS,
   type PluginThreadAction,
@@ -146,6 +159,114 @@ function childThreads(
   threads: readonly PluginThreadActionTarget[],
 ): PluginThreadActionTarget[] {
   return threads.filter((thread) => thread.parentThreadId !== null);
+}
+
+interface SnoozeMenuData {
+  presets: readonly SnoozePreset[];
+  requestPickTime(request: SnoozePickerRequest): void;
+}
+
+function useSnoozeMenuData(): SnoozeMenuData {
+  const presets = useAtomValue(snoozePresetsAtom);
+  const requestPickTime = useSetAtom(snoozePickerRequestAtom);
+  return useMemo(() => ({ presets, requestPickTime }), [presets, requestPickTime]);
+}
+
+const SNOOZE_PICK_TIME_CHOICE = "pick";
+const SNOOZE_PRESET_CHOICE_PREFIX = "preset:";
+
+function snoozableThreads(
+  threads: readonly PluginThreadActionTarget[],
+): PluginThreadActionTarget[] {
+  return threads.filter(
+    (thread) => thread.archivedAt === null && !thread.isHidden,
+  );
+}
+
+async function snoozeThreads(
+  threads: readonly PluginThreadActionTarget[],
+  until: number,
+  sdk: PluginThreadActionItemInput<unknown>["sdk"],
+): Promise<void> {
+  const results = await Promise.allSettled(
+    threads.map((thread) => sdk.threads.snooze({ threadId: thread.id, until })),
+  );
+  const failure = results.find((result) => result.status === "rejected");
+  if (failure !== undefined) {
+    showMutationErrorToast({
+      error: failure.reason,
+      fallbackMessage:
+        threads.length === 1
+          ? "Failed to snooze thread."
+          : "Failed to snooze some threads.",
+    });
+    return;
+  }
+  appToast.success(`Snoozed until ${formatScheduleTime(until, Date.now())}`);
+}
+
+function snoozeAction(
+  threads: readonly PluginThreadActionTarget[],
+  data: SnoozeMenuData,
+  sdk: PluginThreadActionItemInput<unknown>["sdk"],
+): PluginThreadAction | null {
+  const targets = snoozableThreads(threads);
+  const [first] = targets;
+  if (first === undefined) return null;
+  if (targets.every((thread) => thread.snoozedUntil !== null)) {
+    return {
+      label: "Unsnooze",
+      detail:
+        targets.length === 1 && first.snoozedUntil !== null
+          ? `Snoozed until ${formatSnoozeWakeTime(first.snoozedUntil, Date.now())}`
+          : undefined,
+      icon: "ClockArrowUp",
+      run: () =>
+        runForEach(
+          targets,
+          (thread) => sdk.threads.unsnooze({ threadId: thread.id }),
+          targets.length === 1
+            ? "Failed to unsnooze thread."
+            : "Failed to unsnooze threads.",
+        ),
+    };
+  }
+  const options = listSnoozeMenuOptions(data.presets, Date.now());
+  return {
+    label: "Snooze",
+    icon: "Clock",
+    choices: {
+      ...(targets.length < threads.length
+        ? {
+            hint: `Applies to ${describeThreadCount(targets.length)} that can be snoozed`,
+          }
+        : {}),
+      items: [
+        ...options.map((option) => ({ id: option.id, label: option.label })),
+        { id: SNOOZE_PICK_TIME_CHOICE, label: "Pick a time…" },
+      ],
+    },
+    run: async ({ value }) => {
+      if (value === SNOOZE_PICK_TIME_CHOICE) {
+        afterMenuCloses(() =>
+          data.requestPickTime({
+            threadCount: targets.length,
+            snooze: (until) => snoozeThreads(targets, until, sdk),
+          }),
+        );
+        return;
+      }
+      if (value === undefined || !value.startsWith(SNOOZE_PRESET_CHOICE_PREFIX)) {
+        return;
+      }
+      const preset =
+        data.presets[
+          Number.parseInt(value.slice(SNOOZE_PRESET_CHOICE_PREFIX.length), 10)
+        ];
+      if (preset === undefined) return;
+      await snoozeThreads(targets, resolveSnoozePreset(preset, Date.now()), sdk);
+    },
+  };
 }
 
 const coreThreadActions = definePluginApp((app) => {
@@ -317,6 +438,17 @@ const coreThreadActions = definePluginApp((app) => {
         },
       };
     },
+  });
+  app.slots.experimental_threadAction({
+    id: "snooze",
+    group: GROUPS.state,
+    order: 40,
+    title: "Snooze",
+    icon: "Clock",
+    useData: useSnoozeMenuData,
+    item: ({ thread, data, sdk }) => snoozeAction([thread], data, sdk),
+    experimental_bulkItem: ({ threads, data, sdk }) =>
+      snoozeAction(threads, data, sdk),
   });
   app.slots.experimental_threadAction({
     id: "parentNotifications",
