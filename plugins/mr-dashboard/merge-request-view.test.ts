@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { MergeRequestJob } from "./contract";
 import {
+  aggregateJobStatus,
   formatApprovals,
+  groupOpenByDefault,
+  groupPipelineJobs,
   isOlderThan,
+  jobGroupName,
   parseStageList,
-  partitionJobs,
   reportedFailedJobs,
   sortMergeRequests,
+  stageOpenByDefault,
 } from "./merge-request-view";
 
 function job(
@@ -14,10 +18,11 @@ function job(
   stage: string,
   status: MergeRequestJob["status"],
   allowFailure = false,
+  name = `job-${id}`,
 ): MergeRequestJob {
   return {
     id,
-    name: `job-${id}`,
+    name,
     stage,
     status,
     durationSeconds: 10,
@@ -29,21 +34,92 @@ function job(
 const HIDDEN = ["deploy", "verify"];
 
 describe("задания пайплайна", () => {
-  it("сначала упавшие, затем идущие, остальные по порядку; ручные, пропущенные, созданные и скрытые стадии — в more", () => {
+  it("сводит параллельные и матричные задания к одному имени, как GitLab", () => {
+    expect(jobGroupName("test:ui 1/4")).toBe("test:ui");
+    expect(jobGroupName("test:ui 12/12")).toBe("test:ui");
+    expect(jobGroupName("build: [linux, amd64]")).toBe("build");
+    expect(jobGroupName("build: [linux, amd64] 2/3")).toBe("build");
+    expect(jobGroupName("test:ui:typecheck")).toBe("test:ui:typecheck");
+    expect(jobGroupName("deploy:review")).toBe("deploy:review");
+    expect(jobGroupName("1/4")).toBe("1/4");
+  });
+
+  it("сводный статус: упавшее важнее идущего, разрешённые падения не валят группу", () => {
+    const status = (...jobs: MergeRequestJob[]) => aggregateJobStatus(jobs);
+    expect(
+      status(job(1, "t", "success"), job(2, "t", "failed"), job(3, "t", "running")),
+    ).toBe("failed");
+    expect(status(job(1, "t", "success"), job(2, "t", "running"))).toBe(
+      "running",
+    );
+    expect(status(job(1, "t", "success"), job(2, "t", "pending"))).toBe(
+      "pending",
+    );
+    expect(status(job(1, "t", "success"), job(2, "t", "failed", true))).toBe(
+      "success",
+    );
+    expect(status(job(1, "t", "manual"), job(2, "t", "skipped"))).toBe(
+      "manual",
+    );
+    expect(status(job(1, "t", "skipped"))).toBe("skipped");
+    expect(status(job(1, "t", "success"), job(2, "t", "canceled"))).toBe(
+      "canceled",
+    );
+    expect(status(job(1, "t", "success"), job(2, "t", "manual"))).toBe(
+      "success",
+    );
+  });
+
+  it("группирует задания по стадиям в порядке пайплайна, параллельные — в одну строку", () => {
     const jobs = [
-      job(1, "build", "success"),
-      job(2, "test", "running"),
-      job(3, "test", "failed", true),
-      job(4, "test", "failed"),
-      job(5, "test", "manual"),
-      job(6, "test", "skipped"),
-      job(7, "Deploy", "success"),
-      job(8, "verify", "created"),
-      job(9, "test", "pending"),
+      job(30, "quality", "failed", false, "test:ui 2/4"),
+      job(10, ".pre", "failed", false, "danger"),
+      job(11, ".pre", "failed", true, "notify"),
+      job(20, "install", "success", false, "install"),
+      job(31, "quality", "success", false, "test:ui 10/4"),
+      job(29, "quality", "success", false, "test:ui 1/4"),
+      job(32, "quality", "success", false, "lint"),
+      job(40, "publish", "manual", false, "publish:mr"),
+      job(41, "Deploy", "success", false, "deploy: [eu]"),
+      job(42, "Deploy", "success", false, "deploy: [us]"),
     ];
-    const { shown, more } = partitionJobs(jobs, HIDDEN);
-    expect(shown.map((entry) => entry.id)).toEqual([4, 3, 2, 9, 1]);
-    expect(more.map((entry) => entry.id)).toEqual([5, 6, 7, 8]);
+    const stages = groupPipelineJobs(jobs, HIDDEN);
+    expect(stages.map((stage) => [stage.name, stage.status, stage.jobCount])).toEqual([
+      [".pre", "failed", 2],
+      ["install", "success", 1],
+      ["quality", "failed", 4],
+      ["publish", "manual", 1],
+      ["Deploy", "success", 2],
+    ]);
+    expect(stages[0]!.allowedFailures).toBe(1);
+    const quality = stages[2]!;
+    expect(quality.groups.map((group) => [group.name, group.status])).toEqual([
+      ["test:ui", "failed"],
+      ["lint", "success"],
+    ]);
+    expect(quality.groups[0]!.jobs.map((entry) => entry.name)).toEqual([
+      "test:ui 1/4",
+      "test:ui 2/4",
+      "test:ui 10/4",
+    ]);
+    expect(stages[4]!.hidden).toBe(true);
+    expect(stages[4]!.groups).toHaveLength(1);
+    expect(stages[4]!.groups[0]!.jobs).toHaveLength(2);
+  });
+
+  it("скрытые стадии свёрнуты, пока в них нет падения; упавшие группы раскрыты", () => {
+    const stages = groupPipelineJobs(
+      [
+        job(1, "test", "success"),
+        job(2, "deploy", "manual"),
+        job(3, "verify", "failed"),
+      ],
+      HIDDEN,
+    );
+    expect(stages.map(stageOpenByDefault)).toEqual([true, false, true]);
+    expect(stages.map((stage) => stage.hidden)).toEqual([false, true, true]);
+    expect(groupOpenByDefault({ status: "failed" })).toBe(true);
+    expect(groupOpenByDefault({ status: "success" })).toBe(false);
   });
 
   it("упавшая задача скрытой стадии видна, только если пайплайн упал из-за неё одной", () => {
@@ -52,17 +128,11 @@ describe("задания пайплайна", () => {
       jobs: [onlyHidden[1]],
       onlyHiddenStages: true,
     });
-    expect(
-      partitionJobs(onlyHidden, HIDDEN).shown.map((entry) => entry.id),
-    ).toEqual([2, 1]);
     const both = [job(1, "test", "failed"), job(2, "deploy", "failed")];
     expect(reportedFailedJobs(both, HIDDEN)).toEqual({
       jobs: [both[0]],
       onlyHiddenStages: false,
     });
-    expect(partitionJobs(both, HIDDEN).more.map((entry) => entry.id)).toEqual([
-      2,
-    ]);
     expect(
       reportedFailedJobs([job(1, "deploy", "failed", true)], HIDDEN),
     ).toEqual({ jobs: [], onlyHiddenStages: false });

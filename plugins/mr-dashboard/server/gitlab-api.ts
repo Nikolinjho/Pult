@@ -90,6 +90,22 @@ const discussionSchema = z.object({
   id: z.string(),
   notes: z.array(noteSchema),
 });
+export type GitlabDiscussion = z.infer<typeof discussionSchema>;
+
+export const ACTIVITY_DISCUSSION_PAGES = 5;
+
+export async function fetchDiscussions(
+  client: GitlabClient,
+  projectPath: string,
+  iid: number,
+): Promise<{ discussions: GitlabDiscussion[]; complete: boolean }> {
+  const { items, complete } = await client.paginate(
+    `${mergeRequestPath(projectPath, iid)}/discussions`,
+    discussionSchema,
+    { maxPages: ACTIVITY_DISCUSSION_PAGES },
+  );
+  return { discussions: items, complete };
+}
 
 const jobSchema = z.object({
   id: z.number().int().positive(),
@@ -117,7 +133,7 @@ export interface MergeRequestEnrichment {
   title: string;
 }
 
-function toUser(
+export function toUser(
   value:
     | { username: string; name?: string | null | undefined }
     | null

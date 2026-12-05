@@ -304,6 +304,9 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
       async mergeRequest({ key }) {
         return service.mergeRequestDetail(key);
       },
+      async activity({ key, filter }) {
+        return service.activity(key, filter);
+      },
       async jobTrace({ key, jobId }) {
         return service.jobTrace(key, jobId);
       },
@@ -370,6 +373,7 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
       createMergeRequestMentionProvider({
         mergeRequests: () => service.shownMergeRequests(),
         detail: (key) => service.mergeRequestDetail(key),
+        activity: (key) => service.activity(key, "all"),
         cached: (key) => service.lookupMergeRequest(key),
         hiddenStages: async () => (await config.read()).display.hiddenStages,
       }),

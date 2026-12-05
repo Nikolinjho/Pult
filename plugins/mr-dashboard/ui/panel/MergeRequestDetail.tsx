@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
 import { experimental_Icon as Icon, useBbNavigate } from "@pult/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
@@ -15,9 +15,14 @@ import type {
   MergeRequestThreadLink,
 } from "../../contract";
 import {
+  QUIET_JOB_STATUSES,
   describeApprovals,
   formatApprovals,
-  partitionJobs,
+  groupOpenByDefault,
+  groupPipelineJobs,
+  stageOpenByDefault,
+  type JobGroup,
+  type PipelineStage,
 } from "../../merge-request-view";
 import {
   errorText,
@@ -246,32 +251,58 @@ function WatchToggle({
   );
 }
 
+const ROW_CLASS =
+  "flex w-full min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-left hover:bg-state-hover";
+
+function StatusGlyph({ status }: { status: MergeRequestJob["status"] }) {
+  const glyph = jobGlyph(status);
+  return (
+    <span
+      aria-hidden
+      className={cn("w-3 shrink-0 text-center", TONE_TEXT[glyph.tone])}
+    >
+      {glyph.glyph}
+    </span>
+  );
+}
+
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <Icon
+      name="ChevronDown"
+      className={cn(
+        "size-3 shrink-0 text-subtle-foreground transition-transform",
+        !open && "-rotate-90",
+      )}
+    />
+  );
+}
+
 function JobRow({
   job,
+  label,
   onOpenJob,
 }: {
   job: MergeRequestJob;
+  label: string;
   onOpenJob: (jobId: number) => void;
 }) {
-  const glyph = jobGlyph(job.status);
+  const quiet = QUIET_JOB_STATUSES.includes(job.status);
   return (
     <li>
       <button
         type="button"
         onClick={() => onOpenJob(job.id)}
-        className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-sm hover:bg-state-hover"
+        aria-label={`${job.name}, ${job.status}${job.allowFailure && job.status === "failed" ? ", allowed to fail" : ""}`}
+        className={cn(ROW_CLASS, "text-sm", quiet && "text-muted-foreground")}
       >
-        <span
-          aria-label={job.status}
-          className={cn("w-3 shrink-0 text-center", TONE_TEXT[glyph.tone])}
-        >
-          {glyph.glyph}
-        </span>
-        <span className="min-w-0 truncate">{job.name}</span>
-        <span className="truncate text-xs text-subtle-foreground">
-          {job.stage}
-          {job.allowFailure ? " · allowed to fail" : ""}
-        </span>
+        <StatusGlyph status={job.status} />
+        <span className="min-w-0 truncate">{label}</span>
+        {job.allowFailure && job.status === "failed" ? (
+          <span className="shrink-0 text-xs text-subtle-foreground">
+            allowed to fail
+          </span>
+        ) : null}
         <span className="ml-auto shrink-0 text-xs text-subtle-foreground tabular-nums">
           {formatDuration(job.durationSeconds)} ›
         </span>
@@ -280,7 +311,115 @@ function JobRow({
   );
 }
 
-function JobList({
+function GroupRow({
+  group,
+  onOpenJob,
+}: {
+  group: JobGroup;
+  onOpenJob: (jobId: number) => void;
+}) {
+  const [open, setOpen] = useState(() => groupOpenByDefault(group));
+  const failed = group.jobs.filter(
+    (job) => job.status === "failed" && !job.allowFailure,
+  ).length;
+  return (
+    <li>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-label={`${group.name}, ${group.jobs.length} jobs, ${group.status}`}
+        onClick={() => setOpen(!open)}
+        className={cn(
+          ROW_CLASS,
+          "text-sm",
+          QUIET_JOB_STATUSES.includes(group.status) && "text-muted-foreground",
+        )}
+      >
+        <StatusGlyph status={group.status} />
+        <span className="min-w-0 truncate">{group.name}</span>
+        <span className="shrink-0 text-xs text-subtle-foreground tabular-nums">
+          ×{group.jobs.length}
+        </span>
+        <span className="ml-auto flex shrink-0 items-center gap-1 text-xs text-subtle-foreground tabular-nums">
+          {failed > 0 ? `${failed} failed` : null}
+          <Chevron open={open} />
+        </span>
+      </button>
+      {open ? (
+        <ul className="ml-4 border-l border-border pl-1">
+          {group.jobs.map((job) => (
+            <JobRow
+              key={job.id}
+              job={job}
+              label={job.name}
+              onOpenJob={onOpenJob}
+            />
+          ))}
+        </ul>
+      ) : null}
+    </li>
+  );
+}
+
+function StageSection({
+  stage,
+  onOpenJob,
+}: {
+  stage: PipelineStage;
+  onOpenJob: (jobId: number) => void;
+}) {
+  const [open, setOpen] = useState(() => stageOpenByDefault(stage));
+  const id = useId();
+  return (
+    <li>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+        className={cn(ROW_CLASS, "text-xs")}
+      >
+        <Chevron open={open} />
+        <StatusGlyph status={stage.status} />
+        <span className="min-w-0 truncate font-medium text-foreground">
+          {stage.name.length > 0 ? stage.name : "Jobs"}
+        </span>
+        <span className="min-w-0 truncate text-muted-foreground">
+          {stage.status}
+          {stage.allowedFailures > 0
+            ? ` · ${stage.allowedFailures} allowed to fail`
+            : ""}
+          {stage.hidden ? " · hidden" : ""}
+        </span>
+        <span className="ml-auto shrink-0 text-subtle-foreground tabular-nums">
+          {stage.jobCount} {stage.jobCount === 1 ? "job" : "jobs"}
+        </span>
+      </button>
+      {open ? (
+        <ul id={id} className="mb-1 ml-2.5 pl-1">
+          {stage.groups.map((group) =>
+            group.jobs.length === 1 ? (
+              <JobRow
+                key={group.jobs[0]!.id}
+                job={group.jobs[0]!}
+                label={group.jobs[0]!.name}
+                onOpenJob={onOpenJob}
+              />
+            ) : (
+              <GroupRow
+                key={group.name}
+                group={group}
+                onOpenJob={onOpenJob}
+              />
+            ),
+          )}
+        </ul>
+      ) : null}
+    </li>
+  );
+}
+
+export function PipelineStages({
   jobs,
   hiddenStages,
   onOpenJob,
@@ -289,39 +428,12 @@ function JobList({
   hiddenStages: readonly string[];
   onOpenJob: (jobId: number) => void;
 }) {
-  const [showMore, setShowMore] = useState(false);
-  const { shown, more } = partitionJobs(jobs, hiddenStages);
+  const stages = groupPipelineJobs(jobs, hiddenStages);
   return (
-    <ul>
-      {shown.map((job) => (
-        <JobRow key={job.id} job={job} onOpenJob={onOpenJob} />
+    <ul aria-label="Pipeline stages">
+      {stages.map((stage) => (
+        <StageSection key={stage.name} stage={stage} onOpenJob={onOpenJob} />
       ))}
-      {more.length > 0 ? (
-        <li>
-          <button
-            type="button"
-            aria-expanded={showMore}
-            onClick={() => setShowMore(!showMore)}
-            className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-xs text-muted-foreground hover:bg-state-hover hover:text-foreground"
-          >
-            <Icon
-              name="ChevronDown"
-              className={cn(
-                "size-3 shrink-0 transition-transform",
-                !showMore && "-rotate-90",
-              )}
-            />
-            {showMore
-              ? "Fewer jobs"
-              : `${more.length} more job${more.length === 1 ? "" : "s"}`}
-          </button>
-        </li>
-      ) : null}
-      {showMore
-        ? more.map((job) => (
-            <JobRow key={job.id} job={job} onOpenJob={onOpenJob} />
-          ))
-        : null}
     </ul>
   );
 }
@@ -346,7 +458,7 @@ function DetailSections({
       {detail.jobs.length === 0 ? (
         <p className="text-xs text-muted-foreground">No pipeline jobs</p>
       ) : (
-        <JobList
+        <PipelineStages
           jobs={detail.jobs}
           hiddenStages={hiddenStages}
           onOpenJob={onOpenJob}

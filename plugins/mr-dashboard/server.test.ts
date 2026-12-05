@@ -690,6 +690,149 @@ describe("CLI pult mr", () => {
     });
   });
 
+  it("jobs группирует задания по стадиям, параллельные — в одну строку, скрытые стадии свёрнуты", async () => {
+    gitlab.state.jobs[900]!.push(
+      { id: 7003, name: "e2e 1/2", stage: "test", status: "success", duration: 30 },
+      { id: 7004, name: "e2e 2/2", stage: "test", status: "success", duration: 31 },
+      { id: 7005, name: "deploy:review", stage: "deploy", status: "manual", duration: null },
+    );
+    const { harness, call } = await setup();
+    await addTokenSource(call);
+    await call("sync", null);
+    const text = await harness.behavior.runCli(["jobs", "shop/storefront!482"]);
+    expect(text.stdout.split("\n")).toEqual([
+      "build — success (1 job)",
+      "  7001\tbuild\tsuccess\t72s",
+      "test — failed (3 jobs)",
+      "  7002\tunit\tfailed\t220s",
+      "  e2e ×2 — success (--all lists its jobs)",
+      "deploy — manual (1 job, hidden stage, --all lists its jobs)",
+    ]);
+    const all = await harness.behavior.runCli([
+      "jobs",
+      "shop/storefront!482",
+      "--all",
+    ]);
+    expect(all.stdout).toContain("    7004\te2e 2/2\tsuccess\t31s");
+    expect(all.stdout).toContain("  7005\tdeploy:review\tmanual");
+    const json = JSON.parse(
+      (
+        await harness.behavior.runCli(["jobs", "shop/storefront!482", "--json"])
+      ).stdout,
+    ) as { stages: { name: string; hidden: boolean; groups: { name: string; jobs: unknown[] }[] }[] };
+    expect(
+      json.stages.map((stage) => [
+        stage.name,
+        stage.hidden,
+        stage.groups.map((group) => [group.name, group.jobs.length]),
+      ]),
+    ).toEqual([
+      ["build", false, [["build", 1]]],
+      ["test", false, [["unit", 1], ["e2e", 2]]],
+      ["deploy", true, [["deploy:review", 1]]],
+    ]);
+  });
+
+  it("activity печатает историю по времени и фильтрует комментарии и события", async () => {
+    gitlab.state.mergeRequests[0]!.discussions.push(
+      {
+        id: "sys-1",
+        notes: [
+          {
+            id: 40,
+            author: "dev-a",
+            body: "added 1 commit\n\n<ul><li>a1b2c3d4e5f6 - Retry declined charges</li></ul>",
+            createdAt: "2026-11-30T08:00:00.000Z",
+            system: true,
+          },
+        ],
+      },
+      {
+        id: "sys-2",
+        notes: [
+          {
+            id: 41,
+            author: "dev-b",
+            body: "approved this merge request",
+            createdAt: "2026-11-30T09:30:00.000Z",
+            system: true,
+          },
+        ],
+      },
+    );
+    gitlab.state.mergeRequests[0]!.discussions[0]!.notes.push({
+      id: 33,
+      author: "dev-a",
+      body: "Three is the processor limit.",
+      createdAt: "2026-11-30T09:05:00.000Z",
+      resolvable: true,
+    });
+    const { harness, call } = await setup();
+    await addTokenSource(call);
+    await call("sync", null);
+    const text = await harness.behavior.runCli([
+      "activity",
+      "shop/storefront!482",
+    ]);
+    expect(text.stdout.split("\n")).toEqual([
+      "2026-11-30 08:00  @dev-a  added 1 commit",
+      "    a1b2c3d4  Retry declined charges",
+      "2026-11-30 09:00  @dev-b on src/payment/retry.ts:14 [unresolved] [disc-1]: Why 3 retries?",
+      "    ↳ @dev-a: Three is the processor limit.",
+      "2026-11-30 09:30  @dev-b  approved this merge request",
+    ]);
+    const comments = await harness.behavior.runCli([
+      "activity",
+      "shop/storefront!482",
+      "--comments",
+      "--json",
+    ]);
+    expect(JSON.parse(comments.stdout)).toMatchObject({
+      ok: true,
+      filter: "comments",
+      complete: true,
+      entries: [{ type: "comment", id: "disc-1", repliesCount: 1 }],
+    });
+    const history = await harness.behavior.runCli([
+      "activity",
+      "shop/storefront!482",
+      "--history",
+    ]);
+    expect(history.stdout).not.toContain("Why 3 retries?");
+    expect(history.stdout).toContain("approved this merge request");
+    const both = await harness.behavior.runCli([
+      "activity",
+      "shop/storefront!482",
+      "--comments",
+      "--history",
+    ]);
+    expect(both.exitCode).toBe(1);
+  });
+
+  it("activity кэширует ответ и перечитывает его после действия с MR", async () => {
+    const { harness, call } = await setup();
+    await addTokenSource(call);
+    await call("sync", null);
+    const discussionCalls = () =>
+      gitlab.state.calls.filter((entry) =>
+        entry.path.endsWith("/merge_requests/482/discussions"),
+      ).length;
+    const before = discussionCalls();
+    await harness.behavior.runCli(["activity", "shop/storefront!482"]);
+    await harness.behavior.runCli(["activity", "shop/storefront!482"]);
+    expect(discussionCalls() - before).toBe(1);
+    await call("resolveDiscussion", {
+      key: `${(await call<SettingsView>("settings", null)).sources[0]!.id}:shop/storefront!482`,
+      discussionId: "disc-1",
+      resolved: true,
+    });
+    const after = await harness.behavior.runCli([
+      "activity",
+      "shop/storefront!482",
+    ]);
+    expect(after.stdout).toContain("[resolved]");
+  });
+
   it("сообщает об ошибке для ссылки без приложения", async () => {
     const { harness } = await setup();
     const result = await harness.behavior.runCli(["show", "!482", "--json"]);

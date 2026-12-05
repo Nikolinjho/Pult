@@ -3,8 +3,10 @@ import type {
   PluginMentionProviderRegistration,
 } from "@pult/plugin-sdk";
 import type {
+  ActivityEntry,
   Application,
   MergeRequest,
+  MergeRequestActivity,
   MergeRequestDetail,
 } from "../contract.js";
 import { formatApprovals, reportedFailedJobs } from "../merge-request-view.js";
@@ -13,6 +15,9 @@ import { parseMergeRequestKey } from "./model.js";
 export const MENTION_RESULTS_MAX = 8;
 export const MENTION_DISCUSSIONS_MAX = 10;
 export const MENTION_DISCUSSION_BODY_MAX_CHARS = 500;
+export const MENTION_ACTIVITY_MAX = 15;
+export const MENTION_ACTIVITY_BODY_MAX_CHARS = 300;
+export const MENTION_ACTIVITY_COMMITS_MAX = 5;
 
 export interface MentionSource {
   mergeRequests: () => Promise<{
@@ -20,6 +25,7 @@ export interface MentionSource {
     applications: Application[];
   }>;
   detail: (key: string) => Promise<MergeRequestDetail>;
+  activity: (key: string) => Promise<MergeRequestActivity>;
   cached: (key: string) => Promise<MergeRequest | null>;
   hiddenStages: () => Promise<string[]>;
 }
@@ -95,10 +101,36 @@ function pipelineLine(mergeRequest: MergeRequest): string {
     : `Pipeline: ${pipeline.status} (#${pipeline.id}) ${pipeline.webUrl}`;
 }
 
+function stamp(iso: string): string {
+  return iso.slice(0, 16).replace("T", " ");
+}
+
+export function describeActivityEntry(entry: ActivityEntry): string {
+  if (entry.type === "event") {
+    const commits = entry.commits
+      .slice(0, MENTION_ACTIVITY_COMMITS_MAX)
+      .map((commit) => `${commit.sha} ${commit.title}`);
+    const more = entry.commits.length - commits.length;
+    return `- ${stamp(entry.createdAt)} @${entry.author.username} ${entry.text}${commits.length > 0 ? `: ${commits.join("; ")}${more > 0 ? `; …${more} more` : ""}` : ""}`;
+  }
+  const where =
+    entry.position === null
+      ? ""
+      : ` on ${entry.position.path}:${entry.position.line}`;
+  const flags = [
+    ...(entry.resolvable ? [entry.resolved ? "resolved" : "unresolved"] : []),
+    ...(entry.repliesCount > 0
+      ? [`${entry.repliesCount} repl${entry.repliesCount === 1 ? "y" : "ies"}`]
+      : []),
+  ];
+  return `- ${stamp(entry.createdAt)} @${entry.note.author.username}${where}${flags.length > 0 ? ` [${flags.join(", ")}]` : ""}: ${clip(entry.note.body, MENTION_ACTIVITY_BODY_MAX_CHARS).replaceAll("\n", " ")} (${entry.note.noteWebUrl})`;
+}
+
 export function renderMentionContext(
   mergeRequest: MergeRequest,
   detail: Omit<MergeRequestDetail, "mergeRequest"> | null,
   hiddenStages: readonly string[],
+  activity: MergeRequestActivity | null,
 ): string {
   const ref = `${mergeRequest.projectPath}!${mergeRequest.iid}`;
   const lines = [
@@ -153,9 +185,19 @@ export function renderMentionContext(
       `Unresolved discussions: ${mergeRequest.unresolvedDiscussions} (cached; the source was not reachable)`,
     );
   }
+  if (activity !== null && activity.entries.length > 0) {
+    const recent = [...activity.entries]
+      .reverse()
+      .slice(0, MENTION_ACTIVITY_MAX);
+    lines.push(
+      "",
+      `## Recent activity (most recent first, ${recent.length} of ${activity.entries.length}${activity.complete ? "" : "+"})`,
+      ...recent.map(describeActivityEntry),
+    );
+  }
   lines.push(
     "",
-    `For jobs, logs and discussions run: pult mr show ${ref}, pult mr jobs ${ref}, pult mr log ${ref} <job>`,
+    `For jobs, logs, discussions and history run: pult mr show ${ref}, pult mr jobs ${ref}, pult mr log ${ref} <job>, pult mr activity ${ref}`,
   );
   return lines.join("\n");
 }
@@ -174,19 +216,23 @@ export function createMergeRequestMentionProvider(
       if (parseMergeRequestKey(itemId) === null)
         throw new Error(`Unknown merge request "${itemId}"`);
       try {
-        const detail = await source.detail(itemId);
+        const [detail, activity] = await Promise.all([
+          source.detail(itemId),
+          source.activity(itemId).catch(() => null),
+        ]);
         return {
           context: renderMentionContext(
             detail.mergeRequest,
             detail,
             await source.hiddenStages(),
+            activity,
           ),
         };
       } catch (error) {
         const cached = await source.cached(itemId);
         if (cached === null)
           throw error instanceof Error ? error : new Error(String(error));
-        return { context: renderMentionContext(cached, null, []) };
+        return { context: renderMentionContext(cached, null, [], null) };
       }
     },
   };

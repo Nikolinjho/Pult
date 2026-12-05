@@ -4,6 +4,7 @@ import {
 } from "@pult/plugin-sdk";
 import {
   JOB_TRACE_TAIL_MAX_BYTES,
+  type ActivityFilter,
   type Application,
   type ApprovalsDetail,
   type Dashboard,
@@ -11,6 +12,7 @@ import {
   type EnvironmentMergeRequest,
   type JobTrace,
   type MergeRequest,
+  type MergeRequestActivity,
   type MergeRequestDetail,
   type MergeRequestJob,
   type MergeRequestRelationFilter,
@@ -30,7 +32,8 @@ import {
   resolveApplications,
   type ProjectRemote,
 } from "./applications.js";
-import { sortMergeRequests } from "../merge-request-view.js";
+import { filterActivity, sortMergeRequests } from "../merge-request-view.js";
+import { buildActivity } from "./activity.js";
 import type { MergeRequestCache } from "./cache.js";
 import type { Config, ConfigStore } from "./config-store.js";
 import type { CredentialStore } from "./credentials.js";
@@ -40,6 +43,7 @@ import {
   createdAtOf,
   descriptionOf,
   fetchApprovals,
+  fetchDiscussions,
   fetchJob,
   fetchJobTraceTail,
   fetchPipelineJobs,
@@ -64,6 +68,8 @@ import type { WatchEngine } from "./watch-engine.js";
 import type { WatchFactsStore, WatchStore } from "./watch-store.js";
 
 const PROJECTS_TTL_MS = 60_000;
+export const ACTIVITY_CACHE_TTL_MS = 30_000;
+export const ACTIVITY_CACHE_MAX_ENTRIES = 50;
 
 export interface EnvironmentInfo {
   projectId: string;
@@ -249,7 +255,27 @@ export function createService(options: ServiceOptions) {
     return result;
   }
 
+  const activityCache = new Map<
+    string,
+    { at: number; stamp: string | null; value: MergeRequestActivity }
+  >();
+
+  function rememberActivity(
+    key: string,
+    stamp: string | null,
+    value: MergeRequestActivity,
+  ): void {
+    activityCache.delete(key);
+    activityCache.set(key, { at: options.now(), stamp, value });
+    while (activityCache.size > ACTIVITY_CACHE_MAX_ENTRIES) {
+      const oldest = activityCache.keys().next().value;
+      if (oldest === undefined) break;
+      activityCache.delete(oldest);
+    }
+  }
+
   function refreshQuietly(key: string): void {
+    activityCache.delete(key);
     options.onMergeRequestChanged(key);
     options.engine.refreshMergeRequest(key).catch((error: unknown) => {
       options.log.debug(
@@ -553,6 +579,43 @@ export function createService(options: ServiceOptions) {
       } catch (error) {
         return refuseFromError(error);
       }
+    },
+
+    async activity(
+      key: string,
+      filter: ActivityFilter,
+    ): Promise<MergeRequestActivity> {
+      const { session, projectPath, iid } = await sessionFor(key);
+      const row = await lookupMergeRequest(key);
+      const stamp = row?.updatedAt ?? null;
+      const hit = activityCache.get(key);
+      let all: MergeRequestActivity;
+      if (
+        hit !== undefined &&
+        hit.stamp === stamp &&
+        options.now() - hit.at < ACTIVITY_CACHE_TTL_MS
+      )
+        all = hit.value;
+      else {
+        try {
+          const webUrl =
+            row?.webUrl ??
+            `${session.source.host}/${projectPath}/-/merge_requests/${iid}`;
+          const { discussions, complete } = await fetchDiscussions(
+            session.client,
+            projectPath,
+            iid,
+          );
+          all = { entries: buildActivity(discussions, webUrl), complete };
+          rememberActivity(key, stamp, all);
+        } catch (error) {
+          return refuseFromError(error);
+        }
+      }
+      return {
+        entries: filterActivity(all.entries, filter),
+        complete: all.complete,
+      };
     },
 
     async jobTrace(key: string, jobId: number): Promise<JobTrace> {

@@ -62,6 +62,30 @@ beforeEach(async () => {
               },
             ],
           },
+          {
+            id: "sys-1",
+            notes: [
+              {
+                id: 40,
+                author: "dev-a",
+                body: "added 2 commits\n\n<ul><li>a1b2c3d4e5f6 - Retry declined charges</li><li>0f9e8d7c6b5a - Cap retries at three</li></ul>\n\n[Compare with previous version](https://gitlab.example.com/compare)",
+                createdAt: "2026-11-30T09:20:00.000Z",
+                system: true,
+              },
+            ],
+          },
+          {
+            id: "sys-2",
+            notes: [
+              {
+                id: 41,
+                author: "dev-b",
+                body: "approved this merge request",
+                createdAt: "2026-11-30T09:30:00.000Z",
+                system: true,
+              },
+            ],
+          },
         ],
       }),
       fakeMergeRequest({
@@ -245,7 +269,29 @@ describe("упоминания merge request через !", () => {
     expect(context).toContain(
       `- @dev-b on src/payment/retry.ts:14: Why 3 retries? (${gitlab.url}/shop/storefront/-/merge_requests/482#note_31)`,
     );
-    expect(context).not.toContain("Done already");
+    const unresolved = context.slice(
+      context.indexOf("## Unresolved discussions"),
+      context.indexOf("## Recent activity"),
+    );
+    expect(unresolved).not.toContain("Done already");
+  });
+
+  it("прикладывает недавнюю активность от новых к старым, с коммитами и одобрениями", async () => {
+    const { provider, source } = await setup();
+    const { context } = await provider.resolve(
+      `${source.id}:shop/storefront!482`,
+    );
+    const activity = context
+      .slice(context.indexOf("## Recent activity"))
+      .split("\n");
+    expect(activity.slice(0, 5)).toEqual([
+      "## Recent activity (most recent first, 4 of 4)",
+      "- 2026-11-30 09:30 @dev-b approved this merge request",
+      "- 2026-11-30 09:20 @dev-a added 2 commits: a1b2c3d4 Retry declined charges; 0f9e8d7c Cap retries at three",
+      `- 2026-11-30 09:10 @dev-c [resolved]: Done already (${gitlab.url}/shop/storefront/-/merge_requests/482#note_32)`,
+      `- 2026-11-30 09:00 @dev-b on src/payment/retry.ts:14 [unresolved]: Why 3 retries? (${gitlab.url}/shop/storefront/-/merge_requests/482#note_31)`,
+    ]);
+    expect(context).toContain(`pult mr activity shop/storefront!482`);
   });
 
   it("берёт данные из кэша, когда источник недоступен", async () => {

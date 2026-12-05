@@ -7,11 +7,14 @@ import {
   type PluginCliResult,
 } from "@pult/plugin-sdk";
 import {
+  ACTIVITY_ENTRIES_MAX,
   COLLAPSE_OLDER_THAN_DAYS_MAX,
   REFRESH_INTERVAL_MINUTES,
   hiddenStagesSchema,
   relationFilterSchema,
   sortSchema,
+  type ActivityEntry,
+  type ActivityFilter,
   type Application,
   type MergeRequest,
   type MergeRequestDetail,
@@ -23,9 +26,12 @@ import {
 import {
   formatApprovals,
   formatStageList,
+  groupOpenByDefault,
+  groupPipelineJobs,
   isOlderThan,
   parseStageList,
-  partitionJobs,
+  stageOpenByDefault,
+  type PipelineStage,
 } from "../merge-request-view.js";
 import type { AgentLinks } from "./agent-links.js";
 import { createCliActions } from "./cli-actions.js";
@@ -133,10 +139,86 @@ function describeDetail(detail: MergeRequestDetail): string {
   return lines.join("\n");
 }
 
-function describeJob(job: MergeRequestJob): string {
+function describeJob(job: MergeRequestJob, indent: string): string {
   const duration =
     job.durationSeconds === null ? "" : `\t${Math.round(job.durationSeconds)}s`;
-  return `${job.id}\t${job.stage}\t${job.name}\t${job.status}${job.allowFailure ? " (allowed to fail)" : ""}${duration}`;
+  return `${indent}${job.id}\t${job.name}\t${job.status}${job.allowFailure ? " (allowed to fail)" : ""}${duration}`;
+}
+
+function oneLine(text: string, max: number): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length <= max ? flat : `${flat.slice(0, max - 1)}…`;
+}
+
+export function describeActivity(entries: readonly ActivityEntry[]): string[] {
+  const lines: string[] = [];
+  for (const entry of entries) {
+    const when = entry.createdAt.slice(0, 16).replace("T", " ");
+    if (entry.type === "event") {
+      lines.push(`${when}  @${entry.author.username}  ${entry.text}`);
+      for (const commit of entry.commits)
+        lines.push(`    ${commit.sha}  ${commit.title}`);
+      continue;
+    }
+    const where =
+      entry.position === null
+        ? ""
+        : ` on ${entry.position.path}:${entry.position.line}`;
+    const state = entry.resolvable
+      ? entry.resolved
+        ? " [resolved]"
+        : " [unresolved]"
+      : "";
+    lines.push(
+      `${when}  @${entry.note.author.username}${where}${state} [${entry.id}]: ${oneLine(entry.note.body, 300)}`,
+    );
+    for (const reply of entry.replies)
+      lines.push(
+        `    ↳ @${reply.author.username}: ${oneLine(reply.body, 200)}`,
+      );
+    const hidden = entry.repliesCount - entry.replies.length;
+    if (hidden > 0) lines.push(`    ↳ …${hidden} more`);
+  }
+  return lines;
+}
+
+function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+
+export function describeStages(
+  stages: readonly PipelineStage[],
+  all: boolean,
+): string[] {
+  const lines: string[] = [];
+  for (const stage of stages) {
+    const open = all || stageOpenByDefault(stage);
+    const notes = [
+      plural(stage.jobCount, "job"),
+      ...(stage.allowedFailures > 0
+        ? [`${stage.allowedFailures} allowed to fail`]
+        : []),
+      ...(stage.hidden ? ["hidden stage"] : []),
+      ...(open ? [] : ["--all lists its jobs"]),
+    ];
+    lines.push(
+      `${stage.name.length > 0 ? stage.name : "(no stage)"} — ${stage.status} (${notes.join(", ")})`,
+    );
+    if (!open) continue;
+    for (const group of stage.groups) {
+      if (group.jobs.length === 1) {
+        lines.push(describeJob(group.jobs[0]!, "  "));
+        continue;
+      }
+      const groupOpen = all || groupOpenByDefault(group);
+      lines.push(
+        `  ${group.name} ×${group.jobs.length} — ${group.status}${groupOpen ? "" : " (--all lists its jobs)"}`,
+      );
+      if (groupOpen)
+        for (const job of group.jobs) lines.push(describeJob(job, "    "));
+    }
+  }
+  return lines;
 }
 
 function describeSource(source: SourceStatus): string {
@@ -330,16 +412,17 @@ export function createMrCli(
         },
       }),
       jobs: cliCommand({
-        summary: "List the jobs of a merge request's head pipeline",
+        summary: "List the jobs of a merge request's head pipeline by stage",
         description:
-          "Failed jobs first, then running and pending, then the rest. Manual, skipped and created jobs, and jobs in hidden pipeline stages (`pult mr display --hidden-stages`), are left out unless --all; a hidden-stage job that alone failed the pipeline is still listed.",
+          "Stages in pipeline order, each with its status and job count, like GitLab. Parallel (name 1/4) and matrix (name: [a, b]) jobs are one row, name ×N, with their combined status: failed when any failed, then running, pending and so on. A group lists its jobs when it failed. Hidden pipeline stages (`pult mr display --hidden-stages`) show only their summary line unless they failed. --all lists every job. --json returns stages with groups and jobs.",
         positionals: [REF_POSITIONAL],
         options: {
           app: APP_OPTION,
           source: SOURCE_OPTION,
           all: {
             type: "boolean",
-            description: "List every job in pipeline order",
+            description:
+              "List the jobs of every stage and group, hidden ones too",
           },
           json: JSON_OPTION,
         },
@@ -350,24 +433,67 @@ export function createMrCli(
               service.mergeRequestDetail(key),
               service.settingsView(),
             ]);
-            const partition = input.options.all
-              ? { shown: detail.jobs, more: [] }
-              : partitionJobs(detail.jobs, view.display.hiddenStages);
+            const stages = groupPipelineJobs(
+              detail.jobs,
+              view.display.hiddenStages,
+            );
             if (input.options.json)
-              return json({
-                pipeline: detail.mergeRequest.pipeline,
-                jobs: partition.shown,
-                moreJobs: partition.more.length,
-              });
+              return json({ pipeline: detail.mergeRequest.pipeline, stages });
             if (detail.jobs.length === 0) return ok("No pipeline jobs.");
             return ok(
+              describeStages(stages, input.options.all === true).join("\n"),
+            );
+          });
+        },
+      }),
+      activity: cliCommand({
+        summary: "Show a merge request's history like GitLab's Activity",
+        description: `Oldest first: comment threads, resolved and unresolved, with their replies indented, and events from GitLab system notes: pushed commits with short SHAs and titles, approvals, draft and ready, merged, closed and reopened, title and description edits, reviewer and assignee changes, branch updates. --comments keeps only threads, --history only events. Reads at most the first ${ACTIVITY_ENTRIES_MAX} discussions.`,
+        positionals: [REF_POSITIONAL],
+        options: {
+          app: APP_OPTION,
+          source: SOURCE_OPTION,
+          comments: {
+            type: "boolean",
+            description: "Only comment threads",
+          },
+          history: {
+            type: "boolean",
+            description: "Only events from system notes",
+          },
+          json: JSON_OPTION,
+        },
+        async run(input) {
+          return guarded(async () => {
+            if (input.options.comments && input.options.history)
+              throw new PluginCliError(
+                "Use --comments or --history, not both.",
+                { code: "mr_invalid_filter" },
+              );
+            const filter: ActivityFilter = input.options.comments
+              ? "comments"
+              : input.options.history
+                ? "history"
+                : "all";
+            const key = await resolveKey(input.positionals.ref, input.options);
+            const activity = await service.activity(key, filter);
+            if (input.options.json) return json({ filter, ...activity });
+            if (activity.entries.length === 0)
+              return ok(
+                filter === "comments"
+                  ? "No comments."
+                  : filter === "history"
+                    ? "No history."
+                    : "No activity.",
+              );
+            return ok(
               [
-                ...partition.shown.map(describeJob),
-                ...(partition.more.length > 0
-                  ? [
-                      `… ${partition.more.length} more job${partition.more.length === 1 ? "" : "s"} (manual, skipped, created or in hidden stages); --all lists them`,
-                    ]
-                  : []),
+                ...(activity.complete
+                  ? []
+                  : [
+                      `… only the first ${ACTIVITY_ENTRIES_MAX} discussions were read`,
+                    ]),
+                ...describeActivity(activity.entries),
               ].join("\n"),
             );
           });
@@ -770,7 +896,7 @@ export function createMrCli(
           "hidden-stages": {
             type: "string",
             description:
-              'Comma-separated pipeline stages folded into "more jobs" and left out of watch failures, case-insensitive; "" hides none',
+              'Comma-separated pipeline stages shown collapsed in the pipeline and left out of watch failures, case-insensitive; "" hides none',
           },
           "collapse-older": {
             type: "string",

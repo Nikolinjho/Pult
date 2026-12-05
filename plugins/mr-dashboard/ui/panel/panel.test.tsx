@@ -644,14 +644,24 @@ describe("панель MR dashboard: вид списка", () => {
 });
 
 describe("панель MR dashboard: детали", () => {
-  it("ручные, пропущенные задания и скрытые стадии свёрнуты в N more jobs", () => {
+  it("задания сгруппированы по стадиям, параллельные свёрнуты в одну строку, скрытые стадии свёрнуты", () => {
     const base = host.queries.mergeRequest!;
     host.queries.mergeRequest = (input) => {
       const detail = base(input) as MergeRequestDetail;
+      const shard = (id: number, index: number, status: "success" | "failed") => ({
+        ...detail.jobs[0]!,
+        id,
+        name: `e2e ${index}/3`,
+        stage: "test",
+        status,
+      });
       return {
         ...detail,
         jobs: [
           ...detail.jobs,
+          shard(7010, 1, "success"),
+          shard(7011, 2, "failed"),
+          shard(7012, 3, "success"),
           {
             ...detail.jobs[0]!,
             id: 7003,
@@ -672,16 +682,34 @@ describe("панель MR dashboard: детали", () => {
     const aside = within(
       screen.getByRole("complementary", { name: "Merge request details" }),
     );
-    const names = aside
-      .getAllByRole("button")
-      .map((button) => button.textContent ?? "");
-    expect(names.findIndex((name) => name.includes("unit"))).toBeLessThan(
-      names.findIndex((name) => name.includes("build")),
-    );
+    const stageButtons = aside
+      .getByRole("list", { name: "Pipeline stages" })
+      .querySelectorAll(":scope > li > button");
+    expect(
+      [...stageButtons].map((button) => [
+        button.textContent,
+        button.getAttribute("aria-expanded"),
+      ]),
+    ).toEqual([
+      ["✓buildsuccess1 job", "true"],
+      ["✕testfailed4 jobs", "true"],
+      ["✓deploysuccess · hidden1 job", "false"],
+      ["▸publishmanual1 job", "true"],
+    ]);
+    const group = aside.getByRole("button", { name: "e2e, 3 jobs, failed" });
+    expect(group.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(aside.getByRole("button", { name: "e2e 2/3, failed" }));
+    expect(lastSubPath()).toBe(`job/7011/${PAYMENT.key}`);
+    fireEvent.click(group);
+    expect(aside.queryByText("e2e 1/3")).toBeNull();
     expect(aside.queryByText("deploy:review")).toBeNull();
-    fireEvent.click(aside.getByRole("button", { name: "2 more jobs" }));
+    fireEvent.click(
+      aside.getByRole("button", { name: /deploysuccess · hidden/ }),
+    );
     expect(aside.getByText("deploy:review")).toBeTruthy();
-    expect(aside.getByText("publish:npm")).toBeTruthy();
+    expect(
+      aside.getByRole("button", { name: "publish:npm, manual" }).className,
+    ).toContain("text-muted-foreground");
   });
 
   it("с тредом на ветке показывает Open thread, задания, одобрения и обсуждения", () => {

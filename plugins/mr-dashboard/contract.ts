@@ -293,6 +293,92 @@ export const discussionSchema = z
   .strict();
 export type MergeRequestDiscussion = z.infer<typeof discussionSchema>;
 
+export const ACTIVITY_ENTRIES_MAX = 500;
+export const ACTIVITY_REPLIES_MAX = 50;
+export const ACTIVITY_COMMITS_MAX = 50;
+export const ACTIVITY_EVENT_TEXT_MAX_CHARS = 500;
+
+export const activityFilterSchema = z.enum(["all", "comments", "history"]);
+export type ActivityFilter = z.infer<typeof activityFilterSchema>;
+
+export const activityEventKindSchema = z.enum([
+  "commits",
+  "approved",
+  "unapproved",
+  "draft",
+  "ready",
+  "merged",
+  "closed",
+  "reopened",
+  "title",
+  "description",
+  "reviewers",
+  "assignees",
+  "branch",
+  "resolved",
+  "other",
+]);
+export type ActivityEventKind = z.infer<typeof activityEventKindSchema>;
+
+export const activityNoteSchema = z
+  .object({
+    id: z.number().int().positive(),
+    author: userSchema,
+    body: z.string().max(DISCUSSION_BODY_MAX_CHARS),
+    createdAt: z.string().datetime({ offset: true }),
+    noteWebUrl: z.string().url(),
+  })
+  .strict();
+export type ActivityNote = z.infer<typeof activityNoteSchema>;
+
+export const activityCommitSchema = z
+  .object({ sha: z.string().min(1).max(40), title: z.string() })
+  .strict();
+export type ActivityCommit = z.infer<typeof activityCommitSchema>;
+
+export const activityCommentSchema = z
+  .object({
+    type: z.literal("comment"),
+    id: z.string().min(1),
+    createdAt: z.string().datetime({ offset: true }),
+    note: activityNoteSchema,
+    replies: z.array(activityNoteSchema).max(ACTIVITY_REPLIES_MAX),
+    repliesCount: z.number().int().nonnegative(),
+    resolvable: z.boolean(),
+    resolved: z.boolean(),
+    position: discussionPositionSchema.nullable(),
+  })
+  .strict();
+export type ActivityComment = z.infer<typeof activityCommentSchema>;
+
+export const activityEventSchema = z
+  .object({
+    type: z.literal("event"),
+    id: z.string().min(1),
+    createdAt: z.string().datetime({ offset: true }),
+    kind: activityEventKindSchema,
+    author: userSchema,
+    text: z.string().max(ACTIVITY_EVENT_TEXT_MAX_CHARS),
+    commits: z.array(activityCommitSchema).max(ACTIVITY_COMMITS_MAX),
+    noteWebUrl: z.string().url(),
+  })
+  .strict();
+export type ActivityEvent = z.infer<typeof activityEventSchema>;
+
+export const activityEntrySchema = z.discriminatedUnion("type", [
+  activityCommentSchema,
+  activityEventSchema,
+]);
+export type ActivityEntry = z.infer<typeof activityEntrySchema>;
+
+export const activitySchema = z
+  .object({
+    entries: z.array(activityEntrySchema).max(ACTIVITY_ENTRIES_MAX),
+    complete: z.boolean(),
+  })
+  .strict();
+export type MergeRequestActivity = z.infer<typeof activitySchema>;
+
 export const approvalsDetailSchema = z
   .object({
     given: z.number().int().nonnegative(),
@@ -539,6 +625,15 @@ export const mrDashboardRpcContract = defineRpcContract({
       "Live detail of one merge request: head pipeline jobs, approvals and unresolved discussions.",
     input: keyInput,
     output: mergeRequestDetailSchema,
+    tags: (input) => [mergeRequestTag(input.key)],
+  },
+  activity: {
+    experimental_description:
+      "The merge request's history like GitLab's Activity, oldest first: comment threads (resolved and unresolved, with their replies) and events from GitLab system notes (pushed commits with short SHAs and titles, approvals, draft and ready, merged, closed and reopened, title and description edits, reviewer and assignee changes, branch updates). filter comments keeps only threads, history only events. Reads at most the first 500 discussions; complete is false when the merge request has more.",
+    input: z
+      .object({ key: z.string().min(1), filter: activityFilterSchema })
+      .strict(),
+    output: activitySchema,
     tags: (input) => [mergeRequestTag(input.key)],
   },
   jobTrace: {

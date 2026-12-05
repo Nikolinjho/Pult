@@ -1,4 +1,6 @@
 import type {
+  ActivityEntry,
+  ActivityFilter,
   JobStatus,
   MergeRequest,
   MergeRequestJob,
@@ -6,12 +8,6 @@ import type {
 } from "./contract.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-export const QUIET_JOB_STATUSES: readonly JobStatus[] = [
-  "manual",
-  "skipped",
-  "created",
-];
 
 export function parseStageList(text: string): string[] {
   return [
@@ -55,44 +51,102 @@ export function reportedFailedJobs(
   return { jobs: failed, onlyHiddenStages: true };
 }
 
-function jobRank(job: MergeRequestJob): number {
-  if (job.status === "failed") return job.allowFailure ? 1 : 0;
-  if (job.status === "running" || job.status === "pending") return 2;
-  return 3;
+export interface JobGroup {
+  name: string;
+  status: JobStatus;
+  allowedFailures: number;
+  jobs: MergeRequestJob[];
 }
 
-export interface JobPartition {
-  shown: MergeRequestJob[];
-  more: MergeRequestJob[];
+export interface PipelineStage {
+  name: string;
+  status: JobStatus;
+  hidden: boolean;
+  allowedFailures: number;
+  jobCount: number;
+  groups: JobGroup[];
 }
 
-export function partitionJobs(
+const GROUP_SUFFIX = /(?:[\s:]+(?:\[.*\]|\d+[\s:/\\]+\d+))+\s*$/;
+
+export function jobGroupName(name: string): string {
+  const base = name.replace(GROUP_SUFFIX, "").trim();
+  return base.length > 0 ? base : name;
+}
+
+export function aggregateJobStatus(
+  jobs: readonly Pick<MergeRequestJob, "status" | "allowFailure">[],
+): JobStatus {
+  const has = (status: JobStatus) => jobs.some((job) => job.status === status);
+  const every = (statuses: readonly JobStatus[]) =>
+    jobs.every((job) => statuses.includes(job.status));
+  if (jobs.some((job) => job.status === "failed" && !job.allowFailure))
+    return "failed";
+  if (has("running")) return "running";
+  if (has("pending")) return "pending";
+  if (has("created")) return "created";
+  if (every(["skipped"])) return "skipped";
+  if (every(["manual", "skipped"])) return "manual";
+  if (has("canceled")) return "canceled";
+  return "success";
+}
+
+function allowedFailures(jobs: readonly MergeRequestJob[]): number {
+  return jobs.filter((job) => job.status === "failed" && job.allowFailure)
+    .length;
+}
+
+const byName = new Intl.Collator(undefined, { numeric: true });
+
+export function groupPipelineJobs(
   jobs: readonly MergeRequestJob[],
   hiddenStages: readonly string[],
-): JobPartition {
-  const promoted = new Set(
-    reportedFailedJobs(jobs, hiddenStages).jobs.map((job) => job.id),
-  );
-  const shown: MergeRequestJob[] = [];
-  const more: MergeRequestJob[] = [];
-  for (const job of jobs) {
-    const quiet =
-      QUIET_JOB_STATUSES.includes(job.status) ||
-      isHiddenStage(job, hiddenStages);
-    if (quiet && !promoted.has(job.id)) more.push(job);
-    else shown.push(job);
+): PipelineStage[] {
+  const ordered = [...jobs].sort((left, right) => left.id - right.id);
+  const stages = new Map<string, Map<string, MergeRequestJob[]>>();
+  for (const job of ordered) {
+    const stage = stages.get(job.stage) ?? new Map<string, MergeRequestJob[]>();
+    stages.set(job.stage, stage);
+    const groupName = jobGroupName(job.name);
+    const group = stage.get(groupName) ?? [];
+    group.push(job);
+    stage.set(groupName, group);
   }
-  return {
-    shown: shown
-      .map((job, index) => ({ job, index }))
-      .sort(
-        (left, right) =>
-          jobRank(left.job) - jobRank(right.job) || left.index - right.index,
-      )
-      .map((entry) => entry.job),
-    more,
-  };
+  return [...stages].map(([name, groups]) => {
+    const stageJobs = [...groups.values()].flat();
+    return {
+      name,
+      status: aggregateJobStatus(stageJobs),
+      hidden: isHiddenStage({ stage: name }, hiddenStages),
+      allowedFailures: allowedFailures(stageJobs),
+      jobCount: stageJobs.length,
+      groups: [...groups].map(([groupName, groupJobs]) => ({
+        name: groupName,
+        status: aggregateJobStatus(groupJobs),
+        allowedFailures: allowedFailures(groupJobs),
+        jobs: [...groupJobs].sort((left, right) =>
+          byName.compare(left.name, right.name),
+        ),
+      })),
+    };
+  });
 }
+
+export function stageOpenByDefault(
+  stage: Pick<PipelineStage, "hidden" | "status">,
+): boolean {
+  return !stage.hidden || stage.status === "failed";
+}
+
+export function groupOpenByDefault(group: Pick<JobGroup, "status">): boolean {
+  return group.status === "failed";
+}
+
+export const QUIET_JOB_STATUSES: readonly JobStatus[] = [
+  "manual",
+  "skipped",
+  "created",
+];
 
 export function formatApprovals(approvals: {
   given: number;
@@ -147,4 +201,18 @@ export function isOlderThan(
 ): boolean {
   if (days <= 0) return false;
   return now - time(mergeRequest.updatedAt) > days * DAY_MS;
+}
+
+export function filterActivity<T extends Pick<ActivityEntry, "type">>(
+  entries: readonly T[],
+  filter: ActivityFilter,
+): T[] {
+  switch (filter) {
+    case "all":
+      return [...entries];
+    case "comments":
+      return entries.filter((entry) => entry.type === "comment");
+    case "history":
+      return entries.filter((entry) => entry.type === "event");
+  }
 }
