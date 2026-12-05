@@ -14,7 +14,9 @@ Merge request'ы приложений пользователя в Pult: дашб
 - `server/sync.ts` — синхронизация отношений `authored` (открытые и влитые за 7 дней), `review`, `assigned`, обогащение (пайплайн, конфликты, апрувы, нерешённые обсуждения), быстрое обновление запущенных пайплайнов. `onChange` — точка подключения для наблюдения (watch).
 - `server/scheduler.ts` — полная синхронизация раз в интервал (2/5/15 минут), запущенные пайплайны раз в 30 секунд, ручной запуск.
 - `server/service.ts` — операции, общие для RPC и CLI. `server/cli.ts` — `pult mr`. `server/watch-store.ts` — состояние наблюдения.
-- `ui/settings/*` — разделы Sources, Applications, Display в Settings → MR dashboard. `ui/panel/*` — панель навигации MR dashboard.
+- `server/agent-links.ts` — связь MR с тредом: самый свежий неархивный тред проекта приложения, чьё активное окружение на исходной ветке MR; отправка задачи агенту (старт, обсуждение, упавшее задание) или запуск треда; патч файла окружения через RPC `diff` плагина Git (`server/git-diff.ts`). Тексты задач — `server/agent-prompts.ts`. Команды `approve`, `retry`, `reply`, `resolve`, `linked-thread`, `ask` — `server/cli-actions.ts`.
+- `ui/settings/*` — разделы Sources, Applications, Display в Settings → MR dashboard.
+- `ui/panel/*` — панель навигации (вариант A): фильтр отношений, группы по приложениям (свёрнутые хранятся в UI-настройке `pluginPanels.collapsedGroups`), строка с чипами, панель деталей. `route.ts` — пути `mr/<key>`, `discussion/<id|first>/<key>`, `job/<id>/<key>`. `DiscussionView.tsx` — обсуждение в диффе окружения (`experimental_Diff` с `experimental_lineComments`), `JobLogView.tsx` — хвост лога задания.
 - `ui/row/*` — бейдж MR на строке треда (`experimental_threadRowMetadata`), сегмент над композером с переключателем Watch и строка во вкладке Info. MR ищется по ветке окружения треда в его приложении (`environmentMergeRequests`). Сервер подписан на `environment:changed` и сбрасывает строку окружения при смене ветки; данные идут из кэша на сервере Pult, машины не будятся.
 - `ui/dashboard-route.ts` — путь панели к MR: `mr/<key>`; `mergeRequestKeyFromSubPath` разбирает `subPath` панели.
 

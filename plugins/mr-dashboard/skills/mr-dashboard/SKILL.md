@@ -1,6 +1,6 @@
 ---
 name: mr-dashboard
-description: "List and inspect GitLab merge requests of the user's applications from the Pult CLI: pipelines, job logs, approvals, unresolved discussions; retry, approve, reply, watch; configure sources and applications."
+description: "List and inspect GitLab merge requests of the user's applications from the Pult CLI: pipelines, job logs, approvals, unresolved discussions; retry, approve, reply, resolve, watch; send a review comment or failed job to a thread's agent; configure sources and applications."
 ---
 
 # MR dashboard
@@ -44,6 +44,45 @@ Prints the merge request of a thread's branch, the one its row badge, composer
 segment and Info row show: the thread environment's branch matched against
 cached merge requests of its application, open ones first. Defaults to the
 thread running the command. `--json` adds `environmentId` and `watch`.
+
+## Acting on a merge request
+
+```sh
+pult mr approve <ref> [--json]
+pult mr retry <ref> <job-id-or-name> [--json]
+pult mr reply <ref> <discussion-id> --body-stdin [--json]   # or --body <text>
+pult mr resolve <ref> <discussion-id> [--reopen] [--json]
+pult mr linked-thread <ref> [--json]
+pult mr ask <ref> [--discussion <id> | --job <id-or-name>] [--thread <thread-id>] [--json]
+```
+
+- Discussion ids come from `pult mr show`. A retried job gets a new id; its
+  result prints it.
+- `linked-thread` prints the newest unarchived thread of the application's Pult
+  project whose environment is on the merge request's source branch, and the
+  project id. This is the thread the dashboard's Open thread and click-through
+  use.
+- `ask` sends a task to that thread's agent (or `--thread`): `--discussion`
+  sends the comment with its file, line and note link, `--job` a failure
+  excerpt of the job log (failed lines with context, at most 40 lines). With no
+  matching thread it starts one in the application's project, on its default
+  environment, with the checkout command for the source branch. Without
+  `--discussion` or `--job` it starts a thread that works on (or, for a review
+  request only, reviews) the merge request, and sends nothing when a thread is
+  already on the branch. A project path that is not a Pult project cannot start
+  a thread.
+
+## Dashboard
+
+The MR dashboard panel groups merge requests by application (Other for the
+rest) under the All / Mine / To review / Assigned filter. Collapsed groups are
+kept in the UI preference `pluginPanels.collapsedGroups` as
+`pult--mr-dashboard/<application-id>` or `pult--mr-dashboard/other`
+(`pult settings ui get pluginPanels.collapsedGroups`). A discussion click
+opens the linked thread environment's diff against the target branch at the
+comment's line, unless `pult mr display --open-comments source-site` is set,
+the discussion has no file position, or no thread is on the branch; then it
+opens the note on the site. A job click opens its log tail.
 
 ## Watching
 
