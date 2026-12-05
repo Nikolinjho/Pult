@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
 } from "react";
 import { isNonImeKey } from "../../lib/ime-keyboard";
@@ -157,6 +158,7 @@ export function TreeItem({
   expanded,
   onExpandedChange,
   onActivate,
+  onContextMenu,
   selected = false,
   title,
   className,
@@ -169,6 +171,7 @@ export function TreeItem({
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
   onActivate?: () => void;
+  onContextMenu?: (event: MouseEvent<HTMLDivElement>) => void;
   selected?: boolean;
   title?: string;
   className?: string;
@@ -228,6 +231,7 @@ export function TreeItem({
         data-tree-row=""
         title={title}
         onClick={interactive ? activate : undefined}
+        onContextMenu={onContextMenu}
         style={{ paddingLeft: treeRowPaddingLeft(level) }}
         className={cn(
           TREE_ROW_CLASS,

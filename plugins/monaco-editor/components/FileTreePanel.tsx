@@ -14,6 +14,7 @@ import {
   storeTreeHeight,
 } from "../lib/file-tree-height.js";
 import { ContextMenu, type ContextMenuState } from "./ContextMenu.js";
+import { TreeItem, TreeView } from "@/components/ui/tree-view";
 import { cn } from "@/lib/utils";
 import { isNonImeKey } from "@/lib/ime-keyboard";
 
@@ -29,8 +30,6 @@ export interface FileTreePanelProps {
   onClose: () => void;
 }
 
-const INDENT_PER_LEVEL_PX = 12;
-
 export function FileTreePanel({
   background,
   entries,
@@ -45,7 +44,6 @@ export function FileTreePanel({
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [menu, setMenu] = useState<ContextMenuState | null>(null);
-  const activeRowRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const [height, setHeight] = useState(readStoredTreeHeight);
   const heightRef = useRef(height);
@@ -128,7 +126,9 @@ export function FileTreePanel({
   }, [activePath]);
 
   useEffect(() => {
-    activeRowRef.current?.scrollIntoView({ block: "nearest" });
+    panelRef.current
+      ?.querySelector('[role="treeitem"][aria-selected="true"]')
+      ?.scrollIntoView({ block: "nearest" });
   }, [activePath, entries.length]);
 
   const effectiveExpanded = useMemo(() => {
@@ -209,16 +209,17 @@ export function FileTreePanel({
             {query.trim() === "" ? "No files" : `No files match “${query}”`}
           </Message>
         ) : (
-          <Rows
-            activePath={activePath}
-            activeRowRef={activeRowRef}
-            expanded={effectiveExpanded}
-            level={0}
+          <TreeView label="Files">
+            <Rows
+              activePath={activePath}
+              expanded={effectiveExpanded}
+              level={1}
             nodes={filtered.nodes}
-            onContextMenu={openMenu}
-            onOpenFile={onOpenFile}
-            onToggle={toggle}
-          />
+              onContextMenu={openMenu}
+              onOpenFile={onOpenFile}
+              onToggle={toggle}
+            />
+          </TreeView>
         )}
         {truncated && error === null ? (
           <Message>
@@ -312,7 +313,6 @@ const KEYBOARD_RESIZE_STEP_PX = 24;
 
 function Rows({
   activePath,
-  activeRowRef,
   expanded,
   level,
   nodes,
@@ -321,7 +321,6 @@ function Rows({
   onToggle,
 }: {
   activePath: string;
-  activeRowRef: React.RefObject<HTMLButtonElement | null>;
   expanded: ReadonlySet<string>;
   level: number;
   nodes: readonly TreeNode[];
@@ -336,66 +335,40 @@ function Rows({
         const isOpen = isDirectory && expanded.has(node.path);
         const isActive = !isDirectory && node.path === activePath;
         return (
-          <div key={node.path}>
-            <button
-              type="button"
-              ref={isActive ? activeRowRef : undefined}
-              onClick={() =>
-                isDirectory ? onToggle(node.path) : onOpenFile(node.path)
-              }
-              onContextMenu={(event) => onContextMenu(event, node)}
-              title={node.path}
-              aria-expanded={isDirectory ? isOpen : undefined}
-              aria-current={isActive ? "true" : undefined}
-              style={{ paddingLeft: 8 + level * INDENT_PER_LEVEL_PX }}
-              className={cn(
-                "flex h-6 w-full cursor-pointer items-center gap-1 pr-2 text-left text-sm",
-                "hover:bg-state-hover",
-                isActive
-                  ? "bg-state-hover font-medium text-file-accent"
-                  : "text-foreground",
-              )}
-            >
-              <span className="flex size-3 shrink-0 items-center justify-center text-subtle-foreground">
-                {isDirectory ? <Chevron isOpen={isOpen} /> : null}
-              </span>
-              <span className="truncate">{node.name}</span>
-            </button>
-            {isDirectory && isOpen ? (
-              <Rows
-                activePath={activePath}
-                activeRowRef={activeRowRef}
-                expanded={expanded}
-                level={level + 1}
-                nodes={node.children}
-                onContextMenu={onContextMenu}
-                onOpenFile={onOpenFile}
-                onToggle={onToggle}
-              />
-            ) : null}
-          </div>
+          <TreeItem
+            key={node.path}
+            id={node.path}
+            level={level}
+            label={node.name}
+            title={node.path}
+            expanded={isDirectory ? isOpen : undefined}
+            onExpandedChange={() => onToggle(node.path)}
+            onActivate={() => onOpenFile(node.path)}
+            onContextMenu={(event) => onContextMenu(event, node)}
+            selected={isActive}
+            className={cn(
+              "h-6 rounded-none text-sm",
+              isActive ? "font-medium text-file-accent" : "text-foreground",
+            )}
+            group={
+              isDirectory ? (
+                <Rows
+                  activePath={activePath}
+                  expanded={expanded}
+                  level={level + 1}
+                  nodes={node.children}
+                  onContextMenu={onContextMenu}
+                  onOpenFile={onOpenFile}
+                  onToggle={onToggle}
+                />
+              ) : undefined
+            }
+          >
+            <span className="truncate">{node.name}</span>
+          </TreeItem>
         );
       })}
     </>
-  );
-}
-
-function Chevron({ isOpen }: { isOpen: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      className={cn("size-3 transition-transform", isOpen && "rotate-90")}
-      aria-hidden
-    >
-      <path
-        d="M9 6l6 6-6 6"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }
 
