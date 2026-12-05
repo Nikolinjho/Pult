@@ -484,6 +484,21 @@ export function buildSettingsSearchItems(
           });
         }
       }
+      if (section.id === "appearance") {
+        for (const custom of args.customSections ?? []) {
+          if (custom.experimental_page !== "appearance") continue;
+          dynamicSettings.push({
+            title: custom.title ?? custom.id.replace(/[-_]/gu, " "),
+            anchor: custom.id,
+            keywords: [
+              custom.description ?? "",
+              custom.pluginId,
+              "sidebar",
+              "thread list",
+            ],
+          });
+        }
+      }
       if (section.id === "files") {
         const viewers = new Map<string, string[]>();
         for (const opener of args.openers ?? []) {

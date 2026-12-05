@@ -610,8 +610,16 @@ function TestThreadStatusGlyph({
  */
 function TestThreadRowMetadata({
   thread,
+  experimental_slots: filter,
 }: ExperimentalThreadRowMetadataLineProps) {
-  return <span data-thread-row-metadata={thread.id} />;
+  return (
+    <span
+      data-thread-row-metadata={thread.id}
+      data-thread-row-metadata-slots={
+        filter === undefined ? undefined : JSON.stringify(filter)
+      }
+    />
+  );
 }
 
 function SlotLifecycleGuard({

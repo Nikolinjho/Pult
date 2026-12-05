@@ -1,6 +1,7 @@
 import { memo, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type {
   ExperimentalThreadRowMetadataLineProps,
+  ExperimentalThreadRowMetadataSlotFilter,
   PluginSidebarThread,
 } from "@pult/plugin-sdk";
 import { PluginSlotMount } from "@/components/plugin/PluginSlotMount";
@@ -8,6 +9,8 @@ import { compareGroupedPlacement } from "@/lib/grouped-placement";
 import {
   collectedStore,
   slotKey,
+  slotMatchesFilter,
+  useRegisterLineFilter,
   useRegisterLineThread,
 } from "@/lib/thread-row-metadata-store";
 import {
@@ -42,12 +45,15 @@ function recordItemContent(container: HTMLElement): void {
 function MountedThreadRowMetadata({
   thread,
   slots,
+  filter,
 }: {
   thread: PluginSidebarThread;
   slots: readonly PluginThreadRowMetadataSlot[];
+  filter: ExperimentalThreadRowMetadataSlotFilter | undefined;
 }) {
   const anchor = useRef<HTMLSpanElement>(null);
   useRegisterLineThread(thread);
+  useRegisterLineFilter(filter);
   const collected = useSyncExternalStore(
     collectedStore.subscribe,
     collectedStore.getSnapshot,
@@ -91,13 +97,17 @@ function MountedThreadRowMetadata({
 
 export const ThreadRowMetadata = memo(function ThreadRowMetadata({
   thread,
+  experimental_slots: filter,
 }: ExperimentalThreadRowMetadataLineProps) {
-  const threadRowMetadata = usePluginSlotKind("threadRowMetadata");
+  const threadRowMetadata = usePluginSlotKind("threadRowMetadata").filter(
+    (slot) => slotMatchesFilter(slot, filter),
+  );
   if (threadRowMetadata.length === 0) return null;
   return (
     <MountedThreadRowMetadata
       thread={thread}
       slots={sortThreadRowMetadata(threadRowMetadata)}
+      filter={filter}
     />
   );
 });

@@ -6,7 +6,8 @@ description: "Inspect or change the sidebar thread list's layout preferences: or
 # Thread list preferences
 
 The Thread list plugin owns the sidebar's layout state. Read it with
-`pult thread-list prefs list --json`; keys are `showProviderIcons`, `showRowMetadata`, `showEmptyProjects`, `threadLifecycles`, `organizationMode`,
+`pult thread-list prefs list --json`; keys are `showProviderIcons`, `showRowMetadata`, `showRowBranch`,
+`showRowUpdatedAt`, `showRowDiffStats`, `rowMetadataPlacement`, `showEmptyProjects`, `threadLifecycles`, `organizationMode`,
 `environmentGrouping`, `groupByReadStatus`, `chronologicalSort`, `sortDirection`, `sectionOrder`,
 `manualSectionOrder`, `machineSectionOrder`, `hiddenGroups` (including the
 built-in `threads` group), `rowActions`,
@@ -99,6 +100,23 @@ Organize → Rows → Metadata adds a line under each thread's title where plugi
 draw metadata, such as GitHub PR Status's pull request number. Rows grow to
 two lines only when a plugin shows something for them. `showRowMetadata` defaults to `false`; use
 `pult thread-list prefs set showRowMetadata true` to turn it on.
+
+Settings → Appearance → Interface → Thread rows (shown while this plugin draws
+the sidebar) toggles every row field with a live preview: Provider icon
+(`showProviderIcons`), Branch (`showRowBranch`, the environment's git branch),
+Updated time (`showRowUpdatedAt`, such as `5m` or `2d`), Diff size
+(`showRowDiffStats`, the Git plugin's lines added and removed in the thread's
+workspace), and Pull request (`showRowMetadata`, GitHub PR Status and other
+plugins' row items except the Git plugin's diff size). All default to off
+except Provider icon, so the row looks as before until you turn one on.
+Metadata position (`rowMetadataPlacement`) is `below` (default, a second line
+under the title) or `inline` (at the right of the title, keeping one line):
+
+```sh
+pult thread-list prefs set showRowBranch true
+pult thread-list prefs set showRowDiffStats true
+pult thread-list prefs set rowMetadataPlacement inline
+```
 
 Organize → Groups → By read status lists threads that show the unread dot above
 the rest, keeping the selected sort within each group. `groupByReadStatus`

@@ -7,6 +7,7 @@ See each thread's git status where you work: the Diff tab, the changed-files seg
 - Line comments in the Diff tab. Hover a line and press `+`, drag `+` across lines, or tap a line number on a phone, then write a comment. Comments stay on their lines while you review and survive tab switches and reloads on that device. The bar under the diff counts them: Send to thread posts them as one message, queued if the agent is working, and Send to new thread opens a new thread in the same environment with them as the prompt.
 - A changed-files segment above the composer with a merge-base picker.
 - Branch, merge base, ahead/behind status, commits and uncommitted files in the Info tab.
+- Lines added and removed (`+42 -7`) on sidebar thread rows when Diff size is on in Settings → Appearance → Interface → Thread rows.
 - Live updates: views refresh after the environment's files or refs change, at most once a second, and only rows someone is watching are re-read.
 
 ## How it works

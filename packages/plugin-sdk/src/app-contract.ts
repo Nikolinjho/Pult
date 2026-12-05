@@ -959,8 +959,14 @@ export interface PluginHomepageSectionRegistration {
 }
 
 export interface PluginSettingsSectionRegistration {
-  /** Render on Mobile settings instead of the plugin configuration page. */
-  experimental_page?: "mobile";
+  /**
+   * Render on a Pult settings page instead of the plugin configuration page:
+   * "mobile" on Settings → iPhone while the plugin owns the selected access
+   * provider; "appearance" in Settings → Appearance → Interface, under the
+   * Sidebar thread list choice, while the plugin draws the sidebar's thread
+   * list. Experimental: see docs/api_to_audit.md.
+   */
+  experimental_page?: "mobile" | "appearance";
   /** Unique within the plugin; letters, digits, `-`, `_`. */
   id: string;
   /** Optional host-rendered section heading. */
@@ -2010,9 +2016,26 @@ export interface ExperimentalThreadRowMetadataRegistration<Data = undefined> {
   component: ComponentType<ExperimentalThreadRowMetadataProps<Data>>;
 }
 
+/**
+ * Which `experimental_threadRowMetadata` registrations one line draws, named
+ * by `<pluginId>/<id>`: only the listed ones (`include`) or every one but the
+ * listed ones (`exclude`). Keys that match no registration are ignored.
+ */
+export type ExperimentalThreadRowMetadataSlotFilter =
+  | { include: readonly string[] }
+  | { exclude: readonly string[] };
+
 /** Props for {@link PluginSdkApp.experimental_ThreadRowMetadata}. */
 export interface ExperimentalThreadRowMetadataLineProps {
   thread: PluginSidebarThread;
+  /**
+   * Draw only some registrations on this line; omitted, the line draws every
+   * registration. A registration that no mounted line draws runs no
+   * `useData`, so a filtered-out item loads nothing. Pult's sidebar uses it
+   * to toggle the Git plugin's diff size apart from other metadata.
+   * Experimental: see docs/api_to_audit.md.
+   */
+  experimental_slots?: ExperimentalThreadRowMetadataSlotFilter;
 }
 
 /**

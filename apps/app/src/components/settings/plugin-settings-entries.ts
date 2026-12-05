@@ -12,6 +12,7 @@ export interface PluginSettingsCandidate {
 
 interface PluginSettingsSectionOwner {
   pluginId: string;
+  experimental_page?: string;
 }
 
 export interface PluginSettingsEntry {
@@ -30,7 +31,9 @@ export function buildPluginSettingsEntries(
   args: BuildPluginSettingsEntriesArgs,
 ): readonly PluginSettingsEntry[] {
   const pluginsWithCustomSettings = new Set(
-    args.settingsSections.map((section) => section.pluginId),
+    args.settingsSections
+      .filter((section) => section.experimental_page !== "appearance")
+      .map((section) => section.pluginId),
   );
   return args.installedPlugins
     .filter(
