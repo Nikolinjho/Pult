@@ -57,6 +57,7 @@ import {
 const threadRequests = vi.hoisted(() => ({
   requestArchive: vi.fn(async (_threadIds: readonly string[]) => {}),
   requestDelete: vi.fn(async (_threadIds: readonly string[]) => {}),
+  requestHandoff: vi.fn(async (_threadId: string) => {}),
 }));
 const sdkThreads = vi.hoisted(() => ({
   pin: vi.fn(),

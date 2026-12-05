@@ -196,6 +196,24 @@ const coreThreadActions = definePluginApp((app) => {
     },
   });
   app.slots.experimental_threadAction({
+    id: "handoff",
+    group: GROUPS.open,
+    order: 25,
+    title: "Continue in another agent",
+    icon: "ArrowTurnForward",
+    item: ({ thread, threadRequests }) =>
+      thread.archivedAt !== null || thread.isHidden
+        ? null
+        : {
+            label: "Continue in another agent…",
+            icon: "ArrowTurnForward",
+            run: () =>
+              afterMenuCloses(
+                () => void threadRequests.requestHandoff(thread.id),
+              ),
+          },
+  });
+  app.slots.experimental_threadAction({
     id: "copyLink",
     group: GROUPS.open,
     order: 20,

@@ -65,6 +65,7 @@ import {
   ThreadPromptContextBanner,
   type ThreadPromptParentThreadSection,
   type ThreadPromptChildThreadsSection,
+  type ThreadPromptContinuationSection,
 } from "@/components/promptbox/banner/ThreadPromptContextBanner";
 import { ThreadTodoCard } from "@/components/promptbox/banner/ThreadTodoCard";
 import { ThreadPromptModeCard } from "@/components/promptbox/banner/ThreadPromptModeCard";
@@ -222,6 +223,7 @@ interface ThreadDetailPromptAreaProps {
   activeWorkflows: TimelineWorkflowWorkRow[];
   activeBackgroundCommands: TimelineWorkflowWorkRow[];
   parentThreadSection: ThreadPromptParentThreadSection | null;
+  continuationSection: ThreadPromptContinuationSection | null;
   childThreadsSection: ThreadPromptChildThreadsSection | null;
   contextEnvironmentId: string | null;
   sendMessage: SendMessageMutationLike;
@@ -512,6 +514,7 @@ export function ThreadDetailPromptArea({
   activeWorkflows,
   activeBackgroundCommands,
   parentThreadSection,
+  continuationSection,
   childThreadsSection,
   contextEnvironmentId,
   sendMessage,
@@ -2299,6 +2302,7 @@ export function ThreadDetailPromptArea({
           }}
           core={{
             parentThread: parentThreadSection,
+            continuation: continuationSection,
           }}
           expandedSegment={expandedBannerSegment}
           onToggleSegment={handleToggleBannerSegment}
@@ -2378,6 +2382,7 @@ export function ThreadDetailPromptArea({
       isBackgroundCommandsExpanded,
       modelFallback,
       parentThreadSection,
+      continuationSection,
       childThreadsSection,
       pendingTodos,
       displayedProcessingQueuedMessage,

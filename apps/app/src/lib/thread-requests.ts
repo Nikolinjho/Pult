@@ -19,6 +19,7 @@ export function bindThreadRequests(
   return {
     requestArchive: async (threadIds) => requests().requestArchive(threadIds),
     requestDelete: async (threadIds) => requests().requestDelete(threadIds),
+    requestHandoff: async (threadId) => requests().requestHandoff(threadId),
   };
 }
 

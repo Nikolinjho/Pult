@@ -3649,6 +3649,13 @@ export type ExperimentalMessageActionSurface = "thread-view" | "embedded-chat";
 export interface ExperimentalThreadRequests {
   requestArchive(threadIds: readonly string[]): Promise<void>;
   requestDelete(threadIds: readonly string[]): Promise<void>;
+  /**
+   * Pult's Continue in another agent dialog for one thread: pick a provider
+   * and model, keep the source environment or start a fresh worktree, then
+   * create the thread with `pult.sdk.threads.experimental_handoff` and open
+   * it. Resolves when the dialog closes, whether or not a thread was created.
+   */
+  requestHandoff(threadId: string): Promise<void>;
 }
 
 /**

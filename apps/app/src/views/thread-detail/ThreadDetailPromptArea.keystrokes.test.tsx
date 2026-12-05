@@ -145,6 +145,7 @@ function buildPromptArea({
         sessionOptions={null}
         modelFallback={null}
         parentThreadSection={null}
+        continuationSection={null}
         pendingInteractions={pendingInteractions}
         queuedMessageCount={0}
         pendingTodos={null}

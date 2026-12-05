@@ -82,7 +82,7 @@ import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 export interface ThreadPromptParentThreadSection {
   parentThreadTitle: string;
   href: string;
-  relationship: "parent" | "fork";
+  relationship: "parent" | "fork" | "handoff";
 }
 
 interface ThreadPromptChildThreadItem {
@@ -125,8 +125,16 @@ export function isThreadDisplayStatusBannerActive(
   return THREAD_BANNER_ACTIVE_CHILD_RUNTIME_STATUSES.has(status);
 }
 
+export interface ThreadPromptContinuationSection {
+  threadTitle: string;
+  providerName: string;
+  href: string;
+  count: number;
+}
+
 export interface CoreThreadContext {
   parentThread: ThreadPromptParentThreadSection | null;
+  continuation: ThreadPromptContinuationSection | null;
 }
 
 interface ThreadPromptContextBannerProps {
@@ -167,6 +175,10 @@ const SECTION_IDS = {
     toggle: "thread-prompt-banner-parent-thread-toggle",
     body: "thread-prompt-banner-parent-thread-body",
   },
+  continuation: {
+    toggle: "thread-prompt-banner-continuation-toggle",
+    body: "thread-prompt-banner-continuation-body",
+  },
   childThreads: {
     toggle: "thread-prompt-banner-child-threads-toggle",
     body: "thread-prompt-banner-child-threads-body",
@@ -191,6 +203,11 @@ const PARENT_SECTION_COPY: Record<
     bodyLead: "This thread was forked from ",
     ariaPrefix: "Forked from",
   },
+  handoff: {
+    verb: "Continued from",
+    bodyLead: "This thread continues the work of ",
+    ariaPrefix: "Continued from",
+  },
 };
 
 const PARENT_SECTION_ICON: Record<
@@ -199,6 +216,7 @@ const PARENT_SECTION_ICON: Record<
 > = {
   parent: "UserRound",
   fork: "Fork",
+  handoff: "ArrowTurnForward",
 };
 
 function useParentSectionAriaLabel(
@@ -310,6 +328,125 @@ function ParentThreadSectionBody({
           />
         </NavLink>
         .
+      </div>
+    </AnimatedDisclosureBody>
+  );
+}
+
+function continuationVerb(section: ThreadPromptContinuationSection): string {
+  return `Continued in ${section.providerName}`;
+}
+
+function useContinuationAriaLabel(
+  section: ThreadPromptContinuationSection,
+): string {
+  const threadTitle = useThreadTitleDisplayText(section.threadTitle);
+  return `${continuationVerb(section)}: ${threadTitle}`;
+}
+
+function ContinuationLink({
+  section,
+}: {
+  section: ThreadPromptContinuationSection;
+}) {
+  return (
+    <NavLink to={section.href}>
+      <ThreadTitle
+        title={section.threadTitle}
+        className={PARENT_THREAD_TITLE_CLASS}
+        inline
+      />
+    </NavLink>
+  );
+}
+
+function ContinuationInlineSegment({
+  section,
+}: {
+  section: ThreadPromptContinuationSection;
+}) {
+  const ariaLabel = useContinuationAriaLabel(section);
+  return (
+    <div
+      className={cn(
+        "flex min-w-0 items-center gap-1.5 text-xs",
+        CONTEXT_CARD_SEGMENT_CLASS,
+      )}
+      title={ariaLabel}
+    >
+      <Icon
+        name="ArrowTurnForward"
+        className="size-3.5 shrink-0"
+        aria-hidden="true"
+      />
+      <span className="min-w-0 truncate">
+        {continuationVerb(section)} <ContinuationLink section={section} />
+      </span>
+    </div>
+  );
+}
+
+function ContinuationSectionToggle({
+  section,
+  buttonRef,
+  isExpanded,
+  onToggle,
+}: {
+  section: ThreadPromptContinuationSection;
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  isExpanded: boolean;
+  onToggle: () => void;
+}) {
+  const ariaLabel = useContinuationAriaLabel(section);
+  return (
+    <SectionToggleButton
+      buttonRef={buttonRef}
+      fillRow={false}
+      id={SECTION_IDS.continuation.toggle}
+      controlsId={SECTION_IDS.continuation.body}
+      ariaLabel={ariaLabel}
+      icon={
+        <Icon
+          name="ArrowTurnForward"
+          className="size-3.5 shrink-0"
+          aria-hidden="true"
+        />
+      }
+      label={null}
+      isExpanded={isExpanded}
+      onToggle={onToggle}
+    />
+  );
+}
+
+function ContinuationSectionBody({
+  section,
+  isExpanded,
+  collapseRef,
+  onCollapse,
+}: {
+  section: ThreadPromptContinuationSection;
+  isExpanded: boolean;
+  collapseRef: RefObject<HTMLButtonElement | null>;
+  onCollapse: () => void;
+}) {
+  const others = section.count - 1;
+  return (
+    <AnimatedDisclosureBody
+      collapsedBorder="reserve"
+      id={SECTION_IDS.continuation.body}
+      labelledBy={SECTION_IDS.continuation.toggle}
+      isExpanded={isExpanded}
+      collapseLabel="Collapse continuation"
+      collapseRef={collapseRef}
+      onCollapse={onCollapse}
+    >
+      <div className="px-3 pb-2 pt-1.5 text-xs leading-relaxed text-muted-foreground">
+        This thread continues in {section.providerName} as{" "}
+        <ContinuationLink section={section} />
+        {others > 0
+          ? `, the latest of ${section.count} continuations.`
+          : "."}
       </div>
     </AnimatedDisclosureBody>
   );
@@ -883,6 +1020,7 @@ type DisclosureFocusHandoff = ReturnType<typeof useDisclosureFocusHandoff>;
 
 interface CoreThreadContextValue extends CoreThreadContext {
   parentFocus: DisclosureFocusHandoff;
+  continuationFocus: DisclosureFocusHandoff;
 }
 
 const CoreThreadContextContext = createContext<CoreThreadContextValue | null>(
@@ -931,6 +1069,40 @@ function ParentThreadDetails({
   );
 }
 
+function ContinuationSummary({
+  segments,
+  isExpanded,
+}: ExperimentalThreadContextSegmentProps) {
+  const { continuation, continuationFocus } = useCoreThreadContext();
+  if (continuation === null) return null;
+  return segments.length === 1 ? (
+    <ContinuationInlineSegment section={continuation} />
+  ) : (
+    <ContinuationSectionToggle
+      section={continuation}
+      buttonRef={continuationFocus.triggerRef}
+      isExpanded={isExpanded}
+      onToggle={continuationFocus.onTriggerClick}
+    />
+  );
+}
+
+function ContinuationDetails({
+  segments,
+  isExpanded,
+}: ExperimentalThreadContextSegmentProps) {
+  const { continuation, continuationFocus } = useCoreThreadContext();
+  if (continuation === null || segments.length === 1) return null;
+  return (
+    <ContinuationSectionBody
+      section={continuation}
+      isExpanded={isExpanded}
+      collapseRef={continuationFocus.collapseRef}
+      onCollapse={continuationFocus.onCollapseClick}
+    />
+  );
+}
+
 export function ThreadChildThreadsBanner({
   childThreads,
   isExpanded,
@@ -970,6 +1142,19 @@ const coreThreadContextSegments: readonly CoreThreadContextSegment[] =
           return parentThread !== null && kind === "banner";
         },
       });
+      app.slots.experimental_threadContextSegment({
+        id: "continuation",
+        title: "Continued in another agent",
+        group: SEGMENT_GROUPS.thread,
+        order: 15,
+        summary: ContinuationSummary,
+        details: ContinuationDetails,
+        useVisible: () => {
+          const { continuation } = useCoreThreadContext();
+          const kind = useThreadContextKind();
+          return continuation !== null && kind === "banner";
+        },
+      });
     }),
     "threadContextSegments",
   );
@@ -988,6 +1173,7 @@ const PARENT_THREAD_ENTRY: ThreadContextSegmentEntry = {
   slot: PARENT_THREAD_SLOT,
 };
 const PARENT_THREAD_KEY = threadContextSegmentKey(PARENT_THREAD_SLOT);
+const CONTINUATION_KEY = threadContextSegmentKey(coreSlot("continuation"));
 const STATUS_KEY = `${CORE_PLUGIN_ID}/status`;
 const READ_ONLY_SEGMENTS = [
   { key: PARENT_THREAD_KEY, pluginId: CORE_PLUGIN_ID },
@@ -1172,7 +1358,15 @@ export function ThreadPromptContextBanner({
     expandedSegment === PARENT_THREAD_KEY,
     () => onToggleSegment(PARENT_THREAD_KEY),
   );
-  const context: CoreThreadContextValue = { ...core, parentFocus };
+  const continuationFocus = useDisclosureFocusHandoff(
+    expandedSegment === CONTINUATION_KEY,
+    () => onToggleSegment(CONTINUATION_KEY),
+  );
+  const context: CoreThreadContextValue = {
+    ...core,
+    parentFocus,
+    continuationFocus,
+  };
   if (isReadOnly) {
     const environmentGoneCopy = environmentGoneSection
       ? ENVIRONMENT_GONE_STATUS_COPY[environmentGoneSection.status]

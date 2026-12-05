@@ -22,7 +22,8 @@ export function useParentThreadSection(
     const relatedThreadId =
       threadOriginKind !== null ? threadSourceThreadId : thread.parentThreadId;
     if (!enabled || !relatedThreadId) return null;
-    const relationship = threadOriginKind === "fork" ? "fork" : "parent";
+    const relationship =
+      threadOriginKind === null ? "parent" : threadOriginKind;
     const relatedThread =
       relationship === "parent" ? parentThread : sourceThread;
     const href = getThreadRoutePath({
