@@ -568,6 +568,7 @@ export function useThreadHeaderActionEntries(
 
 export function useThreadBulkActionEntries(
   threads: readonly PluginThreadActionTarget[],
+  options?: PluginThreadActionsOptions,
 ): readonly PluginThreadActionEntry[] {
   const registry = useSyncExternalStore(subscribe, getSnapshot);
   const surfaceVisible = useContext(ThreadActionSurfaceVisibleContext);
@@ -581,10 +582,14 @@ export function useThreadBulkActionEntries(
       for (const release of releases) release();
     };
   }, [surfaceVisible, threadIdsKey]);
+  const [single] = threads;
+  if (single === undefined) return [];
   return evaluateThreadActions(
     registry,
-    { kind: "bulk", threads },
-    undefined,
+    threads.length === 1
+      ? { kind: "thread", thread: single }
+      : { kind: "bulk", threads },
+    options,
     "menu",
   );
 }

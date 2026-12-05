@@ -179,6 +179,7 @@ describe("sidebar header controls", () => {
       screen.getAllByRole("menuitem").map((item) => item.textContent),
     ).toEqual([
       "New section",
+      "Select threads",
       "Organize",
       "Sort by",
       "Filter",

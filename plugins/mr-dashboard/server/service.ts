@@ -11,6 +11,9 @@ import {
   type DisplaySettings,
   type EnvironmentMergeRequest,
   type JobTrace,
+  type JobVariable,
+  type PipelineAction,
+  type PipelineSummary,
   type MergeRequest,
   type MergeRequestActivity,
   type MergeRequestDetail,
@@ -35,6 +38,7 @@ import {
 } from "./applications.js";
 import {
   filterActivity,
+  runConfirmation,
   sortMergeRequests,
   summarizeNeedsMe,
 } from "../merge-request-view.js";
@@ -43,7 +47,12 @@ import type { MergeRequestCache } from "./cache.js";
 import type { Config, ConfigStore } from "./config-store.js";
 import type { CredentialStore } from "./credentials.js";
 import {
+  actOnPipeline,
   approveMergeRequest,
+  cancelJob,
+  createDiffDiscussion,
+  createMergeRequestPipeline,
+  playJob,
   authorOf,
   createdAtOf,
   descriptionOf,
@@ -295,10 +304,27 @@ export function createService(options: ServiceOptions) {
     });
   }
 
+  async function headPipelineId(
+    session: SourceSession,
+    projectPath: string,
+    iid: number,
+  ): Promise<number> {
+    const single = await fetchSingleMergeRequest(
+      session.client,
+      projectPath,
+      iid,
+    );
+    return (
+      single.enrichment.pipeline?.id ??
+      notFound(`${projectPath}!${iid} has no pipeline.`)
+    );
+  }
+
   return {
     applications,
     findSource,
     shownMergeRequests,
+    session: sessionFor,
 
     async settingsView(): Promise<SettingsView> {
       const config = await options.config.read();
@@ -671,6 +697,117 @@ export function createService(options: ServiceOptions) {
         const job = await retryJob(session.client, projectPath, jobId);
         refreshQuietly(key);
         return job;
+      } catch (error) {
+        return refuseFromError(error);
+      }
+    },
+
+    async playJob(input: {
+      key: string;
+      jobId: number;
+      variables: readonly JobVariable[];
+      confirm: boolean;
+    }): Promise<MergeRequestJob> {
+      const { session, projectPath, iid } = await sessionFor(input.key);
+      try {
+        if (!input.confirm) {
+          const job = await fetchJob(session.client, projectPath, input.jobId);
+          const branch =
+            (await lookupMergeRequest(input.key))?.sourceBranch ??
+            (await fetchSingleMergeRequest(session.client, projectPath, iid))
+              .item.source_branch;
+          const confirmation = runConfirmation(
+            job,
+            branch,
+            (await options.config.read()).display.confirmStages,
+          );
+          if (confirmation !== null)
+            throw new experimental_PluginRpcRefusal({
+              code: "conflict",
+              message: `${job.name} runs in the ${job.stage} stage: it deploys ${confirmation.branch} to ${confirmation.environment}. Confirm the run to start it.`,
+            });
+        }
+        const job = await playJob(
+          session.client,
+          projectPath,
+          input.jobId,
+          input.variables,
+        );
+        refreshQuietly(input.key);
+        return job;
+      } catch (error) {
+        return refuseFromError(error);
+      }
+    },
+
+    async cancelJob(key: string, jobId: number): Promise<MergeRequestJob> {
+      const { session, projectPath } = await sessionFor(key);
+      try {
+        const job = await cancelJob(session.client, projectPath, jobId);
+        refreshQuietly(key);
+        return job;
+      } catch (error) {
+        return refuseFromError(error);
+      }
+    },
+
+    async pipelineAction(
+      key: string,
+      action: PipelineAction,
+    ): Promise<PipelineSummary> {
+      const { session, projectPath, iid } = await sessionFor(key);
+      try {
+        const pipeline =
+          action === "run"
+            ? await createMergeRequestPipeline(session.client, projectPath, iid)
+            : await actOnPipeline(
+                session.client,
+                projectPath,
+                await headPipelineId(session, projectPath, iid),
+                action,
+              );
+        refreshQuietly(key);
+        return pipeline;
+      } catch (error) {
+        return refuseFromError(error);
+      }
+    },
+
+    async commentOnLine(input: {
+      key: string;
+      path: string;
+      oldPath: string;
+      side: "old" | "new";
+      line: number;
+      body: string;
+    }): Promise<{ discussionId: string; noteWebUrl: string }> {
+      const { session, projectPath, iid } = await sessionFor(input.key);
+      try {
+        const single = await fetchSingleMergeRequest(
+          session.client,
+          projectPath,
+          iid,
+        );
+        if (single.refs === null)
+          invalid("GitLab did not return the merge request's diff commits.");
+        const created = await createDiffDiscussion(
+          session.client,
+          projectPath,
+          iid,
+          input.body,
+          {
+            refs: single.refs,
+            oldPath: input.oldPath,
+            newPath: input.path,
+            side: input.side,
+            line: input.line,
+          },
+        );
+        refreshQuietly(input.key);
+        return {
+          discussionId: created.discussionId,
+          noteWebUrl: `${single.item.web_url}#note_${created.noteId}`,
+        };
       } catch (error) {
         return refuseFromError(error);
       }

@@ -3,9 +3,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { experimental_BbHttpError } from "@pult/plugin-sdk";
-import { createFakePluginHost } from "@pult/plugin-sdk/testing";
+import {
+  createFakePluginHost,
+  makeThreadResponse,
+} from "@pult/plugin-sdk/testing";
 import type {
   Dashboard,
+  GuideState,
+  MergeRequestChanges,
+  ViewedProgress,
   EnvironmentMergeRequest,
   SettingsView,
   SyncResult,
@@ -46,6 +52,25 @@ beforeEach(async () => {
         title: "Payment: retry failed charges",
         author: "dev-a",
         sourceBranch: "feat/payment-retry",
+        headSha: "aaa111",
+        diffs: [
+          {
+            oldPath: "src/payment/retry.ts",
+            newPath: "src/payment/retry.ts",
+            diff: "@@ -10,3 +10,4 @@ export function retry() {\n   const limit = 3;\n-  return run(limit);\n+  const delay = backoff(limit);\n+  return run(limit, delay);\n }\n@@ -40,2 +41,2 @@\n-old tail\n+new tail\n",
+          },
+          {
+            oldPath: "src/payment/backoff.ts",
+            newPath: "src/payment/backoff.ts",
+            newFile: true,
+            diff: "@@ -0,0 +1,3 @@\n+export function backoff(limit: number) {\n+  return limit * 100;\n+}\n",
+          },
+          {
+            oldPath: "src/payment/retry.test.ts",
+            newPath: "src/payment/retry.test.ts",
+            diff: "@@ -1,2 +1,3 @@\n import { retry } from './retry';\n+it('waits between attempts', () => {});\n",
+          },
+        ],
         pipeline: { id: 900, status: "failed" },
         approvalsRequired: 2,
         approvedBy: ["dev-b"],
@@ -753,9 +778,27 @@ describe("CLI pult mr", () => {
 
   it("jobs группирует задания по стадиям, параллельные — в одну строку, скрытые стадии свёрнуты", async () => {
     gitlab.state.jobs[900]!.push(
-      { id: 7003, name: "e2e 1/2", stage: "test", status: "success", duration: 30 },
-      { id: 7004, name: "e2e 2/2", stage: "test", status: "success", duration: 31 },
-      { id: 7005, name: "deploy:review", stage: "deploy", status: "manual", duration: null },
+      {
+        id: 7003,
+        name: "e2e 1/2",
+        stage: "test",
+        status: "success",
+        duration: 30,
+      },
+      {
+        id: 7004,
+        name: "e2e 2/2",
+        stage: "test",
+        status: "success",
+        duration: 31,
+      },
+      {
+        id: 7005,
+        name: "deploy:review",
+        stage: "deploy",
+        status: "manual",
+        duration: null,
+      },
     );
     const { harness, call } = await setup();
     await addTokenSource(call);
@@ -777,10 +820,15 @@ describe("CLI pult mr", () => {
     expect(all.stdout).toContain("    7004\te2e 2/2\tsuccess\t31s");
     expect(all.stdout).toContain("  7005\tdeploy:review\tmanual");
     const json = JSON.parse(
-      (
-        await harness.behavior.runCli(["jobs", "shop/storefront!482", "--json"])
-      ).stdout,
-    ) as { stages: { name: string; hidden: boolean; groups: { name: string; jobs: unknown[] }[] }[] };
+      (await harness.behavior.runCli(["jobs", "shop/storefront!482", "--json"]))
+        .stdout,
+    ) as {
+      stages: {
+        name: string;
+        hidden: boolean;
+        groups: { name: string; jobs: unknown[] }[];
+      }[];
+    };
     expect(
       json.stages.map((stage) => [
         stage.name,
@@ -789,7 +837,14 @@ describe("CLI pult mr", () => {
       ]),
     ).toEqual([
       ["build", false, [["build", 1]]],
-      ["test", false, [["unit", 1], ["e2e", 2]]],
+      [
+        "test",
+        false,
+        [
+          ["unit", 1],
+          ["e2e", 2],
+        ],
+      ],
       ["deploy", true, [["deploy:review", 1]]],
     ]);
   });
@@ -961,6 +1016,8 @@ describe("CLI pult mr", () => {
       "Deploy, review ,deploy",
       "--collapse-older",
       "14",
+      "--confirm-stages",
+      "Deploy,prod",
       "--json",
     ]);
     expect(JSON.parse(result.stdout)).toEqual({
@@ -971,6 +1028,7 @@ describe("CLI pult mr", () => {
         refreshIntervalMinutes: 15,
         hiddenStages: ["deploy", "review"],
         collapseOlderThanDays: 14,
+        confirmStages: ["deploy", "prod"],
       },
     });
     const bad = await harness.behavior.runCli([
@@ -988,6 +1046,7 @@ describe("CLI pult mr", () => {
     expect(text.stdout).toContain(
       "Collapse merge requests older than: 14 days",
     );
+    expect(text.stdout).toContain("Confirm runs in stages: deploy, prod");
   });
 });
 
@@ -1081,5 +1140,562 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
     expect(JSON.parse(result.stdout)).toMatchObject({
       ok: false,
     });
+  });
+});
+
+const KEY_482 = () => `${sourceIdOf()}:shop/storefront!482`;
+let currentSourceId = "";
+function sourceIdOf(): string {
+  return currentSourceId;
+}
+
+async function setupWithSource() {
+  const context = await setup();
+  const source = await addTokenSource(context.call);
+  currentSourceId = source.id;
+  await context.call<SyncResult>("sync", null);
+  return context;
+}
+
+function helperThreads(harness: Awaited<ReturnType<typeof setup>>["harness"]) {
+  const spawned: { title: string; prompt: string; visibility: string }[] = [];
+  const archived: string[] = [];
+  harness.sdk.stub(
+    "threads.spawn",
+    async (input: { title: string; prompt: string; visibility: string }) => {
+      spawned.push(input);
+      return makeThreadResponse({
+        id: `thr_helper${spawned.length}`,
+        providerId: "claude-code",
+      });
+    },
+  );
+  harness.sdk.stub(
+    "threads.archive",
+    async ({ threadId }: { threadId: string }) => {
+      archived.push(threadId);
+      return {};
+    },
+  );
+  harness.sdk.stub("providers.list", async () => [
+    { id: "claude-code", displayName: "Claude Code" },
+  ]);
+  const answer = (text: string | null) =>
+    harness.behavior.emitThreadEvent("thread.idle", {
+      thread: makeThreadResponse({ id: `thr_helper${spawned.length}` }),
+      lastAssistantText: text,
+    });
+  return { spawned, archived, answer };
+}
+
+async function settle(): Promise<void> {
+  for (let index = 0; index < 5; index += 1)
+    await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+describe("просмотренные файлы", () => {
+  it("хранит отметки до пуша, который меняет файл, и считает прогресс", async () => {
+    const { call } = await setupWithSource();
+    const key = KEY_482();
+    const first = await call<MergeRequestChanges>("changes", { key });
+    expect(first.headSha).toBe("aaa111");
+    expect(first.files.map((file) => [file.path, file.status])).toEqual([
+      ["src/payment/retry.ts", "modified"],
+      ["src/payment/backoff.ts", "added"],
+      ["src/payment/retry.test.ts", "modified"],
+    ]);
+    expect(first.files[0]).toMatchObject({ additions: 3, deletions: 2 });
+    expect(first.progress).toEqual({ viewed: 0, total: 3 });
+    expect(
+      await call<Record<string, ViewedProgress | null>>("viewedProgress", {
+        keys: [key, `${sourceIdOf()}:shop/storefront!490`],
+      }),
+    ).toEqual({
+      [key]: { viewed: 0, total: 3 },
+      [`${sourceIdOf()}:shop/storefront!490`]: null,
+    });
+
+    const marked = await call<{ progress: ViewedProgress }>("setViewed", {
+      key,
+      paths: ["src/payment/retry.ts", "src/payment/backoff.ts"],
+      viewed: true,
+    });
+    expect(marked.progress).toEqual({ viewed: 2, total: 3 });
+
+    const mr = gitlab.state.mergeRequests.find((entry) => entry.iid === 482)!;
+    mr.headSha = "bbb222";
+    mr.diffs[1]!.diff =
+      "@@ -0,0 +1,3 @@\n+export function backoff(limit: number) {\n+  return limit * 250;\n+}\n";
+    const after = await call<MergeRequestChanges>("changes", { key });
+    expect(
+      after.files.map((file) => [
+        file.path,
+        file.viewed,
+        file.changedSinceViewed,
+      ]),
+    ).toEqual([
+      ["src/payment/retry.ts", true, false],
+      ["src/payment/backoff.ts", false, true],
+      ["src/payment/retry.test.ts", false, false],
+    ]);
+    expect(after.progress).toEqual({ viewed: 1, total: 3 });
+
+    const again = await call<{ progress: ViewedProgress }>("setViewed", {
+      key,
+      paths: ["src/payment/backoff.ts"],
+      viewed: true,
+    });
+    expect(again.progress).toEqual({ viewed: 2, total: 3 });
+    const cleared = await call<{ progress: ViewedProgress }>("setViewed", {
+      key,
+      paths: ["src/payment/retry.ts"],
+      viewed: false,
+    });
+    expect(cleared.progress).toEqual({ viewed: 1, total: 3 });
+  });
+
+  it("отказывает в отметке файла, которого нет в изменениях", async () => {
+    const { call } = await setupWithSource();
+    await expect(
+      call("setViewed", {
+        key: KEY_482(),
+        paths: ["src/unknown.ts"],
+        viewed: true,
+      }),
+    ).rejects.toThrow(
+      "Not a changed file of this merge request: src/unknown.ts",
+    );
+  });
+
+  it("читает изменения через старый эндпоинт changes и помечает слишком большие файлы", async () => {
+    gitlab.state.diffsEndpoint = "changes";
+    gitlab.state.mergeRequests[0]!.diffs.push({
+      oldPath: "assets/huge.json",
+      newPath: "assets/huge.json",
+      diff: "",
+      tooLarge: true,
+    });
+    const { call } = await setupWithSource();
+    const changes = await call<MergeRequestChanges>("changes", {
+      key: KEY_482(),
+    });
+    expect(changes.files).toHaveLength(4);
+    expect(changes.files[3]).toMatchObject({
+      path: "assets/huge.json",
+      tooLarge: true,
+      patch: "",
+    });
+  });
+
+  it("pult mr viewed отмечает файлы и печатает список с прогрессом", async () => {
+    const { harness } = await setupWithSource();
+    const set = await harness.behavior.runCli([
+      "viewed",
+      "shop/storefront!482",
+      "--file",
+      "src/payment/retry.ts",
+      "--set",
+    ]);
+    expect(set.stdout).toBe("Marked 1 file. 1 of 3 files viewed.");
+    const list = await harness.behavior.runCli([
+      "viewed",
+      "shop/storefront!482",
+    ]);
+    expect(list.stdout).toContain("1 of 3 files viewed");
+    expect(list.stdout).toContain("[x] src/payment/retry.ts\t+3 -2");
+    expect(list.stdout).toContain("[ ] src/payment/backoff.ts\t+3 -0, added");
+    const lonely = await harness.behavior.runCli([
+      "viewed",
+      "shop/storefront!482",
+      "--set",
+    ]);
+    expect(lonely.exitCode).not.toBe(0);
+  });
+});
+
+describe("запуск джоб", () => {
+  beforeEach(() => {
+    gitlab.state.jobs[900]!.push(
+      {
+        id: 7010,
+        name: "deploy:review",
+        stage: "deploy",
+        status: "manual",
+        duration: null,
+      },
+      {
+        id: 7011,
+        name: "publish:package",
+        stage: "publish",
+        status: "manual",
+        duration: null,
+      },
+      {
+        id: 7012,
+        name: "e2e",
+        stage: "test",
+        status: "running",
+        duration: null,
+      },
+    );
+  });
+
+  it("требует подтверждения для deploy-стадии и называет окружение и ветку", async () => {
+    const { call, harness } = await setupWithSource();
+    const key = KEY_482();
+    await expect(
+      call("playJob", { key, jobId: 7010, variables: [], confirm: false }),
+    ).rejects.toThrow(
+      "deploy:review runs in the deploy stage: it deploys feat/payment-retry to review. Confirm the run to start it.",
+    );
+    const cli = await harness.behavior.runCli([
+      "run",
+      "shop/storefront!482",
+      "deploy:review",
+      "--json",
+    ]);
+    expect(JSON.parse(cli.stdout)).toMatchObject({
+      ok: false,
+      error: {
+        code: "mr_confirmation_required",
+        message:
+          "deploy:review deploys feat/payment-retry to review. Run again with --yes to start it.",
+      },
+    });
+    const started = await harness.behavior.runCli([
+      "run",
+      "shop/storefront!482",
+      "deploy:review",
+      "--var",
+      "REVIEW_APP=payment",
+      "--yes",
+    ]);
+    expect(started.stdout).toBe("Started deploy:review: job 7010 is pending.");
+    const job = gitlab.state.jobs[900]!.find((entry) => entry.id === 7010)!;
+    expect(job.variables).toEqual([{ key: "REVIEW_APP", value: "payment" }]);
+  });
+
+  it("запускает ручную джобу вне deploy-стадий без подтверждения и отвергает плохие переменные", async () => {
+    const { call, harness } = await setupWithSource();
+    const played = await call<{ job: { status: string } }>("playJob", {
+      key: KEY_482(),
+      jobId: 7011,
+      variables: [],
+      confirm: false,
+    });
+    expect(played.job.status).toBe("pending");
+    const bad = await harness.behavior.runCli([
+      "run",
+      "shop/storefront!482",
+      "deploy:review",
+      "--var",
+      "1BAD",
+    ]);
+    expect(bad.stderr).toContain('"1BAD" is not KEY=value');
+  });
+
+  it("берёт окружение из GitLab и стадии из настройки", async () => {
+    gitlab.state.jobs[900]!.find((job) => job.id === 7011)!.environment =
+      "registry";
+    const { call } = await setupWithSource();
+    const view = await call<SettingsView>("settings", null);
+    await call("setDisplay", { ...view.display, confirmStages: ["publish"] });
+    await expect(
+      call("playJob", {
+        key: KEY_482(),
+        jobId: 7011,
+        variables: [],
+        confirm: false,
+      }),
+    ).rejects.toThrow("deploys feat/payment-retry to registry");
+    const deploy = await call<{ job: { status: string } }>("playJob", {
+      key: KEY_482(),
+      jobId: 7010,
+      variables: [],
+      confirm: false,
+    });
+    expect(deploy.job.status).toBe("pending");
+  });
+
+  it("отменяет джобу и действует над пайплайном", async () => {
+    const { harness, call } = await setupWithSource();
+    const canceled = await harness.behavior.runCli([
+      "cancel",
+      "shop/storefront!482",
+      "e2e",
+    ]);
+    expect(canceled.stdout).toBe("Canceled e2e: job 7012 is canceled.");
+    const notRunning = await harness.behavior.runCli([
+      "cancel",
+      "shop/storefront!482",
+      "build",
+    ]);
+    expect(notRunning.stderr).toContain("build is success");
+    const retried = await harness.behavior.runCli([
+      "pipeline",
+      "retry",
+      "shop/storefront!482",
+    ]);
+    expect(retried.stdout).toBe("Retrying pipeline #900: running.");
+    expect(gitlab.state.jobs[900]!.find((job) => job.id === 7002)!.status).toBe(
+      "pending",
+    );
+    const run = await call<{ pipeline: { id: number; status: string } }>(
+      "pipelineAction",
+      { key: KEY_482(), action: "run" },
+    );
+    expect(run.pipeline).toMatchObject({ id: 5000, status: "pending" });
+    expect(
+      gitlab.state.calls.some(
+        (entry) =>
+          entry.method === "POST" &&
+          entry.path.endsWith("/merge_requests/482/pipelines"),
+      ),
+    ).toBe(true);
+  });
+
+  it("показывает ошибку прав GitLab как есть", async () => {
+    gitlab.state.forbidden = ["/jobs/7011/play"];
+    const { call } = await setupWithSource();
+    await expect(
+      call("playJob", {
+        key: KEY_482(),
+        jobId: 7011,
+        variables: [],
+        confirm: false,
+      }),
+    ).rejects.toThrow("403 Forbidden - Protected environment");
+  });
+});
+
+describe("путеводитель по MR", () => {
+  const answer = [
+    "Here is the guide:",
+    JSON.stringify({
+      steps: [
+        {
+          title: "Start with the backoff helper",
+          why: "The retry uses it.",
+          hunks: ["h3"],
+        },
+        {
+          title: "Then the retry",
+          why: "It calls the helper.",
+          hunks: ["h1", "h99", "h3"],
+        },
+      ],
+    }),
+  ].join("\n");
+
+  it("генерирует шаги в скрытом треде, кэширует по коммиту и помечает устаревшим", async () => {
+    const { call, harness } = await setupWithSource();
+    const helper = helperThreads(harness);
+    const key = KEY_482();
+    expect(await call<GuideState>("guide", { key })).toEqual({
+      state: "none",
+      headSha: "aaa111",
+    });
+    const started = await call<GuideState>("generateGuide", {
+      key,
+      regenerate: false,
+    });
+    expect(started.state).toBe("generating");
+    await settle();
+    expect(helper.spawned).toHaveLength(1);
+    expect(helper.spawned[0]).toMatchObject({
+      visibility: "hidden",
+      title: "Review guide · shop/storefront!482",
+      projectId: "proj_personal",
+      environment: { type: "host", workspace: { type: "personal" } },
+    });
+    expect(helper.spawned[0]!.prompt).toContain("[h3]");
+    expect(helper.spawned[0]!.prompt).toContain(
+      "### src/payment/backoff.ts (new file)",
+    );
+    await helper.answer(answer);
+    await settle();
+    const ready = await call<GuideState>("guide", { key });
+    expect(ready.state).toBe("ready");
+    if (ready.state !== "ready") return;
+    expect(ready.stale).toBe(false);
+    expect(ready.guide).toMatchObject({
+      headSha: "aaa111",
+      generatedBy: "Claude Code",
+    });
+    expect(
+      ready.guide.steps.map((step) => [
+        step.title,
+        step.files.map((file) => [file.path, file.hunks.length]),
+      ]),
+    ).toEqual([
+      ["Start with the backoff helper", [["src/payment/backoff.ts", 1]]],
+      ["Then the retry", [["src/payment/retry.ts", 1]]],
+      [
+        "Remaining changes",
+        [
+          ["src/payment/retry.ts", 1],
+          ["src/payment/retry.test.ts", 1],
+        ],
+      ],
+    ]);
+    expect(ready.guide.steps[1]!.files[0]!.hunks[0]!.patch).toContain(
+      "+  const delay = backoff(limit);",
+    );
+    expect(helper.archived).toEqual(["thr_helper1"]);
+
+    const cached = await call<GuideState>("generateGuide", {
+      key,
+      regenerate: false,
+    });
+    expect(cached.state).toBe("ready");
+    expect(helper.spawned).toHaveLength(1);
+
+    gitlab.state.mergeRequests[0]!.headSha = "ccc333";
+    const stale = await call<GuideState>("guide", { key });
+    expect(stale).toMatchObject({
+      state: "ready",
+      stale: true,
+      headSha: "ccc333",
+    });
+  });
+
+  it("сообщает об ошибке, если ответ агента не разобрать, и оставляет прежний путеводитель", async () => {
+    const { call, harness } = await setupWithSource();
+    const helper = helperThreads(harness);
+    const key = KEY_482();
+    await call("generateGuide", { key, regenerate: false });
+    await settle();
+    await helper.answer(answer);
+    await settle();
+    await call("generateGuide", { key, regenerate: true });
+    await settle();
+    await helper.answer("I could not do it.");
+    await settle();
+    const failed = await call<GuideState>("guide", { key });
+    expect(failed).toMatchObject({
+      state: "failed",
+      message: "The agent's answer had no JSON guide.",
+    });
+    if (failed.state === "failed")
+      expect(failed.previous?.steps[0]?.title).toBe(
+        "Start with the backoff helper",
+      );
+  });
+
+  it("не генерирует путеводитель для слишком большого диффа", async () => {
+    gitlab.state.mergeRequests[0]!.diffs.push({
+      oldPath: "src/generated.ts",
+      newPath: "src/generated.ts",
+      newFile: true,
+      diff: `@@ -0,0 +1,1 @@\n+${"x".repeat(160_000)}\n`,
+    });
+    const { call, harness } = await setupWithSource();
+    const helper = helperThreads(harness);
+    const state = await call<GuideState>("generateGuide", {
+      key: KEY_482(),
+      regenerate: false,
+    });
+    expect(state).toMatchObject({ state: "too_large", limit: 150_000 });
+    expect(helper.spawned).toHaveLength(0);
+    const cli = await harness.behavior.runCli(["guide", "shop/storefront!482"]);
+    expect(cli.stderr).toContain("The diff is too large for a guide");
+  });
+
+  it("pult mr guide без --generate не запускает генерацию", async () => {
+    const { harness } = await setupWithSource();
+    const helper = helperThreads(harness);
+    const result = await harness.behavior.runCli([
+      "guide",
+      "shop/storefront!482",
+    ]);
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain(
+      "No guide yet. Run with --generate to make one.",
+    );
+    expect(helper.spawned).toHaveLength(0);
+  });
+
+  it("pult mr guide --generate ждёт генерацию и печатает шаги", async () => {
+    const { harness } = await setupWithSource();
+    const helper = helperThreads(harness);
+    const pending = harness.behavior.runCli([
+      "guide",
+      "shop/storefront!482",
+      "--generate",
+    ]);
+    for (
+      let attempt = 0;
+      attempt < 50 && helper.spawned.length === 0;
+      attempt++
+    )
+      await settle();
+    await helper.answer(answer);
+    const result = await pending;
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain(
+      "Review guide · commit aaa111 · by Claude Code",
+    );
+    expect(result.stdout).toContain("1. Start with the backoff helper");
+    expect(result.stdout).toContain(
+      "   src/payment/backoff.ts: @@ -0,0 +1,3 @@",
+    );
+  });
+
+  it("публикует комментарий к строке в GitLab с коммитами диффа", async () => {
+    const { call } = await setupWithSource();
+    const created = await call<{ discussionId: string; noteWebUrl: string }>(
+      "commentOnLine",
+      {
+        key: KEY_482(),
+        path: "src/payment/retry.ts",
+        oldPath: "src/payment/retry.ts",
+        side: "new",
+        line: 12,
+        body: "Why not a constant?",
+      },
+    );
+    expect(created.noteWebUrl).toMatch(/merge_requests\/482#note_\d+$/);
+    expect(gitlab.state.lineDiscussions[0]).toEqual({
+      body: "Why not a constant?",
+      position: {
+        position_type: "text",
+        base_sha: "base482",
+        start_sha: "start482",
+        head_sha: "aaa111",
+        old_path: "src/payment/retry.ts",
+        new_path: "src/payment/retry.ts",
+        new_line: 12,
+      },
+    });
+  });
+
+  it("отправляет вопрос о строке агенту треда", async () => {
+    const { call, harness } = await setupWithSource();
+    const sent: { threadId: string; text: string }[] = [];
+    harness.sdk.stub(
+      "threads.send",
+      async (input: { threadId: string; input: { text: string }[] }) => {
+        sent.push({ threadId: input.threadId, text: input.input[0]!.text });
+        return {};
+      },
+    );
+    const result = await call<{ threadId: string; sent: boolean }>("askAgent", {
+      key: KEY_482(),
+      threadId: "thr_payment",
+      request: {
+        kind: "line",
+        path: "src/payment/retry.ts",
+        side: "new",
+        line: 12,
+        excerpt: "+  const delay = backoff(limit);",
+        question: "Is the delay capped?",
+      },
+    });
+    expect(result).toMatchObject({ threadId: "thr_payment", sent: true });
+    expect(sent[0]!.text).toContain(
+      "Question about `src/payment/retry.ts:12` in merge request shop/storefront!482",
+    );
+    expect(sent[0]!.text).toContain("> Is the delay capped?");
+    expect(sent[0]!.text).toContain("+  const delay = backoff(limit);");
   });
 });

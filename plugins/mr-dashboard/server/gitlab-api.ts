@@ -11,7 +11,12 @@ import {
   type PipelineStatus,
   type PipelineSummary,
 } from "../contract.js";
-import { encodeProjectPath, type GitlabClient } from "./gitlab-client.js";
+import {
+  SourceRequestError,
+  encodeProjectPath,
+  isSourceRequestError,
+  type GitlabClient,
+} from "./gitlab-client.js";
 
 const userSchema = z.object({
   id: z.number().int(),
@@ -51,10 +56,47 @@ export const listMergeRequestSchema = z.object({
 });
 export type GitlabListMergeRequest = z.infer<typeof listMergeRequestSchema>;
 
+const diffRefsSchema = z
+  .object({
+    base_sha: z.string().nullable().optional(),
+    head_sha: z.string().nullable().optional(),
+    start_sha: z.string().nullable().optional(),
+  })
+  .nullable()
+  .optional();
+
 const singleMergeRequestSchema = listMergeRequestSchema.extend({
   head_pipeline: pipelineSchema,
   pipeline: pipelineSchema,
+  sha: z.string().nullable().optional(),
+  diff_refs: diffRefsSchema,
 });
+
+export interface DiffRefs {
+  baseSha: string;
+  startSha: string;
+  headSha: string;
+}
+
+function diffRefsOf(
+  detail: z.infer<typeof singleMergeRequestSchema>,
+): DiffRefs | null {
+  const refs = detail.diff_refs;
+  const headSha = refs?.head_sha ?? detail.sha ?? null;
+  if (
+    refs === null ||
+    refs === undefined ||
+    headSha === null ||
+    refs.base_sha === null ||
+    refs.base_sha === undefined
+  )
+    return null;
+  return {
+    baseSha: refs.base_sha,
+    startSha: refs.start_sha ?? refs.base_sha,
+    headSha,
+  };
+}
 
 const approvalsSchema = z.object({
   approvals_required: z.number().int().nonnegative().nullable().optional(),
@@ -115,6 +157,10 @@ const jobSchema = z.object({
   duration: z.number().nullable().optional(),
   web_url: z.string(),
   allow_failure: z.boolean().optional(),
+  environment: z
+    .object({ name: z.string().nullable().optional() })
+    .nullable()
+    .optional(),
 });
 
 const createdNoteSchema = z.object({ id: z.number().int().positive() });
@@ -299,6 +345,7 @@ export async function fetchSingleMergeRequest(
 ): Promise<{
   item: GitlabListMergeRequest;
   enrichment: MergeRequestEnrichment;
+  refs: DiffRefs | null;
 }> {
   const detail = await client.json(
     mergeRequestPath(projectPath, iid),
@@ -306,6 +353,7 @@ export async function fetchSingleMergeRequest(
   );
   return {
     item: detail,
+    refs: diffRefsOf(detail),
     enrichment: {
       pipeline: pipelineSummary(detail.head_pipeline ?? detail.pipeline),
       hasConflicts: detail.has_conflicts === true,
@@ -417,6 +465,11 @@ function toJob(job: z.infer<typeof jobSchema>): MergeRequestJob {
         : Math.max(0, job.duration),
     webUrl: job.web_url,
     allowFailure: job.allow_failure === true,
+    environment:
+      typeof job.environment?.name === "string" &&
+      job.environment.name.trim().length > 0
+        ? job.environment.name
+        : null,
   };
 }
 
@@ -554,4 +607,196 @@ export async function fetchDiscussionNotes(
   }
   notes.sort((left, right) => left.id - right.id);
   return { notes, complete };
+}
+
+export interface JobVariable {
+  key: string;
+  value: string;
+}
+
+function projectApiPath(projectPath: string): string {
+  return `/projects/${encodeProjectPath(projectPath)}`;
+}
+
+export async function playJob(
+  client: GitlabClient,
+  projectPath: string,
+  jobId: number,
+  variables: readonly JobVariable[],
+): Promise<MergeRequestJob> {
+  return toJob(
+    await client.json(
+      `${projectApiPath(projectPath)}/jobs/${jobId}/play`,
+      jobSchema,
+      {
+        method: "POST",
+        ...(variables.length === 0
+          ? {}
+          : {
+              body: {
+                job_variables_attributes: variables.map((variable) => ({
+                  key: variable.key,
+                  value: variable.value,
+                })),
+              },
+            }),
+      },
+    ),
+  );
+}
+
+export async function cancelJob(
+  client: GitlabClient,
+  projectPath: string,
+  jobId: number,
+): Promise<MergeRequestJob> {
+  return toJob(
+    await client.json(
+      `${projectApiPath(projectPath)}/jobs/${jobId}/cancel`,
+      jobSchema,
+      { method: "POST" },
+    ),
+  );
+}
+
+const createdPipelineSchema = z.object({
+  id: z.number().int().positive(),
+  status: z.string(),
+  web_url: z.string(),
+});
+
+function toPipelineSummary(
+  raw: z.infer<typeof createdPipelineSchema>,
+): PipelineSummary {
+  return (
+    pipelineSummary(raw) ?? {
+      id: raw.id,
+      status: "pending",
+      webUrl: isValidUrl(raw.web_url) ? raw.web_url : "https://invalid.local/",
+    }
+  );
+}
+
+export type PipelineAction = "retry" | "cancel";
+
+export async function actOnPipeline(
+  client: GitlabClient,
+  projectPath: string,
+  pipelineId: number,
+  action: PipelineAction,
+): Promise<PipelineSummary> {
+  return toPipelineSummary(
+    await client.json(
+      `${projectApiPath(projectPath)}/pipelines/${pipelineId}/${action}`,
+      createdPipelineSchema,
+      { method: "POST" },
+    ),
+  );
+}
+
+export async function createMergeRequestPipeline(
+  client: GitlabClient,
+  projectPath: string,
+  iid: number,
+): Promise<PipelineSummary> {
+  return toPipelineSummary(
+    await client.json(
+      `${mergeRequestPath(projectPath, iid)}/pipelines`,
+      createdPipelineSchema,
+      { method: "POST" },
+    ),
+  );
+}
+
+const mergeRequestDiffSchema = z.object({
+  old_path: z.string(),
+  new_path: z.string(),
+  diff: z.string().nullable().optional(),
+  new_file: z.boolean().optional(),
+  renamed_file: z.boolean().optional(),
+  deleted_file: z.boolean().optional(),
+  too_large: z.boolean().nullable().optional(),
+  collapsed: z.boolean().nullable().optional(),
+});
+export type GitlabMergeRequestDiff = z.infer<typeof mergeRequestDiffSchema>;
+
+const legacyChangesSchema = z.object({
+  changes: z.array(mergeRequestDiffSchema).nullable().optional(),
+  overflow: z.boolean().optional(),
+});
+
+export const MERGE_REQUEST_DIFF_PAGES = 10;
+
+export async function fetchMergeRequestDiffs(
+  client: GitlabClient,
+  projectPath: string,
+  iid: number,
+): Promise<{ diffs: GitlabMergeRequestDiff[]; complete: boolean }> {
+  try {
+    const { items, complete } = await client.paginate(
+      `${mergeRequestPath(projectPath, iid)}/diffs`,
+      mergeRequestDiffSchema,
+      { perPage: 100, maxPages: MERGE_REQUEST_DIFF_PAGES },
+    );
+    return { diffs: items, complete };
+  } catch (error) {
+    if (!(isSourceRequestError(error) && error.kind === "not_found"))
+      throw error;
+  }
+  const legacy = await client.json(
+    `${mergeRequestPath(projectPath, iid)}/changes`,
+    legacyChangesSchema,
+  );
+  return { diffs: legacy.changes ?? [], complete: legacy.overflow !== true };
+}
+
+export interface DiffPosition {
+  refs: DiffRefs;
+  oldPath: string;
+  newPath: string;
+  side: "old" | "new";
+  line: number;
+}
+
+const createdDiscussionSchema = z.object({
+  id: z.string(),
+  notes: z.array(z.object({ id: z.number().int().positive() })),
+});
+
+export async function createDiffDiscussion(
+  client: GitlabClient,
+  projectPath: string,
+  iid: number,
+  body: string,
+  position: DiffPosition,
+): Promise<{ discussionId: string; noteId: number }> {
+  const created = await client.json(
+    `${mergeRequestPath(projectPath, iid)}/discussions`,
+    createdDiscussionSchema,
+    {
+      method: "POST",
+      body: {
+        body,
+        position: {
+          position_type: "text",
+          base_sha: position.refs.baseSha,
+          start_sha: position.refs.startSha,
+          head_sha: position.refs.headSha,
+          old_path: position.oldPath,
+          new_path: position.newPath,
+          ...(position.side === "new"
+            ? { new_line: position.line }
+            : { old_line: position.line }),
+        },
+      },
+    },
+  );
+  const note = created.notes[0];
+  if (note === undefined)
+    throw new SourceRequestError(
+      "other",
+      "GitLab created the discussion without a note.",
+      null,
+    );
+  return { discussionId: created.id, noteId: note.id };
 }

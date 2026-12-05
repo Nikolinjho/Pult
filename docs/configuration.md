@@ -579,9 +579,10 @@ Resume interrupted threads after a restart is available in Settings → General 
 
 ## AI services
 
-Thread titles (and the branch names built from them), commit messages, and
-voice transcripts come from AI services that plugins register. Each task
-(`thread-title`, `commit-message`, `voice`) is `automatic` (default), `off`,
+Thread titles (and the branch names built from them), commit messages,
+voice transcripts, and history search come from AI services that plugins
+register. Each task (`thread-title`, `commit-message`, `voice`,
+`history-search`) is `automatic` (default), `off`,
 or a service id; set it in Settings → AI services or with
 `pult settings ai-services set <task> <value> [--plugin <plugin-id>]` (see
 `pult guide customization`). Automatic tries Pult cloud (the `pult-ai` plugin, for a
@@ -591,6 +592,22 @@ services and failed requests fall through. A picked service is used alone; if
 it fails, titles fall back to the start of the prompt and commits to
 `pult: automated commit`. `pult ai off|on` turns Pult cloud off and on; see the
 `pult-cloud-ai` skill.
+
+### History search
+
+History search (⌘K → Search history, `pult thread search --semantic`) finds
+threads by meaning. It needs a service that embeds text (`embed` in the AI
+services plugin API); no built-in service does, so the palette shows a setup
+note and keyword matches until one is configured. The server indexes user and
+assistant messages, not tool output, in the background: it splits each message
+into chunks of about 900 characters, embeds 32 at a time, and stores the
+vectors in the database. A message is indexed about two seconds after it last
+changed; rewriting a message with the same text reuses its vectors. Choosing
+another service rebuilds the index and deletes the old vectors. A query scans
+the newest 10,000 chunks by cosine similarity, merges keyword matches, and
+returns one result per thread. Deleted and hidden threads never appear;
+archived threads appear unless `--no-archived` or the palette's thread filter
+leaves them out. Turn the task `off` to stop indexing.
 
 The removed `PULT_INFERENCE`, `PULT_INFERENCE_FALLBACK`, and `PULT_TRANSCRIPTION`
 keys are ignored with a warning in `~/.local/share/pult/config.json`, and `pult-app config set`
@@ -1578,8 +1595,10 @@ settings on Settings → MR dashboard and in `pult mr`, not in
   `--refresh 2|5|15` minutes (default 2), `--hidden-stages "<a, b>"`
   (pipeline stages folded away in the panel, `pult mr jobs` and watch
   messages; default `deploy, verify`) and `--collapse-older <days>` (merge
-  requests idle longer fold into Older; default 30, 0 turns it off). Running
-  pipelines refresh every 30 seconds.
+  requests idle longer fold into Older; default 30, 0 turns it off) and
+  `--confirm-stages "<a, b>"` (stages whose manual jobs ask for confirmation,
+  naming the environment and branch, before they run; default
+  `deploy, production, release`). Running pipelines refresh every 30 seconds.
 
 ### Ask User Question plugin
 

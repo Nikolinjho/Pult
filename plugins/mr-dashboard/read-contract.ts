@@ -20,6 +20,14 @@ export function watchTag(key: string): string {
   return `watch:${key}`;
 }
 
+export function viewedTag(key: string): string {
+  return `viewed:${key}`;
+}
+
+export function guideTag(key: string): string {
+  return `guide:${key}`;
+}
+
 export function environmentMergeRequestTag(environmentId: string): string {
   return `environment:${environmentId}`;
 }

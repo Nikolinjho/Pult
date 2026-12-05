@@ -1188,8 +1188,15 @@
     {
       "idx": 169,
       "version": "6",
-      "when": 1796500365557,
-      "tag": "0169_project_git_settings",
+      "when": 1796499943466,
+      "tag": "0169_thread_semantic_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "6",
+      "when": 1796502635837,
+      "tag": "0170_project_git_settings",
       "breakpoints": true
     }
   ]

@@ -53,6 +53,9 @@ import type {
   ThreadCascadeListResponse,
   ThreadPluginMetadataResponse,
   ThreadSearchResponse,
+  ThreadSemanticIndexStatusResponse,
+  ThreadSemanticSearchRequest,
+  ThreadSemanticSearchResponse,
   ThreadStorageFileListResponse,
   ThreadStorageLocationResponse,
   ThreadStoragePathListResponse,
@@ -129,6 +132,14 @@ export interface ThreadSearchArgs extends ThreadSearchQuery {
   signal?: AbortSignal;
 }
 
+export interface ThreadSemanticSearchArgs extends ThreadSemanticSearchRequest {
+  signal?: AbortSignal;
+}
+
+export interface ThreadSemanticIndexArgs {
+  signal?: AbortSignal;
+}
+
 /**
  * Counting is a server-side `SELECT count(*)`: a caller that only needs "how
  * many threads are running on this host" must never page rows through
@@ -187,6 +198,8 @@ export type ThreadCountResult = ThreadCountResponse;
 export type ThreadRunningResult = ThreadRunningResponse;
 export type ThreadListResult = ThreadListResponse;
 export type ThreadSearchResult = ThreadSearchResponse;
+export type ThreadSemanticSearchResult = ThreadSemanticSearchResponse;
+export type ThreadSemanticIndexStatus = ThreadSemanticIndexStatusResponse;
 export type ThreadMessageResult = ThreadMessageResponse;
 export type ThreadResolveMentionsResult = ResolveThreadMentionsResponse;
 export interface ThreadOutputResponse {
@@ -780,6 +793,19 @@ export interface ThreadsArea {
    */
   snooze(args: ThreadSnoozeArgs): Promise<ThreadMutationResult>;
   search(args: ThreadSearchArgs): Promise<ThreadSearchResult>;
+  /**
+   * Search threads by meaning, merged with keyword matches: one result per
+   * thread with the message to open (`sourceSeq`) and a 0–1 `score`. Without
+   * an embedding service in Settings → AI services it returns keyword matches
+   * and says why in `semantic`.
+   */
+  experimental_semanticSearch(
+    args: ThreadSemanticSearchArgs,
+  ): Promise<ThreadSemanticSearchResult>;
+  /** How much of the history the search index covers, per project. */
+  experimental_semanticIndexStatus(
+    args?: ThreadSemanticIndexArgs,
+  ): Promise<ThreadSemanticIndexStatus>;
   send(args: ThreadSendArgs): Promise<ThreadSendResult>;
   spawn(args: ThreadSpawnArgs): Promise<ThreadSpawnResult>;
   /**
@@ -1673,6 +1699,23 @@ export function createThreadsArea(args: CreateSdkAreaArgs): ThreadsArea {
       return transport.readJson(
         transport.api.v1.threads.search.$get(
           { query: searchQuery(input) },
+          ...signalRequestArgs(input.signal),
+        ),
+      );
+    },
+    async experimental_semanticSearch(input) {
+      const { signal, ...json } = input;
+      return transport.readJson(
+        transport.api.v1.threads["semantic-search"].$post(
+          { json },
+          ...signalRequestArgs(signal),
+        ),
+      );
+    },
+    async experimental_semanticIndexStatus(input = {}) {
+      return transport.readJson(
+        transport.api.v1.threads["semantic-index"].$get(
+          {},
           ...signalRequestArgs(input.signal),
         ),
       );

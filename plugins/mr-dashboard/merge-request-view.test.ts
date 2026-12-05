@@ -8,9 +8,12 @@ import {
   groupPipelineJobs,
   isOlderThan,
   jobGroupName,
+  parseJobVariable,
   parseStageList,
   reportedFailedJobs,
+  runConfirmation,
   sortMergeRequests,
+  stageNeedsConfirmation,
   stageOpenByDefault,
   summarizeNeedsMe,
 } from "./merge-request-view";
@@ -30,6 +33,7 @@ function job(
     durationSeconds: 10,
     webUrl: `https://gitlab.example.com/jobs/${id}`,
     allowFailure,
+    environment: null,
   };
 }
 
@@ -252,5 +256,50 @@ describe("что требует пользователя", () => {
     );
     expect(summary.count).toBe(2);
     expect(describeNeedsMe(summary)).toBe("2 failed pipelines");
+  });
+});
+
+describe("подтверждение запуска джобы", () => {
+  const confirmStages = ["deploy", "production", "release"];
+
+  it("узнаёт deploy-подобные стадии по слову в названии", () => {
+    expect(stageNeedsConfirmation("deploy", confirmStages)).toBe(true);
+    expect(stageNeedsConfirmation("Deploy-Staging", confirmStages)).toBe(true);
+    expect(stageNeedsConfirmation("pre_release", confirmStages)).toBe(true);
+    expect(stageNeedsConfirmation("deployment", confirmStages)).toBe(false);
+    expect(stageNeedsConfirmation("test", confirmStages)).toBe(false);
+    expect(stageNeedsConfirmation("deploy", [])).toBe(false);
+  });
+
+  it("называет окружение из GitLab, иначе из имени джобы или стадии", () => {
+    const base = { name: "deploy:review", stage: "deploy" };
+    expect(
+      runConfirmation({ ...base, environment: "review/feat" }, "feat", confirmStages),
+    ).toEqual({ environment: "review/feat", branch: "feat" });
+    expect(
+      runConfirmation({ ...base, environment: null }, "feat", confirmStages),
+    ).toEqual({ environment: "review", branch: "feat" });
+    expect(
+      runConfirmation(
+        { name: "ship", stage: "production", environment: null },
+        "feat",
+        confirmStages,
+      ),
+    ).toEqual({ environment: "production", branch: "feat" });
+    expect(
+      runConfirmation(
+        { name: "lint", stage: "test", environment: null },
+        "feat",
+        confirmStages,
+      ),
+    ).toBeNull();
+  });
+
+  it("разбирает переменные KEY=value", () => {
+    expect(parseJobVariable("A_1=x=y")).toEqual({ key: "A_1", value: "x=y" });
+    expect(parseJobVariable("EMPTY=")).toEqual({ key: "EMPTY", value: "" });
+    expect(parseJobVariable("=x")).toBeNull();
+    expect(parseJobVariable("1A=x")).toBeNull();
+    expect(parseJobVariable("NOVALUE")).toBeNull();
   });
 });

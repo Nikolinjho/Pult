@@ -16,6 +16,7 @@ import { outputJson, reportOperation } from "../../command-result.js";
 import { requireTextInput, TEXT_FILE_HELP_SUFFIX } from "../../text-input.js";
 import {
   PultHttpError,
+  type PultSdk,
   type ThreadRetryResult,
   type ThreadSendResult,
 } from "@pult/sdk";
@@ -65,6 +66,51 @@ interface ThreadUpdateCommandOptions {
 interface ThreadArchiveCommandOptions {
   self?: boolean;
   json?: boolean;
+}
+
+interface ThreadArchiveResult {
+  threadId: string;
+  alreadyArchived: boolean;
+  archivedAt: number | null;
+  archivedThreadIds: string[];
+}
+
+async function archiveOneThread(
+  sdk: PultSdk,
+  threadId: string,
+): Promise<ThreadArchiveResult> {
+  let archivedThreadIds: string[];
+  try {
+    archivedThreadIds = (await sdk.threads.archive({ threadId }))
+      .archivedThreadIds;
+  } catch (err: unknown) {
+    throw prependErrorContext(`Failed to archive thread ${threadId}`, err);
+  }
+  const { archivedAt } = await sdk.threads.get({ threadId });
+  return {
+    threadId,
+    alreadyArchived: !archivedThreadIds.includes(threadId),
+    archivedAt,
+    archivedThreadIds,
+  };
+}
+
+function describeArchiveResult({
+  threadId,
+  alreadyArchived,
+  archivedAt,
+  archivedThreadIds,
+}: ThreadArchiveResult): string {
+  const headline = !alreadyArchived
+    ? `Thread ${threadId} archived`
+    : archivedAt === null
+      ? `Thread ${threadId} was already archived`
+      : `Thread ${threadId} was already archived at ${new Date(archivedAt).toLocaleString()}`;
+  const cascadedCount = archivedThreadIds.filter(
+    (archivedId) => archivedId !== threadId,
+  ).length;
+  if (cascadedCount === 0) return headline;
+  return `${headline} (${cascadedCount} related thread${cascadedCount === 1 ? "" : "s"} ${alreadyArchived ? "" : "also "}archived)`;
 }
 
 interface ThreadUnarchiveCommandOptions {
@@ -303,55 +349,34 @@ export function registerActionsCommands(
     );
 
   parent
-    .command("archive [id]")
-    .description("Archive a thread")
+    .command("archive [ids...]")
+    .description(
+      "Archive one or more threads; with several ids each is archived in turn",
+    )
     .option("--self", "Target the current thread (from PULT_THREAD_ID)")
     .option("--json", "Print machine-readable JSON output")
     .action(
-      action(
-        async (id: string | undefined, opts: ThreadArchiveCommandOptions) => {
-          const threadId = requireThreadIdOrSelf(id, opts);
-          const sdk = createCliPultSdk(getUrl());
-          let archivedThreadIds: string[];
-          try {
-            archivedThreadIds = (await sdk.threads.archive({ threadId }))
-              .archivedThreadIds;
-          } catch (err: unknown) {
-            throw prependErrorContext(
-              `Failed to archive thread ${threadId}`,
-              err,
-            );
-          }
-          const alreadyArchived = !archivedThreadIds.includes(threadId);
-          const { archivedAt } = await sdk.threads.get({ threadId });
-          if (
-            outputJson(opts, {
-              ok: true,
-              threadId,
-              alreadyArchived,
-              archivedAt,
-              archivedThreadIds,
-            })
-          ) {
-            return;
-          }
-          const headline = !alreadyArchived
-            ? `Thread ${threadId} archived`
-            : archivedAt === null
-              ? `Thread ${threadId} was already archived`
-              : `Thread ${threadId} was already archived at ${new Date(archivedAt).toLocaleString()}`;
-          const cascadedCount = archivedThreadIds.filter(
-            (archivedId) => archivedId !== threadId,
-          ).length;
-          if (cascadedCount === 0) {
-            console.log(headline);
-            return;
-          }
-          console.log(
-            `${headline} (${cascadedCount} related thread${cascadedCount === 1 ? "" : "s"} ${alreadyArchived ? "" : "also "}archived)`,
-          );
-        },
-      ),
+      action(async (ids: string[], opts: ThreadArchiveCommandOptions) => {
+        const threadIds =
+          ids.length === 0
+            ? [requireThreadIdOrSelf(undefined, opts)]
+            : ids.map((id) => requireThreadIdOrSelf(id, opts));
+        const sdk = createCliPultSdk(getUrl());
+        const results: ThreadArchiveResult[] = [];
+        for (const threadId of threadIds) {
+          results.push(await archiveOneThread(sdk, threadId));
+        }
+        const [single] = results;
+        if (results.length === 1 && single !== undefined) {
+          if (outputJson(opts, { ok: true, ...single })) return;
+          console.log(describeArchiveResult(single));
+          return;
+        }
+        if (outputJson(opts, { ok: true, threads: results })) return;
+        for (const result of results) {
+          console.log(describeArchiveResult(result));
+        }
+      }),
     );
 
   parent

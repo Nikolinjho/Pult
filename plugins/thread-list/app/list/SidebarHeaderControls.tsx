@@ -12,6 +12,7 @@ import {
 } from "../rows/SidebarRowControls.js";
 import { ThreadListVisibilityMenuItems } from "./ThreadListVisibility.js";
 import { SIDEBAR_VIEW_PAGES } from "./SidebarViewItems.js";
+import { useThreadSelectionStore } from "../selection/threadSelection.js";
 
 export interface HeaderCreationActions {
   onNewSection?: (anchorSectionId?: SidebarSectionId) => void;
@@ -41,6 +42,7 @@ export function SidebarHeaderControls({
   onCloseAutoFocus?: (event: Event) => void;
 }) {
   const creation = useContext(HeaderCreationContext);
+  const selection = useThreadSelectionStore();
   return (
     <SidebarRowControls
       primaryAction={
@@ -69,6 +71,10 @@ export function SidebarHeaderControls({
             >
               <Icon name="SectionAdd" />
               New section
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => selection.startSelecting()}>
+              <Icon name="CircleCheck" />
+              Select threads
             </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>

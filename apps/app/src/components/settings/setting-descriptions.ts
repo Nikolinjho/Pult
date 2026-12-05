@@ -88,6 +88,8 @@ export const settingDescriptions = {
     "Comma-separated stages shown collapsed in the pipeline and left out of watch failures, unless only they failed.",
   "Collapse merge requests older than":
     "Merge requests with no activity for longer go into Older at the end of each application. 0 turns it off.",
+  "Confirm runs in stages":
+    "Comma-separated stages whose manual jobs ask for confirmation, naming the environment and branch, before they run.",
 } satisfies Record<string, string>;
 
 export const PROJECT_GIT_SETTING_LABELS = [
@@ -175,6 +177,13 @@ export const AI_TASK_ROWS: readonly AiTaskRow[] = [
     label: "Voice input",
     hint: "Transcribes the microphone in the composer.",
     offDescription: "Hides the microphone.",
+    testTask: null,
+  },
+  {
+    task: "history-search",
+    label: "History search",
+    hint: "Indexes messages so Search history finds threads by meaning.",
+    offDescription: "Search history matches keywords only.",
     testTask: null,
   },
 ];

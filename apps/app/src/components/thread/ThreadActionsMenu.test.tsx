@@ -41,6 +41,7 @@ import {
   resetThreadActionRegistryForTest,
   useThreadActionEntries,
   useThreadActionRegistrationInfos,
+  useThreadBulkActionEntries,
   useThreadHeaderActionEntries,
 } from "@/lib/thread-actions/thread-action-registry";
 import { makePluginRegistrationSet } from "@/test/fixtures/plugins";
@@ -1469,6 +1470,70 @@ describe.each([
         [{ threadId: "thr_unread" }],
       ]),
     );
+  });
+
+  it("отдаёт панели выбора те же действия, что и меню выделения, в порядке ключей", async () => {
+    const toolbarKeys = [
+      "pult--core/read",
+      "fixture/level",
+      "pult--core/archive",
+      "pult--core/delete",
+    ];
+    function Toolbar({ threads }: { threads: readonly ThreadListEntry[] }) {
+      const entries = useThreadBulkActionEntries(
+        threads.map(threadListEntryActionTarget),
+        { keys: toolbarKeys },
+      );
+      return (
+        <ul aria-label={`Toolbar for ${threads.length}`}>
+          {entries.map((entry) => (
+            <li key={entry.key}>
+              <button type="button" onClick={() => void entry.action.run()}>
+                {entry.key}: {entry.action.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      );
+    }
+    renderSelection([readThread, unreadThread]);
+    const { unmount } = render(
+      <Provider store={createStore()}>
+        <Toolbar threads={[readThread, unreadThread]} />
+        <Toolbar threads={[unreadThread]} />
+        <Toolbar threads={[]} />
+      </Provider>,
+    );
+    const labels = (count: number) =>
+      within(screen.getByRole("list", { name: `Toolbar for ${count}` }))
+        .queryAllByRole("button")
+        .map((button) => button.textContent);
+    await waitFor(() =>
+      expect(labels(2)).toEqual([
+        "pult--core/read: Mark read",
+        "fixture/level: Level for 2",
+        "pult--core/archive: Archive 2 threads",
+        "pult--core/delete: Delete 2 threads",
+      ]),
+    );
+    expect(labels(1)).toEqual([
+      "pult--core/read: Mark read",
+      "pult--core/archive: Archive",
+      "pult--core/delete: Delete",
+    ]);
+    expect(labels(0)).toEqual([]);
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "pult--core/archive: Archive 2 threads",
+      }),
+    );
+    await waitFor(() =>
+      expect(threadRequests.requestArchive).toHaveBeenCalledWith([
+        "thr_read",
+        "thr_unread",
+      ]),
+    );
+    unmount();
   });
 
   it("shows the thread's own menu for a selection of one", async () => {

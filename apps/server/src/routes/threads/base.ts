@@ -43,6 +43,8 @@ import {
   type ThreadCascadeListResponse,
   type ThreadRunningResponse,
   type ThreadSearchResponse,
+  type ThreadSemanticIndexStatusResponse,
+  type ThreadSemanticSearchResponse,
   type ThreadWithIncludesResponse,
   type PublicApiSchema,
   type ResolveThreadMentionsResponse,
@@ -75,6 +77,8 @@ import { assertValidParentThread } from "../../services/threads/thread-parent.js
 import { handleThreadOwnershipChange } from "../../services/threads/thread-ownership.js";
 import { applyThreadExecutionOverride } from "../../services/threads/thread-execution-override.js";
 import { applyThreadSessionOptionPatch } from "../../services/threads/thread-session-options.js";
+import { getHistorySearchIndexStatus } from "../../services/history-search/status.js";
+import { searchHistory } from "../../services/history-search/search.js";
 
 function parseThreadIncludes(query: ThreadGetQuery): Set<ThreadIncludeOption> {
   const includes = new Set<ThreadIncludeOption>();
@@ -376,6 +380,24 @@ export function registerThreadBaseRoutes(
       }) satisfies ThreadSearchResponse,
     );
   });
+
+  post(routes.semanticSearch, async (context, payload) =>
+    context.json(
+      (await searchHistory(
+        deps,
+        payload,
+        context.req.raw.signal,
+      )) satisfies ThreadSemanticSearchResponse,
+    ),
+  );
+
+  get(routes.semanticIndex, async (context) =>
+    context.json(
+      (await getHistorySearchIndexStatus(
+        deps,
+      )) satisfies ThreadSemanticIndexStatusResponse,
+    ),
+  );
 
   post(routes.resolveMentions, (context, payload) => {
     const uniqueThreadIds = [...new Set(payload.threadIds)];

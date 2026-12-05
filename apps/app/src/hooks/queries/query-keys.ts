@@ -188,6 +188,22 @@ type ThreadSearchQueryKey = readonly [
   ThreadSearchQueryFilters,
 ];
 type ThreadSearchQueryKeyPrefix = readonly [typeof THREAD_SEARCH_QUERY_KEY];
+export interface HistorySearchQueryFilters {
+  query: string;
+  projectIds: readonly string[] | null;
+  providerIds: readonly string[] | null;
+  since: number | null;
+  includeArchived: boolean;
+}
+type HistorySearchQueryKey = readonly [
+  typeof THREAD_SEARCH_QUERY_KEY,
+  "history",
+  HistorySearchQueryFilters,
+];
+type HistorySearchIndexQueryKey = readonly [
+  typeof THREAD_SEARCH_QUERY_KEY,
+  "history-index",
+];
 type ArchivedThreadsListQueryKey = readonly [
   typeof THREADS_QUERY_KEY,
   typeof ARCHIVED_THREADS_LIST_KIND,
@@ -661,6 +677,16 @@ export function threadSearchQueryKey(
   filters: ThreadSearchQueryFilters,
 ): ThreadSearchQueryKey {
   return [THREAD_SEARCH_QUERY_KEY, filters];
+}
+
+export function historySearchQueryKey(
+  filters: HistorySearchQueryFilters,
+): HistorySearchQueryKey {
+  return [THREAD_SEARCH_QUERY_KEY, "history", filters];
+}
+
+export function historySearchIndexQueryKey(): HistorySearchIndexQueryKey {
+  return [THREAD_SEARCH_QUERY_KEY, "history-index"];
 }
 
 export function threadSearchQueryKeyPrefix(): ThreadSearchQueryKeyPrefix {

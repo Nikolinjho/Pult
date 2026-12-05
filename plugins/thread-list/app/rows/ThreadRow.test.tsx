@@ -490,7 +490,7 @@ describe("ThreadRow", () => {
     ["meta", { metaKey: true }],
     ["ctrl", { ctrlKey: true }],
   ])(
-    "selects the row on %s-shift-click and still splits without shift",
+    "%s-click переключает выделение, пока оно есть, и открывает сплит без него",
     (_label, modifier) => {
       const slot = renderThreadRow();
       const link = screen.getByRole("link", { name: "Open Thread" });
@@ -500,9 +500,13 @@ describe("ThreadRow", () => {
         false,
       );
       expect(row?.hasAttribute("data-sidebar-thread-selected")).toBe(true);
-      expect(slot.inspection.navigateCalls).toEqual([]);
+      expect(row?.querySelector("[data-sidebar-selection-checkbox]")).not.toBe(
+        null,
+      );
       expect(fireEvent.click(link, modifier)).toBe(false);
       expect(row?.hasAttribute("data-sidebar-thread-selected")).toBe(false);
+      expect(slot.inspection.navigateCalls).toEqual([]);
+      expect(fireEvent.click(link, modifier)).toBe(false);
       expect(slot.inspection.navigateCalls).toEqual([
         { method: "toThread", threadId: "thr_test", options: { split: true } },
       ]);

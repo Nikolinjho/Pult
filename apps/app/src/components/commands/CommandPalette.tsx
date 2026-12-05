@@ -46,7 +46,22 @@ const ThreadSearchPaletteMode = defineSplit({
   tier: "preload",
 });
 
+const HistorySearchPaletteMode = defineSplit({
+  id: "history-search-palette-mode",
+  load: () =>
+    import("./HistorySearchPaletteMode").then(
+      (module) => module.HistorySearchPaletteMode,
+    ),
+  loading: (props) => <ThreadSearchPalettePlaceholder {...props} />,
+  tier: "preload",
+});
+
 const THREAD_SEARCH_ACTION_ID = paletteActionIdForCommand("thread.search");
+const HISTORY_SEARCH_ACTION_ID = paletteActionIdForCommand(
+  "thread.searchHistory",
+);
+
+type PaletteMode = "commands" | "threads" | "history";
 
 function invocationTarget(invocation: {
   target: EventTarget | null;
@@ -73,7 +88,7 @@ export function CommandPalette({ threadId, projectId }: CommandPaletteProps) {
   const [openCount, setOpenCount] = useState(0);
   const [query, setQuery] = useState("");
   const [actions, setActions] = useState<readonly PaletteAction[]>([]);
-  const [searchingThreads, setSearchingThreads] = useState(false);
+  const [mode, setMode] = useState<PaletteMode>("commands");
   const [installedPlugins, setInstalledPlugins] = useState<
     readonly PluginSettingsCandidate[]
   >([]);
@@ -187,7 +202,7 @@ export function CommandPalette({ threadId, projectId }: CommandPaletteProps) {
   useAppCommandHandler("palette.open", (invocation) => {
     const target = invocationTarget(invocation);
     prepareOpen(target);
-    setSearchingThreads(false);
+    setMode("commands");
     setOpen(true);
     return true;
   });
@@ -197,7 +212,19 @@ export function CommandPalette({ threadId, projectId }: CommandPaletteProps) {
     (invocation) => {
       const target = invocationTarget(invocation);
       prepareOpen(target);
-      setSearchingThreads(true);
+      setMode("threads");
+      setOpen(true);
+      return true;
+    },
+    100,
+  );
+
+  useAppCommandHandler(
+    "thread.searchHistory",
+    (invocation) => {
+      const target = invocationTarget(invocation);
+      prepareOpen(target);
+      setMode("history");
       setOpen(true);
       return true;
     },
@@ -220,7 +247,10 @@ export function CommandPalette({ threadId, projectId }: CommandPaletteProps) {
 
   const chooseAction = useCallback((action: PaletteAction) => {
     setRecents((current) => recordPaletteRecent(current, action.id));
-    if (action.id === THREAD_SEARCH_ACTION_ID) {
+    if (
+      action.id === THREAD_SEARCH_ACTION_ID ||
+      action.id === HISTORY_SEARCH_ACTION_ID
+    ) {
       action.run();
       return;
     }
@@ -246,13 +276,13 @@ export function CommandPalette({ threadId, projectId }: CommandPaletteProps) {
   const handleOpenChange = useCallback((nextOpen: boolean) => {
     setOpen(nextOpen);
     if (!nextOpen) {
-      setSearchingThreads(false);
+      setMode("commands");
       setQuery("");
     }
   }, []);
 
   const exitMode = () => {
-    setSearchingThreads(false);
+    setMode("commands");
     setQuery("");
   };
 
@@ -287,7 +317,7 @@ export function CommandPalette({ threadId, projectId }: CommandPaletteProps) {
           if (action) chooseAction(action);
         }}
         onEscapeKeyDown={(event) => {
-          if (searchingThreads) {
+          if (mode !== "commands") {
             event.preventDefault();
             exitMode();
           }
@@ -295,7 +325,7 @@ export function CommandPalette({ threadId, projectId }: CommandPaletteProps) {
         data-testid="command-palette"
       >
         <DialogTitle className="sr-only">Quick palette</DialogTitle>
-        {!searchingThreads ? (
+        {mode === "commands" ? (
           <LazyCommandPaletteBody
             key={openCount}
             actions={actions}
@@ -305,8 +335,15 @@ export function CommandPalette({ threadId, projectId }: CommandPaletteProps) {
             onQueryChange={setQuery}
             onChoose={chooseAction}
           />
-        ) : (
+        ) : mode === "threads" ? (
           <ThreadSearchPaletteMode
+            query={query}
+            onQueryChange={setQuery}
+            onExit={exitMode}
+            runAfterClose={runAfterClose}
+          />
+        ) : (
+          <HistorySearchPaletteMode
             query={query}
             onQueryChange={setQuery}
             onExit={exitMode}

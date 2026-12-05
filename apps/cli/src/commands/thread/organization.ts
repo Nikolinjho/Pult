@@ -7,13 +7,19 @@ import {
   type PromptInput,
   type QueuedMessageWaitHolder,
 } from "@pult/domain";
-import type { ThreadQueuedMessagesResult } from "@pult/sdk";
+import type { PultSdk, ThreadQueuedMessagesResult } from "@pult/sdk";
 import {
   columnWidths,
   printBorderlessTable,
   truncateCell,
 } from "../../table.js";
 import { describeQueueWait } from "./actions.js";
+import {
+  registerSearchIndexCommand,
+  runSemanticSearch,
+  SEMANTIC_SEARCH_LIMIT_MAX,
+  type SemanticSearchOptions,
+} from "./history-search.js";
 import { formatQueueSendCountdown, parseSendAt } from "./send-time.js";
 import { action } from "../../action.js";
 import { createCliPultSdk } from "../../client.js";
@@ -49,8 +55,8 @@ interface SectionDeleteOptions extends JsonOptions {
   yes?: boolean;
 }
 
-interface SearchOptions extends JsonOptions {
-  limit?: string;
+interface SearchOptions extends SemanticSearchOptions {
+  semantic?: boolean;
 }
 
 interface HistoryOptions extends JsonOptions {
@@ -182,13 +188,30 @@ function parseWaitHolder(value: string): QueuedMessageWaitHolder {
   );
 }
 
+async function resolveThreadSectionId(
+  sdk: PultSdk,
+  reference: string,
+): Promise<string> {
+  const sections = await sdk.threadSections.list();
+  const match =
+    sections.find((candidate) => candidate.id === reference) ??
+    sections.find((candidate) => candidate.name === reference.trim());
+  if (match !== undefined) return match.id;
+  throw new Error(
+    `No thread section with id or name "${reference}". Run pult thread section list to see them.`,
+  );
+}
+
 export function registerOrganizationCommands(
   parent: Command,
   getUrl: () => string,
 ): void {
   const section = parent
     .command("section")
-    .description("Manage thread sections");
+    .alias("folder")
+    .description(
+      "Manage thread sections, the named folders of the sidebar's chronological list",
+    );
 
   section
     .command("list")
@@ -221,35 +244,36 @@ export function registerOrganizationCommands(
     );
 
   section
-    .command("rename <id> <name>")
-    .description("Rename a thread section")
+    .command("rename <section> <name>")
+    .description("Rename a thread section, given by id or exact name")
     .option("--json", "Print machine-readable JSON output")
     .action(
-      action(async (id: string, name: string, opts: JsonOptions) => {
-        const result = await createCliPultSdk(getUrl()).threadSections.update({
-          id,
-          name,
-        });
+      action(async (sectionRef: string, name: string, opts: JsonOptions) => {
+        const sdk = createCliPultSdk(getUrl());
+        const id = await resolveThreadSectionId(sdk, sectionRef);
+        const result = await sdk.threadSections.update({ id, name });
         if (outputJson(opts, result)) return;
         console.log(`Thread section ${result.id} renamed: ${result.name}`);
       }),
     );
 
   section
-    .command("delete <id>")
-    .description("Delete a thread section and remove its thread assignments")
+    .command("delete <section>")
+    .description(
+      "Delete a thread section, given by id or exact name, and move its threads back to Threads",
+    )
     .option("--yes", "Skip the confirmation prompt")
     .option("--json", "Print machine-readable JSON output")
     .action(
-      action(async (id: string, opts: SectionDeleteOptions) => {
+      action(async (sectionRef: string, opts: SectionDeleteOptions) => {
+        const sdk = createCliPultSdk(getUrl());
+        const id = await resolveThreadSectionId(sdk, sectionRef);
         if (
           !opts.yes &&
           !(await confirmDestructiveAction(`Delete thread section ${id}?`))
         )
           return;
-        const result = await createCliPultSdk(getUrl()).threadSections.delete({
-          id,
-        });
+        const result = await sdk.threadSections.delete({ id });
         if (outputJson(opts, result)) return;
         console.log(
           `Thread section ${result.id} deleted; ${result.updatedThreadCount} thread(s) unsectioned`,
@@ -257,16 +281,76 @@ export function registerOrganizationCommands(
       }),
     );
 
+  section
+    .command("move <section> <threadIds...>")
+    .description(
+      "Move threads into a section, given by id or exact name. To take a thread out of its section, run pult thread update <id> --clear-section",
+    )
+    .option("--json", "Print machine-readable JSON output")
+    .action(
+      action(
+        async (sectionRef: string, threadIds: string[], opts: JsonOptions) => {
+          const sdk = createCliPultSdk(getUrl());
+          const sectionId = await resolveThreadSectionId(sdk, sectionRef);
+          const moved: string[] = [];
+          for (const threadId of threadIds) {
+            await sdk.threads.update({ threadId, sectionId });
+            moved.push(threadId);
+          }
+          if (outputJson(opts, { ok: true, sectionId, threadIds: moved }))
+            return;
+          console.log(
+            `Moved ${moved.length} thread${moved.length === 1 ? "" : "s"} to section ${sectionId}`,
+          );
+        },
+      ),
+    );
+
   parent
     .command("search <query>")
     .description("Search threads and messages")
     .option(
       "--limit <count>",
-      `Maximum results per group (1-${THREAD_SEARCH_LIMIT_PER_GROUP_MAX})`,
+      `Maximum results per group (1-${THREAD_SEARCH_LIMIT_PER_GROUP_MAX}), or results with --semantic (1-${SEMANTIC_SEARCH_LIMIT_MAX})`,
     )
+    .option(
+      "--semantic",
+      "Search by meaning as well as keywords (needs an embedding service in Settings → AI services)",
+    )
+    .option(
+      "--project <id>",
+      "With --semantic: only this project (repeatable)",
+      collectOption,
+      [],
+    )
+    .option(
+      "--agent <provider>",
+      "With --semantic: only threads of this agent provider, e.g. codex (repeatable)",
+      collectOption,
+      [],
+    )
+    .option(
+      "--since <when>",
+      "With --semantic: messages since a duration (30m, 12h, 7d, 2w) or date (2026-11-01)",
+    )
+    .option("--no-archived", "With --semantic: leave out archived threads")
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (query: string, opts: SearchOptions) => {
+        if (opts.semantic) {
+          await runSemanticSearch(getUrl, query, opts);
+          return;
+        }
+        if (
+          opts.project.length > 0 ||
+          opts.agent.length > 0 ||
+          opts.since !== undefined ||
+          !opts.archived
+        ) {
+          throw new Error(
+            "--project, --agent, --since, and --no-archived need --semantic.",
+          );
+        }
         const result = await createCliPultSdk(getUrl()).threads.search({
           query,
           limitPerGroup: parsePositiveInteger(
@@ -278,6 +362,8 @@ export function registerOrganizationCommands(
         printJsonResult(result);
       }),
     );
+
+  registerSearchIndexCommand(parent, getUrl);
 
   parent
     .command("history <id>")

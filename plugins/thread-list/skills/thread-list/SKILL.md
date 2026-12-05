@@ -27,7 +27,34 @@ pult thread-list prefs reset <key> [--json]
 both work. A value the key's schema rejects fails with
 `invalid_preference_value` and leaves the stored value alone. Every open
 window applies a change immediately. Sections themselves and a thread's
-section are Pult core state: use `pult thread section` and `pult thread update`.
+section are Pult core state: use `pult thread section` (alias
+`pult thread folder`) and `pult thread update`.
+
+Sections are the list's folders: named groups of the chronological
+organization, one level deep and shared by every project. Create one with the
+header menu's New section or a thread menu's Move to section → New section…,
+which creates the section and moves the thread or selection into it. A
+section's own menu renames or removes it; removing moves its threads back to
+Threads. Drag threads onto a section, or move several from the CLI:
+
+```sh
+pult thread folder create Reviews
+pult thread folder move Reviews thr_example1 thr_example2
+pult thread folder rename Reviews "Code review"
+pult thread folder delete "Code review" --yes
+```
+
+Select several threads with Shift-click (a range), Cmd/Ctrl-Shift-click (one
+more row), or Shift+Up/Down on a focused row. While a selection exists,
+Cmd/Ctrl-click adds or removes a row instead of opening it in a split. The
+header menu's Select threads turns on select mode, where every row shows a
+checkbox and a click selects instead of opening. A bar at the bottom of the
+list shows the count and runs Mark read or unread, Snooze, Move to section,
+Archive, and Delete (with its Undo toast) on the whole selection; these are
+the same actions as the selection's right-click menu. Escape or the bar's
+Done clears the selection and leaves select mode. From the CLI, act on
+several threads with `pult thread archive <id> <id>...` and
+`pult thread folder move`.
 
 On first load the plugin copies any non-default `sidebar.*` values from
 `pult settings ui` once; after that the two are independent.

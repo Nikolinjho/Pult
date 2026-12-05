@@ -18,6 +18,7 @@ function service(
     builtin: false,
     complete: async () => "reply",
     transcribe: null,
+    embed: null,
     status,
   };
 }

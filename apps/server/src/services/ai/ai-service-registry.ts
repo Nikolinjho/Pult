@@ -47,6 +47,7 @@ export function aiServiceTasks(service: NormalizedPluginAiService): AiTask[] {
       ? []
       : (["thread-title", "commit-message"] as const)),
     ...(service.transcribe === null ? [] : (["voice"] as const)),
+    ...(service.embed === null ? [] : (["history-search"] as const)),
   ];
 }
 
@@ -54,9 +55,15 @@ export function aiServiceSupportsTask(
   service: NormalizedPluginAiService,
   task: AiTask,
 ): boolean {
-  return task === "voice"
-    ? service.transcribe !== null
-    : service.complete !== null;
+  switch (task) {
+    case "voice":
+      return service.transcribe !== null;
+    case "history-search":
+      return service.embed !== null;
+    case "thread-title":
+    case "commit-message":
+      return service.complete !== null;
+  }
 }
 
 export function aiServiceKey(service: AiServiceRegistration): AiServiceKey {
