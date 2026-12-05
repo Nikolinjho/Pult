@@ -2361,9 +2361,7 @@ export const publicApiRoutes = {
       request: jsonRequest<EmptyInput, RemoteAccessUpdateRequest>(
         remoteAccessUpdateRequestSchema,
       ),
-      response: [
-        jsonResponse<RemoteAccessStatus>(),
-      ],
+      response: jsonResponse<RemoteAccessStatus>(),
     }),
     setPassword: defineRoute({
       path: "/remote-access/password",
@@ -2371,17 +2369,13 @@ export const publicApiRoutes = {
       request: jsonRequest<EmptyInput, RemoteAccessPasswordRequest>(
         remoteAccessPasswordRequestSchema,
       ),
-      response: [
-        jsonResponse<RemoteAccessStatus>(),
-      ],
+      response: jsonResponse<RemoteAccessStatus>(),
     }),
     clearPassword: defineRoute({
       path: "/remote-access/password",
       method: "delete",
       request: noRequest(),
-      response: [
-        jsonResponse<RemoteAccessStatus>(),
-      ],
+      response: jsonResponse<RemoteAccessStatus>(),
     }),
     setPublicOrigin: defineRoute({
       path: "/remote-access/public-origins/:providerId",
@@ -2390,9 +2384,7 @@ export const publicApiRoutes = {
         PathRemoteAccessProviderId,
         RemoteAccessPublicOriginRequest
       >(remoteAccessPublicOriginRequestSchema),
-      response: [
-        jsonResponse<RemoteAccessStatus>(),
-      ],
+      response: jsonResponse<RemoteAccessStatus>(),
     }),
     devices: defineRoute({
       path: "/remote-access/devices",
@@ -2404,30 +2396,19 @@ export const publicApiRoutes = {
       path: "/remote-access/devices/:deviceId/approve",
       method: "post",
       request: noRequest<PathRemoteAccessDeviceId>(),
-      response: [
-        jsonResponse<RemoteAccessDevice>(),
-        jsonResponse<ApiError>({ status: 404 }),
-        jsonResponse<ApiError>({ status: 409 }),
-      ],
+      response: jsonResponse<RemoteAccessDevice>(),
     }),
     denyDevice: defineRoute({
       path: "/remote-access/devices/:deviceId/deny",
       method: "post",
       request: noRequest<PathRemoteAccessDeviceId>(),
-      response: [
-        jsonResponse<RemoteAccessDevice>(),
-        jsonResponse<ApiError>({ status: 404 }),
-        jsonResponse<ApiError>({ status: 409 }),
-      ],
+      response: jsonResponse<RemoteAccessDevice>(),
     }),
     revokeDevice: defineRoute({
       path: "/remote-access/devices/:deviceId/revoke",
       method: "post",
       request: noRequest<PathRemoteAccessDeviceId>(),
-      response: [
-        jsonResponse<RemoteAccessDevice>(),
-        jsonResponse<ApiError>({ status: 404 }),
-      ],
+      response: jsonResponse<RemoteAccessDevice>(),
     }),
     passkeys: defineRoute({
       path: "/remote-access/passkeys",
@@ -2439,10 +2420,7 @@ export const publicApiRoutes = {
       path: "/remote-access/passkeys/:credentialId",
       method: "delete",
       request: noRequest<PathRemoteAccessCredentialId>(),
-      response: [
-        jsonResponse<RemoteAccessStatus>(),
-        jsonResponse<ApiError>({ status: 404 }),
-      ],
+      response: jsonResponse<RemoteAccessStatus>(),
     }),
     audit: defineRoute({
       path: "/remote-access/audit",
@@ -2456,9 +2434,7 @@ export const publicApiRoutes = {
       path: "/remote-access/unlock",
       method: "post",
       request: noRequest(),
-      response: [
-        jsonResponse<RemoteAccessStatus>(),
-      ],
+      response: jsonResponse<RemoteAccessStatus>(),
     }),
   },
 };
