@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { LEGACY_ENV_PREFIX } from "@pult/config/legacy-names";
 import { createPultDesktopEnvironment } from "../src/pult-runtime.js";
 
 describe("локальный профиль Pult", () => {
@@ -18,24 +17,6 @@ describe("локальный профиль Pult", () => {
       },
       userDataPath: "/home/user/.local/share/pult/desktop",
     });
-  });
-
-  it("игнорирует легаси-порты и профиль, унаследованные из launchctl", () => {
-    const result = createPultDesktopEnvironment({
-      env: {
-        [`${LEGACY_ENV_PREFIX}DATA_DIR`]: "/tmp/legacy",
-        [`${LEGACY_ENV_PREFIX}DESKTOP_USER_DATA_DIR`]: "/tmp/legacy/profile",
-        [`${LEGACY_ENV_PREFIX}SERVER_PORT`]: "38886",
-        [`${LEGACY_ENV_PREFIX}HOST_DAEMON_PORT`]: "38887",
-      },
-      homeDir: "/home/user",
-    });
-    expect(result.env).toMatchObject({
-      PULT_DATA_DIR: "/home/user/.local/share/pult",
-      PULT_SERVER_PORT: "38986",
-      PULT_HOST_DAEMON_PORT: "38987",
-    });
-    expect(result.userDataPath).toBe("/home/user/.local/share/pult/desktop");
   });
 
   it("сохраняет профиль тестового запуска и принудительно отключает сетевой listener и телеметрию", () => {

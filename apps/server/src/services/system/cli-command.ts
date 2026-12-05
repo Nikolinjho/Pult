@@ -14,7 +14,6 @@ import {
 } from "node:fs/promises";
 import { dirname, join, resolve, win32 } from "node:path";
 import { CLI_LAUNCHER_MARKER } from "@pult/config/cli-command";
-import { isAppPackageName, isOwnCliShim } from "@pult/config/legacy-names";
 import type {
   SystemCliCommandShadow,
   SystemCliCommandStatus,
@@ -144,7 +143,7 @@ async function readSmallFile(path: string): Promise<string | null> {
 
 async function isPultLauncher(path: string): Promise<boolean> {
   const content = await readSmallFile(path);
-  return content !== null && isOwnCliShim(content, CLI_LAUNCHER_MARKER);
+  return content !== null && content.includes(CLI_LAUNCHER_MARKER);
 }
 
 async function isPultLauncherLink(link: string): Promise<boolean> {
@@ -168,7 +167,7 @@ async function isPultAppPackageCommand(command: string): Promise<boolean> {
     const parsed = z
       .object({ name: z.string() })
       .safeParse(JSON.parse(await readFile(packageJsonPath, "utf8")));
-    return parsed.success && isAppPackageName(parsed.data.name);
+    return parsed.success && parsed.data.name === "pult-app";
   } catch {
     return false;
   }

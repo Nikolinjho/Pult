@@ -6,7 +6,6 @@ import {
   toDevProcessEnv,
   type DevInstanceConfig,
 } from "@pult/config/runtime";
-import { migrateLegacyDevData } from "../lib/legacy-dev-data-migration.js";
 import { runScriptProcess } from "../lib/process-helpers.js";
 import { repoRoot, runMainIfEntrypoint } from "../lib/script-entry.js";
 
@@ -206,15 +205,6 @@ async function main(): Promise<void> {
   const resolvedRepoRoot = await resolveExistingRepoRoot();
   const config = resolveCurrentDevInstanceConfig(resolvedRepoRoot);
   if (!dryRun) {
-    const migration = await migrateLegacyDevData({
-      config,
-      output: process.stdout,
-    });
-    if (migration.skippedReason === "legacy-dev-process-running") {
-      throw new Error(
-        "[dev] Legacy ~/.bb-dev data was found, but an old dev server or host-daemon is still running. Stop the old dev process and rerun pnpm dev to migrate it.",
-      );
-    }
     await assertPortsAvailable(config, mode);
     await mkdir(config.dataDir, { recursive: true });
     await writeFile(

@@ -1,7 +1,3 @@
-import {
-  LEGACY_WORKSPACE_DIR,
-  reportLegacyNameUsed,
-} from "@pult/config/legacy-names";
 import { DEFAULT_PATH_LIST_EXCLUDE_NAMES } from "../../routes/path-list-policy.js";
 import { COMMAND_TIMEOUT_MS } from "../../constants.js";
 import type { LoggedWorkSessionDeps } from "../../types.js";
@@ -52,14 +48,6 @@ export async function readWorkspaceAgentContext(
       sharedSkillRoots: sharedSkillNativeRoots(deps),
     },
   });
-  for (const [relativePath, entry] of [
-    [result.agentInstructionsRelativePath, "AGENTS.md"],
-    [result.projectSkillsRelativePath, "skills"],
-  ] as const) {
-    if (relativePath.startsWith(`${LEGACY_WORKSPACE_DIR}/`)) {
-      reportLegacyNameUsed(`${LEGACY_WORKSPACE_DIR}/${entry}`);
-    }
-  }
   const skillsRootPath = joinHostPathSegments(
     args.workspacePath,
     ...result.projectSkillsRelativePath.split("/"),

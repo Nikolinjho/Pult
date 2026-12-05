@@ -1,4 +1,3 @@
-import { LEGACY_ENV_PREFIX } from "@pult/config/legacy-names";
 import { createDeferredPromise } from "@pult/test-helpers";
 import { createFakePluginHost } from "@pult/plugin-sdk/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -295,20 +294,6 @@ describe("machine server access", () => {
       expect(await serverAccessStatus(deps)).toMatchObject({
         effectiveUrl: "https://fallback.example.com",
         urlSource: "PULT_EXTERNAL_URL",
-      });
-    });
-  });
-
-  it("не берёт адрес из легаси-переменной внешнего URL", async () => {
-    vi.stubEnv("PULT_EXTERNAL_URL", undefined);
-    vi.stubEnv(
-      `${LEGACY_ENV_PREFIX}EXTERNAL_URL`,
-      "https://legacy.example.com",
-    );
-    await withTestHarness(async ({ deps }) => {
-      expect(await serverAccessStatus(deps)).toMatchObject({
-        effectiveUrl: null,
-        urlSource: null,
       });
     });
   });

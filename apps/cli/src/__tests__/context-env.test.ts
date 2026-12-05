@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { writePultAppRuntimeFile } from "@pult/config/app-runtime-file";
-import { LEGACY_ENV_PREFIX } from "@pult/config/legacy-names";
 import {
   createCliRuntimeContext,
   requireThreadId,
@@ -28,14 +27,6 @@ describe("context-env", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     rmSync(dataDir, { force: true, recursive: true });
-  });
-
-  it("не читает легаси-переменные контекста", () => {
-    vi.stubEnv(`${LEGACY_ENV_PREFIX}PROJECT_ID`, "project-legacy");
-    vi.stubEnv(`${LEGACY_ENV_PREFIX}THREAD_ID`, "thread-legacy");
-
-    expect(resolveContextProjectId()).toBeUndefined();
-    expect(resolveContextThreadId()).toBeUndefined();
   });
 
   it("requires project and thread context when missing", () => {

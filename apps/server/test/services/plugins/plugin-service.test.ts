@@ -1,5 +1,5 @@
 import {
-  cp,
+  
   mkdtemp,
   mkdir,
   readFile,
@@ -11,7 +11,6 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import semver from "semver";
 import {
   createEnvironment,
   createProject,
@@ -22,9 +21,8 @@ import {
   upsertPluginMarketplace,
   type DbConnection,
 } from "@pult/db";
-import { LEGACY_SDK_SPECIFIERS } from "@pult/config/legacy-names";
 import { createMigratedConnection } from "@pult/db/testing";
-import { PLUGIN_SDK_VERSION, type SystemChangeKind } from "@pult/domain";
+import {  type SystemChangeKind } from "@pult/domain";
 import type { Logger } from "@pult/logger";
 import { pluginListResponseSchema } from "@pult/server-contract";
 import { createAiServiceRegistry } from "../../../src/services/ai/ai-service-registry.js";
@@ -39,7 +37,6 @@ import { createNoopTelemetryService } from "../../../src/services/system/telemet
 import { createProviderRegistryService } from "../../../src/services/providers/provider-registry.js";
 
 const logger = testLogger as unknown as Logger;
-const [PUBLISHED_LEGACY_SDK] = LEGACY_SDK_SPECIFIERS;
 
 async function writePlugin(
   dir: string,
@@ -748,72 +745,6 @@ describe("plugin service", () => {
       "warn [plugin:notify] not loaded (incompatible): requires Pult >=0.38.0 <0.39.0, this is 0.39.0",
     );
     await after.stop();
-  });
-
-  it("keeps a persisted 0.4.8 scaffold plugin running after an SDK upgrade", async () => {
-    const fixtureDir = new URL(
-      "../../fixtures/plugins/bb-plugin-sdk-0.4.8-scaffold/",
-      import.meta.url,
-    );
-    const rootDir = join(workDir, "pult-plugin-sdk-upgrade-fixture");
-    await cp(fixtureDir, rootDir, { recursive: true });
-    const manifest = JSON.parse(
-      await readFile(join(rootDir, "package.json"), "utf8"),
-    ) as {
-      engines: { bbPluginSdk: string };
-      devDependencies: Record<string, string>;
-    };
-    expect(manifest.engines.bbPluginSdk).toBe(">=0.4.8");
-    expect(manifest.devDependencies[PUBLISHED_LEGACY_SDK]).toBe("0.4.8");
-    expect(semver.gt(PLUGIN_SDK_VERSION, "0.4.8")).toBe(true);
-
-    upsertInstalledPlugin(db, {
-      id: "sdk-upgrade-fixture",
-      source: `path:${rootDir}`,
-      provenance: { kind: "direct" },
-      sourceIntent: { kind: "path", canonicalPath: rootDir },
-      exactResolution: { kind: "path" },
-      updateState: {
-        lastCheckAt: null,
-        availableCompatibleVersion: null,
-        newestIncompatibleVersion: null,
-        statusDetail: null,
-      },
-      activeArtifactId: null,
-      rootDir,
-      version: "0.1.0",
-      enabled: true,
-      enabledFollowsDefault: false,
-    });
-
-    const upgraded = createPluginService({
-      aiServices: createAiServiceRegistry(),
-      telemetry: createNoopTelemetryService(),
-      db,
-      hub: {
-        getDaemonSessionIdForHost: () => null,
-        notifyPluginChanged: () => {},
-        onWatchedTargets: () => () => {},
-        notifyPluginSignal: () => 0,
-        notifySystem: () => {},
-      },
-      logger,
-      dataDir: join(workDir, "data"),
-      appVersion: "0.39.0",
-      loadTimeoutMs: 2000,
-      bundledPlugins: [],
-    });
-    await upgraded.start();
-    try {
-      const entry = upgraded
-        .list()
-        .find((plugin) => plugin.id === "sdk-upgrade-fixture");
-      expect(entry?.status).toBe("running");
-      expect(entry?.statusDetail).toBeNull();
-      expect(upgraded.getApi("sdk-upgrade-fixture")).toBeDefined();
-    } finally {
-      await upgraded.stop();
-    }
   });
 
   it("skips the engines gate on 0.0.0 dev builds instead of marking everything incompatible", async () => {

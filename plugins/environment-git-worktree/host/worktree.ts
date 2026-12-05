@@ -900,7 +900,7 @@ export async function removeWorktree(args: RemoveWorktreeArgs): Promise<void> {
   await removeDirectoryIfEmpty(parentPath);
 }
 
-const KEPT_OWNED_BRANCH_CONFIG_SUFFIXES = ["pultOwned", "bbOwned"] as const;
+const KEPT_OWNED_BRANCH_CONFIG_SUFFIXES = ["pultOwned"] as const;
 const KEPT_OWNED_BRANCH_CONFIG_SUFFIX = KEPT_OWNED_BRANCH_CONFIG_SUFFIXES[0];
 
 function keptOwnedBranchConfigKey(

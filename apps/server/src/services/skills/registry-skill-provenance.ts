@@ -2,12 +2,10 @@ import { readFileSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import { LEGACY_REGISTRY_SKILL_PROVENANCE_FILE_NAME } from "@pult/config/legacy-names";
 
 export const REGISTRY_SKILL_PROVENANCE_FILE_NAME = ".pult-registry-skill.json";
 export const REGISTRY_SKILL_PROVENANCE_FILE_NAMES: readonly string[] = [
   REGISTRY_SKILL_PROVENANCE_FILE_NAME,
-  LEGACY_REGISTRY_SKILL_PROVENANCE_FILE_NAME,
 ];
 
 const registrySkillProvenanceSchema = z

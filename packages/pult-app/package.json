@@ -41,15 +41,12 @@
   "bin": {
     "pult-app": "dist/pult-app.js",
     "pult": "dist/pult.js",
-    "bb": "dist/pult.js",
     "pult-server": "dist/pult-server.js",
     "pult-host-daemon": "dist/pult-host-daemon.js"
   },
   "files": [
     "app/dist",
     "dist",
-    "host-daemon/dist/bb",
-    "host-daemon/dist/bb.cmd",
     "host-daemon/dist/pult",
     "host-daemon/dist/pult.cmd",
     "host-daemon/dist/pult-chunks",

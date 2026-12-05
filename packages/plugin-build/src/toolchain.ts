@@ -1,4 +1,3 @@
-import { LEGACY_PLUGIN_TOOLCHAIN_MARKER_FILE_NAME } from "@pult/config/legacy-names";
 import {
   execHostFile,
   omitNpmScriptPolicyEnv,
@@ -16,7 +15,6 @@ const run = execHostFile;
 const TOOLCHAIN_MARKER_FILE_NAME = ".pult-toolchain.json";
 const TOOLCHAIN_MARKER_FILE_NAMES = [
   TOOLCHAIN_MARKER_FILE_NAME,
-  LEGACY_PLUGIN_TOOLCHAIN_MARKER_FILE_NAME,
 ] as const;
 
 export const NODE_ESM_REQUIRE_BANNER = [

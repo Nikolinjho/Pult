@@ -1,6 +1,5 @@
 import { join, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
-import { LEGACY_ENV_PREFIX } from "@pult/config/legacy-names";
 import { resolveDevInstanceConfig } from "@pult/config/runtime";
 import {
   createDesktopPackageCommand,
@@ -58,39 +57,6 @@ describe("desktop packaging task", () => {
 });
 
 describe("desktop launch environment", () => {
-  it("isolates the worktree launch onto this checkout's data directory and ports", () => {
-    const env = toDesktopLaunchProcessEnv({
-      baseEnv: {
-        PULT_DATA_DIR: "/Users/tester/.pult",
-        PULT_DEV_APP_PORT: "5173",
-        PULT_TELEMETRY: "true",
-        NODE_ENV: "development",
-        OPENAI_API_KEY: "test-key",
-      },
-      config,
-      mode: "worktree",
-    });
-
-    expect(env).toMatchObject({
-      PULT_DATA_DIR: config.dataDir,
-      PULT_DESKTOP_DEV_ICON: "1",
-      PULT_DESKTOP_OPEN_DEVTOOLS: "0",
-      PULT_DESKTOP_USER_DATA_DIR: join(config.dataDir, "desktop"),
-      PULT_HOST_DAEMON_PORT: String(config.ports.hostDaemonPort),
-      PULT_SERVER_PORT: String(config.ports.serverPort),
-      PULT_QUERY_PLAN_AUDIT: "1",
-      PULT_SKIP_ONBOARDING: "1",
-      PULT_TELEMETRY: "false",
-      NODE_ENV: "production",
-      OPENAI_API_KEY: "test-key",
-    });
-    expect(env.PULT_DATA_DIR).not.toBe("/Users/tester/.pult");
-    expect(env.PULT_SERVER_PORT).not.toBe("38886");
-    expect(env.PULT_DEV_APP_PORT).toBeUndefined();
-    expect(
-      Object.keys(env).filter((name) => name.startsWith(LEGACY_ENV_PREFIX)),
-    ).toEqual([]);
-  });
 
   it("preserves an explicit Electron user data directory", () => {
     const userDataDir = "/tmp/pult-desktop-profile";

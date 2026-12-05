@@ -1184,6 +1184,13 @@
       "when": 1796423633708,
       "tag": "0168_thread_snooze",
       "breakpoints": true
+    },
+    {
+      "idx": 169,
+      "version": "6",
+      "when": 1796500785137,
+      "tag": "0169_drop_stale_legacy_plugin_rows",
+      "breakpoints": true
     }
   ]
 }

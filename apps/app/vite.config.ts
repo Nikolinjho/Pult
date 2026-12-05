@@ -11,7 +11,6 @@ import { sharedUiEnvSeam } from "./vite-shared-ui-seam.js";
 import { cachedReactCompiler } from "./vite-react-compiler.js";
 import { journeyChunkGroups } from "./vite-journey-chunks.js";
 import { pluginZodRuntime } from "./vite-plugin-zod-runtime.js";
-import { legacyStoragePrefixes } from "./vite-legacy-storage-prefixes.js";
 
 const appDir = dirname(fileURLToPath(import.meta.url));
 
@@ -24,7 +23,6 @@ export const sharedViteConfig = {
     tailwindcss(),
     bundleStats(),
     fontPreload(),
-    legacyStoragePrefixes(),
     routeModulePreload("src/views/SplitWorkspaceRoute.tsx"),
     splitPrefetch({
       "markdown-html": "src/components/ui/markdown-html.tsx",

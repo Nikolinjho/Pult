@@ -1,4 +1,3 @@
-import { isAppPackageName } from "@pult/config/legacy-names";
 import {
   execHostFile,
   hostToolchain,
@@ -108,7 +107,7 @@ async function readPultAppPackageJson(
     typeof parsed !== "object" ||
     !("name" in parsed) ||
     typeof parsed.name !== "string" ||
-    !isAppPackageName(parsed.name) ||
+    parsed.name !== "pult-app" ||
     !("version" in parsed) ||
     typeof parsed.version !== "string" ||
     !("dependencies" in parsed) ||

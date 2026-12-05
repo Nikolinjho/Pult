@@ -2,7 +2,6 @@ import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it } from "vitest";
-import { createMigratedConnection } from "@pult/db/testing";
 import { assertServerDatabaseSelection } from "../../src/database-selection.js";
 
 const roots: string[] = [];
@@ -18,39 +17,11 @@ async function dataDirectory(): Promise<string> {
   return root;
 }
 
-it("не создаёт пустую базу рядом с единственной прежней bb.db", async () => {
+it("отказывается от базы с другим именем в каталоге данных", async () => {
   const root = await dataDirectory();
-  const db = createMigratedConnection();
-  try {
-    await db.$client.backup(join(root, "bb.db"));
-  } finally {
-    db.$client.close();
-  }
 
   expect(() =>
-    assertServerDatabaseSelection(root, join(root, "pult.db")),
-  ).toThrow(/bb\.db.*pult\.db/);
-
-  await expect(stat(join(root, "pult.db"))).rejects.toMatchObject({
-    code: "ENOENT",
-  });
-});
-
-it("разрешает существующую pult.db при наличии соседней bb.db", async () => {
-  const root = await dataDirectory();
-  const db = createMigratedConnection();
-  try {
-    await db.$client.backup(join(root, "pult.db"));
-    await db.$client.backup(join(root, "bb.db"));
-  } finally {
-    db.$client.close();
-  }
-
-  expect(() =>
-    assertServerDatabaseSelection(root, join(root, "pult.db")),
-  ).not.toThrow();
-  expect(() =>
-    assertServerDatabaseSelection(root, join(root, "bb.db")),
+    assertServerDatabaseSelection(root, join(root, "other.db")),
   ).toThrow(/pult\.db/);
 });
 

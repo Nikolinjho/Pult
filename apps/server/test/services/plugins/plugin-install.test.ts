@@ -32,7 +32,6 @@ import { ROOT_PLUGIN_SOURCE_SELECTION } from "@pult/server-contract";
 import type { Logger } from "@pult/logger";
 import { scaffoldPlugin } from "@pult/templates/plugin-scaffold";
 import { PLUGIN_SDK_MAJOR, PLUGIN_SDK_VERSION } from "@pult/domain";
-import { LEGACY_SDK_SPECIFIERS } from "@pult/config/legacy-names";
 import { validatePluginArtifactMeta } from "../../../src/services/plugins/app-bundle.js";
 import {
   gitArtifactCacheDir,
@@ -243,7 +242,7 @@ function localGitCachePath(repoDir: string): string {
   return parsed.cachePath;
 }
 
-const [GET_PULT_SDK_SPECIFIER, PULT_SDK_SPECIFIER] = LEGACY_SDK_SPECIFIERS;
+const GET_PULT_SDK_SPECIFIER = "@pult/plugin-sdk";
 
 interface FakeNpmPackage {
   name: string;
@@ -359,7 +358,7 @@ async function withNpmConfigFor<T>(
 ): Promise<T> {
   const scopes = [
     "@acme",
-    ...LEGACY_SDK_SPECIFIERS.map((name) => name.split("/")[0]),
+    "@pult",
   ];
   const userConfig = join(workDir, "npmrc-local-sdk");
   await writeFile(
@@ -2223,77 +2222,6 @@ describe("plugin install flows", () => {
   });
 
   describe.skipIf(!hasNpm)("npm-плагины и локальный SDK", () => {
-    test(
-      `npm-плагин с зависимостью от ${GET_PULT_SDK_SPECIFIER} ставится без запроса SDK к реестру`,
-      { timeout: 120_000 },
-      async ({ fixture }) => {
-        const { workDir, dataDir, service } = fixture;
-        const name = "@acme/pult-plugin-toolbelt";
-        const version = "0.1.0";
-        const fixtureDir = join(workDir, "toolbelt-fixture");
-        await writePluginFixture(fixtureDir, {
-          name,
-          version,
-          serverSource: SDK_IMPORTING_SERVER_SOURCE,
-          dependencies: { [GET_PULT_SDK_SPECIFIER]: "^0.6.0" },
-          peerDependencies: { [PULT_SDK_SPECIFIER]: "^0.6.0" },
-        });
-        const registry = await startFakeNpmRegistry([
-          await packNpmFixture(fixtureDir, join(workDir, "toolbelt-pack")),
-        ]);
-        try {
-          const entry = await withNpmConfigFor(workDir, registry.origin, () =>
-            service.install(`npm:${name}@${version}`, { kind: "root" }),
-          );
-          expect(
-            registry.requests.filter((path) => path.includes("plugin-sdk")),
-          ).toEqual([]);
-          expect(registry.requests).toContain(`/${name}`);
-          expect(entry).toMatchObject({
-            id: "toolbelt",
-            status: "running",
-            statusDetail: null,
-          });
-          const prefix = npmArtifactCacheDir(dataDir, name, version);
-          const sdkCacheDir = join(dataDir, "plugins", "cache", "plugin-sdk");
-          const sdkTarballs = await readdir(sdkCacheDir);
-          expect(sdkTarballs).toEqual([
-            expect.stringMatching(
-              new RegExp(
-                `^plugin-sdk-${PLUGIN_SDK_VERSION.replaceAll(".", "\\.")}-[0-9a-f]{16}\\.tgz$`,
-                "u",
-              ),
-            ),
-          ]);
-          const sdkTarball = join(sdkCacheDir, sdkTarballs[0] ?? "");
-          await expect(
-            readPackageJson(
-              join(prefix, "node_modules", "@pult", "plugin-sdk"),
-            ),
-          ).resolves.toMatchObject({
-            name: "@pult/plugin-sdk",
-            version: PLUGIN_SDK_VERSION,
-          });
-          const installed = await readPackageJson(entry.rootDir);
-          expect(installed.dependencies).toEqual({
-            "@pult/plugin-sdk": `file:${sdkTarball}`,
-          });
-          expect(installed.peerDependencies).toEqual({
-            "@pult/plugin-sdk": `file:${sdkTarball}`,
-          });
-          for (const legacy of LEGACY_SDK_SPECIFIERS) {
-            await expect(
-              stat(join(prefix, "node_modules", ...legacy.split("/"))),
-            ).rejects.toMatchObject({ code: "ENOENT" });
-          }
-          await expect(stat(join(prefix, "pack"))).rejects.toMatchObject({
-            code: "ENOENT",
-          });
-        } finally {
-          await registry.close();
-        }
-      },
-    );
 
     test(
       `зависимость плагина, требующая ${GET_PULT_SDK_SPECIFIER}, получает локальный SDK без запроса к реестру`,

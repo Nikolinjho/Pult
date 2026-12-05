@@ -7,7 +7,7 @@ import {
   createSubprocessParcelWatcherBackend,
   setParcelWatcherBackend,
 } from "@pult/host-watcher";
-import { createLogger, logLegacyNameUsage } from "@pult/logger";
+import { createLogger } from "@pult/logger";
 import { createHostDaemonApp } from "./app.js";
 import {
   readHostAuthState,
@@ -132,7 +132,6 @@ export async function startHostDaemon(
       base: { serverUrl },
       dataDir,
     });
-    logLegacyNameUsage(logger);
     lockDiagnosticsLogger = logger;
     if (options.serverHeaders !== undefined) {
       machineAuthProxy = await startMachineAuthProxy({

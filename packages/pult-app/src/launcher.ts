@@ -117,7 +117,6 @@ import {
 import { z } from "zod";
 import { resolveAppInstall } from "./app-install.js";
 import {
-  formatCliLauncherAliasPath,
   formatCliLauncherPath,
   renderCliLauncher,
   resolveCliLauncherTarget,
@@ -2064,10 +2063,6 @@ async function writeOwnCliLauncher(
       }),
     });
     const written = await writeCliLauncher({ content, launcherPath });
-    await writeCliLauncher({
-      content,
-      launcherPath: formatCliLauncherAliasPath(paths),
-    });
     return written === "foreign" ? null : launcherPath;
   } catch (error) {
     log(

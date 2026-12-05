@@ -13,7 +13,6 @@ import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { extract } from "tar";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { LEGACY_SDK_SPECIFIERS } from "@pult/config/legacy-names";
 import { createMigratedConnection } from "@pult/db/testing";
 import { PLUGIN_SDK_VERSION } from "@pult/domain";
 import { prunePluginCache } from "../../../src/services/plugins/plugin-artifact-gc.js";
@@ -177,31 +176,6 @@ describe.skipIf(!npmAvailable)("локальный пакет @pult/plugin-sdk",
 });
 
 describe("зависимости npm-плагина на SDK", () => {
-  it("заменяет SDK во всех видах зависимостей на локальный @pult/plugin-sdk и не трогает остальные", () => {
-    const [getPultSdk, pultSdk] = LEGACY_SDK_SPECIFIERS;
-    const sdkTarball = "/data/plugins/cache/plugin-sdk/plugin-sdk.tgz";
-    expect(
-      withLocalPluginSdk(
-        {
-          name: "@acme/pult-plugin-example",
-          dependencies: { [getPultSdk]: "^0.6.0", zod: "^4.0.0" },
-          peerDependencies: { [pultSdk]: "^0.6.0" },
-          optionalDependencies: { "@pult/plugin-sdk": "^0.7.0" },
-          devDependencies: { [getPultSdk]: "^0.6.0" },
-        },
-        sdkTarball,
-      ),
-    ).toEqual({
-      name: "@acme/pult-plugin-example",
-      dependencies: {
-        zod: "^4.0.0",
-        "@pult/plugin-sdk": `file:${sdkTarball}`,
-      },
-      peerDependencies: { "@pult/plugin-sdk": `file:${sdkTarball}` },
-      optionalDependencies: { "@pult/plugin-sdk": `file:${sdkTarball}` },
-      devDependencies: { [getPultSdk]: "^0.6.0" },
-    });
-  });
 
   it("не добавляет SDK плагину, который от него не зависит", () => {
     const manifest = {

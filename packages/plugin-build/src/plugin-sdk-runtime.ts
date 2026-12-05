@@ -1,14 +1,10 @@
-import {
-  LEGACY_SDK_SPECIFIERS,
-  reportLegacyNameUsed,
-} from "@pult/config/legacy-names";
 import { PLUGIN_SDK_PACKAGE_NAME } from "./plugin-sdk-install.js";
 import { RUNTIME_SLOT_BY_SPECIFIER } from "./runtime-shims.mjs";
 
 export type PluginEntryKind = "server" | "host" | "app";
 
 export const PLUGIN_SDK_ROOT_SPECIFIERS: readonly string[] = [
-  ...new Set([PLUGIN_SDK_PACKAGE_NAME, ...LEGACY_SDK_SPECIFIERS]),
+  PLUGIN_SDK_PACKAGE_NAME,
 ];
 
 function escapeRegex(value: string): string {
@@ -35,7 +31,6 @@ export const PLUGIN_SDK_INSTALL_PATH_PATTERN = new RegExp(
 export function toCurrentPluginSdkSpecifier(specifier: string): string | null {
   for (const root of PLUGIN_SDK_ROOT_SPECIFIERS) {
     if (specifier === root || specifier.startsWith(`${root}/`)) {
-      if (root !== PLUGIN_SDK_PACKAGE_NAME) reportLegacyNameUsed(root);
       return `${PLUGIN_SDK_PACKAGE_NAME}${specifier.slice(root.length)}`;
     }
   }

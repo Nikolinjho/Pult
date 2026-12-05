@@ -1,9 +1,4 @@
 import { Buffer } from "node:buffer";
-import {
-  LEGACY_WORKSPACE_DIR,
-  WORKSPACE_DIR_CANDIDATES,
-  reportLegacyNameUsed,
-} from "@pult/config/legacy-names";
 import type { ThreadWorkspaceFolder } from "@pult/server-contract";
 import type { LoggedWorkSessionDeps } from "../../types.js";
 import { ApiError } from "../../errors.js";
@@ -58,20 +53,9 @@ export async function readProjectFolderInstructions(
             return null;
           }
         };
-        const readWorkspace = async () => {
-          for (const directory of WORKSPACE_DIR_CANDIDATES) {
-            const file = await read(`${directory}/AGENTS.md`);
-            if (file !== null) {
-              if (directory === LEGACY_WORKSPACE_DIR)
-                reportLegacyNameUsed(`${directory}/AGENTS.md`);
-              return file;
-            }
-          }
-          return null;
-        };
         const instructions = await Promise.all([
           read("AGENTS.md"),
-          readWorkspace(),
+          read(".pult/AGENTS.md"),
         ]);
         return [
           `The conversation now includes project "${folder.name}" at ${folder.path}. Use this project's instructions when working on it; read its AGENTS.md and relevant referenced rules before changing or reviewing code.`,

@@ -1,7 +1,3 @@
-import {
-  LEGACY_WORKSPACE_DIR,
-  WORKSPACE_DIR_CANDIDATES,
-} from "@pult/config/legacy-names";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -112,15 +108,7 @@ function registerRemoteRuntimeFileResponder(
         return { ok: true, result: { worktrees: [] } };
       }
       if (command.type === "host.read_workspace_agent_context") {
-        const workspaceEntry = (entry: string): string =>
-          WORKSPACE_DIR_CANDIDATES.map((dir) => `${dir}/${entry}`).find(
-            (relativePath) =>
-              [...args.files.keys()].some((filePath) =>
-                filePath.startsWith(
-                  path.posix.join(command.rootPath, relativePath),
-                ),
-              ),
-          ) ?? `.pult/${entry}`;
+        const workspaceEntry = (entry: string): string => `.pult/${entry}`;
         const projectSkillsRelativePath = workspaceEntry("skills");
         const agentInstructionsRelativePath = workspaceEntry("AGENTS.md");
         const skillsRootPath = path.posix.join(
@@ -1217,75 +1205,6 @@ describe("thread runtime config", () => {
 
       expect(runtimeConfig.instructions).not.toContain(
         "The following workspace instructions come from .pult/AGENTS.md:",
-      );
-    });
-  });
-
-  it("только .bb/ — читается", async () => {
-    await withTestHarness(async (harness) => {
-      const { host: primary } = seedHostSession(harness.deps, {
-        id: "host-runtime-legacy-dir-primary",
-      });
-      const { host, session } = seedHostSession(harness.deps, {
-        id: "host-runtime-legacy-dir-remote",
-      });
-      seedPrimaryHost(harness.deps, primary.id);
-      setExperiments(harness.db, { ...defaultExperiments });
-      const workspacePath = "/remote/runtime-legacy-dir-workspace";
-      const skillRootPath = path.posix.join(
-        workspacePath,
-        LEGACY_WORKSPACE_DIR,
-        "skills",
-        "legacy-review",
-      );
-      const skillFilePath = path.posix.join(skillRootPath, "SKILL.md");
-      registerRemoteRuntimeFileResponder(harness, {
-        hostId: host.id,
-        sessionId: session.id,
-        files: new Map([
-          [
-            path.posix.join(workspacePath, LEGACY_WORKSPACE_DIR, "AGENTS.md"),
-            "Legacy workspace rules.",
-          ],
-          [
-            skillFilePath,
-            [
-              "---",
-              "name: legacy-review",
-              "description: Review code from the legacy directory.",
-              "---",
-            ].join("\n"),
-          ],
-        ]),
-      });
-      const { project } = seedProjectWithSource(harness.deps, {
-        hostId: host.id,
-        path: workspacePath,
-      });
-      const environment = seedEnvironment(harness.deps, {
-        hostId: host.id,
-        projectId: project.id,
-        path: workspacePath,
-      });
-      const thread = seedThread(harness.deps, {
-        environmentId: environment.id,
-        projectId: project.id,
-      });
-
-      const runtimeConfig = await resolveThreadRuntimeCommandConfig(
-        harness.deps,
-        { thread, environment, model: "test-model" },
-      );
-
-      expect(runtimeConfig.instructions).toContain(
-        `The following workspace instructions come from ${LEGACY_WORKSPACE_DIR}/AGENTS.md:\n\nLegacy workspace rules.`,
-      );
-      expect(runtimeConfig.injectedSkillSources).toContainEqual(
-        expect.objectContaining({
-          name: "legacy-review",
-          sourceRootPath: skillRootPath,
-          skillFilePath,
-        }),
       );
     });
   });

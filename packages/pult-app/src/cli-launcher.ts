@@ -1,10 +1,6 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { CLI_LAUNCHER_MARKER } from "@pult/config/cli-command";
-import {
-  isOwnCliShim,
-  LEGACY_CLI_COMMAND_NAME,
-} from "@pult/config/legacy-names";
 
 const CLI_LAUNCHER_MOVED_MESSAGE =
   "Pult has moved or been removed. Start Pult once to update this command.";
@@ -79,13 +75,6 @@ export function formatCliLauncherPath(args: {
   platform: NodeJS.Platform;
 }): string {
   return formatLauncherPath({ ...args, commandName: CLI_COMMAND_NAME });
-}
-
-export function formatCliLauncherAliasPath(args: {
-  dataDir: string;
-  platform: NodeJS.Platform;
-}): string {
-  return formatLauncherPath({ ...args, commandName: LEGACY_CLI_COMMAND_NAME });
 }
 
 export function resolveCliLauncherTarget(args: {
@@ -215,7 +204,7 @@ export async function writeCliLauncher(args: {
       throw error;
     }
   }
-  if (existing !== null && !isOwnCliShim(existing, CLI_LAUNCHER_MARKER)) {
+  if (existing !== null && !existing.includes(CLI_LAUNCHER_MARKER)) {
     return "foreign";
   }
   if (existing === args.content) {

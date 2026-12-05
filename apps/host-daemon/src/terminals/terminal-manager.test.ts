@@ -1,4 +1,3 @@
-import { LEGACY_ENV_PREFIX } from "@pult/config/legacy-names";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -905,20 +904,6 @@ describe("TerminalManager", () => {
           "Loaded environment env-1 is bound to /tmp/terminal-workspace, not /tmp/stale-terminal-workspace",
       },
     ]);
-  });
-
-  it("дочернее окружение терминала не получает легаси-двойников", async () => {
-    const harness = createHarness();
-    await openTerminal(harness);
-
-    const env = harness.adapter.spawned[0]?.args.env ?? {};
-    expect(env).toMatchObject({
-      PULT_BASE_ENV: "1",
-      PULT_TERMINAL_SESSION_ID: "term-1",
-    });
-    expect(
-      Object.keys(env).filter((name) => name.startsWith(LEGACY_ENV_PREFIX)),
-    ).toEqual([]);
   });
 
   it("scrubs inherited Pult runtime env vars before spawning a terminal", async () => {

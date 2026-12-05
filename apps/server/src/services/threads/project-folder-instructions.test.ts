@@ -1,5 +1,4 @@
 import { expect, it } from "vitest";
-import { LEGACY_WORKSPACE_DIR } from "@pult/config/legacy-names";
 import { withTestHarness } from "../../../test/helpers/test-app.js";
 import { seedHostSession } from "../../../test/helpers/seed.js";
 import { registerHostRpcResponder } from "../../../test/helpers/host-rpc.js";
@@ -11,12 +10,6 @@ it.each([
     canonical: "Текущие правила",
     expected: "Текущие правила",
     readLegacy: false,
-  },
-  {
-    name: "читает прежний каталог при отсутствии текущего",
-    canonical: null,
-    expected: "Прежние правила",
-    readLegacy: true,
   },
   {
     name: "не заменяет пустой текущий файл прежними правилами",
@@ -31,7 +24,7 @@ it.each([
       const { host, session } = seedHostSession(harness.deps);
       const files = new Map([
         ["/work/velora/AGENTS.md", "Корневые правила"],
-        [`/work/velora/${LEGACY_WORKSPACE_DIR}/AGENTS.md`, "Прежние правила"],
+        [`/work/velora/.old/AGENTS.md`, "Прежние правила"],
       ]);
       if (canonical !== null)
         files.set("/work/velora/.pult/AGENTS.md", canonical);
@@ -83,7 +76,7 @@ it.each([
         responder.requests.some(
           ({ command }) =>
             command.type === "host.read_file" &&
-            command.path === `/work/velora/${LEGACY_WORKSPACE_DIR}/AGENTS.md`,
+            command.path === `/work/velora/.old/AGENTS.md`,
         ),
       ).toBe(readLegacy);
     });

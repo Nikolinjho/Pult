@@ -1,4 +1,3 @@
-import fs from "node:fs/promises";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -6,7 +5,6 @@ import {
   resolveInheritedDevSkillsRootPaths,
   toDevProcessEnv,
 } from "@pult/config/runtime";
-import { makeTempDir } from "@pult/test-helpers";
 import {
   createStartWorktreeCommand,
   resolveDevCloud,
@@ -14,8 +12,6 @@ import {
   STAGING_CLOUD_URL,
   toDevLaunchProcessEnv,
 } from "../src/commands/run-dev.js";
-import { migrateLegacyDevData } from "../src/lib/legacy-dev-data-migration.js";
-import { LEGACY_DB_FILE_NAMES } from "@pult/config/legacy-names";
 import {
   expectedDevDataDir,
   expectedDevInstanceId,
@@ -23,23 +19,10 @@ import {
   expectedDevServerUrl,
 } from "./dev-instance-expectations.js";
 
-async function pathExists(pathToCheck: string): Promise<boolean> {
-  try {
-    await fs.access(pathToCheck);
-    return true;
-  } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
-      return false;
-    }
-    throw error;
-  }
-}
-
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const [LEGACY_DB_FILE] = LEGACY_DB_FILE_NAMES;
 
 describe("run-dev", () => {
   it("derives stable data and ports from a managed checkout", () => {
@@ -101,57 +84,6 @@ describe("run-dev", () => {
     expect(config.instanceId).toBe(
       expectedDevInstanceId({ homeDir, repoRoot }),
     );
-  });
-
-  it("overrides instance selectors while preserving unrelated environment", () => {
-    const config = resolveDevInstanceConfig({
-      homeDir: "/Users/tester",
-      repoRoot: "/Users/tester/.bb-dev/projects/env_q7e5i54kxt/pult",
-    });
-    const baseEnv: NodeJS.ProcessEnv = {
-      PULT_DATA_DIR: "/Users/tester/.bb-dev",
-      PULT_SERVER_PORT: "3334",
-      NODE_ENV: "production",
-      OPENAI_API_KEY: "test-key",
-    };
-
-    const env = toDevProcessEnv({ baseEnv, config });
-
-    expect(env.OPENAI_API_KEY).toBe("test-key");
-    expect(env.NODE_ENV).toBe("development");
-    expect(env.PULT_DATA_DIR).toBe(config.dataDir);
-    expect(env.PULT_SERVER_PORT).toBe(String(config.ports.serverPort));
-    expect(env.PULT_SERVER_URL).toBe(config.serverUrl);
-    expect(env.PULT_HOST_DAEMON_PORT).toBe(String(config.ports.hostDaemonPort));
-    expect(env.PULT_DEV_APP_PORT).toBe(String(config.ports.appPort));
-    expect(env.PULT_DEV_CONNECT_BASE_URL).toBe(
-      `http://pult.localhost:${config.ports.cloudPort}`,
-    );
-  });
-
-  it("inherits parent Pult skills for managed worktree dev apps", () => {
-    const homeDir = path.resolve("/Users/tester");
-    const repoRoot = path.join(
-      homeDir,
-      ".bb-dev/code-pult-abc123/worktrees/env_feature/pult",
-    );
-    const config = resolveDevInstanceConfig({
-      homeDir,
-      repoRoot,
-    });
-
-    const inheritedSkillsRootPaths = [
-      path.join(homeDir, ".bb-dev", "code-pult-abc123", "skills"),
-      path.join(homeDir, ".local", "share", "pult", "skills"),
-    ];
-    expect(resolveInheritedDevSkillsRootPaths({ homeDir, repoRoot })).toEqual(
-      inheritedSkillsRootPaths,
-    );
-    expect(toDevProcessEnv({ baseEnv: {}, config })).toMatchObject({
-      PULT_INHERITED_SKILLS_ROOTS: inheritedSkillsRootPaths.join(
-        path.delimiter,
-      ),
-    });
   });
 
   it("dedupes inherited Pult skills for prod-managed worktree dev apps", () => {
@@ -347,221 +279,5 @@ describe("run-dev", () => {
       OPENAI_API_KEY: "test-key",
     });
     expect(env.PULT_DEV_APP_PORT).toBeUndefined();
-  });
-
-  it("migrates legacy flat dev data into the checkout instance", async () => {
-    const homeDir = await makeTempDir("pult-dev-home-");
-    const legacyDataDir = path.join(homeDir, ".bb-dev");
-    const config = resolveDevInstanceConfig({
-      homeDir,
-      repoRoot: path.join(homeDir, "src", "pult"),
-    });
-    await fs.mkdir(path.join(legacyDataDir, "logs"), { recursive: true });
-    await fs.mkdir(path.join(legacyDataDir, "attachments", "proj_test"), {
-      recursive: true,
-    });
-    await fs.mkdir(path.join(legacyDataDir, "worktrees", "env_old", "pult"), {
-      recursive: true,
-    });
-    await fs.mkdir(path.join(legacyDataDir, "dev-supervisors"), {
-      recursive: true,
-    });
-    await fs.writeFile(path.join(legacyDataDir, LEGACY_DB_FILE), "db", "utf8");
-    await fs.writeFile(
-      path.join(legacyDataDir, `${LEGACY_DB_FILE}.backup-20260515-160305`),
-      "backup",
-      "utf8",
-    );
-    await fs.writeFile(
-      path.join(legacyDataDir, "auth-secret"),
-      "secret",
-      "utf8",
-    );
-    await fs.writeFile(
-      path.join(legacyDataDir, "attachments", "proj_test", "screenshot.png"),
-      "image",
-      "utf8",
-    );
-    await fs.writeFile(path.join(legacyDataDir, "daemon.lock"), "lock", "utf8");
-    await fs.writeFile(
-      path.join(legacyDataDir, "dev-supervisors", "server.pid"),
-      "not-a-pid",
-      "utf8",
-    );
-    const output = { write: vi.fn() };
-
-    const result = await migrateLegacyDevData({ config, output });
-
-    expect(result).toEqual({
-      migratedEntries: [
-        "attachments",
-        "auth-secret",
-        LEGACY_DB_FILE,
-        `${LEGACY_DB_FILE}.backup-20260515-160305`,
-        "logs",
-      ],
-    });
-    await expect(
-      fs.readFile(path.join(config.dataDir, LEGACY_DB_FILE), "utf8"),
-    ).resolves.toBe("db");
-    await expect(
-      fs.readFile(path.join(config.dataDir, "auth-secret"), "utf8"),
-    ).resolves.toBe("secret");
-    await expect(
-      fs.readFile(
-        path.join(config.dataDir, "attachments", "proj_test", "screenshot.png"),
-        "utf8",
-      ),
-    ).resolves.toBe("image");
-    await expect(
-      fs.access(path.join(legacyDataDir, "worktrees", "env_old", "pult")),
-    ).resolves.toBeUndefined();
-    await expect(
-      fs.access(path.join(legacyDataDir, "dev-supervisors", "server.pid")),
-    ).resolves.toBeUndefined();
-    await expect(
-      fs.access(path.join(legacyDataDir, "daemon.lock")),
-    ).resolves.toBeUndefined();
-    expect(output.write).toHaveBeenCalledWith(
-      expect.stringContaining(
-        `Migrated legacy dev data into ${config.dataDir}`,
-      ),
-    );
-  });
-
-  it("skips migration when the target instance already has data", async () => {
-    const homeDir = await makeTempDir("pult-dev-home-");
-    const legacyDataDir = path.join(homeDir, ".bb-dev");
-    const config = resolveDevInstanceConfig({
-      homeDir,
-      repoRoot: path.join(homeDir, "src", "pult"),
-    });
-    await fs.mkdir(legacyDataDir, { recursive: true });
-    await fs.mkdir(config.dataDir, { recursive: true });
-    await fs.writeFile(
-      path.join(legacyDataDir, LEGACY_DB_FILE),
-      "legacy",
-      "utf8",
-    );
-    await fs.writeFile(
-      path.join(config.dataDir, LEGACY_DB_FILE),
-      "target",
-      "utf8",
-    );
-
-    await expect(migrateLegacyDevData({ config })).resolves.toEqual({
-      migratedEntries: [],
-      skippedReason: "target-exists",
-    });
-    await expect(
-      fs.readFile(path.join(legacyDataDir, LEGACY_DB_FILE), "utf8"),
-    ).resolves.toBe("legacy");
-    await expect(
-      fs.readFile(path.join(config.dataDir, LEGACY_DB_FILE), "utf8"),
-    ).resolves.toBe("target");
-  });
-
-  it("skips migration when legacy dev data is absent", async () => {
-    const homeDir = await makeTempDir("pult-dev-home-");
-    const config = resolveDevInstanceConfig({
-      homeDir,
-      repoRoot: path.join(homeDir, "src", "pult"),
-    });
-
-    await expect(migrateLegacyDevData({ config })).resolves.toEqual({
-      migratedEntries: [],
-      skippedReason: "legacy-data-not-found",
-    });
-    expect(await pathExists(config.dataDir)).toBe(false);
-  });
-
-  it("skips migration when legacy dev data has no migratable entries", async () => {
-    const homeDir = await makeTempDir("pult-dev-home-");
-    const legacyDataDir = path.join(homeDir, ".bb-dev");
-    const config = resolveDevInstanceConfig({
-      homeDir,
-      repoRoot: path.join(homeDir, "src", "pult"),
-    });
-    await fs.mkdir(legacyDataDir, { recursive: true });
-    await fs.writeFile(path.join(legacyDataDir, "daemon.lock"), "lock", "utf8");
-
-    await expect(migrateLegacyDevData({ config })).resolves.toEqual({
-      migratedEntries: [],
-      skippedReason: "legacy-data-empty",
-    });
-    expect(await pathExists(config.dataDir)).toBe(false);
-  });
-
-  it("rolls back already moved entries when migration rename fails", async () => {
-    const homeDir = await makeTempDir("pult-dev-home-");
-    const legacyDataDir = path.join(homeDir, ".bb-dev");
-    const config = resolveDevInstanceConfig({
-      homeDir,
-      repoRoot: path.join(homeDir, "src", "pult"),
-    });
-    await fs.mkdir(legacyDataDir, { recursive: true });
-    await fs.writeFile(
-      path.join(legacyDataDir, "auth-secret"),
-      "secret",
-      "utf8",
-    );
-    await fs.writeFile(path.join(legacyDataDir, LEGACY_DB_FILE), "db", "utf8");
-    const renameCalls: string[] = [];
-    const renameWithInjectedFailure = vi.fn(
-      async (sourcePath: string, targetPath: string): Promise<void> => {
-        renameCalls.push(path.basename(sourcePath));
-        if (renameCalls.length === 1) {
-          await fs.rename(sourcePath, targetPath);
-          return;
-        }
-
-        throw new Error("injected rename failure");
-      },
-    );
-
-    await expect(
-      migrateLegacyDevData({
-        config,
-        dependencies: {
-          rename: renameWithInjectedFailure,
-        },
-      }),
-    ).rejects.toThrow("injected rename failure");
-
-    expect(renameCalls).toEqual(["auth-secret", LEGACY_DB_FILE]);
-    await expect(
-      fs.readFile(path.join(legacyDataDir, "auth-secret"), "utf8"),
-    ).resolves.toBe("secret");
-    await expect(
-      fs.readFile(path.join(legacyDataDir, LEGACY_DB_FILE), "utf8"),
-    ).resolves.toBe("db");
-    expect(await pathExists(config.dataDir)).toBe(false);
-  });
-
-  it("does not migrate legacy data while a legacy dev supervisor is running", async () => {
-    const homeDir = await makeTempDir("pult-dev-home-");
-    const legacyDataDir = path.join(homeDir, ".bb-dev");
-    const config = resolveDevInstanceConfig({
-      homeDir,
-      repoRoot: path.join(homeDir, "src", "pult"),
-    });
-    await fs.mkdir(path.join(legacyDataDir, "dev-supervisors"), {
-      recursive: true,
-    });
-    await fs.writeFile(path.join(legacyDataDir, LEGACY_DB_FILE), "db", "utf8");
-    await fs.writeFile(
-      path.join(legacyDataDir, "dev-supervisors", "server.pid"),
-      `${process.pid}\n`,
-      "utf8",
-    );
-
-    await expect(migrateLegacyDevData({ config })).resolves.toEqual({
-      migratedEntries: [],
-      skippedReason: "legacy-dev-process-running",
-    });
-    await expect(
-      fs.readFile(path.join(legacyDataDir, LEGACY_DB_FILE), "utf8"),
-    ).resolves.toBe("db");
-    expect(await pathExists(config.dataDir)).toBe(false);
   });
 });

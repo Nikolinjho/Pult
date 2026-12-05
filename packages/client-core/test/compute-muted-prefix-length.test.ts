@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { LEGACY_MESSAGE_MARKER_TAG } from "@pult/config/legacy-names";
 import { computeMutedPrefixLength } from "../src/timeline/compute-muted-prefix-length.js";
 
 describe("computeMutedPrefixLength", () => {
@@ -38,11 +37,5 @@ describe("computeMutedPrefixLength", () => {
     const text = `${prefix}\n\nHi`;
     expect(computeMutedPrefixLength("agent", text)).toBe(prefix.length + 2);
     expect(text.slice(prefix.length + 2)).toBe("Hi");
-  });
-
-  it("глушит и старый маркер из сохранённых тредов", () => {
-    const text = `[${LEGACY_MESSAGE_MARKER_TAG} workflow finished · run_1]\n\nDone`;
-    const prefixLength = computeMutedPrefixLength("system", text);
-    expect(text.slice(prefixLength)).toBe("Done");
   });
 });

@@ -1,40 +1,30 @@
-import { afterEach, describe, expect, it } from "vitest";
-import {
-  LEGACY_SDK_SPECIFIERS,
-  setLegacyNameUsageListener,
-} from "@pult/config/legacy-names";
+import { describe, expect, it } from "vitest";
 import {
   isPluginSdkImportProvided,
   toCurrentPluginSdkSpecifier,
 } from "./plugin-sdk-runtime.js";
 
-afterEach(() => {
-  setLegacyNameUsageListener(null);
-});
-
-describe("легаси-спецификаторы SDK", () => {
-  it("переводит легаси-спецификатор и отмечает его использование", () => {
-    const seen: string[] = [];
-    setLegacyNameUsageListener((name) => seen.push(name));
-    const [legacy] = LEGACY_SDK_SPECIFIERS;
-
-    expect(toCurrentPluginSdkSpecifier(`${legacy}/app`)).toBe(
+describe("спецификаторы SDK", () => {
+  it("принимает только пакет @pult/plugin-sdk и его подпути", () => {
+    expect(toCurrentPluginSdkSpecifier("@pult/plugin-sdk/app")).toBe(
       "@pult/plugin-sdk/app",
     );
     expect(toCurrentPluginSdkSpecifier("@pult/plugin-sdk")).toBe(
       "@pult/plugin-sdk",
     );
-    expect(seen).toContain(legacy);
-    expect(seen).not.toContain("@pult/plugin-sdk");
+    expect(toCurrentPluginSdkSpecifier("@acme/plugin-sdk/app")).toBeNull();
   });
 
-  it("хост-вход получает заглушку и по легаси-спецификатору /host", () => {
-    for (const legacy of LEGACY_SDK_SPECIFIERS) {
-      expect(
-        isPluginSdkImportProvided("host", `${legacy}/host`, [
-          "experimental_defineHostEntry",
-        ]),
-      ).toBe(true);
-    }
+  it("хост-вход получает заглушку по /host только для её экспортов", () => {
+    expect(
+      isPluginSdkImportProvided("host", "@pult/plugin-sdk/host", [
+        "experimental_defineHostEntry",
+      ]),
+    ).toBe(true);
+    expect(
+      isPluginSdkImportProvided("host", "@pult/plugin-sdk/host", [
+        "somethingElse",
+      ]),
+    ).toBe(false);
   });
 });

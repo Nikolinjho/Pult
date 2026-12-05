@@ -3,7 +3,6 @@ import {
   pluginSourceFilterOptions,
 } from "./plugin-provenance";
 import { usePluginCollectionParams } from "./management/usePluginCollectionParams";
-import { LEGACY_PLUGIN_SOURCE_FILTERS } from "@pult/config/legacy-names";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -75,9 +74,7 @@ export function PluginsOverview({
     () => pluginSourceFilterOptions(plugins),
     [plugins],
   );
-  const sourceFilters = searchParams
-    .getAll("source")
-    .map((value) => LEGACY_PLUGIN_SOURCE_FILTERS.get(value) ?? value);
+  const sourceFilters = searchParams.getAll("source");
   const activeSourceFilters = sourceFilters.filter((value) =>
     sourceFilterOptions.some((option) => option.id === value),
   );

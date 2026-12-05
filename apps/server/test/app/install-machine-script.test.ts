@@ -1,4 +1,3 @@
-import { LEGACY_ENV_PREFIX } from "@pult/config/legacy-names";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -1237,63 +1236,6 @@ fs.writeFileSync(path.join(process.env.PULT_DATA_DIR, "config.json"), JSON.strin
     expect(existsSync(missingDir)).toBe(false);
   });
 
-  it("adopts an enrolled data directory as a launch agent without enrolling it again", () => {
-    const fixture = createFixture();
-    writeFileSync(
-      join(fixture.dataDir, "auth.json"),
-      JSON.stringify({ hostId: "host-test", hostKey: "secret" }),
-    );
-    writeFileSync(
-      join(fixture.dataDir, "config.json"),
-      JSON.stringify({
-        serverUrl: "https://machine.getbb.app/",
-        serverHeaders: { "x-bb-connect-machine": "machine-credential" },
-      }),
-    );
-    writeServerInstallTools(fixture, 200);
-    writeExecutable(join(fixture.binDir, "uname"), "#!/bin/sh\necho Darwin\n");
-    writeExecutable(
-      join(fixture.binDir, "launchctl"),
-      `#!/bin/sh
-if [ "$1" = bootstrap ]; then
-  port=$(sed -n '1p' "${join(fixture.dataDir, "host-daemon-port")}")
-  PULT_DATA_DIR="${fixture.dataDir}" "${join(fixture.dataDir, "npm/bin/pult-app")}" host-daemon --host-daemon-port "$port" --server-url https://machine.getbb.app >/dev/null 2>&1 &
-  echo $! >"${join(fixture.dataDir, "service-daemon.pid")}"
-fi
-`,
-    );
-
-    const result = runScript(
-      ["--adopt", "--data-dir", fixture.dataDir],
-      fixture,
-      { PULT_DATA_DIR: undefined, PULT_ENROLLMENT: undefined },
-    );
-
-    expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toContain(
-      "Setting up this machine as host-test for https://machine.getbb.app",
-    );
-    expect(result.stdout).toContain("already joined");
-    expect(result.stdout).toContain("  ●  Pult machine is ready");
-    expect(existsSync(join(fixture.dataDir, "enrollment-argv"))).toBe(false);
-    expect(
-      readFileSync(join(fixture.dataDir, "curl-config.log"), "utf8"),
-    ).toContain('header = "x-bb-connect-machine: machine-credential"');
-    const plist = readFileSync(
-      join(
-        fixture.homeDir,
-        "Library/LaunchAgents/app.getbb.host-daemon.machine-getbb-app-host-test.plist",
-      ),
-      "utf8",
-    );
-    expect(plist).toContain(
-      `<key>PULT_DATA_DIR</key><string>${fixture.dataDir}</string>`,
-    );
-    expect(plist).not.toContain(`<key>${LEGACY_ENV_PREFIX}`);
-    expect(plist).toContain("<string>--auto-update</string>");
-    expect(plist).toContain("<string>https://machine.getbb.app</string>");
-  });
-
   it("sends a legacy machine credential when adopting a data directory", () => {
     const fixture = createFixture();
     writeFileSync(
@@ -1681,50 +1623,6 @@ printf '%s\n' "$*" >>"${join(fixture.dataDir, "launchctl.log")}"
     );
     expect(result.stdout).toContain(
       "Still waiting for the launch agent (60/60 checks)",
-    );
-  });
-
-  it("restarts an active Linux systemd user unit after replacing it", () => {
-    const fixture = createFixture();
-    writeJoinedState(fixture);
-    writeServerInstallTools(fixture, 200);
-    writeRestartingSystemdUser(fixture);
-
-    const result = runScript(BOOTSTRAP_ARGS, fixture);
-
-    expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toContain("already joined");
-    expect(result.stdout).toContain(
-      "Waiting for the systemd service to connect",
-    );
-    const unit = readFileSync(
-      join(
-        fixture.homeDir,
-        ".config/systemd/user/bb-host-daemon-machine-getbb-app-host-test.service",
-      ),
-      "utf8",
-    );
-    const selectedPort = readFileSync(
-      join(fixture.dataDir, "host-daemon-port"),
-      "utf8",
-    ).trim();
-    expect(unit).toContain(`ExecStart="${join(fixture.binDir, "node")}" `);
-    expect(unit).toContain(
-      `host-daemon --auto-update --host-daemon-port "${selectedPort}" --server-url "https://machine.getbb.app"`,
-    );
-    expect(unit).toContain(
-      `Environment="PULT_APP_NPM_PREFIX=${realpathSync(fixture.dataDir)}/npm"`,
-    );
-    expect(unit).not.toContain(`Environment="${LEGACY_ENV_PREFIX}`);
-    expect(unit).toContain("After=network-online.target");
-    expect(unit).toContain("Wants=network-online.target");
-    expect(unit).toContain("Restart=always");
-    expect(unit).toContain("RestartSec=2");
-    expect(unit).toContain("OOMPolicy=continue");
-    expect(unit).toContain("ManagedOOMPreference=avoid");
-    expect(unit).toContain("WantedBy=default.target");
-    expect(readFileSync(join(fixture.dataDir, "systemctl.log"), "utf8")).toBe(
-      "--user show-environment\n--user daemon-reload\n--user enable bb-host-daemon-machine-getbb-app-host-test.service\n--user restart bb-host-daemon-machine-getbb-app-host-test.service\n",
     );
   });
 

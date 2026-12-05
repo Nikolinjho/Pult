@@ -2,14 +2,10 @@ import { readFileSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { z } from "zod";
-import { LEGACY_RUNTIME_FILE_NAME } from "./legacy-names.js";
 import { isProcessRunning } from "./verified-process-stop.js";
 
 export const PULT_APP_RUNTIME_FILE_NAME = "pult-app-runtime.json";
-const RUNTIME_FILE_NAMES = [
-  PULT_APP_RUNTIME_FILE_NAME,
-  LEGACY_RUNTIME_FILE_NAME,
-] as const;
+const RUNTIME_FILE_NAMES = [PULT_APP_RUNTIME_FILE_NAME] as const;
 
 const pultAppRuntimeFileSchema = z.object({
   entryPath: z.string().min(1),
@@ -56,7 +52,6 @@ export async function writePultAppRuntimeFile(
     `${JSON.stringify(runtimeFile, null, 2)}\n`,
     "utf8",
   );
-  await rm(join(args.dataDir, LEGACY_RUNTIME_FILE_NAME), { force: true });
 }
 
 export async function claimPultAppRuntimeFile(

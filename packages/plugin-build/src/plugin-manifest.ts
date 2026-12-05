@@ -5,7 +5,6 @@ import {
   pluginPackageJsonSchema,
   type PluginPackageJson,
 } from "@pult/domain";
-import { withLegacyPluginManifestKeys } from "@pult/config/legacy-names";
 import { isPathWithinDirectory } from "@pult/process-utils";
 import {
   assertValidPluginCompactIconSvg,
@@ -32,7 +31,7 @@ export async function readPluginPackageJsonFile(
   } catch {
     throw new Error(`package.json is not valid JSON at ${packageJsonPath}`);
   }
-  return withLegacyPluginManifestKeys(parsed);
+  return parsed;
 }
 
 export function resolveManifestPath(

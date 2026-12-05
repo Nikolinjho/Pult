@@ -2,10 +2,6 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-  LEGACY_PLUGIN_PACKAGE_PREFIX,
-  setLegacyNameUsageListener,
-} from "@pult/config/legacy-names";
 import { readPluginManifest } from "../../../src/services/plugins/manifest.js";
 
 describe("plugin manifest", () => {
@@ -61,23 +57,6 @@ describe("plugin manifest", () => {
     expect(
       (await readPluginManifest(rootDir)).pultPluginSdkRange,
     ).toBeUndefined();
-  });
-
-  it("берёт id из легаси-имени пакета и отмечает его использование", async () => {
-    const packageName = `${LEGACY_PLUGIN_PACKAGE_PREFIX}manifest-legacy`;
-    await writeFile(
-      join(rootDir, "package.json"),
-      JSON.stringify({ name: packageName, version: "1.0.0", pult: validPult }),
-    );
-    const seen: string[] = [];
-    setLegacyNameUsageListener((name) => seen.push(name));
-    try {
-      expect((await readPluginManifest(rootDir)).id).toBe("manifest-legacy");
-      expect(seen).toContain(LEGACY_PLUGIN_PACKAGE_PREFIX);
-      expect(seen).not.toContain(packageName);
-    } finally {
-      setLegacyNameUsageListener(null);
-    }
   });
 
   it("accepts one optional host entry and resolves it inside the plugin", async () => {

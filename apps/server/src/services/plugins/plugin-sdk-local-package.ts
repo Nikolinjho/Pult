@@ -12,7 +12,6 @@ import {
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { LEGACY_SDK_SPECIFIERS } from "@pult/config/legacy-names";
 import { CORE_PLUGIN_DIRECTORIES, PLUGIN_SDK_VERSION } from "@pult/domain";
 import { runInstallCommand } from "./install-sources.js";
 
@@ -20,7 +19,6 @@ const PULT_PLUGIN_SDK_PACKAGE_NAME = "@pult/plugin-sdk";
 
 const PLUGIN_SDK_PACKAGE_NAMES: readonly string[] = [
   PULT_PLUGIN_SDK_PACKAGE_NAME,
-  ...LEGACY_SDK_SPECIFIERS,
 ];
 const SDK_DEPENDENCY_FIELDS = [
   "dependencies",

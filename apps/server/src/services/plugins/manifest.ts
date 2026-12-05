@@ -1,7 +1,3 @@
-import {
-  LEGACY_PLUGIN_PACKAGE_PREFIX,
-  reportLegacyNameUsed,
-} from "@pult/config/legacy-names";
 import { findSkillFiles } from "@pult/skill-index";
 import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
@@ -219,13 +215,6 @@ export async function readPluginManifest(
         );
       }
     }
-  }
-  if (
-    (packageName.split("/").at(-1) ?? packageName).startsWith(
-      LEGACY_PLUGIN_PACKAGE_PREFIX,
-    )
-  ) {
-    reportLegacyNameUsed(LEGACY_PLUGIN_PACKAGE_PREFIX);
   }
   return {
     id: derivePluginId(packageName),

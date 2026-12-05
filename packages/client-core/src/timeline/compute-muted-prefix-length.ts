@@ -1,7 +1,6 @@
-import { messageMarkerPattern } from "@pult/config/legacy-names";
 import type { TimelineUserConversationRow } from "@pult/server-contract";
 
-const MUTED_PREFIX_PATTERN = messageMarkerPattern("");
+const MUTED_PREFIX_PATTERN = /^\[pult /;
 
 export function computeMutedPrefixLength(
   initiator: TimelineUserConversationRow["initiator"],

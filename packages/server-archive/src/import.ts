@@ -16,7 +16,6 @@ import {
   parsePultAppManagedConfig,
 } from "@pult/config/pult-app-managed-config";
 import { mutateManagedJsonFile } from "@pult/config/managed-json-file";
-import { LEGACY_DB_FILE_NAMES } from "@pult/config/legacy-names";
 import {
   PULT_DATABASE_FILE_NAME,
   PULT_DATABASE_FILE_NAMES,
@@ -37,10 +36,7 @@ import {
   writeServerImportJournalFile,
 } from "./markers.js";
 import { resolveRelativePath } from "./relative-path.js";
-import {
-  isServerOwnedPath,
-  LEGACY_SERVER_DATABASE_PATH,
-} from "./server-owned-paths.js";
+import { isServerOwnedPath } from "./server-owned-paths.js";
 
 export const SERVER_IMPORT_BACKUP_DIR_NAME = "server-import-backup";
 
@@ -151,7 +147,6 @@ async function readManagedJsonFile<T>(
 async function assertNoServerData(dataDir: string): Promise<void> {
   for (const relativePath of [
     ...PULT_DATABASE_FILE_NAMES,
-    ...LEGACY_DB_FILE_NAMES,
     SERVER_IMPORT_BACKUP_DIR_NAME,
     SERVER_IMPORT_JOURNAL_FILE_NAME,
   ]) {
@@ -163,37 +158,6 @@ async function assertNoServerData(dataDir: string): Promise<void> {
       );
     }
   }
-}
-
-async function adoptLegacyDatabaseEntry(
-  filesDir: string,
-  manifest: ServerArchiveManifest,
-): Promise<ServerArchiveManifest> {
-  const paths = new Set(manifest.entries.map((entry) => entry.path));
-  if (!paths.has(LEGACY_SERVER_DATABASE_PATH)) {
-    return manifest;
-  }
-  if (paths.has(SERVER_DATABASE_PATH)) {
-    throw new ServerArchiveError(
-      "corrupt",
-      `Archive lists both ${LEGACY_SERVER_DATABASE_PATH} and ${SERVER_DATABASE_PATH}`,
-    );
-  }
-  const legacyPath = resolveRelativePath(filesDir, LEGACY_SERVER_DATABASE_PATH);
-  if ((await lstatOrNull(legacyPath)) !== null) {
-    await rename(
-      legacyPath,
-      resolveRelativePath(filesDir, SERVER_DATABASE_PATH),
-    );
-  }
-  return {
-    ...manifest,
-    entries: manifest.entries.map((entry) =>
-      entry.path === LEGACY_SERVER_DATABASE_PATH
-        ? { ...entry, path: SERVER_DATABASE_PATH }
-        : entry,
-    ),
-  };
 }
 
 async function assertStagedFiles(
@@ -364,7 +328,7 @@ export async function installImportedServerFiles(
   );
   await mkdir(dataDir, { recursive: true });
   await assertNoServerData(dataDir);
-  const manifest = await adoptLegacyDatabaseEntry(filesDir, args.manifest);
+  const manifest = args.manifest;
   await assertStagedFiles(filesDir, manifest);
   const verifiedDirectories = new Set<string>();
   for (const relativePath of [

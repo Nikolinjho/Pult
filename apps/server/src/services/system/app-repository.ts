@@ -2,20 +2,13 @@ import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
-import {
-  isAppPackageName,
-  LEGACY_APP_SOURCE_PACKAGE_DIR,
-} from "@pult/config/legacy-names";
 
 export interface GithubRepository {
   owner: string;
   name: string;
 }
 
-const SOURCE_PACKAGE_RELATIVE_DIRS = [
-  join("packages", "pult-app"),
-  LEGACY_APP_SOURCE_PACKAGE_DIR,
-];
+const SOURCE_PACKAGE_RELATIVE_DIRS = [join("packages", "pult-app")];
 const MAX_ANCESTOR_DEPTH = 8;
 
 const appPackageRepositorySchema = z
@@ -49,7 +42,7 @@ export function readAppRepository(packageDir: string): GithubRepository | null {
     const parsed = appPackageRepositorySchema.safeParse(
       JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8")),
     );
-    if (!parsed.success || !isAppPackageName(parsed.data.name)) return null;
+    if (!parsed.success || parsed.data.name !== "pult-app") return null;
     return parseGithubRepository(parsed.data.repository.url);
   } catch {
     return null;

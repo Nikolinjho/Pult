@@ -1,9 +1,7 @@
-import { LEGACY_DB_FILE_NAMES } from "@pult/config/legacy-names";
 import { PULT_DATABASE_FILE_NAME } from "@pult/config/runtime";
 import { CORE_PLUGIN_DIRECTORIES, pluginIdSchema } from "@pult/domain";
 import { isSafeRelativePath } from "./relative-path.js";
 
-export const LEGACY_SERVER_DATABASE_PATH = LEGACY_DB_FILE_NAMES[0];
 export const SERVER_OWNED_TOP_LEVEL_FILES: readonly string[] = [
   PULT_DATABASE_FILE_NAME,
   "config.json",
@@ -22,7 +20,6 @@ export const PLUGINS_DIR_NAME = "plugins";
 
 const TOP_LEVEL_FILE_NAMES: ReadonlySet<string> = new Set([
   ...SERVER_OWNED_TOP_LEVEL_FILES,
-  LEGACY_SERVER_DATABASE_PATH,
 ]);
 const TOP_LEVEL_DIRECTORY_NAMES: ReadonlySet<string> = new Set(
   SERVER_OWNED_TOP_LEVEL_DIRECTORIES,

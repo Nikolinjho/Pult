@@ -20,7 +20,7 @@ const workspaceRoot = resolve(packageRoot, "..", "..");
 const hostPackageRoot = resolve(packageRoot, "host-package");
 const hostDaemonSource = resolve(workspaceRoot, "apps", "host-daemon", "dist");
 const hostDaemonTarget = resolve(hostPackageRoot, "host-daemon", "dist");
-const CLI_COMMANDS = ["pult", "bb"];
+const CLI_COMMANDS = ["pult"];
 const dependencyNames = [
   "@parcel/watcher",
   "fs-native-extensions",

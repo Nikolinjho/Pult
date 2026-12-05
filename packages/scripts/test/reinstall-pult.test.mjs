@@ -13,7 +13,6 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { onTestFinished, test } from "vitest";
-import { LEGACY_ENV_PREFIX } from "@pult/config/legacy-names";
 import {
   assertOutsidePultThread,
   parseInstallArgs,
@@ -247,19 +246,6 @@ test.skipIf(process.platform !== "darwin")(
     assert.equal(runs, 2);
   },
 );
-
-test("отказывается запускаться внутри треда Pult только по PULT_THREAD_ID", () => {
-  assert.throws(
-    () => assertOutsidePultThread({ PULT_THREAD_ID: "thr_sample" }),
-    /outside Pult/,
-  );
-  assert.doesNotThrow(() =>
-    assertOutsidePultThread({
-      [`${LEGACY_ENV_PREFIX}THREAD_ID`]: "thr_sample",
-    }),
-  );
-  assert.doesNotThrow(() => assertOutsidePultThread({ HOME: "/home/me" }));
-});
 
 test("отклоняет сборку с bb.db до остановки рабочего Pult", async () => {
   const { actions, args, readBundle } = await fixture();

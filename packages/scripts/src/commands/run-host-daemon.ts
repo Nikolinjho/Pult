@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -19,7 +20,6 @@ import { loadHostDaemonEntrypointConfig } from "@pult/config/host-daemon-entrypo
 import type { HostDaemonRuntimeEnvironment } from "../lib/host-daemon-runtime.js";
 import { toHostDaemonProcessEnv } from "../lib/host-daemon-runtime.js";
 import { resolveDevHostDaemonPort } from "../lib/dev-restart-utils.js";
-import { pathExists } from "../lib/legacy-dev-data-migration.js";
 import { runScriptProcess } from "../lib/process-helpers.js";
 import { repoRoot, runMainIfEntrypoint } from "../lib/script-entry.js";
 import { waitForServerHealth } from "../lib/wait-for-server-health.js";
@@ -161,7 +161,7 @@ export async function maybeAddAutoJoinEnv(
     return env;
   }
 
-  if (await pathExists(join(env.PULT_DATA_DIR, HOST_AUTH_FILE_NAME))) {
+  if (existsSync(join(env.PULT_DATA_DIR, HOST_AUTH_FILE_NAME))) {
     return env;
   }
 

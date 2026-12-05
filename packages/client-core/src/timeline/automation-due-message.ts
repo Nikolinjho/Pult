@@ -1,9 +1,5 @@
-import { messageMarkerPattern } from "@pult/config/legacy-names";
-
-const AUTOMATION_DUE_PREFIX_PATTERN = messageMarkerPattern(
-  "automation due:([^\\]\\s]+)\\]\\s*",
-  "u",
-);
+const AUTOMATION_DUE_PREFIX_PATTERN =
+  /^\[pult automation due:([^\]\s]+)\]\s*/u;
 
 export interface AutomationDueMessage {
   automationId: string;

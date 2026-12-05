@@ -13,10 +13,6 @@ import {
 import { dirname, isAbsolute, join, relative } from "node:path";
 import semverCompare from "semver/functions/compare.js";
 import minVersion from "semver/ranges/min-version.js";
-import {
-  LEGACY_SDK_SPECIFIERS,
-  LEGACY_VENDORED_SDK_DECLARATIONS,
-} from "@pult/config/legacy-names";
 import { derivePluginId, PLUGIN_SDK_VERSION } from "@pult/domain";
 import {
   PLUGIN_SHIMMED_TYPE_DEPENDENCIES,
@@ -55,39 +51,12 @@ export async function resolvePluginSdkLayout(
 
 const PLUGIN_SDK_PACKAGE_NAME: string = "@pult/plugin-sdk";
 
-export const REWRITTEN_PLUGIN_SDK_SPECIFIERS: readonly string[] =
-  LEGACY_SDK_SPECIFIERS.filter(
-    (specifier) => specifier !== PLUGIN_SDK_PACKAGE_NAME,
-  );
-
-const SDK_PATH_MAP_PREFIXES: readonly string[] = [
-  PLUGIN_SDK_PACKAGE_NAME,
-  ...REWRITTEN_PLUGIN_SDK_SPECIFIERS,
-];
+const SDK_PATH_MAP_PREFIXES: readonly string[] = [PLUGIN_SDK_PACKAGE_NAME];
 
 const VENDORED_DECLARATIONS: readonly string[] = [
   "pult-plugin-sdk.d.ts",
   "pult-plugin-sdk-app.d.ts",
-  ...LEGACY_VENDORED_SDK_DECLARATIONS,
 ];
-
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-const LEGACY_SDK_SPECIFIER_PATTERN = new RegExp(
-  `(["'])(?:${REWRITTEN_PLUGIN_SDK_SPECIFIERS.map(escapeRegex).join("|")})((?:/[^"'\\n]*)?)\\1`,
-  "g",
-);
-
-const PLUGIN_SOURCE_EXTENSIONS = [".ts", ".tsx"] as const;
-const UNSCANNED_DIRECTORIES = new Set([
-  "dist",
-  "node_modules",
-  ".git",
-  "types",
-]);
-const MAX_SOURCE_SCAN_DEPTH = 12;
 
 type PluginSdkField = "dependencies" | "devDependencies";
 type PluginSdkRelocation = "none" | "moved" | "deduplicated";
@@ -109,12 +78,6 @@ export interface PluginPackageLayoutMigration {
   removedIncludes: string[];
   deletedFiles: string[];
   removedTypesDir: boolean;
-  rewrittenImports: RewrittenSdkImportFile[];
-}
-
-interface RewrittenSdkImportFile {
-  path: string;
-  imports: number;
 }
 
 export async function migratePluginToPackageLayout(
@@ -130,14 +93,12 @@ export async function migratePluginToPackageLayout(
   const tsconfigPlan = await planTsconfig(rootDir, {
     removeTypesIncludes: typesPlan.removedTypesDir,
   });
-  const importPlan = await planSdkImportRewrites(rootDir);
   const result: PluginPackageLayoutMigration = {
     changed:
       manifestPlan.text !== null ||
       tsconfigPlan.text !== null ||
       typesPlan.deletedFiles.length > 0 ||
-      typesPlan.removedTypesDir ||
-      importPlan.length > 0,
+      typesPlan.removedTypesDir,
     pin: manifestPlan.pin,
     sdkField: manifestPlan.sdkField,
     sdkRelocation: manifestPlan.sdkRelocation,
@@ -146,7 +107,6 @@ export async function migratePluginToPackageLayout(
     removedIncludes: tsconfigPlan.removedIncludes,
     deletedFiles: typesPlan.deletedFiles,
     removedTypesDir: typesPlan.removedTypesDir,
-    rewrittenImports: importPlan,
   };
   if (dryRun) return result;
   if (manifestPlan.text !== null) {
@@ -180,97 +140,7 @@ export async function migratePluginToPackageLayout(
       appliedTsconfigPlan.text,
     );
   }
-  for (const file of importPlan) {
-    await rewriteSdkImportsInFile(rootDir, file.path);
-  }
   return result;
-}
-
-async function rewriteSdkImportsInFile(
-  rootDir: string,
-  relativePath: string,
-): Promise<void> {
-  const filePath = join(rootDir, ...relativePath.split("/"));
-  await assertInsidePlugin(rootDir, dirname(filePath), relativePath);
-  const stats = await statNoFollow(filePath, relativePath);
-  if (stats === null || !stats.isFile()) return;
-  const current = await readFile(filePath, "utf8");
-  const rewritten = rewriteLegacySdkSpecifiers(current);
-  if (rewritten.imports === 0) return;
-  await writeFileAtomically(filePath, relativePath, rewritten.text);
-}
-
-function rewriteLegacySdkSpecifiers(content: string): {
-  text: string;
-  imports: number;
-} {
-  let imports = 0;
-  const text = content.replace(
-    LEGACY_SDK_SPECIFIER_PATTERN,
-    (_match, quote: string, subpath: string) => {
-      imports += 1;
-      return `${quote}${PLUGIN_SDK_PACKAGE_NAME}${subpath}${quote}`;
-    },
-  );
-  return { text, imports };
-}
-
-async function planSdkImportRewrites(
-  rootDir: string,
-): Promise<RewrittenSdkImportFile[]> {
-  const found: RewrittenSdkImportFile[] = [];
-  const walk = async (
-    dir: string,
-    prefix: string,
-    depth: number,
-  ): Promise<void> => {
-    if (depth > MAX_SOURCE_SCAN_DEPTH) return;
-    const entries = await readdir(dir, { withFileTypes: true }).catch(
-      () => null,
-    );
-    if (entries === null) return;
-    for (const entry of entries) {
-      if (entry.isSymbolicLink()) continue;
-      const relativePath =
-        prefix === "" ? entry.name : `${prefix}/${entry.name}`;
-      if (entry.isDirectory()) {
-        if (UNSCANNED_DIRECTORIES.has(entry.name)) continue;
-        if (entry.name.startsWith(".")) continue;
-        await walk(join(dir, entry.name), relativePath, depth + 1);
-        continue;
-      }
-      if (!entry.isFile()) continue;
-      if (!PLUGIN_SOURCE_EXTENSIONS.some((ext) => entry.name.endsWith(ext))) {
-        continue;
-      }
-      let content: string;
-      try {
-        content = await readFile(join(dir, entry.name), "utf8");
-      } catch {
-        continue;
-      }
-      const { imports } = rewriteLegacySdkSpecifiers(content);
-      if (imports > 0) found.push({ path: relativePath, imports });
-    }
-  };
-  await walk(rootDir, "", 0);
-  found.sort((left, right) => (left.path < right.path ? -1 : 1));
-  return found;
-}
-
-async function assertInsidePlugin(
-  rootDir: string,
-  path: string,
-  label: string,
-): Promise<void> {
-  const [realRoot, realPath] = await Promise.all([
-    realpath(rootDir),
-    realpath(path),
-  ]);
-  const rel = relative(realRoot, realPath);
-  if (rel.startsWith("..") || isAbsolute(rel)) {
-    throw new Error(`${label} resolves outside the plugin (${realPath})`);
-  }
 }
 
 interface SetPluginSdkPinArgs {
@@ -364,7 +234,6 @@ async function planManifest(
   const otherField: PluginSdkField = options.sdkInDependencies
     ? "devDependencies"
     : "dependencies";
-  const renamedLegacyDependency = renameLegacySdkDependencies(manifest);
   const declared = asRecord(manifest[sdkField])["@pult/plugin-sdk"];
   const otherDeclared = asRecord(manifest[otherField])["@pult/plugin-sdk"];
   const sdkRelocation: PluginSdkRelocation =
@@ -417,7 +286,6 @@ async function planManifest(
   }
 
   if (
-    !renamedLegacyDependency &&
     pin === null &&
     sdkRelocation === "none" &&
     shimmedTypePins.length === 0 &&
@@ -498,30 +366,6 @@ function readSdkPinFrom(manifest: Record<string, unknown>): string | null {
     }
   }
   return null;
-}
-
-function renameLegacySdkDependencies(
-  manifest: Record<string, unknown>,
-): boolean {
-  let renamed = false;
-  for (const field of ["devDependencies", "dependencies"] as const) {
-    let deps = asRecord(manifest[field]);
-    for (const legacyName of REWRITTEN_PLUGIN_SDK_SPECIFIERS) {
-      if (deps[legacyName] === undefined) continue;
-      renamed = true;
-      deps = Object.fromEntries(
-        Object.entries(deps).flatMap(([name, version]) =>
-          name !== legacyName
-            ? [[name, version]]
-            : PLUGIN_SDK_PACKAGE_NAME in deps
-              ? []
-              : [[PLUGIN_SDK_PACKAGE_NAME, version]],
-        ),
-      );
-      manifest[field] = deps;
-    }
-  }
-  return renamed;
 }
 
 function asRecord(value: unknown): Record<string, unknown> {

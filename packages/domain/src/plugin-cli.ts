@@ -20,7 +20,6 @@ export const RESERVED_PULT_CLI_COMMANDS: readonly string[] = [
   "thread",
   "updates",
   "voice",
-  "workspace",
 ];
 
 export function pluginCliCall(pluginId: string, name: string): string {

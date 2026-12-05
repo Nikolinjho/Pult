@@ -14,7 +14,7 @@ import { zodLocaleStubPlugin } from "../../../packages/plugin-build/src/zod-loca
 const scriptsDir = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(scriptsDir, "..");
 const workspaceRoot = resolve(packageRoot, "..", "..");
-const CLI_COMMANDS = ["pult", "bb"];
+const CLI_COMMANDS = ["pult"];
 
 async function main() {
   for (const target of bundleTargets) {

@@ -9,7 +9,6 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { LEGACY_ENV_PREFIX } from "@pult/config/legacy-names";
 import {
   buildServerStartArguments,
   findServiceDefinition,
@@ -184,29 +183,6 @@ describe("findServiceDefinition", () => {
     expect(definition?.programArguments.at(-1)).toBe(
       "https://old.example.test/?a=1&b=2",
     );
-  });
-
-  it("не считает своим сервис, где каталог данных указан только легаси-именем", async () => {
-    const homeDir = await createRoot();
-    const dataDir = join(homeDir, "machine-data");
-    await mkdir(dataDir, { recursive: true });
-    const unitsDir = join(homeDir, ".config", "systemd", "user");
-    await mkdir(unitsDir, { recursive: true });
-    await writeFile(
-      join(unitsDir, "bb-host-daemon-old-server.service"),
-      systemdUnit({ dataDir, serverUrl: "http://old:38886" })
-        .replace("PULT_DATA_DIR=", `${LEGACY_ENV_PREFIX}DATA_DIR=`)
-        .replace("PULT_APP_NPM_PREFIX=", `${LEGACY_ENV_PREFIX}APP_NPM_PREFIX=`),
-    );
-
-    await expect(
-      findServiceDefinition({
-        dataDir,
-        homeDir,
-        platform: "linux",
-        env: {},
-      }),
-    ).resolves.toBeNull();
   });
 
   it("reports no definition when PULT_SERVER_MOVE_SERVICE_MANAGER=none", async () => {

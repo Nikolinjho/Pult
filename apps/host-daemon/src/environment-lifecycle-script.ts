@@ -3,11 +3,6 @@ import {
   DEFAULT_ENV_SETUP_SCRIPT_NAME,
   DEFAULT_ENV_TEARDOWN_SCRIPT_NAME,
 } from "@pult/domain";
-import {
-  LEGACY_ENV_SETUP_SCRIPT_NAME,
-  LEGACY_ENV_TEARDOWN_SCRIPT_NAME,
-  reportLegacyNameUsed,
-} from "@pult/config/legacy-names";
 import { operationEnvironment } from "./operation-environment.js";
 import type { HostDaemonContributedEnvEntry } from "@pult/host-daemon-contract";
 import {
@@ -66,7 +61,6 @@ interface BuildLifecycleScriptCommandArgs {
 interface RunLifecycleScriptArgs extends RunSetupScriptArgs {
   kind: "setup" | "teardown";
   scriptName: string;
-  legacyScriptName: string;
 }
 
 export function buildLifecycleScriptCommand(
@@ -169,18 +163,10 @@ async function resolveLifecycleScript(
   args: RunLifecycleScriptArgs,
 ): Promise<{ scriptPath: string; scriptName: string } | null> {
   const current = await existingScriptPath(args.workspacePath, args.scriptName);
-  if (current !== null) {
-    return { scriptPath: current, scriptName: args.scriptName };
-  }
-  const legacy = await existingScriptPath(
-    args.workspacePath,
-    args.legacyScriptName,
-  );
-  if (legacy === null) {
+  if (current === null) {
     return null;
   }
-  reportLegacyNameUsed(args.legacyScriptName);
-  return { scriptPath: legacy, scriptName: args.legacyScriptName };
+  return { scriptPath: current, scriptName: args.scriptName };
 }
 
 async function runLifecycleScript(
@@ -391,7 +377,6 @@ export function runSetupScript(
     ...args,
     kind: "setup",
     scriptName: DEFAULT_ENV_SETUP_SCRIPT_NAME,
-    legacyScriptName: LEGACY_ENV_SETUP_SCRIPT_NAME,
   });
 }
 
@@ -412,7 +397,6 @@ export async function runTeardownScript(
       onProgress,
       kind: "teardown",
       scriptName: DEFAULT_ENV_TEARDOWN_SCRIPT_NAME,
-      legacyScriptName: LEGACY_ENV_TEARDOWN_SCRIPT_NAME,
     });
   } catch (error) {
     if (args.signal?.aborted) throw error;

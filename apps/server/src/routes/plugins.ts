@@ -1,8 +1,3 @@
-import {
-  currentBuiltinPluginId,
-  LEGACY_PLUGIN_TOKEN_HEADER,
-  reportLegacyNameUsed,
-} from "@pult/config/legacy-names";
 import { HOST_TAILWIND_VERSION } from "@pult/plugin-build/host-tailwind-version";
 import { timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
@@ -226,12 +221,6 @@ function timingSafeEqualStrings(a: string, b: string): boolean {
   return bufferA.length === bufferB.length && timingSafeEqual(bufferA, bufferB);
 }
 
-function legacyPluginTokenHeader(context: Context): string | undefined {
-  const token = context.req.header(LEGACY_PLUGIN_TOKEN_HEADER);
-  if (token !== undefined) reportLegacyNameUsed(LEGACY_PLUGIN_TOKEN_HEADER);
-  return token;
-}
-
 async function tokenAuthProblem(
   context: Context,
   plugins: PluginService,
@@ -239,7 +228,6 @@ async function tokenAuthProblem(
 ): Promise<WireAuthProblem | null> {
   const presented =
     context.req.header("x-pult-plugin-token") ??
-    legacyPluginTokenHeader(context) ??
     context.req.query("token");
   const expected = await plugins.httpToken(id);
   if (
@@ -256,10 +244,6 @@ async function tokenAuthProblem(
     };
   }
   return null;
-}
-
-function reportResolvedLegacyRouteId(requestedId: string, id: string): void {
-  if (id !== requestedId) reportLegacyNameUsed(requestedId);
 }
 
 function pluginHttpSubPath(context: Context, id: string): string {
@@ -408,17 +392,15 @@ export function registerPluginRoutes(
   );
   const upgradePluginWebSocket = upgradeWebSocket?.(async (context) => {
     declineWebSocketCompression(context);
-    const requestedId = context.req.param("id");
-    if (requestedId === undefined) {
+    const id = context.req.param("id");
+    if (id === undefined) {
       throw new ApiError(404, "unknown_plugin", "missing plugin id");
     }
-    const subPath = pluginHttpSubPath(context, requestedId);
-    const id = currentBuiltinPluginId(requestedId);
+    const subPath = pluginHttpSubPath(context, id);
     const lookup = plugins.getWebSocketRoute(id, subPath);
     if (lookup.outcome === "unknown-plugin") {
       throw new ApiError(404, "unknown_plugin", `unknown plugin "${id}"`);
     }
-    reportResolvedLegacyRouteId(requestedId, id);
     if (lookup.outcome === "not-running") {
       throw new ApiError(
         503,
@@ -873,14 +855,12 @@ export function registerPluginRoutes(
   }
 
   app.all("/plugins/:id/http/*", async (context) => {
-    const requestedId = context.req.param("id");
-    const subPath = pluginHttpSubPath(context, requestedId);
-    const id = currentBuiltinPluginId(requestedId);
+    const id = context.req.param("id");
+    const subPath = pluginHttpSubPath(context, id);
     const lookup = plugins.getHttpRoute(id, context.req.method, subPath);
     if (lookup.outcome === "unknown-plugin") {
       return context.json({ ok: false, error: `unknown plugin "${id}"` }, 404);
     }
-    reportResolvedLegacyRouteId(requestedId, id);
     if (lookup.outcome === "not-running") {
       return context.json(
         { ok: false, error: notRunningError(id, lookup) },
