@@ -237,6 +237,16 @@ export const SETTINGS_SEARCH_INDEX: Record<
           "speech",
         ],
       },
+      {
+        title: "History search",
+        keywords: [
+          ...(aiServiceKeywords.get("History search") ?? []),
+          "semantic search",
+          "embeddings",
+          "search by meaning",
+          "index",
+        ],
+      },
     ],
   },
   appearance: {

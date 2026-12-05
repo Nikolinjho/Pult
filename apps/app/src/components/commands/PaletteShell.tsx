@@ -37,6 +37,8 @@ interface PaletteShellProps {
   listRef?: Ref<HTMLDivElement>;
   modeChip?: PaletteModeChipProps;
   inputAccessory?: ReactNode;
+  toolbar?: ReactNode;
+  footer?: ReactNode;
   onInputChange: (value: string) => void;
   onInputKeyDown: KeyboardEventHandler<HTMLInputElement>;
   placeholder: string;
@@ -54,6 +56,8 @@ export function PaletteShell({
   listRef,
   modeChip,
   inputAccessory,
+  toolbar,
+  footer,
   onInputChange,
   onInputKeyDown,
   placeholder,
@@ -106,6 +110,7 @@ export function PaletteShell({
         </span>
         {inputAccessory}
       </PaletteInputBand>
+      {toolbar}
       <div
         className="relative min-h-0 overflow-hidden rounded-b-[inherit] bg-background"
         data-palette-results-clip
@@ -137,6 +142,7 @@ export function PaletteShell({
           />
         </div>
       </div>
+      {footer}
     </TooltipProvider>
   );
 }

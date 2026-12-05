@@ -47,6 +47,11 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
         "Search threads",
         "Search threads in the quick palette.",
       ),
+      command(
+        "thread.searchHistory",
+        "Search history",
+        "Find threads by meaning in the quick palette.",
+      ),
       command("thread.rename", "Rename thread", "Rename the focused thread."),
       command(
         "thread.archive",
