@@ -34,6 +34,17 @@ pult mr apps [--json]
   head pipeline.
 - `--json` prints `{"ok":true,…}`; failures print `{"ok":false,"error":{…}}`.
 
+## Thread merge request
+
+```sh
+pult mr thread [<thread-id>] [--json]
+```
+
+Prints the merge request of a thread's branch, the one its row badge, composer
+segment and Info row show: the thread environment's branch matched against
+cached merge requests of its application, open ones first. Defaults to the
+thread running the command. `--json` adds `environmentId` and `watch`.
+
 ## Watching
 
 ```sh
@@ -41,7 +52,8 @@ pult mr watch <ref> [--thread <thread-id>] [--json]
 pult mr unwatch <ref> [--json]
 ```
 
-Stores the watch state and the thread that receives updates.
+Stores the watch state and the thread that receives updates. The composer
+segment's Watch toggle does the same for the thread it belongs to.
 
 ## Configuration
 
@@ -57,6 +69,11 @@ pult mr app remove <application>
 pult mr app set <application> [--show on|off] [--watch-default on|off]
 pult mr display [--thread-rows on|off] [--open-comments pult-diff|source-site] [--refresh 2|5|15]
 ```
+
+- `--thread-rows` shows or hides the `!iid` badge on thread rows: state color,
+  a red cross when your merge request has a failed pipeline, conflicts or
+  unresolved discussions, a yellow dot while its pipeline runs. Rows show it
+  only while Organize → Rows → Metadata is on.
 
 - Never pass a token as an argument. A stored token lives in a 0600 file in the
   plugin's data directory; a Keychain item is read on the machine running the

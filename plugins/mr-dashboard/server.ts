@@ -7,12 +7,14 @@ import {
   MERGE_REQUESTS_TAG,
   SETTINGS_CHANGED_CHANNEL,
   SETTINGS_TAG,
+  environmentMergeRequestTag,
   mergeRequestTag,
   watchTag,
 } from "./read-contract.js";
 import { CACHE_MIGRATIONS, createMergeRequestCache } from "./server/cache.js";
 import { createMrCli } from "./server/cli.js";
 import { createConfigStore } from "./server/config-store.js";
+import { changesAffectBranch } from "./server/environment-events.js";
 import {
   createCredentialStore,
   type CommandRunner,
@@ -121,6 +123,16 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
             projectId: environment.projectId,
             branchName: environment.branchName,
           };
+        } catch (error) {
+          if (error instanceof experimental_BbHttpError && error.status === 404)
+            return null;
+          throw error;
+        }
+      },
+      async getThreadEnvironmentId(threadId) {
+        try {
+          const thread = await pult.sdk.threads.get({ threadId });
+          return thread.environmentId ?? null;
         } catch (error) {
           if (error instanceof experimental_BbHttpError && error.status === 404)
             return null;
@@ -259,6 +271,9 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
       async environmentMergeRequests({ keys }) {
         return service.environmentMergeRequests(keys);
       },
+      async mergeRequestForThread({ threadId }) {
+        return service.mergeRequestForThread(threadId);
+      },
       async mergeRequestThreads({ keys }) {
         return agentLinks.threadLinks(keys);
       },
@@ -272,6 +287,18 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
         return service.sync();
       },
     });
+
+    const stopEnvironmentEvents = pult.sdk.subscribe({
+      event: "environment:changed",
+      callback: (event) => {
+        if (event.id === undefined || !changesAffectBranch(event.changes))
+          return;
+        pult.rpc.experimental_invalidate([
+          environmentMergeRequestTag(event.id),
+        ]);
+      },
+    });
+    pult.onDispose(() => stopEnvironmentEvents());
 
     pult.cli.register(createMrCli(service, agentLinks));
 

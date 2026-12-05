@@ -5,6 +5,7 @@ See the merge requests of every application you work on in one place: what needs
 - An MR dashboard page in the navigation with a count of merge requests that need you: review requested, or your own with a failed pipeline, conflicts or unresolved discussions.
 - Merge requests grouped by application, with state, pipeline, approvals and unresolved discussions.
 - Merge request details on demand: pipeline jobs, the tail of a job log, approvals and unresolved discussions with file and line.
+- The merge request of a thread's branch on its row (`!iid` in its state color, a red cross when it needs you, a yellow dot while its pipeline runs), above its composer with a Watch toggle, and in its Info tab.
 - Actions from Pult: retry a job, approve, reply to a discussion and resolve it.
 - Live updates: a background sync every 2, 5 or 15 minutes, running pipelines every 30 seconds, and views refresh only when something changed.
 
@@ -16,4 +17,4 @@ The token needs `read_api`; approving, replying, resolving and retrying jobs nee
 
 ## For agents
 
-`pult mr list`, `pult mr show <ref>`, `pult mr jobs <ref>`, `pult mr log <ref> <job>`, `pult mr watch|unwatch <ref>`, `pult mr sync` and `pult mr sources`. A `<ref>` is `!123` with `--app`, `group/project!123` or the merge request URL. Every command takes `--json`, and `--help` prints its options and exits 0.
+`pult mr list`, `pult mr show <ref>`, `pult mr jobs <ref>`, `pult mr log <ref> <job>`, `pult mr watch|unwatch <ref>`, `pult mr thread [<thread-id>]`, `pult mr sync` and `pult mr sources`. A `<ref>` is `!123` with `--app`, `group/project!123` or the merge request URL. Every command takes `--json`, and `--help` prints its options and exits 0.
