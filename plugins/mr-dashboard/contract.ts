@@ -347,6 +347,62 @@ export const syncResultSchema = z
   .strict();
 export type SyncResult = z.infer<typeof syncResultSchema>;
 
+export const mergeRequestThreadSchema = z
+  .object({
+    threadId: z.string().min(1),
+    title: z.string(),
+    environmentId: z.string().min(1),
+  })
+  .strict();
+export type MergeRequestThread = z.infer<typeof mergeRequestThreadSchema>;
+
+export const mergeRequestThreadLinkSchema = z
+  .object({
+    thread: mergeRequestThreadSchema.nullable(),
+    projectId: z.string().nullable(),
+  })
+  .strict();
+export type MergeRequestThreadLink = z.infer<
+  typeof mergeRequestThreadLinkSchema
+>;
+
+export const agentRequestSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("start") }).strict(),
+  z
+    .object({ kind: z.literal("discussion"), discussionId: z.string().min(1) })
+    .strict(),
+  z
+    .object({ kind: z.literal("job"), jobId: z.number().int().positive() })
+    .strict(),
+]);
+export type AgentRequest = z.infer<typeof agentRequestSchema>;
+
+export const agentResultSchema = z
+  .object({
+    threadId: z.string().min(1),
+    started: z.boolean(),
+    sent: z.boolean(),
+  })
+  .strict();
+export type AgentResult = z.infer<typeof agentResultSchema>;
+
+export const DISCUSSION_DIFF_MAX_BYTES = 2 * 1024 * 1024;
+
+export const discussionDiffSchema = z.discriminatedUnion("outcome", [
+  z
+    .object({
+      outcome: z.literal("available"),
+      path: z.string().min(1),
+      patch: z.string(),
+    })
+    .strict(),
+  z.object({ outcome: z.literal("not_changed") }).strict(),
+  z
+    .object({ outcome: z.literal("unavailable"), message: z.string().min(1) })
+    .strict(),
+]);
+export type DiscussionDiff = z.infer<typeof discussionDiffSchema>;
+
 const keyInput = z.object({ key: z.string().min(1) }).strict();
 const okSchema = z.object({ ok: z.literal(true) }).strict();
 
@@ -522,6 +578,41 @@ export const mrDashboardRpcContract = defineRpcContract({
       .strict(),
     output: z.record(z.string(), environmentMergeRequestSchema),
     keyTags: (key) => [environmentMergeRequestTag(key), MERGE_REQUESTS_TAG],
+  },
+  mergeRequestThreads: {
+    experimental_description:
+      "For each merge request key, the newest thread whose environment is on the merge request's source branch in a Pult project of its application, and that project.",
+    input: z
+      .object({
+        keys: z.array(z.string().min(1)).min(1).max(WATCH_STATES_MAX_KEYS),
+      })
+      .strict(),
+    output: z.record(z.string(), mergeRequestThreadLinkSchema),
+    keyTags: (key) => [mergeRequestTag(key), MERGE_REQUESTS_TAG],
+  },
+  askAgent: {
+    experimental_description:
+      "Send a merge request task to a thread's agent: start (work on or review it), discussion (fix a review comment, with its file and line) or job (fix a failed job, with a failure excerpt). threadId null uses the matching thread, or starts one in the application's project on the source branch. start with an existing thread sends nothing.",
+    input: z
+      .object({
+        key: z.string().min(1),
+        threadId: z.string().min(1).nullable(),
+        request: agentRequestSchema,
+      })
+      .strict(),
+    output: agentResultSchema,
+  },
+  discussionDiff: {
+    experimental_description:
+      "The patch of one file in an environment, compared with the merge request's target branch, read through the Git plugin. not_changed when the file has no changes there.",
+    input: z
+      .object({
+        key: z.string().min(1),
+        environmentId: z.string().min(1),
+        path: z.string().min(1),
+      })
+      .strict(),
+    output: discussionDiffSchema,
   },
   sync: {
     experimental_description:

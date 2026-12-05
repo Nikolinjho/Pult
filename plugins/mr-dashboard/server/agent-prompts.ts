@@ -1,0 +1,135 @@
+import type {
+  MergeRequest,
+  MergeRequestDiscussion,
+  MergeRequestJob,
+} from "../contract.js";
+
+export const FAILURE_EXCERPT_MAX_LINES = 40;
+const FAILURE_CONTEXT_LINES = 3;
+const DESCRIPTION_PROMPT_MAX_CHARS = 2_000;
+
+export function mergeRequestRef(mergeRequest: MergeRequest): string {
+  return `${mergeRequest.projectPath}!${mergeRequest.iid}`;
+}
+
+function quote(text: string): string {
+  return text
+    .split("\n")
+    .map((line) => `> ${line}`)
+    .join("\n");
+}
+
+function fence(text: string): string {
+  const longest = Math.max(
+    2,
+    ...[...text.matchAll(/`+/g)].map((match) => match[0].length),
+  );
+  const marker = "`".repeat(longest + 1);
+  return `${marker}\n${text}\n${marker}`;
+}
+
+function checkoutLine(mergeRequest: MergeRequest): string {
+  return `Source branch \`${mergeRequest.sourceBranch}\` → \`${mergeRequest.targetBranch}\`. If this checkout is on another branch, switch to it first: \`git fetch origin ${mergeRequest.sourceBranch} && git switch ${mergeRequest.sourceBranch}\`.`;
+}
+
+export function startPrompt(mergeRequest: MergeRequest): string {
+  const ref = mergeRequestRef(mergeRequest);
+  const reviewOnly =
+    mergeRequest.relations.includes("review") &&
+    !mergeRequest.relations.includes("authored") &&
+    !mergeRequest.relations.includes("assigned");
+  const description = mergeRequest.description.trim();
+  const lines = [
+    reviewOnly
+      ? `Review merge request ${ref}: ${mergeRequest.title}`
+      : `Work on merge request ${ref}: ${mergeRequest.title}`,
+    mergeRequest.webUrl,
+    "",
+    checkoutLine(mergeRequest),
+    "",
+    description.length === 0
+      ? "(no description)"
+      : `Description:\n\n${description.slice(0, DESCRIPTION_PROMPT_MAX_CHARS)}`,
+    "",
+    `Read the pipeline, approvals and unresolved discussions with \`pult mr show ${ref}\`, the jobs with \`pult mr jobs ${ref}\` and a job log with \`pult mr log ${ref} <job>\`.`,
+    "",
+    reviewOnly
+      ? "Review the change for correctness, missing tests and design issues. Summarize your findings with file and line references. Do not push or post to the merge request unless asked."
+      : "Address the failing pipeline and unresolved discussions, if any, in this checkout.",
+  ];
+  return lines.join("\n");
+}
+
+export function discussionPrompt(
+  mergeRequest: MergeRequest,
+  discussion: MergeRequestDiscussion,
+): string {
+  const ref = mergeRequestRef(mergeRequest);
+  const where =
+    discussion.position === null
+      ? "on the merge request"
+      : `on \`${discussion.position.path}:${discussion.position.line}\``;
+  const author = discussion.author.name || discussion.author.username;
+  return [
+    `Review comment from ${author} ${where} in merge request ${ref}: ${mergeRequest.title}`,
+    discussion.noteWebUrl,
+    "",
+    quote(discussion.body),
+    "",
+    checkoutLine(mergeRequest),
+    "",
+    "Fix what the comment asks for in this checkout. Do not reply to or resolve the discussion unless asked; summarize what you changed.",
+  ].join("\n");
+}
+
+export function failureExcerpt(
+  tail: string,
+  failedLines: readonly number[],
+): string {
+  const lines = tail.replace(/\n+$/, "").split("\n");
+  if (failedLines.length === 0)
+    return lines.slice(-FAILURE_EXCERPT_MAX_LINES).join("\n");
+  const keep = new Set<number>();
+  for (const index of failedLines) {
+    for (
+      let line = Math.max(0, index - FAILURE_CONTEXT_LINES);
+      line <= Math.min(lines.length - 1, index + FAILURE_CONTEXT_LINES);
+      line++
+    )
+      keep.add(line);
+  }
+  const ordered = [...keep].sort((left, right) => left - right);
+  const picked = ordered.slice(-FAILURE_EXCERPT_MAX_LINES);
+  const out: string[] = [];
+  let previous = -1;
+  for (const index of picked) {
+    if (previous !== -1 && index !== previous + 1) out.push("…");
+    out.push(lines[index]!);
+    previous = index;
+  }
+  return out.join("\n");
+}
+
+export function jobPrompt(
+  mergeRequest: MergeRequest,
+  job: MergeRequestJob,
+  excerpt: string,
+): string {
+  const ref = mergeRequestRef(mergeRequest);
+  const pipeline =
+    mergeRequest.pipeline === null
+      ? ""
+      : ` in pipeline #${mergeRequest.pipeline.id}`;
+  return [
+    `Job \`${job.name}\` (stage ${job.stage}) ${job.status === "failed" ? "failed" : `is ${job.status}`}${pipeline} of merge request ${ref}: ${mergeRequest.title}`,
+    job.webUrl,
+    "",
+    "Failure excerpt:",
+    fence(excerpt.length === 0 ? "(empty log)" : excerpt),
+    "",
+    `Read the full log tail with \`pult mr log ${ref} ${job.id}\`.`,
+    checkoutLine(mergeRequest),
+    "",
+    "Find the cause and fix it in this checkout. Summarize what you changed.",
+  ].join("\n");
+}

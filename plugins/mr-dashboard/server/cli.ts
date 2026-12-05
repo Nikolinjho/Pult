@@ -16,6 +16,8 @@ import {
   type MergeRequestRelationFilter,
   type SourceStatus,
 } from "../contract.js";
+import type { AgentLinks } from "./agent-links.js";
+import { createCliActions } from "./cli-actions.js";
 import { findApplication, resolveMergeRequestRef } from "./refs.js";
 import type { MrDashboardService } from "./service.js";
 
@@ -145,6 +147,7 @@ function onOff(value: string | undefined, current: boolean): boolean {
 
 export function createMrCli(
   service: MrDashboardService,
+  agentLinks: AgentLinks,
 ): PluginCliRegistration {
   async function resolveKey(
     raw: string,
@@ -175,12 +178,26 @@ export function createMrCli(
     return matches[0]!;
   }
 
+  const actions = createCliActions({
+    service,
+    agentLinks,
+    resolveKey,
+    guarded,
+    ok,
+    json,
+    refPositional: REF_POSITIONAL,
+    appOption: APP_OPTION,
+    sourceOption: SOURCE_OPTION,
+    jsonOption: JSON_OPTION,
+  });
+
   return defineCli({
     name: "mr",
     summary: "Merge requests of your applications: list, inspect, act, watch",
     description:
       "Applications are Pult projects whose remote is on a configured source, plus extra project paths. Data comes from the local cache; `pult mr sync` refreshes it.",
     commands: {
+      ...actions,
       list: cliCommand({
         summary: "List cached merge requests",
         description: `Prints at most ${CLI_LIST_MAX_ROWS} rows, most recently updated first.`,

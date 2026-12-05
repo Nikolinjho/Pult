@@ -19,11 +19,19 @@ import {
 } from "./server/credentials.js";
 import type { FetchLike } from "./server/gitlab-client.js";
 import { createSyncScheduler } from "./server/scheduler.js";
+import { createAgentLinks } from "./server/agent-links.js";
+import {
+  GIT_PLUGIN_ID,
+  gitDiffInput,
+  gitDiffOutputSchema,
+  toDiffRead,
+} from "./server/git-diff.js";
 import { createService } from "./server/service.js";
 import { createSyncEngine } from "./server/sync.js";
 import { createWatchStore } from "./server/watch-store.js";
 
 const KEYCHAIN_BINARY = "/usr/bin/security";
+const LINK_LIST_LIMIT = 200;
 
 export interface MrDashboardDependencies {
   fetch: FetchLike;
@@ -133,6 +141,58 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
       now: () => dependencies.now().getTime(),
     });
 
+    const agentLinks = createAgentLinks(service, {
+      async listEnvironments(projectId) {
+        const environments = await pult.sdk.environments.list({
+          projectId,
+          limit: LINK_LIST_LIMIT,
+        });
+        return environments.map((environment) => ({
+          id: environment.id,
+          branchName: environment.branchName,
+          active: environment.lifecycle.phase === "active",
+        }));
+      },
+      async listThreads(projectId) {
+        const threads = await pult.sdk.threads.list({
+          projectId,
+          archived: false,
+          limit: LINK_LIST_LIMIT,
+        });
+        return threads.map((thread) => ({
+          id: thread.id,
+          title: thread.title ?? thread.titleFallback ?? "Untitled thread",
+          environmentId: thread.environmentId,
+          updatedAt: thread.updatedAt,
+        }));
+      },
+      async sendToThread(threadId, text) {
+        await pult.sdk.threads.send({
+          threadId,
+          input: [{ type: "text", text, mentions: [] }],
+          mode: "queue-if-active",
+        });
+      },
+      async spawnThread({ projectId, title, prompt }) {
+        const thread = await pult.sdk.threads.spawn({
+          projectId,
+          environment: { type: "project-default" },
+          title,
+          prompt,
+        });
+        return thread.id;
+      },
+      async readDiff(input) {
+        const output = await pult.sdk.plugins.callRpc({
+          pluginId: GIT_PLUGIN_ID,
+          method: "diff",
+          input: gitDiffInput(input),
+          outputSchema: gitDiffOutputSchema,
+        });
+        return toDiffRead(output);
+      },
+    });
+
     pult.rpc.register(mrDashboardRpcContract, {
       async settings() {
         return service.settingsView();
@@ -199,12 +259,21 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
       async environmentMergeRequests({ keys }) {
         return service.environmentMergeRequests(keys);
       },
+      async mergeRequestThreads({ keys }) {
+        return agentLinks.threadLinks(keys);
+      },
+      async askAgent(input) {
+        return agentLinks.askAgent(input);
+      },
+      async discussionDiff(input) {
+        return agentLinks.discussionDiff(input);
+      },
       async sync() {
         return service.sync();
       },
     });
 
-    pult.cli.register(createMrCli(service));
+    pult.cli.register(createMrCli(service, agentLinks));
 
     pult.background.service("sync", {
       async start(signal) {
