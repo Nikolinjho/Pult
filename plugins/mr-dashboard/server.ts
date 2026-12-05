@@ -299,7 +299,7 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
         return service.dashboard(input);
       },
       async needsMeCount() {
-        return { count: await service.needsMeCount() };
+        return service.needsMeCount();
       },
       async mergeRequest({ key }) {
         return service.mergeRequestDetail(key);

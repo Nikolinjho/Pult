@@ -47,7 +47,7 @@ export function attentionReasons(input: {
   relations: readonly MergeRequestRelation[];
   pipeline: MergeRequest["pipeline"];
   hasConflicts: boolean;
-  unresolvedDiscussions: number;
+  unresolvedFromOthers: number;
 }): AttentionReason[] {
   if (input.state !== "open" && input.state !== "draft") return [];
   const reasons: AttentionReason[] = [];
@@ -55,7 +55,7 @@ export function attentionReasons(input: {
   if (input.relations.includes("authored")) {
     if (input.pipeline?.status === "failed") reasons.push("pipeline_failed");
     if (input.hasConflicts) reasons.push("conflicts");
-    if (input.unresolvedDiscussions > 0) reasons.push("unresolved_discussions");
+    if (input.unresolvedFromOthers > 0) reasons.push("unresolved_discussions");
   }
   return reasons;
 }
@@ -102,4 +102,19 @@ export function preferredForBranch<
         Date.parse(right.updatedAt) - Date.parse(left.updatedAt),
     )[0] ?? null
   );
+}
+
+export function unresolvedFromOthers(
+  discussions: readonly { author: { username: string } }[],
+  viewerUsername: string,
+): number {
+  return discussions.filter(
+    (discussion) => discussion.author.username !== viewerUsername,
+  ).length;
+}
+
+export function priorUnresolvedFromOthers(
+  prior: Pick<MergeRequest, "attention"> | undefined,
+): number {
+  return prior?.attention.includes("unresolved_discussions") === true ? 1 : 0;
 }

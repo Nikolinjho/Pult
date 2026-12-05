@@ -8,6 +8,7 @@ import {
   type MergeRequestRelationFilter,
   type MergeRequestSort,
   type MergeRequestThreadLink,
+  type NeedsMeSummary,
   type WatchState,
 } from "../contract";
 
@@ -35,13 +36,13 @@ export function useDashboard(input: {
   });
 }
 
-export function useNeedsMeCount(): number | null {
+export function useNeedsMe(): NeedsMeSummary | null {
   const query = useRpcQuery({
     contract: mrDashboardRpcContract,
     method: "needsMeCount",
     input: null,
   });
-  return query.data?.count ?? null;
+  return query.data ?? null;
 }
 
 export function useMrDashboardMutation<

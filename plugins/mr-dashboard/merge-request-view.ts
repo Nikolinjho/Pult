@@ -1,5 +1,6 @@
 import type {
   ActivityEntry,
+  NeedsMeSummary,
   ActivityFilter,
   JobStatus,
   MergeRequest,
@@ -215,4 +216,56 @@ export function filterActivity<T extends Pick<ActivityEntry, "type">>(
     case "history":
       return entries.filter((entry) => entry.type === "event");
   }
+}
+
+export function summarizeNeedsMe(
+  mergeRequests: readonly Pick<MergeRequest, "attention" | "updatedAt">[],
+  olderThanDays: number,
+  now: number,
+): NeedsMeSummary {
+  const summary: NeedsMeSummary = {
+    count: 0,
+    review: 0,
+    failedPipelines: 0,
+    conflicts: 0,
+    unresolvedDiscussions: 0,
+  };
+  for (const mergeRequest of mergeRequests) {
+    if (mergeRequest.attention.length === 0) continue;
+    if (isOlderThan(mergeRequest, olderThanDays, now)) continue;
+    summary.count += 1;
+    for (const reason of mergeRequest.attention)
+      switch (reason) {
+        case "review_requested":
+          summary.review += 1;
+          break;
+        case "pipeline_failed":
+          summary.failedPipelines += 1;
+          break;
+        case "conflicts":
+          summary.conflicts += 1;
+          break;
+        case "unresolved_discussions":
+          summary.unresolvedDiscussions += 1;
+          break;
+      }
+  }
+  return summary;
+}
+
+function counted(count: number, one: string, many: string): string[] {
+  return count === 0 ? [] : [`${count} ${count === 1 ? one : many}`];
+}
+
+export function describeNeedsMe(summary: NeedsMeSummary): string {
+  return [
+    ...counted(summary.review, "to review", "to review"),
+    ...counted(summary.failedPipelines, "failed pipeline", "failed pipelines"),
+    ...counted(summary.conflicts, "conflict", "conflicts"),
+    ...counted(
+      summary.unresolvedDiscussions,
+      "with unresolved threads",
+      "with unresolved threads",
+    ),
+  ].join(" · ");
 }

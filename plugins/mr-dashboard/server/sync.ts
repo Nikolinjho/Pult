@@ -40,6 +40,8 @@ import {
 } from "./gitlab-client.js";
 import {
   attentionReasons,
+  priorUnresolvedFromOthers,
+  unresolvedFromOthers,
   mergeRequestKey,
   parseMergeRequestKey,
   sortRelations,
@@ -215,6 +217,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     let state = listState;
     let approvals = prior?.approvals ?? { given: 0, required: 0 };
     let unresolvedDiscussions = prior?.unresolvedDiscussions ?? 0;
+    let fromOthers = priorUnresolvedFromOthers(prior);
     let discussionsCheckedFor = previous?.discussionsCheckedFor ?? null;
     if (!terminalUnchanged) {
       try {
@@ -252,6 +255,10 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
             item.web_url,
           );
           unresolvedDiscussions = discussions.length;
+          fromOthers = unresolvedFromOthers(
+            discussions,
+            session.viewer.username,
+          );
           discussionsCheckedFor = item.updated_at;
         } catch (error) {
           if (isFatal(error)) throw error;
@@ -285,7 +292,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
           relations: sorted,
           pipeline,
           hasConflicts,
-          unresolvedDiscussions,
+          unresolvedFromOthers: fromOthers,
         }),
       },
     };
@@ -410,6 +417,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       if (isFatal(error)) throw error;
     }
     let unresolvedDiscussions = current.unresolvedDiscussions;
+    let fromOthers = priorUnresolvedFromOthers(current);
     let discussionsCheckedFor = row.discussionsCheckedFor;
     if (discussionsCheckedFor !== single.item.updated_at) {
       const { discussions } = await fetchUnresolvedDiscussions(
@@ -419,6 +427,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
         current.webUrl,
       );
       unresolvedDiscussions = discussions.length;
+      fromOthers = unresolvedFromOthers(discussions, session.viewer.username);
       discussionsCheckedFor = single.item.updated_at;
     }
     const state = single.enrichment.state;
@@ -439,7 +448,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
           relations: current.relations,
           pipeline: single.enrichment.pipeline,
           hasConflicts: single.enrichment.hasConflicts,
-          unresolvedDiscussions,
+          unresolvedFromOthers: fromOthers,
         }),
       },
     };

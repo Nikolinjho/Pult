@@ -218,6 +218,17 @@ export const attentionReasonSchema = z.enum([
 ]);
 export type AttentionReason = z.infer<typeof attentionReasonSchema>;
 
+export const needsMeSummarySchema = z
+  .object({
+    count: z.number().int().nonnegative(),
+    review: z.number().int().nonnegative(),
+    failedPipelines: z.number().int().nonnegative(),
+    conflicts: z.number().int().nonnegative(),
+    unresolvedDiscussions: z.number().int().nonnegative(),
+  })
+  .strict();
+export type NeedsMeSummary = z.infer<typeof needsMeSummarySchema>;
+
 export const mergeRequestSchema = z
   .object({
     key: z.string().min(1),
@@ -615,9 +626,9 @@ export const mrDashboardRpcContract = defineRpcContract({
   },
   needsMeCount: {
     experimental_description:
-      "Merge requests in shown applications that need the signed-in user: review requested, or authored with a failed pipeline, conflicts or unresolved discussions.",
+      "Open merge requests in shown applications that need the signed-in user now: review requested, or authored with a failed pipeline, conflicts or unresolved threads started by others. Merge requests in Older (no activity for longer than the display setting) are left out. count is the number of merge requests; the other fields count them by reason, so one merge request can appear in several. The nav rail badge shows this count.",
     input: z.null(),
-    output: z.object({ count: z.number().int().nonnegative() }).strict(),
+    output: needsMeSummarySchema,
     tags: () => [MERGE_REQUESTS_TAG, SETTINGS_TAG],
   },
   mergeRequest: {

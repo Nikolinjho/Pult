@@ -24,6 +24,7 @@ import {
   type WatchState,
 } from "../contract.js";
 import {
+  describeNeedsMe,
   formatApprovals,
   formatStageList,
   groupOpenByDefault,
@@ -391,6 +392,22 @@ export function createMrCli(
               [...errors, ...rows.map((row) => describeRow(row, apps))].join(
                 "\n",
               ),
+            );
+          });
+        },
+      }),
+      "needs-me": cliCommand({
+        summary: "Count merge requests that need you now, by reason",
+        description:
+          "The number on the MR dashboard's rail badge: open merge requests in shown applications where your review is requested, or yours with a failed pipeline, conflicts or unresolved threads started by others. Merge requests in Older are left out. One merge request can count under several reasons.",
+        options: { json: JSON_OPTION },
+        async run(input) {
+          return guarded(async () => {
+            const summary = await service.needsMeCount();
+            if (input.options.json) return json({ needsMe: summary });
+            if (summary.count === 0) return ok("Nothing needs you.");
+            return ok(
+              `${summary.count} merge request${summary.count === 1 ? "" : "s"} need you: ${describeNeedsMe(summary)}`,
             );
           });
         },

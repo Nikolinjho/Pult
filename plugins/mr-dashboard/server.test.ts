@@ -608,6 +608,66 @@ describe("плагин MR dashboard", () => {
     ).toMatchObject({ origin: "discovered", showInDashboard: false });
   });
 
+  it("needs-me считает только свежие MR, где нужен пользователь, и раскладывает их по причинам", async () => {
+    gitlab.state.mergeRequests.push(
+      fakeMergeRequest({
+        projectPath: "shop/storefront",
+        iid: 520,
+        title: "Own note to self",
+        author: "dev-a",
+        discussions: [
+          {
+            id: "self-1",
+            notes: [
+              {
+                id: 70,
+                author: "dev-a",
+                body: "Remember to rename",
+                createdAt: "2026-11-30T09:00:00.000Z",
+                resolvable: true,
+              },
+            ],
+          },
+        ],
+      }),
+      fakeMergeRequest({
+        projectPath: "shop/storefront",
+        iid: 521,
+        title: "Stale failed change",
+        author: "dev-a",
+        pipeline: { id: 950, status: "failed" },
+        updatedAt: "2026-09-01T10:00:00.000Z",
+      }),
+    );
+    const { harness, call } = await setup();
+    await addTokenSource(call);
+    await call("sync", null);
+    const all = await call<Dashboard>("dashboard", {
+      relation: "all",
+      applicationIds: null,
+      sort: "updated",
+    });
+    expect(all.mergeRequests.find((mr) => mr.iid === 520)).toMatchObject({
+      unresolvedDiscussions: 1,
+      attention: [],
+    });
+    expect(all.mergeRequests.find((mr) => mr.iid === 521)?.attention).toEqual([
+      "pipeline_failed",
+    ]);
+    expect(all.needsMeCount).toBe(2);
+    expect(await call("needsMeCount", null)).toEqual({
+      count: 2,
+      review: 1,
+      failedPipelines: 1,
+      conflicts: 0,
+      unresolvedDiscussions: 1,
+    });
+    const text = await harness.behavior.runCli(["needs-me"]);
+    expect(text.stdout).toBe(
+      "2 merge requests need you: 1 to review · 1 failed pipeline · 1 with unresolved threads",
+    );
+  });
+
   it("удаление источника стирает его кэш и токен", async () => {
     const { call } = await setup();
     const source = await addTokenSource(call);

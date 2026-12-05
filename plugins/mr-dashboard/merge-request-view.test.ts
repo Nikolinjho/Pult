@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { MergeRequestJob } from "./contract";
 import {
   aggregateJobStatus,
+  describeNeedsMe,
   formatApprovals,
   groupOpenByDefault,
   groupPipelineJobs,
@@ -11,6 +12,7 @@ import {
   reportedFailedJobs,
   sortMergeRequests,
   stageOpenByDefault,
+  summarizeNeedsMe,
 } from "./merge-request-view";
 
 function job(
@@ -206,5 +208,49 @@ describe("одобрения и порядок", () => {
     expect(isOlderThan({ updatedAt: "2020-01-01T00:00:00.000Z" }, 0, now)).toBe(
       false,
     );
+  });
+});
+
+describe("что требует пользователя", () => {
+  const now = Date.parse("2026-12-01T12:00:00.000Z");
+  const recent = "2026-11-30T12:00:00.000Z";
+
+  it("считает MR один раз, причины — отдельно, старые пропускает", () => {
+    const summary = summarizeNeedsMe(
+      [
+        { attention: ["review_requested"], updatedAt: recent },
+        {
+          attention: ["pipeline_failed", "conflicts", "unresolved_discussions"],
+          updatedAt: recent,
+        },
+        { attention: ["pipeline_failed"], updatedAt: "2026-08-01T00:00:00.000Z" },
+        { attention: [], updatedAt: recent },
+      ],
+      30,
+      now,
+    );
+    expect(summary).toEqual({
+      count: 2,
+      review: 1,
+      failedPipelines: 1,
+      conflicts: 1,
+      unresolvedDiscussions: 1,
+    });
+    expect(describeNeedsMe(summary)).toBe(
+      "1 to review · 1 failed pipeline · 1 conflict · 1 with unresolved threads",
+    );
+  });
+
+  it("без порога Older учитывает все MR и не пишет пустые причины", () => {
+    const summary = summarizeNeedsMe(
+      [
+        { attention: ["pipeline_failed"], updatedAt: "2020-01-01T00:00:00.000Z" },
+        { attention: ["pipeline_failed"], updatedAt: recent },
+      ],
+      0,
+      now,
+    );
+    expect(summary.count).toBe(2);
+    expect(describeNeedsMe(summary)).toBe("2 failed pipelines");
   });
 });

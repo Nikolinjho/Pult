@@ -17,6 +17,7 @@ import {
   type MergeRequestJob,
   type MergeRequestRelationFilter,
   type MergeRequestSort,
+  type NeedsMeSummary,
   type SettingsView,
   type Source,
   type SourceAuth,
@@ -32,7 +33,11 @@ import {
   resolveApplications,
   type ProjectRemote,
 } from "./applications.js";
-import { filterActivity, sortMergeRequests } from "../merge-request-view.js";
+import {
+  filterActivity,
+  sortMergeRequests,
+  summarizeNeedsMe,
+} from "../merge-request-view.js";
 import { buildActivity } from "./activity.js";
 import type { MergeRequestCache } from "./cache.js";
 import type { Config, ConfigStore } from "./config-store.js";
@@ -58,6 +63,7 @@ import { cleanJobLog, failedLineIndices } from "./job-log.js";
 import {
   attentionReasons,
   matchesRelation,
+  unresolvedFromOthers,
   parseMergeRequestKey,
   preferredForBranch,
   withApplication,
@@ -191,10 +197,15 @@ export function createService(options: ServiceOptions) {
     return { mergeRequests, applications: apps };
   }
 
-  function countNeedsMe(mergeRequests: readonly MergeRequest[]): number {
-    return mergeRequests.filter(
-      (mergeRequest) => mergeRequest.attention.length > 0,
-    ).length;
+  function needsMe(
+    mergeRequests: readonly MergeRequest[],
+    display: DisplaySettings,
+  ): NeedsMeSummary {
+    return summarizeNeedsMe(
+      mergeRequests,
+      display.collapseOlderThanDays,
+      options.now(),
+    );
   }
 
   async function sessionFor(key: string): Promise<{
@@ -489,7 +500,7 @@ export function createService(options: ServiceOptions) {
           input.sort,
         ),
         applications: shown.applications.filter((app) => app.showInDashboard),
-        needsMeCount: countNeedsMe(shown.mergeRequests),
+        needsMeCount: needsMe(shown.mergeRequests, config.display).count,
         lastSyncedAt: synced[0] ?? null,
         syncing: options.engine.isSyncing(),
         sourceErrors: states.flatMap(({ source, state }) =>
@@ -507,8 +518,12 @@ export function createService(options: ServiceOptions) {
       };
     },
 
-    async needsMeCount(): Promise<number> {
-      return countNeedsMe((await shownMergeRequests()).mergeRequests);
+    async needsMeCount(): Promise<NeedsMeSummary> {
+      const [config, shown] = await Promise.all([
+        options.config.read(),
+        shownMergeRequests(),
+      ]);
+      return needsMe(shown.mergeRequests, config.display);
     },
 
     lookupMergeRequest,
@@ -553,6 +568,10 @@ export function createService(options: ServiceOptions) {
           approvals: { given: approvals.given, required: approvals.required },
           unresolvedDiscussions: discussions.discussions.length,
         };
+        const fromOthers = unresolvedFromOthers(
+          discussions.discussions,
+          session.viewer.username,
+        );
         const relations = cached?.relations ?? [];
         const mergeRequest: MergeRequest = withApplication({
           key,
@@ -566,7 +585,11 @@ export function createService(options: ServiceOptions) {
           createdAt: createdAtOf(single.item),
           relations,
           ...fresh,
-          attention: attentionReasons({ ...fresh, relations }),
+          attention: attentionReasons({
+            ...fresh,
+            relations,
+            unresolvedFromOthers: fromOthers,
+          }),
         });
         if (cached !== null)
           options.engine.refreshMergeRequest(key).catch(() => null);

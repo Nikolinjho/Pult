@@ -20,12 +20,12 @@ import {
   errorText,
   useDashboard,
   useMrDashboardMutation,
-  useNeedsMeCount,
+  useNeedsMe,
   useSettingsView,
   useWatchStates,
 } from "../queries";
 import { DiscussionView } from "./DiscussionView";
-import { isOlderThan } from "../../merge-request-view";
+import { describeNeedsMe, isOlderThan } from "../../merge-request-view";
 import {
   RELATION_FILTERS,
   groupMergeRequests,
@@ -61,12 +61,13 @@ export function MrDashboardHeader() {
 }
 
 export function useMrDashboardBadge() {
-  const count = useNeedsMeCount();
-  if (count === null || count === 0) return null;
+  const summary = useNeedsMe();
+  if (summary === null || summary.count === 0) return null;
+  const breakdown = describeNeedsMe(summary);
   return {
-    count,
+    count: summary.count,
     tone: "warning" as const,
-    label: `${count} merge request${count === 1 ? "" : "s"} need you`,
+    label: `${summary.count} merge request${summary.count === 1 ? "" : "s"} need you${breakdown.length > 0 ? `: ${breakdown}` : ""}`,
   };
 }
 
