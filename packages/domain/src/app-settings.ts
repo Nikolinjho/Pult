@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { completedTurnDisplaySchema } from "./completed-turn-display.js";
 import { isValidGitBranchName } from "./git-checkout.js";
+import {
+  defaultToolTimelineDetail,
+  toolTimelineDetailSchema,
+} from "./tool-timeline-detail.js";
 
 export const MANAGED_BRANCH_PREFIX_MAX_LENGTH = 64;
 
@@ -39,7 +43,7 @@ export const appSettingsSchema = z
     confirmThreadArchive: z.boolean(),
     showDiagnosticEvents: z.boolean(),
     keepHistoryAfterContextClear: z.boolean(),
-    summarizeShellCommands: z.boolean(),
+    toolTimelineDetail: toolTimelineDetailSchema,
     resumeThreadsAfterRestart: z.boolean(),
     providerOrder: z.array(z.string().min(1)),
     defaultProviderId: z.string().min(1).nullable(),
@@ -81,7 +85,7 @@ export const defaultAppSettings: AppSettings = {
   confirmThreadArchive: true,
   showDiagnosticEvents: false,
   keepHistoryAfterContextClear: false,
-  summarizeShellCommands: true,
+  toolTimelineDetail: defaultToolTimelineDetail,
   resumeThreadsAfterRestart: false,
   providerOrder: [],
   defaultProviderId: null,
@@ -125,6 +129,7 @@ export const appSettingsUpdateSchema = z.union([
     telemetryEnabled: z.boolean().optional(),
     confirmThreadArchive: z.boolean().optional(),
     keepHistoryAfterContextClear: z.boolean().optional(),
+    toolTimelineDetail: toolTimelineDetailSchema.optional(),
     summarizeShellCommands: z.boolean().optional(),
     threadTitleInstructions: threadTitleInstructionsSchema.optional(),
     resumeThreadsAfterRestart: z.boolean().optional(),
@@ -141,6 +146,7 @@ export const appSettingsUpdateSchema = z.union([
     telemetryEnabled: z.boolean().optional(),
     confirmThreadArchive: z.boolean().optional(),
     keepHistoryAfterContextClear: z.boolean().optional(),
+    toolTimelineDetail: toolTimelineDetailSchema.optional(),
     summarizeShellCommands: z.boolean().optional(),
     threadTitleInstructions: threadTitleInstructionsSchema.optional(),
     resumeThreadsAfterRestart: z.boolean().optional(),

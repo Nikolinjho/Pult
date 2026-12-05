@@ -7,8 +7,10 @@ import {
   defaultAiServiceSelections,
   defaultAppSettings,
   disabledProviderIdsSchema,
+  parseStoredToolTimelineDetail,
   pluginPackageJsonSchema,
   serverAccessOriginsSchema,
+  toolTimelineDetailWithShellSummaries,
   type AiServiceSelection,
   type AiServiceSelections,
   type AiTask,
@@ -37,6 +39,12 @@ const AI_SERVICE_SELECTIONS_KEY = "aiServiceSelections";
 const PLUGIN_SAFE_MODE_KEY = "pluginSafeMode";
 const DISABLED_PROVIDER_IDS_KEY = "disabledProviderIds";
 const LEGACY_DIAGNOSTIC_EVENTS_KEY = "showUnhandledProviderEvents";
+const LEGACY_SUMMARIZE_SHELL_COMMANDS_KEY = "summarizeShellCommands";
+const TOOL_TIMELINE_DETAIL_KEY = "toolTimelineDetail";
+const LEGACY_SETTING_KEYS = [
+  LEGACY_DIAGNOSTIC_EVENTS_KEY,
+  LEGACY_SUMMARIZE_SHELL_COMMANDS_KEY,
+];
 const APP_UPDATE_SEND_HOLD_KEY = "appUpdateSendHold";
 const SKIPPED_APP_UPDATE_KEY = "skippedAppUpdate";
 const AUTO_APP_UPDATE_KEY = "autoAppUpdate";
@@ -73,7 +81,7 @@ const prepareAppSettingsRows = (db: DbQueryConnection) =>
     .where(
       inArray(appSettingsValues.key, [
         ...appSettingsKeys,
-        LEGACY_DIAGNOSTIC_EVENTS_KEY,
+        ...LEGACY_SETTING_KEYS,
       ]),
     )
     .orderBy(appSettingsValues.key)
@@ -106,8 +114,27 @@ function parseAppSettingsRows(rows: readonly StoredSettingRow[]): AppSettings {
     );
     if (parsed.success) values.showDiagnosticEvents = parsed.data;
   }
+  const legacySummarizeShellCommands = rows.find(
+    (row) => row.key === LEGACY_SUMMARIZE_SHELL_COMMANDS_KEY,
+  );
+  if (legacySummarizeShellCommands) {
+    const stored = parseStoredValue(legacySummarizeShellCommands.value);
+    if (typeof stored === "boolean") {
+      values.toolTimelineDetail = toolTimelineDetailWithShellSummaries(
+        defaultAppSettings.toolTimelineDetail,
+        stored,
+      );
+    }
+  }
 
   for (const row of rows) {
+    if (row.key === TOOL_TIMELINE_DETAIL_KEY) {
+      values.toolTimelineDetail = parseStoredToolTimelineDetail(
+        parseStoredValue(row.value),
+        defaultAppSettings.toolTimelineDetail,
+      );
+      continue;
+    }
     const key = appSettingsKeySchema.safeParse(row.key);
     if (!key.success) continue;
     const value = appSettingsSchema.shape[key.data].safeParse(
@@ -127,7 +154,7 @@ export function setAppSettings(db: DbConnection, settings: AppSettings): void {
     }
     transaction
       .delete(appSettingsValues)
-      .where(eq(appSettingsValues.key, LEGACY_DIAGNOSTIC_EVENTS_KEY))
+      .where(inArray(appSettingsValues.key, LEGACY_SETTING_KEYS))
       .run();
   });
 }
@@ -206,7 +233,9 @@ export function getAiServiceSelections(db: DbConnection): AiServiceSelections {
   const selections: AiServiceSelections = { ...defaultAiServiceSelections };
   if (typeof stored !== "object" || stored === null) return selections;
   for (const task of AI_TASKS) {
-    const parsed = aiServiceSelectionSchema.safeParse(Reflect.get(stored, task));
+    const parsed = aiServiceSelectionSchema.safeParse(
+      Reflect.get(stored, task),
+    );
     if (parsed.success) selections[task] = parsed.data;
   }
   return selections;
@@ -329,7 +358,12 @@ export function setPluginRecommendationId(
   pluginId: string,
   recommendationId: string,
 ): void {
-  writeValue(db, pluginRecommendationKey(pluginId), recommendationId, Date.now());
+  writeValue(
+    db,
+    pluginRecommendationKey(pluginId),
+    recommendationId,
+    Date.now(),
+  );
 }
 
 export function deletePluginRecommendationId(
@@ -390,7 +424,10 @@ export function getAutoAppUpdate(db: DbQueryConnection): boolean {
   return row !== undefined && parseStoredValue(row.value) === true;
 }
 
-export function setAutoAppUpdate(db: DbQueryConnection, enabled: boolean): void {
+export function setAutoAppUpdate(
+  db: DbQueryConnection,
+  enabled: boolean,
+): void {
   writeValue(db, AUTO_APP_UPDATE_KEY, enabled, Date.now());
 }
 

@@ -23,7 +23,8 @@ const VALUE_SETTING_CHANGES: {
   [K in ValueSetting]-?: (settings: AppSettings) => Pick<AppSettings, K>;
 } = {
   terminalRenderer: (settings) => ({
-    terminalRenderer: settings.terminalRenderer === "xterm" ? "ghostty" : "xterm",
+    terminalRenderer:
+      settings.terminalRenderer === "xterm" ? "ghostty" : "xterm",
   }),
   providerOrder: () => ({ providerOrder: ["codex", PROVIDER_ID] }),
   defaultProviderId: () => ({ defaultProviderId: "codex" }),
@@ -44,6 +45,12 @@ const VALUE_SETTING_CHANGES: {
   defaultMachineAccess: () => ({ defaultMachineAccess: "direct" }),
   onboardingCompletedAt: () => ({
     onboardingCompletedAt: "2026-11-17T00:00:00.000Z",
+  }),
+  toolTimelineDetail: (settings) => ({
+    toolTimelineDetail: {
+      ...settings.toolTimelineDetail,
+      shell: settings.toolTimelineDetail.shell === "full" ? "summary" : "full",
+    },
   }),
 };
 

@@ -25,6 +25,7 @@ import {
 } from "./helpers/rewind.js";
 import {
   DEFAULT_MANAGED_BRANCH_PREFIX,
+  defaultToolTimelineDetail,
   defaultAppSettings,
 } from "@pult/domain";
 import {
@@ -1919,7 +1920,7 @@ describe("migrate", () => {
         confirmThreadArchive: true,
         showDiagnosticEvents: true,
         keepHistoryAfterContextClear: false,
-        summarizeShellCommands: true,
+        toolTimelineDetail: defaultToolTimelineDetail,
         resumeThreadsAfterRestart: false,
         providerOrder: [],
         defaultProviderId: null,

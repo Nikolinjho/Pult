@@ -7,7 +7,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { TerminalRenderer } from "@pult/domain";
+import { defaultToolTimelineDetail, type TerminalRenderer } from "@pult/domain";
 import { GeneralSettingsSection } from "./SettingsView";
 
 afterEach(cleanup);
@@ -29,8 +29,8 @@ function renderSection(overrides?: {
       onConfirmThreadArchiveChange={vi.fn()}
       keepHistoryAfterContextClear={false}
       onKeepHistoryAfterContextClearChange={vi.fn()}
-      summarizeShellCommands={true}
-      onSummarizeShellCommandsChange={vi.fn()}
+      toolTimelineDetail={defaultToolTimelineDetail}
+      onToolTimelineDetailChange={vi.fn()}
       desktopBrowserAvailable={false}
       generalSettingsDisabled={overrides?.generalSettingsDisabled ?? false}
       terminalRenderer={overrides?.terminalRenderer}

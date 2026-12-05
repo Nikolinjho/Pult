@@ -19,8 +19,8 @@ export const settingDescriptions = {
     "Earlier messages stay in the thread for you to read. The agent doesn't see them.",
   "Resume interrupted threads after a restart":
     "Resume threads interrupted by an update, crash or restart, and tell the agent what was cut off. Queued messages send afterward.",
-  "Summarize shell commands":
-    "Show short summaries for commands that read, list, or search files. Turn off to show command text and let you expand each command to view its output.",
+  "Tool timeline":
+    "How much of each tool call the thread timeline shows. Hidden calls fold into one row you can open. Shell commands at Summary or below get short titles for reads, lists and searches.",
   "Setup guide":
     "Walk through connecting an agent and adding local projects again.",
   "Open links in the in-app browser": "Open web links inside Pult.",

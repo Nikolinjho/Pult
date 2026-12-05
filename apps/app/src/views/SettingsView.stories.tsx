@@ -7,6 +7,7 @@ import {
   type AppTheme,
   type ExperimentUpdates,
   defaultAppSettings,
+  defaultToolTimelineDetail,
   type AppSettings,
   type TerminalRenderer,
 } from "@pult/domain";
@@ -121,7 +122,9 @@ function useSettingsStoryState() {
   const [confirmThreadArchive, setConfirmThreadArchive] = useState(true);
   const [keepHistoryAfterContextClear, setKeepHistoryAfterContextClear] =
     useState(false);
-  const [summarizeShellCommands, setSummarizeShellCommands] = useState(true);
+  const [toolTimelineDetail, setToolTimelineDetail] = useState(
+    defaultToolTimelineDetail,
+  );
   const [streamerMode, setStreamerMode] = useState(false);
   const [managedBranchPrefix, setManagedBranchPrefix] = useState(
     defaultAppSettings.managedBranchPrefix,
@@ -145,8 +148,8 @@ function useSettingsStoryState() {
     setConfirmThreadArchive,
     keepHistoryAfterContextClear,
     setKeepHistoryAfterContextClear,
-    summarizeShellCommands,
-    setSummarizeShellCommands,
+    toolTimelineDetail,
+    setToolTimelineDetail,
     streamerMode,
     showDiagnosticEvents,
     setAppearance,
@@ -188,8 +191,9 @@ function GeneralSettingsStory({
   const [resumeThreadsAfterRestart, setResumeThreadsAfterRestart] =
     useState(false);
   const [terminalCopyOnSelect, setTerminalCopyOnSelect] = useState(true);
-  const [terminalRenderer, setTerminalRenderer] =
-    useState<TerminalRenderer>(defaultAppSettings.terminalRenderer);
+  const [terminalRenderer, setTerminalRenderer] = useState<TerminalRenderer>(
+    defaultAppSettings.terminalRenderer,
+  );
 
   return (
     <>
@@ -204,8 +208,8 @@ function GeneralSettingsStory({
         onKeepHistoryAfterContextClearChange={
           state.setKeepHistoryAfterContextClear
         }
-        summarizeShellCommands={state.summarizeShellCommands}
-        onSummarizeShellCommandsChange={state.setSummarizeShellCommands}
+        toolTimelineDetail={state.toolTimelineDetail}
+        onToolTimelineDetailChange={state.setToolTimelineDetail}
         desktopBrowserAvailable={desktopBrowserAvailable}
         generalSettingsDisabled={false}
         terminalCopyOnSelect={terminalCopyOnSelect}
