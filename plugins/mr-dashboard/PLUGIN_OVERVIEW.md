@@ -2,10 +2,10 @@ See the merge requests of every application you work on in one place: what needs
 
 ## What you get
 
-- An MR dashboard page in the navigation with a count of merge requests that need you: review requested, or your own with a failed pipeline, conflicts or unresolved discussions.
+- An MR dashboard page in the navigation with a count of merge requests that need you now: review requested, or your own with a failed pipeline, conflicts or unresolved threads from others. Its tooltip breaks the count down by reason; merge requests in Older don't count.
 - Merge requests grouped by application under sticky headers, with state, pipeline, approvals (`✓ N`, or `N/M` when approvals are required) and unresolved discussions. Every GitLab project with one of your merge requests is an application; hide the ones you don't need.
-- Filter by application, sort by latest activity, creation or what needs you first, or turn grouping off. Merge requests idle for more than 30 days (configurable) fold into Older at the end of each application.
-- Merge request details in a resizable pane: failed and running jobs first, with manual, skipped and deploy/verify jobs folded away (choose the hidden stages in Settings), a clean job log tail, approvals and unresolved discussions with file and line.
+- Filter by application from a searchable checkbox list, and sort or group from the same menu as the thread list: latest activity, creation or what needs you first, with or without grouping by application. Merge requests idle for more than 30 days (configurable) fold into Older at the end of each application.
+- Merge request details in a resizable pane: the pipeline by stage like GitLab, with parallel and matrix jobs in one row and deploy/verify stages collapsed (choose the hidden stages in Settings), a clean job log tail, approvals, unresolved discussions with file and line, and an Activity history of comments, pushed commits, approvals and status changes.
 - The merge request of a thread's branch on its row (`!iid` in its state color, a red cross when it needs you, a yellow dot while its pipeline runs), above its composer with a Watch toggle, and in its Info tab.
 - Actions from Pult: retry a job, approve, reply to a discussion and resolve it.
 - Click a review comment to see it inline in the diff of the thread on that branch, then reply, resolve or hand it to the agent with Fix with agent. Click a job to read its log and ask the agent to fix it.
@@ -21,4 +21,4 @@ The token needs `read_api`; approving, replying, resolving and retrying jobs nee
 
 ## For agents
 
-`pult mr list [--sort …] [--app a,b] [--recent]`, `pult mr show <ref>`, `pult mr jobs <ref> [--all]`, `pult mr log <ref> <job>`, `pult mr watch|unwatch <ref>`, `pult mr thread [<thread-id>]`, `pult mr approve|retry|reply|resolve`, `pult mr linked-thread <ref>`, `pult mr ask <ref>`, `pult mr sync` and `pult mr sources`. A `<ref>` is `!123` with `--app`, `group/project!123` or the merge request URL. Every command takes `--json`, and `--help` prints its options and exits 0.
+`pult mr list [--sort …] [--app a,b] [--recent]`, `pult mr show <ref>`, `pult mr jobs <ref> [--all]`, `pult mr activity <ref> [--comments|--history]`, `pult mr needs-me`, `pult mr log <ref> <job>`, `pult mr watch|unwatch <ref>`, `pult mr thread [<thread-id>]`, `pult mr approve|retry|reply|resolve`, `pult mr linked-thread <ref>`, `pult mr ask <ref>`, `pult mr sync` and `pult mr sources`. A `<ref>` is `!123` with `--app`, `group/project!123` or the merge request URL. Every command takes `--json`, and `--help` prints its options and exits 0.

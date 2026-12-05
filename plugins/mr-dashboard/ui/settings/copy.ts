@@ -35,7 +35,7 @@ export const DISPLAY_SETTING_COPY = {
   hiddenStages: {
     label: "Hidden pipeline stages",
     description:
-      "Comma-separated stages folded into More jobs and left out of watch failures, unless only they failed.",
+      "Comma-separated stages shown collapsed in the pipeline and left out of watch failures, unless only they failed.",
   },
   collapseOlderThan: {
     label: "Collapse merge requests older than",

@@ -77,7 +77,7 @@ export const settingDescriptions = {
   "Open comments": "Where a click on a review comment leads.",
   "Refresh interval": "Running pipelines are checked every 30 seconds.",
   "Hidden pipeline stages":
-    "Comma-separated stages folded into More jobs and left out of watch failures, unless only they failed.",
+    "Comma-separated stages shown collapsed in the pipeline and left out of watch failures, unless only they failed.",
   "Collapse merge requests older than":
     "Merge requests with no activity for longer go into Older at the end of each application. 0 turns it off.",
 } satisfies Record<string, string>;

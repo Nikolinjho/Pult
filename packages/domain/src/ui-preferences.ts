@@ -337,7 +337,7 @@ export const uiPreferenceDefinitions = {
         `At most ${UI_PREFERENCE_RECORD_MAX_ENTRIES} entries`,
       ),
     {},
-    'Sort, grouping and filter of lists inside plugin navigation panels, keyed <pluginId>/<listId>. Each value is {"sort":S,"groupBy":G,"filter":F}: S is a sort the plugin offers, G a grouping or null for a flat list, F the ids the list is limited to or null for all. The MR dashboard uses pult--mr-dashboard/merge-requests with sort updated, created or attention (needs you first), groupBy application or null, and filter as application ids such as <sourceId>:group/project. A list not listed uses the plugin\'s defaults.',
+    'Sort, grouping and filter of lists inside plugin navigation panels, keyed <pluginId>/<listId>. Each value is {"sort":S,"groupBy":G,"filter":F}: S is a sort the plugin offers, G a grouping or null for a flat list, F the ids the list is limited to or null for all. The MR dashboard uses pult--mr-dashboard/merge-requests with sort updated, created or attention (needs you first), groupBy application or null, and filter as application ids such as <sourceId>:group/project; and pult--mr-dashboard/activity with sort oldest or newest, groupBy null, and filter null, ["comments"] or ["history"]. A list not listed uses the plugin\'s defaults.',
   ),
   "appearance.interfaceFontSize": defineUiPreference(
     boundedIntegerSchema(APPEARANCE_FONT_SIZE_LIMITS.interface),

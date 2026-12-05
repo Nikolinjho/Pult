@@ -143,7 +143,7 @@ Slot props contracts (versioned, additive-only):
   in the plugin's scope for every registered panel, including ones hidden
   under More, so it can own an RPC query and realtime subscription. Every
   navigation provider receives the value as the item's `badge`. Pult's Rail
-  draws a count (shown as `9+` above 9) or otherwise a dot on the icon and
+  draws a small count on the icon's corner (`99+` above 99) or otherwise a dot and
   does not draw `text`; its Top list draws the count (`99+`
   above 99), the text, or a dot at the end of the row; both put a dot on
   More, in the strongest hidden tone, while the panel is hidden there. `label` is short text such as

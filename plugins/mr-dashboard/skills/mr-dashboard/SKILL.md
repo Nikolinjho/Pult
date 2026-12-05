@@ -1,6 +1,6 @@
 ---
 name: mr-dashboard
-description: "List and inspect GitLab merge requests of the user's applications from the Pult CLI: pipelines, job logs, approvals, unresolved discussions; retry, approve, reply, resolve, watch a merge request for its thread, mention one with !; send a review comment or failed job to a thread's agent; configure sources and applications."
+description: "List and inspect GitLab merge requests of the user's applications from the Pult CLI: pipelines by stage, job logs, approvals, unresolved discussions, activity history; count what needs the user; retry, approve, reply, resolve, watch a merge request for its thread, mention one with !; send a review comment or failed job to a thread's agent; configure sources and applications."
 ---
 
 # MR dashboard
@@ -23,6 +23,8 @@ pult mr list [--app <application>[,<application>…]] [--rel all|mine|review|ass
              [--sort updated|created|attention] [--recent] [--json]
 pult mr show <ref> [--app <application>] [--source <id>] [--json]
 pult mr jobs <ref> [--all] [--json]
+pult mr activity <ref> [--comments | --history] [--json]
+pult mr needs-me [--json]
 pult mr log <ref> <job-id-or-name> [--json]
 pult mr sync [--json]
 pult mr sources [--json]
@@ -38,14 +40,32 @@ pult mr apps [--json]
   separated by commas. `--recent` leaves out merge requests with no activity
   for longer than the "Collapse merge requests older than" display setting.
   `needs you` marks review requested, or an authored MR with a failed
-  pipeline, conflicts or unresolved discussions. Approvals print as `✓ N`
+  pipeline, conflicts or unresolved threads started by someone else. Approvals print as `✓ N`
   (approvals given), or `N/M` when the project requires M approvals.
   `sync` refreshes the cache now.
-- `show` and `jobs` read live from the source. `jobs` lists failed jobs first,
-  then running and pending, then the rest; manual, skipped and created jobs,
-  and jobs in hidden pipeline stages, are counted in a `… N more jobs` line
-  (`moreJobs` in JSON) unless `--all`. A failed hidden-stage job is still
-  listed when nothing else failed the pipeline.
+- `show`, `jobs` and `activity` read live from the source. `jobs` prints the
+  head pipeline like GitLab: stages in pipeline order, each as
+  `stage — status (N jobs)`, then its jobs as `id name status duration`.
+  Parallel (`name 1/4`) and matrix (`name: [a, b]`) jobs are one line,
+  `name ×N — status`, with the combined status (failed when any failed, then
+  running, pending and so on); a failed group lists its jobs. Hidden pipeline
+  stages print only their summary line unless they failed. `--all` lists every
+  job. `--json` returns `stages`, each with `name`, `status`, `hidden`,
+  `jobCount`, `allowedFailures` and `groups` of `jobs`.
+- `activity` prints the merge request's history like GitLab's Activity, oldest
+  first: comment threads (resolved and unresolved, with the discussion id and
+  replies indented) and events from GitLab system notes (added commits with
+  short SHAs and titles, approvals, draft and ready, merged, closed, reopened,
+  title and description edits, reviewers, assignees, branch changes).
+  `--comments` keeps only threads, `--history` only events. It reads at most
+  the first 500 discussions and caches the result for 30 seconds, until the
+  merge request changes or you act on it.
+- `needs-me` prints the number on the dashboard's rail badge and its reasons,
+  such as `3 merge requests need you: 1 to review · 2 failed pipelines`: open
+  merge requests in shown applications where your review is requested, or
+  yours with a failed pipeline, conflicts or unresolved threads started by
+  someone else. Merge requests in Older are left out. `--json` returns
+  `{count, review, failedPipelines, conflicts, unresolvedDiscussions}`.
 - `log` prints at most the last 64 KB of a job log, without GitLab's per-line
   timestamps and stream flags, ANSI colors, section markers and progress
   overwrites; by name it picks the latest job with that name in the head
@@ -94,13 +114,20 @@ pult mr ask <ref> [--discussion <id> | --job <id-or-name>] [--thread <thread-id>
 
 The MR dashboard panel groups merge requests by application under sticky
 headers (name, project path, count, a red count of the ones that need you),
-next to the All / Mine / To review / Assigned filter, an application filter and
-a sort menu (Updated, Created, Needs attention first, and a Group by
-application toggle; without grouping each row shows its application). Merge
+next to the All / Mine / To review / Assigned filter, an application filter (a
+popover with search and a checkbox per application) and the list's `…` menu,
+the same Organize and Sort by menu as the thread list (Organize → By
+application; Sort by → Updated, Created, Needs attention first; without
+grouping each row shows its application). Merge
 requests with no activity for longer than the "Collapse merge requests older
 than" setting (default 30 days, 0 turns it off) go into a folded Older (N) row
-at the end of each group. The pipeline lists failed jobs first and folds
-manual, skipped, created and hidden-stage jobs into an N more jobs row. Drag
+at the end of each group. The pipeline groups jobs by stage
+like GitLab, with parallel and matrix jobs in one expandable `name ×N` row;
+hidden stages stay as collapsed sections, and failed stages and groups start
+expanded. Below it, Activity shows comments and history events with a `…`
+menu for Sort by (Oldest first, Newest first) and Filter (All activity,
+Comments only, History only). The rail badge counts what `pult mr needs-me`
+counts. Drag
 the left edge of the detail pane to resize it; double-click it to reset.
 
 Per-user view state lives in UI preferences (`pult settings ui get <key>`):
@@ -111,7 +138,10 @@ Per-user view state lives in UI preferences (`pult settings ui get <key>`):
   grouping).
 - `pluginPanels.listViews`: entry `pult--mr-dashboard/merge-requests`, for
   example `{"sort":"attention","groupBy":null,"filter":["<application-id>"]}`
-  (`groupBy` `application` or null, `filter` null for all applications).
+  (`groupBy` `application` or null, `filter` null for all applications), and
+  entry `pult--mr-dashboard/activity`, for example
+  `{"sort":"newest","groupBy":null,"filter":["comments"]}` (`sort` `oldest` or
+  `newest`, `filter` null, `["comments"]` or `["history"]`).
 - `pluginPanels.paneWidths`: entry `pult--mr-dashboard/detail`, the detail
   pane width in pixels (320 to 900; missing means 384). A discussion click
   opens the linked thread environment's diff against the target branch at the
