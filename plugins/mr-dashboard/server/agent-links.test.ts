@@ -17,7 +17,7 @@ import {
 } from "../testing/fake-gitlab";
 import { failureExcerpt } from "./agent-prompts";
 import { splitDiffByFile } from "./agent-links";
-import { failedLineIndices } from "./service";
+import { failedLineIndices } from "./job-log";
 
 const NOW = new Date("2026-12-01T12:00:00.000Z");
 const viewer = { id: 7, username: "dev-a", name: "Dev A" };
@@ -183,7 +183,8 @@ async function setup(options: SetupOptions = {}) {
   await call("sync", null);
   const dashboard = await call<Dashboard>("dashboard", {
     relation: "all",
-    applicationId: null,
+    applicationIds: null,
+    sort: "updated",
   });
   const keyOf = (iid: number) =>
     dashboard.mergeRequests.find((mr) => mr.iid === iid)!.key;
