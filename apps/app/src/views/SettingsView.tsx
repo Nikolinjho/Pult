@@ -68,6 +68,21 @@ import { SidebarThreadListSetting } from "@/components/settings/SidebarThreadLis
 import { SidebarNavigationProviderSetting } from "@/components/settings/SidebarNavigationProviderSetting";
 import { SidebarFooterSettings } from "@/components/settings/SidebarFooterSettings";
 import { SplitDimmingSetting } from "@/components/settings/SplitDimmingSetting";
+import {
+  ChatWidthSetting,
+  ContrastSetting,
+  FontSmoothingSetting,
+  InterfaceFontSetting,
+  MonospaceFontSetting,
+  PanelAnimationSetting,
+  PromptFontSetting,
+  TerminalFontSizeSetting,
+  WrapCodeSetting,
+} from "@/components/settings/AppearancePreferenceRows";
+import {
+  DarkPaletteSetting,
+  PaletteFileSetting,
+} from "@/components/settings/AppearancePaletteRows";
 import { useSettingsNavState } from "@/components/settings/settings-nav";
 import { useRevealSettingsSearchTarget } from "@/components/settings/useRevealSettingsSearchTarget";
 import { PluginsOverview } from "@/components/plugin/PluginsOverview";
@@ -687,7 +702,7 @@ export function AppearanceSettingsSection({
   };
   return (
     <div className="space-y-6">
-      <SettingsSection title="Appearance">
+      <SettingsSection title="Colors & themes">
         <div className="space-y-5">
           <SettingsWithControl label="Theme">
             <DropdownMenu>
@@ -816,6 +831,18 @@ export function AppearanceSettingsSection({
             </DropdownMenu>
           </SettingsWithControl>
 
+          <DarkPaletteSetting
+            customThemes={customThemes}
+            pluginThemes={pluginThemes}
+            disabled={appearanceDisabled}
+          />
+          <PaletteFileSetting
+            appearance={appearance}
+            customThemes={customThemes}
+            pluginThemes={pluginThemes}
+            disabled={appearanceDisabled}
+            onActivate={selectPalette}
+          />
           <FaviconColorSettingsControl
             disabled={appearanceDisabled}
             faviconColor={faviconColor}
@@ -826,10 +853,23 @@ export function AppearanceSettingsSection({
       </SettingsSection>
       <SettingsSection title="Interface">
         <div className="space-y-5">
+          <ChatWidthSetting />
+          <ContrastSetting />
+          <PanelAnimationSetting />
           <SidebarNavigationProviderSetting />
           <SidebarThreadListSetting />
           <CodeRendererSettings />
           <SidebarFooterSettings />
+        </div>
+      </SettingsSection>
+      <SettingsSection title="Typography">
+        <div className="space-y-5">
+          <InterfaceFontSetting />
+          <PromptFontSetting />
+          <MonospaceFontSetting />
+          <TerminalFontSizeSetting />
+          <WrapCodeSetting />
+          <FontSmoothingSetting />
         </div>
       </SettingsSection>
     </div>

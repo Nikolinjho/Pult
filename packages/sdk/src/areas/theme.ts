@@ -1,4 +1,8 @@
-import type { AppTheme, AppThemeSelection } from "@pult/domain";
+import type {
+  AppTheme,
+  AppThemeSelection,
+  CreateCustomThemeRequest,
+} from "@pult/domain";
 import type { ThemeCatalogResponse } from "@pult/server-contract";
 import { signalRequestArgs, type CreateSdkAreaArgs } from "./common.js";
 
@@ -7,6 +11,8 @@ export type ThemeCatalogResult = ThemeCatalogResponse;
 export type ThemeSetInput = AppThemeSelection;
 export type ThemeSetResult = AppTheme;
 export type ThemeResolveResult = AppTheme;
+export type ThemeCreateInput = CreateCustomThemeRequest;
+export type ThemeCreateResult = AppTheme;
 
 export interface ThemeCatalogArgs {
   signal?: AbortSignal;
@@ -25,6 +31,7 @@ export interface ThemeArea {
   get(args?: ThemeGetArgs): Promise<ThemeGetResult>;
   catalog(args?: ThemeCatalogArgs): Promise<ThemeCatalogResult>;
   resolve(args: ThemeResolveArgs): Promise<ThemeResolveResult>;
+  create(input: ThemeCreateInput): Promise<ThemeCreateResult>;
   set(selection: ThemeSetInput): Promise<ThemeSetResult>;
   set(themeId: string): Promise<ThemeSetResult>;
 }
@@ -56,6 +63,12 @@ export function createThemeArea(args: CreateSdkAreaArgs): ThemeArea {
           ...signalRequestArgs(input.signal),
         ),
       );
+    },
+    async create(input) {
+      const body = await transport.readJson(
+        transport.api.v1.settings.themes.$post({ json: input }),
+      );
+      return body as ThemeCreateResult;
     },
     async set(input) {
       if (typeof input === "string") {

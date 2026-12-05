@@ -1,4 +1,6 @@
 import { outputJson, type JsonOutputOptions } from "../command-result.js";
+import { readFile } from "node:fs/promises";
+import { basename, dirname, extname } from "node:path";
 import { Command } from "commander";
 import {
   builtInThemes,
@@ -15,6 +17,19 @@ import { createCliPultSdk } from "../client.js";
 
 interface ThemeShowCommandOptions extends JsonOutputOptions {
   css?: boolean;
+}
+
+interface ThemeCreateCommandOptions extends JsonOutputOptions {
+  activate?: boolean;
+}
+
+interface ThemeImportCommandOptions extends ThemeCreateCommandOptions {
+  name?: string;
+}
+
+export function paletteNameFromPath(path: string): string {
+  const stem = basename(path, extname(path));
+  return stem === "theme" ? basename(dirname(path)) : stem;
 }
 
 interface ThemeSetCommandOptions extends JsonOutputOptions {
@@ -183,6 +198,67 @@ export function registerThemeCommands(
         if (outputJson(opts, updated)) return;
         console.log(`Favicon color reset to ${updated.faviconColor}`);
       }),
+    );
+
+  async function createPalette(
+    sdk: ReturnType<typeof createCliPultSdk>,
+    name: string,
+    css: string,
+    opts: ThemeCreateCommandOptions,
+  ): Promise<void> {
+    const created = await sdk.theme.create({ name, css });
+    const result = opts.activate ? await sdk.theme.set(name) : created;
+    if (outputJson(opts, result)) return;
+    console.log(
+      opts.activate
+        ? `Created and activated ${describeTheme(result)}`
+        : `Created ${describeTheme(created)}. Activate it with: pult theme set ${name}`,
+    );
+  }
+
+  theme
+    .command("import <file>")
+    .description(
+      "Create a custom palette from a CSS file without overwriting an existing one",
+    )
+    .option(
+      "--name <name>",
+      "Palette name (defaults to the file name, or its folder for theme.css)",
+    )
+    .option("--activate", "Switch to the palette after creating it")
+    .option("--json", "Print machine-readable JSON output")
+    .action(
+      action(async (file: string, opts: ThemeImportCommandOptions) => {
+        const css = await readFile(file, "utf8");
+        await createPalette(
+          createCliPultSdk(getUrl()),
+          opts.name ?? paletteNameFromPath(file),
+          css,
+          opts,
+        );
+      }),
+    );
+
+  theme
+    .command("duplicate <id> <name>")
+    .description(
+      "Copy a custom or plugin palette into a new custom palette you can edit",
+    )
+    .option("--activate", "Switch to the copy after creating it")
+    .option("--json", "Print machine-readable JSON output")
+    .action(
+      action(
+        async (id: string, name: string, opts: ThemeCreateCommandOptions) => {
+          const sdk = createCliPultSdk(getUrl());
+          const source = await sdk.theme.resolve({ themeId: id });
+          if (source.customCss === null) {
+            throw new Error(
+              `'${id}' is a built-in palette; its CSS ships inside the app. Duplicate it from Settings → Appearance instead.`,
+            );
+          }
+          await createPalette(sdk, name, source.customCss, opts);
+        },
+      ),
     );
 
   theme

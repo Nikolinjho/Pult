@@ -204,6 +204,10 @@ export function useSettingsSearchCatalog(
               theme.pluginId,
             ]),
           ],
+          "Dark palette": [
+            ...(config?.customThemes ?? []),
+            ...(config?.pluginThemes ?? []).map((theme) => theme.name),
+          ],
           "Source code": replacementKeywords(sources),
           Diffs: replacementKeywords(diffs),
           Composer: replacementKeywords(composers),

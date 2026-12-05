@@ -244,7 +244,64 @@ export const SETTINGS_SEARCH_INDEX: Record<
           "default red orange yellow green teal blue purple pink",
         ],
       },
+      {
+        title: "Dark palette",
+        keywords: ["night", "system", "light and dark"],
+      },
+      {
+        title: "Palette file",
+        keywords: ["export", "import", "duplicate", "copy", "css"],
+      },
       { title: "Fade inactive splits", keywords: ["dim", "panes", "focus"] },
+      {
+        title: "Chat width",
+        keywords: [
+          "column",
+          "messages",
+          "composer",
+          "narrow",
+          "medium",
+          "full",
+        ],
+      },
+      {
+        title: "Contrast",
+        keywords: ["borders", "accessibility", "colors", "surfaces"],
+      },
+      {
+        title: "Panel animations",
+        keywords: ["motion", "speed", "duration", "sidebar", "reduce", "off"],
+      },
+      {
+        title: "Interface font",
+        keywords: [
+          "typography",
+          "font family",
+          "font size",
+          "text size",
+          "zoom",
+        ],
+      },
+      {
+        title: "Prompt font",
+        keywords: ["typography", "composer", "font size", "input"],
+      },
+      {
+        title: "Monospace font",
+        keywords: ["typography", "code font", "code size", "diffs", "mono"],
+      },
+      {
+        title: "Terminal font size",
+        keywords: ["typography", "terminal", "text size"],
+      },
+      {
+        title: "Wrap code by default",
+        keywords: ["word wrap", "line wrap", "diffs", "file previews"],
+      },
+      {
+        title: "Font smoothing",
+        keywords: ["typography", "antialiasing", "macOS", "grayscale"],
+      },
       {
         title: "Navigation",
         keywords: ["sidebar", "rail", "top list", "layout", "labels", "plugin"],

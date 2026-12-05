@@ -124,6 +124,11 @@
       "types": "./src/components/ui/input.tsx",
       "default": "./src/components/ui/input.tsx"
     },
+    "./slider": {
+      "source": "./src/components/ui/slider.tsx",
+      "types": "./src/components/ui/slider.tsx",
+      "default": "./src/components/ui/slider.tsx"
+    },
     "./label": {
       "source": "./src/components/ui/label.tsx",
       "types": "./src/components/ui/label.tsx",
