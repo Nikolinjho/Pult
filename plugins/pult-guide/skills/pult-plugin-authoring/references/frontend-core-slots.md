@@ -67,7 +67,10 @@ Slot props contracts (versioned, additive-only):
   form for running, needs-configuration, and degraded plugins. Registration:
   `{ id, title?, description?, component }`; `title` is an optional host-rendered
   section heading and `description` is optional supporting copy rendered with
-  that heading. Use the existing hooks (`useRpc`, `useRealtime`,
+  that heading. `experimental_page: "appearance"` mounts the section in
+  Settings → Appearance → Interface, under the Sidebar thread list choice, only
+  while your plugin draws the sidebar's thread list (the bundled Thread list
+  plugin's Thread rows builder uses it). Use the existing hooks (`useRpc`, `useRealtime`,
   `useRealtimeConnectionState`, `useSettings`, `useBbNavigate`, `useBbContext`)
   for data. Enabled plugins appear in the
   settings sidebar when they declare settings descriptors OR register

@@ -13,8 +13,10 @@ import {
   reorderPinnedThread,
   reorderQueuedThreadMessage,
   setQueuedThreadMessageGroupBoundary,
+  snoozeThread,
   unarchiveThread,
   unpinThread,
+  unsnoozeThread,
   updateQueuedThreadMessage,
   updateThread,
   type ReorderPinnedThreadResult,
@@ -74,7 +76,7 @@ import {
   prepareTurnSubmitCommandPayload,
 } from "../../services/threads/thread-commands.js";
 import { getLastProviderThreadId } from "../../services/threads/thread-events.js";
-import { stopThreadForCurrentState } from "../../services/threads/thread-lifecycle.js";
+import { stopThreadOnRequest } from "../../services/threads/thread-stop-request.js";
 import {
   buildThreadStatusChangeMetadata,
   getThreadPromptBannerActivity,
@@ -98,7 +100,6 @@ import {
 import {
   requireThreadCommandEnvironment,
   requireThreadHostCommandEnvironment,
-  resolveThreadHostCommandEnvironment,
 } from "../../services/threads/thread-command-environment.js";
 import {
   LIVE_DAEMON_COMMAND_TIMEOUT_MS,
@@ -446,22 +447,7 @@ export function registerThreadActionRoutes(
 
   post(routes.stop, async (context) => {
     const thread = requirePublicThread(deps.db, context.req.param("id"));
-    const environment = resolveThreadHostCommandEnvironment({
-      db: deps.db,
-      thread,
-    });
-    await stopThreadForCurrentState(deps, thread, environment);
-    const stopped = getThread(deps.db, thread.id);
-    if (stopped === null) {
-      throw new ApiError(404, "thread_not_found", "Thread not found");
-    }
-    if (stopped.status === "active" || stopped.status === "starting") {
-      throw new ApiError(
-        409,
-        "thread_stop_unfinished",
-        `Thread ${thread.id} is still ${stopped.status}; the stop did not finish`,
-      );
-    }
+    const stopped = await stopThreadOnRequest(deps, thread);
     return context.json({
       ...(stopped.status === "stopping"
         ? operationInProgress()
@@ -608,6 +594,46 @@ export function registerThreadActionRoutes(
   post(routes.unpin, (context) => {
     const publicThread = requirePublicThread(deps.db, context.req.param("id"));
     const thread = unpinThread(deps.db, deps.hub, {
+      threadId: publicThread.id,
+    });
+    if (!thread) {
+      throw new ApiError(404, "thread_not_found", "Thread not found");
+    }
+    return context.json(toThreadResponseFromThread(deps, { thread }));
+  });
+
+  post(routes.snooze, (context, payload) => {
+    const publicThread = requirePublicThread(deps.db, context.req.param("id"));
+    if (payload.until <= Date.now()) {
+      throw new ApiError(
+        400,
+        "invalid_request",
+        "Snooze time must be in the future",
+      );
+    }
+    const result = snoozeThread(deps.db, deps.hub, {
+      threadId: publicThread.id,
+      until: payload.until,
+    });
+    switch (result.kind) {
+      case "not_found":
+        throw new ApiError(404, "thread_not_found", "Thread not found");
+      case "archived":
+        throw new ApiError(
+          409,
+          "invalid_request",
+          "Archived threads cannot be snoozed",
+        );
+      case "snoozed":
+        return context.json(
+          toThreadResponseFromThread(deps, { thread: result.thread }),
+        );
+    }
+  });
+
+  post(routes.unsnooze, (context) => {
+    const publicThread = requirePublicThread(deps.db, context.req.param("id"));
+    const thread = unsnoozeThread(deps.db, deps.hub, {
       threadId: publicThread.id,
     });
     if (!thread) {

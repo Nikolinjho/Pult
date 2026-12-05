@@ -4,4 +4,9 @@ export type SidebarSectionId =
   | `project:${string}`
   | `section:${string}`
   | `machine:${string}`;
-export type CollapsibleSidebarSectionId = "pinned" | "threads" | "archived";
+export type CollapsibleSidebarSectionId =
+  | "pinned"
+  | "threads"
+  | "archived"
+  | "needsYou"
+  | "working";

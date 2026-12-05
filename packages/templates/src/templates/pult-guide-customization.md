@@ -113,6 +113,7 @@ pult settings ai-services test <thread-title|commit-message>
 pult settings general <key> <value>
 pult settings replay-onboarding
 pult settings completed-turns [provider-id] [collapse|flat|default]
+pult settings tool-timeline [kind] [hidden|title|summary|full]
 pult settings experiment <key> <value>
 pult settings usage [--machine <id-or-name>] [--refresh]
 pult settings mobile-app [--json]
@@ -141,10 +142,14 @@ General. Machine-related keys (`machineServerUrl`, `defaultMachineAccess`,
 - `showDiagnosticEvents` (default false) shows provider environment resolution
   and unhandled provider events in the timeline. Warnings, errors, and model
   fallback stay visible either way.
-- `steerActiveThreadOnEnter` (default true for a new install; an earlier
-  install with saved settings or work keeps false): when on, Enter steers a
-  running thread and Command+Enter queues a follow-up; when off, those are
-  reversed. Shift+Enter inserts a newline.
+- `followUpBehavior` (`queue`, `steer` or `interrupt`; default `steer` for a
+  new install, while an earlier install keeps the choice it had, `queue` when
+  it never chose): what Enter does while the agent is working. `steer` adds the
+  message to the running turn and Command+Enter queues it; `queue` swaps
+  those; `interrupt` stops the running turn and sends the message as the next
+  one, and Command+Enter queues it. The switch next to Send changes it for one
+  message. Shift+Enter inserts a newline. Example:
+  `pult settings general followUpBehavior interrupt`.
 - Git changes above the composer, the Commit button (off by default) and the
   pull request above the composer are plugin settings:
   `pult plugin config pult--git set showGitChanges false`,
@@ -155,10 +160,11 @@ General. Machine-related keys (`machineServerUrl`, `defaultMachineAccess`,
   messages above the `Context cleared` boundary in the timeline, outline, and
   message lookups. The next prompt still starts a fresh provider conversation,
   and the context meter still resets.
-- `summarizeShellCommands` (default true; Settings → General → Summarize shell
-  commands): false stops titling shell commands that read, list, or search files
-  with a summary such as `Searched for X`. Each command row then shows its
-  command and expands to the command and its output.
+- `toolTimelineDetail` (Settings → General → Threads & editing → Tool
+  timeline) sets how much of each tool call the thread timeline shows; see
+  "Tool timeline" below. It replaces `summarizeShellCommands`, which older
+  clients may still send and read: `false` maps to shell `full`, `true` to
+  shell `summary`.
 - `confirmThreadArchive` (default true): set false to archive parent and child
   threads in the app without the confirmation popup; the toast still offers
   Undo. CLI and SDK archive calls are always non-interactive.
@@ -232,6 +238,21 @@ it for that provider, and `default` removes the override. It applies to
 existing threads too, including `pult thread log`. Settings → Providers has the
 same per-provider switch.
 
+Tool timeline: `pult settings tool-timeline` lists the detail level for each
+tool kind: `fileReads` (file and image reads), `searches` (grep and glob),
+`shell` (shell commands), `fileEdits`, `web` (web fetch and search) and `tools`
+(MCP and other tools). `pult settings tool-timeline <kind> <level>` sets one:
+`hidden` folds the calls into a single "N hidden" row that opens to show them,
+`title` shows only the title row, `summary` adds one line of the result under
+the title (the last output line of a command, the first of a tool) and still
+expands, and `full` shows the row that expands to its full details. Defaults
+are `full`, except `shell`, which is `summary`. For shell commands every level
+except `full` titles commands that read, list, or search files with a summary
+such as `Searched for X`; `full` titles each command with its text. Calls that
+wait for approval always show in full. The setting changes only the app
+timeline; `pult thread log` keeps every call. SDK:
+`system.updateGeneralSettings({ ...config.generalSettings, toolTimelineDetail: { ...config.generalSettings.toolTimelineDetail, shell: "title" } })`.
+
 App links: explicit Markdown links to apps such as Linear and Reflect open on
 the viewing device, with confirmation unless that scheme was previously
 allowed. Choose Always allow to save an approval on that device. Settings →
@@ -265,9 +286,6 @@ early adopters and applies from the next disconnect.
 `keyedPluginCss` loads plugin stylesheets so that style updates inside other
 plugins' UI, such as the sidebar and composer, skip them; it applies after a
 reload and defaults on for early adopters.
-`skipFocusedThreadNotifications` skips the web and desktop system notification
-for the active pane's thread in a visible, focused Pult window or tab.
-It defaults on. An explicit choice from an earlier version still applies.
 `threadContextCard` moves a running thread's changes, pull request, and parent
 and child threads into a card at the upper-right of its pane, opened or pinned from
 the header. It defaults on for early adopters.
@@ -380,6 +398,13 @@ the sidebar update button includes provider CLI updates
 that list arrives; `pult settings ui reset sidebar.updates.skipped` shows it
 again.
 
+`sidebar.attentionSections` (default `false`) adds Needs you and Working
+sections at the top of the bundled thread list: Needs you holds threads waiting
+on an answer or approval, with a one-line preview of the request and, for
+simple approvals and two-choice questions, buttons to answer from the row;
+Working holds threads whose agent is running. Pinned and archived threads keep
+their place. Turn it on with `pult settings ui set sidebar.attentionSections true`.
+
 pult settings ui list [--json]
 pult settings ui get <key> [--json]
 pult settings ui set <key> <value> [--json]
@@ -390,6 +415,17 @@ pult settings ui reset <key> [--json]
 `null`; it retries once if another writer changed the key. `reset` writes the
 default. The SDK offers `sdk.system.uiPreferences.list()`, `.set()`, and
 `.reset()`.
+
+`threads.snoozePresets` lists the options a thread menu's Snooze offers, in
+order (Settings → Threads & editing → Snooze presets). Each is
+`{"kind":"after","minutes":N}` for a duration from now or
+`{"kind":"at","day":D,"time":"HH:MM"}` where D is `today`, `tomorrow`, or a
+weekday (`monday`…`sunday`, the next one). A `today` option that has passed
+snoozes until the same time tomorrow. Up to 8 options; Pick a time… is always
+last. The default is in 1 hour, today at 18:00, tomorrow at 9:00, and next
+Monday at 9:00:
+
+pult settings ui set threads.snoozePresets '[{"kind":"after","minutes":30},{"kind":"at","day":"tomorrow","time":"09:00"}]'
 
 The thread list is drawn by `sidebar.threadListProvider`, which defaults to
 `__automatic__`: the first installed thread list plugin other than the bundled
@@ -517,7 +553,6 @@ code with Camera on an iPhone connected to the same tailnet, or use the HTTPS li
 use Share → Add to Home Screen. `pult tailscale qr` prints the code and address.
 `pult settings mobile-app --json` returns the same setup steps as the text
 command.
-
 
 Server performance diagnostics
 

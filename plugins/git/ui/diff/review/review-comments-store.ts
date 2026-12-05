@@ -1,0 +1,228 @@
+import { useCallback, useSyncExternalStore } from "react";
+import { z } from "zod";
+
+const STORAGE_KEY_PREFIX = "pult-git:diff-review:";
+
+const quotedLineSchema = z.object({
+  prefix: z.enum(["+", "-", " "]),
+  text: z.string(),
+});
+
+const reviewCommentSchema = z.object({
+  id: z.string().min(1),
+  path: z.string().min(1),
+  side: z.enum(["old", "new"]),
+  startLine: z.number().int().positive(),
+  endLine: z.number().int().positive(),
+  lines: z.array(quotedLineSchema),
+  body: z.string(),
+  createdAt: z.number(),
+});
+
+const storedReviewSchema = z.object({
+  version: z.literal(1),
+  comments: z.array(reviewCommentSchema),
+});
+
+export type DiffReviewComment = z.infer<typeof reviewCommentSchema>;
+
+export type NewDiffReviewComment = Omit<
+  DiffReviewComment,
+  "id" | "body" | "createdAt"
+>;
+
+const EMPTY_COMMENTS: readonly DiffReviewComment[] = [];
+
+const cache = new Map<string, readonly DiffReviewComment[]>();
+const editingIds = new Set<string>();
+const listeners = new Set<() => void>();
+let editingVersion = 0;
+
+function storageKey(threadId: string): string {
+  return `${STORAGE_KEY_PREFIX}${threadId}`;
+}
+
+function readStorage(threadId: string): readonly DiffReviewComment[] {
+  try {
+    const raw = window.localStorage.getItem(storageKey(threadId));
+    if (raw === null) return EMPTY_COMMENTS;
+    const parsed = storedReviewSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data.comments : EMPTY_COMMENTS;
+  } catch {
+    return EMPTY_COMMENTS;
+  }
+}
+
+function writeStorage(
+  threadId: string,
+  comments: readonly DiffReviewComment[],
+): void {
+  try {
+    if (comments.length === 0) {
+      window.localStorage.removeItem(storageKey(threadId));
+      return;
+    }
+    window.localStorage.setItem(
+      storageKey(threadId),
+      JSON.stringify({ version: 1, comments }),
+    );
+  } catch {
+    return;
+  }
+}
+
+function notify(): void {
+  for (const listener of listeners) listener();
+}
+
+function handleStorageEvent(event: StorageEvent): void {
+  if (event.key === null) {
+    cache.clear();
+    notify();
+    return;
+  }
+  if (!event.key.startsWith(STORAGE_KEY_PREFIX)) return;
+  cache.delete(event.key.slice(STORAGE_KEY_PREFIX.length));
+  notify();
+}
+
+function subscribe(listener: () => void): () => void {
+  if (listeners.size === 0 && typeof window !== "undefined") {
+    window.addEventListener("storage", handleStorageEvent);
+  }
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0 && typeof window !== "undefined") {
+      window.removeEventListener("storage", handleStorageEvent);
+    }
+  };
+}
+
+export function getReviewComments(
+  threadId: string,
+): readonly DiffReviewComment[] {
+  const cached = cache.get(threadId);
+  if (cached !== undefined) return cached;
+  const stored = readStorage(threadId);
+  cache.set(threadId, stored);
+  return stored;
+}
+
+function setReviewComments(
+  threadId: string,
+  update: (
+    current: readonly DiffReviewComment[],
+  ) => readonly DiffReviewComment[],
+): void {
+  const current = getReviewComments(threadId);
+  const next = update(current);
+  if (next === current) return;
+  cache.set(threadId, next);
+  writeStorage(threadId, next);
+  notify();
+}
+
+function createCommentId(): string {
+  return `rc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function addReviewComment(
+  threadId: string,
+  comment: NewDiffReviewComment,
+): string {
+  const existing = getReviewComments(threadId).find(
+    (candidate) =>
+      candidate.path === comment.path &&
+      candidate.side === comment.side &&
+      candidate.endLine === comment.endLine &&
+      candidate.startLine === comment.startLine,
+  );
+  if (existing !== undefined) {
+    setReviewCommentEditing(existing.id, true);
+    return existing.id;
+  }
+  const id = createCommentId();
+  setReviewComments(threadId, (current) => [
+    ...current,
+    { ...comment, id, body: "", createdAt: Date.now() },
+  ]);
+  setReviewCommentEditing(id, true);
+  return id;
+}
+
+export function updateReviewCommentBody(
+  threadId: string,
+  id: string,
+  body: string,
+): void {
+  setReviewComments(threadId, (current) =>
+    current.some((comment) => comment.id === id && comment.body !== body)
+      ? current.map((comment) =>
+          comment.id === id ? { ...comment, body } : comment,
+        )
+      : current,
+  );
+}
+
+export function removeReviewComments(
+  threadId: string,
+  ids: ReadonlySet<string>,
+): void {
+  setReviewComments(threadId, (current) =>
+    current.some((comment) => ids.has(comment.id))
+      ? current.filter((comment) => !ids.has(comment.id))
+      : current,
+  );
+  for (const id of ids) editingIds.delete(id);
+}
+
+export function restoreReviewComments(
+  threadId: string,
+  comments: readonly DiffReviewComment[],
+): void {
+  setReviewComments(threadId, (current) => {
+    const present = new Set(current.map((comment) => comment.id));
+    const missing = comments.filter((comment) => !present.has(comment.id));
+    return missing.length === 0 ? current : [...current, ...missing];
+  });
+}
+
+export function setReviewCommentEditing(id: string, editing: boolean): void {
+  if (editingIds.has(id) === editing) return;
+  if (editing) editingIds.add(id);
+  else editingIds.delete(id);
+  editingVersion += 1;
+  notify();
+}
+
+export function isSubmittableReviewComment(
+  comment: DiffReviewComment,
+): boolean {
+  return comment.body.trim().length > 0;
+}
+
+export function useReviewComments(
+  threadId: string,
+): readonly DiffReviewComment[] {
+  const getSnapshot = useCallback(
+    () => getReviewComments(threadId),
+    [threadId],
+  );
+  return useSyncExternalStore(subscribe, getSnapshot, () => EMPTY_COMMENTS);
+}
+
+function getEditingVersion(): number {
+  return editingVersion;
+}
+
+export function useIsReviewCommentEditing(comment: DiffReviewComment): boolean {
+  useSyncExternalStore(subscribe, getEditingVersion, getEditingVersion);
+  return editingIds.has(comment.id) || !isSubmittableReviewComment(comment);
+}
+
+export function resetReviewCommentsStoreForTests(): void {
+  cache.clear();
+  editingIds.clear();
+  editingVersion = 0;
+}

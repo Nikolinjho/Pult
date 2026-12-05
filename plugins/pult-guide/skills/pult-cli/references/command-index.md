@@ -18,6 +18,7 @@ This index lists every command path that the core CLI registers, including alias
 - `pult settings general`
 - `pult settings replay-onboarding`
 - `pult settings completed-turns`
+- `pult settings tool-timeline`
 - `pult settings experiment`
 - `pult settings keyboard`
 - `pult settings keyboard hints`
@@ -178,6 +179,8 @@ Use `--selected-model <model-id>` to discover its reasoning choices and include 
 - `pult thread restore-environment`
 - `pult thread pin`
 - `pult thread unpin`
+- `pult thread snooze`
+- `pult thread unsnooze`
 - `pult thread regenerate-title`
 - `pult thread delete`
 - `pult thread undo-delete`

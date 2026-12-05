@@ -69,6 +69,41 @@ const appearanceFontFamilySchema = z
   .transform((value) => (value.length === 0 ? null : value))
   .nullable();
 
+export const SNOOZE_PRESET_DAYS = [
+  "today",
+  "tomorrow",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+] as const;
+export type SnoozePresetDay = (typeof SNOOZE_PRESET_DAYS)[number];
+export const MAX_SNOOZE_PRESETS = 8;
+export const MAX_SNOOZE_PRESET_MINUTES = 60 * 24 * 30;
+
+const snoozePresetSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("after"),
+    minutes: z.number().int().min(1).max(MAX_SNOOZE_PRESET_MINUTES),
+  }),
+  z.object({
+    kind: z.literal("at"),
+    day: z.enum(SNOOZE_PRESET_DAYS),
+    time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  }),
+]);
+export type SnoozePreset = z.infer<typeof snoozePresetSchema>;
+
+export const DEFAULT_SNOOZE_PRESETS: readonly SnoozePreset[] = [
+  { kind: "after", minutes: 60 },
+  { kind: "at", day: "today", time: "18:00" },
+  { kind: "at", day: "tomorrow", time: "09:00" },
+  { kind: "at", day: "monday", time: "09:00" },
+];
+
 export const UI_PREFERENCE_KEYS = [
   "sidebar.organizationMode",
   "sidebar.threadGrouping.environment",
@@ -84,9 +119,11 @@ export const UI_PREFERENCE_KEYS = [
   "sidebar.visiblePluginPanels",
   "sidebar.navigationProvider",
   "sidebar.threadListProvider",
+  "sidebar.attentionSections",
   "sidebar.updates.providerCli",
   "sidebar.updates.skipped",
   "composer.provider",
+  "threads.snoozePresets",
   "infoPanel.collapsedSections",
   "threadContextCard.pinned",
   "threadContextCard.collapsedSections",
@@ -202,6 +239,11 @@ export const uiPreferenceDefinitions = {
     "__automatic__",
     "Plugin that renders the sidebar thread list, or __automatic__ for the first installed thread list plugin other than the bundled thread-list/thread-list, falling back to it. Legacy __builtin__ resolves to thread-list/thread-list. A plugin key whose plugin is disabled or uninstalled behaves as __automatic__.",
   ),
+  "sidebar.attentionSections": defineUiPreference(
+    z.boolean(),
+    false,
+    "Whether the sidebar thread list shows Needs you and Working sections at the top. Needs you holds threads waiting on an answer or approval, with a one-line preview of the request; Working holds threads whose agent is running. Pinned and archived threads keep their place. Off by default so manual order stays put.",
+  ),
   "sidebar.updates.providerCli": defineUiPreference(
     z.boolean(),
     true,
@@ -216,6 +258,11 @@ export const uiPreferenceDefinitions = {
     uiPreferenceStringSchema,
     "__automatic__",
     "Plugin that draws the composer's input box: a plugin key such as pult--composer/composer, or __automatic__ for the first composer from a plugin you installed, then the bundled Composer plugin. A plugin key whose plugin is disabled or uninstalled behaves as __automatic__. With no composer plugin enabled, no composer is shown.",
+  ),
+  "threads.snoozePresets": defineUiPreference(
+    z.array(snoozePresetSchema).max(MAX_SNOOZE_PRESETS),
+    [...DEFAULT_SNOOZE_PRESETS],
+    'Snooze menu options, in order. Each is {"kind":"after","minutes":N} for a duration from now, or {"kind":"at","day":D,"time":"HH:MM"} where D is today, tomorrow, or a weekday name (monday…sunday, meaning the next one). A today option that has passed snoozes until the same time tomorrow. The menu always ends with Pick a time…; [] leaves only that.',
   ),
   "threadContextCard.pinned": defineUiPreference(
     z.boolean(),

@@ -52,6 +52,7 @@ import {
   pruneExitedTerminalSessions,
   RETAINED_EVENT_OUTPUT_TARGETS,
   runIncrementalVacuum,
+  wakeDueSnoozedThreads,
   shouldRunIncrementalVacuum,
   DEFAULT_COMPLETED_EVENT_OUTPUT_MIGRATION_SCAN_LIMIT,
   DEFAULT_LEGACY_IMAGE_GENERATION_MIGRATION_SCAN_LIMIT,
@@ -797,6 +798,25 @@ export const PERIODIC_SWEEP_JOBS: readonly PeriodicSweepJob[] = [
     name: "project-deletion",
     background: false,
     sweep: projectDeletionSweep,
+  },
+  {
+    cadenceMs: 0,
+    category: "scheduler",
+    name: "snoozed-thread-wake",
+    background: false,
+    sweep: (deps, now) =>
+      defineSingleItemSweep({
+        name: "snoozed-thread-wake",
+        process: () => {
+          const woken = wakeDueSnoozedThreads(deps.db, deps.hub, { now });
+          if (woken.length > 0) {
+            deps.logger.info(
+              { threadIds: woken.map((thread) => thread.id) },
+              "Woke snoozed threads",
+            );
+          }
+        },
+      }),
   },
   {
     cadenceMs: 0,

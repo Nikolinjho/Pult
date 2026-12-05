@@ -33,6 +33,9 @@ export const environmentGroupingSchema = z.union([
   z.boolean(),
 ]);
 
+export const rowMetadataPlacementSchema = z.enum(["below", "inline"]);
+export type RowMetadataPlacement = z.infer<typeof rowMetadataPlacementSchema>;
+
 export const THREAD_ROW_ACTION_LIMIT = 3;
 const LEGACY_THREAD_ROW_ACTION_KEYS = {
   split: "pult--core/split",
@@ -68,7 +71,13 @@ export const threadRowActionKeySchema = z
     }),
   );
 
-const collapsibleSectionIdSchema = z.enum(["pinned", "threads", "archived"]);
+const collapsibleSectionIdSchema = z.enum([
+  "pinned",
+  "threads",
+  "archived",
+  "needsYou",
+  "working",
+]);
 
 const hiddenGroupsSchema = z
   .array(
@@ -99,7 +108,31 @@ export const preferenceDefinitions = {
   showRowMetadata: definePreference(
     z.boolean(),
     false,
-    "Show plugin metadata, such as pull request status, on each thread row.",
+    "Show plugin metadata, such as pull request status, on each thread row. The Git plugin's diff size follows showRowDiffStats instead.",
+    null,
+  ),
+  showRowBranch: definePreference(
+    z.boolean(),
+    false,
+    "Show each thread's git branch on its row.",
+    null,
+  ),
+  showRowUpdatedAt: definePreference(
+    z.boolean(),
+    false,
+    "Show how long ago each thread was updated on its row, such as 5m or 2d.",
+    null,
+  ),
+  showRowDiffStats: definePreference(
+    z.boolean(),
+    false,
+    "Show the lines added and removed in each thread's workspace on its row, from the Git plugin.",
+    null,
+  ),
+  rowMetadataPlacement: definePreference(
+    rowMetadataPlacementSchema,
+    "below",
+    "Where row metadata sits: below (a second line under the title) or inline (at the right of the title).",
     null,
   ),
   showEmptyProjects: definePreference(
@@ -184,10 +217,16 @@ export const preferenceDefinitions = {
     `Up to ${THREAD_ROW_ACTION_LIMIT} quick actions shown on a thread row's hover, left to right before its actions menu, as thread action keys: pult--core/split, pult--core/copyLink, pult--core/read, pult--core/pin, thread-list/move, pult--core/rename, pult--core/archive, or a plugin's <pluginId>/<actionId>. Bare legacy ids such as archive and core/<id> keys are accepted. An empty list shows only the menu.`,
     null,
   ),
+  snoozedSectionExpanded: definePreference(
+    z.boolean(),
+    false,
+    "Whether the Snoozed section is open. It starts collapsed; snoozed threads return to their groups when they wake.",
+    null,
+  ),
   collapsedSections: definePreference(
     z.array(collapsibleSectionIdSchema).max(LIST_MAX_LENGTH),
     [],
-    "Sidebar sections (pinned, threads, archived) that are collapsed.",
+    "Sidebar sections (pinned, threads, archived, needsYou, working) that are collapsed.",
     null,
   ),
   collapsedProjects: definePreference(

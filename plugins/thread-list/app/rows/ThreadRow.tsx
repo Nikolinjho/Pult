@@ -33,7 +33,6 @@ import {
   experimental_ThreadActionsContextMenu as ThreadActionsContextMenu,
   experimental_ThreadActionsMenu as ThreadActionsMenu,
   experimental_ThreadStatusGlyph as ThreadStatusGlyph,
-  experimental_ThreadRowMetadata as ThreadRowMetadata,
   experimental_THREAD_ACTION_GROUPS,
   experimental_useThreadActions,
   experimental_useSidebarThreadSplit,
@@ -55,10 +54,16 @@ import { NO_HIDDEN_THREADS } from "../list/groupRollups.js";
 import { useSidebarProjectName } from "../model/use-sidebar-data.js";
 import {
   sidebarShowProviderIconsAtom,
-  sidebarShowRowMetadataAtom,
   threadRowActionsAtom,
 } from "../preferences/atoms.js";
+import {
+  THREAD_ROW_DETAILS_SELECTOR,
+  ThreadRowDetails,
+  hasThreadRowDetails,
+  useThreadRowDetailsLayout,
+} from "./ThreadRowDetails.js";
 import { ShortcutPill } from "@/components/ui/shortcut-pill";
+import { SnoozeWakeTime } from "./snoozeWakeTime.js";
 import { SidebarStickyTier } from "../ui/sidebar.js";
 import {
   SIDEBAR_HOVER_ACTIONS_CLASS,
@@ -92,6 +97,10 @@ import type { SidebarSortableDragBindings } from "@/components/ui/sortable-motio
 import { SidebarThreadDragChip } from "../dnd/sidebarThreadDragChip.js";
 import { SplitPaneMiniMap } from "@/components/ui/split-pane-mini-map";
 import { ThreadRowQuickActions } from "./ThreadRowQuickActions.js";
+import {
+  ThreadRowAttentionPreview,
+  useThreadAttentionPreview,
+} from "./ThreadRowAttentionPreview.js";
 import { toThreadActionTarget } from "./threadActionTarget.js";
 import { useSidebarArchiveDrag } from "../dnd/sidebarArchiveDrag.js";
 import {
@@ -329,7 +338,10 @@ function ThreadRowComponent({
   const multiSelection = useMultiSelectionContaining(thread.id);
   const selectionMenu = useThreadSelectionMenu(multiSelection);
   const showProviderIcons = useAtomValue(sidebarShowProviderIconsAtom);
-  const showRowMetadata = useAtomValue(sidebarShowRowMetadataAtom);
+  const detailsLayout = useThreadRowDetailsLayout();
+  const showDetails = hasThreadRowDetails(detailsLayout);
+  const detailsBelow = showDetails && detailsLayout.placement === "below";
+  const detailsInline = showDetails && detailsLayout.placement === "inline";
   const providers = useContext(SidebarProvidersContext);
   const provider = showProviderIcons
     ? providers.find((candidate) => candidate.id === thread.providerId)
@@ -440,6 +452,9 @@ function ThreadRowComponent({
       ? parentOptions.hiddenThreads
       : NO_HIDDEN_THREADS;
   const hiddenChildrenHaveDraft = useThreadsHaveDraft(hiddenThreads);
+  const attentionPreview = useThreadAttentionPreview(thread, hiddenThreads);
+  const showAttentionPreview =
+    attentionPreview !== null && !isEditing && !isCustomizingActions;
   const trailingStatus = experimental_resolveThreadStatus({
     thread,
     hiddenThreads,
@@ -476,8 +491,10 @@ function ThreadRowComponent({
     options.isCompact
       ? COARSE_POINTER_COMPACT_ROW_HEIGHT_CLASS
       : COARSE_POINTER_ROW_HEIGHT_CLASS,
-    showRowMetadata &&
-      "has-[[data-thread-row-metadata][data-has-items]]:h-auto has-[[data-thread-row-metadata][data-has-items]]:min-h-[var(--pult-sidebar-row-height)] max-md:pointer-coarse:has-[[data-thread-row-metadata][data-has-items]]:min-h-[var(--pult-sidebar-row-height-coarse)]",
+    detailsBelow &&
+      "has-[[data-thread-row-details]_[data-has-items]]:h-auto has-[[data-thread-row-details]_[data-has-items]]:min-h-[var(--pult-sidebar-row-height)] max-md:pointer-coarse:has-[[data-thread-row-details]_[data-has-items]]:min-h-[var(--pult-sidebar-row-height-coarse)]",
+    showAttentionPreview &&
+      "h-auto min-h-[var(--pult-sidebar-row-height)] max-md:pointer-coarse:h-auto max-md:pointer-coarse:min-h-[var(--pult-sidebar-row-height-coarse)]",
     showActive
       ? SIDEBAR_ROW_SELECTED_STATE_CLASS
       : SIDEBAR_ROW_INTERACTIVE_STATE_CLASS,
@@ -517,7 +534,7 @@ function ThreadRowComponent({
         if (!(event.target instanceof Element)) return;
         if (
           !event.target.closest(
-            "[data-sidebar-thread-trailing], [data-thread-row-metadata]",
+            `[data-sidebar-thread-trailing], [data-thread-row-metadata], ${THREAD_ROW_DETAILS_SELECTOR}`,
           )
         )
           return;
@@ -553,8 +570,10 @@ function ThreadRowComponent({
       <span
         className={cn(
           "relative flex min-w-0 flex-1 items-center gap-1.5 self-stretch",
-          showRowMetadata &&
-            "has-[[data-thread-row-metadata][data-has-items]]:flex-wrap has-[[data-thread-row-metadata][data-has-items]]:content-center has-[[data-thread-row-metadata][data-has-items]]:gap-y-0 has-[[data-thread-row-metadata][data-has-items]]:py-1.25 has-[[data-thread-row-metadata][data-has-items]]:[&_.pult-thread-title]:leading-4",
+          detailsBelow &&
+            "has-[[data-thread-row-details]_[data-has-items]]:flex-wrap has-[[data-thread-row-details]_[data-has-items]]:content-center has-[[data-thread-row-details]_[data-has-items]]:gap-y-0 has-[[data-thread-row-details]_[data-has-items]]:py-1.25 has-[[data-thread-row-details]_[data-has-items]]:[&_.pult-thread-title]:leading-4",
+          showAttentionPreview &&
+            "flex-wrap content-center gap-y-0.5 py-1.25 [&_.pult-thread-title]:leading-4",
           !isActionsOpen &&
             "group-data-[sidebar-touch-armed=true]/thread-row:hidden",
           !shortcut &&
@@ -609,7 +628,7 @@ function ThreadRowComponent({
         />
         <span
           className={
-            showRowMetadata
+            detailsBelow || showAttentionPreview
               ? "flex min-w-0 basis-full items-center gap-1.5 self-stretch"
               : "contents"
           }
@@ -706,6 +725,13 @@ function ThreadRowComponent({
               <TooltipContent side="top">{crossProjectLabel}</TooltipContent>
             </Tooltip>
           ) : null}
+          {detailsInline && !isEditing && !isCustomizingActions ? (
+            <ThreadRowDetails
+              thread={thread}
+              layout={detailsLayout}
+              className="max-w-1/2 shrink-0 justify-end"
+            />
+          ) : null}
           {parentOptions && hasChildren ? (
             <SidebarChildToggleChevron
               disabled={isEditing}
@@ -718,16 +744,26 @@ function ThreadRowComponent({
             />
           ) : null}
         </span>
-        {!showRowMetadata || isEditing || isCustomizingActions ? null : (
+        {!detailsBelow || isEditing || isCustomizingActions ? null : (
           <span
             className={cn(
-              "mt-px hidden min-w-0 basis-full has-[[data-thread-row-metadata][data-has-items]]:flex",
+              "mt-px hidden min-w-0 basis-full has-[[data-has-items]]:flex",
               provider !== undefined && "pl-6",
             )}
           >
-            <ThreadRowMetadata thread={thread} />
+            <ThreadRowDetails
+              thread={thread}
+              layout={detailsLayout}
+              className="flex-1"
+            />
           </span>
         )}
+        {showAttentionPreview ? (
+          <ThreadRowAttentionPreview
+            preview={attentionPreview}
+            indent={provider !== undefined}
+          />
+        ) : null}
       </span>
       {rowDragBindings && !rowDragBindings.disabled && !isActionsOpen ? (
         <SidebarThreadDragChip
@@ -788,6 +824,18 @@ function ThreadRowComponent({
               COARSE_POINTER_COMPACT_ROW_HEIGHT_CLASS,
             )}
           >
+            {thread.snoozedUntil !== null ? (
+              <span
+                data-sidebar-thread-snoozed-until=""
+                title={`Snoozed until ${new Date(thread.snoozedUntil).toLocaleString()}`}
+                className={cn(
+                  SIDEBAR_HOVER_ACTIONS_FADE_CLASS,
+                  "pointer-events-none mr-1 shrink-0 text-2xs text-muted-foreground tabular-nums",
+                )}
+              >
+                <SnoozeWakeTime at={thread.snoozedUntil} />
+              </span>
+            ) : null}
             <span
               className={cn(
                 "relative shrink-0",

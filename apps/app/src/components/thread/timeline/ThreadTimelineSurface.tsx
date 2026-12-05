@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import type { ActiveThinking, ThreadRuntimeDisplayStatus } from "@pult/domain";
+import type {
+  ActiveThinking,
+  ThreadRuntimeDisplayStatus,
+  ToolTimelineDetail,
+} from "@pult/domain";
 import type { TimelineRow } from "@pult/server-contract";
 import type { PromptMentionLinkResolver } from "@pult/client-core";
 import { Button } from "@pult/shared-ui/button";
@@ -34,6 +38,7 @@ export interface HostConnectionNotice {
 
 export interface ThreadTimelineSurfaceProps {
   activeThinking: ActiveThinking | null;
+  toolTimelineDetail?: ToolTimelineDetail;
   canSpawnChild?: boolean;
   contextBoundarySeq: number | null;
   hasOlderTimelineRows?: boolean;
@@ -159,6 +164,7 @@ export function ThreadTimelineSurface({
   timelineNavigationTargetRowId,
   threadId,
   threadRuntimeDisplayStatus,
+  toolTimelineDetail,
   unreadDividerAutoScroll,
   unreadDividerPlacement,
 }: ThreadTimelineSurfaceProps) {
@@ -236,6 +242,7 @@ export function ThreadTimelineSurface({
             timelineNavigationTargetRowId={timelineNavigationTargetRowId}
             threadId={threadId}
             threadRuntimeDisplayStatus={threadRuntimeDisplayStatus}
+            toolTimelineDetail={toolTimelineDetail}
             unreadDividerAutoScroll={unreadDividerAutoScroll}
             unreadDividerPlacement={unreadDividerPlacement}
           />

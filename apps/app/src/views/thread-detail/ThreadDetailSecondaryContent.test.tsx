@@ -210,6 +210,7 @@ function makeThread(): ThreadDetailSecondaryContentProps["metadata"]["thread"] {
     environmentId: null,
     id: "thread-1",
     lastReadAt: null,
+    snoozedUntil: null,
     latestAttentionAt: 0,
     parentThreadId: null,
     pinnedAt: null,

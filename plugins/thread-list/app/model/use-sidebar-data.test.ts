@@ -78,6 +78,76 @@ describe("buildSidebarData", () => {
   });
 });
 
+describe("отложенные треды в данных списка", () => {
+  const projects = [
+    {
+      id: "proj_a",
+      name: "A",
+      isPersonal: false,
+      href: "/a",
+      settingsHref: "/a/s",
+    },
+  ];
+
+  it("уносит отложенный тред вместе с дочерними в отдельную группу", () => {
+    const threads = [
+      makeSidebarThread({ id: "awake", projectId: "proj_a" }),
+      makeSidebarThread({
+        id: "parent",
+        projectId: "proj_a",
+        snoozedUntil: 5_000,
+      }),
+      makeSidebarThread({
+        id: "child",
+        projectId: "proj_a",
+        parentThreadId: "parent",
+      }),
+      makeSidebarThread({
+        id: "grandchild",
+        projectId: "proj_a",
+        parentThreadId: "child",
+      }),
+    ];
+
+    const data = buildSidebarData("ready", threads, projects, []);
+
+    expect(data.projects[0]?.threads.map((thread) => thread.id)).toEqual([
+      "awake",
+    ]);
+    expect(data.snoozedThreads.map((thread) => thread.id)).toEqual([
+      "parent",
+      "child",
+      "grandchild",
+    ]);
+  });
+
+  it("оставляет архивный отложенный тред в архиве, а детей архивного родителя — в списке", () => {
+    const threads = [
+      makeSidebarThread({
+        id: "archived-parent",
+        projectId: "proj_a",
+        archivedAt: 10,
+        snoozedUntil: 5_000,
+      }),
+      makeSidebarThread({
+        id: "live-child",
+        projectId: "proj_a",
+        parentThreadId: "archived-parent",
+      }),
+    ];
+
+    const data = buildSidebarData("ready", threads, projects, []);
+
+    expect(data.archivedThreads.map((thread) => thread.id)).toEqual([
+      "archived-parent",
+    ]);
+    expect(data.snoozedThreads).toEqual([]);
+    expect(data.projects[0]?.threads.map((thread) => thread.id)).toEqual([
+      "live-child",
+    ]);
+  });
+});
+
 describe("buildSidebarData structural sharing", () => {
   const projects = [
     {

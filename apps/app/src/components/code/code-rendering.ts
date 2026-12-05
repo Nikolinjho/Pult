@@ -2,6 +2,7 @@ import type {
   CodeOverflowMode,
   DiffViewMode,
   ExperimentalDiffFullFileContents,
+  ExperimentalDiffLineComments,
   SourceCodeLineRange,
 } from "@pult/plugin-sdk";
 import type { ParsedGitDiffFile } from "@pult/shared-ui/git-diff/parsing";
@@ -29,4 +30,5 @@ export interface PultDiffProps extends DiffPresentation {
   fullFileContents: ExperimentalDiffFullFileContents | null;
   className?: string;
   onSelectionAddToChat?: (text: string) => void;
+  lineComments?: ExperimentalDiffLineComments;
 }

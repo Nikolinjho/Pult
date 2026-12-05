@@ -96,7 +96,10 @@ describe("shell command summaries", () => {
       expect(await readIntents()).toEqual([SUMMARY]);
       setAppSettings(harness.db, {
         ...defaultAppSettings,
-        summarizeShellCommands: false,
+        toolTimelineDetail: {
+          ...defaultAppSettings.toolTimelineDetail,
+          shell: "full",
+        },
       });
       expect(await readIntents()).toEqual([[]]);
       setAppSettings(harness.db, defaultAppSettings);
@@ -122,7 +125,10 @@ describe("shell command summaries", () => {
       expect(await readIntents()).toEqual([SUMMARY]);
       setAppSettings(harness.db, {
         ...defaultAppSettings,
-        summarizeShellCommands: false,
+        toolTimelineDetail: {
+          ...defaultAppSettings.toolTimelineDetail,
+          shell: "full",
+        },
       });
       expect(await readIntents()).toEqual([[]]);
     });

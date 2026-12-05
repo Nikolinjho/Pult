@@ -1,13 +1,20 @@
-import type {
-  DesktopNotificationRequest,
-  PultDesktopApi,
-  PultDesktopWindowState,
+import {
+  desktopNotificationResponseSchema,
+  type DesktopNotificationRequest,
+  type DesktopNotificationResponse,
+  type PultDesktopApi,
+  type PultDesktopWindowState,
 } from "@pult/desktop-contract";
 import {
   clientNotificationDismissalSchema,
   clientNotificationSchema,
+  DEFAULT_FOREGROUND_MODE,
   DEFAULT_MAC_NOTIFICATION_SOUND,
+  PRESENCE_REPORT_INTERVAL_MS,
+  type ClientChannel,
   type ClientNotification,
+  type ForegroundMode,
+  type NotificationAnswer,
 } from "./contract.js";
 
 declare global {
@@ -16,7 +23,7 @@ declare global {
   }
 }
 
-export type ClientChannel = "web" | "desktop";
+export type { ClientChannel };
 
 export function clientChannel(): ClientChannel | null {
   if ("pultDesktop" in window) return "desktop";
@@ -39,9 +46,42 @@ export function notificationPermission():
 }
 
 const SEEN_LOCK_MS = 60_000;
+const FOCUSED_WINDOW_LOCK = "pult-notifications-focused-window";
+const ACTIVITY_EVENTS = ["keydown", "pointerdown", "wheel"] as const;
 
 function focusLockName(threadId: string): string {
   return `pult-notifications-focus-${threadId}`;
+}
+
+function newClientId(): string {
+  return typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+function holdLock(name: string): () => void {
+  let release = (): void => undefined;
+  const held = new Promise<undefined>((resolve) => {
+    release = () => resolve(undefined);
+  });
+  void navigator.locks
+    ?.request(name, { mode: "shared" }, () => held)
+    .catch(() => undefined);
+  return release;
+}
+
+export interface ClientDeliveryHooks {
+  answer?(
+    threadId: string,
+    interactionId: string,
+    answer: NotificationAnswer,
+  ): Promise<void>;
+  reportPresence?(report: {
+    clientId: string;
+    channel: ClientChannel;
+    focused: boolean;
+  }): void;
+  now?(): number;
 }
 
 function seenLockName(id: string): string {
@@ -51,35 +91,64 @@ function seenLockName(id: string): string {
 export function createClientDelivery(
   navigate: (threadId: string) => void,
   currentThreadId: () => string | null = () => null,
+  hooks: ClientDeliveryHooks = {},
 ) {
   const active = new Set<Pick<Notification, "tag" | "close">>();
+  const now = hooks.now ?? Date.now;
+  const clientId = newClientId();
   let disposed = false;
   let desktopWindowFocused: boolean | undefined;
   let focusLock: { threadId: string; release: () => void } | null = null;
+  let windowLock: (() => void) | null = null;
+  let reported: { focused: boolean; at: number } | null = null;
+
+  function windowFocusedHere(): boolean {
+    return (
+      document.visibilityState === "visible" &&
+      (desktopWindowFocused ?? document.hasFocus())
+    );
+  }
 
   function focusedThreadHere(): string | null {
     const threadId = currentThreadId();
-    return threadId !== null &&
-      document.visibilityState === "visible" &&
-      (desktopWindowFocused ?? document.hasFocus())
-      ? threadId
-      : null;
+    return threadId !== null && windowFocusedHere() ? threadId : null;
+  }
+
+  function report(focused: boolean): void {
+    const channel = clientChannel();
+    if (hooks.reportPresence === undefined || channel === null) return;
+    const at = now();
+    if (
+      reported !== null &&
+      reported.focused === focused &&
+      (!focused || at - reported.at < PRESENCE_REPORT_INTERVAL_MS)
+    ) {
+      return;
+    }
+    if (reported === null && !focused) return;
+    reported = { focused, at };
+    hooks.reportPresence({ clientId, channel, focused });
   }
 
   function syncFocus(): void {
+    const windowFocused = !disposed && windowFocusedHere();
+    if (windowFocused && windowLock === null && navigator.locks) {
+      windowLock = holdLock(FOCUSED_WINDOW_LOCK);
+    } else if (!windowFocused && windowLock !== null) {
+      windowLock();
+      windowLock = null;
+    }
+    report(windowFocused);
     const threadId = disposed ? null : focusedThreadHere();
     if (focusLock?.threadId === threadId) return;
     focusLock?.release();
     focusLock = null;
     if (threadId === null || !navigator.locks) return;
-    let release = (): void => undefined;
-    const held = new Promise<undefined>((resolve) => {
-      release = () => resolve(undefined);
-    });
-    focusLock = { threadId, release };
-    void navigator.locks
-      .request(focusLockName(threadId), { mode: "shared" }, () => held)
-      .catch(() => undefined);
+    focusLock = { threadId, release: holdLock(focusLockName(threadId)) };
+  }
+
+  function onActivity(): void {
+    if (!disposed && windowFocusedHere()) report(true);
   }
 
   async function heldLockNames(): Promise<Set<string | undefined>> {
@@ -91,6 +160,9 @@ export function createClientDelivery(
   window.addEventListener("focus", syncFocus);
   window.addEventListener("blur", syncFocus);
   document.addEventListener("visibilitychange", syncFocus);
+  for (const event of ACTIVITY_EVENTS) {
+    window.addEventListener(event, onActivity, { passive: true });
+  }
   const windowApi = window.pultDesktop;
   function updateWindowFocus(state: PultDesktopWindowState): void {
     desktopWindowFocused = state.isFocused;
@@ -117,6 +189,49 @@ export function createClientDelivery(
       window.focus();
       desktop?.focusWindow?.();
       if (message.threadId !== null) navigate(message.threadId);
+    }
+    const actions = message.actions;
+    const answer = hooks.answer;
+    if (
+      desktop?.platform === "macos" &&
+      desktop.showActionableNotification &&
+      actions !== null &&
+      message.threadId !== null &&
+      answer !== undefined
+    ) {
+      const threadId = message.threadId;
+      const entry = { tag, close: () => desktop.closeNotification?.(tag) };
+      active.add(entry);
+      const respond = (response: DesktopNotificationResponse) => {
+        if (!active.has(entry) || disposed) return;
+        const chosen =
+          response.kind === "action"
+            ? actions.buttons[response.index]?.answer
+            : response.kind === "reply" && response.text.trim().length > 0
+              ? { kind: "reply" as const, text: response.text.trim() }
+              : undefined;
+        if (chosen === undefined) {
+          if (response.kind !== "closed") open();
+          return;
+        }
+        void answer(threadId, actions.interactionId, chosen).catch(open);
+      };
+      void desktop
+        .showActionableNotification({
+          tag,
+          title: message.title,
+          body: message.body,
+          sound,
+          actions: actions.buttons.map((button) => button.label),
+          reply: actions.reply,
+        })
+        .then((response) => {
+          const parsed = desktopNotificationResponseSchema.safeParse(response);
+          respond(parsed.success ? parsed.data : { kind: "closed" });
+        })
+        .catch(() => undefined)
+        .finally(() => active.delete(entry));
+      return;
     }
     if (desktop?.platform === "macos" && desktop.showNotification) {
       const entry = { tag, close: () => desktop.closeNotification?.(tag) };
@@ -155,6 +270,7 @@ export function createClientDelivery(
     payload: unknown,
     enabled: boolean,
     sound: DesktopNotificationRequest["sound"] = DEFAULT_MAC_NOTIFICATION_SOUND,
+    foreground: ForegroundMode = DEFAULT_FOREGROUND_MODE,
   ): Promise<void> {
     const parsed = clientNotificationSchema.safeParse(payload);
     const channel = clientChannel();
@@ -191,11 +307,15 @@ export function createClientDelivery(
           () => new Promise((resolve) => setTimeout(resolve, SEEN_LOCK_MS)),
         )
         .catch(() => undefined);
-      const focused =
+      const pultFocused =
+        windowFocusedHere() || held.has(FOCUSED_WINDOW_LOCK);
+      const threadFocused =
         message.threadId !== null &&
         (message.threadId === focusedThreadHere() ||
           held.has(focusLockName(message.threadId)));
-      if (!focused) display(message, sound);
+      const silenced =
+        foreground === "full" ? threadFocused : pultFocused;
+      if (!silenced) display(message, sound);
       try {
         localStorage.setItem(
           key,
@@ -231,6 +351,9 @@ export function createClientDelivery(
       window.removeEventListener("focus", syncFocus);
       window.removeEventListener("blur", syncFocus);
       document.removeEventListener("visibilitychange", syncFocus);
+      for (const event of ACTIVITY_EVENTS) {
+        window.removeEventListener(event, onActivity);
+      }
       syncFocus();
       for (const notification of active) notification.close();
       active.clear();

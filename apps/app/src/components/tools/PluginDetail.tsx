@@ -491,7 +491,11 @@ export function PluginDetail({
         : "Install date unavailable";
   const hasConfiguration =
     plugin.hasSettings ||
-    settingsSections.some((section) => section.pluginId === plugin.id);
+    settingsSections.some(
+      (section) =>
+        section.pluginId === plugin.id &&
+        section.experimental_page !== "appearance",
+    );
 
   const pluginName = plugin.name ?? plugin.id;
   const pluginTitle = splitPluginDisplayName(pluginName);

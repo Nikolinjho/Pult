@@ -409,8 +409,12 @@
           ]
         },
         {
-          "path": "plugins/thread-list/app/rows/ThreadRow.tsx",
-          "anchors": ["<ThreadRowMetadata thread={thread} />", "showRowMetadata"]
+          "path": "plugins/thread-list/app/rows/ThreadRowDetails.tsx",
+          "anchors": [
+            "<ThreadRowMetadata",
+            "experimental_slots={layout.slots.filter}",
+            "sidebarShowRowMetadataAtom"
+          ]
         },
         {
           "path": "plugins/github-pr-status/app.tsx",

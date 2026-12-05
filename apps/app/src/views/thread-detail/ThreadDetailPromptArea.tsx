@@ -23,6 +23,7 @@ import {
 } from "@/components/promptbox/follow-up-placeholder";
 import { DEFAULT_SERVICE_TIER, PERSONAL_PROJECT_ID } from "@pult/domain";
 import type {
+  FollowUpBehavior,
   PermissionMode,
   ReasoningLevel,
   ServiceTier,
@@ -162,6 +163,7 @@ import {
   buildAutoFollowUpRequest,
   buildFollowUpSubmitMode,
   buildFollowUpShortcutRequest,
+  buildInterruptFollowUpRequest,
   canCompactBeforeSend,
   canSubmitFollowUpShortcut,
   resolveDefaultExecutionOptionsState,
@@ -226,7 +228,7 @@ interface ThreadDetailPromptAreaProps {
   contextEnvironmentId: string | null;
   sendMessage: SendMessageMutationLike;
   sentMessageEdit?: ThreadDetailSentMessageEdit;
-  steerActiveThreadOnEnter: boolean;
+  followUpBehavior: FollowUpBehavior;
   composerFocusRequestKey: string | number;
   thread: ThreadWithRuntime;
 }
@@ -281,7 +283,7 @@ function buildInlineDraftComposer(options: InlineDraftComposerOptions) {
         compactPromptPlaceholder: options.compactPromptPlaceholder,
         promptPlaceholder: options.promptPlaceholder,
         canModifierSubmit: options.canModifierSubmit,
-        steerActiveThreadOnEnter: false,
+        followUpBehavior: null,
         submitMode: options.submitMode,
         threadRuntimeDisplayStatus: options.threadRuntimeDisplayStatus,
       }}
@@ -516,7 +518,7 @@ export function ThreadDetailPromptArea({
   contextEnvironmentId,
   sendMessage,
   sentMessageEdit,
-  steerActiveThreadOnEnter,
+  followUpBehavior,
   composerFocusRequestKey,
   thread,
 }: ThreadDetailPromptAreaProps) {
@@ -1550,6 +1552,59 @@ export function ThreadDetailPromptArea({
     ],
   );
 
+  const handleInterruptSubmit = useCallback(
+    async ({ sendAt, pluginSubmission }: ComposerSubmitExtras = {}) => {
+      if (sendAt !== undefined) {
+        throw new Error("An interrupt can't be scheduled.");
+      }
+      const submittedDraft = promptDraft.getCurrent();
+      if (startHandoffFromCommand(submittedDraft)) {
+        return;
+      }
+      const request = buildInterruptFollowUpRequest({
+        execution: followUpExecutionSelection,
+        input: promptDraftToInput(submittedDraft),
+        threadId: thread.id,
+      });
+      if (request === null) {
+        throw new Error("Type a message before submitting it.");
+      }
+      const pluginSubmissionFields =
+        pluginSubmission === undefined ? {} : { pluginSubmission };
+      await submitDraft(async () => {
+        setBottomAttachmentError(null);
+        await runWhileFollowUpShortcutSending(
+          setIsFollowUpShortcutSending,
+          async () => {
+            try {
+              await sendPromptDraft(promptDraft, submittedDraft, () =>
+                sendMessage.mutateAsync({
+                  ...request,
+                  ...pluginSubmissionFields,
+                }),
+              );
+            } catch (nextError) {
+              throw reportMutationError({
+                error: nextError,
+                fallbackMessage: "Failed to interrupt and send",
+                lifecycleOperation: "send_message",
+              });
+            }
+          },
+        );
+      });
+    },
+    [
+      followUpExecutionSelection,
+      promptDraft,
+      sendMessage,
+      setBottomAttachmentError,
+      startHandoffFromCommand,
+      submitDraft,
+      thread.id,
+    ],
+  );
+
   const handleSendQueuedMessage = useCallback(
     (messageId: string) => {
       sendQueuedMessageById({
@@ -1610,6 +1665,7 @@ export function ThreadDetailPromptArea({
       draft: normalPluginComposerHost,
       onModifierSubmit: handleModifierSubmit,
       onSubmit: handleSend,
+      onInterruptSubmit: handleInterruptSubmit,
       ...(isHandoffSelection
         ? {
             submitLabel: "New thread",
@@ -1620,13 +1676,14 @@ export function ThreadDetailPromptArea({
       compactPromptPlaceholder,
       promptPlaceholder,
       canModifierSubmit: canSubmitModifierShortcut,
-      steerActiveThreadOnEnter,
+      followUpBehavior,
       submitMode,
       threadRuntimeDisplayStatus: runtimeDisplayStatus,
     }),
     [
       canSubmitModifierShortcut,
       compactPromptPlaceholder,
+      handleInterruptSubmit,
       handleModifierSubmit,
       handleSend,
       isFollowUpSubmitting,
@@ -1636,7 +1693,7 @@ export function ThreadDetailPromptArea({
       promptPlaceholder,
       restoreHistoryDraft,
       runtimeDisplayStatus,
-      steerActiveThreadOnEnter,
+      followUpBehavior,
       submitMode,
       thread.id,
     ],

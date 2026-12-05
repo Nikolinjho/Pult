@@ -18,7 +18,7 @@ Thread commands are split across four chapters:
                      and panel tabs
   thread-messaging   Messages, plan mode, metadata and ownership, interactions,
                      and queued messages
-  thread-lifecycle   Stop, compact, clear, retry, archive, and delete
+  thread-lifecycle   Stop, compact, clear, retry, archive, snooze, and delete
 
 Spawning:
 

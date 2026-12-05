@@ -41,6 +41,61 @@ export const removePushSubscriptionInputSchema = z
   .strict();
 
 export const clientChannelSchema = z.enum(["web", "desktop"]);
+export type ClientChannel = z.infer<typeof clientChannelSchema>;
+
+export const foregroundModeSchema = z.enum(["full", "quiet", "off"]);
+export type ForegroundMode = z.infer<typeof foregroundModeSchema>;
+export const DEFAULT_FOREGROUND_MODE: ForegroundMode = "full";
+export const FOREGROUND_MODE_LABELS: Record<ForegroundMode, string> = {
+  full: "Banner and sound",
+  quiet: "Badge and dot only",
+  off: "Off",
+};
+export const ACTIVE_WINDOW_MS = 2 * 60 * 1_000;
+export const PRESENCE_REPORT_INTERVAL_MS = 30 * 1_000;
+
+export const NOTIFICATION_ACTION_LABEL_MAX_LENGTH = 64;
+export const NOTIFICATION_MAX_BUTTONS = 4;
+export const NOTIFICATION_REPLY_MAX_LENGTH = 4_096;
+export const approvalDecisionSchema = z.enum([
+  "allow_once",
+  "allow_for_session",
+  "deny",
+]);
+export const notificationAnswerSchema = z.discriminatedUnion("kind", [
+  z
+    .object({ kind: z.literal("decision"), decision: approvalDecisionSchema })
+    .strict(),
+  z.object({ kind: z.literal("option"), value: z.string().min(1) }).strict(),
+  z
+    .object({
+      kind: z.literal("reply"),
+      text: z.string().trim().min(1).max(NOTIFICATION_REPLY_MAX_LENGTH),
+    })
+    .strict(),
+]);
+export type NotificationAnswer = z.infer<typeof notificationAnswerSchema>;
+export const notificationActionsSchema = z
+  .object({
+    interactionId: z.string().min(1),
+    buttons: z
+      .array(
+        z
+          .object({
+            label: z.string().min(1).max(NOTIFICATION_ACTION_LABEL_MAX_LENGTH),
+            answer: notificationAnswerSchema,
+          })
+          .strict(),
+      )
+      .max(NOTIFICATION_MAX_BUTTONS),
+    reply: z
+      .object({ placeholder: z.string().min(1).max(120) })
+      .strict()
+      .nullable(),
+  })
+  .strict();
+export type NotificationActions = z.infer<typeof notificationActionsSchema>;
+
 export const CLIENT_NOTIFICATION_CHANNEL = "notification";
 export const clientNotificationSchema = z
   .object({
@@ -49,6 +104,7 @@ export const clientNotificationSchema = z
     body: z.string(),
     threadId: z.string().nullable(),
     channels: z.array(clientChannelSchema),
+    actions: notificationActionsSchema.nullable(),
   })
   .strict();
 export type ClientNotification = z.infer<typeof clientNotificationSchema>;
@@ -99,7 +155,35 @@ export const listPushSubscriptionsOutputSchema = z
   .object({ subscriptions: z.array(pushSubscriptionSummarySchema) })
   .strict();
 
+export const answerNotificationInputSchema = z
+  .object({
+    threadId: z.string().min(1),
+    interactionId: z.string().min(1),
+    answer: notificationAnswerSchema,
+  })
+  .strict();
+export type AnswerNotificationInput = z.infer<
+  typeof answerNotificationInputSchema
+>;
+
+export const reportPresenceInputSchema = z
+  .object({
+    clientId: z.string().min(1).max(64),
+    channel: clientChannelSchema,
+    focused: z.boolean(),
+  })
+  .strict();
+export type ReportPresenceInput = z.infer<typeof reportPresenceInputSchema>;
+
 export const pushNotificationsRpcContract = defineRpcContract({
+  "notifications.answer": {
+    input: answerNotificationInputSchema,
+    output: z.object({ ok: z.literal(true) }).strict(),
+  },
+  "presence.report": {
+    input: reportPresenceInputSchema,
+    output: z.object({ ok: z.literal(true) }).strict(),
+  },
   "notifications.test": {
     input: z.object({ channel: clientChannelSchema }).strict(),
     output: z.object({ ok: z.literal(true) }).strict(),

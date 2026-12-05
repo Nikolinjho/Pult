@@ -15,7 +15,6 @@ import {
   flattenPromptInputGroups,
   isStandaloneBuiltinClearCommand,
 } from "@pult/domain";
-import type { SendMessageRequest } from "@pult/server-contract";
 import { renderTemplate } from "@pult/templates";
 import type {
   AppDeps,
@@ -61,7 +60,10 @@ import {
   throwThreadNotWritable,
 } from "../lib/lifecycle-api-errors.js";
 import { resolvePromptAttachmentReferences } from "../projects/attachments.js";
-import { threadTargetHostId } from "./dispatch-attempt.js";
+import {
+  threadTargetHostId,
+  type DispatchMessageRequest,
+} from "./dispatch-attempt.js";
 import { resolvePluginMentionContextInputs } from "../plugins/plugin-mentions.js";
 import { clearThreadContext } from "./thread-context-clear.js";
 import { withThreadSendGuard } from "./thread-context-mutation-guard.js";
@@ -88,11 +90,11 @@ import {
 } from "./telemetry-initiator.js";
 import { assertThreadHostAcceptsWork } from "./thread-host-admission.js";
 
-type SendThreadMessageMode = SendMessageRequest["mode"];
+type SendThreadMessageMode = DispatchMessageRequest["mode"];
 type TextPromptInput = Extract<PromptInput, { type: "text" }>;
 type SendThreadMessageTrigger = "auto-dispatch" | "user";
 
-type SendThreadMessagePayload = SendMessageRequest & {
+type SendThreadMessagePayload = DispatchMessageRequest & {
   inputGroups?: PromptInput[][];
 };
 

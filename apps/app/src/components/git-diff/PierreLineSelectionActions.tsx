@@ -34,6 +34,7 @@ interface UsePierreLineSelectionActionsArgs {
   containerRef: RefObject<HTMLElement | null>;
   enabled: boolean;
   onSelectionAddToChat?: (text: string) => void;
+  onCommentRequest?: (range: SelectedLineRange) => void;
 }
 
 export interface PierreLineSelectionActions {
@@ -267,6 +268,7 @@ export function usePierreLineSelectionActions({
   containerRef,
   enabled,
   onSelectionAddToChat,
+  onCommentRequest,
 }: UsePierreLineSelectionActionsArgs): PierreLineSelectionActions {
   const [activeRange, setActiveRange] = useState<SelectedLineRange | null>(
     null,
@@ -429,11 +431,8 @@ export function usePierreLineSelectionActions({
     documentPointerReleaseAnchor = null;
   }, []);
 
-  const handleGutterUtilityClick = useCallback(
+  const openMenuForRange = useCallback(
     (range: SelectedLineRange) => {
-      if (!enabled) {
-        return;
-      }
       const containerElement = containerRef.current;
       const selectionText =
         buildSelectionText(range) ??
@@ -491,7 +490,26 @@ export function usePierreLineSelectionActions({
       setPreviewRange(range);
       setActiveSelection(selection);
     },
-    [buildFallbackSelectionText, buildSelectionText, containerRef, enabled],
+    [buildFallbackSelectionText, buildSelectionText, containerRef],
+  );
+
+  const handleGutterUtilityClick = useCallback(
+    (range: SelectedLineRange) => {
+      if (!enabled) {
+        return;
+      }
+      if (onCommentRequest !== undefined) {
+        suppressedSelectionEndRangeRef.current = range;
+        currentLineRangeRef.current = null;
+        setActiveRange(null);
+        setPreviewRange(null);
+        setActiveSelection(null);
+        onCommentRequest(range);
+        return;
+      }
+      openMenuForRange(range);
+    },
+    [enabled, onCommentRequest, openMenuForRange],
   );
 
   const handleLineSelectionStart = useCallback(
@@ -545,9 +563,20 @@ export function usePierreLineSelectionActions({
         lastLineSelectionAnchorRef.current = pointerAnchor;
       }
       setPreviewRange(range);
+      if (onCommentRequest !== undefined && range !== null) {
+        openMenuForRange(range);
+      }
     },
-    [enabled],
+    [enabled, onCommentRequest, openMenuForRange],
   );
+
+  const handleComment = useCallback(() => {
+    const range = currentLineRangeRef.current;
+    if (range !== null) {
+      onCommentRequest?.(range);
+    }
+    dismissSelection();
+  }, [dismissSelection, onCommentRequest]);
 
   const handleSelectionAddToChat = useCallback(
     (text: string) => {
@@ -567,6 +596,7 @@ export function usePierreLineSelectionActions({
               ? undefined
               : handleSelectionAddToChat
           }
+          onComment={onCommentRequest === undefined ? undefined : handleComment}
           onDismiss={dismissSelection}
         />
       ) : null,
@@ -574,7 +604,9 @@ export function usePierreLineSelectionActions({
       activeSelection,
       dismissSelection,
       enabled,
+      handleComment,
       handleSelectionAddToChat,
+      onCommentRequest,
       onSelectionAddToChat,
     ],
   );

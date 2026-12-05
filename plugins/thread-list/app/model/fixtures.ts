@@ -78,6 +78,7 @@ export function makeSidebarThread(
     pinSortKey: null,
     isArchived: archivedAt !== null,
     archivedAt,
+    snoozedUntil: null,
     href: `/projects/${projectId}/threads/${id}`,
     isHidden: false,
     environment: null,

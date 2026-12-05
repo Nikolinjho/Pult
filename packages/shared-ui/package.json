@@ -279,6 +279,11 @@
       "types": "./src/lib/schedule-time.ts",
       "default": "./src/lib/schedule-time.ts"
     },
+    "./lib/snooze-time": {
+      "source": "./src/lib/snooze-time.ts",
+      "types": "./src/lib/snooze-time.ts",
+      "default": "./src/lib/snooze-time.ts"
+    },
     "./lib/utils": {
       "source": "./src/lib/utils.ts",
       "types": "./src/lib/utils.ts",

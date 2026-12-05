@@ -129,6 +129,7 @@ export const threadSchema = z.object({
   pinnedAt: z.number().nullable(),
   deletedAt: z.number().nullable(),
   lastReadAt: z.number().nullable(),
+  snoozedUntil: z.number().nullable(),
   latestAttentionAt: z.number(),
   createdAt: z.number(),
   updatedAt: z.number(),

@@ -6,11 +6,12 @@ description: "Inspect or change the sidebar thread list's layout preferences: or
 # Thread list preferences
 
 The Thread list plugin owns the sidebar's layout state. Read it with
-`pult thread-list prefs list --json`; keys are `showProviderIcons`, `showRowMetadata`, `showEmptyProjects`, `threadLifecycles`, `organizationMode`,
+`pult thread-list prefs list --json`; keys are `showProviderIcons`, `showRowMetadata`, `showRowBranch`,
+`showRowUpdatedAt`, `showRowDiffStats`, `rowMetadataPlacement`, `showEmptyProjects`, `threadLifecycles`, `organizationMode`,
 `environmentGrouping`, `groupByReadStatus`, `chronologicalSort`, `sortDirection`, `sectionOrder`,
 `manualSectionOrder`, `machineSectionOrder`, `hiddenGroups` (including the
 built-in `threads` group), `rowActions`,
-`collapsedSections`, `collapsedProjects`, `collapsedThreads`,
+`snoozedSectionExpanded`, `collapsedSections`, `collapsedProjects`, `collapsedThreads`,
 `collapsedEnvironments`, `collapsedThreadSections`, and `collapsedMachines`.
 
 ```sh
@@ -64,6 +65,13 @@ Use `'["active"]'` to hide archived threads. Archived results load in pages;
 use Show more at the end of the list. The same preference is available through
 `setPreference` RPC.
 
+Snoozed threads (`pult thread snooze`) and their child threads leave their
+groups and wait in a Snoozed section after the active groups, sorted by wake
+time, each row showing when it returns. The section starts collapsed;
+`snoozedSectionExpanded` (default `false`) remembers whether it is open. When
+the wake time passes, Pult clears the snooze and the thread returns to its
+group as unread. A thread's menu has Unsnooze to bring it back early.
+
 Organized by project, the Filter menu's Empty projects item toggles
 `showEmptyProjects` (default `true`). With
 `pult thread-list prefs set showEmptyProjects false`, project groups with no
@@ -100,12 +108,42 @@ draw metadata, such as GitHub PR Status's pull request number. Rows grow to
 two lines only when a plugin shows something for them. `showRowMetadata` defaults to `false`; use
 `pult thread-list prefs set showRowMetadata true` to turn it on.
 
+Settings → Appearance → Interface → Thread rows (shown while this plugin draws
+the sidebar) toggles every row field with a live preview: Provider icon
+(`showProviderIcons`), Branch (`showRowBranch`, the environment's git branch),
+Updated time (`showRowUpdatedAt`, such as `5m` or `2d`), Diff size
+(`showRowDiffStats`, the Git plugin's lines added and removed in the thread's
+workspace), and Pull request (`showRowMetadata`, GitHub PR Status and other
+plugins' row items except the Git plugin's diff size). All default to off
+except Provider icon, so the row looks as before until you turn one on.
+Metadata position (`rowMetadataPlacement`) is `below` (default, a second line
+under the title) or `inline` (at the right of the title, keeping one line):
+
+```sh
+pult thread-list prefs set showRowBranch true
+pult thread-list prefs set showRowDiffStats true
+pult thread-list prefs set rowMetadataPlacement inline
+```
+
 Organize → Groups → By read status lists threads that show the unread dot above
 the rest, keeping the selected sort within each group. `groupByReadStatus`
 defaults to `false`; use `pult thread-list prefs set groupByReadStatus true` to
 turn it on. Parents start collapsed while it is on, without changing
 `collapsedThreads`, and `environmentGrouping` is ignored. The open thread keeps
 its place until another thread is opened.
+
+Needs you and Working sections come from Pult's UI preference
+`sidebar.attentionSections` (default `false`), not from these preferences:
+`pult settings ui set sidebar.attentionSections true` or Settings → Interface →
+Show Needs you and Working sections. When on, unpinned active threads whose
+agent waits on an answer or approval (or that have such a child) move with
+their child threads into Needs you at the top of the list; each row shows a
+one-line preview of the request, and a single command, file change, or tool
+approval offers Approve and Deny, a single two-option question its two answers.
+Threads whose agent is running move into Working. Pinned and archived threads
+keep their place, and threads return to their group when they stop. Both
+sections collapse like Pinned; `collapsedSections` stores them as `needsYou`
+and `working`.
 
 New threads inherit the sidebar group where creation was invoked. Pinned
 creates pinned threads; custom sections supply their section; project, machine,

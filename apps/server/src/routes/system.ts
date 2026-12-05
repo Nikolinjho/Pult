@@ -31,8 +31,11 @@ import {
   isBuiltInThemeId,
   PERSONAL_PROJECT_ID,
   resolveCodeTheme,
+  summarizesShellCommands,
+  toolTimelineDetailWithShellSummaries,
   type AppKeybindingOverrides,
   type AppTheme,
+  type ToolTimelineDetail,
 } from "@pult/domain";
 import {
   publicApiRoutes,
@@ -150,6 +153,29 @@ function resolveSystemServerUrl(
   return forwardedUrl.origin;
 }
 
+function resolveToolTimelineDetailUpdate({
+  current,
+  toolTimelineDetail,
+  summarizeShellCommands,
+}: {
+  current: ToolTimelineDetail;
+  toolTimelineDetail: ToolTimelineDetail | undefined;
+  summarizeShellCommands: boolean | undefined;
+}): ToolTimelineDetail {
+  const requested = toolTimelineDetail ?? current;
+  if (
+    summarizeShellCommands === undefined ||
+    summarizeShellCommands === summarizesShellCommands(current) ||
+    requested.shell !== current.shell
+  ) {
+    return requested;
+  }
+  return toolTimelineDetailWithShellSummaries(
+    requested,
+    summarizeShellCommands,
+  );
+}
+
 export function registerSystemRoutes(
   app: Hono,
   deps: ServerAppDeps,
@@ -258,6 +284,9 @@ export function registerSystemRoutes(
       ...settings,
       telemetryEnabled: !localOnly && settings.telemetryEnabled,
       showUnhandledProviderEvents: settings.showDiagnosticEvents,
+      summarizeShellCommands: summarizesShellCommands(
+        settings.toolTimelineDetail,
+      ),
     };
   }
   post(routes.setMachineEnvironmentVariable, async (context, payload) => {
@@ -308,7 +337,12 @@ export function registerSystemRoutes(
   });
 
   put(routes.generalSettings, (context, payload) => {
-    const { showUnhandledProviderEvents, ...settings } = payload;
+    const {
+      showUnhandledProviderEvents,
+      summarizeShellCommands,
+      toolTimelineDetail,
+      ...settings
+    } = payload;
     const current = getAppSettings(deps.db);
     const diagnosticValue =
       "showDiagnosticEvents" in settings
@@ -330,8 +364,11 @@ export function registerSystemRoutes(
       keepHistoryAfterContextClear:
         settings.keepHistoryAfterContextClear ??
         current.keepHistoryAfterContextClear,
-      summarizeShellCommands:
-        settings.summarizeShellCommands ?? current.summarizeShellCommands,
+      toolTimelineDetail: resolveToolTimelineDetailUpdate({
+        current: current.toolTimelineDetail,
+        toolTimelineDetail,
+        summarizeShellCommands,
+      }),
       threadTitleInstructions:
         settings.threadTitleInstructions ?? current.threadTitleInstructions,
       confirmThreadArchive:

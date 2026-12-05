@@ -11,7 +11,8 @@ import {
 } from "react";
 import { useLocation } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useSetAtom, useStore } from "jotai";
+import { useAtomValue, useSetAtom, useStore } from "jotai";
+import { snoozePickerRequestAtom } from "@/lib/thread-snooze/snooze-picker-request";
 import type { ExperimentalThreadRequests } from "@pult/plugin-sdk";
 import { appToast } from "@/components/ui/app-toast";
 import {
@@ -115,6 +116,18 @@ const ThreadDeleteDialog = defineSplit<
   keepMounted: true,
 });
 
+const ThreadSnoozeDialog = defineSplit<{ open: boolean }>({
+  id: "thread-snooze-dialog",
+  tier: "intent",
+  load: () =>
+    import("@/components/dialogs/ThreadSnoozeDialog").then(
+      (module) => module.ThreadSnoozeDialog,
+    ),
+  loading: () => null,
+  mountWhen: (props) => props.open,
+  keepMounted: true,
+});
+
 const ThreadArchiveDialog = defineSplit<
   ThreadArchiveDialogProps<ArchiveDialogRequest>
 >({
@@ -212,6 +225,7 @@ export function ThreadActionsProvider({
 }: ThreadActionsProviderProps) {
   const confirmThreadArchive =
     useSystemConfig().data?.generalSettings.confirmThreadArchive ?? true;
+  const snoozePickerOpen = useAtomValue(snoozePickerRequestAtom) !== null;
   const navigate = useRouteNavigate();
   const queryClient = useQueryClient();
   const location = useLocation();
@@ -917,6 +931,7 @@ export function ThreadActionsProvider({
         onOpenChange={changeArchiveDialogOpen}
         onArchive={confirmArchive}
       />
+      <ThreadSnoozeDialog open={snoozePickerOpen} />
     </ThreadActionsContext.Provider>
   );
 }

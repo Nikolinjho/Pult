@@ -1,6 +1,13 @@
 import { useMemo } from "react";
+<<<<<<< HEAD
 import type { ExperimentalDiffFullFileContents } from "@pult/plugin-sdk";
 import { useCodeOverflowDefault } from "@/lib/appearance/appearance-preferences";
+=======
+import type {
+  ExperimentalDiffFullFileContents,
+  ExperimentalDiffLineComments,
+} from "@pult/plugin-sdk";
+>>>>>>> main
 import { PluginReplacementSlot } from "@/components/plugin/PluginReplacementSlot";
 import type { ParsedGitDiffFile } from "@pult/shared-ui/git-diff/parsing";
 import { buildFileDiffPatchText } from "@pult/shared-ui/git-diff/patch-text";
@@ -17,6 +24,7 @@ interface DiffHostProps extends Partial<DiffPresentation> {
   fullFileContents: ExperimentalDiffFullFileContents | null;
   className?: string;
   onSelectionAddToChat?: (text: string) => void;
+  lineComments?: ExperimentalDiffLineComments;
 }
 
 export function DiffHost({
@@ -28,6 +36,7 @@ export function DiffHost({
   showLineNumbers = true,
   className,
   onSelectionAddToChat,
+  lineComments,
 }: DiffHostProps) {
   const overflowDefault = useCodeOverflowDefault();
   const overflow = overflowProp ?? overflowDefault;
@@ -48,6 +57,7 @@ export function DiffHost({
       showLineNumbers={showLineNumbers}
       className={className}
       onSelectionAddToChat={onSelectionAddToChat}
+      lineComments={lineComments}
     />
   );
 

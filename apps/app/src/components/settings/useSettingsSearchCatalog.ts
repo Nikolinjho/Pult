@@ -21,6 +21,9 @@ import {
 import { localhostLinkRewriteDescription } from "@/lib/localhost-link-rewrite-description";
 import { supportsWorkspaceOpenTargetCapability } from "@/lib/workspace-open-target-preference";
 import { AI_TASK_ROWS } from "./setting-descriptions";
+import { useAtomValue } from "jotai";
+import { formatSnoozeDuration } from "@pult/shared-ui/lib/snooze-time";
+import { snoozePresetsAtom } from "@/lib/thread-snooze/snooze-presets";
 import type { SettingsSearchCatalog } from "./settings-search";
 
 function replacementKeywords(
@@ -56,6 +59,7 @@ export function useSettingsSearchCatalog(
   const hosts = useHosts({ enabled }).data;
   const { hasDaemon } = useHostDaemon();
   const { accessState } = useLocalHostDaemonAccess();
+  const snoozePresets = useAtomValue(snoozePresetsAtom);
   const { workspaceOpenTargets } = useWorkspaceOpenTargets({
     enabled: enabled && hasDaemon,
   });
@@ -216,6 +220,11 @@ export function useSettingsSearchCatalog(
           "Sidebar footer": ["iPhone", ...footer.map((item) => item.label)],
         },
         general: {
+          "Snooze presets": snoozePresets.map((preset) =>
+            preset.kind === "after"
+              ? `In ${formatSnoozeDuration(preset.minutes)}`
+              : `${preset.day} at ${preset.time}`,
+          ),
           "Rewrite localhost links": [
             localhostLinkRewriteDescription(
               typeof window === "undefined"
@@ -227,6 +236,7 @@ export function useSettingsSearchCatalog(
       },
     };
   }, [
+    snoozePresets,
     accessState,
     composers,
     config,

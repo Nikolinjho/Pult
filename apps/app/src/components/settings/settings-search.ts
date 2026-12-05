@@ -77,6 +77,8 @@ export const SETTINGS_SEARCH_INDEX: Record<
         title: "Default thread followup behavior",
         keywords: [
           "follow-up",
+          "busy",
+          "stop",
           ...FOLLOW_UP_BEHAVIOR_OPTIONS.flatMap((option) => [
             option.label,
             option.description,
@@ -88,6 +90,10 @@ export const SETTINGS_SEARCH_INDEX: Record<
         keywords: ["confirm", "child threads"],
       },
       {
+        title: "Snooze presets",
+        keywords: ["snooze", "remind", "later", "hide thread", "wake"],
+      },
+      {
         title: "Show messages from before a context clear",
         keywords: ["history", "clear context"],
       },
@@ -96,8 +102,22 @@ export const SETTINGS_SEARCH_INDEX: Record<
         keywords: ["recover", "crash", "update"],
       },
       {
-        title: "Summarize shell commands",
-        keywords: ["terminal", "output"],
+        title: "Tool timeline",
+        keywords: [
+          "tool calls",
+          "summarize shell commands",
+          "terminal",
+          "output",
+          "hidden",
+          "title",
+          "summary",
+          "full",
+          "file reads",
+          "searches",
+          "file edits",
+          "web fetch",
+          "MCP",
+        ],
       },
       {
         title: "Copy on select",
@@ -313,6 +333,19 @@ export const SETTINGS_SEARCH_INDEX: Record<
         when: "threadLists",
       },
       {
+        title: "Show Needs you and Working sections",
+        keywords: [
+          "sidebar",
+          "attention",
+          "waiting",
+          "question",
+          "approval",
+          "permission",
+          "running",
+          "active",
+        ],
+      },
+      {
         title: "Source code",
         keywords: ["viewer", "renderer", "syntax highlighting", "files"],
         when: "sourceCodeRenderers",
@@ -509,6 +542,21 @@ export function buildSettingsSearchItems(
             title: command.title,
             anchor: pluginCommandId(command.pluginId, command.id),
             keywords: [command.pluginId, command.id, "plugin command"],
+          });
+        }
+      }
+      if (section.id === "appearance") {
+        for (const custom of args.customSections ?? []) {
+          if (custom.experimental_page !== "appearance") continue;
+          dynamicSettings.push({
+            title: custom.title ?? custom.id.replace(/[-_]/gu, " "),
+            anchor: custom.id,
+            keywords: [
+              custom.description ?? "",
+              custom.pluginId,
+              "sidebar",
+              "thread list",
+            ],
           });
         }
       }

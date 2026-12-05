@@ -136,6 +136,7 @@ const THREAD_TARGET: PluginThreadActionTarget = {
   parentNotifications: "auto",
   archivedAt: null,
   pinnedAt: null,
+  snoozedUntil: null,
   sectionId: null,
   isUnread: false,
   isHidden: false,

@@ -48,6 +48,45 @@ describe("app settings data", () => {
     ).toBeUndefined();
   });
 
+  it("переносит выключенную сводку shell-команд в уровень Full и удаляет старый ключ", () => {
+    db.$client.exec(
+      "INSERT INTO app_settings_values (key, value, updated_at) VALUES ('summarizeShellCommands', 'false', 1)",
+    );
+    expect(getAppSettings(db).toolTimelineDetail).toEqual({
+      ...defaultAppSettings.toolTimelineDetail,
+      shell: "full",
+    });
+    setAppSettings(db, getAppSettings(db));
+    expect(
+      db.$client
+        .prepare(
+          "SELECT key FROM app_settings_values WHERE key = 'summarizeShellCommands'",
+        )
+        .get(),
+    ).toBeUndefined();
+    expect(getAppSettings(db).toolTimelineDetail.shell).toBe("full");
+  });
+
+  it("оставляет уровень Summary для включённой сводки shell-команд", () => {
+    db.$client.exec(
+      "INSERT INTO app_settings_values (key, value, updated_at) VALUES ('summarizeShellCommands', 'true', 1)",
+    );
+    expect(getAppSettings(db).toolTimelineDetail.shell).toBe("summary");
+  });
+
+  it("предпочитает сохранённые уровни старому ключу и дополняет неизвестные виды значениями по умолчанию", () => {
+    db.$client.exec(
+      `INSERT INTO app_settings_values (key, value, updated_at) VALUES
+        ('summarizeShellCommands', 'false', 1),
+        ('toolTimelineDetail', '{"shell":"hidden","fileReads":"title","web":"loud","extra":"full"}', 2)`,
+    );
+    expect(getAppSettings(db).toolTimelineDetail).toEqual({
+      ...defaultAppSettings.toolTimelineDetail,
+      shell: "hidden",
+      fileReads: "title",
+    });
+  });
+
   it("remembers only the latest skipped app update", () => {
     expect(getSkippedAppUpdate(db)).toBeNull();
     setSkippedAppUpdate(db, "0.50.0");
@@ -60,18 +99,18 @@ describe("app settings data", () => {
     expect(getAppSettings(db).terminalCopyOnSelect).toBe(true);
     setAppSettings(db, { ...defaultAppSettings, terminalCopyOnSelect: false });
     expect(getAppSettings(db).terminalCopyOnSelect).toBe(false);
-    db.$client.exec("UPDATE app_settings_values SET value = '\"invalid\"' WHERE key = 'terminalCopyOnSelect'");
+    db.$client.exec(
+      "UPDATE app_settings_values SET value = '\"invalid\"' WHERE key = 'terminalCopyOnSelect'",
+    );
     expect(getAppSettings(db).terminalCopyOnSelect).toBe(true);
   });
 
   it("persists keyboard overrides without clobbering general settings", () => {
-    const overrides = [
-      { command: "thread.new" as const, shortcut: null },
-    ];
+    const overrides = [{ command: "thread.new" as const, shortcut: null }];
     setAppSettings(db, {
       ...defaultAppSettings,
       showKeyboardHints: false,
-      steerActiveThreadOnEnter: true,
+      followUpBehavior: "interrupt",
       providerOrder: ["pi"],
       defaultProviderId: "pi",
     });
@@ -80,7 +119,7 @@ describe("app settings data", () => {
     expect(getAppSettings(db)).toEqual({
       ...defaultAppSettings,
       showKeyboardHints: false,
-      steerActiveThreadOnEnter: true,
+      followUpBehavior: "interrupt",
       providerOrder: ["pi"],
       defaultProviderId: "pi",
     });
@@ -93,7 +132,7 @@ describe("app settings data", () => {
   it("ignores retired keys and falls back per key on an unreadable value", () => {
     setAppSettings(db, {
       ...defaultAppSettings,
-      steerActiveThreadOnEnter: true,
+      followUpBehavior: "interrupt",
     });
     db.$client.exec(`
       INSERT INTO app_settings_values (key, value, updated_at)
@@ -109,7 +148,37 @@ describe("app settings data", () => {
 
     expect(getAppSettings(db)).toEqual({
       ...defaultAppSettings,
-      steerActiveThreadOnEnter: true,
+      followUpBehavior: "interrupt",
     });
+  });
+  it("переносит старый флаг steerActiveThreadOnEnter в followUpBehavior и удаляет его при записи", () => {
+    db.$client.exec(`
+      INSERT INTO app_settings_values (key, value, updated_at)
+      VALUES ('steerActiveThreadOnEnter', 'false', 1);
+    `);
+    expect(getAppSettings(db).followUpBehavior).toBe("queue");
+
+    db.$client.exec(
+      "UPDATE app_settings_values SET value = 'true' WHERE key = 'steerActiveThreadOnEnter'",
+    );
+    expect(getAppSettings(db).followUpBehavior).toBe("steer");
+
+    setAppSettings(db, { ...defaultAppSettings, followUpBehavior: "interrupt" });
+    expect(getAppSettings(db).followUpBehavior).toBe("interrupt");
+    const legacyRows = db.$client
+      .prepare(
+        "SELECT key FROM app_settings_values WHERE key = 'steerActiveThreadOnEnter'",
+      )
+      .all();
+    expect(legacyRows).toEqual([]);
+  });
+
+  it("предпочитает новый ключ followUpBehavior старому флагу", () => {
+    db.$client.exec(`
+      INSERT INTO app_settings_values (key, value, updated_at)
+      VALUES ('steerActiveThreadOnEnter', 'true', 1),
+             ('followUpBehavior', '"interrupt"', 1);
+    `);
+    expect(getAppSettings(db).followUpBehavior).toBe("interrupt");
   });
 });

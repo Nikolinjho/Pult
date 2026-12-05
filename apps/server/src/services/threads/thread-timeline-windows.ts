@@ -11,6 +11,7 @@ import {
   type CompletedTurnDisplay,
   type Thread,
   type ThreadTimelineSubscriptionTarget,
+  summarizesShellCommands,
 } from "@pult/domain";
 import {
   computeThreadTimelineDelta,
@@ -154,7 +155,9 @@ export function createThreadTimelineWindows(
       includeNestedRows: request.includeNestedRows,
       maxInlineOutputChars: DEFAULT_MAX_INLINE_OUTPUT_CHARS,
       providerDisplayName,
-      summarizeShellCommands: settings.summarizeShellCommands,
+      summarizeShellCommands: summarizesShellCommands(
+        settings.toolTimelineDetail,
+      ),
     };
     return timelineCache.getOrBuild({
       threadId: thread.id,

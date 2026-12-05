@@ -3,8 +3,9 @@
 `app.slots.experimental_threadRowMetadata` adds a small item to the metadata
 line under each thread row's title in Pult's sidebar. The sidebar draws that line
 when the user turns on
-Organize → Rows → Metadata (both off by default), and only on rows where an
-item shows something. Plugin-built lists draw the same
+Organize → Rows → Metadata or Pull request in Settings → Appearance → Thread
+rows (off by default), and only on rows where an item shows something. The Git
+plugin's `diff-size` item follows the separate Diff size toggle. Plugin-built lists draw the same
 items with `experimental_ThreadRowMetadata` (see "Pult's row metadata on your
 row"). The GitHub PR Status plugin's pull request badge is one.
 
@@ -57,6 +58,9 @@ registration order. A crash removes only that item on that row.
 A plugin-built thread list renders every plugin's `experimental_threadRowMetadata`
 (Pult's pull request badge among them) by placing `experimental_ThreadRowMetadata`
 with the row's `thread` on its own line under the title, in a flex parent as
-wide as the line. It renders nothing when no plugin contributes an item. Clicks on an item reach
+wide as the line. It renders nothing when no plugin contributes an item.
+Pass `experimental_slots={{ include: ["<pluginId>/<id>"] }}` or
+`{{ exclude: [...] }}` to draw only some items on a line; an item no mounted
+line draws runs no `useData`. Clicks on an item reach
 your row's own handlers; forward them to your row link if the row is not
 itself the link. frontend-pull-requests.md shows a full row.

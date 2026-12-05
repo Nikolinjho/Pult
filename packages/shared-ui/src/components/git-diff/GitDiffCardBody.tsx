@@ -7,7 +7,10 @@ import {
   useState,
 } from "react";
 import type { FileContents } from "@pierre/diffs";
-import type { ExperimentalDiffFullFileContents } from "@pult/plugin-sdk";
+import type {
+  ExperimentalDiffFullFileContents,
+  ExperimentalDiffLineComments,
+} from "@pult/plugin-sdk";
 import { Button } from "../ui/button";
 import { DiffLoadingSkeleton } from "../ui/diff-loading-skeleton";
 import { usePointerCoarse } from "../ui/hooks/use-pointer-coarse";
@@ -697,6 +700,7 @@ interface GitDiffCardSvgBodyProps {
   fullFileContents: ExperimentalDiffFullFileContents | null;
   presentation: DiffPresentation;
   onSelectionAddToChat?: (text: string) => void;
+  lineComments?: ExperimentalDiffLineComments;
 }
 
 function GitDiffCardSvgBody({
@@ -708,6 +712,7 @@ function GitDiffCardSvgBody({
   fullFileContents,
   presentation,
   onSelectionAddToChat,
+  lineComments,
 }: GitDiffCardSvgBodyProps) {
   return displayMode === "preview" ? (
     <GitDiffCardImageBody
@@ -722,6 +727,7 @@ function GitDiffCardSvgBody({
       fullFileContents={fullFileContents}
       {...presentation}
       onSelectionAddToChat={onSelectionAddToChat}
+      lineComments={lineComments}
     />
   );
 }
@@ -733,6 +739,7 @@ interface GitDiffCardBodyProps {
   reservesCollapseGutter: boolean;
   defersOffscreenRendering: boolean;
   onSelectionAddToChat?: (text: string) => void;
+  lineComments?: ExperimentalDiffLineComments;
 }
 
 export function GitDiffCardBody({
@@ -742,6 +749,7 @@ export function GitDiffCardBody({
   reservesCollapseGutter,
   defersOffscreenRendering,
   onSelectionAddToChat,
+  lineComments,
 }: GitDiffCardBodyProps) {
   const {
     enrichment,
@@ -798,6 +806,7 @@ export function GitDiffCardBody({
           fullFileContents={fullFileContents}
           presentation={presentation}
           onSelectionAddToChat={onSelectionAddToChat}
+          lineComments={lineComments}
         />
       ) : (
         <>
@@ -807,6 +816,7 @@ export function GitDiffCardBody({
             fullFileContents={fullFileContents}
             {...presentation}
             onSelectionAddToChat={onSelectionAddToChat}
+            lineComments={lineComments}
           />
           <GitDiffCardContextExpansionFooter
             contextExpansion={contextExpansion}

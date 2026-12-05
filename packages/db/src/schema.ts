@@ -668,6 +668,7 @@ export const threads = sqliteTable(
     deletedAt: integer("deleted_at"),
     storageDeletedAt: integer("storage_deleted_at"),
     lastReadAt: integer("last_read_at"),
+    snoozedUntil: integer("snoozed_until"),
     latestAttentionAt: integer("latest_attention_at").notNull(),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
@@ -702,6 +703,9 @@ export const threads = sqliteTable(
       table.id,
     ),
     index("threads_archived_status_idx").on(table.archivedAt, table.status),
+    index("threads_snoozed_until_idx")
+      .on(table.snoozedUntil)
+      .where(sql`${table.snoozedUntil} IS NOT NULL`),
     index("threads_deleted_cleanup_idx")
       .on(table.deletedAt)
       .where(sql`${table.deletedAt} IS NOT NULL`),
