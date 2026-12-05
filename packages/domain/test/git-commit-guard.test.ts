@@ -12,10 +12,18 @@ import {
   projectGitSettingsSchema,
 } from "../src/project-git-settings.js";
 
-const onMain = { currentBranch: "main", upstreamBranch: "main" };
-const onFeature = { currentBranch: "feat/cart", upstreamBranch: null };
+interface BranchFacts {
+  currentBranch: string | null;
+  upstreamBranch: string | null;
+}
 
-function guarded(argv: string[], facts = onMain): boolean {
+const onMain: BranchFacts = { currentBranch: "main", upstreamBranch: "main" };
+const onFeature: BranchFacts = {
+  currentBranch: "feat/cart",
+  upstreamBranch: null,
+};
+
+function guarded(argv: string[], facts: BranchFacts = onMain): boolean {
   const invocation = classifyGitInvocation(argv);
   if (invocation === null) return false;
   return gitGuardTargetsDefaultBranch(invocation, {

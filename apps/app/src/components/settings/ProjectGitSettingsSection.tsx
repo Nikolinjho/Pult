@@ -12,6 +12,7 @@ import { Button } from "@pult/shared-ui/button";
 import { Input } from "@pult/shared-ui/input";
 import { Switch } from "@pult/shared-ui/switch";
 import { cn } from "@pult/shared-ui/lib/utils";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 import {
   SettingsDetailRow,
   SettingsRowList,
@@ -168,7 +169,6 @@ function BranchPatternInput({
   onSave: (pattern: string) => void;
 }) {
   const [draft, setDraft] = useState(value);
-  useEffect(() => setDraft(value), [value]);
   const parsed = guardBranchPatternSchema.safeParse(draft);
   const commit = () => {
     if (!parsed.success || parsed.data === value) return;
@@ -185,8 +185,8 @@ function BranchPatternInput({
         onChange={(event) => setDraft(event.target.value)}
         onBlur={commit}
         onKeyDown={(event) => {
-          if (event.key === "Enter") commit();
-          if (event.key === "Escape") setDraft(value);
+          if (isNonImeKey(event, "Enter")) commit();
+          if (isNonImeKey(event, "Escape")) setDraft(value);
         }}
       />
       {!parsed.success ? (
@@ -249,6 +249,7 @@ export function ProjectGitSettingsSection({ projectId }: { projectId: string }) 
             description={settingDescriptions["Branch name pattern"]}
           >
             <BranchPatternInput
+              key={settings?.branchNamePattern ?? ""}
               value={settings?.branchNamePattern ?? ""}
               disabled={disabled}
               onSave={(pattern) => update.mutate({ branchNamePattern: pattern })}

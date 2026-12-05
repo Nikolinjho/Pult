@@ -1,4 +1,3 @@
-import type { DefaultBranchRefreshOutcome } from "@pult/domain";
 import { fetchRemoteBranches } from "./branch-options.js";
 import { listGitWorktrees } from "./git.js";
 import {
@@ -9,6 +8,16 @@ import {
   trimOutput,
   type GitProcessOptions,
 } from "./workspace-git.js";
+
+export type DefaultBranchRefreshOutcome =
+  | "updated"
+  | "up_to_date"
+  | "skipped_dirty"
+  | "skipped_ahead"
+  | "skipped_diverged"
+  | "no_remote_branch"
+  | "no_local_branch"
+  | "failed";
 
 export interface DefaultBranchRefreshResult {
   defaultBranch: string | null;
