@@ -13,6 +13,11 @@ import { AttentionPreviewContext } from "../rows/ThreadRowAttentionPreview.js";
 import { ProjectThreadTree } from "./ProjectRow.js";
 import { TopLevelSidebarSection } from "./TopLevelSidebarSection.js";
 import { useAttentionPreviews } from "./useAttentionPreviews.js";
+import {
+  SIDEBAR_SECTION_STACK_CLASS,
+  SIDEBAR_SECTION_STACK_GAP_CLASS,
+} from "./SidebarSectionOrderList.js";
+import { cn } from "@/lib/utils";
 
 interface AttentionSidebarSectionsProps {
   groups: AttentionThreadGroups;
@@ -94,7 +99,12 @@ export const AttentionSidebarSections = memo(function AttentionSidebarSections({
   const previews = useAttentionPreviews(groups.needsYou);
   if (groups.attentionThreadIds.size === 0) return null;
   return (
-    <>
+    <div
+      className={cn(
+        SIDEBAR_SECTION_STACK_CLASS,
+        SIDEBAR_SECTION_STACK_GAP_CLASS,
+      )}
+    >
       <AttentionPreviewContext.Provider value={previews}>
         <AttentionSection
           {...props}
@@ -107,6 +117,6 @@ export const AttentionSidebarSections = memo(function AttentionSidebarSections({
         sectionId="working"
         threads={groups.working}
       />
-    </>
+    </div>
   );
 });
