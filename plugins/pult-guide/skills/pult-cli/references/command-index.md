@@ -59,6 +59,9 @@ This index lists every command path that the core CLI registers, including alias
 - `pult project show`
 - `pult project update`
 - `pult project delete`
+- `pult project settings`
+- `pult project settings set`
+- `pult project pull`
 
 ## prompt-history
 

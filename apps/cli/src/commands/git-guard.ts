@@ -1,0 +1,214 @@
+import { spawn, spawnSync } from "node:child_process";
+import path from "node:path";
+import type { Command } from "commander";
+import {
+  classifyGitInvocation,
+  gitGuardDecisionSchema,
+  gitGuardTargetsDefaultBranch,
+  type GitGuardDecision,
+  type GitGuardInvocation,
+  type GitGuardRequest,
+} from "@pult/domain";
+import { createCliPultSdk } from "../client.js";
+
+export const GIT_PLUGIN_ID = "pult--git";
+const GUARD_REQUEST_TIMEOUT_MS = 31 * 60 * 1000;
+const FALLBACK_DEFAULT_BRANCHES = ["main", "master"];
+
+export interface GitGuardDeps {
+  argv: string[];
+  cwd: string;
+  env: NodeJS.ProcessEnv;
+  decide(request: GitGuardRequest): Promise<GitGuardDecision>;
+  runGit(args: string[], cwd: string): Promise<number>;
+  readGit(args: string[], cwd: string): string | null;
+  stderr(message: string): void;
+}
+
+function stripRemote(ref: string | null): string | null {
+  if (ref === null) return null;
+  const slash = ref.indexOf("/");
+  return slash === -1 ? ref : ref.slice(slash + 1);
+}
+
+function readDefaultBranch(deps: GitGuardDeps, cwd: string): string | null {
+  const originHead = deps.readGit(
+    ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"],
+    cwd,
+  );
+  if (originHead !== null) return stripRemote(originHead);
+  for (const candidate of FALLBACK_DEFAULT_BRANCHES) {
+    for (const ref of [
+      `refs/remotes/origin/${candidate}`,
+      `refs/heads/${candidate}`,
+    ]) {
+      if (deps.readGit(["rev-parse", "--verify", "--quiet", ref], cwd) !== null)
+        return candidate;
+    }
+  }
+  return null;
+}
+
+function uniqueBranchName(
+  deps: GitGuardDeps,
+  cwd: string,
+  base: string,
+): string {
+  for (let suffix = 1; suffix < 100; suffix += 1) {
+    const candidate = suffix === 1 ? base : `${base}-${suffix}`;
+    const exists = deps.readGit(
+      ["rev-parse", "--verify", "--quiet", `refs/heads/${candidate}`],
+      cwd,
+    );
+    if (exists === null) return candidate;
+  }
+  return `${base}-${Date.now()}`;
+}
+
+function quoteArg(arg: string): string {
+  return /^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replaceAll("'", "'\\''")}'`;
+}
+
+function workingDirectory(base: string, invocation: GitGuardInvocation) {
+  return invocation.workingDirectories.reduce(
+    (current, next) => path.resolve(current, next),
+    base,
+  );
+}
+
+export async function runGitGuard(deps: GitGuardDeps): Promise<number> {
+  const passthrough = () => deps.runGit(deps.argv, deps.cwd);
+  const threadId = deps.env.PULT_THREAD_ID;
+  const invocation = classifyGitInvocation(deps.argv);
+  if (invocation === null || !threadId) return passthrough();
+
+  const cwd = workingDirectory(deps.cwd, invocation);
+  const currentBranch = deps.readGit(
+    ["symbolic-ref", "--quiet", "--short", "HEAD"],
+    cwd,
+  );
+  const defaultBranch = readDefaultBranch(deps, cwd);
+  const upstreamBranch =
+    invocation.kind === "push"
+      ? stripRemote(
+          deps.readGit(
+            ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"],
+            cwd,
+          ),
+        )
+      : null;
+  if (
+    defaultBranch === null ||
+    !gitGuardTargetsDefaultBranch(invocation, {
+      currentBranch,
+      upstreamBranch,
+      defaultBranch,
+    })
+  ) {
+    return passthrough();
+  }
+
+  const subject =
+    invocation.commitMessage ??
+    (invocation.kind === "push"
+      ? deps.readGit(["log", "-1", "--format=%s"], cwd)
+      : null);
+  let decision: GitGuardDecision;
+  try {
+    decision = await deps.decide({
+      threadId,
+      operation: invocation.kind,
+      command: ["git", ...deps.argv].map(quoteArg).join(" ").slice(0, 4096),
+      cwd,
+      currentBranch,
+      defaultBranch,
+      subject: subject === null ? null : subject.slice(0, 4096),
+    });
+  } catch (error) {
+    deps.stderr(
+      `pult: the default-branch guard is unavailable (${error instanceof Error ? error.message : String(error)}); running git as requested.`,
+    );
+    return passthrough();
+  }
+
+  switch (decision.decision) {
+    case "allow":
+      return passthrough();
+    case "cancel":
+      deps.stderr(`pult: ${decision.reason}`);
+      return 1;
+    case "branch": {
+      const branchName = uniqueBranchName(deps, cwd, decision.branchName);
+      const switched = await deps.runGit(["switch", "-c", branchName], cwd);
+      if (switched !== 0) return switched;
+      deps.stderr(
+        `pult: created branch ${branchName}; ${defaultBranch} is untouched.`,
+      );
+      if (invocation.kind === "push") {
+        const remote = invocation.push?.remote ?? "origin";
+        return deps.runGit(["push", "-u", remote, branchName], cwd);
+      }
+      return passthrough();
+    }
+  }
+}
+
+function realGitPath(env: NodeJS.ProcessEnv): string {
+  return env.PULT_REAL_GIT && env.PULT_REAL_GIT.length > 0
+    ? env.PULT_REAL_GIT
+    : "git";
+}
+
+export function registerGitGuardCommand(
+  program: Command,
+  getUrl: () => string,
+): void {
+  program
+    .command("git-guard", { hidden: true })
+    .description(
+      "Run git through the default-branch commit guard (used by the git shim on agent PATH)",
+    )
+    .argument("[args...]", "git arguments")
+    .allowUnknownOption(true)
+    .helpOption(false)
+    .action(async (args: string[] = []) => {
+      const realGit = realGitPath(process.env);
+      const childEnv = { ...process.env, PULT_GIT_GUARD_ACTIVE: "1" };
+      const code = await runGitGuard({
+        argv: args,
+        cwd: process.cwd(),
+        env: process.env,
+        decide: async (request) => {
+          const sdk = createCliPultSdk(getUrl(), GUARD_REQUEST_TIMEOUT_MS);
+          return sdk.plugins.callRpc({
+            pluginId: GIT_PLUGIN_ID,
+            method: "commitGuard",
+            input: request,
+            outputSchema: gitGuardDecisionSchema,
+          });
+        },
+        runGit: (gitArgs, cwd) =>
+          new Promise((resolve) => {
+            const child = spawn(realGit, gitArgs, {
+              cwd,
+              env: childEnv,
+              stdio: "inherit",
+            });
+            child.on("error", () => resolve(127));
+            child.on("close", (status) => resolve(status ?? 1));
+          }),
+        readGit: (gitArgs, cwd) => {
+          const result = spawnSync(realGit, gitArgs, {
+            cwd,
+            env: childEnv,
+            encoding: "utf8",
+          });
+          if (result.status !== 0) return null;
+          const output = result.stdout.trim();
+          return output.length === 0 ? null : output;
+        },
+        stderr: (message) => process.stderr.write(`${message}\n`),
+      });
+      process.exitCode = code;
+    });
+}

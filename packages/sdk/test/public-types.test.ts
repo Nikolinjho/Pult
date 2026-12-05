@@ -342,6 +342,7 @@ type ExpectedProjectsKey =
   | "fileContent"
   | "files"
   | "get"
+  | "git"
   | "list"
   | "paths"
   | "promptHistory"
@@ -351,6 +352,12 @@ type ExpectedProjectsKey =
   | "update";
 
 type ExpectedProjectSourcesKey = "add" | "delete" | "update";
+type ExpectedProjectGitKey =
+  | "defaultBranchStatus"
+  | "defaultBranchStatuses"
+  | "pullDefaultBranch"
+  | "settings"
+  | "updateSettings";
 type ExpectedProjectAttachmentsKey = "copy" | "read" | "upload";
 
 type ExpectedProvidersKey = "catalog" | "list" | "models" | "setEnabled";
@@ -607,6 +614,9 @@ describe("SDK public type entrypoints", () => {
     expectTypeOf<
       keyof RootPultSdk["projects"]["sources"]
     >().toEqualTypeOf<ExpectedProjectSourcesKey>();
+    expectTypeOf<
+      keyof RootPultSdk["projects"]["git"]
+    >().toEqualTypeOf<ExpectedProjectGitKey>();
     expectTypeOf<
       keyof RootPultSdk["experimental_promptHistory"]
     >().toEqualTypeOf<ExpectedExperimentalPromptHistoryKey>();

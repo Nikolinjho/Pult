@@ -35,6 +35,40 @@ A project maps to a code repository. All threads belong to a project.
   pult project delete <id>                  Delete project and all threads
     --yes                                 Skip confirmation
 
+Git settings and the default branch:
+
+  pult project settings <id>                Show the project's git settings
+  pult project settings set <id> <key> <value>
+                                          Change one git setting
+  pult project pull <id>                    Fetch origin and fast-forward the
+                                          default branch in every checkout
+    --status                              Print the last result only
+
+  Settings (defaults in brackets):
+    defaultBranchCommits [ask]            What happens when an agent runs git
+                                          commit, merge or push against the
+                                          default branch: ask (card in the
+                                          thread), branch (always create a
+                                          branch first) or allow.
+    branchNamePattern [<type>/<slug>]     Name for that branch. <type> is the
+                                          Conventional Commits type of the
+                                          message (chore otherwise), <slug>
+                                          its description.
+    keepDefaultBranchFresh [true]         Fetch and fast-forward the default
+                                          branch in the background.
+    defaultBranchRefreshInterval [15m]    15m, 1h or before_worktree. Pult also
+                                          refreshes right before a new worktree.
+
+  The default branch is origin/HEAD, falling back to main or master. A pull
+  never touches a checkout whose default branch has local commits, has
+  diverged from origin, or is checked out with uncommitted changes or an
+  unfinished merge; the result reports why. A checkout on another branch only
+  has its default-branch ref moved, never its files.
+
+  The commit guard runs for agent shells on macOS and Linux: Pult puts a git
+  wrapper first on the agent's PATH. Commands on feature branches, help,
+  --dry-run and git run by absolute path pass through untouched.
+
 Global prompt history:
 
   pult prompt-history list [--cursor <cursor>] [--limit <number>]

@@ -3,6 +3,7 @@ export const RESERVED_PULT_CLI_COMMANDS: readonly string[] = [
   "diagnostics",
   "environment",
   "file",
+  "git-guard",
   "guide",
   "help",
   "machine",
