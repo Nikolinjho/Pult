@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildThreadHandoffCreateRequest,
+  buildThreadHandoffPromptDraft,
+  buildThreadHandoffRequest,
   buildThreadHandoffFollowUpDraft,
   stripLeadingThreadHandoffCommand,
   stripThreadHandoffPrefix,
@@ -10,7 +11,6 @@ import {
 } from "../src/prompt/thread-handoff-request.js";
 
 const SEED: ThreadHandoffCreateSeed = {
-  environmentId: "env_source",
   projectId: "proj_source",
   sourceThreadId: "thr_source",
   sourceThreadTitle: "Source thread",
@@ -156,9 +156,9 @@ describe("stripThreadHandoffPrefix", () => {
   });
 });
 
-describe("buildThreadHandoffCreateRequest", () => {
-  it("creates a thread on the selected provider from the draft as typed", () => {
-    const request = buildThreadHandoffCreateRequest({
+describe("buildThreadHandoffRequest", () => {
+  it("отправляет текст после ссылки на исходный поток как инструкции к брифу", () => {
+    const request = buildThreadHandoffRequest({
       draft: {
         text: "Continue from @thread:thr_source\n\nRefactor the tests",
         mentions: [SOURCE_MENTION],
@@ -169,82 +169,44 @@ describe("buildThreadHandoffCreateRequest", () => {
     });
 
     expect(request).toEqual({
-      environment: { type: "reuse", environmentId: "env_source" },
-      executionInputSources: {
-        providerId: "explicit",
-        model: "explicit",
-        reasoningLevel: "explicit",
-        serviceTier: "explicit",
-        permissionMode: "explicit",
-      },
-      input: [
-        {
-          type: "text",
-          text: "Continue from @thread:thr_source\n\nRefactor the tests",
-          mentions: [SOURCE_MENTION],
-        },
-      ],
-      model: "claude-opus-5",
-      permissionMode: "auto",
-      projectId: "proj_source",
+      sourceThreadId: "thr_source",
       providerId: "claude-code",
+      model: "claude-opus-5",
       reasoningLevel: "high",
+      permissionMode: "auto",
       serviceTier: "fast",
-      startedOnBehalfOf: null,
+      environment: { type: "source" },
+      input: [{ type: "text", text: "Refactor the tests", mentions: [] }],
     });
   });
 
-  it("falls back to the project default environment and drops unsupported service tiers", () => {
-    const request = buildThreadHandoffCreateRequest({
+  it("принимает пустые инструкции, когда в черновике только ссылка", () => {
+    const request = buildThreadHandoffRequest({
+      draft: buildThreadHandoffPromptDraft(SEED),
+      execution: EXECUTION,
+      seed: SEED,
+    });
+    expect(request?.input).toEqual([]);
+  });
+
+  it("сохраняет черновик без ссылки целиком и убирает неподдерживаемый уровень сервиса", () => {
+    const request = buildThreadHandoffRequest({
       draft: { text: "Keep going", mentions: [], attachments: [] },
       execution: { ...EXECUTION, supportsServiceTier: false },
-      seed: { ...SEED, environmentId: null },
+      seed: SEED,
       sendAt: 1_700_000_000_000,
     });
 
-    expect(request?.environment).toEqual({ type: "project-default" });
     expect(request).not.toHaveProperty("serviceTier");
-    expect(request?.executionInputSources).toEqual({
-      providerId: "explicit",
-      model: "explicit",
-      reasoningLevel: "explicit",
-      permissionMode: "explicit",
-    });
+    expect(request?.input).toEqual([
+      { type: "text", text: "Keep going", mentions: [] },
+    ]);
     expect(request?.sendAt).toBe(1_700_000_000_000);
   });
 
-  it("marks unchanged visible handoff execution as explicit", () => {
-    const request = buildThreadHandoffCreateRequest({
-      draft: { text: "Keep going", mentions: [], attachments: [] },
-      execution: {
-        ...EXECUTION,
-        providerId: "codex",
-        model: "gpt-5.6-sol",
-        serviceTier: "default",
-        permissionMode: "full",
-      },
-      seed: SEED,
-    });
-
-    expect(request?.executionInputSources).toEqual({
-      providerId: "explicit",
-      model: "explicit",
-      reasoningLevel: "explicit",
-      serviceTier: "explicit",
-      permissionMode: "explicit",
-    });
-  });
-
-  it("returns null without follow-up input or a resolved model", () => {
+  it("возвращает null, пока модель не выбрана", () => {
     expect(
-      buildThreadHandoffCreateRequest({
-        draft: { text: "   ", mentions: [], attachments: [] },
-        execution: EXECUTION,
-        seed: SEED,
-      }),
-    ).toBeNull();
-    expect(
-      buildThreadHandoffCreateRequest({
+      buildThreadHandoffRequest({
         draft: { text: "Keep going", mentions: [], attachments: [] },
         execution: { ...EXECUTION, model: "" },
         seed: SEED,

@@ -169,6 +169,10 @@ export function handoffThreadMutationOptions(queryClient: QueryClient) {
       sdk.threads.experimental_handoff({ ...request, origin: "app" }),
     onMutate: async () => beginCreateThreadTransaction({ queryClient }),
     onSuccess: (thread) => {
+      notifyComposerSubmitted({
+        kind: "new-thread",
+        projectId: thread.projectId,
+      });
       applyHandoffThreadResult({ queryClient, thread });
     },
   });

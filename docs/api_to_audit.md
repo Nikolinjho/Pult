@@ -1568,6 +1568,38 @@ Docs: `backend-sdk.md`, `pult guide thread-messaging`.
 2. **Result shape.** The call returns the updated thread; decide whether callers
    need the generating service or a preview that does not apply the title.
 
+## `pult.sdk.threads.experimental_handoff`
+
+`POST /threads/handoff` continues a thread in another agent. The server reads
+the source thread and writes a handoff brief: a link back
+(`@thread:<source>`), the first user task and the eight latest messages,
+questions found in the last agent reply, files with uncommitted changes in the
+source environment (read through the Git plugin, skipped when it is
+unavailable or slower than five seconds), and the last top-level command with
+the tail of its output. It then creates a thread on `providerId` whose first
+message is the brief followed by `input`, with `originKind: "handoff"` and
+`sourceThreadId`. `environment` is `{ type: "source" }` (reuse the source
+environment, or the project default when the source has none) or
+`{ type: "new-worktree", baseBranch? }` on the source environment's machine.
+`permissionMode` defaults to the source thread's. Archived, hidden or deleted
+sources are refused. The brief is deterministic: no AI text task fits a
+multi-paragraph summary yet. Core callers: the thread menu's Continue in another
+agent… dialog, the follow-up model picker's Hand off to new thread (the
+composer sends its typed follow-up as `input`), and `pult thread handoff`.
+
+Docs: `backend-sdk.md`, `pult guide threads`.
+
+**Audit before stabilizing.**
+
+1. **Summary.** Decide whether an AI service should summarize the
+   conversation when one is available, and how the brief marks which parts
+   are generated.
+2. **Brief size.** Message, question and output limits are fixed constants;
+   decide whether callers need to choose them or preview the brief.
+3. **Environment.** Only the source environment and a new worktree are
+   offered; decide whether any existing environment or a personal workspace
+   belongs here.
+
 ## `PluginSettingDescriptor.experimental_optionLabels`
 
 A `type: "select"` descriptor record from option value to display label,
@@ -4064,9 +4096,10 @@ Undo toast.
 
 Requires SDK 0.6.178.
 
-- **Surface:** `requestArchive(threadIds: readonly string[]): Promise<void>`
-  and `requestDelete(threadIds: readonly string[]): Promise<void>`, the
-  members of `ExperimentalThreadRequests`. Every callback context carries one
+- **Surface:** `requestArchive(threadIds: readonly string[]): Promise<void>`,
+  `requestDelete(threadIds: readonly string[]): Promise<void>` and
+  `requestHandoff(threadId: string): Promise<void>`, the members of
+  `ExperimentalThreadRequests`. Every callback context carries one
   as `ExperimentalPluginActionContext.threadRequests`, and
   `experimental_useThreadRequests()` returns one for components. The
   testing harness records hook calls in
@@ -4085,13 +4118,19 @@ Requires SDK 0.6.178.
   after Pult's error toast (an archive failure closes the dialog; a delete
   failure keeps it open, so the promise waits for the retry or Cancel). It
   never rejects inside the app.
+  `requestHandoff` opens the Continue in another agent dialog for one thread
+  (provider and model through Pult's provider picker, same environment or a
+  new worktree, optional instructions), creates the thread with
+  `threads.experimental_handoff` and opens it; it resolves when the dialog
+  closes.
 - **Core callers:** `ThreadActionsProvider` publishes the flows into
   `threadRequestsAtom` (`apps/app/src/lib/thread-requests.ts`);
   `usePluginActionContextBinder` binds every callback context's
   `threadRequests` to it and `useThreadRequests` binds the hook, so core and
   plugins share one path. Core's Archive and Delete thread actions
   (`core-thread-actions.ts`, `item` and `experimental_bulkItem`) call
-  `context.threadRequests.requestArchive` / `requestDelete`, which covers every thread
+  `context.threadRequests.requestArchive` / `requestDelete`, Continue in
+  another agent… calls `requestHandoff`, which covers every thread
   menu, the thread list's selection menu, row quick actions and the
   `thread.archive` keyboard command. The superseded
   `PluginSidebarThreadActions.archive` / `requestDelete` are aliases of the

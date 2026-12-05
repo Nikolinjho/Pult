@@ -392,6 +392,7 @@ describe.each(SURFACES)("thread actions on the $name", (surface) => {
       desktop: [
         "Open in split",
         "Copy link",
+        "Continue in another agent…",
         "---",
         "Pin",
         "Mark unread",
@@ -409,6 +410,7 @@ describe.each(SURFACES)("thread actions on the $name", (surface) => {
       ],
       compact: [
         "Copy link",
+        "Continue in another agent…",
         "New thread in environment",
         "---",
         "Pin",
@@ -523,6 +525,7 @@ describe.each(SURFACES)("thread actions on the $name", (surface) => {
       layout: null,
       desktop: [
         "Copy link",
+        "Continue in another agent…",
         "---",
         "Pin",
         "Mark unread",
@@ -540,6 +543,7 @@ describe.each(SURFACES)("thread actions on the $name", (surface) => {
       ],
       compact: [
         "Copy link",
+        "Continue in another agent…",
         "New thread in environment",
         "---",
         "Pin",
@@ -565,6 +569,7 @@ describe.each(SURFACES)("thread actions on the $name", (surface) => {
       desktop: [
         "Focus split",
         "Copy link",
+        "Continue in another agent…",
         "---",
         "Pin",
         "Mark unread",
@@ -582,6 +587,7 @@ describe.each(SURFACES)("thread actions on the $name", (surface) => {
       ],
       compact: [
         "Copy link",
+        "Continue in another agent…",
         "New thread in environment",
         "---",
         "Pin",
@@ -609,6 +615,7 @@ describe.each(SURFACES)("thread actions on the $name", (surface) => {
       layout: twoPaneLayout("pane_target"),
       desktop: [
         "Copy link",
+        "Continue in another agent…",
         "---",
         "Pin",
         "Mark unread",
@@ -626,6 +633,7 @@ describe.each(SURFACES)("thread actions on the $name", (surface) => {
       ],
       compact: [
         "Copy link",
+        "Continue in another agent…",
         "New thread in environment",
         "---",
         "Pin",
@@ -727,6 +735,16 @@ describe.each(SURFACES)("thread actions on the $name", (surface) => {
       expect(sdkThreads.experimental_regenerateTitle).toHaveBeenCalledWith({
         threadId: baseThread.id,
       }),
+    );
+
+    await surface.open();
+    fireEvent.click(
+      await screen.findByRole("menuitem", {
+        name: "Continue in another agent…",
+      }),
+    );
+    await waitFor(() =>
+      expect(threadRequests.requestHandoff).toHaveBeenCalledWith(baseThread.id),
     );
 
     await surface.open();
@@ -985,6 +1003,7 @@ describe("thread action registrations", () => {
     ).toEqual([
       "pult--core/split",
       "pult--core/copyLink",
+      "pult--core/handoff",
       "pult--core/newThreadInEnvironment",
       "pult--core/pin",
       "pult--core/read",
