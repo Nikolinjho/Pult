@@ -99,7 +99,61 @@ describe("tailscale settings section", () => {
       "https://login.tailscale.com/a/example",
     );
     expect(slot.rpcCalls.map((call) => call.method)).toContain("connect");
-    expect(slot.getByText(/Sign in again after quitting Pult/u)).toBeTruthy();
+    expect(slot.getByText(/reconnects by itself after Pult restarts/u)).toBeTruthy();
+  });
+
+  it("включает публичный доступ и показывает публичный QR-код с подсказкой о входе", async () => {
+    const funnelOn: TailscaleStatus = {
+      ...served("pult"),
+      funnel: {
+        state: "on",
+        url: "https://mini.tail1234.ts.net",
+        port: 443,
+        message: null,
+        checkedAt: 1_700_000_000_000,
+      },
+    };
+    let current: TailscaleStatus = served("pult");
+    const slot = renderSlot(
+      app.settingsSections.find(
+        (section) => section.experimental_page === "mobile",
+      )!,
+      {},
+      {
+        openUrl: () => true,
+        rpc: {
+          status: () => current,
+          qr: () => null,
+          funnelOn: () => {
+            current = funnelOn;
+            return funnelOn;
+          },
+        },
+      },
+    );
+    await slot.findByText(/Public access \(Funnel\) · Off/u);
+    fireEvent.click(slot.getByRole("button", { name: "Turn on" }));
+    await slot.findByText(/Public, sign-in required/u);
+    expect(slot.rpcCalls.map((call) => call.method)).toContain("funnelOn");
+    expect(
+      await slot.findByText(/sign in, then allow it on this machine/u),
+    ).toBeTruthy();
+    expect(slot.getByRole("button", { name: "Turn off" })).toBeTruthy();
+  });
+
+  it("не даёт включить Funnel, пока Tailscale не готов", async () => {
+    const slot = renderSlot(
+      app.settingsSections[0]!,
+      {},
+      {
+        openUrl: () => true,
+        rpc: {
+          status: () => status({ state: "logged-out" }),
+        },
+      },
+    );
+    const button = await slot.findByRole("button", { name: "Turn on" });
+    expect(button.hasAttribute("disabled")).toBe(true);
   });
 
   it("блокирует повторное подключение до завершения запроса", async () => {
