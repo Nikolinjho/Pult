@@ -80,6 +80,8 @@ export const settingDescriptions = {
     "Comma-separated stages shown collapsed in the pipeline and left out of watch failures, unless only they failed.",
   "Collapse merge requests older than":
     "Merge requests with no activity for longer go into Older at the end of each application. 0 turns it off.",
+  "Confirm runs in stages":
+    "Comma-separated stages whose manual jobs ask for confirmation, naming the environment and branch, before they run.",
 } satisfies Record<string, string>;
 
 export function settingDescription(label: string): string {

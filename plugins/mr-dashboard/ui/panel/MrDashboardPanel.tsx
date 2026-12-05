@@ -22,6 +22,7 @@ import {
   useMrDashboardMutation,
   useNeedsMe,
   useSettingsView,
+  useViewedProgress,
   useWatchStates,
 } from "../queries";
 import { DiscussionView } from "./DiscussionView";
@@ -36,6 +37,7 @@ import { ApplicationFilter, ListViewOptions } from "./ListToolbar";
 import { PaneResizeHandle } from "./PaneResizeHandle";
 import { useListView, usePaneWidth } from "./usePanelPreferences";
 import { JobLogView } from "./JobLogView";
+import { ReviewView } from "./ReviewView";
 import { MergeRequestDetail } from "./MergeRequestDetail";
 import { MergeRequestList } from "./MergeRequestList";
 import { usePanelNavigate } from "./parts";
@@ -159,6 +161,17 @@ export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
         fallback={selected}
         application={applicationById(selected?.applicationId ?? null)}
         display={settings.data?.display ?? null}
+        now={now}
+        onNavigate={navigateTo}
+      />
+    );
+  if (route.view === "review")
+    return (
+      <ReviewView
+        mergeRequestKey={route.key}
+        tab={route.tab}
+        mergeRequest={selected}
+        application={applicationById(selected?.applicationId ?? null)}
         now={now}
         onNavigate={navigateTo}
       />
@@ -335,6 +348,7 @@ function ListBody({
     [applications],
   );
   const watchStates = useWatchStates(keys);
+  const viewed = useViewedProgress(keys);
   if (dashboard === undefined)
     return error !== null ? (
       <p className="p-4 text-xs text-destructive-text" role="alert">
@@ -375,6 +389,7 @@ function ListBody({
       applications={applicationMap}
       selectedKey={selectedKey}
       watchStates={watchStates}
+      viewed={viewed}
       now={now}
       collapsed={collapsed}
       onSelect={onSelect}

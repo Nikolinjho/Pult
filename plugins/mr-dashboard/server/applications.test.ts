@@ -137,7 +137,11 @@ describe("определение приложений", () => {
 
   it("заполняет настройки по умолчанию при повреждённом сохранённом значении", () => {
     const config = parseConfig({
-      display: { refreshIntervalMinutes: 7, openComments: "nowhere" },
+      display: {
+        refreshIntervalMinutes: 7,
+        openComments: "nowhere",
+        confirmStages: "deploy",
+      },
       sources: "bad",
     });
     expect(config.display).toEqual({
@@ -146,6 +150,7 @@ describe("определение приложений", () => {
       refreshIntervalMinutes: 2,
       hiddenStages: ["deploy", "verify"],
       collapseOlderThanDays: 30,
+      confirmStages: ["deploy", "production", "release"],
     });
     expect(config.sources).toEqual([]);
   });

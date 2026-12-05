@@ -514,6 +514,11 @@ export const BUNDLED_PLUGIN_SETTING_ROWS: Readonly<
       label: "Collapse merge requests older than",
       keywords: ["older", "stale", "days", "inactive", "archive"],
     },
+    {
+      key: "confirmStages",
+      label: "Confirm runs in stages",
+      keywords: ["deploy", "production", "release", "manual job", "run"],
+    },
   ],
 };
 

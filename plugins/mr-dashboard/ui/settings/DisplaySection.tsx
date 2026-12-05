@@ -189,6 +189,28 @@ export function DisplaySection() {
           />
           <span className="text-xs text-muted-foreground">days</span>
         </SettingRow>
+        <SettingRow
+          anchor={DISPLAY_SETTING_COPY.confirmStages.label}
+          label={DISPLAY_SETTING_COPY.confirmStages.label}
+          description={DISPLAY_SETTING_COPY.confirmStages.description}
+        >
+          <CommitInput
+            key={formatStageList(display.confirmStages)}
+            label={DISPLAY_SETTING_COPY.confirmStages.label}
+            initial={formatStageList(display.confirmStages)}
+            placeholder="deploy, production, release"
+            className="w-44"
+            onCommit={(text) => {
+              const stages = parseStageList(text);
+              if (
+                formatStageList(stages) !==
+                formatStageList(display.confirmStages)
+              )
+                save({ ...display, confirmStages: stages });
+              return formatStageList(stages);
+            }}
+          />
+        </SettingRow>
       </SettingsCard>
       <InlineError message={error} />
     </div>
