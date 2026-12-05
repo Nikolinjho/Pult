@@ -13,11 +13,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   ActivityEntry,
   Application,
+  ChangedFile,
   Dashboard,
   DiscussionDiff,
+  GuideState,
   JobTrace,
+  MergeRequestChanges,
   MergeRequestDetail,
   MergeRequestThreadLink,
+  ReviewGuide,
   WatchState,
 } from "../../contract";
 import { mergeRequestFixture } from "../row/fixtures";
@@ -28,6 +32,7 @@ const host = vi.hoisted(() => ({
   queryInputs: [] as { method: string; input: unknown }[],
   keyed: {} as Record<string, Record<string, unknown>>,
   mutations: {} as Record<string, ReturnType<typeof vi.fn>>,
+  mutationResults: {} as Record<string, unknown>,
   navigate: {
     toPluginPanel: vi.fn(),
     toThread: vi.fn(),
@@ -78,7 +83,7 @@ vi.mock("@pult/plugin-sdk/app", () => ({
     };
   },
   experimental_useRpcMutation: ({ method }: { method: string }) => {
-    host.mutations[method] ??= vi.fn(async () => ({}));
+    host.mutations[method] ??= vi.fn(async () => host.mutationResults[method] ?? {});
     return { mutate: host.mutations[method], isPending: false };
   },
   useBbNavigate: () => host.navigate,
@@ -122,9 +127,25 @@ vi.mock("@pult/plugin-sdk/app", () => ({
     experimental_lineComments?: {
       anchors: { id: string; line: number }[];
       render: (anchor: { id: string; line: number }) => ReactNode;
+      onRequest: (request: unknown) => void;
     };
   }) => (
     <div data-testid="diff" data-patch={patch}>
+      {comments !== undefined ? (
+        <button
+          type="button"
+          onClick={() =>
+            comments.onRequest({
+              side: "new",
+              startLine: 12,
+              endLine: 12,
+              lines: [{ prefix: "+", text: "  const delay = 200" }],
+            })
+          }
+        >
+          Comment on line 12
+        </button>
+      ) : null}
       {comments?.anchors.map((anchor) => (
         <div key={anchor.id} data-testid="anchor" data-line={anchor.line}>
           {comments.render(anchor)}
@@ -253,6 +274,7 @@ function detailOf(mergeRequest: typeof PAYMENT): MergeRequestDetail {
         durationSeconds: 72,
         webUrl: "https://gitlab.example.com/jobs/7001",
         allowFailure: false,
+        environment: null,
       },
       {
         id: 7002,
@@ -262,6 +284,7 @@ function detailOf(mergeRequest: typeof PAYMENT): MergeRequestDetail {
         durationSeconds: 220,
         webUrl: "https://gitlab.example.com/jobs/7002",
         allowFailure: false,
+        environment: null,
       },
     ],
     approvals: {
@@ -339,6 +362,7 @@ beforeEach(() => {
         refreshIntervalMinutes: 2,
         hiddenStages: ["deploy", "verify"],
         collapseOlderThanDays: 30,
+        confirmStages: ["deploy", "production", "release"],
       },
     }),
     mergeRequest: (input) => {
@@ -374,6 +398,7 @@ beforeEach(() => {
     },
   };
   host.mutations = {};
+  host.mutationResults = {};
   host.queryInputs = [];
   host.preference = [];
   host.paneWidths = {};
@@ -1270,5 +1295,353 @@ describe("панель MR dashboard: активность", () => {
     host.queries.activity = () => ({ entries: [], complete: true });
     render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
     expect(screen.getByText("No activity yet")).toBeTruthy();
+  });
+});
+
+function changedFile(overrides: Partial<ChangedFile> & { path: string }): ChangedFile {
+  return {
+    oldPath: overrides.path,
+    status: "modified",
+    additions: 1,
+    deletions: 1,
+    patch: "@@ -1 +1 @@\n-a\n+b\n",
+    tooLarge: false,
+    fingerprint: `fp-${overrides.path}`,
+    viewed: false,
+    changedSinceViewed: false,
+    ...overrides,
+  };
+}
+
+const GUIDE: ReviewGuide = {
+  headSha: "aaa11122",
+  generatedAt: "2026-12-01T11:50:00.000Z",
+  generatedBy: "Claude Code",
+  steps: [
+    {
+      title: "Start with the backoff helper",
+      why: "The retry uses it.",
+      files: [
+        {
+          path: "src/payment/backoff.ts",
+          oldPath: "src/payment/backoff.ts",
+          hunks: [{ header: "@@ -0,0 +1,3 @@", patch: "@@ -0,0 +1,3 @@\n+x\n" }],
+        },
+      ],
+    },
+    {
+      title: "Then the retry",
+      why: "It calls the helper.",
+      files: [
+        {
+          path: "src/payment/retry.ts",
+          oldPath: "src/payment/retry.ts",
+          hunks: [
+            { header: "@@ -10,3 +10,4 @@", patch: "@@ -10,3 +10,4 @@\n+y\n" },
+            { header: "@@ -40,2 +41,2 @@", patch: "@@ -40,2 +41,2 @@\n+z\n" },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+describe("изменения MR и отметки Viewed", () => {
+  let changes: MergeRequestChanges;
+  beforeEach(() => {
+    changes = {
+      headSha: "aaa111",
+      complete: true,
+      progress: { viewed: 1, total: 3 },
+      files: [
+        changedFile({ path: "src/payment/retry.ts", viewed: true }),
+        changedFile({
+          path: "src/payment/backoff.ts",
+          status: "added",
+          changedSinceViewed: true,
+        }),
+        changedFile({ path: "assets/big.json", tooLarge: true, patch: "" }),
+      ],
+    };
+    host.queries.changes = () => changes;
+  });
+
+  it("просмотренный файл свёрнут, изменённый после просмотра помечен, отметка уходит на сервер", () => {
+    render(<MrDashboardPanel subPath={`review/changes/${PAYMENT.key}`} />);
+    expect(screen.getByLabelText("1 of 3 files viewed")).toBeTruthy();
+    const retry = screen.getByRole("region", { name: "src/payment/retry.ts" });
+    expect(within(retry).queryByTestId("diff")).toBeNull();
+    const backoff = screen.getByRole("region", {
+      name: "src/payment/backoff.ts",
+    });
+    expect(within(backoff).getByText("Changed since viewed")).toBeTruthy();
+    expect(within(backoff).getByTestId("diff")).toBeTruthy();
+    expect(
+      within(screen.getByRole("region", { name: "assets/big.json" })).getByText(
+        /too large to show here/,
+      ),
+    ).toBeTruthy();
+    fireEvent.click(within(backoff).getByRole("checkbox"));
+    expect(host.mutations.setViewed).toHaveBeenCalledWith({
+      key: PAYMENT.key,
+      paths: ["src/payment/backoff.ts"],
+      viewed: true,
+    });
+    expect(within(backoff).queryByTestId("diff")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Mark all viewed" }));
+    expect(host.mutations.setViewed).toHaveBeenLastCalledWith({
+      key: PAYMENT.key,
+      paths: ["src/payment/backoff.ts", "assets/big.json"],
+      viewed: true,
+    });
+    fireEvent.click(
+      within(retry).getByRole("button", { name: "Expand src/payment/retry.ts" }),
+    );
+    expect(within(retry).getByTestId("diff")).toBeTruthy();
+  });
+
+  it("строка MR и шапка деталей показывают прогресс просмотра", () => {
+    host.keyed.viewedProgress = {
+      [PAYMENT.key]: { viewed: 2, total: 5 },
+      [SEARCH.key]: null,
+    };
+    render(<MrDashboardPanel subPath={`mr/${encodeURIComponent(PAYMENT.key)}`} />);
+    expect(screen.getAllByText("2/5 viewed")).toHaveLength(1);
+    expect(screen.getAllByLabelText("2 of 5 files viewed")).toHaveLength(2);
+    expect(screen.getByText("2 of 5 files viewed")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Changes" }));
+    expect(lastSubPath()).toBe(`review/changes/${PAYMENT.key}`);
+    fireEvent.click(screen.getByRole("button", { name: "Guide" }));
+    expect(lastSubPath()).toBe(`review/guide/${PAYMENT.key}`);
+  });
+});
+
+describe("путеводитель по MR", () => {
+  let guide: GuideState;
+  beforeEach(() => {
+    guide = { state: "ready", headSha: "aaa11122", guide: GUIDE, stale: false };
+    host.queries.guide = () => guide;
+  });
+
+  it("без путеводителя предлагает сгенерировать его", () => {
+    guide = { state: "none", headSha: "aaa111" };
+    render(<MrDashboardPanel subPath={`review/guide/${PAYMENT.key}`} />);
+    fireEvent.click(screen.getByRole("button", { name: "Generate guide" }));
+    expect(host.mutations.generateGuide).toHaveBeenCalledWith({
+      key: PAYMENT.key,
+      regenerate: false,
+    });
+  });
+
+  it("листает шаги, показывает ханки шага и помечает устаревший путеводитель", () => {
+    guide = { state: "ready", headSha: "bbb222", guide: GUIDE, stale: true };
+    render(<MrDashboardPanel subPath={`review/guide/${PAYMENT.key}`} />);
+    expect(screen.getByText(/Generated by Claude Code for commit/)).toBeTruthy();
+    expect(screen.getByText(/New commits since this guide/)).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "1. Start with the backoff helper" }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next step ›" }));
+    expect(
+      screen.getByRole("heading", { name: "2. Then the retry" }),
+    ).toBeTruthy();
+    expect(screen.getByTestId("diff").getAttribute("data-patch")).toBe(
+      "@@ -10,3 +10,4 @@\n+y\n@@ -40,2 +41,2 @@\n+z\n",
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: "Regenerate" })[0]!);
+    expect(host.mutations.generateGuide).toHaveBeenCalledWith({
+      key: PAYMENT.key,
+      regenerate: true,
+    });
+  });
+
+  it("комментарий к строке уходит в GitLab, вопрос — агенту треда", async () => {
+    host.mutationResults.askAgent = {
+      threadId: "thr_payment",
+      started: false,
+      sent: true,
+    };
+    render(<MrDashboardPanel subPath={`review/guide/${PAYMENT.key}`} />);
+    fireEvent.click(screen.getByRole("button", { name: "Comment on line 12" }));
+    const box = screen.getByRole("textbox", { name: "Comment" });
+    fireEvent.change(box, { target: { value: "Why 100?" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Comment" }));
+    });
+    expect(host.mutations.commentOnLine).toHaveBeenCalledWith({
+      key: PAYMENT.key,
+      path: "src/payment/backoff.ts",
+      oldPath: "src/payment/backoff.ts",
+      side: "new",
+      line: 12,
+      body: "Why 100?",
+    });
+    expect(host.toasts).toContain("Comment posted to GitLab");
+    fireEvent.click(screen.getByRole("button", { name: "Comment on line 12" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Comment" }), {
+      target: { value: "Is it capped?" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Ask agent" }));
+    });
+    expect(host.mutations.askAgent).toHaveBeenCalledWith({
+      key: PAYMENT.key,
+      threadId: "thr_payment",
+      request: {
+        kind: "line",
+        path: "src/payment/backoff.ts",
+        side: "new",
+        line: 12,
+        excerpt: "+  const delay = 200",
+        question: "Is it capped?",
+      },
+    });
+  });
+
+  it("слишком большой дифф и ошибка объясняются текстом", () => {
+    guide = {
+      state: "too_large",
+      headSha: "aaa111",
+      chars: 200_000,
+      limit: 150_000,
+      previous: null,
+    };
+    const { unmount } = render(
+      <MrDashboardPanel subPath={`review/guide/${PAYMENT.key}`} />,
+    );
+    expect(
+      screen.getByText(/This diff is too large for a guide: 200,000 characters/),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Read it in Changes" }));
+    expect(lastSubPath()).toBe(`review/changes/${PAYMENT.key}`);
+    unmount();
+    guide = {
+      state: "failed",
+      headSha: "aaa111",
+      message: "The agent's answer had no JSON guide.",
+      previous: GUIDE,
+    };
+    render(<MrDashboardPanel subPath={`review/guide/${PAYMENT.key}`} />);
+    expect(
+      screen.getByText(/The guide failed: The agent's answer had no JSON guide./),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "1. Start with the backoff helper" }),
+    ).toBeTruthy();
+  });
+});
+
+describe("запуск джоб из пайплайна", () => {
+  beforeEach(() => {
+    host.queries.mergeRequest = () => {
+      const detail = detailOf(PAYMENT);
+      return {
+        ...detail,
+        jobs: [
+          ...detail.jobs,
+          {
+            id: 7010,
+            name: "deploy:review",
+            stage: "deploy",
+            status: "manual",
+            durationSeconds: null,
+            webUrl: "https://gitlab.example.com/jobs/7010",
+            allowFailure: false,
+            environment: null,
+          },
+          {
+            id: 7012,
+            name: "e2e",
+            stage: "test",
+            status: "running",
+            durationSeconds: null,
+            webUrl: "https://gitlab.example.com/jobs/7012",
+            allowFailure: false,
+            environment: null,
+          },
+        ],
+      } satisfies MergeRequestDetail;
+    };
+    host.queries.settings = () => ({
+      sources: [],
+      applications: [STOREFRONT, API],
+      display: {
+        showOnThreadRows: true,
+        openComments: "pult-diff",
+        refreshIntervalMinutes: 2,
+        hiddenStages: [],
+        collapseOlderThanDays: 30,
+        confirmStages: ["deploy", "production", "release"],
+      },
+    });
+  });
+
+  it("ручная deploy-джоба просит подтверждение с окружением и веткой и передаёт переменные", async () => {
+    host.mutationResults.playJob = {
+      job: { ...detailOf(PAYMENT).jobs[0]!, name: "deploy:review" },
+    };
+    render(<MrDashboardPanel subPath={`mr/${encodeURIComponent(PAYMENT.key)}`} />);
+    fireEvent.click(screen.getByRole("button", { name: "Run deploy:review" }));
+    const card = screen.getByRole("form", { name: "Run deploy:review" });
+    expect(card.textContent).toContain(
+      `This deploys ${PAYMENT.sourceBranch} to the review environment.`,
+    );
+    fireEvent.click(within(card).getByRole("button", { name: "Add variable" }));
+    fireEvent.change(within(card).getByRole("textbox", { name: "Variable name" }), {
+      target: { value: "1BAD" },
+    });
+    expect(within(card).getByRole("alert").textContent).toContain(
+      "1BAD is not a variable name",
+    );
+    fireEvent.change(within(card).getByRole("textbox", { name: "Variable name" }), {
+      target: { value: "REVIEW_APP" },
+    });
+    fireEvent.change(
+      within(card).getByRole("textbox", { name: "Variable value" }),
+      { target: { value: "payment" } },
+    );
+    await act(async () => {
+      fireEvent.click(
+        within(card).getByRole("button", { name: "Deploy to review" }),
+      );
+    });
+    expect(host.mutations.playJob).toHaveBeenCalledWith({
+      key: PAYMENT.key,
+      jobId: 7010,
+      variables: [{ key: "REVIEW_APP", value: "payment" }],
+      confirm: true,
+    });
+    expect(screen.queryByRole("form", { name: "Run deploy:review" })).toBeNull();
+  });
+
+  it("бегущую джобу можно отменить, а пайплайн — перезапустить и отменить", async () => {
+    host.mutationResults.pipelineAction = {
+      pipeline: { id: 901, status: "running", webUrl: PAYMENT.webUrl },
+    };
+    render(<MrDashboardPanel subPath={`mr/${encodeURIComponent(PAYMENT.key)}`} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Cancel e2e" }));
+    });
+    expect(host.mutations.cancelJob).toHaveBeenCalledWith({
+      key: PAYMENT.key,
+      jobId: 7012,
+    });
+    expect(screen.queryByRole("button", { name: "Run build" })).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Retry failed" }));
+    });
+    expect(host.mutations.pipelineAction).toHaveBeenCalledWith({
+      key: PAYMENT.key,
+      action: "retry",
+    });
+    expect(host.toasts).toContain("Retrying failed jobs: #901");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Run pipeline" }));
+    });
+    expect(host.mutations.pipelineAction).toHaveBeenLastCalledWith({
+      key: PAYMENT.key,
+      action: "run",
+    });
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
   });
 });

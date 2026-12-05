@@ -1556,8 +1556,10 @@ settings on Settings → MR dashboard and in `pult mr`, not in
   `--refresh 2|5|15` minutes (default 2), `--hidden-stages "<a, b>"`
   (pipeline stages folded away in the panel, `pult mr jobs` and watch
   messages; default `deploy, verify`) and `--collapse-older <days>` (merge
-  requests idle longer fold into Older; default 30, 0 turns it off). Running
-  pipelines refresh every 30 seconds.
+  requests idle longer fold into Older; default 30, 0 turns it off) and
+  `--confirm-stages "<a, b>"` (stages whose manual jobs ask for confirmation,
+  naming the environment and branch, before they run; default
+  `deploy, production, release`). Running pipelines refresh every 30 seconds.
 
 ### Ask User Question plugin
 

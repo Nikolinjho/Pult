@@ -1,4 +1,5 @@
 import type {
+  AgentRequest,
   MergeRequest,
   MergeRequestDiscussion,
   MergeRequestJob,
@@ -131,5 +132,25 @@ export function jobPrompt(
     checkoutLine(mergeRequest),
     "",
     "Find the cause and fix it in this checkout. Summarize what you changed.",
+  ].join("\n");
+}
+
+export function linePrompt(
+  mergeRequest: MergeRequest,
+  request: Extract<AgentRequest, { kind: "line" }>,
+): string {
+  const ref = mergeRequestRef(mergeRequest);
+  const where = `\`${request.path}:${request.line}\`${request.side === "old" ? " (a removed line)" : ""}`;
+  const excerpt = request.excerpt.trim();
+  return [
+    `Question about ${where} in merge request ${ref}: ${mergeRequest.title}`,
+    mergeRequest.webUrl,
+    "",
+    quote(request.question.trim()),
+    ...(excerpt.length === 0 ? [] : ["", "Lines:", fence(excerpt)]),
+    "",
+    checkoutLine(mergeRequest),
+    "",
+    "Answer the question. If it points at a problem, fix it in this checkout and summarize what you changed. Do not post to the merge request unless asked.",
   ].join("\n");
 }

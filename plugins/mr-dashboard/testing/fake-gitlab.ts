@@ -23,6 +23,23 @@ export interface FakeJob {
   status: string;
   duration: number | null;
   allowFailure?: boolean;
+  environment?: string;
+  variables?: { key: string; value: string }[];
+}
+
+export interface FakeDiff {
+  oldPath: string;
+  newPath: string;
+  diff: string;
+  newFile?: boolean;
+  deletedFile?: boolean;
+  renamedFile?: boolean;
+  tooLarge?: boolean;
+}
+
+export interface FakeLineDiscussion {
+  body: string;
+  position: Record<string, unknown>;
 }
 
 export interface FakeNote {
@@ -59,6 +76,8 @@ export interface FakeMergeRequest {
   approvalsRequired: number;
   approvedBy: string[];
   discussions: FakeDiscussion[];
+  headSha: string;
+  diffs: FakeDiff[];
 }
 
 export interface FakeUpload {
@@ -75,6 +94,10 @@ export interface FakeGitlabState {
   calls: { method: string; path: string; query: Record<string, string> }[];
   delayMs: number;
   nextNoteId: number;
+  nextPipelineId: number;
+  diffsEndpoint: "diffs" | "changes";
+  forbidden: string[];
+  lineDiscussions: FakeLineDiscussion[];
 }
 
 export interface FakeGitlab {
@@ -103,6 +126,8 @@ export function fakeMergeRequest(
     approvalsRequired: 0,
     approvedBy: [],
     discussions: [],
+    headSha: `head${overrides.iid}`,
+    diffs: [],
     ...overrides,
   };
 }
@@ -144,6 +169,10 @@ export async function startFakeGitlab(
     calls: [],
     delayMs: 0,
     nextNoteId: 9000,
+    nextPipelineId: 5000,
+    diffsEndpoint: "diffs",
+    forbidden: [],
+    lineDiscussions: [],
     ...initial,
   };
   let base = "";
@@ -218,6 +247,29 @@ export async function startFakeGitlab(
       duration: job.duration,
       allow_failure: job.allowFailure ?? false,
       web_url: `${base}/${projectPath}/-/jobs/${job.id}`,
+      environment:
+        job.environment === undefined ? null : { name: job.environment },
+    };
+  }
+
+  function diffShape(diff: FakeDiff) {
+    return {
+      old_path: diff.oldPath,
+      new_path: diff.newPath,
+      diff: diff.tooLarge === true ? "" : diff.diff,
+      new_file: diff.newFile ?? false,
+      deleted_file: diff.deletedFile ?? false,
+      renamed_file: diff.renamedFile ?? false,
+      too_large: diff.tooLarge ?? false,
+      collapsed: diff.tooLarge ?? false,
+    };
+  }
+
+  function pipelineShape(id: number, status: string, projectPath: string) {
+    return {
+      id,
+      status,
+      web_url: `${base}/${projectPath}/-/pipelines/${id}`,
     };
   }
 
@@ -250,6 +302,13 @@ export async function startFakeGitlab(
         return;
       }
       const path = url.pathname.replace(/^\/api\/v4/, "");
+      if (
+        request.method !== "GET" &&
+        state.forbidden.some((prefix) => path.includes(prefix))
+      ) {
+        send(response, 403, { message: "403 Forbidden - Protected environment" });
+        return;
+      }
       if (path === "/user") {
         send(response, 200, {
           id: viewer.id,
@@ -322,6 +381,12 @@ export async function startFakeGitlab(
         if (tail === "") {
           send(response, 200, {
             ...listShape(mr),
+            sha: mr.headSha,
+            diff_refs: {
+              base_sha: `base${mr.iid}`,
+              start_sha: `start${mr.iid}`,
+              head_sha: mr.headSha,
+            },
             head_pipeline:
               mr.pipeline === null
                 ? null
@@ -348,6 +413,41 @@ export async function startFakeGitlab(
           if (!mr.approvedBy.includes(viewer.username))
             mr.approvedBy.push(viewer.username);
           send(response, 201, { id: 1 });
+          return;
+        }
+        if (tail === "/diffs" && state.diffsEndpoint === "diffs") {
+          paginate(response, mr.diffs.map(diffShape), query);
+          return;
+        }
+        if (tail === "/changes" && state.diffsEndpoint === "changes") {
+          send(response, 200, { changes: mr.diffs.map(diffShape) });
+          return;
+        }
+        if (tail === "/pipelines" && request.method === "POST") {
+          const id = state.nextPipelineId++;
+          mr.pipeline = { id, status: "created" };
+          state.jobs[id] = [];
+          send(response, 201, pipelineShape(id, "created", projectPath));
+          return;
+        }
+        if (tail === "/discussions" && request.method === "POST") {
+          const body = await readBody(request);
+          const position = body.position as Record<string, unknown>;
+          if (
+            position.head_sha !== mr.headSha ||
+            position.base_sha !== `base${mr.iid}`
+          ) {
+            send(response, 400, {
+              message: { line_code: ["must be a valid line code"] },
+            });
+            return;
+          }
+          const id = state.nextNoteId++;
+          state.lineDiscussions.push({ body: String(body.body), position });
+          send(response, 201, {
+            id: `line-${id}`,
+            notes: [{ id, body: body.body }],
+          });
           return;
         }
         if (tail === "/discussions") {
@@ -409,6 +509,28 @@ export async function startFakeGitlab(
         send(response, 404, { message: "404 Not Found" });
         return;
       }
+      const pipelineMatch = rest.match(/^\/pipelines\/(\d+)\/(retry|cancel)$/);
+      if (pipelineMatch !== null && request.method === "POST") {
+        const id = Number(pipelineMatch[1]);
+        const jobs = state.jobs[id] ?? [];
+        for (const job of jobs) {
+          if (
+            pipelineMatch[2] === "retry" &&
+            (job.status === "failed" || job.status === "canceled")
+          )
+            job.status = "pending";
+          if (
+            pipelineMatch[2] === "cancel" &&
+            ["running", "pending", "created"].includes(job.status)
+          )
+            job.status = "canceled";
+        }
+        const status = pipelineMatch[2] === "retry" ? "running" : "canceled";
+        for (const mr of state.mergeRequests)
+          if (mr.pipeline?.id === id) mr.pipeline.status = status;
+        send(response, 201, pipelineShape(id, status, projectPath));
+        return;
+      }
       const jobsMatch = rest.match(/^\/pipelines\/(\d+)\/jobs$/);
       if (jobsMatch !== null) {
         paginate(
@@ -420,7 +542,9 @@ export async function startFakeGitlab(
         );
         return;
       }
-      const jobMatch = rest.match(/^\/jobs\/(\d+)(\/trace|\/retry)?$/);
+      const jobMatch = rest.match(
+        /^\/jobs\/(\d+)(\/trace|\/retry|\/play|\/cancel)?$/,
+      );
       if (jobMatch !== null) {
         const found = allJobs().find(
           (entry) => entry.job.id === Number(jobMatch[1]),
@@ -443,6 +567,25 @@ export async function startFakeGitlab(
           };
           state.jobs[found.pipelineId]!.push(retried);
           send(response, 201, jobShape(retried, projectPath));
+          return;
+        }
+        if (jobMatch[2] === "/play") {
+          if (found.job.status !== "manual") {
+            send(response, 400, { message: "400 Unplayable Job" });
+            return;
+          }
+          const body = await readBody(request);
+          const variables = body.job_variables_attributes;
+          found.job.status = "pending";
+          found.job.variables = Array.isArray(variables)
+            ? (variables as { key: string; value: string }[])
+            : [];
+          send(response, 200, jobShape(found.job, projectPath));
+          return;
+        }
+        if (jobMatch[2] === "/cancel") {
+          found.job.status = "canceled";
+          send(response, 201, jobShape(found.job, projectPath));
           return;
         }
         send(response, 200, jobShape(found.job, projectPath));

@@ -22,6 +22,8 @@ describe("маршруты панели", () => {
       { view: "discussion", key: KEY, discussionId: "a1b2c3" },
       { view: "discussion", key: KEY, discussionId: FIRST_DISCUSSION },
       { view: "job", key: KEY, jobId: 7002 },
+      { view: "review", key: KEY, tab: "guide" },
+      { view: "review", key: KEY, tab: "changes" },
     ] as const)
       expect(parsePanelRoute(panelSubPath(route))).toEqual(route);
   });
@@ -34,6 +36,7 @@ describe("маршруты панели", () => {
       "job/0/src_a:shop/web!1",
       "discussion/x/src_a:shop/web!0",
       "unknown/1/2",
+      "review/history/src_a:shop/web!1",
       "mr/%E0%A4%A",
     ])
       expect(parsePanelRoute(subPath)).toEqual({ view: "list", key: null });

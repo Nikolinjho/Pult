@@ -15,6 +15,7 @@ import {
   ACTIVITY_ENTRIES_MAX,
   COLLAPSE_OLDER_THAN_DAYS_MAX,
   REFRESH_INTERVAL_MINUTES,
+  confirmStagesSchema,
   hiddenStagesSchema,
   relationFilterSchema,
   sortSchema,
@@ -41,6 +42,10 @@ import {
 } from "../merge-request-view.js";
 import type { AgentLinks } from "./agent-links.js";
 import { createCliActions } from "./cli-actions.js";
+import {
+  createReviewCli,
+  type ReviewCliDependencies,
+} from "./cli-review.js";
 import { findApplication, resolveMergeRequestRef } from "./refs.js";
 import type { MrDashboardService } from "./service.js";
 
@@ -282,6 +287,7 @@ function onOff(value: string | undefined, current: boolean): boolean {
 export function createMrCli(
   service: MrDashboardService,
   agentLinks: AgentLinks,
+  review: ReviewCliDependencies,
 ): PluginCliRegistration {
   async function resolveKey(
     raw: string,
@@ -312,7 +318,7 @@ export function createMrCli(
     return matches[0]!;
   }
 
-  const actions = createCliActions({
+  const helpers = {
     service,
     agentLinks,
     resolveKey,
@@ -323,7 +329,9 @@ export function createMrCli(
     appOption: APP_OPTION,
     sourceOption: SOURCE_OPTION,
     jsonOption: JSON_OPTION,
-  });
+  };
+  const actions = createCliActions(helpers);
+  const reviewActions = createReviewCli(helpers, review);
 
   return defineCli({
     name: "mr",
@@ -332,6 +340,7 @@ export function createMrCli(
       "Applications are the GitLab projects of your merge requests, Pult projects whose remote is on a configured source, and added project paths. Data comes from the local cache; `pult mr sync` refreshes it.",
     commands: {
       ...actions,
+      ...reviewActions,
       list: cliCommand({
         summary: "List cached merge requests",
         description: `Prints at most ${CLI_LIST_MAX_ROWS} rows. Merge requests of applications hidden in Settings are left out. --recent leaves out merge requests older than the "Collapse merge requests older than" display setting, which the dashboard folds into Older.`,
@@ -954,6 +963,11 @@ export function createMrCli(
             description:
               'Comma-separated pipeline stages shown collapsed in the pipeline and left out of watch failures, case-insensitive; "" hides none',
           },
+          "confirm-stages": {
+            type: "string",
+            description:
+              'Comma-separated pipeline stages whose manual jobs ask for confirmation before they run, case-insensitive; "" asks for none',
+          },
           "collapse-older": {
             type: "string",
             description: `Fold merge requests with no activity for more than this many days into Older, 0 to ${COLLAPSE_OLDER_THAN_DAYS_MAX}; 0 turns it off`,
@@ -968,12 +982,19 @@ export function createMrCli(
               input.options["open-comments"] !== undefined ||
               input.options.refresh !== undefined ||
               input.options["hidden-stages"] !== undefined ||
+              input.options["confirm-stages"] !== undefined ||
               input.options["collapse-older"] !== undefined;
             const hiddenStages =
               input.options["hidden-stages"] === undefined
                 ? current.hiddenStages
                 : hiddenStagesSchema.parse(
                     parseStageList(input.options["hidden-stages"]),
+                  );
+            const confirmStages =
+              input.options["confirm-stages"] === undefined
+                ? current.confirmStages
+                : confirmStagesSchema.parse(
+                    parseStageList(input.options["confirm-stages"]),
                   );
             const collapseOlder = input.options["collapse-older"];
             if (
@@ -1010,6 +1031,7 @@ export function createMrCli(
                     collapseOlder === undefined
                       ? current.collapseOlderThanDays
                       : Number(collapseOlder),
+                  confirmStages,
                 })
               : current;
             if (input.options.json) return json({ display });
@@ -1020,6 +1042,7 @@ export function createMrCli(
                 `Refresh interval: ${display.refreshIntervalMinutes} minutes`,
                 `Hidden pipeline stages: ${display.hiddenStages.length === 0 ? "none" : formatStageList(display.hiddenStages)}`,
                 `Collapse merge requests older than: ${display.collapseOlderThanDays === 0 ? "off" : `${display.collapseOlderThanDays} days`}`,
+                `Confirm runs in stages: ${display.confirmStages.length === 0 ? "none" : formatStageList(display.confirmStages)}`,
               ].join("\n"),
             );
           });
