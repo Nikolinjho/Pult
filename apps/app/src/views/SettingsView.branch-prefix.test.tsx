@@ -48,10 +48,10 @@ function renderSection(overrides?: {
       onOpenLinksInAppBrowserChange={vi.fn()}
       onReplaySetupGuide={vi.fn()}
       onRewriteLocalhostLinksChange={vi.fn()}
-      onSteerActiveThreadOnEnterChange={vi.fn()}
+      onFollowUpBehaviorChange={vi.fn()}
       openLinksInAppBrowser={false}
       rewriteLocalhostLinks={false}
-      steerActiveThreadOnEnter={false}
+      followUpBehavior="queue"
     />,
   );
 }

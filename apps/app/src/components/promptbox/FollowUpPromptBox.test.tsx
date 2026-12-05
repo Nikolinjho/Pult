@@ -126,9 +126,16 @@ vi.mock("@/components/promptbox/ComposerBox", async () => {
       };
       submission?: {
         onModifierSubmit?: () => void;
+        onInterruptSubmit?: () => void;
         swapSubmitActions?: boolean;
+        interruptOnEnter?: boolean;
         showModifierSubmitAction?: boolean;
         title?: string;
+        followUpBehavior?: {
+          value: string;
+          defaultValue: string;
+          set: (value: "queue" | "steer" | "interrupt") => void;
+        } | null;
       };
       suppressPluginComposerCustomizations?: boolean;
       onCollapse?: () => void;
@@ -180,7 +187,11 @@ vi.mock("@/components/promptbox/ComposerBox", async () => {
             <button
               type="button"
               onClick={(event) => {
-                if (submission?.swapSubmitActions) {
+                if (submission?.interruptOnEnter) {
+                  void Promise.resolve(submission.onInterruptSubmit?.()).catch(
+                    () => {},
+                  );
+                } else if (submission?.swapSubmitActions) {
                   submission.onModifierSubmit?.();
                 } else {
                   onSubmit();
@@ -201,13 +212,30 @@ vi.mock("@/components/promptbox/ComposerBox", async () => {
               title={submission?.title}
               data-show-modifier-action={submission?.showModifierSubmitAction}
               onClick={
-                submission?.swapSubmitActions
+                submission?.swapSubmitActions || submission?.interruptOnEnter
                   ? onSubmit
                   : submission?.onModifierSubmit
               }
             >
               Modifier submit
             </button>
+            {submission?.followUpBehavior ? (
+              <div
+                data-testid="follow-up-behavior"
+                data-value={submission.followUpBehavior.value}
+                data-default-value={submission.followUpBehavior.defaultValue}
+              >
+                {(["queue", "steer", "interrupt"] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => submission.followUpBehavior?.set(value)}
+                  >
+                    {`Choose ${value}`}
+                  </button>
+                ))}
+              </div>
+            ) : null}
             {onCollapse ? (
               <button type="button" onClick={onCollapse}>
                 Collapse prompt box
@@ -289,7 +317,7 @@ function createFollowUpPromptBoxProps(
       compactPromptPlaceholder: "Ask a follow-up",
       promptPlaceholder: "Ask for a follow-up",
       canModifierSubmit: true,
-      steerActiveThreadOnEnter: false,
+      followUpBehavior: "queue",
       submitMode,
       threadRuntimeDisplayStatus:
         submitMode.kind === "queue" ? "active" : "idle",
@@ -836,17 +864,17 @@ describe("FollowUpPromptBox", () => {
 
   it.each([
     {
-      setting: false,
+      setting: "queue",
       primaryAction: "queue",
       modifierAction: "steer",
     },
     {
-      setting: true,
+      setting: "steer",
       primaryAction: "steer",
       modifierAction: "queue",
     },
   ] as const)(
-    "routes Enter/click to $primaryAction and Command+Enter to $modifierAction when steer-on-Enter is $setting",
+    "routes Enter/click to $primaryAction and Command+Enter to $modifierAction when the follow-up behavior is $setting",
     ({ setting, primaryAction, modifierAction }) => {
       const props = createFollowUpPromptBoxProps({
         kind: "queue",
@@ -855,7 +883,7 @@ describe("FollowUpPromptBox", () => {
       if (!props.composer) {
         throw new Error("Expected follow-up composer props");
       }
-      props.composer.steerActiveThreadOnEnter = setting;
+      props.composer.followUpBehavior = setting;
       render(<FollowUpPromptBox {...props} />);
 
       fireEvent.click(screen.getByText("Submit"));
@@ -884,6 +912,94 @@ describe("FollowUpPromptBox", () => {
     },
   );
 
+  it("при настройке Interrupt Enter прерывает ход, а Command+Enter ставит сообщение в очередь", () => {
+    const props = createFollowUpPromptBoxProps({
+      kind: "queue",
+      onStop: vi.fn(),
+    });
+    if (!props.composer) {
+      throw new Error("Expected follow-up composer props");
+    }
+    const onInterruptSubmit = vi.fn();
+    props.composer.followUpBehavior = "interrupt";
+    props.composer.onInterruptSubmit = onInterruptSubmit;
+    render(<FollowUpPromptBox {...props} />);
+
+    fireEvent.click(screen.getByText("Submit"));
+    expect(onInterruptSubmit).toHaveBeenCalledOnce();
+    expect(props.composer.onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText("Modifier submit"));
+    expect(props.composer.onSubmit).toHaveBeenCalledOnce();
+    expect(props.composer.onModifierSubmit).not.toHaveBeenCalled();
+  });
+
+  it("переключатель меняет действие только для текущего сообщения и после отправки возвращается к настройке", async () => {
+    const props = createFollowUpPromptBoxProps({
+      kind: "queue",
+      onStop: vi.fn(),
+    });
+    if (!props.composer) {
+      throw new Error("Expected follow-up composer props");
+    }
+    const onInterruptSubmit = vi.fn();
+    props.composer.onInterruptSubmit = onInterruptSubmit;
+    render(<FollowUpPromptBox {...props} />);
+
+    const behavior = screen.getByTestId("follow-up-behavior");
+    expect(behavior.getAttribute("data-value")).toBe("queue");
+    expect(behavior.getAttribute("data-default-value")).toBe("queue");
+
+    fireEvent.click(screen.getByText("Choose interrupt"));
+    expect(
+      screen.getByTestId("follow-up-behavior").getAttribute("data-value"),
+    ).toBe("interrupt");
+
+    fireEvent.click(screen.getByText("Submit"));
+    expect(onInterruptSubmit).toHaveBeenCalledOnce();
+    expect(props.composer.onSubmit).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(
+        screen.getByTestId("follow-up-behavior").getAttribute("data-value"),
+      ).toBe("queue");
+    });
+
+    fireEvent.click(screen.getByText("Submit"));
+    expect(props.composer.onSubmit).toHaveBeenCalledOnce();
+    expect(onInterruptSubmit).toHaveBeenCalledOnce();
+  });
+
+  it("сохраняет выбор, если отправка с прерыванием не удалась", async () => {
+    const props = createFollowUpPromptBoxProps({
+      kind: "queue",
+      onStop: vi.fn(),
+    });
+    if (!props.composer) {
+      throw new Error("Expected follow-up composer props");
+    }
+    const onInterruptSubmit = vi.fn().mockRejectedValue(new Error("offline"));
+    props.composer.onInterruptSubmit = onInterruptSubmit;
+    render(<FollowUpPromptBox {...props} />);
+
+    fireEvent.click(screen.getByText("Choose interrupt"));
+    fireEvent.click(screen.getByText("Submit"));
+    await waitFor(() => expect(onInterruptSubmit).toHaveBeenCalledOnce());
+    expect(
+      screen.getByTestId("follow-up-behavior").getAttribute("data-value"),
+    ).toBe("interrupt");
+  });
+
+  it("не показывает переключатель, когда агент свободен", () => {
+    const props = createFollowUpPromptBoxProps({ kind: "ready" });
+    if (!props.composer) {
+      throw new Error("Expected follow-up composer props");
+    }
+    props.composer.onInterruptSubmit = vi.fn();
+    render(<FollowUpPromptBox {...props} />);
+
+    expect(screen.queryByTestId("follow-up-behavior")).toBeNull();
+  });
+
   it("keeps save shortcuts without offering an alternate send action in a ready editor", () => {
     const props = createFollowUpPromptBoxProps({ kind: "ready" });
     render(<FollowUpPromptBox {...props} />);
@@ -894,13 +1010,20 @@ describe("FollowUpPromptBox", () => {
   });
 
   it.each([
-    { setting: false, title: "Queue follow-up (Enter), Ctrl + Enter to steer" },
     {
-      setting: true,
+      setting: "queue",
+      title: "Queue follow-up (Enter), Ctrl + Enter to steer",
+    },
+    {
+      setting: "steer",
       title: "Steer current run (Enter), Ctrl + Enter to queue",
     },
-  ])(
-    "shows the platform modifier shortcut in the submit title when steer-on-Enter is $setting",
+    {
+      setting: "interrupt",
+      title: "Interrupt and send (Enter), Ctrl + Enter to queue",
+    },
+  ] as const)(
+    "shows the platform modifier shortcut in the submit title when the follow-up behavior is $setting",
     ({ setting, title }) => {
       const platformMock = vi
         .spyOn(navigator, "platform", "get")
@@ -913,7 +1036,8 @@ describe("FollowUpPromptBox", () => {
         if (!props.composer) {
           throw new Error("Expected follow-up composer props");
         }
-        props.composer.steerActiveThreadOnEnter = setting;
+        props.composer.followUpBehavior = setting;
+        props.composer.onInterruptSubmit = vi.fn();
         render(<FollowUpPromptBox {...props} />);
 
         expect(screen.getByText("Modifier submit").getAttribute("title")).toBe(

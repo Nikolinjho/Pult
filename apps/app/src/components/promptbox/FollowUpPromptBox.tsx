@@ -21,10 +21,15 @@ import {
   type RefObject,
 } from "react";
 import type {
+  FollowUpBehavior,
   ThreadRuntimeDisplayStatus,
   ThreadTimelineActivePromptMode,
 } from "@pult/domain";
-import type { ComposerView, PluginComposerScope } from "@pult/plugin-sdk";
+import type {
+  ComposerView,
+  ExperimentalComposerFollowUpBehavior,
+  PluginComposerScope,
+} from "@pult/plugin-sdk";
 import type { ComposerSubmitExtras } from "@pult/plugin-sdk/internal/composer-handle";
 import type { ComposerTextEffectSource } from "@/lib/composer-text-effects";
 import { modifierSubmitShortcutLabel } from "./modifier-submit-shortcut";
@@ -143,6 +148,7 @@ export interface FollowUpComposerProps {
   draft: ComposerDraftStore;
   onModifierSubmit: (extras?: ComposerSubmitExtras) => void | Promise<void>;
   onSubmit: (extras?: ComposerSubmitExtras) => void | Promise<void>;
+  onInterruptSubmit?: (extras?: ComposerSubmitExtras) => void | Promise<void>;
   onEscape?: () => void;
   submitLabel?: string;
   submitIcon?: IconName;
@@ -150,7 +156,7 @@ export interface FollowUpComposerProps {
   compactPromptPlaceholder: string;
   promptPlaceholder: string;
   canModifierSubmit: boolean;
-  steerActiveThreadOnEnter: boolean;
+  followUpBehavior: FollowUpBehavior | null;
   submitMode: FollowUpSubmitMode;
   threadRuntimeDisplayStatus: ThreadRuntimeDisplayStatus;
 }
@@ -198,6 +204,16 @@ type FollowUpPromptBoxWithComposerProps = Omit<
 > & {
   composer: FollowUpComposerProps;
 };
+
+function afterSubmission(
+  submit: (extras?: ComposerSubmitExtras) => void | Promise<void>,
+  onSubmitted: () => void,
+): (extras?: ComposerSubmitExtras) => Promise<void> {
+  return async (extras) => {
+    await submit(extras);
+    onSubmitted();
+  };
+}
 
 function FollowUpPromptBoxStackOnly({
   stack,
@@ -290,20 +306,76 @@ function FollowUpPromptBoxWithComposer({
     promptBoxRef.current?.focusEnd();
     return promptBoxRef.current !== null;
   }, []);
-  const steerOnPrimarySubmit =
-    submitMode.kind === "queue" && composer.steerActiveThreadOnEnter;
-  const onModifierSubmit = composer.canModifierSubmit
-    ? composer.onModifierSubmit
-    : undefined;
+  const isBusy = submitMode.kind === "queue";
+  const [followUpBehaviorOverride, setFollowUpBehaviorOverride] = useState<{
+    key: string | number;
+    value: FollowUpBehavior;
+  } | null>(null);
+  const defaultFollowUpBehavior = composer.followUpBehavior;
+  const followUpBehavior =
+    followUpBehaviorOverride?.key === collapseResetKey
+      ? followUpBehaviorOverride.value
+      : (defaultFollowUpBehavior ?? "queue");
+  const clearFollowUpBehaviorOverride = useCallback(
+    () => setFollowUpBehaviorOverride(null),
+    [],
+  );
+  const followUpBehaviorSwitch =
+    useMemo<ExperimentalComposerFollowUpBehavior | null>(
+      () =>
+        isBusy && defaultFollowUpBehavior !== null
+          ? {
+              value: followUpBehavior,
+              defaultValue: defaultFollowUpBehavior,
+              set: (value) =>
+                setFollowUpBehaviorOverride({ key: collapseResetKey, value }),
+            }
+          : null,
+      [collapseResetKey, defaultFollowUpBehavior, followUpBehavior, isBusy],
+    );
+  const steerOnPrimarySubmit = isBusy && followUpBehavior === "steer";
+  const onInterruptSubmit = useMemo(
+    () =>
+      composer.onInterruptSubmit === undefined
+        ? undefined
+        : afterSubmission(
+            composer.onInterruptSubmit,
+            clearFollowUpBehaviorOverride,
+          ),
+    [clearFollowUpBehaviorOverride, composer.onInterruptSubmit],
+  );
+  const interruptOnPrimarySubmit =
+    isBusy &&
+    followUpBehavior === "interrupt" &&
+    onInterruptSubmit !== undefined;
+  const onDraftSubmit = useMemo(
+    () => afterSubmission(composer.onSubmit, clearFollowUpBehaviorOverride),
+    [clearFollowUpBehaviorOverride, composer.onSubmit],
+  );
+  const onModifierSubmit = useMemo(
+    () =>
+      composer.canModifierSubmit
+        ? afterSubmission(
+            composer.onModifierSubmit,
+            clearFollowUpBehaviorOverride,
+          )
+        : undefined,
+    [
+      clearFollowUpBehaviorOverride,
+      composer.canModifierSubmit,
+      composer.onModifierSubmit,
+    ],
+  );
   const voice = usePromptVoice(
     promptBoxRef,
     voiceDraft
       ? {
           ...voiceDraft,
-          submit:
-            steerOnPrimarySubmit && onModifierSubmit
+          submit: interruptOnPrimarySubmit
+            ? onInterruptSubmit
+            : steerOnPrimarySubmit && onModifierSubmit
               ? onModifierSubmit
-              : composer.onSubmit,
+              : onDraftSubmit,
         }
       : (pluginComposerHost ?? undefined),
     composerScope ? composerScopeIdentity(composerScope) : null,
@@ -722,7 +794,7 @@ function FollowUpPromptBoxWithComposer({
         voice={voice}
         minHeight={elasticTextareaMinHeight}
         draft={composer.draft}
-        onSubmit={composer.onSubmit}
+        onSubmit={onDraftSubmit}
         onEscape={composer.onEscape}
         textEffects={textEffects}
         onComposerLayoutChange={setComposerLayout}
@@ -748,9 +820,12 @@ function FollowUpPromptBoxWithComposer({
                 ? "Unavailable"
                 : undefined,
           onModifierSubmit,
+          onInterruptSubmit: isBusy ? onInterruptSubmit : undefined,
           queuesDraft: submitMode.kind === "queue",
           swapSubmitActions: steerOnPrimarySubmit,
+          interruptOnEnter: interruptOnPrimarySubmit,
           showModifierSubmitAction: submitMode.kind === "queue",
+          followUpBehavior: followUpBehaviorSwitch,
           title: composer.isFollowUpSubmitting
             ? "Submitting..."
             : canSubmit && compactBeforeSend?.compactFirst
@@ -760,11 +835,13 @@ function FollowUpPromptBoxWithComposer({
                 : isStopping
                   ? "Queue for after the stop (Enter)"
                   : canQueueFollowUp
-                    ? steerOnPrimarySubmit
-                      ? isSteeringWhenReady
-                        ? `Steer when ready (Enter)${modifierSubmitHint("queue")}`
-                        : `Steer current run (Enter)${modifierSubmitHint("queue")}`
-                      : `Queue follow-up (Enter)${modifierSubmitHint("steer")}`
+                    ? interruptOnPrimarySubmit
+                      ? `Interrupt and send (Enter)${modifierSubmitHint("queue")}`
+                      : steerOnPrimarySubmit
+                        ? isSteeringWhenReady
+                          ? `Steer when ready (Enter)${modifierSubmitHint("queue")}`
+                          : `Steer current run (Enter)${modifierSubmitHint("queue")}`
+                        : `Queue follow-up (Enter)${modifierSubmitHint("steer")}`
                     : isLoadingExecutionOptions
                       ? "Loading models..."
                       : isUnavailable

@@ -97,10 +97,14 @@ General. Machine-related keys (`machineServerUrl`, `defaultMachineAccess`,
 - `showDiagnosticEvents` (default false) shows provider environment resolution
   and unhandled provider events in the timeline. Warnings, errors, and model
   fallback stay visible either way.
-- `steerActiveThreadOnEnter` (default true for a new install; an earlier
-  install with saved settings or work keeps false): when on, Enter steers a
-  running thread and Command+Enter queues a follow-up; when off, those are
-  reversed. Shift+Enter inserts a newline.
+- `followUpBehavior` (`queue`, `steer` or `interrupt`; default `steer` for a
+  new install, while an earlier install keeps the choice it had, `queue` when
+  it never chose): what Enter does while the agent is working. `steer` adds the
+  message to the running turn and Command+Enter queues it; `queue` swaps
+  those; `interrupt` stops the running turn and sends the message as the next
+  one, and Command+Enter queues it. The switch next to Send changes it for one
+  message. Shift+Enter inserts a newline. Example:
+  `pult settings general followUpBehavior interrupt`.
 - Git changes above the composer, the Commit button (off by default) and the
   pull request above the composer are plugin settings:
   `pult plugin config pult--git set showGitChanges false`,

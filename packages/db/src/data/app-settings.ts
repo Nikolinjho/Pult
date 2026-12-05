@@ -41,9 +41,11 @@ const DISABLED_PROVIDER_IDS_KEY = "disabledProviderIds";
 const LEGACY_DIAGNOSTIC_EVENTS_KEY = "showUnhandledProviderEvents";
 const LEGACY_SUMMARIZE_SHELL_COMMANDS_KEY = "summarizeShellCommands";
 const TOOL_TIMELINE_DETAIL_KEY = "toolTimelineDetail";
+const LEGACY_STEER_ON_ENTER_KEY = "steerActiveThreadOnEnter";
 const LEGACY_SETTING_KEYS = [
   LEGACY_DIAGNOSTIC_EVENTS_KEY,
   LEGACY_SUMMARIZE_SHELL_COMMANDS_KEY,
+  LEGACY_STEER_ON_ENTER_KEY,
 ];
 const APP_UPDATE_SEND_HOLD_KEY = "appUpdateSendHold";
 const SKIPPED_APP_UPDATE_KEY = "skippedAppUpdate";
@@ -124,6 +126,15 @@ function parseAppSettingsRows(rows: readonly StoredSettingRow[]): AppSettings {
         defaultAppSettings.toolTimelineDetail,
         stored,
       );
+    }
+  }
+  const legacySteerOnEnter = rows.find(
+    (row) => row.key === LEGACY_STEER_ON_ENTER_KEY,
+  );
+  if (legacySteerOnEnter) {
+    const stored = parseStoredValue(legacySteerOnEnter.value);
+    if (typeof stored === "boolean") {
+      values.followUpBehavior = stored ? "steer" : "queue";
     }
   }
 

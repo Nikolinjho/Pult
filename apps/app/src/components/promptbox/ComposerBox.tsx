@@ -20,6 +20,7 @@ import type {
   ExperimentalComposerContributions,
   ExperimentalComposerEditor,
   ExperimentalComposerEditorVoice,
+  ExperimentalComposerFollowUpBehavior,
   ExperimentalComposerAttachments,
   ExperimentalComposerHistory,
   ExperimentalComposerInput,
@@ -177,9 +178,12 @@ export interface PromptBoxSubmissionConfig extends Omit<
   "enter" | "modifier" | "showModifierInMenu"
 > {
   onModifierSubmit?: (extras?: ComposerSubmitExtras) => void | Promise<void>;
+  onInterruptSubmit?: (extras?: ComposerSubmitExtras) => void | Promise<void>;
   queuesDraft?: boolean;
   swapSubmitActions?: boolean;
+  interruptOnEnter?: boolean;
   showModifierSubmitAction?: boolean;
+  followUpBehavior?: ExperimentalComposerFollowUpBehavior | null;
 }
 
 export type ComposerBoxProps = Omit<
@@ -220,9 +224,12 @@ function composerSubmission(
 ): ExperimentalComposerSubmission {
   const {
     onModifierSubmit,
+    onInterruptSubmit,
     queuesDraft = false,
     swapSubmitActions = false,
+    interruptOnEnter = false,
     showModifierSubmitAction = false,
+    followUpBehavior = null,
     ...state
   } = submission ?? {};
   const runReported =
@@ -231,7 +238,8 @@ function composerSubmission(
       void Promise.resolve(handler()).catch(ignoreReportedSubmitError);
     };
   const draft = {
-    kind: queuesDraft || swapSubmitActions ? "queue" : "send",
+    kind:
+      queuesDraft || swapSubmitActions || interruptOnEnter ? "queue" : "send",
     requiresInput: true,
     run: runReported(() => onSubmit()),
   } as const;
@@ -243,10 +251,23 @@ function composerSubmission(
           requiresInput: false,
           run: runReported(() => onModifierSubmit()),
         } as const);
+  const interrupt =
+    onInterruptSubmit === undefined
+      ? null
+      : ({
+          kind: "interrupt",
+          requiresInput: true,
+          run: runReported(() => onInterruptSubmit()),
+        } as const);
   const [enter, modifier] =
-    swapSubmitActions && steer !== null ? [steer, draft] : [draft, steer];
+    interruptOnEnter && interrupt !== null
+      ? [interrupt, draft]
+      : swapSubmitActions && steer !== null
+        ? [steer, draft]
+        : [draft, steer];
   return {
     ...state,
+    experimental_followUpBehavior: followUpBehavior,
     enter: { ...enter, shortcut: ENTER_SHORTCUT },
     modifier:
       modifier === null
@@ -260,6 +281,31 @@ function composerSubmission(
           },
     showModifierInMenu: showModifierSubmitAction,
   };
+}
+
+function composerSubmitHandlerForMode(
+  mode: ComposerEditorSubmission["mode"],
+  submission: PromptBoxSubmissionConfig | undefined,
+  onSubmit: ComposerBoxProps["onSubmit"],
+): ComposerBoxProps["onSubmit"] | undefined {
+  const onModifierSubmit = submission?.onModifierSubmit;
+  const onInterruptSubmit = submission?.onInterruptSubmit;
+  switch (mode) {
+    case "queue-if-active":
+      return onSubmit;
+    case "steer-if-active":
+      return onModifierSubmit ?? onSubmit;
+    case "interrupt":
+      return onInterruptSubmit;
+    case "enter":
+      if (submission?.interruptOnEnter === true && onInterruptSubmit) {
+        return onInterruptSubmit;
+      }
+      if (submission?.swapSubmitActions === true && onModifierSubmit) {
+        return onModifierSubmit;
+      }
+      return onSubmit;
+  }
 }
 
 interface RetiredComposerRendererMembers {
@@ -461,12 +507,7 @@ function useComposerRendererHostApi({
       ) {
         throw new Error("Type a message first.");
       }
-      const onModifierSubmit = submission?.onModifierSubmit;
-      const runsSteer =
-        mode === "steer-if-active"
-          ? onModifierSubmit !== undefined
-          : mode === "enter" && submission?.swapSubmitActions === true;
-      const run = runsSteer ? onModifierSubmit : onSubmit;
+      const run = composerSubmitHandlerForMode(mode, submission, onSubmit);
       const voiceActive =
         voice?.state === "recording" || voice?.state === "transcribing";
       if (

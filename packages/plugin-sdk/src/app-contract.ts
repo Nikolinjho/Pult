@@ -2958,9 +2958,10 @@ export interface ExperimentalComposerRegistration {
 export interface ExperimentalComposerAction {
   /**
    * `"send"` sends the draft, `"queue"` queues it behind the running turn,
-   * `"steer"` adds it to the running turn.
+   * `"steer"` adds it to the running turn, `"interrupt"` stops the running
+   * turn and sends the draft as the next one.
    */
-  kind: "send" | "queue" | "steer";
+  kind: "send" | "queue" | "steer" | "interrupt";
   /**
    * The action needs a non-empty draft. A steer does not: with an empty
    * draft it steers the next queued message.
@@ -2992,6 +2993,32 @@ export interface ExperimentalComposerSubmission {
   modifier: ExperimentalComposerAction | null;
   /** Offer `modifier` in the send button's menu too, not only on its shortcut. */
   showModifierInMenu: boolean;
+  /**
+   * What Enter does with this message while the agent is busy, which the
+   * user can change for the message being composed. Null when nothing is
+   * running and the surface just sends.
+   */
+  experimental_followUpBehavior?: ExperimentalComposerFollowUpBehavior | null;
+}
+
+/**
+ * `"queue"` waits for the running turn to end, `"steer"` adds the message to
+ * the running turn, `"interrupt"` stops the running turn and sends the
+ * message as the next one.
+ */
+export type ExperimentalComposerFollowUpBehaviorKind =
+  | "queue"
+  | "steer"
+  | "interrupt";
+
+/** The per-message choice of what a message does while the agent is busy. */
+export interface ExperimentalComposerFollowUpBehavior {
+  /** The choice for the message being composed. */
+  value: ExperimentalComposerFollowUpBehaviorKind;
+  /** The user's setting, which each new message starts from. */
+  defaultValue: ExperimentalComposerFollowUpBehaviorKind;
+  /** Changes the choice for this message only; Enter and the send button follow it. */
+  set(value: ExperimentalComposerFollowUpBehaviorKind): void;
 }
 
 /** The characters that open the slash-command and skill menus. */
@@ -4871,6 +4898,8 @@ export interface PluginComposerApi {
    * `"queue-if-active"` queues behind the running turn, or starts a turn.
    * `"steer-if-active"` adds the message to the running turn. Where nothing
    * can be steered, such as on an idle thread, it starts a turn.
+   * `"interrupt"` stops the running turn and sends the message as the next
+   * turn, or starts one when nothing is running.
    * `sendAt` makes the chosen action wait until the given time; a scheduled
    * steer steers whatever turn is running then. `experimental_data` is
    * opaque JSON delivered to dispatch hooks together with the calling
@@ -4980,9 +5009,11 @@ export interface ComposerSubmitOptions {
   /**
    * `"queue-if-active"` queues behind the running turn and
    * `"steer-if-active"` adds to it; both start a turn when none is running.
+   * `"interrupt"` stops the running turn and sends the message as the next
+   * one; it cannot be combined with `sendAt`.
    * Omitted, it does what Enter does for this user.
    */
-  experimental_mode?: "queue-if-active" | "steer-if-active";
+  experimental_mode?: "queue-if-active" | "steer-if-active" | "interrupt";
   /** Epoch ms in the future; the action waits until then. */
   sendAt?: number;
   /**

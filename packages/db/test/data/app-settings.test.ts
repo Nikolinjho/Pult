@@ -110,7 +110,7 @@ describe("app settings data", () => {
     setAppSettings(db, {
       ...defaultAppSettings,
       showKeyboardHints: false,
-      steerActiveThreadOnEnter: true,
+      followUpBehavior: "interrupt",
       providerOrder: ["pi"],
       defaultProviderId: "pi",
     });
@@ -119,7 +119,7 @@ describe("app settings data", () => {
     expect(getAppSettings(db)).toEqual({
       ...defaultAppSettings,
       showKeyboardHints: false,
-      steerActiveThreadOnEnter: true,
+      followUpBehavior: "interrupt",
       providerOrder: ["pi"],
       defaultProviderId: "pi",
     });
@@ -132,7 +132,7 @@ describe("app settings data", () => {
   it("ignores retired keys and falls back per key on an unreadable value", () => {
     setAppSettings(db, {
       ...defaultAppSettings,
-      steerActiveThreadOnEnter: true,
+      followUpBehavior: "interrupt",
     });
     db.$client.exec(`
       INSERT INTO app_settings_values (key, value, updated_at)
@@ -148,7 +148,37 @@ describe("app settings data", () => {
 
     expect(getAppSettings(db)).toEqual({
       ...defaultAppSettings,
-      steerActiveThreadOnEnter: true,
+      followUpBehavior: "interrupt",
     });
+  });
+  it("переносит старый флаг steerActiveThreadOnEnter в followUpBehavior и удаляет его при записи", () => {
+    db.$client.exec(`
+      INSERT INTO app_settings_values (key, value, updated_at)
+      VALUES ('steerActiveThreadOnEnter', 'false', 1);
+    `);
+    expect(getAppSettings(db).followUpBehavior).toBe("queue");
+
+    db.$client.exec(
+      "UPDATE app_settings_values SET value = 'true' WHERE key = 'steerActiveThreadOnEnter'",
+    );
+    expect(getAppSettings(db).followUpBehavior).toBe("steer");
+
+    setAppSettings(db, { ...defaultAppSettings, followUpBehavior: "interrupt" });
+    expect(getAppSettings(db).followUpBehavior).toBe("interrupt");
+    const legacyRows = db.$client
+      .prepare(
+        "SELECT key FROM app_settings_values WHERE key = 'steerActiveThreadOnEnter'",
+      )
+      .all();
+    expect(legacyRows).toEqual([]);
+  });
+
+  it("предпочитает новый ключ followUpBehavior старому флагу", () => {
+    db.$client.exec(`
+      INSERT INTO app_settings_values (key, value, updated_at)
+      VALUES ('steerActiveThreadOnEnter', 'true', 1),
+             ('followUpBehavior', '"interrupt"', 1);
+    `);
+    expect(getAppSettings(db).followUpBehavior).toBe("interrupt");
   });
 });
