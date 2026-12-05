@@ -303,12 +303,20 @@ composer contributions, and whether commands need an availability callback.
 
 `experimental_page: "mobile"` mounts a plugin settings section only on
 Settings → Mobile, and only when that plugin owns the selected access
-provider. Omitting it keeps the section on the plugin's configuration page.
+provider. `experimental_page: "appearance"` mounts it in Settings →
+Appearance → Interface, under the Sidebar thread list choice, only while that
+plugin draws the sidebar's thread list; such a section gives the plugin no
+configuration page or Settings sidebar entry of its own, and settings search
+lists it under Appearance. Omitting it keeps the section on the plugin's
+configuration page.
 
 Docs: the Plugin Guide's Custom settings section card lists the symbol only.
 
 Callers: Pult connect (`plugins/connect/app.tsx`), and one community plugin, the
-lan-connect plugin in kalindudc/pult-marketplace.
+lan-connect plugin in kalindudc/pult-marketplace, for "mobile"; the bundled
+Thread list plugin's Thread rows builder (`plugins/thread-list/app.tsx`) for
+"appearance". Contract tests: `SidebarThreadListSetting.test.tsx`,
+`plugin-settings-entries.test.ts`, `useSettingsSearchCatalog.test.tsx`.
 
 Stabilization requires verifying placement isolation, plugin
 disable/uninstall, loading and failure states, and pairing lifecycle on
@@ -3904,7 +3912,20 @@ trailing box, the cross-project icon depends on the row's position in the
 list, and the provider icon and child chevron sit elsewhere. Contract tests: `ThreadRowMetadata.test.tsx`,
 `plugins/github-pr-status/app.test.tsx`.
 
-Docs: `frontend-registration.md`, `frontend-pull-requests.md`.
+`experimental_ThreadRowMetadata({ thread, experimental_slots })` takes an
+optional `{ include }` or `{ exclude }` list of `<pluginId>/<id>` keys and
+draws only matching registrations; a registration that no mounted line draws
+runs no `useData`. Pult's sidebar uses it for the Thread rows builder
+(Settings → Appearance → Interface): Pull request (`showRowMetadata`) draws
+every item except the Git plugin's `pult--git/diff-size`, which follows Diff
+size (`showRowDiffStats`); the Git plugin's item draws the workspace's
+`allChanges` as `+N -M` from one `status` keyed read of every listed
+environment. Contract tests: `ThreadRowMetadata.test.tsx`,
+`plugins/git/ui/row-metadata/DiffSizeRowMetadata.test.tsx`,
+`plugins/thread-list/app/rows/ThreadRow.test.tsx`.
+
+Docs: `frontend-registration.md`, `frontend-pull-requests.md`,
+`frontend-thread-row-metadata.md`.
 
 **Audit before stabilizing.**
 

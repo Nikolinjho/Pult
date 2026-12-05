@@ -6,6 +6,7 @@ See each thread's git status where you work: the Diff tab, the changed-files seg
 - The Diff tab opens with a searchable folder tree. Select a file to expand its changes and scroll to its patch. Switch to a flat list, or use the two toolbar buttons to collapse and expand all file patches.
 - A changed-files segment above the composer with a merge-base picker.
 - Branch, merge base, ahead/behind status, commits and uncommitted files in the Info tab.
+- Lines added and removed (`+42 -7`) on sidebar thread rows when Diff size is on in Settings → Appearance → Interface → Thread rows.
 - Live updates: views refresh after the environment's files or refs change, at most once a second, and only rows someone is watching are re-read.
 
 ## How it works

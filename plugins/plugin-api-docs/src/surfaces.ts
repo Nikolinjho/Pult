@@ -147,8 +147,9 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
           "ExperimentalThreadRowMetadataDataInput",
           "experimental_ThreadRowMetadata",
           "ExperimentalThreadRowMetadataLineProps",
+          "ExperimentalThreadRowMetadataSlotFilter",
         ],
-        firstParty: ["GitHub PR Status"],
+        firstParty: ["GitHub PR Status", "Git"],
         experimental: true,
       },
       {
