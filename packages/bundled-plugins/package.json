@@ -26,6 +26,7 @@
     "pult-plugin-pult--local-servers": "workspace:*",
     "pult-plugin-keep-awake": "workspace:*",
     "pult-plugin-memory": "workspace:*",
+    "pult-plugin-pult--mr-dashboard": "workspace:*",
     "pult-plugin-navigation": "workspace:*",
     "pult-plugin-pdf-preview": "workspace:*",
     "pult-plugin-provider-claude-code": "workspace:*",

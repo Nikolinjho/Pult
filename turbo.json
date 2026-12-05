@@ -1332,6 +1332,25 @@
         "topo"
       ]
     },
+    "pult-plugin-pult--mr-dashboard#typecheck": {
+      "dependsOn": ["@pult/plugin-sdk#build:types", "topo"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/plugin-registry/flavors/**"
+      ]
+    },
+    "pult-plugin-pult--mr-dashboard#test": {
+      "env": ["VITEST_MAX_WORKERS"],
+      "dependsOn": [
+        "//#ensure-native-modules",
+        "@pult/plugin-sdk#build",
+        "topo"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/plugin-registry/flavors/**"
+      ]
+    },
     "pult-plugin-environment-personal-workspace#typecheck": {
       "dependsOn": ["@pult/plugin-sdk#build:types", "topo"]
     },

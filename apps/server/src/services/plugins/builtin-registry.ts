@@ -213,6 +213,11 @@ export const OFFICIAL_PLUGINS = [
     defaultEnabled: true,
   },
   {
+    name: "mr-dashboard",
+    pluginId: "pult--mr-dashboard",
+    defaultEnabled: true,
+  },
+  {
     name: "tasks",
     pluginId: "tasks",
     defaultEnabled: true,
