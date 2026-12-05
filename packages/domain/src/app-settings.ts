@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { completedTurnDisplaySchema } from "./completed-turn-display.js";
 import { isValidGitBranchName } from "./git-checkout.js";
+import {
+  defaultToolTimelineDetail,
+  toolTimelineDetailSchema,
+} from "./tool-timeline-detail.js";
 
 export const MANAGED_BRANCH_PREFIX_MAX_LENGTH = 64;
 
@@ -30,16 +34,20 @@ export const managedBranchPrefixSchema = z
     message: "Prefix must start a valid git branch name",
   });
 
+export const followUpBehaviorValues = ["queue", "steer", "interrupt"] as const;
+export const followUpBehaviorSchema = z.enum(followUpBehaviorValues);
+export type FollowUpBehavior = z.infer<typeof followUpBehaviorSchema>;
+
 export const appSettingsSchema = z
   .object({
     showKeyboardHints: z.boolean(),
-    steerActiveThreadOnEnter: z.boolean(),
+    followUpBehavior: followUpBehaviorSchema,
     terminalCopyOnSelect: z.boolean(),
     terminalRenderer: terminalRendererSchema,
     confirmThreadArchive: z.boolean(),
     showDiagnosticEvents: z.boolean(),
     keepHistoryAfterContextClear: z.boolean(),
-    summarizeShellCommands: z.boolean(),
+    toolTimelineDetail: toolTimelineDetailSchema,
     resumeThreadsAfterRestart: z.boolean(),
     providerOrder: z.array(z.string().min(1)),
     defaultProviderId: z.string().min(1).nullable(),
@@ -75,13 +83,13 @@ export type AppSettings = z.infer<typeof appSettingsSchema>;
 
 export const defaultAppSettings: AppSettings = {
   showKeyboardHints: true,
-  steerActiveThreadOnEnter: true,
+  followUpBehavior: "steer",
   terminalCopyOnSelect: true,
   terminalRenderer: "xterm",
   confirmThreadArchive: true,
   showDiagnosticEvents: false,
   keepHistoryAfterContextClear: false,
-  summarizeShellCommands: true,
+  toolTimelineDetail: defaultToolTimelineDetail,
   resumeThreadsAfterRestart: false,
   providerOrder: [],
   defaultProviderId: null,
@@ -125,6 +133,7 @@ export const appSettingsUpdateSchema = z.union([
     telemetryEnabled: z.boolean().optional(),
     confirmThreadArchive: z.boolean().optional(),
     keepHistoryAfterContextClear: z.boolean().optional(),
+    toolTimelineDetail: toolTimelineDetailSchema.optional(),
     summarizeShellCommands: z.boolean().optional(),
     threadTitleInstructions: threadTitleInstructionsSchema.optional(),
     resumeThreadsAfterRestart: z.boolean().optional(),
@@ -141,6 +150,7 @@ export const appSettingsUpdateSchema = z.union([
     telemetryEnabled: z.boolean().optional(),
     confirmThreadArchive: z.boolean().optional(),
     keepHistoryAfterContextClear: z.boolean().optional(),
+    toolTimelineDetail: toolTimelineDetailSchema.optional(),
     summarizeShellCommands: z.boolean().optional(),
     threadTitleInstructions: threadTitleInstructionsSchema.optional(),
     resumeThreadsAfterRestart: z.boolean().optional(),

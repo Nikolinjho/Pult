@@ -465,7 +465,6 @@ const SETTINGS_CASES: readonly Case[] = [
         performanceDiagnostics: true,
         pluginUpdates: true,
         resumeDaemonSessions: true,
-        skipFocusedThreadNotifications: true,
         threadContextCard: true,
         walCheckpointWorker: true,
       }),

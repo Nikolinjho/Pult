@@ -41,8 +41,12 @@ import {
   makePluginProject,
 } from "../model/fixtures.js";
 import {
+  sidebarRowMetadataPlacementAtom,
   sidebarShowProviderIconsAtom,
+  sidebarShowRowBranchAtom,
+  sidebarShowRowDiffStatsAtom,
   sidebarShowRowMetadataAtom,
+  sidebarShowRowUpdatedAtAtom,
 } from "../preferences/atoms.js";
 import { SidebarProjectNamesContext } from "../model/use-sidebar-data.js";
 import type { ThreadRowOptions } from "./ThreadRow.js";
@@ -1341,7 +1345,7 @@ describe("ThreadRow", () => {
   ])(
     "lays out $name whose metadata line has no items like Metadata off",
     ({ options }) => {
-      const itemsVariant = "has-[[data-thread-row-metadata][data-has-items]]:";
+      const itemsVariant = "has-[[data-thread-row-details]_[data-has-items]]:";
       const ungatedClasses = (element: Element) =>
         [...element.classList]
           .filter((name) => !name.includes(itemsVariant))
@@ -1362,9 +1366,105 @@ describe("ThreadRow", () => {
       const line = slot.container.querySelector("[data-thread-row-metadata]");
       expect(line?.hasAttribute("data-has-items")).toBe(false);
       expect(layout()).toEqual(metadataOff);
-      expect(ungatedClasses(line!.parentElement!)).toContain("hidden");
+      expect(
+        ungatedClasses(
+          line!.closest("[data-thread-row-details]")!.parentElement!,
+        ),
+      ).toContain("hidden");
     },
   );
+
+  describe("конструктор строки треда", () => {
+    const branchThread = () =>
+      createThread({
+        environment: makeSidebarEnvironment({ branchName: "feature/lanterns" }),
+        updatedAt: Date.now() - 5 * 60_000,
+      });
+
+    it("по умолчанию строка такая же, как раньше: без ветки, времени и строки деталей", () => {
+      const slot = renderThreadRow({ thread: branchThread() });
+      expect(
+        slot.container.querySelector("[data-thread-row-details]"),
+      ).toBeNull();
+      expect(screen.queryByText("feature/lanterns")).toBeNull();
+    });
+
+    it("рисует ветку, время и только слот диффа Git под заголовком", () => {
+      const store = getDefaultStore();
+      store.set(sidebarShowRowBranchAtom, true);
+      store.set(sidebarShowRowUpdatedAtAtom, true);
+      store.set(sidebarShowRowDiffStatsAtom, true);
+      const slot = renderThreadRow({ thread: branchThread() });
+      const details = slot.container.querySelector(
+        "[data-thread-row-details]",
+      );
+      expect(details?.getAttribute("data-thread-row-details")).toBe("below");
+      expect(details?.parentElement?.className).toContain("basis-full");
+      expect(
+        details?.querySelector("[data-thread-row-branch]")?.textContent,
+      ).toBe("feature/lanterns");
+      expect(
+        details?.querySelector("[data-thread-row-updated-at]")?.textContent,
+      ).toBe("5m");
+      expect(
+        details
+          ?.querySelector("[data-thread-row-metadata]")
+          ?.getAttribute("data-thread-row-metadata-slots"),
+      ).toBe(JSON.stringify({ include: ["pult--git/diff-size"] }));
+    });
+
+    it.each([
+      { metadata: true, diff: false, slots: JSON.stringify({ exclude: ["pult--git/diff-size"] }) },
+      { metadata: true, diff: true, slots: null },
+    ])(
+      "передаёт фильтр слотов $slots при Pull request=$metadata и Diff size=$diff",
+      ({ metadata, diff, slots }) => {
+        const store = getDefaultStore();
+        store.set(sidebarShowRowMetadataAtom, metadata);
+        store.set(sidebarShowRowDiffStatsAtom, diff);
+        const slot = renderThreadRow();
+        expect(
+          slot.container
+            .querySelector("[data-thread-row-metadata]")
+            ?.getAttribute("data-thread-row-metadata-slots") ?? null,
+        ).toBe(slots);
+      },
+    );
+
+    it("в режиме inline держит детали в строке заголовка и не растит строку", () => {
+      const store = getDefaultStore();
+      store.set(sidebarShowRowBranchAtom, true);
+      store.set(sidebarRowMetadataPlacementAtom, "inline");
+      const slot = renderThreadRow({ thread: branchThread() });
+      const link = screen.getByRole("link", { name: "Open Thread" });
+      const row = link.closest("[data-sidebar-rename-row]")!;
+      const details = slot.container.querySelector(
+        "[data-thread-row-details]",
+      );
+      expect(details?.getAttribute("data-thread-row-details")).toBe("inline");
+      expect(details?.parentElement?.className).toBe("contents");
+      expect(details?.parentElement?.parentElement).toBe(link.parentElement);
+      expect(row.className).not.toContain("h-auto");
+    });
+
+    it("прячет детали, пока строку переименовывают", () => {
+      getDefaultStore().set(sidebarShowRowBranchAtom, true);
+      const slot = renderThreadRow({ thread: branchThread() });
+      fireEvent.doubleClick(screen.getByText("Thread"));
+      expect(
+        slot.container.querySelector("[data-thread-row-details]"),
+      ).toBeNull();
+    });
+
+    it("клик по ветке открывает тред, как клик по строке", () => {
+      getDefaultStore().set(sidebarShowRowBranchAtom, true);
+      renderThreadRow({ thread: branchThread() });
+      const link = screen.getByRole("link", { name: "Open Thread" });
+      const clickLink = vi.spyOn(link, "click");
+      fireEvent.click(screen.getByText("feature/lanterns"));
+      expect(clickLink).toHaveBeenCalledOnce();
+    });
+  });
 
   it("routes a click on other plugins' metadata like the rest of the row", () => {
     getDefaultStore().set(sidebarShowRowMetadataAtom, true);

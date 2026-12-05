@@ -188,6 +188,7 @@ function createUiPreferences(): UiPreferenceEntries {
     "sidebar.threadListProvider": uiPreferenceEntry(
       "sidebar.threadListProvider",
     ),
+    "sidebar.attentionSections": uiPreferenceEntry("sidebar.attentionSections"),
     "sidebar.updates.providerCli": uiPreferenceEntry(
       "sidebar.updates.providerCli",
     ),

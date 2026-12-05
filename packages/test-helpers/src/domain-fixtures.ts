@@ -148,6 +148,7 @@ export function makeThread(overrides: Partial<Thread> = {}): Thread {
     pinnedAt: null,
     deletedAt: null,
     lastReadAt: 100,
+    snoozedUntil: null,
     latestAttentionAt: 100,
     createdAt: 0,
     updatedAt: 100,

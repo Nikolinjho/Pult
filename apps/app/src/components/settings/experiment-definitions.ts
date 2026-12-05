@@ -29,11 +29,6 @@ export const EXPERIMENT_DEFINITIONS: Record<
     description:
       "When a machine's connection to the server drops for under 30 seconds, it picks up where it left off instead of reconnecting from scratch, so its terminals and running requests carry on. Applies from the next drop.",
   },
-  skipFocusedThreadNotifications: {
-    label: "Skip notifications for the thread you're viewing",
-    description:
-      "Don't show a system notification for a thread that is open in a visible, focused Pult window or tab. Other threads, and the same thread in a window you're not using, still notify.",
-  },
   threadContextCard: {
     label: "Thread context card",
     description:

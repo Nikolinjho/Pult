@@ -179,11 +179,19 @@ composer chooses where they go) and host services (`threadLinks`,
 scope and draft key come from `useComposer().scope` and `.key`, which inside
 the box are bound to the box's host.
 `input.submission.enter` and `.modifier` are the box's two actions, worked
-out by the host from the surface and the user's "Enter steers" setting: each
-says what it does now (`send`, `queue` or `steer`), whether it needs a
-draft, and its shortcut, and `run()` runs it. The box only gates and draws
-them; which key queues and which steers, and that an empty steer sends the
-next queued message, stay with the host. `input.resolveMentionLink` says what clicking a
+out by the host from the surface and the user's follow-up behavior setting
+(Queue, Steer or Interrupt): each says what it does now (`send`, `queue`,
+`steer` or `interrupt`), whether it needs a draft, and its shortcut, and
+`run()` runs it. The box only gates and draws them; which key queues, steers
+or interrupts, and that an empty steer sends the next queued message, stay
+with the host. `input.submission.experimental_followUpBehavior` is the
+per-message switch the host offers while the agent is busy (null otherwise):
+`value` is the choice for the message being composed, `defaultValue` the
+user's setting, and `set()` changes the choice until the message is sent;
+the host recomputes `enter` and `modifier` from it. Pult's composer draws it
+as a picker beside Send. Interrupt sends through `pult.sdk.threads.send`
+with `mode: "interrupt"`, which stops the turn through the same server path
+as the Stop button. `input.resolveMentionLink` says what clicking a
 pill does, opening attachment mentions and tiles in Pult's viewer; core's
 timeline, the thread view's attachment opener and the composer share that
 opener. `input.maxHeight` caps the box where the host has limited room (the
@@ -303,12 +311,20 @@ composer contributions, and whether commands need an availability callback.
 
 `experimental_page: "mobile"` mounts a plugin settings section only on
 Settings → Mobile, and only when that plugin owns the selected access
-provider. Omitting it keeps the section on the plugin's configuration page.
+provider. `experimental_page: "appearance"` mounts it in Settings →
+Appearance → Interface, under the Sidebar thread list choice, only while that
+plugin draws the sidebar's thread list; such a section gives the plugin no
+configuration page or Settings sidebar entry of its own, and settings search
+lists it under Appearance. Omitting it keeps the section on the plugin's
+configuration page.
 
 Docs: the Plugin Guide's Custom settings section card lists the symbol only.
 
 Callers: Pult connect (`plugins/connect/app.tsx`), and one community plugin, the
-lan-connect plugin in kalindudc/pult-marketplace.
+lan-connect plugin in kalindudc/pult-marketplace, for "mobile"; the bundled
+Thread list plugin's Thread rows builder (`plugins/thread-list/app.tsx`) for
+"appearance". Contract tests: `SidebarThreadListSetting.test.tsx`,
+`plugin-settings-entries.test.ts`, `useSettingsSearchCatalog.test.tsx`.
 
 Stabilization requires verifying placement isolation, plugin
 disable/uninstall, loading and failure states, and pairing lifecycle on
@@ -1435,8 +1451,8 @@ Docs: `backend-sdk.md`.
 `experimental_useExperiment(key)` returns whether the Pult experiment `key` is
 on, from the same live system config core reads (Settings → Experiments,
 `pult settings experiment`). It is false while config loads and for unknown
-keys. Caller: push notifications, which reads
-`skipFocusedThreadNotifications`.
+keys. Callers: none. Push notifications read `skipFocusedThreadNotifications`
+until its `foregroundMode` setting replaced that experiment.
 
 **Audit before stabilizing.**
 
@@ -1444,6 +1460,26 @@ keys. Caller: push notifications, which reads
    experiment list; decide whether to export a typed key union instead.
 2. **Plugin-owned experiments.** Decide whether plugins should declare their
    own experiments in Settings → Experiments rather than only read Pult's.
+3. **No caller.** Find a bundled caller or remove the hook.
+
+## `experimental_useUiPreference` (`@pult/plugin-sdk/app`)
+
+`experimental_useUiPreference(key)` returns the current value of a synced UI
+preference (`pult settings ui list`), following live changes. It reads the
+same registered preference atom core components read when one exists, and
+otherwise the shared UI preferences query core keeps fresh over realtime; it
+reports the key's default until preferences load and `undefined` for keys this
+Pult does not know. Core callers on the same path: Settings → Interface → Show
+Needs you and Working sections writes `sidebar.attentionSections` through the
+synced atom this hook reads. Plugin caller: Thread list, which reads
+`sidebar.attentionSections`.
+
+**Audit before stabilizing.**
+
+1. **Read-only.** Decide whether plugins should also write UI preferences, or
+   keep writes to Settings and `pult settings ui`.
+2. **Key ownership.** Every key is readable; decide whether some keys should
+   stay private to core.
 
 ## `pult.sdk.threads.experimental_headState`
 
@@ -3348,6 +3384,44 @@ loader callback.
 6. **Size and virtualization.** Neither component caps input size or
    virtualizes. Audit against a plugin that renders a very large file or patch.
 
+## `DiffProps.experimental_lineComments` (`@pult/plugin-sdk/app`)
+
+Caller-owned line comments inside `experimental_Diff`:
+`{ anchors, render, onRequest }` with `ExperimentalDiffLineComments`,
+`ExperimentalDiffLineCommentAnchor` (`{ id, side, line }`),
+`ExperimentalDiffLineCommentRequest` (`{ side, startLine, endLine, lines }`),
+`ExperimentalDiffQuotedLine` and `ExperimentalDiffLineSide`. Pult draws
+`render(anchor)` below the anchored line through the diff library's line
+annotations. With the prop set, the gutter `+` (click, or drag across lines)
+calls `onRequest` directly instead of opening Add to chat, and a line-number
+selection opens the selection menu with Comment next to Add to chat, so touch
+devices reach it by tapping a line number. Mixed removed/added ranges are
+numbered on the side of their last line. The caller owns storage, the comment
+UI and delivery.
+
+Callers: the bundled Git plugin's Diff tab (`plugins/git/ui/diff/review/`).
+Core's own diff surfaces have no line comments, so there is no core path to
+share; the Git plugin's call goes through the same `PluginDiff` → `DiffHost` →
+`PultDiff` path every `experimental_Diff` call uses.
+
+Docs: `frontend-components.md`.
+
+**Audit before stabilizing.**
+
+1. **Renderer replacements.** A `experimental_diffRenderer` replacement does
+   not receive line comments, so they disappear while one is active. Decide
+   whether replacements must support them or Pult falls back to its own
+   renderer when comments are present.
+2. **Anchor model.** Anchors are one line on one side. Confirm multi-line
+   anchors (draw below a range, highlight the range) are not needed, and that
+   anchors on lines outside the rendered hunks being dropped silently is
+   acceptable.
+3. **Gutter `+` semantics.** The prop changes `+` from Add to chat to
+   Comment. Confirm callers never want both on the button, or add an option.
+4. **Second consumer.** Only the Git plugin uses it. Wait for a second
+   consumer (a review plugin, the GitHub plugin's PR diffs) before freezing
+   the shape.
+
 ## `experimental_FilePreview` (`@pult/plugin-sdk/app`)
 
 Host-owned side-panel preview of one live file target. Pult loads the file and
@@ -3936,7 +4010,20 @@ trailing box, the cross-project icon depends on the row's position in the
 list, and the provider icon and child chevron sit elsewhere. Contract tests: `ThreadRowMetadata.test.tsx`,
 `plugins/github-pr-status/app.test.tsx`.
 
-Docs: `frontend-registration.md`, `frontend-pull-requests.md`.
+`experimental_ThreadRowMetadata({ thread, experimental_slots })` takes an
+optional `{ include }` or `{ exclude }` list of `<pluginId>/<id>` keys and
+draws only matching registrations; a registration that no mounted line draws
+runs no `useData`. Pult's sidebar uses it for the Thread rows builder
+(Settings → Appearance → Interface): Pull request (`showRowMetadata`) draws
+every item except the Git plugin's `pult--git/diff-size`, which follows Diff
+size (`showRowDiffStats`); the Git plugin's item draws the workspace's
+`allChanges` as `+N -M` from one `status` keyed read of every listed
+environment. Contract tests: `ThreadRowMetadata.test.tsx`,
+`plugins/git/ui/row-metadata/DiffSizeRowMetadata.test.tsx`,
+`plugins/thread-list/app/rows/ThreadRow.test.tsx`.
+
+Docs: `frontend-registration.md`, `frontend-pull-requests.md`,
+`frontend-thread-row-metadata.md`.
 
 **Audit before stabilizing.**
 
@@ -4162,14 +4249,13 @@ Requires SDK 0.6.178.
    split layout, not the calling surface. Check plugin-hosted surfaces (nav
    panel pages, overlays) once they host threads.
 
-
 ## `experimental_makeActionContext` / `ExperimentalActionContextFixture` / `ExperimentalActionContextCall` (`@pult/plugin-sdk/testing`)
 
 Requires SDK 0.6.178.
 
 - **Surface:** `experimental_makeActionContext(overrides?: Partial<ExperimentalPluginActionContext>): ExperimentalActionContextFixture`,
   a complete `ExperimentalPluginActionContext` plus `calls:
-  ExperimentalActionContextCall[]` (`{ member, args }`). Defaults record each
+ExperimentalActionContextCall[]` (`{ member, args }`). Defaults record each
   call: `threadRequests` methods resolve, `composer` is null, `navigate` methods return
   false, `panel` is `experimental_makePanelController()`, and `sdk` methods
   reject with `sdk.<area>.<method> is not stubbed`. Overrides replace members;
@@ -4187,6 +4273,7 @@ Requires SDK 0.6.178.
   `NavigateCall` shape `renderSlot` uses, and whether composer and message
   contexts need their own builders once their fields grow. Then rename
   project-wide and remove this entry.
+
 ## `app.slots.experimental_browserToolbarAction` (`@pult/plugin-sdk/app`)
 
 Renders a plugin component beside the address bar in each Browser tab. It
@@ -4299,9 +4386,11 @@ draft through the on-screen composer's own queue or steer handler and rejects
 with a user-presentable reason when it cannot. It requires a draft: where the
 shortcut would steer the next queued message from an empty draft, `submit`
 rejects instead. Without a mode it runs whichever one
-Enter runs for this user; `"queue-if-active"` and `"steer-if-active"`, the
-names `pult.sdk.threads.send` uses, pick one explicitly, and
-`"steer-if-active"` starts a turn where the composer has nothing to steer. The
+Enter runs for this user; `"queue-if-active"`, `"steer-if-active"` and
+`"interrupt"`, the names `pult.sdk.threads.send` uses, pick one explicitly,
+and `"steer-if-active"` starts a turn where the composer has nothing to steer.
+`"interrupt"` stops the running turn and sends the draft as the next one; it
+rejects on a composer with no interrupt handler and cannot be scheduled. The
 options combine: `sendAt` and the plugin data travel into the same send,
 queue or steer request the shortcuts build, so a scheduled steer steers the
 turn running at its time. `experimental_data` reaches every `message.dispatch`
@@ -4313,8 +4402,8 @@ There is one implementation. The host's `ComposerBox` publishes `submit` on
 the composer editor bridge for every composer plugin; it picks Enter's handler,
 the queue handler or the steer handler and gates it exactly as the matching
 shortcut is gated, then
-calls the same `onSubmit` or `onModifierSubmit` the shortcuts and the send
-button call, passing `sendAt` and the plugin submission. Only hosts that set
+calls the same `onSubmit`, `onModifierSubmit` or `onInterruptSubmit` the
+shortcuts and the send button call, passing `sendAt` and the plugin submission. Only hosts that set
 `sendsOnEnter` (the thread, embedded thread chat and New thread composers)
 accept it. Off-screen voice sends run
 the same Enter action. Every form rejects when the send fails; the Enter

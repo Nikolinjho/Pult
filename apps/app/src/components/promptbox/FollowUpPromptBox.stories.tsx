@@ -678,7 +678,7 @@ function Row({
                   compactPromptPlaceholder: resolvedCompactPlaceholder,
                   promptPlaceholder: resolvedPlaceholder,
                   canModifierSubmit: true,
-                  steerActiveThreadOnEnter: false,
+                  followUpBehavior: "queue",
                   submitMode: { kind: "ready" },
                   threadRuntimeDisplayStatus,
                 }}
@@ -768,7 +768,7 @@ function Row({
                 compactPromptPlaceholder: resolvedCompactPlaceholder,
                 promptPlaceholder: resolvedPlaceholder,
                 canModifierSubmit: submitMode.kind === "queue",
-                steerActiveThreadOnEnter: false,
+                followUpBehavior: "queue",
                 submitMode,
                 threadRuntimeDisplayStatus,
               }

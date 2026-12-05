@@ -591,9 +591,9 @@ export function ThreadScreen({
       timelineRows,
     });
 
-  const steerActiveThreadOnEnter =
-    systemConfigQuery.data?.generalSettings.steerActiveThreadOnEnter ??
-    defaultAppSettings.steerActiveThreadOnEnter;
+  const followUpBehavior =
+    systemConfigQuery.data?.generalSettings.followUpBehavior ??
+    defaultAppSettings.followUpBehavior;
   const isPanelPresentation = presentation.kind !== "page";
   const selectionAddToChat = composer ? handleAddToChat : undefined;
   const surface = (
@@ -601,6 +601,9 @@ export function ThreadScreen({
       <MessageActionSurfaceProvider value={timelineHost.messageActionSurface}>
         <ThreadTimelineSurface
           activeThinking={timeline.activeThinking}
+          toolTimelineDetail={
+            systemConfigQuery.data?.generalSettings.toolTimelineDetail
+          }
           canSpawnChild={thread.canSpawnChild}
           contextBoundarySeq={timeline.contextBoundarySeq}
           hasOlderTimelineRows={timeline.hasOlderTimelineRows}
@@ -680,7 +683,7 @@ export function ThreadScreen({
       composerFocusRequestKey={composerFocusRequestKey}
       sendMessage={sendMessage}
       sentMessageEdit={sentMessageEdit}
-      steerActiveThreadOnEnter={steerActiveThreadOnEnter}
+      followUpBehavior={followUpBehavior}
       pendingInteractions={pendingInteractions}
       queuedMessageCount={thread.queuedMessageCount}
       pendingTodos={timeline.pendingTodos}

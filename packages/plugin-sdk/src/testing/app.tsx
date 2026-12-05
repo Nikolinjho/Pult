@@ -165,7 +165,13 @@ import {
   type SourceCodeProps,
   type JsonValue,
 } from "@pult/plugin-sdk";
-import { matchesAppShortcutKey } from "@pult/domain";
+import {
+  getUiPreferenceDefault,
+  isUiPreferenceKey,
+  matchesAppShortcutKey,
+  type UiPreferenceKey,
+  type UiPreferenceValue,
+} from "@pult/domain";
 import { sliceUtf16Head } from "@pult/text-utils";
 import { isComposerDraftEmpty } from "../internal/composer-view.js";
 import {
@@ -269,6 +275,10 @@ export type NavigateCall =
       method: "experimental_openTerminal";
       options: Parameters<BbNavigate["experimental_openTerminal"]>[0];
     };
+
+type TestUiPreferences = {
+  readonly [Key in UiPreferenceKey]?: UiPreferenceValue<Key>;
+};
 
 interface RetiredActionTabOpenOptions {
   actionId: string;
@@ -383,6 +393,7 @@ interface SlotEnv {
   threadActionRegistrations: readonly PluginThreadActionRegistrationInfo[];
   sidebarDraftThreadIds: ReadonlySet<string>;
   experiments: ReadonlySet<string>;
+  uiPreferences: TestUiPreferences;
   threadContextKind: ExperimentalThreadContextKind;
   threadExtensionStates: Readonly<
     Record<string, Readonly<Record<string, unknown>>>
@@ -599,8 +610,16 @@ function TestThreadStatusGlyph({
  */
 function TestThreadRowMetadata({
   thread,
+  experimental_slots: filter,
 }: ExperimentalThreadRowMetadataLineProps) {
-  return <span data-thread-row-metadata={thread.id} />;
+  return (
+    <span
+      data-thread-row-metadata={thread.id}
+      data-thread-row-metadata-slots={
+        filter === undefined ? undefined : JSON.stringify(filter)
+      }
+    />
+  );
 }
 
 function SlotLifecycleGuard({
@@ -921,7 +940,9 @@ function TestThreadChat({
       className={className}
     >
       {leadingContent === undefined ? null : (
-        <div data-testid="pult-thread-chat-leading-content">{leadingContent}</div>
+        <div data-testid="pult-thread-chat-leading-content">
+          {leadingContent}
+        </div>
       )}
       ThreadChat stub ({threadId})
       {(messageActions ?? []).map((action) => (
@@ -1757,6 +1778,15 @@ const testPluginSdkApp = {
   experimental_useExperiment(key): boolean {
     return useSlotEnv("experimental_useExperiment").experiments.has(key);
   },
+  experimental_useUiPreference<Key extends UiPreferenceKey>(
+    key: Key,
+  ): UiPreferenceValue<Key> {
+    const { uiPreferences } = useSlotEnv("experimental_useUiPreference");
+    if (!isUiPreferenceKey(key)) return undefined as UiPreferenceValue<Key>;
+    return Object.hasOwn(uiPreferences, key)
+      ? (uiPreferences[key] as UiPreferenceValue<Key>)
+      : getUiPreferenceDefault(key);
+  },
   experimental_useThreadContextKind(): ExperimentalThreadContextKind {
     return useSlotEnv("experimental_useThreadContextKind").threadContextKind;
   },
@@ -2499,6 +2529,11 @@ export interface RenderSlotOptions<
   sidebarDraftThreadIds?: readonly string[];
   /** Experiment keys `experimental_useExperiment()` reports as on. Omitted → none. */
   experiments?: readonly string[];
+  /**
+   * Values `experimental_useUiPreference(key)` reports, keyed by UI preference
+   * key. Omitted keys report their default.
+   */
+  uiPreferences?: TestUiPreferences;
   /** What `experimental_useThreadContextKind()` reports. Omitted → `banner`. */
   threadContextKind?: ExperimentalThreadContextKind;
   /**
@@ -3527,6 +3562,7 @@ export function renderSlot<
       options.threadActionRegistrations ?? NO_THREAD_ACTION_REGISTRATIONS,
     sidebarDraftThreadIds,
     experiments: new Set(options.experiments ?? []),
+    uiPreferences: options.uiPreferences ?? {},
     threadContextKind: options.threadContextKind ?? "banner",
     threadExtensionStates: options.threadExtensionStates ?? {},
     sidebarRowStatuses,

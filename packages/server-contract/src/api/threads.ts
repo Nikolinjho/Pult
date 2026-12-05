@@ -92,12 +92,18 @@ export {
   THREAD_COUNT_ROOT_PARENT,
   THREAD_MESSAGE_CONTEXT_LIMIT,
 } from "./thread-client-constants.js";
+/**
+ * `interrupt` stops the running turn through the same path as
+ * `POST /threads/:id/stop`, then sends the message as the next turn. On a
+ * thread with no running turn it starts one, like `queue-if-active`.
+ */
 export const sendMessageModeSchema = z.enum([
   "queue-if-active",
   "steer-if-active",
   "auto",
   "start",
   "steer",
+  "interrupt",
 ]);
 
 export const executionInputFieldSourceSchema = callerExecutionInputSourceSchema;
@@ -926,6 +932,11 @@ export const reorderPinnedThreadRequestSchema = z.object({
 export type ReorderPinnedThreadRequest = z.infer<
   typeof reorderPinnedThreadRequestSchema
 >;
+
+export const snoozeThreadRequestSchema = z.object({
+  until: z.number().int().positive(),
+});
+export type SnoozeThreadRequest = z.infer<typeof snoozeThreadRequestSchema>;
 
 export type PanelFileSource = z.infer<typeof panelFileSourceSchema>;
 

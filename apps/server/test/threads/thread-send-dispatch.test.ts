@@ -24,10 +24,7 @@ import {
   type ThreadEvent,
 } from "@pult/domain";
 import { groupHostDaemonEvents } from "@pult/host-daemon-contract";
-import {
-  retryTurnRequestSchema,
-  type SendMessageRequest,
-} from "@pult/server-contract";
+import { retryTurnRequestSchema } from "@pult/server-contract";
 import { createDeferredPromise } from "@pult/test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TelemetryService } from "../../src/services/system/telemetry.js";
@@ -49,7 +46,10 @@ import { buildExecutionOptions } from "../../src/services/threads/thread-command
 import { applyThreadSessionOptionPatch } from "../../src/services/threads/thread-session-options.js";
 import { sendThreadMessage } from "../../src/services/threads/thread-send.js";
 import { retryFailedTurn } from "../../src/services/threads/turn-retry.js";
-import { compactThreadContext } from "../../src/services/threads/dispatch-attempt.js";
+import {
+  compactThreadContext,
+  type DispatchMessageRequest,
+} from "../../src/services/threads/dispatch-attempt.js";
 import { recoverThreadLifecyclesAfterRestart } from "../../src/services/threads/thread-lifecycle.js";
 import {
   internalAuthHeaders,
@@ -2254,7 +2254,7 @@ describe("competing turn refusals", () => {
   async function sendFromIdle(
     harness: TestAppHarness,
     fixture: IdleThreadFixture,
-    args: { input: PromptInput[]; mode: SendMessageRequest["mode"] },
+    args: { input: PromptInput[]; mode: DispatchMessageRequest["mode"] },
   ): Promise<void> {
     await sendThreadMessage(harness.deps, {
       originPluginId: null,

@@ -373,6 +373,12 @@ export interface ThreadPinOrderArgs extends ReorderPinnedThreadRequest {
   threadId: string;
 }
 
+export interface ThreadSnoozeArgs {
+  threadId: string;
+  /** Wake time in epoch milliseconds; must lie in the future. */
+  until: number;
+}
+
 export interface ThreadQueuedMessageArgs {
   signal?: AbortSignal;
   threadId: string;
@@ -766,6 +772,13 @@ export interface ThreadsArea {
     args: ThreadActionArgs,
   ): Promise<ThreadRestoreEnvironmentResult>;
   retry(args: ThreadRetryArgs): Promise<ThreadRetryResult>;
+  /**
+   * Hide the thread from the sidebar until `until`. When that time passes the
+   * server clears the snooze and marks the thread unread, so it returns to the
+   * top of the list. Snoozing again replaces the wake time; archived threads
+   * cannot be snoozed.
+   */
+  snooze(args: ThreadSnoozeArgs): Promise<ThreadMutationResult>;
   search(args: ThreadSearchArgs): Promise<ThreadSearchResult>;
   send(args: ThreadSendArgs): Promise<ThreadSendResult>;
   spawn(args: ThreadSpawnArgs): Promise<ThreadSpawnResult>;
@@ -803,6 +816,8 @@ export interface ThreadsArea {
   storagePaths(args: ThreadStoragePathsArgs): Promise<ThreadStoragePathsResult>;
   unarchive(args: ThreadActionArgs): Promise<ThreadUnarchiveResult>;
   unpin(args: ThreadActionArgs): Promise<ThreadMutationResult>;
+  /** Clear a snooze now, without marking the thread unread. */
+  unsnooze(args: ThreadActionArgs): Promise<ThreadMutationResult>;
   update(args: ThreadUpdateArgs): Promise<ThreadMutationResult>;
   wait(args: ThreadWaitArgs): Promise<ThreadWaitResult>;
 }
@@ -1814,6 +1829,21 @@ export function createThreadsArea(args: CreateSdkAreaArgs): ThreadsArea {
     async unpin(input) {
       return transport.readJson(
         transport.api.v1.threads[":id"].unpin.$post({
+          param: { id: input.threadId },
+        }),
+      );
+    },
+    async snooze(input) {
+      return transport.readJson(
+        transport.api.v1.threads[":id"].snooze.$post({
+          param: { id: input.threadId },
+          json: { until: input.until },
+        }),
+      );
+    },
+    async unsnooze(input) {
+      return transport.readJson(
+        transport.api.v1.threads[":id"].unsnooze.$post({
           param: { id: input.threadId },
         }),
       );

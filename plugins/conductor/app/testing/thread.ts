@@ -48,6 +48,7 @@ export function testThread(
     pinSortKey: null,
     isArchived: options.isArchived ?? false,
     archivedAt: options.isArchived ? 1 : null,
+    snoozedUntil: null,
     href: `/threads/${id}`,
     isHidden: options.isHidden ?? false,
     environment:

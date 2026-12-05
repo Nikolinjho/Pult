@@ -156,7 +156,7 @@ function buildPromptArea({
           isPending: false,
           mutateAsync: mocks.sendMessageMutateAsync,
         }}
-        steerActiveThreadOnEnter={false}
+        followUpBehavior="queue"
         thread={thread}
       />
     </PluginComposerHostScopeProvider>

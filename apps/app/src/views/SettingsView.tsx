@@ -1,8 +1,11 @@
+import { SnoozePresetsSetting } from "@/components/settings/SnoozePresetsSetting";
 import {
   settingDescriptions,
   FOLLOW_UP_BEHAVIOR_OPTIONS,
+  followUpBehaviorLabel,
   TERMINAL_RENDERERS,
 } from "@/components/settings/setting-descriptions";
+import { ToolTimelineSetting } from "@/components/settings/ToolTimelineSetting";
 import {
   EXPERIMENT_DEFINITIONS,
   visibleExperimentKeys,
@@ -29,8 +32,10 @@ import {
   type ExperimentKey,
   type Experiments,
   type FaviconColorPreference,
+  type FollowUpBehavior,
   type PluginThemeMeta,
   type TerminalRenderer,
+  type ToolTimelineDetail,
 } from "@pult/domain";
 import type {
   WorkspaceOpenTarget,
@@ -64,6 +69,7 @@ import { useAppThemePreview } from "@/hooks/useAppThemePreview";
 import { ProvidersSettingsSection } from "@/components/settings/ProvidersSettingsSection";
 import { CodeRendererSettings } from "@/components/settings/CodeRendererSettings";
 import { ChoiceDropdownSetting } from "@/components/settings/ChoiceDropdownSetting";
+import { SidebarAttentionSectionsSetting } from "@/components/settings/SidebarAttentionSectionsSetting";
 import { SidebarThreadListSetting } from "@/components/settings/SidebarThreadListSetting";
 import { SidebarNavigationProviderSetting } from "@/components/settings/SidebarNavigationProviderSetting";
 import { SidebarFooterSettings } from "@/components/settings/SidebarFooterSettings";
@@ -183,8 +189,8 @@ interface GeneralSettingsSectionProps {
   onKeepHistoryAfterContextClearChange: (enabled: boolean) => void;
   resumeThreadsAfterRestart: boolean;
   onResumeThreadsAfterRestartChange: (enabled: boolean) => void;
-  summarizeShellCommands: boolean;
-  onSummarizeShellCommandsChange: (enabled: boolean) => void;
+  toolTimelineDetail: ToolTimelineDetail;
+  onToolTimelineDetailChange: (next: ToolTimelineDetail) => void;
   desktopBrowserAvailable: boolean;
   generalSettingsDisabled: boolean;
   managedBranchPrefix: string;
@@ -194,12 +200,12 @@ interface GeneralSettingsSectionProps {
   onOpenLinksInAppBrowserChange: (enabled: boolean) => void;
   onReplaySetupGuide: () => void;
   onRewriteLocalhostLinksChange: (enabled: boolean) => void;
-  onSteerActiveThreadOnEnterChange: (enabled: boolean) => void;
+  onFollowUpBehaviorChange: (behavior: FollowUpBehavior) => void;
   onTerminalCopyOnSelectChange: (enabled: boolean) => void;
   terminalCopyOnSelect: boolean;
   openLinksInAppBrowser: boolean;
   rewriteLocalhostLinks: boolean;
-  steerActiveThreadOnEnter: boolean;
+  followUpBehavior: FollowUpBehavior;
 }
 
 interface PrivacySettingsSectionProps {
@@ -828,6 +834,7 @@ export function AppearanceSettingsSection({
         <div className="space-y-5">
           <SidebarNavigationProviderSetting />
           <SidebarThreadListSetting />
+          <SidebarAttentionSectionsSetting />
           <CodeRendererSettings />
           <SidebarFooterSettings />
         </div>
@@ -843,8 +850,8 @@ export function GeneralSettingsSection({
   onConfirmThreadArchiveChange,
   keepHistoryAfterContextClear,
   onKeepHistoryAfterContextClearChange,
-  summarizeShellCommands,
-  onSummarizeShellCommandsChange,
+  toolTimelineDetail,
+  onToolTimelineDetailChange,
   resumeThreadsAfterRestart,
   onResumeThreadsAfterRestartChange,
   desktopBrowserAvailable,
@@ -856,12 +863,12 @@ export function GeneralSettingsSection({
   onOpenLinksInAppBrowserChange,
   onReplaySetupGuide,
   onRewriteLocalhostLinksChange,
-  onSteerActiveThreadOnEnterChange,
+  onFollowUpBehaviorChange,
   onTerminalCopyOnSelectChange,
   terminalCopyOnSelect,
   openLinksInAppBrowser,
   rewriteLocalhostLinks,
-  steerActiveThreadOnEnter,
+  followUpBehavior,
 }: GeneralSettingsSectionProps) {
   const localhostRewriteDescription = localhostLinkRewriteDescription(
     typeof window === "undefined" ? undefined : window.location.hostname,
@@ -895,7 +902,7 @@ export function GeneralSettingsSection({
                   disabled={generalSettingsDisabled}
                   aria-label={FOLLOW_UP_BEHAVIOR_SETTING_LABEL}
                 >
-                  {steerActiveThreadOnEnter ? "Steer" : "Queue"}
+                  {followUpBehaviorLabel(followUpBehavior)}
                   <Icon
                     name="ChevronDown"
                     className="size-3.5 text-muted-foreground"
@@ -910,9 +917,7 @@ export function GeneralSettingsSection({
                   <DropdownMenuItem
                     key={option.label}
                     className="items-start"
-                    onSelect={() =>
-                      onSteerActiveThreadOnEnterChange(option.steerOnEnter)
-                    }
+                    onSelect={() => onFollowUpBehaviorChange(option.value)}
                   >
                     <span className="min-w-0">
                       <span className="block">{option.label}</span>
@@ -924,8 +929,7 @@ export function GeneralSettingsSection({
                       name="Check"
                       className={cn(
                         "ml-auto",
-                        steerActiveThreadOnEnter !== option.steerOnEnter &&
-                          "opacity-0",
+                        followUpBehavior !== option.value && "opacity-0",
                         COARSE_POINTER_ICON_SIZE_CLASS,
                       )}
                     />
@@ -946,6 +950,8 @@ export function GeneralSettingsSection({
               aria-label="Thread archive confirmation"
             />
           </SettingsWithControl>
+
+          <SnoozePresetsSetting disabled={generalSettingsDisabled} />
 
           <SettingsWithControl
             label="Show messages from before a context clear"
@@ -975,17 +981,11 @@ export function GeneralSettingsSection({
             />
           </SettingsWithControl>
 
-          <SettingsWithControl
-            label="Summarize shell commands"
-            description={settingDescriptions["Summarize shell commands"]}
-          >
-            <Switch
-              checked={summarizeShellCommands}
-              disabled={generalSettingsDisabled}
-              onCheckedChange={onSummarizeShellCommandsChange}
-              aria-label="Summarize shell commands"
-            />
-          </SettingsWithControl>
+          <ToolTimelineSetting
+            value={toolTimelineDetail}
+            disabled={generalSettingsDisabled}
+            onChange={onToolTimelineDetailChange}
+          />
 
           <SettingsWithControl
             label="Setup guide"
@@ -1350,11 +1350,9 @@ export function SettingsView() {
               resumeThreadsAfterRestart: enabled,
             })
           }
-          summarizeShellCommands={generalSettings.summarizeShellCommands}
-          onSummarizeShellCommandsChange={(enabled) =>
-            updateGeneralSettingsMutation.mutate({
-              summarizeShellCommands: enabled,
-            })
+          toolTimelineDetail={generalSettings.toolTimelineDetail}
+          onToolTimelineDetailChange={(toolTimelineDetail) =>
+            updateGeneralSettingsMutation.mutate({ toolTimelineDetail })
           }
           onReplaySetupGuide={() =>
             updateGeneralSettingsMutation.mutate({
@@ -1373,7 +1371,7 @@ export function SettingsView() {
           navigateToThreadAfterCreate={navigateToThreadAfterCreate}
           openLinksInAppBrowser={openLinksInAppBrowser}
           rewriteLocalhostLinks={rewriteLocalhostLinks}
-          steerActiveThreadOnEnter={generalSettings.steerActiveThreadOnEnter}
+          followUpBehavior={generalSettings.followUpBehavior}
           terminalCopyOnSelect={generalSettings.terminalCopyOnSelect}
           onTerminalCopyOnSelectChange={(enabled) =>
             updateGeneralSettingsMutation.mutate({
@@ -1384,9 +1382,9 @@ export function SettingsView() {
           onNavigateToThreadAfterCreateChange={setNavigateToThreadAfterCreate}
           onOpenLinksInAppBrowserChange={setOpenLinksInAppBrowser}
           onRewriteLocalhostLinksChange={setRewriteLocalhostLinks}
-          onSteerActiveThreadOnEnterChange={(enabled) =>
+          onFollowUpBehaviorChange={(behavior) =>
             updateGeneralSettingsMutation.mutate({
-              steerActiveThreadOnEnter: enabled,
+              followUpBehavior: behavior,
             })
           }
         />

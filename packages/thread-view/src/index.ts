@@ -70,9 +70,15 @@ export {
   buildTimelineViewRows,
   createTimelineViewRowsCache,
 } from "./timeline-view.js";
+export {
+  toolTimelineDetailLevelForWorkRow,
+  toolTimelineKindForWorkRow,
+  toolTimelineSummaryLine,
+} from "./tool-timeline-detail.js";
 export type {
   BuildTimelineViewRowsOptions,
   ThreadTimelineViewRow,
+  TimelineHiddenSummaryRow,
   TimelineQuestionViewWorkRow,
   TimelineViewDelegationWorkRow,
   TimelineViewTurnRow,

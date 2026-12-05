@@ -41,6 +41,7 @@ function Selection() {
           parentThreadId: null,
           parentNotifications: "auto",
           archivedAt: null,
+          snoozedUntil: null,
           pinnedAt: null,
           sectionId: null,
           isUnread: false,

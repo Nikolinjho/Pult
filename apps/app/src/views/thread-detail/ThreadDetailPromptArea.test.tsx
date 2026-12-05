@@ -33,7 +33,10 @@ import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LazyQueuedMessagesList } from "@/components/promptbox/banner/LazyQueuedMessagesList";
 import { workflowRow } from "@/test/fixtures/thread-timeline-rows";
-import type { PromptDraftAttachment, PromptDraftState } from "@pult/client-core";
+import type {
+  PromptDraftAttachment,
+  PromptDraftState,
+} from "@pult/client-core";
 import {
   getPromptDraftAccessor,
   usePromptDraftController,
@@ -186,7 +189,7 @@ function buildPromptAreaElement({
           mutateAsync: mocks.sendMessageMutateAsync,
         }}
         sentMessageEdit={sentMessageEdit}
-        steerActiveThreadOnEnter={false}
+        followUpBehavior="queue"
         thread={thread}
       />
     </QueryClientProvider>

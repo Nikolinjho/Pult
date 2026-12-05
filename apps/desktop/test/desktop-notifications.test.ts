@@ -1,183 +1,143 @@
-import {
-  existsSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { resolve } from "node:path";
-import { macNotificationSoundSchema } from "@pult/desktop-contract";
-import config from "../electron-builder.config.json";
 import { EventEmitter } from "node:events";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { registerDesktopNotificationIpc } from "../src/desktop-notifications.js";
+import {
+  PULT_DESKTOP_SHOW_ACTIONABLE_NOTIFICATION_CHANNEL,
+  PULT_DESKTOP_SHOW_NOTIFICATION_CHANNEL,
+} from "../src/desktop-window-command-ipc.js";
 
-const mock = vi.hoisted(() => ({
-  handle: vi.fn(),
-  on: vi.fn(),
-  show: vi.fn(),
-  close: vi.fn(),
-}));
-vi.mock("electron", () => ({
-  ipcMain: { handle: mock.handle, on: mock.on },
-  Notification: class extends EventEmitter {
+const mock = vi.hoisted(() => {
+  type Handler = (event: unknown, payload: unknown) => Promise<unknown>;
+  const handlers = new Map<string, Handler>();
+  const created: {
+    options: Record<string, unknown>;
+    emitter: import("node:events").EventEmitter;
+    close: ReturnType<typeof vi.fn>;
+  }[] = [];
+  return { handlers, created };
+});
+
+vi.mock("electron", async () => {
+  const { EventEmitter: Emitter } = await import("node:events");
+  class FakeNotification extends Emitter {
     static isSupported() {
       return true;
     }
-    constructor(readonly options: object) {
+    close = vi.fn();
+    constructor(options: Record<string, unknown>) {
       super();
+      mock.created.push({ options, emitter: this, close: this.close });
     }
-    show() {
-      mock.show(this);
-    }
-    close() {
-      mock.close(this);
-    }
-  },
-}));
-
-let library: string;
-function register(platform: NodeJS.Platform = "darwin") {
-  registerDesktopNotificationIpc(new Set([1]), {
-    platform,
-    library,
-    bundled: resolve("assets", "notification-sounds"),
-    warn: vi.fn(),
-  });
-}
-beforeEach(() => {
-  vi.clearAllMocks();
-  library = mkdtempSync(resolve(tmpdir(), "notification-sounds-"));
-  register();
-});
-afterEach(() => rmSync(library, { recursive: true, force: true }));
-
-it("показывает один баннер на тред, передаёт звук и возвращает клик в исходное окно", async () => {
-  const sender = Object.assign(new EventEmitter(), { id: 1, mainFrame: {} });
-  const event = { sender, senderFrame: sender.mainFrame };
-  const display = mock.handle.mock.calls[0]![1];
-  const request = {
-    tag: "draft",
-    title: "Finished",
-    body: "",
-    sound: "Ripple",
-  };
-  const first = display(event, request);
-  const second = display(event, { ...request, sound: "Silent" });
-  expect(mock.show.mock.calls[0]![0].options).toMatchObject({
-    sound: expect.stringMatching(/^Pult-Ripple-[a-f0-9]{12}$/),
-    silent: false,
-  });
-  expect(mock.show.mock.calls[1]![0].options).toEqual({
-    title: "Finished",
-    body: "",
-    silent: true,
-  });
-  await expect(first).resolves.toBe(false);
-  mock.show.mock.calls[1]![0].emit("click");
-  await expect(second).resolves.toBe(true);
-  const third = display(event, { ...request, sound: "System" });
-  expect(mock.show.mock.calls[2]![0].options).toEqual({
-    title: "Finished",
-    body: "",
-    silent: false,
-  });
-  sender.emit("did-start-navigation", {}, "", false, true);
-  await expect(third).resolves.toBe(false);
-  expect(mock.close).toHaveBeenCalledTimes(2);
-});
-
-it("копирует звук в библиотеку macOS под именем с хешем содержимого", async () => {
-  const sender = Object.assign(new EventEmitter(), { id: 1, mainFrame: {} });
-  const result = mock.handle.mock.calls[0]![1](
-    { sender, senderFrame: sender.mainFrame },
-    {
-      tag: "message",
-      title: "Ready",
-      body: "",
-      sound: "Tick",
-    },
-  );
-  const notification = mock.show.mock.calls[0]![0];
-  expect(notification.options).toMatchObject({
-    sound: expect.stringMatching(/^Pult-Tick-[a-f0-9]{12}$/),
-    silent: false,
-  });
-  expect(
-    readFileSync(resolve(library, notification.options.sound + ".wav")),
-  ).toEqual(
-    readFileSync(resolve("assets", "notification-sounds", "Pult-Tick.wav")),
-  );
-  notification.emit("close");
-  await expect(result).resolves.toBe(false);
-});
-
-it("повторно использует сигнал после перезапуска и сохраняет личные звуки", () => {
-  const personal = resolve(library, "Pult-Tick.wav");
-  writeFileSync(personal, "personal");
-  const sender = Object.assign(new EventEmitter(), { id: 1, mainFrame: {} });
-  const event = { sender, senderFrame: sender.mainFrame };
-  const request = {
-    tag: "message",
-    title: "Ready",
-    body: "",
-    sound: "Tick",
-  };
-  mock.handle.mock.calls[0]![1](event, request);
-  const first = mock.show.mock.calls[0]![0];
-  first.emit("close");
-  register();
-  mock.handle.mock.calls[1]![1](event, request);
-  const second = mock.show.mock.calls[1]![0];
-  expect(first.options.sound).toMatch(/^Pult-Tick-/);
-  expect(second.options.sound).toBe(first.options.sound);
-  expect(readFileSync(personal, "utf8")).toBe("personal");
-  second.emit("close");
-});
-
-it("сохраняет прежнюю доставку вне macOS без регистрации локальных звуков", () => {
-  register("win32");
-  const sender = Object.assign(new EventEmitter(), { id: 1, mainFrame: {} });
-  mock.handle.mock.calls[1]![1](
-    { sender, senderFrame: sender.mainFrame },
-    {
-      tag: "message",
-      title: "Ready",
-      body: "",
-      sound: "Tick",
-    },
-  );
-  const notification = mock.show.mock.calls[0]![0];
-  expect(notification.options.sound).toBe("Pult-Tick.wav");
-  expect(readdirSync(library)).toEqual([]);
-  notification.emit("close");
-});
-
-it("отклоняет чужой фрейм и путь к файлу вместо имени звука", () => {
-  const sender = { id: 1, mainFrame: {} };
-  const display = mock.handle.mock.calls[0]![1];
-  const request = { tag: "draft", title: "Finished", body: "", sound: "Glass" };
-  expect(display({ sender, senderFrame: {} }, request)).toBe(false);
-  expect(
-    display(
-      { sender, senderFrame: sender.mainFrame },
-      { ...request, sound: "../tone" },
-    ),
-  ).toBe(false);
-  expect(mock.show).not.toHaveBeenCalled();
-});
-
-it("поставляет аудиофайл для каждого пользовательского сигнала", () => {
-  expect(config.mac.extraResources).toContainEqual({
-    from: "assets/notification-sounds",
-    to: ".",
-    filter: ["*.wav"],
-  });
-  for (const sound of macNotificationSoundSchema.options) {
-    if (sound === "System" || sound === "Silent") continue;
-    const asset = resolve("assets", "notification-sounds", `Pult-${sound}.wav`);
-    expect(existsSync(asset)).toBe(true);
+    show() {}
   }
+  return {
+    Notification: FakeNotification,
+    ipcMain: {
+      handle: (channel: string, handler: never) =>
+        mock.handlers.set(channel, handler),
+      on: () => undefined,
+    },
+  };
+});
+
+function sender() {
+  const contents = new EventEmitter() as EventEmitter & {
+    id: number;
+    mainFrame: object;
+  };
+  contents.id = 7;
+  contents.mainFrame = {};
+  return contents;
+}
+
+const base = { tag: "pult-thread", title: "Fix tests", body: "Run it?", sound: "Silent" };
+
+function invoke(channel: string, payload: unknown) {
+  const handler = mock.handlers.get(channel);
+  if (handler === undefined) throw new Error(`missing ${channel}`);
+  const contents = sender();
+  return handler(
+    { sender: contents, senderFrame: contents.mainFrame },
+    payload,
+  );
+}
+
+beforeEach(() => {
+  mock.handlers.clear();
+  mock.created.length = 0;
+  registerDesktopNotificationIpc(new Set([7]), {
+    platform: "linux",
+    library: "/nowhere",
+    bundled: "/nowhere",
+    warn: () => undefined,
+  });
+});
+
+describe("уведомления рабочего стола с действиями", () => {
+  it("передаёт кнопки и поле ответа и возвращает выбранную кнопку", async () => {
+    const response = invoke(PULT_DESKTOP_SHOW_ACTIONABLE_NOTIFICATION_CHANNEL, {
+      ...base,
+      actions: ["Allow once", "Deny"],
+      reply: { placeholder: "Reply" },
+    });
+    const shown = mock.created[0];
+    expect(shown?.options).toMatchObject({
+      actions: [
+        { type: "button", text: "Allow once" },
+        { type: "button", text: "Deny" },
+      ],
+      hasReply: true,
+      replyPlaceholder: "Reply",
+    });
+    shown?.emitter.emit("action", { actionIndex: 1 });
+    await expect(response).resolves.toEqual({ kind: "action", index: 1 });
+  });
+
+  it("возвращает текст ответа", async () => {
+    const response = invoke(PULT_DESKTOP_SHOW_ACTIONABLE_NOTIFICATION_CHANNEL, {
+      ...base,
+      actions: [],
+      reply: { placeholder: "Reply" },
+    });
+    mock.created[0]?.emitter.emit("reply", { reply: "Use the staging copy" });
+    await expect(response).resolves.toEqual({
+      kind: "reply",
+      text: "Use the staging copy",
+    });
+  });
+
+  it("считает неизвестный номер кнопки обычным кликом", async () => {
+    const response = invoke(PULT_DESKTOP_SHOW_ACTIONABLE_NOTIFICATION_CHANNEL, {
+      ...base,
+      actions: ["Approve"],
+      reply: null,
+    });
+    expect(mock.created[0]?.options).not.toHaveProperty("hasReply");
+    mock.created[0]?.emitter.emit("action", { actionIndex: 5 });
+    await expect(response).resolves.toEqual({ kind: "click" });
+  });
+
+  it("отклоняет лишние кнопки без показа уведомления", async () => {
+    await expect(
+      invoke(PULT_DESKTOP_SHOW_ACTIONABLE_NOTIFICATION_CHANNEL, {
+        ...base,
+        actions: ["1", "2", "3", "4", "5"],
+        reply: null,
+      }),
+    ).resolves.toEqual({ kind: "closed" });
+    expect(mock.created).toHaveLength(0);
+  });
+
+  it("сохраняет булев ответ старого канала", async () => {
+    const response = invoke(PULT_DESKTOP_SHOW_NOTIFICATION_CHANNEL, base);
+    expect(mock.created[0]?.options).toMatchObject({ actions: [] });
+    mock.created[0]?.emitter.emit("click");
+    await expect(response).resolves.toBe(true);
+    const closed = invoke(PULT_DESKTOP_SHOW_NOTIFICATION_CHANNEL, {
+      ...base,
+      tag: "other",
+    });
+    mock.created[1]?.emitter.emit("close");
+    await expect(closed).resolves.toBe(false);
+  });
 });

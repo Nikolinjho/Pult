@@ -188,7 +188,9 @@ function pluginAppSurfaceItems(
 ): PluginCapabilityItem[] {
   const pluginId = plugin.id;
   const settingsSections = slots.settingsSections.filter(
-    (section) => section.pluginId === pluginId,
+    (section) =>
+      section.pluginId === pluginId &&
+      section.experimental_page !== "appearance",
   );
   return [
     ...(plugin.hasSettings || settingsSections.length > 0
@@ -627,7 +629,11 @@ function PluginRuntimeStatusAlert({
   const settingsSections = usePluginSlotKind("settingsSections");
   const hasSettingsPage =
     plugin.hasSettings ||
-    settingsSections.some((section) => section.pluginId === plugin.id);
+    settingsSections.some(
+      (section) =>
+        section.pluginId === plugin.id &&
+        section.experimental_page !== "appearance",
+    );
   const canOpenSettings =
     plugin.status === "needs-configuration" && hasSettingsPage;
   const canReload =

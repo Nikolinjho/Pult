@@ -44,6 +44,7 @@ function makeTarget(
     parentThreadId: null,
     parentNotifications: "auto",
     archivedAt: null,
+    snoozedUntil: null,
     pinnedAt: null,
     sectionId: "sec_a",
     isUnread: false,

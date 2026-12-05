@@ -140,6 +140,7 @@ export const UI_PREFERENCE_KEYS = [
   "sidebar.visiblePluginPanels",
   "sidebar.navigationProvider",
   "sidebar.threadListProvider",
+  "sidebar.attentionSections",
   "sidebar.updates.providerCli",
   "sidebar.updates.skipped",
   "composer.provider",

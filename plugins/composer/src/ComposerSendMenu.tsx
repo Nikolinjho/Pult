@@ -20,6 +20,7 @@ const MODIFIER_LABELS: Record<ExperimentalComposerAction["kind"], string> = {
   send: "Send",
   queue: "Queue",
   steer: "Steer",
+  interrupt: "Interrupt",
 };
 
 export function ComposerSendMenu({

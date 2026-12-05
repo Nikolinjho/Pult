@@ -1922,6 +1922,108 @@ export function unpinThread(
   return result?.thread ?? null;
 }
 
+export type SnoozeThreadResult =
+  | { kind: "not_found" }
+  | { kind: "archived" }
+  | { kind: "snoozed"; thread: ThreadRow };
+
+export function snoozeThread(
+  db: ThreadWriteConnection,
+  notifier: DbNotifier,
+  args: { threadId: string; until: number },
+): SnoozeThreadResult {
+  const result = db.transaction(
+    (tx): SnoozeThreadResult & { changed?: boolean } => {
+      const existing =
+        tx.select().from(threads).where(eq(threads.id, args.threadId)).get() ??
+        null;
+      if (!existing || existing.deletedAt !== null) {
+        return { kind: "not_found" };
+      }
+      if (existing.archivedAt !== null) {
+        return { kind: "archived" };
+      }
+      if (existing.snoozedUntil === args.until) {
+        return { kind: "snoozed", thread: existing, changed: false };
+      }
+      const updated = tx
+        .update(threads)
+        .set({ snoozedUntil: args.until })
+        .where(nonDeletedThreads(eq(threads.id, args.threadId)))
+        .returning()
+        .get();
+      return updated
+        ? { kind: "snoozed", thread: updated, changed: true }
+        : { kind: "not_found" };
+    },
+    { behavior: "immediate" },
+  );
+  if (result.kind !== "snoozed") return result;
+  if (result.changed === true) {
+    notifier.notifyThread(args.threadId, ["snooze-changed"], {
+      projectId: result.thread.projectId,
+    });
+  }
+  return { kind: "snoozed", thread: result.thread };
+}
+
+export function unsnoozeThread(
+  db: ThreadWriteConnection,
+  notifier: DbNotifier,
+  args: { threadId: string },
+): ThreadRow | null {
+  const existing =
+    db.select().from(threads).where(eq(threads.id, args.threadId)).get() ??
+    null;
+  if (!existing || existing.deletedAt !== null) {
+    return null;
+  }
+  if (existing.snoozedUntil === null) {
+    return existing;
+  }
+  const updated =
+    db
+      .update(threads)
+      .set({ snoozedUntil: null })
+      .where(nonDeletedThreads(eq(threads.id, args.threadId)))
+      .returning()
+      .get() ?? null;
+  if (updated) {
+    notifier.notifyThread(args.threadId, ["snooze-changed"], {
+      projectId: updated.projectId,
+    });
+  }
+  return updated;
+}
+
+export function wakeDueSnoozedThreads(
+  db: ThreadWriteConnection,
+  notifier: DbNotifier,
+  args: { now: number },
+): ThreadRow[] {
+  const woken = db
+    .update(threads)
+    .set({
+      snoozedUntil: null,
+      latestAttentionAt: args.now,
+      updatedAt: args.now,
+    })
+    .where(
+      and(
+        isNotNull(threads.snoozedUntil),
+        lte(threads.snoozedUntil, args.now),
+      ),
+    )
+    .returning()
+    .all();
+  for (const thread of woken) {
+    notifier.notifyThread(thread.id, ["snooze-changed", "read-state-changed"], {
+      projectId: thread.projectId,
+    });
+  }
+  return woken;
+}
+
 export function reorderPinnedThread({
   db,
   nextThreadId,

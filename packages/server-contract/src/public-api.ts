@@ -185,6 +185,7 @@ import {
   type PromptHistoryListQuery,
   type PromptHistoryListResponse,
   type ReorderPinnedThreadRequest,
+  type SnoozeThreadRequest,
   type ReorderProjectRequest,
   type ReorderQueuedMessageRequest,
   type QueuedMessageEditHoldResponse,
@@ -358,6 +359,7 @@ import {
   promptHistoryQuerySchema,
   promptHistoryListQuerySchema,
   reorderPinnedThreadRequestSchema,
+  snoozeThreadRequestSchema,
   reorderProjectRequestSchema,
   reorderQueuedMessageRequestSchema,
   resolvePendingInteractionRequestSchema,
@@ -1732,6 +1734,28 @@ export const publicApiRoutes = {
       response: jsonResponse<ThreadResponse>(),
     }),
     /**
+     * Hide the thread from the sidebar until `until` (epoch milliseconds,
+     * which must lie in the future). When that time passes the server clears
+     * the snooze and marks the thread as needing attention, so it returns to
+     * the top of the list as unread. Snoozing again replaces the wake time.
+     * Archived threads cannot be snoozed.
+     */
+    snooze: defineRoute({
+      path: "/threads/:id/snooze",
+      method: "post",
+      request: jsonRequest<PathId, SnoozeThreadRequest>(
+        snoozeThreadRequestSchema,
+      ),
+      response: jsonResponse<ThreadResponse>(),
+    }),
+    /** Clear a snooze immediately without marking the thread unread. */
+    unsnooze: defineRoute({
+      path: "/threads/:id/unsnooze",
+      method: "post",
+      request: noRequest<PathId>(),
+      response: jsonResponse<ThreadResponse>(),
+    }),
+    /**
      * Generate a new title from the thread's first task message, its latest
      * user messages, and the agent's latest replies, replacing the current
      * title unless it still fits. The title is unchanged when no title service
@@ -2045,7 +2069,10 @@ export const publicApiRoutes = {
         appSettingsUpdateSchema,
       ),
       response: jsonResponse<
-        AppSettings & { showUnhandledProviderEvents?: boolean }
+        AppSettings & {
+          showUnhandledProviderEvents?: boolean;
+          summarizeShellCommands?: boolean;
+        }
       >(),
     }),
     keyboardSettings: defineRoute({

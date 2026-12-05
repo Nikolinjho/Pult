@@ -75,6 +75,7 @@ const PLACEHOLDER_BY_OPTION: Record<string, string> = {
   "--cols": "80",
   "--rows": "24",
   "--expected-revision": "1",
+  "--until": "1h",
   "--tabs-json": "[]",
   "--host": IDS.host,
   "--thread": IDS.thread,

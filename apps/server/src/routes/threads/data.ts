@@ -12,6 +12,7 @@ import {
   threadEventTypeSchema,
   type Thread,
   type ThreadEventType,
+  summarizesShellCommands,
 } from "@pult/domain";
 import {
   publicApiRoutes,
@@ -304,7 +305,9 @@ export function registerThreadDataRoutes(app: Hono, deps: AppDeps): void {
           thread.providerId,
         ),
         includeDiagnosticOperations: settings.showDiagnosticEvents,
-        summarizeShellCommands: settings.summarizeShellCommands,
+        summarizeShellCommands: summarizesShellCommands(
+          settings.toolTimelineDetail,
+        ),
         providerDisplayName: resolveThreadProviderDisplayName(
           deps,
           thread.providerId,

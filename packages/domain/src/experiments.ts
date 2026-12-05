@@ -8,7 +8,6 @@ export const experimentKeys = [
   "performanceDiagnostics",
   "pluginUpdates",
   "resumeDaemonSessions",
-  "skipFocusedThreadNotifications",
   "threadContextCard",
   "walCheckpointWorker",
 ] as const;
@@ -32,7 +31,6 @@ export const defaultExperiments: Experiments = {
   performanceDiagnostics: false,
   pluginUpdates: false,
   resumeDaemonSessions: false,
-  skipFocusedThreadNotifications: true,
   threadContextCard: false,
   walCheckpointWorker: false,
 };
@@ -45,7 +43,6 @@ export const earlyAdopterExperiments: Experiments = {
   performanceDiagnostics: false,
   pluginUpdates: true,
   resumeDaemonSessions: true,
-  skipFocusedThreadNotifications: true,
   threadContextCard: true,
   walCheckpointWorker: true,
 };

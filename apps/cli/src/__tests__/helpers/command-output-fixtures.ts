@@ -136,6 +136,7 @@ export function makeThread(overrides: MakeThreadArgs): Thread {
     pinnedAt: null,
     deletedAt: null,
     lastReadAt: null,
+    snoozedUntil: null,
     latestAttentionAt: Date.now(),
     createdAt: Date.now(),
     updatedAt: Date.now(),

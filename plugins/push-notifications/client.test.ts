@@ -25,6 +25,7 @@ const message = {
   body: "Ready",
   threadId: "thread-1",
   channels: ["web"],
+  actions: null,
 };
 
 function stubLocks() {
@@ -309,5 +310,197 @@ describe("Системные уведомления клиента", () => {
     await delivery.deliver(message, true);
     expect(TestNotification.instances).toHaveLength(1);
     delivery.dispose();
+  });
+});
+
+describe("Режимы в фокусе, присутствие и действия", () => {
+  it.each([
+    { foreground: "full", threadId: "other", delivered: true },
+    { foreground: "full", threadId: "thread-1", delivered: false },
+    { foreground: "quiet", threadId: "other", delivered: false },
+    { foreground: "off", threadId: "other", delivered: false },
+  ] as const)(
+    "в режиме $foreground при открытом треде $threadId показывает баннер: $delivered",
+    async ({ foreground, threadId, delivered }) => {
+      vi.spyOn(document, "hasFocus").mockReturnValue(true);
+      vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+      const delivery = createClientDelivery(vi.fn(), () => threadId);
+      await delivery.deliver(message, true, undefined, foreground);
+      expect(TestNotification.instances).toHaveLength(delivered ? 1 : 0);
+      delivery.dispose();
+    },
+  );
+
+  it("в тихом режиме молчит, пока в фокусе любое окно того же адреса", async () => {
+    stubLocks();
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    const focusedWindow = createClientDelivery(vi.fn(), () => null);
+    hasFocus.mockReturnValue(false);
+    const backgroundWindow = createClientDelivery(vi.fn(), () => null);
+    await backgroundWindow.deliver(message, true, undefined, "quiet");
+    expect(TestNotification.instances).toHaveLength(0);
+    window.dispatchEvent(new Event("blur"));
+    await backgroundWindow.deliver({ ...message, id: "later" }, true, undefined, "quiet");
+    expect(TestNotification.instances).toHaveLength(1);
+    focusedWindow.dispose();
+    backgroundWindow.dispose();
+  });
+
+  it("сообщает о фокусе, активности не чаще раза в 30 секунд и о потере фокуса", () => {
+    vi.stubGlobal("pultDesktop", { platform: "macos" });
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    let now = 0;
+    const reportPresence = vi.fn();
+    const delivery = createClientDelivery(vi.fn(), () => null, {
+      reportPresence,
+      now: () => now,
+    });
+    expect(reportPresence).toHaveBeenLastCalledWith(
+      expect.objectContaining({ channel: "desktop", focused: true }),
+    );
+    now = 10_000;
+    window.dispatchEvent(new Event("keydown"));
+    expect(reportPresence).toHaveBeenCalledTimes(1);
+    now = 31_000;
+    window.dispatchEvent(new Event("pointerdown"));
+    expect(reportPresence).toHaveBeenCalledTimes(2);
+    hasFocus.mockReturnValue(false);
+    window.dispatchEvent(new Event("blur"));
+    expect(reportPresence).toHaveBeenLastCalledWith(
+      expect.objectContaining({ focused: false }),
+    );
+    now = 100_000;
+    window.dispatchEvent(new Event("keydown"));
+    expect(reportPresence).toHaveBeenCalledTimes(3);
+    const clientIds = new Set(
+      reportPresence.mock.calls.map(([report]) => report.clientId),
+    );
+    expect(clientIds.size).toBe(1);
+    delivery.dispose();
+    expect(reportPresence).toHaveBeenCalledTimes(3);
+  });
+
+  it("не сообщает о присутствии из мобильного WebView и без фокуса", () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    const reportPresence = vi.fn();
+    const background = createClientDelivery(vi.fn(), () => null, {
+      reportPresence,
+    });
+    background.dispose();
+    vi.stubGlobal("pult", { native: {} });
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    const mobile = createClientDelivery(vi.fn(), () => null, {
+      reportPresence,
+    });
+    mobile.dispose();
+    expect(reportPresence).not.toHaveBeenCalled();
+  });
+
+  const actionable = {
+    ...message,
+    channels: ["desktop"],
+    actions: {
+      interactionId: "interaction-1",
+      buttons: [
+        { label: "Allow once", answer: { kind: "decision", decision: "allow_once" } },
+        { label: "Deny", answer: { kind: "decision", decision: "deny" } },
+      ],
+      reply: null,
+    },
+  };
+
+  function actionableDesktop(response: unknown) {
+    const showActionableNotification = vi.fn(async () => response);
+    const showNotification = vi.fn(async () => false);
+    const focusWindow = vi.fn();
+    vi.stubGlobal("pultDesktop", {
+      platform: "macos",
+      showActionableNotification,
+      showNotification,
+      focusWindow,
+    });
+    return { showActionableNotification, showNotification, focusWindow };
+  }
+
+  it("передаёт кнопки в уведомление Mac и отвечает выбранной кнопкой", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    const desktop = actionableDesktop({ kind: "action", index: 1 });
+    const answer = vi.fn(async () => undefined);
+    const navigate = vi.fn();
+    const delivery = createClientDelivery(navigate, () => null, { answer });
+    await delivery.deliver(actionable, true, "Tick");
+    await vi.waitFor(() => expect(answer).toHaveBeenCalledOnce());
+    expect(desktop.showActionableNotification).toHaveBeenCalledWith({
+      tag: "pult-thread-1",
+      title: "Finished",
+      body: "Ready",
+      sound: "Tick",
+      actions: ["Allow once", "Deny"],
+      reply: null,
+    });
+    expect(answer).toHaveBeenCalledWith("thread-1", "interaction-1", {
+      kind: "decision",
+      decision: "deny",
+    });
+    expect(navigate).not.toHaveBeenCalled();
+    delivery.dispose();
+  });
+
+  it.each([
+    { response: { kind: "reply", text: "  Use staging  " }, answered: { kind: "reply", text: "Use staging" }, opened: false },
+    { response: { kind: "reply", text: "   " }, answered: null, opened: true },
+    { response: { kind: "click" }, answered: null, opened: true },
+    { response: { kind: "closed" }, answered: null, opened: false },
+    { response: { kind: "action", index: 3 }, answered: null, opened: true },
+    { response: "garbage", answered: null, opened: false },
+  ])("обрабатывает ответ $response", async ({ response, answered, opened }) => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    actionableDesktop(response);
+    const answer = vi.fn(async () => undefined);
+    const navigate = vi.fn();
+    const delivery = createClientDelivery(navigate, () => null, { answer });
+    await delivery.deliver(
+      { ...actionable, actions: { ...actionable.actions, reply: { placeholder: "Reply" } } },
+      true,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    if (answered === null) expect(answer).not.toHaveBeenCalled();
+    else expect(answer).toHaveBeenCalledWith("thread-1", "interaction-1", answered);
+    expect(navigate).toHaveBeenCalledTimes(opened ? 1 : 0);
+    delivery.dispose();
+  });
+
+  it("открывает тред, если ответ из уведомления не прошёл", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    const desktop = actionableDesktop({ kind: "action", index: 0 });
+    const answer = vi.fn(async () => {
+      throw new Error("Interaction is already resolved");
+    });
+    const navigate = vi.fn();
+    const delivery = createClientDelivery(navigate, () => null, { answer });
+    await delivery.deliver(actionable, true);
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("thread-1"));
+    expect(desktop.focusWindow).toHaveBeenCalled();
+    delivery.dispose();
+  });
+
+  it("показывает обычное уведомление в старом приложении и без обработчика ответа", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    const showNotification = vi.fn(async () => false);
+    vi.stubGlobal("pultDesktop", { platform: "macos", showNotification });
+    const answer = vi.fn(async () => undefined);
+    const older = createClientDelivery(vi.fn(), () => null, { answer });
+    await older.deliver(actionable, true);
+    expect(showNotification).toHaveBeenCalledOnce();
+    older.dispose();
+    localStorage.clear();
+    const desktop = actionableDesktop({ kind: "click" });
+    const withoutAnswer = createClientDelivery(vi.fn(), () => null);
+    await withoutAnswer.deliver({ ...actionable, id: "event-2" }, true);
+    expect(desktop.showActionableNotification).not.toHaveBeenCalled();
+    expect(desktop.showNotification).toHaveBeenCalledOnce();
+    withoutAnswer.dispose();
   });
 });

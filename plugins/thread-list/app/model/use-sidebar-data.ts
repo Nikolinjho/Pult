@@ -30,6 +30,7 @@ export interface SidebarData {
   projects: SidebarProject[];
   personalProject: SidebarProject | null;
   archivedThreads: SidebarThread[];
+  snoozedThreads: SidebarThread[];
   hostsById: ReadonlyMap<string, SidebarHost>;
   projectNamesById: ReadonlyMap<string, string>;
 }
@@ -79,6 +80,30 @@ function sameProjectShape(
 }
 
 const EMPTY_THREADS: SidebarThread[] = [];
+
+function collectSnoozedThreadIds(
+  threads: readonly PluginSidebarThread[],
+): ReadonlySet<string> {
+  const byId = new Map(threads.map((thread) => [thread.id, thread]));
+  const snoozed = new Set<string>();
+  const decided = new Map<string, boolean>();
+  const isSnoozed = (thread: PluginSidebarThread): boolean => {
+    const known = decided.get(thread.id);
+    if (known !== undefined) return known;
+    decided.set(thread.id, false);
+    const parent =
+      thread.parentThreadId === null ? undefined : byId.get(thread.parentThreadId);
+    const result =
+      thread.snoozedUntil !== null ||
+      (parent !== undefined && parent.archivedAt === null && isSnoozed(parent));
+    decided.set(thread.id, result);
+    return result;
+  };
+  for (const thread of threads) {
+    if (thread.archivedAt === null && isSnoozed(thread)) snoozed.add(thread.id);
+  }
+  return snoozed;
+}
 const EMPTY_HOSTS: readonly SidebarHost[] = [];
 
 export function buildSidebarData(
@@ -92,9 +117,15 @@ export function buildSidebarData(
   const threadsByProjectId = new Map<string, SidebarThread[]>();
   const hostsById = new Map(hosts.map((host) => [host.id, host]));
   const archivedThreads: SidebarThread[] = [];
+  const snoozedThreads: SidebarThread[] = [];
+  const snoozedThreadIds = collectSnoozedThreadIds(threads);
   for (const thread of threads) {
     if (thread.archivedAt !== null) {
       archivedThreads.push(thread);
+      continue;
+    }
+    if (snoozedThreadIds.has(thread.id)) {
+      snoozedThreads.push(thread);
       continue;
     }
     const bucket = threadsByProjectId.get(thread.projectId);
@@ -148,6 +179,10 @@ export function buildSidebarData(
       sameElements(previous.archivedThreads, archivedThreads)
         ? previous.archivedThreads
         : archivedThreads,
+    snoozedThreads:
+      previous !== null && sameElements(previous.snoozedThreads, snoozedThreads)
+        ? previous.snoozedThreads
+        : snoozedThreads,
     personalProject:
       sharedProjects.find((project) => project.isPersonal) ?? null,
     hostsById:

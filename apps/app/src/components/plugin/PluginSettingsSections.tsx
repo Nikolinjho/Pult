@@ -19,10 +19,20 @@ export function PluginMobileSettingsSections({
 }: {
   pluginId: string | null;
 }) {
+  return <PluginPageSettingsSections page="mobile" pluginId={pluginId} />;
+}
+
+export function PluginPageSettingsSections({
+  page,
+  pluginId,
+}: {
+  page: NonNullable<PluginSettingsSectionSlot["experimental_page"]>;
+  pluginId: string | null;
+}) {
   const settingsSections = usePluginSlotKind("settingsSections");
   const sections = settingsSections.filter(
     (section) =>
-      section.experimental_page === "mobile" && section.pluginId === pluginId,
+      section.experimental_page === page && section.pluginId === pluginId,
   );
   if (sections.length === 0) return null;
   return <PluginSettingsSectionList sections={sections} />;
