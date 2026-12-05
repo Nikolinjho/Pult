@@ -17,10 +17,12 @@ import {
   type ActivityEventKind,
   type ActivityFilter,
   type ActivityNote,
+  type MergeRequest,
 } from "../../contract";
 import { filterActivity } from "../../merge-request-view";
 import { errorText, useMergeRequestActivity } from "../queries";
 import { relativeTime } from "./format";
+import { GitlabMarkdown } from "./GitlabMarkdown";
 import {
   useActivityView,
   type ActivitySort,
@@ -121,7 +123,15 @@ function EventRow({ event, now }: { event: ActivityEvent; now: number }) {
   );
 }
 
-function ReplyItem({ note, now }: { note: ActivityNote; now: number }) {
+function ReplyItem({
+  note,
+  mergeRequest,
+  now,
+}: {
+  note: ActivityNote;
+  mergeRequest: MergeRequest;
+  now: number;
+}) {
   return (
     <TreeItem
       id={`reply:${note.id}`}
@@ -138,9 +148,12 @@ function ReplyItem({ note, now }: { note: ActivityNote; now: number }) {
             {relativeTime(note.createdAt, now)}
           </span>
         </span>
-        <span className="line-clamp-4 block text-xs whitespace-pre-line text-foreground">
-          {note.body}
-        </span>
+        <GitlabMarkdown
+          body={note.body}
+          mergeRequest={mergeRequest}
+          size="compact"
+          className="text-foreground"
+        />
       </span>
     </TreeItem>
   );
@@ -148,10 +161,12 @@ function ReplyItem({ note, now }: { note: ActivityNote; now: number }) {
 
 function CommentCard({
   comment,
+  mergeRequest,
   now,
   onOpen,
 }: {
   comment: ActivityComment;
+  mergeRequest: MergeRequest;
   now: number;
   onOpen: (comment: ActivityComment) => void;
 }) {
@@ -162,39 +177,41 @@ function CommentCard({
       <button
         type="button"
         onClick={() => onOpen(comment)}
-        className="block w-full rounded-lg p-2 text-left hover:bg-state-hover"
+        className="flex w-full min-w-0 items-center gap-1.5 rounded-t-lg px-2 pt-2 text-left text-xs text-muted-foreground hover:text-foreground"
       >
-        <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-          <Icon
-            name="MessageSquare"
-            className="size-3.5 shrink-0 text-subtle-foreground"
-          />
-          <span className="shrink-0 font-medium text-foreground">
-            {authorName(comment.note.author)}
-          </span>
-          {comment.position !== null ? (
-            <code className="min-w-0 truncate font-mono text-subtle-foreground">
-              {comment.position.path}:{comment.position.line}
-            </code>
-          ) : null}
-          {comment.resolvable ? (
-            <span
-              className={cn(
-                "shrink-0",
-                comment.resolved ? "text-subtle-foreground" : "text-warning-text",
-              )}
-            >
-              {comment.resolved ? "Resolved" : "Unresolved"}
-            </span>
-          ) : null}
-          <span className="ml-auto shrink-0 tabular-nums">
-            {relativeTime(comment.createdAt, now)} ›
-          </span>
+        <Icon
+          name="MessageSquare"
+          className="size-3.5 shrink-0 text-subtle-foreground"
+        />
+        <span className="shrink-0 font-medium text-foreground">
+          {authorName(comment.note.author)}
         </span>
-        <span className="mt-1 line-clamp-3 block text-sm whitespace-pre-line text-foreground">
-          {comment.note.body}
+        {comment.position !== null ? (
+          <code className="min-w-0 truncate font-mono text-subtle-foreground">
+            {comment.position.path}:{comment.position.line}
+          </code>
+        ) : null}
+        {comment.resolvable ? (
+          <span
+            className={cn(
+              "shrink-0",
+              comment.resolved ? "text-subtle-foreground" : "text-warning-text",
+            )}
+          >
+            {comment.resolved ? "Resolved" : "Unresolved"}
+          </span>
+        ) : null}
+        <span className="ml-auto shrink-0 tabular-nums">
+          {relativeTime(comment.createdAt, now)} ›
         </span>
       </button>
+      <GitlabMarkdown
+        body={comment.note.body}
+        mergeRequest={mergeRequest}
+        size="compact"
+        className="cursor-pointer px-2 pt-1 pb-2"
+        onActivate={() => onOpen(comment)}
+      />
       {comment.repliesCount > 0 ? (
         <TreeView label="Replies" className="px-1 pb-1">
           <TreeItem
@@ -207,7 +224,12 @@ function CommentCard({
             group={
               <>
                 {comment.replies.map((reply) => (
-                  <ReplyItem key={reply.id} note={reply} now={now} />
+                  <ReplyItem
+                    key={reply.id}
+                    note={reply}
+                    mergeRequest={mergeRequest}
+                    now={now}
+                  />
                 ))}
                 {hiddenReplies > 0 ? (
                   <TreeItem
@@ -288,15 +310,15 @@ const EMPTY_TEXT: Record<ActivityFilter, string> = {
 };
 
 export function ActivitySection({
-  mergeRequestKey,
+  mergeRequest,
   now,
   onOpenComment,
 }: {
-  mergeRequestKey: string;
+  mergeRequest: MergeRequest;
   now: number;
   onOpenComment: (comment: ActivityComment) => void;
 }) {
-  const activity = useMergeRequestActivity(mergeRequestKey);
+  const activity = useMergeRequestActivity(mergeRequest.key);
   const { view, setView } = useActivityView();
   const filterLabel =
     ACTIVITY_FILTERS.find((option) => option.value === view.filter)?.label ??
@@ -348,6 +370,7 @@ export function ActivitySection({
                 <CommentCard
                   key={entry.id}
                   comment={entry}
+                  mergeRequest={mergeRequest}
                   now={now}
                   onOpen={onOpenComment}
                 />

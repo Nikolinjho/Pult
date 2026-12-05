@@ -9,8 +9,8 @@ import {
   watchTag,
 } from "./read-contract.js";
 
-export const MERGE_REQUEST_DESCRIPTION_MAX_CHARS = 8_000;
-export const DISCUSSION_BODY_MAX_CHARS = 4_000;
+export const MERGE_REQUEST_DESCRIPTION_MAX_CHARS = 20_000;
+export const DISCUSSION_BODY_MAX_CHARS = 10_000;
 export const JOB_TRACE_TAIL_MAX_BYTES = 64 * 1024;
 export const WATCH_STATES_MAX_KEYS = 200;
 export const FAST_REFRESH_INTERVAL_MS = 30_000;

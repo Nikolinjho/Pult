@@ -1,10 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import {
-  Markdown,
-  experimental_Diff as Diff,
-  useBbNavigate,
-} from "@pult/plugin-sdk/app";
+import { experimental_Diff as Diff, useBbNavigate } from "@pult/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,6 +20,7 @@ import {
   useThreadLink,
 } from "../queries";
 import { lineInPatch, relativeTime } from "./format";
+import { GitlabMarkdown } from "./GitlabMarkdown";
 import { discussionTarget } from "./MergeRequestDetail";
 import { useAskAgent, type PanelNavigate } from "./parts";
 import { FIRST_DISCUSSION } from "./route";
@@ -373,7 +370,11 @@ function InlineDiscussion({
         {" · "}
         {relativeTime(discussion.createdAt, now)} ago{notesLabel}
       </p>
-      <Markdown content={discussion.body} className="text-sm" />
+      <GitlabMarkdown
+        body={discussion.body}
+        mergeRequest={mergeRequest}
+        size="message"
+      />
       <form
         className="mt-2 flex flex-col gap-2"
         onSubmit={(event) => {

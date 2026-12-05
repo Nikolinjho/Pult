@@ -10,14 +10,15 @@ import {
   treeLevelTextClass,
 } from "@/components/ui/tree-view";
 import { cn } from "@/lib/utils";
-import type {
-  Application,
-  DisplaySettings,
-  MergeRequest,
-  MergeRequestDetail as Detail,
-  MergeRequestDiscussion,
-  MergeRequestJob,
-  MergeRequestThreadLink,
+import {
+  MERGE_REQUEST_DESCRIPTION_MAX_CHARS,
+  type Application,
+  type DisplaySettings,
+  type MergeRequest,
+  type MergeRequestDetail as Detail,
+  type MergeRequestDiscussion,
+  type MergeRequestJob,
+  type MergeRequestThreadLink,
 } from "../../contract";
 import {
   QUIET_JOB_STATUSES,
@@ -44,6 +45,7 @@ import {
   stateTone,
 } from "./format";
 import { ActivitySection } from "./ActivitySection";
+import { GitlabMarkdown } from "./GitlabMarkdown";
 import { SectionLabel, useAskAgent, type PanelNavigate } from "./parts";
 
 export type DiscussionTarget = { kind: "diff" } | { kind: "site"; url: string };
@@ -124,6 +126,7 @@ export function MergeRequestDetail({
         approvedByMe={detail.data?.approvals.approvedByMe ?? false}
       />
       <WatchToggle mergeRequestKey={current.key} link={link} />
+      <DescriptionSection mergeRequest={current} />
       {detail.data === undefined ? (
         detail.error !== null ? (
           <p className="mt-4 text-xs text-destructive-text" role="alert">
@@ -139,6 +142,7 @@ export function MergeRequestDetail({
       ) : (
         <>
           <DetailSections
+            mergeRequest={current}
             detail={detail.data}
             hiddenStages={display?.hiddenStages ?? []}
             now={now}
@@ -148,7 +152,7 @@ export function MergeRequestDetail({
             onOpenDiscussion={openDiscussion}
           />
           <ActivitySection
-            mergeRequestKey={current.key}
+            mergeRequest={current}
             now={now}
             onOpenComment={(comment) => {
               const open = detail.data?.discussions.find(
@@ -425,13 +429,70 @@ export function PipelineStages({
   );
 }
 
+function DescriptionSection({
+  mergeRequest,
+}: {
+  mergeRequest: MergeRequest;
+}) {
+  const [open, setOpen] = useState(true);
+  const navigate = useBbNavigate();
+  const description = mergeRequest.description;
+  const truncated = description.length >= MERGE_REQUEST_DESCRIPTION_MAX_CHARS;
+  return (
+    <section aria-label="Description">
+      <h3 className="mt-4 mb-1.5">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+          className="-ml-0.5 flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+        >
+          <Icon
+            name="ChevronRight"
+            className={cn(
+              "size-3 shrink-0 transition-transform",
+              open && "rotate-90",
+            )}
+          />
+          Description
+        </button>
+      </h3>
+      {!open ? null : description.trim().length === 0 ? (
+        <p className="text-xs text-muted-foreground">No description</p>
+      ) : (
+        <>
+          <GitlabMarkdown
+            body={description}
+            mergeRequest={mergeRequest}
+            size="compact"
+          />
+          {truncated ? (
+            <p className="mt-1 text-xs text-muted-foreground">
+              The description is cut short.{" "}
+              <button
+                type="button"
+                className="text-foreground hover:underline"
+                onClick={() => navigate.openUrl(mergeRequest.webUrl)}
+              >
+                Open on site ↗
+              </button>
+            </p>
+          ) : null}
+        </>
+      )}
+    </section>
+  );
+}
+
 function DetailSections({
+  mergeRequest,
   detail,
   hiddenStages,
   now,
   onOpenJob,
   onOpenDiscussion,
 }: {
+  mergeRequest: MergeRequest;
   detail: Detail;
   hiddenStages: readonly string[];
   now: number;
@@ -476,29 +537,34 @@ function DetailSections({
       ) : (
         <ul className="space-y-1.5">
           {detail.discussions.map((discussion) => (
-            <li key={discussion.id}>
+            <li
+              key={discussion.id}
+              className="rounded-lg border border-border transition-colors hover:bg-state-hover"
+            >
               <button
                 type="button"
                 onClick={() => onOpenDiscussion(discussion)}
-                className="block w-full rounded-lg border border-border p-2 text-left hover:bg-state-hover"
+                className="flex w-full min-w-0 items-center gap-1.5 rounded-t-lg px-2 pt-2 text-left text-xs text-muted-foreground"
               >
-                <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                  <span className="shrink-0 font-medium text-foreground">
-                    {discussion.author.name || discussion.author.username}
-                  </span>
-                  {discussion.position !== null ? (
-                    <code className="min-w-0 truncate font-mono text-subtle-foreground">
-                      {discussion.position.path}:{discussion.position.line}
-                    </code>
-                  ) : null}
-                  <span className="ml-auto shrink-0 tabular-nums">
-                    {relativeTime(discussion.createdAt, now)} ›
-                  </span>
+                <span className="shrink-0 font-medium text-foreground">
+                  {discussion.author.name || discussion.author.username}
                 </span>
-                <span className="mt-1 line-clamp-3 block text-sm whitespace-pre-line text-foreground">
-                  {discussion.body}
+                {discussion.position !== null ? (
+                  <code className="min-w-0 truncate font-mono text-subtle-foreground">
+                    {discussion.position.path}:{discussion.position.line}
+                  </code>
+                ) : null}
+                <span className="ml-auto shrink-0 tabular-nums">
+                  {relativeTime(discussion.createdAt, now)} ›
                 </span>
               </button>
+              <GitlabMarkdown
+                body={discussion.body}
+                mergeRequest={mergeRequest}
+                size="compact"
+                className="cursor-pointer px-2 pt-1 pb-2"
+                onActivate={() => onOpenDiscussion(discussion)}
+              />
             </li>
           ))}
         </ul>

@@ -113,6 +113,7 @@ vi.mock("@pult/plugin-sdk/app", () => ({
   }),
   experimental_Icon: ({ name }: { name: string }) => <svg data-icon={name} />,
   Markdown: ({ content }: { content: string }) => <div>{content}</div>,
+  experimental_usePluginId: () => "pult--mr-dashboard",
   experimental_Diff: ({
     patch,
     experimental_lineComments: comments,
@@ -740,6 +741,39 @@ describe("панель MR dashboard: вид списка", () => {
 });
 
 describe("панель MR dashboard: детали", () => {
+  it("описание MR открыто сразу, сворачивается и без текста показывает No description", () => {
+    const base = host.queries.mergeRequest!;
+    host.queries.mergeRequest = (input) => {
+      const detail = base(input) as MergeRequestDetail;
+      return {
+        ...detail,
+        mergeRequest: { ...detail.mergeRequest, description: "Fixes #7 :tada:" },
+      };
+    };
+    render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
+    const section = within(
+      screen.getByRole("region", { name: "Description" }),
+    );
+    const toggle = section.getByRole("button", { name: "Description" });
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(section.getByText(/issues\/7">#7<\/a> 🎉/)).not.toBeNull();
+
+    fireEvent.click(toggle);
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(section.queryByText(/#7/)).toBeNull();
+
+    host.queries.mergeRequest = base;
+    cleanup();
+    render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
+    expect(
+      within(screen.getByRole("region", { name: "Description" })).getByText(
+        "No description",
+      ),
+    ).not.toBeNull();
+  });
+
   it("задания сгруппированы по стадиям, параллельные свёрнуты в одну строку, скрытые стадии свёрнуты", () => {
     const base = host.queries.mergeRequest!;
     host.queries.mergeRequest = (input) => {
