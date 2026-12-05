@@ -12,6 +12,7 @@ import {
 } from "@/components/settings/experiment-definitions";
 import { ApplicationLinkApprovalsSettings } from "@/components/settings/ApplicationLinkApprovalsSettings";
 import { MobileAppSection } from "@/components/settings/MobileAppSection";
+import { RemoteAccessSettingsSection } from "@/components/settings/RemoteAccessSettingsSection";
 import { MachineEnvironmentSettings } from "@/components/settings/MachineEnvironmentSettings";
 import { MachineAccessSettings } from "@/components/settings/MachineAccessSettings";
 import { useMemo, useRef, useState, type ReactNode } from "react";
@@ -1342,6 +1343,8 @@ export function SettingsView() {
     content = <MachineEnvironmentSettings />;
   } else if (activeSection === "mobile") {
     content = <MobileAppSection />;
+  } else if (activeSection === "remote-access") {
+    content = <RemoteAccessSettingsSection />;
   } else if (activeSection === "experiments") {
     content = (
       <ExperimentsSettingsSection

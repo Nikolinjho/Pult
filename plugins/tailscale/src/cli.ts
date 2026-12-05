@@ -15,13 +15,19 @@ const DESCRIPTION = [
   "The tailnet is the access boundary: only devices on your tailnet that its ACLs allow can reach the address.",
   "",
   "`pult tailscale connect` connects Tailscale and sets up Serve after sign-in. On macOS with the Homebrew CLI, Pult can start a private userspace service.",
-  "The managed service keeps its session in memory. Sign in again after quitting Pult or reloading this plugin.",
+  "The managed service saves its sign-in in Pult's data folder (owner-only permissions) and reconnects by itself after Pult restarts or is reinstalled.",
   "`pult tailscale setup` runs `tailscale serve --bg --https=443 <Pult's loopback URL>` on the server's machine,",
   "or uses Pult's own port (https://<machine>.<tailnet>.ts.net:<Pult port>) when another service already has 443.",
   "It never replaces someone else's Serve mapping or shadows a service already listening on the tailnet address.",
   "A Serve mapping you made yourself that points at Pult is adopted as it is.",
   "`pult tailscale qr` prints a QR code and address after verifying that private HTTPS reaches this server.",
-  "`pult tailscale teardown` removes only the mapping Pult created.",
+  "`pult tailscale teardown` removes only the mapping Pult created, and turns Funnel off.",
+  "",
+  "`pult tailscale funnel on` makes Pult public at https://<machine>.<tailnet>.ts.net through Tailscale Funnel, for phones that can't join the tailnet.",
+  "It refuses unless Pult's remote sign-in gate is on (`pult remote enable` and `pult remote password set`).",
+  "Funnel points at Pult's separate sign-in listener, never at its main port. Pult checks from outside that an anonymous request gets 401 before it reports success,",
+  "and turns Funnel off by itself if the sign-in gate goes off. `pult tailscale funnel off` turns it off; `pult tailscale funnel status` shows it.",
+  "When Pult's own Serve mapping holds port 443, Funnel moves it to Pult's port so both routes keep working.",
   "Tailscale must be installed, signed in, with MagicDNS and HTTPS certificates on in the tailnet.",
 ].join("\n");
 
@@ -74,15 +80,31 @@ export function formatStatus(status: TailscaleStatus): string {
   if (status.tailnet !== null) lines.push(`  tailnet: ${status.tailnet}`);
   if (status.managed)
     lines.push(
-      "  Runs while Pult is open. Sign in again after quitting Pult or reloading this plugin.",
+      "  Runs while Pult is open; its saved sign-in reconnects after Pult restarts.",
     );
   lines.push(`  forwards to: ${status.target}`);
+  lines.push(...formatFunnelLines(status));
   if (status.cliPath !== null) {
     lines.push(
       `  cli: ${status.cliPath}${status.version === null ? "" : ` (${status.version})`}`,
     );
   }
   return lines.join("\n");
+}
+
+const FUNNEL_TEXT: Record<TailscaleStatus["funnel"]["state"], string> = {
+  off: "off",
+  on: "on, sign-in required",
+  verifying: "on, checking the public address",
+  blocked: "blocked",
+};
+
+export function formatFunnelLines(status: TailscaleStatus): string[] {
+  const { funnel } = status;
+  const lines = [`  funnel: ${FUNNEL_TEXT[funnel.state]}`];
+  if (funnel.url !== null) lines.push(`  public address: ${funnel.url}`);
+  if (funnel.message !== null) lines.push(`  ${funnel.message}`);
+  return lines;
 }
 
 function asJson(value: unknown): string {
@@ -144,7 +166,8 @@ export function registerTailscaleCli(
             }),
         }),
         qr: cliCommand({
-          summary: "Show the QR code for the verified private phone address",
+          summary:
+            "Show the QR code for the phone address: the public Funnel address when it is on, otherwise the private one",
           options: { json: JSON_OPTION },
           run: (input) =>
             attempt(async () => {
@@ -152,7 +175,7 @@ export function registerTailscaleCli(
               const qr = phoneQr(status);
               if (!qr)
                 throw new Error(
-                  "The private phone address is not ready. Check pult tailscale status.",
+                  "No verified phone address yet. Check pult tailscale status.",
                 );
               return {
                 exitCode: 0,
@@ -179,6 +202,54 @@ export function registerTailscaleCli(
                   status.serve?.owner === "adopted"
                     ? `Tailscale Serve already reaches Pult at ${url}; Pult adopted that mapping without changing it.\n`
                     : `Pult is available at ${url} on your tailnet.\n`,
+              };
+            }),
+        }),
+        "funnel-on": cliCommand({
+          summary:
+            "Make Pult public through Tailscale Funnel behind its sign-in gate",
+          options: { json: JSON_OPTION },
+          run: (input) =>
+            attempt(async () => {
+              const status = await controls.funnelOn();
+              if (input.options.json) {
+                return { exitCode: 0, stdout: asJson(status) };
+              }
+              const { funnel } = status;
+              return {
+                exitCode: 0,
+                stdout:
+                  funnel.state === "on"
+                    ? `Pult is public at ${funnel.url ?? "its ts.net address"}; every device must sign in. An anonymous request from outside got 401.\n`
+                    : `${formatFunnelLines(status).join("\n")}\n`,
+              };
+            }),
+        }),
+        "funnel-off": cliCommand({
+          summary: "Turn Tailscale Funnel off for Pult",
+          options: { json: JSON_OPTION },
+          run: (input) =>
+            attempt(async () => {
+              const status = await controls.funnelOff();
+              return {
+                exitCode: 0,
+                stdout: input.options.json
+                  ? asJson(status)
+                  : "Tailscale Funnel is off. Pult is no longer public.\n",
+              };
+            }),
+        }),
+        "funnel-status": cliCommand({
+          summary: "Show whether Tailscale Funnel makes Pult public",
+          options: { json: JSON_OPTION },
+          run: (input) =>
+            attempt(async () => {
+              const status = await controls.status();
+              return {
+                exitCode: 0,
+                stdout: input.options.json
+                  ? asJson(status.funnel)
+                  : `${formatFunnelLines(status).join("\n").trimStart()}\n`,
               };
             }),
         }),

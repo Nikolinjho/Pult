@@ -59,6 +59,7 @@ const MACHINE_ENVIRONMENT_QUERY_KEY = "machine-environment";
 const SYSTEM_CONFIG_QUERY_KEY = "systemConfig";
 const SYSTEM_AI_SERVICES_QUERY_KEY = "systemAiServices";
 const UI_PREFERENCES_QUERY_KEY = "uiPreferences";
+const REMOTE_ACCESS_QUERY_KEY = "remoteAccess";
 const SYSTEM_THEME_QUERY_KEY = "systemTheme";
 export const SYSTEM_EXECUTION_OPTIONS_QUERY_KEY = "systemExecutionOptions";
 const SYSTEM_VERSION_QUERY_KEY = "systemVersion";
@@ -1224,6 +1225,20 @@ export function pluginInstallJobsQueryKey() {
 
 export function systemProviderCatalogQueryKey() {
   return [SYSTEM_PROVIDERS_QUERY_KEY, "catalog"] as const;
+}
+
+export type RemoteAccessQueryPart = "status" | "devices" | "passkeys" | "audit";
+
+export function remoteAccessQueryKeyPrefix(): readonly [
+  typeof REMOTE_ACCESS_QUERY_KEY,
+] {
+  return [REMOTE_ACCESS_QUERY_KEY];
+}
+
+export function remoteAccessQueryKey(
+  part: RemoteAccessQueryPart,
+): readonly [typeof REMOTE_ACCESS_QUERY_KEY, RemoteAccessQueryPart] {
+  return [REMOTE_ACCESS_QUERY_KEY, part];
 }
 
 export function projectGitQueryKeyPrefix(): readonly [

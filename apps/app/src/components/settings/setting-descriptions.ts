@@ -1,5 +1,13 @@
 import type { AiTask, AiTextTask, FollowUpBehavior } from "@pult/domain";
 export const settingDescriptions = {
+  "Allow sign-in from other devices":
+    "Start a separate sign-in listener for public routes such as Tailscale Funnel. Every request through it needs a signed-in device; this machine keeps working without sign-in.",
+  "Sign-in methods":
+    "Set the password here or with pult remote password set. Passkeys are added from a signed-in device.",
+  Devices:
+    "Allow or deny devices waiting for approval, and revoke devices that should no longer sign in.",
+  "Recent activity":
+    "Sign-ins, approvals, failed attempts and blocked requests from other devices.",
   "Commits to the default branch":
     "What happens when an agent commits, merges or pushes to this project's default branch. Ask shows a card in the thread. Always create a branch moves the work to a new branch first.",
   "Branch name pattern":

@@ -460,6 +460,42 @@ export const SETTINGS_SEARCH_INDEX: Record<
     ],
     settings: [],
   },
+  "remote-access": {
+    keywords: [
+      "remote",
+      "funnel",
+      "public",
+      "internet",
+      "sign in",
+      "login",
+      "password",
+      "passkey",
+      "face id",
+      "approve",
+      "devices",
+      "revoke",
+      "lockout",
+      "audit",
+    ],
+    settings: [
+      {
+        title: "Allow sign-in from other devices",
+        keywords: ["remote access", "funnel", "gate", "listener"],
+      },
+      {
+        title: "Sign-in methods",
+        keywords: ["password", "passkey", "face id", "webauthn"],
+      },
+      {
+        title: "Devices",
+        keywords: ["approve", "deny", "revoke", "phone", "session"],
+      },
+      {
+        title: "Recent activity",
+        keywords: ["audit", "log", "failed sign-in", "blocked"],
+      },
+    ],
+  },
   "environment-variables": {
     keywords: [
       "env",

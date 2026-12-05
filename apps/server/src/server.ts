@@ -40,6 +40,12 @@ import { compress } from "hono/compress";
 import { cors } from "hono/cors";
 import type { ServerAppDeps } from "./types.js";
 import { ApiError, createServerErrorHandler } from "./errors.js";
+import { registerRemoteAccessRoutes } from "./routes/remote-access.js";
+import {
+  createRemoteAccessGate,
+  getRemoteRequest,
+} from "./services/remote-access/gate.js";
+import { RemoteAccessService } from "./services/remote-access/service.js";
 import { registerEnvironmentRoutes } from "./routes/environments.js";
 import { registerFileRoutes } from "./routes/files.js";
 import { registerHostRoutes } from "./routes/hosts.js";
@@ -177,6 +183,7 @@ interface ServerApp {
   injectWebSocket: ReturnType<typeof createNodeWebSocket>["injectWebSocket"];
   pluginService: PluginService;
   pluginCatalogService: PluginCatalogService;
+  remoteAccess: RemoteAccessService;
   serverMove: ServerMoveCoordinator;
 }
 
@@ -214,6 +221,7 @@ export interface ServerMoveAppOptions {
 
 interface CreateAppOptions {
   localOnly?: boolean;
+  remoteAccess?: RemoteAccessService;
   pultAppArtifactService?: PultAppArtifactService;
   serverMove?: ServerMoveAppOptions;
   slowApiRequestLogThresholdMs?: number;
@@ -497,7 +505,16 @@ export function createApp(
     await next();
     if (signal.aborted) await context.res.body?.cancel(signal.reason);
   });
+  const remoteAccess =
+    options?.remoteAccess ??
+    new RemoteAccessService({
+      db: deps.db,
+      onChange: () => deps.hub.notifySystem(["remote-access-changed"]),
+      logWarn: (message, details) => deps.logger.warn(details, message),
+    });
+  app.use("*", createRemoteAccessGate(remoteAccess));
   app.use("*", async (context, next) => {
+    if (getRemoteRequest(context) !== null) return next();
     const problem = requestHostProblem(context, deps);
     if (problem !== null) {
       throw new ApiError(problem.status, "forbidden_host", problem.error);
@@ -527,6 +544,10 @@ export function createApp(
       origin: (origin, context) => {
         if (context.req.path === "/health") {
           return "*";
+        }
+        const remote = getRemoteRequest(context);
+        if (remote !== null) {
+          return origin === remote.publicOrigin ? origin : null;
         }
         const allowedCorsOrigins = allowedAppOrigins(deps);
         const requestOrigin = new URL(context.req.url).origin;
@@ -885,7 +906,10 @@ export function createApp(
   }
   const publicApi = new Hono();
   publicApi.use("*", async (context, next) => {
-    if (PLUGIN_WIRE_HTTP_PATH.test(context.req.path)) {
+    if (
+      PLUGIN_WIRE_HTTP_PATH.test(context.req.path) ||
+      getRemoteRequest(context) !== null
+    ) {
       return next();
     }
     const problem = browserRequestProblem(context, deps);
@@ -918,6 +942,7 @@ export function createApp(
     localOnly: options?.localOnly === true,
   });
   registerUiPreferenceRoutes(publicApi, deps);
+  registerRemoteAccessRoutes(publicApi, remoteAccess);
   const pluginInstallJobs = createPluginInstallJobs({
     notifyChanged: () => deps.hub.notifySystem(["plugin-install-jobs-changed"]),
   });
@@ -982,8 +1007,10 @@ export function createApp(
   app.route("/internal", internalApi);
 
   const assertBrowserWebSocketAllowed = (
-    context: Parameters<typeof browserRequestProblem>[0],
+    context: Parameters<typeof browserRequestProblem>[0] &
+      Parameters<typeof getRemoteRequest>[0],
   ): void => {
+    if (getRemoteRequest(context) !== null) return;
     const problem = browserRequestProblem(context, deps);
     if (problem !== null) {
       throw new ApiError(
@@ -1103,6 +1130,7 @@ export function createApp(
     injectWebSocket,
     pluginService,
     pluginCatalogService,
+    remoteAccess,
     serverMove,
   };
 }

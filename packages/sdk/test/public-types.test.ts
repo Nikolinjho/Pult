@@ -223,6 +223,7 @@ type ExpectedPultSdkKey =
   | "plugins"
   | "projects"
   | "providers"
+  | "remoteAccess"
   | "skills"
   | "status"
   | "subscribe"

@@ -3,6 +3,7 @@ import {
   TAILSCALE_ADMIN_DNS_URL,
   findPultMapping,
   freeServePorts,
+  proxiesTo,
   servePortCandidates,
   parseNodeStatus,
   parseServeConfig,
@@ -11,8 +12,14 @@ import {
   type TailscaleNode,
 } from "./serve-config.js";
 import type { LocateTailscale, TailscaleCli } from "./tailscale-cli.js";
+import {
+  probeIngressGate,
+  probePublicGate,
+  type GateProbe,
+} from "./funnel-probe.js";
 import type { TailscaleConnection } from "./connection.js";
 import type {
+  TailscaleFunnel,
   TailscaleProbe,
   TailscaleServe,
   TailscaleState,
@@ -36,6 +43,9 @@ export interface TailscaleTiming {
   probeMs: number;
   probeRetryMs: number;
   freshMs: number;
+  funnelVerifyAttempts: number;
+  funnelVerifyDelayMs: number;
+  funnelRecheckMs: number;
 }
 
 const DEFAULT_TIMING: TailscaleTiming = {
@@ -44,7 +54,49 @@ const DEFAULT_TIMING: TailscaleTiming = {
   probeMs: 4_000,
   probeRetryMs: 250,
   freshMs: 5_000,
+  funnelVerifyAttempts: 6,
+  funnelVerifyDelayMs: 2_500,
+  funnelRecheckMs: 5 * 60_000,
 };
+
+export interface RemoteAccessGateStatus {
+  enabled: boolean;
+  gateActive: boolean;
+  signInConfigured: boolean;
+  ingressUrl: string | null;
+  gateId: string;
+}
+
+export interface RemoteAccessGate {
+  status(): Promise<RemoteAccessGateStatus>;
+  setPublicOrigin(origin: string | null): Promise<void>;
+}
+
+const FUNNEL_PORTS = [443, 8443, 10000] as const;
+
+const FUNNEL_OFF: TailscaleFunnel = {
+  state: "off",
+  url: null,
+  port: null,
+  message: null,
+  checkedAt: null,
+};
+
+export function gateRefusal(status: RemoteAccessGateStatus): string {
+  if (!status.enabled) {
+    return "Turn on remote access first (Settings → Remote access, or pult remote enable). Pult only opens Funnel behind its sign-in gate.";
+  }
+  if (!status.signInConfigured) {
+    return "Set a remote sign-in password first (Settings → Remote access, or pult remote password set). Pult only opens Funnel behind its sign-in gate.";
+  }
+  return "Pult's sign-in listener is not running yet. Check pult remote status, then try again.";
+}
+
+interface FunnelCheck {
+  state: "on" | "verifying";
+  message: string | null;
+  checkedAt: number;
+}
 
 export interface TailscaleOptions {
   connection: TailscaleConnection | null;
@@ -56,6 +108,14 @@ export interface TailscaleOptions {
   timing?: Partial<TailscaleTiming>;
   onChange?: (status: TailscaleStatus, availabilityChanged: boolean) => void;
   listening?: (address: string, port: number) => Promise<boolean>;
+  gate?: RemoteAccessGate;
+  funnelOwnership?: OwnershipStore;
+  probePublic?: (url: string, gateId: string) => Promise<GateProbe>;
+  probeIngress?: (
+    ingressUrl: string,
+    host: string,
+    gateId: string,
+  ) => Promise<GateProbe>;
 }
 
 interface Snapshot {
@@ -131,6 +191,9 @@ export class Tailscale {
   private queue: Promise<unknown> = Promise.resolve();
   private autoSetupPending = false;
   private connectRequest: Promise<TailscaleStatus> | null = null;
+  private funnelCheck: FunnelCheck | null = null;
+  private funnelNotice: string | null = null;
+  private funnelOwned = false;
 
   get connecting(): boolean {
     return this.autoSetupPending;
@@ -224,6 +287,24 @@ export class Tailscale {
     return request;
   }
 
+  async resumeSavedLogin(): Promise<void> {
+    const connection = this.options.connection;
+    if (connection === null || !(await connection.hasSavedLogin())) return;
+    await this.serialized(async () => {
+      const snapshot = await this.fresh();
+      if (
+        snapshot.cli === null ||
+        snapshot.node !== null ||
+        snapshot.status.state !== "not-running" ||
+        !(await connection.canStart(snapshot.cli))
+      ) {
+        return;
+      }
+      await connection.start(snapshot.cli);
+      await this.fresh();
+    });
+  }
+
   async reconcileConnection(): Promise<void> {
     if (!this.autoSetupPending) {
       await this.refresh();
@@ -312,6 +393,11 @@ export class Tailscale {
   teardown(): Promise<TailscaleStatus> {
     return this.serialized(async () => {
       this.autoSetupPending = false;
+      const funnelOwned = await this.options.funnelOwnership?.get();
+      if (funnelOwned != null) {
+        const before = await this.fresh();
+        await this.disableFunnel(before.cli, funnelOwned.port, null);
+      }
       const owned = await this.options.ownership.get();
       const snapshot = await this.fresh();
       if (owned === null) {
@@ -329,6 +415,326 @@ export class Tailscale {
       await this.options.ownership.clear();
       return (await this.fresh()).status;
     });
+  }
+
+  get funnelOn(): boolean {
+    return this.funnelOwned;
+  }
+
+  private requireGate(): RemoteAccessGate {
+    if (this.options.gate === undefined || this.options.funnelOwnership === undefined) {
+      throw new Error("Remote access is not available in this Pult");
+    }
+    return this.options.gate;
+  }
+
+  private probePublic(url: string, gateId: string): Promise<GateProbe> {
+    return (
+      this.options.probePublic?.(url, gateId) ??
+      probePublicGate(this.options.fetch, url, gateId, this.timing.probeMs)
+    );
+  }
+
+  private probeIngress(
+    ingressUrl: string,
+    host: string,
+    gateId: string,
+  ): Promise<GateProbe> {
+    return (
+      this.options.probeIngress?.(ingressUrl, host, gateId) ??
+      probeIngressGate(ingressUrl, host, gateId, this.timing.probeMs)
+    );
+  }
+
+  enableFunnel(): Promise<TailscaleStatus> {
+    return this.serialized(async () => {
+      const gate = this.requireGate();
+      const store = this.options.funnelOwnership as OwnershipStore;
+      const gateStatus = await gate.status();
+      if (!gateStatus.gateActive || gateStatus.ingressUrl === null) {
+        throw new Error(gateRefusal(gateStatus));
+      }
+      const snapshot = await this.fresh();
+      const { cli, node, config, status } = snapshot;
+      if (
+        cli === null ||
+        node?.dnsName == null ||
+        config === null ||
+        (status.state !== "served" &&
+          status.state !== "not-served" &&
+          status.state !== "conflict")
+      ) {
+        throw new Error(status.message ?? "Tailscale is not ready");
+      }
+      const owned = await store.get();
+      const port =
+        owned !== null && funnelMappingPort(config, node.dnsName, owned) !== null
+          ? owned.port
+          : await this.pickFunnelPort(snapshot);
+      if (port === null) {
+        throw new Error(
+          "Ports 443, 8443 and 10000 on this machine's tailnet address are in use, so Funnel has nowhere to listen. Free one, then try again.",
+        );
+      }
+      const url = serveUrl(node.dnsName, port);
+      await gate.setPublicOrigin(url);
+      const local = await this.probeIngress(
+        gateStatus.ingressUrl,
+        new URL(url).host,
+        gateStatus.gateId,
+      );
+      if (local.result !== "gated") {
+        await gate.setPublicOrigin(null).catch(() => undefined);
+        throw new Error(
+          `Pult's sign-in gate did not answer as expected (${local.detail}), so Funnel stays off.`,
+        );
+      }
+      await this.runChecked(cli, [
+        "funnel",
+        "--bg",
+        "--yes",
+        `--https=${port}`,
+        gateStatus.ingressUrl,
+      ]);
+      await store.set({ port, target: gateStatus.ingressUrl });
+      this.funnelOwned = true;
+      this.funnelNotice = null;
+      await this.verifyFunnel(cli, port, url, gateStatus.gateId, this.timing.funnelVerifyAttempts);
+      return (await this.fresh()).status;
+    });
+  }
+
+  disableFunnelNow(): Promise<TailscaleStatus> {
+    return this.serialized(async () => {
+      const owned = await this.options.funnelOwnership?.get();
+      const snapshot = await this.fresh();
+      if (owned == null) return snapshot.status;
+      await this.disableFunnel(snapshot.cli, owned.port, null);
+      return (await this.fresh()).status;
+    });
+  }
+
+  async reconcileFunnel(): Promise<void> {
+    const store = this.options.funnelOwnership;
+    const gate = this.options.gate;
+    if (store === undefined || gate === undefined) return;
+    const owned = await store.get();
+    this.funnelOwned = owned !== null;
+    if (owned === null) return;
+    let gateStatus: RemoteAccessGateStatus | null = null;
+    try {
+      gateStatus = await gate.status();
+    } catch {
+      gateStatus = null;
+    }
+    await this.serialized(async () => {
+      const current = await store.get();
+      if (current === null) return;
+      const snapshot = await this.fresh();
+      if (
+        gateStatus === null ||
+        !gateStatus.gateActive ||
+        gateStatus.ingressUrl === null
+      ) {
+        await this.disableFunnel(
+          snapshot.cli,
+          current.port,
+          "Funnel was turned off because Pult's remote sign-in is off.",
+        );
+        return;
+      }
+      const { cli, node, config } = snapshot;
+      if (cli === null || node?.dnsName == null || config === null) return;
+      if (funnelMappingPort(config, node.dnsName, current) === null) {
+        await store.clear();
+        this.funnelOwned = false;
+        this.funnelCheck = null;
+        this.funnelNotice = "Funnel was turned off outside Pult.";
+        await gate.setPublicOrigin(null).catch(() => undefined);
+        return;
+      }
+      const url = serveUrl(node.dnsName, current.port);
+      await gate.setPublicOrigin(url);
+      if (current.target !== gateStatus.ingressUrl) {
+        const local = await this.probeIngress(
+          gateStatus.ingressUrl,
+          new URL(url).host,
+          gateStatus.gateId,
+        );
+        if (local.result !== "gated") {
+          await this.disableFunnel(
+            cli,
+            current.port,
+            `Funnel was turned off because Pult's sign-in gate did not answer as expected (${local.detail}).`,
+          );
+          return;
+        }
+        await this.runChecked(cli, [
+          "funnel",
+          "--bg",
+          "--yes",
+          `--https=${current.port}`,
+          gateStatus.ingressUrl,
+        ]);
+        await store.set({ port: current.port, target: gateStatus.ingressUrl });
+        this.funnelCheck = null;
+      }
+      const check = this.funnelCheck;
+      if (
+        check === null ||
+        check.state !== "on" ||
+        this.now() - check.checkedAt >= this.timing.funnelRecheckMs
+      ) {
+        await this.verifyFunnel(cli, current.port, url, gateStatus.gateId, 1);
+      }
+    });
+  }
+
+  private async verifyFunnel(
+    cli: TailscaleCli,
+    port: number,
+    url: string,
+    gateId: string,
+    attempts: number,
+  ): Promise<void> {
+    let last: GateProbe = { result: "unreachable", detail: "not checked" };
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      if (attempt > 0) {
+        await new Promise((resolve) =>
+          setTimeout(resolve, this.timing.funnelVerifyDelayMs),
+        );
+      }
+      last = await this.probePublic(url, gateId);
+      if (last.result === "gated") {
+        this.funnelCheck = { state: "on", message: null, checkedAt: this.now() };
+        return;
+      }
+      if (last.result === "exposed") {
+        await this.disableFunnel(
+          cli,
+          port,
+          `Funnel was turned off because ${url} ${last.detail}.`,
+        );
+        throw new Error(
+          `${url} ${last.detail}, so Pult turned Funnel off again.`,
+        );
+      }
+    }
+    this.funnelCheck = {
+      state: "verifying",
+      message: `Funnel is on, but ${url} doesn't answer from outside yet (${last.result === "unreachable" ? last.detail : "no answer"}). A new public address can take a few minutes; Pult keeps checking.`,
+      checkedAt: this.now(),
+    };
+  }
+
+  private async disableFunnel(
+    cli: TailscaleCli | null,
+    port: number,
+    notice: string | null,
+  ): Promise<void> {
+    const store = this.options.funnelOwnership;
+    const owned = await store?.get();
+    if (cli !== null) {
+      const args = ["funnel", "--yes", `--https=${port}`, "off"];
+      const result = await cli.run(args, { timeoutMs: this.timing.writeMs });
+      const after = await this.fresh();
+      const dnsName = after.node?.dnsName;
+      const stillMapped =
+        owned != null &&
+        after.config !== null &&
+        dnsName != null &&
+        after.config.rootProxy(dnsName, port) !== null &&
+        proxiesTo(after.config.rootProxy(dnsName, port) as string, owned.target);
+      if (stillMapped) await this.serveOff(cli, port);
+      if (result.exitCode !== 0 && !stillMapped && after.config?.funnel(dnsName ?? "", port)) {
+        throw new Error(commandFailure(args, result.stderr, result.stdout));
+      }
+    }
+    await store?.clear();
+    this.funnelOwned = false;
+    this.funnelCheck = null;
+    this.funnelNotice = notice;
+    await this.options.gate?.setPublicOrigin(null).catch(() => undefined);
+  }
+
+  private async pickFunnelPort(snapshot: Snapshot): Promise<number | null> {
+    const { node, config } = snapshot;
+    if (node === null || config === null) return null;
+    const listening = this.options.listening ?? listeningOn;
+    for (const port of FUNNEL_PORTS) {
+      if (!config.ports.has(port)) {
+        const taken = await Promise.all(
+          node.addresses.map((address) => listening(address, port)),
+        );
+        if (!taken.includes(true)) return port;
+        continue;
+      }
+      if (port === 443 && (await this.moveServeOff443(snapshot))) return 443;
+    }
+    return null;
+  }
+
+  private async moveServeOff443(snapshot: Snapshot): Promise<boolean> {
+    const { cli, node, config } = snapshot;
+    const owned = await this.options.ownership.get();
+    if (
+      cli === null ||
+      node === null ||
+      config === null ||
+      owned === null ||
+      owned.port !== 443 ||
+      !this.isOurs(snapshot, owned)
+    ) {
+      return false;
+    }
+    const alternate = Number(new URL(owned.target).port);
+    if (!Number.isInteger(alternate) || config.ports.has(alternate)) {
+      return false;
+    }
+    const listening = this.options.listening ?? listeningOn;
+    const taken = await Promise.all(
+      node.addresses.map((address) => listening(address, alternate)),
+    );
+    if (taken.includes(true)) return false;
+    await this.serveOff(cli, 443);
+    await this.serve(cli, alternate, owned.target);
+    await this.options.ownership.set({ port: alternate, target: owned.target });
+    return true;
+  }
+
+  private async runChecked(
+    cli: TailscaleCli,
+    args: readonly string[],
+  ): Promise<void> {
+    const result = await cli.run(args, { timeoutMs: this.timing.writeMs });
+    if (result.exitCode !== 0) {
+      throw new Error(commandFailure(args, result.stderr, result.stdout));
+    }
+  }
+
+  private async funnelStatus(
+    config: ServeConfig | null,
+    dnsName: string | null,
+  ): Promise<TailscaleFunnel> {
+    const owned = await this.options.funnelOwnership?.get();
+    this.funnelOwned = owned != null;
+    if (owned == null || config === null || dnsName === null) {
+      return { ...FUNNEL_OFF, message: this.funnelNotice };
+    }
+    const url = serveUrl(dnsName, owned.port);
+    if (funnelMappingPort(config, dnsName, owned) === null) {
+      return { ...FUNNEL_OFF, message: "Funnel is set up in Pult but missing from Tailscale. Turn it on again." };
+    }
+    const check = this.funnelCheck;
+    return {
+      state: check?.state ?? "verifying",
+      url,
+      port: owned.port,
+      message:
+        check?.message ??
+        (check === null ? "Checking the public address…" : null),
+      checkedAt: check?.checkedAt ?? null,
+    };
   }
 
   private async pickPort(
@@ -402,6 +808,7 @@ export class Tailscale {
       serve: null,
       https: null,
       adminUrl: null,
+      funnel: { ...FUNNEL_OFF, message: this.funnelNotice },
     };
     let snapshot: Snapshot;
     const cli = await this.options.locate();
@@ -550,6 +957,7 @@ export class Tailscale {
       );
     }
     const dnsName = node.dnsName;
+    const funnel = await this.funnelStatus(config, dnsName);
     const mapping = findPultMapping(config, dnsName, base.target);
     if (mapping === null) {
       const free = freeServePorts(config, base.target);
@@ -560,6 +968,7 @@ export class Tailscale {
         status: {
           ...base,
           ...nodeFields,
+          funnel,
           state: free.length === 0 ? "conflict" : "not-served",
           message:
             free.length === 0
@@ -588,9 +997,10 @@ export class Tailscale {
       status: {
         ...base,
         ...nodeFields,
+        funnel,
         state: "served",
         message: mapping.funnel
-          ? `Tailscale Funnel is on for this address, so anyone on the internet can reach Pult. Turn it off with \`tailscale funnel --https=${mapping.port} off\`.`
+          ? `Tailscale Funnel points straight at Pult's main port, which refuses public traffic. Turn it off with \`tailscale funnel --https=${mapping.port} off\`, then use pult tailscale funnel on.`
           : null,
         serve,
         https: previous?.serve?.url === url ? previous.https : null,
@@ -689,6 +1099,18 @@ function delay(ms: number, signal: AbortSignal): Promise<void> {
 function conflictMessage(target: string): string {
   const ports = servePortCandidates(target).join(" and ");
   return `Ports ${ports} on this machine's tailnet address are already in use by other services. Free one (for a Tailscale Serve mapping, \`tailscale serve --https=<port> off\`), then set up again.`;
+}
+
+export function funnelMappingPort(
+  config: ServeConfig,
+  dnsName: string,
+  owned: OwnedMapping,
+): number | null {
+  if (!config.https(owned.port) || !config.funnel(dnsName, owned.port)) {
+    return null;
+  }
+  const proxy = config.rootProxy(dnsName, owned.port);
+  return proxy !== null && proxiesTo(proxy, owned.target) ? owned.port : null;
 }
 
 export function listeningOn(

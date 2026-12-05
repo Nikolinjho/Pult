@@ -37,6 +37,118 @@ function asStatus(value: unknown): TailscaleStatus | null {
 
 type Tone = "ok" | "warn" | "bad" | "muted";
 
+type TailscaleAction =
+  | "connect"
+  | "setup"
+  | "teardown"
+  | "funnelOn"
+  | "funnelOff";
+
+const ACTION_PROGRESS: Record<TailscaleAction, string> = {
+  connect: "Connecting Tailscale…",
+  setup: "Setting up Tailscale Serve…",
+  teardown: "Removing Pult's Tailscale Serve mapping…",
+  funnelOn: "Turning on public access…",
+  funnelOff: "Turning off public access…",
+};
+
+const ACTION_FAILURE: Record<TailscaleAction, string> = {
+  connect: "Couldn't connect Tailscale",
+  setup: "Couldn't set up Tailscale Serve",
+  teardown: "Couldn't remove the Tailscale Serve mapping",
+  funnelOn: "Couldn't turn on public access",
+  funnelOff: "Couldn't turn off public access",
+};
+
+const FUNNEL_READY_STATES: ReadonlySet<TailscaleStatus["state"]> = new Set([
+  "served",
+  "not-served",
+  "conflict",
+]);
+
+function funnelView(status: TailscaleStatus): {
+  tone: Tone;
+  title: string;
+} {
+  switch (status.funnel.state) {
+    case "on":
+      return { tone: "ok", title: "Public, sign-in required" };
+    case "verifying":
+      return { tone: "warn", title: "On, checking the public address" };
+    case "blocked":
+      return { tone: "bad", title: "Blocked" };
+    case "off":
+      return { tone: "muted", title: "Off" };
+  }
+}
+
+function FunnelBlock({
+  status,
+  run,
+  busy,
+}: {
+  status: TailscaleStatus;
+  run: (method: TailscaleAction) => void;
+  busy: boolean;
+}) {
+  const { funnel } = status;
+  const view = funnelView(status);
+  const on = funnel.state !== "off";
+  const ready = FUNNEL_READY_STATES.has(status.state);
+  return (
+    <div
+      className="space-y-1.5 rounded-lg border border-border bg-card px-4 py-3"
+      data-testid="tailscale-funnel"
+    >
+      <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2" role="status">
+          <StatusDot tone={view.tone} />
+          <span className="truncate text-sm font-medium">
+            Public access (Funnel) · {view.title}
+          </span>
+        </div>
+      </div>
+      {funnel.url !== null ? (
+        <div className="flex min-w-0 items-center gap-1.5">
+          <UrlLink
+            href={funnel.url}
+            target="_blank"
+            rel="noreferrer"
+            className="truncate font-mono text-sm text-foreground hover:underline"
+          >
+            {funnel.url}
+          </UrlLink>
+          <CopyAddressButton url={funnel.url} />
+        </div>
+      ) : null}
+      <p className="text-xs text-muted-foreground">
+        {funnel.message ??
+          "Open Pult from any network, for a phone that can't join your tailnet. Every device signs in, and new devices are allowed from this machine."}
+      </p>
+      <div className="pt-1.5">
+        {on ? (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() => run("funnelOff")}
+          >
+            Turn off
+          </Button>
+        ) : (
+          <Button
+            size="sm"
+            disabled={busy || !ready}
+            onClick={() => run("funnelOn")}
+          >
+            Turn on
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 type PrimaryAction =
   | { kind: "connect" }
   | { kind: "setup" }
@@ -249,24 +361,34 @@ function useTailscaleStatus() {
   useRealtime(TAILSCALE_REALTIME_CHANNEL, accept);
 
   const run = useCallback(
-    (method: "connect" | "setup" | "teardown") => {
+    (method: TailscaleAction) => {
       if (pending.current) return;
       pending.current = true;
       setBusy(true);
       setActionError(null);
-      const id = toast.loading(
-        method === "connect"
-          ? "Connecting Tailscale…"
-          : method === "setup"
-            ? "Setting up Tailscale Serve…"
-            : "Removing Pult's Tailscale Serve mapping…",
-      );
+      const id = toast.loading(ACTION_PROGRESS[method]);
       rpc
         .call(method)
         .then(
           (result) => {
             accept(result);
             const next = asStatus(result);
+            if (method === "funnelOn" || method === "funnelOff") {
+              if (method === "funnelOff") {
+                toast.success("Funnel is off", { id });
+              } else if (next?.funnel.state === "on") {
+                toast.success("Pult is public behind sign-in", {
+                  id,
+                  description: next.funnel.url ?? undefined,
+                });
+              } else {
+                toast.warning("Funnel is on, checking the public address", {
+                  id,
+                  description: next?.funnel.message ?? undefined,
+                });
+              }
+              return;
+            }
             if (method === "connect" && next?.state !== "served") {
               toast.success("Tailscale connection started", { id });
               return;
@@ -295,14 +417,10 @@ function useTailscaleStatus() {
           },
           (error: unknown) => {
             setActionError(errorText(error));
-            toast.error(
-              method === "connect"
-                ? "Couldn't connect Tailscale"
-                : method === "setup"
-                  ? "Couldn't set up Tailscale Serve"
-                  : "Couldn't remove the Tailscale Serve mapping",
-              { id, description: errorText(error) },
-            );
+            toast.error(ACTION_FAILURE[method], {
+              id,
+              description: errorText(error),
+            });
             refetch();
           },
         )
@@ -344,7 +462,7 @@ function PrimaryButton({
   busy,
 }: {
   action: PrimaryAction;
-  run: (method: "connect" | "setup" | "teardown") => void;
+  run: (method: TailscaleAction) => void;
   busy: boolean;
 }) {
   if (action === null) return null;
@@ -439,7 +557,9 @@ function TailscaleSettingsSection({ mobile = false }: { mobile?: boolean }) {
               alt="QR code to open Pult on your phone"
             />
             <figcaption className="text-sm text-muted-foreground">
-              Connect your iPhone to the same tailnet before scanning.
+              {qr.kind === "public"
+                ? "Scan on your iPhone, sign in, then allow it on this machine."
+                : "Connect your iPhone to the same tailnet before scanning."}
             </figcaption>
           </figure>
         ) : null}
@@ -482,6 +602,7 @@ function TailscaleSettingsSection({ mobile = false }: { mobile?: boolean }) {
           </div>
         ) : null}
       </div>
+      <FunnelBlock status={status} run={run} busy={busy} />
       {actionError !== null ? (
         <p role="alert" className="text-xs text-destructive-text">
           {actionError}
@@ -489,8 +610,8 @@ function TailscaleSettingsSection({ mobile = false }: { mobile?: boolean }) {
       ) : null}
       {status.managed ? (
         <p className="text-xs text-subtle-foreground">
-          Runs while Pult is open. Sign in again after quitting Pult or
-          reloading this plugin.
+          Runs while Pult is open. Its sign-in is saved in Pult's data folder,
+          so it reconnects by itself after Pult restarts.
         </p>
       ) : null}
       {serve?.owner === "pult" && !status.managed ? (

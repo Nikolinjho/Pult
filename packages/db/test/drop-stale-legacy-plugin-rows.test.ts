@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createConnection, migrate, type DbConnection } from "../src/index.js";
 
-const migrationTag = "0171_drop_stale_legacy_plugin_rows";
+const migrationTag = "0172_drop_stale_legacy_plugin_rows";
 const stalePrefix = "bb--";
 const staleGuide = "bb-guide";
 const staleMarketplace = "bb-official";

@@ -55,6 +55,7 @@ import {
   systemAiServicesQueryKey,
   systemConfigQueryKey,
   uiPreferencesQueryKey,
+  remoteAccessQueryKeyPrefix,
   allSystemProvidersQueryKeyPrefix,
   threadDefaultExecutionOptionsQueryKey,
   threadQueryKey,
@@ -593,6 +594,9 @@ export const REALTIME_SYSTEM_CHANGE_REGISTRY = {
   },
   "ui-preferences-changed": {
     dirty: [() => [uiPreferencesQueryKey()]],
+  },
+  "remote-access-changed": {
+    dirty: [() => [remoteAccessQueryKeyPrefix()]],
   },
 } satisfies SystemChangeRegistry;
 

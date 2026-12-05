@@ -12,6 +12,7 @@ export const RESERVED_PULT_CLI_COMMANDS: readonly string[] = [
   "project",
   "prompt-history",
   "provider",
+  "remote",
   "server",
   "settings",
   "skill",

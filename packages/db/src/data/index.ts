@@ -48,3 +48,4 @@ export * from "./thread-tabs.js";
 export * from "./thread-semantic-index.js";
 export * from "./threads.js";
 export * from "./ui-preferences.js";
+export * from "./remote-access.js";

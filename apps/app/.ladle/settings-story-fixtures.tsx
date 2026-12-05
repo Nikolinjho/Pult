@@ -21,7 +21,10 @@ import {
 } from "../src/hooks/queries/query-keys";
 import { createAppQueryClient } from "../src/lib/query-client";
 import { makeSystemConfig } from "../src/test/fixtures/system-config";
-import { systemMachineProvidersQueryKey } from "../src/hooks/queries/query-keys";
+import {
+  remoteAccessQueryKey,
+  systemMachineProvidersQueryKey,
+} from "../src/hooks/queries/query-keys";
 import {
   MANUAL_MACHINE_PROVIDER,
   MODAL_MACHINE_PROVIDER,
@@ -299,6 +302,88 @@ function createSettingsStoryQueryClient(hosts: Host[] = SETTINGS_STORY_HOSTS) {
     remoteProviderStatus,
   );
   queryClient.setQueryData(pluginListQueryKey(true), []);
+  queryClient.setQueryData(remoteAccessQueryKey("status"), {
+    enabled: true,
+    listening: true,
+    ingressUrl: "http://127.0.0.1:45120",
+    passwordSet: true,
+    passkeyCount: 1,
+    signInConfigured: true,
+    gateActive: true,
+    gateId: "story-gate",
+    publicOrigins: [
+      { providerId: "tailscale", origin: "https://studio.example-tailnet.ts.net" },
+    ],
+    lockedUntil: null,
+    pendingCount: 1,
+  });
+  queryClient.setQueryData(remoteAccessQueryKey("devices"), {
+    devices: [
+      {
+        id: "rdev_pending",
+        label: "iPhone (Safari)",
+        userAgent: "Mozilla/5.0 (iPhone)",
+        status: "pending",
+        approvalCode: "482913",
+        createdAt: Date.now() - 30_000,
+        decidedAt: null,
+        lastSeenAt: null,
+        lastIp: "203.0.113.24",
+        passkeyCount: 0,
+      },
+      {
+        id: "rdev_tablet",
+        label: "iPad (Safari)",
+        userAgent: "Mozilla/5.0 (iPad)",
+        status: "approved",
+        approvalCode: null,
+        createdAt: Date.now() - 86_400_000,
+        decidedAt: Date.now() - 86_000_000,
+        lastSeenAt: Date.now() - 600_000,
+        lastIp: "198.51.100.8",
+        passkeyCount: 1,
+      },
+    ],
+  });
+  queryClient.setQueryData(remoteAccessQueryKey("passkeys"), {
+    passkeys: [
+      {
+        credentialId: "cred-story",
+        deviceId: "rdev_tablet",
+        deviceLabel: "iPad (Safari)",
+        createdAt: Date.now() - 86_000_000,
+        lastUsedAt: Date.now() - 600_000,
+      },
+    ],
+  });
+  queryClient.setQueryData(remoteAccessQueryKey("audit"), {
+    entries: [
+      {
+        id: 3,
+        at: Date.now() - 30_000,
+        event: "access-requested",
+        deviceId: "rdev_pending",
+        ip: "203.0.113.24",
+        detail: null,
+      },
+      {
+        id: 2,
+        at: Date.now() - 600_000,
+        event: "signed-in",
+        deviceId: "rdev_tablet",
+        ip: "198.51.100.8",
+        detail: "passkey",
+      },
+      {
+        id: 1,
+        at: Date.now() - 900_000,
+        event: "sign-in-failed",
+        deviceId: null,
+        ip: "192.0.2.77",
+        detail: "password",
+      },
+    ],
+  });
   queryClient.setQueryData(systemMachineProvidersQueryKey(), [
     MANUAL_MACHINE_PROVIDER,
     MODAL_MACHINE_PROVIDER,

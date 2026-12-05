@@ -70,6 +70,7 @@ export class FakeTailscale implements TailscaleCli {
       return ok(JSON.stringify(this.serveJson()));
     }
     if (command === "serve") return this.serve(rest);
+    if (command === "funnel") return this.funnel(rest);
     return fail(`unknown command: ${args.join(" ")}`);
   }
 
@@ -98,6 +99,24 @@ export class FakeTailscale implements TailscaleCli {
     return ok(
       `Available within your tailnet:\n\nhttps://${this.node.dnsName}\n`,
     );
+  }
+
+  private funnel(args: readonly string[]): TailscaleRunResult {
+    const https = args.find((arg) => arg.startsWith("--https="));
+    const target = args.at(-1);
+    if (https === undefined || target === undefined) {
+      return fail("fake tailscale expects --https=<port> and a target");
+    }
+    if (this.denyWrites) return fail("Access denied: funnel config denied");
+    const port = Number(https.slice("--https=".length));
+    if (target === "off") {
+      if (!this.web.has(port)) return fail("error: handler does not exist");
+      this.web.delete(port);
+      return ok("");
+    }
+    if (!args.includes("--bg")) return fail("fake tailscale only runs --bg");
+    this.web.set(port, { proxy: target, funnel: true });
+    return ok(`Available on the internet:\n\nhttps://${this.node.dnsName}\n`);
   }
 
   private statusJson() {

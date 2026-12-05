@@ -14,6 +14,10 @@ import {
   createServerArea,
   type ExperimentalServerArea,
 } from "./areas/server.js";
+import {
+  createRemoteAccessArea,
+  type RemoteAccessArea,
+} from "./areas/remote-access.js";
 import { createProjectsArea, type ProjectsArea } from "./areas/projects.js";
 import { createProvidersArea, type ProvidersArea } from "./areas/providers.js";
 import { createPluginsArea, type PluginsArea } from "./areas/plugins.js";
@@ -56,6 +60,7 @@ export interface PultSdkAreas extends PultRealtime {
   projects: ProjectsArea;
   plugins: PluginsArea;
   providers: ProvidersArea;
+  remoteAccess: RemoteAccessArea;
   skills: SkillsArea;
   status: StatusArea;
   system: SystemArea;
@@ -91,6 +96,7 @@ export function createPultSdk(
     projects: createProjectsArea(sdkContext),
     plugins: createPluginsArea(sdkContext),
     providers: createProvidersArea(sdkContext),
+    remoteAccess: createRemoteAccessArea(sdkContext),
     skills: createSkillsArea(sdkContext),
     status: createStatusArea(sdkContext),
     system: createSystemArea(sdkContext),

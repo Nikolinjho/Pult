@@ -57,6 +57,7 @@ import { TerminalSessionLifecycle } from "./services/terminals/terminal-session-
 import { createLifecycleDedupers } from "./lifecycle-dedupers.js";
 import type { ServerLogger, ServerRuntimeConfig } from "./types.js";
 import { NotificationHub } from "./ws/hub.js";
+import { createIngressController } from "./services/remote-access/ingress.js";
 import { startDaemonLivenessChecks } from "./ws/daemon-protocol.js";
 import { startDefaultBranchRefreshSchedule } from "./services/projects/default-branch-refresh.js";
 import { WatchInterestCoordinator } from "./ws/watch-interests.js";
@@ -313,7 +314,14 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
     setAutoUpdate: noAppUpdate,
     dispose() {},
   };
-  const { app, closeWebSockets, injectWebSocket, pluginService, serverMove } =
+  const {
+    app,
+    closeWebSockets,
+    injectWebSocket,
+    pluginService,
+    remoteAccess,
+    serverMove,
+  } =
     createApp(
       {
         appUpdate,
@@ -452,6 +460,9 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
     },
     "Server listening",
   );
+  await remoteAccess.attachIngress(
+    createIngressController({ fetch: app.fetch, injectWebSocket }),
+  );
   pluginService.bindSdk({
     baseUrl: `http://127.0.0.1:${serverConfig.PULT_SERVER_PORT}`,
   });
@@ -527,6 +538,7 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
           resolve();
         });
       });
+      await remoteAccess.detachIngress();
       await closeWebSockets();
       await closeServer;
       await walCheckpointer.stop();

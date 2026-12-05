@@ -36,6 +36,25 @@ This index lists every command path that the core CLI registers, including alias
 
 `pult settings usage` accepts `--refresh` to fetch fresh provider usage.
 
+## remote
+
+- `pult remote`
+- `pult remote status`
+- `pult remote enable`
+- `pult remote disable`
+- `pult remote devices`
+- `pult remote approve`
+- `pult remote deny`
+- `pult remote revoke`
+- `pult remote password`
+- `pult remote password set`
+- `pult remote password clear`
+- `pult remote passkey`
+- `pult remote passkey list`
+- `pult remote passkey remove`
+- `pult remote audit`
+- `pult remote unlock`
+
 ## project
 
 - `pult project`

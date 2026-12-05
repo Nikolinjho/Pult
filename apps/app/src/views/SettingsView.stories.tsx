@@ -1,3 +1,4 @@
+import { RemoteAccessSettingsSection } from "@/components/settings/RemoteAccessSettingsSection";
 import { MobileAppSection } from "@/components/settings/MobileAppSection";
 import { useEffect, useRef, useState } from "react";
 import { Route, Routes, useNavigate } from "react-router-dom";
@@ -373,6 +374,8 @@ function SettingsStoryContent({ route }: { route: SettingsStoryRoute }) {
       return <MachineEnvironmentSettings />;
     case "mobile":
       return <MobileAppSection />;
+    case "remote-access":
+      return <RemoteAccessSettingsSection />;
     case "experiments":
       return <ExperimentsStory />;
     case "archived":
