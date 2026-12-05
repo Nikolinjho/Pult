@@ -33,6 +33,9 @@ export const environmentGroupingSchema = z.union([
   z.boolean(),
 ]);
 
+export const rowMetadataPlacementSchema = z.enum(["below", "inline"]);
+export type RowMetadataPlacement = z.infer<typeof rowMetadataPlacementSchema>;
+
 export const THREAD_ROW_ACTION_LIMIT = 3;
 const LEGACY_THREAD_ROW_ACTION_KEYS = {
   split: "pult--core/split",
@@ -99,7 +102,31 @@ export const preferenceDefinitions = {
   showRowMetadata: definePreference(
     z.boolean(),
     false,
-    "Show plugin metadata, such as pull request status, on each thread row.",
+    "Show plugin metadata, such as pull request status, on each thread row. The Git plugin's diff size follows showRowDiffStats instead.",
+    null,
+  ),
+  showRowBranch: definePreference(
+    z.boolean(),
+    false,
+    "Show each thread's git branch on its row.",
+    null,
+  ),
+  showRowUpdatedAt: definePreference(
+    z.boolean(),
+    false,
+    "Show how long ago each thread was updated on its row, such as 5m or 2d.",
+    null,
+  ),
+  showRowDiffStats: definePreference(
+    z.boolean(),
+    false,
+    "Show the lines added and removed in each thread's workspace on its row, from the Git plugin.",
+    null,
+  ),
+  rowMetadataPlacement: definePreference(
+    rowMetadataPlacementSchema,
+    "below",
+    "Where row metadata sits: below (a second line under the title) or inline (at the right of the title).",
     null,
   ),
   showEmptyProjects: definePreference(

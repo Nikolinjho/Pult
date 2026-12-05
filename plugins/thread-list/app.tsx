@@ -8,6 +8,7 @@ import { PreferencesSync } from "./app/preferences/PreferencesSync.js";
 import { ProjectList } from "./app/list/ProjectList.js";
 import { useSidebarThreadReveal } from "./app/list/useSidebarThreadReveal.js";
 import { moveThreadAction } from "./app/rows/moveThreadAction.js";
+import { ThreadRowLayoutSettings } from "./app/settings/ThreadRowLayoutSettings.js";
 import { ThreadSelectionProvider } from "./app/selection/threadSelection.js";
 
 function ThreadList({
@@ -40,4 +41,12 @@ export default definePluginApp((app) => {
     component: ThreadList,
   });
   app.slots.experimental_threadAction(moveThreadAction);
+  app.slots.settingsSection({
+    id: "thread-rows",
+    experimental_page: "appearance",
+    title: "Thread rows",
+    description:
+      "Choose what each sidebar thread row shows: provider icon, branch, updated time, diff size, and pull request.",
+    component: ThreadRowLayoutSettings,
+  });
 });

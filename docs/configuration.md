@@ -1539,8 +1539,9 @@ the `workflows` skill.
 
 The bundled Thread list plugin owns the sidebar thread list layout, synced to
 every window. Change it from the list header's Organize and Filter menus, a
-row's Customize actions, or `pult thread-list prefs get|set|reset <key>`
-(`set` takes JSON; a bare word is a string). See the `thread-list` skill.
+row's Customize actions, Settings → Appearance → Interface → Thread rows, or
+`pult thread-list prefs get|set|reset <key>` (`set` takes JSON; a bare word is
+a string). See the `thread-list` skill.
 
 | Key                   | Default                           | Values                                                                                                                                      |
 | --------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1553,8 +1554,12 @@ row's Customize actions, or `pult thread-list prefs get|set|reset <key>`
 | `hiddenGroups`        | `[]`                              | Groups moved into More: `threads`, `project:<id>`, `section:<id>`, `machine:<hostId>` (`machine:no-machine`); `set` replaces the whole list |
 | `threadLifecycles`    | `["active","archived"]`           | `["active"]`, `["archived"]`, or both; archived rows appear at the bottom of the list                                                       |
 | `rowActions`          | `["pult--core/archive"]`          | Up to three thread action keys in display order; see below                                                                                  |
-| `showProviderIcons`   | `false`                           | Shows the provider icon before each thread title                                                                                            |
-| `showRowMetadata`     | `false`                           | Shows plugins' metadata on a line under each thread title                                                                                   |
+| `showProviderIcons`   | `true`                            | Shows the provider icon before each thread title                                                                                            |
+| `showRowBranch`       | `false`                           | Shows each thread's git branch on its row                                                                                                   |
+| `showRowUpdatedAt`    | `false`                           | Shows how long ago the thread was updated (`5m`, `2d`)                                                                                      |
+| `showRowDiffStats`    | `false`                           | Shows the Git plugin's lines added and removed in the thread's workspace                                                                    |
+| `showRowMetadata`     | `false`                           | Shows other plugins' metadata, such as GitHub PR Status's pull request number and checks                                                    |
+| `rowMetadataPlacement`| `below`                           | `below` puts row details on a second line under the title; `inline` puts them at the right of the title                                     |
 | `showEmptyProjects`   | `true`                            | `false` hides project groups with no visible threads when organized by project                                                              |
 | `collapsed*`          | `[]`                              | Collapsed sections, projects, threads, environments, custom sections, and machines                                                          |
 
