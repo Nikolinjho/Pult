@@ -3,8 +3,9 @@ See the merge requests of every application you work on in one place: what needs
 ## What you get
 
 - An MR dashboard page in the navigation with a count of merge requests that need you: review requested, or your own with a failed pipeline, conflicts or unresolved discussions.
-- Merge requests grouped by application, with state, pipeline, approvals and unresolved discussions.
-- Merge request details on demand: pipeline jobs, the tail of a job log, approvals and unresolved discussions with file and line.
+- Merge requests grouped by application under sticky headers, with state, pipeline, approvals (`✓ N`, or `N/M` when approvals are required) and unresolved discussions. Every GitLab project with one of your merge requests is an application; hide the ones you don't need.
+- Filter by application, sort by latest activity, creation or what needs you first, or turn grouping off. Merge requests idle for more than 30 days (configurable) fold into Older at the end of each application.
+- Merge request details in a resizable pane: failed and running jobs first, with manual, skipped and deploy/verify jobs folded away (choose the hidden stages in Settings), a clean job log tail, approvals and unresolved discussions with file and line.
 - The merge request of a thread's branch on its row (`!iid` in its state color, a red cross when it needs you, a yellow dot while its pipeline runs), above its composer with a Watch toggle, and in its Info tab.
 - Actions from Pult: retry a job, approve, reply to a discussion and resolve it.
 - Click a review comment to see it inline in the diff of the thread on that branch, then reply, resolve or hand it to the agent with Fix with agent. Click a job to read its log and ask the agent to fix it.
@@ -14,10 +15,10 @@ See the merge requests of every application you work on in one place: what needs
 
 ## How it works
 
-Add a GitLab source in Settings → MR dashboard with its address and a personal access token, either stored by Pult or read from a macOS Keychain item on the machine running Pult. Pult projects whose remote points at that host become applications automatically; add other project paths by hand. Requests go from the machine running the Pult server, so a VPN may be needed for a self-managed host. A host it can't reach shows as such and keeps the last synced data.
+Add a GitLab source in Settings → MR dashboard with its address and a personal access token, either stored by Pult or read from a macOS Keychain item on the machine running Pult. Every project with one of your merge requests becomes an application automatically, and so does a Pult project whose remote points at that host (which links its merge requests to its threads); add other project paths by hand. Requests go from the machine running the Pult server, so a VPN may be needed for a self-managed host. A host it can't reach shows as such and keeps the last synced data.
 
 The token needs `read_api`; approving, replying, resolving and retrying jobs need `api`.
 
 ## For agents
 
-`pult mr list`, `pult mr show <ref>`, `pult mr jobs <ref>`, `pult mr log <ref> <job>`, `pult mr watch|unwatch <ref>`, `pult mr thread [<thread-id>]`, `pult mr approve|retry|reply|resolve`, `pult mr linked-thread <ref>`, `pult mr ask <ref>`, `pult mr sync` and `pult mr sources`. A `<ref>` is `!123` with `--app`, `group/project!123` or the merge request URL. Every command takes `--json`, and `--help` prints its options and exits 0.
+`pult mr list [--sort …] [--app a,b] [--recent]`, `pult mr show <ref>`, `pult mr jobs <ref> [--all]`, `pult mr log <ref> <job>`, `pult mr watch|unwatch <ref>`, `pult mr thread [<thread-id>]`, `pult mr approve|retry|reply|resolve`, `pult mr linked-thread <ref>`, `pult mr ask <ref>`, `pult mr sync` and `pult mr sources`. A `<ref>` is `!123` with `--app`, `group/project!123` or the merge request URL. Every command takes `--json`, and `--help` prints its options and exits 0.

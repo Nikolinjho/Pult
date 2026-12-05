@@ -8,15 +8,21 @@ description: "List and inspect GitLab merge requests of the user's applications 
 The plugin syncs merge requests from configured sources (GitLab only for now)
 into a local cache: MRs the signed-in user authored (open, plus merged in the
 last 7 days), MRs where review was requested from them, and MRs assigned to
-them. An application is a Pult project whose remote is on a source host, or an
-extra project path added by hand. MRs of other projects are grouped as Other.
+them. Every GitLab project with a synced merge request is an application
+(named after its project path, origin `from-merge-requests`), as is a Pult
+project whose remote is on a source host (`pult-project`, which links it to
+Pult threads) or a project path added by hand (`added`). There is no Other
+group: each merge request belongs to its project's application. Hidden
+applications (`pult mr app set <app> --show off`) leave the dashboard, the
+needs-you count and `pult mr list`.
 
 ## Reading
 
 ```sh
-pult mr list [--app <application>] [--rel all|mine|review|assigned] [--json]
+pult mr list [--app <application>[,<application>…]] [--rel all|mine|review|assigned]
+             [--sort updated|created|attention] [--recent] [--json]
 pult mr show <ref> [--app <application>] [--source <id>] [--json]
-pult mr jobs <ref> [--json]
+pult mr jobs <ref> [--all] [--json]
 pult mr log <ref> <job-id-or-name> [--json]
 pult mr sync [--json]
 pult mr sources [--json]
@@ -26,12 +32,24 @@ pult mr apps [--json]
 - `<ref>` is `!123` with `--app` (application id, name or project path),
   `group/project!123`, or the merge request URL. With several sources,
   `group/project!123` may need `--source <id>`.
-- `list` reads the cache only, at most 200 rows, newest first; `needs you`
-  marks review requested, or an authored MR with a failed pipeline, conflicts
-  or unresolved discussions. `sync` refreshes the cache now.
-- `show` and `jobs` read live from the source. `log` prints at most the last
-  64 KB of a job log; by name it picks the latest job with that name in the
-  head pipeline.
+- `list` reads the cache only, at most 200 rows. `--sort updated` (default)
+  puts the latest activity first, `created` the newest merge requests,
+  `attention` the ones that need you first. `--app` takes several applications
+  separated by commas. `--recent` leaves out merge requests with no activity
+  for longer than the "Collapse merge requests older than" display setting.
+  `needs you` marks review requested, or an authored MR with a failed
+  pipeline, conflicts or unresolved discussions. Approvals print as `✓ N`
+  (approvals given), or `N/M` when the project requires M approvals.
+  `sync` refreshes the cache now.
+- `show` and `jobs` read live from the source. `jobs` lists failed jobs first,
+  then running and pending, then the rest; manual, skipped and created jobs,
+  and jobs in hidden pipeline stages, are counted in a `… N more jobs` line
+  (`moreJobs` in JSON) unless `--all`. A failed hidden-stage job is still
+  listed when nothing else failed the pipeline.
+- `log` prints at most the last 64 KB of a job log, without GitLab's per-line
+  timestamps and stream flags, ANSI colors, section markers and progress
+  overwrites; by name it picks the latest job with that name in the head
+  pipeline.
 - `--json` prints `{"ok":true,…}`; failures print `{"ok":false,"error":{…}}`.
 
 ## Thread merge request
@@ -74,15 +92,32 @@ pult mr ask <ref> [--discussion <id> | --job <id-or-name>] [--thread <thread-id>
 
 ## Dashboard
 
-The MR dashboard panel groups merge requests by application (Other for the
-rest) under the All / Mine / To review / Assigned filter. Collapsed groups are
-kept in the UI preference `pluginPanels.collapsedGroups` as
-`pult--mr-dashboard/<application-id>` or `pult--mr-dashboard/other`
-(`pult settings ui get pluginPanels.collapsedGroups`). A discussion click
-opens the linked thread environment's diff against the target branch at the
-comment's line, unless `pult mr display --open-comments source-site` is set,
-the discussion has no file position, or no thread is on the branch; then it
-opens the note on the site. A job click opens its log tail.
+The MR dashboard panel groups merge requests by application under sticky
+headers (name, project path, count, a red count of the ones that need you),
+next to the All / Mine / To review / Assigned filter, an application filter and
+a sort menu (Updated, Created, Needs attention first, and a Group by
+application toggle; without grouping each row shows its application). Merge
+requests with no activity for longer than the "Collapse merge requests older
+than" setting (default 30 days, 0 turns it off) go into a folded Older (N) row
+at the end of each group. The pipeline lists failed jobs first and folds
+manual, skipped, created and hidden-stage jobs into an N more jobs row. Drag
+the left edge of the detail pane to resize it; double-click it to reset.
+
+Per-user view state lives in UI preferences (`pult settings ui get <key>`):
+
+- `pluginPanels.collapsedGroups`: folded application groups as
+  `pult--mr-dashboard/<application-id>`, and opened Older rows as
+  `pult--mr-dashboard/open:older:<application-id>` (`open:older` without
+  grouping).
+- `pluginPanels.listViews`: entry `pult--mr-dashboard/merge-requests`, for
+  example `{"sort":"attention","groupBy":null,"filter":["<application-id>"]}`
+  (`groupBy` `application` or null, `filter` null for all applications).
+- `pluginPanels.paneWidths`: entry `pult--mr-dashboard/detail`, the detail
+  pane width in pixels (320 to 900; missing means 384). A discussion click
+  opens the linked thread environment's diff against the target branch at the
+  comment's line, unless `pult mr display --open-comments source-site` is set,
+  the discussion has no file position, or no thread is on the branch; then it
+  opens the note on the site. A job click opens its log tail.
 
 ## Watching
 
@@ -92,8 +127,9 @@ pult mr unwatch <ref> [--json]
 ```
 
 Watching sends one message to the linked thread, which wakes its agent, when
-the merge request gets a new failed pipeline (failed jobs, the end of the first
-failed job's log, links), a new comment from someone else, conflicts, or is
+the merge request gets a new failed pipeline (failed jobs outside hidden
+pipeline stages, or the hidden-stage jobs when only they failed, the end of the
+first failed job's log, links), a new comment from someone else, conflicts, or is
 merged. Each pipeline id and comment id is reported once, also after a
 restart; events from before the watch started are not reported.
 
@@ -125,7 +161,15 @@ pult mr app add <group/project> [--source <id>]
 pult mr app remove <application>
 pult mr app set <application> [--show on|off] [--watch-default on|off]
 pult mr display [--thread-rows on|off] [--open-comments pult-diff|source-site] [--refresh 2|5|15]
+                [--hidden-stages "deploy, verify"] [--collapse-older <days>]
 ```
+
+- `--hidden-stages` takes comma-separated stage names, case-insensitive
+  (default `deploy, verify`; `""` hides none). The panel folds their jobs,
+  `pult mr jobs` leaves them out unless `--all`, watch messages and `!`
+  mentions leave their failures out unless only they failed the pipeline.
+- `--collapse-older` is the "Collapse merge requests older than" setting in
+  days, 0 to 3650 (default 30, 0 turns it off).
 
 - `--thread-rows` shows or hides the `!iid` badge on thread rows: state color,
   a red cross when your merge request has a failed pipeline, conflicts or

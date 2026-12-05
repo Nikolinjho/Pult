@@ -1016,22 +1016,24 @@ ui_preference_conflict`. Read and write them with `pult settings ui
 list|get|set|reset` or `sdk.system.uiPreferences` (see
 `pult guide customization`).
 
-| Key                                   | Value                                                                                                                                                                                                                                     |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sidebar.threadListProvider`          | Plugin key or `__automatic__` (default): the first installed thread list plugin other than the bundled `thread-list/thread-list`, else the bundled one                                                                                    |
-| `sidebar.attentionSections`           | `false` (default) keeps the thread list as is; `true` shows Needs you (threads waiting on an answer or approval, with a one-line preview) and Working (running threads) sections at the top. Pinned and archived threads keep their place |
-| `sidebar.navigationProvider`          | Plugin key or `__automatic__` (default): the first navigation from a plugin other than the bundled Navigation plugin, else its `navigation/rail`                                                                                          |
-| `sidebar.pluginPanelOrder`            | Navigation destination order                                                                                                                                                                                                              |
-| `sidebar.visiblePluginPanels`         | Navigation destinations shown, or `null` for every destination                                                                                                                                                                            |
-| `sidebar.footerOrder`                 | Footer action order                                                                                                                                                                                                                       |
-| `sidebar.hiddenFooterItems`           | Footer actions moved into More                                                                                                                                                                                                            |
-| `sidebar.updates.providerCli`         | `true` (default) counts provider CLI updates in the sidebar update button; `false` leaves them out of its count, card, and the card's update button (Settings → Updates and `pult updates` still list them)                               |
-| `sidebar.updates.skipped`             | Updates hidden by Skip on the sidebar update card; the button stays hidden until an update outside this list arrives, and `[]` (default) shows it again (Settings → Updates and `pult updates` still list them)                           |
-| `threadContextCard.pinned`            | `true` (default) keeps a thread pane's thread context card open beside the transcript when the pane is wide enough; `false` opens it only from the header                                                                                 |
-| `threadContextCard.collapsedSections` | Folded thread context card sections (`<pluginId>/<sectionId>`, or `pult--core/<sectionId>` for Pult's own); sections start open and the list is shared by every thread                                                                    |
-| `threads.snoozePresets`               | Snooze menu options in order (Settings → Threads & editing → Snooze presets): `{"kind":"after","minutes":N}` or `{"kind":"at","day":"today"\|"tomorrow"\|"monday"…"sunday","time":"HH:MM"}`; up to 8, Pick a time… is always added last |
-| `infoPanel.collapsedSections`         | Collapsed thread Info panel sections (`commits`, `uncommittedChanges`, `childThreads`, `forks`, `threadStorage`, or `<pluginId>/<sectionId>`)                                                                                             |
-| `pluginPanels.collapsedGroups`        | Collapsed groups inside plugin navigation panels, as `<pluginId>/<groupId>` (the MR dashboard's application groups are `pult--mr-dashboard/<applicationId>` and `pult--mr-dashboard/other`); groups start open                            |
+| Key                                   | Value                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sidebar.threadListProvider`          | Plugin key or `__automatic__` (default): the first installed thread list plugin other than the bundled `thread-list/thread-list`, else the bundled one                                                                                                                                                      |
+| `sidebar.attentionSections`           | `false` (default) keeps the thread list as is; `true` shows Needs you (threads waiting on an answer or approval, with a one-line preview) and Working (running threads) sections at the top. Pinned and archived threads keep their place                                                                   |
+| `sidebar.navigationProvider`          | Plugin key or `__automatic__` (default): the first navigation from a plugin other than the bundled Navigation plugin, else its `navigation/rail`                                                                                                                                                            |
+| `sidebar.pluginPanelOrder`            | Navigation destination order                                                                                                                                                                                                                                                                                |
+| `sidebar.visiblePluginPanels`         | Navigation destinations shown, or `null` for every destination                                                                                                                                                                                                                                              |
+| `sidebar.footerOrder`                 | Footer action order                                                                                                                                                                                                                                                                                         |
+| `sidebar.hiddenFooterItems`           | Footer actions moved into More                                                                                                                                                                                                                                                                              |
+| `sidebar.updates.providerCli`         | `true` (default) counts provider CLI updates in the sidebar update button; `false` leaves them out of its count, card, and the card's update button (Settings → Updates and `pult updates` still list them)                                                                                                 |
+| `sidebar.updates.skipped`             | Updates hidden by Skip on the sidebar update card; the button stays hidden until an update outside this list arrives, and `[]` (default) shows it again (Settings → Updates and `pult updates` still list them)                                                                                             |
+| `threadContextCard.pinned`            | `true` (default) keeps a thread pane's thread context card open beside the transcript when the pane is wide enough; `false` opens it only from the header                                                                                                                                                   |
+| `threadContextCard.collapsedSections` | Folded thread context card sections (`<pluginId>/<sectionId>`, or `pult--core/<sectionId>` for Pult's own); sections start open and the list is shared by every thread                                                                                                                                      |
+| `threads.snoozePresets`               | Snooze menu options in order (Settings → Threads & editing → Snooze presets): `{"kind":"after","minutes":N}` or `{"kind":"at","day":"today"\|"tomorrow"\|"monday"…"sunday","time":"HH:MM"}`; up to 8, Pick a time… is always added last                                                                     |
+| `infoPanel.collapsedSections`         | Collapsed thread Info panel sections (`commits`, `uncommittedChanges`, `childThreads`, `forks`, `threadStorage`, or `<pluginId>/<sectionId>`)                                                                                                                                                               |
+| `pluginPanels.collapsedGroups`        | Collapsed groups inside plugin navigation panels, as `<pluginId>/<groupId>` (the MR dashboard's application groups are `pult--mr-dashboard/<applicationId>`); groups start open. A group that starts folded, such as the MR dashboard's Older subgroup, is listed as `<pluginId>/open:<groupId>` while open |
+| `pluginPanels.paneWidths`             | Pixel widths of resizable panes inside plugin navigation panels, keyed `<pluginId>/<paneId>` (the MR dashboard's detail pane is `pult--mr-dashboard/detail`); drag the pane edge, double-click it to reset                                                                                                  |
+| `pluginPanels.listViews`              | Sort, grouping and filter of plugin panel lists, keyed `<pluginId>/<listId>`, as `{"sort":S,"groupBy":G\|null,"filter":[ids]\|null}` (the MR dashboard's list is `pult--mr-dashboard/merge-requests`: sort `updated`, `created` or `attention`, groupBy `application` or null, filter application ids)      |
 
 Settings → Appearance stores its per-user preferences in the same registry
 (see `pult guide customization` for the full list): `appearance.darkPalette`,
@@ -1527,14 +1529,18 @@ settings on Settings → MR dashboard and in `pult mr`, not in
   the plugin's data directory (`pult mr source add <host> --token-stdin`), or a
   macOS Keychain generic-password item read on the server's machine
   (`--keychain-service <service> [--keychain-account <account>]`).
-- Applications: Pult projects whose remote is on a source host appear
-  automatically; `pult mr app add <group/project>` adds others.
+- Applications: every GitLab project with a synced merge request, and Pult
+  projects whose remote is on a source host, appear automatically;
+  `pult mr app add <group/project>` adds others.
   `pult mr app set <application> --show on|off --watch-default on|off` sets
   Show in dashboard (default on) and Watch by default (default off).
 - Display: `pult mr display --thread-rows on|off` (default on),
   `--open-comments pult-diff|source-site` (default `pult-diff`) and
-  `--refresh 2|5|15` minutes (default 2). Running pipelines refresh every 30
-  seconds.
+  `--refresh 2|5|15` minutes (default 2), `--hidden-stages "<a, b>"`
+  (pipeline stages folded away in the panel, `pult mr jobs` and watch
+  messages; default `deploy, verify`) and `--collapse-older <days>` (merge
+  requests idle longer fold into Older; default 30, 0 turns it off). Running
+  pipelines refresh every 30 seconds.
 
 ### Ask User Question plugin
 
@@ -1598,25 +1604,25 @@ row's Customize actions, Settings → Appearance → Interface → Thread rows, 
 `pult thread-list prefs get|set|reset <key>` (`set` takes JSON; a bare word is
 a string). See the `thread-list` skill.
 
-| Key                   | Default                           | Values                                                                                                                                      |
-| --------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `organizationMode`    | `chronological`                   | `project`, `chronological` (Custom), or `machine`                                                                                           |
-| `environmentGrouping` | `auto`                            | `true` collapses sibling threads sharing a worktree into one row, `false` never does, `auto` groups except in `chronological`               |
-| `groupByReadStatus`   | `false`                           | Lists unread threads above the rest; exclusive with environment grouping                                                                    |
-| `chronologicalSort`   | `updated`                         | Sort field for `chronological`                                                                                                              |
-| `sortDirection`       | `default`                         | `default`, `ascending`, or `descending`                                                                                                     |
-| `sectionOrder`        | `["pinned","projects","threads"]` | Top-level order by project; `manualSectionOrder` and `machineSectionOrder` cover the other modes                                            |
-| `hiddenGroups`        | `[]`                              | Groups moved into More: `threads`, `project:<id>`, `section:<id>`, `machine:<hostId>` (`machine:no-machine`); `set` replaces the whole list |
-| `threadLifecycles`    | `["active","archived"]`           | `["active"]`, `["archived"]`, or both; archived rows appear at the bottom of the list                                                       |
-| `rowActions`          | `["pult--core/archive"]`          | Up to three thread action keys in display order; see below                                                                                  |
-| `showProviderIcons`   | `true`                            | Shows the provider icon before each thread title                                                                                            |
-| `showRowBranch`       | `false`                           | Shows each thread's git branch on its row                                                                                                   |
-| `showRowUpdatedAt`    | `false`                           | Shows how long ago the thread was updated (`5m`, `2d`)                                                                                      |
-| `showRowDiffStats`    | `false`                           | Shows the Git plugin's lines added and removed in the thread's workspace                                                                    |
-| `showRowMetadata`     | `false`                           | Shows other plugins' metadata, such as GitHub PR Status's pull request number and checks                                                    |
-| `rowMetadataPlacement`| `below`                           | `below` puts row details on a second line under the title; `inline` puts them at the right of the title                                     |
-| `showEmptyProjects`   | `true`                            | `false` hides project groups with no visible threads when organized by project                                                              |
-| `collapsed*`          | `[]`                              | Collapsed sections, projects, threads, environments, custom sections, and machines                                                          |
+| Key                    | Default                           | Values                                                                                                                                      |
+| ---------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `organizationMode`     | `chronological`                   | `project`, `chronological` (Custom), or `machine`                                                                                           |
+| `environmentGrouping`  | `auto`                            | `true` collapses sibling threads sharing a worktree into one row, `false` never does, `auto` groups except in `chronological`               |
+| `groupByReadStatus`    | `false`                           | Lists unread threads above the rest; exclusive with environment grouping                                                                    |
+| `chronologicalSort`    | `updated`                         | Sort field for `chronological`                                                                                                              |
+| `sortDirection`        | `default`                         | `default`, `ascending`, or `descending`                                                                                                     |
+| `sectionOrder`         | `["pinned","projects","threads"]` | Top-level order by project; `manualSectionOrder` and `machineSectionOrder` cover the other modes                                            |
+| `hiddenGroups`         | `[]`                              | Groups moved into More: `threads`, `project:<id>`, `section:<id>`, `machine:<hostId>` (`machine:no-machine`); `set` replaces the whole list |
+| `threadLifecycles`     | `["active","archived"]`           | `["active"]`, `["archived"]`, or both; archived rows appear at the bottom of the list                                                       |
+| `rowActions`           | `["pult--core/archive"]`          | Up to three thread action keys in display order; see below                                                                                  |
+| `showProviderIcons`    | `true`                            | Shows the provider icon before each thread title                                                                                            |
+| `showRowBranch`        | `false`                           | Shows each thread's git branch on its row                                                                                                   |
+| `showRowUpdatedAt`     | `false`                           | Shows how long ago the thread was updated (`5m`, `2d`)                                                                                      |
+| `showRowDiffStats`     | `false`                           | Shows the Git plugin's lines added and removed in the thread's workspace                                                                    |
+| `showRowMetadata`      | `false`                           | Shows other plugins' metadata, such as GitHub PR Status's pull request number and checks                                                    |
+| `rowMetadataPlacement` | `below`                           | `below` puts row details on a second line under the title; `inline` puts them at the right of the title                                     |
+| `showEmptyProjects`    | `true`                            | `false` hides project groups with no visible threads when organized by project                                                              |
+| `collapsed*`           | `[]`                              | Collapsed sections, projects, threads, environments, custom sections, and machines                                                          |
 
 `rowActions` keys are `pult--core/<id>` (`split`, `newThreadInEnvironment`,
 `copyLink`, `read`, `pin`, `rename`, `archive`, `delete`), `thread-list/move`,
