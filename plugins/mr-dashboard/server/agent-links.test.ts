@@ -251,7 +251,10 @@ describe("связь merge request с тредами", () => {
       "mergeRequestThreads",
       { keys: [keyOf(482)] },
     );
-    expect(links[keyOf(482)]).toEqual({ projectId: "proj_store", thread: null });
+    expect(links[keyOf(482)]).toEqual({
+      projectId: "proj_store",
+      thread: null,
+    });
   });
 });
 
@@ -408,7 +411,11 @@ describe("discussionDiff", () => {
       ...onBranch,
       diff: {
         outcome: "unavailable",
-        failure: { code: "missing", workspacePath: "/w", message: "Machine is offline" },
+        failure: {
+          code: "missing",
+          workspacePath: "/w",
+          message: "Machine is offline",
+        },
       },
     });
     const diff = await call<DiscussionDiff>("discussionDiff", {

@@ -128,7 +128,9 @@ export function createAgentLinks(
         };
   }
 
-  async function link(mergeRequest: MergeRequest): Promise<MergeRequestThreadLink> {
+  async function link(
+    mergeRequest: MergeRequest,
+  ): Promise<MergeRequestThreadLink> {
     const projectId = await projectIdFor(mergeRequest);
     return {
       projectId,

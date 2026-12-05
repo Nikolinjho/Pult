@@ -1,4 +1,8 @@
-import { cliCommand, PluginCliError, type PluginCliResult } from "@pult/plugin-sdk";
+import {
+  cliCommand,
+  PluginCliError,
+  type PluginCliResult,
+} from "@pult/plugin-sdk";
 import type { AgentRequest } from "../contract.js";
 import type { AgentLinks } from "./agent-links.js";
 import type { MrDashboardService } from "./service.js";
@@ -63,9 +67,7 @@ export function createCliActions(helpers: CliActionHelpers) {
           const approvals = await service.approve(key);
           return input.options.json
             ? json({ key, approvals })
-            : ok(
-                `Approved ${key} (${approvals.given}/${approvals.required}).`,
-              );
+            : ok(`Approved ${key} (${approvals.given}/${approvals.required}).`);
         });
       },
     }),
@@ -136,7 +138,11 @@ export function createCliActions(helpers: CliActionHelpers) {
           const resolved = input.options.reopen !== true;
           await service.resolve(key, input.positionals.discussion, resolved);
           return input.options.json
-            ? json({ key, discussionId: input.positionals.discussion, resolved })
+            ? json({
+                key,
+                discussionId: input.positionals.discussion,
+                resolved,
+              })
             : ok(
                 `${resolved ? "Resolved" : "Reopened"} discussion ${input.positionals.discussion}.`,
               );
@@ -170,7 +176,8 @@ export function createCliActions(helpers: CliActionHelpers) {
       },
     }),
     ask: cliCommand({
-      summary: "Send the merge request, a review comment or a failed job to an agent",
+      summary:
+        "Send the merge request, a review comment or a failed job to an agent",
       description:
         "Without --discussion or --job, starts a thread that works on (or reviews) the merge request, unless one is already on its source branch. --discussion sends the comment with its file and line; --job sends a failure excerpt. Uses --thread, else the matching thread, else starts one in the application's project.",
       positionals: [helpers.refPositional],
