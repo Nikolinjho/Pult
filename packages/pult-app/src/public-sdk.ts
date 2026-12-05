@@ -70,6 +70,7 @@ export class PULTSdk implements PultSdk {
   readonly plugins: PultSdk["plugins"];
   readonly projects: PultSdk["projects"];
   readonly providers: PultSdk["providers"];
+  readonly remoteAccess: PultSdk["remoteAccess"];
   readonly skills: PultSdk["skills"];
   readonly status: PultSdk["status"];
   readonly system: PultSdk["system"];
@@ -91,6 +92,7 @@ export class PULTSdk implements PultSdk {
     this.plugins = sdk.plugins;
     this.projects = sdk.projects;
     this.providers = sdk.providers;
+    this.remoteAccess = sdk.remoteAccess;
     this.skills = sdk.skills;
     this.status = sdk.status;
     this.system = sdk.system;
