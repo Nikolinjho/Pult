@@ -225,7 +225,7 @@ const v2Fixtures: readonly Fixture[] = [
         updatedAt: "2026-08-27T16:12:00Z",
       },
       {
-        $schema: "https://relay.example.test/schemas/marketplace-v2.schema.json",
+        $schema: "urn:pult:schema:marketplace:v2",
         categories: [
           {
             id: "acme-tools",
