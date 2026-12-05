@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { highlightTokens } from "../../src/services/history-search/search.js";
 import {
   CHUNK_TARGET_CHARS,
   CHUNKS_PER_MESSAGE_MAX,
@@ -61,5 +62,15 @@ describe("разбиение сообщений на чанки", () => {
   it("даёт одинаковый хэш одинаковому тексту", () => {
     expect(hashChunkText("same")).toBe(hashChunkText("same"));
     expect(hashChunkText("same")).not.toBe(hashChunkText("other"));
+  });
+});
+
+describe("подсветка в сниппетах", () => {
+  it("не подсвечивает служебные и короткие слова запроса", () => {
+    expect(highlightTokens("where did we fix the pinned Header")).toEqual([
+      "fix",
+      "pinned",
+      "Header",
+    ]);
   });
 });

@@ -30,6 +30,20 @@ export const SEMANTIC_WEIGHT = 0.75;
 export const KEYWORD_WEIGHT = 0.25;
 export const SEMANTIC_ONLY_MIN_SCORE = 0.2;
 const HIGHLIGHT_TOKEN_MIN_CHARS = 3;
+const HIGHLIGHT_STOP_WORDS: ReadonlySet<string> = new Set([
+  "the", "and", "for", "with", "did", "does", "was", "were", "are", "you",
+  "our", "this", "that", "from", "into", "where", "what", "when", "which",
+  "who", "how", "why", "have", "has", "had", "not", "but", "can", "its",
+  "about", "there", "then", "than", "them", "they", "your", "all", "any",
+]);
+
+export function highlightTokens(query: string): string[] {
+  return listThreadSearchQueryTokens(query).filter(
+    (token) =>
+      token.length >= HIGHLIGHT_TOKEN_MIN_CHARS &&
+      !HIGHLIGHT_STOP_WORDS.has(token.toLowerCase()),
+  );
+}
 
 type SearchRequest = z.output<typeof threadSemanticSearchRequestSchema>;
 
@@ -227,9 +241,7 @@ export async function searchHistory(
       entry,
     ]),
   );
-  const tokens = listThreadSearchQueryTokens(request.query).filter(
-    (token) => token.length >= HIGHLIGHT_TOKEN_MIN_CHARS,
-  );
+  const tokens = highlightTokens(request.query);
   return {
     semantic: semantic.availability,
     results: ranked.flatMap(({ candidate, score }) => {
