@@ -32,7 +32,9 @@
     "prepare:bundled": "pult-plugin-build prepare-bundled"
   },
   "dependencies": {
+    "@pult/core-ui": "workspace:*",
     "@pult/desktop-contract": "workspace:*",
+    "@pult/domain": "workspace:*",
     "undici": "^7.30.2",
     "zod": "^4.6.7"
   },

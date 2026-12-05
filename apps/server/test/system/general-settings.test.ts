@@ -1,9 +1,10 @@
+import { z } from "zod";
 import { describe, expect, it } from "vitest";
 import { getAppSettings } from "@pult/db";
 import { appSettingsSchema, defaultAppSettings } from "@pult/domain";
 import { systemConfigResponseSchema } from "@pult/server-contract";
 import { readJson } from "../helpers/json.js";
-import { withTestHarness } from "../helpers/test-app.js";
+import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
 import { seedHostSession, seedPrimaryHost } from "../helpers/seed.js";
 import { createMockHubSocket } from "../helpers/mock-hub-socket.js";
 
@@ -138,6 +139,7 @@ describe("general settings", () => {
         ...defaultAppSettings,
         machineGitCredentialsEnabled: false,
         showUnhandledProviderEvents: false,
+        summarizeShellCommands: true,
       });
       expect(body.primaryHostId).toBeNull();
     });
@@ -152,7 +154,7 @@ describe("general settings", () => {
           ...defaultAppSettings,
           showKeyboardHints: false,
           allowFastServiceTier: false,
-          steerActiveThreadOnEnter: true,
+          followUpBehavior: "interrupt",
           providerOrder: ["pi", "codex"],
           defaultProviderId: "pi",
         }),
@@ -163,22 +165,24 @@ describe("general settings", () => {
           .extend({
             showUnhandledProviderEvents:
               appSettingsSchema.shape.showDiagnosticEvents,
+            summarizeShellCommands: z.boolean(),
           })
           .parse(await readJson(put)),
       ).toEqual({
         ...defaultAppSettings,
         showKeyboardHints: false,
         allowFastServiceTier: false,
-        steerActiveThreadOnEnter: true,
+        followUpBehavior: "interrupt",
         providerOrder: ["pi", "codex"],
         defaultProviderId: "pi",
         showUnhandledProviderEvents: false,
+        summarizeShellCommands: true,
       });
       expect(getAppSettings(harness.db)).toEqual({
         ...defaultAppSettings,
         showKeyboardHints: false,
         allowFastServiceTier: false,
-        steerActiveThreadOnEnter: true,
+        followUpBehavior: "interrupt",
         providerOrder: ["pi", "codex"],
         defaultProviderId: "pi",
       });
@@ -190,9 +194,10 @@ describe("general settings", () => {
       expect(parsedConfig.generalSettings).toEqual({
         ...defaultAppSettings,
         showUnhandledProviderEvents: false,
+        summarizeShellCommands: true,
         showKeyboardHints: false,
         allowFastServiceTier: false,
-        steerActiveThreadOnEnter: true,
+        followUpBehavior: "interrupt",
         providerOrder: ["pi", "codex"],
         defaultProviderId: "pi",
       });
@@ -240,6 +245,7 @@ it("accepts old SDK payloads and round-trips edits through either setting name",
         .extend({
           showUnhandledProviderEvents:
             appSettingsSchema.shape.showDiagnosticEvents,
+          summarizeShellCommands: z.boolean(),
         })
         .parse(await readJson(response));
     };
@@ -316,10 +322,7 @@ it("preserves telemetry opt-out when older clients update other settings", async
   });
 });
 
-it.each([
-  "confirmThreadArchive",
-  "summarizeShellCommands",
-] as const)(
+it.each(["confirmThreadArchive"] as const)(
   "persists %s opt-out and preserves it for older clients",
   async (key) => {
     await withTestHarness(async (harness) => {
@@ -351,3 +354,105 @@ it.each([
     });
   },
 );
+
+describe("уровни подробности инструментов в ленте", () => {
+  const putWith = (harness: TestAppHarness) => (settings: object) =>
+    harness.app.request("/api/v1/settings/general", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(settings),
+    });
+
+  it("сохраняет уровни и сохраняет их при записи старым клиентом", async () => {
+    await withTestHarness(async (harness) => {
+      const put = putWith(harness);
+      const toolTimelineDetail = {
+        ...defaultAppSettings.toolTimelineDetail,
+        fileReads: "hidden",
+        shell: "title",
+      } as const;
+      expect(
+        (await put({ ...defaultAppSettings, toolTimelineDetail })).status,
+      ).toBe(200);
+      const { toolTimelineDetail: omitted, ...legacy } = defaultAppSettings;
+      expect(omitted.shell).toBe("summary");
+      expect(
+        (
+          await put({
+            ...legacy,
+            summarizeShellCommands: true,
+            showKeyboardHints: false,
+          })
+        ).status,
+      ).toBe(200);
+      const config = systemConfigResponseSchema.parse(
+        await readJson(await harness.app.request("/api/v1/system/config")),
+      );
+      expect(config.generalSettings.toolTimelineDetail).toEqual(
+        toolTimelineDetail,
+      );
+      expect(config.generalSettings.summarizeShellCommands).toBe(true);
+      expect(config.generalSettings.showKeyboardHints).toBe(false);
+    });
+  });
+
+  it("переводит выключение сводки shell-команд старым клиентом в уровень Full", async () => {
+    await withTestHarness(async (harness) => {
+      const put = putWith(harness);
+      const { toolTimelineDetail: _omitted, ...legacy } = defaultAppSettings;
+      expect(
+        (await put({ ...legacy, summarizeShellCommands: false })).status,
+      ).toBe(200);
+      expect(getAppSettings(harness.db).toolTimelineDetail).toEqual({
+        ...defaultAppSettings.toolTimelineDetail,
+        shell: "full",
+      });
+      const config = systemConfigResponseSchema.parse(
+        await readJson(await harness.app.request("/api/v1/system/config")),
+      );
+      expect(config.generalSettings.summarizeShellCommands).toBe(false);
+      expect(
+        (await put({ ...legacy, summarizeShellCommands: true })).status,
+      ).toBe(200);
+      expect(getAppSettings(harness.db).toolTimelineDetail.shell).toBe(
+        "summary",
+      );
+    });
+  });
+
+  it("не даёт эхо старого поля перезаписать новый уровень shell", async () => {
+    await withTestHarness(async (harness) => {
+      const put = putWith(harness);
+      expect(
+        (
+          await put({
+            ...defaultAppSettings,
+            summarizeShellCommands: true,
+            toolTimelineDetail: {
+              ...defaultAppSettings.toolTimelineDetail,
+              shell: "full",
+            },
+          })
+        ).status,
+      ).toBe(200);
+      expect(getAppSettings(harness.db).toolTimelineDetail.shell).toBe("full");
+    });
+  });
+
+  it("отклоняет неизвестный уровень", async () => {
+    await withTestHarness(async (harness) => {
+      const put = putWith(harness);
+      expect(
+        (
+          await put({
+            ...defaultAppSettings,
+            toolTimelineDetail: {
+              ...defaultAppSettings.toolTimelineDetail,
+              shell: "verbose",
+            },
+          })
+        ).status,
+      ).toBe(400);
+    });
+  });
+});

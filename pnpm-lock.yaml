@@ -5550,9 +5550,15 @@ importers:
 
   plugins/push-notifications:
     dependencies:
+      '@pult/core-ui':
+        specifier: workspace:*
+        version: link:../../packages/core-ui
       '@pult/desktop-contract':
         specifier: workspace:*
         version: link:../../packages/desktop-contract
+      '@pult/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       undici:
         specifier: ^7.30.2
         version: 7.30.2

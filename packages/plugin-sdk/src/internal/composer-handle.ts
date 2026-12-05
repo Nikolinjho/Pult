@@ -38,7 +38,7 @@ export interface ComposerSubmitExtras {
 }
 
 export interface ComposerEditorSubmission extends ComposerSubmitExtras {
-  mode: "enter" | "queue-if-active" | "steer-if-active";
+  mode: "enter" | "queue-if-active" | "steer-if-active" | "interrupt";
 }
 
 export interface ComposerHandleTarget {

@@ -9,7 +9,11 @@ import type {
 } from "@pult/server-contract";
 import { ApiError } from "../../errors.js";
 import type { LoggedPendingInteractionWorkSessionDeps } from "../../types.js";
-import { attemptDispatch } from "./dispatch-attempt.js";
+import {
+  attemptDispatch,
+  type DispatchMessageRequest,
+} from "./dispatch-attempt.js";
+import { stopThreadOnRequest } from "./thread-stop-request.js";
 import { requireThreadCommandEnvironment } from "./thread-command-environment.js";
 import { assertThreadHostAcceptsWork } from "./thread-host-admission.js";
 import { runWithTurnTrace } from "../system/turn-trace.js";
@@ -29,14 +33,29 @@ export async function acceptThreadSendRequest(
     input: args.payload.input,
     providerId: args.thread.providerId,
   });
-  const { compactFirst, ...request } = args.payload;
+  const { compactFirst, ...requested } = args.payload;
+  if (requested.mode === "interrupt" && requested.sendAt !== undefined) {
+    throw new ApiError(
+      400,
+      "invalid_request",
+      "An interrupt cannot be scheduled with sendAt",
+    );
+  }
+  const thread =
+    requested.mode === "interrupt" && isThreadTurnRunning(args.thread)
+      ? await stopThreadOnRequest(deps, args.thread)
+      : args.thread;
+  const request: DispatchMessageRequest = {
+    ...requested,
+    mode: requested.mode === "interrupt" ? "queue-if-active" : requested.mode,
+  };
   if (isStandaloneBuiltinClearCommand(request.input)) {
     if (compactFirst) throwInvalidCompactFirst("cannot clear the context");
     const environment = await requireThreadCommandEnvironment(deps, {
-      thread: args.thread,
+      thread,
     });
     const outcome = await attemptDispatch(deps, {
-      thread: args.thread,
+      thread,
       payload: request,
       source: { kind: "operation", environment },
       queuePayload: { kind: "inline" },
@@ -66,26 +85,23 @@ export async function acceptThreadSendRequest(
       throwInvalidCompactFirst("cannot steer a turn");
     }
   }
-  const payload: SendMessageRequest = compactFirst
+  const payload: DispatchMessageRequest = compactFirst
     ? { ...request, mode: "queue-if-active", compactFirst }
     : request;
 
-  const outcome = await runWithTurnTrace(
-    deps,
-    { threadId: args.thread.id },
-    () =>
-      attemptDispatch(deps, {
-        thread: args.thread,
-        payload,
-        source: { kind: "inline" },
-        queuePayload: { kind: "inline" },
-        pluginSubmission: payload.pluginSubmission ?? null,
-        systemNotice: null,
-        origin: payload.originPluginId === undefined ? null : "plugin",
-        originPluginId: payload.originPluginId ?? null,
-        startedOnBehalfOf: null,
-        trigger: "user",
-      }),
+  const outcome = await runWithTurnTrace(deps, { threadId: thread.id }, () =>
+    attemptDispatch(deps, {
+      thread,
+      payload,
+      source: { kind: "inline" },
+      queuePayload: { kind: "inline" },
+      pluginSubmission: payload.pluginSubmission ?? null,
+      systemNotice: null,
+      origin: payload.originPluginId === undefined ? null : "plugin",
+      originPluginId: payload.originPluginId ?? null,
+      startedOnBehalfOf: null,
+      trigger: "user",
+    }),
   );
   if (outcome.kind === "dispatched") {
     return {
@@ -99,6 +115,10 @@ export async function acceptThreadSendRequest(
     delivery: "queued",
     queuedMessage: outcome.entry,
   };
+}
+
+function isThreadTurnRunning(thread: Thread): boolean {
+  return thread.status === "active" || thread.status === "starting";
 }
 
 function throwInvalidCompactFirst(reason: string): never {

@@ -37,7 +37,6 @@ const unavailableSystemConfig: SystemConfigResponse = {
     performanceDiagnostics: false,
     pluginUpdates: false,
     resumeDaemonSessions: false,
-    skipFocusedThreadNotifications: true,
     threadContextCard: false,
     walCheckpointWorker: false,
   },

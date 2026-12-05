@@ -108,6 +108,10 @@ import type { TurnRequestRetryMarker } from "./thread-events.js";
 import { restoreInterruptedThreadStartupRequest } from "./thread-provisioning.js";
 import { markTurnTraceSpan } from "../system/turn-trace.js";
 
+export type DispatchMessageRequest = Omit<SendMessageRequest, "mode"> & {
+  mode: Exclude<SendMessageRequest["mode"], "interrupt">;
+};
+
 export const pendingThreadStartContextSchema = z.object({
   environmentIntent: threadProvisionEnvironmentIntentSchema,
   fork: threadForkDescriptorSchema.nullable(),
@@ -256,7 +260,7 @@ export type DispatchAttemptSource =
 
 export interface DispatchAttemptArgs {
   thread: Thread;
-  payload: SendMessageRequest & { inputGroups?: PromptInput[][] };
+  payload: DispatchMessageRequest & { inputGroups?: PromptInput[][] };
   source: DispatchAttemptSource;
   /**
    * The start context creation just wrote, on the attempt that is creating the
@@ -292,7 +296,7 @@ export type DispatchAttemptOutcome =
  */
 export function resolveDispatchAttemptKind(
   thread: Thread,
-  mode: SendMessageRequest["mode"],
+  mode: DispatchMessageRequest["mode"],
 ): DispatchAttemptKind {
   if (thread.status !== "active") return "start-turn";
   return mode === "steer" || mode === "steer-if-active" || mode === "auto"
@@ -332,7 +336,7 @@ export function attemptDispatch(
 }
 
 function deliveryModeForSendMode(
-  mode: SendMessageRequest["mode"],
+  mode: DispatchMessageRequest["mode"],
 ): QueuedMessageDeliveryMode {
   return mode === "queue-if-active" || mode === "start" ? "queue" : "steer";
 }
@@ -866,7 +870,7 @@ interface AdmitPendingThreadArgs {
   author: DispatchAuthor;
   claimed: ClaimedQueuedThreadMessageRow[] | null;
   originPluginId: string | null;
-  payload: SendMessageRequest & { inputGroups?: PromptInput[][] };
+  payload: DispatchMessageRequest & { inputGroups?: PromptInput[][] };
   respectManualStopPause: boolean;
   retryOf: TurnRequestRetryMarker | undefined;
   /** Creation's own record; null on a re-attempt, which reads it back. */
@@ -1014,9 +1018,9 @@ async function launchAdmittedThread(
  * queue drain has always used to replay a frozen tuple.
  */
 function resolveExecutionIntoPayload(
-  payload: SendMessageRequest & { inputGroups?: PromptInput[][] },
+  payload: DispatchMessageRequest & { inputGroups?: PromptInput[][] },
   execution: ResolvedThreadExecutionOptions,
-): SendMessageRequest & { inputGroups?: PromptInput[][] } {
+): DispatchMessageRequest & { inputGroups?: PromptInput[][] } {
   return {
     ...payload,
     model: execution.model,

@@ -15,10 +15,14 @@ import {
   type ClientNotification,
   type ClientNotificationDismissal,
   type DeliveryChannel,
+  type ForegroundMode,
+  type NotificationActions,
   type PushSubscription,
   type SendNotificationInput,
 } from "./contract.js";
+import { notificationActionsFor } from "./notification-actions.js";
 import { notificationPreviewText, truncate } from "./notification-text.js";
+import type { PresenceSnapshot } from "./presence.js";
 import {
   NOTIFICATION_KINDS_BY_LEVEL,
   type NotificationLevel,
@@ -119,6 +123,7 @@ interface OutgoingNotification {
   body: string;
   kind: PushNotificationData["kind"];
   thread: { id: string; projectId: string } | null;
+  actions: NotificationActions | null;
 }
 
 export interface ExpoAlertPushMessage {
@@ -186,6 +191,15 @@ export interface PushSender {
   stop(): Promise<void>;
 }
 
+export interface DeliverySettings {
+  mobileEnabled: boolean;
+  webEnabled: boolean;
+  desktopEnabled: boolean;
+  foregroundMode: ForegroundMode;
+  skipMobileAtComputer: boolean;
+  notificationActions: boolean;
+}
+
 export interface CreatePushSenderArgs {
   pult: BbPluginApi;
   subscriptions: PushSubscriptionStore;
@@ -194,11 +208,8 @@ export interface CreatePushSenderArgs {
     id: string;
     parentThreadId: string | null;
   }): Promise<NotificationLevel>;
-  getDeliverySettings(): Promise<{
-    mobileEnabled: boolean;
-    webEnabled: boolean;
-    desktopEnabled: boolean;
-  }>;
+  getDeliverySettings(): Promise<DeliverySettings>;
+  getPresence(): PresenceSnapshot;
   fetch?: PushSenderFetch;
   coalesceMs?: number;
   now?: () => number;
@@ -337,7 +348,11 @@ export function createPushSender(args: CreatePushSenderArgs): PushSender {
     thread: ThreadResponse,
     entry: PendingThreadPush,
     allowedKinds: ReadonlySet<PushNotificationKind>,
-  ): Promise<{ kind: PushNotificationKind; body: string } | null> {
+  ): Promise<{
+    kind: PushNotificationKind;
+    body: string;
+    interaction: PendingInteraction | null;
+  } | null> {
     const kinds = new Set(
       [...entry.kinds].filter((kind) => allowedKinds.has(kind)),
     );
@@ -364,9 +379,10 @@ export function createPushSender(args: CreatePushSenderArgs): PushSender {
       return {
         kind,
         body: interaction ? describePendingInteraction(interaction) : "",
+        interaction,
       };
     }
-    return { kind, body: entry.bodies.get(kind) ?? "" };
+    return { kind, body: entry.bodies.get(kind) ?? "", interaction: null };
   }
 
   async function referencedThreadTitle(
@@ -416,6 +432,10 @@ export function createPushSender(args: CreatePushSenderArgs): PushSender {
       body: preview || FALLBACK_BODIES[resolved.kind],
       kind: resolved.kind,
       thread,
+      actions:
+        resolved.interaction === null
+          ? null
+          : notificationActionsFor(resolved.interaction),
     });
   }
 
@@ -425,8 +445,17 @@ export function createPushSender(args: CreatePushSenderArgs): PushSender {
     const title = truncate(notification.title, NOTIFICATION_TITLE_MAX_LENGTH);
     const body = truncate(notification.body, NOTIFICATION_BODY_MAX_LENGTH);
     const config = await args.getDeliverySettings();
+    const presence = args.getPresence();
+    if (
+      config.foregroundMode === "off" &&
+      presence.focusedNow &&
+      notification.kind !== SENT_NOTIFICATION_KIND
+    ) {
+      return [];
+    }
+    const reachAwayChannels = !(config.skipMobileAtComputer && presence.atComputer);
     const channels: ClientNotification["channels"] = [];
-    if (config.webEnabled) channels.push("web");
+    if (config.webEnabled && reachAwayChannels) channels.push("web");
     if (config.desktopEnabled) channels.push("desktop");
     if (channels.length > 0) {
       pult.realtime.publish(CLIENT_NOTIFICATION_CHANNEL, {
@@ -435,9 +464,11 @@ export function createPushSender(args: CreatePushSenderArgs): PushSender {
         body,
         threadId: notification.thread?.id ?? null,
         channels,
+        actions: config.notificationActions ? notification.actions : null,
       } satisfies ClientNotification);
     }
-    const rows = config.mobileEnabled ? await subscriptions.list() : [];
+    const rows =
+      config.mobileEnabled && reachAwayChannels ? await subscriptions.list() : [];
     if (
       notification.thread !== null &&
       (channels.length > 0 || rows.length > 0)
@@ -541,6 +572,7 @@ export function createPushSender(args: CreatePushSenderArgs): PushSender {
       body: input.body,
       kind: SENT_NOTIFICATION_KIND,
       thread,
+      actions: null,
     });
     const tracked = delivery.then(
       () => undefined,

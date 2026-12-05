@@ -32,7 +32,6 @@ import type {
 import type {
   CreateQueuedMessageRequest,
   QueuedMessageEditHoldResponse,
-  SendMessageRequest,
   SendQueuedMessageMode,
   UpdateQueuedMessageRequest,
 } from "@pult/server-contract";
@@ -54,7 +53,11 @@ import {
   isActiveTurnMainRunIdle,
   isManualCompactionActive,
 } from "./thread-events.js";
-import { attemptDispatch, threadTargetHostId } from "./dispatch-attempt.js";
+import {
+  attemptDispatch,
+  threadTargetHostId,
+  type DispatchMessageRequest,
+} from "./dispatch-attempt.js";
 import {
   QUEUED_MESSAGE_AUTO_SEND_PAUSED_CODE,
   QUEUED_MESSAGE_CLAIM_LOST_CODE,
@@ -347,7 +350,7 @@ function respectsManualStopPause(
 
 function sendModeForDeliveryMode(
   group: readonly { deliveryMode: QueuedMessageDeliveryMode }[],
-): SendMessageRequest["mode"] {
+): DispatchMessageRequest["mode"] {
   return group.some((row) => row.deliveryMode === "queue")
     ? "queue-if-active"
     : "auto";
@@ -355,9 +358,9 @@ function sendModeForDeliveryMode(
 
 function sendQueuedMessagePayload(
   queuedMessage: ThreadQueuedMessage,
-  mode: SendMessageRequest["mode"],
+  mode: DispatchMessageRequest["mode"],
   senderThreadId: string | null,
-): SendMessageRequest {
+): DispatchMessageRequest {
   return {
     input: queuedMessage.content,
     mode,

@@ -84,6 +84,7 @@ export const UI_PREFERENCE_KEYS = [
   "sidebar.visiblePluginPanels",
   "sidebar.navigationProvider",
   "sidebar.threadListProvider",
+  "sidebar.attentionSections",
   "sidebar.updates.providerCli",
   "sidebar.updates.skipped",
   "composer.provider",
@@ -189,6 +190,11 @@ export const uiPreferenceDefinitions = {
     ),
     "__automatic__",
     "Plugin that renders the sidebar thread list, or __automatic__ for the first installed thread list plugin other than the bundled thread-list/thread-list, falling back to it. Legacy __builtin__ resolves to thread-list/thread-list. A plugin key whose plugin is disabled or uninstalled behaves as __automatic__.",
+  ),
+  "sidebar.attentionSections": defineUiPreference(
+    z.boolean(),
+    false,
+    "Whether the sidebar thread list shows Needs you and Working sections at the top. Needs you holds threads waiting on an answer or approval, with a one-line preview of the request; Working holds threads whose agent is running. Pinned and archived threads keep their place. Off by default so manual order stays put.",
   ),
   "sidebar.updates.providerCli": defineUiPreference(
     z.boolean(),

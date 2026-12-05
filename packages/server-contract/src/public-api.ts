@@ -2059,7 +2059,10 @@ export const publicApiRoutes = {
         appSettingsUpdateSchema,
       ),
       response: jsonResponse<
-        AppSettings & { showUnhandledProviderEvents?: boolean }
+        AppSettings & {
+          showUnhandledProviderEvents?: boolean;
+          summarizeShellCommands?: boolean;
+        }
       >(),
     }),
     keyboardSettings: defineRoute({

@@ -428,6 +428,11 @@ function formatRow(
     case "bundle-summary":
     case "step-summary":
       return formatWorkSummary(row, context);
+    case "hidden-summary":
+      return rowHeader(
+        buildTimelineRowTitle(row, cliTitleOptions(row, context)).plain,
+        context,
+      );
     case "turn": {
       const label = formatTurnTitle(row, context);
       if (!row.children || row.children.length === 0) {

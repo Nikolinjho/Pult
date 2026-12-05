@@ -3,6 +3,7 @@ import type { PluginSdkApp } from "./app-contract.js";
 
 export type * from "./app-contract.js";
 export type * from "./json-value.js";
+export type { UiPreferenceKey, UiPreferenceValue } from "@pult/domain";
 export type {
   ExperimentalRpcKeyedMethod,
   ExperimentalRpcKeyedValue,
@@ -315,6 +316,9 @@ export {
 } from "./thread-info-groups.js";
 export const experimental_useExperiment = runtimeFunction(
   "experimental_useExperiment",
+);
+export const experimental_useUiPreference = runtimeFunction(
+  "experimental_useUiPreference",
 );
 export const experimental_useThreadContextKind = runtimeFunction(
   "experimental_useThreadContextKind",

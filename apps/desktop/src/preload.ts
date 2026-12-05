@@ -27,6 +27,7 @@ import {
   pultDesktopInfoSchema,
   pultDesktopWindowStateSchema,
   type PultDesktopApi,
+  type DesktopNotificationResponse,
   type PultDesktopAppCommandHandler,
   type PultDesktopBrowserApi,
   type PultDesktopBrowserFindResultHandler,
@@ -95,6 +96,7 @@ import {
 } from "./desktop-browser-ipc.js";
 import {
   PULT_DESKTOP_CLOSE_NOTIFICATION_CHANNEL,
+  PULT_DESKTOP_SHOW_ACTIONABLE_NOTIFICATION_CHANNEL,
   PULT_DESKTOP_SHOW_NOTIFICATION_CHANNEL,
   PULT_DESKTOP_APP_COMMAND_CHANNEL,
   PULT_DESKTOP_OPEN_WINDOW_FIND_CHANNEL,
@@ -116,6 +118,21 @@ import {
   resolvePultDesktopPlatform,
 } from "./desktop-platform.js";
 import { STARTUP_ACTION_CHANNEL } from "./local-view.js";
+
+function isDesktopNotificationResponse(
+  value: unknown,
+): value is DesktopNotificationResponse {
+  if (typeof value !== "object" || value === null || !("kind" in value)) {
+    return false;
+  }
+  if (value.kind === "click" || value.kind === "closed") return true;
+  if (value.kind === "action") {
+    return "index" in value && Number.isInteger(value.index);
+  }
+  return (
+    value.kind === "reply" && "text" in value && typeof value.text === "string"
+  );
+}
 
 function createInitialDesktopInfo(): PultDesktopInfo {
   return {
@@ -463,6 +480,15 @@ const pultDesktopApi: PultDesktopApi = {
       request,
     );
     return clicked === true;
+  },
+  async showActionableNotification(request) {
+    const response: unknown = await ipcRenderer.invoke(
+      PULT_DESKTOP_SHOW_ACTIONABLE_NOTIFICATION_CHANNEL,
+      request,
+    );
+    return isDesktopNotificationResponse(response)
+      ? response
+      : { kind: "closed" };
   },
   closeNotification(tag) {
     ipcRenderer.send(PULT_DESKTOP_CLOSE_NOTIFICATION_CHANNEL, tag);

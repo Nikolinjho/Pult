@@ -226,6 +226,23 @@ function buildSteerFollowUpRequest({
   };
 }
 
+export function buildInterruptFollowUpRequest({
+  execution,
+  input,
+  threadId,
+}: BuildSteerFollowUpRequestArgs): SendMessageMutationRequest | null {
+  if (input.length === 0) {
+    return null;
+  }
+
+  return {
+    id: threadId,
+    input,
+    mode: "interrupt",
+    ...buildSharedThreadExecutionRequestFields(execution),
+  };
+}
+
 function buildSendQueuedMessageByIdRequest({
   queuedMessageId,
   threadId,

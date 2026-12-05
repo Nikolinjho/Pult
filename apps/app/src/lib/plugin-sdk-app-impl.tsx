@@ -97,6 +97,7 @@ import {
 import { useSidebarSplitLayout } from "./plugin-split-layout";
 import { useSidebarThreadSplit } from "./plugin-sidebar-split";
 import { useExperiment } from "./plugin-experiments";
+import { usePluginUiPreference } from "./plugin-ui-preferences";
 import {
   experimental_PluginRpcCallError,
   experimental_THREAD_ACTION_GROUPS,
@@ -243,6 +244,7 @@ export const pluginSdkAppImplementation = {
   experimental_THREAD_INFO_SECTION_GROUPS,
   experimental_useSidebarThreadSplit: useSidebarThreadSplit,
   experimental_useExperiment: useExperiment,
+  experimental_useUiPreference: usePluginUiPreference,
   experimental_useThreadContextKind: useThreadContextKind,
   experimental_useThreadExtensionState: usePluginThreadExtensionState,
   experimental_useSidebarNavigation: useSidebarNavigation,

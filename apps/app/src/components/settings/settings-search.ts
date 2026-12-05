@@ -77,6 +77,8 @@ export const SETTINGS_SEARCH_INDEX: Record<
         title: "Default thread followup behavior",
         keywords: [
           "follow-up",
+          "busy",
+          "stop",
           ...FOLLOW_UP_BEHAVIOR_OPTIONS.flatMap((option) => [
             option.label,
             option.description,
@@ -100,8 +102,22 @@ export const SETTINGS_SEARCH_INDEX: Record<
         keywords: ["recover", "crash", "update"],
       },
       {
-        title: "Summarize shell commands",
-        keywords: ["terminal", "output"],
+        title: "Tool timeline",
+        keywords: [
+          "tool calls",
+          "summarize shell commands",
+          "terminal",
+          "output",
+          "hidden",
+          "title",
+          "summary",
+          "full",
+          "file reads",
+          "searches",
+          "file edits",
+          "web fetch",
+          "MCP",
+        ],
       },
       {
         title: "Copy on select",
@@ -258,6 +274,19 @@ export const SETTINGS_SEARCH_INDEX: Record<
         title: "Sidebar thread list",
         keywords: ["threads", "plugin"],
         when: "threadLists",
+      },
+      {
+        title: "Show Needs you and Working sections",
+        keywords: [
+          "sidebar",
+          "attention",
+          "waiting",
+          "question",
+          "approval",
+          "permission",
+          "running",
+          "active",
+        ],
       },
       {
         title: "Source code",

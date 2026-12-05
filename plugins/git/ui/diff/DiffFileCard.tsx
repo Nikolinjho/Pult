@@ -32,6 +32,7 @@ import { Checkbox } from "@pult/shared-ui/checkbox";
 import { FilePathLink } from "@pult/shared-ui/file-path-link";
 import type { DiffPatchState } from "./diff-data.js";
 import { estimateCardBodyHeight } from "./diffFilesStore.js";
+import { useDiffLineComments } from "./review/diff-review-context.js";
 import { cn } from "@pult/shared-ui/lib/utils";
 
 function formatDiffEntryLabel(entry: DiffFileEntry): string {
@@ -609,6 +610,7 @@ function DiffFileCardRenderedBody({
   onOpenFilePreview,
   onRequestFileContents,
 }: DiffFileCardRenderedBodyProps) {
+  const lineComments = useDiffLineComments(entry.path);
   const bodyState = useGitDiffCardBody({
     fileDiff: parsedFile,
     changeKind: entry.changeKind,
@@ -623,6 +625,7 @@ function DiffFileCardRenderedBody({
         svgDisplayMode={svgDisplayMode}
         reservesCollapseGutter
         defersOffscreenRendering={false}
+        lineComments={lineComments}
       />
       {truncated ? (
         <div className={DIFF_FILE_CARD_NOTICE_CLASS}>

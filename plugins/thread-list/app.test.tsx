@@ -15,6 +15,7 @@ import {
   type RenderSlotOptions,
 } from "@pult/plugin-sdk/testing/app";
 import { makePluginProject, makeSidebarThread } from "./app/model/fixtures.js";
+import { resetAttentionPreviewCacheForTest } from "./app/list/useAttentionPreviews.js";
 import {
   resetPreferencesSyncForTest,
   setPreferencesMirrorStorageForTest,
@@ -431,5 +432,141 @@ describe("thread-list plugin", () => {
     });
     link.click();
     await waitFor(() => expect(listProps.onNavigate).toHaveBeenCalledOnce());
+  });
+});
+
+describe("секции Needs you и Working", () => {
+  const ATTENTION_THREADS = [
+    ...THREADS,
+    makeSidebarThread({
+      id: "thr_waiting",
+      projectId: "proj_web",
+      title: "Waiting thread",
+      hasPendingInteraction: true,
+      createdAt: 4,
+      updatedAt: 4,
+      latestAttentionAt: 4,
+    }),
+    makeSidebarThread({
+      id: "thr_running",
+      projectId: "proj_web",
+      title: "Running thread",
+      status: "active",
+      createdAt: 3,
+      updatedAt: 3,
+      latestAttentionAt: 3,
+    }),
+    makeSidebarThread({
+      id: "thr_pinned_running",
+      projectId: "proj_web",
+      title: "Pinned running thread",
+      status: "active",
+      isPinned: true,
+      pinnedAt: 2,
+      createdAt: 2,
+      updatedAt: 2,
+      latestAttentionAt: 2,
+    }),
+  ];
+  const pendingApproval = {
+    id: "int_install",
+    threadId: "thr_waiting",
+    status: "pending",
+    statusReason: null,
+    createdAt: 1,
+    resolvedAt: null,
+    turnId: "turn_one",
+    providerId: "provider-test",
+    providerThreadId: "provider-thread",
+    providerRequestId: "request-one",
+    payload: {
+      kind: "approval",
+      subject: {
+        kind: "command",
+        itemId: "item_one",
+        command: "npm install",
+        cwd: null,
+        actions: [],
+        sessionGrant: null,
+      },
+      reason: null,
+      availableDecisions: ["allow_once", "deny"],
+    },
+    resolution: null,
+  };
+
+  function renderAttentionList(enabled: boolean) {
+    const list = vi.fn().mockResolvedValue([pendingApproval]);
+    const resolve = vi.fn().mockResolvedValue(pendingApproval);
+    renderList(
+      { organizationMode: "project" },
+      {
+        sidebarThreads: {
+          projects: PROJECTS,
+          sections: SECTIONS,
+          threads: ATTENTION_THREADS,
+        },
+        uiPreferences: { "sidebar.attentionSections": enabled },
+        sdk: { threads: { interactions: { list, resolve } } },
+      },
+    );
+    return { list, resolve };
+  }
+
+  afterEach(() => {
+    resetAttentionPreviewCacheForTest();
+  });
+
+  it("без настройки не добавляет секции и не запрашивает вопросы", async () => {
+    setPreferencesMirrorStorageForTest(null);
+    const { list } = renderAttentionList(false);
+    await screen.findByText("Waiting thread");
+    expect(sectionHeaders()).not.toContain("Needs you");
+    expect(sectionHeaders()).not.toContain("Working");
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it("поднимает ожидающий и работающий потоки наверх, закреплённый оставляет в Pinned", async () => {
+    setPreferencesMirrorStorageForTest(null);
+    renderAttentionList(true);
+    await screen.findByText("Waiting thread");
+    expect(sectionHeaders().slice(0, 3)).toEqual([
+      "Needs you",
+      "Working",
+      "Pinned",
+    ]);
+    expect(threadIds().slice(0, 2)).toEqual(["thr_waiting", "thr_running"]);
+    expect(
+      threadIds().filter((id) => id === "thr_waiting" || id === "thr_running"),
+    ).toHaveLength(2);
+    const pinned = document.querySelector('[data-sidebar-section-id="pinned"]');
+    expect(
+      pinned?.querySelector('[data-sidebar-thread-id="thr_pinned_running"]'),
+    ).not.toBeNull();
+  });
+
+  it("показывает превью запроса и одобряет команду прямо из строки", async () => {
+    setPreferencesMirrorStorageForTest(null);
+    const { list, resolve } = renderAttentionList(true);
+    await screen.findByText("Approve command: npm install");
+    expect(list).toHaveBeenCalledWith(
+      expect.objectContaining({ threadId: "thr_waiting" }),
+    );
+    const needsYou = document.querySelector(
+      '[data-sidebar-section-id="needsYou"]',
+    );
+    if (!(needsYou instanceof HTMLElement)) throw new Error("no Needs you");
+    fireEvent.click(
+      within(needsYou).getByRole("button", {
+        name: "Approve: Approve command: npm install",
+      }),
+    );
+    await waitFor(() =>
+      expect(resolve).toHaveBeenCalledWith({
+        threadId: "thr_waiting",
+        interactionId: "int_install",
+        resolution: { decision: "allow_once", grantedPermissions: null },
+      }),
+    );
   });
 });

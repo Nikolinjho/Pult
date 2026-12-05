@@ -137,7 +137,7 @@ export function Overview() {
                 compactPromptPlaceholder: "Ask for a follow-up",
                 promptPlaceholder: "Ask for a follow-up",
                 canModifierSubmit: false,
-                steerActiveThreadOnEnter: false,
+                followUpBehavior: "queue",
                 submitMode: isRunning
                   ? { kind: "queue", onStop: noop }
                   : { kind: "ready" },
