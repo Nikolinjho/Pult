@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useLayoutEffect,
   useRef,
@@ -7,6 +8,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { isNonImeKey } from "../../lib/ime-keyboard";
 import { cn } from "../../lib/utils";
 import { Icon } from "./icon";
 import { LIST_HOVER_TRANSITION } from "./motion";
@@ -57,6 +59,7 @@ const TREE_CHEVRON_SLOT_CLASS =
 interface TreeFocusState {
   activeId: string | null;
   setActiveId: (id: string) => void;
+  release: (id: string) => void;
 }
 
 const TreeFocusContext = createContext<TreeFocusState | null>(null);
@@ -82,14 +85,11 @@ export function TreeView({
 }) {
   const rootRef = useRef<HTMLUListElement>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    if (root === null) return;
-    const items = renderedItems(root);
-    if (items.some((item) => item.dataset.treeItemId === activeId)) return;
-    const first = items[0]?.dataset.treeItemId ?? null;
-    if (first !== activeId) setActiveId(first);
-  });
+  const release = useCallback(
+    (id: string) =>
+      setActiveId((current) => (current === id ? null : current)),
+    [],
+  );
   const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
     const root = rootRef.current;
     if (root === null || !(event.target instanceof HTMLElement)) return;
@@ -118,13 +118,18 @@ export function TreeView({
     focusItem(target);
   };
   return (
-    <TreeFocusContext.Provider value={{ activeId, setActiveId }}>
+    <TreeFocusContext.Provider value={{ activeId, setActiveId, release }}>
       <ul
         ref={rootRef}
         role="tree"
         aria-label={label}
+        tabIndex={activeId === null ? 0 : -1}
+        onFocus={(event) => {
+          if (event.target !== event.currentTarget) return;
+          focusItem(event.currentTarget.querySelector(TREE_ITEM_SELECTOR));
+        }}
         onKeyDown={onKeyDown}
-        className={className}
+        className={cn("outline-none", className)}
       >
         {children}
       </ul>
@@ -171,6 +176,8 @@ export function TreeItem({
   group?: ReactNode;
 }) {
   const focus = useContext(TreeFocusContext);
+  const release = focus?.release;
+  useLayoutEffect(() => () => release?.(id), [id, release]);
   const expandable = expanded !== undefined;
   const interactive = expandable || onActivate !== undefined;
   const toggle = () => onExpandedChange?.(!expanded);
@@ -181,7 +188,7 @@ export function TreeItem({
   const onKeyDown = (event: KeyboardEvent<HTMLLIElement>) => {
     if (event.target !== event.currentTarget) return;
     const item = event.currentTarget;
-    if (event.key === "Enter" || event.key === " ") {
+    if (isNonImeKey(event, "Enter") || event.key === " ") {
       event.preventDefault();
       activate();
       return;

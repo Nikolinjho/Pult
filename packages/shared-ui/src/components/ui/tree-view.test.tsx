@@ -136,14 +136,15 @@ describe("TreeView", () => {
     expect(onOpen).toHaveBeenCalledWith("leaf-a");
   });
 
-  it("в последовательность Tab попадает один элемент, первый по умолчанию", () => {
+  it("в последовательность Tab попадает одна точка входа, фокус на дереве уходит на первый элемент", () => {
     render(<Sample onOpen={() => {}} />);
-    const focusable = screen
-      .getAllByRole("treeitem")
-      .filter((node) => node.tabIndex === 0);
-    expect(focusable.map((node) => node.getAttribute("aria-label"))).toEqual([
-      "Root",
-    ]);
+    const tree = screen.getByRole("tree");
+    expect(tree.tabIndex).toBe(0);
+    expect(screen.getAllByRole("treeitem").every((node) => node.tabIndex === -1)).toBe(true);
+    act(() => tree.focus());
+    expect(document.activeElement).toBe(item("Root"));
+    expect(item("Root").tabIndex).toBe(0);
+    expect(tree.tabIndex).toBe(-1);
   });
 
   it("стрелки вверх и вниз ходят по видимым элементам, Home и End — к краям", () => {
@@ -197,12 +198,12 @@ describe("TreeView", () => {
     expect(item("Group").getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("если сфокусированный элемент исчез, табуляция возвращается к первому", () => {
+  it("свёрнутый вместе с родителем активный элемент освобождает точку входа", () => {
     render(<Sample onOpen={() => {}} />);
     act(() => item("Single").focus());
-    expect(item("Single").tabIndex).toBe(0);
-    fireEvent.click(within(item("Root")).getAllByText("Root")[0]!);
-    expect(item("Root").tabIndex).toBe(0);
+    fireEvent.click(item("Root").querySelector("[data-tree-row]")!);
+    expect(screen.queryByRole("treeitem", { name: "Single" })).toBeNull();
+    expect(screen.getByRole("tree").tabIndex).toBe(0);
   });
 
   it("лист без действия не выглядит кликабельным", () => {
