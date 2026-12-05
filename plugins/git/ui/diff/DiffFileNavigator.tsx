@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
+import { isNonImeKey } from "@/lib/ime-keyboard";
 import { DiffStatsTally } from "@pult/shared-ui/diff-stats-tally";
 import { Button } from "@pult/shared-ui/button";
 import { COARSE_POINTER_COMPACT_ICON_BUTTON_CLASS } from "@pult/shared-ui/coarse-pointer-sizing";
@@ -191,8 +192,7 @@ export function DiffFileNavigator({
             onFileFilterChange(event.target.value);
           }}
           onKeyDown={(event) => {
-            if (!event.nativeEvent.isComposing && event.key === "Escape")
-              onFileFilterChange("");
+            if (isNonImeKey(event, "Escape")) onFileFilterChange("");
           }}
         />
         {fileFilter ? (

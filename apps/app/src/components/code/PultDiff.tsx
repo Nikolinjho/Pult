@@ -1,4 +1,5 @@
 import { DiffLoadingSkeleton } from "@pult/shared-ui/diff-loading-skeleton";
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 import { useCallback, useMemo, useRef, type CSSProperties } from "react";
 import type {
   DiffLineAnnotation,
@@ -79,7 +80,7 @@ function labelContextButtons(node: HTMLElement) {
     );
     button.tabIndex = 0;
     button.onkeydown = (event) => {
-      if (event.key !== "Enter" && event.key !== " ") return;
+      if (!isNonImeKey(event, "Enter") && event.key !== " ") return;
       event.preventDefault();
       button.click();
     };

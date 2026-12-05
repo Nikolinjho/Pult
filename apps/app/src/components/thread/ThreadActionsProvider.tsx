@@ -381,12 +381,12 @@ export function ThreadActionsProvider({
         threadId: string;
       };
       const undoBatches = new Set<() => Promise<void>>();
-      let undoRequested = false;
-      let ready: Receipt[] = [];
-      let dialogClosed = false;
+      const undo = { requested: false };
+      const readyReceipts: { list: Receipt[] } = { list: [] };
+      const deleteDialog = { closed: false };
       const presentReady = () => {
-        const scheduled = ready;
-        ready = [];
+        const scheduled = readyReceipts.list;
+        readyReceipts.list = [];
         const count = scheduled.reduce(
           (total, { threadId }) =>
             total +
@@ -423,18 +423,18 @@ export function ThreadActionsProvider({
           viewedRouteRef.current = destination;
           navigate(destination, { replace: true });
         }
-        let remaining = scheduled;
-        let cancelling = false;
+        const pendingCancel = { receipts: scheduled };
+        const cancellation = { pending: false };
         const cancelBatch = async () => {
-          if (cancelling || Date.now() >= deleteAfter) return;
-          cancelling = true;
+          if (cancellation.pending || Date.now() >= deleteAfter) return;
+          cancellation.pending = true;
           const results = await Promise.allSettled(
-            remaining.map(async ({ threadId, requestId }) =>
+            pendingCancel.receipts.map(async ({ threadId, requestId }) =>
               sdk.threads.cancelDeletion({ threadId, requestId }),
             ),
           );
-          cancelling = false;
-          const restoredViewed = remaining.some(
+          cancellation.pending = false;
+          const restoredViewed = pendingCancel.receipts.some(
             (receipt, index) =>
               receipt === displacedRoot &&
               results[index]?.status === "fulfilled",
@@ -447,7 +447,7 @@ export function ThreadActionsProvider({
             viewedRouteRef.current = previousRoute;
             navigate(previousRoute);
           }
-          remaining = remaining.filter(
+          pendingCancel.receipts = pendingCancel.receipts.filter(
             (_, index) => results[index]?.status === "rejected",
           );
           const failure = results.find(
@@ -489,7 +489,7 @@ export function ThreadActionsProvider({
               label: "Undo",
               onClick: (event) => {
                 event.preventDefault();
-                undoRequested = true;
+                undo.requested = true;
                 for (const cancel of undoBatches) void cancel();
               },
             },
@@ -500,7 +500,7 @@ export function ThreadActionsProvider({
           undoBatches.delete(cancelBatch);
           appToast.dismiss(toastId);
         }, duration);
-        if (undoRequested) void cancelBatch();
+        if (undo.requested) void cancelBatch();
       };
       await Promise.allSettled(
         request.roots.map(async (root) => {
@@ -508,12 +508,12 @@ export function ThreadActionsProvider({
             id: root.id,
             childThreadsConfirmed: true,
           });
-          if (!dialogClosed) {
+          if (!deleteDialog.closed) {
             closeDeleteDialog();
-            dialogClosed = true;
+            deleteDialog.closed = true;
           }
-          ready.push({ threadId: root.id, ...receipt });
-          if (ready.length === 1) queueMicrotask(presentReady);
+          readyReceipts.list.push({ threadId: root.id, ...receipt });
+          if (readyReceipts.list.length === 1) queueMicrotask(presentReady);
         }),
       );
     },
