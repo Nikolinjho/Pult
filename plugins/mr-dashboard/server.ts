@@ -21,6 +21,7 @@ import type { FetchLike } from "./server/gitlab-client.js";
 import { createSyncScheduler } from "./server/scheduler.js";
 import { createService } from "./server/service.js";
 import { createSyncEngine } from "./server/sync.js";
+import { createMergeRequestMentionProvider } from "./server/mentions.js";
 import { createThreadFinder } from "./server/thread-finder.js";
 import { createWatchEngine } from "./server/watch-engine.js";
 import {
@@ -265,6 +266,14 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
     });
 
     pult.cli.register(createMrCli(service));
+
+    pult.ui.registerMentionProvider(
+      createMergeRequestMentionProvider({
+        mergeRequests: () => service.shownMergeRequests(),
+        detail: (key) => service.mergeRequestDetail(key),
+        cached: (key) => service.lookupMergeRequest(key),
+      }),
+    );
 
     pult.background.service("sync", {
       async start(signal) {
