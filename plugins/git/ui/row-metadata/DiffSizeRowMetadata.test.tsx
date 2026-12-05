@@ -8,7 +8,10 @@ import {
   renderSlot,
   type PluginRpcTestHandlers,
 } from "@pult/plugin-sdk/testing/app";
-import { makeWorkspaceStatus, makeWorkspaceWorkingTree } from "../../testing.js";
+import {
+  makeWorkspaceStatus,
+  makeWorkspaceWorkingTree,
+} from "../../testing.js";
 import { gitRpcContract } from "../../rpc-contract.js";
 import type { GitStatusRow } from "../../contract.js";
 
@@ -23,6 +26,7 @@ function thread(environmentId: string | null, id: string): PluginSidebarThread {
     titleFallback: null,
     displayTitle: "Row",
     parentThreadId: null,
+    snoozedUntil: null,
     parentNotifications: "auto",
     lifecycleOwnerThreadId: null,
     sourceThreadId: null,

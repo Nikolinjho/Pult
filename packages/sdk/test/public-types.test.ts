@@ -410,6 +410,7 @@ type ExpectedThreadsKey =
   | "context"
   | "archive"
   | "archiveAll"
+  | "cancelDeletion"
   | "cancelPlan"
   | "childSummary"
   | "clearContext"
@@ -432,6 +433,7 @@ type ExpectedThreadsKey =
   | "open"
   | "output"
   | "paneAction"
+  | "pendingDeletion"
   | "pin"
   | "promptHistory"
   | "queue"
@@ -439,6 +441,7 @@ type ExpectedThreadsKey =
   | "reorderPinned"
   | "resolveMentions"
   | "restoreEnvironment"
+  | "scheduleDeletion"
   | "retry"
   | "search"
   | "send"
@@ -455,7 +458,8 @@ type ExpectedThreadsKey =
   | "unpin"
   | "unsnooze"
   | "update"
-  | "wait";
+  | "wait"
+  | "workspaceFolders";
 
 type ExpectedThreadEventsKey = "list" | "wait";
 /**
@@ -572,9 +576,15 @@ describe("SDK public type entrypoints", () => {
     expectTypeOf<
       keyof RootPultSdk["environments"]
     >().toEqualTypeOf<ExpectedEnvironmentsKey>();
-    expectTypeOf<keyof RootPultSdk["files"]>().toEqualTypeOf<ExpectedFilesKey>();
-    expectTypeOf<keyof RootPultSdk["guide"]>().toEqualTypeOf<ExpectedGuideKey>();
-    expectTypeOf<keyof RootPultSdk["hosts"]>().toEqualTypeOf<ExpectedHostsKey>();
+    expectTypeOf<
+      keyof RootPultSdk["files"]
+    >().toEqualTypeOf<ExpectedFilesKey>();
+    expectTypeOf<
+      keyof RootPultSdk["guide"]
+    >().toEqualTypeOf<ExpectedGuideKey>();
+    expectTypeOf<
+      keyof RootPultSdk["hosts"]
+    >().toEqualTypeOf<ExpectedHostsKey>();
     expectTypeOf<
       keyof RootPultSdk["plugins"]
     >().toEqualTypeOf<ExpectedPluginsKey>();
@@ -614,7 +624,9 @@ describe("SDK public type entrypoints", () => {
     expectTypeOf<
       keyof RootPultSdk["terminals"]
     >().toEqualTypeOf<ExpectedTerminalsKey>();
-    expectTypeOf<keyof RootPultSdk["theme"]>().toEqualTypeOf<ExpectedThemeKey>();
+    expectTypeOf<
+      keyof RootPultSdk["theme"]
+    >().toEqualTypeOf<ExpectedThemeKey>();
     expectTypeOf<
       keyof RootPultSdk["threadSections"]
     >().toEqualTypeOf<ExpectedThreadSectionsKey>();

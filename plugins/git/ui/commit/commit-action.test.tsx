@@ -73,6 +73,7 @@ function target(
     parentNotifications: "auto",
     archivedAt: null,
     pinnedAt: null,
+    snoozedUntil: null,
     sectionId: null,
     isUnread: false,
     isHidden: false,
