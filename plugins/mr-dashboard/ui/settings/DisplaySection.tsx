@@ -199,7 +199,7 @@ export function DisplaySection() {
             label={DISPLAY_SETTING_COPY.confirmStages.label}
             initial={formatStageList(display.confirmStages)}
             placeholder="deploy, production, release"
-            className="w-44"
+            className="w-56"
             onCommit={(text) => {
               const stages = parseStageList(text);
               if (
