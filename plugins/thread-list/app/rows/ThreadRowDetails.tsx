@@ -4,8 +4,8 @@ import {
 } from "@pult/plugin-sdk/app";
 import { useAtomValue } from "jotai";
 import { Icon } from "@/components/ui/icon";
-import { InfoRowTime } from "@pult/shared-ui/info-list-row";
 import { cn } from "@/lib/utils";
+import { RowRelativeTime } from "./RowRelativeTime.js";
 import type { RowMetadataPlacement } from "../../shared/preferences.js";
 import type { SidebarThread } from "../model/sidebar-thread.js";
 import {
@@ -93,7 +93,7 @@ export function ThreadRowUpdatedAt({
       data-thread-row-updated-at=""
       className="ml-auto flex shrink-0 items-center"
     >
-      <InfoRowTime timestamp={timestamp} detail="Updated" now={now} />
+      <RowRelativeTime timestamp={timestamp} now={now} />
     </span>
   );
 }

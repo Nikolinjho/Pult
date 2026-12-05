@@ -5,7 +5,6 @@ import {
   experimental_useProviders,
   type PluginProvidersState,
 } from "@pult/plugin-sdk/app";
-import { DiffStatsTally } from "@pult/shared-ui/diff-stats-tally";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { COARSE_POINTER_ROW_HEIGHT_CLASS } from "@/components/ui/coarse-pointer-sizing";
@@ -108,11 +107,8 @@ function PreviewDetails({
         data-has-items=""
         className="shrink-0 text-xs leading-3.5 tabular-nums"
       >
-        <DiffStatsTally
-          insertions={thread.diff.insertions}
-          deletions={thread.diff.deletions}
-          hideZero
-        />
+        <span className="text-diff-added">+{thread.diff.insertions}</span>{" "}
+        <span className="text-diff-removed">-{thread.diff.deletions}</span>
       </span>,
     );
   }
