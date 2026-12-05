@@ -29,6 +29,8 @@ import {
   toDiffRead,
 } from "./server/git-diff.js";
 import { createService } from "./server/service.js";
+import { createUploadProxy } from "./server/upload-proxy.js";
+import { UPLOAD_PROXY_ROUTE } from "./gitlab-markdown.js";
 import { createSyncEngine } from "./server/sync.js";
 import { createMergeRequestMentionProvider } from "./server/mentions.js";
 import { createThreadFinder } from "./server/thread-finder.js";
@@ -353,6 +355,22 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
         return service.sync();
       },
     });
+
+    const uploads = createUploadProxy({
+      client: (sourceId) => engine.client(sourceId),
+      async isKnownProject(sourceId, projectPath) {
+        const path = projectPath.toLowerCase();
+        return (await service.applications()).some(
+          (application) =>
+            application.sourceId === sourceId &&
+            application.projectPath.toLowerCase() === path,
+        );
+      },
+      now: () => dependencies.now().getTime(),
+    });
+    pult.http.route("GET", UPLOAD_PROXY_ROUTE, (context) =>
+      uploads.handle(new URL(context.req.url)),
+    );
 
     const stopEnvironmentEvents = pult.sdk.subscribe({
       event: "environment:changed",

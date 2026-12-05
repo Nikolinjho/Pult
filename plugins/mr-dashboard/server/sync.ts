@@ -64,6 +64,7 @@ export interface SyncEngine {
   refreshActivePipelines(): Promise<void>;
   refreshMergeRequest(key: string): Promise<CachedMergeRequest | null>;
   session(sourceId: string): Promise<SourceSession>;
+  client(sourceId: string): Promise<GitlabClient>;
   checkSource(sourceId: string): Promise<SourceConnection>;
   forgetSource(sourceId: string): void;
   isSyncing(): boolean;
@@ -150,9 +151,9 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     return source;
   }
 
-  async function openSession(source: Source): Promise<SourceSession> {
+  async function openClient(source: Source): Promise<GitlabClient> {
     const token = await options.credentials.readToken(source);
-    const client = createGitlabClient({
+    return createGitlabClient({
       host: source.host,
       token,
       fetch: options.fetch,
@@ -160,6 +161,10 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
         ? {}
         : { timeoutMs: options.timeoutMs }),
     });
+  }
+
+  async function openSession(source: Source): Promise<SourceSession> {
+    const client = await openClient(source);
     const viewer = await fetchViewer(client);
     return { source, client, viewer };
   }
@@ -505,6 +510,9 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     },
     async session(sourceId) {
       return openSession(await findSource(sourceId));
+    },
+    async client(sourceId) {
+      return openClient(await findSource(sourceId));
     },
     async checkSource(sourceId) {
       const source = await findSource(sourceId);

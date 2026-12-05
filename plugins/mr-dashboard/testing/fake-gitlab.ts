@@ -61,8 +61,14 @@ export interface FakeMergeRequest {
   discussions: FakeDiscussion[];
 }
 
+export interface FakeUpload {
+  contentType: string;
+  body: Uint8Array;
+}
+
 export interface FakeGitlabState {
   tokens: Record<string, FakeToken>;
+  uploads: Record<string, FakeUpload>;
   mergeRequests: FakeMergeRequest[];
   jobs: Record<number, FakeJob[]>;
   traces: Record<number, string>;
@@ -131,6 +137,7 @@ export async function startFakeGitlab(
 ): Promise<FakeGitlab> {
   const state: FakeGitlabState = {
     tokens: {},
+    uploads: {},
     mergeRequests: [],
     jobs: {},
     traces: {},
@@ -287,6 +294,23 @@ export async function startFakeGitlab(
       }
       const projectPath = decodeURIComponent(project[1]!);
       const rest = project[2]!;
+      const uploadMatch = rest.match(/^\/uploads\/([^/]+)\/([^/]+)$/);
+      if (uploadMatch !== null) {
+        const upload =
+          state.uploads[
+            `${projectPath}/${uploadMatch[1]!}/${decodeURIComponent(uploadMatch[2]!)}`
+          ];
+        if (upload === undefined) {
+          send(response, 404, { message: "404 Not Found" });
+          return;
+        }
+        response.writeHead(200, {
+          "content-type": upload.contentType,
+          "content-length": String(upload.body.byteLength),
+        });
+        response.end(Buffer.from(upload.body));
+        return;
+      }
       const mrMatch = rest.match(/^\/merge_requests\/(\d+)(\/.*)?$/);
       if (mrMatch !== null) {
         const mr = findMergeRequest(projectPath, Number(mrMatch[1]));

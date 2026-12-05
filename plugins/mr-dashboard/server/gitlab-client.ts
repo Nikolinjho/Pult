@@ -143,6 +143,33 @@ export interface GitlabClient {
     path: string,
     maxBytes: number,
   ): Promise<{ text: string; truncated: boolean }>;
+  download(
+    path: string,
+    options: GitlabDownloadOptions,
+  ): Promise<GitlabDownload>;
+}
+
+export interface GitlabDownloadOptions {
+  api: boolean;
+  maxBytes: number;
+  accept: (contentType: string) => boolean;
+}
+
+export interface GitlabDownload {
+  contentType: string;
+  bytes: Uint8Array<ArrayBuffer>;
+}
+
+export const DOWNLOAD_MAX_REDIRECTS = 3;
+
+export class DownloadRejectedError extends Error {
+  readonly reason: "too_large" | "unsupported_type";
+
+  constructor(reason: "too_large" | "unsupported_type", message: string) {
+    super(message);
+    this.name = "DownloadRejectedError";
+    this.reason = reason;
+  }
 }
 
 export function normalizeHost(raw: string): string {
@@ -223,6 +250,53 @@ export function createGitlabClient(options: GitlabClientOptions): GitlabClient {
     return response;
   }
 
+  async function fetchRedirecting(
+    start: URL,
+    accept: string,
+  ): Promise<Response> {
+    const origin = new URL(host).origin;
+    let target = start;
+    for (let hop = 0; hop <= DOWNLOAD_MAX_REDIRECTS; hop += 1) {
+      const signals = [AbortSignal.timeout(timeoutMs)];
+      if (options.signal !== undefined) signals.push(options.signal);
+      const headers: Record<string, string> = { accept };
+      if (target.origin === origin) headers["private-token"] = options.token;
+      let response: Response;
+      try {
+        response = await options.fetch(target.toString(), {
+          method: "GET",
+          headers,
+          signal: AbortSignal.any(signals),
+          redirect: "manual",
+        });
+      } catch (error) {
+        if (options.signal?.aborted === true) throw error;
+        throw new SourceRequestError(
+          "unreachable",
+          `Can't reach ${hostLabel(target.toString())}.`,
+          null,
+        );
+      }
+      if (response.status < 300 || response.status >= 400) return response;
+      const location = response.headers.get("location");
+      if (location === null) return response;
+      const next = new URL(location, target);
+      if (next.protocol !== "https:" && next.protocol !== "http:")
+        throw new SourceRequestError(
+          "other",
+          `${hostLabel(host)} redirected to an unsupported address.`,
+          response.status,
+        );
+      await response.body?.cancel();
+      target = next;
+    }
+    throw new SourceRequestError(
+      "other",
+      `${hostLabel(host)} redirected too many times.`,
+      null,
+    );
+  }
+
   async function readJson(response: Response): Promise<unknown> {
     try {
       return await response.json();
@@ -299,6 +373,54 @@ export function createGitlabClient(options: GitlabClientOptions): GitlabClient {
         if (newline >= 0) text = text.slice(newline + 1);
       }
       return { text, truncated };
+    },
+    async download(path, download) {
+      const start = new URL(
+        download.api ? `${host}/api/v4${path}` : `${host}${path}`,
+      );
+      const response = await fetchRedirecting(start, "image/*");
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw classifyStatus(response.status, host, null);
+      }
+      const contentType = (response.headers.get("content-type") ?? "")
+        .split(";")[0]!
+        .trim()
+        .toLowerCase();
+      if (!download.accept(contentType)) {
+        await response.body?.cancel();
+        throw new DownloadRejectedError(
+          "unsupported_type",
+          `Not an image (${contentType || "no content type"}).`,
+        );
+      }
+      const declared = Number(response.headers.get("content-length") ?? "");
+      if (Number.isFinite(declared) && declared > download.maxBytes) {
+        await response.body?.cancel();
+        throw new DownloadRejectedError(
+          "too_large",
+          `The file is larger than ${download.maxBytes} bytes.`,
+        );
+      }
+      const chunks: Uint8Array[] = [];
+      let size = 0;
+      if (response.body !== null) {
+        const reader = response.body.getReader();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          size += value.byteLength;
+          if (size > download.maxBytes) {
+            await reader.cancel();
+            throw new DownloadRejectedError(
+              "too_large",
+              `The file is larger than ${download.maxBytes} bytes.`,
+            );
+          }
+          chunks.push(value);
+        }
+      }
+      return { contentType, bytes: new Uint8Array(Buffer.concat(chunks)) };
     },
   };
 }
