@@ -70,4 +70,16 @@ describe("buildPluginSettingsEntries", () => {
       ["unconfigured", true],
     ]);
   });
+
+  it("не заводит страницу плагина ради секции, которая живёт на странице Appearance", () => {
+    const entries = buildPluginSettingsEntries({
+      installedPlugins: [candidate({ id: "willow" }), candidate({ id: "reed" })],
+      settingsSections: [
+        { pluginId: "willow", experimental_page: "appearance" },
+        { pluginId: "reed", experimental_page: "appearance" },
+        { pluginId: "reed" },
+      ],
+    });
+    expect(entries.map((entry) => entry.id)).toEqual(["reed"]);
+  });
 });

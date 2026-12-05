@@ -150,3 +150,27 @@ it("открывает секцию телефонного плагина на �
     to: "/settings/mobile",
   });
 });
+
+it("находит секцию плагина со страницы Appearance и ведёт на её якорь", () => {
+  const items = buildSettingsSearchItems({
+    sections: SETTINGS_NAV_SECTIONS,
+    conditions: new Set(),
+    pluginEntries: [],
+    pluginSettings: [],
+    customSections: [
+      {
+        pluginId: "willow",
+        id: "row-shape",
+        title: "Row shape",
+        experimental_page: "appearance",
+        description: "Copper lantern rows",
+      },
+    ],
+  });
+  expect(searchSettings("copper lantern", items)[0]).toMatchObject({
+    anchor: "row-shape",
+    title: "Row shape",
+    context: "Appearance",
+    to: "/settings/appearance",
+  });
+});
