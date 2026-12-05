@@ -492,7 +492,7 @@ describe("панель MR dashboard: список", () => {
 });
 
 describe("панель MR dashboard: вид списка", () => {
-  it("сохранённые сортировка и фильтр уходят в запрос, без группировки строки подписаны приложением", () => {
+  it("сохранённые сортировка и фильтр уходят в запрос, без группировки строки подписаны приложением", async () => {
     host.listViews = {
       "pult--mr-dashboard/merge-requests": {
         sort: "attention",
@@ -519,11 +519,72 @@ describe("панель MR dashboard: вид списка", () => {
       .closest("[role=listitem]") as HTMLElement;
     expect(within(catalog).getByText("API")).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "Filter by application" }).textContent,
+      screen.getByRole("button", { name: "Filter by applications" })
+        .textContent,
     ).toContain("2 applications");
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: "Merge requests actions" }),
+      { key: "Enter" },
+    );
+    fireEvent.keyDown(await screen.findByRole("menuitem", { name: "Sort by" }), {
+      key: "ArrowRight",
+    });
     expect(
-      screen.getByRole("button", { name: "Sort and group" }).textContent,
-    ).toContain("Needs attention first");
+      (
+        await screen.findByRole("menuitemradio", {
+          name: "Needs attention first",
+        })
+      ).getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+
+  it("фильтр приложений ищет по названию и пишет выбор в настройку списка", async () => {
+    render(<MrDashboardPanel subPath="" />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Filter by applications" }),
+    );
+    const search = await screen.findByRole("textbox", {
+      name: "Search applications",
+    });
+    fireEvent.change(search, { target: { value: "partner" } });
+    const row = await screen.findByRole("checkbox", { name: /partner-dashboard/ });
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    await act(async () => {
+      fireEvent.click(row);
+    });
+    const written = host.setPreference.mock.calls.at(-1)?.[0] as {
+      key: string;
+      value: Record<string, { filter: string[] | null }>;
+    };
+    expect(written.key).toBe("pluginPanels.listViews");
+    expect(
+      written.value["pult--mr-dashboard/merge-requests"]?.filter,
+    ).not.toContain(PARTNER.id);
+  });
+
+  it("меню вида переключает группировку по приложению", async () => {
+    render(<MrDashboardPanel subPath="" />);
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: "Merge requests actions" }),
+      { key: "Enter" },
+    );
+    fireEvent.keyDown(
+      await screen.findByRole("menuitem", { name: "Organize" }),
+      { key: "ArrowRight" },
+    );
+    const toggle = await screen.findByRole("menuitemcheckbox", {
+      name: "By application",
+    });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    await act(async () => {
+      fireEvent.click(toggle);
+    });
+    const written = host.setPreference.mock.calls.at(-1)?.[0] as {
+      value: Record<string, { groupBy: string | null }>;
+    };
+    expect(written.value["pult--mr-dashboard/merge-requests"]?.groupBy).toBe(
+      null,
+    );
   });
 
   it("старые MR уходят в свёрнутую группу Older, раскрытие пишется в настройку", async () => {

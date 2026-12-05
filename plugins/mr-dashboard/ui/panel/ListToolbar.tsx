@@ -1,48 +1,45 @@
-import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Icon } from "@/components/ui/icon";
-import { sortSchema, type Application } from "../../contract";
+  CheckboxFilterPicker,
+  checkboxFilterSummary,
+  type CheckboxFilterOption,
+} from "@/components/ui/checkbox-filter-picker";
+import {
+  LIST_VIEW_ORGANIZE_CONTENT_CLASS,
+  ListViewMenu,
+  ListViewMenuCheckItem,
+  ListViewMenuSection,
+  ListViewSortItems,
+} from "@/components/ui/list-view-menu";
+import type { Application } from "../../contract";
 import { SORT_OPTIONS } from "./format";
 import type { ListView } from "./usePanelPreferences";
 
-const TRIGGER_CLASS = "h-7 max-w-56 gap-1 px-2 text-xs";
+function applicationOptions(
+  applications: readonly Application[],
+): CheckboxFilterOption[] {
+  return applications.map((app) => ({
+    value: app.id,
+    label: app.name,
+    detail: app.projectPath,
+  }));
+}
 
 export function applicationFilterLabel(
   view: Pick<ListView, "applicationIds">,
   applications: readonly Application[],
 ): string {
-  const ids = view.applicationIds;
-  if (ids === null) return "All applications";
-  const selected = applications.filter((app) => ids.includes(app.id));
-  if (selected.length === 0) return "No applications";
-  if (selected.length === 1) return selected[0]!.name;
-  return `${selected.length} applications`;
+  return checkboxFilterSummary(
+    view.applicationIds,
+    applicationOptions(applications),
+    {
+      all: "Applications",
+      none: "No applications",
+      many: (count) => `${count} applications`,
+    },
+  );
 }
 
-export function toggleApplication(
-  view: ListView,
-  applications: readonly Application[],
-  applicationId: string,
-): ListView {
-  const all = applications.map((app) => app.id);
-  const current = view.applicationIds ?? all;
-  const next = current.includes(applicationId)
-    ? current.filter((id) => id !== applicationId)
-    : [...current, applicationId];
-  const coversAll = all.every((id) => next.includes(id));
-  return { ...view, applicationIds: coversAll ? null : next };
-}
-
-export function ListToolbarControls({
+export function ApplicationFilter({
   view,
   applications,
   onChange,
@@ -51,97 +48,68 @@ export function ListToolbarControls({
   applications: readonly Application[];
   onChange: (view: ListView) => void;
 }) {
-  const sortLabel =
-    SORT_OPTIONS.find((option) => option.value === view.sort)?.label ??
-    view.sort;
-  const ids = view.applicationIds;
   return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            className={TRIGGER_CLASS}
-            aria-label="Filter by application"
-          >
-            <span className="min-w-0 truncate">
-              {applicationFilterLabel(view, applications)}
-            </span>
-            <Icon
-              name="ChevronDown"
-              className="size-3.5 shrink-0 text-muted-foreground"
+    <CheckboxFilterPicker
+      label="Applications"
+      allLabel="All applications"
+      triggerLabel={applicationFilterLabel(view, applications)}
+      options={applicationOptions(applications)}
+      selection={view.applicationIds}
+      onChange={(applicationIds) =>
+        onChange({
+          ...view,
+          applicationIds: applicationIds === null ? null : [...applicationIds],
+        })
+      }
+      emptyText="No applications match."
+    />
+  );
+}
+
+export function ListViewOptions({
+  view,
+  onChange,
+}: {
+  view: ListView;
+  onChange: (view: ListView) => void;
+}) {
+  return (
+    <ListViewMenu
+      label="Merge requests"
+      side="bottom"
+      align="end"
+      sideOffset={4}
+      pages={[
+        {
+          id: "organize",
+          label: "Organize",
+          icon: "Layers",
+          contentClassName: LIST_VIEW_ORGANIZE_CONTENT_CLASS,
+          render: () => (
+            <ListViewMenuSection label="Groups">
+              <ListViewMenuCheckItem
+                checked={view.grouped}
+                onToggle={() => onChange({ ...view, grouped: !view.grouped })}
+              >
+                By application
+              </ListViewMenuCheckItem>
+            </ListViewMenuSection>
+          ),
+        },
+        {
+          id: "sort",
+          label: "Sort by",
+          icon: "ArrowUpDown",
+          render: () => (
+            <ListViewSortItems
+              options={SORT_OPTIONS}
+              value={view.sort}
+              direction={null}
+              onChange={(sort) => onChange({ ...view, sort })}
             />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="max-h-96 min-w-56">
-          <DropdownMenuCheckboxItem
-            checked={ids === null}
-            onSelect={(event) => event.preventDefault()}
-            onCheckedChange={() =>
-              onChange({ ...view, applicationIds: ids === null ? [] : null })
-            }
-          >
-            All applications
-          </DropdownMenuCheckboxItem>
-          <DropdownMenuSeparator />
-          {applications.map((app) => (
-            <DropdownMenuCheckboxItem
-              key={app.id}
-              checked={ids === null || ids.includes(app.id)}
-              onSelect={(event) => event.preventDefault()}
-              onCheckedChange={() =>
-                onChange(toggleApplication(view, applications, app.id))
-              }
-            >
-              <span className="min-w-0 truncate">{app.name}</span>
-            </DropdownMenuCheckboxItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            className={TRIGGER_CLASS}
-            aria-label="Sort and group"
-          >
-            <Icon
-              name="ArrowUpDown"
-              className="size-3.5 shrink-0 text-muted-foreground"
-            />
-            <span className="min-w-0 truncate">{sortLabel}</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="min-w-52">
-          <DropdownMenuLabel className="text-xs text-muted-foreground">
-            Sort by
-          </DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            value={view.sort}
-            onValueChange={(value) => {
-              const sort = sortSchema.safeParse(value);
-              if (sort.success) onChange({ ...view, sort: sort.data });
-            }}
-          >
-            {SORT_OPTIONS.map((option) => (
-              <DropdownMenuRadioItem key={option.value} value={option.value}>
-                {option.label}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuCheckboxItem
-            checked={view.grouped}
-            onCheckedChange={(checked) =>
-              onChange({ ...view, grouped: checked === true })
-            }
-          >
-            Group by application
-          </DropdownMenuCheckboxItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </>
+          ),
+        },
+      ]}
+    />
   );
 }

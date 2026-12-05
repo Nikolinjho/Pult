@@ -32,7 +32,7 @@ import {
   olderGroupId,
   type MergeRequestGroup,
 } from "./format";
-import { ListToolbarControls } from "./ListToolbar";
+import { ApplicationFilter, ListViewOptions } from "./ListToolbar";
 import { PaneResizeHandle } from "./PaneResizeHandle";
 import { useListView, usePaneWidth } from "./usePanelPreferences";
 import { JobLogView } from "./JobLogView";
@@ -186,7 +186,7 @@ export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
     <div className="@container flex h-full min-h-0 flex-col">
       <div
         className={cn(
-          "flex flex-wrap items-center gap-2 border-b border-border px-4 py-2",
+          "flex flex-wrap items-center gap-1.5 border-b border-border px-4 py-1.5",
           selected !== null && "hidden @3xl:flex",
         )}
       >
@@ -199,24 +199,29 @@ export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
             if (next !== undefined) setRelation(next.value);
           }}
         >
-          <TabsList>
+          <TabsList className="h-7 p-0.5">
             {RELATION_FILTERS.map((filter) => (
-              <TabsTrigger key={filter.value} value={filter.value}>
+              <TabsTrigger
+                key={filter.value}
+                value={filter.value}
+                className="px-2 py-0.5 text-xs"
+              >
                 {filter.label}
               </TabsTrigger>
             ))}
           </TabsList>
         </Tabs>
-        <ListToolbarControls
+        <ApplicationFilter
           view={view}
           applications={applications}
           onChange={setView}
         />
-        {data?.syncing === true ? (
-          <span className="ml-auto text-xs text-muted-foreground">
-            Syncing…
-          </span>
-        ) : null}
+        <div className="ml-auto flex items-center gap-1.5">
+          {data?.syncing === true ? (
+            <span className="text-xs text-muted-foreground">Syncing…</span>
+          ) : null}
+          <ListViewOptions view={view} onChange={setView} />
+        </div>
       </div>
       {data !== undefined && data.sourceErrors.length > 0 ? (
         <div
