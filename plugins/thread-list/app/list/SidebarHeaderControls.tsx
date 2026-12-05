@@ -1,23 +1,17 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import type { SidebarSectionId } from "../model/sidebar-section-id.js";
-import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { COARSE_POINTER_ICON_SIZE_CLASS } from "@/components/ui/coarse-pointer-sizing";
-import { useIsCompactViewport } from "@/components/ui/hooks/use-compact-viewport";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ListViewMenu } from "@/components/ui/list-view-menu";
 import {
   SidebarControlButton,
   SidebarRowControls,
 } from "../rows/SidebarRowControls.js";
-import { SIDEBAR_CONTROL_BUTTON_CLASS } from "@/components/ui/sidebar-row-classes";
 import { ThreadListVisibilityMenuItems } from "./ThreadListVisibility.js";
-import { SidebarHeaderMenuContents } from "./SidebarViewItems.js";
+import { SIDEBAR_VIEW_PAGES } from "./SidebarViewItems.js";
 
 export interface HeaderCreationActions {
   onNewSection?: (anchorSectionId?: SidebarSectionId) => void;
@@ -47,12 +41,6 @@ export function SidebarHeaderControls({
   onCloseAutoFocus?: (event: Event) => void;
 }) {
   const creation = useContext(HeaderCreationContext);
-  const compact = useIsCompactViewport();
-  const [page, setPage] = useState<"organize" | "sort" | "filter" | null>(null);
-  const changeOpen = (next: boolean) => {
-    if (!next) setPage(null);
-    onOpenChange?.(next);
-  };
   return (
     <SidebarRowControls
       primaryAction={
@@ -66,48 +54,36 @@ export function SidebarHeaderControls({
         ) : null
       }
     >
-      <DropdownMenu open={open} onOpenChange={changeOpen}>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={`${label} actions`}
-            data-sidebar-rename-anchor=""
-            className={SIDEBAR_CONTROL_BUTTON_CLASS}
-          >
-            <Icon
-              name="MoreHorizontal"
-              className={COARSE_POINTER_ICON_SIZE_CLASS}
-            />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          side="right"
-          align="start"
-          sideOffset={8}
-          onCloseAutoFocus={onCloseAutoFocus}
-          mobileTitle={
-            page === "organize"
-              ? "Organize"
-              : page === "sort"
-                ? "Sort by"
-                : page === "filter"
-                  ? "Filter"
-                  : `${label} actions`
-          }
-        >
-          <SidebarHeaderMenuContents
-            creation={creation}
-            anchorSectionId={sectionId}
-            compact={compact}
-            page={page}
-            onPageChange={setPage}
-          >
-            {children}
-          </SidebarHeaderMenuContents>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <ListViewMenu
+        label={label}
+        pages={SIDEBAR_VIEW_PAGES}
+        open={open}
+        onOpenChange={onOpenChange}
+        onCloseAutoFocus={onCloseAutoFocus}
+        triggerProps={{ "data-sidebar-rename-anchor": "" }}
+        leading={
+          <>
+            <DropdownMenuItem
+              disabled={!creation.onNewSection || creation.isCreatingSection}
+              onSelect={() => creation.onNewSection?.(sectionId)}
+            >
+              <Icon name="SectionAdd" />
+              New section
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        }
+        trailing={
+          children ? (
+            <>
+              <DropdownMenuSeparator />
+              {children}
+            </>
+          ) : (
+            <ThreadListVisibilityMenuItems />
+          )
+        }
+      />
     </SidebarRowControls>
   );
 }

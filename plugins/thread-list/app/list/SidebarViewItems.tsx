@@ -1,19 +1,16 @@
-import type { ReactNode } from "react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { Icon } from "@/components/ui/icon";
 import {
   DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuSubContent,
-  DropdownMenuPortal,
 } from "@/components/ui/dropdown-menu";
-import type { SidebarSectionId } from "../model/sidebar-section-id.js";
-import type { HeaderCreationActions } from "./SidebarHeaderControls.js";
-import { ThreadListVisibilityMenuItems } from "./ThreadListVisibility.js";
+import {
+  LIST_VIEW_ORGANIZE_CONTENT_CLASS,
+  ListViewMenuCheckItem,
+  ListViewMenuRadioItem,
+  ListViewMenuSection,
+  ListViewSortItems,
+  type ListViewMenuPage,
+} from "@/components/ui/list-view-menu";
 import {
   sidebarThreadLifecyclesAtom,
   sidebarOrganizationModeAtom,
@@ -34,112 +31,76 @@ const SIDEBAR_ORGANIZE_OPTIONS = [
 ] as const;
 
 const SIDEBAR_SORT_OPTIONS = [
-  { label: "Updated at", sort: "updated", direction: "descending" },
-  { label: "Created at", sort: "created", direction: "descending" },
-  { label: "Alphabetical", sort: "alpha", direction: "ascending" },
+  { label: "Updated at", value: "updated", direction: "descending" },
+  { label: "Created at", value: "created", direction: "descending" },
+  { label: "Alphabetical", value: "alpha", direction: "ascending" },
 ] as const;
 
-type SidebarViewPage = "organize" | "sort" | "filter";
+export const SIDEBAR_VIEW_PAGES: readonly ListViewMenuPage[] = [
+  {
+    id: "organize",
+    label: "Organize",
+    icon: "Layers",
+    contentClassName: LIST_VIEW_ORGANIZE_CONTENT_CLASS,
+    render: () => <SidebarOrganizeItems />,
+  },
+  {
+    id: "sort",
+    label: "Sort by",
+    icon: "ArrowUpDown",
+    render: () => <SidebarSortItems />,
+  },
+  {
+    id: "filter",
+    label: "Filter",
+    icon: "SlidersHorizontal",
+    render: () => <SidebarFilterItems />,
+  },
+];
 
-export function SidebarHeaderMenuContents({
-  creation,
-  anchorSectionId,
-  compact,
-  page,
-  onPageChange,
-  children,
-}: {
-  creation: HeaderCreationActions;
-  anchorSectionId?: SidebarSectionId;
-  compact: boolean;
-  page: SidebarViewPage | null;
-  onPageChange: (page: SidebarViewPage | null) => void;
-  children?: ReactNode;
-}) {
-  if (compact && page) {
-    return (
-      <>
-        <DropdownMenuItem
-          onSelect={(event) => {
-            event.preventDefault();
-            onPageChange(null);
-          }}
-        >
-          <Icon name="ChevronLeft" />
-          Back
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <SidebarViewItems page={page} />
-      </>
-    );
-  }
+function SidebarFilterItems() {
+  const [lifecycles, setLifecycles] = useAtom(sidebarThreadLifecyclesAtom);
+  const organization = useAtomValue(sidebarOrganizationModeAtom);
+  const [showEmptyProjects, setShowEmptyProjects] = useAtom(
+    sidebarShowEmptyProjectsAtom,
+  );
   return (
-    <>
-      <DropdownMenuItem
-        disabled={!creation.onNewSection || creation.isCreatingSection}
-        onSelect={() => creation.onNewSection?.(anchorSectionId)}
-      >
-        <Icon name="SectionAdd" />
-        New section
-      </DropdownMenuItem>
-      <DropdownMenuSeparator />
-      {(
-        [
-          { page: "organize", label: "Organize", icon: "Layers" },
-          { page: "sort", label: "Sort by", icon: "ArrowUpDown" },
-          { page: "filter", label: "Filter", icon: "SlidersHorizontal" },
-        ] as const
-      ).map((item) =>
-        compact ? (
-          <DropdownMenuItem
-            key={item.page}
-            className="[&>[data-icon-root]:last-child]:size-3 [&>[data-icon-root]:last-child]:text-subtle-foreground"
-            onSelect={(event) => {
-              event.preventDefault();
-              onPageChange(item.page);
+    <DropdownMenuGroup aria-label="Filter">
+      {(["active", "archived"] as const).map((lifecycle) => {
+        const checked = lifecycles.includes(lifecycle);
+        const required = checked && lifecycles.length === 1;
+        return (
+          <ListViewMenuCheckItem
+            key={lifecycle}
+            checked={checked}
+            title={required ? "Keep at least one filter selected" : undefined}
+            onToggle={() => {
+              if (required) return;
+              setLifecycles(
+                checked
+                  ? lifecycles.filter((value) => value !== lifecycle)
+                  : [...lifecycles, lifecycle],
+              );
             }}
           >
-            <Icon name={item.icon} />
-            {item.label}
-            <Icon name="ChevronRight" className="ml-auto" />
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuSub key={item.page}>
-            <DropdownMenuSubTrigger className="[&>[data-icon-root]:last-child]:size-3 [&>[data-icon-root]:last-child]:text-subtle-foreground">
-              <Icon name={item.icon} />
-              {item.label}
-            </DropdownMenuSubTrigger>
-            <DropdownMenuPortal>
-              <DropdownMenuSubContent
-                className={
-                  item.page === "organize"
-                    ? "min-w-32"
-                    : "w-max min-w-28 max-w-64"
-                }
-              >
-                <SidebarViewItems page={item.page} />
-              </DropdownMenuSubContent>
-            </DropdownMenuPortal>
-          </DropdownMenuSub>
-        ),
+            {lifecycle === "active" ? "Active" : "Archived"}
+          </ListViewMenuCheckItem>
+        );
+      })}
+      {organization === "project" && (
+        <ListViewMenuCheckItem
+          checked={showEmptyProjects}
+          onToggle={() => setShowEmptyProjects(!showEmptyProjects)}
+        >
+          Empty projects
+        </ListViewMenuCheckItem>
       )}
-      {children ? (
-        <>
-          <DropdownMenuSeparator />
-          {children}
-        </>
-      ) : (
-        <ThreadListVisibilityMenuItems />
-      )}
-    </>
+    </DropdownMenuGroup>
   );
 }
 
-function SidebarViewItems({ page }: { page: SidebarViewPage }) {
-  const [lifecycles, setLifecycles] = useAtom(sidebarThreadLifecyclesAtom);
+function SidebarOrganizeItems() {
   const [organization, setOrganization] = useAtom(sidebarOrganizationModeAtom);
-  const [sort, setSort] = useAtom(sidebarChronologicalSortAtom);
-  const [savedDirection, setDirection] = useAtom(sidebarSortDirectionAtom);
   const setEnvironmentGrouping = useSetAtom(sidebarEnvironmentGroupingAtom);
   const groupByEnvironment = useAtomValue(sidebarGroupThreadsByEnvironmentAtom);
   const [groupByReadStatus, setGroupByReadStatus] = useAtom(
@@ -151,190 +112,68 @@ function SidebarViewItems({ page }: { page: SidebarViewPage }) {
   const [showRowMetadata, setShowRowMetadata] = useAtom(
     sidebarShowRowMetadataAtom,
   );
-  const [showEmptyProjects, setShowEmptyProjects] = useAtom(
-    sidebarShowEmptyProjectsAtom,
-  );
-  const selectedSort = sort === "none" ? "updated" : sort;
-  if (page === "filter") {
-    return (
-      <DropdownMenuGroup aria-label="Filter">
-        {(["active", "archived"] as const).map((lifecycle) => {
-          const checked = lifecycles.includes(lifecycle);
-          const required = checked && lifecycles.length === 1;
-          return (
-            <DropdownMenuItem
-              key={lifecycle}
-              role="menuitemcheckbox"
-              aria-checked={checked}
-              title={required ? "Keep at least one filter selected" : undefined}
-              onSelect={(event) => {
-                event.preventDefault();
-                if (required) return;
-                setLifecycles(
-                  checked
-                    ? lifecycles.filter((value) => value !== lifecycle)
-                    : [...lifecycles, lifecycle],
-                );
-              }}
-            >
-              {lifecycle === "active" ? "Active" : "Archived"}
-              <span className="ml-auto inline-flex size-4 items-center justify-center">
-                {checked && <Icon name="Check" className="size-4" />}
-              </span>
-            </DropdownMenuItem>
-          );
-        })}
-        {organization === "project" && (
-          <DropdownMenuItem
-            role="menuitemcheckbox"
-            aria-checked={showEmptyProjects}
-            onSelect={(event) => {
-              event.preventDefault();
-              setShowEmptyProjects(!showEmptyProjects);
-            }}
-          >
-            Empty projects
-            <span className="ml-auto inline-flex size-4 items-center justify-center">
-              {showEmptyProjects && <Icon name="Check" className="size-4" />}
-            </span>
-          </DropdownMenuItem>
-        )}
-      </DropdownMenuGroup>
-    );
-  }
-  if (page === "organize") {
-    return (
-      <>
-        <DropdownMenuGroup aria-label="Sections">
-          <DropdownMenuLabel>Sections</DropdownMenuLabel>
-          {SIDEBAR_ORGANIZE_OPTIONS.map((option) => (
-            <DropdownMenuItem
-              key={option.mode}
-              role="menuitemradio"
-              aria-checked={organization === option.mode}
-              onSelect={(event) => {
-                event.preventDefault();
-                setOrganization(option.mode);
-              }}
-            >
-              {option.label}
-              <span className="ml-auto inline-flex size-4 shrink-0 items-center justify-center">
-                {organization === option.mode && (
-                  <Icon name="Check" className="size-4" />
-                )}
-              </span>
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup aria-label="Groups">
-          <DropdownMenuLabel>Groups</DropdownMenuLabel>
-          <DropdownMenuItem
-            role="menuitemcheckbox"
-            aria-checked={groupByEnvironment}
-            onSelect={(event) => {
-              event.preventDefault();
-              setEnvironmentGrouping(!groupByEnvironment);
-              if (!groupByEnvironment) setGroupByReadStatus(false);
-            }}
-          >
-            By environment
-            <span className="ml-auto inline-flex size-4 shrink-0 items-center justify-center">
-              {groupByEnvironment && <Icon name="Check" className="size-4" />}
-            </span>
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            role="menuitemcheckbox"
-            aria-checked={groupByReadStatus}
-            onSelect={(event) => {
-              event.preventDefault();
-              setGroupByReadStatus(!groupByReadStatus);
-            }}
-          >
-            By read status
-            <span className="ml-auto inline-flex size-4 shrink-0 items-center justify-center">
-              {groupByReadStatus && <Icon name="Check" className="size-4" />}
-            </span>
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup aria-label="Rows">
-          <DropdownMenuLabel>Rows</DropdownMenuLabel>
-          <DropdownMenuItem
-            role="menuitemcheckbox"
-            aria-checked={showProviderIcons}
-            onSelect={(event) => {
-              event.preventDefault();
-              setShowProviderIcons(!showProviderIcons);
-            }}
-          >
-            Provider icons
-            <span className="ml-auto inline-flex size-4 shrink-0 items-center justify-center">
-              {showProviderIcons && <Icon name="Check" className="size-4" />}
-            </span>
-          </DropdownMenuItem>
-
-          <DropdownMenuItem
-            role="menuitemcheckbox"
-            aria-checked={showRowMetadata}
-            onSelect={(event) => {
-              event.preventDefault();
-              setShowRowMetadata(!showRowMetadata);
-            }}
-          >
-            Metadata
-            <span className="ml-auto inline-flex size-4 shrink-0 items-center justify-center">
-              {showRowMetadata && <Icon name="Check" className="size-4" />}
-            </span>
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-      </>
-    );
-  }
   return (
-    <DropdownMenuGroup aria-label="Sort">
-      {SIDEBAR_SORT_OPTIONS.map((option) => {
-        const selected = selectedSort === option.sort;
-        const direction =
-          savedDirection === "default" ? option.direction : savedDirection;
-        const nextDirection = selected
-          ? direction === "ascending"
-            ? "descending"
-            : "ascending"
-          : option.direction;
-        return (
-          <DropdownMenuItem
-            key={option.sort}
-            role="menuitemradio"
-            aria-checked={selected}
-            aria-label={
-              selected
-                ? `${option.label}, ${direction}. Sort ${nextDirection}`
-                : option.label
-            }
-            onSelect={(event) => {
-              event.preventDefault();
-              setSort(option.sort);
-              setDirection(nextDirection);
-            }}
+    <>
+      <ListViewMenuSection label="Sections">
+        {SIDEBAR_ORGANIZE_OPTIONS.map((option) => (
+          <ListViewMenuRadioItem
+            key={option.mode}
+            checked={organization === option.mode}
+            onSelect={() => setOrganization(option.mode)}
           >
             {option.label}
-            {selected && (
-              <span className="sr-only">
-                , {direction}. Sort {nextDirection}
-              </span>
-            )}
-            <span className="ml-auto inline-flex size-4 shrink-0 items-center justify-center">
-              {selected && (
-                <Icon
-                  name={direction === "ascending" ? "ArrowUp" : "ArrowDown"}
-                  className="size-4"
-                />
-              )}
-            </span>
-          </DropdownMenuItem>
-        );
-      })}
-    </DropdownMenuGroup>
+          </ListViewMenuRadioItem>
+        ))}
+      </ListViewMenuSection>
+      <DropdownMenuSeparator />
+      <ListViewMenuSection label="Groups">
+        <ListViewMenuCheckItem
+          checked={groupByEnvironment}
+          onToggle={() => {
+            setEnvironmentGrouping(!groupByEnvironment);
+            if (!groupByEnvironment) setGroupByReadStatus(false);
+          }}
+        >
+          By environment
+        </ListViewMenuCheckItem>
+        <ListViewMenuCheckItem
+          checked={groupByReadStatus}
+          onToggle={() => setGroupByReadStatus(!groupByReadStatus)}
+        >
+          By read status
+        </ListViewMenuCheckItem>
+      </ListViewMenuSection>
+      <DropdownMenuSeparator />
+      <ListViewMenuSection label="Rows">
+        <ListViewMenuCheckItem
+          checked={showProviderIcons}
+          onToggle={() => setShowProviderIcons(!showProviderIcons)}
+        >
+          Provider icons
+        </ListViewMenuCheckItem>
+        <ListViewMenuCheckItem
+          checked={showRowMetadata}
+          onToggle={() => setShowRowMetadata(!showRowMetadata)}
+        >
+          Metadata
+        </ListViewMenuCheckItem>
+      </ListViewMenuSection>
+    </>
+  );
+}
+
+function SidebarSortItems() {
+  const [sort, setSort] = useAtom(sidebarChronologicalSortAtom);
+  const [savedDirection, setDirection] = useAtom(sidebarSortDirectionAtom);
+  return (
+    <ListViewSortItems
+      options={SIDEBAR_SORT_OPTIONS}
+      value={sort === "none" ? "updated" : sort}
+      direction={savedDirection}
+      onChange={(value, direction) => {
+        setSort(value);
+        if (direction !== null) setDirection(direction);
+      }}
+    />
   );
 }
