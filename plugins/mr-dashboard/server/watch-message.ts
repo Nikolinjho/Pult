@@ -1,3 +1,8 @@
+import {
+  gitlabMarkdownForAgents,
+  projectLinksFromMergeRequestUrl,
+  type GitlabProjectLinks,
+} from "../gitlab-markdown.js";
 import type { MergeRequestJob, PipelineSummary } from "../contract.js";
 import type { CachedMergeRequest } from "./cache.js";
 import type { DiscussionNote } from "./gitlab-api.js";
@@ -100,7 +105,10 @@ function renderPipeline(event: FailedPipelineEvent): string[] {
   return lines;
 }
 
-function renderNote(note: DiscussionNote): string {
+function renderNote(
+  note: DiscussionNote,
+  links: GitlabProjectLinks | null,
+): string {
   const where =
     note.position === null
       ? ""
@@ -110,18 +118,24 @@ function renderNote(note: DiscussionNote): string {
       ? "started an unresolved thread"
       : "commented"
     : "replied";
-  const body = clip(note.body, WATCH_NOTE_BODY_MAX_CHARS)
+  const body = clip(
+    gitlabMarkdownForAgents(note.body, links),
+    WATCH_NOTE_BODY_MAX_CHARS,
+  )
     .split("\n")
     .map((line) => `  > ${line}`)
     .join("\n");
   return `- @${note.author.username} ${kind}${where}: ${note.noteWebUrl}\n${body}`;
 }
 
-function renderNotes(event: NotesEvent): string[] {
+function renderNotes(
+  event: NotesEvent,
+  links: GitlabProjectLinks | null,
+): string[] {
   const shown = event.notes.slice(0, WATCH_NOTES_MAX);
   const lines = [
     `### ${event.notes.length === 1 ? "New comment" : "New comments"}`,
-    ...shown.map(renderNote),
+    ...shown.map((note) => renderNote(note, links)),
   ];
   const hidden = event.notes.length - shown.length;
   if (hidden > 0) lines.push(`- …and ${hidden} more`);
@@ -147,7 +161,15 @@ export function renderWatchMessage(
         sections.push(renderPipeline(event));
         break;
       case "notes":
-        sections.push(renderNotes(event));
+        sections.push(
+          renderNotes(
+            event,
+            projectLinksFromMergeRequestUrl(
+              mergeRequest.webUrl,
+              mergeRequest.projectPath,
+            ),
+          ),
+        );
         break;
       case "conflicts":
         sections.push([

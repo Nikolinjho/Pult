@@ -22,6 +22,7 @@ import {
   startFakeGitlab,
   type FakeGitlab,
 } from "./testing/fake-gitlab";
+import { CHECK_BOT_COMMENT } from "./testing/rich-text-fixtures";
 
 const NOW = new Date("2026-12-01T12:00:00.000Z");
 const viewer = { id: 7, username: "dev-a", name: "Dev A" };
@@ -891,6 +892,54 @@ describe("CLI pult mr", () => {
       "shop/storefront!482",
     ]);
     expect(after.stdout).toContain("[resolved]");
+  });
+
+  it("CLI показывает HTML ботов читаемым текстом, а прокси отдаёт загрузки проекта", async () => {
+    const secret = "0123456789abcdef0123456789abcdef";
+    gitlab.state.uploads[`shop/storefront/${secret}/shot.png`] = {
+      contentType: "image/png",
+      body: new Uint8Array([137, 80, 78, 71]),
+    };
+    const mergeRequest = gitlab.state.mergeRequests[0]!;
+    mergeRequest.description = `<details><summary>Plan</summary>\n\nShip it :rocket: ![shot](/uploads/${secret}/shot.png)\n\n</details>`;
+    mergeRequest.discussions[0]!.notes[0]!.body = CHECK_BOT_COMMENT;
+    const { harness, call } = await setup();
+    const source = await addTokenSource(call);
+    await call("sync", null);
+
+    const activity = await harness.behavior.runCli([
+      "activity",
+      "shop/storefront!482",
+    ]);
+    const show = await harness.behavior.runCli(["show", "shop/storefront!482"]);
+
+    expect(activity.stdout).toContain(
+      "[disc-1]: Fails 🚫 The description has no screenshot",
+    );
+    expect(activity.stdout).not.toMatch(/<\/?(table|td|p|a)\b|<!--/);
+    expect(show.stdout).toContain(
+      `Description:\n  Plan\n\n  Ship it 🚀 [image: shot]`,
+    );
+    expect(show.stdout).not.toContain("<details>");
+
+    const query = new URLSearchParams({
+      source: source.id,
+      project: "shop/storefront",
+      secret,
+      file: "shot.png",
+    });
+    const image = await harness.behavior.fetchHttp(
+      "GET",
+      `/upload?${query.toString()}`,
+    );
+    expect(image.status).toBe(200);
+    expect(image.headers.get("content-type")).toBe("image/png");
+    query.set("project", "shop/unknown");
+    const unknown = await harness.behavior.fetchHttp(
+      "GET",
+      `/upload?${query.toString()}`,
+    );
+    expect(unknown.status).toBe(404);
   });
 
   it("сообщает об ошибке для ссылки без приложения", async () => {

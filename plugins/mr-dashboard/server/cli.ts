@@ -1,4 +1,9 @@
 import {
+  gitlabMarkdownToText,
+  projectLinksFromMergeRequestUrl,
+  type GitlabProjectLinks,
+} from "../gitlab-markdown.js";
+import {
   cliCommand,
   defineCli,
   experimental_PluginRpcRefusal,
@@ -115,8 +120,22 @@ function describeWatch(watch: WatchState | null): string {
     : `Watch: on${origin}, updates go to thread ${watch.threadId}`;
 }
 
+const SHOW_DESCRIPTION_MAX_CHARS = 2_000;
+
+function indent(text: string): string {
+  return text
+    .split("\n")
+    .map((line) => (line.length > 0 ? `  ${line}` : line))
+    .join("\n");
+}
+
 function describeDetail(detail: MergeRequestDetail): string {
   const mergeRequest = detail.mergeRequest;
+  const links = projectLinksFromMergeRequestUrl(
+    mergeRequest.webUrl,
+    mergeRequest.projectPath,
+  );
+  const description = gitlabMarkdownToText(mergeRequest.description, links);
   const lines = [
     `${mergeRequest.projectPath}!${mergeRequest.iid} ${mergeRequest.title}`,
     `URL: ${mergeRequest.webUrl}`,
@@ -125,6 +144,9 @@ function describeDetail(detail: MergeRequestDetail): string {
     `Pipeline: ${mergeRequest.pipeline === null ? "none" : `${mergeRequest.pipeline.status} ${mergeRequest.pipeline.webUrl}`}`,
     `Conflicts: ${mergeRequest.hasConflicts ? "yes" : "no"}`,
     `Approvals: ${formatApprovals(detail.approvals)}${detail.approvals.approvedBy.length > 0 ? ` (${detail.approvals.approvedBy.map((user) => user.username).join(", ")})` : ""}`,
+    description.length === 0
+      ? "Description: none"
+      : `Description:\n${indent(clipText(description, SHOW_DESCRIPTION_MAX_CHARS))}`,
     `Unresolved discussions: ${detail.discussions.length}`,
   ];
   for (const discussion of detail.discussions.slice(0, 20)) {
@@ -132,7 +154,7 @@ function describeDetail(detail: MergeRequestDetail): string {
       discussion.position === null
         ? "general"
         : `${discussion.position.path}:${discussion.position.line}`;
-    const body = discussion.body.replace(/\s+/g, " ").slice(0, 200);
+    const body = oneLine(gitlabMarkdownToText(discussion.body, links), 200);
     lines.push(
       `  - [${discussion.id}] ${discussion.author.username} on ${where}: ${body}`,
     );
@@ -147,11 +169,17 @@ function describeJob(job: MergeRequestJob, indent: string): string {
 }
 
 function oneLine(text: string, max: number): string {
-  const flat = text.replace(/\s+/g, " ").trim();
-  return flat.length <= max ? flat : `${flat.slice(0, max - 1)}…`;
+  return clipText(text.replace(/\s+/g, " ").trim(), max);
 }
 
-export function describeActivity(entries: readonly ActivityEntry[]): string[] {
+function clipText(text: string, max: number): string {
+  return text.length <= max ? text : `${text.slice(0, max - 1)}…`;
+}
+
+export function describeActivity(
+  entries: readonly ActivityEntry[],
+  links: GitlabProjectLinks | null,
+): string[] {
   const lines: string[] = [];
   for (const entry of entries) {
     const when = entry.createdAt.slice(0, 16).replace("T", " ");
@@ -171,11 +199,11 @@ export function describeActivity(entries: readonly ActivityEntry[]): string[] {
         : " [unresolved]"
       : "";
     lines.push(
-      `${when}  @${entry.note.author.username}${where}${state} [${entry.id}]: ${oneLine(entry.note.body, 300)}`,
+      `${when}  @${entry.note.author.username}${where}${state} [${entry.id}]: ${oneLine(gitlabMarkdownToText(entry.note.body, links), 300)}`,
     );
     for (const reply of entry.replies)
       lines.push(
-        `    ↳ @${reply.author.username}: ${oneLine(reply.body, 200)}`,
+        `    ↳ @${reply.author.username}: ${oneLine(gitlabMarkdownToText(reply.body, links), 200)}`,
       );
     const hidden = entry.repliesCount - entry.replies.length;
     if (hidden > 0) lines.push(`    ↳ …${hidden} more`);
@@ -414,7 +442,9 @@ export function createMrCli(
       }),
       show: cliCommand({
         summary:
-          "Show a merge request with approvals and unresolved discussions",
+          "Show a merge request with its description, approvals and unresolved discussions",
+        description:
+          "Text output prints the description and comments as plain text: HTML from bots is reduced to its text, links keep their address in parentheses, images show as [image: alt] and emoji shortcodes become emoji. The description is cut at 2000 characters. --json returns the raw GitLab Markdown.",
         positionals: [REF_POSITIONAL],
         options: { app: APP_OPTION, source: SOURCE_OPTION, json: JSON_OPTION },
         async run(input) {
@@ -495,6 +525,7 @@ export function createMrCli(
             const key = await resolveKey(input.positionals.ref, input.options);
             const activity = await service.activity(key, filter);
             if (input.options.json) return json({ filter, ...activity });
+            const mergeRequest = await service.lookupMergeRequest(key);
             if (activity.entries.length === 0)
               return ok(
                 filter === "comments"
@@ -510,7 +541,15 @@ export function createMrCli(
                   : [
                       `… only the first ${ACTIVITY_ENTRIES_MAX} discussions were read`,
                     ]),
-                ...describeActivity(activity.entries),
+                ...describeActivity(
+                  activity.entries,
+                  mergeRequest === null
+                    ? null
+                    : projectLinksFromMergeRequestUrl(
+                        mergeRequest.webUrl,
+                        mergeRequest.projectPath,
+                      ),
+                ),
               ].join("\n"),
             );
           });

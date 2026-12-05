@@ -1,3 +1,8 @@
+import {
+  gitlabMarkdownForAgents,
+  projectLinksFromMergeRequestUrl,
+  type GitlabProjectLinks,
+} from "../gitlab-markdown.js";
 import type {
   PluginMentionItem,
   PluginMentionProviderRegistration,
@@ -105,7 +110,10 @@ function stamp(iso: string): string {
   return iso.slice(0, 16).replace("T", " ");
 }
 
-export function describeActivityEntry(entry: ActivityEntry): string {
+export function describeActivityEntry(
+  entry: ActivityEntry,
+  links: GitlabProjectLinks | null,
+): string {
   if (entry.type === "event") {
     const commits = entry.commits
       .slice(0, MENTION_ACTIVITY_COMMITS_MAX)
@@ -123,7 +131,7 @@ export function describeActivityEntry(entry: ActivityEntry): string {
       ? [`${entry.repliesCount} repl${entry.repliesCount === 1 ? "y" : "ies"}`]
       : []),
   ];
-  return `- ${stamp(entry.createdAt)} @${entry.note.author.username}${where}${flags.length > 0 ? ` [${flags.join(", ")}]` : ""}: ${clip(entry.note.body, MENTION_ACTIVITY_BODY_MAX_CHARS).replaceAll("\n", " ")} (${entry.note.noteWebUrl})`;
+  return `- ${stamp(entry.createdAt)} @${entry.note.author.username}${where}${flags.length > 0 ? ` [${flags.join(", ")}]` : ""}: ${clip(gitlabMarkdownForAgents(entry.note.body, links), MENTION_ACTIVITY_BODY_MAX_CHARS).replaceAll("\n", " ")} (${entry.note.noteWebUrl})`;
 }
 
 export function renderMentionContext(
@@ -133,6 +141,11 @@ export function renderMentionContext(
   activity: MergeRequestActivity | null,
 ): string {
   const ref = `${mergeRequest.projectPath}!${mergeRequest.iid}`;
+  const links = projectLinksFromMergeRequestUrl(
+    mergeRequest.webUrl,
+    mergeRequest.projectPath,
+  );
+  const description = gitlabMarkdownForAgents(mergeRequest.description, links);
   const lines = [
     `# Merge request ${ref}: ${mergeRequest.title}`,
     "",
@@ -156,12 +169,7 @@ export function renderMentionContext(
     lines.push(`Approvals: ${formatApprovals(mergeRequest.approvals)}`);
   }
   if (mergeRequest.hasConflicts) lines.push("Conflicts: yes");
-  lines.push(
-    "",
-    mergeRequest.description.trim().length > 0
-      ? mergeRequest.description
-      : "(no description)",
-  );
+  lines.push("", description.length > 0 ? description : "(no description)");
   if (detail !== null) {
     lines.push("", `## Unresolved discussions (${detail.discussions.length})`);
     if (detail.discussions.length === 0) lines.push("None.");
@@ -174,7 +182,7 @@ export function renderMentionContext(
           ? ""
           : ` on ${discussion.position.path}:${discussion.position.line}`;
       lines.push(
-        `- @${discussion.author.username}${where}: ${clip(discussion.body, MENTION_DISCUSSION_BODY_MAX_CHARS).replaceAll("\n", " ")} (${discussion.noteWebUrl})`,
+        `- @${discussion.author.username}${where}: ${clip(gitlabMarkdownForAgents(discussion.body, links), MENTION_DISCUSSION_BODY_MAX_CHARS).replaceAll("\n", " ")} (${discussion.noteWebUrl})`,
       );
     }
     const hidden = detail.discussions.length - MENTION_DISCUSSIONS_MAX;
@@ -192,7 +200,7 @@ export function renderMentionContext(
     lines.push(
       "",
       `## Recent activity (most recent first, ${recent.length} of ${activity.entries.length}${activity.complete ? "" : "+"})`,
-      ...recent.map(describeActivityEntry),
+      ...recent.map((entry) => describeActivityEntry(entry, links)),
     );
   }
   lines.push(
