@@ -156,6 +156,7 @@ async function setup(options: SetupOptions = {}) {
     delivery: "sent",
   }));
   harness.sdk.stub("threads.spawn", async () => ({ id: "thr_new" }));
+  harness.sdk.stub("subscribe", () => () => {});
   harness.sdk.stub(
     "plugins.callRpc",
     async (args: { outputSchema: { parse: (value: unknown) => unknown } }) =>
