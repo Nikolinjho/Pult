@@ -11,6 +11,7 @@ import {
   discussionPrompt,
   failureExcerpt,
   jobPrompt,
+  linePrompt,
   mergeRequestRef,
   startPrompt,
 } from "./agent-prompts.js";
@@ -174,6 +175,8 @@ export function createAgentLinks(
           failureExcerpt(trace.tail, trace.failedLines),
         );
       }
+      case "line":
+        return linePrompt(mergeRequest, request);
     }
   }
 

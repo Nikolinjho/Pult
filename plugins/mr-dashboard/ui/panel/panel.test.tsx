@@ -253,6 +253,7 @@ function detailOf(mergeRequest: typeof PAYMENT): MergeRequestDetail {
         durationSeconds: 72,
         webUrl: "https://gitlab.example.com/jobs/7001",
         allowFailure: false,
+        environment: null,
       },
       {
         id: 7002,
@@ -262,6 +263,7 @@ function detailOf(mergeRequest: typeof PAYMENT): MergeRequestDetail {
         durationSeconds: 220,
         webUrl: "https://gitlab.example.com/jobs/7002",
         allowFailure: false,
+        environment: null,
       },
     ],
     approvals: {

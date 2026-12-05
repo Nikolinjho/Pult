@@ -66,6 +66,7 @@ describe("текст сообщения наблюдения", () => {
       durationSeconds: 12,
       webUrl: "https://gitlab.example.com/shop/storefront/-/jobs/7",
       allowFailure: false,
+      environment: null,
     };
     const text = renderWatchMessage(mergeRequest, [
       {
@@ -106,6 +107,7 @@ describe("текст сообщения наблюдения", () => {
             durationSeconds: 3,
             webUrl: "https://gitlab.example.com/shop/storefront/-/jobs/1",
             allowFailure: false,
+            environment: null,
           },
           text: "```\nunclosed fence",
         },

@@ -8,9 +8,14 @@ import {
   SETTINGS_CHANGED_CHANNEL,
   SETTINGS_TAG,
   environmentMergeRequestTag,
+  guideTag,
   mergeRequestTag,
+  viewedTag,
   watchTag,
 } from "./read-contract.js";
+import { REVIEW_MIGRATIONS, createChanges } from "./server/changes.js";
+import { createHelperAgent } from "./server/helper-agent.js";
+import { createReviewGuides } from "./server/review-guide.js";
 import { CACHE_MIGRATIONS, createMergeRequestCache } from "./server/cache.js";
 import { createMrCli } from "./server/cli.js";
 import { createConfigStore } from "./server/config-store.js";
@@ -28,7 +33,7 @@ import {
   gitDiffOutputSchema,
   toDiffRead,
 } from "./server/git-diff.js";
-import { createService } from "./server/service.js";
+import { createService, refuseFromError } from "./server/service.js";
 import { createUploadProxy } from "./server/upload-proxy.js";
 import { UPLOAD_PROXY_ROUTE } from "./gitlab-markdown.js";
 import { createSyncEngine } from "./server/sync.js";
@@ -44,6 +49,7 @@ const KEYCHAIN_BINARY = "/usr/bin/security";
 const LINK_LIST_LIMIT = 200;
 const THREAD_PAGE_SIZE = 100;
 const THREAD_PAGES_MAX = 3;
+const PERSONAL_PROJECT_ID = "proj_personal";
 
 export interface MrDashboardDependencies {
   fetch: FetchLike;
@@ -69,7 +75,7 @@ export const defaultRunCommand: CommandRunner = (file, args, options) =>
 export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
   return function mrDashboardPlugin(pult: BbPluginApi): void {
     const db = pult.storage.database();
-    pult.storage.migrate(db, [...CACHE_MIGRATIONS]);
+    pult.storage.migrate(db, [...CACHE_MIGRATIONS, ...REVIEW_MIGRATIONS]);
     const cache = createMergeRequestCache(db);
     const config = createConfigStore(pult.storage.kv);
     const credentials = createCredentialStore({
@@ -270,6 +276,65 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
       },
     });
 
+    const changes = createChanges({
+      db,
+      session: (key) => service.session(key),
+      async cachedViewer(sourceId) {
+        return (await config.sourceState(sourceId)).viewer?.username ?? null;
+      },
+      refuse: refuseFromError,
+      onViewedChanged(key) {
+        pult.rpc.experimental_invalidate([viewedTag(key)]);
+      },
+      now: dependencies.now,
+    });
+
+    const helperAgent = createHelperAgent({
+      async spawn({ title, prompt }) {
+        const thread = await pult.sdk.threads.spawn({
+          projectId: PERSONAL_PROJECT_ID,
+          environment: { type: "host", workspace: { type: "personal" } },
+          visibility: "hidden",
+          title,
+          prompt,
+        });
+        return { threadId: thread.id, providerId: thread.providerId ?? null };
+      },
+      async providerName(providerId) {
+        const providers = await pult.sdk.providers.list();
+        return (
+          providers.find((provider) => provider.id === providerId)
+            ?.displayName ?? null
+        );
+      },
+      async archive(threadId) {
+        await pult.sdk.threads.archive({ threadId });
+      },
+    });
+    pult.events.on("thread.idle", ({ thread, lastAssistantText }) =>
+      helperAgent.onIdle(thread.id, lastAssistantText),
+    );
+    pult.events.on("thread.failed", ({ thread, error }) =>
+      helperAgent.onFailed(thread.id, error),
+    );
+    pult.events.on("thread.archived", ({ thread }) =>
+      helperAgent.onGone(thread.id),
+    );
+
+    const guides = createReviewGuides({
+      db,
+      changes,
+      session: (key) => service.session(key),
+      lookup: (key) => service.lookupMergeRequest(key),
+      generate: (input) => helperAgent.run(input),
+      refuse: refuseFromError,
+      onChanged(key) {
+        pult.rpc.experimental_invalidate([guideTag(key)]);
+      },
+      log: pult.log,
+      now: dependencies.now,
+    });
+
     pult.rpc.register(mrDashboardRpcContract, {
       async settings() {
         return service.settingsView();
@@ -354,6 +419,33 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
       async sync() {
         return service.sync();
       },
+      async playJob(input) {
+        return { job: await service.playJob(input) };
+      },
+      async cancelJob({ key, jobId }) {
+        return { job: await service.cancelJob(key, jobId) };
+      },
+      async pipelineAction({ key, action }) {
+        return { pipeline: await service.pipelineAction(key, action) };
+      },
+      async changes({ key }) {
+        return changes.read(key);
+      },
+      async setViewed({ key, paths, viewed }) {
+        return { progress: await changes.setViewed(key, paths, viewed) };
+      },
+      async viewedProgress({ keys }) {
+        return changes.progress(keys);
+      },
+      async guide({ key }) {
+        return guides.state(key);
+      },
+      async generateGuide({ key, regenerate }) {
+        return guides.start(key, regenerate);
+      },
+      async commentOnLine(input) {
+        return service.commentOnLine(input);
+      },
     });
 
     const uploads = createUploadProxy({
@@ -385,7 +477,7 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
     });
     pult.onDispose(() => stopEnvironmentEvents());
 
-    pult.cli.register(createMrCli(service, agentLinks));
+    pult.cli.register(createMrCli(service, agentLinks, { changes, guides }));
 
     pult.ui.registerMentionProvider(
       createMergeRequestMentionProvider({
