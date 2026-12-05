@@ -1,14 +1,14 @@
 export const CHECK_BOT_COMMENT = `
 <!--
   1 failure: The description has no screenshot
-  DangerID: danger-id-checks;
+  CheckID: check-id-main;
 -->
 
 <table>
   <thead>
     <tr>
       <th width="50"></th>
-      <th width="100%" data-danger-table="true">Fails</th>
+      <th width="100%" data-check-table="true">Fails</th>
     </tr>
   </thead>
   <tbody><tr>
