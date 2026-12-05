@@ -1,9 +1,14 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { experimental_Icon as Icon, useBbNavigate } from "@pult/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import {
+  TreeItem,
+  TreeView,
+  treeLevelTextClass,
+} from "@/components/ui/tree-view";
 import { cn } from "@/lib/utils";
 import type {
   Application,
@@ -265,9 +270,6 @@ function WatchToggle({
   );
 }
 
-const ROW_CLASS =
-  "flex w-full min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-left hover:bg-state-hover";
-
 function StatusGlyph({ status }: { status: MergeRequestJob["status"] }) {
   const glyph = jobGlyph(status);
   return (
@@ -280,55 +282,50 @@ function StatusGlyph({ status }: { status: MergeRequestJob["status"] }) {
   );
 }
 
-function Chevron({ open }: { open: boolean }) {
-  return (
-    <Icon
-      name="ChevronDown"
-      className={cn(
-        "size-3 shrink-0 text-subtle-foreground transition-transform",
-        !open && "-rotate-90",
-      )}
-    />
-  );
+const ROW_META_CLASS = "shrink-0 text-xs text-subtle-foreground tabular-nums";
+
+function quietClass(status: MergeRequestJob["status"]): string | false {
+  return QUIET_JOB_STATUSES.includes(status) && "text-muted-foreground";
 }
 
-function JobRow({
+function JobItem({
   job,
-  label,
+  level,
   onOpenJob,
 }: {
   job: MergeRequestJob;
-  label: string;
+  level: number;
   onOpenJob: (jobId: number) => void;
 }) {
-  const quiet = QUIET_JOB_STATUSES.includes(job.status);
+  const allowedFailure = job.allowFailure && job.status === "failed";
   return (
-    <li>
-      <button
-        type="button"
-        onClick={() => onOpenJob(job.id)}
-        aria-label={`${job.name}, ${job.status}${job.allowFailure && job.status === "failed" ? ", allowed to fail" : ""}`}
-        className={cn(ROW_CLASS, "text-sm", quiet && "text-muted-foreground")}
-      >
-        <StatusGlyph status={job.status} />
-        <span className="min-w-0 truncate">{label}</span>
-        {job.allowFailure && job.status === "failed" ? (
-          <span className="shrink-0 text-xs text-subtle-foreground">
-            allowed to fail
-          </span>
-        ) : null}
-        <span className="ml-auto shrink-0 text-xs text-subtle-foreground tabular-nums">
-          {formatDuration(job.durationSeconds)} ›
+    <TreeItem
+      id={`job:${job.id}`}
+      level={level}
+      label={`${job.name}, ${job.status}${allowedFailure ? ", allowed to fail" : ""}`}
+      onActivate={() => onOpenJob(job.id)}
+      className={cn(treeLevelTextClass(level), quietClass(job.status))}
+    >
+      <StatusGlyph status={job.status} />
+      <span className="min-w-0 truncate">{job.name}</span>
+      {allowedFailure ? (
+        <span className="min-w-0 shrink truncate text-xs text-subtle-foreground">
+          allowed to fail
         </span>
-      </button>
-    </li>
+      ) : null}
+      <span className={cn("ml-auto", ROW_META_CLASS)}>
+        {formatDuration(job.durationSeconds)}
+      </span>
+    </TreeItem>
   );
 }
 
-function GroupRow({
+function GroupItem({
+  stageName,
   group,
   onOpenJob,
 }: {
+  stageName: string;
   group: JobGroup;
   onOpenJob: (jobId: number) => void;
 }) {
@@ -337,45 +334,28 @@ function GroupRow({
     (job) => job.status === "failed" && !job.allowFailure,
   ).length;
   return (
-    <li>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-label={`${group.name}, ${group.jobs.length} jobs, ${group.status}`}
-        onClick={() => setOpen(!open)}
-        className={cn(
-          ROW_CLASS,
-          "text-sm",
-          QUIET_JOB_STATUSES.includes(group.status) && "text-muted-foreground",
-        )}
-      >
-        <StatusGlyph status={group.status} />
-        <span className="min-w-0 truncate">{group.name}</span>
-        <span className="shrink-0 text-xs text-subtle-foreground tabular-nums">
-          ×{group.jobs.length}
-        </span>
-        <span className="ml-auto flex shrink-0 items-center gap-1 text-xs text-subtle-foreground tabular-nums">
-          {failed > 0 ? `${failed} failed` : null}
-          <Chevron open={open} />
-        </span>
-      </button>
-      {open ? (
-        <ul className="ml-4 border-l border-border pl-1">
-          {group.jobs.map((job) => (
-            <JobRow
-              key={job.id}
-              job={job}
-              label={job.name}
-              onOpenJob={onOpenJob}
-            />
-          ))}
-        </ul>
+    <TreeItem
+      id={`group:${stageName}:${group.name}`}
+      level={2}
+      label={`${group.name}, ${group.jobs.length} jobs, ${group.status}`}
+      expanded={open}
+      onExpandedChange={setOpen}
+      className={cn(treeLevelTextClass(2), quietClass(group.status))}
+      group={group.jobs.map((job) => (
+        <JobItem key={job.id} job={job} level={3} onOpenJob={onOpenJob} />
+      ))}
+    >
+      <StatusGlyph status={group.status} />
+      <span className="min-w-0 truncate">{group.name}</span>
+      <span className={ROW_META_CLASS}>×{group.jobs.length}</span>
+      {failed > 0 ? (
+        <span className={cn("ml-auto", ROW_META_CLASS)}>{failed} failed</span>
       ) : null}
-    </li>
+    </TreeItem>
   );
 }
 
-function StageSection({
+function StageItem({
   stage,
   onOpenJob,
 }: {
@@ -383,53 +363,46 @@ function StageSection({
   onOpenJob: (jobId: number) => void;
 }) {
   const [open, setOpen] = useState(() => stageOpenByDefault(stage));
-  const id = useId();
+  const name = stage.name.length > 0 ? stage.name : "Jobs";
+  const summary = `${stage.status}${
+    stage.allowedFailures > 0
+      ? ` · ${stage.allowedFailures} allowed to fail`
+      : ""
+  }${stage.hidden ? " · hidden" : ""}`;
+  const jobs = `${stage.jobCount} ${stage.jobCount === 1 ? "job" : "jobs"}`;
   return (
-    <li>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen(!open)}
-        className={cn(ROW_CLASS, "text-xs")}
-      >
-        <Chevron open={open} />
-        <StatusGlyph status={stage.status} />
-        <span className="min-w-0 truncate font-medium text-foreground">
-          {stage.name.length > 0 ? stage.name : "Jobs"}
-        </span>
-        <span className="min-w-0 truncate text-muted-foreground">
-          {stage.status}
-          {stage.allowedFailures > 0
-            ? ` · ${stage.allowedFailures} allowed to fail`
-            : ""}
-          {stage.hidden ? " · hidden" : ""}
-        </span>
-        <span className="ml-auto shrink-0 text-subtle-foreground tabular-nums">
-          {stage.jobCount} {stage.jobCount === 1 ? "job" : "jobs"}
-        </span>
-      </button>
-      {open ? (
-        <ul id={id} className="mb-1 ml-2.5 pl-1">
-          {stage.groups.map((group) =>
-            group.jobs.length === 1 ? (
-              <JobRow
-                key={group.jobs[0]!.id}
-                job={group.jobs[0]!}
-                label={group.jobs[0]!.name}
-                onOpenJob={onOpenJob}
-              />
-            ) : (
-              <GroupRow
-                key={group.name}
-                group={group}
-                onOpenJob={onOpenJob}
-              />
-            ),
-          )}
-        </ul>
-      ) : null}
-    </li>
+    <TreeItem
+      id={`stage:${stage.name}`}
+      level={1}
+      label={`${name}, ${summary}, ${jobs}`}
+      expanded={open}
+      onExpandedChange={setOpen}
+      className={treeLevelTextClass(1)}
+      group={stage.groups.map((group) =>
+        group.jobs.length === 1 ? (
+          <JobItem
+            key={group.jobs[0]!.id}
+            job={group.jobs[0]!}
+            level={2}
+            onOpenJob={onOpenJob}
+          />
+        ) : (
+          <GroupItem
+            key={group.name}
+            stageName={stage.name}
+            group={group}
+            onOpenJob={onOpenJob}
+          />
+        ),
+      )}
+    >
+      <StatusGlyph status={stage.status} />
+      <span className="min-w-0 truncate">{name}</span>
+      <span className="min-w-0 truncate text-xs font-normal text-muted-foreground">
+        {summary}
+      </span>
+      <span className={cn("ml-auto font-normal", ROW_META_CLASS)}>{jobs}</span>
+    </TreeItem>
   );
 }
 
@@ -444,11 +417,11 @@ export function PipelineStages({
 }) {
   const stages = groupPipelineJobs(jobs, hiddenStages);
   return (
-    <ul aria-label="Pipeline stages">
+    <TreeView label="Pipeline stages" className="-mx-1">
       {stages.map((stage) => (
-        <StageSection key={stage.name} stage={stage} onOpenJob={onOpenJob} />
+        <StageItem key={stage.name} stage={stage} onOpenJob={onOpenJob} />
       ))}
-    </ul>
+    </TreeView>
   );
 }
 

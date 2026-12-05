@@ -683,34 +683,65 @@ describe("панель MR dashboard: детали", () => {
     const aside = within(
       screen.getByRole("complementary", { name: "Merge request details" }),
     );
-    const stageButtons = aside
-      .getByRole("list", { name: "Pipeline stages" })
-      .querySelectorAll(":scope > li > button");
+    const tree = within(aside.getByRole("tree", { name: "Pipeline stages" }));
+    const row = (name: string | RegExp) =>
+      tree
+        .getByRole("treeitem", { name })
+        .querySelector<HTMLElement>(":scope > [data-tree-row]")!;
     expect(
-      [...stageButtons].map((button) => [
-        button.textContent,
-        button.getAttribute("aria-expanded"),
-      ]),
+      tree
+        .getAllByRole("treeitem")
+        .filter((item) => item.getAttribute("aria-level") === "1")
+        .map((item) => [
+          item.getAttribute("aria-label"),
+          item.getAttribute("aria-expanded"),
+        ]),
     ).toEqual([
-      ["✓buildsuccess1 job", "true"],
-      ["✕testfailed4 jobs", "true"],
-      ["✓deploysuccess · hidden1 job", "false"],
-      ["⚙publishmanual1 job", "true"],
+      ["build, success, 1 job", "true"],
+      ["test, failed, 4 jobs", "true"],
+      ["deploy, success · hidden, 1 job", "false"],
+      ["publish, manual, 1 job", "true"],
     ]);
-    const group = aside.getByRole("button", { name: "e2e, 3 jobs, failed" });
+    const group = tree.getByRole("treeitem", { name: "e2e, 3 jobs, failed" });
     expect(group.getAttribute("aria-expanded")).toBe("true");
-    fireEvent.click(aside.getByRole("button", { name: "e2e 2/3, failed" }));
+    expect(group.getAttribute("aria-level")).toBe("2");
+    expect(row("e2e, 3 jobs, failed").textContent).toBe("✕e2e×31 failed");
+    const shard = tree.getByRole("treeitem", { name: "e2e 2/3, failed" });
+    expect(shard.getAttribute("aria-level")).toBe("3");
+    expect(row("e2e 2/3, failed").className).toContain("text-xs");
+    expect(row("e2e, 3 jobs, failed").className).toContain("text-sm");
+    expect(row("e2e, 3 jobs, failed").className).not.toContain("rounded-lg");
+    fireEvent.click(row("e2e 2/3, failed"));
     expect(lastSubPath()).toBe(`job/7011/${PAYMENT.key}`);
-    fireEvent.click(group);
+    fireEvent.click(row("e2e, 3 jobs, failed"));
     expect(aside.queryByText("e2e 1/3")).toBeNull();
     expect(aside.queryByText("deploy:review")).toBeNull();
-    fireEvent.click(
-      aside.getByRole("button", { name: /deploysuccess · hidden/ }),
-    );
+    fireEvent.click(row(/^deploy, /));
     expect(aside.getByText("deploy:review")).toBeTruthy();
-    expect(
-      aside.getByRole("button", { name: "publish:npm, manual" }).className,
-    ).toContain("text-muted-foreground");
+    expect(row("publish:npm, manual").className).toContain(
+      "text-muted-foreground",
+    );
+  });
+
+  it("дерево пайплайна управляется с клавиатуры: стрелки ходят по строкам, Enter открывает лог", () => {
+    render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
+    const tree = within(
+      screen.getByRole("tree", { name: "Pipeline stages" }),
+    );
+    const items = tree.getAllByRole("treeitem");
+    act(() => screen.getByRole("tree", { name: "Pipeline stages" }).focus());
+    expect(document.activeElement).toBe(items[0]);
+    fireEvent.keyDown(items[0]!, { key: "ArrowLeft" });
+    expect(items[0]!.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.keyDown(items[0]!, { key: "ArrowRight" });
+    fireEvent.keyDown(items[0]!, { key: "ArrowRight" });
+    const firstJob = document.activeElement;
+    if (!(firstJob instanceof HTMLElement)) throw new Error("no focus");
+    expect(firstJob.getAttribute("aria-level")).toBe("2");
+    fireEvent.keyDown(firstJob, { key: "Enter" });
+    expect(lastSubPath()).toMatch(/^job\/\d+\//);
+    fireEvent.keyDown(firstJob, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(items[0]);
   });
 
   it("с тредом на ветке показывает Open thread, задания, одобрения и обсуждения", () => {
@@ -1040,7 +1071,13 @@ describe("панель MR dashboard: активность", () => {
     expect(list.getByText("Unresolved")).toBeTruthy();
     expect(list.getByText("Resolved")).toBeTruthy();
     expect(list.queryByText("The processor allows three.")).toBeNull();
-    fireEvent.click(list.getByRole("button", { name: "1 reply" }));
+    const replies = list.getByRole("treeitem", { name: "1 reply" });
+    expect(replies.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(replies.querySelector("[data-tree-row]")!);
+    expect(replies.getAttribute("aria-expanded")).toBe("true");
+    expect(
+      within(replies).getByRole("treeitem", { name: "Reply from Dev A" }).getAttribute("aria-level"),
+    ).toBe("2");
     expect(list.getByText("The processor allows three.")).toBeTruthy();
   });
 

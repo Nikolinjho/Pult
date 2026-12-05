@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/list-view-menu";
 import { DropdownMenuGroup } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TreeItem, TreeView } from "@/components/ui/tree-view";
 import { cn } from "@/lib/utils";
 import {
   ACTIVITY_ENTRIES_MAX,
@@ -120,21 +121,28 @@ function EventRow({ event, now }: { event: ActivityEvent; now: number }) {
   );
 }
 
-function Reply({ note, now }: { note: ActivityNote; now: number }) {
+function ReplyItem({ note, now }: { note: ActivityNote; now: number }) {
   return (
-    <li className="border-l border-border pl-2">
-      <p className="flex items-baseline gap-1 text-xs text-muted-foreground">
-        <span className="font-medium text-foreground">
-          {authorName(note.author)}
+    <TreeItem
+      id={`reply:${note.id}`}
+      level={2}
+      label={`Reply from ${authorName(note.author)}`}
+      className="items-start"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline gap-1 text-xs text-muted-foreground">
+          <span className="font-medium text-foreground">
+            {authorName(note.author)}
+          </span>
+          <span className="ml-auto shrink-0 tabular-nums">
+            {relativeTime(note.createdAt, now)}
+          </span>
         </span>
-        <span className="ml-auto shrink-0 tabular-nums">
-          {relativeTime(note.createdAt, now)}
+        <span className="line-clamp-4 block text-xs whitespace-pre-line text-foreground">
+          {note.body}
         </span>
-      </p>
-      <p className="line-clamp-4 text-sm whitespace-pre-line text-foreground">
-        {note.body}
-      </p>
-    </li>
+      </span>
+    </TreeItem>
   );
 }
 
@@ -188,36 +196,36 @@ function CommentCard({
         </span>
       </button>
       {comment.repliesCount > 0 ? (
-        <div className="px-2 pb-2">
-          <button
-            type="button"
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
-            className="flex items-center gap-1 rounded-sm text-xs text-muted-foreground hover:text-foreground"
+        <TreeView label="Replies" className="px-1 pb-1">
+          <TreeItem
+            id="replies"
+            level={1}
+            label={`${comment.repliesCount} ${comment.repliesCount === 1 ? "reply" : "replies"}`}
+            expanded={open}
+            onExpandedChange={setOpen}
+            className="text-xs text-muted-foreground"
+            group={
+              <>
+                {comment.replies.map((reply) => (
+                  <ReplyItem key={reply.id} note={reply} now={now} />
+                ))}
+                {hiddenReplies > 0 ? (
+                  <TreeItem
+                    id="replies:more"
+                    level={2}
+                    label={`${hiddenReplies} more on the site`}
+                    className="text-xs text-muted-foreground"
+                  >
+                    {hiddenReplies} more on the site
+                  </TreeItem>
+                ) : null}
+              </>
+            }
           >
-            <Icon
-              name="ChevronDown"
-              className={cn(
-                "size-3 shrink-0 transition-transform",
-                !open && "-rotate-90",
-              )}
-            />
             {comment.repliesCount}{" "}
             {comment.repliesCount === 1 ? "reply" : "replies"}
-          </button>
-          {open ? (
-            <ul className="mt-1.5 space-y-1.5">
-              {comment.replies.map((reply) => (
-                <Reply key={reply.id} note={reply} now={now} />
-              ))}
-              {hiddenReplies > 0 ? (
-                <li className="pl-2 text-xs text-muted-foreground">
-                  {hiddenReplies} more on the site
-                </li>
-              ) : null}
-            </ul>
-          ) : null}
-        </div>
+          </TreeItem>
+        </TreeView>
       ) : null}
     </li>
   );
