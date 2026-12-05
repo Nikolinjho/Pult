@@ -47,6 +47,11 @@ export const CORE_COMMAND_GROUPS: readonly CommandGroup[] = [
     (m) => (program, deps) => m.registerProjectCommands(program, deps.getUrl),
   ),
   group(
+    "git-guard",
+    () => import("./commands/git-guard.js"),
+    (m) => (program, deps) => m.registerGitGuardCommand(program, deps.getUrl),
+  ),
+  group(
     "prompt-history",
     () => import("./commands/prompt-history.js"),
     (m) => (program, deps) =>

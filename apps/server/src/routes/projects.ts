@@ -16,6 +16,8 @@ import {
   findOrCreateProjectByLocalPathSource,
   getPersonalProject,
   getProjectExecutionDefaults,
+  getProjectGitSettings,
+  updateProjectGitSettings,
   getPublicProjectByLocalPathSource,
   deleteProjectSource,
   getProjectSourceByHost,
@@ -34,6 +36,7 @@ import {
 import {
   projectListIncludeOptionSchema,
   publicApiRoutes,
+  pullProjectDefaultBranchRequestSchema,
   typedRoutes,
   type ProjectListIncludeOption,
   type ProjectBranchesQuery,
@@ -110,6 +113,11 @@ import {
   resolveProjectWorkspaceTarget,
 } from "../services/projects/project-workspace.js";
 import { findProjectWorktree } from "../services/projects/project-worktrees.js";
+import {
+  listProjectDefaultBranchStatuses,
+  readProjectDefaultBranchStatus,
+  refreshProjectDefaultBranch,
+} from "../services/projects/default-branch-refresh.js";
 
 type ProjectResponseProjectFields = Omit<ProjectResponse, "sources">;
 
@@ -501,6 +509,43 @@ export function registerProjectRoutes(app: Hono, deps: AppDeps): void {
     const projectId = context.req.param("id");
     requirePublicProject(deps.db, projectId);
     return context.json(getProjectExecutionDefaults(deps.db, { projectId }));
+  });
+
+  get(routes.gitSettings, (context) => {
+    const projectId = context.req.param("id");
+    requirePublicStandardProject(deps.db, projectId);
+    return context.json(getProjectGitSettings(deps.db, { projectId }));
+  });
+
+  patch(routes.updateGitSettings, (context, payload) => {
+    const projectId = context.req.param("id");
+    requirePublicStandardProject(deps.db, projectId);
+    const settings = updateProjectGitSettings(deps.db, {
+      projectId,
+      update: payload,
+    });
+    deps.hub.notifyProject(projectId, ["project-git-changed"]);
+    return context.json(settings);
+  });
+
+  get(routes.defaultBranchStatus, (context) => {
+    const projectId = context.req.param("id");
+    requirePublicStandardProject(deps.db, projectId);
+    return context.json(readProjectDefaultBranchStatus(deps, projectId));
+  });
+
+  get(routes.defaultBranchStatuses, (context) =>
+    context.json(listProjectDefaultBranchStatuses(deps)),
+  );
+
+  post(routes.pullDefaultBranch, async (context, payload) => {
+    const projectId = context.req.param("id");
+    requirePublicStandardProject(deps.db, projectId);
+    const { trigger, hostId } =
+      pullProjectDefaultBranchRequestSchema.parse(payload);
+    return context.json(
+      await refreshProjectDefaultBranch(deps, { projectId, trigger, hostId }),
+    );
   });
 
   get(routes.promptHistory, (context, query) => {

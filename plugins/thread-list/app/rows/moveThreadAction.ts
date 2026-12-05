@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useAtomValue } from "jotai";
+import { atom, useAtomValue, useSetAtom } from "jotai";
 import { toast } from "sonner";
 import {
   experimental_THREAD_ACTION_GROUPS,
@@ -23,7 +23,25 @@ export interface ThreadSectionMoveDestination {
   sectionId: string | null;
 }
 
+export interface MoveThreadData {
+  destinations: readonly ThreadSectionMoveDestination[];
+  requestNewSection(threads: readonly PluginThreadActionTarget[]): void;
+}
+
+export interface SectionCreateMoveRequest {
+  threads: readonly PluginThreadActionTarget[];
+}
+
+export const sectionCreateMoveRequestAtom =
+  atom<SectionCreateMoveRequest | null>(null);
+
 const THREADS_CHOICE_ID = "threads";
+const NEW_SECTION_CHOICE_ID = "new-section";
+const NEW_SECTION_CHOICE = {
+  id: NEW_SECTION_CHOICE_ID,
+  label: "New section…",
+  icon: "SectionAdd",
+} as const;
 const ANCESTORS_BATCH_SIZE = 200;
 
 async function selectedRoots(
@@ -49,9 +67,55 @@ function choiceId(sectionId: string | null): string {
   return sectionId ?? THREADS_CHOICE_ID;
 }
 
-export function useMoveDestinations():
-  | readonly ThreadSectionMoveDestination[]
-  | null {
+export async function moveThreadsToSection(
+  sdk: PluginBrowserPultSdk,
+  threads: readonly PluginThreadActionTarget[],
+  sectionId: string | null,
+): Promise<void> {
+  const roots = await selectedRoots(sdk, threads).catch(() => null);
+  if (roots === null) {
+    toast.error("Failed to move threads.");
+    return;
+  }
+  const results = await Promise.allSettled(
+    roots.map(async (thread) => {
+      if (thread.pinnedAt !== null) {
+        await sdk.threads.unpin({ threadId: thread.id });
+      }
+      if (thread.sectionId !== sectionId || thread.parentThreadId !== null) {
+        await sdk.threads.update({
+          threadId: thread.id,
+          sectionId,
+          ...(thread.parentThreadId === null ? {} : { parentThreadId: null }),
+        });
+      }
+    }),
+  );
+  if (results.some((result) => result.status === "rejected")) {
+    toast.error(
+      threads.length === 1
+        ? "Failed to move thread."
+        : "Failed to move threads.",
+    );
+  }
+}
+
+export function useMoveThreadData(): MoveThreadData | null {
+  const destinations = useMoveDestinations();
+  const setRequest = useSetAtom(sectionCreateMoveRequestAtom);
+  return useMemo(
+    () =>
+      destinations === null
+        ? null
+        : {
+            destinations,
+            requestNewSection: (threads) => setRequest({ threads }),
+          },
+    [destinations, setRequest],
+  );
+}
+
+function useMoveDestinations(): readonly ThreadSectionMoveDestination[] | null {
   usePreferencesSync();
   const mode = useAtomValue(sidebarOrganizationModeAtom);
   const storedOrder = useAtomValue(sidebarManualSectionOrderAtom);
@@ -83,18 +147,19 @@ export function useMoveDestinations():
   );
 }
 
-export const moveThreadAction: PluginThreadActionRegistration<
-  readonly ThreadSectionMoveDestination[] | null
-> = {
+type MoveThreadRegistration =
+  PluginThreadActionRegistration<MoveThreadData | null>;
+
+export const moveThreadAction: MoveThreadRegistration = {
   id: "move",
   title: "Move to section",
   icon: "SectionMove",
   group: experimental_THREAD_ACTION_GROUPS.organize,
   order: 50,
-  useData: useMoveDestinations,
-  item: ({ thread, data: destinations, sdk }) => {
+  useData: useMoveThreadData,
+  item: ({ thread, data, sdk }) => {
     if (
-      destinations === null ||
+      data === null ||
       thread.parentThreadId !== null ||
       thread.archivedAt !== null ||
       thread.isHidden
@@ -103,21 +168,26 @@ export const moveThreadAction: PluginThreadActionRegistration<
     }
     const isCurrent = (sectionId: string | null) =>
       thread.pinnedAt === null && thread.sectionId === sectionId;
-    if (destinations.every((destination) => isCurrent(destination.sectionId))) {
-      return null;
-    }
+    const { destinations } = data;
     return {
       label: "Move to section",
       icon: "SectionMove",
       choices: {
-        items: destinations.map((destination) => ({
-          id: choiceId(destination.sectionId),
-          label: destination.label,
-          selected: isCurrent(destination.sectionId),
-          disabled: isCurrent(destination.sectionId),
-        })),
+        items: [
+          ...destinations.map((destination) => ({
+            id: choiceId(destination.sectionId),
+            label: destination.label,
+            selected: isCurrent(destination.sectionId),
+            disabled: isCurrent(destination.sectionId),
+          })),
+          NEW_SECTION_CHOICE,
+        ],
       },
       run: ({ value }) => {
+        if (value === NEW_SECTION_CHOICE_ID) {
+          data.requestNewSection([thread]);
+          return;
+        }
         const destination = destinations.find(
           (candidate) => choiceId(candidate.sectionId) === value,
         );
@@ -146,8 +216,9 @@ export const moveThreadAction: PluginThreadActionRegistration<
       },
     };
   },
-  experimental_bulkItem: ({ threads, data: destinations, sdk }) => {
-    if (destinations === null || destinations.length === 0) return null;
+  experimental_bulkItem: ({ threads, data, sdk }) => {
+    if (data === null) return null;
+    const { destinations } = data;
     const isCurrent = (sectionId: string | null) =>
       threads.every(
         (thread) =>
@@ -159,46 +230,26 @@ export const moveThreadAction: PluginThreadActionRegistration<
       label: "Move to section",
       icon: "SectionMove",
       choices: {
-        items: destinations.map((destination) => ({
-          id: choiceId(destination.sectionId),
-          label: destination.label,
-          selected: isCurrent(destination.sectionId),
-          disabled: isCurrent(destination.sectionId),
-        })),
+        items: [
+          ...destinations.map((destination) => ({
+            id: choiceId(destination.sectionId),
+            label: destination.label,
+            selected: isCurrent(destination.sectionId),
+            disabled: isCurrent(destination.sectionId),
+          })),
+          NEW_SECTION_CHOICE,
+        ],
       },
       run: async ({ value }) => {
+        if (value === NEW_SECTION_CHOICE_ID) {
+          data.requestNewSection(threads);
+          return;
+        }
         const destination = destinations.find(
           (candidate) => choiceId(candidate.sectionId) === value,
         );
         if (destination === undefined) return;
-        const { sectionId } = destination;
-        const roots = await selectedRoots(sdk, threads).catch(() => null);
-        if (roots === null) {
-          toast.error("Failed to move threads.");
-          return;
-        }
-        const results = await Promise.allSettled(
-          roots.map(async (thread) => {
-            if (thread.pinnedAt !== null) {
-              await sdk.threads.unpin({ threadId: thread.id });
-            }
-            if (
-              thread.sectionId !== sectionId ||
-              thread.parentThreadId !== null
-            ) {
-              await sdk.threads.update({
-                threadId: thread.id,
-                sectionId,
-                ...(thread.parentThreadId === null
-                  ? {}
-                  : { parentThreadId: null }),
-              });
-            }
-          }),
-        );
-        if (results.some((result) => result.status === "rejected")) {
-          toast.error("Failed to move threads.");
-        }
+        await moveThreadsToSection(sdk, threads, destination.sectionId);
       },
     };
   },

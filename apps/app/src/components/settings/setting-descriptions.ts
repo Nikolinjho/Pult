@@ -1,5 +1,13 @@
 import type { AiTask, AiTextTask, FollowUpBehavior } from "@pult/domain";
 export const settingDescriptions = {
+  "Commits to the default branch":
+    "What happens when an agent commits, merges or pushes to this project's default branch. Ask shows a card in the thread. Always create a branch moves the work to a new branch first.",
+  "Branch name pattern":
+    "Name for branches created instead of committing to the default branch. <type> is the commit type, such as fix or feat. <slug> is the commit description.",
+  "Keep the default branch fresh":
+    "Fetch origin and fast-forward the default branch in the background. Never touches a checkout with uncommitted changes on the default branch, unpushed commits, or a diverged default branch.",
+  "Default branch refresh":
+    "How often Pult pulls the default branch. It also pulls right before a new worktree is created.",
   "Collapse finished turns":
     "When a turn finishes, fold its work into one Worked for row and keep the final answer visible. Turn off collapsing to keep every step of a finished turn visible.",
   "Show keyboard hints when holding CMD / Control":
@@ -80,7 +88,16 @@ export const settingDescriptions = {
     "Comma-separated stages shown collapsed in the pipeline and left out of watch failures, unless only they failed.",
   "Collapse merge requests older than":
     "Merge requests with no activity for longer go into Older at the end of each application. 0 turns it off.",
+  "Confirm runs in stages":
+    "Comma-separated stages whose manual jobs ask for confirmation, naming the environment and branch, before they run.",
 } satisfies Record<string, string>;
+
+export const PROJECT_GIT_SETTING_LABELS = [
+  "Commits to the default branch",
+  "Branch name pattern",
+  "Keep the default branch fresh",
+  "Default branch refresh",
+] as const;
 
 export function settingDescription(label: string): string {
   const descriptions: Readonly<Record<string, string>> = settingDescriptions;
@@ -160,6 +177,13 @@ export const AI_TASK_ROWS: readonly AiTaskRow[] = [
     label: "Voice input",
     hint: "Transcribes the microphone in the composer.",
     offDescription: "Hides the microphone.",
+    testTask: null,
+  },
+  {
+    task: "history-search",
+    label: "History search",
+    hint: "Indexes messages so Search history finds threads by meaning.",
+    offDescription: "Search history matches keywords only.",
     testTask: null,
   },
 ];

@@ -20,7 +20,7 @@ import {
 } from "@/lib/route-paths";
 import { localhostLinkRewriteDescription } from "@/lib/localhost-link-rewrite-description";
 import { supportsWorkspaceOpenTargetCapability } from "@/lib/workspace-open-target-preference";
-import { AI_TASK_ROWS } from "./setting-descriptions";
+import { AI_TASK_ROWS, PROJECT_GIT_SETTING_LABELS } from "./setting-descriptions";
 import { useAtomValue } from "jotai";
 import { formatSnoozeDuration } from "@pult/shared-ui/lib/snooze-time";
 import { snoozePresetsAtom } from "@/lib/thread-snooze/snooze-presets";
@@ -100,12 +100,19 @@ export function useSettingsSearchCatalog(
           view: "installed",
         }),
       })),
-      projects: (projects ?? []).map((project) => ({
-        title: project.name,
-        anchor: null,
-        keywords: ["repository", project.gitRemoteUrl ?? ""],
-        to: getSettingsProjectRoutePath(project.id),
-      })),
+      projects: (projects ?? []).flatMap((project) => [
+        {
+          title: project.name,
+          anchor: null,
+          keywords: ["repository", project.gitRemoteUrl ?? ""],
+          to: getSettingsProjectRoutePath(project.id),
+        },
+        ...PROJECT_GIT_SETTING_LABELS.map((label) => ({
+          title: label,
+          keywords: [project.name, "git", "default branch", "main"],
+          to: getSettingsProjectRoutePath(project.id),
+        })),
+      ]),
       machines: [
         ...(hosts ?? []).map((host) => ({
           title: host.name,

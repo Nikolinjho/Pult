@@ -26,6 +26,8 @@ import {
   useDiffSizeRows,
 } from "./ui/row-metadata/DiffSizeRowMetadata.js";
 import { CommitDialogOverlay } from "./ui/commit/CommitDialog.js";
+import { CommitGuardInteraction } from "./ui/commit-guard/CommitGuardInteraction.js";
+import { COMMIT_GUARD_RENDERER_ID } from "./commit-guard-contract.js";
 
 const TOGGLE_DIFF_COMMAND_ID = "toggle-diff";
 
@@ -109,6 +111,10 @@ export default definePluginApp((app) => {
     component: DiffSizeRowMetadata,
   });
   app.slots.experimental_threadAction(commitThreadAction);
+  app.slots.pendingInteraction({
+    id: COMMIT_GUARD_RENDERER_ID,
+    component: CommitGuardInteraction,
+  });
   app.slots.experimental_appOverlay({
     id: "commit-dialog",
     component: CommitDialogOverlay,

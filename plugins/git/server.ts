@@ -25,6 +25,7 @@ import {
 import { createGitReads } from "./server/reads.js";
 import { createReadGenerations } from "./server/generations.js";
 import { createGitViewed } from "./server/viewed.js";
+import { createCommitGuard } from "./server/commit-guard.js";
 
 const DEFAULT_BRANCH_LIMIT = 50;
 const THREAD_ENVIRONMENT_CACHE_LIMIT = 1024;
@@ -227,9 +228,12 @@ export default function gitPlugin(pult: PultPluginApi): void {
       : null;
   }
 
+  const commitGuard = createCommitGuard(pult);
   pult.rpc.register(
     gitRpcContract,
     {
+      commitGuard: (request, context) =>
+        commitGuard(request, context.experimental_signal),
       async status({ keys }) {
         const results = await Promise.all(
           keys.map(

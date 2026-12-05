@@ -112,4 +112,75 @@ describe("ThreadSelectionStore", () => {
     store.handleClick("d", SHIFT, row("d"));
     expect(store.getSelected()).toEqual(["c", "d"]);
   });
+
+  it("в режиме выбора обычный клик переключает строку, а Esc-выход очищает выделение", () => {
+    renderSidebar(["a", "b", "c"]);
+    const store = new ThreadSelectionStore();
+    store.setActiveThreadId("c");
+    store.startSelecting();
+    expect(store.isActive()).toBe(true);
+
+    expect(store.handleClick("b", NONE, row("b"))).toBe(true);
+    expect(store.handleClick("a", NONE, row("a"))).toBe(true);
+    expect(store.getSelected()).toEqual(["a", "b"]);
+    store.handleClick("b", NONE, row("b"));
+    expect(store.getSelected()).toEqual(["a"]);
+
+    store.stopSelecting();
+    expect(store.isSelecting()).toBe(false);
+    expect(store.isActive()).toBe(false);
+    expect(store.getSelected()).toEqual([]);
+    expect(store.handleClick("a", NONE, row("a"))).toBe(false);
+  });
+
+  it("cmd-клик переключает строку, пока есть выделение, и отдаёт клик сплиту без него", () => {
+    renderSidebar(["a", "b", "c"]);
+    const store = new ThreadSelectionStore();
+    expect(store.handleClick("a", META, row("a"))).toBe(false);
+    expect(store.getSelected()).toEqual([]);
+
+    store.handleClick("a", SHIFT, row("a"));
+    expect(store.handleClick("c", META, row("c"))).toBe(true);
+    expect(store.getSelected()).toEqual(["a", "c"]);
+    expect(store.handleClick("a", META, row("a"))).toBe(true);
+    expect(store.getSelected()).toEqual(["c"]);
+    expect(store.handleClick("c", META, row("c"))).toBe(true);
+    expect(store.getSelected()).toEqual([]);
+    expect(store.handleClick("b", META, row("b"))).toBe(false);
+  });
+
+  it("Shift+стрелки растягивают и сжимают диапазон от якоря, не выходя за края", () => {
+    renderSidebar(["a", ["b", "c"], "d"]);
+    const store = new ThreadSelectionStore();
+
+    expect(store.extend(1, row("a"), "a")).toBe("b");
+    expect(store.getSelected()).toEqual(["a", "b"]);
+    expect(store.extend(1, row("a"), "b")).toBe("c");
+    expect(store.extend(1, row("a"), "c")).toBe("d");
+    expect(store.extend(1, row("d"), "d")).toBe("d");
+    expect(store.getSelected()).toEqual(["a", "b", "c", "d"]);
+    expect(store.extend(-1, row("d"), "d")).toBe("c");
+    expect(store.getSelected()).toEqual(["a", "b", "c"]);
+
+    store.clear();
+    expect(store.extend(-1, row("d"), "d")).toBe("c");
+    expect(store.extend(-1, row("d"), "c")).toBe("b");
+    expect(store.getSelected()).toEqual(["b", "c", "d"]);
+  });
+
+  it("Shift+стрелка продолжает от выделения, начатого Shift-кликом", () => {
+    renderSidebar(["a", "b", "c", "d"]);
+    const store = new ThreadSelectionStore();
+    store.handleClick("b", NONE, row("b"));
+    store.handleClick("c", SHIFT, row("c"));
+    expect(store.extend(1, row("c"), "c")).toBe("d");
+    expect(store.getSelected()).toEqual(["b", "c", "d"]);
+  });
+
+  it("Shift+стрелка с невидимой строки ничего не выделяет", () => {
+    renderSidebar(["a", "b"]);
+    const store = new ThreadSelectionStore();
+    expect(store.extend(1, row("a"), "missing")).toBeNull();
+    expect(store.getSelected()).toEqual([]);
+  });
 });

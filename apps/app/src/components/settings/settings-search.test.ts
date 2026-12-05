@@ -275,6 +275,9 @@ describe("настройки MR dashboard в поиске", () => {
     expect(searchTitles("source site", items)).toContain(
       "MR dashboard › Open comments",
     );
+    expect(searchTitles("deploy confirmation", items)).toContain(
+      "MR dashboard › Confirm runs in stages",
+    );
     const row = items.find(
       (item) =>
         item.id === "plugin-setting:pult--mr-dashboard:showOnThreadRows",

@@ -101,3 +101,13 @@ experimental_useRpcKeyedQuery({
 `pult plugin rpc inspect pult--git` prints the input and output schemas.
 
 A short branch name resolves to `origin/<branch>` when the local branch only trails it, and to the local branch otherwise. Pass `refs/heads/<branch>` to always use the local branch. If no merge base with HEAD resolves, diff reads report an error instead of an empty diff.
+
+## Default-branch commit guard
+
+Agent shells run git through a Pult wrapper. A `git commit`, `git merge` or
+`git push` that targets the project's default branch follows the project's
+Commits to the default branch setting (`pult project settings <project-id>`):
+it may wait for the user's answer in a thread card, move the work to a new
+branch (the wrapper prints `pult: created branch <name>`), or fail with
+`pult: ...` when the user cancels. On cancel the changes stay in the working
+tree; do not retry the same command, ask the user or work on a branch.

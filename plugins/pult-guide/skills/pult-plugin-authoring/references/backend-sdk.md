@@ -27,7 +27,8 @@ signatures (see "Looking up the exact API" in distribution.md).
   `restoreEnvironment` `getPluginMetadata` `updatePluginMetadata`
   `experimental_listPluginMetadata` `experimental_listAncestors`
   `experimental_listDescendants` `experimental_listCascade`
-  `experimental_regenerateTitle` `experimental_handoff` `experimental_headState`; sub-areas `events` (`list` `wait`),
+  `experimental_regenerateTitle` `experimental_handoff` `experimental_headState`
+  `experimental_semanticSearch` `experimental_semanticIndexStatus`; sub-areas `events` (`list` `wait`),
   `interactions` (`get` `list` `cancel` `resolve` `respond`), `queue`
   (`list`), `queuedMessages` (`create` `list` `update` `delete` `send`
   `reorder` `setGroupBoundary` `experimental_holdForEdit`
@@ -186,6 +187,16 @@ the limit fails with HTTP 413 and leaves the namespace unchanged.
 `threads.experimental_listPluginMetadata({ threadIds })` reads one namespace
 for 1–200 threads in one request, archived and deleted threads included, and
 omits threads without it.
+
+### History search
+
+`pult.sdk.threads.experimental_semanticSearch({ query, projectIds?,
+providerIds?, since?, includeArchived?, limit? })` finds threads by meaning and
+keywords: one result per thread with `score` (0–1), `snippet`, and the message
+`sourceSeq` to open. `semantic.kind` is `"ready"` when an embedding service
+answered; otherwise results are keyword matches and `semantic.message` says
+why. `experimental_semanticIndexStatus()` reports indexed and total messages
+per project.
 
 ### Thread trees
 

@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { useProjectDefaultBranchStatuses } from "@/hooks/queries/project-git-queries";
+import { summarizeDefaultBranchFreshness } from "./ProjectGitSettingsSection";
 import { Link, useNavigate } from "react-router-dom";
 import { arrayMove } from "@dnd-kit/sortable";
 import type { Host } from "@pult/domain";
@@ -117,6 +119,7 @@ function machineLabel(summary: ProjectSummary): string {
 interface SortableProjectRowProps {
   project: ProjectWithThreadsResponse;
   summary: ProjectSummary;
+  freshness: { text: string; warning: boolean } | null;
   dragDisabled: boolean;
   onRename: () => void;
   onDelete: () => void;
@@ -125,6 +128,7 @@ interface SortableProjectRowProps {
 function SortableProjectRow({
   project,
   summary,
+  freshness,
   dragDisabled,
   onRename,
   onDelete,
@@ -194,6 +198,17 @@ function SortableProjectRow({
                 <span className="shrink-0">
                   {pluralize(project.threads.length, "thread")}
                 </span>
+                {freshness !== null ? (
+                  <span
+                    data-default-branch-freshness
+                    className={cn(
+                      "min-w-0 truncate",
+                      freshness.warning && "text-warning-text",
+                    )}
+                  >
+                    {freshness.text}
+                  </span>
+                ) : null}
               </div>
             </div>
           </div>
@@ -261,6 +276,16 @@ export function ProjectsSettingsSection() {
     [hosts],
   );
 
+  const freshnessQuery = useProjectDefaultBranchStatuses();
+  const freshnessByProjectId = useMemo(
+    () =>
+      new Map(
+        (freshnessQuery.data ?? []).map((status) => [status.projectId, status]),
+      ),
+    [freshnessQuery.data],
+  );
+  const [now] = useState(Date.now);
+
   const dragDisabled = reorderProject.isPending || projectIds.length < 2;
 
   const handleReorder = (activeId: string, overId: string): void => {
@@ -318,6 +343,10 @@ export function ProjectsSettingsSection() {
                 key={project.id}
                 project={project}
                 summary={summarizeMachines(project, hostById)}
+                freshness={summarizeDefaultBranchFreshness(
+                  freshnessByProjectId.get(project.id),
+                  now,
+                )}
                 dragDisabled={dragDisabled}
                 onRename={() => {
                   updateProject.reset();

@@ -467,3 +467,13 @@ export const copyProjectAttachmentsRequestSchema = z
 export type CopyProjectAttachmentsRequest = z.infer<
   typeof copyProjectAttachmentsRequestSchema
 >;
+
+export const pullProjectDefaultBranchRequestSchema = z
+  .object({
+    trigger: z.enum(["manual", "before_worktree"]).default("manual"),
+    hostId: z.string().min(1).nullable().default(null),
+  })
+  .strict();
+export type PullProjectDefaultBranchRequest = z.input<
+  typeof pullProjectDefaultBranchRequestSchema
+>;

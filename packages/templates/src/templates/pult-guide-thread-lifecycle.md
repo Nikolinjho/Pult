@@ -75,7 +75,7 @@ Lifecycle:
   or steered during a restart go out after the resume. A message you send
   directly, or Send now, still overtakes it.
 
-  pult thread archive [id]                   Archive a thread (and children/hidden forks)
+  pult thread archive [id...]                Archive threads (and children/hidden forks), one after another
     --self                                 Archive current thread
 
   Archiving an already-archived thread keeps its original archive time and

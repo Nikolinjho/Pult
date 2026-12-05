@@ -18,6 +18,7 @@ interface PrepareRuntimeShellEnvOptions {
   serverUrl: string;
   inheritedPath?: string;
   powershellExecutionPolicy?: string | null;
+  gitGuardDirectory?: string | null;
 }
 
 interface ResolveUserShellPathOptions {
@@ -408,6 +409,12 @@ export function prepareRuntimeShellEnv(
         ? undefined
         : String(options.hostDaemonPort),
   });
+  if (
+    options.gitGuardDirectory !== undefined &&
+    options.gitGuardDirectory !== null
+  ) {
+    shellEnv.PULT_GIT_GUARD_BIN = options.gitGuardDirectory;
+  }
   if (
     options.powershellExecutionPolicy !== undefined &&
     options.powershellExecutionPolicy !== null

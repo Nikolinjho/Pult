@@ -292,6 +292,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
           "PluginThreadActionChoice",
           "PluginThreadActionEntry",
           "experimental_useThreadActions",
+          "experimental_useThreadBulkActions",
           "experimental_useThreadActionRegistrations",
           "experimental_ThreadActionsMenu",
           "experimental_ThreadActionsContextMenu",

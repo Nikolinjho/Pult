@@ -96,6 +96,42 @@ removes that worktree. See [Worktrees, setup scripts, and teardown
 scripts](worktrees.md) for the lifecycle, environment, timeout, and failure
 contracts.
 
+## Default branch: commit guard and freshness
+
+Settings → Projects → a project → Default branch holds four per-project
+settings, stored by the server and shared by every client:
+
+- `defaultBranchCommits` (default `ask`), Commits to the default branch. When
+  an agent runs `git commit`, `git merge` or `git push` that targets the
+  project's default branch, `ask` shows a card in the thread (create a branch
+  and commit there, run it on the default branch anyway, or cancel),
+  `branch` always creates a branch first, and `allow` runs git untouched.
+- `branchNamePattern` (default `<type>/<slug>`), Branch name pattern. `<type>`
+  is the Conventional Commits type of the message (`chore` otherwise), `<slug>`
+  its description or the thread title. The pattern must contain `<slug>`.
+- `keepDefaultBranchFresh` (default `true`), Keep the default branch fresh.
+- `defaultBranchRefreshInterval` (default `15m`): `15m`, `1h` or
+  `before_worktree`. Pult also pulls right before it creates a worktree.
+
+The default branch is `origin/HEAD`, falling back to `main` or `master`. A pull
+fetches `origin` and fast-forwards only: a checkout whose default branch has
+unpushed commits, has diverged, or is checked out with uncommitted changes or an
+unfinished merge is left alone and shows a warning. When another branch is
+checked out, only the default-branch ref moves.
+
+The guard is a `git` wrapper the machine daemon writes to
+`<data dir>/git-guard/git` and puts first on `PATH` for agent shells
+(`PULT_GIT_GUARD_BIN`); macOS and Linux only. It hands commit, merge and push
+to the hidden `pult git-guard`, which asks the Git plugin's `commitGuard` RPC.
+When the server or the Git plugin is unavailable, git runs as requested.
+
+```bash
+pult project settings <project-id>
+pult project settings set <project-id> defaultBranchCommits branch
+pult project settings set <project-id> keepDefaultBranchFresh false
+pult project pull <project-id>
+```
+
 ## Precedence
 
 Configuration is resolved in this order:
@@ -542,9 +578,10 @@ Resume interrupted threads after a restart is available in Settings → General 
 
 ## AI services
 
-Thread titles (and the branch names built from them), commit messages, and
-voice transcripts come from AI services that plugins register. Each task
-(`thread-title`, `commit-message`, `voice`) is `automatic` (default), `off`,
+Thread titles (and the branch names built from them), commit messages,
+voice transcripts, and history search come from AI services that plugins
+register. Each task (`thread-title`, `commit-message`, `voice`,
+`history-search`) is `automatic` (default), `off`,
 or a service id; set it in Settings → AI services or with
 `pult settings ai-services set <task> <value> [--plugin <plugin-id>]` (see
 `pult guide customization`). Automatic tries a plugin with the id `pult-ai`
@@ -553,6 +590,22 @@ service supporting the task in lexicographic order of plugin id and service id;
 unavailable services and failed requests fall through. A picked service is used
 alone; if it fails, titles fall back to the start of the prompt and commits to
 `pult: automated commit`.
+
+### History search
+
+History search (⌘K → Search history, `pult thread search --semantic`) finds
+threads by meaning. It needs a service that embeds text (`embed` in the AI
+services plugin API); no built-in service does, so the palette shows a setup
+note and keyword matches until one is configured. The server indexes user and
+assistant messages, not tool output, in the background: it splits each message
+into chunks of about 900 characters, embeds 32 at a time, and stores the
+vectors in the database. A message is indexed about two seconds after it last
+changed; rewriting a message with the same text reuses its vectors. Choosing
+another service rebuilds the index and deletes the old vectors. A query scans
+the newest 10,000 chunks by cosine similarity, merges keyword matches, and
+returns one result per thread. Deleted and hidden threads never appear;
+archived threads appear unless `--no-archived` or the palette's thread filter
+leaves them out. Turn the task `off` to stop indexing.
 
 The removed `PULT_INFERENCE`, `PULT_INFERENCE_FALLBACK`, and `PULT_TRANSCRIPTION`
 keys are ignored with a warning in `~/.local/share/pult/config.json`, and `pult-app config set`
@@ -1508,6 +1561,9 @@ pult plugin config pult--git set showCommitButton true
 pult plugin config pult--github-pr-status set showPullRequest false
 ```
 
+The Git plugin also renders the default-branch commit guard card; see
+[Default branch: commit guard and freshness](#default-branch-commit-guard-and-freshness).
+
 Upgrading copies the former Settings → General switch's saved value into
 `showGitChanges` and `showPullRequest`. The Commit button starts off for
 everyone.
@@ -1532,8 +1588,10 @@ settings on Settings → MR dashboard and in `pult mr`, not in
   `--refresh 2|5|15` minutes (default 2), `--hidden-stages "<a, b>"`
   (pipeline stages folded away in the panel, `pult mr jobs` and watch
   messages; default `deploy, verify`) and `--collapse-older <days>` (merge
-  requests idle longer fold into Older; default 30, 0 turns it off). Running
-  pipelines refresh every 30 seconds.
+  requests idle longer fold into Older; default 30, 0 turns it off) and
+  `--confirm-stages "<a, b>"` (stages whose manual jobs ask for confirmation,
+  naming the environment and branch, before they run; default
+  `deploy, production, release`). Running pipelines refresh every 30 seconds.
 
 ### Ask User Question plugin
 

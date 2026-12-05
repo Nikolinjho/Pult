@@ -48,6 +48,7 @@ const EXPECTED_BACKEND_ROOT_TYPE_EXPORTS = [
   "MessageDispatchHookDecision",
   "PluginAgents",
   "PluginAiCompleteOptions",
+  "PluginAiEmbedOptions",
   "PluginAiServiceDeclaration",
   "PluginAiServiceStatus",
   "PluginAiServices",

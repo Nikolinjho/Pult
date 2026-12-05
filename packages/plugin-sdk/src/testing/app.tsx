@@ -2001,6 +2001,27 @@ const testPluginSdkApp = {
       options,
     );
   },
+  experimental_useThreadBulkActions(
+    threads: readonly PluginThreadActionTarget[],
+    options?: PluginThreadActionsOptions,
+  ): readonly PluginThreadActionEntry[] {
+    const env = useSlotEnv("experimental_useThreadBulkActions");
+    const [single] = threads;
+    const entries =
+      single === undefined
+        ? []
+        : threads.length === 1
+          ? env.threadActions(single, {
+              requestRename: options?.requestRename ?? noRenameEditor,
+            })
+          : env.threadBulkActions(threads);
+    const keys = options?.keys;
+    if (keys === undefined) return entries;
+    return keys.flatMap((key) => {
+      const entry = entries.find((candidate) => candidate.key === key);
+      return entry === undefined ? [] : [entry];
+    });
+  },
   experimental_useThreadRequests(): ExperimentalThreadRequests {
     const calls = useSlotEnv(
       "experimental_useThreadRequests",
@@ -2581,7 +2602,8 @@ export interface RenderSlotOptions<
   threadActions?: TestThreadActionsResolver;
   /**
    * What `experimental_ThreadActionsContextMenu` lists for an
-   * `experimental_bulkThreads`, in menu order. Omitted → an empty list.
+   * `experimental_bulkThreads`, and what `experimental_useThreadBulkActions`
+   * returns for two or more threads, in menu order. Omitted → an empty list.
    */
   threadBulkActions?: TestThreadBulkActionsResolver;
   /**

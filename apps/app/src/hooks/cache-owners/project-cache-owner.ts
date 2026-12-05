@@ -4,7 +4,15 @@ import type {
   ProjectWithThreadsResponse,
   SidebarBootstrapResponse,
 } from "@pult/server-contract";
+import type {
+  ProjectDefaultBranchStatus,
+  ProjectGitSettings,
+} from "@pult/domain";
 import {
+  projectDefaultBranchStatusesQueryKey,
+  projectDefaultBranchStatusQueryKey,
+  projectGitQueryKeyPrefix,
+  projectGitSettingsQueryKey,
   projectsQueryKey,
   sidebarNavigationQueryKey,
 } from "../queries/query-keys";
@@ -167,4 +175,32 @@ export function applyProjectDeleteResult({
         : currentNavigation,
   );
   invalidateProjectDeleteQueries({ queryClient });
+}
+
+export function applyProjectGitSettingsUpdate(args: {
+  projectId: string;
+  settings: ProjectGitSettings;
+  queryClient: QueryClient;
+}): void {
+  args.queryClient.setQueryData(
+    projectGitSettingsQueryKey(args.projectId),
+    args.settings,
+  );
+  void args.queryClient.invalidateQueries({
+    queryKey: projectGitQueryKeyPrefix(),
+  });
+}
+
+export function applyProjectDefaultBranchPull(args: {
+  projectId: string;
+  status: ProjectDefaultBranchStatus;
+  queryClient: QueryClient;
+}): void {
+  args.queryClient.setQueryData(
+    projectDefaultBranchStatusQueryKey(args.projectId),
+    args.status,
+  );
+  void args.queryClient.invalidateQueries({
+    queryKey: projectDefaultBranchStatusesQueryKey(),
+  });
 }

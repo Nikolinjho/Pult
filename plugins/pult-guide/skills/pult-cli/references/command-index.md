@@ -59,6 +59,9 @@ This index lists every command path that the core CLI registers, including alias
 - `pult project show`
 - `pult project update`
 - `pult project delete`
+- `pult project settings`
+- `pult project settings set`
+- `pult project pull`
 
 ## prompt-history
 
@@ -157,7 +160,10 @@ Use `--selected-model <model-id>` to discover its reasoning choices and include 
 - `pult thread section create`
 - `pult thread section rename`
 - `pult thread section delete`
+- `pult thread section move`
+- `pult thread folder`
 - `pult thread search`
+- `pult thread search-index`
 - `pult thread history`
 - `pult thread read`
 - `pult thread unread`

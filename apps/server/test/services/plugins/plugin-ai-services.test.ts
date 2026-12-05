@@ -152,7 +152,7 @@ describe("pult.experimental_aiServices.register (server)", () => {
       const entry = await harness.pluginService.installPath(rootDir);
       expect(entry.status).toBe("error");
       expect(entry.statusDetail).toContain(
-        'AI service "empty-ai" must declare complete, transcribe, or both',
+        'AI service "empty-ai" must declare complete, transcribe, or embed',
       );
       expect(
         harness.deps.aiServices.get({

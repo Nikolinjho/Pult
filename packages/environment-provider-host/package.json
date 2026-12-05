@@ -9,6 +9,11 @@
       "types": "./src/branch-options.ts",
       "default": "./src/branch-options.ts"
     },
+    "./default-branch-refresh": {
+      "source": "./src/default-branch-refresh.ts",
+      "types": "./src/default-branch-refresh.ts",
+      "default": "./src/default-branch-refresh.ts"
+    },
     "./git": {
       "source": "./src/git.ts",
       "types": "./src/git.ts",

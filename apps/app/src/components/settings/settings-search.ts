@@ -237,6 +237,16 @@ export const SETTINGS_SEARCH_INDEX: Record<
           "speech",
         ],
       },
+      {
+        title: "History search",
+        keywords: [
+          ...(aiServiceKeywords.get("History search") ?? []),
+          "semantic search",
+          "embeddings",
+          "search by meaning",
+          "index",
+        ],
+      },
     ],
   },
   appearance: {
@@ -513,6 +523,11 @@ export const BUNDLED_PLUGIN_SETTING_ROWS: Readonly<
       key: "collapseOlderThan",
       label: "Collapse merge requests older than",
       keywords: ["older", "stale", "days", "inactive", "archive"],
+    },
+    {
+      key: "confirmStages",
+      label: "Confirm runs in stages",
+      keywords: ["deploy", "production", "release", "manual job", "run"],
     },
   ],
 };

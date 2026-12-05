@@ -1180,6 +1180,7 @@ export interface NormalizedPluginAiService {
   readonly transcribe: NonNullable<
     PluginAiServiceDeclaration["transcribe"]
   > | null;
+  readonly embed: NonNullable<PluginAiServiceDeclaration["embed"]> | null;
   readonly status: NonNullable<PluginAiServiceDeclaration["status"]> | null;
 }
 
@@ -1239,13 +1240,21 @@ export function validatePluginAiServiceDeclaration(
     "transcribe",
     declaration.transcribe,
   );
+  const embed = optionalAiServiceFunction(id, "embed", declaration.embed);
   const status = optionalAiServiceFunction(id, "status", declaration.status);
-  if (complete === null && transcribe === null) {
+  if (complete === null && transcribe === null && embed === null) {
     throw new Error(
-      `AI service "${id}" must declare complete, transcribe, or both`,
+      `AI service "${id}" must declare complete, transcribe, or embed`,
     );
   }
-  return Object.freeze({ id, displayName, complete, transcribe, status });
+  return Object.freeze({
+    id,
+    displayName,
+    complete,
+    transcribe,
+    embed,
+    status,
+  });
 }
 
 /** The collision a plugin's second registration of one AI-service id raises. */

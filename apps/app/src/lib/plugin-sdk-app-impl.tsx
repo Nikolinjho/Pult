@@ -113,6 +113,7 @@ import {
 import { useThreadActions } from "@/components/thread/ThreadActionsProvider";
 import {
   useThreadActionEntries,
+  useThreadBulkActionEntries,
   useThreadActionRegistrationInfos,
 } from "./thread-actions/thread-action-registry";
 import { useCodeTheme } from "./plugin-code-theme";
@@ -233,6 +234,7 @@ export const pluginSdkAppImplementation = {
   experimental_useSidebarThreads: useSidebarThreads,
   experimental_useSidebarThreadActions: useSidebarThreadActions,
   experimental_useThreadActions: useThreadActionEntries,
+  experimental_useThreadBulkActions: useThreadBulkActionEntries,
   experimental_useArchiveEnvironmentThreads: useArchiveEnvironmentThreads,
   experimental_useThreadActionRegistrations: useThreadActionRegistrationInfos,
   experimental_ThreadActionsMenu: ThreadActionsMenu,

@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   DEFAULT_DISPLAY_SETTINGS,
   collapseOlderThanDaysSchema,
+  confirmStagesSchema,
   hiddenStagesSchema,
   displaySettingsSchema,
   openCommentsSchema,
@@ -107,6 +108,7 @@ export function parseConfig(raw: unknown): Config {
   const collapseOlderThanDays = collapseOlderThanDaysSchema.safeParse(
     display.collapseOlderThanDays,
   );
+  const confirmStages = confirmStagesSchema.safeParse(display.confirmStages);
   return {
     sources,
     applications,
@@ -127,6 +129,9 @@ export function parseConfig(raw: unknown): Config {
       collapseOlderThanDays: collapseOlderThanDays.success
         ? collapseOlderThanDays.data
         : DEFAULT_DISPLAY_SETTINGS.collapseOlderThanDays,
+      confirmStages: confirmStages.success
+        ? confirmStages.data
+        : DEFAULT_DISPLAY_SETTINGS.confirmStages,
     }),
   };
 }

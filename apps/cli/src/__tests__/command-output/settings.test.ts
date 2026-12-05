@@ -602,6 +602,7 @@ describe("pult settings commands", () => {
           serviceId: "helper",
         },
         voice: { mode: "off" },
+        "history-search": { mode: "off" },
       },
       services: [
         {
@@ -665,6 +666,7 @@ describe("pult settings commands", () => {
       expect(lines[0]).toBe("thread-title    Automatic (nothing ready)");
       expect(lines[1]).toBe("commit-message  OpenRouter");
       expect(lines[2]).toBe("voice           Off");
+      expect(lines[3]).toBe("history-search  Off");
       expect(lines).toContain(
         "  codex  Codex  plugin provider-codex  [thread-title, commit-message, voice]  Automatic #1  not ready: Run `codex login`",
       );
