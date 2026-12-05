@@ -38,6 +38,7 @@ import {
   inspectHostGitSource,
   listHostBranchOptions,
   listHostGitWorktrees,
+  refreshHostDefaultBranch,
 } from "./command-handlers/host-branches.js";
 import {
   installGlobalSkills,
@@ -648,6 +649,7 @@ const onlineRpcHandlers: OnlineRpcHandlerMap = {
     readGlobalSkillsStatus(command, {}),
   "host.inspect_git_checkout": inspectHostGitCheckout,
   "host.list_git_worktrees": listHostGitWorktrees,
+  "host.refresh_default_branch": refreshHostDefaultBranch,
   "host.inspect_git_source": inspectHostGitSource,
   "host.list_branch_options": listHostBranchOptions,
   "host.read_file": readHostFile,

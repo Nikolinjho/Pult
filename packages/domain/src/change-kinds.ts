@@ -41,6 +41,7 @@ export const PROJECT_CHANGE_KINDS = [
   "project-sources-changed",
   "threads-changed",
   "project-order-changed",
+  "project-git-changed",
 ] as const;
 export type ProjectChangeKind = (typeof PROJECT_CHANGE_KINDS)[number];
 

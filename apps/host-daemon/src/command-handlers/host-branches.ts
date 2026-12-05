@@ -12,6 +12,7 @@ import {
   refreshRemoteBranches,
 } from "pult-environment-provider-host/branch-options";
 import { listGitWorktrees } from "pult-environment-provider-host/git";
+import { refreshDefaultBranch } from "pult-environment-provider-host/default-branch-refresh";
 import {
   getWorkspaceGitOperation,
   hasUncommittedChanges,
@@ -56,6 +57,19 @@ export async function inspectHostGitCheckout(
     };
   }
   return { checkout: await readCheckoutRef(repo, gitProcessOptions) };
+}
+
+export async function refreshHostDefaultBranch(
+  command: CommandOf<"host.refresh_default_branch">,
+  options?: Pick<CommandDispatchOptions, "runtimeManager">,
+): Promise<HostDaemonOnlineRpcResult<"host.refresh_default_branch">> {
+  if (!path.isAbsolute(command.path)) {
+    throw new CommandDispatchError("invalid_path", "Path must be absolute");
+  }
+  return refreshDefaultBranch(
+    command.path,
+    userExecutableProcessOptions(options?.runtimeManager.getShellEnv() ?? {}),
+  );
 }
 
 export async function listHostGitWorktrees(

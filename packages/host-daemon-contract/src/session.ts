@@ -474,6 +474,7 @@ const hostDaemonOnlineRpcResponseSuccessSchema = z.discriminatedUnion(
     onlineRpcResponseSuccessSchemaFor("host.inspect_git_source"),
     onlineRpcResponseSuccessSchemaFor("host.inspect_git_checkout"),
     onlineRpcResponseSuccessSchemaFor("host.list_git_worktrees"),
+    onlineRpcResponseSuccessSchemaFor("host.refresh_default_branch"),
     onlineRpcResponseSuccessSchemaFor("host.read_file"),
     onlineRpcResponseSuccessSchemaFor("host.read_file_chunk"),
     onlineRpcResponseSuccessSchemaFor("host.write_file"),

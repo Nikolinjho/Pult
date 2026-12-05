@@ -34,6 +34,7 @@ import {
   gitBranchOptionsSchema,
   gitCheckoutRefSchema,
   gitSourceInspectionSchema,
+  defaultBranchRefreshOutcomeSchema,
 } from "@pult/domain";
 import { z } from "zod";
 import {
@@ -918,6 +919,20 @@ const hostInspectGitCheckoutCommandSchema = z
 
 const gitCheckoutInspectionSchema = z.object({
   checkout: gitCheckoutRefSchema,
+});
+
+const hostRefreshDefaultBranchCommandSchema = z
+  .object({
+    type: z.literal("host.refresh_default_branch"),
+    path: z.string().min(1),
+  })
+  .strict();
+
+const defaultBranchRefreshResultSchema = z.object({
+  defaultBranch: z.string().min(1).nullable(),
+  outcome: defaultBranchRefreshOutcomeSchema,
+  newCommits: z.number().int().nonnegative(),
+  message: z.string().nullable(),
 });
 
 const hostListGitWorktreesCommandSchema = z
@@ -1840,6 +1855,15 @@ export const hostDaemonCommandRegistry = {
     resultSchema: gitCheckoutInspectionSchema,
     transport: "onlineRpc",
     retryable: true,
+    flushEventsBeforeResult: false,
+    envLane: null,
+  }),
+  "host.refresh_default_branch": defineHostDaemonCommandDescriptor({
+    type: "host.refresh_default_branch",
+    schema: hostRefreshDefaultBranchCommandSchema,
+    resultSchema: defaultBranchRefreshResultSchema,
+    transport: "onlineRpc",
+    retryable: false,
     flushEventsBeforeResult: false,
     envLane: null,
   }),

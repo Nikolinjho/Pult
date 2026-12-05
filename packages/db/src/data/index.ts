@@ -26,6 +26,7 @@ export * from "./plugins.js";
 export * from "./project-attachment-backfill.js";
 export * from "./project-attachments.js";
 export * from "./project-execution-defaults.js";
+export * from "./project-git-settings.js";
 export * from "./project-sources.js";
 export * from "./projects.js";
 export * from "./prompt-history.js";

@@ -302,6 +302,12 @@ const ONLINE_RPC_RESPONSE_RESULT_FIXTURES: OnlineRpcResponseResultFixtures = {
       { path: "/work/storefront-worktrees/detached", branchName: null },
     ],
   },
+  "host.refresh_default_branch": {
+    defaultBranch: "main",
+    outcome: "updated",
+    newCommits: 2,
+    message: null,
+  },
   "host.inspect_git_checkout": {
     checkout: {
       kind: "branch",

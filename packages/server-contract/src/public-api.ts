@@ -75,6 +75,10 @@ import {
   appThemeSelectionSchema,
   createCustomThemeRequestSchema,
   experimentUpdatesSchema,
+  projectGitSettingsUpdateSchema,
+  type ProjectDefaultBranchStatus,
+  type ProjectGitSettings,
+  type ProjectGitSettingsUpdate,
 } from "@pult/domain";
 import type { ProviderUsageResponse } from "@pult/host-daemon-contract";
 import {
@@ -169,6 +173,7 @@ import {
   type ProjectBranchesResponse,
   type ProjectCommandsQuery,
   type ProjectDefaultExecutionOptionsQuery,
+  type PullProjectDefaultBranchRequest,
   type ProjectFilesQuery,
   type ProjectListQuery,
   type ProjectPathsQuery,
@@ -350,6 +355,7 @@ import {
   projectBranchesQuerySchema,
   projectCommandsQuerySchema,
   projectDefaultExecutionOptionsQuerySchema,
+  pullProjectDefaultBranchRequestSchema,
   projectFilesQuerySchema,
   projectListQuerySchema,
   projectPathsQuerySchema,
@@ -550,6 +556,40 @@ export const publicApiRoutes = {
         projectDefaultExecutionOptionsQuerySchema,
       ),
       response: jsonResponse<ProjectExecutionDefaults | null>(),
+    }),
+    gitSettings: defineRoute({
+      path: "/projects/:id/git-settings",
+      method: "get",
+      request: noRequest<PathProjectId>(),
+      response: jsonResponse<ProjectGitSettings>(),
+    }),
+    updateGitSettings: defineRoute({
+      path: "/projects/:id/git-settings",
+      method: "patch",
+      request: jsonRequest<PathProjectId, ProjectGitSettingsUpdate>(
+        projectGitSettingsUpdateSchema,
+      ),
+      response: jsonResponse<ProjectGitSettings>(),
+    }),
+    defaultBranchStatus: defineRoute({
+      path: "/projects/:id/default-branch",
+      method: "get",
+      request: noRequest<PathProjectId>(),
+      response: jsonResponse<ProjectDefaultBranchStatus>(),
+    }),
+    defaultBranchStatuses: defineRoute({
+      path: "/project-default-branches",
+      method: "get",
+      request: noRequest(),
+      response: jsonResponse<ProjectDefaultBranchStatus[]>(),
+    }),
+    pullDefaultBranch: defineRoute({
+      path: "/projects/:id/default-branch/pull",
+      method: "post",
+      request: jsonRequest<PathProjectId, PullProjectDefaultBranchRequest>(
+        pullProjectDefaultBranchRequestSchema,
+      ),
+      response: jsonResponse<ProjectDefaultBranchStatus>(),
     }),
     promptHistory: defineRoute({
       path: "/projects/:id/prompt-history",

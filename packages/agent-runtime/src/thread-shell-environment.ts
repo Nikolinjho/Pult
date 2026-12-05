@@ -1,3 +1,4 @@
+import { delimiter } from "node:path";
 import type {
   AgentRuntimeContributedEnvEntry,
   AgentRuntimeShellEnvironment,
@@ -19,6 +20,7 @@ export function buildThreadShellEnvironment(
 ): Record<string, string> {
   return {
     ...(args.baseShellEnv ?? {}),
+    ...gitGuardPath(args.baseShellEnv),
     ...(args.projectId ? { PULT_PROJECT_ID: args.projectId } : {}),
     ...(args.threadStoragePath
       ? { PULT_THREAD_STORAGE: args.threadStoragePath }
@@ -26,6 +28,17 @@ export function buildThreadShellEnvironment(
     PULT_THREAD_ID: args.threadId,
     PULT_ENVIRONMENT_ID: args.environmentId,
   };
+}
+
+export const GIT_GUARD_BIN_ENV = "PULT_GIT_GUARD_BIN";
+
+function gitGuardPath(
+  baseShellEnv: AgentRuntimeShellEnvironment | undefined,
+): { PATH?: string } {
+  const guardDirectory = baseShellEnv?.[GIT_GUARD_BIN_ENV];
+  const path = baseShellEnv?.PATH;
+  if (!guardDirectory || path === undefined) return {};
+  return { PATH: `${guardDirectory}${delimiter}${path}` };
 }
 
 function resolveContributedEnvValue(
