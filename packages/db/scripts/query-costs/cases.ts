@@ -10,6 +10,7 @@ import {
 } from "./plugin-databases-cases.js";
 import { QUEUED_THREAD_MESSAGES_COST_CASES } from "./queued-thread-messages-cases.js";
 import { SETTINGS_MAINTENANCE_COST_GROUP } from "./settings-maintenance-cases.js";
+import { THREAD_SEMANTIC_INDEX_COST_GROUP } from "./thread-semantic-index-cases.js";
 import { THREADS_COST_GROUP } from "./threads-cases.js";
 
 const ALL_GROUPS: readonly RegisteredCostGroup[] = [
@@ -24,6 +25,7 @@ const ALL_GROUPS: readonly RegisteredCostGroup[] = [
     cases: QUEUED_THREAD_MESSAGES_COST_CASES,
   }),
   THREADS_COST_GROUP,
+  THREAD_SEMANTIC_INDEX_COST_GROUP,
   HOSTS_ENVIRONMENTS_COST_GROUP,
   PLUGINS_COST_GROUP,
   ACCOUNT_POOL_COST_GROUP,

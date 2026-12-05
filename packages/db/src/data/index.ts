@@ -44,5 +44,6 @@ export * from "./thread-purges.js";
 export * from "./thread-run-state.js";
 export * from "./thread-sections.js";
 export * from "./thread-tabs.js";
+export * from "./thread-semantic-index.js";
 export * from "./threads.js";
 export * from "./ui-preferences.js";
