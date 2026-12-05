@@ -3,7 +3,12 @@ import type { Application, Source } from "../contract";
 import { parseMergeRequestRef, resolveMergeRequestRef } from "./refs";
 
 const sources: Source[] = [
-  { id: "src_a", kind: "gitlab", host: "https://gitlab.example.com", auth: { mode: "token" } },
+  {
+    id: "src_a",
+    kind: "gitlab",
+    host: "https://gitlab.example.com",
+    auth: { mode: "token" },
+  },
 ];
 const applications: Application[] = [
   {
@@ -27,8 +32,14 @@ describe("ссылки на merge request", () => {
       iid: 12,
     });
     expect(
-      parseMergeRequestRef("https://gitlab.example.com/shop/storefront/-/merge_requests/12#note_4"),
-    ).toEqual({ kind: "url", url: "https://gitlab.example.com/shop/storefront", iid: 12 });
+      parseMergeRequestRef(
+        "https://gitlab.example.com/shop/storefront/-/merge_requests/12#note_4",
+      ),
+    ).toEqual({
+      kind: "url",
+      url: "https://gitlab.example.com/shop/storefront",
+      iid: 12,
+    });
     expect(parseMergeRequestRef("!0")).toBeNull();
   });
 
@@ -36,19 +47,31 @@ describe("ссылки на merge request", () => {
     const context = { sources, applications };
     const none = { app: undefined, source: undefined };
     expect(
-      resolveMergeRequestRef("https://gitlab.example.com/shop/storefront/-/merge_requests/12", none, context),
+      resolveMergeRequestRef(
+        "https://gitlab.example.com/shop/storefront/-/merge_requests/12",
+        none,
+        context,
+      ),
     ).toEqual({ ok: true, key: "src_a:shop/storefront!12" });
     expect(resolveMergeRequestRef("backend/api!3", none, context)).toEqual({
       ok: true,
       key: "src_a:backend/api!3",
     });
     expect(
-      resolveMergeRequestRef("!12", { app: "storefront", source: undefined }, context),
+      resolveMergeRequestRef(
+        "!12",
+        { app: "storefront", source: undefined },
+        context,
+      ),
     ).toEqual({ ok: true, key: "src_a:shop/storefront!12" });
   });
 
   it("объясняет, чего не хватает для номера без приложения", () => {
-    const result = resolveMergeRequestRef("!12", { app: undefined, source: undefined }, { sources, applications });
+    const result = resolveMergeRequestRef(
+      "!12",
+      { app: undefined, source: undefined },
+      { sources, applications },
+    );
     expect(result).toMatchObject({ ok: false });
     expect(result.ok ? "" : result.message).toContain("--app");
   });

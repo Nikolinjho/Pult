@@ -106,7 +106,9 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
       },
       async getEnvironment(environmentId) {
         try {
-          const environment = await pult.sdk.environments.get({ environmentId });
+          const environment = await pult.sdk.environments.get({
+            environmentId,
+          });
           return {
             projectId: environment.projectId,
             branchName: environment.branchName,

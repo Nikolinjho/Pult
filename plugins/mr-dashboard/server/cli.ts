@@ -23,7 +23,7 @@ export const CLI_LIST_MAX_ROWS = 200;
 
 const JSON_OPTION = {
   type: "boolean",
-  description: "Print machine-readable JSON: {\"ok\":true,…} on success",
+  description: 'Print machine-readable JSON: {"ok":true,…} on success',
 } as const;
 
 const REF_POSITIONAL = {
@@ -40,7 +40,8 @@ const APP_OPTION = {
 
 const SOURCE_OPTION = {
   type: "string",
-  description: "Source id or host when group/project!<iid> could match several sources",
+  description:
+    "Source id or host when group/project!<iid> could match several sources",
 } as const;
 
 function ok(stdout: string): PluginCliResult {
@@ -73,7 +74,8 @@ function describeRow(
   const app =
     mergeRequest.applicationId === null
       ? mergeRequest.projectPath
-      : (applications.get(mergeRequest.applicationId)?.name ?? mergeRequest.projectPath);
+      : (applications.get(mergeRequest.applicationId)?.name ??
+        mergeRequest.projectPath);
   const flags = [
     mergeRequest.state,
     pipelineLabel(mergeRequest),
@@ -105,7 +107,9 @@ function describeDetail(detail: MergeRequestDetail): string {
         ? "general"
         : `${discussion.position.path}:${discussion.position.line}`;
     const body = discussion.body.replace(/\s+/g, " ").slice(0, 200);
-    lines.push(`  - [${discussion.id}] ${discussion.author.username} on ${where}: ${body}`);
+    lines.push(
+      `  - [${discussion.id}] ${discussion.author.username} on ${where}: ${body}`,
+    );
   }
   return lines.join("\n");
 }
@@ -139,7 +143,9 @@ function onOff(value: string | undefined, current: boolean): boolean {
   return value === "on";
 }
 
-export function createMrCli(service: MrDashboardService): PluginCliRegistration {
+export function createMrCli(
+  service: MrDashboardService,
+): PluginCliRegistration {
   async function resolveKey(
     raw: string,
     options: { app: string | undefined; source: string | undefined },
@@ -179,12 +185,16 @@ export function createMrCli(service: MrDashboardService): PluginCliRegistration 
         summary: "List cached merge requests",
         description: `Prints at most ${CLI_LIST_MAX_ROWS} rows, most recently updated first.`,
         options: {
-          app: { type: "string", description: "Only this application (id, name or project path)" },
+          app: {
+            type: "string",
+            description: "Only this application (id, name or project path)",
+          },
           rel: {
             type: "enum",
             values: relationFilterSchema.options,
             default: "all",
-            description: "all, mine (authored), review (review requested) or assigned",
+            description:
+              "all, mine (authored), review (review requested) or assigned",
           },
           json: JSON_OPTION,
         },
@@ -210,21 +220,33 @@ export function createMrCli(service: MrDashboardService): PluginCliRegistration 
                 sourceErrors: dashboard.sourceErrors,
               });
             if (!dashboard.hasSources)
-              return ok("No source is configured. Add one in Settings → MR dashboard or with `pult mr source add`.");
-            const apps = new Map(dashboard.applications.map((app) => [app.id, app]));
+              return ok(
+                "No source is configured. Add one in Settings → MR dashboard or with `pult mr source add`.",
+              );
+            const apps = new Map(
+              dashboard.applications.map((app) => [app.id, app]),
+            );
             const errors = dashboard.sourceErrors.map(
               (entry) => `! ${entry.host}: ${entry.error.message}`,
             );
             if (rows.length === 0)
-              return ok([...errors, "No merge requests. Run `pult mr sync` to refresh."].join("\n"));
+              return ok(
+                [
+                  ...errors,
+                  "No merge requests. Run `pult mr sync` to refresh.",
+                ].join("\n"),
+              );
             return ok(
-              [...errors, ...rows.map((row) => describeRow(row, apps))].join("\n"),
+              [...errors, ...rows.map((row) => describeRow(row, apps))].join(
+                "\n",
+              ),
             );
           });
         },
       }),
       show: cliCommand({
-        summary: "Show a merge request with approvals and unresolved discussions",
+        summary:
+          "Show a merge request with approvals and unresolved discussions",
         positionals: [REF_POSITIONAL],
         options: { app: APP_OPTION, source: SOURCE_OPTION, json: JSON_OPTION },
         async run(input) {
@@ -246,7 +268,10 @@ export function createMrCli(service: MrDashboardService): PluginCliRegistration 
             const key = await resolveKey(input.positionals.ref, input.options);
             const detail = await service.mergeRequestDetail(key);
             if (input.options.json)
-              return json({ pipeline: detail.mergeRequest.pipeline, jobs: detail.jobs });
+              return json({
+                pipeline: detail.mergeRequest.pipeline,
+                jobs: detail.jobs,
+              });
             if (detail.jobs.length === 0) return ok("No pipeline jobs.");
             return ok(detail.jobs.map(describeJob).join("\n"));
           });
@@ -257,7 +282,11 @@ export function createMrCli(service: MrDashboardService): PluginCliRegistration 
         description: "Prints at most the last 64 KB of the log.",
         positionals: [
           REF_POSITIONAL,
-          { name: "job", description: "Job id or job name from `pult mr jobs`", required: true },
+          {
+            name: "job",
+            description: "Job id or job name from `pult mr jobs`",
+            required: true,
+          },
         ],
         options: { app: APP_OPTION, source: SOURCE_OPTION, json: JSON_OPTION },
         async run(input) {
@@ -267,12 +296,17 @@ export function createMrCli(service: MrDashboardService): PluginCliRegistration 
             let jobId = /^\d+$/.test(jobArgument) ? Number(jobArgument) : null;
             if (jobId === null) {
               const detail = await service.mergeRequestDetail(key);
-              const matches = detail.jobs.filter((job) => job.name === jobArgument);
+              const matches = detail.jobs.filter(
+                (job) => job.name === jobArgument,
+              );
               const job = matches.at(-1);
               if (job === undefined)
-                throw new PluginCliError(`No job named "${jobArgument}" in the head pipeline.`, {
-                  code: "mr_unknown_job",
-                });
+                throw new PluginCliError(
+                  `No job named "${jobArgument}" in the head pipeline.`,
+                  {
+                    code: "mr_unknown_job",
+                  },
+                );
               jobId = job.id;
             }
             const trace = await service.jobTrace(key, jobId);
@@ -289,7 +323,10 @@ export function createMrCli(service: MrDashboardService): PluginCliRegistration 
         options: {
           app: APP_OPTION,
           source: SOURCE_OPTION,
-          thread: { type: "string", description: "Thread that receives the updates (default: none yet)" },
+          thread: {
+            type: "string",
+            description: "Thread that receives the updates (default: none yet)",
+          },
           json: JSON_OPTION,
         },
         async run(input) {
@@ -302,7 +339,9 @@ export function createMrCli(service: MrDashboardService): PluginCliRegistration 
             });
             return input.options.json
               ? json({ key, watch: state })
-              : ok(`Watching ${key}${state.threadId === null ? "" : ` for thread ${state.threadId}`}.`);
+              : ok(
+                  `Watching ${key}${state.threadId === null ? "" : ` for thread ${state.threadId}`}.`,
+                );
           });
         },
       }),
@@ -313,8 +352,14 @@ export function createMrCli(service: MrDashboardService): PluginCliRegistration 
         async run(input) {
           return guarded(async () => {
             const key = await resolveKey(input.positionals.ref, input.options);
-            const state = await service.setWatch({ key, watching: false, threadId: null });
-            return input.options.json ? json({ key, watch: state }) : ok(`Stopped watching ${key}.`);
+            const state = await service.setWatch({
+              key,
+              watching: false,
+              threadId: null,
+            });
+            return input.options.json
+              ? json({ key, watch: state })
+              : ok(`Stopped watching ${key}.`);
           });
         },
       }),
@@ -328,7 +373,9 @@ export function createMrCli(service: MrDashboardService): PluginCliRegistration 
             return ok(
               [
                 `Synced ${result.mergeRequests} merge request(s) from ${result.sources} source(s).`,
-                ...result.errors.map((entry) => `! ${entry.host}: ${entry.error.message}`),
+                ...result.errors.map(
+                  (entry) => `! ${entry.host}: ${entry.error.message}`,
+                ),
               ].join("\n"),
             );
           });
@@ -342,7 +389,9 @@ export function createMrCli(service: MrDashboardService): PluginCliRegistration 
             const view = await service.settingsView();
             if (input.options.json) return json({ sources: view.sources });
             if (view.sources.length === 0)
-              return ok("No source is configured. Run `pult mr source add <host>`.");
+              return ok(
+                "No source is configured. Run `pult mr source add <host>`.",
+              );
             return ok(view.sources.map(describeSource).join("\n"));
           });
         },
@@ -351,14 +400,33 @@ export function createMrCli(service: MrDashboardService): PluginCliRegistration 
         summary: "Add a GitLab source",
         description:
           "Pass the token on stdin with --token-stdin, or name a macOS Keychain item with --keychain-service. Tokens never belong in arguments.",
-        positionals: [{ name: "host", description: "Address, such as https://gitlab.example.com", required: true }],
+        positionals: [
+          {
+            name: "host",
+            description: "Address, such as https://gitlab.example.com",
+            required: true,
+          },
+        ],
         options: {
-          token: { type: "string", hidden: true, stdin: true, description: "Personal access token (use --token-stdin)" },
-          "keychain-service": { type: "string", description: "Keychain generic-password service name" },
-          "keychain-account": { type: "string", description: "Keychain account name (optional)" },
+          token: {
+            type: "string",
+            hidden: true,
+            stdin: true,
+            description: "Personal access token (use --token-stdin)",
+          },
+          "keychain-service": {
+            type: "string",
+            description: "Keychain generic-password service name",
+          },
+          "keychain-account": {
+            type: "string",
+            description: "Keychain account name (optional)",
+          },
           json: JSON_OPTION,
         },
-        constraints: [{ kind: "exactly-one", options: ["token", "keychain-service"] }],
+        constraints: [
+          { kind: "exactly-one", options: ["token", "keychain-service"] },
+        ],
         async run(input) {
           return guarded(async () => {
             const service_ = input.options["keychain-service"];
@@ -376,24 +444,43 @@ export function createMrCli(service: MrDashboardService): PluginCliRegistration 
                     },
               token: input.options.token ?? null,
             });
-            return input.options.json ? json({ source }) : ok(describeSource(source));
+            return input.options.json
+              ? json({ source })
+              : ok(describeSource(source));
           });
         },
       }),
       "source check": cliCommand({
         summary: "Check a source's connection now",
-        positionals: [{ name: "source-id", description: "Source id from `pult mr sources`", required: true }],
+        positionals: [
+          {
+            name: "source-id",
+            description: "Source id from `pult mr sources`",
+            required: true,
+          },
+        ],
         options: { json: JSON_OPTION },
         async run(input) {
           return guarded(async () => {
-            const source = await service.checkSource(input.positionals["source-id"]);
-            return input.options.json ? json({ source }) : ok(describeSource(source));
+            const source = await service.checkSource(
+              input.positionals["source-id"],
+            );
+            return input.options.json
+              ? json({ source })
+              : ok(describeSource(source));
           });
         },
       }),
       "source remove": cliCommand({
-        summary: "Remove a source, its stored token and its cached merge requests",
-        positionals: [{ name: "source-id", description: "Source id from `pult mr sources`", required: true }],
+        summary:
+          "Remove a source, its stored token and its cached merge requests",
+        positionals: [
+          {
+            name: "source-id",
+            description: "Source id from `pult mr sources`",
+            required: true,
+          },
+        ],
         options: { json: JSON_OPTION },
         async run(input) {
           return guarded(async () => {
@@ -410,16 +497,27 @@ export function createMrCli(service: MrDashboardService): PluginCliRegistration 
             const applications = await service.applications();
             if (input.options.json) return json({ applications });
             if (applications.length === 0)
-              return ok("No applications. Add a source, or add a project path with `pult mr app add`.");
+              return ok(
+                "No applications. Add a source, or add a project path with `pult mr app add`.",
+              );
             return ok(applications.map(describeApplication).join("\n"));
           });
         },
       }),
       "app add": cliCommand({
         summary: "Add a project path as an extra application",
-        positionals: [{ name: "project-path", description: "Project path such as group/sub/project", required: true }],
+        positionals: [
+          {
+            name: "project-path",
+            description: "Project path such as group/sub/project",
+            required: true,
+          },
+        ],
         options: {
-          source: { type: "string", description: "Source id; defaults to the only source" },
+          source: {
+            type: "string",
+            description: "Source id; defaults to the only source",
+          },
           json: JSON_OPTION,
         },
         async run(input) {
@@ -439,47 +537,83 @@ export function createMrCli(service: MrDashboardService): PluginCliRegistration 
               sourceId,
               projectPath: input.positionals["project-path"],
             });
-            return input.options.json ? json({ application }) : ok(describeApplication(application));
+            return input.options.json
+              ? json({ application })
+              : ok(describeApplication(application));
           });
         },
       }),
       "app remove": cliCommand({
         summary: "Remove an extra application",
-        positionals: [{ name: "application", description: "Application id, name or project path", required: true }],
+        positionals: [
+          {
+            name: "application",
+            description: "Application id, name or project path",
+            required: true,
+          },
+        ],
         options: { json: JSON_OPTION },
         async run(input) {
           return guarded(async () => {
             const app = await resolveApplication(input.positionals.application);
             await service.removeApplicationPath(app.id);
-            return input.options.json ? json({}) : ok(`Removed ${app.projectPath}.`);
+            return input.options.json
+              ? json({})
+              : ok(`Removed ${app.projectPath}.`);
           });
         },
       }),
       "app set": cliCommand({
-        summary: "Show or hide an application, or watch its new merge requests by default",
-        positionals: [{ name: "application", description: "Application id, name or project path", required: true }],
+        summary:
+          "Show or hide an application, or watch its new merge requests by default",
+        positionals: [
+          {
+            name: "application",
+            description: "Application id, name or project path",
+            required: true,
+          },
+        ],
         options: {
-          show: { type: "enum", values: ["on", "off"], description: "Show in dashboard" },
-          "watch-default": { type: "enum", values: ["on", "off"], description: "Watch new merge requests by default" },
+          show: {
+            type: "enum",
+            values: ["on", "off"],
+            description: "Show in dashboard",
+          },
+          "watch-default": {
+            type: "enum",
+            values: ["on", "off"],
+            description: "Watch new merge requests by default",
+          },
           json: JSON_OPTION,
         },
-        constraints: [{ kind: "at-least-one", options: ["show", "watch-default"] }],
+        constraints: [
+          { kind: "at-least-one", options: ["show", "watch-default"] },
+        ],
         async run(input) {
           return guarded(async () => {
             const app = await resolveApplication(input.positionals.application);
             const application = await service.setApplication({
               applicationId: app.id,
               showInDashboard: onOff(input.options.show, app.showInDashboard),
-              watchByDefault: onOff(input.options["watch-default"], app.watchByDefault),
+              watchByDefault: onOff(
+                input.options["watch-default"],
+                app.watchByDefault,
+              ),
             });
-            return input.options.json ? json({ application }) : ok(describeApplication(application));
+            return input.options.json
+              ? json({ application })
+              : ok(describeApplication(application));
           });
         },
       }),
       display: cliCommand({
         summary: "Show or change display settings",
         options: {
-          "thread-rows": { type: "enum", values: ["on", "off"], description: "Merge request badge on thread rows" },
+          "thread-rows": {
+            type: "enum",
+            values: ["on", "off"],
+            description: "Merge request badge on thread rows",
+          },
           "open-comments": {
             type: "enum",
             values: ["pult-diff", "source-site"],
@@ -501,7 +635,10 @@ export function createMrCli(service: MrDashboardService): PluginCliRegistration 
               input.options.refresh !== undefined;
             const display = changed
               ? await service.setDisplay({
-                  showOnThreadRows: onOff(input.options["thread-rows"], current.showOnThreadRows),
+                  showOnThreadRows: onOff(
+                    input.options["thread-rows"],
+                    current.showOnThreadRows,
+                  ),
                   openComments:
                     input.options["open-comments"] === "source-site"
                       ? "source-site"

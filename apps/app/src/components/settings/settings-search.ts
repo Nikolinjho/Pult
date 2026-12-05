@@ -483,7 +483,10 @@ export const SETTINGS_SEARCH_INDEX: Record<
 };
 
 export const BUNDLED_PLUGIN_SETTING_ROWS: Readonly<
-  Record<string, readonly { key: string; label: string; keywords: readonly string[] }[]>
+  Record<
+    string,
+    readonly { key: string; label: string; keywords: readonly string[] }[]
+  >
 > = {
   "pult--mr-dashboard": [
     {

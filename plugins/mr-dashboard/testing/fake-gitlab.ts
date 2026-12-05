@@ -1,4 +1,8 @@
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import {
+  createServer,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
 import type { AddressInfo } from "node:net";
 
 export interface FakeUser {
@@ -103,15 +107,23 @@ function send(
   body: unknown,
   headers: Record<string, string> = {},
 ): void {
-  response.writeHead(status, { "content-type": "application/json", ...headers });
+  response.writeHead(status, {
+    "content-type": "application/json",
+    ...headers,
+  });
   response.end(JSON.stringify(body));
 }
 
-async function readBody(request: IncomingMessage): Promise<Record<string, unknown>> {
+async function readBody(
+  request: IncomingMessage,
+): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(chunk as Buffer);
   if (chunks.length === 0) return {};
-  return JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<string, unknown>;
+  return JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<
+    string,
+    unknown
+  >;
 }
 
 export async function startFakeGitlab(
@@ -163,7 +175,9 @@ export async function startFakeGitlab(
     const page = Number(query.get("page") ?? "1");
     const slice = items.slice((page - 1) * perPage, page * perPage);
     const hasNext = page * perPage < items.length;
-    send(response, 200, slice, { "x-next-page": hasNext ? String(page + 1) : "" });
+    send(response, 200, slice, {
+      "x-next-page": hasNext ? String(page + 1) : "",
+    });
   }
 
   function findMergeRequest(projectPath: string, iid: number) {
@@ -172,12 +186,18 @@ export async function startFakeGitlab(
     );
   }
 
-  function allJobs(): { pipelineId: number; job: FakeJob; mr: FakeMergeRequest | undefined }[] {
+  function allJobs(): {
+    pipelineId: number;
+    job: FakeJob;
+    mr: FakeMergeRequest | undefined;
+  }[] {
     return Object.entries(state.jobs).flatMap(([pipelineId, jobs]) =>
       jobs.map((job) => ({
         pipelineId: Number(pipelineId),
         job,
-        mr: state.mergeRequests.find((mr) => mr.pipeline?.id === Number(pipelineId)),
+        mr: state.mergeRequests.find(
+          (mr) => mr.pipeline?.id === Number(pipelineId),
+        ),
       })),
     );
   }
@@ -205,7 +225,8 @@ export async function startFakeGitlab(
       });
       if (state.delayMs > 0)
         await new Promise((resolve) => setTimeout(resolve, state.delayMs));
-      const token = state.tokens[String(request.headers["private-token"] ?? "")];
+      const token =
+        state.tokens[String(request.headers["private-token"] ?? "")];
       if (token === undefined) {
         send(response, 401, { message: "401 Unauthorized" });
         return;
@@ -223,7 +244,11 @@ export async function startFakeGitlab(
       }
       const path = url.pathname.replace(/^\/api\/v4/, "");
       if (path === "/user") {
-        send(response, 200, { id: viewer.id, username: viewer.username, name: viewer.name });
+        send(response, 200, {
+          id: viewer.id,
+          username: viewer.username,
+          name: viewer.name,
+        });
         return;
       }
       if (path === "/merge_requests") {
@@ -232,15 +257,23 @@ export async function startFakeGitlab(
         const reviewer = query.get("reviewer_id");
         const updatedAfter = query.get("updated_after");
         const items = state.mergeRequests
-          .filter((mr) => (stateFilter === null ? true : mr.state === stateFilter))
           .filter((mr) =>
-            updatedAfter === null ? true : Date.parse(mr.updatedAt) >= Date.parse(updatedAfter),
+            stateFilter === null ? true : mr.state === stateFilter,
+          )
+          .filter((mr) =>
+            updatedAfter === null
+              ? true
+              : Date.parse(mr.updatedAt) >= Date.parse(updatedAfter),
           )
           .filter((mr) => {
             if (scope === "created_by_me") return mr.author === viewer.username;
-            if (scope === "assigned_to_me") return mr.assignees.includes(viewer.username);
+            if (scope === "assigned_to_me")
+              return mr.assignees.includes(viewer.username);
             if (reviewer !== null)
-              return String(viewer.id) === reviewer && mr.reviewers.includes(viewer.username);
+              return (
+                String(viewer.id) === reviewer &&
+                mr.reviewers.includes(viewer.username)
+              );
             return true;
           })
           .map(listShape);
@@ -279,13 +312,17 @@ export async function startFakeGitlab(
         if (tail === "/approvals") {
           send(response, 200, {
             approvals_required: mr.approvalsRequired,
-            approvals_left: Math.max(0, mr.approvalsRequired - mr.approvedBy.length),
+            approvals_left: Math.max(
+              0,
+              mr.approvalsRequired - mr.approvedBy.length,
+            ),
             approved_by: mr.approvedBy.map((name) => ({ user: user(name) })),
           });
           return;
         }
         if (tail === "/approve" && request.method === "POST") {
-          if (!mr.approvedBy.includes(viewer.username)) mr.approvedBy.push(viewer.username);
+          if (!mr.approvedBy.includes(viewer.username))
+            mr.approvedBy.push(viewer.username);
           send(response, 201, { id: 1 });
           return;
         }
@@ -305,7 +342,10 @@ export async function startFakeGitlab(
                 position:
                   note.position === undefined || note.position === null
                     ? null
-                    : { new_path: note.position.path, new_line: note.position.line },
+                    : {
+                        new_path: note.position.path,
+                        new_line: note.position.line,
+                      },
               })),
             })),
             query,
@@ -349,14 +389,18 @@ export async function startFakeGitlab(
       if (jobsMatch !== null) {
         paginate(
           response,
-          (state.jobs[Number(jobsMatch[1])] ?? []).map((job) => jobShape(job, projectPath)),
+          (state.jobs[Number(jobsMatch[1])] ?? []).map((job) =>
+            jobShape(job, projectPath),
+          ),
           query,
         );
         return;
       }
       const jobMatch = rest.match(/^\/jobs\/(\d+)(\/trace|\/retry)?$/);
       if (jobMatch !== null) {
-        const found = allJobs().find((entry) => entry.job.id === Number(jobMatch[1]));
+        const found = allJobs().find(
+          (entry) => entry.job.id === Number(jobMatch[1]),
+        );
         if (found === undefined) {
           send(response, 404, { message: "404 Not found" });
           return;
@@ -367,7 +411,12 @@ export async function startFakeGitlab(
           return;
         }
         if (jobMatch[2] === "/retry") {
-          const retried: FakeJob = { ...found.job, id: found.job.id + 1000, status: "pending", duration: null };
+          const retried: FakeJob = {
+            ...found.job,
+            id: found.job.id + 1000,
+            status: "pending",
+            duration: null,
+          };
           state.jobs[found.pipelineId]!.push(retried);
           send(response, 201, jobShape(retried, projectPath));
           return;

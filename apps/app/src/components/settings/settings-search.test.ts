@@ -276,7 +276,8 @@ describe("настройки MR dashboard в поиске", () => {
       "MR dashboard › Open comments",
     );
     const row = items.find(
-      (item) => item.id === "plugin-setting:pult--mr-dashboard:showOnThreadRows",
+      (item) =>
+        item.id === "plugin-setting:pult--mr-dashboard:showOnThreadRows",
     );
     expect(row).toMatchObject({
       anchor: "Merge request on thread rows",

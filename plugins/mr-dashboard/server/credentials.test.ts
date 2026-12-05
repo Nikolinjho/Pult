@@ -17,7 +17,10 @@ afterEach(() => {
   rmSync(directory, { recursive: true, force: true });
 });
 
-function store(runCommand: CommandRunner, platform: NodeJS.Platform = "darwin") {
+function store(
+  runCommand: CommandRunner,
+  platform: NodeJS.Platform = "darwin",
+) {
   return createCredentialStore({
     directory: () => directory,
     runCommand: async (file, args, options) => {
@@ -46,9 +49,12 @@ describe("хранилище токенов", () => {
   it("хранит токен в файле с правами 0600 и читает его обратно", async () => {
     const credentials = store(async () => ({ stdout: "" }));
     await credentials.setToken("src_a", "secret-value");
-    await expect(credentials.readToken(tokenSource)).resolves.toBe("secret-value");
+    await expect(credentials.readToken(tokenSource)).resolves.toBe(
+      "secret-value",
+    );
     await expect(credentials.hasStoredToken("src_a")).resolves.toBe(true);
-    const mode = statSync(join(directory, "secrets", "tokens.json")).mode & 0o777;
+    const mode =
+      statSync(join(directory, "secrets", "tokens.json")).mode & 0o777;
     expect(mode).toBe(0o600);
     await credentials.deleteToken("src_a");
     await expect(credentials.hasStoredToken("src_a")).resolves.toBe(false);
@@ -63,11 +69,20 @@ describe("хранилище токенов", () => {
 
   it("читает токен из Keychain по сервису и аккаунту без токена в аргументах", async () => {
     const credentials = store(async () => ({ stdout: "keychain-secret\n" }));
-    await expect(credentials.readToken(keychainSource)).resolves.toBe("keychain-secret");
+    await expect(credentials.readToken(keychainSource)).resolves.toBe(
+      "keychain-secret",
+    );
     expect(calls).toEqual([
       {
         file: "security",
-        args: ["find-generic-password", "-s", "gitlab-token", "-a", "dev-a", "-w"],
+        args: [
+          "find-generic-password",
+          "-s",
+          "gitlab-token",
+          "-a",
+          "dev-a",
+          "-w",
+        ],
       },
     ]);
   });
@@ -76,9 +91,13 @@ describe("хранилище токенов", () => {
     const credentials = store(async () => {
       throw new Error("security: SecKeychainSearchCopyNext: item not found");
     });
-    const error = await credentials.readToken(keychainSource).catch((cause: unknown) => cause);
+    const error = await credentials
+      .readToken(keychainSource)
+      .catch((cause: unknown) => cause);
     expect(error).toMatchObject({ kind: "credentials" });
-    expect(String((error as Error).message)).toContain('service "gitlab-token"');
+    expect(String((error as Error).message)).toContain(
+      'service "gitlab-token"',
+    );
   });
 
   it("не обращается к Keychain вне macOS", async () => {

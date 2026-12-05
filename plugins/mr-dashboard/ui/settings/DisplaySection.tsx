@@ -6,11 +6,7 @@ import type {
   OpenComments,
   RefreshIntervalMinutes,
 } from "../../contract";
-import {
-  errorText,
-  useMrDashboardMutation,
-  useSettingsView,
-} from "../queries";
+import { errorText, useMrDashboardMutation, useSettingsView } from "../queries";
 import {
   ChoiceDropdown,
   InlineError,
@@ -25,12 +21,14 @@ const OPEN_COMMENT_OPTIONS: readonly { value: OpenComments; label: string }[] =
     { value: "source-site", label: "On the source site" },
   ];
 
-const REFRESH_OPTIONS: readonly { value: `${RefreshIntervalMinutes}`; label: string }[] =
-  [
-    { value: "2", label: "2 minutes" },
-    { value: "5", label: "5 minutes" },
-    { value: "15", label: "15 minutes" },
-  ];
+const REFRESH_OPTIONS: readonly {
+  value: `${RefreshIntervalMinutes}`;
+  label: string;
+}[] = [
+  { value: "2", label: "2 minutes" },
+  { value: "5", label: "5 minutes" },
+  { value: "15", label: "15 minutes" },
+];
 
 function toRefresh(value: string): RefreshIntervalMinutes {
   return value === "5" ? 5 : value === "15" ? 15 : 2;
@@ -52,7 +50,9 @@ export function DisplaySection() {
 
   function save(next: DisplaySettings) {
     setError(null);
-    setDisplay.mutate(next).catch((cause: unknown) => setError(errorText(cause)));
+    setDisplay
+      .mutate(next)
+      .catch((cause: unknown) => setError(errorText(cause)));
   }
 
   return (

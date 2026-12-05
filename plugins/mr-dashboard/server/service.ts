@@ -192,8 +192,9 @@ export function createService(options: ServiceOptions) {
   }
 
   function countNeedsMe(mergeRequests: readonly MergeRequest[]): number {
-    return mergeRequests.filter((mergeRequest) => mergeRequest.attention.length > 0)
-      .length;
+    return mergeRequests.filter(
+      (mergeRequest) => mergeRequest.attention.length > 0,
+    ).length;
   }
 
   async function sessionFor(key: string): Promise<{
@@ -202,7 +203,8 @@ export function createService(options: ServiceOptions) {
     iid: number;
   }> {
     const parsed =
-      parseMergeRequestKey(key) ?? invalid(`Malformed merge request key ${key}`);
+      parseMergeRequestKey(key) ??
+      invalid(`Malformed merge request key ${key}`);
     try {
       const session = await options.engine.session(parsed.sourceId);
       return { session, projectPath: parsed.projectPath, iid: parsed.iid };
@@ -226,7 +228,10 @@ export function createService(options: ServiceOptions) {
       (app) => app.projectId === projectId,
     );
     const found = options.cache.byBranch(
-      apps.map((app) => ({ sourceId: app.sourceId, projectPath: app.projectPath })),
+      apps.map((app) => ({
+        sourceId: app.sourceId,
+        projectPath: app.projectPath,
+      })),
       branch,
     );
     const ids = new Set(apps.map((app) => app.id));
@@ -267,7 +272,9 @@ export function createService(options: ServiceOptions) {
       try {
         host = normalizeHost(input.host);
       } catch {
-        return invalid(`"${input.host}" is not a valid address. Use https://gitlab.example.com.`);
+        return invalid(
+          `"${input.host}" is not a valid address. Use https://gitlab.example.com.`,
+        );
       }
       const token = input.token?.trim() ?? null;
       if (token !== null && token.length === 0)
@@ -357,7 +364,9 @@ export function createService(options: ServiceOptions) {
       const updated = (await applications()).find(
         (app) => app.id === input.applicationId,
       );
-      return updated ?? notFound(`No application with id ${input.applicationId}`);
+      return (
+        updated ?? notFound(`No application with id ${input.applicationId}`)
+      );
     },
 
     async addApplicationPath(input: {
@@ -367,13 +376,16 @@ export function createService(options: ServiceOptions) {
       await findSource(input.sourceId);
       const projectPath =
         normalizeProjectPath(input.projectPath) ??
-        invalid(`"${input.projectPath}" is not a project path like group/project.`);
+        invalid(
+          `"${input.projectPath}" is not a project path like group/project.`,
+        );
       const id = applicationId(input.sourceId, projectPath);
       await options.config.update((current) => ({
         ...current,
         extraPaths: current.extraPaths.some(
           (extra) =>
-            extra.sourceId === input.sourceId && extra.projectPath === projectPath,
+            extra.sourceId === input.sourceId &&
+            extra.projectPath === projectPath,
         )
           ? current.extraPaths
           : [...current.extraPaths, { sourceId: input.sourceId, projectPath }],
@@ -439,7 +451,13 @@ export function createService(options: ServiceOptions) {
         syncing: options.engine.isSyncing(),
         sourceErrors: states.flatMap(({ source, state }) =>
           state.connection.state === "error"
-            ? [{ sourceId: source.id, host: source.host, error: state.connection.error }]
+            ? [
+                {
+                  sourceId: source.id,
+                  host: source.host,
+                  error: state.connection.error,
+                },
+              ]
             : [],
         ),
         hasSources: config.sources.length > 0,
@@ -455,9 +473,18 @@ export function createService(options: ServiceOptions) {
     async mergeRequestDetail(key: string): Promise<MergeRequestDetail> {
       const { session, projectPath, iid } = await sessionFor(key);
       try {
-        const single = await fetchSingleMergeRequest(session.client, projectPath, iid);
+        const single = await fetchSingleMergeRequest(
+          session.client,
+          projectPath,
+          iid,
+        );
         const [approvals, discussions, jobs] = await Promise.all([
-          fetchApprovals(session.client, projectPath, iid, session.viewer.username),
+          fetchApprovals(
+            session.client,
+            projectPath,
+            iid,
+            session.viewer.username,
+          ),
           fetchUnresolvedDiscussions(
             session.client,
             projectPath,
@@ -519,7 +546,12 @@ export function createService(options: ServiceOptions) {
       try {
         const [job, trace] = await Promise.all([
           fetchJob(session.client, projectPath, jobId),
-          fetchJobTraceTail(session.client, projectPath, jobId, JOB_TRACE_TAIL_MAX_BYTES),
+          fetchJobTraceTail(
+            session.client,
+            projectPath,
+            jobId,
+            JOB_TRACE_TAIL_MAX_BYTES,
+          ),
         ]);
         const tail = stripTraceFormatting(trace.text);
         return {
@@ -592,7 +624,13 @@ export function createService(options: ServiceOptions) {
     ): Promise<void> {
       const { session, projectPath, iid } = await sessionFor(key);
       try {
-        await resolveDiscussion(session.client, projectPath, iid, discussionId, resolved);
+        await resolveDiscussion(
+          session.client,
+          projectPath,
+          iid,
+          discussionId,
+          resolved,
+        );
         refreshQuietly(key);
       } catch (error) {
         refuseFromError(error);

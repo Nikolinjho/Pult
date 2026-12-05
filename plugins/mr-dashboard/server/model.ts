@@ -55,8 +55,7 @@ export function attentionReasons(input: {
   if (input.relations.includes("authored")) {
     if (input.pipeline?.status === "failed") reasons.push("pipeline_failed");
     if (input.hasConflicts) reasons.push("conflicts");
-    if (input.unresolvedDiscussions > 0)
-      reasons.push("unresolved_discussions");
+    if (input.unresolvedDiscussions > 0) reasons.push("unresolved_discussions");
   }
   return reasons;
 }

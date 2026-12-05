@@ -9,7 +9,11 @@ import {
   startFakeGitlab,
   type FakeGitlab,
 } from "../testing/fake-gitlab";
-import { CACHE_MIGRATIONS, createMergeRequestCache, type MergeRequestChange } from "./cache";
+import {
+  CACHE_MIGRATIONS,
+  createMergeRequestCache,
+  type MergeRequestChange,
+} from "./cache";
 import { createConfigStore } from "./config-store";
 import { createCredentialStore } from "./credentials";
 import { createSyncEngine } from "./sync";
@@ -42,7 +46,12 @@ beforeEach(async () => {
   db = new Database(":memory:");
   for (const statement of CACHE_MIGRATIONS) db.exec(statement);
   gitlab = await startFakeGitlab({
-    tokens: { "token-api": { user: { id: 7, username: "dev-a", name: "Dev A" }, scope: "api" } },
+    tokens: {
+      "token-api": {
+        user: { id: 7, username: "dev-a", name: "Dev A" },
+        scope: "api",
+      },
+    },
     mergeRequests: [
       fakeMergeRequest({
         projectPath: "backend/api",
@@ -50,7 +59,11 @@ beforeEach(async () => {
         author: "dev-a",
         pipeline: { id: 902, status: "running" },
       }),
-      fakeMergeRequest({ projectPath: "shop/storefront", iid: 12, author: "dev-a" }),
+      fakeMergeRequest({
+        projectPath: "shop/storefront",
+        iid: 12,
+        author: "dev-a",
+      }),
     ],
   });
 });
@@ -70,7 +83,14 @@ async function engine() {
   });
   await config.update((current) => ({
     ...current,
-    sources: [{ id: "src_a", kind: "gitlab", host: gitlab.url, auth: { mode: "token" } }],
+    sources: [
+      {
+        id: "src_a",
+        kind: "gitlab",
+        host: gitlab.url,
+        auth: { mode: "token" },
+      },
+    ],
   }));
   await credentials.setToken("src_a", "token-api");
   const cache = createMergeRequestCache(db);
@@ -103,7 +123,10 @@ describe("движок синхронизации", () => {
       expect.objectContaining({
         key: "src_a:shop/storefront!12",
         previous: expect.objectContaining({ hasConflicts: false }),
-        next: expect.objectContaining({ hasConflicts: true, attention: ["conflicts"] }),
+        next: expect.objectContaining({
+          hasConflicts: true,
+          attention: ["conflicts"],
+        }),
       }),
     ]);
   });
@@ -116,11 +139,19 @@ describe("движок синхронизации", () => {
     gitlab.state.mergeRequests[0]!.pipeline = { id: 902, status: "success" };
     await sync.refreshActivePipelines();
     expect(
-      gitlab.state.calls.some((call) => call.path.includes("shop%2Fstorefront") || call.path.includes("shop/storefront")),
+      gitlab.state.calls.some(
+        (call) =>
+          call.path.includes("shop%2Fstorefront") ||
+          call.path.includes("shop/storefront"),
+      ),
     ).toBe(false);
     expect(cache.withActivePipelines()).toEqual([]);
     expect(changes.at(-1)).toEqual([
-      expect.objectContaining({ next: expect.objectContaining({ pipeline: expect.objectContaining({ status: "success" }) }) }),
+      expect.objectContaining({
+        next: expect.objectContaining({
+          pipeline: expect.objectContaining({ status: "success" }),
+        }),
+      }),
     ]);
   });
 

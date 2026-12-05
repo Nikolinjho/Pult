@@ -102,8 +102,20 @@ beforeEach(async () => {
     ],
     jobs: {
       900: [
-        { id: 7001, name: "build", stage: "build", status: "success", duration: 72 },
-        { id: 7002, name: "unit", stage: "test", status: "failed", duration: 220 },
+        {
+          id: 7001,
+          name: "build",
+          stage: "build",
+          status: "success",
+          duration: 72,
+        },
+        {
+          id: 7002,
+          name: "unit",
+          stage: "test",
+          status: "failed",
+          duration: 220,
+        },
       ],
     },
     traces: {
@@ -136,15 +148,31 @@ async function setup(options: { keychainToken?: string | null } = {}) {
     dataDir,
   });
   harness.sdk.stub("projects.list", async () => [
-    { id: "proj_store", name: "storefront", gitRemoteUrl: `git@127.0.0.1:shop/storefront.git` },
-    { id: "proj_api", name: "api", gitRemoteUrl: `${gitlab.url}/backend/api.git` },
-    { id: "proj_other", name: "elsewhere", gitRemoteUrl: "git@code.example.org:shop/other.git" },
+    {
+      id: "proj_store",
+      name: "storefront",
+      gitRemoteUrl: `git@127.0.0.1:shop/storefront.git`,
+    },
+    {
+      id: "proj_api",
+      name: "api",
+      gitRemoteUrl: `${gitlab.url}/backend/api.git`,
+    },
+    {
+      id: "proj_other",
+      name: "elsewhere",
+      gitRemoteUrl: "git@code.example.org:shop/other.git",
+    },
   ]);
-  harness.sdk.stub("environments.get", async ({ environmentId }: { environmentId: string }) => ({
-    id: environmentId,
-    projectId: "proj_store",
-    branchName: environmentId === "env_payment" ? "feat/payment-retry" : "main",
-  }));
+  harness.sdk.stub(
+    "environments.get",
+    async ({ environmentId }: { environmentId: string }) => ({
+      id: environmentId,
+      projectId: "proj_store",
+      branchName:
+        environmentId === "env_payment" ? "feat/payment-retry" : "main",
+    }),
+  );
   plugin(pult);
   const call = <T>(method: string, input: unknown) =>
     harness.behavior.callRpc(method, input) as Promise<T>;
@@ -155,13 +183,16 @@ async function addTokenSource(
   call: <T>(method: string, input: unknown) => Promise<T>,
   token = "token-api",
 ) {
-  const result = await call<{ source: SettingsView["sources"][number] }>("saveSource", {
-    sourceId: null,
-    kind: "gitlab",
-    host: gitlab.url,
-    auth: { mode: "token" },
-    token,
-  });
+  const result = await call<{ source: SettingsView["sources"][number] }>(
+    "saveSource",
+    {
+      sourceId: null,
+      kind: "gitlab",
+      host: gitlab.url,
+      auth: { mode: "token" },
+      token,
+    },
+  );
   return result.source;
 }
 
@@ -169,12 +200,18 @@ describe("плагин MR dashboard", () => {
   it("подключает источник по токену и синхронизирует отношения", async () => {
     const { call } = await setup();
     const source = await addTokenSource(call);
-    expect(source.connection).toMatchObject({ state: "connected", user: { username: "dev-a" } });
+    expect(source.connection).toMatchObject({
+      state: "connected",
+      user: { username: "dev-a" },
+    });
     expect(source.hasToken).toBe(true);
     const sync = await call<SyncResult>("sync", null);
     expect(sync).toEqual({ sources: 1, mergeRequests: 5, errors: [] });
 
-    const all = await call<Dashboard>("dashboard", { relation: "all", applicationId: null });
+    const all = await call<Dashboard>("dashboard", {
+      relation: "all",
+      applicationId: null,
+    });
     const byIid = new Map(all.mergeRequests.map((mr) => [mr.iid, mr]));
     expect([...byIid.keys()].sort()).toEqual([466, 470, 479, 482, 490]);
     expect(byIid.get(482)).toMatchObject({
@@ -186,8 +223,14 @@ describe("плагин MR dashboard", () => {
       unresolvedDiscussions: 1,
       attention: ["pipeline_failed", "unresolved_discussions"],
     });
-    expect(byIid.get(490)).toMatchObject({ relations: ["review"], attention: ["review_requested"] });
-    expect(byIid.get(470)).toMatchObject({ relations: ["assigned"], applicationId: null });
+    expect(byIid.get(490)).toMatchObject({
+      relations: ["review"],
+      attention: ["review_requested"],
+    });
+    expect(byIid.get(470)).toMatchObject({
+      relations: ["assigned"],
+      applicationId: null,
+    });
     expect(byIid.get(466)).toMatchObject({ state: "merged", attention: [] });
     expect(all.needsMeCount).toBe(2);
     expect(all.applications.map((app) => app.projectPath)).toEqual([
@@ -195,10 +238,18 @@ describe("плагин MR dashboard", () => {
       "backend/api",
     ]);
 
-    const review = await call<Dashboard>("dashboard", { relation: "review", applicationId: null });
+    const review = await call<Dashboard>("dashboard", {
+      relation: "review",
+      applicationId: null,
+    });
     expect(review.mergeRequests.map((mr) => mr.iid)).toEqual([490]);
-    const mine = await call<Dashboard>("dashboard", { relation: "mine", applicationId: null });
-    expect(mine.mergeRequests.map((mr) => mr.iid).sort()).toEqual([466, 479, 482]);
+    const mine = await call<Dashboard>("dashboard", {
+      relation: "mine",
+      applicationId: null,
+    });
+    expect(mine.mergeRequests.map((mr) => mr.iid).sort()).toEqual([
+      466, 479, 482,
+    ]);
   });
 
   it("публикует обновление только когда данные изменились", async () => {
@@ -225,13 +276,24 @@ describe("плагин MR dashboard", () => {
     await gitlab.close();
     const sync = await call<SyncResult>("sync", null);
     expect(sync.errors).toEqual([
-      expect.objectContaining({ sourceId: source.id, error: expect.objectContaining({ kind: "unreachable" }) }),
+      expect.objectContaining({
+        sourceId: source.id,
+        error: expect.objectContaining({ kind: "unreachable" }),
+      }),
     ]);
-    const dashboard = await call<Dashboard>("dashboard", { relation: "all", applicationId: null });
+    const dashboard = await call<Dashboard>("dashboard", {
+      relation: "all",
+      applicationId: null,
+    });
     expect(dashboard.mergeRequests).toHaveLength(5);
-    expect(dashboard.sourceErrors[0]?.error.message).toContain("Can't reach 127.0.0.1");
+    expect(dashboard.sourceErrors[0]?.error.message).toContain(
+      "Can't reach 127.0.0.1",
+    );
     const settings = await call<SettingsView>("settings", null);
-    expect(settings.sources[0]?.connection).toMatchObject({ state: "error", error: { kind: "unreachable" } });
+    expect(settings.sources[0]?.connection).toMatchObject({
+      state: "error",
+      error: { kind: "unreachable" },
+    });
     gitlab = await startFakeGitlab();
   });
 
@@ -249,29 +311,43 @@ describe("плагин MR dashboard", () => {
 
   it("читает токен из Keychain через переданный исполнитель команд", async () => {
     const { call } = await setup({ keychainToken: "token-api" });
-    const result = await call<{ source: SettingsView["sources"][number] }>("saveSource", {
-      sourceId: null,
-      kind: "gitlab",
-      host: gitlab.url,
-      auth: { mode: "keychain", service: "gitlab-token", account: null },
-      token: null,
-    });
+    const result = await call<{ source: SettingsView["sources"][number] }>(
+      "saveSource",
+      {
+        sourceId: null,
+        kind: "gitlab",
+        host: gitlab.url,
+        auth: { mode: "keychain", service: "gitlab-token", account: null },
+        token: null,
+      },
+    );
     expect(result.source.connection).toMatchObject({ state: "connected" });
-    expect(keychainCalls[0]).toEqual(["find-generic-password", "-s", "gitlab-token", "-w"]);
+    expect(keychainCalls[0]).toEqual([
+      "find-generic-password",
+      "-s",
+      "gitlab-token",
+      "-w",
+    ]);
     const sync = await call<SyncResult>("sync", null);
     expect(sync.errors).toEqual([]);
   });
 
   it("сообщает об отсутствующем элементе Keychain как об ошибке учётных данных", async () => {
     const { call } = await setup({ keychainToken: null });
-    const result = await call<{ source: SettingsView["sources"][number] }>("saveSource", {
-      sourceId: null,
-      kind: "gitlab",
-      host: gitlab.url,
-      auth: { mode: "keychain", service: "missing-item", account: null },
-      token: null,
+    const result = await call<{ source: SettingsView["sources"][number] }>(
+      "saveSource",
+      {
+        sourceId: null,
+        kind: "gitlab",
+        host: gitlab.url,
+        auth: { mode: "keychain", service: "missing-item", account: null },
+        token: null,
+      },
+    );
+    expect(result.source.connection).toMatchObject({
+      state: "error",
+      error: { kind: "credentials" },
     });
-    expect(result.source.connection).toMatchObject({ state: "error", error: { kind: "credentials" } });
   });
 
   it("не принимает источник с токеном без токена", async () => {
@@ -302,9 +378,15 @@ describe("плагин MR dashboard", () => {
       [7002, "failed"],
     ]);
     expect(detail.discussions).toEqual([
-      expect.objectContaining({ id: "disc-1", position: { path: "src/payment/retry.ts", line: 14 } }),
+      expect.objectContaining({
+        id: "disc-1",
+        position: { path: "src/payment/retry.ts", line: 14 },
+      }),
     ]);
-    const trace = await call<{ tail: string; failedLines: number[] }>("jobTrace", { key, jobId: 7002 });
+    const trace = await call<{ tail: string; failedLines: number[] }>(
+      "jobTrace",
+      { key, jobId: 7002 },
+    );
     expect(trace.tail).not.toContain("\u001b");
     expect(trace.tail).not.toContain("section_start");
     const lines = trace.tail.split("\n");
@@ -312,16 +394,27 @@ describe("плагин MR dashboard", () => {
       " ✕ times out after 3 attempts",
       "ERROR: Job failed: exit code 1",
     ]);
-    const retried = await call<{ job: { status: string } }>("retryJob", { key, jobId: 7002 });
+    const retried = await call<{ job: { status: string } }>("retryJob", {
+      key,
+      jobId: 7002,
+    });
     expect(retried.job.status).toBe("pending");
     const reply = await call<{ noteWebUrl: string }>("replyToDiscussion", {
       key,
       discussionId: "disc-1",
       body: "Made it a setting.",
     });
-    expect(reply.noteWebUrl).toContain("/shop/storefront/-/merge_requests/482#note_");
-    await call("resolveDiscussion", { key, discussionId: "disc-1", resolved: true });
-    const after = await call<{ discussions: unknown[] }>("mergeRequest", { key });
+    expect(reply.noteWebUrl).toContain(
+      "/shop/storefront/-/merge_requests/482#note_",
+    );
+    await call("resolveDiscussion", {
+      key,
+      discussionId: "disc-1",
+      resolved: true,
+    });
+    const after = await call<{ discussions: unknown[] }>("mergeRequest", {
+      key,
+    });
     expect(after.discussions).toEqual([]);
   });
 
@@ -329,20 +422,32 @@ describe("плагин MR dashboard", () => {
     const { call } = await setup();
     await addTokenSource(call);
     await call("sync", null);
-    const byBranch = await call<{ mergeRequest: { iid: number } | null }>("mergeRequestForBranch", {
-      projectId: "proj_store",
-      branch: "feat/payment-retry",
-    });
+    const byBranch = await call<{ mergeRequest: { iid: number } | null }>(
+      "mergeRequestForBranch",
+      {
+        projectId: "proj_store",
+        branch: "feat/payment-retry",
+      },
+    );
     expect(byBranch.mergeRequest?.iid).toBe(482);
-    const none = await call<{ mergeRequest: unknown }>("mergeRequestForBranch", {
-      projectId: "proj_api",
-      branch: "feat/payment-retry",
-    });
+    const none = await call<{ mergeRequest: unknown }>(
+      "mergeRequestForBranch",
+      {
+        projectId: "proj_api",
+        branch: "feat/payment-retry",
+      },
+    );
     expect(none.mergeRequest).toBeNull();
-    const rows = await call<Record<string, { outcome: string }>>("environmentMergeRequests", {
-      keys: ["env_payment", "env_main"],
+    const rows = await call<Record<string, { outcome: string }>>(
+      "environmentMergeRequests",
+      {
+        keys: ["env_payment", "env_main"],
+      },
+    );
+    expect(rows.env_payment).toMatchObject({
+      outcome: "available",
+      mergeRequest: { iid: 482 },
     });
-    expect(rows.env_payment).toMatchObject({ outcome: "available", mergeRequest: { iid: 482 } });
     expect(rows.env_main).toEqual({ outcome: "absent" });
   });
 
@@ -355,7 +460,11 @@ describe("плагин MR dashboard", () => {
     });
     await call("setWatch", { key, watching: true, threadId: "thr_1" });
     expect(await call("watchStates", { keys: [key] })).toEqual({
-      [key]: { watching: true, threadId: "thr_1", updatedAt: NOW.toISOString() },
+      [key]: {
+        watching: true,
+        threadId: "thr_1",
+        updatedAt: NOW.toISOString(),
+      },
     });
   });
 
@@ -368,16 +477,26 @@ describe("плагин MR dashboard", () => {
       showInDashboard: false,
       watchByDefault: true,
     });
-    const hidden = await call<Dashboard>("dashboard", { relation: "all", applicationId: null });
-    expect(hidden.mergeRequests.map((mr) => mr.iid).sort()).toEqual([466, 470, 479]);
-    await call("addApplicationPath", { sourceId: source.id, projectPath: "shop/ui-kit" });
+    const hidden = await call<Dashboard>("dashboard", {
+      relation: "all",
+      applicationId: null,
+    });
+    expect(hidden.mergeRequests.map((mr) => mr.iid).sort()).toEqual([
+      466, 470, 479,
+    ]);
+    await call("addApplicationPath", {
+      sourceId: source.id,
+      projectPath: "shop/ui-kit",
+    });
     const extra = await call<Dashboard>("dashboard", {
       relation: "all",
       applicationId: `${source.id}:shop/ui-kit`,
     });
     expect(extra.mergeRequests.map((mr) => mr.iid)).toEqual([466]);
     await expect(
-      call("removeApplicationPath", { applicationId: `${source.id}:backend/api` }),
+      call("removeApplicationPath", {
+        applicationId: `${source.id}:backend/api`,
+      }),
     ).rejects.toMatchObject({ code: "invalid" });
   });
 
@@ -386,7 +505,10 @@ describe("плагин MR dashboard", () => {
     const source = await addTokenSource(call);
     await call("sync", null);
     await call("removeSource", { sourceId: source.id });
-    const dashboard = await call<Dashboard>("dashboard", { relation: "all", applicationId: null });
+    const dashboard = await call<Dashboard>("dashboard", {
+      relation: "all",
+      applicationId: null,
+    });
     expect(dashboard).toMatchObject({ mergeRequests: [], hasSources: false });
   });
 });
@@ -396,7 +518,16 @@ describe("CLI pult mr", () => {
     const { harness } = await setup();
     const help = await harness.behavior.runCli(["--help"]);
     expect(help.exitCode).toBe(0);
-    for (const command of ["list", "show", "jobs", "log", "watch", "unwatch", "sync", "sources"])
+    for (const command of [
+      "list",
+      "show",
+      "jobs",
+      "log",
+      "watch",
+      "unwatch",
+      "sync",
+      "sources",
+    ])
       expect(help.stdout).toContain(command);
     expect((await harness.behavior.runCli(["log", "--help"])).exitCode).toBe(0);
   });
@@ -413,8 +544,15 @@ describe("CLI pult mr", () => {
     ]);
     expect(added.exitCode).toBe(0);
     expect(added.stdout).not.toContain("token-api");
-    expect((await harness.behavior.runCli(["sync"])).stdout).toContain("Synced 5 merge request(s)");
-    const list = await harness.behavior.runCli(["list", "--rel", "review", "--json"]);
+    expect((await harness.behavior.runCli(["sync"])).stdout).toContain(
+      "Synced 5 merge request(s)",
+    );
+    const list = await harness.behavior.runCli([
+      "list",
+      "--rel",
+      "review",
+      "--json",
+    ]);
     expect(JSON.parse(list.stdout)).toMatchObject({
       ok: true,
       mergeRequests: [expect.objectContaining({ iid: 490 })],
@@ -423,7 +561,13 @@ describe("CLI pult mr", () => {
     expect(show.exitCode).toBe(0);
     expect(show.stdout).toContain("Approvals: 1/2 (dev-b)");
     expect(show.stdout).toContain("src/payment/retry.ts:14");
-    const log = await harness.behavior.runCli(["log", "!482", "unit", "--app", "storefront"]);
+    const log = await harness.behavior.runCli([
+      "log",
+      "!482",
+      "unit",
+      "--app",
+      "storefront",
+    ]);
     expect(log.stdout).toContain("ERROR: Job failed");
     const watch = await harness.behavior.runCli([
       "watch",
@@ -432,7 +576,9 @@ describe("CLI pult mr", () => {
       "thr_9",
       "--json",
     ]);
-    expect(JSON.parse(watch.stdout)).toMatchObject({ watch: { watching: true, threadId: "thr_9" } });
+    expect(JSON.parse(watch.stdout)).toMatchObject({
+      watch: { watching: true, threadId: "thr_9" },
+    });
   });
 
   it("сообщает об ошибке для ссылки без приложения", async () => {
@@ -454,7 +600,11 @@ describe("CLI pult mr", () => {
     ]);
     expect(JSON.parse(result.stdout)).toEqual({
       ok: true,
-      display: { showOnThreadRows: true, openComments: "source-site", refreshIntervalMinutes: 15 },
+      display: {
+        showOnThreadRows: true,
+        openComments: "source-site",
+        refreshIntervalMinutes: 15,
+      },
     });
   });
 });

@@ -46,7 +46,10 @@ export interface MergeRequestCache {
     targets: readonly { sourceId: string; projectPath: string }[],
     branch: string,
   ): CachedMergeRequest[];
-  replaceSource(sourceId: string, rows: readonly CachedRow[]): MergeRequestChange[];
+  replaceSource(
+    sourceId: string,
+    rows: readonly CachedRow[],
+  ): MergeRequestChange[];
   upsert(rows: readonly CachedRow[]): MergeRequestChange[];
   deleteSource(sourceId: string): MergeRequestChange[];
 }
@@ -114,7 +117,9 @@ export function createMergeRequestCache(
   function upsertRows(rows: readonly CachedRow[]): MergeRequestChange[] {
     const changes: MergeRequestChange[] = [];
     for (const row of rows) {
-      const existing = selectOne.get(row.mergeRequest.key) as RawRow | undefined;
+      const existing = selectOne.get(row.mergeRequest.key) as
+        | RawRow
+        | undefined;
       const previous = existing === undefined ? null : decode(existing);
       const data = JSON.stringify(row.mergeRequest);
       if (

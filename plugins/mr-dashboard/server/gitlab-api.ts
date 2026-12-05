@@ -25,7 +25,11 @@ const authorSchema = z
   .optional();
 
 const pipelineSchema = z
-  .object({ id: z.number().int().positive(), status: z.string(), web_url: z.string() })
+  .object({
+    id: z.number().int().positive(),
+    status: z.string(),
+    web_url: z.string(),
+  })
   .nullable()
   .optional();
 
@@ -113,7 +117,10 @@ export interface MergeRequestEnrichment {
 }
 
 function toUser(
-  value: { username: string; name?: string | null | undefined } | null | undefined,
+  value:
+    | { username: string; name?: string | null | undefined }
+    | null
+    | undefined,
 ): MergeRequestUser {
   if (value === null || value === undefined) return { username: "", name: "" };
   return { username: value.username, name: value.name ?? value.username };
@@ -204,7 +211,9 @@ export function projectPathOf(item: GitlabListMergeRequest): string | null {
     const bang = reference.lastIndexOf("!");
     if (bang > 0) return reference.slice(0, bang);
   }
-  const match = item.web_url.match(/^https?:\/\/[^/]+\/(.+?)\/-\/merge_requests\/\d+/);
+  const match = item.web_url.match(
+    /^https?:\/\/[^/]+\/(.+?)\/-\/merge_requests\/\d+/,
+  );
   return match?.[1] ?? null;
 }
 
@@ -226,7 +235,11 @@ function mergeRequestPath(projectPath: string, iid: number): string {
 
 export async function fetchViewer(client: GitlabClient): Promise<GitlabViewer> {
   const user = await client.json("/user", userSchema);
-  return { id: user.id, username: user.username, name: user.name ?? user.username };
+  return {
+    id: user.id,
+    username: user.username,
+    name: user.name ?? user.username,
+  };
 }
 
 export type RelationQuery =
@@ -262,7 +275,10 @@ export async function fetchSingleMergeRequest(
   client: GitlabClient,
   projectPath: string,
   iid: number,
-): Promise<{ item: GitlabListMergeRequest; enrichment: MergeRequestEnrichment }> {
+): Promise<{
+  item: GitlabListMergeRequest;
+  enrichment: MergeRequestEnrichment;
+}> {
   const detail = await client.json(
     mergeRequestPath(projectPath, iid),
     singleMergeRequestSchema,
@@ -324,7 +340,9 @@ export async function fetchUnresolvedDiscussions(
   for (const discussion of items) {
     const first = discussion.notes[0];
     if (first === undefined || first.system === true) continue;
-    const resolvable = discussion.notes.some((note) => note.resolvable === true);
+    const resolvable = discussion.notes.some(
+      (note) => note.resolvable === true,
+    );
     if (!resolvable) continue;
     const resolved = discussion.notes
       .filter((note) => note.resolvable === true)
@@ -425,9 +443,13 @@ export async function approveMergeRequest(
   projectPath: string,
   iid: number,
 ): Promise<void> {
-  await client.json(`${mergeRequestPath(projectPath, iid)}/approve`, z.unknown(), {
-    method: "POST",
-  });
+  await client.json(
+    `${mergeRequestPath(projectPath, iid)}/approve`,
+    z.unknown(),
+    {
+      method: "POST",
+    },
+  );
 }
 
 export async function replyToDiscussion(

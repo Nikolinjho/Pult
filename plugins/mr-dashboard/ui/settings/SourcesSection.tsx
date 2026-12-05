@@ -4,11 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { SourceAuth, SourceStatus } from "../../contract";
-import {
-  errorText,
-  useMrDashboardMutation,
-  useSettingsView,
-} from "../queries";
+import { errorText, useMrDashboardMutation, useSettingsView } from "../queries";
 import { InlineError, SettingRow, SettingsCard } from "./settings-rows";
 
 interface SourceDraft {
@@ -36,8 +32,7 @@ function draftFor(source: SourceStatus | null): SourceDraft {
     mode: source.auth.mode,
     token: "",
     service: source.auth.mode === "keychain" ? source.auth.service : "",
-    account:
-      source.auth.mode === "keychain" ? (source.auth.account ?? "") : "",
+    account: source.auth.mode === "keychain" ? (source.auth.account ?? "") : "",
   };
 }
 
@@ -74,7 +69,10 @@ export function ConnectionStatus({ source }: { source: SourceStatus }) {
         className="flex max-w-56 items-center gap-1.5 text-xs text-destructive"
         title={connection.error.message}
       >
-        <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />
+        <span
+          aria-hidden
+          className="size-1.5 shrink-0 rounded-full bg-current"
+        />
         <span className="truncate">
           {connection.error.kind === "unreachable"
             ? `Can't reach ${hostLabel(source.host)}`
@@ -114,7 +112,8 @@ function SourceForm({
         kind: "gitlab",
         host: draft.host,
         auth,
-        token: draft.mode === "token" && draft.token !== "" ? draft.token : null,
+        token:
+          draft.mode === "token" && draft.token !== "" ? draft.token : null,
       })
       .then(onDone, (cause: unknown) => setError(errorText(cause)));
   }

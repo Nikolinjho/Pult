@@ -81,7 +81,10 @@ export function toSourceError(error: unknown): SourceError {
   if (isSourceRequestError(error))
     return { kind: error.kind, message: error.message };
   const message = error instanceof Error ? error.message : String(error);
-  return { kind: "other", message: message.length > 0 ? message : "Unknown error" };
+  return {
+    kind: "other",
+    message: message.length > 0 ? message : "Unknown error",
+  };
 }
 
 function isFatal(error: unknown): boolean {
@@ -150,7 +153,9 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       host: source.host,
       token,
       fetch: options.fetch,
-      ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
+      ...(options.timeoutMs === undefined
+        ? {}
+        : { timeoutMs: options.timeoutMs }),
     });
     const viewer = await fetchViewer(client);
     return { source, client, viewer };
@@ -296,13 +301,20 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       ).toISOString();
       const queries: [MergeRequestRelation, RelationQuery][] = [
         ["authored", { relation: "authored", state: "opened" }],
-        ["authored", { relation: "authored", state: "merged", updatedAfter: since }],
+        [
+          "authored",
+          { relation: "authored", state: "merged", updatedAfter: since },
+        ],
         ["review", { relation: "review", reviewerId: session.viewer.id }],
         ["assigned", { relation: "assigned" }],
       ];
       const found = new Map<
         string,
-        { item: GitlabListMergeRequest; projectPath: string; relations: Set<MergeRequestRelation> }
+        {
+          item: GitlabListMergeRequest;
+          projectPath: string;
+          relations: Set<MergeRequestRelation>;
+        }
       >();
       let complete = true;
       for (const [relation, query] of queries) {
@@ -314,19 +326,28 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
           const key = mergeRequestKey(source.id, projectPath, item.iid);
           const entry = found.get(key);
           if (entry === undefined)
-            found.set(key, { item, projectPath, relations: new Set([relation]) });
+            found.set(key, {
+              item,
+              projectPath,
+              relations: new Set([relation]),
+            });
           else entry.relations.add(relation);
         }
       }
       const previous = options.cache.rowsForSource(source.id);
-      const rows = await mapLimit([...found.values()], ENRICH_CONCURRENCY, (entry) =>
-        buildRow(
-          session,
-          entry.item,
-          entry.projectPath,
-          [...entry.relations],
-          previous.get(mergeRequestKey(source.id, entry.projectPath, entry.item.iid)),
-        ),
+      const rows = await mapLimit(
+        [...found.values()],
+        ENRICH_CONCURRENCY,
+        (entry) =>
+          buildRow(
+            session,
+            entry.item,
+            entry.projectPath,
+            [...entry.relations],
+            previous.get(
+              mergeRequestKey(source.id, entry.projectPath, entry.item.iid),
+            ),
+          ),
       );
       if ((sourceGenerations.get(source.id) ?? 0) !== generation)
         return { count: 0, error: null };
@@ -342,7 +363,9 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     } catch (error) {
       const sourceError = toSourceError(error);
       await recordError(source.id, sourceError);
-      options.log.warn(`sync failed for ${source.host}: ${sourceError.message}`);
+      options.log.warn(
+        `sync failed for ${source.host}: ${sourceError.message}`,
+      );
       return {
         count: 0,
         error: { sourceId: source.id, host: source.host, error: sourceError },
@@ -480,7 +503,10 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       return (await options.config.sourceState(sourceId)).connection;
     },
     forgetSource(sourceId) {
-      sourceGenerations.set(sourceId, (sourceGenerations.get(sourceId) ?? 0) + 1);
+      sourceGenerations.set(
+        sourceId,
+        (sourceGenerations.get(sourceId) ?? 0) + 1,
+      );
       emit(options.cache.deleteSource(sourceId));
     },
     isSyncing() {

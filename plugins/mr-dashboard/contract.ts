@@ -506,9 +506,7 @@ export const mrDashboardRpcContract = defineRpcContract({
     input: z
       .object({ projectId: z.string().min(1), branch: z.string().min(1) })
       .strict(),
-    output: z
-      .object({ mergeRequest: mergeRequestSchema.nullable() })
-      .strict(),
+    output: z.object({ mergeRequest: mergeRequestSchema.nullable() }).strict(),
     tags: () => [MERGE_REQUESTS_TAG, SETTINGS_TAG],
   },
   environmentMergeRequests: {

@@ -13,11 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { Application } from "../../contract";
-import {
-  errorText,
-  useMrDashboardMutation,
-  useSettingsView,
-} from "../queries";
+import { errorText, useMrDashboardMutation, useSettingsView } from "../queries";
 import { ChoiceDropdown, InlineError } from "./settings-rows";
 
 function AddProjectForm({
@@ -183,14 +179,20 @@ export function ApplicationsSection() {
               </TableRow>
             ) : (
               data.applications.map((application) => (
-                <ApplicationRow key={application.id} application={application} />
+                <ApplicationRow
+                  key={application.id}
+                  application={application}
+                />
               ))
             )}
           </TableBody>
         </Table>
       </div>
       {adding ? (
-        <AddProjectForm sources={data.sources} onDone={() => setAdding(false)} />
+        <AddProjectForm
+          sources={data.sources}
+          onDone={() => setAdding(false)}
+        />
       ) : (
         <p className="text-xs text-muted-foreground">
           Pult projects with a remote on a connected source appear here

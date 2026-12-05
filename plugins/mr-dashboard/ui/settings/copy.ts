@@ -21,7 +21,8 @@ export const SECTION_COPY = {
 export const DISPLAY_SETTING_COPY = {
   showOnThreadRows: {
     label: "Merge request on thread rows",
-    description: "Badge under the thread title, matched by the environment's branch.",
+    description:
+      "Badge under the thread title, matched by the environment's branch.",
   },
   openComments: {
     label: "Open comments",

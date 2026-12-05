@@ -5,10 +5,7 @@ export const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
 export const DEFAULT_PAGE_SIZE = 100;
 export const DEFAULT_MAX_PAGES = 3;
 
-export type FetchLike = (
-  input: string,
-  init: RequestInit,
-) => Promise<Response>;
+export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
 export class SourceRequestError extends Error {
   readonly kind: SourceErrorKind;
@@ -64,7 +61,9 @@ function gitlabErrorText(raw: string): string | null {
     body.data.error_description ?? null,
     describeGitlabMessage(body.data.message),
     body.data.error ?? null,
-    body.data.scope === undefined ? null : `Required scope: ${body.data.scope}.`,
+    body.data.scope === undefined
+      ? null
+      : `Required scope: ${body.data.scope}.`,
   ].filter((part): part is string => part !== null && part.length > 0);
   return parts.length > 0 ? parts.join(" ") : null;
 }
@@ -126,7 +125,11 @@ export interface GitlabRequest {
 
 export interface GitlabClient {
   readonly host: string;
-  json<T>(path: string, schema: z.ZodType<T>, request?: GitlabRequest): Promise<T>;
+  json<T>(
+    path: string,
+    schema: z.ZodType<T>,
+    request?: GitlabRequest,
+  ): Promise<T>;
   paginate<T>(
     path: string,
     schema: z.ZodType<T>,
@@ -169,10 +172,7 @@ export function createGitlabClient(options: GitlabClientOptions): GitlabClient {
     return target.toString();
   }
 
-  async function send(
-    path: string,
-    request: GitlabRequest,
-  ): Promise<Response> {
+  async function send(path: string, request: GitlabRequest): Promise<Response> {
     const signals = [AbortSignal.timeout(timeoutMs)];
     if (options.signal !== undefined) signals.push(options.signal);
     const headers: Record<string, string> = {
@@ -260,10 +260,15 @@ export function createGitlabClient(options: GitlabClientOptions): GitlabClient {
         const response = await send(path, {
           query: { ...paging.query, per_page: perPage, page },
         });
-        const body = parse(z.array(z.unknown()), await readJson(response), path);
+        const body = parse(
+          z.array(z.unknown()),
+          await readJson(response),
+          path,
+        );
         for (const entry of body) items.push(parse(schema, entry, path));
         const next = Number(response.headers.get("x-next-page") ?? "");
-        if (!Number.isInteger(next) || next <= page) return { items, complete: true };
+        if (!Number.isInteger(next) || next <= page)
+          return { items, complete: true };
         page = next;
       }
       return { items, complete: false };

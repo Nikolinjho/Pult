@@ -128,7 +128,11 @@ describe("клиент GitLab", () => {
     });
     expect(bounded.complete).toBe(false);
     expect(bounded.items).toHaveLength(4);
-    const relation = await fetchRelation(api, { relation: "authored", state: "opened" }, 1);
+    const relation = await fetchRelation(
+      api,
+      { relation: "authored", state: "opened" },
+      1,
+    );
     expect(relation.items.length).toBeGreaterThan(0);
   });
 
@@ -218,7 +222,9 @@ describe("клиент GitLab", () => {
   });
 
   it("нормализует адрес источника", () => {
-    expect(normalizeHost("gitlab.example.com/")).toBe("https://gitlab.example.com");
+    expect(normalizeHost("gitlab.example.com/")).toBe(
+      "https://gitlab.example.com",
+    );
     expect(normalizeHost("https://gitlab.example.com/code/")).toBe(
       "https://gitlab.example.com/code",
     );

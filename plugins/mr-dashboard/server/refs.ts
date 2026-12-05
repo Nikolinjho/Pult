@@ -19,7 +19,9 @@ function positiveInteger(raw: string): number | null {
 
 export function parseMergeRequestRef(raw: string): MergeRequestRef | null {
   const trimmed = raw.trim();
-  const url = trimmed.match(/^(https?:\/\/.+?)\/-\/merge_requests\/(\d+)(?:[/?#].*)?$/);
+  const url = trimmed.match(
+    /^(https?:\/\/.+?)\/-\/merge_requests\/(\d+)(?:[/?#].*)?$/,
+  );
   if (url !== null) {
     const iid = positiveInteger(url[2]!);
     return iid === null ? null : { kind: "url", url: url[1]!, iid };
@@ -64,22 +66,43 @@ export function resolveMergeRequestRef(
       ref.url.startsWith(`${entry.host}/`),
     );
     if (source === undefined)
-      return { ok: false, message: `No source matches ${ref.url}. Add it in Settings → MR dashboard.` };
-    const projectPath = normalizeProjectPath(ref.url.slice(source.host.length + 1));
+      return {
+        ok: false,
+        message: `No source matches ${ref.url}. Add it in Settings → MR dashboard.`,
+      };
+    const projectPath = normalizeProjectPath(
+      ref.url.slice(source.host.length + 1),
+    );
     if (projectPath === null)
-      return { ok: false, message: `Cannot read the project path from ${raw}.` };
+      return {
+        ok: false,
+        message: `Cannot read the project path from ${raw}.`,
+      };
     return { ok: true, key: mergeRequestKey(source.id, projectPath, ref.iid) };
   }
   if (ref.kind === "iid") {
     if (options.app === undefined)
-      return { ok: false, message: "Pass --app <application> with !<iid>, or use group/project!<iid>." };
+      return {
+        ok: false,
+        message:
+          "Pass --app <application> with !<iid>, or use group/project!<iid>.",
+      };
     const matches = findApplication(context.applications, options.app);
     if (matches.length === 0)
-      return { ok: false, message: `No application matches "${options.app}". Run \`pult mr apps\`.` };
+      return {
+        ok: false,
+        message: `No application matches "${options.app}". Run \`pult mr apps\`.`,
+      };
     if (matches.length > 1)
-      return { ok: false, message: `"${options.app}" matches several applications; pass its id from \`pult mr apps\`.` };
+      return {
+        ok: false,
+        message: `"${options.app}" matches several applications; pass its id from \`pult mr apps\`.`,
+      };
     const app = matches[0]!;
-    return { ok: true, key: mergeRequestKey(app.sourceId, app.projectPath, ref.iid) };
+    return {
+      ok: true,
+      key: mergeRequestKey(app.sourceId, app.projectPath, ref.iid),
+    };
   }
   if (options.source !== undefined) {
     const wanted = options.source;
@@ -90,8 +113,14 @@ export function resolveMergeRequestRef(
         new URL(entry.host).host === wanted,
     );
     if (source === undefined)
-      return { ok: false, message: `No source matches "${options.source}". Run \`pult mr sources\`.` };
-    return { ok: true, key: mergeRequestKey(source.id, ref.projectPath, ref.iid) };
+      return {
+        ok: false,
+        message: `No source matches "${options.source}". Run \`pult mr sources\`.`,
+      };
+    return {
+      ok: true,
+      key: mergeRequestKey(source.id, ref.projectPath, ref.iid),
+    };
   }
   const known = context.applications.filter(
     (app) => app.projectPath === ref.projectPath,
@@ -101,8 +130,17 @@ export function resolveMergeRequestRef(
       ? [...new Set(known.map((app) => app.sourceId))]
       : context.sources.map((source) => source.id);
   if (candidates.length === 0)
-    return { ok: false, message: "No source is configured. Add one in Settings → MR dashboard." };
+    return {
+      ok: false,
+      message: "No source is configured. Add one in Settings → MR dashboard.",
+    };
   if (candidates.length > 1)
-    return { ok: false, message: `Several sources could host ${ref.projectPath}; pass --source <id>.` };
-  return { ok: true, key: mergeRequestKey(candidates[0]!, ref.projectPath, ref.iid) };
+    return {
+      ok: false,
+      message: `Several sources could host ${ref.projectPath}; pass --source <id>.`,
+    };
+  return {
+    ok: true,
+    key: mergeRequestKey(candidates[0]!, ref.projectPath, ref.iid),
+  };
 }
