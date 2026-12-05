@@ -1,4 +1,5 @@
 import type { SelectedLineRange, SelectionSide } from "@pierre/diffs";
+import type { ExperimentalDiffLineCommentRequest } from "@pult/plugin-sdk";
 import {
   normalizeGitDiffPath,
   type ParsedGitDiffFile,
@@ -335,6 +336,44 @@ export function buildDiffLineSelectionText({
     return null;
   }
   return buildUnifiedDiffPatchText({ fileDiff, lines: selectedLines });
+}
+
+export function buildDiffLineCommentRequest({
+  displayStyle,
+  fileDiff,
+  range,
+}: {
+  displayStyle: DiffPatchDisplayStyle;
+  fileDiff: ParsedGitDiffFile;
+  range: SelectedLineRange;
+}): ExperimentalDiffLineCommentRequest | null {
+  const selectedLines = getSelectedDiffPatchLines({
+    displayStyle,
+    patchLines: collectDiffPatchLines(fileDiff),
+    range,
+  });
+  const lastLine = selectedLines.at(-1);
+  if (lastLine === undefined) {
+    return null;
+  }
+  const side = lastLine.newLineNumber === null ? "old" : "new";
+  const lineNumbers = selectedLines
+    .map((line) => (side === "new" ? line.newLineNumber : line.oldLineNumber))
+    .filter((lineNumber) => lineNumber !== null);
+  const endLine =
+    side === "new" ? lastLine.newLineNumber : lastLine.oldLineNumber;
+  if (endLine === null) {
+    return null;
+  }
+  return {
+    side,
+    startLine: Math.min(endLine, ...lineNumbers),
+    endLine,
+    lines: selectedLines.map((line) => ({
+      prefix: line.prefix,
+      text: line.text,
+    })),
+  };
 }
 
 export function getDiffShadowRoots(containerElement: HTMLElement | null) {

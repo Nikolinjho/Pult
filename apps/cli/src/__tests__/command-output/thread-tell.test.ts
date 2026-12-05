@@ -253,6 +253,56 @@ describe("pult thread tell command output", () => {
     });
   });
 
+  it("pult thread tell --mode interrupt просит сервер прервать ход и сообщает об этом", async () => {
+    const post = vi.fn(async () => ({
+      ok: true,
+      delivery: "sent",
+      messageSequence: 7,
+    }));
+    stubServerApi({ "v1.threads.:id.send.$post": post });
+
+    await runCommand(
+      [
+        "thread",
+        "tell",
+        "thread-interrupt-tell",
+        "hello",
+        "--mode",
+        "interrupt",
+      ],
+      register,
+    );
+
+    expect(post).toHaveBeenCalledWith({
+      param: { id: "thread-interrupt-tell" },
+      json: {
+        input: [{ type: "text", text: "hello", mentions: [] }],
+        mode: "interrupt",
+      },
+    });
+    expect(vi.mocked(console.log).mock.calls[0]?.[0]).toBe(
+      "Thread thread-interrupt-tell interrupted; the message is the next turn",
+    );
+  });
+
+  it("pult thread tell отклоняет неизвестный режим и перечисляет interrupt", async () => {
+    const post = vi.fn(async () => ({ ok: true }));
+    stubServerApi({ "v1.threads.:id.send.$post": post });
+
+    await expect(
+      runCommand(
+        ["thread", "tell", "thread-bad-mode", "hello", "--mode", "later"],
+        register,
+      ),
+    ).rejects.toThrow("process.exit:1");
+    expect(
+      vi.mocked(console.error).mock.calls.map((call) => call[0]),
+    ).toContain(
+      "Error: Invalid message mode 'later'. Expected 'queue', 'steer', 'interrupt', or 'auto'.",
+    );
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it("pult thread tell forwards execution options", async () => {
     const post = vi.fn(async () => ({ ok: true }));
     stubServerApi({ "v1.threads.:id.send.$post": post });

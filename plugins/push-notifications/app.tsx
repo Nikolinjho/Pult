@@ -2,7 +2,6 @@ import { macNotificationSoundSchema } from "@pult/desktop-contract";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   definePluginApp,
-  experimental_useExperiment,
   useBbNavigate,
   useBbContext,
   useRealtime,
@@ -13,6 +12,7 @@ import {
 import {
   CLIENT_NOTIFICATION_CHANNEL,
   CLIENT_NOTIFICATION_DISMISS_CHANNEL,
+  foregroundModeSchema,
   type pushNotificationsRpcContract,
 } from "./contract.js";
 import {
@@ -24,23 +24,38 @@ import { notificationsThreadAction } from "./notificationsAction.js";
 
 function NotificationDelivery() {
   const navigate = useBbNavigate();
+  const rpc = useRpc<typeof pushNotificationsRpcContract>();
   const { values } = useSettings();
   const { threadId } = useBbContext();
-  const skipFocused = experimental_useExperiment(
-    "skipFocusedThreadNotifications",
-  );
   const layout = useSidebarSplitLayout();
-  const openThread =
+  const focusedThreadId =
     threadId && layout
       ? (layout.panes.find((pane) => pane.isFocused)?.threadId ?? null)
-      : threadId;
-  const focusedThreadId = skipFocused ? openThread : null;
+      : (threadId ?? null);
   const currentThreadId = useRef(focusedThreadId);
+  const rpcRef = useRef(rpc);
+  useLayoutEffect(() => {
+    rpcRef.current = rpc;
+  }, [rpc]);
   const delivery = useRef<ReturnType<typeof createClientDelivery> | null>(null);
   useEffect(() => {
     const next = createClientDelivery(
       (id) => navigate.toThread(id),
       () => currentThreadId.current,
+      {
+        async answer(threadId, interactionId, answer) {
+          await rpcRef.current.call("notifications.answer", {
+            threadId,
+            interactionId,
+            answer,
+          });
+        },
+        reportPresence(report) {
+          void rpcRef.current
+            .call("presence.report", report)
+            .catch(() => undefined);
+        },
+      },
     );
     delivery.current = next;
     return () => {
@@ -56,8 +71,9 @@ function NotificationDelivery() {
     const channel = clientChannel();
     const enabled = channel !== null && values?.[`${channel}Enabled`] === true;
     const sound = macNotificationSoundSchema.safeParse(values?.macSound);
+    const foreground = foregroundModeSchema.safeParse(values?.foregroundMode);
     void delivery.current
-      ?.deliver(payload, enabled, sound.data)
+      ?.deliver(payload, enabled, sound.data, foreground.data)
       .catch(() => undefined);
   });
   useRealtime(CLIENT_NOTIFICATION_DISMISS_CHANNEL, (payload) => {
@@ -158,7 +174,8 @@ function NotificationSettings() {
       ) : null}
       <p className="text-xs text-muted-foreground">
         Channel settings apply to this Pult server. Each browser needs
-        permission. Click a notification to open its thread.
+        permission. Click a notification to open its thread. On a Mac, answer
+        approvals and single questions from the desktop notification.
       </p>
     </div>
   );

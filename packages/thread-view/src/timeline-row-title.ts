@@ -51,6 +51,7 @@ import {
 import {
   buildTimelineWorkSummaryLabelParts,
   type ThreadTimelineViewRow,
+  type TimelineHiddenSummaryRow,
   type TimelineWorkSummaryRow,
   type TimelineViewDelegationWorkRow,
   type TimelineQuestionViewWorkRow,
@@ -273,7 +274,7 @@ function statusDecoration(
 }
 
 function summaryStatusDecoration(
-  row: TimelineWorkSummaryRow,
+  row: TimelineWorkSummaryRow | TimelineHiddenSummaryRow,
 ): TimelineTitleDecoration | null {
   let errorCount = 0;
   let interruptedCount = 0;
@@ -1534,6 +1535,19 @@ function mapWorkSummaryTitle(
   });
 }
 
+function mapHiddenSummaryTitle(row: TimelineHiddenSummaryRow): TimelineTitle {
+  return makeTitle({
+    segments: [
+      segment(`${row.children.length} hidden`, {
+        accent: "subtle",
+        truncate: true,
+      }),
+    ],
+    decorations: filterNull([summaryStatusDecoration(row)]),
+    tone: "summary",
+  });
+}
+
 function mapTurnTitle(row: TimelineViewTurnRow): TimelineTitle {
   const isPending = row.status === "pending";
   const durationDeco = isPending
@@ -1803,6 +1817,8 @@ export function buildTimelineRowTitle(
     case "bundle-summary":
     case "step-summary":
       return mapWorkSummaryTitle(row, options);
+    case "hidden-summary":
+      return mapHiddenSummaryTitle(row);
     case "turn":
       return mapTurnTitle(row);
     default:

@@ -33,6 +33,7 @@ import {
   type ThreadEventType,
   type ThreadStatus,
   type ThreadTimelineSubscriptionTarget,
+  summarizesShellCommands,
 } from "@pult/domain";
 import {
   applyThreadTimelineDelta,
@@ -1586,7 +1587,9 @@ function buildUncachedTimeline(
         deps,
         thread.providerId,
       ),
-      summarizeShellCommands: settings.summarizeShellCommands,
+      summarizeShellCommands: summarizesShellCommands(
+        settings.toolTimelineDetail,
+      ),
       eventBudget: args.eventBudget,
       ...(args.responseByteBudget === undefined
         ? {}

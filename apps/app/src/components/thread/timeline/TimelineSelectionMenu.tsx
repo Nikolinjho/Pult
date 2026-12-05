@@ -35,6 +35,7 @@ interface SelectionAction {
 export interface TimelineSelectionMenuProps {
   selection: MessageProseSelection | null;
   onAddToChat?: (text: string) => void;
+  onComment?: () => void;
   pluginActions?: readonly ThreadTimelinePluginMessageAction[];
   onDismiss: () => void;
   container?: HTMLElement | null;
@@ -203,6 +204,7 @@ function ActionButton({
 export function TimelineSelectionMenu({
   selection,
   onAddToChat,
+  onComment,
   pluginActions = [],
   onDismiss,
   container,
@@ -246,6 +248,15 @@ export function TimelineSelectionMenu({
   if (!selection) return null;
 
   const actions: SelectionAction[] = [
+    ...(onComment
+      ? [
+          {
+            icon: "MessageSquare" as const,
+            label: "Comment",
+            onSelect: () => onComment(),
+          },
+        ]
+      : []),
     ...(onAddToChat
       ? [
           {

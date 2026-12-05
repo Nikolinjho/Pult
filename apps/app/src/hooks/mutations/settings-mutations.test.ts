@@ -198,17 +198,23 @@ describe("general settings mutation", () => {
       .mockReturnValueOnce(secondWrite.promise);
     const save = generalSettingsSave(queryClient);
 
-    const firstSave = save.mutate({ summarizeShellCommands: false });
+    const firstSave = save.mutate({ keepHistoryAfterContextClear: true });
     const secondSave = save.mutate({ confirmThreadArchive: false });
     await vi.waitFor(() =>
       expect(
         queryClient.getQueryData<SystemConfigResponse>(configKey)
           ?.generalSettings,
-      ).toMatchObject({ summarizeShellCommands: false, confirmThreadArchive: false }),
+      ).toMatchObject({
+        keepHistoryAfterContextClear: true,
+        confirmThreadArchive: false,
+      }),
     );
     expect(sdk.system.updateGeneralSettings).toHaveBeenCalledOnce();
 
-    firstWrite.resolve({ ...defaultAppSettings, summarizeShellCommands: false });
+    firstWrite.resolve({
+      ...defaultAppSettings,
+      keepHistoryAfterContextClear: true,
+    });
     await firstSave;
     await vi.waitFor(() =>
       expect(sdk.system.updateGeneralSettings).toHaveBeenCalledTimes(2),
@@ -216,11 +222,14 @@ describe("general settings mutation", () => {
     expect(queryClient.getQueryState(configKey)?.isInvalidated).toBe(false);
     expect(
       vi.mocked(sdk.system.updateGeneralSettings).mock.calls[1]?.[0],
-    ).toMatchObject({ summarizeShellCommands: false, confirmThreadArchive: false });
+    ).toMatchObject({
+      keepHistoryAfterContextClear: true,
+      confirmThreadArchive: false,
+    });
 
     secondWrite.resolve({
       ...defaultAppSettings,
-      summarizeShellCommands: false,
+      keepHistoryAfterContextClear: true,
       confirmThreadArchive: false,
     });
     await secondSave;
@@ -237,7 +246,7 @@ describe("general settings mutation", () => {
       .mockReturnValueOnce(new Promise(() => {}));
     const save = generalSettingsSave(queryClient);
 
-    const firstSave = save.mutate({ summarizeShellCommands: false });
+    const firstSave = save.mutate({ keepHistoryAfterContextClear: true });
     void save.mutate({ confirmThreadArchive: false });
     await vi.waitFor(() =>
       expect(
@@ -254,10 +263,16 @@ describe("general settings mutation", () => {
     expect(
       queryClient.getQueryData<SystemConfigResponse>(configKey)
         ?.generalSettings,
-    ).toMatchObject({ summarizeShellCommands: true, confirmThreadArchive: false });
+    ).toMatchObject({
+      keepHistoryAfterContextClear: false,
+      confirmThreadArchive: false,
+    });
     expect(
       vi.mocked(sdk.system.updateGeneralSettings).mock.calls[1]?.[0],
-    ).toMatchObject({ summarizeShellCommands: true, confirmThreadArchive: false });
+    ).toMatchObject({
+      keepHistoryAfterContextClear: false,
+      confirmThreadArchive: false,
+    });
   });
 
   it("drops cached model catalogs when streamer mode flips", async () => {

@@ -11,7 +11,9 @@ import type {
   TimelineTurnRow,
   TimelineWorkRow,
 } from "@pult/server-contract";
+import type { ToolTimelineDetail } from "@pult/domain";
 import { assertNever } from "./assert-never.js";
+import { toolTimelineDetailLevelForWorkRow } from "./tool-timeline-detail.js";
 import { parseSentThreadMessage } from "./tool-call-parsing.js";
 import {
   getFileChangeAction,
@@ -86,6 +88,12 @@ export type TimelineWorkSummaryRow =
   | TimelineStepSummaryRow
   | TimelineBundleSummaryRow;
 
+export interface TimelineHiddenSummaryRow extends TimelineRowBase {
+  kind: "hidden-summary";
+  status: TimelineRowStatus;
+  children: TimelineViewWorkRow[];
+}
+
 export interface TimelineViewTurnRow extends Omit<TimelineTurnRow, "children"> {
   children: ThreadTimelineViewRow[] | null;
 }
@@ -93,6 +101,7 @@ export interface TimelineViewTurnRow extends Omit<TimelineTurnRow, "children"> {
 export type ThreadTimelineViewRow =
   | TimelineViewSourceRow
   | TimelineWorkSummaryRow
+  | TimelineHiddenSummaryRow
   | TimelineViewTurnRow;
 
 type TimelineExplorationKind = "files" | "searches" | "lists";
@@ -871,6 +880,24 @@ function buildBundleSummaryRow(
   };
 }
 
+function buildHiddenSummaryRow(
+  children: TimelineViewWorkRow[],
+): TimelineHiddenSummaryRow {
+  const range = summarizeRange(children);
+  return {
+    ...range,
+    id: range.id.replace(":work-summary:", ":hidden-summary:"),
+    kind: "hidden-summary",
+    children,
+  };
+}
+
+function hiddenSummaryRows(
+  hidden: TimelineViewWorkRow[],
+): ThreadTimelineViewRow[] {
+  return hidden.length === 0 ? [] : [buildHiddenSummaryRow(hidden)];
+}
+
 function closeOpenStepAtBoundary(
   work: TimelineWorkSummaryChild[],
 ): ThreadTimelineViewRow[] {
@@ -935,6 +962,7 @@ export function createTimelineViewRowsCache(): TimelineViewRowsCache {
 function toTimelineViewWorkRow(
   row: TimelineWorkRow,
   cache: TimelineViewRowsCache,
+  toolTimelineDetail: ToolTimelineDetail | undefined,
 ): TimelineViewWorkRow {
   if (row.workKind !== "delegation") {
     return row;
@@ -946,20 +974,25 @@ function toTimelineViewWorkRow(
     childRows:
       row.childRows === null
         ? null
-        : buildTimelineViewRows(row.childRows, { cache, closedScope }),
+        : buildTimelineViewRows(row.childRows, {
+            cache,
+            closedScope,
+            toolTimelineDetail,
+          }),
   };
 }
 
 function toTimelineViewRow(
   row: TimelineRow,
   cache: TimelineViewRowsCache,
+  toolTimelineDetail: ToolTimelineDetail | undefined,
 ): ThreadTimelineViewRow {
   switch (row.kind) {
     case "conversation":
     case "system":
       return row;
     case "work":
-      return toTimelineViewWorkRow(row, cache);
+      return toTimelineViewWorkRow(row, cache, toolTimelineDetail);
     case "turn":
       return {
         ...row,
@@ -967,6 +1000,7 @@ function toTimelineViewRow(
           ? buildTimelineViewRows(row.children, {
               cache,
               closedScope: true,
+              toolTimelineDetail,
             })
           : null,
       };
@@ -978,6 +1012,18 @@ function toTimelineViewRow(
 export interface BuildTimelineViewRowsOptions {
   closedScope?: boolean;
   cache?: TimelineViewRowsCache;
+  toolTimelineDetail?: ToolTimelineDetail;
+}
+
+function isHiddenToolRow(
+  row: ThreadTimelineViewRow,
+  toolTimelineDetail: ToolTimelineDetail | undefined,
+): row is TimelineViewWorkRow {
+  return (
+    toolTimelineDetail !== undefined &&
+    row.kind === "work" &&
+    toolTimelineDetailLevelForWorkRow(row, toolTimelineDetail) === "hidden"
+  );
 }
 
 export function buildTimelineViewRows(
@@ -989,24 +1035,36 @@ export function buildTimelineViewRows(
     const cached = cache.get(rows);
     if (cached) return cached;
   }
+  const { toolTimelineDetail } = options;
   const childCache = cache ?? createTimelineViewRowsCache();
-  const viewRows = rows.map((row) => toTimelineViewRow(row, childCache));
+  const viewRows = rows.map((row) =>
+    toTimelineViewRow(row, childCache, toolTimelineDetail),
+  );
   const result: ThreadTimelineViewRow[] = [];
   let openStep: TimelineWorkSummaryChild[] = [];
+  let openHidden: TimelineViewWorkRow[] = [];
 
   for (const row of viewRows) {
+    if (isHiddenToolRow(row, toolTimelineDetail)) {
+      openHidden.push(row);
+      continue;
+    }
     if (isSummarizableActivityRow(row)) {
       openStep.push(row);
       continue;
     }
     if (isTimelineStepBoundary(row)) {
       result.push(...closeOpenStepAtBoundary(openStep));
+      result.push(...hiddenSummaryRows(openHidden));
       openStep = [];
+      openHidden = [];
       result.push(row);
       continue;
     }
     result.push(...flushOpenStepAsBundles(openStep));
+    result.push(...hiddenSummaryRows(openHidden));
     openStep = [];
+    openHidden = [];
     result.push(row);
   }
   if (options.closedScope) {
@@ -1014,6 +1072,7 @@ export function buildTimelineViewRows(
   } else {
     result.push(...flushOpenStepAsBundles(openStep));
   }
+  result.push(...hiddenSummaryRows(openHidden));
   if (cache) {
     cache.set(rows, result);
   }

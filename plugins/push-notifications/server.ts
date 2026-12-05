@@ -8,18 +8,25 @@ import {
 } from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
+  ACTIVE_WINDOW_MS,
   addPushSubscriptionInputSchema,
+  answerNotificationInputSchema,
+  approvalDecisionSchema,
   CLIENT_NOTIFICATION_CHANNEL,
   clientChannelSchema,
   DEFAULT_EXPO_PUSH_URL,
+  DEFAULT_FOREGROUND_MODE,
   DEFAULT_MAC_NOTIFICATION_SOUND,
   DEVICE_LABEL_MAX_LENGTH,
   EXPO_PUSH_TOKEN_MAX_LENGTH,
+  FOREGROUND_MODE_LABELS,
+  foregroundModeSchema,
   NOTIFICATION_BODY_MAX_LENGTH,
   NOTIFICATION_TITLE_MAX_LENGTH,
   pushNotificationsRpcContract,
   sendNotificationInputSchema,
   sendNotificationRpcContract,
+  type AnswerNotificationInput,
   type ClientNotification,
   type DeliveryChannel,
   type PushSubscriptionSummary,
@@ -32,6 +39,11 @@ import {
   ownNotificationLevelSchema,
   type ThreadNotifications,
 } from "./preferences.js";
+import {
+  NotificationAnswerError,
+  resolutionForAnswer,
+} from "./notification-actions.js";
+import { createPresence } from "./presence.js";
 import {
   createPushSender,
   SendNotificationError,
@@ -55,6 +67,12 @@ interface StatusView {
   desktopEnabled: boolean;
   defaultLevel: string;
   childLevel: string;
+  foregroundMode: string;
+  skipMobileAtComputer: boolean;
+  notificationActions: boolean;
+  focusedNow: boolean;
+  atComputer: boolean;
+  lastDesktopActiveAt: number | null;
   relayUrl: string;
   lastSendOutcome: LastSendOutcome;
 }
@@ -98,6 +116,11 @@ function formatStatus(status: StatusView): string {
     `Desktop: ${status.desktopEnabled}`,
     `Default level: ${status.defaultLevel}`,
     `Child thread level: ${status.childLevel}`,
+    `When Pult is focused: ${status.foregroundMode}`,
+    `Skip phone at the computer: ${status.skipMobileAtComputer}`,
+    `Notification actions: ${status.notificationActions}`,
+    `Pult focused now: ${status.focusedNow}`,
+    `At the computer: ${status.atComputer}${status.lastDesktopActiveAt === null ? "" : ` (desktop active ${new Date(status.lastDesktopActiveAt).toISOString()})`}`,
     `Subscriptions: ${status.subscriptionCount}`,
     `Relay URL: ${status.relayUrl}`,
     `Last send: ${formatLastOutcome(status.lastSendOutcome)}`,
@@ -148,6 +171,29 @@ export function createPushNotificationsPlugin(
         label: "Desktop notifications",
         description:
           "Show system notifications while the Pult desktop app is running.",
+        default: true,
+      },
+      foregroundMode: {
+        type: "select",
+        label: "When Pult is focused",
+        description:
+          "Banner and sound skips only the thread you're viewing. Badge and dot only shows no banner. Off also holds web, desktop, and mobile notifications while you're active in Pult.",
+        options: [...foregroundModeSchema.options],
+        experimental_optionLabels: FOREGROUND_MODE_LABELS,
+        default: DEFAULT_FOREGROUND_MODE,
+        experimental_schema: foregroundModeSchema,
+      },
+      skipMobileAtComputer: {
+        type: "boolean",
+        label: "Don't send to my phone while I'm at the computer",
+        description: `Skip mobile and web notifications while a Pult desktop window has been in use within the last ${ACTIVE_WINDOW_MS / 60_000} minutes.`,
+        default: false,
+      },
+      notificationActions: {
+        type: "boolean",
+        label: "Answer from notifications",
+        description:
+          "Add Approve, Deny, answer buttons, and Reply to Mac desktop notifications for approvals and single questions.",
         default: true,
       },
       macSound: {
@@ -211,10 +257,18 @@ export function createPushNotificationsPlugin(
       ...(options.now === undefined ? {} : { now: options.now }),
       ...(options.createId === undefined ? {} : { createId: options.createId }),
     });
+    const presence = createPresence(options.now);
     const sender = createPushSender({
       pult,
       subscriptions,
-      getDeliverySettings: () => settings.get(),
+      getDeliverySettings: async () => {
+        const config = await settings.get();
+        return {
+          ...config,
+          foregroundMode: foregroundModeSchema.parse(config.foregroundMode),
+        };
+      },
+      getPresence: () => presence.snapshot(),
       getExpoPushUrl: async () => (await settings.get()).expoPushUrl,
       getNotificationLevel: (thread) => preferences.effectiveLevel(thread),
       ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
@@ -233,9 +287,14 @@ export function createPushNotificationsPlugin(
           desktopEnabled,
           defaultLevel,
           childLevel,
+          foregroundMode,
+          skipMobileAtComputer,
+          notificationActions,
         },
         rows,
       ] = await Promise.all([settings.get(), subscriptions.list()]);
+      const { focusedNow, atComputer, lastDesktopActiveAt } =
+        presence.snapshot();
       return {
         enabled: true,
         subscriptionCount: rows.length,
@@ -244,6 +303,12 @@ export function createPushNotificationsPlugin(
         desktopEnabled,
         defaultLevel,
         childLevel,
+        foregroundMode,
+        skipMobileAtComputer,
+        notificationActions,
+        focusedNow,
+        atComputer,
+        lastDesktopActiveAt,
         relayUrl: expoPushUrl,
         lastSendOutcome: sender.getLastOutcome(),
       };
@@ -260,7 +325,25 @@ export function createPushNotificationsPlugin(
         body: "You’ll be notified when a thread needs your attention.",
         threadId: null,
         channels: [channel],
+        actions: null,
       } satisfies ClientNotification);
+      return { ok: true as const };
+    }
+
+    async function answer({
+      threadId,
+      interactionId,
+      answer: given,
+    }: AnswerNotificationInput) {
+      const interaction = await pult.sdk.threads.interactions.get({
+        threadId,
+        interactionId,
+      });
+      await pult.sdk.threads.interactions.resolve({
+        threadId,
+        interactionId,
+        resolution: resolutionForAnswer(interaction, given),
+      });
       return { ok: true as const };
     }
 
@@ -280,6 +363,11 @@ export function createPushNotificationsPlugin(
     );
 
     pult.rpc.register(pushNotificationsRpcContract, {
+      "notifications.answer": (input) => answer(input),
+      "presence.report": (input) => {
+        presence.report(input);
+        return { ok: true as const };
+      },
       "notifications.test": ({ channel }) => sendTest(channel),
       "pushSubscriptions.list": async () => ({
         subscriptions: await subscriptions.listSummaries(),
@@ -552,6 +640,81 @@ export function createPushNotificationsPlugin(
                 stdout: input.options.json
                   ? JSON.stringify({ threadId, ...row })
                   : formatThreadNotifications(threadId, row),
+              };
+            },
+          }),
+          answer: cliCommand({
+            summary: "Answer a pending interaction the way a notification button does",
+            description:
+              "Uses the same path as the Approve, Deny, option, and Reply buttons on desktop notifications. Pass exactly one of --decision, --option, or --reply. Approvals take a decision; a thread's single question takes an option value or a written reply.",
+            positionals: [
+              { name: "thread", description: "Thread id", required: true },
+              {
+                name: "interaction",
+                description:
+                  "Interaction id, as `pult thread interactions list` prints it",
+                required: true,
+              },
+            ],
+            options: {
+              decision: {
+                type: "enum",
+                values: approvalDecisionSchema.options,
+                description: "Approval decision",
+              },
+              option: {
+                type: "string",
+                placeholder: "value",
+                description: "Value of the question option to pick",
+              },
+              reply: {
+                type: "string",
+                placeholder: "text",
+                description: "Written answer to the question",
+              },
+              json: JSON_OPTION,
+            },
+            async run(input) {
+              const given = [
+                input.options.decision === undefined
+                  ? null
+                  : { kind: "decision", decision: input.options.decision },
+                input.options.option === undefined
+                  ? null
+                  : { kind: "option", value: input.options.option },
+                input.options.reply === undefined
+                  ? null
+                  : { kind: "reply", text: input.options.reply },
+              ].filter((entry) => entry !== null);
+              const parsed = answerNotificationInputSchema.safeParse({
+                threadId: input.positionals.thread,
+                interactionId: input.positionals.interaction,
+                answer: given[0],
+              });
+              if (given.length !== 1 || !parsed.success) {
+                throw new PluginCliError(
+                  "Pass exactly one of --decision, --option, or --reply",
+                  { code: "invalid_answer" },
+                );
+              }
+              try {
+                await answer(parsed.data);
+              } catch (error) {
+                throw new PluginCliError(
+                  error instanceof Error ? error.message : String(error),
+                  {
+                    code:
+                      error instanceof NotificationAnswerError
+                        ? error.code
+                        : "answer_failed",
+                  },
+                );
+              }
+              return {
+                exitCode: 0,
+                stdout: input.options.json
+                  ? JSON.stringify({ ok: true, ...parsed.data })
+                  : `Answered ${parsed.data.interactionId}`,
               };
             },
           }),

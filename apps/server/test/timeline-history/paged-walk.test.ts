@@ -13,7 +13,7 @@ import {
   migrate,
   type DbConnection,
 } from "@pult/db";
-import { defaultFeatureFlags } from "@pult/domain";
+import { defaultFeatureFlags, summarizesShellCommands } from "@pult/domain";
 import {
   threadTimelineResponseSchema,
   type ThreadTimelineResponse,
@@ -94,7 +94,9 @@ describe.skipIf(SOURCE_DB === undefined)(
               deps,
               thread.providerId,
             ),
-            summarizeShellCommands: settings.summarizeShellCommands,
+            summarizeShellCommands: summarizesShellCommands(
+              settings.toolTimelineDetail,
+            ),
             eventBudget,
             ...(responseByteBudget === undefined ? {} : { responseByteBudget }),
             maxSeq: getLatestThreadSequence(db, { threadId }),

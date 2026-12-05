@@ -21,20 +21,14 @@ afterEach(() => {
 
 describe("Доставка уведомлений", () => {
   it.each([
-    {
-      experiments: ["skipFocusedThreadNotifications"],
-      routeThread: "thr_open",
-      expected: 0,
-    },
-    { experiments: [], routeThread: "thr_open", expected: 1 },
-    {
-      experiments: ["skipFocusedThreadNotifications"],
-      routeThread: null,
-      expected: 1,
-    },
+    { foregroundMode: undefined, routeThread: "thr_open", expected: 0 },
+    { foregroundMode: "full", routeThread: "thr_other", expected: 1 },
+    { foregroundMode: "full", routeThread: null, expected: 1 },
+    { foregroundMode: "quiet", routeThread: "thr_other", expected: 0 },
+    { foregroundMode: "off", routeThread: "thr_other", expected: 0 },
   ])(
-    "показывает $expected уведомлений для маршрута $routeThread и настроек $experiments",
-    async ({ experiments, routeThread, expected }) => {
+    "показывает $expected уведомлений для маршрута $routeThread в режиме $foregroundMode",
+    async ({ foregroundMode, routeThread, expected }) => {
       const shown: string[] = [];
       vi.stubGlobal(
         "Notification",
@@ -53,7 +47,10 @@ describe("Доставка уведомлений", () => {
         app.appOverlays[0]!,
         {},
         {
-          settings: { webEnabled: true },
+          settings: {
+            webEnabled: true,
+            ...(foregroundMode === undefined ? {} : { foregroundMode }),
+          },
           context: { threadId: routeThread },
           sidebarSplitLayout:
             routeThread === null
@@ -74,7 +71,6 @@ describe("Доставка уведомлений", () => {
                   ],
                 }
               : undefined,
-          experiments,
         },
       );
       await view.emitRealtime("notification", {
@@ -83,6 +79,7 @@ describe("Доставка уведомлений", () => {
         body: "Ready",
         threadId: "thr_open",
         channels: ["web"],
+        actions: null,
       });
       await waitFor(() => expect(shown).toHaveLength(expected));
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -110,7 +107,6 @@ describe("Доставка уведомлений", () => {
         {
           settings: { desktopEnabled: true, ...settings },
           context: { threadId: "draft" },
-          experiments: ["skipFocusedThreadNotifications"],
           sidebarSplitLayout: {
             panes: [
               { paneId: "left", rect, isFocused: false, threadId: "draft" },
@@ -126,6 +122,7 @@ describe("Доставка уведомлений", () => {
           title: "Ready",
           body: "",
           channels: ["desktop"],
+          actions: null,
         });
       }
       await waitFor(() => expect(showNotification).toHaveBeenCalledOnce());
@@ -166,6 +163,7 @@ describe("Доставка уведомлений", () => {
         body: "Ready",
         threadId,
         channels: ["web"],
+        actions: null,
       });
     }
     await view.emitRealtime("notification-dismiss", { threadId: "thr_read" });

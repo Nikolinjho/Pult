@@ -2137,6 +2137,97 @@ describe("ComposerBox submit shortcuts", () => {
     }
   });
 
+  it("при прерывании Enter вызывает прерывание, а Command+Enter ставит черновик в очередь", () => {
+    const onSubmit = vi.fn();
+    const onModifierSubmit = vi.fn();
+    const onInterruptSubmit = vi.fn();
+    render(
+      <ControlledComposerBox
+        {...createPromptBoxProps({
+          value: "Change course",
+          onSubmit,
+          submission: {
+            onModifierSubmit,
+            onInterruptSubmit,
+            interruptOnEnter: true,
+            queuesDraft: true,
+            isRunning: true,
+            onStop: vi.fn(),
+          },
+        })}
+      />,
+    );
+
+    const editor = getPromptEditorElement();
+    fireEvent.keyDown(editor, { key: "Enter" });
+    expect(onInterruptSubmit).toHaveBeenCalledOnce();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(editor, { key: "Enter", metaKey: true });
+    expect(onSubmit).toHaveBeenCalledOnce();
+    expect(onModifierSubmit).not.toHaveBeenCalled();
+  });
+
+  it("показывает переключатель поведения рядом с отправкой и передаёт выбор хосту", async () => {
+    const set = vi.fn();
+    render(
+      <ControlledComposerBox
+        {...createPromptBoxProps({
+          value: "Change course",
+          onSubmit: vi.fn(),
+          submission: {
+            onModifierSubmit: vi.fn(),
+            onInterruptSubmit: vi.fn(),
+            queuesDraft: true,
+            isRunning: true,
+            onStop: vi.fn(),
+            followUpBehavior: {
+              value: "queue",
+              defaultValue: "queue",
+              set,
+            },
+          },
+        })}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(getPromptEditorElement()),
+    );
+    await act(
+      () =>
+        new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
+    const trigger = screen.getByRole("button", {
+      name: "While the agent works: Queue",
+    });
+    fireEvent.pointerDown(trigger, {
+      button: 0,
+      ctrlKey: false,
+      pointerType: "mouse",
+    });
+    const menu = await screen.findByRole("menu", {
+      name: /While the agent works/,
+    });
+    fireEvent.click(within(menu).getByRole("menuitem", { name: /Interrupt/ }));
+    expect(set).toHaveBeenCalledWith("interrupt");
+  });
+
+  it("не показывает переключатель, когда хост его не передал", () => {
+    render(
+      <ControlledComposerBox
+        {...createPromptBoxProps({
+          value: "Hello",
+          onSubmit: vi.fn(),
+        })}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: /While the agent works/ }),
+    ).toBeNull();
+  });
+
   describe.each([false, true])(
     "swapped submit actions: %s",
     (swapSubmitActions) => {
@@ -6006,7 +6097,9 @@ describe("ComposerBox prompt actions", () => {
 
     await selectPromptAction("Plugin");
     await waitFor(() =>
-      expect(latestValue(changes)).toBe("Create a new Pult plugin that wraps CI"),
+      expect(latestValue(changes)).toBe(
+        "Create a new Pult plugin that wraps CI",
+      ),
     );
     expect(latestChange(changes)?.mentions).toEqual([]);
 

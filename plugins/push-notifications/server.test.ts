@@ -116,6 +116,11 @@ async function setup(options: SetupOptions = {}) {
   const threads = new Map<string, ThreadResponse>();
   const interactions = new Map<string, PendingInteraction[]>();
   const metadata = new Map<string, Record<string, unknown>>();
+  const resolved: {
+    threadId: string;
+    interactionId: string;
+    resolution: unknown;
+  }[] = [];
   let nextId = 1;
   const listAncestors = vi.fn(
     async ({ threadIds }: { threadIds: readonly string[] }) => ({
@@ -187,6 +192,21 @@ async function setup(options: SetupOptions = {}) {
         }),
         interactions: {
           list: async ({ threadId }) => interactions.get(threadId) ?? [],
+          get: async ({ threadId, interactionId }) => {
+            const found = (interactions.get(threadId) ?? []).find(
+              (interaction) => interaction.id === interactionId,
+            );
+            if (!found) throw new Error("Interaction not found");
+            return found;
+          },
+          resolve: async (input) => {
+            resolved.push(input);
+            const found = (interactions.get(input.threadId) ?? []).find(
+              (interaction) => interaction.id === input.interactionId,
+            );
+            if (!found) throw new Error("Interaction not found");
+            return { ...found, status: "resolving" as const };
+          },
         },
       },
     },
@@ -283,6 +303,7 @@ async function setup(options: SetupOptions = {}) {
     expo,
     getLevel,
     interactions,
+    resolved,
     listAncestors,
     listLevels,
     setLevel,
@@ -385,6 +406,12 @@ describe("RPC и CLI подписок", () => {
         desktopEnabled: true,
         defaultLevel: "all",
         childLevel: "input-only",
+        foregroundMode: "full",
+        skipMobileAtComputer: false,
+        notificationActions: true,
+        focusedNow: false,
+        atComputer: false,
+        lastDesktopActiveAt: null,
         subscriptionCount: 1,
         relayUrl: EXPO_URL,
         lastSendOutcome: { status: "never" },
@@ -1715,6 +1742,428 @@ describe("Уровни уведомлений тредов", () => {
         threadId: plainWorker.id,
         body: "Worker done again",
       });
+    } finally {
+      await host.cleanup();
+    }
+  });
+});
+
+function interactionFields(threadId: string) {
+  return {
+    id: `interaction-${threadId}`,
+    threadId,
+    status: "pending" as const,
+    statusReason: null,
+    createdAt: 1,
+    expiresAt: null,
+    resolvedAt: null,
+    turnId: `turn-${threadId}`,
+    providerId: "codex",
+    providerThreadId: `provider-${threadId}`,
+    providerRequestId: `request-${threadId}`,
+    origin: {
+      kind: "provider" as const,
+      providerId: "codex",
+      providerThreadId: `provider-${threadId}`,
+      providerRequestId: `request-${threadId}`,
+    },
+    resolution: null,
+  };
+}
+
+function pendingApproval(
+  threadId: string,
+  subject: "command" | "plan" = "command",
+): PendingInteraction {
+  return {
+    ...interactionFields(threadId),
+    id: `approval-${threadId}`,
+    payload: {
+      kind: "approval",
+      reason: null,
+      availableDecisions: ["deny", "allow_for_session", "allow_once"],
+      subject:
+        subject === "plan"
+          ? { kind: "plan", itemId: "item-1", plan: "Ship it", planFilePath: null }
+          : {
+              kind: "command",
+              itemId: "item-1",
+              command: "pnpm test",
+              cwd: null,
+              actions: [],
+              sessionGrant: {
+                network: null,
+                fileSystem: { read: [], write: ["/workspace"] },
+              },
+            },
+    },
+  };
+}
+
+function choiceQuestion(threadId: string, count = 1): PendingInteraction {
+  return {
+    ...interactionFields(threadId),
+    payload: {
+      kind: "user_question",
+      questions: Array.from({ length: count }, (_, index) => ({
+        id: `question-${index + 1}`,
+        prompt: "Which database?",
+        multiSelect: false,
+        allowFreeText: true,
+        required: true,
+        options: [
+          { value: "sqlite", label: "SQLite" },
+          { value: "postgres", label: "Postgres" },
+        ],
+      })),
+    },
+  };
+}
+
+describe("Действия в уведомлениях", () => {
+  async function notifyPending(
+    host: Awaited<ReturnType<typeof setup>>,
+    interaction: PendingInteraction,
+    thread: ThreadResponse,
+  ) {
+    host.interactions.set(thread.id, [interaction]);
+    await host.harness.behavior.emitThreadEvent("interaction.pending", {
+      thread,
+      interaction,
+    });
+    await vi.waitFor(() => expect(host.clientSignals()).toHaveLength(1));
+    return host.clientSignals()[0]?.payload;
+  }
+
+  it("добавляет решения одобрения в порядке основного действия", async () => {
+    const host = await setup();
+    try {
+      const thread = host.setThread();
+      const payload = await notifyPending(
+        host,
+        pendingApproval(thread.id),
+        thread,
+      );
+      expect(payload).toMatchObject({
+        actions: {
+          interactionId: `approval-${thread.id}`,
+          buttons: [
+            { label: "Allow once", answer: { kind: "decision", decision: "allow_once" } },
+            { label: "Allow for session", answer: { kind: "decision", decision: "allow_for_session" } },
+            { label: "Deny", answer: { kind: "decision", decision: "deny" } },
+          ],
+          reply: null,
+        },
+      });
+    } finally {
+      await host.cleanup();
+    }
+  });
+
+  it("сводит одобрение плана к двум кнопкам", async () => {
+    const host = await setup();
+    try {
+      const thread = host.setThread();
+      const payload = await notifyPending(
+        host,
+        pendingApproval(thread.id, "plan"),
+        thread,
+      );
+      expect(payload).toMatchObject({
+        actions: {
+          buttons: [
+            { label: "Approve plan", answer: { decision: "allow_once" } },
+            { label: "Keep planning", answer: { decision: "deny" } },
+          ],
+        },
+      });
+    } finally {
+      await host.cleanup();
+    }
+  });
+
+  it("предлагает варианты и ответ текстом для одного вопроса", async () => {
+    const host = await setup();
+    try {
+      const thread = host.setThread();
+      const payload = await notifyPending(host, choiceQuestion(thread.id), thread);
+      expect(payload).toMatchObject({
+        actions: {
+          buttons: [
+            { label: "SQLite", answer: { kind: "option", value: "sqlite" } },
+            { label: "Postgres", answer: { kind: "option", value: "postgres" } },
+          ],
+          reply: { placeholder: "Reply" },
+        },
+      });
+    } finally {
+      await host.cleanup();
+    }
+  });
+
+  it.each([
+    { name: "нескольких вопросов", count: 2, enabled: true },
+    { name: "выключенной настройки", count: 1, enabled: false },
+  ])("не добавляет действия для $name", async ({ count, enabled }) => {
+    const host = await setup();
+    try {
+      await host.harness.behavior.setSettings({ notificationActions: enabled });
+      const thread = host.setThread();
+      const payload = await notifyPending(
+        host,
+        choiceQuestion(thread.id, count),
+        thread,
+      );
+      expect(payload).toMatchObject({ actions: null });
+    } finally {
+      await host.cleanup();
+    }
+  });
+
+  it("отвечает на одобрение через общий путь разрешения взаимодействий", async () => {
+    const host = await setup();
+    try {
+      const thread = host.setThread();
+      const approval = pendingApproval(thread.id);
+      host.interactions.set(thread.id, [approval]);
+      await expect(
+        host.harness.behavior.callRpc("notifications.answer", {
+          threadId: thread.id,
+          interactionId: approval.id,
+          answer: { kind: "decision", decision: "allow_for_session" },
+        }),
+      ).resolves.toEqual({ ok: true });
+      expect(host.resolved).toEqual([
+        {
+          threadId: thread.id,
+          interactionId: approval.id,
+          resolution: {
+            decision: "allow_for_session",
+            grantedPermissions: {
+              network: null,
+              fileSystem: { read: [], write: ["/workspace"] },
+            },
+          },
+        },
+      ]);
+    } finally {
+      await host.cleanup();
+    }
+  });
+
+  it("отвечает на вопрос вариантом и текстом", async () => {
+    const host = await setup();
+    try {
+      const thread = host.setThread();
+      const question = choiceQuestion(thread.id);
+      host.interactions.set(thread.id, [question]);
+      for (const answer of [
+        { kind: "option", value: "postgres" },
+        { kind: "reply", text: "  Use the staging copy  " },
+      ]) {
+        await host.harness.behavior.callRpc("notifications.answer", {
+          threadId: thread.id,
+          interactionId: question.id,
+          answer,
+        });
+      }
+      expect(host.resolved.map((entry) => entry.resolution)).toEqual([
+        {
+          kind: "user_answer",
+          answers: { "question-1": { selected: ["postgres"] } },
+        },
+        {
+          kind: "user_answer",
+          answers: {
+            "question-1": { selected: [], freeText: "Use the staging copy" },
+          },
+        },
+      ]);
+    } finally {
+      await host.cleanup();
+    }
+  });
+
+  it("отклоняет чужие решения, неизвестные варианты и уже решённые взаимодействия", async () => {
+    const host = await setup();
+    try {
+      const thread = host.setThread();
+      const approval = pendingApproval(thread.id);
+      const question = choiceQuestion(thread.id);
+      const done = { ...pendingApproval(thread.id), id: "done", status: "resolved" as const };
+      host.interactions.set(thread.id, [approval, question, done]);
+      const call = (interactionId: string, answer: unknown) =>
+        host.harness.behavior.callRpc("notifications.answer", {
+          threadId: thread.id,
+          interactionId,
+          answer,
+        });
+      await expect(call(approval.id, { kind: "option", value: "sqlite" })).rejects.toThrow(
+        "Use one of",
+      );
+      await expect(call(question.id, { kind: "option", value: "mysql" })).rejects.toThrow(
+        "Pick one of",
+      );
+      await expect(call(question.id, { kind: "decision", decision: "deny" })).rejects.toThrow();
+      await expect(call("done", { kind: "decision", decision: "deny" })).rejects.toThrow(
+        "already resolved",
+      );
+      await expect(call(question.id, { kind: "reply", text: "   " })).rejects.toThrow();
+      expect(host.resolved).toEqual([]);
+    } finally {
+      await host.cleanup();
+    }
+  });
+
+  it("отвечает из CLI и требует ровно один вариант ответа", async () => {
+    const host = await setup();
+    try {
+      const thread = host.setThread();
+      const approval = pendingApproval(thread.id);
+      host.interactions.set(thread.id, [approval]);
+      const missing = await host.harness.behavior.runCli([
+        "answer",
+        thread.id,
+        approval.id,
+        "--json",
+      ]);
+      expect(missing.exitCode).not.toBe(0);
+      const both = await host.harness.behavior.runCli([
+        "answer",
+        thread.id,
+        approval.id,
+        "--decision",
+        "deny",
+        "--reply",
+        "no",
+      ]);
+      expect(both.exitCode).not.toBe(0);
+      const ok = await host.harness.behavior.runCli([
+        "answer",
+        thread.id,
+        approval.id,
+        "--decision",
+        "deny",
+      ]);
+      expect(ok).toMatchObject({ exitCode: 0, stdout: `Answered ${approval.id}` });
+      expect(host.resolved.map((entry) => entry.resolution)).toEqual([
+        { decision: "deny" },
+      ]);
+    } finally {
+      await host.cleanup();
+    }
+  });
+});
+
+describe("Присутствие за компьютером", () => {
+  async function finishTurn(host: Awaited<ReturnType<typeof setup>>) {
+    const thread = host.setThread();
+    await host.harness.behavior.emitThreadEvent("thread.idle", {
+      thread,
+      lastAssistantText: "Done",
+    });
+    await waitForCoalesce();
+    return thread;
+  }
+
+  function report(
+    host: Awaited<ReturnType<typeof setup>>,
+    channel: "web" | "desktop",
+    focused: boolean,
+  ) {
+    return host.harness.behavior.callRpc("presence.report", {
+      clientId: `${channel}-client`,
+      channel,
+      focused,
+    });
+  }
+
+  it("в режиме Off ничего не отправляет, пока Pult в фокусе, а явную отправку пропускает", async () => {
+    let now = 1_000;
+    const host = await setup({ now: () => now });
+    try {
+      await host.addSubscription();
+      await host.harness.behavior.setSettings({ foregroundMode: "off" });
+      await report(host, "web", true);
+      await finishTurn(host);
+      expect(host.clientSignals()).toHaveLength(0);
+      expect(host.expo.requests).toHaveLength(0);
+      await expect(
+        host.harness.behavior.callRpc("notifications.send", { title: "Manual" }),
+      ).resolves.toMatchObject({ channels: ["web", "desktop", "mobile"] });
+
+      now += 2 * 60 * 1_000;
+      await finishTurn(host);
+      expect(host.clientSignals()).toHaveLength(2);
+      expect(host.expo.requests).toHaveLength(2);
+    } finally {
+      await host.cleanup();
+    }
+  });
+
+  it.each(["full", "quiet"])(
+    "в режиме %s не придерживает доставку на сервере",
+    async (foregroundMode) => {
+      const host = await setup();
+      try {
+        await host.harness.behavior.setSettings({ foregroundMode });
+        await report(host, "desktop", true);
+        await finishTurn(host);
+        expect(host.clientSignals()).toHaveLength(1);
+      } finally {
+        await host.cleanup();
+      }
+    },
+  );
+
+  it("не шлёт на телефон и в браузер две минуты после активности в приложении", async () => {
+    let now = 1_000;
+    const host = await setup({ now: () => now });
+    try {
+      await host.addSubscription();
+      await host.harness.behavior.setSettings({ skipMobileAtComputer: true });
+      await report(host, "desktop", true);
+      now += 30_000;
+      await report(host, "desktop", false);
+      now += 60_000;
+      await finishTurn(host);
+      expect(host.clientSignals().at(-1)?.payload).toMatchObject({
+        channels: ["desktop"],
+      });
+      expect(host.expo.requests).toHaveLength(0);
+      const status = await host.harness.behavior.runCli(["status", "--json"]);
+      expect(JSON.parse(status.stdout)).toMatchObject({
+        atComputer: true,
+        focusedNow: false,
+        lastDesktopActiveAt: 31_000,
+      });
+
+      now += 60_000;
+      await finishTurn(host);
+      expect(host.clientSignals().at(-1)?.payload).toMatchObject({
+        channels: ["web", "desktop"],
+      });
+      expect(host.expo.requests).toHaveLength(1);
+    } finally {
+      await host.cleanup();
+    }
+  });
+
+  it("не считает активность браузера присутствием за компьютером и не действует без настройки", async () => {
+    const host = await setup();
+    try {
+      await host.addSubscription();
+      await report(host, "desktop", true);
+      await finishTurn(host);
+      expect(host.expo.requests).toHaveLength(1);
+      await host.harness.behavior.setSettings({ skipMobileAtComputer: true });
+      await host.harness.behavior.callRpc("presence.report", {
+        clientId: "desktop-client",
+        channel: "web",
+        focused: true,
+      });
+      await finishTurn(host);
+      expect(host.expo.requests).toHaveLength(2);
     } finally {
       await host.cleanup();
     }

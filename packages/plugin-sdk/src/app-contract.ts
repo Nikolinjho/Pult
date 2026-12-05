@@ -28,6 +28,8 @@ import type {
   ThreadQueuedWork,
   ThreadRuntimeDisplayStatus,
   ThreadStatus,
+  UiPreferenceKey,
+  UiPreferenceValue,
   WorkspaceGitOperation,
 } from "@pult/domain";
 import type {
@@ -767,8 +769,56 @@ export interface DiffProps {
    * loading these contents; omit the field to render from the patch alone.
    */
   experimental_fullFileContents?: ExperimentalDiffFullFileContents;
+  /**
+   * Line comments drawn inside the diff. When present, the gutter `+` on a
+   * hovered line (or dragged across lines) asks the caller for a comment
+   * instead of quoting into chat, and clicking or tapping line numbers offers
+   * Comment next to Add to chat. Pult draws each anchor's `render` output
+   * below its line. A renderer replacement does not receive this prop.
+   */
+  experimental_lineComments?: ExperimentalDiffLineComments;
   /** Applied to the renderer's root element. */
   className?: string;
+}
+
+/** Which side of a diff a line belongs to: the old file or the new file. */
+export type ExperimentalDiffLineSide = "old" | "new";
+
+/** One diff line quoted by a comment request, as the patch shows it. */
+export interface ExperimentalDiffQuotedLine {
+  /** `"+"` for an added line, `"-"` for a removed one, `" "` for context. */
+  prefix: "+" | "-" | " ";
+  text: string;
+}
+
+/**
+ * Lines the user asked to comment on. `startLine` and `endLine` are 1-based,
+ * inclusive, and numbered on `side`. A range that mixes removed and added
+ * lines is numbered on the side of its last line; `lines` holds every
+ * selected line either way.
+ */
+export interface ExperimentalDiffLineCommentRequest {
+  side: ExperimentalDiffLineSide;
+  startLine: number;
+  endLine: number;
+  lines: readonly ExperimentalDiffQuotedLine[];
+}
+
+/** A place Pult draws a comment: below `line` on `side`. */
+export interface ExperimentalDiffLineCommentAnchor {
+  /** Stable key; `render` receives the anchor back. */
+  id: string;
+  side: ExperimentalDiffLineSide;
+  line: number;
+}
+
+/** Caller-owned line comments for `experimental_Diff`. */
+export interface ExperimentalDiffLineComments {
+  anchors: readonly ExperimentalDiffLineCommentAnchor[];
+  /** Draws one anchor's comment below its line, full width. */
+  render(anchor: ExperimentalDiffLineCommentAnchor): ReactNode;
+  /** The user asked to comment on lines. */
+  onRequest(request: ExperimentalDiffLineCommentRequest): void;
 }
 
 /**
@@ -2931,9 +2981,10 @@ export interface ExperimentalComposerRegistration {
 export interface ExperimentalComposerAction {
   /**
    * `"send"` sends the draft, `"queue"` queues it behind the running turn,
-   * `"steer"` adds it to the running turn.
+   * `"steer"` adds it to the running turn, `"interrupt"` stops the running
+   * turn and sends the draft as the next one.
    */
-  kind: "send" | "queue" | "steer";
+  kind: "send" | "queue" | "steer" | "interrupt";
   /**
    * The action needs a non-empty draft. A steer does not: with an empty
    * draft it steers the next queued message.
@@ -2965,6 +3016,32 @@ export interface ExperimentalComposerSubmission {
   modifier: ExperimentalComposerAction | null;
   /** Offer `modifier` in the send button's menu too, not only on its shortcut. */
   showModifierInMenu: boolean;
+  /**
+   * What Enter does with this message while the agent is busy, which the
+   * user can change for the message being composed. Null when nothing is
+   * running and the surface just sends.
+   */
+  experimental_followUpBehavior?: ExperimentalComposerFollowUpBehavior | null;
+}
+
+/**
+ * `"queue"` waits for the running turn to end, `"steer"` adds the message to
+ * the running turn, `"interrupt"` stops the running turn and sends the
+ * message as the next one.
+ */
+export type ExperimentalComposerFollowUpBehaviorKind =
+  | "queue"
+  | "steer"
+  | "interrupt";
+
+/** The per-message choice of what a message does while the agent is busy. */
+export interface ExperimentalComposerFollowUpBehavior {
+  /** The choice for the message being composed. */
+  value: ExperimentalComposerFollowUpBehaviorKind;
+  /** The user's setting, which each new message starts from. */
+  defaultValue: ExperimentalComposerFollowUpBehaviorKind;
+  /** Changes the choice for this message only; Enter and the send button follow it. */
+  set(value: ExperimentalComposerFollowUpBehaviorKind): void;
 }
 
 /** The characters that open the slash-command and skill menus. */
@@ -4844,6 +4921,8 @@ export interface PluginComposerApi {
    * `"queue-if-active"` queues behind the running turn, or starts a turn.
    * `"steer-if-active"` adds the message to the running turn. Where nothing
    * can be steered, such as on an idle thread, it starts a turn.
+   * `"interrupt"` stops the running turn and sends the message as the next
+   * turn, or starts one when nothing is running.
    * `sendAt` makes the chosen action wait until the given time; a scheduled
    * steer steers whatever turn is running then. `experimental_data` is
    * opaque JSON delivered to dispatch hooks together with the calling
@@ -4953,9 +5032,11 @@ export interface ComposerSubmitOptions {
   /**
    * `"queue-if-active"` queues behind the running turn and
    * `"steer-if-active"` adds to it; both start a turn when none is running.
+   * `"interrupt"` stops the running turn and sends the message as the next
+   * one; it cannot be combined with `sendAt`.
    * Omitted, it does what Enter does for this user.
    */
-  experimental_mode?: "queue-if-active" | "steer-if-active";
+  experimental_mode?: "queue-if-active" | "steer-if-active" | "interrupt";
   /** Epoch ms in the future; the action waits until then. */
   sendAt?: number;
   /**
@@ -5881,6 +5962,16 @@ export interface PluginSdkApp {
    * docs/api_to_audit.md.
    */
   experimental_useExperiment(key: string): boolean;
+  /**
+   * The current value of Pult's synced UI preference `key` (the keys
+   * `pult settings ui list` shows), following live changes from Settings, the
+   * CLI, and other windows. Reads the default until preferences load. A key
+   * this Pult does not know reads `undefined`. Experimental: see
+   * docs/api_to_audit.md.
+   */
+  experimental_useUiPreference<Key extends UiPreferenceKey>(
+    key: Key,
+  ): UiPreferenceValue<Key>;
   /**
    * How the thread pane the calling component renders in shows its thread
    * context (see {@link ExperimentalThreadContextKind}); `banner` outside a

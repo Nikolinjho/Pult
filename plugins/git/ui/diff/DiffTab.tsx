@@ -40,6 +40,8 @@ import {
 import { DIFF_TOOLBAR_CHROME_CLASS } from "./panel-chrome.js";
 import { useGitDiffPanelState } from "./useGitDiffPanelState.js";
 import { useResponsiveGitDiffPanelDisplay } from "./useResponsiveGitDiffPanelDisplay.js";
+import { DiffReviewBar } from "./review/DiffReviewBar.js";
+import { DiffReviewProvider } from "./review/diff-review-context.js";
 
 const EMPTY_DIFF_FILES: readonly DiffFileEntry[] = [];
 
@@ -56,17 +58,24 @@ export function useDiffTabVisible({
 
 const diffFiltersByEnvironment = new Map<string, DiffFileFilters>();
 
-export function DiffTab({ environment }: ExperimentalThreadTabProps) {
+export function DiffTab({ threadId, environment }: ExperimentalThreadTabProps) {
   if (environment === null) return null;
   return (
     <EnvironmentDiffTabGate
       key={environment.id}
+      threadId={threadId}
       environmentId={environment.id}
     />
   );
 }
 
-function EnvironmentDiffTabGate({ environmentId }: { environmentId: string }) {
+function EnvironmentDiffTabGate({
+  threadId,
+  environmentId,
+}: {
+  threadId: string;
+  environmentId: string;
+}) {
   const status = useGitStatus(environmentId);
   const [gitDiffFilters, setGitDiffFilters] = useState(
     () =>
@@ -82,6 +91,7 @@ function EnvironmentDiffTabGate({ environmentId }: { environmentId: string }) {
   if (status.workspace !== undefined) {
     return (
       <EnvironmentDiffTab
+        threadId={threadId}
         environmentId={environmentId}
         gitDiffFilters={gitDiffFilters}
         onGitDiffFiltersChange={changeGitDiffFilters}
@@ -111,10 +121,12 @@ function EnvironmentDiffTabGate({ environmentId }: { environmentId: string }) {
 }
 
 function EnvironmentDiffTab({
+  threadId,
   environmentId,
   gitDiffFilters,
   onGitDiffFiltersChange: setGitDiffFilters,
 }: {
+  threadId: string;
   environmentId: string;
   gitDiffFilters: DiffFileFilters;
   onGitDiffFiltersChange: (filters: DiffFileFilters) => void;
@@ -312,32 +324,35 @@ function EnvironmentDiffTab({
           onIgnoreWhitespaceChange={setGitDiffIgnoreWhitespace}
         />
       </div>
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-        <GitDiffTabContent
-          environmentId={environmentId}
-          target={shownTarget}
-          diffIdentity={diffIdentity}
-          files={{
-            result: diffFilesResponse,
-            error: filesQuery.error,
-            isLoading: isDiffFilesLoading,
-            isPlaceholder: filesQuery.isPlaceholder,
-          }}
-          gitDiffPresentation={gitDiffPresentation}
-          ignoreWhitespace={shownIgnoreWhitespace}
-          isLive={isLive}
-          fileFilter={gitDiffFileFilter}
-          onFileFilterChange={setGitDiffFileFilter}
-          filters={gitDiffFilters}
-          onClearPendingGitDiffIntent={clearPendingIntent}
-          onOpenFileInEditor={
-            workspacePath === null ? undefined : openFileInEditor
-          }
-          onOpenFilePreview={openFilePreview}
-          pendingGitDiffScrollPath={pendingScrollPath}
-          workspaceRootPath={workspacePath}
-        />
-      </div>
+      <DiffReviewProvider threadId={threadId}>
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+          <GitDiffTabContent
+            environmentId={environmentId}
+            target={shownTarget}
+            diffIdentity={diffIdentity}
+            files={{
+              result: diffFilesResponse,
+              error: filesQuery.error,
+              isLoading: isDiffFilesLoading,
+              isPlaceholder: filesQuery.isPlaceholder,
+            }}
+            gitDiffPresentation={gitDiffPresentation}
+            ignoreWhitespace={shownIgnoreWhitespace}
+            isLive={isLive}
+            fileFilter={gitDiffFileFilter}
+            onFileFilterChange={setGitDiffFileFilter}
+            filters={gitDiffFilters}
+            onClearPendingGitDiffIntent={clearPendingIntent}
+            onOpenFileInEditor={
+              workspacePath === null ? undefined : openFileInEditor
+            }
+            onOpenFilePreview={openFilePreview}
+            pendingGitDiffScrollPath={pendingScrollPath}
+            workspaceRootPath={workspacePath}
+          />
+        </div>
+      </DiffReviewProvider>
+      <DiffReviewBar threadId={threadId} environmentId={environmentId} />
     </div>
   );
 }

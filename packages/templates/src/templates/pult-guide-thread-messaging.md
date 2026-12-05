@@ -16,7 +16,7 @@ Messaging:
                                            Read the message from a file; `-` reads stdin. Use this for
                                            multi-line or Markdown messages: inside double quotes the
                                            shell runs `backticks` and $(...) before Pult sees them
-    --mode <mode>                          Message mode: steer (default), queue, or auto
+    --mode <mode>                          Message mode: steer (default), queue, interrupt, or auto
     --model <model>                        Model override for this turn
     --reasoning-level <level>              Reasoning level override
     --plan                                 Send the message as the provider's /plan action
@@ -28,7 +28,10 @@ Messaging:
   Tell steers by default, delivering the message immediately into the active
   turn. Use --mode queue for non-urgent follow-ups that can wait until the agent
   is free; --mode auto steers a live turn and starts a new one on an idle
-  thread. Input sent while a turn is starting stays in the queue with
+  thread. --mode interrupt stops the running turn the way `pult thread stop`
+  does, then sends the message as the next turn; earlier queued messages stay
+  held behind the stop, and on an idle thread it simply starts a turn. It
+  cannot be combined with --send-at. Input sent while a turn is starting stays in the queue with
   `waitingOn: turn-starting`; `turn/started` wakes it and steers it into that
   turn. A target that is awaiting user interaction (an open question or
   approval) cannot take a prompt; tell then adds the message to the thread's

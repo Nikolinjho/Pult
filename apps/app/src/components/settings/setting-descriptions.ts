@@ -1,4 +1,4 @@
-import type { AiTask, AiTextTask } from "@pult/domain";
+import type { AiTask, AiTextTask, FollowUpBehavior } from "@pult/domain";
 export const settingDescriptions = {
   "Collapse finished turns":
     "When a turn finishes, fold its work into one Worked for row and keep the final answer visible. Turn off collapsing to keep every step of a finished turn visible.",
@@ -12,15 +12,15 @@ export const settingDescriptions = {
     "Palettes change Pult's colors, including syntax colors in diffs and file previews. Choose a built-in palette or create one from a prompt.",
   "Favicon color": "Tint browser tabs to tell instances apart.",
   "Default thread followup behavior":
-    "What Enter does in the prompt box while the thread runs.",
+    "What Enter does when you send while the agent is working. Change it for one message with the switch next to Send.",
   "Thread archive confirmation":
     "Ask before archiving a thread with unarchived child threads.",
   "Show messages from before a context clear":
     "Earlier messages stay in the thread for you to read. The agent doesn't see them.",
   "Resume interrupted threads after a restart":
     "Resume threads interrupted by an update, crash or restart, and tell the agent what was cut off. Queued messages send afterward.",
-  "Summarize shell commands":
-    "Show short summaries for commands that read, list, or search files. Turn off to show command text and let you expand each command to view its output.",
+  "Tool timeline":
+    "How much of each tool call the thread timeline shows. Hidden calls fold into one row you can open. Shell commands at Summary or below get short titles for reads, lists and searches.",
   "Setup guide":
     "Walk through connecting an agent and adding local projects again.",
   "Open links in the in-app browser": "Open web links inside Pult.",
@@ -44,6 +44,8 @@ export const settingDescriptions = {
   Navigation:
     "What draws New thread, Plugins, Skills, and plugin pages in the sidebar.",
   "Sidebar thread list": "Which plugin draws your threads in the sidebar.",
+  "Show Needs you and Working sections":
+    "Threads waiting on your answer or approval rise to the top with a preview of the request, and running threads gather under Working. Pinned threads stay in Pinned.",
   "Sidebar footer": "Drag to reorder.",
   "Fade inactive splits": "Fade out splits that do not have focus.",
   "App links":
@@ -57,18 +59,35 @@ export function settingDescription(label: string): string {
 
 export const FOLLOW_UP_BEHAVIOR_OPTIONS = [
   {
-    steerOnEnter: false,
+    value: "queue",
     label: "Queue",
     description:
       "Enter adds a follow-up. It runs when the agent stops. Command+Enter (Ctrl+Enter on Windows and Linux) steers the run.",
   },
   {
-    steerOnEnter: true,
+    value: "steer",
     label: "Steer",
     description:
       "Enter steers the run now. Command+Enter (Ctrl+Enter on Windows and Linux) adds a follow-up for later.",
   },
-] as const;
+  {
+    value: "interrupt",
+    label: "Interrupt",
+    description:
+      "Enter stops the run and sends the message as the next turn. Command+Enter (Ctrl+Enter on Windows and Linux) adds a follow-up for later.",
+  },
+] as const satisfies readonly {
+  value: FollowUpBehavior;
+  label: string;
+  description: string;
+}[];
+
+export function followUpBehaviorLabel(value: FollowUpBehavior): string {
+  return (
+    FOLLOW_UP_BEHAVIOR_OPTIONS.find((option) => option.value === value)
+      ?.label ?? value
+  );
+}
 
 export const TERMINAL_RENDERERS = {
   xterm: {

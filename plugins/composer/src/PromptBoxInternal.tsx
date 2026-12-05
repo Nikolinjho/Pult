@@ -137,6 +137,7 @@ import { isModifierSubmitKeyEvent } from "./modifier-submit-key";
 import { composerSubmittingBlockedReason } from "./composer-submit-gate";
 
 import { ComposerSendMenu } from "./ComposerSendMenu";
+import { ComposerFollowUpBehaviorSwitch } from "./ComposerFollowUpBehaviorSwitch";
 import { isImeComposing, isNonImeKey } from "@/lib/ime-keyboard";
 
 const PROMPTBOX_MIN_HEIGHT = 68;
@@ -1059,6 +1060,7 @@ export function PromptBoxInternal({
     enter: primarySubmitAction,
     modifier: modifierSubmitAction,
     showModifierInMenu,
+    experimental_followUpBehavior: followUpBehavior = null,
   } = submission;
   const onSubmit = primarySubmitAction.run;
   const onModifierSubmit = modifierSubmitAction?.run;
@@ -3631,6 +3633,12 @@ export function PromptBoxInternal({
                         </VoiceInputButton>
                       ) : null}
                     </>
+                  ) : null}
+                  {followUpBehavior !== null && !showCompactLayout ? (
+                    <ComposerFollowUpBehaviorSwitch
+                      behavior={followUpBehavior}
+                      disabled={isSubmitting}
+                    />
                   ) : null}
                   <div
                     data-promptbox-submit-group=""

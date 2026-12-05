@@ -125,6 +125,19 @@ turn it on. Parents start collapsed while it is on, without changing
 `collapsedThreads`, and `environmentGrouping` is ignored. The open thread keeps
 its place until another thread is opened.
 
+Needs you and Working sections come from Pult's UI preference
+`sidebar.attentionSections` (default `false`), not from these preferences:
+`pult settings ui set sidebar.attentionSections true` or Settings → Interface →
+Show Needs you and Working sections. When on, unpinned active threads whose
+agent waits on an answer or approval (or that have such a child) move with
+their child threads into Needs you at the top of the list; each row shows a
+one-line preview of the request, and a single command, file change, or tool
+approval offers Approve and Deny, a single two-option question its two answers.
+Threads whose agent is running move into Working. Pinned and archived threads
+keep their place, and threads return to their group when they stop. Both
+sections collapse like Pinned; `collapsedSections` stores them as `needsYou`
+and `working`.
+
 New threads inherit the sidebar group where creation was invoked. Pinned
 creates pinned threads; custom sections supply their section; project, machine,
 and general thread groups start unsectioned and unpinned. Environment rows

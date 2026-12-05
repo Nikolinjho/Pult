@@ -126,7 +126,7 @@ interface ThreadEditMessageCommandOptions {
   self?: boolean;
 }
 
-type ThreadTellDeliveryMode = "auto" | "queue" | "steer";
+type ThreadTellDeliveryMode = "auto" | "queue" | "steer" | "interrupt";
 
 interface PostThreadMessageArgs {
   getUrl: () => string;
@@ -603,7 +603,7 @@ export function registerActionsCommands(
     .option("--permission-mode <mode>", PERMISSION_MODE_HELP)
     .option(
       "--mode <mode>",
-      "Message mode: steer (default), queue, or auto (steer a live turn, else start one)",
+      "Message mode: steer (default), queue, interrupt (stop the running turn and send this as the next one), or auto (steer a live turn, else start one)",
     )
     .option("--send-at <when>", SEND_AT_HELP)
     .option(
@@ -791,12 +791,7 @@ async function postThreadMessage(
     response = await sdk.threads.send({
       threadId: args.threadId,
       input,
-      mode:
-        args.mode === "steer"
-          ? "steer-if-active"
-          : args.mode === "auto"
-            ? "auto"
-            : "queue-if-active",
+      mode: sendModeForThreadTell(args.mode),
       ...(args.model ? { model: args.model } : {}),
       ...(args.permissionMode ? { permissionMode: args.permissionMode } : {}),
       ...(args.reasoningLevel ? { reasoningLevel: args.reasoningLevel } : {}),
@@ -843,9 +838,26 @@ function describeThreadTellOutcome(
     // same reason for the row afterwards.
     return `Thread ${threadId} message queued (${describeQueueWait(response.queuedMessage)}); it dispatches when that clears`;
   }
-  return response.mode === "steer"
-    ? `Thread ${threadId} steered`
-    : `Thread ${threadId} updated`;
+  if (response.mode === "steer") return `Thread ${threadId} steered`;
+  if (response.mode === "interrupt") {
+    return `Thread ${threadId} interrupted; the message is the next turn`;
+  }
+  return `Thread ${threadId} updated`;
+}
+
+function sendModeForThreadTell(
+  mode: ThreadTellDeliveryMode,
+): "steer-if-active" | "auto" | "queue-if-active" | "interrupt" {
+  switch (mode) {
+    case "steer":
+      return "steer-if-active";
+    case "auto":
+      return "auto";
+    case "queue":
+      return "queue-if-active";
+    case "interrupt":
+      return "interrupt";
+  }
 }
 
 /**
@@ -913,7 +925,8 @@ function resolveThreadMessageMode(
   if (normalized === "queue") return "queue";
   if (normalized === "queue-if-active") return "queue";
   if (normalized === "auto") return "auto";
+  if (normalized === "interrupt") return "interrupt";
   throw new Error(
-    `Invalid message mode '${value}'. Expected 'queue', 'steer', or 'auto'.`,
+    `Invalid message mode '${value}'. Expected 'queue', 'steer', 'interrupt', or 'auto'.`,
   );
 }

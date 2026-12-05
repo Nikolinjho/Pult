@@ -1,6 +1,14 @@
 import { DiffLoadingSkeleton } from "@pult/shared-ui/diff-loading-skeleton";
 import { useCallback, useMemo, useRef, type CSSProperties } from "react";
-import type { FileDiffOptions, SelectedLineRange } from "@pierre/diffs";
+import type {
+  DiffLineAnnotation,
+  FileDiffOptions,
+  SelectedLineRange,
+} from "@pierre/diffs";
+import type {
+  ExperimentalDiffLineCommentAnchor,
+  ExperimentalDiffLineComments,
+} from "@pult/plugin-sdk";
 import { FileDiff as DiffView } from "@pierre/diffs/react";
 import { usePierreLineSelectionActions } from "@/components/git-diff/PierreLineSelectionActions.js";
 import { PierreWorkerPoolBoundary } from "@/lib/pierre-worker-pool-boundary";
@@ -9,6 +17,7 @@ import { usePierreStrictModeRecoveryOptions } from "@/lib/pierre-strict-mode-rec
 import {
   buildFileDiffPatchText,
   buildDiffDomSelectionText,
+  buildDiffLineCommentRequest,
   buildDiffLineSelectionText,
 } from "@pult/shared-ui/git-diff/patch-text";
 import { enrichGitDiffFileForContext } from "@pult/shared-ui/git-diff/parsing";
@@ -71,6 +80,19 @@ function labelContextButtons(node: HTMLElement) {
   }
 }
 
+type LineCommentAnnotation =
+  DiffLineAnnotation<ExperimentalDiffLineCommentAnchor>;
+
+function toLineCommentAnnotations(
+  lineComments: ExperimentalDiffLineComments | undefined,
+): LineCommentAnnotation[] | undefined {
+  return lineComments?.anchors.map((anchor) => ({
+    side: anchor.side === "old" ? "deletions" : "additions",
+    lineNumber: anchor.line,
+    metadata: anchor,
+  }));
+}
+
 function PultDiff({
   file,
   patchText,
@@ -80,6 +102,7 @@ function PultDiff({
   showLineNumbers,
   className,
   onSelectionAddToChat,
+  lineComments,
 }: PultDiffProps) {
   const oldPath = fullFileContents?.old.path;
   const oldContent = fullFileContents?.old.content;
@@ -127,14 +150,49 @@ function PultDiff({
       buildDiffDomSelectionText({ containerElement, fileDiff: resolvedFile }),
     [resolvedFile],
   );
+  const requestLineComment = lineComments?.onRequest;
+  const handleCommentRequest = useMemo(
+    () =>
+      requestLineComment === undefined
+        ? undefined
+        : (range: SelectedLineRange) => {
+            const request = buildDiffLineCommentRequest({
+              displayStyle: view,
+              fileDiff: resolvedFile,
+              range,
+            });
+            if (request !== null) {
+              requestLineComment(request);
+            }
+          },
+    [requestLineComment, resolvedFile, view],
+  );
+  const lineAnnotations = useMemo(
+    () => toLineCommentAnnotations(lineComments),
+    [lineComments],
+  );
+  const renderLineComment = lineComments?.render;
+  const renderAnnotation = useMemo(
+    () =>
+      renderLineComment === undefined
+        ? undefined
+        : (annotation: LineCommentAnnotation) =>
+            renderLineComment(annotation.metadata),
+    [renderLineComment],
+  );
+  const hasLineActions =
+    onSelectionAddToChat !== undefined || handleCommentRequest !== undefined;
   const lineSelectionActions = usePierreLineSelectionActions({
     buildFallbackSelectionText,
     buildSelectionText,
     containerRef,
-    enabled: onSelectionAddToChat !== undefined,
+    enabled: hasLineActions,
     onSelectionAddToChat,
+    onCommentRequest: handleCommentRequest,
   });
-  const baseOptions = useMemo<FileDiffOptions<undefined>>(
+  const baseOptions = useMemo<
+    FileDiffOptions<ExperimentalDiffLineCommentAnchor>
+  >(
     () => ({
       diffStyle: view,
       overflow,
@@ -145,14 +203,12 @@ function PultDiff({
         : { expansionLineCount, onPostRender: labelContextButtons }),
       themeType,
       theme: codeTheme,
-      enableGutterUtility: onSelectionAddToChat !== undefined,
-      enableLineSelection: onSelectionAddToChat !== undefined,
-      lineHoverHighlight:
-        onSelectionAddToChat === undefined ? "disabled" : "number",
-      onGutterUtilityClick:
-        onSelectionAddToChat === undefined
-          ? undefined
-          : lineSelectionActions.onGutterUtilityClick,
+      enableGutterUtility: hasLineActions,
+      enableLineSelection: hasLineActions,
+      lineHoverHighlight: hasLineActions ? "number" : "disabled",
+      onGutterUtilityClick: hasLineActions
+        ? lineSelectionActions.onGutterUtilityClick
+        : undefined,
       onLineSelectionChange: lineSelectionActions.onLineSelectionChange,
       onLineSelectionEnd: lineSelectionActions.onLineSelectionEnd,
       onLineSelectionStart: lineSelectionActions.onLineSelectionStart,
@@ -161,11 +217,11 @@ function PultDiff({
     [
       codeTheme,
       expansionLineCount,
+      hasLineActions,
       lineSelectionActions.onGutterUtilityClick,
       lineSelectionActions.onLineSelectionChange,
       lineSelectionActions.onLineSelectionEnd,
       lineSelectionActions.onLineSelectionStart,
-      onSelectionAddToChat,
       overflow,
       showLineNumbers,
       themeType,
@@ -191,6 +247,8 @@ function PultDiff({
             fileDiff={resolvedFile}
             options={options}
             selectedLines={lineSelectionActions.selectedRange}
+            lineAnnotations={lineAnnotations}
+            renderAnnotation={renderAnnotation}
           />
         </PierreWorkerPoolBoundary>
       </div>

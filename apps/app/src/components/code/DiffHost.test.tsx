@@ -360,6 +360,23 @@ describe("experimental_Diff", () => {
     expect(pultDiff.lastProps?.onSelectionAddToChat).toBe(addToChat);
   });
 
+  it("передаёт комментарии к строкам из experimental_Diff в рендерер Pult", async () => {
+    const lineComments = {
+      anchors: [{ id: "note-1", side: "new" as const, line: 2 }],
+      render: () => null,
+      onRequest: vi.fn(),
+    };
+    render(
+      <PluginDiff
+        patch={PATCH}
+        path="src/app.ts"
+        experimental_lineComments={lineComments}
+      />,
+    );
+    await screen.findByTestId("pult-diff");
+    expect(pultDiff.lastProps?.lineComments).toBe(lineComments);
+  });
+
   it("renders a mode-only git diff as a diff instead of raw text", async () => {
     render(
       <PluginDiff

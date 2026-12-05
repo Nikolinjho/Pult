@@ -13,6 +13,10 @@ import {
   experimentKeySchema,
   isUiPreferenceKey,
   parseUiPreferenceValue,
+  TOOL_TIMELINE_DETAIL_LEVELS,
+  TOOL_TIMELINE_KINDS,
+  toolTimelineDetailLevelSchema,
+  toolTimelineKindSchema,
   UI_PREFERENCE_KEYS,
   type AiServiceSelection,
   type AiTask,
@@ -20,6 +24,9 @@ import {
   type AppShortcut,
   type CompletedTurnDisplay,
   type ExperimentUpdates,
+  type ToolTimelineDetail,
+  type ToolTimelineDetailLevel,
+  type ToolTimelineKind,
   type UiPreferenceKey,
   type UiPreferenceValue,
 } from "@pult/domain";
@@ -306,6 +313,53 @@ function updateProviderCompletedTurnDisplay(
   });
 }
 
+interface ToolTimelineDetailEntry {
+  kind: ToolTimelineKind;
+  level: ToolTimelineDetailLevel;
+}
+
+function describeToolTimelineDetail(
+  detail: ToolTimelineDetail,
+): ToolTimelineDetailEntry[] {
+  return TOOL_TIMELINE_KINDS.map((kind) => ({ kind, level: detail[kind] }));
+}
+
+function printToolTimelineDetailTable(
+  entries: readonly ToolTimelineDetailEntry[],
+): void {
+  const rows = entries.map((entry) => [entry.kind, entry.level]);
+  printBorderlessTable(
+    {
+      head: ["Kind", "Detail"],
+      colWidths: columnWidths(rows, [4, 6]),
+      trimTrailingWhitespace: true,
+    },
+    rows,
+  );
+}
+
+function requireToolTimelineKind(input: string): ToolTimelineKind {
+  const kind = toolTimelineKindSchema.safeParse(input);
+  if (!kind.success) {
+    throw new Error(
+      `Unknown tool kind '${input}'. Kinds: ${TOOL_TIMELINE_KINDS.join(", ")}.`,
+    );
+  }
+  return kind.data;
+}
+
+function requireToolTimelineDetailLevel(
+  input: string,
+): ToolTimelineDetailLevel {
+  const level = toolTimelineDetailLevelSchema.safeParse(input);
+  if (!level.success) {
+    throw new Error(
+      `Invalid detail level '${input}'. Use ${TOOL_TIMELINE_DETAIL_LEVELS.join(", ")}.`,
+    );
+  }
+  return level.data;
+}
+
 function requireKnownProvider(
   providers: readonly SystemProviderInfo[],
   providerId: string,
@@ -561,6 +615,49 @@ export function registerSettingsCommands(
               entry.source === "setting" ? "setting" : "provider default"
             })`,
           );
+        },
+      ),
+    );
+
+  settings
+    .command("tool-timeline [kind] [level]")
+    .description(
+      `Show or set how much of each tool call the thread timeline shows (${TOOL_TIMELINE_DETAIL_LEVELS.join(", ")})`,
+    )
+    .option("--json", "Print machine-readable JSON output")
+    .action(
+      action(
+        async (
+          kindInput: string | undefined,
+          levelInput: string | undefined,
+          opts: JsonOptions,
+        ) => {
+          const sdk = createCliPultSdk(getUrl());
+          const config = await sdk.system.config();
+          const current = config.generalSettings.toolTimelineDetail;
+          if (kindInput === undefined) {
+            const entries = describeToolTimelineDetail(current);
+            if (outputJson(opts, entries)) return;
+            printToolTimelineDetailTable(entries);
+            return;
+          }
+          const kind = requireToolTimelineKind(kindInput);
+          if (levelInput === undefined) {
+            const entry = { kind, level: current[kind] };
+            if (outputJson(opts, entry)) return;
+            printToolTimelineDetailTable([entry]);
+            return;
+          }
+          const level = requireToolTimelineDetailLevel(levelInput);
+          const updated = await sdk.system.updateGeneralSettings(
+            appSettingsSchema.strip().parse({
+              ...config.generalSettings,
+              toolTimelineDetail: { ...current, [kind]: level },
+            }),
+          );
+          const entry = { kind, level: updated.toolTimelineDetail[kind] };
+          if (outputJson(opts, entry)) return;
+          console.log(`${kind} tool calls: ${entry.level}`);
         },
       ),
     );

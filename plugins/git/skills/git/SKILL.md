@@ -47,6 +47,39 @@ pult git viewed list|mark|unmark|clear <environment-id> --target <target> ...
   commands still run and print the `pult git` command that replaced them. So do
   the deprecated `pult thread show --work-status|--git-diff` flags.
 
+## Review comments from the Diff tab
+
+In the Diff tab a person can comment on lines (hover a line and press `+`, or
+tap a line number on a phone) and send every comment as one message with
+**Send to thread** (queued behind a running turn) or **Send to new thread**.
+Drafts stay on that device per thread until sent. The message is ordinary
+thread text, so `pult thread send` covers delivery from the CLI. It has this
+shape, one numbered block per comment, sorted by path and line:
+
+````text
+Review comments on the diff (2):
+
+1. src/alpha.ts:12
+```diff
++const total = sum(items);
+```
+Rename this to subtotal.
+
+2. src/beta.ts:40-42 (old)
+```diff
+-if (ready) {
+-  start();
+-}
+```
+Why was this guard removed?
+````
+
+- The location is `path:line` or `path:start-end`, numbered in the new file;
+  `(old)` marks lines numbered in the old file (a comment on removed lines).
+- The fenced `diff` block quotes the commented lines with their `+`, `-` or
+  space prefix. The fence grows when a line contains backticks.
+- The text after the fence, up to the next numbered block, is the comment.
+
 `showGitChanges` (default true) shows the composer's changed-files segment;
 turn it off with `pult plugin config pult--git set showGitChanges false`.
 `showCommitButton` (default false) shows the thread header's Commit action;

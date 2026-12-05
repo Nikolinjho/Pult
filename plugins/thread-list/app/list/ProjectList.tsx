@@ -24,6 +24,7 @@ import type { SidebarThread } from "../model/sidebar-thread.js";
 import {
   experimental_useProviders,
   experimental_useThreadRequests,
+  experimental_useUiPreference,
   useBbNavigate,
   useSdk,
 } from "@pult/plugin-sdk/app";
@@ -132,6 +133,12 @@ import {
 import { ReorderableSidebarSectionOrderList } from "./ReorderableSidebarSectionOrderList.js";
 import { useSidebarModeSectionOrder } from "./useSidebarModeSectionOrder.js";
 import { TopLevelSidebarSection } from "./TopLevelSidebarSection.js";
+import { AttentionSidebarSections } from "./AttentionSidebarSections.js";
+import {
+  buildAttentionThreadGroups,
+  EMPTY_ATTENTION_THREAD_GROUPS,
+  unionThreadIds,
+} from "../model/attention-threads.js";
 import {
   useArchivedThreadCollapse,
   useReadStatusGrouping,
@@ -181,7 +188,13 @@ type OpenSidebarMenu = `displayOptions:${string}` | null;
 function isCollapsibleSidebarSectionId(
   value: string,
 ): value is CollapsibleSidebarSectionId {
-  return value === "pinned" || value === "threads" || value === "archived";
+  return (
+    value === "pinned" ||
+    value === "threads" ||
+    value === "archived" ||
+    value === "needsYou" ||
+    value === "working"
+  );
 }
 
 const EMPTY_PROJECT_THREAD_LIST_STATE: ProjectThreadListState = {
@@ -1769,6 +1782,34 @@ function ProjectListComponent({
     [pinnedSidebarState.rootNodes],
   );
   const hasPinnedSection = pinnedSidebarState.rootNodes.length > 0;
+  const attentionSectionsEnabled =
+    experimental_useUiPreference("sidebar.attentionSections") === true;
+  const attentionGroups = useMemo(
+    () =>
+      attentionSectionsEnabled && showActiveThreads
+        ? buildAttentionThreadGroups({
+            threads,
+            excludedThreadIds: pinnedSidebarState.effectivePinnedThreadIds,
+          })
+        : EMPTY_ATTENTION_THREAD_GROUPS,
+    [
+      attentionSectionsEnabled,
+      pinnedSidebarState.effectivePinnedThreadIds,
+      showActiveThreads,
+      threads,
+    ],
+  );
+  const groupedThreadExclusions = useMemo(
+    () =>
+      unionThreadIds(
+        pinnedSidebarState.effectivePinnedThreadIds,
+        attentionGroups.attentionThreadIds,
+      ),
+    [
+      attentionGroups.attentionThreadIds,
+      pinnedSidebarState.effectivePinnedThreadIds,
+    ],
+  );
   const toggleEnvironmentCollapsed = useCallback<ToggleCollapsedId>(
     (environmentId) => {
       setCollapsedEnvironmentIdList((current) => {
@@ -1929,14 +1970,24 @@ function ProjectListComponent({
         showActiveThreads={showActiveThreads}
       >
         <SidebarDraftPresenceSync />
+        <AttentionSidebarSections
+          groups={attentionGroups}
+          compareThreads={sidebarThreadComparator}
+          selectedThreadId={selectedThreadId}
+          collapsedSectionIds={collapsedSidebarSectionIds}
+          collapsedThreadIds={collapsedThreadIds}
+          collapsedEnvironmentIds={collapsedEnvironmentIds}
+          onProjectSelect={onProjectSelect}
+          onToggleCollapsed={toggleSidebarSectionCollapsed}
+          onToggleThreadCollapsed={toggleThreadCollapsed}
+          onToggleEnvironmentCollapsed={toggleEnvironmentCollapsed}
+        />
         <ActiveSidebarModeSections
           mode={organizationMode}
           renderMachine={() => (
             <MachineModeSections
               threads={threads}
-              effectivePinnedThreadIds={
-                pinnedSidebarState.effectivePinnedThreadIds
-              }
+              effectivePinnedThreadIds={groupedThreadExclusions}
               status={threadListStatus}
               showPinnedSection={hasPinnedSection}
               pinnedSection={pinnedSection}
@@ -1963,9 +2014,7 @@ function ProjectListComponent({
           renderChronological={() => (
             <SectionModeSections
               threads={threads}
-              effectivePinnedThreadIds={
-                pinnedSidebarState.effectivePinnedThreadIds
-              }
+              effectivePinnedThreadIds={groupedThreadExclusions}
               status={threadListStatus}
               showPinnedSection={hasPinnedSection}
               sections={sections}
@@ -1995,9 +2044,7 @@ function ProjectListComponent({
               personalProjectId={personalProjectId}
               projects={projects}
               threads={threads}
-              effectivePinnedThreadIds={
-                pinnedSidebarState.effectivePinnedThreadIds
-              }
+              effectivePinnedThreadIds={groupedThreadExclusions}
               status={threadListStatus}
               showPinnedSection={hasPinnedSection}
               pinnedSection={pinnedSection}

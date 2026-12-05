@@ -4,6 +4,7 @@ See each thread's git status where you work: the Diff tab, the changed-files seg
 
 - The Diff tab, with uncommitted, branch, all-changes and per-commit views, Viewed marks, whitespace and file filters, and Add to chat on selected lines. `Mod+D` toggles it.
 - The Diff tab opens with a searchable folder tree. Select a file to expand its changes and scroll to its patch. Switch to a flat list, or use the two toolbar buttons to collapse and expand all file patches.
+- Line comments in the Diff tab. Hover a line and press `+`, drag `+` across lines, or tap a line number on a phone, then write a comment. Comments stay on their lines while you review and survive tab switches and reloads on that device. The bar under the diff counts them: Send to thread posts them as one message, queued if the agent is working, and Send to new thread opens a new thread in the same environment with them as the prompt.
 - A changed-files segment above the composer with a merge-base picker.
 - Branch, merge base, ahead/behind status, commits and uncommitted files in the Info tab.
 - Lines added and removed (`+42 -7`) on sidebar thread rows when Diff size is on in Settings → Appearance → Interface → Thread rows.
@@ -19,5 +20,6 @@ Use the CLI from any thread:
 - `pult git files <environment-id> --target uncommitted` lists changed files.
 - `pult git diff <environment-id> --target all` prints the diff.
 - `pult git viewed mark <environment-id> --path <path>` marks a file Viewed.
+- Review comments arrive as an ordinary thread message, so `pult thread send` delivers the same format from the CLI. The git skill describes it.
 
 On this page, Show Git changes above the composer hides or shows the changed-files segment, and Show Commit button (off by default) adds Commit to the thread header.
