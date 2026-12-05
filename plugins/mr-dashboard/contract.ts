@@ -5,7 +5,9 @@ import {
   MERGE_REQUESTS_TAG,
   SETTINGS_TAG,
   environmentMergeRequestTag,
+  guideTag,
   mergeRequestTag,
+  viewedTag,
   watchTag,
 } from "./read-contract.js";
 
@@ -131,7 +133,7 @@ export const HIDDEN_STAGES_MAX = 50;
 export const STAGE_NAME_MAX_CHARS = 100;
 export const COLLAPSE_OLDER_THAN_DAYS_MAX = 3650;
 
-export const hiddenStagesSchema = z
+export const stageListSchema = z
   .array(
     z
       .string()
@@ -143,6 +145,9 @@ export const hiddenStagesSchema = z
   )
   .max(HIDDEN_STAGES_MAX)
   .transform((stages) => [...new Set(stages)]);
+
+export const hiddenStagesSchema = stageListSchema;
+export const confirmStagesSchema = stageListSchema;
 
 export const collapseOlderThanDaysSchema = z
   .number()
@@ -157,6 +162,7 @@ export const displaySettingsSchema = z
     refreshIntervalMinutes: refreshIntervalMinutesSchema,
     hiddenStages: hiddenStagesSchema,
     collapseOlderThanDays: collapseOlderThanDaysSchema,
+    confirmStages: confirmStagesSchema,
   })
   .strict();
 export type DisplaySettings = z.infer<typeof displaySettingsSchema>;
@@ -167,6 +173,7 @@ export const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = {
   refreshIntervalMinutes: 2,
   hiddenStages: ["deploy", "verify"],
   collapseOlderThanDays: 30,
+  confirmStages: ["deploy", "production", "release"],
 };
 
 export const sortSchema = z.enum(["updated", "created", "attention"]);
@@ -281,6 +288,7 @@ export const jobSchema = z
     durationSeconds: z.number().nonnegative().nullable(),
     webUrl: z.string().url(),
     allowFailure: z.boolean(),
+    environment: z.string().min(1).nullable(),
   })
   .strict();
 export type MergeRequestJob = z.infer<typeof jobSchema>;
@@ -519,6 +527,16 @@ export const agentRequestSchema = z.discriminatedUnion("kind", [
   z
     .object({ kind: z.literal("job"), jobId: z.number().int().positive() })
     .strict(),
+  z
+    .object({
+      kind: z.literal("line"),
+      path: z.string().min(1),
+      side: z.enum(["old", "new"]),
+      line: z.number().int().positive(),
+      excerpt: z.string().max(20_000),
+      question: nonBlankString.pipe(z.string().max(10_000)),
+    })
+    .strict(),
 ]);
 export type AgentRequest = z.infer<typeof agentRequestSchema>;
 
@@ -547,6 +565,148 @@ export const discussionDiffSchema = z.discriminatedUnion("outcome", [
     .strict(),
 ]);
 export type DiscussionDiff = z.infer<typeof discussionDiffSchema>;
+
+export const JOB_VARIABLES_MAX = 50;
+export const JOB_VARIABLE_VALUE_MAX_CHARS = 10_000;
+
+export const jobVariableSchema = z
+  .object({
+    key: z
+      .string()
+      .regex(/^[A-Za-z_][A-Za-z0-9_]*$/, "must be a variable name like KEY_1")
+      .max(255),
+    value: z.string().max(JOB_VARIABLE_VALUE_MAX_CHARS),
+  })
+  .strict();
+export type JobVariable = z.infer<typeof jobVariableSchema>;
+
+export const pipelineActionSchema = z.enum(["retry", "cancel", "run"]);
+export type PipelineAction = z.infer<typeof pipelineActionSchema>;
+
+export const CHANGES_MAX_FILES = 1000;
+export const CHANGED_FILE_PATCH_MAX_CHARS = 400_000;
+
+export const changedFileStatusSchema = z.enum([
+  "added",
+  "deleted",
+  "renamed",
+  "modified",
+]);
+export type ChangedFileStatus = z.infer<typeof changedFileStatusSchema>;
+
+export const changedFileSchema = z
+  .object({
+    path: z.string().min(1),
+    oldPath: z.string().min(1),
+    status: changedFileStatusSchema,
+    additions: z.number().int().nonnegative(),
+    deletions: z.number().int().nonnegative(),
+    patch: z.string().max(CHANGED_FILE_PATCH_MAX_CHARS),
+    tooLarge: z.boolean(),
+    fingerprint: z.string().min(1),
+    viewed: z.boolean(),
+    changedSinceViewed: z.boolean(),
+  })
+  .strict();
+export type ChangedFile = z.infer<typeof changedFileSchema>;
+
+export const viewedProgressSchema = z
+  .object({
+    viewed: z.number().int().nonnegative(),
+    total: z.number().int().nonnegative(),
+  })
+  .strict();
+export type ViewedProgress = z.infer<typeof viewedProgressSchema>;
+
+export const mergeRequestChangesSchema = z
+  .object({
+    headSha: z.string().min(1).nullable(),
+    files: z.array(changedFileSchema).max(CHANGES_MAX_FILES),
+    complete: z.boolean(),
+    progress: viewedProgressSchema,
+  })
+  .strict();
+export type MergeRequestChanges = z.infer<typeof mergeRequestChangesSchema>;
+
+export const GUIDE_DIFF_MAX_CHARS = 150_000;
+export const GUIDE_STEPS_MAX = 30;
+export const GUIDE_TEXT_MAX_CHARS = 2_000;
+
+export const diffSideSchema = z.enum(["old", "new"]);
+export type DiffSide = z.infer<typeof diffSideSchema>;
+
+export const guideHunkSchema = z
+  .object({ header: z.string(), patch: z.string() })
+  .strict();
+export type GuideHunk = z.infer<typeof guideHunkSchema>;
+
+export const guideFileSchema = z
+  .object({
+    path: z.string().min(1),
+    oldPath: z.string().min(1),
+    hunks: z.array(guideHunkSchema).min(1),
+  })
+  .strict();
+export type GuideFile = z.infer<typeof guideFileSchema>;
+
+export const guideStepSchema = z
+  .object({
+    title: z.string().min(1).max(GUIDE_TEXT_MAX_CHARS),
+    why: z.string().max(GUIDE_TEXT_MAX_CHARS),
+    files: z.array(guideFileSchema).min(1),
+  })
+  .strict();
+export type GuideStep = z.infer<typeof guideStepSchema>;
+
+export const reviewGuideSchema = z
+  .object({
+    headSha: z.string().min(1),
+    generatedAt: z.string().datetime(),
+    generatedBy: z.string().min(1).nullable(),
+    steps: z.array(guideStepSchema).min(1).max(GUIDE_STEPS_MAX + 1),
+  })
+  .strict();
+export type ReviewGuide = z.infer<typeof reviewGuideSchema>;
+
+export const guideStateSchema = z.discriminatedUnion("state", [
+  z
+    .object({ state: z.literal("none"), headSha: z.string().min(1).nullable() })
+    .strict(),
+  z
+    .object({
+      state: z.literal("generating"),
+      headSha: z.string().min(1).nullable(),
+      startedAt: z.string().datetime(),
+      previous: reviewGuideSchema.nullable(),
+    })
+    .strict(),
+  z
+    .object({
+      state: z.literal("ready"),
+      headSha: z.string().min(1).nullable(),
+      guide: reviewGuideSchema,
+      stale: z.boolean(),
+    })
+    .strict(),
+  z
+    .object({
+      state: z.literal("failed"),
+      headSha: z.string().min(1).nullable(),
+      message: z.string().min(1),
+      previous: reviewGuideSchema.nullable(),
+    })
+    .strict(),
+  z
+    .object({
+      state: z.literal("too_large"),
+      headSha: z.string().min(1).nullable(),
+      chars: z.number().int().nonnegative(),
+      limit: z.number().int().positive(),
+      previous: reviewGuideSchema.nullable(),
+    })
+    .strict(),
+]);
+export type GuideState = z.infer<typeof guideStateSchema>;
 
 const keyInput = z.object({ key: z.string().min(1) }).strict();
 const okSchema = z.object({ ok: z.literal(true) }).strict();
@@ -785,5 +945,97 @@ export const mrDashboardRpcContract = defineRpcContract({
       "Sync every relation of every source now and resolve when the cache is current.",
     input: z.null(),
     output: syncResultSchema,
+  },
+  playJob: {
+    experimental_description:
+      "Run a manual job of the head pipeline with optional CI/CD variables. Jobs in a stage from the confirmStages display setting are refused unless confirm is true; the refusal names the environment and branch. Needs a token with api scope; GitLab's permission errors are returned as they are.",
+    input: z
+      .object({
+        key: z.string().min(1),
+        jobId: z.number().int().positive(),
+        variables: z.array(jobVariableSchema).max(JOB_VARIABLES_MAX),
+        confirm: z.boolean(),
+      })
+      .strict(),
+    output: z.object({ job: jobSchema }).strict(),
+  },
+  cancelJob: {
+    experimental_description:
+      "Cancel a running, pending or created job. Needs a token with api scope.",
+    input: z
+      .object({ key: z.string().min(1), jobId: z.number().int().positive() })
+      .strict(),
+    output: z.object({ job: jobSchema }).strict(),
+  },
+  pipelineAction: {
+    experimental_description:
+      "Act on the merge request's head pipeline: retry (its failed and canceled jobs), cancel (its running jobs) or run (start a new merge request pipeline). Needs a token with api scope.",
+    input: z
+      .object({ key: z.string().min(1), action: pipelineActionSchema })
+      .strict(),
+    output: z.object({ pipeline: pipelineSummarySchema }).strict(),
+  },
+  changes: {
+    experimental_description: `The merge request's changed files from GitLab's diffs API with their patches (at most ${CHANGES_MAX_FILES} files), each with the signed-in user's Viewed mark. A mark counts only while the file's diff is the one that was marked; after a push that changes the file, viewed is false and changedSinceViewed is true.`,
+    input: keyInput,
+    output: mergeRequestChangesSchema,
+    tags: (input) => [mergeRequestTag(input.key), viewedTag(input.key)],
+  },
+  setViewed: {
+    experimental_description:
+      "Mark files of a merge request as viewed (or clear the marks) for the signed-in GitLab user. Marks are stored in Pult with the file's current diff fingerprint.",
+    input: z
+      .object({
+        key: z.string().min(1),
+        paths: z.array(z.string().min(1)).min(1).max(CHANGES_MAX_FILES),
+        viewed: z.boolean(),
+      })
+      .strict(),
+    output: z.object({ progress: viewedProgressSchema }).strict(),
+  },
+  viewedProgress: {
+    experimental_description:
+      "How many changed files of each merge request the signed-in user marked as viewed, from the last time its changes were read. null when its changes were never read.",
+    input: z
+      .object({
+        keys: z.array(z.string().min(1)).min(1).max(WATCH_STATES_MAX_KEYS),
+      })
+      .strict(),
+    output: z.record(z.string(), viewedProgressSchema.nullable()),
+    keyTags: (key) => [viewedTag(key)],
+  },
+  guide: {
+    experimental_description:
+      "The review guide of a merge request: ordered reading steps, each with a title, why it comes at this point, and the files and hunks to read. Guides are cached per head commit; stale is true when the merge request got new commits since. Never starts generation.",
+    input: keyInput,
+    output: guideStateSchema,
+    tags: (input) => [guideTag(input.key)],
+  },
+  generateGuide: {
+    experimental_description: `Start generating the review guide with the default agent in a hidden helper thread, unless a guide for the current head commit exists (regenerate true replaces it). Returns at once with state generating; the guide RPC reports the result. Diffs over ${GUIDE_DIFF_MAX_CHARS} characters return too_large.`,
+    input: z
+      .object({ key: z.string().min(1), regenerate: z.boolean() })
+      .strict(),
+    output: guideStateSchema,
+  },
+  commentOnLine: {
+    experimental_description:
+      "Start a GitLab discussion on one line of the merge request's current diff. side old comments on a removed line, new on an added or unchanged line. Needs a token with api scope.",
+    input: z
+      .object({
+        key: z.string().min(1),
+        path: z.string().min(1),
+        oldPath: z.string().min(1),
+        side: diffSideSchema,
+        line: z.number().int().positive(),
+        body: nonBlankString,
+      })
+      .strict(),
+    output: z
+      .object({
+        discussionId: z.string().min(1),
+        noteWebUrl: z.string().url(),
+      })
+      .strict(),
   },
 });

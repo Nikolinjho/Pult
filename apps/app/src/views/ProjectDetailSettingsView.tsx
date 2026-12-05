@@ -35,6 +35,7 @@ import {
   pluralize,
 } from "@/components/settings/ProjectsSettingsSection";
 import { PageShell } from "@/components/ui/page-shell.js";
+import { ProjectGitSettingsSection } from "@/components/settings/ProjectGitSettingsSection";
 import {
   SettingsBadge,
   SettingsDetailRow,
@@ -496,6 +497,8 @@ export function ProjectDetailSettingsView() {
             </SettingsRowList>
           )}
         </SettingsSection>
+
+        <ProjectGitSettingsSection projectId={project.id} />
 
         <SettingsSection title="Project information">
           <SettingsRowList>

@@ -1,4 +1,5 @@
 import { hostToolchain } from "@pult/process-utils";
+import { installGitGuardShim } from "./git-guard-shim.js";
 import { randomUUID } from "node:crypto";
 import { dirname } from "node:path";
 import { loadHostDaemonStartConfig } from "@pult/config/host-daemon";
@@ -154,11 +155,18 @@ export async function startHostDaemon(
       }),
     );
     const hostWatcher = createHostWatcher();
+    const gitGuardDirectory = await installGitGuardShim({ dataDir }).catch(
+      (error: unknown) => {
+        logger.warn({ err: error }, "Failed to install the git commit guard");
+        return null;
+      },
+    );
     const resolveRuntimeShellEnv = async () => {
       await hostToolchain.refresh();
       return prepareRuntimeShellEnv({
         pultExecutableDirectory,
         pultExecutablePath,
+        gitGuardDirectory,
         hostDaemonPort: localApiConfig.port,
         inheritedPath: hostToolchain.environment().PATH,
         powershellExecutionPolicy:

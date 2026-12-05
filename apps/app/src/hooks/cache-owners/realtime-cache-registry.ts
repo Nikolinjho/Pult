@@ -73,6 +73,7 @@ import {
   allHostProviderCliStatusQueryKeyPrefix,
   hostProviderCliInstallJobsQueryKey,
   hostProviderCliStatusQueryKey,
+  projectGitQueryKeyPrefix,
 } from "../queries/query-keys";
 import { systemEnvironmentProvidersQueryKey } from "../queries/environment-provider-queries";
 import { schedulePluginFrontendReconcile } from "../../lib/plugin-frontend-lazy";
@@ -517,6 +518,9 @@ export const REALTIME_PROJECT_CHANGE_REGISTRY = {
   },
   "project-order-changed": {
     dirty: [getProjectListInvalidationQueryKeys],
+  },
+  "project-git-changed": {
+    dirty: [dirtyProjectGitQueries],
   },
 } satisfies ProjectChangeRegistry;
 
@@ -978,6 +982,10 @@ function dirtyThreadStorageQueriesForThread({
     threadStoragePathsForThreadQueryKeyPrefix(threadId),
     threadStorageFilePreviewQueryKeyPrefix(threadId),
   ];
+}
+
+function dirtyProjectGitQueries(): QueryKey[] {
+  return [projectGitQueryKeyPrefix()];
 }
 
 function dirtyProjectPromptHistoryQueries({

@@ -1,0 +1,184 @@
+import { spawnSync } from "node:child_process";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import type { GitGuardDecision, GitGuardRequest } from "@pult/domain";
+import { runGitGuard } from "../commands/git-guard.js";
+
+const roots: string[] = [];
+const gitEnv = {
+  ...process.env,
+  GIT_AUTHOR_NAME: "Pult Tests",
+  GIT_AUTHOR_EMAIL: "pult@example.com",
+  GIT_COMMITTER_NAME: "Pult Tests",
+  GIT_COMMITTER_EMAIL: "pult@example.com",
+};
+
+afterEach(async () => {
+  await Promise.all(
+    roots.splice(0).map((root) => rm(root, { recursive: true, force: true })),
+  );
+});
+
+function git(cwd: string, args: string[]): string {
+  const result = spawnSync("git", args, { cwd, env: gitEnv, encoding: "utf8" });
+  if (result.status !== 0) throw new Error(result.stderr);
+  return result.stdout.trim();
+}
+
+async function setupRepo() {
+  const root = await mkdtemp(path.join(tmpdir(), "pult-guard-cli-"));
+  roots.push(root);
+  const upstream = path.join(root, "upstream");
+  const checkout = path.join(root, "checkout");
+  spawnSync("git", ["init", "-q", "-b", "main", upstream], { env: gitEnv });
+  await writeFile(path.join(upstream, "README.md"), "hello\n");
+  git(upstream, ["add", "README.md"]);
+  git(upstream, ["commit", "-q", "-m", "init"]);
+  git(root, ["clone", "-q", upstream, checkout]);
+  await writeFile(path.join(checkout, "total.ts"), "export const total = 1;\n");
+  git(checkout, ["add", "total.ts"]);
+  return { upstream, checkout };
+}
+
+function guard(
+  checkout: string,
+  argv: string[],
+  decision: GitGuardDecision | Error,
+) {
+  const requests: GitGuardRequest[] = [];
+  const messages: string[] = [];
+  const run = runGitGuard({
+    argv,
+    cwd: checkout,
+    env: { PULT_THREAD_ID: "thr_alpha" },
+    decide: async (request) => {
+      requests.push(request);
+      if (decision instanceof Error) throw decision;
+      return decision;
+    },
+    runGit: async (args, cwd) =>
+      spawnSync("git", args, { cwd, env: gitEnv, stdio: "ignore" }).status ?? 1,
+    readGit: (args, cwd) => {
+      const result = spawnSync("git", args, { cwd, env: gitEnv, encoding: "utf8" });
+      const output = result.stdout.trim();
+      return result.status === 0 && output.length > 0 ? output : null;
+    },
+    stderr: (message) => messages.push(message),
+  });
+  return { run, requests, messages };
+}
+
+describe("runGitGuard", () => {
+  it("создаёт ветку и коммитит туда, не трогая main", async () => {
+    const { checkout } = await setupRepo();
+    const mainBefore = git(checkout, ["rev-parse", "main"]);
+    const { run, requests } = guard(
+      checkout,
+      ["commit", "-q", "-m", "fix(cart): round totals once"],
+      { decision: "branch", branchName: "fix/round-totals-once" },
+    );
+    await expect(run).resolves.toBe(0);
+    expect(requests).toEqual([
+      expect.objectContaining({
+        operation: "commit",
+        currentBranch: "main",
+        defaultBranch: "main",
+        subject: "fix(cart): round totals once",
+      }),
+    ]);
+    expect(git(checkout, ["branch", "--show-current"])).toBe(
+      "fix/round-totals-once",
+    );
+    expect(git(checkout, ["rev-parse", "main"])).toBe(mainBefore);
+    expect(git(checkout, ["log", "-1", "--format=%s"])).toBe(
+      "fix(cart): round totals once",
+    );
+  });
+
+  it("добавляет суффикс, если ветка уже есть", async () => {
+    const { checkout } = await setupRepo();
+    git(checkout, ["branch", "fix/round-totals-once"]);
+    const { run } = guard(checkout, ["commit", "-q", "-m", "x"], {
+      decision: "branch",
+      branchName: "fix/round-totals-once",
+    });
+    await expect(run).resolves.toBe(0);
+    expect(git(checkout, ["branch", "--show-current"])).toBe(
+      "fix/round-totals-once-2",
+    );
+  });
+
+  it("при отмене ничего не коммитит и возвращает ошибку", async () => {
+    const { checkout } = await setupRepo();
+    const before = git(checkout, ["rev-parse", "HEAD"]);
+    const { run, messages } = guard(checkout, ["commit", "-q", "-m", "x"], {
+      decision: "cancel",
+      reason: "The user canceled the commit to main.",
+    });
+    await expect(run).resolves.toBe(1);
+    expect(git(checkout, ["rev-parse", "HEAD"])).toBe(before);
+    expect(git(checkout, ["diff", "--cached", "--name-only"])).toBe(
+      "total.ts",
+    );
+    expect(messages).toEqual(["pult: The user canceled the commit to main."]);
+  });
+
+  it("при разрешении коммитит в main", async () => {
+    const { checkout } = await setupRepo();
+    const { run } = guard(checkout, ["commit", "-q", "-m", "x"], {
+      decision: "allow",
+    });
+    await expect(run).resolves.toBe(0);
+    expect(git(checkout, ["branch", "--show-current"])).toBe("main");
+    expect(git(checkout, ["log", "-1", "--format=%s"])).toBe("x");
+  });
+
+  it("не спрашивает про коммит на рабочей ветке и про --help", async () => {
+    const { checkout } = await setupRepo();
+    git(checkout, ["switch", "-q", "-c", "feat/cart"]);
+    const feature = guard(checkout, ["commit", "-q", "-m", "x"], {
+      decision: "cancel",
+      reason: "unexpected",
+    });
+    await expect(feature.run).resolves.toBe(0);
+    expect(feature.requests).toEqual([]);
+
+    git(checkout, ["switch", "-q", "main"]);
+    const help = guard(checkout, ["commit", "--help"], {
+      decision: "cancel",
+      reason: "unexpected",
+    });
+    await help.run;
+    expect(help.requests).toEqual([]);
+  });
+
+  it("пушит новую ветку вместо main", async () => {
+    const { upstream, checkout } = await setupRepo();
+    git(checkout, ["commit", "-q", "-m", "local"]);
+    const upstreamMain = git(upstream, ["rev-parse", "main"]);
+    const { run, requests } = guard(checkout, ["push", "origin", "main"], {
+      decision: "branch",
+      branchName: "chore/local",
+    });
+    await expect(run).resolves.toBe(0);
+    expect(requests[0]).toMatchObject({ operation: "push", subject: "local" });
+    expect(git(upstream, ["rev-parse", "main"])).toBe(upstreamMain);
+    expect(git(upstream, ["log", "-1", "--format=%s", "chore/local"])).toBe(
+      "local",
+    );
+  });
+
+  it("выполняет git как есть, если сервер недоступен", async () => {
+    const { checkout } = await setupRepo();
+    const { run, messages } = guard(
+      checkout,
+      ["commit", "-q", "-m", "x"],
+      new Error("connect ECONNREFUSED"),
+    );
+    await expect(run).resolves.toBe(0);
+    expect(git(checkout, ["log", "-1", "--format=%s"])).toBe("x");
+    expect(messages[0]).toContain("guard is unavailable");
+  });
+});

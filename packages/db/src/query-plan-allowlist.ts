@@ -98,4 +98,11 @@ export const QUERY_PLAN_ALLOWLIST: readonly QueryPlanAllowlistEntry[] = [
     reason:
       "query_tokens holds one row per distinct search token, so each segment probe scans only those few rows",
   },
+  {
+    rule: "full-scan",
+    table: "thread_search_segments",
+    caller: "packages/db/src/data/thread-semantic-index.ts#getSemanticIndexProgress",
+    reason:
+      "Per-project coverage counts every message once; it runs when the history search palette or CLI asks for indexing progress, not per query",
+  },
 ];

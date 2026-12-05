@@ -254,10 +254,10 @@ data-dir user instructions, then workspace instructions. Tool snippets above
 `configure` result is truncated to 32768 characters, and a throwing
 `contributeInstructions` is logged and contributes nothing.
 
-### pult.experimental_aiServices — titles, commit messages, and voice
+### pult.experimental_aiServices — titles, commit messages, voice, and history search
 
 Pult's helper tasks are served by plugins: thread titles (branch names follow the
-title), commit messages, and voice transcripts. Register plain functions in
+title), commit messages, voice transcripts, and history search embeddings. Register plain functions in
 `server.ts`. The user picks a service per task in Settings → AI services or
 with `pult settings ai-services set <task> <service-id>`:
 
@@ -277,6 +277,8 @@ pult.experimental_aiServices.register({
   },
   transcribe: async (audio, { signal, hint }) =>
     transcribeWithAcme(audio, hint, signal),
+  embed: async (texts, { signal, purpose }) =>
+    embedWithAcme(texts, purpose, signal),
   status: async () =>
     apiKey ? { ready: true } : { ready: false, message: "Add an API key" },
 });
@@ -287,6 +289,10 @@ pult.experimental_aiServices.register({
   return the text as-is. Declared services appear for titles and commits.
 - `transcribe(audio: File, { signal, hint })` returns a transcript. `hint` is
   vocabulary text or `null`. Declared services appear for voice input.
+- `embed(texts, { signal, purpose })` returns one vector per text, in order,
+  all the same length. Pult sends up to 32 texts per call; `purpose` is
+  `document` for indexed messages and `query` for searches. Declared services
+  appear for history search; switching services rebuilds the index.
 - `status()` is optional. Its message shows beside the service in the picker.
   A service that is not ready is skipped by Automatic and hides the
   microphone. Pult caches the result for about 10 seconds.

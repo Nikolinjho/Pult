@@ -14,7 +14,7 @@ export const SECTION_COPY = {
   display: {
     id: "display",
     title: "Display",
-    description: "Thread rows, review comments, pipelines and refresh.",
+    description: "Thread rows, review comments, pipelines, job runs and refresh.",
   },
 } as const;
 
@@ -41,6 +41,11 @@ export const DISPLAY_SETTING_COPY = {
     label: "Collapse merge requests older than",
     description:
       "Merge requests with no activity for longer go into Older at the end of each application. 0 turns it off.",
+  },
+  confirmStages: {
+    label: "Confirm runs in stages",
+    description:
+      "Comma-separated stages whose manual jobs ask for confirmation, naming the environment and branch, before they run.",
   },
 } as const;
 

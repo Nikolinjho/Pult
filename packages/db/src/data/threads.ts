@@ -178,7 +178,7 @@ interface HydrateThreadSearchGroupArgs {
   tokens: readonly string[];
 }
 
-interface ThreadSearchSnippet {
+export interface ThreadSearchSnippet {
   highlightRanges: ThreadSearchHighlightRange[];
   text: string;
 }
@@ -826,7 +826,7 @@ function toThreadWithPendingInteractionState(
   };
 }
 
-function listThreadSearchQueryTokens(query: string): string[] {
+export function listThreadSearchQueryTokens(query: string): string[] {
   const tokens: string[] = [];
   for (const match of query.matchAll(THREAD_SEARCH_QUERY_TOKEN_PATTERN)) {
     const token = match[0].trim();
@@ -958,7 +958,7 @@ function isHighSurrogate(text: string, index: number): boolean {
   return code >= 0xd800 && code <= 0xdbff;
 }
 
-function buildThreadSearchSnippet(args: {
+export function buildThreadSearchSnippet(args: {
   text: string;
   tokens: readonly string[];
 }): ThreadSearchSnippet {

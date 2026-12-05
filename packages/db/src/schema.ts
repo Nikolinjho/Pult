@@ -48,6 +48,10 @@ import type {
   ThreadEventScopeKind,
   ThreadEventType,
   ProjectKind,
+  DefaultBranchCommitPolicy,
+  DefaultBranchRefreshInterval,
+  DefaultBranchRefreshOutcome,
+  DefaultBranchRefreshTrigger,
 } from "@pult/domain";
 import type { RetainedEventOutputPath } from "./retained-event-output.js";
 
@@ -199,6 +203,44 @@ export const projectExecutionDefaults = sqliteTable(
   (table) => [
     uniqueIndex("project_execution_defaults_project_idx").on(table.projectId),
   ],
+);
+
+export const projectGitSettings = sqliteTable("project_git_settings", {
+  projectId: text("project_id")
+    .primaryKey()
+    .references(() => projects.id, { onDelete: "cascade" }),
+  defaultBranchCommits: text("default_branch_commits")
+    .$type<DefaultBranchCommitPolicy>()
+    .notNull(),
+  branchNamePattern: text("branch_name_pattern").notNull(),
+  keepDefaultBranchFresh: integer("keep_default_branch_fresh", {
+    mode: "boolean",
+  }).notNull(),
+  defaultBranchRefreshInterval: text("default_branch_refresh_interval")
+    .$type<DefaultBranchRefreshInterval>()
+    .notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+export const projectDefaultBranchRefreshes = sqliteTable(
+  "project_default_branch_refreshes",
+  {
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => hosts.id, { onDelete: "cascade" }),
+    path: text("path").notNull(),
+    defaultBranch: text("default_branch"),
+    outcome: text("outcome").$type<DefaultBranchRefreshOutcome>().notNull(),
+    newCommits: integer("new_commits").notNull(),
+    message: text("message"),
+    trigger: text("trigger").$type<DefaultBranchRefreshTrigger>().notNull(),
+    checkedAt: integer("checked_at").notNull(),
+    lastUpdatedAt: integer("last_updated_at"),
+  },
+  (table) => [primaryKey({ columns: [table.projectId, table.hostId] })],
 );
 
 export const systemExperiments = sqliteTable("system_experiments", {
@@ -866,7 +908,53 @@ export const threadSearchSegments = sqliteTable(
       table.threadId,
       table.sourceSeq,
     ),
+    index("thread_search_segments_updated_idx").on(table.updatedAt, table.id),
   ],
+);
+
+export const threadSemanticChunks = sqliteTable(
+  "thread_semantic_chunks",
+  {
+    id: text("id").primaryKey(),
+    segmentId: text("segment_id")
+      .notNull()
+      .references(() => threadSearchSegments.id, { onDelete: "cascade" }),
+    threadId: text("thread_id")
+      .notNull()
+      .references(() => threads.id, { onDelete: "cascade" }),
+    sourceSeq: integer("source_seq").notNull(),
+    chunkIndex: integer("chunk_index").notNull(),
+    text: text("text").notNull(),
+    textHash: text("text_hash").notNull(),
+    modelKey: text("model_key").notNull(),
+    dims: integer("dims").notNull(),
+    vector: blob("vector", { mode: "buffer" }).notNull(),
+    messageAt: integer("message_at").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("thread_semantic_chunks_segment_idx").on(
+      table.segmentId,
+      table.chunkIndex,
+    ),
+    index("thread_semantic_chunks_model_message_idx").on(
+      table.modelKey,
+      table.messageAt,
+    ),
+    index("thread_semantic_chunks_thread_idx").on(table.threadId),
+  ],
+);
+
+export const threadSemanticIndexState = sqliteTable(
+  "thread_semantic_index_state",
+  {
+    modelKey: text("model_key").primaryKey(),
+    cursorUpdatedAt: integer("cursor_updated_at").notNull(),
+    cursorSegmentId: text("cursor_segment_id").notNull(),
+    lastError: text("last_error"),
+    lastRunAt: integer("last_run_at"),
+    updatedAt: integer("updated_at").notNull(),
+  },
 );
 
 export const threadConversationOutlines = sqliteTable(

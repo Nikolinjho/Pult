@@ -1,6 +1,11 @@
 import { defineRpcContract } from "@pult/plugin-sdk";
 import { z } from "zod";
-import { gitBranchNameSchema, isValidGitBranchName } from "@pult/domain";
+import {
+  gitBranchNameSchema,
+  gitGuardDecisionSchema,
+  gitGuardRequestSchema,
+  isValidGitBranchName,
+} from "@pult/domain";
 import {
   GIT_DIFF_MAX_DIFF_BYTES,
   GIT_DIFF_MAX_FILE_LIST_BYTES,
@@ -191,6 +196,12 @@ export const gitRpcContract = defineRpcContract({
         })
         .strict(),
     ]),
+  },
+  commitGuard: {
+    experimental_description:
+      "Decide whether an agent's commit, merge or push that targets the project's default branch may run, applying the project's Commits to the default branch setting and asking the user in the thread when it is Ask. The pult git guard on agent PATH calls this before running git.",
+    input: gitGuardRequestSchema,
+    output: gitGuardDecisionSchema,
   },
   refresh: {
     experimental_description:

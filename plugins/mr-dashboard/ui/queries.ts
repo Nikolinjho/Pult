@@ -9,6 +9,7 @@ import {
   type MergeRequestSort,
   type MergeRequestThreadLink,
   type NeedsMeSummary,
+  type ViewedProgress,
   type WatchState,
 } from "../contract";
 
@@ -121,4 +122,32 @@ export function useThreadLink(key: string | null): {
     link: key === null ? null : (query.data?.[key] ?? null),
     isLoading: query.isLoading,
   };
+}
+
+export function useChanges(key: string) {
+  return useRpcQuery({
+    contract: mrDashboardRpcContract,
+    method: "changes",
+    input: { key },
+  });
+}
+
+export function useViewedProgress(
+  keys: readonly string[],
+): Record<string, ViewedProgress | null> {
+  const query = useRpcKeyedQuery({
+    contract: mrDashboardRpcContract,
+    method: "viewedProgress",
+    keys,
+    enabled: keys.length > 0,
+  });
+  return query.data ?? {};
+}
+
+export function useGuide(key: string) {
+  return useRpcQuery({
+    contract: mrDashboardRpcContract,
+    method: "guide",
+    input: { key },
+  });
 }

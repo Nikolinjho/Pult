@@ -26,7 +26,13 @@ import type {
   WorkspaceFileListResponse,
 } from "@pult/server-contract";
 import { uploadedPromptAttachmentSchema } from "@pult/server-contract";
-import type { ProjectExecutionDefaults, ProjectSource } from "@pult/domain";
+import type {
+  ProjectDefaultBranchStatus,
+  ProjectExecutionDefaults,
+  ProjectGitSettings,
+  ProjectGitSettingsUpdate,
+  ProjectSource,
+} from "@pult/domain";
 import { signalRequestArgs, type CreateSdkAreaArgs } from "./common.js";
 
 export interface ProjectListArgs {
@@ -200,7 +206,32 @@ export interface ProjectAttachmentsArea {
   ): Promise<ProjectAttachmentUploadResult>;
 }
 
+export interface ProjectGitArea {
+  settings(args: {
+    projectId: string;
+    signal?: AbortSignal;
+  }): Promise<ProjectGitSettings>;
+  updateSettings(args: {
+    projectId: string;
+    update: ProjectGitSettingsUpdate;
+  }): Promise<ProjectGitSettings>;
+  defaultBranchStatus(args: {
+    projectId: string;
+    signal?: AbortSignal;
+  }): Promise<ProjectDefaultBranchStatus>;
+  defaultBranchStatuses(args?: {
+    signal?: AbortSignal;
+  }): Promise<ProjectDefaultBranchStatus[]>;
+  pullDefaultBranch(args: {
+    projectId: string;
+    trigger?: "manual" | "before_worktree";
+    hostId?: string | null;
+    signal?: AbortSignal;
+  }): Promise<ProjectDefaultBranchStatus>;
+}
+
 export interface ProjectsArea {
+  git: ProjectGitArea;
   machineEnvironment(args: {
     projectId: string;
   }): Promise<ProjectMachineEnvironmentList>;
@@ -485,6 +516,56 @@ export function createProjectsArea(args: CreateSdkAreaArgs): ProjectsArea {
           param: { id: input.projectId },
         }),
       );
+    },
+    git: {
+      async settings(input) {
+        return transport.readJson(
+          transport.api.v1.projects[":id"]["git-settings"].$get(
+            { param: { id: input.projectId } },
+            ...signalRequestArgs(input.signal),
+          ),
+        );
+      },
+      async updateSettings(input) {
+        return transport.readJson(
+          transport.api.v1.projects[":id"]["git-settings"].$patch({
+            param: { id: input.projectId },
+            json: input.update,
+          }),
+        );
+      },
+      async defaultBranchStatus(input) {
+        return transport.readJson(
+          transport.api.v1.projects[":id"]["default-branch"].$get(
+            { param: { id: input.projectId } },
+            ...signalRequestArgs(input.signal),
+          ),
+        );
+      },
+      async defaultBranchStatuses(input = {}) {
+        return transport.readJson(
+          transport.api.v1["project-default-branches"].$get(
+            {},
+            ...signalRequestArgs(input.signal),
+          ),
+        );
+      },
+      async pullDefaultBranch(input) {
+        return transport.readJson(
+          transport.api.v1.projects[":id"]["default-branch"].pull.$post(
+            {
+              param: { id: input.projectId },
+              json: {
+                ...(input.trigger === undefined
+                  ? {}
+                  : { trigger: input.trigger }),
+                ...(input.hostId === undefined ? {} : { hostId: input.hostId }),
+              },
+            },
+            ...signalRequestArgs(input.signal),
+          ),
+        );
+      },
     },
     async defaultExecutionOptions(input) {
       return transport.readJson(

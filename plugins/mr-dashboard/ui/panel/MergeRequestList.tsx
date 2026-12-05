@@ -2,7 +2,12 @@ import { useEffect, useRef } from "react";
 import { experimental_Icon as Icon } from "@pult/plugin-sdk/app";
 import { isNonImeKey } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
-import type { Application, MergeRequest, WatchState } from "../../contract";
+import type {
+  Application,
+  MergeRequest,
+  ViewedProgress,
+  WatchState,
+} from "../../contract";
 import { describeApprovals, formatApprovals } from "../../merge-request-view";
 import {
   applicationLabel,
@@ -22,6 +27,7 @@ export function MergeRequestList({
   applications,
   selectedKey,
   watchStates,
+  viewed,
   now,
   collapsed,
   onSelect,
@@ -32,6 +38,7 @@ export function MergeRequestList({
   applications: ReadonlyMap<string, Application>;
   selectedKey: string | null;
   watchStates: Readonly<Record<string, WatchState>>;
+  viewed: Readonly<Record<string, ViewedProgress | null>>;
   now: number;
   collapsed: CollapsedGroups;
   onSelect: (key: string) => void;
@@ -47,6 +54,7 @@ export function MergeRequestList({
         }
         selected={mergeRequest.key === selectedKey}
         watching={watchStates[mergeRequest.key]?.watching === true}
+        viewed={viewed[mergeRequest.key] ?? null}
         now={now}
         onSelect={() => onSelect(mergeRequest.key)}
         onOpenDiscussions={() => onOpenDiscussions(mergeRequest)}
@@ -145,6 +153,7 @@ function MergeRequestRow({
   applicationLabel: application,
   selected,
   watching,
+  viewed,
   now,
   onSelect,
   onOpenDiscussions,
@@ -153,6 +162,7 @@ function MergeRequestRow({
   applicationLabel: string | null;
   selected: boolean;
   watching: boolean;
+  viewed: ViewedProgress | null;
   now: number;
   onSelect: () => void;
   onOpenDiscussions: () => void;
@@ -246,6 +256,14 @@ function MergeRequestRow({
               label={`${mergeRequest.unresolvedDiscussions} unresolved discussions`}
             >
               {mergeRequest.unresolvedDiscussions} unresolved ›
+            </Chip>
+          ) : null}
+          {viewed !== null && viewed.viewed > 0 ? (
+            <Chip
+              tone={viewed.viewed === viewed.total ? "success" : "muted"}
+              label={`${viewed.viewed} of ${viewed.total} files viewed`}
+            >
+              {viewed.viewed}/{viewed.total} viewed
             </Chip>
           ) : null}
           {watching ? <Chip tone="warning">Watching</Chip> : null}

@@ -64,6 +64,9 @@ the most-parsed commands ends with the same shape.
   pult thread archive <id> --json
     {ok, threadId, alreadyArchived, archivedAt, archivedThreadIds}    (archivedThreadIds lists only threads this call archived)
 
+  pult thread archive <id> <id>... --json
+    {ok, threads: [{threadId, alreadyArchived, archivedAt, archivedThreadIds}]}    (one entry per id, in argument order)
+
   pult thread spawn ... --json
     the created thread: {id, status, title, projectId, environmentId, ...}
 
@@ -77,7 +80,10 @@ the most-parsed commands ends with the same shape.
     {total}
 
   pult thread search <query> --json
-    {active: {total, totalCapped, results}, archived: {total, totalCapped, results}}    (total counts matching threads up to 100; totalCapped is true when more match)
+    {active: {total, totalCapped, results}, archived: {total, totalCapped, results}}    (total counts matching threads up to 100; totalCapped is true when more match); with --semantic: {semantic: {kind, serviceName | message}, results: [{thread, sourceKind, sourceSeq, messageAt, snippet: {text, highlightRanges}, score, semanticScore, keywordMatch}], stats: {scannedChunks, scanCapped, durationMs}}
+
+  pult thread search-index --json
+    {semantic: {kind, serviceName | message}, lastError, lastIndexedAt, totalMessages, indexedMessages, projects: [{projectId, totalMessages, indexedMessages}]}
 
   pult prompt-history list --json
     {entries: [{id, createdAt, input, projectId, threadId, scope}], nextCursor: string | null}

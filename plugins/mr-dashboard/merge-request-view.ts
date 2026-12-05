@@ -269,3 +269,76 @@ export function describeNeedsMe(summary: NeedsMeSummary): string {
     ),
   ].join(" · ");
 }
+
+export function stageNeedsConfirmation(
+  stage: string,
+  confirmStages: readonly string[],
+): boolean {
+  const name = stage.trim().toLowerCase();
+  if (name.length === 0) return false;
+  const words = name.split(/[^a-z0-9]+/).filter((word) => word.length > 0);
+  return confirmStages.some(
+    (entry) => entry === name || words.includes(entry),
+  );
+}
+
+export function jobEnvironmentName(
+  job: Pick<MergeRequestJob, "name" | "stage" | "environment">,
+): string {
+  if (job.environment !== null) return job.environment;
+  const colon = job.name.lastIndexOf(":");
+  const suffix = colon >= 0 ? job.name.slice(colon + 1).trim() : "";
+  return suffix.length > 0 ? suffix : job.stage;
+}
+
+export interface RunConfirmation {
+  environment: string;
+  branch: string;
+}
+
+export function runConfirmation(
+  job: Pick<MergeRequestJob, "name" | "stage" | "environment">,
+  branch: string,
+  confirmStages: readonly string[],
+): RunConfirmation | null {
+  if (!stageNeedsConfirmation(job.stage, confirmStages)) return null;
+  return { environment: jobEnvironmentName(job), branch };
+}
+
+export function canRunJob(job: Pick<MergeRequestJob, "status">): boolean {
+  return job.status === "manual";
+}
+
+export function canCancelJob(job: Pick<MergeRequestJob, "status">): boolean {
+  return (
+    job.status === "running" ||
+    job.status === "pending" ||
+    job.status === "created"
+  );
+}
+
+export function pipelineHasFailures(
+  jobs: readonly Pick<MergeRequestJob, "status">[],
+): boolean {
+  return jobs.some(
+    (job) => job.status === "failed" || job.status === "canceled",
+  );
+}
+
+export function pipelineIsActive(
+  jobs: readonly Pick<MergeRequestJob, "status">[],
+): boolean {
+  return jobs.some(canCancelJob);
+}
+
+export const JOB_VARIABLE_KEY_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+export function parseJobVariable(
+  text: string,
+): { key: string; value: string } | null {
+  const equals = text.indexOf("=");
+  if (equals <= 0) return null;
+  const key = text.slice(0, equals).trim();
+  if (!JOB_VARIABLE_KEY_PATTERN.test(key)) return null;
+  return { key, value: text.slice(equals + 1) };
+}

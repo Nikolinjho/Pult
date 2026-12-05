@@ -35,6 +35,7 @@ import {
   useMergeRequestDetail,
   useMrDashboardMutation,
   useThreadLink,
+  useViewedProgress,
   useWatchState,
 } from "../queries";
 import {
@@ -47,6 +48,18 @@ import {
 import { ActivitySection } from "./ActivitySection";
 import { GitlabMarkdown } from "./GitlabMarkdown";
 import { SectionLabel, useAskAgent, type PanelNavigate } from "./parts";
+import {
+  JobRowAction,
+  PipelineActions,
+  RunJobCard,
+} from "./PipelineControls";
+import { ViewedProgressMeter } from "./ReviewView";
+
+export interface JobControls {
+  busy: boolean;
+  onRun: (job: MergeRequestJob) => void;
+  onCancel: (job: MergeRequestJob) => void;
+}
 
 export type DiscussionTarget = { kind: "diff" } | { kind: "site"; url: string };
 
@@ -126,6 +139,7 @@ export function MergeRequestDetail({
         approvedByMe={detail.data?.approvals.approvedByMe ?? false}
       />
       <WatchToggle mergeRequestKey={current.key} link={link} />
+      <ReviewLinks mergeRequestKey={current.key} onNavigate={onNavigate} />
       <DescriptionSection mergeRequest={current} />
       {detail.data === undefined ? (
         detail.error !== null ? (
@@ -145,6 +159,7 @@ export function MergeRequestDetail({
             mergeRequest={current}
             detail={detail.data}
             hiddenStages={display?.hiddenStages ?? []}
+            confirmStages={display?.confirmStages ?? []}
             now={now}
             onOpenJob={(jobId) =>
               onNavigate({ view: "job", key: current.key, jobId })
@@ -232,6 +247,45 @@ function DetailActions({
   );
 }
 
+function ReviewLinks({
+  mergeRequestKey,
+  onNavigate,
+}: {
+  mergeRequestKey: string;
+  onNavigate: PanelNavigate;
+}) {
+  const progress = useViewedProgress([mergeRequestKey])[mergeRequestKey] ?? null;
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-1.5">
+      <Button
+        size="sm"
+        variant="outline"
+        className="gap-1.5"
+        onClick={() =>
+          onNavigate({ view: "review", key: mergeRequestKey, tab: "guide" })
+        }
+      >
+        <Icon name="ListTree" className="size-3.5" />
+        Guide
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        className="gap-1.5"
+        onClick={() =>
+          onNavigate({ view: "review", key: mergeRequestKey, tab: "changes" })
+        }
+      >
+        <Icon name="FileDiff" className="size-3.5" />
+        Changes
+      </Button>
+      {progress !== null && progress.total > 0 ? (
+        <ViewedProgressMeter progress={progress} className="ml-1" />
+      ) : null}
+    </div>
+  );
+}
+
 function WatchToggle({
   mergeRequestKey,
   link,
@@ -296,10 +350,12 @@ function JobItem({
   job,
   level,
   onOpenJob,
+  controls,
 }: {
   job: MergeRequestJob;
   level: number;
   onOpenJob: (jobId: number) => void;
+  controls: JobControls | null;
 }) {
   const allowedFailure = job.allowFailure && job.status === "failed";
   return (
@@ -320,6 +376,14 @@ function JobItem({
       <span className={cn("ml-auto", ROW_META_CLASS)}>
         {formatDuration(job.durationSeconds)}
       </span>
+      {controls !== null ? (
+        <JobRowAction
+          job={job}
+          busy={controls.busy}
+          onRun={controls.onRun}
+          onCancel={controls.onCancel}
+        />
+      ) : null}
     </TreeItem>
   );
 }
@@ -328,10 +392,12 @@ function GroupItem({
   stageName,
   group,
   onOpenJob,
+  controls,
 }: {
   stageName: string;
   group: JobGroup;
   onOpenJob: (jobId: number) => void;
+  controls: JobControls | null;
 }) {
   const [open, setOpen] = useState(() => groupOpenByDefault(group));
   const failed = group.jobs.filter(
@@ -346,7 +412,13 @@ function GroupItem({
       onExpandedChange={setOpen}
       className={cn(treeLevelTextClass(2), quietClass(group.status))}
       group={group.jobs.map((job) => (
-        <JobItem key={job.id} job={job} level={3} onOpenJob={onOpenJob} />
+        <JobItem
+          key={job.id}
+          job={job}
+          level={3}
+          onOpenJob={onOpenJob}
+          controls={controls}
+        />
       ))}
     >
       <StatusGlyph status={group.status} />
@@ -362,9 +434,11 @@ function GroupItem({
 function StageItem({
   stage,
   onOpenJob,
+  controls,
 }: {
   stage: PipelineStage;
   onOpenJob: (jobId: number) => void;
+  controls: JobControls | null;
 }) {
   const [open, setOpen] = useState(() => stageOpenByDefault(stage));
   const name = stage.name.length > 0 ? stage.name : "Jobs";
@@ -389,6 +463,7 @@ function StageItem({
             job={group.jobs[0]!}
             level={2}
             onOpenJob={onOpenJob}
+            controls={controls}
           />
         ) : (
           <GroupItem
@@ -396,6 +471,7 @@ function StageItem({
             stageName={stage.name}
             group={group}
             onOpenJob={onOpenJob}
+            controls={controls}
           />
         ),
       )}
@@ -414,16 +490,23 @@ export function PipelineStages({
   jobs,
   hiddenStages,
   onOpenJob,
+  controls = null,
 }: {
   jobs: readonly MergeRequestJob[];
   hiddenStages: readonly string[];
   onOpenJob: (jobId: number) => void;
+  controls?: JobControls | null;
 }) {
   const stages = groupPipelineJobs(jobs, hiddenStages);
   return (
     <TreeView label="Pipeline stages" className="-mx-1">
       {stages.map((stage) => (
-        <StageItem key={stage.name} stage={stage} onOpenJob={onOpenJob} />
+        <StageItem
+          key={stage.name}
+          stage={stage}
+          onOpenJob={onOpenJob}
+          controls={controls}
+        />
       ))}
     </TreeView>
   );
@@ -488,6 +571,7 @@ function DetailSections({
   mergeRequest,
   detail,
   hiddenStages,
+  confirmStages,
   now,
   onOpenJob,
   onOpenDiscussion,
@@ -495,14 +579,32 @@ function DetailSections({
   mergeRequest: MergeRequest;
   detail: Detail;
   hiddenStages: readonly string[];
+  confirmStages: readonly string[];
   now: number;
   onOpenJob: (jobId: number) => void;
   onOpenDiscussion: (discussion: MergeRequestDiscussion) => void;
 }) {
   const approvals = detail.approvals;
+  const [running, setRunning] = useState<MergeRequestJob | null>(null);
+  const cancel = useMrDashboardMutation("cancelJob");
+  const controls: JobControls = {
+    busy: cancel.isPending,
+    onRun: setRunning,
+    onCancel: (job) => {
+      cancel
+        .mutate({ key: mergeRequest.key, jobId: job.id })
+        .then(() => toast.success(`${job.name} canceled`))
+        .catch((error: unknown) => toast.error(errorText(error)));
+    },
+  };
   return (
     <>
-      <SectionLabel>Pipeline</SectionLabel>
+      <div className="mt-4 mb-1.5 flex flex-wrap items-center gap-2">
+        <h3 className="text-xs font-medium text-muted-foreground">Pipeline</h3>
+        <div className="ml-auto">
+          <PipelineActions mergeRequest={mergeRequest} jobs={detail.jobs} />
+        </div>
+      </div>
       {detail.jobs.length === 0 ? (
         <p className="text-xs text-muted-foreground">No pipeline jobs</p>
       ) : (
@@ -510,8 +612,18 @@ function DetailSections({
           jobs={detail.jobs}
           hiddenStages={hiddenStages}
           onOpenJob={onOpenJob}
+          controls={controls}
         />
       )}
+      {running !== null ? (
+        <RunJobCard
+          key={running.id}
+          mergeRequest={mergeRequest}
+          job={running}
+          confirmStages={confirmStages}
+          onClose={() => setRunning(null)}
+        />
+      ) : null}
       <SectionLabel>Approvals</SectionLabel>
       <p className="text-sm">
         <span

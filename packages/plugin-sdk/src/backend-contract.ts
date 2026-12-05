@@ -2035,6 +2035,18 @@ export interface PluginAiTranscribeOptions {
   readonly hint: string | null;
 }
 
+/** Options for one `embed` call. */
+export interface PluginAiEmbedOptions {
+  /** Aborted when Pult stops waiting (30 seconds) or the request was cancelled. */
+  readonly signal: AbortSignal;
+  /**
+   * `document` for message text Pult indexes, `query` for what the user
+   * searches for. Services whose model embeds queries differently use it;
+   * others ignore it.
+   */
+  readonly purpose: "document" | "query";
+}
+
 /**
  * Whether a service can answer right now. `message` is shown to the user
  * beside the service ("Sign in to your Pult account") and should say how to
@@ -2046,7 +2058,8 @@ export type PluginAiServiceStatus =
 
 /**
  * An AI service Pult can use for its helper tasks: thread titles and commit
- * messages (`complete`) and voice input (`transcribe`). The user picks a
+ * messages (`complete`), voice input (`transcribe`), and history search
+ * (`embed`). The user picks a
  * service per task in Settings → AI services or with
  * `pult settings ai-services set`. The functions run in the plugin's server
  * process; a plugin that needs host-local state (a login file, a local model)
@@ -2068,7 +2081,7 @@ export interface PluginAiServiceDeclaration {
   readonly displayName: string;
   /**
    * Answer one prompt with plain text. Offered for thread titles and commit
-   * messages. Declare `complete`, `transcribe`, or both.
+   * messages. Declare at least one of `complete`, `transcribe`, and `embed`.
    */
   readonly complete?: (
     prompt: string,
@@ -2079,6 +2092,15 @@ export interface PluginAiServiceDeclaration {
     audio: File,
     options: PluginAiTranscribeOptions,
   ) => Promise<string>;
+  /**
+   * Turn texts into embedding vectors, one per input in the same order, all
+   * of the same length. Offered for history search: Pult embeds message text
+   * to find threads by meaning. Pult sends at most 32 texts per call.
+   */
+  readonly embed?: (
+    texts: readonly string[],
+    options: PluginAiEmbedOptions,
+  ) => Promise<readonly (readonly number[])[]>;
   /**
    * Report whether the service can answer. Pult calls it for the picker's
    * status line and to decide whether Automatic skips the service and

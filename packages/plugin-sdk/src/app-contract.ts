@@ -6168,6 +6168,20 @@ export interface PluginSdkApp {
     options?: PluginThreadActionsOptions,
   ): readonly PluginThreadActionEntry[];
   /**
+   * The thread actions for a selection, in menu order: each registration's
+   * `experimental_bulkItem` for two or more threads, the same entries the
+   * selection menu of `experimental_ThreadActionsContextMenu` lists, or each
+   * registration's `item` for a single thread, as
+   * `experimental_useThreadActions` returns them. An empty list for no
+   * threads. Pass `keys` to pick and order actions, as a selection toolbar
+   * does. Every selected id stays in `useData`'s `threadIds` while mounted.
+   * Experimental: see docs/api_to_audit.md.
+   */
+  experimental_useThreadBulkActions(
+    threads: readonly PluginThreadActionTarget[],
+    options?: PluginThreadActionsOptions,
+  ): readonly PluginThreadActionEntry[];
+  /**
    * Every registered `"menu"` thread action with its static title and icon,
    * in menu order and independent of any thread: what a quick-action picker
    * lists.

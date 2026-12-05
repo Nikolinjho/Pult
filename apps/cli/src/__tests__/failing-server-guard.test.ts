@@ -103,6 +103,7 @@ const ARGUMENTS_BY_COMMAND: Record<string, readonly string[]> = {
   "project discover": ["--host", IDS.host],
   "project source add": [IDS.project, "--path", "/tmp/x", "--host", IDS.host],
   "project update": [IDS.project, "--name", "x"],
+  "project settings set": [IDS.project, "defaultBranchCommits", "ask"],
   "settings experiment": ["agentCpuPriority", "on"],
   "settings keyboard set": ["thread.jump.1", "mod+1"],
   "settings ui get": ["sidebar.chronologicalSort"],
@@ -122,6 +123,10 @@ const ARGUMENTS_BY_COMMAND: Record<string, readonly string[]> = {
 const COMMANDS_THAT_NEED_NO_SERVER = new Map([
   ["diagnostics cli-errors", "reads and edits the local CLI error log"],
   ["guide", "prints the guide built into the CLI"],
+  [
+    "git-guard",
+    "runs git directly unless the arguments commit, merge or push to the default branch in an agent thread",
+  ],
   [
     "machine enroll",
     "consumes a local bootstrap bundle before it calls the server",

@@ -106,9 +106,13 @@ import { useSidebarArchiveDrag } from "../dnd/sidebarArchiveDrag.js";
 import {
   useIsSelectionHidingActiveRow,
   useIsThreadSelected,
+  useIsThreadSelecting,
   useMultiSelectionContaining,
+  useShowsSelectionCheckboxes,
   useThreadSelectionStore,
 } from "../selection/threadSelection.js";
+import { extendSelectionFromRow } from "../selection/selectionKeyboard.js";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useThreadSelectionMenu } from "../selection/useThreadSelectionMenu.js";
 import { useOpenThreadInSplit } from "./threadRowNavigation.js";
 import { Button } from "@/components/ui/button";
@@ -336,6 +340,8 @@ function ThreadRowComponent({
   const isSelected = useIsThreadSelected(thread.id);
   const selectionHidesActive = useIsSelectionHidingActiveRow(isActive);
   const multiSelection = useMultiSelectionContaining(thread.id);
+  const showSelectionCheckbox = useShowsSelectionCheckboxes();
+  const isSelecting = useIsThreadSelecting();
   const selectionMenu = useThreadSelectionMenu(multiSelection);
   const showProviderIcons = useAtomValue(sidebarShowProviderIconsAtom);
   const detailsLayout = useThreadRowDetailsLayout();
@@ -622,7 +628,15 @@ function ThreadRowComponent({
             onProjectSelect?.();
           }}
           onDoubleClick={isEditing ? undefined : startTitleEditing}
-          aria-label={linkLabel}
+          onKeyDown={(event) => {
+            if (isEditing) return;
+            extendSelectionFromRow(event, selectionStore, thread.id);
+          }}
+          aria-label={
+            isSelecting
+              ? `${isSelected ? "Deselect" : "Select"} ${labelTitle}`
+              : linkLabel
+          }
           aria-description={isArchived ? "Archived thread" : undefined}
           aria-keyshortcuts={shortcut?.ariaKeyshortcuts}
           className="absolute inset-0 rounded-md outline-none"
@@ -657,6 +671,15 @@ function ThreadRowComponent({
                     aria-label="Unread thread"
                   />
                 )}
+              </span>
+            ) : null}
+            {showSelectionCheckbox && !isEditing ? (
+              <span
+                data-sidebar-selection-checkbox=""
+                aria-hidden="true"
+                className="pointer-events-none mr-2 flex size-4 shrink-0 items-center justify-center"
+              >
+                <Checkbox checked={isSelected} tabIndex={-1} />
               </span>
             ) : null}
             {provider ? (

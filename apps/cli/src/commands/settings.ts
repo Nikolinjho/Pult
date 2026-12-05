@@ -438,7 +438,7 @@ export function registerSettingsCommands(
   const aiServices = settings
     .command("ai-services")
     .description(
-      "Choose which plugin AI service writes thread titles, commit messages, and voice transcripts",
+      "Choose which plugin AI service writes thread titles, commit messages, and voice transcripts, and embeds history search",
     );
   aiServices
     .command("show", { isDefault: true })

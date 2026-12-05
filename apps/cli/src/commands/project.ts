@@ -17,6 +17,7 @@ import { createCliPultSdk } from "../client.js";
 import { resolveLocalHostId } from "../daemon.js";
 import { columnWidths, printBorderlessTable } from "../table.js";
 import { confirmDestructiveAction } from "./helpers.js";
+import { registerProjectGitCommands } from "./project-git.js";
 import {
   resolveMachineEnvironmentRouting,
   resolveMachineHostId,
@@ -259,6 +260,7 @@ export function registerProjectCommands(
   const attachment = project
     .command("attachment")
     .description("Upload and download server-managed project attachments");
+  registerProjectGitCommands(project, getUrl);
 
   attachment
     .command("upload <id>")

@@ -1,5 +1,6 @@
 import type {
   PluginAiCompleteOptions,
+  PluginAiEmbedOptions,
   PluginAiServiceStatus,
   PluginAiTranscribeOptions,
 } from "@pult/plugin-sdk";
@@ -25,6 +26,12 @@ export interface RegisterFakeAiServiceArgs {
     | null;
   transcribe?:
     | ((audio: File, options: PluginAiTranscribeOptions) => Promise<string>)
+    | null;
+  embed?:
+    | ((
+        texts: readonly string[],
+        options: PluginAiEmbedOptions,
+      ) => Promise<readonly (readonly number[])[]>)
     | null;
   status?: (() => Promise<PluginAiServiceStatus>) | null;
 }
@@ -62,6 +69,7 @@ export function registerFakeAiService(
             if (transcribe === undefined) return "fake transcript";
             return transcribe(audio, options);
           },
+    embed: args.embed ?? null,
     status: args.status ?? null,
   });
   return { completeCalls, transcribeCalls, dispose: registration.dispose };

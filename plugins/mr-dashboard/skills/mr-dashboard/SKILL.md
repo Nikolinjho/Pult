@@ -1,6 +1,6 @@
 ---
 name: mr-dashboard
-description: "List and inspect GitLab merge requests of the user's applications from the Pult CLI: pipelines by stage, job logs, approvals, unresolved discussions, activity history; count what needs the user; retry, approve, reply, resolve, watch a merge request for its thread, mention one with !; send a review comment or failed job to a thread's agent; configure sources and applications."
+description: "List and inspect GitLab merge requests of the user's applications from the Pult CLI: pipelines by stage, job logs, approvals, unresolved discussions, activity history; count what needs the user; retry, approve, reply, resolve, watch a merge request for its thread, mention one with !; read a review guide of the diff, mark changed files as viewed, run manual jobs, cancel jobs and retry, cancel or start pipelines; send a review comment or failed job to a thread's agent; configure sources and applications."
 ---
 
 # MR dashboard
@@ -118,6 +118,50 @@ pult mr ask <ref> [--discussion <id> | --job <id-or-name>] [--thread <thread-id>
   already on the branch. A project path that is not a Pult project cannot start
   a thread.
 
+## Review guide and changed files
+
+```sh
+pult mr guide <ref> [--generate|--regenerate] [--json]   # prints only; generates on request
+pult mr viewed <ref> [--json]
+pult mr viewed <ref> --file <path> [--file <path>]... --set|--unset [--json]
+```
+
+- `guide` prints the review guide: numbered reading steps, each with a title,
+  why it comes at this point, and its files with hunk headers. The default
+  agent writes it in a hidden helper thread (personal workspace, archived when
+  done); it is cached per head commit. Without a guide the command generates
+  one and waits up to 10 minutes. A guide made for an older commit prints with
+  a `!` warning; `--regenerate` replaces it. Diffs over 150,000 characters fail
+  with `mr_guide_too_large`; a bad agent answer fails with `mr_guide_failed`.
+  `--json` returns the guide state with every hunk's patch.
+- `viewed` lists changed files (from GitLab's diffs API, at most 1000) as
+  `[x]` viewed or `[ ]` not yet, with `+added -removed`, the status and
+  `changed since viewed`. Marks belong to your GitLab user, are kept in Pult
+  with a fingerprint of the file's diff, and stop counting when a push changes
+  that file. `--set`/`--unset` with `--file` change them; the dashboard row
+  and the detail header show the same `N of M viewed`.
+
+## Jobs and pipelines
+
+```sh
+pult mr run <ref> <job-id-or-name> [--var KEY=value]... [--yes] [--json]
+pult mr cancel <ref> [<job-id-or-name>] [--json]
+pult mr pipeline retry|cancel|run <ref> [--json]
+```
+
+- `run` plays a manual job of the head pipeline, with CI/CD variables. A job
+  in a stage from `--confirm-stages` (default `deploy, production, release`,
+  matched as a whole stage name or one of its words) needs `--yes`; without it
+  the command names the environment and branch and fails with
+  `mr_confirmation_required`. The environment is GitLab's, else the part of the
+  job name after `:`, else the stage.
+- `cancel` with a job cancels that running, pending or created job; without
+  one it cancels the head pipeline.
+- `pipeline retry` retries the failed and canceled jobs, `pipeline cancel`
+  stops the running ones, `pipeline run` starts a new merge request pipeline.
+- All of these need a token with `api` scope; GitLab's permission errors
+  (protected environments, roles) are printed as they are.
+
 ## Dashboard
 
 The MR dashboard panel groups merge requests by application under sticky
@@ -208,6 +252,7 @@ pult mr app remove <application>
 pult mr app set <application> [--show on|off] [--watch-default on|off]
 pult mr display [--thread-rows on|off] [--open-comments pult-diff|source-site] [--refresh 2|5|15]
                 [--hidden-stages "deploy, verify"] [--collapse-older <days>]
+                [--confirm-stages "deploy, production, release"]
 ```
 
 - `--hidden-stages` takes comma-separated stage names, case-insensitive
@@ -216,6 +261,9 @@ pult mr display [--thread-rows on|off] [--open-comments pult-diff|source-site] [
   mentions leave their failures out unless only they failed the pipeline.
 - `--collapse-older` is the "Collapse merge requests older than" setting in
   days, 0 to 3650 (default 30, 0 turns it off).
+- `--confirm-stages` is the "Confirm runs in stages" setting: comma-separated
+  stages whose manual jobs ask for confirmation before they run (default
+  `deploy, production, release`; `""` asks for none).
 
 - `--thread-rows` shows or hides the `!iid` badge on thread rows: state color,
   a red cross when your merge request has a failed pipeline, conflicts or
@@ -225,7 +273,8 @@ pult mr display [--thread-rows on|off] [--open-comments pult-diff|source-site] [
 - Never pass a token as an argument. A stored token lives in a 0600 file in the
   plugin's data directory; a Keychain item is read on the machine running the
   Pult server with `security find-generic-password -s <service> [-a <account>] -w`.
-- The token needs `read_api`; approve, reply, resolve and retry need `api`.
+- The token needs `read_api`; approve, reply, resolve, retry, line comments
+  and running or canceling jobs and pipelines need `api`.
   A missing scope fails with GitLab's message.
 - Requests come from the Pult server's machine. An unreachable host (VPN off)
   is reported as `unreachable` and the cache keeps the last data.

@@ -22,6 +22,7 @@ import { GIT_WORKTREE_ENVIRONMENT_PROVIDER_ID } from "./provider-id.js";
 
 const CREATE_TIMEOUT_MS = 15 * 60 * 1000;
 const REMOVE_TIMEOUT_MS = 15 * 60 * 1000;
+const DEFAULT_BRANCH_REFRESH_TIMEOUT_MS = 30 * 1000;
 
 export const worktreeInputsSchema = z
   .union([
@@ -122,6 +123,27 @@ export default async function worktreePlugin(pult: BbPluginApi): Promise<void> {
       ownsPath: false,
       resource: ADOPTED_RESOURCE,
     };
+  }
+
+  async function refreshDefaultBranchBeforeWorktree(
+    context: WorktreeCreateContext,
+  ): Promise<void> {
+    if (context.project.kind !== "standard") return;
+    try {
+      await pult.sdk.projects.git.pullDefaultBranch({
+        projectId: context.project.id,
+        hostId: context.host.id,
+        trigger: "before_worktree",
+        signal: AbortSignal.any([
+          context.signal,
+          AbortSignal.timeout(DEFAULT_BRANCH_REFRESH_TIMEOUT_MS),
+        ]),
+      });
+    } catch (error) {
+      pult.log.info(
+        `Skipped the default branch refresh before a worktree: ${errorMessage(error)}`,
+      );
+    }
   }
 
   async function createManagedWorktree(
@@ -257,6 +279,7 @@ export default async function worktreePlugin(pult: BbPluginApi): Promise<void> {
       if ("kind" in context.inputs) {
         return adoptExistingWorktree(context, context.inputs.path);
       }
+      await refreshDefaultBranchBeforeWorktree(context);
       const created = await createManagedWorktree(context, {
         branchName: null,
         baseBranch: context.inputs.branch,

@@ -29,6 +29,16 @@
       "types": "./src/components/ui/branch-picker-primitives.tsx",
       "default": "./src/components/ui/branch-picker-primitives.tsx"
     },
+    "./checkbox-filter-picker": {
+      "source": "./src/components/ui/checkbox-filter-picker.tsx",
+      "types": "./src/components/ui/checkbox-filter-picker.tsx",
+      "default": "./src/components/ui/checkbox-filter-picker.tsx"
+    },
+    "./list-view-menu": {
+      "source": "./src/components/ui/list-view-menu.tsx",
+      "types": "./src/components/ui/list-view-menu.tsx",
+      "default": "./src/components/ui/list-view-menu.tsx"
+    },
     "./button": {
       "source": "./src/components/ui/button.tsx",
       "types": "./src/components/ui/button.tsx",

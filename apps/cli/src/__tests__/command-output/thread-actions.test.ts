@@ -114,6 +114,105 @@ describe("pult thread action command output", () => {
     });
   });
 
+  it("pult thread archive архивирует несколько тредов по очереди и печатает строку на каждый", async () => {
+    const archivePost = vi.fn(async ({ param }: { param: { id: string } }) => ({
+      ok: true,
+      archivedThreadIds: param.id === "thread-old" ? [] : [param.id],
+    }));
+    stubServerApi({
+      "v1.threads.:id.archive-all.$post": archivePost,
+      "v1.threads.:id.$get": vi.fn(
+        async ({ param }: { param: { id: string } }) =>
+          fixtures.makeThread({
+            id: param.id,
+            projectId: "proj-1",
+            providerId: "codex",
+            status: "idle",
+            archivedAt: null,
+          }),
+      ),
+    });
+
+    await runCommand(
+      ["thread", "archive", "thread-a", "thread-old", "thread-b"],
+      register,
+    );
+
+    expect(archivePost.mock.calls.map(([request]) => request.param.id)).toEqual(
+      ["thread-a", "thread-old", "thread-b"],
+    );
+    expect(collectLogLines(vi.mocked(console.log))).toEqual([
+      "Thread thread-a archived",
+      "Thread thread-old was already archived",
+      "Thread thread-b archived",
+    ]);
+  });
+
+  it("pult thread archive --json с несколькими id отдаёт список результатов", async () => {
+    stubServerApi({
+      "v1.threads.:id.archive-all.$post": vi.fn(
+        async ({ param }: { param: { id: string } }) => ({
+          ok: true,
+          archivedThreadIds: [param.id],
+        }),
+      ),
+      "v1.threads.:id.$get": vi.fn(
+        async ({ param }: { param: { id: string } }) =>
+          fixtures.makeThread({
+            id: param.id,
+            projectId: "proj-1",
+            providerId: "codex",
+            status: "idle",
+            archivedAt: 5,
+          }),
+      ),
+    });
+
+    await runCommand(
+      ["thread", "archive", "thread-a", "thread-b", "--json"],
+      register,
+    );
+
+    expect(
+      JSON.parse(collectLogLines(vi.mocked(console.log)).join("\n")),
+    ).toEqual({
+      ok: true,
+      threads: [
+        {
+          threadId: "thread-a",
+          alreadyArchived: false,
+          archivedAt: 5,
+          archivedThreadIds: ["thread-a"],
+        },
+        {
+          threadId: "thread-b",
+          alreadyArchived: false,
+          archivedAt: 5,
+          archivedThreadIds: ["thread-b"],
+        },
+      ],
+    });
+  });
+
+  it("pult thread archive не смешивает id и --self", async () => {
+    vi.stubEnv("PULT_THREAD_ID", "thread-self");
+    const archivePost = vi.fn();
+    stubServerApi({ "v1.threads.:id.archive-all.$post": archivePost });
+
+    await expect(
+      runCommand(
+        ["thread", "archive", "thread-a", "thread-b", "--self"],
+        register,
+      ),
+    ).rejects.toThrow("process.exit:1");
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "Cannot combine a thread ID argument with --self.",
+      ),
+    );
+    expect(archivePost).not.toHaveBeenCalled();
+  });
+
   it("pult thread archive --self resolves from PULT_THREAD_ID", async () => {
     vi.stubEnv("PULT_THREAD_ID", "thread-archive-2");
     const archivePost = vi.fn(async () => ({
