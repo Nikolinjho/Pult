@@ -9,9 +9,12 @@ import { useProjectDetailRealtimeSubscription } from "@/hooks/useRealtimeSubscri
 import {
   projectDefaultBranchStatusesQueryKey,
   projectDefaultBranchStatusQueryKey,
-  projectGitQueryKeyPrefix,
   projectGitSettingsQueryKey,
 } from "./query-keys";
+import {
+  applyProjectDefaultBranchPull,
+  applyProjectGitSettingsUpdate,
+} from "../cache-owners/project-cache-owner";
 
 const STATUS_REFETCH_MS = 60_000;
 
@@ -49,12 +52,8 @@ export function useUpdateProjectGitSettings(projectId: string) {
     meta: { errorMessage: "Failed to update git settings." },
     mutationFn: (update: ProjectGitSettingsUpdate) =>
       sdk.projects.git.updateSettings({ projectId, update }),
-    onSuccess: (settings) => {
-      queryClient.setQueryData(projectGitSettingsQueryKey(projectId), settings);
-      void queryClient.invalidateQueries({
-        queryKey: projectGitQueryKeyPrefix(),
-      });
-    },
+    onSuccess: (settings) =>
+      applyProjectGitSettingsUpdate({ projectId, settings, queryClient }),
   });
 }
 
@@ -63,14 +62,7 @@ export function usePullProjectDefaultBranch(projectId: string) {
   return useMutation({
     meta: { errorMessage: "Failed to pull the default branch." },
     mutationFn: () => sdk.projects.git.pullDefaultBranch({ projectId }),
-    onSuccess: (status) => {
-      queryClient.setQueryData(
-        projectDefaultBranchStatusQueryKey(projectId),
-        status,
-      );
-      void queryClient.invalidateQueries({
-        queryKey: projectDefaultBranchStatusesQueryKey(),
-      });
-    },
+    onSuccess: (status) =>
+      applyProjectDefaultBranchPull({ projectId, status, queryClient }),
   });
 }
