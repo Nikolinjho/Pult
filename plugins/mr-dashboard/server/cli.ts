@@ -15,6 +15,7 @@ import {
   type MergeRequestJob,
   type MergeRequestRelationFilter,
   type SourceStatus,
+  type WatchState,
 } from "../contract.js";
 import { findApplication, resolveMergeRequestRef } from "./refs.js";
 import type { MrDashboardService } from "./service.js";
@@ -87,6 +88,14 @@ function describeRow(
     ...(mergeRequest.attention.length > 0 ? ["needs you"] : []),
   ];
   return `${app}!${mergeRequest.iid}\t${mergeRequest.title}\t[${flags.join(", ")}]\t${mergeRequest.relations.join(",")}`;
+}
+
+function describeWatch(watch: WatchState | null): string {
+  if (watch === null || !watch.watching) return "Watch: off";
+  const origin = watch.updatedAt === null ? " (application default)" : "";
+  return watch.threadId === null
+    ? `Watch: on${origin}, no thread on the branch yet`
+    : `Watch: on${origin}, updates go to thread ${watch.threadId}`;
 }
 
 function describeDetail(detail: MergeRequestDetail): string {
@@ -253,9 +262,10 @@ export function createMrCli(
           return guarded(async () => {
             const key = await resolveKey(input.positionals.ref, input.options);
             const detail = await service.mergeRequestDetail(key);
+            const watch = (await service.watchStates([key]))[key] ?? null;
             return input.options.json
-              ? json({ detail })
-              : ok(describeDetail(detail));
+              ? json({ detail, watch })
+              : ok(`${describeDetail(detail)}\n${describeWatch(watch)}`);
           });
         },
       }),
@@ -325,7 +335,8 @@ export function createMrCli(
           source: SOURCE_OPTION,
           thread: {
             type: "string",
-            description: "Thread that receives the updates (default: none yet)",
+            description:
+              "Thread that receives the updates (default: the newest thread on the merge request's branch)",
           },
           json: JSON_OPTION,
         },
@@ -340,7 +351,9 @@ export function createMrCli(
             return input.options.json
               ? json({ key, watch: state })
               : ok(
-                  `Watching ${key}${state.threadId === null ? "" : ` for thread ${state.threadId}`}.`,
+                  state.threadId === null
+                    ? `Watching ${key}. No thread is on its branch yet; pass --thread to choose one.`
+                    : `Watching ${key}. Updates go to thread ${state.threadId}.`,
                 );
           });
         },

@@ -480,3 +480,57 @@ export async function resolveDiscussion(
     { method: "PUT", query: { resolved } },
   );
 }
+
+export interface DiscussionNote {
+  id: number;
+  discussionId: string;
+  author: MergeRequestUser;
+  body: string;
+  createdAt: string;
+  noteWebUrl: string;
+  startsDiscussion: boolean;
+  unresolved: boolean;
+  position: { path: string; line: number } | null;
+}
+
+export async function fetchDiscussionNotes(
+  client: GitlabClient,
+  projectPath: string,
+  iid: number,
+  mergeRequestWebUrl: string,
+): Promise<{ notes: DiscussionNote[]; complete: boolean }> {
+  const { items, complete } = await client.paginate(
+    `${mergeRequestPath(projectPath, iid)}/discussions`,
+    discussionSchema,
+    { maxPages: 5 },
+  );
+  const notes: DiscussionNote[] = [];
+  for (const discussion of items) {
+    const resolvable = discussion.notes.filter(
+      (note) => note.resolvable === true,
+    );
+    const unresolved =
+      resolvable.length > 0 && !resolvable.every((note) => note.resolved);
+    discussion.notes.forEach((note, index) => {
+      if (note.system === true) return;
+      const path = note.position?.new_path ?? note.position?.old_path ?? null;
+      const line = note.position?.new_line ?? note.position?.old_line ?? null;
+      notes.push({
+        id: note.id,
+        discussionId: discussion.id,
+        author: toUser(note.author),
+        body: truncate(note.body ?? "", DISCUSSION_BODY_MAX_CHARS),
+        createdAt: note.created_at,
+        noteWebUrl: `${mergeRequestWebUrl}#note_${note.id}`,
+        startsDiscussion: index === 0,
+        unresolved,
+        position:
+          path !== null && path.length > 0 && line !== null && line > 0
+            ? { path, line }
+            : null,
+      });
+    });
+  }
+  notes.sort((left, right) => left.id - right.id);
+  return { notes, complete };
+}
