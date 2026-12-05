@@ -17,6 +17,7 @@ import {
 } from "../testing/fake-gitlab";
 import { failureExcerpt } from "./agent-prompts";
 import { splitDiffByFile } from "./agent-links";
+import { failedLineIndices } from "./service";
 
 const NOW = new Date("2026-12-01T12:00:00.000Z");
 const viewer = { id: 7, username: "dev-a", name: "Dev A" };
@@ -524,6 +525,18 @@ describe("разбор диффа и выдержки", () => {
       "line 27",
       "line 28",
     ]);
+  });
+
+  it("строки FAIL и маркеры упавших тестов считаются ошибками", () => {
+    expect(
+      failedLineIndices([
+        "PASS src/cart/total.spec.ts",
+        "FAIL src/payment/retry.spec.ts",
+        "  ● times out after 3 attempts",
+        "Tests: 1 failed, 86 passed",
+        "failover configured",
+      ]),
+    ).toEqual([1, 2, 3]);
   });
 
   it("без строк ошибок выдержка — хвост лога", () => {

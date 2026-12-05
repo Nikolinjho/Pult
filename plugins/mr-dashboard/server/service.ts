@@ -60,7 +60,7 @@ import type { WatchStore } from "./watch-store.js";
 
 const PROJECTS_TTL_MS = 60_000;
 const FAILED_LINE_PATTERN =
-  /\b(error|errors|failed|failure|fatal|exception|panic)\b|✕|✖|×/i;
+  /\b(error|errors|fail|failed|failure|fatal|exception|panic)\b|✕|✖|×|●/i;
 
 export interface EnvironmentInfo {
   projectId: string;

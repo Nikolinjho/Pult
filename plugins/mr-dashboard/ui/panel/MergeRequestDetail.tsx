@@ -79,7 +79,7 @@ export function MergeRequestDetail({
         <Button
           size="sm"
           variant="ghost"
-          className="-ml-2 mb-2 gap-1 text-muted-foreground"
+          className="-ml-2 mb-2 gap-1 text-muted-foreground @3xl:hidden"
           onClick={onBack}
         >
           <Icon name="ChevronLeft" className="size-3.5" />
@@ -317,12 +317,12 @@ function DetailSections({
                 onClick={() => onOpenDiscussion(discussion)}
                 className="block w-full rounded-lg border border-border p-2 text-left hover:bg-state-hover"
               >
-                <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <span className="font-medium text-foreground">
+                <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                  <span className="shrink-0 font-medium text-foreground">
                     {discussion.author.name || discussion.author.username}
                   </span>
                   {discussion.position !== null ? (
-                    <code className="truncate font-mono text-subtle-foreground">
+                    <code className="min-w-0 truncate font-mono text-subtle-foreground">
                       {discussion.position.path}:{discussion.position.line}
                     </code>
                   ) : null}
