@@ -61,9 +61,27 @@ async function setup(
     if (call.method === "remove") return { status: "removed" };
     throw new Error(`unexpected host method ${call.method}`);
   },
+  pulls: unknown[] = [],
+  failPull = false,
 ) {
+  const order: string[] = [];
+  let hostCalls = 0;
   const { pult, harness } = createFakePluginHost({
-    experimental_callHostRpc: callHost,
+    experimental_callHostRpc: (call) => {
+      hostCalls += 1;
+      return callHost(call);
+    },
+    sdk: {
+      projects: {
+        git: {
+          pullDefaultBranch: async (args: unknown) => {
+            if (failPull) throw new Error("machine offline");
+            pulls.push({ args, hostCallsBefore: hostCalls });
+            return {};
+          },
+        },
+      },
+    },
   });
   await plugin(pult);
   const provider = harness.registrations.environmentProviders.get(
@@ -78,7 +96,6 @@ async function setup(
     log: (text) => logs.push(text),
   };
   const signal = new AbortController().signal;
-  const order: string[] = [];
   const context: CreateContext = {
     environment: { id: "env_1", name: null, projectId: PROJECT_ID },
     project: PROJECT,
@@ -157,6 +174,29 @@ function restoreContext(
 }
 
 describe("worktree resource operations", () => {
+  it("подтягивает основную ветку на машине worktree перед его созданием", async () => {
+    const pulls: unknown[] = [];
+    const fixture = await setup(undefined, pulls);
+    await fixture.provider.create(fixture.context);
+    expect(pulls).toEqual([
+      {
+        args: expect.objectContaining({
+          projectId: PROJECT_ID,
+          hostId: PROVISION_HOST.id,
+          trigger: "before_worktree",
+        }),
+        hostCallsBefore: 0,
+      },
+    ]);
+  });
+
+  it("создаёт worktree, даже если обновить основную ветку не удалось", async () => {
+    const fixture = await setup(undefined, [], true);
+    await expect(
+      fixture.provider.create(fixture.context),
+    ).resolves.toMatchObject({ status: "created" });
+  });
+
   it("defaults omitted inputs and uses per-attempt path keys", async () => {
     expect(worktreeInputsSchema.parse({})).toEqual({
       branch: { kind: "default" },
