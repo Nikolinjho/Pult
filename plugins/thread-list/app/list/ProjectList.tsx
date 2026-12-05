@@ -35,6 +35,7 @@ import {
 } from "../rows/SidebarInlineRename.js";
 import { useDialogState } from "@/components/ui/use-dialog-state";
 import { ThreadRowNavigationProvider } from "../rows/threadRowNavigation.js";
+import { ThreadSelectionBar } from "../selection/ThreadSelectionBar.js";
 import { SidebarProvidersContext } from "../rows/ThreadRow.js";
 import {
   buildProjectThreadGroups,
@@ -478,6 +479,7 @@ export function ProjectListShell({
             {archivedSection}
           </ProjectListScrollArea>
         )}
+        <ThreadSelectionBar />
       </div>
     </ThreadRowNavigationProvider>
   );

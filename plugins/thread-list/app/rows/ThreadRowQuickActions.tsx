@@ -21,12 +21,16 @@ import {
 import { COARSE_POINTER_ICON_SIZE_CLASS } from "@/components/ui/coarse-pointer-sizing";
 import { cn } from "@/lib/utils";
 
+type QuickActionSide = "right" | "top";
+
 function ThreadQuickActionButton({
   entry,
   className,
+  side,
 }: {
   entry: PluginThreadActionEntry;
   className?: string;
+  side: QuickActionSide;
 }) {
   const [isRunning, setIsRunning] = useState(false);
   const { action } = entry;
@@ -54,7 +58,9 @@ function ThreadQuickActionButton({
           />
         </Button>
       </TooltipTrigger>
-      <TooltipContent side="bottom">{action.label}</TooltipContent>
+      <TooltipContent side={side === "top" ? "top" : "bottom"}>
+        {action.label}
+      </TooltipContent>
     </Tooltip>
   );
 }
@@ -62,10 +68,12 @@ function ThreadQuickActionButton({
 function ThreadQuickActionChoices({
   entry,
   className,
+  side,
   onOpenChange,
 }: {
   entry: PluginThreadActionEntry;
   className?: string;
+  side: QuickActionSide;
   onOpenChange?: (open: boolean) => void;
 }) {
   const { action } = entry;
@@ -103,14 +111,14 @@ function ThreadQuickActionChoices({
             </Button>
           </DropdownMenuTrigger>
         </TooltipTrigger>
-        <TooltipContent side="bottom">
+        <TooltipContent side={side === "top" ? "top" : "bottom"}>
           {action.detail === undefined
             ? action.label
             : `${action.label}: ${action.detail}`}
         </TooltipContent>
       </Tooltip>
       <DropdownMenuContent
-        side="right"
+        side={side}
         align="start"
         sideOffset={8}
         className="max-h-[min(24rem,calc(100vh-2rem))] min-w-44 overflow-y-auto"
@@ -151,10 +159,12 @@ function ThreadQuickActionChoices({
 export function ThreadRowQuickActions({
   entries,
   className,
+  side = "right",
   onMenuOpenChange,
 }: {
   entries: readonly PluginThreadActionEntry[];
   className?: string;
+  side?: QuickActionSide;
   onMenuOpenChange?: (open: boolean) => void;
 }) {
   return entries.map((entry) =>
@@ -163,12 +173,14 @@ export function ThreadRowQuickActions({
         key={entry.key}
         entry={entry}
         className={className}
+        side={side}
       />
     ) : (
       <ThreadQuickActionChoices
         key={entry.key}
         entry={entry}
         className={className}
+        side={side}
         onOpenChange={onMenuOpenChange}
       />
     ),
