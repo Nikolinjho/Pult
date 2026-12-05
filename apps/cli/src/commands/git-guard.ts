@@ -10,6 +10,8 @@ import {
   type GitGuardRequest,
 } from "@pult/domain";
 import { createCliPultSdk } from "../client.js";
+import { passThroughExitCode } from "../command-result.js";
+import { getPluginCliDispatcher } from "../plugin-cli-proxy.js";
 
 export const GIT_PLUGIN_ID = "pult--git";
 const GUARD_REQUEST_TIMEOUT_MS = 31 * 60 * 1000;
@@ -179,7 +181,11 @@ export function registerGitGuardCommand(
         cwd: process.cwd(),
         env: process.env,
         decide: async (request) => {
-          const sdk = createCliPultSdk(getUrl(), GUARD_REQUEST_TIMEOUT_MS);
+          const sdk = createCliPultSdk(
+            getUrl(),
+            GUARD_REQUEST_TIMEOUT_MS,
+            getPluginCliDispatcher(),
+          );
           return sdk.plugins.callRpc({
             pluginId: GIT_PLUGIN_ID,
             method: "commitGuard",
@@ -209,6 +215,6 @@ export function registerGitGuardCommand(
         },
         stderr: (message) => process.stderr.write(`${message}\n`),
       });
-      process.exitCode = code;
+      passThroughExitCode(code);
     });
 }

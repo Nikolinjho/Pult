@@ -367,7 +367,7 @@ async function writePluginCliOutput(
 }
 
 export const PLUGIN_CLI_HEADERS_TIMEOUT_MS = 65 * 60 * 1000;
-function getPluginCliDispatcher(): Dispatcher {
+export function getPluginCliDispatcher(): Dispatcher {
   return getGlobalDispatcher().compose(
     (dispatch) => (options, handler) =>
       dispatch(

@@ -15,26 +15,37 @@ export function cliFetch(
   return fetch(input, init);
 }
 
-function cliSdkFetch(timeoutMs: number | undefined): typeof cliFetch {
+function cliSdkFetch(
+  timeoutMs: number | undefined,
+  dispatcher: Dispatcher | undefined,
+): typeof cliFetch {
   return (input, init) => {
-    const headers = new Headers(init?.headers);
+    const base = dispatcher === undefined ? init : { ...init, dispatcher };
+    const headers = new Headers(base?.headers);
     headers.set(CLI_REQUEST_HEADER_NAME, "1");
     const callerThreadId = resolveContextThreadId();
     if (callerThreadId !== undefined) {
       headers.set(CALLER_THREAD_HEADER_NAME, callerThreadId);
     }
-    if (timeoutMs === undefined) return cliFetch(input, { ...init, headers });
+    if (timeoutMs === undefined) return cliFetch(input, { ...base, headers });
     const timeoutSignal = AbortSignal.timeout(timeoutMs);
     return cliFetch(input, {
-      ...init,
+      ...base,
       headers,
-      signal: init?.signal
-        ? AbortSignal.any([init.signal, timeoutSignal])
+      signal: base?.signal
+        ? AbortSignal.any([base.signal, timeoutSignal])
         : timeoutSignal,
     });
   };
 }
 
-export function createCliPultSdk(baseUrl: string, timeoutMs?: number): PultSdk {
-  return createNodePultSdk({ baseUrl, fetch: cliSdkFetch(timeoutMs) });
+export function createCliPultSdk(
+  baseUrl: string,
+  timeoutMs?: number,
+  dispatcher?: Dispatcher,
+): PultSdk {
+  return createNodePultSdk({
+    baseUrl,
+    fetch: cliSdkFetch(timeoutMs, dispatcher),
+  });
 }
