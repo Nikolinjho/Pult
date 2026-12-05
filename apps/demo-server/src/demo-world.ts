@@ -200,6 +200,8 @@ function createUiPreferences(): UiPreferenceEntries {
     "pluginPanels.collapsedGroups": uiPreferenceEntry(
       "pluginPanels.collapsedGroups",
     ),
+    "pluginPanels.paneWidths": uiPreferenceEntry("pluginPanels.paneWidths"),
+    "pluginPanels.listViews": uiPreferenceEntry("pluginPanels.listViews"),
     "threadContextCard.pinned": uiPreferenceEntry("threadContextCard.pinned"),
     "threadContextCard.collapsedSections": uiPreferenceEntry(
       "threadContextCard.collapsedSections",

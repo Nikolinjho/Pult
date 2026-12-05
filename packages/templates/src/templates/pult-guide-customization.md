@@ -393,7 +393,9 @@ panel sections are collapsed (`infoPanel.collapsedSections`), whether a
 thread pane's thread context card stays pinned open (`threadContextCard.pinned`),
 which of its sections are folded (`threadContextCard.collapsedSections`), which
 groups inside plugin navigation panels are collapsed
-(`pluginPanels.collapsedGroups`, such as the MR dashboard's application groups), whether
+(`pluginPanels.collapsedGroups`, such as the MR dashboard's application groups),
+how wide their resizable panes are (`pluginPanels.paneWidths`), how their lists
+are sorted, grouped and filtered (`pluginPanels.listViews`), whether
 the sidebar update button includes provider CLI updates
 (`sidebar.updates.providerCli`), and which updates its card's Skip button hid
 (`sidebar.updates.skipped`). The button stays hidden until an update outside

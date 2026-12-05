@@ -67,3 +67,72 @@ describe("настройки внешнего вида", () => {
     });
   });
 });
+
+describe("настройки панелей плагинов", () => {
+  it("принимает ширину панели только целым числом в пределах", () => {
+    expect(
+      parseUiPreferenceValue("pluginPanels.paneWidths", {
+        "plugin-a/detail": 420,
+      }),
+    ).toEqual({ success: true, value: { "plugin-a/detail": 420 } });
+    expect(
+      parseUiPreferenceValue("pluginPanels.paneWidths", {
+        "plugin-a/detail": 120,
+      }).success,
+    ).toBe(false);
+    expect(
+      parseUiPreferenceValue("pluginPanels.paneWidths", {
+        "plugin-a/detail": 400.5,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("вид списка: убирает повторы фильтра, null значит без группировки и все элементы", () => {
+    expect(
+      parseUiPreferenceValue("pluginPanels.listViews", {
+        "plugin-a/items": {
+          sort: "created",
+          groupBy: null,
+          filter: ["app-1", "app-1", "app-2"],
+        },
+        "plugin-a/other": {
+          sort: "updated",
+          groupBy: "application",
+          filter: null,
+        },
+      }),
+    ).toEqual({
+      success: true,
+      value: {
+        "plugin-a/items": {
+          sort: "created",
+          groupBy: null,
+          filter: ["app-1", "app-2"],
+        },
+        "plugin-a/other": {
+          sort: "updated",
+          groupBy: "application",
+          filter: null,
+        },
+      },
+    });
+  });
+
+  it("вид списка отклоняет лишние поля и пустую сортировку", () => {
+    expect(
+      parseUiPreferenceValue("pluginPanels.listViews", {
+        "plugin-a/items": { sort: "", groupBy: null, filter: null },
+      }).success,
+    ).toBe(false);
+    expect(
+      parseUiPreferenceValue("pluginPanels.listViews", {
+        "plugin-a/items": {
+          sort: "updated",
+          groupBy: null,
+          filter: null,
+          extra: true,
+        },
+      }).success,
+    ).toBe(false);
+  });
+});

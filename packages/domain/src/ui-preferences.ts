@@ -3,6 +3,9 @@ import { GIT_PLUGIN_ID } from "./plugin-id.js";
 
 const UI_PREFERENCE_STRING_MAX_LENGTH = 1_024;
 const UI_PREFERENCE_LIST_MAX_LENGTH = 10_000;
+const UI_PREFERENCE_RECORD_MAX_ENTRIES = 200;
+
+export const PLUGIN_PANE_WIDTH_LIMITS = { min: 200, max: 2_000 } as const;
 
 const sidebarOrganizationModeSchema = z.enum([
   "project",
@@ -29,6 +32,16 @@ const uiPreferenceStringSchema = z
 const uiPreferenceStringListSchema = z
   .array(uiPreferenceStringSchema)
   .max(UI_PREFERENCE_LIST_MAX_LENGTH);
+const pluginPanelListViewSchema = z
+  .object({
+    sort: uiPreferenceStringSchema,
+    groupBy: uiPreferenceStringSchema.nullable(),
+    filter: uiPreferenceStringListSchema
+      .transform((ids) => [...new Set(ids)])
+      .nullable(),
+  })
+  .strict();
+
 const sidebarHiddenGroupsSchema = z
   .array(uiPreferenceStringSchema.regex(/^(project|section|machine):\S+$/))
   .max(UI_PREFERENCE_LIST_MAX_LENGTH)
@@ -126,6 +139,8 @@ export const UI_PREFERENCE_KEYS = [
   "threads.snoozePresets",
   "infoPanel.collapsedSections",
   "pluginPanels.collapsedGroups",
+  "pluginPanels.paneWidths",
+  "pluginPanels.listViews",
   "threadContextCard.pinned",
   "threadContextCard.collapsedSections",
   "appearance.interfaceFontSize",
@@ -293,7 +308,36 @@ export const uiPreferenceDefinitions = {
   "pluginPanels.collapsedGroups": defineUiPreference(
     uiPreferenceStringListSchema.transform((keys) => [...new Set(keys)]),
     [],
-    "Collapsed groups inside plugin navigation panels, as <pluginId>/<groupId>, such as pult--mr-dashboard/<applicationId> or pult--mr-dashboard/other for an MR dashboard application group. Groups not listed are open.",
+    "Collapsed groups inside plugin navigation panels, as <pluginId>/<groupId>, such as pult--mr-dashboard/<applicationId> for an MR dashboard application group. Groups not listed are open. A group that starts folded, such as the MR dashboard's Older subgroup, is listed as <pluginId>/open:<groupId> while it is open: pult--mr-dashboard/open:older:<applicationId>, or pult--mr-dashboard/open:older for the ungrouped list.",
+  ),
+  "pluginPanels.paneWidths": defineUiPreference(
+    z
+      .record(
+        uiPreferenceStringSchema,
+        z
+          .number()
+          .int()
+          .min(PLUGIN_PANE_WIDTH_LIMITS.min)
+          .max(PLUGIN_PANE_WIDTH_LIMITS.max),
+      )
+      .refine(
+        (value) =>
+          Object.keys(value).length <= UI_PREFERENCE_RECORD_MAX_ENTRIES,
+        `At most ${UI_PREFERENCE_RECORD_MAX_ENTRIES} entries`,
+      ),
+    {},
+    `Widths in pixels, ${PLUGIN_PANE_WIDTH_LIMITS.min} to ${PLUGIN_PANE_WIDTH_LIMITS.max}, of resizable panes inside plugin navigation panels, keyed <pluginId>/<paneId>, such as pult--mr-dashboard/detail for the MR dashboard's merge request pane. A pane not listed uses its default width; the panel also keeps each pane within its own limits.`,
+  ),
+  "pluginPanels.listViews": defineUiPreference(
+    z
+      .record(uiPreferenceStringSchema, pluginPanelListViewSchema)
+      .refine(
+        (value) =>
+          Object.keys(value).length <= UI_PREFERENCE_RECORD_MAX_ENTRIES,
+        `At most ${UI_PREFERENCE_RECORD_MAX_ENTRIES} entries`,
+      ),
+    {},
+    'Sort, grouping and filter of lists inside plugin navigation panels, keyed <pluginId>/<listId>. Each value is {"sort":S,"groupBy":G,"filter":F}: S is a sort the plugin offers, G a grouping or null for a flat list, F the ids the list is limited to or null for all. The MR dashboard uses pult--mr-dashboard/merge-requests with sort updated, created or attention (needs you first), groupBy application or null, and filter as application ids such as <sourceId>:group/project. A list not listed uses the plugin\'s defaults.',
   ),
   "appearance.interfaceFontSize": defineUiPreference(
     boundedIntegerSchema(APPEARANCE_FONT_SIZE_LIMITS.interface),
