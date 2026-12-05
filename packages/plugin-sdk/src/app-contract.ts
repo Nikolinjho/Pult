@@ -1486,6 +1486,13 @@ export interface PluginSidebarThread {
   /** When the thread was archived (epoch ms); null when not archived. */
   archivedAt: number | null;
   /**
+   * When a snoozed thread returns to the list (epoch ms); null when the
+   * thread is not snoozed. Pult's list moves snoozed threads into a collapsed
+   * Snoozed section; when the time passes the server clears it and the thread
+   * comes back as unread.
+   */
+  snoozedUntil: number | null;
+  /**
    * The app-relative URL Pult opens for this thread, e.g.
    * `/projects/<projectId>/threads/<id>`. Put it on your row's anchor: the
    * host routes a plain click in place, and middle-click, copy-link, and
@@ -2369,6 +2376,8 @@ export interface PluginThreadActionTarget {
   parentNotifications: ThreadParentNotifications;
   archivedAt: number | null;
   pinnedAt: number | null;
+  /** When the snooze ends (epoch ms); null when the thread is not snoozed. */
+  snoozedUntil: number | null;
   sectionId: string | null;
   isUnread: boolean;
   /**

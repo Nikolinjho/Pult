@@ -13,6 +13,7 @@ export function toActionTarget(
     parentNotifications: thread.parentNotifications,
     archivedAt: thread.archivedAt,
     pinnedAt: thread.pinnedAt,
+    snoozedUntil: thread.snoozedUntil,
     sectionId: thread.sectionId,
     isUnread: thread.isUnread,
     isHidden: thread.isHidden,

@@ -10,7 +10,7 @@ The Thread list plugin owns the sidebar's layout state. Read it with
 `environmentGrouping`, `groupByReadStatus`, `chronologicalSort`, `sortDirection`, `sectionOrder`,
 `manualSectionOrder`, `machineSectionOrder`, `hiddenGroups` (including the
 built-in `threads` group), `rowActions`,
-`collapsedSections`, `collapsedProjects`, `collapsedThreads`,
+`snoozedSectionExpanded`, `collapsedSections`, `collapsedProjects`, `collapsedThreads`,
 `collapsedEnvironments`, `collapsedThreadSections`, and `collapsedMachines`.
 
 ```sh
@@ -63,6 +63,13 @@ archived rows at the bottom of the list, after active groups in every mode.
 Use `'["active"]'` to hide archived threads. Archived results load in pages;
 use Show more at the end of the list. The same preference is available through
 `setPreference` RPC.
+
+Snoozed threads (`pult thread snooze`) and their child threads leave their
+groups and wait in a Snoozed section after the active groups, sorted by wake
+time, each row showing when it returns. The section starts collapsed;
+`snoozedSectionExpanded` (default `false`) remembers whether it is open. When
+the wake time passes, Pult clears the snooze and the thread returns to its
+group as unread. A thread's menu has Unsnooze to bring it back early.
 
 Organized by project, the Filter menu's Empty projects item toggles
 `showEmptyProjects` (default `true`). With
