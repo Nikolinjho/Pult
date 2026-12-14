@@ -29,6 +29,11 @@
       "types": "./src/components/ui/branch-picker-primitives.tsx",
       "default": "./src/components/ui/branch-picker-primitives.tsx"
     },
+    "./pane-resize-handle": {
+      "source": "./src/components/ui/pane-resize-handle.tsx",
+      "types": "./src/components/ui/pane-resize-handle.tsx",
+      "default": "./src/components/ui/pane-resize-handle.tsx"
+    },
     "./checkbox-filter-picker": {
       "source": "./src/components/ui/checkbox-filter-picker.tsx",
       "types": "./src/components/ui/checkbox-filter-picker.tsx",

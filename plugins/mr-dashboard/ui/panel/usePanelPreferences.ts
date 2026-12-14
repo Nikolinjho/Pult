@@ -53,6 +53,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+const LIST_MIN_WIDTH_PX = 280;
+
+export function detailPaneDragLimits(container: DOMRect): {
+  min: number;
+  max: number;
+} {
+  return {
+    min: DETAIL_PANE_WIDTH.min,
+    max: Math.min(
+      DETAIL_PANE_WIDTH.max,
+      Math.max(DETAIL_PANE_WIDTH.min, container.width - LIST_MIN_WIDTH_PX),
+    ),
+  };
+}
+
 export function clampPaneWidth(width: number): number {
   return Math.round(
     Math.min(DETAIL_PANE_WIDTH.max, Math.max(DETAIL_PANE_WIDTH.min, width)),
