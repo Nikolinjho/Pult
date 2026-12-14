@@ -1,13 +1,79 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import {
+  getUiPreferenceDefault,
+  UI_PREFERENCE_KEYS,
+  type UiPreferenceEntries,
+} from "@pult/domain";
+import type { PluginSdkTestFakes } from "@pult/plugin-sdk/testing/app";
+import {
+  DIFF_NAVIGATOR_SIZE_KEY,
+  type StoredDiffNavigatorSize,
+} from "./diff-navigator-size";
 
 export interface DiffFilesContractFile {
   path: string;
   viewed: boolean;
 }
 
+export interface DiffFilesContractRenderOptions {
+  navigatorSize?: StoredDiffNavigatorSize;
+}
+
 export interface DiffFilesContractSurface {
-  render(files: readonly DiffFilesContractFile[]): void;
+  render(
+    files: readonly DiffFilesContractFile[],
+    options?: DiffFilesContractRenderOptions,
+  ): void;
   viewedChanges(): readonly { path: string; viewed: boolean }[];
+  navigatorSizeWrites(): readonly StoredDiffNavigatorSize[];
+}
+
+const DEFAULT_NAVIGATOR_SIZE: StoredDiffNavigatorSize = {
+  stackedHeight: null,
+  sideWidth: null,
+};
+
+export function createDiffFilesContractPreferences(
+  options: DiffFilesContractRenderOptions = {},
+) {
+  const writes: StoredDiffNavigatorSize[] = [];
+  const value = options.navigatorSize ?? DEFAULT_NAVIGATOR_SIZE;
+  const preferences = Object.fromEntries(
+    UI_PREFERENCE_KEYS.map((key) => [
+      key,
+      {
+        revision: 1,
+        value:
+          key === DIFF_NAVIGATOR_SIZE_KEY ? value : getUiPreferenceDefault(key),
+      },
+    ]),
+  ) as UiPreferenceEntries;
+  const sdk: PluginSdkTestFakes = {
+    system: {
+      uiPreferences: {
+        list: async () => ({ preferences }),
+        set: async (args) => {
+          if (args.key === DIFF_NAVIGATOR_SIZE_KEY) {
+            writes.push(args.value as StoredDiffNavigatorSize);
+          }
+          return { key: args.key, revision: 2, value: args.value };
+        },
+      },
+    },
+  };
+  return {
+    writes,
+    slotOptions: {
+      uiPreferences: { [DIFF_NAVIGATOR_SIZE_KEY]: value },
+      sdk,
+    },
+  };
 }
 
 export interface DiffFilesContractCase {
@@ -38,6 +104,73 @@ function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
 }
 
+const NARROW_VIEW = { width: 400, height: 800 };
+const WIDE_VIEW = { width: 1000, height: 800 };
+
+async function withViewSize(
+  size: { width: number; height: number },
+  run: () => Promise<void>,
+): Promise<void> {
+  const prototype = HTMLElement.prototype;
+  const width = Object.getOwnPropertyDescriptor(prototype, "clientWidth");
+  const height = Object.getOwnPropertyDescriptor(prototype, "clientHeight");
+  const measured = (element: HTMLElement, value: number) =>
+    element.hasAttribute("data-navigator-layout") ? value : 0;
+  Object.defineProperty(prototype, "clientWidth", {
+    configurable: true,
+    get(this: HTMLElement) {
+      return measured(this, size.width);
+    },
+  });
+  Object.defineProperty(prototype, "clientHeight", {
+    configurable: true,
+    get(this: HTMLElement) {
+      return measured(this, size.height);
+    },
+  });
+  try {
+    await run();
+  } finally {
+    if (width) Object.defineProperty(prototype, "clientWidth", width);
+    if (height) Object.defineProperty(prototype, "clientHeight", height);
+  }
+}
+
+function resizeHandle(): HTMLElement {
+  return screen.getByRole("separator", { name: "Resize changed files" });
+}
+
+async function expectNavigatorSize(
+  dimension: "height" | "width",
+  pixels: number,
+) {
+  await waitFor(() => {
+    const actual = navigator().style[dimension];
+    assert(
+      actual === `${pixels}px`,
+      `${dimension} навигатора ${actual}, ожидалось ${pixels}px`,
+    );
+    assert(
+      resizeHandle().getAttribute("aria-valuenow") === String(pixels),
+      "aria-valuenow ручки не совпадает с размером навигатора",
+    );
+  });
+}
+
+async function expectLastWrite(
+  surface: DiffFilesContractSurface,
+  expected: StoredDiffNavigatorSize,
+) {
+  await waitFor(() => {
+    const last = surface.navigatorSizeWrites().at(-1);
+    assert(
+      last?.stackedHeight === expected.stackedHeight &&
+        last.sideWidth === expected.sideWidth,
+      `сохранён размер ${JSON.stringify(last)}, ожидался ${JSON.stringify(expected)}`,
+    );
+  });
+}
+
 export const diffFilesContractCases: readonly DiffFilesContractCase[] = [
   {
     name: "навигатор перечисляет файлы и считает просмотренные",
@@ -57,9 +190,12 @@ export const diffFilesContractCases: readonly DiffFilesContractCase[] = [
       surface.render(FILES);
       await expectCollapsed("src/alpha/first.ts", true);
       await expectCollapsed("src/alpha/second.ts", false);
-      const checkbox = within(card("src/alpha/first.ts")).getByRole("checkbox", {
-        name: "Viewed src/alpha/first.ts",
-      });
+      const checkbox = within(card("src/alpha/first.ts")).getByRole(
+        "checkbox",
+        {
+          name: "Viewed src/alpha/first.ts",
+        },
+      );
       assert(
         checkbox.getAttribute("aria-checked") === "true" ||
           checkbox.getAttribute("data-state") === "checked",
@@ -121,5 +257,126 @@ export const diffFilesContractCases: readonly DiffFilesContractCase[] = [
       );
       card("docs/notes.md");
     },
+  },
+  {
+    name: "навигатор над диффом по умолчанию высотой 18rem, ручка горизонтальная",
+    run: (surface) =>
+      withViewSize(NARROW_VIEW, async () => {
+        surface.render(FILES);
+        await expectNavigatorSize("height", 288);
+        const handle = resizeHandle();
+        assert(
+          handle.getAttribute("aria-orientation") === "horizontal",
+          "ручка над диффом должна быть горизонтальной",
+        );
+        assert(
+          handle.getAttribute("aria-valuemin") === "96" &&
+            handle.getAttribute("aria-valuemax") === "560",
+          "пределы высоты не 6rem и 70% вида",
+        );
+      }),
+  },
+  {
+    name: "навигатор сбоку по умолчанию шириной 45% вида, но не шире 27rem",
+    run: (surface) =>
+      withViewSize(WIDE_VIEW, async () => {
+        surface.render(FILES);
+        await expectNavigatorSize("width", 432);
+        const handle = resizeHandle();
+        assert(
+          handle.getAttribute("aria-orientation") === "vertical",
+          "ручка сбоку должна быть вертикальной",
+        );
+        assert(
+          handle.getAttribute("aria-valuemin") === "160" &&
+            handle.getAttribute("aria-valuemax") === "600",
+          "пределы ширины не 10rem и 60% вида",
+        );
+      }),
+  },
+  {
+    name: "перетаскивание ручки меняет высоту и сохраняет её в настройку",
+    run: (surface) =>
+      withViewSize(NARROW_VIEW, async () => {
+        surface.render(FILES, {
+          navigatorSize: { stackedHeight: null, sideWidth: 500 },
+        });
+        await expectNavigatorSize("height", 288);
+        const handle = resizeHandle();
+        await act(async () => {
+          fireEvent.pointerDown(handle, { button: 0, clientY: 300 });
+          fireEvent.pointerMove(handle, { clientY: 360 });
+        });
+        await expectNavigatorSize("height", 348);
+        await act(async () => {
+          fireEvent.pointerUp(handle, { clientY: 360 });
+        });
+        await expectLastWrite(surface, { stackedHeight: 348, sideWidth: 500 });
+        await expectNavigatorSize("height", 348);
+      }),
+  },
+  {
+    name: "перетаскивание не выходит за пределы вида",
+    run: (surface) =>
+      withViewSize(NARROW_VIEW, async () => {
+        surface.render(FILES);
+        const handle = resizeHandle();
+        await act(async () => {
+          fireEvent.pointerDown(handle, { button: 0, clientY: 300 });
+          fireEvent.pointerMove(handle, { clientY: 2_000 });
+          fireEvent.pointerUp(handle, { clientY: 2_000 });
+        });
+        await expectLastWrite(surface, { stackedHeight: 560, sideWidth: null });
+        await act(async () => {
+          fireEvent.pointerDown(handle, { button: 0, clientY: 560 });
+          fireEvent.pointerMove(handle, { clientY: -2_000 });
+          fireEvent.pointerUp(handle, { clientY: -2_000 });
+        });
+        await expectLastWrite(surface, { stackedHeight: 96, sideWidth: null });
+      }),
+  },
+  {
+    name: "сохранённая ширина применяется сбоку, стрелки клавиатуры её меняют",
+    run: (surface) =>
+      withViewSize(WIDE_VIEW, async () => {
+        surface.render(FILES, {
+          navigatorSize: { stackedHeight: 200, sideWidth: 500 },
+        });
+        await expectNavigatorSize("width", 500);
+        await act(async () => {
+          fireEvent.keyDown(resizeHandle(), { key: "ArrowRight" });
+        });
+        await expectLastWrite(surface, { stackedHeight: 200, sideWidth: 516 });
+        await expectNavigatorSize("width", 516);
+        await act(async () => {
+          fireEvent.keyDown(resizeHandle(), { key: "ArrowLeft" });
+        });
+        await expectLastWrite(surface, { stackedHeight: 200, sideWidth: 500 });
+      }),
+  },
+  {
+    name: "сохранённый размер больше вида ужимается до предела",
+    run: (surface) =>
+      withViewSize(NARROW_VIEW, async () => {
+        surface.render(FILES, {
+          navigatorSize: { stackedHeight: 3_000, sideWidth: null },
+        });
+        await expectNavigatorSize("height", 560);
+      }),
+  },
+  {
+    name: "двойной клик по ручке сбрасывает размер к умолчанию",
+    run: (surface) =>
+      withViewSize(NARROW_VIEW, async () => {
+        surface.render(FILES, {
+          navigatorSize: { stackedHeight: 200, sideWidth: 500 },
+        });
+        await expectNavigatorSize("height", 200);
+        await act(async () => {
+          fireEvent.doubleClick(resizeHandle());
+        });
+        await expectLastWrite(surface, { stackedHeight: null, sideWidth: 500 });
+        await expectNavigatorSize("height", 288);
+      }),
   },
 ];

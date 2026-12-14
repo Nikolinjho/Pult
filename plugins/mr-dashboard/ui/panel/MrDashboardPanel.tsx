@@ -34,8 +34,13 @@ import {
   type MergeRequestGroup,
 } from "./format";
 import { ApplicationFilter, ListViewOptions } from "./ListToolbar";
-import { PaneResizeHandle } from "./PaneResizeHandle";
-import { useListView, usePaneWidth } from "./usePanelPreferences";
+import { PaneResizeHandle } from "@/components/ui/pane-resize-handle";
+import {
+  DETAIL_PANE_WIDTH,
+  detailPaneDragLimits,
+  useListView,
+  usePaneWidth,
+} from "./usePanelPreferences";
 import { JobLogView } from "./JobLogView";
 import { ReviewView } from "./ReviewView";
 import { MergeRequestDetail } from "./MergeRequestDetail";
@@ -277,7 +282,12 @@ export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
         </div>
       </div>
       <PaneResizeHandle
-        width={detailWidth}
+        label="Resize merge request details"
+        axis="x"
+        pane="after"
+        size={detailWidth}
+        limits={DETAIL_PANE_WIDTH}
+        dragLimits={detailPaneDragLimits}
         className="hidden @3xl:block"
         onPreview={setDragWidth}
         onCommit={pane.setWidth}

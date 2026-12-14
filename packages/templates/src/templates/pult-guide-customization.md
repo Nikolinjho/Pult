@@ -395,7 +395,10 @@ which of its sections are folded (`threadContextCard.collapsedSections`), which
 groups inside plugin navigation panels are collapsed
 (`pluginPanels.collapsedGroups`, such as the MR dashboard's application groups),
 how wide their resizable panes are (`pluginPanels.paneWidths`), how their lists
-are sorted, grouped and filtered (`pluginPanels.listViews`), whether
+are sorted, grouped and filtered (`pluginPanels.listViews`), how big the
+changed-files navigator is in diff views (`diffView.fileNavigatorSize`, as
+`{"stackedHeight":H,"sideWidth":W}` in pixels, null for the default; drag its
+edge, double-click to reset), whether
 the sidebar update button includes provider CLI updates
 (`sidebar.updates.providerCli`), and which updates its card's Skip button hid
 (`sidebar.updates.skipped`). The button stays hidden until an update outside

@@ -202,6 +202,9 @@ function createUiPreferences(): UiPreferenceEntries {
     ),
     "pluginPanels.paneWidths": uiPreferenceEntry("pluginPanels.paneWidths"),
     "pluginPanels.listViews": uiPreferenceEntry("pluginPanels.listViews"),
+    "diffView.fileNavigatorSize": uiPreferenceEntry(
+      "diffView.fileNavigatorSize",
+    ),
     "threadContextCard.pinned": uiPreferenceEntry("threadContextCard.pinned"),
     "threadContextCard.collapsedSections": uiPreferenceEntry(
       "threadContextCard.collapsedSections",

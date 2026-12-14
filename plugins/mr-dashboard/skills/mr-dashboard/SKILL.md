@@ -220,6 +220,9 @@ Per-user view state lives in UI preferences (`pult settings ui get <key>`):
   entry `pult--mr-dashboard/activity`, for example
   `{"sort":"newest","groupBy":null,"filter":["comments"]}` (`sort` `oldest` or
   `newest`, `filter` null, `["comments"]` or `["history"]`).
+- `diffView.fileNavigatorSize`: the changed-files navigator size in Changes,
+  shared with a thread's Diff tab, as `{"stackedHeight":H,"sideWidth":W}` in
+  pixels or null for the default.
 - `pluginPanels.paneWidths`: entry `pult--mr-dashboard/detail`, the detail
   pane width in pixels (320 to 900; missing means 384). A discussion click
   opens the linked thread environment's diff against the target branch at the

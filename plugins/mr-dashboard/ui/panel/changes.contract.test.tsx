@@ -4,8 +4,10 @@ import { useState } from "react";
 import { afterEach, describe, it, vi } from "vitest";
 import { renderSlot } from "@pult/plugin-sdk/testing/app";
 import {
+  createDiffFilesContractPreferences,
   diffFilesContractCases,
   type DiffFilesContractFile,
+  type DiffFilesContractRenderOptions,
 } from "@pult/shared-ui/git-diff/files-view-contract";
 import type { ChangedFile, MergeRequestChanges } from "../../contract";
 import { ChangesList } from "./ReviewView";
@@ -41,9 +43,17 @@ function changedFile(file: DiffFilesContractFile): ChangedFile {
 
 function mergeRequestSurface() {
   const changes: { path: string; viewed: boolean }[] = [];
+  let preferences: ReturnType<
+    typeof createDiffFilesContractPreferences
+  > | null = null;
   return {
     viewedChanges: () => changes,
-    render(files: readonly DiffFilesContractFile[]) {
+    navigatorSizeWrites: () => preferences?.writes ?? [],
+    render(
+      files: readonly DiffFilesContractFile[],
+      options?: DiffFilesContractRenderOptions,
+    ) {
+      preferences = createDiffFilesContractPreferences(options);
       const initial: MergeRequestChanges = {
         headSha: "c0ffee",
         complete: true,
@@ -72,7 +82,7 @@ function mergeRequestSurface() {
           />
         );
       }
-      renderSlot({ component: Changes }, {});
+      renderSlot({ component: Changes }, {}, preferences.slotOptions);
     },
   };
 }

@@ -8,8 +8,10 @@ import {
 } from "@pult/plugin-sdk/testing/app";
 import { DEFAULT_DIFF_FILE_FILTERS } from "@pult/shared-ui/git-diff/file-filters";
 import {
+  createDiffFilesContractPreferences,
   diffFilesContractCases,
   type DiffFilesContractFile,
+  type DiffFilesContractRenderOptions,
 } from "@pult/shared-ui/git-diff/files-view-contract";
 import type {
   GitPatchResult,
@@ -42,9 +44,17 @@ function revisionOf(path: string): string {
 
 function gitSurface() {
   const changes: { path: string; viewed: boolean }[] = [];
+  let preferences: ReturnType<
+    typeof createDiffFilesContractPreferences
+  > | null = null;
   return {
     viewedChanges: () => changes,
-    render(files: readonly DiffFilesContractFile[]) {
+    navigatorSizeWrites: () => preferences?.writes ?? [],
+    render(
+      files: readonly DiffFilesContractFile[],
+      options?: DiffFilesContractRenderOptions,
+    ) {
+      preferences = createDiffFilesContractPreferences(options);
       let viewed: GitViewedFile[] = files
         .filter((file) => file.viewed)
         .map((file) => ({ path: file.path, revision: revisionOf(file.path) }));
@@ -117,6 +127,7 @@ function gitSurface() {
           rpc: rpc as PluginRpcTestHandlers<typeof gitRpcContract>,
           experimental_rpcContract: gitRpcContract,
           pluginId: "pult--git",
+          ...preferences.slotOptions,
         },
       );
     },
