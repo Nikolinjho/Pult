@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { uiCodeThemeDeclarationSchema } from "./code-theme.js";
+import { pluginFeatureDeclarationsSchema } from "./plugin-features.js";
 import {
   isNamespacedGlyph,
   isPluginOwnedIconPath,
@@ -92,6 +93,7 @@ const pluginPultManifestSchema = z
           .strict(),
       )
       .optional(),
+    experimental_features: pluginFeatureDeclarationsSchema.optional(),
     server: requiredManifestString,
     app: requiredManifestString.optional(),
     host: requiredManifestString.optional(),

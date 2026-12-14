@@ -205,6 +205,9 @@ function createUiPreferences(): UiPreferenceEntries {
     "diffView.fileNavigatorSize": uiPreferenceEntry(
       "diffView.fileNavigatorSize",
     ),
+    "features.explored": uiPreferenceEntry("features.explored"),
+    "features.lastOpenedAt": uiPreferenceEntry("features.lastOpenedAt"),
+    "features.showBadge": uiPreferenceEntry("features.showBadge"),
     "threadContextCard.pinned": uiPreferenceEntry("threadContextCard.pinned"),
     "threadContextCard.collapsedSections": uiPreferenceEntry(
       "threadContextCard.collapsedSections",

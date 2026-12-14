@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { GIT_PLUGIN_ID } from "./plugin-id.js";
+import { FEATURE_DEFAULT_NEW_WINDOW_DAYS } from "./plugin-features.js";
 
 const UI_PREFERENCE_STRING_MAX_LENGTH = 1_024;
 const UI_PREFERENCE_LIST_MAX_LENGTH = 10_000;
@@ -143,6 +144,9 @@ export const UI_PREFERENCE_KEYS = [
   "pluginPanels.paneWidths",
   "pluginPanels.listViews",
   "diffView.fileNavigatorSize",
+  "features.explored",
+  "features.lastOpenedAt",
+  "features.showBadge",
   "threadContextCard.pinned",
   "threadContextCard.collapsedSections",
   "appearance.interfaceFontSize",
@@ -354,6 +358,21 @@ export const uiPreferenceDefinitions = {
       .strict(),
     { stackedHeight: null, sideWidth: null },
     `Size in pixels, ${DIFF_FILE_NAVIGATOR_SIZE_LIMITS.min} to ${DIFF_FILE_NAVIGATOR_SIZE_LIMITS.max}, of the changed-files navigator in diff views (a thread's Diff tab and the MR dashboard's Changes), as {"stackedHeight":H,"sideWidth":W}. stackedHeight applies when the navigator sits above the diff in a narrow view, sideWidth when it sits beside it. null uses the default: 18rem high, or 45% of the view up to 27rem wide. The view also keeps the navigator between 6rem and 70% of its height, or between 10rem and 60% of its width.`,
+  ),
+  "features.explored": defineUiPreference(
+    uiPreferenceStringListSchema.transform((ids) => [...new Set(ids)]),
+    [],
+    "Features in What's in Pult marked explored, as <pluginId>/<featureId> such as pult-guide/snooze. Pult adds a feature when you mark it, use Show me, or first open the place it lives in; pult guide features done <id> and undone <id> change it from the CLI. [] marks every feature not explored.",
+  ),
+  "features.lastOpenedAt": defineUiPreference(
+    z.iso.datetime({ offset: true }).nullable(),
+    null,
+    `When What's in Pult was last opened, as an ISO 8601 timestamp. Features whose since date is later count as New; null counts features from the last ${FEATURE_DEFAULT_NEW_WINDOW_DAYS} days as New. Opening the panel sets it to now.`,
+  ),
+  "features.showBadge": defineUiPreference(
+    z.boolean(),
+    true,
+    "Whether the What's in Pult navigation entry shows a badge counting New features you have not explored.",
   ),
   "appearance.interfaceFontSize": defineUiPreference(
     boundedIntegerSchema(APPEARANCE_FONT_SIZE_LIMITS.interface),
