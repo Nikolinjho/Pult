@@ -377,6 +377,18 @@ const hostReadFreshnessSchema = z
 
 export type GitReadFreshness = z.infer<typeof hostReadFreshnessSchema>;
 
+export const GIT_REPOSITORY_ROOTS_MAX_PATHS = 200;
+
+export const gitRepositoryRootSchema = z
+  .object({
+    toplevel: z.string().min(1),
+    commonDir: z.string().min(1),
+    isLinkedWorktree: z.boolean(),
+    worktreePaths: z.array(z.string().min(1)),
+  })
+  .strict();
+export type GitRepositoryRoot = z.infer<typeof gitRepositoryRootSchema>;
+
 export const gitHostContract = defineRpcContract({
   status: {
     experimental_retryable: true,
@@ -448,5 +460,28 @@ export const gitHostContract = defineRpcContract({
   fetchRemoteBranches: {
     input: hostPathSchema,
     output: z.object({ ok: z.literal(true) }).strict(),
+  },
+  repositoryRoots: {
+    experimental_retryable: true,
+    input: z
+      .object({
+        paths: z
+          .array(z.string().min(1))
+          .min(1)
+          .max(GIT_REPOSITORY_ROOTS_MAX_PATHS),
+      })
+      .strict(),
+    output: z
+      .object({
+        roots: z.array(
+          z
+            .object({
+              path: z.string().min(1),
+              root: gitRepositoryRootSchema.nullable(),
+            })
+            .strict(),
+        ),
+      })
+      .strict(),
   },
 });

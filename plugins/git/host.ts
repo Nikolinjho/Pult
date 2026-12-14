@@ -12,6 +12,7 @@ import {
 } from "./host/diff-tiering.js";
 import { WorkspaceReads } from "./host/workspace-reads.js";
 import { gitPriority, withGitPriority } from "./host/git.js";
+import { resolveRepositoryRoots } from "./host/repository-roots.js";
 import type {
   WorkspaceResolutionFailure,
 } from "pult-environment-provider-host/git-types";
@@ -219,6 +220,9 @@ export default experimental_defineHostEntry({
           ...(selectedBranch === undefined ? {} : { selectedBranch }),
         }),
       ),
+    repositoryRoots: async ({ paths }) => ({
+      roots: await resolveRepositoryRoots(paths, { priority: "status" }),
+    }),
     fetchRemoteBranches: ({ path }) => {
       const options = { priority: "interactive" } as const;
       void readGitRepo(path, options)
