@@ -43,7 +43,7 @@ export function strongestNavigationBadgeTone(
 
 const TONE_CLASS: Record<ExperimentalBadgeTone, string> = {
   neutral: "bg-muted-foreground text-background",
-  warning: "bg-attention text-attention-foreground",
+  warning: "bg-attention text-destructive-foreground",
   critical: "bg-destructive text-destructive-foreground",
 };
 
