@@ -17,8 +17,10 @@ import type {
   InternalDoNotUseThreadMergeRequest as ThreadMergeRequest,
 } from "@pult/plugin-sdk";
 import {
+  createDiffFilesContractPreferences,
   diffFilesContractCases,
   type DiffFilesContractFile,
+  type DiffFilesContractRenderOptions,
 } from "@pult/shared-ui/git-diff/files-view-contract";
 import { makeWorkspaceStatus } from "../../testing.js";
 import { gitRpcContract } from "../../rpc-contract.js";
@@ -390,9 +392,17 @@ describe("режим MR во вкладке Diff", () => {
 
 function mergeRequestModeSurface() {
   const changes: { path: string; viewed: boolean }[] = [];
+  let preferences: ReturnType<
+    typeof createDiffFilesContractPreferences
+  > | null = null;
   return {
     viewedChanges: () => changes,
-    render(files: readonly DiffFilesContractFile[]) {
+    navigatorSizeWrites: () => preferences?.writes ?? [],
+    render(
+      files: readonly DiffFilesContractFile[],
+      options?: DiffFilesContractRenderOptions,
+    ) {
+      preferences = createDiffFilesContractPreferences(options);
       const initial: MergeRequestDiff = {
         headSha: "c0ffee",
         complete: true,
@@ -429,7 +439,7 @@ function mergeRequestModeSurface() {
           />
         );
       }
-      renderSlot({ component: Files }, {});
+      renderSlot({ component: Files }, {}, preferences.slotOptions);
     },
   };
 }
