@@ -5744,3 +5744,60 @@ precedence, bounded discovery failure, and module-ABI preservation after Node
 replacement. Settle the shared process-local instance lifecycle across SDK
 bundle versions and whether `bundledNpmCli` belongs on the public surface before
 removing the prefix.
+
+## `internal_DO_NOT_USE_mergeRequestDiffContract` (`@pult/plugin-sdk`)
+
+Internal to Pult's bundled `git` and `mr-dashboard` plugins: the `internal_DO_NOT_USE_` prefix marks members that are not part of the plugin API and may change or disappear in any release. They are left out of the Plugin Guide, but nothing enforces this at runtime.
+
+A plugin RPC contract a merge request plugin registers with
+`experimental_discoverable: true` so the Diff tab can show a thread's merge
+requests without importing the provider. Methods:
+
+- `internal_DO_NOT_USE_threadMergeRequests({ threadId })` returns every merge
+  request of a thread (`InternalDoNotUseThreadMergeRequest`: key, project
+  reference, iid, title, state, `needsAttention`, `pipelineRunning`, web URL,
+  branches and the thread repository it was found in), open and draft first,
+  then merged and closed.
+- `internal_DO_NOT_USE_mergeRequestDiff({ key })` returns its changed files
+  with hunks and the viewer's Viewed marks.
+- `internal_DO_NOT_USE_setMergeRequestDiffViewed({ key, paths, viewed })`
+  writes Viewed marks to the provider's own store.
+
+The consumer finds providers with
+`pult.sdk.plugins.experimental_discoverRpc({ method: internal_DO_NOT_USE_MERGE_REQUEST_DIFF_DISCOVERY_METHOD })`
+and calls them with `pluginId`. `internal_DO_NOT_USE_mergeRequestDiffTags`
+lists the read tags a provider invalidates.
+
+Callers: `mr-dashboard` registers it (its MR dashboard Changes view reads and
+writes the same Viewed store); `git` discovers it through its
+`mergeRequestDiffProviders` RPC, renders the Diff tab's Merge request view
+and serves `pult git diff --thread <id> --target mr`.
+
+**Audit before stabilizing.** Decide whether pull request plugins (GitHub)
+should answer the same contract, whether line comments should go back to the
+provider, and whether discovery should move to a core registry instead of RPC
+discovery.
+
+## `internal_DO_NOT_USE_useThreadDiffSelection` and `internal_DO_NOT_USE_selectThreadDiff` (`@pult/plugin-sdk/app`)
+
+Internal to Pult's bundled `git` and `mr-dashboard` plugins (see the prefix
+note above).
+
+`internal_DO_NOT_USE_useThreadDiffSelection(threadId)` returns one thread's
+shared diff selection, `InternalDoNotUseThreadDiffSelection`:
+`{ repositoryPath, mergeRequestKey, view }`. `repositoryPath` is a host path
+of a repository the thread works in (null for its environment),
+`mergeRequestKey` a merge request provider's key, and `view` is
+`merge_request` while the Diff tab shows the merge request's diff.
+`internal_DO_NOT_USE_selectThreadDiff(threadId, selection)` replaces it.
+Core keeps the selection per thread in the window's local storage and
+re-renders every caller when it changes, so the Diff tab, the composer
+segment and the Info tab show the same repository and merge request.
+
+Callers: `git` (Diff tab repository and merge request picker, Info rows,
+changed-files segment) and `mr-dashboard` (composer segment chips, Info
+merge request list).
+
+**Audit before stabilizing.** Decide whether the selection should sync
+across devices like UI preferences, and whether other review surfaces
+(pull requests, a file browser) belong in it.

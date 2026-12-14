@@ -99,6 +99,10 @@ import { useSidebarThreadSplit } from "./plugin-sidebar-split";
 import { useExperiment } from "./plugin-experiments";
 import { usePluginUiPreference } from "./plugin-ui-preferences";
 import {
+  selectPluginThreadDiff,
+  usePluginThreadDiffSelection,
+} from "./plugin-thread-diff-selection";
+import {
   experimental_PluginRpcCallError,
   experimental_THREAD_ACTION_GROUPS,
   experimental_THREAD_CONTEXT_SEGMENT_GROUPS,
@@ -248,6 +252,8 @@ export const pluginSdkAppImplementation = {
   experimental_useExperiment: useExperiment,
   experimental_useUiPreference: usePluginUiPreference,
   experimental_useThreadContextKind: useThreadContextKind,
+  internal_DO_NOT_USE_useThreadDiffSelection: usePluginThreadDiffSelection,
+  internal_DO_NOT_USE_selectThreadDiff: selectPluginThreadDiff,
   experimental_useThreadExtensionState: usePluginThreadExtensionState,
   experimental_useSidebarNavigation: useSidebarNavigation,
   experimental_useSidebarNavigationSplit: useSidebarNavigationSplit,

@@ -47,3 +47,15 @@ export {
  * half of it. Experimental: see docs/api_to_audit.md.
  */
 export { sliceUtf16Head as experimental_sliceUtf16Head } from "@pult/text-utils";
+export {
+  internal_DO_NOT_USE_MERGE_REQUEST_DIFF_DISCOVERY_METHOD,
+  internal_DO_NOT_USE_MERGE_REQUEST_DIFF_MAX_FILES,
+  internal_DO_NOT_USE_mergeRequestDiffContract,
+  internal_DO_NOT_USE_mergeRequestDiffFileSchema,
+  internal_DO_NOT_USE_mergeRequestDiffSchema,
+  internal_DO_NOT_USE_mergeRequestDiffTags,
+  internal_DO_NOT_USE_threadMergeRequestSchema,
+  type InternalDoNotUseMergeRequestDiff,
+  type InternalDoNotUseMergeRequestDiffFile,
+  type InternalDoNotUseThreadMergeRequest,
+} from "./merge-request-diff-contract.js";

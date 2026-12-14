@@ -90,6 +90,12 @@
       "import": "./dist/internal/thread-status.js",
       "default": "./dist/internal/thread-status.js"
     },
+    "./internal/thread-diff-selection": {
+      "source": "./src/internal/thread-diff-selection.ts",
+      "types": "./bundled-types/pult-plugin-sdk-internal-thread-diff-selection.d.ts",
+      "import": "./dist/internal/thread-diff-selection.js",
+      "default": "./dist/internal/thread-diff-selection.js"
+    },
     "./internal/thread-event-gate": {
       "source": "./src/internal/thread-event-gate.ts",
       "types": "./bundled-types/pult-plugin-sdk-internal-thread-event-gate.d.ts",

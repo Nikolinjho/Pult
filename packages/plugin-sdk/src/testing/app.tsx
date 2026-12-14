@@ -185,6 +185,10 @@ import { normalizeExperimentalFileOpenOptions } from "../internal/file-navigatio
 import { experimental_THREAD_ACTION_GROUPS } from "../thread-action-groups.js";
 import { experimental_resolveThreadStatus } from "../internal/thread-status.js";
 import {
+  EMPTY_THREAD_DIFF_SELECTION,
+  createThreadDiffSelectionStore,
+} from "../internal/thread-diff-selection.js";
+import {
   experimental_THREAD_CONTEXT_SEGMENT_GROUPS,
   experimental_THREAD_INFO_ROW_GROUPS,
   experimental_THREAD_INFO_SECTION_GROUPS,
@@ -1730,6 +1734,8 @@ function captureClipboardWrites(
   return writes;
 }
 
+let threadDiffSelections = createThreadDiffSelectionStore(() => null);
+
 const testPluginSdkApp = {
   experimental_getApplicationLinkApprovals: async (): Promise<string[]> => [],
   experimental_revokeApplicationLinkApproval: async (
@@ -1789,6 +1795,17 @@ const testPluginSdkApp = {
   },
   experimental_useThreadContextKind(): ExperimentalThreadContextKind {
     return useSlotEnv("experimental_useThreadContextKind").threadContextKind;
+  },
+  internal_DO_NOT_USE_useThreadDiffSelection(threadId) {
+    const store = threadDiffSelections;
+    return useSyncExternalStore(
+      store.subscribe,
+      () => store.get(threadId),
+      () => EMPTY_THREAD_DIFF_SELECTION,
+    );
+  },
+  internal_DO_NOT_USE_selectThreadDiff(threadId, selection) {
+    threadDiffSelections.set(threadId, selection);
   },
   experimental_useThreadExtensionState(threadId, kind): unknown {
     return (
@@ -2814,6 +2831,7 @@ export function renderSlot<
   options: RenderSlotOptions<Contract> = {},
 ): RenderedSlot {
   installTestPluginRuntime();
+  threadDiffSelections = createThreadDiffSelectionStore(() => null);
   const rpcCalls: RpcCall[] = [];
   const rpcHandlers = (options.rpc ?? {}) as Record<
     string,
