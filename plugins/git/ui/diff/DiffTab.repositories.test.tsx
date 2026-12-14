@@ -11,8 +11,11 @@ import { makeWorkspaceStatus } from "../../testing.js";
 import { gitRpcContract } from "../../rpc-contract.js";
 import type { ThreadRepository } from "../../contract.js";
 import { threadRepositoryId } from "../../thread-repository-id.js";
-import { selectThreadRepository } from "../thread-workspace.js";
-import { filterRepositories } from "./RepositoryPicker.js";
+import {
+  selectThreadRepository,
+  useThreadGitWorkspace,
+} from "../thread-workspace.js";
+import { compactRepositoryParent, filterRepositories } from "./RepositoryPicker.js";
 import { DiffTab, useDiffTabVisible } from "./DiffTab.js";
 
 vi.mock("@tanstack/react-virtual", () => ({
@@ -73,6 +76,7 @@ function rpc(
         ]),
       ),
     threadRepositories: (input) => ({
+      environmentIsGitRepo: false,
       repositories: input.threadId === threadId ? repositories : [],
     }),
     files: () => ({
@@ -219,7 +223,48 @@ describe("переключатель репозитория во вкладке 
       { threadId, environment: { id: "env-personal" } },
       renderOptions(rpc(threadId, [repository(threadId, "/work/ledger")])),
     );
-    expect(await screen.findByText("/work/ledger")).toBeTruthy();
+    expect(await screen.findByText("ledger")).toBeTruthy();
     expect(screen.queryByRole("combobox", { name: "Repository" })).toBeNull();
+  });
+});
+
+describe("compactRepositoryParent", () => {
+  it.each([
+    ["/work/ledger", "/work"],
+    ["/srv/apps/clients/ledger", "…/apps/clients"],
+    ["/ledger", "/"],
+  ])("сокращает родительский путь %s до %s", (path, expected) => {
+    expect(compactRepositoryParent(path)).toBe(expected);
+  });
+});
+
+function WorkspaceProbe({ threadId }: { threadId: string }) {
+  const workspace = useThreadGitWorkspace(threadId, null, {
+    withoutEnvironment: true,
+  });
+  return <output>{workspace.kind}</output>;
+}
+
+describe("useThreadGitWorkspace без окружения в пропсах", () => {
+  it.each([
+    ["берёт репозиторий треда, если окружение не git", false, "repository"],
+    ["ничего не показывает, если окружение само git-репозиторий", true, "none"],
+  ])("%s", async (_label, environmentIsGitRepo, kind) => {
+    const threadId = `thr-without-${String(environmentIsGitRepo)}`;
+    const handlers = rpc(threadId, [repository(threadId, "/work/ledger")]);
+    renderSlot(
+      { component: WorkspaceProbe },
+      { threadId },
+      renderOptions({
+        ...handlers,
+        threadRepositories: () => ({
+          environmentIsGitRepo,
+          repositories: [repository(threadId, "/work/ledger")],
+        }),
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe(kind),
+    );
   });
 });

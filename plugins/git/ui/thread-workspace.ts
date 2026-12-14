@@ -77,6 +77,7 @@ export function useThreadRepositories(threadId: string, enabled: boolean) {
   rememberRepositoryHosts(repositories);
   return {
     repositories,
+    environmentIsGitRepo: query.data?.environmentIsGitRepo ?? null,
     isLoading: enabled && query.data === undefined && query.error === null,
   };
 }
@@ -84,16 +85,22 @@ export function useThreadRepositories(threadId: string, enabled: boolean) {
 export function useThreadGitWorkspace(
   threadId: string,
   environment: { id: string } | null,
-  options: { enabled?: boolean } = {},
+  options: { enabled?: boolean; withoutEnvironment?: boolean } = {},
 ): ThreadGitWorkspace {
   const enabled = options.enabled ?? true;
+  const askThread =
+    enabled && environment === null && options.withoutEnvironment === true;
   const environmentId = enabled ? (environment?.id ?? null) : null;
   const status = useGitStatus(environmentId);
-  const isRepositoryMode = status.result?.outcome === "not_applicable";
-  const { repositories, isLoading } = useThreadRepositories(
+  const environmentNotGit = status.result?.outcome === "not_applicable";
+  const listed = useThreadRepositories(
     threadId,
-    isRepositoryMode,
+    environmentNotGit || askThread,
   );
+  const isRepositoryMode =
+    environmentNotGit || (askThread && listed.environmentIsGitRepo === false);
+  const repositories = isRepositoryMode ? listed.repositories : EMPTY_REPOSITORIES;
+  const isLoading = listed.isLoading;
   const pickedPath = useSyncExternalStore(
     subscribe,
     () => readPickedRepositoryPath(threadId),
@@ -104,9 +111,11 @@ export function useThreadGitWorkspace(
     [threadId],
   );
   return useMemo((): ThreadGitWorkspace => {
-    if (environmentId === null) return { kind: "none", workspaceId: null };
     if (!isRepositoryMode) {
-      return { kind: "environment", workspaceId: environmentId };
+      if (askThread && isLoading) return { kind: "pending", workspaceId: null };
+      return environmentId === null
+        ? { kind: "none", workspaceId: null }
+        : { kind: "environment", workspaceId: environmentId };
     }
     const repository = selectThreadRepository(repositories, pickedPath);
     if (repository === null) {
@@ -122,6 +131,7 @@ export function useThreadGitWorkspace(
       pick,
     };
   }, [
+    askThread,
     environmentId,
     isLoading,
     isRepositoryMode,

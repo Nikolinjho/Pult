@@ -118,7 +118,13 @@ export interface ThreadRepositoryWorkspace {
   path: string;
 }
 
+export interface ThreadRepositoryListing {
+  environmentIsGitRepo: boolean;
+  repositories: ThreadRepository[];
+}
+
 export interface ThreadRepositories {
+  listing(threadId: string): Promise<ThreadRepositoryListing>;
   list(threadId: string): Promise<ThreadRepository[]>;
   resolve(threadId: string, path: string): Promise<ThreadRepositoryWorkspace>;
   exists(threadId: string): Promise<boolean>;
@@ -129,7 +135,7 @@ export function createThreadRepositories(
   pult: PultPluginApi,
 ): ThreadRepositories {
   const host = pult.hosts.experimental_client({ contract: gitHostContract });
-  const memo = createAsyncTtlMemo<string, ThreadRepository[]>({
+  const memo = createAsyncTtlMemo<string, ThreadRepositoryListing>({
     ttlMs: () => REPOSITORY_LIST_TTL_MS,
     maxEntries: REPOSITORY_LIST_MAX_ENTRIES,
   });
@@ -193,9 +199,12 @@ export function createThreadRepositories(
     }
   }
 
-  async function load(threadId: string): Promise<ThreadRepository[]> {
+  async function load(threadId: string): Promise<ThreadRepositoryListing> {
     const environment = await threadEnvironment(threadId);
-    if (environment === null) return [];
+    if (environment === null) {
+      return { environmentIsGitRepo: false, repositories: [] };
+    }
+    const environmentIsGitRepo = environment.isGitRepo;
     const [folders, touched] = await Promise.all([
       pult.sdk.threads
         .workspaceFolders({ threadId })
@@ -207,7 +216,7 @@ export function createThreadRepositories(
         .catch((): ThreadRepositoryCandidate[] => []),
     ]);
     const candidates = mergeRepositoryCandidates(folders, touched);
-    if (candidates.length === 0) return [];
+    if (candidates.length === 0) return { environmentIsGitRepo, repositories: [] };
     const grouped = groupRepositoryRoots(
       await resolveRoots(environment.hostId, candidates),
       environment.path,
@@ -232,13 +241,21 @@ export function createThreadRepositories(
         };
       }),
     );
-    return sortThreadRepositories(repositories);
+    return {
+      environmentIsGitRepo,
+      repositories: sortThreadRepositories(repositories),
+    };
+  }
+
+  function listing(threadId: string): Promise<ThreadRepositoryListing> {
+    return memo.run(threadId, () => load(threadId));
   }
 
   return {
-    list: (threadId) => memo.run(threadId, () => load(threadId)),
+    listing,
+    list: async (threadId) => (await listing(threadId)).repositories,
     async resolve(threadId, path) {
-      const repositories = await memo.run(threadId, () => load(threadId));
+      const { repositories } = await listing(threadId);
       const repository = repositories.find((entry) =>
         areHostPathsEqual(entry.path, path),
       );

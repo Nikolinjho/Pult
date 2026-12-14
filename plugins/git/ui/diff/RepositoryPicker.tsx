@@ -15,7 +15,7 @@ import { cn } from "@pult/shared-ui/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@pult/shared-ui/popover";
 import type { ThreadRepository } from "../../contract.js";
 
-function repositoryLabel(repository: ThreadRepository): string {
+export function repositoryLabel(repository: ThreadRepository): string {
   return repository.projectName ?? repository.name;
 }
 
@@ -32,6 +32,16 @@ export function filterRepositories(
   );
 }
 
+export function compactRepositoryParent(path: string): string {
+  const separator = path.includes("\\") && !path.includes("/") ? "\\" : "/";
+  const segments = path.split(separator).filter((segment) => segment !== "");
+  const parent = segments.slice(0, -1);
+  if (parent.length <= 2) {
+    return `${path.startsWith(separator) ? separator : ""}${parent.join(separator)}`;
+  }
+  return `…${separator}${parent.slice(-2).join(separator)}`;
+}
+
 function RepositoryName({ repository }: { repository: ThreadRepository }) {
   return (
     <span className="flex min-w-0 flex-1 items-baseline gap-2">
@@ -39,7 +49,7 @@ function RepositoryName({ repository }: { repository: ThreadRepository }) {
         {repositoryLabel(repository)}
       </span>
       <span className="min-w-0 truncate text-muted-foreground">
-        {repository.path}
+        {compactRepositoryParent(repository.path)}
       </span>
     </span>
   );

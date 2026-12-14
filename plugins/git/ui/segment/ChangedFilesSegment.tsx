@@ -61,7 +61,7 @@ export function useChangedFilesSegmentVisible({
   const { workspaceId: environmentId } = useThreadGitWorkspace(
     threadId,
     environment,
-    { enabled: show && kind === "banner" },
+    { enabled: show && kind === "banner", withoutEnvironment: true },
   );
   const { workspace } = useGitStatus(environmentId);
   return (
@@ -233,6 +233,7 @@ function SegmentPartGate(
   const { workspaceId } = useThreadGitWorkspace(
     props.threadId,
     props.environment,
+    { withoutEnvironment: true },
   );
   return workspaceId === null ? null : (
     <SegmentContent {...props} environmentId={workspaceId} />

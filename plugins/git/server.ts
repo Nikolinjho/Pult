@@ -277,9 +277,7 @@ export default function gitPlugin(pult: PultPluginApi): void {
   pult.rpc.register(
     gitRpcContract,
     {
-      threadRepositories: async ({ threadId }) => ({
-        repositories: await repositories.list(threadId),
-      }),
+      threadRepositories: ({ threadId }) => repositories.listing(threadId),
       commitGuard: (request, context) =>
         commitGuard(request, context.experimental_signal),
       async status({ keys }) {

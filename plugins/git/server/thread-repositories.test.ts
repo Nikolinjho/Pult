@@ -210,7 +210,8 @@ describe("threadRepositories", () => {
     const { fake } = setup();
     const result = (await fake.harness.callRpc("threadRepositories", {
       threadId: "thr_one",
-    })) as { repositories: ThreadRepository[] };
+    })) as { environmentIsGitRepo: boolean; repositories: ThreadRepository[] };
+    expect(result.environmentIsGitRepo).toBe(false);
     expect(result.repositories).toEqual([
       {
         id: threadRepositoryId({ threadId: "thr_one", path: "/work/ledger" }),

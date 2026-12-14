@@ -26,6 +26,7 @@ it("registers the Diff tab, Info rows and sections, the composer segment, and th
     false,
   );
   expect(app.threadInfoRows.map((row) => row.id)).toEqual([
+    "repository",
     "branch",
     "merge-base",
     "git-status",

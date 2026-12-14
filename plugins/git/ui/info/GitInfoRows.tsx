@@ -24,6 +24,7 @@ import {
   type MergeBaseState,
 } from "../merge-base.js";
 import { useGitStatus } from "../queries.js";
+import { repositoryLabel } from "../diff/RepositoryPicker.js";
 import type {
   WorkspaceResolutionFailure,
 } from "pult-environment-provider-host/git-types";
@@ -59,6 +60,33 @@ function CopyableValue({
     >
       {children}
     </CopyableInlineLabelView>
+  );
+}
+
+export function RepositoryInfoRow({
+  threadId,
+  environment,
+}: ExperimentalThreadInfoProps) {
+  const workspace = useThreadGitWorkspace(threadId, environment);
+  if (workspace.kind !== "repository") return null;
+  const { repository } = workspace;
+  return (
+    <DetailRow
+      icon={repository.isWorktree ? "GitBranch" : "FolderOpen"}
+      label="Repository"
+    >
+      <span className="block truncate">
+        <CopyableValue
+          text={repository.path}
+          label="Copy repository path"
+          title={repository.path}
+          successMessage="Repository path copied"
+          errorMessage="Failed to copy repository path"
+        >
+          {repositoryLabel(repository)}
+        </CopyableValue>
+      </span>
+    </DetailRow>
   );
 }
 

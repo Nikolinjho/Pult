@@ -9,6 +9,7 @@ import { GitChangesContextCardRow } from "./ui/context-card/GitChangesContextCar
 import { DiffTab, useDiffTabVisible } from "./ui/diff/DiffTab.js";
 import { gitDiffTabTarget } from "./ui/diff-tab-target.js";
 import {
+  RepositoryInfoRow,
   BranchInfoRow,
   GitStatusInfoRow,
   MergeBaseInfoRow,
@@ -57,6 +58,12 @@ export default definePluginApp((app) => {
     component: DiffTab,
     useVisible: useDiffTabVisible,
     experimental_target: gitDiffTabTarget,
+  });
+  app.slots.experimental_threadInfoRow({
+    id: "repository",
+    group: experimental_THREAD_INFO_ROW_GROUPS.git,
+    order: 5,
+    component: RepositoryInfoRow,
   });
   app.slots.experimental_threadInfoRow({
     id: "branch",
