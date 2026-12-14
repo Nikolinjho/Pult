@@ -11,6 +11,12 @@ import type { GitFileSideQuery, WorkspaceDiffTarget } from "../contract.js";
 import type { GitReads } from "./reads.js";
 import type { GitViewed } from "./viewed.js";
 import type { ThreadRepositories } from "./thread-repositories.js";
+import {
+  matchesMergeRequestRef,
+  type MergeRequestProviders,
+  type ProviderMergeRequest,
+} from "./merge-request-providers.js";
+import type { InternalDoNotUseMergeRequestDiff as MergeRequestDiff } from "@pult/plugin-sdk";
 import { BRANCH_LIST_LIMIT_MAX } from "pult-environment-provider-host/git-types";
 
 const JSON_OPTION = {
@@ -53,7 +59,65 @@ const TARGET_OPTIONS = {
   sha: { type: "string", description: "Commit target SHA" },
 } as const;
 
+const DIFF_TARGET_OPTIONS = {
+  ...TARGET_OPTIONS,
+  target: {
+    type: "enum",
+    values: ["uncommitted", "branch_committed", "all", "commit", "mr"],
+    required: true,
+    description:
+      "Diff target: uncommitted, branch_committed, all, commit, or mr (a merge request of the thread, from its GitLab source; needs --thread)",
+  },
+  mr: {
+    type: "string",
+    description:
+      "With --target mr, the merge request: !iid, group/project!iid, its URL or its key (default: the one of --repo, else the thread's first)",
+  },
+} as const;
+
 const DEFAULT_BRANCH_LIMIT = 50;
+
+export function pickMergeRequest(
+  mergeRequests: readonly ProviderMergeRequest[],
+  options: { mr?: string | undefined; repo?: string | undefined },
+): ProviderMergeRequest | null {
+  if (options.mr !== undefined) {
+    const ref = options.mr;
+    return (
+      mergeRequests.find((entry) => matchesMergeRequestRef(entry, ref)) ?? null
+    );
+  }
+  if (options.repo !== undefined) {
+    const repo = options.repo;
+    return (
+      mergeRequests.find(
+        (entry) =>
+          entry.repositoryPath !== null &&
+          (areHostPathsEqual(entry.repositoryPath, repo) ||
+            isHostPathWithin({
+              rootPath: entry.repositoryPath,
+              candidatePath: repo,
+            })),
+      ) ?? null
+    );
+  }
+  return mergeRequests[0] ?? null;
+}
+
+export function formatMergeRequestDiff(diff: MergeRequestDiff): string {
+  return diff.files
+    .map((file) => {
+      const oldName = file.status === "added" ? "/dev/null" : `a/${file.oldPath}`;
+      const newName = file.status === "deleted" ? "/dev/null" : `b/${file.path}`;
+      const body = file.tooLarge
+        ? "(diff too large to show)\n"
+        : file.patch.endsWith("\n") || file.patch.length === 0
+          ? file.patch
+          : `${file.patch}\n`;
+      return `diff --git a/${file.oldPath} b/${file.path}\n--- ${oldName}\n+++ ${newName}\n${body}`;
+    })
+    .join("");
+}
 
 function print(...values: (string | null | undefined | false)[]) {
   return {
@@ -246,6 +310,7 @@ export function createGitCli(
   gitViewed: GitViewed,
   repositories: ThreadRepositories,
   pult: PultPluginApi,
+  mergeRequestProviders: MergeRequestProviders,
 ) {
   const reads = {
     status: guarded(gitReads.status),
@@ -314,6 +379,59 @@ export function createGitCli(
       fail("Pass an environment id or --thread.");
     }
     return threadWorkspace(options.thread, options.repo);
+  }
+
+  async function mergeRequestDiff(
+    positional: string | undefined,
+    options: {
+      thread?: string | undefined;
+      repo?: string | undefined;
+      mr?: string | undefined;
+      "merge-base-branch"?: string | undefined;
+      sha?: string | undefined;
+      json?: boolean | undefined;
+    },
+  ): Promise<PluginCliResult> {
+    if (positional !== undefined || options.thread === undefined) {
+      fail("--target mr reads a thread's merge request: pass --thread instead of an environment id.");
+    }
+    if (options["merge-base-branch"] !== undefined || options.sha !== undefined) {
+      fail("--target mr cannot be combined with --merge-base-branch or --sha.");
+    }
+    const threadId = options.thread;
+    const mergeRequests = await mergeRequestProviders.threadMergeRequests(threadId);
+    if (mergeRequests.length === 0) {
+      throw new PluginCliError(`Thread ${threadId} has no merge requests.`, {
+        code: "merge_request_not_found",
+        hint: `Run pult mr thread ${threadId} to see how merge requests are found.`,
+      });
+    }
+    const mergeRequest = pickMergeRequest(mergeRequests, options);
+    if (mergeRequest === null) {
+      throw new PluginCliError(
+        options.mr === undefined
+          ? `No merge request of thread ${threadId} is in ${options.repo ?? "that repository"}.`
+          : `Thread ${threadId} has no merge request ${options.mr}.`,
+        {
+          code: "merge_request_not_found",
+          hint: `Its merge requests: ${mergeRequests.map((entry) => entry.reference).join(", ")}.`,
+        },
+      );
+    }
+    const diff = await mergeRequestProviders.diff(
+      mergeRequest.providerId,
+      mergeRequest.key,
+    );
+    if (options.json === true) return json({ mergeRequest, diff });
+    const additions = diff.files.reduce((sum, file) => sum + file.additions, 0);
+    const deletions = diff.files.reduce((sum, file) => sum + file.deletions, 0);
+    const patch = formatMergeRequestDiff(diff);
+    return print(
+      `${mergeRequest.reference} ${mergeRequest.title}`,
+      `${diff.files.length} files changed, ${additions} insertions(+), ${deletions} deletions(-)`,
+      patch.length > 0 && patch,
+      !diff.complete && "(only the first files of this merge request are shown)",
+    );
   }
 
   async function currentRevision(
@@ -458,11 +576,15 @@ export function createGitCli(
         summary: "Show an environment's git diff",
         positionals: ENVIRONMENT_POSITIONAL,
         options: {
-          ...WORKSPACE_OPTIONS, ...TARGET_OPTIONS, json: JSON_OPTION },
+          ...WORKSPACE_OPTIONS, ...DIFF_TARGET_OPTIONS, json: JSON_OPTION },
         run: withCoreErrors(async ({ positionals, options }) => {
+          if (options.target === "mr") {
+            return mergeRequestDiff(positionals["environment-id"], options);
+          }
+          if (options.mr !== undefined) fail("--mr needs --target mr.");
           const result = await reads.diff(
             (await workspaceId(positionals["environment-id"], options)),
-            buildTarget(options),
+            buildTarget({ ...options, target: options.target }),
           );
           if (options.json) return json(result);
           if (result.outcome !== "available") {

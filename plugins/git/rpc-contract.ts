@@ -24,6 +24,7 @@ import {
   gitStatusTag,
   gitThreadRepositoriesTag,
   gitViewedFileSchema,
+  threadRepositoryHeadSchema,
   threadRepositorySchema,
   gitViewedTag,
   workspaceDiffTargetSchema,
@@ -57,6 +58,21 @@ export const gitRpcContract = defineRpcContract({
       })
       .strict(),
     tags: ({ threadId }) => [gitThreadRepositoriesTag(threadId)],
+  },
+  threadRepositoryHeads: {
+    experimental_description:
+      "The current branch and remote URLs (origin first) of each repository threadRepositories lists for a thread. A host that cannot answer reports no branch and no remotes.",
+    input: z.object({ threadId: z.string().min(1) }).strict(),
+    output: z
+      .object({ repositories: z.array(threadRepositoryHeadSchema) })
+      .strict(),
+    tags: ({ threadId }) => [gitThreadRepositoriesTag(threadId)],
+  },
+  mergeRequestDiffProviders: {
+    experimental_description:
+      "Ids of loaded plugins that answer the internal merge request diff contract, so the Diff tab can show a thread's merge requests.",
+    input: z.object({}).strict(),
+    output: z.object({ pluginIds: z.array(z.string().min(1)) }).strict(),
   },
   status: {
     experimental_description:

@@ -710,3 +710,167 @@ describe("Pult git errors", () => {
     });
   });
 });
+
+describe("pult git diff --target mr", () => {
+  const MERGE_REQUESTS = [
+    {
+      key: "src:team/ledger!12",
+      reference: "team/ledger!12",
+      iid: 12,
+      title: "Count totals per day",
+      state: "open",
+      needsAttention: false,
+      pipelineRunning: true,
+      webUrl: "https://git.example.test/team/ledger/-/merge_requests/12",
+      sourceBranch: "feat/totals",
+      targetBranch: "main",
+      repositoryPath: "/work/ledger",
+    },
+    {
+      key: "src:team/storefront!4",
+      reference: "team/storefront!4",
+      iid: 4,
+      title: "Show totals",
+      state: "open",
+      needsAttention: true,
+      pipelineRunning: false,
+      webUrl: "https://git.example.test/team/storefront/-/merge_requests/4",
+      sourceBranch: "feat/totals",
+      targetBranch: "main",
+      repositoryPath: "/work/storefront",
+    },
+  ];
+
+  function setupProviders() {
+    const calls: { pluginId: string; method: string; input: unknown }[] = [];
+    const fake = createFakePluginHost({
+      pluginId: "pult--git",
+      sdk: {
+        plugins: {
+          experimental_discoverRpc: async () => [
+            {
+              pluginId: "mr-provider",
+              displayName: "MR provider",
+              method: "internal_DO_NOT_USE_threadMergeRequests",
+              registrationDescription: null,
+              methodDescription: null,
+              inputSchema: {},
+              outputSchema: {},
+            },
+          ],
+          callRpc: async (args: {
+            pluginId: string;
+            method: string;
+            input?: unknown;
+          }) => {
+            calls.push(args);
+            if (args.method === "internal_DO_NOT_USE_threadMergeRequests")
+              return { mergeRequests: MERGE_REQUESTS };
+            return {
+              headSha: "c0ffee",
+              complete: true,
+              files: [
+                {
+                  path: "src/totals.ts",
+                  oldPath: "src/totals.ts",
+                  status: "modified",
+                  additions: 1,
+                  deletions: 1,
+                  patch: "@@ -1 +1 @@\n-old\n+new",
+                  tooLarge: false,
+                  fingerprint: "fp-1",
+                  viewed: false,
+                  changedSinceViewed: false,
+                },
+              ],
+            };
+          },
+        },
+      },
+    });
+    plugin(fake.pult);
+    return { fake, calls };
+  }
+
+  it("печатает дифф MR из репозитория --repo через провайдера", async () => {
+    const { fake, calls } = setupProviders();
+    const output = await stdout(fake, [
+      "diff",
+      "--thread",
+      "thread-1",
+      "--target",
+      "mr",
+      "--repo",
+      "/work/storefront",
+    ]);
+    expect(output).toBe(
+      [
+        "team/storefront!4 Show totals",
+        "1 files changed, 1 insertions(+), 1 deletions(-)",
+        "diff --git a/src/totals.ts b/src/totals.ts",
+        "--- a/src/totals.ts",
+        "+++ b/src/totals.ts",
+        "@@ -1 +1 @@",
+        "-old",
+        "+new",
+        "",
+        "",
+      ].join("\n"),
+    );
+    expect(calls.at(-1)).toMatchObject({
+      pluginId: "mr-provider",
+      method: "internal_DO_NOT_USE_mergeRequestDiff",
+      input: { key: "src:team/storefront!4" },
+    });
+  });
+
+  it("выбирает MR по --mr и отдаёт JSON", async () => {
+    const { fake } = setupProviders();
+    const output = await stdout(fake, [
+      "diff",
+      "--thread",
+      "thread-1",
+      "--target",
+      "mr",
+      "--mr",
+      "!12",
+      "--json",
+    ]);
+    const parsed = JSON.parse(output) as {
+      mergeRequest: { reference: string; providerId: string };
+      diff: { files: unknown[] };
+    };
+    expect(parsed.mergeRequest.reference).toBe("team/ledger!12");
+    expect(parsed.mergeRequest.providerId).toBe("mr-provider");
+    expect(parsed.diff.files).toHaveLength(1);
+  });
+
+  it("сообщает о неизвестном MR и перечисляет MR треда", async () => {
+    const { fake } = setupProviders();
+    const result = await fake.harness.runCli([
+      "diff",
+      "--thread",
+      "thread-1",
+      "--target",
+      "mr",
+      "--mr",
+      "!99",
+    ]);
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe(
+      "Error: Thread thread-1 has no merge request !99.\nIts merge requests: team/ledger!12, team/storefront!4.\n",
+    );
+  });
+
+  it("требует --thread для --target mr", async () => {
+    const { fake } = setupProviders();
+    const result = await fake.harness.runCli([
+      "diff",
+      "env-1",
+      "--target",
+      "mr",
+    ]);
+    expect(result.exitCode).not.toBe(0);
+    expect(result.stderr).toContain("pass --thread");
+  });
+});

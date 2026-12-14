@@ -1,0 +1,441 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  renderSlot,
+  type PluginRpcTestHandlers,
+} from "@pult/plugin-sdk/testing/app";
+import {
+  internal_DO_NOT_USE_selectThreadDiff as selectThreadDiff,
+  internal_DO_NOT_USE_useThreadDiffSelection as useThreadDiffSelection,
+  type ExperimentalThreadTabProps,
+} from "@pult/plugin-sdk/app";
+import type {
+  InternalDoNotUseMergeRequestDiff as MergeRequestDiff,
+  InternalDoNotUseThreadMergeRequest as ThreadMergeRequest,
+} from "@pult/plugin-sdk";
+import {
+  diffFilesContractCases,
+  type DiffFilesContractFile,
+} from "@pult/shared-ui/git-diff/files-view-contract";
+import { makeWorkspaceStatus } from "../../testing.js";
+import { gitRpcContract } from "../../rpc-contract.js";
+import type { ThreadRepository } from "../../contract.js";
+import { threadRepositoryId } from "../../thread-repository-id.js";
+import {
+  resolveSelectedMergeRequest,
+  selectionForMergeRequest,
+} from "../merge-requests.js";
+import { groupPickerEntries } from "./RepositoryPicker.js";
+import { DiffTab, useDiffTabVisible } from "./DiffTab.js";
+import { MergeRequestDiffFiles } from "./MergeRequestDiffPanel.js";
+
+vi.mock("@tanstack/react-virtual", () => ({
+  useVirtualizer: ({ count }: { count: number }) => ({
+    range: { startIndex: 0, endIndex: count - 1 },
+    getVirtualItems: () =>
+      Array.from({ length: count }, (_, index) => ({
+        index,
+        start: index * 40,
+      })),
+    getTotalSize: () => count * 40,
+    measureElement: () => {},
+    scrollToIndex: () => {},
+  }),
+}));
+
+afterEach(cleanup);
+
+function openSelector(trigger: HTMLElement) {
+  fireEvent.keyDown(trigger, { key: "ArrowDown" });
+}
+
+const THREAD = "thr-reviews";
+
+function repository(path: string, lastTouchedAt: number): ThreadRepository {
+  return {
+    id: threadRepositoryId({ threadId: THREAD, path }),
+    path,
+    name: path.split("/").at(-1) ?? path,
+    projectId: null,
+    projectName: null,
+    hostId: "host-1",
+    environmentId: "env-personal",
+    isWorktree: false,
+    lastTouchedAt,
+  };
+}
+
+function mergeRequest(
+  iid: number,
+  project: string,
+  repositoryPath: string | null,
+  overrides: Partial<ThreadMergeRequest> = {},
+): ThreadMergeRequest {
+  return {
+    key: `src:team/${project}!${iid}`,
+    reference: `team/${project}!${iid}`,
+    iid,
+    title: `Change ${project} ${iid}`,
+    state: "open",
+    needsAttention: false,
+    pipelineRunning: false,
+    webUrl: `https://git.example.test/team/${project}/-/merge_requests/${iid}`,
+    sourceBranch: "feat/totals",
+    targetBranch: "main",
+    repositoryPath,
+    ...overrides,
+  };
+}
+
+const LEDGER = repository("/work/ledger", 20);
+const SITE = repository("/work/site", 10);
+const LEDGER_MR = mergeRequest(12, "ledger", "/work/ledger", {
+  pipelineRunning: true,
+});
+const SITE_MR = mergeRequest(4, "site", "/work/site", { needsAttention: true });
+const OLD_SITE_MR = mergeRequest(2, "site", "/work/site", { state: "merged" });
+
+function diffOf(path: string): MergeRequestDiff {
+  return {
+    headSha: "c0ffee",
+    complete: true,
+    files: [
+      {
+        path,
+        oldPath: path,
+        status: "modified",
+        additions: 1,
+        deletions: 1,
+        patch: "@@ -1 +1 @@\n-old\n+new\n",
+        tooLarge: false,
+        fingerprint: `fp:${path}`,
+        viewed: false,
+        changedSinceViewed: false,
+      },
+    ],
+  };
+}
+
+function handlers(options: {
+  repositories?: ThreadRepository[];
+  mergeRequests?: ThreadMergeRequest[];
+  viewed?: { key: string; paths: string[]; viewed: boolean }[];
+}) {
+  const repositories = options.repositories ?? [LEDGER, SITE];
+  const ids = new Set(repositories.map((entry) => entry.id));
+  return {
+    status: ({ keys }: { keys: string[] }) =>
+      Object.fromEntries(
+        keys.map((key) => [
+          key,
+          ids.has(key)
+            ? { outcome: "available" as const, workspace: makeWorkspaceStatus() }
+            : {
+                outcome: "not_applicable" as const,
+                reason: "non_git_environment" as const,
+                message: "Not a git repository.",
+              },
+        ]),
+      ),
+    threadRepositories: () => ({ environmentIsGitRepo: false, repositories }),
+    files: () => ({
+      outcome: "available",
+      files: [],
+      truncated: false,
+      shortstat: "",
+      mergeBaseRef: null,
+      initialPatches: [],
+    }),
+    viewed: () => ({ files: [] }),
+    branches: () => ({
+      branches: [],
+      branchesTruncated: false,
+      remoteBranches: [],
+      remoteBranchesTruncated: false,
+      selectedBranch: null,
+    }),
+    mergeRequestDiffProviders: () => ({ pluginIds: ["mr-provider"] }),
+    internal_DO_NOT_USE_threadMergeRequests: () => ({
+      mergeRequests: options.mergeRequests ?? [LEDGER_MR, SITE_MR, OLD_SITE_MR],
+    }),
+    internal_DO_NOT_USE_mergeRequestDiff: ({ key }: { key: string }) =>
+      diffOf(key.includes("ledger") ? "src/totals.ts" : "web/page.tsx"),
+    internal_DO_NOT_USE_setMergeRequestDiffViewed: (input: {
+      key: string;
+      paths: string[];
+      viewed: boolean;
+    }) => {
+      options.viewed?.push(input);
+      return { ok: true as const };
+    },
+  };
+}
+
+function renderOptions(rpc: ReturnType<typeof handlers>) {
+  return {
+    rpc: rpc as unknown as PluginRpcTestHandlers<typeof gitRpcContract>,
+    pluginId: "pult--git",
+    sdk: { environments: { get: async () => ({ path: "/home/me" }) } } as never,
+  };
+}
+
+function Selection({ threadId }: { threadId: string }) {
+  const selection = useThreadDiffSelection(threadId);
+  return (
+    <span data-testid="selection">
+      {[selection.repositoryPath, selection.mergeRequestKey, selection.view].join(
+        " | ",
+      )}
+    </span>
+  );
+}
+
+function ComposerChip({
+  threadId,
+  entry,
+}: {
+  threadId: string;
+  entry: ThreadMergeRequest;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        selectThreadDiff(threadId, {
+          repositoryPath: entry.repositoryPath,
+          mergeRequestKey: entry.key,
+          view: "merge_request",
+        })
+      }
+    >
+      chip {entry.reference}
+    </button>
+  );
+}
+
+function Surfaces(props: ExperimentalThreadTabProps) {
+  return (
+    <>
+      <Selection threadId={props.threadId} />
+      <ComposerChip threadId={props.threadId} entry={SITE_MR} />
+      <DiffTab {...props} />
+    </>
+  );
+}
+
+describe("выбор MR в треде", () => {
+  it("репозиторий с одним MR выбирает его, выбранный MR чужого репозитория игнорируется", () => {
+    const all = [LEDGER_MR, SITE_MR, OLD_SITE_MR];
+    expect(resolveSelectedMergeRequest(all, "/work/ledger", null)?.key).toBe(
+      LEDGER_MR.key,
+    );
+    expect(
+      resolveSelectedMergeRequest(all, "/work/ledger", SITE_MR.key)?.key,
+    ).toBe(LEDGER_MR.key);
+    expect(
+      resolveSelectedMergeRequest(all, "/work/site", OLD_SITE_MR.key)?.key,
+    ).toBe(OLD_SITE_MR.key);
+    expect(resolveSelectedMergeRequest(all, "/work/other", null)).toBeNull();
+  });
+
+  it("MR без репозитория остаётся выбранным при любом репозитории", () => {
+    const linked = mergeRequest(30, "docs", null);
+    expect(
+      resolveSelectedMergeRequest([LEDGER_MR, linked], "/work/ledger", linked.key)
+        ?.key,
+    ).toBe(linked.key);
+    expect(
+      selectionForMergeRequest(
+        linked,
+        { repositoryPath: "/work/ledger", mergeRequestKey: null, view: "local" },
+        "merge_request",
+      ),
+    ).toEqual({
+      repositoryPath: "/work/ledger",
+      mergeRequestKey: linked.key,
+      view: "merge_request",
+    });
+  });
+
+  it("в списке выбора MR стоят под своими репозиториями, остальные отдельно", () => {
+    const linked = mergeRequest(30, "docs", null);
+    const groups = groupPickerEntries(
+      [LEDGER, SITE],
+      [LEDGER_MR, SITE_MR, OLD_SITE_MR, linked],
+      "",
+    );
+    expect(
+      groups.map((group) => [
+        group.repository?.path ?? null,
+        group.mergeRequests.map((entry) => entry.iid),
+      ]),
+    ).toEqual([
+      ["/work/ledger", [12]],
+      ["/work/site", [4, 2]],
+      [null, [30]],
+    ]);
+    expect(
+      groupPickerEntries([LEDGER, SITE], [LEDGER_MR, SITE_MR], "!4").map(
+        (group) => group.repository?.path,
+      ),
+    ).toEqual(["/work/site"]);
+  });
+});
+
+describe("режим MR во вкладке Diff", () => {
+  it("показывает дифф выбранного MR из провайдера и пишет Viewed туда же", async () => {
+    const viewed: { key: string; paths: string[]; viewed: boolean }[] = [];
+    const rendered = renderSlot(
+      { component: Surfaces },
+      { threadId: THREAD, environment: { id: "env-personal" } },
+      renderOptions(handlers({ viewed })),
+    );
+    const trigger = await screen.findByRole("button", { name: /All changes/ });
+    await waitFor(() => expect(trigger.hasAttribute("disabled")).toBe(false));
+    openSelector(trigger);
+    fireEvent.click(await screen.findByText(`Merge request: ${LEDGER_MR.title}`));
+    await screen.findByRole("region", { name: "src/totals.ts" });
+    expect(screen.getByTestId("selection").textContent).toBe(
+      ` | ${LEDGER_MR.key} | merge_request`,
+    );
+    fireEvent.click(
+      within(screen.getByRole("region", { name: "src/totals.ts" })).getByRole(
+        "checkbox",
+        { name: "Viewed src/totals.ts" },
+      ),
+    );
+    await waitFor(() =>
+      expect(viewed).toEqual([
+        { key: LEDGER_MR.key, paths: ["src/totals.ts"], viewed: true },
+      ]),
+    );
+    expect(
+      rendered.rpcCalls.some(
+        (call) =>
+          call.method === "internal_DO_NOT_USE_mergeRequestDiff" &&
+          JSON.stringify(call.input) === JSON.stringify({ key: LEDGER_MR.key }),
+      ),
+    ).toBe(true);
+  });
+
+  it("выбор MR на плашке переключает репозиторий и MR во вкладке Diff", async () => {
+    const rendered = renderSlot(
+      { component: Surfaces },
+      { threadId: THREAD, environment: { id: "env-personal" } },
+      renderOptions(handlers({})),
+    );
+    await waitFor(() =>
+      expect(
+        rendered.rpcCalls.find((call) => call.method === "files")?.input,
+      ).toMatchObject({ environmentId: LEDGER.id }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: `chip ${SITE_MR.reference}` }));
+    await screen.findByRole("region", { name: "web/page.tsx" });
+    expect(screen.getByTestId("selection").textContent).toBe(
+      `/work/site | ${SITE_MR.key} | merge_request`,
+    );
+    const picker = screen.getByRole("combobox", {
+      name: "Repository and merge request",
+    });
+    expect(picker.textContent).toContain("site");
+    expect(picker.textContent).toContain("!4");
+  });
+
+  it("выбор MR в списке вкладки Diff выбирает и его репозиторий", async () => {
+    renderSlot(
+      { component: Surfaces },
+      { threadId: THREAD, environment: { id: "env-personal" } },
+      renderOptions(handlers({})),
+    );
+    fireEvent.click(
+      await screen.findByRole("combobox", { name: "Repository and merge request" }),
+    );
+    fireEvent.click(await screen.findByTitle(`${OLD_SITE_MR.reference} ${OLD_SITE_MR.title}`));
+    await waitFor(() =>
+      expect(screen.getByTestId("selection").textContent).toBe(
+        `/work/site | ${OLD_SITE_MR.key} | local`,
+      ),
+    );
+  });
+
+  it("вкладка видна треду без репозиториев, если у него есть MR по ссылке", async () => {
+    function Probe(props: ExperimentalThreadTabProps) {
+      return <output>{String(useDiffTabVisible(props))}</output>;
+    }
+    renderSlot(
+      { component: Probe },
+      { threadId: THREAD, environment: { id: "env-personal" } },
+      renderOptions(
+        handlers({ repositories: [], mergeRequests: [mergeRequest(30, "docs", null)] }),
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe("true"),
+    );
+  });
+
+  it("без MR режим MR не предлагается", async () => {
+    renderSlot(
+      { component: Surfaces },
+      { threadId: THREAD, environment: { id: "env-personal" } },
+      renderOptions(handlers({ mergeRequests: [] })),
+    );
+    openSelector(await screen.findByRole("button", { name: /All changes/ }));
+    expect(screen.queryByText(/Merge request:/)).toBeNull();
+  });
+});
+
+function mergeRequestModeSurface() {
+  const changes: { path: string; viewed: boolean }[] = [];
+  return {
+    viewedChanges: () => changes,
+    render(files: readonly DiffFilesContractFile[]) {
+      const initial: MergeRequestDiff = {
+        headSha: "c0ffee",
+        complete: true,
+        files: files.map((file) => ({
+          path: file.path,
+          oldPath: file.path,
+          status: "modified" as const,
+          additions: 1,
+          deletions: 1,
+          patch: "@@ -1 +1 @@\n-old\n+new\n",
+          tooLarge: false,
+          fingerprint: `fp:${file.path}`,
+          viewed: file.viewed,
+          changedSinceViewed: false,
+        })),
+      };
+      function Files() {
+        const [diff, setDiff] = useState(initial);
+        return (
+          <MergeRequestDiffFiles
+            mergeRequestKey="src:team/ledger!12"
+            diff={diff}
+            presentation={{ view: "unified", overflow: "scroll", showLineNumbers: true }}
+            pending={false}
+            onMark={(paths, viewed) => {
+              for (const path of paths) changes.push({ path, viewed });
+              setDiff((current) => ({
+                ...current,
+                files: current.files.map((file) =>
+                  paths.includes(file.path) ? { ...file, viewed } : file,
+                ),
+              }));
+            }}
+          />
+        );
+      }
+      renderSlot({ component: Files }, {});
+    },
+  };
+}
+
+describe("контракт общего вида диффа: режим MR во вкладке Diff", () => {
+  for (const contractCase of diffFilesContractCases) {
+    it(contractCase.name, () => contractCase.run(mergeRequestModeSurface()));
+  }
+});

@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   renderSlot,
   type PluginRpcTestHandlers,
 } from "@pult/plugin-sdk/testing/app";
-import type { ExperimentalThreadTabProps } from "@pult/plugin-sdk/app";
+import {
+  internal_DO_NOT_USE_useThreadDiffSelection as useThreadDiffSelection,
+  type ExperimentalThreadTabProps,
+} from "@pult/plugin-sdk/app";
 import { makeWorkspaceStatus } from "../../testing.js";
 import { gitRpcContract } from "../../rpc-contract.js";
 import type { ThreadRepository } from "../../contract.js";
@@ -33,7 +36,6 @@ vi.mock("@tanstack/react-virtual", () => ({
 }));
 
 afterEach(cleanup);
-beforeEach(() => window.localStorage.clear());
 
 function repository(
   threadId: string,
@@ -105,6 +107,16 @@ function renderOptions(handlers: Partial<PluginRpcTestHandlers<typeof gitRpcCont
     pluginId: "pult--git",
     sdk: { environments: { get: async () => ({ path: "/home/me" }) } } as never,
   };
+}
+
+function DiffTabWithSelection(props: ExperimentalThreadTabProps) {
+  const selection = useThreadDiffSelection(props.threadId);
+  return (
+    <>
+      <span data-testid="selection">{selection.repositoryPath ?? ""}</span>
+      <DiffTab {...props} />
+    </>
+  );
 }
 
 function VisibilityProbe(props: ExperimentalThreadTabProps) {
@@ -194,7 +206,7 @@ describe("переключатель репозитория во вкладке 
     const ledger = repository(threadId, "/work/ledger");
     const site = repository(threadId, "/work/site", { lastTouchedAt: 5 });
     const rendered = renderSlot(
-      { component: DiffTab },
+      { component: DiffTabWithSelection },
       { threadId, environment: { id: "env-personal" } },
       renderOptions(rpc(threadId, [ledger, site])),
     );
@@ -211,9 +223,7 @@ describe("переключатель репозитория во вкладке 
           ?.input,
       ).toMatchObject({ environmentId: site.id }),
     );
-    expect(
-      window.localStorage.getItem(`pult-git:thread-repository:${threadId}`),
-    ).toBe("/work/site");
+    expect(screen.getByTestId("selection").textContent).toBe("/work/site");
   });
 
   it("показывает единственный репозиторий подписью без выпадающего списка", async () => {

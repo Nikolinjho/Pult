@@ -1,47 +1,15 @@
-import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { experimental_useRpcQuery as useRpcQuery } from "@pult/plugin-sdk/app";
+import { useCallback, useMemo } from "react";
+import {
+  experimental_useRpcQuery as useRpcQuery,
+  internal_DO_NOT_USE_selectThreadDiff as selectThreadDiff,
+  internal_DO_NOT_USE_useThreadDiffSelection as useThreadDiffSelection,
+} from "@pult/plugin-sdk/app";
 import { gitRpcContract } from "../rpc-contract.js";
 import type { ThreadRepository } from "../contract.js";
 import { useGitStatus } from "./queries.js";
 import { rememberRepositoryHosts } from "./file-target.js";
 
-const STORAGE_KEY_PREFIX = "pult-git:thread-repository:";
 const EMPTY_REPOSITORIES: readonly ThreadRepository[] = [];
-
-const listeners = new Set<() => void>();
-const memory = new Map<string, string | null>();
-
-function storageKey(threadId: string): string {
-  return `${STORAGE_KEY_PREFIX}${threadId}`;
-}
-
-export function readPickedRepositoryPath(threadId: string): string | null {
-  if (memory.has(threadId)) return memory.get(threadId) ?? null;
-  let stored: string | null = null;
-  try {
-    stored = window.localStorage.getItem(storageKey(threadId));
-  } catch {
-    stored = null;
-  }
-  memory.set(threadId, stored);
-  return stored;
-}
-
-export function pickRepositoryPath(threadId: string, path: string): void {
-  memory.set(threadId, path);
-  try {
-    window.localStorage.setItem(storageKey(threadId), path);
-  } catch {
-    return;
-  } finally {
-    for (const listener of listeners) listener();
-  }
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
 
 export function selectThreadRepository(
   repositories: readonly ThreadRepository[],
@@ -101,14 +69,16 @@ export function useThreadGitWorkspace(
     environmentNotGit || (askThread && listed.environmentIsGitRepo === false);
   const repositories = isRepositoryMode ? listed.repositories : EMPTY_REPOSITORIES;
   const isLoading = listed.isLoading;
-  const pickedPath = useSyncExternalStore(
-    subscribe,
-    () => readPickedRepositoryPath(threadId),
-    () => null,
-  );
+  const selection = useThreadDiffSelection(threadId);
+  const pickedPath = selection.repositoryPath;
   const pick = useCallback(
-    (path: string) => pickRepositoryPath(threadId, path),
-    [threadId],
+    (path: string) =>
+      selectThreadDiff(threadId, {
+        repositoryPath: path,
+        mergeRequestKey: null,
+        view: selection.view,
+      }),
+    [selection.view, threadId],
   );
   return useMemo((): ThreadGitWorkspace => {
     if (!isRepositoryMode) {

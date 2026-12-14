@@ -17,6 +17,12 @@ import { gitFileTarget } from "../file-target.js";
 import { useThreadGitWorkspace } from "../thread-workspace.js";
 import { RepositoryPicker } from "./RepositoryPicker.js";
 import {
+  useSelectedMergeRequest,
+  useThreadMergeRequests,
+  type SelectedMergeRequest,
+} from "../merge-requests.js";
+import { MergeRequestDiffPanel } from "./MergeRequestDiffPanel.js";
+import {
   DEFAULT_DIFF_FILE_FILTERS,
   diffExtensionCounts,
   filterDiffFiles,
@@ -33,9 +39,10 @@ import {
 } from "./git-diff-view-preferences.js";
 import {
   ALL_GIT_DIFF_SELECTION,
+  MERGE_REQUEST_GIT_DIFF_SELECTION,
   buildGitDiffIdentity,
 } from "./gitDiffPanelHelpers.js";
-import { GitDiffToolbar } from "./GitDiffToolbar.js";
+import { GitDiffToolbar, MergeRequestDiffToolbar } from "./GitDiffToolbar.js";
 import {
   GitDiffLoadingSkeleton,
   GitDiffTabContent,
@@ -57,31 +64,93 @@ export function useDiffTabVisible({
   environment,
 }: ExperimentalThreadTabProps): boolean {
   const workspace = useThreadGitWorkspace(threadId, environment);
-  return workspace.kind === "environment" || workspace.kind === "repository";
+  const hasWorkspace =
+    workspace.kind === "environment" || workspace.kind === "repository";
+  const { mergeRequests } = useThreadMergeRequests(
+    threadId,
+    !hasWorkspace && workspace.kind === "none",
+  );
+  return hasWorkspace || mergeRequests.length > 0;
+}
+
+function MergeRequestOnlyDiffTab({
+  mergeRequests,
+}: {
+  mergeRequests: SelectedMergeRequest;
+}) {
+  const isLive = useTabVisible();
+  const [overflow] = useGitDiffLineOverflowModePreference();
+  const presentation = useMemo<DiffPresentation>(
+    () => ({ view: "unified", overflow, showLineNumbers: true }),
+    [overflow],
+  );
+  const mergeRequest = mergeRequests.mergeRequest;
+  if (mergeRequest === null || mergeRequests.providerId === null) return null;
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div className={DIFF_TOOLBAR_CHROME_CLASS}>
+        <RepositoryPicker
+          repository={null}
+          repositories={[]}
+          mergeRequests={mergeRequests.mergeRequests}
+          mergeRequest={mergeRequest}
+          onPick={() => undefined}
+          onPickMergeRequest={(entry) =>
+            mergeRequests.selectMergeRequest(entry, "merge_request")
+          }
+        />
+      </div>
+      <MergeRequestDiffPanel
+        providerId={mergeRequests.providerId}
+        mergeRequest={mergeRequest}
+        presentation={presentation}
+        isLive={isLive}
+      />
+    </div>
+  );
 }
 
 const diffFiltersByEnvironment = new Map<string, DiffFileFilters>();
 
 export function DiffTab({ threadId, environment }: ExperimentalThreadTabProps) {
   const workspace = useThreadGitWorkspace(threadId, environment);
-  if (workspace.workspaceId === null) return null;
   const repository = workspace.kind === "repository" ? workspace.repository : null;
+  const mergeRequests = useSelectedMergeRequest(
+    threadId,
+    repository?.path ?? null,
+    workspace.workspaceId !== null,
+  );
+  if (workspace.workspaceId === null) {
+    return workspace.kind === "none" ? (
+      <MergeRequestOnlyDiffTab mergeRequests={mergeRequests} />
+    ) : null;
+  }
   const gate = (
     <EnvironmentDiffTabGate
       key={workspace.workspaceId}
       threadId={threadId}
       environmentId={workspace.workspaceId}
       repository={repository}
+      mergeRequests={mergeRequests}
     />
   );
-  if (workspace.kind !== "repository") return gate;
+  const showPicker =
+    workspace.kind === "repository" || mergeRequests.mergeRequests.length > 1;
+  if (!showPicker) return gate;
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className={DIFF_TOOLBAR_CHROME_CLASS}>
         <RepositoryPicker
-          repository={workspace.repository}
-          repositories={workspace.repositories}
-          onPick={workspace.pick}
+          repository={repository}
+          repositories={
+            workspace.kind === "repository" ? workspace.repositories : []
+          }
+          mergeRequests={mergeRequests.mergeRequests}
+          mergeRequest={mergeRequests.mergeRequest}
+          onPick={
+            workspace.kind === "repository" ? workspace.pick : () => undefined
+          }
+          onPickMergeRequest={(entry) => mergeRequests.selectMergeRequest(entry)}
         />
       </div>
       {gate}
@@ -93,10 +162,12 @@ function EnvironmentDiffTabGate({
   threadId,
   environmentId,
   repository,
+  mergeRequests,
 }: {
   threadId: string;
   environmentId: string;
   repository: ThreadRepository | null;
+  mergeRequests: SelectedMergeRequest;
 }) {
   const status = useGitStatus(environmentId);
   const [gitDiffFilters, setGitDiffFilters] = useState(
@@ -116,6 +187,7 @@ function EnvironmentDiffTabGate({
         threadId={threadId}
         environmentId={environmentId}
         repository={repository}
+        mergeRequests={mergeRequests}
         gitDiffFilters={gitDiffFilters}
         onGitDiffFiltersChange={changeGitDiffFilters}
       />
@@ -147,12 +219,14 @@ function EnvironmentDiffTab({
   threadId,
   environmentId,
   repository,
+  mergeRequests,
   gitDiffFilters,
   onGitDiffFiltersChange: setGitDiffFilters,
 }: {
   threadId: string;
   environmentId: string;
   repository: ThreadRepository | null;
+  mergeRequests: SelectedMergeRequest;
   gitDiffFilters: DiffFileFilters;
   onGitDiffFiltersChange: (filters: DiffFileFilters) => void;
 }) {
@@ -219,11 +293,45 @@ function EnvironmentDiffTab({
   });
   const [gitDiffIgnoreWhitespace, setGitDiffIgnoreWhitespace] =
     useGitDiffIgnoreWhitespacePreference();
+  const selectedMergeRequest = mergeRequests.mergeRequest;
+  const showsMergeRequest =
+    mergeRequests.view === "merge_request" &&
+    selectedMergeRequest !== null &&
+    mergeRequests.providerId !== null;
+  const selectionOptions = useMemo(
+    () =>
+      selectedMergeRequest === null
+        ? gitDiffSelectOptions
+        : [
+            ...gitDiffSelectOptions,
+            {
+              value: MERGE_REQUEST_GIT_DIFF_SELECTION,
+              label: `Merge request: ${selectedMergeRequest.title}`,
+              monoPrefix: `!${selectedMergeRequest.iid}`,
+            },
+          ],
+    [gitDiffSelectOptions, selectedMergeRequest],
+  );
+  const selectionValue = showsMergeRequest
+    ? MERGE_REQUEST_GIT_DIFF_SELECTION
+    : gitDiffSelectValue;
+  const setMergeRequestView = mergeRequests.setView;
+  const changeSelection = useCallback(
+    (value: string) => {
+      if (value === MERGE_REQUEST_GIT_DIFF_SELECTION) {
+        setMergeRequestView("merge_request");
+        return;
+      }
+      if (showsMergeRequest) setMergeRequestView("local");
+      onGitDiffSelectionChange(value);
+    },
+    [onGitDiffSelectionChange, setMergeRequestView, showsMergeRequest],
+  );
   const filesQuery = useDiffFiles({
     environmentId,
     target: gitDiffTarget,
     ignoreWhitespace: gitDiffIgnoreWhitespace,
-    enabled: isLive,
+    enabled: isLive && !showsMergeRequest,
   });
   const shownFiles = filesQuery.shown;
   const isPendingPathSettled =
@@ -287,7 +395,7 @@ function EnvironmentDiffTab({
     environmentId,
     target: shownTarget,
     paths: diffPaths,
-    enabled: isLive,
+    enabled: isLive && !showsMergeRequest,
   });
   const extensionCounts = useMemo(
     () => diffExtensionCounts(diffFiles),
@@ -322,10 +430,17 @@ function EnvironmentDiffTab({
   return (
     <div ref={rootRef} className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className={DIFF_TOOLBAR_CHROME_CLASS}>
+        {showsMergeRequest ? (
+          <MergeRequestDiffToolbar
+            selectionValue={selectionValue}
+            selectionOptions={selectionOptions}
+            onSelectionChange={changeSelection}
+          />
+        ) : (
         <GitDiffToolbar
-          selectionValue={gitDiffSelectValue}
-          selectionOptions={gitDiffSelectOptions}
-          onSelectionChange={onGitDiffSelectionChange}
+          selectionValue={selectionValue}
+          selectionOptions={selectionOptions}
+          onSelectionChange={changeSelection}
           isSelectorDisabled={isDiffFilesLoading || gitDiffTarget === undefined}
           stats={gitDiffStats}
           isStatsLoading={isDiffFilesLoading || gitDiffTarget === undefined}
@@ -348,7 +463,17 @@ function EnvironmentDiffTab({
           ignoreWhitespace={gitDiffIgnoreWhitespace}
           onIgnoreWhitespaceChange={setGitDiffIgnoreWhitespace}
         />
+        )}
       </div>
+      {showsMergeRequest && mergeRequests.providerId !== null ? (
+        <MergeRequestDiffPanel
+          providerId={mergeRequests.providerId}
+          mergeRequest={selectedMergeRequest}
+          presentation={gitDiffPresentation}
+          isLive={isLive}
+        />
+      ) : (
+      <>
       <DiffReviewProvider
         threadId={threadId}
         repositoryPath={repository?.path ?? null}
@@ -384,6 +509,8 @@ function EnvironmentDiffTab({
         threadId={threadId}
         environmentId={repository?.environmentId ?? environmentId}
       />
+      </>
+      )}
     </div>
   );
 }

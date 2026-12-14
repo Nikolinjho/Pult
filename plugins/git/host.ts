@@ -13,6 +13,7 @@ import {
 import { WorkspaceReads } from "./host/workspace-reads.js";
 import { gitPriority, withGitPriority } from "./host/git.js";
 import { resolveRepositoryRoots } from "./host/repository-roots.js";
+import { resolveRepositoryHeads } from "./host/repository-heads.js";
 import type {
   WorkspaceResolutionFailure,
 } from "pult-environment-provider-host/git-types";
@@ -220,6 +221,9 @@ export default experimental_defineHostEntry({
           ...(selectedBranch === undefined ? {} : { selectedBranch }),
         }),
       ),
+    repositoryHeads: async ({ paths }) => ({
+      heads: await resolveRepositoryHeads(paths, { priority: "status" }),
+    }),
     repositoryRoots: async ({ paths }) => ({
       roots: await resolveRepositoryRoots(paths, { priority: "status" }),
     }),

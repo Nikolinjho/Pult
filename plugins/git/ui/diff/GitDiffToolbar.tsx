@@ -143,6 +143,29 @@ function GitDiffSelector({
   );
 }
 
+export function MergeRequestDiffToolbar({
+  selectionValue,
+  selectionOptions,
+  onSelectionChange,
+}: {
+  selectionValue: string;
+  selectionOptions: readonly GitDiffSelectionOption[];
+  onSelectionChange: (value: string) => void;
+}) {
+  const rootRef = useRef<HTMLDivElement>(null!);
+  const rootWidth = useMeasuredValue(rootRef, readContentBoxWidth, 0);
+  return (
+    <div ref={rootRef} className="px-4 pb-3 pt-3">
+      <GitDiffSelector
+        value={selectionValue}
+        options={selectionOptions}
+        onChange={onSelectionChange}
+        panelWidthPx={rootWidth}
+      />
+    </div>
+  );
+}
+
 interface GitDiffToolbarProps {
   selectionValue: string;
   selectionOptions: readonly GitDiffSelectionOption[];
