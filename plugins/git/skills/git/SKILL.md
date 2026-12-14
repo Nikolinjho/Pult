@@ -76,6 +76,23 @@ thread on that device).
   commands still run and print the `pult git` command that replaced them. So do
   the deprecated `pult thread show --work-status|--git-diff` flags.
 
+## Changed-files navigator size
+
+The file list in the Diff tab sits above the diff in a narrow pane and beside
+it from 540px. Drag its edge (or focus it and press the arrow keys) to resize
+it; double-click the edge to reset. The size is shared with the MR dashboard's
+Changes view and synced as the UI preference `diffView.fileNavigatorSize`:
+
+```sh
+pult settings ui get diffView.fileNavigatorSize
+pult settings ui set diffView.fileNavigatorSize '{"stackedHeight":360,"sideWidth":null}'
+pult settings ui reset diffView.fileNavigatorSize
+```
+
+`stackedHeight` and `sideWidth` are pixels (48 to 4000) or null for the
+default: 18rem high, or 45% of the view up to 27rem wide. The view keeps the
+navigator between 6rem and 70% of its height, or 10rem and 60% of its width.
+
 ## Review comments from the Diff tab
 
 In the Diff tab a person can comment on lines (hover a line and press `+`, or
