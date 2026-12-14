@@ -154,7 +154,7 @@
       }
     ],
     "server": "./server.ts",
-    "app": "./app.ts"
+    "app": "./app.tsx"
   },
   "keywords": [
     "pult-plugin"
@@ -166,6 +166,9 @@
     "lint": "oxlint --ignore-pattern node_modules --ignore-pattern dist .",
     "prepare:bundled": "pult-plugin-build prepare-bundled",
     "generate:api-index": "node ../../packages/plugin-sdk/scripts/generate-api-index.mjs skills/pult-plugin-authoring/references"
+  },
+  "dependencies": {
+    "@pult/shared-ui": "workspace:*"
   },
   "devDependencies": {
     "@pult/plugin-build": "workspace:*",
@@ -179,6 +182,9 @@
     "better-sqlite3": "12.11.1",
     "cron-parser": "^5.10.3",
     "hono": "4.13.16",
+    "jsdom": "^29.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tsrs": "0.18.0-ts7.1.0-dev.20260929",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vitest": "^4.1.12"
