@@ -55,11 +55,11 @@
       {
         "id": "thread-rows",
         "section": "Code review",
-        "title": "Merge request on thread rows",
-        "description": "A thread's merge request shows on its row, above the composer and in Info.",
-        "where": "Thread row and Info",
+        "title": "Merge requests of a thread",
+        "description": "Every merge request a thread works on, from its branch, its repositories and links in the chat, shows on its row, above the composer and in Info.",
+        "where": "Thread row, composer and Info",
         "cli": "pult mr thread <thread-id>",
-        "since": "2026-12-05"
+        "since": "2026-12-14"
       }
     ],
     "server": "./server.ts",

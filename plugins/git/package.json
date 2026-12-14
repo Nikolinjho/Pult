@@ -51,6 +51,15 @@
         "where": "Diff → file header",
         "cli": "pult git viewed list",
         "since": "2026-12-05"
+      },
+      {
+        "id": "merge-request-diff",
+        "section": "Code review",
+        "title": "Merge request diff",
+        "description": "Read a thread's merge request diff from GitLab right in the Diff tab.",
+        "where": "Thread side panel → Diff → merge request",
+        "cli": "pult git diff --thread <id> --target mr",
+        "since": "2026-12-14"
       }
     ],
     "server": "./server.ts",
