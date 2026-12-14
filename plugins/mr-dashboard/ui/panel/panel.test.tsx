@@ -1374,7 +1374,13 @@ describe("изменения MR и отметки Viewed", () => {
           status: "added",
           changedSinceViewed: true,
         }),
-        changedFile({ path: "assets/big.json", tooLarge: true, patch: "" }),
+        changedFile({
+          path: "assets/big.json",
+          tooLarge: true,
+          patch: "",
+          additions: 0,
+          deletions: 0,
+        }),
       ],
     };
     host.queries.changes = () => changes;
@@ -1392,7 +1398,7 @@ describe("изменения MR и отметки Viewed", () => {
     expect(within(backoff).getByTestId("diff")).toBeTruthy();
     expect(
       within(screen.getByRole("region", { name: "assets/big.json" })).getByText(
-        /Too large to display/,
+        "Too large to display.",
       ),
     ).toBeTruthy();
     fireEvent.click(

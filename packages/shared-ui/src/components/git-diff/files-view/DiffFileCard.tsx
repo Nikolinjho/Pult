@@ -549,7 +549,9 @@ function DiffFileCardBody({
     return (
       <div className={DIFF_FILE_CARD_NOTICE_CLASS}>
         <span>
-          Too large to display ({changedLines.toLocaleString()} changed lines).
+          {changedLines > 0
+            ? `Too large to display (${changedLines.toLocaleString()} changed lines).`
+            : "Too large to display."}
         </span>
         {onOpenFilePreview ? (
           <FilePathLink
