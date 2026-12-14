@@ -179,7 +179,10 @@ describe("каталог фич", () => {
 
   it("помечает explored по сохранённому списку", () => {
     const catalog = buildFeatureCatalog({
-      declarations: [declaration({ id: "acme/a" }), declaration({ id: "acme/b" })],
+      declarations: [
+        declaration({ id: "acme/a" }),
+        declaration({ id: "acme/b" }),
+      ],
       explored: ["acme/b", "acme/gone"],
       lastOpenedAt: null,
       now: NOW,

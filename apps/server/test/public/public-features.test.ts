@@ -96,9 +96,9 @@ describe("каталог фич What's in Pult", () => {
         (await setExplored(harness, { id: "acme/nothing", explored: true }))
           .status,
       ).toBe(404);
-      expect(
-        (await setExplored(harness, { id: "acme/nothing" })).status,
-      ).toBe(400);
+      expect((await setExplored(harness, { id: "acme/nothing" })).status).toBe(
+        400,
+      );
     });
   });
 });

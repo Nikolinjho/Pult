@@ -135,7 +135,10 @@ export interface FeatureCatalogResponse {
   lastOpenedAt: string | null;
 }
 
-export function qualifiedFeatureId(pluginId: string, featureId: string): string {
+export function qualifiedFeatureId(
+  pluginId: string,
+  featureId: string,
+): string {
   return `${pluginId}/${featureId}`;
 }
 
