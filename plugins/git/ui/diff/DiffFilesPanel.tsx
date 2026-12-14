@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { gitFileTarget } from "../file-target.js";
 import type { DiffPresentation } from "@pult/shared-ui/git-diff/renderers";
 import type { RequestDiffFileContents } from "@pult/shared-ui/git-diff/card-body";
 import {
@@ -80,7 +81,7 @@ export function DiffFilesPanel({
     enabled: isLive,
   });
   const openFileTarget = useCallback(
-    (path: string) => ({ kind: "workspace" as const, environmentId, path }),
+    (path: string) => gitFileTarget(environmentId, path),
     [environmentId],
   );
 

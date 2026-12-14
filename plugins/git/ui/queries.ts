@@ -13,6 +13,7 @@ import {
   type GitStatusKeyedQuery,
 } from "../status-state.js";
 import { gitRpcContract } from "../rpc-contract.js";
+import { parseThreadRepositoryId } from "../thread-repository-id.js";
 import {
   GIT_SHOW_CHANGES_SETTING,
   GIT_SHOW_COMMIT_BUTTON_SETTING,
@@ -37,13 +38,24 @@ export function useShowCommitButton(): boolean {
 const workspacePaths = new Map<string, string | null>();
 
 export function useWorkspacePath(environmentId: string): string | null {
+  const repository = parseThreadRepositoryId(environmentId);
+  const environmentPath = useEnvironmentPath(
+    repository === null ? environmentId : null,
+  );
+  return repository?.path ?? environmentPath;
+}
+
+function useEnvironmentPath(environmentId: string | null): string | null {
   const sdk = useSdk();
   const [loaded, setLoaded] = useState(() => ({
     environmentId,
-    path: workspacePaths.get(environmentId) ?? null,
+    path:
+      environmentId === null
+        ? null
+        : (workspacePaths.get(environmentId) ?? null),
   }));
   useEffect(() => {
-    if (workspacePaths.has(environmentId)) return;
+    if (environmentId === null || workspacePaths.has(environmentId)) return;
     let cancelled = false;
     sdk.environments.get({ environmentId }).then(
       (environment) => {
@@ -56,6 +68,7 @@ export function useWorkspacePath(environmentId: string): string | null {
       cancelled = true;
     };
   }, [environmentId, sdk]);
+  if (environmentId === null) return null;
   return loaded.environmentId === environmentId
     ? loaded.path
     : (workspacePaths.get(environmentId) ?? null);

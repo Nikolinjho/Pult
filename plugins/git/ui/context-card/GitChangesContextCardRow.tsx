@@ -1,3 +1,4 @@
+import { useThreadGitWorkspace } from "../thread-workspace.js";
 import {
   experimental_ThreadContextCardRow as ThreadContextCardRow,
   experimental_useAppPanel as useAppPanel,
@@ -12,9 +13,14 @@ import { GIT_DIFF_TAB_ID } from "../../contract.js";
 import { useGitStatus, useShowGitChanges } from "../queries.js";
 
 export function GitChangesContextCardRow({
+  threadId,
   environment,
 }: ExperimentalThreadContextCardProps) {
-  const environmentId = useShowGitChanges() ? (environment?.id ?? null) : null;
+  const { workspaceId: environmentId } = useThreadGitWorkspace(
+    threadId,
+    environment,
+    { enabled: useShowGitChanges() },
+  );
   const { workspace } = useGitStatus(environmentId);
   const panel = useAppPanel();
   if (environmentId === null || !workspace) return null;

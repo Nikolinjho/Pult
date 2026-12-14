@@ -99,6 +99,18 @@ describe("формат сообщения ревью", () => {
     ).toBe("lib/beta.ts:4-7 (old)");
   });
 
+  it("пишет абсолютный путь, если комментарий оставлен в репозитории треда", () => {
+    expect(
+      formatReviewCommentLocation({
+        repository: "/work/ledger/",
+        path: "lib/beta.ts",
+        side: "new",
+        startLine: 3,
+        endLine: 3,
+      }),
+    ).toBe("/work/ledger/lib/beta.ts:3");
+  });
+
   it("удлиняет ограждение, если в строке есть обратные кавычки", () => {
     const comment = seedComment("Why a template?", {
       lines: [{ prefix: " ", text: "const label = ```x```;" }],
@@ -146,6 +158,16 @@ describe("хранилище черновиков ревью", () => {
       JSON.stringify({ version: 1, comments: [{ id: 1 }] }),
     );
     expect(getReviewComments(THREAD)).toEqual([]);
+  });
+
+  it("не путает одинаковые строки в разных репозиториях треда", () => {
+    const first = addReviewComment(THREAD, { ...newComment(), repository: "/work/ledger" });
+    const second = addReviewComment(THREAD, { ...newComment(), repository: "/work/site" });
+    expect(second).not.toBe(first);
+    expect(getReviewComments(THREAD).map((comment) => comment.repository)).toEqual([
+      "/work/ledger",
+      "/work/site",
+    ]);
   });
 
   it("повторный запрос на тот же диапазон открывает существующий комментарий", () => {

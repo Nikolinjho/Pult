@@ -12,17 +12,26 @@ import {
   type DiffReviewComment,
 } from "./review-comments-store.js";
 
-const DiffReviewThreadContext = createContext<string | null>(null);
+const DiffReviewThreadContext = createContext<{
+  threadId: string;
+  repositoryPath: string | null;
+} | null>(null);
 
 export function DiffReviewProvider({
   threadId,
+  repositoryPath = null,
   children,
 }: {
   threadId: string;
+  repositoryPath?: string | null;
   children: ReactNode;
 }) {
+  const value = useMemo(
+    () => ({ threadId, repositoryPath }),
+    [repositoryPath, threadId],
+  );
   return (
-    <DiffReviewThreadContext.Provider value={threadId}>
+    <DiffReviewThreadContext.Provider value={value}>
       <DiffFileLineCommentsProvider useLineComments={useDiffLineComments}>
         {children}
       </DiffFileLineCommentsProvider>
@@ -33,11 +42,18 @@ export function DiffReviewProvider({
 export function useDiffLineComments(
   path: string,
 ): ExperimentalDiffLineComments | undefined {
-  const threadId = useContext(DiffReviewThreadContext);
+  const context = useContext(DiffReviewThreadContext);
+  const threadId = context?.threadId ?? null;
+  const repositoryPath = context?.repositoryPath ?? null;
   const comments = useReviewComments(threadId ?? "");
   const fileComments = useMemo(
-    () => comments.filter((comment) => comment.path === path),
-    [comments, path],
+    () =>
+      comments.filter(
+        (comment) =>
+          comment.path === path &&
+          (comment.repository ?? null) === repositoryPath,
+      ),
+    [comments, path, repositoryPath],
   );
   return useMemo(() => {
     if (threadId === null) return undefined;
@@ -61,6 +77,7 @@ export function useDiffLineComments(
       },
       onRequest: (request: ExperimentalDiffLineCommentRequest) => {
         addReviewComment(threadId, {
+          ...(repositoryPath === null ? {} : { repository: repositoryPath }),
           path,
           side: request.side,
           startLine: request.startLine,
@@ -69,5 +86,5 @@ export function useDiffLineComments(
         });
       },
     };
-  }, [fileComments, path, threadId]);
+  }, [fileComments, path, repositoryPath, threadId]);
 }

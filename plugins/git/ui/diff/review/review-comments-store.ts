@@ -10,6 +10,7 @@ const quotedLineSchema = z.object({
 
 const reviewCommentSchema = z.object({
   id: z.string().min(1),
+  repository: z.string().min(1).optional(),
   path: z.string().min(1),
   side: z.enum(["old", "new"]),
   startLine: z.number().int().positive(),
@@ -133,6 +134,7 @@ export function addReviewComment(
 ): string {
   const existing = getReviewComments(threadId).find(
     (candidate) =>
+      candidate.repository === comment.repository &&
       candidate.path === comment.path &&
       candidate.side === comment.side &&
       candidate.endLine === comment.endLine &&

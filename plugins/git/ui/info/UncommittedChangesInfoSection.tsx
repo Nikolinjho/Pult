@@ -1,3 +1,4 @@
+import { useThreadGitWorkspace } from "../thread-workspace.js";
 import {
   experimental_InfoSection as InfoSection,
   type ExperimentalThreadInfoProps,
@@ -39,9 +40,11 @@ function UncommittedChangesContent({ environmentId }: { environmentId: string })
 }
 
 export function UncommittedChangesInfoSection({
+  threadId,
   environment,
 }: ExperimentalThreadInfoProps) {
-  return environment === null ? null : (
-    <UncommittedChangesContent environmentId={environment.id} />
+  const { workspaceId } = useThreadGitWorkspace(threadId, environment);
+  return workspaceId === null ? null : (
+    <UncommittedChangesContent environmentId={workspaceId} />
   );
 }

@@ -1,3 +1,4 @@
+import { useThreadGitWorkspace } from "../thread-workspace.js";
 import {
   experimental_copyToClipboard,
   experimental_InfoList as InfoList,
@@ -95,9 +96,11 @@ function CommitsSectionContent({ environmentId }: { environmentId: string }) {
 }
 
 export function CommitsInfoSection({
+  threadId,
   environment,
 }: ExperimentalThreadInfoProps) {
-  return environment === null ? null : (
-    <CommitsSectionContent environmentId={environment.id} />
+  const { workspaceId } = useThreadGitWorkspace(threadId, environment);
+  return workspaceId === null ? null : (
+    <CommitsSectionContent environmentId={workspaceId} />
   );
 }

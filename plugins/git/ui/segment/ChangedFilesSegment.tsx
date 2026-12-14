@@ -1,3 +1,4 @@
+import { useThreadGitWorkspace } from "../thread-workspace.js";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import {
   experimental_useThreadContextKind,
@@ -52,12 +53,16 @@ function useFocusHandoff(
 }
 
 export function useChangedFilesSegmentVisible({
+  threadId,
   environment,
 }: ExperimentalThreadContextSegmentInput): boolean {
   const show = useShowGitChanges();
   const kind = experimental_useThreadContextKind();
-  const environmentId =
-    show && kind === "banner" ? (environment?.id ?? null) : null;
+  const { workspaceId: environmentId } = useThreadGitWorkspace(
+    threadId,
+    environment,
+    { enabled: show && kind === "banner" },
+  );
   const { workspace } = useGitStatus(environmentId);
   return (
     environmentId !== null &&
@@ -222,16 +227,22 @@ function SegmentContent({
   );
 }
 
+function SegmentPartGate(
+  props: ExperimentalThreadContextSegmentProps & { part: SegmentPart },
+) {
+  const { workspaceId } = useThreadGitWorkspace(
+    props.threadId,
+    props.environment,
+  );
+  return workspaceId === null ? null : (
+    <SegmentContent {...props} environmentId={workspaceId} />
+  );
+}
+
 export function changedFilesSegmentPart(part: SegmentPart) {
   return function ChangedFilesSegmentPart(
     props: ExperimentalThreadContextSegmentProps,
   ) {
-    return props.environment === null ? null : (
-      <SegmentContent
-        {...props}
-        part={part}
-        environmentId={props.environment.id}
-      />
-    );
+    return <SegmentPartGate {...props} part={part} />;
   };
 }

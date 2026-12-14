@@ -9,10 +9,13 @@ import { Button } from "@pult/shared-ui/button";
 import { EmptyStatePanel } from "@pult/shared-ui/empty-state";
 import { useMeasuredValue } from "@pult/shared-ui/hooks/use-measured-value";
 import type { DiffPresentation } from "@pult/shared-ui/git-diff/renderers";
-import type { DiffFileEntry } from "../../contract.js";
+import type { DiffFileEntry, ThreadRepository } from "../../contract.js";
 import { GIT_DIFF_TAB_REFERENCE } from "../diff-tab-target.js";
 import { useMergeBase } from "../merge-base.js";
 import { useGitStatus, useWorkspacePath } from "../queries.js";
+import { gitFileTarget } from "../file-target.js";
+import { useThreadGitWorkspace } from "../thread-workspace.js";
+import { RepositoryPicker } from "./RepositoryPicker.js";
 import {
   DEFAULT_DIFF_FILE_FILTERS,
   diffExtensionCounts,
@@ -50,31 +53,50 @@ function readBorderBoxWidth(element: HTMLElement): number {
 }
 
 export function useDiffTabVisible({
+  threadId,
   environment,
 }: ExperimentalThreadTabProps): boolean {
-  const status = useGitStatus(environment?.id ?? null);
-  return environment !== null && status.result?.outcome !== "not_applicable";
+  const workspace = useThreadGitWorkspace(threadId, environment);
+  return workspace.kind === "environment" || workspace.kind === "repository";
 }
 
 const diffFiltersByEnvironment = new Map<string, DiffFileFilters>();
 
 export function DiffTab({ threadId, environment }: ExperimentalThreadTabProps) {
-  if (environment === null) return null;
-  return (
+  const workspace = useThreadGitWorkspace(threadId, environment);
+  if (workspace.workspaceId === null) return null;
+  const repository = workspace.kind === "repository" ? workspace.repository : null;
+  const gate = (
     <EnvironmentDiffTabGate
-      key={environment.id}
+      key={workspace.workspaceId}
       threadId={threadId}
-      environmentId={environment.id}
+      environmentId={workspace.workspaceId}
+      repository={repository}
     />
+  );
+  if (workspace.kind !== "repository") return gate;
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div className={DIFF_TOOLBAR_CHROME_CLASS}>
+        <RepositoryPicker
+          repository={workspace.repository}
+          repositories={workspace.repositories}
+          onPick={workspace.pick}
+        />
+      </div>
+      {gate}
+    </div>
   );
 }
 
 function EnvironmentDiffTabGate({
   threadId,
   environmentId,
+  repository,
 }: {
   threadId: string;
   environmentId: string;
+  repository: ThreadRepository | null;
 }) {
   const status = useGitStatus(environmentId);
   const [gitDiffFilters, setGitDiffFilters] = useState(
@@ -93,6 +115,7 @@ function EnvironmentDiffTabGate({
       <EnvironmentDiffTab
         threadId={threadId}
         environmentId={environmentId}
+        repository={repository}
         gitDiffFilters={gitDiffFilters}
         onGitDiffFiltersChange={changeGitDiffFilters}
       />
@@ -123,11 +146,13 @@ function EnvironmentDiffTabGate({
 function EnvironmentDiffTab({
   threadId,
   environmentId,
+  repository,
   gitDiffFilters,
   onGitDiffFiltersChange: setGitDiffFilters,
 }: {
   threadId: string;
   environmentId: string;
+  repository: ThreadRepository | null;
   gitDiffFilters: DiffFileFilters;
   onGitDiffFiltersChange: (filters: DiffFileFilters) => void;
 }) {
@@ -160,7 +185,7 @@ function EnvironmentDiffTab({
   const openFileInEditor = useCallback(
     (path: string) => {
       navigate.experimental_openFileExternally({
-        target: { kind: "workspace", environmentId, path },
+        target: gitFileTarget(environmentId, path),
         location: null,
       });
     },
@@ -169,7 +194,7 @@ function EnvironmentDiffTab({
   const openFilePreview = useCallback(
     (path: string) => {
       navigate.experimental_openFilePreview({
-        target: { kind: "workspace", environmentId, path },
+        target: gitFileTarget(environmentId, path),
         location: null,
       });
     },
@@ -324,7 +349,10 @@ function EnvironmentDiffTab({
           onIgnoreWhitespaceChange={setGitDiffIgnoreWhitespace}
         />
       </div>
-      <DiffReviewProvider threadId={threadId}>
+      <DiffReviewProvider
+        threadId={threadId}
+        repositoryPath={repository?.path ?? null}
+      >
         <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
           <GitDiffTabContent
             environmentId={environmentId}
@@ -352,7 +380,10 @@ function EnvironmentDiffTab({
           />
         </div>
       </DiffReviewProvider>
-      <DiffReviewBar threadId={threadId} environmentId={environmentId} />
+      <DiffReviewBar
+        threadId={threadId}
+        environmentId={repository?.environmentId ?? environmentId}
+      />
     </div>
   );
 }

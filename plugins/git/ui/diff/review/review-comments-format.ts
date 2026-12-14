@@ -2,15 +2,24 @@ import type { DiffReviewComment } from "./review-comments-store.js";
 
 export const REVIEW_MESSAGE_HEADING = "Review comments on the diff";
 
+function commentPath(comment: Pick<DiffReviewComment, "repository" | "path">): string {
+  return comment.repository === undefined
+    ? comment.path
+    : `${comment.repository.replace(/\/+$/u, "")}/${comment.path}`;
+}
+
 export function formatReviewCommentLocation(
-  comment: Pick<DiffReviewComment, "path" | "side" | "startLine" | "endLine">,
+  comment: Pick<
+    DiffReviewComment,
+    "repository" | "path" | "side" | "startLine" | "endLine"
+  >,
 ): string {
   const lines =
     comment.startLine === comment.endLine
       ? `${comment.endLine}`
       : `${comment.startLine}-${comment.endLine}`;
   const side = comment.side === "old" ? " (old)" : "";
-  return `${comment.path}:${lines}${side}`;
+  return `${commentPath(comment)}:${lines}${side}`;
 }
 
 function fenceFor(lines: readonly string[]): string {
@@ -40,7 +49,7 @@ export function formatReviewMessage(
 ): string {
   const ordered = [...comments].sort(
     (first, second) =>
-      first.path.localeCompare(second.path) ||
+      commentPath(first).localeCompare(commentPath(second)) ||
       first.startLine - second.startLine ||
       first.endLine - second.endLine,
   );

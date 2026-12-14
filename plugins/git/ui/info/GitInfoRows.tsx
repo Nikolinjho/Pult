@@ -1,3 +1,4 @@
+import { useThreadGitWorkspace } from "../thread-workspace.js";
 import { useMemo } from "react";
 import {
   experimental_DetailRow as DetailRow,
@@ -61,8 +62,12 @@ function CopyableValue({
   );
 }
 
-export function BranchInfoRow({ environment }: ExperimentalThreadInfoProps) {
-  const { workspace } = useGitStatus(environment?.id ?? null);
+export function BranchInfoRow({
+  threadId,
+  environment,
+}: ExperimentalThreadInfoProps) {
+  const { workspaceId } = useThreadGitWorkspace(threadId, environment);
+  const { workspace } = useGitStatus(workspaceId);
   return workspace === undefined ? null : <BranchRowView workspace={workspace} />;
 }
 
@@ -93,8 +98,11 @@ export function BranchRowView({ workspace }: { workspace: WorkspaceStatus }) {
   );
 }
 
-export function MergeBaseInfoRow({ environment }: ExperimentalThreadInfoProps) {
-  const environmentId = environment?.id ?? null;
+export function MergeBaseInfoRow({
+  threadId,
+  environment,
+}: ExperimentalThreadInfoProps) {
+  const environmentId = useThreadGitWorkspace(threadId, environment).workspaceId;
   const { workspace } = useGitStatus(environmentId);
   const mergeBase = useMergeBase(environmentId, workspace);
   return <MergeBaseRowView workspace={workspace} mergeBase={mergeBase} />;
@@ -177,9 +185,11 @@ export function formatBranchComparison({
 }
 
 export function GitStatusInfoRow(props: ExperimentalThreadInfoProps) {
-  const { workspace, failure, errorMessage } = useGitStatus(
-    props.environment?.id ?? null,
+  const { workspaceId } = useThreadGitWorkspace(
+    props.threadId,
+    props.environment,
   );
+  const { workspace, failure, errorMessage } = useGitStatus(workspaceId);
   return (
     <GitStatusRowView
       workspace={workspace}

@@ -1,3 +1,4 @@
+import { gitFileTarget } from "./file-target.js";
 import {
   experimental_InfoList as InfoList,
   experimental_useAppPanel as useAppPanel,
@@ -107,7 +108,7 @@ export function useChangedFileActions(
   const onOpenChangedFile = useCallback(
     (path: string) => {
       navigate.experimental_openFilePreview({
-        target: { kind: "workspace", environmentId, path },
+        target: gitFileTarget(environmentId, path),
         location: null,
       });
     },
@@ -121,12 +122,7 @@ export function useChangedFileActions(
         return;
       }
       navigate.experimental_openFilePreview({
-        target: {
-          kind: "workspace",
-          environmentId,
-          path: selection.file.path,
-          ...(open.ref === undefined ? {} : { experimental_ref: open.ref }),
-        },
+        target: gitFileTarget(environmentId, selection.file.path, open.ref),
         location: null,
       });
     },
