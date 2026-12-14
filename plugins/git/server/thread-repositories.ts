@@ -1,0 +1,271 @@
+import {
+  experimental_PultHttpError,
+  experimental_PluginRpcRefusal,
+  type PultPluginApi,
+} from "@pult/plugin-sdk";
+import {
+  areHostPathsEqual,
+  getHostPathBasename,
+  getHostPathComparisonKey,
+} from "@pult/domain";
+import { createAsyncTtlMemo } from "@pult/async-cache";
+import {
+  GIT_REPOSITORY_ROOTS_MAX_PATHS,
+  gitHostContract,
+  type GitRepositoryRoot,
+  type ThreadRepository,
+} from "../contract.js";
+import { threadRepositoryId } from "../thread-repository-id.js";
+
+const REPOSITORY_LIST_TTL_MS = 5_000;
+const REPOSITORY_LIST_MAX_ENTRIES = 256;
+const HOST_CALL_TIMEOUT_MS = 15_000;
+const REPOSITORY_WORKTREE_PATH_LIMIT = 50;
+
+export interface ThreadRepositoryCandidate {
+  path: string;
+  lastTouchedAt: number | null;
+}
+
+export interface ResolvedRootCandidate {
+  candidate: ThreadRepositoryCandidate;
+  root: GitRepositoryRoot | null;
+}
+
+export interface GroupedThreadRepository {
+  path: string;
+  isWorktree: boolean;
+  worktreePaths: string[];
+  lastTouchedAt: number | null;
+}
+
+function pathKey(path: string): string {
+  return getHostPathComparisonKey(path) ?? path;
+}
+
+export function mergeRepositoryCandidates(
+  folders: readonly string[],
+  touched: readonly ThreadRepositoryCandidate[],
+): ThreadRepositoryCandidate[] {
+  const merged = new Map<string, ThreadRepositoryCandidate>();
+  for (const candidate of touched) {
+    const key = pathKey(candidate.path);
+    const known = merged.get(key);
+    if (
+      known === undefined ||
+      (known.lastTouchedAt ?? -1) < (candidate.lastTouchedAt ?? -1)
+    ) {
+      merged.set(key, candidate);
+    }
+  }
+  for (const path of folders) {
+    const key = pathKey(path);
+    if (!merged.has(key)) merged.set(key, { path, lastTouchedAt: null });
+  }
+  return [...merged.values()];
+}
+
+export function groupRepositoryRoots(
+  resolved: readonly ResolvedRootCandidate[],
+  environmentPath: string | null,
+): GroupedThreadRepository[] {
+  const repositories = new Map<string, GroupedThreadRepository>();
+  for (const { candidate, root } of resolved) {
+    if (root === null) continue;
+    if (
+      environmentPath !== null &&
+      areHostPathsEqual(environmentPath, root.toplevel)
+    ) {
+      continue;
+    }
+    const key = pathKey(root.toplevel);
+    const known = repositories.get(key);
+    if (known === undefined) {
+      repositories.set(key, {
+        path: root.toplevel,
+        isWorktree: root.isLinkedWorktree,
+        worktreePaths: root.worktreePaths,
+        lastTouchedAt: candidate.lastTouchedAt,
+      });
+      continue;
+    }
+    if ((known.lastTouchedAt ?? -1) < (candidate.lastTouchedAt ?? -1)) {
+      known.lastTouchedAt = candidate.lastTouchedAt;
+    }
+  }
+  return [...repositories.values()];
+}
+
+export function sortThreadRepositories<
+  T extends { name: string; path: string; lastTouchedAt: number | null },
+>(repositories: readonly T[]): T[] {
+  return [...repositories].sort(
+    (left, right) =>
+      (right.lastTouchedAt ?? -1) - (left.lastTouchedAt ?? -1) ||
+      left.name.localeCompare(right.name) ||
+      left.path.localeCompare(right.path),
+  );
+}
+
+function isNotFound(error: unknown): boolean {
+  return error instanceof experimental_PultHttpError && error.status === 404;
+}
+
+export interface ThreadRepositoryWorkspace {
+  threadId: string;
+  environmentId: string;
+  hostId: string;
+  path: string;
+}
+
+export interface ThreadRepositories {
+  list(threadId: string): Promise<ThreadRepository[]>;
+  resolve(threadId: string, path: string): Promise<ThreadRepositoryWorkspace>;
+  exists(threadId: string): Promise<boolean>;
+  forget(threadId: string): void;
+}
+
+export function createThreadRepositories(
+  pult: PultPluginApi,
+): ThreadRepositories {
+  const host = pult.hosts.experimental_client({ contract: gitHostContract });
+  const memo = createAsyncTtlMemo<string, ThreadRepository[]>({
+    ttlMs: () => REPOSITORY_LIST_TTL_MS,
+    maxEntries: REPOSITORY_LIST_MAX_ENTRIES,
+  });
+
+  async function threadEnvironment(threadId: string) {
+    let thread;
+    try {
+      thread = await pult.sdk.threads.get({ threadId });
+    } catch (error) {
+      if (isNotFound(error)) {
+        throw new experimental_PluginRpcRefusal({
+          code: "not_found",
+          message: `Thread not found: ${threadId}`,
+        });
+      }
+      throw error;
+    }
+    if (thread.environmentId === null) return null;
+    const environment = await pult.sdk.environments.get({
+      environmentId: thread.environmentId,
+    });
+    return environment;
+  }
+
+  async function resolveRoots(
+    hostId: string,
+    candidates: readonly ThreadRepositoryCandidate[],
+  ): Promise<ResolvedRootCandidate[]> {
+    const resolved: ResolvedRootCandidate[] = [];
+    for (
+      let start = 0;
+      start < candidates.length;
+      start += GIT_REPOSITORY_ROOTS_MAX_PATHS
+    ) {
+      const batch = candidates.slice(start, start + GIT_REPOSITORY_ROOTS_MAX_PATHS);
+      const result = await host.call(
+        "repositoryRoots",
+        { paths: batch.map((candidate) => candidate.path) },
+        { hostId, timeoutMs: HOST_CALL_TIMEOUT_MS },
+      );
+      batch.forEach((candidate, index) => {
+        resolved.push({ candidate, root: result.roots[index]?.root ?? null });
+      });
+    }
+    return resolved;
+  }
+
+  async function projectFor(
+    hostId: string,
+    worktreePaths: readonly string[],
+  ): Promise<{ id: string; name: string } | null> {
+    if (worktreePaths.length === 0) return null;
+    try {
+      const { project } = await pult.sdk.projects.git.resolveRepository({
+        hostId,
+        worktreePaths: worktreePaths.slice(0, REPOSITORY_WORKTREE_PATH_LIMIT),
+      });
+      return project;
+    } catch {
+      return null;
+    }
+  }
+
+  async function load(threadId: string): Promise<ThreadRepository[]> {
+    const environment = await threadEnvironment(threadId);
+    if (environment === null) return [];
+    const [folders, touched] = await Promise.all([
+      pult.sdk.threads
+        .workspaceFolders({ threadId })
+        .then((entries) => entries.map((entry) => entry.path))
+        .catch((): string[] => []),
+      pult.sdk.threads
+        .touchedPaths({ threadId })
+        .then((response) => response.paths)
+        .catch((): ThreadRepositoryCandidate[] => []),
+    ]);
+    const candidates = mergeRepositoryCandidates(folders, touched);
+    if (candidates.length === 0) return [];
+    const grouped = groupRepositoryRoots(
+      await resolveRoots(environment.hostId, candidates),
+      environment.path,
+    );
+    const repositories = await Promise.all(
+      grouped.map(async (repository): Promise<ThreadRepository> => {
+        const project = await projectFor(
+          environment.hostId,
+          repository.worktreePaths,
+        );
+        return {
+          id: threadRepositoryId({ threadId, path: repository.path }),
+          path: repository.path,
+          name:
+            getHostPathBasename(repository.path) ?? repository.path,
+          projectId: project?.id ?? null,
+          projectName: project?.name ?? null,
+          hostId: environment.hostId,
+          environmentId: environment.id,
+          isWorktree: repository.isWorktree,
+          lastTouchedAt: repository.lastTouchedAt,
+        };
+      }),
+    );
+    return sortThreadRepositories(repositories);
+  }
+
+  return {
+    list: (threadId) => memo.run(threadId, () => load(threadId)),
+    async resolve(threadId, path) {
+      const repositories = await memo.run(threadId, () => load(threadId));
+      const repository = repositories.find((entry) =>
+        areHostPathsEqual(entry.path, path),
+      );
+      if (repository === undefined) {
+        throw new experimental_PluginRpcRefusal({
+          code: "not_found",
+          message: `Repository is not part of thread ${threadId}: ${path}`,
+        });
+      }
+      return {
+        threadId,
+        environmentId: repository.environmentId,
+        hostId: repository.hostId,
+        path: repository.path,
+      };
+    },
+    async exists(threadId) {
+      try {
+        await pult.sdk.threads.get({ threadId });
+        return true;
+      } catch (error) {
+        if (isNotFound(error)) return false;
+        throw error;
+      }
+    },
+    forget(threadId) {
+      memo.invalidateWhere((key) => key === threadId);
+    },
+  };
+}

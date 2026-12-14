@@ -22,7 +22,9 @@ import {
   gitStatusResultSchema,
   gitStatusRowSchema,
   gitStatusTag,
+  gitThreadRepositoriesTag,
   gitViewedFileSchema,
+  threadRepositorySchema,
   gitViewedTag,
   workspaceDiffTargetSchema,
 } from "./contract.js";
@@ -44,6 +46,15 @@ const environmentInputSchema = z
   .strict();
 
 export const gitRpcContract = defineRpcContract({
+  threadRepositories: {
+    experimental_description:
+      "Git repositories a thread works in outside its environment, most recently touched first: project checkouts and worktrees the thread mentions, and repositories its tool calls ran git in or changed and read files in. Each id works as environmentId in every other method.",
+    input: z.object({ threadId: z.string().min(1) }).strict(),
+    output: z
+      .object({ repositories: z.array(threadRepositorySchema) })
+      .strict(),
+    tags: ({ threadId }) => [gitThreadRepositoriesTag(threadId)],
+  },
   status: {
     experimental_description:
       "Git status of each environment's workspace, keyed by environment id. Branch comparison uses the environment's merge base.",

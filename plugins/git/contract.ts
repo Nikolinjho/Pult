@@ -377,6 +377,25 @@ const hostReadFreshnessSchema = z
 
 export type GitReadFreshness = z.infer<typeof hostReadFreshnessSchema>;
 
+export const threadRepositorySchema = z
+  .object({
+    id: z.string().min(1),
+    path: z.string().min(1),
+    name: z.string().min(1),
+    projectId: z.string().min(1).nullable(),
+    projectName: z.string().nullable(),
+    hostId: z.string().min(1),
+    environmentId: z.string().min(1),
+    isWorktree: z.boolean(),
+    lastTouchedAt: z.number().int().nonnegative().nullable(),
+  })
+  .strict();
+export type ThreadRepository = z.infer<typeof threadRepositorySchema>;
+
+export function gitThreadRepositoriesTag(threadId: string): string {
+  return `thread-repositories:${threadId}`;
+}
+
 export const GIT_REPOSITORY_ROOTS_MAX_PATHS = 200;
 
 export const gitRepositoryRootSchema = z

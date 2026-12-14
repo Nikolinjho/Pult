@@ -1,5 +1,4 @@
 import {
-  experimental_PultHttpError,
   experimental_PluginRpcRefusal,
   type PultPluginApi,
 } from "@pult/plugin-sdk";
@@ -10,7 +9,7 @@ import {
   type GitViewedFile,
   type WorkspaceDiffTarget,
 } from "../contract.js";
-import { requireGitEnvironment } from "./reads.js";
+import type { GitWorkspaces } from "./workspaces.js";
 
 export interface GitViewed {
   list(
@@ -68,6 +67,7 @@ function targetKey(target: WorkspaceDiffTarget): string {
 
 export function createGitViewed(
   pult: PultPluginApi,
+  workspaces: GitWorkspaces,
   changed: (environmentId: string) => void,
 ): GitViewed {
   const db = pult.storage.database();
@@ -97,18 +97,6 @@ export function createGitViewed(
     await pult.storage.kv.delete(VIEWED_MARKS_FROM_CORE_KEY);
   }
 
-  async function environmentExists(environmentId: string): Promise<boolean> {
-    try {
-      await pult.sdk.environments.get({ environmentId });
-      return true;
-    } catch (error) {
-      if (error instanceof experimental_PultHttpError && error.status === 404) {
-        return false;
-      }
-      throw error;
-    }
-  }
-
   async function forgetDeletedEnvironments(): Promise<void> {
     const marked = z
       .array(z.string())
@@ -122,7 +110,7 @@ export function createGitViewed(
       "DELETE FROM viewed_files WHERE environment_id = ?",
     );
     for (const id of marked) {
-      if (!(await environmentExists(id))) remove.run(id);
+      if (!(await workspaces.exists(id))) remove.run(id);
     }
   }
 
@@ -142,7 +130,7 @@ export function createGitViewed(
     target: WorkspaceDiffTarget,
   ): Promise<string> {
     await ready;
-    await requireGitEnvironment(pult, environmentId);
+    await workspaces.requireKnown(environmentId);
     return targetKey(target);
   }
 

@@ -9,6 +9,7 @@ import {
   gitFilesTag,
   gitRefsTag,
   gitStatusTag,
+  gitThreadRepositoriesTag,
   gitViewedTag,
   parseGitPatchKey,
   type GitPatchKey,
@@ -26,6 +27,9 @@ import { createGitReads } from "./server/reads.js";
 import { createReadGenerations } from "./server/generations.js";
 import { createGitViewed } from "./server/viewed.js";
 import { createCommitGuard } from "./server/commit-guard.js";
+import { createThreadRepositories } from "./server/thread-repositories.js";
+import { createGitWorkspaces } from "./server/workspaces.js";
+import { parseThreadRepositoryId } from "./thread-repository-id.js";
 
 const DEFAULT_BRANCH_LIMIT = 50;
 const THREAD_ENVIRONMENT_CACHE_LIMIT = 1024;
@@ -53,17 +57,39 @@ export default function gitPlugin(pult: PultPluginApi): void {
   const generations = createReadGenerations((environmentId) =>
     watchedEnvironments.has(environmentId),
   );
-  const reads = createGitReads(pult, generations.freshness);
+  const repositories = createThreadRepositories(pult);
+  const workspaces = createGitWorkspaces(pult, repositories);
+  const reads = createGitReads(pult, workspaces, generations.freshness);
   const invalidator = createCoalescedInvalidator((tags) =>
     pult.rpc.experimental_invalidate(tags),
   );
-  const viewed = createGitViewed(pult, (environmentId) => {
+  const viewed = createGitViewed(pult, workspaces, (environmentId) => {
     if (watchedEnvironments.has(environmentId))
       invalidator.invalidate(environmentId, [gitViewedTag(environmentId)]);
   });
 
   let stopEnvironmentEvents: (() => void) | null = null;
   const threadEnvironments = new Map<string, string | null>();
+  const watchedThreads = new Map<string, number>();
+
+  function watchedRepositoryWorkspaces(threadId: string): string[] {
+    return [...watchedEnvironments.keys()].filter(
+      (workspaceId) =>
+        parseThreadRepositoryId(workspaceId)?.threadId === threadId,
+    );
+  }
+
+  function threadRepositoriesChanged(threadId: string, turnEnded: boolean): void {
+    if (turnEnded) {
+      repositories.forget(threadId);
+      if (watchedThreads.has(threadId)) {
+        pult.rpc.experimental_invalidate([gitThreadRepositoriesTag(threadId)]);
+      }
+    }
+    for (const workspaceId of watchedRepositoryWorkspaces(threadId)) {
+      environmentChanged(workspaceId, ["work-status-changed"]);
+    }
+  }
 
   function environmentChanged(
     environmentId: string,
@@ -142,13 +168,15 @@ export default function gitPlugin(pult: PultPluginApi): void {
           event.changes.includes("thread-deleted")
         ) {
           threadEnvironments.delete(threadId);
+          repositories.forget(threadId);
         }
         const status = event.metadata?.statusChange?.status;
-        if (
+        const ended =
           event.changes.includes("status-changed") &&
-          (status === "idle" || status === "error")
-        ) {
-          threadTurnEnded(threadId);
+          (status === "idle" || status === "error");
+        if (ended) threadTurnEnded(threadId);
+        if (ended || event.changes.includes("events-appended")) {
+          threadRepositoriesChanged(threadId, ended);
         }
       },
     });
@@ -190,6 +218,23 @@ export default function gitPlugin(pult: PultPluginApi): void {
     };
   }
 
+  function watchThread(threadId: string, signal: AbortSignal): void {
+    watchedThreads.set(threadId, (watchedThreads.get(threadId) ?? 0) + 1);
+    stopEnvironmentEvents ??= subscribeToChanges();
+    signal.addEventListener(
+      "abort",
+      () => {
+        const count = (watchedThreads.get(threadId) ?? 1) - 1;
+        if (count > 0) watchedThreads.set(threadId, count);
+        else watchedThreads.delete(threadId);
+        if (watchedThreads.size > 0 || watchedEnvironments.size > 0) return;
+        stopEnvironmentEvents?.();
+        stopEnvironmentEvents = null;
+      },
+      { once: true },
+    );
+  }
+
   function watchEnvironment(environmentId: string, signal: AbortSignal): void {
     watchedEnvironments.set(
       environmentId,
@@ -209,7 +254,7 @@ export default function gitPlugin(pult: PultPluginApi): void {
         generations.forget(environmentId);
         reads.clearCaches(environmentId);
         servedStatus.delete(environmentId);
-        if (watchedEnvironments.size > 0) return;
+        if (watchedEnvironments.size > 0 || watchedThreads.size > 0) return;
         stopEnvironmentEvents?.();
         stopEnvironmentEvents = null;
       },
@@ -232,6 +277,9 @@ export default function gitPlugin(pult: PultPluginApi): void {
   pult.rpc.register(
     gitRpcContract,
     {
+      threadRepositories: async ({ threadId }) => ({
+        repositories: await repositories.list(threadId),
+      }),
       commitGuard: (request, context) =>
         commitGuard(request, context.experimental_signal),
       async status({ keys }) {
@@ -323,6 +371,20 @@ export default function gitPlugin(pult: PultPluginApi): void {
       clearViewed: ({ environmentId, target, path }) =>
         viewed.clear(environmentId, target, path),
       async setMergeBase({ environmentId, mergeBaseBranch }) {
+        if (parseThreadRepositoryId(environmentId) !== null) {
+          await workspaces.requireKnown(environmentId);
+          const implicit = await workspaceDefaultBranch(environmentId);
+          const persisted =
+            mergeBaseBranch === null || mergeBaseBranch === implicit
+              ? null
+              : mergeBaseBranch;
+          if (persisted !== (await workspaces.mergeBaseBranch(environmentId))) {
+            await workspaces.setMergeBaseBranch(environmentId, persisted);
+            reads.clearCaches(environmentId);
+            pult.rpc.experimental_invalidate([gitStatusTag(environmentId)]);
+          }
+          return { ok: true as const };
+        }
         const environment = await pult.sdk.environments.get({ environmentId });
         if (environment.status !== "ready" || environment.path === null) {
           return { ok: false as const, environmentStatus: environment.status };
@@ -393,11 +455,25 @@ export default function gitPlugin(pult: PultPluginApi): void {
     });
   }
 
-  pult.cli.register(createGitCli(reads, viewed));
+  pult.rpc.experimental_whileWatched("threadRepositories", (read, signal) => {
+    if ("key" in read) return;
+    const input = read.input;
+    if (
+      typeof input === "object" &&
+      input !== null &&
+      !Array.isArray(input) &&
+      typeof input.threadId === "string"
+    ) {
+      watchThread(input.threadId, signal);
+    }
+  });
+
+  pult.cli.register(createGitCli(reads, viewed, repositories, pult));
   pult.onDispose(() => {
     stopEnvironmentEvents?.();
     stopEnvironmentEvents = null;
     watchedEnvironments.clear();
+    watchedThreads.clear();
     servedStatus.clear();
     invalidator.dispose();
   });

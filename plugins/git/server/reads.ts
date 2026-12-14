@@ -1,6 +1,5 @@
 import {
   experimental_PultHttpError,
-  experimental_PluginRpcRefusal,
   type PultPluginApi,
 } from "@pult/plugin-sdk";
 import {
@@ -16,26 +15,13 @@ import {
   type GitStatusResult,
   type WorkspaceDiffTarget,
 } from "../contract.js";
-import {
-  joinHostPath,
-  resolveEnvironmentMergeBaseBranch,
-  type GitBranchOptions,
-} from "@pult/domain";
+import { joinHostPath, type GitBranchOptions } from "@pult/domain";
 import { createAsyncTtlMemo } from "@pult/async-cache";
+import type { GitWorkspace, GitWorkspaces } from "./workspaces.js";
 
 const READ_CACHE_TTL_MS = 3_000;
 const READ_CACHE_MAX_ENTRIES = 1_024;
 const HOST_CALL_TIMEOUT_MS = 30_000;
-
-type Environment = Awaited<
-  ReturnType<PultPluginApi["sdk"]["environments"]["get"]>
->;
-
-interface ReadyGitEnvironment {
-  environment: Environment;
-  hostId: string;
-  path: string;
-}
 
 const NOT_APPLICABLE_MESSAGES = {
   status: "Workspace status is not available for non-git environments",
@@ -48,30 +34,6 @@ function notApplicable(kind: keyof typeof NOT_APPLICABLE_MESSAGES) {
     reason: "non_git_environment" as const,
     message: NOT_APPLICABLE_MESSAGES[kind],
   };
-}
-
-function workspaceUnavailableMessage(environment: Environment): string {
-  switch (environment.status) {
-    case "creating":
-    case "provisioning":
-      return "Workspace is still starting.";
-    case "error":
-      return "Workspace setup failed.";
-    case "destroyed":
-      return "Workspace no longer exists.";
-    case "ready":
-      return "Workspace is unavailable.";
-  }
-}
-
-function requireWorkspacePath(environment: Environment): string {
-  if (environment.status !== "ready" || environment.path === null) {
-    throw new experimental_PluginRpcRefusal({
-      code: "conflict",
-      message: workspaceUnavailableMessage(environment),
-    });
-  }
-  return environment.path;
 }
 
 const FILE_READ_FAILURE_CODES = ["ENOENT", "invalid_path", "file_too_large"] as const;
@@ -92,23 +54,6 @@ function fileReadFailure(error: unknown): {
       ? body.message
       : error.message;
   return { code, message };
-}
-
-export async function requireGitEnvironment(
-  pult: PultPluginApi,
-  environmentId: string,
-): Promise<Environment> {
-  try {
-    return await pult.sdk.environments.get({ environmentId });
-  } catch (error) {
-    if (error instanceof experimental_PultHttpError && error.status === 404) {
-      throw new experimental_PluginRpcRefusal({
-        code: "not_found",
-        message: `Environment not found: ${environmentId}`,
-      });
-    }
-    throw error;
-  }
 }
 
 const KEY_SEPARATOR = "\u0000";
@@ -219,6 +164,7 @@ function resolveFileSideRef(query: GitFileSideQuery): string | null {
 
 export function createGitReads(
   pult: PultPluginApi,
+  workspaces: GitWorkspaces,
   freshness: (environmentId: string, shared: boolean) => GitReadFreshness,
 ): GitReads {
   const host = createHostClient(pult);
@@ -227,11 +173,9 @@ export function createGitReads(
 
   async function requireReady(
     environmentId: string,
-  ): Promise<ReadyGitEnvironment | null> {
-    const environment = await requireGitEnvironment(pult, environmentId);
-    const path = requireWorkspacePath(environment);
-    if (!environment.isGitRepo) return null;
-    return { environment, hostId: environment.hostId, path };
+  ): Promise<GitWorkspace | null> {
+    const workspace = await workspaces.resolve(environmentId);
+    return workspace.isGitRepo ? workspace : null;
   }
 
   return {
@@ -240,7 +184,7 @@ export function createGitReads(
       if (ready === null) return notApplicable("status");
       const mergeBaseBranch =
         mergeBase.kind === "environment"
-          ? resolveEnvironmentMergeBaseBranch(ready.environment)
+          ? ready.defaultMergeBaseBranch
           : mergeBase.branch;
       return statusCache.read(
         { environmentId, hostId: ready.hostId },
@@ -331,8 +275,8 @@ export function createGitReads(
       return { outcome: "available", patches };
     },
     async fileSide(environmentId, query) {
-      const environment = await requireGitEnvironment(pult, environmentId);
-      const rootPath = requireWorkspacePath(environment);
+      const workspace = await workspaces.resolve(environmentId);
+      const rootPath = workspace.path;
       const relativePath = query.path.replace(/^\/+/u, "");
       const path =
         relativePath.length === 0 || relativePath.split("/").includes("..")
@@ -348,7 +292,7 @@ export function createGitReads(
       const ref = resolveFileSideRef(query);
       try {
         const file = await pult.sdk.files.read({
-          hostId: environment.hostId,
+          hostId: workspace.hostId,
           path,
           rootPath,
           ...(ref === null ? {} : { ref }),
@@ -370,25 +314,24 @@ export function createGitReads(
       }
     },
     async branches({ environmentId, query, limit, selectedBranch }) {
-      const environment = await requireGitEnvironment(pult, environmentId);
-      const path = requireWorkspacePath(environment);
+      const workspace = await workspaces.resolve(environmentId);
       return host.call(
         "branches",
         {
-          path,
+          path: workspace.path,
           limit,
           ...(query === undefined ? {} : { query }),
           ...(selectedBranch === undefined ? {} : { selectedBranch }),
         },
-        environment.hostId,
+        workspace.hostId,
       );
     },
     async fetchRemoteBranches(environmentId) {
-      const environment = await requireGitEnvironment(pult, environmentId);
+      const workspace = await workspaces.resolve(environmentId);
       return host.call(
         "fetchRemoteBranches",
-        { path: requireWorkspacePath(environment) },
-        environment.hostId,
+        { path: workspace.path },
+        workspace.hostId,
       );
     },
     clearCaches(environmentId) {
