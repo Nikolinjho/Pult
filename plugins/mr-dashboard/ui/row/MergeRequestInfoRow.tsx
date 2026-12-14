@@ -139,7 +139,7 @@ export function MergeRequestInfoRow({ threadId }: ExperimentalThreadInfoProps) {
     return <MergeRequestRow mergeRequest={only.mergeRequest} threadId={threadId} />;
   if (entries.length === 0) return null;
   return (
-    <DetailRow icon="GitMerge" label="Merge requests">
+    <DetailRow icon="GitMerge" label="MRs">
       <ul className="flex min-w-0 flex-col gap-0.5" aria-label="Merge requests">
         {entries.map((entry) => (
           <MergeRequestListItem
