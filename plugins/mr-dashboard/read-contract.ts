@@ -1,4 +1,5 @@
 import {
+  internal_DO_NOT_USE_mergeRequestDiffTags as mergeRequestDiffTags,
   defineRpcContract,
   type StandardSchemaV1,
   type StandardSchemaV1Issue,
@@ -7,13 +8,17 @@ import type { EnvironmentMergeRequest } from "./contract.js";
 
 export const MR_DASHBOARD_PLUGIN_ID = "pult--mr-dashboard";
 export const ENVIRONMENT_MERGE_REQUESTS_MAX_KEYS = 200;
-export const MERGE_REQUESTS_TAG = "merge-requests";
-export const SETTINGS_TAG = "settings";
+export const MERGE_REQUESTS_TAG = mergeRequestDiffTags.mergeRequests;
+export const SETTINGS_TAG = mergeRequestDiffTags.settings;
 export const MERGE_REQUESTS_CHANGED_CHANNEL = "merge-requests-changed";
 export const SETTINGS_CHANGED_CHANNEL = "settings-changed";
 
 export function mergeRequestTag(key: string): string {
-  return `merge-request:${key}`;
+  return mergeRequestDiffTags.mergeRequest(key);
+}
+
+export function threadMergeRequestsTag(threadId: string): string {
+  return mergeRequestDiffTags.thread(threadId);
 }
 
 export function watchTag(key: string): string {
@@ -21,7 +26,7 @@ export function watchTag(key: string): string {
 }
 
 export function viewedTag(key: string): string {
-  return `viewed:${key}`;
+  return mergeRequestDiffTags.viewed(key);
 }
 
 export function guideTag(key: string): string {

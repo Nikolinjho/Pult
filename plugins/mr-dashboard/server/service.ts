@@ -27,7 +27,6 @@ import {
   type SourceKind,
   type SourceStatus,
   type SyncResult,
-  type ThreadMergeRequest,
   type WatchState,
 } from "../contract.js";
 import {
@@ -85,6 +84,8 @@ import type { WatchFactsStore, WatchStore } from "./watch-store.js";
 const PROJECTS_TTL_MS = 60_000;
 export const ACTIVITY_CACHE_TTL_MS = 30_000;
 export const ACTIVITY_CACHE_MAX_ENTRIES = 50;
+export const UNCACHED_TTL_MS = 60_000;
+const UNCACHED_MAX_ENTRIES = 200;
 
 export interface EnvironmentInfo {
   projectId: string;
@@ -103,7 +104,6 @@ export interface ServiceOptions {
   log: PluginLogger;
   listProjects: () => Promise<ProjectRemote[]>;
   getEnvironment: (environmentId: string) => Promise<EnvironmentInfo | null>;
-  getThreadEnvironmentId: (threadId: string) => Promise<string | null>;
   newSourceId: () => string;
   onSettingsChanged: () => void;
   onMergeRequestChanged: (key: string) => void;
@@ -237,6 +237,73 @@ export function createService(options: ServiceOptions) {
     const row = options.cache.get(key);
     if (row === null) return null;
     return withApplication(row.mergeRequest);
+  }
+
+  const uncached = new Map<
+    string,
+    { at: number; value: Promise<MergeRequest | null> }
+  >();
+
+  async function fetchUncached(key: string): Promise<MergeRequest | null> {
+    const parsed = parseMergeRequestKey(key);
+    if (parsed === null) return null;
+    try {
+      const session = await options.engine.session(parsed.sourceId);
+      const single = await fetchSingleMergeRequest(
+        session.client,
+        parsed.projectPath,
+        parsed.iid,
+      );
+      const fresh = {
+        title: single.item.title,
+        description: descriptionOf(single.item),
+        state: single.enrichment.state,
+        updatedAt: single.item.updated_at,
+        pipeline: single.enrichment.pipeline,
+        hasConflicts: single.enrichment.hasConflicts,
+        approvals: { given: 0, required: 0 },
+        unresolvedDiscussions: 0,
+      };
+      return withApplication({
+        key,
+        sourceId: parsed.sourceId,
+        projectPath: parsed.projectPath,
+        iid: parsed.iid,
+        webUrl: single.item.web_url,
+        author: authorOf(single.item),
+        sourceBranch: single.item.source_branch,
+        targetBranch: single.item.target_branch,
+        createdAt: createdAtOf(single.item),
+        relations: [],
+        ...fresh,
+        attention: attentionReasons({
+          ...fresh,
+          relations: [],
+          unresolvedFromOthers: 0,
+        }),
+      });
+    } catch (error) {
+      options.log.debug(
+        `merge request ${key} could not be read: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return null;
+    }
+  }
+
+  async function mergeRequestByKey(key: string): Promise<MergeRequest | null> {
+    const cached = await lookupMergeRequest(key);
+    if (cached !== null) return cached;
+    const known = uncached.get(key);
+    if (known !== undefined && options.now() - known.at < UNCACHED_TTL_MS)
+      return known.value;
+    const value = fetchUncached(key);
+    uncached.set(key, { at: options.now(), value });
+    while (uncached.size > UNCACHED_MAX_ENTRIES) {
+      const oldest = uncached.keys().next().value;
+      if (oldest === undefined) break;
+      uncached.delete(oldest);
+    }
+    return value;
   }
 
   async function forBranch(
@@ -914,32 +981,7 @@ export function createService(options: ServiceOptions) {
 
     environmentMergeRequests,
 
-    async mergeRequestForThread(threadId: string): Promise<ThreadMergeRequest> {
-      const environmentId = await options.getThreadEnvironmentId(threadId);
-      if (environmentId === null)
-        return {
-          threadId,
-          environmentId: null,
-          mergeRequest: null,
-          watch: null,
-        };
-      const row = (await environmentMergeRequests([environmentId]))[
-        environmentId
-      ];
-      const mergeRequest =
-        row?.outcome === "available" ? row.mergeRequest : null;
-      return {
-        threadId,
-        environmentId,
-        mergeRequest,
-        watch:
-          mergeRequest === null
-            ? null
-            : ((await options.watchEngine.effectiveStates([mergeRequest.key]))[
-                mergeRequest.key
-              ] ?? null),
-      };
-    },
+    mergeRequestByKey,
 
     async sync(): Promise<SyncResult> {
       const result = await options.scheduler.syncNow();

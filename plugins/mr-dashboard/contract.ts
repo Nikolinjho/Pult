@@ -5,6 +5,7 @@ import {
   MERGE_REQUESTS_TAG,
   SETTINGS_TAG,
   environmentMergeRequestTag,
+  threadMergeRequestsTag,
   guideTag,
   mergeRequestTag,
   viewedTag,
@@ -450,15 +451,48 @@ export type EnvironmentMergeRequest = z.infer<
   typeof environmentMergeRequestSchema
 >;
 
-export const threadMergeRequestSchema = z
+export const mergeRequestOriginSchema = z.enum([
+  "environment",
+  "repository",
+  "reference",
+]);
+export type MergeRequestOrigin = z.infer<typeof mergeRequestOriginSchema>;
+
+export const threadMergeRequestEntrySchema = z
   .object({
-    threadId: z.string().min(1),
-    environmentId: z.string().min(1).nullable(),
-    mergeRequest: mergeRequestSchema.nullable(),
+    mergeRequest: mergeRequestSchema,
+    origins: z.array(mergeRequestOriginSchema).min(1),
+    repositoryPath: z.string().min(1).nullable(),
     watch: watchStateSchema.nullable(),
   })
   .strict();
-export type ThreadMergeRequest = z.infer<typeof threadMergeRequestSchema>;
+export type ThreadMergeRequestEntry = z.infer<
+  typeof threadMergeRequestEntrySchema
+>;
+
+export const threadMergeRequestsSchema = z
+  .object({
+    threadId: z.string().min(1),
+    environmentId: z.string().min(1).nullable(),
+    mergeRequests: z.array(threadMergeRequestEntrySchema),
+  })
+  .strict();
+export type ThreadMergeRequests = z.infer<typeof threadMergeRequestsSchema>;
+
+export const threadMergeRequestBadgeSchema = z.discriminatedUnion("outcome", [
+  z
+    .object({
+      outcome: z.literal("available"),
+      mergeRequest: mergeRequestSchema,
+      others: z.number().int().nonnegative(),
+    })
+    .strict(),
+  z.object({ outcome: z.literal("absent") }).strict(),
+  z.object({ outcome: z.literal("unknown") }).strict(),
+]);
+export type ThreadMergeRequestBadge = z.infer<
+  typeof threadMergeRequestBadgeSchema
+>;
 
 export const sourceSyncErrorSchema = z
   .object({
@@ -898,12 +932,34 @@ export const mrDashboardRpcContract = defineRpcContract({
       SETTINGS_TAG,
     ],
   },
-  mergeRequestForThread: {
+  threadMergeRequests: {
     experimental_description:
-      "The merge request of a thread's environment, as its row badge and composer segment show it, with its watch state.",
+      "Every merge request of a thread: the one of its environment's branch, those of the branches of repositories it works in (pult git repos), and merge request links and references the agent wrote or printed. Open and draft first, then merged and closed; each with where it was found and its watch state.",
     input: z.object({ threadId: z.string().min(1) }).strict(),
-    output: threadMergeRequestSchema,
-    tags: () => [MERGE_REQUESTS_TAG, SETTINGS_TAG],
+    output: threadMergeRequestsSchema,
+    tags: ({ threadId }) => [
+      threadMergeRequestsTag(threadId),
+      MERGE_REQUESTS_TAG,
+      SETTINGS_TAG,
+    ],
+  },
+  threadMergeRequestBadges: {
+    experimental_description:
+      "The first merge request of each thread and how many more it has, from the last time the thread's merge requests were collected; unknown for threads never collected.",
+    input: z
+      .object({
+        keys: z
+          .array(z.string().min(1))
+          .min(1)
+          .max(ENVIRONMENT_MERGE_REQUESTS_MAX_KEYS),
+      })
+      .strict(),
+    output: z.record(z.string(), threadMergeRequestBadgeSchema),
+    keyTags: (key) => [
+      threadMergeRequestsTag(key),
+      MERGE_REQUESTS_TAG,
+      SETTINGS_TAG,
+    ],
   },
   mergeRequestThreads: {
     experimental_description:
