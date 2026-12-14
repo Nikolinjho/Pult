@@ -356,6 +356,18 @@ export const SETTINGS_SEARCH_INDEX: Record<
         ],
       },
       {
+        title: "Badge for new features",
+        keywords: [
+          "What's in Pult",
+          "features",
+          "onboarding",
+          "new",
+          "explored",
+          "navigation",
+          "rail",
+        ],
+      },
+      {
         title: "Source code",
         keywords: ["viewer", "renderer", "syntax highlighting", "files"],
         when: "sourceCodeRenderers",

@@ -71,6 +71,7 @@ import { ProvidersSettingsSection } from "@/components/settings/ProvidersSetting
 import { CodeRendererSettings } from "@/components/settings/CodeRendererSettings";
 import { ChoiceDropdownSetting } from "@/components/settings/ChoiceDropdownSetting";
 import { SidebarAttentionSectionsSetting } from "@/components/settings/SidebarAttentionSectionsSetting";
+import { FeatureBadgeSetting } from "@/components/settings/FeatureBadgeSetting";
 import { SidebarThreadListSetting } from "@/components/settings/SidebarThreadListSetting";
 import { SidebarNavigationProviderSetting } from "@/components/settings/SidebarNavigationProviderSetting";
 import { SidebarFooterSettings } from "@/components/settings/SidebarFooterSettings";
@@ -866,6 +867,7 @@ export function AppearanceSettingsSection({
           <SidebarNavigationProviderSetting />
           <SidebarThreadListSetting />
           <SidebarAttentionSectionsSetting />
+          <FeatureBadgeSetting />
           <CodeRendererSettings />
           <SidebarFooterSettings />
         </div>

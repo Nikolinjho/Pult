@@ -64,6 +64,8 @@ export const settingDescriptions = {
   "Sidebar thread list": "Which plugin draws your threads in the sidebar.",
   "Show Needs you and Working sections":
     "Threads waiting on your answer or approval rise to the top with a preview of the request, and running threads gather under Working. Pinned threads stay in Pinned.",
+  "Badge for new features":
+    "Count features added since you last opened What's in Pult on its navigation entry, until you explore them.",
   "Sidebar footer": "Drag to reorder.",
   "Fade inactive splits": "Fade out splits that do not have focus.",
   "Dark palette":
