@@ -10,7 +10,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import type { EnvironmentMergeRequest, MergeRequest } from "../../contract";
+import {
+  mrDashboardRpcContract,
+  type EnvironmentMergeRequest,
+  type MergeRequest,
+  type ThreadMergeRequestBadge,
+} from "../../contract";
 import { environmentMergeRequestsReadContract } from "../../read-contract";
 import {
   MERGE_REQUEST_STATE_DISPLAY,
@@ -50,8 +55,10 @@ export function MergeRequestGlyphMark({
 
 export function MergeRequestBadge({
   mergeRequest,
+  others = 0,
 }: {
   mergeRequest: MergeRequest;
+  others?: number;
 }) {
   const [hovered, setHovered] = useState(false);
   const glyph = mergeRequestGlyph(mergeRequest);
@@ -59,7 +66,11 @@ export function MergeRequestBadge({
   const badge = (
     <span
       role="img"
-      aria-label={mergeRequestBadgeLabel(mergeRequest)}
+      aria-label={
+        others === 0
+          ? mergeRequestBadgeLabel(mergeRequest)
+          : `${mergeRequestBadgeLabel(mergeRequest)}, and ${others} more`
+      }
       data-merge-request-badge={mergeRequest.state}
       className="flex shrink-0 items-center gap-1 text-xs leading-3.5 tabular-nums"
       onPointerEnter={hovered ? undefined : () => setHovered(true)}
@@ -70,6 +81,9 @@ export function MergeRequestBadge({
         !{mergeRequest.iid}
       </span>
       {glyph === null ? null : <MergeRequestGlyphMark glyph={glyph} />}
+      {others === 0 ? null : (
+        <span className="text-muted-foreground">+{others}</span>
+      )}
     </span>
   );
   if (!hovered) return badge;
@@ -84,14 +98,22 @@ export function MergeRequestBadge({
           {describeMergeRequestStatus(mergeRequest)}
           {counts.length === 0 ? null : ` · ${counts.join(", ")}`}
         </div>
+        {others === 0 ? null : (
+          <div className="text-primary-foreground/75">
+            {others === 1 ? "1 more merge request" : `${others} more merge requests`}
+          </div>
+        )}
       </TooltipContent>
     </Tooltip>
   );
 }
 
-type MergeRequestRows = Record<string, EnvironmentMergeRequest> | undefined;
+interface MergeRequestRows {
+  environments: Record<string, EnvironmentMergeRequest> | undefined;
+  threads: Record<string, ThreadMergeRequestBadge> | undefined;
+}
 
-const NO_ROWS: Record<string, EnvironmentMergeRequest> = {};
+const NO_ROWS: MergeRequestRows = { environments: {}, threads: {} };
 
 export function useMergeRequestRows({
   threads,
@@ -111,26 +133,52 @@ export function useMergeRequestRows({
         : [],
     [threads, enabled],
   );
+  const threadIds = useMemo(
+    () => (enabled ? [...new Set(threads.map((thread) => thread.id))] : []),
+    [threads, enabled],
+  );
   const query = useRpcKeyedQuery({
     contract: environmentMergeRequestsReadContract,
     method: "environmentMergeRequests",
     keys,
     enabled: keys.length > 0,
   });
+  const badges = useRpcKeyedQuery({
+    contract: mrDashboardRpcContract,
+    method: "threadMergeRequestBadges",
+    keys: threadIds,
+    enabled: threadIds.length > 0,
+  });
   useRefetchOnShowAndFocus({
     shown: keys.length > 0 ? "thread-row-metadata" : null,
     loaded: query.data !== undefined && Object.keys(query.data).length > 0,
     refetch: query.refetch,
   });
-  return enabled ? query.data : NO_ROWS;
+  const environments = query.data;
+  const threadRows = badges.data;
+  return useMemo(
+    () =>
+      enabled ? { environments, threads: threadRows } : NO_ROWS,
+    [enabled, environments, threadRows],
+  );
 }
 
 export function MergeRequestRowMetadata({
   thread,
   data,
 }: ExperimentalThreadRowMetadataProps<MergeRequestRows>) {
+  const badge = data?.threads?.[thread.id];
+  if (badge?.outcome === "available")
+    return (
+      <MergeRequestBadge
+        mergeRequest={badge.mergeRequest}
+        others={badge.others}
+      />
+    );
+  if (badge?.outcome === "absent") return null;
   const environmentId = thread.environment?.id ?? null;
-  const row = environmentId === null ? undefined : data?.[environmentId];
+  const row =
+    environmentId === null ? undefined : data?.environments?.[environmentId];
   return row?.outcome === "available" ? (
     <MergeRequestBadge mergeRequest={row.mergeRequest} />
   ) : null;

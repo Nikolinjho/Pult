@@ -8,6 +8,7 @@ import { gitRpcContract } from "../rpc-contract.js";
 import type { ThreadRepository } from "../contract.js";
 import { useGitStatus } from "./queries.js";
 import { rememberRepositoryHosts } from "./file-target.js";
+import { useThreadMergeRequests } from "./merge-requests.js";
 
 const EMPTY_REPOSITORIES: readonly ThreadRepository[] = [];
 
@@ -18,6 +19,22 @@ export function selectThreadRepository(
   return (
     repositories.find((repository) => repository.path === pickedPath) ??
     repositories[0] ??
+    null
+  );
+}
+
+export function defaultRepositoryPath(
+  repositories: readonly ThreadRepository[],
+  mergeRequests: readonly { key: string; repositoryPath: string | null }[],
+  mergeRequestKey: string | null,
+): string | null {
+  const known = (path: string | null) =>
+    path !== null && repositories.some((repository) => repository.path === path);
+  const selected = mergeRequests.find((entry) => entry.key === mergeRequestKey);
+  if (selected !== undefined && known(selected.repositoryPath))
+    return selected.repositoryPath;
+  return (
+    mergeRequests.find((entry) => known(entry.repositoryPath))?.repositoryPath ??
     null
   );
 }
@@ -70,7 +87,10 @@ export function useThreadGitWorkspace(
   const repositories = isRepositoryMode ? listed.repositories : EMPTY_REPOSITORIES;
   const isLoading = listed.isLoading;
   const selection = useThreadDiffSelection(threadId);
-  const pickedPath = selection.repositoryPath;
+  const { mergeRequests } = useThreadMergeRequests(threadId, isRepositoryMode);
+  const pickedPath =
+    selection.repositoryPath ??
+    defaultRepositoryPath(repositories, mergeRequests, selection.mergeRequestKey);
   const pick = useCallback(
     (path: string) =>
       selectThreadDiff(threadId, {
