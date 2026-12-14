@@ -1,4 +1,7 @@
-import { ThreadFilesTreeProvider, type AttachedFilesProps } from "./ThreadFilesTree";
+import {
+  ThreadFilesTreeProvider,
+  type AttachedFilesProps,
+} from "./ThreadFilesTree";
 import { ThreadInfoContentContext } from "@/components/secondary-panel/thread-info-registration";
 import {
   type CSSProperties,
@@ -48,7 +51,7 @@ import {
 import { SecondaryPanelHostLayoutContext } from "./SecondaryPanelHostLayoutContext";
 import {
   FilePreviewBackContext,
-  FilePreviewTreeBackButton,
+  FilePreviewBackBar,
   FilePreviewBackProvider,
 } from "./FilePreviewBackProvider";
 import { MobilePanelTabPager } from "./MobilePanelTabPager";
@@ -86,9 +89,10 @@ import {
 } from "@/components/ui/sidebar.js";
 import { IframeDragGuardOverlay } from "@/lib/iframe-drag-guard";
 import { useRememberSurfaceProvider } from "@/lib/plugin-surface-providers";
-import type {
-  FixedPanelViewTab,
-  SecondaryFixedPanelTab,
+import {
+  createGitDiffFixedPanelTab,
+  type FixedPanelViewTab,
+  type SecondaryFixedPanelTab,
 } from "@/lib/fixed-panel-tabs-state";
 import { useAppCommandShortcut } from "@/components/commands/AppCommandProvider";
 import { AppCommandShortcutHint } from "@/components/commands/AppCommandShortcutHint";
@@ -111,6 +115,8 @@ export type {
   SecondaryPanelPaneRenderContext,
   SecondaryPanelRenderableTab,
 } from "./secondaryPanelTab";
+
+const DIFF_TAB_ID = createGitDiffFixedPanelTab().id;
 
 const SECONDARY_RESIZABLE_PANEL_STYLE: CSSProperties = {
   overflow: "clip",
@@ -285,6 +291,7 @@ function PanelSurfaceProviders({
     <FilePreviewBackProvider
       key={stateId}
       onShowFiles={onShowFiles}
+      preferredHistoryTabId={DIFF_TAB_ID}
       activeTabId={activeTabId ?? fixedTabs[0]?.tab.id ?? null}
       tabs={[...tabs, ...fixedTabs]}
     >
@@ -292,6 +299,46 @@ function PanelSurfaceProviders({
         {children}
       </ImageTabLightboxProvider>
     </FilePreviewBackProvider>
+  );
+}
+
+function FixedTabSurface({
+  activeTab,
+  diffTab,
+  isFilePreview,
+  isVisible,
+  paneContext,
+}: {
+  activeTab: SecondaryPanelFixedTab | undefined;
+  diffTab: SecondaryPanelFixedTab | undefined;
+  isFilePreview: boolean;
+  isVisible: boolean;
+  paneContext: SecondaryPanelPaneRenderContext;
+}) {
+  const [retainsDiff, setRetainsDiff] = useState(false);
+  const showsDiff = activeTab?.tab.id === DIFF_TAB_ID;
+  const shouldRetainDiff =
+    showsDiff || (retainsDiff && isFilePreview && diffTab !== undefined);
+  if (shouldRetainDiff !== retainsDiff) setRetainsDiff(shouldRetainDiff);
+
+  const tab = activeTab ?? (shouldRetainDiff ? diffTab : undefined);
+  if (tab?.renderContent === undefined) return null;
+  const hidden = activeTab === undefined;
+  return (
+    <TabVisibleContext.Provider value={!hidden && isVisible}>
+      <div
+        key={tab.tab.id}
+        inert={hidden}
+        className={cn(
+          tab.contentFillsRegion
+            ? "flex min-h-0 flex-1 flex-col overflow-hidden"
+            : cn(PANEL_SCROLL_SLOT_CLASS, "p-4 pb-3"),
+          hidden && "invisible pointer-events-none absolute inset-0",
+        )}
+      >
+        {tab.renderContent(paneContext)}
+      </div>
+    </TabVisibleContext.Provider>
   );
 }
 
@@ -731,9 +778,14 @@ function ThreadSecondaryPanelContent({
         tab.tabId === "files",
     );
     const showFileOpenerBack =
-      filesTab !== undefined &&
       activeSurfaceModel?.kind === "plugin-panel" &&
       activeSurfaceModel.fileOpenerOwner !== undefined;
+    const isFilePreview =
+      showFileOpenerBack ||
+      activeSurfaceModel?.kind === "workspace-file-preview" ||
+      activeSurfaceModel?.kind === "host-file-preview" ||
+      activeSurfaceModel?.kind === "thread-storage-file-preview" ||
+      activeSurfaceModel?.kind === "attachment-file-preview";
     const hasActiveSurfaceTab = activeSurfaceTab !== null;
     const paneRenderContext = { isFocused, onFocusPane };
     const isBrowserSurfaceActive = activeSurfaceModel?.kind === "browser";
@@ -763,10 +815,6 @@ function ThreadSecondaryPanelContent({
         filePreviewScrollPosition,
       );
     }
-    const fixedSurfaceContent =
-      activeSurfaceFixedTab?.renderContent?.(paneRenderContext);
-    const fixedSurfaceContentFillsRegion =
-      activeSurfaceFixedTab?.contentFillsRegion === true;
     const isSurfaceTerminalActive =
       activeSurfaceModel?.kind === "terminal" && hasActiveSurfaceTab;
 
@@ -862,8 +910,17 @@ function ThreadSecondaryPanelContent({
             {isPanelInFrame && usesWindowChrome ? (
               <TitleBarScrollFade tone="sidebar" />
             ) : null}
-            {showFileOpenerBack ? <FilePreviewTreeBackButton /> : null}
+            {showFileOpenerBack ? <FilePreviewBackBar /> : null}
             {browserSurface}
+            <FixedTabSurface
+              activeTab={activeSurfaceFixedTab}
+              diffTab={fixedSurfaceTabs.find(
+                ({ tab }) => tab.id === DIFF_TAB_ID,
+              )}
+              isFilePreview={isFilePreview}
+              isVisible={isLayoutOpen}
+              paneContext={paneRenderContext}
+            />
             {isBrowserSurfaceActive ? null : holdsPanelContent ? (
               <SecondaryPanelContentSkeleton />
             ) : hasActiveSurfaceTab ? (
@@ -895,18 +952,8 @@ function ThreadSecondaryPanelContent({
                   )}
                 </FilePreviewScrollPositionContext.Provider>
               </div>
-            ) : activeSurfaceFixedTab !== undefined &&
-              fixedSurfaceContent !== undefined ? (
-              <div
-                className={
-                  fixedSurfaceContentFillsRegion
-                    ? "flex min-h-0 flex-1 flex-col overflow-hidden"
-                    : cn(PANEL_SCROLL_SLOT_CLASS, "p-4 pb-3")
-                }
-              >
-                {fixedSurfaceContent}
-              </div>
-            ) : isLayoutOpen ? (
+            ) : activeSurfaceFixedTab?.renderContent === undefined &&
+              isLayoutOpen ? (
               <EmptyStatePanel className="m-4 rounded-lg">
                 This panel view is unavailable.
               </EmptyStatePanel>

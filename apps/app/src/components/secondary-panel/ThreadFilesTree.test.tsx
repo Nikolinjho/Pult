@@ -9,7 +9,7 @@ import { ThreadFilesTreeProvider } from "./ThreadFilesTree";
 import { ThreadFilesContentContext } from "./thread-info-registration";
 import {
   FilePreviewBackProvider,
-  FilePreviewTreeBackButton,
+  FilePreviewBackBar,
 } from "./FilePreviewBackProvider";
 
 afterEach(() => {
@@ -31,7 +31,7 @@ function Files({
       tabs={[]}
       onShowFiles={showTree}
     >
-      <FilePreviewTreeBackButton />
+      <FilePreviewBackBar />
       <p>{path}</p>
     </FilePreviewBackProvider>
   ) : (

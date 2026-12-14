@@ -735,7 +735,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
         bullets: [
           "Warn or inform before someone sends, such as a rate limit or a retry",
           "Show only on new threads, open threads, or queued messages",
-          "Add a segment to an open thread's context row, with details below it",
+          "Add a segment to an open thread's context banner. Each group has a row with its own actions and details",
           "Draw a collapsible card like Pult's Plan card, with a dismiss button",
         ],
         apiSymbols: [
@@ -1681,7 +1681,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
           "Check lexical containment separately with experimental_isHostPathWithin({ rootPath, candidatePath }): resolution allows .. escapes, and neither helper resolves symlinks",
           "Cap text with experimental_sliceUtf16Head(value, maxChars) from @pult/plugin-sdk, @pult/plugin-sdk/app or @pult/plugin-sdk/host (and experimental_sliceUtf16Tail from @pult/plugin-sdk/host) so a cut never leaves half an emoji, which strict agent providers such as Codex reject",
           "Narrow a rejected pult.sdk call with error instanceof experimental_PultHttpError from @pult/plugin-sdk, then read status, code (the server's error code or null) and body; it matches errors thrown by the host's copy of the SDK",
-          "Continue a thread in another agent with pult.sdk.threads.experimental_handoff({ sourceThreadId, providerId }): the server writes a handoff brief from the source and starts a new thread with it; pass environment: { type: \"new-worktree\" } for a fresh worktree",
+          'Continue a thread in another agent with pult.sdk.threads.experimental_handoff({ sourceThreadId, providerId }): the server writes a handoff brief from the source and starts a new thread with it; pass environment: { type: "new-worktree" } for a fresh worktree',
           "Declare what your plugin adds in package.json pult.experimental_features (id, section, title, description, where, optional cli, show and exploredOn, since as YYYY-MM-DD) so it appears in What's in Pult; read the catalog with pult.sdk.system.experimental_features.list() and mark one explored with setExplored({ id, explored })",
         ],
         apiSymbols: [

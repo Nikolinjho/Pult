@@ -351,8 +351,7 @@ function Summary(props: ExperimentalThreadContextSegmentProps) {
       controlsId={BODY_ID}
       icon={<StatusDot pending={false} />}
       label={<SummaryLabel servers={servers} />}
-      compactLabel={`${servers.length} ${servers.length === 1 ? "server" : "servers"}`}
-      hideLabelInCompact={props.segments.length > 2}
+      hideLabelInCompact={false}
       ariaLabel={`Local servers: ${orderServers(servers)
         .map((server) => `port ${server.port} ${server.name}`)
         .join(", ")}`}
@@ -369,9 +368,9 @@ function Action(props: ExperimentalThreadContextSegmentProps) {
   const servers = useServers(props).data ?? [];
   const open = useOpenServer();
   const first = orderServers(servers)[0];
-  if (first === undefined || props.segments.length > 2) return null;
+  if (first === undefined) return null;
   return (
-    <BannerActionSlot hideInCompact>
+    <BannerActionSlot>
       <PromptBannerActionButton
         aria-label={`Open localhost:${first.port}`}
         onClick={() => open(first)}

@@ -156,6 +156,8 @@ export function DiffFilesView<T extends DiffFilesViewEntry>({
   const virtualizer = useVirtualizer({
     count: visibleFiles.length,
     getScrollElement: () => scrollRef.current,
+    paddingStart: DIFF_FILES_GAP_PX,
+    paddingEnd: DIFF_FILES_GAP_PX,
     estimateSize: (index) => {
       const entry = visibleFiles[index];
       if (!entry) {
@@ -271,10 +273,10 @@ export function DiffFilesView<T extends DiffFilesViewEntry>({
         />
         <div
           ref={scrollRef}
-          className={cn(DIFF_FILES_SCROLL_SLOT_CLASS, "min-w-0 px-3 py-2")}
+          className={cn(DIFF_FILES_SCROLL_SLOT_CLASS, "min-w-0 px-3")}
         >
           {visibleFiles.length === 0 ? (
-            <EmptyStatePanel className="rounded-lg">
+            <EmptyStatePanel className="mt-2 rounded-lg">
               No changed files match the current filters.
             </EmptyStatePanel>
           ) : null}

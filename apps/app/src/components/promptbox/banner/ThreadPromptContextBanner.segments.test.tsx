@@ -190,7 +190,7 @@ describe("thread context segments", () => {
     expect(screen.getByText(/Plugin summary demo\/status/)).toBeTruthy();
   });
 
-  it("orders core and plugin segments together and shares the visible list", () => {
+  it("размещает группы в порядке сортировки и сохраняет общий список сегментов", () => {
     registerPluginSegment();
     renderBanner({ core: { ...EMPTY_CORE, parentThread }, git });
 
@@ -202,8 +202,8 @@ describe("thread context segments", () => {
     expect(row.indexOf("Plugin summary")).toBeLessThan(
       row.indexOf("Uncommitted"),
     );
-    expect(row.indexOf("Uncommitted")).toBeLessThan(
-      row.indexOf("Plugin action"),
+    expect(row.indexOf("Plugin action")).toBeLessThan(
+      row.indexOf("Uncommitted"),
     );
     expect(
       screen.getByText(
@@ -217,6 +217,19 @@ describe("thread context segments", () => {
     });
     expect(screen.getByRole("group", { name: "Demo status" })).toBeTruthy();
     expect(screen.queryByText("Merge base")).toBeNull();
+  });
+
+  it("показывает локальный сервер и его действие в отдельной строке от изменений", () => {
+    registerPluginSegment({ group: "40-workspace" });
+    const { container } = renderBanner({ git, expandedSegment: "demo/status" });
+
+    const rows = container.querySelectorAll("[data-thread-context-row]");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.textContent).toContain("Uncommitted");
+    expect(rows[1]?.textContent).toContain("Plugin summary");
+    expect(rows[1]?.textContent).toContain("Plugin action");
+    expect(rows[1]?.parentElement?.textContent).toContain("Plugin details");
+    expect(rows[0]?.parentElement?.textContent).not.toContain("Plugin details");
   });
 
   it("places a segment in a group of its own where that group sorts", () => {

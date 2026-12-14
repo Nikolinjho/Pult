@@ -1,17 +1,21 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { Panel, PanelGroup } from "react-resizable-panels";
 import { TooltipProvider } from "@pult/shared-ui/tooltip";
 import {
   createGitDiffFixedPanelTab,
+  createPluginFixedPanelTab,
   createThreadInfoFixedPanelTab,
-  type FixedPanelViewTab,
+  createWorkspaceFilePreviewFixedPanelTab,
+  type SecondaryFixedPanelTab,
 } from "@/lib/fixed-panel-tabs-state";
+import { CORE_PLUGIN_ID } from "@pult/domain";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
 import { ThreadSecondaryPanel } from "./ThreadSecondaryPanel";
+import { FilePreviewHeaderFrame } from "./FilePreviewChrome";
 import { useTabVisible } from "./tab-visibility";
 
 afterEach(() => {
@@ -30,7 +34,10 @@ function VisibilityProbe({ name }: { name: string }) {
   return <output data-testid={name}>{String(visible)}</output>;
 }
 
-function fixedTab(tab: FixedPanelViewTab, name: string) {
+function fixedTab(
+  tab: ReturnType<typeof createPluginFixedPanelTab>,
+  name: string,
+) {
   return {
     ariaLabel: `Show ${name}`,
     label: name,
@@ -45,9 +52,28 @@ function fixedTab(tab: FixedPanelViewTab, name: string) {
 
 const info = fixedTab(createThreadInfoFixedPanelTab(), "info");
 const diff = fixedTab(createGitDiffFixedPanelTab(), "diff");
+const files = fixedTab(
+  createPluginFixedPanelTab({ pluginId: CORE_PLUGIN_ID, tabId: "files" }),
+  "files",
+);
+const preview = createWorkspaceFilePreviewFixedPanelTab({
+  environmentId: "env_sample",
+  projectId: "proj_sample",
+  tab: {
+    lineRange: null,
+    path: "src/catalog.ts",
+    source: { kind: "working-tree" },
+    statusLabel: null,
+  },
+});
 const { wrapper: Wrapper } = createQueryClientTestHarness();
 
-function panel(activeTab: FixedPanelViewTab, isOpen: boolean) {
+function panel(
+  activeTab: SecondaryFixedPanelTab,
+  isOpen: boolean,
+  onSelectDiff = noop,
+  onSelectFiles = noop,
+) {
   return (
     <Wrapper>
       <TooltipProvider>
@@ -57,8 +83,30 @@ function panel(activeTab: FixedPanelViewTab, isOpen: boolean) {
           </Panel>
           <ThreadSecondaryPanel
             activeTab={activeTab}
-            fixedTabs={[info, diff]}
-            tabs={[]}
+            fixedTabs={[
+              info,
+              { ...diff, onSelect: onSelectDiff },
+              { ...files, onSelect: onSelectFiles },
+            ]}
+            tabs={
+              activeTab === preview
+                ? [
+                    {
+                      tab: preview,
+                      label: preview.path,
+                      statusLabel: null,
+                      leadingVisual: null,
+                      onClose: noop,
+                      onSelect: noop,
+                      renderContent: () => (
+                        <FilePreviewHeaderFrame>
+                          {preview.path}
+                        </FilePreviewHeaderFrame>
+                      ),
+                    },
+                  ]
+                : []
+            }
             isConversationCollapsed={false}
             isOpen={isOpen}
             metadataContent={null}
@@ -89,4 +137,20 @@ it("reports the selected tab visible only while the panel is open, keeping it mo
   view.rerender(panel(info.tab, true));
   expect(screen.getByTestId("info").textContent).toBe("true");
   expect(screen.queryByTestId("diff")).toBeNull();
+});
+
+it("возвращается из файла в прежний diff, сохраняя его состояние", () => {
+  mounts = 0;
+  const onSelectFiles = vi.fn();
+  const onSelectDiff = () =>
+    view.rerender(panel(diff.tab, true, onSelectDiff, onSelectFiles));
+  const view = render(panel(diff.tab, true, onSelectDiff, onSelectFiles));
+
+  view.rerender(panel(preview, true, onSelectDiff, onSelectFiles));
+  expect(screen.getByTestId("diff").textContent).toBe("false");
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+  expect(screen.getByTestId("diff").textContent).toBe("true");
+  expect(mounts).toBe(1);
+  expect(onSelectFiles).not.toHaveBeenCalled();
 });

@@ -28,15 +28,15 @@ export function FilePreviewHeaderFrame({
   children: ReactNode;
   headerRef?: Ref<HTMLDivElement>;
 }) {
-  const goBack = useFilePreviewBack();
+  const back = useFilePreviewBack();
   return (
     <div ref={headerRef} className="sticky top-0 z-30 bg-sidebar">
       <div className="flex min-h-9 items-center gap-2 bg-surface-raised px-4 max-md:pointer-coarse:min-h-12 max-md:pointer-coarse:px-3">
-        {goBack === null ? null : (
+        {back === null ? null : (
           <BrowserChromeIconButton
             icon="ChevronLeft"
-            label="Back"
-            onClick={goBack}
+            label={back.label}
+            onClick={back.run}
           />
         )}
         {children}

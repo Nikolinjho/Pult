@@ -2098,15 +2098,15 @@ export interface ExperimentalThreadContextSegmentInput {
 
 /** Props of a thread context segment's `summary`, `action` and `details`. */
 export interface ExperimentalThreadContextSegmentProps extends ExperimentalThreadContextSegmentInput {
-  /** The visible segments in row order, this one included. */
+  /** All visible segments in display order, this one included. */
   segments: readonly ExperimentalThreadContextSegmentReference[];
-  /** One segment of a thread's context row is expanded at a time. */
+  /** One segment of a thread's context banner is expanded at a time. */
   isExpanded: boolean;
   onToggle(): void;
 }
 
 /**
- * A segment of the context row above an existing thread's composer. Pult's
+ * A segment of the context banner above an existing thread's composer. Pult's
  * parent thread and changed files register through this slot too. The host
  * mounts each component in its own crash boundary.
  */
@@ -2120,13 +2120,13 @@ export interface ExperimentalThreadContextSegmentRegistration {
    * (unset sorts last), then by registration order, with Pult's own first on a
    * tie. Pult's groups are
    * {@link PluginSdkApp.experimental_THREAD_CONTEXT_SEGMENT_GROUPS}; any other
-   * string is a group of its own, placed where it sorts.
+   * string is a group of its own, placed where it sorts. Each group has a row.
    */
   group: string;
   order?: number;
   /** Renders in the context row. */
   summary: ComponentType<ExperimentalThreadContextSegmentProps>;
-  /** Renders at the row's end, after every segment's summary. */
+  /** Renders at the end of the group's row, after its summaries. */
   action?: ComponentType<ExperimentalThreadContextSegmentProps>;
   /** Renders below the row; show content only while `isExpanded`. */
   details?: ComponentType<ExperimentalThreadContextSegmentProps>;

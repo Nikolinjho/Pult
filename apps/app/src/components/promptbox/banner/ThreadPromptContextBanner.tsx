@@ -444,9 +444,7 @@ function ContinuationSectionBody({
       <div className="px-3 pb-2 pt-1.5 text-xs leading-relaxed text-muted-foreground">
         This thread continues in {section.providerName} as{" "}
         <ContinuationLink section={section} />
-        {others > 0
-          ? `, the latest of ${section.count} continuations.`
-          : "."}
+        {others > 0 ? `, the latest of ${section.count} continuations.` : "."}
       </div>
     </AnimatedDisclosureBody>
   );
@@ -1302,6 +1300,12 @@ function WritableContextBanner({
     key: threadContextSegmentKey(slot),
     pluginId: slot.pluginId,
   }));
+  const rows = new Map<string, ThreadContextSegmentEntry[]>();
+  for (const entry of entries) {
+    const row = rows.get(entry.slot.group);
+    if (row === undefined) rows.set(entry.slot.group, [entry]);
+    else row.push(entry);
+  }
   const mount = (
     entry: ThreadContextSegmentEntry,
     part: ThreadContextSegmentPart,
@@ -1328,16 +1332,23 @@ function WritableContextBanner({
           className="overflow-hidden"
           style={{ minHeight: PROMPT_CONTEXT_BANNER_COLLAPSED_HEIGHT }}
         >
-          <div
-            className={cn(
-              "flex items-center gap-0.5 text-xs text-muted-foreground",
-              PROMPT_STACK_INLAY_INSET_CLASS,
-            )}
-          >
-            {entries.map((entry) => mount(entry, "summary"))}
-            {entries.map((entry) => mount(entry, "action"))}
+          <div className="divide-y divide-border">
+            {[...rows].map(([group, row]) => (
+              <div key={group}>
+                <div
+                  className={cn(
+                    "flex items-center gap-0.5 text-xs text-muted-foreground",
+                    PROMPT_STACK_INLAY_INSET_CLASS,
+                  )}
+                  data-thread-context-row=""
+                >
+                  {row.map((entry) => mount(entry, "summary"))}
+                  {row.map((entry) => mount(entry, "action"))}
+                </div>
+                {row.map((entry) => mount(entry, "details"))}
+              </div>
+            ))}
           </div>
-          {entries.map((entry) => mount(entry, "details"))}
         </PromptStackCard>
       ) : null}
     </>

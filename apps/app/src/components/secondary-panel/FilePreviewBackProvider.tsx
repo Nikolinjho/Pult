@@ -7,20 +7,26 @@ interface NavigationTab {
   onSelect: () => void;
 }
 
-export const FilePreviewBackContext = createContext<(() => void) | null>(null);
+interface FilePreviewBackAction {
+  label: string;
+  run: () => void;
+}
+
+export const FilePreviewBackContext =
+  createContext<FilePreviewBackAction | null>(null);
 
 export function useFilePreviewBack() {
   return useContext(FilePreviewBackContext);
 }
 
-export function FilePreviewTreeBackButton() {
-  const goBack = useFilePreviewBack();
-  return goBack ? (
+export function FilePreviewBackBar() {
+  const back = useFilePreviewBack();
+  return back ? (
     <div className="flex items-center bg-surface-raised px-3">
       <BrowserChromeIconButton
         icon="ChevronLeft"
-        label="Back to files"
-        onClick={goBack}
+        label={back.label}
+        onClick={back.run}
       />
     </div>
   ) : null;
@@ -30,11 +36,13 @@ export function FilePreviewBackProvider({
   activeTabId,
   tabs,
   onShowFiles,
+  preferredHistoryTabId,
   children,
 }: {
   activeTabId: string | null;
   tabs: readonly NavigationTab[];
   onShowFiles?: () => void;
+  preferredHistoryTabId?: string;
   children: ReactNode;
 }) {
   const [navigation, setNavigation] = useState<{
@@ -60,20 +68,28 @@ export function FilePreviewBackProvider({
       (id) => id !== activeTabId && tabs.some((entry) => entry.tab.id === id),
     );
   const previous = tabs.find((entry) => entry.tab.id === previousId);
-  const goBack =
-    previous === undefined
-      ? null
-      : () => {
-          setNavigation({
-            activeTabId,
-            history: history.slice(0, history.lastIndexOf(previous.tab.id)),
-            backTarget: previous.tab.id,
-          });
-          previous.onSelect();
-        };
+  let back: FilePreviewBackAction | null = null;
+  if (
+    onShowFiles !== undefined &&
+    (previous === undefined || previous.tab.id !== preferredHistoryTabId)
+  ) {
+    back = { label: "Back to files", run: onShowFiles };
+  } else if (previous !== undefined) {
+    back = {
+      label: "Back",
+      run: () => {
+        setNavigation({
+          activeTabId,
+          history: history.slice(0, history.lastIndexOf(previous.tab.id)),
+          backTarget: previous.tab.id,
+        });
+        previous.onSelect();
+      },
+    };
+  }
 
   return (
-    <FilePreviewBackContext.Provider value={onShowFiles ?? goBack}>
+    <FilePreviewBackContext.Provider value={back}>
       {children}
     </FilePreviewBackContext.Provider>
   );
