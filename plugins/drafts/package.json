@@ -14,6 +14,16 @@
     "branding": {
       "icon": "EditFile"
     },
+    "experimental_features": [
+      {
+        "id": "save-draft",
+        "section": "Composer",
+        "title": "Save draft",
+        "description": "Keep a message as a queued card without sending it, then send it when ready.",
+        "where": "Composer plus menu → Save draft…",
+        "since": "2026-11-01"
+      }
+    ],
     "server": "./server.ts",
     "app": "./app.tsx"
   },

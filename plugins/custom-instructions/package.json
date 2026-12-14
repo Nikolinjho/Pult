@@ -14,6 +14,18 @@
     "branding": {
       "icon": "EditFile"
     },
+    "experimental_features": [
+      {
+        "id": "custom-instructions",
+        "section": "Agents",
+        "title": "Custom instructions",
+        "description": "Text added to the instructions every agent on this machine receives.",
+        "where": "Settings → Installed plugins → Custom instructions",
+        "cli": "pult instructions get",
+        "show": "settings:plugin:custom-instructions",
+        "since": "2026-11-01"
+      }
+    ],
     "server": "./server.ts"
   },
   "keywords": [

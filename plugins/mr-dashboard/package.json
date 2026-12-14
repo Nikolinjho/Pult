@@ -14,6 +14,54 @@
     "branding": {
       "icon": "GitPullRequest"
     },
+    "experimental_features": [
+      {
+        "id": "dashboard",
+        "section": "Code review",
+        "title": "MR dashboard",
+        "description": "Your GitLab merge requests by application, with pipeline, activity and approvals.",
+        "where": "Navigation → MR dashboard",
+        "cli": "pult mr list",
+        "show": "plugin-page:pult--mr-dashboard/mr-dashboard",
+        "exploredOn": "panel:pult--mr-dashboard/mr-dashboard",
+        "since": "2026-12-05"
+      },
+      {
+        "id": "review-guide",
+        "section": "Code review",
+        "title": "Review guide",
+        "description": "Reading steps over a merge request's diff, written by an agent when you ask.",
+        "where": "MR dashboard → merge request → Guide",
+        "cli": "pult mr guide <mr>",
+        "since": "2026-12-05"
+      },
+      {
+        "id": "pipeline-jobs",
+        "section": "Code review",
+        "title": "Run, retry and cancel jobs",
+        "description": "Start manual jobs such as a deploy, retry or cancel them from the pipeline tree.",
+        "where": "MR dashboard → merge request → Pipeline",
+        "cli": "pult mr run <mr> <job>",
+        "since": "2026-12-05"
+      },
+      {
+        "id": "mentions",
+        "section": "Code review",
+        "title": "Merge request mentions",
+        "description": "Type ! in the composer to reference a merge request.",
+        "where": "Composer → !",
+        "since": "2026-12-05"
+      },
+      {
+        "id": "thread-rows",
+        "section": "Code review",
+        "title": "Merge request on thread rows",
+        "description": "A thread's merge request shows on its row, above the composer and in Info.",
+        "where": "Thread row and Info",
+        "cli": "pult mr thread <thread-id>",
+        "since": "2026-12-05"
+      }
+    ],
     "server": "./server.ts",
     "app": "./app.tsx",
     "skills": [

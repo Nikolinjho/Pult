@@ -18,6 +18,18 @@
         "off": "./icons/off.svg"
       }
     },
+    "experimental_features": [
+      {
+        "id": "notifications",
+        "section": "Access",
+        "title": "Notifications with answer buttons",
+        "description": "Get notified and answer from the notification; the phone stays quiet while you are at the computer.",
+        "where": "Settings → Installed plugins → Push notifications",
+        "cli": "pult push-notifications list",
+        "show": "settings:plugin:push-notifications",
+        "since": "2026-12-05"
+      }
+    ],
     "server": "./server.ts",
     "app": "./app.tsx"
   },

@@ -14,6 +14,54 @@
     "branding": {
       "icon": "ListView"
     },
+    "experimental_features": [
+      {
+        "id": "attention-sections",
+        "section": "Threads",
+        "title": "Needs you and Working",
+        "description": "Threads waiting for your answer and threads in progress sit above the list, with a preview of the request.",
+        "where": "Settings → Appearance → Show Needs you and Working sections",
+        "cli": "pult settings ui set sidebar.attentionSections true",
+        "show": "settings:appearance",
+        "since": "2026-12-05"
+      },
+      {
+        "id": "select-threads",
+        "section": "Threads",
+        "title": "Select and act on several threads",
+        "description": "Select threads, extend with Shift+arrows, then archive or move them together.",
+        "where": "Thread list menu → Select threads",
+        "cli": "pult thread archive <id> <id>",
+        "since": "2026-12-05"
+      },
+      {
+        "id": "sections",
+        "section": "Threads",
+        "title": "Sections",
+        "description": "Group threads into sections; create one right from Move to section.",
+        "where": "Thread menu → Move to section",
+        "cli": "pult thread section create <name>",
+        "since": "2026-12-05"
+      },
+      {
+        "id": "unread-subthreads",
+        "section": "Threads",
+        "title": "Unread subthreads counter",
+        "description": "The dot marks the thread itself as unread; a small number counts its unread subthreads.",
+        "where": "Thread row",
+        "since": "2026-12-05"
+      },
+      {
+        "id": "row-builder",
+        "section": "Appearance",
+        "title": "Thread row builder",
+        "description": "Choose what a thread row shows, with a live preview.",
+        "where": "Settings → Appearance → Thread rows",
+        "cli": "pult thread-list --help",
+        "show": "settings:appearance",
+        "since": "2026-12-05"
+      }
+    ],
     "server": "./server.ts",
     "app": "./app.tsx",
     "skills": [

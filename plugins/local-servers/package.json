@@ -14,6 +14,17 @@
     "branding": {
       "icon": "Server"
     },
+    "experimental_features": [
+      {
+        "id": "local-servers",
+        "section": "Environments",
+        "title": "Local servers",
+        "description": "See the dev servers a thread started, open them, or stop them.",
+        "where": "Thread Info → Local servers",
+        "cli": "pult local-servers list",
+        "since": "2026-12-04"
+      }
+    ],
     "server": "./server.ts",
     "app": "./app.tsx",
     "host": "./host.ts"

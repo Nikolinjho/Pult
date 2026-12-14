@@ -14,6 +14,145 @@
     "branding": {
       "icon": "Explore"
     },
+    "experimental_features": [
+      {
+        "id": "search-history",
+        "section": "Threads",
+        "title": "Search history by meaning",
+        "description": "Find a past conversation by what it was about, not only by exact words.",
+        "where": "Quick palette → Search history",
+        "cli": "pult thread search --semantic \"<query>\"",
+        "show": "app:thread.searchHistory",
+        "since": "2026-12-05"
+      },
+      {
+        "id": "snooze",
+        "section": "Threads",
+        "title": "Snooze",
+        "description": "Hide a thread until later; it comes back to the top as unread on time. The menu presets are editable.",
+        "where": "Thread menu → Snooze",
+        "cli": "pult thread snooze <id> --until 2h",
+        "since": "2026-12-05"
+      },
+      {
+        "id": "handoff",
+        "section": "Threads",
+        "title": "Continue in another agent",
+        "description": "Hand a thread to another provider with a written brief; both threads stay linked.",
+        "where": "Thread menu → Continue in another agent…",
+        "cli": "pult thread handoff <id> --provider <provider>",
+        "since": "2026-12-05"
+      },
+      {
+        "id": "follow-up-modes",
+        "section": "Composer",
+        "title": "Queue, steer or interrupt",
+        "description": "Choose per message what happens while the agent is working: queue it, steer the running turn, or stop it first.",
+        "where": "Composer → send button menu",
+        "cli": "pult thread tell <id> --mode queue",
+        "since": "2026-12-05"
+      },
+      {
+        "id": "quick-open",
+        "section": "Composer",
+        "title": "Quick open file",
+        "description": "Search the workspace files of the thread, including folders the agent mentioned, and open one in a panel tab.",
+        "where": "Quick palette → Quick open file",
+        "show": "app:file.quickOpen",
+        "since": "2026-11-27"
+      },
+      {
+        "id": "selection-comments",
+        "section": "Composer",
+        "title": "Comment on a reply",
+        "description": "Select text in an agent reply and comment on just that part.",
+        "where": "Agent reply → select text",
+        "since": "2026-12-04"
+      },
+      {
+        "id": "tool-timeline",
+        "section": "Agents",
+        "title": "Tool timeline detail",
+        "description": "Fold tool calls you do not need into one-line summaries, per tool kind.",
+        "where": "Settings → General → Tool timeline",
+        "cli": "pult settings tool-timeline",
+        "show": "settings:general",
+        "since": "2026-12-05"
+      },
+      {
+        "id": "providers",
+        "section": "Agents",
+        "title": "Providers and models",
+        "description": "Claude Code, Codex and other agents, with the default provider, model and usage limits.",
+        "where": "Settings → Providers",
+        "cli": "pult provider list",
+        "show": "settings:providers",
+        "exploredOn": "settings:providers",
+        "since": "2026-11-01"
+      },
+      {
+        "id": "new-thread",
+        "section": "Environments",
+        "title": "Threads in their own environment",
+        "description": "Start a thread in a project checkout, a fresh worktree or another machine.",
+        "where": "New thread → environment picker",
+        "cli": "pult thread spawn --project <id> --new-environment <kind> --prompt <text>",
+        "show": "app:thread.new",
+        "since": "2026-11-01"
+      },
+      {
+        "id": "terminals",
+        "section": "Environments",
+        "title": "Terminals",
+        "description": "Terminals that run in a thread's environment and stay open beside it.",
+        "where": "Thread side panel → Terminal",
+        "cli": "pult terminal run <command>",
+        "show": "app:terminal.open",
+        "since": "2026-11-01"
+      },
+      {
+        "id": "commit-guard",
+        "section": "Git",
+        "title": "Default-branch commit guard",
+        "description": "Stop agents from committing straight to the default branch, or ask first, per project.",
+        "where": "Settings → Projects → project → Git",
+        "cli": "pult project settings set <id> defaultBranchCommits <value>",
+        "show": "settings:projects",
+        "since": "2026-12-05"
+      },
+      {
+        "id": "fresh-default-branch",
+        "section": "Git",
+        "title": "Fresh default branch",
+        "description": "Fast-forward the default branch on a schedule and before a new worktree is created.",
+        "where": "Settings → Projects → project → Git",
+        "cli": "pult project pull <id>",
+        "show": "settings:projects",
+        "since": "2026-12-05"
+      },
+      {
+        "id": "remote-access",
+        "section": "Access",
+        "title": "Remote access",
+        "description": "Open Pult from another device over a link guarded by device sign-in and approval.",
+        "where": "Settings → Remote access",
+        "cli": "pult remote status",
+        "show": "settings:remote-access",
+        "exploredOn": "settings:remote-access",
+        "since": "2026-12-05"
+      },
+      {
+        "id": "appearance",
+        "section": "Appearance",
+        "title": "Colors and typography",
+        "description": "Palettes with import and export, chat width, font sizes and panel animation.",
+        "where": "Settings → Appearance",
+        "cli": "pult theme list",
+        "show": "settings:appearance",
+        "exploredOn": "settings:appearance",
+        "since": "2026-12-05"
+      }
+    ],
     "server": "./server.ts",
     "app": "./app.ts"
   },

@@ -14,6 +14,19 @@
     "branding": {
       "icon": "Repeat"
     },
+    "experimental_features": [
+      {
+        "id": "automations",
+        "section": "Agents",
+        "title": "Automations",
+        "description": "Run agent prompts or scripts on a schedule.",
+        "where": "Navigation → Automations",
+        "cli": "pult automation list",
+        "show": "plugin-page:automations/automations",
+        "exploredOn": "panel:automations/automations",
+        "since": "2026-11-01"
+      }
+    ],
     "server": "./src/server.ts",
     "app": "./app.tsx",
     "skills": [

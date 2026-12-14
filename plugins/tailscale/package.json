@@ -14,6 +14,18 @@
     "branding": {
       "icon": "./icons/tailscale.svg"
     },
+    "experimental_features": [
+      {
+        "id": "tailscale",
+        "section": "Access",
+        "title": "Private access through Tailscale",
+        "description": "Reach Pult from your devices over your tailnet, with optional public access through Funnel.",
+        "where": "Settings → Installed plugins → Tailscale",
+        "cli": "pult tailscale --help",
+        "show": "settings:plugin:pult--tailscale",
+        "since": "2026-12-05"
+      }
+    ],
     "server": "./src/server.ts",
     "app": "./app.tsx"
   },

@@ -14,6 +14,45 @@
     "branding": {
       "icon": "GitBranch"
     },
+    "experimental_features": [
+      {
+        "id": "diff-tab",
+        "section": "Code review",
+        "title": "Diff tab",
+        "description": "Local changes of a thread's repositories, including repositories a personal thread works in.",
+        "where": "Thread side panel → Diff",
+        "cli": "pult git diff --thread <id>",
+        "show": "plugin:pult--git/toggle-diff",
+        "exploredOn": "tab:pult--git/diff",
+        "since": "2026-12-14"
+      },
+      {
+        "id": "file-navigator-size",
+        "section": "Code review",
+        "title": "Resizable file navigator",
+        "description": "Drag the edge of the changed-files list; Pult remembers its size.",
+        "where": "Diff → changed-files list edge",
+        "cli": "pult settings ui get diffView.fileNavigatorSize",
+        "since": "2026-12-14"
+      },
+      {
+        "id": "line-comments",
+        "section": "Code review",
+        "title": "Line comments",
+        "description": "Comment on diff lines and send them to the thread as one message.",
+        "where": "Diff → a line",
+        "since": "2026-12-05"
+      },
+      {
+        "id": "viewed-files",
+        "section": "Code review",
+        "title": "Viewed files",
+        "description": "Mark changed files Viewed; the mark clears when the file changes again.",
+        "where": "Diff → file header",
+        "cli": "pult git viewed list",
+        "since": "2026-12-05"
+      }
+    ],
     "server": "./server.ts",
     "host": "./host.ts",
     "app": "./app.tsx"

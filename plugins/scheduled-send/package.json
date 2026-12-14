@@ -14,6 +14,17 @@
     "branding": {
       "icon": "Calendar"
     },
+    "experimental_features": [
+      {
+        "id": "send-later",
+        "section": "Composer",
+        "title": "Send later",
+        "description": "Write a message now and let Pult send it at the time you pick.",
+        "where": "Composer plus menu → Send later…",
+        "cli": "pult thread tell <id> --send-at <time>",
+        "since": "2026-11-01"
+      }
+    ],
     "server": "./server.ts",
     "app": "./app.tsx"
   },
