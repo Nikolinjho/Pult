@@ -80,16 +80,34 @@ pult mr apps [--json]
   pipeline.
 - `--json` prints `{"ok":true,…}`; failures print `{"ok":false,"error":{…}}`.
 
-## Thread merge request
+## Thread merge requests
 
 ```sh
 pult mr thread [<thread-id>] [--json]
 ```
 
-Prints the merge request of a thread's branch, the one its row badge, composer
-segment and Info row show: the thread environment's branch matched against
-cached merge requests of its application, open ones first. Defaults to the
-thread running the command. `--json` adds `environmentId` and `watch`.
+Lists every merge request of a thread, the ones its composer segment, Info tab,
+row badge and Diff tab show. Defaults to the thread running the command. They
+come from:
+
+- `environment`: the thread environment's branch in its application.
+- `repository`: the current branch of each repository the thread works in
+  (`pult git repos`), matched by its remotes (origin first) to a project of a
+  configured source.
+- `reference`: merge request links (`…/-/merge_requests/N`) and references
+  (`group/project!N`, or `!N` when the thread touches a single project) in the
+  agent's messages, command output (`glab mr create`) and tool calls. Links to
+  merge requests the dashboard has not synced are read from GitLab.
+
+Open and draft merge requests come first, then merged and closed ones, newest
+first within each. Each line shows the merge request, its URL, where it was
+found (`Found by: repository, reference in /work/api`) and its watch state.
+`--json` returns `{threadId, environmentId, mergeRequests: [{mergeRequest,
+origins, repositoryPath, watch}]}`. Links are read once per thread and then only
+from new messages; collection reruns when the thread's turn ends.
+
+`pult git diff --thread <thread-id> --target mr [--mr <ref>]` prints a thread
+merge request's diff from GitLab.
 
 ## Acting on a merge request
 
@@ -267,7 +285,8 @@ pult mr display [--thread-rows on|off] [--open-comments pult-diff|source-site] [
 
 - `--thread-rows` shows or hides the `!iid` badge on thread rows: state color,
   a red cross when your merge request has a failed pipeline, conflicts or
-  unresolved discussions, a yellow dot while its pipeline runs. Rows show it
+  unresolved discussions, a yellow dot while its pipeline runs, and `+N` when
+  the thread has more merge requests. Rows show it
   only while Organize → Rows → Metadata is on.
 
 - Never pass a token as an argument. A stored token lives in a 0600 file in the
