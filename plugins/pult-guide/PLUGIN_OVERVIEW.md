@@ -20,9 +20,9 @@ Diff tab, and the Providers, Remote access and Appearance settings pages.
 
 Every enabled plugin contributes its own entries through
 `pult.experimental_features` in its manifest; Pult features without a plugin
-are declared in this plugin's manifest. `pult guide features [--new]
-[--section <section>]` prints the same catalog, and `pult guide features
-done|undone <id>` changes a mark.
+are declared in this plugin's manifest. `pult guide features` prints the same
+catalog (`--new` and `--section` narrow it), and
+`pult guide features done <id>` or `undone <id>` changes a mark.
 
 ## Introduction and skills
 
