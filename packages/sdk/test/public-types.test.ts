@@ -368,6 +368,7 @@ type ExpectedStatusKey = "get";
 
 type ExpectedSystemKey =
   | "acknowledgeAppUpdate"
+  | "experimental_features"
   | "appUpdate"
   | "applyAppUpdate"
   | "setMachineEnvironmentVariable"
@@ -400,6 +401,8 @@ type ExpectedSystemKey =
   | "version";
 
 type ExpectedSystemUiPreferencesKey = "list" | "reset" | "set";
+
+type ExpectedSystemFeaturesKey = "list" | "setExplored";
 
 type ExpectedThemeKey = "catalog" | "create" | "get" | "resolve" | "set";
 
@@ -635,6 +638,9 @@ describe("SDK public type entrypoints", () => {
     expectTypeOf<
       keyof RootPultSdk["system"]["uiPreferences"]
     >().toEqualTypeOf<ExpectedSystemUiPreferencesKey>();
+    expectTypeOf<
+      keyof RootPultSdk["system"]["experimental_features"]
+    >().toEqualTypeOf<ExpectedSystemFeaturesKey>();
     expectTypeOf<
       keyof RootPultSdk["terminals"]
     >().toEqualTypeOf<ExpectedTerminalsKey>();

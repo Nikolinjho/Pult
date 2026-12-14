@@ -7,6 +7,8 @@ import {
   isCodeThemeFilePath,
   isPluginOwnedIconPath,
   pluginPackageJsonSchema,
+  toFeatureCatalogDeclaration,
+  type FeatureCatalogDeclaration,
   type UiCodeThemeDeclaration,
 } from "@pult/domain";
 import { resolvePluginCodeThemePath } from "../system/code-themes.js";
@@ -37,6 +39,7 @@ export interface PluginManifest {
   pultEngineRange: string | undefined;
   pultPluginSdkRange: string | undefined;
   providerCatalog: Array<{ id: string; displayName: string }>;
+  features: FeatureCatalogDeclaration[];
   serverEntry: string;
   appEntry: string | undefined;
   hostEntry: string | undefined;
@@ -216,8 +219,9 @@ export async function readPluginManifest(
       }
     }
   }
+  const pluginId = derivePluginId(packageName);
   return {
-    id: derivePluginId(packageName),
+    id: pluginId,
     packageName,
     version,
     name: pult.name,
@@ -234,6 +238,9 @@ export async function readPluginManifest(
     pultPluginSdkRange: engines?.pultPluginSdk,
     providerCatalog: (pult.experimental_providers ?? []).map(
       ({ id, displayName }) => ({ id, displayName }),
+    ),
+    features: (pult.experimental_features ?? []).map((feature) =>
+      toFeatureCatalogDeclaration(pluginId, feature),
     ),
     serverEntry,
     appEntry: pult.app

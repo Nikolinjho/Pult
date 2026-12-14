@@ -20,6 +20,7 @@ import {
   formatPluginThemeId,
   parsePersistedPluginMetadata,
   type DeclaredCodeTheme,
+  type FeatureCatalogDeclaration,
   type JsonObject,
   type JsonValue,
   type PluginThemeMeta,
@@ -295,6 +296,7 @@ export interface PluginService {
     pluginId: string;
   }>;
   listThemes(): PluginThemeMeta[];
+  listFeatures(): FeatureCatalogDeclaration[];
   readThemeCss(themeId: string): Promise<string | null>;
   readThemeCodeTheme(themeId: string): DeclaredCodeTheme | null;
   install(
@@ -1428,6 +1430,12 @@ export function createPluginService(deps: PluginServiceDeps): PluginService {
 
   return {
     isBuiltin: isBuiltinPluginId,
+
+    listFeatures() {
+      return [...loaded.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .flatMap(([, plugin]) => plugin.manifest.features);
+    },
 
     listThemes() {
       return [...loaded.entries()]

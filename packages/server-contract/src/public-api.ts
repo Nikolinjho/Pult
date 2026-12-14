@@ -28,12 +28,14 @@ import {
   machineEnvironmentReplaceSchema,
   recordTelemetryEventRequestSchema,
   setAiServiceSelectionRequestSchema,
+  systemFeatureExploredRequestSchema,
   systemProviderEnabledRequestSchema,
   testAiServiceRequestSchema,
   type MachineEnvironmentReplace,
   type RecordTelemetryEventRequest,
   type SetAiServiceSelectionRequest,
   type SystemAiServicesResponse,
+  type SystemFeatureExploredRequest,
   type SystemProviderCatalogEntry,
   type SystemProviderEnabledRequest,
   type TestAiServiceRequest,
@@ -80,6 +82,7 @@ import {
   type Environment,
   type ExperimentUpdates,
   type Experiments,
+  type FeatureCatalogResponse,
   type Host,
   type PendingInteraction,
   type ProjectExecutionDefaults,
@@ -2310,6 +2313,33 @@ export const publicApiRoutes = {
         systemProvidersQuerySchema,
       ),
       response: jsonResponse<SystemProviderInfo[]>(),
+    }),
+    /**
+     * The What's in Pult catalog: every feature that enabled plugins declare
+     * in their manifest's experimental_features, with the explored and New
+     * state derived from the synced features.* UI preferences.
+     */
+    features: defineRoute({
+      path: "/system/features",
+      method: "get",
+      request: noRequest(),
+      response: jsonResponse<FeatureCatalogResponse>(),
+    }),
+    /**
+     * Mark one catalog feature explored or not explored by its full
+     * <pluginId>/<featureId> id, updating features.explored. Unknown ids
+     * return 404. Responds with the updated catalog.
+     */
+    setFeatureExplored: defineRoute({
+      path: "/system/features/explored",
+      method: "put",
+      request: jsonRequest<EmptyInput, SystemFeatureExploredRequest>(
+        systemFeatureExploredRequestSchema,
+      ),
+      response: [
+        jsonResponse<FeatureCatalogResponse>(),
+        jsonResponse<ApiError>({ status: 404 }),
+      ],
     }),
     providerCatalog: defineRoute({
       path: "/system/providers/catalog",

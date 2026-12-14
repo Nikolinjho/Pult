@@ -857,6 +857,12 @@ export const systemProviderCatalogEntrySchema = z.object({
 export type SystemProviderCatalogEntry = z.infer<
   typeof systemProviderCatalogEntrySchema
 >;
+export const systemFeatureExploredRequestSchema = z
+  .object({ id: z.string().min(1).max(200), explored: z.boolean() })
+  .strict();
+export type SystemFeatureExploredRequest = z.infer<
+  typeof systemFeatureExploredRequestSchema
+>;
 export const systemProviderEnabledRequestSchema = z
   .object({ enabled: z.boolean() })
   .strict();

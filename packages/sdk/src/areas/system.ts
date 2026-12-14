@@ -9,6 +9,7 @@ import type {
   AppSettingsUpdate,
   ExperimentUpdates,
   Experiments,
+  FeatureCatalogResponse,
   UiPreferenceKey,
   UiPreferenceValue,
 } from "@pult/domain";
@@ -163,6 +164,21 @@ export interface SystemUiPreferencesArea {
   ): Promise<SystemUiPreferenceResult<Key>>;
 }
 
+export interface SystemFeaturesArgs {
+  signal?: AbortSignal;
+}
+export interface SystemSetFeatureExploredArgs {
+  id: string;
+  explored: boolean;
+}
+
+export interface SystemFeaturesArea {
+  list(args?: SystemFeaturesArgs): Promise<FeatureCatalogResponse>;
+  setExplored(
+    args: SystemSetFeatureExploredArgs,
+  ): Promise<FeatureCatalogResponse>;
+}
+
 export interface SystemArea {
   setMachineEnvironmentVariable(
     input: MachineEnvironmentSet,
@@ -201,6 +217,7 @@ export interface SystemArea {
     args: SystemVoiceTranscriptionArgs,
   ): Promise<SystemVoiceTranscriptionResult>;
   uiPreferences: SystemUiPreferencesArea;
+  experimental_features: SystemFeaturesArea;
   updateExperiments(
     args: ExperimentUpdates,
   ): Promise<SystemUpdateExperimentsResult>;
@@ -280,8 +297,27 @@ export function createSystemArea(args: CreateSdkAreaArgs): SystemArea {
       return body as UiPreferenceResponse<typeof input.key>;
     },
   };
+  const experimental_features: SystemFeaturesArea = {
+    async list(input) {
+      return transport.readJson(
+        transport.api.v1.system.features.$get(
+          {},
+          ...signalRequestArgs(input?.signal),
+        ),
+      );
+    },
+    async setExplored(input) {
+      const body = await transport.readJson(
+        transport.api.v1.system.features.explored.$put({
+          json: { id: input.id, explored: input.explored },
+        }),
+      );
+      return body as FeatureCatalogResponse;
+    },
+  };
   return {
     uiPreferences,
+    experimental_features,
     async setMachineEnvironmentVariable(input) {
       return transport.readJson(
         transport.api.v1.settings["machine-environment"].$post({ json: input }),
