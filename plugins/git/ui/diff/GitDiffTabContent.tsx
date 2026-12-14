@@ -5,9 +5,9 @@ import { DiffLoadingSkeleton } from "@pult/shared-ui/diff-loading-skeleton";
 import { EmptyStatePanel } from "@pult/shared-ui/empty-state";
 import { cn } from "@pult/shared-ui/lib/utils";
 import type { GitFilesResult, WorkspaceDiffTarget } from "../../contract.js";
-import type { DiffFileFilters } from "./diff-file-filters.js";
+import type { DiffFileFilters } from "@pult/shared-ui/git-diff/file-filters";
 import { DiffFilesPanel } from "./DiffFilesPanel.js";
-import { clearDiffFileCardStates } from "./diffFilesStore.js";
+import { clearDiffFileCardStates } from "@pult/shared-ui/git-diff/files-store";
 import { PANEL_SCROLL_SLOT_CLASS } from "./panel-chrome.js";
 import { useDiffFileContentsRequester } from "./useDiffFileContentsRequester.js";
 

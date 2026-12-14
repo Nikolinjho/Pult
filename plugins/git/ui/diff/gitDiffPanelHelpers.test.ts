@@ -1,4 +1,4 @@
-import { filterDiffFilesByPath } from "./filter-diff-files.js";
+import { filterDiffFilesByPath } from "@pult/shared-ui/git-diff/file-filters";
 import type { DiffFileEntry, WorkspaceCommitSummary } from "../../contract.js";
 import { describe, expect, it } from "vitest";
 import {

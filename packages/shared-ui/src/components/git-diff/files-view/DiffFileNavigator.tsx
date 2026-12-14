@@ -1,22 +1,22 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { isNonImeKey } from "@/lib/ime-keyboard";
-import { DiffStatsTally } from "@pult/shared-ui/diff-stats-tally";
-import { Button } from "@pult/shared-ui/button";
-import { COARSE_POINTER_COMPACT_ICON_BUTTON_CLASS } from "@pult/shared-ui/coarse-pointer-sizing";
-import { Icon } from "@pult/shared-ui/icon";
-import { Input } from "@pult/shared-ui/input";
-import { cn } from "@pult/shared-ui/lib/utils";
-import type { DiffFileEntry } from "../../contract.js";
-import { diffFileExtension } from "./diff-file-filters.js";
+import { isNonImeKey } from "../../../lib/ime-keyboard";
+import { cn } from "../../../lib/utils";
+import { Button } from "../../ui/button";
+import { COARSE_POINTER_COMPACT_ICON_BUTTON_CLASS } from "../../ui/coarse-pointer-sizing";
+import { DiffStatsTally } from "../../ui/diff-stats-tally";
+import { Icon } from "../../ui/icon";
+import { Input } from "../../ui/input";
+import { diffFileExtension } from "./diff-file-filters";
+import type { DiffFilesViewEntry } from "./types";
 
-interface Folder {
+interface Folder<T> {
   path: string;
-  folders: Map<string, Folder>;
-  files: DiffFileEntry[];
+  folders: Map<string, Folder<T>>;
+  files: T[];
 }
 
-function groupFiles(files: readonly DiffFileEntry[]) {
-  const root: Folder = { path: "", folders: new Map(), files: [] };
+function groupFiles<T extends DiffFilesViewEntry>(files: readonly T[]) {
+  const root: Folder<T> = { path: "", folders: new Map(), files: [] };
   for (const file of files) {
     const parts = file.path.split("/");
     let folder = root;
@@ -34,29 +34,29 @@ function groupFiles(files: readonly DiffFileEntry[]) {
   return root;
 }
 
-interface NavigatorProps {
-  files: readonly DiffFileEntry[];
+interface NavigatorProps<T extends DiffFilesViewEntry> {
+  files: readonly T[];
   activePath: string | null;
   viewedRevisionByPath: ReadonlyMap<string, string>;
-  onSelect: (entry: DiffFileEntry) => void;
+  onSelect: (entry: T) => void;
   fileFilter: string;
   onFileFilterChange: (value: string) => void;
 }
 
-export function DiffFileNavigator({
+export function DiffFileNavigator<T extends DiffFilesViewEntry>({
   files,
   activePath,
   viewedRevisionByPath,
   onSelect,
   fileFilter,
   onFileFilterChange,
-}: NavigatorProps) {
+}: NavigatorProps<T>) {
   const [flat, setFlat] = useState(false);
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
   const filterRef = useRef<HTMLInputElement>(null);
   const root = useMemo(() => groupFiles(files), [files]);
 
-  function fileRow(file: DiffFileEntry) {
+  function fileRow(file: T) {
     const name = flat
       ? file.path
       : file.path.slice(file.path.lastIndexOf("/") + 1);
@@ -103,7 +103,7 @@ export function DiffFileNavigator({
     );
   }
 
-  function folderRows(parent: Folder): ReactNode {
+  function folderRows(parent: Folder<T>): ReactNode {
     return (
       <>
         {[...parent.folders.values()].map((child) => {

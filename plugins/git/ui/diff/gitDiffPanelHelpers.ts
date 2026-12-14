@@ -43,8 +43,6 @@ export function buildGitDiffIdentity({
   }
 }
 
-export const GIT_DIFF_AUTO_COLLAPSE_FILE_THRESHOLD = 10;
-
 export const ALL_GIT_DIFF_SELECTION = "all";
 export const COMMITTED_GIT_DIFF_SELECTION = "branch_committed";
 export const UNCOMMITTED_GIT_DIFF_SELECTION = "uncommitted";

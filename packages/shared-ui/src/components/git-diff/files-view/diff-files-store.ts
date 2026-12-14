@@ -1,7 +1,8 @@
 import { useCallback, useSyncExternalStore } from "react";
-import type { GitDiffStats } from "@pult/shared-ui/git-diff/parsing";
-import type { DiffFileEntry } from "../../contract.js";
-import { GIT_DIFF_AUTO_COLLAPSE_FILE_THRESHOLD } from "./gitDiffPanelHelpers.js";
+import type { GitDiffStats } from "../git-diff-parsing";
+import type { DiffFilesViewEntry as DiffFileEntry } from "./types";
+
+export const GIT_DIFF_AUTO_COLLAPSE_FILE_THRESHOLD = 10;
 
 export function summarizeDiffFileEntries(
   files: readonly DiffFileEntry[],

@@ -2,12 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   DIFF_CARD_HEADER_HEIGHT_PX,
   estimateCardHeight,
-  resolveDiffFileCardInitialState,
-} from "./diffFilesStore.js";
-import {
   GIT_DIFF_AUTO_COLLAPSE_FILE_THRESHOLD,
-} from "./gitDiffPanelHelpers.js";
-import { makeDiffFileEntry as buildEntry } from "./diff-file-fixtures.js";
+  resolveDiffFileCardInitialState,
+} from "./diff-files-store";
+import { makeDiffFileEntry as buildEntry } from "./diff-file-fixtures";
 
 describe("resolveDiffFileCardInitialState", () => {
   it("collapses by default once the file count exceeds the threshold", () => {

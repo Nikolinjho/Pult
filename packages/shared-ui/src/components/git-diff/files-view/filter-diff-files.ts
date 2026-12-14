@@ -1,4 +1,4 @@
-import type { DiffFileEntry } from "../../contract.js";
+import type { DiffFilesViewEntry as DiffFileEntry } from "./types";
 import picomatch from "picomatch/posix";
 
 type DiffFilePathMatcher = (path: string) => boolean;

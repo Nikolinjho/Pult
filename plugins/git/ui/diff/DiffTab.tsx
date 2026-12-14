@@ -18,12 +18,12 @@ import {
   diffExtensionCounts,
   filterDiffFiles,
   type DiffFileFilters,
-} from "./diff-file-filters.js";
+} from "@pult/shared-ui/git-diff/file-filters";
 import { useDiffFiles, useDiffViewedRevisions } from "./diff-data.js";
 import {
   summarizeDiffFileEntries,
   useSetDiffFilesCollapsed,
-} from "./diffFilesStore.js";
+} from "@pult/shared-ui/git-diff/files-store";
 import {
   useGitDiffIgnoreWhitespacePreference,
   useGitDiffLineOverflowModePreference,

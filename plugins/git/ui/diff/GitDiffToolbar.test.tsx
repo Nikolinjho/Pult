@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { DEFAULT_DIFF_FILE_FILTERS } from "./diff-file-filters.js";
+import { DEFAULT_DIFF_FILE_FILTERS } from "@pult/shared-ui/git-diff/file-filters";
 import type { ComponentProps } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";

@@ -24,11 +24,11 @@ import { gitRpcContract } from "../../rpc-contract.js";
 import {
   DEFAULT_DIFF_FILE_FILTERS,
   type DiffFileFilters,
-} from "./diff-file-filters.js";
+} from "@pult/shared-ui/git-diff/file-filters";
 import type { DiffPatchState } from "./diff-data.js";
 import { DiffFilesPanel } from "./DiffFilesPanel.js";
 import { makeDiffFileEntry } from "./diff-file-fixtures.js";
-import { useSetDiffFilesCollapsed } from "./diffFilesStore.js";
+import { useSetDiffFilesCollapsed } from "@pult/shared-ui/git-diff/files-store";
 
 vi.mock("@tanstack/react-virtual", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -44,7 +44,7 @@ vi.mock("@tanstack/react-virtual", () => ({
   }),
 }));
 
-vi.mock("./DiffFileCard.js", () => ({
+vi.mock("@pult/shared-ui/git-diff/file-card", () => ({
   DiffFileCard: ({
     entry,
     isViewed,

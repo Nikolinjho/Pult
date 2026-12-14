@@ -13,7 +13,7 @@ import type {
   RequestDiffFileContents,
 } from "@pult/shared-ui/git-diff/card-body";
 import type { DiffFileEntry } from "../../contract.js";
-import { DiffFileCard, type DiffFileCardProps } from "./DiffFileCard.js";
+import { DiffFileCard, type DiffFileCardProps } from "@pult/shared-ui/git-diff/file-card";
 import { makeDiffFileEntry } from "./diff-file-fixtures.js";
 
 function findDiffView() {

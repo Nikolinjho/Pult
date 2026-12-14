@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
-import { makeDiffFileEntry } from "./diff-file-fixtures.js";
+import { makeDiffFileEntry } from "./diff-file-fixtures";
 import {
   DEFAULT_DIFF_FILE_FILTERS,
   diffExtensionCounts,
   filterDiffFiles,
-} from "./diff-file-filters.js";
+} from "./diff-file-filters";
 
 const files = [
   makeDiffFileEntry({ path: "src/a.ts", revision: "reviewed" }),

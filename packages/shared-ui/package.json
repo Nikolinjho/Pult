@@ -534,6 +534,46 @@
       "types": "./src/components/git-diff/renderers.tsx",
       "default": "./src/components/git-diff/renderers.tsx"
     },
+    "./git-diff/files-view": {
+      "source": "./src/components/git-diff/files-view/DiffFilesView.tsx",
+      "types": "./src/components/git-diff/files-view/DiffFilesView.tsx",
+      "default": "./src/components/git-diff/files-view/DiffFilesView.tsx"
+    },
+    "./git-diff/file-card": {
+      "source": "./src/components/git-diff/files-view/DiffFileCard.tsx",
+      "types": "./src/components/git-diff/files-view/DiffFileCard.tsx",
+      "default": "./src/components/git-diff/files-view/DiffFileCard.tsx"
+    },
+    "./git-diff/files-store": {
+      "source": "./src/components/git-diff/files-view/diff-files-store.ts",
+      "types": "./src/components/git-diff/files-view/diff-files-store.ts",
+      "default": "./src/components/git-diff/files-view/diff-files-store.ts"
+    },
+    "./git-diff/file-filters": {
+      "source": "./src/components/git-diff/files-view/diff-file-filters.ts",
+      "types": "./src/components/git-diff/files-view/diff-file-filters.ts",
+      "default": "./src/components/git-diff/files-view/diff-file-filters.ts"
+    },
+    "./git-diff/files-view-types": {
+      "source": "./src/components/git-diff/files-view/types.ts",
+      "types": "./src/components/git-diff/files-view/types.ts",
+      "default": "./src/components/git-diff/files-view/types.ts"
+    },
+    "./git-diff/line-comments": {
+      "source": "./src/components/git-diff/files-view/diff-line-comments.tsx",
+      "types": "./src/components/git-diff/files-view/diff-line-comments.tsx",
+      "default": "./src/components/git-diff/files-view/diff-line-comments.tsx"
+    },
+    "./git-diff/file-patch": {
+      "source": "./src/components/git-diff/files-view/build-file-patch.ts",
+      "types": "./src/components/git-diff/files-view/build-file-patch.ts",
+      "default": "./src/components/git-diff/files-view/build-file-patch.ts"
+    },
+    "./git-diff/files-view-contract": {
+      "source": "./src/components/git-diff/files-view/files-view-contract.ts",
+      "types": "./src/components/git-diff/files-view/files-view-contract.ts",
+      "default": "./src/components/git-diff/files-view/files-view-contract.ts"
+    },
     "./lib/absolute-file-path": {
       "source": "./src/lib/absolute-file-path.ts",
       "types": "./src/lib/absolute-file-path.ts",
@@ -603,7 +643,9 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "tailwind-merge": "^3.7.0",
-    "usehooks-ts": "^3.1.1"
+    "usehooks-ts": "^3.1.1",
+    "@tanstack/react-virtual": "3.14.20",
+    "picomatch": "^4.0.7"
   },
   "peerDependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -669,6 +711,7 @@
     "tsrs": "0.18.0-ts7.1.0-dev.20260929",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vaul": "^1.1.2",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "@types/picomatch": "^4.0.3"
   }
 }

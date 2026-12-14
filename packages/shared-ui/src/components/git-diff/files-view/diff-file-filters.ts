@@ -1,5 +1,7 @@
-import type { DiffFileEntry } from "../../contract.js";
-import { filterDiffFilesByPath } from "./filter-diff-files.js";
+import type { DiffFilesViewEntry } from "./types";
+import { filterDiffFilesByPath } from "./filter-diff-files";
+
+export { filterDiffFilesByPath };
 
 export interface DiffFileFilters {
   selectedExtensions: readonly string[];
@@ -19,7 +21,7 @@ export function diffFileExtension(path: string): string {
   return dot > 0 && dot < name.length - 1 ? name.slice(dot).toLowerCase() : "";
 }
 
-export function diffExtensionCounts(files: readonly DiffFileEntry[]) {
+export function diffExtensionCounts(files: readonly DiffFilesViewEntry[]) {
   const counts = new Map<string, number>();
   for (const file of files) {
     const extension = diffFileExtension(file.path);
@@ -36,12 +38,12 @@ export function hasDiffFileFilters(filters: DiffFileFilters): boolean {
   );
 }
 
-export function filterDiffFiles(
-  files: readonly DiffFileEntry[],
+export function filterDiffFiles<T extends DiffFilesViewEntry>(
+  files: readonly T[],
   query: string,
   filters: DiffFileFilters,
   viewedRevisionByPath: ReadonlyMap<string, string>,
-): readonly DiffFileEntry[] {
+): readonly T[] {
   return filterDiffFilesByPath(files, query).filter(
     (file) =>
       (filters.selectedExtensions.length === 0 ||

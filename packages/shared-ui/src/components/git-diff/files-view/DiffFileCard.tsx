@@ -1,8 +1,11 @@
-import { DiffLoadingSkeleton } from "@pult/shared-ui/diff-loading-skeleton";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useIntersectionObserver } from "usehooks-ts";
-import type { DiffFileEntry } from "../../contract.js";
-import type { DiffPresentation } from "@pult/shared-ui/git-diff/renderers";
+import type { ExperimentalDiffLineComments } from "@pult/plugin-sdk";
+import { cn } from "../../../lib/utils";
+import { Button } from "../../ui/button";
+import { Checkbox } from "../../ui/checkbox";
+import { DiffLoadingSkeleton } from "../../ui/diff-loading-skeleton";
+import { FilePathLink } from "../../ui/file-path-link";
 import {
   getGitDiffCardImageSizeStat,
   GitDiffCardBody,
@@ -13,27 +16,24 @@ import {
   type GitDiffCardImagePreview,
   type GitDiffCardSvgDisplayMode,
   type RequestDiffFileContents,
-} from "@pult/shared-ui/git-diff/card-body";
+} from "../GitDiffCardBody";
 import {
   GitDiffCardHeader,
   GitDiffCardImageSizeStat,
   GitDiffCardRawToggle,
   gitDiffCardHeaderWrapperClass,
   type GitDiffCardHeaderModel,
-} from "@pult/shared-ui/git-diff/card-header";
+} from "../GitDiffCardHeader";
 import {
   isPreviewableImagePath,
   isSvgGitDiffFile,
   parseGitDiffFiles,
   type ParsedGitDiffFile,
-} from "@pult/shared-ui/git-diff/parsing";
-import { Button } from "@pult/shared-ui/button";
-import { Checkbox } from "@pult/shared-ui/checkbox";
-import { FilePathLink } from "@pult/shared-ui/file-path-link";
-import type { DiffPatchState } from "./diff-data.js";
-import { estimateCardBodyHeight } from "./diffFilesStore.js";
-import { useDiffLineComments } from "./review/diff-review-context.js";
-import { cn } from "@pult/shared-ui/lib/utils";
+} from "../git-diff-parsing";
+import type { DiffPresentation } from "../renderers";
+import { estimateCardBodyHeight } from "./diff-files-store";
+import { useDiffFileLineComments } from "./diff-line-comments";
+import type { DiffFilesViewEntry as DiffFileEntry, DiffPatchState } from "./types";
 
 function formatDiffEntryLabel(entry: DiffFileEntry): string {
   if (
@@ -124,8 +124,10 @@ export interface DiffFileCardProps {
   presentation: DiffPresentation;
   ignoreWhitespace: boolean;
   isViewed: boolean;
-  isViewedDisabled: boolean;
-  onViewedChange: (viewed: boolean) => void;
+  isViewedDisabled?: boolean;
+  onViewedChange?: (viewed: boolean) => void;
+  headerExtras?: ReactNode;
+  lineComments?: ExperimentalDiffLineComments;
   filePathRoot?: string | null;
   isCollapsed: boolean;
   onToggleCollapsed: () => void;
@@ -157,6 +159,8 @@ function areDiffFileCardPropsEqual(
     previous.isViewed === next.isViewed &&
     previous.isViewedDisabled === next.isViewedDisabled &&
     previous.onViewedChange === next.onViewedChange &&
+    previous.headerExtras === next.headerExtras &&
+    previous.lineComments === next.lineComments &&
     previous.filePathRoot === next.filePathRoot &&
     previous.isCollapsed === next.isCollapsed &&
     previous.onToggleCollapsed === next.onToggleCollapsed &&
@@ -180,6 +184,15 @@ async function resolveBinaryImagePreviewSource(
   return result?.kind === "image" ? result : null;
 }
 
+type SettledBinaryImagePreviewState = Exclude<
+  BinaryImagePreviewState,
+  { status: "idle" } | { status: "loading" }
+>;
+
+const LOADING_BINARY_IMAGE_PREVIEW_STATE: BinaryImagePreviewState = {
+  status: "loading",
+};
+
 function useBinaryImagePreview({
   enabled,
   onRequestFileContents,
@@ -189,44 +202,47 @@ function useBinaryImagePreview({
   onRequestFileContents?: RequestDiffFileContents;
   plan: BinaryImagePreviewPlan | null;
 }): BinaryImagePreviewState {
-  const [state, setState] = useState<BinaryImagePreviewState>(
-    EMPTY_BINARY_IMAGE_PREVIEW_STATE,
-  );
-  const statusRef = useRef<BinaryImagePreviewState["status"]>("idle");
-  const planIdentity = plan?.identity ?? "none";
+  const [result, setResult] = useState<{
+    identity: string;
+    fetcher: RequestDiffFileContents;
+    state: SettledBinaryImagePreviewState;
+  } | null>(null);
+  const settled =
+    result !== null &&
+    plan !== null &&
+    result.identity === plan.identity &&
+    result.fetcher === onRequestFileContents
+      ? result.state
+      : null;
+  const shouldLoad =
+    enabled &&
+    plan !== null &&
+    onRequestFileContents !== undefined &&
+    settled === null;
 
   useEffect(() => {
-    statusRef.current = "idle";
-    setState(EMPTY_BINARY_IMAGE_PREVIEW_STATE);
-  }, [planIdentity, onRequestFileContents]);
-
-  useEffect(() => {
-    if (
-      !enabled ||
-      plan === null ||
-      onRequestFileContents === undefined ||
-      statusRef.current !== "idle"
-    ) {
+    if (!shouldLoad || plan === null || onRequestFileContents === undefined) {
       return;
     }
-
-    let cancelled = false;
-    statusRef.current = "loading";
-    setState({ status: "loading" });
-
+    const run = { cancelled: false };
+    const settle = (state: SettledBinaryImagePreviewState) => {
+      if (run.cancelled) return;
+      setResult({
+        identity: plan.identity,
+        fetcher: onRequestFileContents,
+        state,
+      });
+    };
     void Promise.all([
       resolveBinaryImagePreviewSource(plan.old, onRequestFileContents),
       resolveBinaryImagePreviewSource(plan.new, onRequestFileContents),
     ])
       .then(([oldResult, newResult]) => {
-        if (cancelled) return;
         if (oldResult === null && newResult === null) {
-          statusRef.current = "unavailable";
-          setState({ status: "unavailable" });
+          settle({ status: "unavailable" });
           return;
         }
-        statusRef.current = "ready";
-        setState({
+        settle({
           status: "ready",
           preview: {
             oldImageUrl: oldResult?.dataUrl ?? null,
@@ -237,21 +253,17 @@ function useBinaryImagePreview({
         });
       })
       .catch(() => {
-        if (!cancelled) {
-          statusRef.current = "error";
-          setState({ status: "error" });
-        }
+        settle({ status: "error" });
       });
-
     return () => {
-      cancelled = true;
-      if (statusRef.current === "loading") {
-        statusRef.current = "idle";
-      }
+      run.cancelled = true;
     };
-  }, [enabled, onRequestFileContents, plan]);
+  }, [onRequestFileContents, plan, shouldLoad]);
 
-  return state;
+  if (settled !== null) return settled;
+  return shouldLoad
+    ? LOADING_BINARY_IMAGE_PREVIEW_STATE
+    : EMPTY_BINARY_IMAGE_PREVIEW_STATE;
 }
 
 export const DiffFileCard = memo(function DiffFileCard({
@@ -259,8 +271,10 @@ export const DiffFileCard = memo(function DiffFileCard({
   presentation,
   ignoreWhitespace,
   isViewed,
-  isViewedDisabled,
+  isViewedDisabled = false,
   onViewedChange,
+  headerExtras,
+  lineComments,
   filePathRoot,
   isCollapsed,
   onToggleCollapsed,
@@ -278,15 +292,26 @@ export const DiffFileCard = memo(function DiffFileCard({
     }
     return parseGitDiffFiles(patchState.patch)[0] ?? null;
   }, [patchState.patch, patchState.status]);
-  const [svgDisplayMode, setSvgDisplayMode] =
-    useState<GitDiffCardSvgDisplayMode>("preview");
-  useEffect(() => {
-    setSvgDisplayMode("preview");
-  }, [entry.path, entry.previousPath, patchState.patch]);
+  const [svgDisplay, setSvgDisplay] = useState<{
+    path: string;
+    previousPath: string | null;
+    patch: string | undefined;
+    mode: GitDiffCardSvgDisplayMode;
+  } | null>(null);
+  const svgDisplayMode: GitDiffCardSvgDisplayMode =
+    svgDisplay !== null &&
+    svgDisplay.path === entry.path &&
+    svgDisplay.previousPath === entry.previousPath &&
+    svgDisplay.patch === patchState.patch
+      ? svgDisplay.mode
+      : "preview";
   const toggleSvgDisplayMode = () => {
-    setSvgDisplayMode((currentMode) =>
-      currentMode === "preview" ? "raw" : "preview",
-    );
+    setSvgDisplay({
+      path: entry.path,
+      previousPath: entry.previousPath,
+      patch: patchState.patch,
+      mode: svgDisplayMode === "preview" ? "raw" : "preview",
+    });
   };
   const changedLines = entry.additions + entry.deletions;
   const isBodyHidden = isCollapsed;
@@ -324,7 +349,10 @@ export const DiffFileCard = memo(function DiffFileCard({
   const isHeaderStuck = !isIntersecting;
 
   return (
-    <div className="overflow-clip rounded-lg border border-border bg-background">
+    <section
+      aria-label={headerModel.label}
+      className="overflow-clip rounded-lg border border-border bg-background"
+    >
         <div ref={stickySentinelRef} className="h-0" />
         <div
           className={cn(
@@ -365,6 +393,8 @@ export const DiffFileCard = memo(function DiffFileCard({
                     onToggle={toggleSvgDisplayMode}
                   />
                 ) : null}
+                {headerExtras}
+                {onViewedChange === undefined ? null : (
                 <label className="ml-1 flex shrink-0 cursor-pointer items-center gap-1.5 border-l border-border pl-3 whitespace-nowrap text-xs leading-none text-muted-foreground has-[:disabled]:cursor-default has-[:disabled]:opacity-60">
                   <Checkbox
                     checked={isViewed}
@@ -377,6 +407,7 @@ export const DiffFileCard = memo(function DiffFileCard({
                   />
                   <span>Viewed</span>
                 </label>
+                )}
               </>
             }
           />
@@ -394,6 +425,7 @@ export const DiffFileCard = memo(function DiffFileCard({
             onRetry={onRetry}
             onOpenFilePreview={onOpenFilePreview}
             onRequestFileContents={onRequestFileContents}
+            lineComments={lineComments}
             binaryImagePreviewState={
               shouldDirectlyPreviewBinaryImage
                 ? binaryImagePreviewState
@@ -401,7 +433,7 @@ export const DiffFileCard = memo(function DiffFileCard({
             }
           />
         )}
-    </div>
+    </section>
   );
 }, areDiffFileCardPropsEqual);
 
@@ -417,6 +449,7 @@ interface DiffFileCardBodyProps {
   onRetry: () => void;
   onOpenFilePreview?: (path: string) => void;
   onRequestFileContents?: RequestDiffFileContents;
+  lineComments?: ExperimentalDiffLineComments;
   binaryImagePreviewState?: BinaryImagePreviewState;
 }
 
@@ -464,6 +497,7 @@ function DiffFileCardBody({
   onRetry,
   onOpenFilePreview,
   onRequestFileContents,
+  lineComments,
   binaryImagePreviewState,
 }: DiffFileCardBodyProps) {
   if (binaryImagePreviewState !== undefined) {
@@ -585,6 +619,7 @@ function DiffFileCardBody({
       truncated={patchState.truncated ?? false}
       onOpenFilePreview={onOpenFilePreview}
       onRequestFileContents={onRequestFileContents}
+      lineComments={lineComments}
     />
   );
 }
@@ -598,6 +633,7 @@ interface DiffFileCardRenderedBodyProps {
   truncated: boolean;
   onOpenFilePreview?: (path: string) => void;
   onRequestFileContents?: RequestDiffFileContents;
+  lineComments?: ExperimentalDiffLineComments;
 }
 
 function DiffFileCardRenderedBody({
@@ -609,8 +645,10 @@ function DiffFileCardRenderedBody({
   truncated,
   onOpenFilePreview,
   onRequestFileContents,
+  lineComments: ownLineComments,
 }: DiffFileCardRenderedBodyProps) {
-  const lineComments = useDiffLineComments(entry.path);
+  const providedLineComments = useDiffFileLineComments(entry.path);
+  const lineComments = ownLineComments ?? providedLineComments;
   const bodyState = useGitDiffCardBody({
     fileDiff: parsedFile,
     changeKind: entry.changeKind,

@@ -2,7 +2,7 @@ import {
   DEFAULT_DIFF_FILE_FILTERS,
   hasDiffFileFilters,
   type DiffFileFilters,
-} from "./diff-file-filters.js";
+} from "@pult/shared-ui/git-diff/file-filters";
 import { useRef } from "react";
 import { Button } from "@pult/shared-ui/button";
 import { useMeasuredValue } from "@pult/shared-ui/hooks/use-measured-value";

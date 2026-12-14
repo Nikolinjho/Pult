@@ -17,6 +17,12 @@ import {
 } from "../../contract.js";
 import { gitRpcContract } from "../../rpc-contract.js";
 import { useGitViewed } from "../queries.js";
+import type {
+  DiffPatchState,
+  DiffPatchStates,
+} from "@pult/shared-ui/git-diff/files-view-types";
+
+export type { DiffPatchState, DiffPatchStates };
 
 const UNCOMMITTED_TARGET: WorkspaceDiffTarget = { type: "uncommitted" };
 const PATCH_REQUEST_DEBOUNCE_MS = 80;
@@ -159,15 +165,6 @@ export function useSetDiffFileViewed(args: {
   );
 }
 
-type DiffPatchStatus = "idle" | "loading" | "loaded" | "error";
-
-export interface DiffPatchState {
-  status: DiffPatchStatus;
-  patch?: string;
-  truncated?: boolean;
-  error?: string;
-}
-
 const EMPTY_PATHS: ReadonlySet<string> = new Set();
 const IDLE_PATCH_STATE: DiffPatchState = { status: "idle" };
 const LOADING_PATCH_STATE: DiffPatchState = { status: "loading" };
@@ -186,12 +183,6 @@ function patchResultState(result: GitPatchResult): DiffPatchState {
     case "unavailable":
       return { status: "error", error: result.failure.message };
   }
-}
-
-export interface DiffPatchStates {
-  getPatchState(path: string): DiffPatchState;
-  loadPath(path: string): void;
-  retry(path: string): void;
 }
 
 export function useDiffPatchStates(args: {

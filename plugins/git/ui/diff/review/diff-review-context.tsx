@@ -4,6 +4,7 @@ import type {
   ExperimentalDiffLineCommentRequest,
   ExperimentalDiffLineComments,
 } from "@pult/plugin-sdk";
+import { DiffFileLineCommentsProvider } from "@pult/shared-ui/git-diff/line-comments";
 import { ReviewCommentBox } from "./ReviewCommentBox.js";
 import {
   addReviewComment,
@@ -22,7 +23,9 @@ export function DiffReviewProvider({
 }) {
   return (
     <DiffReviewThreadContext.Provider value={threadId}>
-      {children}
+      <DiffFileLineCommentsProvider useLineComments={useDiffLineComments}>
+        {children}
+      </DiffFileLineCommentsProvider>
     </DiffReviewThreadContext.Provider>
   );
 }
