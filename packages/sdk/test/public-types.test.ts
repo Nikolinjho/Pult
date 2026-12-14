@@ -464,6 +464,7 @@ type ExpectedThreadsKey =
   | "tabs"
   | "timeline"
   | "timelineTurnSummaryDetails"
+  | "touchedPaths"
   | "unarchive"
   | "unpin"
   | "unsnooze"

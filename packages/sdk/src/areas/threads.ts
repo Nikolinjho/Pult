@@ -64,6 +64,7 @@ import type {
   ThreadTimelineResponse,
   ThreadContextResponse,
   ThreadWorkspaceFoldersResponse,
+  ThreadTouchedPathsResponse,
   ThreadHeadStateResponse,
   ThreadWithIncludesResponse,
   TimelineTurnSummaryDetailsResponse,
@@ -223,6 +224,7 @@ export type ThreadEventsListResult = ThreadEventRow[];
 export type ThreadEventWaitResult = ThreadEventRow | null;
 export type ThreadContextResult = ThreadContextResponse;
 export type ThreadWorkspaceFoldersResult = ThreadWorkspaceFoldersResponse;
+export type ThreadTouchedPathsResult = ThreadTouchedPathsResponse;
 export type ThreadHeadStateResult = ThreadHeadStateResponse;
 export type ThreadTimelineResult = ThreadTimelineResponse;
 export type ThreadTimelineReadResult = ThreadTimelineReadResponse;
@@ -761,6 +763,12 @@ export interface ThreadsArea {
   workspaceFolders(
     args: ThreadActionArgs,
   ): Promise<ThreadWorkspaceFoldersResult>;
+  /**
+   * Absolute directories the thread's completed tool calls worked in or
+   * touched files in, newest first: command working directories, `cd` and
+   * `git -C` targets, and the folders of files the agent read or changed.
+   */
+  touchedPaths(args: ThreadActionArgs): Promise<ThreadTouchedPathsResult>;
   promptHistory(
     args: ThreadPromptHistoryArgs,
   ): Promise<ThreadPromptHistoryResult>;
@@ -1659,6 +1667,14 @@ export function createThreadsArea(args: CreateSdkAreaArgs): ThreadsArea {
     async workspaceFolders(input) {
       return transport.readJson(
         transport.api.v1.threads[":id"]["workspace-folders"].$get(
+          { param: { id: input.threadId } },
+          ...signalRequestArgs(input.signal),
+        ),
+      );
+    },
+    async touchedPaths(input) {
+      return transport.readJson(
+        transport.api.v1.threads[":id"]["touched-paths"].$get(
           { param: { id: input.threadId } },
           ...signalRequestArgs(input.signal),
         ),

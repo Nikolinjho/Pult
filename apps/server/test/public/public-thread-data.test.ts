@@ -38,6 +38,7 @@ import {
   threadStorageLocationResponseSchema,
   threadTimelineResponseSchema,
   threadWorkspaceFoldersResponseSchema,
+  threadTouchedPathsResponseSchema,
   threadWithIncludesResponseSchema,
   timelineTurnSummaryDetailsResponseSchema,
   uploadedPromptAttachmentSchema,
@@ -348,6 +349,73 @@ describe("public thread data routes", () => {
           .parse(await readJson(response))
           .map((folder) => [folder.kind, folder.projectId]),
       ).toEqual([["checkout", gateway.project.id]]);
+    });
+  });
+
+  it("отдаёт каталоги, в которых работали инструменты треда, от свежих к старым", async () => {
+    await withTestHarness(async (harness) => {
+      const { environment, thread } = seedThreadFixture(harness);
+      seedTurnStarted(harness.deps, {
+        threadId: thread.id,
+        environmentId: environment.id,
+        turnId: "turn-1",
+      });
+      let sequence = 10;
+      const addItem = (item: ThreadEventItem) =>
+        seedEvent(harness.deps, {
+          threadId: thread.id,
+          environmentId: environment.id,
+          providerThreadId: "provider-turn-1",
+          sequence: (sequence += 1),
+          type: "item/completed",
+          scope: turnScope("turn-1"),
+          data: { item },
+        });
+      const touched = async () => {
+        const response = await harness.app.request(
+          `/api/v1/threads/${thread.id}/touched-paths`,
+        );
+        expect(response.status).toBe(200);
+        return threadTouchedPathsResponseSchema
+          .parse(await readJson(response))
+          .paths.map((entry) => entry.path);
+      };
+
+      expect(await touched()).toEqual([]);
+
+      addItem({
+        type: "commandExecution",
+        id: "status",
+        command: "git -C ../ledger status --short",
+        cwd: "/work/notes",
+        status: "completed",
+        approvalStatus: null,
+      });
+      addItem({
+        type: "fileChange",
+        id: "edit",
+        changes: [{ path: "/work/ledger/src/total.ts", kind: "update" }],
+        status: "completed",
+        approvalStatus: null,
+      });
+      addItem({
+        type: "agentMessage",
+        id: "reply",
+        text: "Правлю /work/elsewhere/readme.md",
+      });
+
+      expect(new Set(await touched())).toEqual(
+        new Set(["/work/notes", "/work/ledger", "/work/ledger/src"]),
+      );
+    });
+  });
+
+  it("отвечает 404 для неизвестного треда", async () => {
+    await withTestHarness(async (harness) => {
+      const response = await harness.app.request(
+        "/api/v1/threads/thr_missing/touched-paths",
+      );
+      expect(response.status).toBe(404);
     });
   });
 

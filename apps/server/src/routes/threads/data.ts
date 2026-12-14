@@ -59,6 +59,7 @@ import {
   listThreadEventRows,
 } from "../../services/threads/thread-data.js";
 import { listThreadWorkspaceFolders } from "../../services/threads/thread-workspace-folders.js";
+import { listThreadTouchedPaths } from "../../services/threads/thread-touched-paths.js";
 import { listThreadPromptHistory } from "../../services/prompt-history.js";
 import { tryResolveExistingThreadExecutionPlan } from "../../services/threads/thread-execution-plan.js";
 import {
@@ -338,6 +339,12 @@ export function registerThreadDataRoutes(app: Hono, deps: AppDeps): void {
     context.json(
       await listThreadWorkspaceFolders(deps, context.req.param("id")),
     ),
+  );
+
+  get(routes.touchedPaths, (context) =>
+    context.json({
+      paths: listThreadTouchedPaths(deps, context.req.param("id")),
+    }),
   );
 
   get(routes.promptHistory, (context, query) => {

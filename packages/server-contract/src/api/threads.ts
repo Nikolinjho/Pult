@@ -1640,3 +1640,16 @@ export type ThreadWorkspaceFoldersResponse = z.infer<
   typeof threadWorkspaceFoldersResponseSchema
 >;
 export type ThreadWorkspaceFolder = ThreadWorkspaceFoldersResponse[number];
+
+export const threadTouchedPathsResponseSchema = z.object({
+  paths: z.array(
+    z.object({
+      path: z.string().min(1),
+      lastTouchedAt: z.number().int().nonnegative(),
+    }),
+  ),
+});
+export type ThreadTouchedPathsResponse = z.infer<
+  typeof threadTouchedPathsResponseSchema
+>;
+export type ThreadTouchedPath = ThreadTouchedPathsResponse["paths"][number];
