@@ -1,6 +1,6 @@
 import type { ComposerDraftSnapshot } from "@pult/plugin-sdk/app";
 import { describe, expect, it } from "vitest";
-import { withCreatePluginPrompt } from "./app.js";
+import { withCreatePluginPrompt } from "./composer.js";
 
 describe("withCreatePluginPrompt", () => {
   it("replaces a leading command, keeps later pills, and is idempotent", () => {
