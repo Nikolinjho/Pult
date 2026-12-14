@@ -6,10 +6,12 @@ import {
 } from "../helpers/commands.js";
 import { readJson } from "../helpers/json.js";
 import {
+  seedEnvironment,
   seedHostSession,
   seedPrimaryHost,
   seedProjectWithSource,
 } from "../helpers/seed.js";
+import { ensurePersonalProject } from "@pult/db";
 import { withTestHarness } from "../helpers/test-app.js";
 import { runScheduledDefaultBranchRefreshes } from "../../src/services/projects/default-branch-refresh.js";
 
@@ -136,6 +138,63 @@ describe("project git settings and default branch refresh", () => {
       await expect(readJson(listed)).resolves.toContainEqual(
         expect.objectContaining({ projectId: project.id, nextRunAt: null }),
       );
+    });
+  });
+
+  it("находит проект репозитория по путям его ворктри на хосте треда", async () => {
+    await withTestHarness(async (harness) => {
+      const { host } = seedHostSession(harness.deps, { id: "host-git-r" });
+      seedPrimaryHost(harness.deps, host.id);
+      const { project: storefront } = seedProjectWithSource(harness.deps, {
+        hostId: host.id,
+        name: "Storefront",
+        path: "/work/storefront",
+      });
+      const { project: billing } = seedProjectWithSource(harness.deps, {
+        hostId: host.id,
+        name: "Billing",
+        path: "/work/billing",
+      });
+      seedEnvironment(harness.deps, {
+        hostId: host.id,
+        projectId: billing.id,
+        path: "/worktrees/billing-3",
+      });
+      seedEnvironment(harness.deps, {
+        hostId: host.id,
+        projectId: ensurePersonalProject(harness.deps.db).id,
+        path: "/work/notes",
+      });
+      const resolve = (body: unknown) =>
+        harness.app.request(
+          "/api/v1/project-repositories/resolve",
+          jsonInit("POST", body),
+        );
+
+      await expect(
+        readJson(
+          await resolve({
+            hostId: host.id,
+            worktreePaths: ["/work/storefront", "/worktrees/storefront-1"],
+          }),
+        ),
+      ).resolves.toEqual({ project: { id: storefront.id, name: "Storefront" } });
+      await expect(
+        readJson(
+          await resolve({
+            hostId: host.id,
+            worktreePaths: ["/clones/billing", "/worktrees/billing-3"],
+          }),
+        ),
+      ).resolves.toEqual({ project: { id: billing.id, name: "Billing" } });
+      for (const worktreePaths of [["/work/notes"], ["/work/unknown"]]) {
+        await expect(
+          readJson(await resolve({ hostId: host.id, worktreePaths })),
+        ).resolves.toEqual({ project: null });
+      }
+      expect(
+        (await resolve({ hostId: host.id, worktreePaths: [] })).status,
+      ).toBe(400);
     });
   });
 });

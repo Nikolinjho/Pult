@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PROJECT_GIT_SETTINGS } from "@pult/domain";
 import { noopNotifier } from "../../src/notifier.js";
-import { createProject, deleteProject } from "../../src/data/projects.js";
 import {
+  createProject,
+  deleteProject,
+  ensurePersonalProject,
+  markProjectDeleted,
+} from "../../src/data/projects.js";
+import { createEnvironment } from "../../src/data/environments.js";
+import {
+  findProjectForRepositoryPaths,
   getProjectGitSettings,
   listProjectDefaultBranchRefreshes,
   listProjectGitSettingsByProjectIds,
@@ -109,5 +116,85 @@ describe("project-git-settings", () => {
     expect(
       listProjectDefaultBranchRefreshes(db, { projectId: project.id }),
     ).toEqual([]);
+  });
+
+  describe("findProjectForRepositoryPaths", () => {
+    it("находит проект по пути основного чекаута на этом хосте", () => {
+      const { db, host, project } = setup();
+      expect(
+        findProjectForRepositoryPaths(db, {
+          hostId: host.id,
+          paths: ["/work/elsewhere", "/work/git-project"],
+        }),
+      ).toEqual({ id: project.id, name: "git-project" });
+    });
+
+    it("находит проект по пути окружения-ворктри", () => {
+      const { db, host, project } = setup();
+      createEnvironment(db, noopNotifier, {
+        projectId: project.id,
+        hostId: host.id,
+        path: "/worktrees/git-project-7",
+        providerOwnsPath: true,
+        status: "ready",
+      });
+      expect(
+        findProjectForRepositoryPaths(db, {
+          hostId: host.id,
+          paths: ["/clones/git-project", "/worktrees/git-project-7"],
+        }),
+      ).toEqual({ id: project.id, name: "git-project" });
+    });
+
+    it("не находит проект на другом хосте, удалённый проект и снесённое окружение", () => {
+      const { db, host, project } = setup();
+      const otherHost = upsertHost(db, noopNotifier, { name: "other-host" });
+      expect(
+        findProjectForRepositoryPaths(db, {
+          hostId: otherHost.id,
+          paths: ["/work/git-project"],
+        }),
+      ).toBeNull();
+
+      createEnvironment(db, noopNotifier, {
+        projectId: project.id,
+        hostId: host.id,
+        path: "/worktrees/gone",
+        providerOwnsPath: true,
+        status: "destroyed",
+      });
+      expect(
+        findProjectForRepositoryPaths(db, {
+          hostId: host.id,
+          paths: ["/worktrees/gone"],
+        }),
+      ).toBeNull();
+
+      markProjectDeleted(db, noopNotifier, { projectId: project.id });
+      expect(
+        findProjectForRepositoryPaths(db, {
+          hostId: host.id,
+          paths: ["/work/git-project"],
+        }),
+      ).toBeNull();
+    });
+
+    it("не считает личный проект владельцем репозитория", () => {
+      const { db, host } = setup();
+      const personal = ensurePersonalProject(db);
+      createEnvironment(db, noopNotifier, {
+        projectId: personal.id,
+        hostId: host.id,
+        path: "/work/scratch",
+        providerOwnsPath: false,
+        status: "ready",
+      });
+      expect(
+        findProjectForRepositoryPaths(db, {
+          hostId: host.id,
+          paths: ["/work/scratch"],
+        }),
+      ).toBeNull();
+    });
   });
 });

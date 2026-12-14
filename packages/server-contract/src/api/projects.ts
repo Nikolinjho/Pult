@@ -477,3 +477,30 @@ export const pullProjectDefaultBranchRequestSchema = z
 export type PullProjectDefaultBranchRequest = z.input<
   typeof pullProjectDefaultBranchRequestSchema
 >;
+
+export const REPOSITORY_WORKTREE_PATH_LIMIT = 1000;
+
+export const resolveRepositoryProjectRequestSchema = z
+  .object({
+    hostId: z.string().min(1),
+    worktreePaths: z
+      .array(z.string().min(1))
+      .min(1)
+      .max(REPOSITORY_WORKTREE_PATH_LIMIT),
+  })
+  .strict();
+export type ResolveRepositoryProjectRequest = z.infer<
+  typeof resolveRepositoryProjectRequestSchema
+>;
+
+export const repositoryProjectResponseSchema = z
+  .object({
+    project: z
+      .object({ id: z.string().min(1), name: z.string() })
+      .strict()
+      .nullable(),
+  })
+  .strict();
+export type RepositoryProjectResponse = z.infer<
+  typeof repositoryProjectResponseSchema
+>;

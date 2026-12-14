@@ -357,6 +357,7 @@ type ExpectedProjectGitKey =
   | "defaultBranchStatus"
   | "defaultBranchStatuses"
   | "pullDefaultBranch"
+  | "resolveRepository"
   | "settings"
   | "updateSettings";
 type ExpectedProjectAttachmentsKey = "copy" | "read" | "upload";

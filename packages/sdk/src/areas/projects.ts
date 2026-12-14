@@ -18,6 +18,7 @@ import type {
   PromptHistoryResponse,
   PromptHistoryQuery,
   ReorderProjectRequest,
+  RepositoryProjectResponse,
   SidebarBootstrapResponse,
   UpdateProjectRequest,
   UpdateProjectSourceRequest,
@@ -228,6 +229,17 @@ export interface ProjectGitArea {
     hostId?: string | null;
     signal?: AbortSignal;
   }): Promise<ProjectDefaultBranchStatus>;
+  /**
+   * The project whose checkout or environment on `hostId` sits at one of
+   * `worktreePaths` (a repository's main and linked worktrees), or `null`
+   * when no project owns that repository. The personal project and deleted
+   * projects never match.
+   */
+  resolveRepository(args: {
+    hostId: string;
+    worktreePaths: string[];
+    signal?: AbortSignal;
+  }): Promise<RepositoryProjectResponse>;
 }
 
 export interface ProjectsArea {
@@ -560,6 +572,19 @@ export function createProjectsArea(args: CreateSdkAreaArgs): ProjectsArea {
                   ? {}
                   : { trigger: input.trigger }),
                 ...(input.hostId === undefined ? {} : { hostId: input.hostId }),
+              },
+            },
+            ...signalRequestArgs(input.signal),
+          ),
+        );
+      },
+      async resolveRepository(input) {
+        return transport.readJson(
+          transport.api.v1["project-repositories"].resolve.$post(
+            {
+              json: {
+                hostId: input.hostId,
+                worktreePaths: input.worktreePaths,
               },
             },
             ...signalRequestArgs(input.signal),

@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import {
   DEFAULT_PROJECT_GIT_SETTINGS,
   type ProjectCheckoutRefreshStatus,
@@ -6,7 +6,13 @@ import {
   type ProjectGitSettingsUpdate,
 } from "@pult/domain";
 import type { DbConnection } from "../connection.js";
-import { projectDefaultBranchRefreshes, projectGitSettings } from "../schema.js";
+import {
+  environments,
+  projectDefaultBranchRefreshes,
+  projectGitSettings,
+  projects,
+  projectSources,
+} from "../schema.js";
 
 const settingsColumns = {
   defaultBranchCommits: projectGitSettings.defaultBranchCommits,
@@ -138,4 +144,59 @@ export function recordProjectDefaultBranchRefresh(
     })
     .run();
   return row;
+}
+
+export interface RepositoryProject {
+  id: string;
+  name: string;
+}
+
+const repositoryProjectColumns = { id: projects.id, name: projects.name };
+
+function standardProjectFilter() {
+  return and(eq(projects.kind, "standard"), isNull(projects.deletedAt));
+}
+
+export function findProjectForRepositoryPaths(
+  db: DbConnection,
+  args: { hostId: string; paths: readonly string[] },
+): RepositoryProject | null {
+  if (args.paths.length === 0) return null;
+  const paths = [...args.paths];
+  const bySource = db
+    .select(repositoryProjectColumns)
+    .from(projectSources)
+    .innerJoin(projects, eq(projects.id, projectSources.projectId))
+    .where(
+      and(
+        standardProjectFilter(),
+        eq(projectSources.hostId, args.hostId),
+        inArray(projectSources.path, paths),
+      ),
+    )
+    .orderBy(asc(projects.sortKey), asc(projects.id))
+    .limit(1)
+    .get();
+  if (bySource !== undefined) return bySource;
+  return (
+    db
+      .select(repositoryProjectColumns)
+      .from(environments)
+      .innerJoin(projects, eq(projects.id, environments.projectId))
+      .where(
+        and(
+          standardProjectFilter(),
+          eq(environments.hostId, args.hostId),
+          inArray(environments.path, paths),
+          ne(environments.status, "destroyed"),
+          or(
+            isNull(environments.teardownStatus),
+            ne(environments.teardownStatus, "removed"),
+          ),
+        ),
+      )
+      .orderBy(asc(projects.sortKey), asc(projects.id))
+      .limit(1)
+      .get() ?? null
+  );
 }

@@ -192,6 +192,8 @@ import {
   type ProjectCommandsQuery,
   type ProjectDefaultExecutionOptionsQuery,
   type PullProjectDefaultBranchRequest,
+  type RepositoryProjectResponse,
+  type ResolveRepositoryProjectRequest,
   type ProjectFilesQuery,
   type ProjectListQuery,
   type ProjectPathsQuery,
@@ -376,6 +378,7 @@ import {
   projectCommandsQuerySchema,
   projectDefaultExecutionOptionsQuerySchema,
   pullProjectDefaultBranchRequestSchema,
+  resolveRepositoryProjectRequestSchema,
   projectFilesQuerySchema,
   projectListQuerySchema,
   projectPathsQuerySchema,
@@ -611,6 +614,14 @@ export const publicApiRoutes = {
         pullProjectDefaultBranchRequestSchema,
       ),
       response: jsonResponse<ProjectDefaultBranchStatus>(),
+    }),
+    resolveRepositoryProject: defineRoute({
+      path: "/project-repositories/resolve",
+      method: "post",
+      request: jsonRequest<EmptyInput, ResolveRepositoryProjectRequest>(
+        resolveRepositoryProjectRequestSchema,
+      ),
+      response: jsonResponse<RepositoryProjectResponse>(),
     }),
     promptHistory: defineRoute({
       path: "/projects/:id/prompt-history",

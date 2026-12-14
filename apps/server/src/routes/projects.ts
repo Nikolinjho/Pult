@@ -16,6 +16,7 @@ import {
   findOrCreateProjectByLocalPathSource,
   getPersonalProject,
   getProjectExecutionDefaults,
+  findProjectForRepositoryPaths,
   getProjectGitSettings,
   updateProjectGitSettings,
   getPublicProjectByLocalPathSource,
@@ -37,6 +38,7 @@ import {
   projectListIncludeOptionSchema,
   publicApiRoutes,
   pullProjectDefaultBranchRequestSchema,
+  resolveRepositoryProjectRequestSchema,
   typedRoutes,
   type ProjectListIncludeOption,
   type ProjectBranchesQuery,
@@ -546,6 +548,17 @@ export function registerProjectRoutes(app: Hono, deps: AppDeps): void {
     return context.json(
       await refreshProjectDefaultBranch(deps, { projectId, trigger, hostId }),
     );
+  });
+
+  post(routes.resolveRepositoryProject, (context, payload) => {
+    const { hostId, worktreePaths } =
+      resolveRepositoryProjectRequestSchema.parse(payload);
+    return context.json({
+      project: findProjectForRepositoryPaths(deps.db, {
+        hostId,
+        paths: worktreePaths,
+      }),
+    });
   });
 
   get(routes.promptHistory, (context, query) => {
