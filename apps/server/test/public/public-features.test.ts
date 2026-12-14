@@ -3,12 +3,27 @@ import type { FeatureCatalogResponse } from "@pult/domain";
 import { readJson } from "../helpers/json.js";
 import {
   installTestBuiltinPlugin,
+  startTestServer,
   withTestHarness,
+  type RunningTestServer,
   type TestAppHarness,
 } from "../helpers/test-app.js";
 
+async function withGitPlugin(
+  run: (server: RunningTestServer) => Promise<void>,
+): Promise<void> {
+  const server = await startTestServer();
+  try {
+    server.pluginService.bindSdk({ baseUrl: server.baseUrl });
+    await installTestBuiltinPlugin(server, "git");
+    await run(server);
+  } finally {
+    await server.close();
+  }
+}
+
 async function listFeatures(
-  harness: TestAppHarness,
+  harness: Pick<TestAppHarness, "app">,
 ): Promise<FeatureCatalogResponse> {
   const response = await harness.app.request("/api/v1/system/features");
   expect(response.status).toBe(200);
@@ -16,7 +31,7 @@ async function listFeatures(
 }
 
 async function setExplored(
-  harness: TestAppHarness,
+  harness: Pick<TestAppHarness, "app">,
   body: unknown,
 ): Promise<Response> {
   return harness.app.request("/api/v1/system/features/explored", {
@@ -28,8 +43,7 @@ async function setExplored(
 
 describe("каталог фич What's in Pult", () => {
   it("собирает фичи включённых плагинов с полными id", async () => {
-    await withTestHarness(async (harness) => {
-      await installTestBuiltinPlugin(harness, "git");
+    await withGitPlugin(async (harness) => {
       const catalog = await listFeatures(harness);
       const diffTab = catalog.features.find(
         (feature) => feature.id === "pult--git/diff-tab",
@@ -47,8 +61,7 @@ describe("каталог фич What's in Pult", () => {
   });
 
   it("убирает фичи плагина из каталога, когда плагин выключен", async () => {
-    await withTestHarness(async (harness) => {
-      await installTestBuiltinPlugin(harness, "git");
+    await withGitPlugin(async (harness) => {
       await harness.pluginService.setEnabled("pult--git", false);
       const catalog = await listFeatures(harness);
       expect(
@@ -58,8 +71,7 @@ describe("каталог фич What's in Pult", () => {
   });
 
   it("отмечает фичу explored и снимает отметку, сохраняя UI-настройку", async () => {
-    await withTestHarness(async (harness) => {
-      await installTestBuiltinPlugin(harness, "git");
+    await withGitPlugin(async (harness) => {
       const marked = await setExplored(harness, {
         id: "pult--git/diff-tab",
         explored: true,
