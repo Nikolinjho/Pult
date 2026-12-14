@@ -4921,6 +4921,9 @@ importers:
       '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
+      '@tanstack/react-virtual':
+        specifier: 3.14.20
+        version: 3.14.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@testing-library/dom':
         specifier: ^10.4.2
         version: 10.4.2

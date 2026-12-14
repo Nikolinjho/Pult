@@ -41,6 +41,7 @@
   "devDependencies": {
     "@pult/plugin-build": "workspace:*",
     "@pult/plugin-sdk": "workspace:*",
+    "@tanstack/react-virtual": "3.14.20",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/better-sqlite3": "^7.6.13",

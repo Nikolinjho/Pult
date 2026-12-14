@@ -1,12 +1,24 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
-  experimental_Diff as Diff,
-  experimental_Icon as Icon,
+  experimental_useUiPreference as useUiPreference,
   usePultNavigate,
 } from "@pult/plugin-sdk/app";
+import { DiffFileCard } from "@pult/shared-ui/git-diff/file-card";
+import { filterDiffFilesByPath } from "@pult/shared-ui/git-diff/file-filters";
+import {
+  buildFilePatch,
+  countPatchLines,
+} from "@pult/shared-ui/git-diff/file-patch";
+import { DiffFilesView } from "@pult/shared-ui/git-diff/files-view";
+import type {
+  DiffFilesViewEntry,
+  DiffPatchState,
+  DiffPatchStates,
+} from "@pult/shared-ui/git-diff/files-view-types";
+import type { DiffPresentation } from "@pult/shared-ui/git-diff/renderers";
+import type { ExperimentalDiffLineComments } from "@pult/plugin-sdk";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyStatePanel } from "@/components/ui/empty-state";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -129,9 +141,24 @@ export function ReviewView({
           </Button>
         ) : null}
       </ViewBar>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div
+        className={cn(
+          "min-h-0 flex-1",
+          tab === "changes" ? "flex flex-col overflow-hidden" : "overflow-y-auto",
+        )}
+      >
         {tab === "changes" ? (
-          <ChangesTab mergeRequestKey={mergeRequestKey} />
+          <ChangesTab
+            mergeRequestKey={mergeRequestKey}
+            onOpenFile={
+              mergeRequest === null
+                ? undefined
+                : (path, ref) =>
+                    navigate.openUrl(
+                      projectFileUrl(mergeRequest.webUrl, ref, path),
+                    )
+            }
+          />
         ) : (
           <GuideTab
             mergeRequestKey={mergeRequestKey}
@@ -150,7 +177,13 @@ export function ReviewView({
   );
 }
 
-function ChangesTab({ mergeRequestKey }: { mergeRequestKey: string }) {
+function ChangesTab({
+  mergeRequestKey,
+  onOpenFile,
+}: {
+  mergeRequestKey: string;
+  onOpenFile?: (path: string, ref: string) => void;
+}) {
   const changes = useChanges(mergeRequestKey);
   const setViewed = useMrDashboardMutation("setViewed");
   const mark = (paths: string[], viewed: boolean) => {
@@ -169,27 +202,162 @@ function ChangesTab({ mergeRequestKey }: { mergeRequestKey: string }) {
         <Skeleton className="h-40 w-full" />
       </div>
     );
+  const headSha = changes.data.headSha;
   return (
     <ChangesList
+      mergeRequestKey={mergeRequestKey}
       changes={changes.data}
       pending={setViewed.isPending}
       onMark={mark}
+      onOpenFile={
+        onOpenFile === undefined || headSha === null
+          ? undefined
+          : (path) => onOpenFile(path, headSha)
+      }
     />
   );
 }
 
+function useDiffPresentation(): DiffPresentation {
+  const wrap = useUiPreference("appearance.wrapCode") === true;
+  return useMemo(
+    () => ({
+      view: "unified",
+      overflow: wrap ? "wrap" : "scroll",
+      showLineNumbers: true,
+    }),
+    [wrap],
+  );
+}
+
+interface ChangedFileEntry extends DiffFilesViewEntry {
+  file: ChangedFile;
+}
+
+function changedFileEntry(file: ChangedFile): ChangedFileEntry {
+  return {
+    path: file.path,
+    previousPath: file.oldPath === file.path ? null : file.oldPath,
+    changeKind: file.status,
+    additions: file.additions,
+    deletions: file.deletions,
+    binary: false,
+    loadMode: file.tooLarge ? "too_large" : "auto",
+    revision: file.fingerprint,
+    file,
+  };
+}
+
+function loadedPatch(patch: string): DiffPatchState {
+  return { status: "loaded", patch, truncated: false };
+}
+
+const IGNORE_PATCH_REQUEST = () => {};
+
+export function projectFileUrl(
+  mergeRequestWebUrl: string,
+  ref: string,
+  path: string,
+): string {
+  const project = mergeRequestWebUrl.split("/-/merge_requests/")[0];
+  return `${project}/-/blob/${encodeURIComponent(ref)}/${path
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/")}`;
+}
+
 export function ChangesList({
+  mergeRequestKey,
   changes,
   pending,
   onMark,
+  onOpenFile,
 }: {
+  mergeRequestKey: string;
   changes: MergeRequestChanges;
   pending: boolean;
   onMark: (paths: string[], viewed: boolean) => void;
+  onOpenFile?: (path: string) => void;
 }) {
-  const unviewed = changes.files
-    .filter((file) => !file.viewed)
-    .map((file) => file.path);
+  const presentation = useDiffPresentation();
+  const [fileFilter, setFileFilter] = useState("");
+  const [optimistic, setOptimistic] = useState<{
+    source: MergeRequestChanges;
+    viewed: ReadonlyMap<string, boolean>;
+  }>({ source: changes, viewed: new Map() });
+  const overrides =
+    optimistic.source === changes ? optimistic.viewed : EMPTY_OVERRIDES;
+  const files = useMemo(
+    () =>
+      changes.files.map((file) => {
+        const viewed = overrides.get(file.path) ?? file.viewed;
+        return changedFileEntry({
+          ...file,
+          viewed,
+          changedSinceViewed: viewed ? false : file.changedSinceViewed,
+        });
+      }),
+    [changes.files, overrides],
+  );
+  const visibleFiles = useMemo(
+    () => filterDiffFilesByPath(files, fileFilter),
+    [files, fileFilter],
+  );
+  const viewedRevisionByPath = useMemo(
+    () =>
+      new Map(
+        files
+          .filter((entry) => entry.file.viewed)
+          .map((entry) => [entry.path, entry.revision]),
+      ),
+    [files],
+  );
+  const patches = useMemo<DiffPatchStates>(() => {
+    const byPath = new Map(
+      files.map((entry) => [
+        entry.path,
+        loadedPatch(
+          entry.file.patch.length === 0 && entry.previousPath === null
+            ? ""
+            : buildFilePatch({
+                path: entry.path,
+                previousPath: entry.previousPath,
+                changeKind: entry.changeKind,
+                hunks: entry.file.patch,
+              }),
+        ),
+      ]),
+    );
+    return {
+      getPatchState: (path) => byPath.get(path) ?? loadedPatch(""),
+      loadPath: IGNORE_PATCH_REQUEST,
+      retry: IGNORE_PATCH_REQUEST,
+    };
+  }, [files]);
+  const mark = useCallback(
+    (paths: string[], viewed: boolean) => {
+      setOptimistic((current) => {
+        const next = new Map(
+          current.source === changes ? current.viewed : EMPTY_OVERRIDES,
+        );
+        for (const path of paths) next.set(path, viewed);
+        return { source: changes, viewed: next };
+      });
+      onMark(paths, viewed);
+    },
+    [changes, onMark],
+  );
+  const markOne = useCallback(
+    (entry: ChangedFileEntry, viewed: boolean) => mark([entry.path], viewed),
+    [mark],
+  );
+  const unviewed = files
+    .filter((entry) => !entry.file.viewed)
+    .map((entry) => entry.path);
+  const progress = {
+    viewed: files.length - unviewed.length,
+    total: files.length,
+  };
   if (changes.files.length === 0)
     return (
       <div className="p-4">
@@ -197,9 +365,9 @@ export function ChangesList({
       </div>
     );
   return (
-    <div className="px-4 pt-2.5 pb-4">
-      <div className="mb-2.5 flex flex-wrap items-center gap-2">
-        <ViewedProgressMeter progress={changes.progress} />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+        <ViewedProgressMeter progress={progress} />
         {changes.complete ? null : (
           <span className="text-xs text-muted-foreground">
             Only the first files of this diff are shown.
@@ -210,116 +378,36 @@ export function ChangesList({
           variant="outline"
           className="ml-auto"
           disabled={pending || unviewed.length === 0}
-          onClick={() => onMark(unviewed, true)}
+          onClick={() => mark(unviewed, true)}
         >
           Mark all viewed
         </Button>
       </div>
-      <div className="space-y-2">
-        {changes.files.map((file) => (
-          <ChangedFileCard
-            key={`${file.path}:${file.fingerprint}`}
-            file={file}
-            pending={pending}
-            onMark={(viewed) => onMark([file.path], viewed)}
-          />
-        ))}
-      </div>
+      <DiffFilesView
+        files={files}
+        visibleFiles={visibleFiles}
+        diffIdentity={`${mergeRequestKey}:${changes.headSha ?? "none"}`}
+        fileFilter={fileFilter}
+        onFileFilterChange={setFileFilter}
+        viewedRevisionByPath={viewedRevisionByPath}
+        isViewedLoaded={!pending}
+        onViewedChange={markOne}
+        patches={patches}
+        presentation={presentation}
+        ignoreWhitespace={false}
+        isPlaceholder={false}
+        onOpenFilePreview={onOpenFile}
+        renderFileHeaderExtras={(entry) =>
+          entry.file.changedSinceViewed ? (
+            <Chip tone="warning">Changed since viewed</Chip>
+          ) : null
+        }
+      />
     </div>
   );
 }
 
-const STATUS_ICON = {
-  added: "DiffAdded",
-  deleted: "DiffRemoved",
-  renamed: "DiffRenamed",
-  modified: "DiffModified",
-} as const;
-
-function ChangedFileCard({
-  file,
-  pending,
-  onMark,
-}: {
-  file: ChangedFile;
-  pending: boolean;
-  onMark: (viewed: boolean) => void;
-}) {
-  const [open, setOpen] = useState(!file.viewed);
-  const checkboxId = `viewed-${file.fingerprint}-${file.path}`;
-  return (
-    <section
-      aria-label={file.path}
-      className="overflow-hidden rounded-lg border border-border"
-    >
-      <div className="flex items-center gap-1.5 border-b border-border bg-muted/40 px-2 py-1.5 text-xs">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-label={open ? `Collapse ${file.path}` : `Expand ${file.path}`}
-          onClick={() => setOpen((value) => !value)}
-          className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-        >
-          <Icon
-            name="ChevronRight"
-            className={cn(
-              "size-3 shrink-0 text-subtle-foreground transition-transform",
-              open && "rotate-90",
-            )}
-          />
-          <Icon
-            name={STATUS_ICON[file.status]}
-            className="size-3.5 shrink-0 text-muted-foreground"
-          />
-          <span className="min-w-0 truncate font-mono text-foreground">
-            {file.path}
-          </span>
-          {file.status === "renamed" ? (
-            <span className="min-w-0 shrink truncate font-mono text-subtle-foreground">
-              ← {file.oldPath}
-            </span>
-          ) : null}
-          <span className="shrink-0 tabular-nums text-success-foreground">
-            +{file.additions}
-          </span>
-          <span className="shrink-0 tabular-nums text-destructive-text">
-            −{file.deletions}
-          </span>
-        </button>
-        {file.changedSinceViewed ? (
-          <Chip tone="warning">Changed since viewed</Chip>
-        ) : null}
-        <label
-          htmlFor={checkboxId}
-          className="flex shrink-0 cursor-pointer items-center gap-1.5 pl-1 text-muted-foreground"
-        >
-          <Checkbox
-            id={checkboxId}
-            checked={file.viewed}
-            disabled={pending}
-            onCheckedChange={(checked) => {
-              const viewed = checked === true;
-              setOpen(!viewed);
-              onMark(viewed);
-            }}
-          />
-          Viewed
-        </label>
-      </div>
-      {!open ? null : file.tooLarge ? (
-        <p className="px-3 py-2 text-xs text-muted-foreground">
-          This diff is too large to show here. Open it on the site.
-        </p>
-      ) : file.patch.length === 0 ? (
-        <p className="px-3 py-2 text-xs text-muted-foreground">
-          No text changes (binary file or mode change).
-        </p>
-      ) : (
-        <Diff patch={file.patch} path={file.path} />
-      )}
-    </section>
-  );
-}
+const EMPTY_OVERRIDES: ReadonlyMap<string, boolean> = new Map();
 
 function GuideTab({
   mergeRequestKey,
@@ -613,6 +701,27 @@ interface LineDraft {
   excerpt: string;
 }
 
+export function guideFileEntry(file: GuideFile): DiffFilesViewEntry {
+  const hunks = guideFilePatch(file);
+  const first = file.hunks[0]?.header ?? "";
+  return {
+    path: file.path,
+    previousPath: file.oldPath === file.path ? null : file.oldPath,
+    changeKind:
+      file.oldPath !== file.path
+        ? "renamed"
+        : /^@@ -0,0 /.test(first)
+          ? "added"
+          : / \+0,0 @@/.test(first)
+            ? "deleted"
+            : "modified",
+    ...countPatchLines(hunks),
+    binary: false,
+    loadMode: "auto",
+    revision: hunks,
+  };
+}
+
 function GuideFileDiff({
   file,
   mergeRequest,
@@ -620,50 +729,72 @@ function GuideFileDiff({
   file: GuideFile;
   mergeRequest: MergeRequest | null;
 }) {
+  const presentation = useDiffPresentation();
   const [draft, setDraft] = useState<LineDraft | null>(null);
-  const patch = useMemo(() => guideFilePatch(file), [file]);
+  const [collapsed, setCollapsed] = useState(false);
+  const entry = useMemo(() => guideFileEntry(file), [file]);
+  const patchState = useMemo(
+    () =>
+      loadedPatch(
+        buildFilePatch({
+          path: entry.path,
+          previousPath: entry.previousPath,
+          changeKind: entry.changeKind,
+          hunks: guideFilePatch(file),
+        }),
+      ),
+    [entry, file],
+  );
+  const lineComments = useMemo<ExperimentalDiffLineComments>(
+    () => ({
+      anchors:
+        draft === null
+          ? []
+          : [{ id: "draft", side: draft.side, line: draft.line }],
+      render: () =>
+        draft === null || mergeRequest === null ? null : (
+          <LineCommentBox
+            mergeRequest={mergeRequest}
+            file={file}
+            draft={draft}
+            onDone={() => setDraft(null)}
+          />
+        ),
+      onRequest: (request) => {
+        setDraft({
+          side: request.side,
+          line: request.endLine,
+          excerpt: request.lines
+            .map((line) => `${line.prefix}${line.text}`)
+            .join("\n"),
+        });
+      },
+    }),
+    [draft, file, mergeRequest],
+  );
+  const toggle = useCallback(() => setCollapsed((value) => !value), []);
   return (
-    <section
-      aria-label={file.path}
-      className="overflow-hidden rounded-lg border border-border"
-    >
-      <div className="flex items-center gap-2 border-b border-border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground">
-        <span className="min-w-0 truncate font-mono text-foreground">
-          {file.path}
-        </span>
-        <span className="ml-auto shrink-0">Click a line number to comment</span>
-      </div>
-      <Diff
-        patch={patch}
-        path={file.path}
-        experimental_lineComments={{
-          anchors:
-            draft === null
-              ? []
-              : [{ id: "draft", side: draft.side, line: draft.line }],
-          render: () =>
-            draft === null || mergeRequest === null ? null : (
-              <LineCommentBox
-                mergeRequest={mergeRequest}
-                file={file}
-                draft={draft}
-                onDone={() => setDraft(null)}
-              />
-            ),
-          onRequest: (request) => {
-            setDraft({
-              side: request.side,
-              line: request.endLine,
-              excerpt: request.lines
-                .map((line) => `${line.prefix}${line.text}`)
-                .join("\n"),
-            });
-          },
-        }}
-      />
-    </section>
+    <DiffFileCard
+      entry={entry}
+      presentation={presentation}
+      ignoreWhitespace={false}
+      isViewed={false}
+      headerExtras={GUIDE_COMMENT_HINT}
+      lineComments={lineComments}
+      isCollapsed={collapsed}
+      onToggleCollapsed={toggle}
+      patchState={patchState}
+      onLoadPatch={IGNORE_PATCH_REQUEST}
+      onRetry={IGNORE_PATCH_REQUEST}
+    />
   );
 }
+
+const GUIDE_COMMENT_HINT = (
+  <span className="hidden shrink-0 text-xs text-muted-foreground @md:inline">
+    Click a line number to comment
+  </span>
+);
 
 function LineCommentBox({
   mergeRequest,

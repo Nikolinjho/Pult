@@ -47,6 +47,20 @@ const host = vi.hoisted(() => ({
   toasts: [] as string[],
 }));
 
+vi.mock("@tanstack/react-virtual", () => ({
+  useVirtualizer: ({ count }: { count: number }) => ({
+    range: { startIndex: 0, endIndex: count - 1 },
+    getVirtualItems: () =>
+      Array.from({ length: count }, (_, index) => ({
+        index,
+        start: index * 40,
+      })),
+    getTotalSize: () => count * 40,
+    measureElement: () => {},
+    scrollToIndex: () => {},
+  }),
+}));
+
 vi.mock("@pult/plugin-sdk/app", () => ({
   experimental_useRpcQuery: ({
     method,
@@ -1378,9 +1392,15 @@ describe("изменения MR и отметки Viewed", () => {
     expect(within(backoff).getByTestId("diff")).toBeTruthy();
     expect(
       within(screen.getByRole("region", { name: "assets/big.json" })).getByText(
-        /too large to show here/,
+        /Too large to display/,
       ),
     ).toBeTruthy();
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Changed files" })).getByRole(
+        "button",
+        { name: "Show changes in src/payment/backoff.ts" },
+      ),
+    );
     fireEvent.click(within(backoff).getByRole("checkbox"));
     expect(host.mutations.setViewed).toHaveBeenCalledWith({
       key: PAYMENT.key,
@@ -1388,10 +1408,12 @@ describe("изменения MR и отметки Viewed", () => {
       viewed: true,
     });
     expect(within(backoff).queryByTestId("diff")).toBeNull();
+    expect(within(backoff).queryByText("Changed since viewed")).toBeNull();
+    expect(screen.getByLabelText("2 of 3 files viewed")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Mark all viewed" }));
     expect(host.mutations.setViewed).toHaveBeenLastCalledWith({
       key: PAYMENT.key,
-      paths: ["src/payment/backoff.ts", "assets/big.json"],
+      paths: ["assets/big.json"],
       viewed: true,
     });
     fireEvent.click(
@@ -1446,7 +1468,7 @@ describe("путеводитель по MR", () => {
       screen.getByRole("heading", { name: "2. Then the retry" }),
     ).toBeTruthy();
     expect(screen.getByTestId("diff").getAttribute("data-patch")).toBe(
-      "@@ -10,3 +10,4 @@\n+y\n@@ -40,2 +41,2 @@\n+z\n",
+      "diff --git a/src/payment/retry.ts b/src/payment/retry.ts\n--- a/src/payment/retry.ts\n+++ b/src/payment/retry.ts\n@@ -10,3 +10,4 @@\n+y\n@@ -40,2 +41,2 @@\n+z\n",
     );
     fireEvent.click(screen.getAllByRole("button", { name: "Regenerate" })[0]!);
     expect(host.mutations.generateGuide).toHaveBeenCalledWith({
