@@ -88,7 +88,7 @@ export function DisplaySection() {
       </SettingsCard>
     );
 
-  function save(next: DisplaySettings) {
+  function save(next: Partial<DisplaySettings>) {
     setError(null);
     setDisplay
       .mutate(next)
@@ -107,7 +107,7 @@ export function DisplaySection() {
             checked={display.showOnThreadRows}
             aria-label={DISPLAY_SETTING_COPY.showOnThreadRows.label}
             onCheckedChange={(checked) =>
-              save({ ...display, showOnThreadRows: checked })
+              save({ showOnThreadRows: checked })
             }
           />
         </SettingRow>
@@ -120,7 +120,7 @@ export function DisplaySection() {
             label={DISPLAY_SETTING_COPY.openComments.label}
             value={display.openComments}
             options={OPEN_COMMENT_OPTIONS}
-            onSelect={(openComments) => save({ ...display, openComments })}
+            onSelect={(openComments) => save({ openComments })}
           />
         </SettingRow>
         <SettingRow
@@ -133,7 +133,7 @@ export function DisplaySection() {
             value={`${display.refreshIntervalMinutes}`}
             options={REFRESH_OPTIONS}
             onSelect={(value) =>
-              save({ ...display, refreshIntervalMinutes: toRefresh(value) })
+              save({ refreshIntervalMinutes: toRefresh(value) })
             }
           />
         </SettingRow>
@@ -154,7 +154,7 @@ export function DisplaySection() {
                 formatStageList(stages) !==
                 formatStageList(display.hiddenStages)
               )
-                save({ ...display, hiddenStages: stages });
+                save({ hiddenStages: stages });
               return formatStageList(stages);
             }}
           />
@@ -183,7 +183,7 @@ export function DisplaySection() {
                 return String(display.collapseOlderThanDays);
               }
               if (days !== display.collapseOlderThanDays)
-                save({ ...display, collapseOlderThanDays: days });
+                save({ collapseOlderThanDays: days });
               return String(days);
             }}
           />
@@ -206,7 +206,7 @@ export function DisplaySection() {
                 formatStageList(stages) !==
                 formatStageList(display.confirmStages)
               )
-                save({ ...display, confirmStages: stages });
+                save({ confirmStages: stages });
               return formatStageList(stages);
             }}
           />

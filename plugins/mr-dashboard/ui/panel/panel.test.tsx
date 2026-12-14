@@ -376,6 +376,7 @@ beforeEach(() => {
         refreshIntervalMinutes: 2,
         hiddenStages: ["deploy", "verify"],
         collapseOlderThanDays: 30,
+        hideMerged: false,
         confirmStages: ["deploy", "production", "release"],
       },
     }),
@@ -721,6 +722,20 @@ describe("панель MR dashboard: вид списка", () => {
     expect(written.value["pult--mr-dashboard/merge-requests"]?.groupBy).toBe(
       null,
     );
+  });
+
+  it("сохраняет настройку скрытия влитых MR из меню списка", async () => {
+    render(<MrDashboardPanel subPath="" />);
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: "Merge requests actions" }),
+      { key: "Enter" },
+    );
+    const toggle = await screen.findByRole("menuitemcheckbox", { name: "Hide merged" });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    await act(async () => {
+      fireEvent.click(toggle);
+    });
+    expect(host.mutations.setDisplay).toHaveBeenCalledWith({ hideMerged: true });
   });
 
   it("старые MR уходят в свёрнутую группу Older, раскрытие пишется в настройку", async () => {

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import {
   experimental_useThreadContextKind,
   type ExperimentalThreadContextSegmentInput,
@@ -11,12 +12,6 @@ import {
   PromptBannerActionButton,
 } from "@/components/ui/prompt-banner-actions";
 import { cn } from "@/lib/utils";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import type {
   MergeRequest,
   ThreadMergeRequestEntry,
@@ -38,8 +33,6 @@ import {
 } from "./thread-selection";
 
 const CHANGED_FILES_SEGMENT_KEY = "pult--git/changed-files";
-
-const CHIPS_SHOWN = 3;
 
 export function useMergeRequestSegmentVisible(
   input: ExperimentalThreadContextSegmentInput,
@@ -101,53 +94,6 @@ export function MergeRequestChip({
   );
 }
 
-function MoreMergeRequests({
-  entries,
-  onSelect,
-}: {
-  entries: readonly ThreadMergeRequestEntry[];
-  onSelect: (entry: ThreadMergeRequestEntry) => void;
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          aria-label={`${entries.length} more merge requests`}
-          className="flex h-5 shrink-0 items-center rounded-full px-1.5 text-xs tabular-nums text-muted-foreground transition-colors hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        >
-          +{entries.length}
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="max-w-80">
-        {entries.map((entry) => (
-          <DropdownMenuItem
-            key={entry.mergeRequest.key}
-            onSelect={() => onSelect(entry)}
-            className={cn(
-              "flex items-baseline gap-2",
-              isDimmed(entry.mergeRequest) && "opacity-60",
-            )}
-          >
-            <span
-              className={cn(
-                "shrink-0 tabular-nums",
-                MERGE_REQUEST_STATE_DISPLAY[entry.mergeRequest.state].className,
-              )}
-            >
-              !{entry.mergeRequest.iid}
-            </span>
-            <span className="min-w-0 truncate">{entry.mergeRequest.title}</span>
-            <span className="shrink-0 text-muted-foreground">
-              {entryRepositoryName(entry)}
-            </span>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
 export function MergeRequestChips({
   entries,
   selected,
@@ -157,18 +103,20 @@ export function MergeRequestChips({
   selected: ThreadMergeRequestEntry | null;
   onSelect: (entry: ThreadMergeRequestEntry) => void;
 }) {
-  const selectedIndex =
-    selected === null
-      ? -1
-      : entries.findIndex(
-          (entry) => entry.mergeRequest.key === selected.mergeRequest.key,
-        );
-  const shown =
-    selectedIndex >= CHIPS_SHOWN && selected !== null
-      ? [...entries.slice(0, CHIPS_SHOWN - 1), selected]
-      : entries.slice(0, CHIPS_SHOWN);
-  const shownKeys = new Set(shown.map((entry) => entry.mergeRequest.key));
-  const rest = entries.filter((entry) => !shownKeys.has(entry.mergeRequest.key));
+  const scroller = useRef<HTMLSpanElement>(null);
+  const selectedKey = selected?.mergeRequest.key;
+  useEffect(() => {
+    const container = scroller.current;
+    if (container === null) return;
+    const chip = container.querySelector('[aria-pressed="true"]');
+    if (chip === null) return;
+    const viewport = container.getBoundingClientRect();
+    const bounds = chip.getBoundingClientRect();
+    const delta =
+      Math.min(0, bounds.left - viewport.left) ||
+      Math.max(0, bounds.right - viewport.right);
+    if (delta !== 0) container.scrollLeft += delta;
+  }, [selectedKey]);
   return (
     <span
       role="group"
@@ -180,26 +128,27 @@ export function MergeRequestChips({
         className="mr-0.5 size-3.5 shrink-0 text-muted-foreground"
         aria-hidden="true"
       />
-      {shown.map((entry) => (
-        <MergeRequestChip
-          key={entry.mergeRequest.key}
-          entry={entry}
-          selected={entry.mergeRequest.key === selected?.mergeRequest.key}
-          onSelect={() => onSelect(entry)}
-        />
-      ))}
-      {rest.length === 0 ? null : (
-        <MoreMergeRequests entries={rest} onSelect={onSelect} />
-      )}
-      {selected === null ? null : (
-        <span
-          className="ml-1 min-w-0 truncate text-xs text-muted-foreground"
-          data-promptbox-hide-compact=""
-          title={selected.mergeRequest.title}
-        >
-          {selected.mergeRequest.title}
-        </span>
-      )}
+      <span
+        ref={scroller}
+        className="-my-0.5 flex min-w-0 items-center gap-0.5 overflow-x-auto overscroll-x-contain px-0.5 py-0.5"
+      >
+        {entries.map((entry) => (
+          <MergeRequestChip
+            key={entry.mergeRequest.key}
+            entry={entry}
+            selected={entry.mergeRequest.key === selectedKey}
+            onSelect={() => onSelect(entry)}
+          />
+        ))}
+        {selected === null ? null : (
+          <span
+            className="ml-1 shrink-0 whitespace-nowrap text-xs text-muted-foreground"
+            data-promptbox-hide-compact=""
+          >
+            {selected.mergeRequest.title}
+          </span>
+        )}
+      </span>
     </span>
   );
 }

@@ -219,6 +219,22 @@ function fileDirectory(path: string): string | null {
   return normalized === null ? null : getHostPathDirname(normalized);
 }
 
+export function changedDirectories(item: ThreadEventItem): string[] {
+  if (item.type !== "fileChange" || item.status !== "completed") return [];
+  return fileChangeDirectories(item);
+}
+
+function fileChangeDirectories(
+  item: Extract<ThreadEventItem, { type: "fileChange" }>,
+): string[] {
+  return item.changes
+    .flatMap(({ path, movePath }) => [
+      fileDirectory(path),
+      movePath === undefined ? null : fileDirectory(movePath),
+    ])
+    .filter((directory): directory is string => directory !== null);
+}
+
 function absoluteDirectory(path: string): string | null {
   return isAbsoluteHostPath(path) ? normalizeHostPath(path) : null;
 }
@@ -253,13 +269,7 @@ export function itemTouchedDirectories(item: ThreadEventItem): string[] {
       break;
     }
     case "fileChange":
-      for (const change of item.changes) {
-        directories.push(fileDirectory(change.path));
-        if (change.movePath !== undefined) {
-          directories.push(fileDirectory(change.movePath));
-        }
-      }
-      break;
+      return fileChangeDirectories(item);
     case "fileRead":
     case "imageView":
       directories.push(fileDirectory(item.path));
@@ -279,10 +289,13 @@ export function itemTouchedDirectories(item: ThreadEventItem): string[] {
 export function listThreadTouchedPaths(
   deps: Pick<AppDeps, "db">,
   threadId: string,
+  activity: "all" | "changed",
 ): ThreadTouchedPath[] {
   requirePublicThread(deps.db, threadId);
   const touched = new Map<string, ThreadTouchedPath>();
-  for (const itemKind of TOUCHING_ITEM_KINDS) {
+  const kinds =
+    activity === "changed" ? (["fileChange"] as const) : TOUCHING_ITEM_KINDS;
+  for (const itemKind of kinds) {
     let afterSequence: number | undefined;
     while (true) {
       const rows = listCompletedItemEventRows(deps.db, {
@@ -294,7 +307,11 @@ export function listThreadTouchedPaths(
       for (const row of rows) {
         const event = parseStoredEvent(row);
         if (event.type !== "item/completed") continue;
-        for (const path of itemTouchedDirectories(event.item)) {
+        const directories =
+          activity === "changed"
+            ? changedDirectories(event.item)
+            : itemTouchedDirectories(event.item);
+        for (const path of directories) {
           const key = getHostPathComparisonKey(path) ?? path;
           const known = touched.get(key);
           if (known === undefined || known.lastTouchedAt < row.createdAt) {

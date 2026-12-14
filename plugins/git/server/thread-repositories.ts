@@ -237,7 +237,7 @@ export function createThreadRepositories(
         .then((entries) => entries.map((entry) => entry.path))
         .catch((): string[] => []),
       pult.sdk.threads
-        .touchedPaths({ threadId })
+        .touchedPaths({ threadId, activity: "changed" })
         .then((response) => response.paths)
         .catch((): ThreadRepositoryCandidate[] => []),
     ]);
@@ -278,7 +278,10 @@ export function createThreadRepositories(
   }
 
   async function loadHeads(threadId: string): Promise<ThreadRepositoryHead[]> {
-    const { repositories } = await listing(threadId);
+    const listingResult = await listing(threadId);
+    const repositories = listingResult.repositories.filter(
+      (repository) => repository.lastTouchedAt !== null,
+    );
     const hostId = repositories[0]?.hostId;
     if (hostId === undefined) return [];
     const heads: GitRepositoryHead[] = [];

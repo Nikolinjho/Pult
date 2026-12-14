@@ -461,7 +461,7 @@ export function createGitCli(
       repos: cliCommand({
         summary: "List git repositories a thread works in",
         description:
-          "Lists repositories outside the thread's environment, most recently touched first: project checkouts and worktrees the thread mentions, and repositories its tool calls ran git in or changed and read files in. Use a listed path with --repo, or its id in place of an environment id.",
+          "Lists explicitly selected checkouts and worktrees outside the thread's environment, plus repositories with completed file changes. Recently changed repositories appear first. Use a listed path with --repo, or its id in place of an environment id.",
         positionals: [
           { name: "thread-id", description: "Thread to inspect", required: true },
         ] as const,

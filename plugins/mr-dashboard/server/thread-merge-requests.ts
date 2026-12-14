@@ -7,13 +7,10 @@ import type {
 } from "../contract.js";
 import { remoteProjectPath } from "./applications.js";
 import type { CachedMergeRequest } from "./cache.js";
-import { mergeRequestKey, preferredForBranch } from "./model.js";
+import { parseMergeRequestKey, preferredForBranch } from "./model.js";
 import {
   THREAD_REFERENCES_MAX,
-  completedItemText,
-  parseMergeRequestReferences,
-  referenceId,
-  type MergeRequestReference,
+  threadMergeRequestKeys,
   type ReferenceSource,
 } from "./thread-references.js";
 
@@ -38,7 +35,8 @@ export interface RepositoryHead {
 
 export interface ThreadEventPage {
   seq: number;
-  item: unknown;
+  type: string;
+  data: unknown;
 }
 
 export interface FoundMergeRequest {
@@ -49,7 +47,7 @@ export interface FoundMergeRequest {
 
 export interface ThreadScanState {
   scannedSeq: number;
-  references: MergeRequestReference[];
+  referenceKeys: string[];
   found: FoundMergeRequest[];
 }
 
@@ -64,21 +62,6 @@ function parseJson(value: string): unknown {
   } catch {
     return null;
   }
-}
-
-function isReference(value: unknown): value is MergeRequestReference {
-  if (typeof value !== "object" || value === null) return false;
-  const kind: unknown = Reflect.get(value, "kind");
-  const iid: unknown = Reflect.get(value, "iid");
-  if (typeof iid !== "number" || !Number.isSafeInteger(iid) || iid <= 0)
-    return false;
-  if (kind === "bare") return true;
-  const sourceId: unknown = Reflect.get(value, "sourceId");
-  return (
-    kind === "project" &&
-    typeof Reflect.get(value, "projectPath") === "string" &&
-    (sourceId === null || typeof sourceId === "string")
-  );
 }
 
 const ORIGINS: readonly MergeRequestOrigin[] = [
@@ -119,12 +102,15 @@ export function createThreadMergeRequestStore(
       const row = select.get(threadId);
       if (row === undefined) return null;
       const references = parseJson(row.refs);
+      if (typeof references !== "object" || references === null) return null;
+      const keys: unknown = Reflect.get(references, "keys");
+      if (!Array.isArray(keys)) return null;
       const found = parseJson(row.found);
       return {
         scannedSeq: row.scanned_seq,
-        references: Array.isArray(references)
-          ? references.filter(isReference)
-          : [],
+        referenceKeys: keys.filter(
+          (key): key is string => typeof key === "string" && parseMergeRequestKey(key) !== null,
+        ),
         found: Array.isArray(found) ? found.filter(isFound) : [],
       };
     },
@@ -132,7 +118,7 @@ export function createThreadMergeRequestStore(
       upsert.run({
         threadId,
         scannedSeq: state.scannedSeq,
-        refs: JSON.stringify(state.references),
+        refs: JSON.stringify({ keys: state.referenceKeys }),
         found: JSON.stringify(state.found),
         updatedAt: now.toISOString(),
       });
@@ -140,36 +126,25 @@ export function createThreadMergeRequestStore(
   };
 }
 
-export function mergeReferences(
-  known: readonly MergeRequestReference[],
-  added: readonly MergeRequestReference[],
-): MergeRequestReference[] {
-  const byId = new Map(known.map((reference) => [referenceId(reference), reference]));
-  for (const reference of added) {
-    byId.delete(referenceId(reference));
-    byId.set(referenceId(reference), reference);
-  }
-  return [...byId.values()].slice(-THREAD_REFERENCES_MAX);
-}
-
-export async function scanThreadReferences(input: {
+async function scanThreadReferences(input: {
   afterSeq: number;
   sources: readonly ReferenceSource[];
   listEvents: (afterSeq: number) => Promise<readonly ThreadEventPage[]>;
-}): Promise<{ scannedSeq: number; references: MergeRequestReference[] }> {
+}): Promise<{ scannedSeq: number; referenceKeys: string[] }> {
   let afterSeq = input.afterSeq;
-  const references: MergeRequestReference[] = [];
+  const keys = new Set<string>();
   for (let page = 0; page < EVENT_PAGES_PER_SCAN; page += 1) {
     const rows = await input.listEvents(afterSeq);
     for (const row of rows) {
       afterSeq = Math.max(afterSeq, row.seq);
-      const text = completedItemText(row.item);
-      if (text.length === 0) continue;
-      references.push(...parseMergeRequestReferences(text, input.sources));
+      for (const key of threadMergeRequestKeys(row.type, row.data, input.sources)) {
+        keys.delete(key);
+        keys.add(key);
+      }
     }
     if (rows.length < EVENT_PAGE_SIZE) break;
   }
-  return { scannedSeq: afterSeq, references };
+  return { scannedSeq: afterSeq, referenceKeys: [...keys].slice(-THREAD_REFERENCES_MAX) };
 }
 
 export interface ApplicationTarget {
@@ -198,42 +173,6 @@ export function repositoryTargets(
     }
   }
   return [...targets.values()];
-}
-
-export function resolveReferenceKeys(
-  references: readonly MergeRequestReference[],
-  applications: readonly Pick<Application, "sourceId" | "projectPath">[],
-  sources: readonly ReferenceSource[],
-  bareProjects: readonly ApplicationTarget[],
-): string[] {
-  const keys: string[] = [];
-  for (const reference of references) {
-    if (reference.kind === "bare") {
-      const only = bareProjects.length === 1 ? bareProjects[0] : undefined;
-      if (only !== undefined)
-        keys.push(mergeRequestKey(only.sourceId, only.projectPath, reference.iid));
-      continue;
-    }
-    if (reference.sourceId !== null) {
-      keys.push(
-        mergeRequestKey(reference.sourceId, reference.projectPath, reference.iid),
-      );
-      continue;
-    }
-    const lower = reference.projectPath.toLowerCase();
-    const matching = applications.filter(
-      (application) => application.projectPath.toLowerCase() === lower,
-    );
-    const target =
-      matching.length === 1
-        ? matching[0]
-        : matching.length === 0 && sources.length === 1
-          ? { sourceId: sources[0]!.id, projectPath: reference.projectPath }
-          : undefined;
-    if (target !== undefined)
-      keys.push(mergeRequestKey(target.sourceId, target.projectPath, reference.iid));
-  }
-  return [...new Set(keys)];
 }
 
 const STATE_RANK: Record<MergeRequest["state"], number> = {
@@ -335,9 +274,13 @@ export function createThreadMergeRequestCollector(
       sources,
       listEvents: (afterSeq) => options.listEvents(threadId, afterSeq),
     });
-    const references = mergeReferences(previous?.references ?? [], scan.references);
+    const keys = new Set(previous?.referenceKeys ?? []);
+    for (const key of scan.referenceKeys) {
+      keys.delete(key);
+      keys.add(key);
+    }
+    const referenceKeys = [...keys].slice(-THREAD_REFERENCES_MAX);
     const found = new Map<string, FoundMergeRequest>();
-    const projects: ApplicationTarget[] = [];
     if (environment !== null) {
       const targets = applications
         .filter((application) => application.projectId === environment.projectId)
@@ -345,7 +288,6 @@ export function createThreadMergeRequestCollector(
           sourceId: application.sourceId,
           projectPath: application.projectPath,
         }));
-      projects.push(...targets);
       if (environment.branchName !== null) {
         const preferred = preferredForBranch(
           options.byBranch(targets, environment.branchName),
@@ -356,36 +298,11 @@ export function createThreadMergeRequestCollector(
     }
     for (const head of heads) {
       const targets = repositoryTargets(head, sources);
-      projects.push(...targets);
       if (head.branch === null) continue;
       const preferred = preferredForBranch(options.byBranch(targets, head.branch));
       if (preferred !== null) addFound(found, preferred.key, "repository", head.path);
     }
-    const uniqueProjects = [
-      ...new Map(
-        projects.map((target) => [
-          `${target.sourceId}:${target.projectPath.toLowerCase()}`,
-          target,
-        ]),
-      ).values(),
-    ];
-    for (const key of resolveReferenceKeys(
-      references,
-      applications,
-      sources,
-      uniqueProjects,
-    )) {
-      const repository = heads.find((head) =>
-        repositoryTargets(head, sources).some(
-          (target) =>
-            key.startsWith(`${target.sourceId}:`) &&
-            key
-              .slice(target.sourceId.length + 1, key.lastIndexOf("!"))
-              .toLowerCase() === target.projectPath.toLowerCase(),
-        ),
-      );
-      addFound(found, key, "reference", repository?.path ?? null);
-    }
+    for (const key of referenceKeys) addFound(found, key, "reference", null);
     const foundList = [...found.values()];
     if (
       previous === null ||
@@ -394,7 +311,7 @@ export function createThreadMergeRequestCollector(
     ) {
       options.store.write(
         threadId,
-        { scannedSeq: scan.scannedSeq, references, found: foundList },
+        { scannedSeq: scan.scannedSeq, referenceKeys, found: foundList },
         options.now(),
       );
       if (previous === null || !sameFound(previous.found, foundList))

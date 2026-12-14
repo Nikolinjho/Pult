@@ -341,9 +341,13 @@ export function registerThreadDataRoutes(app: Hono, deps: AppDeps): void {
     ),
   );
 
-  get(routes.touchedPaths, (context) =>
+  get(routes.touchedPaths, (context, query) =>
     context.json({
-      paths: listThreadTouchedPaths(deps, context.req.param("id")),
+      paths: listThreadTouchedPaths(
+        deps,
+        context.req.param("id"),
+        query.activity ?? "all",
+      ),
     }),
   );
 

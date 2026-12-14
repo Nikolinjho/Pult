@@ -49,7 +49,7 @@ const environmentInputSchema = z
 export const gitRpcContract = defineRpcContract({
   threadRepositories: {
     experimental_description:
-      "Git repositories a thread works in outside its environment, most recently touched first, and whether the thread's environment is itself a git repository: project checkouts and worktrees the thread mentions, and repositories its tool calls ran git in or changed and read files in. Each id works as environmentId in every other method.",
+      "Git repositories a thread works in outside its environment, most recently changed first, and whether the thread's environment is itself a git repository. Includes explicitly selected project or path mentions and repositories with completed file changes. Each id works as environmentId in every other method.",
     input: z.object({ threadId: z.string().min(1) }).strict(),
     output: z
       .object({
@@ -61,7 +61,7 @@ export const gitRpcContract = defineRpcContract({
   },
   threadRepositoryHeads: {
     experimental_description:
-      "The current branch and remote URLs (origin first) of each repository threadRepositories lists for a thread. A host that cannot answer reports no branch and no remotes.",
+      "The current branch and remote URLs (origin first) of repositories with completed file changes in the thread. A host that cannot answer reports no branch and no remotes.",
     input: z.object({ threadId: z.string().min(1) }).strict(),
     output: z
       .object({ repositories: z.array(threadRepositoryHeadSchema) })

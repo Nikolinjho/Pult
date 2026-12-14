@@ -64,6 +64,7 @@ import type {
   ThreadTimelineResponse,
   ThreadContextResponse,
   ThreadWorkspaceFoldersResponse,
+  ThreadTouchedPathsQuery,
   ThreadTouchedPathsResponse,
   ThreadHeadStateResponse,
   ThreadWithIncludesResponse,
@@ -767,8 +768,11 @@ export interface ThreadsArea {
    * Absolute directories the thread's completed tool calls worked in or
    * touched files in, newest first: command working directories, `cd` and
    * `git -C` targets, and the folders of files the agent read or changed.
+  * Pass `activity: "changed"` for directories of completed file changes.
    */
-  touchedPaths(args: ThreadActionArgs): Promise<ThreadTouchedPathsResult>;
+  touchedPaths(
+    args: ThreadActionArgs & ThreadTouchedPathsQuery,
+  ): Promise<ThreadTouchedPathsResult>;
   promptHistory(
     args: ThreadPromptHistoryArgs,
   ): Promise<ThreadPromptHistoryResult>;
@@ -1675,7 +1679,10 @@ export function createThreadsArea(args: CreateSdkAreaArgs): ThreadsArea {
     async touchedPaths(input) {
       return transport.readJson(
         transport.api.v1.threads[":id"]["touched-paths"].$get(
-          { param: { id: input.threadId } },
+          {
+            param: { id: input.threadId },
+            query: { activity: input.activity },
+          },
           ...signalRequestArgs(input.signal),
         ),
       );

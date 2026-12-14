@@ -172,9 +172,16 @@ interface TestRepositoryHead {
   remoteUrls: string[];
 }
 
-interface TestThreadEvent {
-  seq: number;
-  item: unknown;
+type TestThreadEvent =
+  | { seq: number; item: unknown }
+  | { seq: number; input: unknown };
+
+function threadEventRow(row: TestThreadEvent) {
+  return "item" in row
+    ? { seq: row.seq, type: "item/completed", data: { item: row.item } }
+    : { seq: row.seq, type: "client/turn/requested", data: {
+        initiator: "user", input: row.input,
+      } };
 }
 
 async function setup(
@@ -251,11 +258,7 @@ async function setup(
     async ({ threadId, afterSeq }: { threadId: string; afterSeq: string }) =>
       (options.events?.[threadId] ?? [])
         .filter((row) => row.seq > Number(afterSeq))
-        .map((row) => ({
-          seq: row.seq,
-          type: "item/completed",
-          data: { item: row.item },
-        })),
+        .map(threadEventRow),
   );
   const environmentEvents: ((event: {
     id?: string;
@@ -759,6 +762,30 @@ describe("плагин MR dashboard", () => {
 });
 
 describe("CLI pult mr", () => {
+  it("скрывает влитые MR в списке по сохранённой настройке и поддерживает разовый показ", async () => {
+    const { call, harness } = await setup();
+    await addTokenSource(call);
+    await call("sync", null);
+    const run = harness.behavior.runCli;
+    const filter = await run(["display", "--hide-merged", "on", "--json"]);
+    expect(filter.exitCode).toBe(0);
+    expect(JSON.parse(filter.stdout)).toMatchObject({ display: { hideMerged: true } });
+
+    const query = { relation: "all", applicationIds: null, sort: "updated" };
+    const filtered = await call<Dashboard>("dashboard", query);
+    expect(filtered.mergeRequests.map((mr) => mr.iid).sort()).toEqual([470, 479, 482, 490]);
+    const all = await call<Dashboard>("dashboard", { ...query, includeHiddenMerged: true });
+    expect(all.mergeRequests.map((mr) => mr.iid)).toContain(466);
+    expect(filtered.needsMeCount).toBe(all.needsMeCount);
+
+    const list = await run(["list", "--json"]);
+    const includingMerged = await run(["list", "--include-hidden-merged", "--json"]);
+    expect(JSON.parse(list.stdout).mergeRequests.map((mr: { iid: number }) => mr.iid))
+      .not.toContain(466);
+    expect(JSON.parse(includingMerged.stdout).mergeRequests.map((mr: { iid: number }) => mr.iid))
+      .toContain(466);
+  });
+
   it("печатает справку с кодом 0", async () => {
     const { harness } = await setup();
     const help = await harness.behavior.runCli(["--help"]);
@@ -1078,6 +1105,7 @@ describe("CLI pult mr", () => {
         refreshIntervalMinutes: 15,
         hiddenStages: ["deploy", "review"],
         collapseOlderThanDays: 14,
+        hideMerged: false,
         confirmStages: ["deploy", "prod"],
       },
     });
@@ -1147,7 +1175,7 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
       ).toEqual({ threadId, environmentId: null, mergeRequests: [] });
   });
 
-  it("собирает MR личного треда из веток нескольких репозиториев и упоминаний", async () => {
+  it("показывает MR рабочих веток и подтверждённое создание, пропускает посторонние ссылки", async () => {
     const storefrontUrl = `${gitlab.url}/shop/storefront/-/merge_requests/482`;
     const { call } = await setup({
       repositories: {
@@ -1176,6 +1204,8 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
             item: {
               type: "commandExecution",
               command: "glab mr create --fill",
+              status: "completed",
+              exitCode: 0,
               aggregatedOutput: `Creating merge request\n${storefrontUrl}\n`,
             },
           },
@@ -1193,7 +1223,7 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
         ],
       },
     });
-    const source = await addTokenSource(call);
+    await addTokenSource(call);
     await call("sync", null);
     const found = await call<ThreadMergeRequests>("threadMergeRequests", {
       threadId: "thr_personal",
@@ -1214,26 +1244,27 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
         "/work/storefront",
       ],
       ["backend/api!479", "open", ["repository"], "/work/api"],
-      ["backend/api!300", "open", ["reference"], "/work/api"],
-      ["shop/ui-kit!466", "merged", ["reference"], null],
     ]);
-    expect(found.mergeRequests[2]?.mergeRequest.applicationId).toBe(
-      `${source.id}:backend/api`,
-    );
   });
 
   it("читает события треда только с последнего просмотренного места", async () => {
-    const events: Record<string, TestThreadEvent[]> = {
-      thr_personal_scan: [
-        {
-          seq: 1,
-          item: { type: "agentMessage", text: "Shipped shop/ui-kit!466." },
-        },
-      ],
-    };
+    const events: Record<string, TestThreadEvent[]> = { thr_personal_scan: [] };
     const { call, harness } = await setup({ events });
-    await addTokenSource(call);
+    const source = await addTokenSource(call);
     await call("sync", null);
+    events.thr_personal_scan!.push({
+      seq: 1,
+      input: [{
+        type: "text",
+        mentions: [{
+          resource: {
+            kind: "plugin",
+            pluginId: "pult--mr-dashboard",
+            itemId: `${source.id}:shop/ui-kit!466`,
+          },
+        }],
+      }],
+    });
     const first = await call<ThreadMergeRequests>("threadMergeRequests", {
       threadId: "thr_personal_scan",
     });
@@ -1245,6 +1276,7 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
       item: {
         type: "toolCall",
         tool: "create_merge_request",
+        status: "completed",
         result: { web_url: `${gitlab.url}/shop/storefront/-/merge_requests/490` },
       },
     });
@@ -1255,7 +1287,7 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
         listed.push(afterSeq);
         return (events[threadId] ?? [])
           .filter((row) => row.seq > Number(afterSeq))
-          .map((row) => ({ seq: row.seq, type: "item/completed", data: { item: row.item } }));
+          .map(threadEventRow);
       },
     );
     const second = await call<ThreadMergeRequests>("threadMergeRequests", {
@@ -1304,6 +1336,37 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
       others: 1,
     });
     expect(badges.thr_bare).toEqual({ outcome: "absent" });
+  });
+
+  it("пересобирает старые привязки и убирает бейдж случайно упомянутого MR", async () => {
+    const { call, pult } = await setup({
+      events: {
+        thr_personal: [{
+          seq: 1,
+          item: { type: "agentMessage", text: "См. shop/ui-kit!466." },
+        }],
+      },
+    });
+    const source = await addTokenSource(call);
+    await call("sync", null);
+    const db = pult.storage.database();
+    db.prepare(`INSERT INTO thread_merge_requests (thread_id, scanned_seq, refs, found, updated_at)
+      VALUES (?, ?, ?, ?, ?)`).run(
+      "thr_personal",
+      1,
+      JSON.stringify([{ kind: "project", sourceId: source.id, projectPath: "shop/ui-kit", iid: 466 }]),
+      JSON.stringify([{ key: `${source.id}:shop/ui-kit!466`, origins: ["reference"], repositoryPath: null }]),
+      NOW.toISOString(),
+    );
+    const badges = () => call<Record<string, ThreadMergeRequestBadge>>(
+      "threadMergeRequestBadges",
+      { keys: ["thr_personal"] },
+    );
+    expect(await badges()).toEqual({ thr_personal: { outcome: "unknown" } });
+    expect(await call<ThreadMergeRequests>("threadMergeRequests", {
+      threadId: "thr_personal",
+    })).toMatchObject({ mergeRequests: [] });
+    expect(await badges()).toEqual({ thr_personal: { outcome: "absent" } });
   });
 
   it("отдаёт MR треда, дифф и отметки Viewed по внутреннему контракту для вкладки Diff", async () => {

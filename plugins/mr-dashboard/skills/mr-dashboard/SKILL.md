@@ -20,7 +20,7 @@ needs-you count and `pult mr list`.
 
 ```sh
 pult mr list [--app <application>[,<application>…]] [--rel all|mine|review|assigned]
-             [--sort updated|created|attention] [--recent] [--json]
+             [--sort updated|created|attention] [--recent] [--include-hidden-merged] [--json]
 pult mr show <ref> [--app <application>] [--source <id>] [--json]
 pult mr jobs <ref> [--all] [--json]
 pult mr activity <ref> [--comments | --history] [--json]
@@ -39,6 +39,8 @@ pult mr apps [--json]
   `attention` the ones that need you first. `--app` takes several applications
   separated by commas. `--recent` leaves out merge requests with no activity
   for longer than the "Collapse merge requests older than" display setting.
+  The list follows Hide merged. Pass `--include-hidden-merged` to include
+  merged requests for one invocation.
   `needs you` marks review requested, or an authored MR with a failed
   pipeline, conflicts or unresolved threads started by someone else. Approvals print as `✓ N`
   (approvals given), or `N/M` when the project requires M approvals.
@@ -91,23 +93,26 @@ row badge and Diff tab show. Defaults to the thread running the command. They
 come from:
 
 - `environment`: the thread environment's branch in its application.
-- `repository`: the current branch of each repository the thread works in
-  (`pult git repos`), matched by its remotes (origin first) to a project of a
-  configured source.
-- `reference`: merge request links (`…/-/merge_requests/N`) and references
-  (`group/project!N`, or `!N` when the thread touches a single project) in the
-  agent's messages, command output (`glab mr create`) and tool calls. Links to
-  merge requests the dashboard has not synced are read from GitLab.
+- `repository`: the current branch of a repository with completed file changes
+  in the thread. Its remotes (origin first) identify the project of a configured
+  source.
+- `reference`: a merge request explicitly picked with `!` in the composer
+  or created successfully in the thread with `glab mr create` or the
+  `create_merge_request` tool. Links to uncached merge requests are read from
+  GitLab.
 
 Open and draft merge requests come first, then merged and closed ones, newest
 first within each. Each line shows the merge request, its URL, where it was
 found (`Found by: repository, reference in /work/api`) and its watch state.
 `--json` returns `{threadId, environmentId, mergeRequests: [{mergeRequest,
-origins, repositoryPath, watch}]}`. Links are read once per thread and then only
-from new messages; collection reruns when the thread's turn ends.
+origins, repositoryPath, watch}]}`. The first collection reads the thread's
+events and later collections read new events. Collection reruns when the turn ends.
 
 `pult git diff --thread <thread-id> --target mr [--mr <ref>]` prints a thread
 merge request's diff from GitLab.
+
+The composer shows the thread's merge requests in a horizontally scrollable
+row, with its actions on the right.
 
 ## Acting on a merge request
 
@@ -188,7 +193,8 @@ next to the All / Mine / To review / Assigned filter, an application filter (a
 popover with search and a checkbox per application) and the list's `…` menu,
 the same Organize and Sort by menu as the thread list (Organize → By
 application; Sort by → Updated, Created, Needs attention first; without
-grouping each row shows its application). Merge
+grouping each row shows its application). The menu's Hide merged checkbox
+removes merged requests from the list and saves the display setting. Merge
 requests with no activity for longer than the "Collapse merge requests older
 than" setting (default 30 days, 0 turns it off) go into a folded Older (N) row
 at the end of each group. The pipeline groups jobs by stage
@@ -272,7 +278,7 @@ pult mr app add <group/project> [--source <id>]
 pult mr app remove <application>
 pult mr app set <application> [--show on|off] [--watch-default on|off]
 pult mr display [--thread-rows on|off] [--open-comments pult-diff|source-site] [--refresh 2|5|15]
-                [--hidden-stages "deploy, verify"] [--collapse-older <days>]
+                [--hidden-stages "deploy, verify"] [--collapse-older <days>] [--hide-merged on|off]
                 [--confirm-stages "deploy, production, release"]
 ```
 
@@ -282,6 +288,8 @@ pult mr display [--thread-rows on|off] [--open-comments pult-diff|source-site] [
   mentions leave their failures out unless only they failed the pipeline.
 - `--collapse-older` is the "Collapse merge requests older than" setting in
   days, 0 to 3650 (default 30, 0 turns it off).
+- `--hide-merged` saves the Hide merged setting (default off) for the
+  dashboard and `pult mr list`.
 - `--confirm-stages` is the "Confirm runs in stages" setting: comma-separated
   stages whose manual jobs ask for confirmation before they run (default
   `deploy, production, release`; `""` asks for none).

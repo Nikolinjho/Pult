@@ -9,8 +9,3 @@ export const gitRepositoryHeadsOutputSchema = z.object({
     }),
   ),
 });
-
-export function threadEventItem(data: unknown): unknown {
-  if (typeof data !== "object" || data === null) return null;
-  return Reflect.get(data, "item") ?? null;
-}

@@ -73,6 +73,26 @@ describe("уровни подробности инструментов в лен
     expect(screen.getByRole("button", { name: /pnpm test/ })).toBeTruthy();
   });
 
+  it("показывает длинную команду при раскрытии строки без всплывающей подсказки заголовка", async () => {
+    const command = `node scripts/check-records.mjs ${"--verbose ".repeat(24).trim()}`;
+    renderTimeline(
+      [
+        commandRow({
+          id: "cmd_check",
+          seq: 2,
+          command,
+          output: "Checked 24 records",
+        }),
+        finalAnswer(),
+      ],
+      { shell: "full" },
+    );
+    const header = screen.getByRole("button", { name: /^Ran node scripts/ });
+    expect(header.querySelector("[title]")).toBeNull();
+    fireEvent.click(header);
+    expect(await screen.findByText("Checked 24 records")).toBeTruthy();
+  });
+
   it("на уровне Title оставляет заголовок без раскрытия и без итога", () => {
     renderTimeline([testCommand(), finalAnswer()], { shell: "title" });
     expect(screen.getByText(/pnpm test/)).toBeTruthy();

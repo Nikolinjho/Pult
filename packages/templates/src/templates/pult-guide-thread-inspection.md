@@ -89,7 +89,7 @@ Sections:
 
 Inspecting:
 
-  pult thread workspace-folders [id]         List mentioned checkouts and worktrees included in file search (--self, --json)
+  pult thread workspace-folders [id]         List selected or changed checkouts and worktrees (--self, --json)
   pult thread context [id]                   Show recorded context usage and available breakdown (--self, --json)
   pult thread commands [id]                  List the slash commands the thread's agent has advertised (--self, --json)
   pult thread options [id]                   List the session options the agent reports, with current values (--self, --json)
@@ -110,11 +110,10 @@ Inspecting:
 
   `thread workspace-folders` lists extra folders included in the agent's
   project context and searched by Quick open file.
-  Pult matches project names, folder names, and absolute paths in user
-  messages, agent replies, command and tool results, and paths the agent's
-  tools used (command cwd and text, read, changed, and searched files). Candidates are the registered
-  checkouts on the thread's machine and their git worktrees, including ones
-  created with plain `git worktree add`. Each line prints name, path, kind
+  Folders come from projects and paths explicitly selected in the composer's
+  mention picker, or from completed file changes in the thread. Candidates are
+  the registered checkouts on the thread's machine and their git worktrees,
+  including ones created with plain `git worktree add`. Each line prints name, path, kind
   (`checkout` or `worktree`), and branch for worktrees.
   Matching is refreshed before each message and while the agent works.
   Newly discovered folders are added to the session's workspace access with
@@ -123,7 +122,7 @@ Inspecting:
   context during an active turn; repeated mentions do not resend it.
   The thread keeps its main working directory and project assignment.
   `pult git repos <id>` lists every git repository the thread works in,
-  including ones outside registered projects that its tool calls touched,
+  including ones outside registered projects where the thread changed files,
   and `pult git diff --thread <id> [--repo <path>]` reads their diffs.
 
   `thread context` reads the latest stored context measurement without starting

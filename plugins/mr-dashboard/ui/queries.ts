@@ -29,6 +29,7 @@ export function useDashboard(input: {
   relation: MergeRequestRelationFilter;
   applicationIds: string[] | null;
   sort: MergeRequestSort;
+  includeHiddenMerged?: boolean;
 }) {
   return useRpcQuery({
     contract: mrDashboardRpcContract,

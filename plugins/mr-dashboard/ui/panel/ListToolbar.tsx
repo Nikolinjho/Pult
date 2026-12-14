@@ -69,9 +69,13 @@ export function ApplicationFilter({
 export function ListViewOptions({
   view,
   onChange,
+  hideMerged,
+  onToggleHideMerged,
 }: {
   view: ListView;
   onChange: (view: ListView) => void;
+  hideMerged: boolean;
+  onToggleHideMerged: (() => void) | null;
 }) {
   return (
     <ListViewMenu
@@ -79,6 +83,16 @@ export function ListViewOptions({
       side="bottom"
       align="end"
       sideOffset={4}
+      trailing={
+        onToggleHideMerged === null ? null : (
+          <ListViewMenuCheckItem
+            checked={hideMerged}
+            onToggle={onToggleHideMerged}
+          >
+            Hide merged
+          </ListViewMenuCheckItem>
+        )
+      }
       pages={[
         {
           id: "organize",

@@ -17,11 +17,14 @@ import {
   REFRESH_INTERVAL_MINUTES,
   confirmStagesSchema,
   hiddenStagesSchema,
+  openCommentsSchema,
+  refreshIntervalMinutesSchema,
   relationFilterSchema,
   sortSchema,
   type ActivityEntry,
   type ActivityFilter,
   type Application,
+  type DisplaySettings,
   type MergeRequest,
   type MergeRequestDetail,
   type MergeRequestJob,
@@ -343,7 +346,7 @@ export function createMrCli(
       ...reviewActions,
       list: cliCommand({
         summary: "List cached merge requests",
-        description: `Prints at most ${CLI_LIST_MAX_ROWS} rows. Merge requests of applications hidden in Settings are left out. --recent leaves out merge requests older than the "Collapse merge requests older than" display setting, which the dashboard folds into Older.`,
+        description: `Prints at most ${CLI_LIST_MAX_ROWS} rows. Merge requests of applications hidden in Settings are left out. Merged requests follow the dashboard's Hide merged setting. --recent leaves out merge requests older than the "Collapse merge requests older than" display setting, which the dashboard folds into Older.`,
         options: {
           app: {
             type: "string",
@@ -361,6 +364,10 @@ export function createMrCli(
             type: "boolean",
             description:
               "Leave out merge requests with no activity for longer than the display setting",
+          },
+          "include-hidden-merged": {
+            type: "boolean",
+            description: "Include merged requests even when Hide merged is on",
           },
           rel: {
             type: "enum",
@@ -391,6 +398,8 @@ export function createMrCli(
               ) as MergeRequestRelationFilter,
               applicationIds,
               sort: sortSchema.parse(input.options.sort),
+              includeHiddenMerged:
+                input.options["include-hidden-merged"] === true,
             });
             const olderThanDays = input.options.recent
               ? (await service.settingsView()).display.collapseOlderThanDays
@@ -656,7 +665,7 @@ export function createMrCli(
       thread: cliCommand({
         summary: "List the merge requests of a thread",
         description:
-          "Every merge request of the thread: the one of its environment's branch, those of the branches of repositories it works in (pult git repos), and merge request links and references the agent wrote or printed. Open and draft first, then merged and closed. Defaults to the current thread.",
+          "Lists merge requests from the environment's branch, repositories with completed file changes, and merge requests selected or created in the thread. Open and draft first, then merged and closed. Defaults to the current thread.",
         positionals: [
           {
             name: "thread",
@@ -975,68 +984,53 @@ export function createMrCli(
             type: "string",
             description: `Fold merge requests with no activity for more than this many days into Older, 0 to ${COLLAPSE_OLDER_THAN_DAYS_MAX}; 0 turns it off`,
           },
+          "hide-merged": {
+            type: "enum",
+            values: ["on", "off"],
+            description: "Hide merged requests from the dashboard list",
+          },
           json: JSON_OPTION,
         },
         async run(input) {
           return guarded(async () => {
-            const current = (await service.settingsView()).display;
-            const changed =
-              input.options["thread-rows"] !== undefined ||
-              input.options["open-comments"] !== undefined ||
-              input.options.refresh !== undefined ||
-              input.options["hidden-stages"] !== undefined ||
-              input.options["confirm-stages"] !== undefined ||
-              input.options["collapse-older"] !== undefined;
-            const hiddenStages =
-              input.options["hidden-stages"] === undefined
-                ? current.hiddenStages
-                : hiddenStagesSchema.parse(
-                    parseStageList(input.options["hidden-stages"]),
-                  );
-            const confirmStages =
-              input.options["confirm-stages"] === undefined
-                ? current.confirmStages
-                : confirmStagesSchema.parse(
-                    parseStageList(input.options["confirm-stages"]),
-                  );
-            const collapseOlder = input.options["collapse-older"];
-            if (
-              collapseOlder !== undefined &&
-              (!/^\d+$/.test(collapseOlder) ||
-                Number(collapseOlder) > COLLAPSE_OLDER_THAN_DAYS_MAX)
-            )
-              throw new PluginCliError(
-                `--collapse-older takes a whole number of days from 0 to ${COLLAPSE_OLDER_THAN_DAYS_MAX}.`,
-                { code: "mr_invalid" },
+            const patch: Partial<DisplaySettings> = {};
+            if (input.options["thread-rows"] !== undefined)
+              patch.showOnThreadRows = input.options["thread-rows"] === "on";
+            if (input.options["open-comments"] !== undefined)
+              patch.openComments = openCommentsSchema.parse(
+                input.options["open-comments"],
               );
-            const display = changed
-              ? await service.setDisplay({
-                  showOnThreadRows: onOff(
-                    input.options["thread-rows"],
-                    current.showOnThreadRows,
-                  ),
-                  openComments:
-                    input.options["open-comments"] === "source-site"
-                      ? "source-site"
-                      : input.options["open-comments"] === "pult-diff"
-                        ? "pult-diff"
-                        : current.openComments,
-                  refreshIntervalMinutes:
-                    input.options.refresh === "5"
-                      ? 5
-                      : input.options.refresh === "15"
-                        ? 15
-                        : input.options.refresh === "2"
-                          ? 2
-                          : current.refreshIntervalMinutes,
-                  hiddenStages,
-                  collapseOlderThanDays:
-                    collapseOlder === undefined
-                      ? current.collapseOlderThanDays
-                      : Number(collapseOlder),
-                  confirmStages,
-                })
-              : current;
+            if (input.options.refresh !== undefined)
+              patch.refreshIntervalMinutes = refreshIntervalMinutesSchema.parse(
+                Number(input.options.refresh),
+              );
+            if (input.options["hidden-stages"] !== undefined)
+              patch.hiddenStages = hiddenStagesSchema.parse(
+                parseStageList(input.options["hidden-stages"]),
+              );
+            if (input.options["confirm-stages"] !== undefined)
+              patch.confirmStages = confirmStagesSchema.parse(
+                parseStageList(input.options["confirm-stages"]),
+              );
+            if (input.options["hide-merged"] !== undefined)
+              patch.hideMerged = input.options["hide-merged"] === "on";
+            const collapseOlder = input.options["collapse-older"];
+            if (collapseOlder !== undefined) {
+              const days = Number(collapseOlder);
+              if (
+                !/^\d+$/.test(collapseOlder) ||
+                days > COLLAPSE_OLDER_THAN_DAYS_MAX
+              )
+                throw new PluginCliError(
+                  `--collapse-older takes a whole number of days from 0 to ${COLLAPSE_OLDER_THAN_DAYS_MAX}.`,
+                  { code: "mr_invalid" },
+                );
+              patch.collapseOlderThanDays = days;
+            }
+            const display =
+              Object.keys(patch).length > 0
+                ? await service.setDisplay(patch)
+                : (await service.settingsView()).display;
             if (input.options.json) return json({ display });
             return ok(
               [
@@ -1045,6 +1039,7 @@ export function createMrCli(
                 `Refresh interval: ${display.refreshIntervalMinutes} minutes`,
                 `Hidden pipeline stages: ${display.hiddenStages.length === 0 ? "none" : formatStageList(display.hiddenStages)}`,
                 `Collapse merge requests older than: ${display.collapseOlderThanDays === 0 ? "off" : `${display.collapseOlderThanDays} days`}`,
+                `Hide merged: ${display.hideMerged ? "on" : "off"}`,
                 `Confirm runs in stages: ${display.confirmStages.length === 0 ? "none" : formatStageList(display.confirmStages)}`,
               ].join("\n"),
             );

@@ -166,10 +166,11 @@ function setup() {
           return { id: "thr_one", projectId: "project-personal", environmentId: "env-personal" };
         },
         workspaceFolders: async () => [{ path: "/work/site" }],
-        touchedPaths: async () => ({
+        touchedPaths: async ({ activity }: { activity: string }) => ({
           paths: [
             { path: "/home/me/notes", lastTouchedAt: 50 },
             { path: "/work/ledger/src", lastTouchedAt: 40 },
+            ...(activity === "changed" ? [] : [{ path: "/work/site", lastTouchedAt: 60 }]),
           ],
         }),
       },
@@ -197,6 +198,12 @@ function setup() {
       if (call.method === "status") {
         return { outcome: "available", value: makeWorkspaceStatus() };
       }
+      if (call.method === "repositoryHeads") {
+        expect(call.input).toEqual({ paths: ["/work/ledger"] });
+        return {
+          heads: [{ path: "/work/ledger", branch: "feat/import", remoteUrls: [] }],
+        };
+      }
       throw new Error(`unexpected host call ${call.method}`);
     },
   });
@@ -206,6 +213,15 @@ function setup() {
 }
 
 describe("threadRepositories", () => {
+  it("подбирает ветки для MR только в репозиториях с правками", async () => {
+    const { fake } = setup();
+    expect(await fake.harness.callRpc("threadRepositoryHeads", {
+      threadId: "thr_one",
+    })).toMatchObject({
+      repositories: [{ path: "/work/ledger", branch: "feat/import" }],
+    });
+  });
+
   it("находит репозитории треда вне окружения, свежие первыми, с именем проекта", async () => {
     const { fake } = setup();
     const result = (await fake.harness.callRpc("threadRepositories", {

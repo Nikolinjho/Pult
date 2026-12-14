@@ -161,7 +161,7 @@ function registerRemoteRuntimeFileResponder(
 }
 
 describe("thread runtime config", () => {
-  it("подхватывает проект из нового сообщения и сохраняет контекст найденных проектов между ходами", async () => {
+  it("передаёт инструкции явно выбранного проекта и сохраняет контекст изменений между ходами", async () => {
     await withTestHarness(async (harness) => {
       const { host, session } = seedHostSession(harness.deps);
       const { project } = seedProjectWithSource(harness.deps, {
@@ -169,12 +169,12 @@ describe("thread runtime config", () => {
         name: "Personal fixture",
         path: "/work/personal",
       });
-      seedProjectWithSource(harness.deps, {
+      const storefront = seedProjectWithSource(harness.deps, {
         hostId: host.id,
         name: "storefront",
         path: "/work/storefront",
       });
-      seedProjectWithSource(harness.deps, {
+      const gateway = seedProjectWithSource(harness.deps, {
         hostId: host.id,
         name: "gateway",
         path: "/work/gateway",
@@ -247,7 +247,13 @@ describe("thread runtime config", () => {
         environment,
         execution,
         permissionEscalation: "ask",
-        input: textInput("Исправь storefront"),
+        input: [{
+          type: "text",
+          text: "@storefront",
+          mentions: [{ start: 0, end: 11, resource: {
+            kind: "project", projectId: storefront.project.id, label: "storefront",
+          } }],
+        }],
         target: { mode: "start" },
       });
       expect(first.resumeContext.additionalWorkspaceFolders).toEqual([
@@ -275,9 +281,11 @@ describe("thread runtime config", () => {
         scope: turnScope("turn-1"),
         data: {
           item: {
-            type: "agentMessage",
-            id: "found",
-            text: "Работаю в storefront",
+            type: "fileChange",
+            id: "edit",
+            changes: [{ path: "/work/storefront/src/options.ts", kind: "update" }],
+            status: "completed",
+            approvalStatus: null,
           },
         },
       });
@@ -286,7 +294,13 @@ describe("thread runtime config", () => {
         environment,
         execution,
         permissionEscalation: "ask",
-        input: textInput("Теперь проверь gateway"),
+        input: [{
+          type: "text",
+          text: "@gateway",
+          mentions: [{ start: 0, end: 8, resource: {
+            kind: "project", projectId: gateway.project.id, label: "gateway",
+          } }],
+        }],
         target: { mode: "start" },
       });
       expect(next.resumeContext.additionalWorkspaceFolders).toEqual([

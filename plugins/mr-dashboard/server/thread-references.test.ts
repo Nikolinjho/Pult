@@ -1,13 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { threadMergeRequestKeys } from "./thread-references.js";
 import {
-  completedItemText,
-  parseMergeRequestReferences,
-} from "./thread-references.js";
-import {
-  mergeReferences,
   orderThreadMergeRequests,
   repositoryTargets,
-  resolveReferenceKeys,
 } from "./thread-merge-requests.js";
 
 const SOURCES = [
@@ -15,77 +10,103 @@ const SOURCES = [
   { id: "src_b", host: "https://code.example.test/gitlab" },
 ];
 
-describe("ссылки на MR в тексте треда", () => {
-  it("разбирает URL, полные ссылки и короткие !iid без повторов", () => {
-    const text = [
-      "Created https://git.example.test/team/ledger/-/merge_requests/12",
-      "see https://git.example.test/team/ledger/-/merge_requests/12/diffs again",
-      "and https://code.example.test/gitlab/shop/site/-/merge_requests/7.",
-      "Earlier: team/ledger!3 and !44, not a!5 or x!=1 or https://other.test/a/b/-/merge_requests/9",
-    ].join("\n");
-    expect(parseMergeRequestReferences(text, SOURCES)).toEqual([
-      { kind: "project", sourceId: "src_a", projectPath: "team/ledger", iid: 12 },
-      { kind: "project", sourceId: "src_b", projectPath: "shop/site", iid: 7 },
-      { kind: "project", sourceId: null, projectPath: "team/ledger", iid: 3 },
-      { kind: "bare", iid: 44 },
-    ]);
-  });
+const url = "https://code.example.test/gitlab/shop/site/-/merge_requests/7";
 
-  it("не считает ссылкой путь внутри URL и вложенные группы разбирает целиком", () => {
+describe("привязка MR к треду", () => {
+  it.each([
+    { type: "agentMessage", text: `Проверил ${url}` },
+    { type: "toolCall", tool: "list_merge_requests", result: { web_url: url } },
+    {
+      type: "commandExecution",
+      command: "glab mr list",
+      aggregatedOutput: url,
+    },
+    {
+      type: "commandExecution",
+      command: "echo glab mr create",
+      aggregatedOutput: url,
+    },
+    {
+      type: "commandExecution",
+      command: "glab mr create",
+      aggregatedOutput: url,
+      exitCode: 1,
+    },
+    {
+      type: "commandExecution",
+      command: "glab mr create || glab mr list",
+      aggregatedOutput: url,
+    },
+  ])("пропускает ссылку из события %j", (item) => {
     expect(
-      parseMergeRequestReferences(
-        "https://git.example.test/org/sub/app/-/merge_requests/5",
+      threadMergeRequestKeys(
+        "item/completed",
+        {
+          item: { status: "completed", exitCode: 0, ...item },
+        },
         SOURCES,
       ),
-    ).toEqual([
-      { kind: "project", sourceId: "src_a", projectPath: "org/sub/app", iid: 5 },
-    ]);
+    ).toEqual([]);
   });
 
-  it("берёт текст только из сообщений агента, команд и вызовов инструментов", () => {
+  it("связывает MR из успешного создания со своим источником", () => {
     expect(
-      completedItemText({
-        type: "commandExecution",
-        command: "glab mr create",
-        aggregatedOutput: "https://git.example.test/a/b/-/merge_requests/1",
-      }),
-    ).toContain("merge_requests/1");
-    expect(
-      completedItemText({ type: "toolCall", result: { web_url: "u" } }),
-    ).toContain('"web_url":"u"');
-    expect(completedItemText({ type: "reasoning", content: ["!4"] })).toBe("");
-    expect(completedItemText(null)).toBe("");
-  });
-});
-
-describe("сопоставление ссылок с проектами", () => {
-  const applications = [
-    { sourceId: "src_a", projectPath: "team/ledger" },
-    { sourceId: "src_b", projectPath: "shop/site" },
-  ];
-
-  it("короткий !iid относится к единственному проекту треда, иначе пропускается", () => {
-    const bare = [{ kind: "bare" as const, iid: 44 }];
-    expect(
-      resolveReferenceKeys(bare, applications, SOURCES, [
-        { sourceId: "src_a", projectPath: "team/ledger" },
-      ]),
-    ).toEqual(["src_a:team/ledger!44"]);
-    expect(resolveReferenceKeys(bare, applications, SOURCES, applications)).toEqual([]);
+      threadMergeRequestKeys(
+        "item/completed",
+        {
+          item: {
+            type: "commandExecution",
+            command: "glab mr create --fill",
+            status: "completed",
+            exitCode: 0,
+            aggregatedOutput: `Creating merge request\n${url}\n`,
+          },
+        },
+        SOURCES,
+      ),
+    ).toEqual(["src_b:shop/site!7"]);
   });
 
-  it("полная ссылка находит источник по приложению", () => {
-    expect(
-      resolveReferenceKeys(
-        [
-          { kind: "project", sourceId: null, projectPath: "Shop/Site", iid: 2 },
-          { kind: "project", sourceId: null, projectPath: "nobody/knows", iid: 2 },
+  it("использует MR, выбранный пользователем через меню упоминаний", () => {
+    const input = [
+      {
+        type: "text",
+        text: `Посмотри ${url} и !44`,
+        mentions: [
+          {
+            resource: {
+              kind: "plugin",
+              pluginId: "pult--mr-dashboard",
+              itemId: "src_b:shop/site!7",
+            },
+          },
         ],
-        applications,
+      },
+    ];
+    expect(
+      threadMergeRequestKeys(
+        "client/turn/requested",
+        { initiator: "user", input },
         SOURCES,
-        [],
       ),
-    ).toEqual(["src_b:shop/site!2"]);
+    ).toEqual(["src_b:shop/site!7"]);
+    expect(
+      threadMergeRequestKeys(
+        "client/turn/requested",
+        { initiator: "system", input },
+        SOURCES,
+      ),
+    ).toEqual([]);
+    expect(
+      threadMergeRequestKeys(
+        "client/turn/requested",
+        {
+          initiator: "user",
+          input: [{ type: "text", text: input[0]!.text }],
+        },
+        SOURCES,
+      ),
+    ).toEqual([]);
   });
 
   it("удалённый адрес репозитория даёт проект своего источника", () => {
@@ -108,21 +129,11 @@ describe("сопоставление ссылок с проектами", () => 
     ]);
   });
 
-  it("новые ссылки перемещаются в конец и список ограничен", () => {
-    const many = Array.from({ length: 60 }, (_, index) => ({
-      kind: "bare" as const,
-      iid: index + 1,
-    }));
-    const merged = mergeReferences(many.slice(0, 10), [
-      ...many.slice(10),
-      { kind: "bare", iid: 1 },
-    ]);
-    expect(merged).toHaveLength(50);
-    expect(merged.at(-1)).toEqual({ kind: "bare", iid: 1 });
-  });
-
   it("открытые и черновики идут первыми, затем влитые и закрытые, новые выше", () => {
-    const entry = (state: "open" | "draft" | "merged" | "closed", updatedAt: string) => ({
+    const entry = (
+      state: "open" | "draft" | "merged" | "closed",
+      updatedAt: string,
+    ) => ({
       mergeRequest: { state, updatedAt },
     });
     expect(

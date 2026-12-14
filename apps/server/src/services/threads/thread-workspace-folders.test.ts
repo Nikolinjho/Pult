@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ThreadWorkspaceFolder } from "@pult/server-contract";
-import {
-  itemContextTexts,
-  matchWorkspaceFolders,
-} from "./thread-workspace-folders.js";
+import { matchWorkspaceFolders } from "./thread-workspace-folders.js";
 
 function checkout(
   projectId: string,
@@ -48,102 +45,38 @@ const gateway = checkout("gateway", "Gateway", "/work/orders-gateway");
 const cardWorktree = worktree(
   "legacy",
   "storefront",
-  "/work/storefront-worktrees/compact-card-v2",
-  "feat/compact-card-v2",
+  "/work/storefront-worktrees/catalog-sorting",
+  "feat/catalog-sorting",
 );
 const rulesWorktree = worktree(
   "legacy",
   "storefront",
-  "/work/storefront-worktrees/compact-card-v2-rules",
-  "chore/compact-card-v2-agent-rules",
+  "/work/storefront-worktrees/catalog-sorting-rules",
+  "chore/catalog-sorting-agent-rules",
 );
 const folders = [customer, customerNext, gateway, cardWorktree, rulesWorktree];
 
-describe("matchWorkspaceFolders", () => {
-  it("adds folders mentioned across turns and matches the checkout name", () => {
-    expect(
-      matchWorkspaceFolders(folders, [
-        "Смотрим storefront",
-        "Затем orders-gateway",
-        "Ещё раз storefront",
-      ]),
-    ).toEqual([customer, gateway]);
+describe("каталоги для работы в треде", () => {
+  it("выбор проекта добавляет его checkout без остальных worktree", () => {
+    expect(matchWorkspaceFolders(folders, new Set(["legacy"]), [])).toEqual([
+      customer,
+    ]);
   });
 
-  it("does not match a shorter repository name inside a longer name", () => {
+  it("находит worktree по реальному пути внутри него и различает рядом лежащие worktree", () => {
     expect(
-      matchWorkspaceFolders(folders, [
-        "Посмотри storefront next и storefront-experimental",
-      ]),
-    ).toEqual([customerNext]);
-  });
-
-  it("matches a worktree by its folder name but not by the project name alone", () => {
-    expect(matchWorkspaceFolders(folders, ["Работаем в storefront"])).toEqual(
-      [customer],
-    );
-    expect(
-      matchWorkspaceFolders(folders, ["Ветка лежит в compact-card-v2"]),
-    ).toEqual([cardWorktree]);
-  });
-
-  it("matches a worktree from a file path inside it without matching a sibling with a longer name", () => {
-    expect(
-      matchWorkspaceFolders(folders, [
-        "/work/storefront-worktrees/compact-card-v2-rules/.claude/rules/fsd.md",
+      matchWorkspaceFolders(folders, new Set(), [
+        "/work/storefront-worktrees/catalog-sorting-rules/src",
       ]),
     ).toEqual([rulesWorktree]);
   });
 
-  it("matches a checkout from an absolute path even when its folder name is never written", () => {
+  it("при вложенных checkout выбирает ближайший корень", () => {
+    const nested = checkout("audit", "audit", "/work/storefront/tools/audit");
     expect(
-      matchWorkspaceFolders(folders, ["cwd /work/orders-gateway/src"]),
-    ).toEqual([gateway]);
-  });
-});
-
-describe("itemContextTexts", () => {
-  it("reads paths from tool items and the text of agent replies", () => {
-    expect(
-      itemContextTexts({
-        type: "agentMessage",
-        id: "m",
-        text: "Готово в compact-card-v2",
-      }),
-    ).toEqual(["Готово в compact-card-v2"]);
-    expect(
-      itemContextTexts({
-        type: "commandExecution",
-        id: "c",
-        command: "git status",
-        cwd: "/work/storefront-worktrees/compact-card-v2",
-        status: "completed",
-        approvalStatus: null,
-      }),
-    ).toEqual(["/work/storefront-worktrees/compact-card-v2", "git status"]);
-    expect(
-      itemContextTexts({
-        type: "fileChange",
-        id: "f",
-        changes: [
-          {
-            path: "/work/a.ts",
-            kind: "update",
-            movePath: "/work/b.ts",
-          },
-        ],
-        status: "completed",
-        approvalStatus: null,
-      }),
-    ).toEqual(["/work/a.ts", "/work/b.ts"]);
-    expect(
-      itemContextTexts({
-        type: "toolCall",
-        id: "t",
-        tool: "Edit",
-        arguments: { file_path: "/work/c.ts", old_string: "/work/ignored" },
-        status: "completed",
-      }),
-    ).toEqual(["/work/c.ts"]);
+      matchWorkspaceFolders([...folders, nested], new Set(), [
+        "/work/storefront/tools/audit/src",
+      ]),
+    ).toEqual([nested]);
   });
 });

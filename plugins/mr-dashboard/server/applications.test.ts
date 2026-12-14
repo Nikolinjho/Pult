@@ -141,6 +141,7 @@ describe("определение приложений", () => {
         refreshIntervalMinutes: 7,
         openComments: "nowhere",
         confirmStages: "deploy",
+        hideMerged: "yes",
       },
       sources: "bad",
     });
@@ -150,6 +151,7 @@ describe("определение приложений", () => {
       refreshIntervalMinutes: 2,
       hiddenStages: ["deploy", "verify"],
       collapseOlderThanDays: 30,
+      hideMerged: false,
       confirmStages: ["deploy", "production", "release"],
     });
     expect(config.sources).toEqual([]);

@@ -99,7 +99,7 @@ const clientTurnRequestedDataSchema = z.object({
 type TimelineTurnRow = Extract<TimelineRow, { kind: "turn" }>;
 
 describe("public thread data routes", () => {
-  it("adds repository folders from user messages in the same thread and machine", async () => {
+  it("добавляет явно выбранные проекты с машины треда", async () => {
     await withTestHarness(async (harness) => {
       const { environment, host, session, thread } = seedThreadFixture(harness);
       registerHostRpcResponder(harness, {
@@ -118,7 +118,7 @@ describe("public thread data routes", () => {
         hostId: host.id,
         path: "/work/orders-gateway",
       });
-      seedProjectWithSource(harness.deps, {
+      const remote = seedProjectWithSource(harness.deps, {
         name: "storefront-next",
         hostId: otherHost.id,
         path: "/work/storefront-next",
@@ -127,6 +127,7 @@ describe("public thread data routes", () => {
         sequence: number,
         text: string,
         initiator: "user" | "agent" = "user",
+        projectId?: string,
       ) =>
         seedEvent(harness.deps, {
           threadId: thread.id,
@@ -137,7 +138,13 @@ describe("public thread data routes", () => {
           data: {
             direction: "outbound",
             requestId: encodeClientTurnRequestIdNumber({ value: sequence }),
-            input: textInput(text),
+            input: projectId === undefined ? textInput(text) : [{
+              type: "text",
+              text,
+              mentions: [{ start: 0, end: text.length, resource: {
+                kind: "project", projectId, label: text,
+              } }],
+            }],
             target: { kind: "new-turn" },
             execution: {
               model: "gpt-5",
@@ -162,11 +169,13 @@ describe("public thread data routes", () => {
         );
       };
 
-      addMessage(1, "storefront-next");
+      addMessage(1, "storefront-next", "user", remote.project.id);
       addMessage(2, "storefront", "agent");
       expect(await folders()).toEqual([]);
 
-      addMessage(3, "Посмотри storefront");
+      addMessage(3, "В storefront правок не требуется");
+      expect(await folders()).toEqual([]);
+      addMessage(4, "storefront", "user", customer.project.id);
       expect(await folders()).toEqual([
         {
           id: "/work/storefront",
@@ -179,7 +188,7 @@ describe("public thread data routes", () => {
         },
       ]);
 
-      addMessage(4, "Сравни с orders-gateway");
+      addMessage(5, "Gateway", "user", gateway.project.id);
       expect((await folders()).map((folder) => folder.projectId)).toEqual([
         customer.project.id,
         gateway.project.id,
@@ -187,7 +196,7 @@ describe("public thread data routes", () => {
     });
   });
 
-  it("adds git worktrees of a project that agent replies and tool paths mention", async () => {
+  it("добавляет worktree с правками и пропускает названия в ответах и выводе команд", async () => {
     await withTestHarness(async (harness) => {
       const { environment, host, session, thread } = seedThreadFixture(harness);
       const customer = seedProjectWithSource(harness.deps, {
@@ -212,11 +221,11 @@ describe("public thread data routes", () => {
                   ? [
                       { path: "/work/storefront", branchName: "develop" },
                       {
-                        path: "/work/storefront-worktrees/compact-card-v2",
-                        branchName: "feat/compact-card-v2",
+                        path: "/work/storefront-worktrees/catalog-sorting",
+                        branchName: "feat/catalog-sorting",
                       },
                       {
-                        path: "/work/storefront-worktrees/compact-card-v2-rules",
+                        path: "/work/storefront-worktrees/catalog-sorting-rules",
                         branchName: "chore/rules",
                       },
                       {
@@ -260,14 +269,25 @@ describe("public thread data routes", () => {
       addItem({
         type: "agentMessage",
         id: "reply",
-        text: "Ветка MR лежит в ~/work/storefront-worktrees/compact-card-v2",
+        text: "Ветка MR лежит в ~/work/storefront-worktrees/catalog-sorting",
       });
+      addItem({
+        type: "commandExecution",
+        id: "inspection",
+        command: "git log --oneline",
+        cwd: "/work/storefront-worktrees/stale",
+        aggregatedOutput: "Update catalog-sorting in /work/storefront",
+        status: "completed",
+        approvalStatus: null,
+      });
+      expect(await folders()).toEqual([]);
+
       addItem({
         type: "fileChange",
         id: "edit",
         changes: [
           {
-            path: "/work/storefront-worktrees/compact-card-v2-rules/AGENTS.md",
+            path: "/work/storefront-worktrees/catalog-sorting-rules/AGENTS.md",
             kind: "update",
           },
         ],
@@ -277,21 +297,12 @@ describe("public thread data routes", () => {
 
       expect(await folders()).toEqual([
         {
-          id: "/work/storefront-worktrees/compact-card-v2",
+          id: "/work/storefront-worktrees/catalog-sorting-rules",
           kind: "worktree",
           projectId: customer.project.id,
           name: "storefront",
           hostId: host.id,
-          path: "/work/storefront-worktrees/compact-card-v2",
-          branchName: "feat/compact-card-v2",
-        },
-        {
-          id: "/work/storefront-worktrees/compact-card-v2-rules",
-          kind: "worktree",
-          projectId: customer.project.id,
-          name: "storefront",
-          hostId: host.id,
-          path: "/work/storefront-worktrees/compact-card-v2-rules",
+          path: "/work/storefront-worktrees/catalog-sorting-rules",
           branchName: "chore/rules",
         },
       ]);
@@ -299,7 +310,7 @@ describe("public thread data routes", () => {
     });
   });
 
-  it("keeps checkouts when the machine cannot list git worktrees", async () => {
+  it("находит checkout с правками, когда машина не может перечислить worktree", async () => {
     await withTestHarness(async (harness) => {
       const { host, session, thread, environment } = seedThreadFixture(harness);
       const gateway = seedProjectWithSource(harness.deps, {
@@ -330,10 +341,9 @@ describe("public thread data routes", () => {
         scope: turnScope("turn-1"),
         data: {
           item: {
-            type: "commandExecution",
-            id: "cmd",
-            command: "git status",
-            cwd: "/work/orders-gateway/src",
+            type: "fileChange",
+            id: "edit",
+            changes: [{ path: "/work/orders-gateway/src/options.ts", kind: "update" }],
             status: "completed",
             approvalStatus: null,
           },
@@ -371,9 +381,9 @@ describe("public thread data routes", () => {
           scope: turnScope("turn-1"),
           data: { item },
         });
-      const touched = async () => {
+      const touched = async (query = "") => {
         const response = await harness.app.request(
-          `/api/v1/threads/${thread.id}/touched-paths`,
+          `/api/v1/threads/${thread.id}/touched-paths${query}`,
         );
         expect(response.status).toBe(200);
         return threadTouchedPathsResponseSchema
@@ -407,6 +417,7 @@ describe("public thread data routes", () => {
       expect(new Set(await touched())).toEqual(
         new Set(["/work/notes", "/work/ledger", "/work/ledger/src"]),
       );
+      expect(await touched("?activity=changed")).toEqual(["/work/ledger/src"]);
     });
   });
 

@@ -129,6 +129,7 @@ export function parseConfig(raw: unknown): Config {
       collapseOlderThanDays: collapseOlderThanDays.success
         ? collapseOlderThanDays.data
         : DEFAULT_DISPLAY_SETTINGS.collapseOlderThanDays,
+      hideMerged: display.hideMerged === true,
       confirmStages: confirmStages.success
         ? confirmStages.data
         : DEFAULT_DISPLAY_SETTINGS.confirmStages,

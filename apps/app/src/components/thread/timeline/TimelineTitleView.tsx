@@ -41,6 +41,7 @@ interface TimelineTitleViewProps {
   title: TimelineTitle;
   onTitleAction?: TimelineTitleActionResolver;
   wrap?: boolean;
+  showNativeTooltip?: boolean;
 }
 
 function emToneClass(tone: TimelineTitleTone): string {
@@ -325,6 +326,7 @@ export function TimelineTitleView({
   title,
   onTitleAction,
   wrap = false,
+  showNativeTooltip = true,
 }: TimelineTitleViewProps) {
   const onClick =
     title.action && onTitleAction ? onTitleAction(title.action) : null;
@@ -342,7 +344,7 @@ export function TimelineTitleView({
           ? "whitespace-pre-wrap [overflow-wrap:anywhere]"
           : "inline-flex items-baseline gap-1 overflow-hidden whitespace-nowrap",
       )}
-      title={plainTitle}
+      title={showNativeTooltip ? plainTitle : undefined}
     >
       {title.segments.map((segment, index) => {
         const linkHref = segment.link

@@ -52,7 +52,6 @@ import {
 } from "./server/thread-merge-request-views.js";
 import {
   gitRepositoryHeadsOutputSchema,
-  threadEventItem,
 } from "./server/thread-sources.js";
 import {
   createWatchFactsStore,
@@ -332,12 +331,16 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
       async listEvents(threadId, afterSeq) {
         const rows = await pult.sdk.threads.events.list({
           threadId,
-          types: ["item/completed"],
+          types: ["client/turn/requested", "item/completed"],
           afterSeq: String(afterSeq),
           limit: String(THREAD_EVENT_PAGE_SIZE),
           order: "asc",
         });
-        return rows.map((row) => ({ seq: row.seq, item: threadEventItem(row.data) }));
+        return rows.map((row) => ({
+          seq: row.seq,
+          type: row.type,
+          data: row.data,
+        }));
       },
       byBranch: (targets, branch) => cache.byBranch(targets, branch),
       lookup: (key) => service.mergeRequestByKey(key),

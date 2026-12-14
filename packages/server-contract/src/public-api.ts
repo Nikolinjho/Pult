@@ -315,6 +315,8 @@ import {
   type ThreadContextResponse,
   type ThreadWorkspaceFoldersResponse,
   type ThreadTouchedPathsResponse,
+  threadTouchedPathsQuerySchema,
+  type ThreadTouchedPathsQuery,
   type ThreadHeadStateResponse,
   type ThreadWithIncludesResponse,
   type TimelineTurnSummaryDetailsQuery,
@@ -1748,7 +1750,9 @@ export const publicApiRoutes = {
     touchedPaths: defineRoute({
       path: "/threads/:id/touched-paths",
       method: "get",
-      request: noRequest<PathId>(),
+      request: optionalQueryRequest<PathId, ThreadTouchedPathsQuery>(
+        threadTouchedPathsQuerySchema,
+      ),
       response: jsonResponse<ThreadTouchedPathsResponse>(),
     }),
     promptHistory: defineRoute({

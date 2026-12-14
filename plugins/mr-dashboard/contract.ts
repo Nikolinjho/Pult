@@ -163,6 +163,7 @@ export const displaySettingsSchema = z
     refreshIntervalMinutes: refreshIntervalMinutesSchema,
     hiddenStages: hiddenStagesSchema,
     collapseOlderThanDays: collapseOlderThanDaysSchema,
+    hideMerged: z.boolean(),
     confirmStages: confirmStagesSchema,
   })
   .strict();
@@ -174,6 +175,7 @@ export const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = {
   refreshIntervalMinutes: 2,
   hiddenStages: ["deploy", "verify"],
   collapseOlderThanDays: 30,
+  hideMerged: false,
   confirmStages: ["deploy", "production", "release"],
 };
 
@@ -802,17 +804,20 @@ export const mrDashboardRpcContract = defineRpcContract({
     output: okSchema,
   },
   setDisplay: {
-    input: displaySettingsSchema,
+    experimental_description:
+      "Update the supplied display settings and return the saved settings.",
+    input: displaySettingsSchema.partial(),
     output: z.object({ display: displaySettingsSchema }).strict(),
   },
   dashboard: {
     experimental_description:
-      "Cached merge requests for the relation filter, limited to applicationIds (null for every shown application) and ordered by sort: updated (newest activity first), created (newest first) or attention (merge requests that need you first, then newest activity). Every merge request belongs to an application: its GitLab project. Also returns the shown applications, the needs-me count and sync state.",
+      "Cached merge requests for the relation filter, limited to applicationIds (null for every shown application) and ordered by sort: updated (newest activity first), created (newest first) or attention (merge requests that need you first, then newest activity). Merged requests follow the saved display filter unless includeHiddenMerged is true. Every merge request belongs to an application: its GitLab project. Also returns the shown applications, the needs-me count and sync state.",
     input: z
       .object({
         relation: relationFilterSchema,
         applicationIds: z.array(z.string().min(1)).max(500).nullable(),
         sort: sortSchema,
+        includeHiddenMerged: z.boolean().optional(),
       })
       .strict(),
     output: dashboardSchema,
@@ -934,7 +939,7 @@ export const mrDashboardRpcContract = defineRpcContract({
   },
   threadMergeRequests: {
     experimental_description:
-      "Every merge request of a thread: the one of its environment's branch, those of the branches of repositories it works in (pult git repos), and merge request links and references the agent wrote or printed. Open and draft first, then merged and closed; each with where it was found and its watch state.",
+      "Merge requests from the environment's branch, repositories with completed file changes, and merge requests explicitly selected or successfully created in the thread. Open and draft first, then merged and closed. Each entry includes its origin and watch state.",
     input: z.object({ threadId: z.string().min(1) }).strict(),
     output: threadMergeRequestsSchema,
     tags: ({ threadId }) => [

@@ -1972,6 +1972,15 @@ function TimelineExpandableRowView({
           : undefined
       }
       title={title}
+      titleContent={
+        row.kind === "work" && row.workKind === "command" ? (
+          <TimelineTitleView
+            title={title}
+            onTitleAction={onTitleAction}
+            showNativeTooltip={false}
+          />
+        ) : undefined
+      }
       collapsedPreview={
         summaryLine === null ? undefined : (
           <TimelineSummaryLine line={summaryLine} />

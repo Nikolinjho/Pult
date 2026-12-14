@@ -451,7 +451,7 @@ const SEVERAL = [
 ];
 
 describe("несколько MR треда", () => {
-  it("показывает до трёх чипов, остальные за +N, и название выбранного", () => {
+  it("показывает все чипы в одной полосе и название выбранного MR", () => {
     sdk.entries = { thr_1: SEVERAL };
     render(<MergeRequestSegmentSummary {...segmentProps()} />);
     const chips = screen
@@ -461,12 +461,10 @@ describe("несколько MR треда", () => {
       "!482storefront",
       "!91api",
       "!7docs",
+      "!77api",
     ]);
     expect(chips[0]?.getAttribute("aria-pressed")).toBe("true");
-    expect(
-      screen.getByRole("button", { name: "1 more merge requests" }).textContent,
-    ).toBe("+1");
-    expect(screen.getByTitle(STOREFRONT.title)).toBeTruthy();
+    expect(screen.getByText(STOREFRONT.title)).toBeTruthy();
     expect(chips[0]?.querySelector('[data-merge-request-glyph="running"]')).not.toBeNull();
     expect(chips[1]?.querySelector('[data-merge-request-glyph="blocked"]')).not.toBeNull();
   });
@@ -498,7 +496,7 @@ describe("несколько MR треда", () => {
     ]);
   });
 
-  it("выбранный в другом месте MR вне первых трёх занимает место последнего чипа", () => {
+  it("сохраняет порядок при выборе MR за пределами первых трёх", () => {
     sdk.entries = { thr_1: SEVERAL };
     sdk.selections = {
       thr_1: { repositoryPath: "/work/api", mergeRequestKey: OLD.key, view: "local" },
@@ -510,9 +508,10 @@ describe("несколько MR треда", () => {
     expect([...chips].map((chip) => chip.textContent)).toEqual([
       "!482storefront",
       "!91api",
+      "!7docs",
       "!77api",
     ]);
-    expect(chips[2]?.getAttribute("aria-pressed")).toBe("true");
+    expect(chips[3]?.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("кнопка Diff включает режим MR и открывает вкладку Diff, Open — дашборд", () => {

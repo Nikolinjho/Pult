@@ -13,10 +13,8 @@ import {
 import { resolvePermissionEscalation } from "./thread-runtime-config.js";
 import { knownThreadProjectFolders } from "./thread-project-context-state.js";
 import { sendThreadMessage } from "./thread-send.js";
-import {
-  itemContextTexts,
-  listThreadWorkspaceFolders,
-} from "./thread-workspace-folders.js";
+import { changedDirectories } from "./thread-touched-paths.js";
+import { listThreadWorkspaceFolders } from "./thread-workspace-folders.js";
 import type { ThreadEventItem } from "@pult/domain";
 
 const pendingByDatabase = new WeakMap<
@@ -113,7 +111,7 @@ export function requestThreadProjectContextRefresh(
   threadId: string,
   item: ThreadEventItem,
 ): void {
-  if (itemContextTexts(item).length === 0) return;
+  if (changedDirectories(item).length === 0) return;
   let pending = pendingByDatabase.get(deps.db);
   if (pending === undefined) {
     pending = new Map();

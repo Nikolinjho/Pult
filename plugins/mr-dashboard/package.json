@@ -56,7 +56,7 @@
         "id": "thread-rows",
         "section": "Code review",
         "title": "Merge requests of a thread",
-        "description": "Every merge request a thread works on, from its branch, its repositories and links in the chat, shows on its row, above the composer and in Info.",
+        "description": "Merge requests from the thread environment, repositories changed in the thread, and merge requests selected or created in the thread show on its row, above the composer and in Info.",
         "where": "Thread row, composer and Info",
         "cli": "pult mr thread <thread-id>",
         "since": "2026-12-14"

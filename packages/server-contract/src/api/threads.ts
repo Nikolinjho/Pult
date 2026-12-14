@@ -1641,6 +1641,11 @@ export type ThreadWorkspaceFoldersResponse = z.infer<
 >;
 export type ThreadWorkspaceFolder = ThreadWorkspaceFoldersResponse[number];
 
+export const threadTouchedPathsQuerySchema = z.object({
+  activity: z.literal("changed").optional(),
+});
+export type ThreadTouchedPathsQuery = z.infer<typeof threadTouchedPathsQuerySchema>;
+
 export const threadTouchedPathsResponseSchema = z.object({
   paths: z.array(
     z.object({

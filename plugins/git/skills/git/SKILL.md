@@ -24,16 +24,15 @@ pult git diff --thread <thread-id> --target mr [--mr <ref>] [--repo <path>] [--j
 ## Repositories a thread works in
 
 When a thread's environment is not a git repository (a personal workspace, for
-example) but the agent edits, reads or runs git in repositories by absolute
-path, the Diff tab, the Info tab's git rows and the composer's changed-files
+example) but includes repositories explicitly selected in the composer or with
+completed file changes, the Diff tab, the Info tab's git rows and the composer's changed-files
 segment show one of those repositories, with a picker at the top of the Diff
 tab when there are several (most recently touched first, remembered per
 thread on that device).
 
-- `pult git repos <thread-id>` lists them: project checkouts and worktrees the
-  thread mentions (`pult thread workspace-folders`), plus repositories its
-  completed tool calls touched: command working directories, `cd` and
-  `git -C`/`--work-tree` targets, and the folders of files it read or changed.
+- `pult git repos <thread-id>` lists explicitly selected project checkouts and
+  worktrees (`pult thread workspace-folders`) and repositories where the thread
+  recorded completed file changes.
   Each path resolves to its repository's top level, linked worktrees
   included; the environment's own repository is left out. Columns: project or
   folder name, path, `checkout` or `worktree`, repository id.

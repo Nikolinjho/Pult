@@ -555,10 +555,10 @@ export function createService(options: ServiceOptions) {
       options.onSettingsChanged();
     },
 
-    async setDisplay(display: DisplaySettings): Promise<DisplaySettings> {
+    async setDisplay(display: Partial<DisplaySettings>): Promise<DisplaySettings> {
       const next = await options.config.update((current) => ({
         ...current,
-        display,
+        display: { ...current.display, ...display },
       }));
       options.onSettingsChanged();
       options.scheduler.wake();
@@ -569,8 +569,11 @@ export function createService(options: ServiceOptions) {
       relation: MergeRequestRelationFilter;
       applicationIds: readonly string[] | null;
       sort: MergeRequestSort;
+      includeHiddenMerged?: boolean;
     }): Promise<Dashboard> {
       const config = await options.config.read();
+      const hideMerged =
+        config.display.hideMerged && input.includeHiddenMerged !== true;
       const shown = await shownMergeRequests();
       const states = await Promise.all(
         config.sources.map(async (source) => ({
@@ -586,6 +589,7 @@ export function createService(options: ServiceOptions) {
         mergeRequests: sortMergeRequests(
           shown.mergeRequests.filter(
             (mergeRequest) =>
+              (!hideMerged || mergeRequest.state !== "merged") &&
               matchesRelation(mergeRequest, input.relation) &&
               (input.applicationIds === null ||
                 input.applicationIds.includes(mergeRequest.applicationId)),

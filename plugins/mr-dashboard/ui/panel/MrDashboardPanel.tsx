@@ -11,6 +11,7 @@ import { EmptyStatePanel } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import type {
   Application,
   Dashboard,
@@ -104,8 +105,12 @@ export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
     relation: "all",
     applicationIds: null,
     sort: "updated",
+    includeHiddenMerged: true,
   });
   const settings = useSettingsView();
+  const setDisplay = useMrDashboardMutation("setDisplay");
+  const display = settings.data?.display;
+  const hideMerged = display?.hideMerged ?? false;
   const now = useNow();
   const collapsed = useCollapsedGroups();
   const olderThanDays = settings.data?.display.collapseOlderThanDays ?? 0;
@@ -126,7 +131,8 @@ export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
   const routed =
     route.view === "list" && route.key !== null
       ? (everything.data?.mergeRequests.find(
-          (entry) => entry.key === route.key,
+          (entry) =>
+            entry.key === route.key && (!hideMerged || entry.state !== "merged"),
         ) ?? null)
       : null;
   const routeGroup =
@@ -244,7 +250,21 @@ export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
             {data?.syncing === true ? (
               <span className="text-xs text-muted-foreground">Syncing…</span>
             ) : null}
-            <ListViewOptions view={view} onChange={setView} />
+            <ListViewOptions
+              view={view}
+              onChange={setView}
+              hideMerged={hideMerged}
+              onToggleHideMerged={
+                display === undefined
+                  ? null
+                  : () => {
+                      if (setDisplay.isPending) return;
+                      setDisplay
+                        .mutate({ hideMerged: !hideMerged })
+                        .catch((cause: unknown) => toast.error(errorText(cause)));
+                    }
+              }
+            />
           </div>
         </div>
         {data !== undefined && data.sourceErrors.length > 0 ? (
@@ -266,7 +286,9 @@ export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
             groups={groups}
             grouped={view.grouped}
             applications={applications}
-            filtered={relation !== "all" || view.applicationIds !== null}
+            filtered={
+              hideMerged || relation !== "all" || view.applicationIds !== null
+            }
             selectedKey={selected?.key ?? null}
             now={now}
             collapsed={collapsed}
