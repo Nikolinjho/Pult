@@ -34,11 +34,20 @@ Hooks:
 - `experimental_useThreadExtensionState(threadId, kind)` → the latest state your provider bridge emitted for one of your declared `extensionKinds` (the local name, without your plugin id) on that thread, or null when there is none. It follows live updates while Pult shows the thread; parse the value with your kind's schema before use. Only your own plugin's kinds are readable.
 - `useSettings()` → `{ values, isLoading }` — effective non-secret values
   (secret settings are excluded; read them server-side only).
-- `usePultContext()` → `{ projectId, threadId, experimental_pluginPanel }` from
-  the current route. `experimental_pluginPanel` is `{ pluginId, path, subPath }`
-  when the route shows a plugin nav panel (any plugin's; compare `pluginId`
-  with `experimental_usePluginId()`), with `subPath` percent-encoded like the
-  panel component's prop, and null elsewhere.
+- `usePultContext()` → `{ projectId, threadId, experimental_pluginPanel,
+  experimental_settingsSection }` from the current route.
+  `experimental_pluginPanel` is `{ pluginId, path, subPath }` when the route
+  shows a plugin nav panel (any plugin's; compare `pluginId` with
+  `experimental_usePluginId()`), with `subPath` percent-encoded like the panel
+  component's prop, and null elsewhere. `experimental_settingsSection` is the
+  Settings section id (`general`, `appearance`, `remote-access`, `plugins` for
+  plugin settings pages…) while Settings is open, else null.
+- `experimental_usePaletteAction(id)` → `{ id, title, run() }` for one of the
+  quick palette's own actions, or null while the palette would not offer it.
+  Ids are `app:<command>` (`app:thread.searchHistory`),
+  `plugin:<pluginId>/<commandId>`, `settings:<section>`,
+  `settings:plugin:<pluginId>` and `plugin-page:<pluginId>/<panelId>`. Use it
+  to open a place the way the palette does instead of building a route.
 - `experimental_usePluginId()` → this plugin's id, the same value as the
   server's `pult.pluginId`. Key anything kept outside Pult's plugin storage with
   it (localStorage entries, log prefixes) so a copy published under another

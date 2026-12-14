@@ -59,6 +59,14 @@ group with its options on one page. Failures are logged without argument values
 to <dataDir>/logs/cli-errors.jsonl; `pult diagnostics cli-errors [--since 7d]
 [--clear]` tallies or deletes it, and PULT_CLI_ERROR_LOG=0 turns logging off.
 
+`pult guide features [--new] [--section <section>] [--json]` lists what Pult
+can do, grouped like the What's in Pult panel in the navigation rail: each
+feature's id, where to find it, its CLI command, and whether you explored it.
+`--new` keeps features added since the panel was last opened. `pult guide
+features done <id>` and `pult guide features undone <id>` change the explored
+mark; the short id works when it is unique. Plugins add entries through
+`experimental_features` in their manifest.
+
 To make a repo work with Pult worktrees, run `pult guide environments` for the
 repo-level `.pult-env-setup.sh` and `.pult-env-teardown.sh` hooks. Run `pult guide
 agent-configuration` for the data-dir and workspace files that customize agent

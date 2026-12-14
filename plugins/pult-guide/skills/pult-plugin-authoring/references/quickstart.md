@@ -57,6 +57,17 @@ the current engine values and the entries for its generated surfaces.
   Pierre name or a plugin-relative VS Code theme `.json` file. Pult namespaces
   its selectable id as `plugin:<plugin-id>:<id>`. Only loaded plugins
   contribute.
+- `pult.experimental_features` (optional) — what the plugin adds, listed in
+  What's in Pult and `pult guide features`. Each entry is `{ id, section,
+title, description, where, cli?, show?, exploredOn?, since }`: `section`
+  is one of Threads, Composer, Code review, Git, Environments, Agents,
+  Access, Appearance; `where` says where to find it; `cli` is a `pult …`
+  command; `show` is a quick palette action id that "Show me" runs (see
+  `experimental_usePaletteAction`); `exploredOn` (`panel:<pluginId>/<path>`,
+  `settings:<section>` or `tab:<pluginId>/<tabId>`) marks it explored when
+  that place opens; `since` is the `YYYY-MM-DD` it shipped, which decides New.
+  Ids are unique within the plugin and appear as `<pluginId>/<id>`. Only
+  enabled plugins contribute.
 - `pult.name` and `pult.description` (required) — non-empty human-facing plugin
   identity. The top-level package `name` remains the package identity and
   source of the plugin id. distribution.md covers how the store uses

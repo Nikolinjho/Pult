@@ -34,6 +34,7 @@ pult status --json
 | Providers, models, service tiers, custom models                         | `pult guide providers`           |
 | Run a command on another machine; dev servers and long-running commands | `pult guide terminals`           |
 | Settings, keyboard shortcuts, sidebar preferences, themes, files, voice | `pult guide customization`       |
+| What Pult can do; mark features explored                                | `pult guide features`            |
 | `AGENTS.md` and skills                                                  | `pult guide agent-configuration` |
 | Plugins and marketplaces                                                | `pult guide plugins`             |
 | Scheduled work                                                          | the `automations` skill        |

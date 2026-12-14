@@ -398,7 +398,12 @@ how wide their resizable panes are (`pluginPanels.paneWidths`), how their lists
 are sorted, grouped and filtered (`pluginPanels.listViews`), how big the
 changed-files navigator is in diff views (`diffView.fileNavigatorSize`, as
 `{"stackedHeight":H,"sideWidth":W}` in pixels, null for the default; drag its
-edge, double-click to reset), whether
+edge, double-click to reset), which What's in Pult features you explored
+(`features.explored`, as `<pluginId>/<featureId>`; `pult guide features
+done|undone <id>` edits it), when the panel was last opened
+(`features.lastOpenedAt`, which decides New), whether its navigation entry
+shows a badge (`features.showBadge`, Settings → Appearance → Badge for new
+features), whether
 the sidebar update button includes provider CLI updates
 (`sidebar.updates.providerCli`), and which updates its card's Skip button hid
 (`sidebar.updates.skipped`). The button stays hidden until an update outside
