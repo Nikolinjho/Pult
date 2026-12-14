@@ -330,6 +330,8 @@ export const gitGuardDecisionSchema = z.discriminatedUnion("decision", [
 ]);
 export type GitGuardDecision = z.infer<typeof gitGuardDecisionSchema>;
 
+export const GIT_GUARD_WORKTREE_PATH_LIMIT = 1000;
+
 export const gitGuardRequestSchema = z
   .object({
     threadId: z.string().min(1),
@@ -339,6 +341,10 @@ export const gitGuardRequestSchema = z
     currentBranch: z.string().min(1).nullable(),
     defaultBranch: z.string().min(1),
     subject: z.string().max(4096).nullable(),
+    worktreePaths: z
+      .array(z.string().min(1))
+      .min(1)
+      .max(GIT_GUARD_WORKTREE_PATH_LIMIT),
   })
   .strict();
 export type GitGuardRequest = z.infer<typeof gitGuardRequestSchema>;

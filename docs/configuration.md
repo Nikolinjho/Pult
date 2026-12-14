@@ -123,7 +123,17 @@ The guard is a `git` wrapper the machine daemon writes to
 `<data dir>/git-guard/git` and puts first on `PATH` for agent shells
 (`PULT_GIT_GUARD_BIN`); macOS and Linux only. It hands commit, merge and push
 to the hidden `pult git-guard`, which asks the Git plugin's `commitGuard` RPC.
-When the server or the Git plugin is unavailable, git runs as requested.
+
+The guard applies to the repository git operates on (the working directory or
+`-C`), not to the thread's project. It sends the repository's main and linked
+worktree paths, and the plugin picks the project whose checkout or environment
+on the thread's machine sits at one of them
+(`POST /api/v1/project-repositories/resolve`,
+`sdk.projects.git.resolveRepository`). That project's settings apply. A
+repository no project uses, or a thread without an environment, gets the
+default `ask` with the repository's own default branch. When the server or the
+Git plugin is unreachable, git runs as requested and the guard prints one line
+saying so; any other server error stops the command and runs nothing.
 
 ```bash
 pult project settings <project-id>

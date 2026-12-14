@@ -31,6 +31,8 @@ const payload = {
   command: 'git commit -m "fix(cart): round totals once"',
   defaultBranch: "main",
   branchName: "fix/round-totals-once",
+  repositoryName: "storefront",
+  projectName: "Storefront",
 };
 
 describe("CommitGuardInteraction", () => {
@@ -53,6 +55,25 @@ describe("CommitGuardInteraction", () => {
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Push to main anyway" }))
       .toBeTruthy();
+  });
+
+  it("называет репозиторий и проект, чью настройку менять", () => {
+    renderCard(payload);
+    expect(screen.getByText("storefront")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Change this in Settings → Projects → Storefront → Commits to the default branch.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("объясняет, почему спрашивает про репозиторий без проекта", () => {
+    renderCard({ ...payload, projectName: null });
+    expect(
+      screen.getByText(
+        "No Pult project uses this repository, so Pult asks. Add it as a project to change this.",
+      ),
+    ).toBeTruthy();
   });
 
   it("позволяет отменить нераспознанный запрос", () => {

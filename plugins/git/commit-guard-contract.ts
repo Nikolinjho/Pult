@@ -9,6 +9,8 @@ export const commitGuardPayloadSchema = z
     command: z.string().min(1),
     defaultBranch: z.string().min(1),
     branchName: z.string().min(1),
+    repositoryName: z.string(),
+    projectName: z.string().nullable(),
   })
   .strict();
 export type CommitGuardPayload = z.infer<typeof commitGuardPayloadSchema>;

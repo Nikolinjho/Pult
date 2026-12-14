@@ -7,7 +7,24 @@ import { createFakePluginHost } from "@pult/plugin-sdk/testing";
 import gitPlugin from "../server.js";
 import { COMMIT_GUARD_RENDERER_ID } from "../commit-guard-contract.js";
 
-function setup(policy: DefaultBranchCommitPolicy) {
+interface RepositoryOwner {
+  id: string;
+  name: string;
+  policy: DefaultBranchCommitPolicy;
+}
+
+const alphaOwner = (policy: DefaultBranchCommitPolicy): RepositoryOwner => ({
+  id: "proj_alpha",
+  name: "Storefront",
+  policy,
+});
+
+function setup(
+  owner: RepositoryOwner | null,
+  options: { environmentId?: string | null } = {},
+) {
+  const resolveCalls: unknown[] = [];
+  const settingsCalls: string[] = [];
   const fake = createFakePluginHost({
     pluginId: "pult--git",
     sdk: {
@@ -15,22 +32,42 @@ function setup(policy: DefaultBranchCommitPolicy) {
       threads: {
         get: async () => ({
           id: "thr_alpha",
-          projectId: "proj_alpha",
+          projectId: "proj_personal",
+          environmentId:
+            options.environmentId === undefined
+              ? "env_alpha"
+              : options.environmentId,
           title: "Fix cart rounding",
         }),
       },
+      environments: {
+        get: async () => ({ id: "env_alpha", hostId: "host_alpha" }),
+      },
       projects: {
         git: {
-          settings: async () => ({
-            ...DEFAULT_PROJECT_GIT_SETTINGS,
-            defaultBranchCommits: policy,
-          }),
+          resolveRepository: async (args: unknown) => {
+            resolveCalls.push(args);
+            return {
+              project:
+                owner === null ? null : { id: owner.id, name: owner.name },
+            };
+          },
+          settings: async ({ projectId }: { projectId: string }) => {
+            settingsCalls.push(projectId);
+            if (owner === null || projectId !== owner.id) {
+              throw new Error(`HTTP 404: Project not found`);
+            }
+            return {
+              ...DEFAULT_PROJECT_GIT_SETTINGS,
+              defaultBranchCommits: owner.policy,
+            };
+          },
         },
       },
     },
   });
   gitPlugin(fake.pult as unknown as Parameters<typeof gitPlugin>[0]);
-  return fake;
+  return Object.assign(fake, { resolveCalls, settingsCalls });
 }
 
 const request = {
@@ -41,6 +78,7 @@ const request = {
   currentBranch: "main",
   defaultBranch: "main",
   subject: "fix(cart): round totals once",
+  worktreePaths: ["/work/storefront", "/worktrees/storefront-2"],
 };
 
 async function waitForInteraction(fake: ReturnType<typeof setup>) {
@@ -54,7 +92,7 @@ async function waitForInteraction(fake: ReturnType<typeof setup>) {
 
 describe("commitGuard", () => {
   it("пропускает команду, когда проект разрешает коммиты в основную ветку", async () => {
-    const fake = setup("allow");
+    const fake = setup(alphaOwner("allow"));
     await expect(fake.harness.callRpc("commitGuard", request)).resolves.toEqual(
       { decision: "allow" },
     );
@@ -62,7 +100,7 @@ describe("commitGuard", () => {
   });
 
   it("сразу создаёт ветку по шаблону в режиме Always create a branch", async () => {
-    const fake = setup("branch");
+    const fake = setup(alphaOwner("branch"));
     await expect(fake.harness.callRpc("commitGuard", request)).resolves.toEqual(
       { decision: "branch", branchName: "fix/round-totals-once" },
     );
@@ -75,7 +113,7 @@ describe("commitGuard", () => {
   ] as const)(
     "в режиме Ask показывает карточку и возвращает выбор %s",
     async (choice, expected) => {
-      const fake = setup("ask");
+      const fake = setup(alphaOwner("ask"));
       const decision = fake.harness.callRpc("commitGuard", request);
       const pending = await waitForInteraction(fake);
       expect(pending).toMatchObject({
@@ -86,6 +124,8 @@ describe("commitGuard", () => {
           operation: "commit",
           defaultBranch: "main",
           branchName: "fix/round-totals-once",
+          repositoryName: "storefront",
+          projectName: "Storefront",
         },
       });
       fake.harness.submitInteraction(pending.id, { choice });
@@ -94,9 +134,47 @@ describe("commitGuard", () => {
   );
 
   it("отменяет команду, если карточку закрыли без ответа", async () => {
-    const fake = setup("ask");
+    const fake = setup(alphaOwner("ask"));
     const decision = fake.harness.callRpc("commitGuard", request);
     const pending = await waitForInteraction(fake);
+    fake.harness.cancelInteraction(pending.id);
+    await expect(decision).resolves.toMatchObject({ decision: "cancel" });
+  });
+
+  it("берёт настройки проекта, которому принадлежит репозиторий, а не проекта треда", async () => {
+    const fake = setup({ id: "proj_beta", name: "Billing", policy: "branch" });
+    await expect(fake.harness.callRpc("commitGuard", request)).resolves.toEqual(
+      { decision: "branch", branchName: "fix/round-totals-once" },
+    );
+    expect(fake.resolveCalls).toEqual([
+      expect.objectContaining({
+        hostId: "host_alpha",
+        worktreePaths: ["/work/storefront", "/worktrees/storefront-2"],
+      }),
+    ]);
+    expect(fake.settingsCalls).toEqual(["proj_beta"]);
+  });
+
+  it("спрашивает про репозиторий без проекта по умолчанию, а не падает", async () => {
+    const fake = setup(null);
+    const decision = fake.harness.callRpc("commitGuard", request);
+    const pending = await waitForInteraction(fake);
+    expect(pending).toMatchObject({
+      threadId: "thr_alpha",
+      title: "The agent wants to commit to main",
+      payload: { repositoryName: "storefront", projectName: null },
+    });
+    expect(fake.settingsCalls).toEqual([]);
+    fake.harness.submitInteraction(pending.id, { choice: "allow" });
+    await expect(decision).resolves.toEqual({ decision: "allow" });
+  });
+
+  it("спрашивает и для треда без окружения", async () => {
+    const fake = setup(alphaOwner("allow"), { environmentId: null });
+    const decision = fake.harness.callRpc("commitGuard", request);
+    const pending = await waitForInteraction(fake);
+    expect(pending).toMatchObject({ payload: { projectName: null } });
+    expect(fake.resolveCalls).toEqual([]);
     fake.harness.cancelInteraction(pending.id);
     await expect(decision).resolves.toMatchObject({ decision: "cancel" });
   });

@@ -1,8 +1,11 @@
 import { spawn, spawnSync } from "node:child_process";
+import { realpathSync } from "node:fs";
 import path from "node:path";
 import type { Command } from "commander";
+import { PultHttpError } from "@pult/sdk";
 import {
   classifyGitInvocation,
+  GIT_GUARD_WORKTREE_PATH_LIMIT,
   gitGuardDecisionSchema,
   gitGuardTargetsDefaultBranch,
   type GitGuardDecision,
@@ -24,7 +27,40 @@ export interface GitGuardDeps {
   decide(request: GitGuardRequest): Promise<GitGuardDecision>;
   runGit(args: string[], cwd: string): Promise<number>;
   readGit(args: string[], cwd: string): string | null;
+  realPath(target: string): string | null;
   stderr(message: string): void;
+}
+
+export function isGitGuardOutage(error: unknown): boolean {
+  if (!(error instanceof PultHttpError)) return true;
+  if (error.status === 503) return true;
+  return (
+    error.status === 404 &&
+    (error.code === null || error.code === "unknown_method")
+  );
+}
+
+function repositoryWorktreePaths(
+  deps: GitGuardDeps,
+  cwd: string,
+): string[] | null {
+  const listing = deps.readGit(["worktree", "list", "--porcelain"], cwd);
+  const listed =
+    listing === null
+      ? []
+      : listing
+          .split("\n")
+          .filter((line) => line.startsWith("worktree "))
+          .map((line) => line.slice("worktree ".length));
+  const toplevel = deps.readGit(["rev-parse", "--show-toplevel"], cwd);
+  const paths = new Set<string>();
+  for (const candidate of toplevel === null ? listed : [...listed, toplevel]) {
+    paths.add(candidate);
+    const resolved = deps.realPath(candidate);
+    if (resolved !== null) paths.add(resolved);
+  }
+  if (paths.size === 0) return null;
+  return [...paths].slice(0, GIT_GUARD_WORKTREE_PATH_LIMIT);
 }
 
 function stripRemote(ref: string | null): string | null {
@@ -110,6 +146,9 @@ export async function runGitGuard(deps: GitGuardDeps): Promise<number> {
     return passthrough();
   }
 
+  const worktreePaths = repositoryWorktreePaths(deps, cwd);
+  if (worktreePaths === null) return passthrough();
+
   const subject =
     invocation.commitMessage ??
     (invocation.kind === "push"
@@ -125,12 +164,19 @@ export async function runGitGuard(deps: GitGuardDeps): Promise<number> {
       currentBranch,
       defaultBranch,
       subject: subject === null ? null : subject.slice(0, 4096),
+      worktreePaths,
     });
   } catch (error) {
+    if (isGitGuardOutage(error)) {
+      deps.stderr(
+        "pult: the default-branch guard is unreachable; running git as requested.",
+      );
+      return passthrough();
+    }
     deps.stderr(
-      `pult: the default-branch guard is unavailable (${error instanceof Error ? error.message : String(error)}); running git as requested.`,
+      `pult: the default-branch guard failed (${error instanceof Error ? error.message : String(error)}); nothing was run.`,
     );
-    return passthrough();
+    return 1;
   }
 
   switch (decision.decision) {
@@ -212,6 +258,13 @@ export function registerGitGuardCommand(
           if (result.status !== 0) return null;
           const output = result.stdout.trim();
           return output.length === 0 ? null : output;
+        },
+        realPath: (target) => {
+          try {
+            return realpathSync(target);
+          } catch {
+            return null;
+          }
         },
         stderr: (message) => process.stderr.write(`${message}\n`),
       });

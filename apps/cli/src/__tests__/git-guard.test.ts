@@ -1,9 +1,11 @@
 import { spawnSync } from "node:child_process";
+import { realpathSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { GitGuardDecision, GitGuardRequest } from "@pult/domain";
+import { PultHttpError } from "@pult/sdk";
 import { runGitGuard } from "../commands/git-guard.js";
 
 const roots: string[] = [];
@@ -28,7 +30,7 @@ function git(cwd: string, args: string[]): string {
 }
 
 async function setupRepo() {
-  const root = await mkdtemp(path.join(tmpdir(), "pult-guard-cli-"));
+  const root = realpathSync(await mkdtemp(path.join(tmpdir(), "pult-guard-cli-")));
   roots.push(root);
   const upstream = path.join(root, "upstream");
   const checkout = path.join(root, "checkout");
@@ -39,13 +41,14 @@ async function setupRepo() {
   git(root, ["clone", "-q", upstream, checkout]);
   await writeFile(path.join(checkout, "total.ts"), "export const total = 1;\n");
   git(checkout, ["add", "total.ts"]);
-  return { upstream, checkout };
+  return { root, upstream, checkout };
 }
 
 function guard(
   checkout: string,
   argv: string[],
   decision: GitGuardDecision | Error,
+  realPath: (target: string) => string | null = () => null,
 ) {
   const requests: GitGuardRequest[] = [];
   const messages: string[] = [];
@@ -65,6 +68,7 @@ function guard(
       const output = result.stdout.trim();
       return result.status === 0 && output.length > 0 ? output : null;
     },
+    realPath,
     stderr: (message) => messages.push(message),
   });
   return { run, requests, messages };
@@ -170,7 +174,7 @@ describe("runGitGuard", () => {
     );
   });
 
-  it("выполняет git как есть, если сервер недоступен", async () => {
+  it("выполняет git как есть и пишет одну строку, если сервер недоступен", async () => {
     const { checkout } = await setupRepo();
     const { run, messages } = guard(
       checkout,
@@ -179,6 +183,97 @@ describe("runGitGuard", () => {
     );
     await expect(run).resolves.toBe(0);
     expect(git(checkout, ["log", "-1", "--format=%s"])).toBe("x");
-    expect(messages[0]).toContain("guard is unavailable");
+    expect(messages).toEqual([
+      "pult: the default-branch guard is unreachable; running git as requested.",
+    ]);
+  });
+
+  it.each([
+    ["плагин Git не запущен", 503, null],
+    ["плагина Git нет", 404, null],
+    ["у плагина нет метода commitGuard", 404, "unknown_method"],
+  ])("считает недоступностью случай «%s»", async (_label, status, code) => {
+    const { checkout } = await setupRepo();
+    const { run, messages } = guard(
+      checkout,
+      ["commit", "-q", "-m", "x"],
+      new PultHttpError({ body: null, code, message: "unavailable", status }),
+    );
+    await expect(run).resolves.toBe(0);
+    expect(messages[0]).toContain("guard is unreachable");
+  });
+
+  it("не коммитит, если сервер ответил ошибкой", async () => {
+    const { checkout } = await setupRepo();
+    const before = git(checkout, ["rev-parse", "HEAD"]);
+    const { run, messages } = guard(
+      checkout,
+      ["commit", "-q", "-m", "x"],
+      new PultHttpError({
+        body: null,
+        code: "handler_error",
+        message: "settings are unreadable",
+        status: 500,
+      }),
+    );
+    await expect(run).resolves.toBe(1);
+    expect(git(checkout, ["rev-parse", "HEAD"])).toBe(before);
+    expect(messages).toEqual([
+      "pult: the default-branch guard failed (HTTP 500: settings are unreadable); nothing was run.",
+    ]);
+  });
+
+  it("передаёт пути основного и связанных ворктри для коммита из ворктри", async () => {
+    const { root, checkout } = await setupRepo();
+    git(checkout, ["commit", "-q", "-m", "base"]);
+    git(checkout, ["switch", "-q", "-c", "feat/cart"]);
+    const linked = path.join(root, "linked");
+    git(checkout, ["worktree", "add", "-q", linked, "main"]);
+    await writeFile(path.join(linked, "extra.ts"), "export {};\n");
+    git(linked, ["add", "extra.ts"]);
+    const { run, requests } = guard(
+      linked,
+      ["commit", "-q", "-m", "x"],
+      { decision: "cancel", reason: "stop" },
+    );
+    await expect(run).resolves.toBe(1);
+    expect(requests).toEqual([
+      expect.objectContaining({
+        cwd: linked,
+        currentBranch: "main",
+        worktreePaths: [checkout, linked],
+      }),
+    ]);
+  });
+
+  it("определяет репозиторий по -C, а не по каталогу, откуда запущен git", async () => {
+    const { root, checkout } = await setupRepo();
+    const elsewhere = path.join(root, "elsewhere");
+    spawnSync("git", ["init", "-q", "-b", "trunk", elsewhere], { env: gitEnv });
+    const { run, requests } = guard(
+      elsewhere,
+      ["-C", checkout, "commit", "-q", "-m", "x"],
+      { decision: "cancel", reason: "stop" },
+    );
+    await expect(run).resolves.toBe(1);
+    expect(requests).toEqual([
+      expect.objectContaining({
+        cwd: checkout,
+        defaultBranch: "main",
+        worktreePaths: [checkout],
+      }),
+    ]);
+  });
+
+  it("добавляет реальные пути к путям из git", async () => {
+    const { checkout } = await setupRepo();
+    const { run, requests } = guard(
+      checkout,
+      ["commit", "-q", "-m", "x"],
+      { decision: "cancel", reason: "stop" },
+      (target) => `/real${target}`,
+    );
+    await run;
+    expect(requests[0]?.worktreePaths).toEqual([checkout, `/real${checkout}`]);
   });
 });

@@ -56,7 +56,8 @@ export function CommitGuardInteraction({
         <code className="font-mono text-xs text-foreground">
           {payload.defaultBranch}
         </code>
-        , the project's default branch.
+        , the default branch of{" "}
+        <span className="text-foreground">{payload.repositoryName}</span>.
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -89,7 +90,9 @@ export function CommitGuardInteraction({
         </Button>
       </div>
       <p className="text-xs text-subtle-foreground">
-        Change this in Settings → Projects → Commits to the default branch.
+        {payload.projectName === null
+          ? "No Pult project uses this repository, so Pult asks. Add it as a project to change this."
+          : `Change this in Settings → Projects → ${payload.projectName} → Commits to the default branch.`}
       </p>
     </div>
   );

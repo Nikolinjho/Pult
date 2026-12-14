@@ -1,7 +1,10 @@
+import path from "node:path";
 import {
+  DEFAULT_PROJECT_GIT_SETTINGS,
   suggestGuardBranchName,
   type GitGuardDecision,
   type GitGuardRequest,
+  type ProjectGitSettings,
 } from "@pult/domain";
 import type { PultPluginApi } from "@pult/plugin-sdk";
 import {
@@ -22,15 +25,56 @@ export function commitGuardTitle(request: GitGuardRequest): string {
   return `The agent wants to ${OPERATION_VERB[request.operation]} ${request.defaultBranch}`;
 }
 
+export function repositoryName(worktreePaths: readonly string[]): string {
+  const [mainWorktree] = worktreePaths;
+  return mainWorktree === undefined ? "" : path.posix.basename(mainWorktree);
+}
+
+interface GuardedRepository {
+  projectName: string | null;
+  settings: ProjectGitSettings;
+}
+
+async function resolveGuardedRepository(
+  pult: PultPluginApi,
+  environmentId: string | null,
+  request: GitGuardRequest,
+  signal: AbortSignal | undefined,
+): Promise<GuardedRepository> {
+  if (environmentId === null) {
+    return { projectName: null, settings: DEFAULT_PROJECT_GIT_SETTINGS };
+  }
+  const environment = await pult.sdk.environments.get({
+    environmentId,
+    ...(signal === undefined ? {} : { signal }),
+  });
+  const { project } = await pult.sdk.projects.git.resolveRepository({
+    hostId: environment.hostId,
+    worktreePaths: request.worktreePaths,
+    ...(signal === undefined ? {} : { signal }),
+  });
+  if (project === null) {
+    return { projectName: null, settings: DEFAULT_PROJECT_GIT_SETTINGS };
+  }
+  const settings = await pult.sdk.projects.git.settings({
+    projectId: project.id,
+    ...(signal === undefined ? {} : { signal }),
+  });
+  return { projectName: project.name, settings };
+}
+
 export function createCommitGuard(pult: PultPluginApi) {
   return async function decide(
     request: GitGuardRequest,
     signal: AbortSignal | undefined,
   ): Promise<GitGuardDecision> {
     const thread = await pult.sdk.threads.get({ threadId: request.threadId });
-    const settings = await pult.sdk.projects.git.settings({
-      projectId: thread.projectId,
-    });
+    const { projectName, settings } = await resolveGuardedRepository(
+      pult,
+      thread.environmentId,
+      request,
+      signal,
+    );
     if (settings.defaultBranchCommits === "allow") return { decision: "allow" };
     const branchName = suggestGuardBranchName({
       pattern: settings.branchNamePattern,
@@ -46,6 +90,8 @@ export function createCommitGuard(pult: PultPluginApi) {
       command: request.command,
       defaultBranch: request.defaultBranch,
       branchName,
+      repositoryName: repositoryName(request.worktreePaths),
+      projectName,
     };
     const result = await pult.ui.requestInput(
       {

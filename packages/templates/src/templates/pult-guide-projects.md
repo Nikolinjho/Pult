@@ -68,6 +68,11 @@ Git settings and the default branch:
   The commit guard runs for agent shells on macOS and Linux: Pult puts a git
   wrapper first on the agent's PATH. Commands on feature branches, help,
   --dry-run and git run by absolute path pass through untouched.
+  The guard follows the repository git runs in (the working directory or -C),
+  not the thread's project: it applies the settings of the project whose
+  checkout or worktree is that repository, and asks for a repository no
+  project uses. When Pult is unreachable git runs as requested; any other
+  guard error runs nothing.
 
 Global prompt history:
 
