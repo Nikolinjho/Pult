@@ -10,6 +10,7 @@ See each thread's git status where you work: the Diff tab, the changed-files seg
 - Lines added and removed (`+42 -7`) on sidebar thread rows when Diff size is on in Settings → Appearance → Interface → Thread rows.
 - A card in the thread when an agent commits, merges or pushes to the project's default branch: create a branch and continue there, go ahead on the default branch, or cancel. Settings → Projects → Commits to the default branch chooses Ask, Always create a branch or Allow.
 - Live updates: views refresh after the environment's files or refs change, at most once a second, and only rows someone is watching are re-read.
+- Threads whose environment is not a git repository, such as a personal workspace, still get the Diff tab, the Info rows and the changed-files segment for the repositories the agent works in by absolute path. With several, a picker at the top of the Diff tab switches between them, most recently touched first.
 
 ## How it works
 
@@ -20,6 +21,7 @@ Use the CLI from any thread:
 - `pult git status <environment-id>` prints the workspace status.
 - `pult git files <environment-id> --target uncommitted` lists changed files.
 - `pult git diff <environment-id> --target all` prints the diff.
+- `pult git repos <thread-id>` lists the repositories a thread works in, and `pult git diff --thread <thread-id> [--repo <path>] --target all` prints one of their diffs.
 - `pult git viewed mark <environment-id> --path <path>` marks a file Viewed.
 - Review comments arrive as an ordinary thread message, so `pult thread send` delivers the same format from the CLI. The git skill describes it.
 

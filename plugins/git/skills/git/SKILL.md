@@ -1,6 +1,6 @@
 ---
 name: git
-description: "Read an environment's git status, changed files, diffs and branches, or mark files Viewed, from the Pult CLI; read git status from another plugin."
+description: "Read git status, changed files, diffs and branches of an environment or of a repository a thread works in, or mark files Viewed, from the Pult CLI; read git status from another plugin."
 ---
 
 # Git
@@ -16,7 +16,36 @@ pult git files <environment-id> --target <target> [--ignore-whitespace] [--json]
 pult git file <environment-id> --target <target> --path <path> --side old|new [--json]
 pult git patch <environment-id> --target <target> --path <path>... [--json]
 pult git viewed list|mark|unmark|clear <environment-id> --target <target> ...
+pult git repos <thread-id> [--json]
+pult git diff --thread <thread-id> [--repo <path>] --target <target>
 ```
+
+## Repositories a thread works in
+
+When a thread's environment is not a git repository (a personal workspace, for
+example) but the agent edits, reads or runs git in repositories by absolute
+path, the Diff tab, the Info tab's git rows and the composer's changed-files
+segment show one of those repositories, with a picker at the top of the Diff
+tab when there are several (most recently touched first, remembered per
+thread on that device).
+
+- `pult git repos <thread-id>` lists them: project checkouts and worktrees the
+  thread mentions (`pult thread workspace-folders`), plus repositories its
+  completed tool calls touched: command working directories, `cd` and
+  `git -C`/`--work-tree` targets, and the folders of files it read or changed.
+  Each path resolves to its repository's top level, linked worktrees
+  included; the environment's own repository is left out. Columns: project or
+  folder name, path, `checkout` or `worktree`, repository id.
+- Every workspace command takes `--thread <thread-id>` instead of an
+  environment id: it reads the thread's environment when that is a git
+  repository, otherwise its most recently touched repository, or the one that
+  contains `--repo <path>`. A repository id from `repos` also works in place of
+  an environment id, and as `environmentId` in the RPC methods.
+- Viewed marks and the merge base of a thread's repository are stored per
+  thread and repository. The repository views refresh while the thread runs
+  and when its turn ends; the Commit action stays environment-only.
+- Review comments made in a thread's repository name files by absolute path
+  (`/work/ledger/src/alpha.ts:12`).
 
 - `pult git branches` lists the refs already in the repository and starts a
   background fetch of `origin`, or of the only remote when there is no

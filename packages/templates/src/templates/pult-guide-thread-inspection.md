@@ -122,6 +122,9 @@ Inspecting:
   instructions apply to its own files. A system message delivers newly found
   context during an active turn; repeated mentions do not resend it.
   The thread keeps its main working directory and project assignment.
+  `pult git repos <id>` lists every git repository the thread works in,
+  including ones outside registered projects that its tool calls touched,
+  and `pult git diff --thread <id> [--repo <path>]` reads their diffs.
 
   `thread context` reads the latest stored context measurement without starting
   a provider request; `--json` prints `{ usage: ... }` (`null` when unavailable).
