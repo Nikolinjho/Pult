@@ -6,6 +6,7 @@ const UI_PREFERENCE_LIST_MAX_LENGTH = 10_000;
 const UI_PREFERENCE_RECORD_MAX_ENTRIES = 200;
 
 export const PLUGIN_PANE_WIDTH_LIMITS = { min: 200, max: 2_000 } as const;
+export const DIFF_FILE_NAVIGATOR_SIZE_LIMITS = { min: 48, max: 4_000 } as const;
 
 const sidebarOrganizationModeSchema = z.enum([
   "project",
@@ -141,6 +142,7 @@ export const UI_PREFERENCE_KEYS = [
   "pluginPanels.collapsedGroups",
   "pluginPanels.paneWidths",
   "pluginPanels.listViews",
+  "diffView.fileNavigatorSize",
   "threadContextCard.pinned",
   "threadContextCard.collapsedSections",
   "appearance.interfaceFontSize",
@@ -338,6 +340,20 @@ export const uiPreferenceDefinitions = {
       ),
     {},
     'Sort, grouping and filter of lists inside plugin navigation panels, keyed <pluginId>/<listId>. Each value is {"sort":S,"groupBy":G,"filter":F}: S is a sort the plugin offers, G a grouping or null for a flat list, F the ids the list is limited to or null for all. The MR dashboard uses pult--mr-dashboard/merge-requests with sort updated, created or attention (needs you first), groupBy application or null, and filter as application ids such as <sourceId>:group/project; and pult--mr-dashboard/activity with sort oldest or newest, groupBy null, and filter null, ["comments"] or ["history"]. A list not listed uses the plugin\'s defaults.',
+  ),
+  "diffView.fileNavigatorSize": defineUiPreference(
+    z
+      .object({
+        stackedHeight: boundedIntegerSchema(
+          DIFF_FILE_NAVIGATOR_SIZE_LIMITS,
+        ).nullable(),
+        sideWidth: boundedIntegerSchema(
+          DIFF_FILE_NAVIGATOR_SIZE_LIMITS,
+        ).nullable(),
+      })
+      .strict(),
+    { stackedHeight: null, sideWidth: null },
+    `Size in pixels, ${DIFF_FILE_NAVIGATOR_SIZE_LIMITS.min} to ${DIFF_FILE_NAVIGATOR_SIZE_LIMITS.max}, of the changed-files navigator in diff views (a thread's Diff tab and the MR dashboard's Changes), as {"stackedHeight":H,"sideWidth":W}. stackedHeight applies when the navigator sits above the diff in a narrow view, sideWidth when it sits beside it. null uses the default: 18rem high, or 45% of the view up to 27rem wide. The view also keeps the navigator between 6rem and 70% of its height, or between 10rem and 60% of its width.`,
   ),
   "appearance.interfaceFontSize": defineUiPreference(
     boundedIntegerSchema(APPEARANCE_FONT_SIZE_LIMITS.interface),

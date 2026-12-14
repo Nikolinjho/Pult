@@ -68,6 +68,40 @@ describe("настройки внешнего вида", () => {
   });
 });
 
+describe("размер навигатора файлов в диффе", () => {
+  it("по умолчанию оба размера null, то есть размер по умолчанию", () => {
+    expect(
+      parseUiPreferenceValue("diffView.fileNavigatorSize", {
+        stackedHeight: null,
+        sideWidth: null,
+      }),
+    ).toEqual({
+      success: true,
+      value: { stackedHeight: null, sideWidth: null },
+    });
+  });
+
+  it("принимает только целые пиксели в пределах и без лишних полей", () => {
+    expect(
+      parseUiPreferenceValue("diffView.fileNavigatorSize", {
+        stackedHeight: 300,
+        sideWidth: 420,
+      }),
+    ).toEqual({ success: true, value: { stackedHeight: 300, sideWidth: 420 } });
+    for (const value of [
+      { stackedHeight: 10, sideWidth: null },
+      { stackedHeight: null, sideWidth: 300.5 },
+      { stackedHeight: null, sideWidth: 5_000 },
+      { stackedHeight: null },
+      { stackedHeight: null, sideWidth: null, extra: 1 },
+    ]) {
+      expect(
+        parseUiPreferenceValue("diffView.fileNavigatorSize", value).success,
+      ).toBe(false);
+    }
+  });
+});
+
 describe("настройки панелей плагинов", () => {
   it("принимает ширину панели только целым числом в пределах", () => {
     expect(
