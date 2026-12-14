@@ -11,10 +11,20 @@ import { experimental_useCanOpenFileExternally as useCanOpenFileExternally } fro
 import type { ExperimentalLiveFileTarget } from "@pult/plugin-sdk";
 import { cn } from "../../../lib/utils";
 import { EmptyStatePanel } from "../../ui/empty-state";
+import { useMeasuredValue } from "../../ui/hooks/use-measured-value";
+import { PaneResizeHandle } from "../../ui/pane-resize-handle";
 import type { RequestDiffFileContents } from "../GitDiffCardBody";
 import type { DiffPresentation } from "../renderers";
 import { DiffFileCard } from "./DiffFileCard";
 import { DiffFileNavigator } from "./DiffFileNavigator";
+import {
+  type DiffNavigatorView,
+  diffNavigatorLayout,
+  diffNavigatorLimits,
+  readDiffNavigatorView,
+  resolveDiffNavigatorSize,
+  useStoredDiffNavigatorSize,
+} from "./diff-navigator-size";
 import {
   type DiffFileCardUiState,
   estimateCardHeight,
@@ -60,6 +70,7 @@ export interface DiffFilesViewProps<T extends DiffFilesViewEntry> {
 }
 
 const EMPTY_PATHS: readonly string[] = [];
+const UNMEASURED_VIEW: DiffNavigatorView = { width: 0, height: 0, remPx: 16 };
 
 export function DiffFilesView<T extends DiffFilesViewEntry>({
   files,
@@ -85,6 +96,22 @@ export function DiffFilesView<T extends DiffFilesViewEntry>({
   renderFileHeaderExtras,
 }: DiffFilesViewProps<T>) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const viewRef = useRef<HTMLDivElement | null>(null);
+  const view = useMeasuredValue(
+    viewRef,
+    readDiffNavigatorView,
+    UNMEASURED_VIEW,
+  );
+  const layout = diffNavigatorLayout(view);
+  const navigatorLimits = diffNavigatorLimits(layout, view);
+  const { stored: storedNavigatorSize, setSize: setNavigatorSize } =
+    useStoredDiffNavigatorSize();
+  const [draggedNavigatorSize, setDraggedNavigatorSize] = useState<
+    number | null
+  >(null);
+  const navigatorSize =
+    draggedNavigatorSize ??
+    resolveDiffNavigatorSize(layout, storedNavigatorSize, view);
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [pendingPath, setPendingPath] = useState<string | null>(null);
 
@@ -214,15 +241,33 @@ export function DiffFilesView<T extends DiffFilesViewEntry>({
       : (visibleFiles[startIndex]?.path ?? null);
 
   return (
-    <div className="@container flex min-h-0 min-w-0 flex-1">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col @min-[540px]:flex-row">
+    <div className="flex min-h-0 min-w-0 flex-1">
+      <div
+        ref={viewRef}
+        data-navigator-layout={layout}
+        className={cn(
+          "flex min-h-0 min-w-0 flex-1",
+          layout === "side" ? "flex-row" : "flex-col",
+        )}
+      >
         <DiffFileNavigator
+          layout={layout}
+          size={navigatorSize}
           files={visibleFiles}
           fileFilter={fileFilter}
           onFileFilterChange={onFileFilterChange}
           activePath={activePath}
           viewedRevisionByPath={viewedRevisionByPath}
           onSelect={selectFile}
+        />
+        <PaneResizeHandle
+          label="Resize changed files"
+          axis={layout === "side" ? "x" : "y"}
+          pane="before"
+          size={navigatorSize}
+          limits={navigatorLimits}
+          onPreview={setDraggedNavigatorSize}
+          onCommit={(size) => setNavigatorSize(layout, size)}
         />
         <div
           ref={scrollRef}
@@ -320,7 +365,9 @@ function OpenableDiffFileRow<T extends DiffFilesViewEntry>({
   return (
     <DiffFileRow
       {...row}
-      onOpenFileInEditor={canOpenFileExternally ? onOpenFileInEditor : undefined}
+      onOpenFileInEditor={
+        canOpenFileExternally ? onOpenFileInEditor : undefined
+      }
     />
   );
 }

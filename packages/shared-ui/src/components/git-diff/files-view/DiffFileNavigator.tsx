@@ -7,6 +7,7 @@ import { DiffStatsTally } from "../../ui/diff-stats-tally";
 import { Icon } from "../../ui/icon";
 import { Input } from "../../ui/input";
 import { diffFileExtension } from "./diff-file-filters";
+import type { DiffNavigatorLayout } from "./diff-navigator-size";
 import type { DiffFilesViewEntry } from "./types";
 
 interface Folder<T> {
@@ -35,6 +36,8 @@ function groupFiles<T extends DiffFilesViewEntry>(files: readonly T[]) {
 }
 
 interface NavigatorProps<T extends DiffFilesViewEntry> {
+  layout: DiffNavigatorLayout;
+  size: number;
   files: readonly T[];
   activePath: string | null;
   viewedRevisionByPath: ReadonlyMap<string, string>;
@@ -44,6 +47,8 @@ interface NavigatorProps<T extends DiffFilesViewEntry> {
 }
 
 export function DiffFileNavigator<T extends DiffFilesViewEntry>({
+  layout,
+  size,
   files,
   activePath,
   viewedRevisionByPath,
@@ -155,7 +160,12 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
   return (
     <nav
       aria-label="Changed files"
-      className="flex max-h-48 min-h-0 shrink-0 flex-col gap-1.5 border-b border-border p-2 text-xs @min-[540px]:w-[30%] @min-[540px]:min-w-40 @min-[540px]:max-w-72 @min-[540px]:max-h-full @min-[540px]:border-r @min-[540px]:border-b-0"
+      data-layout={layout}
+      style={layout === "side" ? { width: size } : { height: size }}
+      className={cn(
+        "flex min-h-0 shrink-0 flex-col gap-1.5 p-2 text-xs",
+        layout === "side" && "max-h-full",
+      )}
     >
       <div className="flex items-center gap-1 px-1">
         <span className="mr-auto font-medium">
@@ -209,7 +219,7 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
           </button>
         ) : null}
       </div>
-      <ul className="min-h-0 overflow-auto">
+      <ul className="min-h-0 flex-1 overflow-auto">
         {flat ? files.map(fileRow) : folderRows(root)}
       </ul>
       {files.length ? (
