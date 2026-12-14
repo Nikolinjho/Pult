@@ -1,21 +1,15 @@
 import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { defineSplit } from "@/lib/define-split";
 import { useCallback, useMemo, useRef, useState } from "react";
-import {
-  pluginCommandId,
-  pluginCommandIdSchema,
-  type KeyboardCommandId,
-} from "@pult/domain";
+import { pluginCommandId, type KeyboardCommandId } from "@pult/domain";
 import { Dialog, DialogContent, DialogTitle } from "@pult/shared-ui/dialog";
 import {
   useAppCommandHandler,
   useIndexedAppCommandHandlers,
   useAppCommandRunner,
-  useAppCommandShortcuts,
 } from "./AppCommandProvider";
 import type { PaletteAction } from "@/lib/command-palette/palette-action";
 import {
-  buildAppCommandActions,
   PALETTE_COMMAND_IDS,
   paletteActionIdForCommand,
 } from "@/lib/command-palette/palette-app-commands";
@@ -23,11 +17,8 @@ import {
   readPaletteRecents,
   recordPaletteRecent,
 } from "@/lib/command-palette/palette-recents";
-import {
-  buildPluginComposerCommandActions,
-  buildFocusedSurfacePaletteActions,
-} from "@/lib/command-palette/palette-plugin-actions";
-import { usePluginSlotKind } from "@/lib/plugin-slots";
+import { buildFocusedSurfacePaletteActions } from "@/lib/command-palette/palette-plugin-actions";
+import { usePaletteCommandActions } from "@/lib/command-palette/use-palette-actions";
 import { useAppNavigationHost } from "@/lib/app-navigation-host";
 import { useBindPluginActionContext } from "@/lib/plugin-action-context-provider";
 import { pluginListQueryOptions } from "@/hooks/queries/plugin-settings-queries";
@@ -80,7 +71,6 @@ export interface CommandPaletteProps {
 export function CommandPalette({ threadId, projectId }: CommandPaletteProps) {
   const isCompact = useIsCompactViewport();
   const runner = useAppCommandRunner();
-  const shortcuts = useAppCommandShortcuts(PALETTE_COMMAND_IDS);
   const bindPluginActionContext = useBindPluginActionContext();
   const navigationHost = useAppNavigationHost();
 
@@ -95,31 +85,8 @@ export function CommandPalette({ threadId, projectId }: CommandPaletteProps) {
   const [recents, setRecents] = useState<readonly string[]>(() =>
     readPaletteRecents(),
   );
-  const pluginSlotsCommandPaletteActions = usePluginSlotKind(
-    "commandPaletteActions",
-  );
-  const pluginCommandIds = useMemo(
-    () =>
-      pluginSlotsCommandPaletteActions.map((command) =>
-        pluginCommandId(command.pluginId, command.id),
-      ),
-    [pluginSlotsCommandPaletteActions],
-  );
-  const pluginShortcuts = useAppCommandShortcuts(pluginCommandIds);
-  const appPluginCommands = useMemo(
-    () =>
-      pluginSlotsCommandPaletteActions.filter(
-        (command) => command.target === "app",
-      ),
-    [pluginSlotsCommandPaletteActions],
-  );
-  const composerPluginCommands = useMemo(
-    () =>
-      pluginSlotsCommandPaletteActions.filter(
-        (command) => command.target === "composer",
-      ),
-    [pluginSlotsCommandPaletteActions],
-  );
+  const { appPluginCommands, buildActions, pluginCommandIds } =
+    usePaletteCommandActions({ projectId, threadId });
   const appPluginCommandIds = useMemo(
     () =>
       appPluginCommands.map((command) =>
@@ -143,48 +110,6 @@ export function CommandPalette({ threadId, projectId }: CommandPaletteProps) {
   });
   const openTargetRef = useRef<EventTarget | null>(null);
   const pendingRunRef = useRef<(() => void) | null>(null);
-
-  const buildActions = useCallback(
-    (target: EventTarget | null) => [
-      ...buildAppCommandActions({
-        target,
-        isCommandAvailable: runner.isCommandAvailable,
-        dispatch: runner.dispatch,
-        shortcuts,
-      }),
-      ...[
-        ...buildFocusedSurfacePaletteActions({
-          slots: appPluginCommands,
-          threadId,
-          projectId,
-          bind: bindPluginActionContext,
-          host: navigationHost,
-        }),
-        ...buildPluginComposerCommandActions({
-          slots: composerPluginCommands,
-          target,
-          isCommandAvailable: runner.isCommandAvailable,
-          dispatch: runner.dispatch,
-        }),
-      ].map((action) => ({
-        ...action,
-        shortcut:
-          pluginShortcuts.get(pluginCommandIdSchema.parse(action.id)) ?? null,
-      })),
-    ],
-    [
-      appPluginCommands,
-      bindPluginActionContext,
-      composerPluginCommands,
-      navigationHost,
-      projectId,
-      pluginShortcuts,
-      runner.dispatch,
-      runner.isCommandAvailable,
-      shortcuts,
-      threadId,
-    ],
-  );
 
   const prepareOpen = useCallback(
     (target: EventTarget | null) => {

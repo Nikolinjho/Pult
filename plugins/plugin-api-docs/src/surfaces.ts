@@ -108,6 +108,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
           "ExperimentalPageBreadcrumb",
           "usePultContext",
           "PultContext.experimental_pluginPanel",
+          "PultContext.experimental_settingsSection",
           "ExperimentalPluginPanelPage",
           "usePultNavigate",
           "PultNavigate.toPluginPanel",
@@ -651,10 +652,15 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
           "Run plugin actions from the palette or a keyboard shortcut",
           "Suggest a default shortcut that people can rebind",
           "Show a command only when the current thread or project fits",
-          "Open a plugin panel, call Pult's SDK, or navigate from the focused screen",
+          "Open a plugin panel, run one of the palette's own actions by id, or navigate from the focused screen",
+        ],
+        reference: [
+          "experimental_usePaletteAction(id) returns { id, title, run() } or null; ids are app:<command>, plugin:<pluginId>/<commandId>, settings:<section>, settings:plugin:<pluginId> and plugin-page:<pluginId>/<panelId>",
         ],
         apiSymbols: [
           "PluginAppBuilder.commands",
+          "experimental_usePaletteAction",
+          "ExperimentalPaletteAction",
           "PluginAppCommands",
           "PluginCommandRegistration",
           "PluginCommandContext",
@@ -1676,6 +1682,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
           "Cap text with experimental_sliceUtf16Head(value, maxChars) from @pult/plugin-sdk, @pult/plugin-sdk/app or @pult/plugin-sdk/host (and experimental_sliceUtf16Tail from @pult/plugin-sdk/host) so a cut never leaves half an emoji, which strict agent providers such as Codex reject",
           "Narrow a rejected pult.sdk call with error instanceof experimental_PultHttpError from @pult/plugin-sdk, then read status, code (the server's error code or null) and body; it matches errors thrown by the host's copy of the SDK",
           "Continue a thread in another agent with pult.sdk.threads.experimental_handoff({ sourceThreadId, providerId }): the server writes a handoff brief from the source and starts a new thread with it; pass environment: { type: \"new-worktree\" } for a fresh worktree",
+          "Declare what your plugin adds in package.json pult.experimental_features (id, section, title, description, where, optional cli, show and exploredOn, since as YYYY-MM-DD) so it appears in What's in Pult; read the catalog with pult.sdk.system.experimental_features.list() and mark one explored with setExplored({ id, explored })",
         ],
         apiSymbols: [
           "PultPluginApi",

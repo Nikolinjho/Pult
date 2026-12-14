@@ -29,6 +29,7 @@ import {
   type ExperimentalThreadRequests,
   type PultContext,
   type ExperimentalPluginPanelPage,
+  type ExperimentalPaletteAction,
   type PultNavigate,
   type BranchesState,
   type ComposerCustomization,
@@ -364,6 +365,11 @@ interface TestComposerStore {
   subscribe(listener: () => void): () => void;
 }
 
+interface TestPaletteAction {
+  title: string;
+  run?: () => void;
+}
+
 interface SlotEnv {
   rpcQueryHost: RpcQueryHost;
   rpcClient: PluginRpcClient;
@@ -394,6 +400,7 @@ interface SlotEnv {
   sidebarDraftThreadIds: ReadonlySet<string>;
   experiments: ReadonlySet<string>;
   uiPreferences: TestUiPreferences;
+  paletteActions: Readonly<Record<string, TestPaletteAction>>;
   threadContextKind: ExperimentalThreadContextKind;
   threadExtensionStates: Readonly<
     Record<string, Readonly<Record<string, unknown>>>
@@ -1787,6 +1794,19 @@ const testPluginSdkApp = {
       ? (uiPreferences[key] as UiPreferenceValue<Key>)
       : getUiPreferenceDefault(key);
   },
+  experimental_usePaletteAction(
+    id: string | null,
+  ): ExperimentalPaletteAction | null {
+    const { paletteActions } = useSlotEnv("experimental_usePaletteAction");
+    const action = id === null ? undefined : paletteActions[id];
+    return useMemo(
+      () =>
+        id === null || action === undefined
+          ? null
+          : { id, title: action.title, run: () => action.run?.() },
+      [action, id],
+    );
+  },
   experimental_useThreadContextKind(): ExperimentalThreadContextKind {
     return useSlotEnv("experimental_useThreadContextKind").threadContextKind;
   },
@@ -2493,6 +2513,7 @@ export interface RenderSlotOptions<
     projectId?: string | null;
     threadId?: string | null;
     experimental_pluginPanel?: ExperimentalPluginPanelPage | null;
+    experimental_settingsSection?: string | null;
   };
   /** `experimental_usePluginId()` value; defaults to `test-plugin`. */
   pluginId?: string;
@@ -2555,6 +2576,11 @@ export interface RenderSlotOptions<
    * key. Omitted keys report their default.
    */
   uiPreferences?: TestUiPreferences;
+  /**
+   * Quick palette actions `experimental_usePaletteAction(id)` finds, keyed by
+   * palette id. Omitted ids report null.
+   */
+  paletteActions?: Readonly<Record<string, TestPaletteAction>>;
   /** What `experimental_useThreadContextKind()` reports. Omitted → `banner`. */
   threadContextKind?: ExperimentalThreadContextKind;
   /**
@@ -3556,6 +3582,8 @@ export function renderSlot<
       threadId,
       experimental_pluginPanel:
         options.context?.experimental_pluginPanel ?? null,
+      experimental_settingsSection:
+        options.context?.experimental_settingsSection ?? null,
     },
     pluginId: options.pluginId ?? "test-plugin",
     questionFormHost: {
@@ -3585,6 +3613,7 @@ export function renderSlot<
     sidebarDraftThreadIds,
     experiments: new Set(options.experiments ?? []),
     uiPreferences: options.uiPreferences ?? {},
+    paletteActions: options.paletteActions ?? {},
     threadContextKind: options.threadContextKind ?? "banner",
     threadExtensionStates: options.threadExtensionStates ?? {},
     sidebarRowStatuses,

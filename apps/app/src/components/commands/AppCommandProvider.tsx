@@ -564,6 +564,13 @@ function subscribeToNothing(): () => void {
   return () => {};
 }
 
+export function useAppCommandAvailabilitySubscription(): (
+  listener: () => void,
+) => () => void {
+  const value = useContext(AppCommandContextValue);
+  return value?.subscribeToAvailability ?? subscribeToNothing;
+}
+
 export function useIsAppCommandAvailable(command: KeyboardCommandId): boolean {
   const value = useContext(AppCommandContextValue);
   return useSyncExternalStore(

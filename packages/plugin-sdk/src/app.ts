@@ -323,6 +323,9 @@ export const experimental_useExperiment = runtimeFunction(
 export const experimental_useUiPreference = runtimeFunction(
   "experimental_useUiPreference",
 );
+export const experimental_usePaletteAction = runtimeFunction(
+  "experimental_usePaletteAction",
+);
 export const experimental_useThreadContextKind = runtimeFunction(
   "experimental_useThreadContextKind",
 );

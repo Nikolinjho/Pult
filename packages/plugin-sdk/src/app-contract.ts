@@ -5667,6 +5667,14 @@ export interface ExperimentalPluginPanelPage {
   subPath: string;
 }
 
+/** A quick palette action; see `experimental_usePaletteAction`. */
+export interface ExperimentalPaletteAction {
+  id: string;
+  /** The palette row's title. */
+  title: string;
+  run(): void;
+}
+
 /** Current app selection, derived from the route. */
 export interface PultContext {
   projectId: string | null;
@@ -5676,6 +5684,12 @@ export interface PultContext {
    * pages. Experimental: see docs/api_to_audit.md.
    */
   experimental_pluginPanel: ExperimentalPluginPanelPage | null;
+  /**
+   * The Settings page the route shows, by its section id (`general`,
+   * `appearance`, `remote-access`, `plugins` for plugin settings pages, and
+   * so on), or null outside Settings. Experimental: see docs/api_to_audit.md.
+   */
+  experimental_settingsSection: string | null;
 }
 
 export interface PultNavigate {
@@ -5995,6 +6009,21 @@ export interface PluginSdkApp {
   experimental_useUiPreference<Key extends UiPreferenceKey>(
     key: Key,
   ): UiPreferenceValue<Key>;
+  /**
+   * One of the quick palette's actions by its palette id, or null while it is
+   * not available: the action Pult runs when the palette row is chosen, with
+   * the palette's own availability. Ids are `app:<command>` for Pult's
+   * commands (`app:thread.searchHistory`), `plugin:<pluginId>/<commandId>` for
+   * plugin commands, `settings:<section>` and `settings:plugin:<pluginId>` for
+   * Settings pages, and `plugin-page:<pluginId>/<panelId>` for plugin pages.
+   * Commands that need a thread or composer are unavailable where the
+   * palette would hide them. `run()` resolves the action again for the
+   * focused element and runs it. Pass null to read nothing.
+   * Experimental: see docs/api_to_audit.md.
+   */
+  experimental_usePaletteAction(
+    id: string | null,
+  ): ExperimentalPaletteAction | null;
   /**
    * How the thread pane the calling component renders in shows its thread
    * context (see {@link ExperimentalThreadContextKind}); `banner` outside a

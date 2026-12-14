@@ -1,4 +1,3 @@
-import { useServerChoices } from "@/hooks/useServerChoices";
 import {
   useCallback,
   useEffect,
@@ -8,7 +7,6 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
-import { useNavigate } from "react-router-dom";
 import { cn } from "@pult/shared-ui/lib/utils";
 import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import {
@@ -20,14 +18,8 @@ import {
   rankPaletteActions,
   type RankedPaletteAction,
 } from "@/lib/command-palette/palette-ranking";
-import { usePluginSlotKind } from "@/lib/plugin-slots";
-import { buildSettingsPaletteActions } from "@/lib/command-palette/palette-settings-actions";
-import { buildPluginPagePaletteActions } from "@/lib/command-palette/palette-plugin-page-actions";
-import {
-  buildPluginSettingsEntries,
-  type PluginSettingsCandidate,
-} from "@/components/settings/plugin-settings-entries";
-import { useSettingsNavSections } from "@/components/settings/settings-nav";
+import { usePaletteNavigationActions } from "@/lib/command-palette/use-palette-actions";
+import type { PluginSettingsCandidate } from "@/components/settings/plugin-settings-entries";
 import {
   PALETTE_SECTION_LABEL_CLASS,
   PaletteShell,
@@ -58,67 +50,15 @@ export function CommandPaletteBody({
   onQueryChange,
   onChoose,
 }: CommandPaletteBodyProps) {
-  const navigate = useNavigate();
   const isCompactViewport = useIsCompactViewport();
   const listId = useId();
   const optionIdPrefix = useId();
   const [highlightedIndex, setHighlightedIndex] = useState(0);
-  const fileOpeners = usePluginSlotKind("fileOpeners");
-  const navPanels = usePluginSlotKind("navPanels");
-  const pluginSettingsSections = usePluginSlotKind("settingsSections");
-  const settingsSections = useSettingsNavSections(fileOpeners);
-  const pluginSettingsEntries = useMemo(
-    () =>
-      buildPluginSettingsEntries({
-        installedPlugins,
-        settingsSections: pluginSettingsSections,
-      }),
-    [installedPlugins, pluginSettingsSections],
-  );
-  const settingsActions = useMemo(
-    () =>
-      buildSettingsPaletteActions({
-        navigate: (path) => void navigate(path),
-        pluginEntries: pluginSettingsEntries,
-        sections: settingsSections,
-      }),
-    [navigate, pluginSettingsEntries, settingsSections],
-  );
-  const pluginPageActions = useMemo(
-    () =>
-      buildPluginPagePaletteActions({
-        navigate: (path) => void navigate(path),
-        panels: navPanels,
-      }),
-    [navigate, navPanels],
-  );
-
-  const serverChoices = useServerChoices();
-  const serverActions = useMemo<PaletteAction[]>(
-    () =>
-      serverChoices === null
-        ? []
-        : serverChoices.servers
-            .filter((server) => !server.active)
-            .map((server) => ({
-              id: `server:${server.id}`,
-              title: `Switch to ${server.name}`,
-              bucket: "Actions",
-              group: "Servers",
-              shortcut: null,
-              run: () => serverChoices.switchTo(server.id),
-            })),
-    [serverChoices],
-  );
+  const navigationActions = usePaletteNavigationActions(installedPlugins);
 
   const availableActions = useMemo<readonly PaletteAction[]>(
-    () => [
-      ...actions,
-      ...settingsActions,
-      ...pluginPageActions,
-      ...serverActions,
-    ],
-    [actions, pluginPageActions, settingsActions, serverActions],
+    () => [...actions, ...navigationActions],
+    [actions, navigationActions],
   );
   const commandQuery = query.startsWith(">") ? query.slice(1) : query;
   const ranked = useMemo(

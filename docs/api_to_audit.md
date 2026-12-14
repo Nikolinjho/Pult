@@ -525,6 +525,72 @@ Before stabilizing, decide whether `PultContext` should describe every page
 (thread, New thread, settings, plugin panel) as one union, and whether split
 panes need the focused pane's page or every pane's.
 
+## `PultContext.experimental_settingsSection` (`@pult/plugin-sdk/app`)
+
+`usePultContext().experimental_settingsSection` is the Settings section id the
+route shows (`general` for `/settings`, `plugins` for plugin settings pages,
+`projects` for a project's page), else null.
+
+Core callers: derived from the pathname by `settingsSectionForPathname`
+(`apps/app/src/lib/plugin-pult-context.ts`), which reads the same
+`/settings/:section` routes `getSettingsSectionRoutePath` builds.
+
+Plugin caller: Pult guide marks features whose `exploredOn` is
+`settings:<section>` explored when that page opens.
+
+Before stabilizing, fold it with `experimental_pluginPanel` into one page
+union (see that entry) and decide whether plugin settings pages should report
+the plugin id.
+
+## `experimental_usePaletteAction` (`@pult/plugin-sdk/app`)
+
+`experimental_usePaletteAction(id)` returns the quick palette's action with
+that id as `{ id, title, run() }` (type `ExperimentalPaletteAction`), or null
+while the palette would not offer it. Ids are the palette's own:
+`app:<command>`, `plugin:<pluginId>/<commandId>`, `settings:<section>`,
+`settings:plugin:<pluginId>` and `plugin-page:<pluginId>/<panelId>`. `run()`
+resolves the action again for the focused element and runs it.
+
+Core callers on the same path: the quick palette builds its rows with
+`usePaletteCommandActions` and `usePaletteNavigationActions`
+(`apps/app/src/lib/command-palette/use-palette-actions.ts`); the hook resolves
+ids from the same builders. `CommandPalette.test.tsx` runs one contract table
+against the palette and the hook.
+
+Plugin caller: Pult guide's What's in Pult "Show me" button.
+
+**Audit before stabilizing.**
+
+1. **Id format.** Palette ids were internal; decide whether to publish them as
+   a typed union or keep strings.
+2. **Recents.** Running through the hook does not record a palette recent;
+   decide whether it should.
+3. **Focus target.** Commands run with the focused element as target; decide
+   whether callers should pass the surface instead.
+
+## Feature catalog (`package.json` → `pult.experimental_features`, `pult.sdk.system.experimental_features`)
+
+A plugin declares its user-facing features in its manifest:
+`{ id, section, title, description, where, cli?, show?, exploredOn?, since }`.
+`show` is a quick palette action id (see `experimental_usePaletteAction`);
+`exploredOn` is `panel:<pluginId>/<path>`, `settings:<section>` or
+`tab:<pluginId>/<tabId>`; `since` is `YYYY-MM-DD`. The server lists the
+features of enabled plugins as `<pluginId>/<featureId>` at
+`GET /system/features` with `explored` and `isNew` from the synced
+`features.explored` and `features.lastOpenedAt` UI preferences, and
+`PUT /system/features/explored` marks one. The SDK exposes both as
+`pult.sdk.system.experimental_features.list()` and `.setExplored({ id,
+explored })`.
+
+Core callers: `pult guide features` (list, `done`, `undone`) reads and writes
+through the same SDK methods. Plugin caller: Pult guide's What's in Pult panel,
+badge and explored-on-visit watcher. Core features without a plugin are
+declared in Pult guide's manifest.
+
+Before stabilizing, decide whether sections should be a fixed list, whether
+third-party plugins should be able to add New badges, and whether `since`
+should come from the plugin version instead of a date.
+
 ## `experimental_matchesShortcutKey` (`@pult/plugin-sdk/app`)
 
 `experimental_matchesShortcutKey(event, key)` says whether a keydown presses

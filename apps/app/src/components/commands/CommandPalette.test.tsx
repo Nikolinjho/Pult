@@ -37,6 +37,7 @@ import {
   setPluginLogoUrls,
 } from "@/lib/plugin-logos";
 import { CommandPalette } from "./CommandPalette";
+import { usePaletteAction } from "@/lib/command-palette/use-palette-actions";
 import {
   resetPluginThreadRowStatusesForTest,
   setPluginThreadRowStatus,
@@ -352,14 +353,31 @@ function makeThread(
   };
 }
 
+function PaletteActionProbe({ id }: { id: string }) {
+  const action = usePaletteAction({ id, projectId: null, threadId: null });
+  return action === null ? (
+    <output data-testid="palette-action-probe">none</output>
+  ) : (
+    <button
+      type="button"
+      data-testid="palette-action-probe"
+      onClick={() => action.run()}
+    >
+      {action.title}
+    </button>
+  );
+}
+
 function renderPalette({
   compact = false,
   layout = null,
   lifecycles = ["active"],
+  probeId = null,
 }: {
   compact?: boolean;
   layout?: SplitLayout | null;
   lifecycles?: ThreadArchiveFilter[];
+  probeId?: string | null;
 } = {}) {
   const store = createStore();
   store.set(splitLayoutAtom, layout);
@@ -382,6 +400,9 @@ function renderPalette({
                 <Handler command="composer.focus" />
                 <Handler command="browser.reload" />
                 <CommandPalette threadId={null} projectId={null} />
+                {probeId === null ? null : (
+                  <PaletteActionProbe id={probeId} />
+                )}
                 <LocationProbe />
               </AppCommandProvider>
             </PluginActionContextProvider>
@@ -2508,5 +2529,101 @@ describe("CommandPalette", () => {
     expectClasses(screen.getByText("No matching commands"), "px-3", "py-4");
     fireEvent.keyDown(searchField(), { key: "Enter" });
     expect(testState.calls).toEqual([]);
+  });
+});
+
+function registerAutomationsPage() {
+  setPluginSlotRegistrations(
+    "automations",
+    makePluginRegistrationSet({
+      navPanels: [
+        {
+          id: "automations",
+          title: "Automations",
+          icon: "Calendar",
+          path: "automations",
+          component: () => null,
+        },
+      ],
+      threadPanelActions: [],
+      sidebarFooterActions: [],
+      fileOpeners: [],
+    }),
+  );
+}
+
+const PALETTE_ACTION_CONTRACT = [
+  {
+    id: "app:thread.new",
+    title: "New thread",
+    query: "new thread",
+    setup: () => {},
+    expectRan: () => expect(testState.calls).toContain("thread.new"),
+  },
+  {
+    id: "settings:appearance",
+    title: "Appearance settings",
+    query: "appearance settings",
+    setup: () => {},
+    expectRan: () =>
+      expect(screen.getByTestId("location").textContent).toBe(
+        "/settings/appearance",
+      ),
+  },
+  {
+    id: "plugin-page:automations/automations",
+    title: "Automations",
+    query: "automations",
+    setup: registerAutomationsPage,
+    expectRan: () =>
+      expect(screen.getByTestId("location").textContent).toBe(
+        "/plugins/automations/automations",
+      ),
+  },
+] as const;
+
+describe("действие палитры по id: палитра и experimental_usePaletteAction", () => {
+  afterEach(() => {
+    testState.calls = [];
+    testState.targets = [];
+  });
+
+  it.each(PALETTE_ACTION_CONTRACT)(
+    "палитра запускает $id",
+    async ({ title, query, setup, expectRan }) => {
+      setup();
+      renderPalette();
+      await openPalette();
+      await waitFor(() => expect(searchField()).toBeTruthy());
+      fireEvent.change(searchField(), { target: { value: query } });
+      await waitFor(() =>
+        expect(selectedOption()?.textContent).toContain(title),
+      );
+      fireEvent.keyDown(searchField(), { key: "Enter" });
+      await waitFor(expectRan);
+    },
+  );
+
+  it.each(PALETTE_ACTION_CONTRACT)(
+    "хук находит $id с тем же заголовком и запускает то же действие",
+    async ({ id, title, setup, expectRan }) => {
+      setup();
+      renderPalette({ probeId: id });
+      const probe = await screen.findByRole("button", { name: title });
+      fireEvent.click(probe);
+      await waitFor(expectRan);
+    },
+  );
+
+  it("хук возвращает null для действия, которого палитра не показала бы", async () => {
+    renderPalette({ probeId: "app:thread.searchHistory" });
+    expect(screen.getByTestId("palette-action-probe").textContent).toBe(
+      "none",
+    );
+    cleanup();
+    renderPalette({ probeId: "plugin-page:automations/automations" });
+    expect(screen.getByTestId("palette-action-probe").textContent).toBe(
+      "none",
+    );
   });
 });
