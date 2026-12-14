@@ -1,47 +1,16 @@
-import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { experimental_useRpcQuery as useRpcQuery } from "@pult/plugin-sdk/app";
+import { useCallback, useMemo } from "react";
+import {
+  experimental_useRpcQuery as useRpcQuery,
+  internal_DO_NOT_USE_selectThreadDiff as selectThreadDiff,
+  internal_DO_NOT_USE_useThreadDiffSelection as useThreadDiffSelection,
+} from "@pult/plugin-sdk/app";
 import { gitRpcContract } from "../rpc-contract.js";
 import type { ThreadRepository } from "../contract.js";
 import { useGitStatus } from "./queries.js";
 import { rememberRepositoryHosts } from "./file-target.js";
+import { useThreadMergeRequests } from "./merge-requests.js";
 
-const STORAGE_KEY_PREFIX = "pult-git:thread-repository:";
 const EMPTY_REPOSITORIES: readonly ThreadRepository[] = [];
-
-const listeners = new Set<() => void>();
-const memory = new Map<string, string | null>();
-
-function storageKey(threadId: string): string {
-  return `${STORAGE_KEY_PREFIX}${threadId}`;
-}
-
-export function readPickedRepositoryPath(threadId: string): string | null {
-  if (memory.has(threadId)) return memory.get(threadId) ?? null;
-  let stored: string | null = null;
-  try {
-    stored = window.localStorage.getItem(storageKey(threadId));
-  } catch {
-    stored = null;
-  }
-  memory.set(threadId, stored);
-  return stored;
-}
-
-export function pickRepositoryPath(threadId: string, path: string): void {
-  memory.set(threadId, path);
-  try {
-    window.localStorage.setItem(storageKey(threadId), path);
-  } catch {
-    return;
-  } finally {
-    for (const listener of listeners) listener();
-  }
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
 
 export function selectThreadRepository(
   repositories: readonly ThreadRepository[],
@@ -50,6 +19,22 @@ export function selectThreadRepository(
   return (
     repositories.find((repository) => repository.path === pickedPath) ??
     repositories[0] ??
+    null
+  );
+}
+
+export function defaultRepositoryPath(
+  repositories: readonly ThreadRepository[],
+  mergeRequests: readonly { key: string; repositoryPath: string | null }[],
+  mergeRequestKey: string | null,
+): string | null {
+  const known = (path: string | null) =>
+    path !== null && repositories.some((repository) => repository.path === path);
+  const selected = mergeRequests.find((entry) => entry.key === mergeRequestKey);
+  if (selected !== undefined && known(selected.repositoryPath))
+    return selected.repositoryPath;
+  return (
+    mergeRequests.find((entry) => known(entry.repositoryPath))?.repositoryPath ??
     null
   );
 }
@@ -101,14 +86,19 @@ export function useThreadGitWorkspace(
     environmentNotGit || (askThread && listed.environmentIsGitRepo === false);
   const repositories = isRepositoryMode ? listed.repositories : EMPTY_REPOSITORIES;
   const isLoading = listed.isLoading;
-  const pickedPath = useSyncExternalStore(
-    subscribe,
-    () => readPickedRepositoryPath(threadId),
-    () => null,
-  );
+  const selection = useThreadDiffSelection(threadId);
+  const { mergeRequests } = useThreadMergeRequests(threadId, isRepositoryMode);
+  const pickedPath =
+    selection.repositoryPath ??
+    defaultRepositoryPath(repositories, mergeRequests, selection.mergeRequestKey);
   const pick = useCallback(
-    (path: string) => pickRepositoryPath(threadId, path),
-    [threadId],
+    (path: string) =>
+      selectThreadDiff(threadId, {
+        repositoryPath: path,
+        mergeRequestKey: null,
+        view: selection.view,
+      }),
+    [selection.view, threadId],
   );
   return useMemo((): ThreadGitWorkspace => {
     if (!isRepositoryMode) {

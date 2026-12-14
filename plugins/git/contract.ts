@@ -392,6 +392,18 @@ export const threadRepositorySchema = z
   .strict();
 export type ThreadRepository = z.infer<typeof threadRepositorySchema>;
 
+export const threadRepositoryHeadSchema = z
+  .object({
+    id: z.string().min(1),
+    path: z.string().min(1),
+    name: z.string().min(1),
+    projectId: z.string().min(1).nullable(),
+    branch: z.string().min(1).nullable(),
+    remoteUrls: z.array(z.string().min(1)),
+  })
+  .strict();
+export type ThreadRepositoryHead = z.infer<typeof threadRepositoryHeadSchema>;
+
 export function gitThreadRepositoriesTag(threadId: string): string {
   return `thread-repositories:${threadId}`;
 }
@@ -407,6 +419,15 @@ export const gitRepositoryRootSchema = z
   })
   .strict();
 export type GitRepositoryRoot = z.infer<typeof gitRepositoryRootSchema>;
+
+export const gitRepositoryHeadSchema = z
+  .object({
+    path: z.string().min(1),
+    branch: z.string().min(1).nullable(),
+    remoteUrls: z.array(z.string().min(1)),
+  })
+  .strict();
+export type GitRepositoryHead = z.infer<typeof gitRepositoryHeadSchema>;
 
 export const gitHostContract = defineRpcContract({
   status: {
@@ -479,6 +500,18 @@ export const gitHostContract = defineRpcContract({
   fetchRemoteBranches: {
     input: hostPathSchema,
     output: z.object({ ok: z.literal(true) }).strict(),
+  },
+  repositoryHeads: {
+    experimental_retryable: true,
+    input: z
+      .object({
+        paths: z
+          .array(z.string().min(1))
+          .min(1)
+          .max(GIT_REPOSITORY_ROOTS_MAX_PATHS),
+      })
+      .strict(),
+    output: z.object({ heads: z.array(gitRepositoryHeadSchema) }).strict(),
   },
   repositoryRoots: {
     experimental_retryable: true,

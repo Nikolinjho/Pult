@@ -654,9 +654,9 @@ export function createMrCli(
         },
       }),
       thread: cliCommand({
-        summary: "Show the merge request of a thread's branch",
+        summary: "List the merge requests of a thread",
         description:
-          "Matches the thread environment's branch in its application against cached merge requests, as the thread row badge does. Defaults to the current thread.",
+          "Every merge request of the thread: the one of its environment's branch, those of the branches of repositories it works in (pult git repos), and merge request links and references the agent wrote or printed. Open and draft first, then merged and closed. Defaults to the current thread.",
         positionals: [
           {
             name: "thread",
@@ -672,27 +672,30 @@ export function createMrCli(
                 "Pass a thread id, or run this inside a thread.",
                 { code: "mr_missing_thread" },
               );
-            const found = await service.mergeRequestForThread(threadId);
-            if (input.options.json) return json({ ...found });
-            if (found.environmentId === null)
-              return ok(`Thread ${threadId} has no environment.`);
-            if (found.mergeRequest === null)
+            const found = await review.threadViews.threadMergeRequests(threadId);
+            if (input.options.json) return json(found);
+            if (found.mergeRequests.length === 0)
               return ok(
-                `No merge request for the branch of thread ${threadId}. Run \`pult mr sync\` if it was just opened.`,
+                `No merge requests for thread ${threadId}. Run \`pult mr sync\` if one was just opened.`,
               );
             const applications = new Map(
               (await service.applications()).map((app) => [app.id, app]),
             );
-            const watching =
-              found.watch?.watching === true
-                ? `watching${found.watch.threadId === null ? "" : ` for thread ${found.watch.threadId}`}`
-                : "not watched";
             return ok(
-              [
-                describeRow(found.mergeRequest, applications),
-                `URL: ${found.mergeRequest.webUrl}`,
-                `Watch: ${watching}`,
-              ].join("\n"),
+              found.mergeRequests
+                .map((entry) => {
+                  const watching =
+                    entry.watch?.watching === true
+                      ? `watching${entry.watch.threadId === null ? "" : ` for thread ${entry.watch.threadId}`}`
+                      : "not watched";
+                  return [
+                    describeRow(entry.mergeRequest, applications),
+                    `  URL: ${entry.mergeRequest.webUrl}`,
+                    `  Found by: ${entry.origins.join(", ")}${entry.repositoryPath === null ? "" : ` in ${entry.repositoryPath}`}`,
+                    `  Watch: ${watching}`,
+                  ].join("\n");
+                })
+                .join("\n"),
             );
           });
         },

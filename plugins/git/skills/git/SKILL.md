@@ -18,6 +18,7 @@ pult git patch <environment-id> --target <target> --path <path>... [--json]
 pult git viewed list|mark|unmark|clear <environment-id> --target <target> ...
 pult git repos <thread-id> [--json]
 pult git diff --thread <thread-id> [--repo <path>] --target <target>
+pult git diff --thread <thread-id> --target mr [--mr <ref>] [--repo <path>] [--json]
 ```
 
 ## Repositories a thread works in
@@ -46,6 +47,24 @@ thread on that device).
   and when its turn ends; the Commit action stays environment-only.
 - Review comments made in a thread's repository name files by absolute path
   (`/work/ledger/src/alpha.ts:12`).
+
+## A thread's merge requests
+
+When the MR dashboard plugin finds merge requests for a thread (`pult mr
+thread`), the Diff tab offers a Merge request view next to All, Committed,
+Uncommitted and the commits. It shows the selected merge request's diff from
+GitLab with the same Viewed marks as the MR dashboard's Changes view. The
+picker at the top of the Diff tab lists each repository with its merge
+requests under it: picking a merge request picks its repository, and a
+repository with one merge request picks it. The composer segment, the Diff tab
+and the Info tab share this selection, remembered per thread on that device.
+
+- `pult git diff --thread <thread-id> --target mr` prints a merge request's
+  diff: `--mr` takes `!iid`, `group/project!iid`, its URL or its key; without
+  it, the merge request of `--repo`, else the thread's first. `--json` returns
+  `{mergeRequest, diff: {headSha, complete, files}}`.
+- The Diff tab reads merge requests through an internal plugin RPC contract
+  (`mergeRequestDiffProviders` lists the plugins that answer it).
 
 - `pult git branches` lists the refs already in the repository and starts a
   background fetch of `origin`, or of the only remote when there is no

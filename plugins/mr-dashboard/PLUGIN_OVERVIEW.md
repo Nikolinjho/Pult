@@ -7,7 +7,7 @@ See the merge requests of every application you work on in one place: what needs
 - Filter by application, and sort or group from the same menu as the thread list. Merge requests idle for more than 30 days (configurable) fold into Older.
 - Merge request details in a resizable pane: the pipeline as a keyboard-navigable tree of stages, job groups and jobs, with parallel and matrix jobs in one row and hidden stages collapsed, a clean job log tail, approvals, unresolved discussions with file and line, and an Activity history of comments, pushed commits, approvals and status changes.
 - Descriptions and comments rendered like on GitLab: tables, task lists, code, `<details>`, images through Pult, emoji, suggestions and links for `@user`, `!12`, `#3` and SHAs; unsafe HTML is removed.
-- The merge request of a thread's branch on its row (`!iid` in its state color, a red cross when it needs you, a yellow dot while its pipeline runs), above its composer with a Watch toggle, and in its Info tab.
+- Every merge request of a thread, from its branches and the links the agent wrote: `!iid` chips above the composer (Diff, Open, Watch), a list in Info and `!iid +N` on its row.
 - Actions from Pult: approve, reply, resolve; run manual jobs with variables, cancel jobs, retry or start pipelines. Deploy-like stages ask to confirm the environment and branch first.
 - Guide: the default agent orders the diff into reading steps, cached per commit. Comment on a line in GitLab or ask the agent about it.
 - Changes: every changed file with a Viewed checkbox and progress on the row; a push that changes a viewed file flags it again.

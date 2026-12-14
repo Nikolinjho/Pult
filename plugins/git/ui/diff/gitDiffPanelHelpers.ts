@@ -46,6 +46,7 @@ export function buildGitDiffIdentity({
 export const ALL_GIT_DIFF_SELECTION = "all";
 export const COMMITTED_GIT_DIFF_SELECTION = "branch_committed";
 export const UNCOMMITTED_GIT_DIFF_SELECTION = "uncommitted";
+export const MERGE_REQUEST_GIT_DIFF_SELECTION = "merge_request";
 
 export type GitDiffSelectionValue = string | null;
 

@@ -15,7 +15,8 @@ import type {
   EnvironmentMergeRequest,
   SettingsView,
   SyncResult,
-  ThreadMergeRequest,
+  ThreadMergeRequestBadge,
+  ThreadMergeRequests,
 } from "./contract";
 import {
   MERGE_REQUESTS_CHANGED_CHANNEL,
@@ -165,7 +166,24 @@ afterEach(async () => {
   rmSync(dataDir, { recursive: true, force: true });
 });
 
-async function setup(options: { keychainToken?: string | null } = {}) {
+interface TestRepositoryHead {
+  path: string;
+  branch: string | null;
+  remoteUrls: string[];
+}
+
+interface TestThreadEvent {
+  seq: number;
+  item: unknown;
+}
+
+async function setup(
+  options: {
+    keychainToken?: string | null;
+    repositories?: Record<string, TestRepositoryHead[]>;
+    events?: Record<string, TestThreadEvent[]>;
+  } = {},
+) {
   const runCommand: CommandRunner = async (_file, args) => {
     keychainCalls.push(args);
     if (options.keychainToken === null || options.keychainToken === undefined)
@@ -202,12 +220,42 @@ async function setup(options: { keychainToken?: string | null } = {}) {
   ]);
   harness.sdk.stub(
     "environments.get",
-    async ({ environmentId }: { environmentId: string }) => ({
-      id: environmentId,
-      projectId: "proj_store",
-      branchName:
-        environmentId === "env_payment" ? "feat/payment-retry" : "main",
-    }),
+    async ({ environmentId }: { environmentId: string }) =>
+      environmentId === "env_personal"
+        ? {
+            id: environmentId,
+            projectId: "proj_personal",
+            branchName: null,
+            isGitRepo: false,
+            path: "/home/dev",
+          }
+        : {
+            id: environmentId,
+            projectId: "proj_store",
+            branchName:
+              environmentId === "env_payment" ? "feat/payment-retry" : "main",
+            isGitRepo: true,
+            path: `/work/${environmentId}`,
+          },
+  );
+  harness.sdk.stub(
+    "plugins.callRpc",
+    async ({ method, input }: { method: string; input: { threadId: string } }) => {
+      if (method !== "threadRepositoryHeads")
+        throw new Error(`unexpected rpc ${method}`);
+      return { repositories: options.repositories?.[input.threadId] ?? [] };
+    },
+  );
+  harness.sdk.stub(
+    "threads.events.list",
+    async ({ threadId, afterSeq }: { threadId: string; afterSeq: string }) =>
+      (options.events?.[threadId] ?? [])
+        .filter((row) => row.seq > Number(afterSeq))
+        .map((row) => ({
+          seq: row.seq,
+          type: "item/completed",
+          data: { item: row.item },
+        })),
   );
   const environmentEvents: ((event: {
     id?: string;
@@ -241,7 +289,9 @@ async function setup(options: { keychainToken?: string | null } = {}) {
             ? "env_payment"
             : threadId === "thr_main"
               ? "env_main"
-              : null,
+              : threadId.startsWith("thr_personal")
+                ? "env_personal"
+                : null,
       };
     },
   );
@@ -1070,14 +1120,20 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
 
     const key = `${source.id}:shop/storefront!482`;
     await call("setWatch", { key, watching: true, threadId: "thr_payment" });
-    const found = await call<ThreadMergeRequest>("mergeRequestForThread", {
+    const found = await call<ThreadMergeRequests>("threadMergeRequests", {
       threadId: "thr_payment",
     });
     expect(found).toMatchObject({
       threadId: "thr_payment",
       environmentId: "env_payment",
-      mergeRequest: { key },
-      watch: { watching: true, threadId: "thr_payment" },
+      mergeRequests: [
+        {
+          mergeRequest: { key },
+          origins: ["environment"],
+          repositoryPath: "/work/env_payment",
+          watch: { watching: true, threadId: "thr_payment" },
+        },
+      ],
     });
   });
 
@@ -1087,13 +1143,232 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
     await call("sync", null);
     for (const threadId of ["thr_bare", "thr_missing"])
       expect(
-        await call<ThreadMergeRequest>("mergeRequestForThread", { threadId }),
-      ).toEqual({
-        threadId,
-        environmentId: null,
-        mergeRequest: null,
-        watch: null,
-      });
+        await call<ThreadMergeRequests>("threadMergeRequests", { threadId }),
+      ).toEqual({ threadId, environmentId: null, mergeRequests: [] });
+  });
+
+  it("собирает MR личного треда из веток нескольких репозиториев и упоминаний", async () => {
+    const storefrontUrl = `${gitlab.url}/shop/storefront/-/merge_requests/482`;
+    const { call } = await setup({
+      repositories: {
+        thr_personal: [
+          {
+            path: "/work/storefront",
+            branch: "feat/payment-retry",
+            remoteUrls: ["git@127.0.0.1:shop/storefront.git"],
+          },
+          {
+            path: "/work/api",
+            branch: "perf/category-cache",
+            remoteUrls: [`${gitlab.url}/backend/api.git`],
+          },
+          {
+            path: "/work/notes",
+            branch: "main",
+            remoteUrls: [],
+          },
+        ],
+      },
+      events: {
+        thr_personal: [
+          {
+            seq: 3,
+            item: {
+              type: "commandExecution",
+              command: "glab mr create --fill",
+              aggregatedOutput: `Creating merge request\n${storefrontUrl}\n`,
+            },
+          },
+          {
+            seq: 5,
+            item: {
+              type: "agentMessage",
+              text: `Opened ${gitlab.url}/backend/api/-/merge_requests/300 and earlier shipped shop/ui-kit!466.`,
+            },
+          },
+          {
+            seq: 6,
+            item: { type: "reasoning", summary: ["shop/ui-kit!400"], content: [] },
+          },
+        ],
+      },
+    });
+    const source = await addTokenSource(call);
+    await call("sync", null);
+    const found = await call<ThreadMergeRequests>("threadMergeRequests", {
+      threadId: "thr_personal",
+    });
+    expect(found.environmentId).toBe("env_personal");
+    expect(
+      found.mergeRequests.map((entry) => [
+        `${entry.mergeRequest.projectPath}!${entry.mergeRequest.iid}`,
+        entry.mergeRequest.state,
+        entry.origins,
+        entry.repositoryPath,
+      ]),
+    ).toEqual([
+      [
+        "shop/storefront!482",
+        "open",
+        ["repository", "reference"],
+        "/work/storefront",
+      ],
+      ["backend/api!479", "open", ["repository"], "/work/api"],
+      ["backend/api!300", "open", ["reference"], "/work/api"],
+      ["shop/ui-kit!466", "merged", ["reference"], null],
+    ]);
+    expect(found.mergeRequests[2]?.mergeRequest.applicationId).toBe(
+      `${source.id}:backend/api`,
+    );
+  });
+
+  it("читает события треда только с последнего просмотренного места", async () => {
+    const events: Record<string, TestThreadEvent[]> = {
+      thr_personal_scan: [
+        {
+          seq: 1,
+          item: { type: "agentMessage", text: "Shipped shop/ui-kit!466." },
+        },
+      ],
+    };
+    const { call, harness } = await setup({ events });
+    await addTokenSource(call);
+    await call("sync", null);
+    const first = await call<ThreadMergeRequests>("threadMergeRequests", {
+      threadId: "thr_personal_scan",
+    });
+    expect(first.mergeRequests.map((entry) => entry.mergeRequest.iid)).toEqual([
+      466,
+    ]);
+    events.thr_personal_scan!.push({
+      seq: 2,
+      item: {
+        type: "toolCall",
+        tool: "create_merge_request",
+        result: { web_url: `${gitlab.url}/shop/storefront/-/merge_requests/490` },
+      },
+    });
+    const listed: string[] = [];
+    harness.sdk.stub(
+      "threads.events.list",
+      async ({ threadId, afterSeq }: { threadId: string; afterSeq: string }) => {
+        listed.push(afterSeq);
+        return (events[threadId] ?? [])
+          .filter((row) => row.seq > Number(afterSeq))
+          .map((row) => ({ seq: row.seq, type: "item/completed", data: { item: row.item } }));
+      },
+    );
+    const second = await call<ThreadMergeRequests>("threadMergeRequests", {
+      threadId: "thr_personal_scan",
+    });
+    expect(listed).toEqual(["1"]);
+    expect(second.mergeRequests.map((entry) => entry.mergeRequest.iid)).toEqual([
+      490, 466,
+    ]);
+  });
+
+  it("бейдж строки треда: неизвестно до сбора, затем первый MR и число остальных", async () => {
+    const { call } = await setup({
+      repositories: {
+        thr_personal: [
+          {
+            path: "/work/storefront",
+            branch: "feat/payment-retry",
+            remoteUrls: ["git@127.0.0.1:shop/storefront.git"],
+          },
+          {
+            path: "/work/api",
+            branch: "perf/category-cache",
+            remoteUrls: [`${gitlab.url}/backend/api.git`],
+          },
+        ],
+      },
+    });
+    await addTokenSource(call);
+    await call("sync", null);
+    expect(
+      await call<Record<string, ThreadMergeRequestBadge>>(
+        "threadMergeRequestBadges",
+        { keys: ["thr_personal"] },
+      ),
+    ).toEqual({ thr_personal: { outcome: "unknown" } });
+    await call("threadMergeRequests", { threadId: "thr_personal" });
+    await call("threadMergeRequests", { threadId: "thr_bare" });
+    const badges = await call<Record<string, ThreadMergeRequestBadge>>(
+      "threadMergeRequestBadges",
+      { keys: ["thr_personal", "thr_bare"] },
+    );
+    expect(badges.thr_personal).toMatchObject({
+      outcome: "available",
+      mergeRequest: { iid: 482 },
+      others: 1,
+    });
+    expect(badges.thr_bare).toEqual({ outcome: "absent" });
+  });
+
+  it("отдаёт MR треда, дифф и отметки Viewed по внутреннему контракту для вкладки Diff", async () => {
+    const { call } = await setup();
+    const source = await addTokenSource(call);
+    await call("sync", null);
+    const listed = await call<{ mergeRequests: { key: string; reference: string; needsAttention: boolean; pipelineRunning: boolean; repositoryPath: string | null }[] }>(
+      "internal_DO_NOT_USE_threadMergeRequests",
+      { threadId: "thr_payment" },
+    );
+    const key = `${source.id}:shop/storefront!482`;
+    expect(listed.mergeRequests).toEqual([
+      expect.objectContaining({
+        key,
+        reference: "shop/storefront!482",
+        needsAttention: true,
+        pipelineRunning: false,
+        repositoryPath: "/work/env_payment",
+      }),
+    ]);
+    const diff = await call<{ files: { path: string; viewed: boolean }[] }>(
+      "internal_DO_NOT_USE_mergeRequestDiff",
+      { key },
+    );
+    expect(diff.files.map((file) => file.path)).toContain("src/payment/retry.ts");
+    await call("internal_DO_NOT_USE_setMergeRequestDiffViewed", {
+      key,
+      paths: ["src/payment/retry.ts"],
+      viewed: true,
+    });
+    const changes = await call<MergeRequestChanges>("changes", { key });
+    expect(
+      changes.files.find((file) => file.path === "src/payment/retry.ts")?.viewed,
+    ).toBe(true);
+  });
+
+  it("pult mr thread перечисляет все MR треда", async () => {
+    const { call, harness } = await setup({
+      repositories: {
+        thr_personal: [
+          {
+            path: "/work/storefront",
+            branch: "feat/payment-retry",
+            remoteUrls: ["git@127.0.0.1:shop/storefront.git"],
+          },
+          {
+            path: "/work/api",
+            branch: "perf/category-cache",
+            remoteUrls: [`${gitlab.url}/backend/api.git`],
+          },
+        ],
+      },
+    });
+    await addTokenSource(call);
+    await call("sync", null);
+    const result = await harness.behavior.runCli(["thread", "thr_personal"]);
+    expect(result.exitCode).toBe(0);
+    const lines = result.stdout.split("\n");
+    expect(lines.filter((line) => line.startsWith("api!") || line.startsWith("storefront!"))).toEqual([
+      expect.stringMatching(/^storefront!482\tPayment: retry failed charges/),
+      expect.stringMatching(/^api!479\tCatalog: cache category tree/),
+    ]);
+    expect(result.stdout).toContain("  Found by: repository in /work/api");
+    const empty = await harness.behavior.runCli(["thread", "thr_bare"]);
+    expect(empty.stdout).toContain("No merge requests for thread thr_bare.");
   });
 
   it("сбрасывает кэш строки при смене ветки, но не при смене статуса работы", async () => {
@@ -1120,7 +1395,7 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
     expect(text.stdout).toContain("Payment: retry failed charges");
     expect(text.stdout).toContain("Watch: not watched");
     const none = await harness.behavior.runCli(["thread", "thr_main"]);
-    expect(none.stdout).toContain("No merge request for the branch");
+    expect(none.stdout).toContain("No merge requests for thread thr_main.");
     const json = await harness.behavior.runCli([
       "thread",
       "thr_payment",
@@ -1129,7 +1404,7 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
     expect(JSON.parse(json.stdout)).toMatchObject({
       ok: true,
       environmentId: "env_payment",
-      mergeRequest: { iid: 482 },
+      mergeRequests: [{ mergeRequest: { iid: 482 } }],
     });
   });
 

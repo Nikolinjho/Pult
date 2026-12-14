@@ -20,9 +20,12 @@ import type { Changes } from "./changes.js";
 import type { CliActionHelpers } from "./cli-actions.js";
 import type { ReviewGuides } from "./review-guide.js";
 
+import type { ThreadMergeRequestViews } from "./thread-merge-request-views.js";
+
 export interface ReviewCliDependencies {
   changes: Pick<Changes, "read" | "setViewed">;
   guides: Pick<ReviewGuides, "state" | "start" | "wait">;
+  threadViews: Pick<ThreadMergeRequestViews, "threadMergeRequests">;
 }
 
 function shortSha(sha: string | null): string {

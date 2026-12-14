@@ -11,6 +11,7 @@ See each thread's git status where you work: the Diff tab, the changed-files seg
 - A card in the thread when an agent commits, merges or pushes to the project's default branch: create a branch and continue there, go ahead on the default branch, or cancel. Settings → Projects → Commits to the default branch chooses Ask, Always create a branch or Allow.
 - Live updates: views refresh after the environment's files or refs change, at most once a second, and only rows someone is watching are re-read.
 - Threads whose environment is not a git repository, such as a personal workspace, still get the Diff tab, the Info rows and the changed-files segment for the repositories the agent works in by absolute path. With several, a picker at the top of the Diff tab switches between them, most recently touched first.
+- A Merge request view in the Diff tab when the MR dashboard finds merge requests for the thread: the selected merge request's diff from GitLab with the MR dashboard's Viewed marks. The picker lists each repository with its merge requests; the composer segment, the Diff tab and Info share the selection.
 
 ## How it works
 
@@ -22,6 +23,7 @@ Use the CLI from any thread:
 - `pult git files <environment-id> --target uncommitted` lists changed files.
 - `pult git diff <environment-id> --target all` prints the diff.
 - `pult git repos <thread-id>` lists the repositories a thread works in, and `pult git diff --thread <thread-id> [--repo <path>] --target all` prints one of their diffs.
+- `pult git diff --thread <thread-id> --target mr [--mr <ref>]` prints the diff of one of the thread's merge requests.
 - `pult git viewed mark <environment-id> --path <path>` marks a file Viewed.
 - Review comments arrive as an ordinary thread message, so `pult thread send` delivers the same format from the CLI. The git skill describes it.
 

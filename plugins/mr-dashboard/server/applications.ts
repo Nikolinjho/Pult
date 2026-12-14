@@ -42,7 +42,7 @@ export function parseRemote(
 
 export function remoteProjectPath(
   remote: string,
-  source: Source,
+  source: Pick<Source, "host">,
 ): string | null {
   const parsed = parseRemote(remote);
   if (parsed === null) return null;

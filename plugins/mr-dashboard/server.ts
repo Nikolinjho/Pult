@@ -9,6 +9,7 @@ import {
   SETTINGS_TAG,
   environmentMergeRequestTag,
   guideTag,
+  threadMergeRequestsTag,
   mergeRequestTag,
   viewedTag,
   watchTag,
@@ -41,6 +42,19 @@ import { createMergeRequestMentionProvider } from "./server/mentions.js";
 import { createThreadFinder } from "./server/thread-finder.js";
 import { createWatchEngine } from "./server/watch-engine.js";
 import {
+  THREAD_MIGRATIONS,
+  createThreadMergeRequestCollector,
+  createThreadMergeRequestStore,
+} from "./server/thread-merge-requests.js";
+import {
+  createThreadMergeRequestViews,
+  registerMergeRequestDiffProvider,
+} from "./server/thread-merge-request-views.js";
+import {
+  gitRepositoryHeadsOutputSchema,
+  threadEventItem,
+} from "./server/thread-sources.js";
+import {
   createWatchFactsStore,
   createWatchStore,
 } from "./server/watch-store.js";
@@ -50,6 +64,7 @@ const LINK_LIST_LIMIT = 200;
 const THREAD_PAGE_SIZE = 100;
 const THREAD_PAGES_MAX = 3;
 const PERSONAL_PROJECT_ID = "proj_personal";
+const THREAD_EVENT_PAGE_SIZE = 100;
 
 export interface MrDashboardDependencies {
   fetch: FetchLike;
@@ -75,7 +90,11 @@ export const defaultRunCommand: CommandRunner = (file, args, options) =>
 export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
   return function mrDashboardPlugin(pult: PultPluginApi): void {
     const db = pult.storage.database();
-    pult.storage.migrate(db, [...CACHE_MIGRATIONS, ...REVIEW_MIGRATIONS]);
+    pult.storage.migrate(db, [
+      ...CACHE_MIGRATIONS,
+      ...REVIEW_MIGRATIONS,
+      ...THREAD_MIGRATIONS,
+    ]);
     const cache = createMergeRequestCache(db);
     const config = createConfigStore(pult.storage.kv);
     const credentials = createCredentialStore({
@@ -199,16 +218,6 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
           throw error;
         }
       },
-      async getThreadEnvironmentId(threadId) {
-        try {
-          const thread = await pult.sdk.threads.get({ threadId });
-          return thread.environmentId ?? null;
-        } catch (error) {
-          if (error instanceof experimental_PultHttpError && error.status === 404)
-            return null;
-          throw error;
-        }
-      },
       newSourceId: () => `src_${randomUUID().replaceAll("-", "").slice(0, 12)}`,
       onSettingsChanged() {
         pult.rpc.experimental_invalidate([SETTINGS_TAG]);
@@ -274,6 +283,79 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
         });
         return toDiffRead(output);
       },
+    });
+
+    const threadCollector = createThreadMergeRequestCollector({
+      store: createThreadMergeRequestStore(db),
+      async sources() {
+        return (await config.read()).sources.map((source) => ({
+          id: source.id,
+          host: source.host,
+        }));
+      },
+      applications: () => service.applications(),
+      async threadEnvironment(threadId) {
+        let thread;
+        try {
+          thread = await pult.sdk.threads.get({ threadId });
+        } catch (error) {
+          if (error instanceof experimental_PultHttpError && error.status === 404)
+            return null;
+          throw error;
+        }
+        if (thread.environmentId === null) return null;
+        try {
+          const environment = await pult.sdk.environments.get({
+            environmentId: thread.environmentId,
+          });
+          return {
+            environmentId: environment.id,
+            projectId: environment.projectId,
+            branchName: environment.branchName,
+            path: environment.isGitRepo ? environment.path : null,
+          };
+        } catch (error) {
+          if (error instanceof experimental_PultHttpError && error.status === 404)
+            return null;
+          throw error;
+        }
+      },
+      async repositoryHeads(threadId) {
+        const output = await pult.sdk.plugins.callRpc({
+          pluginId: GIT_PLUGIN_ID,
+          method: "threadRepositoryHeads",
+          input: { threadId },
+          outputSchema: gitRepositoryHeadsOutputSchema,
+        });
+        return output.repositories;
+      },
+      async listEvents(threadId, afterSeq) {
+        const rows = await pult.sdk.threads.events.list({
+          threadId,
+          types: ["item/completed"],
+          afterSeq: String(afterSeq),
+          limit: String(THREAD_EVENT_PAGE_SIZE),
+          order: "asc",
+        });
+        return rows.map((row) => ({ seq: row.seq, item: threadEventItem(row.data) }));
+      },
+      byBranch: (targets, branch) => cache.byBranch(targets, branch),
+      lookup: (key) => service.mergeRequestByKey(key),
+      onChanged(threadId) {
+        pult.rpc.experimental_invalidate([threadMergeRequestsTag(threadId)]);
+      },
+      now: dependencies.now,
+    });
+    const threadViews = createThreadMergeRequestViews({
+      collector: threadCollector,
+      watchStates: (keys) => watchEngine.effectiveStates(keys),
+    });
+    pult.events.on("thread.idle", ({ thread }) => {
+      threadCollector.collect(thread.id).catch((error: unknown) => {
+        pult.log.debug(
+          `collecting merge requests of ${thread.id} failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      });
     });
 
     const changes = createChanges({
@@ -404,8 +486,11 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
       async environmentMergeRequests({ keys }) {
         return service.environmentMergeRequests(keys);
       },
-      async mergeRequestForThread({ threadId }) {
-        return service.mergeRequestForThread(threadId);
+      async threadMergeRequests({ threadId }) {
+        return threadViews.threadMergeRequests(threadId);
+      },
+      async threadMergeRequestBadges({ keys }) {
+        return threadViews.badges(keys);
       },
       async mergeRequestThreads({ keys }) {
         return agentLinks.threadLinks(keys);
@@ -448,6 +533,14 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
       },
     });
 
+    registerMergeRequestDiffProvider(pult.rpc, {
+      threadMergeRequests: (threadId) => threadViews.threadMergeRequests(threadId),
+      changes: (key) => changes.read(key),
+      async setViewed(key, paths, viewed) {
+        await changes.setViewed(key, paths, viewed);
+      },
+    });
+
     const uploads = createUploadProxy({
       client: (sourceId) => engine.client(sourceId),
       async isKnownProject(sourceId, projectPath) {
@@ -477,7 +570,9 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
     });
     pult.onDispose(() => stopEnvironmentEvents());
 
-    pult.cli.register(createMrCli(service, agentLinks, { changes, guides }));
+    pult.cli.register(
+      createMrCli(service, agentLinks, { changes, guides, threadViews }),
+    );
 
     pult.ui.registerMentionProvider(
       createMergeRequestMentionProvider({

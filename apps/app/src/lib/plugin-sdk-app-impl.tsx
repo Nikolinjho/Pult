@@ -100,6 +100,10 @@ import { useExperiment } from "./plugin-experiments";
 import { usePluginUiPreference } from "./plugin-ui-preferences";
 import { usePluginPaletteAction } from "./plugin-palette-action";
 import {
+  selectPluginThreadDiff,
+  usePluginThreadDiffSelection,
+} from "./plugin-thread-diff-selection";
+import {
   experimental_PluginRpcCallError,
   experimental_THREAD_ACTION_GROUPS,
   experimental_THREAD_CONTEXT_SEGMENT_GROUPS,
@@ -250,6 +254,8 @@ export const pluginSdkAppImplementation = {
   experimental_useUiPreference: usePluginUiPreference,
   experimental_usePaletteAction: usePluginPaletteAction,
   experimental_useThreadContextKind: useThreadContextKind,
+  internal_DO_NOT_USE_useThreadDiffSelection: usePluginThreadDiffSelection,
+  internal_DO_NOT_USE_selectThreadDiff: selectPluginThreadDiff,
   experimental_useThreadExtensionState: usePluginThreadExtensionState,
   experimental_useSidebarNavigation: useSidebarNavigation,
   experimental_useSidebarNavigationSplit: useSidebarNavigationSplit,

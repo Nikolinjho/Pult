@@ -329,6 +329,12 @@ export const experimental_usePaletteAction = runtimeFunction(
 export const experimental_useThreadContextKind = runtimeFunction(
   "experimental_useThreadContextKind",
 );
+export const internal_DO_NOT_USE_useThreadDiffSelection = runtimeFunction(
+  "internal_DO_NOT_USE_useThreadDiffSelection",
+);
+export const internal_DO_NOT_USE_selectThreadDiff = runtimeFunction(
+  "internal_DO_NOT_USE_selectThreadDiff",
+);
 export const experimental_usePanelTabs = runtimeFunction(
   "experimental_usePanelTabs",
 );

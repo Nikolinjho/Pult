@@ -5579,6 +5579,19 @@ export type ExperimentalOpenTabOptions =
  * by this plugin for this surface or is hidden, or `target`/`params` is not
  * a JSON value or fails the tab's validator. A decline is never thrown.
  */
+/**
+ * One thread's shared diff selection. `repositoryPath` is a host path of a
+ * repository the thread works in, or null for its environment;
+ * `mergeRequestKey` is a merge request provider's key, or null; `view` is
+ * `merge_request` while the Diff tab shows the merge request's diff instead
+ * of local changes.
+ */
+export interface InternalDoNotUseThreadDiffSelection {
+  repositoryPath: string | null;
+  mergeRequestKey: string | null;
+  view: "local" | "merge_request";
+}
+
 export interface ExperimentalPanelController {
   /** Select the tab and reveal the side panel. */
   openTab(options: ExperimentalOpenTabOptions): boolean;
@@ -6033,6 +6046,24 @@ export interface PluginSdkApp {
    * Experimental: see docs/api_to_audit.md.
    */
   experimental_useThreadContextKind(): ExperimentalThreadContextKind;
+  /**
+   * The repository and merge request a thread's Diff tab, composer segment and
+   * Info tab show, shared by every surface and remembered per thread on this
+   * device. Internal: only Pult's bundled git and MR dashboard plugins call
+   * it; see docs/api_to_audit.md.
+   */
+  internal_DO_NOT_USE_useThreadDiffSelection(
+    threadId: string,
+  ): InternalDoNotUseThreadDiffSelection;
+  /**
+   * Replace a thread's shared diff selection; every surface following
+   * `internal_DO_NOT_USE_useThreadDiffSelection` re-renders. Internal: see
+   * docs/api_to_audit.md.
+   */
+  internal_DO_NOT_USE_selectThreadDiff(
+    threadId: string,
+    selection: InternalDoNotUseThreadDiffSelection,
+  ): void;
   /**
    * The latest state the calling plugin's provider bridge emitted for one of
    * its declared extension kinds on a thread (`kind` is the local name from

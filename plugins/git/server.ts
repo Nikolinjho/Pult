@@ -28,6 +28,7 @@ import { createReadGenerations } from "./server/generations.js";
 import { createGitViewed } from "./server/viewed.js";
 import { createCommitGuard } from "./server/commit-guard.js";
 import { createThreadRepositories } from "./server/thread-repositories.js";
+import { createMergeRequestProviders } from "./server/merge-request-providers.js";
 import { createGitWorkspaces } from "./server/workspaces.js";
 import { parseThreadRepositoryId } from "./thread-repository-id.js";
 
@@ -58,6 +59,7 @@ export default function gitPlugin(pult: PultPluginApi): void {
     watchedEnvironments.has(environmentId),
   );
   const repositories = createThreadRepositories(pult);
+  const mergeRequestProviders = createMergeRequestProviders(pult.sdk);
   const workspaces = createGitWorkspaces(pult, repositories);
   const reads = createGitReads(pult, workspaces, generations.freshness);
   const invalidator = createCoalescedInvalidator((tags) =>
@@ -278,6 +280,12 @@ export default function gitPlugin(pult: PultPluginApi): void {
     gitRpcContract,
     {
       threadRepositories: ({ threadId }) => repositories.listing(threadId),
+      threadRepositoryHeads: async ({ threadId }) => ({
+        repositories: await repositories.heads(threadId),
+      }),
+      mergeRequestDiffProviders: async () => ({
+        pluginIds: await mergeRequestProviders.pluginIds(),
+      }),
       commitGuard: (request, context) =>
         commitGuard(request, context.experimental_signal),
       async status({ keys }) {
@@ -466,7 +474,9 @@ export default function gitPlugin(pult: PultPluginApi): void {
     }
   });
 
-  pult.cli.register(createGitCli(reads, viewed, repositories, pult));
+  pult.cli.register(
+    createGitCli(reads, viewed, repositories, pult, mergeRequestProviders),
+  );
   pult.onDispose(() => {
     stopEnvironmentEvents?.();
     stopEnvironmentEvents = null;

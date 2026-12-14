@@ -24,37 +24,6 @@ export function useShowOnThreadRows(): boolean {
   return query.data?.display.showOnThreadRows === true;
 }
 
-export interface EnvironmentMergeRequestState {
-  isLoading: boolean;
-  mergeRequest: MergeRequest | null;
-}
-
-export function useEnvironmentMergeRequest(
-  environmentId: string | null,
-): EnvironmentMergeRequestState {
-  const keys = useMemo(
-    () => (environmentId === null ? [] : [environmentId]),
-    [environmentId],
-  );
-  const query = useRpcKeyedQuery({
-    contract: mrDashboardRpcContract,
-    method: "environmentMergeRequests",
-    keys,
-    enabled: environmentId !== null,
-  });
-  const row = environmentId === null ? undefined : query.data?.[environmentId];
-  useRefetchOnShowAndFocus({
-    shown: environmentId,
-    loaded: row !== undefined,
-    refetch: query.refetch,
-  });
-  return {
-    isLoading:
-      environmentId !== null && query.error === null && row === undefined,
-    mergeRequest: row?.outcome === "available" ? row.mergeRequest : null,
-  };
-}
-
 export interface MergeRequestWatch {
   state: WatchState | null;
   isPending: boolean;

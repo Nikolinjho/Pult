@@ -12,8 +12,10 @@ import { createAsyncTtlMemo } from "@pult/async-cache";
 import {
   GIT_REPOSITORY_ROOTS_MAX_PATHS,
   gitHostContract,
+  type GitRepositoryHead,
   type GitRepositoryRoot,
   type ThreadRepository,
+  type ThreadRepositoryHead,
 } from "../contract.js";
 import { threadRepositoryId } from "../thread-repository-id.js";
 
@@ -123,8 +125,28 @@ export interface ThreadRepositoryListing {
   repositories: ThreadRepository[];
 }
 
+export function joinRepositoryHeads(
+  repositories: readonly ThreadRepository[],
+  heads: readonly GitRepositoryHead[],
+): ThreadRepositoryHead[] {
+  return repositories.map((repository) => {
+    const head = heads.find((entry) =>
+      areHostPathsEqual(entry.path, repository.path),
+    );
+    return {
+      id: repository.id,
+      path: repository.path,
+      name: repository.name,
+      projectId: repository.projectId,
+      branch: head?.branch ?? null,
+      remoteUrls: head?.remoteUrls ?? [],
+    };
+  });
+}
+
 export interface ThreadRepositories {
   listing(threadId: string): Promise<ThreadRepositoryListing>;
+  heads(threadId: string): Promise<ThreadRepositoryHead[]>;
   list(threadId: string): Promise<ThreadRepository[]>;
   resolve(threadId: string, path: string): Promise<ThreadRepositoryWorkspace>;
   exists(threadId: string): Promise<boolean>;
@@ -136,6 +158,10 @@ export function createThreadRepositories(
 ): ThreadRepositories {
   const host = pult.hosts.experimental_client({ contract: gitHostContract });
   const memo = createAsyncTtlMemo<string, ThreadRepositoryListing>({
+    ttlMs: () => REPOSITORY_LIST_TTL_MS,
+    maxEntries: REPOSITORY_LIST_MAX_ENTRIES,
+  });
+  const headsMemo = createAsyncTtlMemo<string, ThreadRepositoryHead[]>({
     ttlMs: () => REPOSITORY_LIST_TTL_MS,
     maxEntries: REPOSITORY_LIST_MAX_ENTRIES,
   });
@@ -251,8 +277,39 @@ export function createThreadRepositories(
     return memo.run(threadId, () => load(threadId));
   }
 
+  async function loadHeads(threadId: string): Promise<ThreadRepositoryHead[]> {
+    const { repositories } = await listing(threadId);
+    const hostId = repositories[0]?.hostId;
+    if (hostId === undefined) return [];
+    const heads: GitRepositoryHead[] = [];
+    for (
+      let start = 0;
+      start < repositories.length;
+      start += GIT_REPOSITORY_ROOTS_MAX_PATHS
+    ) {
+      const batch = repositories.slice(
+        start,
+        start + GIT_REPOSITORY_ROOTS_MAX_PATHS,
+      );
+      const result = await host
+        .call(
+          "repositoryHeads",
+          { paths: batch.map((repository) => repository.path) },
+          { hostId, timeoutMs: HOST_CALL_TIMEOUT_MS },
+        )
+        .catch(() => ({ heads: [] as GitRepositoryHead[] }));
+      heads.push(...result.heads);
+    }
+    return joinRepositoryHeads(repositories, heads);
+  }
+
+  function heads(threadId: string): Promise<ThreadRepositoryHead[]> {
+    return headsMemo.run(threadId, () => loadHeads(threadId));
+  }
+
   return {
     listing,
+    heads,
     list: async (threadId) => (await listing(threadId)).repositories,
     async resolve(threadId, path) {
       const { repositories } = await listing(threadId);
@@ -283,6 +340,7 @@ export function createThreadRepositories(
     },
     forget(threadId) {
       memo.invalidateWhere((key) => key === threadId);
+      headsMemo.invalidateWhere((key) => key === threadId);
     },
   };
 }
