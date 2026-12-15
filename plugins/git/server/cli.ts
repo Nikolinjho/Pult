@@ -36,12 +36,12 @@ const WORKSPACE_OPTIONS = {
   thread: {
     type: "string",
     description:
-      "Read the thread's workspace: its environment, or a repository it works in when the environment is not a git repository",
+      "Read the thread's workspace: its environment, or a repository it works in (including the git environments of its descendant threads) when the environment is not a git repository",
   },
   repo: {
     type: "string",
     description:
-      "With --thread, the repository path to read (default: the most recently touched one)",
+      "With --thread, the repository path to read, including a descendant thread's environment (default: the most recently touched one). A path on several hosts needs a repository id from repos instead",
   },
 } as const;
 
@@ -347,17 +347,31 @@ export function createGitCli(
       }
       return latest.id;
     }
-    const match =
-      listed.find((entry) => areHostPathsEqual(entry.path, repo)) ??
-      listed.find((entry) =>
-        isHostPathWithin({ rootPath: entry.path, candidatePath: repo }),
-      );
+    const exact = listed.filter((entry) => areHostPathsEqual(entry.path, repo));
+    const candidates =
+      exact.length > 0
+        ? exact
+        : listed.filter((entry) =>
+            isHostPathWithin({ rootPath: entry.path, candidatePath: repo }),
+          );
+    const match = candidates[0];
     if (match === undefined) {
       throw new PluginCliError(
         `Thread ${threadId} does not work in a repository at ${repo}.`,
         {
           code: "repository_not_found",
           hint: `Run pult git repos ${threadId} to list its repositories.`,
+        },
+      );
+    }
+    if (candidates.length > 1) {
+      throw new PluginCliError(
+        `${repo} matches ${candidates.length} repositories of thread ${threadId}: ${candidates
+          .map((entry) => `${entry.id} (host ${entry.hostId})`)
+          .join(", ")}. Pass one of these repository ids in place of an environment id.`,
+        {
+          code: "repository_ambiguous",
+          hint: `Run pult git repos ${threadId} to see the ids.`,
         },
       );
     }
@@ -461,7 +475,7 @@ export function createGitCli(
       repos: cliCommand({
         summary: "List git repositories a thread works in",
         description:
-          "Lists explicitly selected checkouts and worktrees outside the thread's environment, plus repositories with completed file changes. Recently changed repositories appear first. Use a listed path with --repo, or its id in place of an environment id.",
+          "Lists explicitly selected checkouts and worktrees outside the thread's environment, repositories with completed file changes, and the git environments of descendant threads (marked child, with the owning threads and the branch). Recently changed repositories appear first. Use a listed path with --repo, or its id in place of an environment id.",
         positionals: [
           { name: "thread-id", description: "Thread to inspect", required: true },
         ] as const,
@@ -479,6 +493,15 @@ export function createGitCli(
                 repository.path,
                 repository.isWorktree ? "worktree" : "checkout",
                 repository.id,
+                ...(repository.origin.kind === "child"
+                  ? [
+                      "child",
+                      repository.origin.threads
+                        .map((owner) => owner.title ?? owner.id)
+                        .join(", "),
+                      repository.branchName ?? "-",
+                    ]
+                  : []),
               ].join("\t"),
             ),
           );

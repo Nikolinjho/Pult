@@ -491,6 +491,76 @@ describe("threadRepositories", () => {
 });
 
 describe("threadRepositories: потомки", () => {
+  it("печатает окружение ребёнка с тредами-владельцами в repos", async () => {
+    const { fake } = setup({
+      environments: [ORBIT],
+      descendants: [child({ id: "thr_child", title: "Implement checkout" })],
+    });
+    const repos = await fake.harness.runCli(["repos", "thr_one"]);
+    const line = repos.stdout?.split("\n").find((row) => row.includes("env-orbit"));
+    expect(line).toContain("Orbit");
+    expect(line).toContain("feature/checkout-retry");
+    expect(line).toContain("child");
+    expect(line).toContain("Implement checkout");
+    const json = await fake.harness.runCli(["repos", "thr_one", "--json"]);
+    const parsed = JSON.parse(json.stdout ?? "") as { repositories: ThreadRepository[] };
+    expect(parsed.repositories.at(-1)).toMatchObject({
+      id: "env-orbit",
+      branchName: "feature/checkout-retry",
+      origin: { kind: "child", threads: [{ id: "thr_child", title: "Implement checkout" }] },
+    });
+  });
+
+  it("читает дифф окружения ребёнка по --thread и --repo", async () => {
+    const { fake } = setup({
+      environments: [ORBIT],
+      descendants: [child({ id: "thr_child", title: "Implement checkout" })],
+    });
+    const status = await fake.harness.runCli([
+      "status",
+      "--thread",
+      "thr_one",
+      "--repo",
+      "/work/orbit-wt",
+    ]);
+    expect(status.exitCode).toBe(0);
+    expect(
+      fake.harness.experimental_hostRpcCalls.filter((call) => call.method === "status").at(-1),
+    ).toMatchObject({ hostId: "host-1", input: { path: "/work/orbit-wt" } });
+  });
+
+  it("отказывает с repository_ambiguous, если путь есть на двух хостах", async () => {
+    const remote = environment("env-orbit-remote", {
+      projectId: "project-orbit",
+      hostId: "host-2",
+      path: "/work/orbit-wt",
+      isGitRepo: true,
+      isWorktree: true,
+      branchName: "feature/other",
+    });
+    const { fake } = setup({
+      environments: [ORBIT, remote],
+      descendants: [
+        child({ id: "thr_child", title: "Implement checkout" }),
+        child({ id: "thr_remote", title: "Remote work", environmentId: "env-orbit-remote" }),
+      ],
+    });
+    const result = await fake.harness.runCli([
+      "status",
+      "--thread",
+      "thr_one",
+      "--repo",
+      "/work/orbit-wt",
+    ]);
+    expect(result.exitCode).not.toBe(0);
+    expect(result.stderr).toContain("matches 2 repositories");
+    expect(result.stderr).toContain("env-orbit (host host-1)");
+    expect(result.stderr).toContain("env-orbit-remote (host host-2)");
+    expect(result.stderr).toContain("repository ids in place of an environment id");
+    const byId = await fake.harness.runCli(["status", "env-orbit-remote"]);
+    expect(byId.exitCode).toBe(0);
+  });
+
   it("добавляет git-окружение ребёнка из другого проекта записью детей", async () => {
     const listing = await listRepositories({
       environments: [ORBIT],
