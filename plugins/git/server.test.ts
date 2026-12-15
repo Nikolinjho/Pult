@@ -588,3 +588,188 @@ describe("Git plugin Viewed marks", () => {
     );
   });
 });
+
+describe("Git plugin ancestor listing refresh", () => {
+  type ChangeEvent = {
+    type: "changed";
+    entity: "thread";
+    id: string;
+    changes: string[];
+    metadata?: unknown;
+  };
+
+  function ancestorHarness(parents: Record<string, string | null>) {
+    const subscriptions = new Set<
+      Parameters<PultPluginApi["sdk"]["subscribe"]>[0]
+    >();
+    const fake = createFakePluginHost({
+      pluginId: "pult--git",
+      sdk: {
+        environments: { get: async () => environment() },
+        threads: {
+          get: async ({ threadId }: { threadId: string }) => {
+            if (!(threadId in parents)) {
+              throw new experimental_PultHttpError({
+                status: 404,
+                code: null,
+                message: "Thread not found",
+                body: null,
+              });
+            }
+            return {
+              id: threadId,
+              environmentId: "env-1",
+              parentThreadId: parents[threadId],
+            };
+          },
+          list: async () => [],
+          workspaceFolders: async () => [],
+          touchedPaths: async () => ({ paths: [] }),
+        },
+        subscribe: (args: Parameters<PultPluginApi["sdk"]["subscribe"]>[0]) => {
+          subscriptions.add(args);
+          return () => subscriptions.delete(args);
+        },
+      },
+      experimental_callHostRpc: hostResult,
+    });
+    plugin(fake.pult);
+    const watch = (threadId: string) =>
+      fake.harness.experimental_watchRpc("threadRepositories", {
+        input: { threadId },
+      });
+    const emit = async (event: ChangeEvent) => {
+      for (const subscription of subscriptions) {
+        if (subscription.event !== "thread:changed") continue;
+        (subscription.callback as (value: unknown) => void)(event);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+    const invalidations = () =>
+      fake.harness.inspection.experimental_rpcInvalidations.flatMap(
+        (tags) => tags ?? [],
+      );
+    return { fake, watch, emit, invalidations };
+  }
+
+  const change = (id: string, ...changes: string[]): ChangeEvent => ({
+    type: "changed",
+    entity: "thread",
+    id,
+    changes,
+  });
+
+  it("инвалидирует листинг наблюдаемого деда при создании внука", async () => {
+    const { watch, emit, invalidations } = ancestorHarness({
+      orbit: null,
+      atlas: "orbit",
+      notes: "atlas",
+    });
+    watch("orbit");
+    await emit(change("notes", "thread-created"));
+    expect(invalidations()).toContain("thread-repositories:orbit");
+  });
+
+  it("инвалидирует деда при смене окружения, архивации и удалении внука", async () => {
+    const { watch, emit, invalidations } = ancestorHarness({
+      orbit: null,
+      atlas: "orbit",
+      notes: "atlas",
+    });
+    watch("orbit");
+    await emit(change("notes", "thread-created"));
+    for (const kind of [
+      "environment-changed",
+      "archived-changed",
+      "thread-deleted",
+    ]) {
+      const before = invalidations().length;
+      await emit(change("notes", kind));
+      expect(invalidations().slice(before)).toContain(
+        "thread-repositories:orbit",
+      );
+    }
+  });
+
+  it("инвалидирует старых и новых предков при смене родителя", async () => {
+    const parents: Record<string, string | null> = {
+      orbit: null,
+      atlas: "orbit",
+      zenith: null,
+      notes: "atlas",
+    };
+    const { watch, emit, invalidations } = ancestorHarness(parents);
+    watch("orbit");
+    watch("zenith");
+    await emit(change("notes", "thread-created"));
+    const before = invalidations().length;
+    parents["notes"] = "zenith";
+    await emit(change("notes", "parent-changed"));
+    const fresh = invalidations().slice(before);
+    expect(fresh).toContain("thread-repositories:orbit");
+    expect(fresh).toContain("thread-repositories:zenith");
+  });
+
+  it("инвалидирует предков при окончании хода потомка", async () => {
+    const { watch, emit, invalidations } = ancestorHarness({
+      orbit: null,
+      atlas: "orbit",
+      notes: "atlas",
+    });
+    watch("orbit");
+    await emit({
+      ...change("notes", "status-changed"),
+      metadata: {
+        statusChange: {
+          status: "idle",
+          runtime: { displayStatus: "idle" },
+          activity: {
+            activeBackgroundAgentCount: 0,
+            activeBackgroundCommandCount: 0,
+            activePlanModeCount: 0,
+            activeWorkflowCount: 0,
+          },
+          latestAttentionAt: 0,
+          updatedAt: 0,
+        },
+      },
+    });
+    expect(invalidations()).toContain("thread-repositories:orbit");
+  });
+
+  it("не трогает ненаблюдаемых предков", async () => {
+    const { watch, emit, invalidations } = ancestorHarness({
+      orbit: null,
+      atlas: "orbit",
+      notes: "atlas",
+    });
+    watch("atlas");
+    await emit(change("notes", "thread-created"));
+    expect(invalidations()).toContain("thread-repositories:atlas");
+    expect(invalidations()).not.toContain("thread-repositories:orbit");
+  });
+
+  it("останавливается на цикле parentThreadId", async () => {
+    const { watch, emit, invalidations } = ancestorHarness({
+      orbit: "atlas",
+      atlas: "orbit",
+      notes: "atlas",
+    });
+    watch("orbit");
+    await emit(change("notes", "thread-created"));
+    expect(invalidations()).toContain("thread-repositories:orbit");
+  });
+
+  it("ограничивает подъём по родителям тридцатью двумя уровнями", async () => {
+    const parents: Record<string, string | null> = { t0: null };
+    for (let level = 1; level <= 40; level += 1) {
+      parents[`t${level}`] = `t${level - 1}`;
+    }
+    const { watch, emit, invalidations } = ancestorHarness(parents);
+    watch("t0");
+    watch("t20");
+    await emit(change("t40", "thread-created"));
+    expect(invalidations()).toContain("thread-repositories:t20");
+    expect(invalidations()).not.toContain("thread-repositories:t0");
+  });
+});
