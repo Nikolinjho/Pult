@@ -9,6 +9,7 @@ import {
 import { experimental_makeActionContext } from "@pult/plugin-sdk/testing";
 import { commitThreadAction } from "../commit/commit-action.js";
 import {
+  internal_DO_NOT_USE_selectThreadDiff as select,
   experimental_useAppPanel,
   usePultNavigate,
   useSdk,
@@ -407,10 +408,10 @@ describe("окружения детей в пикере Diff", () => {
     await waitFor(() =>
       expect(screen.getByRole("status").textContent).toBe("env-orbit"),
     );
-    expect(rendered.rpcCalls.length).toBeGreaterThan(0);
-    const { internal_DO_NOT_USE_selectThreadDiff: select } = await import(
-      "@pult/plugin-sdk/app"
-    );
+    expect(
+      rendered.rpcCalls.find((call) => call.method === "threadRepositories")
+        ?.input,
+    ).toMatchObject({ threadId: staleThreadId });
     select(staleThreadId, {
       repositoryPath: "/work/gone",
       mergeRequestKey: null,
@@ -442,6 +443,25 @@ describe("окружения детей в пикере Diff", () => {
     expect(screen.getByText("Child threads")).toBeTruthy();
     expect(screen.getByText("3 threads · Implement checkout")).toBeTruthy();
     expect(screen.getByText("1 thread · thr-d")).toBeTruthy();
+  });
+
+  it("ставит группы в порядке This thread → Child threads, даже если родитель в конце листинга", async () => {
+    renderSlot(
+      { component: DiffTab },
+      { threadId: "thr-parent-order", environment: { id: "env-parent" } },
+      renderOptions(gitParentRpc("thr-parent-order", [orbit, atlas, parent])),
+    );
+    fireEvent.click(
+      await screen.findByRole("combobox", { name: "Repository" }),
+    );
+    const thisThread = await screen.findAllByText("This thread");
+    const childThreads = screen.getAllByText("Child threads");
+    expect(thisThread).toHaveLength(1);
+    expect(childThreads).toHaveLength(1);
+    expect(
+      thisThread[0]!.compareDocumentPosition(childThreads[0]!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("ищет запись ребёнка по названию треда", async () => {

@@ -227,6 +227,10 @@ export function groupPickerEntries(
       mergeRequests: shown,
     });
   }
+  groups.sort(
+    (left, right) =>
+      Number(left.section === "child") - Number(right.section === "child"),
+  );
   const rest = mergeRequests.filter(
     (entry) => !claimed.has(entry.key) && matchingMergeRequests.has(entry.key),
   );
