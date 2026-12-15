@@ -29,6 +29,7 @@ const HOST_CALL_TIMEOUT_MS = 15_000;
 const REPOSITORY_WORKTREE_PATH_LIMIT = 50;
 export const MAX_DESCENDANT_THREADS = 200;
 const DESCENDANT_PAGE_SIZE = 100;
+export const DESCENDANT_LOAD_CONCURRENCY = 8;
 
 type Environment = Awaited<
   ReturnType<PultPluginApi["sdk"]["environments"]["get"]>
@@ -121,6 +122,26 @@ export function sortThreadRepositories<
 
 function isNotFound(error: unknown): boolean {
   return error instanceof experimental_PultHttpError && error.status === 404;
+}
+
+export async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  limit: number,
+  run: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = new Array<R>(items.length);
+  let next = 0;
+  async function worker(): Promise<void> {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      results[index] = await run(items[index]!);
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, () => worker()),
+  );
+  return results;
 }
 
 export interface DescendantThread {
@@ -377,7 +398,14 @@ export function createThreadRepositories(
     if (located === null) {
       return { environment: null, updatedAt: null, environmentIsGitRepo: false, repositories: [] };
     }
-    const { environment, updatedAt } = located;
+    return loadOwnIn(threadId, located.environment, located.updatedAt);
+  }
+
+  async function loadOwnIn(
+    threadId: string,
+    environment: Environment,
+    updatedAt: number | null,
+  ): Promise<OwnThreadListing> {
     const environmentIsGitRepo = environment.isGitRepo;
     const [folders, touched] = await Promise.all([
       pult.sdk.threads
@@ -464,28 +492,18 @@ export function createThreadRepositories(
   ): Promise<Environment | null> {
     try {
       return await pult.sdk.environments.get({ environmentId });
-    } catch (error) {
-      if (isNotFound(error)) return null;
-      throw error;
+    } catch {
+      return null;
     }
   }
 
   async function childPathEntries(
     owner: DescendantThread,
+    environment: Environment,
   ): Promise<ThreadRepository[]> {
-    let listed: OwnThreadListing;
-    try {
-      listed = await ownListing(owner.id);
-    } catch (error) {
-      if (
-        isNotFound(error) ||
-        (error instanceof experimental_PluginRpcRefusal &&
-          error.code === "not_found")
-      ) {
-        return [];
-      }
-      throw error;
-    }
+    const listed = await ownMemo.run(owner.id, () =>
+      loadOwnIn(owner.id, environment, owner.updatedAt),
+    );
     return listed.repositories.map((entry) => ({
       ...entry,
       origin: { kind: "child", threads: [{ id: owner.id, title: owner.title }] },
@@ -509,8 +527,10 @@ export function createThreadRepositories(
       if (known === undefined) byEnvironment.set(environmentId, [descendant]);
       else known.push(descendant);
     }
-    const entries = await Promise.all(
-      [...byEnvironment].map(async ([environmentId, threads]) => {
+    const entries = await mapWithConcurrency(
+      [...byEnvironment],
+      DESCENDANT_LOAD_CONCURRENCY,
+      async ([environmentId, threads]) => {
         const environment = await environmentOrNull(environmentId);
         if (environment === null) return [];
         const [first, ...rest] = threads.map(
@@ -526,8 +546,16 @@ export function createThreadRepositories(
             ),
           ];
         }
-        return (await Promise.all(threads.map(childPathEntries))).flat();
-      }),
+        const entries: ThreadRepository[] = [];
+        for (const thread of threads) {
+          entries.push(
+            ...(await childPathEntries(thread, environment).catch(
+              (): ThreadRepository[] => [],
+            )),
+          );
+        }
+        return entries;
+      },
     );
     return entries.flat();
   }

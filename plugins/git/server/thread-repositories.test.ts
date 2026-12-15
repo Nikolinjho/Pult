@@ -11,6 +11,7 @@ import {
   threadRepositoryId,
 } from "../thread-repository-id.js";
 import {
+  DESCENDANT_LOAD_CONCURRENCY,
   groupRepositoryRoots,
   MAX_DESCENDANT_THREADS,
   mergeRepositoryCandidates,
@@ -201,6 +202,9 @@ interface Scenario {
   descendants?: FakeThread[];
   environments?: Environment[];
   touched?: Record<string, { path: string; lastTouchedAt: number }[]>;
+  failingEnvironmentIds?: string[];
+  failingRootPaths?: string[];
+  slowDescendantReads?: boolean;
 }
 
 interface ListCall {
@@ -227,6 +231,15 @@ function setup(scenario: Scenario = {}) {
     [parentEnvironment, ...(scenario.environments ?? [])].map((entry) => [entry.id, entry]),
   );
   const listCalls: ListCall[] = [];
+  const environmentReads: string[] = [];
+  const concurrency = { active: 0, peak: 0 };
+  async function descendantRead(): Promise<void> {
+    if (scenario.slowDescendantReads !== true) return;
+    concurrency.active += 1;
+    concurrency.peak = Math.max(concurrency.peak, concurrency.active);
+    await new Promise((resolve) => setTimeout(resolve, 2));
+    concurrency.active -= 1;
+  }
   const fake = createFakePluginHost({
     pluginId: "pult--git",
     sdk: {
@@ -266,7 +279,9 @@ function setup(scenario: Scenario = {}) {
         }: {
           threadId: string;
           activity: string;
-        }) => ({
+        }) => {
+          if (threadId !== "thr_one") await descendantRead();
+          return {
           paths:
             threadId === "thr_one"
               ? [
@@ -276,7 +291,8 @@ function setup(scenario: Scenario = {}) {
                   ...(activity === "changed" ? [] : [{ path: "/work/site", lastTouchedAt: 60 }]),
                 ]
               : (scenario.touched?.[threadId] ?? []),
-        }),
+          };
+        },
       },
       projects: {
         get: async ({ projectId }: { projectId: string }) => {
@@ -295,6 +311,11 @@ function setup(scenario: Scenario = {}) {
       },
       environments: {
         get: async ({ environmentId }: { environmentId: string }) => {
+          environmentReads.push(environmentId);
+          if (environmentId !== parentEnvironment.id) await descendantRead();
+          if (scenario.failingEnvironmentIds?.includes(environmentId)) {
+            throw new Error("Host timed out");
+          }
           const found = environments.get(environmentId);
           if (found === undefined) throw notFound("Environment not found");
           return found;
@@ -304,6 +325,9 @@ function setup(scenario: Scenario = {}) {
     experimental_callHostRpc: (call: ExperimentalFakeHostRpcCall) => {
       if (call.method === "repositoryRoots") {
         const input = call.input as { paths: string[] };
+        if (input.paths.some((path) => scenario.failingRootPaths?.includes(path))) {
+          throw new Error("Host RPC timed out");
+        }
         return {
           roots: input.paths.map((path) => ({ path, root: ROOTS[path] ?? null })),
         };
@@ -322,7 +346,7 @@ function setup(scenario: Scenario = {}) {
   });
   plugin(fake.pult);
   const kv = fake.pult.storage.kv;
-  return { fake, kv, listCalls };
+  return { fake, kv, listCalls, environmentReads, concurrency };
 }
 
 interface Listing {
@@ -676,5 +700,74 @@ describe("threadRepositories: потомки", () => {
     );
     expect(listCalls.every((call) => call.includeHidden === true)).toBe(true);
     expect(listCalls.length).toBeLessThanOrEqual(MAX_DESCENDANT_THREADS + 2);
+  });
+});
+
+describe("threadRepositories: нагрузка и сбои потомков", () => {
+  it("читает окружения и репозитории потомков не больше чем DESCENDANT_LOAD_CONCURRENCY за раз", async () => {
+    const count = DESCENDANT_LOAD_CONCURRENCY * 3;
+    const gitEnvironments = Array.from({ length: count }, (_, index) =>
+      environment(`env-git-${index}`, {
+        projectId: "project-orbit",
+        path: `/work/orbit-${index}`,
+        isGitRepo: true,
+      }),
+    );
+    const plainEnvironments = Array.from({ length: count }, (_, index) =>
+      environment(`env-plain-${index}`, { path: `/home/plain-${index}` }),
+    );
+    const descendants = [
+      ...gitEnvironments.map((entry, index) =>
+        child({ id: `thr_git_${index}`, environmentId: entry.id }),
+      ),
+      ...plainEnvironments.map((entry, index) =>
+        child({ id: `thr_plain_${index}`, environmentId: entry.id }),
+      ),
+    ];
+    const { fake, concurrency } = setup({
+      environments: [...gitEnvironments, ...plainEnvironments],
+      descendants,
+      slowDescendantReads: true,
+    });
+    const listing = (await fake.harness.callRpc("threadRepositories", {
+      threadId: "thr_one",
+    })) as Listing;
+    expect(
+      listing.repositories.filter((entry) => entry.origin.kind === "child"),
+    ).toHaveLength(count);
+    expect(concurrency.peak).toBeGreaterThan(1);
+    expect(concurrency.peak).toBeLessThanOrEqual(DESCENDANT_LOAD_CONCURRENCY);
+  });
+
+  it("пропускает сбойного потомка и отдаёт остальных, не перечитывая окружение ребёнка", async () => {
+    const home = environment("env-home", { projectId: "project-atlas", path: "/home/other" });
+    const broken = environment("env-broken", { path: "/home/broken" });
+    const { fake, environmentReads } = setup({
+      environments: [ORBIT, home, broken],
+      failingEnvironmentIds: ["env-flaky"],
+      failingRootPaths: ["/work/broken/src"],
+      descendants: [
+        child({ id: "thr_child", title: "Implement checkout" }),
+        child({ id: "thr_atlas", environmentId: "env-home" }),
+        child({ id: "thr_broken", environmentId: "env-broken" }),
+        child({ id: "thr_flaky", environmentId: "env-flaky" }),
+      ],
+      touched: {
+        thr_atlas: [{ path: "/work/atlas/src", lastTouchedAt: 80 }],
+        thr_broken: [{ path: "/work/broken/src", lastTouchedAt: 90 }],
+      },
+    });
+    const listing = (await fake.harness.callRpc("threadRepositories", {
+      threadId: "thr_one",
+    })) as Listing;
+    expect(
+      listing.repositories
+        .filter((entry) => entry.origin.kind === "child")
+        .map((entry) => entry.id),
+    ).toEqual([
+      "env-orbit",
+      threadRepositoryId({ threadId: "thr_atlas", path: "/work/atlas" }),
+    ]);
+    expect(environmentReads.filter((id) => id === "env-home")).toHaveLength(1);
   });
 });
