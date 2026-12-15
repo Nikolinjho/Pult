@@ -55,11 +55,17 @@ function RelatedThreadSubtitle({
   const sameEnvironment =
     relatedThread.projectId === parent.projectId &&
     relatedThread.environmentId === parent.environmentId;
+  if (sameEnvironment) return null;
   const where =
     relatedThread.environmentBranchName ?? relatedThread.environmentName;
-  if (sameEnvironment || projectName === undefined || where === null)
-    return null;
-  const text = `${projectName} · ${where}`;
+  const parts = [projectName, where].filter(
+    (part): part is string => part !== undefined && part !== null,
+  );
+  const text =
+    parts.length > 0
+      ? parts.join(" · ")
+      : (environmentPath?.split("/").filter(Boolean).at(-1) ??
+        "Other environment");
   if (relatedThread.environmentIsWorktree === null || environmentPath === null)
     return (
       <span title={text} className={SUBTITLE_CLASS}>

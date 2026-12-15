@@ -19,7 +19,11 @@ vi.mock("@/lib/plugin-thread-diff-selection", () => ({
 
 vi.mock("@/hooks/queries/sidebar-navigation-query", () => ({
   useProjectDisplayName: (projectId: string | undefined) =>
-    projectId === "prj_atlas" ? "Atlas" : "Orbit",
+    projectId === "prj_atlas"
+      ? "Atlas"
+      : projectId === "prj_orbit"
+        ? "Orbit"
+        : undefined,
 }));
 
 vi.mock("@/components/thread/ThreadListEntryStatusGlyph", () => ({
@@ -89,7 +93,8 @@ describe("RelatedThreadsSection", () => {
         environmentIsWorktree: false,
       }),
     );
-    expect(screen.queryByText(/·/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Orbit/ })).toBeNull();
+    expect(screen.queryByText("Orbit · main")).toBeNull();
   });
 
   it("по клику выбирает запись ребёнка и открывает Diff", () => {
@@ -138,5 +143,85 @@ describe("RelatedThreadsSection", () => {
     );
     expect(screen.getByText("Atlas · scratch")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Atlas/ })).toBeNull();
+  });
+
+  it("показывает подпись текстом, если есть признак git, но нет пути окружения", () => {
+    renderSection(
+      makeThreadListEntry({
+        id: "thr_child",
+        title: "Fix notes",
+        projectId: "prj_atlas",
+        environmentId: "env_child",
+        environmentBranchName: "feature/notes",
+        environmentPath: null,
+        environmentIsWorktree: true,
+      }),
+    );
+    expect(screen.getByText("Atlas · feature/notes")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Atlas/ })).toBeNull();
+  });
+
+  it("показывает только проект, если у окружения нет ветки и имени", () => {
+    renderSection(
+      makeThreadListEntry({
+        id: "thr_child",
+        title: "Fix notes",
+        projectId: "prj_atlas",
+        environmentId: "env_child",
+        environmentBranchName: null,
+        environmentName: null,
+        environmentPath: null,
+        environmentIsWorktree: null,
+      }),
+    );
+    expect(screen.getByText("Atlas")).toBeTruthy();
+  });
+
+  it("показывает подпись при том же проекте и другом окружении", () => {
+    renderSection(
+      makeThreadListEntry({
+        id: "thr_child",
+        title: "Fix notes",
+        projectId: parent.projectId,
+        environmentId: "env_child",
+        environmentBranchName: "feature/notes",
+        environmentPath: "/work/orbit-notes",
+        environmentIsWorktree: true,
+      }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Orbit · feature/notes" }),
+    ).toBeTruthy();
+  });
+
+  it("показывает подпись при том же окружении и другом проекте", () => {
+    renderSection(
+      makeThreadListEntry({
+        id: "thr_child",
+        title: "Fix notes",
+        projectId: "prj_atlas",
+        environmentId: parent.environmentId,
+        environmentBranchName: "main",
+        environmentPath: null,
+        environmentIsWorktree: null,
+      }),
+    );
+    expect(screen.getByText("Atlas · main")).toBeTruthy();
+  });
+
+  it("показывает имя папки окружения, если проект не загружен и нет ветки", () => {
+    renderSection(
+      makeThreadListEntry({
+        id: "thr_child",
+        title: "Fix notes",
+        projectId: "prj_unknown",
+        environmentId: "env_child",
+        environmentBranchName: null,
+        environmentName: null,
+        environmentPath: "/work/scratch-dir",
+        environmentIsWorktree: null,
+      }),
+    );
+    expect(screen.getByText("scratch-dir")).toBeTruthy();
   });
 });
