@@ -364,9 +364,9 @@ export function createGitCli(
         },
       );
     }
-    if (candidates.length > 1) {
+    if (new Set(candidates.map((entry) => entry.hostId)).size > 1) {
       throw new PluginCliError(
-        `${repo} matches ${candidates.length} repositories of thread ${threadId}: ${candidates
+        `${repo} matches ${candidates.length} repositories on several hosts of thread ${threadId}: ${candidates
           .map((entry) => `${entry.id} (host ${entry.hostId})`)
           .join(", ")}. Pass one of these repository ids in place of an environment id.`,
         {

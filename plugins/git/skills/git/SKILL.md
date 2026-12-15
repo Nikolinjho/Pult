@@ -36,7 +36,7 @@ thread on that device).
   descendant threads (children, grandchildren), which the Diff tab picker
   groups under Child threads. Each path resolves to its repository's top
   level, linked worktrees included; the environment's own repository is left
-  out unless descendants exist. Columns: project or folder name, path,
+  out unless it is a git repository and the thread has descendants. Columns: project or folder name, path,
   `checkout` or `worktree`, repository id; a descendant's environment adds
   `child`, the owning threads' titles and its branch. `--json` returns each
   entry's `origin` (`thread`, or `child` with the owning threads) and

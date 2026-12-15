@@ -335,6 +335,12 @@ function setup(scenario: Scenario = {}) {
       if (call.method === "status") {
         return { outcome: "available", value: makeWorkspaceStatus() };
       }
+      if (call.method === "diff") {
+        return {
+          outcome: "available",
+          value: { files: "M\tsrc/a.ts\n", shortstat: "1 file changed", diff: "+x\n", truncated: false, mergeBaseRef: "abc123" },
+        };
+      }
       if (call.method === "repositoryHeads") {
         expect(call.input).toEqual({ paths: ["/work/ledger"] });
         return {
@@ -511,21 +517,53 @@ describe("threadRepositories: потомки", () => {
     });
   });
 
+  it("берёт самый свежий из вложенных репозиториев на одном хосте", async () => {
+    const nested = environment("env-orbit-nested", {
+      projectId: "project-orbit",
+      path: "/work/orbit-wt/nested",
+      isGitRepo: true,
+      isWorktree: true,
+      branchName: "feature/nested",
+    });
+    const { fake } = setup({
+      environments: [ORBIT, nested],
+      descendants: [
+        child({ id: "thr_child", updatedAt: 100 }),
+        child({ id: "thr_nested", environmentId: "env-orbit-nested", updatedAt: 300 }),
+      ],
+    });
+    const result = await fake.harness.runCli([
+      "status",
+      "--thread",
+      "thr_one",
+      "--repo",
+      "/work/orbit-wt/nested/src",
+    ]);
+    expect(result.exitCode).toBe(0);
+    expect(
+      fake.harness.experimental_hostRpcCalls.filter((call) => call.method === "status").at(-1),
+    ).toMatchObject({ input: { path: "/work/orbit-wt/nested" } });
+  });
+
   it("читает дифф окружения ребёнка по --thread и --repo", async () => {
     const { fake } = setup({
       environments: [ORBIT],
       descendants: [child({ id: "thr_child", title: "Implement checkout" })],
     });
-    const status = await fake.harness.runCli([
-      "status",
+    const diff = await fake.harness.runCli([
+      "diff",
       "--thread",
       "thr_one",
       "--repo",
       "/work/orbit-wt",
+      "--target",
+      "branch_committed",
+      "--merge-base-branch",
+      "main",
     ]);
-    expect(status.exitCode).toBe(0);
+    expect(diff.exitCode).toBe(0);
     expect(
-      fake.harness.experimental_hostRpcCalls.filter((call) => call.method === "status").at(-1),
+      fake.harness.experimental_hostRpcCalls.filter((call) => call.method === "diff").at(-1),
     ).toMatchObject({ hostId: "host-1", input: { path: "/work/orbit-wt" } });
   });
 
@@ -553,7 +591,7 @@ describe("threadRepositories: потомки", () => {
       "/work/orbit-wt",
     ]);
     expect(result.exitCode).not.toBe(0);
-    expect(result.stderr).toContain("matches 2 repositories");
+    expect(result.stderr).toContain("matches 2 repositories on several hosts");
     expect(result.stderr).toContain("env-orbit (host host-1)");
     expect(result.stderr).toContain("env-orbit-remote (host host-2)");
     expect(result.stderr).toContain("repository ids in place of an environment id");
