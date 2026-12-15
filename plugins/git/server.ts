@@ -133,29 +133,30 @@ export default function gitPlugin(pult: PultPluginApi): void {
     turnEnded: boolean,
   ): Promise<void> {
     if (watchedThreads.size === 0) return;
-    const structural = ANCESTOR_REFRESH_CHANGES.some((kind) =>
-      changes.includes(kind),
-    );
-    if (!structural && !turnEnded) return;
+    const full =
+      turnEnded ||
+      ANCESTOR_REFRESH_CHANGES.some((kind) => changes.includes(kind));
+    if (!full && !changes.includes("events-appended")) return;
     const affected = new Set<string>();
-    const known = await ancestorsOf(threadId, false);
+    const parentChanged = changes.includes("parent-changed");
+    if (parentChanged && threadParents.has(threadId)) {
+      for (const ancestor of (await ancestorsOf(threadId, false)) ?? []) {
+        affected.add(ancestor);
+      }
+    }
+    const known = await ancestorsOf(
+      threadId,
+      parentChanged || changes.includes("thread-created"),
+    );
     if (known === null) {
       for (const watched of watchedThreads.keys()) affected.add(watched);
     } else {
       for (const ancestor of known) affected.add(ancestor);
     }
-    if (
-      changes.includes("thread-created") ||
-      changes.includes("parent-changed")
-    ) {
-      for (const ancestor of (await ancestorsOf(threadId, true)) ?? []) {
-        affected.add(ancestor);
-      }
-    }
     if (changes.includes("thread-deleted")) threadParents.delete(threadId);
     for (const ancestor of affected) {
       if (ancestor !== threadId && watchedThreads.has(ancestor)) {
-        threadRepositoriesChanged(ancestor, true);
+        threadRepositoriesChanged(ancestor, full);
       }
     }
   }
@@ -263,7 +264,9 @@ export default function gitPlugin(pult: PultPluginApi): void {
           event.changes.includes("status-changed") &&
           (status === "idle" || status === "error");
         if (ended) threadTurnEnded(threadId);
-        void refreshAncestors(threadId, event.changes, ended);
+        refreshAncestors(threadId, event.changes, ended).catch(
+          () => undefined,
+        );
         if (ended || event.changes.includes("events-appended")) {
           threadRepositoriesChanged(threadId, ended);
         }

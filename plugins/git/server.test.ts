@@ -5,7 +5,8 @@ import {
 } from "@pult/plugin-sdk/testing";
 import { makeWorkspaceStatus } from "./testing.js";
 import { describe, expect, it, vi } from "vitest";
-import { gitPatchKey, gitViewedTag } from "./contract.js";
+import { gitPatchKey, gitStatusTag, gitViewedTag } from "./contract.js";
+import { threadRepositoryId } from "./thread-repository-id.js";
 import plugin from "./server.js";
 import { VIEWED_MARKS_FROM_CORE_KEY } from "./server/viewed.js";
 
@@ -599,6 +600,7 @@ describe("Git plugin ancestor listing refresh", () => {
   };
 
   function ancestorHarness(parents: Record<string, string | null>) {
+    const reads = { threads: 0 };
     const subscriptions = new Set<
       Parameters<PultPluginApi["sdk"]["subscribe"]>[0]
     >();
@@ -608,6 +610,7 @@ describe("Git plugin ancestor listing refresh", () => {
         environments: { get: async () => environment() },
         threads: {
           get: async ({ threadId }: { threadId: string }) => {
+            reads.threads += 1;
             if (!(threadId in parents)) {
               throw new experimental_PultHttpError({
                 status: 404,
@@ -649,7 +652,7 @@ describe("Git plugin ancestor listing refresh", () => {
       fake.harness.inspection.experimental_rpcInvalidations.flatMap(
         (tags) => tags ?? [],
       );
-    return { fake, watch, emit, invalidations };
+    return { fake, watch, emit, invalidations, reads };
   }
 
   const change = (id: string, ...changes: string[]): ChangeEvent => ({
@@ -771,5 +774,35 @@ describe("Git plugin ancestor listing refresh", () => {
     await emit(change("t40", "thread-created"));
     expect(invalidations()).toContain("thread-repositories:t20");
     expect(invalidations()).not.toContain("thread-repositories:t0");
+  });
+
+  it("читает тред один раз при создании потомка, которого ещё нет в кеше", async () => {
+    const { watch, emit, reads } = ancestorHarness({
+      orbit: null,
+      atlas: "orbit",
+      notes: "atlas",
+    });
+    watch("orbit");
+    await emit(change("notes", "thread-created"));
+    expect(reads.threads).toBe(3);
+  });
+
+  it("обновляет статус записей наблюдаемого предка при events-appended потомка", async () => {
+    const { watch, emit, invalidations, fake } = ancestorHarness({
+      orbit: null,
+      atlas: "orbit",
+      notes: "atlas",
+    });
+    const workspaceId = threadRepositoryId({
+      threadId: "orbit",
+      path: "/work/orbit-lib",
+    });
+    watch("orbit");
+    fake.harness.experimental_watchRpc("status", { key: workspaceId });
+    await emit(change("notes", "events-appended"));
+    await vi.waitFor(() =>
+      expect(invalidations()).toContain(gitStatusTag(workspaceId)),
+    );
+    expect(invalidations()).not.toContain("thread-repositories:orbit");
   });
 });
