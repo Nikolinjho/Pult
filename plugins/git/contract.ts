@@ -377,6 +377,25 @@ const hostReadFreshnessSchema = z
 
 export type GitReadFreshness = z.infer<typeof hostReadFreshnessSchema>;
 
+export const threadRepositoryOwnerSchema = z
+  .object({
+    id: z.string().min(1),
+    title: z.string().nullable(),
+  })
+  .strict();
+export type ThreadRepositoryOwner = z.infer<typeof threadRepositoryOwnerSchema>;
+
+export const threadRepositoryOriginSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("thread") }).strict(),
+  z
+    .object({
+      kind: z.literal("child"),
+      threads: z.array(threadRepositoryOwnerSchema).min(1),
+    })
+    .strict(),
+]);
+export type ThreadRepositoryOrigin = z.infer<typeof threadRepositoryOriginSchema>;
+
 export const threadRepositorySchema = z
   .object({
     id: z.string().min(1),
@@ -388,6 +407,8 @@ export const threadRepositorySchema = z
     environmentId: z.string().min(1),
     isWorktree: z.boolean(),
     lastTouchedAt: z.number().int().nonnegative().nullable(),
+    branchName: z.string().min(1).nullable(),
+    origin: threadRepositoryOriginSchema,
   })
   .strict();
 export type ThreadRepository = z.infer<typeof threadRepositorySchema>;

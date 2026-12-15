@@ -52,6 +52,8 @@ function repository(
     environmentId: "env-personal",
     isWorktree: false,
     lastTouchedAt: 10,
+    branchName: null,
+    origin: { kind: "thread" },
     ...overrides,
   };
 }

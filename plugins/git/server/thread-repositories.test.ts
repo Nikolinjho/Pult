@@ -12,6 +12,7 @@ import {
 } from "../thread-repository-id.js";
 import {
   groupRepositoryRoots,
+  MAX_DESCENDANT_THREADS,
   mergeRepositoryCandidates,
   sortThreadRepositories,
 } from "./thread-repositories.js";
@@ -146,35 +147,143 @@ const ROOTS: Record<string, GitRepositoryRoot | null> = {
   "/work/ledger/src": root("/work/ledger"),
   "/work/site": root("/work/site"),
   "/home/me/notes": null,
+  "/work/orbit-wt/src": root("/work/orbit-wt"),
+  "/work/atlas/src": root("/work/atlas"),
 };
 
-function setup() {
+function environment(id: string, overrides: Partial<Record<keyof Environment, unknown>>): Environment {
+  return { ...PERSONAL, id, ...overrides } as Environment;
+}
+
+const ORBIT = environment("env-orbit", {
+  projectId: "project-orbit",
+  path: "/work/orbit-wt",
+  isGitRepo: true,
+  isWorktree: true,
+  branchName: "feature/checkout-retry",
+});
+
+const PROJECT_NAMES: Record<string, string> = {
+  "project-personal": "Personal",
+  "project-orbit": "Orbit",
+  "project-atlas": "Atlas",
+};
+
+interface FakeThread {
+  id: string;
+  parentThreadId: string;
+  title: string | null;
+  titleFallback: string | null;
+  environmentId: string | null;
+  originKind: string | null;
+  visibility: "visible" | "hidden";
+  archivedAt: number | null;
+  updatedAt: number;
+}
+
+function child(overrides: Partial<FakeThread> & { id: string }): FakeThread {
+  return {
+    parentThreadId: "thr_one",
+    title: null,
+    titleFallback: null,
+    environmentId: "env-orbit",
+    originKind: null,
+    visibility: "visible",
+    archivedAt: null,
+    updatedAt: 100,
+    ...overrides,
+  };
+}
+
+interface Scenario {
+  parentEnvironment?: Environment;
+  parentTouched?: { path: string; lastTouchedAt: number }[];
+  descendants?: FakeThread[];
+  environments?: Environment[];
+  touched?: Record<string, { path: string; lastTouchedAt: number }[]>;
+}
+
+interface ListCall {
+  parentThreadId?: string;
+  includeHidden?: boolean;
+  archived?: boolean;
+  limit: number;
+  offset?: number;
+}
+
+function notFound(message: string): experimental_PultHttpError {
+  return new experimental_PultHttpError({
+    status: 404,
+    code: null,
+    message,
+    body: null,
+  });
+}
+
+function setup(scenario: Scenario = {}) {
+  const parentEnvironment = scenario.parentEnvironment ?? PERSONAL;
+  const descendants = scenario.descendants ?? [];
+  const environments = new Map<string, Environment>(
+    [parentEnvironment, ...(scenario.environments ?? [])].map((entry) => [entry.id, entry]),
+  );
+  const listCalls: ListCall[] = [];
   const fake = createFakePluginHost({
     pluginId: "pult--git",
     sdk: {
       subscribe: () => () => {},
       threads: {
         get: async ({ threadId }: { threadId: string }) => {
-          if (threadId !== "thr_one") {
-            throw new experimental_PultHttpError({
-              status: 404,
-              code: null,
-              message: "Thread not found",
-              body: null,
-            });
+          if (threadId === "thr_one") {
+            return {
+              id: "thr_one",
+              projectId: "project-personal",
+              environmentId: parentEnvironment.id,
+              updatedAt: 70,
+            };
           }
-          return { id: "thr_one", projectId: "project-personal", environmentId: "env-personal" };
+          const found = descendants.find((entry) => entry.id === threadId);
+          if (found === undefined) throw notFound("Thread not found");
+          return { ...found, projectId: "project-personal" };
         },
-        workspaceFolders: async () => [{ path: "/work/site" }],
-        touchedPaths: async ({ activity }: { activity: string }) => ({
-          paths: [
-            { path: "/home/me/notes", lastTouchedAt: 50 },
-            { path: "/work/ledger/src", lastTouchedAt: 40 },
-            ...(activity === "changed" ? [] : [{ path: "/work/site", lastTouchedAt: 60 }]),
-          ],
+        list: async (args: ListCall) => {
+          listCalls.push(args);
+          const offset = args.offset ?? 0;
+          return descendants
+            .filter(
+              (entry) =>
+                entry.parentThreadId === args.parentThreadId &&
+                (args.includeHidden === true || entry.visibility === "visible") &&
+                (args.archived === undefined ||
+                  (entry.archivedAt !== null) === args.archived),
+            )
+            .slice(offset, offset + args.limit);
+        },
+        workspaceFolders: async ({ threadId }: { threadId: string }) =>
+          threadId === "thr_one" ? [{ path: "/work/site" }] : [],
+        touchedPaths: async ({
+          threadId,
+          activity,
+        }: {
+          threadId: string;
+          activity: string;
+        }) => ({
+          paths:
+            threadId === "thr_one"
+              ? [
+                  { path: "/home/me/notes", lastTouchedAt: 50 },
+                  { path: "/work/ledger/src", lastTouchedAt: 40 },
+                  ...(scenario.parentTouched ?? []),
+                  ...(activity === "changed" ? [] : [{ path: "/work/site", lastTouchedAt: 60 }]),
+                ]
+              : (scenario.touched?.[threadId] ?? []),
         }),
       },
       projects: {
+        get: async ({ projectId }: { projectId: string }) => {
+          const name = PROJECT_NAMES[projectId];
+          if (name === undefined) throw notFound("Project not found");
+          return { id: projectId, name };
+        },
         git: {
           resolveRepository: async ({ worktreePaths }: { worktreePaths: string[] }) => ({
             project:
@@ -185,7 +294,11 @@ function setup() {
         },
       },
       environments: {
-        get: async () => PERSONAL,
+        get: async ({ environmentId }: { environmentId: string }) => {
+          const found = environments.get(environmentId);
+          if (found === undefined) throw notFound("Environment not found");
+          return found;
+        },
       },
     },
     experimental_callHostRpc: (call: ExperimentalFakeHostRpcCall) => {
@@ -209,7 +322,19 @@ function setup() {
   });
   plugin(fake.pult);
   const kv = fake.pult.storage.kv;
-  return { fake, kv };
+  return { fake, kv, listCalls };
+}
+
+interface Listing {
+  environmentIsGitRepo: boolean;
+  repositories: ThreadRepository[];
+}
+
+async function listRepositories(scenario: Scenario): Promise<Listing> {
+  const { fake } = setup(scenario);
+  return (await fake.harness.callRpc("threadRepositories", {
+    threadId: "thr_one",
+  })) as Listing;
 }
 
 describe("threadRepositories", () => {
@@ -239,6 +364,8 @@ describe("threadRepositories", () => {
         environmentId: "env-personal",
         isWorktree: false,
         lastTouchedAt: 40,
+        branchName: null,
+        origin: { kind: "thread" },
       },
       {
         id: threadRepositoryId({ threadId: "thr_one", path: "/work/site" }),
@@ -250,6 +377,8 @@ describe("threadRepositories", () => {
         environmentId: "env-personal",
         isWorktree: false,
         lastTouchedAt: null,
+        branchName: null,
+        origin: { kind: "thread" },
       },
     ]);
   });
@@ -334,5 +463,218 @@ describe("threadRepositories", () => {
     expect(missing.stderr).toContain("does not work in a repository at /elsewhere");
     const both = await fake.harness.runCli(["status", "env-1", "--thread", "thr_one"]);
     expect(both.stderr).toContain("not both");
+  });
+});
+
+describe("threadRepositories: потомки", () => {
+  it("добавляет git-окружение ребёнка из другого проекта записью детей", async () => {
+    const listing = await listRepositories({
+      environments: [ORBIT],
+      descendants: [child({ id: "thr_child", title: "Implement checkout" })],
+    });
+    expect(listing.environmentIsGitRepo).toBe(false);
+    expect(listing.repositories.map((entry) => entry.origin.kind)).toEqual([
+      "thread",
+      "thread",
+      "child",
+    ]);
+    expect(listing.repositories.at(-1)).toEqual({
+      id: "env-orbit",
+      path: "/work/orbit-wt",
+      name: "orbit-wt",
+      projectId: "project-orbit",
+      projectName: "Orbit",
+      hostId: "host-1",
+      environmentId: "env-orbit",
+      isWorktree: true,
+      lastTouchedAt: 100,
+      branchName: "feature/checkout-retry",
+      origin: { kind: "child", threads: [{ id: "thr_child", title: "Implement checkout" }] },
+    });
+  });
+
+  it("сливает потомков в одном окружении в одну запись, учитывая скрытого внука", async () => {
+    const listing = await listRepositories({
+      environments: [ORBIT],
+      descendants: [
+        child({ id: "thr_child", title: "Implement checkout", updatedAt: 100 }),
+        child({
+          id: "thr_grand",
+          parentThreadId: "thr_child",
+          titleFallback: "Retry payments",
+          visibility: "hidden",
+          updatedAt: 300,
+        }),
+      ],
+    });
+    const children = listing.repositories.filter((entry) => entry.origin.kind === "child");
+    expect(children).toHaveLength(1);
+    expect(children[0]).toMatchObject({
+      id: "env-orbit",
+      lastTouchedAt: 300,
+      origin: {
+        kind: "child",
+        threads: [
+          { id: "thr_child", title: "Implement checkout" },
+          { id: "thr_grand", title: "Retry payments" },
+        ],
+      },
+    });
+  });
+
+  it("ребёнок в окружении родителя не даёт записи", async () => {
+    const listing = await listRepositories({
+      descendants: [child({ id: "thr_child", environmentId: "env-personal" })],
+    });
+    expect(listing.repositories.map((entry) => entry.origin.kind)).toEqual([
+      "thread",
+      "thread",
+    ]);
+  });
+
+  it("ставит окружение родителя первым, если оно git и есть дети", async () => {
+    const parentEnvironment = environment("env-parent", {
+      path: "/work/parent",
+      isGitRepo: true,
+      branchName: "main",
+    });
+    const withChildren = await listRepositories({
+      parentEnvironment,
+      environments: [ORBIT],
+      descendants: [child({ id: "thr_child" })],
+    });
+    expect(withChildren.environmentIsGitRepo).toBe(true);
+    expect(withChildren.repositories[0]).toEqual({
+      id: "env-parent",
+      path: "/work/parent",
+      name: "parent",
+      projectId: "project-personal",
+      projectName: "Personal",
+      hostId: "host-1",
+      environmentId: "env-parent",
+      isWorktree: false,
+      lastTouchedAt: 70,
+      branchName: "main",
+      origin: { kind: "thread" },
+    });
+    expect(withChildren.repositories.map((entry) => entry.id)).toEqual([
+      "env-parent",
+      threadRepositoryId({ threadId: "thr_one", path: "/work/ledger" }),
+      threadRepositoryId({ threadId: "thr_one", path: "/work/site" }),
+      "env-orbit",
+    ]);
+    const withoutChildren = await listRepositories({ parentEnvironment });
+    expect(withoutChildren.repositories.map((entry) => entry.id)).not.toContain(
+      "env-parent",
+    );
+  });
+
+  it("отдаёт окружению ребёнка путь, который родитель трогал напрямую", async () => {
+    const listing = await listRepositories({
+      environments: [ORBIT],
+      parentTouched: [{ path: "/work/orbit-wt/src", lastTouchedAt: 500 }],
+      descendants: [child({ id: "thr_child", updatedAt: 100 })],
+    });
+    const matching = listing.repositories.filter(
+      (entry) => entry.path === "/work/orbit-wt",
+    );
+    expect(matching).toHaveLength(1);
+    expect(matching[0]).toMatchObject({
+      id: "env-orbit",
+      lastTouchedAt: 500,
+      origin: { kind: "child" },
+    });
+  });
+
+  it("берёт репозитории по пути у ребёнка в не-git окружении и читает их статус", async () => {
+    const home = environment("env-home", { projectId: "project-atlas", path: "/home/other" });
+    const scenario: Scenario = {
+      environments: [home],
+      descendants: [child({ id: "thr_child", title: "Fix login", environmentId: "env-home" })],
+      touched: {
+        thr_child: [
+          { path: "/work/atlas/src", lastTouchedAt: 80 },
+          { path: "/work/ledger/src", lastTouchedAt: 90 },
+        ],
+      },
+    };
+    const listing = await listRepositories(scenario);
+    const atlasId = threadRepositoryId({ threadId: "thr_child", path: "/work/atlas" });
+    expect(listing.repositories.map((entry) => entry.id)).toEqual([
+      threadRepositoryId({ threadId: "thr_one", path: "/work/ledger" }),
+      threadRepositoryId({ threadId: "thr_one", path: "/work/site" }),
+      atlasId,
+    ]);
+    expect(listing.repositories.at(-1)).toMatchObject({
+      path: "/work/atlas",
+      environmentId: "env-home",
+      lastTouchedAt: 80,
+      branchName: null,
+      origin: { kind: "child", threads: [{ id: "thr_child", title: "Fix login" }] },
+    });
+    const { fake } = setup(scenario);
+    const rows = (await fake.harness.callRpc("status", { keys: [atlasId] })) as Record<
+      string,
+      { outcome: string }
+    >;
+    expect(rows[atlasId]?.outcome).toBe("available");
+    expect(
+      fake.harness.experimental_hostRpcCalls.filter((call) => call.method === "status"),
+    ).toMatchObject([{ hostId: "host-1", input: { path: "/work/atlas" } }]);
+  });
+
+  it("пропускает удалённые окружения, форки и повторно встреченные треды, но берёт архивных", async () => {
+    const atlas = environment("env-atlas", {
+      projectId: "project-atlas",
+      path: "/work/atlas-wt",
+      isGitRepo: true,
+      branchName: "fix/login-timeout",
+    });
+    const listing = await listRepositories({
+      environments: [ORBIT, atlas],
+      descendants: [
+        child({ id: "thr_child", title: "Implement checkout" }),
+        child({ id: "thr_gone", environmentId: "env-deleted" }),
+        child({ id: "thr_none", environmentId: null }),
+        child({ id: "thr_fork", environmentId: "env-atlas", originKind: "fork" }),
+        child({ id: "thr_fork_child", parentThreadId: "thr_fork", environmentId: "env-atlas" }),
+        child({ id: "thr_child", parentThreadId: "thr_child", title: "Implement checkout" }),
+        child({ id: "thr_one", parentThreadId: "thr_child", environmentId: "env-orbit" }),
+        child({
+          id: "thr_done",
+          title: "Fix timeout",
+          environmentId: "env-atlas",
+          archivedAt: 5,
+          updatedAt: 40,
+        }),
+      ],
+    });
+    const children = listing.repositories.filter((entry) => entry.origin.kind === "child");
+    expect(children.map((entry) => [entry.id, entry.origin])).toEqual([
+      [
+        "env-orbit",
+        { kind: "child", threads: [{ id: "thr_child", title: "Implement checkout" }] },
+      ],
+      [
+        "env-atlas",
+        { kind: "child", threads: [{ id: "thr_done", title: "Fix timeout" }] },
+      ],
+    ]);
+  });
+
+  it("обходит не больше MAX_DESCENDANT_THREADS потомков", async () => {
+    const descendants = Array.from({ length: MAX_DESCENDANT_THREADS + 50 }, (_, index) =>
+      child({ id: `thr_child_${index}` }),
+    );
+    const { fake, listCalls } = setup({ environments: [ORBIT], descendants });
+    const listing = (await fake.harness.callRpc("threadRepositories", {
+      threadId: "thr_one",
+    })) as Listing;
+    const entry = listing.repositories.find((repository) => repository.id === "env-orbit");
+    expect(entry?.origin.kind === "child" ? entry.origin.threads : []).toHaveLength(
+      MAX_DESCENDANT_THREADS,
+    );
+    expect(listCalls.every((call) => call.includeHidden === true)).toBe(true);
+    expect(listCalls.length).toBeLessThanOrEqual(MAX_DESCENDANT_THREADS + 2);
   });
 });

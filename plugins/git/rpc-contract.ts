@@ -49,7 +49,7 @@ const environmentInputSchema = z
 export const gitRpcContract = defineRpcContract({
   threadRepositories: {
     experimental_description:
-      "Git repositories a thread works in outside its environment, most recently changed first, and whether the thread's environment is itself a git repository. Includes explicitly selected project or path mentions and repositories with completed file changes. Each id works as environmentId in every other method.",
+      "Git repositories a thread works in outside its environment, most recently changed first, and whether the thread's environment is itself a git repository. Includes explicitly selected project or path mentions and repositories with completed file changes, marked origin thread, plus environments and repositories of the thread's descendants, marked origin child with their owner threads and listed after the thread's own entries, most recently active first. When descendant entries exist and the thread's environment is a git repository, that environment leads the thread's own entries. Each id works as environmentId in every other method.",
     input: z.object({ threadId: z.string().min(1) }).strict(),
     output: z
       .object({

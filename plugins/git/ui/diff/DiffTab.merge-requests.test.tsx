@@ -67,6 +67,8 @@ function repository(path: string, lastTouchedAt: number): ThreadRepository {
     environmentId: "env-personal",
     isWorktree: false,
     lastTouchedAt,
+    branchName: null,
+    origin: { kind: "thread" },
   };
 }
 
