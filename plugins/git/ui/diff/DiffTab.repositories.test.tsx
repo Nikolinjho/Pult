@@ -6,11 +6,19 @@ import {
   renderSlot,
   type PluginRpcTestHandlers,
 } from "@pult/plugin-sdk/testing/app";
+import { experimental_makeActionContext } from "@pult/plugin-sdk/testing";
+import { commitThreadAction } from "../commit/commit-action.js";
 import {
+  experimental_useAppPanel,
+  usePultNavigate,
+  useSdk,
   internal_DO_NOT_USE_useThreadDiffSelection as useThreadDiffSelection,
   type ExperimentalThreadTabProps,
 } from "@pult/plugin-sdk/app";
-import { makeWorkspaceStatus } from "../../testing.js";
+import {
+  makeWorkspaceStatus,
+  makeWorkspaceWorkingTree,
+} from "../../testing.js";
 import { gitRpcContract } from "../../rpc-contract.js";
 import type { ThreadRepository } from "../../contract.js";
 import { threadRepositoryId } from "../../thread-repository-id.js";
@@ -121,6 +129,51 @@ function DiffTabWithSelection(props: ExperimentalThreadTabProps) {
   );
 }
 
+function child(
+  path: string,
+  environmentId: string,
+  threads: { id: string; title: string | null }[],
+  overrides: Partial<ThreadRepository> = {},
+): ThreadRepository {
+  return repository("thr-parent", path, {
+    id: environmentId,
+    environmentId,
+    projectName: path.split("/").at(-1) ?? path,
+    origin: { kind: "child", threads },
+    ...overrides,
+  });
+}
+
+function gitParentRpc(
+  threadId: string,
+  repositories: ThreadRepository[],
+): Partial<PluginRpcTestHandlers<typeof gitRpcContract>> {
+  return {
+    ...rpc(threadId, repositories),
+    status: ({ keys }) =>
+      Object.fromEntries(
+        keys.map((key) => [
+          key,
+          {
+            outcome: "available" as const,
+            workspace: makeWorkspaceStatus(),
+          },
+        ]),
+      ),
+    threadRepositories: () => ({ environmentIsGitRepo: true, repositories }),
+  };
+}
+
+function WorkspaceKindProbe({ threadId, environment }: ExperimentalThreadTabProps) {
+  const workspace = useThreadGitWorkspace(threadId, environment);
+  return (
+    <>
+      <output>{workspace.kind}</output>
+      <span data-testid="workspace-id">{workspace.workspaceId ?? ""}</span>
+    </>
+  );
+}
+
 function VisibilityProbe(props: ExperimentalThreadTabProps) {
   return <output>{String(useDiffTabVisible(props))}</output>;
 }
@@ -146,25 +199,25 @@ describe("видимость вкладки Diff для окружения бе�
     );
   });
 
-  it("не спрашивает репозитории треда, если окружение — git-репозиторий", async () => {
+  it("остаётся в режиме окружения, если у git-треда нет записей детей", async () => {
+    const threadId = "thr-git";
+    const parent = repository(threadId, "/work/orbit", {
+      id: "env-git",
+      environmentId: "env-git",
+    });
     const rendered = renderSlot(
-      { component: VisibilityProbe },
-      { threadId: "thr-git", environment: { id: "env-git" } },
-      renderOptions({
-        ...rpc("thr-git", []),
-        status: ({ keys }) =>
-          Object.fromEntries(
-            keys.map((key) => [
-              key,
-              { outcome: "available" as const, workspace: makeWorkspaceStatus() },
-            ]),
-          ),
-      }),
+      { component: WorkspaceKindProbe },
+      { threadId, environment: { id: "env-git" } },
+      renderOptions(gitParentRpc(threadId, [parent])),
     );
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("true"));
-    expect(
-      rendered.rpcCalls.some((call) => call.method === "threadRepositories"),
-    ).toBe(false);
+    await waitFor(() =>
+      expect(
+        rendered.rpcCalls.some((call) => call.method === "threadRepositories"),
+      ).toBe(true),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe("environment"),
+    );
   });
 });
 
@@ -278,5 +331,201 @@ describe("useThreadGitWorkspace без окружения в пропсах", ()
     await waitFor(() =>
       expect(screen.getByRole("status").textContent).toBe(kind),
     );
+  });
+});
+
+describe("окружения детей в пикере Diff", () => {
+  const threadId = "thr-parent";
+  const parent = repository(threadId, "/work/notes", {
+    id: "env-parent",
+    environmentId: "env-parent",
+    projectName: "Notes",
+    lastTouchedAt: 1,
+  });
+  const orbit = child(
+    "/work/orbit",
+    "env-orbit",
+    [
+      { id: "thr-a", title: "Implement checkout" },
+      { id: "thr-b", title: "Second" },
+      { id: "thr-c", title: "Third" },
+    ],
+    { branchName: "feature/checkout-retry", lastTouchedAt: 50 },
+  );
+  const atlas = child(
+    "/work/atlas",
+    "env-atlas",
+    [{ id: "thr-d", title: null }],
+    { branchName: "fix/login-timeout", lastTouchedAt: 40 },
+  );
+  const entries = [parent, orbit, atlas];
+
+  it("включает пикер у git-родителя, когда есть окружения детей", async () => {
+    const rendered = renderSlot(
+      { component: DiffTab },
+      { threadId: "thr-parent", environment: { id: "env-parent" } },
+      renderOptions(gitParentRpc("thr-parent", entries)),
+    );
+    expect(
+      await screen.findByRole("combobox", { name: "Repository" }),
+    ).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        rendered.rpcCalls.find((call) => call.method === "files")?.input,
+      ).toBeDefined(),
+    );
+  });
+
+  it("по умолчанию выбирает самое свежее окружение ребёнка", async () => {
+    const rendered = renderSlot(
+      { component: DiffTab },
+      { threadId: "thr-parent-default", environment: { id: "env-parent" } },
+      renderOptions(gitParentRpc("thr-parent-default", entries)),
+    );
+    await waitFor(() =>
+      expect(
+        rendered.rpcCalls.find((call) => call.method === "files")?.input,
+      ).toMatchObject({ environmentId: "env-orbit" }),
+    );
+    expect(
+      screen.getByRole("combobox", { name: "Repository" }).textContent,
+    ).toContain("orbit · feature/checkout-retry");
+  });
+
+  it("откатывается на запись по умолчанию, если выбранной больше нет", async () => {
+    const staleThreadId = "thr-parent-stale";
+    const rendered = renderSlot(
+      {
+        component: ({ threadId: id, environment }: ExperimentalThreadTabProps) => {
+          const workspace = useThreadGitWorkspace(id, environment);
+          return <output>{workspace.workspaceId ?? "none"}</output>;
+        },
+      },
+      { threadId: staleThreadId, environment: { id: "env-parent" } },
+      renderOptions(gitParentRpc(staleThreadId, entries)),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe("env-orbit"),
+    );
+    expect(rendered.rpcCalls.length).toBeGreaterThan(0);
+    const { internal_DO_NOT_USE_selectThreadDiff: select } = await import(
+      "@pult/plugin-sdk/app"
+    );
+    select(staleThreadId, {
+      repositoryPath: "/work/gone",
+      mergeRequestKey: null,
+      view: "local",
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe("env-orbit"),
+    );
+    select(staleThreadId, {
+      repositoryPath: "/work/atlas",
+      mergeRequestKey: null,
+      view: "local",
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe("env-atlas"),
+    );
+  });
+
+  it("группирует записи и подписывает треды-владельцев", async () => {
+    renderSlot(
+      { component: DiffTab },
+      { threadId: "thr-parent-groups", environment: { id: "env-parent" } },
+      renderOptions(gitParentRpc("thr-parent-groups", entries)),
+    );
+    fireEvent.click(
+      await screen.findByRole("combobox", { name: "Repository" }),
+    );
+    expect(await screen.findByText("This thread")).toBeTruthy();
+    expect(screen.getByText("Child threads")).toBeTruthy();
+    expect(screen.getByText("3 threads · Implement checkout")).toBeTruthy();
+    expect(screen.getByText("1 thread · thr-d")).toBeTruthy();
+  });
+
+  it("ищет запись ребёнка по названию треда", async () => {
+    renderSlot(
+      { component: DiffTab },
+      { threadId: "thr-parent-search", environment: { id: "env-parent" } },
+      renderOptions(gitParentRpc("thr-parent-search", entries)),
+    );
+    fireEvent.click(
+      await screen.findByRole("combobox", { name: "Repository" }),
+    );
+    fireEvent.change(await screen.findByPlaceholderText("Search repositories"), {
+      target: { value: "checkout" },
+    });
+    await waitFor(() => expect(screen.queryByTitle("/work/atlas")).toBeNull());
+    expect(screen.getAllByTitle("/work/orbit").length).toBeGreaterThan(0);
+    expect(filterRepositories(entries, "implement").map((e) => e.path)).toEqual([
+      "/work/orbit",
+    ]);
+  });
+
+  it("не предлагает коммит окружения ребёнка: действие работает только с окружением самого треда", async () => {
+    const commitThreadId = "thr-parent-commit";
+    const dirty = makeWorkspaceStatus({
+      workingTree: makeWorkspaceWorkingTree({
+        hasUncommittedChanges: true,
+        state: "dirty_uncommitted",
+        files: [{ path: "a.ts", status: "M", insertions: 1, deletions: 0 }],
+        insertions: 1,
+        deletions: 0,
+      }),
+    });
+    const handlers = {
+      ...gitParentRpc(commitThreadId, entries),
+      status: ({ keys }: { keys: string[] }) =>
+        Object.fromEntries(
+          keys.map((key) => [
+            key,
+            { outcome: "available" as const, workspace: dirty },
+          ]),
+        ),
+    };
+    const holder: { itemFor: ((environmentId: string) => unknown) | null } = {
+      itemFor: null,
+    };
+    function CommitProbe() {
+      const data = commitThreadAction.useData!({ threadIds: [commitThreadId] });
+      const sdk = useSdk();
+      const navigate = usePultNavigate();
+      const panel = experimental_useAppPanel();
+      holder.itemFor = (environmentId) =>
+        commitThreadAction.item({
+          thread: {
+            id: commitThreadId,
+            projectId: "proj-1",
+            parentThreadId: null,
+            parentNotifications: "auto",
+            archivedAt: null,
+            pinnedAt: null,
+            snoozedUntil: null,
+            sectionId: null,
+            isUnread: false,
+            isHidden: false,
+            status: "idle",
+            environment: { id: environmentId, path: "/work" },
+          },
+          data,
+          ...experimental_makeActionContext({ sdk, navigate, panel }),
+        });
+      return null;
+    }
+    renderSlot(
+      { component: CommitProbe },
+      {},
+      {
+        ...renderOptions(handlers),
+        settings: { showCommitButton: true },
+        sdk: {
+          threads: { get: async () => ({ environmentId: "env-parent" }) },
+          subscribe: () => () => {},
+        } as never,
+      },
+    );
+    await waitFor(() => expect(holder.itemFor?.("env-parent")).not.toBeNull());
+    expect(holder.itemFor?.("env-orbit")).toBeNull();
   });
 });

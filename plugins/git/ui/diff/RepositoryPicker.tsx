@@ -30,8 +30,30 @@ export function filterRepositories(
   return repositories.filter(
     (repository) =>
       repositoryLabel(repository).toLowerCase().includes(needle) ||
-      repository.path.toLowerCase().includes(needle),
+      repository.path.toLowerCase().includes(needle) ||
+      ownerThreads(repository).some((thread) =>
+        (thread.title ?? thread.id).toLowerCase().includes(needle),
+      ),
   );
+}
+
+function ownerThreads(
+  repository: ThreadRepository,
+): { id: string; title: string | null }[] {
+  return repository.origin.kind === "child" ? repository.origin.threads : [];
+}
+
+export function ownerLine(repository: ThreadRepository): string | null {
+  const threads = ownerThreads(repository);
+  const first = threads[0];
+  if (first === undefined) return null;
+  return `${threads.length} ${threads.length === 1 ? "thread" : "threads"} · ${first.title ?? first.id}`;
+}
+
+export function repositoryTriggerLabel(repository: ThreadRepository): string {
+  return repository.origin.kind === "child" && repository.branchName !== null
+    ? `${repositoryLabel(repository)} · ${repository.branchName}`
+    : repositoryLabel(repository);
 }
 
 export function compactRepositoryParent(path: string): string {
@@ -45,6 +67,28 @@ export function compactRepositoryParent(path: string): string {
 }
 
 function RepositoryName({ repository }: { repository: ThreadRepository }) {
+  const owners = ownerLine(repository);
+  if (repository.origin.kind === "child") {
+    return (
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex min-w-0 items-baseline gap-2">
+          <span className="shrink-0 truncate text-foreground">
+            {repositoryLabel(repository)}
+          </span>
+          {repository.branchName === null ? null : (
+            <span className="min-w-0 truncate text-muted-foreground">
+              {repository.branchName}
+            </span>
+          )}
+        </span>
+        {owners === null ? null : (
+          <span className="min-w-0 truncate text-2xs text-muted-foreground">
+            {owners}
+          </span>
+        )}
+      </span>
+    );
+  }
   return (
     <span className="flex min-w-0 flex-1 items-baseline gap-2">
       <span className="shrink-0 truncate text-foreground">
@@ -151,6 +195,7 @@ export function filterMergeRequests(
 }
 
 interface PickerGroup {
+  section: "thread" | "child" | null;
   repository: ThreadRepository | null;
   mergeRequests: ThreadMergeRequest[];
 }
@@ -176,12 +221,17 @@ export function groupPickerEntries(
       ? own
       : own.filter((entry) => matchingMergeRequests.has(entry.key));
     if (!repositoryMatches && shown.length === 0) continue;
-    groups.push({ repository, mergeRequests: shown });
+    groups.push({
+      section: repository.origin.kind === "child" ? "child" : "thread",
+      repository,
+      mergeRequests: shown,
+    });
   }
   const rest = mergeRequests.filter(
     (entry) => !claimed.has(entry.key) && matchingMergeRequests.has(entry.key),
   );
-  if (rest.length > 0) groups.push({ repository: null, mergeRequests: rest });
+  if (rest.length > 0)
+    groups.push({ section: null, repository: null, mergeRequests: rest });
   return groups;
 }
 
@@ -212,11 +262,11 @@ function TriggerLabel({
       />
       {repository === null ? null : (
         <span className="shrink-0 truncate text-foreground">
-          {repositoryLabel(repository)}
+          {repositoryTriggerLabel(repository)}
         </span>
       )}
       {mergeRequest === null ? (
-        repository === null ? null : (
+        repository === null || repository.origin.kind === "child" ? null : (
           <span className="min-w-0 truncate text-muted-foreground">
             {compactRepositoryParent(repository.path)}
           </span>
@@ -257,6 +307,9 @@ export function RepositoryPicker({
   const groups = useMemo(
     () => groupPickerEntries(repositories, mergeRequests, deferredQuery),
     [deferredQuery, mergeRequests, repositories],
+  );
+  const hasChildEntries = repositories.some(
+    (entry) => entry.origin.kind === "child",
   );
   const choosable = repositories.length + mergeRequests.length > 1;
   const count = repositories.length > 1 ? repositories.length : mergeRequests.length;
@@ -338,8 +391,17 @@ export function RepositoryPicker({
                       : "No repositories"}
                   </div>
                 ) : (
-                  groups.map((group) => (
+                  groups.map((group, index) => (
                     <div key={group.repository?.id ?? "merge-requests"}>
+                      {hasChildEntries &&
+                      group.section !== null &&
+                      groups[index - 1]?.section !== group.section ? (
+                        <div className="px-2 pb-1 pt-2 text-2xs text-muted-foreground">
+                          {group.section === "child"
+                            ? "Child threads"
+                            : "This thread"}
+                        </div>
+                      ) : null}
                       {group.repository === null ? (
                         repositories.length === 0 ? null : (
                           <div className="px-2 pb-1 pt-2 text-2xs text-muted-foreground">

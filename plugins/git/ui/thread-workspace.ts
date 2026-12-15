@@ -33,6 +33,10 @@ export function defaultRepositoryPath(
   const selected = mergeRequests.find((entry) => entry.key === mergeRequestKey);
   if (selected !== undefined && known(selected.repositoryPath))
     return selected.repositoryPath;
+  const freshestChild = repositories.find(
+    (repository) => repository.origin.kind === "child",
+  );
+  if (freshestChild !== undefined) return freshestChild.path;
   return (
     mergeRequests.find((entry) => known(entry.repositoryPath))?.repositoryPath ??
     null
@@ -80,17 +84,31 @@ export function useThreadGitWorkspace(
   const environmentNotGit = status.result?.outcome === "not_applicable";
   const listed = useThreadRepositories(
     threadId,
-    environmentNotGit || askThread,
+    enabled && (environmentId !== null || askThread),
+  );
+  const hasChildEntries = listed.repositories.some(
+    (repository) => repository.origin.kind === "child",
   );
   const isRepositoryMode =
-    environmentNotGit || (askThread && listed.environmentIsGitRepo === false);
+    environmentNotGit ||
+    hasChildEntries ||
+    (askThread && listed.environmentIsGitRepo === false);
   const repositories = isRepositoryMode ? listed.repositories : EMPTY_REPOSITORIES;
   const isLoading = listed.isLoading;
   const selection = useThreadDiffSelection(threadId);
   const { mergeRequests } = useThreadMergeRequests(threadId, isRepositoryMode);
-  const pickedPath =
-    selection.repositoryPath ??
-    defaultRepositoryPath(repositories, mergeRequests, selection.mergeRequestKey);
+  const selectedPathKnown =
+    selection.repositoryPath !== null &&
+    repositories.some(
+      (repository) => repository.path === selection.repositoryPath,
+    );
+  const pickedPath = selectedPathKnown
+    ? selection.repositoryPath
+    : defaultRepositoryPath(
+        repositories,
+        mergeRequests,
+        selection.mergeRequestKey,
+      );
   const pick = useCallback(
     (path: string) =>
       selectThreadDiff(threadId, {
