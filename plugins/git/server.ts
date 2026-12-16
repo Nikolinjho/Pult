@@ -83,7 +83,10 @@ export default function gitPlugin(pult: PultPluginApi): void {
   const watchedThreads = new Map<string, number>();
   const threadParents = new Map<string, string | null>();
 
-  function rememberParent(threadId: string, parentThreadId: string | null): void {
+  function rememberParent(
+    threadId: string,
+    parentThreadId: string | null,
+  ): void {
     if (
       !threadParents.has(threadId) &&
       threadParents.size >= THREAD_ENVIRONMENT_CACHE_LIMIT
@@ -98,7 +101,8 @@ export default function gitPlugin(pult: PultPluginApi): void {
     threadId: string,
     fresh: boolean,
   ): Promise<string | null | undefined> {
-    if (!fresh && threadParents.has(threadId)) return threadParents.get(threadId);
+    if (!fresh && threadParents.has(threadId))
+      return threadParents.get(threadId);
     try {
       const thread = await pult.sdk.threads.get({ threadId });
       if (stopEnvironmentEvents === null) return undefined;
@@ -168,7 +172,10 @@ export default function gitPlugin(pult: PultPluginApi): void {
     );
   }
 
-  function threadRepositoriesChanged(threadId: string, turnEnded: boolean): void {
+  function threadRepositoriesChanged(
+    threadId: string,
+    turnEnded: boolean,
+  ): void {
     if (turnEnded) {
       repositories.forget(threadId);
       if (watchedThreads.has(threadId)) {
@@ -264,9 +271,7 @@ export default function gitPlugin(pult: PultPluginApi): void {
           event.changes.includes("status-changed") &&
           (status === "idle" || status === "error");
         if (ended) threadTurnEnded(threadId);
-        refreshAncestors(threadId, event.changes, ended).catch(
-          () => undefined,
-        );
+        refreshAncestors(threadId, event.changes, ended).catch(() => undefined);
         if (ended || event.changes.includes("events-appended")) {
           threadRepositoriesChanged(threadId, ended);
         }
@@ -396,7 +401,9 @@ export default function gitPlugin(pult: PultPluginApi): void {
           environmentId,
           {
             kind: "explicit",
-            ...(mergeBaseBranch === undefined ? {} : { branch: mergeBaseBranch }),
+            ...(mergeBaseBranch === undefined
+              ? {}
+              : { branch: mergeBaseBranch }),
           },
           "bypass",
         ),
@@ -537,7 +544,8 @@ export default function gitPlugin(pult: PultPluginApi): void {
           method === "patches"
             ? parseGitPatchKey(read.key)?.environmentId
             : read.key;
-        if (environmentId !== undefined) watchEnvironment(environmentId, signal);
+        if (environmentId !== undefined)
+          watchEnvironment(environmentId, signal);
         return;
       }
       const input = read.input;

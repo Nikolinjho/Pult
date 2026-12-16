@@ -127,7 +127,10 @@ export function OnlyThisThread() {
     <div className="p-6">
       <Stage
         initial={ORBIT}
-        repositories={[ORBIT, repository("/work/atlas", { projectName: "Atlas" })]}
+        repositories={[
+          ORBIT,
+          repository("/work/atlas", { projectName: "Atlas" }),
+        ]}
       />
     </div>
   );

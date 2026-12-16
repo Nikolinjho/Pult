@@ -159,9 +159,13 @@ export async function listDescendants(
   const visited = new Set<string>([threadId]);
   const found: DescendantThread[] = [];
   const queue = [threadId];
-  for (let index = 0; index < queue.length && found.length < limit; index += 1) {
+  for (
+    let index = 0;
+    index < queue.length && found.length < limit;
+    index += 1
+  ) {
     const parentThreadId = queue[index]!;
-    for (let offset = 0; found.length < limit; ) {
+    for (let offset = 0; found.length < limit;) {
       const page = await pult.sdk.threads.list({
         parentThreadId,
         includeHidden: true,
@@ -264,7 +268,9 @@ export function mergeChildEntries(
   }
   const childEntries = sortThreadRepositories([...merged.values()]);
   const lead =
-    childEntries.length > 0 && ownEnvironment !== null && ownEnvironment.gitEntry !== null
+    childEntries.length > 0 &&
+    ownEnvironment !== null &&
+    ownEnvironment.gitEntry !== null
       ? [ownEnvironment.gitEntry]
       : [];
   return [...lead, ...sortThreadRepositories(remaining), ...childEntries];
@@ -368,7 +374,10 @@ export function createThreadRepositories(
       start < candidates.length;
       start += GIT_REPOSITORY_ROOTS_MAX_PATHS
     ) {
-      const batch = candidates.slice(start, start + GIT_REPOSITORY_ROOTS_MAX_PATHS);
+      const batch = candidates.slice(
+        start,
+        start + GIT_REPOSITORY_ROOTS_MAX_PATHS,
+      );
       const result = await host.call(
         "repositoryRoots",
         { paths: batch.map((candidate) => candidate.path) },
@@ -400,7 +409,12 @@ export function createThreadRepositories(
   async function loadOwn(threadId: string): Promise<OwnThreadListing> {
     const located = await threadEnvironment(threadId);
     if (located === null) {
-      return { environment: null, updatedAt: null, environmentIsGitRepo: false, repositories: [] };
+      return {
+        environment: null,
+        updatedAt: null,
+        environmentIsGitRepo: false,
+        repositories: [],
+      };
     }
     return loadOwnIn(threadId, located.environment, located.updatedAt);
   }
@@ -438,8 +452,7 @@ export function createThreadRepositories(
         return {
           id: threadRepositoryId({ threadId, path: repository.path }),
           path: repository.path,
-          name:
-            getHostPathBasename(repository.path) ?? repository.path,
+          name: getHostPathBasename(repository.path) ?? repository.path,
           projectId: project?.id ?? null,
           projectName: project?.name ?? null,
           hostId: environment.hostId,
@@ -498,7 +511,9 @@ export function createThreadRepositories(
       return await pult.sdk.environments.get({ environmentId });
     } catch (error) {
       if (isNotFound(error)) {
-        pult.log.debug(`Skipped deleted descendant environment ${environmentId}`);
+        pult.log.debug(
+          `Skipped deleted descendant environment ${environmentId}`,
+        );
       } else {
         pult.log.warn(
           `Skipped descendant environment ${environmentId}: ${String(error)}`,
@@ -517,7 +532,10 @@ export function createThreadRepositories(
     );
     return listed.repositories.map((entry) => ({
       ...entry,
-      origin: { kind: "child", threads: [{ id: owner.id, title: owner.title }] },
+      origin: {
+        kind: "child",
+        threads: [{ id: owner.id, title: owner.title }],
+      },
     }));
   }
 
@@ -527,7 +545,11 @@ export function createThreadRepositories(
   ): Promise<ThreadRepository[]> {
     let descendants: DescendantThread[];
     try {
-      descendants = await listDescendants(pult, threadId, MAX_DESCENDANT_THREADS);
+      descendants = await listDescendants(
+        pult,
+        threadId,
+        MAX_DESCENDANT_THREADS,
+      );
     } catch (error) {
       pult.log.warn(
         `Listed thread ${threadId} without descendants: ${String(error)}`,
@@ -537,7 +559,8 @@ export function createThreadRepositories(
     const byEnvironment = new Map<string, DescendantThread[]>();
     for (const descendant of descendants) {
       const { environmentId } = descendant;
-      if (environmentId === null || environmentId === ownEnvironmentId) continue;
+      if (environmentId === null || environmentId === ownEnvironmentId)
+        continue;
       const known = byEnvironment.get(environmentId);
       if (known === undefined) byEnvironment.set(environmentId, [descendant]);
       else known.push(descendant);
@@ -549,7 +572,10 @@ export function createThreadRepositories(
         const environment = await environmentOrNull(environmentId);
         if (environment === null) return [];
         const [first, ...rest] = threads.map(
-          (thread): ThreadRepositoryOwner => ({ id: thread.id, title: thread.title }),
+          (thread): ThreadRepositoryOwner => ({
+            id: thread.id,
+            title: thread.title,
+          }),
         );
         const { path } = environment;
         if (environment.isGitRepo && path !== null && first !== undefined) {

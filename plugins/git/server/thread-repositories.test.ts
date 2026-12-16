@@ -1,4 +1,7 @@
-import { experimental_PultHttpError, type PultPluginApi } from "@pult/plugin-sdk";
+import {
+  experimental_PultHttpError,
+  type PultPluginApi,
+} from "@pult/plugin-sdk";
 import {
   createFakePluginHost,
   type ExperimentalFakeHostRpcCall,
@@ -42,16 +45,22 @@ describe("threadRepositoryId", () => {
     (path) => {
       const id = threadRepositoryId({ threadId: "thr_one", path });
       expect(id).toMatch(/^thread-repo:thr_one:[A-Za-z0-9_-]+$/u);
-      expect(parseThreadRepositoryId(id)).toEqual({ threadId: "thr_one", path });
+      expect(parseThreadRepositoryId(id)).toEqual({
+        threadId: "thr_one",
+        path,
+      });
     },
   );
 
-  it.each(["env_one", "thread-repo:", "thread-repo:thr_one:", "thread-repo::L3c", "thread-repo:thr_one:%%%"])(
-    "не принимает %s за репозиторий треда",
-    (id) => {
-      expect(parseThreadRepositoryId(id)).toBeNull();
-    },
-  );
+  it.each([
+    "env_one",
+    "thread-repo:",
+    "thread-repo:thr_one:",
+    "thread-repo::L3c",
+    "thread-repo:thr_one:%%%",
+  ])("не принимает %s за репозиторий треда", (id) => {
+    expect(parseThreadRepositoryId(id)).toBeNull();
+  });
 });
 
 describe("mergeRepositoryCandidates", () => {
@@ -76,10 +85,19 @@ describe("groupRepositoryRoots", () => {
     expect(
       groupRepositoryRoots(
         [
-          { candidate: { path: "/work/ledger/src", lastTouchedAt: 5 }, root: root("/work/ledger") },
-          { candidate: { path: "/work/ledger", lastTouchedAt: 9 }, root: root("/work/ledger") },
+          {
+            candidate: { path: "/work/ledger/src", lastTouchedAt: 5 },
+            root: root("/work/ledger"),
+          },
+          {
+            candidate: { path: "/work/ledger", lastTouchedAt: 9 },
+            root: root("/work/ledger"),
+          },
           { candidate: { path: "/work/notes", lastTouchedAt: 20 }, root: null },
-          { candidate: { path: "/home/me/env", lastTouchedAt: 30 }, root: root("/home/me/env") },
+          {
+            candidate: { path: "/home/me/env", lastTouchedAt: 30 },
+            root: root("/home/me/env"),
+          },
           {
             candidate: { path: "/work/ledger-feature", lastTouchedAt: 7 },
             root: root("/work/ledger-feature", {
@@ -92,7 +110,12 @@ describe("groupRepositoryRoots", () => {
         "/home/me/env",
       ),
     ).toEqual([
-      { path: "/work/ledger", isWorktree: false, worktreePaths: ["/work/ledger"], lastTouchedAt: 9 },
+      {
+        path: "/work/ledger",
+        isWorktree: false,
+        worktreePaths: ["/work/ledger"],
+        lastTouchedAt: 9,
+      },
       {
         path: "/work/ledger-feature",
         isWorktree: true,
@@ -152,7 +175,10 @@ const ROOTS: Record<string, GitRepositoryRoot | null> = {
   "/work/atlas/src": root("/work/atlas"),
 };
 
-function environment(id: string, overrides: Partial<Record<keyof Environment, unknown>>): Environment {
+function environment(
+  id: string,
+  overrides: Partial<Record<keyof Environment, unknown>>,
+): Environment {
   return { ...PERSONAL, id, ...overrides } as Environment;
 }
 
@@ -230,7 +256,10 @@ function setup(scenario: Scenario = {}) {
   const parentEnvironment = scenario.parentEnvironment ?? PERSONAL;
   const descendants = scenario.descendants ?? [];
   const environments = new Map<string, Environment>(
-    [parentEnvironment, ...(scenario.environments ?? [])].map((entry) => [entry.id, entry]),
+    [parentEnvironment, ...(scenario.environments ?? [])].map((entry) => [
+      entry.id,
+      entry,
+    ]),
   );
   const listCalls: ListCall[] = [];
   const environmentReads: string[] = [];
@@ -270,7 +299,8 @@ function setup(scenario: Scenario = {}) {
             .filter(
               (entry) =>
                 entry.parentThreadId === args.parentThreadId &&
-                (args.includeHidden === true || entry.visibility === "visible") &&
+                (args.includeHidden === true ||
+                  entry.visibility === "visible") &&
                 (args.archived === undefined ||
                   (entry.archivedAt !== null) === args.archived),
             )
@@ -289,17 +319,20 @@ function setup(scenario: Scenario = {}) {
         }) => {
           if (threadId !== "thr_one") await descendantRead();
           return {
-          paths:
-            threadId === "thr_one" && scenario.parentWithoutRepositories === true
-              ? []
-              : threadId === "thr_one"
-              ? [
-                  { path: "/home/me/notes", lastTouchedAt: 50 },
-                  { path: "/work/ledger/src", lastTouchedAt: 40 },
-                  ...(scenario.parentTouched ?? []),
-                  ...(activity === "changed" ? [] : [{ path: "/work/site", lastTouchedAt: 60 }]),
-                ]
-              : (scenario.touched?.[threadId] ?? []),
+            paths:
+              threadId === "thr_one" &&
+              scenario.parentWithoutRepositories === true
+                ? []
+                : threadId === "thr_one"
+                  ? [
+                      { path: "/home/me/notes", lastTouchedAt: 50 },
+                      { path: "/work/ledger/src", lastTouchedAt: 40 },
+                      ...(scenario.parentTouched ?? []),
+                      ...(activity === "changed"
+                        ? []
+                        : [{ path: "/work/site", lastTouchedAt: 60 }]),
+                    ]
+                  : (scenario.touched?.[threadId] ?? []),
           };
         },
       },
@@ -310,7 +343,11 @@ function setup(scenario: Scenario = {}) {
           return { id: projectId, name };
         },
         git: {
-          resolveRepository: async ({ worktreePaths }: { worktreePaths: string[] }) => ({
+          resolveRepository: async ({
+            worktreePaths,
+          }: {
+            worktreePaths: string[];
+          }) => ({
             project:
               worktreePaths[0] === "/work/site"
                 ? { id: "project-site", name: "Site" }
@@ -334,11 +371,16 @@ function setup(scenario: Scenario = {}) {
     experimental_callHostRpc: (call: ExperimentalFakeHostRpcCall) => {
       if (call.method === "repositoryRoots") {
         const input = call.input as { paths: string[] };
-        if (input.paths.some((path) => scenario.failingRootPaths?.includes(path))) {
+        if (
+          input.paths.some((path) => scenario.failingRootPaths?.includes(path))
+        ) {
           throw new Error("Host RPC timed out");
         }
         return {
-          roots: input.paths.map((path) => ({ path, root: ROOTS[path] ?? null })),
+          roots: input.paths.map((path) => ({
+            path,
+            root: ROOTS[path] ?? null,
+          })),
         };
       }
       if (call.method === "status") {
@@ -347,13 +389,21 @@ function setup(scenario: Scenario = {}) {
       if (call.method === "diff") {
         return {
           outcome: "available",
-          value: { files: "M\tsrc/a.ts\n", shortstat: "1 file changed", diff: "+x\n", truncated: false, mergeBaseRef: "abc123" },
+          value: {
+            files: "M\tsrc/a.ts\n",
+            shortstat: "1 file changed",
+            diff: "+x\n",
+            truncated: false,
+            mergeBaseRef: "abc123",
+          },
         };
       }
       if (call.method === "repositoryHeads") {
         expect(call.input).toEqual({ paths: ["/work/ledger"] });
         return {
-          heads: [{ path: "/work/ledger", branch: "feat/import", remoteUrls: [] }],
+          heads: [
+            { path: "/work/ledger", branch: "feat/import", remoteUrls: [] },
+          ],
         };
       }
       throw new Error(`unexpected host call ${call.method}`);
@@ -379,9 +429,11 @@ async function listRepositories(scenario: Scenario): Promise<Listing> {
 describe("threadRepositories", () => {
   it("подбирает ветки для MR только в репозиториях с правками", async () => {
     const { fake } = setup();
-    expect(await fake.harness.callRpc("threadRepositoryHeads", {
-      threadId: "thr_one",
-    })).toMatchObject({
+    expect(
+      await fake.harness.callRpc("threadRepositoryHeads", {
+        threadId: "thr_one",
+      }),
+    ).toMatchObject({
       repositories: [{ path: "/work/ledger", branch: "feat/import" }],
     });
   });
@@ -424,11 +476,13 @@ describe("threadRepositories", () => {
 
   it("читает статус репозитория треда на машине окружения", async () => {
     const { fake } = setup();
-    const id = threadRepositoryId({ threadId: "thr_one", path: "/work/ledger" });
-    const rows = (await fake.harness.callRpc("status", { keys: [id] })) as Record<
-      string,
-      { outcome: string }
-    >;
+    const id = threadRepositoryId({
+      threadId: "thr_one",
+      path: "/work/ledger",
+    });
+    const rows = (await fake.harness.callRpc("status", {
+      keys: [id],
+    })) as Record<string, { outcome: string }>;
     expect(rows[id]?.outcome).toBe("available");
     expect(
       fake.harness.experimental_hostRpcCalls.filter(
@@ -440,22 +494,26 @@ describe("threadRepositories", () => {
   it("отказывает в чтении пути, который тред не трогал", async () => {
     const { fake } = setup();
     const forged = threadRepositoryId({ threadId: "thr_one", path: "/etc" });
-    const rows = (await fake.harness.callRpc("status", { keys: [forged] })) as Record<
-      string,
-      { outcome: string; message?: string }
-    >;
+    const rows = (await fake.harness.callRpc("status", {
+      keys: [forged],
+    })) as Record<string, { outcome: string; message?: string }>;
     expect(rows[forged]).toEqual({
       outcome: "failed",
       message: "Repository is not part of thread thr_one: /etc",
     });
     expect(
-      fake.harness.experimental_hostRpcCalls.some((call) => call.method === "status"),
+      fake.harness.experimental_hostRpcCalls.some(
+        (call) => call.method === "status",
+      ),
     ).toBe(false);
   });
 
   it("помнит выбранную базу сравнения репозитория и сбрасывает её к ветке по умолчанию", async () => {
     const { fake, kv } = setup();
-    const id = threadRepositoryId({ threadId: "thr_one", path: "/work/ledger" });
+    const id = threadRepositoryId({
+      threadId: "thr_one",
+      path: "/work/ledger",
+    });
     await fake.harness.callRpc("setMergeBase", {
       environmentId: id,
       mergeBaseBranch: "release",
@@ -465,8 +523,12 @@ describe("threadRepositories", () => {
     expect(await kv.get(keys[0]!)).toBe("release");
     await fake.harness.callRpc("status", { keys: [id] });
     expect(
-      fake.harness.experimental_hostRpcCalls.filter((call) => call.method === "status").at(-1),
-    ).toMatchObject({ input: { path: "/work/ledger", mergeBaseBranch: "release" } });
+      fake.harness.experimental_hostRpcCalls
+        .filter((call) => call.method === "status")
+        .at(-1),
+    ).toMatchObject({
+      input: { path: "/work/ledger", mergeBaseBranch: "release" },
+    });
     await fake.harness.callRpc("setMergeBase", {
       environmentId: id,
       mergeBaseBranch: null,
@@ -478,7 +540,12 @@ describe("threadRepositories", () => {
     const { fake } = setup();
     const repos = await fake.harness.runCli(["repos", "thr_one"]);
     expect(repos.stdout?.split("\n")[0]).toBe(
-      ["ledger", "/work/ledger", "checkout", threadRepositoryId({ threadId: "thr_one", path: "/work/ledger" })].join("\t"),
+      [
+        "ledger",
+        "/work/ledger",
+        "checkout",
+        threadRepositoryId({ threadId: "thr_one", path: "/work/ledger" }),
+      ].join("\t"),
     );
     const status = await fake.harness.runCli([
       "status",
@@ -489,7 +556,9 @@ describe("threadRepositories", () => {
     ]);
     expect(status.exitCode).toBe(0);
     expect(
-      fake.harness.experimental_hostRpcCalls.filter((call) => call.method === "status").at(-1),
+      fake.harness.experimental_hostRpcCalls
+        .filter((call) => call.method === "status")
+        .at(-1),
     ).toMatchObject({ input: { path: "/work/site" } });
     const missing = await fake.harness.runCli([
       "status",
@@ -499,8 +568,15 @@ describe("threadRepositories", () => {
       "/elsewhere",
     ]);
     expect(missing.exitCode).not.toBe(0);
-    expect(missing.stderr).toContain("does not work in a repository at /elsewhere");
-    const both = await fake.harness.runCli(["status", "env-1", "--thread", "thr_one"]);
+    expect(missing.stderr).toContain(
+      "does not work in a repository at /elsewhere",
+    );
+    const both = await fake.harness.runCli([
+      "status",
+      "env-1",
+      "--thread",
+      "thr_one",
+    ]);
     expect(both.stderr).toContain("not both");
   });
 });
@@ -512,17 +588,24 @@ describe("threadRepositories: потомки", () => {
       descendants: [child({ id: "thr_child", title: "Implement checkout" })],
     });
     const repos = await fake.harness.runCli(["repos", "thr_one"]);
-    const line = repos.stdout?.split("\n").find((row) => row.includes("env-orbit"));
+    const line = repos.stdout
+      ?.split("\n")
+      .find((row) => row.includes("env-orbit"));
     expect(line).toContain("Orbit");
     expect(line).toContain("feature/checkout-retry");
     expect(line).toContain("child");
     expect(line).toContain("Implement checkout");
     const json = await fake.harness.runCli(["repos", "thr_one", "--json"]);
-    const parsed = JSON.parse(json.stdout ?? "") as { repositories: ThreadRepository[] };
+    const parsed = JSON.parse(json.stdout ?? "") as {
+      repositories: ThreadRepository[];
+    };
     expect(parsed.repositories.at(-1)).toMatchObject({
       id: "env-orbit",
       branchName: "feature/checkout-retry",
-      origin: { kind: "child", threads: [{ id: "thr_child", title: "Implement checkout" }] },
+      origin: {
+        kind: "child",
+        threads: [{ id: "thr_child", title: "Implement checkout" }],
+      },
     });
   });
 
@@ -538,7 +621,11 @@ describe("threadRepositories: потомки", () => {
       environments: [ORBIT, nested],
       descendants: [
         child({ id: "thr_child", updatedAt: 100 }),
-        child({ id: "thr_nested", environmentId: "env-orbit-nested", updatedAt: 300 }),
+        child({
+          id: "thr_nested",
+          environmentId: "env-orbit-nested",
+          updatedAt: 300,
+        }),
       ],
     });
     const result = await fake.harness.runCli([
@@ -550,7 +637,9 @@ describe("threadRepositories: потомки", () => {
     ]);
     expect(result.exitCode).toBe(0);
     expect(
-      fake.harness.experimental_hostRpcCalls.filter((call) => call.method === "status").at(-1),
+      fake.harness.experimental_hostRpcCalls
+        .filter((call) => call.method === "status")
+        .at(-1),
     ).toMatchObject({ input: { path: "/work/orbit-wt/nested" } });
   });
 
@@ -572,7 +661,9 @@ describe("threadRepositories: потомки", () => {
     ]);
     expect(diff.exitCode).toBe(0);
     expect(
-      fake.harness.experimental_hostRpcCalls.filter((call) => call.method === "diff").at(-1),
+      fake.harness.experimental_hostRpcCalls
+        .filter((call) => call.method === "diff")
+        .at(-1),
     ).toMatchObject({ hostId: "host-1", input: { path: "/work/orbit-wt" } });
   });
 
@@ -589,7 +680,11 @@ describe("threadRepositories: потомки", () => {
       environments: [ORBIT, remote],
       descendants: [
         child({ id: "thr_child", title: "Implement checkout" }),
-        child({ id: "thr_remote", title: "Remote work", environmentId: "env-orbit-remote" }),
+        child({
+          id: "thr_remote",
+          title: "Remote work",
+          environmentId: "env-orbit-remote",
+        }),
       ],
     });
     const result = await fake.harness.runCli([
@@ -600,7 +695,9 @@ describe("threadRepositories: потомки", () => {
       "/work/orbit-wt",
     ]);
     expect(result.exitCode).not.toBe(0);
-    expect(result.stderr).toContain("Run pult git repos thr_one to see the ids.");
+    expect(result.stderr).toContain(
+      "Run pult git repos thr_one to see the ids.",
+    );
     const envelope = await fake.harness.runCli([
       "status",
       "--thread",
@@ -619,7 +716,9 @@ describe("threadRepositories: потомки", () => {
     expect(result.stderr).toContain("matches 2 repositories on several hosts");
     expect(result.stderr).toContain("env-orbit (host host-1)");
     expect(result.stderr).toContain("env-orbit-remote (host host-2)");
-    expect(result.stderr).toContain("repository ids in place of an environment id");
+    expect(result.stderr).toContain(
+      "repository ids in place of an environment id",
+    );
     const byId = await fake.harness.runCli(["status", "env-orbit-remote"]);
     expect(byId.exitCode).toBe(0);
   });
@@ -646,7 +745,10 @@ describe("threadRepositories: потомки", () => {
       isWorktree: true,
       lastTouchedAt: 100,
       branchName: "feature/checkout-retry",
-      origin: { kind: "child", threads: [{ id: "thr_child", title: "Implement checkout" }] },
+      origin: {
+        kind: "child",
+        threads: [{ id: "thr_child", title: "Implement checkout" }],
+      },
     });
   });
 
@@ -664,7 +766,9 @@ describe("threadRepositories: потомки", () => {
         }),
       ],
     });
-    const children = listing.repositories.filter((entry) => entry.origin.kind === "child");
+    const children = listing.repositories.filter(
+      (entry) => entry.origin.kind === "child",
+    );
     expect(children).toHaveLength(1);
     expect(children[0]).toMatchObject({
       id: "env-orbit",
@@ -744,10 +848,19 @@ describe("threadRepositories: потомки", () => {
   });
 
   it("берёт репозитории по пути у ребёнка в не-git окружении и читает их статус", async () => {
-    const home = environment("env-home", { projectId: "project-atlas", path: "/home/other" });
+    const home = environment("env-home", {
+      projectId: "project-atlas",
+      path: "/home/other",
+    });
     const scenario: Scenario = {
       environments: [home],
-      descendants: [child({ id: "thr_child", title: "Fix login", environmentId: "env-home" })],
+      descendants: [
+        child({
+          id: "thr_child",
+          title: "Fix login",
+          environmentId: "env-home",
+        }),
+      ],
       touched: {
         thr_child: [
           { path: "/work/atlas/src", lastTouchedAt: 80 },
@@ -756,7 +869,10 @@ describe("threadRepositories: потомки", () => {
       },
     };
     const listing = await listRepositories(scenario);
-    const atlasId = threadRepositoryId({ threadId: "thr_child", path: "/work/atlas" });
+    const atlasId = threadRepositoryId({
+      threadId: "thr_child",
+      path: "/work/atlas",
+    });
     expect(listing.repositories.map((entry) => entry.id)).toEqual([
       threadRepositoryId({ threadId: "thr_one", path: "/work/ledger" }),
       threadRepositoryId({ threadId: "thr_one", path: "/work/site" }),
@@ -767,16 +883,20 @@ describe("threadRepositories: потомки", () => {
       environmentId: "env-home",
       lastTouchedAt: 80,
       branchName: null,
-      origin: { kind: "child", threads: [{ id: "thr_child", title: "Fix login" }] },
+      origin: {
+        kind: "child",
+        threads: [{ id: "thr_child", title: "Fix login" }],
+      },
     });
     const { fake } = setup(scenario);
-    const rows = (await fake.harness.callRpc("status", { keys: [atlasId] })) as Record<
-      string,
-      { outcome: string }
-    >;
+    const rows = (await fake.harness.callRpc("status", {
+      keys: [atlasId],
+    })) as Record<string, { outcome: string }>;
     expect(rows[atlasId]?.outcome).toBe("available");
     expect(
-      fake.harness.experimental_hostRpcCalls.filter((call) => call.method === "status"),
+      fake.harness.experimental_hostRpcCalls.filter(
+        (call) => call.method === "status",
+      ),
     ).toMatchObject([{ hostId: "host-1", input: { path: "/work/atlas" } }]);
   });
 
@@ -793,10 +913,26 @@ describe("threadRepositories: потомки", () => {
         child({ id: "thr_child", title: "Implement checkout" }),
         child({ id: "thr_gone", environmentId: "env-deleted" }),
         child({ id: "thr_none", environmentId: null }),
-        child({ id: "thr_fork", environmentId: "env-atlas", originKind: "fork" }),
-        child({ id: "thr_fork_child", parentThreadId: "thr_fork", environmentId: "env-atlas" }),
-        child({ id: "thr_child", parentThreadId: "thr_child", title: "Implement checkout" }),
-        child({ id: "thr_one", parentThreadId: "thr_child", environmentId: "env-orbit" }),
+        child({
+          id: "thr_fork",
+          environmentId: "env-atlas",
+          originKind: "fork",
+        }),
+        child({
+          id: "thr_fork_child",
+          parentThreadId: "thr_fork",
+          environmentId: "env-atlas",
+        }),
+        child({
+          id: "thr_child",
+          parentThreadId: "thr_child",
+          title: "Implement checkout",
+        }),
+        child({
+          id: "thr_one",
+          parentThreadId: "thr_child",
+          environmentId: "env-orbit",
+        }),
         child({
           id: "thr_done",
           title: "Fix timeout",
@@ -806,11 +942,16 @@ describe("threadRepositories: потомки", () => {
         }),
       ],
     });
-    const children = listing.repositories.filter((entry) => entry.origin.kind === "child");
+    const children = listing.repositories.filter(
+      (entry) => entry.origin.kind === "child",
+    );
     expect(children.map((entry) => [entry.id, entry.origin])).toEqual([
       [
         "env-orbit",
-        { kind: "child", threads: [{ id: "thr_child", title: "Implement checkout" }] },
+        {
+          kind: "child",
+          threads: [{ id: "thr_child", title: "Implement checkout" }],
+        },
       ],
       [
         "env-atlas",
@@ -820,17 +961,20 @@ describe("threadRepositories: потомки", () => {
   });
 
   it("обходит не больше MAX_DESCENDANT_THREADS потомков", async () => {
-    const descendants = Array.from({ length: MAX_DESCENDANT_THREADS + 50 }, (_, index) =>
-      child({ id: `thr_child_${index}` }),
+    const descendants = Array.from(
+      { length: MAX_DESCENDANT_THREADS + 50 },
+      (_, index) => child({ id: `thr_child_${index}` }),
     );
     const { fake, listCalls } = setup({ environments: [ORBIT], descendants });
     const listing = (await fake.harness.callRpc("threadRepositories", {
       threadId: "thr_one",
     })) as Listing;
-    const entry = listing.repositories.find((repository) => repository.id === "env-orbit");
-    expect(entry?.origin.kind === "child" ? entry.origin.threads : []).toHaveLength(
-      MAX_DESCENDANT_THREADS,
+    const entry = listing.repositories.find(
+      (repository) => repository.id === "env-orbit",
     );
+    expect(
+      entry?.origin.kind === "child" ? entry.origin.threads : [],
+    ).toHaveLength(MAX_DESCENDANT_THREADS);
     expect(listCalls.every((call) => call.includeHidden === true)).toBe(true);
     expect(listCalls.length).toBeLessThanOrEqual(MAX_DESCENDANT_THREADS + 2);
   });
@@ -873,7 +1017,10 @@ describe("threadRepositories: нагрузка и сбои потомков", ()
   });
 
   it("пропускает сбойного потомка и отдаёт остальных, не перечитывая окружение ребёнка", async () => {
-    const home = environment("env-home", { projectId: "project-atlas", path: "/home/other" });
+    const home = environment("env-home", {
+      projectId: "project-atlas",
+      path: "/home/other",
+    });
     const broken = environment("env-broken", { path: "/home/broken" });
     const { fake, environmentReads } = setup({
       environments: [ORBIT, home, broken],
@@ -919,7 +1066,12 @@ describe("threadRepositories: нагрузка и сбои потомков", ()
       environments: [ORBIT],
       descendants: [child({ id: "thr_child", title: "Implement checkout" })],
     });
-    const result = await fake.harness.runCli(["status", "--thread", "thr_one", "--json"]);
+    const result = await fake.harness.runCli([
+      "status",
+      "--thread",
+      "thr_one",
+      "--json",
+    ]);
     expect(JSON.parse(result.stdout ?? "")).toMatchObject({
       ok: false,
       error: { code: "repository_not_found" },
@@ -965,7 +1117,9 @@ describe("threadRepositories: git-окружение без потомков", (
   it("сохраняет собственные репозитории треда в CLI repos", async () => {
     const { fake } = setup({ parentEnvironment });
     const json = await fake.harness.runCli(["repos", "thr_one", "--json"]);
-    const parsed = JSON.parse(json.stdout ?? "") as { repositories: ThreadRepository[] };
+    const parsed = JSON.parse(json.stdout ?? "") as {
+      repositories: ThreadRepository[];
+    };
     expect(parsed.repositories.map((entry) => entry.id)).toEqual([
       threadRepositoryId({ threadId: "thr_one", path: "/work/ledger" }),
       threadRepositoryId({ threadId: "thr_one", path: "/work/site" }),

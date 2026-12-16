@@ -27,7 +27,10 @@ import {
   selectThreadRepository,
   useThreadGitWorkspace,
 } from "../thread-workspace.js";
-import { compactRepositoryParent, filterRepositories } from "./RepositoryPicker.js";
+import {
+  compactRepositoryParent,
+  filterRepositories,
+} from "./RepositoryPicker.js";
 import { DiffTab, useDiffTabVisible } from "./DiffTab.js";
 
 vi.mock("@tanstack/react-virtual", () => ({
@@ -84,7 +87,10 @@ function rpc(
         keys.map((key) => [
           key,
           repositoryIds.has(key)
-            ? { outcome: "available" as const, workspace: makeWorkspaceStatus() }
+            ? {
+                outcome: "available" as const,
+                workspace: makeWorkspaceStatus(),
+              }
             : NOT_GIT,
         ]),
       ),
@@ -111,7 +117,9 @@ function rpc(
   };
 }
 
-function renderOptions(handlers: Partial<PluginRpcTestHandlers<typeof gitRpcContract>>) {
+function renderOptions(
+  handlers: Partial<PluginRpcTestHandlers<typeof gitRpcContract>>,
+) {
   return {
     rpc: handlers as PluginRpcTestHandlers<typeof gitRpcContract>,
     experimental_rpcContract: gitRpcContract,
@@ -165,7 +173,10 @@ function gitParentRpc(
   };
 }
 
-function WorkspaceKindProbe({ threadId, environment }: ExperimentalThreadTabProps) {
+function WorkspaceKindProbe({
+  threadId,
+  environment,
+}: ExperimentalThreadTabProps) {
   const workspace = useThreadGitWorkspace(threadId, environment);
   return (
     <>
@@ -232,7 +243,9 @@ describe("selectThreadRepository", () => {
     expect(selectThreadRepository(repositories, "/work/site")?.path).toBe(
       "/work/site",
     );
-    expect(selectThreadRepository(repositories, null)?.path).toBe("/work/ledger");
+    expect(selectThreadRepository(repositories, null)?.path).toBe(
+      "/work/ledger",
+    );
     expect(selectThreadRepository(repositories, "/work/gone")?.path).toBe(
       "/work/ledger",
     );
@@ -246,12 +259,12 @@ describe("filterRepositories", () => {
       repository("thr-1", "/work/ledger", { projectName: "Accounts" }),
       repository("thr-1", "/work/site"),
     ];
-    expect(filterRepositories(entries, "acc").map((entry) => entry.path)).toEqual([
-      "/work/ledger",
-    ]);
-    expect(filterRepositories(entries, "SITE").map((entry) => entry.path)).toEqual([
-      "/work/site",
-    ]);
+    expect(
+      filterRepositories(entries, "acc").map((entry) => entry.path),
+    ).toEqual(["/work/ledger"]);
+    expect(
+      filterRepositories(entries, "SITE").map((entry) => entry.path),
+    ).toEqual(["/work/site"]);
     expect(filterRepositories(entries, " ")).toHaveLength(2);
   });
 });
@@ -397,7 +410,10 @@ describe("окружения детей в пикере Diff", () => {
     const staleThreadId = "thr-parent-stale";
     const rendered = renderSlot(
       {
-        component: ({ threadId: id, environment }: ExperimentalThreadTabProps) => {
+        component: ({
+          threadId: id,
+          environment,
+        }: ExperimentalThreadTabProps) => {
           const workspace = useThreadGitWorkspace(id, environment);
           return <output>{workspace.workspaceId ?? "none"}</output>;
         },
@@ -473,14 +489,17 @@ describe("окружения детей в пикере Diff", () => {
     fireEvent.click(
       await screen.findByRole("combobox", { name: "Repository" }),
     );
-    fireEvent.change(await screen.findByPlaceholderText("Search repositories"), {
-      target: { value: "checkout" },
-    });
+    fireEvent.change(
+      await screen.findByPlaceholderText("Search repositories"),
+      {
+        target: { value: "checkout" },
+      },
+    );
     await waitFor(() => expect(screen.queryByTitle("/work/atlas")).toBeNull());
     expect(screen.getAllByTitle("/work/orbit").length).toBeGreaterThan(0);
-    expect(filterRepositories(entries, "implement").map((e) => e.path)).toEqual([
-      "/work/orbit",
-    ]);
+    expect(filterRepositories(entries, "implement").map((e) => e.path)).toEqual(
+      ["/work/orbit"],
+    );
   });
 
   it("не предлагает коммит окружения ребёнка: действие работает только с окружением самого треда", async () => {

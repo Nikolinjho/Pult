@@ -29,7 +29,8 @@ export function defaultRepositoryPath(
   mergeRequestKey: string | null,
 ): string | null {
   const known = (path: string | null) =>
-    path !== null && repositories.some((repository) => repository.path === path);
+    path !== null &&
+    repositories.some((repository) => repository.path === path);
   const selected = mergeRequests.find((entry) => entry.key === mergeRequestKey);
   if (selected !== undefined && known(selected.repositoryPath))
     return selected.repositoryPath;
@@ -38,8 +39,8 @@ export function defaultRepositoryPath(
   );
   if (freshestChild !== undefined) return freshestChild.path;
   return (
-    mergeRequests.find((entry) => known(entry.repositoryPath))?.repositoryPath ??
-    null
+    mergeRequests.find((entry) => known(entry.repositoryPath))
+      ?.repositoryPath ?? null
   );
 }
 
@@ -93,7 +94,9 @@ export function useThreadGitWorkspace(
     environmentNotGit ||
     hasChildEntries ||
     (askThread && listed.environmentIsGitRepo === false);
-  const repositories = isRepositoryMode ? listed.repositories : EMPTY_REPOSITORIES;
+  const repositories = isRepositoryMode
+    ? listed.repositories
+    : EMPTY_REPOSITORIES;
   const isLoading = listed.isLoading;
   const selection = useThreadDiffSelection(threadId);
   const { mergeRequests } = useThreadMergeRequests(threadId, isRepositoryMode);

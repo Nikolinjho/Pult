@@ -12,7 +12,11 @@ import {
 } from "@pult/shared-ui/coarse-pointer-sizing";
 import { Icon } from "@pult/shared-ui/icon";
 import { cn } from "@pult/shared-ui/lib/utils";
-import { Popover, PopoverContent, PopoverTrigger } from "@pult/shared-ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@pult/shared-ui/popover";
 import type { InternalDoNotUseThreadMergeRequest as ThreadMergeRequest } from "@pult/plugin-sdk";
 import type { ThreadRepository } from "../../contract.js";
 import { mergeRequestsOfRepository } from "../merge-requests.js";
@@ -316,7 +320,8 @@ export function RepositoryPicker({
     (entry) => entry.origin.kind === "child",
   );
   const choosable = repositories.length + mergeRequests.length > 1;
-  const count = repositories.length > 1 ? repositories.length : mergeRequests.length;
+  const count =
+    repositories.length > 1 ? repositories.length : mergeRequests.length;
   const label =
     repositories.length === 0
       ? "Merge request"
@@ -416,7 +421,9 @@ export function RepositoryPicker({
                         <BranchPickerRow
                           value={group.repository.path}
                           icon={
-                            group.repository.isWorktree ? "GitBranch" : "FolderOpen"
+                            group.repository.isWorktree
+                              ? "GitBranch"
+                              : "FolderOpen"
                           }
                           selected={
                             mergeRequest === null &&
@@ -436,7 +443,9 @@ export function RepositoryPicker({
                       {group.mergeRequests.map((entry) => (
                         <div
                           key={entry.key}
-                          className={group.repository === null ? undefined : "pl-5"}
+                          className={
+                            group.repository === null ? undefined : "pl-5"
+                          }
                         >
                           <BranchPickerRow
                             value={`mr:${entry.key}`}

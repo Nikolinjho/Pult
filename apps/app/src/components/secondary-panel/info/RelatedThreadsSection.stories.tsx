@@ -9,7 +9,10 @@ import {
 } from "@/lib/app-fixed-tab-navigation";
 import { AppNavigationHostProvider } from "@/lib/app-navigation-host";
 import { createAppQueryClient } from "@/lib/query-client";
-import { makeProject, makeThreadListEntry } from "../../../../.ladle/story-fixtures";
+import {
+  makeProject,
+  makeThreadListEntry,
+} from "../../../../.ladle/story-fixtures";
 import { PanelStage } from "../ThreadMetadataContent.fixtures";
 import { RelatedThreadsSection } from "./RelatedThreadsSection";
 

@@ -1,4 +1,7 @@
-import { experimental_PultHttpError, type PultPluginApi } from "@pult/plugin-sdk";
+import {
+  experimental_PultHttpError,
+  type PultPluginApi,
+} from "@pult/plugin-sdk";
 import {
   createFakePluginHost,
   type ExperimentalFakeHostRpcCall,
@@ -481,7 +484,10 @@ describe("Git plugin Viewed marks", () => {
       },
     });
     if (options.coreMarks !== undefined) {
-      await fake.pult.storage.kv.set(VIEWED_MARKS_FROM_CORE_KEY, options.coreMarks);
+      await fake.pult.storage.kv.set(
+        VIEWED_MARKS_FROM_CORE_KEY,
+        options.coreMarks,
+      );
     }
     plugin(fake.pult);
     const call = (method: string, input: Record<string, unknown>) =>
@@ -495,10 +501,22 @@ describe("Git plugin Viewed marks", () => {
 
   it("keeps marks per environment and diff target", async () => {
     const { call, list } = await viewedHost();
-    await call("markViewed", { target: uncommitted, path: "b.ts", revision: "rev-b" });
-    await call("markViewed", { target: uncommitted, path: "a.ts", revision: "rev-1" });
+    await call("markViewed", {
+      target: uncommitted,
+      path: "b.ts",
+      revision: "rev-b",
+    });
+    await call("markViewed", {
+      target: uncommitted,
+      path: "a.ts",
+      revision: "rev-1",
+    });
     await expect(
-      call("markViewed", { target: uncommitted, path: "a.ts", revision: "rev-2" }),
+      call("markViewed", {
+        target: uncommitted,
+        path: "a.ts",
+        revision: "rev-2",
+      }),
     ).resolves.toEqual({ ok: true });
     await call("markViewed", {
       target: { type: "commit", sha: "ABCDEF1" },
@@ -512,7 +530,9 @@ describe("Git plugin Viewed marks", () => {
         { path: "b.ts", revision: "rev-b" },
       ],
     });
-    await expect(list(uncommitted, ["b.ts", "missing.ts", "b.ts"])).resolves.toEqual({
+    await expect(
+      list(uncommitted, ["b.ts", "missing.ts", "b.ts"]),
+    ).resolves.toEqual({
       files: [{ path: "b.ts", revision: "rev-b" }],
     });
     await expect(list(uncommitted, [])).resolves.toEqual({ files: [] });
@@ -581,7 +601,11 @@ describe("Git plugin Viewed marks", () => {
     fake.harness.experimental_watchRpc("viewed", {
       input: { environmentId: "env-1", target: uncommitted },
     });
-    await call("markViewed", { target: uncommitted, path: "a.ts", revision: "rev" });
+    await call("markViewed", {
+      target: uncommitted,
+      path: "a.ts",
+      revision: "rev",
+    });
     await vi.waitFor(() =>
       expect(fake.harness.experimental_rpcInvalidations).toContainEqual([
         gitViewedTag("env-1"),

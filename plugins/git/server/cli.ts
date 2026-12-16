@@ -1,4 +1,8 @@
-import { areHostPathsEqual, isHostPathWithin, isValidGitBranchName } from "@pult/domain";
+import {
+  areHostPathsEqual,
+  isHostPathWithin,
+  isValidGitBranchName,
+} from "@pult/domain";
 import {
   cliCommand,
   defineCli,
@@ -107,8 +111,10 @@ export function pickMergeRequest(
 export function formatMergeRequestDiff(diff: MergeRequestDiff): string {
   return diff.files
     .map((file) => {
-      const oldName = file.status === "added" ? "/dev/null" : `a/${file.oldPath}`;
-      const newName = file.status === "deleted" ? "/dev/null" : `b/${file.path}`;
+      const oldName =
+        file.status === "added" ? "/dev/null" : `a/${file.oldPath}`;
+      const newName =
+        file.status === "deleted" ? "/dev/null" : `b/${file.path}`;
       const body = file.tooLarge
         ? "(diff too large to show)\n"
         : file.patch.endsWith("\n") || file.patch.length === 0
@@ -368,7 +374,9 @@ export function createGitCli(
       throw new PluginCliError(
         `${repo} matches ${candidates.length} repositories on several hosts of thread ${threadId}: ${candidates
           .map((entry) => `${entry.id} (host ${entry.hostId})`)
-          .join(", ")}. Pass one of these repository ids in place of an environment id.`,
+          .join(
+            ", ",
+          )}. Pass one of these repository ids in place of an environment id.`,
         {
           code: "repository_ambiguous",
           hint: `Run pult git repos ${threadId} to see the ids.`,
@@ -407,13 +415,19 @@ export function createGitCli(
     },
   ): Promise<PluginCliResult> {
     if (positional !== undefined || options.thread === undefined) {
-      fail("--target mr reads a thread's merge request: pass --thread instead of an environment id.");
+      fail(
+        "--target mr reads a thread's merge request: pass --thread instead of an environment id.",
+      );
     }
-    if (options["merge-base-branch"] !== undefined || options.sha !== undefined) {
+    if (
+      options["merge-base-branch"] !== undefined ||
+      options.sha !== undefined
+    ) {
       fail("--target mr cannot be combined with --merge-base-branch or --sha.");
     }
     const threadId = options.thread;
-    const mergeRequests = await mergeRequestProviders.threadMergeRequests(threadId);
+    const mergeRequests =
+      await mergeRequestProviders.threadMergeRequests(threadId);
     if (mergeRequests.length === 0) {
       throw new PluginCliError(`Thread ${threadId} has no merge requests.`, {
         code: "merge_request_not_found",
@@ -444,7 +458,8 @@ export function createGitCli(
       `${mergeRequest.reference} ${mergeRequest.title}`,
       `${diff.files.length} files changed, ${additions} insertions(+), ${deletions} deletions(-)`,
       patch.length > 0 && patch,
-      !diff.complete && "(only the first files of this merge request are shown)",
+      !diff.complete &&
+        "(only the first files of this merge request are shown)",
     );
   }
 
@@ -468,7 +483,8 @@ export function createGitCli(
 
   return defineCli({
     name: "git",
-    summary: "Read git status, changed files and diffs of environments and thread repositories",
+    summary:
+      "Read git status, changed files and diffs of environments and thread repositories",
     description:
       "Runs git on the environment's machine. Pass an environment id, or --thread to read the thread's environment or, when it is not a git repository, a repository the thread works in. Mark files Viewed the way the Diff tab does.",
     commands: {
@@ -477,7 +493,11 @@ export function createGitCli(
         description:
           "Lists explicitly selected checkouts and worktrees outside the thread's environment, repositories with completed file changes, and the git environments of descendant threads (marked child, with the owning threads and the branch). Recently changed repositories appear first. Use a listed path with --repo, or its id in place of an environment id.",
         positionals: [
-          { name: "thread-id", description: "Thread to inspect", required: true },
+          {
+            name: "thread-id",
+            description: "Thread to inspect",
+            required: true,
+          },
         ] as const,
         options: { json: JSON_OPTION },
         run: withCoreErrors(async ({ positionals, options }) => {
@@ -521,7 +541,7 @@ export function createGitCli(
         run: withCoreErrors(async ({ positionals, options }) => {
           const mergeBaseBranch = options["merge-base-branch"];
           const result = await reads.status(
-            (await workspaceId(positionals["environment-id"], options)),
+            await workspaceId(positionals["environment-id"], options),
             {
               kind: "explicit",
               ...(mergeBaseBranch === undefined
@@ -599,14 +619,17 @@ export function createGitCli(
         summary: "Show an environment's git diff",
         positionals: ENVIRONMENT_POSITIONAL,
         options: {
-          ...WORKSPACE_OPTIONS, ...DIFF_TARGET_OPTIONS, json: JSON_OPTION },
+          ...WORKSPACE_OPTIONS,
+          ...DIFF_TARGET_OPTIONS,
+          json: JSON_OPTION,
+        },
         run: withCoreErrors(async ({ positionals, options }) => {
           if (options.target === "mr") {
             return mergeRequestDiff(positionals["environment-id"], options);
           }
           if (options.mr !== undefined) fail("--mr needs --target mr.");
           const result = await reads.diff(
-            (await workspaceId(positionals["environment-id"], options)),
+            await workspaceId(positionals["environment-id"], options),
             buildTarget({ ...options, target: options.target }),
           );
           if (options.json) return json(result);
@@ -637,7 +660,7 @@ export function createGitCli(
         },
         run: withCoreErrors(async ({ positionals, options }) => {
           const result = await reads.files(
-            (await workspaceId(positionals["environment-id"], options)),
+            await workspaceId(positionals["environment-id"], options),
             buildTarget(options),
             options["ignore-whitespace"],
             "bypass",
@@ -703,7 +726,7 @@ export function createGitCli(
         },
         run: withCoreErrors(async ({ positionals, options }) => {
           const side = await reads.fileSide(
-            (await workspaceId(positionals["environment-id"], options)),
+            await workspaceId(positionals["environment-id"], options),
             buildFileSideQuery(options),
           );
           if (side.outcome === "unavailable") {
@@ -744,7 +767,7 @@ export function createGitCli(
         run: withCoreErrors(async ({ positionals, options }) => {
           if (options.path.length === 0) fail("Provide at least one --path.");
           const result = await reads.patches(
-            (await workspaceId(positionals["environment-id"], options)),
+            await workspaceId(positionals["environment-id"], options),
             buildTarget(options),
             options["ignore-whitespace"],
             options.path,
@@ -781,7 +804,7 @@ export function createGitCli(
         },
         run: withCoreErrors(async ({ positionals, options }) => {
           const result = await viewed.list(
-            (await workspaceId(positionals["environment-id"], options)),
+            await workspaceId(positionals["environment-id"], options),
             buildTarget(options),
             options.path.length > 0 ? options.path : undefined,
           );
@@ -813,7 +836,10 @@ export function createGitCli(
           json: JSON_OPTION,
         },
         run: withCoreErrors(async ({ positionals, options }) => {
-          const environmentId = (await workspaceId(positionals["environment-id"], options));
+          const environmentId = await workspaceId(
+            positionals["environment-id"],
+            options,
+          );
           const target = buildTarget(options);
           const revision =
             options.revision ??
@@ -843,7 +869,7 @@ export function createGitCli(
         },
         run: withCoreErrors(async ({ positionals, options }) => {
           const result = await viewed.clear(
-            (await workspaceId(positionals["environment-id"], options)),
+            await workspaceId(positionals["environment-id"], options),
             buildTarget(options),
             options.path,
           );
@@ -855,10 +881,13 @@ export function createGitCli(
         aliases: ["diff-viewed clear"],
         positionals: ENVIRONMENT_POSITIONAL,
         options: {
-          ...WORKSPACE_OPTIONS, ...TARGET_OPTIONS, json: JSON_OPTION },
+          ...WORKSPACE_OPTIONS,
+          ...TARGET_OPTIONS,
+          json: JSON_OPTION,
+        },
         run: withCoreErrors(async ({ positionals, options }) => {
           const result = await viewed.clear(
-            (await workspaceId(positionals["environment-id"], options)),
+            await workspaceId(positionals["environment-id"], options),
             buildTarget(options),
             undefined,
           );
